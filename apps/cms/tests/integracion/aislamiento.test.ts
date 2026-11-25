@@ -508,6 +508,15 @@ describe("aislamiento entre clientas", () => {
         expect(doc).not.toHaveProperty("clienta");
       }
     });
+
+    it("por HTTP, filtrar los medios por clienta se rechaza con 400 y no devuelve ninguno", async () => {
+      // El medio de A existe: si el filtro por clienta se aplicara sin sesión, lo devolvería.
+      const respuesta = await pedir("GET", `/api/medios?where[clienta][equals]=${clientaA.id}`);
+
+      expect(respuesta.status).toBe(400);
+      const cuerpo = (await respuesta.json()) as { docs?: unknown[] };
+      expect(cuerpo.docs ?? []).toHaveLength(0);
+    });
   });
 
   describe("sin sesión, por HTTP, no se puede modificar nada", () => {
@@ -657,6 +666,19 @@ describe("aislamiento del contenido del sitio", () => {
     await expect(payload.findGlobal({ slug: "sitio-sabrina", ...como() })).rejects.toBeInstanceOf(
       Forbidden,
     );
+  });
+
+  it("sin sesión no se puede editar el contenido por la API local con acceso activo", async () => {
+    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    await expect(
+      payload.updateGlobal({
+        slug: "sitio-sabrina",
+        data: { config: { nombre: "Nombre pisado sin sesión por la API local" } },
+        ...como(),
+      }),
+    ).rejects.toBeInstanceOf(Forbidden);
+    const despues = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    expect(despues.config.nombre).toBe(antes.config.nombre);
   });
 
   it("sin sesión, POST /api/globals/sitio-sabrina se rechaza con 403 y el contenido queda igual", async () => {

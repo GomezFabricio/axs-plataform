@@ -53,6 +53,10 @@ function subir(
  * su propio control de tamaño y el de busboy al quedar el formulario a medias. Cuál de los dos
  * llega, o si llegan ambos, depende del sistema: en macOS se vio el segundo y en el Linux del CI
  * el primero.
+ *
+ * Vuelto a comprobar en Payload 3.93.0 sobre macOS: ya no llega ningún rechazo sin manejar (tres
+ * corridas, esperando 12 segundos tras el 413). En Linux no se pudo comprobar, así que la captura
+ * se mantiene hasta ver el CI; si tampoco llega ahí, se puede quitar junto con la espera.
  */
 const RECHAZOS_CONOCIDOS_DEL_TOPE = ["File size limit has been reached", "Unexpected end of form"];
 
