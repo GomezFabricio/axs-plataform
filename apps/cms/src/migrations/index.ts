@@ -1,15 +1,21 @@
 import * as migration_20260624_000000_baseline from './20260624_000000_baseline';
 import * as migration_20261123_000000_imagenes_upload from './20261123_000000_imagenes_upload';
+import * as migration_20261125_150942_payload_3_90 from './20261125_150942_payload_3_90';
 
 export const migrations = [
   {
     up: migration_20260624_000000_baseline.up,
     down: migration_20260624_000000_baseline.down,
-    name: '20260624_000000_baseline'
+    name: '20260624_000000_baseline',
   },
   {
     up: migration_20261123_000000_imagenes_upload.up,
     down: migration_20261123_000000_imagenes_upload.down,
-    name: '20261123_000000_imagenes_upload'
+    name: '20261123_000000_imagenes_upload',
+  },
+  {
+    up: migration_20261125_150942_payload_3_90.up,
+    down: migration_20261125_150942_payload_3_90.down,
+    name: '20261125_150942_payload_3_90'
   },
 ];
