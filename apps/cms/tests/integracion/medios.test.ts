@@ -84,12 +84,14 @@ function dejarDeCapturarRechazosSinManejar(): void {
 }
 
 /**
- * Espera a que el parser termine de cortar la subida, que se nota porque llega su rechazo. No es
- * una pausa fija: vuelve apenas llega, y solo si no llega (por ejemplo, si la librería arregla
- * el defecto) sigue hasta el tope y lo da por terminado.
+ * Da tiempo a que el parser termine de cortar la subida, que se nota porque llega su rechazo. No
+ * es una pausa fija: vuelve apenas llega, y si no llega (como en macOS con Payload 3.93.0) sigue
+ * hasta el tope de 1 segundo. El tope solo acota cuánto se le da a Payload antes de contar
+ * documentos y archivos: la captura sigue instalada durante todo el archivo y `afterAll` la
+ * revisa, así que un rechazo que llegue más tarde igual se detecta.
  */
 async function esperarCierreDelParser(rechazosPrevios: number): Promise<void> {
-  const limite = Date.now() + 10_000;
+  const limite = Date.now() + 1_000;
   while (rechazosSinManejar.length <= rechazosPrevios && Date.now() < limite) {
     await new Promise((resolver) => setTimeout(resolver, 20));
   }
