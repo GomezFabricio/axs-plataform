@@ -17,6 +17,11 @@ import type { Usuario } from "../payload-types";
  *
  * Solo lleva los campos que leen las reglas de acceso; el resto del tipo `Usuario` (email,
  * fechas) no tiene sentido para un actor de sistema.
+ *
+ * Alcance: su `id: 0` no existe en la tabla `usuarios`. Si algún día el contenido del sitio
+ * guarda versiones con autor, o la carga corre con el bloqueo de documentos activado, Payload
+ * podría intentar escribir una clave foránea hacia un usuario que no está, y el actor tendría
+ * que pasar a ser un usuario real.
  */
 const ACTOR_SISTEMA_CARGA_INICIAL: Pick<Usuario, "id" | "rol" | "collection"> = {
   id: 0,
