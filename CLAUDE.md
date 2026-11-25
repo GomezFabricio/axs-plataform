@@ -117,9 +117,10 @@ documentos `odd/tasks/` de gentle-ai): en este repo no se crean.
 - `main` = producción, `develop` = staging, ramas cortas `feat/`, `fix/`, `chore/` desde develop.
 - Conventional commits. PRs con CI (`.github/workflows/ci.yml`): typecheck, lint, tests y build del
   CMS van en el job `verificacion`, que es el que hay que marcar como requerido en la protección
-  de ramas; `pnpm audit` corre en un job aparte que por ahora solo informa (hay
-  vulnerabilidades previas en `next` y `payload`, D13 del expediente de tests). El build del sitio
-  de Sabrina no está en el CI (D8). Sin push directo a main/develop.
+  de ramas; `pnpm audit` corre en un job aparte (`auditoria`) que también bloquea, con los dos
+  avisos aceptados declarados en `pnpm.auditConfig.ignoreGhsas` del `package.json` de la raíz; un
+  aviso nuevo hace fallar el job. El build del sitio de Sabrina no está en el CI (D8). Sin push
+  directo a main/develop.
 - No hay rama por clienta.
 
 ## Autoría
