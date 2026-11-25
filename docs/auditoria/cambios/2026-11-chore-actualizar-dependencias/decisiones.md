@@ -52,3 +52,77 @@ la base. Aplicar la migración a `axs_cms` y reconstruir los contenedores locale
 comando documentado que corre Fabricio.
 
 **Por qué:** es su entorno de trabajo y tiene datos que no se regeneran solos.
+
+## D6 — La carga inicial indica quién opera al guardar el contenido (2026-11-25)
+
+Con Payload 3.93.0 la carga inicial del sitio dejó de funcionar. Desde la 3.90.0, al guardar un
+global por la API interna Payload valida el filtro de los campos de imagen con el control de
+acceso encendido, porque la operación de globals no le pasa el indicador de "operación interna"
+(las colecciones sí). Sin usuario, la regla que impide filtrar medios por clienta rechaza la
+consulta.
+
+La carga inicial ahora pasa un usuario de sistema al guardar el contenido. Está en una constante
+con nombre dentro de `apps/cms/src/seed/sabrina.ts`, con el motivo explicado.
+
+Se descartó parchear Payload por dentro: un parche propio sobre una dependencia crítica de
+seguridad complica cada actualización. Se descartó crear una administradora real durante la
+carga: cambia lo que la carga hace.
+
+**Por qué importa para lo que sigue:** no es un problema de seguridad (el CMS rechaza algo
+válido, no acepta nada indebido) y ninguna regla de acceso cambió. Pero toda operación interna
+que guarde contenido sin usuario va a chocar con lo mismo. El alta automática de sitios
+(proyecto 6) y el motor de permisos (proyecto 2) tienen que prever un actor de sistema. Sigue
+igual en Payload 3.94.2; conviene revisarlo en cada actualización.
+
+## D7 — Qué quedó forzado y qué se sacó (2026-11-25)
+
+Quedaron 11 versiones forzadas, cada una para un aviso concreto que seguía abierto después de
+subir las dependencias directas. Se quitaron las dos que había: la de `undici` (Payload 3.93.0
+ya trae una versión sana) y la de `postcss` (ya no coincidía con nada). `baseline-browser-mapping`
+va en 2.11.35 y no en 2.11.36, que todavía no cumplía las dos semanas.
+
+La auditoría pasó de 140 avisos (9 críticos, 61 altos, 57 moderados, 13 bajos) a 2 moderados,
+los dos de D3, declarados por identificador: `GHSA-67mh-4wv8-2f99` (esbuild) y
+`GHSA-g3hv-75wg-m249` (minimatch).
+
+**Por qué:** un forzado que no coincide con nada es ruido que después nadie se anima a sacar.
+
+## D8 — La migración agrega una sola columna (2026-11-25)
+
+La migración `20261125_150942_payload_3_90` agrega `usuarios.reset_password_requested_at`, que
+admite vacío. No toca `medios`: el relevamiento había supuesto una segunda columna que no
+existe. Se generó con el comando de Payload; el archivo que genera no carga en Node hasta que
+la importación de tipos se marca como tal, y eso se corrigió a mano.
+
+Probada sobre una copia de la base de desarrollo con contenido: aplicar, revertir y volver a
+aplicar deja las mismas filas y el mismo contenido en las 21 tablas.
+
+## D9 — La carga inicial no cargaba nada y avisaba éxito (2026-11-25)
+
+`pnpm cms:seed` terminaba con éxito sin hacer nada. El comando de Payload que corre el script
+cierra el proceso apenas termina de leerlo, y `apps/cms/src/seed/index.ts` no esperaba a que la
+carga terminara. Se corrigió para que espere.
+
+Esto corrige un diagnóstico anterior: D8 de `2026-11-feat-cms-subida-imagenes` atribuía el
+fallo a una herramienta que no funcionaba en Node 26. Estaba mal: la carga nunca llegaba a
+correr. El comando de Payload funciona en Node 26 con la 3.93.0.
+
+Comprobado sobre una base descartable: la primera corrida carga 1 clienta y 5 medios, la
+segunda no cambia nada, y una corrida sin Postgres termina con error.
+
+**Dato para tener presente:** fuera de producción, Payload crea la base si no existe. Un nombre
+de base mal escrito no hace fallar la carga: crea una base nueva y carga ahí.
+
+## D10 — Los rodeos del arnés de tests, revisados con Payload 3.93.0 (2026-11-25)
+
+- **Cierre de conexiones (D11 de tests):** sigue haciendo falta. `destroy()` deja una conexión
+  tomada. Se mantiene.
+- **Error interno al superar el tope de subida (D17 y D24 de tests):** en macOS ya no aparece.
+  La captura se mantiene, porque en el Linux del CI se había visto con otro mensaje y no se
+  puede observar en local. La espera de ese test bajó de 10 segundos a 1: la captura queda
+  activa durante todo el archivo, así que un error tardío se sigue detectando.
+- **Alta de usuarios (D18 de tests):** igual que antes. Las dos defensas se evalúan por HTTP y
+  cualquiera de las dos alcanza. Se corrigieron los comentarios de `Usuarios.ts`.
+- **Dos tests nuevos** fijan las protecciones en las que se apoya D6: no se puede guardar el
+  contenido sin usuario con el control de acceso encendido, y un anónimo no puede filtrar medios
+  por clienta. La suite queda en 99.

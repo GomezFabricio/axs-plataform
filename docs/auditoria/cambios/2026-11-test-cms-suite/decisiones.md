@@ -266,3 +266,17 @@ la corrida.
 
 **Por qué importa:** es el tipo de diferencia que solo aparece al correr en otro sistema, y la
 razón por la que el CI había que verlo correr antes de dar la rama por lista.
+
+## D25 — Lo que cambió al actualizar a Payload 3.93.0 (2026-11-25)
+
+Esta entrada actualiza D11, D17, D18 y D24 con lo observado en el cambio
+`2026-11-chore-actualizar-dependencias`. Las entradas originales no se tocan.
+
+- **D11, cierre de conexiones:** sigue igual en 3.93.0. El rodeo se mantiene.
+- **D17 y D24, error interno al superar el tope de subida:** en macOS ya no aparece. La captura
+  se mantiene porque en Linux no se pudo observar. La espera del test bajó de 10 segundos a 1.
+  La pregunta de qué hace ese error en el servidor real se contesta en el expediente de la
+  actualización.
+- **D18, comentario de `Usuarios.ts`:** corregido. El comportamiento en 3.93.0 es el mismo: las
+  dos defensas del alta se evalúan por HTTP.
+- **Tests nuevos:** dos más en `aislamiento.test.ts`. La suite queda en 99.

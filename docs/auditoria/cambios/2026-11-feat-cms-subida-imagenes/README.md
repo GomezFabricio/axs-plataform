@@ -86,6 +86,8 @@ Encontró dos bloqueos, corregidos y re-verificados:
   generalizarla.
 - El adaptador de Postgres crea la base si no existe al conectar.
 - `pnpm cms:seed` no corre en Node 26 por un bug de tsx (ver D8).
+  **Corrección (2026-11-25):** el diagnóstico estaba mal. La carga no llegaba a correr porque
+  el script no esperaba a terminar; se arregló en `2026-11-chore-actualizar-dependencias` (D9).
 
 ### Revisión de gentle-ai
 
