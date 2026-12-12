@@ -37,7 +37,9 @@ aislamiento entre clientas va aparte y ningún perfil lo saltea.
 - **Next.js (App Router) + TypeScript estricto** en CMS y sitios.
 - **Payload** como CMS headless sobre **PostgreSQL**.
 - **Tailwind + Framer Motion + Lenis** en los sitios. Sin otras libs de animación.
-- **NO usar frame-sequence ni canvas scrubbing.**
+- **Frame-sequence, canvas scrubbing y video por tramos: solo en las secciones de lujo del plan a
+  medida** (`docs/modelo-de-negocio.md`, sección 2.4), que arma Axs. Nunca en los moldes
+  genéricos.
 - **Zod** para validar DTOs en endpoints custom (pagos, mantenimientos).
 
 ## Paquetes

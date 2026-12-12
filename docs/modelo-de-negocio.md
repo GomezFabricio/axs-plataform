@@ -86,6 +86,8 @@ No hay niveles (básico, pro). Son dos planes más extras que se pagan aparte. [
   los genéricos, sumando secciones exclusivas y diseño propio. [Propuesta]
 - El sitio de Sabrina se rehace sobre la biblioteca **manteniendo su diseño actual**. Es el
   ejemplo del plan a medida. [Decidido]
+- Solo en este plan se pueden sumar **secciones de lujo**, con animación de producto
+  (sección 2.4). [Decidido]
 
 ### 2.3 Extras (se pagan aparte)
 
@@ -96,12 +98,68 @@ No hay niveles (básico, pro). Son dos planes más extras que se pagan aparte. [
 | Carga del contenido | Axs carga textos, fotos y logo por la clienta. | Una vez | [Propuesta] |
 | Configuración del dominio | Axs conecta el dominio propio de la clienta. | Una vez | [Propuesta] |
 | Módulos | Ver sección 8. No se construyen por ahora. | Por mes | [Propuesta] |
+| Producto nuevo en una sección de lujo | Producir el clip o la secuencia de un producto más (sección 2.4). Solo plan a medida. | Una vez | [Decidido] |
 
 Los montos no están definidos. La cifra de "25 mil por sección" fue un ejemplo. [Abierto, se
 define antes de publicar]
 
 Si un precio cambia, falta decidir si las clientas que ya están suscriptas pasan al precio nuevo
 o conservan el anterior. [Abierto, proyecto 5]
+
+### 2.4 Secciones de lujo (solo en el plan a medida)
+
+Son secciones con animación de producto que diseña y arma Axs. Es lo "de lujo" del plan a
+medida: **la clienta no las edita, las hace solo Axs**. [Decidido, 2026-12-12]
+
+Hay dos, y las dos se tienen que poder hacer y ofrecer: [Decidido]
+
+- **Pasarela de productos** (video por tramos). Ocupa toda la pantalla. Al tocar "siguiente", el
+  producto gira, hace su animación y le da paso al siguiente. Pensada para un grupo chico, por
+  ejemplo los cinco más vendidos.
+- **Producto estrella** (secuencia de imágenes). El producto avanza cuadro a cuadro mientras se
+  hace scroll, como en los sitios de Apple. Para páginas que venden un solo producto o que
+  quieren destacar uno.
+
+Sirven para cualquier rubro que venda productos: perfumes, suplementos deportivos. [Decidido]
+
+Aparte de estas dos, la animación por scroll común (mover, escalar, aparecer) ya está disponible
+en todos los sitios, con lo que el proyecto ya usa. [Decidido]
+
+Se descartó el video atado al scroll: se traba, salvo que el video se prepare de una forma que
+lo vuelve demasiado pesado. [Propuesta, aceptada]
+
+Cómo se arman, para que se puedan mantener: [Decidido, 2026-12-12]
+
+- **La animación la toca solo Axs; el contenido no.** El nombre, el precio, la descripción y el
+  botón de cada producto llegan del CMS y los edita la clienta, como todo el contenido. Si el
+  precio estuviera dentro del video, cada cambio de precio sería un pedido a Axs.
+- **Un clip por producto** (entrada, giro y salida), no un video continuo. Así se puede cambiar
+  un producto o el orden sin rehacer los demás.
+- **Cambiar o sumar un producto es un extra**, que se paga por producto, porque hay que producir
+  su clip.
+- **Siempre con una versión estática**, para celulares lentos y para quien pide menos
+  movimiento.
+- **No entran en el precio de referencia del diseño.** Se cotizan aparte.
+- **Para ofrecerlas hay que mostrarlas.** El sitio de Sabrina no tiene productos, así que hace
+  falta un sitio de demostración de una tienda.
+
+**El material se genera con IA** a partir de fotos del producto, como primera opción.
+[Decidido, 2026-12-12]. La herramienta candidata es Higgsfield, que se puede manejar desde el
+asistente con su conector oficial y se paga por uso.
+
+Antes de prometerlo a una clienta se hace una prueba con un producto real. Tiene que mostrar
+tres cosas: [Propuesta]
+
+- Que la etiqueta y el frasco no se deformen. Tiene que ser el producto real.
+- Qué pasa con el reverso. Con una sola foto de frente, la IA inventa la parte de atrás; hay que
+  ver si alcanza con darle fotos de varios ángulos o si conviene un giro parcial.
+- Que los clips de varios productos queden parejos entre sí (misma luz, mismo fondo, mismo
+  movimiento), porque en la pasarela van uno detrás del otro.
+
+Sin decidir: [Abierto]
+
+- Si entran en el lanzamiento o vienen después.
+- El costo por producto. Depende de cuántos intentos haga falta para lograr un clip bueno.
 
 ## 3. Qué puede hacer la clienta en su panel
 
@@ -461,6 +519,10 @@ Decisiones técnicas que este documento no toma:
 - Si los sitios genéricos son una sola aplicación para todas las clientas o una por sitio, y
   cómo conviven con los sitios a medida.
 - Cómo se implementan borrador, vista previa y versiones.
+- Cómo se guardan y se sirven los videos y las secuencias de las secciones de lujo. Hoy el CMS
+  solo acepta imágenes de hasta 10 MB, y esa lista de formatos es la única barrera contra
+  archivos no válidos: ampliarla se hace con cuidado. Como esas secciones las arma Axs, el
+  material lo puede subir solo Axs.
 - Cómo se declara la lista de permisos en el código, cómo se comprueba en Payload (colecciones,
   campos y vistas del panel) y cómo se migran los usuarios actuales a perfiles.
 - Dónde viven los parámetros y quién puede cambiarlos. Los cambios de parámetros sensibles
