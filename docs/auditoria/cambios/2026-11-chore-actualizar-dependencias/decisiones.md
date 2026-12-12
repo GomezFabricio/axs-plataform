@@ -126,3 +126,24 @@ de base mal escrito no hace fallar la carga: crea una base nueva y carga ahí.
 - **Dos tests nuevos** fijan las protecciones en las que se apoya D6: no se puede guardar el
   contenido sin usuario con el control de acceso encendido, y un anónimo no puede filtrar medios
   por clienta. La suite queda en 99.
+
+## D11 — A los 17 días la auditoría volvió a fallar; segunda pasada (2026-12-12)
+
+El 25 de noviembre la auditoría quedó limpia. El 12 de diciembre, sin haber tocado nada,
+reporta 7 avisos nuevos, publicados en el medio: `cross-spawn` (1 crítico y 2 altos, solo
+afectan a Windows), `ws` (alto), `dompurify` (alto y moderado) y `minimatch` (moderado). Ninguno
+está en Payload ni en Next: todos vienen en dependencias arrastradas.
+
+Se hace una segunda pasada de versiones forzadas antes de cerrar el cambio, con las mismas
+reglas: versión exacta, con dos semanas de publicada, y el rango vulnerable como selector.
+
+El aviso nuevo de `minimatch` se acepta igual que el anterior (D3): solo se arregla con un salto
+de versión mayor y lo trae el linter. Se declara por su identificador.
+
+Si el parche de algún aviso tiene menos de dos semanas de publicado, no se saltea la regla: se
+anota cuál es y desde qué día se puede instalar.
+
+**Por qué importa:** es exactamente para esto que la auditoría tiene que bloquear. Y muestra lo
+que va a pasar seguido: un aviso nuevo en un paquete ajeno frena todos los PR hasta que se
+actualice o se declare. Conviene revisar la auditoría cada dos semanas, no solo al tocar
+dependencias.
