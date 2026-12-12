@@ -46,6 +46,9 @@ aislamiento entre clientas va aparte y ningún perfil lo saltea.
 
 - **pnpm**, nunca npm. `.npmrc` fuerza `save-exact=true`: **versiones pineadas exactas** (sin `^`/`~`).
 - Lockfile commiteado. Revisar cada dependencia nueva antes de sumarla; correr `pnpm audit`.
+- `pnpm audit` se revisa cada dos semanas, no solo cuando cambian las dependencias: un aviso nuevo
+  en un paquete ajeno hace fallar el job `auditoria` en todos los PR (decisión D11 de
+  `docs/auditoria/cambios/2026-11-chore-actualizar-dependencias`).
 
 ## Nomenclatura (resumen de `docs/convenciones.md`)
 
@@ -118,11 +121,11 @@ documentos `odd/tasks/` de gentle-ai): en este repo no se crean.
 
 - `main` = producción, `develop` = staging, ramas cortas `feat/`, `fix/`, `chore/` desde develop.
 - Conventional commits. PRs con CI (`.github/workflows/ci.yml`): typecheck, lint, tests y build del
-  CMS van en el job `verificacion`, que es el que hay que marcar como requerido en la protección
-  de ramas; `pnpm audit` corre en un job aparte (`auditoria`) que también bloquea, con los dos
-  avisos aceptados declarados en `pnpm.auditConfig.ignoreGhsas` del `package.json` de la raíz; un
-  aviso nuevo hace fallar el job. El build del sitio de Sabrina no está en el CI (D8). Sin push
-  directo a main/develop.
+  CMS van en el job `verificacion`; `pnpm audit` corre en un job aparte (`auditoria`) que también
+  falla ante un aviso nuevo, con los avisos aceptados declarados en `pnpm.auditConfig.ignoreGhsas`
+  del `package.json` de la raíz. Un job que falla solo impide fusionar si está marcado como
+  requerido en la protección de ramas: hay que marcar los dos (`verificacion` y `auditoria`). El
+  build del sitio de Sabrina no está en el CI (D8). Sin push directo a main/develop.
 - No hay rama por clienta.
 
 ## Autoría

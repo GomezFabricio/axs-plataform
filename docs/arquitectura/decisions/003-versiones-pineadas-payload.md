@@ -41,6 +41,8 @@ sharp                         0.35.2
 
 ## Actualización 2026-11-25
 
+Los pines de abajo reemplazan a los de la decisión original y a la línea sobre `next@16.2.9` de "Consecuencias". Las secciones originales no se modificaron.
+
 Las versiones de arriba son las de la decisión original. Con la actualización de dependencias
 (`docs/auditoria/cambios/2026-11-chore-actualizar-dependencias`) los pines vigentes son:
 
