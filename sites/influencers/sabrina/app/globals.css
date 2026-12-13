@@ -144,8 +144,20 @@ a {
   padding-top: 40px;
 }
 
+/*
+  Los controles no pueden quedar debajo del boton flotante de WhatsApp (fijo abajo a la
+  derecha: 58px de ancho a clamp(16px,3vw,28px) del borde, ver WhatsappFlotante.tsx).
+  A la derecha de las dos filas se reserva lo que el boton invade del contenido, mas 20px
+  de aire: su borde izquierdo menos el margen derecho del contenido, que es el mayor
+  entre el padding de la seccion y el sobrante de centrar 1160px. Vale para cualquier
+  scroll, y en pantallas anchas da 0. Si cambia el boton flotante, cambia este numero.
+*/
 .reels-controles {
   margin-top: clamp(28px, 4vw, 44px);
+  padding-right: max(
+    0px,
+    calc(clamp(16px, 3vw, 28px) + 58px + 20px - max(clamp(20px, 5vw, 64px), (100vw - 1160px) / 2))
+  );
 }
 
 .reels-control:focus-visible {

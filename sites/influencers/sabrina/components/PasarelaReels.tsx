@@ -103,7 +103,9 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
     video.play().catch((error: unknown) => {
       if (esInterrupcion(error)) return;
       if (video.muted) return quedarEstatica(error);
-      // El navegador acepta el video pero no el sonido: sigue sin sonido.
+      // El navegador acepta el video pero no el sonido: sigue sin sonido, si todavía es
+      // el reel activo (la persona pudo haber pasado a otro mientras tanto).
+      if (videos.current[activoActual.current] !== video) return;
       video.muted = true;
       setSilenciado(true);
       video.play().catch(quedarEstatica);
@@ -190,6 +192,8 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
     setDireccion(paso);
     setActivo(nuevo);
     setReproduciendo(false);
+    // Un pedido de reproducción vale para el reel en que se hizo: al volver no arranca solo.
+    setReproduccionPedida(null);
 
     // Arranca dentro del gesto de la persona: así el navegador también deja el sonido.
     const videoEntrante = videos.current[nuevo];
@@ -205,7 +209,8 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
   }
 
   function alTeclear(evento: KeyboardEvent<HTMLDivElement>) {
-    if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+    // Una flecha mantenida apretada no recorre los reels en ráfaga.
+    if (evento.repeat || evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
     if (evento.key === "ArrowLeft") {
       evento.preventDefault();
       avanzar(-1);
@@ -215,7 +220,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
     }
   }
 
-  // Deslizar con el dedo. touch-action: pan-y deja el scroll vertical al navegador; si el
+  // Deslizar con el dedo. touch-action: pan-y pinch-zoom deja el scroll vertical al navegador; si el
   // gesto resulta vertical, el navegador lo cancela y no se cambia de reel.
   function alApoyar(evento: PointerEvent<HTMLDivElement>) {
     if (evento.pointerType === "mouse" || gesto.current) return;
@@ -302,7 +307,8 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
             overflow: "hidden",
             background: "var(--acento-suave)",
             boxShadow: "var(--sombra-figura)",
-            touchAction: "pan-y",
+            // El navegador conserva el scroll vertical y el zoom con dos dedos.
+            touchAction: "pan-y pinch-zoom",
             // Recorta el contenido animado también en Safari.
             isolation: "isolate",
           }}
@@ -319,7 +325,6 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                 inset: 0,
                 opacity: i === 0 ? 1 : 0,
                 zIndex: i === 0 ? 1 : 0,
-                willChange: "transform, opacity",
               }}
             >
               <video
@@ -558,24 +563,21 @@ function volverAlInicio(video: HTMLVideoElement) {
   if (video.currentTime > 0) video.currentTime = 0;
 }
 
-/** Entrada única del marco al aparecer en pantalla: se asienta, sin subir. */
+/**
+ * Entrada única del marco al aparecer en pantalla: se asienta, sin subir. Con menos
+ * movimiento aparece de golpe. El elemento es siempre el mismo: si cambiara de tipo al
+ * hidratar (la preferencia vale false en el servidor), React volvería a montar el marco y
+ * los videos, y el IntersectionObserver quedaría mirando el nodo viejo.
+ */
 function MarcoConEntrada({ reducido, children }: { reducido: boolean; children: ReactNode }) {
-  const estilo: CSSProperties = { position: "relative", flex: "0 0 auto" };
-  if (reducido) {
-    return (
-      <div className="reels-marco" style={estilo}>
-        {children}
-      </div>
-    );
-  }
   return (
     <motion.div
       className="reels-marco"
-      style={estilo}
+      style={{ position: "relative", flex: "0 0 auto" }}
       initial={{ opacity: 0, transform: "scale(0.965)" }}
       whileInView={{ opacity: 1, transform: "scale(1)" }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.9, ease: EASE_SUAVE }}
+      transition={reducido ? { duration: 0 } : { duration: 0.9, ease: EASE_SUAVE }}
     >
       {children}
     </motion.div>
@@ -602,7 +604,7 @@ function BotonRedondo({
       onClick={onClick}
       aria-label={etiqueta}
       aria-pressed={presionado}
-      whileTap={{ scale: 0.95 }}
+      whileTap={{ transform: "scale(0.95)" }}
       transition={{ duration: 0.16, ease: EASE_SUAVE }}
       style={{
         display: "inline-flex",
