@@ -301,7 +301,7 @@ Reglas que fija esta tarea (los tests las nombran una por una):
   `esDuenaDeClienta(actor)`, perfil de tipo `clienta`, `clientasDeLaPersona` no vacía y todas entre
   las del actor, verdadero; si no, falso. No mira si el actor tiene los permisos del perfil.
 
-- [ ] **Step 1: Tests del catálogo, en rojo** (`catalogo.test.ts`).
+- [x] **Step 1: Tests del catálogo, en rojo** (`catalogo.test.ts`).
   - `tiene exactamente las 24 claves del diseño`: `CATALOGO.claves().sort()` igual a la tabla.
   - `cada clave tiene el nivel del diseño`: `delNivel("plataforma")` es `clientas.crear`,
     `clientas.editar`, `clientas.borrar`, `perfiles.crear`, `perfiles.editar`, `perfiles.borrar`,
@@ -319,7 +319,7 @@ Reglas que fija esta tarea (los tests las nombran una por una):
   - `falla si un permiso de nivel clienta requiere uno de plataforma` (DP1).
   - `cada permiso tiene etiqueta y descripción, sin em-dash`.
 
-- [ ] **Step 2: Tests del motor, en rojo** (`motor.test.ts`, con un ayudante local que arma una
+- [x] **Step 2: Tests del motor, en rojo** (`motor.test.ts`, con un ayudante local que arma una
   `Persona`).
   - `sin perfiles no puede nada` y `sin persona no puede nada`: `puede` falso para las 24.
   - `los permisos de varios perfiles se suman`.
@@ -368,29 +368,29 @@ Reglas que fija esta tarea (los tests las nombran una por una):
     2]` ni a una con `[]`, y no reparte un perfil de tipo `axs` con reservados; quien tiene
     `personas.asignarPerfiles` sin ser dueño no reparte uno con reservados.
 
-- [ ] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 3: Correrlos y verlos fallar.**
   Run: `pnpm --filter @axs/cms exec vitest run tests/unitarios/permisos`
   Expected: FAIL, los módulos no existen.
 
-- [ ] **Step 4: Implementar** los archivos de la lista con las firmas de arriba. Etiquetas y
+- [x] **Step 4: Implementar** los archivos de la lista con las firmas de arriba. Etiquetas y
   descripciones en español, claras para quien lee el panel, a elección de quien implementa.
   `armarCatalogo` arma el mapa y valida al cargar; el cierre de `requiere` tolera ciclos. La
   `etiqueta` de cada permiso reservado termina en ` (reservado)` (sin em-dash).
 
-- [ ] **Step 5: Verde y suite completa.** Run: `pnpm test`. Expected: todo en verde.
+- [x] **Step 5: Verde y suite completa.** Run: `pnpm test`. Expected: todo en verde.
 
-- [ ] **Step 6: El motor no importa Payload.**
+- [x] **Step 6: El motor no importa Payload.**
   Run: `grep -rnE "from \"(payload|@payloadcms)" apps/cms/src/permisos/tipos.ts apps/cms/src/permisos/catalogo.ts apps/cms/src/permisos/motor.ts apps/cms/src/permisos/perfilesDuenos.ts apps/cms/src/permisos/modulos`
   Expected: sin resultados.
 
-- [ ] **Step 7: Validar cada regla rompiéndola**, un ciclo por regla: duplicado, requiere
+- [x] **Step 7: Validar cada regla rompiéndola**, un ciclo por regla: duplicado, requiere
   inexistente, nivel del requiere, (a), (b), (c), (d) y (e) de `permisosEfectivos`, la persona de
   clienta en `filtroDeClientas`, `estaActiva`, `cubreClientas`, cada condición de `cubrePersona`
   y de `puedeAdministrar`, la lista de reservados y su etiqueta, cada condición de `esDuenoDeAxs`
   y `esDuenaDeClienta`, la regla de los perfiles dueños en `tieneReservados`, y cada paso de
   `puedeRepartir`.
 
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): motor de permisos con el catálogo inicial`
 
 ---
