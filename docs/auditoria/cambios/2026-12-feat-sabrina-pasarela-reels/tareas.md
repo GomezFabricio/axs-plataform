@@ -321,18 +321,18 @@ Entradas que el diseño implica y que hay que ver funcionar:
 
 **Files:** ninguno del repo, salvo arreglos que la verificación destape.
 
-- [ ] **Step 1: Migraciones sobre una copia con contenido.** Copiar `axs_cms` a una base
+- [x] **Step 1: Migraciones sobre una copia con contenido.** Copiar `axs_cms` a una base
   `axs_verif_*` con `pg_dump`, pasarla a historial de migraciones con la receta del cierre de
   `2026-11-chore-actualizar-dependencias`, y aplicar, revertir y volver a aplicar las dos
   migraciones nuevas. El contenido que ya estaba queda igual, y el endpoint entrega la sección
   de reels vacía.
 
-- [ ] **Step 2: La imagen Docker del CMS.** Construirla en un proyecto de compose aparte, con
+- [x] **Step 2: La imagen Docker del CMS.** Construirla en un proyecto de compose aparte, con
   una carpeta de medios propia. Subir un video por la API, comprobar que el archivo queda en
   `media/videos`, que sobrevive a recrear el contenedor y que se entrega con 206 a un pedido por
   rango.
 
-- [ ] **Step 3: La sección en el navegador**, con el CMS y el sitio en modo producción y la
+- [x] **Step 3: La sección en el navegador**, con el CMS y el sitio en modo producción y la
   carga inicial hecha, a 1440px y a 390px:
   - arranca sola y sin sonido al entrar en pantalla, y se pausa al salir;
   - siguiente, anterior, teclado y deslizar;
@@ -344,7 +344,9 @@ Entradas que el diseño implica y que hay que ver funcionar:
   - un reel sin enlace no muestra "Ver en Instagram";
   - sin errores en la consola.
 
-- [ ] **Step 4: Desmontar** todo lo creado y comprobar que el entorno quedó como estaba.
+- [x] **Step 4: Desmontar** todo lo creado y comprobar que el entorno quedó como estaba.
+
+**Hecho.** Los tres pasos de verificación pasaron. Durante el desmontaje Docker Desktop se cayó por un error propio; se volvió a levantar y se comprobó que el entorno quedó como estaba. Encontró dos detalles menores que van a la tanda final (D14 de `decisiones.md`).
 
 ---
 

@@ -121,3 +121,20 @@ cambio y no se corrigió acá.
 
 **Por qué se registra:** ese redibujado tapó un defecto de la sección nueva durante las
 pruebas. Conviene corregirlo en un cambio aparte.
+
+## D14 — Lo que dejó la verificación de punta a punta (2026-12-13)
+
+Los tres pasos pasaron: las migraciones sobre una copia de la base con contenido, la imagen
+Docker y la sección en el navegador con el CMS y el sitio en modo producción.
+
+Dos detalles menores quedaron para la tanda final de arreglos:
+
+- Con 8 reels cargados y una pantalla de 320 px de ancho, la barra de posición se pasa de su
+  lugar y el último botón pisa apenas el botón flotante de WhatsApp.
+- Un video subido por quien administra todas las clientas, sin elegir a cuál pertenece, no se
+  puede usar en el sitio, y el error sale en inglés y no dice qué falta.
+
+**Incidente:** durante el desmontaje, Docker Desktop se cayó por un error interno suyo y el
+entorno local quedó apagado. Se lo volvió a levantar. Se comprobó que los contenedores
+volvieron, que la base de desarrollo quedó igual (mismo historial, mismos usuarios, clientas y
+fotos), que no quedó ningún resto de la verificación y que el CMS y el sitio locales responden.
