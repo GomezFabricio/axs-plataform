@@ -183,14 +183,14 @@ Entradas que el diseño implica y que hay que ver funcionar:
   (texto, no obligatorios) y la lista `reels` (`maxRows: 8`, no obligatoria) con `titulo`
   (obligatorio), `descripcion`, `video` (obligatorio), `imagen` (obligatorio) y `enlace`.
 
-- [ ] **Step 1: Contenido de ejemplo.** Generar con ffmpeg cinco clips de relleno: 720x1280, 6
+- [x] **Step 1: Contenido de ejemplo.** Generar con ffmpeg cinco clips de relleno: 720x1280, 6
   segundos, 24 cuadros por segundo, un degradé en movimiento lento (filtro `gradients`), H.264
   `yuv420p`, pista de audio en silencio (`anullsrc`, AAC), `-movflags +faststart`, menos de 1 MB
   cada uno. Pares de colores, en orden: `f3d9dd/d98ba0`, `fcf9f8/a8466a`, `d98ba0/6e4b3a`,
   `f3d9dd/8c6a55`, `a08573/f3d9dd`. La portada de cada uno es su primer cuadro en JPG. Los
   comandos exactos quedan en `LEEME.md`, que además dice que son de relleno.
 
-- [ ] **Step 2: Contrato y contenido de referencia.** Sumar los esquemas y los tipos, y el bloque
+- [x] **Step 2: Contrato y contenido de referencia.** Sumar los esquemas y los tipos, y el bloque
   al fixture con este contenido:
   - `titulo`: "Mi contenido, en movimiento"
   - `copete`: "Algunos de los reels que más disfruté hacer, para marcas, encuentros y días comunes."
@@ -204,7 +204,7 @@ Entradas que el diseño implica y que hay que ver funcionar:
     `imagen: { url: "/assets/reel-N.jpg", textoAlternativo: "Portada del reel: <título>" }` y
     `enlace: "https://instagram.com/sabrinabaezj"`.
 
-- [ ] **Step 3: Tests del endpoint y del contrato, en rojo.**
+- [x] **Step 3: Tests del endpoint y del contrato, en rojo.**
   - La comparación completa contra el contenido de referencia sigue siendo una sola igualdad. Los
     ayudantes del test dejan de lado la `url` de los videos igual que la de las fotos.
   - `entrega cada video del sitio desde el CMS como video/mp4`: la URL termina con el nombre del
@@ -215,7 +215,7 @@ Entradas que el diseño implica y que hay que ver funcionar:
   - `un contenido sin la sección de reels sigue siendo válido`: el contenido de referencia sin la
     clave `reels` pasa `SitioSabrinaSchema.parse` y queda con la sección vacía.
 
-- [ ] **Step 4: Tests de las reglas del bloque, en rojo.** Cada rechazo comprueba que el
+- [x] **Step 4: Tests de las reglas del bloque, en rojo.** Cada rechazo comprueba que el
   contenido quedó igual.
   - `rechaza un reel cuyo enlace no empieza con https://`, con `it.each` sobre
     `"javascript:alert(1)"`, `"http://instagram.com/x"` e `"instagram.com/x"`: `ValidationError`
@@ -230,7 +230,7 @@ Entradas que el diseño implica y que hay que ver funcionar:
   - En `medios.test.ts`: el test de las fotos en uso pasa a esperar 12 referencias y 10 archivos.
   - En `carga-inicial.test.ts`: correr la carga dos veces no cambia nada, y deja 5 videos.
 
-- [ ] **Step 5: Implementar.**
+- [x] **Step 5: Implementar.**
   - `SitioSabrina.ts`: `campoVideo` (subida a `videos`, obligatorio, con el mismo filtro por
     clienta que `campoImagen`), la portada como `{ ...campoImagen, label: "Portada" }` con su
     descripción, y `enlace` con una validación que acepta vacío o un texto que empieza con
@@ -243,16 +243,18 @@ Entradas que el diseño implica y que hay que ver funcionar:
     con las fotos, y llena el bloque. El `nombre` de cada video es el título de su reel.
   - El comentario de cabecera de `SitioSabrina.ts` pasa de 13 a 14 bloques.
 
-- [ ] **Step 6: Migración**, igual que en la tarea 1: `payload migrate:create seccion_reels`.
+- [x] **Step 6: Migración**, igual que en la tarea 1: `payload migrate:create seccion_reels`.
 
-- [ ] **Step 7: Suite completa en verde.** Run: `pnpm test`.
+- [x] **Step 7: Suite completa en verde.** Run: `pnpm test`.
 
-- [ ] **Step 8: Validar cada regla rompiéndola**, un ciclo por regla: la validación del enlace,
+- [x] **Step 8: Validar cada regla rompiéndola**, un ciclo por regla: la validación del enlace,
   el filtro del video por clienta, el tope de 8, la protección de borrado del video, el valor por
   defecto del esquema y los valores vacíos del endpoint.
 
-- [ ] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): bloque de reels en el sitio de Sabrina`
+
+**Hecho.** Commit `139fdad`. 132 tests. La revisión aprobó sin pedir arreglos: la validación del enlace solo deja pasar `https://`, la protección de borrado de las fotos es la misma de antes y la vuelta atrás de la migración deshace exactamente lo que aplica.
 
 ---
 
