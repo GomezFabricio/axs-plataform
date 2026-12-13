@@ -138,3 +138,30 @@ Dos detalles menores quedaron para la tanda final de arreglos:
 entorno local quedó apagado. Se lo volvió a levantar. Se comprobó que los contenedores
 volvieron, que la base de desarrollo quedó igual (mismo historial, mismos usuarios, clientas y
 fotos), que no quedó ningún resto de la verificación y que el CMS y el sitio locales responden.
+
+## D15 — La revisión final y su tanda de arreglos (2026-12-13)
+
+La revisión de la rama completa no encontró nada crítico y pidió arreglos. Dos defectos
+aparecieron al probar de verdad, y no los había visto ninguna revisión anterior:
+
+- **Reemplazar el archivo de un video podía borrar el que estaba publicado** aunque el
+  reemplazo se rechazara. Ahora se rechaza antes de tocar el disco cuando el tipo de archivo no
+  corresponde. Queda una limitación, anotada en el cierre.
+- **Una foto con el nombre `videos` podía ocupar el lugar de la carpeta de videos** y dejar a
+  todas las clientas sin poder subir. Ahora el CMS crea esa carpeta al arrancar.
+
+También sumó los tests que faltaban, entre ellos el del filtro de la portada del reel, que era
+la única defensa contra usar la foto de otra clienta.
+
+**Sobre la decisión D5** (guardar los videos dentro de la carpeta de fotos): el segundo defecto
+sale de ahí. Se mantiene, porque la alternativa era una carpeta aparte que hay que acordarse de
+montar en cada despliegue.
+
+## D16 — Lo que el plan no anticipó (2026-12-13)
+
+- La tarea 1 creó además `apps/cms/tests/soporte/rechazosDelTope.ts`, para no repetir un bloque
+  entre los tests de fotos y los de videos.
+- La tarea 3 tocó además `sites/influencers/sabrina/app/globals.css` (D12).
+- La tanda final tocó `apps/cms/payload.config.ts` y `apps/cms/tests/soporte/preparacionGlobal.ts`:
+  el arnés de tests ahora indica dónde van los medios también al preparar la base plantilla,
+  porque el CMS crea la carpeta de videos al arrancar.

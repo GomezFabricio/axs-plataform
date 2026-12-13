@@ -27,3 +27,10 @@ No se implementa el modelo generico `tipos_seccion` + `secciones` en Fase 1.
 - El adaptador `@payloadcms/db-postgres` genera columnas snake_case a partir de los campos camelCase de Payload, alineando con la convencion de `docs/esquema.sql`.
 - La flexibilidad de agregar tipos de seccion en runtime queda diferida a Fase 3. Se reevalua entonces y puede derivar en un ADR que supersede este.
 - El Global `sitio-sabrina` es un singleton por instalacion de Payload (no un documento por tenant). Coherente con Fase 1 donde Sabrina es la unica clienta. En Fase 3, con multiples clientas con estructuras distintas, se migrara a colecciones por tenant y este ADR sera supersedido.
+
+## Actualizacion 2026-12-13
+
+El contenido de Sabrina paso de 13 a 14 bloques: se sumo `reels`, con el mismo modelo de campos
+tipados, y una segunda coleccion de archivos, `videos`. La decision original no cambia. El ADR
+que la reemplaza llega con la biblioteca de secciones (proyecto 3). Detalle en
+`docs/auditoria/cambios/2026-12-feat-sabrina-pasarela-reels/` (decision D10).

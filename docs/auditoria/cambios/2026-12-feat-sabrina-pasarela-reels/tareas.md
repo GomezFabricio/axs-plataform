@@ -352,8 +352,11 @@ Entradas que el diseño implica y que hay que ver funcionar:
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido y los
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia:
+  57 reglas, 45 detectadas. Sin críticos, cuatro importantes (D15).
+- [x] Una sola tanda de arreglos (commits `52390d4`, `b40ce7e` y `4486a82`, 152 tests) y una
+  segunda revisión limitada a esa tanda.
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido y los
   pasos para el entorno local.
-- [ ] `docs/arquitectura/overview.md` y ADR-002 al día (14 bloques, la colección `videos`).
+- [x] `docs/arquitectura/overview.md` y ADR-002 al día (14 bloques, la colección `videos`).
+- [ ] Subir la rama, abrir el PR y mirar la primera corrida del CI. Decisión de Fabricio.
