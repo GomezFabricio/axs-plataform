@@ -6,6 +6,7 @@ import { Hero } from "@/components/Hero";
 import { SobreMi } from "@/components/SobreMi";
 import { Proposito } from "@/components/Proposito";
 import { Pilares } from "@/components/Pilares";
+import { Reels } from "@/components/Reels";
 import { Pack } from "@/components/Pack";
 import { ComoTrabajo } from "@/components/ComoTrabajo";
 import { Experiencias } from "@/components/Experiencias";
@@ -46,6 +47,7 @@ export default async function Pagina() {
         <SobreMi sobreMi={sitio.sobreMi} />
         <Proposito proposito={sitio.proposito} />
         <Pilares pilares={sitio.pilares} />
+        <Reels reels={sitio.reels} />
         <Pack pack={sitio.pack} />
         <ComoTrabajo comoTrabajo={sitio.comoTrabajo} />
         <Experiencias experiencias={sitio.experiencias} />

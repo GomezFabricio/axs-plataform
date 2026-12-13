@@ -107,6 +107,81 @@ a {
   }
 }
 
+/*
+  Pasarela de reels. Va en CSS porque los estilos en linea no admiten media queries ni
+  :focus-visible, y medirlo en JS (matchMedia) haria saltar el layout al hidratar.
+  Escritorio: el video a la izquierda y, al lado, el encabezado arriba y el reel activo
+  apoyado abajo. Hasta 860px: encabezado, video a todo el ancho, controles y texto; los
+  controles quedan fijos aunque el texto del reel cambie de largo.
+*/
+.reels-escenario {
+  display: grid;
+  grid-template-columns: auto minmax(0, 520px);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    "marco encabezado"
+    "marco detalle";
+  /* El video se alinea con el borde izquierdo del contenido y el texto con el derecho. */
+  justify-content: space-between;
+  column-gap: clamp(48px, 7vw, 112px);
+}
+
+.reels-marco {
+  grid-area: marco;
+  width: min(calc(82svh * 9 / 16), 44vw);
+}
+
+.reels-encabezado {
+  grid-area: encabezado;
+}
+
+.reels-texto {
+  grid-area: detalle;
+  align-self: end;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 40px;
+}
+
+.reels-controles {
+  margin-top: clamp(28px, 4vw, 44px);
+}
+
+.reels-control:focus-visible {
+  outline: 2px solid var(--acento-texto);
+  outline-offset: 3px;
+}
+
+@media (max-width: 860px) {
+  .reels-escenario {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas:
+      "encabezado"
+      "marco"
+      "detalle";
+  }
+
+  .reels-encabezado {
+    margin-bottom: 40px;
+  }
+
+  .reels-marco {
+    width: min(100%, calc(74svh * 9 / 16));
+    margin: 0 auto;
+  }
+
+  .reels-texto {
+    padding-top: 20px;
+  }
+
+  .reels-controles {
+    order: -1;
+    margin: 0 0 24px;
+  }
+}
+
 /* Forma organica del hero. Solo transform: barata de animar. */
 @keyframes flotarBlob {
   0% {
