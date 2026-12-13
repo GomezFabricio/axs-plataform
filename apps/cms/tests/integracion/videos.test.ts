@@ -211,6 +211,23 @@ describe("videos por HTTP", () => {
       const respuesta = await subirYVerificarRechazo(videoDePrueba(), { sinSesion: true });
       expect(respuesta.status).toBe(403);
     });
+
+    it("rechaza con 400 un video sin nombre y no guarda nada", async () => {
+      const documentosAntes = await contarVideos();
+      const archivosAntes = archivosGuardados();
+
+      const respuesta = await pedir("POST", "/api/videos", { como: editora, archivo: videoDePrueba(), campos: {} });
+
+      expect(respuesta.status).toBe(400);
+      const cuerpo = (await respuesta.json()) as {
+        errors?: Array<{ data?: { errors?: Array<{ path: string; message: string }> } }>;
+      };
+      expect(cuerpo.errors?.[0]?.data?.errors).toEqual([
+        expect.objectContaining({ path: "nombre", message: "This field is required." }),
+      ]);
+      expect(await contarVideos()).toBe(documentosAntes);
+      expect(archivosGuardados()).toEqual(archivosAntes);
+    });
   });
 
   describe("tope de tamaño", () => {
@@ -276,6 +293,7 @@ describe("aislamiento de videos entre clientas", () => {
   let clientaA: Clienta;
   let clientaB: Clienta;
   let editoraA: UsuarioDeTest;
+  let editoraSinClienta: UsuarioDeTest;
   let administradora: UsuarioDeTest;
   let videoA: Video;
   let videoB: Video;
@@ -285,6 +303,7 @@ describe("aislamiento de videos entre clientas", () => {
     clientaA = await crearClienta({ nombre: "Clienta A de videos", slug: "videos-a" });
     clientaB = await crearClienta({ nombre: "Clienta B de videos", slug: "videos-b" });
     editoraA = await crearEditora(clientaA);
+    editoraSinClienta = await crearEditora();
     administradora = await crearAdministradorAxs();
     videoA = await subirVideo(clientaA, "Reel de A");
     videoB = await subirVideo(clientaB, "Reel de B");
@@ -369,6 +388,35 @@ describe("aislamiento de videos entre clientas", () => {
     const sigue = await payload.findByID({ collection: "videos", id: video.id, overrideAccess: true });
     expect(sigue.nombre).toBe("Reel sin sesión");
     expect(existsSync(archivoDe(video))).toBe(true);
+  });
+
+  it("una editora sin clienta no puede subir un video y no se guarda nada", async () => {
+    const documentosAntes = await contarVideos();
+    const archivosAntes = archivosGuardados();
+    const clip = videoDePrueba();
+    await expect(
+      payload.create({
+        collection: "videos",
+        data: { nombre: "Subido sin clienta" },
+        file: {
+          data: clip.contenido,
+          mimetype: clip.tipo,
+          name: clip.nombre,
+          size: clip.contenido.length,
+        },
+        ...como(editoraSinClienta),
+      }),
+    ).rejects.toBeInstanceOf(Forbidden);
+    expect(await contarVideos()).toBe(documentosAntes);
+    expect(archivosGuardados()).toEqual(archivosAntes);
+  });
+
+  it("sin sesión se pueden listar los videos, pero ninguno revela a qué clienta pertenece", async () => {
+    const { docs } = await payload.find({ collection: "videos", limit: 100, ...como() });
+    expect(docs.map((d) => d.id)).toEqual(expect.arrayContaining([videoA.id, videoB.id]));
+    for (const doc of docs) {
+      expect(doc).not.toHaveProperty("clienta");
+    }
   });
 
   it("quien administra todas las clientas ve los videos de todas", async () => {

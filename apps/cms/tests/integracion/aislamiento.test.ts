@@ -843,8 +843,8 @@ describe("aislamiento del contenido del sitio", () => {
       return payload.updateGlobal({ slug: "sitio-sabrina", data: { reels: { reels } }, ...como(usuario) });
     }
 
-    it.each(["javascript:alert(1)", "http://instagram.com/x", "instagram.com/x"])(
-      "rechaza un reel cuyo enlace no empieza con https:// (%s)",
+    it.each(["javascript:alert(1)", "http://instagram.com/x", "instagram.com/x", "https://"])(
+      "rechaza un reel cuyo enlace no es una dirección https:// válida (%s)",
       async (enlace) => {
         const antes = await bloqueDeReels();
         const [primero, ...resto] = await reelsGuardados();
@@ -863,6 +863,53 @@ describe("aislamiento del contenido del sitio", () => {
         expect(await bloqueDeReels()).toEqual(antes);
       },
     );
+
+    // El panel siempre manda texto, pero la API acepta cualquier JSON: un enlace que no es texto
+    // se rechaza con el mismo mensaje, no con un error del servidor.
+    it.each([
+      { descripcion: "un número", enlace: 123 },
+      { descripcion: "una lista", enlace: ["javascript:alert(1)"] },
+      { descripcion: "un objeto", enlace: { href: "javascript:alert(1)" } },
+    ])("rechaza un reel cuyo enlace es $descripcion en vez de texto", async ({ enlace }) => {
+      const antes = await bloqueDeReels();
+      const [primero, ...resto] = await reelsGuardados();
+
+      await expect(
+        guardarReels([{ ...primero!, enlace: enlace as unknown as string }, ...resto], editoraSabrina),
+      ).rejects.toMatchObject({
+        name: "ValidationError",
+        data: {
+          errors: [
+            expect.objectContaining({
+              path: "reels.reels.0.enlace",
+              message: "El enlace tiene que empezar con https://",
+            }),
+          ],
+        },
+      });
+      expect(await bloqueDeReels()).toEqual(antes);
+    });
+
+    it.each([
+      { campo: "video", cambio: { video: null } },
+      { campo: "imagen", cambio: { imagen: null } },
+      { campo: "titulo", cambio: { titulo: null } },
+    ])("rechaza un reel sin $campo", async ({ campo, cambio }) => {
+      const antes = await bloqueDeReels();
+      const [primero, ...resto] = await reelsGuardados();
+
+      await expect(
+        guardarReels([{ ...primero!, ...(cambio as unknown as Partial<Reels[number]>) }, ...resto], editoraSabrina),
+      ).rejects.toMatchObject({
+        name: "ValidationError",
+        data: {
+          errors: [
+            expect.objectContaining({ path: `reels.reels.0.${campo}`, message: "This field is required." }),
+          ],
+        },
+      });
+      expect(await bloqueDeReels()).toEqual(antes);
+    });
 
     it("acepta un reel sin enlace", async () => {
       const antes = await bloqueDeReels();
@@ -900,8 +947,9 @@ describe("aislamiento del contenido del sitio", () => {
       expect(await bloqueDeReels()).toEqual(antes);
     });
 
-    // Como con las fotos: quien lee todos los videos no tiene el límite del acceso de lectura, así
-    // que la única defensa es el filtro del campo.
+    // El filtro por clienta del campo es la única defensa, tanto para quien administra todas las
+    // clientas como para la editora de la clienta del sitio: ninguna de las dos lo tiene en otra
+    // regla al guardar un reel.
     it("quien administra todas las clientas no puede poner en un reel el video de otra clienta", async () => {
       const antes = await bloqueDeReels();
       const [primero, ...resto] = await reelsGuardados();
@@ -911,6 +959,23 @@ describe("aislamiento del contenido del sitio", () => {
       ).rejects.toMatchObject({
         name: "ValidationError",
         data: { errors: [expect.objectContaining({ path: "reels.reels.0.video" })] },
+      });
+      expect(await bloqueDeReels()).toEqual(antes);
+    });
+
+    // La portada tiene el mismo filtro que el video, y también es la única defensa para las dos.
+    it.each([
+      { quien: "quien administra todas las clientas", usuario: () => administradora },
+      { quien: "la editora de la clienta del sitio", usuario: () => editoraSabrina },
+    ])("$quien no puede poner como portada de un reel una foto de otra clienta", async ({ usuario }) => {
+      const antes = await bloqueDeReels();
+      const [primero, ...resto] = await reelsGuardados();
+
+      await expect(
+        guardarReels([{ ...primero!, imagen: medioDeOtra.id }, ...resto], usuario()),
+      ).rejects.toMatchObject({
+        name: "ValidationError",
+        data: { errors: [expect.objectContaining({ path: "reels.reels.0.imagen" })] },
       });
       expect(await bloqueDeReels()).toEqual(antes);
     });

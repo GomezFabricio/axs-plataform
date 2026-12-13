@@ -216,6 +216,37 @@ describe("endpoint del sitio con el contenido cargado", () => {
     }
   });
 
+  it("un reel guardado sin descripción llega como texto vacío y la respuesta cumple el contrato", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const administradora = { ...(await crearAdministradorAxs()), collection: "usuarios" as const };
+    const original = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
+    const [primero, ...resto] = original.reels?.reels ?? [];
+    expect(primero?.descripcion).toBeTruthy();
+    await payload.updateGlobal({
+      slug: "sitio-sabrina",
+      data: { reels: { reels: [{ ...primero!, descripcion: null }, ...resto] } },
+      user: administradora,
+    });
+    try {
+      // Payload guarda la descripción vacía como null: el endpoint es quien la convierte en texto.
+      const guardado = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
+      expect(guardado.reels?.reels?.[0]?.descripcion ?? null).toBeNull();
+
+      const respuesta = await desde("203.0.113.27");
+
+      expect(respuesta.status).toBe(200);
+      const cuerpo = (await respuesta.json()) as { reels: { reels: Array<Record<string, unknown>> } };
+      expect(cuerpo.reels.reels[0]?.["descripcion"]).toBe("");
+      expect(SitioSabrinaSchema.safeParse(cuerpo).success).toBe(true);
+    } finally {
+      await payload.updateGlobal({
+        slug: "sitio-sabrina",
+        data: { reels: original.reels },
+        user: administradora,
+      });
+    }
+  });
+
   it("un sitio sin reels cargados entrega la sección vacía", async () => {
     const payload = await obtenerPayloadDeTest();
     // Guardar el contenido valida el filtro de las fotos con las reglas de acceso: hace falta quién opera.

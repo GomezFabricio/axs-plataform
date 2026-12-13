@@ -47,9 +47,11 @@ const MENSAJE_ENLACE_INVALIDO = "El enlace tiene que empezar con https://";
 /**
  * El enlace de un reel termina en un `href` del sitio: solo se acepta vacío o una dirección
  * https:// válida, así un `javascript:...` no llega nunca al navegador (D7 de la pasarela de reels).
+ * La API acepta cualquier JSON: un valor que no es texto se rechaza con el mismo mensaje.
  */
-function validarEnlace(valor: string | null | undefined): true | string {
-  if (!valor) return true;
+function validarEnlace(valor: unknown): true | string {
+  if (valor === undefined || valor === null || valor === "") return true;
+  if (typeof valor !== "string") return MENSAJE_ENLACE_INVALIDO;
   return valor.startsWith("https://") && URL.canParse(valor) ? true : MENSAJE_ENLACE_INVALIDO;
 }
 
