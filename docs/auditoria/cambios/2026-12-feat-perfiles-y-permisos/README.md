@@ -1,10 +1,10 @@
 # Perfiles y permisos
 
 **Tipo:** feat
-**Estado:** diseño aprobado, plan en preparación (2026-12-13)
+**Estado:** diseño aprobado y plan escrito, con la enmienda de permisos reservados (2026-12-13)
 **Nivel de ceremonia:** Completo
 **Estructural:** true (cambia el modelo de usuarios y todas las reglas de acceso del CMS)
-**Rama:** todavía no creada. Sale de `feat/sabrina-pasarela-reels` cuando ese cambio cierre.
+**Rama:** `feat/perfiles-y-permisos`.
 **Áreas afectadas:** `apps/cms/src/permisos/` (nuevo), `apps/cms/src/access/`,
 `apps/cms/src/collections/`, `apps/cms/src/globals/`, `apps/cms/src/seed/`,
 `apps/cms/src/migrations/`, `apps/cms/tests/`, `docs/arquitectura/`
@@ -29,13 +29,14 @@ tener varios perfiles. Es el proyecto 2 del orden de `docs/modelo-de-negocio.md`
 
 ## Alcance
 
-**Entra:** el motor, el catálogo inicial de permisos, los tres perfiles iniciales, el alcance
-por clientas en cada persona, el tope de personas por clienta, el registro de cambios y la
-migración de los usuarios actuales.
+**Entra:** el motor, el catálogo inicial de permisos (normales y reservados), los tres perfiles
+iniciales, el alcance por clientas en cada persona, el tope de personas por clienta, el registro
+de cambios, la migración de los usuarios actuales y el comando `permisos:adoptar` para la base
+del desarrollador y para recuperar al dueño.
 
 **No entra:** perfiles creados por las clientas, permisos por sección del sitio, perfiles
-distintos por clienta para una misma persona, el panel de parámetros de Axs y la verificación
-en dos pasos.
+distintos por clienta para una misma persona, el panel de parámetros de Axs, la verificación
+en dos pasos y un circuito de aprobación para los permisos reservados.
 
 ## Documentos
 
@@ -55,4 +56,5 @@ en dos pasos.
   las comprobaciones, quitar lo viejo) para que nadie quede afuera a mitad de camino, y la
   migración se prueba sobre una base con usuarios cargados.
 - **Quedarse afuera del panel:** siempre tiene que haber al menos una persona con el perfil
-  "Dueño de Axs".
+  "Dueño de Axs". Si igual pasa (dos cambios simultáneos, o la base del desarrollador después de
+  quitar los roles), `permisos:adoptar --dueno <correo>` lo devuelve.

@@ -70,3 +70,91 @@ Al contrastar el diseño con el código aparecieron tres cosas, ya corregidas en
   Hoy ninguna clienta está en ese caso. Queda un test que lo fija, para que sea una decisión y
   no un accidente.
 - **GraphQL no está expuesto** en este CMS, así que no hay que cubrir ese camino.
+
+## D8: Permisos normales y reservados: cambia la regla 3 (2026-12-13)
+
+Lo decidió Fabricio ("Me gusta el plan, asi sera"). La regla "nadie otorga lo que no tiene" deja
+de valer para los permisos, porque con ella quien gestiona perfiles tenía que tener todos los
+permisos para servir de algo. Queda así:
+
+- Cada permiso del catálogo es normal o reservado. La marca vive en el código, junto a `nivel` y
+  `requiere`; no se guarda en la base.
+- Los normales los pone en cualquier perfil quien gestiona perfiles, y quien asigna perfiles los
+  asigna a cualquiera, aunque no los tenga.
+- Los reservados los reparte solo el dueño.
+- Dos trabas: nadie se cambia sus propios perfiles (ni alcance, clientas o tipo), y nadie edita ni
+  borra un perfil que él mismo tiene.
+- No cambia: nadie da alcance ni clientas fuera de los suyos; la regla 7 sigue para el correo, la
+  contraseña, el borrado y el desbloqueo de otra persona; los perfiles dueños no se editan; todo
+  queda en el registro de cambios.
+- Reservados al arrancar: `perfiles.crear`, `perfiles.editar`, `perfiles.borrar`,
+  `personas.asignarPerfiles` y `clientas.borrar`. Lo de plata entra como reservado con el
+  proyecto de cobros.
+- Sin circuito de aprobación por ahora.
+
+La sección 3.1 de `docs/modelo-de-negocio.md`, la sección 6 de `diseño.md` y las tareas 1, 5, 6
+y 7 del plan se cambiaron en consecuencia.
+
+## D9: Qué dueño reparte qué reservado (2026-12-13)
+
+Decisión delegada, a revisar por Fabricio. Fabricio habló "del Dueño"; la sección 3.1 del modelo
+de negocio pide además que las clientas deleguen en su gente. Lectura tomada:
+
+- El "Dueño de Axs", cualquiera de ellos, reparte todos los reservados.
+- Una "Dueña" reparte solo los de nivel `clienta`, y solo a personas que tienen al menos una
+  clienta y todas entre las de ella. Así puede nombrar a su propia gente (por ejemplo, darle
+  `personas.asignarPerfiles`).
+- Crear y editar perfiles sigue siendo de plataforma, así que un perfil con reservados lo crea,
+  lo edita y lo borra solo el "Dueño de Axs".
+- Los perfiles dueños tienen todos los permisos de su tipo, así que cuentan siempre como perfiles
+  con reservados.
+
+Si Fabricio no lo quiere así, se le quita a la Dueña el reparto de reservados: es un paso de
+`puedeRepartir` y sus tests.
+
+## D10: Lo que resolvió el escaneo previo del plan (2026-12-13)
+
+Rulings del orquestador, con la autoridad que delegó Fabricio el mismo día ("Tienes libertad
+creativa y de decisión"). El detalle está en el plan; acá, el porqué:
+
+- **Quien tiene clientas asignadas, al crear a una persona le da al menos una clienta de las
+  suyas.** Si no, una Dueña con el tope en 1 podía sumar a alguien sin clientas, y el diseño dice
+  que no suma a nadie.
+- **El alta del primer usuario se reconoce por referencia,** con un conjunto privado de
+  peticiones, no por `req.context`: cualquier llamada interna puede mandar un `context`.
+- **Comando `permisos:adoptar --dueno <correo>`.** La base del desarrollador la maneja `push` y
+  nunca corre la migración de datos: después de la contracción sus personas quedarían sin
+  perfiles. El comando le devuelve el dueño, y sirve también si alguien se queda afuera. La base
+  real no se toca ni se pasa a migraciones; se prueba sobre una copia.
+- **`/api/usuarios/me` no le responde 200 con sus datos a una persona sin perfiles,** porque
+  Payload lo lee con las reglas activas. El plan decía lo contrario.
+- **En la fábrica de reglas, las restricciones de tipo y de protegidos valen en toda rama que
+  permite;** devuelve `true` solo si no queda ninguna restricción. Antes, sin filtro de clientas,
+  se perdían.
+- **Valores esperados con nombres de perfil o de rol, y quien lee o escribe el esquema anterior,
+  viven en las fábricas de tests.**
+- **Una barrera, un test:** donde una regla tiene dos barreras, un test aísla cada una.
+- **El rechazo de una edición que trae archivo va antes de que Payload borre el anterior.**
+- **La regla 4 se vuelve a comprobar después del cambio, dentro de la transacción,** por los
+  borrados y las ediciones de varias personas a la vez. Dos pedidos separados al mismo tiempo
+  quedan como límite conocido, recuperable con el comando de adopción.
+- **El registro copia como texto el correo del autor, el de la persona y el nombre del perfil,**
+  porque las relaciones quedan vacías al borrar el documento.
+- Y los arreglos menores que marcó el escaneo: tests de la caché y del id del actor de sistema
+  que puedan fallar, `personaDe` con documentos sin `collection`, quién opera en las fábricas,
+  un test automático del menú oculto, el singular en el mensaje del tope y los `grep` de la tarea
+  9 entre comillas para zsh.
+
+## D11: Perfumerías entra en el lanzamiento (2026-12-13)
+
+Lo decidió Fabricio: el molde de perfumerías entra al lanzamiento, como un proyecto más después
+del de marca personal. Restaurantes y barberías se siguen decidiendo al terminar el primer molde.
+Queda en las secciones 4 y 9 de `docs/modelo-de-negocio.md` (proyecto 4b, sin renumerar los
+demás) y en el roadmap de `docs/arquitectura/overview.md`. No cambia nada de este proyecto.
+
+## D12: Los permisos por sección llegan después de la biblioteca de secciones (2026-12-13)
+
+Decisión delegada, tomada en el diseño de la biblioteca de secciones. `diseño.md` decía que los
+permisos por sección del sitio llegaban con esa biblioteca; quedan fuera también de ese proyecto
+y llegan después. Por qué: allí las secciones son bloques dentro de un solo documento, hoy
+ninguna clienta tiene más de una persona, y el costo todavía no se justifica.

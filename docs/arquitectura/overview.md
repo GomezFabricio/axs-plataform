@@ -112,9 +112,10 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 | # | Proyecto | Estado | Descripcion |
 |---|---|---|---|
 | 1 | Tests del CMS | Completado (2026-11-25) | Suite de 97 tests contra Postgres real, CI y test primero encendido. Expediente: `docs/auditoria/cambios/2026-11-test-cms-suite/`. CI en verde en GitHub; en revision en el PR #2. |
-| 2 | Perfiles y permisos | Diseno aprobado y plan escrito (2026-12-13), sin empezar. Expediente: `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/` | Motor de permisos (permiso, perfil, varios perfiles por usuario) en lugar de los roles fijos `super_admin` y `tenant_editor`. El aislamiento por clienta se mantiene aparte. |
+| 2 | Perfiles y permisos | En ejecucion (2026-12-13), rama `feat/perfiles-y-permisos`. Diseno aprobado y plan escrito, con la enmienda de permisos normales y reservados. Expediente: `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/` | Motor de permisos (permiso, perfil, varios perfiles por usuario) en lugar de los roles fijos `super_admin` y `tenant_editor`. Los permisos reservados los reparte solo un dueno. El aislamiento por clienta se mantiene aparte. |
 | 3 | Biblioteca de secciones | Pendiente | Secciones con variantes, orden, paletas y estilo de animacion; borrador, vista previa y publicacion; el sitio de Sabrina rehecho encima con su diseno. Requiere un ADR nuevo que reemplace al ADR-002. |
 | 4 | Molde de marca personal | Pendiente | Catalogo de secciones del rubro, siluetas, limite de lugares. |
+| 4b | Molde de perfumerias | Pendiente | Catalogo, destacados y promociones, y el sitio de demostracion que necesitan las secciones de lujo. Entra en el lanzamiento (2026-12-13). |
 | 5 | Suscripciones y cobros | Pendiente | Planes, extras, cupones, cobro automatico y por transferencia, secuencia de impago, reportes. Las tablas `suscripciones`, `mantenimientos` y `pagos` de `docs/esquema.sql` se revisan. |
 | 6 | Alta con vista previa | Pendiente | Formulario, sitio generado, pago, accesos por correo, primeros pasos. |
 | 7 | Sitio de Axs | Pendiente | Vidriera con planes y embudo. |
