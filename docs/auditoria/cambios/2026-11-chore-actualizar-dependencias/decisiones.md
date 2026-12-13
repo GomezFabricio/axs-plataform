@@ -147,3 +147,49 @@ anota cuál es y desde qué día se puede instalar.
 que va a pasar seguido: un aviso nuevo en un paquete ajeno frena todos los PR hasta que se
 actualice o se declare. Conviene revisar la auditoría cada dos semanas, no solo al tocar
 dependencias.
+
+## D12 — Segunda pasada cerrada: 13 versiones forzadas y 3 avisos aceptados (2026-12-13)
+
+Quedaron forzados `cross-spawn` 7.1.1, `ws` 8.23.1 y `dompurify` 3.5.0 (este reemplaza al
+forzado anterior, que ya era vulnerable). El aviso nuevo de `minimatch` se declaró por su
+identificador, `GHSA-c859-jr93-m5j4`. `pnpm audit` sale limpio.
+
+El parche de `cross-spawn` se había publicado el 28 de noviembre a las 23:09 UTC. El 12 de
+diciembre a la tarde todavía no cumplía las dos semanas, así que el aviso quedó abierto unas
+horas y se cerró recién cuando la regla lo permitió.
+
+**Dato para tener presente:** la regla de las dos semanas cuenta horas y minutos, no días.
+
+También se commitearon los dos `next-env.d.ts`, que Next 16.4.6 reescribe con una línea nueva.
+Se versionan tal como los genera Next: el CI corre el chequeo de tipos antes de construir, y
+sin ese archivo perdería las referencias de tipos de Next.
+
+## D13 — El panel funciona con las versiones nuevas, probado en el navegador (2026-12-13)
+
+Se probó el panel con sesión iniciada, en un navegador real, contra una copia de la base:
+ingreso, editor de JSON, edición del contenido del sitio, selector de imágenes (muestra solo las
+de esa clienta), subida de una imagen válida, rechazo de un SVG, borrado, bloqueo de borrar una
+foto en uso con su mensaje en español, usuarios y salida. Los nueve chequeos pasaron.
+
+El CMS no tiene ningún campo de texto enriquecido, así que la versión forzada de `happy-dom`
+(que llega por el paquete de texto enriquecido de Payload) hoy no tiene dónde manifestarse.
+
+Ningún error del navegador viene de la actualización. Hay uno de hidratación de React y un
+ícono que no se encuentra, y los dos ya estaban en el despliegue anterior.
+
+## D14 — El panel se ve sin estilos, y ya era así antes de este cambio (2026-12-13)
+
+La prueba del panel mostró que el panel de administración se dibuja sin su hoja de estilos: el
+logo ocupa toda la primera pantalla, los campos son los del navegador y el menú de tres puntos
+de la vista de edición no se puede clicar. Todo funciona, pero es difícil de usar. Pasa igual
+en el despliegue local anterior, con Payload 3.85.1.
+
+Causa probable: el archivo de diseño del panel (`apps/cms/src/app/(payload)/layout.tsx`)
+importa solo la base de estilos de Payload y no la hoja completa, que el paquete
+`@payloadcms/next` publica aparte.
+
+Se corrige en este mismo cambio, en un commit propio y comprobado en el navegador.
+
+**Por qué acá y no aparte:** es un arreglo de una línea, lo encontró la verificación de este
+cambio y es lo primero que ve una clienta. **Por qué nadie lo había visto:** los tests no abren
+un navegador. Es el hueco que el cierre de los tests ya había dejado anotado.

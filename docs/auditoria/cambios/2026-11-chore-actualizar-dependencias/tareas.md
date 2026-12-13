@@ -130,7 +130,7 @@ auditoría del CI bloqueando.
 - [x] **Paso 6.** Si hubo que tocar algún archivo del repo, commit:
   `chore(deploy): ajusta el build a Next 16.4`.
 
-**Hecho, sin cambios en el repo.** Las imágenes compilan, el endpoint devuelve lo mismo y la subida de más de 10 MB sin sesión no tumba el servidor. Falta la comprobación del panel con sesión.
+**Hecho, sin cambios en el repo.** Las imágenes compilan, el endpoint devuelve lo mismo y la subida de más de 10 MB sin sesión no tumba el servidor. El panel con sesión se probó después en el navegador: los nueve chequeos pasaron (D13).
 
 ### Task 5: Auditoría que bloquea y cierre
 
@@ -153,24 +153,42 @@ auditoría del CI bloqueando.
 `sites/influencers/sabrina/next-env.d.ts`, `.github/workflows/ci.yml` (solo comentarios),
 `CLAUDE.md`, `docs/arquitectura/decisions/003-versiones-pineadas-payload.md`.
 
-- [ ] **Paso 1.** Línea de base: `pnpm audit --json`, con la lista de avisos que no están
+- [x] **Paso 1.** Línea de base: `pnpm audit --json`, con la lista de avisos que no están
   declarados (al 2026-12-12: `cross-spawn`, `ws`, `dompurify` y `minimatch`).
-- [ ] **Paso 2.** Para cada aviso de `cross-spawn`, `ws` y `dompurify`: buscar la versión que lo
+- [x] **Paso 2.** Para cada aviso de `cross-spawn`, `ws` y `dompurify`: buscar la versión que lo
   cierra, confirmar su fecha de publicación (tiene que ser del 2026-11-28 o anterior) y forzarla
   con el rango vulnerable como selector. El forzado que ya existe para `dompurify` se reemplaza,
   no se duplica.
-- [ ] **Paso 3.** El aviso nuevo de `minimatch` se declara por su identificador en
+- [x] **Paso 3.** El aviso nuevo de `minimatch` se declara por su identificador en
   `pnpm.auditConfig.ignoreGhsas` (D11).
-- [ ] **Paso 4.** `pnpm install` y `pnpm audit`: salida 0. Si el parche de algún aviso tiene
+- [x] **Paso 4.** `pnpm install` y `pnpm audit`: salida 0. Si el parche de algún aviso tiene
   menos de dos semanas, frenar y reportar cuál y desde qué fecha se puede instalar.
-- [ ] **Paso 5.** `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint` y `pnpm test`
+- [x] **Paso 5.** `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint` y `pnpm test`
   (99 tests): todos con salida 0. Commit:
   `chore(deps): fuerza versiones por los avisos publicados después del 25 de noviembre`.
-- [ ] **Paso 6.** `next-env.d.ts` del CMS y del sitio: regenerarlos con Next 16.4.6 y
+- [x] **Paso 6.** `next-env.d.ts` del CMS y del sitio: regenerarlos con Next 16.4.6 y
   commitearlos tal como los genera, sin editarlos a mano. Commit:
   `chore: next-env.d.ts generado por Next 16.4.6`.
-- [ ] **Paso 7.** Aclaraciones de documentación que pidió la revisión de la tarea 5: en el
+- [x] **Paso 7.** Aclaraciones de documentación que pidió la revisión de la tarea 5: en el
   ADR-003, una frase al principio de la sección del 2026-11-25 que diga que reemplaza los pines
   viejos de "Consecuencias"; en `CLAUDE.md` y en el encabezado de `ci.yml`, que un job solo
   impide fusionar si está marcado como requerido en la protección de ramas, y que hay que marcar
   los dos. Commit: `docs: aclara qué controles hay que marcar como requeridos`.
+
+**Hecho.** Commits `369394f`, `abbb49c`, `831e750` y `74030e3` (este último cierra el aviso de `cross-spawn` cuando su parche cumplió las dos semanas). Revisión aprobada. `pnpm audit` sale limpio.
+
+### Task 7: El panel carga su hoja de estilos
+
+**Archivos:** `apps/cms/src/app/(payload)/layout.tsx`.
+
+- [ ] **Paso 1.** Confirmar la causa (D14): comparar el archivo con el que trae la plantilla
+  oficial de Payload para la versión instalada, y ver qué hoja de estilos importa cada uno.
+- [ ] **Paso 2.** Antes de cambiar nada, levantar el CMS construido en modo producción contra
+  una copia de la base, en otro puerto, y guardar una captura del ingreso y otra de una vista de
+  edición: son el "antes".
+- [ ] **Paso 3.** Corregir la importación de estilos según la plantilla oficial.
+- [ ] **Paso 4.** Reconstruir, levantar de nuevo y guardar las mismas dos capturas: el ingreso
+  muestra el formulario centrado y el logo a su tamaño, la vista de edición muestra la barra
+  lateral y el menú de tres puntos se puede abrir.
+- [ ] **Paso 5.** `pnpm typecheck`, `pnpm lint` y `pnpm test` con salida 0. Commit:
+  `fix(cms): el panel carga la hoja de estilos de Payload`.
