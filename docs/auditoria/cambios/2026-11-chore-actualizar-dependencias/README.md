@@ -132,6 +132,8 @@ ve el público.
 - **Un error de React al dibujar el panel** (hidratación), que ya estaba antes. Causa probable:
   hay dos archivos de diseño que dibujan cada uno su propia etiqueta `<html>`.
 - **Un test de regresión para el arranque de la carga inicial.**
+- **Dos tests del contenido del sitio no restauran la imagen si fallan a mitad de camino.** Hoy
+  no afecta a ningún otro test. Lo marcó la segunda revisión como detalle menor.
 - **Regla para retirar versiones forzadas** (D18).
 - **Los avisos de `dompurify`** quedan aceptados (D16).
 - **Documentos que se contradicen sobre animaciones:** `CLAUDE.md` y el modelo de negocio

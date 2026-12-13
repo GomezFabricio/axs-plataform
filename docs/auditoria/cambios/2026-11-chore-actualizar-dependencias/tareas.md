@@ -203,6 +203,8 @@ auditoría del CI bloqueando.
   reglas sobre una copia y la suite detectó 18.
 - [x] Tanda única de arreglos de código: commits `22a616c` (el test del filtro de imagen y su
   control positivo, D15) y `b6b6b02` (dos comentarios). La suite queda en 101 tests.
+- [x] Segunda revisión, limitada a esa tanda: los cuatro puntos resueltos, sin problemas nuevos
+  de importancia.
 - [x] Documentos al día: D15 a D18, el cierre con los pasos del entorno local, ADR-003, ADR-004,
   `stack.md`, `overview.md` y `CLAUDE.md`.
 - [ ] Subir la rama, abrir el PR y mirar la primera corrida del CI. Decisión de Fabricio.
