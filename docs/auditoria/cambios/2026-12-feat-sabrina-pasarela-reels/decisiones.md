@@ -88,3 +88,12 @@ sí va con test primero.
 
 ADR-002 fija el contenido en 13 bloques tipados. Este cambio suma uno con el mismo modelo. Se
 anota en ADR-002 con fecha. El ADR que lo reemplaza llega con el proyecto 3.
+
+## D11 — La vuelta atrás de la migración de videos se corrigió a mano (2026-12-13)
+
+El comando de Payload genera una vuelta atrás que falla: borra la tabla con todo lo que depende
+de ella y después intenta borrar una restricción que ya no existe. Se reordenaron las
+sentencias. Quedó anotado en la cabecera de la migración y se probó aplicando, revirtiendo y
+volviendo a aplicar.
+
+**Para tener en cuenta:** va a pasar lo mismo con cada migración que cree una colección nueva.

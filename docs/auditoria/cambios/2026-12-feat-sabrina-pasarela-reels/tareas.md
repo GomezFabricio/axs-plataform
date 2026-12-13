@@ -78,12 +78,12 @@ Entradas que el diseño implica y que hay que ver funcionar:
   acceso, como `subirMedio`).
 - Produces: los archivos se guardan en `path.join(process.env["MEDIA_DIR"] || "media", "videos")`.
 
-- [ ] **Step 1: Archivos de muestra.** Generar con ffmpeg dos clips de un segundo, 64x114, sin
+- [x] **Step 1: Archivos de muestra.** Generar con ffmpeg dos clips de un segundo, 64x114, sin
   audio: `clip.mp4` (H.264, `yuv420p`, `-movflags +faststart`) y `clip.mov` (contenedor MOV).
   Cada uno pesa pocos KB. `LEEME.md` guarda los dos comandos exactos. `videoDePrueba` los lee del
   disco; con `bytes` rellena el MP4 hasta ese tamaño con una caja `free` válida al final.
 
-- [ ] **Step 2: Tests de formatos y tamaño, en rojo.** Por HTTP, con
+- [x] **Step 2: Tests de formatos y tamaño, en rojo.** Por HTTP, con
   `pedir("POST", "/api/videos", { como, archivo, campos: { nombre } })`. Cada rechazo comprueba
   también el efecto: no queda registro y no queda archivo.
   - `acepta un MP4 y guarda el archivo`: 201, `mimeType` `video/mp4`, el archivo existe en la
@@ -95,13 +95,13 @@ Entradas que el diseño implica y que hay que ver funcionar:
   - `rechaza la subida sin sesión`: 403.
   - En `medios.test.ts`: `rechaza un MP4 en la biblioteca de fotos`: 400.
 
-- [ ] **Step 3: Tests de entrega del archivo, en rojo.**
+- [x] **Step 3: Tests de entrega del archivo, en rojo.**
   - `sirve el archivo sin sesión con content-type video/mp4`: 200.
   - `entrega una parte del archivo cuando se pide un rango`: con `Range: bytes=0-99` responde
     206, `Content-Range: bytes 0-99/<tamaño>` y un cuerpo de 100 bytes.
   - `responde 416 a un rango que no existe`.
 
-- [ ] **Step 4: Tests de aislamiento, en rojo.** Con dos clientas y un video de cada una. Leer un
+- [x] **Step 4: Tests de aislamiento, en rojo.** Con dos clientas y un video de cada una. Leer un
   video oculto da `NotFound`; editar o borrar da `Forbidden`.
   - `una editora no encuentra el video de otra clienta`, por id y en el listado.
   - `una editora no puede editar el video de otra clienta`: el `nombre` no cambia.
@@ -111,33 +111,35 @@ Entradas que el diseño implica y que hay que ver funcionar:
   - `sin sesión no se puede editar ni borrar un video`: 403 y sin efecto.
   - `quien administra todas las clientas ve los videos de todas`.
 
-- [ ] **Step 5: Correr los tests nuevos y verlos fallar** porque la colección no existe.
+- [x] **Step 5: Correr los tests nuevos y verlos fallar** porque la colección no existe.
   Run: `pnpm --filter @axs/cms exec vitest run tests/integracion/videos.test.ts`
 
-- [ ] **Step 6: Implementar.** `archivosDeClienta.ts` recibe lo que hoy `Medios.ts` tiene de
+- [x] **Step 6: Implementar.** `archivosDeClienta.ts` recibe lo que hoy `Medios.ts` tiene de
   aislamiento (el campo `clienta`, el hook que le asigna a la editora su propia clienta y las
   reglas de acceso), y las dos colecciones lo importan: ninguna regla queda escrita dos veces.
   `Medios.ts` conserva su comportamiento exacto. `Videos.ts` usa `mimeTypes:
   TIPOS_VIDEO_PERMITIDOS`, las mismas reglas de acceso que `medios` y
   `labels: { singular: "Video", plural: "Videos" }`. Se registra en `payload.config.ts`.
 
-- [ ] **Step 7: Migración.** Generarla con `payload migrate:create videos` contra una base
+- [x] **Step 7: Migración.** Generarla con `payload migrate:create videos` contra una base
   `axs_verif_*` propia, aplicar el arreglo de `import type`, registrarla y regenerar los tipos.
   Borrar la base de verificación.
 
-- [ ] **Step 8: Suite completa en verde.** Run: `pnpm test`. Los 101 tests de antes siguen
+- [x] **Step 8: Suite completa en verde.** Run: `pnpm test`. Los 101 tests de antes siguen
   pasando sin haber cambiado ninguna de sus comprobaciones. Si algún test existente lista la
   carpeta de medios y ahora encuentra la subcarpeta `videos`, se ajusta para que compare solo
   archivos y se informa cuál fue.
 
-- [ ] **Step 9: Validar cada regla rompiéndola.** Un ciclo por regla, restaurando después: la
+- [x] **Step 9: Validar cada regla rompiéndola.** Un ciclo por regla, restaurando después: la
   lista de formatos, la lectura por clienta, la edición, el borrado, el hook que asigna la
   clienta y el control de la clienta al editar. Anotar qué tests fallaron en cada ciclo. Repetir
   un ciclo sobre `Medios.ts` para comprobar que mover las reglas no dejó sin vigilancia a las
   fotos.
 
-- [ ] **Step 10: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 10: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): biblioteca de videos con aislamiento por clienta`
+
+**Hecho.** Commits `a80527d` y `bf24f17`. 120 tests. La revisión comparó las reglas de aislamiento de las fotos contra la versión anterior: son las mismas. Pidió un arreglo (un bloque de los tests copiado en dos archivos), ya resuelto y verificado.
 
 ---
 
