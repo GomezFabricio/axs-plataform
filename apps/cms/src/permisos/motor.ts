@@ -48,8 +48,9 @@ export function permisosEfectivos(persona: Persona, catalogo: Catalogo = CATALOG
   return efectivos as ReadonlySet<ClavePermiso>;
 }
 
+/** Una persona inactiva (sin perfiles o sin clientas) no puede nada, aunque sus perfiles lo den. */
 export function puede(persona: Persona | null, permiso: ClavePermiso, catalogo: Catalogo = CATALOGO): boolean {
-  return persona !== null && permisosEfectivos(persona, catalogo).has(permiso);
+  return persona !== null && estaActiva(persona) && permisosEfectivos(persona, catalogo).has(permiso);
 }
 
 /** El aislamiento sale del alcance de la persona y nunca mira sus perfiles. */
@@ -76,11 +77,20 @@ export function permisosQueSobran(actor: Persona, claves: Iterable<string>): Cla
   return completarPermisos([...claves]).filter((clave) => !propios.has(clave));
 }
 
+/**
+ * Las clientas de una persona están dentro del alcance de quien opera. Quien tiene `todas` cubre
+ * cualquier lista, también la vacía; quien tiene una lista nunca cubre una vacía (una persona sin
+ * clientas no es de nadie, como quien quedó sin clienta al borrarla).
+ */
+function dentroDelAlcance(filtro: FiltroDeClientas, clientas: readonly number[]): boolean {
+  if (filtro.todas) return true;
+  return clientas.length > 0 && clientas.every((id) => filtro.ids.includes(id));
+}
+
 export function cubreClientas(actor: Persona, alcance: Alcance, clientas: readonly number[]): boolean {
   const filtro = filtroDeClientas(actor);
   if (filtro.todas) return true;
-  if (alcance !== "asignadas") return false;
-  return clientas.every((id) => filtro.ids.includes(id));
+  return alcance === "asignadas" && dentroDelAlcance(filtro, clientas);
 }
 
 /** Regla 7, primera mitad: el tipo y las clientas. No mira permisos. */
@@ -131,11 +141,5 @@ export function puedeRepartir(
   if (!tieneReservados(perfil, catalogo)) return true;
   if (esDuenoDeAxs(actor)) return true;
   if (!esDuenaDeClienta(actor)) return false;
-  const filtro = filtroDeClientas(actor);
-  return (
-    perfil.tipo === "clienta" &&
-    clientasDeLaPersona.length > 0 &&
-    !filtro.todas &&
-    clientasDeLaPersona.every((id) => filtro.ids.includes(id))
-  );
+  return perfil.tipo === "clienta" && dentroDelAlcance(filtroDeClientas(actor), clientasDeLaPersona);
 }

@@ -159,23 +159,60 @@ permisos por sección del sitio llegaban con esa biblioteca; quedan fuera tambi�
 y llegan después. Por qué: allí las secciones son bloques dentro de un solo documento, hoy
 ninguna clienta tiene más de una persona, y el costo todavía no se justifica.
 
-## DP1, DP2, DP4, DP16 y DP17: lo que fija el motor puro (2026-12-13)
+## DP1 a DP4, DP16 y DP17: lo que fija el motor puro (2026-12-13)
 
-Decisiones del plan que usa la tarea 1, anotadas al ejecutarla:
+Decisiones del plan que usa la tarea 1, anotadas al ejecutarla, cada una con su razón:
 
 - **DP1.** `personas.asignarPerfiles` requiere `personas.editar` y `perfiles.ver`. `armarCatalogo`
   falla al cargar si un permiso de nivel `clienta` requiere uno de `plataforma`, con el mensaje
-  "<clave> es de nivel clienta y requiere <otra>, que es de nivel plataforma".
+  "<clave> es de nivel clienta y requiere <otra>, que es de nivel plataforma". Por qué: los de
+  plataforma solo se ejercen con alcance `todas`, así que un permiso de clienta que dependa de uno
+  de plataforma quedaría dado en el perfil de una Dueña y sin efecto; asignar perfiles sin poder
+  editar a la persona ni ver los perfiles no sirve. Es mejor que el error aparezca al cargar el
+  código que al usar el panel.
 - **DP2.** Las claves de los perfiles protegidos son `duenoAxs` y `duenaClienta`
   (`perfilesDuenos.ts`). Un perfil dueño solo cuenta como tal si su clave coincide con su tipo.
+  Por qué: las reglas no pueden nombrar a un perfil por su nombre visible, que se puede editar en
+  el panel; y una clave de dueño en un perfil del otro tipo no debe dar nada.
+- **DP3 (la parte del motor).** El motor ignora las claves que el catálogo no tiene. Por qué: la
+  base solo admite las del catálogo, pero llegan igual en una persona armada a mano para la API
+  local o en un perfil de una versión anterior del código; deben dar nada y no hacer fallar.
 - **DP4.** Una persona está activa si tiene al menos un perfil y alguna clienta (o es de Axs con
-  alcance `todas`). `estaActiva` y `cubreClientas` leen el alcance a través de `filtroDeClientas`,
-  no del dato crudo: una persona de tipo `clienta` con `alcance: "todas"` en el dato (una
-  combinación que el diseño no admite) cuenta como una persona con su lista, igual que en el
-  filtro. Con datos válidos el resultado es el de la regla escrita en el plan.
+  alcance `todas`). Por qué: sin clientas, el aislamiento no tiene sobre qué decidir, y sin
+  perfiles no hay nada que dar; la persona inicia sesión y no puede nada.
 - **DP16.** `reservado` vive en el código. La etiqueta de cada permiso reservado termina en
   " (reservado)". `puedeRepartir` aplica en orden: perfil sin reservados, dueño de Axs, dueña de
-  clienta con perfil de tipo `clienta` y personas cuyas clientas están todas entre las suyas.
+  clienta con perfil de tipo `clienta` y personas cuyas clientas están todas entre las suyas. Por
+  qué: cambiar qué es reservado es un cambio de código revisable y no un dato que se edite desde
+  el panel.
 - **DP17.** La regla 7 se parte en `cubrePersona` (tipo y clientas, sin mirar permisos) y
   `puedeAdministrar` (`cubrePersona` y que los permisos del objetivo estén entre los propios).
-  Ninguna mira si el actor tiene el permiso de la acción.
+  Ninguna mira si el actor tiene el permiso de la acción. Por qué: asignar perfiles, alcance o
+  clientas solo exige cubrir a la persona (lo que se reparte lo dice la regla 3), mientras que
+  cambiar el correo o la clave de alguien con más permisos sería una forma de quedarse con su
+  acceso.
+
+## Ajustes al motor después de la revisión de la tarea 1 (2026-12-13)
+
+Decisiones tomadas por el orquestador al revisar la tarea 1, no parte del plan:
+
+- **El alcance se lee por `filtroDeClientas`.** `estaActiva` y `cubreClientas` leen el alcance a
+  través de `filtroDeClientas`, no del dato crudo. Una persona de tipo `clienta` con
+  `alcance: "todas"` en el dato (una combinación que el diseño no admite) cuenta como una persona
+  con su lista, igual que en el filtro. Por qué: que las tres funciones coincidan; con datos
+  válidos el resultado es el de la regla escrita en el plan.
+- **Quien tiene una lista de clientas nunca cubre una lista vacía.** Solo quien tiene alcance
+  `todas` cubre a una persona sin clientas. `cubreClientas`, `cubrePersona` y `puedeAdministrar`
+  lo heredan, y `puedeRepartir` usa la misma comprobación. Por qué: con `every` sobre una lista
+  vacía, cualquier actor con lista "cubría" a quienes se quedaron sin clienta al borrarla, y en la
+  API local con `overrideAccess: true` una Dueña podía asignarle su clienta a una de ellas y
+  cambiarle la clave.
+- **`puede` devuelve falso para una persona inactiva.** `permisosEfectivos` sigue listando lo que
+  darían los perfiles. Por qué: DP4 dependía de que cada llamador se acordara de `estaActiva`;
+  esto solo quita respuestas afirmativas.
+- **El estado compartido se congela en tiempo de ejecución.** `armarCatalogo` congela los permisos
+  que recibe (y sus listas `requiere`), el mapa que expone es de solo lectura, las listas de
+  `claves()`, `delNivel()` y `reservados()` se calculan una vez y se devuelven como copias, y
+  `TIPO_DEL_DUENO` está congelado. Por qué: `readonly` solo protege al compilador, y una
+  asignación suelta a `permiso.reservado` en una tarea posterior cambiaría decisiones de seguridad
+  de todo el proceso.

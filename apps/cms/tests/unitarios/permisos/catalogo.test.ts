@@ -109,13 +109,13 @@ describe("armarCatalogo", () => {
   it("falla al armarse con dos permisos de la misma clave", () => {
     expect(() =>
       armarCatalogo([[permiso("fotos.subir")], [permiso("fotos.subir")]]),
-    ).toThrow(/Permiso duplicado: fotos.subir/);
+    ).toThrow(/Permiso duplicado: fotos\.subir/);
   });
 
   it("falla al armarse con un requiere que no existe", () => {
     expect(() =>
       armarCatalogo([[permiso("fotos.ver"), permiso("fotos.subir", { requiere: ["fotos.verr"] })]]),
-    ).toThrow(/fotos.subir requiere fotos.verr, que no existe/);
+    ).toThrow(/fotos\.subir requiere fotos\.verr, que no existe/);
   });
 
   it("falla si un permiso de nivel clienta requiere uno de plataforma", () => {
@@ -126,7 +126,7 @@ describe("armarCatalogo", () => {
           permiso("fotos.ver", { requiere: ["registro.ver"] }),
         ],
       ]),
-    ).toThrow(/fotos.ver es de nivel clienta y requiere registro.ver, que es de nivel plataforma/);
+    ).toThrow(/fotos\.ver es de nivel clienta y requiere registro\.ver, que es de nivel plataforma/);
   });
 
   it("permite que uno de plataforma requiera uno de nivel clienta", () => {

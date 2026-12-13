@@ -23,13 +23,36 @@ export interface Catalogo {
   reservados(): string[];
 }
 
-/** Junta los permisos de cada módulo y falla al cargar si el conjunto no es coherente. */
+/** Un mapa que solo se puede leer: no tiene `set` ni `delete`, y el mapa de adentro no sale de acá. */
+function soloLectura<K, V>(mapa: ReadonlyMap<K, V>): ReadonlyMap<K, V> {
+  const vista: ReadonlyMap<K, V> = Object.freeze({
+    get size() {
+      return mapa.size;
+    },
+    get: (clave: K) => mapa.get(clave),
+    has: (clave: K) => mapa.has(clave),
+    forEach: (accion: (valor: V, clave: K, mapa: ReadonlyMap<K, V>) => void, contexto?: unknown) =>
+      mapa.forEach((valor, clave) => accion.call(contexto, valor, clave, vista)),
+    entries: () => mapa.entries(),
+    keys: () => mapa.keys(),
+    values: () => mapa.values(),
+    [Symbol.iterator]: () => mapa[Symbol.iterator](),
+  });
+  return vista;
+}
+
+/**
+ * Junta los permisos de cada módulo y falla al cargar si el conjunto no es coherente.
+ * Congela los permisos que recibe: una decisión de seguridad no puede cambiar por una asignación suelta.
+ */
 export function armarCatalogo(modulos: ReadonlyArray<ReadonlyArray<Permiso>>): Catalogo {
   const permisos = new Map<string, Permiso>();
   for (const modulo of modulos) {
+    Object.freeze(modulo);
     for (const permiso of modulo) {
       if (permisos.has(permiso.clave)) throw new Error(`Permiso duplicado: ${permiso.clave}`);
-      permisos.set(permiso.clave, permiso);
+      Object.freeze(permiso.requiere);
+      permisos.set(permiso.clave, Object.freeze(permiso));
     }
   }
   for (const permiso of permisos.values()) {
@@ -43,13 +66,20 @@ export function armarCatalogo(modulos: ReadonlyArray<ReadonlyArray<Permiso>>): C
       }
     }
   }
-  const filtrar = (condicion: (permiso: Permiso) => boolean) =>
+  const clavesDe = (condicion: (permiso: Permiso) => boolean) =>
     [...permisos.values()].filter(condicion).map((permiso) => permiso.clave);
+  // Se calculan una vez; cada llamada devuelve una copia para que nadie cambie la lista de adentro.
+  const todas = [...permisos.keys()];
+  const delNivel: Record<Nivel, string[]> = {
+    clienta: clavesDe((permiso) => permiso.nivel === "clienta"),
+    plataforma: clavesDe((permiso) => permiso.nivel === "plataforma"),
+  };
+  const reservados = clavesDe((permiso) => permiso.reservado);
   return {
-    permisos,
-    claves: () => [...permisos.keys()],
-    delNivel: (nivel) => filtrar((permiso) => permiso.nivel === nivel),
-    reservados: () => filtrar((permiso) => permiso.reservado),
+    permisos: soloLectura(permisos),
+    claves: () => [...todas],
+    delNivel: (nivel) => [...delNivel[nivel]],
+    reservados: () => [...reservados],
   };
 }
 

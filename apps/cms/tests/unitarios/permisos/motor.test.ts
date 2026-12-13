@@ -23,8 +23,8 @@ import { PERMISOS_PERSONAS } from "@/permisos/modulos/personas";
 import { PERMISOS_REGISTRO } from "@/permisos/modulos/registro";
 import { PERMISOS_SITIO } from "@/permisos/modulos/sitio";
 import { PERMISOS_VIDEOS } from "@/permisos/modulos/videos";
-import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
-import type { Persona, PerfilDePersona, TipoDePersona } from "@/permisos/tipos";
+import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS, TIPO_DEL_DUENO } from "@/permisos/perfilesDuenos";
+import type { Permiso, Persona, PerfilDePersona, TipoDePersona } from "@/permisos/tipos";
 
 /** Un perfil armado en código; `id` null como el de un perfil que no viene de la base. */
 function perfil(tipo: TipoDePersona, permisos: readonly string[], clave: string | null = null): PerfilDePersona {
@@ -42,7 +42,7 @@ function personaDeAxs(sobre: Partial<Persona> = {}): Persona {
 
 const PERFIL_DUENO_AXS = perfil("axs", [], CLAVE_DUENO_AXS);
 const PERFIL_DUENA = perfil("clienta", [], CLAVE_DUENA_CLIENTA);
-const PERMISOS_DE_EDITORA = [
+const PERMISOS_DE_CONTENIDO = [
   "clientas.ver",
   "fotos.borrar",
   "fotos.editar",
@@ -58,8 +58,8 @@ const PERMISOS_DE_EDITORA = [
 
 const dueno = () => personaDeAxs({ id: 10, perfiles: [PERFIL_DUENO_AXS] });
 const duena = (clientas: readonly number[] = [1]) => persona({ id: 20, clientas, perfiles: [PERFIL_DUENA] });
-const editora = (clientas: readonly number[] = [1]) =>
-  persona({ id: 30, clientas, perfiles: [perfil("clienta", PERMISOS_DE_EDITORA)] });
+const conContenido = (clientas: readonly number[] = [1]) =>
+  persona({ id: 30, clientas, perfiles: [perfil("clienta", PERMISOS_DE_CONTENIDO)] });
 
 const TODAS_LAS_CLAVES = CATALOGO.claves() as ClavePermiso[];
 
@@ -71,6 +71,18 @@ describe("puede", () => {
 
   it("sin persona no puede nada", () => {
     for (const clave of TODAS_LAS_CLAVES) expect(puede(null, clave), clave).toBe(false);
+  });
+
+  it("una persona con el perfil pero sin clientas no puede nada", () => {
+    const sinClientas = persona({ clientas: [], perfiles: [perfil("clienta", ["fotos.ver"])] });
+    expect(permisosEfectivos(sinClientas).has("fotos.ver")).toBe(true);
+    expect(puede(sinClientas, "fotos.ver")).toBe(false);
+    expect(puede({ ...duena(), clientas: [] }, "fotos.ver")).toBe(false);
+  });
+
+  it("una persona con clientas pero sin perfiles no puede nada", () => {
+    for (const clave of TODAS_LAS_CLAVES) expect(puede(persona({ clientas: [1, 2], perfiles: [] }), clave), clave).toBe(false);
+    for (const clave of TODAS_LAS_CLAVES) expect(puede(personaDeAxs({ perfiles: [] }), clave), clave).toBe(false);
   });
 
   it("los permisos de varios perfiles se suman", () => {
@@ -157,8 +169,31 @@ describe("permisosEfectivos", () => {
     expect(permisosEfectivos(duena(), catalogo).has(tienda)).toBe(true);
     const conLista = persona({ perfiles: [perfil("clienta", ["fotos.ver"])] });
     expect(permisosEfectivos(conLista, catalogo).has(tienda)).toBe(false);
-    // Un perfil con lista puede nombrarlo porque el catálogo ya lo conoce, pero nadie lo recibe sin pedirlo.
+    // Con el catálogo real, que no conoce esa clave, ni la dueña la tiene.
     expect(permisosEfectivos(duena(), CATALOGO).has(tienda)).toBe(false);
+  });
+
+  it("un permiso nuevo de plataforma llega solo al dueño de Axs con alcance todas", () => {
+    const catalogo = armarCatalogo([
+      PERMISOS_FOTOS,
+      [
+        {
+          clave: "tienda.configurar",
+          etiqueta: "Configurar la tienda",
+          descripcion: "Cambiar los medios de pago de la tienda.",
+          nivel: "plataforma",
+          requiere: [],
+          reservado: false,
+        },
+      ],
+    ]);
+    const configurar = "tienda.configurar" as ClavePermiso;
+    expect(permisosEfectivos(dueno(), catalogo).has(configurar)).toBe(true);
+    const conLista = personaDeAxs({ perfiles: [perfil("axs", ["fotos.ver"])] });
+    expect(permisosEfectivos(conLista, catalogo).has(configurar)).toBe(false);
+    const conClientas = personaDeAxs({ alcance: "asignadas", clientas: [1], perfiles: [PERFIL_DUENO_AXS] });
+    expect(permisosEfectivos(conClientas, catalogo).has(configurar)).toBe(false);
+    expect(permisosEfectivos(duena(), catalogo).has(configurar)).toBe(false);
   });
 
   it("la clave de dueño en un perfil del otro tipo no da nada extra", () => {
@@ -247,7 +282,7 @@ describe("completarPermisos", () => {
 
 describe("permisosQueSobran", () => {
   it("devuelve lo que el actor no tiene, con lo que eso requiere", () => {
-    expect(permisosQueSobran(editora(), ["personas.borrar", "fotos.ver"])).toEqual(["personas.borrar", "personas.ver"]);
+    expect(permisosQueSobran(conContenido(), ["personas.borrar", "fotos.ver"])).toEqual(["personas.borrar", "personas.ver"]);
   });
 
   it("no devuelve nada si el actor tiene todo", () => {
@@ -272,6 +307,15 @@ describe("cubreClientas", () => {
     expect(cubreClientas(actor, "asignadas", [1, 3])).toBe(false);
     expect(cubreClientas(actor, "todas", [])).toBe(false);
     expect(cubreClientas(actor, "todas", [1])).toBe(false);
+  });
+
+  it("un actor con una lista nunca cubre una lista vacía", () => {
+    expect(cubreClientas(persona({ clientas: [1, 2] }), "asignadas", [])).toBe(false);
+    expect(cubreClientas(personaDeAxs({ alcance: "asignadas", clientas: [1] }), "asignadas", [])).toBe(false);
+  });
+
+  it("un actor con alcance todas cubre una lista vacía", () => {
+    expect(cubreClientas(dueno(), "asignadas", [])).toBe(true);
   });
 
   it("un actor de clienta con alcance todas en el dato solo cubre su lista", () => {
@@ -304,24 +348,30 @@ describe("cubrePersona", () => {
     expect(cubrePersona(duena([1]), persona({ alcance: "todas", clientas: [1] }))).toBe(false);
   });
 
+  it("una dueña no cubre a una persona de clienta sin clientas, el dueño de Axs sí", () => {
+    const huerfana = conContenido([]);
+    expect(cubrePersona(duena([1]), huerfana)).toBe(false);
+    expect(cubrePersona(dueno(), huerfana)).toBe(true);
+  });
+
   it("no mira los permisos: alguien sin ninguno cubre igual", () => {
-    expect(cubrePersona(persona({ clientas: [1], perfiles: [] }), editora([1]))).toBe(true);
+    expect(cubrePersona(persona({ clientas: [1], perfiles: [] }), conContenido([1]))).toBe(true);
   });
 
   it("alguien de Axs con clientas asignadas cubre a una persona de esas clientas", () => {
     const actor = personaDeAxs({ alcance: "asignadas", clientas: [1, 2] });
-    expect(cubrePersona(actor, editora([2]))).toBe(true);
-    expect(cubrePersona(actor, editora([3]))).toBe(false);
+    expect(cubrePersona(actor, conContenido([2]))).toBe(true);
+    expect(cubrePersona(actor, conContenido([3]))).toBe(false);
   });
 });
 
 describe("puedeAdministrar", () => {
-  it("la dueña administra a una editora de su clienta", () => {
-    expect(puedeAdministrar(duena([1]), editora([1]))).toBe(true);
+  it("la dueña administra a una conContenido de su clienta", () => {
+    expect(puedeAdministrar(duena([1]), conContenido([1]))).toBe(true);
   });
 
   it("la dueña no administra a quien también trabaja para otra clienta", () => {
-    expect(puedeAdministrar(duena([1]), editora([1, 2]))).toBe(false);
+    expect(puedeAdministrar(duena([1]), conContenido([1, 2]))).toBe(false);
   });
 
   it("una persona de clienta no administra a alguien de Axs aunque tenga menos permisos", () => {
@@ -329,8 +379,8 @@ describe("puedeAdministrar", () => {
     expect(puedeAdministrar(duena([1]), deAxs)).toBe(false);
   });
 
-  it("quien tiene los permisos de Editora no administra a una dueña", () => {
-    expect(puedeAdministrar(editora([1]), duena([1]))).toBe(false);
+  it("quien tiene solo los permisos de contenido no administra a una dueña", () => {
+    expect(puedeAdministrar(conContenido([1]), duena([1]))).toBe(false);
   });
 
   it("solo un actor con todas administra a alguien con todas", () => {
@@ -342,9 +392,15 @@ describe("puedeAdministrar", () => {
     expect(puedeAdministrar(conTodas, objetivo)).toBe(true);
   });
 
+  it("la dueña no administra a una persona de clienta sin clientas, el dueño de Axs sí", () => {
+    const huerfana = conContenido([]);
+    expect(puedeAdministrar(duena([1]), huerfana)).toBe(false);
+    expect(puedeAdministrar(dueno(), huerfana)).toBe(true);
+  });
+
   it("el dueño de Axs administra a todos", () => {
     expect(puedeAdministrar(dueno(), duena([1, 2]))).toBe(true);
-    expect(puedeAdministrar(dueno(), editora([3]))).toBe(true);
+    expect(puedeAdministrar(dueno(), conContenido([3]))).toBe(true);
     expect(puedeAdministrar(dueno(), personaDeAxs({ id: 11, perfiles: [PERFIL_DUENO_AXS] }))).toBe(true);
   });
 });
@@ -372,8 +428,8 @@ describe("esDuenoDeAxs y esDuenaDeClienta", () => {
     expect(esDuenaDeClienta(duena())).toBe(true);
   });
 
-  it("no es dueña de clienta una editora", () => {
-    expect(esDuenaDeClienta(editora())).toBe(false);
+  it("no es dueña de clienta una conContenido", () => {
+    expect(esDuenaDeClienta(conContenido())).toBe(false);
   });
 
   it("no es dueña de clienta una persona de clienta con un perfil de Axs de clave duenaClienta", () => {
@@ -438,8 +494,8 @@ describe("tieneReservados", () => {
     expect(tieneReservados(perfil("clienta", [], CLAVE_DUENO_AXS))).toBe(false);
   });
 
-  it("Editora no", () => {
-    expect(tieneReservados(perfil("clienta", PERMISOS_DE_EDITORA))).toBe(false);
+  it("un perfil de contenido no", () => {
+    expect(tieneReservados(perfil("clienta", PERMISOS_DE_CONTENIDO))).toBe(false);
   });
 
   it("un perfil con personas.asignarPerfiles sí", () => {
@@ -453,7 +509,7 @@ describe("puedeRepartir", () => {
 
   it("un perfil sin reservados lo reparte cualquiera, también quien no tiene ningún permiso", () => {
     expect(puedeRepartir(persona({ perfiles: [] }), sinReservados, [1])).toBe(true);
-    expect(puedeRepartir(editora(), sinReservados, [])).toBe(true);
+    expect(puedeRepartir(conContenido(), sinReservados, [])).toBe(true);
   });
 
   it("un perfil con reservados lo reparte el dueño de Axs", () => {
@@ -488,5 +544,58 @@ describe("puedeRepartir", () => {
   it("una persona de Axs sin el perfil dueño no reparte uno con reservados", () => {
     const actor = personaDeAxs({ perfiles: [perfil("axs", ["fotos.ver"])] });
     expect(puedeRepartir(actor, conReservados, [1])).toBe(false);
+  });
+});
+
+describe("el estado compartido no se puede cambiar", () => {
+  it("un permiso del catálogo no se puede alterar y las decisiones no cambian", () => {
+    const permiso = CATALOGO.permisos.get("clientas.borrar");
+    expect(permiso).toBeDefined();
+    expect(() => {
+      (permiso as { reservado: boolean }).reservado = false;
+    }).toThrow(TypeError);
+    expect(() => {
+      (permiso as unknown as { requiere: string[] }).requiere.push("fotos.ver");
+    }).toThrow(TypeError);
+    expect(CATALOGO.reservados()).toContain("clientas.borrar");
+    expect(reservadosDelPerfil(perfil("axs", ["clientas.borrar"]))).toEqual(["clientas.borrar"]);
+    expect(puedeRepartir(persona(), perfil("axs", ["clientas.borrar"]), [])).toBe(false);
+  });
+
+  it("los permisos que declara cada módulo tampoco se pueden alterar", () => {
+    expect(() => {
+      (PERMISOS_FOTOS[0] as { nivel: string }).nivel = "plataforma";
+    }).toThrow(TypeError);
+    expect(CATALOGO.delNivel("plataforma")).not.toContain("fotos.ver");
+  });
+
+  it("el mapa del catálogo es de solo lectura", () => {
+    const mapa = CATALOGO.permisos as unknown as Map<string, Permiso>;
+    expect(() => mapa.set("fotos.ver", { ...(CATALOGO.permisos.get("fotos.ver") as Permiso), nivel: "plataforma" })).toThrow(
+      TypeError,
+    );
+    expect(() => mapa.delete("fotos.ver")).toThrow(TypeError);
+    expect(CATALOGO.permisos.get("fotos.ver")?.nivel).toBe("clienta");
+    expect(CATALOGO.permisos.size).toBe(24);
+  });
+
+  it("las listas que devuelve el catálogo son copias", () => {
+    CATALOGO.claves().length = 0;
+    CATALOGO.delNivel("plataforma").length = 0;
+    CATALOGO.reservados().length = 0;
+    expect(CATALOGO.claves()).toHaveLength(24);
+    expect(CATALOGO.delNivel("plataforma")).toHaveLength(7);
+    expect(CATALOGO.reservados()).toHaveLength(5);
+  });
+
+  it("el tipo de los perfiles dueños no se puede alterar", () => {
+    expect(() => {
+      (TIPO_DEL_DUENO as Record<string, string>)[CLAVE_DUENO_AXS] = "clienta";
+    }).toThrow(TypeError);
+    expect(() => {
+      (TIPO_DEL_DUENO as Record<string, string>).otroDueno = "axs";
+    }).toThrow(TypeError);
+    expect(esDuenoDeAxs(dueno())).toBe(true);
+    expect(tieneReservados(perfil("axs", [], "otroDueno"))).toBe(false);
   });
 });
