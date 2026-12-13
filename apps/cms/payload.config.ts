@@ -6,7 +6,7 @@ import { fileURLToPath } from "url";
 import { Clientas } from "./src/collections/Clientas";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
-import { Videos } from "./src/collections/Videos";
+import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -21,6 +21,10 @@ export default buildConfig({
   },
   collections: [Clientas, Usuarios, Medios, Videos],
   globals: [SitioSabrina],
+  // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
+  onInit: async () => {
+    await crearCarpetaDeVideos();
+  },
   editor: lexicalEditor({}),
   // Tope por archivo subido (10 MB): una foto de celular entra holgada.
   // abortOnLimit: sin esto Payload trunca el archivo en silencio y lo guarda corrupto.

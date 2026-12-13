@@ -1,3 +1,4 @@
+import { mkdir } from "fs/promises";
 import path from "path";
 import { APIError } from "payload";
 import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
@@ -21,6 +22,19 @@ import {
  */
 export const TIPOS_VIDEO_PERMITIDOS = ["video/mp4"];
 
+/** Subcarpeta de la de medios: esa carpeta ya es un volumen en el despliegue (D5). */
+const CARPETA_DE_VIDEOS = path.join(process.env["MEDIA_DIR"] || "media", "videos");
+
+/**
+ * Crea la carpeta de videos si no existe. Corre al arrancar Payload (onInit en payload.config.ts).
+ * Payload la crearía recién con el primer video aceptado, y como vive dentro de la carpeta de
+ * fotos, una foto subida antes con el nombre `videos` ocuparía su lugar y ningún video se podría
+ * subir más. Con la carpeta ya creada, Payload guarda esa foto con otro nombre.
+ */
+export async function crearCarpetaDeVideos(): Promise<void> {
+  await mkdir(CARPETA_DE_VIDEOS, { recursive: true });
+}
+
 const MENSAJE_TIPO_NO_PERMITIDO = "El archivo tiene que ser un video MP4.";
 
 /**
@@ -42,8 +56,7 @@ export const Videos: CollectionConfig = {
   slug: "videos",
   labels: { singular: "Video", plural: "Videos" },
   upload: {
-    // Subcarpeta de la de medios: esa carpeta ya es un volumen en el despliegue (D5).
-    staticDir: path.join(process.env["MEDIA_DIR"] || "media", "videos"),
+    staticDir: CARPETA_DE_VIDEOS,
     mimeTypes: TIPOS_VIDEO_PERMITIDOS,
   },
   admin: {

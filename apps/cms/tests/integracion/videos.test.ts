@@ -4,7 +4,7 @@ import { Forbidden, NotFound } from "payload";
 import type { Payload } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedSabrina } from "@/seed/sabrina";
-import type { Clienta, Video } from "@/payload-types";
+import type { Clienta, Medio, Video } from "@/payload-types";
 import {
   crearAdministradorAxs,
   crearClienta,
@@ -88,6 +88,32 @@ function subir(
     campos: { nombre: "Reel de prueba" },
   });
 }
+
+// Va primero a propósito: tiene que correr antes de que el archivo suba ningún video.
+describe("carpeta de videos", () => {
+  it("una foto llamada videos, subida antes que cualquier video, no impide subir videos", async () => {
+    payload = await obtenerPayloadDeTest();
+    const clienta = await crearClienta({ slug: "carpeta-de-videos" });
+    const editora = await crearEditora(clienta);
+
+    const foto = await pedir("POST", "/api/medios", {
+      como: editora,
+      archivo: { ...imagenDePrueba({ tipo: "png" }), nombre: "videos" },
+      campos: { textoAlternativo: "Foto llamada videos" },
+    });
+    expect(foto.status).toBe(201);
+    const { doc: medio } = (await foto.json()) as { doc: Medio };
+    // La foto se guarda con otro nombre: el lugar de la carpeta de videos no se ocupa.
+    expect.soft(medio.filename, "nombre del archivo de la foto").not.toBe("videos");
+    expect.soft(statSync(carpetaDeVideos()).isDirectory(), "la carpeta de videos es una carpeta").toBe(true);
+
+    const respuesta = await subir(videoDePrueba(), editora);
+
+    expect(respuesta.status).toBe(201);
+    const { doc: video } = (await respuesta.json()) as { doc: Video };
+    expect(existsSync(archivoDe(video))).toBe(true);
+  });
+});
 
 describe("videos por HTTP", () => {
   let clienta: Clienta;
