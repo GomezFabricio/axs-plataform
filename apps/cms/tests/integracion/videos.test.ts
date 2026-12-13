@@ -15,6 +15,13 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
+import {
+  RECHAZOS_CONOCIDOS_DEL_TOPE,
+  dejarDeCapturarRechazosSinManejar,
+  empezarACapturarRechazosSinManejar,
+  esperarCierreDelParser,
+  rechazosSinManejar,
+} from "../soporte/rechazosDelTope";
 
 /**
  * Biblioteca de videos. Las subidas, la entrega del archivo y las escrituras sin sesión van por
@@ -70,36 +77,6 @@ function subir(
     archivo,
     campos: { nombre: "Reel de prueba" },
   });
-}
-
-/**
- * Los rechazos sin manejar que puede dejar Payload al cortar una subida por el tope de tamaño.
- * Es el mismo defecto de la librería que documenta medios.test.ts, con la misma captura: se
- * recogen mientras dura el archivo y `afterAll` exige que no haya ningún otro.
- */
-const RECHAZOS_CONOCIDOS_DEL_TOPE = ["File size limit has been reached", "Unexpected end of form"];
-const rechazosSinManejar: string[] = [];
-let escuchasOriginales: NodeJS.UnhandledRejectionListener[] = [];
-
-function empezarACapturarRechazosSinManejar(): void {
-  escuchasOriginales = process.rawListeners("unhandledRejection") as NodeJS.UnhandledRejectionListener[];
-  process.removeAllListeners("unhandledRejection");
-  process.on("unhandledRejection", (motivo) => {
-    rechazosSinManejar.push(motivo instanceof Error ? motivo.message : String(motivo));
-  });
-}
-
-function dejarDeCapturarRechazosSinManejar(): void {
-  process.removeAllListeners("unhandledRejection");
-  for (const escucha of escuchasOriginales) process.on("unhandledRejection", escucha);
-}
-
-/** Espera, hasta 1 segundo, a que el parser termine de cortar la subida (ver medios.test.ts). */
-async function esperarCierreDelParser(rechazosPrevios: number): Promise<void> {
-  const limite = Date.now() + 1_000;
-  while (rechazosSinManejar.length <= rechazosPrevios && Date.now() < limite) {
-    await new Promise((resolver) => setTimeout(resolver, 20));
-  }
 }
 
 describe("videos por HTTP", () => {
