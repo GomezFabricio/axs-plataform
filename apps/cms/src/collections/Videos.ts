@@ -1,5 +1,7 @@
 import path from "path";
-import type { CollectionConfig } from "payload";
+import { APIError } from "payload";
+import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
+import { validateMimeType } from "payload/shared";
 import {
   accesoArchivosDeClienta,
   asignarClientaDeLaEditora,
@@ -19,6 +21,23 @@ import {
  */
 export const TIPOS_VIDEO_PERMITIDOS = ["video/mp4"];
 
+const MENSAJE_TIPO_NO_PERMITIDO = "El archivo tiene que ser un video MP4.";
+
+/**
+ * Al reemplazar el archivo de un video, Payload 3.93 borra el archivo anterior y escribe el nuevo
+ * antes de validar el tipo que declaró el navegador (collections/operations/utilities/update.js).
+ * Si ese tipo no está permitido, la edición se rechaza, pero el archivo publicado ya no existe y
+ * el sitio queda con un video roto. Por eso el tipo declarado se revisa acá, antes de que Payload
+ * toque el disco, con la misma comparación que usa Payload al validar. Corre en la edición por id
+ * y en la edición en lote. En una subida nueva no hace falta: ahí el rechazo no deja rastros.
+ */
+const rechazarReemplazoConTipoNoPermitido: CollectionBeforeOperationHook = ({ operation, req }) => {
+  if (operation !== "update" || !req.file) return;
+  if (!validateMimeType(req.file.mimetype ?? "", TIPOS_VIDEO_PERMITIDOS)) {
+    throw new APIError(MENSAJE_TIPO_NO_PERMITIDO, 400, undefined, true);
+  }
+};
+
 export const Videos: CollectionConfig = {
   slug: "videos",
   labels: { singular: "Video", plural: "Videos" },
@@ -32,6 +51,7 @@ export const Videos: CollectionConfig = {
   },
   access: accesoArchivosDeClienta,
   hooks: {
+    beforeOperation: [rechazarReemplazoConTipoNoPermitido],
     beforeDelete: [
       // Un video usado en el sitio no se borra. El sitio guarda sus videos en campos `video`.
       impedirBorrarArchivoEnUso(

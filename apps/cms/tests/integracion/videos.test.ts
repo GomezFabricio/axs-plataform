@@ -414,3 +414,116 @@ describe("borrado de videos", () => {
     expect(existsSync(archivo)).toBe(false);
   });
 });
+
+describe("reemplazo del archivo de un video", () => {
+  const MENSAJE_TIPO_NO_PERMITIDO = "El archivo tiene que ser un video MP4.";
+  let sabrina: Clienta;
+  let editoraSabrina: UsuarioDeTest;
+  let enUso: Video[];
+
+  beforeAll(async () => {
+    payload = await obtenerPayloadDeTest();
+    await seedSabrina(payload);
+    const { docs } = await payload.find({
+      collection: "clientas",
+      where: { slug: { equals: "sabrina" } },
+      limit: 1,
+      overrideAccess: true,
+    });
+    sabrina = docs[0]!;
+    editoraSabrina = await crearEditora(sabrina);
+    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 1, overrideAccess: true });
+    enUso = (sitio.reels?.reels ?? []).map((reel) => reel.video as Video);
+    // Un video distinto por caso: si un rechazo borrara el archivo, no arrastra a los demás casos.
+    expect(enUso.length).toBeGreaterThanOrEqual(5);
+  }, 120_000);
+
+  /**
+   * Manda el reemplazo y comprueba que no cambió nada: el documento sigue igual, el archivo
+   * publicado sigue en disco y se sigue sirviendo, no quedó ningún archivo suelto y el sitio sigue
+   * recibiendo la misma dirección.
+   */
+  async function reemplazarYVerificarRechazo(
+    video: Video,
+    enviar: (archivo: { nombre: string; tipo: string; contenido: Buffer }) => Promise<Response>,
+    tipo: string,
+    ip: string,
+  ): Promise<void> {
+    const documentoAntes = await payload.findByID({ collection: "videos", id: video.id, overrideAccess: true });
+    const servidoAntes = await pedir("GET", `/api/videos/file/${video.filename}`);
+    expect(servidoAntes.status).toBe(200);
+    const bytesAntes = Buffer.from(await servidoAntes.arrayBuffer());
+    const archivosAntes = archivosGuardados();
+
+    const respuesta = await enviar({ nombre: "reemplazo.mp4", tipo, contenido: videoDePrueba().contenido });
+
+    // `soft`: si el rechazo deja algo roto, el fallo nombra todo lo que quedó así.
+    expect.soft(respuesta.status, "estado de la respuesta").toBe(400);
+    expect.soft(await mensajesDeError(respuesta), "mensaje").toContain(MENSAJE_TIPO_NO_PERMITIDO);
+    expect
+      .soft(await payload.findByID({ collection: "videos", id: video.id, overrideAccess: true }), "documento")
+      .toEqual(documentoAntes);
+    expect.soft(existsSync(archivoDe(video)), "archivo publicado en disco").toBe(true);
+    expect.soft(archivosGuardados(), "archivos de la carpeta de medios").toEqual(archivosAntes);
+    const servidoDespues = await pedir("GET", `/api/videos/file/${video.filename}`);
+    expect.soft(servidoDespues.status, "archivo publicado servido").toBe(200);
+    if (servidoDespues.status === 200) {
+      expect.soft(Buffer.from(await servidoDespues.arrayBuffer()).equals(bytesAntes), "bytes servidos").toBe(true);
+    }
+    const sitio = (await (await pedir("GET", "/api/sitios/sabrina", { cabeceras: { "x-forwarded-for": ip } })).json()) as {
+      reels: { reels: Array<{ video: { url: string } }> };
+    };
+    expect.soft(sitio.reels.reels.map((reel) => path.basename(reel.video.url)), "videos del sitio").toContain(video.filename);
+  }
+
+  // El contenido es un MP4 válido: lo único que no corresponde es el tipo que declara el navegador.
+  it.each([
+    { indice: 0, tipo: "application/octet-stream" },
+    { indice: 1, tipo: "" },
+    { indice: 2, tipo: "video/quicktime" },
+    { indice: 3, tipo: "text/html" },
+  ])(
+    "rechaza con 400 reemplazar el archivo de un video en uso por un MP4 declarado como '$tipo' y no cambia nada",
+    async ({ indice, tipo }) => {
+      const video = enUso[indice]!;
+      await reemplazarYVerificarRechazo(
+        video,
+        (archivo) => pedir("PATCH", `/api/videos/${video.id}`, { como: editoraSabrina, archivo, campos: {} }),
+        tipo,
+        `203.0.113.${140 + indice}`,
+      );
+    },
+  );
+
+  it("rechaza con 400 el mismo reemplazo hecho en lote y no cambia nada", async () => {
+    const video = enUso[4]!;
+    await reemplazarYVerificarRechazo(
+      video,
+      (archivo) =>
+        pedir("PATCH", `/api/videos?where[id][equals]=${video.id}`, { como: editoraSabrina, archivo, campos: {} }),
+      "application/octet-stream",
+      "203.0.113.145",
+    );
+  });
+
+  it("reemplaza el archivo por un MP4 declarado como video/mp4", async () => {
+    const video = await subirVideo(sabrina, "Video con el archivo reemplazado");
+    const nuevo = videoDePrueba({ bytes: 5_000, nombre: "reemplazo-valido.mp4" });
+
+    const respuesta = await pedir("PATCH", `/api/videos/${video.id}`, {
+      como: editoraSabrina,
+      archivo: nuevo,
+      campos: {},
+    });
+
+    expect(respuesta.status).toBe(200);
+    const actual = await payload.findByID({ collection: "videos", id: video.id, overrideAccess: true });
+    expect(actual.filename).toBe("reemplazo-valido.mp4");
+    expect(actual.mimeType).toBe("video/mp4");
+    expect(actual.filesize).toBe(5_000);
+    expect(statSync(archivoDe(actual)).size).toBe(5_000);
+    const servido = await pedir("GET", `/api/videos/file/${actual.filename}`);
+    expect(servido.status).toBe(200);
+    expect(Buffer.from(await servido.arrayBuffer()).equals(nuevo.contenido)).toBe(true);
+  });
+});
