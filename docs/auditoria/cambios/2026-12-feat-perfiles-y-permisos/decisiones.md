@@ -158,3 +158,24 @@ Decisión delegada, tomada en el diseño de la biblioteca de secciones. `diseño
 permisos por sección del sitio llegaban con esa biblioteca; quedan fuera también de ese proyecto
 y llegan después. Por qué: allí las secciones son bloques dentro de un solo documento, hoy
 ninguna clienta tiene más de una persona, y el costo todavía no se justifica.
+
+## DP1, DP2, DP4, DP16 y DP17: lo que fija el motor puro (2026-12-13)
+
+Decisiones del plan que usa la tarea 1, anotadas al ejecutarla:
+
+- **DP1.** `personas.asignarPerfiles` requiere `personas.editar` y `perfiles.ver`. `armarCatalogo`
+  falla al cargar si un permiso de nivel `clienta` requiere uno de `plataforma`, con el mensaje
+  "<clave> es de nivel clienta y requiere <otra>, que es de nivel plataforma".
+- **DP2.** Las claves de los perfiles protegidos son `duenoAxs` y `duenaClienta`
+  (`perfilesDuenos.ts`). Un perfil dueño solo cuenta como tal si su clave coincide con su tipo.
+- **DP4.** Una persona está activa si tiene al menos un perfil y alguna clienta (o es de Axs con
+  alcance `todas`). `estaActiva` y `cubreClientas` leen el alcance a través de `filtroDeClientas`,
+  no del dato crudo: una persona de tipo `clienta` con `alcance: "todas"` en el dato (una
+  combinación que el diseño no admite) cuenta como una persona con su lista, igual que en el
+  filtro. Con datos válidos el resultado es el de la regla escrita en el plan.
+- **DP16.** `reservado` vive en el código. La etiqueta de cada permiso reservado termina en
+  " (reservado)". `puedeRepartir` aplica en orden: perfil sin reservados, dueño de Axs, dueña de
+  clienta con perfil de tipo `clienta` y personas cuyas clientas están todas entre las suyas.
+- **DP17.** La regla 7 se parte en `cubrePersona` (tipo y clientas, sin mirar permisos) y
+  `puedeAdministrar` (`cubrePersona` y que los permisos del objetivo estén entre los propios).
+  Ninguna mira si el actor tiene el permiso de la acción.
