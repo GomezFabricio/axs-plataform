@@ -18,10 +18,12 @@ import type { Usuario } from "../payload-types";
  * Solo lleva los campos que leen las reglas de acceso; el resto del tipo `Usuario` (email,
  * fechas) no tiene sentido para un actor de sistema.
  *
- * Alcance: su `id: 0` no existe en la tabla `usuarios`. Si algún día el contenido del sitio
- * guarda versiones con autor, o la carga corre con el bloqueo de documentos activado, Payload
- * podría intentar escribir una clave foránea hacia un usuario que no está, y el actor tendría
- * que pasar a ser un usuario real.
+ * Alcance: su `id: 0` no existe en la tabla `usuarios`. El bloqueo de documentos de Payload ya
+ * está activo por defecto y la carga corre con él sin problema, porque comprobar el estado del
+ * bloqueo solo lee y borra bloqueos. El riesgo aparece únicamente si algún día se suma una función
+ * que escriba el id del usuario que actúa en una columna con clave foránea (por ejemplo, versiones
+ * con autor): ahí el actor tendría que pasar a ser un usuario real. En esa llamada `overrideAccess`
+ * conserva su valor por defecto; el actor solo alimenta la validación del filtro de imágenes.
  */
 const ACTOR_SISTEMA_CARGA_INICIAL: Pick<Usuario, "id" | "rol" | "collection"> = {
   id: 0,
