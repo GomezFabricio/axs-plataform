@@ -193,3 +193,75 @@ Se corrige en este mismo cambio, en un commit propio y comprobado en el navegado
 **Por qué acá y no aparte:** es un arreglo de una línea, lo encontró la verificación de este
 cambio y es lo primero que ve una clienta. **Por qué nadie lo había visto:** los tests no abren
 un navegador. Es el hueco que el cierre de los tests ya había dejado anotado.
+
+## D15 — El filtro de imagen se prueba con quien puede leer todos los medios (2026-12-13)
+
+La revisión final encontró un test que la actualización había dejado más débil. El test de "no
+se puede poner una foto de otra clienta" seguía pasando aunque se rompiera el filtro del campo
+de imagen. Se agregó un test que hace lo mismo como administradora de Axs.
+
+**Por qué pasó:** hasta Payload 3.85 la validación buscaba los medios sin control de acceso, así
+que solo decidía el filtro. Desde la 3.90 busca con el acceso de quien guarda, y a la editora ya
+la frena su propia regla de lectura. Las dos defensas se tapaban. Para la administradora y para
+la carga inicial, que leen todos los medios, el filtro es la única defensa.
+
+**Por qué importa:** los proyectos 2 y 3 van a reescribir justo esa regla.
+
+## D16 — Los avisos de `dompurify` quedan aceptados, no cerrados (2026-12-13)
+
+Corrige lo que dicen D7 y D13. La versión forzada de `dompurify` deja limpia la auditoría, pero
+no cambia el código que corre:
+
+- El editor de JSON del panel (Monaco) trae su propia copia de ese saneador, en la versión
+  3.2.7, y no usa el paquete que se fuerza.
+- Además el panel no usa el Monaco instalado: lo descarga del servicio público jsDelivr al
+  abrir un campo de JSON. Es comportamiento de Payload.
+
+La exposición es baja. El único campo con ese editor es `theme` de `clientas`, que solo edita la
+administradora de Axs, y no hay camino por el que contenido de terceros llegue a ese saneador.
+
+El forzado se mantiene, porque refleja lo que se instala. Quitar esa copia del árbol de
+dependencias exige instalar y probar; queda para la revisión quincenal.
+
+**Dato para el proyecto de publicación:** el panel carga código desde un servicio externo. Hay
+que tenerlo en cuenta al definir la política de contenido del sitio.
+
+## D17 — Qué se hace cuando el parche de un aviso tiene menos de dos semanas (2026-12-13)
+
+Con la auditoría bloqueando y la regla de las dos semanas, lo normal va a ser que un aviso y su
+parche se publiquen el mismo día y todos los PR queden en rojo hasta 14 días. Un control que
+pasa días en rojo se termina salteando. La regla queda así: [Propuesta, a confirmar por Fabricio]
+
+1. El aviso se declara en `pnpm.auditConfig.ignoreGhsas` de forma temporal.
+2. Se anota en el expediente del cambio en curso, o en este, con el día desde el que el parche
+   se puede instalar.
+3. Ese día se instala el parche y el aviso se saca de la lista.
+4. `minimumReleaseAge` no se baja ni se quita.
+5. Si el aviso es crítico y se puede explotar en producción, se evalúa exceptuar ese paquete de
+   la regla. Lo decide Fabricio.
+
+Al cierre de este cambio la lista tiene tres avisos, todos permanentes: `GHSA-67mh-4wv8-2f99`
+(esbuild), `GHSA-g3hv-75wg-m249` y `GHSA-c859-jr93-m5j4` (minimatch). Próxima revisión de la
+auditoría: 2026-12-27.
+
+**Para mirar primero en esa revisión:** `ws` y `js-yaml` publicaron versiones nuevas en todas
+sus ramas el 9 y el 6 de diciembre. Suele ser una corrección de seguridad, aunque hoy la
+auditoría no reporta nada sobre ellos.
+
+## D18 — Precisiones y lo que se deja como está (2026-12-13)
+
+- **D3, sobre `esbuild`:** decía que no llega a producción. Lo preciso es que cuelga de una
+  dependencia de producción, pero no entra en la imagen que se construye, y el aviso es sobre un
+  servidor de desarrollo que acá no se levanta.
+- **D14:** la causa quedó confirmada. Con la hoja completa, los estilos que baja el ingreso
+  pasaron de 48 KB a 326 KB y el panel muestra su diseño.
+- **README, riesgos:** el salto de versión mayor en una dependencia arrastrada es uno solo,
+  `happy-dom`. El otro forzado que sale del rango de su dependiente es `dompurify`.
+- **Se queda en Payload 3.93.0.** Al cierre, las 3.94.0 a 3.94.2 ya cumplen las dos semanas,
+  pero no cierran ningún aviso abierto. Volver a subir sin motivo repetiría toda la verificación.
+- **`@payloadcms/ui` sigue como dependencia directa**, aunque el panel ya no la importa. La van
+  a usar los componentes propios del panel. Se corrigió el motivo en ADR-003 y en `stack.md`.
+- **`next-env.d.ts`:** `pnpm dev` los vuelve a escribir, así que quedan modificados después de
+  desarrollar. Ya pasaba antes. La alternativa es generarlos en el CI y dejar de versionarlos.
+- **No hay regla para retirar una versión forzada.** Hoy la lista solo crece. Se revisa en la
+  revisión quincenal.

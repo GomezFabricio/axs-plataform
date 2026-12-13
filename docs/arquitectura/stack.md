@@ -6,12 +6,12 @@ Stack **cerrado**: no se cambia sin discusion explicita y ADR.
 
 | Capa | Tecnologia | Version | Notas |
 |---|---|---|---|
-| CMS (`apps/cms`) | Next.js App Router + TypeScript | `16.2.9` / `6.0.3` | Payload 3.x es Next-native; se monta en el App Router via `@payloadcms/next` |
-| Sitios (`sites/`) | Next.js App Router + TypeScript | `16.2.9` / `6.0.3` | TypeScript estricto |
-| CMS headless | Payload | `3.85.1` | Core del CMS; panel de admin, auth, colecciones, globals, Local API |
-| Adaptador DB | `@payloadcms/db-postgres` | `3.85.1` | Genera columnas snake_case; corre sobre PostgreSQL |
-| Rich text | `@payloadcms/richtext-lexical` | `3.85.1` | Peer que Payload espera para campos de texto enriquecido |
-| UI Payload | `@payloadcms/ui` | `3.85.1` | Dependencia directa de `apps/cms` (Turbopack la importa directamente en el layout generado) |
+| CMS (`apps/cms`) | Next.js App Router + TypeScript | `16.4.6` / `6.0.3` | Payload 3.x es Next-native; se monta en el App Router via `@payloadcms/next` |
+| Sitios (`sites/`) | Next.js App Router + TypeScript | `16.4.6` / `6.0.3` | TypeScript estricto |
+| CMS headless | Payload | `3.93.0` | Core del CMS; panel de admin, auth, colecciones, globals, Local API |
+| Adaptador DB | `@payloadcms/db-postgres` | `3.93.0` | Genera columnas snake_case; corre sobre PostgreSQL |
+| Rich text | `@payloadcms/richtext-lexical` | `3.93.0` | Peer que Payload espera para campos de texto enriquecido |
+| UI Payload | `@payloadcms/ui` | `3.93.0` | Dependencia directa de `apps/cms`. El layout del panel ya no la importa (desde 2026-12-13 carga `@payloadcms/next/css`); queda para los componentes propios del panel |
 | GraphQL | `graphql` | `16.14.2` | Peer de Payload — debe ser 16.x, NO 17.x (ver ADR-003) |
 | React | react / react-dom | `19.2.7` | Mismo pin en CMS y sitios |
 
@@ -31,7 +31,7 @@ Stack **cerrado**: no se cambia sin discusion explicita y ADR.
 | Framer Motion | Motion: `whileInView`, `useScroll`, `useTransform`. Solo `transform`/`opacity` animados. `useReducedMotion()` obligatorio. |
 | Lenis | Smooth scroll. Envuelve la app. |
 
-NO usar: canvas scrubbing, frame-sequence, otras librerias de animacion.
+NO usar otras librerias de animacion. Canvas scrubbing, frame-sequence y video por tramos: solo en las secciones de lujo del plan a medida (`docs/modelo-de-negocio.md`, seccion 2.4), que arma Axs; nunca en los moldes genericos.
 
 ## Validacion y tipado
 
@@ -47,21 +47,21 @@ NO usar: canvas scrubbing, frame-sequence, otras librerias de animacion.
 | Gestor | `pnpm`. Nunca `npm`. |
 | Versiones | Pineadas exactas (`save-exact=true` en `.npmrc`). Sin `^` ni `~`. |
 | Lockfile | `pnpm-lock.yaml` commiteado. |
-| Vetting | `pnpm audit` en CI. Revisar cada dependencia nueva antes de sumarla. |
+| Vetting | `pnpm audit` en CI, en un job que bloquea. Versiones con al menos dos semanas de publicadas (`minimumReleaseAge`). Revisar cada dependencia nueva antes de sumarla. Revision de la auditoria cada dos semanas. |
 | Workspaces | `pnpm-workspace.yaml` con globs `apps/*`, `sites/**`, `packages/*`. |
 
 ## Dependencias clave de `apps/cms`
 
 ```
-payload                       3.85.1
-@payloadcms/next              3.85.1
-@payloadcms/db-postgres       3.85.1
-@payloadcms/richtext-lexical  3.85.1
-@payloadcms/ui                3.85.1
+payload                       3.93.0
+@payloadcms/next              3.93.0
+@payloadcms/db-postgres       3.93.0
+@payloadcms/richtext-lexical  3.93.0
+@payloadcms/ui                3.93.0
 graphql                       16.14.2   (NO 17.x — peer constraint de @payloadcms/next)
-next                          16.2.9
+next                          16.4.6    (Payload 3.93.0 exige next >=16.3.3 <17: suben juntos)
 react / react-dom             19.2.7
-sharp                         0.35.2
+sharp                         0.35.5
 ```
 
 Ver ADR-003 para la razon de `graphql@16.14.2` y la estrategia de vetting.

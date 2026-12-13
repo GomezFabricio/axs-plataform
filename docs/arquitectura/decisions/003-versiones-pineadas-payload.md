@@ -61,3 +61,10 @@ react / react-dom             19.2.7    (sin cambios)
 Regla nueva: Payload 3.93.0 exige `next >=16.3.3 <17`, así que Payload y Next se actualizan
 juntos. No se sube uno sin comprobar el rango de peers del otro. El criterio de `graphql` sigue
 igual: la 16.x hasta que Payload declare la 17.
+
+## Actualización 2026-12-13
+
+El motivo original para tener `@payloadcms/ui` como dependencia directa ya no vale: el archivo
+de diseño del panel dejó de importar `@payloadcms/ui/scss/app.scss` y ahora carga
+`@payloadcms/next/css`, que es lo que trae la plantilla oficial de Payload. La dependencia
+directa se mantiene, porque la van a usar los componentes propios del panel.

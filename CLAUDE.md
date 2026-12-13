@@ -49,6 +49,10 @@ aislamiento entre clientas va aparte y ningún perfil lo saltea.
 - `pnpm audit` se revisa cada dos semanas, no solo cuando cambian las dependencias: un aviso nuevo
   en un paquete ajeno hace fallar el job `auditoria` en todos los PR (decisión D11 de
   `docs/auditoria/cambios/2026-11-chore-actualizar-dependencias`).
+- Si el parche de un aviso tiene menos de dos semanas de publicado, el aviso se declara en
+  `pnpm.auditConfig.ignoreGhsas` de forma temporal, con una entrada fechada en el expediente que
+  diga desde qué día se instala. Ese día se instala y se saca de la lista. `minimumReleaseAge`
+  no se baja ni se quita (decisión D17 del mismo expediente).
 
 ## Nomenclatura (resumen de `docs/convenciones.md`)
 

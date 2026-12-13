@@ -181,14 +181,28 @@ auditoría del CI bloqueando.
 
 **Archivos:** `apps/cms/src/app/(payload)/layout.tsx`.
 
-- [ ] **Paso 1.** Confirmar la causa (D14): comparar el archivo con el que trae la plantilla
+- [x] **Paso 1.** Confirmar la causa (D14): comparar el archivo con el que trae la plantilla
   oficial de Payload para la versión instalada, y ver qué hoja de estilos importa cada uno.
-- [ ] **Paso 2.** Antes de cambiar nada, levantar el CMS construido en modo producción contra
+- [x] **Paso 2.** Antes de cambiar nada, levantar el CMS construido en modo producción contra
   una copia de la base, en otro puerto, y guardar una captura del ingreso y otra de una vista de
   edición: son el "antes".
-- [ ] **Paso 3.** Corregir la importación de estilos según la plantilla oficial.
-- [ ] **Paso 4.** Reconstruir, levantar de nuevo y guardar las mismas dos capturas: el ingreso
+- [x] **Paso 3.** Corregir la importación de estilos según la plantilla oficial.
+- [x] **Paso 4.** Reconstruir, levantar de nuevo y guardar las mismas dos capturas: el ingreso
   muestra el formulario centrado y el logo a su tamaño, la vista de edición muestra la barra
   lateral y el menú de tres puntos se puede abrir.
-- [ ] **Paso 5.** `pnpm typecheck`, `pnpm lint` y `pnpm test` con salida 0. Commit:
+- [x] **Paso 5.** `pnpm typecheck`, `pnpm lint` y `pnpm test` con salida 0. Commit:
   `fix(cms): el panel carga la hoja de estilos de Payload`.
+
+**Hecho.** Commit `5b91350`. Causa confirmada: el panel pasó de bajar 48 KB de estilos a 326 KB y muestra su diseño (D14, D18).
+
+---
+
+## Revisión final de la rama
+
+- [x] Revisión de la rama completa (`75e0ebb..5b91350`): "con arreglos", sin críticos. Rompió 20
+  reglas sobre una copia y la suite detectó 18.
+- [x] Tanda única de arreglos de código: commits `22a616c` (el test del filtro de imagen y su
+  control positivo, D15) y `b6b6b02` (dos comentarios). La suite queda en 101 tests.
+- [x] Documentos al día: D15 a D18, el cierre con los pasos del entorno local, ADR-003, ADR-004,
+  `stack.md`, `overview.md` y `CLAUDE.md`.
+- [ ] Subir la rama, abrir el PR y mirar la primera corrida del CI. Decisión de Fabricio.
