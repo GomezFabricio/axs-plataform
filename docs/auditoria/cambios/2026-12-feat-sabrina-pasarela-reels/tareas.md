@@ -274,11 +274,11 @@ Entradas que el diseño implica y que hay que ver funcionar:
 - Produces: en `lib/reels.ts`, `indiceCircular(actual: number, paso: 1 | -1, total: number): number`
   y `esEnlaceSeguro(url: string): boolean` (verdadero solo si empieza con `https://`).
 
-- [ ] **Step 1: Contexto de diseño.** Escribir `PRODUCT.md` a partir de
+- [x] **Step 1: Contexto de diseño.** Escribir `PRODUCT.md` a partir de
   `docs/PRD-DEFINITIVO-sabrina.md` y `docs/anti-ia-principios.md`, sin inventar nada que esos
   documentos no digan. Registro: marca.
 
-- [ ] **Step 2: Estructura y contenido.** `<section id="reels">` entre `Pilares` y `Pack`. Título
+- [x] **Step 2: Estructura y contenido.** `<section id="reels">` entre `Pilares` y `Pack`. Título
   y copete de la sección arriba. Un reel visible por vez: el video vertical (`aspect-ratio:
   9/16`, alto máximo cercano a 82svh en escritorio y 74svh en celular) y, fuera del video, el
   título en la tipografía serif, la descripción y el enlace "Ver en Instagram". El enlace se
@@ -286,32 +286,34 @@ Entradas que el diseño implica y que hay que ver funcionar:
   escritorio el texto va al lado; hasta 860px de ancho va debajo. Estilos en línea con las
   variables de `app/globals.css`, como el resto de los componentes.
 
-- [ ] **Step 3: Navegación.** Botones de anterior y siguiente de 44px como mínimo, con nombres
+- [x] **Step 3: Navegación.** Botones de anterior y siguiente de 44px como mínimo, con nombres
   accesibles "Reel anterior" y "Reel siguiente". Flechas izquierda y derecha del teclado cuando
   el foco está dentro de la sección. Deslizar con el dedo en horizontal, sin bloquear el scroll
   vertical (`touch-action: pan-y`). Después del último vuelve al primero. Una fila de botones
   finos marca la posición, cada uno con el nombre "Ver reel N de M" y `aria-current` en el
   activo. Un texto oculto con `aria-live="polite"` anuncia "Reel N de M: título".
 
-- [ ] **Step 4: Reproducción.** `<video>` con `muted`, `playsInline`, `loop`, `poster` y sin
+- [x] **Step 4: Reproducción.** `<video>` con `muted`, `playsInline`, `loop`, `poster` y sin
   `controls`. Solo el clip activo se reproduce, y solo mientras la sección está en pantalla
   (`IntersectionObserver` o `useInView`, nunca un listener de scroll). Al salir de pantalla o
   cambiar de reel, el que estaba se pausa. Los clips no activos usan `preload="none"`. Un botón
   de sonido con `aria-pressed`; lo que la persona eligió se mantiene al cambiar de reel.
 
-- [ ] **Step 5: Versión estática.** Con `prefers-reduced-motion`, o si `play()` es rechazado por
+- [x] **Step 5: Versión estática.** Con `prefers-reduced-motion`, o si `play()` es rechazado por
   el navegador, no hay reproducción automática: se ve la portada con un botón "Reproducir". El
   cambio de reel es instantáneo.
 
-- [ ] **Step 6: Movimiento.** El paso de un reel a otro anima solo `transform` y `opacity`, con
+- [x] **Step 6: Movimiento.** El paso de un reel a otro anima solo `transform` y `opacity`, con
   la curva `--ease-suave` y no más de 500 ms. Sin rebote. Comprobar la regla de no repetir la
   misma familia de layout con las secciones vecinas, y decir en el informe qué se encontró.
 
-- [ ] **Step 7: Verificar.** `pnpm typecheck`, `pnpm lint` y el build del sitio
+- [x] **Step 7: Verificar.** `pnpm typecheck`, `pnpm lint` y el build del sitio
   (`pnpm sabrina:build`) contra un CMS con la carga inicial. Revisar la sección en un navegador
   a 1440px y a 390px de ancho, con capturas.
 
-- [ ] **Step 8: Commit.** `feat(sabrina): pasarela de reels`
+- [x] **Step 8: Commit.** `feat(sabrina): pasarela de reels`
+
+**Hecho.** Commits `4fbfe7d` y `e4c8ca6`. La revisión encontró dos defectos, ya corregidos y verificados: con el modo de menos movimiento el video no se pausaba al salir de pantalla, y el botón flotante de WhatsApp tapaba el control de sonido en pantallas de notebook. Se sumó un botón de pausa, que el plan no pedía: un video que arranca solo y se repite tiene que poder pausarse.
 
 ---
 

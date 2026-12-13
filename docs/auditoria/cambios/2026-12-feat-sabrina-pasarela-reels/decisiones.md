@@ -97,3 +97,27 @@ sentencias. Quedó anotado en la cabecera de la migración y se probó aplicando
 volviendo a aplicar.
 
 **Para tener en cuenta:** va a pasar lo mismo con cada migración que cree una colección nueva.
+
+## D12 — Lo que se resolvió al construir la sección del sitio (2026-12-13)
+
+- **El título de la sección va arriba de la columna de texto, al lado del video,** y no encima
+  de todo. Es como estaba en el boceto aprobado, y deja al video ocupar todo el alto.
+- **Se sumó un botón de pausa.** No estaba en el diseño. Un video que arranca solo y se repite
+  tiene que poder pausarse (criterio de accesibilidad WCAG 2.2.2).
+- **Los controles dejan libre el rincón del botón flotante de WhatsApp.** El espacio que
+  reservan copia en la hoja de estilos la posición y el ancho de ese botón: si el botón cambia,
+  hay que actualizarlo. Está anotado en un comentario.
+- **La sección y el pack quedan como dos bloques de "imagen y texto" seguidos.** Es el máximo
+  que permiten las reglas de diseño. Se atenuó invirtiendo el lado de la imagen.
+- **Los estilos que dependen del ancho de pantalla van en la hoja de estilos** y no en el
+  componente, porque los estilos en línea no admiten esas reglas. Ya había un caso igual.
+
+## D13 — Un defecto anterior del hero, visto de paso (2026-12-13)
+
+Al cargar el sitio con el modo de menos movimiento activado, el hero produce un aviso interno
+de React (diferencia entre lo que arma el servidor y lo que arma el navegador). No se ve nada
+roto, pero hace que toda la página se vuelva a dibujar en el navegador. Es anterior a este
+cambio y no se corrigió acá.
+
+**Por qué se registra:** ese redibujado tapó un defecto de la sección nueva durante las
+pruebas. Conviene corregirlo en un cambio aparte.
