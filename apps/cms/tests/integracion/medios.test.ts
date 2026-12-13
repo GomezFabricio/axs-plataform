@@ -4,7 +4,13 @@ import type { Payload } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta, Medio } from "@/payload-types";
-import { crearClienta, crearEditora, imagenDePrueba, obtenerPayloadDeTest } from "../soporte/fabricas";
+import {
+  crearClienta,
+  crearEditora,
+  imagenDePrueba,
+  obtenerPayloadDeTest,
+  videoDePrueba,
+} from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
@@ -189,6 +195,11 @@ describe("medios por HTTP", () => {
         tipo: "image/png",
       };
       const respuesta = await subirYVerificarRechazo(disfrazado);
+      expect(respuesta.status).toBe(400);
+    });
+
+    it("rechaza un MP4 en la biblioteca de fotos", async () => {
+      const respuesta = await subirYVerificarRechazo(videoDePrueba());
       expect(respuesta.status).toBe(400);
     });
 

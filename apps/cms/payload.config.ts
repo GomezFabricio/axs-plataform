@@ -6,6 +6,7 @@ import { fileURLToPath } from "url";
 import { Clientas } from "./src/collections/Clientas";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
+import { Videos } from "./src/collections/Videos";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -18,7 +19,7 @@ export default buildConfig({
       baseDir: __dirname,
     },
   },
-  collections: [Clientas, Usuarios, Medios],
+  collections: [Clientas, Usuarios, Medios, Videos],
   globals: [SitioSabrina],
   editor: lexicalEditor({}),
   // Tope por archivo subido (10 MB): una foto de celular entra holgada.

@@ -1,6 +1,10 @@
 import { APIError } from "payload";
 import type { CollectionConfig } from "payload";
-import { accesoPorTenant } from "../access/porTenant";
+import {
+  accesoArchivosDeClienta,
+  asignarClientaDeLaEditora,
+  campoClientaDelArchivo,
+} from "./archivosDeClienta";
 
 /** Recorre el contenido del sitio buscando algún campo `imagen` que apunte al medio. */
 function usaMedio(valor: unknown, medioId: string | number): boolean {
@@ -19,15 +23,8 @@ function usaMedio(valor: unknown, medioId: string | number): boolean {
  * Las imágenes del sitio (global sitio-sabrina) son campos upload que apuntan acá;
  * la clienta las sube desde el panel.
  *
- * Modelo de permisos (ver D6 en decisiones.md):
- * - read: público sin sesión, para que los sitios y los navegadores carguen los archivos
- *   (/api/medios/file/<archivo>). Con sesión, accesoPorTenant: en el panel cada editor
- *   ve solo los medios de su clienta.
- * - create/update/delete colección: accesoPorTenant (editor solo sus medios).
- * - field clienta: create y update restringidos a super_admin a nivel field; read oculto
- *   sin sesión. Para tenant_editor, el hook beforeChange fija clienta = req.user.clienta
- *   automáticamente en create, permitiendo subir medios sin setear el campo manualmente
- *   (y sin poder apuntar a otra clienta).
+ * El aislamiento por clienta (acceso, campo `clienta` y el hook que se la asigna a la editora)
+ * es el mismo que el de `videos` y vive en archivosDeClienta.ts.
  */
 
 /** Formatos aceptados. SVG queda afuera: puede llevar scripts y se sirve desde el origen del CMS. */
@@ -44,14 +41,7 @@ export const Medios: CollectionConfig = {
   admin: {
     useAsTitle: "textoAlternativo",
   },
-  access: {
-    // Sin sesión: lectura pública (las imágenes se muestran en el sitio de la clienta).
-    // Con sesión: tenant_editor solo ve sus medios; super_admin ve todos.
-    read: (args) => (args.req.user ? accesoPorTenant(args) : true),
-    create: accesoPorTenant,
-    update: accesoPorTenant,
-    delete: accesoPorTenant,
-  },
+  access: accesoArchivosDeClienta,
   hooks: {
     beforeDelete: [
       // Una foto usada en el sitio no se borra: la base lo rechazaría (FK NOT NULL), pero
@@ -68,26 +58,7 @@ export const Medios: CollectionConfig = {
         }
       },
     ],
-    beforeChange: [
-      // Para tenant_editor: auto-asignar la clienta del usuario en create.
-      // Esto permite que el editor suba medios sin exponer el selector de clienta
-      // (el field-access de clienta.create es super_admin only, así que el editor
-      // no puede setearlo manualmente de todos modos).
-      ({ req, data, operation }) => {
-        if (
-          operation === "create" &&
-          req.user?.rol === "tenant_editor" &&
-          req.user.clienta
-        ) {
-          const clientaId =
-            typeof req.user.clienta === "object"
-              ? req.user.clienta.id
-              : req.user.clienta;
-          return { ...data, clienta: clientaId };
-        }
-        return data;
-      },
-    ],
+    beforeChange: [asignarClientaDeLaEditora],
   },
   fields: [
     {
@@ -96,21 +67,6 @@ export const Medios: CollectionConfig = {
       required: true,
       label: "Texto alternativo",
     },
-    {
-      name: "clienta",
-      type: "relationship",
-      relationTo: "clientas",
-      admin: {
-        description: "Clienta a la que pertenece este medio.",
-      },
-      access: {
-        // La lectura pública no expone a qué clienta pertenece cada medio.
-        read: ({ req }) => Boolean(req.user),
-        // Solo super_admin puede setear o reasignar la clienta de un medio.
-        // Para tenant_editor el hook beforeChange fija la clienta automáticamente en create.
-        create: ({ req }) => req.user?.rol === "super_admin",
-        update: ({ req }) => req.user?.rol === "super_admin",
-      },
-    },
+    campoClientaDelArchivo("Clienta a la que pertenece este medio."),
   ],
 };
