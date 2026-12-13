@@ -3,6 +3,7 @@ import path from "node:path";
 import { Forbidden, NotFound } from "payload";
 import type { Payload } from "payload";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta, Video } from "@/payload-types";
 import {
   crearAdministradorAxs,
@@ -33,6 +34,9 @@ import {
 
 /** Tiempo de sobra para las subidas de ~10 MB, que pasan por multipart, validación y escritura. */
 const TIEMPO_SUBIDA_GRANDE = 120_000;
+
+const MENSAJE_EN_USO =
+  "Este video está en uso en el sitio. Primero hay que reemplazarlo en el contenido.";
 
 let payload: Payload;
 
@@ -65,6 +69,12 @@ function como(usuario?: UsuarioDeTest) {
     overrideAccess: false as const,
     ...(usuario ? { user: { ...usuario, collection: "usuarios" as const } } : {}),
   };
+}
+
+/** Mensajes de error de una respuesta de Payload ({ errors: [{ message }] }). */
+async function mensajesDeError(respuesta: Response): Promise<string[]> {
+  const cuerpo = (await respuesta.json()) as { errors?: Array<{ message: string }> };
+  return (cuerpo.errors ?? []).map((error) => error.message);
 }
 
 /** Video subido por HTTP, como lo hace una editora desde el panel. */
@@ -340,5 +350,67 @@ describe("aislamiento de videos entre clientas", () => {
     const ids = docs.map((d) => d.id);
     expect(ids).toContain(videoA.id);
     expect(ids).toContain(videoB.id);
+  });
+});
+
+describe("borrado de videos", () => {
+  let editoraSabrina: UsuarioDeTest;
+
+  beforeAll(async () => {
+    payload = await obtenerPayloadDeTest();
+    await seedSabrina(payload);
+    const { docs } = await payload.find({
+      collection: "clientas",
+      where: { slug: { equals: "sabrina" } },
+      limit: 1,
+      overrideAccess: true,
+    });
+    editoraSabrina = await crearEditora(docs[0]!);
+  }, 120_000);
+
+  it("no borra un video que el sitio está usando", async () => {
+    // Los videos en uso salen del contenido sembrado: no de una lista fija.
+    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 1, overrideAccess: true });
+    const enUso = (sitio.reels?.reels ?? []).map((reel) => reel.video as Video);
+    // Si el contenido no trajera los cinco reels poblados, el test pasaría sin haber probado nada.
+    expect(enUso).toHaveLength(5);
+    expect(enUso.every((video) => typeof video.filename === "string")).toBe(true);
+
+    for (const video of enUso) {
+      const archivo = archivoDe(video);
+      expect(existsSync(archivo), `archivo de ${video.filename} antes de borrar`).toBe(true);
+
+      const respuesta = await pedir("DELETE", `/api/videos/${video.id}`, { como: editoraSabrina });
+
+      // `soft`: si un video queda sin proteger, el fallo nombra todos los que quedaron así.
+      expect.soft(respuesta.status, `borrado de ${video.filename}`).toBe(400);
+      expect.soft(await mensajesDeError(respuesta), `mensaje para ${video.filename}`).toContain(MENSAJE_EN_USO);
+      const { totalDocs } = await payload.count({
+        collection: "videos",
+        where: { id: { equals: video.id } },
+        overrideAccess: true,
+      });
+      expect.soft(totalDocs, `documento de ${video.filename}`).toBe(1);
+      expect.soft(existsSync(archivo), `archivo de ${video.filename} después de borrar`).toBe(true);
+    }
+  });
+
+  it("borra un video que no está en uso", async () => {
+    const subida = await subir(videoDePrueba(), editoraSabrina);
+    expect(subida.status).toBe(201);
+    const { doc } = (await subida.json()) as { doc: Video };
+    const archivo = archivoDe(doc);
+    expect(existsSync(archivo)).toBe(true);
+
+    const respuesta = await pedir("DELETE", `/api/videos/${doc.id}`, { como: editoraSabrina });
+
+    expect(respuesta.status).toBe(200);
+    const { totalDocs } = await payload.count({
+      collection: "videos",
+      where: { id: { equals: doc.id } },
+      overrideAccess: true,
+    });
+    expect(totalDocs).toBe(0);
+    expect(existsSync(archivo)).toBe(false);
   });
 });

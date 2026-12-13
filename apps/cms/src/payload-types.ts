@@ -502,6 +502,32 @@ export interface SitioSabrina {
       id?: string | null;
     }[];
   };
+  reels?: {
+    titulo?: string | null;
+    copete?: string | null;
+    /**
+     * Hasta 8 reels. El sitio los muestra de a uno, en este orden.
+     */
+    reels?:
+      | {
+          titulo: string;
+          descripcion?: string | null;
+          /**
+           * Video nuevo o uno ya cargado en la biblioteca. Solo MP4, de hasta 10 MB.
+           */
+          video: number | Video;
+          /**
+           * Se ve antes de que arranque el video y cuando no se puede reproducir. Formatos: JPG, PNG, WebP o AVIF.
+           */
+          imagen: number | Medio;
+          /**
+           * Dirección del reel completo, por ejemplo en Instagram. Empieza con https://
+           */
+          enlace?: string | null;
+          id?: string | null;
+        }[]
+      | null;
+  };
   pack: {
     etiqueta: string;
     titulo: string;
@@ -650,6 +676,22 @@ export interface SitioSabrinaSelect<T extends boolean = true> {
               descripcion?: T;
               nota?: T;
               variante?: T;
+              id?: T;
+            };
+      };
+  reels?:
+    | T
+    | {
+        titulo?: T;
+        copete?: T;
+        reels?:
+          | T
+          | {
+              titulo?: T;
+              descripcion?: T;
+              video?: T;
+              imagen?: T;
+              enlace?: T;
               id?: T;
             };
       };

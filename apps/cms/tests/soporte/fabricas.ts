@@ -234,6 +234,7 @@ export function videoDePrueba(opciones?: {
   return {
     nombre: opciones?.nombre ?? `clip-${siguiente()}.${formato}`,
     tipo: opciones?.tipo ?? TIPOS_VIDEO[formato],
-    contenido: relleno > 0 ? Buffer.concat([base, cajaLibre(relleno)]) : base,
+    // Siempre una copia: quien la reciba puede modificarla sin tocar el clip base compartido.
+    contenido: relleno > 0 ? Buffer.concat([base, cajaLibre(relleno)]) : Buffer.from(base),
   };
 }

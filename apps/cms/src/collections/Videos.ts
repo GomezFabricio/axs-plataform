@@ -4,6 +4,7 @@ import {
   accesoArchivosDeClienta,
   asignarClientaDeLaEditora,
   campoClientaDelArchivo,
+  impedirBorrarArchivoEnUso,
 } from "./archivosDeClienta";
 
 /**
@@ -31,6 +32,13 @@ export const Videos: CollectionConfig = {
   },
   access: accesoArchivosDeClienta,
   hooks: {
+    beforeDelete: [
+      // Un video usado en el sitio no se borra. El sitio guarda sus videos en campos `video`.
+      impedirBorrarArchivoEnUso(
+        "video",
+        "Este video está en uso en el sitio. Primero hay que reemplazarlo en el contenido.",
+      ),
+    ],
     beforeChange: [asignarClientaDeLaEditora],
   },
   fields: [

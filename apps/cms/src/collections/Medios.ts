@@ -1,21 +1,10 @@
-import { APIError } from "payload";
 import type { CollectionConfig } from "payload";
 import {
   accesoArchivosDeClienta,
   asignarClientaDeLaEditora,
   campoClientaDelArchivo,
+  impedirBorrarArchivoEnUso,
 } from "./archivosDeClienta";
-
-/** Recorre el contenido del sitio buscando algún campo `imagen` que apunte al medio. */
-function usaMedio(valor: unknown, medioId: string | number): boolean {
-  if (Array.isArray(valor)) return valor.some((item) => usaMedio(item, medioId));
-  if (typeof valor !== "object" || valor === null) return false;
-  return Object.entries(valor).some(([clave, hijo]) =>
-    clave === "imagen" && (typeof hijo === "number" || typeof hijo === "string")
-      ? String(hijo) === String(medioId)
-      : usaMedio(hijo, medioId),
-  );
-}
 
 /**
  * Upload collection de medios. Mapea a MedioSchema del DTO:
@@ -24,7 +13,8 @@ function usaMedio(valor: unknown, medioId: string | number): boolean {
  * la clienta las sube desde el panel.
  *
  * El aislamiento por clienta (acceso, campo `clienta` y el hook que se la asigna a la editora)
- * es el mismo que el de `videos` y vive en archivosDeClienta.ts.
+ * y la protección de borrado de un archivo en uso son los mismos que los de `videos` y viven en
+ * archivosDeClienta.ts.
  */
 
 /** Formatos aceptados. SVG queda afuera: puede llevar scripts y se sirve desde el origen del CMS. */
@@ -44,19 +34,12 @@ export const Medios: CollectionConfig = {
   access: accesoArchivosDeClienta,
   hooks: {
     beforeDelete: [
-      // Una foto usada en el sitio no se borra: la base lo rechazaría (FK NOT NULL), pero
-      // Payload ya habría eliminado el archivo del disco y el sitio quedaría con la imagen rota.
-      async ({ req, id }) => {
-        const sitio = await req.payload.findGlobal({ slug: "sitio-sabrina", depth: 0, req });
-        if (usaMedio(sitio, id)) {
-          throw new APIError(
-            "Esta foto está en uso en el sitio. Primero hay que reemplazarla en el contenido.",
-            400,
-            undefined,
-            true,
-          );
-        }
-      },
+      // Una foto usada en el sitio no se borra. El sitio guarda sus fotos en campos `imagen`
+      // (las portadas de los reels incluidas).
+      impedirBorrarArchivoEnUso(
+        "imagen",
+        "Esta foto está en uso en el sitio. Primero hay que reemplazarla en el contenido.",
+      ),
     ],
     beforeChange: [asignarClientaDeLaEditora],
   },

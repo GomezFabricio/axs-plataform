@@ -63,14 +63,20 @@ function subir(
 
 /**
  * Medios poblados dentro del contenido del sitio, con la ruta donde aparece cada uno (por ejemplo
- * `experiencias.experiencias.0.imagen`). Reconoce un medio por su forma (archivo y tipo), no por el
- * nombre del campo que lo contiene, para seguir encontrándolos si cambia cómo se guarda el sitio.
+ * `experiencias.experiencias.0.imagen`). Reconoce un medio por su forma (archivo, tipo y texto
+ * alternativo), no por el nombre del campo que lo contiene, para seguir encontrándolos si cambia
+ * cómo se guarda el sitio. El texto alternativo lo separa de los videos de los reels, que también
+ * traen archivo y tipo.
  */
 function mediosReferenciados(valor: unknown, ruta = ""): Array<{ ruta: string; medio: Medio }> {
   if (typeof valor !== "object" || valor === null) return [];
   if (Array.isArray(valor)) return valor.flatMap((v, i) => mediosReferenciados(v, `${ruta}.${i}`));
   const objeto = valor as Record<string, unknown>;
-  if (typeof objeto["filename"] === "string" && typeof objeto["mimeType"] === "string") {
+  if (
+    typeof objeto["filename"] === "string" &&
+    typeof objeto["mimeType"] === "string" &&
+    typeof objeto["textoAlternativo"] === "string"
+  ) {
     return [{ ruta, medio: valor as Medio }];
   }
   return Object.entries(objeto).flatMap(([clave, v]) =>
@@ -235,10 +241,10 @@ describe("medios por HTTP", () => {
       const referencias = mediosReferenciados(sitio);
       const enUso = new Map(referencias.map(({ medio }) => [medio.id, medio]));
 
-      // El contenido sembrado usa 5 archivos en 7 lugares. Si el recorrido no los encontrara a
-      // todos, el test pasaría sin haber probado nada.
-      expect(referencias).toHaveLength(7);
-      expect(enUso.size).toBe(5);
+      // El contenido sembrado usa 10 archivos en 12 lugares (las 5 portadas de los reels incluidas).
+      // Si el recorrido no los encontrara a todos, el test pasaría sin haber probado nada.
+      expect(referencias).toHaveLength(12);
+      expect(enUso.size).toBe(10);
 
       for (const medio of enUso.values()) {
         const lugares = referencias
