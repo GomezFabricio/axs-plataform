@@ -764,4 +764,57 @@ describe("aislamiento del contenido del sitio", () => {
     });
     expect(guardado.sobreMi.imagen).toBe(propio.id);
   });
+
+  // Quien puede leer todos los medios no tiene el límite del acceso de lectura: acá la única
+  // defensa es el filtro de imágenes del campo. Se prueba aparte porque con la editora el acceso
+  // de lectura de medios rechaza la foto por sí solo y las dos defensas se tapan entre sí.
+  it("la administradora de Axs tampoco puede poner en una sección una foto de otra clienta", async () => {
+    const antes = await payload.findGlobal({
+      slug: "sitio-sabrina",
+      depth: 0,
+      overrideAccess: true,
+    });
+    await expect(
+      payload.updateGlobal({
+        slug: "sitio-sabrina",
+        data: { sobreMi: { imagen: medioDeOtra.id } },
+        ...como(administradora),
+      }),
+    ).rejects.toMatchObject({
+      name: "ValidationError",
+      data: { errors: [expect.objectContaining({ path: "sobreMi.imagen" })] },
+    });
+    const despues = await payload.findGlobal({
+      slug: "sitio-sabrina",
+      depth: 0,
+      overrideAccess: true,
+    });
+    expect(despues.sobreMi.imagen).toBe(antes.sobreMi.imagen);
+  });
+
+  it("la administradora de Axs sí puede poner en una sección una foto de la clienta del sitio", async () => {
+    const original = await payload.findGlobal({
+      slug: "sitio-sabrina",
+      depth: 0,
+      overrideAccess: true,
+    });
+    const propio = await subirMedio(sabrina, "Foto de Sabrina para el control de la administradora");
+    await payload.updateGlobal({
+      slug: "sitio-sabrina",
+      data: { sobreMi: { imagen: propio.id } },
+      ...como(administradora),
+    });
+    const guardado = await payload.findGlobal({
+      slug: "sitio-sabrina",
+      depth: 0,
+      overrideAccess: true,
+    });
+    expect(guardado.sobreMi.imagen).toBe(propio.id);
+    // Deja el sitio como estaba para no depender de qué foto lo cierra.
+    await payload.updateGlobal({
+      slug: "sitio-sabrina",
+      data: { sobreMi: { imagen: original.sobreMi.imagen } },
+      ...como(administradora),
+    });
+  });
 });
