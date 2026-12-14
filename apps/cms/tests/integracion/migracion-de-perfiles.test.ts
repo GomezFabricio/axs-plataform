@@ -1,0 +1,260 @@
+import { sql } from "@payloadcms/db-postgres";
+import { createLocalReq } from "payload";
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { Usuario } from "@/payload-types";
+import { migrations } from "@/migrations";
+import {
+  PERFILES_INICIALES_ESPERADOS,
+  accesoDe,
+  cargarUsuariosConElEsquemaAnterior,
+  crearAdministradorAxs,
+  crearPerfil,
+  obtenerPayloadDeTest,
+  perfilDuena,
+  perfilDuenoDeAxs,
+} from "../soporte/fabricas";
+
+/**
+ * La migración de datos de perfiles, probada sobre filas reales: se revierten las migraciones de
+ * este cambio hasta el esquema anterior, se cargan personas con ese esquema (`rol` y `clienta`) y
+ * se aplican otra vez. Así se comprueba qué le pasa a cada persona que ya existía, no solo que la
+ * migración corra sobre una base vacía.
+ */
+
+const CORREOS = {
+  administra: "administra@migracion.test",
+  editoraDeC1: "editora-c1@migracion.test",
+  editoraSinClienta: "editora-sin-clienta@migracion.test",
+  primeraDeC2: "primera-c2@migracion.test",
+  segundaDeC2: "segunda-c2@migracion.test",
+};
+
+/** Las migraciones de este cambio, de la de esquema en adelante. La lista crece en la tarea 9. */
+const MIGRACIONES_DEL_CAMBIO = migracionesDesde("_perfiles_y_alcance");
+
+function migracionesDesde(sufijo: string) {
+  const indice = migrations.findIndex((migracion) => migracion.name.endsWith(sufijo));
+  if (indice === -1) throw new Error(`No hay ninguna migración que termine en ${sufijo}`);
+  return migrations.slice(indice);
+}
+
+let payload: Payload;
+let clientas: { c1: number; c2: number; c3: number };
+
+async function argumentosDeMigracion() {
+  const req = await createLocalReq({}, payload);
+  return { db: payload.db.drizzle, payload, req } as never;
+}
+
+async function revertirElCambio(): Promise<void> {
+  const argumentos = await argumentosDeMigracion();
+  for (const migracion of [...MIGRACIONES_DEL_CAMBIO].reverse()) await migracion.down(argumentos);
+}
+
+async function aplicarElCambio(): Promise<void> {
+  const argumentos = await argumentosDeMigracion();
+  for (const migracion of MIGRACIONES_DEL_CAMBIO) await migracion.up(argumentos);
+}
+
+async function accesoDeCadaPersona(): Promise<Record<string, ReturnType<typeof accesoDe>>> {
+  const { docs } = await payload.find({
+    collection: "usuarios",
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+  return Object.fromEntries(docs.map((usuario: Usuario) => [usuario.email, accesoDe(usuario)]));
+}
+
+/**
+ * Lo mismo que `accesoDeCadaPersona`, con cada perfil por su clave o su nombre en vez de por su
+ * id: al revertir y volver a aplicar, los perfiles se insertan de nuevo y reciben otros ids.
+ */
+async function accesoConPerfilesPorNombre(): Promise<Record<string, unknown>> {
+  const { docs } = await payload.find({
+    collection: "perfiles",
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+  const nombreDe = new Map(docs.map((perfil) => [perfil.id, perfil.clave ?? perfil.nombre]));
+  return Object.fromEntries(
+    Object.entries(await accesoDeCadaPersona()).map(([correo, acceso]) => [
+      correo,
+      { ...acceso, perfiles: acceso.perfiles.map((id) => nombreDe.get(id)) },
+    ]),
+  );
+}
+
+async function contar(tabla: "usuarios_rels" | "perfiles" | "perfiles_permisos"): Promise<number> {
+  const { rows } = await payload.db.drizzle.execute(
+    sql`SELECT count(*)::int AS total FROM ${sql.identifier(tabla)}`,
+  );
+  return Number(rows[0]?.["total"]);
+}
+
+/** El rol y la clienta de cada persona, tal como los guarda el esquema anterior. */
+async function leerElModeloViejo(): Promise<unknown[]> {
+  const { rows } = await payload.db.drizzle.execute(
+    sql`SELECT email, rol::text AS rol, clienta_id FROM usuarios ORDER BY email`,
+  );
+  return rows;
+}
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+
+  // La credencial de una persona real, para que las cargadas puedan iniciar sesión.
+  const modelo = await crearAdministradorAxs();
+  const { rows } = await payload.db.drizzle.execute(
+    sql`SELECT hash, salt FROM usuarios WHERE id = ${modelo.id}`,
+  );
+  const credencial = { hash: String(rows[0]?.["hash"]), salt: String(rows[0]?.["salt"]) };
+
+  await revertirElCambio();
+
+  await payload.db.drizzle.execute(sql`DELETE FROM usuarios`);
+  const { rows: filas } = await payload.db.drizzle.execute(sql`
+    INSERT INTO clientas (nombre, slug)
+    VALUES ('Clienta uno', 'migracion-c1'), ('Clienta dos', 'migracion-c2'), ('Clienta tres', 'migracion-c3')
+    RETURNING id, slug`);
+  const idDe = (slug: string) => Number(filas.find((fila) => fila["slug"] === slug)?.["id"]);
+  clientas = { c1: idDe("migracion-c1"), c2: idDe("migracion-c2"), c3: idDe("migracion-c3") };
+
+  await cargarUsuariosConElEsquemaAnterior(
+    [
+      { email: CORREOS.administra, administra: true, clienta: null },
+      { email: CORREOS.editoraDeC1, administra: false, clienta: clientas.c1 },
+      { email: CORREOS.editoraSinClienta, administra: false, clienta: null },
+      { email: CORREOS.primeraDeC2, administra: false, clienta: clientas.c2 },
+      { email: CORREOS.segundaDeC2, administra: false, clienta: clientas.c2 },
+    ],
+    credencial,
+  );
+
+  await aplicarElCambio();
+});
+
+describe("migración de datos de perfiles", () => {
+  it("quien era super_admin queda de Axs, con el perfil dueño y alcance todas", async () => {
+    const dueno = await perfilDuenoDeAxs();
+    expect((await accesoDeCadaPersona())[CORREOS.administra]).toEqual({
+      tipo: "axs",
+      alcance: "todas",
+      perfiles: [dueno.id],
+      clientas: [],
+    });
+  });
+
+  it("quien era editora de una clienta queda de esa clienta, con el perfil dueña", async () => {
+    const duena = await perfilDuena();
+    expect((await accesoDeCadaPersona())[CORREOS.editoraDeC1]).toEqual({
+      tipo: "clienta",
+      alcance: "asignadas",
+      perfiles: [duena.id],
+      clientas: [clientas.c1],
+    });
+  });
+
+  it("quien era editora sin clienta queda sin perfiles y sin clientas", async () => {
+    expect((await accesoDeCadaPersona())[CORREOS.editoraSinClienta]).toEqual({
+      tipo: "clienta",
+      alcance: "asignadas",
+      perfiles: [],
+      clientas: [],
+    });
+  });
+
+  it("las dos editoras de una misma clienta quedan las dos como dueñas", async () => {
+    const duena = await perfilDuena();
+    const acceso = await accesoDeCadaPersona();
+    const esperado = {
+      tipo: "clienta",
+      alcance: "asignadas",
+      perfiles: [duena.id],
+      clientas: [clientas.c2],
+    };
+    expect(acceso[CORREOS.primeraDeC2]).toEqual(esperado);
+    expect(acceso[CORREOS.segundaDeC2]).toEqual(esperado);
+  });
+
+  it("una clienta sin usuarias queda sin dueña, sin error", async () => {
+    const acceso = Object.values(await accesoDeCadaPersona());
+    expect(acceso.filter((persona) => persona.clientas.includes(clientas.c3))).toEqual([]);
+  });
+
+  it("cada clienta queda con un máximo de 1 persona", async () => {
+    const { docs } = await payload.find({
+      collection: "clientas",
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+    });
+    expect(docs.length).toBeGreaterThanOrEqual(3);
+    expect(docs.map((clienta) => clienta.maximoDePersonas)).toEqual(docs.map(() => 1));
+  });
+
+  it("los tres perfiles iniciales quedan como dice el diseño", async () => {
+    const { docs } = await payload.find({
+      collection: "perfiles",
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+    });
+    const guardados = docs
+      .map((perfil) => ({
+        nombre: perfil.nombre,
+        tipo: perfil.tipo,
+        permisos: [...(perfil.permisos ?? [])].sort(),
+        protegido: perfil.protegido ?? false,
+        clave: perfil.clave ?? null,
+      }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre));
+    const esperados = PERFILES_INICIALES_ESPERADOS.map((perfil) => ({
+      ...perfil,
+      permisos: [...perfil.permisos].sort(),
+    })).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    expect(guardados).toEqual(esperados);
+  });
+
+  it("la migración no escribe en el registro de cambios", async () => {
+    const { rows } = await payload.db.drizzle.execute(
+      sql`SELECT count(*)::int AS total FROM cambios_de_acceso`,
+    );
+    expect(rows[0]?.["total"]).toBe(0);
+  });
+
+  it("revertir solo la migración de datos borra lo que armó y deja el modelo viejo como estaba", async () => {
+    const migracionDeDatos = MIGRACIONES_DEL_CAMBIO.find((migracion) =>
+      migracion.name.endsWith("_datos_de_perfiles"),
+    );
+    if (!migracionDeDatos) throw new Error("No hay ninguna migración de datos de perfiles");
+    const argumentos = await argumentosDeMigracion();
+    const perfilPropio = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+    const modeloViejoAntes = await leerElModeloViejo();
+    const accesoAntes = await accesoConPerfilesPorNombre();
+
+    await migracionDeDatos.down(argumentos);
+
+    expect(await contar("usuarios_rels")).toBe(0);
+    expect(await contar("perfiles")).toBe(1);
+    expect(await contar("perfiles_permisos")).toBe(1);
+    expect(await leerElModeloViejo()).toEqual(modeloViejoAntes);
+
+    await migracionDeDatos.up(argumentos);
+    await payload.delete({ collection: "perfiles", id: perfilPropio.id, overrideAccess: true });
+
+    expect(await accesoConPerfilesPorNombre()).toEqual(accesoAntes);
+  });
+
+  it("revertir y volver a aplicar deja lo mismo", async () => {
+    const antes = await accesoConPerfilesPorNombre();
+    expect(Object.keys(antes)).toHaveLength(Object.keys(CORREOS).length);
+
+    await revertirElCambio();
+    await aplicarElCambio();
+
+    expect(await accesoConPerfilesPorNombre()).toEqual(antes);
+  });
+});

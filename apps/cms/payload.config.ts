@@ -3,9 +3,11 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import path from "path";
 import { fileURLToPath } from "url";
+import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
 import { Clientas } from "./src/collections/Clientas";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
+import { Perfiles } from "./src/collections/Perfiles";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
 
@@ -19,7 +21,7 @@ export default buildConfig({
       baseDir: __dirname,
     },
   },
-  collections: [Clientas, Usuarios, Medios, Videos],
+  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos],
   globals: [SitioSabrina],
   // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
   onInit: async () => {

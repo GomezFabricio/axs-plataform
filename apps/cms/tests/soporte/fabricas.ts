@@ -1,14 +1,20 @@
 import { readFileSync } from "node:fs";
+import { sql } from "@payloadcms/db-postgres";
 import { Forbidden, ValidationError, getPayload } from "payload";
-import type { Payload } from "payload";
+import type { Payload, Where } from "payload";
 import sharp from "sharp";
 import config from "@payload-config";
-import type { Clienta, Medio, Usuario, Video } from "@/payload-types";
+import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
+import type { Clienta, Medio, Perfil, Usuario, Video } from "@/payload-types";
+import type { ClavePermiso } from "@/permisos/catalogo";
+import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
+import type { Alcance, TipoDePersona } from "@/permisos/tipos";
 import { cerrarPayload } from "./entorno";
 
 /**
- * Fábricas de datos de test. Es el único archivo de los tests que conoce los roles: los tests
- * piden "una editora de esta clienta" o "un administrador de Axs" y no saben cómo se modela.
+ * Fábricas de datos de test. Es el único archivo de los tests que conoce los roles y los nombres
+ * de los perfiles, y el único que lee o escribe el esquema anterior: los tests piden "una editora
+ * de esta clienta" o "un administrador de Axs" y no saben cómo se modela.
  * Todo se crea con la API local y `overrideAccess: true`, con correos y slugs únicos.
  */
 
@@ -85,12 +91,19 @@ export async function crearClienta(datos?: { nombre?: string; slug?: string }): 
     data: {
       nombre: datos?.nombre ?? `Clienta de prueba ${n}`,
       slug: datos?.slug ?? `clienta-prueba-${n}`,
+      maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL,
     },
     overrideAccess: true,
   });
 }
 
-async function crearUsuario(datos: Pick<Usuario, "rol" | "clienta">): Promise<UsuarioDeTest> {
+/** Lo que lleva cada persona que crean las fábricas: el modelo viejo (`rol`, `clienta`) y el nuevo. */
+type DatosDePersona = Pick<Usuario, "rol" | "clienta" | "tipo" | "alcance"> & {
+  clientas: number[];
+  perfiles: number[];
+};
+
+async function crearUsuario(datos: DatosDePersona): Promise<UsuarioDeTest> {
   const payload = await obtenerPayloadDeTest();
   const usuario = await payload.create({
     collection: "usuarios",
@@ -98,17 +111,194 @@ async function crearUsuario(datos: Pick<Usuario, "rol" | "clienta">): Promise<Us
     overrideAccess: true,
     user: ADMINISTRADOR_DEL_SISTEMA,
   });
+  return comoUsuarioDeTest(usuario);
+}
+
+/** Le suma a un usuario ya creado la clave con la que inicia sesión en los tests. */
+export function comoUsuarioDeTest(usuario: Usuario): UsuarioDeTest {
   return { ...usuario, clave: CLAVE_DE_TEST };
 }
 
-/** Usuario del panel limitado a esa clienta. Sin argumento: sin clienta asignada. */
+/**
+ * Usuario del panel limitado a esa clienta, con el perfil de quien edita contenido. Sin
+ * argumento: sin clienta asignada y sin perfiles, como queda tras la migración.
+ */
 export async function crearEditora(clienta?: Clienta): Promise<UsuarioDeTest> {
-  return crearUsuario({ rol: "tenant_editor", clienta: clienta?.id ?? null });
+  return crearUsuario({
+    rol: "tenant_editor",
+    clienta: clienta?.id ?? null,
+    tipo: "clienta",
+    alcance: "asignadas",
+    clientas: clienta ? [clienta.id] : [],
+    perfiles: clienta ? [(await perfilEditora()).id] : [],
+  });
 }
 
 /** Usuario de Axs con acceso total. */
 export async function crearAdministradorAxs(): Promise<UsuarioDeTest> {
-  return crearUsuario({ rol: "super_admin", clienta: null });
+  return crearUsuario({
+    rol: "super_admin",
+    clienta: null,
+    tipo: "axs",
+    alcance: "todas",
+    clientas: [],
+    perfiles: [(await perfilDuenoDeAxs()).id],
+  });
+}
+
+/** La dueña de esa clienta: el perfil que la migración le da a quien ya trabajaba para ella. */
+export async function crearDuena(clienta: Clienta): Promise<UsuarioDeTest> {
+  return crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilDuena()] });
+}
+
+/**
+ * Una persona con exactamente el tipo, el alcance, las clientas y los perfiles que se pidan. El
+ * modelo viejo queda con `rol: "tenant_editor"` y la primera clienta de la lista. Sin `alcance`,
+ * vale el valor por defecto del campo.
+ */
+export async function crearPersona(opciones: {
+  tipo: TipoDePersona;
+  alcance?: Alcance;
+  clientas?: Clienta[];
+  perfiles?: Perfil[];
+}): Promise<UsuarioDeTest> {
+  const clientas = opciones.clientas ?? [];
+  return crearUsuario({
+    rol: "tenant_editor",
+    clienta: clientas[0]?.id ?? null,
+    tipo: opciones.tipo,
+    alcance: opciones.alcance ?? "asignadas",
+    clientas: clientas.map((clienta) => clienta.id),
+    perfiles: (opciones.perfiles ?? []).map((perfil) => perfil.id),
+  });
+}
+
+const NOMBRE_DE_LA_EDITORA = "Editora";
+
+async function buscarPerfil(donde: { clave: string } | { nombre: string }): Promise<Perfil> {
+  const payload = await obtenerPayloadDeTest();
+  const filtro: Where = "clave" in donde ? { clave: { equals: donde.clave } } : { nombre: { equals: donde.nombre } };
+  const { docs } = await payload.find({
+    collection: "perfiles",
+    where: filtro,
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  });
+  const perfil = docs[0];
+  if (!perfil) {
+    throw new Error(`No hay un perfil con ${JSON.stringify(donde)}: la migración de datos de perfiles no corrió`);
+  }
+  return perfil;
+}
+
+/** El perfil dueño de Axs, buscado por su clave interna. */
+export async function perfilDuenoDeAxs(): Promise<Perfil> {
+  return buscarPerfil({ clave: CLAVE_DUENO_AXS });
+}
+
+/** El perfil dueña de una clienta, buscado por su clave interna. */
+export async function perfilDuena(): Promise<Perfil> {
+  return buscarPerfil({ clave: CLAVE_DUENA_CLIENTA });
+}
+
+/** El perfil de quien edita el contenido del sitio, las fotos y los videos. */
+export async function perfilEditora(): Promise<Perfil> {
+  return buscarPerfil({ nombre: NOMBRE_DE_LA_EDITORA });
+}
+
+/** Un perfil sin proteger con esos permisos. Opera como `crearUsuario`: con `overrideAccess` y el mismo `user`. */
+export async function crearPerfil(opciones: {
+  tipo: TipoDePersona;
+  permisos: ClavePermiso[];
+  nombre?: string;
+}): Promise<Perfil> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "perfiles",
+    data: {
+      nombre: opciones.nombre ?? `Perfil de prueba ${siguiente()}`,
+      tipo: opciones.tipo,
+      permisos: opciones.permisos,
+      protegido: false,
+    },
+    overrideAccess: true,
+    user: ADMINISTRADOR_DEL_SISTEMA,
+  });
+}
+
+/** Los tres perfiles que deja la migración de datos, tal como los fija el diseño (sección 4). */
+export const PERFILES_INICIALES_ESPERADOS: ReadonlyArray<{
+  nombre: string;
+  tipo: TipoDePersona;
+  permisos: ClavePermiso[];
+  protegido: boolean;
+  clave: string | null;
+}> = [
+  { nombre: "Dueño de Axs", tipo: "axs", permisos: [], protegido: true, clave: CLAVE_DUENO_AXS },
+  { nombre: "Dueña", tipo: "clienta", permisos: [], protegido: true, clave: CLAVE_DUENA_CLIENTA },
+  {
+    nombre: NOMBRE_DE_LA_EDITORA,
+    tipo: "clienta",
+    permisos: [
+      "clientas.ver",
+      "fotos.borrar",
+      "fotos.editar",
+      "fotos.subir",
+      "fotos.ver",
+      "sitio.editar",
+      "sitio.ver",
+      "videos.borrar",
+      "videos.editar",
+      "videos.subir",
+      "videos.ver",
+    ],
+    protegido: false,
+    clave: null,
+  },
+];
+
+/** Los ids de una lista de relaciones, vengan poblados o sueltos. */
+function idsDe(relaciones: ReadonlyArray<number | { id: number }> | null | undefined): number[] {
+  return (relaciones ?? []).map((relacion) => (typeof relacion === "object" ? relacion.id : relacion));
+}
+
+/** Los ids de las clientas de una persona. */
+export function clientasDe(usuario: Pick<Usuario, "clientas">): number[] {
+  return idsDe(usuario.clientas);
+}
+
+/** Lo que decide el acceso de una persona, sin nada más: para comparar antes y después. */
+export function accesoDe(usuario: Usuario): {
+  tipo: TipoDePersona;
+  alcance: Alcance;
+  perfiles: number[];
+  clientas: number[];
+} {
+  return {
+    tipo: usuario.tipo,
+    alcance: usuario.alcance,
+    perfiles: idsDe(usuario.perfiles),
+    clientas: clientasDe(usuario),
+  };
+}
+
+/**
+ * Carga personas con el esquema anterior (`rol` y `clienta_id`), en SQL crudo: la API local ya no
+ * conoce ese esquema una vez que se revierten las migraciones de perfiles. Es, con su lector de
+ * la tarea 9, el único lugar de los tests que escribe `super_admin` y `tenant_editor` en SQL.
+ */
+export async function cargarUsuariosConElEsquemaAnterior(
+  filas: Array<{ email: string; administra: boolean; clienta: number | null }>,
+  credencial: { hash: string; salt: string },
+): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  for (const fila of filas) {
+    const rol = fila.administra ? "super_admin" : "tenant_editor";
+    await payload.db.drizzle.execute(sql`
+      INSERT INTO usuarios (email, rol, clienta_id, hash, salt)
+      VALUES (${fila.email}, ${rol}::"enum_usuarios_rol", ${fila.clienta}, ${credencial.hash}, ${credencial.salt})`);
+  }
 }
 
 /**

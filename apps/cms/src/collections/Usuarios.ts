@@ -1,4 +1,4 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionConfig, FieldAccess } from "payload";
 import { APIError } from "payload";
 import { accesoPorTenant } from "../access/porTenant";
 
@@ -27,6 +27,12 @@ import { accesoPorTenant } from "../access/porTenant";
  * separado y bypasea beforeChange, lo que es el comportamiento correcto para el bootstrap
  * inicial del sistema (esto no se volvió a comprobar en 3.93.0).
  */
+/** Acceso de campo cerrado a toda petición: el campo lo escribe solo el código, con `overrideAccess`. */
+const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
+  create: () => false,
+  update: () => false,
+};
+
 export const Usuarios: CollectionConfig = {
   slug: "usuarios",
   auth: true,
@@ -91,6 +97,45 @@ export const Usuarios: CollectionConfig = {
         // Al actualizar, solo super_admin puede reasignar la clienta (IDOR fix).
         update: ({ req }) => req.user?.rol === "super_admin",
       },
+    },
+    // Modelo nuevo, junto al viejo (movimiento "expandir" de perfiles y permisos). `rol` y
+    // `clienta` siguen decidiendo el acceso; estos cuatro campos todavía no deciden nada y solo
+    // los escribe el código, con `overrideAccess`: de ahí que su acceso de campo esté cerrado.
+    {
+      name: "tipo",
+      type: "select",
+      options: [
+        { label: "Axs", value: "axs" },
+        { label: "Clienta", value: "clienta" },
+      ],
+      required: true,
+      defaultValue: "clienta",
+      access: SOLO_EL_CODIGO,
+    },
+    {
+      name: "perfiles",
+      type: "relationship",
+      relationTo: "perfiles",
+      hasMany: true,
+      access: SOLO_EL_CODIGO,
+    },
+    {
+      name: "alcance",
+      type: "select",
+      options: [
+        { label: "Todas las clientas", value: "todas" },
+        { label: "Las clientas asignadas", value: "asignadas" },
+      ],
+      required: true,
+      defaultValue: "asignadas",
+      access: SOLO_EL_CODIGO,
+    },
+    {
+      name: "clientas",
+      type: "relationship",
+      relationTo: "clientas",
+      hasMany: true,
+      access: SOLO_EL_CODIGO,
     },
   ],
 };

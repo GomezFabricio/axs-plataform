@@ -2,6 +2,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Payload } from "payload";
 import { sitioSabrina } from "@axs/cms-client/fixtures";
+import { MAXIMO_DE_PERSONAS_INICIAL } from "../collections/Clientas";
 import type { Usuario } from "../payload-types";
 
 /**
@@ -115,6 +116,7 @@ export async function seedSabrina(payload: Payload): Promise<void> {
         slug: "sabrina",
         dominio: undefined,
         estaActiva: true,
+        maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL,
       },
     });
     clientaId = clienta.id;

@@ -4,6 +4,7 @@ import { Forbidden, NotFound } from "payload";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { SitioSabrinaSchema } from "@axs/cms-client";
+import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta, Medio, SitioSabrina, Video } from "@/payload-types";
 import {
@@ -103,7 +104,7 @@ describe("aislamiento entre clientas", () => {
       await expect(
         payload.create({
           collection: "clientas",
-          data: { nombre: "Intrusa", slug: "aislamiento-intrusa" },
+          data: { nombre: "Intrusa", slug: "aislamiento-intrusa", maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL },
           ...como(editoraA),
         }),
       ).rejects.toBeInstanceOf(Forbidden);

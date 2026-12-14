@@ -216,3 +216,33 @@ Decisiones tomadas por el orquestador al revisar la tarea 1, no parte del plan:
   `TIPO_DEL_DUENO` está congelado. Por qué: `readonly` solo protege al compilador, y una
   asignación suelta a `permiso.reservado` en una tarea posterior cambiaría decisiones de seguridad
   de todo el proceso.
+
+## DP3 (la parte de la base), DP12 (expandir) y DP13: lo que fija la tarea 2 (2026-12-13)
+
+Decisiones del plan que usa la tarea 2, anotadas al ejecutarla, cada una con su razón:
+
+- **DP3.** `permisos` de `perfiles` es un `select` con `hasMany` cuyas opciones salen de
+  `CATALOGO.claves()` y `etiqueta`. En Postgres es el tipo enumerado `enum_perfiles_permisos`, con
+  las 24 claves. Por qué: el panel muestra una lista para tildar, con sus nombres, y la base no
+  puede guardar una clave que el código no tiene. El costo es el de DP3: quitar una clave pide una
+  migración que borre antes las filas que la guardan, y sumar una pide otra que agregue el valor.
+- **DP12 (expandir).** La migración de datos (`datos_de_perfiles`) es aparte de la de esquema, en
+  SQL a mano, con los valores escritos y no importados del catálogo: una migración cuenta lo que
+  pasó cuando se aplicó, y el catálogo cambia. Su `down()` borra todas las filas de `usuarios_rels`
+  y los tres perfiles iniciales (no otros que se hayan creado) y no restaura nada: `rol` y
+  `clienta_id` nunca se tocan, así que `up()` arma otra vez exactamente lo mismo, con otros ids de
+  perfil. Lo que se pierde al revertirla es lo que se haya escrito después en el modelo nuevo y el
+  viejo no puede expresar (asignaciones distintas de las de `up()`, personas con más de una
+  clienta); lo que se pierde al revertir la de esquema, además, los perfiles propios y el registro.
+  Por qué: es lo que pedía el plan y es exacto para todo lo que la migración produjo; quedó dicho
+  en la cabecera de las dos migraciones para que nadie lo descubra al revertir.
+- **DP13.** El registro de cambios (`cambios-de-acceso`) lleva `accion` (cinco valores), `autor`,
+  `porSistema`, `perfil`, `persona`, `antes`, `despues` y, como texto, `correoDelAutor`,
+  `correoDeLaPersona` y `nombreDelPerfil`. `porSistema` no tiene valor por defecto: la tarea 8 lo
+  escribe siempre.
+- **El valor inicial de `maximoDePersonas` vive en una constante** (`MAXIMO_DE_PERSONAS_INICIAL`,
+  en `Clientas.ts`). Los tipos de Payload piden todo campo obligatorio aunque tenga valor por
+  defecto, así que quien crea una clienta por código (la carga inicial y las fábricas de tests) lo
+  pasa explícito, con la constante. Por qué: que el número no quede escrito en tres lugares.
+- **El tipo de `perfiles` se llama `Perfil`** (`typescript.interface` en la colección): sin eso
+  Payload singulariza el slug y genera `Perfile`.

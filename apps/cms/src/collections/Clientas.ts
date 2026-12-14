@@ -1,6 +1,13 @@
 import type { CollectionConfig } from "payload";
 
 /**
+ * Personas que incluye el plan de una clienta cuando nace. Es el valor inicial del parámetro
+ * `maximoDePersonas`, que después edita Axs. Quien crea una clienta por código lo pasa explícito:
+ * los tipos de Payload piden todo campo obligatorio aunque tenga valor por defecto.
+ */
+export const MAXIMO_DE_PERSONAS_INICIAL = 1;
+
+/**
  * Colección de tenants (clientas). Cada registro representa una clienta de la plataforma.
  * Sabrina es el primer tenant (slug: "sabrina").
  * Slug de colección: snake_case español plural (convenciones).
@@ -62,6 +69,22 @@ export const Clientas: CollectionConfig = {
       name: "estaActiva",
       type: "checkbox",
       defaultValue: true,
+    },
+    {
+      name: "maximoDePersonas",
+      type: "number",
+      label: "Personas incluidas en el plan",
+      required: true,
+      defaultValue: MAXIMO_DE_PERSONAS_INICIAL,
+      min: 1,
+      admin: {
+        description: "Cuántas personas de la clienta puede tener asignadas. Lo edita Axs.",
+      },
+      access: {
+        // Todavía no lo edita nadie desde el panel: el acceso lo abre la tarea 3 del plan.
+        create: () => false,
+        update: () => false,
+      },
     },
   ],
 };
