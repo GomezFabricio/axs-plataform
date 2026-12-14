@@ -208,7 +208,7 @@ export interface Perfil {
   nombre: string;
   descripcion?: string | null;
   /**
-   * A qué tipo de persona se le puede asignar este perfil.
+   * A qué tipo de persona se le puede asignar este perfil. No cambia después de crearlo.
    */
   tipo: 'axs' | 'clienta';
   permisos?:

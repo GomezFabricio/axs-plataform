@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { Usuario } from "@/payload-types";
 import { migrations } from "@/migrations";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import {
   PERFILES_INICIALES_ESPERADOS,
   accesoDe,
@@ -318,7 +319,7 @@ describe("migración de datos de perfiles", () => {
     expect(await leerUsuariosConElEsquemaAnterior()).toEqual(modeloViejoAntes);
 
     await migracionDeDatos.up(argumentos);
-    await payload.delete({ collection: "perfiles", id: perfilPropio.id, overrideAccess: true });
+    await payload.delete({ collection: "perfiles", id: perfilPropio.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
 
     expect(await accesoConPerfilesPorNombre()).toEqual(accesoAntes);
   });

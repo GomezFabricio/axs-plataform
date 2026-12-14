@@ -538,3 +538,32 @@ comprobación por horas se puede burlar: quien llama controla el dato y puede le
   - nada le devuelve la derivada a quien llamó: la operación devuelve el token (`:226`), el endpoint
     solo un mensaje (`auth/endpoints/forgotPassword.js:14-27`), y la marca no es una propiedad de la
     petición, así que las escrituras del `Proxy` sobre la original no la llevan.
+
+## DP1, DP7, DP16 y DP17 sobre los perfiles: lo que fija la tarea 6 (2026-12-13)
+
+- **Quién cambia perfiles.** Acceso: `perfiles.ver` para leer (quien es de una clienta ve solo los
+  perfiles de tipo `clienta`, por `campoTipo`), `perfiles.crear`, `perfiles.editar` y
+  `perfiles.borrar` para el resto, y editar y borrar dejan afuera los protegidos
+  (`sinProtegidos`). Las reglas que comparan el antes y el después están en los hooks de
+  `reglasDePerfiles.ts`, que corren también con `overrideAccess` y eximen solo al actor de
+  sistema: `completarPermisosDelPerfil` (`beforeValidate`), `soloPermisosDelTipo`,
+  `protegerPerfilesDuenos` y `quienCambiaPerfiles` (`beforeChange` y `beforeDelete`).
+- **Un perfil con reservados se juzga sobre lo guardado y sobre el resultado.** El perfil de
+  después es lo guardado con lo que trae el cambio encima (`tipo`, `clave` y los permisos ya
+  completados). Así quien no es dueño no le suma un reservado a un perfil, no edita uno que ya lo
+  tiene, no se lo quita para después tocarlo, y no vuelve dueño a un perfil cambiándole la `clave`
+  con `overrideAccess` (el campo `clave` no se escribe por HTTP, pero la API local saltea el acceso
+  de campo). "Un perfil que tengo" sale del `id` del perfil guardado, nunca del dato del cambio.
+  Por qué: la puerta resuelve los perfiles de cada persona en cada petición, así que editar un
+  perfil cambia al instante lo que pueden todas las personas que lo tienen.
+- **Lo que no se endurece a propósito.** `protegido` y `tipo`, escritos con `overrideAccess` por
+  alguien que no es el actor de sistema, no tienen un hook propio: no dan permisos (un perfil solo
+  vale para una persona de su mismo tipo y los permisos los juzgan las reglas de arriba), y
+  `protegido` solo impide después editar o borrar ese perfil. Si se quiere cerrar, es un hook más.
+- **Borrar un perfil se lo quita a quienes lo tenían.** La relación `usuarios_rels` apunta a
+  `perfiles` con `ON DELETE cascade` (`20261213_234940_perfiles_y_alcance.ts`): las filas se van y
+  quien solo tenía ese perfil queda sin perfiles, inactiva (DP4): inicia sesión y no puede nada. Las
+  entradas del registro de cambios quedan con la relación vacía (`ON DELETE set null`).
+- **Los hooks y el lote.** Una edición o un borrado en lote pasa cada documento por los hooks de la
+  colección (citas en `reglasDePerfiles.ts`); el error de uno no corta a los demás y Payload lo junta
+  en `errors`. Un test lo fija.

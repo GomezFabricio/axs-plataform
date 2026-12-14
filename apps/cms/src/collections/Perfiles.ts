@@ -1,12 +1,31 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionConfig, FieldAccess } from "payload";
+import { ocultarSinPermiso, regla } from "../permisos/acceso";
 import { CATALOGO } from "../permisos/catalogo";
+import {
+  completarPermisosDelPerfil,
+  protegerPerfilesDuenos,
+  quienCambiaPerfiles,
+  soloPermisosDelTipo,
+} from "./reglasDePerfiles";
+
+/** Acceso de campo cerrado a toda petición: el campo lo escribe solo el código, con `overrideAccess`. */
+const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
+  create: () => false,
+  update: () => false,
+};
 
 /**
  * Perfiles: conjuntos de permisos que se asignan a las personas (diseño, sección 4).
  *
- * Esta colección todavía no manda: todo acceso está cerrado y el panel la oculta hasta que las
- * reglas de acceso pasen al motor de permisos (tarea 6 del plan). Mientras tanto la escribe
- * solo el código, con `overrideAccess`.
+ * Quién puede qué (diseño, secciones 4 y 6):
+ * - Ver: con `perfiles.ver`; quien es de una clienta ve solo los perfiles de tipo `clienta`.
+ * - Crear, editar y borrar: con el permiso de la acción (los tres son reservados y de plataforma),
+ *   sin tocar los protegidos. Quien gestiona perfiles pone en ellos cualquier permiso normal, aunque
+ *   no lo tenga; un perfil con un permiso reservado, antes o después del cambio, lo toca solo el
+ *   dueño de Axs; y nadie edita ni borra un perfil que tiene. Esas reglas, que comparan el antes y
+ *   el después, están en los hooks de `reglasDePerfiles.ts` y corren también con `overrideAccess`.
+ * - Cada regla de edición y de borrado tiene dos barreras, cada una con su test
+ *   (tests/integracion/perfiles.test.ts): la regla de acceso y el hook.
  *
  * `permisos` es un `select` con `hasMany`: en Postgres eso es un tipo enumerado, así que la base
  * solo admite las claves del catálogo (DP3). Quitar una clave del código viene con una migración
@@ -19,13 +38,18 @@ export const Perfiles: CollectionConfig = {
   typescript: { interface: "Perfil" },
   admin: {
     useAsTitle: "nombre",
-    hidden: true,
+    hidden: ocultarSinPermiso("perfiles.ver"),
   },
   access: {
-    create: () => false,
-    read: () => false,
-    update: () => false,
-    delete: () => false,
+    read: regla("perfiles.ver", { campoTipo: "tipo" }),
+    create: regla("perfiles.crear"),
+    update: regla("perfiles.editar", { sinProtegidos: true }),
+    delete: regla("perfiles.borrar", { sinProtegidos: true }),
+  },
+  hooks: {
+    beforeValidate: [completarPermisosDelPerfil],
+    beforeChange: [soloPermisosDelTipo, protegerPerfilesDuenos.cambio, quienCambiaPerfiles.cambio],
+    beforeDelete: [protegerPerfilesDuenos.borrado, quienCambiaPerfiles.borrado],
   },
   fields: [
     {
@@ -46,8 +70,10 @@ export const Perfiles: CollectionConfig = {
         { label: "Axs", value: "axs" },
         { label: "Clienta", value: "clienta" },
       ],
+      // Se elige al crear y no cambia después (DP7).
+      access: { update: () => false },
       admin: {
-        description: "A qué tipo de persona se le puede asignar este perfil.",
+        description: "A qué tipo de persona se le puede asignar este perfil. No cambia después de crearlo.",
       },
     },
     {
@@ -63,6 +89,7 @@ export const Perfiles: CollectionConfig = {
       name: "protegido",
       type: "checkbox",
       defaultValue: false,
+      access: SOLO_EL_CODIGO,
       admin: {
         description: "Un perfil protegido no se edita ni se borra. Solo lo fija una migración.",
       },
@@ -71,6 +98,7 @@ export const Perfiles: CollectionConfig = {
       name: "clave",
       type: "text",
       unique: true,
+      access: SOLO_EL_CODIGO,
       admin: {
         description: "Identificador interno de los perfiles protegidos.",
       },

@@ -232,6 +232,30 @@ export async function crearPerfil(opciones: {
   });
 }
 
+/**
+ * Una persona de Axs que gestiona perfiles sin ser dueña: alcance `todas`, un perfil de Axs con los
+ * permisos reservados de gestionar perfiles y de asignarlos, y otro normal (`clientas.ver`). No
+ * tiene `fotos.*` ni `videos.*`: sirve para comprobar que un permiso normal se reparte aunque no se
+ * tenga, y que uno reservado no. Nace con los perfiles ya puestos: los crea el actor de sistema.
+ */
+export async function crearGestorDePerfiles(): Promise<{
+  gestor: UsuarioDeTest;
+  perfilReservado: Perfil;
+  perfilNormal: Perfil;
+}> {
+  const perfilReservado = await crearPerfil({
+    tipo: "axs",
+    permisos: ["perfiles.crear", "perfiles.editar", "perfiles.borrar", "personas.asignarPerfiles"],
+  });
+  const perfilNormal = await crearPerfil({ tipo: "axs", permisos: ["clientas.ver"] });
+  const gestor = await crearPersona({
+    tipo: "axs",
+    alcance: "todas",
+    perfiles: [perfilReservado, perfilNormal],
+  });
+  return { gestor, perfilReservado, perfilNormal };
+}
+
 /** Los tres perfiles que deja la migración de datos, tal como los fija el diseño (sección 4). */
 export const PERFILES_INICIALES_ESPERADOS: ReadonlyArray<{
   nombre: string;

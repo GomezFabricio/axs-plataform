@@ -273,9 +273,75 @@ const CASOS_DE_PERSONAS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   },
 };
 
+async function perfilGuardado(id: number) {
+  const payload = await obtenerPayloadDeTest();
+  const { docs } = await payload.find({
+    collection: "perfiles",
+    where: { id: { equals: id } },
+    depth: 0,
+    overrideAccess: true,
+  });
+  return docs[0];
+}
+
+/**
+ * Los casos de perfiles. El perfil que se edita o se borra es normal y no es de la persona del
+ * caso: la persona puede tener permisos reservados (el perfil "sin el permiso" los incluye), y
+ * tenerlos no es repartirlos.
+ */
+const CASOS_DE_PERFILES: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "perfiles.ver": {
+    tipo: "clienta",
+    async intentar(persona) {
+      const delCaso = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+      const respuesta = await pedir("GET", "/api/perfiles?limit=1000", { como: persona });
+      const ids =
+        respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((d) => d.id) : [];
+      return resultadoDe("GET /api/perfiles", respuesta.status, 200, ids.includes(delCaso.id));
+    },
+  },
+  "perfiles.crear": {
+    tipo: "axs",
+    async intentar(persona) {
+      const nombre = `Perfil creado ${Date.now()} ${Math.random()}`;
+      const respuesta = await pedir("POST", "/api/perfiles", {
+        como: persona,
+        json: { nombre, tipo: "clienta", permisos: ["perfiles.ver"] },
+      });
+      const payload = await obtenerPayloadDeTest();
+      const { totalDocs } = await payload.count({
+        collection: "perfiles",
+        where: { nombre: { equals: nombre } },
+        overrideAccess: true,
+      });
+      return resultadoDe("POST /api/perfiles", respuesta.status, 201, totalDocs === 1);
+    },
+  },
+  "perfiles.editar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const delCaso = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+      const nombre = `Perfil editado ${Date.now()} ${Math.random()}`;
+      const respuesta = await pedir("PATCH", `/api/perfiles/${delCaso.id}`, { como: persona, json: { nombre } });
+      const actual = await perfilGuardado(delCaso.id);
+      return resultadoDe("PATCH /api/perfiles/:id", respuesta.status, 200, actual?.nombre === nombre);
+    },
+  },
+  "perfiles.borrar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const delCaso = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+      const respuesta = await pedir("DELETE", `/api/perfiles/${delCaso.id}`, { como: persona });
+      const actual = await perfilGuardado(delCaso.id);
+      return resultadoDe("DELETE /api/perfiles/:id", respuesta.status, 200, actual === undefined);
+    },
+  },
+};
+
 const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   ...CASOS_DE_CLIENTAS,
   ...CASOS_DE_PERSONAS,
+  ...CASOS_DE_PERFILES,
   ...casosDeArchivos("medios", "fotos", "textoAlternativo"),
   ...casosDeArchivos("videos", "videos", "nombre"),
   ...CASOS_DEL_SITIO,
@@ -284,10 +350,6 @@ const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
 /** Claves que todavía no tienen su caso: las suman las tareas que pasan cada colección al motor. */
 const PENDIENTES: ClavePermiso[] = [
   "personas.asignarPerfiles",
-  "perfiles.ver",
-  "perfiles.crear",
-  "perfiles.editar",
-  "perfiles.borrar",
   "registro.ver",
 ];
 
