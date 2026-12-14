@@ -270,6 +270,30 @@ describe("migración de datos de perfiles", () => {
     expect(respuesta.status).toBe(403);
   });
 
+  it("la dueña migrada no puede tocar al dueño migrado", async () => {
+    const duena = await migrada(CORREOS.editoraDeC1);
+    const dueno = await migrada(CORREOS.administra);
+
+    const edicion = await pedir("PATCH", `/api/usuarios/${dueno.id}`, {
+      como: duena,
+      json: { email: "dueno-cambiado@migracion.test", password: "clave-cambiada-por-la-duena-2026" },
+    });
+    const borrado = await pedir("DELETE", `/api/usuarios/${dueno.id}`, { como: duena });
+
+    expect(edicion.status).toBe(403);
+    expect(borrado.status).toBe(403);
+    const actual = await payload.findByID({ collection: "usuarios", id: dueno.id, depth: 0, overrideAccess: true });
+    expect(actual.email).toBe(CORREOS.administra);
+    const login = await pedir("POST", "/api/usuarios/login", { json: { email: dueno.email, password: dueno.clave } });
+    expect(login.status).toBe(200);
+  });
+
+  it("quien era editora sin clienta no puede listar personas", async () => {
+    const respuesta = await pedir("GET", "/api/usuarios", { como: await migrada(CORREOS.editoraSinClienta) });
+
+    expect(respuesta.status).toBe(403);
+  });
+
   it("revertir solo la migración de datos borra lo que armó y deja el modelo viejo como estaba", async () => {
     const migracionDeDatos = MIGRACIONES_DEL_CAMBIO.find((migracion) =>
       migracion.name.endsWith("_datos_de_perfiles"),

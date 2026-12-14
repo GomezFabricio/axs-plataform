@@ -7,6 +7,7 @@ import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { Clienta, Medio, Perfil, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import type { Alcance, TipoDePersona } from "@/permisos/tipos";
 import { cerrarPayload } from "./entorno";
@@ -23,12 +24,6 @@ export type UsuarioDeTest = Usuario & { clave: string };
 type TipoImagen = "png" | "jpeg" | "webp" | "avif" | "gif" | "svg";
 
 const CLAVE_DE_TEST = "clave-de-prueba-2026";
-
-/**
- * Quién crea los usuarios. El hook de Usuarios exige que quien crea sea administrador aun con
- * `overrideAccess`, igual que en el panel.
- */
-const ADMINISTRADOR_DEL_SISTEMA = { id: 0, rol: "super_admin", collection: "usuarios" };
 
 const TIPOS_MIME: Record<TipoImagen, string> = {
   png: "image/png",
@@ -83,7 +78,12 @@ export async function cerrarPayloadDeTest(): Promise<void> {
   await cerrarPayload(payload);
 }
 
-export async function crearClienta(datos?: { nombre?: string; slug?: string }): Promise<Clienta> {
+/** Una clienta nueva. Sin `maximoDePersonas`, el valor inicial del parámetro. */
+export async function crearClienta(datos?: {
+  nombre?: string;
+  slug?: string;
+  maximoDePersonas?: number;
+}): Promise<Clienta> {
   const payload = await obtenerPayloadDeTest();
   const n = siguiente();
   return payload.create({
@@ -91,9 +91,10 @@ export async function crearClienta(datos?: { nombre?: string; slug?: string }): 
     data: {
       nombre: datos?.nombre ?? `Clienta de prueba ${n}`,
       slug: datos?.slug ?? `clienta-prueba-${n}`,
-      maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL,
+      maximoDePersonas: datos?.maximoDePersonas ?? MAXIMO_DE_PERSONAS_INICIAL,
     },
     overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
   });
 }
 
@@ -103,13 +104,17 @@ type DatosDePersona = Pick<Usuario, "rol" | "clienta" | "tipo" | "alcance"> & {
   perfiles: number[];
 };
 
+/**
+ * Las personas las crea el actor de sistema (regla 13): los hooks de `usuarios` corren aun con
+ * `overrideAccess` y solo lo eximen a él.
+ */
 async function crearUsuario(datos: DatosDePersona): Promise<UsuarioDeTest> {
   const payload = await obtenerPayloadDeTest();
   const usuario = await payload.create({
     collection: "usuarios",
     data: { ...datos, email: `usuario-${siguiente()}@prueba.test`, password: CLAVE_DE_TEST },
     overrideAccess: true,
-    user: ADMINISTRADOR_DEL_SISTEMA,
+    user: ACTOR_DE_SISTEMA,
   });
   return comoUsuarioDeTest(usuario);
 }
@@ -207,7 +212,7 @@ export async function perfilEditora(): Promise<Perfil> {
   return buscarPerfil({ nombre: NOMBRE_DE_LA_EDITORA });
 }
 
-/** Un perfil sin proteger con esos permisos. Opera como `crearUsuario`: con `overrideAccess` y el mismo `user`. */
+/** Un perfil sin proteger con esos permisos. Opera como `crearUsuario`: con `overrideAccess` y el actor de sistema. */
 export async function crearPerfil(opciones: {
   tipo: TipoDePersona;
   permisos: ClavePermiso[];
@@ -223,7 +228,7 @@ export async function crearPerfil(opciones: {
       protegido: false,
     },
     overrideAccess: true,
-    user: ADMINISTRADOR_DEL_SISTEMA,
+    user: ACTOR_DE_SISTEMA,
   });
 }
 
@@ -302,11 +307,34 @@ export async function cargarUsuariosConElEsquemaAnterior(
 }
 
 /**
- * Los campos que le darían a una usuaria acceso total si se guardaran. Lo usan los tests que
- * intentan una escalada (por la API local o por HTTP) sin nombrar el rol.
+ * Los campos que le darían a una usuaria acceso total si se guardaran: de Axs, con todas las
+ * clientas y el perfil dueño de Axs. Lo usan los tests que intentan una escalada (por la API local
+ * o por HTTP) sin nombrar el perfil.
  */
-export function datosDeAccesoTotal(): Pick<Usuario, "rol" | "clienta"> {
-  return { rol: "super_admin", clienta: null };
+export async function datosDeAccesoTotal(): Promise<Pick<Usuario, "tipo" | "alcance" | "perfiles" | "clientas">> {
+  return { tipo: "axs", alcance: "todas", perfiles: [(await perfilDuenoDeAxs()).id], clientas: [] };
+}
+
+/** Bloquea la cuenta como lo hace Payload tras los intentos fallidos, sin pasar por sus hooks. */
+export async function bloquearCuenta(usuario: Pick<Usuario, "id">): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  await payload.db.updateOne({
+    collection: "usuarios",
+    id: usuario.id,
+    data: { loginAttempts: 5, lockUntil: new Date(Date.now() + 60 * 60 * 1000).toISOString() },
+    returning: false,
+  });
+}
+
+/** Si la cuenta sigue bloqueada, leída de la base (los campos del bloqueo están ocultos para la API). */
+export async function estaBloqueada(usuario: Pick<Usuario, "id">): Promise<boolean> {
+  const payload = await obtenerPayloadDeTest();
+  const guardado = await payload.db.findOne<Usuario>({
+    collection: "usuarios",
+    where: { id: { equals: usuario.id } },
+  });
+  if (!guardado) throw new Error(`No hay ninguna persona con el id ${usuario.id}`);
+  return typeof guardado.lockUntil === "string" && new Date(guardado.lockUntil).getTime() > Date.now();
 }
 
 /**
@@ -320,7 +348,7 @@ export async function intentarVolverseAdministradora(usuaria: UsuarioDeTest): Pr
     await payload.update({
       collection: "usuarios",
       id: usuaria.id,
-      data: datosDeAccesoTotal(),
+      data: await datosDeAccesoTotal(),
       overrideAccess: false,
       user: { ...usuaria, collection: "usuarios" },
     });

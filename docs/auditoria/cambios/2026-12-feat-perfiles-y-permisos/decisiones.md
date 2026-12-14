@@ -379,3 +379,43 @@ Cambios pedidos después de la revisión de la tarea 4, cada uno con su razón:
   `SIN_DATOS_DE_CLIENTA` (colección a razón por la que no guarda datos de una clienta) y
   `PENDIENTES` (colección a la tarea que la mueve). La cabecera dice lo que el candado no atrapa.
   No exige que `PENDIENTES` quede vacía: lo comprueba la tarea 10.
+
+## DP4 (`me`), DP5, DP7, DP11 y DP17: lo que fija la tarea 5 (2026-12-13)
+
+Decisiones del plan que usa la tarea 5, anotadas al ejecutarla, cada una con su razón:
+
+- **DP4 (`/api/usuarios/me`).** A una persona sin perfiles, Payload 3.93.0 le responde **403**, sin
+  su id ni su correo: `me` lee a la persona con `overrideAccess: false` (`auth/operations/me.js:15-26`)
+  y la regla de leer le niega todo. El inicio de sesión sí responde 200. Lo fija `personas.test.ts`.
+- **DP5.** Sin `personas.ver` ni `personas.editar`, la regla de leer y la de editar alcanzan solo a
+  la propia persona (`incluirPropio`); la de borrar y la de desbloquear no la alcanzan ni a ella.
+  Quien es de una clienta alcanza solo a personas de tipo `clienta` (`campoTipo`). Por qué: una
+  editora ya no lee ni edita a otras personas de su clienta (lo que D15 y D23 de
+  `2026-11-test-cms-suite` pedían decidir), y nadie de una clienta ve a la gente de Axs.
+- **DP7.** `tipo`, `alcance` y `clientas` los fija al crear quien tiene `personas.crear`; ninguna
+  petición los cambia al editar (`tipo` nunca, los otros dos hasta la tarea 7). `perfiles` no lo
+  escribe ninguna petición hasta la tarea 7. Por qué: es lo que pide el plan, y sin abrir el alta no
+  habría forma de crear a una persona de una clienta por HTTP.
+- **DP11.** El alta sin persona en una base vacía nace dueño de Axs con alcance `todas` y sin
+  clientas, pida lo que pida, y queda en `ALTAS_DEL_PRIMER_USUARIO` (privado de
+  `reglasDePersonas.ts`); con la base no vacía se rechaza aunque traiga `context`. Una edición sin
+  persona pasa solo si no toca `CAMPOS_PROTEGIDOS`: así sigue funcionando pedir recuperar la clave
+  (`auth/operations/forgotPassword.js:156-164`, una edición con `req` y sin persona que solo
+  escribe el token). Por qué: una llamada interna puede mandar cualquier `context`; quién comprobó
+  que la base está vacía se sabe por referencia.
+- **DP17 (la traba sobre sí misma y el caso de otra).** Nadie se cambia su `tipo`, `perfiles`,
+  `alcance` ni `clientas`, ni con `overrideAccess`; el correo y la clave propios sí. Quién es "sí
+  misma" sale de `originalDoc`, nunca de `data`. Sobre otra persona hacen falta `personas.editar` y
+  `puedeAdministrar` **sobre la persona de antes y sobre la de después del cambio**. Lo segundo no
+  estaba en el plan: con `overrideAccess` el acceso de campo no corre, y mirar solo el antes dejaba
+  a una dueña darle a una editora de su clienta alcance `todas`, otra clienta o tipo `axs` por la
+  API local. La tarea 7 parte este caso con `cubrePersona` y la regla 3.
+- **El orden del alta.** El plan lista `puedeAdministrar` antes de la comprobación de que quien
+  tiene una lista de clientas le da al menos una; acá va primero la de las clientas. Por qué: con
+  una lista vacía `puedeAdministrar` ya da falso (quien tiene una lista nunca cubre una vacía), y el
+  test R1 del plan pide el 400 en `clientas`, no el 403.
+- **El desbloqueo da el mismo rechazo para una cuenta que no existe y para una que no se
+  administra.** El hook corre antes de la regla de acceso (`auth/operations/unlock.js:26` y `:37`):
+  quien no tiene `personas.editar` recibe el rechazo antes de que se busque a nadie, y quien lo
+  tiene no distingue por el mensaje si el correo existe. El desbloqueo no pasa por ningún hook de
+  cambio (borra el bloqueo con `payload.db.updateOne`, `auth/strategies/local/resetLoginAttempts.js:5-14`).

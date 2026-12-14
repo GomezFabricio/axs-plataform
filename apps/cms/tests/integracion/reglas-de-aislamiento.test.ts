@@ -26,7 +26,7 @@ import type { UsuarioDeTest } from "../soporte/fabricas";
  */
 
 /** Colecciones que guardan datos de una clienta: leer, editar y borrar se filtran por clienta. */
-const CON_DATOS_DE_CLIENTA = ["clientas", "medios", "videos"];
+const CON_DATOS_DE_CLIENTA = ["clientas", "medios", "usuarios", "videos"];
 
 /** Colecciones que no guardan datos de una clienta, con la razón. Una razón vacía no vale. */
 const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
@@ -35,9 +35,7 @@ const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
 };
 
 /** Colecciones que todavía no pasan por el motor y guardan datos de una clienta, con su tarea. */
-const PENDIENTES: Record<string, string> = {
-  usuarios: "Tarea 5",
-};
+const PENDIENTES: Record<string, string> = {};
 
 const ACCIONES = ["read", "update", "delete"] as const;
 

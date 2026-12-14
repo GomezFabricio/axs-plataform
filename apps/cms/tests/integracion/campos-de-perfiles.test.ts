@@ -13,9 +13,10 @@ import {
 import { pedir } from "../soporte/http";
 
 /**
- * Los campos del modelo nuevo que suma el movimiento "expandir": todavía no deciden nada y, salvo
- * `maximoDePersonas` (lo escribe Axs desde la tarea 3), no los escribe ninguna petición. Se
- * comprueba lo que queda guardado, no lo que responde la API.
+ * Los campos del modelo nuevo que suma el movimiento "expandir". `maximoDePersonas` lo escribe Axs
+ * desde la tarea 3; `tipo`, `alcance` y `clientas` los fija al crear quien puede crear personas
+ * desde la tarea 5; editarlos y asignar perfiles llega con la tarea 7. Se comprueba lo que queda
+ * guardado, no lo que responde la API.
  */
 
 const MENSAJE_ENTERO = "Tiene que ser un número entero de personas.";
@@ -175,13 +176,14 @@ describe("campos del modelo nuevo, antes de que decidan algo", () => {
       ]);
     });
 
-    it("ninguna petición los escribe al crear", async () => {
+    it("al crear, quien puede crear personas fija el tipo, el alcance y las clientas, y ninguna petición los perfiles", async () => {
       const administradora = await crearAdministradorAxs();
       const correo = `campos-con-acceso-${Date.now()}@prueba.test`;
+      const pedido = await PEDIDO_DE_ACCESO_TOTAL();
 
       const respuesta = await pedir("POST", "/api/usuarios", {
         como: administradora,
-        json: { email: correo, password: "clave-de-prueba-2026", ...(await PEDIDO_DE_ACCESO_TOTAL()) },
+        json: { email: correo, password: "clave-de-prueba-2026", ...pedido },
       });
 
       expect(respuesta.status).toBe(201);
@@ -193,7 +195,7 @@ describe("campos del modelo nuevo, antes de que decidan algo", () => {
         overrideAccess: true,
       });
       expect(docs.map(accesoDe)).toEqual([
-        { tipo: "clienta", alcance: "asignadas", perfiles: [], clientas: [] },
+        { tipo: "axs", alcance: "todas", perfiles: [], clientas: pedido.clientas },
       ]);
     });
 

@@ -1,35 +1,44 @@
 import type { CollectionConfig, FieldAccess } from "payload";
-import { APIError } from "payload";
-import { accesoPorTenant } from "../access/porTenant";
+import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
+import {
+  administrarSoloAQuienCabe,
+  borrarSoloAQuienCabe,
+  defenderElAlta,
+  desbloquearSoloAQuienCabe,
+} from "./reglasDePersonas";
 
 /**
- * Colección de autenticación del panel de Payload.
- * Roles: super_admin (acceso total) | tenant_editor (solo su clienta).
+ * Las personas del panel (colección de autenticación de Payload). Cada una es de Axs o de una
+ * clienta (`tipo`), tiene perfiles y un alcance: todas las clientas o una lista (`clientas`).
  *
- * Modelo de permisos (ver D6 en decisiones.md para la tabla completa):
- * - create colección: solo super_admin (dos defensas redundantes: access.create y el hook
- *   beforeChange — ver nota abajo).
- * - read/update colección: accesoPorTenant (super_admin todo; editor solo su doc).
- * - delete colección: solo super_admin.
- * - field rol: create y update solo super_admin; default tenant_editor protege el camino feliz.
- * - field clienta: create y update solo super_admin; bloquea IDOR de reasignación.
+ * Quién puede qué (diseño de perfiles y permisos, sección 6):
+ * - Leer y editar: con `personas.ver` o `personas.editar`, las personas de las clientas propias
+ *   (quien es de una clienta, solo las de tipo `clienta`); sin el permiso, solo a sí misma
+ *   (regla 8). Una persona inactiva (sin perfiles o sin clientas) no se lee ni se edita.
+ * - Crear, borrar y desbloquear: el permiso de la acción, sobre las personas de las clientas propias.
+ * - Las reglas que comparan el antes y el después (regla 7: nadie administra a quien puede más;
+ *   las dos trabas; el primer usuario de una base vacía, regla 11) van en los hooks de
+ *   `reglasDePersonas.ts`, que corren también con `overrideAccess`.
  *
- * NOTA sobre el alta de usuarios (comprobado en Payload 3.93.0, con los tests de
- * tests/integracion/usuarios.test.ts):
- * El alta por HTTP (POST /api/usuarios) evalúa tanto access.create de la colección como el hook
- * beforeChange. Son dos defensas redundantes y cualquiera de las dos alcanza para rechazar el
- * alta de quien no es super_admin:
- * - Sin el hook, el alta por HTTP sigue rechazada con 403 (la rechaza access.create).
- * - Con access.create abierto (siempre true), el alta por HTTP sigue rechazada con 403 (la
- *   rechaza el hook).
- * Cada defensa tiene su propio test, así que romper una sola no pasa inadvertido.
- * Excepción: registerFirstUser (/api/usuarios/first-register) — Payload lo maneja por
- * separado y bypasea beforeChange, lo que es el comportamiento correcto para el bootstrap
- * inicial del sistema (esto no se volvió a comprobar en 3.93.0).
+ * El alta tiene dos barreras, cada una con su test (tests/integracion/usuarios.test.ts): la regla
+ * `access.create` y el hook `defenderElAlta`. El primer registro (/api/usuarios/first-register)
+ * crea con `overrideAccess: true`, así que saltea la regla pero sí corre `beforeChange`
+ * (auth/operations/registerFirstUser.js:37-42 en Payload 3.93.0): el hook lo deja pasar solo en
+ * una base vacía y le fija el acceso del dueño de Axs, pida lo que pida.
+ *
+ * `rol` y `clienta` son el modelo anterior: ya no deciden nada, ninguna petición los escribe y el
+ * panel no los muestra. Se van en la contracción (tarea 9 del plan).
  */
+
 /** Acceso de campo cerrado a toda petición: el campo lo escribe solo el código, con `overrideAccess`. */
 const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
   create: () => false,
+  update: () => false,
+};
+
+/** Se fija al crear, con `personas.crear`, y después no cambia por ninguna petición. */
+const SOLO_AL_CREAR: { create: FieldAccess; update: FieldAccess } = {
+  create: reglaDeCampo("personas.crear"),
   update: () => false,
 };
 
@@ -38,30 +47,20 @@ export const Usuarios: CollectionConfig = {
   auth: true,
   admin: {
     useAsTitle: "email",
+    hidden: ocultarSinPermiso("personas.ver"),
   },
   access: {
-    // Primera defensa del alta: se evalúa en el alta por HTTP.
-    // Es redundante con el hook beforeChange de abajo (ver la nota de la cabecera).
-    create: ({ req: { user } }) => user?.rol === "super_admin",
-    read: accesoPorTenant,
-    update: accesoPorTenant,
-    delete: ({ req: { user } }) => user?.rol === "super_admin",
+    read: regla("personas.ver", { campoClienta: "clientas", incluirPropio: true, campoTipo: "tipo" }),
+    // Primera barrera del alta; la segunda es el hook `defenderElAlta`.
+    create: regla("personas.crear"),
+    update: regla("personas.editar", { campoClienta: "clientas", incluirPropio: true, campoTipo: "tipo" }),
+    delete: regla("personas.borrar", { campoClienta: "clientas", campoTipo: "tipo" }),
+    unlock: regla("personas.editar", { campoClienta: "clientas", campoTipo: "tipo" }),
   },
   hooks: {
-    beforeChange: [
-      // Segunda defensa del alta: solo super_admin puede crear usuarios, también por el
-      // endpoint REST de auth. Es redundante con access.create (ver la nota de la cabecera).
-      ({ operation, req }) => {
-        if (operation === "create") {
-          if (!req.user || req.user.rol !== "super_admin") {
-            throw new APIError(
-              "Solo super_admin puede crear usuarios.",
-              403,
-            );
-          }
-        }
-      },
-    ],
+    beforeOperation: [desbloquearSoloAQuienCabe],
+    beforeChange: [defenderElAlta, administrarSoloAQuienCabe],
+    beforeDelete: [borrarSoloAQuienCabe],
   },
   fields: [
     {
@@ -73,35 +72,21 @@ export const Usuarios: CollectionConfig = {
       ],
       required: true,
       defaultValue: "tenant_editor",
-      access: {
-        // Al crear un usuario, solo super_admin puede asignar el rol super_admin.
-        // Si el creador no es super_admin, Payload descarta el valor entrante y aplica
-        // el defaultValue "tenant_editor".
-        create: ({ req }) => req.user?.rol === "super_admin",
-        // Al actualizar, igual: solo super_admin puede cambiar el rol.
-        update: ({ req }) => req.user?.rol === "super_admin",
-      },
+      admin: { hidden: true },
+      access: SOLO_EL_CODIGO,
     },
     {
       name: "clienta",
       type: "relationship",
       relationTo: "clientas",
       admin: {
-        condition: (data) => data?.["rol"] === "tenant_editor",
+        hidden: true,
         description: "Clienta asignada. Solo aplica para editores de tenant.",
       },
-      access: {
-        // Al crear un usuario, solo super_admin puede asignar la clienta.
-        // Cierra el camino de asignación de clienta ajena al crear.
-        create: ({ req }) => req.user?.rol === "super_admin",
-        // Al actualizar, solo super_admin puede reasignar la clienta (IDOR fix).
-        update: ({ req }) => req.user?.rol === "super_admin",
-      },
+      access: SOLO_EL_CODIGO,
     },
-    // Modelo nuevo, junto al viejo (movimiento "expandir" de perfiles y permisos). `rol` y
-    // `clienta` siguen decidiendo el acceso; estos cuatro campos todavía no deciden nada y solo
-    // los escribe el código, con `overrideAccess`: de ahí que su acceso de campo esté cerrado.
     {
+      // No cambia después del alta (DP7).
       name: "tipo",
       type: "select",
       options: [
@@ -110,9 +95,10 @@ export const Usuarios: CollectionConfig = {
       ],
       required: true,
       defaultValue: "clienta",
-      access: SOLO_EL_CODIGO,
+      access: SOLO_AL_CREAR,
     },
     {
+      // Asignar perfiles llega con la regla 3 (tarea 7).
       name: "perfiles",
       type: "relationship",
       relationTo: "perfiles",
@@ -120,6 +106,7 @@ export const Usuarios: CollectionConfig = {
       access: SOLO_EL_CODIGO,
     },
     {
+      // Editarlo llega con la tarea 7.
       name: "alcance",
       type: "select",
       options: [
@@ -128,14 +115,15 @@ export const Usuarios: CollectionConfig = {
       ],
       required: true,
       defaultValue: "asignadas",
-      access: SOLO_EL_CODIGO,
+      access: SOLO_AL_CREAR,
     },
     {
+      // Editarlas llega con la tarea 7.
       name: "clientas",
       type: "relationship",
       relationTo: "clientas",
       hasMany: true,
-      access: SOLO_EL_CODIGO,
+      access: SOLO_AL_CREAR,
     },
   ],
 };

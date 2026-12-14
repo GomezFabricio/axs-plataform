@@ -8,6 +8,8 @@ import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta, Medio, SitioSabrina, Video } from "@/payload-types";
 import {
+  accesoDe,
+  clientasDe,
   crearAdministradorAxs,
   crearClienta,
   crearEditora,
@@ -162,7 +164,7 @@ describe("aislamiento entre clientas", () => {
       const { docs } = await payload.find({ collection: "usuarios", ...como(editoraA) });
       expect(docs.map((d) => d.id)).toContain(editoraA.id);
       expect(docs.map((d) => d.id)).not.toContain(editoraB.id);
-      expect(docs.every((d) => idDe(d.clienta) === clientaA.id)).toBe(true);
+      expect(docs.map((d) => clientasDe(d))).toEqual(docs.map(() => [clientaA.id]));
     });
 
     it("no puede leer a la editora de otra clienta", async () => {
@@ -319,7 +321,7 @@ describe("aislamiento entre clientas", () => {
       await payload.update({
         collection: "usuarios",
         id: editora.id,
-        data: { clienta: clientaB.id },
+        data: { clientas: [clientaB.id] },
         ...como(editora),
       });
       const guardada = await payload.findByID({
@@ -327,7 +329,7 @@ describe("aislamiento entre clientas", () => {
         id: editora.id,
         overrideAccess: true,
       });
-      expect(idDe(guardada.clienta)).toBe(clientaA.id);
+      expect(clientasDe(guardada)).toEqual([clientaA.id]);
     });
 
     it("no consigue acceso a otras clientas al editarse a sí misma", async () => {
@@ -577,13 +579,12 @@ describe("aislamiento entre clientas", () => {
       const clienta = await crearClienta();
       const usuaria = await crearEditora(clienta);
       const respuesta = await pedir("PATCH", `/api/usuarios/${usuaria.id}`, {
-        json: { password: CLAVE_NUEVA, ...datosDeAccesoTotal() },
+        json: { password: CLAVE_NUEVA, ...(await datosDeAccesoTotal()) },
       });
       expect(respuesta.status).toBe(403);
 
       const actual = await recargar(usuaria);
-      expect(actual.rol).toBe(usuaria.rol);
-      expect(idDe(actual.clienta)).toBe(clienta.id);
+      expect(accesoDe(actual)).toEqual(accesoDe(usuaria));
       // La clave nueva no entra y la de siempre sigue sirviendo.
       const conClaveNueva = await pedir("POST", "/api/usuarios/login", {
         json: { email: usuaria.email, password: CLAVE_NUEVA },

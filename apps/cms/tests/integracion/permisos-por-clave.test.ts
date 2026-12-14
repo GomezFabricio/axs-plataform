@@ -29,6 +29,7 @@ import { pedir } from "../soporte/http";
 interface CasoDePermiso {
   tipo: TipoDePersona; // axs con alcance todas; clienta con alcance asignadas
   usaSitio?: true; // la clienta del caso es la del sitio (Sabrina)
+  maximoDePersonas?: number; // el tope de la clienta del caso, si no vale el inicial
   /** Intenta la acción sobre datos propios del caso. true: se hizo; false: se rechazó. Lanza si la respuesta y el efecto no coinciden. */
   intentar(persona: UsuarioDeTest, clienta: Clienta): Promise<boolean>;
 }
@@ -205,8 +206,76 @@ const CASOS_DEL_SITIO: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   },
 };
 
+/** Una persona de la clienta del caso, sin perfiles: alguien a quien cualquiera con el permiso administra. */
+async function companieraDe(clienta: Clienta): Promise<UsuarioDeTest> {
+  return crearPersona({ tipo: "clienta", alcance: "asignadas", clientas: [clienta] });
+}
+
+async function personaGuardada(id: number) {
+  const payload = await obtenerPayloadDeTest();
+  const { docs } = await payload.find({
+    collection: "usuarios",
+    where: { id: { equals: id } },
+    depth: 0,
+    overrideAccess: true,
+  });
+  return docs[0];
+}
+
+const CASOS_DE_PERSONAS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "personas.ver": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const companiera = await companieraDe(clienta);
+      const respuesta = await pedir("GET", "/api/usuarios", { como: persona });
+      // Sin el permiso la lista no se rechaza: trae solo a la propia persona (regla 8).
+      if (respuesta.status !== 200) throw new Error(`GET /api/usuarios respondió ${respuesta.status}`);
+      const { docs } = (await respuesta.json()) as { docs: Array<{ id: number }> };
+      return docs.some((doc) => doc.id === companiera.id);
+    },
+  },
+  "personas.crear": {
+    tipo: "clienta",
+    maximoDePersonas: 5,
+    async intentar(persona, clienta) {
+      const email = `alta-${Date.now()}-${Math.random()}@prueba.test`;
+      const respuesta = await pedir("POST", "/api/usuarios", {
+        como: persona,
+        json: { email, password: "clave-de-prueba-2026", tipo: "clienta", alcance: "asignadas", clientas: [clienta.id] },
+      });
+      const payload = await obtenerPayloadDeTest();
+      const { totalDocs } = await payload.count({
+        collection: "usuarios",
+        where: { email: { equals: email } },
+        overrideAccess: true,
+      });
+      return resultadoDe("POST /api/usuarios", respuesta.status, 201, totalDocs === 1);
+    },
+  },
+  "personas.editar": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const companiera = await companieraDe(clienta);
+      const email = `editada-${Date.now()}-${Math.random()}@prueba.test`;
+      const respuesta = await pedir("PATCH", `/api/usuarios/${companiera.id}`, { como: persona, json: { email } });
+      const actual = await personaGuardada(companiera.id);
+      return resultadoDe("PATCH /api/usuarios/:id", respuesta.status, 200, actual?.email === email);
+    },
+  },
+  "personas.borrar": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const companiera = await companieraDe(clienta);
+      const respuesta = await pedir("DELETE", `/api/usuarios/${companiera.id}`, { como: persona });
+      const actual = await personaGuardada(companiera.id);
+      return resultadoDe("DELETE /api/usuarios/:id", respuesta.status, 200, actual === undefined);
+    },
+  },
+};
+
 const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   ...CASOS_DE_CLIENTAS,
+  ...CASOS_DE_PERSONAS,
   ...casosDeArchivos("medios", "fotos", "textoAlternativo"),
   ...casosDeArchivos("videos", "videos", "nombre"),
   ...CASOS_DEL_SITIO,
@@ -214,10 +283,6 @@ const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
 
 /** Claves que todavía no tienen su caso: las suman las tareas que pasan cada colección al motor. */
 const PENDIENTES: ClavePermiso[] = [
-  "personas.ver",
-  "personas.crear",
-  "personas.editar",
-  "personas.borrar",
   "personas.asignarPerfiles",
   "perfiles.ver",
   "perfiles.crear",
@@ -233,7 +298,7 @@ function todasSalvo(permiso: ClavePermiso, tipo: TipoDePersona): ClavePermiso[] 
 }
 
 async function clientaDelCaso(caso: CasoDePermiso): Promise<Clienta> {
-  if (!caso.usaSitio) return crearClienta();
+  if (!caso.usaSitio) return crearClienta(caso.maximoDePersonas ? { maximoDePersonas: caso.maximoDePersonas } : {});
   const payload = await obtenerPayloadDeTest();
   const { docs } = await payload.find({
     collection: "clientas",
