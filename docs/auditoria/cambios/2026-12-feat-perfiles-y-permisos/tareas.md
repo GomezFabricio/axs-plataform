@@ -849,7 +849,7 @@ edita a otras personas de su clienta.
   la cuenta queda igual`: usa `...(await datosDeAccesoTotal())` y compara `accesoDe(actual)` con
   `accesoDe(usuaria)` en vez de `rol` y `clienta`.
 
-- [ ] **Step 1: Tests nuevos, en rojo** (`personas.test.ts`). Cada rechazo comprueba el efecto:
+- [x] **Step 1: Tests nuevos, en rojo** (`personas.test.ts`). Cada rechazo comprueba el efecto:
   el dato sigue igual y la clave de antes sigue sirviendo.
   - Propia cuenta: `una editora cambia su propio correo y su clave` (200, inicia sesión con los
     nuevos); `una editora no ve a otra persona de su misma clienta` (lista solo a sí misma; por id
@@ -889,7 +889,7 @@ edita a otras personas de su clienta.
     (`POST /api/usuarios/unlock`: 403 y sigue bloqueada); `una editora no puede desbloquear a otra
     persona de su clienta`; `una dueña no puede desbloquear a alguien de Axs`; `una dueña
     desbloquea a una persona de su clienta` (200 y desbloqueada).
-- [ ] **Step 2: Primer registro, en rojo** (`primer-registro.test.ts`, que no crea a nadie
+- [x] **Step 2: Primer registro, en rojo** (`primer-registro.test.ts`, que no crea a nadie
   antes). `en una base vacía, el primer registro nace dueño de Axs con alcance todas`: `POST
   /api/usuarios/first-register` con `{ email, password, tipo: "clienta", alcance: "asignadas" }`
   da 200; `accesoDe` es `{ tipo: "axs", alcance: "todas", perfiles: [Dueño de Axs], clientas: []
@@ -898,23 +898,23 @@ edita a otras personas de su clienta.
   `push`; `sin el perfil dueño, el primer registro no recibe nada implícito`: `first-register` da
   200, `accesoDe` es `{ tipo: "axs", alcance: "todas", perfiles: [], clientas: [] }` y con su
   token `GET /api/clientas` da 403.
-- [ ] **Step 3: Casos por permiso:** `personas.ver` (una compañera de su clienta aparece en `GET
+- [x] **Step 3: Casos por permiso:** `personas.ver` (una compañera de su clienta aparece en `GET
   /api/usuarios`), `personas.crear` (`POST` en una clienta con `maximoDePersonas: 5`),
   `personas.editar` (`PATCH` del correo de la compañera), `personas.borrar` (`DELETE` de la
   compañera). En `migracion-de-perfiles.test.ts`: `la dueña migrada no puede tocar al dueño
   migrado` y `quien era editora sin clienta no puede listar personas`.
-- [ ] **Step 4: Correrlos y verlos fallar.**
-- [ ] **Step 5: Implementar.** Cambiar los tests existentes de la lista. La cabecera de
+- [x] **Step 4: Correrlos y verlos fallar.**
+- [x] **Step 5: Implementar.** Cambiar los tests existentes de la lista. La cabecera de
   `Usuarios.ts` se reescribe sin roles y corrige lo que D18 dejó pendiente: el primer registro sí
   corre `beforeChange`. Borrar `porTenant.ts`.
-- [ ] **Step 6: Suite completa.**
-- [ ] **Step 7: Validar cada regla rompiéndola:** cada regla de acceso de `usuarios`,
+- [x] **Step 6: Suite completa.**
+- [x] **Step 7: Validar cada regla rompiéndola:** cada regla de acceso de `usuarios`,
   `incluirPropio`, `campoTipo`, cada rama de los cuatro hooks (cada campo de `CAMPOS_DE_ACCESO` en
   la traba sobre sí misma, R1, y reconocer el primer registro por `req.context`), la excepción de
   pedir recuperar la clave (con el hook estricto, falla ese test), el primer registro y el primer
   registro sin el perfil dueño (darle algo implícito). Repetir el ciclo de D18:
   `access.create` abierto y, aparte, el hook quitado; cada vez falla su test.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): las personas pasan por el motor, con la propia cuenta y el desbloqueo`
 
 ---
