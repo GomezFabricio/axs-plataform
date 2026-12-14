@@ -5,6 +5,8 @@ import {
   borrarSoloAQuienCabe,
   defenderElAlta,
   desbloquearSoloAQuienCabe,
+  olvidarPedidoDeRecuperarLaClave,
+  reconocerPedidoDeRecuperarLaClave,
 } from "./reglasDePersonas";
 
 /**
@@ -58,7 +60,8 @@ export const Usuarios: CollectionConfig = {
     unlock: regla("personas.editar", { campoClienta: "clientas", campoTipo: "tipo" }),
   },
   hooks: {
-    beforeOperation: [desbloquearSoloAQuienCabe],
+    beforeOperation: [desbloquearSoloAQuienCabe, reconocerPedidoDeRecuperarLaClave],
+    afterOperation: [olvidarPedidoDeRecuperarLaClave],
     beforeChange: [defenderElAlta, administrarSoloAQuienCabe],
     beforeDelete: [borrarSoloAQuienCabe],
   },

@@ -419,3 +419,31 @@ Decisiones del plan que usa la tarea 5, anotadas al ejecutarla, cada una con su 
   quien no tiene `personas.editar` recibe el rechazo antes de que se busque a nadie, y quien lo
   tiene no distingue por el mensaje si el correo existe. El desbloqueo no pasa por ningún hook de
   cambio (borra el bloqueo con `payload.db.updateOne`, `auth/strategies/local/resetLoginAttempts.js:5-14`).
+
+## Pedir recuperar la clave con sesión, y un límite conocido de DP11 (2026-12-13)
+
+Decidido por el orquestador tras el informe de la tarea 5:
+
+- **Pedir recuperar la clave responde igual con sesión y sin ella.** Antes, quien tenía sesión y lo
+  pedía para alguien a quien no administra recibía 403, y para un correo que no existe 200: eso le
+  decía qué correos existen y rompía la recuperación de esas cuentas. Ahora la petición se reconoce
+  por referencia, como el primer registro: `reconocerPedidoDeRecuperarLaClave` la suma a
+  `PEDIDOS_DE_RECUPERAR_LA_CLAVE` (un `WeakSet` privado de `reglasDePersonas.ts`) en el
+  `beforeOperation` de la operación `forgotPassword`, y `olvidarPedidoDeRecuperarLaClave` la quita
+  en su `afterOperation`. Dentro de esa petición, la regla de editar a otra persona deja pasar solo
+  un cambio que no toca nada fuera de `resetPasswordToken` y `resetPasswordExpiration`, comparado
+  campo por campo con el documento guardado; cualquier otro campo se rechaza como antes. Fuera de
+  ella nada cambia: ponerle el token a otra persona con una edición común se rechaza, con
+  `overrideAccess` o sin él. Comprobado en Payload 3.93.0: la operación corre los `beforeOperation`
+  de la colección con la operación `forgotPassword` antes de escribir
+  (`auth/operations/forgotPassword.js:35-40`, `collections/operations/utilities/buildBeforeOperation.js:10-18`
+  con `req: args.req`), y escribe con el mismo `req` (`:41` y `:156-164`; `createLocalReq` devuelve
+  el mismo objeto, `utilities/createLocalReq.js:65-107`). Por qué: nunca por `req.context`, que
+  cualquier llamada interna puede mandar.
+- **Límite conocido (DP11): una llamada interna sin persona puede escribir el token de
+  recuperación de cualquiera.** `resetPasswordToken` no está en `CAMPOS_PROTEGIDOS`, así que una
+  edición sin `user` y con `overrideAccess` lo escribe, y después `payload.resetPassword` cambia la
+  clave sin pasar por `beforeChange` (`auth/operations/resetPassword.js:101-106`, `db.updateOne`).
+  Es exactamente como funciona pedir recuperar la clave sin sesión. Solo lo alcanza código del
+  servidor, que ya puede escribir en la base directamente; ninguna petición HTTP llega a una
+  edición sin persona con `overrideAccess`. Queda así a sabiendas.

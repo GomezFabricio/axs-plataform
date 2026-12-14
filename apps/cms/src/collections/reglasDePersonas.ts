@@ -1,5 +1,6 @@
 import { ValidationError } from "payload";
 import type {
+  CollectionAfterOperationHook,
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
   CollectionBeforeOperationHook,
@@ -48,6 +49,21 @@ type Registro = Record<string, unknown>;
  */
 const ALTAS_DEL_PRIMER_USUARIO = new WeakSet<PayloadRequest>();
 
+/**
+ * Las peticiones que están pidiendo recuperar una clave. Las suma solo `reconocerPedidoDeRecuperarLaClave`,
+ * en el `beforeOperation` de esa operación, y las quita `olvidarPedidoDeRecuperarLaClave` al
+ * terminarla; nunca se leen de `req.context`. Dentro de una de ellas, la regla de editar deja pasar
+ * sobre otra persona solo el token de recuperación y su vencimiento: así pedirlo con sesión
+ * responde igual para una cuenta que no se administra que para un correo que no existe.
+ */
+const PEDIDOS_DE_RECUPERAR_LA_CLAVE = new WeakSet<PayloadRequest>();
+
+/** Lo que escribe la operación de recuperar la clave (auth/operations/forgotPassword.js:156-164). */
+const CAMPOS_DEL_TOKEN: readonly string[] = ["resetPasswordToken", "resetPasswordExpiration"];
+
+/** Los campos que Payload pone solo en cada escritura: no cuentan como un cambio pedido. */
+const CAMPOS_QUE_PONE_PAYLOAD: readonly string[] = ["id", "createdAt", "updatedAt"];
+
 /** Los ids de una lista de relaciones, vengan sueltos, como texto o poblados, ordenados. */
 function idsDe(valor: unknown): number[] {
   if (!Array.isArray(valor)) return [];
@@ -83,6 +99,31 @@ function cambia(campo: Campo, antes: Registro, despues: Registro): boolean {
 
 function cambiaAlguno(campos: readonly Campo[], antes: Registro, despues: Registro): boolean {
   return campos.some((campo) => cambia(campo, antes, despues));
+}
+
+/** Un valor guardado, comparable: las relaciones por su id, lo vacío como `null`. */
+function normalizado(valor: unknown): unknown {
+  if (valor === undefined || valor === null) return null;
+  if (valor instanceof Date) return valor.toISOString();
+  if (Array.isArray(valor)) return valor.map(normalizado);
+  if (typeof valor === "object") {
+    const { id } = valor as Registro;
+    if (typeof id === "number" || typeof id === "string") return id;
+    return Object.fromEntries(Object.entries(valor as Registro).map(([clave, hijo]) => [clave, normalizado(hijo)]));
+  }
+  return valor;
+}
+
+/**
+ * El cambio no toca nada fuera del token y su vencimiento, comparado con el documento guardado:
+ * cada campo del dato tiene que valer lo mismo que antes. La clave no está en el documento
+ * guardado, así que traer una cuenta como cambio.
+ */
+function soloCambiaElToken(antes: Registro, despues: Registro): boolean {
+  if (cambiaAlguno(CAMPOS_PROTEGIDOS, antes, despues)) return false;
+  return Object.keys(despues)
+    .filter((campo) => !CAMPOS_DEL_TOKEN.includes(campo) && !CAMPOS_QUE_PONE_PAYLOAD.includes(campo))
+    .every((campo) => JSON.stringify(normalizado(despues[campo])) === JSON.stringify(normalizado(antes[campo])));
 }
 
 function idDelDocumento(documento: Registro): number | undefined {
@@ -136,8 +177,9 @@ export const defenderElAlta: CollectionBeforeChangeHook = async ({ data, operati
 
 /**
  * Reglas 7 y 8 al editar. Sin persona solo pasa lo que no toca `CAMPOS_PROTEGIDOS` (así funciona
- * pedir recuperar la clave). Sobre sí misma, cada persona cambia su correo y su clave, nunca su
- * acceso. Sobre otra hace falta `personas.editar` y poder administrarla antes y después del cambio:
+ * pedir recuperar la clave sin sesión). Sobre sí misma, cada persona cambia su correo y su clave,
+ * nunca su acceso. Sobre otra, dentro de un pedido de recuperar la clave pasa solo el token; fuera
+ * de él, o con cualquier otro campo, hace falta `personas.editar` y poder administrarla antes y después del cambio:
  * nadie toca a quien puede más, ni le da un alcance, clientas o un tipo fuera de los suyos. Quién
  * es "sí misma" sale del documento guardado, nunca del dato del cambio.
  */
@@ -161,6 +203,8 @@ export const administrarSoloAQuienCabe: CollectionBeforeChangeHook = async ({ da
     }
     return data;
   }
+
+  if (PEDIDOS_DE_RECUPERAR_LA_CLAVE.has(req) && soloCambiaElToken(antes, data)) return data;
 
   const actor = await exigir(req, "personas.editar");
   const objetivo = await personaDe(req, antes);
@@ -209,4 +253,20 @@ export const desbloquearSoloAQuienCabe: CollectionBeforeOperationHook = async ({
   if (!objetivo || !puedeAdministrar(actor, objetivo)) {
     throw new PermisoDenegado("No se puede desbloquear esa cuenta.");
   }
+};
+
+/**
+ * Reconoce el pedido de recuperar una clave por referencia: Payload corre el `beforeOperation` de la
+ * colección con la operación `forgotPassword` (auth/operations/forgotPassword.js:35-40) y escribe
+ * el token con el mismo `req` (:41 y :156-164; `createLocalReq` devuelve el mismo objeto,
+ * utilities/createLocalReq.js:65-107). Nada más suma peticiones a ese conjunto.
+ */
+export const reconocerPedidoDeRecuperarLaClave: CollectionBeforeOperationHook = ({ operation, req }) => {
+  if (operation === "forgotPassword") PEDIDOS_DE_RECUPERAR_LA_CLAVE.add(req);
+};
+
+/** Al terminar el pedido, la petición deja de contar como tal (corre antes de confirmar la transacción, auth/operations/forgotPassword.js:216-223). */
+export const olvidarPedidoDeRecuperarLaClave: CollectionAfterOperationHook = ({ operation, req, result }) => {
+  if (operation === "forgotPassword") PEDIDOS_DE_RECUPERAR_LA_CLAVE.delete(req);
+  return result;
 };

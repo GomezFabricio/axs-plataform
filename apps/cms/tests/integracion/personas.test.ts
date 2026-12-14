@@ -1,7 +1,14 @@
-import { Forbidden, NotFound } from "payload";
-import type { Access, Payload, PayloadRequest } from "payload";
+import { Forbidden, NotFound, createLocalReq } from "payload";
+import type {
+  Access,
+  CollectionBeforeChangeHook,
+  CollectionBeforeOperationHook,
+  Payload,
+  PayloadRequest,
+} from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Usuarios } from "@/collections/Usuarios";
+import { administrarSoloAQuienCabe } from "@/collections/reglasDePersonas";
 import type { Clienta, Usuario } from "@/payload-types";
 import {
   accesoDe,
@@ -403,6 +410,129 @@ describe("las llamadas internas que saltean las reglas (foco 1)", () => {
       where: { id: { equals: editora.id } },
     });
     expect(enLaBase?.resetPasswordToken).toBeTruthy();
+  });
+});
+
+describe("pedir recuperar la clave, con sesión y sin ella", () => {
+  const CAMPOS_DEL_TOKEN = () => ({
+    resetPasswordToken: `token-a-mano-${Math.random()}`,
+    resetPasswordExpiration: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  });
+
+  async function pedirRecuperar(email: string, como?: UsuarioDeTest): Promise<{ estado: number; cuerpo: unknown }> {
+    const respuesta = await pedir("POST", "/api/usuarios/forgot-password", { ...(como ? { como } : {}), json: { email } });
+    return { estado: respuesta.status, cuerpo: await respuesta.json() };
+  }
+
+  async function tokenDe(usuario: Pick<Usuario, "id">): Promise<string | null | undefined> {
+    const enLaBase = await payload.db.findOne<Usuario>({ collection: "usuarios", where: { id: { equals: usuario.id } } });
+    return enLaBase?.resetPasswordToken;
+  }
+
+  it("con sesión, pedirlo para alguien a quien no se administra responde igual que para un correo que no existe", async () => {
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const companiera = await crearEditora(clienta);
+
+    const existente = await pedirRecuperar(companiera.email, editora);
+    const inexistente = await pedirRecuperar(correoNuevo(), editora);
+
+    expect(existente).toEqual(inexistente);
+    expect(existente.estado).toBe(200);
+  });
+
+  it("sin sesión, pedirlo para una cuenta que existe responde igual que para un correo que no existe", async () => {
+    const { editora } = await clientaConDuenaYEditora();
+
+    const existente = await pedirRecuperar(editora.email);
+    const inexistente = await pedirRecuperar(correoNuevo());
+
+    expect(existente).toEqual(inexistente);
+    expect(existente.estado).toBe(200);
+  });
+
+  it("con sesión, pedirlo para alguien a quien no se administra le deja su token a esa cuenta", async () => {
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const companiera = await crearEditora(clienta);
+
+    await pedirRecuperar(companiera.email, editora);
+
+    expect(await tokenDe(companiera)).toBeTruthy();
+  });
+
+  it("con sesión, una edición común que le pone el token a otra persona se rechaza", async () => {
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const companiera = await crearEditora(clienta);
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${companiera.id}`, { como: editora, json: CAMPOS_DEL_TOKEN() });
+    expect(respuesta.status).toBe(403);
+    await expect(
+      payload.update({ collection: "usuarios", id: companiera.id, data: CAMPOS_DEL_TOKEN(), ...sinReglas(editora) }),
+    ).rejects.toBeInstanceOf(Forbidden);
+    expect(await tokenDe(companiera)).toBeFalsy();
+  });
+
+  it("terminado el pedido de recuperar la clave, la misma petición ya no le pone el token a nadie", async () => {
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const companiera = await crearEditora(clienta);
+    const otra = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+
+    await payload.forgotPassword({ collection: "usuarios", data: { email: companiera.email }, disableEmail: true, req });
+    await expect(
+      payload.update({ collection: "usuarios", id: otra.id, data: CAMPOS_DEL_TOKEN(), overrideAccess: true, req }),
+    ).rejects.toBeInstanceOf(Forbidden);
+
+    expect(await tokenDe(companiera)).toBeTruthy();
+    expect(await tokenDe(otra)).toBeFalsy();
+  });
+
+  it("dentro de un pedido de recuperar la clave, solo pasa el token: cualquier otro campo se rechaza", async () => {
+    // Ningún pedido real llega a esto: la operación de Payload escribe solo el token y su
+    // vencimiento (auth/operations/forgotPassword.js:156-164). Se marca la petición con los hooks
+    // `beforeOperation` de la colección, como hace Payload, y se llama directo a la regla de editar.
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const companiera = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+    for (const hook of Usuarios.hooks?.beforeOperation ?? []) {
+      await hook({
+        args: { collection: payload.collections.usuarios, data: { email: companiera.email }, req },
+        collection: payload.collections.usuarios.config,
+        context: req.context,
+        operation: "forgotPassword",
+        overrideAccess: undefined,
+        req,
+      } as unknown as Parameters<CollectionBeforeOperationHook>[0]);
+    }
+    const originalDoc = await payload.findByID({
+      collection: "usuarios",
+      id: companiera.id,
+      depth: 0,
+      overrideAccess: true,
+      showHiddenFields: true,
+    });
+    const editar = (data: Record<string, unknown>) =>
+      administrarSoloAQuienCabe({
+        collection: payload.collections.usuarios.config,
+        context: req.context,
+        data: { ...originalDoc, ...data },
+        operation: "update",
+        originalDoc,
+        req,
+      } as Parameters<CollectionBeforeChangeHook>[0]);
+
+    await expect(editar(CAMPOS_DEL_TOKEN())).resolves.toBeDefined();
+    const ademas: Record<string, Record<string, unknown>> = {
+      email: { email: correoNuevo() },
+      password: { password: CLAVE_NUEVA },
+      tipo: { tipo: "axs" },
+      perfiles: { perfiles: [(await perfilDuenoDeAxs()).id] },
+      alcance: { alcance: "todas" },
+      clientas: { clientas: [(await crearClienta()).id] },
+      loginAttempts: { loginAttempts: 0, lockUntil: null, salt: "otra-sal" },
+    };
+    for (const [campo, data] of Object.entries(ademas)) {
+      await expect(editar({ ...CAMPOS_DEL_TOKEN(), ...data }), campo).rejects.toBeInstanceOf(Forbidden);
+    }
   });
 });
 
