@@ -444,13 +444,20 @@ Decidido por el orquestador tras el informe de la tarea 5:
   con `req: args.req`), y escribe con el mismo `req` (`:41` y `:156-164`; `createLocalReq` devuelve
   el mismo objeto, `utilities/createLocalReq.js:65-107`). Por qué: nunca por `req.context`, que
   cualquier llamada interna puede mandar.
-- **Límite conocido (DP11), cerrado por la enmienda de la entrada siguiente: una llamada interna
-  sin persona podía escribir el token de recuperación de cualquiera.** `resetPasswordToken` no está en `CAMPOS_PROTEGIDOS`, así que una
-  edición sin `user` y con `overrideAccess` lo escribe, y después `payload.resetPassword` cambia la
-  clave sin pasar por `beforeChange` (`auth/operations/resetPassword.js:101-106`, `db.updateOne`).
-  Es exactamente como funciona pedir recuperar la clave sin sesión. Solo lo alcanza código del
-  servidor, que ya puede escribir en la base directamente; ninguna petición HTTP llega a una
-  edición sin persona con `overrideAccess`. Queda así a sabiendas.
+- **Límite conocido y aceptado: el código del servidor puede obtener el token de recuperación de
+  cualquier cuenta.** Lo que se cerró después (la enmienda de DP11 y la marca del pedido, en las
+  entradas siguientes) es que alguien **elija** el token o escriba en una persona sin decir quién
+  opera: una edición sin persona ya no escribe `resetPasswordToken`, `hash`, `salt` ni el bloqueo, y
+  la excepción del pedido de recuperar la clave solo la alcanza la escritura de Payload. Lo que no
+  se cierra, y siempre fue así: `payload.forgotPassword` por la API local le devuelve el token a
+  quien lo llama (`auth/operations/local/forgotPassword.js:10-17`, `auth/operations/forgotPassword.js:226`),
+  así que cualquier código que corre dentro del servidor puede pedir un token para cualquier cuenta
+  y usarlo con `payload.resetPassword`, que cambia la clave sin `beforeChange`
+  (`auth/operations/resetPassword.js:101-106`). Por HTTP no: el endpoint devuelve solo un mensaje
+  (`auth/endpoints/forgotPassword.js:14-27`). Queda así a sabiendas. Por qué: el código que corre
+  dentro del servidor con la instancia de Payload ya tiene la base; estas reglas existen para que
+  nuestro propio código no actúe por una persona más allá de lo que esa persona puede, no para
+  contener código hostil en el servidor.
 
 ## Tras la revisión de la tarea 5: la marca del pedido de recuperar la clave y DP11 enmendada (2026-12-13)
 

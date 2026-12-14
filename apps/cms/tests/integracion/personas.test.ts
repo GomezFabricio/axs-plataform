@@ -8,7 +8,7 @@ import type {
 } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Usuarios } from "@/collections/Usuarios";
-import { administrarSoloAQuienCabe } from "@/collections/reglasDePersonas";
+import { administrarSoloAQuienCabe, reconocerPedidoDeRecuperarLaClave } from "@/collections/reglasDePersonas";
 import type { Clienta, Usuario } from "@/payload-types";
 import {
   accesoDe,
@@ -608,6 +608,12 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
     for (const [campo, data] of Object.entries(ademas)) {
       await expect(editar({ ...CAMPOS_DEL_TOKEN(), ...data }), campo).rejects.toBeInstanceOf(Forbidden);
     }
+  });
+
+  it("el reconocimiento del pedido es el último hook beforeOperation de la colección", () => {
+    // Payload le pasa a cada hook `req` de los argumentos originales (buildBeforeOperation.js:11-18):
+    // uno puesto después vería la petición de quien llamó y no la derivada que lleva la marca.
+    expect(Usuarios.hooks?.beforeOperation?.at(-1)).toBe(reconocerPedidoDeRecuperarLaClave);
   });
 
   it("la petición de quien pide recuperar la clave nunca queda marcada: la marca está en la que sigue Payload", async () => {

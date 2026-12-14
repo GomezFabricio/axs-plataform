@@ -59,6 +59,12 @@ export const Usuarios: CollectionConfig = {
     unlock: regla("personas.editar", { campoClienta: "clientas", campoTipo: "tipo" }),
   },
   hooks: {
+    // `reconocerPedidoDeRecuperarLaClave` va última y así se queda: le devuelve a Payload los
+    // argumentos con la petición derivada que lleva la marca, y Payload le pasa a cada hook
+    // `req: args.req` de los argumentos originales
+    // (collections/operations/utilities/buildBeforeOperation.js:11-18). Un hook después de ella
+    // vería en `req` la petición de quien llamó y la derivada solo en `args.req`. Lo fija un test
+    // de tests/integracion/personas.test.ts.
     beforeOperation: [desbloquearSoloAQuienCabe, reconocerPedidoDeRecuperarLaClave],
     beforeChange: [defenderElAlta, administrarSoloAQuienCabe],
     beforeDelete: [borrarSoloAQuienCabe],

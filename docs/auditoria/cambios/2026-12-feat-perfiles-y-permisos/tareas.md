@@ -798,8 +798,9 @@ edita a otras personas de su clienta.
     `cubrePersona`). Con el tope en 1 (tarea 7), una dueña no suma a nadie: ni en su clienta ni
     sin clientas.
   - `administrarSoloAQuienCabe`: compara `originalDoc` con `data` (que ya trae el valor guardado
-    en los campos que la persona no puede escribir). Actor de sistema pasa. Sin persona: pasa si
-    no cambió ninguno de `CAMPOS_PROTEGIDOS` (DP11), si no `PermisoDenegado`. Sobre sí misma: si
+    en los campos que la persona no puede escribir). Actor de sistema pasa. Sin persona:
+    `PermisoDenegado`, salvo el pedido de recuperar la clave reconocido por referencia que solo
+    escribe el token y su vencimiento (DP11, enmendada). Sobre sí misma: si
     cambió alguno de `CAMPOS_DE_ACCESO`, `PermisoDenegado("Nadie puede cambiar sus propios
     perfiles, alcance, clientas ni tipo.")`; si no, pasa. Sobre otra: `personas.editar` y
     `puedeAdministrar(actor, await personaDe(req, originalDoc))`, si no `PermisoDenegado("No se
