@@ -5,7 +5,6 @@ import {
   borrarSoloAQuienCabe,
   defenderElAlta,
   desbloquearSoloAQuienCabe,
-  olvidarPedidoDeRecuperarLaClave,
   reconocerPedidoDeRecuperarLaClave,
 } from "./reglasDePersonas";
 
@@ -61,7 +60,6 @@ export const Usuarios: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [desbloquearSoloAQuienCabe, reconocerPedidoDeRecuperarLaClave],
-    afterOperation: [olvidarPedidoDeRecuperarLaClave],
     beforeChange: [defenderElAlta, administrarSoloAQuienCabe],
     beforeDelete: [borrarSoloAQuienCabe],
   },

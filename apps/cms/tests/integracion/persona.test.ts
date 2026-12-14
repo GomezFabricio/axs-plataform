@@ -186,6 +186,21 @@ describe("la persona de cada petición", () => {
     expect(await personaDe(await peticionDe(), { tipo: "axs", alcance: "todas", perfiles: [], collection: "usuarios" })).toBeNull();
   });
 
+  it("una clienta que llega como texto con su número cuenta igual que su número, y lo demás se descarta", async () => {
+    // Los hooks de `usuarios` leen las clientas del dato con el mismo ayudante: no pueden ver
+    // listas distintas de las que ve la persona.
+    const [una, otra] = [await crearClienta(), await crearClienta()];
+
+    const nueva = await personaDe(await peticionDe(), {
+      tipo: "clienta",
+      alcance: "asignadas",
+      clientas: [String(una.id), { id: otra.id }, "no-es-un-id", null],
+      perfiles: [],
+    });
+
+    expect(nueva?.clientas).toEqual([una.id, otra.id]);
+  });
+
   it("el actor de sistema da la persona de sistema", async () => {
     expect(await personaDe(await peticionDe(), ACTOR_DE_SISTEMA)).toBe(PERSONA_DE_SISTEMA);
     expect(PERSONA_DE_SISTEMA.id).toBe(ACTOR_DE_SISTEMA.id);

@@ -1,6 +1,5 @@
 import { ValidationError } from "payload";
 import type {
-  CollectionAfterOperationHook,
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
   CollectionBeforeOperationHook,
@@ -11,7 +10,7 @@ import { esActorDeSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado } from "../permisos/errores";
 import { filtroDeClientas, puedeAdministrar } from "../permisos/motor";
 import { CLAVE_DUENO_AXS } from "../permisos/perfilesDuenos";
-import { personaDe, resolverPersona } from "../permisos/persona";
+import { idDeRelacion, personaDe, resolverPersona } from "../permisos/persona";
 
 /**
  * Los hooks de `usuarios`: las reglas que comparan el antes y el después de un cambio sobre una
@@ -25,7 +24,11 @@ import { personaDe, resolverPersona } from "../permisos/persona";
  *   `overrideAccess: true`), pasa por `beforeChange`;
  * - la edición pasa por `beforeChange` con `originalDoc`, por id y en lote
  *   (collections/operations/utilities/update.js:158-169); pedir recuperar la clave también
- *   (auth/operations/forgotPassword.js:156-164, una edición sin persona que solo toca el token);
+ *   (auth/operations/forgotPassword.js:156-164, una edición que solo toca el token, con la
+ *   persona de la petición si tiene sesión). Es la única escritura con hooks que Payload hace sola
+ *   sobre una colección de autenticación sin quien opere, junto con el alta de `first-register`;
+ *   las demás (inicio y cierre de sesión, renovar, desbloquear, restablecer, verificar) van por
+ *   `payload.db` y no pasan por estos hooks;
  * - el borrado pasa por `beforeDelete`, por id y en lote, después de la regla de acceso
  *   (collections/operations/deleteByID.js:68-79, delete.js:105-115);
  * - el desbloqueo no pasa por ningún hook de cambio: borra el bloqueo con `payload.db.updateOne`
@@ -33,7 +36,10 @@ import { personaDe, resolverPersona } from "../permisos/persona";
  *   (auth/operations/unlock.js:26-31) y la regla `unlock` (:37-45, salteada con `overrideAccess`).
  */
 
-/** Lo que una llamada sin persona no puede cambiar (DP11). */
+/**
+ * Lo que identifica y da acceso a una persona. Dentro de un pedido de recuperar la clave no cambia
+ * nada de esto (DP11, enmendada tras la revisión de la tarea 5: sin persona no se cambia nada).
+ */
 export const CAMPOS_PROTEGIDOS = ["email", "password", "tipo", "perfiles", "alcance", "clientas"] as const;
 
 /** Lo que nadie se cambia a sí mismo (DP17). */
@@ -50,13 +56,21 @@ type Registro = Record<string, unknown>;
 const ALTAS_DEL_PRIMER_USUARIO = new WeakSet<PayloadRequest>();
 
 /**
- * Las peticiones que están pidiendo recuperar una clave. Las suma solo `reconocerPedidoDeRecuperarLaClave`,
- * en el `beforeOperation` de esa operación, y las quita `olvidarPedidoDeRecuperarLaClave` al
- * terminarla; nunca se leen de `req.context`. Dentro de una de ellas, la regla de editar deja pasar
- * sobre otra persona solo el token de recuperación y su vencimiento: así pedirlo con sesión
+ * Los pedidos de recuperar una clave en curso, cada uno con el correo que nombró, tal como Payload
+ * lo usa para buscar la cuenta (auth/operations/forgotPassword.js:19: en minúsculas y sin
+ * espacios). Los suma solo `reconocerPedidoDeRecuperarLaClave`, en el `beforeOperation` de esa
+ * operación; nunca se leen de `req.context`. La marca no termina con la operación: Payload sale
+ * antes de escribir, y antes de su `afterOperation`, cuando no encuentra la cuenta o cuando se pidió
+ * hace menos de `minRequestInterval` (:150-155). Por eso sirve **una sola vez** (la regla de editar
+ * la borra al mirarla, que en un pedido real es en su única escritura con hooks, :156-164) y **solo
+ * para la cuenta de ese correo**. Y como en el segundo caso la cuenta sí es la del
+ * correo, cuando el pedido reserva el envío (con correo y con intervalo, :73-110) la marca guarda
+ * además desde cuándo vale: solo sirve si la cuenta tiene una reserva hecha por este pedido
+ * (`resetPasswordRequestedAt` igual o posterior). Dentro de una marca válida, la regla de editar deja
+ * pasar solo el token de recuperación y su vencimiento de esa cuenta: así pedirlo con sesión
  * responde igual para una cuenta que no se administra que para un correo que no existe.
  */
-const PEDIDOS_DE_RECUPERAR_LA_CLAVE = new WeakSet<PayloadRequest>();
+const PEDIDOS_DE_RECUPERAR_LA_CLAVE = new WeakMap<PayloadRequest, { correo: string; reservaDesde: number | null }>();
 
 /** Lo que escribe la operación de recuperar la clave (auth/operations/forgotPassword.js:156-164). */
 const CAMPOS_DEL_TOKEN: readonly string[] = ["resetPasswordToken", "resetPasswordExpiration"];
@@ -64,20 +78,18 @@ const CAMPOS_DEL_TOKEN: readonly string[] = ["resetPasswordToken", "resetPasswor
 /** Los campos que Payload pone solo en cada escritura: no cuentan como un cambio pedido. */
 const CAMPOS_QUE_PONE_PAYLOAD: readonly string[] = ["id", "createdAt", "updatedAt"];
 
-/** Los ids de una lista de relaciones, vengan sueltos, como texto o poblados, ordenados. */
+/** Los ids de una lista de relaciones, ordenados, leídos como los lee la persona (`idDeRelacion`). */
 function idsDe(valor: unknown): number[] {
   if (!Array.isArray(valor)) return [];
   return valor
-    .map((relacion: unknown) => {
-      const id = typeof relacion === "object" && relacion !== null ? (relacion as Registro)["id"] : relacion;
-      return typeof id === "string" && /^\d+$/.test(id) ? Number(id) : id;
-    })
-    .filter((id): id is number => typeof id === "number")
+    .map(idDeRelacion)
+    .filter((id): id is number => id !== undefined)
     .sort((a, b) => a - b);
 }
 
+/** Un correo como Payload lo busca al recuperar la clave (forgotPassword.js:19). */
 function correoDe(valor: unknown): string {
-  return typeof valor === "string" ? valor.trim().toLowerCase() : "";
+  return typeof valor === "string" ? valor.toLowerCase().trim() : "";
 }
 
 /** Si el cambio toca ese campo. Lo que no viene en el dato no cambia. */
@@ -124,6 +136,22 @@ function soloCambiaElToken(antes: Registro, despues: Registro): boolean {
   return Object.keys(despues)
     .filter((campo) => !CAMPOS_DEL_TOKEN.includes(campo) && !CAMPOS_QUE_PONE_PAYLOAD.includes(campo))
     .every((campo) => JSON.stringify(normalizado(despues[campo])) === JSON.stringify(normalizado(antes[campo])));
+}
+
+/**
+ * Si la petición es un pedido de recuperar la clave de esta cuenta. La marca se borra al mirarla,
+ * coincida o no: la escritura de Payload es la primera edición de `usuarios` del pedido
+ * (forgotPassword.js:156-164).
+ */
+function gastarPedidoDeRecuperarLaClave(req: PayloadRequest, antes: Registro): boolean {
+  const pedido = PEDIDOS_DE_RECUPERAR_LA_CLAVE.get(req);
+  if (pedido === undefined) return false;
+  PEDIDOS_DE_RECUPERAR_LA_CLAVE.delete(req);
+  if (pedido.correo === "" || pedido.correo !== correoDe(antes["email"])) return false;
+  if (pedido.reservaDesde === null) return true;
+  const reservada = antes["resetPasswordRequestedAt"];
+  const desde = typeof reservada === "string" || reservada instanceof Date ? new Date(reservada).getTime() : Number.NaN;
+  return desde >= pedido.reservaDesde;
 }
 
 function idDelDocumento(documento: Registro): number | undefined {
@@ -176,24 +204,21 @@ export const defenderElAlta: CollectionBeforeChangeHook = async ({ data, operati
 };
 
 /**
- * Reglas 7 y 8 al editar. Sin persona solo pasa lo que no toca `CAMPOS_PROTEGIDOS` (así funciona
- * pedir recuperar la clave sin sesión). Sobre sí misma, cada persona cambia su correo y su clave,
- * nunca su acceso. Sobre otra, dentro de un pedido de recuperar la clave pasa solo el token; fuera
- * de él, o con cualquier otro campo, hace falta `personas.editar` y poder administrarla antes y después del cambio:
- * nadie toca a quien puede más, ni le da un alcance, clientas o un tipo fuera de los suyos. Quién
- * es "sí misma" sale del documento guardado, nunca del dato del cambio.
+ * Reglas 7, 8 y 13 al editar. El pedido de recuperar la clave de esta cuenta, con sesión o sin
+ * ella, pasa si solo escribe el token y su vencimiento. Fuera de eso, sin una persona que opere (y
+ * sin el actor de sistema) no se cambia nada (DP11, enmendada). Sobre sí misma, cada persona
+ * cambia su correo y su clave, nunca su acceso. Sobre otra hace falta `personas.editar` y poder
+ * administrarla antes y después del cambio: nadie toca a quien puede más, ni le da un alcance,
+ * clientas o un tipo fuera de los suyos. Quién es "sí misma" sale del documento guardado, nunca del
+ * dato del cambio.
  */
 export const administrarSoloAQuienCabe: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "update") return data;
   if (esActorDeSistema(req.user)) return data;
   const antes = (originalDoc ?? {}) as Registro;
 
-  if (!req.user) {
-    if (cambiaAlguno(CAMPOS_PROTEGIDOS, antes, data)) {
-      throw new PermisoDenegado("Sin sesión no se cambia el correo, la clave ni el acceso de nadie.");
-    }
-    return data;
-  }
+  if (gastarPedidoDeRecuperarLaClave(req, antes) && soloCambiaElToken(antes, data)) return data;
+  if (!req.user) throw new PermisoDenegado("Sin una persona que opere no se cambia a nadie.");
 
   const quienOpera = await resolverPersona(req);
   const idDelObjetivo = idDelDocumento(antes);
@@ -203,8 +228,6 @@ export const administrarSoloAQuienCabe: CollectionBeforeChangeHook = async ({ da
     }
     return data;
   }
-
-  if (PEDIDOS_DE_RECUPERAR_LA_CLAVE.has(req) && soloCambiaElToken(antes, data)) return data;
 
   const actor = await exigir(req, "personas.editar");
   const objetivo = await personaDe(req, antes);
@@ -256,17 +279,17 @@ export const desbloquearSoloAQuienCabe: CollectionBeforeOperationHook = async ({
 };
 
 /**
- * Reconoce el pedido de recuperar una clave por referencia: Payload corre el `beforeOperation` de la
- * colección con la operación `forgotPassword` (auth/operations/forgotPassword.js:35-40) y escribe
- * el token con el mismo `req` (:41 y :156-164; `createLocalReq` devuelve el mismo objeto,
- * utilities/createLocalReq.js:65-107). Nada más suma peticiones a ese conjunto.
+ * Reconoce el pedido de recuperar una clave por referencia y lo ata al correo que nombra, limpio
+ * como lo limpia Payload (forgotPassword.js:19). Payload corre el `beforeOperation` de la colección
+ * con la operación `forgotPassword` (:35-40) y escribe el token con el mismo `req` (:41 y :156-164;
+ * `createLocalReq` devuelve el mismo objeto, utilities/createLocalReq.js:65-107). Nada más suma
+ * peticiones a ese mapa.
  */
-export const reconocerPedidoDeRecuperarLaClave: CollectionBeforeOperationHook = ({ operation, req }) => {
-  if (operation === "forgotPassword") PEDIDOS_DE_RECUPERAR_LA_CLAVE.add(req);
-};
-
-/** Al terminar el pedido, la petición deja de contar como tal (corre antes de confirmar la transacción, auth/operations/forgotPassword.js:216-223). */
-export const olvidarPedidoDeRecuperarLaClave: CollectionAfterOperationHook = ({ operation, req, result }) => {
-  if (operation === "forgotPassword") PEDIDOS_DE_RECUPERAR_LA_CLAVE.delete(req);
-  return result;
+export const reconocerPedidoDeRecuperarLaClave: CollectionBeforeOperationHook = ({ args, collection, operation, req }) => {
+  if (operation !== "forgotPassword") return;
+  const { data, disableEmail } = args as { data?: Registro; disableEmail?: boolean };
+  // Las mismas condiciones con las que Payload reserva el envío (forgotPassword.js:42 y :73).
+  const intervalo = collection.auth?.forgotPassword?.minRequestInterval ?? 15000;
+  const reserva = !disableEmail && intervalo > 0;
+  PEDIDOS_DE_RECUPERAR_LA_CLAVE.set(req, { correo: correoDe(data?.["email"]), reservaDesde: reserva ? Date.now() : null });
 };

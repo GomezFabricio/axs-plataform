@@ -43,10 +43,15 @@ function lista(valor: unknown): unknown[] {
   return Array.isArray(valor) ? valor : [];
 }
 
-/** El id de una relación, venga suelta o poblada. Lo que no es un id se descarta. */
-function idDe(relacion: unknown): number | undefined {
+/**
+ * El id de una relación, venga suelta, como texto con su número o poblada. Lo que no es un id se
+ * descarta. Es el único lector de ids de relaciones de una persona: los hooks de `usuarios` lo usan
+ * también, así la persona y los hooks no pueden ver listas distintas para el mismo dato.
+ */
+export function idDeRelacion(relacion: unknown): number | undefined {
   if (typeof relacion === "number") return relacion;
-  if (esRegistro(relacion) && typeof relacion["id"] === "number") return relacion["id"];
+  if (typeof relacion === "string" && /^\d+$/.test(relacion)) return Number(relacion);
+  if (esRegistro(relacion) && !esRegistro(relacion["id"])) return idDeRelacion(relacion["id"]);
   return undefined;
 }
 
@@ -94,11 +99,11 @@ function leer(usuario: unknown): Lectura | null {
       if (leido) poblados.push(leido);
       continue;
     }
-    const idDelPerfil = idDe(perfil);
+    const idDelPerfil = idDeRelacion(perfil);
     if (idDelPerfil !== undefined) sinPoblar.push(idDelPerfil);
   }
   const clientas = lista(usuario["clientas"])
-    .map(idDe)
+    .map(idDeRelacion)
     .filter((idDeLaClienta): idDeLaClienta is number => idDeLaClienta !== undefined);
 
   return {

@@ -12,6 +12,8 @@ import type { UsuarioDeTest } from "../soporte/fabricas";
  * nivel, y se comprueba que lo que devuelven nunca es `true` y, si es un filtro, que nombra a su
  * clienta.
  *
+ * En las colecciones con autenticación se comprueba además la regla de desbloquear (`unlock`).
+ *
  * Cada colección registrada tiene que estar en una de tres listas: `CON_DATOS_DE_CLIENTA` (se
  * comprueba), `SIN_DATOS_DE_CLIENTA` (con la razón por la que no guarda datos de una clienta) o
  * `PENDIENTES` (la tarea que todavía la tiene que mover). Una colección nueva sin clasificar hace
@@ -28,6 +30,13 @@ import type { UsuarioDeTest } from "../soporte/fabricas";
 /** Colecciones que guardan datos de una clienta: leer, editar y borrar se filtran por clienta. */
 const CON_DATOS_DE_CLIENTA = ["clientas", "medios", "usuarios", "videos"];
 
+/**
+ * Colecciones con autenticación (las que tienen regla de desbloquear). Los tests se generan antes de
+ * leer la configuración, así que se listan acá; un test comprueba que la lista coincide con la
+ * configuración.
+ */
+const CON_AUTENTICACION = ["usuarios"];
+
 /** Colecciones que no guardan datos de una clienta, con la razón. Una razón vacía no vale. */
 const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
   perfiles: "Los perfiles son de un tipo (axs o clienta), no de una clienta: no hay filas por clienta (DP5).",
@@ -38,6 +47,9 @@ const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
 const PENDIENTES: Record<string, string> = {};
 
 const ACCIONES = ["read", "update", "delete"] as const;
+
+/** Las colecciones con autenticación tienen además la regla de desbloquear, también filtrada por clienta. */
+const ACCIONES_DE_AUTENTICACION = ["unlock"] as const;
 
 /** ¿Hay en el filtro una condición `in` con exactamente estas clientas? */
 function filtraPor(donde: unknown, ids: number[]): boolean {
@@ -52,7 +64,7 @@ function filtraPor(donde: unknown, ids: number[]): boolean {
 }
 
 describe("reglas de aislamiento de las colecciones", () => {
-  let colecciones: Array<{ slug: string; access: Record<string, Access | undefined> }>;
+  let colecciones: Array<{ slug: string; auth: boolean; access: Record<string, Access | undefined> }>;
   let persona: UsuarioDeTest;
   let idDeSuClienta: number;
   let req: PayloadRequest;
@@ -61,7 +73,11 @@ describe("reglas de aislamiento de las colecciones", () => {
     const sanitizada = await config;
     colecciones = sanitizada.collections
       .filter((coleccion) => !coleccion.slug.startsWith("payload-"))
-      .map((coleccion) => ({ slug: coleccion.slug, access: coleccion.access as Record<string, Access | undefined> }));
+      .map((coleccion) => ({
+        slug: coleccion.slug,
+        auth: Boolean(coleccion.auth),
+        access: coleccion.access as Record<string, Access | undefined>,
+      }));
     const clienta = await crearClienta();
     idDeSuClienta = clienta.id;
     persona = await crearDuena(clienta);
@@ -95,8 +111,14 @@ describe("reglas de aislamiento de las colecciones", () => {
     expect(persona.tipo).toBe("clienta");
   });
 
+  it("la lista de colecciones con autenticación coincide con la configuración", () => {
+    const conAutenticacion = colecciones.filter((coleccion) => coleccion.auth).map((coleccion) => coleccion.slug);
+    expect([...CON_AUTENTICACION].sort()).toEqual(conAutenticacion.sort());
+  });
+
   for (const slug of CON_DATOS_DE_CLIENTA) {
-    for (const accion of ACCIONES) {
+    const acciones = CON_AUTENTICACION.includes(slug) ? [...ACCIONES, ...ACCIONES_DE_AUTENTICACION] : ACCIONES;
+    for (const accion of acciones) {
       it(`${slug}: ${accion} nunca da todo a quien trabaja para una sola clienta`, async () => {
         const acceso = colecciones.find((coleccion) => coleccion.slug === slug)?.access[accion];
         if (!acceso) throw new Error(`${slug} no tiene regla de ${accion}`);

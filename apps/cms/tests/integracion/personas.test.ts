@@ -429,34 +429,39 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
     return enLaBase?.resetPasswordToken;
   }
 
+  /**
+   * Tres cuentas de la clienta: una que nunca inició sesión, una bloqueada y una con una sesión
+   * abierta. `lockUntil` y `sessions` son los campos guardados que más cambian de forma entre lo que
+   * se lee y lo que se escribe.
+   */
+  async function cuentasDe(clienta: Clienta): Promise<Record<string, UsuarioDeTest>> {
+    const bloqueada = await crearEditora(clienta);
+    await bloquearCuenta(bloqueada);
+    const conSesion = await crearEditora(clienta);
+    expect(await iniciaSesion(conSesion.email, conSesion.clave)).toBe(true);
+    return { nueva: await crearEditora(clienta), bloqueada, conSesion };
+  }
+
   it("con sesión, pedirlo para alguien a quien no se administra responde igual que para un correo que no existe", async () => {
     const { clienta, editora } = await clientaConDuenaYEditora();
-    const companiera = await crearEditora(clienta);
-
-    const existente = await pedirRecuperar(companiera.email, editora);
     const inexistente = await pedirRecuperar(correoNuevo(), editora);
+    expect(inexistente.estado).toBe(200);
 
-    expect(existente).toEqual(inexistente);
-    expect(existente.estado).toBe(200);
+    for (const [cuenta, objetivo] of Object.entries(await cuentasDe(clienta))) {
+      expect(await pedirRecuperar(objetivo.email, editora), cuenta).toEqual(inexistente);
+      expect(await tokenDe(objetivo), cuenta).toBeTruthy();
+    }
   });
 
   it("sin sesión, pedirlo para una cuenta que existe responde igual que para un correo que no existe", async () => {
-    const { editora } = await clientaConDuenaYEditora();
-
-    const existente = await pedirRecuperar(editora.email);
+    const { clienta } = await clientaConDuenaYEditora();
     const inexistente = await pedirRecuperar(correoNuevo());
+    expect(inexistente.estado).toBe(200);
 
-    expect(existente).toEqual(inexistente);
-    expect(existente.estado).toBe(200);
-  });
-
-  it("con sesión, pedirlo para alguien a quien no se administra le deja su token a esa cuenta", async () => {
-    const { clienta, editora } = await clientaConDuenaYEditora();
-    const companiera = await crearEditora(clienta);
-
-    await pedirRecuperar(companiera.email, editora);
-
-    expect(await tokenDe(companiera)).toBeTruthy();
+    for (const [cuenta, objetivo] of Object.entries(await cuentasDe(clienta))) {
+      expect(await pedirRecuperar(objetivo.email), cuenta).toEqual(inexistente);
+      expect(await tokenDe(objetivo), cuenta).toBeTruthy();
+    }
   });
 
   it("con sesión, una edición común que le pone el token a otra persona se rechaza", async () => {
@@ -486,23 +491,81 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
     expect(await tokenDe(otra)).toBeFalsy();
   });
 
+  it.each([
+    ["con el envío del correo", false],
+    ["sin el envío del correo", true],
+  ] as const)(
+    "%s, la marca sirve para una sola escritura: después del pedido, la misma petición no le pone otro token a esa cuenta",
+    async (_caso, disableEmail) => {
+      const { clienta, editora } = await clientaConDuenaYEditora();
+      const victima = await crearEditora(clienta);
+      const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+
+      await payload.forgotPassword({ collection: "usuarios", data: { email: victima.email }, disableEmail, req });
+      const tokenDelPedido = await tokenDe(victima);
+      await expect(
+        payload.update({ collection: "usuarios", id: victima.id, data: CAMPOS_DEL_TOKEN(), overrideAccess: true, req }),
+      ).rejects.toBeInstanceOf(Forbidden);
+
+      expect(tokenDelPedido).toBeTruthy();
+      expect(await tokenDe(victima)).toBe(tokenDelPedido);
+    },
+  );
+
+  it("un pedido para un correo que no existe no le deja a la misma petición ponerle el token a nadie", async () => {
+    // Payload sale antes de su `afterOperation` cuando no encuentra a nadie (forgotPassword.js:150-155).
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const otra = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+
+    expect(
+      await payload.forgotPassword({ collection: "usuarios", data: { email: correoNuevo() }, disableEmail: true, req }),
+    ).toBeNull();
+    await expect(
+      payload.update({ collection: "usuarios", id: otra.id, data: CAMPOS_DEL_TOKEN(), overrideAccess: true, req }),
+    ).rejects.toBeInstanceOf(Forbidden);
+    expect(await tokenDe(otra)).toBeFalsy();
+  });
+
+  it("un segundo pedido dentro del intervalo no le deja a la misma petición ponerle un token elegido a esa cuenta", async () => {
+    // El segundo pedido no reserva el envío (forgotPassword.js:73-110) y sale antes de su
+    // `afterOperation` (:150-155): la marca queda atada a esa misma cuenta.
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const victima = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+    await payload.forgotPassword({ collection: "usuarios", data: { email: victima.email }, req });
+    const tokenDelPrimero = await tokenDe(victima);
+    expect(tokenDelPrimero).toBeTruthy();
+
+    expect(await payload.forgotPassword({ collection: "usuarios", data: { email: victima.email }, req })).toBeNull();
+    await expect(
+      payload.update({ collection: "usuarios", id: victima.id, data: CAMPOS_DEL_TOKEN(), overrideAccess: true, req }),
+    ).rejects.toBeInstanceOf(Forbidden);
+    expect(await tokenDe(victima)).toBe(tokenDelPrimero);
+  });
+
   it("dentro de un pedido de recuperar la clave, solo pasa el token: cualquier otro campo se rechaza", async () => {
     // Ningún pedido real llega a esto: la operación de Payload escribe solo el token y su
     // vencimiento (auth/operations/forgotPassword.js:156-164). Se marca la petición con los hooks
     // `beforeOperation` de la colección, como hace Payload, y se llama directo a la regla de editar.
+    // La marca sirve una sola vez, así que se pone otra vez antes de cada intento. Se marca un
+    // pedido sin envío de correo (`disableEmail`): uno con envío vale solo si la cuenta tiene la
+    // reserva de ese pedido, que acá no se hace.
     const { clienta, editora } = await clientaConDuenaYEditora();
     const companiera = await crearEditora(clienta);
     const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
-    for (const hook of Usuarios.hooks?.beforeOperation ?? []) {
-      await hook({
-        args: { collection: payload.collections.usuarios, data: { email: companiera.email }, req },
-        collection: payload.collections.usuarios.config,
-        context: req.context,
-        operation: "forgotPassword",
-        overrideAccess: undefined,
-        req,
-      } as unknown as Parameters<CollectionBeforeOperationHook>[0]);
-    }
+    const marcar = async () => {
+      for (const hook of Usuarios.hooks?.beforeOperation ?? []) {
+        await hook({
+          args: { collection: payload.collections.usuarios, data: { email: companiera.email }, disableEmail: true, req },
+          collection: payload.collections.usuarios.config,
+          context: req.context,
+          operation: "forgotPassword",
+          overrideAccess: undefined,
+          req,
+        } as unknown as Parameters<CollectionBeforeOperationHook>[0]);
+      }
+    };
     const originalDoc = await payload.findByID({
       collection: "usuarios",
       id: companiera.id,
@@ -510,8 +573,9 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
       overrideAccess: true,
       showHiddenFields: true,
     });
-    const editar = (data: Record<string, unknown>) =>
-      administrarSoloAQuienCabe({
+    const editar = async (data: Record<string, unknown>) => {
+      await marcar();
+      return administrarSoloAQuienCabe({
         collection: payload.collections.usuarios.config,
         context: req.context,
         data: { ...originalDoc, ...data },
@@ -519,6 +583,7 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
         originalDoc,
         req,
       } as Parameters<CollectionBeforeChangeHook>[0]);
+    };
 
     await expect(editar(CAMPOS_DEL_TOKEN())).resolves.toBeDefined();
     const ademas: Record<string, Record<string, unknown>> = {
@@ -528,11 +593,75 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
       perfiles: { perfiles: [(await perfilDuenoDeAxs()).id] },
       alcance: { alcance: "todas" },
       clientas: { clientas: [(await crearClienta()).id] },
-      loginAttempts: { loginAttempts: 0, lockUntil: null, salt: "otra-sal" },
+      salt: { salt: "otra-sal" },
+      lockUntil: { lockUntil: new Date(Date.now() + 60_000).toISOString() },
     };
     for (const [campo, data] of Object.entries(ademas)) {
       await expect(editar({ ...CAMPOS_DEL_TOKEN(), ...data }), campo).rejects.toBeInstanceOf(Forbidden);
     }
+  });
+
+  it("con sesión, pedirlo con el correo en mayúsculas y entre espacios también le deja su token a esa cuenta", async () => {
+    // Payload busca la cuenta con el correo en minúsculas y sin espacios (forgotPassword.js:19).
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const companiera = await crearEditora(clienta);
+
+    const respuesta = await pedirRecuperar(`  ${companiera.email.toUpperCase()} `, editora);
+
+    expect(respuesta.estado).toBe(200);
+    expect(await tokenDe(companiera)).toBeTruthy();
+  });
+
+  it("la marca de un pedido no sirve para otra cuenta que la que nombró", async () => {
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const companiera = await crearEditora(clienta);
+    const otra = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+    for (const hook of Usuarios.hooks?.beforeOperation ?? []) {
+      await hook({
+        args: {
+          collection: payload.collections.usuarios,
+          data: { email: ` ${companiera.email.toUpperCase()} ` },
+          disableEmail: true,
+          req,
+        },
+        collection: payload.collections.usuarios.config,
+        context: req.context,
+        operation: "forgotPassword",
+        overrideAccess: undefined,
+        req,
+      } as unknown as Parameters<CollectionBeforeOperationHook>[0]);
+    }
+
+    await expect(
+      payload.update({ collection: "usuarios", id: otra.id, data: CAMPOS_DEL_TOKEN(), overrideAccess: true, req }),
+    ).rejects.toBeInstanceOf(Forbidden);
+    expect(await tokenDe(otra)).toBeFalsy();
+  });
+});
+
+describe("sin una persona que opere no se cambia a nadie (DP11, enmendada)", () => {
+  it.each([
+    ["hash", () => ({ hash: "hash-puesto-a-mano", salt: "sal-puesta-a-mano" })],
+    ["lockUntil", () => ({ lockUntil: null, loginAttempts: 0 })],
+    [
+      "resetPasswordToken",
+      () => ({
+        resetPasswordToken: "token-puesto-a-mano",
+        resetPasswordExpiration: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      }),
+    ],
+  ] as const)("con la API local sin reglas y sin persona no se escribe %s", async (_campo, datos) => {
+    const { editora } = await clientaConDuenaYEditora();
+    await bloquearCuenta(editora);
+    const antes = await payload.db.findOne<Usuario>({ collection: "usuarios", where: { id: { equals: editora.id } } });
+
+    await expect(
+      payload.update({ collection: "usuarios", id: editora.id, data: datos() as Partial<Usuario>, ...sinReglas() }),
+    ).rejects.toBeInstanceOf(Forbidden);
+
+    const despues = await payload.db.findOne<Usuario>({ collection: "usuarios", where: { id: { equals: editora.id } } });
+    expect(despues).toEqual(antes);
   });
 });
 

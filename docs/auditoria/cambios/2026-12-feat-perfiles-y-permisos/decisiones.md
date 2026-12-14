@@ -428,9 +428,10 @@ Decidido por el orquestador tras el informe de la tarea 5:
   pedía para alguien a quien no administra recibía 403, y para un correo que no existe 200: eso le
   decía qué correos existen y rompía la recuperación de esas cuentas. Ahora la petición se reconoce
   por referencia, como el primer registro: `reconocerPedidoDeRecuperarLaClave` la suma a
-  `PEDIDOS_DE_RECUPERAR_LA_CLAVE` (un `WeakSet` privado de `reglasDePersonas.ts`) en el
-  `beforeOperation` de la operación `forgotPassword`, y `olvidarPedidoDeRecuperarLaClave` la quita
-  en su `afterOperation`. Dentro de esa petición, la regla de editar a otra persona deja pasar solo
+  `PEDIDOS_DE_RECUPERAR_LA_CLAVE` (privado de `reglasDePersonas.ts`) en el `beforeOperation` de la
+  operación `forgotPassword`. (Corregido tras la revisión, ver la entrada siguiente: la marca no
+  termina con la operación, así que ahora es un `WeakMap` atado al correo, que se gasta al primer
+  uso; se quitó `olvidarPedidoDeRecuperarLaClave`.) Dentro de esa petición, la regla de editar a otra persona deja pasar solo
   un cambio que no toca nada fuera de `resetPasswordToken` y `resetPasswordExpiration`, comparado
   campo por campo con el documento guardado; cualquier otro campo se rechaza como antes. Fuera de
   ella nada cambia: ponerle el token a otra persona con una edición común se rechaza, con
@@ -440,10 +441,56 @@ Decidido por el orquestador tras el informe de la tarea 5:
   con `req: args.req`), y escribe con el mismo `req` (`:41` y `:156-164`; `createLocalReq` devuelve
   el mismo objeto, `utilities/createLocalReq.js:65-107`). Por qué: nunca por `req.context`, que
   cualquier llamada interna puede mandar.
-- **Límite conocido (DP11): una llamada interna sin persona puede escribir el token de
-  recuperación de cualquiera.** `resetPasswordToken` no está en `CAMPOS_PROTEGIDOS`, así que una
+- **Límite conocido (DP11), cerrado por la enmienda de la entrada siguiente: una llamada interna
+  sin persona podía escribir el token de recuperación de cualquiera.** `resetPasswordToken` no está en `CAMPOS_PROTEGIDOS`, así que una
   edición sin `user` y con `overrideAccess` lo escribe, y después `payload.resetPassword` cambia la
   clave sin pasar por `beforeChange` (`auth/operations/resetPassword.js:101-106`, `db.updateOne`).
   Es exactamente como funciona pedir recuperar la clave sin sesión. Solo lo alcanza código del
   servidor, que ya puede escribir en la base directamente; ninguna petición HTTP llega a una
   edición sin persona con `overrideAccess`. Queda así a sabiendas.
+
+## Tras la revisión de la tarea 5: la marca del pedido de recuperar la clave y DP11 enmendada (2026-12-13)
+
+Decidido tras la revisión de la tarea 5, cada punto con su razón:
+
+- **La marca del pedido de recuperar la clave está atada a una cuenta y sirve una sola vez.**
+  La revisión mostró que la marca no terminaba con la operación en caminos normales: Payload sale
+  antes de escribir y antes de su `afterOperation` cuando no encuentra la cuenta o cuando el envío
+  se pidió hace menos de `minRequestInterval` (`auth/operations/forgotPassword.js:73-110` y
+  `:150-155`). Una llamada interna con una persona como `user` podía pedirlo para cualquier correo y
+  después, con el mismo `req`, ponerle a otra persona un token elegido y quedarse con la cuenta por
+  `resetPassword`. Ahora `PEDIDOS_DE_RECUPERAR_LA_CLAVE` es un `WeakMap` que guarda el correo
+  pedido, limpio como lo limpia Payload antes de buscar (`:19`: en minúsculas y sin espacios), y la
+  regla de editar lo borra al mirarlo: solo vale para la cuenta de ese correo y para una escritura.
+  **Además (no estaba en lo pedido):** cuando el pedido reserva el envío (con correo y con
+  intervalo, `:42` y `:73`), la marca guarda desde cuándo vale y solo sirve si la cuenta tiene una
+  reserva (`resetPasswordRequestedAt`) igual o posterior. Por qué: un segundo pedido para la misma
+  cuenta dentro del intervalo no reserva, sale en `:150-155` y dejaba la marca atada justo a esa
+  cuenta; una sonda lo confirmó (la edición con un token elegido pasaba). Se quitó
+  `olvidarPedidoDeRecuperarLaClave` (`afterOperation`): con la marca de un solo uso, ningún camino
+  dependía de ella.
+- **DP11, enmendada: un cambio sin una persona que opere se rechaza, toque lo que toque.** En
+  `usuarios`, una edición sin `user` y que no hace el actor de sistema se rechaza siempre. La única
+  excepción es el pedido de recuperar la clave reconocido por referencia, que solo escribe el token
+  y su vencimiento. El alta del primer usuario de una base vacía conserva su propio reconocimiento.
+  Por qué: la razón de dejar pasar lo que no tocaba `CAMPOS_PROTEGIDOS` era que así funcionaba
+  pedir recuperar la clave, y eso ya se reconoce por referencia; lo que quedaba abierto era escribir
+  `hash` y `salt` (cambiar la clave sin `password`), `loginAttempts` y `lockUntil` (desbloquear sin
+  la regla 9) y el token de recuperación. Antes de cambiarlo se revisó en Payload 3.93.0 cada
+  escritura que hace Payload solo sobre una colección de autenticación: solo dos pasan por los hooks
+  de la colección, el alta de `first-register` (`auth/operations/registerFirstUser.js:37-42`; su
+  `payload.update` de `:45-52` corre solo con `auth.verify`, que `usuarios` no usa) y pedir recuperar
+  la clave (`forgotPassword.js:156-164`). Las demás van por `payload.db` sin hooks: iniciar sesión
+  (`auth/operations/login.js:244`, `auth/strategies/local/incrementLoginAttempts.js:11-103`,
+  `resetLoginAttempts.js:5`), las sesiones (`auth/sessions.js:37` y `:54`), cerrar sesión
+  (`auth/operations/logout.js:54`), renovar (`auth/operations/refresh.js:58`), restablecer la clave
+  (`auth/operations/resetPassword.js:101`), desbloquear (`resetLoginAttempts.js:5`), verificar
+  (`auth/operations/verifyEmail.js:36`) y la reserva del envío (`forgotPassword.js:77` y `:114`).
+  La carga inicial no escribe personas, y las fábricas y los tests ya escriben personas como el
+  actor de sistema; los únicos cambios sin persona de los tests son los que comprueban el rechazo.
+- **Un solo lector de ids de relaciones.** `idDeRelacion` (exportado de `permisos/persona.ts`, sin
+  cambiar ninguna firma exportada) acepta un número, un texto con un número o un documento poblado,
+  y descarta lo demás; los hooks de `usuarios` lo usan para las listas de clientas y perfiles. Por
+  qué: antes los hooks aceptaban un id como texto y la persona no, y podían ver listas distintas
+  para el mismo dato.
+- **El candado de aislamiento comprueba también `unlock`** en las colecciones con autenticación.
