@@ -1,25 +1,39 @@
 import type { CollectionConfig } from "payload";
+import { ocultarSinPermiso, regla } from "../permisos/acceso";
+import { rechazarBorradoDelRegistro, rechazarEdicionDelRegistro } from "./registroDeCambios";
 
 /**
  * Registro de cambios de acceso: quién le dio qué a quién (diseño, sección 8). Es de solo
  * agregar: nadie lo edita ni lo borra desde el panel ni desde la API.
  *
- * Esta colección todavía no manda: todo acceso está cerrado y el panel la oculta hasta que se
- * escriba el registro (tarea 8 del plan). Las relaciones quedan vacías cuando se borra el
- * documento al que apuntan, así que la entrada guarda también, como texto, el correo del autor,
- * el de la persona y el nombre del perfil (DP13).
+ * - Leerlo: con `registro.ver`, un permiso de nivel plataforma. Solo lo tiene quien es de Axs con
+ *   alcance `todas` (`permisosEfectivos` quita los de plataforma a quien tiene una lista), así que
+ *   la regla no necesita filtrar por clienta: el registro nombra a personas de todas las clientas y
+ *   lo ve solo quien ve a todas.
+ * - Crear, editar y borrar: ninguna regla de acceso lo permite. Las entradas las escribe el código
+ *   (`anotarCambio`, en `registroDeCambios.ts`) con `overrideAccess`, y esa barrera no alcanza a la
+ *   API local con `overrideAccess: true`: la segunda es el hook, que rechaza toda edición y todo
+ *   borrado, también del actor de sistema. Cada barrera tiene su test (registro-de-cambios.test.ts).
+ * - Las relaciones quedan vacías cuando se borra el documento al que apuntan, así que la entrada
+ *   guarda también, como texto, el correo del autor, el de la persona y el nombre del perfil (DP13).
  */
 export const CambiosDeAcceso: CollectionConfig = {
   slug: "cambios-de-acceso",
   labels: { singular: "Cambio de acceso", plural: "Registro de cambios" },
   admin: {
-    hidden: true,
+    hidden: ocultarSinPermiso("registro.ver"),
+    defaultColumns: ["createdAt", "accion", "correoDelAutor", "correoDeLaPersona", "nombreDelPerfil"],
   },
+  defaultSort: "-createdAt",
   access: {
+    read: regla("registro.ver"),
     create: () => false,
-    read: () => false,
     update: () => false,
     delete: () => false,
+  },
+  hooks: {
+    beforeChange: [rechazarEdicionDelRegistro],
+    beforeDelete: [rechazarBorradoDelRegistro],
   },
   fields: [
     {

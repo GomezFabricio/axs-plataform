@@ -7,6 +7,12 @@ import {
   quienCambiaPerfiles,
   soloPermisosDelTipo,
 } from "./reglasDePerfiles";
+import {
+  comprobarQueSeAnoto,
+  recordarTitularesDelPerfil,
+  registrarBorradoDePerfil,
+  registrarCambioDePerfil,
+} from "./registroDeCambios";
 
 /** Acceso de campo cerrado a toda petición: el campo lo escribe solo el código, con `overrideAccess`. */
 const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
@@ -24,6 +30,7 @@ const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
  *   no lo tenga; un perfil con un permiso reservado, antes o después del cambio, lo toca solo el
  *   dueño de Axs; y nadie edita ni borra un perfil que tiene. Esas reglas, que comparan el antes y
  *   el después, están en los hooks de `reglasDePerfiles.ts` y corren también con `overrideAccess`.
+ * - Todo cambio queda en el registro de cambios (diseño, sección 8), dentro de la misma transacción.
  * - Cada regla de edición y de borrado tiene dos barreras, cada una con su test
  *   (tests/integracion/perfiles.test.ts): la regla de acceso y el hook.
  *
@@ -49,7 +56,12 @@ export const Perfiles: CollectionConfig = {
   hooks: {
     beforeValidate: [completarPermisosDelPerfil],
     beforeChange: [soloPermisosDelTipo, protegerPerfilesDuenos.cambio, quienCambiaPerfiles.cambio],
-    beforeDelete: [protegerPerfilesDuenos.borrado, quienCambiaPerfiles.borrado],
+    // `recordarTitularesDelPerfil` va después de las reglas que pueden rechazar el borrado.
+    beforeDelete: [protegerPerfilesDuenos.borrado, quienCambiaPerfiles.borrado, recordarTitularesDelPerfil],
+    // El registro de cambios se escribe dentro de la transacción de la operación (registroDeCambios.ts).
+    afterChange: [registrarCambioDePerfil],
+    afterDelete: [registrarBorradoDePerfil],
+    afterOperation: [comprobarQueSeAnoto],
   },
   fields: [
     {

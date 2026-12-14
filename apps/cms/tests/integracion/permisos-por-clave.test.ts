@@ -23,7 +23,7 @@ import { pedir } from "../soporte/http";
  * Un par de tests por cada permiso del catálogo (DP14): sin el permiso la acción se rechaza, con
  * el permiso se permite. "Sin el permiso" es un perfil con todas las claves del tipo salvo esa y
  * las que la requieren; "con el permiso", un perfil con solo esa clave. Un permiso nuevo sin su
- * caso, y fuera de `PENDIENTES`, hace fallar la suite.
+ * caso hace fallar la suite.
  */
 
 interface CasoDePermiso {
@@ -357,19 +357,33 @@ const CASOS_DE_PERFILES: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   },
 };
 
-const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+const CASOS_DEL_REGISTRO: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "registro.ver": {
+    tipo: "axs",
+    async intentar(persona) {
+      // Un perfil nuevo deja su entrada: es lo que la persona tendría que poder leer.
+      const delCaso = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+      const respuesta = await pedir("GET", `/api/cambios-de-acceso?where[perfil][equals]=${delCaso.id}`, { como: persona });
+      const entradas =
+        respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs : [];
+      return resultadoDe("GET /api/cambios-de-acceso", respuesta.status, 200, entradas.length === 1);
+    },
+  },
+};
+
+/**
+ * Todos los casos. Los grupos de arriba son parciales; que juntos cubran el catálogo entero lo
+ * comprueba el primer test.
+ */
+const CASOS = {
   ...CASOS_DE_CLIENTAS,
   ...CASOS_DE_PERSONAS,
   ...CASOS_DE_PERFILES,
   ...casosDeArchivos("medios", "fotos", "textoAlternativo"),
   ...casosDeArchivos("videos", "videos", "nombre"),
   ...CASOS_DEL_SITIO,
-};
-
-/** Claves que todavía no tienen su caso: las suman las tareas que pasan cada colección al motor. */
-const PENDIENTES: ClavePermiso[] = [
-  "registro.ver",
-];
+  ...CASOS_DEL_REGISTRO,
+} as Record<ClavePermiso, CasoDePermiso>;
 
 /** Las claves que puede tener un perfil de ese tipo, sin `permiso` ni las que lo requieren. */
 function todasSalvo(permiso: ClavePermiso, tipo: TipoDePersona): ClavePermiso[] {
@@ -403,10 +417,8 @@ describe("permisos por clave", () => {
     await seedSabrina(await obtenerPayloadDeTest());
   }, 120_000);
 
-  it("cada permiso del catálogo tiene su par de tests o está pendiente", () => {
-    const conCaso = Object.keys(CASOS);
-    expect(conCaso.filter((clave) => PENDIENTES.includes(clave as ClavePermiso))).toEqual([]);
-    expect([...conCaso, ...PENDIENTES].sort()).toEqual(CATALOGO.claves().sort());
+  it("cada permiso del catálogo tiene su par de tests", () => {
+    expect(Object.keys(CASOS).sort()).toEqual(CATALOGO.claves().sort());
   });
 
   for (const [clave, caso] of Object.entries(CASOS) as Array<[ClavePermiso, CasoDePermiso]>) {

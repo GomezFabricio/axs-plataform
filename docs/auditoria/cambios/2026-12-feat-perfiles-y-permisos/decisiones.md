@@ -747,3 +747,67 @@ Decidido tras la segunda revisión de la tarea 7:
   ser privados; `respetarElTope` usa `anotarAltasDelLote(req, clientas)`, que solo anota las altas de un
   lote y dice si lo era. Ningún otro módulo puede marcar un lote ni borrar lo anotado.
 
+
+## DP13: lo que fija la tarea 8, el registro de cambios (2026-12-14)
+
+- **Escribir como el sistema dentro de una petición** es `peticionComoSistema(req)`
+  (`permisos/actorDeSistema.ts`). Es `isolateObjectProperty(req, ["user", "file", "context"])` con
+  `user` puesto en el actor de sistema solo en la derivada. Comprobado en Payload 3.93.0:
+  `createLocalReq` le asigna el `user` a la `req` que recibe (`utilities/createLocalReq.js:91`); el
+  `Proxy` guarda `user` en un objeto aparte y lo demás lo lee y lo escribe en la original
+  (`utilities/isolateObjectProperty.js:3-38`), así que la transacción es la misma:
+  `initTransaction` ve el `transactionID` y no abre otra (`utilities/initTransaction.js:11-14`). Se
+  aíslan además `file` (la API local de crear lo pone en la `req`, `collections/operations/local/create.js:13`)
+  y `context` (se reemplaza por una copia, `createLocalReq.js:86`): sin eso, escribir una entrada le
+  cambiaría a la petición de quien llama lo que leen otros hooks. Lo fijan cuatro tests
+  (`registro-de-cambios.test.ts`): `req.user` sigue siendo la persona, `file` y `context` quedan
+  intactos, y la escritura se confirma o se deshace con la transacción de quien llama.
+- **La entrada va en la misma transacción que el cambio.** Se escribe en `afterChange` y `afterDelete`.
+  Como en un lote el error de un documento no deshace la transacción, una entrada que no se pudo
+  escribir marca la petición y `comprobarQueSeAnoto` (`afterOperation` de `perfiles` y de `usuarios`)
+  rechaza la operación entera. Lo fijan tests con la escritura de la entrada rota a propósito, por
+  `usuarios` y por `perfiles` (edición y borrado en lote), y uno con el rechazo del tope en lote: las
+  entradas de las personas ya procesadas desaparecen con la operación.
+- **Borrar un perfil se lleva sus vínculos con las personas sin hooks de `usuarios`.** Quiénes lo
+  tenían se lee en `beforeDelete` (después de las reglas que pueden rechazar el borrado) y se guarda en
+  `antes.personas` (`id` y correo) de la entrada `perfilBorrado`, que se escribe en `afterDelete`. Se
+  pasa de un hook al otro en un `WeakMap` por petición y por id, no en `req.context`: lo puede traer
+  quien llama a la API local, y el registro diría lo que él quiera.
+- **Qué se anota.** `perfilCreado`, `perfilEditado` y `perfilBorrado` guardan `nombre`, `tipo`,
+  `permisos`, y además `clave` y `protegido` (decide quién es dueño: cambiarla cambia lo que pueden
+  quienes tienen el perfil). Editar un perfil sin tocar nada de eso (la descripción) no deja entrada.
+  `perfilesDePersona` guarda `{ perfiles: ids }` y `alcanceDePersona` `{ alcance, clientas: ids }`, antes
+  y después. Al crear una persona: deja `perfilesDePersona` si nace con algún perfil y
+  `alcanceDePersona` (antes: nada) si nace con alcance `todas` o con alguna clienta. Esto último el
+  plan no lo dice (solo habla de los perfiles); se anota porque dar acceso al crear es dar acceso.
+- **Quién.** El actor de sistema se anota `porSistema: true`, sin `autor` y con
+  `correoDelAutor: ACTOR_DE_SISTEMA.email`: nunca como una persona. Sin ninguna persona (el alta del
+  primer usuario) no hay autor y tampoco es del sistema. El correo del autor sale de `req.user`; el de
+  la persona y el nombre del perfil se leen de la base (sin hooks, dentro de la transacción) al
+  escribir, y el del perfil borrado sale de `antes`.
+- **El registro no se edita ni se borra, sin exentos.** `beforeChange` (`operation === "update"`) y
+  `beforeDelete` rechazan con `PermisoDenegado` también al actor de sistema y con `overrideAccess`. Es
+  la segunda barrera de `update` y `delete`; la primera es `() => false`, y cada una tiene su test. Lo
+  que no cierra: el borrado de una persona o de un perfil deja vacías las relaciones de sus entradas por
+  la clave foránea (`ON DELETE set null`), a propósito; para eso están los textos copiados.
+- **`registro.ver` y el aislamiento.** El permiso es de nivel plataforma y `permisosEfectivos` se lo
+  quita a quien tiene una lista de clientas, así que quien lo lee ve a todas: la regla no filtra por
+  clienta y la razón de `reglas-de-aislamiento.test.ts` sigue siendo cierta (un test lo fija con una
+  persona de Axs con lista y el permiso: 403).
+- **Lo que Payload escribe solo sobre una persona** (iniciar y cerrar sesión, renovar, restablecer la
+  clave, verificar el correo, desbloquear, pedir recuperarla) va por `payload.db` o por el pedido de
+  recuperar la clave, que solo toca el token: ninguno cambia perfiles, alcance ni clientas (los que
+  escriben el documento entero, `auth/sessions.js:37-60`, `auth/operations/resetPassword.js:101`,
+  `refresh.js:58` y `verifyEmail.js:36`, vuelven a escribir lo que leyeron). Un test comprueba que
+  iniciar sesión y pedir la clave no dejan entrada.
+- **Camino sin entrada, a decidir (borrar una clienta).** Borrar una clienta se lleva por cascada sus
+  filas de `usuarios_rels` sin pasar por los hooks de `usuarios`: las personas pierden esa clienta (y
+  pueden quedar sin ninguna, inactivas) y no queda ninguna entrada. Comprobado con una clienta y una
+  persona: el borrado responde 200 y `clientas` queda vacío, con la misma cantidad de entradas. Solo
+  quita acceso y lo hace quien tiene `clientas.borrar` (reservado), pero el registro no lo dice. No se
+  arregló en esta tarea (toca `Clientas.ts`, que no es de ella): se arregla con la misma técnica que el
+  borrado de perfiles (anotar quiénes la tenían en `beforeDelete` y una entrada `alcanceDePersona` por
+  cada una en `afterDelete`, sin valores nuevos de `accion`).
+- **Límite conocido.** Con `disableTransaction` en un cambio de una sola persona (solo la API local), la
+  entrada se escribe igual, pero si falla no hay nada que deshaga el cambio ya hecho. Un lote sin
+  transacción ya lo rechaza `prepararLaOperacion`.

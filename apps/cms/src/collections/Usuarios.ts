@@ -15,6 +15,7 @@ import {
   respetarElTope,
   validarCombinacion,
 } from "./reglasDePersonas";
+import { comprobarQueSeAnoto, registrarCambioDePersona } from "./registroDeCambios";
 
 /**
  * Las personas del panel (colección de autenticación de Payload). Cada una es de Axs o de una
@@ -120,11 +121,13 @@ export const Usuarios: CollectionConfig = {
       noDejarSinDuenos.cambio,
     ],
     beforeDelete: [borrarSoloAQuienCabe, noDejarSinDuenos.borrado],
-    afterChange: [comprobarDuenosDespues.cambio],
+    // El registro de cambios se escribe después de las comprobaciones de los dueños, dentro de la
+    // misma transacción (registroDeCambios.ts).
+    afterChange: [comprobarDuenosDespues.cambio, registrarCambioDePersona],
     afterDelete: [comprobarDuenosDespues.borrado],
     // Una vez por operación, después de todos sus documentos y antes de confirmar: su error revierte
     // la operación entera, también un lote (ver `comprobarAlTerminarLaOperacion`).
-    afterOperation: [comprobarAlTerminarLaOperacion],
+    afterOperation: [comprobarAlTerminarLaOperacion, comprobarQueSeAnoto],
   },
   fields: [
     {

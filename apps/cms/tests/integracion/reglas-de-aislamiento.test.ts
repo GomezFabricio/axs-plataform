@@ -40,7 +40,8 @@ const CON_AUTENTICACION = ["usuarios"];
 /** Colecciones que no guardan datos de una clienta, con la razón. Una razón vacía no vale. */
 const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
   perfiles: "Los perfiles son de un tipo (axs o clienta), no de una clienta: no hay filas por clienta (DP5).",
-  "cambios-de-acceso": "El registro de cambios lo lee solo quien tiene `registro.ver`, de nivel plataforma (todas las clientas).",
+  "cambios-de-acceso":
+    "El registro de cambios lo lee solo quien tiene `registro.ver`, de nivel plataforma: quien tiene una lista de clientas no lo tiene (lo fija registro-de-cambios.test.ts), así que lo ve solo quien ve a todas.",
 };
 
 /** Colecciones que todavía no pasan por el motor y guardan datos de una clienta, con su tarea. */
