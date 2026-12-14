@@ -468,7 +468,7 @@ La migración de datos (`up`), en este orden:
    pone el valor por defecto de la columna).
 `down`: borra las filas de `usuarios_rels` y los tres perfiles. No escribe en el registro.
 
-- [ ] **Step 1: Test de la migración, en rojo** (`migracion-de-perfiles.test.ts`). Un `beforeAll`:
+- [x] **Step 1: Test de la migración, en rojo** (`migracion-de-perfiles.test.ts`). Un `beforeAll`:
   crea una persona con la fábrica para copiar su `hash` y `salt`; corre el `down()` de cada
   migración de este cambio en orden inverso (las de `migrations` desde `<fecha>_perfiles_y_alcance`
   en adelante: la lista crece en la tarea 9) con `{ db: payload.db.drizzle, payload, req }`; borra
@@ -489,28 +489,28 @@ La migración de datos (`up`), en este orden:
   - `revertir y volver a aplicar deja lo mismo`: último del archivo; repite el `down`/`up` del
     cambio y compara `accesoDe` de todas las personas antes y después.
 
-- [ ] **Step 2: Correrlo y verlo fallar.**
+- [x] **Step 2: Correrlo y verlo fallar.**
   Run: `pnpm --filter @axs/cms exec vitest run tests/integracion/migracion-de-perfiles.test.ts`
 
-- [ ] **Step 3: Colecciones y campos** con las interfaces de arriba. `payload.config.ts` registra
+- [x] **Step 3: Colecciones y campos** con las interfaces de arriba. `payload.config.ts` registra
   `Perfiles` y `CambiosDeAcceso`.
 
-- [ ] **Step 4: Migración de esquema** (`payload migrate:create perfiles_y_alcance`), con los
+- [x] **Step 4: Migración de esquema** (`payload migrate:create perfiles_y_alcance`), con los
   arreglos de las restricciones globales. Crea `perfiles`, `perfiles_permisos`, `cambios_de_acceso`,
   `usuarios_rels`, las columnas nuevas y las de `payload_locked_documents_rels`.
 
-- [ ] **Step 5: Migración de datos** con el contenido de arriba, y su cabecera.
+- [x] **Step 5: Migración de datos** con el contenido de arriba, y su cabecera.
 
-- [ ] **Step 6: Fábricas** con las interfaces de arriba. Ningún test existente cambia.
+- [x] **Step 6: Fábricas** con las interfaces de arriba. Ningún test existente cambia.
 
-- [ ] **Step 7: Verde y suite completa.** Run: `pnpm test`. Todos los tests de antes siguen
+- [x] **Step 7: Verde y suite completa.** Run: `pnpm test`. Todos los tests de antes siguen
   pasando sin cambiar ninguna comprobación; `arnes.test.ts` ve las dos migraciones nuevas.
 
-- [ ] **Step 8: Validar cada regla rompiéndola**, un ciclo por regla: cada uno de los cinco
+- [x] **Step 8: Validar cada regla rompiéndola**, un ciclo por regla: cada uno de los cinco
   puntos de la migración de datos, la lista de Editora y el valor por defecto de
   `maximoDePersonas`.
 
-- [ ] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): perfiles, alcance y registro de cambios junto a los roles`
 
 ---
