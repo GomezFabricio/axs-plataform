@@ -1292,13 +1292,13 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
   `DATABASE_URI=... PAYLOAD_SECRET=... pnpm --filter @axs/cms permisos:adoptar -- --dueno <correo>`.
   No lo importa ningún archivo de `src/app` ni `payload.config.ts`: no tiene ruta HTTP.
 
-- [ ] **Step 1: Tests, en rojo**, en `migracion-de-perfiles.test.ts`: `la base ya no tiene rol
+- [x] **Step 1: Tests, en rojo**, en `migracion-de-perfiles.test.ts`: `la base ya no tiene rol
   ni clienta en las personas` (`information_schema.columns` de `usuarios` sin `rol` ni
   `clienta_id`, y sin el tipo `enum_usuarios_rol`) y `revertir la contracción rearma rol y clienta
   desde el modelo nuevo` (tras el `down()` de esta migración, `leerUsuariosConElEsquemaAnterior()`
   da al dueño con `administra: true` y a la editora de C1 con `administra: false` y `clienta` C1;
   el test no escribe ningún nombre de rol; después vuelve a aplicarla).
-- [ ] **Step 2: Tests de la adopción, en rojo** (`adoptar-permisos.test.ts`; la base es del
+- [x] **Step 2: Tests de la adopción, en rojo** (`adoptar-permisos.test.ts`; la base es del
   archivo, así que puede borrar perfiles):
   - `le da el perfil dueño de Axs con alcance todas a la persona del correo`: una persona de
     clienta sin perfiles, con una clienta; después `accesoDe` es `{ tipo: "axs", alcance:
@@ -1313,14 +1313,14 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
   - `un correo que no existe falla con su mensaje`, sin cambiar nada.
   - `sin los perfiles dueños, nadie recibe permisos de más`: borrado el perfil dueño de Axs por
     SQL, quien lo tenía recibe 403 en `GET /api/clientas` hasta correr la adopción.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Quitar los campos, generar la migración con `payload migrate:create
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Quitar los campos, generar la migración con `payload migrate:create
   quitar_rol_y_clienta`, escribir a mano el relleno del `down()`, regenerar los tipos y seguir los
   errores de `pnpm typecheck` hasta las fábricas (que dejan de escribir `rol` y `clienta`).
   Escribir `adoptarPermisos.ts`, `adoptar.ts` y el script de `package.json`.
-- [ ] **Step 5: Suite completa.** El test de migración baja y sube ahora las tres migraciones del
+- [x] **Step 5: Suite completa.** El test de migración baja y sube ahora las tres migraciones del
   cambio.
-- [ ] **Step 6: Comprobaciones de la regla de oro** (comillas simples alrededor de los patrones y
+- [x] **Step 6: Comprobaciones de la regla de oro** (comillas simples alrededor de los patrones y
   de `--include`, para que zsh no los expanda):
   - `grep -rnE 'super_admin|tenant_editor' apps/cms/src apps/cms/tests`: solo en
     `apps/cms/src/migrations/` y en `cargarUsuariosConElEsquemaAnterior` y
@@ -1335,10 +1335,10 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
   - `grep -rnE 'id === 0|id: 0' apps/cms/src`: solo `permisos/actorDeSistema.ts` y las
     migraciones viejas (`PERSONA_DE_SISTEMA` usa `ACTOR_DE_SISTEMA.id`).
   - `grep -rn 'scripts/' apps/cms/src/app apps/cms/payload.config.ts`: sin resultados.
-- [ ] **Step 7: Validar rompiendo:** el relleno del `down()` (sin él, falla su test), y en
+- [x] **Step 7: Validar rompiendo:** el relleno del `down()` (sin él, falla su test), y en
   `adoptarPermisos` cada paso: crear los protegidos, la condición de Editora, el tipo y el alcance
   del dueño, quitar los perfiles de tipo clienta, la lista de personas sin perfiles.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `refactor(cms): quitar rol y clienta de las personas, con el comando permisos:adoptar`
 
 ---
