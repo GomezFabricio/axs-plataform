@@ -1104,7 +1104,7 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
     abajo lo prueban. Actor de sistema exento. **Límite conocido:** dos peticiones separadas y
     simultáneas pueden dejar sin dueños; se recupera con `permisos:adoptar` (tarea 9).
 
-- [ ] **Step 1: Tests, en rojo** (`asignaciones.test.ts`, cada uno con sus clientas). Cada rechazo
+- [x] **Step 1: Tests, en rojo** (`asignaciones.test.ts`, cada uno con sus clientas). Cada rechazo
   comprueba que la persona quedó igual o que no se creó. "El gestor" es `crearGestorDePerfiles()`.
   - Regla 3, permisos: `quien asigna perfiles da un perfil normal aunque no tenga sus permisos`
     (el gestor, sin `fotos.*`, le da Editora a una persona de una clienta: 200);
@@ -1144,7 +1144,7 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
     `una edición masiva no les quita el perfil a las dos últimas dueñas` (`PATCH` masivo con
     `perfiles: []`: las dos siguen siendo Dueña). Los dos masivos aíslan a
     `comprobarDuenosDespues`.
-- [ ] **Step 2: El último dueño, en rojo** (`ultimo-dueno.test.ts`, un archivo aparte para que
+- [x] **Step 2: El último dueño, en rojo** (`ultimo-dueno.test.ts`, un archivo aparte para que
   haya un solo dueño). Empieza comprobando que hay exactamente una persona con el perfil de
   `CLAVE_DUENO_AXS`. Con las dos trabas y los reservados, el único camino que llega a la regla 4
   sin el actor de sistema es borrarse a sí mismo o un dueño que no está en la base:
@@ -1157,26 +1157,26 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
   - `ni bajarle el alcance`: lo frena `validarCombinacion` (400 en `alcance`), no la regla 4.
   - el último test suma un segundo dueño (el primero se lo da por HTTP) y entonces el segundo sí
     le quita el perfil al primero.
-- [ ] **Step 3: Nadie termina pudiendo más que antes** (en `migracion-de-perfiles.test.ts`): `la
+- [x] **Step 3: Nadie termina pudiendo más que antes** (en `migracion-de-perfiles.test.ts`): `la
   dueña migrada no puede crear a nadie en su clienta ni sin clientas` (400 por el tope; 400 por
   R1); `la dueña migrada no puede borrarse a sí misma` (400 por la regla 4); `las dos dueñas
   migradas de una misma clienta pueden borrarse entre sí` (fija lo que produce D5; DP15: si
   Fabricio decide otra cosa, cambia este test).
-- [ ] **Step 4: Caso por permiso:** `personas.asignarPerfiles` (clienta; `PATCH` de la compañera
+- [x] **Step 4: Caso por permiso:** `personas.asignarPerfiles` (clienta; `PATCH` de la compañera
   con un perfil normal del caso con `[personas.ver]`; sin el permiso el campo se descarta y los
   perfiles no cambian). Para este caso, 200 con los perfiles sin cambiar cuenta como rechazo
   (`intentar` devuelve `false` y no lanza): es lo que hace Payload con un campo sin acceso.
-- [ ] **Step 5: Correrlos y verlos fallar.**
-- [ ] **Step 6: Implementar.**
-- [ ] **Step 7: Suite completa.**
-- [ ] **Step 8: Validar cada regla rompiéndola:** cada combinación, cada condición de
+- [x] **Step 5: Correrlos y verlos fallar.**
+- [x] **Step 6: Implementar.**
+- [x] **Step 7: Suite completa.**
+- [x] **Step 8: Validar cada regla rompiéndola:** cada combinación, cada condición de
   `repartirSoloLoQueCabe` (el `exigir`, `puedeRepartir` al sumar y al quitar, el alcance, las
   clientas), el reparto partido de `administrarSoloAQuienCabe` (`cubrePersona` en vez de
   `puedeAdministrar` para un cambio de correo: falla un test de la tarea 5), `cubrePersona` en
   `defenderElAlta`, el tope (al crear y al editar, el no contar a Axs y el singular del mensaje),
   cada caso de la regla 4 (borrar, quitar perfil, quitar clienta), `comprobarDuenosDespues` (con
   el masivo), la exención del primer usuario y la del actor de sistema.
-- [ ] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): asignar perfiles y alcance, con el tope de personas y los dueños protegidos`
 
 ---
