@@ -1,9 +1,11 @@
 import type { CollectionConfig } from "payload";
+import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
-  asignarClientaDeLaEditora,
+  asignarClientaDelArchivo,
   campoClientaDelArchivo,
   impedirBorrarArchivoEnUso,
+  rechazarClientaFueraDelAlcance,
 } from "./archivosDeClienta";
 
 /**
@@ -12,8 +14,8 @@ import {
  * Las imágenes del sitio (global sitio-sabrina) son campos upload que apuntan acá;
  * la clienta las sube desde el panel.
  *
- * El aislamiento por clienta (acceso, campo `clienta` y el hook que se la asigna a la editora)
- * y la protección de borrado de un archivo en uso son los mismos que los de `videos` y viven en
+ * El aislamiento por clienta (acceso, campo `clienta` y los hooks que la asignan y la protegen) y
+ * la protección de borrado de un archivo en uso son los mismos que los de `videos` y viven en
  * archivosDeClienta.ts.
  */
 
@@ -30,9 +32,11 @@ export const Medios: CollectionConfig = {
   },
   admin: {
     useAsTitle: "textoAlternativo",
+    hidden: ocultarSinPermiso("fotos.ver"),
   },
-  access: accesoArchivosDeClienta,
+  access: accesoArchivosDeClienta("fotos"),
   hooks: {
+    beforeOperation: [rechazarClientaFueraDelAlcance],
     beforeDelete: [
       // Una foto usada en el sitio no se borra. El sitio guarda sus fotos en campos `imagen`
       // (las portadas de los reels incluidas).
@@ -41,7 +45,7 @@ export const Medios: CollectionConfig = {
         "Esta foto está en uso en el sitio. Primero hay que reemplazarla en el contenido.",
       ),
     ],
-    beforeChange: [asignarClientaDeLaEditora],
+    beforeChange: [asignarClientaDelArchivo],
   },
   fields: [
     {

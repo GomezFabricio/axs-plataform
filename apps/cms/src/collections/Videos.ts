@@ -3,11 +3,13 @@ import path from "path";
 import { APIError } from "payload";
 import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
 import { validateMimeType } from "payload/shared";
+import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
-  asignarClientaDeLaEditora,
+  asignarClientaDelArchivo,
   campoClientaDelArchivo,
   impedirBorrarArchivoEnUso,
+  rechazarClientaFueraDelAlcance,
 } from "./archivosDeClienta";
 
 /**
@@ -61,10 +63,11 @@ export const Videos: CollectionConfig = {
   },
   admin: {
     useAsTitle: "nombre",
+    hidden: ocultarSinPermiso("videos.ver"),
   },
-  access: accesoArchivosDeClienta,
+  access: accesoArchivosDeClienta("videos"),
   hooks: {
-    beforeOperation: [rechazarReemplazoConTipoNoPermitido],
+    beforeOperation: [rechazarClientaFueraDelAlcance, rechazarReemplazoConTipoNoPermitido],
     beforeDelete: [
       // Un video usado en el sitio no se borra. El sitio guarda sus videos en campos `video`.
       impedirBorrarArchivoEnUso(
@@ -72,7 +75,7 @@ export const Videos: CollectionConfig = {
         "Este video está en uso en el sitio. Primero hay que reemplazarlo en el contenido.",
       ),
     ],
-    beforeChange: [asignarClientaDeLaEditora],
+    beforeChange: [asignarClientaDelArchivo],
   },
   fields: [
     {

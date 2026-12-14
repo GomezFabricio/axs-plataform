@@ -1,4 +1,5 @@
 import type { GlobalConfig, AccessArgs, Field, FilterOptions } from "payload";
+import { ocultarSinPermiso, reglaDeGlobal } from "../permisos/acceso";
 
 /**
  * Solo archivos de la clienta dueña del sitio. Payload lo aplica en el selector y lo valida al
@@ -62,25 +63,20 @@ function validarEnlace(valor: unknown): true | string {
  *
  * Campos en camelCase español (convenciones) → columnas snake_case generadas por el adaptador.
  *
- * Access control:
- * - super_admin puede leer y actualizar siempre.
- * - tenant_editor de Sabrina (clienta con slug "sabrina") puede leer y actualizar.
- * - Otros tenant_editors (futuros) NO pueden tocar este global.
+ * Access control (permisos `sitio.ver` y `sitio.editar`, y la clienta del sitio):
+ * - Leer y editar piden el permiso y que la clienta dueña del sitio esté entre las de la persona
+ *   (quien administra todas las clientas la tiene siempre).
+ * - Una persona de otra clienta no puede tocar este global aunque tenga el permiso.
  * - El endpoint público /api/sitios/sabrina usa Local API con overrideAccess:true (por defecto
  *   en la Local API de Payload), por lo que NO se ve afectado por estas restricciones.
  *
  * DEUDA FASE 3: este global es un singleton sin field `clienta` que lo vincule a un tenant.
  * El modelo multi-tenant correcto (un global o colección por tenant) queda pendiente para Fase 3.
- * Hoy el ownership se resuelve pragmáticamente: resolving el id de la clienta "sabrina" por slug
- * y comparando con req.user.clienta. Ver D7 en decisiones.md.
+ * Hoy el ownership se resuelve pragmáticamente: resolviendo el id de la clienta "sabrina" por slug
+ * y comparándolo con las clientas de la persona. Ver D7 en decisiones.md.
  */
 
-/**
- * Resuelve si el usuario autenticado es el tenant_editor de la clienta dueña de este global.
- * La "clienta dueña" se identifica por el slug "sabrina" (constante de slug, no id numérico).
- * Devuelve true si el usuario es super_admin o el editor asignado a esa clienta.
- * Async porque necesita resolver el id del slug via Local API.
- */
+/** Slug de la clienta dueña de este global (constante de slug, no id numérico). */
 const SLUG_CLIENTA_SABRINA = "sabrina" as const;
 
 /**
@@ -98,35 +94,17 @@ async function idClientaSabrina(req: AccessArgs["req"]): Promise<number | undefi
   return resultado.docs[0]?.id;
 }
 
-async function esEditorDeSabrina({ req }: AccessArgs): Promise<boolean> {
-  const user = req.user;
-  if (!user) return false;
-  if (user.rol === "super_admin") return true;
-  if (user.rol !== "tenant_editor" || !user.clienta) return false;
-
-  const clientaSabrinaId = await idClientaSabrina(req);
-  if (clientaSabrinaId === undefined) return false;
-
-  const userClientaId =
-    typeof user.clienta === "object" && user.clienta !== null
-      ? (user.clienta as { id: number | string }).id
-      : user.clienta;
-
-  return String(userClientaId) === String(clientaSabrinaId);
-}
-
 export const SitioSabrina: GlobalConfig = {
   slug: "sitio-sabrina",
   admin: {
     group: "Contenido del sitio",
+    hidden: ocultarSinPermiso("sitio.ver"),
   },
   access: {
-    // read: panel de Payload. super_admin ve siempre; tenant_editor de Sabrina también.
     // El endpoint público /api/sitios/sabrina usa Local API con overrideAccess (default),
     // así que este bloque no afecta al endpoint público.
-    read: esEditorDeSabrina,
-    // update: solo super_admin o el tenant_editor de Sabrina.
-    update: esEditorDeSabrina,
+    read: reglaDeGlobal("sitio.ver", idClientaSabrina),
+    update: reglaDeGlobal("sitio.editar", idClientaSabrina),
   },
   fields: [
     // ─── config ──────────────────────────────────────────────────────────────

@@ -293,3 +293,52 @@ Lo que no estaba en el plan y salió al ejecutarla:
 - **El test de `campos-de-perfiles.test.ts` que fijaba que ninguna petición cambia
   `maximoDePersonas`** pasó a fijar que Axs lo fija al crear y lo cambia al editar por HTTP: esta
   tarea abre ese acceso a propósito.
+
+## DP8 y la regla 12: lo que fija la tarea 4 (2026-12-13)
+
+Decisiones del plan que usa la tarea 4, anotadas al ejecutarla, cada una con su razón:
+
+- **DP8.** La entrega del archivo (`/api/<coleccion>/file/<archivo>`) es pública aun con sesión de
+  otra clienta: `read` da `true` si `isReadingStaticFile` o si no hay usuario, y recién después
+  pregunta por `fotos.ver` o `videos.ver` con el filtro por clienta. La clienta de un archivo la
+  elige o la cambia solo quien tiene `todas` o más de una (`eligeClienta`), y siempre dentro de su
+  alcance; quien tiene una sola no la elige: el archivo queda en la suya, pida lo que pida.
+- **El rechazo de una edición con archivo va antes de que Payload borre el anterior.** En
+  Payload 3.93.0, `updateByID` corre `beforeOperation` (`operations/updateByID.js:61`) y el acceso
+  de la colección (`:95`, con su `Forbidden` en `:142-144`) antes de `generateFileData` (`:157`),
+  que no borra nada; la edición en lote hace lo mismo (`operations/update.js:74` y `:108`, y
+  recién después busca los documentos). El archivo anterior se borra en `updateDocument`
+  (`operations/utilities/update.js:91`), y el acceso de campo (`beforeValidate` de los campos,
+  `:109`), `beforeValidate` y `beforeChange` de la colección (`:137` y `:158`) y la validación de
+  los campos (`:198`) corren después. Por eso `rechazarClientaFueraDelAlcance` va en
+  `beforeOperation`, y el acceso de la colección ya filtra por clienta antes. Una sonda mostró que
+  el archivo anterior se perdía con una clienta inexistente y con un texto obligatorio vacío.
+- **Quien administra todas las clientas no puede pasar un archivo a una clienta que no existe.**
+  `rechazarClientaFueraDelAlcance` lo comprueba con una consulta (`count`, sin acceso) y responde
+  "Esa clienta no existe.". Sin eso la validación del campo la rechazaba igual, pero después de
+  borrar el archivo anterior. Es el mismo defecto que ya tenía el rol anterior; se cierra acá
+  porque es parte de la regla 12.
+- **`clienta: null` o un valor que no es un id, de quien puede elegir clienta, se rechaza** con
+  "Hay que elegir de qué clienta es este archivo.". Dejar un archivo sin clienta lo escondería de
+  todas las personas que no administran todas las clientas.
+- **La validación del campo `clienta` corre sin acceso.** Con `filterOptions`, Payload valida el
+  valor consultando `clientas` con el acceso de quien opera (`fields/validations.js:404-470`), y
+  exigiría `clientas.ver` para subir o editar cualquier archivo (el caso por permiso de
+  `fotos.subir`, con solo esa clave, daba 400). El campo lleva una `validate` que llama a la
+  validación de relaciones de Payload con `overrideAccess: true`: las opciones siguen siendo las
+  del alcance (`filterOptions`), solo cambia quién hace la consulta. Quien sube una foto no tiene
+  por qué poder listar clientas.
+- **`filterOptions` de `clienta` no restringe sin persona ni con el actor de sistema.** Las
+  llamadas internas (la carga inicial, las fábricas de los tests) crean archivos sin usuario; una
+  petición sin persona no llega a escribir porque el acceso de la colección la niega. Una persona
+  inactiva no tiene opciones (`false`) y una persona con una lista de clientas, solo esas
+  (`{ id: { in: [...] } }`, nunca `{ in: [] }`).
+- **Una persona inactiva no sube archivos ni con la API local sin reglas de acceso**
+  (`PermisoDenegado`): `asignarClientaDelArchivo` corre aunque el acceso esté saltado.
+- **Candado de la fábrica.** `tests/integracion/reglas-de-aislamiento.test.ts` llama el acceso de
+  leer, editar y borrar de cada colección que guarda datos de una clienta como una persona de una
+  sola clienta con todos los permisos de su nivel, y falla si el resultado es `true` o un filtro
+  que no nombra a su clienta. Las reglas son funciones y no se pueden leer, así que el candado las
+  ejecuta. Cada colección registrada tiene que estar en `CON_DATOS_DE_CLIENTA` o en `PENDIENTES`:
+  una colección nueva sin clasificar rompe la suite, y la tarea que mueve una colección suma una
+  línea.

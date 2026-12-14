@@ -1,0 +1,550 @@
+import type { Payload, PayloadRequest } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { Medios } from "@/collections/Medios";
+import { Videos } from "@/collections/Videos";
+import { SitioSabrina } from "@/globals/SitioSabrina";
+import { CATALOGO } from "@/permisos/catalogo";
+import { PermisoDenegado } from "@/permisos/errores";
+import type { ClavePermiso } from "@/permisos/catalogo";
+import { completarPermisos } from "@/permisos/motor";
+import {
+  crearAdministradorAxs,
+  crearClienta,
+  crearPerfil,
+  crearPersona,
+  imagenDePrueba,
+  obtenerPayloadDeTest,
+  perfilEditora,
+  subirMedio,
+  subirVideo,
+  videoDePrueba,
+} from "../soporte/fabricas";
+import type { UsuarioDeTest } from "../soporte/fabricas";
+import { pedir } from "../soporte/http";
+import { seedSabrina } from "@/seed/sabrina";
+import type { Clienta } from "@/payload-types";
+
+/**
+ * Regla 12 del diseño y la entrega de los archivos: de qué clienta es cada foto y cada video, quién
+ * puede elegirla o cambiarla, y qué ve el público. Las dos bibliotecas comparten reglas, así que
+ * las que valen para las dos corren sobre cada una. Cada rechazo comprueba que no quedó registro.
+ */
+
+const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué clienta es este archivo.";
+const MENSAJE_FUERA_DEL_ALCANCE = "Esa clienta no está entre las asignadas.";
+const MENSAJE_CLIENTA_INEXISTENTE = "Esa clienta no existe.";
+
+let payload: Payload;
+let secuencia = 0;
+
+function textoUnico(prefijo: string): string {
+  secuencia += 1;
+  return `${prefijo} ${secuencia} ${Date.now()}`;
+}
+
+/** Todos los mensajes que trae un error de Payload, también los de cada campo. */
+async function mensajesDe(respuesta: Response): Promise<string[]> {
+  const cuerpo = (await respuesta.json()) as {
+    errors?: Array<{ message?: string; data?: { errors?: Array<{ message?: string }> } }>;
+  };
+  return (cuerpo.errors ?? []).flatMap((error) => [
+    error.message ?? "",
+    ...(error.data?.errors ?? []).map((delCampo) => delCampo.message ?? ""),
+  ]);
+}
+
+function idDe(relacion: number | { id: number } | null | undefined): number | undefined {
+  return typeof relacion === "object" && relacion !== null ? relacion.id : (relacion ?? undefined);
+}
+
+/** Cada biblioteca con lo que cambia entre una y otra. */
+interface Biblioteca {
+  coleccion: "medios" | "videos";
+  etiqueta: string;
+  /** Los artículos de la etiqueta: "la foto", "una foto". */
+  el: string;
+  un: string;
+  /** Campo de texto obligatorio de la biblioteca. */
+  campoTexto: "textoAlternativo" | "nombre";
+  config: typeof Medios | typeof Videos;
+  archivo(): { nombre: string; tipo: string; contenido: Buffer };
+  subir(clienta: Clienta, texto: string): Promise<{ id: number; filename?: string | null }>;
+}
+
+const BIBLIOTECAS: Biblioteca[] = [
+  {
+    coleccion: "medios",
+    etiqueta: "foto",
+    el: "la",
+    un: "una",
+    campoTexto: "textoAlternativo",
+    config: Medios,
+    archivo: () => imagenDePrueba(),
+    subir: (clienta, texto) => subirMedio(clienta, texto),
+  },
+  {
+    coleccion: "videos",
+    etiqueta: "video",
+    el: "el",
+    un: "un",
+    campoTexto: "nombre",
+    config: Videos,
+    archivo: () => videoDePrueba(),
+    subir: (clienta, texto) => subirVideo(clienta, texto),
+  },
+];
+
+async function contarConTexto(biblioteca: Biblioteca, texto: string): Promise<number> {
+  const { totalDocs } = await payload.count({
+    collection: biblioteca.coleccion,
+    where: { [biblioteca.campoTexto]: { equals: texto } },
+    overrideAccess: true,
+  });
+  return totalDocs;
+}
+
+/** Sube un archivo por HTTP, como lo hace la persona desde el panel. */
+function subirPorHttp(
+  biblioteca: Biblioteca,
+  como: UsuarioDeTest,
+  texto: string,
+  clienta?: number,
+): Promise<Response> {
+  return pedir("POST", `/api/${biblioteca.coleccion}`, {
+    como,
+    archivo: biblioteca.archivo(),
+    campos: { [biblioteca.campoTexto]: texto, ...(clienta === undefined ? {} : { clienta }) },
+  });
+}
+
+async function guardado(biblioteca: Biblioteca, id: number) {
+  return payload.findByID({ collection: biblioteca.coleccion, id, depth: 0, overrideAccess: true });
+}
+
+/** Todas las claves de nivel clienta salvo `permiso` y las que lo requieren. */
+function todasLasDeClientaSalvo(permiso: ClavePermiso): ClavePermiso[] {
+  return CATALOGO.delNivel("clienta").filter(
+    (clave) => !completarPermisos([clave]).includes(permiso),
+  ) as ClavePermiso[];
+}
+
+describe("archivos por clienta", () => {
+  let clientaA: Clienta;
+  let clientaB: Clienta;
+  let clientaC: Clienta;
+  let conDosClientas: UsuarioDeTest;
+  let conUnaClienta: UsuarioDeTest;
+  let administradora: UsuarioDeTest;
+
+  beforeAll(async () => {
+    payload = await obtenerPayloadDeTest();
+    clientaA = await crearClienta();
+    clientaB = await crearClienta();
+    clientaC = await crearClienta();
+    const editora = await perfilEditora();
+    conDosClientas = await crearPersona({ tipo: "clienta", clientas: [clientaA, clientaB], perfiles: [editora] });
+    conUnaClienta = await crearPersona({ tipo: "clienta", clientas: [clientaA], perfiles: [editora] });
+    administradora = await crearAdministradorAxs();
+  });
+
+  describe.each(BIBLIOTECAS)("$coleccion", (biblioteca) => {
+    it(`quien trabaja para dos clientas elige de cuál es ${biblioteca.el} ${biblioteca.etiqueta} que sube`, async () => {
+      const texto = textoUnico("Elegida");
+
+      const respuesta = await subirPorHttp(biblioteca, conDosClientas, texto, clientaB.id);
+
+      expect(respuesta.status).toBe(201);
+      const { doc } = (await respuesta.json()) as { doc: { id: number } };
+      expect(idDe((await guardado(biblioteca, doc.id)).clienta)).toBe(clientaB.id);
+    });
+
+    it(`quien trabaja para dos clientas no puede subir ${biblioteca.un} ${biblioteca.etiqueta} sin decir de cuál es`, async () => {
+      const texto = textoUnico("Sin clienta");
+
+      const respuesta = await subirPorHttp(biblioteca, conDosClientas, texto);
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(MENSAJE_FALTA_CLIENTA);
+      expect(await contarConTexto(biblioteca, texto)).toBe(0);
+    });
+
+    it(`quien trabaja para dos clientas no puede subir ${biblioteca.un} ${biblioteca.etiqueta} a una tercera`, async () => {
+      const texto = textoUnico("Tercera");
+
+      const respuesta = await subirPorHttp(biblioteca, conDosClientas, texto, clientaC.id);
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(MENSAJE_FUERA_DEL_ALCANCE);
+      expect(await contarConTexto(biblioteca, texto)).toBe(0);
+    });
+
+    it(`quien administra todas las clientas tiene que decir de cuál es ${biblioteca.el} ${biblioteca.etiqueta}`, async () => {
+      const sinClienta = textoUnico("Todas sin clienta");
+      const conClienta = textoUnico("Todas con clienta");
+
+      const rechazada = await subirPorHttp(biblioteca, administradora, sinClienta);
+      const aceptada = await subirPorHttp(biblioteca, administradora, conClienta, clientaC.id);
+
+      expect(rechazada.status).toBe(400);
+      expect(await mensajesDe(rechazada)).toContain(MENSAJE_FALTA_CLIENTA);
+      expect(await contarConTexto(biblioteca, sinClienta)).toBe(0);
+      expect(aceptada.status).toBe(201);
+      const { doc } = (await aceptada.json()) as { doc: { id: number } };
+      expect(idDe((await guardado(biblioteca, doc.id)).clienta)).toBe(clientaC.id);
+    });
+
+    it(`quien trabaja para una sola clienta sube ${biblioteca.el} ${biblioteca.etiqueta} a la suya, pida lo que pida`, async () => {
+      const texto = textoUnico("Una sola");
+
+      const respuesta = await subirPorHttp(biblioteca, conUnaClienta, texto, clientaC.id);
+
+      expect(respuesta.status).toBe(201);
+      const { doc } = (await respuesta.json()) as { doc: { id: number } };
+      expect(idDe((await guardado(biblioteca, doc.id)).clienta)).toBe(clientaA.id);
+    });
+
+    it(`quien trabaja para dos clientas o para todas edita ${biblioteca.el} ${biblioteca.etiqueta} sin tener que repetir la clienta`, async () => {
+      for (const quien of [conDosClientas, administradora]) {
+        const propio = await biblioteca.subir(clientaB, textoUnico("Edición de texto"));
+        const texto = textoUnico("Texto nuevo");
+
+        const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+          como: quien,
+          json: { [biblioteca.campoTexto]: texto },
+        });
+
+        expect(respuesta.status).toBe(200);
+        const actual = await guardado(biblioteca, propio.id);
+        expect(idDe(actual.clienta)).toBe(clientaB.id);
+        expect(await contarConTexto(biblioteca, texto)).toBe(1);
+      }
+    });
+
+    it(`quien administra todas las clientas edita ${biblioteca.el} ${biblioteca.etiqueta} que quedó sin clienta`, async () => {
+      // Un archivo anterior a las clientas: la regla de elegir clienta es solo para el alta.
+      const archivo = biblioteca.archivo();
+      const huerfano = await payload.create({
+        collection: biblioteca.coleccion as "medios",
+        data: { [biblioteca.campoTexto]: textoUnico("Huérfano") } as never,
+        file: { data: archivo.contenido, mimetype: archivo.tipo, name: archivo.nombre, size: archivo.contenido.length },
+        overrideAccess: true,
+      });
+      const texto = textoUnico("Huérfano editado");
+
+      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${huerfano.id}`, {
+        como: administradora,
+        json: { [biblioteca.campoTexto]: texto },
+      });
+
+      expect(respuesta.status).toBe(200);
+      expect(await contarConTexto(biblioteca, texto)).toBe(1);
+    });
+
+    it(`quien no tiene clientas no sube ${biblioteca.un} ${biblioteca.etiqueta} ni con la API local sin reglas de acceso`, async () => {
+      const sinClientas = await crearPersona({ tipo: "clienta", perfiles: [await perfilEditora()] });
+      const texto = textoUnico("Sin clientas");
+      const archivo = biblioteca.archivo();
+
+      await expect(
+        payload.create({
+          collection: biblioteca.coleccion as "medios",
+          data: { [biblioteca.campoTexto]: texto, clienta: clientaA.id } as never,
+          file: { data: archivo.contenido, mimetype: archivo.tipo, name: archivo.nombre, size: archivo.contenido.length },
+          overrideAccess: true,
+          user: { ...sinClientas, collection: "usuarios" },
+        }),
+      ).rejects.toBeInstanceOf(PermisoDenegado);
+      expect(await contarConTexto(biblioteca, texto)).toBe(0);
+    });
+
+    it(`quien trabaja para dos clientas no puede pasar ${biblioteca.un} ${biblioteca.etiqueta} a una clienta que no tiene`, async () => {
+      const propio = await biblioteca.subir(clientaA, textoUnico("Para pasar"));
+
+      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+        como: conDosClientas,
+        json: { clienta: clientaC.id },
+      });
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(MENSAJE_FUERA_DEL_ALCANCE);
+      expect(idDe((await guardado(biblioteca, propio.id)).clienta)).toBe(clientaA.id);
+    });
+
+    it(`quien trabaja para dos clientas puede pasar ${biblioteca.un} ${biblioteca.etiqueta} a otra de las suyas`, async () => {
+      const propio = await biblioteca.subir(clientaA, textoUnico("Pasa a B"));
+
+      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+        como: conDosClientas,
+        json: { clienta: clientaB.id },
+      });
+
+      expect(respuesta.status).toBe(200);
+      expect(idDe((await guardado(biblioteca, propio.id)).clienta)).toBe(clientaB.id);
+    });
+
+    it(`quien trabaja para dos clientas no puede dejar ${biblioteca.un} ${biblioteca.etiqueta} sin clienta`, async () => {
+      const propio = await biblioteca.subir(clientaA, textoUnico("Sin dueña"));
+
+      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+        como: conDosClientas,
+        json: { clienta: null },
+      });
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(MENSAJE_FALTA_CLIENTA);
+      expect(idDe((await guardado(biblioteca, propio.id)).clienta)).toBe(clientaA.id);
+    });
+
+    it(`reemplazar el archivo de ${biblioteca.un} ${biblioteca.etiqueta} y cambiarle la clienta por una que no se tiene se rechaza sin perder el archivo publicado`, async () => {
+      const propio = await biblioteca.subir(clientaA, textoUnico("Con archivo"));
+      const antes = await guardado(biblioteca, propio.id);
+      const publicado = await pedir("GET", `/api/${biblioteca.coleccion}/file/${antes.filename}`);
+      const contenidoAntes = Buffer.from(await publicado.arrayBuffer());
+
+      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+        como: conDosClientas,
+        archivo: biblioteca.archivo(),
+        campos: { clienta: clientaC.id },
+      });
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(MENSAJE_FUERA_DEL_ALCANCE);
+      const despues = await guardado(biblioteca, propio.id);
+      expect(despues.filename).toBe(antes.filename);
+      expect(idDe(despues.clienta)).toBe(clientaA.id);
+      const sigue = await pedir("GET", `/api/${biblioteca.coleccion}/file/${antes.filename}`);
+      expect(sigue.status).toBe(200);
+      expect(Buffer.from(await sigue.arrayBuffer()).equals(contenidoAntes)).toBe(true);
+    });
+
+    it(`el mismo reemplazo hecho en lote se rechaza sin perder el archivo publicado`, async () => {
+      const propio = await biblioteca.subir(clientaA, textoUnico("Con archivo en lote"));
+      const antes = await guardado(biblioteca, propio.id);
+
+      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}?where[id][equals]=${propio.id}`, {
+        como: conDosClientas,
+        archivo: biblioteca.archivo(),
+        campos: { clienta: clientaC.id },
+      });
+
+      expect(respuesta.status).toBe(400);
+      expect((await guardado(biblioteca, propio.id)).filename).toBe(antes.filename);
+      expect(idDe((await guardado(biblioteca, propio.id)).clienta)).toBe(clientaA.id);
+      const sigue = await pedir("GET", `/api/${biblioteca.coleccion}/file/${antes.filename}`);
+      expect(sigue.status).toBe(200);
+    });
+
+    it(`quien administra todas las clientas no puede pasar ${biblioteca.un} ${biblioteca.etiqueta} a una clienta que no existe sin perder el archivo publicado`, async () => {
+      const propio = await biblioteca.subir(clientaA, textoUnico("Para la inexistente"));
+      const antes = await guardado(biblioteca, propio.id);
+
+      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+        como: administradora,
+        archivo: biblioteca.archivo(),
+        campos: { clienta: 999_999_999 },
+      });
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(MENSAJE_CLIENTA_INEXISTENTE);
+      const despues = await guardado(biblioteca, propio.id);
+      expect(despues.filename).toBe(antes.filename);
+      expect(idDe(despues.clienta)).toBe(clientaA.id);
+      const sigue = await pedir("GET", `/api/${biblioteca.coleccion}/file/${antes.filename}`);
+      expect(sigue.status).toBe(200);
+    });
+
+    it(`las opciones de clienta de ${biblioteca.un} ${biblioteca.etiqueta} son las del alcance`, async () => {
+      const campo = biblioteca.config.fields.find((f) => "name" in f && f.name === "clienta");
+      if (!campo || campo.type !== "relationship" || typeof campo.filterOptions !== "function") {
+        throw new Error("El campo clienta no tiene filterOptions");
+      }
+      const sinClientas = await crearPersona({ tipo: "clienta", perfiles: [await perfilEditora()] });
+      const opcionesDe = async (usuario?: UsuarioDeTest) =>
+        campo.filterOptions instanceof Function
+          ? campo.filterOptions({
+              id: 0,
+              blockData: {},
+              data: {},
+              siblingData: {},
+              relationTo: "clientas",
+              user: (usuario && { ...usuario, collection: "usuarios" }) as never,
+              req: { user: usuario && { ...usuario, collection: "usuarios" }, payload } as unknown as PayloadRequest,
+            })
+          : undefined;
+
+      expect(await opcionesDe(conDosClientas)).toEqual({ id: { in: [clientaA.id, clientaB.id] } });
+      expect(await opcionesDe(conUnaClienta)).toEqual({ id: { in: [clientaA.id] } });
+      expect(await opcionesDe(administradora)).toBe(true);
+      expect(await opcionesDe(sinClientas)).toBe(false);
+      // Sin persona (la carga inicial, las llamadas internas) no restringe.
+      expect(await opcionesDe()).toBe(true);
+    });
+
+    it(`solo quien tiene todas o más de una clienta puede elegir la clienta de ${biblioteca.un} ${biblioteca.etiqueta}`, async () => {
+      const campo = biblioteca.config.fields.find((f) => "name" in f && f.name === "clienta");
+      if (!campo || campo.type !== "relationship") throw new Error("Falta el campo clienta");
+      const sinClientas = await crearPersona({ tipo: "clienta", perfiles: [await perfilEditora()] });
+      const puedeElegir = async (usuario: UsuarioDeTest, operacion: "create" | "update") => {
+        const acceso = campo.access?.[operacion];
+        if (!acceso) throw new Error(`El campo clienta no tiene acceso de ${operacion}`);
+        return acceso({
+          req: { user: { ...usuario, collection: "usuarios" }, payload } as unknown as PayloadRequest,
+        } as Parameters<typeof acceso>[0]);
+      };
+
+      for (const operacion of ["create", "update"] as const) {
+        expect(await puedeElegir(conDosClientas, operacion)).toBe(true);
+        expect(await puedeElegir(administradora, operacion)).toBe(true);
+        expect(await puedeElegir(conUnaClienta, operacion)).toBe(false);
+        expect(await puedeElegir(sinClientas, operacion)).toBe(false);
+      }
+    });
+  });
+
+  it("el archivo de una foto se entrega aunque quien lo pide tenga sesión de otra clienta", async () => {
+    const otra = await crearClienta();
+    const deOtra = await crearPersona({ tipo: "clienta", clientas: [otra], perfiles: [await perfilEditora()] });
+    const foto = await subirMedio(clientaA, textoUnico("Foto de A"));
+
+    const conSesionDeOtra = await pedir("GET", `/api/medios/file/${foto.filename}`, { como: deOtra });
+    const sinSesion = await pedir("GET", `/api/medios/file/${foto.filename}`);
+
+    expect(conSesionDeOtra.status).toBe(200);
+    expect(sinSesion.status).toBe(200);
+  });
+
+  it("el archivo de un video se entrega aunque quien lo pide tenga sesión de otra clienta", async () => {
+    const otra = await crearClienta();
+    const deOtra = await crearPersona({ tipo: "clienta", clientas: [otra], perfiles: [await perfilEditora()] });
+    const video = await subirVideo(clientaA, textoUnico("Video de A"));
+
+    const conSesionDeOtra = await pedir("GET", `/api/videos/file/${video.filename}`, { como: deOtra });
+
+    expect(conSesionDeOtra.status).toBe(200);
+  });
+
+  it("la lista de fotos de una persona de otra clienta no trae las de esta", async () => {
+    const otra = await crearClienta();
+    const deOtra = await crearPersona({ tipo: "clienta", clientas: [otra], perfiles: [await perfilEditora()] });
+    const foto = await subirMedio(clientaA, textoUnico("Foto que no es de otra"));
+
+    const respuesta = await pedir("GET", "/api/medios", { como: deOtra });
+
+    expect(respuesta.status).toBe(200);
+    const { docs } = (await respuesta.json()) as { docs: Array<{ id: number }> };
+    expect(docs.map((doc) => doc.id)).not.toContain(foto.id);
+  });
+});
+
+describe("menú del panel para fotos, videos y contenido del sitio", () => {
+  let clienta: Clienta;
+
+  beforeAll(async () => {
+    payload = await obtenerPayloadDeTest();
+    clienta = await crearClienta();
+  });
+
+  const OCULTADORES = [
+    { nombre: "Fotos", permiso: "fotos.ver" as const, hidden: Medios.admin?.hidden },
+    { nombre: "Videos", permiso: "videos.ver" as const, hidden: Videos.admin?.hidden },
+    { nombre: "Contenido del sitio", permiso: "sitio.ver" as const, hidden: SitioSabrina.admin?.hidden },
+  ];
+
+  it.each(OCULTADORES)("oculta $nombre a quien no tiene $permiso y lo muestra a quien sí", async (caso) => {
+    if (typeof caso.hidden !== "function") throw new Error(`${caso.nombre} no tiene admin.hidden`);
+    const sin = await crearPersona({
+      tipo: "clienta",
+      clientas: [clienta],
+      perfiles: [await crearPerfil({ tipo: "clienta", permisos: todasLasDeClientaSalvo(caso.permiso) })],
+    });
+    const con = await crearPersona({
+      tipo: "clienta",
+      clientas: [clienta],
+      perfiles: [await crearPerfil({ tipo: "clienta", permisos: [caso.permiso] })],
+    });
+
+    expect(caso.hidden({ user: { ...sin, collection: "usuarios" } as never })).toBe(true);
+    expect(caso.hidden({ user: { ...con, collection: "usuarios" } as never })).toBe(false);
+  });
+});
+
+describe("contenido del sitio: la clienta del sitio", () => {
+  let sabrina: Clienta;
+  let otra: Clienta;
+  let deSabrina: UsuarioDeTest;
+  let deOtra: UsuarioDeTest;
+  let conSabrinaYOtra: UsuarioDeTest;
+
+  beforeAll(async () => {
+    payload = await obtenerPayloadDeTest();
+    await seedSabrina(payload);
+    const { docs } = await payload.find({
+      collection: "clientas",
+      where: { slug: { equals: "sabrina" } },
+      limit: 1,
+      overrideAccess: true,
+    });
+    sabrina = docs[0]!;
+    otra = await crearClienta();
+    const editora = await perfilEditora();
+    deSabrina = await crearPersona({ tipo: "clienta", clientas: [sabrina], perfiles: [editora] });
+    deOtra = await crearPersona({ tipo: "clienta", clientas: [otra], perfiles: [editora] });
+    conSabrinaYOtra = await crearPersona({ tipo: "clienta", clientas: [sabrina, otra], perfiles: [editora] });
+  }, 120_000);
+
+  it("quien tiene el permiso y es de la clienta del sitio lo lee y lo edita", async () => {
+    const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: deSabrina });
+    const nombre = textoUnico("Nombre del sitio");
+    const edicion = await pedir("POST", "/api/globals/sitio-sabrina", {
+      como: deSabrina,
+      json: { config: { nombre } },
+    });
+
+    expect(lectura.status).toBe(200);
+    expect(edicion.status).toBe(200);
+    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    expect(sitio.config.nombre).toBe(nombre);
+  });
+
+  it("quien tiene el permiso pero es de otra clienta no lo lee ni lo edita", async () => {
+    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+
+    const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: deOtra });
+    const edicion = await pedir("POST", "/api/globals/sitio-sabrina", {
+      como: deOtra,
+      json: { config: { nombre: textoUnico("Intruso") } },
+    });
+
+    expect(lectura.status).toBe(403);
+    expect(edicion.status).toBe(403);
+    const despues = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    expect(despues.config.nombre).toBe(antes.config.nombre);
+  });
+
+  it("quien trabaja para la clienta del sitio y para otra lo lee y lo edita", async () => {
+    const nombre = textoUnico("Nombre desde dos clientas");
+
+    const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: conSabrinaYOtra });
+    const edicion = await pedir("POST", "/api/globals/sitio-sabrina", {
+      como: conSabrinaYOtra,
+      json: { config: { nombre } },
+    });
+
+    expect(lectura.status).toBe(200);
+    expect(edicion.status).toBe(200);
+    expect((await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true })).config.nombre).toBe(nombre);
+  });
+
+  it("quien administra todas las clientas lo edita", async () => {
+    const nombre = textoUnico("Nombre desde Axs");
+    const administradora = await crearAdministradorAxs();
+
+    const edicion = await pedir("POST", "/api/globals/sitio-sabrina", {
+      como: administradora,
+      json: { config: { nombre } },
+    });
+
+    expect(edicion.status).toBe(200);
+    expect((await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true })).config.nombre).toBe(nombre);
+  });
+});

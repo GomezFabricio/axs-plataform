@@ -1,49 +1,129 @@
-import { APIError } from "payload";
+import { APIError, ValidationError } from "payload";
+import { relationship } from "payload/shared";
 import type {
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
+  CollectionBeforeOperationHook,
   CollectionConfig,
+  PayloadRequest,
   RelationshipField,
 } from "payload";
-import { accesoPorTenant } from "../access/porTenant";
+import { eligeClienta, regla } from "../permisos/acceso";
+import { esActorDeSistema } from "../permisos/actorDeSistema";
+import { PermisoDenegado } from "../permisos/errores";
+import { estaActiva, filtroDeClientas } from "../permisos/motor";
+import { resolverPersona } from "../permisos/persona";
+import type { Persona } from "../permisos/tipos";
 
 /**
  * Lo que comparten las bibliotecas de archivos de las clientas (`medios` y `videos`): a qué
  * clienta pertenece cada archivo y quién puede verlo y tocarlo. Las dos colecciones lo importan
  * de acá, así una regla de aislamiento no queda escrita dos veces.
  *
- * Modelo de permisos (ver D6 en docs/auditoria/cambios/2026-06-chore-hardening-cms-deploy/decisiones.md):
- * - read: público sin sesión, para que los sitios y los navegadores carguen los archivos
- *   (/api/<coleccion>/file/<archivo>). Con sesión, accesoPorTenant: en el panel cada editor
- *   ve solo los archivos de su clienta.
- * - create/update/delete colección: accesoPorTenant (editor solo sus archivos).
- * - field clienta: create y update restringidos a super_admin a nivel field; read oculto
- *   sin sesión. Para tenant_editor, el hook beforeChange fija clienta = req.user.clienta
- *   automáticamente en create, permitiendo subir archivos sin setear el campo manualmente
- *   (y sin poder apuntar a otra clienta).
+ * Modelo de permisos (ver D6 en docs/auditoria/cambios/2026-06-chore-hardening-cms-deploy/decisiones.md
+ * y la regla 12 del diseño de perfiles y permisos):
+ * - read: público sin sesión y para entregar el archivo (`/api/<coleccion>/file/<archivo>`, aun con
+ *   sesión de otra clienta: lo piden los sitios y los navegadores). Con sesión, en el panel, solo
+ *   los archivos de las clientas de la persona y con el permiso de ver.
+ * - create/update/delete: el permiso de la acción (`subir`, `editar`, `borrar`) y, al editar y
+ *   borrar, solo archivos de las clientas de la persona.
+ * - campo `clienta`: la elige o la cambia quien trabaja para varias clientas o para todas, siempre
+ *   dentro de su alcance. Quien trabaja para una sola no la elige: el archivo queda en la suya.
  */
 
-export const accesoArchivosDeClienta: NonNullable<CollectionConfig["access"]> = {
-  // Sin sesión: lectura pública (los archivos se muestran en el sitio de la clienta).
-  // Con sesión: tenant_editor solo ve los suyos; super_admin ve todos.
-  read: (args) => (args.req.user ? accesoPorTenant(args) : true),
-  create: accesoPorTenant,
-  update: accesoPorTenant,
-  delete: accesoPorTenant,
+const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué clienta es este archivo.";
+const MENSAJE_FUERA_DEL_ALCANCE = "Esa clienta no está entre las asignadas.";
+const MENSAJE_CLIENTA_INEXISTENTE = "Esa clienta no existe.";
+
+/** Las dos bibliotecas, que dan nombre a sus permisos (`fotos.ver`, `videos.subir`). */
+export type RecursoDeArchivos = "fotos" | "videos";
+
+export function accesoArchivosDeClienta(recurso: RecursoDeArchivos): NonNullable<CollectionConfig["access"]> {
+  const ver = regla(`${recurso}.ver`, { campoClienta: "clienta" });
+  return {
+    // Sin sesión y al entregar el archivo: lectura pública. Con sesión, solo lo propio.
+    read: (args) => (args.isReadingStaticFile || !args.req.user ? true : ver(args)),
+    create: regla(`${recurso}.subir`),
+    update: regla(`${recurso}.editar`, { campoClienta: "clienta" }),
+    delete: regla(`${recurso}.borrar`, { campoClienta: "clienta" }),
+  };
+}
+
+function errorDeClienta(req: PayloadRequest, mensaje: string): ValidationError {
+  return new ValidationError({ errors: [{ message: mensaje, path: "clienta" }], req }, req.t);
+}
+
+/** El id de una clienta, venga suelto, como texto o poblado. Lo que no es un id es `undefined`. */
+function idDeClienta(valor: unknown): number | undefined {
+  if (typeof valor === "number" && Number.isInteger(valor)) return valor;
+  if (typeof valor === "string" && /^\d+$/.test(valor)) return Number(valor);
+  if (typeof valor === "object" && valor !== null && "id" in valor) return idDeClienta(valor.id);
+  return undefined;
+}
+
+/** Elige la clienta de un archivo quien trabaja para todas o para más de una. */
+function puedeElegirClienta(persona: Persona): boolean {
+  if (!estaActiva(persona)) return false;
+  const filtro = filtroDeClientas(persona);
+  return filtro.todas || filtro.ids.length > 1;
+}
+
+/**
+ * La clienta elegida tiene que ser una de las que la persona puede elegir. Quien administra todas
+ * puede elegir cualquiera, pero tiene que existir: la validación del campo la rechazaría igual,
+ * pero al editar con un archivo nuevo llega cuando Payload ya borró el anterior.
+ */
+async function exigirClientaDelAlcance(req: PayloadRequest, persona: Persona, valor: unknown): Promise<number> {
+  const elegida = idDeClienta(valor);
+  if (elegida === undefined) throw errorDeClienta(req, MENSAJE_FALTA_CLIENTA);
+  const filtro = filtroDeClientas(persona);
+  if (!filtro.todas) {
+    if (!filtro.ids.includes(elegida)) throw errorDeClienta(req, MENSAJE_FUERA_DEL_ALCANCE);
+    return elegida;
+  }
+  const { totalDocs } = await req.payload.count({
+    collection: "clientas",
+    where: { id: { equals: elegida } },
+    overrideAccess: true,
+    req,
+  });
+  if (totalDocs === 0) throw errorDeClienta(req, MENSAJE_CLIENTA_INEXISTENTE);
+  return elegida;
+}
+
+/**
+ * Regla 12 al subir: sin persona o con el actor de sistema (la carga inicial, las llamadas
+ * internas) queda la clienta que viene. Con una sola clienta, el archivo es de esa, pida lo que
+ * pida. Con varias o con todas, hay que elegir una y dentro del alcance. Solo mira el alta: al
+ * crear, Payload escribe el archivo después de `beforeChange`, y el rechazo no deja rastros.
+ */
+export const asignarClientaDelArchivo: CollectionBeforeChangeHook = async ({ req, data, operation }) => {
+  if (operation !== "create") return data;
+  if (!req.user || esActorDeSistema(req.user)) return data;
+  const persona = await resolverPersona(req);
+  if (!persona || !estaActiva(persona)) {
+    throw new PermisoDenegado("Esta persona no tiene una clienta a la que subirle archivos.");
+  }
+  const filtro = filtroDeClientas(persona);
+  if (!filtro.todas && filtro.ids.length === 1) return { ...data, clienta: filtro.ids[0] };
+  return { ...data, clienta: await exigirClientaDelAlcance(req, persona, data["clienta"]) };
 };
 
 /**
- * Para tenant_editor: auto-asignar la clienta del usuario en create.
- * Esto permite que el editor suba archivos sin exponer el selector de clienta
- * (el field-access de clienta.create es super_admin only, así que el editor
- * no puede setearlo manualmente de todos modos).
+ * Regla 12 al editar: quien puede elegir clienta no se la puede cambiar a una que no tiene. Va en
+ * `beforeOperation` y no en `beforeChange` porque al editar con un archivo nuevo Payload borra el
+ * archivo anterior antes de `beforeValidate` (collections/operations/utilities/update.js:91) y el
+ * acceso de campo y la validación del campo corren después: un rechazo desde ahí dejaría el
+ * archivo publicado borrado. Quien trabaja para una sola clienta no pasa por acá: el acceso de
+ * campo descarta su valor. Corre en la edición por id y en la edición en lote.
  */
-export const asignarClientaDeLaEditora: CollectionBeforeChangeHook = ({ req, data, operation }) => {
-  if (operation === "create" && req.user?.rol === "tenant_editor" && req.user.clienta) {
-    const clientaId = typeof req.user.clienta === "object" ? req.user.clienta.id : req.user.clienta;
-    return { ...data, clienta: clientaId };
-  }
-  return data;
+export const rechazarClientaFueraDelAlcance: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+  if (operation !== "update" || !req.user || esActorDeSistema(req.user)) return;
+  const { data } = args as { data?: Record<string, unknown> };
+  if (!data || data["clienta"] === undefined) return;
+  const persona = await resolverPersona(req);
+  if (!persona || !puedeElegirClienta(persona)) return;
+  await exigirClientaDelAlcance(req, persona, data["clienta"]);
 };
 
 /** Campo `clienta` de un archivo. `descripcion` es la ayuda que se ve en el panel. */
@@ -55,13 +135,28 @@ export function campoClientaDelArchivo(descripcion: string): RelationshipField {
     admin: {
       description: descripcion,
     },
+    // Las opciones son las clientas de la persona (todas, para quien administra todas). Una
+    // persona sin clientas no tiene opciones: nunca `{ in: [] }`, que el adaptador descartaría.
+    // Sin persona (las llamadas internas, como la carga inicial) o con el actor de sistema no
+    // restringe: una petición sin persona no llega a escribir, el acceso de la colección lo niega.
+    filterOptions: async ({ req }) => {
+      if (!req.user || esActorDeSistema(req.user)) return true;
+      const persona = await resolverPersona(req);
+      if (!persona || !estaActiva(persona)) return false;
+      const filtro = filtroDeClientas(persona);
+      return filtro.todas ? true : { id: { in: [...filtro.ids] } };
+    },
+    // Payload valida el valor contra `filterOptions` consultando `clientas` con el acceso de la
+    // persona, y eso exigiría `clientas.ver` para subir o editar cualquier archivo. La comprobación
+    // es la misma, pero la consulta de las opciones corre sin acceso: el alcance ya lo fija
+    // `filterOptions`, y quien sube una foto no tiene por qué poder listar clientas.
+    validate: (valor, opciones) => relationship(valor, { ...opciones, overrideAccess: true }),
     access: {
       // La lectura pública no expone a qué clienta pertenece cada archivo.
       read: ({ req }) => Boolean(req.user),
-      // Solo super_admin puede setear o reasignar la clienta de un archivo.
-      // Para tenant_editor el hook beforeChange fija la clienta automáticamente en create.
-      create: ({ req }) => req.user?.rol === "super_admin",
-      update: ({ req }) => req.user?.rol === "super_admin",
+      // Quien tiene una sola clienta no elige: el hook `asignarClientaDelArchivo` fija la suya.
+      create: eligeClienta(),
+      update: eligeClienta(),
     },
   };
 }

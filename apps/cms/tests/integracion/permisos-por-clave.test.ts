@@ -1,11 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { Clienta } from "@/payload-types";
 import { CATALOGO } from "@/permisos/catalogo";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { completarPermisos } from "@/permisos/motor";
 import type { TipoDePersona } from "@/permisos/tipos";
-import { crearClienta, crearPerfil, crearPersona, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { seedSabrina } from "@/seed/sabrina";
+import {
+  crearClienta,
+  crearPerfil,
+  crearPersona,
+  imagenDePrueba,
+  obtenerPayloadDeTest,
+  subirMedio,
+  subirVideo,
+  videoDePrueba,
+} from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
@@ -40,7 +50,7 @@ async function clientaGuardada(id: number): Promise<Clienta | undefined> {
   return docs[0];
 }
 
-const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+const CASOS_DE_CLIENTAS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   "clientas.ver": {
     tipo: "clienta",
     async intentar(persona, clienta) {
@@ -86,6 +96,122 @@ const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   },
 };
 
+/** Una foto o un video de la clienta, por su texto: cuántos hay. */
+async function contarArchivos(coleccion: "medios" | "videos", campo: string, texto: string): Promise<number> {
+  const payload = await obtenerPayloadDeTest();
+  const { totalDocs } = await payload.count({
+    collection: coleccion,
+    where: { [campo]: { equals: texto } },
+    overrideAccess: true,
+  });
+  return totalDocs;
+}
+
+async function archivoGuardado(coleccion: "medios" | "videos", id: number) {
+  const payload = await obtenerPayloadDeTest();
+  const { docs } = await payload.find({
+    collection: coleccion,
+    where: { id: { equals: id } },
+    depth: 0,
+    overrideAccess: true,
+  });
+  return docs[0];
+}
+
+/** Los casos de `fotos.*` y de `videos.*`: la misma acción sobre cada biblioteca. */
+function casosDeArchivos(
+  coleccion: "medios" | "videos",
+  recurso: "fotos" | "videos",
+  campoTexto: "textoAlternativo" | "nombre",
+): Partial<Record<ClavePermiso, CasoDePermiso>> {
+  const archivo = () => (coleccion === "medios" ? imagenDePrueba() : videoDePrueba());
+  const subirDelCaso = (clienta: Clienta, texto: string) =>
+    coleccion === "medios" ? subirMedio(clienta, texto) : subirVideo(clienta, texto);
+  const ruta = `/api/${coleccion}`;
+  const ver = `${recurso}.ver` as ClavePermiso;
+  const subir = `${recurso}.subir` as ClavePermiso;
+  const editar = `${recurso}.editar` as ClavePermiso;
+  const borrar = `${recurso}.borrar` as ClavePermiso;
+  /** Tipa cada caso: una clave calculada no le da contexto a sus métodos. */
+  const caso = (definicion: CasoDePermiso): CasoDePermiso => definicion;
+  return {
+    [ver]: caso({
+      tipo: "clienta",
+      async intentar(persona, clienta) {
+        const archivoDelCaso = await subirDelCaso(clienta, "Para ver");
+        const respuesta = await pedir("GET", ruta, { como: persona });
+        const ids =
+          respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((d) => d.id) : [];
+        return resultadoDe(`GET ${ruta}`, respuesta.status, 200, ids.includes(archivoDelCaso.id));
+      },
+    }),
+    [subir]: caso({
+      tipo: "clienta",
+      async intentar(persona, clienta) {
+        const texto = `Subido ${Date.now()} ${Math.random()}`;
+        const respuesta = await pedir("POST", ruta, {
+          como: persona,
+          archivo: archivo(),
+          campos: { [campoTexto]: texto, clienta: clienta.id },
+        });
+        const cantidad = await contarArchivos(coleccion, campoTexto, texto);
+        return resultadoDe(`POST ${ruta}`, respuesta.status, 201, cantidad === 1);
+      },
+    }),
+    [editar]: caso({
+      tipo: "clienta",
+      async intentar(persona, clienta) {
+        const propio = await subirDelCaso(clienta, "Para editar");
+        const texto = `Editado ${Date.now()} ${Math.random()}`;
+        const respuesta = await pedir("PATCH", `${ruta}/${propio.id}`, { como: persona, json: { [campoTexto]: texto } });
+        const actual = (await archivoGuardado(coleccion, propio.id)) as unknown as Record<string, unknown> | undefined;
+        return resultadoDe(`PATCH ${ruta}/:id`, respuesta.status, 200, actual?.[campoTexto] === texto);
+      },
+    }),
+    [borrar]: caso({
+      tipo: "clienta",
+      async intentar(persona, clienta) {
+        // Un archivo que el sitio no usa: el borrado protegido no interviene.
+        const propio = await subirDelCaso(clienta, "Para borrar");
+        const respuesta = await pedir("DELETE", `${ruta}/${propio.id}`, { como: persona });
+        const actual = await archivoGuardado(coleccion, propio.id);
+        return resultadoDe(`DELETE ${ruta}/:id`, respuesta.status, 200, actual === undefined);
+      },
+    }),
+  };
+}
+
+const CASOS_DEL_SITIO: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "sitio.ver": {
+    tipo: "clienta",
+    usaSitio: true,
+    async intentar(persona) {
+      const respuesta = await pedir("GET", "/api/globals/sitio-sabrina", { como: persona });
+      const nombre =
+        respuesta.status === 200 ? ((await respuesta.json()) as { config?: { nombre?: string } }).config?.nombre : undefined;
+      return resultadoDe("GET /api/globals/sitio-sabrina", respuesta.status, 200, Boolean(nombre));
+    },
+  },
+  "sitio.editar": {
+    tipo: "clienta",
+    usaSitio: true,
+    async intentar(persona) {
+      const nombre = `Sitio ${Date.now()} ${Math.random()}`;
+      const respuesta = await pedir("POST", "/api/globals/sitio-sabrina", { como: persona, json: { config: { nombre } } });
+      const payload = await obtenerPayloadDeTest();
+      const sitio = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+      return resultadoDe("POST /api/globals/sitio-sabrina", respuesta.status, 200, sitio.config.nombre === nombre);
+    },
+  },
+};
+
+const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  ...CASOS_DE_CLIENTAS,
+  ...casosDeArchivos("medios", "fotos", "textoAlternativo"),
+  ...casosDeArchivos("videos", "videos", "nombre"),
+  ...CASOS_DEL_SITIO,
+};
+
 /** Claves que todavía no tienen su caso: las suman las tareas que pasan cada colección al motor. */
 const PENDIENTES: ClavePermiso[] = [
   "personas.ver",
@@ -97,16 +223,6 @@ const PENDIENTES: ClavePermiso[] = [
   "perfiles.crear",
   "perfiles.editar",
   "perfiles.borrar",
-  "fotos.ver",
-  "fotos.subir",
-  "fotos.editar",
-  "fotos.borrar",
-  "videos.ver",
-  "videos.subir",
-  "videos.editar",
-  "videos.borrar",
-  "sitio.ver",
-  "sitio.editar",
   "registro.ver",
 ];
 
@@ -137,6 +253,11 @@ async function personaDelCaso(caso: CasoDePermiso, clienta: Clienta, permisos: C
 }
 
 describe("permisos por clave", () => {
+  // Los casos de `sitio.*` usan la clienta del sitio: hace falta la carga inicial.
+  beforeAll(async () => {
+    await seedSabrina(await obtenerPayloadDeTest());
+  }, 120_000);
+
   it("cada permiso del catálogo tiene su par de tests o está pendiente", () => {
     const conCaso = Object.keys(CASOS);
     expect(conCaso.filter((clave) => PENDIENTES.includes(clave as ClavePermiso))).toEqual([]);
