@@ -77,6 +77,7 @@ export const Perfiles: CollectionConfig = {
     },
     {
       name: "descripcion",
+      label: "Descripción",
       type: "textarea",
     },
     {

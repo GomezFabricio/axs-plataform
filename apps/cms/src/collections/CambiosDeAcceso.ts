@@ -39,6 +39,7 @@ export const CambiosDeAcceso: CollectionConfig = {
   fields: [
     {
       name: "accion",
+      label: "Acción",
       type: "select",
       required: true,
       options: [
@@ -56,6 +57,7 @@ export const CambiosDeAcceso: CollectionConfig = {
     },
     {
       name: "porSistema",
+      label: "Hecho por el sistema",
       type: "checkbox",
       admin: {
         description: "El cambio lo hizo el sistema, no una persona.",
@@ -77,18 +79,22 @@ export const CambiosDeAcceso: CollectionConfig = {
     },
     {
       name: "despues",
+      label: "Después",
       type: "json",
     },
     {
       name: "correoDelAutor",
+      label: "Correo del autor",
       type: "text",
     },
     {
       name: "correoDeLaPersona",
+      label: "Correo de la persona",
       type: "text",
     },
     {
       name: "nombreDelPerfil",
+      label: "Nombre del perfil",
       type: "text",
     },
   ],
