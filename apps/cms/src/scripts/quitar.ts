@@ -15,8 +15,9 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  * cada línea está todo lo que se ve; las líneas que empiezan con `>` las escribe pnpm. Probados sobre
  * una copia de esa base (`decisiones.md`, tarea 9), salvo los comandos de los contenedores.
  *
- * 0. Detener todo, ANTES de traer el código nuevo. Si `pnpm dev` está corriendo en alguna terminal,
- *    ir a esa terminal y apretar Ctrl+C. Después, acá:
+ * 0. Detener todo, ANTES de traer el código nuevo. Si el servidor de desarrollo (`pnpm --filter @axs/cms
+ *    dev`, puerto 3001) está corriendo en alguna terminal, ir a esa terminal y apretar Ctrl+C. En la raíz
+ *    del repo no hay un script `pnpm dev`: no escribirlo. Después, acá:
  *
  *      docker compose -f compose.local.yaml stop cms sabrina
  *
@@ -30,7 +31,12 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *    renamed" o "Accept warnings", es que algo arrancó el código nuevo antes de tiempo: apretar Ctrl+C
  *    (no cambia nada) y volver a empezar por este paso.
  *
- * 1. Copia de seguridad:
+ * 1. Copia de seguridad. Hace falta que el contenedor de la base esté corriendo (`cms-postgres-1`; se ve
+ *    con `docker ps`). Si no lo está, se levanta con:
+ *
+ *      docker compose -f apps/cms/docker-compose.yml up -d
+ *
+ *    Y después:
  *
  *      docker exec cms-postgres-1 pg_dump -U axs -Fc axs_cms > ~/axs_cms-antes-de-perfiles.dump
  *
@@ -92,6 +98,10 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *    warnings"), apretar Ctrl+C: el proceso termina y la base queda como estaba (termina con código 1 en
  *    las preguntas "created or renamed" y con 0 en "Accept warnings"; las dos cosas se probaron).
  *    Quiere decir que el paso 3 no se hizo: volver al paso 2.
+ *    Si el correo no es el de nadie, escribe "No hay ninguna persona con el correo <correo>." (precedida del
+ *    WARN del correo y seguida de las líneas de error de pnpm, "ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL ... Exit
+ *    status 1") y termina con código 1 sin cambiar nada en la base (se probó: perfiles, personas y registro
+ *    quedan iguales). Se puede repetir el paso con el correo bien escrito sin riesgo.
  *
  * 5. Reconstruir los contenedores con el código nuevo:
  *
@@ -99,7 +109,8 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *      docker compose -f compose.local.yaml up -d --build sabrina
  *
  *    Cada una construye la imagen (varios minutos, muchas líneas) y termina diciendo que el
- *    contenedor arrancó ("Started"). `pnpm dev` también se puede volver a usar: ya no pregunta nada.
+ *    contenedor arrancó ("Started"). El servidor de desarrollo (`pnpm --filter @axs/cms dev`) también se puede
+ *    volver a usar: ya no pregunta nada.
  *
  * VUELTA ATRÁS, si algo salió mal en cualquier paso. Primero, detener los contenedores con la línea
  * del paso 0 (si se llegó al paso 5, están corriendo el código nuevo). Después, volver a la copia del
@@ -113,7 +124,7 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  * - Intentarlo otra vez con el código nuevo: volver al paso 2 (los contenedores ya están detenidos).
  * - Quedarse con el código de antes: volver a la rama en la que se estaba antes de este cambio
  *   (por ejemplo, `git switch develop`) y reconstruir los contenedores con las dos líneas del paso 5.
- *   Con el código de antes, la base restaurada y `pnpm dev` andan como antes.
+ *   Con el código de antes, la base restaurada y el servidor de desarrollo andan como antes.
  * ============================================================================================
  */
 
