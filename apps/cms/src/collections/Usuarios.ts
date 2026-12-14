@@ -76,6 +76,17 @@ const perfilesDelTipo: FilterOptions = ({ data }) => {
   return tipo === "axs" || tipo === "clienta" ? { tipo: { equals: tipo } } : false;
 };
 
+/**
+ * Lo que la validación de `perfiles` y `clientas` usa en lugar de su `filterOptions`: todos los
+ * documentos son opción (`() => true`), y Payload los busca por id sin acceso
+ * (fields/validations.js:404-470), así que solo comprueba que existan. No depende de quien opera:
+ * lo guardado se valida igual con cualquier sesión. Quien tiene una lista de clientas y manda una
+ * ajena recibe antes el rechazo de `repartirSoloLoQueCabe` (los hooks de la colección corren antes
+ * que la validación de los campos, collections/operations/utilities/update.js:158-198), igual exista
+ * o no esa clienta.
+ */
+const existenLosIds = { filterOptions: () => true, overrideAccess: true } as const;
+
 export const Usuarios: CollectionConfig = {
   slug: "usuarios",
   auth: true,
@@ -158,10 +169,10 @@ export const Usuarios: CollectionConfig = {
       // `filterOptions` decide lo que ofrece el panel; lo que se acepta lo deciden los hooks
       // (`validarCombinacion`, `repartirSoloLoQueCabe`). La validación no lo usa: Payload rellena en
       // el dato los campos que la edición no trae y validaría lo guardado contra quien tiene la sesión
-      // (con la del pedido de recuperar la clave, por ejemplo). Solo comprueba que los ids existan, y
-      // sin acceso, para no exigir `perfiles.ver` a quien edita un correo.
+      // (con la del pedido de recuperar la clave, por ejemplo). Valida con `existenLosIds`, que no
+      // mira a nadie: un id que no existe da 400 en el campo, antes de que lo rechace la base.
       filterOptions: perfilesDelTipo,
-      validate: (valor, opciones) => relationship(valor, { ...opciones, filterOptions: undefined, overrideAccess: true }),
+      validate: (valor, opciones) => relationship(valor, { ...opciones, ...existenLosIds }),
       access: QUIEN_ASIGNA_PERFILES,
     },
     {
@@ -186,7 +197,7 @@ export const Usuarios: CollectionConfig = {
       // Como en `perfiles`: el panel ofrece las del alcance de quien edita, y lo que se acepta lo
       // deciden los hooks (`repartirSoloLoQueCabe`: nadie da una clienta que no tiene).
       filterOptions: clientasDelAlcance,
-      validate: (valor, opciones) => relationship(valor, { ...opciones, filterOptions: undefined, overrideAccess: true }),
+      validate: (valor, opciones) => relationship(valor, { ...opciones, ...existenLosIds }),
       access: AL_CREAR_Y_AL_EDITAR,
     },
   ],

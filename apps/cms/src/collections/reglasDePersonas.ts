@@ -13,7 +13,7 @@ import { CLAVE_DUENO_AXS } from "../permisos/perfilesDuenos";
 import { idDeRelacion, perfilDesde, personaDe, resolverPersona } from "../permisos/persona";
 import type { PerfilDePersona } from "../permisos/tipos";
 import { conElCambio, errorDeCampo, pasaElTope } from "./consultasDePersonas";
-import { operacionEnCurso } from "./reglasDeDuenos";
+import { anotarAltasDelLote } from "./reglasDeDuenos";
 
 /**
  * La regla 4 y lo pendiente de cada operación viven en `reglasDeDuenos.ts`; se exportan también
@@ -450,7 +450,15 @@ export const repartirSoloLoQueCabe: CollectionBeforeChangeHook = async ({ data, 
     const nuevos = idsDe(despues["perfiles"]);
     const tocados = [...nuevos.filter((id) => !previos.includes(id)), ...previos.filter((id) => !nuevos.includes(id))];
     const clientas = [...new Set([...clientasDeAntes, ...clientasDeDespues])];
-    for (const { nombre, perfil } of await perfilesGuardados(req, tocados)) {
+    const guardados = await perfilesGuardados(req, tocados);
+    // Quien es de una clienta solo ve los perfiles de tipo clienta (DP5): uno de Axs le responde lo
+    // mismo que uno que no existe, así ninguna respuesta le dice qué perfiles de Axs hay.
+    const queVe = guardados.filter(({ perfil }) => actor.tipo !== "clienta" || perfil.tipo === "clienta");
+    const sumados = nuevos.filter((id) => !previos.includes(id));
+    if (actor.tipo === "clienta" && sumados.some((id) => !queVe.some(({ perfil }) => perfil.id === id))) {
+      throw new PermisoDenegado("Ese perfil no está entre los que se pueden asignar.");
+    }
+    for (const { nombre, perfil } of guardados) {
       if (!puedeRepartir(actor, perfil, clientas)) {
         throw new PermisoDenegado(`Solo un dueño puede dar o quitar un perfil con permisos reservados: «${nombre}».`);
       }
@@ -494,11 +502,7 @@ export const respetarElTope: CollectionBeforeChangeHook = async ({ data, operati
   const antes = operation === "update" ? ((originalDoc ?? {}) as Registro) : {};
   const sumadas = clientasQueSuman(antes, conElCambio(antes, data));
   if (sumadas.length === 0) return data;
-  const operacion = operacionEnCurso(req);
-  if (operacion?.enLote) {
-    for (const id of sumadas) operacion.clientasConAltas.add(id);
-    return data;
-  }
+  if (anotarAltasDelLote(req, sumadas)) return data;
   const error = await pasaElTope(req, sumadas, idDelDocumento(antes), 1);
   if (error) throw error;
   return data;

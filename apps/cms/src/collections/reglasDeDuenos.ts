@@ -31,7 +31,7 @@ type Registro = Record<string, unknown>;
  * pasaron todos sus documentos (`comprobarAlTerminarLaOperacion`). Lo abre `prepararLaOperacion` en
  * el `beforeOperation` de cada alta, edición y borrado; se reconoce por referencia a la petición.
  */
-export interface Operacion {
+interface Operacion {
   /** Una edición o un borrado en lote (con `where`, sin `id`). */
   enLote: boolean;
   /** Alguien dejó de tener el perfil dueño de Axs. */
@@ -44,9 +44,16 @@ export interface Operacion {
 
 const OPERACIONES = new WeakMap<PayloadRequest, Operacion>();
 
-/** Lo pendiente de la operación en curso con esta petición, si hay (lo usa `respetarElTope`). */
-export function operacionEnCurso(req: PayloadRequest): Operacion | undefined {
-  return OPERACIONES.get(req);
+/**
+ * Lo único que `respetarElTope` necesita de lo pendiente: si la operación en curso con esta petición
+ * es un lote, anota esas clientas para contarlas al terminar y responde `true`; si no, no toca nada
+ * y responde `false`. Lo pendiente en sí no sale de este módulo.
+ */
+export function anotarAltasDelLote(req: PayloadRequest, clientas: readonly number[]): boolean {
+  const operacion = OPERACIONES.get(req);
+  if (!operacion?.enLote) return false;
+  for (const id of clientas) operacion.clientasConAltas.add(id);
+  return true;
 }
 
 /** El perfil dueño de esa clave, como lo guarda la base; `undefined` si no existe (una base de `push`). */

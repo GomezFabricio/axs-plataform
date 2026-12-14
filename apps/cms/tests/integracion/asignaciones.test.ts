@@ -421,6 +421,96 @@ describe("nadie con una lista de clientas deja a una persona sin ninguna", () =>
   });
 });
 
+describe("un id que no existe", () => {
+  const INEXISTENTE = 999_999;
+
+  it("un perfil que no existe se rechaza en el campo, y no se guarda nada", async () => {
+    const dueno = await crearAdministradorAxs();
+    const persona = await deLaClienta(await clientaConLugar());
+    const antes = accesoDe(await guardada(persona));
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}`, { como: dueno, json: { perfiles: [INEXISTENTE] } });
+
+    expect(respuesta.status).toBe(400);
+    expect((await erroresDeCampo(respuesta)).map((error) => error.path)).toEqual(["perfiles"]);
+    expect(accesoDe(await guardada(persona))).toEqual(antes);
+  });
+
+  it("una clienta que no existe se rechaza en el campo, y no se guarda nada", async () => {
+    const dueno = await crearAdministradorAxs();
+    const persona = await deLaClienta(await clientaConLugar());
+    const antes = accesoDe(await guardada(persona));
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}`, {
+      como: dueno,
+      json: { clientas: [...antes.clientas, INEXISTENTE] },
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect((await erroresDeCampo(respuesta)).map((error) => error.path)).toEqual(["clientas"]);
+    expect(accesoDe(await guardada(persona))).toEqual(antes);
+  });
+
+  it("al crear, tampoco", async () => {
+    const dueno = await crearAdministradorAxs();
+    const datos = datosDeAlta({ tipo: "clienta", alcance: "asignadas", clientas: [INEXISTENTE] });
+
+    const respuesta = await pedir("POST", "/api/usuarios", { como: dueno, json: datos });
+
+    expect(respuesta.status).toBe(400);
+    expect((await erroresDeCampo(respuesta)).map((error) => error.path)).toEqual(["clientas"]);
+    expect(await personasConCorreo(datos.email)).toBe(0);
+  });
+
+  it("a quien es de una clienta, un perfil de Axs le responde igual que uno que no existe", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const editora = await crearEditora(clienta);
+    const deAxs = await crearPerfil({ tipo: "axs", permisos: ["fotos.ver"] });
+    const antes = accesoDe(await guardada(editora));
+
+    const conDeAxs = await pedir("PATCH", `/api/usuarios/${editora.id}`, {
+      como: duena,
+      json: { perfiles: [...antes.perfiles, deAxs.id] },
+    });
+    const conInexistente = await pedir("PATCH", `/api/usuarios/${editora.id}`, {
+      como: duena,
+      json: { perfiles: [...antes.perfiles, INEXISTENTE] },
+    });
+
+    expect(conDeAxs.status).toBe(403);
+    expect({ estado: conInexistente.status, cuerpo: await conInexistente.json() }).toEqual({
+      estado: conDeAxs.status,
+      cuerpo: await conDeAxs.json(),
+    });
+    expect(accesoDe(await guardada(editora))).toEqual(antes);
+  });
+
+  it("a quien tiene una lista, una clienta ajena le responde igual exista o no: primero va la regla 3", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const editora = await crearEditora(clienta);
+    const ajena = await clientaConLugar();
+    const antes = accesoDe(await guardada(editora));
+
+    const conAjena = await pedir("PATCH", `/api/usuarios/${editora.id}`, {
+      como: duena,
+      json: { clientas: [clienta.id, ajena.id] },
+    });
+    const conInexistente = await pedir("PATCH", `/api/usuarios/${editora.id}`, {
+      como: duena,
+      json: { clientas: [clienta.id, INEXISTENTE] },
+    });
+
+    expect(conAjena.status).toBe(403);
+    expect({ estado: conInexistente.status, cuerpo: await conInexistente.json() }).toEqual({
+      estado: conAjena.status,
+      cuerpo: await conAjena.json(),
+    });
+    expect(accesoDe(await guardada(editora))).toEqual(antes);
+  });
+});
+
 describe("la validación de un valor guardado no depende de quien opera", () => {
   it("una persona inactiva cambia su propio correo, aunque sus clientas no le den opciones", async () => {
     const inactiva = await deLaClienta(await clientaConLugar());

@@ -691,7 +691,8 @@ Decidido tras la revisión de la tarea 7, cada punto con su razón:
   correos existen (lo que cerró la tarea 5), y una persona inactiva con sesión no podía recuperar la
   suya. Ahora `filterOptions` de `clientas` y de `perfiles` decide solo lo que ofrece el panel; la
   `validate` de los dos campos lo deja afuera (`filterOptions: undefined`) y solo comprueba, sin
-  acceso, que los ids existan. Lo que se acepta lo deciden los hooks: `repartirSoloLoQueCabe` (nadie
+  acceso, que los ids existan. *(Eso último no era cierto: sin `filterOptions`, la validación de
+  Payload solo mira la forma del id; corregido en la entrada "Un id que no existe", más abajo.)* Lo que se acepta lo deciden los hooks: `repartirSoloLoQueCabe` (nadie
   da una clienta que no tiene) y `validarCombinacion` (un perfil de otro tipo). Lo fijan
   `personas.test.ts` (pedir recuperar la clave para alguien de otra clienta y para la propia cuenta
   inactiva) y `asignaciones.test.ts`.
@@ -715,3 +716,34 @@ Decidido tras la revisión de la tarea 7, cada punto con su razón:
   alta con la misma petición pasa por las reglas 3 y 10 (lo fija `primer-registro-dos-altas.test.ts`).
 - Las dos exenciones que ningún test nota (el primer usuario en el tope, inalcanzable; el actor de
   sistema en el reparto, redundante) quedan, con un comentario que lo dice.
+
+## Un id que no existe, y lo pendiente de cada operación queda privado (2026-12-14)
+
+Decidido tras la segunda revisión de la tarea 7:
+
+- **Un id que no existe vuelve a rechazarse en el campo, con 400.** Con `filterOptions: undefined`,
+  la validación de relaciones de Payload solo mira la forma del id (`fields/validations.js:569-621`):
+  la consulta que buscaba los ids no corría. Un perfil que no existe pasaba los hooks
+  (`perfilesGuardados` descarta lo que no encuentra) y una clienta que no existe también, para quien
+  tiene `todas` (`clientaGuardada` da `undefined` y el tope la saltea). Los frenaba la clave foránea de
+  `usuarios_rels`, y la respuesta era 500 (lo fijaron tres tests antes del arreglo: `expected 500 to be
+  400`). No se guardaba nada: la transacción se deshacía. Ahora la `validate` de `perfiles` y de
+  `clientas` usa `existenLosIds` (`Usuarios.ts`): `filterOptions: () => true` y `overrideAccess: true`.
+  Payload busca los ids sin acceso y sin filtro (`fields/validations.js:404-470`), así que comprueba
+  que existan sin mirar a quien opera: lo de la entrada anterior sigue valiendo (pedir recuperar la
+  clave responde igual para alguien de otra clienta y para una persona inactiva con sesión).
+- **Un id que no existe no le dice nada a quien no lo puede saber.** Quien tiene una lista de clientas
+  y manda una ajena recibe antes el 403 de `repartirSoloLoQueCabe` ("Nadie da una clienta que no
+  tiene."), exista o no: los hooks de la colección corren antes que la validación de los campos
+  (`collections/operations/utilities/update.js:158-198`). Quien recibe el 400 por una clienta que no
+  existe tiene alcance `todas`, y puede listar todas las clientas. Con los perfiles pasaba algo
+  parecido: quien es de una clienta solo ve los de tipo clienta (DP5), y un perfil de Axs le respondía
+  400 con su nombre (`validarCombinacion`) mientras que uno que no existe daba otro 400. Ahora
+  `repartirSoloLoQueCabe`, a quien es de una clienta, le rechaza con el mismo 403 ("Ese perfil no está
+  entre los que se pueden asignar.") un perfil que suma y que no ve, exista o no. Quien es de Axs ve los
+  perfiles de los dos tipos, y para él un id que no existe da el 400 del campo. Lo fija
+  `asignaciones.test.ts`.
+- **Lo pendiente de cada operación no sale de `reglasDeDuenos.ts`.** `Operacion` y su `WeakMap` vuelven a
+  ser privados; `respetarElTope` usa `anotarAltasDelLote(req, clientas)`, que solo anota las altas de un
+  lote y dice si lo era. Ningún otro módulo puede marcar un lote ni borrar lo anotado.
+

@@ -18,7 +18,7 @@ export function conElCambio(antes: Registro, data: Registro): Registro {
   return resultado;
 }
 
-/** Una clienta guardada; `undefined` si no existe (la validación del campo rechaza ese id después). */
+/** Una clienta guardada; `undefined` si no existe (la validación del campo `clientas` rechaza ese id después, con 400). */
 export async function clientaGuardada(
   req: PayloadRequest,
   id: number,
