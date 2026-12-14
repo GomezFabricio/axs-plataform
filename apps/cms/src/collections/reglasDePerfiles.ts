@@ -78,15 +78,18 @@ async function cargarPerfil(req: PayloadRequest, id: number | string): Promise<R
 
 /**
  * Antes de que se valide el select: suma lo que cada permiso requiere y descarta lo que el código
- * ya no tiene. Un protegido no guarda una lista: tiene todo lo de su tipo.
+ * ya no tiene. Un protegido no guarda una lista: tiene todo lo de su tipo. Una `clave` vacía es lo
+ * mismo que ninguna: el adaptador de Postgres guardaría el texto vacío, y el segundo perfil sin clave
+ * chocaría con el índice único.
  */
 export const completarPermisosDelPerfil: CollectionBeforeValidateHook = ({ data, originalDoc }) => {
   if (!data) return data;
-  if (data["protegido"] === true || (data["protegido"] === undefined && originalDoc?.["protegido"] === true)) {
-    return { ...data, permisos: [] };
+  const sinClaveVacia = data["clave"] === "" ? { ...data, clave: null } : data;
+  if (sinClaveVacia["protegido"] === true || (sinClaveVacia["protegido"] === undefined && originalDoc?.["protegido"] === true)) {
+    return { ...sinClaveVacia, permisos: [] };
   }
-  if (!Array.isArray(data["permisos"])) return data;
-  return { ...data, permisos: completarPermisos(clavesDe(data["permisos"])) };
+  if (!Array.isArray(sinClaveVacia["permisos"])) return sinClaveVacia;
+  return { ...sinClaveVacia, permisos: completarPermisos(clavesDe(sinClaveVacia["permisos"])) };
 };
 
 /** Un perfil de tipo `clienta` solo admite permisos de nivel `clienta` (diseño, sección 4). */
@@ -191,10 +194,10 @@ function exigirCamposDelCodigo(operation: string, data: Registro, guardado: Regi
  */
 export const quienCambiaPerfiles: { cambio: CollectionBeforeChangeHook; borrado: CollectionBeforeDeleteHook } = {
   cambio: async ({ data, operation, originalDoc, req }) => {
-    // El actor de sistema pasa, y es a propósito aunque hoy no cambie nada: su persona es dueña de
-    // Axs con todos los permisos y ningún perfil con id, así que los pasos de abajo lo dejarían pasar
-    // igual. Está dicho acá, y no solo implícito en el motor, para que un cambio futuro de
-    // `PERSONA_DE_SISTEMA` no le ponga trabas a la carga inicial ni a los comandos de servidor.
+    // El actor de sistema pasa antes de todo, y esta salida hace falta: es lo que deja a las
+    // migraciones, la carga inicial y el comando de adopción crear y cambiar perfiles protegidos y
+    // con `clave`, que `exigirCamposDelCodigo` le niega a cualquier persona. Lo fija el test "el
+    // actor de sistema, que opera la carga inicial, sí los cambia".
     if (esActorDeSistema(req.user)) return data;
     const guardado = operation === "update" ? ((originalDoc ?? {}) as Registro) : null;
     exigirCamposDelCodigo(operation, data as Registro, guardado);
@@ -210,7 +213,7 @@ export const quienCambiaPerfiles: { cambio: CollectionBeforeChangeHook; borrado:
     return data;
   },
   borrado: async ({ id, req }) => {
-    // Misma salida deliberada que en `cambio`.
+    // Misma salida que en `cambio`: el actor de sistema borra perfiles sin pasar por las reglas.
     if (esActorDeSistema(req.user)) return;
     const persona = await quienOpera(req);
     await exigir(req, "perfiles.borrar");

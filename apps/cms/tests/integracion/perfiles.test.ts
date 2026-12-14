@@ -556,6 +556,21 @@ describe("perfiles", () => {
           );
         });
 
+        it("una clave vacía al crear es lo mismo que ninguna: se guarda sin clave", async () => {
+          const { gestor } = await crearGestorDePerfiles();
+
+          // Dos perfiles con `clave: ""`: si se guardara el texto vacío, el segundo chocaría con el
+          // índice único de `clave`.
+          for (let vez = 0; vez < 2; vez += 1) {
+            const creado = await payload.create({
+              collection: "perfiles",
+              data: { nombre: nombreNuevo(), tipo: "axs", permisos: ["fotos.ver"], clave: "" },
+              ...sinReglas(gestor),
+            });
+            expect((await guardado(creado.id))?.clave ?? null).toBeNull();
+          }
+        });
+
         it("volver a mandar los mismos valores no cambia nada y se acepta", async () => {
           const { gestor } = await crearGestorDePerfiles();
           const normal = await crearPerfil({ tipo: "axs", permisos: ["fotos.subir"] });

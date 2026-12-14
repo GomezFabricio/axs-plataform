@@ -571,9 +571,10 @@ comprobación por horas se puede burlar: quien llama controla el dato y puede le
   con las claves que trae el dato: Payload completa lo que falta con el valor guardado, y volver a
   mandarlo igual no cambia nada. Un tipo que no se puede leer (ni `axs` ni `clienta`) también se
   rechaza en el hook, para que la guarda no dependa de la validación que corre después.
-- **La exención del actor de sistema en `quienCambiaPerfiles` es deliberada** aunque hoy no cambie
-  nada (su persona es dueña con todos los permisos y sin perfiles con `id`): lo deja dicho en el
-  código y protege de un cambio futuro de `PERSONA_DE_SISTEMA`.
+- **La exención del actor de sistema en `quienCambiaPerfiles` hace falta.** Es lo que deja a las
+  migraciones, la carga inicial y el comando de adopción crear y cambiar perfiles protegidos y con
+  `clave`: sin ella, `exigirCamposDelCodigo` se los negaría. La fija el test "el actor de sistema,
+  que opera la carga inicial, sí los cambia".
 - **Un solo lector de perfiles guardados.** `perfilDesde` de `permisos/persona.ts` (ahora exportado,
   sin cambiar ninguna firma exportada) lo usan la puerta y los hooks de `perfiles`: no pueden ver
   datos distintos del mismo perfil.
