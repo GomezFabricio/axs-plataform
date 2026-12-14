@@ -60,8 +60,12 @@ function esPerfilPoblado(valor: unknown): valor is Registro {
   return esRegistro(valor) && "tipo" in valor && "permisos" in valor;
 }
 
-/** Un perfil de un tipo que no existe no da nada: se descarta. */
-function perfilDesde(perfil: Registro): PerfilDePersona | undefined {
+/**
+ * Un perfil guardado, como lo ve el motor. Es el único lector: la puerta y los hooks de `perfiles`
+ * lo usan, así no pueden ver datos distintos del mismo perfil. Un perfil de un tipo que no existe no
+ * da nada: se descarta (`undefined`).
+ */
+export function perfilDesde(perfil: Registro): PerfilDePersona | undefined {
   if (!esTipo(perfil["tipo"])) return undefined;
   return Object.freeze({
     id: typeof perfil["id"] === "number" ? perfil["id"] : null,

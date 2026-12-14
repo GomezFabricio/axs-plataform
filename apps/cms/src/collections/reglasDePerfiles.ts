@@ -10,8 +10,8 @@ import { esActorDeSistema } from "../permisos/actorDeSistema";
 import { CATALOGO } from "../permisos/catalogo";
 import { PermisoDenegado } from "../permisos/errores";
 import { completarPermisos, esDuenoDeAxs, reservadosDelPerfil, tieneReservados } from "../permisos/motor";
-import { resolverPersona } from "../permisos/persona";
-import type { PerfilDePersona, Persona, TipoDePersona } from "../permisos/tipos";
+import { perfilDesde, resolverPersona } from "../permisos/persona";
+import type { PerfilDePersona, Persona } from "../permisos/tipos";
 
 /**
  * Los hooks de `perfiles`: las reglas que comparan el antes y el después de un cambio sobre un
@@ -28,8 +28,8 @@ import type { PerfilDePersona, Persona, TipoDePersona } from "../permisos/tipos"
  *   Los dos van antes de la validación de los campos (la de `beforeChange` de los campos), así que
  *   `beforeValidate` sirve para completar los permisos antes de que se valide el select. El acceso
  *   de campo (`protegido`, `clave`, `tipo`) corre antes que los dos, en `beforeValidate` de los
- *   campos, y con `overrideAccess` no corre: por eso las reglas miran el resultado y no confían en
- *   que esos campos no lleguen.
+ *   campos, y con `overrideAccess` no corre: por eso las reglas miran el resultado y
+ *   `quienCambiaPerfiles` rechaza que alguien cambie `protegido`, `clave` o `tipo`.
  * - `beforeDelete` corre por cada documento, en el borrado por id
  *   (collections/operations/deleteByID.js:68-79) y en el borrado en lote
  *   (collections/operations/delete.js:105-115), siempre después de la regla de acceso y sin el
@@ -48,24 +48,13 @@ import type { PerfilDePersona, Persona, TipoDePersona } from "../permisos/tipos"
 type Registro = Record<string, unknown>;
 
 const MENSAJE_PROTEGIDO = "Este perfil está protegido: no se puede editar ni borrar.";
-
-function esTipo(valor: unknown): valor is TipoDePersona {
-  return valor === "axs" || valor === "clienta";
-}
+const MENSAJE_PROTEGIDO_FIJO = "Solo una migración fija si un perfil está protegido.";
+const MENSAJE_CLAVE_FIJA = "La clave de un perfil protegido solo la fija una migración.";
+const MENSAJE_TIPO_FIJO = "El tipo de un perfil no cambia después de crearlo.";
+const MENSAJE_TIPO_ILEGIBLE = "El tipo del perfil tiene que ser axs o clienta.";
 
 function clavesDe(valor: unknown): string[] {
   return Array.isArray(valor) ? valor.filter((clave): clave is string => typeof clave === "string") : [];
-}
-
-/** El perfil como lo ve el motor: lo guardado, o lo que quedaría tras un cambio. */
-function comoPerfilDePersona(perfil: Registro): PerfilDePersona | null {
-  if (!esTipo(perfil["tipo"])) return null;
-  return {
-    id: typeof perfil["id"] === "number" ? perfil["id"] : null,
-    tipo: perfil["tipo"],
-    clave: typeof perfil["clave"] === "string" ? perfil["clave"] : null,
-    permisos: clavesDe(perfil["permisos"]),
-  };
 }
 
 /** El perfil que quedaría: lo guardado con lo que trae el cambio encima. Lo que no viene, no cambia. */
@@ -145,8 +134,12 @@ function tieneElPerfil(persona: Persona, id: unknown): boolean {
  * Regla 3 sobre los perfiles: un perfil con permisos reservados, antes o después del cambio, lo
  * toca solo el dueño de Axs. Compara los dos y nombra los reservados de ambos, ordenados.
  */
-function exigirDuenoSiHayReservados(persona: Persona, antes: PerfilDePersona | null, despues: PerfilDePersona | null): void {
-  const perfiles = [antes, despues].filter((perfil): perfil is PerfilDePersona => perfil !== null);
+function exigirDuenoSiHayReservados(
+  persona: Persona,
+  antes: PerfilDePersona | undefined,
+  despues: PerfilDePersona | undefined,
+): void {
+  const perfiles = [antes, despues].filter((perfil): perfil is PerfilDePersona => perfil !== undefined);
   if (!perfiles.some((perfil) => tieneReservados(perfil))) return;
   if (esDuenoDeAxs(persona)) return;
   const claves = [...new Set(perfiles.flatMap((perfil) => reservadosDelPerfil(perfil)))].sort();
@@ -162,32 +155,70 @@ async function quienOpera(req: PayloadRequest): Promise<Persona> {
   return persona;
 }
 
+/** Un valor vacío cuenta como ausente: `null`, `undefined` y el texto vacío son lo mismo. */
+function conValor(valor: unknown): unknown {
+  return valor === undefined || valor === null || valor === "" ? null : valor;
+}
+
 /**
- * Quién cambia perfiles (regla 3 y la traba de DP17). En este orden: el actor de sistema pasa; sin
- * persona, rechazo; hace falta el permiso de la operación (también con `overrideAccess`); nadie edita
- * ni borra un perfil que tiene; y un perfil con reservados, antes o después, solo lo toca el dueño
- * de Axs. Quién es "quien lo tiene" sale del perfil guardado, nunca del dato del cambio.
+ * Lo que solo pone el código: que un perfil sea protegido y su `clave` los fija una migración
+ * (diseño, sección 4), y el `tipo` no cambia después del alta (DP7). El acceso de campo ya lo
+ * impide por HTTP, pero con `overrideAccess` no corre, así que se comprueba acá. Al crear no se
+ * admite ninguno de los dos; al editar se compara con lo guardado, no con las claves que trae el
+ * dato: Payload completa lo que falta con el valor guardado, y volver a mandarlo igual no cambia nada.
+ */
+function exigirCamposDelCodigo(operation: string, data: Registro, guardado: Registro | null): void {
+  const cambiaProtegido = guardado
+    ? data["protegido"] !== undefined && (data["protegido"] === true) !== (guardado["protegido"] === true)
+    : data["protegido"] === true;
+  if (cambiaProtegido) throw new PermisoDenegado(MENSAJE_PROTEGIDO_FIJO);
+
+  const clave = conValor(data["clave"]);
+  const cambiaClave = guardado ? data["clave"] !== undefined && clave !== conValor(guardado["clave"]) : clave !== null;
+  if (cambiaClave) throw new PermisoDenegado(MENSAJE_CLAVE_FIJA);
+
+  if (operation === "update" && data["tipo"] !== undefined && data["tipo"] !== guardado?.["tipo"]) {
+    throw new PermisoDenegado(MENSAJE_TIPO_FIJO);
+  }
+}
+
+/**
+ * Quién cambia perfiles (regla 3 y la traba de DP17). En este orden: el actor de sistema pasa; lo
+ * que solo pone el código no lo pone nadie más; sin persona, rechazo; hace falta el permiso de la
+ * operación (también con `overrideAccess`); un tipo ilegible se rechaza; nadie edita ni borra un
+ * perfil que tiene; y un perfil con reservados, antes o después, solo lo toca el dueño de Axs.
+ * Quién es "quien lo tiene" sale del perfil guardado, nunca del dato del cambio.
  */
 export const quienCambiaPerfiles: { cambio: CollectionBeforeChangeHook; borrado: CollectionBeforeDeleteHook } = {
   cambio: async ({ data, operation, originalDoc, req }) => {
+    // El actor de sistema pasa, y es a propósito aunque hoy no cambie nada: su persona es dueña de
+    // Axs con todos los permisos y ningún perfil con id, así que los pasos de abajo lo dejarían pasar
+    // igual. Está dicho acá, y no solo implícito en el motor, para que un cambio futuro de
+    // `PERSONA_DE_SISTEMA` no le ponga trabas a la carga inicial ni a los comandos de servidor.
     if (esActorDeSistema(req.user)) return data;
+    const guardado = operation === "update" ? ((originalDoc ?? {}) as Registro) : null;
+    exigirCamposDelCodigo(operation, data as Registro, guardado);
+
     const persona = await quienOpera(req);
     await exigir(req, operation === "create" ? "perfiles.crear" : "perfiles.editar");
 
-    const guardado = operation === "update" ? ((originalDoc ?? {}) as Registro) : null;
+    const despues = perfilDesde(conElCambio(guardado ?? {}, data as Registro));
+    if (!despues) throw new PermisoDenegado(MENSAJE_TIPO_ILEGIBLE);
     if (guardado && tieneElPerfil(persona, guardado["id"])) throw new PermisoDenegado("Nadie puede editar ni borrar un perfil que tiene.");
 
-    const despues = conElCambio(guardado ?? {}, data as Registro);
-    exigirDuenoSiHayReservados(persona, guardado && comoPerfilDePersona(guardado), comoPerfilDePersona(despues));
+    exigirDuenoSiHayReservados(persona, guardado ? perfilDesde(guardado) : undefined, despues);
     return data;
   },
   borrado: async ({ id, req }) => {
+    // Misma salida deliberada que en `cambio`.
     if (esActorDeSistema(req.user)) return;
     const persona = await quienOpera(req);
     await exigir(req, "perfiles.borrar");
 
     const guardado = await cargarPerfil(req, id);
+    const antes = perfilDesde(guardado);
+    if (!antes) throw new PermisoDenegado(MENSAJE_TIPO_ILEGIBLE);
     if (tieneElPerfil(persona, guardado["id"])) throw new PermisoDenegado("Nadie puede editar ni borrar un perfil que tiene.");
-    exigirDuenoSiHayReservados(persona, comoPerfilDePersona(guardado), null);
+    exigirDuenoSiHayReservados(persona, antes, undefined);
   },
 };

@@ -2,6 +2,7 @@ import { Forbidden } from "payload";
 import type { Access, Payload, PayloadRequest } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Perfiles } from "@/collections/Perfiles";
+import { quienCambiaPerfiles } from "@/collections/reglasDePerfiles";
 import type { Perfil } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import {
@@ -32,6 +33,10 @@ const MENSAJE_PROTEGIDO = "Este perfil está protegido: no se puede editar ni bo
 const MENSAJE_PROPIO = "Nadie puede editar ni borrar un perfil que tiene.";
 const MENSAJE_SIN_SESION = "Sin sesión no se cambian perfiles.";
 const MENSAJE_SIN_PERMISO = 'Hace falta el permiso "perfiles.crear".';
+const MENSAJE_PROTEGIDO_FIJO = "Solo una migración fija si un perfil está protegido.";
+const MENSAJE_CLAVE_FIJA = "La clave de un perfil protegido solo la fija una migración.";
+const MENSAJE_TIPO_FIJO = "El tipo de un perfil no cambia después de crearlo.";
+const MENSAJE_TIPO_ILEGIBLE = "El tipo del perfil tiene que ser axs o clienta.";
 const MENSAJE_RESERVADOS = "Solo el dueño de Axs crea, edita o borra un perfil con permisos reservados";
 
 let payload: Payload;
@@ -79,6 +84,16 @@ function accesoDePerfiles(accion: "read" | "create" | "update" | "delete"): Acce
   const acceso = Perfiles.access?.[accion];
   if (!acceso) throw new Error(`Perfiles no tiene regla de ${accion}`);
   return acceso;
+}
+
+/** La llamada se rechaza como `Forbidden` y con ese mensaje: la clase y el texto, los dos. */
+async function debeRechazar(intento: Promise<unknown>, mensaje: string): Promise<void> {
+  const error = await intento.then(
+    () => undefined,
+    (causa: unknown) => causa,
+  );
+  expect(error, "la llamada tendría que haberse rechazado").toBeInstanceOf(Forbidden);
+  expect((error as Error).message).toContain(mensaje);
 }
 
 /** La respuesta de Payload a un dato inválido: el mensaje y el campo de cada error. */
@@ -152,6 +167,7 @@ describe("perfiles", () => {
       const { doc } = (await creado.json()) as { doc: Perfil };
       expect(doc.protegido).toBe(false);
       expect(doc.clave ?? null).toBeNull();
+      expect(doc.permisos).toEqual(["fotos.ver"]);
 
       const editado = await pedir("PATCH", `/api/perfiles/${doc.id}`, {
         como: dueno,
@@ -161,6 +177,8 @@ describe("perfiles", () => {
       const actual = await guardado(doc.id);
       expect(actual?.protegido).toBe(false);
       expect(actual?.clave ?? null).toBeNull();
+      // Con `protegido` fuera del dato, el perfil conserva su lista: nada la vació.
+      expect(actual?.permisos).toEqual(["fotos.ver"]);
     });
 
     it("el tipo de un perfil no cambia al editarlo", async () => {
@@ -278,14 +296,12 @@ describe("perfiles", () => {
         const { gestor } = await crearGestorDePerfiles();
         const propio = await crearPerfil({ tipo: "axs", permisos: ["fotos.subir"] });
 
-        await expect(
-          payload.update({
+        await debeRechazar(payload.update({
             collection: "perfiles",
             id: propio.id,
             data: { permisos: ["fotos.subir", "clientas.borrar"] },
             ...sinReglas(gestor),
-          }),
-        ).rejects.toThrow(MENSAJE_RESERVADOS);
+          }), MENSAJE_RESERVADOS);
 
         expect((await guardado(propio.id))?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
       });
@@ -294,9 +310,7 @@ describe("perfiles", () => {
         const { gestor } = await crearGestorDePerfiles();
         const conReservado = await crearPerfil({ tipo: "axs", permisos: ["clientas.borrar"] });
 
-        await expect(
-          payload.update({ collection: "perfiles", id: conReservado.id, data: { descripcion: "x" }, ...sinReglas(gestor) }),
-        ).rejects.toThrow(MENSAJE_RESERVADOS);
+        await debeRechazar(payload.update({ collection: "perfiles", id: conReservado.id, data: { descripcion: "x" }, ...sinReglas(gestor) }), MENSAJE_RESERVADOS);
 
         expect((await guardado(conReservado.id))?.descripcion ?? null).toBeNull();
       });
@@ -305,31 +319,15 @@ describe("perfiles", () => {
         const { gestor } = await crearGestorDePerfiles();
         const conReservado = await crearPerfil({ tipo: "axs", permisos: ["clientas.borrar"] });
 
-        await expect(
-          payload.update({ collection: "perfiles", id: conReservado.id, data: { permisos: ["fotos.ver"] }, ...sinReglas(gestor) }),
-        ).rejects.toThrow(MENSAJE_RESERVADOS);
+        await debeRechazar(payload.update({ collection: "perfiles", id: conReservado.id, data: { permisos: ["fotos.ver"] }, ...sinReglas(gestor) }), MENSAJE_RESERVADOS);
 
         expect((await guardado(conReservado.id))?.permisos).toEqual(["clientas.borrar", "clientas.ver"]);
-      });
-
-      it("el perfil que se vuelve reservado con el cambio, aunque antes no lo fuera", async () => {
-        const { gestor } = await crearGestorDePerfiles();
-        const normal = await crearPerfil({ tipo: "axs", permisos: ["fotos.ver"] });
-
-        // `clave` de un perfil dueño: el cambio lo vuelve dueño, y los dueños cuentan siempre.
-        await expect(
-          payload.update({ collection: "perfiles", id: normal.id, data: { clave: "duenoAxs" }, ...sinReglas(gestor) }),
-        ).rejects.toThrow(MENSAJE_RESERVADOS);
-
-        expect((await guardado(normal.id))?.clave ?? null).toBeNull();
       });
 
       it("editar un perfil que se tiene", async () => {
         const { gestor, perfilNormal } = await crearGestorDePerfiles();
 
-        await expect(
-          payload.update({ collection: "perfiles", id: perfilNormal.id, data: { descripcion: "x" }, ...sinReglas(gestor) }),
-        ).rejects.toThrow(MENSAJE_PROPIO);
+        await debeRechazar(payload.update({ collection: "perfiles", id: perfilNormal.id, data: { descripcion: "x" }, ...sinReglas(gestor) }), MENSAJE_PROPIO);
 
         expect((await guardado(perfilNormal.id))?.descripcion ?? null).toBeNull();
       });
@@ -337,9 +335,7 @@ describe("perfiles", () => {
       it("borrar un perfil que se tiene", async () => {
         const { gestor, perfilNormal } = await crearGestorDePerfiles();
 
-        await expect(payload.delete({ collection: "perfiles", id: perfilNormal.id, ...sinReglas(gestor) })).rejects.toThrow(
-          MENSAJE_PROPIO,
-        );
+        await debeRechazar(payload.delete({ collection: "perfiles", id: perfilNormal.id, ...sinReglas(gestor) }), MENSAJE_PROPIO);
 
         expect(await guardado(perfilNormal.id)).toBeDefined();
       });
@@ -348,9 +344,7 @@ describe("perfiles", () => {
         const { gestor } = await crearGestorDePerfiles();
         const conReservado = await crearPerfil({ tipo: "axs", permisos: ["clientas.borrar"] });
 
-        await expect(payload.delete({ collection: "perfiles", id: conReservado.id, ...sinReglas(gestor) })).rejects.toThrow(
-          MENSAJE_RESERVADOS,
-        );
+        await debeRechazar(payload.delete({ collection: "perfiles", id: conReservado.id, ...sinReglas(gestor) }), MENSAJE_RESERVADOS);
 
         expect(await guardado(conReservado.id)).toBeDefined();
       });
@@ -359,13 +353,11 @@ describe("perfiles", () => {
         const { gestor } = await crearGestorDePerfiles();
         const nombre = nombreNuevo();
 
-        await expect(
-          payload.create({
+        await debeRechazar(payload.create({
             collection: "perfiles",
             data: { nombre, tipo: "axs", permisos: ["perfiles.borrar"] },
             ...sinReglas(gestor),
-          }),
-        ).rejects.toThrow(MENSAJE_RESERVADOS);
+          }), MENSAJE_RESERVADOS);
 
         expect(await cuantosConNombre(nombre)).toBe(0);
       });
@@ -392,8 +384,7 @@ describe("perfiles", () => {
           ...sinReglas(editora),
         });
 
-        await expect(intento).rejects.toBeInstanceOf(Forbidden);
-        await expect(intento).rejects.toThrow(MENSAJE_SIN_PERMISO);
+        await debeRechazar(intento, MENSAJE_SIN_PERMISO);
         expect(await cuantosConNombre(nombre)).toBe(0);
       });
 
@@ -401,15 +392,9 @@ describe("perfiles", () => {
         const perfil = await crearPerfil({ tipo: "axs", permisos: ["fotos.ver"] });
         const nombre = nombreNuevo();
 
-        await expect(
-          payload.create({ collection: "perfiles", data: { nombre, tipo: "axs", permisos: [] }, overrideAccess: true }),
-        ).rejects.toThrow(MENSAJE_SIN_SESION);
-        await expect(
-          payload.update({ collection: "perfiles", id: perfil.id, data: { descripcion: "x" }, overrideAccess: true }),
-        ).rejects.toThrow(MENSAJE_SIN_SESION);
-        await expect(payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true })).rejects.toThrow(
-          MENSAJE_SIN_SESION,
-        );
+        await debeRechazar(payload.create({ collection: "perfiles", data: { nombre, tipo: "axs", permisos: [] }, overrideAccess: true }), MENSAJE_SIN_SESION);
+        await debeRechazar(payload.update({ collection: "perfiles", id: perfil.id, data: { descripcion: "x" }, overrideAccess: true }), MENSAJE_SIN_SESION);
+        await debeRechazar(payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true }), MENSAJE_SIN_SESION);
 
         expect(await cuantosConNombre(nombre)).toBe(0);
         expect(await guardado(perfil.id)).toBeDefined();
@@ -420,12 +405,8 @@ describe("perfiles", () => {
         const persona = await crearPersona({ tipo: "clienta", clientas: [await crearClienta()], perfiles: [solo] });
         const ajeno = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
 
-        await expect(
-          payload.update({ collection: "perfiles", id: ajeno.id, data: { descripcion: "x" }, ...sinReglas(persona) }),
-        ).rejects.toThrow('Hace falta el permiso "perfiles.editar".');
-        await expect(payload.delete({ collection: "perfiles", id: ajeno.id, ...sinReglas(persona) })).rejects.toThrow(
-          'Hace falta el permiso "perfiles.borrar".',
-        );
+        await debeRechazar(payload.update({ collection: "perfiles", id: ajeno.id, data: { descripcion: "x" }, ...sinReglas(persona) }), 'Hace falta el permiso "perfiles.editar".');
+        await debeRechazar(payload.delete({ collection: "perfiles", id: ajeno.id, ...sinReglas(persona) }), 'Hace falta el permiso "perfiles.borrar".');
 
         expect((await guardado(ajeno.id))?.descripcion ?? null).toBeNull();
       });
@@ -454,6 +435,142 @@ describe("perfiles", () => {
         expect(await guardado(conReservado.id)).toBeDefined();
       });
 
+      describe("lo que solo pone el código no lo pone nadie más, ni con la API local sin reglas", () => {
+        it("crear un perfil protegido", async () => {
+          const { gestor } = await crearGestorDePerfiles();
+          const dueno = await crearAdministradorAxs();
+          for (const quien of [gestor, dueno]) {
+            const nombre = nombreNuevo();
+
+            await debeRechazar(
+              payload.create({
+                collection: "perfiles",
+                data: { nombre, tipo: "axs", permisos: ["fotos.ver"], protegido: true },
+                ...sinReglas(quien),
+              }),
+              MENSAJE_PROTEGIDO_FIJO,
+            );
+
+            expect(await cuantosConNombre(nombre)).toBe(0);
+          }
+        });
+
+        it("crear un perfil con clave, sea la de un dueño del tipo que sea", async () => {
+          const { gestor } = await crearGestorDePerfiles();
+          for (const [tipo, clave] of [
+            ["axs", "unaClave"],
+            ["clienta", "duenoAxs"],
+            ["axs", "duenaClienta"],
+          ] as const) {
+            const nombre = nombreNuevo();
+
+            await debeRechazar(
+              payload.create({ collection: "perfiles", data: { nombre, tipo, permisos: ["fotos.ver"], clave }, ...sinReglas(gestor) }),
+              MENSAJE_CLAVE_FIJA,
+            );
+
+            expect(await cuantosConNombre(nombre)).toBe(0);
+          }
+        });
+
+        it("marcar protegido a un perfil normal", async () => {
+          const { gestor } = await crearGestorDePerfiles();
+          const normal = await crearPerfil({ tipo: "axs", permisos: ["fotos.subir"] });
+
+          await debeRechazar(
+            payload.update({ collection: "perfiles", id: normal.id, data: { protegido: true }, ...sinReglas(gestor) }),
+            MENSAJE_PROTEGIDO_FIJO,
+          );
+
+          const actual = await guardado(normal.id);
+          expect(actual?.protegido).toBe(false);
+          // Lo que lo vaciaba: un perfil protegido no guarda lista.
+          expect(actual?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+        });
+
+        it("ponerle una clave a un perfil normal, aunque sea la de un dueño de otro tipo", async () => {
+          const { gestor } = await crearGestorDePerfiles();
+          const deAxs = await crearPerfil({ tipo: "axs", permisos: ["fotos.subir"] });
+          const deClienta = await crearPerfil({ tipo: "clienta", permisos: ["fotos.subir"] });
+
+          for (const [perfil, clave] of [
+            [deAxs, "unaClave"],
+            [deAxs, "duenaClienta"],
+            [deClienta, "duenoAxs"],
+          ] as const) {
+            await debeRechazar(
+              payload.update({ collection: "perfiles", id: perfil.id, data: { clave }, ...sinReglas(gestor) }),
+              MENSAJE_CLAVE_FIJA,
+            );
+            expect((await guardado(perfil.id))?.clave ?? null).toBeNull();
+          }
+        });
+
+        it("cambiar el tipo de un perfil, en los dos sentidos", async () => {
+          const { gestor } = await crearGestorDePerfiles();
+          const deAxs = await crearPerfil({ tipo: "axs", permisos: ["fotos.subir"] });
+          const deClienta = await crearPerfil({ tipo: "clienta", permisos: ["fotos.subir"] });
+
+          for (const [perfil, tipo] of [
+            [deAxs, "clienta"],
+            [deClienta, "axs"],
+          ] as const) {
+            await debeRechazar(
+              payload.update({ collection: "perfiles", id: perfil.id, data: { tipo }, ...sinReglas(gestor) }),
+              MENSAJE_TIPO_FIJO,
+            );
+            expect((await guardado(perfil.id))?.tipo).toBe(perfil.tipo);
+            expect((await guardado(perfil.id))?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+          }
+        });
+
+        it("crear un perfil de un tipo que no se puede leer", async () => {
+          const { gestor } = await crearGestorDePerfiles();
+          const nombre = nombreNuevo();
+
+          await debeRechazar(
+            payload.create({
+              collection: "perfiles",
+              data: { nombre, tipo: "otro" as never, permisos: ["clientas.borrar"] },
+              ...sinReglas(gestor),
+            }),
+            MENSAJE_TIPO_ILEGIBLE,
+          );
+
+          expect(await cuantosConNombre(nombre)).toBe(0);
+        });
+
+        it("borrar un perfil guardado con un tipo que no se puede leer", async () => {
+          // Ninguna petición real llega acá (el tipo guardado es un enumerado): se llama la regla
+          // de borrado directo, con un `payload` que devuelve ese perfil.
+          const { gestor } = await crearGestorDePerfiles();
+          const conTipoRaro = { id: 987654, tipo: "otro", permisos: ["clientas.borrar"] };
+          const req = {
+            user: comoUsuario(gestor),
+            payload: Object.create(payload, { findByID: { value: async () => conTipoRaro } }),
+          } as unknown as PayloadRequest;
+
+          await debeRechazar(
+            Promise.resolve(quienCambiaPerfiles.borrado({ id: conTipoRaro.id, collection: {} as never, context: {}, req })),
+            MENSAJE_TIPO_ILEGIBLE,
+          );
+        });
+
+        it("volver a mandar los mismos valores no cambia nada y se acepta", async () => {
+          const { gestor } = await crearGestorDePerfiles();
+          const normal = await crearPerfil({ tipo: "axs", permisos: ["fotos.subir"] });
+
+          await payload.update({
+            collection: "perfiles",
+            id: normal.id,
+            data: { tipo: "axs", protegido: false, descripcion: "igual" },
+            ...sinReglas(gestor),
+          });
+
+          expect((await guardado(normal.id))?.descripcion).toBe("igual");
+        });
+      });
+
       it("el dueño de Axs sí puede, con un perfil reservado", async () => {
         const dueno = await crearAdministradorAxs();
         const conReservado = await crearPerfil({ tipo: "axs", permisos: ["clientas.borrar"] });
@@ -476,12 +593,8 @@ describe("perfiles", () => {
         expect(borrado.status).toBe(403);
 
         // Con la API local el acceso no corre: el que responde es `protegerPerfilesDuenos`.
-        await expect(
-          payload.update({ collection: "perfiles", id: protegido.id, data: { descripcion: "x" }, ...sinReglas(dueno) }),
-        ).rejects.toThrow(MENSAJE_PROTEGIDO);
-        await expect(payload.delete({ collection: "perfiles", id: protegido.id, ...sinReglas(dueno) })).rejects.toThrow(
-          MENSAJE_PROTEGIDO,
-        );
+        await debeRechazar(payload.update({ collection: "perfiles", id: protegido.id, data: { descripcion: "x" }, ...sinReglas(dueno) }), MENSAJE_PROTEGIDO);
+        await debeRechazar(payload.delete({ collection: "perfiles", id: protegido.id, ...sinReglas(dueno) }), MENSAJE_PROTEGIDO);
 
         const actual = await guardado(protegido.id);
         expect(actual?.descripcion ?? null).toBe(protegido.descripcion ?? null);

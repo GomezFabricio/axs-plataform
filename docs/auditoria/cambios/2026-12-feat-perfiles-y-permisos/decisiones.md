@@ -556,10 +556,27 @@ comprobación por horas se puede burlar: quien llama controla el dato y puede le
   de campo). "Un perfil que tengo" sale del `id` del perfil guardado, nunca del dato del cambio.
   Por qué: la puerta resuelve los perfiles de cada persona en cada petición, así que editar un
   perfil cambia al instante lo que pueden todas las personas que lo tienen.
-- **Lo que no se endurece a propósito.** `protegido` y `tipo`, escritos con `overrideAccess` por
-  alguien que no es el actor de sistema, no tienen un hook propio: no dan permisos (un perfil solo
-  vale para una persona de su mismo tipo y los permisos los juzgan las reglas de arriba), y
-  `protegido` solo impide después editar o borrar ese perfil. Si se quiere cerrar, es un hook más.
+- **`protegido`, `clave` y `tipo` no los pone ninguna persona, tampoco con `overrideAccess`.** El
+  acceso de campo los cierra por HTTP, pero con `overrideAccess` no corre
+  (`fields/hooks/beforeValidate/promise.js:221-228`), y la revisión de la tarea 6 mostró el daño de
+  dejarlo abierto: marcar protegido a un perfil normal lo vacía (`protegido` no guarda lista) y lo
+  deja fuera del alcance hasta del dueño de Axs; cambiar el `tipo` le quita a todos sus titulares lo
+  que el perfil daba (el motor ignora un perfil de otro tipo que la persona); una `clave` que no
+  coincide con su tipo (`duenoAxs` en un perfil `clienta`) no cuenta como dueña, pasa la regla de
+  reservados y bloquea después a `permisos:adoptar`. La especificación lo dice (sección 4:
+  `protegido` "solo lo fija una migración", `clave` "solo en los protegidos"; DP7: el tipo no
+  cambia). `quienCambiaPerfiles.cambio`, justo después de la exención del actor de sistema, rechaza
+  con `PermisoDenegado`: al crear, `protegido: true` o una `clave` presente; al editar, un
+  `protegido`, una `clave` o un `tipo` distinto del guardado. Se compara con el documento guardado, no
+  con las claves que trae el dato: Payload completa lo que falta con el valor guardado, y volver a
+  mandarlo igual no cambia nada. Un tipo que no se puede leer (ni `axs` ni `clienta`) también se
+  rechaza en el hook, para que la guarda no dependa de la validación que corre después.
+- **La exención del actor de sistema en `quienCambiaPerfiles` es deliberada** aunque hoy no cambie
+  nada (su persona es dueña con todos los permisos y sin perfiles con `id`): lo deja dicho en el
+  código y protege de un cambio futuro de `PERSONA_DE_SISTEMA`.
+- **Un solo lector de perfiles guardados.** `perfilDesde` de `permisos/persona.ts` (ahora exportado,
+  sin cambiar ninguna firma exportada) lo usan la puerta y los hooks de `perfiles`: no pueden ver
+  datos distintos del mismo perfil.
 - **Borrar un perfil se lo quita a quienes lo tenían.** La relación `usuarios_rels` apunta a
   `perfiles` con `ON DELETE cascade` (`20261213_234940_perfiles_y_alcance.ts`): las filas se van y
   quien solo tenía ese perfil queda sin perfiles, inactiva (DP4): inicia sesión y no puede nada. Las
