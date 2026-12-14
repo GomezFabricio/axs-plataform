@@ -61,6 +61,8 @@ function idDe(relacion: number | { id: number } | null | undefined): number | un
 /** Cada biblioteca con lo que cambia entre una y otra. */
 interface Biblioteca {
   coleccion: "medios" | "videos";
+  /** El nombre de la biblioteca en los permisos (`fotos.editar`, `videos.editar`). */
+  recurso: "fotos" | "videos";
   etiqueta: string;
   /** Lo que dice el rechazo cuando el texto obligatorio llega vacío. */
   mensajeTextoVacio: string;
@@ -77,6 +79,7 @@ interface Biblioteca {
 const BIBLIOTECAS: Biblioteca[] = [
   {
     coleccion: "medios",
+    recurso: "fotos",
     etiqueta: "foto",
     mensajeTextoVacio: "El texto alternativo no puede quedar vacío.",
     el: "la",
@@ -88,6 +91,7 @@ const BIBLIOTECAS: Biblioteca[] = [
   },
   {
     coleccion: "videos",
+    recurso: "videos",
     etiqueta: "video",
     mensajeTextoVacio: "El nombre no puede quedar vacío.",
     el: "el",
@@ -470,6 +474,70 @@ describe("archivos por clienta", () => {
       expect(conTexto.status).toBe(200);
       expect(sinTexto.status).toBe(200);
       expect(await contarConTexto(biblioteca, texto)).toBe(1);
+    });
+
+    describe("la existencia de una clienta no se revela a quien no puede elegirla", () => {
+      /** El mismo reemplazo con una clienta que no existe y con una que sí: lo que contesta el CMS. */
+      async function parDeRespuestas(como?: UsuarioDeTest, de: Clienta = clientaA) {
+        const propio = await biblioteca.subir(de, textoUnico("Oráculo"));
+        const intentar = (clienta: number) =>
+          pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+            ...(como ? { como } : {}),
+            archivo: biblioteca.archivo(),
+            campos: { clienta },
+          });
+        const inexistente = await intentar(999_999_999);
+        const existente = await intentar(clientaC.id);
+        return { propio, inexistente, existente };
+      }
+
+      it(`sin sesión, una clienta que no existe y una que sí reciben la misma respuesta`, async () => {
+        const { inexistente, existente } = await parDeRespuestas();
+
+        expect(inexistente.status).toBe(403);
+        expect(existente.status).toBe(inexistente.status);
+        const cuerpoInexistente = await inexistente.text();
+        expect(cuerpoInexistente).toBe(await existente.text());
+        expect(cuerpoInexistente).not.toContain(MENSAJE_CLIENTA_INEXISTENTE);
+      });
+
+      it(`quien trabaja para una sola clienta ve lo mismo con una clienta que no existe y con una que sí, y la clienta no cambia`, async () => {
+        const { propio, inexistente, existente } = await parDeRespuestas(conUnaClienta);
+
+        expect(inexistente.status).toBe(200);
+        expect(existente.status).toBe(200);
+        expect(await inexistente.text()).not.toContain(MENSAJE_CLIENTA_INEXISTENTE);
+        expect(idDe((await guardado(biblioteca, propio.id)).clienta)).toBe(clientaA.id);
+      });
+
+      it.each([
+        { descripcion: "una sola clienta", clientas: () => [clientaA], estado: 403 },
+        { descripcion: "dos clientas", clientas: () => [clientaA, clientaB], estado: 400 },
+      ])(
+        `quien trabaja para $descripcion y no puede editar ${biblioteca.un} ${biblioteca.etiqueta} recibe la misma negativa con una clienta que no existe y con una que sí`,
+        async ({ clientas, estado }) => {
+          const sinEditar = await crearPersona({
+            tipo: "clienta",
+            clientas: clientas(),
+            perfiles: [
+              await crearPerfil({
+                tipo: "clienta",
+                permisos: CATALOGO.delNivel("clienta").filter(
+                  (clave) => !completarPermisos([clave]).includes(`${biblioteca.recurso}.editar`),
+                ) as ClavePermiso[],
+              }),
+            ],
+          });
+
+          const { inexistente, existente } = await parDeRespuestas(sinEditar);
+
+          expect(inexistente.status).toBe(estado);
+          expect(existente.status).toBe(estado);
+          const cuerpoInexistente = await inexistente.text();
+          expect(cuerpoInexistente).toBe(await existente.text());
+          expect(cuerpoInexistente).not.toContain(MENSAJE_CLIENTA_INEXISTENTE);
+        },
+      );
     });
 
     it(`las opciones de clienta de ${biblioteca.un} ${biblioteca.etiqueta} son las del alcance`, async () => {

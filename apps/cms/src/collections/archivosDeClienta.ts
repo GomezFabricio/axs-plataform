@@ -120,10 +120,20 @@ export const asignarClientaDelArchivo: CollectionBeforeChangeHook = async ({ req
  *
  * El alcance lo comprueba quien puede elegir clienta; con una sola clienta, el acceso de campo
  * descarta el valor, y sin persona o con el actor de sistema no hay alcance que cuidar. Que la
- * clienta exista se comprueba para todos, también para el actor de sistema y sin usuario: la
- * validación del campo los rechazaría igual, pero con el archivo anterior ya borrado.
+ * clienta exista se comprueba para quien elige y para toda operación con `overrideAccess` (el
+ * actor de sistema y las llamadas sin usuario): la validación del campo los rechazaría igual, pero
+ * con el archivo anterior ya borrado. No se comprueba para quien no elige y opera con el acceso
+ * activo: este hook corre antes de la regla de acceso (update.js:74 y :108) y respondería, incluso
+ * sin sesión, qué ids de clienta existen. `overrideAccess` llega al hook desde la operación
+ * (buildBeforeOperation.js:11-17); una petición HTTP no lo pasa (endpoints/update.js y
+ * updateByID.js) y la API local lo pasa en `true` por defecto (operations/local/update.js).
  */
-export const rechazarClientaFueraDelAlcance: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+export const rechazarClientaFueraDelAlcance: CollectionBeforeOperationHook = async ({
+  args,
+  operation,
+  overrideAccess,
+  req,
+}) => {
   if (operation !== "update") return;
   const { data } = args as { data?: Record<string, unknown> };
   if (!data || data["clienta"] === undefined) return;
@@ -132,8 +142,12 @@ export const rechazarClientaFueraDelAlcance: CollectionBeforeOperationHook = asy
     await exigirClientaDelAlcance(req, persona, data["clienta"]);
     return;
   }
+  // Quien no puede elegir clienta y opera con el acceso activo (toda petición HTTP) no llega a
+  // cambiarla: el acceso de campo descarta el valor, y rechazarlo por inexistente le diría, antes
+  // de la regla de acceso, qué ids de clienta existen. Solo la operación con `overrideAccess`
+  // (el actor de sistema y las llamadas sin usuario) conserva el valor hasta la validación.
   const id = idDeClienta(data["clienta"]);
-  if (id !== undefined) await exigirQueExiste(req, id);
+  if (overrideAccess === true && id !== undefined) await exigirQueExiste(req, id);
 };
 
 /**

@@ -347,14 +347,21 @@ Decisiones del plan que usa la tarea 4, anotadas al ejecutarla, cada una con su 
 
 Cambios pedidos después de la revisión de la tarea 4, cada uno con su razón:
 
-- **Que la clienta exista se comprueba para todos (desvío del brief).** El brief decía que
-  `rechazarClientaFueraDelAlcance` no mira con el actor de sistema ni sin persona. La revisión
-  mostró que con esa exención el actor de sistema (o una llamada sin usuario) que trae un archivo
-  nuevo y una clienta inexistente llegaba hasta la validación del campo con el archivo anterior ya
-  borrado en `update.js:91`. El alcance sigue exento para el actor de sistema, sin persona y para
-  quien tiene una sola clienta; la existencia se comprueba siempre (la persona que elige clienta
-  la comprueba junto con el alcance). Una persona con una sola clienta que manda una clienta
-  inexistente recibe ahora un 400 en lugar de que se ignore el valor.
+- **Que la clienta exista se comprueba para quien elige y para toda operación con `overrideAccess`
+  (desvío del brief).** El brief decía que `rechazarClientaFueraDelAlcance` no mira con el actor de
+  sistema ni sin persona. La revisión mostró que con esa exención el actor de sistema (o una
+  llamada sin usuario) que trae un archivo nuevo y una clienta inexistente llegaba hasta la
+  validación del campo con el archivo anterior ya borrado en `update.js:91`. Hoy: quien puede
+  elegir clienta recibe primero el rechazo de alcance y, solo para un id dentro de su alcance, el de
+  existencia; el actor de sistema y las llamadas sin usuario (siempre con `overrideAccess: true`)
+  conservan la comprobación de existencia; quien no puede elegir clienta y opera con el acceso
+  activo (toda petición HTTP) no tiene comprobación: el acceso de campo descarta su valor, sea una
+  clienta que existe o no, como antes de esta ronda. Por qué (nueva revisión, 2026-12-13): la
+  comprobación de existencia corría antes de la regla de acceso (`beforeOperation` en `update.js:74`
+  y `updateByID.js:61`, el acceso en `:108` y `:95`) y le decía a quien llamaba sin sesión qué ids de
+  clienta existen. `overrideAccess` llega al hook desde la operación
+  (`buildBeforeOperation.js:11-17`): las rutas REST no lo pasan (`undefined`) y la API local lo pasa
+  en `true` por defecto (`operations/local/update.js`).
 - **Un texto obligatorio vacío no destruye el archivo publicado.** Una edición que trae un
   archivo nuevo y deja `textoAlternativo` (fotos) o `nombre` (videos) vacío, solo con espacios o
   nulo se rechaza en `beforeOperation` con 400 ("El texto alternativo no puede quedar vacío." y
