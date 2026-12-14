@@ -3,12 +3,14 @@ import type { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 import { createLocalReq } from "payload";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
+import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { Usuario } from "@/payload-types";
 import { migrations } from "@/migrations";
 import {
   PERFILES_INICIALES_ESPERADOS,
   accesoDe,
   cargarUsuariosConElEsquemaAnterior,
+  comoUsuarioDeTest,
   crearAdministradorAxs,
   crearPerfil,
   leerUsuariosConElEsquemaAnterior,
@@ -16,6 +18,8 @@ import {
   perfilDuena,
   perfilDuenoDeAxs,
 } from "../soporte/fabricas";
+import type { UsuarioDeTest } from "../soporte/fabricas";
+import { pedir } from "../soporte/http";
 
 /**
  * La migración de datos de perfiles, probada sobre filas reales: se revierten las migraciones de
@@ -87,6 +91,32 @@ async function accesoConPerfilesPorNombre(): Promise<Record<string, unknown>> {
       { ...acceso, perfiles: acceso.perfiles.map((id) => nombreDe.get(id)) },
     ]),
   );
+}
+
+/** Una persona migrada, lista para iniciar sesión con la credencial que se le copió. */
+async function migrada(correo: string): Promise<UsuarioDeTest> {
+  const { docs } = await payload.find({
+    collection: "usuarios",
+    where: { email: { equals: correo } },
+    overrideAccess: true,
+  });
+  if (!docs[0]) throw new Error(`No hay ninguna persona migrada con el correo ${correo}`);
+  return comoUsuarioDeTest(docs[0]);
+}
+
+/** Intenta crear una clienta por HTTP como esa persona: el estado de la respuesta y si quedó creada. */
+async function crearClientaComo(persona: UsuarioDeTest): Promise<{ estado: number; creada: boolean }> {
+  const slug = `migracion-nueva-${persona.id}`;
+  const respuesta = await pedir("POST", "/api/clientas", {
+    como: persona,
+    json: { nombre: "Clienta nueva", slug, maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL },
+  });
+  const { totalDocs } = await payload.count({
+    collection: "clientas",
+    where: { slug: { equals: slug } },
+    overrideAccess: true,
+  });
+  return { estado: respuesta.status, creada: totalDocs === 1 };
 }
 
 async function contar(tabla: "usuarios_rels" | "perfiles" | "perfiles_permisos"): Promise<number> {
@@ -217,6 +247,27 @@ describe("migración de datos de perfiles", () => {
       sql`SELECT count(*)::int AS total FROM cambios_de_acceso`,
     );
     expect(rows[0]?.["total"]).toBe(0);
+  });
+
+  it("el dueño migrado crea una clienta", async () => {
+    expect(await crearClientaComo(await migrada(CORREOS.administra))).toEqual({ estado: 201, creada: true });
+  });
+
+  it("la dueña migrada lista solo su clienta y no puede crear otra", async () => {
+    const duena = await migrada(CORREOS.editoraDeC1);
+
+    const respuesta = await pedir("GET", "/api/clientas", { como: duena });
+
+    expect(respuesta.status).toBe(200);
+    const { docs } = (await respuesta.json()) as { docs: Array<{ id: number }> };
+    expect(docs.map((clienta) => clienta.id)).toEqual([clientas.c1]);
+    expect(await crearClientaComo(duena)).toEqual({ estado: 403, creada: false });
+  });
+
+  it("quien era editora sin clienta no puede listar clientas", async () => {
+    const respuesta = await pedir("GET", "/api/clientas", { como: await migrada(CORREOS.editoraSinClienta) });
+
+    expect(respuesta.status).toBe(403);
   });
 
   it("revertir solo la migración de datos borra lo que armó y deja el modelo viejo como estaba", async () => {

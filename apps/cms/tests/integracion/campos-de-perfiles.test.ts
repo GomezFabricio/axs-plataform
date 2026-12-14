@@ -13,8 +13,9 @@ import {
 import { pedir } from "../soporte/http";
 
 /**
- * Los campos del modelo nuevo que suma el movimiento "expandir": todavía no deciden nada y no
- * los escribe ninguna petición. Se comprueba lo que queda guardado, no lo que responde la API.
+ * Los campos del modelo nuevo que suma el movimiento "expandir": todavía no deciden nada y, salvo
+ * `maximoDePersonas` (lo escribe Axs desde la tarea 3), no los escribe ninguna petición. Se
+ * comprueba lo que queda guardado, no lo que responde la API.
  */
 
 const MENSAJE_ENTERO = "Tiene que ser un número entero de personas.";
@@ -46,7 +47,9 @@ describe("campos del modelo nuevo, antes de que decidan algo", () => {
       expect(docs.map((clienta) => clienta.maximoDePersonas)).toEqual([1]);
     });
 
-    it("ninguna petición lo cambia, ni al crear ni al editar", async () => {
+    // Desde la tarea 3 del plan lo escribe quien crea o edita clientas (el dueño de Axs). Quien no
+    // puede está en persona.test.ts.
+    it("por HTTP, Axs lo fija al crear y lo cambia al editar", async () => {
       const administradora = await crearAdministradorAxs();
       const slug = `campos-con-maximo-${Date.now()}`;
 
@@ -61,11 +64,11 @@ describe("campos del modelo nuevo, antes de que decidan algo", () => {
         where: { slug: { equals: slug } },
         overrideAccess: true,
       });
-      expect(docs.map((clienta) => clienta.maximoDePersonas)).toEqual([1]);
+      expect(docs.map((clienta) => clienta.maximoDePersonas)).toEqual([9]);
 
       const edicion = await pedir("PATCH", `/api/clientas/${docs[0]!.id}`, {
         como: administradora,
-        json: { maximoDePersonas: 9 },
+        json: { maximoDePersonas: 4 },
       });
       expect(edicion.status).toBe(200);
       const despues = await payload.findByID({
@@ -73,7 +76,7 @@ describe("campos del modelo nuevo, antes de que decidan algo", () => {
         id: docs[0]!.id,
         overrideAccess: true,
       });
-      expect(despues.maximoDePersonas).toBe(1);
+      expect(despues.maximoDePersonas).toBe(4);
     });
   });
 

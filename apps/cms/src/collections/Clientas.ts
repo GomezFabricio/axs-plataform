@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
 import { number } from "payload/shared";
 import type { NumberFieldValidation } from "payload/shared";
+import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 
 /**
  * Personas que incluye el plan de una clienta cuando nace. Es el valor inicial del parámetro
@@ -27,25 +28,16 @@ export const Clientas: CollectionConfig = {
   slug: "clientas",
   admin: {
     useAsTitle: "nombre",
+    hidden: ocultarSinPermiso("clientas.ver"),
   },
   access: {
-    // super_admin ve todas las clientas; tenant_editor solo su propia clienta (filtro por id).
-    // Nota: los registros de Clientas son la raíz del tenant — no tienen un field `clienta`
-    // propio, son el tenant mismo. Por eso el filtro es por `id`, no por relationship.
-    read: ({ req: { user } }) => {
-      if (!user) return false;
-      if (user.rol === "super_admin") return true;
-      if (user.clienta) {
-        const clientaId =
-          typeof user.clienta === "object" ? user.clienta.id : user.clienta;
-        return { id: { equals: clientaId } };
-      }
-      return false;
-    },
-    // Solo super_admin puede crear, modificar o eliminar clientas.
-    create: ({ req: { user } }) => user?.rol === "super_admin",
-    update: ({ req: { user } }) => user?.rol === "super_admin",
-    delete: ({ req: { user } }) => user?.rol === "super_admin",
+    // Una clienta es la raíz del aislamiento: no tiene un campo `clienta` propio, es ella misma.
+    // Por eso el filtro por el alcance de la persona es por `id`.
+    read: regla("clientas.ver", { campoClienta: "id" }),
+    // Crear, editar y borrar son permisos de plataforma: exigen alcance `todas`.
+    create: regla("clientas.crear"),
+    update: regla("clientas.editar"),
+    delete: regla("clientas.borrar"),
   },
   fields: [
     {
@@ -93,9 +85,9 @@ export const Clientas: CollectionConfig = {
         description: "Cuántas personas de la clienta puede tener asignadas. Lo edita Axs.",
       },
       access: {
-        // Todavía no lo edita nadie desde el panel: el acceso lo abre la tarea 3 del plan.
-        create: () => false,
-        update: () => false,
+        // Segunda barrera, además de la regla de la colección: el parámetro es de Axs.
+        create: reglaDeCampo("clientas.crear"),
+        update: reglaDeCampo("clientas.editar"),
       },
     },
   ],

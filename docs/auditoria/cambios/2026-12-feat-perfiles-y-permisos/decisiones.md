@@ -246,3 +246,50 @@ Decisiones del plan que usa la tarea 2, anotadas al ejecutarla, cada una con su 
   pasa explícito, con la constante. Por qué: que el número no quede escrito en tres lugares.
 - **El tipo de `perfiles` se llama `Perfil`** (`typescript.interface` en la colección): sin eso
   Payload singulariza el slug y genera `Perfile`.
+
+## DP4 (la parte de la puerta), DP5, DP6, DP9, DP10 y DP14: lo que fija la tarea 3 (2026-12-13)
+
+Decisiones del plan que usa la tarea 3, anotadas al ejecutarla, cada una con su razón:
+
+- **DP9.** `ACTOR_DE_SISTEMA` es un objeto congelado con `id: 0`, `collection: "usuarios"` y el
+  correo `sistema@axs.invalid`, y `esActorDeSistema` lo compara por referencia. Por qué: sin
+  `collection`, `createLocalReq` de Payload 3.93.0 copia el `user` para ponérsela
+  (`utilities/createLocalReq.js:94-99`) y la referencia se pierde; con ella, lo guarda tal cual
+  (línea 91). Una persona guardada con `id = 0` o una copia del objeto no son el actor.
+- **DP10.** `personaDe` usa los perfiles que llegan poblados (traen `tipo` y `permisos`) y carga
+  los que llegan como id en una sola consulta; `resolverPersona` guarda la promesa en un `WeakMap`
+  por petición y la recalcula si `req.user` pasa a ser otro objeto. `personaDesdeUsuarioPoblado`
+  (para el menú, que no recibe `req`) da `null` si algún perfil llegó como id. Por qué: por REST,
+  la estrategia JWT de Payload recarga a la persona con `overrideAccess: true` y la profundidad
+  por defecto (`auth/strategies/jwt.js:100-108`), así que los perfiles llegan poblados; llegan como
+  ids en la API local con `depth: 0` y donde quien lee no puede leer perfiles
+  (`fields/hooks/afterRead/relationshipPopulationPromise.js:47-50`).
+- **DP4 (la puerta).** El primer paso de `regla` niega a la persona inactiva. Para las reglas que
+  pasan por `puede` es una segunda barrera (ya lo niega el motor); es la única donde no pasa por
+  `puede`: con `incluirPropio`, sin él una persona inactiva se alcanzaría a sí misma. Por lo mismo,
+  `eligeClienta` (que no mira permisos) niega a la persona inactiva por su cuenta. Cada una tiene
+  su test que la aísla.
+- **DP5 y la fábrica.** `campoTipo` y `sinProtegidos` valen en toda rama que permite, haya o no
+  `campoClienta`; `regla` devuelve `true` solo si no queda ninguna restricción.
+- **DP6.** `PermisoDenegado` hereda de `Forbidden` (403) con el mensaje propio;
+  `ReglaIncumplida` es un `APIError` 400 público. El mensaje de `exigir` es
+  `Hace falta el permiso "<clave>".`
+- **DP14.** El arnés `permisos-por-clave.test.ts` arma "sin el permiso" con todas las claves del
+  tipo salvo esa y las que la requieren (según `completarPermisos`) y "con el permiso" con solo esa
+  clave. Esta tarea cubre las cuatro de `clientas`; las otras 20 quedan en `PENDIENTES`.
+
+Lo que no estaba en el plan y salió al ejecutarla:
+
+- **Payload le pone `collection` a lo que lee de una colección de autenticación**
+  (`collections/operations/find.js:151-158`, `findByID.js:162-169`); el plan decía que solo lo
+  ponía en `req.user`. No cambia la regla: sin `collection` o con `collection: "usuarios"` es una
+  persona, con otra no. Con `collection` (siempre así en `req.user`) el id es obligatorio; sin
+  ella, un documento todavía sin guardar (el `data` de un alta) es una persona con id `NaN`, que no
+  es igual a ningún id. Por qué: la tarea 5 compara a la persona que se crea con quien opera.
+- **Las sesiones de Payload están activas** (`auth.useSessions` vale `true` por defecto,
+  `collections/config/defaults.js:144`), así que un token firmado a mano solo vale con una sesión
+  guardada y su `sid` (`auth/strategies/jwt.js:110-117`). El test de la persona con `id = 0` guarda
+  esa sesión: sin ella el 403 llegaría por la sesión y no probaría nada.
+- **El test de `campos-de-perfiles.test.ts` que fijaba que ninguna petición cambia
+  `maximoDePersonas`** pasó a fijar que Axs lo fija al crear y lo cambia al editar por HTTP: esta
+  tarea abre ese acceso a propósito.
