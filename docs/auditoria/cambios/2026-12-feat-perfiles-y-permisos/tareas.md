@@ -1210,7 +1210,7 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
   anota `perfilesDePersona` si cambiaron los perfiles (al crear, si tiene alguno) y
   `alcanceDePersona` si cambiaron `alcance` o `clientas`.
 
-- [ ] **Step 1: Tests, en rojo** (`registro-de-cambios.test.ts`).
+- [x] **Step 1: Tests, en rojo** (`registro-de-cambios.test.ts`).
   - `crear un perfil deja quién, cuándo y qué`: `autor` es quien lo creó, `createdAt` es de ese
     momento, `despues.permisos` son los guardados.
   - `editar un perfil deja su entrada` y `borrar un perfil deja su entrada`.
@@ -1230,17 +1230,17 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
     `DELETE` como dueño dan 403; `payload.update`/`delete` con `overrideAccess: true` lanzan
     `Forbidden`; la entrada sigue igual.
   - `nadie crea entradas por la API`: `POST` da 403.
-- [ ] **Step 2: Caso por permiso:** `registro.ver` (axs; `GET /api/cambios-de-acceso` da 200).
+- [x] **Step 2: Caso por permiso:** `registro.ver` (axs; `GET /api/cambios-de-acceso` da 200).
   Con eso `PENDIENTES` queda vacía: se borra, `CASOS` pasa a `Record<ClavePermiso,
   CasoDePermiso>` y el test de control pasa a llamarse `cada permiso del catálogo tiene su par de
   tests` (claves de `CASOS` igual a `CATALOGO.claves()`).
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.**
-- [ ] **Step 5: Suite completa.** Comprobar además que sumar una clave falsa al catálogo hace
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.**
+- [x] **Step 5: Suite completa.** Comprobar además que sumar una clave falsa al catálogo hace
   fallar el test de control, y quitarla.
-- [ ] **Step 6: Validar cada regla rompiéndola:** cada una de las cinco anotaciones, el autor, los
+- [x] **Step 6: Validar cada regla rompiéndola:** cada una de las cinco anotaciones, el autor, los
   tres textos copiados, el rechazo al editar y al borrar, el acceso de lectura y `admin.hidden`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): registro de cambios de acceso`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): registro de cambios de acceso`
 
 ---
 
