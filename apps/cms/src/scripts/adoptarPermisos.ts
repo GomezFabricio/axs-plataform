@@ -3,7 +3,7 @@ import type { Perfil } from "../payload-types";
 import { ACTOR_DE_SISTEMA } from "../permisos/actorDeSistema";
 import type { ClavePermiso } from "../permisos/catalogo";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "../permisos/perfilesDuenos";
-import { idDeRelacion } from "../permisos/persona";
+import { idsDeRelaciones } from "../permisos/persona";
 import type { TipoDePersona } from "../permisos/tipos";
 
 /**
@@ -146,10 +146,6 @@ async function hayPerfilesSinProteger(payload: Payload): Promise<boolean> {
   return totalDocs > 0;
 }
 
-function idsDe(valor: unknown): number[] {
-  return Array.isArray(valor) ? valor.map(idDeRelacion).filter((id): id is number => id !== undefined) : [];
-}
-
 /**
  * Los nombres de las clientas de las que esta persona es la única Dueña (regla 4): una persona de tipo
  * clienta con el perfil dueña, y ninguna otra persona de tipo clienta con ese perfil y esa clienta.
@@ -160,9 +156,9 @@ async function clientasQueQuedanSinDuena(
   persona: { id: number; tipo: string; perfiles?: unknown; clientas?: unknown },
   duena: Perfil,
 ): Promise<string[]> {
-  if (persona.tipo !== "clienta" || !idsDe(persona.perfiles).includes(duena.id)) return [];
+  if (persona.tipo !== "clienta" || !idsDeRelaciones(persona.perfiles).includes(duena.id)) return [];
   const nombres: string[] = [];
-  for (const id of idsDe(persona.clientas)) {
+  for (const id of idsDeRelaciones(persona.clientas)) {
     const { totalDocs } = await payload.count({
       collection: "usuarios",
       where: {
@@ -216,10 +212,11 @@ export async function adoptarPermisos(payload: Payload, correo: string): Promise
     perfilesCreados.push(EDITORA.nombre);
   }
 
-  // (3) La persona queda de Axs, con alcance todas, sus perfiles de tipo axs más el dueño de Axs (los
-  // de tipo clienta no caben en una persona de Axs) y sus clientas como estaban. El tipo lo cambia
-  // solo el actor de sistema (DP7). Si ya está así, no se toca: correrlo dos veces deja lo mismo.
-  const actuales = idsDe(persona.perfiles);
+  // (3) La persona queda de Axs, con alcance todas, sus perfiles de tipo axs (de menor a mayor id) y el
+  // dueño de Axs al final (los de tipo clienta no caben en una persona de Axs), y sus clientas como
+  // estaban. El tipo lo cambia solo el actor de sistema (DP7). Si ya está así, no se toca: correrlo dos
+  // veces deja lo mismo.
+  const actuales = idsDeRelaciones(persona.perfiles);
   const deAxs = new Set(
     actuales.length === 0
       ? []
@@ -234,8 +231,11 @@ export async function adoptarPermisos(payload: Payload, correo: string): Promise
         ).docs.map((perfil) => perfil.id),
   );
   const perfiles = [...actuales.filter((id) => deAxs.has(id) && id !== duenoDeAxs.id), duenoDeAxs.id];
+  // Se comparan como conjuntos: `actuales` viene ordenado y `perfiles` deja al dueño al final.
   const yaEsDueno =
-    persona.tipo === "axs" && persona.alcance === "todas" && perfiles.join(",") === actuales.join(",");
+    persona.tipo === "axs" &&
+    persona.alcance === "todas" &&
+    [...perfiles].sort((a, b) => a - b).join(",") === actuales.join(",");
   if (!yaEsDueno) {
     const sinDuena = duenaDeClienta ? await clientasQueQuedanSinDuena(payload, persona, duenaDeClienta) : [];
     await payload.update({
@@ -263,9 +263,44 @@ export async function adoptarPermisos(payload: Payload, correo: string): Promise
     ...COMO_SISTEMA,
   });
   const sinPerfiles = todas
-    .filter((usuario) => idsDe(usuario.perfiles).length === 0)
+    .filter((usuario) => idsDeRelaciones(usuario.perfiles).length === 0)
     .map((usuario) => usuario.email)
     .sort();
 
   return { perfilesCreados, dueno: persona.email, sinPerfiles };
+}
+
+function nombresDe(valor: unknown, campo: "nombre"): string[] {
+  if (!Array.isArray(valor)) return [];
+  return valor.map((relacion) =>
+    typeof relacion === "object" && relacion !== null && typeof (relacion as Record<string, unknown>)[campo] === "string"
+      ? String((relacion as Record<string, unknown>)[campo])
+      : `id ${String(relacion)}`,
+  );
+}
+
+/**
+ * Cómo está ahora la persona de ese correo, en una línea: su correo, tipo, alcance, perfiles y clientas
+ * por nombre. `null` si no existe. `permisos:adoptar` la imprime antes y después: un correo mal escrito
+ * que da con otra persona se nota en el acto.
+ */
+export async function describirAcceso(payload: Payload, correo: string): Promise<string | null> {
+  const { docs } = await payload.find({
+    collection: "usuarios",
+    where: { email: { equals: correo.trim().toLowerCase() } },
+    limit: 1,
+    depth: 1,
+    ...COMO_SISTEMA,
+  });
+  const persona = docs[0];
+  if (!persona) return null;
+  const perfiles = nombresDe(persona.perfiles, "nombre");
+  const clientas = nombresDe(persona.clientas, "nombre");
+  return [
+    persona.email,
+    `tipo ${persona.tipo}`,
+    `alcance ${persona.alcance}`,
+    `perfiles: ${perfiles.length > 0 ? perfiles.join(", ") : "ninguno"}`,
+    `clientas: ${clientas.length > 0 ? clientas.join(", ") : "ninguna"}`,
+  ].join(", ");
 }

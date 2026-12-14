@@ -1076,8 +1076,9 @@ de ellas renombra una columna vieja en una nueva.
   **Excepción a la regla de oro:** es el único archivo de `src` fuera de las migraciones que nombra la
   columna `rol` (para quitarla); no escribe ningún nombre de rol: lee el que está guardado. Usa `pg`,
   que es dependencia de desarrollo de `apps/cms` (y de `@payloadcms/db-postgres`): no se suma ninguna.
-- **Los pasos** (los mismos que la cabecera de `src/scripts/quitar.ts`, que es donde se leen; el cierre
-  los copia). Desde la raíz del repo, con el código de esta rama, cada línea tal cual:
+- **Los pasos** *(reemplazados tras la revisión de la tarea 9: los vigentes están solo en la cabecera
+  de `src/scripts/quitar.ts`, ver la entrada siguiente)* (los mismos que la cabecera de
+  `src/scripts/quitar.ts`, que es donde se leen; el cierre los copia). Desde la raíz del repo, con el código de esta rama, cada línea tal cual:
   1. Copia de seguridad:
      `docker exec cms-postgres-1 pg_dump -U axs -Fc axs_cms > ~/axs_cms-antes-de-perfiles.dump`
      No muestra nada. `ls -l ~/axs_cms-antes-de-perfiles.dump` tiene que mostrar el archivo con un tamaño
@@ -1119,3 +1120,67 @@ de ellas renombra una columna vieja en una nueva.
   revertir la contracción, estas personas quedan como editoras de toda su clienta sin tener el perfil
   de dueña, y pueden quedar con más de lo que les daban sus perfiles. Revisalas: editora@revertir.test
   (Clienta revisada).". El `up()` no cambió.
+
+## Tras la revisión de la tarea 9 (2026-12-14)
+
+- **`permisos:adoptar` ya no puede dañar una base que manejan las migraciones.** Lo encontró la
+  revisión y se reprodujo antes de arreglarlo, sobre una base `axs_verif_*` migrada: con la línea
+  genérica de la cabecera (sin `NODE_ENV`), Payload hizo `push` al arrancar, el comando adoptó y dejó la
+  fila `dev` con `batch` -1, y el `payload migrate` siguiente se detuvo en "It looks like you've run
+  Payload in dev mode, meaning you've dynamically pushed changes to your database. If you'd like to run
+  migrations, data loss will occur. Would you like to proceed? (y/N)". Ahora, antes de arrancar Payload,
+  el comando lee `payload_migrations` con `pg`, con el mismo lector que `permisos:quitar-modelo-anterior`
+  (`src/scripts/manejoDeLaBase.ts`, `leerManejoDeLaBase`; `pushActivo` repite la condición de
+  `payload.config.ts:45`), y decide:
+  - **sin la tabla**: no arranca nunca, con ningún `NODE_ENV`. Las dos maneras de armar una base de
+    este CMS la crean (`push` y las migraciones), así que no es una base ya armada, y la persona del
+    correo no puede estar ahí. Con `push` encendido, Payload la armaría de cero y le dejaría la marca de
+    `push`; con `push` apagado, no tendría ni las tablas;
+  - **con migraciones aplicadas** (también si además tiene la fila de `push`): arranca solo con `push`
+    apagado (`NODE_ENV=production`; también `test`, que lo apaga igual). Si no, dice por qué y la línea
+    exacta, `NODE_ENV=production pnpm --filter @axs/cms permisos:adoptar -- --dueno <correo>`, "con la
+    misma DATABASE_URI y el mismo PAYLOAD_SECRET";
+  - **con la tabla vacía** (no se sabe quién la maneja): igual que con migraciones;
+  - **una base de `push`**: como siempre.
+  En todos los rechazos sale con 1 sin haber arrancado Payload ni cambiado nada. Lo fijan cinco tests
+  con bases propias clonadas de la plantilla migrada: migraciones con `NODE_ENV=development` (rechazo,
+  sin fila `dev`, sin "Pulling schema"); la misma con `NODE_ENV=production` (adopta, sin fila `dev`);
+  una de `push` (adopta, la fila `dev` sigue siendo una); la tabla vacía; y sin la tabla, con los dos
+  `NODE_ENV`. La cabecera de `adoptar.ts` da ahora dos líneas: la de una base de migraciones, con
+  `NODE_ENV=production`, y la local, que remite a la página de `quitar.ts`.
+- **La página que sigue el desarrollador** está solo en la cabecera de `src/scripts/quitar.ts` (el
+  cierre la copia). Cambios:
+  - **un paso 0**: detener `pnpm dev` (Ctrl+C en su terminal) y los dos contenedores
+    (`docker compose -f compose.local.yaml stop cms sabrina`), comprobar con
+    `lsof -nP -iTCP:3001 -iTCP:3002 -sTCP:LISTEN` que no queda nada escuchando, y recién entonces traer el
+    código. Si aparecen las preguntas de `push` igual, Ctrl+C y volver al paso 0;
+  - **cada paso lista todas las líneas que se ven**, también las de pnpm (`>`), el aviso de Ctrl+C que
+    imprime `adoptar.ts` y el `WARN: No email adapter provided`, y que un "Perfiles creados" distinto
+    también está bien. Las salidas se copiaron de una corrida sobre una copia (`axs_verif_push`);
+  - **el código de salida de Ctrl+C**, corregido y probado: 1 en las preguntas "created or renamed"
+    de drizzle-kit, 0 en "Accept warnings" de Payload (`onCancel`, `pushDevSchema.js:51-53`). En las dos,
+    la base queda como estaba;
+  - **el paso 4 lleva `NODE_ENV=development`**: si el `.env` tuviera `NODE_ENV=production`, Payload no
+    haría `push` y el comando fallaría por las tablas que faltan; lo que va en la línea gana;
+  - **la vuelta atrás termina**: primero detener los contenedores (si se llegó al paso 5 corren el código
+    nuevo), restaurar, y después una de dos, volver al paso 2, o volver a la rama de antes
+    (`git switch develop`, por ejemplo) y reconstruir los contenedores;
+  - el comentario que citaba los nombres de los perfiles iniciales dice ahora "<los tres perfiles
+    iniciales, separados por comas>".
+- **`permisos:adoptar` imprime a la persona antes y después** ("Antes: <correo>, tipo clienta, alcance
+  asignadas, perfiles: ninguno, clientas: ninguna." y "Después: ..."), con `describirAcceso`
+  (exportada de `adoptarPermisos.ts`; la interfaz del plan no cambia). Un correo mal escrito que da con
+  otra persona se ve en el acto; no se pide confirmación, porque el comando tiene que poder correr sin
+  terminal. Lo fija el test del comando.
+- **Revertir la contracción avisa en dos listas**, cada una con su título, en un solo aviso del
+  registro de Payload: quien puede quedar con más (queda con una clienta sin tener el perfil Dueña) y
+  quien puede quedar con menos (con algún perfil de su tipo, tenía alcance `todas` sin ser dueño de Axs
+  o más de una clienta, y queda con una sola o con ninguna). Una persona puede estar en las dos. Lo fija
+  el test de las formas que el modelo viejo no expresa, con el texto completo.
+- **Un solo lector de listas de ids:** `idsDeRelaciones` (en `permisos/persona.ts`, junto a
+  `idDeRelacion`, ordenados de menor a mayor) reemplaza las tres copias de `reglasDePersonas.ts`,
+  `registroDeCambios.ts` y `adoptarPermisos.ts`. La de `adoptarPermisos.ts` no ordenaba: el comando ahora
+  compara los perfiles como conjuntos y deja los de Axs de menor a mayor, con el dueño al final.
+- **Tests:** el de qué puede cada persona migrada se llama ahora por lo que comprueba (la editora de
+  antes recibe las 17 claves de la Dueña, más de lo que tenía en los papeles); y el espía del aviso en
+  `revertir la contracción rearma...` se restaura en un `finally`.

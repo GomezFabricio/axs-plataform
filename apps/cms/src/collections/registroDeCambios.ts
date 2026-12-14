@@ -9,7 +9,7 @@ import type {
 } from "payload";
 import { ACTOR_DE_SISTEMA, esActorDeSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
-import { idDeRelacion, perfilDesde } from "../permisos/persona";
+import { idsDeRelaciones, perfilDesde } from "../permisos/persona";
 import { OPERACIONES_QUE_CAMBIAN } from "./reglasDeDuenos";
 
 /**
@@ -436,15 +436,6 @@ export const registrarBorradoDePerfil: CollectionAfterDeleteHook = ({ doc, id, r
  * Personas.
  * --------------------------------------------------------------------------------------------- */
 
-/** Los ids de una lista de relaciones, ordenados, leídos como los lee el motor (`idDeRelacion`). */
-function idsDe(valor: unknown): number[] {
-  if (!Array.isArray(valor)) return [];
-  return valor
-    .map(idDeRelacion)
-    .filter((id): id is number => id !== undefined)
-    .sort((a, b) => a - b);
-}
-
 function mismaLista(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((id, indice) => id === b[indice]);
 }
@@ -459,7 +450,7 @@ interface AccesoGuardado {
 /** El acceso de una persona como está guardado ahora, o `null` si ya no existe. */
 async function accesoGuardado(req: PayloadRequest, id: number | string): Promise<AccesoGuardado | null> {
   const fila = await filaGuardada(req, "usuarios", id, { perfiles: true, alcance: true, clientas: true });
-  return fila ? { perfiles: idsDe(fila["perfiles"]), alcance: fila["alcance"], clientas: idsDe(fila["clientas"]) } : null;
+  return fila ? { perfiles: idsDeRelaciones(fila["perfiles"]), alcance: fila["alcance"], clientas: idsDeRelaciones(fila["clientas"]) } : null;
 }
 
 /** Con alcance `todas` o con alguna clienta, una persona tiene algo que anotar de su alcance. */
@@ -573,7 +564,7 @@ export const recordarTitularesDeLaClienta: CollectionBeforeDeleteHook = async ({
   guardar(
     req,
     `clienta-borrada:${id}`,
-    docs.map((persona): TitularDeUnaClienta => ({ id: persona.id, alcance: persona.alcance, clientas: idsDe(persona.clientas) })),
+    docs.map((persona): TitularDeUnaClienta => ({ id: persona.id, alcance: persona.alcance, clientas: idsDeRelaciones(persona.clientas) })),
   );
 };
 

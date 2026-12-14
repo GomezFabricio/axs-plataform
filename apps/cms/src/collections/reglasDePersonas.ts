@@ -10,7 +10,7 @@ import { esActorDeSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado } from "../permisos/errores";
 import { cubreClientas, cubrePersona, filtroDeClientas, puedeAdministrar, puedeRepartir } from "../permisos/motor";
 import { CLAVE_DUENO_AXS } from "../permisos/perfilesDuenos";
-import { idDeRelacion, perfilDesde, personaDe, resolverPersona } from "../permisos/persona";
+import { idsDeRelaciones, perfilDesde, personaDe, resolverPersona } from "../permisos/persona";
 import type { PerfilDePersona } from "../permisos/tipos";
 import { conElCambio, errorDeCampo, pasaElTope } from "./consultasDePersonas";
 import { anotarAltasDelLote } from "./reglasDeDuenos";
@@ -108,15 +108,6 @@ const CAMPOS_DEL_TOKEN: readonly string[] = ["resetPasswordToken", "resetPasswor
 /** Los campos que Payload pone solo en cada escritura: no cuentan como un cambio pedido. */
 const CAMPOS_QUE_PONE_PAYLOAD: readonly string[] = ["id", "createdAt", "updatedAt"];
 
-/** Los ids de una lista de relaciones, ordenados, leídos como los lee la persona (`idDeRelacion`). */
-function idsDe(valor: unknown): number[] {
-  if (!Array.isArray(valor)) return [];
-  return valor
-    .map(idDeRelacion)
-    .filter((id): id is number => id !== undefined)
-    .sort((a, b) => a - b);
-}
-
 /** Un correo como Payload lo busca al recuperar la clave (forgotPassword.js:19). */
 function correoDe(valor: unknown): string {
   return typeof valor === "string" ? valor.toLowerCase().trim() : "";
@@ -133,7 +124,7 @@ function cambia(campo: Campo, antes: Registro, despues: Registro): boolean {
       return correoDe(despues[campo]) !== correoDe(antes[campo]);
     case "perfiles":
     case "clientas":
-      return idsDe(despues[campo]).join(",") !== idsDe(antes[campo]).join(",");
+      return idsDeRelaciones(despues[campo]).join(",") !== idsDeRelaciones(antes[campo]).join(",");
     default:
       return despues[campo] !== antes[campo];
   }
@@ -229,7 +220,7 @@ export const defenderElAlta: CollectionBeforeChangeHook = async ({ data, operati
   if (!req.user) return altaDelPrimerUsuario(req, data);
 
   const actor = await exigir(req, "personas.crear");
-  if (!filtroDeClientas(actor).todas && idsDe(data["clientas"]).length === 0) {
+  if (!filtroDeClientas(actor).todas && idsDeRelaciones(data["clientas"]).length === 0) {
     throw new ValidationError(
       { errors: [{ message: MENSAJE_SIN_CLIENTAS, path: "clientas" }], req },
       req.t,
@@ -399,7 +390,7 @@ export const validarCombinacion: CollectionBeforeChangeHook = async ({ data, ope
   if (operation === "update" && !cambiaAlguno(CAMPOS_DE_LA_COMBINACION, antes, data)) return data;
   const persona = conElCambio(antes, data);
   const { tipo, alcance } = persona;
-  const perfiles = await perfilesGuardados(req, idsDe(persona["perfiles"]));
+  const perfiles = await perfilesGuardados(req, idsDeRelaciones(persona["perfiles"]));
   const errores: Array<{ message: string; path: string }> = [];
 
   const deOtroTipo = perfiles.filter(({ perfil }) => perfil.tipo !== tipo);
@@ -441,13 +432,13 @@ export const repartirSoloLoQueCabe: CollectionBeforeChangeHook = async ({ data, 
   const actor = req.user ? await resolverPersona(req) : null;
   if (!actor) throw new PermisoDenegado("Sin una persona que opere no se asigna nada.");
   const despues = conElCambio(antes, data);
-  const clientasDeAntes = idsDe(antes["clientas"]);
-  const clientasDeDespues = idsDe(despues["clientas"]);
+  const clientasDeAntes = idsDeRelaciones(antes["clientas"]);
+  const clientasDeDespues = idsDeRelaciones(despues["clientas"]);
 
   if (cambia("perfiles", antes, data)) {
     await exigir(req, "personas.asignarPerfiles");
-    const previos = idsDe(antes["perfiles"]);
-    const nuevos = idsDe(despues["perfiles"]);
+    const previos = idsDeRelaciones(antes["perfiles"]);
+    const nuevos = idsDeRelaciones(despues["perfiles"]);
     const tocados = [...nuevos.filter((id) => !previos.includes(id)), ...previos.filter((id) => !nuevos.includes(id))];
     const clientas = [...new Set([...clientasDeAntes, ...clientasDeDespues])];
     const guardados = await perfilesGuardados(req, tocados);
@@ -483,8 +474,8 @@ export const repartirSoloLoQueCabe: CollectionBeforeChangeHook = async ({ data, 
 /** Las clientas a las que el cambio le suma una persona que cuenta para el tope (de tipo clienta). */
 function clientasQueSuman(antes: Registro, despues: Registro): number[] {
   if (despues["tipo"] !== "clienta") return [];
-  const previas = antes["tipo"] === "clienta" ? idsDe(antes["clientas"]) : [];
-  return idsDe(despues["clientas"]).filter((id) => !previas.includes(id));
+  const previas = antes["tipo"] === "clienta" ? idsDeRelaciones(antes["clientas"]) : [];
+  return idsDeRelaciones(despues["clientas"]).filter((id) => !previas.includes(id));
 }
 
 /**

@@ -567,3 +567,37 @@ export async function crearBaseConElEsquemaAnterior(opciones: {
 export function rolAnterior(administra: boolean): string {
   return administra ? "super_admin" : "tenant_editor";
 }
+
+/**
+ * Una base nueva con el esquema de hoy (un clon de la plantilla migrada de la corrida) y una persona
+ * sin perfiles, de tipo `clienta`, en SQL crudo. `manejo` dice cómo queda `payload_migrations`: con las
+ * migraciones aplicadas (como la plantilla), con solo la fila `dev` de `push` (como la base del
+ * desarrollador después de `push`), vacía, o sin la tabla. Lleva el prefijo de la corrida.
+ */
+export async function crearBaseConElEsquemaDeHoy(opciones: {
+  manejo: "migraciones" | "push" | "sin registro" | "vacía";
+  correo: string;
+}): Promise<BaseDeTest> {
+  basesSueltas += 1;
+  const nombre = `${inject("prefijoBasesCorrida")}${process.pid}_de_hoy_${basesSueltas}`;
+  await ejecutarEnServidor(`CREATE DATABASE ${nombre} TEMPLATE ${inject("basePlantilla")}`);
+  const url = urlDeBase(nombre);
+  const consultar = async (sentencia: string, valores: unknown[] = []) => {
+    const cliente = new pg.Client({ connectionString: url });
+    await cliente.connect();
+    try {
+      return (await cliente.query(sentencia, valores)).rows;
+    } finally {
+      await cliente.end();
+    }
+  };
+  if (opciones.manejo === "push") {
+    await consultar(`DELETE FROM "payload_migrations"; INSERT INTO "payload_migrations" ("name", "batch") VALUES ('dev', -1)`);
+  } else if (opciones.manejo === "sin registro") {
+    await consultar(`DROP TABLE "payload_migrations"`);
+  } else if (opciones.manejo === "vacía") {
+    await consultar(`DELETE FROM "payload_migrations"`);
+  }
+  await consultar(`INSERT INTO "usuarios" ("email", "hash", "salt") VALUES ($1, 'sin-clave', 'sin-clave')`, [opciones.correo]);
+  return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
+}

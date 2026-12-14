@@ -206,11 +206,17 @@ describe("contracción: se van rol y clienta", () => {
     const argumentos = await argumentosDeMigracion();
 
     const avisos = vi.spyOn(payload.logger, "warn");
-    await contraccion.down(argumentos);
+    let avisado: boolean;
+    try {
+      await contraccion.down(argumentos);
+    } finally {
+      // `mockRestore` borra las llamadas anotadas: se mira antes, y se restaura pase lo que pase.
+      avisado = avisos.mock.calls.length > 0;
+      avisos.mockRestore();
+    }
     try {
       // Las dueñas vuelven a su clienta con lo mismo que tenían: no hay nada que avisar.
-      expect(avisos).not.toHaveBeenCalled();
-      avisos.mockRestore();
+      expect(avisado).toBe(false);
       expect(await columnasDelModeloAnterior()).toEqual(["clienta_id", "rol"]);
       // Las mismas filas que se cargaron con el esquema anterior: el dueño de Axs vuelve a
       // administrar, y cada dueña vuelve a su clienta. Quien no tenía nada sigue sin nada.
@@ -227,11 +233,12 @@ describe("contracción: se van rol y clienta", () => {
  * Lo que pide la especificación (sección 9): "se comprueba, persona por persona, qué puede y qué
  * no". Para cada persona cargada con el esquema anterior, el motor dice qué permisos tiene y sobre
  * qué clientas, y se compara con lo que le daba su rol: quien administraba, todo y sobre todas;
- * quien editaba una clienta, solo lo de nivel clienta y solo sobre la suya (lo de plataforma no); quien
- * no tenía clienta, nada.
+ * quien editaba una clienta, las 17 claves de nivel clienta (las de la Dueña, que en los papeles son más
+ * que lo que tenía una editora: sección 9 del diseño) solo sobre la suya, y nada de plataforma; quien no
+ * tenía clienta, nada.
  */
 describe("qué puede cada persona migrada, comparado con su rol anterior", () => {
-  it("cada persona puede lo que le daba su rol y nada más, sobre las clientas que tenía", async () => {
+  it("quien administraba puede todo sobre todas; quien editaba una clienta, las claves de nivel clienta (las de la Dueña) solo sobre la suya; quien no tenía clienta, nada", async () => {
     const req = await createLocalReq({}, payload);
     const todas = CATALOGO.claves() as ClavePermiso[];
     const deClienta = CATALOGO.delNivel("clienta");
@@ -550,10 +557,19 @@ describe("revertir la contracción con formas que el modelo viejo no expresa", (
     expect(deEstas(conVarias.email)).toEqual({ email: conVarias.email, administra: false, clienta: clientas.c3 });
     // De Axs sin el perfil dueño: no pasa a administrar.
     expect(deEstas(deAxsSinElDueno.email)).toEqual({ email: deAxsSinElDueno.email, administra: false, clienta: null });
-    // Quien pasa a editar toda su clienta sin ser su dueña puede quedar con más: el `down()` lo avisa.
+    // El `down()` avisa a quién revisar, en dos listas: quien puede quedar con más (pasa a editar toda su
+    // clienta sin ser su dueña) y quien puede quedar con menos (tenía alcance todas sin ser dueño de
+    // Axs, o más de una clienta). Quien tiene varias clientas y no es dueña está en las dos.
     const nombreDeC3 = (await clienta(clientas.c3)).nombre;
     expect(mensajes).toEqual([
-      `Al revertir la contracción, estas personas quedan como editoras de toda su clienta sin tener el perfil de dueña, y pueden quedar con más de lo que les daban sus perfiles. Revisalas: ${conVarias.email} (${nombreDeC3}).`,
+      [
+        "Al revertir la contracción, revisar a estas personas.",
+        "Pueden quedar con más de lo que tenían (editan toda su clienta sin tener el perfil de dueña):",
+        `- ${conVarias.email} (${nombreDeC3})`,
+        "Pueden quedar con menos de lo que tenían (tenían alcance todas sin ser dueño de Axs, o más de una clienta, y quedan con una sola o con ninguna):",
+        `- ${conVarias.email} (queda con ${nombreDeC3})`,
+        `- ${deAxsSinElDueno.email} (queda sin clienta)`,
+      ].join("\n"),
     ]);
   });
 });

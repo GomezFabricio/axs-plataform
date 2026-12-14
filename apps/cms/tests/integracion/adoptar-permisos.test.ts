@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { CambiosDeAcceso as Entrada, Perfil, Usuario } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
@@ -14,6 +14,7 @@ import {
   PERFILES_INICIALES_ESPERADOS,
   accesoDe,
   crearAdministradorAxs,
+  crearBaseConElEsquemaDeHoy,
   crearClienta,
   crearPerfil,
   crearPersona,
@@ -22,7 +23,7 @@ import {
   perfilDuenoDeAxs,
   perfilEditora,
 } from "../soporte/fabricas";
-import type { UsuarioDeTest } from "../soporte/fabricas";
+import type { BaseDeTest, UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
 /**
@@ -329,11 +330,15 @@ describe("el comando permisos:adoptar", () => {
   const RAIZ_DEL_REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
   const correr = promisify(execFile);
 
-  async function comando(argumentos: string[]): Promise<{ codigo: number; salida: string }> {
+  /** Sin `entorno`, contra la base de este archivo con `NODE_ENV=test`; `entorno` cambia lo que haga falta. */
+  async function comando(
+    argumentos: string[],
+    entorno: Record<string, string> = {},
+  ): Promise<{ codigo: number; salida: string }> {
     try {
       const { stdout, stderr } = await correr("pnpm", ["--filter", "@axs/cms", "permisos:adoptar", ...argumentos], {
         cwd: RAIZ_DEL_REPO,
-        env: { ...process.env, NODE_ENV: "test" },
+        env: { ...process.env, NODE_ENV: "test", ...entorno },
       });
       return { codigo: 0, salida: `${stdout}${stderr}` };
     } catch (error) {
@@ -343,11 +348,20 @@ describe("el comando permisos:adoptar", () => {
   }
 
   it("con --dueno le da el perfil y sale con 0", async () => {
-    const persona = await crearPersona({ tipo: "clienta", clientas: [await crearClienta()] });
+    const clienta = await crearClienta();
+    const persona = await crearPersona({ tipo: "clienta", clientas: [clienta] });
 
     const { codigo, salida } = await comando(["--", "--dueno", persona.email]);
 
     expect({ codigo, salida }).toEqual({ codigo: 0, salida: expect.stringContaining(persona.email) });
+    // Cómo estaba y cómo quedó: un correo mal escrito que da con otra persona se ve en el acto.
+    const dueno = await perfilDuenoDeAxs();
+    expect(salida).toContain(
+      `Antes: ${persona.email}, tipo clienta, alcance asignadas, perfiles: ninguno, clientas: ${clienta.nombre}.`,
+    );
+    expect(salida).toContain(
+      `Después: ${persona.email}, tipo axs, alcance todas, perfiles: ${dueno.nombre}, clientas: ${clienta.nombre}.`,
+    );
     expect(accesoDe(await recargar(persona))).toEqual(expect.objectContaining({ tipo: "axs", alcance: "todas" }));
   }, 120_000);
 
@@ -375,4 +389,105 @@ describe("el comando permisos:adoptar", () => {
       salida: expect.stringContaining("No hay ninguna persona con el correo nadie@comando.test."),
     });
   }, 120_000);
+
+  /**
+   * Quién maneja la base, antes de arrancar Payload (que fuera de producción hace `push`): bases propias
+   * de cada test, clonadas de la plantilla migrada.
+   */
+  describe("según quién maneja la base", () => {
+    const bases: BaseDeTest[] = [];
+    afterAll(async () => {
+      for (const base of bases) await base.borrar();
+    });
+
+    async function baseDeHoy(
+      manejo: "migraciones" | "push" | "sin registro" | "vacía",
+      correo: string,
+    ): Promise<BaseDeTest> {
+      const base = await crearBaseConElEsquemaDeHoy({ manejo, correo });
+      bases.push(base);
+      return base;
+    }
+
+    async function filasDev(base: BaseDeTest): Promise<number> {
+      return Number((await base.consultar(`SELECT count(*)::int AS n FROM payload_migrations WHERE batch = -1`))[0]?.["n"]);
+    }
+
+    async function tipoDe(base: BaseDeTest, correo: string): Promise<string> {
+      const filas = await base.consultar(`SELECT tipo::text AS tipo FROM usuarios WHERE email = '${correo}'`);
+      return String(filas[0]?.["tipo"]);
+    }
+
+    it("una base de migraciones sin NODE_ENV=production se rechaza antes de arrancar Payload, sin marcarla como de push", async () => {
+      const correo = "migrada@manejo.test";
+      const base = await baseDeHoy("migraciones", correo);
+
+      const { codigo, salida } = await comando(["--", "--dueno", correo], {
+        NODE_ENV: "development",
+        DATABASE_URI: base.url,
+      });
+
+      expect(codigo).toBe(1);
+      expect(salida).toContain("Esta base la manejan las migraciones");
+      expect(salida).toContain(`NODE_ENV=production pnpm --filter @axs/cms permisos:adoptar -- --dueno ${correo}`);
+      expect(salida).not.toContain("Pulling schema from database");
+      expect(await filasDev(base)).toBe(0);
+      expect(await tipoDe(base, correo)).toBe("clienta");
+    }, 120_000);
+
+    it("la misma base con NODE_ENV=production se adopta y sigue sin la marca de push", async () => {
+      const correo = "migrada-produccion@manejo.test";
+      const base = await baseDeHoy("migraciones", correo);
+
+      const { codigo } = await comando(["--", "--dueno", correo], { NODE_ENV: "production", DATABASE_URI: base.url });
+
+      expect(codigo).toBe(0);
+      expect(await tipoDe(base, correo)).toBe("axs");
+      expect(await filasDev(base)).toBe(0);
+    }, 120_000);
+
+    it("una base de push se adopta como siempre", async () => {
+      const correo = "de-push@manejo.test";
+      const base = await baseDeHoy("push", correo);
+
+      const { codigo } = await comando(["--", "--dueno", correo], { NODE_ENV: "development", DATABASE_URI: base.url });
+
+      expect(codigo).toBe(0);
+      expect(await tipoDe(base, correo)).toBe("axs");
+      expect(await filasDev(base)).toBe(1);
+    }, 120_000);
+
+    it("una base con payload_migrations vacía, sin NODE_ENV=production, se rechaza como una de migraciones", async () => {
+      const correo = "vacia@manejo.test";
+      const base = await baseDeHoy("vacía", correo);
+
+      const { codigo, salida } = await comando(["--", "--dueno", correo], {
+        NODE_ENV: "development",
+        DATABASE_URI: base.url,
+      });
+
+      expect(codigo).toBe(1);
+      expect(salida).toContain("La tabla payload_migrations de esta base está vacía");
+      expect(salida).toContain(`NODE_ENV=production pnpm --filter @axs/cms permisos:adoptar -- --dueno ${correo}`);
+      expect(await filasDev(base)).toBe(0);
+      expect(await tipoDe(base, correo)).toBe("clienta");
+    }, 120_000);
+
+    it("una base sin payload_migrations se rechaza, con cualquier NODE_ENV, sin tocarla", async () => {
+      const correo = "sin-registro@manejo.test";
+      const base = await baseDeHoy("sin registro", correo);
+
+      const resultados = [
+        await comando(["--", "--dueno", correo], { NODE_ENV: "development", DATABASE_URI: base.url }),
+        await comando(["--", "--dueno", correo], { NODE_ENV: "production", DATABASE_URI: base.url }),
+      ];
+
+      for (const { codigo, salida } of resultados) {
+        expect(codigo).toBe(1);
+        expect(salida).toContain("Esta base no tiene la tabla payload_migrations");
+      }
+      expect((await base.consultar(`SELECT to_regclass('public.payload_migrations') AS t`))[0]?.["t"]).toBeNull();
+      expect(await tipoDe(base, correo)).toBe("clienta");
+    }, 120_000);
+  });
 });

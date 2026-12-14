@@ -1,4 +1,5 @@
 import pg from "pg";
+import { leerManejoDeLaBase } from "./manejoDeLaBase.js";
 
 /**
  * `permisos:quitar-modelo-anterior`: la contracción para una base que maneja `push` (la del
@@ -80,29 +81,22 @@ async function hay(cliente: pg.ClientBase, consulta: string): Promise<boolean> {
   return (await cliente.query(consulta)).rowCount !== 0;
 }
 
-/**
- * Quién maneja la base, según `payload_migrations`: `push` deja una fila `dev` con `batch` -1
- * (@payloadcms/drizzle/dist/utilities/pushDevSchema.js:62-80) y cada migración aplicada deja una
- * con `batch` positivo. Solo sigue si hay la de `push` y ninguna migración.
- */
+/** Solo sigue en una base de `push` (`leerManejoDeLaBase`): en las demás dice por qué no y no cambia nada. */
 async function exigirQueLaManejePush(cliente: pg.ClientBase): Promise<void> {
-  const tabla = await cliente.query(`SELECT to_regclass('public.payload_migrations') AS tabla`);
-  if (tabla.rows[0]?.["tabla"] === null) {
-    throw new Error(
-      "Esta base no tiene la tabla payload_migrations: no se sabe si la maneja push o las migraciones. No se cambió nada.",
-    );
-  }
-  const { rows } = await cliente.query(`
-    SELECT count(*) FILTER (WHERE batch > 0)::int AS migraciones, count(*) FILTER (WHERE batch = -1)::int AS push
-    FROM payload_migrations`);
-  const migraciones = Number(rows[0]?.["migraciones"]);
-  if (migraciones > 0) {
-    throw new Error(
-      `Esta base la manejan las migraciones (tiene ${migraciones} aplicada${migraciones === 1 ? "" : "s"}): ahí quita rol y clienta la migración ${MIGRACION_DE_LA_CONTRACCION}, con \`pnpm --filter @axs/cms migrate\`. No se cambió nada.`,
-    );
-  }
-  if (Number(rows[0]?.["push"]) === 0) {
-    throw new Error("Esta base no tiene ninguna marca de push en payload_migrations: no se sabe quién la maneja. No se cambió nada.");
+  const manejo = await leerManejoDeLaBase(cliente);
+  switch (manejo.quien) {
+    case "push":
+      return;
+    case "sin registro":
+      throw new Error(
+        "Esta base no tiene la tabla payload_migrations: no se sabe si la maneja push o las migraciones. No se cambió nada.",
+      );
+    case "migraciones":
+      throw new Error(
+        `Esta base la manejan las migraciones (tiene ${manejo.aplicadas} aplicada${manejo.aplicadas === 1 ? "" : "s"}): ahí quita rol y clienta la migración ${MIGRACION_DE_LA_CONTRACCION}, con \`pnpm --filter @axs/cms migrate\`. No se cambió nada.`,
+      );
+    case "sin marca":
+      throw new Error("Esta base no tiene ninguna marca de push en payload_migrations: no se sabe quién la maneja. No se cambió nada.");
   }
 }
 

@@ -15,7 +15,7 @@ import { sql } from '@payloadcms/db-postgres'
  * - el `down()` rellena las dos columnas desde el modelo nuevo (DP12), para que volver atrás no deje a
  *   nadie afuera. El CLI solo las vuelve a crear vacías: con eso todas las personas quedaban como
  *   `tenant_editor` sin clienta, sin poder nada, también el dueño de Axs.
- * - el `down()` avisa en el registro de Payload a quienes pueden quedar con más (ver abajo).
+ * - el `down()` avisa en el registro de Payload a quién revisar (ver abajo).
  *
  * Como toda migración, no escribe en el registro de cambios (`cambios_de_acceso`): cambia columnas en
  * SQL, sin pasar por los hooks. Ni el `up()` ni el `down()` tocan lo que decide el acceso en el modelo
@@ -34,9 +34,7 @@ import { sql } from '@payloadcms/db-postgres'
  *     otras;
  *   - un perfil que **no es uno de los iniciales** (Editora o uno propio, con menos permisos que la
  *     Dueña) da en el modelo viejo lo mismo que tenía cualquier editora de la clienta: puede quedar con
- *     más de lo que su perfil le daba, porque el modelo viejo no sabe dar menos. El `down()` avisa en el
- *     registro de Payload a cada persona que queda con una clienta sin tener el perfil Dueña, con su
- *     clienta, para revisarla;
+ *     más de lo que su perfil le daba, porque el modelo viejo no sabe dar menos;
  *   - alguien de Axs **sin el perfil dueño** (con alcance `todas` u otro perfil de Axs) no puede ser
  *     `super_admin` sin pasar a poder todo: queda `tenant_editor` con la primera clienta de su lista,
  *     o sin clienta si la lista está vacía (no puede nada);
@@ -45,6 +43,9 @@ import { sql } from '@payloadcms/db-postgres'
  * - **Una persona sin perfiles de su tipo** (sin perfiles, o solo con perfiles de otro tipo, que el
  *   motor ignora) queda `tenant_editor` sin clienta, aunque tenga clientas: hoy no puede nada, y en el
  *   modelo viejo tampoco.
+ * El `down()` avisa en el registro de Payload a quién revisar, en dos listas con su título: quien
+ * puede quedar con más (queda con una clienta sin tener el perfil Dueña) y quien puede quedar con menos
+ * (tenía alcance `todas` sin ser dueño de Axs, o más de una clienta, y algún perfil de su tipo).
  * El `down()` de `datos_de_perfiles`, que corre después, borra los perfiles y las asignaciones.
  */
 
@@ -91,12 +92,14 @@ export async function down({ db, payload }: MigrateDownArgs): Promise<void> {
         AND "perfiles"."tipo"::text = "usuarios"."tipo"::text
     );`)
 
-  // Quien queda con una clienta sin ser su dueña pasa a editarla toda, como cualquier editora del
-  // modelo viejo, y puede quedar con más de lo que le daban sus perfiles: se avisa quiénes son, para
-  // revisarlos. Va por el registro de Payload, que se ve al correr `payload migrate:down`; un
-  // `RAISE NOTICE` de Postgres no se vería (pg lo emite como evento, pg/lib/client.js:507, y ni
-  // Payload ni su adaptador lo escuchan).
-  const { rows } = await db.execute(sql`
+  // A quién revisar, en el registro de Payload, que se ve al correr `payload migrate:down`; un
+  // `RAISE NOTICE` de Postgres no se vería (pg lo emite como evento, pg/lib/client.js:507, y ni Payload
+  // ni su adaptador lo escuchan). Dos listas, cada una con su título:
+  // - más: quien queda con una clienta sin ser su dueña pasa a editarla toda, como cualquier editora
+  //   del modelo viejo, y puede quedar con más de lo que le daban sus perfiles;
+  // - menos: quien, con algún perfil de su tipo, tenía alcance `todas` sin ser dueño de Axs o más de una
+  //   clienta queda con una sola o con ninguna.
+  const { rows: conMas } = await db.execute(sql`
     SELECT "usuarios"."email" AS "correo", "clientas"."nombre" AS "clienta"
     FROM "usuarios" JOIN "clientas" ON "clientas"."id" = "usuarios"."clienta_id"
     WHERE "usuarios"."rol" = 'tenant_editor' AND NOT ("usuarios"."tipo" = 'clienta' AND EXISTS (
@@ -105,11 +108,37 @@ export async function down({ db, payload }: MigrateDownArgs): Promise<void> {
       WHERE "usuarios_rels"."parent_id" = "usuarios"."id" AND "usuarios_rels"."path" = 'perfiles'
         AND "perfiles"."clave" = 'duenaClienta' AND "perfiles"."tipo" = 'clienta'
     ))
-    ORDER BY "usuarios"."email"`)
-  if (rows.length > 0) {
-    const personas = rows.map((fila) => `${String(fila['correo'])} (${String(fila['clienta'])})`).join(', ')
-    payload.logger.warn(
-      `Al revertir la contracción, estas personas quedan como editoras de toda su clienta sin tener el perfil de dueña, y pueden quedar con más de lo que les daban sus perfiles. Revisalas: ${personas}.`,
+    ORDER BY "usuarios"."id"`)
+  const { rows: conMenos } = await db.execute(sql`
+    SELECT "usuarios"."email" AS "correo", "clientas"."nombre" AS "clienta"
+    FROM "usuarios" LEFT JOIN "clientas" ON "clientas"."id" = "usuarios"."clienta_id"
+    WHERE "usuarios"."rol" = 'tenant_editor' AND EXISTS (
+      SELECT 1 FROM "usuarios_rels"
+      JOIN "perfiles" ON "perfiles"."id" = "usuarios_rels"."perfiles_id"
+      WHERE "usuarios_rels"."parent_id" = "usuarios"."id" AND "usuarios_rels"."path" = 'perfiles'
+        AND "perfiles"."tipo"::text = "usuarios"."tipo"::text
+    ) AND (
+      "usuarios"."alcance" = 'todas' OR (
+        SELECT count(*) FROM "usuarios_rels"
+        WHERE "usuarios_rels"."parent_id" = "usuarios"."id" AND "usuarios_rels"."path" = 'clientas'
+          AND "usuarios_rels"."clientas_id" IS NOT NULL
+      ) > 1
     )
+    ORDER BY "usuarios"."id"`)
+  if (conMas.length === 0 && conMenos.length === 0) return
+  const lineas = ['Al revertir la contracción, revisar a estas personas.']
+  if (conMas.length > 0) {
+    lineas.push('Pueden quedar con más de lo que tenían (editan toda su clienta sin tener el perfil de dueña):')
+    for (const fila of conMas) lineas.push(`- ${String(fila['correo'])} (${String(fila['clienta'])})`)
   }
+  if (conMenos.length > 0) {
+    lineas.push(
+      'Pueden quedar con menos de lo que tenían (tenían alcance todas sin ser dueño de Axs, o más de una clienta, y quedan con una sola o con ninguna):',
+    )
+    for (const fila of conMenos) {
+      const queda = fila['clienta'] === null ? 'queda sin clienta' : `queda con ${String(fila['clienta'])}`
+      lineas.push(`- ${String(fila['correo'])} (${queda})`)
+    }
+  }
+  payload.logger.warn(lineas.join('\n'))
 }

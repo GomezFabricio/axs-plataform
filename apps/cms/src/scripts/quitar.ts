@@ -10,9 +10,25 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  * lo que haría y no cambia nada.
  *
  * ============================================================================================
- * PASOS PARA LA BASE LOCAL (`axs_cms`, la que maneja `push`), una sola vez, después de traer el
- * código de esta rama. Cada línea se escribe tal cual, en una terminal abierta en la raíz del repo.
- * Probados sobre una copia de esa base (`decisiones.md`, tarea 9).
+ * PASOS PARA LA BASE LOCAL (`axs_cms`, la que maneja `push`), una sola vez. Cada línea se escribe
+ * tal cual, en una terminal abierta en la raíz del repo, salvo donde se dice otra cosa. Después de
+ * cada línea está todo lo que se ve; las líneas que empiezan con `>` las escribe pnpm. Probados sobre
+ * una copia de esa base (`decisiones.md`, tarea 9), salvo los comandos de los contenedores.
+ *
+ * 0. Detener todo, ANTES de traer el código nuevo. Si `pnpm dev` está corriendo en alguna terminal,
+ *    ir a esa terminal y apretar Ctrl+C. Después, acá:
+ *
+ *      docker compose -f compose.local.yaml stop cms sabrina
+ *
+ *    Muestra que los dos contenedores, `axs-local-cms-1` y `axs-local-sabrina-1`, quedan detenidos
+ *    ("Stopped"). Para comprobar que no queda nada sirviendo el panel ni el sitio:
+ *
+ *      lsof -nP -iTCP:3001 -iTCP:3002 -sTCP:LISTEN
+ *
+ *    No tiene que mostrar nada. Recién ahora, traer el código de este cambio (por ejemplo, `git pull`
+ *    en la rama donde está). Si en algún momento aparecen preguntas en inglés que dicen "created or
+ *    renamed" o "Accept warnings", es que algo arrancó el código nuevo antes de tiempo: apretar Ctrl+C
+ *    (no cambia nada) y volver a empezar por este paso.
  *
  * 1. Copia de seguridad:
  *
@@ -22,44 +38,82 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *
  *      ls -l ~/axs_cms-antes-de-perfiles.dump
  *
- *    Tiene que mostrar el archivo con un tamaño mayor que 0.
+ *    Muestra una sola línea con el archivo; el número antes de la fecha (su tamaño) tiene que ser mayor
+ *    que 0.
  *
  * 2. Ver lo que se va a quitar, sin cambiar nada:
  *
  *      DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms pnpm --filter @axs/cms permisos:quitar-modelo-anterior
  *
- *    Muestra "Base: axs_cms en localhost:5432.", cada persona con su rol y su clienta, quiénes quedan
- *    sin perfil, lo que se quita y al final "No se cambió nada. Para quitarlo, volver a correrlo con
- *    -- --confirmar.". Si dice "Esta base la manejan las migraciones" o "no tiene la tabla
- *    payload_migrations", parar: esta no es la base de `push`.
+ *    Muestra:
+ *      > @axs/cms@0.1.0 permisos:quitar-modelo-anterior <carpeta del repo>/apps/cms
+ *      > payload run src/scripts/quitar.ts
+ *      Base: axs_cms en localhost:5432.
+ *      Personas, con el rol y la clienta del modelo anterior:
+ *      - <correo>: rol <rol>, <sin clienta o clienta y su nombre>.   (una línea por persona)
+ *      Quedan sin perfil hasta que se les asigne uno: <los correos>.
+ *      Al dueño se lo da permisos:adoptar; a los demás se lo asigna el dueño desde el panel.
+ *      Se quitaría: la restricción "usuarios_clienta_id_clientas_id_fk", el índice
+ *        "usuarios_clienta_idx", la columna "rol" de usuarios, la columna "clienta_id" de usuarios, el
+ *        tipo "enum_usuarios_rol".   (todo en una línea)
+ *      No se cambió nada. Para quitarlo, volver a correrlo con -- --confirmar.
+ *    Si en cambio dice "Esta base la manejan las migraciones" o "Esta base no tiene la tabla
+ *    payload_migrations", parar: esta no es la base de `push`. Si dice "No queda nada del modelo
+ *    anterior en esta base", el paso 3 ya se hizo: seguir con el 4.
  *
  * 3. Quitarlo:
  *
  *      DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms pnpm --filter @axs/cms permisos:quitar-modelo-anterior -- --confirmar
  *
- *    Muestra lo mismo y al final "Hecho, en una sola transacción: se quitó ...". Correrlo otra vez
- *    dice "No queda nada del modelo anterior en esta base: no hay nada que hacer.".
+ *    Muestra lo mismo que el paso 2, con `> payload run src/scripts/quitar.ts -- --confirmar` en la
+ *    segunda línea, y en lugar de las dos últimas líneas, una sola: "Hecho, en una sola transacción: se
+ *    quitó la restricción ..." con las mismas cinco cosas.
  *
- * 4. Darse el perfil dueño de Axs, con el correo con el que se entra al panel:
+ * 4. Darse el perfil dueño de Axs, con el correo con el que se entra al panel en lugar de <correo>:
  *
- *      DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms permisos:adoptar -- --dueno <correo>
+ *      NODE_ENV=development DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms permisos:adoptar -- --dueno <correo>
  *
- *    Muestra "Pulling schema from database..." (Payload pone la base al día, sin preguntar nada) y
- *    después "Perfiles creados: Dueño de Axs, Dueña, Editora.", "Dueño: <correo>." y "Personas sin
- *    perfiles: ...". Si en cambio pregunta algo ("created or renamed" o "Accept warnings"), apretar
- *    Ctrl+C: así no cambia nada. Quiere decir que el paso 3 no se hizo; volver al paso 2.
+ *    Muestra:
+ *      > @axs/cms@0.1.0 permisos:adoptar <carpeta del repo>/apps/cms
+ *      > payload run src/scripts/adoptar.ts -- --dueno <correo>
+ *      Si Payload pregunta algo sobre el esquema (...), apretá Ctrl+C: no cambia nada. ...
+ *      [✓] Pulling schema from database...   (antes, un momento, con otro símbolo en lugar de ✓)
+ *      [<hora>] WARN: No email adapter provided. Email will be written to console. ...
+ *      Antes: <correo>, tipo clienta, alcance asignadas, perfiles: ninguno, clientas: ninguna.
+ *      Después: <correo>, tipo axs, alcance todas, perfiles: <el perfil dueño de Axs>, clientas: ninguna.
+ *      Perfiles creados: <los tres perfiles iniciales, separados por comas>.
+ *      Dueño: <correo>.
+ *      Personas sin perfiles: ninguna.
+ *    La primera línea (la que avisa de Ctrl+C) y el WARN del correo son normales. Si "Perfiles
+ *    creados" dice otra cosa ("ninguno", o menos nombres), también está bien: esos perfiles ya
+ *    existían. Si "Antes:" muestra a alguien que no es usted (otro correo, o perfiles y clientas que
+ *    no son los suyos), el correo estaba mal escrito y esa persona quedó como dueña de Axs: ir a la
+ *    vuelta atrás de abajo. Si en lugar de todo esto aparece una pregunta ("created or renamed" o "Accept
+ *    warnings"), apretar Ctrl+C: el proceso termina y la base queda como estaba (termina con código 1 en
+ *    las preguntas "created or renamed" y con 0 en "Accept warnings"; las dos cosas se probaron).
+ *    Quiere decir que el paso 3 no se hizo: volver al paso 2.
  *
  * 5. Reconstruir los contenedores con el código nuevo:
  *
  *      docker compose -f compose.local.yaml up -d --build cms
  *      docker compose -f compose.local.yaml up -d --build sabrina
  *
- * Si algo salió mal en cualquier paso, volver a la copia del paso 1 (borra la base y la arma de nuevo
- * desde la copia):
+ *    Cada una construye la imagen (varios minutos, muchas líneas) y termina diciendo que el
+ *    contenedor arrancó ("Started"). `pnpm dev` también se puede volver a usar: ya no pregunta nada.
+ *
+ * VUELTA ATRÁS, si algo salió mal en cualquier paso. Primero, detener los contenedores con la línea
+ * del paso 0 (si se llegó al paso 5, están corriendo el código nuevo). Después, volver a la copia del
+ * paso 1 (borra la base y la arma de nuevo desde la copia; ninguna de las tres muestra nada):
  *
  *      docker exec cms-postgres-1 dropdb -U axs --force axs_cms
  *      docker exec cms-postgres-1 createdb -U axs axs_cms
  *      docker exec -i cms-postgres-1 pg_restore -U axs -d axs_cms --no-owner < ~/axs_cms-antes-de-perfiles.dump
+ *
+ * La base vuelve a tener el modelo anterior. Después, una de dos:
+ * - Intentarlo otra vez con el código nuevo: volver al paso 2 (los contenedores ya están detenidos).
+ * - Quedarse con el código de antes: volver a la rama en la que se estaba antes de este cambio
+ *   (por ejemplo, `git switch develop`) y reconstruir los contenedores con las dos líneas del paso 5.
+ *   Con el código de antes, la base restaurada y `pnpm dev` andan como antes.
  * ============================================================================================
  */
 

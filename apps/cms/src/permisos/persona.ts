@@ -55,6 +55,19 @@ export function idDeRelacion(relacion: unknown): number | undefined {
   return undefined;
 }
 
+/**
+ * Los ids de una lista de relaciones (`perfiles`, `clientas`), leídos con `idDeRelacion` y ordenados
+ * de menor a mayor. Lo que no es una lista da una lista vacía. Es el único lector de listas: los hooks
+ * de `usuarios`, el registro de cambios y `permisos:adoptar` lo usan.
+ */
+export function idsDeRelaciones(valor: unknown): number[] {
+  if (!Array.isArray(valor)) return [];
+  return valor
+    .map(idDeRelacion)
+    .filter((id): id is number => id !== undefined)
+    .sort((a, b) => a - b);
+}
+
 /** Un perfil poblado trae `tipo` y `permisos`; si no, llegó como id y hay que cargarlo. */
 function esPerfilPoblado(valor: unknown): valor is Registro {
   return esRegistro(valor) && "tipo" in valor && "permisos" in valor;
