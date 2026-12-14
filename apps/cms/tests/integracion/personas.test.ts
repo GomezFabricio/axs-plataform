@@ -495,7 +495,7 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
     ["con el envío del correo", false],
     ["sin el envío del correo", true],
   ] as const)(
-    "%s, la marca sirve para una sola escritura: después del pedido, la misma petición no le pone otro token a esa cuenta",
+    "%s, después del pedido la petición de quien llamó no le pone otro token a esa cuenta",
     async (_caso, disableEmail) => {
       const { clienta, editora } = await clientaConDuenaYEditora();
       const victima = await crearEditora(clienta);
@@ -544,46 +544,55 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
     expect(await tokenDe(victima)).toBe(tokenDelPrimero);
   });
 
+  /**
+   * Corre los `beforeOperation` de la colección como lo hace Payload al empezar a recuperar la clave
+   * (collections/operations/utilities/buildBeforeOperation.js:10-21) y devuelve la petición con la
+   * que la operación sigue: la de los argumentos que devuelven los hooks.
+   */
+  async function empezarPedido(req: PayloadRequest, email: string): Promise<PayloadRequest> {
+    let args = { collection: payload.collections.usuarios, data: { email }, disableEmail: true, req };
+    for (const hook of Usuarios.hooks?.beforeOperation ?? []) {
+      const devuelto = await hook({
+        args,
+        collection: payload.collections.usuarios.config,
+        context: args.req.context,
+        operation: "forgotPassword",
+        overrideAccess: undefined,
+        req: args.req,
+      } as unknown as Parameters<CollectionBeforeOperationHook>[0]);
+      if (devuelto !== undefined) args = devuelto as typeof args;
+    }
+    return args.req;
+  }
+
+  /** La regla de editar, llamada directo con esa petición, sobre el documento guardado. */
+  function editarConLaRegla(req: PayloadRequest, originalDoc: Usuario, data: Record<string, unknown>) {
+    return administrarSoloAQuienCabe({
+      collection: payload.collections.usuarios.config,
+      context: req.context,
+      data: { ...originalDoc, ...data },
+      operation: "update",
+      originalDoc,
+      req,
+    } as Parameters<CollectionBeforeChangeHook>[0]);
+  }
+
+  async function guardadaConTodo(usuario: Pick<Usuario, "id">): Promise<Usuario> {
+    return payload.findByID({ collection: "usuarios", id: usuario.id, depth: 0, overrideAccess: true, showHiddenFields: true });
+  }
+
   it("dentro de un pedido de recuperar la clave, solo pasa el token: cualquier otro campo se rechaza", async () => {
     // Ningún pedido real llega a esto: la operación de Payload escribe solo el token y su
-    // vencimiento (auth/operations/forgotPassword.js:156-164). Se marca la petición con los hooks
-    // `beforeOperation` de la colección, como hace Payload, y se llama directo a la regla de editar.
-    // La marca sirve una sola vez, así que se pone otra vez antes de cada intento. Se marca un
-    // pedido sin envío de correo (`disableEmail`): uno con envío vale solo si la cuenta tiene la
-    // reserva de ese pedido, que acá no se hace.
+    // vencimiento (auth/operations/forgotPassword.js:156-164). Se empieza el pedido con los hooks
+    // `beforeOperation` de la colección, como hace Payload, y se llama directo a la regla de editar
+    // con la petición que devuelven. La marca sirve una sola vez: se empieza otro pedido antes de
+    // cada intento.
     const { clienta, editora } = await clientaConDuenaYEditora();
     const companiera = await crearEditora(clienta);
     const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
-    const marcar = async () => {
-      for (const hook of Usuarios.hooks?.beforeOperation ?? []) {
-        await hook({
-          args: { collection: payload.collections.usuarios, data: { email: companiera.email }, disableEmail: true, req },
-          collection: payload.collections.usuarios.config,
-          context: req.context,
-          operation: "forgotPassword",
-          overrideAccess: undefined,
-          req,
-        } as unknown as Parameters<CollectionBeforeOperationHook>[0]);
-      }
-    };
-    const originalDoc = await payload.findByID({
-      collection: "usuarios",
-      id: companiera.id,
-      depth: 0,
-      overrideAccess: true,
-      showHiddenFields: true,
-    });
-    const editar = async (data: Record<string, unknown>) => {
-      await marcar();
-      return administrarSoloAQuienCabe({
-        collection: payload.collections.usuarios.config,
-        context: req.context,
-        data: { ...originalDoc, ...data },
-        operation: "update",
-        originalDoc,
-        req,
-      } as Parameters<CollectionBeforeChangeHook>[0]);
-    };
+    const originalDoc = await guardadaConTodo(companiera);
+    const editar = async (data: Record<string, unknown>) =>
+      editarConLaRegla(await empezarPedido(req, companiera.email), originalDoc, data);
 
     await expect(editar(CAMPOS_DEL_TOKEN())).resolves.toBeDefined();
     const ademas: Record<string, Record<string, unknown>> = {
@@ -599,6 +608,74 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
     for (const [campo, data] of Object.entries(ademas)) {
       await expect(editar({ ...CAMPOS_DEL_TOKEN(), ...data }), campo).rejects.toBeInstanceOf(Forbidden);
     }
+  });
+
+  it("la petición de quien pide recuperar la clave nunca queda marcada: la marca está en la que sigue Payload", async () => {
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const victima = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+    const originalDoc = await guardadaConTodo(victima);
+
+    const deLaOperacion = await empezarPedido(req, victima.email);
+
+    expect(deLaOperacion).not.toBe(req);
+    await expect(editarConLaRegla(req, originalDoc, CAMPOS_DEL_TOKEN())).rejects.toBeInstanceOf(Forbidden);
+    await expect(editarConLaRegla(deLaOperacion, originalDoc, CAMPOS_DEL_TOKEN())).resolves.toBeDefined();
+  });
+
+  it("la marca de la petición de la operación sirve para una sola escritura", async () => {
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const victima = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+    const originalDoc = await guardadaConTodo(victima);
+    const deLaOperacion = await empezarPedido(req, victima.email);
+
+    await expect(editarConLaRegla(deLaOperacion, originalDoc, CAMPOS_DEL_TOKEN())).resolves.toBeDefined();
+    await expect(editarConLaRegla(deLaOperacion, originalDoc, CAMPOS_DEL_TOKEN())).rejects.toBeInstanceOf(Forbidden);
+  });
+
+  it("la marca compara el correo guardado tal cual: una cuenta guardada con otras mayúsculas no es la del pedido", async () => {
+    // Payload busca la cuenta con `equals` sobre el correo limpio (forgotPassword.js:51-55), sin
+    // mayúsculas ni minúsculas: una fila escrita fuera de Payload con otras mayúsculas no la encuentra.
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const victima = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+    const conOtrasMayusculas = { ...(await guardadaConTodo(victima)), email: victima.email.toUpperCase() };
+
+    const deLaOperacion = await empezarPedido(req, victima.email);
+
+    await expect(editarConLaRegla(deLaOperacion, conOtrasMayusculas, CAMPOS_DEL_TOKEN())).rejects.toBeInstanceOf(
+      Forbidden,
+    );
+  });
+
+  it("un pedido que otro termina después no le deja a la petición que quedó a medias ponerle un token elegido a esa cuenta", async () => {
+    const { clienta, editora } = await clientaConDuenaYEditora();
+    const victima = await crearEditora(clienta);
+    const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
+    const elegido = CAMPOS_DEL_TOKEN();
+
+    // 1. Sin sesión, alguien pide recuperar la clave de la víctima: reserva el envío.
+    expect((await pedirRecuperar(victima.email)).estado).toBe(200);
+    // 2. Dentro del intervalo, una llamada interna lo pide con su petición: no reserva y sale antes.
+    expect(await payload.forgotPassword({ collection: "usuarios", data: { email: victima.email }, req })).toBeNull();
+    // 3. Pasado el intervalo, otro pedido reserva y escribe su propio token. El paso del tiempo se
+    //    simula llevando la reserva guardada 20 segundos atrás (el intervalo es de 15).
+    await payload.db.updateOne({
+      collection: "usuarios",
+      id: victima.id,
+      data: { resetPasswordRequestedAt: new Date(Date.now() - 20_000).toISOString() },
+      returning: false,
+    });
+    expect((await pedirRecuperar(victima.email)).estado).toBe(200);
+    const tokenDelTercero = await tokenDe(victima);
+    // 4. Con la petición del paso 2, le pone un token elegido.
+    await expect(
+      payload.update({ collection: "usuarios", id: victima.id, data: elegido, overrideAccess: true, req }),
+    ).rejects.toBeInstanceOf(Forbidden);
+
+    expect(await tokenDe(victima)).toBe(tokenDelTercero);
+    expect(tokenDelTercero).not.toBe(elegido.resetPasswordToken);
   });
 
   it("con sesión, pedirlo con el correo en mayúsculas y entre espacios también le deja su token a esa cuenta", async () => {
@@ -617,24 +694,10 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
     const companiera = await crearEditora(clienta);
     const otra = await crearEditora(clienta);
     const req = await createLocalReq({ user: comoUsuario(editora) }, payload);
-    for (const hook of Usuarios.hooks?.beforeOperation ?? []) {
-      await hook({
-        args: {
-          collection: payload.collections.usuarios,
-          data: { email: ` ${companiera.email.toUpperCase()} ` },
-          disableEmail: true,
-          req,
-        },
-        collection: payload.collections.usuarios.config,
-        context: req.context,
-        operation: "forgotPassword",
-        overrideAccess: undefined,
-        req,
-      } as unknown as Parameters<CollectionBeforeOperationHook>[0]);
-    }
+    const deLaOperacion = await empezarPedido(req, ` ${companiera.email.toUpperCase()} `);
 
     await expect(
-      payload.update({ collection: "usuarios", id: otra.id, data: CAMPOS_DEL_TOKEN(), overrideAccess: true, req }),
+      payload.update({ collection: "usuarios", id: otra.id, data: CAMPOS_DEL_TOKEN(), overrideAccess: true, req: deLaOperacion }),
     ).rejects.toBeInstanceOf(Forbidden);
     expect(await tokenDe(otra)).toBeFalsy();
   });

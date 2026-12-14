@@ -1,4 +1,4 @@
-import { ValidationError } from "payload";
+import { ValidationError, isolateObjectProperty } from "payload";
 import type {
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
@@ -56,21 +56,19 @@ type Registro = Record<string, unknown>;
 const ALTAS_DEL_PRIMER_USUARIO = new WeakSet<PayloadRequest>();
 
 /**
- * Los pedidos de recuperar una clave en curso, cada uno con el correo que nombró, tal como Payload
- * lo usa para buscar la cuenta (auth/operations/forgotPassword.js:19: en minúsculas y sin
- * espacios). Los suma solo `reconocerPedidoDeRecuperarLaClave`, en el `beforeOperation` de esa
- * operación; nunca se leen de `req.context`. La marca no termina con la operación: Payload sale
- * antes de escribir, y antes de su `afterOperation`, cuando no encuentra la cuenta o cuando se pidió
- * hace menos de `minRequestInterval` (:150-155). Por eso sirve **una sola vez** (la regla de editar
- * la borra al mirarla, que en un pedido real es en su única escritura con hooks, :156-164) y **solo
- * para la cuenta de ese correo**. Y como en el segundo caso la cuenta sí es la del
- * correo, cuando el pedido reserva el envío (con correo y con intervalo, :73-110) la marca guarda
- * además desde cuándo vale: solo sirve si la cuenta tiene una reserva hecha por este pedido
- * (`resetPasswordRequestedAt` igual o posterior). Dentro de una marca válida, la regla de editar deja
- * pasar solo el token de recuperación y su vencimiento de esa cuenta: así pedirlo con sesión
- * responde igual para una cuenta que no se administra que para un correo que no existe.
+ * Los pedidos de recuperar una clave, cada uno con el correo que nombró, tal como Payload lo usa
+ * para buscar la cuenta (auth/operations/forgotPassword.js:19: en minúsculas y sin espacios). La
+ * marca no va en la petición de quien llama sino en una derivada que `reconocerPedidoDeRecuperarLaClave`
+ * crea en el `beforeOperation` de esa operación y le devuelve a Payload, que sigue con ella
+ * (:35-41) y hace con ella su única escritura con hooks (:156-164). Nadie más tiene esa petición:
+ * quien llamó conserva la suya, que nunca queda marcada. Por eso no importa que la marca no termine
+ * con la operación (Payload sale antes de escribir cuando no encuentra la cuenta o cuando se pidió
+ * hace menos de `minRequestInterval`, :150-155): queda en un objeto que solo tuvo la operación ya
+ * terminada. Además sirve **una sola vez** (la regla de editar la borra al mirarla) y **solo para la
+ * cuenta de ese correo**, comparado tal cual con el guardado, como compara Payload (:51-55). Nunca
+ * se lee de `req.context`.
  */
-const PEDIDOS_DE_RECUPERAR_LA_CLAVE = new WeakMap<PayloadRequest, { correo: string; reservaDesde: number | null }>();
+const PEDIDOS_DE_RECUPERAR_LA_CLAVE = new WeakMap<PayloadRequest, string>();
 
 /** Lo que escribe la operación de recuperar la clave (auth/operations/forgotPassword.js:156-164). */
 const CAMPOS_DEL_TOKEN: readonly string[] = ["resetPasswordToken", "resetPasswordExpiration"];
@@ -144,14 +142,10 @@ function soloCambiaElToken(antes: Registro, despues: Registro): boolean {
  * (forgotPassword.js:156-164).
  */
 function gastarPedidoDeRecuperarLaClave(req: PayloadRequest, antes: Registro): boolean {
-  const pedido = PEDIDOS_DE_RECUPERAR_LA_CLAVE.get(req);
-  if (pedido === undefined) return false;
+  const correo = PEDIDOS_DE_RECUPERAR_LA_CLAVE.get(req);
+  if (correo === undefined) return false;
   PEDIDOS_DE_RECUPERAR_LA_CLAVE.delete(req);
-  if (pedido.correo === "" || pedido.correo !== correoDe(antes["email"])) return false;
-  if (pedido.reservaDesde === null) return true;
-  const reservada = antes["resetPasswordRequestedAt"];
-  const desde = typeof reservada === "string" || reservada instanceof Date ? new Date(reservada).getTime() : Number.NaN;
-  return desde >= pedido.reservaDesde;
+  return correo !== "" && correo === antes["email"];
 }
 
 function idDelDocumento(documento: Registro): number | undefined {
@@ -279,17 +273,26 @@ export const desbloquearSoloAQuienCabe: CollectionBeforeOperationHook = async ({
 };
 
 /**
- * Reconoce el pedido de recuperar una clave por referencia y lo ata al correo que nombra, limpio
- * como lo limpia Payload (forgotPassword.js:19). Payload corre el `beforeOperation` de la colección
- * con la operación `forgotPassword` (:35-40) y escribe el token con el mismo `req` (:41 y :156-164;
- * `createLocalReq` devuelve el mismo objeto, utilities/createLocalReq.js:65-107). Nada más suma
- * peticiones a ese mapa.
+ * Reconoce el pedido de recuperar una clave por referencia: le devuelve a Payload sus argumentos con
+ * una petición derivada y marca solo esa, atada al correo que nombra, limpio como lo limpia Payload
+ * (forgotPassword.js:19). Comprobado en Payload 3.93.0:
+ * - la operación sigue con los argumentos que devuelven los hooks (:35-41;
+ *   collections/operations/utilities/buildBeforeOperation.js:10-21) y con su `req` hace la escritura
+ *   del token (:156-164), confirma (:152, :224) y deshace (:228);
+ * - la derivada es un `Proxy` sin propiedades propias (utilities/isolateObjectProperty.js:3-37, con
+ *   una lista vacía): todo lo lee y lo escribe en la original, así que la transacción que abrió la
+ *   operación sobre la original (:31; utilities/initTransaction.js) sigue siendo la misma, y el
+ *   envío del correo y la respuesta no cambian;
+ * - la API local de editar la recibe tal cual (`createLocalReq` devuelve el mismo objeto,
+ *   utilities/createLocalReq.js:65-107) y la pasa a los hooks de la colección
+ *   (collections/operations/updateByID.js:175-193, utilities/update.js:158-169);
+ * - la operación devuelve solo el token (:226), el endpoint solo un mensaje
+ *   (auth/endpoints/forgotPassword.js:14-27), y la marca no es una propiedad: no llega a quien llamó.
  */
-export const reconocerPedidoDeRecuperarLaClave: CollectionBeforeOperationHook = ({ args, collection, operation, req }) => {
+export const reconocerPedidoDeRecuperarLaClave: CollectionBeforeOperationHook = ({ args, operation, req }) => {
   if (operation !== "forgotPassword") return;
-  const { data, disableEmail } = args as { data?: Registro; disableEmail?: boolean };
-  // Las mismas condiciones con las que Payload reserva el envío (forgotPassword.js:42 y :73).
-  const intervalo = collection.auth?.forgotPassword?.minRequestInterval ?? 15000;
-  const reserva = !disableEmail && intervalo > 0;
-  PEDIDOS_DE_RECUPERAR_LA_CLAVE.set(req, { correo: correoDe(data?.["email"]), reservaDesde: reserva ? Date.now() : null });
+  const { data } = args as { data?: Registro };
+  const deLaOperacion = isolateObjectProperty(req, []);
+  PEDIDOS_DE_RECUPERAR_LA_CLAVE.set(deLaOperacion, correoDe(data?.["email"]));
+  return { ...args, req: deLaOperacion };
 };

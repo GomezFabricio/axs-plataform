@@ -140,9 +140,10 @@ Lo que el diseño dejó abierto y el plan resolvió con la opción más chica. S
   no, los carga en una consulta. Caché por petición en un `WeakMap`. No hay ruta GraphQL en el CMS
   (`apps/cms/src/app/(payload)/api/` solo tiene `[...slug]`): el caso de ids se prueba con la API
   local.
-- **DP11.** En `usuarios`, un cambio sin persona (sin `user` y sin actor de sistema) pasa solo si
-  no toca `email`, `password`, `tipo`, `perfiles`, `alcance` ni `clientas` (así funciona pedir
-  recuperar la clave). El alta sin persona en una base vacía nace dueño de Axs aunque pida otra
+- **DP11.** En `usuarios`, un cambio sin persona (sin `user` y sin actor de sistema) se rechaza,
+  toque lo que toque. La única excepción es el pedido de recuperar la clave, reconocido por
+  referencia, que solo escribe el token de recuperación y su vencimiento (enmendada tras la revisión
+  de la tarea 5; ver `decisiones.md`). El alta sin persona en una base vacía nace dueño de Axs aunque pida otra
   cosa, y queda exenta de las reglas 3 y 10. Esa alta se reconoce **por referencia**: el código
   que comprobó que `usuarios` está vacía suma el `req` a `ALTAS_DEL_PRIMER_USUARIO`, un
   `WeakSet<PayloadRequest>` privado de `reglasDePersonas.ts` que no se exporta y que solo se

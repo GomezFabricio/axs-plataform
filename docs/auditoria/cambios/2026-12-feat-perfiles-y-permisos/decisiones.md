@@ -398,7 +398,10 @@ Decisiones del plan que usa la tarea 5, anotadas al ejecutarla, cada una con su 
   habría forma de crear a una persona de una clienta por HTTP.
 - **DP11.** El alta sin persona en una base vacía nace dueño de Axs con alcance `todas` y sin
   clientas, pida lo que pida, y queda en `ALTAS_DEL_PRIMER_USUARIO` (privado de
-  `reglasDePersonas.ts`); con la base no vacía se rechaza aunque traiga `context`. Una edición sin
+  `reglasDePersonas.ts`); con la base no vacía se rechaza aunque traiga `context`. *(Lo que sigue
+  sobre las ediciones sin persona quedó reemplazado por "DP11, enmendada", en la entrada "Tras la
+  revisión de la tarea 5": hoy una edición sin persona se rechaza siempre, salvo el pedido de
+  recuperar la clave.)* Una edición sin
   persona pasa solo si no toca `CAMPOS_PROTEGIDOS`: así sigue funcionando pedir recuperar la clave
   (`auth/operations/forgotPassword.js:156-164`, una edición con `req` y sin persona que solo
   escribe el token). Por qué: una llamada interna puede mandar cualquier `context`; quién comprobó
@@ -462,13 +465,12 @@ Decidido tras la revisión de la tarea 5, cada punto con su razón:
   `resetPassword`. Ahora `PEDIDOS_DE_RECUPERAR_LA_CLAVE` es un `WeakMap` que guarda el correo
   pedido, limpio como lo limpia Payload antes de buscar (`:19`: en minúsculas y sin espacios), y la
   regla de editar lo borra al mirarlo: solo vale para la cuenta de ese correo y para una escritura.
-  **Además (no estaba en lo pedido):** cuando el pedido reserva el envío (con correo y con
-  intervalo, `:42` y `:73`), la marca guarda desde cuándo vale y solo sirve si la cuenta tiene una
-  reserva (`resetPasswordRequestedAt`) igual o posterior. Por qué: un segundo pedido para la misma
-  cuenta dentro del intervalo no reserva, sale en `:150-155` y dejaba la marca atada justo a esa
-  cuenta; una sonda lo confirmó (la edición con un token elegido pasaba). Se quitó
-  `olvidarPedidoDeRecuperarLaClave` (`afterOperation`): con la marca de un solo uso, ningún camino
-  dependía de ella.
+  Esto **no alcanzaba** para el segundo pedido dentro del intervalo: la marca quedaba en la petición
+  de quien llamó, atada justo a esa cuenta. En esta ronda se probó una comprobación por la hora de la
+  reserva (`resetPasswordRequestedAt`), y la segunda revisión mostró que tampoco cierra: cualquier
+  reserva posterior de otro pedido la cumple. Se reemplazó por la marca en una petición derivada que
+  solo tiene Payload (entrada siguiente). Se quitó `olvidarPedidoDeRecuperarLaClave`
+  (`afterOperation`): ningún camino dependía de ella.
 - **DP11, enmendada: un cambio sin una persona que opere se rechaza, toque lo que toque.** En
   `usuarios`, una edición sin `user` y que no hace el actor de sistema se rechaza siempre. La única
   excepción es el pedido de recuperar la clave reconocido por referencia, que solo escribe el token
@@ -494,3 +496,38 @@ Decidido tras la revisión de la tarea 5, cada punto con su razón:
   qué: antes los hooks aceptaban un id como texto y la persona no, y podían ver listas distintas
   para el mismo dato.
 - **El candado de aislamiento comprueba también `unlock`** en las colecciones con autenticación.
+
+## Tras la segunda revisión de la tarea 5: la marca va en una petición que solo tiene Payload (2026-12-13)
+
+Decidido por el orquestador tras la segunda revisión, que mostró que la comprobación por la hora de
+la reserva no cierra el caso del segundo pedido: un pedido sin sesión reserva el envío, una llamada
+interna lo pide con su petición dentro del intervalo (no reserva y sale antes, con la marca puesta),
+pasado el intervalo otro pedido reserva y escribe su propio token, y la llamada interna, con su
+petición, le pone a la cuenta un token elegido que la reserva posterior deja pasar. Cualquier
+comprobación por horas se puede burlar: quien llama controla el dato y puede leer la base.
+
+- **La marca no está en la petición de quien llama.** El `beforeOperation` de `forgotPassword`
+  (`reconocerPedidoDeRecuperarLaClave`) le devuelve a Payload sus argumentos con una petición
+  derivada, `isolateObjectProperty(req, [])`, y marca solo esa. Quien llamó conserva la suya, que
+  nunca queda marcada; una marca que queda tras una salida temprana o un error está en un objeto que
+  solo tuvo la operación ya terminada. La marca sigue siendo de un solo uso y atada a la cuenta: el
+  correo pedido, limpio como lo limpia Payload (`auth/operations/forgotPassword.js:19`), se compara
+  tal cual con el guardado, como compara Payload su búsqueda (`:51-55`, `equals`); una fila escrita
+  fuera de Payload con otras mayúsculas no coincide. Se quitó toda comprobación por horas.
+- **Lo comprobado en Payload 3.93.0 antes de construirlo:**
+  - la operación sigue con los argumentos que devuelven los hooks (`:35-41`;
+    `collections/operations/utilities/buildBeforeOperation.js:10-21`): con ese `req` hace la
+    escritura del token (`:156-164`), la reserva (`:75`, sobre un `Proxy` de ese `req`), confirma
+    (`:152`, `:224`) y deshace (`:228`), y arma el correo (`:165-198`);
+  - la derivada es un `Proxy` sin propiedades propias (`utilities/isolateObjectProperty.js:3-37`):
+    toda lectura, escritura y borrado va a la petición original, así que la transacción que la
+    operación abrió sobre la original (`:31`, `utilities/initTransaction.js:4-25`) sigue siendo la
+    misma y `commitTransaction`/`killTransaction` (que leen y borran `transactionID`) actúan sobre
+    ella;
+  - la API local de editar devuelve el mismo objeto que recibe (`utilities/createLocalReq.js:65-107`)
+    y la operación se lo pasa a los hooks de `beforeChange`
+    (`collections/operations/updateByID.js:175-193`, `utilities/update.js:158-169`): la regla
+    encuentra la marca;
+  - nada le devuelve la derivada a quien llamó: la operación devuelve el token (`:226`), el endpoint
+    solo un mensaje (`auth/endpoints/forgotPassword.js:14-27`), y la marca no es una propiedad de la
+    petición, así que las escrituras del `Proxy` sobre la original no la llevan.
