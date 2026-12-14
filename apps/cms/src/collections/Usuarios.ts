@@ -1,9 +1,6 @@
 import type { CollectionConfig, FieldAccess, FilterOptions } from "payload";
 import { relationship } from "payload/shared";
-import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
-import { esActorDeSistema } from "../permisos/actorDeSistema";
-import { estaActiva, filtroDeClientas } from "../permisos/motor";
-import { resolverPersona } from "../permisos/persona";
+import { clientasDelAlcance, ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 import {
   administrarSoloAQuienCabe,
   borrarSoloAQuienCabe,
@@ -77,19 +74,6 @@ const QUIEN_ASIGNA_PERFILES: { create: FieldAccess; update: FieldAccess } = {
 const perfilesDelTipo: FilterOptions = ({ data }) => {
   const tipo = (data as { tipo?: unknown } | undefined)?.tipo;
   return tipo === "axs" || tipo === "clienta" ? { tipo: { equals: tipo } } : false;
-};
-
-/**
- * Las opciones de `clientas`: las del alcance de quien edita (todas, para quien administra todas).
- * Una persona inactiva no tiene opciones: nunca `{ in: [] }`, que el adaptador descartaría. Sin
- * persona o con el actor de sistema no restringe: una petición sin persona no llega a escribir.
- */
-const clientasDelAlcance: FilterOptions = async ({ req }) => {
-  if (!req.user || esActorDeSistema(req.user)) return true;
-  const persona = await resolverPersona(req);
-  if (!persona || !estaActiva(persona)) return false;
-  const filtro = filtroDeClientas(persona);
-  return filtro.todas ? true : { id: { in: [...filtro.ids] } };
 };
 
 export const Usuarios: CollectionConfig = {
@@ -171,11 +155,13 @@ export const Usuarios: CollectionConfig = {
       type: "relationship",
       relationTo: "perfiles",
       hasMany: true,
+      // `filterOptions` decide lo que ofrece el panel; lo que se acepta lo deciden los hooks
+      // (`validarCombinacion`, `repartirSoloLoQueCabe`). La validación no lo usa: Payload rellena en
+      // el dato los campos que la edición no trae y validaría lo guardado contra quien tiene la sesión
+      // (con la del pedido de recuperar la clave, por ejemplo). Solo comprueba que los ids existan, y
+      // sin acceso, para no exigir `perfiles.ver` a quien edita un correo.
       filterOptions: perfilesDelTipo,
-      // Payload valida el valor contra `filterOptions` consultando `perfiles` con el acceso de quien
-      // opera, y exigiría `perfiles.ver` para editar el correo de cualquiera. La comprobación es la
-      // misma; solo la consulta corre sin acceso (como el campo `clienta` de los archivos).
-      validate: (valor, opciones) => relationship(valor, { ...opciones, overrideAccess: true }),
+      validate: (valor, opciones) => relationship(valor, { ...opciones, filterOptions: undefined, overrideAccess: true }),
       access: QUIEN_ASIGNA_PERFILES,
     },
     {
@@ -197,9 +183,10 @@ export const Usuarios: CollectionConfig = {
       admin: {
         condition: (data) => (data as { alcance?: unknown } | undefined)?.alcance === "asignadas",
       },
+      // Como en `perfiles`: el panel ofrece las del alcance de quien edita, y lo que se acepta lo
+      // deciden los hooks (`repartirSoloLoQueCabe`: nadie da una clienta que no tiene).
       filterOptions: clientasDelAlcance,
-      // Como en `perfiles`: la consulta de las opciones corre sin acceso, y no exige `clientas.ver`.
-      validate: (valor, opciones) => relationship(valor, { ...opciones, overrideAccess: true }),
+      validate: (valor, opciones) => relationship(valor, { ...opciones, filterOptions: undefined, overrideAccess: true }),
       access: AL_CREAR_Y_AL_EDITAR,
     },
   ],

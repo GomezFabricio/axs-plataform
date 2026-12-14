@@ -1,4 +1,5 @@
-import type { Access, FieldAccess, PayloadRequest, Where } from "payload";
+import type { Access, FieldAccess, FilterOptionsProps, PayloadRequest, Where } from "payload";
+import { esActorDeSistema } from "./actorDeSistema";
 import type { ClavePermiso } from "./catalogo";
 import { PermisoDenegado } from "./errores";
 import { estaActiva, filtroDeClientas, puede } from "./motor";
@@ -93,6 +94,21 @@ export function puedeElegirClienta(persona: Persona | null): boolean {
   if (!persona || !estaActiva(persona)) return false;
   const filtro = filtroDeClientas(persona);
   return filtro.todas || filtro.ids.length > 1;
+}
+
+/**
+ * Las opciones de un campo que elige clientas: las del alcance de quien opera (todas, para quien
+ * administra todas). Una persona inactiva no tiene opciones: nunca `{ in: [] }`, que el adaptador
+ * descartaría. Sin persona o con el actor de sistema no restringe: una petición sin persona no llega
+ * a escribir (el acceso de la colección o los hooks la niegan). Decide lo que se ofrece; lo que se
+ * acepta lo deciden las reglas y los hooks de cada colección.
+ */
+export async function clientasDelAlcance({ req }: FilterOptionsProps): Promise<boolean | Where> {
+  if (!req.user || esActorDeSistema(req.user)) return true;
+  const persona = await resolverPersona(req);
+  if (!persona || !estaActiva(persona)) return false;
+  const filtro = filtroDeClientas(persona);
+  return filtro.todas ? true : { id: { in: [...filtro.ids] } };
 }
 
 /**

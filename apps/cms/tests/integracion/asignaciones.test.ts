@@ -2,7 +2,7 @@ import { Forbidden, ValidationError, createLocalReq } from "payload";
 import type { FilterOptionsProps, Payload, PayloadRequest, RelationshipField, Where } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Usuarios } from "@/collections/Usuarios";
-import { noDejarSinDuenos } from "@/collections/reglasDePersonas";
+import { comprobarAlTerminarLaOperacion, noDejarSinDuenos } from "@/collections/reglasDePersonas";
 import type { Clienta, Perfil, Usuario } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { ReglaIncumplida } from "@/permisos/errores";
@@ -293,19 +293,32 @@ describe("regla 3: quién da y quita perfiles", () => {
     expect(accesoDe(await guardada(persona)).perfiles).toEqual([]);
   });
 
-  it("con la API local sin reglas, una editora no puede darle el perfil dueña ni alcance todas a otra persona", async () => {
+  it("con la API local sin reglas, quien asigna perfiles sin ser dueña no le da el perfil dueña ni alcance todas a otra persona", async () => {
+    // Pasa las comprobaciones anteriores (puede editar personas y cubre a la compañera): la frena
+    // solo la regla 3.
     const clienta = await clientaConLugar();
-    const editora = await crearEditora(clienta);
+    const asignadora = await deLaClienta(clienta, [await perfilReservadoDeClienta()]);
     const companiera = await crearEditora(clienta);
     const antes = accesoDe(await guardada(companiera));
+    const duena = await perfilDuena();
 
-    for (const data of [{ perfiles: [(await perfilDuena()).id] }, { alcance: "todas" as const }]) {
-      await debeRechazar(
-        payload.update({ collection: "usuarios", id: companiera.id, data, ...sinReglas(editora) }),
-        Forbidden,
-      );
-      expect(accesoDe(await guardada(companiera))).toEqual(antes);
-    }
+    await debeRechazar(
+      payload.update({
+        collection: "usuarios",
+        id: companiera.id,
+        data: { perfiles: [...antes.perfiles, duena.id] },
+        ...sinReglas(asignadora),
+      }),
+      Forbidden,
+      mensajeDelReparto(duena),
+    );
+    expect(accesoDe(await guardada(companiera))).toEqual(antes);
+    await debeRechazar(
+      payload.update({ collection: "usuarios", id: companiera.id, data: { alcance: "todas" }, ...sinReglas(asignadora) }),
+      Forbidden,
+      "Nadie da un alcance mayor que el suyo.",
+    );
+    expect(accesoDe(await guardada(companiera))).toEqual(antes);
   });
 });
 
@@ -357,6 +370,120 @@ describe("regla 3: alcance y clientas", () => {
     expect(despues.perfiles).not.toContain(editora.id);
     expect(despues.perfiles).toHaveLength(1);
     expect(despues.clientas).toEqual([una.id]);
+  });
+});
+
+describe("nadie con una lista de clientas deja a una persona sin ninguna", () => {
+  it("una dueña no le quita a su editora la única clienta", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const editora = await crearEditora(clienta);
+    const antes = accesoDe(await guardada(editora));
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${editora.id}`, { como: duena, json: { clientas: [] } });
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDeCampo(respuesta)).toEqual([
+      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos una clienta." }),
+    ]);
+    expect(accesoDe(await guardada(editora))).toEqual(antes);
+  });
+
+  it("el dueño de Axs sí puede dejar a una persona sin clientas", async () => {
+    const clienta = await clientaConLugar();
+    const editora = await crearEditora(clienta);
+    const dueno = await crearAdministradorAxs();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${editora.id}`, { como: dueno, json: { clientas: [] } });
+
+    expect(respuesta.status).toBe(200);
+    expect(accesoDe(await guardada(editora)).clientas).toEqual([]);
+  });
+
+  it("crear, sacar y volver a crear no pasa el tope", async () => {
+    const clienta = await crearClienta({ maximoDePersonas: 2 });
+    const duena = await crearDuena(clienta);
+    const alta = () => datosDeAlta({ tipo: "clienta", alcance: "asignadas", clientas: [clienta.id] });
+    const primera = alta();
+    const segunda = alta();
+
+    expect((await pedir("POST", "/api/usuarios", { como: duena, json: primera })).status).toBe(201);
+    const { docs } = await payload.find({ collection: "usuarios", where: { email: { equals: primera.email } }, depth: 0, overrideAccess: true });
+    const creada = docs[0]!;
+    const sacarla = await pedir("PATCH", `/api/usuarios/${creada.id}`, { como: duena, json: { clientas: [] } });
+    const otra = await pedir("POST", "/api/usuarios", { como: duena, json: segunda });
+
+    expect(sacarla.status).toBe(400);
+    expect(accesoDe(await guardada(creada)).clientas).toEqual([clienta.id]);
+    expect(otra.status).toBe(400);
+    expect(await mensajesDe(otra)).toContain(mensajeDelTope(clienta, 2));
+    expect(await personasConCorreo(segunda.email)).toBe(0);
+  });
+});
+
+describe("la validación de un valor guardado no depende de quien opera", () => {
+  it("una persona inactiva cambia su propio correo, aunque sus clientas no le den opciones", async () => {
+    const inactiva = await deLaClienta(await clientaConLugar());
+    const correo = correoNuevo();
+
+    await payload.update({ collection: "usuarios", id: inactiva.id, data: { email: correo }, ...sinReglas(inactiva) });
+
+    expect((await guardada(inactiva)).email).toBe(correo);
+  });
+
+  it("un perfil guardado de otro tipo no impide editar el correo: lo juzgan los hooks cuando cambia", async () => {
+    const dueno = await crearAdministradorAxs();
+    const persona = await deLaClienta(await clientaConLugar());
+    // Una persona guardada antes de las combinaciones válidas, con un perfil de otro tipo.
+    const deAxs = await crearPerfil({ tipo: "axs", permisos: ["fotos.ver"] });
+    await payload.db.updateOne({ collection: "usuarios", id: persona.id, data: { perfiles: [deAxs.id] }, returning: false });
+    const correo = correoNuevo();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}`, { como: dueno, json: { email: correo } });
+
+    expect(respuesta.status).toBe(200);
+    expect((await guardada(persona)).email).toBe(correo);
+  });
+
+  it("editar a una persona con clientas fuera del alcance lo rechazan los hooks", async () => {
+    const [propia, ajena] = [await clientaConLugar(), await clientaConLugar()];
+    const perfil = await crearPerfil({ tipo: "axs", permisos: ["personas.editar"] });
+    const actor = await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [propia], perfiles: [perfil] });
+    const deOtra = await deLaClienta(ajena);
+
+    await debeRechazar(
+      payload.update({ collection: "usuarios", id: deOtra.id, data: { email: correoNuevo() }, ...sinReglas(actor) }),
+      Forbidden,
+      "No se puede modificar a una persona con más acceso.",
+    );
+    expect((await guardada(deOtra)).email).toBe(deOtra.email);
+  });
+});
+
+describe("el tipo de una persona no cambia (DP7)", () => {
+  it("ni con la API local sin reglas, ni el dueño de Axs", async () => {
+    const dueno = await crearAdministradorAxs();
+    const persona = await deLaClienta(await clientaConLugar());
+    const antes = accesoDe(await guardada(persona));
+
+    await debeRechazar(
+      payload.update({ collection: "usuarios", id: persona.id, data: { tipo: "axs" }, ...sinReglas(dueno) }),
+      Forbidden,
+      "El tipo de una persona no cambia después del alta.",
+    );
+    expect(accesoDe(await guardada(persona))).toEqual(antes);
+  });
+});
+
+describe("lo pendiente de cada operación", () => {
+  it("una operación que cambia y no tiene lo suyo abierto se rechaza entera", async () => {
+    const dueno = await crearAdministradorAxs();
+    const req = await createLocalReq({ user: comoUsuario(dueno) }, payload);
+    const alTerminar = comprobarAlTerminarLaOperacion as (args: Record<string, unknown>) => Promise<unknown>;
+
+    await debeRechazar(alTerminar({ operation: "updateByID", req, result: {}, args: {} }), ReglaIncumplida);
+    // Las que no cambian nada no lo necesitan.
+    await expect(alTerminar({ operation: "find", req, result: { docs: [] }, args: {} })).resolves.toEqual({ docs: [] });
   });
 });
 

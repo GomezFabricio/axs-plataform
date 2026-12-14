@@ -8,7 +8,7 @@ import type {
   PayloadRequest,
   RelationshipField,
 } from "payload";
-import { eligeClienta, puedeElegirClienta, regla } from "../permisos/acceso";
+import { clientasDelAlcance, eligeClienta, puedeElegirClienta, regla } from "../permisos/acceso";
 import { esActorDeSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado } from "../permisos/errores";
 import { estaActiva, filtroDeClientas } from "../permisos/motor";
@@ -177,17 +177,10 @@ export function campoClientaDelArchivo(descripcion: string): RelationshipField {
     admin: {
       description: descripcion,
     },
-    // Las opciones son las clientas de la persona (todas, para quien administra todas). Una
-    // persona sin clientas no tiene opciones: nunca `{ in: [] }`, que el adaptador descartaría.
-    // Sin persona (las llamadas internas, como la carga inicial) o con el actor de sistema no
+    // Las opciones son las clientas de la persona (todas, para quien administra todas). Sin
+    // persona (las llamadas internas, como la carga inicial) o con el actor de sistema no
     // restringe: una petición sin persona no llega a escribir, el acceso de la colección lo niega.
-    filterOptions: async ({ req }) => {
-      if (!req.user || esActorDeSistema(req.user)) return true;
-      const persona = await resolverPersona(req);
-      if (!persona || !estaActiva(persona)) return false;
-      const filtro = filtroDeClientas(persona);
-      return filtro.todas ? true : { id: { in: [...filtro.ids] } };
-    },
+    filterOptions: clientasDelAlcance,
     // Payload valida el valor contra `filterOptions` consultando `clientas` con el acceso de la
     // persona, y eso exigiría `clientas.ver` para subir o editar cualquier archivo. La comprobación
     // es la misma, pero la consulta de las opciones corre sin acceso: el alcance ya lo fija

@@ -678,3 +678,40 @@ Decisiones del plan que usa la tarea 7, anotadas al ejecutarla, cada una con su 
   de Axs, para que la combinación sea válida), con un test nuevo de que quien no asigna perfiles no
   los da; "ninguna petición los cambia al editar" pasa a "ninguna petición cambia el tipo al editar".
   Lo que cada uno puede dar de alcance, clientas y perfiles está en `asignaciones.test.ts`.
+
+## Tras la revisión de la tarea 7 (2026-12-14)
+
+Decidido tras la revisión de la tarea 7, cada punto con su razón:
+
+- **La validación de un valor guardado no depende de quien tiene la sesión.** Payload rellena en el
+  dato todos los campos que la edición no trae (`fields/hooks/beforeValidate/promise.js:238-246`) y
+  valida cada uno contra su `filterOptions` (`fields/validations.js:404-500`). Con el alcance de quien
+  opera en `clientas`, pedir recuperar la clave con sesión para alguien de otra clienta respondía 400
+  y deshacía el token, mientras que un correo que no existe daba 200: el pedido volvía a decir qué
+  correos existen (lo que cerró la tarea 5), y una persona inactiva con sesión no podía recuperar la
+  suya. Ahora `filterOptions` de `clientas` y de `perfiles` decide solo lo que ofrece el panel; la
+  `validate` de los dos campos lo deja afuera (`filterOptions: undefined`) y solo comprueba, sin
+  acceso, que los ids existan. Lo que se acepta lo deciden los hooks: `repartirSoloLoQueCabe` (nadie
+  da una clienta que no tiene) y `validarCombinacion` (un perfil de otro tipo). Lo fijan
+  `personas.test.ts` (pedir recuperar la clave para alguien de otra clienta y para la propia cuenta
+  inactiva) y `asignaciones.test.ts`.
+- **Nadie con una lista de clientas deja a una persona sin ninguna** (decisión delegada, a revisar por
+  Fabricio). R1 vale también al editar: si quien opera tiene alcance de lista, la persona queda con al
+  menos una clienta, con el mensaje de R1 en `clientas`. Sacar a alguien de la clienta propia es
+  borrarlo. Quien tiene alcance `todas` sí puede dejarla sin ninguna. Por qué: si no, una dueña podía
+  crear a alguien, sacarle la clienta (queda inactiva, deja de contar para el tope y sale de su
+  alcance) y crear a otra persona, sin pasar nunca el tope; las cuentas sueltas solo las vería Axs.
+  Reemplaza la "Consecuencia" anotada en la entrada de la tarea 7.
+- **Lo pendiente de una operación falla cerrado.** Si `comprobarAlTerminarLaOperacion` no encuentra
+  lo pendiente de una operación que cambia (otra operación con la misma petición lo reemplazó y lo
+  cerró), la rechaza con `ReglaIncumplida` y la operación entera se revierte, salvo el actor de
+  sistema. Una operación nueva no se rechaza porque quede lo de una anterior que falló: la nueva lo
+  reemplaza, y eso es seguro.
+- **El tipo de una persona no cambia (DP7) tampoco con `overrideAccess`.** `validarCombinacion`
+  rechaza con `PermisoDenegado` un `tipo` distinto del guardado, salvo el actor de sistema.
+- **Un solo filtro de clientas por alcance.** `clientasDelAlcance` vive en `permisos/acceso.ts` y lo
+  usan el campo `clientas` de las personas y el campo `clienta` de los archivos.
+- **La marca del primer usuario se borra después de su último uso** (`respetarElTope`): una segunda
+  alta con la misma petición pasa por las reglas 3 y 10 (lo fija `primer-registro-dos-altas.test.ts`).
+- Las dos exenciones que ningún test nota (el primer usuario en el tope, inalcanzable; el actor de
+  sistema en el reparto, redundante) quedan, con un comentario que lo dice.

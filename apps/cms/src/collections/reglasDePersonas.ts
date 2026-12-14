@@ -70,6 +70,9 @@ export const CAMPOS_DE_ACCESO = ["tipo", "perfiles", "alcance", "clientas"] as c
  */
 export const CAMPOS_DE_ASIGNACION = ["perfiles", "alcance", "clientas"] as const;
 
+/** R1: quien tiene una lista de clientas no deja a una persona sin ninguna (al crear y al editar). */
+const MENSAJE_SIN_CLIENTAS = "Hay que asignarle al menos una clienta.";
+
 /** Lo que decide si una persona tiene una combinación válida (diseño, sección 5). */
 const CAMPOS_DE_LA_COMBINACION = ["tipo", "perfiles", "alcance"] as const;
 
@@ -236,7 +239,7 @@ export const defenderElAlta: CollectionBeforeChangeHook = async ({ data, operati
   const actor = await exigir(req, "personas.crear");
   if (!filtroDeClientas(actor).todas && idsDe(data["clientas"]).length === 0) {
     throw new ValidationError(
-      { errors: [{ message: "Hay que asignarle al menos una clienta.", path: "clientas" }], req },
+      { errors: [{ message: MENSAJE_SIN_CLIENTAS, path: "clientas" }], req },
       req.t,
     );
   }
@@ -462,6 +465,11 @@ function errorDeCampo(req: PayloadRequest, campo: string, mensaje: string): Vali
  */
 export const validarCombinacion: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   const antes = operation === "update" ? ((originalDoc ?? {}) as Registro) : {};
+  // DP7: el tipo no cambia después del alta. El acceso de campo lo cierra por HTTP; con
+  // `overrideAccess` no corre, así que se mira acá. Solo el actor de sistema puede.
+  if (operation === "update" && cambia("tipo", antes, data) && !esActorDeSistema(req.user)) {
+    throw new PermisoDenegado("El tipo de una persona no cambia después del alta.");
+  }
   if (operation === "update" && !cambiaAlguno(CAMPOS_DE_LA_COMBINACION, antes, data)) return data;
   const persona = conElCambio(antes, data);
   const { tipo, alcance } = persona;
@@ -498,6 +506,8 @@ export const validarCombinacion: CollectionBeforeChangeHook = async ({ data, ope
  * saltea el acceso de campo.
  */
 export const repartirSoloLoQueCabe: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  // Redundante a propósito: `PERSONA_DE_SISTEMA` es dueño de Axs y pasaría cada comprobación de
+  // abajo; se deja para que la única exención de las reglas siga siendo explícita y por referencia.
   if (esActorDeSistema(req.user)) return data;
   if (operation === "create" && ALTAS_DEL_PRIMER_USUARIO.has(req)) return data;
   const antes = operation === "update" ? ((originalDoc ?? {}) as Registro) : {};
@@ -526,6 +536,12 @@ export const repartirSoloLoQueCabe: CollectionBeforeChangeHook = async ({ data, 
   const sumadas = clientasDeDespues.filter((id) => !clientasDeAntes.includes(id));
   if (sumadas.length > 0 && !cubreClientas(actor, "asignadas", sumadas)) {
     throw new PermisoDenegado("Nadie da una clienta que no tiene.");
+  }
+  // R1 también al editar (decidido tras la revisión de la tarea 7): quien tiene una lista de
+  // clientas no deja a una persona sin ninguna. Sacar a alguien de la clienta propia es borrarlo.
+  const sinNinguna = despues["alcance"] === "asignadas" && clientasDeDespues.length === 0;
+  if (operation === "update" && cambia("clientas", antes, data) && sinNinguna && !filtroDeClientas(actor).todas) {
+    throw errorDeCampo(req, "clientas", MENSAJE_SIN_CLIENTAS);
   }
   return data;
 };
@@ -572,7 +588,10 @@ async function pasaElTope(
  */
 export const respetarElTope: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (esActorDeSistema(req.user)) return data;
-  if (operation === "create" && ALTAS_DEL_PRIMER_USUARIO.has(req)) return data;
+  // Inalcanzable a propósito: el primer usuario nace sin clientas (DP11) y no hay nada que contar.
+  // Se deja porque el plan exime de las reglas 3 y 10 a esa alta. Este hook es el último que mira la
+  // marca: después de él no le sirve a nadie, y se borra.
+  if (operation === "create" && ALTAS_DEL_PRIMER_USUARIO.delete(req)) return data;
   const antes = operation === "update" ? ((originalDoc ?? {}) as Registro) : {};
   const sumadas = clientasQueSuman(antes, conElCambio(antes, data));
   if (sumadas.length === 0) return data;
@@ -747,10 +766,15 @@ const OPERACIONES_QUE_CAMBIAN = new Set(["create", "update", "updateByID", "dele
  */
 export const comprobarAlTerminarLaOperacion: CollectionAfterOperationHook = async ({ operation, req, result }) => {
   if (!OPERACIONES_QUE_CAMBIAN.has(operation)) return result;
+  if (esActorDeSistema(req.user)) {
+    OPERACIONES.delete(req);
+    return result;
+  }
   const operacion = OPERACIONES.get(req);
-  if (!operacion) return result;
+  // Sin lo pendiente (otra operación con la misma petición lo reemplazó y lo cerró) no se sabe qué
+  // comprobar: se rechaza, y la operación entera se revierte.
+  if (!operacion) throw new ReglaIncumplida("No se pudo comprobar la operación entera: no se hizo.");
   OPERACIONES.delete(req);
-  if (esActorDeSistema(req.user)) return result;
   const falta = await faltaDeDuenos(req, {
     duenoDeAxs: operacion.perdioDuenoDeAxs,
     clientas: [...operacion.clientasQuePerdieronDuena].map((id) => ({ id, campo: "perfiles" as const })),

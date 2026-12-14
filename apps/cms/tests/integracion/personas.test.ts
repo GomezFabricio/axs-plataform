@@ -446,11 +446,23 @@ describe("pedir recuperar la clave, con sesión y sin ella", () => {
     const { clienta, editora } = await clientaConDuenaYEditora();
     const inexistente = await pedirRecuperar(correoNuevo(), editora);
     expect(inexistente.estado).toBe(200);
+    // También para alguien de otra clienta: lo guardado de esa persona no se valida contra el alcance
+    // de quien tiene la sesión.
+    const cuentas = { ...(await cuentasDe(clienta)), deOtraClienta: await crearEditora(await crearClienta()) };
 
-    for (const [cuenta, objetivo] of Object.entries(await cuentasDe(clienta))) {
+    for (const [cuenta, objetivo] of Object.entries(cuentas)) {
       expect(await pedirRecuperar(objetivo.email, editora), cuenta).toEqual(inexistente);
       expect(await tokenDe(objetivo), cuenta).toBeTruthy();
     }
+  });
+
+  it("con sesión, una persona inactiva que pide recuperar su propia clave recibe lo mismo que para un correo que no existe", async () => {
+    const inactiva = await crearPersona({ tipo: "clienta", clientas: [await crearClienta()] });
+    const inexistente = await pedirRecuperar(correoNuevo(), inactiva);
+    expect(inexistente.estado).toBe(200);
+
+    expect(await pedirRecuperar(inactiva.email, inactiva)).toEqual(inexistente);
+    expect(await tokenDe(inactiva)).toBeTruthy();
   });
 
   it("sin sesión, pedirlo para una cuenta que existe responde igual que para un correo que no existe", async () => {
