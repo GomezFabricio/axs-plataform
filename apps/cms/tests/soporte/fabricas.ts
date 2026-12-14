@@ -428,3 +428,21 @@ export function videoDePrueba(opciones?: {
     contenido: relleno > 0 ? Buffer.concat([base, cajaLibre(relleno)]) : Buffer.from(base),
   };
 }
+
+/**
+ * Lee las personas con el esquema anterior (`rol` y `clienta_id`), en SQL crudo, ordenadas por
+ * correo. Es la inversa de `cargarUsuariosConElEsquemaAnterior`: traduce `rol` a `administra`.
+ */
+export async function leerUsuariosConElEsquemaAnterior(): Promise<
+  Array<{ email: string; administra: boolean; clienta: number | null }>
+> {
+  const payload = await obtenerPayloadDeTest();
+  const { rows } = await payload.db.drizzle.execute(
+    sql`SELECT email, rol::text AS rol, clienta_id FROM usuarios ORDER BY email`,
+  );
+  return rows.map((fila) => ({
+    email: String(fila["email"]),
+    administra: fila["rol"] === "super_admin",
+    clienta: fila["clienta_id"] === null ? null : Number(fila["clienta_id"]),
+  }));
+}

@@ -1,4 +1,6 @@
 import type { CollectionConfig } from "payload";
+import { number } from "payload/shared";
+import type { NumberFieldValidation } from "payload/shared";
 
 /**
  * Personas que incluye el plan de una clienta cuando nace. Es el valor inicial del parámetro
@@ -6,6 +8,15 @@ import type { CollectionConfig } from "payload";
  * los tipos de Payload piden todo campo obligatorio aunque tenga valor por defecto.
  */
 export const MAXIMO_DE_PERSONAS_INICIAL = 1;
+
+/** Es una cantidad de personas: sin decimales. Lo demás (obligatorio, mínimo) lo valida Payload. */
+const validarCantidadDePersonas: NumberFieldValidation = (valor, opciones) => {
+  const resultado = number(valor, opciones);
+  if (resultado !== true) return resultado;
+  return typeof valor === "number" && !Number.isInteger(valor)
+    ? "Tiene que ser un número entero de personas."
+    : true;
+};
 
 /**
  * Colección de tenants (clientas). Cada registro representa una clienta de la plataforma.
@@ -77,6 +88,7 @@ export const Clientas: CollectionConfig = {
       required: true,
       defaultValue: MAXIMO_DE_PERSONAS_INICIAL,
       min: 1,
+      validate: validarCantidadDePersonas,
       admin: {
         description: "Cuántas personas de la clienta puede tener asignadas. Lo edita Axs.",
       },

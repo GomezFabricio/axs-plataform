@@ -23,8 +23,8 @@ import { sql } from '@payloadcms/db-postgres'
  * No escribe en el registro de cambios: es un pase de datos, no un cambio que haga una persona.
  * No toca `rol` ni `clienta_id`, que siguen mandando hasta la contracción.
  *
- * `down()` borra todas las filas de `usuarios_rels` y los tres perfiles (`perfiles_permisos` se
- * va con ellos); los perfiles que alguien haya creado después no se tocan. No restaura nada,
+ * `down()` borra las filas de `usuarios_rels` de `perfiles` y de `clientas` (una relación que se
+ * sume después a `usuarios` no se toca) y los tres perfiles (`perfiles_permisos` se va con ellos); los perfiles que alguien haya creado después no se tocan. No restaura nada,
  * porque no hay nada que restaurar: `rol` y `clienta_id` nunca se tocaron, así que `up()` vuelve
  * a armar exactamente lo mismo, con otros ids de perfil. Lo que sí se pierde es lo que se haya
  * escrito en `usuarios_rels` después de aplicarla y el modelo viejo no puede expresar:
@@ -82,7 +82,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-    DELETE FROM "usuarios_rels";
+    DELETE FROM "usuarios_rels" WHERE "path" IN ('perfiles', 'clientas');
     DELETE FROM "perfiles"
     WHERE "clave" IN ('duenoAxs', 'duenaClienta') OR ("nombre" = 'Editora' AND "clave" IS NULL);`)
 }

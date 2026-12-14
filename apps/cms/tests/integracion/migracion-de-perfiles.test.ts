@@ -1,4 +1,5 @@
 import { sql } from "@payloadcms/db-postgres";
+import type { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 import { createLocalReq } from "payload";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -10,6 +11,7 @@ import {
   cargarUsuariosConElEsquemaAnterior,
   crearAdministradorAxs,
   crearPerfil,
+  leerUsuariosConElEsquemaAnterior,
   obtenerPayloadDeTest,
   perfilDuena,
   perfilDuenoDeAxs,
@@ -44,7 +46,7 @@ let clientas: { c1: number; c2: number; c3: number };
 
 async function argumentosDeMigracion() {
   const req = await createLocalReq({}, payload);
-  return { db: payload.db.drizzle, payload, req } as never;
+  return { db: payload.db.drizzle, payload, req } as unknown as MigrateUpArgs & MigrateDownArgs;
 }
 
 async function revertirElCambio(): Promise<void> {
@@ -92,14 +94,6 @@ async function contar(tabla: "usuarios_rels" | "perfiles" | "perfiles_permisos")
     sql`SELECT count(*)::int AS total FROM ${sql.identifier(tabla)}`,
   );
   return Number(rows[0]?.["total"]);
-}
-
-/** El rol y la clienta de cada persona, tal como los guarda el esquema anterior. */
-async function leerElModeloViejo(): Promise<unknown[]> {
-  const { rows } = await payload.db.drizzle.execute(
-    sql`SELECT email, rol::text AS rol, clienta_id FROM usuarios ORDER BY email`,
-  );
-  return rows;
 }
 
 beforeAll(async () => {
@@ -232,15 +226,21 @@ describe("migración de datos de perfiles", () => {
     if (!migracionDeDatos) throw new Error("No hay ninguna migración de datos de perfiles");
     const argumentos = await argumentosDeMigracion();
     const perfilPropio = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
-    const modeloViejoAntes = await leerElModeloViejo();
+    const modeloViejoAntes = await leerUsuariosConElEsquemaAnterior();
     const accesoAntes = await accesoConPerfilesPorNombre();
+    // Una relación que `usuarios` sume después no es de esta migración y el `down()` no la toca.
+    const { rows: ajenas } = await payload.db.drizzle.execute(sql`
+      INSERT INTO usuarios_rels (parent_id, path) SELECT min(id), 'relacionAjena' FROM usuarios RETURNING id`);
+    expect(ajenas).toHaveLength(1);
 
     await migracionDeDatos.down(argumentos);
 
+    expect(await contar("usuarios_rels")).toBe(1);
+    await payload.db.drizzle.execute(sql`DELETE FROM usuarios_rels WHERE path = 'relacionAjena'`);
     expect(await contar("usuarios_rels")).toBe(0);
     expect(await contar("perfiles")).toBe(1);
     expect(await contar("perfiles_permisos")).toBe(1);
-    expect(await leerElModeloViejo()).toEqual(modeloViejoAntes);
+    expect(await leerUsuariosConElEsquemaAnterior()).toEqual(modeloViejoAntes);
 
     await migracionDeDatos.up(argumentos);
     await payload.delete({ collection: "perfiles", id: perfilPropio.id, overrideAccess: true });
