@@ -5,6 +5,8 @@ import { CambiosDeAcceso } from "@/collections/CambiosDeAcceso";
 import { anotarCambio } from "@/collections/registroDeCambios";
 import type { CambiosDeAcceso as Entrada, Perfil, Usuario } from "@/payload-types";
 import { ACTOR_DE_SISTEMA, peticionComoSistema } from "@/permisos/actorDeSistema";
+import { estaActiva } from "@/permisos/motor";
+import { personaDesdeUsuarioPoblado } from "@/permisos/persona";
 import {
   crearAdministradorAxs,
   crearClienta,
@@ -13,6 +15,7 @@ import {
   crearPerfil,
   crearPersona,
   obtenerPayloadDeTest,
+  perfilEditora,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
@@ -79,6 +82,7 @@ async function debeRechazar(intento: Promise<unknown>, mensaje: string): Promise
 }
 
 const MENSAJE_DEL_REGISTRO = "El registro de cambios no se edita ni se borra.";
+const MENSAJE_SOLO_EL_SISTEMA = "El registro de cambios lo escribe solo el sistema.";
 
 describe("registro de cambios", () => {
   beforeAll(async () => {
@@ -540,6 +544,167 @@ describe("registro de cambios", () => {
       expect(guardado.id).toBe(perfil.id);
       const persona = await payload.findByID({ collection: "usuarios", id: titular.id, depth: 0, overrideAccess: true });
       expect(persona.perfiles).toEqual([perfil.id]);
+    });
+  });
+
+  describe("borrar una clienta", () => {
+    /** Las entradas de alcance de una persona, de la más vieja a la más nueva. */
+    const alcanceDe = (persona: Pick<Usuario, "id">) => entradasDeLaPersona(persona, "alcanceDePersona");
+
+    it("deja una entrada por cada persona que la tenía, con la clienta antes y sin ella después", async () => {
+      const dueno = await crearAdministradorAxs();
+      const [borrada, otra] = [await crearClienta({ maximoDePersonas: 5 }), await crearClienta()];
+      const perfil = await perfilDeClienta();
+      const soloEsa = await crearPersona({ tipo: "clienta", clientas: [borrada], perfiles: [perfil] });
+      const conOtra = await crearPersona({ tipo: "clienta", clientas: [borrada, otra], perfiles: [perfil] });
+      const sinEsa = await crearPersona({ tipo: "clienta", clientas: [otra], perfiles: [perfil] });
+      const previas = [(await alcanceDe(soloEsa)).length, (await alcanceDe(conOtra)).length, (await alcanceDe(sinEsa)).length];
+
+      const respuesta = await pedir("DELETE", `/api/clientas/${borrada.id}`, { como: dueno });
+
+      expect(respuesta.status).toBe(200);
+      const ids = (...clientas: Array<{ id: number }>) => clientas.map((clienta) => clienta.id).sort((x, y) => x - y);
+      const esperadas = [
+        [soloEsa, ids(borrada), []],
+        [conOtra, ids(borrada, otra), ids(otra)],
+      ] as const;
+      for (const [persona, antes, despues] of esperadas) {
+        const entradas = await alcanceDe(persona);
+        expect(entradas, persona.email).toHaveLength(previas[persona === soloEsa ? 0 : 1]! + 1);
+        expect(entradas.at(-1)).toMatchObject({
+          accion: "alcanceDePersona",
+          autor: dueno.id,
+          correoDelAutor: dueno.email,
+          correoDeLaPersona: persona.email,
+          antes: { alcance: "asignadas", clientas: antes },
+          despues: { alcance: "asignadas", clientas: despues },
+        });
+        expect(entradas.at(-1)?.porSistema).toBeFalsy();
+      }
+      // Quien no la tenía no recibe entrada.
+      expect(await alcanceDe(sinEsa)).toHaveLength(previas[2]!);
+    });
+
+    it("quien solo tenía esa clienta queda inactiva", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilEditora()] });
+      const poblada = async () =>
+        personaDesdeUsuarioPoblado(
+          comoUsuario(await payload.findByID({ collection: "usuarios", id: persona.id, depth: 1, overrideAccess: true })),
+        );
+      expect(estaActiva((await poblada())!)).toBe(true);
+
+      await pedir("DELETE", `/api/clientas/${clienta.id}`, { como: dueno });
+
+      expect(estaActiva((await poblada())!)).toBe(false);
+      // Y lo que la entrada dice es justo eso: se quedó sin ninguna clienta.
+      expect((await alcanceDe(persona)).at(-1)?.despues).toEqual({ alcance: "asignadas", clientas: [] });
+    });
+
+    it("un borrado en lote de dos clientas anota las de las dos", async () => {
+      const dueno = await crearAdministradorAxs();
+      const [una, otra] = [await crearClienta(), await crearClienta()];
+      const deUna = await crearPersona({ tipo: "clienta", clientas: [una] });
+      const deOtra = await crearPersona({ tipo: "clienta", clientas: [otra] });
+
+      const { errors } = await payload.delete({
+        collection: "clientas",
+        where: { id: { in: [una.id, otra.id] } },
+        ...sinReglas(dueno),
+      });
+
+      expect(errors).toEqual([]);
+      for (const [persona, clienta] of [[deUna, una], [deOtra, otra]] as const) {
+        expect((await alcanceDe(persona)).at(-1)).toMatchObject({
+          autor: dueno.id,
+          antes: { clientas: [clienta.id] },
+          despues: { clientas: [] },
+        });
+      }
+    });
+
+    it("lo que hace el actor de sistema queda anotado como del sistema", async () => {
+      const clienta = await crearClienta();
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta] });
+
+      await payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+
+      const entrada = (await alcanceDe(persona)).at(-1);
+      expect(entrada).toMatchObject({ porSistema: true, correoDelAutor: ACTOR_DE_SISTEMA.email, despues: { clientas: [] } });
+      expect(entrada?.autor ?? null).toBeNull();
+    });
+
+    it("una clienta que nadie tiene se borra sin entrada", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const antes = (await entradasDe({ accion: { equals: "alcanceDePersona" } })).length;
+
+      const respuesta = await pedir("DELETE", `/api/clientas/${clienta.id}`, { como: dueno });
+
+      expect(respuesta.status).toBe(200);
+      expect(await entradasDe({ accion: { equals: "alcanceDePersona" } })).toHaveLength(antes);
+    });
+
+    it("una entrada que no se pudo escribir deja la clienta y sus vínculos en su lugar", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta] });
+      const original = payload.create.bind(payload);
+      vi.spyOn(payload, "create").mockImplementation(async (opciones) => {
+        if (opciones.collection === "cambios-de-acceso") throw new Error("falla simulada");
+        return original(opciones);
+      });
+
+      await expect(
+        payload.delete({ collection: "clientas", where: { id: { equals: clienta.id } }, ...sinReglas(dueno) }),
+      ).rejects.toThrow();
+      vi.restoreAllMocks();
+
+      const guardada = await payload.findByID({ collection: "clientas", id: clienta.id, depth: 0, overrideAccess: true });
+      expect(guardada.id).toBe(clienta.id);
+      const titular = await payload.findByID({ collection: "usuarios", id: persona.id, depth: 0, overrideAccess: true });
+      expect(titular.clientas).toEqual([clienta.id]);
+    });
+  });
+
+  describe("solo el sistema escribe una entrada", () => {
+    const entradaFalsa = (correo: string) => ({ accion: "perfilCreado" as const, correoDelAutor: correo });
+
+    it("la API local sin reglas, con una persona como usuario, no crea nada", async () => {
+      const dueno = await crearAdministradorAxs();
+      const correo = `forjada-${Date.now()}@prueba.test`;
+
+      await debeRechazar(
+        payload.create({ collection: "cambios-de-acceso", data: entradaFalsa(correo), ...sinReglas(dueno) }),
+        MENSAJE_SOLO_EL_SISTEMA,
+      );
+
+      expect(await entradasConElCorreo(correo)).toBe(0);
+    });
+
+    it("la API local sin reglas y sin ninguna persona no crea nada", async () => {
+      const correo = `forjada-sin-persona-${Date.now()}@prueba.test`;
+
+      await debeRechazar(
+        payload.create({ collection: "cambios-de-acceso", data: entradaFalsa(correo), overrideAccess: true }),
+        MENSAJE_SOLO_EL_SISTEMA,
+      );
+
+      expect(await entradasConElCorreo(correo)).toBe(0);
+    });
+
+    it("el actor de sistema sí crea, y es lo que usa el registro: las entradas de los hooks se siguen escribiendo", async () => {
+      const correo = `del-sistema-${Date.now()}@prueba.test`;
+
+      await payload.create({
+        collection: "cambios-de-acceso",
+        data: entradaFalsa(correo),
+        overrideAccess: true,
+        user: ACTOR_DE_SISTEMA,
+      });
+
+      expect(await entradasConElCorreo(correo)).toBe(1);
     });
   });
 

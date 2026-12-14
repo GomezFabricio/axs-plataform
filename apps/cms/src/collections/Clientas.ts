@@ -2,6 +2,7 @@ import type { CollectionConfig } from "payload";
 import { number } from "payload/shared";
 import type { NumberFieldValidation } from "payload/shared";
 import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
+import { comprobarQueSeAnoto, recordarTitularesDeLaClienta, registrarBorradoDeClienta } from "./registroDeCambios";
 
 /**
  * Personas que incluye el plan de una clienta cuando nace. Es el valor inicial del parámetro
@@ -38,6 +39,13 @@ export const Clientas: CollectionConfig = {
     create: regla("clientas.crear"),
     update: regla("clientas.editar"),
     delete: regla("clientas.borrar"),
+  },
+  hooks: {
+    // Borrar una clienta le quita esa clienta a sus personas por la clave foránea, sin hooks de
+    // `usuarios`: el registro de cambios lo anota acá, dentro de la misma transacción.
+    beforeDelete: [recordarTitularesDeLaClienta],
+    afterDelete: [registrarBorradoDeClienta],
+    afterOperation: [comprobarQueSeAnoto],
   },
   fields: [
     {

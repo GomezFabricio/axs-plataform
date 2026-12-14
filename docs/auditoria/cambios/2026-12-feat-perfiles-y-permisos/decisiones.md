@@ -800,14 +800,37 @@ Decidido tras la segunda revisión de la tarea 7:
   escriben el documento entero, `auth/sessions.js:37-60`, `auth/operations/resetPassword.js:101`,
   `refresh.js:58` y `verifyEmail.js:36`, vuelven a escribir lo que leyeron). Un test comprueba que
   iniciar sesión y pedir la clave no dejan entrada.
-- **Camino sin entrada, a decidir (borrar una clienta).** Borrar una clienta se lleva por cascada sus
-  filas de `usuarios_rels` sin pasar por los hooks de `usuarios`: las personas pierden esa clienta (y
-  pueden quedar sin ninguna, inactivas) y no queda ninguna entrada. Comprobado con una clienta y una
-  persona: el borrado responde 200 y `clientas` queda vacío, con la misma cantidad de entradas. Solo
-  quita acceso y lo hace quien tiene `clientas.borrar` (reservado), pero el registro no lo dice. No se
-  arregló en esta tarea (toca `Clientas.ts`, que no es de ella): se arregla con la misma técnica que el
-  borrado de perfiles (anotar quiénes la tenían en `beforeDelete` y una entrada `alcanceDePersona` por
-  cada una en `afterDelete`, sin valores nuevos de `accion`).
-- **Límite conocido.** Con `disableTransaction` en un cambio de una sola persona (solo la API local), la
-  entrada se escribe igual, pero si falla no hay nada que deshaga el cambio ya hecho. Un lote sin
-  transacción ya lo rechaza `prepararLaOperacion`.
+- **Borrar una clienta también se anota (decidido tras el primer informe de la tarea 8).** Borrar una
+  clienta se lleva por cascada sus filas de `usuarios_rels` sin pasar por los hooks de `usuarios`
+  (`usuarios_rels_clientas_fk`, `ON DELETE cascade`): las personas pierden esa clienta, y quien solo
+  tenía esa queda inactiva. Se comprobó antes de arreglarlo: el borrado respondía 200 y no quedaba
+  ninguna entrada. Ahora `beforeDelete` de `clientas` lee quiénes la tienen (con su alcance y todas sus
+  clientas, en un `WeakMap` por petición y por id) y `afterDelete` escribe una entrada
+  `alcanceDePersona` por cada una (antes con la clienta, después sin ella), con el autor, como en el
+  borrado de un perfil. `comprobarQueSeAnoto` está también en `afterOperation` de `clientas`: una entrada
+  que no se pudo escribir deshace el borrado entero, en lote también. Si un lote borra dos clientas de la
+  misma persona, cada entrada cuenta lo que hizo su borrado por separado (la segunda no ve el efecto de
+  la primera: los documentos de un lote pasan en paralelo).
+- **Solo el sistema crea una entrada.** `soloElSistemaEscribe` (`beforeChange` de `cambios-de-acceso`,
+  solo en `create`) rechaza con `PermisoDenegado` toda creación cuyo `user` no sea el actor de sistema,
+  reconocido por referencia. Con `overrideAccess: true` la regla de acceso no corre: sin este hook, la
+  API local escribiría una entrada falsa que atribuya un cambio a otra persona. Las entradas del código
+  pasan porque `peticionComoSistema` lleva al actor como `user`.
+- **Otros caminos que cambian perfiles, alcance o clientas de una persona sin hooks de `usuarios`**
+  (revisión de la tarea 8): fuera de las dos cascadas de arriba (perfil y clienta), no hay ninguna
+  escritura directa a la base en `src` (ninguna llamada a `payload.db.*` ni SQL fuera de las
+  migraciones). Quedan: `usuarios_rels` en las migraciones (la de datos los escribe al migrar y los
+  borra en su `down()`, y una migración futura que quite una clave del catálogo borra las filas de
+  `permisos` de los perfiles, DP3): una migración no pasa por hooks y no deja entrada, por naturaleza.
+  `usuarios.clienta_id` (el modelo anterior, `ON DELETE set null`, baseline) cambia al borrar una
+  clienta, pero ninguna regla lo lee ya (`rol` y `clienta` no deciden nada) y se va en la contracción.
+- **Límites conocidos (no se arreglan):**
+  - Payload escribe el documento entero de la persona, con sus `perfiles` y `clientas` tal como los
+    leyó, al iniciar sesión, cerrar sesión, renovar, restablecer la clave y verificar el correo
+    (`auth/sessions.js:37-60`, `refresh.js:58`, `resetPassword.js:101`, `verifyEmail.js:36`, todos con
+    `payload.db.updateOne`, sin hooks). Si otro cambio de perfiles, alcance o clientas de esa persona
+    cae en la ventana de milisegundos entre su lectura y su escritura, esa escritura lo puede pisar sin
+    que quede entrada de la reversión. Es una carrera de Payload, no un camino.
+  - Con `disableTransaction: true` en un cambio de una sola persona (solo la API local), la entrada se
+    escribe igual, pero si falla no hay nada que deshaga el cambio ya hecho. Un lote sin transacción ya
+    lo rechaza `prepararLaOperacion` para quien no es el actor de sistema.

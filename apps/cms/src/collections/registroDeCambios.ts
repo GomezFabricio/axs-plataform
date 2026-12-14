@@ -31,7 +31,11 @@ import { idDeRelacion, perfilDesde } from "../permisos/persona";
  * pero ninguna toca perfiles, alcance ni clientas más que para volver a escribir lo que leyó
  * (auth/sessions.js:37-60, resetPassword.js:101). Y el borrado de un perfil se lleva sus vínculos con
  * las personas por la clave foránea, sin hooks de `usuarios`: la entrada del perfil guarda quiénes lo
- * tenían (`recordarTitularesDelPerfil`).
+ * tenían (`recordarTitularesDelPerfil`). Con una clienta pasa lo mismo, y cada persona que la tenía
+ * recibe su entrada de alcance (`recordarTitularesDeLaClienta`).
+ * - **Solo el sistema escribe una entrada** (`soloElSistemaEscribe`): el acceso de la colección cierra
+ *   la creación por HTTP, y este hook la cierra también para la API local con `overrideAccess`,
+ *   donde una entrada falsa que atribuya un cambio a otra persona valdría tanto como borrar una.
  */
 
 export type AccionDeRegistro = "perfilCreado" | "perfilEditado" | "perfilBorrado" | "perfilesDePersona" | "alcanceDePersona";
@@ -160,6 +164,18 @@ export const comprobarQueSeAnoto: CollectionAfterOperationHook = ({ req, result 
 
 export const rechazarEdicionDelRegistro: CollectionBeforeChangeHook = ({ data, operation }) => {
   if (operation === "update") throw new PermisoDenegado(MENSAJE_DEL_REGISTRO);
+  return data;
+};
+
+const MENSAJE_SOLO_EL_SISTEMA = "El registro de cambios lo escribe solo el sistema.";
+
+/**
+ * Una entrada la crea solo el actor de sistema, reconocido por referencia como en todos lados. Las
+ * del código llegan con la petición derivada de `peticionComoSistema`, que lo lleva como `user`. Con
+ * `overrideAccess` la regla de acceso no corre: sin este hook cualquiera podría escribir una entrada.
+ */
+export const soloElSistemaEscribe: CollectionBeforeChangeHook = ({ data, operation, req }) => {
+  if (operation === "create" && !esActorDeSistema(req.user)) throw new PermisoDenegado(MENSAJE_SOLO_EL_SISTEMA);
   return data;
 };
 
@@ -316,6 +332,67 @@ export const registrarCambioDePersona: CollectionAfterChangeHook = ({ doc, opera
         persona: id,
         antes: alta ? null : { alcance: antes["alcance"], clientas: clientasAntes },
         despues: { alcance: persona["alcance"], clientas: clientasDespues },
+      });
+    }
+    return doc;
+  });
+
+/* ------------------------------------------------------------------------------------------------
+ * Clientas.
+ * --------------------------------------------------------------------------------------------- */
+
+/** Una persona que tiene una clienta que se borra, tal como estaba: sin ella no se sabría qué perdió. */
+interface TitularDeUnaClienta {
+  id: number;
+  alcance: unknown;
+  clientas: number[];
+}
+
+/** Los titulares de cada clienta que se está borrando, por petición y por id (como los de los perfiles). */
+const TITULARES_DE_CLIENTAS_POR_PETICION = new WeakMap<PayloadRequest, Map<string, TitularDeUnaClienta[]>>();
+
+/**
+ * Antes de borrar una clienta: quiénes la tienen, con su alcance y todas sus clientas. El borrado se
+ * lleva sus vínculos con las personas por la clave foránea, sin hooks de `usuarios`, y las deja sin
+ * esa clienta (a quien solo tenía esa, inactiva): `afterDelete` anota ese cambio de cada una.
+ */
+export const recordarTitularesDeLaClienta: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const { docs } = await req.payload.db.find<{ id: number; alcance?: unknown; clientas?: unknown }>({
+    collection: "usuarios",
+    where: { clientas: { in: [Number(id)] } },
+    pagination: false,
+    select: { alcance: true, clientas: true },
+    sort: "id",
+    req,
+  });
+  const titulares = docs.map((persona) => ({
+    id: persona.id,
+    alcance: persona.alcance,
+    clientas: idsDe(persona.clientas),
+  }));
+  const deLaPeticion = TITULARES_DE_CLIENTAS_POR_PETICION.get(req) ?? new Map<string, TitularDeUnaClienta[]>();
+  deLaPeticion.set(String(id), titulares);
+  TITULARES_DE_CLIENTAS_POR_PETICION.set(req, deLaPeticion);
+};
+
+/**
+ * Una entrada `alcanceDePersona` por cada persona que tenía la clienta: sus clientas antes y sin esa
+ * después. Cada entrada cuenta lo que hizo este borrado; si un lote borra dos clientas de la misma
+ * persona, cada una la cuenta por separado. Sin los titulares anotados antes no se sabe a quién se
+ * le quitó, y el borrado se deshace.
+ */
+export const registrarBorradoDeClienta: CollectionAfterDeleteHook = ({ id, doc, req }) =>
+  sinPerderEntradas(req, async () => {
+    const deLaPeticion = TITULARES_DE_CLIENTAS_POR_PETICION.get(req);
+    const titulares = deLaPeticion?.get(String(id));
+    if (!deLaPeticion || !titulares) throw new Error("No se sabe quiénes tenían la clienta: no se puede anotar el borrado.");
+    deLaPeticion.delete(String(id));
+    for (const titular of titulares) {
+      await anotarCambio(req, {
+        accion: "alcanceDePersona",
+        persona: titular.id,
+        antes: { alcance: titular.alcance, clientas: titular.clientas },
+        despues: { alcance: titular.alcance, clientas: titular.clientas.filter((clienta) => clienta !== Number(id)) },
       });
     }
     return doc;

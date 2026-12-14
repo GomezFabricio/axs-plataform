@@ -1,6 +1,6 @@
 import type { CollectionConfig } from "payload";
 import { ocultarSinPermiso, regla } from "../permisos/acceso";
-import { rechazarBorradoDelRegistro, rechazarEdicionDelRegistro } from "./registroDeCambios";
+import { rechazarBorradoDelRegistro, rechazarEdicionDelRegistro, soloElSistemaEscribe } from "./registroDeCambios";
 
 /**
  * Registro de cambios de acceso: quién le dio qué a quién (diseño, sección 8). Es de solo
@@ -11,9 +11,10 @@ import { rechazarBorradoDelRegistro, rechazarEdicionDelRegistro } from "./regist
  *   la regla no necesita filtrar por clienta: el registro nombra a personas de todas las clientas y
  *   lo ve solo quien ve a todas.
  * - Crear, editar y borrar: ninguna regla de acceso lo permite. Las entradas las escribe el código
- *   (`anotarCambio`, en `registroDeCambios.ts`) con `overrideAccess`, y esa barrera no alcanza a la
- *   API local con `overrideAccess: true`: la segunda es el hook, que rechaza toda edición y todo
- *   borrado, también del actor de sistema. Cada barrera tiene su test (registro-de-cambios.test.ts).
+ *   (`anotarCambio`, en `registroDeCambios.ts`) como el actor de sistema, y esa barrera no alcanza a la
+ *   API local con `overrideAccess: true`: la segunda son los hooks. Rechazan toda edición y todo
+ *   borrado, también del actor de sistema, y toda creación que no sea del actor de sistema. Cada
+ *   barrera tiene su test (registro-de-cambios.test.ts).
  * - Las relaciones quedan vacías cuando se borra el documento al que apuntan, así que la entrada
  *   guarda también, como texto, el correo del autor, el de la persona y el nombre del perfil (DP13).
  */
@@ -32,7 +33,7 @@ export const CambiosDeAcceso: CollectionConfig = {
     delete: () => false,
   },
   hooks: {
-    beforeChange: [rechazarEdicionDelRegistro],
+    beforeChange: [rechazarEdicionDelRegistro, soloElSistemaEscribe],
     beforeDelete: [rechazarBorradoDelRegistro],
   },
   fields: [
