@@ -6,6 +6,7 @@ import {
   campoClientaDelArchivo,
   impedirBorrarArchivoEnUso,
   rechazarClientaFueraDelAlcance,
+  rechazarTextoVacioAlReemplazar,
 } from "./archivosDeClienta";
 
 /**
@@ -36,7 +37,10 @@ export const Medios: CollectionConfig = {
   },
   access: accesoArchivosDeClienta("fotos"),
   hooks: {
-    beforeOperation: [rechazarClientaFueraDelAlcance],
+    beforeOperation: [
+      rechazarClientaFueraDelAlcance,
+      rechazarTextoVacioAlReemplazar("textoAlternativo", "El texto alternativo no puede quedar vacío."),
+    ],
     beforeDelete: [
       // Una foto usada en el sitio no se borra. El sitio guarda sus fotos en campos `imagen`
       // (las portadas de los reels incluidas).

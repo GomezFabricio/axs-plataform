@@ -8,7 +8,7 @@ import type {
   PayloadRequest,
   RelationshipField,
 } from "payload";
-import { eligeClienta, regla } from "../permisos/acceso";
+import { eligeClienta, puedeElegirClienta, regla } from "../permisos/acceso";
 import { esActorDeSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado } from "../permisos/errores";
 import { estaActiva, filtroDeClientas } from "../permisos/motor";
@@ -49,8 +49,12 @@ export function accesoArchivosDeClienta(recurso: RecursoDeArchivos): NonNullable
   };
 }
 
+function errorDeCampo(req: PayloadRequest, campo: string, mensaje: string): ValidationError {
+  return new ValidationError({ errors: [{ message: mensaje, path: campo }], req }, req.t);
+}
+
 function errorDeClienta(req: PayloadRequest, mensaje: string): ValidationError {
-  return new ValidationError({ errors: [{ message: mensaje, path: "clienta" }], req }, req.t);
+  return errorDeCampo(req, "clienta", mensaje);
 }
 
 /** El id de una clienta, venga suelto, como texto o poblado. Lo que no es un id es `undefined`. */
@@ -61,33 +65,31 @@ function idDeClienta(valor: unknown): number | undefined {
   return undefined;
 }
 
-/** Elige la clienta de un archivo quien trabaja para todas o para más de una. */
-function puedeElegirClienta(persona: Persona): boolean {
-  if (!estaActiva(persona)) return false;
-  const filtro = filtroDeClientas(persona);
-  return filtro.todas || filtro.ids.length > 1;
+/**
+ * La clienta tiene que existir. La validación del campo la rechazaría igual, pero al editar con un
+ * archivo nuevo llega cuando Payload ya borró el anterior. Corre sin acceso: es una comprobación
+ * del dato, no de quien opera.
+ */
+async function exigirQueExiste(req: PayloadRequest, id: number): Promise<void> {
+  const { totalDocs } = await req.payload.count({
+    collection: "clientas",
+    where: { id: { equals: id } },
+    overrideAccess: true,
+    req,
+  });
+  if (totalDocs === 0) throw errorDeClienta(req, MENSAJE_CLIENTA_INEXISTENTE);
 }
 
 /**
- * La clienta elegida tiene que ser una de las que la persona puede elegir. Quien administra todas
- * puede elegir cualquiera, pero tiene que existir: la validación del campo la rechazaría igual,
- * pero al editar con un archivo nuevo llega cuando Payload ya borró el anterior.
+ * La clienta elegida tiene que ser una de las que la persona puede elegir (quien administra todas
+ * puede elegir cualquiera) y tiene que existir.
  */
 async function exigirClientaDelAlcance(req: PayloadRequest, persona: Persona, valor: unknown): Promise<number> {
   const elegida = idDeClienta(valor);
   if (elegida === undefined) throw errorDeClienta(req, MENSAJE_FALTA_CLIENTA);
   const filtro = filtroDeClientas(persona);
-  if (!filtro.todas) {
-    if (!filtro.ids.includes(elegida)) throw errorDeClienta(req, MENSAJE_FUERA_DEL_ALCANCE);
-    return elegida;
-  }
-  const { totalDocs } = await req.payload.count({
-    collection: "clientas",
-    where: { id: { equals: elegida } },
-    overrideAccess: true,
-    req,
-  });
-  if (totalDocs === 0) throw errorDeClienta(req, MENSAJE_CLIENTA_INEXISTENTE);
+  if (!filtro.todas && !filtro.ids.includes(elegida)) throw errorDeClienta(req, MENSAJE_FUERA_DEL_ALCANCE);
+  await exigirQueExiste(req, elegida);
   return elegida;
 }
 
@@ -114,17 +116,43 @@ export const asignarClientaDelArchivo: CollectionBeforeChangeHook = async ({ req
  * `beforeOperation` y no en `beforeChange` porque al editar con un archivo nuevo Payload borra el
  * archivo anterior antes de `beforeValidate` (collections/operations/utilities/update.js:91) y el
  * acceso de campo y la validación del campo corren después: un rechazo desde ahí dejaría el
- * archivo publicado borrado. Quien trabaja para una sola clienta no pasa por acá: el acceso de
- * campo descarta su valor. Corre en la edición por id y en la edición en lote.
+ * archivo publicado borrado. Corre en la edición por id y en la edición en lote.
+ *
+ * El alcance lo comprueba quien puede elegir clienta; con una sola clienta, el acceso de campo
+ * descarta el valor, y sin persona o con el actor de sistema no hay alcance que cuidar. Que la
+ * clienta exista se comprueba para todos, también para el actor de sistema y sin usuario: la
+ * validación del campo los rechazaría igual, pero con el archivo anterior ya borrado.
  */
 export const rechazarClientaFueraDelAlcance: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
-  if (operation !== "update" || !req.user || esActorDeSistema(req.user)) return;
+  if (operation !== "update") return;
   const { data } = args as { data?: Record<string, unknown> };
   if (!data || data["clienta"] === undefined) return;
-  const persona = await resolverPersona(req);
-  if (!persona || !puedeElegirClienta(persona)) return;
-  await exigirClientaDelAlcance(req, persona, data["clienta"]);
+  const persona = req.user && !esActorDeSistema(req.user) ? await resolverPersona(req) : null;
+  if (puedeElegirClienta(persona) && persona) {
+    await exigirClientaDelAlcance(req, persona, data["clienta"]);
+    return;
+  }
+  const id = idDeClienta(data["clienta"]);
+  if (id !== undefined) await exigirQueExiste(req, id);
 };
+
+/**
+ * Al reemplazar el archivo, un texto obligatorio (`textoAlternativo` en las fotos, `nombre` en los
+ * videos) que llega vacío, solo con espacios o nulo se rechaza antes de que Payload borre el
+ * archivo anterior: la validación del campo corre después de la baja (update.js:91 y :198) y el
+ * sitio quedaría con un archivo roto. Solo mira ese campo y solo si la edición trae un archivo; el
+ * resto de las validaciones sigue siendo de Payload. Una edición que no nombra el campo no se toca.
+ */
+export function rechazarTextoVacioAlReemplazar(campo: string, mensaje: string): CollectionBeforeOperationHook {
+  return ({ args, operation, req }) => {
+    if (operation !== "update" || !req.file) return;
+    const { data } = args as { data?: Record<string, unknown> };
+    if (!data || !(campo in data)) return;
+    const valor = data[campo];
+    const vacio = valor === null || (typeof valor === "string" && valor.trim() === "");
+    if (vacio) throw errorDeCampo(req, campo, mensaje);
+  };
+}
 
 /** Campo `clienta` de un archivo. `descripcion` es la ayuda que se ve en el panel. */
 export function campoClientaDelArchivo(descripcion: string): RelationshipField {

@@ -10,6 +10,7 @@ import {
   campoClientaDelArchivo,
   impedirBorrarArchivoEnUso,
   rechazarClientaFueraDelAlcance,
+  rechazarTextoVacioAlReemplazar,
 } from "./archivosDeClienta";
 
 /**
@@ -67,7 +68,11 @@ export const Videos: CollectionConfig = {
   },
   access: accesoArchivosDeClienta("videos"),
   hooks: {
-    beforeOperation: [rechazarClientaFueraDelAlcance, rechazarReemplazoConTipoNoPermitido],
+    beforeOperation: [
+      rechazarClientaFueraDelAlcance,
+      rechazarTextoVacioAlReemplazar("nombre", "El nombre no puede quedar vacío."),
+      rechazarReemplazoConTipoNoPermitido,
+    ],
     beforeDelete: [
       // Un video usado en el sitio no se borra. El sitio guarda sus videos en campos `video`.
       impedirBorrarArchivoEnUso(

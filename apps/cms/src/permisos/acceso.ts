@@ -85,16 +85,22 @@ export function reglaDeGlobal(
 }
 
 /**
- * Elige la clienta de un archivo quien tiene todas o más de una (DP8). Este camino no pasa por
- * `puede`, así que niega aquí a la persona inactiva.
+ * Quién elige la clienta de un archivo (DP8): quien tiene todas o más de una, siempre que esté
+ * activa. Es el único lugar donde se decide: el acceso de campo (`eligeClienta`) y los hooks de las
+ * bibliotecas de archivos lo usan, así no pueden separarse. Acepta `null` (sin persona: nadie elige).
+ */
+export function puedeElegirClienta(persona: Persona | null): boolean {
+  if (!persona || !estaActiva(persona)) return false;
+  const filtro = filtroDeClientas(persona);
+  return filtro.todas || filtro.ids.length > 1;
+}
+
+/**
+ * Acceso de campo para elegir la clienta de un archivo. Este camino no pasa por `puede`, así que
+ * niega a la persona inactiva por su cuenta (`puedeElegirClienta`).
  */
 export function eligeClienta(): FieldAccess {
-  return async ({ req }) => {
-    const persona = await resolverPersona(req);
-    if (!persona || !estaActiva(persona)) return false;
-    const filtro = filtroDeClientas(persona);
-    return filtro.todas || filtro.ids.length > 1;
-  };
+  return async ({ req }) => puedeElegirClienta(await resolverPersona(req));
 }
 
 /**

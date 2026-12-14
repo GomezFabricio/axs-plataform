@@ -12,19 +12,32 @@ import type { UsuarioDeTest } from "../soporte/fabricas";
  * nivel, y se comprueba que lo que devuelven nunca es `true` y, si es un filtro, que nombra a su
  * clienta.
  *
- * Cada colección registrada tiene que estar en una de las dos listas. Una colección nueva sin
- * clasificar hace fallar la suite; la tarea que pasa una colección al motor la mueve de
- * `PENDIENTES` a `CON_DATOS_DE_CLIENTA` sumando una línea, sin tocar el resto.
+ * Cada colección registrada tiene que estar en una de tres listas: `CON_DATOS_DE_CLIENTA` (se
+ * comprueba), `SIN_DATOS_DE_CLIENTA` (con la razón por la que no guarda datos de una clienta) o
+ * `PENDIENTES` (la tarea que todavía la tiene que mover). Una colección nueva sin clasificar hace
+ * fallar la suite. Este archivo no exige que `PENDIENTES` quede vacía: lo comprueba la tarea 10.
+ *
+ * Lo que este candado NO atrapa:
+ * - un filtro con una rama `or` más amplia (basta que una condición `in` nombre a la clienta);
+ * - un `in` sobre el campo equivocado (solo mira los ids, no la clave del campo);
+ * - un permiso de nivel plataforma: la persona de prueba no lo tiene y la regla da `false`;
+ * - los globales y los campos (`reglaDeGlobal`, `reglaDeCampo`) y la acción de crear;
+ * - una colección clasificada como `SIN_DATOS_DE_CLIENTA` que en realidad sí los guarda.
  */
 
 /** Colecciones que guardan datos de una clienta: leer, editar y borrar se filtran por clienta. */
 const CON_DATOS_DE_CLIENTA = ["clientas", "medios", "videos"];
 
-/**
- * Colecciones que todavía no pasan por el motor. Su tarea las mueve a `CON_DATOS_DE_CLIENTA`, o las
- * deja acá con la razón por la que no guardan datos de una clienta.
- */
-const PENDIENTES = ["usuarios", "perfiles", "cambios-de-acceso"];
+/** Colecciones que no guardan datos de una clienta, con la razón. Una razón vacía no vale. */
+const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
+  perfiles: "Los perfiles son de un tipo (axs o clienta), no de una clienta: no hay filas por clienta (DP5).",
+  "cambios-de-acceso": "El registro de cambios lo lee solo quien tiene `registro.ver`, de nivel plataforma (todas las clientas).",
+};
+
+/** Colecciones que todavía no pasan por el motor y guardan datos de una clienta, con su tarea. */
+const PENDIENTES: Record<string, string> = {
+  usuarios: "Tarea 5",
+};
 
 const ACCIONES = ["read", "update", "delete"] as const;
 
@@ -60,9 +73,23 @@ describe("reglas de aislamiento de las colecciones", () => {
     } as unknown as PayloadRequest;
   });
 
-  it("cada colección registrada está clasificada", () => {
+  it("cada colección registrada está clasificada en una sola lista", () => {
     const registradas = colecciones.map((coleccion) => coleccion.slug).sort();
-    expect([...CON_DATOS_DE_CLIENTA, ...PENDIENTES].sort()).toEqual(registradas);
+    const clasificadas = [
+      ...CON_DATOS_DE_CLIENTA,
+      ...Object.keys(SIN_DATOS_DE_CLIENTA),
+      ...Object.keys(PENDIENTES),
+    ].sort();
+    expect(clasificadas).toEqual(registradas);
+  });
+
+  it("cada colección sin datos de clienta dice por qué y cada pendiente dice su tarea", () => {
+    for (const [slug, razon] of Object.entries(SIN_DATOS_DE_CLIENTA)) {
+      expect(razon.trim(), `la razón de ${slug}`).not.toBe("");
+    }
+    for (const [slug, tarea] of Object.entries(PENDIENTES)) {
+      expect(tarea, `la tarea de ${slug}`).toMatch(/^Tarea \d+$/);
+    }
   });
 
   it("la persona de prueba trabaja para una sola clienta y no administra todas", () => {

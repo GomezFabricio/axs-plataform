@@ -4,6 +4,7 @@ import { Medios } from "@/collections/Medios";
 import { Videos } from "@/collections/Videos";
 import { SitioSabrina } from "@/globals/SitioSabrina";
 import { CATALOGO } from "@/permisos/catalogo";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { completarPermisos } from "@/permisos/motor";
@@ -61,6 +62,8 @@ function idDe(relacion: number | { id: number } | null | undefined): number | un
 interface Biblioteca {
   coleccion: "medios" | "videos";
   etiqueta: string;
+  /** Lo que dice el rechazo cuando el texto obligatorio llega vacío. */
+  mensajeTextoVacio: string;
   /** Los artículos de la etiqueta: "la foto", "una foto". */
   el: string;
   un: string;
@@ -75,6 +78,7 @@ const BIBLIOTECAS: Biblioteca[] = [
   {
     coleccion: "medios",
     etiqueta: "foto",
+    mensajeTextoVacio: "El texto alternativo no puede quedar vacío.",
     el: "la",
     un: "una",
     campoTexto: "textoAlternativo",
@@ -85,6 +89,7 @@ const BIBLIOTECAS: Biblioteca[] = [
   {
     coleccion: "videos",
     etiqueta: "video",
+    mensajeTextoVacio: "El nombre no puede quedar vacío.",
     el: "el",
     un: "un",
     campoTexto: "nombre",
@@ -119,6 +124,25 @@ function subirPorHttp(
 
 async function guardado(biblioteca: Biblioteca, id: number) {
   return payload.findByID({ collection: biblioteca.coleccion, id, depth: 0, overrideAccess: true });
+}
+
+/** Los bytes que entrega el CMS para ese archivo. */
+async function servido(biblioteca: Biblioteca, filename: string | null | undefined): Promise<Buffer> {
+  const respuesta = await pedir("GET", `/api/${biblioteca.coleccion}/file/${filename}`);
+  expect(respuesta.status).toBe(200);
+  return Buffer.from(await respuesta.arrayBuffer());
+}
+
+/** Tras un rechazo: el documento, el nombre del archivo y sus bytes no cambiaron. */
+async function verificarSigueIgual(
+  biblioteca: Biblioteca,
+  id: number,
+  antes: { filename?: string | null },
+  contenidoAntes: Buffer,
+): Promise<void> {
+  const despues = await guardado(biblioteca, id);
+  expect(despues.filename).toBe(antes.filename);
+  expect((await servido(biblioteca, antes.filename)).equals(contenidoAntes)).toBe(true);
 }
 
 /** Todas las claves de nivel clienta salvo `permiso` y las que lo requieren. */
@@ -328,6 +352,7 @@ describe("archivos por clienta", () => {
       });
 
       expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(MENSAJE_FUERA_DEL_ALCANCE);
       expect((await guardado(biblioteca, propio.id)).filename).toBe(antes.filename);
       expect(idDe((await guardado(biblioteca, propio.id)).clienta)).toBe(clientaA.id);
       const sigue = await pedir("GET", `/api/${biblioteca.coleccion}/file/${antes.filename}`);
@@ -351,6 +376,100 @@ describe("archivos por clienta", () => {
       expect(idDe(despues.clienta)).toBe(clientaA.id);
       const sigue = await pedir("GET", `/api/${biblioteca.coleccion}/file/${antes.filename}`);
       expect(sigue.status).toBe(200);
+    });
+
+    it(`una edición interna que trae un archivo nuevo y una clienta que no existe se rechaza, con o sin actor de sistema, sin perder el archivo publicado`, async () => {
+      for (const quien of [{ user: ACTOR_DE_SISTEMA }, {}]) {
+        const propio = await biblioteca.subir(clientaA, textoUnico("Edición interna"));
+        const antes = await guardado(biblioteca, propio.id);
+        const nuevo = biblioteca.archivo();
+
+        await expect(
+          payload.update({
+            collection: biblioteca.coleccion as "medios",
+            id: propio.id,
+            data: { clienta: 999_999_999 } as never,
+            file: { data: nuevo.contenido, mimetype: nuevo.tipo, name: nuevo.nombre, size: nuevo.contenido.length },
+            overrideAccess: true,
+            ...quien,
+          }),
+        ).rejects.toMatchObject({ data: { errors: [{ message: MENSAJE_CLIENTA_INEXISTENTE }] } });
+
+        const despues = await guardado(biblioteca, propio.id);
+        expect(despues.filename).toBe(antes.filename);
+        const sigue = await pedir("GET", `/api/${biblioteca.coleccion}/file/${antes.filename}`);
+        expect(sigue.status).toBe(200);
+      }
+    });
+
+    describe.each([
+      { valor: "", descripcion: "vacío" },
+      { valor: "   ", descripcion: "solo espacios" },
+      { valor: null, descripcion: "nulo" },
+    ])("con el texto obligatorio $descripcion", ({ valor }) => {
+      it(`reemplazar el archivo de ${biblioteca.un} ${biblioteca.etiqueta} se rechaza sin perder el archivo publicado`, async () => {
+        const propio = await biblioteca.subir(clientaA, textoUnico("Texto a vaciar"));
+        const antes = await guardado(biblioteca, propio.id);
+        const contenidoAntes = await servido(biblioteca, antes.filename);
+
+        const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+          como: conDosClientas,
+          archivo: biblioteca.archivo(),
+          campos: { [biblioteca.campoTexto]: valor },
+        });
+
+        expect(respuesta.status).toBe(400);
+        expect(await mensajesDe(respuesta)).toContain(biblioteca.mensajeTextoVacio);
+        await verificarSigueIgual(biblioteca, propio.id, antes, contenidoAntes);
+      });
+
+      it(`el mismo reemplazo hecho en lote se rechaza sin perder el archivo publicado`, async () => {
+        const propio = await biblioteca.subir(clientaA, textoUnico("Texto a vaciar en lote"));
+        const antes = await guardado(biblioteca, propio.id);
+        const contenidoAntes = await servido(biblioteca, antes.filename);
+
+        const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}?where[id][equals]=${propio.id}`, {
+          como: conDosClientas,
+          archivo: biblioteca.archivo(),
+          campos: { [biblioteca.campoTexto]: valor },
+        });
+
+        expect(respuesta.status).toBe(400);
+        expect(await mensajesDe(respuesta)).toContain(biblioteca.mensajeTextoVacio);
+        await verificarSigueIgual(biblioteca, propio.id, antes, contenidoAntes);
+      });
+    });
+
+    it(`vaciar el texto de ${biblioteca.un} ${biblioteca.etiqueta} sin reemplazar el archivo lo valida Payload, no este rechazo`, async () => {
+      const propio = await biblioteca.subir(clientaA, textoUnico("Texto sin archivo"));
+
+      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+        como: conDosClientas,
+        json: { [biblioteca.campoTexto]: "" },
+      });
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).not.toContain(biblioteca.mensajeTextoVacio);
+    });
+
+    it(`reemplazar el archivo de ${biblioteca.un} ${biblioteca.etiqueta} con un texto válido, o sin tocar el texto, se permite`, async () => {
+      const propio = await biblioteca.subir(clientaA, textoUnico("Texto válido"));
+      const texto = textoUnico("Texto del reemplazo");
+
+      const conTexto = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+        como: conDosClientas,
+        archivo: biblioteca.archivo(),
+        campos: { [biblioteca.campoTexto]: texto },
+      });
+      const sinTexto = await pedir("PATCH", `/api/${biblioteca.coleccion}/${propio.id}`, {
+        como: conDosClientas,
+        archivo: biblioteca.archivo(),
+        campos: {},
+      });
+
+      expect(conTexto.status).toBe(200);
+      expect(sinTexto.status).toBe(200);
+      expect(await contarConTexto(biblioteca, texto)).toBe(1);
     });
 
     it(`las opciones de clienta de ${biblioteca.un} ${biblioteca.etiqueta} son las del alcance`, async () => {

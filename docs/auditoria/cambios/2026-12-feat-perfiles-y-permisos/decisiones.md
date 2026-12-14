@@ -342,3 +342,33 @@ Decisiones del plan que usa la tarea 4, anotadas al ejecutarla, cada una con su 
   ejecuta. Cada colección registrada tiene que estar en `CON_DATOS_DE_CLIENTA` o en `PENDIENTES`:
   una colección nueva sin clasificar rompe la suite, y la tarea que mueve una colección suma una
   línea.
+
+## Endurecimiento de la tarea 4: decidido tras su revisión (2026-12-13)
+
+Cambios pedidos después de la revisión de la tarea 4, cada uno con su razón:
+
+- **Que la clienta exista se comprueba para todos (desvío del brief).** El brief decía que
+  `rechazarClientaFueraDelAlcance` no mira con el actor de sistema ni sin persona. La revisión
+  mostró que con esa exención el actor de sistema (o una llamada sin usuario) que trae un archivo
+  nuevo y una clienta inexistente llegaba hasta la validación del campo con el archivo anterior ya
+  borrado en `update.js:91`. El alcance sigue exento para el actor de sistema, sin persona y para
+  quien tiene una sola clienta; la existencia se comprueba siempre (la persona que elige clienta
+  la comprueba junto con el alcance). Una persona con una sola clienta que manda una clienta
+  inexistente recibe ahora un 400 en lugar de que se ignore el valor.
+- **Un texto obligatorio vacío no destruye el archivo publicado.** Una edición que trae un
+  archivo nuevo y deja `textoAlternativo` (fotos) o `nombre` (videos) vacío, solo con espacios o
+  nulo se rechaza en `beforeOperation` con 400 ("El texto alternativo no puede quedar vacío." y
+  "El nombre no puede quedar vacío."), por id y en lote. Una edición que no nombra el campo, o que
+  no trae un archivo, no se toca (en este último caso lo valida Payload, que no borra nada).
+  **Lo que sigue sin cubrir:** cualquier otro campo que falle su validación en la misma edición.
+  Hoy no hay otro campo obligatorio ni validado en estas dos colecciones fuera de la clienta (ya
+  cubierta) y el tipo de archivo (cubierto en `Videos.ts`), pero un campo nuevo con una validación
+  propia tendría el mismo problema: Payload borra el archivo anterior (`update.js:91`) antes de
+  validar los campos (`:198`). No se reimplementa la validación de Payload.
+- **Un solo predicado para "quién elige la clienta".** `puedeElegirClienta(persona)` vive en
+  `permisos/acceso.ts`; `eligeClienta()` (sin cambiar su firma) y el hook de las bibliotecas lo
+  usan, así el acceso de campo y el hook no pueden separarse.
+- **El candado separa tres listas.** `CON_DATOS_DE_CLIENTA` (se comprueba),
+  `SIN_DATOS_DE_CLIENTA` (colección a razón por la que no guarda datos de una clienta) y
+  `PENDIENTES` (colección a la tarea que la mueve). La cabecera dice lo que el candado no atrapa.
+  No exige que `PENDIENTES` quede vacía: lo comprueba la tarea 10.
