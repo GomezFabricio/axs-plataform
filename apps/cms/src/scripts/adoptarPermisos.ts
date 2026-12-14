@@ -150,6 +150,38 @@ function idsDe(valor: unknown): number[] {
   return Array.isArray(valor) ? valor.map(idDeRelacion).filter((id): id is number => id !== undefined) : [];
 }
 
+/**
+ * Los nombres de las clientas de las que esta persona es la única Dueña (regla 4): una persona de tipo
+ * clienta con el perfil dueña, y ninguna otra persona de tipo clienta con ese perfil y esa clienta.
+ * Al pasarla a Axs, esas clientas quedan sin Dueña.
+ */
+async function clientasQueQuedanSinDuena(
+  payload: Payload,
+  persona: { id: number; tipo: string; perfiles?: unknown; clientas?: unknown },
+  duena: Perfil,
+): Promise<string[]> {
+  if (persona.tipo !== "clienta" || !idsDe(persona.perfiles).includes(duena.id)) return [];
+  const nombres: string[] = [];
+  for (const id of idsDe(persona.clientas)) {
+    const { totalDocs } = await payload.count({
+      collection: "usuarios",
+      where: {
+        and: [
+          { id: { not_equals: persona.id } },
+          { tipo: { equals: "clienta" } },
+          { perfiles: { in: [duena.id] } },
+          { clientas: { in: [id] } },
+        ],
+      },
+      ...COMO_SISTEMA,
+    });
+    if (totalDocs > 0) continue;
+    const clienta = await payload.findByID({ collection: "clientas", id, depth: 0, ...COMO_SISTEMA });
+    nombres.push(clienta.nombre);
+  }
+  return nombres;
+}
+
 export async function adoptarPermisos(payload: Payload, correo: string): Promise<ResultadoDeAdopcion> {
   // La persona se busca primero: un correo que no existe no cambia nada. Payload guarda el correo en
   // minúsculas y lo busca así al iniciar sesión.
@@ -166,6 +198,7 @@ export async function adoptarPermisos(payload: Payload, correo: string): Promise
   // (1) Los dos perfiles dueños, siempre.
   const perfilesCreados: string[] = [];
   let duenoDeAxs: Perfil | undefined;
+  let duenaDeClienta: Perfil | undefined;
   for (const dueno of PERFILES_DUENOS) {
     let guardado = await perfilDueno(payload, dueno);
     if (!guardado) {
@@ -173,6 +206,7 @@ export async function adoptarPermisos(payload: Payload, correo: string): Promise
       perfilesCreados.push(dueno.nombre);
     }
     if (dueno.clave === CLAVE_DUENO_AXS) duenoDeAxs = guardado;
+    if (dueno.clave === CLAVE_DUENA_CLIENTA) duenaDeClienta = guardado;
   }
   if (!duenoDeAxs) throw new Error("No se pudo asegurar el perfil dueño de Axs.");
 
@@ -203,6 +237,7 @@ export async function adoptarPermisos(payload: Payload, correo: string): Promise
   const yaEsDueno =
     persona.tipo === "axs" && persona.alcance === "todas" && perfiles.join(",") === actuales.join(",");
   if (!yaEsDueno) {
+    const sinDuena = duenaDeClienta ? await clientasQueQuedanSinDuena(payload, persona, duenaDeClienta) : [];
     await payload.update({
       collection: "usuarios",
       id: persona.id,
@@ -210,6 +245,13 @@ export async function adoptarPermisos(payload: Payload, correo: string): Promise
       depth: 0,
       ...COMO_SISTEMA,
     });
+    // No se niega (es la manera de volver a entrar), pero lo dice: el actor de sistema está exento de
+    // la regla 4, así que una clienta cuya única Dueña era esta persona queda sin ninguna.
+    for (const clienta of sinDuena) {
+      payload.logger.warn(
+        `La clienta ${clienta} queda sin ninguna persona con el perfil «${duenaDeClienta?.nombre}»: ${persona.email} era la única. Hay que asignárselo a otra persona de esa clienta.`,
+      );
+    }
   }
 
   // (4) Quiénes quedan sin ningún perfil.

@@ -1014,7 +1014,8 @@ Decisiones del plan que usa la tarea 9, anotadas al ejecutarla, cada una con su 
   - Una segunda corrida no pregunta nada ("Perfiles creados: ninguno.").
   - Qué se pregunta depende de lo vieja que sea la base: la copia de la tarea 10, con los datos, debería
     ver lo mismo, y es la que lo confirma.
-- **Los pasos para el entorno local** (borrador para el cierre; la tarea 10 los repite de punta a
+- **Los pasos para el entorno local** *(reemplazados el mismo día: ver la entrada siguiente, "La base
+  local se contrae antes de que arranque push")* (borrador para el cierre; la tarea 10 los repite de punta a
   punta): (1) actualizar el código; (2) desde la raíz del repo, en una terminal, sin nadie usando el
   panel:
   `DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms permisos:adoptar -- --dueno <su correo>`
@@ -1036,3 +1037,85 @@ Decisiones del plan que usa la tarea 9, anotadas al ejecutarla, cada una con su 
   Axs...` pasa a llamarse `quien administraba queda de Axs...`, para que el nombre de un rol no quede
   fuera de las fábricas. El `expect(actual.rol)` de `aislamiento.test.ts` ya no existía: la tarea 5 lo
   había cambiado por `accesoDe`.
+
+## La base local se contrae antes de que arranque push (2026-12-14)
+
+Decidido tras el informe de la tarea 9 (lo pidió el coordinador): los pasos para la base del
+desarrollador no dependen de contestar bien ocho preguntas de `push`. Una flecha de más en cualquiera
+de ellas renombra una columna vieja en una nueva.
+
+- **Lo probado.** Sobre la misma copia (`axs_verif_push`, el esquema de `axs_cms` con `pg_dump
+  --schema-only` más una clienta, una persona `super_admin` y la fila `dev` de `push`), se quitaron
+  antes, en SQL y en una transacción, la clave foránea `usuarios_clienta_id_clientas_id_fk`, el índice
+  `usuarios_clienta_idx`, las columnas `rol` y `clienta_id` y el tipo `enum_usuarios_rol`. Después
+  `permisos:adoptar`, con la entrada cerrada (sin terminal, donde cualquier pregunta lo deja esperando
+  para siempre), mostró solo esto y salió con 0:
+  ```
+  [⣷] Pulling schema from database...
+  [✓] Pulling schema from database...
+  WARN: No email adapter provided. Email will be written to console. ...
+  Perfiles creados: Dueño de Axs, Dueña, Editora.
+  Dueño: dueno@verif.test.
+  Personas sin perfiles: ninguna.
+  ```
+  `push` armó las 28 tablas sin preguntar nada: sin columnas ni tipos viejos no hay nada que
+  emparejar con los nuevos. Las preguntas del informe anterior salían de eso.
+- **Ctrl+C en la primera pregunta** (si alguien corre el código nuevo sin haber quitado antes) termina
+  con 1 y deja la base como estaba: probado con la misma copia.
+- **El comando nuevo, `permisos:quitar-modelo-anterior`** (`src/scripts/quitarModeloAnterior.ts`, la
+  función, y `src/scripts/quitar.ts`, el punto de entrada con `payload run`, que carga el `.env` pero
+  no arranca Payload). Habla con la base directo con `pg`, con la `DATABASE_URI` de la aplicación. Se
+  niega, diciendo por qué y sin cambiar nada, si la base no tiene `payload_migrations`, si tiene alguna
+  migración aplicada (ahí lo hace la migración de la contracción) o si no tiene la fila `dev` de
+  `push`. En una transacción, con `usuarios` bloqueada: lista a cada persona con su rol y su clienta,
+  dice quiénes quedan sin perfil hasta que se les asigne uno y quita lo que encuentre, en el orden del
+  `up()` de la migración. Sin `-- --confirmar` hace lo mismo y deshace la transacción: solo muestra.
+  Correrlo dos veces no encuentra nada la segunda. Si algo falla a mitad de camino no queda nada a
+  medias (lo fija un test que hace fallar el último paso). No deja entradas en el registro de cambios,
+  como una migración. Sus tests arman cada uno su base con el esquema anterior (nunca `axs_cms`).
+  **Excepción a la regla de oro:** es el único archivo de `src` fuera de las migraciones que nombra la
+  columna `rol` (para quitarla); no escribe ningún nombre de rol: lee el que está guardado. Usa `pg`,
+  que es dependencia de desarrollo de `apps/cms` (y de `@payloadcms/db-postgres`): no se suma ninguna.
+- **Los pasos** (los mismos que la cabecera de `src/scripts/quitar.ts`, que es donde se leen; el cierre
+  los copia). Desde la raíz del repo, con el código de esta rama, cada línea tal cual:
+  1. Copia de seguridad:
+     `docker exec cms-postgres-1 pg_dump -U axs -Fc axs_cms > ~/axs_cms-antes-de-perfiles.dump`
+     No muestra nada. `ls -l ~/axs_cms-antes-de-perfiles.dump` tiene que mostrar el archivo con un tamaño
+     mayor que 0.
+  2. Ver lo que se va a quitar, sin cambiar nada:
+     `DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms pnpm --filter @axs/cms permisos:quitar-modelo-anterior`
+     Muestra "Base: axs_cms en localhost:5432.", cada persona ("- <correo>: rol super_admin, sin
+     clienta."), "Quedan sin perfil hasta que se les asigne uno: ...", "Se quitaría: ..." y "No se
+     cambió nada. Para quitarlo, volver a correrlo con -- --confirmar.". Si dice "Esta base la manejan
+     las migraciones" o "no tiene la tabla payload_migrations", parar.
+  3. Quitarlo:
+     `DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms pnpm --filter @axs/cms permisos:quitar-modelo-anterior -- --confirmar`
+     Termina con "Hecho, en una sola transacción: se quitó ...".
+  4. Darse el perfil dueño de Axs:
+     `DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms permisos:adoptar -- --dueno <correo>`
+     Muestra "Pulling schema from database..." y después "Perfiles creados: Dueño de Axs, Dueña,
+     Editora.", "Dueño: <correo>." y "Personas sin perfiles: ...". No pregunta nada. Si pregunta algo,
+     Ctrl+C (no cambia nada) y volver al paso 2.
+  5. Reconstruir los contenedores:
+     `docker compose -f compose.local.yaml up -d --build cms`
+     `docker compose -f compose.local.yaml up -d --build sabrina`
+  Si algo sale mal, volver a la copia:
+     `docker exec cms-postgres-1 dropdb -U axs --force axs_cms`
+     `docker exec cms-postgres-1 createdb -U axs axs_cms`
+     `docker exec -i cms-postgres-1 pg_restore -U axs -d axs_cms --no-owner < ~/axs_cms-antes-de-perfiles.dump`
+  Los pasos 1 a 4 y la vuelta a la copia se probaron sobre `axs_verif_push` (con su nombre en lugar de
+  `axs_cms`; la copia restaurada volvió a tener `rol`, la persona y la fila `dev`). El paso 5 no se
+  probó: en esta tarea no se tocan los contenedores. El secreto del paso 4 sale del `.env` de
+  `apps/cms`.
+- **Si la persona adoptada era la única Dueña de una clienta**, el comando no se niega (es la manera
+  de volver a entrar) y lo dice en su salida, una línea por clienta: "La clienta <nombre> queda sin
+  ninguna persona con el perfil «Dueña»: <correo> era la única. Hay que asignárselo a otra persona de
+  esa clienta." Lo fijan dos tests, uno con la función y otro con el comando.
+- **Revertir la contracción avisa a quién revisar.** El `down()` escribe en el registro de Payload
+  (`payload.logger.warn`) a cada persona que queda como editora de una clienta sin tener el perfil
+  Dueña (puede quedar con más de lo que le daban sus perfiles), con su clienta. Un `RAISE NOTICE` de
+  Postgres no se vería: `pg` lo emite como evento (`pg/lib/client.js:507`) y ni Payload ni su adaptador
+  lo escuchan. El aviso se vio con `payload migrate:down` sobre una base `axs_verif_*`: "WARN: Al
+  revertir la contracción, estas personas quedan como editoras de toda su clienta sin tener el perfil
+  de dueña, y pueden quedar con más de lo que les daban sus perfiles. Revisalas: editora@revertir.test
+  (Clienta revisada).". El `up()` no cambió.

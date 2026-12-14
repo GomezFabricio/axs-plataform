@@ -11,10 +11,11 @@ import { sql } from '@payloadcms/db-postgres'
  * base `axs_verif_*` propia. El `up()` y las sentencias de esquema del `down()` quedaron como las
  * generó el CLI. Cambios a mano:
  * - los tipos se importan con `import type`, como en las demás migraciones;
- * - se quitaron los parámetros sin uso (`payload`, `req`) de `up()` y `down()`;
+ * - se quitaron los parámetros sin uso (`req` de los dos, `payload` del `up()`);
  * - el `down()` rellena las dos columnas desde el modelo nuevo (DP12), para que volver atrás no deje a
  *   nadie afuera. El CLI solo las vuelve a crear vacías: con eso todas las personas quedaban como
  *   `tenant_editor` sin clienta, sin poder nada, también el dueño de Axs.
+ * - el `down()` avisa en el registro de Payload a quienes pueden quedar con más (ver abajo).
  *
  * Como toda migración, no escribe en el registro de cambios (`cambios_de_acceso`): cambia columnas en
  * SQL, sin pasar por los hooks. Ni el `up()` ni el `down()` tocan lo que decide el acceso en el modelo
@@ -33,7 +34,9 @@ import { sql } from '@payloadcms/db-postgres'
  *     otras;
  *   - un perfil que **no es uno de los iniciales** (Editora o uno propio, con menos permisos que la
  *     Dueña) da en el modelo viejo lo mismo que tenía cualquier editora de la clienta: puede quedar con
- *     más de lo que su perfil le daba, porque el modelo viejo no sabe dar menos;
+ *     más de lo que su perfil le daba, porque el modelo viejo no sabe dar menos. El `down()` avisa en el
+ *     registro de Payload a cada persona que queda con una clienta sin tener el perfil Dueña, con su
+ *     clienta, para revisarla;
  *   - alguien de Axs **sin el perfil dueño** (con alcance `todas` u otro perfil de Axs) no puede ser
  *     `super_admin` sin pasar a poder todo: queda `tenant_editor` con la primera clienta de su lista,
  *     o sin clienta si la lista está vacía (no puede nada);
@@ -55,7 +58,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   DROP TYPE "public"."enum_usuarios_rol";`)
 }
 
-export async function down({ db }: MigrateDownArgs): Promise<void> {
+export async function down({ db, payload }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    CREATE TYPE "public"."enum_usuarios_rol" AS ENUM('super_admin', 'tenant_editor');
   ALTER TABLE "usuarios" ADD COLUMN "rol" "enum_usuarios_rol" DEFAULT 'tenant_editor' NOT NULL;
@@ -87,4 +90,26 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
       WHERE "usuarios_rels"."parent_id" = "usuarios"."id" AND "usuarios_rels"."path" = 'perfiles'
         AND "perfiles"."tipo"::text = "usuarios"."tipo"::text
     );`)
+
+  // Quien queda con una clienta sin ser su dueña pasa a editarla toda, como cualquier editora del
+  // modelo viejo, y puede quedar con más de lo que le daban sus perfiles: se avisa quiénes son, para
+  // revisarlos. Va por el registro de Payload, que se ve al correr `payload migrate:down`; un
+  // `RAISE NOTICE` de Postgres no se vería (pg lo emite como evento, pg/lib/client.js:507, y ni
+  // Payload ni su adaptador lo escuchan).
+  const { rows } = await db.execute(sql`
+    SELECT "usuarios"."email" AS "correo", "clientas"."nombre" AS "clienta"
+    FROM "usuarios" JOIN "clientas" ON "clientas"."id" = "usuarios"."clienta_id"
+    WHERE "usuarios"."rol" = 'tenant_editor' AND NOT ("usuarios"."tipo" = 'clienta' AND EXISTS (
+      SELECT 1 FROM "usuarios_rels"
+      JOIN "perfiles" ON "perfiles"."id" = "usuarios_rels"."perfiles_id"
+      WHERE "usuarios_rels"."parent_id" = "usuarios"."id" AND "usuarios_rels"."path" = 'perfiles'
+        AND "perfiles"."clave" = 'duenaClienta' AND "perfiles"."tipo" = 'clienta'
+    ))
+    ORDER BY "usuarios"."email"`)
+  if (rows.length > 0) {
+    const personas = rows.map((fila) => `${String(fila['correo'])} (${String(fila['clienta'])})`).join(', ')
+    payload.logger.warn(
+      `Al revertir la contracción, estas personas quedan como editoras de toda su clienta sin tener el perfil de dueña, y pueden quedar con más de lo que les daban sus perfiles. Revisalas: ${personas}.`,
+    )
+  }
 }

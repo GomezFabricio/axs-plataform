@@ -20,18 +20,17 @@ import { adoptarPermisos } from "./adoptarPermisos.js";
  *   `PAYLOAD_SECRET` en la línea, valen los del `.env`.
  * - `MEDIA_DIR` apunta a una carpeta temporal porque el CMS crea `media/videos` al arrancar (`onInit`).
  * - Fuera de `NODE_ENV=production` (y de `test`), Payload hace `push` del esquema al conectarse,
- *   antes de que corra el comando (@payloadcms/db-postgres/dist/connect.js:110). En una base de
- *   `push` que todavía tiene las dos columnas del modelo anterior, drizzle-kit pregunta por cada tipo
- *   y cada columna nueva si se crea o si se renombra de otra ("Is enum_usuarios_tipo enum created or
- *   renamed from another enum?", "Is tipo column in usuarios table created or renamed from another
- *   column?"): siempre la primera opción, `create`, con Enter; nunca `rename`. Después Payload avisa
- *   que se borran esas dos columnas ("Accept warnings and push schema to database? (y/N)"): se
- *   contesta `y`. Contestar que no deja la base como estaba y termina el proceso con 0 sin correr el
- *   comando (@payloadcms/drizzle/dist/utilities/pushDevSchema.js:45-59). Sin una terminal (con la
- *   entrada cerrada) se queda esperando en la primera pregunta. Lo probado está en `decisiones.md`
- *   (tarea 9).
+ *   antes de que corra el comando (@payloadcms/db-postgres/dist/connect.js:110). En la base local, que
+ *   maneja `push`, antes de este comando se corre `permisos:quitar-modelo-anterior`: los pasos, línea
+ *   por línea, están en la cabecera de `src/scripts/quitar.ts`. Sin las columnas viejas, `push` no
+ *   pregunta nada. Si las encuentra, pregunta por cada tipo y cada columna nueva si se crea o si se
+ *   renombra de una vieja ("... created or renamed ..."), y después si acepta borrar las viejas
+ *   ("Accept warnings ..."). Ahí se aprieta Ctrl+C: el proceso termina con 1 y la base queda como
+ *   estaba (probado). Lo que pasa con cada respuesta está en `decisiones.md` (tarea 9).
  *
- * Imprime los perfiles que creó, el dueño y las personas que quedan sin perfiles, y sale con 0. Sin
+ * Imprime los perfiles que creó, el dueño y las personas que quedan sin perfiles, y sale con 0. Si la
+ * persona era la única Dueña de alguna clienta, el registro de Payload lo dice en una línea por clienta
+ * ("La clienta <nombre> queda sin ninguna persona con el perfil ..."). Sin
  * `--dueno`, o si `adoptarPermisos` falla, imprime el motivo y sale con 1. Como `seed/index.ts`, espera
  * a `main()` con `await`: `payload run` termina el proceso apenas se resuelve la importación del script
  * (payload/dist/bin/index.js:91 y :68).
@@ -61,7 +60,7 @@ async function main(): Promise<number> {
   }
   if (process.env["NODE_ENV"] !== "production" && process.env["NODE_ENV"] !== "test") {
     console.log(
-      "Si Payload pregunta por el esquema: Enter (create) en cada «created or renamed», nunca rename, y «y» en «Accept warnings».",
+      "Si Payload pregunta algo sobre el esquema («created or renamed» o «Accept warnings»), apretá Ctrl+C: no cambia nada. Primero hay que correr permisos:quitar-modelo-anterior (ver src/scripts/quitar.ts).",
     );
   }
   const payload = await getPayload({ config: configPromise });

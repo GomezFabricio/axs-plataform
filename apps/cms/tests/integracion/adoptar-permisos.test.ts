@@ -18,6 +18,7 @@ import {
   crearPerfil,
   crearPersona,
   obtenerPayloadDeTest,
+  perfilDuena,
   perfilDuenoDeAxs,
   perfilEditora,
 } from "../soporte/fabricas";
@@ -144,6 +145,29 @@ describe("adoptarPermisos", () => {
       perfiles: [propioDeAxs.id, dueno.id],
       clientas: [clienta.id],
     });
+  });
+
+  it("si era la única Dueña de una clienta, dice qué clienta queda sin Dueña", async () => {
+    const duena = await perfilDuena();
+    const sola = await crearClienta();
+    const acompanada = await crearClienta({ maximoDePersonas: 2 });
+    const persona = await crearPersona({ tipo: "clienta", clientas: [sola, acompanada], perfiles: [duena] });
+    await crearPersona({ tipo: "clienta", clientas: [acompanada], perfiles: [duena] });
+    const avisos = vi.spyOn(payload.logger, "warn").mockImplementation(() => undefined);
+    let mensajes: unknown[];
+    try {
+      await adoptarPermisos(payload, persona.email);
+    } finally {
+      // `mockRestore` borra las llamadas anotadas: se copian antes.
+      mensajes = avisos.mock.calls.map(([mensaje]) => mensaje);
+      avisos.mockRestore();
+    }
+
+    // No se niega: el comando es la manera de volver a entrar. Lo dice, con la clienta que queda sin Dueña.
+    expect(accesoDe(await recargar(persona))).toEqual(expect.objectContaining({ tipo: "axs", alcance: "todas" }));
+    expect(mensajes).toEqual([
+      `La clienta ${sola.nombre} queda sin ninguna persona con el perfil «${duena.nombre}»: ${persona.email} era la única. Hay que asignárselo a otra persona de esa clienta.`,
+    ]);
   });
 
   it("informa a las personas que quedan sin perfiles", async () => {
@@ -325,6 +349,16 @@ describe("el comando permisos:adoptar", () => {
 
     expect({ codigo, salida }).toEqual({ codigo: 0, salida: expect.stringContaining(persona.email) });
     expect(accesoDe(await recargar(persona))).toEqual(expect.objectContaining({ tipo: "axs", alcance: "todas" }));
+  }, 120_000);
+
+  it("dice en su salida qué clienta queda sin Dueña", async () => {
+    const clienta = await crearClienta();
+    const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilDuena()] });
+
+    const { codigo, salida } = await comando(["--", "--dueno", persona.email]);
+
+    expect(codigo).toBe(0);
+    expect(salida).toContain(`La clienta ${clienta.nombre} queda sin ninguna persona con el perfil`);
   }, 120_000);
 
   it("sin --dueno dice qué falta y sale con 1", async () => {

@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "cms:seed": "payload run src/seed/index.ts",
     "permisos:adoptar": "payload run src/scripts/adoptar.ts",
+    "permisos:quitar-modelo-anterior": "payload run src/scripts/quitar.ts",
     "migrate": "payload migrate",
     "migrate:create": "payload migrate:create",
     "migrate:status": "payload migrate:status",

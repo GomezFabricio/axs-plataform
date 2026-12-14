@@ -2,7 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 import { createLocalReq } from "payload";
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { Usuario } from "@/payload-types";
 import { migrations } from "@/migrations";
@@ -205,8 +205,12 @@ describe("contracción: se van rol y clienta", () => {
     const contraccion = migracionDelCambio("_quitar_rol_y_clienta");
     const argumentos = await argumentosDeMigracion();
 
+    const avisos = vi.spyOn(payload.logger, "warn");
     await contraccion.down(argumentos);
     try {
+      // Las dueñas vuelven a su clienta con lo mismo que tenían: no hay nada que avisar.
+      expect(avisos).not.toHaveBeenCalled();
+      avisos.mockRestore();
       expect(await columnasDelModeloAnterior()).toEqual(["clienta_id", "rol"]);
       // Las mismas filas que se cargaron con el esquema anterior: el dueño de Axs vuelve a
       // administrar, y cada dueña vuelve a su clienta. Quien no tenía nada sigue sin nada.
@@ -519,7 +523,15 @@ describe("revertir la contracción con formas que el modelo viejo no expresa", (
     const contraccion = migracionDelCambio("_quitar_rol_y_clienta");
     const argumentos = await argumentosDeMigracion();
 
-    await contraccion.down(argumentos);
+    const avisos = vi.spyOn(payload.logger, "warn").mockImplementation(() => undefined);
+    let mensajes: unknown[];
+    try {
+      await contraccion.down(argumentos);
+    } finally {
+      // `mockRestore` borra las llamadas anotadas: se copian antes.
+      mensajes = avisos.mock.calls.map(([mensaje]) => mensaje);
+      avisos.mockRestore();
+    }
     let revertidas: Awaited<ReturnType<typeof leerUsuariosConElEsquemaAnterior>>;
     try {
       revertidas = await leerUsuariosConElEsquemaAnterior();
@@ -538,5 +550,10 @@ describe("revertir la contracción con formas que el modelo viejo no expresa", (
     expect(deEstas(conVarias.email)).toEqual({ email: conVarias.email, administra: false, clienta: clientas.c3 });
     // De Axs sin el perfil dueño: no pasa a administrar.
     expect(deEstas(deAxsSinElDueno.email)).toEqual({ email: deAxsSinElDueno.email, administra: false, clienta: null });
+    // Quien pasa a editar toda su clienta sin ser su dueña puede quedar con más: el `down()` lo avisa.
+    const nombreDeC3 = (await clienta(clientas.c3)).nombre;
+    expect(mensajes).toEqual([
+      `Al revertir la contracción, estas personas quedan como editoras de toda su clienta sin tener el perfil de dueña, y pueden quedar con más de lo que les daban sus perfiles. Revisalas: ${conVarias.email} (${nombreDeC3}).`,
+    ]);
   });
 });

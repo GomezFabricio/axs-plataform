@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { sql } from "@payloadcms/db-postgres";
 import { Forbidden, ValidationError, getPayload } from "payload";
 import type { Payload, Where } from "payload";
+import pg from "pg";
 import sharp from "sharp";
+import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { Clienta, Medio, Perfil, Usuario, Video } from "@/payload-types";
@@ -10,7 +12,7 @@ import type { ClavePermiso } from "@/permisos/catalogo";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import type { Alcance, TipoDePersona } from "@/permisos/tipos";
-import { cerrarPayload } from "./entorno";
+import { borrarBase, cerrarPayload, ejecutarEnServidor, urlDeBase } from "./entorno";
 
 /**
  * Fábricas de datos de test. Es el único archivo de los tests que conoce los roles y los nombres
@@ -492,4 +494,76 @@ export async function leerUsuariosConElEsquemaAnterior(): Promise<
     administra: fila["rol"] === "super_admin",
     clienta: fila["clienta_id"] === null ? null : Number(fila["clienta_id"]),
   }));
+}
+
+/** Una base propia de un test, sin Payload: su URL, una consulta en SQL crudo y cómo borrarla. */
+export interface BaseDeTest {
+  url: string;
+  consultar(sentencia: string): Promise<pg.QueryResultRow[]>;
+  borrar(): Promise<void>;
+}
+
+let basesSueltas = 0;
+
+/**
+ * Una base nueva con el esquema anterior tal como lo deja `push` antes de la contracción: `usuarios`
+ * con `rol` (tipo `enum_usuarios_rol`) y `clienta_id` (con su clave foránea y su índice), `clientas`
+ * y `payload_migrations`. Solo lo que mira `permisos:quitar-modelo-anterior`, en SQL crudo; nunca
+ * pasa por Payload. `manejo` dice qué hay en `payload_migrations`: la fila `dev` de `push`, una
+ * migración aplicada, o la tabla sin crear. Las clientas se crean por nombre; cada persona nombra la
+ * suya. Lleva el prefijo de la corrida, así que si el test no la borra la borra el cierre.
+ */
+export async function crearBaseConElEsquemaAnterior(opciones: {
+  manejo: "push" | "migraciones" | "ninguno";
+  clientas?: string[];
+  personas: Array<{ email: string; administra: boolean; clienta: string | null }>;
+}): Promise<BaseDeTest> {
+  basesSueltas += 1;
+  const nombre = `${inject("prefijoBasesCorrida")}${process.pid}_anterior_${basesSueltas}`;
+  await ejecutarEnServidor(`CREATE DATABASE ${nombre}`);
+  const url = urlDeBase(nombre);
+  const consultar = async (sentencia: string, valores: unknown[] = []) => {
+    const cliente = new pg.Client({ connectionString: url });
+    await cliente.connect();
+    try {
+      return (await cliente.query(sentencia, valores)).rows;
+    } finally {
+      await cliente.end();
+    }
+  };
+  await consultar(`
+    CREATE TYPE "public"."enum_usuarios_rol" AS ENUM('super_admin', 'tenant_editor');
+    CREATE TABLE "clientas" ("id" serial PRIMARY KEY NOT NULL, "nombre" varchar NOT NULL, "slug" varchar NOT NULL);
+    CREATE TABLE "usuarios" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "rol" "enum_usuarios_rol" DEFAULT 'tenant_editor' NOT NULL,
+      "clienta_id" integer,
+      "email" varchar NOT NULL
+    );
+    ALTER TABLE "usuarios" ADD CONSTRAINT "usuarios_clienta_id_clientas_id_fk" FOREIGN KEY ("clienta_id") REFERENCES "public"."clientas"("id") ON DELETE set null ON UPDATE no action;
+    CREATE INDEX "usuarios_clienta_idx" ON "usuarios" USING btree ("clienta_id");`);
+  if (opciones.manejo !== "ninguno") {
+    await consultar(`CREATE TABLE "payload_migrations" ("id" serial PRIMARY KEY NOT NULL, "name" varchar, "batch" numeric)`);
+    await consultar(
+      opciones.manejo === "push"
+        ? `INSERT INTO "payload_migrations" ("name", "batch") VALUES ('dev', -1)`
+        : `INSERT INTO "payload_migrations" ("name", "batch") VALUES ('20260624_000000_baseline', 1)`,
+    );
+  }
+  for (const [indice, clienta] of (opciones.clientas ?? []).entries()) {
+    await consultar(`INSERT INTO "clientas" ("nombre", "slug") VALUES ($1, $2)`, [clienta, `clienta-${indice}`]);
+  }
+  for (const persona of opciones.personas) {
+    await consultar(
+      `INSERT INTO "usuarios" ("email", "rol", "clienta_id")
+       VALUES ($1, $2::"enum_usuarios_rol", (SELECT "id" FROM "clientas" WHERE "nombre" = $3))`,
+      [persona.email, persona.administra ? "super_admin" : "tenant_editor", persona.clienta],
+    );
+  }
+  return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
+}
+
+/** El rol del modelo anterior tal como lo guarda la base, para comparar con lo que lista el comando. */
+export function rolAnterior(administra: boolean): string {
+  return administra ? "super_admin" : "tenant_editor";
 }
