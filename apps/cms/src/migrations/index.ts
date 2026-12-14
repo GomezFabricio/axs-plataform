@@ -5,6 +5,7 @@ import * as migration_20261213_170936_videos from './20261213_170936_videos';
 import * as migration_20261213_172918_seccion_reels from './20261213_172918_seccion_reels';
 import * as migration_20261213_234940_perfiles_y_alcance from './20261213_234940_perfiles_y_alcance';
 import * as migration_20261213_235307_datos_de_perfiles from './20261213_235307_datos_de_perfiles';
+import * as migration_20261214_053036_quitar_rol_y_clienta from './20261214_053036_quitar_rol_y_clienta';
 
 export const migrations = [
   {
@@ -41,5 +42,10 @@ export const migrations = [
     up: migration_20261213_235307_datos_de_perfiles.up,
     down: migration_20261213_235307_datos_de_perfiles.down,
     name: '20261213_235307_datos_de_perfiles',
+  },
+  {
+    up: migration_20261214_053036_quitar_rol_y_clienta.up,
+    down: migration_20261214_053036_quitar_rol_y_clienta.down,
+    name: '20261214_053036_quitar_rol_y_clienta',
   },
 ];

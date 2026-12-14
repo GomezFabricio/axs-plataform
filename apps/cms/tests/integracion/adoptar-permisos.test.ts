@@ -1,0 +1,344 @@
+import { execFile } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { sql } from "@payloadcms/db-postgres";
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
+import type { CambiosDeAcceso as Entrada, Perfil, Usuario } from "@/payload-types";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
+import { adoptarPermisos } from "@/scripts/adoptarPermisos";
+import {
+  PERFILES_INICIALES_ESPERADOS,
+  accesoDe,
+  crearAdministradorAxs,
+  crearClienta,
+  crearPerfil,
+  crearPersona,
+  obtenerPayloadDeTest,
+  perfilDuenoDeAxs,
+  perfilEditora,
+} from "../soporte/fabricas";
+import type { UsuarioDeTest } from "../soporte/fabricas";
+import { pedir } from "../soporte/http";
+
+/**
+ * El comando `permisos:adoptar` (DP18): asegura los perfiles iniciales, le da a la persona de un
+ * correo el perfil dueño de Axs con alcance `todas` e informa quiénes quedan sin perfiles. La base es
+ * de este archivo, así que los tests pueden borrar perfiles por SQL, como queda una base armada por
+ * `push` o una a la que se le borró el dueño.
+ */
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+async function recargar(persona: Pick<Usuario, "id">): Promise<Usuario> {
+  return payload.findByID({ collection: "usuarios", id: persona.id, depth: 0, overrideAccess: true });
+}
+
+/** Borra perfiles por SQL, sin hooks: como una base de `push`, que nunca corrió la migración de datos. */
+async function borrarPerfilesPorSql(condicion?: { clave: string }): Promise<void> {
+  if (condicion) {
+    await payload.db.drizzle.execute(sql`DELETE FROM perfiles WHERE clave = ${condicion.clave}`);
+  } else {
+    await payload.db.drizzle.execute(sql`DELETE FROM perfiles`);
+  }
+}
+
+async function perfilesGuardados(): Promise<Perfil[]> {
+  const { docs } = await payload.find({ collection: "perfiles", depth: 0, pagination: false, overrideAccess: true });
+  return docs;
+}
+
+/** Los perfiles guardados, campo por campo como `PERFILES_INICIALES_ESPERADOS`, ordenados por nombre. */
+function comoEsperados(perfiles: Perfil[]) {
+  return perfiles
+    .map((perfil) => ({
+      nombre: perfil.nombre,
+      tipo: perfil.tipo,
+      permisos: [...(perfil.permisos ?? [])].sort(),
+      protegido: perfil.protegido ?? false,
+      clave: perfil.clave ?? null,
+    }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+
+const INICIALES_ORDENADOS = PERFILES_INICIALES_ESPERADOS.map((perfil) => ({
+  ...perfil,
+  permisos: [...perfil.permisos].sort(),
+})).sort((a, b) => a.nombre.localeCompare(b.nombre));
+
+/** Todo lo que el comando podría cambiar: los perfiles, las personas y el registro. */
+async function estadoDeLaBase() {
+  const perfiles = (await perfilesGuardados())
+    .map((perfil) => ({ ...perfil, permisos: [...(perfil.permisos ?? [])].sort() }))
+    .sort((a, b) => a.id - b.id);
+  const { docs: personas } = await payload.find({
+    collection: "usuarios",
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+  });
+  const { totalDocs: entradas } = await payload.count({ collection: "cambios-de-acceso", overrideAccess: true });
+  return {
+    perfiles,
+    personas: personas
+      .map((persona) => ({ email: persona.email, updatedAt: persona.updatedAt, ...accesoDe(persona) }))
+      .sort((a, b) => a.email.localeCompare(b.email)),
+    entradas,
+  };
+}
+
+async function crearClientaComo(persona: UsuarioDeTest): Promise<number> {
+  const respuesta = await pedir("POST", "/api/clientas", {
+    como: persona,
+    json: { nombre: `Creada por ${persona.id}`, slug: `adopcion-${persona.id}-${Date.now()}`, maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL },
+  });
+  return respuesta.status;
+}
+
+describe("adoptarPermisos", () => {
+  it("le da el perfil dueño de Axs con alcance todas a la persona del correo", async () => {
+    const clienta = await crearClienta();
+    const persona = await crearPersona({ tipo: "clienta", clientas: [clienta] });
+    expect(await crearClientaComo(persona)).toBe(403);
+
+    const resultado = await adoptarPermisos(payload, persona.email);
+
+    expect(resultado.dueno).toBe(persona.email);
+    const dueno = await perfilDuenoDeAxs();
+    expect(accesoDe(await recargar(persona))).toEqual({
+      tipo: "axs",
+      alcance: "todas",
+      perfiles: [dueno.id],
+      clientas: [clienta.id],
+    });
+    expect(await crearClientaComo(persona)).toBe(201);
+  });
+
+  it("conserva sus perfiles de Axs y le quita los de una clienta", async () => {
+    const clienta = await crearClienta();
+    const deClienta = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilEditora()] });
+    const propioDeAxs = await crearPerfil({ tipo: "axs", permisos: ["clientas.ver"] });
+    const deAxs = await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [clienta], perfiles: [propioDeAxs] });
+    const dueno = await perfilDuenoDeAxs();
+
+    await adoptarPermisos(payload, deClienta.email);
+    await adoptarPermisos(payload, deAxs.email);
+
+    expect(accesoDe(await recargar(deClienta))).toEqual({
+      tipo: "axs",
+      alcance: "todas",
+      perfiles: [dueno.id],
+      clientas: [clienta.id],
+    });
+    expect(accesoDe(await recargar(deAxs))).toEqual({
+      tipo: "axs",
+      alcance: "todas",
+      // Los que tenía, en su orden, y el dueño de Axs al final.
+      perfiles: [propioDeAxs.id, dueno.id],
+      clientas: [clienta.id],
+    });
+  });
+
+  it("informa a las personas que quedan sin perfiles", async () => {
+    const clienta = await crearClienta({ maximoDePersonas: 2 });
+    const primera = await crearPersona({ tipo: "clienta", clientas: [clienta] });
+    const segunda = await crearPersona({ tipo: "clienta", clientas: [clienta] });
+    const futuroDueno = await crearPersona({ tipo: "axs", alcance: "todas" });
+
+    const { sinPerfiles } = await adoptarPermisos(payload, futuroDueno.email);
+
+    expect(sinPerfiles).toEqual(expect.arrayContaining([primera.email, segunda.email]));
+    expect(sinPerfiles).not.toContain(futuroDueno.email);
+    expect([...sinPerfiles].sort()).toEqual(sinPerfiles);
+  });
+
+  it("sin los perfiles dueños, nadie recibe permisos de más", async () => {
+    const dueno = await crearAdministradorAxs();
+    expect((await pedir("GET", "/api/clientas", { como: dueno })).status).toBe(200);
+    await borrarPerfilesPorSql({ clave: CLAVE_DUENO_AXS });
+
+    expect((await pedir("GET", "/api/clientas", { como: dueno })).status).toBe(403);
+
+    await adoptarPermisos(payload, dueno.email);
+    expect((await pedir("GET", "/api/clientas", { como: dueno })).status).toBe(200);
+  });
+
+  it("sin perfiles en la base, vuelve a crear los iniciales", async () => {
+    const persona = await crearPersona({ tipo: "axs", alcance: "todas" });
+    await borrarPerfilesPorSql();
+
+    const { perfilesCreados } = await adoptarPermisos(payload, persona.email);
+
+    expect([...perfilesCreados].sort()).toEqual(INICIALES_ORDENADOS.map((perfil) => perfil.nombre).sort());
+    expect(comoEsperados(await perfilesGuardados())).toEqual(INICIALES_ORDENADOS);
+  });
+
+  it("si ya hay un perfil sin proteger, no crea Editora", async () => {
+    const persona = await crearPersona({ tipo: "axs", alcance: "todas" });
+    await borrarPerfilesPorSql();
+    const propio = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+
+    const { perfilesCreados } = await adoptarPermisos(payload, persona.email);
+
+    const protegidos = INICIALES_ORDENADOS.filter((perfil) => perfil.protegido);
+    expect([...perfilesCreados].sort()).toEqual(protegidos.map((perfil) => perfil.nombre).sort());
+    expect(comoEsperados((await perfilesGuardados()).filter((perfil) => perfil.id !== propio.id))).toEqual(protegidos);
+    expect((await perfilesGuardados()).map((perfil) => perfil.id)).toContain(propio.id);
+  });
+
+  it("correrla dos veces deja lo mismo", async () => {
+    const persona = await crearPersona({ tipo: "clienta", clientas: [await crearClienta()] });
+    await borrarPerfilesPorSql();
+    const primera = await adoptarPermisos(payload, persona.email);
+    expect(primera.perfilesCreados).not.toEqual([]);
+    const despuesDeLaPrimera = await estadoDeLaBase();
+
+    const segunda = await adoptarPermisos(payload, persona.email);
+
+    expect(segunda.perfilesCreados).toEqual([]);
+    expect(segunda.dueno).toBe(primera.dueno);
+    expect(segunda.sinPerfiles).toEqual(primera.sinPerfiles);
+    expect(await estadoDeLaBase()).toEqual(despuesDeLaPrimera);
+  });
+
+  it("un correo que no existe falla con su mensaje, sin cambiar nada", async () => {
+    await crearPersona({ tipo: "clienta", clientas: [await crearClienta()] });
+    // Sin perfiles: si el comando creara algo antes de buscar a la persona, se notaría.
+    await borrarPerfilesPorSql();
+    const antes = await estadoDeLaBase();
+
+    await expect(adoptarPermisos(payload, "nadie@adopcion.test")).rejects.toThrow(
+      new Error("No hay ninguna persona con el correo nadie@adopcion.test."),
+    );
+
+    expect(await estadoDeLaBase()).toEqual(antes);
+  });
+
+  it("un perfil con la clave del dueño y otro tipo no queda como dueño: pierde la clave y se crea el de verdad", async () => {
+    const persona = await crearPersona({ tipo: "axs", alcance: "todas" });
+    // Con los iniciales en la base (un test anterior pudo borrarlos), menos el dueño de Axs.
+    await adoptarPermisos(payload, persona.email);
+    await borrarPerfilesPorSql({ clave: CLAVE_DUENO_AXS });
+    const [esperado] = INICIALES_ORDENADOS.filter((perfil) => perfil.clave === CLAVE_DUENO_AXS);
+    if (!esperado) throw new Error("No hay un perfil inicial con la clave del dueño de Axs");
+    // Con el mismo nombre también: los dos índices únicos de `perfiles` (nombre y clave).
+    const { rows } = await payload.db.drizzle.execute(sql`
+      INSERT INTO perfiles (nombre, tipo, protegido, clave)
+      VALUES (${esperado.nombre}, 'clienta', true, ${CLAVE_DUENO_AXS}) RETURNING id`);
+    const idDelEquivocado = Number(rows[0]?.["id"]);
+
+    // El comando avisa lo que apartó; se capturan los avisos para comprobarlos y no ensuciar la salida.
+    const avisos = vi.spyOn(payload.logger, "warn").mockImplementation(() => undefined);
+    let perfilesCreados: string[];
+    let mensajes: unknown[];
+    try {
+      ({ perfilesCreados } = await adoptarPermisos(payload, persona.email));
+    } finally {
+      // `mockRestore` borra las llamadas anotadas: se copian antes.
+      mensajes = avisos.mock.calls.map(([mensaje]) => mensaje);
+      avisos.mockRestore();
+    }
+
+    expect(perfilesCreados).toEqual([esperado.nombre]);
+    const equivocado = await payload.findByID({ collection: "perfiles", id: idDelEquivocado, depth: 0, overrideAccess: true });
+    expect(equivocado.clave ?? null).toBeNull();
+    expect(equivocado.nombre).toBe(`${esperado.nombre} (anterior ${idDelEquivocado})`);
+    expect(equivocado.tipo).toBe("clienta");
+    expect(mensajes).toEqual([
+      `El perfil «${esperado.nombre}» (id ${idDelEquivocado}) tenía la clave ${CLAVE_DUENO_AXS} con el tipo clienta: se le quitó la clave.`,
+      `El perfil «${esperado.nombre}» (id ${idDelEquivocado}) pasa a llamarse «${esperado.nombre} (anterior ${idDelEquivocado})».`,
+    ]);
+    const dueno = await perfilDuenoDeAxs();
+    expect(comoEsperados([dueno])).toEqual([esperado]);
+    expect(accesoDe(await recargar(persona)).perfiles).toEqual([dueno.id]);
+    expect(await crearClientaComo(persona)).toBe(201);
+  });
+
+  it("deja sus cambios en el registro, como cambios del sistema", async () => {
+    const clienta = await crearClienta();
+    const persona = await crearPersona({ tipo: "clienta", clientas: [clienta] });
+    await borrarPerfilesPorSql();
+    const { totalDocs: antes } = await payload.count({ collection: "cambios-de-acceso", overrideAccess: true });
+
+    const { perfilesCreados } = await adoptarPermisos(payload, persona.email);
+
+    const { docs } = await payload.find({
+      collection: "cambios-de-acceso",
+      depth: 0,
+      pagination: false,
+      sort: "id",
+      overrideAccess: true,
+    });
+    const nuevas = docs.slice(antes) as Entrada[];
+    expect(nuevas.map((entrada) => ({ accion: entrada.accion, nombre: entrada.nombreDelPerfil ?? entrada.correoDeLaPersona }))).toEqual([
+      ...perfilesCreados.map((nombre) => ({ accion: "perfilCreado", nombre })),
+      { accion: "perfilesDePersona", nombre: persona.email },
+      { accion: "alcanceDePersona", nombre: persona.email },
+    ]);
+    for (const entrada of nuevas) {
+      expect({ porSistema: entrada.porSistema, autor: entrada.autor ?? null, correoDelAutor: entrada.correoDelAutor }).toEqual({
+        porSistema: true,
+        autor: null,
+        correoDelAutor: ACTOR_DE_SISTEMA.email,
+      });
+    }
+    const dueno = await perfilDuenoDeAxs();
+    expect(nuevas.at(-2)?.despues).toEqual({ perfiles: [dueno.id] });
+    expect(nuevas.at(-1)?.antes).toEqual({ alcance: "asignadas", clientas: [clienta.id] });
+    expect(nuevas.at(-1)?.despues).toEqual({ alcance: "todas", clientas: [clienta.id] });
+  });
+});
+
+/**
+ * El punto de entrada, como lo corre quien lo necesita: la misma línea que dice la cabecera de
+ * `src/scripts/adoptar.ts`, contra la base de este archivo. `NODE_ENV=test` deja a Payload sin `push`,
+ * como en el resto de los tests.
+ */
+describe("el comando permisos:adoptar", () => {
+  const RAIZ_DEL_REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
+  const correr = promisify(execFile);
+
+  async function comando(argumentos: string[]): Promise<{ codigo: number; salida: string }> {
+    try {
+      const { stdout, stderr } = await correr("pnpm", ["--filter", "@axs/cms", "permisos:adoptar", ...argumentos], {
+        cwd: RAIZ_DEL_REPO,
+        env: { ...process.env, NODE_ENV: "test" },
+      });
+      return { codigo: 0, salida: `${stdout}${stderr}` };
+    } catch (error) {
+      const { code, stdout, stderr } = error as { code?: number; stdout?: string; stderr?: string };
+      return { codigo: typeof code === "number" ? code : -1, salida: `${stdout ?? ""}${stderr ?? ""}` };
+    }
+  }
+
+  it("con --dueno le da el perfil y sale con 0", async () => {
+    const persona = await crearPersona({ tipo: "clienta", clientas: [await crearClienta()] });
+
+    const { codigo, salida } = await comando(["--", "--dueno", persona.email]);
+
+    expect({ codigo, salida }).toEqual({ codigo: 0, salida: expect.stringContaining(persona.email) });
+    expect(accesoDe(await recargar(persona))).toEqual(expect.objectContaining({ tipo: "axs", alcance: "todas" }));
+  }, 120_000);
+
+  it("sin --dueno dice qué falta y sale con 1", async () => {
+    const { codigo, salida } = await comando([]);
+
+    expect({ codigo, salida }).toEqual({ codigo: 1, salida: expect.stringContaining("Falta --dueno <correo>.") });
+  }, 120_000);
+
+  it("con un correo que no existe imprime el mensaje y sale con 1", async () => {
+    const { codigo, salida } = await comando(["--", "--dueno", "nadie@comando.test"]);
+
+    expect({ codigo, salida }).toEqual({
+      codigo: 1,
+      salida: expect.stringContaining("No hay ninguna persona con el correo nadie@comando.test."),
+    });
+  }, 120_000);
+});

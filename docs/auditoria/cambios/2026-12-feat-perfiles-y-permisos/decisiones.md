@@ -929,3 +929,110 @@ Decidido tras la segunda revisión de la tarea 7:
   de afuera como lo hacía la lectura. Lo que dejó pendiente una operación que falló antes de llegar a
   `afterOperation` lo descarta `abrirElRegistro` al empezar la siguiente que cambia algo, no lo escribe
   (test: un borrado que falla y un cambio posterior con la misma petición).
+
+## DP12 (contraer) y DP18: lo que fija la tarea 9 (2026-12-14)
+
+Decisiones del plan que usa la tarea 9, anotadas al ejecutarla, cada una con su razón:
+
+- **DP12, la contracción** (`20261214_053036_quitar_rol_y_clienta`). El `up()` es el del CLI: suelta
+  la clave foránea, el índice, `rol`, `clienta_id` y el tipo `enum_usuarios_rol`. El `down()` vuelve a
+  crear las columnas (lo del CLI) y las rellena desde el modelo nuevo, escrito a mano: `super_admin`
+  solo para el dueño de Axs tal como lo reconoce el motor (tipo `axs`, alcance `todas` y un perfil de
+  tipo `axs` con la clave `duenoAxs`); `clienta_id` con la primera clienta asignada (menor `order`) para
+  quien tiene al menos un perfil de su tipo; nadie más recibe una clienta. Por qué lo último: una
+  persona sin perfiles no puede nada hoy, y con una clienta en el modelo viejo pasaría a editarla toda.
+  Lo que el modelo viejo no puede expresar (varias clientas, un perfil con menos que la Dueña, alguien
+  de Axs sin el perfil dueño) está en la cabecera de la migración, forma por forma, con lo que hace el
+  `down()` con cada una. Como toda migración, no deja entradas en el registro de cambios. Lo fijan
+  `revertir la contracción rearma rol y clienta desde el modelo nuevo` y `revertir la contracción no le
+  da una clienta a quien no tiene perfiles, y a quien tiene varias le deja la primera`
+  (`migracion-de-perfiles.test.ts`), y se probó con el CLI aplicando, revirtiendo y volviendo a
+  aplicar sobre una base `axs_verif_*`.
+- **Qué puede cada persona migrada (lo que pidió la revisión de la tarea 2).** Un test nuevo pregunta al
+  motor (`puede`, `permisosEfectivos`, `filtroDeClientas`), persona por persona sobre las filas cargadas
+  con el esquema anterior, qué puede y sobre qué clientas, y lo compara con su rol: quien administraba,
+  las 24 claves sobre todas; quien editaba una clienta, las 17 de nivel clienta y solo sobre la suya,
+  ninguna de plataforma; quien no tenía clienta, nada.
+- **DP18, `adoptarPermisos`.** Todo con la API local, `overrideAccess: true`, `user: ACTOR_DE_SISTEMA`
+  y sin petición compartida, una operación después de la otra. Lo que no estaba escrito en el plan:
+  - **La persona se busca primero.** Un correo que no existe falla sin crear nada, aunque falten los
+    perfiles (el plan ordenaba buscarla en el paso 3). El correo se busca en minúsculas y sin espacios,
+    como lo guarda Payload.
+  - **Los perfiles dueños se buscan por clave y tipo juntos.** Si otro perfil ocupa la clave (con otro
+    tipo: para el motor no es dueño y no da nada como tal) pierde la clave; si otro ocupa el nombre,
+    pasa a llamarse "<nombre> (anterior <id>)". Nada más de ese perfil cambia, y los dos cambios se
+    avisan en el registro de Payload y quedan en el registro de cambios. Por qué: `perfiles` tiene
+    índice único en `nombre` y en `clave`, y el alta fallaría contra cualquiera de los dos.
+  - **"Sin proteger"** es `protegido` en falso o sin valor.
+  - **El tipo cambia.** Una base de `push` les da a todas sus personas el valor por defecto
+    (`tipo: clienta`), así que el comando tiene que pasar a la persona a `axs`; solo el actor de sistema
+    puede (DP7, `validarCombinacion`). Le deja los perfiles de tipo `axs` que tenía, en su orden, y el
+    dueño de Axs al final; sus clientas no se tocan. Si ya está así, no la edita: correrlo dos veces
+    deja todo igual, también `updatedAt` y el registro.
+  - **No hay una transacción que abarque todo.** Si falla a mitad de camino, lo hecho queda y volver a
+    correrlo completa lo que falta.
+  - **Las reglas 4 y 10 no lo frenan** (el actor de sistema está exento): si la persona era la única
+    Dueña de una clienta, esa clienta queda sin Dueña. Es la herramienta para recuperar el acceso.
+  - **Lo que deja el registro de cambios** después de una corrida sobre una base sin perfiles: una
+    entrada `perfilCreado` por cada perfil creado y, para la persona, `perfilesDePersona` (antes sus
+    perfiles, después con el dueño) y `alcanceDePersona` (antes `asignadas` con sus clientas, después
+    `todas` con las mismas). Todas con `porSistema: true`, `autor` vacío y `correoDelAutor`
+    `sistema@axs.invalid`. El cambio de tipo no tiene acción propia (DP13) y no se anota. Lo fija
+    `deja sus cambios en el registro, como cambios del sistema`.
+- **Cómo `payload run` le pasa los argumentos al script** (Payload 3.93.0): arma `process.argv` con
+  `args._` de minimist (`payload/dist/bin/index.js:41` y `:85-89`). minimist toma `--dueno <correo>`
+  como una opción suya y lo saca de `args._`, así que no llega; lo que va después de un `--` queda en
+  `args._`. pnpm 10.33.0 deja pasar el `--` hasta el script (comprobado: la línea que ejecuta es
+  `payload run src/scripts/adoptar.ts -- --dueno <correo>`). La forma es entonces
+  `pnpm --filter @axs/cms permisos:adoptar -- --dueno <correo>`; sin el `--`, el script responde
+  "Falta --dueno <correo>." y sale con 1 sin tocar nada. Los tests del comando lo corren con esa misma
+  línea. `payload run` carga los `.env` de `apps/cms` (`loadEnv.js`, con @next/env), y lo que va en la
+  línea de comando gana.
+- **Qué hace `push` en una base que todavía tiene las columnas viejas** (probado sobre
+  `axs_verif_push`: el esquema de `axs_cms` copiado con `pg_dump --schema-only`, sin escribir en el
+  origen, más una clienta, una persona `super_admin` y la fila `dev` de `payload_migrations`, que es
+  lo que tiene la base real). Corriendo el comando fuera de producción, Payload hace `push` al
+  conectarse, antes de que corra el comando (`@payloadcms/db-postgres/dist/connect.js:110`):
+  - Con una terminal, drizzle-kit pregunta, una por una (en esa base, que es de antes de los videos):
+    "Is enum_usuarios_tipo enum created or renamed from another enum?", lo mismo para
+    `enum_usuarios_alcance`, `enum_perfiles_permisos`, `enum_perfiles_tipo` y
+    `enum_cambios_de_acceso_accion`; después "Is tipo column in usuarios table created or renamed from
+    another column?", lo mismo para `alcance` y `reset_password_requested_at`. Cada una ofrece
+    `create` primero (marcada) y `rename` desde `enum_usuarios_rol`, `rol` o `clienta_id`. Se contesta
+    **Enter** en todas (create), **nunca rename**. Después Payload: "Warnings detected during schema
+    push: You're about to delete rol column in usuarios table with 1 items / You're about to delete
+    clienta_id column in usuarios table with 1 items ... Accept warnings and push schema to database?
+    (y/N)", y se contesta **y**. Con eso aplicó el esquema y el comando imprimió "Perfiles creados:
+    Dueño de Axs, Dueña, Editora.", "Dueño: <correo>." y "Personas sin perfiles: ninguna.". La persona
+    quedó `axs`, `todas`, con el perfil dueño; el registro, con las cinco entradas de arriba.
+  - Contestar **N** deja la base como estaba (las respuestas de antes no se aplican) y el proceso
+    termina con 0 sin correr el comando ni imprimir sus tres líneas
+    (`@payloadcms/drizzle/dist/utilities/pushDevSchema.js:45-59`). Se vuelve a correr.
+  - **Sin una terminal** (la entrada cerrada) se queda esperando para siempre en la primera pregunta y
+    no cambia nada (se cortó a los dos minutos). Lo mismo le pasaría a `pnpm dev` sin terminal: el
+    `push` es el mismo.
+  - Una segunda corrida no pregunta nada ("Perfiles creados: ninguno.").
+  - Qué se pregunta depende de lo vieja que sea la base: la copia de la tarea 10, con los datos, debería
+    ver lo mismo, y es la que lo confirma.
+- **Los pasos para el entorno local** (borrador para el cierre; la tarea 10 los repite de punta a
+  punta): (1) actualizar el código; (2) desde la raíz del repo, en una terminal, sin nadie usando el
+  panel:
+  `DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_cms MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms permisos:adoptar -- --dueno <su correo>`
+  (el secreto sale del `.env` de `apps/cms`; si no está, Payload falla antes de conectarse:
+  `payload/dist/index.js:319`, la conexión es en `:380`);
+  (3) Enter en cada pregunta "created or renamed" e `y` en "Accept warnings"; (4) la salida tiene que
+  decir "Dueño: <su correo>."; (5) volver a correrlo: no pregunta nada y dice "Perfiles creados:
+  ninguno.". **Sin verificar:** el contenedor `axs-local-cms-1` corre con `NODE_ENV=production`
+  (`apps/cms/Dockerfile`), sin `push` y sin migraciones, contra `axs_cms`. Con la imagen vieja, después
+  del paso 2 pide columnas que ya no existen; con una imagen nueva antes del paso 2, también. Por eso
+  se reconstruye después del paso 2 (`docker compose -f compose.local.yaml up -d --build cms`). No se
+  probó: en esta tarea no se tocan los contenedores.
+- **Las listas pendientes** del candado de aislamiento (`PENDIENTES` en
+  `reglas-de-aislamiento.test.ts`) y de los tests por permiso (`permisos-por-clave.test.ts`, cuyo
+  primer test exige un par por cada clave) ya están vacías: esta tarea no suma colecciones ni permisos.
+- **Tests de tareas anteriores que cambian:** en `migracion-de-perfiles.test.ts`, `revertir solo la
+  migración de datos...` revierte antes la contracción y la vuelve a aplicar al final (la migración de
+  datos lee `rol` y `clienta_id`), sin cambiar lo que comprueba; y `quien era super_admin queda de
+  Axs...` pasa a llamarse `quien administraba queda de Axs...`, para que el nombre de un rol no quede
+  fuera de las fábricas. El `expect(actual.rol)` de `aislamiento.test.ts` ya no existía: la tarea 5 lo
+  había cambiado por `accesoDe`.

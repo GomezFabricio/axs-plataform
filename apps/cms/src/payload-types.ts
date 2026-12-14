@@ -170,11 +170,6 @@ export interface Clienta {
  */
 export interface Usuario {
   id: number;
-  rol: 'super_admin' | 'tenant_editor';
-  /**
-   * Clienta asignada. Solo aplica para editores de tenant.
-   */
-  clienta?: (number | null) | Clienta;
   tipo: 'axs' | 'clienta';
   perfiles?: (number | Perfil)[] | null;
   alcance: 'todas' | 'asignadas';
@@ -443,8 +438,6 @@ export interface ClientasSelect<T extends boolean = true> {
  * via the `definition` "usuarios_select".
  */
 export interface UsuariosSelect<T extends boolean = true> {
-  rol?: T;
-  clienta?: T;
   tipo?: T;
   perfiles?: T;
   alcance?: T;

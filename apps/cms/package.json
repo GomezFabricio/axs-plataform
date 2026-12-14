@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "cms:seed": "payload run src/seed/index.ts",
+    "permisos:adoptar": "payload run src/scripts/adoptar.ts",
     "migrate": "payload migrate",
     "migrate:create": "payload migrate:create",
     "migrate:status": "payload migrate:status",

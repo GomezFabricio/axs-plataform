@@ -98,8 +98,8 @@ export async function crearClienta(datos?: {
   });
 }
 
-/** Lo que lleva cada persona que crean las fábricas: el modelo viejo (`rol`, `clienta`) y el nuevo. */
-type DatosDePersona = Pick<Usuario, "rol" | "clienta" | "tipo" | "alcance"> & {
+/** Lo que lleva cada persona que crean las fábricas. */
+type DatosDePersona = Pick<Usuario, "tipo" | "alcance"> & {
   clientas: number[];
   perfiles: number[];
 };
@@ -130,8 +130,6 @@ export function comoUsuarioDeTest(usuario: Usuario): UsuarioDeTest {
  */
 export async function crearEditora(clienta?: Clienta): Promise<UsuarioDeTest> {
   return crearUsuario({
-    rol: "tenant_editor",
-    clienta: clienta?.id ?? null,
     tipo: "clienta",
     alcance: "asignadas",
     clientas: clienta ? [clienta.id] : [],
@@ -142,8 +140,6 @@ export async function crearEditora(clienta?: Clienta): Promise<UsuarioDeTest> {
 /** Usuario de Axs con acceso total. */
 export async function crearAdministradorAxs(): Promise<UsuarioDeTest> {
   return crearUsuario({
-    rol: "super_admin",
-    clienta: null,
     tipo: "axs",
     alcance: "todas",
     clientas: [],
@@ -157,9 +153,8 @@ export async function crearDuena(clienta: Clienta): Promise<UsuarioDeTest> {
 }
 
 /**
- * Una persona con exactamente el tipo, el alcance, las clientas y los perfiles que se pidan. El
- * modelo viejo queda con `rol: "tenant_editor"` y la primera clienta de la lista. Sin `alcance`,
- * vale el valor por defecto del campo.
+ * Una persona con exactamente el tipo, el alcance, las clientas y los perfiles que se pidan. Sin
+ * `alcance`, vale el valor por defecto del campo.
  */
 export async function crearPersona(opciones: {
   tipo: TipoDePersona;
@@ -169,8 +164,6 @@ export async function crearPersona(opciones: {
 }): Promise<UsuarioDeTest> {
   const clientas = opciones.clientas ?? [];
   return crearUsuario({
-    rol: "tenant_editor",
-    clienta: clientas[0]?.id ?? null,
     tipo: opciones.tipo,
     alcance: opciones.alcance ?? "asignadas",
     clientas: clientas.map((clienta) => clienta.id),
@@ -313,9 +306,10 @@ export function accesoDe(usuario: Usuario): {
 }
 
 /**
- * Carga personas con el esquema anterior (`rol` y `clienta_id`), en SQL crudo: la API local ya no
- * conoce ese esquema una vez que se revierten las migraciones de perfiles. Es, con su lector de
- * la tarea 9, el único lugar de los tests que escribe `super_admin` y `tenant_editor` en SQL.
+ * Carga personas con el esquema anterior (`rol` y `clienta_id`), en SQL crudo: la API local no
+ * conoce ese esquema, que solo existe con las migraciones de perfiles revertidas. Es, con su lector
+ * (`leerUsuariosConElEsquemaAnterior`), el único lugar de los tests que escribe `super_admin` y
+ * `tenant_editor`.
  */
 export async function cargarUsuariosConElEsquemaAnterior(
   filas: Array<{ email: string; administra: boolean; clienta: number | null }>,
@@ -483,7 +477,8 @@ export function videoDePrueba(opciones?: {
 
 /**
  * Lee las personas con el esquema anterior (`rol` y `clienta_id`), en SQL crudo, ordenadas por
- * correo. Es la inversa de `cargarUsuariosConElEsquemaAnterior`: traduce `rol` a `administra`.
+ * correo: solo existe con la contracción revertida. Es la inversa de
+ * `cargarUsuariosConElEsquemaAnterior`: traduce `rol` a `administra`.
  */
 export async function leerUsuariosConElEsquemaAnterior(): Promise<
   Array<{ email: string; administra: boolean; clienta: number | null }>
