@@ -573,7 +573,7 @@ restricción; `campoTipo` y `sinProtegidos` valen en toda rama que permite, haya
 4. Ninguna: `true`. Una: esa. Varias: `{ and: [...] }`. Con `incluirPropio`, lo que resulte se une
    con `or` a `{ id: { equals: persona.id } }` (si resultó `true`, queda `true`).
 
-- [ ] **Step 1: Tests de la persona, en rojo** (`persona.test.ts`).
+- [x] **Step 1: Tests de la persona, en rojo** (`persona.test.ts`).
   - `por REST, una editora lista solo su clienta`: `pedir("GET", "/api/clientas", { como })` da
     200 y solo su clienta.
   - `con los perfiles como ids decide lo mismo que con los perfiles poblados`: la misma editora
@@ -621,7 +621,7 @@ restricción; `campoTipo` y `sinProtegidos` valen en toda rama que permite, haya
     llamado directo con un usuario de perfiles poblados es verdadero sin el permiso y falso con él;
     sin usuario, verdadero.
 
-- [ ] **Step 2: El arnés de tests por permiso, en rojo** (`permisos-por-clave.test.ts`, DP14).
+- [x] **Step 2: El arnés de tests por permiso, en rojo** (`permisos-por-clave.test.ts`, DP14).
   ```ts
   interface CasoDePermiso {
     tipo: TipoDePersona;   // axs con alcance todas; clienta con alcance asignadas
@@ -640,29 +640,29 @@ restricción; `campoTipo` y `sinProtegidos` valen en toda rama que permite, haya
     `clientas.crear` (axs; `POST` da 201 y la clienta existe), `clientas.editar` (axs; `PATCH` del
     `nombre`), `clientas.borrar` (axs; `DELETE`). Las otras 20 claves, en `PENDIENTES`.
 
-- [ ] **Step 3: Tests de la migración, en rojo**, en `migracion-de-perfiles.test.ts`:
+- [x] **Step 3: Tests de la migración, en rojo**, en `migracion-de-perfiles.test.ts`:
   `el dueño migrado crea una clienta`, `la dueña migrada lista solo su clienta y no puede crear
   otra`, `quien era editora sin clienta no puede listar clientas`.
 
-- [ ] **Step 4: Correrlos y verlos fallar.**
+- [x] **Step 4: Correrlos y verlos fallar.**
 
-- [ ] **Step 5: Implementar** `actorDeSistema.ts`, `errores.ts`, `persona.ts` y `acceso.ts`. En
+- [x] **Step 5: Implementar** `actorDeSistema.ts`, `errores.ts`, `persona.ts` y `acceso.ts`. En
   `Clientas.ts`: `read: regla("clientas.ver", { campoClienta: "id" })`, `create`, `update` y
   `delete` con `clientas.crear`, `clientas.editar` y `clientas.borrar`; `maximoDePersonas` con
   `reglaDeCampo("clientas.crear")` al crear y `reglaDeCampo("clientas.editar")` al editar;
   `admin.hidden: ocultarSinPermiso("clientas.ver")`.
 
-- [ ] **Step 6: Suite completa.** Run: `pnpm test`. Los tests de `aislamiento.test.ts` sobre
+- [x] **Step 6: Suite completa.** Run: `pnpm test`. Los tests de `aislamiento.test.ts` sobre
   clientas pasan sin cambios.
 
-- [ ] **Step 7: Validar cada regla rompiéndola**, un ciclo por regla: la referencia del actor (se
+- [x] **Step 7: Validar cada regla rompiéndola**, un ciclo por regla: la referencia del actor (se
   compara por id), el ids sueltos del resolvedor, la caché (y su recálculo con otro `req.user`),
   `personaDe` con un documento sin `collection`, cada paso de `regla` (cada restricción por
   separado, y devolver `true` con una restricción pendiente), la persona inactiva, el filtro por
   `id` de `clientas`, la exigencia de `todas`, el acceso de campo de `maximoDePersonas` y
   `ocultarSinPermiso`.
 
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): la puerta de permisos y las clientas pasan por el motor`
 
 ---
