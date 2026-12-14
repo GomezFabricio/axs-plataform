@@ -1348,13 +1348,13 @@ reservados, solo un dueño (`puedeRepartir`); nadie da un alcance ni clientas fu
 **Files:** ninguno del repo, salvo arreglos que la verificación destape (cada uno con su test y
 su commit).
 
-- [ ] **Step 1: Migraciones sobre una copia de la base del desarrollador.** Copiar `axs_cms` a
+- [x] **Step 1: Migraciones sobre una copia de la base del desarrollador.** Copiar `axs_cms` a
   `axs_verif_perfiles` con `pg_dump` (sin escribir en el origen), pasarla a historial de
   migraciones con la receta del cierre de `2026-11-chore-actualizar-dependencias`, y aplicar las
   tres migraciones nuevas. Persona por persona, anotar `tipo`, `alcance`, `perfiles` y `clientas`
   y comprobar con peticiones qué puede y qué no, con los mismos casos del test de migración.
   Revertir y volver a aplicar: queda igual.
-- [ ] **Step 2: El panel en el navegador**, con el CMS en modo producción contra la copia
+- [x] **Step 2: El panel en el navegador**, con el CMS en modo producción contra la copia
   (`DATABASE_URI` en la línea de comando):
   - como dueño de Axs: crear un perfil (los requeridos se suman solos), asignarlo, subir el tope de
     una clienta, ver el registro de cambios;
@@ -1367,9 +1367,9 @@ su commit).
     `personas.asignarPerfiles`, sin `fotos.*`): crea un perfil con `fotos.*` y lo asigna; no
     puede sumarle un reservado, ni editar un perfil que tiene, ni cambiarse sus perfiles;
   - capturas y consola sin errores.
-- [ ] **Step 3: Primer registro** en una base `axs_verif_vacia` armada con las migraciones: la
+- [x] **Step 3: Primer registro** en una base `axs_verif_vacia` armada con las migraciones: la
   pantalla de crear el primer usuario deja a esa persona como dueña de Axs y con el panel completo.
-- [ ] **Step 3b: La base del desarrollador con `push` y `permisos:adoptar`** (R3, DP18). Copiar
+- [x] **Step 3b: La base del desarrollador con `push` y `permisos:adoptar`** (R3, DP18). Copiar
   `axs_cms` a `axs_verif_push` con `pg_dump` (sin escribir en el origen y sin pasarla a
   migraciones). Levantar el CMS en modo desarrollo contra la copia (`DATABASE_URI` en la línea de
   comando) para que `push` aplique el esquema nuevo, como le va a pasar a la base real; anotar si
@@ -1382,7 +1382,7 @@ su commit).
 - [ ] **Step 4: Romper las reglas a propósito sobre una copia** del código (un `git worktree` en
   un directorio temporal fuera del repo), una por una: cada regla de las tareas 3 a 9. La suite
   tiene que notar cada una. Anotar la tabla de reglas rotas y tests que fallaron.
-- [ ] **Step 5: Desmontar** las bases `axs_verif_*` (también `axs_verif_push`), el worktree y lo que se haya levantado, y
+- [x] **Step 5: Desmontar** las bases `axs_verif_*` (también `axs_verif_push`), el worktree y lo que se haya levantado, y
   comprobar que el entorno quedó como estaba.
 
 ---
