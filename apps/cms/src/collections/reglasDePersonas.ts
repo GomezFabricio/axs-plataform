@@ -1,29 +1,30 @@
 import { ValidationError, isolateObjectProperty } from "payload";
 import type {
-  CollectionAfterChangeHook,
-  CollectionAfterDeleteHook,
-  CollectionAfterOperationHook,
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
   CollectionBeforeOperationHook,
   PayloadRequest,
-  Where,
 } from "payload";
 import { exigir } from "../permisos/acceso";
 import { esActorDeSistema } from "../permisos/actorDeSistema";
-import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
-import {
-  cubreClientas,
-  cubrePersona,
-  esDuenaDeClienta,
-  esDuenoDeAxs,
-  filtroDeClientas,
-  puedeAdministrar,
-  puedeRepartir,
-} from "../permisos/motor";
-import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS, TIPO_DEL_DUENO } from "../permisos/perfilesDuenos";
+import { PermisoDenegado } from "../permisos/errores";
+import { cubreClientas, cubrePersona, filtroDeClientas, puedeAdministrar, puedeRepartir } from "../permisos/motor";
+import { CLAVE_DUENO_AXS } from "../permisos/perfilesDuenos";
 import { idDeRelacion, perfilDesde, personaDe, resolverPersona } from "../permisos/persona";
-import type { PerfilDePersona, Persona } from "../permisos/tipos";
+import type { PerfilDePersona } from "../permisos/tipos";
+import { conElCambio, errorDeCampo, pasaElTope } from "./consultasDePersonas";
+import { operacionEnCurso } from "./reglasDeDuenos";
+
+/**
+ * La regla 4 y lo pendiente de cada operación viven en `reglasDeDuenos.ts`; se exportan también
+ * desde acá, donde los nombra el plan.
+ */
+export {
+  comprobarAlTerminarLaOperacion,
+  comprobarDuenosDespues,
+  noDejarSinDuenos,
+  prepararLaOperacion,
+} from "./reglasDeDuenos";
 
 /**
  * Los hooks de `usuarios`: las reglas que comparan el antes y el después de un cambio sobre una
@@ -49,7 +50,7 @@ import type { PerfilDePersona, Persona } from "../permisos/tipos";
  *   revierte: lo junta en `errors` y sigue (update.js:288-298, delete.js:222-232). Solo un error de
  *   `afterOperation`, que corre una vez después de todos, la revierte entera (update.js:338-347 y
  *   :362, delete.js:262-275). Por eso las reglas 4 y 10 se vuelven a comprobar ahí (ver
- *   `comprobarAlTerminarLaOperacion`);
+ *   `comprobarAlTerminarLaOperacion`, en `reglasDeDuenos.ts`);
  * - el desbloqueo no pasa por ningún hook de cambio: borra el bloqueo con `payload.db.updateOne`
  *   (auth/strategies/local/resetLoginAttempts.js:5-14). Solo corren `beforeOperation`
  *   (auth/operations/unlock.js:26-31) y la regla `unlock` (:37-45, salteada con `overrideAccess`).
@@ -177,15 +178,6 @@ function soloCambian(campos: readonly Campo[], antes: Registro, despues: Registr
   return Object.keys(despues)
     .filter((campo) => !protegidos.includes(campo) && !CAMPOS_QUE_PONE_PAYLOAD.includes(campo))
     .every((campo) => JSON.stringify(normalizado(despues[campo])) === JSON.stringify(normalizado(antes[campo])));
-}
-
-/** La persona que quedaría: lo guardado con lo que trae el cambio encima. Lo que no viene, no cambia. */
-function conElCambio(antes: Registro, data: Registro): Registro {
-  const resultado: Registro = { ...antes };
-  for (const [campo, valor] of Object.entries(data)) {
-    if (valor !== undefined) resultado[campo] = valor;
-  }
-  return resultado;
 }
 
 /**
@@ -361,28 +353,10 @@ export const reconocerPedidoDeRecuperarLaClave: CollectionBeforeOperationHook = 
 };
 
 /* ------------------------------------------------------------------------------------------------
- * Reglas 3, 4 y 10 y las combinaciones válidas (tarea 7). Corren en `create` y `update` después de
- * las de arriba. En el alta del primer usuario (`ALTAS_DEL_PRIMER_USUARIO`) no corren las reglas 3
- * y 10; nunca se mira `req.context`.
+ * Reglas 3 y 10 y las combinaciones válidas (tarea 7; la 4, en `reglasDeDuenos.ts`). Corren en
+ * `create` y `update` después de las de arriba. En el alta del primer usuario
+ * (`ALTAS_DEL_PRIMER_USUARIO`) no corren las reglas 3 y 10; nunca se mira `req.context`.
  * --------------------------------------------------------------------------------------------- */
-
-/**
- * Lo que una operación sobre `usuarios` deja pendiente para comprobar al terminar, cuando ya
- * pasaron todos sus documentos (`comprobarAlTerminarLaOperacion`). Lo abre `prepararLaOperacion` en
- * el `beforeOperation` de cada alta, edición y borrado; se reconoce por referencia a la petición.
- */
-interface Operacion {
-  /** Una edición o un borrado en lote (con `where`, sin `id`). */
-  enLote: boolean;
-  /** Alguien dejó de tener el perfil dueño de Axs. */
-  perdioDuenoDeAxs: boolean;
-  /** Las clientas en las que alguien dejó de ser Dueña. */
-  clientasQuePerdieronDuena: Set<number>;
-  /** En lote: las clientas a las que se les sumó una persona de tipo clienta. */
-  clientasConAltas: Set<number>;
-}
-
-const OPERACIONES = new WeakMap<PayloadRequest, Operacion>();
 
 /** Un perfil guardado con su nombre, para los mensajes. */
 interface PerfilConNombre {
@@ -405,54 +379,6 @@ async function perfilesGuardados(req: PayloadRequest, ids: readonly number[]): P
     const perfil = perfilDesde(doc as unknown as Registro);
     return perfil ? [{ nombre: doc.nombre, perfil }] : [];
   });
-}
-
-/** El perfil dueño de esa clave, como lo guarda la base; `undefined` si no existe (una base de `push`). */
-async function perfilDuenoGuardado(
-  req: PayloadRequest,
-  clave: typeof CLAVE_DUENO_AXS | typeof CLAVE_DUENA_CLIENTA,
-): Promise<{ id: number; nombre: string } | undefined> {
-  const { docs } = await req.payload.find({
-    collection: "perfiles",
-    where: { and: [{ clave: { equals: clave } }, { tipo: { equals: TIPO_DEL_DUENO[clave] } }] },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
-  return docs[0] ? { id: docs[0].id, nombre: docs[0].nombre } : undefined;
-}
-
-/** Una clienta guardada; `undefined` si no existe (la validación del campo rechaza ese id después). */
-async function clientaGuardada(
-  req: PayloadRequest,
-  id: number,
-): Promise<{ nombre: string; maximoDePersonas: number } | undefined> {
-  const { docs } = await req.payload.find({
-    collection: "clientas",
-    where: { id: { equals: id } },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
-  return docs[0] ? { nombre: docs[0].nombre, maximoDePersonas: docs[0].maximoDePersonas } : undefined;
-}
-
-/** Cuántas personas cumplen todo eso, sin reglas de acceso y dentro de la transacción de `req`. */
-async function cuantasPersonas(req: PayloadRequest, condiciones: Where[], sinContar?: number): Promise<number> {
-  const todas = sinContar === undefined ? condiciones : [...condiciones, { id: { not_equals: sinContar } }];
-  const { totalDocs } = await req.payload.count({
-    collection: "usuarios",
-    where: { and: todas },
-    overrideAccess: true,
-    req,
-  });
-  return totalDocs;
-}
-
-function errorDeCampo(req: PayloadRequest, campo: string, mensaje: string): ValidationError {
-  return new ValidationError({ errors: [{ message: mensaje, path: campo }], req }, req.t);
 }
 
 /**
@@ -553,33 +479,6 @@ function clientasQueSuman(antes: Registro, despues: Registro): number[] {
   return idsDe(despues["clientas"]).filter((id) => !previas.includes(id));
 }
 
-function mensajeDelTope(nombre: string, maximo: number): string {
-  return maximo === 1
-    ? `La clienta ${nombre} ya tiene la persona que incluye su plan.`
-    : `La clienta ${nombre} ya tiene las ${maximo} personas que incluye su plan.`;
-}
-
-/**
- * La primera de esas clientas que pasaría su `maximoDePersonas`: las personas de tipo clienta que la
- * tienen (sin contar a `sinContar`) más `suma`. Una clienta que no existe no cuenta.
- */
-async function pasaElTope(
-  req: PayloadRequest,
-  clientas: readonly number[],
-  sinContar: number | undefined,
-  suma: number,
-): Promise<ValidationError | null> {
-  for (const id of clientas) {
-    const clienta = await clientaGuardada(req, id);
-    if (!clienta) continue;
-    const personas = await cuantasPersonas(req, [{ tipo: { equals: "clienta" } }, { clientas: { in: [id] } }], sinContar);
-    if (personas + suma > clienta.maximoDePersonas) {
-      return errorDeCampo(req, "clientas", mensajeDelTope(clienta.nombre, clienta.maximoDePersonas));
-    }
-  }
-  return null;
-}
-
 /**
  * Regla 10: por cada clienta que se le suma a una persona de tipo clienta, las personas de tipo
  * clienta que ya la tienen (sin contar a esta) más una no pasan `maximoDePersonas`. Vale también
@@ -595,7 +494,7 @@ export const respetarElTope: CollectionBeforeChangeHook = async ({ data, operati
   const antes = operation === "update" ? ((originalDoc ?? {}) as Registro) : {};
   const sumadas = clientasQueSuman(antes, conElCambio(antes, data));
   if (sumadas.length === 0) return data;
-  const operacion = OPERACIONES.get(req);
+  const operacion = operacionEnCurso(req);
   if (operacion?.enLote) {
     for (const id of sumadas) operacion.clientasConAltas.add(id);
     return data;
@@ -603,184 +502,4 @@ export const respetarElTope: CollectionBeforeChangeHook = async ({ data, operati
   const error = await pasaElTope(req, sumadas, idDelDocumento(antes), 1);
   if (error) throw error;
   return data;
-};
-
-/** Lo que una persona deja de ser al cambiar o al borrarse: dueño de Axs, y Dueña de qué clientas. */
-interface Perdidas {
-  duenoDeAxs: boolean;
-  /** Cada clienta, con el campo que la pierde: el perfil o la clienta misma. */
-  clientas: Array<{ id: number; campo: "perfiles" | "clientas" }>;
-}
-
-/** `despues` en `null`: la persona se borra. */
-function perdidasDeDuenos(antes: Persona, despues: Persona | null): Perdidas {
-  const sigueDuena = despues !== null && esDuenaDeClienta(despues);
-  return {
-    duenoDeAxs: esDuenoDeAxs(antes) && !(despues !== null && esDuenoDeAxs(despues)),
-    clientas: esDuenaDeClienta(antes)
-      ? antes.clientas
-          .filter((id) => !(sigueDuena && despues.clientas.includes(id)))
-          .map((id) => ({ id, campo: sigueDuena ? ("clientas" as const) : ("perfiles" as const) }))
-      : [],
-  };
-}
-
-/**
- * La primera pérdida que dejaría sin dueños: a Axs sin nadie con el perfil dueño de Axs (con tipo
- * `axs` y alcance `todas`, como lo reconoce `esDuenoDeAxs`), o a una clienta sin ninguna persona de
- * tipo clienta Dueña con ella. `sinContar` es la persona que cambia, cuando se mira antes del cambio.
- * El nombre del perfil se lee de la base.
- */
-async function faltaDeDuenos(
-  req: PayloadRequest,
-  perdidas: Perdidas,
-  sinContar?: number,
-): Promise<{ mensaje: string; campo: "perfiles" | "clientas" } | null> {
-  const duenoDeAxs = perdidas.duenoDeAxs ? await perfilDuenoGuardado(req, CLAVE_DUENO_AXS) : undefined;
-  if (duenoDeAxs) {
-    const condiciones: Where[] = [
-      { perfiles: { in: [duenoDeAxs.id] } },
-      { tipo: { equals: "axs" } },
-      { alcance: { equals: "todas" } },
-    ];
-    if ((await cuantasPersonas(req, condiciones, sinContar)) === 0) {
-      return { mensaje: `Tiene que quedar al menos una persona con el perfil «${duenoDeAxs.nombre}».`, campo: "perfiles" };
-    }
-  }
-  if (perdidas.clientas.length === 0) return null;
-  const perfil = await perfilDuenoGuardado(req, CLAVE_DUENA_CLIENTA);
-  if (!perfil) return null;
-  for (const { id, campo } of perdidas.clientas) {
-    const clienta = await clientaGuardada(req, id);
-    if (!clienta) continue;
-    const condiciones: Where[] = [
-      { perfiles: { in: [perfil.id] } },
-      { tipo: { equals: "clienta" } },
-      { clientas: { in: [id] } },
-    ];
-    if ((await cuantasPersonas(req, condiciones, sinContar)) === 0) {
-      return {
-        mensaje: `La clienta ${clienta.nombre} no puede quedarse sin una persona con el perfil «${perfil.nombre}».`,
-        campo,
-      };
-    }
-  }
-  return null;
-}
-
-/**
- * Regla 4, antes del cambio: si la persona tenía el perfil dueño de Axs y deja de tenerlo (o se la
- * borra), tiene que quedar otra con él; por cada clienta en la que era Dueña y deja de serlo
- * (pierde el perfil o la clienta, o se la borra), tiene que quedar otra persona de tipo clienta
- * Dueña con ella. Al editar, `ValidationError`; al borrar, `ReglaIncumplida`. En lote no se mira
- * acá: los documentos pasan en paralelo y cada uno vería todavía a los otros, así que se comprueba
- * al terminar (`comprobarAlTerminarLaOperacion`). Borrar una clienta no pasa por acá: las filas de
- * `usuarios_rels` se van solas, y borrar un perfil dueño no se puede (está protegido).
- */
-export const noDejarSinDuenos: { cambio: CollectionBeforeChangeHook; borrado: CollectionBeforeDeleteHook } = {
-  cambio: async ({ data, operation, originalDoc, req }) => {
-    if (operation !== "update" || esActorDeSistema(req.user)) return data;
-    if (OPERACIONES.get(req)?.enLote) return data;
-    const guardado = (originalDoc ?? {}) as Registro;
-    const antes = await personaDe(req, guardado);
-    if (!antes) return data;
-    const despues = await personaDe(req, conElCambio(guardado, data));
-    const falta = await faltaDeDuenos(req, perdidasDeDuenos(antes, despues), antes.id);
-    if (falta) throw errorDeCampo(req, falta.campo, falta.mensaje);
-    return data;
-  },
-  borrado: async ({ id, req }) => {
-    if (esActorDeSistema(req.user)) return;
-    if (OPERACIONES.get(req)?.enLote) return;
-    const documento = await req.payload.findByID({ collection: "usuarios", id, depth: 0, overrideAccess: true, req });
-    const antes = await personaDe(req, documento);
-    if (!antes) return;
-    const falta = await faltaDeDuenos(req, perdidasDeDuenos(antes, null), antes.id);
-    if (falta) throw new ReglaIncumplida(falta.mensaje);
-  },
-};
-
-function anotarPerdidas(operacion: Operacion, perdidas: Perdidas): void {
-  if (perdidas.duenoDeAxs) operacion.perdioDuenoDeAxs = true;
-  for (const { id } of perdidas.clientas) operacion.clientasQuePerdieronDuena.add(id);
-}
-
-/**
- * Regla 4, después del cambio o del borrado (R9): anota lo que cada documento dejó de ser, mirando
- * el documento de antes y el de después, para que `comprobarAlTerminarLaOperacion` vuelva a contar
- * cuando pasaron todos. No cuenta acá: en Payload 3.93.0 un error de `afterChange` o `afterDelete` en
- * un lote se junta en `errors` y no revierte la transacción (update.js:288-298, delete.js:222-232);
- * solo la revierte un error de `afterOperation`. Actor de sistema exento.
- */
-export const comprobarDuenosDespues: { cambio: CollectionAfterChangeHook; borrado: CollectionAfterDeleteHook } = {
-  cambio: async ({ doc, operation, previousDoc, req }) => {
-    if (operation !== "update" || esActorDeSistema(req.user)) return doc;
-    const operacion = OPERACIONES.get(req);
-    const antes = operacion ? await personaDe(req, previousDoc) : null;
-    if (operacion && antes) anotarPerdidas(operacion, perdidasDeDuenos(antes, await personaDe(req, doc)));
-    return doc;
-  },
-  borrado: async ({ doc, req }) => {
-    if (esActorDeSistema(req.user)) return doc;
-    const operacion = OPERACIONES.get(req);
-    const antes = operacion ? await personaDe(req, doc) : null;
-    if (operacion && antes) anotarPerdidas(operacion, perdidasDeDuenos(antes, null));
-    return doc;
-  },
-};
-
-/**
- * Abre lo pendiente de cada alta, edición y borrado de `usuarios` (`Operacion`). Corre antes de la
- * regla de acceso (DP6, tarea 5), así que no responde nada que dependa de lo guardado: solo rechaza
- * un lote sin transacción (`disableTransaction`, que solo pasa la API local), porque la comprobación
- * del final no tendría qué revertir. Va antes de `reconocerPedidoDeRecuperarLaClave`, que tiene que
- * quedar última.
- */
-export const prepararLaOperacion: CollectionBeforeOperationHook = ({ args, operation, req }) => {
-  if (operation !== "create" && operation !== "update" && operation !== "delete") return;
-  const { id, where, disableTransaction } = args as { id?: unknown; where?: unknown; disableTransaction?: unknown };
-  const enLote = operation !== "create" && id === undefined && where !== undefined;
-  if (enLote && disableTransaction === true && !esActorDeSistema(req.user)) {
-    throw new PermisoDenegado("Una edición o un borrado de varias personas no se hace sin transacción.");
-  }
-  OPERACIONES.set(req, {
-    enLote,
-    perdioDuenoDeAxs: false,
-    clientasQuePerdieronDuena: new Set(),
-    clientasConAltas: new Set(),
-  });
-};
-
-const OPERACIONES_QUE_CAMBIAN = new Set(["create", "update", "updateByID", "delete", "deleteByID"]);
-
-/**
- * Reglas 4 y 10 al terminar la operación, dentro de su transacción y con `req`: tiene que quedar al
- * menos una persona con el perfil dueño de Axs si alguien lo perdió, cada clienta que perdió una
- * Dueña tiene que seguir con alguna, y en lote ninguna clienta a la que se le sumó gente pasa su
- * tope. Si no, el error revierte la operación entera: `afterOperation` corre una vez, después de
- * todos los documentos y antes de confirmar (update.js:338-348, delete.js:262-271), y su error llega
- * al `catch` que deshace la transacción (update.js:351-363, delete.js:273-276; también por id,
- * updateByID.js:215-240 y deleteByID.js:206-222). Así un borrado o una edición masiva no se lleva
- * juntos a los últimos dueños. Actor de sistema exento. **Límite conocido:** dos peticiones separadas
- * y simultáneas pueden dejar sin dueños; se recupera con `permisos:adoptar` (tarea 9).
- */
-export const comprobarAlTerminarLaOperacion: CollectionAfterOperationHook = async ({ operation, req, result }) => {
-  if (!OPERACIONES_QUE_CAMBIAN.has(operation)) return result;
-  if (esActorDeSistema(req.user)) {
-    OPERACIONES.delete(req);
-    return result;
-  }
-  const operacion = OPERACIONES.get(req);
-  // Sin lo pendiente (otra operación con la misma petición lo reemplazó y lo cerró) no se sabe qué
-  // comprobar: se rechaza, y la operación entera se revierte.
-  if (!operacion) throw new ReglaIncumplida("No se pudo comprobar la operación entera: no se hizo.");
-  OPERACIONES.delete(req);
-  const falta = await faltaDeDuenos(req, {
-    duenoDeAxs: operacion.perdioDuenoDeAxs,
-    clientas: [...operacion.clientasQuePerdieronDuena].map((id) => ({ id, campo: "perfiles" as const })),
-  });
-  if (falta) throw new ReglaIncumplida(falta.mensaje);
-  const tope = await pasaElTope(req, [...operacion.clientasConAltas], undefined, 0);
-  if (tope) throw tope;
-  return result;
 };
