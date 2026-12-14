@@ -10,6 +10,7 @@ import type {
 import { ACTOR_DE_SISTEMA, esActorDeSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 import { idDeRelacion, perfilDesde } from "../permisos/persona";
+import { OPERACIONES_QUE_CAMBIAN } from "./reglasDeDuenos";
 
 /**
  * El registro de cambios de acceso (diseño, sección 8): quién creó, editó o borró un perfil, y quién
@@ -236,8 +237,8 @@ export async function anotarCambio(
 }
 
 /**
- * Las entradas de las personas que se borran, que se escriben al terminar la operación (ver
- * `registrarBorradoDePersona`), por petición.
+ * Las entradas de las personas que se borran, pendientes hasta el final de la operación (ver
+ * `registrarBorradoDePersona` y `comprobarQueSeAnoto`), por petición.
  */
 const ENTRADAS_DE_BORRADOS_PENDIENTES = new WeakMap<PayloadRequest, DatosDeLaEntrada[]>();
 
@@ -283,13 +284,20 @@ export function rechazarLoteSinTransaccion(plural: string): CollectionBeforeOper
 }
 
 /**
- * Al terminar la operación, antes de confirmar: si alguna entrada no se pudo escribir, la operación
- * entera se rechaza y se deshace. Hace falta en los lotes, donde el error de un documento no
- * revierte la transacción. Antes escribe las entradas de las personas borradas, que esperan a que todos
- * los documentos de la operación hayan pasado. Va primero entre los `afterOperation`: si lo que viene
- * después rechaza la operación, esta marca ya está limpia.
+ * Al terminar una operación que cambia algo (`OPERACIONES_QUE_CAMBIAN`), antes de confirmar: escribe las
+ * entradas de las personas borradas y, si alguna entrada no se pudo escribir, rechaza la operación
+ * entera para que se deshaga. Hace falta en los lotes, donde el error de un documento no revierte la
+ * transacción. Con cualquier otra operación (las lecturas también pasan por `afterOperation`, y los
+ * hooks y el resolvedor de la persona leen con la `req` de quien llama en medio de un lote) no toca nada:
+ * ni las entradas pendientes ni la marca. Cuándo escribe, exactamente: en un borrado por id, después de
+ * borrar a la persona (`deleteByID.js:127` y luego `afterOperation`, `:209`); en un lote, después de que
+ * terminaron todos los documentos (`await Promise.all` de `delete.js:244`, y luego `afterOperation`,
+ * `:265`). Lo pendiente de una operación que falló antes de llegar acá lo descarta `abrirElRegistro` al
+ * empezar la siguiente. Va primero entre los `afterOperation`: si lo que viene después rechaza la
+ * operación, esta marca ya está limpia.
  */
-export const comprobarQueSeAnoto: CollectionAfterOperationHook = async ({ req, result }) => {
+export const comprobarQueSeAnoto: CollectionAfterOperationHook = async ({ operation, req, result }) => {
+  if (!OPERACIONES_QUE_CAMBIAN.has(operation)) return result;
   await escribirLasEntradasPendientes(req);
   if (PETICIONES_CON_ENTRADAS_PERDIDAS.delete(req)) {
     throw new ReglaIncumplida("No se pudo anotar el cambio en el registro: no se hizo.");
@@ -510,14 +518,16 @@ export const registrarCambioDePersona: CollectionAfterChangeHook = ({ doc, opera
 /**
  * Borrar una persona: una entrada `perfilesDePersona` si tenía perfiles y una `alcanceDePersona` si
  * tenía alcance `todas` o alguna clienta, con lo que tenía y `null` después. Quien no tenía nada no
- * deja entrada. Lo que tenía se lee de la base acá, con la persona todavía guardada, y las entradas se
- * escriben al terminar la operación (`comprobarQueSeAnoto`): los documentos de un lote corren en
- * paralelo y quien lo pidió puede ser una de las personas que se borran, de modo que, escritas antes,
- * la entrada de otro documento podría llegar a la base después de que su autora ya no existe y la clave
- * foránea rechazaría el lote entero. Al terminar, quien opera existe o no, sin carreras: si no existe,
- * la entrada deja `autor` vacío y conserva su correo. `persona` va vacío (ya no existe), con su correo
- * como texto: es lo que la clave foránea dejaría de todos modos. Va último entre los `beforeDelete`:
- * después de las reglas que pueden rechazar el borrado.
+ * deja entrada. Lo que tenía se lee de la base acá, con la persona todavía guardada, y se deja pendiente
+ * en la petición. Las entradas no se escriben acá: las escribe `comprobarQueSeAnoto` al terminar la
+ * operación, después de borrar (en un borrado por id, tras la persona; en un lote, tras todos los
+ * documentos), y solo en una operación que cambia algo, no en una lectura de la misma petición. Los
+ * documentos de un lote corren en paralelo y quien lo pide puede ser una de las personas que se borran:
+ * escritas antes, la entrada de otro documento podía llegar a la base después de que su autora ya no
+ * existe y la clave foránea rechazaba el lote. Al terminar, si quien opera ya no existe, la entrada deja
+ * `autor` vacío y conserva su correo. `persona` va vacío (ya no existe), con su correo como texto: es lo
+ * que la clave foránea dejaría de todos modos. Va último entre los `beforeDelete`: después de las reglas
+ * que pueden rechazar el borrado.
  */
 export const registrarBorradoDePersona: CollectionBeforeDeleteHook = ({ id, req }) =>
   sinPerderEntradas(req, async () => {

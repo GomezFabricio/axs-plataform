@@ -862,16 +862,18 @@ Decidido tras la segunda revisión de la tarea 7:
   ni migración: al borrar a una persona se escribe una entrada `perfilesDePersona` (si tenía perfiles) y
   una `alcanceDePersona` (si tenía alcance `todas` o alguna clienta) con lo que tenía en `antes` y `null`
   en `despues`, el correo de la persona como texto y el autor. Quien no tenía nada no deja entrada. Se
-  leen de la base en `beforeDelete` (último de la lista, después de lo que puede rechazar el borrado) y las
-  entradas se escriben al terminar la operación (`comprobarQueSeAnoto`, en `afterOperation`), dentro de
-  la misma transacción. En lote también. Esperar al final es por quien borra: los documentos de un lote
-  corren en paralelo, y si quien lo pide es una de las personas que se borran, la entrada de otro
-  documento podía llegar a la base después de que su autora ya no existe y la clave foránea de `autor`
-  rechazaba el lote entero (se reprodujo: 500 y nada borrado). Al terminar no hay carreras: si quien
-  opera ya no existe, la entrada deja `autor` vacío y conserva su correo, leído de la base al empezar la
-  operación; si nunca existió, la clave foránea rechaza la entrada y la operación no se hace. `persona`
-  va vacío desde el principio (ya no existe), con su correo como texto: es lo que la clave foránea
-  dejaría de todos modos.
+  leen de la base en `beforeDelete` (último de la lista, después de lo que puede rechazar el borrado) y se
+  dejan pendientes en la petición; las escribe `comprobarQueSeAnoto` (`afterOperation`), dentro de la
+  misma transacción y solo en una operación que cambia algo (`create`, `update`, `updateByID`, `delete`,
+  `deleteByID`). En un borrado por id, después de borrar a la persona; en un lote, después de que
+  terminaron todos los documentos (`await Promise.all`, `delete.js:244`; `afterOperation`, `:265`). En
+  lote también hay una entrada por persona. Esperar es por quien borra: los documentos de un lote corren
+  en paralelo, y si quien lo pide es una de las personas que se borran, la entrada de otro documento
+  podía llegar a la base después de que su autora ya no existe y la clave foránea de `autor` rechazaba el
+  lote entero (se reprodujo: 500 y nada borrado). Si quien opera ya no existe cuando se escribe, la
+  entrada deja `autor` vacío y conserva su correo, leído de la base al empezar la operación; si nunca
+  existió, la clave foránea rechaza la entrada y la operación no se hace. `persona` va vacío desde el
+  principio (ya no existe), con su correo como texto: es lo que la clave foránea dejaría de todos modos.
 - **La regla 4 y el `select` (`reglasDeDuenos.ts`, con permiso para este punto solo).** Se corrió lo que
   pedía la revisión: `PATCH` a un dueño con `?select[perfiles]=false`. `comprobarDuenosDespues.cambio`
   lee el `doc` y cuenta una pérdida que no existe, pero no hay rechazo falso: el recuento del final lee
@@ -908,3 +910,22 @@ Decidido tras la segunda revisión de la tarea 7:
   (`registro-de-cambios.test.ts`); y borrar en lote a la última dueña de una clienta con
   `?select[perfiles]=false` se rechaza y la persona sigue existiendo, igual que con el último dueño de Axs
   (`ultimo-dueno.test.ts`).
+- **Las lecturas no escriben ni pagan nada del registro (segunda revisión del cierre de la tarea 8).** La
+  primera versión escribía lo pendiente en cualquier `afterOperation`. Pero Payload corre `afterOperation`
+  también con `find`, `findByID` y `count` (`find.js:276`, `findByID.js:288`, `count.js:71`), y en medio
+  de un lote la misma petición lee: `borrarSoloAQuienCabe` hace `findByID` de `usuarios` y el resolvedor de
+  la persona hace `find` de `perfiles` (`persona.ts`), todos con la `req` de quien llama. La lectura de un
+  documento escribía las entradas que ya tenía pendientes otro, a mitad del lote, y reabría la carrera
+  con el autor (se reprodujo con un test que lee justo antes de borrar: las dos entradas se escribían en
+  la lectura). Además, un error de esa escritura quedaba en el `errors` de un documento y se perdían las
+  demás. Ahora `comprobarQueSeAnoto` escribe lo pendiente y comprueba la marca de entradas perdidas solo
+  con `OPERACIONES_QUE_CAMBIAN`, la misma lista (exportada de `reglasDeDuenos.ts`) que usa el recuento de
+  dueños, con los nombres que recibe `afterOperation` citados con su `path:line`. Otra operación
+  cualquiera vuelve sin tocar nada. No hay en `src` ningún hook que llame a `payload.update`,
+  `payload.delete` ni `payload.create` sobre las tres colecciones con la `req` de la operación; Payload
+  solo anida el `update` de pedir recuperar la clave, con una petición derivada propia (otro objeto, con
+  su propio estado pendiente y marca) y el `create` del primer registro, que no está dentro de ninguna
+  operación de esas colecciones. Si alguna vez se suma uno, vaciaría lo pendiente a mitad de la operación
+  de afuera como lo hacía la lectura. Lo que dejó pendiente una operación que falló antes de llegar a
+  `afterOperation` lo descarta `abrirElRegistro` al empezar la siguiente que cambia algo, no lo escribe
+  (test: un borrado que falla y un cambio posterior con la misma petición).

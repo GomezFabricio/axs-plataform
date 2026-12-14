@@ -900,8 +900,12 @@ describe("registro de cambios", () => {
         return original(opciones);
       });
 
-      const respuesta = await pedir("DELETE", `/api/usuarios?where[id][in]=${dueno.id},${otra.id}`, { como: dueno });
-      vi.restoreAllMocks();
+      let respuesta: Response;
+      try {
+        respuesta = await pedir("DELETE", `/api/usuarios?where[id][in]=${dueno.id},${otra.id}`, { como: dueno });
+      } finally {
+        vi.restoreAllMocks();
+      }
 
       expect(respuesta.status).toBe(200);
       const deLaOtra = await entradasDe({
@@ -941,6 +945,67 @@ describe("registro de cambios", () => {
       expect(await entradasDeLosDuenos()).toEqual(antes);
       expect(await entradasDe({ correoDeLaPersona: { in: [dueno.email, otro.email] } })).toEqual(previas);
       expect((await payload.count({ collection: "usuarios", where: { id: { in: duenos.map((p) => p.id) } }, overrideAccess: true })).totalDocs).toBe(duenos.length);
+    });
+
+    it("una lectura de la misma petición en medio de un borrado no escribe las entradas antes de tiempo", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilDeClienta()] });
+      const crear = payload.db.create.bind(payload.db);
+      const borrar = payload.db.deleteOne.bind(payload.db);
+      let escritas = 0;
+      let escritasAlLeer = -1;
+      vi.spyOn(payload.db, "create").mockImplementation(async (opciones) => {
+        if (opciones.collection === "cambios-de-acceso" && (opciones.data as unknown as Entrada).correoDeLaPersona === persona.email) {
+          escritas += 1;
+        }
+        return crear(opciones);
+      });
+      // Justo antes de borrar a la persona, con sus entradas ya pendientes, la misma petición hace una
+      // lectura en una de las tres colecciones (en un lote real la hacen los otros documentos, que
+      // leen a la persona y sus perfiles con esa petición mientras este ya pasó sus hooks).
+      vi.spyOn(payload.db, "deleteOne").mockImplementation(async (opciones) => {
+        if (opciones.collection === "usuarios") {
+          await payload.find({ collection: "perfiles", limit: 1, overrideAccess: true, req: opciones.req as PayloadRequest });
+          escritasAlLeer = escritas;
+        }
+        return borrar(opciones);
+      });
+
+      try {
+        await payload.delete({ collection: "usuarios", where: { id: { equals: persona.id } }, ...sinReglas(dueno) });
+      } finally {
+        vi.restoreAllMocks();
+      }
+
+      expect(escritasAlLeer, "la lectura no escribe lo pendiente").toBe(0);
+      expect(escritas, "al terminar el borrado se escriben, una vez cada una").toBe(2);
+    });
+
+    it("lo que dejó pendiente un borrado que falló no se escribe en la operación siguiente de la misma petición", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta({ maximoDePersonas: 5 });
+      const [a, b] = [await perfilDeClienta(), await perfilDeClienta()];
+      const [fallida, otra] = [
+        await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] }),
+        await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] }),
+      ];
+      const req = { user: comoUsuario(dueno), payload } as unknown as PayloadRequest;
+      vi.spyOn(payload.db, "deleteOne").mockRejectedValueOnce(new Error("falla simulada"));
+
+      try {
+        await expect(payload.delete({ collection: "usuarios", id: fallida.id, overrideAccess: true, req })).rejects.toThrow(
+          "falla simulada",
+        );
+      } finally {
+        vi.restoreAllMocks();
+      }
+      await payload.update({ collection: "usuarios", id: otra.id, data: { perfiles: [b.id] }, overrideAccess: true, req });
+      await payload.find({ collection: "perfiles", limit: 1, overrideAccess: true, req });
+
+      expect((await payload.findByID({ collection: "usuarios", id: fallida.id, depth: 0, overrideAccess: true })).id).toBe(fallida.id);
+      expect(await entradasDe({ and: [{ correoDeLaPersona: { equals: fallida.email } }, { autor: { equals: dueno.id } }] })).toEqual([]);
+      expect((await entradasDeLaPersona(otra, "perfilesDePersona")).at(-1)).toMatchObject({ despues: { perfiles: [b.id] } });
     });
 
     it("una entrada que no se pudo escribir deja a la persona en su lugar", async () => {
@@ -1292,6 +1357,27 @@ describe("registro de cambios", () => {
         autor: dueno.id,
         correoDelAutor: dueno.email,
       });
+    });
+
+    it("una lectura de la misma petición no paga la falla de una operación anterior", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const [a, b] = [await perfilDeClienta(), await perfilDeClienta()];
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] });
+      const req = { user: comoUsuario(dueno), payload } as unknown as PayloadRequest;
+      vi.spyOn(payload.db, "create").mockRejectedValueOnce(new Error("falla simulada"));
+
+      try {
+        await expect(
+          payload.update({ collection: "usuarios", id: persona.id, data: { perfiles: [b.id] }, overrideAccess: true, req }),
+        ).rejects.toThrow("falla simulada");
+      } finally {
+        vi.restoreAllMocks();
+      }
+
+      // La falla dejó la marca puesta; solo la operación siguiente que cambia algo la descarta o la paga.
+      await expect(payload.find({ collection: "usuarios", limit: 1, overrideAccess: true, req })).resolves.toBeDefined();
+      await expect(payload.count({ collection: "perfiles", overrideAccess: true, req })).resolves.toBeDefined();
     });
 
     it("una falla anterior de la misma petición no hace fallar la operación siguiente", async () => {

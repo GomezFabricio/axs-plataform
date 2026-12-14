@@ -241,7 +241,15 @@ export const prepararLaOperacion: CollectionBeforeOperationHook = ({ args, opera
   });
 };
 
-const OPERACIONES_QUE_CAMBIAN = new Set(["create", "update", "updateByID", "delete", "deleteByID"]);
+/**
+ * Los nombres con que `afterOperation` recibe las operaciones que cambian algo, comprobado en Payload
+ * 3.93.0: `create` (collections/operations/create.js:408), `update` (update.js:341, el lote), `updateByID`
+ * (updateByID.js:218), `delete` (delete.js:265, el lote) y `deleteByID` (deleteByID.js:209). Las lecturas
+ * también pasan por `afterOperation` (`find`, `findByID` y `count`: find.js:276, findByID.js:288,
+ * count.js:71), y los hooks de acá no deben hacer nada con ellas. Los comparten la comprobación de los
+ * dueños y el registro de cambios (`comprobarQueSeAnoto`): una sola lista para que no se separen.
+ */
+export const OPERACIONES_QUE_CAMBIAN: ReadonlySet<string> = new Set(["create", "update", "updateByID", "delete", "deleteByID"]);
 
 /**
  * Reglas 4 y 10 al terminar la operación, dentro de su transacción y con `req`: tiene que quedar al
