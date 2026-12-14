@@ -974,7 +974,7 @@ aunque no los tenga (DP16, DP17).
   export async function crearGestorDePerfiles(): Promise<{ gestor: UsuarioDeTest; perfilReservado: Perfil; perfilNormal: Perfil }>;
   ```
 
-- [ ] **Step 1: Tests, en rojo** (`perfiles.test.ts`). Cada rechazo comprueba que el perfil sigue
+- [x] **Step 1: Tests, en rojo** (`perfiles.test.ts`). Cada rechazo comprueba que el perfil sigue
   igual o que no se creó.
   - `al guardar un perfil se suman solos los permisos que requiere`: `[sitio.editar]` queda
     `[fotos.ver, sitio.editar, sitio.ver, videos.ver]`.
@@ -1010,20 +1010,20 @@ aunque no los tenga (DP16, DP17).
     Dueña, no el de Axs.
   - `el tipo de un perfil no cambia al editarlo`.
   - `borrar un perfil se lo quita a quienes lo tenían`.
-- [ ] **Step 2: Casos por permiso:** `perfiles.ver` (clienta; `GET /api/perfiles` lista Editora),
+- [x] **Step 2: Casos por permiso:** `perfiles.ver` (clienta; `GET /api/perfiles` lista Editora),
   `perfiles.crear` (axs; crea uno de tipo clienta con `[perfiles.ver]`), `perfiles.editar` (axs;
   `nombre` de un perfil del caso), `perfiles.borrar` (axs; un perfil del caso). El perfil del
   caso que se edita o se borra es normal y no está entre los de la persona del caso; la persona
   puede tener reservados (los tiene, el perfil "sin el permiso" de DP14 los incluye): tenerlos no
   es repartirlos.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.**
-- [ ] **Step 5: Suite completa.**
-- [ ] **Step 6: Validar cada regla rompiéndola:** cada regla de acceso, `campoTipo`,
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.**
+- [x] **Step 5: Suite completa.**
+- [x] **Step 6: Validar cada regla rompiéndola:** cada regla de acceso, `campoTipo`,
   `sinProtegidos`, los accesos de campo, `admin.hidden`, y cada hook: en `quienCambiaPerfiles`,
   cada paso por separado (sin persona, `exigir`, la traba del perfil propio, reservados antes,
   reservados después, y quitar la excepción del dueño de Axs).
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): perfiles editables desde el panel, con los dueños protegidos`
 
 ---
