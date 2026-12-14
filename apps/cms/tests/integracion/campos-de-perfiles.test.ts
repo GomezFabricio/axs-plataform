@@ -7,6 +7,8 @@ import {
   crearAdministradorAxs,
   crearClienta,
   crearEditora,
+  crearPerfil,
+  crearPersona,
   obtenerPayloadDeTest,
   perfilEditora,
 } from "../soporte/fabricas";
@@ -15,8 +17,9 @@ import { pedir } from "../soporte/http";
 /**
  * Los campos del modelo nuevo que suma el movimiento "expandir". `maximoDePersonas` lo escribe Axs
  * desde la tarea 3; `tipo`, `alcance` y `clientas` los fija al crear quien puede crear personas
- * desde la tarea 5; editarlos y asignar perfiles llega con la tarea 7. Se comprueba lo que queda
- * guardado, no lo que responde la API.
+ * desde la tarea 5; desde la tarea 7 el alcance y las clientas los cambia quien edita personas, los
+ * perfiles los da quien los asigna, y el tipo no lo cambia nadie (lo que cada uno puede dar está en
+ * asignaciones.test.ts). Se comprueba lo que queda guardado, no lo que responde la API.
  */
 
 const MENSAJE_ENTERO = "Tiene que ser un número entero de personas.";
@@ -147,12 +150,6 @@ describe("campos del modelo nuevo, antes de que decidan algo", () => {
   });
 
   describe("tipo, perfiles, alcance y clientas de la persona", () => {
-    const PEDIDO_DE_ACCESO_TOTAL = async () => ({
-      tipo: "axs",
-      alcance: "todas",
-      perfiles: [(await perfilEditora()).id],
-      clientas: [(await crearClienta()).id],
-    });
 
     it("una persona que se crea sin esos datos queda como de clienta, con sus clientas y perfiles vacíos", async () => {
       const administradora = await crearAdministradorAxs();
@@ -176,10 +173,16 @@ describe("campos del modelo nuevo, antes de que decidan algo", () => {
       ]);
     });
 
-    it("al crear, quien puede crear personas fija el tipo, el alcance y las clientas, y ninguna petición los perfiles", async () => {
+    // Desde la tarea 7 los perfiles se dan al crear: antes ninguna petición los escribía.
+    it("al crear, quien puede crear personas fija el tipo, el alcance y las clientas, y quien asigna perfiles los perfiles", async () => {
       const administradora = await crearAdministradorAxs();
       const correo = `campos-con-acceso-${Date.now()}@prueba.test`;
-      const pedido = await PEDIDO_DE_ACCESO_TOTAL();
+      const pedido = {
+        tipo: "axs",
+        alcance: "todas",
+        perfiles: [(await crearPerfil({ tipo: "axs", permisos: ["fotos.ver"] })).id],
+        clientas: [(await crearClienta()).id],
+      };
 
       const respuesta = await pedir("POST", "/api/usuarios", {
         como: administradora,
@@ -194,19 +197,50 @@ describe("campos del modelo nuevo, antes de que decidan algo", () => {
         depth: 0,
         overrideAccess: true,
       });
-      expect(docs.map(accesoDe)).toEqual([
-        { tipo: "axs", alcance: "todas", perfiles: [], clientas: pedido.clientas },
-      ]);
+      expect(docs.map(accesoDe)).toEqual([pedido]);
     });
 
-    it("ninguna petición los cambia al editar", async () => {
+    it("al crear, quien no asigna perfiles no los da: el campo se descarta", async () => {
+      const creadora = await crearPersona({
+        tipo: "axs",
+        alcance: "todas",
+        perfiles: [await crearPerfil({ tipo: "axs", permisos: ["personas.crear"] })],
+      });
+      const correo = `campos-sin-asignar-${Date.now()}@prueba.test`;
+      const clientas = [(await crearClienta()).id];
+
+      const respuesta = await pedir("POST", "/api/usuarios", {
+        como: creadora,
+        json: {
+          email: correo,
+          password: "clave-de-prueba-2026",
+          tipo: "clienta",
+          alcance: "asignadas",
+          perfiles: [(await perfilEditora()).id],
+          clientas,
+        },
+      });
+
+      expect(respuesta.status).toBe(201);
+      const payload = await obtenerPayloadDeTest();
+      const { docs } = await payload.find({
+        collection: "usuarios",
+        where: { email: { equals: correo } },
+        depth: 0,
+        overrideAccess: true,
+      });
+      expect(docs.map(accesoDe)).toEqual([{ tipo: "clienta", alcance: "asignadas", perfiles: [], clientas }]);
+    });
+
+    // Hasta la tarea 7 ninguna petición cambiaba tampoco el alcance, las clientas ni los perfiles.
+    it("ninguna petición cambia el tipo al editar", async () => {
       const administradora = await crearAdministradorAxs();
       const editora = await crearEditora(await crearClienta());
       const antes = accesoDe(editora);
 
       const respuesta = await pedir("PATCH", `/api/usuarios/${editora.id}`, {
         como: administradora,
-        json: await PEDIDO_DE_ACCESO_TOTAL(),
+        json: { tipo: "axs" },
       });
 
       expect(respuesta.status).toBe(200);

@@ -334,3 +334,75 @@ describe("migración de datos de perfiles", () => {
     expect(await accesoConPerfilesPorNombre()).toEqual(antes);
   });
 });
+
+/**
+ * Nadie termina pudiendo más que antes (diseño, sección 9): la dueña migrada tiene en los papeles
+ * permisos que una editora no tenía, y mientras el tope sea 1 no tienen efecto. Van al final porque
+ * el último borra a una persona migrada.
+ */
+describe("nadie termina pudiendo más que antes", () => {
+  /** Los errores de campo de una respuesta de error de Payload. */
+  async function erroresDeCampo(respuesta: Response): Promise<Array<{ path?: string; message?: string }>> {
+    const cuerpo = (await respuesta.json()) as {
+      errors?: Array<{ data?: { errors?: Array<{ path?: string; message?: string }> } }>;
+    };
+    return (cuerpo.errors ?? []).flatMap((error) => error.data?.errors ?? []);
+  }
+
+  async function nombreDeLaClienta(id: number): Promise<string> {
+    return (await payload.findByID({ collection: "clientas", id, depth: 0, overrideAccess: true })).nombre;
+  }
+
+  it("la dueña migrada no puede crear a nadie en su clienta ni sin clientas", async () => {
+    const duena = await migrada(CORREOS.editoraDeC1);
+    const alta = (clientasPedidas: number[]) => ({
+      email: `alta-migrada-${clientasPedidas.length}@migracion.test`,
+      password: "clave-de-prueba-2026",
+      tipo: "clienta",
+      alcance: "asignadas",
+      clientas: clientasPedidas,
+    });
+
+    const enSuClienta = await pedir("POST", "/api/usuarios", { como: duena, json: alta([clientas.c1]) });
+    const sinClientas = await pedir("POST", "/api/usuarios", { como: duena, json: alta([]) });
+
+    expect(enSuClienta.status).toBe(400);
+    expect(await erroresDeCampo(enSuClienta)).toEqual([
+      expect.objectContaining({
+        path: "clientas",
+        message: `La clienta ${await nombreDeLaClienta(clientas.c1)} ya tiene la persona que incluye su plan.`,
+      }),
+    ]);
+    expect(sinClientas.status).toBe(400);
+    expect(await erroresDeCampo(sinClientas)).toEqual([
+      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos una clienta." }),
+    ]);
+    expect(Object.keys(await accesoDeCadaPersona())).toHaveLength(Object.keys(CORREOS).length);
+  });
+
+  it("la dueña migrada no puede borrarse a sí misma", async () => {
+    const duena = await migrada(CORREOS.editoraDeC1);
+
+    const respuesta = await pedir("DELETE", `/api/usuarios/${duena.id}`, { como: duena });
+
+    expect(respuesta.status).toBe(400);
+    const cuerpo = (await respuesta.json()) as { errors: Array<{ message: string }> };
+    expect(cuerpo.errors.map((error) => error.message)).toEqual([
+      `La clienta ${await nombreDeLaClienta(clientas.c1)} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`,
+    ]);
+    expect((await accesoDeCadaPersona())[CORREOS.editoraDeC1]).toBeDefined();
+  });
+
+  it("las dos dueñas migradas de una misma clienta pueden borrarse entre sí", async () => {
+    // Lo que produce D5 (DP15): si Fabricio decide otra cosa, cambia este test.
+    const primera = await migrada(CORREOS.primeraDeC2);
+    const segunda = await migrada(CORREOS.segundaDeC2);
+
+    const respuesta = await pedir("DELETE", `/api/usuarios/${segunda.id}`, { como: primera });
+
+    expect(respuesta.status).toBe(200);
+    const acceso = await accesoDeCadaPersona();
+    expect(acceso[CORREOS.segundaDeC2]).toBeUndefined();
+    expect(acceso[CORREOS.primeraDeC2]).toBeDefined();
+  });
+});

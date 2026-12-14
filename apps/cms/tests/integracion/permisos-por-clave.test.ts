@@ -271,6 +271,25 @@ const CASOS_DE_PERSONAS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
       return resultadoDe("DELETE /api/usuarios/:id", respuesta.status, 200, actual === undefined);
     },
   },
+  "personas.asignarPerfiles": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const companiera = await companieraDe(clienta);
+      const delCaso = await crearPerfil({ tipo: "clienta", permisos: ["personas.ver"] });
+      const respuesta = await pedir("PATCH", `/api/usuarios/${companiera.id}`, {
+        como: persona,
+        json: { perfiles: [delCaso.id] },
+      });
+      const perfiles = (await personaGuardada(companiera.id))?.perfiles ?? [];
+      const seHizo = perfiles.length === 1 && perfiles[0] === delCaso.id;
+      // Sin el permiso, Payload descarta el campo sin acceso y responde 200: los perfiles no
+      // cambian y eso cuenta como rechazo. Un 403 no: querría decir que el acceso de campo dejó
+      // pasar el valor y lo frenó el hook (la otra barrera, que aísla asignaciones.test.ts).
+      if (respuesta.status === 200 && !seHizo && perfiles.length === 0) return false;
+      if (respuesta.status === 200 && seHizo) return true;
+      throw new Error(`PATCH /api/usuarios/:id (perfiles) respondió ${respuesta.status} y ${seHizo ? "sí" : "no"} tuvo efecto`);
+    },
+  },
 };
 
 async function perfilGuardado(id: number) {
@@ -349,7 +368,6 @@ const CASOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
 
 /** Claves que todavía no tienen su caso: las suman las tareas que pasan cada colección al motor. */
 const PENDIENTES: ClavePermiso[] = [
-  "personas.asignarPerfiles",
   "registro.ver",
 ];
 

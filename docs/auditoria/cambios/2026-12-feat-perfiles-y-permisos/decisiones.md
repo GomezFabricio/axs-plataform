@@ -585,3 +585,96 @@ comprobación por horas se puede burlar: quien llama controla el dato y puede le
 - **Los hooks y el lote.** Una edición o un borrado en lote pasa cada documento por los hooks de la
   colección (citas en `reglasDePerfiles.ts`); el error de uno no corta a los demás y Payload lo junta
   en `errors`. Un test lo fija.
+
+## DP15, DP16 y DP17 sobre las personas, y las reglas 4 y 10: lo que fija la tarea 7 (2026-12-14)
+
+Decisiones del plan que usa la tarea 7, anotadas al ejecutarla, cada una con su razón:
+
+- **DP17, el reparto partido.** Sobre otra persona, `administrarSoloAQuienCabe` pide
+  `personas.editar` y, si todo lo que cambia está en `CAMPOS_DE_ASIGNACION` (perfiles, alcance,
+  clientas) y cambia algo, solo `cubrePersona` sobre la persona de antes; si cambia cualquier otro
+  campo, o ninguno, `puedeAdministrar` sobre la de antes y la de después, como en la tarea 5. El alta
+  (`defenderElAlta`) usa `cubrePersona` y conserva R1. Lo que se le puede dar lo decide la regla 3
+  (`repartirSoloLoQueCabe`): un perfil con reservados solo lo da o lo quita un dueño
+  (`puedeRepartir`, con las clientas de antes y de después juntas), alcance `todas` solo quien lo
+  tiene, y las clientas que se suman tienen que estar en `cubreClientas` de quien opera. Por qué: es
+  lo que pide el plan, y con `puedeAdministrar` sobre la persona de después nadie podía dar un perfil
+  normal que no tuviera. **Consecuencia:** quien cubre a una persona puede quitarle todas sus
+  clientas; queda inactiva (DP4) y fuera de su alcance. No es una escalada: no le da a nadie más de
+  lo que tenía.
+- **El orden de los hooks.** Primero los de la tarea 5, después `repartirSoloLoQueCabe` (403),
+  `validarCombinacion` (400), `respetarElTope` (400) y `noDejarSinDuenos.cambio` (400). Por qué:
+  quien no puede hacer el cambio recibe el 403 antes de saber si el dato sería válido, igual que en
+  la tarea 5, y el test de la tarea 5 "nadie le da a otra persona un alcance, clientas o un tipo
+  fuera de los suyos" sigue esperando `Forbidden`.
+- **Las combinaciones válidas (sección 5) quedan en `validarCombinacion`.** El brief tenía las tres:
+  un perfil de otro tipo que la persona (en `perfiles`), una persona de clienta con alcance `todas`
+  (en `alcance`) y el perfil de `CLAVE_DUENO_AXS` sin alcance `todas` (en `alcance`). Se juzgan sobre
+  lo guardado con el cambio encima, para todos (también el actor de sistema: es una regla del dato),
+  al crear siempre y al editar solo si el cambio toca el tipo, los perfiles o el alcance. Por qué
+  esto último: una persona guardada antes de esta regla con una combinación inválida (hasta esta
+  tarea un dueño de Axs podía darle alcance `todas` a una persona de clienta por HTTP) no queda
+  bloqueada para cambiar su correo ni para recuperar su clave. La segunda barrera es `filterOptions`:
+  `perfiles` ofrece solo los del tipo de la persona, `clientas` solo las del alcance de quien edita.
+- **La validación de `perfiles` y `clientas` corre sin acceso.** Con `filterOptions`, Payload valida
+  el valor consultando la colección con el acceso de quien opera
+  (`fields/validations.js:404-470`), y como Payload rellena en el dato los campos que la edición no
+  trae (`fields/hooks/beforeValidate/promise.js:238-246`), editar el correo de alguien habría exigido
+  `perfiles.ver` y `clientas.ver`. Los dos campos llevan la `validate` de los archivos
+  (`relationship` con `overrideAccess: true`): las opciones siguen siendo las de `filterOptions`.
+- **Lo que revierte Payload 3.93.0 en un lote (la pregunta que el plan dejó abierta).** En una
+  edición o un borrado en lote los documentos pasan por los hooks **en paralelo**
+  (`collections/operations/update.js:324`, `delete.js:85` y `:244`) dentro de una sola transacción,
+  la de la operación (`update.js:37`, `delete.js:28`). El error de un documento, también de
+  `afterChange` o `afterDelete`, se junta en `errors` y la operación sigue: no revierte nada
+  (`update.js:288-298`, `delete.js:222-232`; la rama de `bulkOperationsSingleTransaction` no aplica,
+  vale `false` por defecto, `database/createDatabaseAdapter.js:34`). Así, un `afterDelete` que
+  cuenta y falla para cada una de las dos últimas dueñas deja las dos borradas y confirmadas. Lo
+  único que revierte la operación entera es un error de `afterOperation`, que corre una vez después
+  de todos los documentos y antes de confirmar (`update.js:338-348`, `delete.js:262-271`): su error
+  llega al `catch`, que deshace la transacción de la petición aunque la hubiera abierto quien llamó
+  (`update.js:351-363`, `delete.js:273-276`, `utilities/killTransaction.js:3-12`). Lo mismo en las
+  operaciones por id (`updateByID.js:215-240`, `deleteByID.js:206-222`). Por eso:
+  - `comprobarDuenosDespues.cambio` y `.borrado` (`afterChange` y `afterDelete`) **no cuentan**:
+    anotan lo que cada documento dejó de ser (dueño de Axs, Dueña de qué clientas), mirando el
+    documento de antes y el de después;
+  - `comprobarAlTerminarLaOperacion` (`afterOperation`, nuevo) vuelve a contar con `req`, dentro de
+    la transacción, todo lo anotado, y lanza `ReglaIncumplida`; la operación entera se revierte;
+  - en lote, `noDejarSinDuenos` y `respetarElTope` no cuentan por documento: en paralelo, cada uno
+    vería todavía a los otros y el resultado dependería del orden. El tope anota la clienta y se
+    cuenta al terminar. Así un lote que se llevaría a las últimas dueñas, o que pasaría un tope,
+    falla entero, siempre igual;
+  - `prepararLaOperacion` (`beforeOperation`, nuevo, antes de `reconocerPedidoDeRecuperarLaClave`)
+    abre lo pendiente de cada operación, reconocido por referencia a la petición, y distingue el
+    lote por sus argumentos (`where` sin `id`): Payload le pasa a `beforeOperation` la misma
+    operación para la edición por id y en lote (`collections/operations/utilities/types.js:2-23`, `updateByID: 'update'`).
+  - **Un lote sin transacción se rechaza** (`disableTransaction: true`, que solo pasa la API local):
+    sin transacción no hay qué revertir. El rechazo no depende de lo guardado (corre antes de la
+    regla de acceso).
+  Los dos tests masivos de `asignaciones.test.ts` aíslan a `comprobarDuenosDespues` y a
+  `comprobarAlTerminarLaOperacion`; con la cuenta puesta en `afterDelete` en vez de `afterOperation`,
+  el borrado masivo se llevó a las dos dueñas (ver el informe de la tarea).
+- **Los dos hooks nuevos no estaban en la interfaz del plan.** El plan preveía que, si un error por
+  documento no revertía la operación, la tarea la hiciera fallar entera; `prepararLaOperacion` y
+  `comprobarAlTerminarLaOperacion` son cómo. Las firmas del plan no cambian.
+- **Límite conocido (aceptado por el plan):** dos peticiones separadas y simultáneas que quitan cada
+  una a una de las dos últimas dueñas (o a uno de los dos últimos dueños de Axs) pueden dejar sin
+  dueños: cada una ve todavía a la otra. No se cierra con bloqueos; se recupera con
+  `permisos:adoptar` (tarea 9).
+- **Límite conocido del lote:** un lote que le suma gente a una clienta que ya estaba por encima de
+  su tope (porque Axs lo bajó después) falla entero, aunque el documento que la sumaba falle por otra
+  razón. Falla del lado seguro.
+- **Borrar un perfil no pasa por estas reglas** (se lleva sus filas de `usuarios_rels` por cascada),
+  y no puede dejar sin dueños: los perfiles dueños están protegidos y no se borran
+  (`protegerPerfilesDuenos.borrado`, lo fija `perfiles.test.ts`). Borrar una clienta tampoco: sus
+  personas quedan sin ella, como antes (lo fija `asignaciones.test.ts`).
+- **La exención del primer usuario en el tope no se alcanza:** el alta del primer usuario nace sin
+  clientas (DP11), así que el tope no tiene nada que contar. Se deja porque el plan la pide para las
+  reglas 3 y 10; la de la regla 3 sí la fija un test (`primer-registro.test.ts`).
+- **DP15 queda fijado:** dos dueñas migradas de una misma clienta pueden borrarse entre sí
+  (`migracion-de-perfiles.test.ts`). Si Fabricio decide otra cosa, cambia ese test.
+- **Tests de tareas anteriores que cambian a propósito** (`campos-de-perfiles.test.ts`): "al crear,
+  ... y ninguna petición los perfiles" pasa a "y quien asigna perfiles los perfiles" (con un perfil
+  de Axs, para que la combinación sea válida), con un test nuevo de que quien no asigna perfiles no
+  los da; "ninguna petición los cambia al editar" pasa a "ninguna petición cambia el tipo al editar".
+  Lo que cada uno puede dar de alcance, clientas y perfiles está en `asignaciones.test.ts`.

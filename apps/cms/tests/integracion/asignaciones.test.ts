@@ -1,0 +1,729 @@
+import { Forbidden, ValidationError, createLocalReq } from "payload";
+import type { FilterOptionsProps, Payload, PayloadRequest, RelationshipField, Where } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { Usuarios } from "@/collections/Usuarios";
+import { noDejarSinDuenos } from "@/collections/reglasDePersonas";
+import type { Clienta, Perfil, Usuario } from "@/payload-types";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { ReglaIncumplida } from "@/permisos/errores";
+import {
+  accesoDe,
+  crearAdministradorAxs,
+  crearClienta,
+  crearDuena,
+  crearEditora,
+  crearGestorDePerfiles,
+  crearPerfil,
+  crearPersona,
+  obtenerPayloadDeTest,
+  perfilDuena,
+  perfilDuenoDeAxs,
+  perfilEditora,
+} from "../soporte/fabricas";
+import type { UsuarioDeTest } from "../soporte/fabricas";
+import { pedir } from "../soporte/http";
+
+/**
+ * Asignar perfiles, alcance y clientas (reglas 3, 4 y 10 del diseño y las combinaciones válidas de
+ * la sección 5). Cada rechazo comprueba el efecto: la persona quedó igual o no se creó. Cada test
+ * crea sus propias clientas y personas.
+ */
+
+const CLAVE = "clave-de-asignaciones-2026";
+
+let payload: Payload;
+let secuencia = 0;
+
+function correoNuevo(): string {
+  secuencia += 1;
+  return `asignaciones-${secuencia}@prueba.test`;
+}
+
+function comoUsuario<T extends object>(usuario: T) {
+  return { ...usuario, collection: "usuarios" as const };
+}
+
+/** La API local sin reglas de acceso, con esa persona como `user`. */
+function sinReglas(usuario: UsuarioDeTest) {
+  return { overrideAccess: true as const, user: comoUsuario(usuario) };
+}
+
+async function guardada(usuario: Pick<Usuario, "id">): Promise<Usuario> {
+  return payload.findByID({ collection: "usuarios", id: usuario.id, depth: 0, overrideAccess: true });
+}
+
+async function existe(usuario: Pick<Usuario, "id">): Promise<boolean> {
+  const { totalDocs } = await payload.count({
+    collection: "usuarios",
+    where: { id: { equals: usuario.id } },
+    overrideAccess: true,
+  });
+  return totalDocs === 1;
+}
+
+async function personasConCorreo(correo: string): Promise<number> {
+  const { totalDocs } = await payload.count({
+    collection: "usuarios",
+    where: { email: { equals: correo } },
+    overrideAccess: true,
+  });
+  return totalDocs;
+}
+
+/** Todos los mensajes de una respuesta de error de Payload: los del error y los de cada campo. */
+async function mensajesDe(respuesta: Response): Promise<string[]> {
+  const cuerpo = (await respuesta.json()) as {
+    errors?: Array<{ message?: string; data?: { errors?: Array<{ message?: string }> } }>;
+  };
+  return (cuerpo.errors ?? []).flatMap((error) => [
+    error.message ?? "",
+    ...(error.data?.errors ?? []).map((campo) => campo.message ?? ""),
+  ]);
+}
+
+/** Los errores de campo de una respuesta de error de Payload. */
+async function erroresDeCampo(respuesta: Response): Promise<Array<{ path?: string; message?: string }>> {
+  const cuerpo = (await respuesta.json()) as {
+    errors?: Array<{ data?: { errors?: Array<{ path?: string; message?: string }> } }>;
+  };
+  return (cuerpo.errors ?? []).flatMap((error) => error.data?.errors ?? []);
+}
+
+/** La llamada se rechaza con esa clase de error y con ese mensaje. */
+async function debeRechazar(intento: Promise<unknown>, clase: abstract new (...args: never[]) => Error, mensaje?: string) {
+  const error = await intento.then(
+    () => undefined,
+    (causa: unknown) => causa,
+  );
+  expect(error, "la llamada tendría que haberse rechazado").toBeInstanceOf(clase);
+  if (mensaje !== undefined) {
+    const textos = [
+      (error as Error).message,
+      ...(((error as { data?: { errors?: Array<{ message?: string }> } }).data?.errors ?? []).map((e) => e.message ?? "")),
+    ];
+    expect(textos).toContain(mensaje);
+  }
+}
+
+/** Datos de un alta tal como llegan por la API. */
+function datosDeAlta(extra: Record<string, unknown> = {}) {
+  return { email: correoNuevo(), password: CLAVE, ...extra } as unknown as Omit<Usuario, "id" | "createdAt" | "updatedAt">;
+}
+
+/** Una clienta con lugar para varias personas. */
+async function clientaConLugar(): Promise<Clienta> {
+  return crearClienta({ maximoDePersonas: 5 });
+}
+
+/** Una persona de esa clienta (o de esas), sin perfiles salvo los que se pidan. */
+async function deLaClienta(clientas: Clienta | Clienta[], perfiles: Perfil[] = []): Promise<UsuarioDeTest> {
+  return crearPersona({ tipo: "clienta", clientas: Array.isArray(clientas) ? clientas : [clientas], perfiles });
+}
+
+/** Un perfil normal de una clienta y uno con un permiso reservado. */
+async function perfilNormalDeClienta(): Promise<Perfil> {
+  return crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+}
+
+async function perfilReservadoDeClienta(): Promise<Perfil> {
+  return crearPerfil({ tipo: "clienta", permisos: ["personas.asignarPerfiles"] });
+}
+
+function mensajeDelReparto(perfil: Pick<Perfil, "nombre">): string {
+  return `Solo un dueño puede dar o quitar un perfil con permisos reservados: «${perfil.nombre}».`;
+}
+
+function mensajeDelTope(clienta: Pick<Clienta, "nombre">, maximo: number): string {
+  return maximo === 1
+    ? `La clienta ${clienta.nombre} ya tiene la persona que incluye su plan.`
+    : `La clienta ${clienta.nombre} ya tiene las ${maximo} personas que incluye su plan.`;
+}
+
+async function mensajeDeLaDuena(clienta: Pick<Clienta, "nombre">): Promise<string> {
+  return `La clienta ${clienta.nombre} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`;
+}
+
+function campoDeUsuarios(nombre: string): RelationshipField {
+  const campo = Usuarios.fields.find((candidato) => "name" in candidato && candidato.name === nombre);
+  if (!campo || campo.type !== "relationship") throw new Error(`usuarios no tiene la relación ${nombre}`);
+  return campo as RelationshipField;
+}
+
+/** Llama a `filterOptions` de un campo de `usuarios` como esa persona, con ese documento. */
+async function opcionesDe(nombre: string, usuario: UsuarioDeTest, data: Record<string, unknown>) {
+  const { filterOptions } = campoDeUsuarios(nombre);
+  if (typeof filterOptions !== "function") throw new Error(`${nombre} no tiene filterOptions`);
+  const req = { user: comoUsuario(usuario), payload } as unknown as PayloadRequest;
+  return filterOptions({ data, req, relationTo: "clientas", siblingData: data, user: req.user, id: undefined, blockData: undefined } as unknown as FilterOptionsProps);
+}
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+describe("regla 3: quién da y quita perfiles", () => {
+  it("quien asigna perfiles da un perfil normal aunque no tenga sus permisos", async () => {
+    const { gestor } = await crearGestorDePerfiles();
+    const persona = await deLaClienta(await clientaConLugar());
+    const editora = await perfilEditora();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}`, {
+      como: gestor,
+      json: { perfiles: [editora.id] },
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(accesoDe(await guardada(persona)).perfiles).toEqual([editora.id]);
+  });
+
+  it("solo un dueño da un perfil con un permiso reservado", async () => {
+    const { gestor } = await crearGestorDePerfiles();
+    const clienta = await clientaConLugar();
+    const reservado = await perfilReservadoDeClienta();
+    const sinPerfiles = await deLaClienta(clienta);
+    const conElReservado = await deLaClienta(clienta, [reservado]);
+
+    const dar = await pedir("PATCH", `/api/usuarios/${sinPerfiles.id}`, {
+      como: gestor,
+      json: { perfiles: [reservado.id] },
+    });
+    const quitar = await pedir("PATCH", `/api/usuarios/${conElReservado.id}`, {
+      como: gestor,
+      json: { perfiles: [] },
+    });
+
+    expect(dar.status).toBe(403);
+    expect(await mensajesDe(dar)).toContain(mensajeDelReparto(reservado));
+    expect(quitar.status).toBe(403);
+    expect(await mensajesDe(quitar)).toContain(mensajeDelReparto(reservado));
+    expect(accesoDe(await guardada(sinPerfiles)).perfiles).toEqual([]);
+    expect(accesoDe(await guardada(conElReservado)).perfiles).toEqual([reservado.id]);
+  });
+
+  it("nadie se cambia sus propios perfiles", async () => {
+    const { gestor, perfilReservado, perfilNormal } = await crearGestorDePerfiles();
+    const otroNormal = await crearPerfil({ tipo: "axs", permisos: ["registro.ver"] });
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${gestor.id}`, {
+      como: gestor,
+      json: { perfiles: [perfilReservado.id, perfilNormal.id, otroNormal.id] },
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(accesoDe(await guardada(gestor)).perfiles.sort()).toEqual([perfilReservado.id, perfilNormal.id].sort());
+  });
+
+  it("una dueña da un perfil con personas.asignarPerfiles a una persona de su clienta", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const persona = await deLaClienta(clienta);
+    const reservado = await perfilReservadoDeClienta();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}`, {
+      como: duena,
+      json: { perfiles: [reservado.id] },
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(accesoDe(await guardada(persona)).perfiles).toEqual([reservado.id]);
+  });
+
+  it("y no a una persona que tiene una clienta fuera de las suyas", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const deDos = await deLaClienta([clienta, await clientaConLugar()]);
+    const reservado = await perfilReservadoDeClienta();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${deDos.id}`, {
+      como: duena,
+      json: { perfiles: [reservado.id] },
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(accesoDe(await guardada(deDos)).perfiles).toEqual([]);
+  });
+
+  it("el dueño de Axs da el perfil dueña y el perfil dueño de Axs", async () => {
+    const dueno = await crearAdministradorAxs();
+    const deLaClientaSinPerfiles = await deLaClienta(await clientaConLugar());
+    const deAxs = await crearPersona({ tipo: "axs", alcance: "todas" });
+    const [duena, duenoDeAxs] = [await perfilDuena(), await perfilDuenoDeAxs()];
+
+    const aLaClienta = await pedir("PATCH", `/api/usuarios/${deLaClientaSinPerfiles.id}`, {
+      como: dueno,
+      json: { perfiles: [duena.id] },
+    });
+    const aAxs = await pedir("PATCH", `/api/usuarios/${deAxs.id}`, { como: dueno, json: { perfiles: [duenoDeAxs.id] } });
+
+    expect(aLaClienta.status).toBe(200);
+    expect(aAxs.status).toBe(200);
+    expect(accesoDe(await guardada(deLaClientaSinPerfiles)).perfiles).toEqual([duena.id]);
+    expect(accesoDe(await guardada(deAxs)).perfiles).toEqual([duenoDeAxs.id]);
+  });
+
+  it("sin personas.asignarPerfiles no se cambian perfiles, ni con la API local sin reglas", async () => {
+    const clienta = await clientaConLugar();
+    const conEditar = await deLaClienta(clienta, [await crearPerfil({ tipo: "clienta", permisos: ["personas.editar"] })]);
+    const companiera = await deLaClienta(clienta);
+
+    // Por HTTP lo frena antes el acceso de campo; con la API local sin reglas, el hook.
+    await debeRechazar(
+      payload.update({
+        collection: "usuarios",
+        id: companiera.id,
+        data: { perfiles: [(await perfilNormalDeClienta()).id] },
+        ...sinReglas(conEditar),
+      }),
+      Forbidden,
+      'Hace falta el permiso "personas.asignarPerfiles".',
+    );
+    expect(accesoDe(await guardada(companiera)).perfiles).toEqual([]);
+  });
+
+  it("con la API local sin reglas, el gestor no da un perfil con reservados", async () => {
+    const { gestor } = await crearGestorDePerfiles();
+    const persona = await deLaClienta(await clientaConLugar());
+    const reservado = await perfilReservadoDeClienta();
+
+    await debeRechazar(
+      payload.update({ collection: "usuarios", id: persona.id, data: { perfiles: [reservado.id] }, ...sinReglas(gestor) }),
+      Forbidden,
+      mensajeDelReparto(reservado),
+    );
+    expect(accesoDe(await guardada(persona)).perfiles).toEqual([]);
+  });
+
+  it("con la API local sin reglas, una editora no puede darle el perfil dueña ni alcance todas a otra persona", async () => {
+    const clienta = await clientaConLugar();
+    const editora = await crearEditora(clienta);
+    const companiera = await crearEditora(clienta);
+    const antes = accesoDe(await guardada(companiera));
+
+    for (const data of [{ perfiles: [(await perfilDuena()).id] }, { alcance: "todas" as const }]) {
+      await debeRechazar(
+        payload.update({ collection: "usuarios", id: companiera.id, data, ...sinReglas(editora) }),
+        Forbidden,
+      );
+      expect(accesoDe(await guardada(companiera))).toEqual(antes);
+    }
+  });
+});
+
+describe("regla 3: alcance y clientas", () => {
+  it("nadie da un alcance mayor que el suyo", async () => {
+    const clienta = await clientaConLugar();
+    const perfil = await crearPerfil({ tipo: "axs", permisos: ["personas.editar"] });
+    const actor = await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [clienta], perfiles: [perfil] });
+    const objetivo = await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [clienta] });
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${objetivo.id}`, { como: actor, json: { alcance: "todas" } });
+
+    expect(respuesta.status).toBe(403);
+    expect(await mensajesDe(respuesta)).toContain("Nadie da un alcance mayor que el suyo.");
+    expect((await guardada(objetivo)).alcance).toBe("asignadas");
+  });
+
+  it("nadie da una clienta que no tiene", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const editora = await crearEditora(clienta);
+    const ajena = await clientaConLugar();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${editora.id}`, {
+      como: duena,
+      json: { clientas: [clienta.id, ajena.id] },
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await mensajesDe(respuesta)).toContain("Nadie da una clienta que no tiene.");
+    expect(accesoDe(await guardada(editora)).clientas).toEqual([clienta.id]);
+  });
+
+  it("quitarle perfiles normales o clientas a quien se administra está permitido", async () => {
+    const [una, otra] = [await clientaConLugar(), await clientaConLugar()];
+    const duena = await crearPersona({ tipo: "clienta", clientas: [una, otra], perfiles: [await perfilDuena()] });
+    const editora = await perfilEditora();
+    const persona = await deLaClienta([una, otra], [editora, await perfilNormalDeClienta()]);
+
+    const sinEditora = await pedir("PATCH", `/api/usuarios/${persona.id}`, {
+      como: duena,
+      json: { perfiles: accesoDe(await guardada(persona)).perfiles.filter((id) => id !== editora.id) },
+    });
+    const sinOtra = await pedir("PATCH", `/api/usuarios/${persona.id}`, { como: duena, json: { clientas: [una.id] } });
+
+    expect(sinEditora.status).toBe(200);
+    expect(sinOtra.status).toBe(200);
+    const despues = accesoDe(await guardada(persona));
+    expect(despues.perfiles).not.toContain(editora.id);
+    expect(despues.perfiles).toHaveLength(1);
+    expect(despues.clientas).toEqual([una.id]);
+  });
+});
+
+describe("combinaciones válidas (sección 5)", () => {
+  it("un perfil de tipo axs no se asigna a una persona de clienta", async () => {
+    const dueno = await crearAdministradorAxs();
+    const persona = await deLaClienta(await clientaConLugar());
+    const deAxs = await crearPerfil({ tipo: "axs", permisos: ["fotos.ver"] });
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}`, { como: dueno, json: { perfiles: [deAxs.id] } });
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDeCampo(respuesta)).toEqual([
+      expect.objectContaining({
+        path: "perfiles",
+        message: `Una persona de tipo clienta solo puede tener perfiles de tipo clienta: «${deAxs.nombre}».`,
+      }),
+    ]);
+    expect(accesoDe(await guardada(persona)).perfiles).toEqual([]);
+  });
+
+  it("una persona de clienta no puede tener alcance todas", async () => {
+    const dueno = await crearAdministradorAxs();
+    const persona = await deLaClienta(await clientaConLugar());
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}`, { como: dueno, json: { alcance: "todas" } });
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDeCampo(respuesta)).toEqual([
+      expect.objectContaining({ path: "alcance", message: "Una persona de una clienta no puede tener alcance todas." }),
+    ]);
+    expect((await guardada(persona)).alcance).toBe("asignadas");
+  });
+
+  it("el perfil protegido de Axs exige alcance todas", async () => {
+    const dueno = await crearAdministradorAxs();
+    const deAxs = await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [await clientaConLugar()] });
+    const perfil = await perfilDuenoDeAxs();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${deAxs.id}`, { como: dueno, json: { perfiles: [perfil.id] } });
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDeCampo(respuesta)).toEqual([
+      expect.objectContaining({
+        path: "alcance",
+        message: `Quien tiene el perfil «${perfil.nombre}» tiene que tener alcance todas.`,
+      }),
+    ]);
+    expect(accesoDe(await guardada(deAxs)).perfiles).toEqual([]);
+  });
+
+  it("las opciones de perfiles son las del tipo de la persona", async () => {
+    const dueno = await crearAdministradorAxs();
+
+    expect(await opcionesDe("perfiles", dueno, { tipo: "clienta" })).toEqual({ tipo: { equals: "clienta" } });
+    expect(await opcionesDe("perfiles", dueno, { tipo: "axs" })).toEqual({ tipo: { equals: "axs" } });
+    expect(await opcionesDe("perfiles", dueno, {})).toBe(false);
+  });
+
+  it("las opciones de clientas son las del alcance de quien edita", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+    const sinPerfiles = await deLaClienta(clienta);
+
+    expect((await opcionesDe("clientas", duena, {})) as Where).toEqual({ id: { in: [clienta.id] } });
+    expect(await opcionesDe("clientas", dueno, {})).toBe(true);
+    expect(await opcionesDe("clientas", sinPerfiles, {})).toBe(false);
+  });
+
+  it("las clientas se ven en el panel solo con alcance asignadas", () => {
+    const condicion = campoDeUsuarios("clientas").admin?.condition;
+    if (!condicion) throw new Error("clientas no tiene condition");
+    const argumentos = { blockData: {}, operation: "update", path: [], user: null } as unknown as Parameters<typeof condicion>[2];
+    expect(condicion({ alcance: "asignadas" }, {}, argumentos)).toBe(true);
+    expect(condicion({ alcance: "todas" }, {}, argumentos)).toBe(false);
+  });
+});
+
+describe("regla 10: el tope de personas de cada clienta", () => {
+  it("con el tope en 1, la dueña no puede sumar a nadie a su clienta, ni sin clientas", async () => {
+    const clienta = await crearClienta();
+    const duena = await crearDuena(clienta);
+    const enSuClienta = datosDeAlta({ tipo: "clienta", alcance: "asignadas", clientas: [clienta.id] });
+    const sinClientas = datosDeAlta({ tipo: "clienta", alcance: "asignadas", clientas: [] });
+
+    const conClienta = await pedir("POST", "/api/usuarios", { como: duena, json: enSuClienta });
+    const sinNinguna = await pedir("POST", "/api/usuarios", { como: duena, json: sinClientas });
+
+    expect(conClienta.status).toBe(400);
+    expect(await erroresDeCampo(conClienta)).toEqual([
+      expect.objectContaining({ path: "clientas", message: mensajeDelTope(clienta, 1) }),
+    ]);
+    expect(sinNinguna.status).toBe(400);
+    expect(await erroresDeCampo(sinNinguna)).toEqual([
+      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos una clienta." }),
+    ]);
+    expect(await personasConCorreo(enSuClienta.email)).toBe(0);
+    expect(await personasConCorreo(sinClientas.email)).toBe(0);
+  });
+
+  it("con el tope en 1, Axs tampoco suma una segunda persona", async () => {
+    const clienta = await crearClienta();
+    await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+    const datos = datosDeAlta({ tipo: "clienta", alcance: "asignadas", clientas: [clienta.id] });
+
+    const respuesta = await pedir("POST", "/api/usuarios", { como: dueno, json: datos });
+
+    expect(respuesta.status).toBe(400);
+    expect(await mensajesDe(respuesta)).toContain(mensajeDelTope(clienta, 1));
+    expect(await personasConCorreo(datos.email)).toBe(0);
+  });
+
+  it("al subir el tope a 2, la dueña suma a una persona y no a una tercera", async () => {
+    const clienta = await crearClienta();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+    const subir = await pedir("PATCH", `/api/clientas/${clienta.id}`, { como: dueno, json: { maximoDePersonas: 2 } });
+    expect(subir.status).toBe(200);
+    const segunda = datosDeAlta({ tipo: "clienta", alcance: "asignadas", clientas: [clienta.id] });
+    const tercera = datosDeAlta({ tipo: "clienta", alcance: "asignadas", clientas: [clienta.id] });
+
+    const conLugar = await pedir("POST", "/api/usuarios", { como: duena, json: segunda });
+    const sinLugar = await pedir("POST", "/api/usuarios", { como: duena, json: tercera });
+
+    expect(conLugar.status).toBe(201);
+    expect(await personasConCorreo(segunda.email)).toBe(1);
+    expect(sinLugar.status).toBe(400);
+    expect(await mensajesDe(sinLugar)).toContain(mensajeDelTope(clienta, 2));
+    expect(await personasConCorreo(tercera.email)).toBe(0);
+  });
+
+  it("la gente de Axs no cuenta para el tope", async () => {
+    const clienta = await crearClienta();
+    const dueno = await crearAdministradorAxs();
+    await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [clienta] });
+    const deAxs = await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [await clientaConLugar()] });
+    const primera = datosDeAlta({ tipo: "clienta", alcance: "asignadas", clientas: [clienta.id] });
+
+    const alta = await pedir("POST", "/api/usuarios", { como: dueno, json: primera });
+    const otraDeAxs = await pedir("PATCH", `/api/usuarios/${deAxs.id}`, {
+      como: dueno,
+      json: { clientas: [...accesoDe(await guardada(deAxs)).clientas, clienta.id] },
+    });
+
+    expect(alta.status).toBe(201);
+    expect(await personasConCorreo(primera.email)).toBe(1);
+    expect(otraDeAxs.status).toBe(200);
+    expect(accesoDe(await guardada(deAxs)).clientas).toContain(clienta.id);
+  });
+
+  it("pasar a una persona a una clienta llena también se rechaza", async () => {
+    const llena = await crearClienta();
+    await crearDuena(llena);
+    const dueno = await crearAdministradorAxs();
+    const persona = await deLaClienta(await clientaConLugar(), [await perfilEditora()]);
+    const antes = accesoDe(await guardada(persona));
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}`, {
+      como: dueno,
+      json: { clientas: [...antes.clientas, llena.id] },
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDeCampo(respuesta)).toEqual([
+      expect.objectContaining({ path: "clientas", message: mensajeDelTope(llena, 1) }),
+    ]);
+    expect(accesoDe(await guardada(persona))).toEqual(antes);
+  });
+
+  it("una edición masiva no deja a una clienta por encima de su tope", async () => {
+    const clienta = await crearClienta({ maximoDePersonas: 2 });
+    await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+    const origen = await clientaConLugar();
+    const [una, otra] = [await deLaClienta(origen), await deLaClienta(origen)];
+
+    const respuesta = await pedir("PATCH", `/api/usuarios?where[id][in]=${una.id},${otra.id}`, {
+      como: dueno,
+      json: { clientas: [clienta.id] },
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await mensajesDe(respuesta)).toContain(mensajeDelTope(clienta, 2));
+    expect(accesoDe(await guardada(una)).clientas).toEqual([origen.id]);
+    expect(accesoDe(await guardada(otra)).clientas).toEqual([origen.id]);
+  });
+});
+
+describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
+  it("no se borra a la última", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+
+    const respuesta = await pedir("DELETE", `/api/usuarios/${duena.id}`, { como: dueno });
+
+    expect(respuesta.status).toBe(400);
+    expect(await mensajesDe(respuesta)).toContain(await mensajeDeLaDuena(clienta));
+    expect(await existe(duena)).toBe(true);
+  });
+
+  it("ni se le quita el perfil", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${duena.id}`, { como: dueno, json: { perfiles: [] } });
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDeCampo(respuesta)).toEqual([
+      expect.objectContaining({ path: "perfiles", message: await mensajeDeLaDuena(clienta) }),
+    ]);
+    expect(accesoDe(await guardada(duena)).perfiles).toEqual([(await perfilDuena()).id]);
+  });
+
+  it("ni se le quita esa clienta", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${duena.id}`, { como: dueno, json: { clientas: [] } });
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDeCampo(respuesta)).toEqual([
+      expect.objectContaining({ path: "clientas", message: await mensajeDeLaDuena(clienta) }),
+    ]);
+    expect(accesoDe(await guardada(duena)).clientas).toEqual([clienta.id]);
+  });
+
+  it("tampoco con la API local sin reglas", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+    const antes = accesoDe(await guardada(duena));
+    const mensaje = await mensajeDeLaDuena(clienta);
+
+    await debeRechazar(payload.delete({ collection: "usuarios", id: duena.id, ...sinReglas(dueno) }), ReglaIncumplida, mensaje);
+    for (const data of [{ perfiles: [] }, { clientas: [] }]) {
+      await debeRechazar(
+        payload.update({ collection: "usuarios", id: duena.id, data, ...sinReglas(dueno) }),
+        ValidationError,
+        mensaje,
+      );
+    }
+    expect(accesoDe(await guardada(duena))).toEqual(antes);
+  });
+
+  it("al borrar, la regla se mira antes del borrado: el hook solo, llamado directo", async () => {
+    // Por la API, la cuenta del final de la operación da el mismo rechazo y lo taparía.
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+    const req = await createLocalReq({ user: comoUsuario(dueno) }, payload);
+    const borrado = noDejarSinDuenos.borrado as (args: { id: number; req: PayloadRequest }) => Promise<void>;
+
+    await debeRechazar(borrado({ id: duena.id, req }), ReglaIncumplida, await mensajeDeLaDuena(clienta));
+    await crearDuena(clienta);
+    await expect(borrado({ id: duena.id, req })).resolves.toBeUndefined();
+  });
+
+  it("con dos dueñas, se puede quitar a una", async () => {
+    const clienta = await clientaConLugar();
+    const [una, otra] = [await crearDuena(clienta), await crearDuena(clienta)];
+    const dueno = await crearAdministradorAxs();
+
+    const respuesta = await pedir("DELETE", `/api/usuarios/${una.id}`, { como: dueno });
+
+    expect(respuesta.status).toBe(200);
+    expect(await existe(una)).toBe(false);
+    expect(await existe(otra)).toBe(true);
+  });
+
+  it("una clienta recién creada todavía no tiene dueña y recibe la primera", async () => {
+    const clienta = await crearClienta();
+    const dueno = await crearAdministradorAxs();
+    const datos = datosDeAlta({
+      tipo: "clienta",
+      alcance: "asignadas",
+      clientas: [clienta.id],
+      perfiles: [(await perfilDuena()).id],
+    });
+
+    const respuesta = await pedir("POST", "/api/usuarios", { como: dueno, json: datos });
+
+    expect(respuesta.status).toBe(201);
+    const { docs } = await payload.find({
+      collection: "usuarios",
+      where: { email: { equals: datos.email } },
+      depth: 0,
+      overrideAccess: true,
+    });
+    expect(docs.map(accesoDe)).toEqual([
+      { tipo: "clienta", alcance: "asignadas", perfiles: [(await perfilDuena()).id], clientas: [clienta.id] },
+    ]);
+  });
+
+  it("borrar una clienta deja a sus personas sin clientas, como antes", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+
+    const respuesta = await pedir("DELETE", `/api/clientas/${clienta.id}`, { como: dueno });
+
+    expect(respuesta.status).toBe(200);
+    expect(accesoDe(await guardada(duena)).clientas).toEqual([]);
+  });
+
+  it("un borrado masivo no se lleva a las dos últimas dueñas de una clienta", async () => {
+    const clienta = await clientaConLugar();
+    const [una, otra] = [await crearDuena(clienta), await crearDuena(clienta)];
+    const dueno = await crearAdministradorAxs();
+
+    const respuesta = await pedir("DELETE", `/api/usuarios?where[id][in]=${una.id},${otra.id}`, { como: dueno });
+
+    expect(respuesta.status).toBe(400);
+    expect(await mensajesDe(respuesta)).toContain(await mensajeDeLaDuena(clienta));
+    expect(await existe(una)).toBe(true);
+    expect(await existe(otra)).toBe(true);
+  });
+
+  it("una edición masiva no les quita el perfil a las dos últimas dueñas", async () => {
+    const clienta = await clientaConLugar();
+    const [una, otra] = [await crearDuena(clienta), await crearDuena(clienta)];
+    const dueno = await crearAdministradorAxs();
+    const duena = await perfilDuena();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios?where[id][in]=${una.id},${otra.id}`, {
+      como: dueno,
+      json: { perfiles: [] },
+    });
+
+    expect(respuesta.status).toBe(400);
+    expect(await mensajesDe(respuesta)).toContain(await mensajeDeLaDuena(clienta));
+    expect(accesoDe(await guardada(una)).perfiles).toEqual([duena.id]);
+    expect(accesoDe(await guardada(otra)).perfiles).toEqual([duena.id]);
+  });
+
+  it("el actor de sistema no pasa por la regla 4 ni por el tope", async () => {
+    const clienta = await crearClienta();
+    const duena = await crearDuena(clienta);
+
+    // Las fábricas crean como el actor de sistema: una segunda persona en una clienta con tope 1.
+    const segunda = await crearEditora(clienta);
+    await payload.delete({ collection: "usuarios", id: duena.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+
+    expect(await existe(segunda)).toBe(true);
+    expect(await existe(duena)).toBe(false);
+  });
+
+  it("un borrado o una edición masiva sin transacción no se hace", async () => {
+    const clienta = await clientaConLugar();
+    const [una, otra] = [await crearDuena(clienta), await crearDuena(clienta)];
+    const dueno = await crearAdministradorAxs();
+    const where: Where = { id: { in: [una.id, otra.id] } };
+
+    // Sin transacción no hay qué revertir: la comprobación del final no podría deshacer el lote.
+    await debeRechazar(
+      payload.delete({ collection: "usuarios", where, disableTransaction: true, ...sinReglas(dueno) }),
+      Forbidden,
+    );
+    await debeRechazar(
+      payload.update({ collection: "usuarios", where, data: { perfiles: [] }, disableTransaction: true, ...sinReglas(dueno) }),
+      Forbidden,
+    );
+    expect(await existe(una)).toBe(true);
+    expect(accesoDe(await guardada(otra)).perfiles).toEqual([(await perfilDuena()).id]);
+  });
+});
