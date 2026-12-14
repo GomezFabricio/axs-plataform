@@ -128,7 +128,8 @@ export const Usuarios: CollectionConfig = {
       // El registro de cambios guarda cómo estaba la persona, después de todo lo que puede rechazar el cambio.
       recordarElAntesDeLaPersona,
     ],
-    // `registrarBorradoDePersona` escribe la entrada del borrado: va último, después de lo que puede rechazarlo.
+    // `registrarBorradoDePersona` lee lo que la persona tenía, para su entrada (se escribe al terminar la
+    // operación): va último, después de lo que puede rechazar el borrado.
     beforeDelete: [borrarSoloAQuienCabe, noDejarSinDuenos.borrado, registrarBorradoDePersona],
     // El registro de cambios va primero, dentro de la misma transacción (registroDeCambios.ts): ningún
     // hook anterior puede fallar entre el cambio y su entrada.

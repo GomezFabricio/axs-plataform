@@ -3,7 +3,16 @@ import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Perfil, Usuario } from "@/payload-types";
 import { ReglaIncumplida } from "@/permisos/errores";
-import { accesoDe, crearAdministradorAxs, crearPersona, obtenerPayloadDeTest, perfilDuenoDeAxs } from "../soporte/fabricas";
+import {
+  accesoDe,
+  crearAdministradorAxs,
+  crearClienta,
+  crearDuena,
+  crearPersona,
+  obtenerPayloadDeTest,
+  perfilDuena,
+  perfilDuenoDeAxs,
+} from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
@@ -184,6 +193,29 @@ describe("el último dueño de Axs", () => {
       expect(await mensajesDe(respuesta)).toContain(mensajeDeLaRegla());
       expect(sinReglas).toBeInstanceOf(ReglaIncumplida);
       expect(await existe(dueno)).toBe(true);
+    });
+
+    it("borrar a la última dueña de una clienta en lote se rechaza igual", async () => {
+      const clienta = await crearClienta();
+      const duena = await crearDuena(clienta);
+      const mensaje = `La clienta ${clienta.nombre} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`;
+
+      const respuesta = await pedir("DELETE", `/api/usuarios?where[id][equals]=${duena.id}&select[perfiles]=false`, { como: dueno });
+      const sinReglas = await errorDe(
+        payload.delete({
+          collection: "usuarios",
+          where: { id: { equals: duena.id } },
+          select: { perfiles: false },
+          overrideAccess: true,
+          user: comoUsuario(dueno),
+        }),
+      );
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(mensaje);
+      expect(sinReglas).toBeInstanceOf(ReglaIncumplida);
+      expect((sinReglas as Error).message).toBe(mensaje);
+      expect(await existe(duena)).toBe(true);
     });
 
     it("quitarle el perfil al último dueño en lote se rechaza igual y no deja entrada", async () => {

@@ -117,17 +117,33 @@ interface Quien {
 }
 
 /**
+ * El correo de quien operaba al empezar cada operación, leído de la base, por petición. Sirve para la
+ * entrada de una operación en la que quien opera se borra a sí misma: los documentos de un lote corren
+ * en paralelo y la entrada de otro documento puede escribirse después de que esa persona ya no existe.
+ */
+const AUTORES_AL_EMPEZAR = new WeakMap<PayloadRequest, { id: number; correo: string }>();
+
+/**
  * Quién opera. El actor de sistema es el sistema, nunca una persona: sin autor y con su correo fijo.
  * Sin ninguna persona (el alta del primer usuario) no hay autor y tampoco es el sistema. El correo de
  * una persona se lee de la base, no de lo que traiga `req.user`: quien llama a la API local puede
- * pasar cualquier objeto como `user`.
+ * pasar cualquier objeto como `user`. Si esa persona ya no está guardada porque se borró en esta misma
+ * operación, la entrada deja el autor vacío y conserva el correo que se leyó al empezarla, que es lo
+ * que la clave foránea dejaría después del borrado; si nunca estuvo, la clave foránea rechaza la
+ * entrada y la operación no se hace.
  */
 async function quienOpera(req: PayloadRequest): Promise<Quien> {
   const usuario: unknown = req.user;
   if (esActorDeSistema(usuario)) return { autor: null, porSistema: true, correo: ACTOR_DE_SISTEMA.email };
   if (typeof usuario === "object" && usuario !== null) {
     const { id } = usuario as Registro;
-    if (typeof id === "number") return { autor: id, porSistema: false, correo: await textoGuardado(req, "usuarios", id, "email") };
+    if (typeof id === "number") {
+      const correo = await textoGuardado(req, "usuarios", id, "email");
+      if (correo !== null) return { autor: id, porSistema: false, correo };
+      const alEmpezar = AUTORES_AL_EMPEZAR.get(req);
+      if (alEmpezar?.id === id) return { autor: null, porSistema: false, correo: alEmpezar.correo };
+      return { autor: id, porSistema: false, correo: null };
+    }
   }
   return { autor: null, porSistema: false, correo: null };
 }
@@ -151,58 +167,104 @@ function nombreDe(valor: unknown): string | null {
   return typeof nombre === "string" ? nombre : null;
 }
 
+/** Lo que se escribe en una entrada, ya con los textos copiados. */
+interface DatosDeLaEntrada {
+  accion: AccionDeRegistro;
+  perfil: number | null;
+  persona: number | null;
+  antes: unknown;
+  despues: unknown;
+  correoDeLaPersona: string | null;
+  nombreDelPerfil: string | null;
+}
+
+/**
+ * Escribe la entrada con `db.create` y la `req` de quien llama, en su transacción y sin hooks de
+ * colección ni `killTransaction` propio. Lee quién opera en este momento.
+ */
+async function escribirEntrada(req: PayloadRequest, datos: DatosDeLaEntrada): Promise<void> {
+  const quien = await quienOpera(req);
+  const ahora = new Date().toISOString();
+  await req.payload.db.create({
+    collection: "cambios-de-acceso",
+    data: {
+      accion: datos.accion,
+      autor: quien.autor,
+      porSistema: quien.porSistema,
+      perfil: datos.perfil,
+      persona: datos.persona,
+      antes: datos.antes ?? null,
+      despues: datos.despues ?? null,
+      correoDelAutor: quien.correo,
+      correoDeLaPersona: datos.correoDeLaPersona,
+      nombreDelPerfil: datos.nombreDelPerfil,
+      createdAt: ahora,
+      updatedAt: ahora,
+    },
+    req,
+    returning: false,
+  });
+}
+
 /**
  * Anota un cambio. `autor` es la persona que opera, o ninguno y `porSistema` con el actor de
  * sistema. Copia como texto el correo de quien opera, el de la persona y el nombre del perfil, leídos
  * ahora, porque las relaciones quedan vacías cuando se borra el documento al que apuntan. En
  * `perfilBorrado` la fila del perfil ya no existe: su nombre sale de `antes`. "Nada" (antes de crear,
- * después de borrar) se anota siempre como `null`. La entrada la escribe `db.create` con la `req` de
- * quien llama, en su transacción y sin hooks de colección ni `killTransaction` propio.
+ * después de borrar) se anota siempre como `null`.
  */
 export async function anotarCambio(
   req: PayloadRequest,
   entrada: { accion: AccionDeRegistro; perfil?: number; persona?: number; antes: unknown; despues: unknown },
 ): Promise<void> {
   await sinPerderEntradas(req, async () => {
-    const quien = await quienOpera(req);
     const correoDeLaPersona =
       entrada.persona === undefined ? null : await textoGuardado(req, "usuarios", entrada.persona, "email");
     let nombreDelPerfil: string | null = null;
     if (entrada.accion === "perfilBorrado") nombreDelPerfil = nombreDe(entrada.antes);
     else if (entrada.perfil !== undefined) nombreDelPerfil = await textoGuardado(req, "perfiles", entrada.perfil, "nombre");
-
-    const ahora = new Date().toISOString();
-    await req.payload.db.create({
-      collection: "cambios-de-acceso",
-      data: {
-        accion: entrada.accion,
-        autor: quien.autor,
-        porSistema: quien.porSistema,
-        perfil: entrada.perfil ?? null,
-        persona: entrada.persona ?? null,
-        antes: entrada.antes ?? null,
-        despues: entrada.despues ?? null,
-        correoDelAutor: quien.correo,
-        correoDeLaPersona,
-        nombreDelPerfil,
-        createdAt: ahora,
-        updatedAt: ahora,
-      },
-      req,
-      returning: false,
+    await escribirEntrada(req, {
+      accion: entrada.accion,
+      perfil: entrada.perfil ?? null,
+      persona: entrada.persona ?? null,
+      antes: entrada.antes,
+      despues: entrada.despues,
+      correoDeLaPersona,
+      nombreDelPerfil,
     });
   });
 }
 
 /**
- * Antes de cada alta, edición y borrado: borra la marca de las entradas perdidas. Si una operación
- * anterior de la misma petición falló antes de llegar a `afterOperation`, la marca quedaría y la
- * siguiente fallaría sin motivo.
+ * Las entradas de las personas que se borran, que se escriben al terminar la operación (ver
+ * `registrarBorradoDePersona`), por petición.
  */
-export const abrirElRegistro: CollectionBeforeOperationHook = ({ operation, req }) => {
-  if (operation === "create" || operation === "update" || operation === "delete") {
-    PETICIONES_CON_ENTRADAS_PERDIDAS.delete(req);
-  }
+const ENTRADAS_DE_BORRADOS_PENDIENTES = new WeakMap<PayloadRequest, DatosDeLaEntrada[]>();
+
+async function escribirLasEntradasPendientes(req: PayloadRequest): Promise<void> {
+  const pendientes = ENTRADAS_DE_BORRADOS_PENDIENTES.get(req);
+  ENTRADAS_DE_BORRADOS_PENDIENTES.delete(req);
+  if (!pendientes?.length) return;
+  await sinPerderEntradas(req, async () => {
+    for (const pendiente of pendientes) await escribirEntrada(req, pendiente);
+  });
+}
+
+/**
+ * Antes de cada alta, edición y borrado: borra la marca de las entradas perdidas y anota el correo de
+ * quien opera. Si una operación anterior de la misma petición falló antes de llegar a `afterOperation`,
+ * la marca quedaría y la siguiente fallaría sin motivo.
+ */
+export const abrirElRegistro: CollectionBeforeOperationHook = async ({ operation, req }) => {
+  if (operation !== "create" && operation !== "update" && operation !== "delete") return;
+  PETICIONES_CON_ENTRADAS_PERDIDAS.delete(req);
+  AUTORES_AL_EMPEZAR.delete(req);
+  ENTRADAS_DE_BORRADOS_PENDIENTES.delete(req);
+  const usuario: unknown = req.user;
+  const id = typeof usuario === "object" && usuario !== null && !esActorDeSistema(usuario) ? (usuario as Registro)["id"] : undefined;
+  if (typeof id !== "number") return;
+  const correo = await textoGuardado(req, "usuarios", id, "email");
+  if (correo !== null) AUTORES_AL_EMPEZAR.set(req, { id, correo });
 };
 
 /**
@@ -223,10 +285,12 @@ export function rechazarLoteSinTransaccion(plural: string): CollectionBeforeOper
 /**
  * Al terminar la operación, antes de confirmar: si alguna entrada no se pudo escribir, la operación
  * entera se rechaza y se deshace. Hace falta en los lotes, donde el error de un documento no
- * revierte la transacción. Va primero entre los `afterOperation`: si lo que viene después rechaza la
- * operación, esta marca ya está limpia.
+ * revierte la transacción. Antes escribe las entradas de las personas borradas, que esperan a que todos
+ * los documentos de la operación hayan pasado. Va primero entre los `afterOperation`: si lo que viene
+ * después rechaza la operación, esta marca ya está limpia.
  */
-export const comprobarQueSeAnoto: CollectionAfterOperationHook = ({ req, result }) => {
+export const comprobarQueSeAnoto: CollectionAfterOperationHook = async ({ req, result }) => {
+  await escribirLasEntradasPendientes(req);
   if (PETICIONES_CON_ENTRADAS_PERDIDAS.delete(req)) {
     throw new ReglaIncumplida("No se pudo anotar el cambio en el registro: no se hizo.");
   }
@@ -446,32 +510,29 @@ export const registrarCambioDePersona: CollectionAfterChangeHook = ({ doc, opera
 /**
  * Borrar una persona: una entrada `perfilesDePersona` si tenía perfiles y una `alcanceDePersona` si
  * tenía alcance `todas` o alguna clienta, con lo que tenía y `null` después. Quien no tenía nada no
- * deja entrada. Se escribe en `beforeDelete`, con la persona todavía guardada: así `autor` y `persona`
- * apuntan a filas que existen, aun cuando quien borra es la misma persona, y la clave foránea los deja
- * vacíos al borrarla (`ON DELETE set null`). Va último entre los `beforeDelete`: después de las reglas
- * que pueden rechazar el borrado.
+ * deja entrada. Lo que tenía se lee de la base acá, con la persona todavía guardada, y las entradas se
+ * escriben al terminar la operación (`comprobarQueSeAnoto`): los documentos de un lote corren en
+ * paralelo y quien lo pidió puede ser una de las personas que se borran, de modo que, escritas antes,
+ * la entrada de otro documento podría llegar a la base después de que su autora ya no existe y la clave
+ * foránea rechazaría el lote entero. Al terminar, quien opera existe o no, sin carreras: si no existe,
+ * la entrada deja `autor` vacío y conserva su correo. `persona` va vacío (ya no existe), con su correo
+ * como texto: es lo que la clave foránea dejaría de todos modos. Va último entre los `beforeDelete`:
+ * después de las reglas que pueden rechazar el borrado.
  */
 export const registrarBorradoDePersona: CollectionBeforeDeleteHook = ({ id, req }) =>
   sinPerderEntradas(req, async () => {
     const acceso = await accesoGuardado(req, id);
     if (!acceso) return;
-    const persona = Number(id);
+    const correoDeLaPersona = await textoGuardado(req, "usuarios", Number(id), "email");
+    const pendientes = ENTRADAS_DE_BORRADOS_PENDIENTES.get(req) ?? [];
+    const base = { perfil: null, persona: null, despues: null, correoDeLaPersona, nombreDelPerfil: null };
     if (acceso.perfiles.length > 0) {
-      await anotarCambio(req, {
-        accion: "perfilesDePersona",
-        persona,
-        antes: { perfiles: acceso.perfiles },
-        despues: null,
-      });
+      pendientes.push({ ...base, accion: "perfilesDePersona", antes: { perfiles: acceso.perfiles } });
     }
     if (tieneAlcance(acceso)) {
-      await anotarCambio(req, {
-        accion: "alcanceDePersona",
-        persona,
-        antes: { alcance: acceso.alcance, clientas: acceso.clientas },
-        despues: null,
-      });
+      pendientes.push({ ...base, accion: "alcanceDePersona", antes: { alcance: acceso.alcance, clientas: acceso.clientas } });
     }
+    ENTRADAS_DE_BORRADOS_PENDIENTES.set(req, pendientes);
   });
 
 /* ------------------------------------------------------------------------------------------------

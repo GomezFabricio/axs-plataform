@@ -825,6 +825,11 @@ Decidido tras la segunda revisión de la tarea 7:
   - Con `disableTransaction: true` en un cambio de una sola persona (solo la API local), la entrada se
     escribe igual, pero si falla no hay nada que deshaga el cambio ya hecho. Un lote sin transacción ya
     lo rechaza `prepararLaOperacion` para quien no es el actor de sistema.
+  - El caso contrario (una entrada que queda de un borrado que falló) no existe desde el cierre de la
+    tarea 8: ninguna entrada de borrado se escribe antes de borrar. Lo de antes se lee y se guarda en
+    `beforeDelete`; la de perfiles y clientas se escribe en `afterDelete` y la de personas al terminar la
+    operación. Con `disableTransaction: true` en un borrado por id (solo la API local), si el borrado
+    falla no se escribe nada; el único riesgo es el de arriba: el borrado hecho y la entrada que falla.
 
 ## Tras la revisión de la tarea 8 (2026-12-14)
 
@@ -857,9 +862,16 @@ Decidido tras la segunda revisión de la tarea 7:
   ni migración: al borrar a una persona se escribe una entrada `perfilesDePersona` (si tenía perfiles) y
   una `alcanceDePersona` (si tenía alcance `todas` o alguna clienta) con lo que tenía en `antes` y `null`
   en `despues`, el correo de la persona como texto y el autor. Quien no tenía nada no deja entrada. Se
-  leen de la base y se escriben en `beforeDelete` (último de la lista, después de lo que puede rechazar
-  el borrado), con la persona todavía guardada: así `autor` y `persona` apuntan a filas que existen, aun
-  cuando quien borra es la misma persona, y la clave foránea los deja vacíos al borrarla. En lote también.
+  leen de la base en `beforeDelete` (último de la lista, después de lo que puede rechazar el borrado) y las
+  entradas se escriben al terminar la operación (`comprobarQueSeAnoto`, en `afterOperation`), dentro de
+  la misma transacción. En lote también. Esperar al final es por quien borra: los documentos de un lote
+  corren en paralelo, y si quien lo pide es una de las personas que se borran, la entrada de otro
+  documento podía llegar a la base después de que su autora ya no existe y la clave foránea de `autor`
+  rechazaba el lote entero (se reprodujo: 500 y nada borrado). Al terminar no hay carreras: si quien
+  opera ya no existe, la entrada deja `autor` vacío y conserva su correo, leído de la base al empezar la
+  operación; si nunca existió, la clave foránea rechaza la entrada y la operación no se hace. `persona`
+  va vacío desde el principio (ya no existe), con su correo como texto: es lo que la clave foránea
+  dejaría de todos modos.
 - **La regla 4 y el `select` (`reglasDeDuenos.ts`, con permiso para este punto solo).** Se corrió lo que
   pedía la revisión: `PATCH` a un dueño con `?select[perfiles]=false`. `comprobarDuenosDespues.cambio`
   lee el `doc` y cuenta una pérdida que no existe, pero no hay rechazo falso: el recuento del final lee
@@ -891,3 +903,8 @@ Decidido tras la segunda revisión de la tarea 7:
 - **Una advertencia de `pg` en un test:** con una falla real de la base, `pg`
   avisa una vez por proceso que encola consultas de los documentos de un lote en la misma conexión. Es de
   cómo Payload corre los lotes; el test lo silencia solo para esa falla.
+- **Cobertura agregada al cierre de la tarea 8:** un borrado que se rechaza al terminar la operación (el
+  recuento de dueños) no deja ninguna entrada, ni las de las personas que no se borraron
+  (`registro-de-cambios.test.ts`); y borrar en lote a la última dueña de una clienta con
+  `?select[perfiles]=false` se rechaza y la persona sigue existiendo, igual que con el último dueño de Axs
+  (`ultimo-dueno.test.ts`).

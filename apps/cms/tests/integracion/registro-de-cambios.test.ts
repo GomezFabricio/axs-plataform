@@ -26,6 +26,7 @@ import {
   crearPerfil,
   crearPersona,
   obtenerPayloadDeTest,
+  perfilDuenoDeAxs,
   perfilEditora,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
@@ -883,6 +884,63 @@ describe("registro de cambios", () => {
       expect(entradas.map((entrada) => entrada.accion).sort()).toEqual(["alcanceDePersona", "perfilesDePersona"]);
       expect(entradas.every((entrada) => (entrada.autor ?? null) === null && (entrada.persona ?? null) === null)).toBe(true);
       expect(otroDueno.id).not.toBe(dueno.id);
+    });
+
+    it("un borrado en lote que incluye a quien lo pide anota a la otra persona con el autor ya borrado", async () => {
+      const [dueno, otroDueno] = [await crearAdministradorAxs(), await crearAdministradorAxs()];
+      const clienta = await crearClienta();
+      const otra = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilDeClienta()] });
+      // Los documentos de un lote corren en paralelo: la entrada de la otra persona llega después de
+      // que quien lo pide ya se borró a sí misma, que es el orden que rompería la clave foránea del autor.
+      const original = payload.db.create.bind(payload.db);
+      vi.spyOn(payload.db, "create").mockImplementation(async (opciones) => {
+        if (opciones.collection === "cambios-de-acceso" && (opciones.data as unknown as Entrada).correoDeLaPersona === otra.email) {
+          await new Promise((resolver) => setTimeout(resolver, 300));
+        }
+        return original(opciones);
+      });
+
+      const respuesta = await pedir("DELETE", `/api/usuarios?where[id][in]=${dueno.id},${otra.id}`, { como: dueno });
+      vi.restoreAllMocks();
+
+      expect(respuesta.status).toBe(200);
+      const deLaOtra = await entradasDe({
+        and: [{ correoDeLaPersona: { equals: otra.email } }, { correoDelAutor: { equals: dueno.email } }],
+      });
+      expect(deLaOtra.map((entrada) => entrada.accion).sort()).toEqual(["alcanceDePersona", "perfilesDePersona"]);
+      expect(deLaOtra.every((entrada) => (entrada.autor ?? null) === null)).toBe(true);
+      expect(otroDueno.id).not.toBe(dueno.id);
+    });
+
+    it("un borrado que se rechaza al terminar la operación no deja entradas", async () => {
+      const [dueno, otro] = await Promise.all([crearAdministradorAxs(), crearAdministradorAxs()]);
+      // Quien pide el borrado dice ser dueño de Axs y existe, pero no está entre los que se borran.
+      const quienPide = comoUsuario({ ...(await crearPersona({ tipo: "axs", alcance: "todas" })), perfiles: [await perfilDuenoDeAxs()] });
+      const previas = await entradasDe({ correoDeLaPersona: { in: [dueno.email, otro.email] } });
+      // Todos los dueños de Axs de la base juntos: al terminar no quedaría ninguno.
+      const { docs: duenos } = await payload.find({
+        collection: "usuarios",
+        where: { perfiles: { in: [(await perfilDuenoDeAxs()).id] } },
+        depth: 0,
+        pagination: false,
+        overrideAccess: true,
+      });
+      const entradasDeLosDuenos = () =>
+        entradasDe({ correoDeLaPersona: { in: duenos.map((persona) => persona.email) } });
+      const antes = await entradasDeLosDuenos();
+
+      await expect(
+        payload.delete({
+          collection: "usuarios",
+          where: { id: { in: duenos.map((persona) => persona.id) } },
+          overrideAccess: true,
+          user: quienPide,
+        }),
+      ).rejects.toThrow("Tiene que quedar al menos una persona con el perfil");
+
+      expect(await entradasDeLosDuenos()).toEqual(antes);
+      expect(await entradasDe({ correoDeLaPersona: { in: [dueno.email, otro.email] } })).toEqual(previas);
+      expect((await payload.count({ collection: "usuarios", where: { id: { in: duenos.map((p) => p.id) } }, overrideAccess: true })).totalDocs).toBe(duenos.length);
     });
 
     it("una entrada que no se pudo escribir deja a la persona en su lugar", async () => {
