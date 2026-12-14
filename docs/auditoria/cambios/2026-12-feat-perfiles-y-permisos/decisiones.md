@@ -750,24 +750,15 @@ Decidido tras la segunda revisión de la tarea 7:
 
 ## DP13: lo que fija la tarea 8, el registro de cambios (2026-12-14)
 
-- **Escribir como el sistema dentro de una petición** es `peticionComoSistema(req)`
-  (`permisos/actorDeSistema.ts`). Es `isolateObjectProperty(req, ["user", "file", "context"])` con
-  `user` puesto en el actor de sistema solo en la derivada. Comprobado en Payload 3.93.0:
-  `createLocalReq` le asigna el `user` a la `req` que recibe (`utilities/createLocalReq.js:91`); el
-  `Proxy` guarda `user` en un objeto aparte y lo demás lo lee y lo escribe en la original
-  (`utilities/isolateObjectProperty.js:3-38`), así que la transacción es la misma:
-  `initTransaction` ve el `transactionID` y no abre otra (`utilities/initTransaction.js:11-14`). Se
-  aíslan además `file` (la API local de crear lo pone en la `req`, `collections/operations/local/create.js:13`)
-  y `context` (se reemplaza por una copia, `createLocalReq.js:86`): sin eso, escribir una entrada le
-  cambiaría a la petición de quien llama lo que leen otros hooks. Lo fijan cuatro tests
-  (`registro-de-cambios.test.ts`): `req.user` sigue siendo la persona, `file` y `context` quedan
-  intactos, y la escritura se confirma o se deshace con la transacción de quien llama.
-- **La entrada va en la misma transacción que el cambio.** Se escribe en `afterChange` y `afterDelete`.
+- **(Reemplazado tras la revisión de la tarea 8, ver "Tras la revisión de la tarea 8" más abajo.)** La
+  primera versión escribía la entrada con la API local y una petición derivada (`peticionComoSistema`).
+  Se quitó: ver más abajo por qué.
+- **La entrada va en la misma transacción que el cambio.** Se escribe en los hooks de cada operación.
   Como en un lote el error de un documento no deshace la transacción, una entrada que no se pudo
-  escribir marca la petición y `comprobarQueSeAnoto` (`afterOperation` de `perfiles` y de `usuarios`)
-  rechaza la operación entera. Lo fijan tests con la escritura de la entrada rota a propósito, por
-  `usuarios` y por `perfiles` (edición y borrado en lote), y uno con el rechazo del tope en lote: las
-  entradas de las personas ya procesadas desaparecen con la operación.
+  escribir marca la petición y `comprobarQueSeAnoto` (`afterOperation` de `perfiles`, `usuarios` y
+  `clientas`) rechaza la operación entera. Lo fijan tests con la escritura de la entrada rota a propósito
+  y con una falla real de la base (ver más abajo), y uno con el rechazo del tope en lote: las entradas
+  de las personas ya procesadas desaparecen con la operación.
 - **Borrar un perfil se lleva sus vínculos con las personas sin hooks de `usuarios`.** Quiénes lo
   tenían se lee en `beforeDelete` (después de las reglas que pueden rechazar el borrado) y se guarda en
   `antes.personas` (`id` y correo) de la entrada `perfilBorrado`, que se escribe en `afterDelete`. Se
@@ -782,9 +773,9 @@ Decidido tras la segunda revisión de la tarea 7:
   plan no lo dice (solo habla de los perfiles); se anota porque dar acceso al crear es dar acceso.
 - **Quién.** El actor de sistema se anota `porSistema: true`, sin `autor` y con
   `correoDelAutor: ACTOR_DE_SISTEMA.email`: nunca como una persona. Sin ninguna persona (el alta del
-  primer usuario) no hay autor y tampoco es del sistema. El correo del autor sale de `req.user`; el de
-  la persona y el nombre del perfil se leen de la base (sin hooks, dentro de la transacción) al
-  escribir, y el del perfil borrado sale de `antes`.
+  primer usuario) no hay autor y tampoco es del sistema. El correo del autor, el de la persona y el
+  nombre del perfil se leen de la base (sin hooks, dentro de la transacción) al escribir, y el del
+  perfil borrado sale de `antes`.
 - **El registro no se edita ni se borra, sin exentos.** `beforeChange` (`operation === "update"`) y
   `beforeDelete` rechazan con `PermisoDenegado` también al actor de sistema y con `overrideAccess`. Es
   la segunda barrera de `update` y `delete`; la primera es `() => false`, y cada una tiene su test. Lo
@@ -815,7 +806,7 @@ Decidido tras la segunda revisión de la tarea 7:
   solo en `create`) rechaza con `PermisoDenegado` toda creación cuyo `user` no sea el actor de sistema,
   reconocido por referencia. Con `overrideAccess: true` la regla de acceso no corre: sin este hook, la
   API local escribiría una entrada falsa que atribuya un cambio a otra persona. Las entradas del código
-  pasan porque `peticionComoSistema` lleva al actor como `user`.
+  no pasan por ese hook: se escriben con `db.create`, que no corre hooks de colección.
 - **Otros caminos que cambian perfiles, alcance o clientas de una persona sin hooks de `usuarios`**
   (revisión de la tarea 8): fuera de las dos cascadas de arriba (perfil y clienta), no hay ninguna
   escritura directa a la base en `src` (ninguna llamada a `payload.db.*` ni SQL fuera de las
@@ -834,3 +825,69 @@ Decidido tras la segunda revisión de la tarea 7:
   - Con `disableTransaction: true` en un cambio de una sola persona (solo la API local), la entrada se
     escribe igual, pero si falla no hay nada que deshaga el cambio ya hecho. Un lote sin transacción ya
     lo rechaza `prepararLaOperacion` para quien no es el actor de sistema.
+
+## Tras la revisión de la tarea 8 (2026-12-14)
+
+- **Lo que se anota sale de la base, nunca del `doc` del hook.** El `doc` de `afterChange` y de
+  `afterDelete` lo da forma el `select` de quien llama (`?select[perfiles]=false` en POST, PATCH y
+  DELETE: `collections/endpoints/create.js:9`, `updateByID.js:8`, `deleteByID.js:8`). Se comprobó con
+  seis pedidos HTTP antes de arreglarlo: crear una persona con `select` sin sus perfiles, alcance ni
+  clientas no dejaba entrada; cambiar perfiles o clientas con ese `select` no dejaba entrada, o dejaba
+  `perfiles: []`; crear o editar un perfil sin `permisos` anotaba `permisos: []`; borrar un perfil sin
+  `nombre` ni `tipo` anotaba un nombre y un tipo vacíos. Ahora el después se lee con
+  `req.payload.db.findOne` en `afterChange`, y el antes también de la base: en `beforeChange` (personas y
+  perfiles) y en `beforeDelete` (perfil con sus titulares, clienta con los suyos), guardado en un `WeakMap`
+  por petición. Hay un test por cada pedido. `previousDoc` y `originalDoc` no los da forma el `select` y
+  se usan solo para el id.
+- **La entrada se escribe con `req.payload.db.create`, no con la API local anidada.** `createOperation`
+  hace `killTransaction(args.req)` ante cualquier error (`create.js:435`): con una petición derivada que
+  comparte `transactionID`, una falla real de la base deshacía la transacción de quien llama y le borraba
+  el id. En un lote los demás documentos seguían sin transacción y sus entradas se confirmaban solas:
+  una entrada sobrevivía a un cambio deshecho. Se reprodujo con un test de dos documentos donde la base
+  rechaza la entrada de uno (una clave foránea inexistente, dentro de la llamada) y la del otro llega
+  después. `db.create` es lo mismo que llama `createOperation` al guardar (`create.js:291`), sin
+  `killTransaction`: un error de la base deja la transacción abortada y nada se confirma. La fila
+  guardada es idéntica (misma forma en cada columna: se comparó con la que escribe la API local, con
+  `createdAt` y `updatedAt` puestos a mano); `db.create` no corre hooks de colección, así que
+  `soloElSistemaEscribe` solo guarda a la API local. Con eso `peticionComoSistema` ya no hace falta y se
+  quitó: exportada, era una manera general de actuar como el sistema.
+- **Decisión delegada, a revisar por Fabricio: borrar una persona se anota.** La especificación nombra
+  tres casos y este no es uno; se decide porque una persona que desaparece del sistema es el mayor
+  cambio de acceso que hay y el registro existe para decir quién lo hizo. Sin valores nuevos de `accion`
+  ni migración: al borrar a una persona se escribe una entrada `perfilesDePersona` (si tenía perfiles) y
+  una `alcanceDePersona` (si tenía alcance `todas` o alguna clienta) con lo que tenía en `antes` y `null`
+  en `despues`, el correo de la persona como texto y el autor. Quien no tenía nada no deja entrada. Se
+  leen de la base y se escriben en `beforeDelete` (último de la lista, después de lo que puede rechazar
+  el borrado), con la persona todavía guardada: así `autor` y `persona` apuntan a filas que existen, aun
+  cuando quien borra es la misma persona, y la clave foránea los deja vacíos al borrarla. En lote también.
+- **La regla 4 y el `select` (`reglasDeDuenos.ts`, con permiso para este punto solo).** Se corrió lo que
+  pedía la revisión: `PATCH` a un dueño con `?select[perfiles]=false`. `comprobarDuenosDespues.cambio`
+  lee el `doc` y cuenta una pérdida que no existe, pero no hay rechazo falso: el recuento del final lee
+  la base y encuentra al dueño. Se dejó como estaba; el test (`ultimo-dueno.test.ts`) fija que el pedido
+  se acepta. En cambio `comprobarDuenosDespues.borrado` leía el `doc` del borrado y **fallaba abierto**:
+  con ese `select` un borrado en lote del último dueño no contaba como pérdida, el recuento del final no
+  se disparaba y el dueño se borraba (200 en lugar de 400; se comprobó antes de arreglarlo). Ahora la
+  persona de un borrado se lee de la base en `beforeDelete` (en `noDejarSinDuenos.borrado`, que antes
+  cortaba en un lote antes de leerla) y se pasa al hook de después. Quitarle el perfil al último dueño en
+  lote con el mismo `select` se rechaza igual, y no deja entrada.
+- **Orden.** El hook del registro va primero entre los `afterChange` y `afterDelete` de personas,
+  perfiles y clientas: ningún hook anterior puede fallar entre el cambio y su entrada. En
+  `afterOperation`, `comprobarQueSeAnoto` va antes del recuento de dueños y tope, así limpia su marca
+  aunque esa comprobación rechace. El `beforeOperation` de personas suma `abrirElRegistro` antes del
+  reconocedor de recuperar la clave, que sigue último (lo fija su test). Tests: `el orden de los hooks`.
+- **La marca de entradas perdidas se limpia al empezar cada alta, edición y borrado** (`abrirElRegistro`,
+  en las tres colecciones): si una operación falla antes de `afterOperation`, no queda marcada la
+  siguiente operación de la misma petición.
+- **Una edición o un borrado en lote sin transacción** (`disableTransaction: true`) se rechaza también en
+  perfiles y clientas, como en las personas, salvo para el actor de sistema.
+- **El correo del autor se lee de la base**, como el de la persona: quien llama a la API local no puede
+  pasar cualquier correo en `user`.
+- **"Nada" se anota siempre como `null`**: el antes de un alta (`perfilCreado`, el alta de una persona) y
+  el después de un borrado. Una persona que sigue existiendo sin perfiles se anota como `{ perfiles: [] }`:
+  eso no es "nada", es una lista vacía.
+- **Cobertura:** el primer registro por `/api/usuarios/first-register` deja sus entradas (sin autor y sin
+  ser del sistema; `primer-registro.test.ts`), y un cambio que se escribe y se rechaza al final (el
+  recuento del último dueño) no deja su entrada (`ultimo-dueno.test.ts`).
+- **Una advertencia de `pg` en un test:** con una falla real de la base, `pg`
+  avisa una vez por proceso que encola consultas de los documentos de un lote en la misma conexión. Es de
+  cómo Payload corre los lotes; el test lo silencia solo para esa falla.

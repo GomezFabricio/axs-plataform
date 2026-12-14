@@ -8,10 +8,13 @@ import {
   soloPermisosDelTipo,
 } from "./reglasDePerfiles";
 import {
+  abrirElRegistro,
   comprobarQueSeAnoto,
-  recordarTitularesDelPerfil,
+  recordarElAntesDelPerfil,
+  recordarElPerfilBorrado,
   registrarBorradoDePerfil,
   registrarCambioDePerfil,
+  rechazarLoteSinTransaccion,
 } from "./registroDeCambios";
 
 /** Acceso de campo cerrado a toda petición: el campo lo escribe solo el código, con `overrideAccess`. */
@@ -54,10 +57,12 @@ export const Perfiles: CollectionConfig = {
     delete: regla("perfiles.borrar", { sinProtegidos: true }),
   },
   hooks: {
+    beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varios perfiles")],
     beforeValidate: [completarPermisosDelPerfil],
-    beforeChange: [soloPermisosDelTipo, protegerPerfilesDuenos.cambio, quienCambiaPerfiles.cambio],
-    // `recordarTitularesDelPerfil` va después de las reglas que pueden rechazar el borrado.
-    beforeDelete: [protegerPerfilesDuenos.borrado, quienCambiaPerfiles.borrado, recordarTitularesDelPerfil],
+    // `recordarElAntesDelPerfil` va después de las reglas que pueden rechazar el cambio.
+    beforeChange: [soloPermisosDelTipo, protegerPerfilesDuenos.cambio, quienCambiaPerfiles.cambio, recordarElAntesDelPerfil],
+    // `recordarElPerfilBorrado` va después de las reglas que pueden rechazar el borrado.
+    beforeDelete: [protegerPerfilesDuenos.borrado, quienCambiaPerfiles.borrado, recordarElPerfilBorrado],
     // El registro de cambios se escribe dentro de la transacción de la operación (registroDeCambios.ts).
     afterChange: [registrarCambioDePerfil],
     afterDelete: [registrarBorradoDePerfil],

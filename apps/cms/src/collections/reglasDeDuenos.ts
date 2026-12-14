@@ -56,6 +56,24 @@ export function anotarAltasDelLote(req: PayloadRequest, clientas: readonly numbe
   return true;
 }
 
+/**
+ * La persona como está guardada, leída sin hooks y dentro de la transacción de `req`; `null` si no
+ * existe. Con ella se sabe quién era una persona que se borra: el `doc` que recibe `afterDelete` lo da
+ * forma el `select` de quien llama (`?select[perfiles]=false`) y le saca campos guardados.
+ */
+async function personaGuardada(req: PayloadRequest, id: number | string): Promise<Persona | null> {
+  const fila = await req.payload.db.findOne<Registro & { id: number }>({
+    collection: "usuarios",
+    where: { id: { equals: Number(id) } },
+    select: { tipo: true, alcance: true, perfiles: true, clientas: true },
+    req,
+  });
+  return fila ? personaDe(req, fila) : null;
+}
+
+/** Las personas que se están borrando, como estaban antes de borrarlas, por petición y por id. */
+const PERSONAS_ANTES_DE_BORRAR = new WeakMap<PayloadRequest, Map<string, Persona | null>>();
+
 /** El perfil dueño de esa clave, como lo guarda la base; `undefined` si no existe (una base de `push`). */
 async function perfilDuenoGuardado(
   req: PayloadRequest,
@@ -158,9 +176,12 @@ export const noDejarSinDuenos: { cambio: CollectionBeforeChangeHook; borrado: Co
   },
   borrado: async ({ id, req }) => {
     if (esActorDeSistema(req.user)) return;
+    const antes = await personaGuardada(req, id);
+    // `comprobarDuenosDespues.borrado` la necesita aunque sea un lote: después de borrar ya no está.
+    const deLaPeticion = PERSONAS_ANTES_DE_BORRAR.get(req) ?? new Map<string, Persona | null>();
+    deLaPeticion.set(String(id), antes);
+    PERSONAS_ANTES_DE_BORRAR.set(req, deLaPeticion);
     if (OPERACIONES.get(req)?.enLote) return;
-    const documento = await req.payload.findByID({ collection: "usuarios", id, depth: 0, overrideAccess: true, req });
-    const antes = await personaDe(req, documento);
     if (!antes) return;
     const falta = await faltaDeDuenos(req, perdidasDeDuenos(antes, null), antes.id);
     if (falta) throw new ReglaIncumplida(falta.mensaje);
@@ -187,10 +208,12 @@ export const comprobarDuenosDespues: { cambio: CollectionAfterChangeHook; borrad
     if (operacion && antes) anotarPerdidas(operacion, perdidasDeDuenos(antes, await personaDe(req, doc)));
     return doc;
   },
-  borrado: async ({ doc, req }) => {
+  borrado: async ({ doc, id, req }) => {
     if (esActorDeSistema(req.user)) return doc;
     const operacion = OPERACIONES.get(req);
-    const antes = operacion ? await personaDe(req, doc) : null;
+    const deLaPeticion = PERSONAS_ANTES_DE_BORRAR.get(req);
+    const antes = deLaPeticion?.get(String(id)) ?? null;
+    deLaPeticion?.delete(String(id));
     if (operacion && antes) anotarPerdidas(operacion, perdidasDeDuenos(antes, null));
     return doc;
   },

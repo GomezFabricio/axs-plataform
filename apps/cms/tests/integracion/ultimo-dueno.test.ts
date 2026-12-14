@@ -149,6 +149,71 @@ describe("el último dueño de Axs", () => {
     expect(accesoDe(await guardada(dueno))).toEqual(antes);
   });
 
+  describe("sin pedir los perfiles en la respuesta (`select`)", () => {
+    // Payload aplica el `select` de quien llama al documento que reciben `afterChange` y `afterDelete`:
+    // la regla 4 mira lo guardado, no ese documento.
+    it("un cambio que no toca el acceso del último dueño no se rechaza", async () => {
+      const antes = accesoDe(await guardada(dueno));
+      const nuevo = `ultimo-dueno-${Date.now()}@prueba.test`;
+
+      const respuesta = await pedir("PATCH", `/api/usuarios/${dueno.id}?select[perfiles]=false`, {
+        como: dueno,
+        json: { email: nuevo },
+      });
+
+      expect(respuesta.status).toBe(200);
+      expect((await guardada(dueno)).email).toBe(nuevo);
+      expect(accesoDe(await guardada(dueno))).toEqual(antes);
+      // Se deja como estaba: los demás tests inician sesión con el correo de la fábrica.
+      await payload.update({ collection: "usuarios", id: dueno.id, data: { email: dueno.email }, overrideAccess: true, user: duenoQueNoEstaEnLaBase() });
+    });
+
+    it("borrar al último dueño en lote se rechaza igual", async () => {
+      const respuesta = await pedir("DELETE", `/api/usuarios?where[id][equals]=${dueno.id}&select[perfiles]=false`, { como: dueno });
+      const sinReglas = await errorDe(
+        payload.delete({
+          collection: "usuarios",
+          where: { id: { equals: dueno.id } },
+          select: { perfiles: false },
+          overrideAccess: true,
+          user: comoUsuario(dueno),
+        }),
+      );
+
+      expect(respuesta.status).toBe(400);
+      expect(await mensajesDe(respuesta)).toContain(mensajeDeLaRegla());
+      expect(sinReglas).toBeInstanceOf(ReglaIncumplida);
+      expect(await existe(dueno)).toBe(true);
+    });
+
+    it("quitarle el perfil al último dueño en lote se rechaza igual y no deja entrada", async () => {
+      const antes = accesoDe(await guardada(dueno));
+      const entradas = async () =>
+        (await payload.find({ collection: "cambios-de-acceso", where: { persona: { equals: dueno.id } }, depth: 0, overrideAccess: true, pagination: false })).docs;
+      const previas = await entradas();
+
+      // Quien opera dice ser dueño de Axs pero no lo es en la base, y existe: la entrada lo puede nombrar.
+      const quienDiceSerDueno = comoUsuario({ ...(await crearPersona({ tipo: "axs", alcance: "todas" })), perfiles: [perfil] });
+
+      const error = await errorDe(
+        payload.update({
+          collection: "usuarios",
+          where: { id: { equals: dueno.id } },
+          data: { perfiles: [] },
+          select: { perfiles: false },
+          overrideAccess: true,
+          user: quienDiceSerDueno,
+        }),
+      );
+
+      expect(error).toBeInstanceOf(ReglaIncumplida);
+      expect((error as Error).message).toBe(mensajeDeLaRegla());
+      expect(accesoDe(await guardada(dueno))).toEqual(antes);
+      // El cambio se escribió y se rechazó al terminar la operación: su entrada se fue con él.
+      expect(await entradas()).toEqual(previas);
+    });
+  });
+
   it("con un segundo dueño, el segundo sí le quita el perfil al primero", async () => {
     const segundo = await crearPersona({ tipo: "axs", alcance: "todas" });
 

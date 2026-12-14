@@ -38,4 +38,35 @@ describe("primer registro", () => {
     });
     expect(alta.status).toBe(201);
   });
+
+  it("el primer registro deja las entradas de sus perfiles y su alcance, sin autor y sin ser del sistema", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const correo = "primera-persona@prueba.test";
+    const { docs } = await payload.find({
+      collection: "usuarios",
+      where: { email: { equals: correo } },
+      depth: 0,
+      overrideAccess: true,
+    });
+    const persona = docs[0];
+    expect(persona, "el test anterior crea a la primera persona").toBeDefined();
+
+    const { docs: entradas } = await payload.find({
+      collection: "cambios-de-acceso",
+      where: { persona: { equals: persona!.id } },
+      sort: "id",
+      depth: 0,
+      overrideAccess: true,
+    });
+
+    expect(entradas.map((entrada) => entrada.accion)).toEqual(["perfilesDePersona", "alcanceDePersona"]);
+    expect(entradas[0]).toMatchObject({ antes: null, despues: { perfiles: [(await perfilDuenoDeAxs()).id] } });
+    expect(entradas[1]).toMatchObject({ antes: null, despues: { alcance: "todas", clientas: [] } });
+    for (const entrada of entradas) {
+      expect(entrada.autor ?? null).toBeNull();
+      expect(entrada.porSistema).toBeFalsy();
+      expect(entrada.correoDelAutor ?? null).toBeNull();
+      expect(entrada.correoDeLaPersona).toBe(correo);
+    }
+  });
 });

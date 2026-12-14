@@ -15,7 +15,13 @@ import {
   respetarElTope,
   validarCombinacion,
 } from "./reglasDePersonas";
-import { comprobarQueSeAnoto, registrarCambioDePersona } from "./registroDeCambios";
+import {
+  abrirElRegistro,
+  comprobarQueSeAnoto,
+  recordarElAntesDeLaPersona,
+  registrarBorradoDePersona,
+  registrarCambioDePersona,
+} from "./registroDeCambios";
 
 /**
  * Las personas del panel (colección de autenticación de Payload). Cada una es de Axs o de una
@@ -110,7 +116,7 @@ export const Usuarios: CollectionConfig = {
     // (collections/operations/utilities/buildBeforeOperation.js:11-18). Un hook después de ella
     // vería en `req` la petición de quien llamó y la derivada solo en `args.req`. Lo fija un test
     // de tests/integracion/personas.test.ts.
-    beforeOperation: [desbloquearSoloAQuienCabe, prepararLaOperacion, reconocerPedidoDeRecuperarLaClave],
+    beforeOperation: [desbloquearSoloAQuienCabe, prepararLaOperacion, abrirElRegistro, reconocerPedidoDeRecuperarLaClave],
     beforeChange: [
       defenderElAlta,
       administrarSoloAQuienCabe,
@@ -119,15 +125,19 @@ export const Usuarios: CollectionConfig = {
       validarCombinacion,
       respetarElTope,
       noDejarSinDuenos.cambio,
+      // El registro de cambios guarda cómo estaba la persona, después de todo lo que puede rechazar el cambio.
+      recordarElAntesDeLaPersona,
     ],
-    beforeDelete: [borrarSoloAQuienCabe, noDejarSinDuenos.borrado],
-    // El registro de cambios se escribe después de las comprobaciones de los dueños, dentro de la
-    // misma transacción (registroDeCambios.ts).
-    afterChange: [comprobarDuenosDespues.cambio, registrarCambioDePersona],
+    // `registrarBorradoDePersona` escribe la entrada del borrado: va último, después de lo que puede rechazarlo.
+    beforeDelete: [borrarSoloAQuienCabe, noDejarSinDuenos.borrado, registrarBorradoDePersona],
+    // El registro de cambios va primero, dentro de la misma transacción (registroDeCambios.ts): ningún
+    // hook anterior puede fallar entre el cambio y su entrada.
+    afterChange: [registrarCambioDePersona, comprobarDuenosDespues.cambio],
     afterDelete: [comprobarDuenosDespues.borrado],
     // Una vez por operación, después de todos sus documentos y antes de confirmar: su error revierte
-    // la operación entera, también un lote (ver `comprobarAlTerminarLaOperacion`).
-    afterOperation: [comprobarAlTerminarLaOperacion, comprobarQueSeAnoto],
+    // la operación entera, también un lote (ver `comprobarAlTerminarLaOperacion`). `comprobarQueSeAnoto`
+    // va primero para dejar limpia su marca aunque la comprobación de después rechace la operación.
+    afterOperation: [comprobarQueSeAnoto, comprobarAlTerminarLaOperacion],
   },
   fields: [
     {

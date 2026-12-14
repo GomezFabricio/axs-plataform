@@ -1,10 +1,21 @@
 import { Forbidden } from "payload";
 import type { Access, Payload, PayloadRequest, Where } from "payload";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CambiosDeAcceso } from "@/collections/CambiosDeAcceso";
-import { anotarCambio } from "@/collections/registroDeCambios";
+import { Clientas } from "@/collections/Clientas";
+import { Perfiles } from "@/collections/Perfiles";
+import { Usuarios } from "@/collections/Usuarios";
+import {
+  comprobarQueSeAnoto,
+  registrarBorradoDeClienta,
+  registrarBorradoDePerfil,
+  registrarBorradoDePersona,
+  registrarCambioDePerfil,
+  registrarCambioDePersona,
+  anotarCambio,
+} from "@/collections/registroDeCambios";
 import type { CambiosDeAcceso as Entrada, Perfil, Usuario } from "@/payload-types";
-import { ACTOR_DE_SISTEMA, peticionComoSistema } from "@/permisos/actorDeSistema";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { estaActiva } from "@/permisos/motor";
 import { personaDesdeUsuarioPoblado } from "@/permisos/persona";
 import {
@@ -120,6 +131,7 @@ describe("registro de cambios", () => {
         despues: { nombre, tipo: "clienta", permisos: ["fotos.ver", "sitio.editar", "sitio.ver", "videos.ver"] },
       });
       expect(entrada?.porSistema).toBeFalsy();
+      expect(entrada?.updatedAt).toBe(entrada?.createdAt);
       expect(Date.parse(entrada?.createdAt ?? "")).toBeGreaterThanOrEqual(desde);
       expect(Date.parse(entrada?.createdAt ?? "")).toBeLessThanOrEqual(hasta);
     });
@@ -300,7 +312,7 @@ describe("registro de cambios", () => {
       expect(deLosPerfiles).toMatchObject({
         autor: dueno.id,
         correoDeLaPersona: correo,
-        antes: { perfiles: [] },
+        antes: null,
         despues: { perfiles: [perfil.id] },
       });
       expect(delAlcance).toMatchObject({
@@ -476,8 +488,8 @@ describe("registro de cambios", () => {
       const clienta = await crearClienta();
       const [a, b] = [await perfilDeClienta(), await perfilDeClienta()];
       const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] });
-      const original = payload.create.bind(payload);
-      vi.spyOn(payload, "create").mockImplementation(async (opciones) => {
+      const original = payload.db.create.bind(payload.db);
+      vi.spyOn(payload.db, "create").mockImplementation(async (opciones) => {
         if (opciones.collection === "cambios-de-acceso") throw new Error("falla simulada");
         return original(opciones);
       });
@@ -502,8 +514,8 @@ describe("registro de cambios", () => {
 
   describe("el cambio de un perfil y su entrada van juntos", () => {
     function fallarLasEntradas(): void {
-      const original = payload.create.bind(payload);
-      vi.spyOn(payload, "create").mockImplementation(async (opciones) => {
+      const original = payload.db.create.bind(payload.db);
+      vi.spyOn(payload.db, "create").mockImplementation(async (opciones) => {
         if (opciones.collection === "cambios-de-acceso") throw new Error("falla simulada");
         return original(opciones);
       });
@@ -650,8 +662,8 @@ describe("registro de cambios", () => {
       const dueno = await crearAdministradorAxs();
       const clienta = await crearClienta();
       const persona = await crearPersona({ tipo: "clienta", clientas: [clienta] });
-      const original = payload.create.bind(payload);
-      vi.spyOn(payload, "create").mockImplementation(async (opciones) => {
+      const original = payload.db.create.bind(payload.db);
+      vi.spyOn(payload.db, "create").mockImplementation(async (opciones) => {
         if (opciones.collection === "cambios-de-acceso") throw new Error("falla simulada");
         return original(opciones);
       });
@@ -705,6 +717,358 @@ describe("registro de cambios", () => {
       });
 
       expect(await entradasConElCorreo(correo)).toBe(1);
+    });
+  });
+
+  describe("una falla real de la base al escribir la entrada", () => {
+    // Con la transacción abortada, los documentos de un lote siguen pidiendo consultas en la misma
+    // conexión y `pg` avisa (una vez por proceso) que las encola: es de Payload, no de lo que se prueba.
+    beforeEach(() => {
+      const emitir = process.emitWarning.bind(process) as (...argumentos: unknown[]) => void;
+      vi.spyOn(process, "emitWarning").mockImplementation(((aviso: unknown, ...resto: unknown[]) => {
+        if (!String(aviso).includes("client.query() when the client is already executing a query")) emitir(aviso, ...resto);
+      }) as never);
+    });
+
+    /**
+     * La entrada del documento que cumple `donde` viola una clave foránea: la base la rechaza de
+     * verdad, dentro de la llamada. Las de los demás documentos esperan a que eso pase, para que
+     * lleguen a la base después de la falla, que es el orden que más daño haría.
+     */
+    function fallarEnLaBase(donde: (datos: Record<string, unknown>) => boolean): void {
+      const original = payload.db.create.bind(payload.db);
+      let avisar: () => void = () => undefined;
+      const fallo = new Promise<void>((resolver) => {
+        avisar = resolver;
+      });
+      vi.spyOn(payload.db, "create").mockImplementation(async (opciones) => {
+        const datos = opciones.data as Record<string, unknown>;
+        if (opciones.collection !== "cambios-de-acceso") return original(opciones);
+        if (!donde(datos)) {
+          await Promise.race([fallo, new Promise((resolver) => setTimeout(resolver, 2_000))]);
+          // Y un momento más, para que lo que la falla haga con la transacción de quien llama ya haya pasado.
+          await new Promise((resolver) => setTimeout(resolver, 200));
+          return original(opciones);
+        }
+        try {
+          return await original({ ...opciones, data: { ...datos, autor: 2_000_000_000 } });
+        } finally {
+          avisar();
+        }
+      });
+    }
+
+    it("una edición en lote de dos personas no confirma nada: ni los cambios ni las entradas", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta({ maximoDePersonas: 5 });
+      const [a, b] = [await perfilDeClienta(), await perfilDeClienta()];
+      const [una, otra] = [
+        await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] }),
+        await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] }),
+      ];
+      const antes = [await entradasDeLaPersona(una), await entradasDeLaPersona(otra)];
+      fallarEnLaBase((datos) => datos["persona"] === una.id);
+
+      await expect(
+        payload.update({
+          collection: "usuarios",
+          where: { id: { in: [una.id, otra.id] } },
+          data: { perfiles: [b.id] },
+          ...sinReglas(dueno),
+        }),
+      ).rejects.toThrow();
+      vi.restoreAllMocks();
+
+      for (const [persona, previas] of [[una, antes[0]], [otra, antes[1]]] as const) {
+        const guardada = await payload.findByID({ collection: "usuarios", id: persona.id, depth: 0, overrideAccess: true });
+        expect(guardada.perfiles, persona.email).toEqual([a.id]);
+        expect(await entradasDeLaPersona(persona), persona.email).toEqual(previas);
+      }
+    });
+
+    it("una edición en lote de dos perfiles tampoco", async () => {
+      const dueno = await crearAdministradorAxs();
+      const [uno, otro] = [await perfilDeClienta(["fotos.ver"]), await perfilDeClienta(["fotos.ver"])];
+      const antes = [await entradasDe({ perfil: { equals: uno.id } }), await entradasDe({ perfil: { equals: otro.id } })];
+      fallarEnLaBase((datos) => datos["perfil"] === uno.id);
+
+      await expect(
+        payload.update({
+          collection: "perfiles",
+          where: { id: { in: [uno.id, otro.id] } },
+          data: { permisos: ["fotos.subir"] },
+          ...sinReglas(dueno),
+        }),
+      ).rejects.toThrow();
+      vi.restoreAllMocks();
+
+      for (const [perfil, previas] of [[uno, antes[0]], [otro, antes[1]]] as const) {
+        const guardado = await payload.findByID({ collection: "perfiles", id: perfil.id, depth: 0, overrideAccess: true });
+        expect(guardado.permisos, perfil.nombre).toEqual(["fotos.ver"]);
+        expect(await entradasDe({ perfil: { equals: perfil.id } }), perfil.nombre).toEqual(previas);
+      }
+    });
+  });
+
+  describe("borrar una persona", () => {
+    it("deja la entrada de sus perfiles y la de su alcance, con lo que tenía y nada después", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const perfil = await perfilDeClienta();
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [perfil] });
+
+      const respuesta = await pedir("DELETE", `/api/usuarios/${persona.id}`, { como: dueno });
+
+      expect(respuesta.status).toBe(200);
+      const borradas = await entradasDe({
+        and: [{ correoDeLaPersona: { equals: persona.email } }, { autor: { equals: dueno.id } }],
+      });
+      expect(borradas.map((entrada) => entrada.accion).sort()).toEqual(["alcanceDePersona", "perfilesDePersona"]);
+      const de = (accion: Entrada["accion"]) => borradas.find((entrada) => entrada.accion === accion);
+      expect(de("perfilesDePersona")).toMatchObject({
+        correoDelAutor: dueno.email,
+        antes: { perfiles: [perfil.id] },
+        despues: null,
+      });
+      expect(de("alcanceDePersona")).toMatchObject({
+        antes: { alcance: "asignadas", clientas: [clienta.id] },
+        despues: null,
+      });
+      // La persona ya no existe: la relación quedó vacía y el correo, como texto, la nombra.
+      expect(borradas.every((entrada) => (entrada.persona ?? null) === null)).toBe(true);
+    });
+
+    it("quien no tenía perfiles ni clientas se borra sin entrada", async () => {
+      const dueno = await crearAdministradorAxs();
+      const persona = await crearPersona({ tipo: "clienta" });
+
+      const respuesta = await pedir("DELETE", `/api/usuarios/${persona.id}`, { como: dueno });
+
+      expect(respuesta.status).toBe(200);
+      expect(await entradasDe({ correoDeLaPersona: { equals: persona.email } })).toEqual([]);
+    });
+
+    it("un borrado en lote anota a cada persona", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta({ maximoDePersonas: 5 });
+      const perfil = await perfilDeClienta();
+      const [una, otra] = [
+        await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [perfil] }),
+        await crearPersona({ tipo: "clienta", clientas: [clienta] }),
+      ];
+
+      const { errors } = await payload.delete({
+        collection: "usuarios",
+        where: { id: { in: [una.id, otra.id] } },
+        ...sinReglas(dueno),
+      });
+
+      expect(errors).toEqual([]);
+      const deUna = await entradasDe({ and: [{ correoDeLaPersona: { equals: una.email } }, { autor: { equals: dueno.id } }] });
+      const deOtra = await entradasDe({ and: [{ correoDeLaPersona: { equals: otra.email } }, { autor: { equals: dueno.id } }] });
+      expect(deUna.map((entrada) => entrada.accion).sort()).toEqual(["alcanceDePersona", "perfilesDePersona"]);
+      // La otra solo tenía una clienta.
+      expect(deOtra.map((entrada) => entrada.accion)).toEqual(["alcanceDePersona"]);
+    });
+
+    it("quien se borra a sí misma queda anotada como autora aunque desaparezca con la entrada", async () => {
+      const [dueno, otroDueno] = [await crearAdministradorAxs(), await crearAdministradorAxs()];
+
+      const respuesta = await pedir("DELETE", `/api/usuarios/${dueno.id}`, { como: dueno });
+
+      expect(respuesta.status).toBe(200);
+      const entradas = await entradasDe({
+        and: [{ correoDeLaPersona: { equals: dueno.email } }, { correoDelAutor: { equals: dueno.email } }],
+      });
+      expect(entradas.map((entrada) => entrada.accion).sort()).toEqual(["alcanceDePersona", "perfilesDePersona"]);
+      expect(entradas.every((entrada) => (entrada.autor ?? null) === null && (entrada.persona ?? null) === null)).toBe(true);
+      expect(otroDueno.id).not.toBe(dueno.id);
+    });
+
+    it("una entrada que no se pudo escribir deja a la persona en su lugar", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilDeClienta()] });
+      const original = payload.db.create.bind(payload.db);
+      vi.spyOn(payload.db, "create").mockImplementation(async (opciones) => {
+        if (opciones.collection === "cambios-de-acceso") throw new Error("falla simulada");
+        return original(opciones);
+      });
+
+      await expect(
+        payload.delete({ collection: "usuarios", where: { id: { equals: persona.id } }, ...sinReglas(dueno) }),
+      ).rejects.toThrow();
+      vi.restoreAllMocks();
+
+      expect((await payload.findByID({ collection: "usuarios", id: persona.id, depth: 0, overrideAccess: true })).id).toBe(persona.id);
+    });
+  });
+
+  describe("el orden de los hooks", () => {
+    it("el registro va primero entre los hooks de después de cambiar y de borrar, y su comprobación entre los del final", () => {
+      expect(Usuarios.hooks?.afterChange?.[0]).toBe(registrarCambioDePersona);
+      expect(Usuarios.hooks?.afterOperation?.[0]).toBe(comprobarQueSeAnoto);
+      expect(Perfiles.hooks?.afterChange?.[0]).toBe(registrarCambioDePerfil);
+      expect(Perfiles.hooks?.afterDelete?.[0]).toBe(registrarBorradoDePerfil);
+      expect(Perfiles.hooks?.afterOperation?.[0]).toBe(comprobarQueSeAnoto);
+      expect(Clientas.hooks?.afterDelete?.[0]).toBe(registrarBorradoDeClienta);
+      expect(Clientas.hooks?.afterOperation?.[0]).toBe(comprobarQueSeAnoto);
+    });
+
+    it("la entrada de un borrado de personas se escribe al final de los hooks que pueden rechazarlo", () => {
+      expect(Usuarios.hooks?.beforeDelete?.at(-1)).toBe(registrarBorradoDePersona);
+    });
+  });
+
+  describe("una edición o un borrado de varios sin transacción", () => {
+    it("no se hace en perfiles ni en clientas, como en las personas", async () => {
+      const dueno = await crearAdministradorAxs();
+      const perfil = await perfilDeClienta();
+      const clienta = await crearClienta();
+
+      for (const [coleccion, id] of [["perfiles", perfil.id], ["clientas", clienta.id]] as const) {
+        const where: Where = { id: { equals: id } };
+        await expect(
+          payload.delete({ collection: coleccion, where, disableTransaction: true, ...sinReglas(dueno) }),
+          `borrar ${coleccion}`,
+        ).rejects.toBeInstanceOf(Forbidden);
+        await expect(
+          payload.update({ collection: coleccion, where, data: { nombre: "otro" }, disableTransaction: true, ...sinReglas(dueno) }),
+          `editar ${coleccion}`,
+        ).rejects.toBeInstanceOf(Forbidden);
+      }
+
+      expect((await payload.findByID({ collection: "perfiles", id: perfil.id, depth: 0, overrideAccess: true })).nombre).toBe(perfil.nombre);
+      expect((await payload.findByID({ collection: "clientas", id: clienta.id, depth: 0, overrideAccess: true })).id).toBe(clienta.id);
+    });
+  });
+
+  describe("lo que se anota no depende del select de quien llama", () => {
+    // `select` es un parámetro de la consulta de POST, PATCH y DELETE: Payload lo aplica al documento
+    // que reciben `afterChange` y `afterDelete`. Lo que se anota sale de la base, no de ese documento.
+    const SIN = (...campos: string[]) => campos.map((campo) => `select[${campo}]=false`).join("&");
+
+    it("crear una persona sin pedir sus perfiles, alcance ni clientas deja sus dos entradas", async () => {
+      const dueno = await crearAdministradorAxs();
+      const perfil = await crearPerfil({ tipo: "axs", permisos: ["clientas.ver"] });
+      const correo = `select-alta-${Date.now()}@prueba.test`;
+
+      const respuesta = await pedir("POST", `/api/usuarios?${SIN("perfiles", "alcance", "clientas")}`, {
+        como: dueno,
+        json: { email: correo, password: "clave-de-prueba-2026", tipo: "axs", alcance: "todas", perfiles: [perfil.id] },
+      });
+
+      expect(respuesta.status).toBe(201);
+      const { docs } = await payload.find({ collection: "usuarios", where: { email: { equals: correo } }, depth: 0, overrideAccess: true });
+      const [persona] = docs;
+      expect(persona?.perfiles).toEqual([perfil.id]);
+      expect((await entradasDeLaPersona(persona!, "perfilesDePersona")).at(-1)).toMatchObject({
+        autor: dueno.id,
+        antes: null,
+        despues: { perfiles: [perfil.id] },
+      });
+      expect((await entradasDeLaPersona(persona!, "alcanceDePersona")).at(-1)).toMatchObject({
+        autor: dueno.id,
+        antes: null,
+        despues: { alcance: "todas", clientas: [] },
+      });
+    });
+
+    it("cambiar los perfiles de quien no tenía ninguno, sin pedirlos, deja su entrada", async () => {
+      const dueno = await crearAdministradorAxs();
+      const perfil = await crearPerfil({ tipo: "axs", permisos: ["clientas.ver"] });
+      const persona = await crearPersona({ tipo: "axs", alcance: "todas" });
+
+      const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}?${SIN("perfiles")}`, {
+        como: dueno,
+        json: { perfiles: [perfil.id] },
+      });
+
+      expect(respuesta.status).toBe(200);
+      expect((await entradasDeLaPersona(persona, "perfilesDePersona")).at(-1)).toMatchObject({
+        autor: dueno.id,
+        antes: { perfiles: [] },
+        despues: { perfiles: [perfil.id] },
+      });
+    });
+
+    it("cambiar los perfiles de quien ya tenía, sin pedirlos, anota los que quedaron y no una lista vacía", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const [a, b] = [await perfilDeClienta(), await perfilDeClienta()];
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] });
+
+      const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}?${SIN("perfiles")}`, {
+        como: dueno,
+        json: { perfiles: [b.id] },
+      });
+
+      expect(respuesta.status).toBe(200);
+      expect((await entradasDeLaPersona(persona, "perfilesDePersona")).at(-1)).toMatchObject({
+        antes: { perfiles: [a.id] },
+        despues: { perfiles: [b.id] },
+      });
+    });
+
+    it("sumar una clienta a quien no tenía ninguna, sin pedir las clientas, deja su entrada", async () => {
+      const dueno = await crearAdministradorAxs();
+      const clienta = await crearClienta();
+      const perfil = await crearPerfil({ tipo: "axs", permisos: ["clientas.ver"] });
+      const persona = await crearPersona({ tipo: "axs", alcance: "asignadas", perfiles: [perfil] });
+
+      const respuesta = await pedir("PATCH", `/api/usuarios/${persona.id}?${SIN("clientas")}`, {
+        como: dueno,
+        json: { clientas: [clienta.id] },
+      });
+
+      expect(respuesta.status).toBe(200);
+      expect((await entradasDeLaPersona(persona, "alcanceDePersona")).at(-1)).toMatchObject({
+        autor: dueno.id,
+        antes: { alcance: "asignadas", clientas: [] },
+        despues: { alcance: "asignadas", clientas: [clienta.id] },
+      });
+    });
+
+    it("crear y editar un perfil sin pedir sus permisos anota los que se guardaron", async () => {
+      const dueno = await crearAdministradorAxs();
+      const nombre = nombreNuevo();
+
+      const creado = await pedir("POST", `/api/perfiles?${SIN("permisos")}`, {
+        como: dueno,
+        json: { nombre, tipo: "clienta", permisos: ["fotos.subir"] },
+      });
+      expect(creado.status).toBe(201);
+      const { doc } = (await creado.json()) as { doc: Perfil };
+      const editado = await pedir("PATCH", `/api/perfiles/${doc.id}?${SIN("permisos")}`, {
+        como: dueno,
+        json: { permisos: ["fotos.editar"] },
+      });
+      expect(editado.status).toBe(200);
+
+      const guardado = await payload.findByID({ collection: "perfiles", id: doc.id, depth: 0, overrideAccess: true });
+      expect(guardado.permisos).toEqual(["fotos.editar", "fotos.ver"]);
+      const [creada, editada] = await entradasDe({ perfil: { equals: doc.id } });
+      expect(creada).toMatchObject({ accion: "perfilCreado", despues: { nombre, permisos: ["fotos.subir", "fotos.ver"] } });
+      expect(editada).toMatchObject({
+        accion: "perfilEditado",
+        antes: { nombre, permisos: ["fotos.subir", "fotos.ver"] },
+        despues: { nombre, permisos: ["fotos.editar", "fotos.ver"] },
+      });
+    });
+
+    it("borrar un perfil sin pedir su nombre ni su tipo anota todo lo que tenía", async () => {
+      const dueno = await crearAdministradorAxs();
+      const perfil = await perfilDeClienta(["fotos.ver", "fotos.subir"]);
+
+      const respuesta = await pedir("DELETE", `/api/perfiles/${perfil.id}?${SIN("nombre", "tipo", "permisos")}`, { como: dueno });
+
+      expect(respuesta.status).toBe(200);
+      const [borrada] = await entradasDe({ and: [{ nombreDelPerfil: { equals: perfil.nombre } }, { accion: { equals: "perfilBorrado" } }] });
+      expect(borrada).toMatchObject({
+        nombreDelPerfil: perfil.nombre,
+        antes: { nombre: perfil.nombre, tipo: "clienta", permisos: ["fotos.subir", "fotos.ver"] },
+        despues: null,
+      });
     });
   });
 
@@ -835,8 +1199,8 @@ describe("registro de cambios", () => {
     });
   });
 
-  describe("la petición derivada del sistema", () => {
-    it("escribe como el sistema y deja la sesión de quien llama como estaba", async () => {
+  describe("la petición de quien llama", () => {
+    it("escribir el registro no le cambia la sesión, y el autor es quien operaba", async () => {
       const dueno = await crearAdministradorAxs();
       const clienta = await crearClienta();
       const [a, b] = [await perfilDeClienta(), await perfilDeClienta()];
@@ -844,71 +1208,49 @@ describe("registro de cambios", () => {
       const usuario = comoUsuario(dueno);
       const req = { user: usuario, payload } as unknown as PayloadRequest;
 
-      // El cambio pasa por los hooks con esa petición; el registro se escribe con la derivada.
       await payload.update({ collection: "usuarios", id: persona.id, data: { perfiles: [b.id] }, overrideAccess: true, req });
 
       expect(req.user).toBe(usuario);
       const entrada = (await entradasDeLaPersona(persona, "perfilesDePersona")).at(-1);
-      // La entrada es de quien operaba, no del sistema: el actor de sistema solo escribió la fila.
       expect(entrada).toMatchObject({ autor: dueno.id, despues: { perfiles: [b.id] } });
       expect(entrada?.porSistema).toBeFalsy();
     });
 
-    it("lleva al sistema como usuario y comparte lo demás con la original", async () => {
+    it("el correo del autor sale de la base, no de lo que traiga la petición", async () => {
       const dueno = await crearAdministradorAxs();
-      const req = { user: comoUsuario(dueno), payload } as unknown as PayloadRequest;
+      const clienta = await crearClienta();
+      const [a, b] = [await perfilDeClienta(), await perfilDeClienta()];
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] });
 
-      const derivada = peticionComoSistema(req);
-
-      expect(derivada.user).toBe(ACTOR_DE_SISTEMA);
-      expect(req.user).not.toBe(ACTOR_DE_SISTEMA);
-      (derivada as unknown as Record<string, unknown>)["marca"] = "compartida";
-      expect((req as unknown as Record<string, unknown>)["marca"]).toBe("compartida");
-    });
-
-    it("la escritura interna no cambia lo que la API local le asigna a la petición de quien llama", async () => {
-      const dueno = await crearAdministradorAxs();
-      const contexto = { marca: "de la petición" };
-      const usuario = comoUsuario(dueno);
-      const req = { user: usuario, payload, context: contexto } as unknown as PayloadRequest;
-
-      await payload.create({
-        collection: "cambios-de-acceso",
-        data: { accion: "perfilCreado", correoDelAutor: `intacta-${Date.now()}@prueba.test` },
+      await payload.update({
+        collection: "usuarios",
+        id: persona.id,
+        data: { perfiles: [b.id] },
         overrideAccess: true,
-        req: peticionComoSistema(req),
+        user: { ...comoUsuario(dueno), email: "falso@prueba.test" },
       });
 
-      // `createLocalReq` reemplaza el contexto por una copia y pone `file` en la petición que recibe.
-      expect(req.user).toBe(usuario);
-      expect(req.context).toBe(contexto);
-      expect("file" in req).toBe(false);
+      expect((await entradasDeLaPersona(persona, "perfilesDePersona")).at(-1)).toMatchObject({
+        autor: dueno.id,
+        correoDelAutor: dueno.email,
+      });
     });
 
-    it("se une a la transacción de quien llama: si se deshace, la escritura también", async () => {
+    it("una falla anterior de la misma petición no hace fallar la operación siguiente", async () => {
       const dueno = await crearAdministradorAxs();
-      const escribir = async (correo: string, cerrar: "confirmar" | "deshacer") => {
-        const req = { user: comoUsuario(dueno), payload } as unknown as PayloadRequest;
-        const transaccion = await payload.db.beginTransaction();
-        if (transaccion === null) throw new Error("El adaptador no abrió una transacción");
-        req.transactionID = transaccion;
-        await payload.create({
-          collection: "cambios-de-acceso",
-          data: { accion: "perfilCreado", correoDelAutor: correo },
-          overrideAccess: true,
-          req: peticionComoSistema(req),
-        });
-        if (cerrar === "deshacer") await payload.db.rollbackTransaction(transaccion);
-        else await payload.db.commitTransaction(transaccion);
-      };
-      const deshecha = `deshecha-${Date.now()}@prueba.test`;
-      const confirmada = `confirmada-${Date.now()}@prueba.test`;
+      const clienta = await crearClienta();
+      const [a, b] = [await perfilDeClienta(), await perfilDeClienta()];
+      const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [a] });
+      const req = { user: comoUsuario(dueno), payload } as unknown as PayloadRequest;
+      vi.spyOn(payload.db, "create").mockRejectedValueOnce(new Error("falla simulada"));
 
-      await escribir(deshecha, "deshacer");
-      await escribir(confirmada, "confirmar");
+      await expect(
+        payload.update({ collection: "usuarios", id: persona.id, data: { perfiles: [b.id] }, overrideAccess: true, req }),
+      ).rejects.toThrow("falla simulada");
+      vi.restoreAllMocks();
+      await payload.update({ collection: "usuarios", id: persona.id, data: { perfiles: [b.id] }, overrideAccess: true, req });
 
-      expect(await entradasConElCorreo(deshecha)).toBe(0);
-      expect(await entradasConElCorreo(confirmada)).toBe(1);
+      expect((await entradasDeLaPersona(persona, "perfilesDePersona")).at(-1)).toMatchObject({ despues: { perfiles: [b.id] } });
     });
   });
 });
