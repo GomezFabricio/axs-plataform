@@ -706,7 +706,7 @@ restricción; `campoTipo` y `sinProtegidos` valen en toda rama que permite, haya
   mantiene hasta el proyecto 3.
 - Produces: `admin.hidden` con `ocultarSinPermiso` de `fotos.ver`, `videos.ver` y `sitio.ver`.
 
-- [ ] **Step 1: Tests de la regla 12 y de la entrega, en rojo** (`archivos-por-clienta.test.ts`).
+- [x] **Step 1: Tests de la regla 12 y de la entrega, en rojo** (`archivos-por-clienta.test.ts`).
   Cada rechazo comprueba que no quedó registro.
   - `quien trabaja para dos clientas elige de cuál es la foto que sube`: persona de tipo clienta
     con dos clientas y perfil Editora; `POST /api/medios` con `clienta: B` da 201 y queda en B.
@@ -730,25 +730,25 @@ restricción; `campoTipo` y `sinProtegidos` valen en toda rama que permite, haya
   - `el menú oculta Fotos, Videos y el contenido del sitio a quien no tiene su permiso de ver`:
     `admin.hidden` de `Medios`, `Videos` y `SitioSabrina` llamado directo, sin y con `fotos.ver`,
     `videos.ver` y `sitio.ver`.
-- [ ] **Step 2: Casos por permiso, en rojo:** `fotos.ver` (`GET /api/medios` incluye la foto del
+- [x] **Step 2: Casos por permiso, en rojo:** `fotos.ver` (`GET /api/medios` incluye la foto del
   caso), `fotos.subir`, `fotos.editar` (`textoAlternativo`), `fotos.borrar` (una foto que el sitio
   no usa), lo mismo para `videos.*`, `sitio.ver` (`GET /api/globals/sitio-sabrina` da 200) y
   `sitio.editar` (`POST /api/globals/sitio-sabrina` con `config.nombre` lo cambia), estos dos con
   `usaSitio: true`. El archivo corre la carga inicial en su `beforeAll` (tope de 120 segundos,
   como en `aislamiento.test.ts`). Salen de `PENDIENTES`.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** `seed/sabrina.ts` usa `ACTOR_DE_SISTEMA` en vez de
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** `seed/sabrina.ts` usa `ACTOR_DE_SISTEMA` en vez de
   `ACTOR_SISTEMA_CARGA_INICIAL`; su comentario conserva el porqué (la validación de
   `filterOptions` con acceso activo desde Payload 3.90) y deja de hablar de un rol. El comentario de
   cabecera del global deja de nombrar roles.
-- [ ] **Step 5: Suite completa.** `medios.test.ts`, `videos.test.ts`, `aislamiento.test.ts`,
+- [x] **Step 5: Suite completa.** `medios.test.ts`, `videos.test.ts`, `aislamiento.test.ts`,
   `carga-inicial.test.ts` y `endpoint-sitio.test.ts` pasan sin cambiar ninguna comprobación.
-- [ ] **Step 6: Validar cada regla rompiéndola:** `isReadingStaticFile`, la lectura pública sin
+- [x] **Step 6: Validar cada regla rompiéndola:** `isReadingStaticFile`, la lectura pública sin
   sesión, el filtro por clienta al leer, editar y borrar en cada colección, cada rama de
   `asignarClientaDelArchivo` y de `rechazarClientaFueraDelAlcance` (y moverlo a `beforeChange`:
   falla el test del archivo publicado), `filterOptions`, `eligeClienta`, cada `admin.hidden`, el
   chequeo del global sobre la clienta del sitio y el actor de la carga inicial.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): fotos, videos y contenido del sitio pasan por el motor`
 
 ---
