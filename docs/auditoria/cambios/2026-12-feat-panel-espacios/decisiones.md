@@ -408,3 +408,51 @@ los ids repetidos en `RelacionLegible` y el `down()` de `parametros` fijando que
   comando del dueño ya cubre su caso).
 - **«Tres migraciones nuevas»:** esta rama suma dos (`panel_personas` y `parametros`); `sin_bloqueo_de_documentos` es
   del proyecto 2. No quedaba ningún texto de la rama que dijera tres: el cierre ya dice dos.
+
+## D17 (2026-12-15): cinco ajustes de uso después de probar el panel
+
+Fabricio probó el panel nuevo y pidió cinco ajustes, todos en esta rama (con sus tests y sin cambio de esquema,
+salvo los datos de un perfil). Sus palabras, tal cual: «si estoy creando una clienta, que sentido tiene darle de
+alcance todas las clientas? debe validarse eso»; «en la parte de elegir de los existentes (fotos/videos) en el
+listado debe verse una miniatura porque si veo solo la lista con los titulos no se que estoy eligiendo»; «dice
+anadir rede en lugar de Red, revisa eso tambien»; «tambien podemos tener clientes, asi que no solo es clienta».
+Aprobó además llamar «Titular» al perfil «Dueña».
+
+- **Alcance (commit `534b0f8`).** El servidor ya rechazaba `todas` para una persona de tipo `clienta`
+  (`validarCombinacion`). Ahora el formulario tampoco la ofrece: el campo `alcance` lleva `filterOptions`
+  (Payload 3.93 lo acepta en `select` y lo evalúa al armar el estado del formulario, `addFieldStatePromise.js`, y
+  al validar, `validations.js`), que quita la opción cuando `data.tipo` es `clienta` y deja las dos con otro tipo o
+  sin tipo. Los hooks de la colección corren antes que la validación de campos, así que el mensaje claro del
+  servidor sigue siendo el que llega. La ayuda del campo explica el alcance en una frase. Costo: si alguien
+  elige «todos» siendo Axs y después pasa el tipo a cliente, el formulario conserva el valor y el servidor lo
+  rechaza al guardar con el mensaje de siempre (no se limpia solo).
+- **Miniaturas (commits `b2d8907` y `90ead23`).** La lista de elegir existentes no mostraba miniatura porque la
+  columna que la dibuja (`filename`) no está entre las cuatro primeras cuando la colección tiene `useAsTitle`;
+  `displayPreview` ya valía `true` por defecto en la celda. `medios` declara `displayPreview: true` y
+  `defaultColumns` con `filename` primero. Se comprobó en el navegador que las fotos salen con miniatura. Para
+  los videos Payload no genera imagen (`thumbnailURL` no existe para un MP4): la columna solo mostraría un ícono
+  de archivo igual en todas las filas, así que `videos` quedó como estaba (el `nombre` ya los distingue). Una
+  miniatura real de video necesita generarla (un cuadro del MP4) y va con el proyecto 3.
+- **Etiquetas de los arrays (commit `07a96b1`).** Payload arma el singular de un array quitando la «s» final del
+  nombre («Añadir Rede») y el título del campo con el nombre sin tildes («Parrafos», «Tambien Organizo»). Los 12
+  arrays de `SitioSabrina.ts` declaran `labels` y, donde el nombre no alcanza, `label`. Un test lee la
+  configuración sin sanear (la saneada ya trae las etiquetas que Payload adivinó) y falla ante cualquier array
+  nuevo sin `labels`.
+- **«Cliente» en lugar de «clienta» (commit `5830904`).** Cambian solo los textos que lee una persona: etiquetas
+  y opciones de campos, menú, `textos.ts`, descripciones de permisos y mensajes de error de la API y del panel
+  (con concordancia: «un cliente», «ese cliente», «los clientes asignados»). No cambian los identificadores, los
+  slugs, las columnas ni el valor guardado `tipo: "clienta"`. Dos detalles: la colección sigue generando el tipo
+  `Clienta` (`typescript.interface`), porque Payload lo deriva de la etiqueta; y el valor del tipo que aparece en
+  un mensaje pasa por `etiquetaDelTipo` para leerse «cliente». Las decisiones anteriores y los documentos del
+  proyecto no se reescriben (este registro es de solo agregar).
+- **«Titular» en lugar de «Dueña» (commit `1b8724a`).** Migración de datos `titular_en_lugar_de_duena`: cambia
+  `nombre` y `descripcion` del perfil de clave `duenaClienta`, con un `down()` que los devuelve; cada `UPDATE`
+  exige el valor de partida, así que no pisa un nombre cambiado a mano y repetirla no hace nada. `migrate:create`
+  no detectó cambios de esquema y generó el archivo vacío; el SQL es a mano. Se probó arriba y abajo sobre una
+  base `axs_verif_*` y en el test. «Dueño de Axs» no cambia. La migración de datos del proyecto 2 queda como
+  estaba (una base nueva pasa por las dos). Las entradas del registro de cambios que ya guardaron «Dueña» se
+  quedan: el registro no se reescribe. `adoptarPermisos.ts` siembra el nombre nuevo. Los nombres de perfiles de los
+  tests están en `fabricas.ts` (`NOMBRE_DE_LA_TITULAR` y `NOMBRE_ANTERIOR_DE_LA_TITULAR`).
+- **Pedidos que no entran acá.** Fabricio pidió además tres cosas grandes; van a la parte 2 y al proyecto 3 (ver
+  «Pedidos después del cierre» en el README): vista previa del sitio mientras se edita, un bloque libre de enlaces
+  (redes y cualquier enlace) y cómo se editan las secciones exclusivas de un sitio a medida.

@@ -342,6 +342,20 @@ sitio en pestañas con vista del sitio al costado, paletas para elegir, íconos 
 por sección del resumen («Cambiar la portada», «Ordenar mis reels»). Con ella se revisa el cajón de subida entre
 espacios (Diferidos).
 
+### Pedidos después del cierre
+
+Fabricio los pidió el 2026-12-15, probando el panel. Los cinco ajustes chicos de esa prueba ya están hechos (D17).
+Estos tres son de fondo y van con la parte 2 y el proyecto 3:
+
+- **Vista previa del sitio mientras se edita.** Ver el sitio de la clienta al costado del formulario, que se
+  actualice con lo que se escribe antes de guardar (parte 2: el editor del sitio en pestañas con vista al costado).
+- **Bloque libre de enlaces.** Un bloque donde la clienta suma redes sociales y cualquier otro enlace, con texto
+  libre, selector de ícono y el hipervínculo. Hoy `redes` es un array fijo de ícono, etiqueta y URL escritos a
+  mano; el bloque libre lo reemplaza (proyecto 3, biblioteca de secciones).
+- **Cómo se editan las secciones exclusivas de un sitio a medida.** Una sección que existe solo en el sitio de una
+  clienta (diseño propio) necesita su esquema y su componente de edición, registrados solo para ese sitio: hay que
+  decidir dónde viven y cómo los carga el panel sin mezclarlos con la biblioteca común (proyecto 3).
+
 ### Para pasar tu entorno local
 
 Antes, si tu `axs_cms` todavía tiene el modelo anterior (la tarea 6 vio la columna `rol` el 2026-12-15), seguí los
