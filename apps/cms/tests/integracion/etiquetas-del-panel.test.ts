@@ -1,3 +1,4 @@
+import type { Field } from "payload";
 import { describe, expect, it } from "vitest";
 import { etiquetaDeSeccion } from "@/panel/sitio";
 import { obtenerPayloadDeTest } from "../soporte/fabricas";
@@ -104,5 +105,57 @@ describe("etiquetas del panel de los campos de acceso", () => {
 
     expect(definicion, `no hay un campo ${campo} en ${coleccion}`).toBeDefined();
     expect(definicion && "label" in definicion ? definicion.label : undefined).toBe(etiqueta);
+  });
+});
+
+/**
+ * Los arrays del sitio de Sabrina. Payload arma el singular del botón «Añadir» quitando la «s» final
+ * del nombre ("Redes" daba «Añadir Rede») y el título del campo con el nombre sin tildes
+ * ("parrafos" daba «Parrafos»): cada array declara `labels` y, donde el nombre no alcanza, `label`.
+ */
+const ARRAYS_DEL_SITIO: Array<[ruta: string, singular: string, plural: string, titulo?: string]> = [
+  ["hero.escenas", "Escena", "Escenas"],
+  ["sobreMi.parrafos", "Párrafo", "Párrafos", "Párrafos"],
+  ["pilares.pilares", "Pilar", "Pilares"],
+  ["reels.reels", "Reel", "Reels"],
+  ["pack.incluye", "Ítem", "Ítems", "Incluye"],
+  ["comoTrabajo.pasos", "Paso", "Pasos"],
+  ["experiencias.experiencias", "Experiencia", "Experiencias"],
+  ["experiencias.tambienOrganizo", "Actividad", "Actividades", "También organizo"],
+  ["testimonios.testimonios", "Opinión", "Opiniones", "Opiniones"],
+  ["marcas.marcas", "Marca", "Marcas"],
+  ["faq.items", "Pregunta", "Preguntas", "Preguntas"],
+  ["redes.redes", "Red", "Redes"],
+];
+
+type CampoDeArray = Extract<Field, { type: "array" }>;
+
+/** Todos los arrays de una lista de campos, con la ruta de nombres que los lleva hasta cada uno. */
+function arraysDe(campos: Field[], ruta: string[] = []): Array<{ ruta: string; campo: CampoDeArray }> {
+  return campos.flatMap((campo) => {
+    const aqui = "name" in campo && campo.name ? [...ruta, campo.name] : ruta;
+    const propios = campo.type === "array" ? [{ ruta: aqui.join("."), campo }] : [];
+    return [...propios, ...("fields" in campo ? arraysDe(campo.fields, aqui) : [])];
+  });
+}
+
+describe("etiquetas de los arrays del panel", () => {
+  it.each(ARRAYS_DEL_SITIO)("%s se llama «%s» y «%s»", async (ruta, singular, plural, titulo) => {
+    const payload = await obtenerPayloadDeTest();
+    const global = payload.config.globals.find((candidato) => candidato.slug === "sitio-sabrina");
+    const encontrado = arraysDe(global?.fields ?? []).find((a) => a.ruta === ruta);
+
+    expect(encontrado, `no hay un array ${ruta}`).toBeDefined();
+    expect(encontrado?.campo.labels).toEqual({ singular, plural });
+    if (titulo) expect(encontrado?.campo.label).toBe(titulo);
+  });
+
+  it("el sitio de Sabrina no tiene arrays fuera de la lista", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const global = payload.config.globals.find((candidato) => candidato.slug === "sitio-sabrina");
+
+    expect(arraysDe(global?.fields ?? []).map((a) => a.ruta).sort()).toEqual(
+      ARRAYS_DEL_SITIO.map(([ruta]) => ruta).sort(),
+    );
   });
 });

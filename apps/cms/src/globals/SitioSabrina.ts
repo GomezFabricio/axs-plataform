@@ -137,6 +137,7 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "escenas",
           type: "array",
+          labels: { singular: "Escena", plural: "Escenas" },
           minRows: 1,
           required: true,
           fields: [
@@ -156,7 +157,14 @@ export const SitioSabrina: GlobalConfig = {
       fields: [
         { name: "copete", type: "text", required: true },
         { name: "titulo", type: "text", required: true },
-        { name: "parrafos", type: "array", required: true, fields: [{ name: "texto", type: "text", required: true }] },
+        {
+          name: "parrafos",
+          type: "array",
+          label: "Párrafos",
+          labels: { singular: "Párrafo", plural: "Párrafos" },
+          required: true,
+          fields: [{ name: "texto", type: "text", required: true }],
+        },
         campoImagen,
       ],
     },
@@ -181,6 +189,7 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "pilares",
           type: "array",
+          labels: { singular: "Pilar", plural: "Pilares" },
           required: true,
           fields: [
             { name: "icono", type: "text", required: true },
@@ -214,6 +223,7 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "reels",
           type: "array",
+          labels: { singular: "Reel", plural: "Reels" },
           maxRows: MAXIMO_DE_REELS,
           admin: { description: `Hasta ${MAXIMO_DE_REELS} reels. El sitio los muestra de a uno, en este orden.` },
           fields: [
@@ -249,7 +259,14 @@ export const SitioSabrina: GlobalConfig = {
         { name: "etiqueta", type: "text", required: true },
         { name: "titulo", type: "text", required: true },
         { name: "descripcion", type: "text", required: true },
-        { name: "incluye", type: "array", required: true, fields: [{ name: "item", type: "text", required: true }] },
+        {
+          name: "incluye",
+          type: "array",
+          label: "Incluye",
+          labels: { singular: "Ítem", plural: "Ítems" },
+          required: true,
+          fields: [{ name: "item", type: "text", required: true }],
+        },
         { name: "cita", type: "text", required: true },
         campoImagen,
       ],
@@ -265,6 +282,7 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "pasos",
           type: "array",
+          labels: { singular: "Paso", plural: "Pasos" },
           required: true,
           fields: [
             { name: "numero", type: "text", required: true },
@@ -285,6 +303,7 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "experiencias",
           type: "array",
+          labels: { singular: "Experiencia", plural: "Experiencias" },
           required: true,
           fields: [
             { name: "titulo", type: "text", required: true },
@@ -295,6 +314,8 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "tambienOrganizo",
           type: "array",
+          label: "También organizo",
+          labels: { singular: "Actividad", plural: "Actividades" },
           required: true,
           fields: [
             { name: "icono", type: "text", required: true },
@@ -313,6 +334,8 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "testimonios",
           type: "array",
+          label: "Opiniones",
+          labels: { singular: "Opinión", plural: "Opiniones" },
           required: true,
           fields: [
             { name: "cita", type: "text", required: true },
@@ -330,7 +353,13 @@ export const SitioSabrina: GlobalConfig = {
       label: "Marcas",
       fields: [
         { name: "copete", type: "text", required: true },
-        { name: "marcas", type: "array", required: true, fields: [{ name: "nombre", type: "text", required: true }] },
+        {
+          name: "marcas",
+          type: "array",
+          labels: { singular: "Marca", plural: "Marcas" },
+          required: true,
+          fields: [{ name: "nombre", type: "text", required: true }],
+        },
       ],
     },
     // ─── faq ─────────────────────────────────────────────────────────────────
@@ -343,6 +372,8 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "items",
           type: "array",
+          label: "Preguntas",
+          labels: { singular: "Pregunta", plural: "Preguntas" },
           required: true,
           fields: [
             { name: "pregunta", type: "text", required: true },
@@ -372,6 +403,7 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "redes",
           type: "array",
+          labels: { singular: "Red", plural: "Redes" },
           required: true,
           fields: [
             { name: "icono", type: "text", required: true },
