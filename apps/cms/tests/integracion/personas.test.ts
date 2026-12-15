@@ -8,6 +8,8 @@ import type {
 } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Usuarios } from "@/collections/Usuarios";
+import { CATALOGO } from "@/permisos/catalogo";
+import type { ClavePermiso } from "@/permisos/catalogo";
 import { administrarSoloAQuienCabe, reconocerPedidoDeRecuperarLaClave } from "@/collections/reglasDePersonas";
 import type { Clienta, Usuario } from "@/payload-types";
 import {
@@ -258,6 +260,31 @@ describe("nadie administra a quien puede más que él (regla 7)", () => {
 
     expect(respuesta.status).toBe(200);
     expect(await iniciaSesion(editora.email, CLAVE_NUEVA)).toBe(true);
+  });
+
+  it("alguien con todas las claves de su tipo no le cambia la contraseña a un dueño", async () => {
+    // Sin ser dueño: un perfil sin proteger con todas las claves. Tiene lo mismo que el dueño de su
+    // nivel salvo ser dueño, que cuenta como poder más.
+    const { clienta, duena } = await clientaConDuenaYEditora();
+    const deLaClienta = await crearPersona({
+      tipo: "clienta",
+      clientas: [clienta],
+      perfiles: [await crearPerfil({ tipo: "clienta", permisos: CATALOGO.delNivel("clienta") as ClavePermiso[] })],
+    });
+    const dueno = await crearAdministradorAxs();
+    const deAxs = await crearPersona({
+      tipo: "axs",
+      alcance: "todas",
+      perfiles: [await crearPerfil({ tipo: "axs", permisos: CATALOGO.claves() as ClavePermiso[] })],
+    });
+
+    const aLaDuena = await pedir("PATCH", `/api/usuarios/${duena.id}`, { como: deLaClienta, json: { password: CLAVE_NUEVA } });
+    const alDueno = await pedir("PATCH", `/api/usuarios/${dueno.id}`, { como: deAxs, json: { password: CLAVE_NUEVA } });
+
+    expect(aLaDuena.status).toBe(403);
+    expect(alDueno.status).toBe(403);
+    await conservaSuClave(duena);
+    await conservaSuClave(dueno);
   });
 
   it("una dueña no puede tocar a alguien de Axs asignado a su clienta", async () => {

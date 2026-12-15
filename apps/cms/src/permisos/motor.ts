@@ -99,9 +99,28 @@ export function cubrePersona(actor: Persona, objetivo: Persona): boolean {
   return cubreClientas(actor, objetivo.alcance, objetivo.clientas);
 }
 
-/** Regla 7: cubrirla y no poder menos que ella. No mira si el actor tiene el permiso de la acción. */
+/**
+ * Ser dueño cuenta como poder más, aunque no sea un permiso: al Dueño de Axs lo administra solo otro
+ * Dueño de Axs, y a una Dueña, solo el Dueño de Axs u otra Dueña (que, si la cubre, es Dueña de todas
+ * sus clientas). Sin esto, quien arma un perfil con todas las claves de su tipo le cambia la clave a un
+ * dueño y se queda con lo que el dueño reparte.
+ */
+function noEsMenosDueno(actor: Persona, objetivo: Persona): boolean {
+  if (esDuenoDeAxs(objetivo)) return esDuenoDeAxs(actor);
+  if (esDuenaDeClienta(objetivo)) return esDuenoDeAxs(actor) || esDuenaDeClienta(actor);
+  return true;
+}
+
+/**
+ * Regla 7: cubrirla, no poder menos que ella y no ser menos dueño. No mira si el actor tiene el permiso
+ * de la acción.
+ */
 export function puedeAdministrar(actor: Persona, objetivo: Persona): boolean {
-  return cubrePersona(actor, objetivo) && permisosQueSobran(actor, permisosEfectivos(objetivo)).length === 0;
+  return (
+    cubrePersona(actor, objetivo) &&
+    permisosQueSobran(actor, permisosEfectivos(objetivo)).length === 0 &&
+    noEsMenosDueno(actor, objetivo)
+  );
 }
 
 export function esDuenoDeAxs(persona: Persona): boolean {

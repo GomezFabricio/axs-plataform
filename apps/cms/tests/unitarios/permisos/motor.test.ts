@@ -399,6 +399,28 @@ describe("puedeAdministrar", () => {
     expect(puedeAdministrar(dueno(), huerfana)).toBe(true);
   });
 
+  it("con todas las claves de su tipo, sin ser dueño, no administra a un dueño: ser dueño cuenta como poder más", () => {
+    const todasDeAxs = personaDeAxs({ id: 50, perfiles: [perfil("axs", CATALOGO.claves())] });
+    const todasDeClienta = persona({ id: 51, clientas: [1], perfiles: [perfil("clienta", CATALOGO.delNivel("clienta"))] });
+    // Tienen los mismos permisos que el dueño de cada nivel: lo único que les falta es ser dueño.
+    expect(permisosEfectivos(todasDeAxs)).toEqual(permisosEfectivos(dueno()));
+    expect(permisosEfectivos(todasDeClienta)).toEqual(permisosEfectivos(duena([1])));
+    expect(puedeAdministrar(todasDeAxs, dueno())).toBe(false);
+    expect(puedeAdministrar(todasDeClienta, duena([1]))).toBe(false);
+    // A quien no es dueño lo siguen administrando.
+    expect(puedeAdministrar(todasDeClienta, conContenido([1]))).toBe(true);
+  });
+
+  it("alguien de Axs con alcance todas y todas las claves, sin ser dueño, no administra a una Dueña", () => {
+    const todasDeAxs = personaDeAxs({ id: 52, perfiles: [perfil("axs", CATALOGO.claves())] });
+    expect(puedeAdministrar(todasDeAxs, duena([1]))).toBe(false);
+  });
+
+  it("una dueña administra a otra dueña de sus clientas, y el dueño de Axs a otro dueño de Axs", () => {
+    expect(puedeAdministrar(duena([1]), persona({ id: 21, clientas: [1], perfiles: [PERFIL_DUENA] }))).toBe(true);
+    expect(puedeAdministrar(dueno(), personaDeAxs({ id: 12, perfiles: [PERFIL_DUENO_AXS] }))).toBe(true);
+  });
+
   it("el dueño de Axs administra a todos", () => {
     expect(puedeAdministrar(dueno(), duena([1, 2]))).toBe(true);
     expect(puedeAdministrar(dueno(), conContenido([3]))).toBe(true);
