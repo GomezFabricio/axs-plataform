@@ -1234,3 +1234,25 @@ de ellas renombra una columna vieja en una nueva.
   dos tablas (una base contraída con la versión anterior del comando), las quita sin listar a las
   personas. El rechazo en una base de migraciones nombra ahora también la migración de los bloqueos.
   La página de `quitar.ts` lista las siete cosas que se quitan.
+- **Ser dueño cuenta como poder más (regla 7).** `puedeAdministrar` comparaba solo permisos: quien tenía
+  un perfil sin proteger con todas las claves de su tipo le cambiaba el correo o la clave a un dueño y se
+  quedaba con lo que el dueño reparte, que no es un permiso. Ahora al Dueño de Axs lo administra solo otro
+  Dueño de Axs, y a una Dueña solo el Dueño de Axs u otra Dueña que la cubra (las codueñas de una
+  clienta se siguen administrando entre sí, como pide la sección 9). Vale para editar, borrar y
+  desbloquear, que comparten `puedeAdministrar`.
+- **La pérdida de un dueño se anota en `beforeDelete`.** En un borrado en lote, lo que la persona dejaba
+  de ser se anotaba solo en `afterDelete`; un error entre el borrado de la fila y ese hook (en
+  `afterRead`, por ejemplo) se junta en `errors`, el `afterDelete` de ese documento no corre y la
+  operación se confirma: se perdía la última Dueña sin que la cuenta del final la viera. Se reprodujo con
+  un `afterRead` que falla después de borrarla. Ahora `noDejarSinDuenos.borrado` la anota antes de borrar;
+  si el borrado no llega a ocurrir, solo se cuenta de más. `comprobarDuenosDespues.borrado` queda (es la
+  firma del plan) y volver a anotar no cambia nada.
+- **El paso 4 de la página de `quitar.ts`** prometía "Personas sin perfiles: ninguna.", y eso solo pasa si
+  quien lo corre es la única persona de la base. Ahora dice qué se ve en cada caso, y que las demás
+  personas necesitan que el dueño les asigne desde el panel su clienta y un perfil (el paso 3 quitó
+  también `clienta_id`). Comprobado sobre `axs_verif_push`: con una `tenant_editor` en la base, la línea
+  fue "Personas sin perfiles: editora@verif.test.".
+- **Un test con un rechazo sin atender.** "al borrar, la regla se mira antes del borrado" llamaba al hook
+  y recién después esperaba el mensaje: según el orden de las promesas, Vitest veía el rechazo del hook
+  sin atender y la corrida terminaba con "Errors 1 error" aunque todos los tests pasaran. Pasó una vez en
+  la corrida completa de esta tanda. El test arma ahora el mensaje antes de llamar al hook.

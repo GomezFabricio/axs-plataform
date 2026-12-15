@@ -93,7 +93,13 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *      Después: <correo>, tipo axs, alcance todas, perfiles: <el perfil dueño de Axs>, clientas: ninguna.
  *      Perfiles creados: <los tres perfiles iniciales, separados por comas>.
  *      Dueño: <correo>.
- *      Personas sin perfiles: ninguna.
+ *      Personas sin perfiles: <los correos de las demás personas, separados por comas, o "ninguna">.
+ *    La última línea depende de quién más hay en la base. Si usted es la única persona, dice
+ *    "Personas sin perfiles: ninguna.". Si hay otras (en la base local, por ejemplo, la editora de
+ *    Sabrina), las nombra a todas, cada una por su correo: "Personas sin perfiles: <correo>, <correo>.".
+ *    Eso también está bien, y no se arregla con este comando: esas personas no pueden hacer nada hasta que
+ *    usted, ya como dueño, le asigne desde el panel a cada una su clienta y un perfil. Las dos cosas: el
+ *    paso 3 quitó también su clienta (la columna "clienta_id"), sin pasarla al modelo nuevo.
  *    La primera línea (la que avisa de Ctrl+C) y el WARN del correo son normales. Si "Perfiles
  *    creados" dice otra cosa ("ninguno", o menos nombres), también está bien: esos perfiles ya
  *    existían. Si "Antes:" muestra a alguien que no es usted (otro correo, o perfiles y clientas que
