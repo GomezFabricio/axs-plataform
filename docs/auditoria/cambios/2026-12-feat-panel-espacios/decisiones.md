@@ -302,3 +302,22 @@ se ve marcada. Si el perfil ya tiene reservados y no lo toca un dueño, el servi
 cambio (regla 3): la tabla no lo adelanta. (6) La parte sin ganchos de Payload vive aparte
 (`TablaDeCasillas.tsx`) para poder dibujarla y probarla sin el formulario: importar `@payloadcms/ui` en Node
 falla por las hojas de estilo que carga. Costo si está mal: `campos/` y el `Field` de `perfiles`.
+
+**Agregado el 2026-12-15, al ejecutar la tarea 18: el inicio de Axs y el resumen de la clienta.** (1) `Inicio`
+reemplaza `admin.components.views.dashboard` y no se envuelve en `PlantillaDelPanel`: Payload ya envuelve el
+tablero en su plantilla. Pide `exigirVista(..., null)` (toda persona activa lo ve) y elige `InicioDeAxs` o
+`ResumenDeLaClienta` por el espacio. (2) Cada parte pide su permiso y los datos se leen con el acceso de quien
+mira: las clientas con `clientas.ver`, los cambios con `registro.ver` (sin él, lista vacía y sin la sección),
+«Nueva clienta» con `clientas.crear`. Donde la regla se negaría con un error, el permiso se comprueba antes. (3)
+DP18, sin lo que espera a la parte 2: el resumen es la tarjeta del sitio (estado con `estaActiva`, última
+edición con `updatedAt` del global, la primera foto que use el sitio, «Editar mi sitio» con `sitio.editar` y
+«Ver sitio» con dominio) y «¿Qué querés hacer?» con «Subir fotos» (con `fotos.subir`). Sin `sitio.ver` no hay
+tarjeta; sin `fotos.ver` la tarjeta no lleva foto. Un atajo que lleva a una pantalla que la persona no puede usar
+no se ofrece. (4) La clienta del resumen sale de `espaciosDeLaPeticion` (solo ids de su alcance): el nombre de la
+propia clienta no pide `clientas.ver`. (5) DP24: `cuandoFue` cuenta el día en `America/Argentina/Cordoba`, no en
+UTC; suma el año si no es el actual. (6) Texto: la persona de la clienta lee «Tu sitio está funcionando» y
+«Editar mi sitio»; alguien de Axs en su espacio, «El sitio está funcionando» y «Editar el sitio» (la maqueta usaba
+la primera versión para los dos). (7) La lista de clientas pasó a `ListaDeClientas` para que la compartan la
+pantalla de Clientas y el inicio. (8) `direccionPublicaDelSitio` (DP17) y `primeraFotoDelSitio` viven en
+`panel/sitio.ts`; la dirección pública la reusa el menú de la tarea 19. Costo si está mal: `vistas/Inicio*`,
+`ResumenDeLaClienta` y `datos/inicio.ts`.

@@ -255,6 +255,35 @@ export const TEXTOS_DEL_PANEL = {
       entrar: "Entrar al espacio de {{clienta}}",
       errorAlElegir: "No se pudo entrar al espacio. Revisá tu conexión y volvé a intentarlo.",
     },
+    /** El inicio de Axs: las clientas y los últimos cambios de acceso. */
+    inicio: {
+      /** `{{nombre}}` es el nombre de la persona (o su correo, si no tiene). */
+      saludo: "Hola, {{nombre}}",
+      clientas: "Clientas",
+      cambios: "Últimos cambios de acceso",
+      sinCambios: "Todavía no hay cambios de acceso.",
+      verRegistro: "Ver todo el registro",
+    },
+    /** El resumen de la clienta: su sitio y lo que puede hacer. Cada texto de la persona de la clienta tiene su versión para Axs. */
+    resumen: {
+      /** `{{clienta}}` es el nombre de la clienta. */
+      saludo: "Hola, {{clienta}}",
+      /** Bajo el nombre de la clienta, para alguien de Axs que está en su espacio. */
+      avisoDeAxs: "Estás en el espacio de esta clienta. Lo que cambies acá lo ve en su sitio.",
+      funcionando: "Tu sitio está funcionando",
+      enPausa: "Tu sitio está en pausa",
+      funcionandoDeAxs: "El sitio está funcionando",
+      enPausaDeAxs: "El sitio está en pausa",
+      /** `{{cuando}}` es «Hoy, 15:39» o «12 de diciembre, 10:05». */
+      ultimaEdicion: "Última edición: {{cuando}}",
+      editar: "Editar mi sitio",
+      editarDeAxs: "Editar el sitio",
+      verSitio: "Ver sitio",
+      queHacer: "¿Qué querés hacer?",
+      subirFotos: "Subir fotos",
+      subirFotosDetalle: "Quedan en tu biblioteca para usarlas cuando quieras",
+      subirFotosDetalleDeAxs: "Quedan en la biblioteca de esta clienta",
+    },
     /** La vista que reemplaza a `unauthorized` de Payload. */
     sinAcceso: {
       titulo: "No tenés acceso a esta parte del panel.",

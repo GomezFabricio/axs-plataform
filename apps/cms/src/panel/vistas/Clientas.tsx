@@ -9,7 +9,7 @@ import { espacioDeLaPeticion } from "../espacio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 import { EncabezadoDeLaVista } from "./EncabezadoDeLaVista";
 import { exigirVista } from "./exigirVista";
-import { FilaDeClienta } from "./FilaDeClienta";
+import { ListaDeClientas } from "./ListaDeClientas";
 import { PlantillaDelPanel } from "./PlantillaDelPanel";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.clientas;
@@ -39,17 +39,7 @@ export async function Clientas({ initPageResult, params, searchParams }: AdminVi
           </a>
         ) : null}
       </EncabezadoDeLaVista>
-      {clientas.length === 0 ? (
-        <p className="axs-lista__vacio">{TEXTOS.vacio}</p>
-      ) : (
-        <ul className="axs-filas" aria-label={TEXTOS.listaEtiqueta}>
-          {clientas.map((clienta) => (
-            <li key={clienta.id}>
-              <FilaDeClienta clienta={clienta} rutaDelAdmin={adminRoute} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ListaDeClientas clientas={clientas} rutaDelAdmin={adminRoute} />
     </PlantillaDelPanel>
   );
 }

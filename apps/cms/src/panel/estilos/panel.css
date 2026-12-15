@@ -1119,6 +1119,113 @@ body {
   color: var(--acento);
 }
 
+/* ---- Inicio de Axs y resumen de la clienta ---- */
+
+.axs-seccion {
+  margin-top: 2.5em;
+}
+
+.axs-seccion__titulo {
+  margin: 0;
+  font-size: 1.125em;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.axs-seccion > .axs-filas,
+.axs-seccion > .axs-lista__vacio {
+  margin-top: 0.75em;
+}
+
+.axs-seccion__enlace {
+  margin-top: 0.5em;
+  margin-left: -0.75em;
+  gap: 0.5em;
+}
+
+/* Una fila que cuenta algo y no lleva a ningún lado (un cambio del registro): sin mano ni fondo al pasar. */
+.axs-fila--fija {
+  cursor: default;
+}
+
+.axs-fila--fija:hover {
+  background: none;
+}
+
+.axs-fila__icono {
+  color: var(--acento);
+}
+
+/* Más específica que `.axs-vista .ph`, que fija el tamaño de todo ícono de la vista. */
+.axs-vista .axs-fila__icono {
+  font-size: 1.5em;
+}
+
+.axs-fila__titulo--suave {
+  font-weight: 500;
+}
+
+/* La tarjeta del sitio: la foto a un lado y, al otro, su estado, su última edición y sus botones. */
+.axs-sitio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--suave);
+}
+
+.axs-sitio--sin-foto {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* La foto del sitio puede ser de cualquier forma (una figura recortada, muy alta): una caja de proporción fija que la recorta desde arriba. */
+.axs-sitio__foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.axs-sitio__cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.625em;
+  padding: 2em;
+}
+
+.axs-sitio__cuerpo .axs-estado {
+  margin: 0;
+}
+
+.axs-sitio__edicion {
+  margin: 0;
+  color: var(--apagado);
+}
+
+.axs-sitio__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625em;
+  margin-top: 0.75em;
+}
+
+.axs-sitio__acciones .axs-boton {
+  gap: 0.5em;
+}
+
+@media (max-width: 56em) {
+  .axs-sitio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .axs-sitio__cuerpo {
+    padding: 1.375em;
+  }
+}
+
 /* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

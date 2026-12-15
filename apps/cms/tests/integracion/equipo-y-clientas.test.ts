@@ -7,7 +7,7 @@ import type { ClientaDeLaLista, PersonaDeLaLista } from "@/panel/datos/personasY
 import { Clientas } from "@/panel/vistas/Clientas";
 import { EncabezadoDeLaVista } from "@/panel/vistas/EncabezadoDeLaVista";
 import { Equipo } from "@/panel/vistas/Equipo";
-import { FilaDeClienta } from "@/panel/vistas/FilaDeClienta";
+import { ListaDeClientas } from "@/panel/vistas/ListaDeClientas";
 import { ListaDePersonas } from "@/panel/vistas/ListaDePersonas";
 import { Personas } from "@/panel/vistas/Personas";
 import type { Clienta } from "@/payload-types";
@@ -208,9 +208,10 @@ describe("las vistas de equipo, personas y clientas", () => {
     const personas = elementos(await verVista(Personas, duenoDeAxs));
     const clientas = elementos(await verVista(Clientas, duenoDeAxs));
 
-    const lista = personas.find((elemento) => elemento.type === ListaDePersonas);
-    expect((lista?.props["personas"] as PersonaDeLaLista[]).map((persona) => persona.id)).toContain(duenaDeB.id);
-    const filas = clientas.filter((elemento) => elemento.type === FilaDeClienta).map((elemento) => (elemento.props["clienta"] as ClientaDeLaLista).id);
+    const listaDePersonas = personas.find((elemento) => elemento.type === ListaDePersonas);
+    expect((listaDePersonas?.props["personas"] as PersonaDeLaLista[]).map((persona) => persona.id)).toContain(duenaDeB.id);
+    const listaDeClientas = clientas.find((elemento) => elemento.type === ListaDeClientas);
+    const filas = (listaDeClientas?.props["clientas"] as ClientaDeLaLista[]).map((clienta) => clienta.id);
     expect(filas).toEqual(expect.arrayContaining([clientaA.id, clientaB.id]));
   });
 

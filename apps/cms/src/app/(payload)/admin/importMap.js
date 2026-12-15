@@ -2,6 +2,7 @@ import { AccesoDeLaPersona as AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019
 import { CampoPermisos as CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57 } from '../../../../src/panel/campos/CampoPermisos'
 import { Icono as Icono_7cb9be9f7e68960a93f4d8d40513f2cf } from '../../../../src/panel/componentes/Icono'
 import { Logo as Logo_849305914db90f38832ae7072db62a0d } from '../../../../src/panel/componentes/Logo'
+import { Inicio as Inicio_99bd2d8188480207c5d723562d1b62a0 } from '../../../../src/panel/vistas/Inicio'
 import { SinAcceso as SinAcceso_fa5310cc3c24ab07ac5ca07d7b4f35fa } from '../../../../src/panel/vistas/SinAcceso'
 import { OlvidoDeClave as OlvidoDeClave_b2ce1d553dd3573949dce34d3071be9f } from '../../../../src/panel/vistas/OlvidoDeClave'
 import { FotosYVideos as FotosYVideos_118ddbd5ec94adad53be8d3cc1ae53c5 } from '../../../../src/panel/vistas/FotosYVideos'
@@ -17,6 +18,7 @@ export const importMap = {
   "/src/panel/campos/CampoPermisos#CampoPermisos": CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57,
   "/src/panel/componentes/Icono#Icono": Icono_7cb9be9f7e68960a93f4d8d40513f2cf,
   "/src/panel/componentes/Logo#Logo": Logo_849305914db90f38832ae7072db62a0d,
+  "/src/panel/vistas/Inicio#Inicio": Inicio_99bd2d8188480207c5d723562d1b62a0,
   "/src/panel/vistas/SinAcceso#SinAcceso": SinAcceso_fa5310cc3c24ab07ac5ca07d7b4f35fa,
   "/src/panel/vistas/OlvidoDeClave#OlvidoDeClave": OlvidoDeClave_b2ce1d553dd3573949dce34d3071be9f,
   "/src/panel/vistas/FotosYVideos#FotosYVideos": FotosYVideos_118ddbd5ec94adad53be8d3cc1ae53c5,

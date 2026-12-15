@@ -2,7 +2,7 @@ import type { Payload, PayloadRequest } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta } from "@/payload-types";
-import { etiquetaDeSeccion, globalDelSitio, usosEnElSitio } from "@/panel/sitio";
+import { direccionPublicaDelSitio, etiquetaDeSeccion, globalDelSitio, primeraFotoDelSitio, usosEnElSitio } from "@/panel/sitio";
 import {
   crearClienta,
   crearEditora,
@@ -160,5 +160,54 @@ describe("usosEnElSitio", () => {
     } as unknown as PayloadRequest;
 
     await expect(usosEnElSitio(req, "sabrina")).rejects.toBe(falla);
+  });
+});
+
+describe("primeraFotoDelSitio", () => {
+  it("es la primera foto que aparece en el sitio, en el orden de sus secciones", () => {
+    const sitio = {
+      config: { nombre: "Sitio", acento: "#fff" },
+      hero: { escenas: [{ titulo: "Uno", imagen: 7 }, { titulo: "Dos", imagen: 8 }] },
+      sobreMi: { imagen: 9 },
+    };
+
+    expect(primeraFotoDelSitio(sitio)).toBe(7);
+  });
+
+  it("salta lo que no es un id de foto y las secciones sin foto", () => {
+    const sitio = { config: {}, reels: { reels: [{ video: 4, imagen: null }, { video: 5, imagen: 12 }] }, pack: { imagen: 13 } };
+
+    expect(primeraFotoDelSitio(sitio)).toBe(12);
+  });
+
+  it("una foto que llegó poblada (con su id) se lee igual", () => {
+    expect(primeraFotoDelSitio({ hero: { escenas: [{ imagen: { id: 21, url: "/x" } }] } })).toBe(21);
+  });
+
+  it("un sitio sin fotos, o algo que no es un sitio, da null", () => {
+    expect(primeraFotoDelSitio({ config: { nombre: "Sitio" }, reels: { reels: [{ video: 4 }] } })).toBeNull();
+    expect(primeraFotoDelSitio(null)).toBeNull();
+    expect(primeraFotoDelSitio("sitio")).toBeNull();
+  });
+
+  it("con el sitio sembrado de Sabrina es la foto de la primera escena de la portada", async () => {
+    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
+
+    expect(primeraFotoDelSitio(sitio)).toBe(sitio.hero.escenas[0]!.imagen);
+  });
+});
+
+describe("direccionPublicaDelSitio", () => {
+  it("arma la dirección con https desde el dominio", () => {
+    expect(direccionPublicaDelSitio("sabrinabaez.com")).toBe("https://sabrinabaez.com");
+  });
+
+  it("no repite el protocolo si el dominio ya lo trae", () => {
+    expect(direccionPublicaDelSitio("https://sabrinabaez.com")).toBe("https://sabrinabaez.com");
+  });
+
+  it("sin dominio no hay dirección", () => {
+    expect(direccionPublicaDelSitio(null)).toBeNull();
+    expect(direccionPublicaDelSitio("  ")).toBeNull();
   });
 });

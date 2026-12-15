@@ -48,7 +48,7 @@ interface DocumentoDeArchivo {
  * La dirección del archivo sin el origen: Payload la arma con `serverURL`, y el panel la pide desde el
  * mismo origen en que está abierto (en una vista previa, otro puerto), así que va relativa.
  */
-function rutaDelArchivo(url: string | null | undefined): string {
+export function rutaDelArchivo(url: string | null | undefined): string {
   if (!url) return "";
   const { pathname, search } = new URL(url, "http://origen.invalido");
   return `${pathname}${search}`;

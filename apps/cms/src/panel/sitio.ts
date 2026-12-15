@@ -57,3 +57,41 @@ export async function usosEnElSitio(req: PayloadRequest, slugDeLaClienta: string
   return (campo, idArchivo) =>
     seccionesQueUsan(sitio, campo, idArchivo).map((clave) => etiquetaDeSeccion(payload, slugDelGlobal, clave));
 }
+
+/** El id que guarda un campo de foto: suelto, o el `id` del documento si llegó poblado. */
+function idDeFoto(valor: unknown): number | null {
+  if (typeof valor === "number" && Number.isInteger(valor)) return valor;
+  if (typeof valor === "object" && valor !== null && "id" in valor) return idDeFoto(valor.id);
+  return null;
+}
+
+/**
+ * La primera foto que usa el sitio (un campo `imagen`), en el orden en que el global guarda sus
+ * secciones: para la tarjeta del resumen de la clienta. `null` si no usa ninguna.
+ */
+export function primeraFotoDelSitio(sitio: unknown): number | null {
+  if (Array.isArray(sitio)) {
+    for (const item of sitio) {
+      const id = primeraFotoDelSitio(item);
+      if (id !== null) return id;
+    }
+    return null;
+  }
+  if (typeof sitio !== "object" || sitio === null) return null;
+  for (const [clave, contenido] of Object.entries(sitio)) {
+    const id = clave === "imagen" ? idDeFoto(contenido) : primeraFotoDelSitio(contenido);
+    if (id !== null) return id;
+  }
+  return null;
+}
+
+/**
+ * La dirección pública del sitio de una clienta, desde su dominio (DP17): `https://<dominio>`. Sin
+ * dominio (el adaptador guarda `""` tal cual) no hay dirección. Un dominio que ya trae el protocolo se
+ * usa como está.
+ */
+export function direccionPublicaDelSitio(dominio: string | null): string | null {
+  const limpio = dominio?.trim() ?? "";
+  if (limpio === "") return null;
+  return /^https?:\/\//i.test(limpio) ? limpio : `https://${limpio}`;
+}

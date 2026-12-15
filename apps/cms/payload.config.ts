@@ -44,6 +44,9 @@ export default buildConfig({
         Icon: "/src/panel/componentes/Icono#Icono",
       },
       views: {
+        // El inicio: el de Axs o el resumen de la clienta, según el espacio. Payload ya lo envuelve en su
+        // plantilla; la comprobación de permiso la hace `Inicio` con `exigirVista`.
+        dashboard: { Component: "/src/panel/vistas/Inicio#Inicio" },
         // Quien tiene sesión pero no puede entrar al panel: con la marca de la contraseña provisoria,
         // se lo lleva a elegir la nueva; si no, un mensaje con "Volver al inicio" y "Salir".
         unauthorized: { Component: "/src/panel/vistas/SinAcceso#SinAcceso" },
