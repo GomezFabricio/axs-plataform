@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
@@ -38,6 +39,8 @@ export const Medios: CollectionConfig = {
   admin: {
     useAsTitle: "textoAlternativo",
     hidden: ocultarSinPermiso("fotos.ver"),
+    // Solo presentación (DP14): el acceso lo deciden las reglas de `accesoArchivosDeClienta`.
+    baseFilter: filtroDelEspacio("clienta"),
   },
   access: accesoArchivosDeClienta("fotos"),
   hooks: {

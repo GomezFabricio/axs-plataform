@@ -8,6 +8,7 @@ import {
   soloElegirLaClaveNueva,
   soltarLaProvisoriaAlCambiarLaClave,
 } from "../claves/reglasDeClaves";
+import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { clientasDelAlcance, ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 import {
   administrarSoloAQuienCabe,
@@ -114,6 +115,8 @@ export const Usuarios: CollectionConfig = {
   admin: {
     useAsTitle: "email",
     hidden: ocultarSinPermiso("personas.ver"),
+    // El Equipo del espacio de una clienta (DP14). Solo presentación: lo que se ve lo decide `read`.
+    baseFilter: filtroDelEspacio("clientas"),
   },
   access: {
     // Entra al panel quien tiene sesión y no tiene que elegir antes su contraseña nueva.

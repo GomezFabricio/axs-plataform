@@ -135,6 +135,16 @@ describe("reglas de aislamiento de las colecciones", () => {
     expect([...CON_AUTENTICACION].sort()).toEqual(conAutenticacion.sort());
   });
 
+  it("cada colección con datos de una clienta, salvo clientas, filtra el panel por el espacio", async () => {
+    // El filtro es presentación (DP14): no protege nada, pero sin él la lista de una colección
+    // nueva mostraría, en el espacio de una clienta, los datos de todas las que la persona ve.
+    const sanitizada = await config;
+    for (const slug of CON_DATOS_DE_CLIENTA.filter((slug) => slug !== "clientas")) {
+      const coleccion = sanitizada.collections.find((registrada) => registrada.slug === slug);
+      expect(coleccion?.admin.baseFilter, `el baseFilter de ${slug}`).toBeTypeOf("function");
+    }
+  });
+
   for (const slug of CON_DATOS_DE_CLIENTA) {
     const acciones = CON_AUTENTICACION.includes(slug) ? [...ACCIONES, ...ACCIONES_DE_AUTENTICACION] : ACCIONES;
     for (const accion of acciones) {

@@ -21,7 +21,7 @@ import {
   videoDePrueba,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
-import { pedir } from "../soporte/http";
+import { elegirEspacioDe, pedir } from "../soporte/http";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta } from "@/payload-types";
 
@@ -186,14 +186,17 @@ describe("archivos por clienta", () => {
       expect(idDe((await guardado(biblioteca, doc.id)).clienta)).toBe(clientaB.id);
     });
 
-    it(`quien trabaja para dos clientas no puede subir ${biblioteca.un} ${biblioteca.etiqueta} sin decir de cuál es`, async () => {
-      const texto = textoUnico("Sin clienta");
+    // Quien trabaja para dos clientas siempre está en el espacio de una de ellas (DP13): sin decir
+    // de cuál es, el archivo queda en la del espacio (DP15), y no en la de menor id.
+    it(`quien trabaja para dos clientas y sube ${biblioteca.un} ${biblioteca.etiqueta} sin decir de cuál es lo deja en la de su espacio`, async () => {
+      const conDos = await crearPersona({ tipo: "clienta", clientas: [clientaA, clientaB], perfiles: [await perfilEditora()] });
+      await elegirEspacioDe(conDos, { tipo: "clienta", clienta: clientaB.id });
 
-      const respuesta = await subirPorHttp(biblioteca, conDosClientas, texto);
+      const respuesta = await subirPorHttp(biblioteca, conDos, textoUnico("Sin clienta"));
 
-      expect(respuesta.status).toBe(400);
-      expect(await mensajesDe(respuesta)).toContain(MENSAJE_FALTA_CLIENTA);
-      expect(await contarConTexto(biblioteca, texto)).toBe(0);
+      expect(respuesta.status).toBe(201);
+      const { doc } = (await respuesta.json()) as { doc: { id: number } };
+      expect(idDe((await guardado(biblioteca, doc.id)).clienta)).toBe(clientaB.id);
     });
 
     it(`quien trabaja para dos clientas no puede subir ${biblioteca.un} ${biblioteca.etiqueta} a una tercera`, async () => {

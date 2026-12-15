@@ -150,3 +150,31 @@ que no es de nadie no cambia nada. Antes de arrancar Payload aplica el mismo cui
 de cada comando como parámetro (ruling M2 del preflight). Además, la huella de la provisoria se
 compara en tiempo constante (`coincideConLaHuella`, con `timingSafeEqual` y el mismo largo), como
 pidió la revisión de la tarea 5. Costo si está mal: el comando, sus dos archivos y sus tests.
+
+## D14 (2026-12-15): el filtro del espacio y la clienta por defecto de un archivo (DP14 y DP15 del plan, tarea 8)
+
+`medios`, `videos` y `usuarios` (el Equipo) llevan `admin.baseFilter`: en el espacio de una clienta,
+`{ clienta: { equals: <id> } }` en los archivos y `{ clientas: { equals: <id> } }` en las personas;
+en el espacio Axs o sin espacio, `null` (no filtra). El diseño (sección 4) nombra una función
+`filtroDelEspacio(req)`; el plan la hace una fábrica por campo, `filtroDelEspacio(campo)`, porque
+las personas guardan sus clientas en otro campo, y así queda (ruling L21 del preflight). El `where`
+lo arma una sola función, `whereDelEspacio(req, campo)`, que envuelve el `baseFilter` y que van a
+usar las vistas propias que listan por espacio (tareas 14 y 15, ruling L8), así el filtro no queda
+escrito tres veces. Todo vive en `apps/cms/src/panel/filtroDelEspacio.ts`.
+
+El filtro es presentación: Payload lo aplica en la lista, los cajones de lista y los enlaces de
+Lexical, nunca en la API, y el acceso lo siguen decidiendo las reglas con su `campoClienta`. Un test
+fija que con el filtro apagado (por la API) una persona sigue sin ver lo de otra clienta, y otro que
+la API no usa el espacio.
+
+La clienta de un archivo nuevo sale del espacio con un `defaultValue` del campo `clienta`
+(`clientaDelEspacio`): Payload lo usa al crear, cuando el pedido no trae clienta o el acceso de campo
+la descarta, y no al editar. Quien decide sigue siendo `asignarClientaDelArchivo` (regla 12), que
+valida esa clienta contra el alcance como a cualquier otra. Una consecuencia que el plan no nombra:
+quien trabaja para dos o más clientas siempre está en el espacio de una de ellas (DP13), así que
+subir sin decir de cuál es ya no se rechaza con "Hay que elegir de qué clienta es este archivo.": el
+archivo queda en la clienta del espacio. El rechazo sigue para quien es de Axs y está en el espacio
+Axs. El test de `archivos-por-clienta.test.ts` que fijaba el rechazo pasa a fijar esto. Y como la
+clienta por defecto de quien tiene una sola ya es la suya, un test con `overrideAccess` aísla que
+`asignarClientaDelArchivo` igual la fija. Costo si está mal: `filtroDelEspacio.ts`, una línea en cada
+colección, una en `campoClientaDelArchivo` y sus tests.

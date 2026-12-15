@@ -3,6 +3,7 @@ import path from "path";
 import { APIError } from "payload";
 import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
 import { validateMimeType } from "payload/shared";
+import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
@@ -69,6 +70,8 @@ export const Videos: CollectionConfig = {
   admin: {
     useAsTitle: "nombre",
     hidden: ocultarSinPermiso("videos.ver"),
+    // Solo presentación (DP14): el acceso lo deciden las reglas de `accesoArchivosDeClienta`.
+    baseFilter: filtroDelEspacio("clienta"),
   },
   access: accesoArchivosDeClienta("videos"),
   hooks: {
