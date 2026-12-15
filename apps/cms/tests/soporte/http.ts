@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
 import * as rutaSitioSabrina from "@/app/api/sitios/sabrina/route";
+import { CLAVE_DE_PREFERENCIA_DEL_ESPACIO } from "@/panel/eleccionDelEspacio";
 import { obtenerPayloadDeTest } from "./fabricas";
 import type { UsuarioDeTest } from "./fabricas";
 
@@ -73,4 +74,18 @@ export async function pedir(
 
   const slug = pathname.slice("/api/".length).split("/").filter(Boolean).map(decodeURIComponent);
   return rutaRest[metodo](peticion, { params: Promise.resolve({ slug }) });
+}
+
+/**
+ * Guarda el espacio elegido como lo guarda el panel: la preferencia de Payload por REST, con la
+ * sesión de esa persona. `valor` va tal cual, aunque no sea un espacio válido.
+ */
+export async function elegirEspacioDe(usuario: UsuarioDeTest, valor: unknown): Promise<void> {
+  const respuesta = await pedir("POST", `/api/payload-preferences/${CLAVE_DE_PREFERENCIA_DEL_ESPACIO}`, {
+    como: usuario,
+    json: { value: valor },
+  });
+  if (!respuesta.ok) {
+    throw new Error(`Guardar el espacio de ${usuario.email} respondió ${respuesta.status}: ${await respuesta.text()}`);
+  }
 }
