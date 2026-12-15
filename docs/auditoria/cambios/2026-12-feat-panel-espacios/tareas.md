@@ -105,12 +105,12 @@ Las tareas de interfaz se comprueban con Playwright contra un build de producci�
 base del desarrollador. Una vez por sesión de verificación, con `T=$(mktemp -d)`:
 
 1. `docker exec cms-postgres-1 createdb -U axs axs_verif_panel`.
-2. Con `E="NODE_ENV=production DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_verif_panel PAYLOAD_SECRET=verif-panel MEDIA_DIR=$T"`:
-   `env $E pnpm --filter @axs/cms migrate`, `env $E pnpm --filter @axs/cms cms:seed`,
-   `env $E pnpm --filter @axs/cms build`.
+2. (En zsh, `${=E}` parte la variable en palabras; con `$E` sola, zsh pasa una sola asignación rota y Payload cae a la base de `.env`, que es la de desarrollo. Pasó en la tarea 6.) Con `E="NODE_ENV=production DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_verif_panel PAYLOAD_SECRET=verif-panel MEDIA_DIR=$T"`:
+   `env ${=E} pnpm --filter @axs/cms migrate`, `env ${=E} pnpm --filter @axs/cms cms:seed`,
+   `env ${=E} pnpm --filter @axs/cms build`.
 3. Como el `Dockerfile`: copiar `apps/cms/.next/static` a
    `apps/cms/.next/standalone/apps/cms/.next/static` y arrancar en segundo plano
-   `env $E PORT=3101 node apps/cms/.next/standalone/apps/cms/server.js`.
+   `env ${=E} PORT=3101 node apps/cms/.next/standalone/apps/cms/server.js`.
 4. Datos, con `curl` contra `http://localhost:3101` (los comandos van en `$T`, fuera del repo): el
    primer registro (`POST /api/usuarios/first-register`, queda Dueño de Axs), subir
    `maximoDePersonas` de Sabrina a 4, y sumar a Sabrina una Dueña, una Editora y una segunda
