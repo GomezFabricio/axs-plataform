@@ -387,3 +387,24 @@ Decisiones tomadas al cerrar, sobre lo que las tareas anteriores dejaron para ac
   falso (Payload 3.93.0 nunca la llama sin persona, `auth/getAccessResults.js:10-16`, así que se prueba llamándola
   directo). Ninguno escondía un error del código.
 - **DP12** sigue decidida como dice D6 (ruling L2 del preflight): el botón «Cambiar contraseña» de Payload queda.
+
+## D16 (2026-12-15): la ronda final de arreglos tras la revisión de toda la rama
+
+Lo que la revisión final dejó y se arregló en una sola ronda: el rechazo sin atender de `asignaciones.test.ts` (el
+mensaje se calcula antes de lanzar la operación), la nota del `csrf` y el requisito de `PAYLOAD_SERVER_URL` en el
+cierre, `plazoDeLaProvisoria` con algo que no es un número, las rutas del menú y de la cuenta armadas desde la ruta
+configurada del panel, `MenuCliente` buscando la fila de datos al cambiar de ruta en vez de vigilar la página entera,
+los ids repetidos en `RelacionLegible` y el `down()` de `parametros` fijando que otro permiso del perfil sobrevive.
+
+- **`plazoDeLaProvisoria`:** la revisión proponía `Number.isFinite(horas) ? ... : 1`, pero eso manda `Infinity` a 1 y
+  el test existente fija que va al máximo (168). Se usa `typeof horas === "number" && !Number.isNaN(horas)`: da 1 con
+  `undefined`, `null` o texto, y deja `Infinity` en el tope.
+- **La ruta del panel en el menú:** `ContextoDelMenu` recibe `rutaDelAdmin` como dato (el módulo sigue sin importar
+  `payload`) y las rutas se arman con `rutaDelPanel` de `rutas.ts`. `idDelItemActual` toma la ruta del panel del ítem
+  de inicio, que siempre está, para no cambiar su firma.
+- **Reglas del orquestador, fuera de esta ronda:** el mínimo de 10 caracteres de la contraseña cambiada por el
+  «Cambiar contraseña» de Payload o por `/account` queda como decisión de Fabricio; el texto de «olvidé mi
+  contraseña» que le dice al Dueño de Axs que le pida a «quien administra tu espacio» espera al envío de correos (el
+  comando del dueño ya cubre su caso).
+- **«Tres migraciones nuevas»:** esta rama suma dos (`panel_personas` y `parametros`); `sin_bloqueo_de_documentos` es
+  del proyecto 2. No quedaba ningún texto de la rama que dijera tres: el cierre ya dice dos.

@@ -225,9 +225,13 @@ Roturas a mano de lo que agrega este cierre, en el repo, una por vez y restaurad
   video de la biblioteca en Safari quedó sin mirar (tarea 14).
 - **Recuperar la contraseña por correo:** no existe todavía (no hay envío de correos). Queda abierto si, cuando
   exista, recuperar por correo debe sacar la marca (ruling de la tarea 5).
-- **Un aviso que apareció una vez:** en una de las ~40 corridas de la suite completa bajo mucha carga, el test
-  «un borrado masivo no se lleva a las dos últimas dueñas de una clienta» (`asignaciones.test.ts`, del proyecto 2)
-  pasó pero dejó un rechazo sin atender que viene del `afterOperation` de Payload. No se repitió; no se investigó.
+- **Un aviso que apareció algunas veces (resuelto):** en la suite completa bajo mucha carga, los tests «un borrado
+  masivo no se lleva a las dos últimas dueñas de una clienta» y «una edición masiva no les quita el perfil a las dos
+  últimas dueñas» (`asignaciones.test.ts`, del proyecto 2) pasaban pero dejaban un rechazo sin atender. La causa
+  estaba en el test: `debeRechazar(payload.delete(...), Clase, await mensajeDeLaDuena(clienta))` arranca la operación
+  antes de esperar el mensaje (una lectura a la base), y el manejador del rechazo se enganchaba recién después; si la
+  operación rechazaba primero, Node lo informaba como rechazo sin atender. Ahora el mensaje se calcula en su propia
+  línea antes de lanzar la operación. Se revisaron todos los tests de la rama buscando la misma forma y no hay otra.
 
 ### Decisiones del orquestador
 
@@ -275,8 +279,10 @@ repite (está en el registro de ejecución).
 
 **Servidor y contraseña provisoria**
 - La entropía de la provisoria es de unos 30 bits; alcanza con el bloqueo de Payload (5 intentos, 10 minutos).
-- Sin orígenes `csrf` propios, los `POST` con cookie dependen solo de `SameSite=Lax` (anterior a la rama; va a la
-  revisión final junto con H1).
+- Los `POST` con cookie sí se revisan por origen: Payload suma `serverURL` a su lista `csrf`
+  (`payload/dist/config/sanitize.js`) y descarta la cookie si el `Origin` no está en ella. El riesgo real es el
+  contrario: si `PAYLOAD_SERVER_URL` no es el origen público del panel, todo pedido con cookie del panel (guardar la
+  preferencia del espacio y del menú, restablecer, `clave-nueva`) pierde la sesión. Ver los pasos de despliegue.
 - Carrera entre `clave-nueva` y un restablecimiento simultáneo; impacto bajo.
 - El comentario de `plazoDeLaProvisoria` dice que un valor que no es número da 1; `undefined` termina en una
   fecha inválida y un 500 (no llega: el parámetro siempre tiene valor).
@@ -353,9 +359,15 @@ Después:
 3. El valor de `horasDeClaveProvisoria` nace en 24.
 4. Para volver al contenido de referencia del sitio: `pnpm --filter @axs/cms cms:seed` (reescribe todo el contenido
    del sitio).
+5. `PAYLOAD_SERVER_URL` tiene que ser el origen del panel tal como lo abrís en el navegador (por defecto
+   `http://localhost:3001`). Si abrís el panel en otro puerto, cambiala: con otro origen, los pedidos con cookie del
+   panel (preferencias, restablecer, `clave-nueva`) pierden la sesión.
 
 **Para una base que manejan las migraciones (staging o producción):** `payload migrate` con `NODE_ENV=production`
 aplica las dos migraciones de este cambio, `20261215_023734_panel_personas` y `20261215_025047_parametros`, después
 de las del proyecto 2. Las personas que ya existían quedan sin marca (`debe_cambiar_clave` en `false`). Igual que
-arriba, solo el Dueño de Axs tiene los permisos de parámetros. Este orden sale de las pruebas sobre bases
+arriba, solo el Dueño de Axs tiene los permisos de parámetros. En cada despliegue, `PAYLOAD_SERVER_URL` tiene que
+ser el origen público del panel (por ejemplo `https://cms.ejemplo.com.ar`): Payload lo usa como origen permitido de
+los pedidos con cookie, y con otro valor el panel pierde la sesión al guardar preferencias, restablecer o poner la
+clave nueva. Este orden sale de las pruebas sobre bases
 `axs_verif_*`; nadie lo corrió contra un despliegue real.
