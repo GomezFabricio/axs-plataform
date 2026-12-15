@@ -27,11 +27,12 @@ function persona(tipo: TipoDePersona, permisos: readonly string[]): Persona {
 }
 
 const EN_SABRINA: ContextoDelMenu = {
+  rutaDelAdmin: "/admin",
   espacio: SABRINA,
   rutaDelSitio: "/admin/globals/sitio-sabrina",
   urlDelSitio: "https://sabrina.example.com",
 };
-const EN_AXS: ContextoDelMenu = { espacio: AXS, rutaDelSitio: null, urlDelSitio: null };
+const EN_AXS: ContextoDelMenu = { rutaDelAdmin: "/admin", espacio: AXS, rutaDelSitio: null, urlDelSitio: null };
 
 const PERMISOS_DE_CLIENTA = ["sitio.ver", "fotos.ver", "personas.ver"];
 

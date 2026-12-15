@@ -2,6 +2,7 @@ import { estaActiva, puede } from "../permisos/motor";
 import type { ClavePermiso } from "../permisos/catalogo";
 import type { Persona } from "../permisos/tipos";
 import type { Espacio } from "./eleccionDelEspacio";
+import { RUTA_DE_CLIENTAS, RUTA_DE_EQUIPO, RUTA_DE_FOTOS_Y_VIDEOS, RUTA_DE_PERSONAS, rutaDelPanel } from "./rutas";
 
 /**
  * El menú lateral como datos: qué ítems ve cada persona en cada espacio. Es presentación: el menú no
@@ -33,6 +34,8 @@ export interface ItemDelMenu {
 }
 
 export interface ContextoDelMenu {
+  /** La ruta del panel tal como está configurada (`/admin` por defecto): las del menú cuelgan de ella. */
+  rutaDelAdmin: string;
   /** Null cuando la persona no tiene espacio (inactiva o con la contraseña provisoria): solo Inicio. */
   espacio: Espacio | null;
   /** El editor del sitio de la clienta del espacio; null si no tiene sitio. */
@@ -40,8 +43,6 @@ export interface ContextoDelMenu {
   /** La dirección pública del sitio de la clienta del espacio; null si no tiene dominio. */
   urlDelSitio: string | null;
 }
-
-const RUTA_DE_INICIO = "/admin";
 
 function item(
   id: IdDeItem,
@@ -55,27 +56,32 @@ function item(
 }
 
 /** Los ítems del espacio Axs, cada uno con el permiso de ver que lo habilita, en orden. */
-const ITEMS_DE_AXS: readonly { permiso: ClavePermiso; item: ItemDelMenu }[] = [
-  { permiso: "clientas.ver", item: item("clientas", "Clientas", "storefront", "/admin/clientas") },
-  { permiso: "personas.ver", item: item("personas", "Personas", "users", "/admin/personas", "Accesos") },
-  {
-    permiso: "perfiles.ver",
-    item: item("perfiles", "Perfiles", "identification-badge", "/admin/collections/perfiles", "Accesos"),
-  },
-  {
-    permiso: "registro.ver",
-    item: item("registro", "Registro de cambios", "clock-counter-clockwise", "/admin/collections/cambios-de-acceso", "Accesos"),
-  },
-  {
-    permiso: "parametros.ver",
-    item: item("parametros", "Parámetros", "sliders-horizontal", "/admin/globals/parametros"),
-  },
-];
+function itemsPosiblesDeAxs(rutaDelAdmin: string): readonly { permiso: ClavePermiso; item: ItemDelMenu }[] {
+  const en = (ruta: string): string => rutaDelPanel(rutaDelAdmin, ruta);
+  return [
+    { permiso: "clientas.ver", item: item("clientas", "Clientas", "storefront", en(RUTA_DE_CLIENTAS)) },
+    { permiso: "personas.ver", item: item("personas", "Personas", "users", en(RUTA_DE_PERSONAS), "Accesos") },
+    {
+      permiso: "perfiles.ver",
+      item: item("perfiles", "Perfiles", "identification-badge", en("/collections/perfiles"), "Accesos"),
+    },
+    {
+      permiso: "registro.ver",
+      item: item("registro", "Registro de cambios", "clock-counter-clockwise", en("/collections/cambios-de-acceso"), "Accesos"),
+    },
+    {
+      permiso: "parametros.ver",
+      item: item("parametros", "Parámetros", "sliders-horizontal", en("/globals/parametros")),
+    },
+  ];
+}
 
-function itemsDeAxs(persona: Persona): ItemDelMenu[] {
+function itemsDeAxs(persona: Persona, rutaDelAdmin: string): ItemDelMenu[] {
   // El espacio Axs es solo de personas de Axs: una de clienta no lo tiene ni aunque el contexto lo diga.
   if (persona.tipo !== "axs") return [];
-  return ITEMS_DE_AXS.filter(({ permiso }) => puede(persona, permiso)).map(({ item }) => item);
+  return itemsPosiblesDeAxs(rutaDelAdmin)
+    .filter(({ permiso }) => puede(persona, permiso))
+    .map(({ item }) => item);
 }
 
 /** Las etiquetas cambian según quién mira: la clienta dice "Mi sitio", Axs dice "Sitio" (DP16). */
@@ -86,10 +92,10 @@ function itemsDeUnaClienta(persona: Persona, contexto: ContextoDelMenu): ItemDel
     items.push(item("sitio", propia ? "Mi sitio" : "Sitio", "browser", contexto.rutaDelSitio));
   }
   if (puede(persona, "fotos.ver") || puede(persona, "videos.ver")) {
-    items.push(item("archivos", "Fotos y videos", "images-square", "/admin/fotos-y-videos"));
+    items.push(item("archivos", "Fotos y videos", "images-square", rutaDelPanel(contexto.rutaDelAdmin, RUTA_DE_FOTOS_Y_VIDEOS)));
   }
   if (puede(persona, "personas.ver")) {
-    items.push(item("equipo", propia ? "Mi equipo" : "Equipo", "users", "/admin/equipo"));
+    items.push(item("equipo", propia ? "Mi equipo" : "Equipo", "users", rutaDelPanel(contexto.rutaDelAdmin, RUTA_DE_EQUIPO)));
   }
   if (contexto.urlDelSitio !== null) {
     items.push(item("verSitio", "Ver el sitio", "globe", contexto.urlDelSitio, null, true));
@@ -104,37 +110,39 @@ function itemsDeUnaClienta(persona: Persona, contexto: ContextoDelMenu): ItemDel
 export function itemsDelMenu(persona: Persona | null, contexto: ContextoDelMenu): ItemDelMenu[] {
   const enUnaClienta = contexto.espacio?.tipo === "clienta";
   const etiquetaDeInicio = enUnaClienta && persona?.tipo === "axs" ? "Resumen" : "Inicio";
-  const inicio = item("inicio", etiquetaDeInicio, "house", RUTA_DE_INICIO);
+  const inicio = item("inicio", etiquetaDeInicio, "house", rutaDelPanel(contexto.rutaDelAdmin, ""));
   if (persona === null || contexto.espacio === null || !estaActiva(persona)) return [inicio];
-  return [inicio, ...(enUnaClienta ? itemsDeUnaClienta(persona, contexto) : itemsDeAxs(persona))];
+  return [inicio, ...(enUnaClienta ? itemsDeUnaClienta(persona, contexto) : itemsDeAxs(persona, contexto.rutaDelAdmin))];
 }
 
 /**
  * Las páginas de Payload que pertenecen a un ítem sin estar bajo su ruta: la página de un archivo es de
- * Fotos y videos; la ficha de una persona, de Personas o del equipo; la de una clienta, de Clientas.
+ * Fotos y videos; la ficha de una persona, de Personas o del equipo; la de una clienta, de Clientas. Van sin
+ * la ruta del panel por delante.
  */
 const RUTAS_ASOCIADAS: Partial<Record<IdDeItem, readonly string[]>> = {
-  archivos: ["/admin/collections/medios", "/admin/collections/videos"],
-  personas: ["/admin/collections/usuarios"],
-  equipo: ["/admin/collections/usuarios"],
-  clientas: ["/admin/collections/clientas"],
+  archivos: ["/collections/medios", "/collections/videos"],
+  personas: ["/collections/usuarios"],
+  equipo: ["/collections/usuarios"],
+  clientas: ["/collections/clientas"],
 };
 
 function sinBarraFinal(ruta: string): string {
   return ruta.length > 1 && ruta.endsWith("/") ? ruta.slice(0, -1) : ruta;
 }
 
-/** La ruta es la del ítem o una página debajo de ella (por segmentos: `/admin/clientas-x` no es `/admin/clientas`). */
+/** La ruta es la del ítem o una página debajo de ella (por segmentos: `/clientas-x` no es `/clientas`). */
 function estaDebajo(ruta: string, base: string): boolean {
   return ruta === base || ruta.startsWith(`${base}/`);
 }
 
 /** Cuánto de la ruta cubre el ítem (el largo de su base más larga que la contiene), o -1 si no la cubre. */
-function coincidencia(item: ItemDelMenu, ruta: string): number {
+function coincidencia(item: ItemDelMenu, ruta: string, rutaDelAdmin: string): number {
   if (item.externo) return -1;
-  // Todo está debajo de `/admin`: el inicio solo cuenta en su propia ruta.
+  // Todo está debajo de la ruta del panel: el inicio solo cuenta en su propia ruta.
   if (item.id === "inicio") return ruta === item.ruta ? item.ruta.length : -1;
-  const bases = [item.ruta, ...(RUTAS_ASOCIADAS[item.id] ?? [])].filter((base) => estaDebajo(ruta, base));
+  const asociadas = (RUTAS_ASOCIADAS[item.id] ?? []).map((asociada) => rutaDelPanel(rutaDelAdmin, asociada));
+  const bases = [item.ruta, ...asociadas].filter((base) => estaDebajo(ruta, base));
   return bases.length === 0 ? -1 : Math.max(...bases.map((base) => base.length));
 }
 
@@ -145,9 +153,12 @@ function coincidencia(item: ItemDelMenu, ruta: string): number {
  */
 export function idDelItemActual(items: readonly ItemDelMenu[], ruta: string): IdDeItem | null {
   const actual = sinBarraFinal(ruta);
+  // El inicio está siempre y su ruta es la del panel: de ahí cuelgan las páginas asociadas.
+  const rutaDelAdmin = items.find((item) => item.id === "inicio")?.ruta;
+  if (rutaDelAdmin === undefined) return null;
   let elegido: { id: IdDeItem; largo: number } | null = null;
   for (const item of items) {
-    const largo = coincidencia(item, actual);
+    const largo = coincidencia(item, actual, rutaDelAdmin);
     if (largo >= 0 && (elegido === null || largo > elegido.largo)) elegido = { id: item.id, largo };
   }
   return elegido?.id ?? null;

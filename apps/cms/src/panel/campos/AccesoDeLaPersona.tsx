@@ -39,7 +39,7 @@ export async function AccesoDeLaPersona({ id, data, req }: UIFieldServerProps): 
   if (String(req.user.id) === String(idDeLaPersona)) {
     fila = (
       <FilaDeAcceso detalle={TEXTOS.propia}>
-        <a className="axs-boton axs-boton--secundario" href={formatAdminURL({ adminRoute: rutaDelAdmin, path: "/account" })}>
+        <a className="axs-boton axs-boton--secundario" href={formatAdminURL({ adminRoute: rutaDelAdmin, path: req.payload.config.admin.routes.account as `/${string}` })}>
           {TEXTOS.cambiar}
         </a>
       </FilaDeAcceso>

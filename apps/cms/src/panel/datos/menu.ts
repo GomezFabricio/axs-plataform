@@ -97,7 +97,8 @@ export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
   const [persona, espacio, opciones] = await Promise.all([resolverPersona(req), espacioDeLaPeticion(req), espaciosDeLaPeticion(req)]);
   const opcionActual = espacio === null ? undefined : opciones.find((opcion) => mismoEspacio(opcion.espacio, espacio));
 
-  const items = itemsDelMenu(persona, { espacio, ...rutasDelSitio(req, opcionActual) });
+  const rutaDelAdmin = formatAdminURL({ adminRoute, path: "" });
+  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...rutasDelSitio(req, opcionActual) });
   const comandos = comandosDelBuscador(
     items,
     opciones.map(({ espacio: suyo, nombre }) => ({ espacio: suyo, nombre })),
@@ -108,7 +109,7 @@ export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
   const achicado = req.user ? leerMenuAchicado(await preferenciaGuardada(req, Number(req.user.id), CLAVE_DE_PREFERENCIA_DEL_MENU)) : false;
 
   return {
-    rutaDelAdmin: formatAdminURL({ adminRoute, path: "" }),
+    rutaDelAdmin,
     rutaDeLaApi: apiRoute,
     actual: opcionActual ? espacioDelMenu(opcionActual) : null,
     opciones: conSelector

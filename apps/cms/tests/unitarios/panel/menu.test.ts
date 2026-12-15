@@ -25,12 +25,13 @@ function deAxs(permisos: readonly string[], sobre: Partial<Persona> = {}): Perso
 }
 
 const CONTEXTO_DE_CLIENTA: ContextoDelMenu = {
+  rutaDelAdmin: "/admin",
   espacio: EN_LA_CLIENTA,
   rutaDelSitio: "/admin/globals/sitio-sabrina",
   urlDelSitio: "https://sabrina.example.com",
 };
 
-const CONTEXTO_DE_AXS: ContextoDelMenu = { espacio: AXS, rutaDelSitio: null, urlDelSitio: null };
+const CONTEXTO_DE_AXS: ContextoDelMenu = { rutaDelAdmin: "/admin", espacio: AXS, rutaDelSitio: null, urlDelSitio: null };
 
 const TODO_LO_DE_UNA_CLIENTA = ["sitio.ver", "fotos.ver", "videos.ver", "personas.ver"];
 
@@ -66,7 +67,7 @@ describe("el menú en el espacio de una clienta", () => {
   });
 
   it("sin sitio no aparece Mi sitio, y sin dominio no aparece Ver el sitio", () => {
-    const sinNada: ContextoDelMenu = { espacio: EN_LA_CLIENTA, rutaDelSitio: null, urlDelSitio: null };
+    const sinNada: ContextoDelMenu = { rutaDelAdmin: "/admin", espacio: EN_LA_CLIENTA, rutaDelSitio: null, urlDelSitio: null };
     const items = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), sinNada);
     expect(etiquetas(items)).toEqual(["Inicio", "Fotos y videos", "Mi equipo"]);
   });
@@ -224,6 +225,40 @@ describe("idDelItemActual", () => {
   it("una página asociada no marca un ítem que la persona no tiene", () => {
     const sinArchivos = itemsDelMenu(deClienta(["personas.ver"]), CONTEXTO_DE_CLIENTA);
     expect(idDelItemActual(sinArchivos, "/admin/collections/medios/5")).toBeNull();
+  });
+});
+
+describe("con otra ruta del panel", () => {
+  const EN_PANEL: ContextoDelMenu = { ...CONTEXTO_DE_CLIENTA, rutaDelAdmin: "/panel", rutaDelSitio: "/panel/globals/sitio-sabrina" };
+  const EN_PANEL_DE_AXS: ContextoDelMenu = { ...CONTEXTO_DE_AXS, rutaDelAdmin: "/panel" };
+  const cuelgaDeLaRuta = (items: readonly ItemDelMenu[]) =>
+    items.filter((item) => !item.externo).every((item) => item.ruta === "/panel" || item.ruta.startsWith("/panel/"));
+
+  it("todos los ítems del menú cuelgan de ella, en los dos espacios", () => {
+    const deLaClienta = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), EN_PANEL);
+    const deAxsEnAxs = itemsDelMenu(deAxs(["clientas.ver", "personas.ver", "perfiles.ver", "registro.ver", "parametros.ver"]), EN_PANEL_DE_AXS);
+    expect(deLaClienta.map((item) => item.ruta)).toEqual(["/panel", "/panel/globals/sitio-sabrina", "/panel/fotos-y-videos", "/panel/equipo", "https://sabrina.example.com"]);
+    expect(deAxsEnAxs.map((item) => item.ruta)).toEqual([
+      "/panel",
+      "/panel/clientas",
+      "/panel/personas",
+      "/panel/collections/perfiles",
+      "/panel/collections/cambios-de-acceso",
+      "/panel/globals/parametros",
+    ]);
+    expect(cuelgaDeLaRuta(deLaClienta) && cuelgaDeLaRuta(deAxsEnAxs)).toBe(true);
+  });
+
+  it("marca el ítem actual con ella, también en las páginas asociadas", () => {
+    const deLaClienta = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), EN_PANEL);
+    const deAxsEnAxs = itemsDelMenu(deAxs(["clientas.ver", "personas.ver"]), EN_PANEL_DE_AXS);
+    expect(idDelItemActual(deLaClienta, "/panel")).toBe("inicio");
+    expect(idDelItemActual(deLaClienta, "/panel/fotos-y-videos")).toBe("archivos");
+    expect(idDelItemActual(deLaClienta, "/panel/collections/medios/5")).toBe("archivos");
+    expect(idDelItemActual(deLaClienta, "/panel/collections/usuarios/7")).toBe("equipo");
+    expect(idDelItemActual(deAxsEnAxs, "/panel/collections/clientas/create")).toBe("clientas");
+    // Las rutas de `/admin` ya no son del panel.
+    expect(idDelItemActual(deLaClienta, "/admin/fotos-y-videos")).toBeNull();
   });
 });
 

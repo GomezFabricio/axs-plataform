@@ -17,3 +17,11 @@ export const RUTA_DE_PERSONAS = "/personas";
 
 /** Las clientas de Axs, para el espacio Axs. */
 export const RUTA_DE_CLIENTAS = "/clientas";
+
+/**
+ * Una ruta del panel con la ruta del panel por delante (`/admin` por defecto, o la que esté configurada).
+ * Sin `path` es la del propio panel. Pura, para que la usen también los componentes de cliente.
+ */
+export function rutaDelPanel(rutaDelAdmin: string, path: string): string {
+  return `${rutaDelAdmin.replace(/\/+$/, "")}${path}` || "/";
+}
