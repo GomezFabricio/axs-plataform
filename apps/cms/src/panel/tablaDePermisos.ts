@@ -112,3 +112,34 @@ export function alDesmarcar(claves: readonly string[], clave: string, catalogo: 
     catalogo,
   );
 }
+
+/** Tocar una casilla: marcarla marca lo que necesita; soltarla desmarca lo que la necesita. */
+export function alCambiarCasilla(
+  claves: readonly string[],
+  clave: string,
+  marcada: boolean,
+  catalogo: Catalogo = CATALOGO,
+): ClavePermiso[] {
+  return marcada ? alMarcar(claves, clave, catalogo) : alDesmarcar(claves, clave, catalogo);
+}
+
+/**
+ * Lo que queda marcado al cambiar el tipo del perfil. Devuelve la misma lista (la misma referencia) si no
+ * hay nada que podar, para que quien la usa solo escriba el campo cuando algo cambió: sin tipo, o con la tabla
+ * en solo lectura, no se toca nada.
+ */
+export function podarAlCambiarElTipo(
+  claves: readonly string[],
+  tipo: TipoDePersona | undefined,
+  soloLectura: boolean,
+  catalogo: Catalogo = CATALOGO,
+): readonly string[] {
+  if (!tipo || soloLectura) return claves;
+  const quedan = conLoDelTipo(claves, tipo, catalogo);
+  return quedan.length === claves.length ? claves : quedan;
+}
+
+/** Si alguna de las claves es un permiso reservado: las claves que el catálogo no conoce no cuentan. */
+export function contieneReservadas(claves: readonly string[], catalogo: Catalogo = CATALOGO): boolean {
+  return claves.some((clave) => catalogo.permisos.get(clave)?.reservado === true);
+}

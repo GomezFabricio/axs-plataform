@@ -149,6 +149,7 @@ describe("textos del panel", () => {
       "Los permisos con candado son reservados: solo el Dueño de Axs los reparte. Al marcar una acción se marca sola la de ver.",
     ],
     ["axs.permisos.sinTipo", "Elegí primero el tipo de perfil para ver sus permisos."],
+    ["axs.permisos.bloqueadoPorReservados", "Este perfil tiene permisos reservados: solo el Dueño de Axs lo puede cambiar."],
   ])("%s dice «%s», como la maqueta", (ruta, texto) => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
   });

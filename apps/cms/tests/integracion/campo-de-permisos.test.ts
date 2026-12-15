@@ -93,6 +93,53 @@ describe("CampoPermisos", () => {
   });
 });
 
+describe("CampoPermisos ante un perfil con permisos reservados", () => {
+  const CON_RESERVADOS = { tipo: "axs", permisos: ["perfiles.ver", "perfiles.crear"], protegido: false };
+  const SIN_RESERVADOS = { tipo: "axs", permisos: ["fotos.ver", "perfiles.ver"], protegido: false };
+
+  it("quien no puede repartir reservados lo ve en solo lectura, con el motivo", async () => {
+    const arbol = await verCampo(gestorDePerfiles, CON_RESERVADOS);
+
+    expect(arbol.props["readOnly"]).toBe(true);
+    expect(arbol.props["bloqueadoPorReservados"]).toBe(true);
+  });
+
+  it("el Dueño de Axs lo edita", async () => {
+    const arbol = await verCampo(duenoDeAxs, CON_RESERVADOS);
+
+    expect(arbol.props["readOnly"]).toBe(false);
+    expect(arbol.props["bloqueadoPorReservados"]).toBe(false);
+  });
+
+  it("un perfil sin reservados lo edita cualquiera que pueda editar perfiles", async () => {
+    const arbol = await verCampo(gestorDePerfiles, SIN_RESERVADOS);
+
+    expect(arbol.props["readOnly"]).toBe(false);
+    expect(arbol.props["bloqueadoPorReservados"]).toBe(false);
+  });
+
+  it("un perfil protegido no se dice bloqueado por reservados: ya se muestra como protegido", async () => {
+    const arbol = await verCampo(gestorDePerfiles, { ...CON_RESERVADOS, protegido: true });
+
+    expect(arbol.props["bloqueadoPorReservados"]).toBe(false);
+    expect(arbol.props["protegido"]).toBe(true);
+  });
+
+  it("al crear un perfil no hay nada guardado que bloquee", async () => {
+    const arbol = await verCampo(gestorDePerfiles, {});
+
+    expect(arbol.props["readOnly"]).toBe(false);
+    expect(arbol.props["bloqueadoPorReservados"]).toBe(false);
+  });
+
+  it("si Payload ya lo dio por solo lectura, sigue así aunque no haya reservados, sin decir que es por reservados", async () => {
+    const arbol = await verCampo(gestorDePerfiles, SIN_RESERVADOS, { readOnly: true });
+
+    expect(arbol.props["readOnly"]).toBe(true);
+    expect(arbol.props["bloqueadoPorReservados"]).toBe(false);
+  });
+});
+
 describe("el campo permisos de perfiles", () => {
   it("se dibuja con CampoPermisos y está registrado en el mapa de importaciones", async () => {
     const payload = await obtenerPayloadDeTest();

@@ -20,6 +20,8 @@ export interface PropsDeLaTabla {
   puedeReservados: boolean;
   /** Nada se puede tocar: el perfil es protegido o quien mira no lo puede editar. */
   soloLectura: boolean;
+  /** El perfil tiene permisos reservados y quien mira no es el Dueño de Axs: el servidor no le deja cambiarlo. */
+  bloqueadoPorReservados?: boolean;
   /** Un perfil protegido no guarda una lista: tiene todo lo de su tipo, y así se muestra. */
   protegido: boolean;
   /** Lo que respondió el servidor sobre este campo al guardar. */
@@ -36,7 +38,7 @@ export interface PropsDeLaTabla {
  * candado: el ícono no es lo único que lo dice). Las reservadas que quien mira no puede repartir se ven
  * deshabilitadas y apuntan con `aria-describedby` al motivo.
  */
-export function TablaDeCasillas({ tipo, marcadas, puedeReservados, soloLectura, protegido, error, alCambiar }: PropsDeLaTabla): React.ReactElement {
+export function TablaDeCasillas({ tipo, marcadas, puedeReservados, soloLectura, protegido, bloqueadoPorReservados, error, alCambiar }: PropsDeLaTabla): React.ReactElement {
   const filas = tipo ? tablaDePermisos(tipo) : [];
   const conLasMarcadas = new Set<string>(protegido && tipo ? clavesQueMuestra(tipo) : marcadas);
   const hayReservadas = filas.some((fila) => Object.values(fila.celdas).some((celda) => celda.reservado));
@@ -47,6 +49,7 @@ export function TablaDeCasillas({ tipo, marcadas, puedeReservados, soloLectura, 
         {TEXTOS.titulo}
       </h2>
       {protegido ? <p className="axs-permisos__nota">{TEXTOS.protegido}</p> : null}
+      {bloqueadoPorReservados ? <p className="axs-permisos__nota">{TEXTOS.bloqueadoPorReservados}</p> : null}
       {!tipo ? (
         <p className="axs-permisos__nota">{TEXTOS.sinTipo}</p>
       ) : (

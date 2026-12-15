@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import { armarCatalogo, CATALOGO } from "@/permisos/catalogo";
 import type { Permiso } from "@/permisos/tipos";
 import {
+  alCambiarCasilla,
   alDesmarcar,
   alMarcar,
   clavesQueMuestra,
   COLUMNAS,
   conLoDelTipo,
+  contieneReservadas,
+  podarAlCambiarElTipo,
   tablaDePermisos,
   type FilaDePermisos,
 } from "@/panel/tablaDePermisos";
@@ -93,5 +96,31 @@ describe("tabla de permisos de un perfil", () => {
     const marcadas = ["clientas.ver", "fotos.ver", "parametros.ver", "perfiles.crear", "perfiles.ver"];
     expect(conLoDelTipo(marcadas, "clienta")).toEqual(["clientas.ver", "fotos.ver", "perfiles.ver"]);
     expect(conLoDelTipo(marcadas, "axs")).toEqual(marcadas);
+  });
+
+  it("tocar una casilla la marca con lo que necesita, y soltarla la desmarca con lo que la necesita", () => {
+    expect(alCambiarCasilla([], "fotos.subir", true)).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
+    expect(alCambiarCasilla(["clientas.ver", "fotos.subir", "fotos.ver"], "fotos.ver", false)).toEqual(["clientas.ver"]);
+  });
+
+  it("al cambiar el tipo se poda lo que la tabla nueva no muestra, y si no hay nada que podar devuelve la misma lista", () => {
+    const marcadas = ["clientas.ver", "parametros.ver", "perfiles.crear", "perfiles.ver"];
+
+    expect(podarAlCambiarElTipo(marcadas, "clienta", false)).toEqual(["clientas.ver", "perfiles.ver"]);
+    expect(podarAlCambiarElTipo(marcadas, "axs", false)).toBe(marcadas);
+  });
+
+  it("sin tipo, o en solo lectura, no se poda nada", () => {
+    const marcadas = ["clientas.ver", "parametros.ver", "no.existe"];
+
+    expect(podarAlCambiarElTipo(marcadas, undefined, false)).toBe(marcadas);
+    expect(podarAlCambiarElTipo(marcadas, "clienta", true)).toBe(marcadas);
+  });
+
+  it("una lista con una clave reservada contiene reservadas, y una sin ellas o con claves desconocidas, no", () => {
+    expect(contieneReservadas(["fotos.ver", "perfiles.crear"])).toBe(true);
+    expect(contieneReservadas(["fotos.ver", "personas.ver"])).toBe(false);
+    expect(contieneReservadas(["fotos.ver", "no.existe"])).toBe(false);
+    expect(contieneReservadas([])).toBe(false);
   });
 });

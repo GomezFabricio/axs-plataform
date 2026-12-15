@@ -235,6 +235,8 @@ export const TEXTOS_DEL_PANEL = {
       reservado: "reservado",
       /** En un perfil que se está creando, antes de elegir su tipo. */
       sinTipo: "Elegí primero el tipo de perfil para ver sus permisos.",
+      /** En un perfil con permisos reservados, para quien no es el Dueño de Axs: el servidor no le deja cambiarlo. */
+      bloqueadoPorReservados: "Este perfil tiene permisos reservados: solo el Dueño de Axs lo puede cambiar.",
       /** En un perfil protegido: tiene todo lo de su tipo y no se edita. */
       protegido: "Este perfil está protegido: tiene todos los permisos de su tipo y no se edita.",
       /** El nombre de la tabla para quien la recorre con un lector de pantalla. */

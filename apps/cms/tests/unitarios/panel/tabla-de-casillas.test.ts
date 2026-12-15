@@ -132,6 +132,15 @@ describe("TablaDeCasillas", () => {
     expect(casillas(marcado).every((casilla) => casilla.includes("checked") && casilla.includes("disabled"))).toBe(true);
   });
 
+  it("un perfil con reservados que quien mira no puede cambiar lo dice con texto visible, con todas las casillas deshabilitadas", () => {
+    const marcado = html({ puedeReservados: false, soloLectura: true, bloqueadoPorReservados: true, marcadas: ["perfiles.crear", "perfiles.ver"] });
+
+    expect(marcado).toMatch(new RegExp(`<p class="axs-permisos__nota">${TEXTOS.bloqueadoPorReservados}</p>`));
+    expect(casillas(marcado).every((casilla) => casilla.includes("disabled"))).toBe(true);
+    expect(html()).not.toContain(TEXTOS.bloqueadoPorReservados);
+    expect(html({ protegido: true, soloLectura: true })).not.toContain(TEXTOS.bloqueadoPorReservados);
+  });
+
   it("el aviso de la maqueta va debajo de la tabla, con su candado", () => {
     const marcado = html();
 
