@@ -1001,11 +1001,12 @@ describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
     const clienta = await clientaConLugar();
     const [una, otra] = [await crearDuena(clienta), await crearDuena(clienta)];
     const dueno = await crearAdministradorAxs();
+    const mensaje = await mensajeDeLaDuena(clienta);
 
     await debeRechazar(
       payload.delete({ collection: "usuarios", where: { id: { in: [una.id, otra.id] } }, ...sinReglas(dueno) }),
       ReglaIncumplida,
-      await mensajeDeLaDuena(clienta),
+      mensaje,
     );
 
     expect(await existe(una)).toBe(true);
@@ -1045,11 +1046,12 @@ describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
     const [una, otra] = [await crearDuena(clienta), await crearDuena(clienta)];
     const dueno = await crearAdministradorAxs();
     const duena = await perfilDuena();
+    const mensaje = await mensajeDeLaDuena(clienta);
 
     await debeRechazar(
       payload.update({ collection: "usuarios", where: { id: { in: [una.id, otra.id] } }, data: { perfiles: [] }, ...sinReglas(dueno) }),
       ReglaIncumplida,
-      await mensajeDeLaDuena(clienta),
+      mensaje,
     );
 
     expect(accesoDe(await guardada(una)).perfiles).toEqual([duena.id]);
