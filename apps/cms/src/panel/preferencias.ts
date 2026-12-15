@@ -31,7 +31,8 @@ export async function guardarPreferencia({ rutaDeLaApi, pedir = fetch }: DondeGu
   try {
     const respuesta = await pedir(`${rutaDeLaApi}/payload-preferences/${encodeURIComponent(clave)}`, {
       method: "POST",
-      credentials: "include",
+      // Solo del mismo origen: la sesión no viaja a otro lado aunque alguna vez la ruta lo fuera.
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ value: valor }),
     });

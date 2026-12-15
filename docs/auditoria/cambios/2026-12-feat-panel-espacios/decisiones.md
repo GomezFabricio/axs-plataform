@@ -350,3 +350,11 @@ ancho del menú no se anima: solo se mueven `opacity` y `transform`. (8) El íco
 texto en un SVG (`iconoDeLaPestana.ts`, en `admin.meta.icons`), servido como dirección `data:`: sin archivo en
 `public/`, que el `Dockerfile` no copia, y sin ningún trazo dibujado. Costo si está mal: `componentes/`,
 `datos/menu.ts`, `preferencias.ts`, `teclado.ts` y la sección del menú en `panel.css`.
+
+**Agregado el 2026-12-15, corrección de la tarea 19 tras la revisión.** (1) La barra superior de Payload queda solo
+para las migas (listas y edición) y sus acciones: sin el ícono «a» de inicio ni la barra que lo sigue, y sin
+dibujarse cuando no tiene migas ni acciones (el inicio). En el celular no va: la barra de arriba es la del menú.
+Ninguna vista propia ni de Payload mide desde `--app-header-height`. (2) En el celular, la barra de guardar de
+Payload (`.doc-controls`, pegada arriba al desplazar) se pega debajo de la barra del menú
+(`--axs-alto-de-la-barra`, 57px): sin eso quedaba tapada. (3) Las preferencias se guardan con
+`credentials: "same-origin"`. Costo si está mal: la sección del menú en `panel.css`.

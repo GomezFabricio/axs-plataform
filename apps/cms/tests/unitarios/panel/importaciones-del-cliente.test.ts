@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * Ningún componente de cliente del panel (`"use client"`) arrastra código de servidor al paquete del
  * navegador (H2 del preflight): ni `payload` (sí `payload/shared`, que es para el navegador), ni
- * `permisos/persona.ts`, ni `permisos/actorDeSistema.ts`. Se siguen las importaciones de valor de cada
+ * `permisos/persona.ts`, ni `permisos/actorDeSistema.ts` (ni otra ruta de `payload`). Se siguen las importaciones de valor de cada
  * archivo de cliente, archivo por archivo; las de solo tipos (`import type`) no llegan al navegador y no
  * cuentan.
  */
@@ -14,7 +14,11 @@ import { describe, expect, it } from "vitest";
 const RAIZ = path.resolve(import.meta.dirname, "../../../src");
 const PANEL = path.join(RAIZ, "panel");
 const PROHIBIDOS = [path.join(RAIZ, "permisos/persona.ts"), path.join(RAIZ, "permisos/actorDeSistema.ts")];
-const PAQUETES_PROHIBIDOS = new Set(["payload"]);
+
+/** `payload` y cualquier ruta suya, salvo `payload/shared` (la que Payload publica para el navegador). */
+function esPaqueteProhibido(especificador: string): boolean {
+  return especificador === "payload" || (especificador.startsWith("payload/") && especificador !== "payload/shared");
+}
 
 function archivos(carpeta: string): string[] {
   return readdirSync(carpeta).flatMap((nombre) => {
@@ -24,8 +28,16 @@ function archivos(carpeta: string): string[] {
   });
 }
 
-function esDeCliente(ruta: string): boolean {
-  return /^\s*["']use client["']/.test(readFileSync(ruta, "utf8"));
+/** El archivo abre con la directiva `"use client"` (los comentarios de antes no cuentan: son trivia). */
+function esDeCliente(texto: string): boolean {
+  const fuente = ts.createSourceFile("archivo.tsx", texto, ts.ScriptTarget.Latest, false);
+  const primera = fuente.statements[0];
+  return (
+    primera !== undefined &&
+    ts.isExpressionStatement(primera) &&
+    ts.isStringLiteral(primera.expression) &&
+    primera.expression.text === "use client"
+  );
 }
 
 /** Las importaciones de un archivo que llegan al código: sin las de solo tipos. */
@@ -79,7 +91,7 @@ function alcance(inicio: string): { archivos: Set<string>; paquetes: Set<string>
   return { archivos: vistos, paquetes };
 }
 
-const DE_CLIENTE = archivos(PANEL).filter(esDeCliente);
+const DE_CLIENTE = archivos(PANEL).filter((ruta) => esDeCliente(readFileSync(ruta, "utf8")));
 
 describe("los componentes de cliente del panel", () => {
   it("incluyen los del menú lateral (si no, el control no los miraría)", () => {
@@ -102,7 +114,7 @@ describe("los componentes de cliente del panel", () => {
       const { archivos: alcanzados, paquetes } = alcance(ruta);
 
       expect(PROHIBIDOS.filter((prohibido) => alcanzados.has(prohibido)).map((prohibido) => path.relative(RAIZ, prohibido))).toEqual([]);
-      expect([...paquetes].filter((paquete) => PAQUETES_PROHIBIDOS.has(paquete))).toEqual([]);
+      expect([...paquetes].filter(esPaqueteProhibido)).toEqual([]);
     },
   );
 });
@@ -113,5 +125,26 @@ describe("el control de importaciones", () => {
 
     expect(alcanzados.has(path.join(RAIZ, "permisos/persona.ts"))).toBe(true);
     expect(paquetes.has("payload")).toBe(true);
+  });
+});
+
+describe("cómo reconoce el control lo que mira", () => {
+  it("reconoce la directiva de cliente aunque el archivo empiece con comentarios", () => {
+    expect(esDeCliente('"use client";\nexport const a = 1;')).toBe(true);
+    expect(esDeCliente('// Un comentario.\n/* Otro. */\n"use client";\nexport const a = 1;')).toBe(true);
+  });
+
+  it("un archivo sin la directiva, o con el texto en otro lugar, no es de cliente", () => {
+    expect(esDeCliente('import x from "y";\n"use client";')).toBe(false);
+    expect(esDeCliente('export const texto = "use client";')).toBe(false);
+  });
+
+  it("prohíbe payload y cualquier ruta de payload salvo payload/shared", () => {
+    expect(esPaqueteProhibido("payload")).toBe(true);
+    expect(esPaqueteProhibido("payload/node")).toBe(true);
+    expect(esPaqueteProhibido("payload/i18n/es")).toBe(true);
+    expect(esPaqueteProhibido("payload/shared")).toBe(false);
+    expect(esPaqueteProhibido("@payloadcms/ui")).toBe(false);
+    expect(esPaqueteProhibido("payloadish")).toBe(false);
   });
 });

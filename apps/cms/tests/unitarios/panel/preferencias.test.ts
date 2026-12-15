@@ -18,7 +18,7 @@ function respuesta(estado: number): Response {
 }
 
 describe("guardarPreferencia", () => {
-  it("guarda con un POST a las preferencias de Payload, con la sesión y el valor como JSON", async () => {
+  it("guarda con un POST a las preferencias de Payload, con la sesión solo del mismo origen y el valor como JSON", async () => {
     const pedir = vi.fn(async () => respuesta(200));
 
     const guardo = await guardarPreferencia({ rutaDeLaApi: "/api", pedir }, "espacio", { tipo: "axs" });
@@ -26,7 +26,7 @@ describe("guardarPreferencia", () => {
     expect(guardo).toBe(true);
     expect(pedir).toHaveBeenCalledWith("/api/payload-preferences/espacio", {
       method: "POST",
-      credentials: "include",
+      credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ value: { tipo: "axs" } }),
     });

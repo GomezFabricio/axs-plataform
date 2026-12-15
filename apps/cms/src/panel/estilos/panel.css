@@ -1262,6 +1262,18 @@ body {
   border-radius: 14px 14px 0 0;
 }
 
+/* La barra superior de Payload solo queda para las migas (listas y edición) y sus acciones: sin el ícono
+   «a» de inicio ni la barra que lo sigue (la marca está en el menú), y sin dibujarse cuando no tiene
+   migas ni acciones (el inicio). En el celular no va: la barra de arriba es la del menú. */
+.app-header .step-nav__home,
+.app-header .step-nav__home + span {
+  display: none;
+}
+
+.app-header:not(:has(nav.step-nav)):not(:has(.app-header__actions > *)) {
+  display: none;
+}
+
 .axs-menu {
   position: sticky;
   top: 0;
@@ -1807,6 +1819,11 @@ body {
    sitio» ni el aviso del espacio: el resumen ya los tiene, y el selector sigue arriba. */
 @media (max-width: 700px) {
   /* Dos filas: la barra mide lo que mide y el contenido se queda con el resto del alto. */
+  /* El alto de la barra de arriba: 44px de blanco táctil, 6px arriba y abajo y la línea de 1px. */
+  :root {
+    --axs-alto-de-la-barra: 57px;
+  }
+
   .template-default {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
@@ -1833,15 +1850,27 @@ body {
     background: var(--fondo);
   }
 
+  .app-header {
+    display: none;
+  }
+
   .axs-menu__barra {
     display: flex;
     align-items: center;
     gap: 4px;
+    /* Con la línea de abajo de `.axs-menu`, la barra mide `--axs-alto-de-la-barra`. */
+    min-height: calc(var(--axs-alto-de-la-barra) - 1px);
     padding: 6px 8px 6px 10px;
   }
 
   .axs-menu__barra .axs-menu__espacio {
+    min-height: 44px;
     padding: 4px;
+  }
+
+  /* La barra de guardar de Payload se pega arriba al desplazar: queda debajo de la barra del menú, no tapada. */
+  .doc-controls {
+    top: var(--axs-alto-de-la-barra);
   }
 
   .axs-menu__lupa {
