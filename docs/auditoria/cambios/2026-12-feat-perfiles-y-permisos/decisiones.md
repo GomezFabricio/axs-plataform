@@ -1206,3 +1206,31 @@ de ellas renombra una columna vieja en una nueva.
   suma solo, como con los demás requisitos. Quien tiene esas claves ve solo sus clientas (la regla de
   `clientas.ver` filtra por el alcance). Las tablas del catálogo de `tareas.md` y la frase de
   `requiere` de `diseño.md` se corrigieron.
+- **Sin bloqueo de documentos.** `payload-locked-documents` usa el acceso por defecto de Payload (con
+  sesión, todo) y queda fuera de la puerta: cualquiera con sesión, de cualquier clienta, listaba los
+  bloqueos de todas, creaba bloqueos sobre documentos ajenos y borraba los de otros. Se decidió apagar el
+  bloqueo (`lockDocuments: false`) en las seis colecciones y en el global `sitio-sabrina`. Comprobado en
+  Payload 3.93.0: sin ninguna colección ni global que bloquear, `getLockedDocumentsCollection` devuelve
+  `null` (`locked-documents/config.js:6-9`) y `config/sanitize.js:322-325` no registra la colección; los
+  usos de Payload y del panel miran antes si existe (`utilities/checkDocumentLockStatus.js:6`,
+  `collections/operations/find.js:36`, `@payloadcms/ui/dist/utilities/handleFormStateLocking.js:12`,
+  `@payloadcms/next/dist/views/Document/getIsLocked.js:13`). Como la colección desaparece, no hizo falta
+  ponerle un acceso propio. Lo fija `reglas-de-aislamiento.test.ts`: las colecciones propias de Payload
+  son solo `payload-kv`, `payload-migrations` y `payload-preferences`, y `GET` y `POST
+  /api/payload-locked-documents` con sesión dan 404. Lo que se pierde: el aviso del panel cuando dos
+  personas abren el mismo documento a la vez; hoy no hay dos personas por clienta.
+- **La migración `20261215_010620_sin_bloqueo_de_documentos`** (generada con `migrate:create` contra
+  `axs_verif_lock`, revisada a mano) quita las dos tablas. Su `down()` las vuelve a crear vacías: sobre
+  `axs_verif_lock`, el esquema (columnas, índices, restricciones y tipos) antes de la migración y después
+  de `up()` y `down()` es idéntico. Lo fija un test de `migracion-de-perfiles.test.ts`.
+- **`permisos:quitar-modelo-anterior` quita también esas dos tablas**, para que la base local quede como
+  una migrada. Probado sobre `axs_verif_push` (el esquema de `axs_cms` con `pg_dump --schema-only`, sin
+  escribir en el origen, más una clienta, un `super_admin`, una `tenant_editor` de esa clienta, un
+  bloqueo y la fila `dev`): con solo lo de las personas quitado (lo que hacía el comando hasta acá),
+  `permisos:adoptar` con `push` y la entrada cerrada se quedó en "Is usuarios_rels table created or
+  renamed from another table?", ofreciendo renombrar `payload_locked_documents`; con el comando nuevo y
+  `-- --confirmar`, `permisos:adoptar` terminó con 0 sin preguntar nada, y las columnas, los índices y
+  las restricciones de esa base quedaron iguales a los de `axs_verif_lock` migrada. Si solo quedan las
+  dos tablas (una base contraída con la versión anterior del comando), las quita sin listar a las
+  personas. El rechazo en una base de migraciones nombra ahora también la migración de los bloqueos.
+  La página de `quitar.ts` lista las siete cosas que se quitan.

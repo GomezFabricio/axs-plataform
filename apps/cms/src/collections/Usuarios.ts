@@ -87,6 +87,10 @@ const existenLosIds = { filterOptions: () => true, overrideAccess: true } as con
 
 export const Usuarios: CollectionConfig = {
   slug: "usuarios",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
   auth: true,
   admin: {
     useAsTitle: "email",

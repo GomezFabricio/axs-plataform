@@ -32,7 +32,10 @@ async function basePush(): Promise<BaseDeTest> {
   return base;
 }
 
-/** Lo que queda del modelo anterior: columnas de `usuarios`, el tipo, la clave foránea y el índice. */
+/**
+ * Lo que queda del modelo anterior: columnas de `usuarios`, el tipo, la clave foránea y el índice, y
+ * las tablas del bloqueo de documentos, que la base migrada tampoco tiene.
+ */
 async function loQueQueda(base: BaseDeTest): Promise<string[]> {
   const filas = await base.consultar(`
     SELECT 'columna ' || column_name AS cosa FROM information_schema.columns
@@ -40,6 +43,8 @@ async function loQueQueda(base: BaseDeTest): Promise<string[]> {
     UNION ALL SELECT 'tipo ' || typname FROM pg_type WHERE typname = 'enum_usuarios_rol'
     UNION ALL SELECT 'restricción ' || conname FROM pg_constraint WHERE conname = 'usuarios_clienta_id_clientas_id_fk'
     UNION ALL SELECT 'índice ' || indexname FROM pg_indexes WHERE indexname = 'usuarios_clienta_idx'
+    UNION ALL SELECT 'tabla ' || table_name FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name IN ('payload_locked_documents', 'payload_locked_documents_rels')
 `);
   return filas.map((fila) => String(fila["cosa"])).sort();
 }
@@ -50,6 +55,8 @@ const TODO_EL_MODELO_ANTERIOR = [
   "restricción usuarios_clienta_id_clientas_id_fk",
   "tipo enum_usuarios_rol",
   "índice usuarios_clienta_idx",
+  "tabla payload_locked_documents",
+  "tabla payload_locked_documents_rels",
 ].sort();
 
 async function correos(base: BaseDeTest): Promise<string[]> {
@@ -79,11 +86,13 @@ describe("quitarModeloAnterior", () => {
       'la columna "rol" de usuarios',
       'la columna "clienta_id" de usuarios',
       'el tipo "enum_usuarios_rol"',
+      'la tabla "payload_locked_documents"',
+      'la tabla "payload_locked_documents_rels"',
     ]);
     expect(await loQueQueda(base)).toEqual(TODO_EL_MODELO_ANTERIOR);
   });
 
-  it("con confirmar, quita las columnas, el tipo, la clave foránea y el índice, y las personas siguen", async () => {
+  it("con confirmar, quita las columnas, el tipo, la clave foránea, el índice y las tablas de los bloqueos, y las personas siguen", async () => {
     const base = await basePush();
 
     const resultado = await quitarModeloAnterior(base.url, { confirmar: true });
@@ -101,6 +110,29 @@ describe("quitarModeloAnterior", () => {
     const segunda = await quitarModeloAnterior(base.url, { confirmar: true });
 
     expect(segunda).toEqual(expect.objectContaining({ quitado: false, porQuitar: [], personas: [] }));
+    expect(await correos(base)).toEqual(PERSONAS.map((p) => p.email).sort());
+  });
+
+  it("si solo quedan las tablas de los bloqueos, las quita sin listar a las personas", async () => {
+    // Una base contraída con la versión anterior del comando, que no quitaba los bloqueos.
+    const base = await basePush();
+    await base.consultar(`
+      ALTER TABLE "usuarios" DROP CONSTRAINT "usuarios_clienta_id_clientas_id_fk";
+      DROP INDEX "usuarios_clienta_idx";
+      ALTER TABLE "usuarios" DROP COLUMN "rol";
+      ALTER TABLE "usuarios" DROP COLUMN "clienta_id";
+      DROP TYPE "public"."enum_usuarios_rol";`);
+
+    const resultado = await quitarModeloAnterior(base.url, { confirmar: true });
+
+    expect(resultado).toEqual(
+      expect.objectContaining({
+        quitado: true,
+        personas: [],
+        porQuitar: [`la tabla "payload_locked_documents"`, `la tabla "payload_locked_documents_rels"`],
+      }),
+    );
+    expect(await loQueQueda(base)).toEqual([]);
     expect(await correos(base)).toEqual(PERSONAS.map((p) => p.email).sort());
   });
 
@@ -124,7 +156,7 @@ describe("quitarModeloAnterior", () => {
     bases.push(base);
 
     await expect(quitarModeloAnterior(base.url, { confirmar: true })).rejects.toThrow(
-      "Esta base la manejan las migraciones (tiene 1 aplicada): ahí quita rol y clienta la migración 20261214_053036_quitar_rol_y_clienta, con `pnpm --filter @axs/cms migrate`. No se cambió nada.",
+      "Esta base la manejan las migraciones (tiene 1 aplicada): ahí quita rol y clienta la migración 20261214_053036_quitar_rol_y_clienta, y las tablas de los bloqueos la 20261215_010620_sin_bloqueo_de_documentos, con `pnpm --filter @axs/cms migrate`. No se cambió nada.",
     );
     expect(await loQueQueda(base)).toEqual(TODO_EL_MODELO_ANTERIOR);
   });
@@ -180,8 +212,24 @@ describe("el comando permisos:quitar-modelo-anterior", () => {
     expect(salida).toContain(
       "Quedan sin perfil hasta que se les asigne uno: dueno@anterior.test, editora@anterior.test, suelta@anterior.test.",
     );
+    expect(salida).toContain(
+      'Se quitaría: la restricción "usuarios_clienta_id_clientas_id_fk", el índice "usuarios_clienta_idx", la columna "rol" de usuarios, la columna "clienta_id" de usuarios, el tipo "enum_usuarios_rol", la tabla "payload_locked_documents", la tabla "payload_locked_documents_rels".',
+    );
     expect(salida).toContain("No se cambió nada. Para quitarlo, volver a correrlo con -- --confirmar.");
     expect(await loQueQueda(base)).toEqual(TODO_EL_MODELO_ANTERIOR);
+  }, 60_000);
+
+  it("si solo quedan las tablas de los bloqueos, no lista a las personas", async () => {
+    const base = await basePush();
+    await quitarModeloAnterior(base.url, { confirmar: true });
+    await base.consultar(`CREATE TABLE "payload_locked_documents" ("id" serial PRIMARY KEY NOT NULL)`);
+
+    const { codigo, salida } = await comando(base, []);
+
+    expect(codigo).toBe(0);
+    expect(salida).not.toContain("Personas, con el rol y la clienta del modelo anterior:");
+    expect(salida).not.toContain("Quedan sin perfil");
+    expect(salida).toContain('Se quitaría: la tabla "payload_locked_documents".');
   }, 60_000);
 
   it("con -- --confirmar lo quita y lo dice, y la segunda vez no hay nada que hacer", async () => {

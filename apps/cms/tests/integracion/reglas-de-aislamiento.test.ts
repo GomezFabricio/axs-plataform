@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import config from "@payload-config";
 import { crearClienta, crearDuena, obtenerPayloadDeTest } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
+import { pedir } from "../soporte/http";
 
 /**
  * Candado de la fábrica de reglas: el aislamiento entre clientas es opt-in en cada regla. Un
@@ -110,6 +111,23 @@ describe("reglas de aislamiento de las colecciones", () => {
   it("la persona de prueba trabaja para una sola clienta y no administra todas", () => {
     expect(persona.alcance).toBe("asignadas");
     expect(persona.tipo).toBe("clienta");
+  });
+
+  it("de las colecciones propias de Payload quedan solo las que no exponen datos de una clienta", async () => {
+    // `payload-locked-documents` deja a cualquiera con sesión listar, crear y borrar bloqueos de
+    // documentos de todas las clientas: con el bloqueo apagado en cada colección y en cada global,
+    // Payload no la registra (locked-documents/config.js) y su ruta no existe.
+    const dePayload = (await config).collections.map((coleccion) => coleccion.slug).filter((slug) => slug.startsWith("payload-"));
+    expect(dePayload.sort()).toEqual(["payload-kv", "payload-migrations", "payload-preferences"]);
+
+    const listar = await pedir("GET", "/api/payload-locked-documents", { como: persona });
+    const crear = await pedir("POST", "/api/payload-locked-documents", {
+      como: persona,
+      json: { document: { relationTo: "clientas", value: idDeSuClienta }, user: { relationTo: "usuarios", value: persona.id } },
+    });
+
+    expect(listar.status).toBe(404);
+    expect(crear.status).toBe(404);
   });
 
   it("la lista de colecciones con autenticación coincide con la configuración", () => {

@@ -96,6 +96,10 @@ async function idClientaSabrina(req: AccessArgs["req"]): Promise<number | undefi
 
 export const SitioSabrina: GlobalConfig = {
   slug: "sitio-sabrina",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
   admin: {
     group: "Contenido del sitio",
     hidden: ocultarSinPermiso("sitio.ver"),

@@ -74,7 +74,6 @@ export interface Config {
     medios: Medio;
     videos: Video;
     'payload-kv': PayloadKv;
-    'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
@@ -87,7 +86,6 @@ export interface Config {
     medios: MediosSelect<false> | MediosSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
@@ -348,45 +346,6 @@ export interface PayloadKv {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-locked-documents".
- */
-export interface PayloadLockedDocument {
-  id: number;
-  document?:
-    | ({
-        relationTo: 'clientas';
-        value: number | Clienta;
-      } | null)
-    | ({
-        relationTo: 'usuarios';
-        value: number | Usuario;
-      } | null)
-    | ({
-        relationTo: 'perfiles';
-        value: number | Perfil;
-      } | null)
-    | ({
-        relationTo: 'cambios-de-acceso';
-        value: number | CambiosDeAcceso;
-      } | null)
-    | ({
-        relationTo: 'medios';
-        value: number | Medio;
-      } | null)
-    | ({
-        relationTo: 'videos';
-        value: number | Video;
-      } | null);
-  globalSlug?: string | null;
-  user: {
-    relationTo: 'usuarios';
-    value: number | Usuario;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
@@ -537,17 +496,6 @@ export interface VideosSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-locked-documents_select".
- */
-export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
-  document?: T;
-  globalSlug?: T;
-  user?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

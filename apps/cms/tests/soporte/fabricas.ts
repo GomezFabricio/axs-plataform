@@ -507,8 +507,9 @@ let basesSueltas = 0;
 
 /**
  * Una base nueva con el esquema anterior tal como lo deja `push` antes de la contracción: `usuarios`
- * con `rol` (tipo `enum_usuarios_rol`) y `clienta_id` (con su clave foránea y su índice), `clientas`
- * y `payload_migrations`. Solo lo que mira `permisos:quitar-modelo-anterior`, en SQL crudo; nunca
+ * con `rol` (tipo `enum_usuarios_rol`) y `clienta_id` (con su clave foránea y su índice), `clientas`,
+ * las dos tablas del bloqueo de documentos (`payload_locked_documents` y su `_rels`, con un bloqueo de
+ * la primera persona) y `payload_migrations`. Solo lo que mira `permisos:quitar-modelo-anterior`, en SQL crudo; nunca
  * pasa por Payload. `manejo` dice qué hay en `payload_migrations`: la fila `dev` de `push`, una
  * migración aplicada, o la tabla sin crear. Las clientas se crean por nombre; cada persona nombra la
  * suya. Lleva el prefijo de la corrida, así que si el test no la borra la borra el cierre.
@@ -541,7 +542,16 @@ export async function crearBaseConElEsquemaAnterior(opciones: {
       "email" varchar NOT NULL
     );
     ALTER TABLE "usuarios" ADD CONSTRAINT "usuarios_clienta_id_clientas_id_fk" FOREIGN KEY ("clienta_id") REFERENCES "public"."clientas"("id") ON DELETE set null ON UPDATE no action;
-    CREATE INDEX "usuarios_clienta_idx" ON "usuarios" USING btree ("clienta_id");`);
+    CREATE INDEX "usuarios_clienta_idx" ON "usuarios" USING btree ("clienta_id");
+    CREATE TABLE "payload_locked_documents" ("id" serial PRIMARY KEY NOT NULL, "global_slug" varchar);
+    CREATE TABLE "payload_locked_documents_rels" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "parent_id" integer NOT NULL,
+      "path" varchar NOT NULL,
+      "usuarios_id" integer
+    );
+    ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."payload_locked_documents"("id") ON DELETE cascade ON UPDATE no action;
+    ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_usuarios_fk" FOREIGN KEY ("usuarios_id") REFERENCES "public"."usuarios"("id") ON DELETE cascade ON UPDATE no action;`);
   if (opciones.manejo !== "ninguno") {
     await consultar(`CREATE TABLE "payload_migrations" ("id" serial PRIMARY KEY NOT NULL, "name" varchar, "batch" numeric)`);
     await consultar(
@@ -559,6 +569,13 @@ export async function crearBaseConElEsquemaAnterior(opciones: {
        VALUES ($1, $2::"enum_usuarios_rol", (SELECT "id" FROM "clientas" WHERE "nombre" = $3))`,
       [persona.email, persona.administra ? "super_admin" : "tenant_editor", persona.clienta],
     );
+  }
+  if (opciones.personas.length > 0) {
+    // Un bloqueo como el que deja el panel al abrir el documento de una persona.
+    await consultar(`
+      INSERT INTO "payload_locked_documents" ("global_slug") VALUES (NULL);
+      INSERT INTO "payload_locked_documents_rels" ("parent_id", "path", "usuarios_id")
+        SELECT (SELECT max("id") FROM "payload_locked_documents"), 'user', min("id") FROM "usuarios";`);
   }
   return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
 }

@@ -44,8 +44,8 @@ const CORREOS = {
 };
 
 /**
- * Las migraciones de este cambio, de la de esquema en adelante: la de esquema, la de datos y la
- * contracción (la que quita `rol` y `clienta`).
+ * Las migraciones de este cambio, de la de esquema en adelante: la de esquema, la de datos, la
+ * contracción (la que quita `rol` y `clienta`) y la que quita las tablas del bloqueo de documentos.
  */
 const MIGRACIONES_DEL_CAMBIO = migracionesDesde("_perfiles_y_alcance");
 
@@ -226,6 +226,50 @@ describe("contracción: se van rol y clienta", () => {
       await contraccion.up(argumentos);
     }
     expect(await columnasDelModeloAnterior()).toEqual([]);
+  });
+});
+
+describe("sin bloqueo de documentos", () => {
+  async function tablasDeLosBloqueos(): Promise<string[]> {
+    const { rows } = await payload.db.drizzle.execute(sql`
+      SELECT table_name FROM information_schema.tables
+      WHERE table_schema = 'public' AND table_name LIKE 'payload_locked_documents%'
+      ORDER BY table_name`);
+    return rows.map((fila) => String(fila["table_name"]));
+  }
+
+  async function columnasDeLasRelaciones(): Promise<string[]> {
+    const { rows } = await payload.db.drizzle.execute(sql`
+      SELECT column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'payload_locked_documents_rels'
+      ORDER BY column_name`);
+    return rows.map((fila) => String(fila["column_name"]));
+  }
+
+  it("la base no tiene las tablas de los bloqueos, y revertir la migración las vuelve a crear con una relación a cada colección", async () => {
+    expect(await tablasDeLosBloqueos()).toEqual([]);
+    const migracion = migracionDelCambio("_sin_bloqueo_de_documentos");
+    const argumentos = await argumentosDeMigracion();
+
+    await migracion.down(argumentos);
+    try {
+      expect(await tablasDeLosBloqueos()).toEqual(["payload_locked_documents", "payload_locked_documents_rels"]);
+      expect(await columnasDeLasRelaciones()).toEqual([
+        "cambios_de_acceso_id",
+        "clientas_id",
+        "id",
+        "medios_id",
+        "order",
+        "parent_id",
+        "path",
+        "perfiles_id",
+        "usuarios_id",
+        "videos_id",
+      ]);
+    } finally {
+      await migracion.up(argumentos);
+    }
+    expect(await tablasDeLosBloqueos()).toEqual([]);
   });
 });
 

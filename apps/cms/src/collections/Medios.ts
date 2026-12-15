@@ -25,6 +25,10 @@ export const TIPOS_IMAGEN_PERMITIDOS = ["image/jpeg", "image/png", "image/webp",
 
 export const Medios: CollectionConfig = {
   slug: "medios",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
   upload: {
     // MEDIA_DIR permite que los tests guarden los archivos fuera del repo. Sin la variable, o con
     // la variable vacía (como la deja un compose o un .env sin valor), se usa "media".

@@ -13,7 +13,8 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  * PASOS PARA LA BASE LOCAL (`axs_cms`, la que maneja `push`), una sola vez. Cada línea se escribe
  * tal cual, en una terminal abierta en la raíz del repo, salvo donde se dice otra cosa. Después de
  * cada línea está todo lo que se ve; las líneas que empiezan con `>` las escribe pnpm. Probados sobre
- * una copia de esa base (`decisiones.md`, tarea 9), salvo los comandos de los contenedores.
+ * una copia de esa base (`decisiones.md`, tarea 9 y revisión final), salvo los comandos de los
+ * contenedores.
  *
  * 0. Detener todo, ANTES de traer el código nuevo. Si el servidor de desarrollo (`pnpm --filter @axs/cms
  *    dev`, puerto 3001) está corriendo en alguna terminal, ir a esa terminal y apretar Ctrl+C. En la raíz
@@ -61,11 +62,14 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *      Al dueño se lo da permisos:adoptar; a los demás se lo asigna el dueño desde el panel.
  *      Se quitaría: la restricción "usuarios_clienta_id_clientas_id_fk", el índice
  *        "usuarios_clienta_idx", la columna "rol" de usuarios, la columna "clienta_id" de usuarios, el
- *        tipo "enum_usuarios_rol".   (todo en una línea)
+ *        tipo "enum_usuarios_rol", la tabla "payload_locked_documents", la tabla
+ *        "payload_locked_documents_rels".   (todo en una línea)
  *      No se cambió nada. Para quitarlo, volver a correrlo con -- --confirmar.
  *    Si en cambio dice "Esta base la manejan las migraciones" o "Esta base no tiene la tabla
  *    payload_migrations", parar: esta no es la base de `push`. Si dice "No queda nada del modelo
- *    anterior en esta base", el paso 3 ya se hizo: seguir con el 4.
+ *    anterior en esta base", el paso 3 ya se hizo: seguir con el 4. Si las líneas de las personas no
+ *    aparecen y "Se quitaría" nombra solo las dos tablas "payload_locked_documents", el modelo anterior
+ *    ya se había quitado con una versión anterior de este comando: falta quitar esas tablas, con el paso 3.
  *
  * 3. Quitarlo:
  *
@@ -73,7 +77,7 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *
  *    Muestra lo mismo que el paso 2, con `> payload run src/scripts/quitar.ts -- --confirmar` en la
  *    segunda línea, y en lugar de las dos últimas líneas, una sola: "Hecho, en una sola transacción: se
- *    quitó la restricción ..." con las mismas cinco cosas.
+ *    quitó la restricción ..." con las mismas siete cosas.
  *
  * 4. Darse el perfil dueño de Axs, con el correo con el que se entra al panel en lugar de <correo>:
  *
@@ -146,7 +150,8 @@ async function main(): Promise<number> {
       console.log("No queda nada del modelo anterior en esta base: no hay nada que hacer.");
       return 0;
     }
-    console.log("Personas, con el rol y la clienta del modelo anterior:");
+    // Sin nada de `rol` ni de `clienta` (solo las tablas de los bloqueos) no se leen las personas.
+    if (resultado.personas.length > 0) console.log("Personas, con el rol y la clienta del modelo anterior:");
     for (const persona of resultado.personas) {
       const rol = persona.rol === null ? "sin rol" : `rol ${persona.rol}`;
       const clienta = persona.clienta === null ? "sin clienta" : `clienta ${persona.clienta}`;

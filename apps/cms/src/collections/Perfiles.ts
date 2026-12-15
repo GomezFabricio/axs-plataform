@@ -43,6 +43,10 @@ const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
  */
 export const Perfiles: CollectionConfig = {
   slug: "perfiles",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
   labels: { singular: "Perfil", plural: "Perfiles" },
   // Sin esto Payload singulariza el slug solo y el tipo sale como `Perfile`.
   typescript: { interface: "Perfil" },

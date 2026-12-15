@@ -20,6 +20,10 @@ import { rechazarBorradoDelRegistro, rechazarEdicionDelRegistro, soloElSistemaEs
  */
 export const CambiosDeAcceso: CollectionConfig = {
   slug: "cambios-de-acceso",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
   labels: { singular: "Cambio de acceso", plural: "Registro de cambios" },
   admin: {
     hidden: ocultarSinPermiso("registro.ver"),
