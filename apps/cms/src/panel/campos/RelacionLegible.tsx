@@ -49,7 +49,8 @@ async function nombresLegibles(req: PayloadRequest, coleccion: ColeccionNombrada
 export async function RelacionLegible(props: RelationshipFieldServerProps): Promise<React.ReactElement> {
   const { clientField, data, field, path, permissions, readOnly, req, schemaPath } = props;
   const coleccion = field.relationTo;
-  const ids = idsDeRelaciones(data?.[field.name]);
+  // Sin repetidos: lo guardado puede traer un id dos veces y no por eso es más de lo que se puede leer.
+  const ids = [...new Set(idsDeRelaciones(data?.[field.name]))];
   const campoDePayload = (
     <RelationshipField field={clientField} path={path} permissions={permissions} readOnly={readOnly} schemaPath={schemaPath} />
   );

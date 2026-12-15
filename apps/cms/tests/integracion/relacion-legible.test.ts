@@ -105,6 +105,16 @@ describe("RelacionLegible", () => {
     expect(renderToStaticMarkup(arbol)).toContain("Clienta A y 1 clienta que no podés ver");
   });
 
+  it("un id repetido en lo guardado cuenta una sola vez: quien puede leerlo ve el campo de Payload", async () => {
+    const perfil = editoraDeA.perfiles?.[0];
+    if (perfil === undefined) throw new Error("La Editora no tiene perfil");
+    const conRepetido = await verCampo(duenaDeA, "perfiles", { perfiles: [perfil, perfil] });
+    expect(conRepetido.type).toBe(RelationshipField);
+
+    const sinPermiso = await verCampo(editoraDeA, "perfiles", { perfiles: [perfil, perfil] });
+    expect(renderToStaticMarkup(sinPermiso)).toContain("1 perfil que no podés ver");
+  });
+
   it("sin perfiles ni clientas cargados, el campo de Payload", async () => {
     expect((await verCampo(editoraDeA, "perfiles", { perfiles: [] })).type).toBe(RelationshipField);
     expect((await verCampo(axsAsignadaAA, "clientas", {})).type).toBe(RelationshipField);
