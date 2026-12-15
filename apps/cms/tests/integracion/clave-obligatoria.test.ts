@@ -377,6 +377,29 @@ describe("con la marca puesta, el servidor solo deja elegir la nueva o salir", (
     });
   });
 
+  it("por HTTP una edición no saca la marca, el vencimiento ni la huella: el acceso de campo los descarta", async () => {
+    // Primera barrera, la de la edición: el acceso de campo `update: () => false`. Si dejara pasar
+    // alguno, el hook lo rechazaría con 403 y la edición no se haría.
+    const clienta = await crearClienta();
+    const duena = await crearDuena(clienta);
+    const editora = await crearEditora(clienta);
+    await marcarParaCambiarLaClave(editora, { vence: new Date("2027-01-10T15:00:00.000Z") });
+    const antes = await camposDeLaProvisoria(editora.id);
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${editora.id}`, {
+      como: duena,
+      json: {
+        debeCambiarClave: false,
+        vencimientoDeClaveProvisoria: "2020-01-01T00:00:00.000Z",
+        huellaDeClaveProvisoria: "huella-a-mano",
+      },
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(antes["debe_cambiar_clave"]).toBe(true);
+    expect(await camposDeLaProvisoria(editora.id)).toEqual(antes);
+  });
+
   it("pedir recuperar la clave sigue funcionando", async () => {
     // Sin sesión, para la cuenta marcada: Payload escribe el token con hooks y rellena los campos de
     // la provisoria con lo guardado, así que no los cambia.

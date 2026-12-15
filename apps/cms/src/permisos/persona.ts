@@ -186,11 +186,15 @@ async function leerLaMarca(req: PayloadRequest, usuario: unknown): Promise<boole
   return fila?.debeCambiarClave === true;
 }
 
-/** Lo que se resuelve de cada petición: la marca y, si no la tiene, la persona. */
+/**
+ * Lo que se resuelve de cada petición: la marca y, si no la tiene, la persona. La persona se arma
+ * recién cuando alguien la pide: renovar la sesión pide solo la marca, y una persona que nadie espera
+ * dejaría sin atender el rechazo de una lectura fallida.
+ */
 interface Resolucion {
   usuario: unknown;
   marca: Promise<boolean>;
-  persona: Promise<Persona | null>;
+  persona?: Promise<Persona | null>;
 }
 
 /** Cada petición se resuelve una vez, y otra vez solo si `req.user` pasa a ser otro objeto. */
@@ -200,9 +204,7 @@ function resolver(req: PayloadRequest): Resolucion {
   const guardada = PERSONAS_POR_PETICION.get(req);
   if (guardada && guardada.usuario === req.user) return guardada;
   const usuario: unknown = req.user;
-  const marca = leerLaMarca(req, usuario);
-  const persona = marca.then((marcada) => (marcada ? null : personaDe(req, usuario)));
-  const resolucion = { usuario, marca, persona };
+  const resolucion: Resolucion = { usuario, marca: leerLaMarca(req, usuario) };
   PERSONAS_POR_PETICION.set(req, resolucion);
   return resolucion;
 }
@@ -221,5 +223,7 @@ export async function debeCambiarSuClave(req: PayloadRequest): Promise<boolean> 
  * regla del motor niega, como para quien no tiene sesión.
  */
 export function resolverPersona(req: PayloadRequest): Promise<Persona | null> {
-  return resolver(req).persona;
+  const resolucion = resolver(req);
+  resolucion.persona ??= resolucion.marca.then((marcada) => (marcada ? null : personaDe(req, resolucion.usuario)));
+  return resolucion.persona;
 }

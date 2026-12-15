@@ -71,3 +71,28 @@ de la provisoria tienen dos barreras, cada una con su test: el acceso de campo (
 acepta el plan, `payload-preferences`: la persona marcada sigue guardando sus preferencias de
 interfaz, y un test fija ese hueco. Costo si está mal: si NULL tuviera que contar como marca, se
 cambia en `leerLaMarca` (persona.ts) y en `comparable` (reglasDeClaves.ts), con su test.
+
+## D9 (2026-12-15): restablecer la contraseña con una provisoria (DP3, DP5 a DP8 del plan)
+
+`POST /api/usuarios/:id/clave-provisoria` responde `{ clave, vence, horas }` (vence en ISO) con
+`Cache-Control: no-store`; la clave se muestra esa vez y no se guarda: queda solo su huella
+(HMAC-SHA256 con `payload.secret`, DP3), para comprobar en la tarea 5 que la nueva sea distinta.
+Restablece quien tiene `personas.editar` y puede administrar a esa persona (regla 7), nunca sobre
+sí misma; un id que no es un número, uno que no existe, uno fuera del alcance, uno con más acceso y
+el propio reciben el mismo 403, "No se puede restablecer la contraseña de esa persona.", así la
+respuesta no dice si la persona existe. La escritura la hace el sistema con una petición derivada
+(`peticionDelSistema`) que comparte la transacción y deja intacto el `user` de la petición: así
+Payload cierra todas las sesiones de la persona y no la de quien restablece. Restablecer también
+desbloquea la cuenta (DP7) y anota `claveProvisoria` con `antes: null` y `despues: { vence }`
+(DP8). La contraseña, la marca, el desbloqueo y la entrada van en una transacción: si la entrada
+no se puede escribir, no cambia nada. Costo si está mal: el endpoint y su test.
+
+## D10 (2026-12-15): una provisoria dura como mucho una semana
+
+El parámetro `horasDeClaveProvisoria` no tiene tope (la tarea 2 acepta 12000000), y un valor así
+daría una fecha inválida. Al calcular el vencimiento se toman las horas enteras entre 1 y 168
+(`MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA`); un valor que no es un número da 1, la opción más segura.
+La respuesta de restablecer dice las horas que valieron, no las del parámetro. Por qué una semana:
+una provisoria que dura más deja de ser provisoria, y cubre un fin de semana largo. Queda pendiente
+que el panel lo diga al guardar el parámetro (un `max` en el campo): hoy acepta más y vale 168.
+Costo si está mal: cambiar la constante y su test.

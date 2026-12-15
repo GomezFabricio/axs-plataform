@@ -1,5 +1,6 @@
 import type { CollectionConfig, FieldAccess, FilterOptions } from "payload";
 import { relationship } from "payload/shared";
+import { restablecerClave } from "../claves/endpoints";
 import { accesoAlPanel, protegerCamposDeClave, soloElegirLaClaveNueva } from "../claves/reglasDeClaves";
 import { clientasDelAlcance, ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 import {
@@ -118,6 +119,8 @@ export const Usuarios: CollectionConfig = {
     delete: regla("personas.borrar", { campoClienta: "clientas", campoTipo: "tipo" }),
     unlock: regla("personas.editar", { campoClienta: "clientas", campoTipo: "tipo" }),
   },
+  // Restablecer la contraseña con una provisoria (DP5 del plan).
+  endpoints: [restablecerClave],
   hooks: {
     // `reconocerPedidoDeRecuperarLaClave` va última y así se queda: le devuelve a Payload los
     // argumentos con la petición derivada que lleva la marca, y Payload le pasa a cada hook
