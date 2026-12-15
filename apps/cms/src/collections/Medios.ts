@@ -41,10 +41,14 @@ export const Medios: CollectionConfig = {
     // la variable vacía (como la deja un compose o un .env sin valor), se usa "media".
     staticDir: process.env["MEDIA_DIR"] || "media",
     mimeTypes: TIPOS_IMAGEN_PERMITIDOS,
+    // La miniatura al elegir una foto ya subida (ver `defaultColumns`).
+    displayPreview: true,
   },
   labels: { singular: "Foto", plural: "Fotos" },
   admin: {
     useAsTitle: "textoAlternativo",
+    // `filename` es la columna que dibuja la miniatura: con `useAsTitle` Payload no la muestra sola.
+    defaultColumns: ["filename", "textoAlternativo", "clienta", "updatedAt"],
     hidden: ocultarSinPermiso("fotos.ver"),
     // Solo presentación (DP14): el acceso lo deciden las reglas de `accesoArchivosDeClienta`.
     baseFilter: filtroDelEspacio("clienta"),

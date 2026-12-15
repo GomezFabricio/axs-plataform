@@ -72,9 +72,12 @@ export const Videos: CollectionConfig = {
   upload: {
     staticDir: CARPETA_DE_VIDEOS,
     mimeTypes: TIPOS_VIDEO_PERMITIDOS,
+    displayPreview: true,
   },
   admin: {
     useAsTitle: "nombre",
+    // `filename` es la columna que dibuja la miniatura: con `useAsTitle` Payload no la muestra sola.
+    defaultColumns: ["filename", "nombre", "clienta", "updatedAt"],
     hidden: ocultarSinPermiso("videos.ver"),
     // Solo presentación (DP14): el acceso lo deciden las reglas de `accesoArchivosDeClienta`.
     baseFilter: filtroDelEspacio("clienta"),
