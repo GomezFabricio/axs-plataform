@@ -7,6 +7,7 @@ import { Perfiles } from "@/collections/Perfiles";
 import { Usuarios } from "@/collections/Usuarios";
 import {
   comprobarQueSeAnoto,
+  rechazarLoteSinTransaccion,
   registrarBorradoDeClienta,
   registrarBorradoDePerfil,
   registrarBorradoDePersona,
@@ -1063,6 +1064,19 @@ describe("registro de cambios", () => {
 
       expect((await payload.findByID({ collection: "perfiles", id: perfil.id, depth: 0, overrideAccess: true })).nombre).toBe(perfil.nombre);
       expect((await payload.findByID({ collection: "clientas", id: clienta.id, depth: 0, overrideAccess: true })).id).toBe(clienta.id);
+    });
+
+    it("solo frena ediciones y borrados: otra operación con un filtro y sin transacción pasa (el hook solo)", async () => {
+      // Payload 3.93.0 no deja pedir una lectura sin transacción por la API local: el hook se llama directo.
+      const dueno = await crearAdministradorAxs();
+      const req = { user: { ...dueno, collection: "usuarios" }, payload } as unknown as PayloadRequest;
+      const rechazar = rechazarLoteSinTransaccion("perfiles") as (args: Record<string, unknown>) => unknown;
+      const args = { where: { id: { equals: 1 } }, disableTransaction: true };
+
+      for (const operation of ["read", "count", "create"]) {
+        expect(() => rechazar({ args, operation, req }), operation).not.toThrow();
+      }
+      expect(() => rechazar({ args, operation: "update", req })).toThrow(Forbidden);
     });
   });
 

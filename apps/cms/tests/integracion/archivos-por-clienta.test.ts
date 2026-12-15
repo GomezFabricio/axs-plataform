@@ -310,6 +310,27 @@ describe("archivos por clienta", () => {
       expect(idDe((await guardado(biblioteca, propio.id)).clienta)).toBe(clientaB.id);
     });
 
+    it(`la clienta de ${biblioteca.un} ${biblioteca.etiqueta} que llega poblada se juzga por su id, como la suelta`, async () => {
+      // El panel y la API local pueden mandar la clienta como documento ({ id, ... }) y no como número.
+      const aOtraSuya = await biblioteca.subir(clientaA, textoUnico("Pasa poblada a B"));
+      const aUnaAjena = await biblioteca.subir(clientaA, textoUnico("Pasa poblada a C"));
+
+      const permitida = await pedir("PATCH", `/api/${biblioteca.coleccion}/${aOtraSuya.id}`, {
+        como: conDosClientas,
+        json: { clienta: { id: clientaB.id, nombre: clientaB.nombre } },
+      });
+      const rechazada = await pedir("PATCH", `/api/${biblioteca.coleccion}/${aUnaAjena.id}`, {
+        como: conDosClientas,
+        json: { clienta: { id: clientaC.id, nombre: clientaC.nombre } },
+      });
+
+      expect(permitida.status).toBe(200);
+      expect(idDe((await guardado(biblioteca, aOtraSuya.id)).clienta)).toBe(clientaB.id);
+      expect(rechazada.status).toBe(400);
+      expect(await mensajesDe(rechazada)).toContain(MENSAJE_FUERA_DEL_ALCANCE);
+      expect(idDe((await guardado(biblioteca, aUnaAjena.id)).clienta)).toBe(clientaA.id);
+    });
+
     it(`quien trabaja para dos clientas no puede dejar ${biblioteca.un} ${biblioteca.etiqueta} sin clienta`, async () => {
       const propio = await biblioteca.subir(clientaA, textoUnico("Sin dueña"));
 

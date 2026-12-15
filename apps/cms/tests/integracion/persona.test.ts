@@ -3,6 +3,7 @@ import { APIError, Forbidden, createLocalReq, jwtSign } from "payload";
 import type { ClientUser, FieldAccess, Payload, PayloadRequest } from "payload";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { Clientas, MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
+import { Usuarios } from "@/collections/Usuarios";
 import type { Clienta, Usuario } from "@/payload-types";
 import { eligeClienta, exigir, regla, reglaDeGlobal } from "@/permisos/acceso";
 import { ACTOR_DE_SISTEMA, esActorDeSistema } from "@/permisos/actorDeSistema";
@@ -184,6 +185,77 @@ describe("la persona de cada petición", () => {
     expect(Number.isNaN(nueva?.id)).toBe(true);
     // En una petición, en cambio, quien opera tiene que tener su id.
     expect(await personaDe(await peticionDe(), { tipo: "axs", alcance: "todas", perfiles: [], collection: "usuarios" })).toBeNull();
+  });
+
+  it("sin tipo o sin alcance no es una persona, aunque lo otro sea válido", async () => {
+    const req = await peticionDe();
+
+    expect(await personaDe(req, { id: 1, collection: "usuarios", alcance: "asignadas", clientas: [], perfiles: [] })).toBeNull();
+    expect(await personaDe(req, { id: 1, collection: "usuarios", tipo: "clienta", clientas: [], perfiles: [] })).toBeNull();
+  });
+
+  it("un documento sin collection con un id que no es un número no es una persona", async () => {
+    const req = await peticionDe();
+
+    expect(await personaDe(req, { id: "5", tipo: "clienta", alcance: "asignadas", clientas: [], perfiles: [] })).toBeNull();
+  });
+
+  it("con los perfiles mezclados, unos poblados y otros como ids, los cuenta a todos", async () => {
+    const clienta = await crearClienta();
+    const poblado = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+    const comoId = await crearPerfil({ tipo: "clienta", permisos: ["videos.ver"] });
+
+    const persona = await personaDe(await peticionDe(), {
+      id: 1,
+      collection: "usuarios",
+      tipo: "clienta",
+      alcance: "asignadas",
+      clientas: [clienta.id],
+      perfiles: [poblado, comoId.id],
+    });
+
+    expect(persona?.perfiles.map((perfil) => perfil.id)).toEqual([poblado.id, comoId.id]);
+  });
+
+  it("un perfil a medio poblar, sin tipo o sin permisos, se lee de la base", async () => {
+    const clienta = await crearClienta();
+    const perfil = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+    const req = await peticionDe();
+    const conPerfil = (parcial: Record<string, unknown>) =>
+      personaDe(req, { id: 1, collection: "usuarios", tipo: "clienta", alcance: "asignadas", clientas: [clienta.id], perfiles: [parcial] });
+    const esperado = [{ id: perfil.id, tipo: "clienta", clave: null, permisos: perfil.permisos }];
+
+    expect((await conPerfil({ id: perfil.id, tipo: "clienta" }))?.perfiles).toEqual(esperado);
+    expect((await conPerfil({ id: perfil.id, permisos: ["fotos.ver"] }))?.perfiles).toEqual(esperado);
+  });
+
+  it("los perfiles que llegan como ids se leen dentro de la transacción de la petición", async () => {
+    const clienta = await crearClienta();
+    const req = await peticionDe();
+    const transaccion = await payload.db.beginTransaction();
+    if (transaccion === null) throw new Error("La base no abrió una transacción");
+    req.transactionID = transaccion;
+    try {
+      // Un perfil que existe solo dentro de esta transacción, todavía sin confirmar.
+      const nuevo = await payload.db.create({
+        collection: "perfiles",
+        data: { nombre: `Solo en la transacción ${Date.now()}`, tipo: "clienta", permisos: ["fotos.ver"], protegido: false },
+        req,
+      });
+
+      const persona = await personaDe(req, {
+        id: 1,
+        collection: "usuarios",
+        tipo: "clienta",
+        alcance: "asignadas",
+        clientas: [clienta.id],
+        perfiles: [nuevo["id"]],
+      });
+
+      expect(persona?.perfiles.map((perfil) => perfil.id)).toEqual([nuevo["id"]]);
+    } finally {
+      await payload.db.rollbackTransaction(transaccion);
+    }
   });
 
   it("una clienta que llega como texto con su número cuenta igual que su número, y lo demás se descarta", async () => {
@@ -430,6 +502,24 @@ describe("las clientas por el motor", () => {
     // Tampoco con uno poblado que alcanzaría y otro como id: no se decide con media persona.
     const otroPerfil = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
     expect(ocultoPara({ ...editora, perfiles: [...(editora.perfiles ?? []), otroPerfil.id] })).toBe(true);
+  });
+
+  it("el menú oculta Personas a quien no tiene personas.ver", async () => {
+    const decide = Usuarios.admin?.hidden;
+    if (typeof decide !== "function") throw new Error("Usuarios no decide su menú con una función");
+    const ocultoPara = (usuario: Usuario | null) =>
+      decide({ user: (usuario ? { ...usuario, collection: "usuarios" } : null) as unknown as ClientUser });
+    const clienta = await crearClienta({ maximoDePersonas: 5 });
+    const editora = await crearEditora(clienta);
+    const conPersonas = await crearPersona({
+      tipo: "clienta",
+      clientas: [clienta],
+      perfiles: [await crearPerfil({ tipo: "clienta", permisos: ["personas.ver"] })],
+    });
+
+    expect(ocultoPara(editora)).toBe(true);
+    expect(ocultoPara(conPersonas)).toBe(false);
+    expect(ocultoPara(null)).toBe(true);
   });
 });
 
