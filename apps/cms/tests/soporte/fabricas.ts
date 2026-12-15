@@ -175,6 +175,11 @@ export async function crearPersona(opciones: {
 
 const NOMBRE_DE_LA_EDITORA = "Editora";
 
+/** Cómo se llama hoy el perfil protegido de quien es titular de un cliente (clave `duenaClienta`). */
+export const NOMBRE_DE_LA_TITULAR = "Titular";
+/** Cómo lo llamaba la migración de datos de perfiles, antes de que `titular_en_lugar_de_duena` lo renombrara. */
+export const NOMBRE_ANTERIOR_DE_LA_TITULAR = "Dueña";
+
 async function buscarPerfil(donde: { clave: string } | { nombre: string }): Promise<Perfil> {
   const payload = await obtenerPayloadDeTest();
   const filtro: Where = "clave" in donde ? { clave: { equals: donde.clave } } : { nombre: { equals: donde.nombre } };
@@ -260,7 +265,7 @@ export const PERFILES_INICIALES_ESPERADOS: ReadonlyArray<{
   clave: string | null;
 }> = [
   { nombre: "Dueño de Axs", tipo: "axs", permisos: [], protegido: true, clave: CLAVE_DUENO_AXS },
-  { nombre: "Dueña", tipo: "clienta", permisos: [], protegido: true, clave: CLAVE_DUENA_CLIENTA },
+  { nombre: NOMBRE_DE_LA_TITULAR, tipo: "clienta", permisos: [], protegido: true, clave: CLAVE_DUENA_CLIENTA },
   {
     nombre: NOMBRE_DE_LA_EDITORA,
     tipo: "clienta",

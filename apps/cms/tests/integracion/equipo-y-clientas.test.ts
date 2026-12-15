@@ -12,6 +12,7 @@ import { ListaDePersonas } from "@/panel/vistas/ListaDePersonas";
 import { Personas } from "@/panel/vistas/Personas";
 import type { Clienta } from "@/payload-types";
 import {
+  NOMBRE_DE_LA_TITULAR,
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
@@ -123,7 +124,7 @@ describe("personasDelEspacio", () => {
       expect.arrayContaining([duenoDeAxs.id, axsAsignadaAA.id, duenaDeA.id, editoraDeA.id, duenaDeB.id].sort((a, b) => a - b)),
     );
     const duena = lista.find((persona) => persona.id === duenaDeA.id);
-    expect(duena).toMatchObject({ nombre: "Dueña de A", perfiles: ["Dueña"], clientas: ["Clienta A"], todasLasClientas: false });
+    expect(duena).toMatchObject({ nombre: "Dueña de A", perfiles: [NOMBRE_DE_LA_TITULAR], clientas: ["Clienta A"], todasLasClientas: false });
     const duenoNombre = lista.find((persona) => persona.id === duenoDeAxs.id);
     expect(duenoNombre).toMatchObject({ perfiles: [(await perfilDuenoDeAxs()).nombre], clientas: [], todasLasClientas: true });
     // Sin nombre cargado, la lista muestra el correo.

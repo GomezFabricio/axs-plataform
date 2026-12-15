@@ -8,8 +8,10 @@ import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CATALOGO } from "@/permisos/catalogo";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { filtroDeClientas, permisosEfectivos, puede } from "@/permisos/motor";
+import { CLAVE_DUENA_CLIENTA } from "@/permisos/perfilesDuenos";
 import { personaDe } from "@/permisos/persona";
 import {
+  NOMBRE_ANTERIOR_DE_LA_TITULAR,
   PERFILES_INICIALES_ESPERADOS,
   accesoDe,
   cargarUsuariosConElEsquemaAnterior,
@@ -392,8 +394,11 @@ describe("migración de datos de perfiles", () => {
         clave: perfil.clave ?? null,
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
+    // Este tramo termina antes de la migración que renombra el perfil de quien es titular de un cliente:
+    // la de datos de perfiles todavía lo llama como entonces.
     const esperados = PERFILES_INICIALES_ESPERADOS.map((perfil) => ({
       ...perfil,
+      nombre: perfil.clave === CLAVE_DUENA_CLIENTA ? NOMBRE_ANTERIOR_DE_LA_TITULAR : perfil.nombre,
       permisos: [...perfil.permisos].sort(),
     })).sort((a, b) => a.nombre.localeCompare(b.nombre));
     expect(guardados).toEqual(esperados);

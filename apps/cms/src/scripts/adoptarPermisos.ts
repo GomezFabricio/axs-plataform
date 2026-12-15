@@ -53,7 +53,7 @@ const PERFILES_DUENOS: readonly PerfilInicial[] = [
     permisos: [],
   },
   {
-    nombre: "Dueña",
+    nombre: "Titular",
     descripcion: "Todos los permisos de un cliente. No se edita ni se borra.",
     tipo: "clienta",
     clave: CLAVE_DUENA_CLIENTA,

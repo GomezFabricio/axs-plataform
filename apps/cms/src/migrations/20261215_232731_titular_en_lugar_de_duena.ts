@@ -1,0 +1,31 @@
+import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
+import { sql } from '@payloadcms/db-postgres'
+
+/**
+ * El perfil protegido de quien es titular de un cliente (clave `duenaClienta`) pasa de llamarse
+ * «Dueña» a «Titular», y su descripción dice «un cliente» en lugar de «una clienta». Solo cambian
+ * `nombre` y `descripcion`: la clave interna, el tipo, la protección y las personas que lo tienen
+ * siguen igual. «Dueño de Axs» no se toca.
+ *
+ * Es una migración de datos: `payload migrate:create titular_en_lugar_de_duena` (Payload 3.93.0,
+ * contra una base `axs_verif_*` propia) no detectó cambios de esquema y generó solo el archivo
+ * vacío y la copia del esquema, que es idéntica a la de `20261215_025047_parametros`. Las
+ * sentencias son a mano. Cada `UPDATE` busca el perfil por su clave y exige el valor de partida,
+ * así que aplicarla o revertirla dos veces no hace nada la segunda vez, y un nombre que alguien
+ * cambiara a mano en la base no se pisa. Las entradas del registro de cambios que ya guardaron
+ * «Dueña» se quedan como están: el registro no se reescribe.
+ */
+
+export async function up({ db }: MigrateUpArgs): Promise<void> {
+  await db.execute(sql`
+    UPDATE "perfiles"
+    SET "nombre" = 'Titular', "descripcion" = 'Todos los permisos de un cliente. No se edita ni se borra.'
+    WHERE "clave" = 'duenaClienta' AND "nombre" = 'Dueña';`)
+}
+
+export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await db.execute(sql`
+    UPDATE "perfiles"
+    SET "nombre" = 'Dueña', "descripcion" = 'Todos los permisos de una clienta. No se edita ni se borra.'
+    WHERE "clave" = 'duenaClienta' AND "nombre" = 'Titular';`)
+}
