@@ -446,3 +446,70 @@ describe("quién no restablece", () => {
     expect(await estado(editora)).toEqual(antes);
   });
 });
+
+/**
+ * El cambio directo de la contraseña de otra persona ("Cambiar contraseña" de Payload en su ficha,
+ * DP12) reemplaza la provisoria: en la misma operación se le sacan la marca, el vencimiento y la
+ * huella. Si no, con la provisoria vencida la persona no entraría con ninguna contraseña hasta otro
+ * restablecimiento. Quién puede cambiarla no cambia.
+ */
+describe("cambiar directamente la contraseña de una persona con provisoria", () => {
+  const CLAVE_DE_QUIEN_ADMINISTRA = "ceibo-del-estero-2026";
+
+  async function cambiarClave(persona: Pick<Usuario, "id">, como: UsuarioDeTest): Promise<Response> {
+    return pedir("PATCH", `/api/usuarios/${persona.id}`, { como, json: { password: CLAVE_DE_QUIEN_ADMINISTRA } });
+  }
+
+  it("quien puede administrarla le cambia la contraseña, ella entra con esa y ya no tiene la marca", async () => {
+    const { duena, editora } = await clientaConEquipo();
+    const { clave: provisoria } = await restablecerBien(editora.id, duena);
+
+    const respuesta = await cambiarClave(editora, duena);
+
+    expect(respuesta.status).toBe(200);
+    expect(await camposDeLaProvisoria(editora.id)).toEqual({ marca: false, vence: null, huella: null });
+    const token = await iniciarSesion(editora, CLAVE_DE_QUIEN_ADMINISTRA);
+    // Sin la marca, `me` responde sus datos (con la marca respondería 403).
+    expect(await quienEsConElToken(token)).toEqual({ status: 200, id: editora.id });
+    expect(await entraCon(editora, provisoria)).toBe(false);
+  });
+
+  it("con la provisoria vencida, el cambio de quien la administra la deja entrar", async () => {
+    const { duena, editora } = await clientaConEquipo();
+    await restablecerBien(editora.id, duena);
+    await payload.db.updateOne({
+      collection: "usuarios",
+      id: editora.id,
+      data: { vencimientoDeClaveProvisoria: new Date(Date.now() - UNA_HORA).toISOString() },
+      returning: false,
+    });
+
+    const respuesta = await cambiarClave(editora, duena);
+
+    expect(respuesta.status).toBe(200);
+    expect(await entraCon(editora, CLAVE_DE_QUIEN_ADMINISTRA)).toBe(true);
+  });
+
+  it("quien no puede administrarla sigue sin poder cambiarle la contraseña, y la marca queda", async () => {
+    const { clienta, duena, editora } = await clientaConEquipo();
+    const { clave: provisoria } = await restablecerBien(editora.id, duena);
+    const duenaDeOtra = await crearDuena(await crearClienta());
+    const soloEditaPersonas = await crearPerfil({ tipo: "clienta", permisos: ["personas.ver", "personas.editar"] });
+    const conMenos = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [soloEditaPersonas] });
+    // La Dueña también, marcada: quien tiene menos acceso no la administra (regla 7).
+    const { clave: provisoriaDeLaDuena } = await restablecerBien(duena.id, await crearAdministradorAxs());
+    const antes = { editora: await camposDeLaProvisoria(editora.id), duena: await camposDeLaProvisoria(duena.id) };
+
+    const deOtraClienta = await cambiarClave(editora, duenaDeOtra);
+    const conMenosAcceso = await cambiarClave(duena, conMenos);
+
+    expect([deOtraClienta.status, conMenosAcceso.status]).toEqual([403, 403]);
+    expect({ editora: await camposDeLaProvisoria(editora.id), duena: await camposDeLaProvisoria(duena.id) }).toEqual(antes);
+    expect(antes.editora.marca).toBe(true);
+    expect(antes.duena.marca).toBe(true);
+    expect(await entraCon(editora, CLAVE_DE_QUIEN_ADMINISTRA)).toBe(false);
+    expect(await entraCon(duena, CLAVE_DE_QUIEN_ADMINISTRA)).toBe(false);
+    expect(await entraCon(editora, provisoria)).toBe(true);
+    expect(await entraCon({ ...duena, clave: provisoriaDeLaDuena }, provisoriaDeLaDuena)).toBe(true);
+  });
+});

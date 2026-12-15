@@ -119,3 +119,20 @@ hace falta migración, y el tope al calcular el vencimiento queda para un valor 
 `POST /api/usuarios/:id/clave-provisoria` acota el id a 2147483647 (`usuarios.id` es un `integer`):
 uno más grande respondía 500 y ahora recibe el mismo 403. Costo si está mal: el endpoint, el hook y
 sus tests.
+
+## D12 (2026-12-15): cambiar la contraseña de otra persona le saca la provisoria (DP12 del plan)
+
+Decisión del orquestador al revisar la tarea 5. El cambio directo de la contraseña de otra persona
+("Cambiar contraseña" de Payload en su ficha, que queda por DP12) reemplaza a la provisoria: en la
+misma operación se le sacan la marca, el vencimiento y la huella. Por qué: si no, una persona marcada
+cuya provisoria venció no entraría con ninguna contraseña, tampoco con la que le eligió quien la
+administra, hasta otro restablecimiento. Lo hace el servidor, no el pedido: el hook
+`soltarLaProvisoriaAlCambiarLaClave` va en `beforeChange` de `usuarios` justo después de
+`protegerCamposDeClave` (que sigue rechazando cualquier valor de esos campos que traiga el pedido) y,
+cuando el dato trae una `password` y quien escribe no es el actor de sistema, los deja en "sin
+provisoria". Es la única escritura de esos campos que no hace el sistema. Quién puede cambiar la
+contraseña no cambia: lo deciden la regla de `update` y los hooks de siempre (regla 7), y un test
+fija que quien no puede administrar a la persona sigue recibiendo 403 y la marca queda. La propia
+persona marcada no llega a este hook: con la marca, ninguna regla del motor la deja editar. El
+sistema queda afuera, porque restablecer escribe la contraseña junto con la marca. Costo si está mal:
+el hook, su línea en `Usuarios.ts` y sus tests.

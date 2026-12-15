@@ -6,6 +6,7 @@ import {
   protegerCamposDeClave,
   rechazarProvisoriaVencida,
   soloElegirLaClaveNueva,
+  soltarLaProvisoriaAlCambiarLaClave,
 } from "../claves/reglasDeClaves";
 import { clientasDelAlcance, ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 import {
@@ -146,6 +147,8 @@ export const Usuarios: CollectionConfig = {
     beforeChange: [
       // Los campos de la contraseña provisoria los cambia solo el sistema, por cualquier camino.
       protegerCamposDeClave,
+      // Una contraseña que cambia otra persona reemplaza a la provisoria: le saca la marca.
+      soltarLaProvisoriaAlCambiarLaClave,
       defenderElAlta,
       administrarSoloAQuienCabe,
       // Primero quién puede (403), después si el dato puede quedar así (400), como en la tarea 5.

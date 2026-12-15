@@ -39,7 +39,8 @@ function comparable(campo: CampoDeClave, valor: unknown): unknown {
  * compara con `originalDoc`, que al duplicar es la persona copiada (collections/operations/create.js
  * :110-143 y :175-205 en Payload 3.93.0) y traería su marca. Al editar, uno que viene en el dato y
  * difiere de lo guardado (Payload rellena con lo guardado lo que el pedido no trae). Solo el actor de
- * sistema los cambia. Va primero en `beforeChange` de `usuarios`.
+ * sistema los cambia; el hook que viene después, `soltarLaProvisoriaAlCambiarLaClave`, los pone en
+ * "sin provisoria" cuando otra persona cambia la contraseña. Va primero en `beforeChange` de `usuarios`.
  */
 export const protegerCamposDeClave: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
   if (esActorDeSistema(req.user)) return data;
@@ -51,6 +52,24 @@ export const protegerCamposDeClave: CollectionBeforeChangeHook = ({ data, operat
   });
   if (cambiaAlguno) throw new PermisoDenegado("Los datos de la contraseña provisoria los cambia solo el sistema.");
   return data;
+};
+
+/**
+ * Cuando otra persona le cambia la contraseña directamente ("Cambiar contraseña" de Payload en la
+ * ficha, DP12), esa contraseña reemplaza a la provisoria: en la misma operación se sacan la marca,
+ * el vencimiento y la huella. Si no, con la provisoria vencida la persona no entraría con ninguna
+ * contraseña hasta otro restablecimiento. Es la única escritura de esos campos que no hace el actor
+ * de sistema, y la hace el servidor, no el pedido: va justo después de `protegerCamposDeClave`, que
+ * ya rechazó cualquier valor que trajera el pedido, y los pone siempre en "sin provisoria". Quién
+ * puede cambiar la contraseña lo siguen decidiendo la regla de `update` y los hooks que vienen
+ * después. El sistema queda afuera: restablecer escribe la contraseña junto con la marca.
+ * Payload toma `password` del dato antes de los hooks de la colección y lo saca recién al guardar
+ * (collections/operations/utilities/update.js en 3.93.0), así que acá todavía está.
+ */
+export const soltarLaProvisoriaAlCambiarLaClave: CollectionBeforeChangeHook = ({ data, operation, req }) => {
+  if (operation !== "update" || esActorDeSistema(req.user)) return data;
+  if (typeof data["password"] !== "string" || data["password"] === "") return data;
+  return { ...data, debeCambiarClave: false, vencimientoDeClaveProvisoria: null, huellaDeClaveProvisoria: null };
 };
 
 /**
