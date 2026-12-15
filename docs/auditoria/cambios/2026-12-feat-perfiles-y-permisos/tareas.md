@@ -1382,9 +1382,13 @@ su commit).
   iniciales existen y la salida lista a las personas sin perfiles. Correrlo otra vez: no cambia
   nada. Esos pasos, probados, son "los pasos para el entorno local" del cierre. La base real
   `axs_cms` no se toca.
-- [ ] **Step 4: Romper las reglas a propósito sobre una copia** del código (un `git worktree` en
+- [x] **Step 4: Romper las reglas a propósito sobre una copia** del código (un `git worktree` en
   un directorio temporal fuera del repo), una por una: cada regla de las tareas 3 a 9. La suite
   tiene que notar cada una. Anotar la tabla de reglas rotas y tests que fallaron.
+  Hecho en la revisión final (2026-12-14): 524 reglas rotas, la suite notó 429 y 95 sobrevivieron.
+  Las 33 reglas reales sin test tienen ahora el suyo; las otras 62 (20 cubiertas por otra barrera, 42
+  redundantes o inalcanzables) quedan sin test por decisión (ver `README.md`, Cierre). La tabla está en
+  el informe de la rotura de reglas, fuera de git.
 - [x] **Step 5: Desmontar** las bases `axs_verif_*` (también `axs_verif_push`), el worktree y lo que se haya levantado, y
   comprobar que el entorno quedó como estaba.
 
@@ -1392,17 +1396,18 @@ su commit).
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia
   (D22 de `2026-11-test-cms-suite`).
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
-- [ ] `decisiones.md` con las Decisiones del plan que se usaron (DP1 a DP18) y lo que la ejecución
+- [x] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
+- [x] `decisiones.md` con las Decisiones del plan que se usaron (DP1 a DP18) y lo que la ejecución
   haya cambiado.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido (DP15
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido (DP15
   para que decida Fabricio; la lectura delegada de DP16 sobre la Dueña, a revisar por Fabricio; y
   la carrera entre dos peticiones separadas y simultáneas a los últimos dueños, que este cambio no
   bloquea y se recupera con `permisos:adoptar`), lo que no se pudo construir como estaba escrito y
   los pasos para el entorno local (los del paso 3b de la tarea 10: dejar que `push` aplique el
-  esquema y correr `permisos:adoptar --dueno <correo>`).
-- [ ] `docs/arquitectura/overview.md` al día: el motor de permisos, las colecciones `perfiles` y
+  esquema y correr `permisos:adoptar --dueno <correo>`). Esos pasos cambiaron en la ejecución: los
+  vigentes son los de la cabecera de `apps/cms/src/scripts/quitar.ts`, y el README los remite ahí.
+- [x] `docs/arquitectura/overview.md` al día: el motor de permisos, las colecciones `perfiles` y
   `cambios-de-acceso`, los campos nuevos de `usuarios` y `clientas`, y el proyecto 2 cerrado en el
   roadmap.

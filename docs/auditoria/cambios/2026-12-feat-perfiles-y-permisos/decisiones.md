@@ -1270,3 +1270,88 @@ de ellas renombra una columna vieja en una nueva.
   compartidos no se tocan: un perfil de tipo clienta con la clave del dueño de Axs (la clave es única) y
   una base sin el perfil Dueña. Las 20 "cubiertas por otra barrera" y las 42 "redundantes o
   inalcanzables" quedan como estaban.
+
+## Cierre: qué Decisiones del plan se usaron y qué cambió la ejecución (2026-12-14)
+
+Las dieciocho Decisiones del plan (DP1 a DP18) se usaron. Cada una se anotó en la entrada de la tarea
+que la aplicó; esta entrada las junta y dice cuáles cambiaron al ejecutar. Las fuentes son el libro de
+ejecución y los informes de la tarea 10, de la revisión final, de la rotura de reglas, de la tanda
+final, de su re-revisión y de la corrida del CI en Linux (`.superpowers/sdd/tareas/`, fuera de git).
+
+**Se usaron como estaban escritas:**
+
+- **DP2** (claves `duenoAxs` y `duenaClienta`), tarea 1.
+- **DP3** (`permisos` como `select` con `hasMany`), tarea 2. Sumó un test que compara
+  `CATALOGO.claves()` con el enum de la base, porque quitar una clave del código obliga a borrar antes
+  sus filas.
+- **DP5** (sin `personas.ver` ni `personas.editar`, una persona se ve a sí misma), tareas 3 y 5.
+- **DP6** (las tres clases de error), tarea 3.
+- **DP9** (`ACTOR_DE_SISTEMA` con `id: 0` y `collection: "usuarios"`) y **DP10** (perfiles poblados o
+  cargados, con caché por petición), tarea 3. La lectura de Payload dio una contradicción con el brief:
+  los documentos leídos de `usuarios` también traen `collection`, no solo `req.user`; no cambió ninguna
+  decisión.
+- **DP14** (el arnés de tests por permiso), tarea 3.
+- **DP15** (dos dueñas de una clienta se administran entre sí), tarea 7: fijada con un test y todavía
+  para que decida Fabricio.
+
+**Se usaron y la ejecución las cambió o las completó:**
+
+- **DP1** (`personas.asignarPerfiles` requiere `personas.editar` y `perfiles.ver`), tareas 1 y 6. En la
+  revisión final se sumó una regla del mismo tipo para otras seis claves: `fotos.subir`, `fotos.editar`,
+  `videos.subir`, `videos.editar`, `personas.crear` y `personas.editar` requieren también `clientas.ver`,
+  porque el selector de clienta del panel quedaba vacío (tarea 10, hallazgo del selector; tanda final,
+  bloque B).
+- **DP4** (persona activa): el motor mismo niega a la inactiva (`puede` devuelve falso) y quien tiene
+  lista nunca cubre una lista vacía (revisión de la tarea 1); `/api/usuarios/me` de una persona inactiva
+  no devuelve 200 ni datos (R4 del escaneo previo, tarea 5).
+- **DP7** (el `tipo` no cambia): se extendió. El `tipo` de una persona no lo cambia nadie que no sea el
+  sistema, tampoco por la API local (tarea 7), y `protegido`, `clave` y `tipo` de un perfil tampoco
+  (revisión de la tarea 6).
+- **DP8** (archivos): la comprobación de que la clienta existe corre solo con `overrideAccess === true`,
+  para no ser un oráculo de ids por HTTP (ronda 2 de la tarea 4).
+- **DP11** (cambios sin persona): se enmendó dos veces en la tarea 5. Sin persona y sin actor de sistema
+  no se cambia a nadie, salvo el pedido de recuperar la clave, y la marca de ese pedido vive en una
+  petición derivada que solo tiene Payload, sin chequeos por tiempos.
+- **DP12** (migrar en tres movimientos): el plan decía tres migraciones y son cuatro; la cuarta
+  (`20261215_010620_sin_bloqueo_de_documentos`) quita las tablas del bloqueo de documentos (tanda final).
+  El `down()` de la contracción avisa en dos listas a quién revisar, porque `RAISE NOTICE` no se ve en una
+  migración de Payload (tarea 9).
+- **DP13** (registro de cambios): lee el estado guardado de la base y nunca `doc`, escribe con
+  `db.create` dentro de la transacción de quien llama, anota también el borrado de personas y de
+  clientas, y solo el actor de sistema crea entradas (tarea 8).
+- **DP16** (permisos reservados): la lectura delegada sobre la Dueña (decisión delegada de la sesión del
+  2026-12-13) se mantiene y la revisa Fabricio. Cambió dos veces en la revisión final: la regla 3 vale
+  también al ampliar el alcance o sumar clientas a quien tiene un perfil con reservados, y ser dueño
+  cuenta como poder más (tanda final, bloques A y D).
+- **DP17** (la regla 7 en dos funciones): `puedeAdministrar` suma `noEsMenosDueno` en la tanda final, y
+  un cambio que quita todas las clientas a una persona se rechaza si quien opera tiene alcance de lista
+  (tarea 7).
+- **DP18** (`permisos:adoptar`): no se puede correr sobre una base que manejan las migraciones sin
+  `NODE_ENV=production`, y el procedimiento de la base local pasó de "dejar que `push` aplique el
+  esquema" a un comando propio, `permisos:quitar-modelo-anterior`, porque `push` hace ocho preguntas
+  "creado o renombrado" (tarea 9, ruling del libro de ejecución). `payload run` descarta `--dueno` si no
+  va después de `--`.
+
+**Decisiones que la ejecución sumó** y que no estaban en la lista DP: los permisos normales y reservados
+(D8 y D9), la regla de que un error en un lote no revierte salvo en `afterOperation`, y el apagado del
+bloqueo de documentos. Quedan en las entradas de sus tareas y en "Tras la revisión final de la rama".
+
+## Cierre: lo que la tanda final no arregló y por qué (2026-12-14)
+
+La tanda final y su lista de decisiones (Importantes 1 a 3, los tres menores y las 33 reglas sin test)
+ya están anotadas en "Tras la revisión final de la rama"; no se repiten acá. Falta dejar escrito lo que
+se dejó a propósito:
+
+- **62 de las 95 sobrevivientes de la rotura de reglas no llevan test.** Son las 20 cubiertas por otra
+  barrera y las 42 redundantes o inalcanzables. Un test por cada una sumaría mantenimiento sin cubrir
+  comportamiento nuevo (`mutacion-report.md`). El paso 4 de la tarea 10 pedía que la suite notara cada
+  regla rota: notó 429 de 524, y se tachó con esa salvedad.
+- **No hay segunda tanda.** La re-revisión acotada dio los siete hallazgos por arreglados y encontró tres
+  menores: sumarle clientas a una persona de Axs que ya tiene `todas` cuenta como ampliar (rechaza de
+  más, nunca de menos), el test `sa04` depende de `@next/env`, y el despliegue escalonado con bloqueos
+  encendidos (`tanda-final-rerevision.md`). Quedan diferidos en el README.
+- **El ítem de Cierre del plan sobre el entorno local describía pasos viejos** ("dejar que `push` aplique
+  el esquema y correr `permisos:adoptar`"). Los pasos vigentes son los de la cabecera de
+  `apps/cms/src/scripts/quitar.ts`; el README los remite ahí para que haya una sola versión.
+- **Nada se subió.** El CI de este cambio se reprodujo en Linux sobre `d9941c2` (los cinco pasos
+  pasan); el de GitHub corre cuando Fabricio suba la rama (`ci-linux-report.md`).
