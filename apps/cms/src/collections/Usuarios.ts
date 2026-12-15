@@ -1,5 +1,6 @@
 import type { CollectionConfig, FieldAccess, FilterOptions } from "payload";
 import { relationship } from "payload/shared";
+import { accesoAlPanel, protegerCamposDeClave, soloElegirLaClaveNueva } from "../claves/reglasDeClaves";
 import { clientasDelAlcance, ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 import {
   administrarSoloAQuienCabe,
@@ -68,7 +69,8 @@ const QUIEN_ASIGNA_PERFILES: { create: FieldAccess; update: FieldAccess } = {
 /**
  * Los campos de la contraseña provisoria (`CAMPOS_DE_CLAVE_PROVISORIA`) los escribe solo el código:
  * ninguna petición los crea ni los cambia. Es la primera barrera, por HTTP; el acceso de campo no
- * corre con `overrideAccess: true`, así que no alcanza a la API local.
+ * corre con `overrideAccess: true`, así que no alcanza a la API local: la segunda es el hook
+ * `protegerCamposDeClave`, que exime solo al actor de sistema.
  */
 const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
   create: () => false,
@@ -107,6 +109,8 @@ export const Usuarios: CollectionConfig = {
     hidden: ocultarSinPermiso("personas.ver"),
   },
   access: {
+    // Entra al panel quien tiene sesión y no tiene que elegir antes su contraseña nueva.
+    admin: accesoAlPanel,
     read: regla("personas.ver", { campoClienta: "clientas", incluirPropio: true, campoTipo: "tipo" }),
     // Primera barrera del alta; la segunda es el hook `defenderElAlta`.
     create: regla("personas.crear"),
@@ -120,9 +124,18 @@ export const Usuarios: CollectionConfig = {
     // `req: args.req` de los argumentos originales
     // (collections/operations/utilities/buildBeforeOperation.js:11-18). Un hook después de ella
     // vería en `req` la petición de quien llamó y la derivada solo en `args.req`. Lo fija un test
-    // de tests/integracion/personas.test.ts.
-    beforeOperation: [desbloquearSoloAQuienCabe, prepararLaOperacion, abrirElRegistro, reconocerPedidoDeRecuperarLaClave],
+    // de tests/integracion/personas.test.ts. `soloElegirLaClaveNueva` va primero: con la marca de
+    // elegir la contraseña nueva, renovar la sesión se rechaza antes de preparar nada.
+    beforeOperation: [
+      soloElegirLaClaveNueva,
+      desbloquearSoloAQuienCabe,
+      prepararLaOperacion,
+      abrirElRegistro,
+      reconocerPedidoDeRecuperarLaClave,
+    ],
     beforeChange: [
+      // Los campos de la contraseña provisoria los cambia solo el sistema, por cualquier camino.
+      protegerCamposDeClave,
       defenderElAlta,
       administrarSoloAQuienCabe,
       // Primero quién puede (403), después si el dato puede quedar así (400), como en la tarea 5.

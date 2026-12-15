@@ -56,3 +56,18 @@ perfil suma los dos valores (migración `parametros`). Por qué: CLAUDE.md pide 
 negocio que cambian sin que cambie el producto sean editables desde el panel de Axs, y un global es
 el lugar de Payload para un valor único de la plataforma; con permisos propios no hace falta
 prestarle `clientas.editar`. Costo si está mal: mover el campo a otro lugar con una migración.
+
+## D8 (2026-12-15): con la marca de la contraseña nueva, el servidor solo deja elegirla o salir (DP9 del plan)
+
+`resolverPersona` no da persona cuando `debeCambiarSuClave(req)` es verdadero, así que toda regla
+del motor niega; `access.admin` de `usuarios` da falso y renovar la sesión se rechaza con "Primero
+tenés que elegir tu contraseña nueva.". Salir sigue respondiendo y elegir la nueva es un endpoint
+propio (tarea 5). La marca se lee de la base en cada petición (una vez, en el mismo `WeakMap` que la
+persona) y nunca de `req.user`, porque la API local acepta un `user` viejo o armado a mano. La
+columna `debe_cambiar_clave` admite NULL (`boolean DEFAULT false` sin NOT NULL, como la generó la
+migración de la tarea 1): solo `true` cuenta como marca puesta, y un test lo fija. Los tres campos
+de la provisoria tienen dos barreras, cada una con su test: el acceso de campo (por HTTP) y el hook
+`protegerCamposDeClave` (por todos los caminos, salvo el actor de sistema). Queda abierto, como
+acepta el plan, `payload-preferences`: la persona marcada sigue guardando sus preferencias de
+interfaz, y un test fija ese hueco. Costo si está mal: si NULL tuviera que contar como marca, se
+cambia en `leerLaMarca` (persona.ts) y en `comparable` (reglasDeClaves.ts), con su test.

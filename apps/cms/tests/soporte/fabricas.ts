@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { sql } from "@payloadcms/db-postgres";
-import { Forbidden, ValidationError, getPayload } from "payload";
-import type { Payload, Where } from "payload";
+import { Forbidden, ValidationError, createLocalReq, getPayload } from "payload";
+import type { Payload, PayloadRequest, Where } from "payload";
 import pg from "pg";
 import sharp from "sharp";
 import { inject } from "vitest";
@@ -344,6 +344,28 @@ export async function bloquearCuenta(usuario: Pick<Usuario, "id">): Promise<void
     data: { loginAttempts: 5, lockUntil: new Date(Date.now() + 60 * 60 * 1000).toISOString() },
     returning: false,
   });
+}
+
+/**
+ * Le pone la marca de elegir una contraseña nueva, como lo hace restablecer, sin pasar por sus
+ * hooks: los campos de la provisoria los escribe solo el sistema. Sin `vence`, la provisoria vence
+ * dentro de 24 horas. La clave de test sigue sirviendo para iniciar sesión.
+ */
+export async function marcarParaCambiarLaClave(usuario: Pick<Usuario, "id">, opciones?: { vence?: Date }): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  const vence = opciones?.vence ?? new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await payload.db.updateOne({
+    collection: "usuarios",
+    id: usuario.id,
+    data: { debeCambiarClave: true, vencimientoDeClaveProvisoria: vence.toISOString() },
+    returning: false,
+  });
+}
+
+/** Una petición de la API local con esa persona como `user`, como la que arma Payload con su sesión. */
+export async function peticionDe(usuario: Usuario): Promise<PayloadRequest> {
+  const payload = await obtenerPayloadDeTest();
+  return createLocalReq({ user: { ...usuario, collection: "usuarios" } }, payload);
 }
 
 /** Si la cuenta sigue bloqueada, leída de la base (los campos del bloqueo están ocultos para la API). */

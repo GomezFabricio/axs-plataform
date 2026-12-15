@@ -9,16 +9,29 @@ type Metodo = "GET" | "POST" | "PATCH" | "DELETE";
 /** Origen de las peticiones armadas a mano. Los handlers no lo usan para enrutar. */
 const ORIGEN = "http://localhost:3001";
 
+/** Inicia sesión con la API local y devuelve el token. Sin `clave`, la de test del usuario. */
+export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Promise<string> {
+  const payload = await obtenerPayloadDeTest();
+  const { token } = await payload.login({
+    collection: "usuarios",
+    data: { email: usuario.email, password: clave ?? usuario.clave },
+  });
+  if (!token) throw new Error(`El inicio de sesión de ${usuario.email} no devolvió un token`);
+  return token;
+}
+
 /**
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
  * `/api/sitios/sabrina` va a su handler; el resto de `/api/*` al de `[...slug]` de Payload.
- * Con `como`, inicia sesión con ese usuario y manda su token.
+ * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
+ * sesión (por ejemplo, el de una sesión ya cerrada).
  */
 export async function pedir(
   metodo: Metodo,
   ruta: string, // "/api/medios", "/api/sitios/sabrina"
   opciones?: {
     como?: UsuarioDeTest; // inicia sesión y manda el token
+    token?: string; // manda este token, sin iniciar sesión
     json?: unknown;
     archivo?: { nombre: string; tipo: string; contenido: Buffer };
     campos?: Record<string, unknown>; // se mandan en "_payload" junto al archivo
@@ -26,16 +39,12 @@ export async function pedir(
   },
 ): Promise<Response> {
   // Los handlers piden Payload con la misma configuración: así comparten la instancia del archivo.
-  const payload = await obtenerPayloadDeTest();
+  await obtenerPayloadDeTest();
   const cabeceras = new Headers(opciones?.cabeceras);
 
-  if (opciones?.como) {
-    const { token } = await payload.login({
-      collection: "usuarios",
-      data: { email: opciones.como.email, password: opciones.como.clave },
-    });
-    cabeceras.set("Authorization", `JWT ${token}`);
-  }
+  if (opciones?.como && opciones.token !== undefined) throw new Error("pedir recibe `como` o `token`, no los dos");
+  const token = opciones?.como ? await iniciarSesion(opciones.como) : opciones?.token;
+  if (token !== undefined) cabeceras.set("Authorization", `JWT ${token}`);
 
   let cuerpo: BodyInit | undefined;
   if (opciones?.archivo) {
