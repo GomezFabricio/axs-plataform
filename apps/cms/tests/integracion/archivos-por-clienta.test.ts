@@ -137,6 +137,28 @@ async function servido(biblioteca: Biblioteca, filename: string | null | undefin
   return Buffer.from(await respuesta.arrayBuffer());
 }
 
+/**
+ * Reemplaza el archivo con una edición en lote (`where`), como `user` esa persona. Por la API las
+ * ediciones en lote de las bibliotecas responden 403 (D14 del panel por espacios); el código del
+ * servidor todavía puede hacerlas con `overrideAccess: true`, y ahí corren los mismos hooks.
+ */
+function reemplazarEnLote(biblioteca: Biblioteca, como: UsuarioDeTest, id: number, campos: Record<string, unknown>) {
+  const nuevo = biblioteca.archivo();
+  return payload.update({
+    collection: biblioteca.coleccion as "medios",
+    where: { id: { equals: id } },
+    data: campos as never,
+    file: { data: nuevo.contenido, mimetype: nuevo.tipo, name: nuevo.nombre, size: nuevo.contenido.length },
+    overrideAccess: true,
+    user: { ...como, collection: "usuarios" },
+  });
+}
+
+/** Lo que tiene un error de campo de Payload con ese mensaje. */
+function conElMensaje(mensaje: string) {
+  return { data: { errors: expect.arrayContaining([expect.objectContaining({ message: mensaje })]) } };
+}
+
 /** Tras un rechazo: el documento, el nombre del archivo y sus bytes no cambiaron. */
 async function verificarSigueIgual(
   biblioteca: Biblioteca,
@@ -369,18 +391,14 @@ describe("archivos por clienta", () => {
       expect(Buffer.from(await sigue.arrayBuffer()).equals(contenidoAntes)).toBe(true);
     });
 
-    it(`el mismo reemplazo hecho en lote se rechaza sin perder el archivo publicado`, async () => {
+    it(`el mismo reemplazo hecho en lote desde el servidor se rechaza sin perder el archivo publicado`, async () => {
       const propio = await biblioteca.subir(clientaA, textoUnico("Con archivo en lote"));
       const antes = await guardado(biblioteca, propio.id);
 
-      const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}?where[id][equals]=${propio.id}`, {
-        como: conDosClientas,
-        archivo: biblioteca.archivo(),
-        campos: { clienta: clientaC.id },
-      });
+      await expect(reemplazarEnLote(biblioteca, conDosClientas, propio.id, { clienta: clientaC.id })).rejects.toMatchObject(
+        conElMensaje(MENSAJE_FUERA_DEL_ALCANCE),
+      );
 
-      expect(respuesta.status).toBe(400);
-      expect(await mensajesDe(respuesta)).toContain(MENSAJE_FUERA_DEL_ALCANCE);
       expect((await guardado(biblioteca, propio.id)).filename).toBe(antes.filename);
       expect(idDe((await guardado(biblioteca, propio.id)).clienta)).toBe(clientaA.id);
       const sigue = await pedir("GET", `/api/${biblioteca.coleccion}/file/${antes.filename}`);
@@ -451,19 +469,14 @@ describe("archivos por clienta", () => {
         await verificarSigueIgual(biblioteca, propio.id, antes, contenidoAntes);
       });
 
-      it(`el mismo reemplazo hecho en lote se rechaza sin perder el archivo publicado`, async () => {
+      it(`el mismo reemplazo hecho en lote desde el servidor se rechaza sin perder el archivo publicado`, async () => {
         const propio = await biblioteca.subir(clientaA, textoUnico("Texto a vaciar en lote"));
         const antes = await guardado(biblioteca, propio.id);
         const contenidoAntes = await servido(biblioteca, antes.filename);
 
-        const respuesta = await pedir("PATCH", `/api/${biblioteca.coleccion}?where[id][equals]=${propio.id}`, {
-          como: conDosClientas,
-          archivo: biblioteca.archivo(),
-          campos: { [biblioteca.campoTexto]: valor },
-        });
-
-        expect(respuesta.status).toBe(400);
-        expect(await mensajesDe(respuesta)).toContain(biblioteca.mensajeTextoVacio);
+        await expect(
+          reemplazarEnLote(biblioteca, conDosClientas, propio.id, { [biblioteca.campoTexto]: valor }),
+        ).rejects.toMatchObject(conElMensaje(biblioteca.mensajeTextoVacio));
         await verificarSigueIgual(biblioteca, propio.id, antes, contenidoAntes);
       });
     });

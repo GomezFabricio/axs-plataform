@@ -177,8 +177,9 @@ describe("el último dueño de Axs", () => {
       await payload.update({ collection: "usuarios", id: dueno.id, data: { email: dueno.email }, overrideAccess: true, user: duenoQueNoEstaEnLaBase() });
     });
 
+    // Por la API, el borrado en lote de personas responde 403 (D14 del panel por espacios): queda el
+    // lote que hace el código del servidor, con `overrideAccess: true`, donde corren los mismos hooks.
     it("borrar al último dueño en lote se rechaza igual", async () => {
-      const respuesta = await pedir("DELETE", `/api/usuarios?where[id][equals]=${dueno.id}&select[perfiles]=false`, { como: dueno });
       const sinReglas = await errorDe(
         payload.delete({
           collection: "usuarios",
@@ -189,9 +190,8 @@ describe("el último dueño de Axs", () => {
         }),
       );
 
-      expect(respuesta.status).toBe(400);
-      expect(await mensajesDe(respuesta)).toContain(mensajeDeLaRegla());
       expect(sinReglas).toBeInstanceOf(ReglaIncumplida);
+      expect((sinReglas as Error).message).toBe(mensajeDeLaRegla());
       expect(await existe(dueno)).toBe(true);
     });
 
@@ -200,7 +200,6 @@ describe("el último dueño de Axs", () => {
       const duena = await crearDuena(clienta);
       const mensaje = `La clienta ${clienta.nombre} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`;
 
-      const respuesta = await pedir("DELETE", `/api/usuarios?where[id][equals]=${duena.id}&select[perfiles]=false`, { como: dueno });
       const sinReglas = await errorDe(
         payload.delete({
           collection: "usuarios",
@@ -211,8 +210,6 @@ describe("el último dueño de Axs", () => {
         }),
       );
 
-      expect(respuesta.status).toBe(400);
-      expect(await mensajesDe(respuesta)).toContain(mensaje);
       expect(sinReglas).toBeInstanceOf(ReglaIncumplida);
       expect((sinReglas as Error).message).toBe(mensaje);
       expect(await existe(duena)).toBe(true);

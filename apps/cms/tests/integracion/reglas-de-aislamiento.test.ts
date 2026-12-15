@@ -145,6 +145,18 @@ describe("reglas de aislamiento de las colecciones", () => {
     }
   });
 
+  it("cada colección filtrada por el espacio no edita ni borra en lote", async () => {
+    // Las acciones en lote del panel arman su `where` sin el `baseFilter`: con "seleccionar todo"
+    // actuarían sobre todas las clientas que la persona ve, no sobre las del espacio (D14). Payload
+    // las apaga en la lista y también en el servidor, para todo pedido sin `overrideAccess`.
+    const sanitizada = await config;
+    for (const slug of CON_DATOS_DE_CLIENTA.filter((slug) => slug !== "clientas")) {
+      const coleccion = sanitizada.collections.find((registrada) => registrada.slug === slug);
+      expect(coleccion?.disableBulkEdit, `disableBulkEdit de ${slug}`).toBe(true);
+      expect(coleccion?.disableBulkDelete, `disableBulkDelete de ${slug}`).toBe(true);
+    }
+  });
+
   for (const slug of CON_DATOS_DE_CLIENTA) {
     const acciones = CON_AUTENTICACION.includes(slug) ? [...ACCIONES, ...ACCIONES_DE_AUTENTICACION] : ACCIONES;
     for (const accion of acciones) {

@@ -271,3 +271,61 @@ describe("la clienta de un archivo nuevo", () => {
     expect(await clientaGuardada("medios", await subirFoto(duenoDeAxs, clientaB))).toBe(clientaB.id);
   });
 });
+
+/**
+ * Las acciones en lote del panel ("seleccionar todo") arman su `where` con los parámetros de la URL,
+ * sin el `baseFilter`: en el espacio de una clienta actuarían sobre todas las que la persona ve (D14).
+ * Por eso `medios`, `videos` y `usuarios` no editan ni borran en lote por la API: Payload responde
+ * 403 a todo `PATCH` o `DELETE` con `where` que no pase `overrideAccess`. Editar y borrar por id
+ * sigue igual, y la subida en lote es un `POST` por archivo.
+ */
+describe("las acciones en lote", () => {
+  const COLECCIONES = [
+    { slug: "medios", cambio: { textoAlternativo: "Cambiada en lote" } },
+    { slug: "videos", cambio: { nombre: "Cambiado en lote" } },
+    { slug: "usuarios", cambio: { nombre: "Cambiada en lote" } },
+  ] as const;
+
+  /** Un documento de cada clienta, creado para este test (se intenta editarlos y borrarlos). */
+  async function unoDeCadaClienta(slug: ColeccionDelEspacio): Promise<number[]> {
+    if (slug === "medios") return [(await subirMedio(clientaA)).id, (await subirMedio(clientaB)).id];
+    if (slug === "videos") return [(await subirVideo(clientaA)).id, (await subirVideo(clientaB)).id];
+    return [(await crearDuena(clientaA)).id, (await crearDuena(clientaB)).id];
+  }
+
+  async function guardados(slug: ColeccionDelEspacio, ids: number[]) {
+    const { docs } = await payload.find({
+      collection: slug,
+      where: { id: { in: ids } },
+      depth: 0,
+      sort: "id",
+      pagination: false,
+      overrideAccess: true,
+    });
+    return docs;
+  }
+
+  it.each(COLECCIONES)("$slug no se edita en lote por la API, ni con acceso a todas las clientas", async ({ slug, cambio }) => {
+    const duenoDeAxs = await crearAdministradorAxs();
+    await elegirEspacioDe(duenoDeAxs, enElEspacioDe(clientaA));
+    const ids = await unoDeCadaClienta(slug);
+    const antes = await guardados(slug, ids);
+
+    const respuesta = await pedir("PATCH", `/api/${slug}?where[id][in]=${ids.join(",")}`, { como: duenoDeAxs, json: cambio });
+
+    expect(respuesta.status).toBe(403);
+    expect(await guardados(slug, ids)).toEqual(antes);
+  });
+
+  it.each(COLECCIONES)("$slug no se borra en lote por la API, ni con acceso a todas las clientas", async ({ slug }) => {
+    const duenoDeAxs = await crearAdministradorAxs();
+    await elegirEspacioDe(duenoDeAxs, enElEspacioDe(clientaA));
+    const ids = await unoDeCadaClienta(slug);
+    const antes = await guardados(slug, ids);
+
+    const respuesta = await pedir("DELETE", `/api/${slug}?where[id][in]=${ids.join(",")}`, { como: duenoDeAxs });
+
+    expect(respuesta.status).toBe(403);
+    expect(await guardados(slug, ids)).toEqual(antes);
+  });
+});

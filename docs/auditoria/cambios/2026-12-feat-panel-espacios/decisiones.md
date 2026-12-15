@@ -178,3 +178,30 @@ Axs. El test de `archivos-por-clienta.test.ts` que fijaba el rechazo pasa a fija
 clienta por defecto de quien tiene una sola ya es la suya, un test con `overrideAccess` aísla que
 `asignarClientaDelArchivo` igual la fija. Costo si está mal: `filtroDelEspacio.ts`, una línea en cada
 colección, una en `campoClientaDelArchivo` y sus tests.
+
+**Agregado el 2026-12-15, al revisar la tarea 8: sin edición ni borrado en lote en `medios`, `videos`
+y `usuarios`.** La revisión encontró que las acciones en lote de la lista del panel ignoran el
+`baseFilter`. Con "seleccionar todo en todas las páginas", `DeleteMany` y `EditMany` de
+`@payloadcms/ui` 3.93.0 arman el `where` solo con los parámetros de la URL
+(`elements/DeleteMany/index.js:65`, `:103-110`, `:164-186`; `elements/EditMany/DrawerContent.js:254-270`).
+Así, alguien de Axs en el espacio de A borraría las fotos sin uso de todas las clientas, o pasaría a A
+los archivos de otras con la edición en lote del campo `clienta`. Lo mismo pasa en `usuarios`, y entre
+las dos clientas de una persona de clienta. El acceso sigue mandando, pero el panel muestra un alcance
+y actúa sobre otro. **Decisión del orquestador:** las tres colecciones llevan `disableBulkEdit: true`
+y `disableBulkDelete: true`. Payload las usa en la lista, que deja de ofrecer esas acciones
+(`@payloadcms/next/dist/views/List/index.js:321-322`), y también en el servidor: toda operación en
+lote sin `overrideAccess` responde 403 (`payload/dist/collections/operations/update.js:33-35` y
+`delete.js:24-26`). **Qué cambia:** es un contrato de la API. `PATCH` y `DELETE` con `where` sobre
+esas tres colecciones, y la API local con `where` sin `overrideAccess`, responden 403 y no cambian
+nada. Ningún cliente de la API los usa: el único era el panel. No cambian la edición y el borrado por
+id (`updateByID`, `deleteByID`) ni la subida en lote, que es un `POST` por archivo y depende solo de
+`upload.bulkUpload` (`@payloadcms/ui/dist/views/List/index.js:97`,
+`elements/BulkUpload/FormsManager/index.js:318-332`). Las defensas del proyecto 2 para el lote
+quedan, porque el código del servidor todavía puede hacer un lote con `overrideAccess: true` y ahí
+corren los mismos hooks: el recuento del final de los dueños y del tope (`comprobarAlTerminarLaOperacion`),
+el registro con el autor ya borrado, y los rechazos de la clienta, el texto vacío y el tipo de video
+al reemplazar un archivo. Sus 16 tests ahora hacen el lote por la API local con `overrideAccess: true`
+y la persona como `user`, y cada uno falla si se rompe la defensa que nombra. Un test de configuración
+fija las seis opciones, y los tests de REST fijan el 403. Costo si está mal: seis líneas en las
+colecciones y los tests del lote. Las vistas propias de las tareas 14 y 15 pueden volver a ofrecer
+acciones en lote si las arman con el `where` del espacio.

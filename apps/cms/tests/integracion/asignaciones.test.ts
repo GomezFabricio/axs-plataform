@@ -849,6 +849,9 @@ describe("regla 10: el tope de personas de cada clienta", () => {
     expect(accesoDe(await guardada(persona))).toEqual(antes);
   });
 
+  // Por la API, la edición y el borrado en lote de personas responden 403 (D14 del panel por
+  // espacios): los lotes de estos tests los hace el código del servidor, con `overrideAccess: true`
+  // y la persona como `user`, que es como todavía se pueden hacer y donde corren los mismos hooks.
   it("una edición masiva no deja a una clienta por encima de su tope", async () => {
     const clienta = await crearClienta({ maximoDePersonas: 2 });
     await crearDuena(clienta);
@@ -856,13 +859,17 @@ describe("regla 10: el tope de personas de cada clienta", () => {
     const origen = await clientaConLugar();
     const [una, otra] = [await deLaClienta(origen), await deLaClienta(origen)];
 
-    const respuesta = await pedir("PATCH", `/api/usuarios?where[id][in]=${una.id},${otra.id}`, {
-      como: dueno,
-      json: { clientas: [clienta.id] },
-    });
+    await debeRechazar(
+      payload.update({
+        collection: "usuarios",
+        where: { id: { in: [una.id, otra.id] } },
+        data: { clientas: [clienta.id] },
+        ...sinReglas(dueno),
+      }),
+      ValidationError,
+      mensajeDelTope(clienta, 2),
+    );
 
-    expect(respuesta.status).toBe(400);
-    expect(await mensajesDe(respuesta)).toContain(mensajeDelTope(clienta, 2));
     expect(accesoDe(await guardada(una)).clientas).toEqual([origen.id]);
     expect(accesoDe(await guardada(otra)).clientas).toEqual([origen.id]);
   });
@@ -995,10 +1002,12 @@ describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
     const [una, otra] = [await crearDuena(clienta), await crearDuena(clienta)];
     const dueno = await crearAdministradorAxs();
 
-    const respuesta = await pedir("DELETE", `/api/usuarios?where[id][in]=${una.id},${otra.id}`, { como: dueno });
+    await debeRechazar(
+      payload.delete({ collection: "usuarios", where: { id: { in: [una.id, otra.id] } }, ...sinReglas(dueno) }),
+      ReglaIncumplida,
+      await mensajeDeLaDuena(clienta),
+    );
 
-    expect(respuesta.status).toBe(400);
-    expect(await mensajesDe(respuesta)).toContain(await mensajeDeLaDuena(clienta));
     expect(await existe(una)).toBe(true);
     expect(await existe(otra)).toBe(true);
   });
@@ -1017,16 +1026,18 @@ describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
       return doc;
     };
     hooks.afterRead = [...lecturasDeAntes, fallarTrasBorrarla];
-    let respuesta: Response;
+    const mensaje = await mensajeDeLaDuena(clienta);
     try {
-      respuesta = await pedir("DELETE", `/api/usuarios?where[id][equals]=${duena.id}`, { como: dueno });
+      await debeRechazar(
+        payload.delete({ collection: "usuarios", where: { id: { equals: duena.id } }, ...sinReglas(dueno) }),
+        ReglaIncumplida,
+        mensaje,
+      );
     } finally {
       hooks.afterRead = lecturasDeAntes;
     }
 
     expect(await existe(duena)).toBe(true);
-    expect(respuesta.status).toBe(400);
-    expect(await mensajesDe(respuesta)).toContain(await mensajeDeLaDuena(clienta));
   });
 
   it("una edición masiva no les quita el perfil a las dos últimas dueñas", async () => {
@@ -1035,13 +1046,12 @@ describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
     const dueno = await crearAdministradorAxs();
     const duena = await perfilDuena();
 
-    const respuesta = await pedir("PATCH", `/api/usuarios?where[id][in]=${una.id},${otra.id}`, {
-      como: dueno,
-      json: { perfiles: [] },
-    });
+    await debeRechazar(
+      payload.update({ collection: "usuarios", where: { id: { in: [una.id, otra.id] } }, data: { perfiles: [] }, ...sinReglas(dueno) }),
+      ReglaIncumplida,
+      await mensajeDeLaDuena(clienta),
+    );
 
-    expect(respuesta.status).toBe(400);
-    expect(await mensajesDe(respuesta)).toContain(await mensajeDeLaDuena(clienta));
     expect(accesoDe(await guardada(una)).perfiles).toEqual([duena.id]);
     expect(accesoDe(await guardada(otra)).perfiles).toEqual([duena.id]);
   });

@@ -512,6 +512,23 @@ describe("reemplazo del archivo de un video", () => {
     expect(enUso.length).toBeGreaterThanOrEqual(5);
   }, 120_000);
 
+  /** Los mensajes de un rechazo por HTTP, que tiene que responder 400. */
+  async function rechazoPorHttp(pedido: Promise<Response>): Promise<string[]> {
+    const respuesta = await pedido;
+    expect.soft(respuesta.status, "estado de la respuesta").toBe(400);
+    return mensajesDeError(respuesta);
+  }
+
+  /** El mensaje de un rechazo de la API local; vacío si no se rechazó. */
+  async function rechazoLocal(intento: Promise<unknown>): Promise<string[]> {
+    const error = await intento.then(
+      () => undefined,
+      (causa: unknown) => causa,
+    );
+    expect.soft(error, "la llamada tendría que haberse rechazado").toBeInstanceOf(Error);
+    return error instanceof Error ? [error.message] : [];
+  }
+
   /**
    * Manda el reemplazo y comprueba que no cambió nada: el documento sigue igual, el archivo
    * publicado sigue en disco y se sigue sirviendo, no quedó ningún archivo suelto y el sitio sigue
@@ -519,7 +536,7 @@ describe("reemplazo del archivo de un video", () => {
    */
   async function reemplazarYVerificarRechazo(
     video: Video,
-    enviar: (archivo: { nombre: string; tipo: string; contenido: Buffer }) => Promise<Response>,
+    enviar: (archivo: { nombre: string; tipo: string; contenido: Buffer }) => Promise<string[]>,
     tipo: string,
     ip: string,
   ): Promise<void> {
@@ -529,11 +546,10 @@ describe("reemplazo del archivo de un video", () => {
     const bytesAntes = Buffer.from(await servidoAntes.arrayBuffer());
     const archivosAntes = archivosGuardados();
 
-    const respuesta = await enviar({ nombre: "reemplazo.mp4", tipo, contenido: videoDePrueba().contenido });
+    const mensajes = await enviar({ nombre: "reemplazo.mp4", tipo, contenido: videoDePrueba().contenido });
 
     // `soft`: si el rechazo deja algo roto, el fallo nombra todo lo que quedó así.
-    expect.soft(respuesta.status, "estado de la respuesta").toBe(400);
-    expect.soft(await mensajesDeError(respuesta), "mensaje").toContain(MENSAJE_TIPO_NO_PERMITIDO);
+    expect.soft(mensajes, "mensaje").toContain(MENSAJE_TIPO_NO_PERMITIDO);
     expect
       .soft(await payload.findByID({ collection: "videos", id: video.id, overrideAccess: true }), "documento")
       .toEqual(documentoAntes);
@@ -562,19 +578,30 @@ describe("reemplazo del archivo de un video", () => {
       const video = enUso[indice]!;
       await reemplazarYVerificarRechazo(
         video,
-        (archivo) => pedir("PATCH", `/api/videos/${video.id}`, { como: editoraSabrina, archivo, campos: {} }),
+        (archivo) => rechazoPorHttp(pedir("PATCH", `/api/videos/${video.id}`, { como: editoraSabrina, archivo, campos: {} })),
         tipo,
         `203.0.113.${140 + indice}`,
       );
     },
   );
 
-  it("rechaza con 400 el mismo reemplazo hecho en lote y no cambia nada", async () => {
+  // Por la API, la edición en lote de videos responde 403 (D14 del panel por espacios); el código
+  // del servidor todavía puede hacerla con `overrideAccess: true`, y ahí corre el mismo rechazo.
+  it("rechaza el mismo reemplazo hecho en lote desde el servidor y no cambia nada", async () => {
     const video = enUso[4]!;
     await reemplazarYVerificarRechazo(
       video,
       (archivo) =>
-        pedir("PATCH", `/api/videos?where[id][equals]=${video.id}`, { como: editoraSabrina, archivo, campos: {} }),
+        rechazoLocal(
+          payload.update({
+            collection: "videos",
+            where: { id: { equals: video.id } },
+            data: {},
+            file: { data: archivo.contenido, mimetype: archivo.tipo, name: archivo.nombre, size: archivo.contenido.length },
+            overrideAccess: true,
+            user: { ...editoraSabrina, collection: "usuarios" },
+          }),
+        ),
       "application/octet-stream",
       "203.0.113.145",
     );
