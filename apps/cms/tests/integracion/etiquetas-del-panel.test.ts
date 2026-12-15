@@ -138,7 +138,7 @@ const ARRAYS_DEL_SITIO: Array<[ruta: string, singular: string, plural: string, t
   ["comoTrabajo.pasos", "Paso", "Pasos"],
   ["experiencias.experiencias", "Experiencia", "Experiencias"],
   ["experiencias.tambienOrganizo", "Actividad", "Actividades", "También organizo"],
-  ["testimonios.testimonios", "Opinión", "Opiniones", "Opiniones"],
+  ["testimonios.testimonios", "Testimonio", "Testimonios", "Testimonios"],
   ["marcas.marcas", "Marca", "Marcas"],
   ["faq.items", "Pregunta", "Preguntas", "Preguntas"],
   ["redes.redes", "Red", "Redes"],

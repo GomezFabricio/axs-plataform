@@ -6,6 +6,7 @@ import {
   NOMBRE_DE_LA_TITULAR,
   crearClienta,
   crearDuena,
+  crearPerfil,
   obtenerPayloadDeTest,
   perfilDuena,
   perfilDuenoDeAxs,
@@ -77,6 +78,33 @@ describe("el perfil de quien es titular de un cliente", () => {
     } finally {
       await payload.db.drizzle.execute(sql`UPDATE perfiles SET nombre = ${NOMBRE_DE_LA_TITULAR} WHERE clave = ${clave}`);
     }
+  });
+
+  it("si otro perfil ya se llama «Titular», lo aparta en vez de fallar, y al revertir hace lo mismo con «Dueña»", async () => {
+    const argumentos = await argumentosDeMigracion(payload);
+    const clave = (await perfilDuena()).clave ?? "";
+    const ocupante = await crearPerfil({ tipo: "axs", permisos: ["fotos.ver"] });
+    const nombreDeAntes = ocupante.nombre;
+    const nombreEn = async (id: number) =>
+      String((await payload.db.drizzle.execute(sql`SELECT nombre FROM perfiles WHERE id = ${id}`)).rows[0]?.["nombre"]);
+
+    await MIGRACION.down(argumentos);
+    try {
+      await payload.db.drizzle.execute(sql`UPDATE perfiles SET nombre = ${NOMBRE_DE_LA_TITULAR} WHERE id = ${ocupante.id}`);
+      await MIGRACION.up(argumentos);
+      expect(await guardadoDe(clave)).toMatchObject({ nombre: NOMBRE_DE_LA_TITULAR });
+      expect(await nombreEn(ocupante.id)).toBe(`${NOMBRE_DE_LA_TITULAR} (anterior ${ocupante.id})`);
+
+      await payload.db.drizzle.execute(sql`UPDATE perfiles SET nombre = ${NOMBRE_ANTERIOR_DE_LA_TITULAR} WHERE id = ${ocupante.id}`);
+      await MIGRACION.down(argumentos);
+      expect(await guardadoDe(clave)).toMatchObject({ nombre: NOMBRE_ANTERIOR_DE_LA_TITULAR });
+      expect(await nombreEn(ocupante.id)).toBe(`${NOMBRE_ANTERIOR_DE_LA_TITULAR} (anterior ${ocupante.id})`);
+    } finally {
+      await payload.db.drizzle.execute(sql`UPDATE perfiles SET nombre = ${nombreDeAntes} WHERE id = ${ocupante.id}`);
+      await payload.db.drizzle.execute(sql`UPDATE perfiles SET nombre = ${NOMBRE_ANTERIOR_DE_LA_TITULAR} WHERE clave = ${clave}`);
+      await MIGRACION.up(argumentos);
+    }
+    expect(await guardadoDe(clave)).toMatchObject({ nombre: NOMBRE_DE_LA_TITULAR });
   });
 
   it("no toca a los otros perfiles protegidos ni al de la Editora, en ninguno de los dos sentidos", async () => {

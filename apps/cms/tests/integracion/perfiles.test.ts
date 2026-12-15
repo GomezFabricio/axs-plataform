@@ -36,7 +36,7 @@ const MENSAJE_SIN_PERMISO = 'Hace falta el permiso "perfiles.crear".';
 const MENSAJE_PROTEGIDO_FIJO = "Solo una migración fija si un perfil está protegido.";
 const MENSAJE_CLAVE_FIJA = "La clave de un perfil protegido solo la fija una migración.";
 const MENSAJE_TIPO_FIJO = "El tipo de un perfil no cambia después de crearlo.";
-const MENSAJE_TIPO_ILEGIBLE = "El tipo del perfil tiene que ser axs o cliente.";
+const MENSAJE_TIPO_ILEGIBLE = "El tipo del perfil tiene que ser axs o clienta.";
 const MENSAJE_RESERVADOS = "Solo el dueño de Axs crea, edita o borra un perfil con permisos reservados";
 
 let payload: Payload;

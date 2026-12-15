@@ -51,7 +51,7 @@ const MENSAJE_PROTEGIDO = "Este perfil está protegido: no se puede editar ni bo
 const MENSAJE_PROTEGIDO_FIJO = "Solo una migración fija si un perfil está protegido.";
 const MENSAJE_CLAVE_FIJA = "La clave de un perfil protegido solo la fija una migración.";
 const MENSAJE_TIPO_FIJO = "El tipo de un perfil no cambia después de crearlo.";
-const MENSAJE_TIPO_ILEGIBLE = "El tipo del perfil tiene que ser axs o cliente.";
+const MENSAJE_TIPO_ILEGIBLE = "El tipo del perfil tiene que ser axs o clienta.";
 
 function clavesDe(valor: unknown): string[] {
   return Array.isArray(valor) ? valor.filter((clave): clave is string => typeof clave === "string") : [];

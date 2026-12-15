@@ -301,6 +301,6 @@ export async function describirAcceso(payload: Payload, correo: string): Promise
     `tipo ${persona.tipo}`,
     `alcance ${persona.alcance}`,
     `perfiles: ${perfiles.length > 0 ? perfiles.join(", ") : "ninguno"}`,
-    `clientes: ${clientas.length > 0 ? clientas.join(", ") : "ninguna"}`,
+    `clientes: ${clientas.length > 0 ? clientas.join(", ") : "ninguno"}`,
   ].join(", ");
 }

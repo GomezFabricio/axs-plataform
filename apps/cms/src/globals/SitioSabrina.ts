@@ -334,8 +334,8 @@ export const SitioSabrina: GlobalConfig = {
         {
           name: "testimonios",
           type: "array",
-          label: "Opiniones",
-          labels: { singular: "Opinión", plural: "Opiniones" },
+          label: "Testimonios",
+          labels: { singular: "Testimonio", plural: "Testimonios" },
           required: true,
           fields: [
             { name: "cita", type: "text", required: true },
