@@ -111,4 +111,12 @@ describe("el plazo de la provisoria", () => {
       expect(vence.getTime()).toBe(ahora.getTime() + UNA_HORA);
     }
   });
+
+  it("con algo que no es un número (ausente, nulo, texto) vence en una hora, con una fecha válida", () => {
+    for (const noEsNumero of [undefined, null, "24"]) {
+      const { horas, vence } = plazoDeLaProvisoria(noEsNumero as unknown as number, ahora);
+      expect(horas).toBe(1);
+      expect(vence.getTime()).toBe(ahora.getTime() + UNA_HORA);
+    }
+  });
 });

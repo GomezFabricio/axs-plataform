@@ -110,7 +110,7 @@ export function coincideConLaHuella(clave: string, huella: string | null | undef
  * segura), así el vencimiento es siempre una fecha válida.
  */
 export function plazoDeLaProvisoria(horas: number, ahora: Date): { horas: number; vence: Date } {
-  const enteras = Number.isNaN(horas) ? 1 : Math.floor(horas);
+  const enteras = typeof horas === "number" && !Number.isNaN(horas) ? Math.floor(horas) : 1;
   const efectivas = Math.min(MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA, Math.max(1, enteras));
   return { horas: efectivas, vence: new Date(ahora.getTime() + efectivas * UNA_HORA) };
 }
