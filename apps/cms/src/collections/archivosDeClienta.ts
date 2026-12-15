@@ -204,9 +204,8 @@ export function campoClientaDelArchivo(descripcion: string): RelationshipField {
 }
 
 /**
- * Recorre el contenido del sitio buscando algún campo llamado `campo` que apunte al archivo. Cada
- * biblioteca busca el nombre con el que el sitio guarda sus archivos: `imagen` en medios, `video`
- * en videos.
+ * Recorre el contenido buscando algún campo llamado `campo` que apunte al archivo. Cada biblioteca
+ * busca el nombre con el que el sitio guarda sus archivos: `imagen` en medios, `video` en videos.
  */
 function usaArchivo(valor: unknown, campo: string, archivoId: string | number): boolean {
   if (Array.isArray(valor)) return valor.some((item) => usaArchivo(item, campo, archivoId));
@@ -219,6 +218,18 @@ function usaArchivo(valor: unknown, campo: string, archivoId: string | number): 
 }
 
 /**
+ * Las secciones del sitio (claves de primer nivel del global) donde algún campo `campo` apunta al
+ * archivo, sin repetir y en el orden del global. Una sección que lo usa varias veces se dice una
+ * sola. Es la fuente de "en uso en ..." de la biblioteca y de la protección contra el borrado.
+ */
+export function seccionesQueUsan(sitio: unknown, campo: string, idArchivo: number | string): string[] {
+  if (typeof sitio !== "object" || sitio === null || Array.isArray(sitio)) return [];
+  return Object.entries(sitio)
+    .filter(([clave, contenido]) => usaArchivo({ [clave]: contenido }, campo, idArchivo))
+    .map(([clave]) => clave);
+}
+
+/**
  * Impide borrar un archivo que el sitio usa en algún campo `campo`, con `mensaje` como error.
  * La base lo rechazaría igual (FK NOT NULL), pero Payload ya habría eliminado el archivo del disco
  * y el sitio quedaría con el archivo roto.
@@ -226,7 +237,7 @@ function usaArchivo(valor: unknown, campo: string, archivoId: string | number): 
 export function impedirBorrarArchivoEnUso(campo: string, mensaje: string): CollectionBeforeDeleteHook {
   return async ({ req, id }) => {
     const sitio = await req.payload.findGlobal({ slug: "sitio-sabrina", depth: 0, req });
-    if (usaArchivo(sitio, campo, id)) {
+    if (seccionesQueUsan(sitio, campo, id).length > 0) {
       throw new APIError(mensaje, 400, undefined, true);
     }
   };

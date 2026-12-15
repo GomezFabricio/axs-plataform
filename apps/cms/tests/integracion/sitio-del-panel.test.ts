@@ -1,0 +1,149 @@
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { seedSabrina } from "@/seed/sabrina";
+import type { Clienta } from "@/payload-types";
+import { etiquetaDeSeccion, globalDelSitio, usosEnElSitio } from "@/panel/sitio";
+import {
+  crearClienta,
+  crearEditora,
+  crearPerfil,
+  crearPersona,
+  obtenerPayloadDeTest,
+  peticionDe,
+  subirMedio,
+} from "../soporte/fabricas";
+
+/**
+ * Cómo el panel encuentra el sitio de una clienta y dice dónde se usa un archivo: qué global es, cómo
+ * se llama cada sección y qué secciones usan un archivo, leído con el acceso de quien mira.
+ */
+
+let payload: Payload;
+let sabrina: Clienta;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+  await seedSabrina(payload);
+  const { docs } = await payload.find({
+    collection: "clientas",
+    where: { slug: { equals: "sabrina" } },
+    limit: 1,
+    overrideAccess: true,
+  });
+  sabrina = docs[0]!;
+});
+
+describe("globalDelSitio", () => {
+  it("el slug de una clienta con sitio da el global de su sitio", () => {
+    expect(globalDelSitio(payload, "sabrina")).toBe("sitio-sabrina");
+  });
+
+  it("el slug de una clienta sin sitio da null", () => {
+    expect(globalDelSitio(payload, "sin-sitio-todavia")).toBeNull();
+  });
+
+  it("sin slug da null", () => {
+    expect(globalDelSitio(payload, null)).toBeNull();
+  });
+
+  it("un slug que nombra otro global no se toma por un sitio", () => {
+    // `parametros` es un global, pero no es `sitio-<slug>`.
+    expect(globalDelSitio(payload, "parametros")).toBeNull();
+  });
+});
+
+describe("etiquetaDeSeccion", () => {
+  /** Un `payload` con solo la configuración que lee la función: dos globales con campos rotulados. */
+  const configurado = {
+    config: {
+      globals: [
+        {
+          slug: "sitio-de-prueba",
+          fields: [
+            { name: "portada", type: "group", label: "La portada", fields: [] },
+            { name: "sobreMi", type: "group", fields: [] },
+            { name: "traducida", type: "group", label: { es: "Traducida", en: "Translated" }, fields: [] },
+            { name: "calculada", type: "group", label: () => "Calculada", fields: [] },
+          ],
+        },
+      ],
+    },
+  } as unknown as Payload;
+
+  it("usa la etiqueta de texto del campo de primer nivel", () => {
+    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "portada")).toBe("La portada");
+  });
+
+  it("sin etiqueta, la clave con mayúscula inicial", () => {
+    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "sobreMi")).toBe("SobreMi");
+  });
+
+  it("una etiqueta que no es texto cae a la clave con mayúscula inicial", () => {
+    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "traducida")).toBe("Traducida");
+    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "calculada")).toBe("Calculada");
+  });
+
+  it("una clave que el global no tiene, o un global que no existe, cae a la clave con mayúscula inicial", () => {
+    expect(etiquetaDeSeccion(configurado, "sitio-de-prueba", "reels")).toBe("Reels");
+    expect(etiquetaDeSeccion(configurado, "sitio-que-no-existe", "reels")).toBe("Reels");
+  });
+
+  it("con el global real de Sabrina, una sección sin etiqueta dice su clave", () => {
+    expect(etiquetaDeSeccion(payload, "sitio-sabrina", "hero")).toBe("Hero");
+  });
+});
+
+describe("usosEnElSitio", () => {
+  /** El id de una foto que usa el sitio sembrado, y el de una recién subida que ninguna sección usa. */
+  async function fotoEnUsoYFotoLibre(): Promise<{ enUso: number; libre: number }> {
+    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
+    const libre = await subirMedio(sabrina, "Foto sin usar");
+    return { enUso: sitio.hero.escenas[0]!.imagen as number, libre: libre.id };
+  }
+
+  it("quien puede ver el sitio recibe las secciones que usan el archivo, con su etiqueta", async () => {
+    const { enUso } = await fotoEnUsoYFotoLibre();
+    const editora = await crearEditora(sabrina);
+
+    const usos = await usosEnElSitio(await peticionDe(editora), "sabrina");
+
+    expect(usos("imagen", enUso)).toContain("Hero");
+  });
+
+  it("un archivo que ninguna sección usa no tiene usos", async () => {
+    const { libre } = await fotoEnUsoYFotoLibre();
+    const editora = await crearEditora(sabrina);
+
+    const usos = await usosEnElSitio(await peticionDe(editora), "sabrina");
+
+    expect(usos("imagen", libre)).toEqual([]);
+  });
+
+  it("quien ve fotos pero no el sitio recibe usos vacíos, sin error", async () => {
+    const { enUso } = await fotoEnUsoYFotoLibre();
+    const soloFotos = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+    const persona = await crearPersona({ tipo: "clienta", clientas: [sabrina], perfiles: [soloFotos] });
+
+    const usos = await usosEnElSitio(await peticionDe(persona), "sabrina");
+
+    expect(usos("imagen", enUso)).toEqual([]);
+  });
+
+  it("quien tiene el permiso pero es de otra clienta recibe usos vacíos, sin error", async () => {
+    const { enUso } = await fotoEnUsoYFotoLibre();
+    const otra = await crearClienta();
+    const editoraDeOtra = await crearEditora(otra);
+
+    const usos = await usosEnElSitio(await peticionDe(editoraDeOtra), "sabrina");
+
+    expect(usos("imagen", enUso)).toEqual([]);
+  });
+
+  it("una clienta sin sitio, o sin clienta, no tiene usos", async () => {
+    const { enUso } = await fotoEnUsoYFotoLibre();
+    const editora = await crearEditora(sabrina);
+
+    expect((await usosEnElSitio(await peticionDe(editora), "sin-sitio-todavia"))("imagen", enUso)).toEqual([]);
+    expect((await usosEnElSitio(await peticionDe(editora), null))("imagen", enUso)).toEqual([]);
+  });
+});
