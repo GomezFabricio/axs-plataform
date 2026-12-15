@@ -1,5 +1,11 @@
 /* THIS FILE WAS GENERATED AUTOMATICALLY BY PAYLOAD. */
 /* DO NOT MODIFY IT BECAUSE IT COULD BE REWRITTEN AT ANY TIME. */
+// Modificado a mano a propósito (no lo reescribe `payload generate`, pero sí lo pisaría
+// `create-payload-app` o una actualización de la plantilla): si se regenera, hay que volver a poner
+// (1) `Onest(...)` y `htmlProps={{ className: onest.variable }}` en `RootLayout`, que dan la tipografía
+// del panel (`--font-onest`, que `panel.css` asigna a `--font-body`), y (2) los imports de Phosphor y
+// de `panel.css`, que llevan la marca de Axs. Sin eso el panel vuelve a la fuente y los colores de
+// Payload sin ningún error.
 "use server";
 import configPromise from "@payload-config";
 import { handleServerFunctions, RootLayout } from "@payloadcms/next/layouts";

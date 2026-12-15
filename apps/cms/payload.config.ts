@@ -22,6 +22,10 @@ export default buildConfig({
     user: Usuarios.slug,
     // Un solo tema (el claro de la marca de Axs): sin selector de tema y sin el oscuro de Payload.
     theme: "light",
+    // «15 de diciembre 2026, 14:30»: el mes sale en español por el idioma, pero el patrón por defecto
+    // de Payload (`MMMM do yyyy, h:mm a`) agrega el ordinal inglés ("15°") y AM/PM. La zona horaria
+    // del registro de cambios se decide aparte (DP24).
+    dateFormat: "d 'de' MMMM yyyy, HH:mm",
     meta: {
       titleSuffix: " | Axs",
       description: "Panel de Axs",

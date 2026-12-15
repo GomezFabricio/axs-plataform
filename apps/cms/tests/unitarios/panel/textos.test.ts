@@ -20,7 +20,12 @@ function hojas(diccionario: unknown, prefijo = ""): Hoja[] {
 
 const COMBINADO = deepMergeSimple(es.translations, TEXTOS_DEL_PANEL);
 
-const TUTEO = /\b(tienes|puedes|debes|quieres)\b/i;
+/**
+ * Formas de tuteo que Payload deja en `es`: los cuatro verbos del brief y las que se vieron al revisar
+ * el diccionario. Con límites de letra de Unicode: `\b` no ve el borde después de una vocal con tilde.
+ */
+const TUTEO =
+  /(?<!\p{L})(tienes|puedes|puedas|debes|quieres|deseas|recibirás|revisa|introduce|busca|selecciona|elige|haz|tú)(?!\p{L})/iu;
 
 function textoDe(diccionario: unknown, ruta: string): unknown {
   return ruta.split(".").reduce<unknown>((actual, clave) => (actual as Record<string, unknown> | undefined)?.[clave], diccionario);
@@ -33,7 +38,7 @@ describe("textos del panel", () => {
     expect(conRaya).toEqual([]);
   });
 
-  it("no tutean: ningún texto del diccionario combinado dice tienes, puedes, debes ni quieres", () => {
+  it("no tutean: ningún texto del diccionario combinado dice tienes, puedes, debes, quieres ni los otros verbos de tuteo vistos", () => {
     const tuteo = hojas(COMBINADO).filter(([, valor]) => TUTEO.test(valor));
 
     expect(tuteo).toEqual([]);
@@ -52,6 +57,18 @@ describe("textos del panel", () => {
     ["error.notAllowedToPerformAction", "No tenés permiso para hacer esto."],
   ])("%s dice «%s»", (ruta, texto) => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
+  });
+
+  it("el mensaje de contraseña olvidada manda a pedir la provisoria, porque no se envía ningún correo", () => {
+    const mensajes = [
+      textoDe(TEXTOS_DEL_PANEL, "authentication.checkYourEmailForPasswordReset"),
+      textoDe(TEXTOS_DEL_PANEL, "authentication.forgotPasswordEmailInstructions"),
+    ];
+
+    for (const mensaje of mensajes) {
+      expect(mensaje).toContain("Pedile a quien administra tu espacio que te restablezca la contraseña");
+      expect(mensaje).not.toMatch(/correo|mail|spam/i);
+    }
   });
 
   it("los textos propios de Axs tienen un grupo aparte, sin tocar los de Payload", () => {

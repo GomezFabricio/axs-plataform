@@ -43,8 +43,10 @@
   --style-radius-l: var(--r);
 
   /* Escala neutra de Payload (elevation-N = base-N en el tema claro), teñida hacia el verde azulado
-     de la maqueta. 0 es el fondo, 150 la línea, 800 la tinta. Los pasos 400 y 500 los usa Payload
-     como texto (marcadores de posición, descripciones): quedan sobre 4.5:1 contra el fondo. */
+     de la maqueta. 0 es el fondo, 150 la línea, 800 la tinta. Los pasos 400 a 550 los usa Payload
+     como texto (marcadores de posición, descripciones) y caen sobre el fondo, `--lateral` (filas
+     impares), `--lienzo`, `--hover` y `--suave`: medidos con la fórmula WCAG, todos dan 4.5:1 o más
+     sobre esos cinco (el más ajustado, el 400 sobre `--hover`, da 4.57:1). */
   --color-base-0: var(--fondo);
   --color-base-50: var(--lateral);
   --color-base-100: var(--lienzo);
@@ -53,9 +55,9 @@
   --color-base-250: oklch(0.82 0.012 195);
   --color-base-300: oklch(0.76 0.014 195);
   --color-base-350: oklch(0.7 0.016 195);
-  --color-base-400: oklch(0.55 0.02 198);
-  --color-base-450: oklch(0.53 0.02 198);
-  --color-base-500: oklch(0.5 0.021 199);
+  --color-base-400: oklch(0.51 0.02 198);
+  --color-base-450: oklch(0.5 0.0205 198.5);
+  --color-base-500: oklch(0.49 0.021 199);
   --color-base-550: oklch(0.48 0.022 200);
   --color-base-600: var(--apagado);
   --color-base-650: oklch(0.42 0.022 202);

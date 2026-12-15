@@ -12,11 +12,17 @@ export const TEXTOS_DEL_PANEL = {
     backToLogin: "Volver al ingreso",
     beginCreateFirstUser: "Para empezar, creá tu primera persona.",
     forgotPassword: "¿Te olvidaste la contraseña?",
-    forgotPasswordEmailInstructions:
-      "Escribí tu correo electrónico. Te vamos a mandar un mensaje con las instrucciones para restablecer tu contraseña.",
+    // El panel todavía no envía correos: el flujo de olvido de Payload responde igual, así que estos
+    // dos textos mandan a pedir la contraseña provisoria en lugar de prometer un correo que no llega.
+    checkYourEmailForPasswordReset: "Pedile a quien administra tu espacio que te restablezca la contraseña: vas a recibir una provisoria.",
+    forgotPasswordEmailInstructions: "Pedile a quien administra tu espacio que te restablezca la contraseña: vas a recibir una provisoria.",
+    generatingNewAPIKeyWillInvalidate:
+      "Generar una nueva clave API <1>invalidará</1> la clave anterior. ¿Querés seguir?",
+    newAccountCreated:
+      'Se creó una cuenta nueva para que entres a <a href="{{serverURL}}">{{serverURL}}</a>. Hacé clic en el siguiente enlace o copialo en tu navegador para verificar tu correo: <a href="{{verificationURL}}">{{verificationURL}}</a>.<br> Una vez verificado, ya vas a poder ingresar.',
     forgotPasswordQuestion: "¿Te olvidaste la contraseña?",
     forgotPasswordUsernameInstructions:
-      "Escribí tu nombre de usuario. Vas a recibir las instrucciones para restablecer tu contraseña en el correo asociado.",
+      "Pedile a quien administra tu espacio que te restablezca la contraseña: vas a recibir una provisoria.",
     logOut: "Salir",
     logout: "Salir",
     logoutUser: "Salir",
@@ -59,6 +65,10 @@ export const TEXTOS_DEL_PANEL = {
     chooseBetweenCustomTextOrDocument: "Elegí entre escribir una URL propia o enlazar a otro documento.",
     chooseDocumentToLink: "Elegí un documento para enlazar",
     enterURL: "Escribí una URL",
+    searchForLanguage: "Buscá un idioma",
+  },
+  localization: {
+    selectLocaleToCopy: "Elegí el idioma que querés copiar",
   },
   general: {
     aboutToDelete: "Vas a eliminar <1>{{title}}</1> ({{label}}). ¿Seguís?",
@@ -98,6 +108,8 @@ export const TEXTOS_DEL_PANEL = {
   validation: {
     emailAddress: "Escribí un correo electrónico válido.",
     enterNumber: "Escribí un número válido.",
+    username:
+      "Escribí un nombre de usuario válido. Puede tener letras, números, guiones, puntos y guiones bajos.",
   },
   /** Los textos propios de los componentes del panel de Axs. */
   axs: {

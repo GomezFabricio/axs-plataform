@@ -26,6 +26,10 @@ describe("idioma del panel", () => {
     expect(payload.config.i18n.translations?.["es"]).toMatchObject(TEXTOS_DEL_PANEL);
   });
 
+  it("las fechas se leen «15 de diciembre 2026, 14:30»: sin ordinal ni AM/PM", () => {
+    expect(payload.config.admin.dateFormat).toBe("d 'de' MMMM yyyy, HH:mm");
+  });
+
   it("Payload responde en español", async () => {
     const editora = await crearEditora(await crearClienta());
 
