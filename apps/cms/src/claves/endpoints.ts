@@ -4,7 +4,7 @@ import { z } from "zod";
 import { exigir } from "../permisos/acceso";
 import { peticionDelSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
-import { puedeAdministrar } from "../permisos/motor";
+import { puede, puedeAdministrar } from "../permisos/motor";
 import { debeCambiarSuClave, personaDe } from "../permisos/persona";
 import type { Persona } from "../permisos/tipos";
 import { LARGO_MINIMO_DE_CLAVE, aplicarClaveProvisoria, coincideConLaHuella } from "./claveProvisoria";
@@ -30,13 +30,22 @@ function idDeLaRuta(valor: unknown): number | undefined {
 }
 
 /** La persona guardada con ese id, leída de la base dentro de la petición; sin fila, ninguna. */
-async function personaGuardada(req: PayloadRequest, id: number): Promise<Persona | null> {
+export async function personaGuardada(req: PayloadRequest, id: number): Promise<Persona | null> {
   const fila = await req.payload.db.findOne<Record<string, unknown> & { id: number }>({
     collection: "usuarios",
     where: { id: { equals: id } },
     req,
   });
   return fila ? personaDe(req, fila) : null;
+}
+
+/**
+ * Si `actor` puede restablecerle la contraseña a `objetivo`: tiene `personas.editar`, no es ella misma y
+ * puede administrarla (regla 7). Es lo que decide el endpoint y lo que usa la ficha de la persona para
+ * mostrar el botón «Restablecer»: una sola función, para que el botón no prometa lo que el servidor niega.
+ */
+export function puedeRestablecer(actor: Persona, objetivo: Persona): boolean {
+  return puede(actor, "personas.editar") && objetivo.id !== actor.id && puedeAdministrar(actor, objetivo);
 }
 
 /**
@@ -55,7 +64,7 @@ export const restablecerClave: Endpoint = {
     const actor = await exigir(req, "personas.editar");
     const id = idDeLaRuta(req.routeParams?.["id"]);
     const objetivo = id === undefined ? null : await personaGuardada(req, id);
-    if (!objetivo || objetivo.id === actor.id || !puedeAdministrar(actor, objetivo)) {
+    if (!objetivo || !puedeRestablecer(actor, objetivo)) {
       throw new PermisoDenegado(MENSAJE_NO_SE_PUEDE);
     }
     const { clave, vence, horas } = await aplicarClaveProvisoria(req, objetivo.id);

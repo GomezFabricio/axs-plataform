@@ -22,6 +22,10 @@ const ETIQUETAS: Array<[coleccion: string, campo: string, etiqueta: string]> = [
   ["cambios-de-acceso", "correoDeLaPersona", "Correo de la persona"],
   ["cambios-de-acceso", "nombreDelPerfil", "Nombre del perfil"],
   ["usuarios", "nombre", "Nombre"],
+  ["usuarios", "tipo", "Tipo"],
+  ["usuarios", "perfiles", "Qué puede hacer"],
+  ["usuarios", "alcance", "Alcance"],
+  ["usuarios", "clientas", "Clientas"],
 ];
 
 /** Cómo se llama cada colección en el panel, en singular y en plural. */

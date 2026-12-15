@@ -4,6 +4,7 @@ import { toast } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 import React, { useId, useRef, useState } from "react";
 import { requisitosDeLaClave } from "../requisitosDeClave";
+import { mensajeDelServidor } from "../respuestaDelServidor";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 interface Props {
@@ -15,18 +16,6 @@ interface Props {
   rutaDeSalir: string;
   /** `POST /api/usuarios/clave-nueva`. */
   urlDelEndpoint: string;
-}
-
-/** El mensaje del servidor (`{ errors: [{ message }] }`), o ninguno si la respuesta no trae uno. */
-async function mensajeDelServidor(respuesta: Response): Promise<string | null> {
-  try {
-    const cuerpo: unknown = await respuesta.json();
-    const errores = (cuerpo as { errors?: { message?: unknown }[] }).errors;
-    const mensaje = errores?.[0]?.message;
-    return typeof mensaje === "string" && mensaje !== "" ? mensaje : null;
-  } catch {
-    return null;
-  }
 }
 
 /**

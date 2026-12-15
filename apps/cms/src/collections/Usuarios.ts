@@ -191,6 +191,7 @@ export const Usuarios: CollectionConfig = {
     {
       // No cambia después del alta (DP7).
       name: "tipo",
+      label: "Tipo",
       type: "select",
       options: [
         { label: "Axs", value: "axs" },
@@ -202,6 +203,7 @@ export const Usuarios: CollectionConfig = {
     },
     {
       name: "perfiles",
+      label: "Qué puede hacer",
       type: "relationship",
       relationTo: "perfiles",
       hasMany: true,
@@ -216,6 +218,7 @@ export const Usuarios: CollectionConfig = {
     },
     {
       name: "alcance",
+      label: "Alcance",
       type: "select",
       options: [
         { label: "Todas las clientas", value: "todas" },
@@ -227,6 +230,7 @@ export const Usuarios: CollectionConfig = {
     },
     {
       name: "clientas",
+      label: "Clientas",
       type: "relationship",
       relationTo: "clientas",
       hasMany: true,
@@ -261,6 +265,13 @@ export const Usuarios: CollectionConfig = {
       type: "text",
       hidden: true,
       access: SOLO_EL_CODIGO,
+    },
+    {
+      // El bloque «Acceso» de la ficha: cambiar la contraseña propia o restablecer la de otra persona
+      // (tarea 16). Es presentación: no guarda nada, y quien decide el restablecimiento es el endpoint.
+      name: "acceso",
+      type: "ui",
+      admin: { components: { Field: "/src/panel/campos/AccesoDeLaPersona#AccesoDeLaPersona" } },
     },
   ],
 };

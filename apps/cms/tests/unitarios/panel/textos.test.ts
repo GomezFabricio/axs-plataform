@@ -116,6 +116,31 @@ describe("textos del panel", () => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
   });
 
+  it.each([
+    ["axs.acceso.titulo", "Acceso"],
+    ["axs.acceso.contrasena", "Contraseña"],
+    ["axs.acceso.propia", "La cambiás cuando quieras."],
+    ["axs.acceso.cambiar", "Cambiar"],
+    ["axs.acceso.deOtra", "Si se la olvidó, le generás una provisoria."],
+    ["axs.acceso.restablecer", "Restablecer"],
+    ["axs.acceso.confirmarTitulo", "¿Restablecer la contraseña de {{nombre}}?"],
+    [
+      "axs.acceso.confirmarDescripcion",
+      "Se cierra su sesión en todos lados y la contraseña actual deja de servir. Al entrar con la provisoria va a tener que elegir una nueva.",
+    ],
+    ["axs.acceso.cancelar", "Cancelar"],
+    ["axs.acceso.claveTitulo", "Contraseña provisoria de {{nombre}}"],
+    [
+      "axs.acceso.claveDescripcion",
+      "Pasásela vos, por ejemplo por WhatsApp. No se vuelve a mostrar y vence en {{horas}}.",
+    ],
+    ["axs.acceso.copiar", "Copiar contraseña"],
+    ["axs.acceso.copiada", "Copiada"],
+    ["axs.acceso.listo", "Listo"],
+  ])("%s dice «%s», como la maqueta", (ruta, texto) => {
+    expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
+  });
+
   it("los textos propios de Axs tienen un grupo aparte, sin tocar los de Payload", () => {
     expect(hojas(textoDe(TEXTOS_DEL_PANEL, "axs")).length).toBeGreaterThan(0);
     expect(textoDe(es.translations, "axs")).toBeUndefined();

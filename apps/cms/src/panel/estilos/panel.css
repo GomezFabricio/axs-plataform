@@ -842,6 +842,170 @@ body {
   }
 }
 
+/* ---- Acceso de la persona y diálogo de restablecer (ficha de la persona) ----
+   Viven dentro de la vista de edición de Payload, que no está en `.axs-vista`: el bloque trae su propia
+   escala de 16px. */
+
+.axs-acceso {
+  max-width: 36em;
+  margin-top: 2em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.axs-acceso .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-acceso__titulo {
+  margin: 0 0 0.5em;
+  font-size: 1.125em;
+  font-weight: 650;
+}
+
+.axs-acceso__fila {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.75em 0;
+  border-top: 1px solid var(--linea);
+  border-bottom: 1px solid var(--linea);
+}
+
+.axs-acceso__fila > .axs-boton {
+  flex: none;
+}
+
+/* Un botón con `aria-disabled` conserva el foco mientras se espera al servidor. */
+.axs-boton[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.axs-dialogo {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: inherit;
+  box-shadow: var(--sombra-flotante);
+}
+
+.axs-dialogo::backdrop {
+  background: oklch(0.25 0.022 205 / 0.45);
+}
+
+.axs-dialogo[open] {
+  animation: axs-dialogo-entrar 0.2s var(--curva);
+}
+
+@keyframes axs-dialogo-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.axs-dialogo__titulo {
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: 650;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* El foco que se le da al título al pasar de paso lo lee un lector de pantalla; no necesita anillo. */
+.axs-dialogo__titulo:focus {
+  outline: none;
+}
+
+.axs-dialogo__descripcion {
+  margin: 0.625em 0 0;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-dialogo__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 1.5em;
+}
+
+.axs-clave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  margin-top: 1.125em;
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--rc);
+  background: var(--suave);
+}
+
+.axs-clave__texto {
+  min-width: 0;
+  font: 600 1.25rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.axs-clave__copiar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--rc);
+  background: transparent;
+  color: var(--acento-fuerte);
+  cursor: pointer;
+}
+
+.axs-clave__copiar:hover {
+  background: var(--fondo);
+}
+
+.axs-dialogo__aviso {
+  min-height: 1.5em;
+  margin: 0.375em 0 0;
+  font-size: 0.875em;
+  color: var(--apagado);
+}
+
+/* Con el ancho de un celular la acción baja bajo el texto y los botones del diálogo ocupan todo el ancho. */
+@media (max-width: 30em) {
+  .axs-acceso__fila {
+    flex-wrap: wrap;
+  }
+
+  .axs-acceso__fila > .axs-fila__texto {
+    flex-basis: calc(100% - 2.5em);
+  }
+
+  .axs-acceso__fila > .axs-boton {
+    margin-left: 2.25em;
+  }
+
+  .axs-dialogo {
+    padding: 22px;
+  }
+
+  .axs-dialogo__acciones {
+    flex-direction: column-reverse;
+  }
+
+  .axs-dialogo__acciones .axs-boton {
+    width: 100%;
+  }
+}
+
 /* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

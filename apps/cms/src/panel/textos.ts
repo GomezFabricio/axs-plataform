@@ -192,6 +192,36 @@ export const TEXTOS_DEL_PANEL = {
     persona: {
       vos: "(vos)",
     },
+    /** El bloque «Acceso» de la ficha de una persona: cambiar su contraseña o restablecérsela. */
+    acceso: {
+      titulo: "Acceso",
+      contrasena: "Contraseña",
+      /** En la ficha propia. */
+      propia: "La cambiás cuando quieras.",
+      cambiar: "Cambiar",
+      /** En la ficha de otra persona, para quien puede restablecerla. */
+      deOtra: "Si se la olvidó, le generás una provisoria.",
+      restablecer: "Restablecer",
+      /** `{{fecha}}` es el día y la hora en que deja de servir la provisoria. */
+      pendiente: "Tiene una contraseña provisoria sin estrenar. Vale hasta el {{fecha}}.",
+      vencida: "La contraseña provisoria venció el {{fecha}}. Generá otra para que pueda entrar.",
+      /** `{{nombre}}` es el nombre de la persona (o su correo, si no tiene). */
+      confirmarTitulo: "¿Restablecer la contraseña de {{nombre}}?",
+      confirmarDescripcion:
+        "Se cierra su sesión en todos lados y la contraseña actual deja de servir. Al entrar con la provisoria va a tener que elegir una nueva.",
+      cancelar: "Cancelar",
+      restableciendo: "Restableciendo...",
+      claveTitulo: "Contraseña provisoria de {{nombre}}",
+      /** `{{horas}}` es «1 hora» o «24 horas». */
+      claveDescripcion: "Pasásela vos, por ejemplo por WhatsApp. No se vuelve a mostrar y vence en {{horas}}.",
+      unaHora: "1 hora",
+      variasHoras: "{{horas}} horas",
+      copiar: "Copiar contraseña",
+      copiada: "Copiada",
+      noSeCopio: "No se pudo copiar. Seleccionala y copiala a mano.",
+      listo: "Listo",
+      errorDeRed: "No se pudo restablecer la contraseña. Revisá tu conexión y volvé a intentarlo.",
+    },
     /** Las clientas de Axs (`/clientas`). */
     clientas: {
       titulo: "Clientas",

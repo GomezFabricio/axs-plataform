@@ -258,3 +258,19 @@ fila. Es un campo más, nadie más consume la interfaz. (4) Elegir una clienta g
 `usePreferences().setPreference` y va a `/admin`; si guardar falla, la fila lo dice y no navega
 (`setPreference` no mira el estado HTTP: solo un rechazo de red se detecta). (5) Costo si está mal:
 `datos/personasYClientas.ts` y las tres vistas.
+
+**Agregado el 2026-12-15, al ejecutar la tarea 16: la ficha de la persona y el botón Restablecer.** Se
+aplican DP5, DP6 y DP12. (1) L18 del preflight: `AccesoDeLaPersona` es un componente de servidor (campo
+`ui` `acceso`, último de los campos propios de `usuarios`) y decide qué se ve con `puedeRestablecer`, la
+misma función que usa el endpoint (`personas.editar`, no ser ella misma y `puedeAdministrar`, regla 7): el
+botón no promete lo que el servidor niega. El diálogo es solo presentación; quien decide sigue siendo
+`POST /api/usuarios/:id/clave-provisoria`. (2) Quien mira la ficha de otra persona sin poder restablecerla
+no ve el bloque «Acceso» (la maqueta lo dibuja con el botón, y sin él no hay nada que decir). En la ficha
+propia el bloque dice «Cambiar» y lleva a `/admin/account`, también a quien solo tiene `personas.ver`. (3)
+DP12: el botón «Cambiar contraseña» de Payload queda, ya en español, junto al bloque; no se tocó. (4) Con una
+provisoria sin estrenar, la ficha dice hasta cuándo vale (hora de Formosa) o que venció; al cerrar el
+diálogo después de restablecer, la ficha se vuelve a leer para mostrarlo. (5) Cerrar el diálogo con Escape
+o «Listo» borra la contraseña del estado: no se vuelve a mostrar, como dice el texto. Mientras se espera
+la respuesta no se puede cerrar. (6) Se extrae `mensajeDelServidor` de `FormularioClaveNueva` a
+`panel/respuestaDelServidor.ts`, porque el diálogo lo necesita igual. Costo si está mal: `campos/` y
+`restablecer.ts`.
