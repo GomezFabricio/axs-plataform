@@ -175,17 +175,27 @@ async function filasConClavesDeParametros(): Promise<number> {
   return Number(rows[0]?.["total"]);
 }
 
+/** Los permisos guardados de ese perfil, ordenados. */
+async function permisosGuardados(idDelPerfil: number): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(
+    sql`SELECT value::text AS clave FROM perfiles_permisos WHERE parent_id = ${idDelPerfil} ORDER BY value::text`,
+  );
+  return rows.map((fila) => String(fila["clave"]));
+}
+
 describe("global de parámetros", () => {
   it("revertir la migración de parámetros quita el global y las dos claves", async () => {
     const migracion = migracionDelCambio("_parametros");
     const argumentos = await argumentosDeMigracion(payload);
-    await crearPerfil({ tipo: "axs", permisos: ["parametros.ver"] });
+    const perfil = await crearPerfil({ tipo: "axs", permisos: ["parametros.ver", "fotos.ver"] });
     expect(await filasConClavesDeParametros()).toBe(1);
 
     await migracion.down(argumentos);
     try {
       expect(await existeLaTablaDeParametros()).toBe(false);
       expect(await filasConClavesDeParametros()).toBe(0);
+      // El `DELETE` solo toca las dos claves: otro permiso del mismo perfil sigue.
+      expect(await permisosGuardados(perfil.id)).toEqual(["fotos.ver"]);
       expect(await clavesDeParametrosEnElTipo()).toEqual([]);
     } finally {
       await migracion.up(argumentos);
