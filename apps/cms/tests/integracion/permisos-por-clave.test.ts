@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
+import { HORAS_DE_CLAVE_PROVISORIA_INICIAL } from "@/globals/Parametros";
 import type { Clienta } from "@/payload-types";
 import { CATALOGO } from "@/permisos/catalogo";
 import type { ClavePermiso } from "@/permisos/catalogo";
@@ -371,6 +372,43 @@ const CASOS_DEL_REGISTRO: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   },
 };
 
+/** Lo guardado en el global de parámetros, leído como sistema. */
+async function horasGuardadas(): Promise<number> {
+  const payload = await obtenerPayloadDeTest();
+  return (await payload.findGlobal({ slug: "parametros", overrideAccess: true })).horasDeClaveProvisoria;
+}
+
+const CASOS_DE_PARAMETROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "parametros.ver": {
+    tipo: "axs",
+    async intentar(persona) {
+      const respuesta = await pedir("GET", "/api/globals/parametros", { como: persona });
+      const horas =
+        respuesta.status === 200
+          ? ((await respuesta.json()) as { horasDeClaveProvisoria?: unknown }).horasDeClaveProvisoria
+          : undefined;
+      return resultadoDe("GET /api/globals/parametros", respuesta.status, 200, typeof horas === "number");
+    },
+  },
+  "parametros.editar": {
+    tipo: "axs",
+    async intentar(persona) {
+      // El global es uno solo: el caso parte del valor inicial, así el 12 lo dejó este pedido.
+      const payload = await obtenerPayloadDeTest();
+      await payload.updateGlobal({
+        slug: "parametros",
+        data: { horasDeClaveProvisoria: HORAS_DE_CLAVE_PROVISORIA_INICIAL },
+        overrideAccess: true,
+      });
+      const respuesta = await pedir("POST", "/api/globals/parametros", {
+        como: persona,
+        json: { horasDeClaveProvisoria: 12 },
+      });
+      return resultadoDe("POST /api/globals/parametros", respuesta.status, 200, (await horasGuardadas()) === 12);
+    },
+  },
+};
+
 /**
  * Todos los casos. Los grupos de arriba son parciales; que juntos cubran el catálogo entero lo
  * comprueba el primer test.
@@ -383,6 +421,7 @@ const CASOS = {
   ...casosDeArchivos("videos", "videos", "nombre"),
   ...CASOS_DEL_SITIO,
   ...CASOS_DEL_REGISTRO,
+  ...CASOS_DE_PARAMETROS,
 } as Record<ClavePermiso, CasoDePermiso>;
 
 /** Las claves que puede tener un perfil de ese tipo, sin `permiso` ni las que lo requieren. */

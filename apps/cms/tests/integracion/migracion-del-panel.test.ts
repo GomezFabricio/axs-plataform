@@ -1,7 +1,7 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { crearAdministradorAxs, crearClienta, crearEditora, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { crearAdministradorAxs, crearClienta, crearEditora, crearPerfil, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 
@@ -9,11 +9,12 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  * Lo que el panel por espacios le suma a la base: el nombre de cada persona y los tres campos de la
  * contraseña provisoria (la marca de cambiarla, su vencimiento y la huella con que se compara la
  * nueva), más la acción `claveProvisoria` del registro de cambios. Los tres campos de la provisoria
- * los escribe solo el código: por HTTP nadie los pone, y la huella no sale nunca por la API.
+ * los escribe solo el código: por HTTP nadie los pone, y la huella no sale nunca por la API. Además,
+ * el global `parametros` y sus dos permisos, `parametros.ver` y `parametros.editar`.
  */
 
 /** Las migraciones de este cambio. */
-const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_panel_personas", "_panel_personas");
+const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_panel_personas", "_parametros");
 
 /** Una migración de este cambio, por el final de su nombre. */
 function migracionDelCambio(sufijo: string) {
@@ -145,5 +146,52 @@ describe("campos de la contraseña provisoria", () => {
 
     expect(await columnasNuevasQueExisten()).toEqual(COLUMNAS_NUEVAS);
     expect(await elTipoTieneLaAccion()).toBe(true);
+  });
+});
+
+const CLAVES_DE_PARAMETROS = ["parametros.editar", "parametros.ver"];
+
+/** Si existe la tabla `parametros`, la del global. */
+async function existeLaTablaDeParametros(): Promise<boolean> {
+  const { rows } = await payload.db.drizzle.execute(sql`SELECT to_regclass('public.parametros') IS NOT NULL AS existe`);
+  return rows[0]?.["existe"] === true;
+}
+
+/** Los valores de `enum_perfiles_permisos` que son claves de parámetros. */
+async function clavesDeParametrosEnElTipo(): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT pg_enum.enumlabel AS clave FROM pg_enum
+    JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
+    WHERE pg_type.typname = 'enum_perfiles_permisos' AND pg_enum.enumlabel LIKE 'parametros.%'
+    ORDER BY pg_enum.enumlabel`);
+  return rows.map((fila) => String(fila["clave"]));
+}
+
+/** Cuántas filas de `perfiles_permisos` guardan una clave de parámetros. */
+async function filasConClavesDeParametros(): Promise<number> {
+  const { rows } = await payload.db.drizzle.execute(
+    sql`SELECT count(*)::int AS total FROM perfiles_permisos WHERE value::text LIKE 'parametros.%'`,
+  );
+  return Number(rows[0]?.["total"]);
+}
+
+describe("global de parámetros", () => {
+  it("revertir la migración de parámetros quita el global y las dos claves", async () => {
+    const migracion = migracionDelCambio("_parametros");
+    const argumentos = await argumentosDeMigracion(payload);
+    await crearPerfil({ tipo: "axs", permisos: ["parametros.ver"] });
+    expect(await filasConClavesDeParametros()).toBe(1);
+
+    await migracion.down(argumentos);
+    try {
+      expect(await existeLaTablaDeParametros()).toBe(false);
+      expect(await filasConClavesDeParametros()).toBe(0);
+      expect(await clavesDeParametrosEnElTipo()).toEqual([]);
+    } finally {
+      await migracion.up(argumentos);
+    }
+
+    expect(await existeLaTablaDeParametros()).toBe(true);
+    expect(await clavesDeParametrosEnElTipo()).toEqual(CLAVES_DE_PARAMETROS);
   });
 });

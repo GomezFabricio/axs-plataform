@@ -1,5 +1,6 @@
 import { PERMISOS_CLIENTAS } from "./modulos/clientas";
 import { PERMISOS_FOTOS } from "./modulos/fotos";
+import { PERMISOS_PARAMETROS } from "./modulos/parametros";
 import { PERMISOS_PERFILES } from "./modulos/perfiles";
 import { PERMISOS_PERSONAS } from "./modulos/personas";
 import { PERMISOS_REGISTRO } from "./modulos/registro";
@@ -14,7 +15,8 @@ export type ClavePermiso =
   | (typeof PERMISOS_FOTOS)[number]["clave"]
   | (typeof PERMISOS_VIDEOS)[number]["clave"]
   | (typeof PERMISOS_SITIO)[number]["clave"]
-  | (typeof PERMISOS_REGISTRO)[number]["clave"];
+  | (typeof PERMISOS_REGISTRO)[number]["clave"]
+  | (typeof PERMISOS_PARAMETROS)[number]["clave"];
 
 export interface Catalogo {
   readonly permisos: ReadonlyMap<string, Permiso>;
@@ -91,4 +93,5 @@ export const CATALOGO: Catalogo = armarCatalogo([
   PERMISOS_VIDEOS,
   PERMISOS_SITIO,
   PERMISOS_REGISTRO,
+  PERMISOS_PARAMETROS,
 ]);

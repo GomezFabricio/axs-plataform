@@ -9,6 +9,7 @@ import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
 import { Perfiles } from "./src/collections/Perfiles";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
+import { Parametros } from "./src/globals/Parametros";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,7 +23,7 @@ export default buildConfig({
     },
   },
   collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos],
-  globals: [SitioSabrina],
+  globals: [SitioSabrina, Parametros],
   // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
   onInit: async () => {
     await crearCarpetaDeVideos();

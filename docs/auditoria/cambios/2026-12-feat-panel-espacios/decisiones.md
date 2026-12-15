@@ -45,3 +45,14 @@ por el orquestador, a revisar por Fabricio:
 - **DP12, el botón "Cambiar contraseña" de Payload en la ficha de otra persona:** queda, en
   español, al lado de "Restablecer". Payload 3.93 no deja esconderlo por persona, y ya respeta la
   regla 7. Costo si está mal: dos caminos para lo mismo hasta que se decida esconderlo.
+
+## D7 (2026-12-14): los parámetros de Axs viven en un global `parametros` (DP4 del plan)
+
+Las horas que dura una contraseña provisoria (`horasDeClaveProvisoria`, nace en 24, entero desde
+1) son el primer parámetro de la plataforma y van en un global nuevo, `parametros`, con dos
+permisos de nivel plataforma, no reservados: `parametros.ver` y `parametros.editar` (que requiere
+`parametros.ver`). El catálogo pasa de 24 a 26 claves y el tipo enumerado de los permisos de un
+perfil suma los dos valores (migración `parametros`). Por qué: CLAUDE.md pide que las decisiones de
+negocio que cambian sin que cambie el producto sean editables desde el panel de Axs, y un global es
+el lugar de Payload para un valor único de la plataforma; con permisos propios no hace falta
+prestarle `clientas.editar`. Costo si está mal: mover el campo a otro lugar con una migración.

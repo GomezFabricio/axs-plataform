@@ -95,9 +95,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'sitio-sabrina': SitioSabrina;
+    parametros: Parametro;
   };
   globalsSelect: {
     'sitio-sabrina': SitioSabrinaSelect<false> | SitioSabrinaSelect<true>;
+    parametros: ParametrosSelect<false> | ParametrosSelect<true>;
   };
   locale: null;
   widgets: {
@@ -234,6 +236,8 @@ export interface Perfil {
         | 'sitio.ver'
         | 'sitio.editar'
         | 'registro.ver'
+        | 'parametros.ver'
+        | 'parametros.editar'
       )[]
     | null;
   /**
@@ -717,6 +721,16 @@ export interface SitioSabrina {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "parametros".
+ */
+export interface Parametro {
+  id: number;
+  horasDeClaveProvisoria: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sitio-sabrina_select".
  */
 export interface SitioSabrinaSelect<T extends boolean = true> {
@@ -905,6 +919,16 @@ export interface SitioSabrinaSelect<T extends boolean = true> {
         ubicacion?: T;
         nota?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "parametros_select".
+ */
+export interface ParametrosSelect<T extends boolean = true> {
+  horasDeClaveProvisoria?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

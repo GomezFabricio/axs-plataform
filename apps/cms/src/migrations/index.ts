@@ -8,6 +8,7 @@ import * as migration_20261213_235307_datos_de_perfiles from './20261213_235307_
 import * as migration_20261214_053036_quitar_rol_y_clienta from './20261214_053036_quitar_rol_y_clienta';
 import * as migration_20261215_010620_sin_bloqueo_de_documentos from './20261215_010620_sin_bloqueo_de_documentos';
 import * as migration_20261215_023734_panel_personas from './20261215_023734_panel_personas';
+import * as migration_20261215_025047_parametros from './20261215_025047_parametros';
 
 export const migrations = [
   {
@@ -59,5 +60,10 @@ export const migrations = [
     up: migration_20261215_023734_panel_personas.up,
     down: migration_20261215_023734_panel_personas.down,
     name: '20261215_023734_panel_personas',
+  },
+  {
+    up: migration_20261215_025047_parametros.up,
+    down: migration_20261215_025047_parametros.down,
+    name: '20261215_025047_parametros',
   },
 ];
