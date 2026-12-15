@@ -99,7 +99,7 @@ aplicar deja las mismas filas y el mismo contenido en las 21 tablas.
 
 ## D9 — La carga inicial no cargaba nada y avisaba éxito (2026-11-25)
 
-`pnpm cms:seed` terminaba con éxito sin hacer nada. El comando de Payload que corre el script
+`pnpm --filter @axs/cms cms:seed` terminaba con éxito sin hacer nada. El comando de Payload que corre el script
 cierra el proceso apenas termina de leerlo, y `apps/cms/src/seed/index.ts` no esperaba a que la
 carga terminara. Se corrigió para que espere.
 

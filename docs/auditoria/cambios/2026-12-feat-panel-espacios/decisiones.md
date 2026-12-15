@@ -358,3 +358,32 @@ Ninguna vista propia ni de Payload mide desde `--app-header-height`. (2) En el c
 Payload (`.doc-controls`, pegada arriba al desplazar) se pega debajo de la barra del menú
 (`--axs-alto-de-la-barra`, 57px): sin eso quedaba tapada. (3) Las preferencias se guardan con
 `credentials: "same-origin"`. Costo si está mal: la sección del menú en `panel.css`.
+
+## D15 (2026-12-15): el cierre de la parte 1 (tarea 20)
+
+Decisiones tomadas al cerrar, sobre lo que las tareas anteriores dejaron para acá.
+
+- **«Sin título - ID: n» en la ficha de una persona.** El campo de relación de Payload pide los títulos con el
+  acceso de quien mira y, por cada perfil o clienta que no puede leer, dibuja «Sin título - ID: n»
+  (`@payloadcms/ui/dist/fields/Relationship/optionsReducer.js:65` en 3.93.0). Le pasaba a la Editora en su propia
+  cuenta (no tiene `perfiles.ver`) y a quien tiene alcance `asignadas` en la ficha de alguien con otras clientas.
+  `perfiles` y `clientas` de `usuarios` llevan ahora un componente de servidor, `RelacionLegible`: si quien mira
+  puede leer todos, deja el campo de Payload tal cual; si no, dibuja solo el texto, «Clienta A y 1 clienta que no
+  podés ver» (`textoDeLaRelacion`). Lee con el acceso de quien mira, nunca con más, y el valor guardado no cambia.
+  **Qué cambia además:** en ese caso el campo no se edita desde el panel, porque elegir entre opciones que no se
+  pueden leer no tiene sentido. La API no cambia. Costo si está mal: alguien con `personas.editar` y sin acceso a
+  una de esas clientas o perfiles cambia ese campo por la API, o se vuelve al campo de Payload con una línea.
+- **La barra de guardar en el celular.** Hasta 700px, `.doc-controls` se pega con
+  `top: calc(var(--axs-alto-de-la-barra) - var(--axs-alto-de-los-datos))`: queda a la vista solo la fila de
+  guardar y la de datos («Última modificación») se corre bajo la barra del menú, como hace Payload en el celular.
+  Las dos alturas las mide `MenuCliente` en el navegador (`ResizeObserver`; la fila de datos se vuelve a buscar
+  cuando Payload dibuja otra vista) y las deja en `<html>`. No se usa el `base(2.8)` fijo de Payload: es más que la
+  fila de datos en un global (vacía, 32px) y crece con el texto agrandado (`--base` está en `rem` y la fila no),
+  y en los dos casos tapaba parte de la fila de guardar. El mínimo de la barra pasa a
+  `--axs-alto-minimo-de-la-barra`, que no depende de la medida (si no, la barra no volvería a achicarse). Costo si
+  está mal: el efecto de `MenuCliente` y dos reglas de `panel.css`.
+- **Tests que faltaban, encontrados al romper reglas a propósito:** el id de la ruta de restablecer se escribe
+  solo con dígitos (`"5.0"` y `"5e0"` daban la persona 5 y la restablecían), y `accesoAlPanel` sin sesión da
+  falso (Payload 3.93.0 nunca la llama sin persona, `auth/getAccessResults.js:10-16`, así que se prueba llamándola
+  directo). Ninguno escondía un error del código.
+- **DP12** sigue decidida como dice D6 (ruling L2 del preflight): el botón «Cambiar contraseña» de Payload queda.

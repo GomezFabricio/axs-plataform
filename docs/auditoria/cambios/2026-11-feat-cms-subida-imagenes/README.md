@@ -85,7 +85,7 @@ Encontró dos bloqueos, corregidos y re-verificados:
 - La verificación de "foto en uso" solo mira el global `sitio-sabrina`; con más sitios hay que
   generalizarla.
 - El adaptador de Postgres crea la base si no existe al conectar.
-- `pnpm cms:seed` no corre en Node 26 por un bug de tsx (ver D8).
+- `pnpm --filter @axs/cms cms:seed` no corre en Node 26 por un bug de tsx (ver D8).
   **Corrección (2026-11-25):** el diagnóstico estaba mal. La carga no llegaba a correr porque
   el script no esperaba a terminar; se arregló en `2026-11-chore-actualizar-dependencias` (D9).
 
