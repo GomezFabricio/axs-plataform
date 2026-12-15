@@ -152,3 +152,30 @@ export function idDelItemActual(items: readonly ItemDelMenu[], ruta: string): Id
   }
   return elegido?.id ?? null;
 }
+
+/** La variable CSS con el alto de la barra de arriba del celular (`MenuCliente` la escribe en `<html>`). */
+export const VARIABLE_DEL_ALTO_DE_LA_BARRA = "--axs-alto-de-la-barra";
+
+/**
+ * El valor de `--axs-alto-de-la-barra` para una barra del menú que mide `alto` píxeles: con la línea de 1px de
+ * `.axs-menu` debajo, redondeado hacia arriba para no tapar ni un píxel. Con la barra oculta (en la computadora
+ * mide 0) no hay valor, y vale el de la hoja de estilos. La usa la barra de guardar de Payload, que en el celular
+ * se pega justo debajo.
+ */
+export function altoDeLaBarraDelMenu(alto: number): string | null {
+  return alto > 0 ? `${Math.ceil(alto) + 1}px` : null;
+}
+
+/** La variable CSS con el alto de la fila de datos de un documento, arriba de la de guardar (`MenuCliente`). */
+export const VARIABLE_DEL_ALTO_DE_LOS_DATOS = "--axs-alto-de-los-datos";
+
+/**
+ * El valor de `--axs-alto-de-los-datos` para la fila de datos de la barra de guardar de Payload
+ * (`.doc-controls__content`: «Última modificación», «Creado») que mide `alto` píxeles. En el celular, la barra de
+ * guardar se pega con esa fila corrida bajo la barra del menú, así que solo queda a la vista la de guardar. Payload
+ * supone un alto fijo (`base(2.8)`), que no vale en un global, donde la fila está vacía, ni con el texto agrandado.
+ * Redondea hacia abajo, para que la fila de guardar nunca quede tapada. Sin fila, no hay valor.
+ */
+export function altoDeLosDatosDelDocumento(alto: number): string | null {
+  return alto > 0 ? `${Math.floor(alto)}px` : null;
+}

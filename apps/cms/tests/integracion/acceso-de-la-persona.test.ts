@@ -86,6 +86,11 @@ describe("AccesoDeLaPersona", () => {
     expect(html).toContain(">Restablecer<");
   });
 
+  it("la fila de «Restablecer» lleva el id de la persona como clave: otra ficha no hereda la nota de la anterior", async () => {
+    // `FilaDeRestablecer` guarda la nota de la provisoria en su estado; sin clave, React reusaría la instancia.
+    expect(filaDeRestablecerDe(await verAcceso(duenaDeA, editoraDeA))?.key).toBe(String(editoraDeA.id));
+  });
+
   it("sin nombre, el diálogo nombra a la persona por su correo", async () => {
     const arbol = await verAcceso(duenaDeA, editoraDeA, { nombre: "  ", email: "lucia@ejemplo.com" });
 

@@ -48,6 +48,8 @@ export async function AccesoDeLaPersona({ id, data, req }: UIFieldServerProps): 
     if (!(await puedeRestablecerA(req, idDeLaPersona))) return null;
     fila = (
       <FilaDeRestablecer
+        // Guarda la nota de la provisoria en su estado: con otra persona, otra instancia.
+        key={idDeLaPersona}
         nombre={nombreVisible({ nombre: texto(data, "nombre"), email: texto(data, "email") })}
         // Con la marca puesta, el vencimiento dice hasta cuándo sirve la provisoria; sin ella, es un dato viejo.
         pendiente={

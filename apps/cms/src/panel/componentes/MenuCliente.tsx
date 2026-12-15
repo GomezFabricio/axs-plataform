@@ -3,11 +3,18 @@
 import { toast } from "@payloadcms/ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import React, { useCallback, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Comando } from "../buscador";
 import type { DatosDelMenu } from "../datos/menu";
 import type { Espacio } from "../eleccionDelEspacio";
-import { idDelItemActual, type ItemDelMenu } from "../menu";
+import {
+  altoDeLaBarraDelMenu,
+  altoDeLosDatosDelDocumento,
+  idDelItemActual,
+  VARIABLE_DEL_ALTO_DE_LA_BARRA,
+  VARIABLE_DEL_ALTO_DE_LOS_DATOS,
+  type ItemDelMenu,
+} from "../menu";
 import { cambiarDeEspacio, CLAVE_DE_PREFERENCIA_DEL_MENU, guardarPreferencia } from "../preferencias";
 import { esMac } from "../teclado";
 import { TEXTOS_DEL_PANEL } from "../textos";
@@ -76,6 +83,47 @@ export function MenuCliente({ datos }: { datos: DatosDelMenu }): React.ReactElem
   );
   const actual = idDelItemActual(datos.items, ruta ?? "");
 
+  // En el celular, la barra de guardar de Payload se pega debajo de esta barra con su fila de datos corrida bajo
+  // ella: solo queda a la vista la fila de guardar. Las dos alturas cambian con el texto agrandado (y la fila de
+  // datos, de una vista a otra), así que se miden: la de esta barra en `--axs-alto-de-la-barra` y la de la fila
+  // de datos en `--axs-alto-de-los-datos`. En la computadora la barra está oculta y no tiene valor, y la regla que
+  // usa las dos variables vale solo hasta 700px.
+  const barra = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const elemento = barra.current;
+    if (!elemento || typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined") return undefined;
+    const raiz = document.documentElement;
+    const escribir = (variable: string, valor: string | null): void => {
+      if (valor === null) raiz.style.removeProperty(variable);
+      else raiz.style.setProperty(variable, valor);
+    };
+    let datos: Element | null = null;
+    const medir = (): void => {
+      escribir(VARIABLE_DEL_ALTO_DE_LA_BARRA, altoDeLaBarraDelMenu(elemento.getBoundingClientRect().height));
+      escribir(VARIABLE_DEL_ALTO_DE_LOS_DATOS, datos ? altoDeLosDatosDelDocumento(datos.getBoundingClientRect().height) : null);
+    };
+    const tamanos = new ResizeObserver(medir);
+    tamanos.observe(elemento);
+    // La barra de guardar es de cada vista de Payload: al cambiar de vista, se busca la fila de datos de nuevo.
+    const buscarLosDatos = (): void => {
+      const encontrada = document.querySelector(".doc-controls__content");
+      if (encontrada === datos) return;
+      if (datos) tamanos.unobserve(datos);
+      datos = encontrada;
+      if (datos) tamanos.observe(datos);
+      medir();
+    };
+    const cambios = new MutationObserver(buscarLosDatos);
+    cambios.observe(document.body, { childList: true, subtree: true });
+    buscarLosDatos();
+    return () => {
+      cambios.disconnect();
+      tamanos.disconnect();
+      escribir(VARIABLE_DEL_ALTO_DE_LA_BARRA, null);
+      escribir(VARIABLE_DEL_ALTO_DE_LOS_DATOS, null);
+    };
+  }, []);
+
   const abrirBuscador = useCallback(() => setBuscando(true), []);
   const cerrarBuscador = useCallback(() => setBuscando(false), []);
 
@@ -129,7 +177,7 @@ export function MenuCliente({ datos }: { datos: DatosDelMenu }): React.ReactElem
 
   return (
     <div className={`axs-menu${achicado ? " axs-menu--achicado" : ""}`}>
-      <div className="axs-menu__barra">
+      <div className="axs-menu__barra" ref={barra}>
         {selector}
         <button type="button" className="axs-menu__icono axs-menu__lupa" aria-label={TEXTOS.buscar} title={TEXTOS.buscar} onClick={abrirBuscador}>
           <i className="ph ph-magnifying-glass" aria-hidden="true" />

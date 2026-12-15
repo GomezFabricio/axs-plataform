@@ -1819,9 +1819,12 @@ body {
    sitio» ni el aviso del espacio: el resumen ya los tiene, y el selector sigue arriba. */
 @media (max-width: 700px) {
   /* Dos filas: la barra mide lo que mide y el contenido se queda con el resto del alto. */
-  /* El alto de la barra de arriba: 44px de blanco táctil, 6px arriba y abajo y la línea de 1px. */
+  /* El alto mínimo de la barra de arriba: 44px de blanco táctil, 6px arriba y abajo y la línea de 1px. Con el
+     texto agrandado crece: `MenuCliente` mide la barra y deja su alto real en `--axs-alto-de-la-barra`
+     (en `<html>`, que gana sobre este valor de partida). */
   :root {
-    --axs-alto-de-la-barra: 57px;
+    --axs-alto-minimo-de-la-barra: 57px;
+    --axs-alto-de-la-barra: var(--axs-alto-minimo-de-la-barra);
   }
 
   .template-default {
@@ -1858,8 +1861,9 @@ body {
     display: flex;
     align-items: center;
     gap: 4px;
-    /* Con la línea de abajo de `.axs-menu`, la barra mide `--axs-alto-de-la-barra`. */
-    min-height: calc(var(--axs-alto-de-la-barra) - 1px);
+    /* Con la línea de abajo de `.axs-menu`, la barra mide al menos `--axs-alto-minimo-de-la-barra`. No usa el alto
+       medido: si no, la barra nunca volvería a achicarse. */
+    min-height: calc(var(--axs-alto-minimo-de-la-barra) - 1px);
     padding: 6px 8px 6px 10px;
   }
 
@@ -1868,9 +1872,13 @@ body {
     padding: 4px;
   }
 
-  /* La barra de guardar de Payload se pega arriba al desplazar: queda debajo de la barra del menú, no tapada. */
+  /* La barra de guardar de Payload se pega arriba al desplazar: queda debajo de la barra del menú, no tapada.
+     Como Payload en el celular (`.doc-controls.gutter`, `top: base(-2.8)` en `DocumentControls/index.scss`), se
+     pega con la fila de datos («Última modificación») corrida bajo la barra: solo queda a la vista la de guardar.
+     El alto de esa fila lo mide `MenuCliente` (`--axs-alto-de-los-datos`); el `base(2.8)` de Payload queda como
+     valor de partida, hasta la primera medida. */
   .doc-controls {
-    top: var(--axs-alto-de-la-barra);
+    top: calc(var(--axs-alto-de-la-barra) - var(--axs-alto-de-los-datos, calc(var(--base) * 2.8)));
   }
 
   .axs-menu__lupa {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineaDeLaPersona, nombreVisible } from "@/panel/personas";
+import { lineaDeLaPersona, nombreVisible, textoDeLaRelacion } from "@/panel/personas";
 
 /** Cómo se nombra a una persona en el panel: su nombre, o su correo si no tiene. */
 describe("nombreVisible", () => {
@@ -41,5 +41,31 @@ describe("lineaDeLaPersona", () => {
   it("sin perfiles que mostrar dice solo las clientas, y sin nada dice vacío", () => {
     expect(lineaDeLaPersona({ perfiles: [], clientas: ["Lúa"], todasLasClientas: false }, true)).toBe("Lúa");
     expect(lineaDeLaPersona({ perfiles: [], clientas: [], todasLasClientas: false }, true)).toBe("");
+  });
+});
+
+/**
+ * Lo que dice la ficha de una persona en «Qué puede hacer» o «Clientas» cuando quien mira no puede leer alguno
+ * de esos perfiles o clientas: los nombres que sí ve y cuántos no, sin el «Sin título - ID» de Payload.
+ */
+describe("textoDeLaRelacion", () => {
+  const perfil = { singular: "perfil", plural: "perfiles" };
+
+  it("con uno que no se puede ver dice uno, en singular", () => {
+    expect(textoDeLaRelacion([], 1, perfil)).toBe("1 perfil que no podés ver");
+  });
+
+  it("con varios que no se pueden ver usa el plural", () => {
+    expect(textoDeLaRelacion([], 3, perfil)).toBe("3 perfiles que no podés ver");
+  });
+
+  it("nombra los que se ven y suma los que no", () => {
+    expect(textoDeLaRelacion(["Clienta A", "Clienta C"], 1, { singular: "clienta", plural: "clientas" })).toBe(
+      "Clienta A, Clienta C y 1 clienta que no podés ver",
+    );
+  });
+
+  it("sin ninguno oculto, son solo los nombres", () => {
+    expect(textoDeLaRelacion(["Dueña", "Editora"], 0, perfil)).toBe("Dueña, Editora");
   });
 });

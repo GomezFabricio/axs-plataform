@@ -147,6 +147,25 @@ describe("personasDelEspacio", () => {
     expect(docs.map((doc) => doc.id)).not.toContain(axsAsignadaAA.id);
   });
 
+  it("una persona de clienta con dos clientas ve el Equipo de A y después el de B, nunca a las personas de la otra", async () => {
+    const conPersonasVer = await crearPerfil({ tipo: "clienta", permisos: ["personas.ver"] });
+    const deDos = await crearPersona({ tipo: "clienta", clientas: [clientaA, clientaB], perfiles: [conPersonasVer] });
+
+    await elegirEspacioDe(deDos, { tipo: "clienta", clienta: clientaA.id });
+    const deA = ids(await personasDelEspacio(await peticionDe(deDos)));
+    const tituloDeA = tituloDe(elementos(await verVista(Equipo, deDos)));
+    await elegirEspacioDe(deDos, { tipo: "clienta", clienta: clientaB.id });
+    const deB = ids(await personasDelEspacio(await peticionDe(deDos)));
+
+    expect(deA).toEqual([duenaDeA.id, editoraDeA.id, deDos.id].sort((a, b) => a - b));
+    expect(deA).not.toContain(duenaDeB.id);
+    expect(deB).toEqual([duenaDeB.id, deDos.id].sort((a, b) => a - b));
+    expect(deB).not.toContain(duenaDeA.id);
+    expect(deB).not.toContain(editoraDeA.id);
+    // Es de la clienta: su equipo se titula como propio en los dos espacios.
+    expect(tituloDeA).toBe("Mi equipo");
+  });
+
   it("la propia persona sale marcada", async () => {
     const lista = await personasDelEspacio(await peticionDe(duenaDeA));
 
@@ -200,6 +219,21 @@ describe("las vistas de equipo, personas y clientas", () => {
 
     await expect(verVista(Personas, duenoDeAxs)).rejects.toThrow("notFound");
     await expect(verVista(Clientas, duenoDeAxs)).rejects.toThrow("notFound");
+  });
+
+  it("una persona de Axs con alcance asignadas recibe «no encontrada» en Personas y en Clientas en el espacio de su clienta, y entra en el espacio Axs", async () => {
+    await elegirEspacioDe(axsAsignadaAA, { tipo: "clienta", clienta: clientaA.id });
+
+    await expect(verVista(Personas, axsAsignadaAA)).rejects.toThrow("notFound");
+    await expect(verVista(Clientas, axsAsignadaAA)).rejects.toThrow("notFound");
+
+    await elegirEspacioDe(axsAsignadaAA, { tipo: "axs" });
+
+    const clientas = elementos(await verVista(Clientas, axsAsignadaAA));
+    const listaDeClientas = clientas.find((elemento) => elemento.type === ListaDeClientas);
+    // Su alcance: solo la clienta A, también en la pantalla de plataforma.
+    expect((listaDeClientas?.props["clientas"] as ClientaDeLaLista[]).map((clienta) => clienta.id)).toEqual([clientaA.id]);
+    await expect(verVista(Personas, axsAsignadaAA)).resolves.toBeDefined();
   });
 
   it("en el espacio Axs, quien es de Axs entra a Personas y a Clientas", async () => {

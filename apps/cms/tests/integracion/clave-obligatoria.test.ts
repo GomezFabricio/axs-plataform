@@ -3,6 +3,7 @@ import { Forbidden } from "payload";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Clienta, Medio, Usuario } from "@/payload-types";
+import { accesoAlPanel } from "@/claves/reglasDeClaves";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { seedSabrina } from "@/seed/sabrina";
 import {
@@ -189,6 +190,15 @@ describe("con la marca puesta, el servidor solo deja elegir la nueva o salir", (
     await marcarParaCambiarLaClave(duena);
 
     expect(await puedeEntrarAlPanel(duena)).toBe(false);
+  });
+
+  it("la regla del panel, llamada sin sesión, dice que no", async () => {
+    // Payload 3.93.0 la llama solo con una persona (auth/getAccessResults.js:10-16 y
+    // utilities/canAccessAdmin.js:12): esto fija la regla misma, por si otro camino la llamara sin sesión.
+    const req = await peticionDe(await crearDuena(await crearClienta()));
+    req.user = null;
+
+    await expect(accesoAlPanel({ req })).resolves.toBe(false);
   });
 
   it("con la marca, sale", async () => {

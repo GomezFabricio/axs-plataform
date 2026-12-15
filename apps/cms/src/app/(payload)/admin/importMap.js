@@ -1,3 +1,4 @@
+import { RelacionLegible as RelacionLegible_6f1f38c2172901617e8cf4fcdc7ffa56 } from '../../../../src/panel/campos/RelacionLegible'
 import { AccesoDeLaPersona as AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019 } from '../../../../src/panel/campos/AccesoDeLaPersona'
 import { CampoPermisos as CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57 } from '../../../../src/panel/campos/CampoPermisos'
 import { Menu as Menu_6d74860ed022f6665d17e9ff0fb728b9 } from '../../../../src/panel/componentes/Menu'
@@ -15,6 +16,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/src/panel/campos/RelacionLegible#RelacionLegible": RelacionLegible_6f1f38c2172901617e8cf4fcdc7ffa56,
   "/src/panel/campos/AccesoDeLaPersona#AccesoDeLaPersona": AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019,
   "/src/panel/campos/CampoPermisos#CampoPermisos": CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57,
   "/src/panel/componentes/Menu#Menu": Menu_6d74860ed022f6665d17e9ff0fb728b9,

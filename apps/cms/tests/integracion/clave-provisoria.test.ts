@@ -427,6 +427,14 @@ describe("quién no restablece", () => {
     await esperarElMismoRechazo("abc", duena);
   });
 
+  it("un id que no se escribe como entero responde lo mismo, aunque su número sea el de una persona que se puede restablecer", async () => {
+    const { duena, editora } = await clientaConEquipo();
+
+    // `Number` leería "5.0" o "5e0" como 5: la ruta acepta solo dígitos.
+    await esperarElMismoRechazo(`${editora.id}.0`, duena, editora);
+    await esperarElMismoRechazo(`${editora.id}e0`, duena, editora);
+  });
+
   it("un id más grande que el de cualquier persona responde lo mismo", async () => {
     const { duena } = await clientaConEquipo();
 

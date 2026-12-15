@@ -105,6 +105,9 @@ const perfilesDelTipo: FilterOptions = ({ data }) => {
  */
 const existenLosIds = { filterOptions: () => true, overrideAccess: true } as const;
 
+/** Los campos de relación de la ficha: el de Payload, o un texto cuando quien mira no puede leer alguno. */
+const RELACION_LEGIBLE = "/src/panel/campos/RelacionLegible#RelacionLegible";
+
 export const Usuarios: CollectionConfig = {
   slug: "usuarios",
   // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
@@ -215,6 +218,8 @@ export const Usuarios: CollectionConfig = {
       filterOptions: perfilesDelTipo,
       validate: (valor, opciones) => relationship(valor, { ...opciones, ...existenLosIds }),
       access: QUIEN_ASIGNA_PERFILES,
+      // Sin «Sin título - ID: n» para quien no puede leer alguno de los perfiles (es solo presentación).
+      admin: { components: { Field: RELACION_LEGIBLE } },
     },
     {
       name: "alcance",
@@ -236,6 +241,7 @@ export const Usuarios: CollectionConfig = {
       hasMany: true,
       admin: {
         condition: (data) => (data as { alcance?: unknown } | undefined)?.alcance === "asignadas",
+        components: { Field: RELACION_LEGIBLE },
       },
       // Como en `perfiles`: el panel ofrece las del alcance de quien edita, y lo que se acepta lo
       // deciden los hooks (`repartirSoloLoQueCabe`: nadie da una clienta que no tiene).

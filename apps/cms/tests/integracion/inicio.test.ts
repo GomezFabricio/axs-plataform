@@ -17,6 +17,7 @@ import {
   crearDuena,
   crearPerfil,
   crearPersona,
+  marcarParaCambiarLaClave,
   obtenerPayloadDeTest,
   peticionDe,
 } from "../soporte/fabricas";
@@ -272,6 +273,19 @@ describe("Inicio", () => {
     const props = { initPageResult: { req }, params: {}, searchParams: {} } as unknown as AdminViewServerProps;
 
     await expect(Inicio(props)).rejects.toThrow(/^redirect:/);
+  });
+
+  it("a quien tiene la marca de la contraseña provisoria la manda a elegir la nueva", async () => {
+    const marcada = await personaDeAxsCon("clientas.ver");
+    await marcarParaCambiarLaClave(marcada);
+
+    await expect(verInicio(marcada)).rejects.toThrow("redirect:/admin/clave-nueva");
+  });
+
+  it("una persona inactiva (sin perfiles) recibe «no encontrada»", async () => {
+    const inactiva = await crearPersona({ tipo: "clienta", clientas: [await crearClienta()] });
+
+    await expect(verInicio(inactiva)).rejects.toThrow("notFound");
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { idDelItemActual, itemsDelMenu, type ContextoDelMenu, type ItemDelMenu } from "@/panel/menu";
+import { altoDeLaBarraDelMenu, altoDeLosDatosDelDocumento, idDelItemActual, itemsDelMenu, type ContextoDelMenu, type ItemDelMenu } from "@/panel/menu";
 import type { Espacio } from "@/panel/eleccionDelEspacio";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import type { Persona, PerfilDePersona, TipoDePersona } from "@/permisos/tipos";
@@ -224,5 +224,34 @@ describe("idDelItemActual", () => {
   it("una página asociada no marca un ítem que la persona no tiene", () => {
     const sinArchivos = itemsDelMenu(deClienta(["personas.ver"]), CONTEXTO_DE_CLIENTA);
     expect(idDelItemActual(sinArchivos, "/admin/collections/medios/5")).toBeNull();
+  });
+});
+
+/**
+ * En el celular, la barra de guardar de Payload se pega debajo de la barra del menú. Su alto no es fijo: con
+ * el texto agrandado la barra crece, así que el navegador la mide y deja el valor en `--axs-alto-de-la-barra`.
+ */
+describe("altoDeLaBarraDelMenu", () => {
+  it("suma la línea de 1px de abajo y redondea hacia arriba", () => {
+    expect(altoDeLaBarraDelMenu(56)).toBe("57px");
+    expect(altoDeLaBarraDelMenu(72.4)).toBe("74px");
+  });
+
+  it("con la barra oculta (en la computadora mide 0) no da ningún valor", () => {
+    expect(altoDeLaBarraDelMenu(0)).toBeNull();
+  });
+});
+
+/**
+ * Lo que va arriba de la fila de guardar en el celular («Última modificación», «Creado»): se corre bajo la barra
+ * al pegarse, y su alto real (cambia con el texto, y en un global puede estar vacía) queda en una variable.
+ */
+describe("altoDeLosDatosDelDocumento", () => {
+  it("redondea hacia abajo: la fila de guardar nunca queda debajo de la barra", () => {
+    expect(altoDeLosDatosDelDocumento(55.6)).toBe("55px");
+  });
+
+  it("sin la fila (una vista sin documento) no da ningún valor", () => {
+    expect(altoDeLosDatosDelDocumento(0)).toBeNull();
   });
 });

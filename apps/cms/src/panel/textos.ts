@@ -192,6 +192,17 @@ export const TEXTOS_DEL_PANEL = {
     persona: {
       vos: "(vos)",
     },
+    /**
+     * «Qué puede hacer» y «Clientas» en la ficha de una persona, cuando quien mira no puede leer alguno de esos
+     * perfiles o clientas. `{{cantidad}}` y `{{cosa}}` (perfil, perfiles, clienta, clientas).
+     */
+    relacion: {
+      ocultos: "{{cantidad}} {{cosa}} que no podés ver",
+      /** Une los nombres que se ven con los que no. */
+      y: "y",
+      perfil: { singular: "perfil", plural: "perfiles" },
+      clienta: { singular: "clienta", plural: "clientas" },
+    },
     /** El bloque «Acceso» de la ficha de una persona: cambiar su contraseña o restablecérsela. */
     acceso: {
       titulo: "Acceso",
