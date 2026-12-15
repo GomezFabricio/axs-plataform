@@ -1184,3 +1184,16 @@ de ellas renombra una columna vieja en una nueva.
 - **Tests:** el de qué puede cada persona migrada se llama ahora por lo que comprueba (la editora de
   antes recibe las 17 claves de la Dueña, más de lo que tenía en los papeles); y el espía del aviso en
   `revertir la contracción rearma...` se restaura en un `finally`.
+
+## Tras la revisión final de la rama (2026-12-14)
+
+- **Regla 3 al ampliar el alcance o sumar clientas.** Hasta acá `repartirSoloLoQueCabe` llamaba a
+  `puedeRepartir` solo cuando cambiaban los perfiles: con `personas.editar` y alcance `todas`, quien no
+  es dueño le subía el alcance a `todas` a alguien con un perfil de plataforma reservado (que con
+  `asignadas` no vale) o le sumaba una clienta a una Dueña, y así repartía reservados sin ser dueño.
+  Ahora, cuando una edición pasa el alcance de `asignadas` a `todas` o le suma clientas a la persona,
+  cada perfil que conserva pasa por `puedeRepartir` con sus clientas de antes y de después juntas, y el
+  rechazo es el mismo que al dar un perfil con reservados ("Solo un dueño puede dar o quitar un perfil
+  con permisos reservados: «<nombre>»."). Por qué: el permiso reservado se reparte igual por esa vía, y
+  la regla 3 dice que solo lo reparte un dueño. Las comprobaciones que ya estaban (alcance y clientas
+  fuera de los propios) se miran antes y conservan su mensaje.

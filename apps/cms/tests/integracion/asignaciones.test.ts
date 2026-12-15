@@ -352,6 +352,57 @@ describe("regla 3: alcance y clientas", () => {
     expect(accesoDe(await guardada(editora)).clientas).toEqual([clienta.id]);
   });
 
+  /** Quien edita personas y tiene alcance todas, sin ser dueño: pasa cada comprobación salvo la regla 3. */
+  async function editorDePersonasDeAxs(): Promise<UsuarioDeTest> {
+    const perfil = await crearPerfil({ tipo: "axs", permisos: ["personas.editar"] });
+    return crearPersona({ tipo: "axs", alcance: "todas", perfiles: [perfil] });
+  }
+
+  it("quien no es dueño no le da alcance todas a quien tiene un perfil con reservados", async () => {
+    const actor = await editorDePersonasDeAxs();
+    // Con alcance asignadas, el permiso reservado de plataforma del perfil no vale; con todas, sí.
+    const reservado = await crearPerfil({ tipo: "axs", permisos: ["perfiles.crear"] });
+    const objetivo = await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [await clientaConLugar()], perfiles: [reservado] });
+    const antes = accesoDe(await guardada(objetivo));
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${objetivo.id}`, { como: actor, json: { alcance: "todas" } });
+
+    expect(respuesta.status).toBe(403);
+    expect(await mensajesDe(respuesta)).toContain(mensajeDelReparto(reservado));
+    expect(accesoDe(await guardada(objetivo))).toEqual(antes);
+  });
+
+  it("quien no es dueño no le suma una clienta a una Dueña", async () => {
+    const actor = await editorDePersonasDeAxs();
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const otra = await clientaConLugar();
+    const antes = accesoDe(await guardada(duena));
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${duena.id}`, { como: actor, json: { clientas: [clienta.id, otra.id] } });
+
+    expect(respuesta.status).toBe(403);
+    expect(await mensajesDe(respuesta)).toContain(mensajeDelReparto(await perfilDuena()));
+    expect(accesoDe(await guardada(duena))).toEqual(antes);
+  });
+
+  it("el Dueño de Axs sí le da alcance todas a quien tiene un perfil con reservados, y le suma una clienta a una Dueña", async () => {
+    const dueno = await crearAdministradorAxs();
+    const reservado = await crearPerfil({ tipo: "axs", permisos: ["perfiles.crear"] });
+    const objetivo = await crearPersona({ tipo: "axs", alcance: "asignadas", clientas: [await clientaConLugar()], perfiles: [reservado] });
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const otra = await clientaConLugar();
+
+    const alcance = await pedir("PATCH", `/api/usuarios/${objetivo.id}`, { como: dueno, json: { alcance: "todas" } });
+    const clientas = await pedir("PATCH", `/api/usuarios/${duena.id}`, { como: dueno, json: { clientas: [clienta.id, otra.id] } });
+
+    expect(alcance.status).toBe(200);
+    expect(clientas.status).toBe(200);
+    expect((await guardada(objetivo)).alcance).toBe("todas");
+    expect(accesoDe(await guardada(duena)).clientas.sort()).toEqual([clienta.id, otra.id].sort());
+  });
+
   it("quitarle perfiles normales o clientas a quien se administra está permitido", async () => {
     const [una, otra] = [await clientaConLugar(), await clientaConLugar()];
     const duena = await crearPersona({ tipo: "clienta", clientas: [una, otra], perfiles: [await perfilDuena()] });

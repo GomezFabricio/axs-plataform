@@ -417,7 +417,8 @@ export const validarCombinacion: CollectionBeforeChangeHook = async ({ data, ope
  * Regla 3 para personas (DP16, DP17), solo si cambian los perfiles, el alcance o las clientas (al
  * crear, contra nada). Un perfil normal lo da o lo quita cualquiera con `personas.asignarPerfiles`
  * que cubra a la persona, aunque no tenga sus permisos; uno con reservados, solo un dueño
- * (`puedeRepartir`, con las clientas de la persona antes y después, juntas). Nadie da un alcance
+ * (`puedeRepartir`, con las clientas de la persona antes y después, juntas). Ampliarle el alcance a
+ * `todas` o sumarle una clienta juzga igual cada perfil que conserva. Nadie da un alcance
  * `todas` sin tenerlo, ni una clienta fuera de las suyas. No compara los permisos del perfil con los
  * de quien opera. El permiso se exige acá (`exigir`) para que valga también con `overrideAccess`, que
  * saltea el acceso de campo.
@@ -434,13 +435,13 @@ export const repartirSoloLoQueCabe: CollectionBeforeChangeHook = async ({ data, 
   const despues = conElCambio(antes, data);
   const clientasDeAntes = idsDeRelaciones(antes["clientas"]);
   const clientasDeDespues = idsDeRelaciones(despues["clientas"]);
+  const clientas = [...new Set([...clientasDeAntes, ...clientasDeDespues])];
+  const previos = idsDeRelaciones(antes["perfiles"]);
+  const nuevos = idsDeRelaciones(despues["perfiles"]);
 
   if (cambia("perfiles", antes, data)) {
     await exigir(req, "personas.asignarPerfiles");
-    const previos = idsDeRelaciones(antes["perfiles"]);
-    const nuevos = idsDeRelaciones(despues["perfiles"]);
     const tocados = [...nuevos.filter((id) => !previos.includes(id)), ...previos.filter((id) => !nuevos.includes(id))];
-    const clientas = [...new Set([...clientasDeAntes, ...clientasDeDespues])];
     const guardados = await perfilesGuardados(req, tocados);
     // Quien es de una clienta solo ve los perfiles de tipo clienta (DP5): uno de Axs le responde lo
     // mismo que uno que no existe, así ninguna respuesta le dice qué perfiles de Axs hay.
@@ -461,6 +462,18 @@ export const repartirSoloLoQueCabe: CollectionBeforeChangeHook = async ({ data, 
   const sumadas = clientasDeDespues.filter((id) => !clientasDeAntes.includes(id));
   if (sumadas.length > 0 && !cubreClientas(actor, "asignadas", sumadas)) {
     throw new PermisoDenegado("Nadie da una clienta que no tiene.");
+  }
+  // Ampliar el alcance o sumar una clienta también reparte lo que dan los perfiles que la persona
+  // conserva: un permiso reservado de plataforma empieza a valer con `todas`, y una Dueña pasa a ser
+  // Dueña de la clienta nueva. Por eso esos perfiles pasan por la misma regla que los que se dan.
+  const amplia = (despues["alcance"] === "todas" && antes["alcance"] !== "todas") || sumadas.length > 0;
+  if (amplia) {
+    const conservados = nuevos.filter((id) => previos.includes(id));
+    for (const { nombre, perfil } of await perfilesGuardados(req, conservados)) {
+      if (!puedeRepartir(actor, perfil, clientas)) {
+        throw new PermisoDenegado(`Solo un dueño puede dar o quitar un perfil con permisos reservados: «${nombre}».`);
+      }
+    }
   }
   // R1 también al editar (decidido tras la revisión de la tarea 7): quien tiene una lista de
   // clientas no deja a una persona sin ninguna. Sacar a alguien de la clienta propia es borrarlo.
