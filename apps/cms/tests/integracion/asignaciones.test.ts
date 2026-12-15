@@ -2,10 +2,17 @@ import { Forbidden, ValidationError, createLocalReq } from "payload";
 import type { CollectionAfterReadHook, FilterOptionsProps, Payload, PayloadRequest, RelationshipField, Where } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Usuarios } from "@/collections/Usuarios";
-import { comprobarAlTerminarLaOperacion, noDejarSinDuenos } from "@/collections/reglasDePersonas";
+import { conElCambio } from "@/collections/consultasDePersonas";
+import {
+  comprobarAlTerminarLaOperacion,
+  noDejarSinDuenos,
+  repartirSoloLoQueCabe,
+  validarCombinacion,
+} from "@/collections/reglasDePersonas";
 import type { Clienta, Perfil, Usuario } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { ReglaIncumplida } from "@/permisos/errores";
+import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import {
   accesoDe,
   crearAdministradorAxs,
@@ -403,6 +410,23 @@ describe("regla 3: alcance y clientas", () => {
     expect(accesoDe(await guardada(duena)).clientas.sort()).toEqual([clienta.id, otra.id].sort());
   });
 
+  it("al quitarle un perfil con reservados, la dueña mira las clientas de antes y de después juntas: el hook solo, llamado directo", async () => {
+    // Por la API lo frena antes `administrarSoloAQuienCabe` (la persona tiene una clienta ajena); la
+    // regla 3 tiene su propia barrera, y esta prueba la mira sola.
+    const [clienta, ajena] = [await clientaConLugar(), await clientaConLugar()];
+    const duena = await crearDuena(clienta);
+    const reservado = await perfilReservadoDeClienta();
+    const req = await createLocalReq({ user: comoUsuario(duena) }, payload);
+    const repartir = repartirSoloLoQueCabe as (args: Record<string, unknown>) => Promise<unknown>;
+    const originalDoc = { id: 999_998, tipo: "clienta", alcance: "asignadas", clientas: [clienta.id, ajena.id], perfiles: [reservado.id] };
+
+    await debeRechazar(
+      repartir({ data: { perfiles: [], clientas: [clienta.id] }, operation: "update", originalDoc, req }),
+      Forbidden,
+      mensajeDelReparto(reservado),
+    );
+  });
+
   it("quitarle perfiles normales o clientas a quien se administra está permitido", async () => {
     const [una, otra] = [await clientaConLugar(), await clientaConLugar()];
     const duena = await crearPersona({ tipo: "clienta", clientas: [una, otra], perfiles: [await perfilDuena()] });
@@ -616,6 +640,20 @@ describe("el tipo de una persona no cambia (DP7)", () => {
   });
 });
 
+describe("lo guardado con el cambio encima", () => {
+  it("lo que el cambio trae como undefined no pisa lo guardado; un null, sí", () => {
+    const guardado = { tipo: "clienta", alcance: "asignadas", perfiles: [1, 2], clientas: [3] };
+
+    expect(conElCambio(guardado, { perfiles: undefined, clientas: null, email: "nuevo@prueba.test" })).toEqual({
+      tipo: "clienta",
+      alcance: "asignadas",
+      perfiles: [1, 2],
+      clientas: null,
+      email: "nuevo@prueba.test",
+    });
+  });
+});
+
 describe("lo pendiente de cada operación", () => {
   it("una operación que cambia y no tiene lo suyo abierto se rechaza entera", async () => {
     const dueno = await crearAdministradorAxs();
@@ -674,6 +712,21 @@ describe("combinaciones válidas (sección 5)", () => {
       }),
     ]);
     expect(accesoDe(await guardada(deAxs)).perfiles).toEqual([]);
+  });
+
+  it("un perfil de tipo clienta con la clave del dueño de Axs no exige alcance todas: el hook solo", async () => {
+    // La clave es única y la tiene el perfil dueño de Axs, así que la base no guarda un perfil así: la
+    // consulta de perfiles devuelve uno armado a mano. Solo cuenta como dueño de Axs uno de tipo axs.
+    const armado = { id: 999_997, nombre: "Con la clave ajena", tipo: "clienta", clave: CLAVE_DUENO_AXS, permisos: [] };
+    const req = {
+      payload: { find: async () => ({ docs: [armado] }) },
+      user: ACTOR_DE_SISTEMA,
+      t: (clave: string) => clave,
+    } as unknown as PayloadRequest;
+    const validar = validarCombinacion as (args: Record<string, unknown>) => Promise<unknown>;
+    const data = { tipo: "clienta", alcance: "asignadas", perfiles: [armado.id], clientas: [1] };
+
+    await expect(validar({ data, operation: "create", req })).resolves.toEqual(data);
   });
 
   it("las opciones de perfiles son las del tipo de la persona", async () => {
@@ -1022,5 +1075,52 @@ describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
     );
     expect(await existe(una)).toBe(true);
     expect(accesoDe(await guardada(otra)).perfiles).toEqual([(await perfilDuena()).id]);
+  });
+
+  it("el actor de sistema sí hace una edición de varias personas sin transacción", async () => {
+    const persona = await deLaClienta(await clientaConLugar());
+    const correo = correoNuevo();
+
+    await payload.update({
+      collection: "usuarios",
+      where: { id: { in: [persona.id] } },
+      data: { email: correo },
+      disableTransaction: true,
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+
+    expect((await guardada(persona)).email).toBe(correo);
+  });
+
+  it("una clienta que ya no existe no frena el cambio de quien era su Dueña: el hook solo, llamado directo", async () => {
+    // Las filas de una clienta borrada se van solas de `usuarios_rels`: lo guardado no la nombra. El
+    // hook recibe acá un documento que todavía la nombra.
+    const dueno = await crearAdministradorAxs();
+    const req = await createLocalReq({ user: comoUsuario(dueno) }, payload);
+    const cambio = noDejarSinDuenos.cambio as (args: Record<string, unknown>) => Promise<unknown>;
+    const originalDoc = { id: 999_996, tipo: "clienta", alcance: "asignadas", perfiles: [(await perfilDuena()).id], clientas: [999_995] };
+    const data = { clientas: [] };
+
+    await expect(cambio({ data, operation: "update", originalDoc, req })).resolves.toEqual(data);
+  });
+
+  it("sin el perfil Dueña en la base (una de push sin adoptar), la regla no rechaza ni se rompe: el hook solo", async () => {
+    // La base de los tests tiene el perfil: la consulta de perfiles no devuelve ninguno, y la de
+    // clientas, la clienta. La persona trae su perfil poblado, como lo guardaría una base vieja.
+    const clienta = await clientaConLugar();
+    const req = {
+      payload: {
+        find: async ({ collection }: { collection: string }) => ({ docs: collection === "clientas" ? [clienta] : [] }),
+        count: async () => ({ totalDocs: 0 }),
+      },
+      user: { id: 999_993, collection: "usuarios" },
+    } as unknown as PayloadRequest;
+    const cambio = noDejarSinDuenos.cambio as (args: Record<string, unknown>) => Promise<unknown>;
+    const perfilDuenaArmado = { id: 999_992, tipo: "clienta", clave: CLAVE_DUENA_CLIENTA, permisos: [] };
+    const originalDoc = { id: 999_991, tipo: "clienta", alcance: "asignadas", perfiles: [perfilDuenaArmado], clientas: [clienta.id] };
+    const data = { clientas: [] };
+
+    await expect(cambio({ data, operation: "update", originalDoc, req })).resolves.toEqual(data);
   });
 });

@@ -112,6 +112,12 @@ async function erroresDeCampo(respuesta: Response): Promise<Array<{ path?: strin
   return (cuerpo.errors ?? []).flatMap((error) => error.data?.errors ?? []);
 }
 
+/** Los mensajes de una respuesta de error de Payload. */
+async function mensajesDe(respuesta: Response): Promise<string[]> {
+  const cuerpo = (await respuesta.json()) as { errors?: Array<{ message?: string }> };
+  return (cuerpo.errors ?? []).map((error) => error.message ?? "");
+}
+
 /** Una clienta con lugar para varias personas, su dueña y una editora. */
 async function clientaConDuenaYEditora(): Promise<{ clienta: Clienta; duena: UsuarioDeTest; editora: UsuarioDeTest }> {
   const clienta = await crearClienta({ maximoDePersonas: 5 });
@@ -197,6 +203,24 @@ describe("la propia cuenta", () => {
 });
 
 describe("nadie se cambia su propio acceso (DP17)", () => {
+  it("mandar sus mismos perfiles en otro orden no es cambiarlos: cambia su correo igual", async () => {
+    const clienta = await crearClienta();
+    const [una, otra] = [await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] }), await crearPerfil({ tipo: "clienta", permisos: ["videos.ver"] })];
+    const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [una, otra] });
+    const correo = correoNuevo();
+
+    await payload.update({
+      collection: "usuarios",
+      id: persona.id,
+      data: { email: correo, perfiles: [otra.id, una.id] },
+      ...sinReglas(persona),
+    });
+
+    const despues = await guardada(persona);
+    expect(despues.email).toBe(correo);
+    expect(accesoDe(despues).perfiles.sort((a, b) => a - b)).toEqual([una.id, otra.id].sort((a, b) => a - b));
+  });
+
   it("con la API local sin reglas, nadie cambia sus propios perfiles, alcance, clientas ni tipo", async () => {
     const { clienta, duena } = await clientaConDuenaYEditora();
     const otra = await crearClienta();
@@ -377,6 +401,104 @@ describe("nadie administra a quien puede más que él (regla 7)", () => {
       ).rejects.toBeInstanceOf(Forbidden);
       expect(accesoDe(await guardada(editora)), campo).toEqual(antes);
     }
+  });
+});
+
+/**
+ * Un cambio mixto toca a la vez lo que se reparte (perfiles, alcance, clientas) y otra cosa (el
+ * correo, la clave): no alcanza con cubrir a la persona, hay que poder administrarla antes y después
+ * del cambio (regla 7, DP17). Quien opera es de Axs con una clienta, y puede editar personas y
+ * asignar perfiles; no tiene `fotos.ver`.
+ */
+describe("un cambio mixto se juzga como cualquier cambio que no es solo de asignación", () => {
+  const MENSAJE = "No se puede modificar a una persona con más acceso.";
+
+  async function escena(permisosDelObjetivo: ClavePermiso[]) {
+    const clienta = await crearClienta({ maximoDePersonas: 5 });
+    const actor = await crearPersona({
+      tipo: "axs",
+      alcance: "asignadas",
+      clientas: [clienta],
+      perfiles: [await crearPerfil({ tipo: "axs", permisos: ["personas.editar", "personas.asignarPerfiles"] })],
+    });
+    const objetivo = await crearPersona({
+      tipo: "clienta",
+      clientas: [clienta],
+      perfiles: permisosDelObjetivo.length > 0 ? [await crearPerfil({ tipo: "clienta", permisos: permisosDelObjetivo })] : [],
+    });
+    const conFotos = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+    const deVer = await crearPerfil({ tipo: "clienta", permisos: ["personas.ver"] });
+    return { actor, objetivo, conFotos, deVer, antes: await guardada(objetivo) };
+  }
+
+  async function rechazadoSinCambios(respuesta: Response, objetivo: UsuarioDeTest, antes: Usuario): Promise<void> {
+    expect(respuesta.status).toBe(403);
+    expect(await mensajesDe(respuesta)).toContain(MENSAJE);
+    const despues = await guardada(objetivo);
+    expect(despues.email).toBe(antes.email);
+    expect(accesoDe(despues)).toEqual(accesoDe(antes));
+  }
+
+  it("cambiarle el correo y los perfiles a quien tiene más permisos da Forbidden y no cambia nada", async () => {
+    const { actor, objetivo, deVer, antes } = await escena(["fotos.ver"]);
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${objetivo.id}`, {
+      como: actor,
+      json: { email: correoNuevo(), perfiles: [...accesoDe(antes).perfiles, deVer.id] },
+    });
+
+    await rechazadoSinCambios(respuesta, objetivo, antes);
+  });
+
+  it("tampoco si el cambio le quita lo que tiene de más: se mira también cómo estaba", async () => {
+    const { actor, objetivo, antes } = await escena(["fotos.ver"]);
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${objetivo.id}`, {
+      como: actor,
+      json: { email: correoNuevo(), perfiles: [] },
+    });
+
+    await rechazadoSinCambios(respuesta, objetivo, antes);
+  });
+
+  it("tampoco si el cambio le da más permisos de los propios: se mira también cómo queda", async () => {
+    const { actor, objetivo, conFotos, antes } = await escena(["personas.ver"]);
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${objetivo.id}`, {
+      como: actor,
+      json: { email: correoNuevo(), perfiles: [conFotos.id] },
+    });
+
+    await rechazadoSinCambios(respuesta, objetivo, antes);
+  });
+
+  it("sobre quien administra antes y después, el cambio mixto se hace", async () => {
+    const { actor, objetivo, deVer } = await escena([]);
+    const correo = correoNuevo();
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${objetivo.id}`, {
+      como: actor,
+      json: { email: correo, perfiles: [deVer.id] },
+    });
+
+    expect(respuesta.status).toBe(200);
+    const despues = await guardada(objetivo);
+    expect(despues.email).toBe(correo);
+    expect(accesoDe(despues).perfiles).toEqual([deVer.id]);
+  });
+
+  it("lo que Payload pone solo (createdAt, updatedAt) no vuelve mixto un cambio de perfiles", async () => {
+    // Cubre a la persona pero no la administra (tiene fotos.ver): un cambio solo de perfiles pasa.
+    const { actor, objetivo, deVer, antes } = await escena(["fotos.ver"]);
+    const perfiles = [...accesoDe(antes).perfiles, deVer.id].sort((a, b) => a - b);
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${objetivo.id}`, {
+      como: actor,
+      json: { perfiles, createdAt: "2020-01-01T00:00:00.000Z", updatedAt: "2020-01-01T00:00:00.000Z" },
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(accesoDe(await guardada(objetivo)).perfiles.sort((a, b) => a - b)).toEqual(perfiles);
   });
 });
 
