@@ -204,9 +204,10 @@ function anotarPerdidas(operacion: Operacion, perdidas: Perdidas): void {
  * Regla 4, después del cambio o del borrado (R9): anota lo que cada documento dejó de ser, mirando
  * el documento de antes y el de después, para que `comprobarAlTerminarLaOperacion` vuelva a contar
  * cuando pasaron todos. En el borrado, `noDejarSinDuenos.borrado` ya lo anotó antes de borrar (por si
- * este hook no llega a correr); volver a anotarlo acá no cambia nada. No cuenta acá: en Payload 3.93.0 un error de `afterChange` o `afterDelete` en
- * un lote se junta en `errors` y no revierte la transacción (update.js:288-298, delete.js:222-232);
- * solo la revierte un error de `afterOperation`. Actor de sistema exento.
+ * este hook no llega a correr); volver a anotarlo acá no cambia nada. No cuenta acá: en Payload
+ * 3.93.0 un error de `afterChange` o `afterDelete` en un lote se junta en `errors` y no revierte la
+ * transacción (update.js:288-298, delete.js:222-232); solo la revierte un error de `afterOperation`.
+ * Actor de sistema exento.
  */
 export const comprobarDuenosDespues: { cambio: CollectionAfterChangeHook; borrado: CollectionAfterDeleteHook } = {
   cambio: async ({ doc, operation, previousDoc, req }) => {

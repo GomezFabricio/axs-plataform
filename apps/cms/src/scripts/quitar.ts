@@ -68,8 +68,9 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *    Si en cambio dice "Esta base la manejan las migraciones" o "Esta base no tiene la tabla
  *    payload_migrations", parar: esta no es la base de `push`. Si dice "No queda nada del modelo
  *    anterior en esta base", el paso 3 ya se hizo: seguir con el 4. Si las líneas de las personas no
- *    aparecen y "Se quitaría" nombra solo las dos tablas "payload_locked_documents", el modelo anterior
- *    ya se había quitado con una versión anterior de este comando: falta quitar esas tablas, con el paso 3.
+ *    aparecen y "Se quitaría" nombra solo las dos tablas "payload_locked_documents", el modelo
+ *    anterior ya se había quitado con una versión anterior de este comando: falta quitar esas tablas,
+ *    con el paso 3.
  *
  * 3. Quitarlo:
  *
@@ -97,9 +98,9 @@ import { quitarModeloAnterior } from "./quitarModeloAnterior.js";
  *    La última línea depende de quién más hay en la base. Si usted es la única persona, dice
  *    "Personas sin perfiles: ninguna.". Si hay otras (en la base local, por ejemplo, la editora de
  *    Sabrina), las nombra a todas, cada una por su correo: "Personas sin perfiles: <correo>, <correo>.".
- *    Eso también está bien, y no se arregla con este comando: esas personas no pueden hacer nada hasta que
- *    usted, ya como dueño, le asigne desde el panel a cada una su clienta y un perfil. Las dos cosas: el
- *    paso 3 quitó también su clienta (la columna "clienta_id"), sin pasarla al modelo nuevo.
+ *    Eso también está bien, y no se arregla con este comando: esas personas no pueden hacer nada hasta
+ *    que usted, ya como dueño, le asigne desde el panel a cada una su clienta y un perfil. Las dos
+ *    cosas: el paso 3 quitó también su clienta (la columna "clienta_id"), sin pasarla al modelo nuevo.
  *    La primera línea (la que avisa de Ctrl+C) y el WARN del correo son normales. Si "Perfiles
  *    creados" dice otra cosa ("ninguno", o menos nombres), también está bien: esos perfiles ya
  *    existían. Si "Antes:" muestra a alguien que no es usted (otro correo, o perfiles y clientas que

@@ -18,7 +18,8 @@ import { leerManejoDeLaBase } from "./manejoDeLaBase.js";
  * (ahí lo hace la migración) y en una sin `payload_migrations`, donde no se sabe. Todo va en una sola
  * transacción, con la tabla `usuarios` bloqueada: primero lee a las personas con su rol y su clienta
  * (solo si queda algo de `rol` o `clienta`), después quita, y si algo falla no queda nada a medias.
- * Sin `confirmar` hace las mismas lecturas, no quita nada y deshace la transacción. Correrlo otra vez no encuentra nada que quitar.
+ * Sin `confirmar` hace las mismas lecturas, no quita nada y deshace la transacción. Correrlo otra vez
+ * no encuentra nada que quitar.
  *
  * No escribe en el registro de cambios: cambia columnas en SQL, como una migración.
  */
