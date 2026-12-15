@@ -284,8 +284,6 @@ repite (está en el registro de ejecución).
   contrario: si `PAYLOAD_SERVER_URL` no es el origen público del panel, todo pedido con cookie del panel (guardar la
   preferencia del espacio y del menú, restablecer, `clave-nueva`) pierde la sesión. Ver los pasos de despliegue.
 - Carrera entre `clave-nueva` y un restablecimiento simultáneo; impacto bajo.
-- El comentario de `plazoDeLaProvisoria` dice que un valor que no es número da 1; `undefined` termina en una
-  fecha inválida y un 500 (no llega: el parámetro siempre tiene valor).
 - El hook de D12 escribe los tres campos vacíos aunque la persona no estuviera marcada (sin efecto).
 - Ante un error, el comando del dueño muestra solo el mensaje, sin la pila.
 - Validador de entero repetido entre `horasDeClaveProvisoria` y `maximoDePersonas`.
