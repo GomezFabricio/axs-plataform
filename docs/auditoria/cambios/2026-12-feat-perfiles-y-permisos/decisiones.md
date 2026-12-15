@@ -1256,3 +1256,17 @@ de ellas renombra una columna vieja en una nueva.
   y recién después esperaba el mensaje: según el orden de las promesas, Vitest veía el rechazo del hook
   sin atender y la corrida terminaba con "Errors 1 error" aunque todos los tests pasaran. Pasó una vez en
   la corrida completa de esta tanda. El test arma ahora el mensaje antes de llamar al hook.
+- **Las 33 reglas reales sin test de la rotura de reglas** (`mutacion-report.md`, clase G) tienen ahora un
+  test cada una, visto fallar con la regla rota a mano y pasar con la regla en su lugar. Ninguna
+  escondía un error del código: todas hacían lo que decían. La más grave, el cambio mixto (correo y
+  perfiles a la vez sobre alguien con más permisos), da Forbidden "No se puede modificar a una persona
+  con más acceso." sin cambiar nada, y las dos mitades de `puedeAdministrar` (antes y después del
+  cambio) quedaron fijadas cada una sola. Cuatro barreras no se alcanzan por la API y se prueban
+  llamando al hook directo, como ya se hacía con la regla 4 al borrar: la unión de las clientas de antes
+  y de después en la regla 3 (por la API la frena antes `administrarSoloAQuienCabe`), una clienta que ya
+  no existe en el bucle de las Dueñas, y `rechazarLoteSinTransaccion` ante una operación que no es
+  edición ni borrado (Payload 3.93.0 no deja pedir lecturas sin transacción por la API local). Dos
+  necesitan además una consulta armada en el test, porque la base no guarda esa forma y los datos
+  compartidos no se tocan: un perfil de tipo clienta con la clave del dueño de Axs (la clave es única) y
+  una base sin el perfil Dueña. Las 20 "cubiertas por otra barrera" y las 42 "redundantes o
+  inalcanzables" quedan como estaban.

@@ -171,6 +171,40 @@ describe("adoptarPermisos", () => {
     ]);
   });
 
+  it("a quien no es Dueña no le avisa que su clienta queda sin Dueña", async () => {
+    const clienta = await crearClienta();
+    const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilEditora()] });
+    const avisos = vi.spyOn(payload.logger, "warn").mockImplementation(() => undefined);
+    let mensajes: unknown[];
+    try {
+      await adoptarPermisos(payload, persona.email);
+    } finally {
+      mensajes = avisos.mock.calls.map(([mensaje]) => mensaje);
+      avisos.mockRestore();
+    }
+
+    expect(accesoDe(await recargar(persona))).toEqual(expect.objectContaining({ tipo: "axs", alcance: "todas" }));
+    expect(mensajes).toEqual([]);
+  });
+
+  it("a quien ya tiene el perfil dueño de Axs pero quedó guardado con alcance asignadas o de tipo clienta, lo repara", async () => {
+    // Formas que las reglas no dejan guardar: se escriben sin hooks, como una base vieja o tocada a mano.
+    const dueno = await perfilDuenoDeAxs();
+    const conAsignadas = await crearAdministradorAxs();
+    const deClienta = await crearAdministradorAxs();
+    await payload.db.updateOne({ collection: "usuarios", id: conAsignadas.id, data: { alcance: "asignadas" }, returning: false });
+    await payload.db.updateOne({ collection: "usuarios", id: deClienta.id, data: { tipo: "clienta" }, returning: false });
+    expect(accesoDe(await recargar(conAsignadas)).alcance).toBe("asignadas");
+    expect(accesoDe(await recargar(deClienta)).tipo).toBe("clienta");
+
+    await adoptarPermisos(payload, conAsignadas.email);
+    await adoptarPermisos(payload, deClienta.email);
+
+    const reparado = { tipo: "axs", alcance: "todas", perfiles: [dueno.id] };
+    expect(accesoDe(await recargar(conAsignadas))).toEqual(expect.objectContaining(reparado));
+    expect(accesoDe(await recargar(deClienta))).toEqual(expect.objectContaining(reparado));
+  });
+
   it("informa a las personas que quedan sin perfiles", async () => {
     const clienta = await crearClienta({ maximoDePersonas: 2 });
     const primera = await crearPersona({ tipo: "clienta", clientas: [clienta] });
@@ -375,6 +409,36 @@ describe("el comando permisos:adoptar", () => {
     expect(salida).toContain(`La clienta ${clienta.nombre} queda sin ninguna persona con el perfil`);
   }, 120_000);
 
+  it("también entiende --dueno=<correo>", async () => {
+    const persona = await crearPersona({ tipo: "clienta", clientas: [await crearClienta()] });
+
+    const { codigo, salida } = await comando(["--", `--dueno=${persona.email}`]);
+
+    expect(codigo).toBe(0);
+    expect(salida).toContain(`Dueño: ${persona.email}.`);
+    expect(accesoDe(await recargar(persona))).toEqual(expect.objectContaining({ tipo: "axs", alcance: "todas" }));
+  }, 120_000);
+
+  it("con --dueno seguido de otra opción dice qué falta y sale con 1", async () => {
+    const { codigo, salida } = await comando(["--", "--dueno", "--confirmar"]);
+
+    expect({ codigo, salida }).toEqual({ codigo: 1, salida: expect.stringContaining("Falta --dueno <correo>.") });
+    expect(salida).not.toContain("No hay ninguna persona");
+  }, 120_000);
+
+  it("sin DATABASE_URI dice qué falta y sale con 1, sin tocar ninguna base", async () => {
+    const persona = await crearPersona({ tipo: "clienta", clientas: [await crearClienta()] });
+
+    // Vacía y no ausente: lo que va en la línea de comando gana sobre el `.env` de `apps/cms`.
+    const { codigo, salida } = await comando(["--", "--dueno", persona.email], { DATABASE_URI: "" });
+
+    expect({ codigo, salida }).toEqual({
+      codigo: 1,
+      salida: expect.stringContaining("Falta DATABASE_URI: la base en la que se da el perfil."),
+    });
+    expect(accesoDe(await recargar(persona)).tipo).toBe("clienta");
+  }, 120_000);
+
   it("sin --dueno dice qué falta y sale con 1", async () => {
     const { codigo, salida } = await comando([]);
 
@@ -472,6 +536,21 @@ describe("el comando permisos:adoptar", () => {
       expect(await filasDev(base)).toBe(0);
       expect(await tipoDe(base, correo)).toBe("clienta");
     }, 120_000);
+
+    it("la base con payload_migrations vacía, con NODE_ENV=production o test, se adopta sin la marca de push", async () => {
+      const resultados = [];
+      for (const entornoDeNode of ["production", "test"]) {
+        const correo = `vacia-${entornoDeNode}@manejo.test`;
+        const base = await baseDeHoy("vacía", correo);
+        const { codigo } = await comando(["--", "--dueno", correo], { NODE_ENV: entornoDeNode, DATABASE_URI: base.url });
+        resultados.push({ codigo, tipo: await tipoDe(base, correo), filasDev: await filasDev(base) });
+      }
+
+      expect(resultados).toEqual([
+        { codigo: 0, tipo: "axs", filasDev: 0 },
+        { codigo: 0, tipo: "axs", filasDev: 0 },
+      ]);
+    }, 240_000);
 
     it("una base sin payload_migrations se rechaza, con cualquier NODE_ENV, sin tocarla", async () => {
       const correo = "sin-registro@manejo.test";

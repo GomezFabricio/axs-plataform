@@ -336,6 +336,30 @@ describe("migración de datos de perfiles", () => {
     });
   });
 
+  it("no deja filas de relaciones vacías: ni clientas ni perfiles sin id", async () => {
+    // Payload no muestra una fila con la clienta en null, así que el acceso de arriba no la ve.
+    const { rows } = await payload.db.drizzle.execute(sql`
+      SELECT count(*)::int AS total FROM usuarios_rels
+      WHERE (path = 'clientas' AND clientas_id IS NULL) OR (path = 'perfiles' AND perfiles_id IS NULL)`);
+    expect(Number(rows[0]?.["total"])).toBe(0);
+  });
+
+  it("el nombre de un perfil es único también en la base, y protegido vale false si no se dice", async () => {
+    // Lo que fija la migración por debajo de Payload: el índice único y el valor por defecto.
+    const nombre = `Perfil de la base ${Date.now()}`;
+    const { rows } = await payload.db.drizzle.execute(
+      sql`INSERT INTO perfiles (nombre, tipo) VALUES (${nombre}, 'clienta') RETURNING id, protegido`,
+    );
+    try {
+      expect(rows[0]?.["protegido"]).toBe(false);
+      await expect(
+        payload.db.drizzle.execute(sql`INSERT INTO perfiles (nombre, tipo) VALUES (${nombre}, 'axs')`),
+      ).rejects.toThrow();
+    } finally {
+      await payload.db.drizzle.execute(sql`DELETE FROM perfiles WHERE nombre = ${nombre}`);
+    }
+  });
+
   it("las dos editoras de una misma clienta quedan las dos como dueñas", async () => {
     const duena = await perfilDuena();
     const acceso = await accesoDeCadaPersona();
