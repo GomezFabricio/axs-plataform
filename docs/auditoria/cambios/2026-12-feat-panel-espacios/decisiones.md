@@ -274,3 +274,14 @@ o «Listo» borra la contraseña del estado: no se vuelve a mostrar, como dice e
 la respuesta no se puede cerrar. (6) Se extrae `mensajeDelServidor` de `FormularioClaveNueva` a
 `panel/respuestaDelServidor.ts`, porque el diálogo lo necesita igual. Costo si está mal: `campos/` y
 `restablecer.ts`.
+
+**Agregado el 2026-12-15, ronda 1 de la revisión de la tarea 16.** (1) Escape no se puede frenar siempre: el
+`cancel` de un `<dialog>` solo es cancelable mientras la página conserva una activación de historial, y
+cancelarlo la gasta; con la tercera pulsación el navegador cierra sin preguntar. Cerrar con un pedido en
+camino descartaba una provisoria que el servidor ya había puesto. Ahora, si el diálogo se cierra con un pedido
+en camino, se vuelve a abrir (`accionAlCerrarElDialogo`) y la clave aparece al llegar la respuesta. (2) Soltar
+con «Listo» ya no relee la página (`router.refresh` borraba lo escrito y no guardado en el resto de la ficha):
+`FilaDeRestablecer` actualiza la nota de la provisoria pendiente desde el vencimiento de la respuesta. (3)
+`personaGuardada` vuelve a ser privada de `claves/endpoints.ts`; la ficha usa `puedeRestablecerA(req, id)`,
+que devuelve solo el sí o el no.
+

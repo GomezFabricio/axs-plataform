@@ -1,9 +1,9 @@
 import type { Payload, UIFieldServerProps } from "payload";
 import type { ReactElement, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { AccesoDeLaPersona } from "@/panel/campos/AccesoDeLaPersona";
-import { DialogoRestablecer } from "@/panel/campos/DialogoRestablecer";
+import { FilaDeRestablecer } from "@/panel/campos/FilaDeRestablecer";
 import type { Clienta } from "@/payload-types";
 import {
   crearAdministradorAxs,
@@ -23,8 +23,7 @@ import type { UsuarioDeTest } from "../soporte/fabricas";
  * botón es solo presentación: quien decide es `POST /api/usuarios/:id/clave-provisoria` (tarea 4).
  */
 
-// El diálogo es un componente de cliente: acá solo se mira qué props recibe y qué HTML dibuja.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
+// La fila de restablecer es un componente de cliente: acá solo se mira qué props recibe y qué HTML dibuja.
 
 let payload: Payload;
 let clientaA: Clienta;
@@ -70,17 +69,17 @@ function elementos(nodo: ReactNode): ReactElement<Record<string, unknown>>[] {
   return [elemento as ReactElement<Record<string, unknown>>, ...elementos(elemento.props.children)];
 }
 
-const dialogoDe = (arbol: ReactElement | null): ReactElement<Record<string, unknown>> | undefined =>
-  elementos(arbol).find((elemento) => elemento.type === DialogoRestablecer);
+const filaDeRestablecerDe = (arbol: ReactElement | null): ReactElement<Record<string, unknown>> | undefined =>
+  elementos(arbol).find((elemento) => elemento.type === FilaDeRestablecer);
 
 describe("AccesoDeLaPersona", () => {
   it("la Dueña ve «Restablecer» en la ficha de su Editora, con su nombre y la URL del endpoint", async () => {
     const arbol = await verAcceso(duenaDeA, editoraDeA);
 
-    const dialogo = dialogoDe(arbol);
-    expect(dialogo).toBeDefined();
-    expect(dialogo?.props["nombre"]).toBe("Lucía");
-    expect(dialogo?.props["urlDelEndpoint"]).toBe(`/api/usuarios/${editoraDeA.id}/clave-provisoria`);
+    const fila = filaDeRestablecerDe(arbol);
+    expect(fila).toBeDefined();
+    expect(fila?.props["nombre"]).toBe("Lucía");
+    expect(fila?.props["urlDelEndpoint"]).toBe(`/api/usuarios/${editoraDeA.id}/clave-provisoria`);
     const html = renderToStaticMarkup(arbol);
     expect(html).toContain("Contraseña");
     expect(html).toContain("Si se la olvidó, le generás una provisoria.");
@@ -90,7 +89,7 @@ describe("AccesoDeLaPersona", () => {
   it("sin nombre, el diálogo nombra a la persona por su correo", async () => {
     const arbol = await verAcceso(duenaDeA, editoraDeA, { nombre: "  ", email: "lucia@ejemplo.com" });
 
-    expect(dialogoDe(arbol)?.props["nombre"]).toBe("lucia@ejemplo.com");
+    expect(filaDeRestablecerDe(arbol)?.props["nombre"]).toBe("lucia@ejemplo.com");
   });
 
   it("quien solo tiene `personas.ver` no ve «Restablecer» ni nada de la contraseña de otra persona", async () => {
@@ -102,7 +101,7 @@ describe("AccesoDeLaPersona", () => {
   it("en la ficha propia dice «Cambiar» y lleva a la cuenta, aunque quien mira pueda restablecer a otras", async () => {
     const arbol = await verAcceso(duenaDeA, duenaDeA);
 
-    expect(dialogoDe(arbol)).toBeUndefined();
+    expect(filaDeRestablecerDe(arbol)).toBeUndefined();
     const html = renderToStaticMarkup(arbol);
     expect(html).toContain("La cambiás cuando quieras.");
     expect(html).toContain('href="/admin/account"');
@@ -136,7 +135,7 @@ describe("AccesoDeLaPersona", () => {
   });
 
   it("el Dueño de Axs ve «Restablecer» en la ficha de una persona de cualquier clienta", async () => {
-    expect(dialogoDe(await verAcceso(duenoDeAxs, editoraDeB))).toBeDefined();
+    expect(filaDeRestablecerDe(await verAcceso(duenoDeAxs, editoraDeB))).toBeDefined();
   });
 
   it("en el alta no hay a quién restablecerle nada: no dibuja el bloque", async () => {

@@ -5,7 +5,7 @@ import { exigir } from "../permisos/acceso";
 import { peticionDelSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 import { puede, puedeAdministrar } from "../permisos/motor";
-import { debeCambiarSuClave, personaDe } from "../permisos/persona";
+import { debeCambiarSuClave, personaDe, resolverPersona } from "../permisos/persona";
 import type { Persona } from "../permisos/tipos";
 import { LARGO_MINIMO_DE_CLAVE, aplicarClaveProvisoria, coincideConLaHuella } from "./claveProvisoria";
 import { MENSAJE_PROVISORIA_VENCIDA, provisoriaVencida } from "./reglasDeClaves";
@@ -30,7 +30,7 @@ function idDeLaRuta(valor: unknown): number | undefined {
 }
 
 /** La persona guardada con ese id, leída de la base dentro de la petición; sin fila, ninguna. */
-export async function personaGuardada(req: PayloadRequest, id: number): Promise<Persona | null> {
+async function personaGuardada(req: PayloadRequest, id: number): Promise<Persona | null> {
   const fila = await req.payload.db.findOne<Record<string, unknown> & { id: number }>({
     collection: "usuarios",
     where: { id: { equals: id } },
@@ -46,6 +46,17 @@ export async function personaGuardada(req: PayloadRequest, id: number): Promise<
  */
 export function puedeRestablecer(actor: Persona, objetivo: Persona): boolean {
   return puede(actor, "personas.editar") && objetivo.id !== actor.id && puedeAdministrar(actor, objetivo);
+}
+
+/**
+ * Si la persona de esta petición puede restablecerle la contraseña a la de ese id: lo que decide el
+ * endpoint, para quien dibuja el botón «Restablecer». Devuelve solo el sí o el no: la persona guardada
+ * (una lectura de la base sin reglas de acceso) no sale de este módulo.
+ */
+export async function puedeRestablecerA(req: PayloadRequest, id: number): Promise<boolean> {
+  const actor = await resolverPersona(req);
+  const objetivo = actor ? await personaGuardada(req, id) : null;
+  return actor !== null && objetivo !== null && puedeRestablecer(actor, objetivo);
 }
 
 /**

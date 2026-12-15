@@ -1,8 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import React, { useEffect, useId, useReducer, useRef } from "react";
-import { ESTADO_INICIAL_DEL_DIALOGO, pedirClaveProvisoria, reducirDialogo, textoDeHoras } from "../restablecer";
+import { accionAlCerrarElDialogo, ESTADO_INICIAL_DEL_DIALOGO, pedirClaveProvisoria, reducirDialogo, textoDeHoras } from "../restablecer";
+import type { ClaveProvisoria } from "../restablecer";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.acceso;
@@ -12,6 +12,12 @@ interface Props {
   nombre: string;
   /** `POST /api/usuarios/:id/clave-provisoria`. */
   urlDelEndpoint: string;
+  /**
+   * Se llama cuando el servidor puso una provisoria, con su vencimiento y sin hacer nada más con ella: la
+   * ficha lo usa para decir que hay una pendiente sin releer la página, que borraría lo que se escribió y
+   * todavía no se guardó en el resto del formulario.
+   */
+  alRestablecer?: (provisoria: Pick<ClaveProvisoria, "vence">) => void;
 }
 
 /**
@@ -24,21 +30,22 @@ interface Props {
  *
  * La contraseña solo vive en el estado del diálogo mientras está abierto en su segundo paso: al cerrarlo
  * (Listo, Escape) el estado vuelve al inicial y ya no está en ninguna parte. Nunca va en una URL, en el
- * almacenamiento del navegador ni en la consola. Mientras se pide, no se puede cerrar: la contraseña ya se
- * habría cambiado y nadie la vería.
+ * almacenamiento del navegador ni en la consola. Mientras se pide no se deja cerrar: la contraseña ya se
+ * habría cambiado y nadie la vería. Escape se frena con `cancel`, pero el navegador no siempre lo permite (a
+ * la tercera cierra igual), así que si el diálogo se cierra con un pedido en camino, se vuelve a abrir.
  *
  * Que el botón aparezca lo decide el servidor (`AccesoDeLaPersona`); quien decide si se puede restablecer
  * es el endpoint.
  */
-export function DialogoRestablecer({ nombre, urlDelEndpoint }: Props): React.ReactElement {
-  const router = useRouter();
+export function DialogoRestablecer({ nombre, urlDelEndpoint, alRestablecer }: Props): React.ReactElement {
   const [estado, despachar] = useReducer(reducirDialogo, ESTADO_INICIAL_DEL_DIALOGO);
   const dialogo = useRef<HTMLDialogElement>(null);
   const disparador = useRef<HTMLButtonElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const confirmar = useRef<HTMLButtonElement>(null);
-  // Si se generó una provisoria desde que se abrió: al cerrar, la ficha vuelve a leerse para decir que hay una pendiente.
-  const seRestablecio = useRef(false);
+  // Si hay un pedido en camino. Es una referencia y no el estado: `alCerrar` la lee desde un evento del
+  // navegador, y tiene que verla al instante.
+  const pedidoEnCamino = useRef(false);
   const idDelTitulo = useId();
   const idDeLaDescripcion = useId();
   const pidiendo = estado.fase === "pidiendo";
@@ -54,9 +61,12 @@ export function DialogoRestablecer({ nombre, urlDelEndpoint }: Props): React.Rea
   async function restablecer(): Promise<void> {
     if (pidiendo) return;
     despachar({ tipo: "pedir" });
-    const resultado = await pedirClaveProvisoria(urlDelEndpoint);
+    pedidoEnCamino.current = true;
+    const resultado = await pedirClaveProvisoria(urlDelEndpoint).finally(() => {
+      pedidoEnCamino.current = false;
+    });
     if (resultado.ok) {
-      seRestablecio.current = true;
+      alRestablecer?.({ vence: resultado.provisoria.vence });
       despachar({ tipo: "recibida", provisoria: resultado.provisoria });
     } else {
       despachar({ tipo: "rechazada", mensaje: resultado.mensaje });
@@ -75,12 +85,13 @@ export function DialogoRestablecer({ nombre, urlDelEndpoint }: Props): React.Rea
 
   /** Se cerró el diálogo (Listo, Escape): la clave se borra del estado y el foco vuelve al botón. */
   function alCerrar(): void {
+    if (accionAlCerrarElDialogo(pedidoEnCamino.current) === "reabrir") {
+      dialogo.current?.showModal();
+      confirmar.current?.focus();
+      return;
+    }
     despachar({ tipo: "cerrar" });
     disparador.current?.focus();
-    if (seRestablecio.current) {
-      seRestablecio.current = false;
-      router.refresh();
-    }
   }
 
   const avisoDeLaCopia =

@@ -87,6 +87,16 @@ export function reducirDialogo(estado: EstadoDelDialogo, accion: AccionDelDialog
   }
 }
 
+/**
+ * Qué hacer cuando el diálogo se cerró. Con un pedido en camino se vuelve a abrir: el navegador no siempre
+ * deja frenar Escape (el `cancel` de un `<dialog>` solo se puede cancelar mientras la página conserva una
+ * activación de historial, y cancelarlo la gasta), y cerrar acá descartaría la provisoria que el servidor
+ * ya puso, con las sesiones de la persona cerradas, sin que nadie la vea.
+ */
+export function accionAlCerrarElDialogo(pidiendo: boolean): "reabrir" | "cerrar" {
+  return pidiendo ? "reabrir" : "cerrar";
+}
+
 /** «1 hora» o «24 horas». */
 export function textoDeHoras(horas: number): string {
   return horas === 1 ? TEXTOS.unaHora : TEXTOS.variasHoras.replace("{{horas}}", String(horas));

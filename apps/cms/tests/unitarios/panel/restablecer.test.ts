@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DialogoRestablecer } from "@/panel/campos/DialogoRestablecer";
 import {
+  accionAlCerrarElDialogo,
   ESTADO_INICIAL_DEL_DIALOGO,
   pedirClaveProvisoria,
   reducirDialogo,
@@ -17,8 +18,6 @@ import { TEXTOS_DEL_PANEL } from "@/panel/textos";
  * textos que dependen de un número o de una fecha. La contraseña provisoria vive solo en el estado `clave`:
  * al cerrar el diálogo el estado vuelve al inicial y no guarda ninguna.
  */
-
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => undefined }) }));
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.acceso;
 const URL = "/api/usuarios/7/clave-provisoria";
@@ -112,11 +111,24 @@ describe("reducirDialogo", () => {
   });
 
   it("una respuesta que llega con el diálogo ya cerrado no muestra la clave", () => {
-    // Cerrar no se puede mientras se pide, pero el estado tampoco la acepta si no estaba pidiendo.
+    // Es la segunda red: el diálogo no deja cerrarse mientras se pide (`accionAlCerrarElDialogo`), pero si
+    // el estado ya no estaba pidiendo, la provisoria que llega no se muestra.
     const cerrado = reducirDialogo(ESTADO_INICIAL_DEL_DIALOGO, { tipo: "recibida", provisoria: PROVISORIA });
 
     expect(cerrado).toEqual(ESTADO_INICIAL_DEL_DIALOGO);
     expect(JSON.stringify(cerrado)).not.toContain(PROVISORIA.clave);
+  });
+});
+
+describe("accionAlCerrarElDialogo", () => {
+  it("con un pedido en camino, el diálogo se vuelve a abrir: la respuesta lleva una contraseña que nadie más va a ver", () => {
+    // Escape no se puede frenar siempre (la tercera vez el navegador cierra sin preguntar): cerrar durante
+    // el pedido descartaría una provisoria que el servidor ya puso y cerró las sesiones.
+    expect(accionAlCerrarElDialogo(true)).toBe("reabrir");
+  });
+
+  it("sin pedido en camino, se cierra y el estado vuelve al inicial", () => {
+    expect(accionAlCerrarElDialogo(false)).toBe("cerrar");
   });
 });
 
