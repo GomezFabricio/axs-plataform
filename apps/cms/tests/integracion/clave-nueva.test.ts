@@ -140,13 +140,19 @@ describe("elegir la contraseña nueva después de una provisoria", () => {
     expect(await quienEsConElToken(nuevo)).toEqual({ status: 200, id: editora.id });
   });
 
-  it("la sesión con la que se eligió deja de servir", async () => {
-    const { token } = await editoraRestablecida();
+  it("elegir la nueva cierra todas las sesiones abiertas con la provisoria, no solo la que eligió", async () => {
+    const { editora, provisoria, token } = await editoraRestablecida();
+    // Otro dispositivo, con la misma provisoria.
+    const otroToken = await iniciarSesion(editora, provisoria);
+    expect(await sesionesDe(editora.id)).toHaveLength(2);
 
     const respuesta = await elegir(token, { clave: CLAVE_NUEVA });
 
     expect(respuesta.status).toBe(200);
     expect(await quienEsConElToken(token)).toEqual({ status: 200, id: null });
+    expect(await quienEsConElToken(otroToken)).toEqual({ status: 200, id: null });
+    // Queda solo la sesión nueva, la del ingreso con la nueva.
+    expect(await sesionesDe(editora.id)).toHaveLength(1);
   });
 
   it("con menos de 10 caracteres se rechaza y no cambia nada", async () => {
