@@ -1,7 +1,7 @@
-import type { PayloadRequest, Where } from "payload";
+import type { PayloadRequest } from "payload";
 import { puede } from "../../permisos/motor";
 import { resolverPersona } from "../../permisos/persona";
-import { whereDelEspacio } from "../filtroDelEspacio";
+import { clientaDelEspacio, whereDelEspacio } from "../filtroDelEspacio";
 import { usosEnElSitio } from "../sitio";
 import type { UsosEnElSitio } from "../sitio";
 
@@ -66,12 +66,6 @@ function aArchivo(coleccion: Coleccion, documento: DocumentoDeArchivo, usos: Uso
   };
 }
 
-/** La clienta que nombra el filtro del espacio (`{ clienta: { equals: id } }`); sin filtro, ninguna. */
-function idDeLaClientaDelFiltro(donde: Where | null): number | undefined {
-  const condicion = donde?.["clienta"] as { equals?: unknown } | undefined;
-  return typeof condicion?.equals === "number" ? condicion.equals : undefined;
-}
-
 /** La clienta del espacio vuelve con su slug: el sitio de cada clienta se busca por él. */
 async function slugDeLaClienta(req: PayloadRequest, id: number): Promise<string | null> {
   // Sin acceso a propósito: el id sale de `espacioDeLaPeticion`, ya validado contra el alcance, y solo se
@@ -95,10 +89,11 @@ async function slugDeLaClienta(req: PayloadRequest, id: number): Promise<string 
  * (`fotos.ver`, `videos.ver`) no se lee. Quien no ve el sitio (`sitio.ver`) recibe todos los `enUso` vacíos.
  */
 export async function archivosDelEspacio(req: PayloadRequest): Promise<ArchivoDeLaBiblioteca[] | null> {
+  // Sin clienta no hay biblioteca: el espacio Axs, o sin sesión, o sin persona.
+  const clienta = await clientaDelEspacio({ req });
+  if (clienta === undefined) return null;
   const donde = await whereDelEspacio(req, "clienta");
-  const clienta = idDeLaClientaDelFiltro(donde);
-  // Sin filtro no hay clienta: el espacio Axs, o sin sesión, o sin persona.
-  if (donde === null || clienta === undefined) return null;
+  if (donde === null) return null;
 
   const persona = await resolverPersona(req);
   const usos = await usosEnElSitio(req, await slugDeLaClienta(req, clienta));

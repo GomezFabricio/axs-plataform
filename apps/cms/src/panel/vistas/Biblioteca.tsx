@@ -174,12 +174,14 @@ export function Biblioteca({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img className="axs-archivo__medio" src={archivo.url} alt="" loading="lazy" decoding="async" />
                 ) : (
-                  <video className="axs-archivo__medio" src={`${archivo.url}#t=0.001`} preload="metadata" muted playsInline tabIndex={-1} aria-hidden="true" />
+                  // Un video no carga nada en la grilla: un `<video>` pide sus metadatos al abrir la página
+                  // (no tiene `loading="lazy"`) y en Safari puede quedar en blanco. La ficha es neutra, con su
+                  // ícono; el nombre va abajo. Para verlo, se abre su página.
+                  <span className="axs-archivo__medio axs-archivo__medio--video" aria-hidden="true">
+                    <i className="ph ph-play-circle" />
+                  </span>
                 )}
-                <span className="axs-archivo__titulo">
-                  {archivo.coleccion === "videos" ? <i className="ph ph-play-circle" aria-hidden="true" /> : null}
-                  {archivo.titulo}
-                </span>
+                <span className="axs-archivo__titulo">{archivo.titulo}</span>
                 <span className="axs-archivo__detalle">{lineaDelArchivo(archivo, mostrarUsos)}</span>
               </a>
             </li>

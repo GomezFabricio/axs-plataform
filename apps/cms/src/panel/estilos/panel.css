@@ -657,6 +657,12 @@ body {
   border-radius: var(--r);
 }
 
+/* Payload atenúa todo enlace con foco (`a:focus { opacity: 0.8 }`): en una tarjeta con imagen lo que se ve es
+   el anillo de foco, no una imagen apagada. */
+.axs-archivo__enlace:focus {
+  opacity: 1;
+}
+
 .axs-archivo__medio {
   display: block;
   width: 100%;
@@ -666,10 +672,20 @@ body {
   background: var(--lienzo);
 }
 
+/* La ficha de un video: sin imagen, un tono suave del acento y su ícono. */
+.axs-archivo__medio--video {
+  display: grid;
+  place-items: center;
+  background: var(--suave);
+  color: var(--acento);
+}
+
+.axs-archivo__medio--video .ph {
+  font-size: 3em;
+}
+
 .axs-archivo__titulo {
-  display: flex;
-  align-items: center;
-  gap: 0.375em;
+  display: block;
   padding-top: 0.5em;
   font-size: 0.9375em;
   font-weight: 500;
