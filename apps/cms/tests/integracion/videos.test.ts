@@ -223,7 +223,7 @@ describe("videos por HTTP", () => {
         errors?: Array<{ data?: { errors?: Array<{ path: string; message: string }> } }>;
       };
       expect(cuerpo.errors?.[0]?.data?.errors).toEqual([
-        expect.objectContaining({ path: "nombre", message: "This field is required." }),
+        expect.objectContaining({ path: "nombre", message: "Este campo es obligatorio." }),
       ]);
       expect(await contarVideos()).toBe(documentosAntes);
       expect(archivosGuardados()).toEqual(archivosAntes);

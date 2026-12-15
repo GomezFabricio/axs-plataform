@@ -1,0 +1,369 @@
+/*
+ * La marca de Axs en el panel de Payload: tokens de la maqueta aprobada
+ * (.superpowers/sdd/maqueta-panel/index.html) asignados a las variables de Payload.
+ *
+ * Payload escribe todo su CSS en capas (`@layer payload-default, payload`). Este archivo no usa
+ * capas: lo que no está en una capa gana a lo que sí, sin pelear por especificidad. Se importa en
+ * `app/(payload)/layout.tsx` después de `@payloadcms/next/css`.
+ *
+ * Un solo acento (el verde petróleo, provisorio), sombras tintadas y suaves, tipografía Onest
+ * (provisoria), movimiento solo de transform y opacity con curva ease-out.
+ */
+
+:root {
+  /* Tokens de la maqueta (index.html:14-19). */
+  --fondo: oklch(1 0 0);
+  --lateral: oklch(0.972 0.007 190);
+  --linea: oklch(0.905 0.009 190);
+  --borde: oklch(0.63 0.018 195);
+  --tinta: oklch(0.25 0.022 205);
+  --apagado: oklch(0.47 0.022 200);
+  --acento: oklch(0.46 0.085 192);
+  --acento-fuerte: oklch(0.38 0.075 194);
+  --suave: oklch(0.945 0.026 190);
+  --lienzo: oklch(0.962 0.005 200);
+  --hover: oklch(0.925 0.007 200);
+  --ok: oklch(0.45 0.1 150);
+  --alerta: oklch(0.5 0.16 28);
+  --alerta-suave: oklch(0.96 0.02 28);
+  --r: 12px;
+  --rc: 9px;
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Sombras tintadas con la tinta, nunca negro puro. */
+  --sombra-suave: 0 1px 2px oklch(0.25 0.02 205 / 0.08), 0 0 0 1px var(--linea);
+  --sombra-flotante: 0 4px 8px oklch(0.25 0.02 205 / 0.08);
+
+  /* Tipografía: Onest llega por `next/font` como `--font-onest` (layout.tsx). */
+  --font-body: var(--font-onest), system-ui, sans-serif;
+
+  /* Esquinas de Payload. */
+  --style-radius-s: 6px;
+  --style-radius-m: var(--rc);
+  --style-radius-l: var(--r);
+
+  /* Escala neutra de Payload (elevation-N = base-N en el tema claro), teñida hacia el verde azulado
+     de la maqueta. 0 es el fondo, 150 la línea, 800 la tinta. Los pasos 400 y 500 los usa Payload
+     como texto (marcadores de posición, descripciones): quedan sobre 4.5:1 contra el fondo. */
+  --color-base-0: var(--fondo);
+  --color-base-50: var(--lateral);
+  --color-base-100: var(--lienzo);
+  --color-base-150: var(--linea);
+  --color-base-200: oklch(0.87 0.01 192);
+  --color-base-250: oklch(0.82 0.012 195);
+  --color-base-300: oklch(0.76 0.014 195);
+  --color-base-350: oklch(0.7 0.016 195);
+  --color-base-400: oklch(0.55 0.02 198);
+  --color-base-450: oklch(0.53 0.02 198);
+  --color-base-500: oklch(0.5 0.021 199);
+  --color-base-550: oklch(0.48 0.022 200);
+  --color-base-600: var(--apagado);
+  --color-base-650: oklch(0.42 0.022 202);
+  --color-base-700: oklch(0.36 0.02 205);
+  --color-base-750: oklch(0.3 0.022 205);
+  --color-base-800: var(--tinta);
+  --color-base-850: oklch(0.22 0.02 205);
+  --color-base-900: oklch(0.19 0.018 205);
+  --color-base-950: oklch(0.16 0.015 205);
+  --color-base-1000: oklch(0.13 0.012 205);
+
+  /* El acento reemplaza al azul de Payload (`success` y `blue`, que Payload usa para foco, enlaces
+     y selección). La rampa va del `suave` al `acento-fuerte` y más oscuro. */
+  --color-success-50: oklch(0.972 0.012 190);
+  --color-success-100: var(--suave);
+  --color-success-150: oklch(0.915 0.035 190);
+  --color-success-200: oklch(0.875 0.05 191);
+  --color-success-250: oklch(0.83 0.062 191);
+  --color-success-300: oklch(0.78 0.072 192);
+  --color-success-350: oklch(0.73 0.08 192);
+  --color-success-400: oklch(0.67 0.085 192);
+  --color-success-450: oklch(0.6 0.088 192);
+  --color-success-500: oklch(0.53 0.088 192);
+  --color-success-550: var(--acento);
+  --color-success-600: oklch(0.42 0.08 193);
+  --color-success-650: var(--acento-fuerte);
+  --color-success-700: oklch(0.34 0.066 195);
+  --color-success-750: oklch(0.3 0.058 196);
+  --color-success-800: oklch(0.27 0.05 197);
+  --color-success-850: oklch(0.24 0.042 198);
+  --color-success-900: oklch(0.2 0.034 200);
+  --color-success-950: oklch(0.17 0.026 202);
+  --color-blue-50: var(--color-success-50);
+  --color-blue-100: var(--color-success-100);
+  --color-blue-150: var(--color-success-150);
+  --color-blue-200: var(--color-success-200);
+  --color-blue-250: var(--color-success-250);
+  --color-blue-300: var(--color-success-300);
+  --color-blue-350: var(--color-success-350);
+  --color-blue-400: var(--color-success-400);
+  --color-blue-450: var(--color-success-450);
+  --color-blue-500: var(--color-success-500);
+  --color-blue-550: var(--color-success-550);
+  --color-blue-600: var(--color-success-600);
+  --color-blue-650: var(--color-success-650);
+  --color-blue-700: var(--color-success-700);
+  --color-blue-750: var(--color-success-750);
+  --color-blue-800: var(--color-success-800);
+  --color-blue-850: var(--color-success-850);
+  --color-blue-900: var(--color-success-900);
+  --color-blue-950: var(--color-success-950);
+
+  /* Medidas de Payload que la maqueta ajusta. */
+  --app-header-height: 3.25rem;
+  --nav-width: 260px;
+  --accessibility-outline: 3px solid var(--acento);
+  --accessibility-outline-offset: 2px;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--tinta);
+  background: var(--fondo);
+}
+
+/* Foco visible y consistente, el mismo en todo el panel. */
+:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* ---- Ingreso ---- */
+
+.template-minimal {
+  background: var(--lateral);
+}
+
+.login__brand {
+  margin-bottom: 1.5rem;
+}
+
+/* ---- Barra superior (AppHeader): finita, con la línea de la maqueta ----
+   El avatar y el botón del menú móvil se estilan, no se ocultan: los reemplaza el menú propio más
+   adelante (tarea 19). */
+
+.app-header {
+  border-bottom: 1px solid var(--linea);
+  background: var(--fondo);
+}
+
+.app-header__bg {
+  background: var(--fondo);
+}
+
+.app-header .step-nav__last {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.app-header .step-nav a:hover {
+  color: var(--acento-fuerte);
+}
+
+.app-header__account {
+  border-radius: 50%;
+}
+
+.app-header .nav-toggler,
+.template-default__nav-toggler {
+  border-radius: var(--rc);
+  color: var(--tinta);
+}
+
+.app-header .nav-toggler:hover,
+.template-default__nav-toggler:hover {
+  background: var(--hover);
+}
+
+/* ---- Botones: el acento en la acción principal, la misma forma en todos ---- */
+
+.btn {
+  font-weight: 600;
+  border-radius: var(--rc);
+  transition:
+    background-color 0.16s var(--curva),
+    color 0.16s var(--curva),
+    border-color 0.16s var(--curva),
+    transform 0.12s var(--curva);
+}
+
+.btn:active:not(.btn--disabled) {
+  transform: scale(0.98);
+}
+
+.btn--size-large {
+  min-height: 2.75rem;
+}
+
+.btn--style-primary {
+  --color: var(--fondo);
+  --bg-color: var(--acento);
+  --hover-bg: var(--acento-fuerte);
+  --hover-color: var(--fondo);
+}
+
+.btn--style-secondary {
+  --color: var(--tinta);
+  --btn-border: 1px solid var(--borde);
+  --hover-bg: var(--lateral);
+  --hover-btn-border: 1px solid var(--borde);
+}
+
+.btn--style-pill,
+.btn--style-subtle {
+  --bg-color: var(--suave);
+  --color: var(--acento-fuerte);
+  --hover-bg: var(--hover);
+  --hover-color: var(--tinta);
+}
+
+.btn.btn--disabled:not(.doc-tab--active),
+.btn:disabled {
+  opacity: 0.55;
+}
+
+/* La pestaña de la vista actual (Payload la marca con `btn--disabled` porque no se puede pulsar). */
+.btn--style-tab {
+  --bg-color: transparent;
+  --color: var(--apagado);
+  --hover-bg: var(--hover);
+  --hover-color: var(--tinta);
+}
+
+.btn--style-tab.doc-tab--active {
+  --bg-color: var(--suave);
+  --color: var(--acento-fuerte);
+  --hover-bg: var(--suave);
+  --hover-color: var(--acento-fuerte);
+}
+
+/* ---- Campos: borde de la maqueta, esquinas de 9px, sin sombra negra ---- */
+
+.field-type input:not([type="checkbox"]):not([type="radio"]),
+.field-type textarea,
+.field-type .rs__control,
+.field-type .file-field__filename {
+  border: 1px solid var(--borde);
+  border-radius: var(--rc);
+  background: var(--fondo);
+  box-shadow: none;
+}
+
+.field-type input:not([type="checkbox"]):not([type="radio"]):focus,
+.field-type textarea:focus,
+.field-type .rs__control--is-focused {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 1px var(--acento);
+}
+
+/* El relleno automático del navegador pinta los campos de azul: se pinta con el tono suave del acento. */
+.field-type input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill,
+.field-type input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--suave) inset;
+  -webkit-text-fill-color: var(--tinta);
+  caret-color: var(--tinta);
+}
+
+.field-type .field-label,
+.field-label {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.field-description {
+  color: var(--apagado);
+}
+
+.field-error input,
+.field-type.error input,
+.field-type.error textarea {
+  border-color: var(--alerta);
+}
+
+/* ---- Listas y tablas ---- */
+
+.table table {
+  border-collapse: collapse;
+}
+
+.table th {
+  font-weight: 600;
+  color: var(--apagado);
+}
+
+.table tbody tr:nth-child(odd) {
+  background: var(--lateral);
+}
+
+.table tbody tr:hover {
+  background: var(--hover);
+}
+
+.table a {
+  color: var(--acento-fuerte);
+}
+
+.list-controls,
+.collection-list__list-controls {
+  border-radius: var(--r);
+}
+
+.paginator__page.paginator__page--is-current {
+  background: var(--acento);
+  color: var(--fondo);
+}
+
+/* ---- Avisos y ventanas: sombra tintada, esquinas de la maqueta ---- */
+
+.toast-title,
+.Toastify__toast {
+  border-radius: var(--r);
+  box-shadow: var(--sombra-flotante);
+}
+
+.payload__modal-item .drawer__content,
+.modal__content,
+.popup__content {
+  border-radius: var(--r);
+  box-shadow: var(--sombra-flotante);
+}
+
+/* La marca. `Logo` va en el ingreso; `Icono` en el ícono chico. Solo texto, sin SVG. */
+.axs-logo {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--acento);
+}
+
+.axs-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: var(--tinta);
+  color: var(--fondo);
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

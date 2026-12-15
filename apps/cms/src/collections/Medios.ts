@@ -42,6 +42,7 @@ export const Medios: CollectionConfig = {
     staticDir: process.env["MEDIA_DIR"] || "media",
     mimeTypes: TIPOS_IMAGEN_PERMITIDOS,
   },
+  labels: { singular: "Foto", plural: "Fotos" },
   admin: {
     useAsTitle: "textoAlternativo",
     hidden: ocultarSinPermiso("fotos.ver"),
@@ -71,6 +72,6 @@ export const Medios: CollectionConfig = {
       required: true,
       label: "Texto alternativo",
     },
-    campoClientaDelArchivo("Clienta a la que pertenece este medio."),
+    campoClientaDelArchivo("Clienta a la que pertenece esta foto."),
   ],
 };

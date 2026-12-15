@@ -1,6 +1,7 @@
 import { buildConfig } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import { es } from "@payloadcms/translations/languages/es";
 import path from "path";
 import { fileURLToPath } from "url";
 import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
@@ -11,6 +12,7 @@ import { Perfiles } from "./src/collections/Perfiles";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
+import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,9 +20,29 @@ const __dirname = path.dirname(__filename);
 export default buildConfig({
   admin: {
     user: Usuarios.slug,
+    // Un solo tema (el claro de la marca de Axs): sin selector de tema y sin el oscuro de Payload.
+    theme: "light",
+    meta: {
+      titleSuffix: " | Axs",
+      description: "Panel de Axs",
+    },
+    components: {
+      // La marca de Axs en el ingreso (`Logo`) y en el ícono chico del panel (`Icono`).
+      graphics: {
+        Logo: "/src/panel/componentes/Logo#Logo",
+        Icon: "/src/panel/componentes/Icono#Icono",
+      },
+    },
     importMap: {
       baseDir: __dirname,
     },
+  },
+  // El panel habla en español rioplatense y no ofrece otro idioma: lo que Payload no traduce a voseo
+  // queda como lo trae `es`, y `TEXTOS_DEL_PANEL` sobrescribe lo más visto.
+  i18n: {
+    supportedLanguages: { es },
+    fallbackLanguage: "es",
+    translations: { es: TEXTOS_DEL_PANEL },
   },
   collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos],
   globals: [SitioSabrina, Parametros],

@@ -100,6 +100,7 @@ export const SitioSabrina: GlobalConfig = {
   // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
   // las clientas (lo fija reglas-de-aislamiento.test.ts).
   lockDocuments: false,
+  label: "Sitio de Sabrina",
   admin: {
     group: "Contenido del sitio",
     hidden: ocultarSinPermiso("sitio.ver"),
@@ -115,6 +116,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "config",
       type: "group",
+      label: "Datos y colores",
       fields: [
         { name: "nombre", type: "text", required: true },
         { name: "acento", type: "text", required: true, admin: { description: "Color en formato hex. Ej: #D98BA0" } },
@@ -128,6 +130,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "hero",
       type: "group",
+      label: "Portada",
       fields: [
         { name: "ctaPrimario", type: "text", required: true },
         { name: "ctaSecundario", type: "text", required: true },
@@ -149,6 +152,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "sobreMi",
       type: "group",
+      label: "Sobre mí",
       fields: [
         { name: "copete", type: "text", required: true },
         { name: "titulo", type: "text", required: true },
@@ -160,6 +164,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "proposito",
       type: "group",
+      label: "Propósito",
       fields: [
         { name: "icono", type: "text", required: true, admin: { description: "Nombre del icono Phosphor. Ej: flower-lotus" } },
         { name: "texto", type: "text", required: true },
@@ -169,6 +174,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "pilares",
       type: "group",
+      label: "Lo que hago",
       fields: [
         { name: "titulo", type: "text", required: true },
         { name: "copete", type: "text", required: true },
@@ -201,6 +207,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "reels",
       type: "group",
+      label: "Reels",
       fields: [
         { name: "titulo", type: "text" },
         { name: "copete", type: "text" },
@@ -237,6 +244,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "pack",
       type: "group",
+      label: "Pack",
       fields: [
         { name: "etiqueta", type: "text", required: true },
         { name: "titulo", type: "text", required: true },
@@ -250,6 +258,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "comoTrabajo",
       type: "group",
+      label: "Cómo trabajo",
       fields: [
         { name: "copete", type: "text", required: true },
         { name: "titulo", type: "text", required: true },
@@ -269,6 +278,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "experiencias",
       type: "group",
+      label: "Experiencias",
       fields: [
         { name: "titulo", type: "text", required: true },
         { name: "copete", type: "text", required: true },
@@ -297,6 +307,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "testimonios",
       type: "group",
+      label: "Opiniones",
       fields: [
         { name: "titulo", type: "text", required: true },
         {
@@ -316,6 +327,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "marcas",
       type: "group",
+      label: "Marcas",
       fields: [
         { name: "copete", type: "text", required: true },
         { name: "marcas", type: "array", required: true, fields: [{ name: "nombre", type: "text", required: true }] },
@@ -325,6 +337,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "faq",
       type: "group",
+      label: "Preguntas frecuentes",
       fields: [
         { name: "titulo", type: "text", required: true },
         {
@@ -342,6 +355,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "contacto",
       type: "group",
+      label: "Contacto",
       fields: [
         { name: "titulo", type: "text", required: true },
         { name: "descripcion", type: "text", required: true },
@@ -351,6 +365,7 @@ export const SitioSabrina: GlobalConfig = {
     {
       name: "redes",
       type: "group",
+      label: "Redes",
       fields: [
         { name: "nombre", type: "text", required: true },
         { name: "descripcion", type: "text", required: true },

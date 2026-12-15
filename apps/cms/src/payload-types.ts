@@ -303,7 +303,7 @@ export interface Medio {
   id: number;
   textoAlternativo: string;
   /**
-   * Clienta a la que pertenece este medio.
+   * Clienta a la que pertenece esta foto.
    */
   clienta?: (number | null) | Clienta;
   updatedAt: string;

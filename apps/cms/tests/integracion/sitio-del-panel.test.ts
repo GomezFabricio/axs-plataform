@@ -88,8 +88,8 @@ describe("etiquetaDeSeccion", () => {
     expect(etiquetaDeSeccion(configurado, "sitio-que-no-existe", "reels")).toBe("Reels");
   });
 
-  it("con el global real de Sabrina, una sección sin etiqueta dice su clave", () => {
-    expect(etiquetaDeSeccion(payload, "sitio-sabrina", "hero")).toBe("Hero");
+  it("con el global real de Sabrina, una sección dice su etiqueta y no su clave", () => {
+    expect(etiquetaDeSeccion(payload, "sitio-sabrina", "hero")).toBe("Portada");
   });
 });
 
@@ -107,7 +107,7 @@ describe("usosEnElSitio", () => {
 
     const usos = await usosEnElSitio(await peticionDe(editora), "sabrina");
 
-    expect(usos("imagen", enUso)).toContain("Hero");
+    expect(usos("imagen", enUso)).toContain("Portada");
   });
 
   it("un archivo que ninguna sección usa no tiene usos", async () => {

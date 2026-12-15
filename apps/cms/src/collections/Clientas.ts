@@ -37,6 +37,7 @@ export const Clientas: CollectionConfig = {
   // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
   // las clientas (lo fija reglas-de-aislamiento.test.ts).
   lockDocuments: false,
+  labels: { singular: "Clienta", plural: "Clientas" },
   admin: {
     useAsTitle: "nombre",
     hidden: ocultarSinPermiso("clientas.ver"),

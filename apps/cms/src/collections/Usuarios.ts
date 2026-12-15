@@ -111,6 +111,7 @@ export const Usuarios: CollectionConfig = {
   // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
   // las clientas (lo fija reglas-de-aislamiento.test.ts).
   lockDocuments: false,
+  labels: { singular: "Persona", plural: "Personas" },
   // Sin edición ni borrado en lote (D14 del panel por espacios): las acciones en lote del panel arman
   // su `where` sin el filtro del espacio y actuarían sobre todas las clientas que la persona ve.
   // Payload las apaga en la lista y responde 403 a todo lote sin `overrideAccess`. Editar y borrar
