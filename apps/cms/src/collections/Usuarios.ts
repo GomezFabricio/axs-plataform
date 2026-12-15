@@ -225,10 +225,21 @@ export const Usuarios: CollectionConfig = {
       name: "alcance",
       label: "Alcance",
       type: "select",
+      admin: {
+        description:
+          "Sobre qué clientes trabaja esta persona. Una persona de un cliente solo trabaja sobre el suyo.",
+      },
       options: [
         { label: "Todas las clientas", value: "todas" },
         { label: "Las clientas asignadas", value: "asignadas" },
       ],
+      // Quien es de un cliente no puede tener alcance «todas» (lo rechaza `validarCombinacion`): el
+      // formulario no lo ofrece. Payload evalúa esto también al validar, pero los hooks de la
+      // colección corren antes y dan el mensaje claro. Sin un tipo conocido ofrece las dos.
+      filterOptions: ({ data, options }) =>
+        (data as { tipo?: unknown } | undefined)?.tipo === "clienta"
+          ? options.filter((opcion) => typeof opcion === "string" || opcion.value !== "todas")
+          : options,
       required: true,
       defaultValue: "asignadas",
       access: AL_CREAR_Y_AL_EDITAR,

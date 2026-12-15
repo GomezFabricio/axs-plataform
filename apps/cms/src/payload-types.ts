@@ -173,6 +173,9 @@ export interface Usuario {
   nombre?: string | null;
   tipo: 'axs' | 'clienta';
   perfiles?: (number | Perfil)[] | null;
+  /**
+   * Sobre qué clientes trabaja esta persona. Una persona de un cliente solo trabaja sobre el suyo.
+   */
   alcance: 'todas' | 'asignadas';
   clientas?: (number | Clienta)[] | null;
   debeCambiarClave?: boolean | null;
