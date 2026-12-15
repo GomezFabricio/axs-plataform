@@ -5,3 +5,6 @@
 
 /** La pantalla donde se elige la contraseña nueva después de entrar con una provisoria. */
 export const RUTA_DE_CLAVE_NUEVA = "/clave-nueva";
+
+/** La biblioteca de fotos y videos del espacio de una clienta. */
+export const RUTA_DE_FOTOS_Y_VIDEOS = "/fotos-y-videos";

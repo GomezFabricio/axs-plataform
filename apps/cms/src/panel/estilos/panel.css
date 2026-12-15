@@ -506,6 +506,193 @@ body {
   white-space: nowrap;
 }
 
+/* ---- Vistas propias dentro de la plantilla de Payload (`PlantillaDelPanel`) ----
+   Payload fija 13px en `html`: el contenido de las vistas del panel de Axs lee a 16px, como la maqueta,
+   y mide en `em` desde ahí. */
+
+.axs-vista {
+  max-width: 68em;
+  margin: 0 auto;
+  padding: 1.5em clamp(1em, 4vw, 3.5em) 4em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.axs-vista .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-encabezado {
+  margin-bottom: 1.5em;
+}
+
+.axs-encabezado__titulo {
+  margin: 0;
+  font-size: 1.75em;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.axs-encabezado__descripcion {
+  margin: 0.375em 0 0;
+  max-width: 62ch;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-boton--secundario {
+  background: var(--fondo);
+  border-color: var(--borde);
+  color: var(--tinta);
+}
+
+.axs-boton--secundario:hover:not(:disabled) {
+  background: var(--lateral);
+}
+
+/* ---- Biblioteca de fotos y videos ---- */
+
+.axs-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-bottom: 1.25em;
+}
+
+.axs-filtro {
+  position: relative;
+}
+
+.axs-filtro input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.axs-filtro span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75em;
+  padding: 0 1.25em;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  font-weight: 500;
+  transition:
+    background-color 0.16s var(--curva),
+    color 0.16s var(--curva);
+}
+
+.axs-filtro input:hover + span {
+  background: var(--hover);
+}
+
+.axs-filtro input:checked + span {
+  background: var(--tinta);
+  border-color: var(--tinta);
+  color: var(--fondo);
+}
+
+.axs-filtro input:focus-visible + span {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.axs-soltar {
+  display: grid;
+  justify-items: center;
+  gap: 0.5em;
+  margin-bottom: 1.75em;
+  padding: 1.75em 1em;
+  border: 2px dashed var(--borde);
+  border-radius: 1em;
+  text-align: center;
+  transition: background-color 0.16s var(--curva);
+}
+
+.axs-soltar--encima {
+  border-color: var(--acento);
+  background: var(--suave);
+}
+
+.axs-soltar__icono {
+  font-size: 2em !important;
+  color: var(--acento);
+}
+
+.axs-soltar__titulo {
+  margin: 0;
+  font-size: 1.125em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.axs-soltar__descripcion {
+  margin: 0 0 0.5em;
+  max-width: 60ch;
+  font-size: 0.875em;
+  color: var(--apagado);
+  text-wrap: balance;
+}
+
+.axs-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10em, 1fr));
+  gap: 1.5em 1.125em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.axs-archivo__enlace {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--r);
+}
+
+.axs-archivo__medio {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--r);
+  background: var(--lienzo);
+}
+
+.axs-archivo__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.375em;
+  padding-top: 0.5em;
+  font-size: 0.9375em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.axs-archivo__enlace:hover .axs-archivo__titulo {
+  color: var(--acento-fuerte);
+  text-decoration: underline;
+}
+
+.axs-archivo__detalle {
+  display: block;
+  font-size: 0.875em;
+  color: var(--apagado);
+}
+
+.axs-biblioteca__vacio {
+  max-width: 46ch;
+  margin: 2em 0;
+  color: var(--apagado);
+}
+
 /* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

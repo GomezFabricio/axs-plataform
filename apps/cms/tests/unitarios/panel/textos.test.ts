@@ -86,6 +86,20 @@ describe("textos del panel", () => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
   });
 
+  it.each([
+    ["axs.biblioteca.titulo", "Fotos y videos"],
+    ["axs.biblioteca.descripcion", "Todo lo que podés usar en el sitio. Cada archivo dice dónde está en uso."],
+    ["axs.biblioteca.filtroTodo", "Todo"],
+    ["axs.biblioteca.filtroFotos", "Fotos"],
+    ["axs.biblioteca.filtroVideos", "Videos"],
+    ["axs.biblioteca.zonaTitulo", "Arrastrá fotos o videos acá"],
+    ["axs.biblioteca.zonaDescripcion", "Fotos JPG, PNG, WebP o AVIF. Videos MP4. Hasta 10 MB cada uno."],
+    ["axs.biblioteca.elegirArchivos", "Elegir archivos"],
+    ["axs.biblioteca.mezcla", "Subí las fotos y los videos por separado."],
+  ])("%s dice «%s»", (ruta, texto) => {
+    expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
+  });
+
   it("los textos propios de Axs tienen un grupo aparte, sin tocar los de Payload", () => {
     expect(hojas(textoDe(TEXTOS_DEL_PANEL, "axs")).length).toBeGreaterThan(0);
     expect(textoDe(es.translations, "axs")).toBeUndefined();

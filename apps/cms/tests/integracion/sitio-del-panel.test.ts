@@ -1,4 +1,4 @@
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta } from "@/payload-types";
@@ -145,5 +145,20 @@ describe("usosEnElSitio", () => {
 
     expect((await usosEnElSitio(await peticionDe(editora), "sin-sitio-todavia"))("imagen", enUso)).toEqual([]);
     expect((await usosEnElSitio(await peticionDe(editora), null))("imagen", enUso)).toEqual([]);
+  });
+
+  it("un error que no es Forbidden se propaga, no se toma por falta de permiso", async () => {
+    // Un `req` cuyo `payload` conoce el global real, pero cuyo `findGlobal` falla con un error común.
+    const falla = new Error("la base no responde");
+    const req = {
+      payload: {
+        config: payload.config,
+        findGlobal: async () => {
+          throw falla;
+        },
+      },
+    } as unknown as PayloadRequest;
+
+    await expect(usosEnElSitio(req, "sabrina")).rejects.toBe(falla);
   });
 });

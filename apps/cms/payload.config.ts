@@ -12,7 +12,7 @@ import { Perfiles } from "./src/collections/Perfiles";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
-import { RUTA_DE_CLAVE_NUEVA } from "./src/panel/rutas";
+import { RUTA_DE_CLAVE_NUEVA, RUTA_DE_FOTOS_Y_VIDEOS } from "./src/panel/rutas";
 import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -43,6 +43,13 @@ export default buildConfig({
         unauthorized: { Component: "/src/panel/vistas/SinAcceso#SinAcceso" },
         // "¿Te olvidaste la contraseña?": sin el formulario de correo mientras no haya envío de correos.
         forgot: { Component: "/src/panel/vistas/OlvidoDeClave#OlvidoDeClave" },
+        // Fotos y videos en una sola biblioteca por espacio (`/admin/fotos-y-videos`). Pide su permiso con `exigirVista`.
+        fotosYVideos: {
+          Component: "/src/panel/vistas/FotosYVideos#FotosYVideos",
+          path: RUTA_DE_FOTOS_Y_VIDEOS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.biblioteca.titulo },
+        },
         // La pantalla de la contraseña nueva. Es la única vista propia que no pasa por `exigirVista`.
         claveNueva: {
           Component: "/src/panel/vistas/ClaveNueva#ClaveNueva",

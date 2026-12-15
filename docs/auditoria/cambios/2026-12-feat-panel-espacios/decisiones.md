@@ -230,3 +230,17 @@ una comprobación en vivo. En `SinAcceso` se quitó "Volver al inicio": Payload 
 quien no puede entrar al panel (`canAccessAdmin` falso), y `/admin` lo devolvía a la misma vista;
 "Salir" queda como única acción. Costo si está mal: `requisitosDeClave.ts`, una línea del formulario
 y el botón de `SinAcceso`.
+
+**Agregado el 2026-12-15, al ejecutar la tarea 14: la biblioteca de fotos y videos.** Se aplica DP19
+con estas elecciones de la tarea. (1) El sitio se lee solo con `usosEnElSitio` (M7): quien ve fotos y
+no ve el sitio (`sitio.ver`) ve la biblioteca sin la línea de uso (cada archivo dice solo "Foto" o
+"Video"; decirle "sin usar" afirmaría algo que no puede comprobar), no un 403. (2) La lista se filtra
+con `whereDelEspacio` (L8). (3) Editar o borrar un archivo se hace desde su propia página
+(`/admin/collections/<medios|videos>/<id>`), no desde el cajón de documento: el borrado en lote está
+apagado en el servidor (tarea 8) y no hay selección múltiple; un archivo en uso sigue sin poder
+borrarse, y el mensaje lo da el servidor. (4) Lo que se suelta se clasifica por tipo en el navegador
+(`destinoDeLaSubida`): fotos van al cajón de `medios`, videos al de `videos`, y juntas se rechazan con
+"Subí las fotos y los videos por separado."; el cajón de Payload valida el tipo exacto. (5) En el
+espacio Axs no hay biblioteca: la vista vuelve al inicio. (6) Se suma `PlantillaDelPanel`, el envoltorio
+de `DefaultTemplate` que usarán las demás vistas propias. Costo si está mal: `Biblioteca.tsx` y los
+textos de `axs.biblioteca`.
