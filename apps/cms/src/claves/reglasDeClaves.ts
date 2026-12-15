@@ -1,4 +1,9 @@
-import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook, PayloadRequest } from "payload";
+import type {
+  CollectionBeforeChangeHook,
+  CollectionBeforeLoginHook,
+  CollectionBeforeOperationHook,
+  PayloadRequest,
+} from "payload";
 import { esActorDeSistema } from "../permisos/actorDeSistema";
 import { PermisoDenegado } from "../permisos/errores";
 import { debeCambiarSuClave } from "../permisos/persona";
@@ -62,3 +67,36 @@ export const soloElegirLaClaveNueva: CollectionBeforeOperationHook = async ({ op
 /** `access.admin` de `usuarios`: con sesión y sin la marca. Decide `canAccessAdmin`. */
 export const accesoAlPanel = async ({ req }: { req: PayloadRequest }): Promise<boolean> =>
   Boolean(req.user) && !(await debeCambiarSuClave(req));
+
+/** Lo que se ve de una persona para saber si su provisoria venció: la marca y el vencimiento guardados. */
+export interface DatosDeLaProvisoria {
+  debeCambiarClave?: boolean | null;
+  vencimientoDeClaveProvisoria?: string | Date | null;
+}
+
+/**
+ * Si la provisoria de esa persona ya no sirve: tiene la marca y `ahora` llegó a su vencimiento, como
+ * `resetPasswordExpiration` en Payload. El vencimiento lo escribe solo el sistema
+ * (`protegerCamposDeClave`) y se compara con el reloj del servidor. Con la marca y sin un vencimiento
+ * que se pueda leer, también venció: ante la duda, la provisoria no sirve. Sin la marca no hay
+ * provisoria, y un vencimiento viejo guardado no cuenta. Es la única regla de vencida: la usan el
+ * ingreso (`rechazarProvisoriaVencida`) y el endpoint de la contraseña nueva.
+ */
+export function provisoriaVencida(datos: DatosDeLaProvisoria, ahora: Date): boolean {
+  if (datos.debeCambiarClave !== true) return false;
+  const valor = datos.vencimientoDeClaveProvisoria;
+  const vence = valor instanceof Date ? valor.getTime() : valor ? new Date(valor).getTime() : Number.NaN;
+  return Number.isNaN(vence) || vence <= ahora.getTime();
+}
+
+export const MENSAJE_PROVISORIA_VENCIDA = "La contraseña provisoria venció. Pedí que te la restablezcan de nuevo.";
+
+/**
+ * `beforeLogin` de `usuarios`: con la provisoria vencida no se entra. Corre después de que Payload
+ * comprobó la contraseña y abrió la sesión, con la persona recién leída de la base; si lanza, Payload
+ * revoca esa sesión y deshace la transacción del ingreso (auth/operations/login.js:226-360 en 3.93.0).
+ */
+export const rechazarProvisoriaVencida: CollectionBeforeLoginHook = ({ user }) => {
+  if (provisoriaVencida(user as DatosDeLaProvisoria, new Date())) throw new PermisoDenegado(MENSAJE_PROVISORIA_VENCIDA);
+  return user;
+};

@@ -1,10 +1,14 @@
 import type { Endpoint, PayloadRequest } from "payload";
+import { generatePayloadCookie } from "payload/shared";
+import { z } from "zod";
 import { exigir } from "../permisos/acceso";
-import { PermisoDenegado } from "../permisos/errores";
+import { peticionDelSistema } from "../permisos/actorDeSistema";
+import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 import { puedeAdministrar } from "../permisos/motor";
-import { personaDe } from "../permisos/persona";
+import { debeCambiarSuClave, personaDe } from "../permisos/persona";
 import type { Persona } from "../permisos/tipos";
-import { aplicarClaveProvisoria } from "./claveProvisoria";
+import { LARGO_MINIMO_DE_CLAVE, aplicarClaveProvisoria, huellaDeClave } from "./claveProvisoria";
+import { MENSAJE_PROVISORIA_VENCIDA, provisoriaVencida } from "./reglasDeClaves";
 
 /**
  * Los endpoints propios de la contraseña provisoria, en `usuarios` (DP5 del plan).
@@ -12,11 +16,17 @@ import { aplicarClaveProvisoria } from "./claveProvisoria";
 
 const MENSAJE_NO_SE_PUEDE = "No se puede restablecer la contraseña de esa persona.";
 
-/** El id de la ruta, si es un número entero; si no, ninguno. */
+/** El id más grande que puede tener una persona: `usuarios.id` es un `integer` de Postgres. */
+const MAXIMO_ID_DE_PERSONA = 2_147_483_647;
+
+/**
+ * El id de la ruta, si es un entero que puede ser el de una persona; si no, ninguno. Uno más grande
+ * que el de la columna haría fallar la consulta con un 500 en vez del rechazo de siempre.
+ */
 function idDeLaRuta(valor: unknown): number | undefined {
   if (typeof valor !== "string" || !/^\d+$/.test(valor)) return undefined;
   const id = Number(valor);
-  return Number.isSafeInteger(id) ? id : undefined;
+  return id <= MAXIMO_ID_DE_PERSONA ? id : undefined;
 }
 
 /** La persona guardada con ese id, leída de la base dentro de la petición; sin fila, ninguna. */
@@ -50,5 +60,82 @@ export const restablecerClave: Endpoint = {
     }
     const { clave, vence, horas } = await aplicarClaveProvisoria(req, objetivo.id);
     return Response.json({ clave, vence: vence.toISOString(), horas }, { headers: { "Cache-Control": "no-store" } });
+  },
+};
+
+/** El cuerpo de `clave-nueva`: la contraseña elegida, como texto. */
+const CUERPO_DE_CLAVE_NUEVA = z.object({ clave: z.string() });
+
+/** El cuerpo JSON de la petición; si no hay o no se puede leer, ninguno. */
+async function cuerpoDe(req: PayloadRequest): Promise<unknown> {
+  try {
+    return await req.json?.();
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * `POST /api/usuarios/clave-nueva`: la persona que entró con una provisoria elige su contraseña
+ * nueva ("Guardar y entrar", DP10 y DP11 del plan). Los rechazos van en este orden: sin sesión; sin
+ * la marca (la lee `debeCambiarSuClave`, de la base); con la provisoria vencida (`provisoriaVencida`,
+ * la misma regla que el ingreso); sin `{ clave }` de texto; con menos de `LARGO_MINIMO_DE_CLAVE`
+ * caracteres; igual a la provisoria (por su huella, DP3). Ninguno cambia nada.
+ *
+ * Si pasa, escribe como sistema (`peticionDelSistema`, así `req.user` sigue siendo ella) la
+ * contraseña nueva y borra la marca, el vencimiento y la huella. Como quien escribe no es ella,
+ * Payload le cierra todas las sesiones, también la de la provisoria
+ * (collections/operations/utilities/update.js:305-309 en 3.93.0). Después entra con la nueva, con una
+ * petición propia del ingreso (sin `req`: no hereda la resolución de la persona de esta, que la vio
+ * marcada), y responde la sesión nueva en la cookie. No se anota en el registro (DP8).
+ */
+export const elegirClaveNueva: Endpoint = {
+  path: "/clave-nueva",
+  method: "post",
+  handler: async (req) => {
+    if (!req.user) throw new PermisoDenegado("Hace falta iniciar sesión.");
+    if (!(await debeCambiarSuClave(req))) throw new PermisoDenegado("No hay una contraseña provisoria que cambiar.");
+    const fila = await req.payload.db.findOne<{
+      id: number;
+      email: string;
+      debeCambiarClave?: boolean | null;
+      vencimientoDeClaveProvisoria?: string | null;
+      huellaDeClaveProvisoria?: string | null;
+    }>({
+      collection: "usuarios",
+      where: { id: { equals: req.user.id } },
+      select: { email: true, debeCambiarClave: true, vencimientoDeClaveProvisoria: true, huellaDeClaveProvisoria: true },
+      req,
+    });
+    if (!fila) throw new PermisoDenegado("No hay una contraseña provisoria que cambiar.");
+    if (provisoriaVencida(fila, new Date())) throw new PermisoDenegado(MENSAJE_PROVISORIA_VENCIDA);
+
+    const cuerpo = CUERPO_DE_CLAVE_NUEVA.safeParse(await cuerpoDe(req));
+    if (!cuerpo.success) throw new ReglaIncumplida("Falta la contraseña nueva.");
+    const { clave } = cuerpo.data;
+    // Caracteres, no unidades de texto: un emoji cuenta uno.
+    if (Array.from(clave).length < LARGO_MINIMO_DE_CLAVE) {
+      throw new ReglaIncumplida(`La contraseña nueva tiene que tener al menos ${LARGO_MINIMO_DE_CLAVE} caracteres.`);
+    }
+    if (huellaDeClave(clave, req.payload.secret) === fila.huellaDeClaveProvisoria) {
+      throw new ReglaIncumplida("La contraseña nueva tiene que ser distinta de la provisoria.");
+    }
+
+    await req.payload.update({
+      collection: "usuarios",
+      id: fila.id,
+      data: { password: clave, debeCambiarClave: false, vencimientoDeClaveProvisoria: null, huellaDeClaveProvisoria: null },
+      depth: 0,
+      overrideAccess: true,
+      req: peticionDelSistema(req),
+    });
+    const { token } = await req.payload.login({ collection: "usuarios", data: { email: fila.email, password: clave } });
+    if (!token) throw new Error("El ingreso con la contraseña nueva no devolvió una sesión.");
+    const cookie = generatePayloadCookie({
+      collectionAuthConfig: req.payload.collections.usuarios.config.auth,
+      cookiePrefix: req.payload.config.cookiePrefix,
+      token,
+    });
+    return Response.json({ ok: true }, { headers: { "Set-Cookie": cookie } });
   },
 };

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA,
   PALABRAS_DE_CLAVE,
   generarClaveProvisoria,
   huellaDeClave,
   plazoDeLaProvisoria,
 } from "@/claves/claveProvisoria";
+import { MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA } from "@/globals/Parametros";
 
 /**
  * La contraseña provisoria (diseño del panel por espacios, sección 6): legible, de tres partes, con

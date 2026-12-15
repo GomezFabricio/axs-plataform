@@ -1,7 +1,12 @@
 import type { CollectionConfig, FieldAccess, FilterOptions } from "payload";
 import { relationship } from "payload/shared";
-import { restablecerClave } from "../claves/endpoints";
-import { accesoAlPanel, protegerCamposDeClave, soloElegirLaClaveNueva } from "../claves/reglasDeClaves";
+import { elegirClaveNueva, restablecerClave } from "../claves/endpoints";
+import {
+  accesoAlPanel,
+  protegerCamposDeClave,
+  rechazarProvisoriaVencida,
+  soloElegirLaClaveNueva,
+} from "../claves/reglasDeClaves";
 import { clientasDelAlcance, ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 import {
   administrarSoloAQuienCabe,
@@ -119,9 +124,11 @@ export const Usuarios: CollectionConfig = {
     delete: regla("personas.borrar", { campoClienta: "clientas", campoTipo: "tipo" }),
     unlock: regla("personas.editar", { campoClienta: "clientas", campoTipo: "tipo" }),
   },
-  // Restablecer la contraseña con una provisoria (DP5 del plan).
-  endpoints: [restablecerClave],
+  // Restablecer la contraseña con una provisoria y elegir la nueva después (DP5 del plan).
+  endpoints: [restablecerClave, elegirClaveNueva],
   hooks: {
+    // Con la provisoria vencida no se entra; Payload revoca la sesión que acababa de abrir.
+    beforeLogin: [rechazarProvisoriaVencida],
     // `reconocerPedidoDeRecuperarLaClave` va última y así se queda: le devuelve a Payload los
     // argumentos con la petición derivada que lleva la marca, y Payload le pasa a cada hook
     // `req: args.req` de los argumentos originales

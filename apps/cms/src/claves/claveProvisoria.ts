@@ -2,7 +2,7 @@ import { createHmac, randomInt } from "node:crypto";
 import { commitTransaction, initTransaction, killTransaction } from "payload";
 import type { PayloadRequest } from "payload";
 import { anotarCambio } from "../collections/registroDeCambios";
-import { horasDeClaveProvisoria } from "../globals/Parametros";
+import { MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA, horasDeClaveProvisoria } from "../globals/Parametros";
 import { peticionDelSistema } from "../permisos/actorDeSistema";
 
 /**
@@ -66,13 +66,6 @@ export const PALABRAS_DE_CLAVE: readonly string[] = Object.freeze([
 /** El mínimo de la contraseña nueva que se elige después de una provisoria (DP11). */
 export const LARGO_MINIMO_DE_CLAVE = 10;
 
-/**
- * Lo más que dura una provisoria, aunque el parámetro diga más: una semana. El parámetro no tiene
- * tope propio, y una provisoria que dura más que eso deja de ser provisoria; además, un valor absurdo
- * daría una fecha inválida (`decisiones.md`, D10).
- */
-export const MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA = 168;
-
 const UNA_HORA = 60 * 60 * 1000;
 const CIFRAS = 10_000;
 
@@ -101,8 +94,9 @@ export function huellaDeClave(clave: string, secreto: string): string {
 
 /**
  * Cuántas horas dura la provisoria y cuándo vence, desde `ahora`. Las horas del parámetro se toman
- * enteras, entre 1 y `MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA`; un valor que no es un número da 1 (la
- * opción más segura), así el vencimiento es siempre una fecha válida.
+ * enteras, entre 1 y `MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA` (el panel ya no deja guardar más, pero la
+ * base puede traer un valor de antes del tope); un valor que no es un número da 1 (la opción más
+ * segura), así el vencimiento es siempre una fecha válida.
  */
 export function plazoDeLaProvisoria(horas: number, ahora: Date): { horas: number; vence: Date } {
   const enteras = Number.isNaN(horas) ? 1 : Math.floor(horas);

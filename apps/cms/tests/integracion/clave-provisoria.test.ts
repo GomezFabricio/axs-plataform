@@ -2,12 +2,8 @@ import { sql } from "@payloadcms/db-postgres";
 import { initTransaction, killTransaction } from "payload";
 import type { Payload, Where } from "payload";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import {
-  MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA,
-  aplicarClaveProvisoria,
-  huellaDeClave,
-} from "@/claves/claveProvisoria";
-import { HORAS_DE_CLAVE_PROVISORIA_INICIAL } from "@/globals/Parametros";
+import { aplicarClaveProvisoria, huellaDeClave } from "@/claves/claveProvisoria";
+import { HORAS_DE_CLAVE_PROVISORIA_INICIAL, MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA } from "@/globals/Parametros";
 import type { CambiosDeAcceso as Entrada, Clienta, Usuario } from "@/payload-types";
 import { esActorDeSistema } from "@/permisos/actorDeSistema";
 import {
@@ -239,7 +235,9 @@ describe("restablecer la contraseña con una provisoria", () => {
 
   it("con horas absurdas en el parámetro, la provisoria vence en el máximo", async () => {
     const { duena, editora } = await clientaConEquipo();
-    await cambiarHoras(12_000_000);
+    // El panel ya no acepta más de 168 (parametros.test.ts); un valor guardado antes de ese tope se
+    // escribe directo en la base.
+    await payload.db.updateGlobal({ slug: "parametros", data: { horasDeClaveProvisoria: 12_000_000 } });
     const antes = Date.now();
 
     const { horas, vence } = await restablecerBien(editora.id, duena);
@@ -427,6 +425,14 @@ describe("quién no restablece", () => {
 
     await esperarElMismoRechazo(99999, duena);
     await esperarElMismoRechazo("abc", duena);
+  });
+
+  it("un id más grande que el de cualquier persona responde lo mismo", async () => {
+    const { duena } = await clientaConEquipo();
+
+    // `usuarios.id` es un entero de Postgres: 2147483647 es el más grande que puede tener una persona.
+    await esperarElMismoRechazo(2147483647, duena);
+    await esperarElMismoRechazo(2147483648, duena);
   });
 
   it("sin sesión no se restablece", async () => {

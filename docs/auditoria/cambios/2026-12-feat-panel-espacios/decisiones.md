@@ -96,3 +96,26 @@ La respuesta de restablecer dice las horas que valieron, no las del parámetro. 
 una provisoria que dura más deja de ser provisoria, y cubre un fin de semana largo. Queda pendiente
 que el panel lo diga al guardar el parámetro (un `max` en el campo): hoy acepta más y vale 168.
 Costo si está mal: cambiar la constante y su test.
+
+## D11 (2026-12-15): elegir la contraseña nueva y la provisoria vencida (DP10 y DP11 del plan)
+
+`POST /api/usuarios/clave-nueva` recibe `{ clave }` (validado con zod) y rechaza en este orden: sin
+sesión (403 "Hace falta iniciar sesión."), sin la marca (403 "No hay una contraseña provisoria que
+cambiar."), con la provisoria vencida (403 "La contraseña provisoria venció. Pedí que te la
+restablezcan de nuevo."), sin una clave de texto (400 "Falta la contraseña nueva."), con menos de 10
+caracteres (400, DP11; se cuentan caracteres, no unidades de texto, así un emoji cuenta uno) e igual a
+la provisoria (400, por su huella). Los 400 usan `ReglaIncumplida`. Si pasa, escribe como sistema
+(cierra todas las sesiones de la persona), borra la marca, el vencimiento y la huella, entra con la
+nueva y devuelve la cookie (DP10). No se anota en el registro (DP8). La vencida es una sola regla,
+`provisoriaVencida(fila, ahora)` en `reglasDeClaves.ts` (ruling L7 del preflight), que usan el hook
+`beforeLogin` y el endpoint: vence desde el instante guardado, con el reloj del servidor, como
+`resetPasswordExpiration` de Payload, y con la marca y sin un vencimiento que se pueda leer también
+cuenta como vencida (ante la duda la provisoria no sirve; el sistema siempre escribe los dos juntos).
+Sin la marca, un vencimiento viejo no cuenta. Comparar con un horario guardado es aceptable acá porque
+solo el sistema lo escribe (`protegerCamposDeClave`, D8). Además, lo pendiente de D10: el campo del
+parámetro lleva `max: 168` y un mensaje propio, "Una contraseña provisoria dura como mucho 168 horas
+(una semana).", y la constante pasa a `Parametros.ts`; la columna sigue siendo `numeric`, así que no
+hace falta migración, y el tope al calcular el vencimiento queda para un valor guardado antes. Y
+`POST /api/usuarios/:id/clave-provisoria` acota el id a 2147483647 (`usuarios.id` es un `integer`):
+uno más grande respondía 500 y ahora recibe el mismo 403. Costo si está mal: el endpoint, el hook y
+sus tests.

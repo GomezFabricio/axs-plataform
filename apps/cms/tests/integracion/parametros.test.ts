@@ -12,6 +12,7 @@ import { pedir } from "../soporte/http";
  */
 
 const MENSAJE_ENTERO = "Tiene que ser un número entero de horas.";
+const MENSAJE_MAXIMO = "Una contraseña provisoria dura como mucho 168 horas (una semana).";
 
 let payload: Payload;
 
@@ -57,6 +58,28 @@ describe("parámetro horasDeClaveProvisoria", () => {
     const doce = await pedir("POST", "/api/globals/parametros", { como: dueno, json: { horasDeClaveProvisoria: 12 } });
     expect(doce.status).toBe(200);
     expect(await horasDeClaveProvisoria(await peticionInterna())).toBe(12);
+  });
+
+  it("acepta como mucho 168 horas, y lo dice al rechazar", async () => {
+    const dueno = await crearAdministradorAxs();
+    const antes = await horasDeClaveProvisoria(await peticionInterna());
+
+    const demasiadas = await pedir("POST", "/api/globals/parametros", {
+      como: dueno,
+      json: { horasDeClaveProvisoria: 169 },
+    });
+    expect(demasiadas.status).toBe(400);
+    expect(await erroresPorCampo(demasiadas)).toEqual([
+      expect.objectContaining({ path: "horasDeClaveProvisoria", message: MENSAJE_MAXIMO }),
+    ]);
+    expect(await horasDeClaveProvisoria(await peticionInterna())).toBe(antes);
+
+    const unaSemana = await pedir("POST", "/api/globals/parametros", {
+      como: dueno,
+      json: { horasDeClaveProvisoria: 168 },
+    });
+    expect(unaSemana.status).toBe(200);
+    expect(await horasDeClaveProvisoria(await peticionInterna())).toBe(168);
   });
 
   it("una Dueña no lo ve ni lo cambia", async () => {

@@ -9,8 +9,22 @@ import { ocultarSinPermiso, regla } from "../permisos/acceso";
  */
 export const HORAS_DE_CLAVE_PROVISORIA_INICIAL = 24;
 
-/** Es una cantidad de horas: sin decimales. Lo demás (obligatorio, mínimo) lo valida Payload. */
+/**
+ * Lo más que dura una provisoria: una semana. Una que dura más deja de ser provisoria (`decisiones.md`,
+ * D10). El panel no deja guardar más; al calcular el vencimiento se vuelve a acotar, por si la base
+ * guarda un valor de antes del tope.
+ */
+export const MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA = 168;
+
+/**
+ * Es una cantidad de horas: sin decimales y como mucho una semana. El tope va antes que la validación
+ * de Payload, que también mira `max` pero responde en inglés ("169 is greater than the max allowed
+ * Value of 168." en 3.93.0). Lo demás (obligatorio, mínimo) lo valida Payload.
+ */
 const validarCantidadDeHoras: NumberFieldValidation = (valor, opciones) => {
+  if (typeof valor === "number" && valor > MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA) {
+    return `Una contraseña provisoria dura como mucho ${MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA} horas (una semana).`;
+  }
   const resultado = number(valor, opciones);
   if (resultado !== true) return resultado;
   return typeof valor === "number" && !Number.isInteger(valor) ? "Tiene que ser un número entero de horas." : true;
@@ -42,6 +56,7 @@ export const Parametros: GlobalConfig = {
       required: true,
       defaultValue: HORAS_DE_CLAVE_PROVISORIA_INICIAL,
       min: 1,
+      max: MAXIMO_DE_HORAS_DE_CLAVE_PROVISORIA,
       validate: validarCantidadDeHoras,
     },
   ],
