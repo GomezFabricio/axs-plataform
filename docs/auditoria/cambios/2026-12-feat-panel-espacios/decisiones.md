@@ -136,3 +136,17 @@ fija que quien no puede administrar a la persona sigue recibiendo 403 y la marca
 persona marcada no llega a este hook: con la marca, ninguna regla del motor la deja editar. El
 sistema queda afuera, porque restablecer escribe la contraseña junto con la marca. Costo si está mal:
 el hook, su línea en `Usuarios.ts` y sus tests.
+
+## D13 (2026-12-15): el comando `permisos:clave-provisoria` (tarea 6)
+
+`pnpm --filter @axs/cms permisos:clave-provisoria -- --correo <correo>` le pone una provisoria a la
+persona de ese correo y la imprime con su vencimiento: es para el dueño que olvida la suya, al que
+nadie puede más que él y por eso nadie restablece desde el panel (diseño, sección 6). Hace lo mismo
+que restablecer (`aplicarClaveProvisoria`) como el actor de sistema, así que el registro lo anota
+`porSistema`; no mira quién puede, porque solo lo corre quien tiene acceso al servidor, y no tiene
+ruta HTTP. El correo se busca como lo guarda Payload (minúsculas, sin espacios alrededor); un correo
+que no es de nadie no cambia nada. Antes de arrancar Payload aplica el mismo cuidado que
+`permisos:adoptar`: `motivoParaNoArrancar` pasó de `adoptar.ts` a `manejoDeLaBase.ts`, con la línea
+de cada comando como parámetro (ruling M2 del preflight). Además, la huella de la provisoria se
+compara en tiempo constante (`coincideConLaHuella`, con `timingSafeEqual` y el mismo largo), como
+pidió la revisión de la tarea 5. Costo si está mal: el comando, sus dos archivos y sus tests.
