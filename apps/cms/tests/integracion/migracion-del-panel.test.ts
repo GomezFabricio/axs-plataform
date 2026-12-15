@@ -1,0 +1,149 @@
+import { sql } from "@payloadcms/db-postgres";
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { crearAdministradorAxs, crearClienta, crearEditora, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { pedir } from "../soporte/http";
+import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+
+/**
+ * Lo que el panel por espacios le suma a la base: el nombre de cada persona y los tres campos de la
+ * contraseña provisoria (la marca de cambiarla, su vencimiento y la huella con que se compara la
+ * nueva), más la acción `claveProvisoria` del registro de cambios. Los tres campos de la provisoria
+ * los escribe solo el código: por HTTP nadie los pone, y la huella no sale nunca por la API.
+ */
+
+/** Las migraciones de este cambio. */
+const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_panel_personas", "_panel_personas");
+
+/** Una migración de este cambio, por el final de su nombre. */
+function migracionDelCambio(sufijo: string) {
+  return migracionDelTramo(MIGRACIONES_DEL_CAMBIO, sufijo);
+}
+
+const COLUMNAS_NUEVAS = [
+  "debe_cambiar_clave",
+  "huella_de_clave_provisoria",
+  "nombre",
+  "vencimiento_de_clave_provisoria",
+];
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+/** Lo guardado en la fila de `usuarios` de esa persona, en las columnas nuevas. */
+async function columnasGuardadas(id: number): Promise<Record<string, unknown>> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT debe_cambiar_clave, vencimiento_de_clave_provisoria, huella_de_clave_provisoria, nombre
+    FROM usuarios WHERE id = ${id}`);
+  if (!rows[0]) throw new Error(`No hay ninguna persona con el id ${id}`);
+  return { ...rows[0] };
+}
+
+/** Las columnas nuevas que existen hoy en `usuarios`. */
+async function columnasNuevasQueExisten(): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT column_name FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'usuarios'
+      AND column_name IN ('debe_cambiar_clave', 'vencimiento_de_clave_provisoria', 'huella_de_clave_provisoria', 'nombre')
+    ORDER BY column_name`);
+  return rows.map((fila) => String(fila["column_name"]));
+}
+
+/** Si el tipo de la acción del registro tiene el valor `claveProvisoria`. */
+async function elTipoTieneLaAccion(): Promise<boolean> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT count(*)::int AS total FROM pg_enum
+    JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
+    WHERE pg_type.typname = 'enum_cambios_de_acceso_accion' AND pg_enum.enumlabel = 'claveProvisoria'`);
+  return Number(rows[0]?.["total"]) > 0;
+}
+
+/** Cuántas entradas del registro guardan la acción `claveProvisoria`. */
+async function entradasDeClaveProvisoria(): Promise<number> {
+  const { rows } = await payload.db.drizzle.execute(
+    sql`SELECT count(*)::int AS total FROM cambios_de_acceso WHERE accion::text = 'claveProvisoria'`,
+  );
+  return Number(rows[0]?.["total"]);
+}
+
+describe("campos de la contraseña provisoria", () => {
+  it("una persona creada sin decir nada queda sin marca, sin vencimiento, sin huella y sin nombre", async () => {
+    const editora = await crearEditora(await crearClienta());
+
+    expect(await columnasGuardadas(editora.id)).toEqual({
+      debe_cambiar_clave: false,
+      vencimiento_de_clave_provisoria: null,
+      huella_de_clave_provisoria: null,
+      nombre: null,
+    });
+  });
+
+  it("por HTTP nadie se pone la marca, el vencimiento ni la huella: el acceso de campo los descarta", async () => {
+    const dueno = await crearAdministradorAxs();
+    const editora = await crearEditora(await crearClienta());
+
+    const respuesta = await pedir("PATCH", `/api/usuarios/${editora.id}`, {
+      como: dueno,
+      json: {
+        debeCambiarClave: true,
+        vencimientoDeClaveProvisoria: "2030-01-01T00:00:00.000Z",
+        huellaDeClaveProvisoria: "x",
+      },
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(await columnasGuardadas(editora.id)).toMatchObject({
+      debe_cambiar_clave: false,
+      vencimiento_de_clave_provisoria: null,
+      huella_de_clave_provisoria: null,
+    });
+  });
+
+  it("la huella no sale en ninguna respuesta", async () => {
+    const dueno = await crearAdministradorAxs();
+    const editora = await crearEditora(await crearClienta());
+    await payload.db.updateOne({
+      collection: "usuarios",
+      id: editora.id,
+      data: { huellaDeClaveProvisoria: "huella-guardada" },
+    });
+    expect(await columnasGuardadas(editora.id)).toMatchObject({ huella_de_clave_provisoria: "huella-guardada" });
+
+    const comoDueno = await pedir("GET", `/api/usuarios/${editora.id}`, { como: dueno });
+    const comoElla = await pedir("GET", "/api/usuarios/me", { como: editora });
+
+    expect(comoDueno.status).toBe(200);
+    expect(comoElla.status).toBe(200);
+    const leidaPorElDueno = (await comoDueno.json()) as Record<string, unknown>;
+    const leidaPorElla = ((await comoElla.json()) as { user: Record<string, unknown> }).user;
+    expect(leidaPorElDueno["id"]).toBe(editora.id);
+    expect(leidaPorElla["id"]).toBe(editora.id);
+    expect(leidaPorElDueno).not.toHaveProperty("huellaDeClaveProvisoria");
+    expect(leidaPorElla).not.toHaveProperty("huellaDeClaveProvisoria");
+  });
+
+  it("revertir la migración quita los campos y la acción claveProvisoria, y aplicarla de nuevo los repone", async () => {
+    const migracion = migracionDelCambio("_panel_personas");
+    const argumentos = await argumentosDeMigracion(payload);
+    await payload.db.create({
+      collection: "cambios-de-acceso",
+      data: { accion: "claveProvisoria", porSistema: true, antes: null, despues: { vence: "2030-01-01T00:00:00.000Z" } },
+    });
+    expect(await entradasDeClaveProvisoria()).toBe(1);
+
+    await migracion.down(argumentos);
+    try {
+      expect(await columnasNuevasQueExisten()).toEqual([]);
+      expect(await elTipoTieneLaAccion()).toBe(false);
+      expect(await entradasDeClaveProvisoria()).toBe(0);
+    } finally {
+      await migracion.up(argumentos);
+    }
+
+    expect(await columnasNuevasQueExisten()).toEqual(COLUMNAS_NUEVAS);
+    expect(await elTipoTieneLaAccion()).toBe(true);
+  });
+});

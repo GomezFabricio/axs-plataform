@@ -168,10 +168,14 @@ export interface Clienta {
  */
 export interface Usuario {
   id: number;
+  nombre?: string | null;
   tipo: 'axs' | 'clienta';
   perfiles?: (number | Perfil)[] | null;
   alcance: 'todas' | 'asignadas';
   clientas?: (number | Clienta)[] | null;
+  debeCambiarClave?: boolean | null;
+  vencimientoDeClaveProvisoria?: string | null;
+  huellaDeClaveProvisoria?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -249,7 +253,13 @@ export interface Perfil {
  */
 export interface CambiosDeAcceso {
   id: number;
-  accion: 'perfilCreado' | 'perfilEditado' | 'perfilBorrado' | 'perfilesDePersona' | 'alcanceDePersona';
+  accion:
+    | 'perfilCreado'
+    | 'perfilEditado'
+    | 'perfilBorrado'
+    | 'perfilesDePersona'
+    | 'alcanceDePersona'
+    | 'claveProvisoria';
   autor?: (number | null) | Usuario;
   /**
    * El cambio lo hizo el sistema, no una persona.
@@ -397,10 +407,14 @@ export interface ClientasSelect<T extends boolean = true> {
  * via the `definition` "usuarios_select".
  */
 export interface UsuariosSelect<T extends boolean = true> {
+  nombre?: T;
   tipo?: T;
   perfiles?: T;
   alcance?: T;
   clientas?: T;
+  debeCambiarClave?: T;
+  vencimientoDeClaveProvisoria?: T;
+  huellaDeClaveProvisoria?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

@@ -20,6 +20,7 @@ const ETIQUETAS: Array<[coleccion: string, campo: string, etiqueta: string]> = [
   ["cambios-de-acceso", "correoDelAutor", "Correo del autor"],
   ["cambios-de-acceso", "correoDeLaPersona", "Correo de la persona"],
   ["cambios-de-acceso", "nombreDelPerfil", "Nombre del perfil"],
+  ["usuarios", "nombre", "Nombre"],
 ];
 
 describe("etiquetas del panel de las colecciones de acceso", () => {

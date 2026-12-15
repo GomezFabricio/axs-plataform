@@ -66,6 +66,16 @@ const QUIEN_ASIGNA_PERFILES: { create: FieldAccess; update: FieldAccess } = {
 };
 
 /**
+ * Los campos de la contraseña provisoria (`CAMPOS_DE_CLAVE_PROVISORIA`) los escribe solo el código:
+ * ninguna petición los crea ni los cambia. Es la primera barrera, por HTTP; el acceso de campo no
+ * corre con `overrideAccess: true`, así que no alcanza a la API local.
+ */
+const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
+  create: () => false,
+  update: () => false,
+};
+
+/**
  * Las opciones de `perfiles`: los del tipo de la persona (sección 5). Es una regla del dato, así
  * que vale para todos. Sin un tipo que se pueda leer, ninguna.
  */
@@ -137,6 +147,12 @@ export const Usuarios: CollectionConfig = {
   },
   fields: [
     {
+      // Opcional: donde el panel muestra a una persona usa `nombreVisible`, que cae en el correo.
+      name: "nombre",
+      label: "Nombre",
+      type: "text",
+    },
+    {
       // No cambia después del alta (DP7).
       name: "tipo",
       type: "select",
@@ -186,6 +202,29 @@ export const Usuarios: CollectionConfig = {
       filterOptions: clientasDelAlcance,
       validate: (valor, opciones) => relationship(valor, { ...opciones, ...existenLosIds }),
       access: AL_CREAR_Y_AL_EDITAR,
+    },
+    {
+      // La persona tiene que elegir una contraseña nueva antes de hacer cualquier otra cosa.
+      name: "debeCambiarClave",
+      type: "checkbox",
+      defaultValue: false,
+      admin: { hidden: true },
+      access: SOLO_EL_CODIGO,
+    },
+    {
+      // Desde cuándo la contraseña provisoria deja de servir.
+      name: "vencimientoDeClaveProvisoria",
+      type: "date",
+      admin: { hidden: true },
+      access: SOLO_EL_CODIGO,
+    },
+    {
+      // HMAC de la provisoria, para comprobar que la nueva sea distinta. `hidden` la saca de toda
+      // respuesta de la API y del panel.
+      name: "huellaDeClaveProvisoria",
+      type: "text",
+      hidden: true,
+      access: SOLO_EL_CODIGO,
     },
   ],
 };
