@@ -8,3 +8,12 @@ export const RUTA_DE_CLAVE_NUEVA = "/clave-nueva";
 
 /** La biblioteca de fotos y videos del espacio de una clienta. */
 export const RUTA_DE_FOTOS_Y_VIDEOS = "/fotos-y-videos";
+
+/** El equipo del espacio de una clienta. */
+export const RUTA_DE_EQUIPO = "/equipo";
+
+/** Todas las personas del panel, para el espacio Axs. */
+export const RUTA_DE_PERSONAS = "/personas";
+
+/** Las clientas de Axs, para el espacio Axs. */
+export const RUTA_DE_CLIENTAS = "/clientas";

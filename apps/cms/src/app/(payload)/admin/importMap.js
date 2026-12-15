@@ -3,6 +3,9 @@ import { Logo as Logo_849305914db90f38832ae7072db62a0d } from '../../../../src/p
 import { SinAcceso as SinAcceso_fa5310cc3c24ab07ac5ca07d7b4f35fa } from '../../../../src/panel/vistas/SinAcceso'
 import { OlvidoDeClave as OlvidoDeClave_b2ce1d553dd3573949dce34d3071be9f } from '../../../../src/panel/vistas/OlvidoDeClave'
 import { FotosYVideos as FotosYVideos_118ddbd5ec94adad53be8d3cc1ae53c5 } from '../../../../src/panel/vistas/FotosYVideos'
+import { Equipo as Equipo_4ee3e684838ad3ce900b077fe4ac729a } from '../../../../src/panel/vistas/Equipo'
+import { Personas as Personas_6f93bdfb9e5b2335b87bec0a34535303 } from '../../../../src/panel/vistas/Personas'
+import { Clientas as Clientas_812f18d26685a6df1d6a88b000620af2 } from '../../../../src/panel/vistas/Clientas'
 import { ClaveNueva as ClaveNueva_9dca349320ecfeea527d61953bb1d449 } from '../../../../src/panel/vistas/ClaveNueva'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -13,6 +16,9 @@ export const importMap = {
   "/src/panel/vistas/SinAcceso#SinAcceso": SinAcceso_fa5310cc3c24ab07ac5ca07d7b4f35fa,
   "/src/panel/vistas/OlvidoDeClave#OlvidoDeClave": OlvidoDeClave_b2ce1d553dd3573949dce34d3071be9f,
   "/src/panel/vistas/FotosYVideos#FotosYVideos": FotosYVideos_118ddbd5ec94adad53be8d3cc1ae53c5,
+  "/src/panel/vistas/Equipo#Equipo": Equipo_4ee3e684838ad3ce900b077fe4ac729a,
+  "/src/panel/vistas/Personas#Personas": Personas_6f93bdfb9e5b2335b87bec0a34535303,
+  "/src/panel/vistas/Clientas#Clientas": Clientas_812f18d26685a6df1d6a88b000620af2,
   "/src/panel/vistas/ClaveNueva#ClaveNueva": ClaveNueva_9dca349320ecfeea527d61953bb1d449,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

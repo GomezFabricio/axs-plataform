@@ -166,6 +166,45 @@ export const TEXTOS_DEL_PANEL = {
       sinVideos: "Todavía no hay videos.",
       unirY: " y ",
     },
+    /** El equipo del espacio de una clienta (`/equipo`). */
+    equipo: {
+      /** Para una persona de la clienta, en su propio espacio. */
+      tituloPropio: "Mi equipo",
+      /** Para alguien de Axs que está en el espacio de una clienta. `{{clienta}}` es su nombre. */
+      tituloDeLaClienta: "Equipo de {{clienta}}",
+      /** El título de la pestaña del navegador, igual para todas las personas. */
+      titulo: "Equipo",
+      descripcion: "Quiénes pueden entrar a este panel y qué puede hacer cada una.",
+      sumar: "Sumar persona",
+      listaEtiqueta: "Personas del equipo",
+      vacio: "Todavía no hay personas en este equipo.",
+    },
+    /** Todas las personas del panel, para quien está en el espacio Axs (`/personas`). */
+    personas: {
+      titulo: "Personas",
+      descripcion: "Todas las personas que entran al panel, de Axs y de cada clienta.",
+      listaEtiqueta: "Todas las personas",
+      vacio: "Todavía no hay personas.",
+      /** De una persona de Axs que ve todas las clientas. */
+      todasLasClientas: "todas las clientas",
+    },
+    /** Lo que dicen las dos listas de personas por cada persona. */
+    persona: {
+      vos: "(vos)",
+    },
+    /** Las clientas de Axs (`/clientas`). */
+    clientas: {
+      titulo: "Clientas",
+      nueva: "Nueva clienta",
+      listaEtiqueta: "Clientas de Axs",
+      vacio: "Todavía no hay clientas.",
+      activa: "Activa",
+      enPausa: "En pausa",
+      sinDominio: "Sin dominio",
+      /** `{{clienta}}` es su nombre: lo lee un lector de pantalla en el botón de la fila. */
+      entrar: "Entrar al espacio de {{clienta}}",
+      errorAlElegir: "No se pudo entrar al espacio. Revisá tu conexión y volvé a intentarlo.",
+    },
     /** La vista que reemplaza a `unauthorized` de Payload. */
     sinAcceso: {
       titulo: "No tenés acceso a esta parte del panel.",

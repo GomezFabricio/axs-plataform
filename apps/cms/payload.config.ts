@@ -12,7 +12,13 @@ import { Perfiles } from "./src/collections/Perfiles";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
-import { RUTA_DE_CLAVE_NUEVA, RUTA_DE_FOTOS_Y_VIDEOS } from "./src/panel/rutas";
+import {
+  RUTA_DE_CLAVE_NUEVA,
+  RUTA_DE_CLIENTAS,
+  RUTA_DE_EQUIPO,
+  RUTA_DE_FOTOS_Y_VIDEOS,
+  RUTA_DE_PERSONAS,
+} from "./src/panel/rutas";
 import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -49,6 +55,27 @@ export default buildConfig({
           path: RUTA_DE_FOTOS_Y_VIDEOS,
           exact: true,
           meta: { title: TEXTOS_DEL_PANEL.axs.biblioteca.titulo },
+        },
+        // El equipo del espacio de una clienta (`/admin/equipo`). Pide `personas.ver` con `exigirVista`.
+        equipo: {
+          Component: "/src/panel/vistas/Equipo#Equipo",
+          path: RUTA_DE_EQUIPO,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.equipo.titulo },
+        },
+        // Todas las personas del panel (`/admin/personas`): solo en el espacio Axs, y con `personas.ver`.
+        personas: {
+          Component: "/src/panel/vistas/Personas#Personas",
+          path: RUTA_DE_PERSONAS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.personas.titulo },
+        },
+        // Las clientas de Axs (`/admin/clientas`): solo en el espacio Axs, y con `clientas.ver`.
+        clientas: {
+          Component: "/src/panel/vistas/Clientas#Clientas",
+          path: RUTA_DE_CLIENTAS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.clientas.titulo },
         },
         // La pantalla de la contraseña nueva. Es la única vista propia que no pasa por `exigirVista`.
         claveNueva: {

@@ -244,3 +244,17 @@ borrarse, y el mensaje lo da el servidor. (4) Lo que se suelta se clasifica por 
 espacio Axs no hay biblioteca: la vista vuelve al inicio. (6) Se suma `PlantillaDelPanel`, el envoltorio
 de `DefaultTemplate` que usarán las demás vistas propias. Costo si está mal: `Biblioteca.tsx` y los
 textos de `axs.biblioteca`.
+
+**Agregado el 2026-12-15, al ejecutar la tarea 15: Equipo, Personas y Clientas.** Se aplican DP14, DP16
+y DP25. (1) M5 del preflight: `personas` y `clientas` responden `notFound()` fuera del espacio Axs
+(diseño, sección 2), porque el perfil de una Dueña incluye `personas.ver` y `clientas.ver` y el permiso
+solo no alcanza; cada vista pide además el suyo con `exigirVista`. Vale también para alguien de Axs que
+está en el espacio de una clienta: sus pantallas de plataforma aparecen al volver al espacio Axs. (2) El
+Equipo del espacio de una clienta lista solo personas de tipo `clienta` con esa clienta (las de Axs
+asignadas a ella no son de su equipo); en el espacio Axs el Equipo vuelve al inicio, como la biblioteca.
+(3) `PersonaDeLaLista` suma `todasLasClientas` (alcance `todas`) a los campos del plan: una persona de
+Axs con todas las clientas no tiene ninguna en su lista y la maqueta dice "todas las clientas" en su
+fila. Es un campo más, nadie más consume la interfaz. (4) Elegir una clienta guarda la preferencia con
+`usePreferences().setPreference` y va a `/admin`; si guardar falla, la fila lo dice y no navega
+(`setPreference` no mira el estado HTTP: solo un rechazo de red se detecta). (5) Costo si está mal:
+`datos/personasYClientas.ts` y las tres vistas.

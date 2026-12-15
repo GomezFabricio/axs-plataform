@@ -709,6 +709,139 @@ body {
   color: var(--apagado);
 }
 
+/* ---- Listas de personas y de clientas (Equipo, Personas, Clientas) ---- */
+
+/* El encabezado con su acción a la derecha; en una pantalla angosta la acción baja. */
+.axs-encabezado--con-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75em 1.25em;
+}
+
+.axs-encabezado--con-accion .axs-boton {
+  gap: 0.5em;
+  white-space: nowrap;
+}
+
+.axs-filas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linea);
+}
+
+.axs-filas > li {
+  border-bottom: 1px solid var(--linea);
+}
+
+/* Una fila es un enlace (la persona) o un botón (la clienta): se ven igual. */
+.axs-fila {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  width: 100%;
+  min-height: 4.25em;
+  padding: 0.75em 0.5em;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva);
+}
+
+.axs-fila:hover:not(:disabled) {
+  background: var(--lateral);
+}
+
+/* Payload atenúa todo enlace con foco (`a:focus { opacity: 0.8 }`): en una fila se ve el anillo, no el texto apagado. */
+.axs-fila:focus {
+  opacity: 1;
+}
+
+.axs-fila:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.axs-fila__texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.axs-fila__titulo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.axs-fila__vos {
+  font-weight: 400;
+  color: var(--apagado);
+}
+
+.axs-fila__detalle {
+  font-size: 0.875em;
+  color: var(--apagado);
+  overflow-wrap: anywhere;
+}
+
+.axs-fila__flecha {
+  color: var(--apagado);
+}
+
+.axs-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75em;
+  height: 2.75em;
+  border-radius: 50%;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-weight: 600;
+}
+
+.axs-estado {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.875em;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.axs-estado--pausa {
+  color: var(--apagado);
+}
+
+.axs-lista__vacio {
+  max-width: 46ch;
+  margin: 2em 0;
+  color: var(--apagado);
+}
+
+/* Con el ancho de un celular el estado baja bajo el nombre, para que el nombre tenga lugar. */
+@media (max-width: 30em) {
+  .axs-fila:has(.axs-estado) {
+    flex-wrap: wrap;
+  }
+
+  .axs-fila:has(.axs-estado) .axs-fila__texto {
+    flex-basis: calc(100% - 4.75em);
+  }
+
+  .axs-fila:has(.axs-estado) .axs-estado {
+    flex: 1;
+    margin-left: 3.75em;
+  }
+}
+
 /* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

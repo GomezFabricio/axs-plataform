@@ -100,6 +100,22 @@ describe("textos del panel", () => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
   });
 
+  it.each([
+    ["axs.equipo.tituloPropio", "Mi equipo"],
+    ["axs.equipo.tituloDeLaClienta", "Equipo de {{clienta}}"],
+    ["axs.equipo.descripcion", "Quiénes pueden entrar a este panel y qué puede hacer cada una."],
+    ["axs.equipo.sumar", "Sumar persona"],
+    ["axs.personas.titulo", "Personas"],
+    ["axs.personas.descripcion", "Todas las personas que entran al panel, de Axs y de cada clienta."],
+    ["axs.persona.vos", "(vos)"],
+    ["axs.clientas.titulo", "Clientas"],
+    ["axs.clientas.nueva", "Nueva clienta"],
+    ["axs.clientas.activa", "Activa"],
+    ["axs.clientas.enPausa", "En pausa"],
+  ])("%s dice «%s»", (ruta, texto) => {
+    expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
+  });
+
   it("los textos propios de Axs tienen un grupo aparte, sin tocar los de Payload", () => {
     expect(hojas(textoDe(TEXTOS_DEL_PANEL, "axs")).length).toBeGreaterThan(0);
     expect(textoDe(es.translations, "axs")).toBeUndefined();
