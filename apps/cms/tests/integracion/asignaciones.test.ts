@@ -882,7 +882,10 @@ describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
     const req = await createLocalReq({ user: comoUsuario(dueno) }, payload);
     const borrado = noDejarSinDuenos.borrado as (args: { id: number; req: PayloadRequest }) => Promise<void>;
 
-    await debeRechazar(borrado({ id: duena.id, req }), ReglaIncumplida, await mensajeDeLaDuena(clienta));
+    // El mensaje se arma antes: si se esperara después de llamar al hook, su rechazo llegaría sin
+    // nadie que lo atienda todavía (un rechazo sin atender para Vitest).
+    const mensaje = await mensajeDeLaDuena(clienta);
+    await debeRechazar(borrado({ id: duena.id, req }), ReglaIncumplida, mensaje);
     await crearDuena(clienta);
     await expect(borrado({ id: duena.id, req })).resolves.toBeUndefined();
   });
