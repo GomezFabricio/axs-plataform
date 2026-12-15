@@ -141,6 +141,18 @@ describe("textos del panel", () => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
   });
 
+  it.each([
+    ["axs.permisos.titulo", "Qué puede hacer"],
+    ["axs.permisos.modulo", "Módulo"],
+    [
+      "axs.permisos.aviso",
+      "Los permisos con candado son reservados: solo el Dueño de Axs los reparte. Al marcar una acción se marca sola la de ver.",
+    ],
+    ["axs.permisos.sinTipo", "Elegí primero el tipo de perfil para ver sus permisos."],
+  ])("%s dice «%s», como la maqueta", (ruta, texto) => {
+    expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
+  });
+
   it("los textos propios de Axs tienen un grupo aparte, sin tocar los de Payload", () => {
     expect(hojas(textoDe(TEXTOS_DEL_PANEL, "axs")).length).toBeGreaterThan(0);
     expect(textoDe(es.translations, "axs")).toBeUndefined();

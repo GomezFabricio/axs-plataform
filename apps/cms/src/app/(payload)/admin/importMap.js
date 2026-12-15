@@ -1,4 +1,5 @@
 import { AccesoDeLaPersona as AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019 } from '../../../../src/panel/campos/AccesoDeLaPersona'
+import { CampoPermisos as CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57 } from '../../../../src/panel/campos/CampoPermisos'
 import { Icono as Icono_7cb9be9f7e68960a93f4d8d40513f2cf } from '../../../../src/panel/componentes/Icono'
 import { Logo as Logo_849305914db90f38832ae7072db62a0d } from '../../../../src/panel/componentes/Logo'
 import { SinAcceso as SinAcceso_fa5310cc3c24ab07ac5ca07d7b4f35fa } from '../../../../src/panel/vistas/SinAcceso'
@@ -13,6 +14,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 /** @type import('payload').ImportMap */
 export const importMap = {
   "/src/panel/campos/AccesoDeLaPersona#AccesoDeLaPersona": AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019,
+  "/src/panel/campos/CampoPermisos#CampoPermisos": CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57,
   "/src/panel/componentes/Icono#Icono": Icono_7cb9be9f7e68960a93f4d8d40513f2cf,
   "/src/panel/componentes/Logo#Logo": Logo_849305914db90f38832ae7072db62a0d,
   "/src/panel/vistas/SinAcceso#SinAcceso": SinAcceso_fa5310cc3c24ab07ac5ca07d7b4f35fa,

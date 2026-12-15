@@ -76,7 +76,25 @@ export function alMarcar(claves: readonly string[], clave: string, catalogo: Cat
   return completarPermisos([...claves, clave], catalogo);
 }
 
-/** Desmarcar una acción desmarca también todo lo que la necesita, de forma transitiva. */
+/** Las claves que muestra la tabla de un perfil de ese tipo: todas las celdas, en el orden de las filas. */
+export function clavesQueMuestra(tipo: TipoDePersona, catalogo: Catalogo = CATALOGO): ClavePermiso[] {
+  return tablaDePermisos(tipo, catalogo).flatMap((fila) => Object.values(fila.celdas).map((celda) => celda.clave));
+}
+
+/** Lo que queda de las claves marcadas al cambiar el tipo del perfil: se descarta lo que su tabla no muestra. */
+export function conLoDelTipo(claves: readonly string[], tipo: TipoDePersona, catalogo: Catalogo = CATALOGO): string[] {
+  const visibles = new Set<string>(clavesQueMuestra(tipo, catalogo));
+  return claves.filter((clave) => visibles.has(clave));
+}
+
+/**
+ * Desmarcar una acción desmarca también todo lo que la necesita, de forma transitiva.
+ *
+ * El resultado es siempre un conjunto cerrado y ordenado, igual al que guarda el servidor (el hook de
+ * `perfiles` completa lo que falta): con una entrada sin cerrar suma lo que le falta en lugar de dejar la
+ * tabla mostrando un estado que al guardar cambiaría. El editor parte siempre de un estado cerrado, así que
+ * en el uso normal solo quita.
+ */
 export function alDesmarcar(claves: readonly string[], clave: string, catalogo: Catalogo = CATALOGO): ClavePermiso[] {
   const quitadas = new Set([clave]);
   let crecio = true;

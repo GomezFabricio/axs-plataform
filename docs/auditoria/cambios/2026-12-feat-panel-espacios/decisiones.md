@@ -285,3 +285,20 @@ con «Listo» ya no relee la página (`router.refresh` borraba lo escrito y no g
 `personaGuardada` vuelve a ser privada de `claves/endpoints.ts`; la ficha usa `puedeRestablecerA(req, id)`,
 que devuelve solo el sí o el no.
 
+
+**Agregado el 2026-12-15, al ejecutar la tarea 17: los permisos del perfil como tabla de casillas.** (1) El
+campo `permisos` de `perfiles` sigue siendo el mismo `select` con `hasMany` (misma lista de claves, mismo tipo
+enumerado en la base): solo cambia su `admin.components.Field` por `CampoPermisos`. Los hooks de
+`reglasDePerfiles.ts` juzgan igual; la tabla solo presenta. (2) `alDesmarcar` mantiene su contrato: devuelve
+siempre un conjunto cerrado y ordenado, como el que guarda el servidor, así que con una entrada sin cerrar suma
+lo que falta en lugar de dejar la tabla mostrando algo que al guardar cambiaría (un test lo fija). El editor
+parte siempre de un estado cerrado, así que en el uso normal solo quita. (3) El tipo se lee del formulario
+(`useFormFields`) y no del documento: al crear un perfil el tipo se elige en la misma pantalla. Al cambiarlo se
+descartan las claves que la tabla del tipo nuevo no muestra (`conLoDelTipo`); si no, el servidor las rechazaría
+(`soloPermisosDelTipo`) sin que se vieran. (4) Un perfil protegido guarda `permisos: []` y tiene todo lo de su
+tipo: la tabla lo muestra con todo marcado y en solo lectura. (5) Quien no es dueño de Axs ve las casillas
+reservadas deshabilitadas (`disabled`, con `aria-describedby` al motivo); una reservada que el perfil ya tiene
+se ve marcada. Si el perfil ya tiene reservados y no lo toca un dueño, el servidor rechaza guardar cualquier
+cambio (regla 3): la tabla no lo adelanta. (6) La parte sin ganchos de Payload vive aparte
+(`TablaDeCasillas.tsx`) para poder dibujarla y probarla sin el formulario: importar `@payloadcms/ui` en Node
+falla por las hojas de estilo que carga. Costo si está mal: `campos/` y el `Field` de `perfiles`.

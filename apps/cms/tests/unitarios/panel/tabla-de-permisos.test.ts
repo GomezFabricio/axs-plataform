@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { armarCatalogo, CATALOGO } from "@/permisos/catalogo";
 import type { Permiso } from "@/permisos/tipos";
-import { alDesmarcar, alMarcar, COLUMNAS, tablaDePermisos, type FilaDePermisos } from "@/panel/tablaDePermisos";
+import {
+  alDesmarcar,
+  alMarcar,
+  clavesQueMuestra,
+  COLUMNAS,
+  conLoDelTipo,
+  tablaDePermisos,
+  type FilaDePermisos,
+} from "@/panel/tablaDePermisos";
 
 /**
  * La tabla de permisos del editor de perfiles como datos: módulos en filas, acciones en columnas.
@@ -70,5 +78,20 @@ describe("tabla de permisos de un perfil", () => {
     const encadenado = armarCatalogo([[permiso("c.ver", ["b.ver"]), permiso("b.ver", ["a.ver"]), permiso("a.ver", [])]]);
     expect(alDesmarcar(["a.ver", "b.ver", "c.ver"], "a.ver", encadenado)).toEqual([]);
     expect(alDesmarcar(["a.ver", "b.ver", "c.ver"], "b.ver", encadenado)).toEqual(["a.ver"]);
+  });
+
+  it("alDesmarcar devuelve siempre un conjunto cerrado: con una entrada sin cerrar suma lo que falta, como el servidor al guardar", () => {
+    expect(alDesmarcar(["fotos.subir"], "videos.ver")).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
+  });
+
+  it("una tabla de tipo clienta muestra las claves de nivel clienta y una de tipo axs, todas", () => {
+    expect([...clavesQueMuestra("clienta")].sort()).toEqual(CATALOGO.delNivel("clienta").sort());
+    expect([...clavesQueMuestra("axs")].sort()).toEqual(CATALOGO.claves().sort());
+  });
+
+  it("al pasar de axs a clienta se descartan las claves que la tabla de clienta no muestra", () => {
+    const marcadas = ["clientas.ver", "fotos.ver", "parametros.ver", "perfiles.crear", "perfiles.ver"];
+    expect(conLoDelTipo(marcadas, "clienta")).toEqual(["clientas.ver", "fotos.ver", "perfiles.ver"]);
+    expect(conLoDelTipo(marcadas, "axs")).toEqual(marcadas);
   });
 });

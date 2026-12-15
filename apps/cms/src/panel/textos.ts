@@ -222,6 +222,24 @@ export const TEXTOS_DEL_PANEL = {
       listo: "Listo",
       errorDeRed: "No se pudo restablecer la contraseña. Revisá tu conexión y volvé a intentarlo.",
     },
+    /** El editor de permisos de un perfil: una tabla de casillas, módulos en filas y acciones en columnas. */
+    permisos: {
+      titulo: "Qué puede hacer",
+      /** El encabezado de la primera columna, la de los módulos. */
+      modulo: "Módulo",
+      aviso:
+        "Los permisos con candado son reservados: solo el Dueño de Axs los reparte. Al marcar una acción se marca sola la de ver.",
+      /** Lo lee un lector de pantalla en cada casilla reservada que quien mira no puede repartir. */
+      soloElDueno: "Este permiso es reservado: solo el Dueño de Axs lo reparte.",
+      /** El sufijo del nombre accesible de una casilla reservada: "Crear: Perfiles (reservado)". */
+      reservado: "reservado",
+      /** En un perfil que se está creando, antes de elegir su tipo. */
+      sinTipo: "Elegí primero el tipo de perfil para ver sus permisos.",
+      /** En un perfil protegido: tiene todo lo de su tipo y no se edita. */
+      protegido: "Este perfil está protegido: tiene todos los permisos de su tipo y no se edita.",
+      /** El nombre de la tabla para quien la recorre con un lector de pantalla. */
+      tablaEtiqueta: "Permisos del perfil",
+    },
     /** Las clientas de Axs (`/clientas`). */
     clientas: {
       titulo: "Clientas",

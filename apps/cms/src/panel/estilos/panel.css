@@ -1006,6 +1006,119 @@ body {
   }
 }
 
+/* ---- Permisos de un perfil: la tabla de casillas (`CampoPermisos`) ----
+   Vive dentro del formulario de edición de Payload, que no está en `.axs-vista`: trae su propia escala de 16px. */
+
+.axs-permisos {
+  max-width: 44em;
+  margin-top: 2em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.axs-permisos .ph {
+  font-size: 1em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-permisos__titulo {
+  margin: 0 0 0.5em;
+  font-size: 1.125em;
+  font-weight: 650;
+}
+
+.axs-permisos__nota {
+  margin: 0 0 0.75em;
+  color: var(--apagado);
+}
+
+/* En una pantalla angosta la tabla se desliza de costado, con el nombre del módulo a la vista. */
+.axs-permisos__desliza {
+  overflow-x: auto;
+}
+
+.axs-permisos__tabla {
+  width: 100%;
+  min-width: 25em;
+  border-collapse: collapse;
+}
+
+.axs-permisos__tabla th,
+.axs-permisos__tabla td {
+  padding: 0.25em 0.5em;
+  border-bottom: 1px solid var(--linea);
+  text-align: center;
+}
+
+.axs-permisos__tabla thead th {
+  font-size: 0.875em;
+  font-weight: 600;
+  color: var(--apagado);
+}
+
+.axs-permisos__tabla th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 8.5em;
+  background: var(--fondo);
+  text-align: left;
+  font-weight: 600;
+}
+
+/* La casilla ocupa 44x44: el blanco para el dedo es el de la celda, no el de la casilla. */
+.axs-permisos__casilla {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.axs-permisos__casilla input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--acento);
+}
+
+.axs-permisos__casilla:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.axs-permisos__casilla input:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.axs-permisos__candado {
+  color: var(--apagado);
+}
+
+.axs-permisos__error {
+  margin: 0.75em 0 0;
+  color: var(--alerta);
+  font-weight: 600;
+}
+
+.axs-permisos__aviso {
+  display: flex;
+  gap: 0.75em;
+  margin: 1.25em 0 1.5em;
+  padding: 0.875em 1em;
+  border-radius: var(--r);
+  background: var(--lateral);
+  font-size: 0.9375em;
+}
+
+.axs-permisos__aviso .ph {
+  margin-top: 0.2em;
+  color: var(--acento);
+}
+
 /* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,
