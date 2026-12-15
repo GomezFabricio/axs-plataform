@@ -106,10 +106,10 @@ describe("textos del panel", () => {
     ["axs.equipo.descripcion", "Quiénes pueden entrar a este panel y qué puede hacer cada una."],
     ["axs.equipo.sumar", "Sumar persona"],
     ["axs.personas.titulo", "Personas"],
-    ["axs.personas.descripcion", "Todas las personas que entran al panel, de Axs y de cada clienta."],
+    ["axs.personas.descripcion", "Todas las personas que entran al panel, de Axs y de cada cliente."],
     ["axs.persona.vos", "(vos)"],
-    ["axs.clientas.titulo", "Clientas"],
-    ["axs.clientas.nueva", "Nueva clienta"],
+    ["axs.clientas.titulo", "Clientes"],
+    ["axs.clientas.nueva", "Nuevo cliente"],
     ["axs.clientas.activa", "Activa"],
     ["axs.clientas.enPausa", "En pausa"],
   ])("%s dice «%s»", (ruta, texto) => {
@@ -156,11 +156,11 @@ describe("textos del panel", () => {
 
   it.each([
     ["axs.inicio.saludo", "Hola, {{nombre}}"],
-    ["axs.inicio.clientas", "Clientas"],
+    ["axs.inicio.clientas", "Clientes"],
     ["axs.inicio.cambios", "Últimos cambios de acceso"],
     ["axs.inicio.verRegistro", "Ver todo el registro"],
     ["axs.resumen.saludo", "Hola, {{clienta}}"],
-    ["axs.resumen.avisoDeAxs", "Estás en el espacio de esta clienta. Lo que cambies acá lo ve en su sitio."],
+    ["axs.resumen.avisoDeAxs", "Estás en el espacio de este cliente. Lo que cambies acá lo ve en su sitio."],
     ["axs.resumen.funcionando", "Tu sitio está funcionando"],
     ["axs.resumen.enPausa", "Tu sitio está en pausa"],
     ["axs.resumen.editar", "Editar mi sitio"],
@@ -178,8 +178,8 @@ describe("textos del panel", () => {
     ["axs.menu.sitioAMedida", "Sitio a medida"],
     ["axs.menu.cambiarDeEspacio", "Cambiar de espacio"],
     ["axs.menu.opcionAxs", "Axs, plataforma"],
-    ["axs.menu.clientas", "Clientas"],
-    ["axs.menu.nuevaClienta", "Nueva clienta"],
+    ["axs.menu.clientas", "Clientes"],
+    ["axs.menu.nuevaClienta", "Nuevo cliente"],
     ["axs.menu.achicar", "Achicar el menú"],
     ["axs.menu.mostrar", "Mostrar el menú"],
     ["axs.menu.buscar", "Buscar"],
@@ -199,5 +199,13 @@ describe("textos del panel", () => {
   it("los textos propios de Axs tienen un grupo aparte, sin tocar los de Payload", () => {
     expect(hojas(textoDe(TEXTOS_DEL_PANEL, "axs")).length).toBeGreaterThan(0);
     expect(textoDe(es.translations, "axs")).toBeUndefined();
+  });
+
+  it("ningún texto propio dice «clienta»: la persona lee «cliente» (el marcador {{clienta}} no es texto)", () => {
+    const conClienta = hojas(textoDe(TEXTOS_DEL_PANEL, "axs"))
+      .filter(([, valor]) => /clienta/i.test(valor.replaceAll("{{clienta}}", "")))
+      .map(([ruta]) => ruta);
+
+    expect(conClienta).toEqual([]);
   });
 });

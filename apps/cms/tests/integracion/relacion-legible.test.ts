@@ -94,15 +94,15 @@ describe("RelacionLegible", () => {
     const arbol = await verCampo(axsAsignadaAA, "clientas", { clientas: [clientaA.id, clientaB.id] });
 
     const html = renderToStaticMarkup(arbol);
-    expect(html).toContain("Clientas");
-    expect(html).toContain("Clienta A y 1 clienta que no podés ver");
+    expect(html).toContain("Clientes");
+    expect(html).toContain("Clienta A y 1 cliente que no podés ver");
     expect(html).not.toContain("Clienta B");
   });
 
   it("acepta relaciones pobladas (objetos con su id), como las trae el documento", async () => {
     const arbol = await verCampo(axsAsignadaAA, "clientas", { clientas: [{ id: clientaA.id }, { id: clientaB.id }] });
 
-    expect(renderToStaticMarkup(arbol)).toContain("Clienta A y 1 clienta que no podés ver");
+    expect(renderToStaticMarkup(arbol)).toContain("Clienta A y 1 cliente que no podés ver");
   });
 
   it("un id repetido en lo guardado cuenta una sola vez: quien puede leerlo ve el campo de Payload", async () => {

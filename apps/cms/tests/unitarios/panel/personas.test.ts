@@ -32,9 +32,9 @@ describe("lineaDeLaPersona", () => {
     expect(lineaDeLaPersona({ ...duena, clientas: ["Sabrina Báez", "Lúa"] }, true)).toBe("Dueña, Sabrina Báez, Lúa");
   });
 
-  it("de quien ve todas las clientas dice «todas las clientas»", () => {
+  it("de quien ve todas las clientas dice «todos los clientes»", () => {
     expect(lineaDeLaPersona({ perfiles: ["Dueño de Axs"], clientas: [], todasLasClientas: true }, true)).toBe(
-      "Dueño de Axs, todas las clientas",
+      "Dueño de Axs, todos los clientes",
     );
   });
 

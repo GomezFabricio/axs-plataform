@@ -63,7 +63,7 @@ describe("comandosDelBuscador", () => {
       { etiqueta: "Equipo", icono: "users", tipo: "Ir a", destino: { ruta: "/admin/equipo" } },
       { etiqueta: "Subir fotos o videos", icono: "upload-simple", tipo: "Acción", destino: { ruta: "/admin/fotos-y-videos" } },
       { etiqueta: "Restablecer una contraseña", icono: "key", tipo: "Acción", destino: { ruta: "/admin/equipo" } },
-      { etiqueta: "Ir al espacio de Lúa Hogar", icono: "storefront", tipo: "Clienta", destino: { espacio: OTRA } },
+      { etiqueta: "Ir al espacio de Lúa Hogar", icono: "storefront", tipo: "Cliente", destino: { espacio: OTRA } },
       { etiqueta: "Volver a Axs", icono: "house", tipo: "Espacio", destino: { espacio: AXS } },
     ]);
   });
@@ -102,7 +102,7 @@ describe("comandosDelBuscador", () => {
   it("en el espacio Axs no ofrece volver a Axs, y ofrece ir a cada clienta", () => {
     const comandos = comandosDe(persona("axs", ["personas.ver"]), EN_AXS);
     expect(etiquetas(comandos)).not.toContain("Volver a Axs");
-    expect(comandos.filter((comando) => comando.tipo === "Clienta").map((comando) => comando.destino)).toEqual([
+    expect(comandos.filter((comando) => comando.tipo === "Cliente").map((comando) => comando.destino)).toEqual([
       { espacio: SABRINA },
       { espacio: OTRA },
     ]);

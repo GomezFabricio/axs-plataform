@@ -142,12 +142,12 @@ function mensajeDelReparto(perfil: Pick<Perfil, "nombre">): string {
 
 function mensajeDelTope(clienta: Pick<Clienta, "nombre">, maximo: number): string {
   return maximo === 1
-    ? `La clienta ${clienta.nombre} ya tiene la persona que incluye su plan.`
-    : `La clienta ${clienta.nombre} ya tiene las ${maximo} personas que incluye su plan.`;
+    ? `El cliente ${clienta.nombre} ya tiene la persona que incluye su plan.`
+    : `El cliente ${clienta.nombre} ya tiene las ${maximo} personas que incluye su plan.`;
 }
 
 async function mensajeDeLaDuena(clienta: Pick<Clienta, "nombre">): Promise<string> {
-  return `La clienta ${clienta.nombre} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`;
+  return `El cliente ${clienta.nombre} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`;
 }
 
 function campoDeUsuarios(nombre: string): RelationshipField {
@@ -355,7 +355,7 @@ describe("regla 3: alcance y clientas", () => {
     });
 
     expect(respuesta.status).toBe(403);
-    expect(await mensajesDe(respuesta)).toContain("Nadie da una clienta que no tiene.");
+    expect(await mensajesDe(respuesta)).toContain("Nadie da un cliente que no tiene.");
     expect(accesoDe(await guardada(editora)).clientas).toEqual([clienta.id]);
   });
 
@@ -459,7 +459,7 @@ describe("nadie con una lista de clientas deja a una persona sin ninguna", () =>
 
     expect(respuesta.status).toBe(400);
     expect(await erroresDeCampo(respuesta)).toEqual([
-      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos una clienta." }),
+      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos un cliente." }),
     ]);
     expect(accesoDe(await guardada(editora))).toEqual(antes);
   });
@@ -678,7 +678,7 @@ describe("combinaciones válidas (sección 5)", () => {
     expect(await erroresDeCampo(respuesta)).toEqual([
       expect.objectContaining({
         path: "perfiles",
-        message: `Una persona de tipo clienta solo puede tener perfiles de tipo clienta: «${deAxs.nombre}».`,
+        message: `Una persona de tipo cliente solo puede tener perfiles de tipo cliente: «${deAxs.nombre}».`,
       }),
     ]);
     expect(accesoDe(await guardada(persona)).perfiles).toEqual([]);
@@ -692,7 +692,7 @@ describe("combinaciones válidas (sección 5)", () => {
 
     expect(respuesta.status).toBe(400);
     expect(await erroresDeCampo(respuesta)).toEqual([
-      expect.objectContaining({ path: "alcance", message: "Una persona de una clienta no puede tener alcance todas." }),
+      expect.objectContaining({ path: "alcance", message: "Una persona de un cliente no puede tener alcance todas." }),
     ]);
     expect((await guardada(persona)).alcance).toBe("asignadas");
   });
@@ -773,7 +773,7 @@ describe("regla 10: el tope de personas de cada clienta", () => {
     ]);
     expect(sinNinguna.status).toBe(400);
     expect(await erroresDeCampo(sinNinguna)).toEqual([
-      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos una clienta." }),
+      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos un cliente." }),
     ]);
     expect(await personasConCorreo(enSuClienta.email)).toBe(0);
     expect(await personasConCorreo(sinClientas.email)).toBe(0);

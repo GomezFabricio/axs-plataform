@@ -167,7 +167,7 @@ describe("adoptarPermisos", () => {
     // No se niega: el comando es la manera de volver a entrar. Lo dice, con la clienta que queda sin Dueña.
     expect(accesoDe(await recargar(persona))).toEqual(expect.objectContaining({ tipo: "axs", alcance: "todas" }));
     expect(mensajes).toEqual([
-      `La clienta ${sola.nombre} queda sin ninguna persona con el perfil «${duena.nombre}»: ${persona.email} era la única. Hay que asignárselo a otra persona de esa clienta.`,
+      `El cliente ${sola.nombre} queda sin ninguna persona con el perfil «${duena.nombre}»: ${persona.email} era la única. Hay que asignárselo a otra persona de ese cliente.`,
     ]);
   });
 
@@ -391,10 +391,10 @@ describe("el comando permisos:adoptar", () => {
     // Cómo estaba y cómo quedó: un correo mal escrito que da con otra persona se ve en el acto.
     const dueno = await perfilDuenoDeAxs();
     expect(salida).toContain(
-      `Antes: ${persona.email}, tipo clienta, alcance asignadas, perfiles: ninguno, clientas: ${clienta.nombre}.`,
+      `Antes: ${persona.email}, tipo clienta, alcance asignadas, perfiles: ninguno, clientes: ${clienta.nombre}.`,
     );
     expect(salida).toContain(
-      `Después: ${persona.email}, tipo axs, alcance todas, perfiles: ${dueno.nombre}, clientas: ${clienta.nombre}.`,
+      `Después: ${persona.email}, tipo axs, alcance todas, perfiles: ${dueno.nombre}, clientes: ${clienta.nombre}.`,
     );
     expect(accesoDe(await recargar(persona))).toEqual(expect.objectContaining({ tipo: "axs", alcance: "todas" }));
   }, 120_000);
@@ -406,7 +406,7 @@ describe("el comando permisos:adoptar", () => {
     const { codigo, salida } = await comando(["--", "--dueno", persona.email]);
 
     expect(codigo).toBe(0);
-    expect(salida).toContain(`La clienta ${clienta.nombre} queda sin ninguna persona con el perfil`);
+    expect(salida).toContain(`El cliente ${clienta.nombre} queda sin ninguna persona con el perfil`);
   }, 120_000);
 
   it("también entiende --dueno=<correo>", async () => {

@@ -137,11 +137,11 @@ export interface Clienta {
   id: number;
   nombre: string;
   /**
-   * Identificador único de la clienta. Ej: sabrina. No cambiar después del setup inicial.
+   * Identificador único del cliente. Ej: sabrina. No cambiar después del setup inicial.
    */
   slug: string;
   /**
-   * Dominio del sitio de la clienta. Ej: sabrinabaez.com
+   * Dominio del sitio del cliente. Ej: sabrinabaez.com
    */
   dominio?: string | null;
   /**
@@ -158,7 +158,7 @@ export interface Clienta {
     | null;
   estaActiva?: boolean | null;
   /**
-   * Cuántas personas de la clienta puede tener asignadas. Lo edita Axs.
+   * Cuántas personas del cliente puede tener asignadas. Lo edita Axs.
    */
   maximoDePersonas: number;
   updatedAt: string;
@@ -306,7 +306,7 @@ export interface Medio {
   id: number;
   textoAlternativo: string;
   /**
-   * Clienta a la que pertenece esta foto.
+   * Cliente al que pertenece esta foto.
    */
   clienta?: (number | null) | Clienta;
   updatedAt: string;
@@ -329,7 +329,7 @@ export interface Video {
   id: number;
   nombre: string;
   /**
-   * Clienta a la que pertenece este video.
+   * Cliente al que pertenece este video.
    */
   clienta?: (number | null) | Clienta;
   updatedAt: string;

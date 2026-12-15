@@ -26,7 +26,23 @@ const ETIQUETAS: Array<[coleccion: string, campo: string, etiqueta: string]> = [
   ["usuarios", "tipo", "Tipo"],
   ["usuarios", "perfiles", "Qué puede hacer"],
   ["usuarios", "alcance", "Alcance"],
-  ["usuarios", "clientas", "Clientas"],
+  ["usuarios", "clientas", "Clientes"],
+  ["medios", "clienta", "Cliente"],
+  ["videos", "clienta", "Cliente"],
+];
+
+/** Las opciones del campo `tipo` y del campo `alcance`: el valor guardado sigue siendo `clienta` y `todas`. */
+const OPCIONES: Array<[coleccion: string, campo: string, opciones: Array<{ label: string; value: string }>]> = [
+  ["usuarios", "tipo", [{ label: "Axs", value: "axs" }, { label: "Cliente", value: "clienta" }]],
+  ["perfiles", "tipo", [{ label: "Axs", value: "axs" }, { label: "Cliente", value: "clienta" }]],
+  [
+    "usuarios",
+    "alcance",
+    [
+      { label: "Todos los clientes", value: "todas" },
+      { label: "Los clientes asignados", value: "asignadas" },
+    ],
+  ],
 ];
 
 /** Cómo se llama cada colección en el panel, en singular y en plural. */
@@ -34,7 +50,7 @@ const COLECCIONES: Array<[slug: string, singular: string, plural: string]> = [
   ["usuarios", "Persona", "Personas"],
   ["medios", "Foto", "Fotos"],
   ["videos", "Video", "Videos"],
-  ["clientas", "Clienta", "Clientas"],
+  ["clientas", "Cliente", "Clientes"],
   ["perfiles", "Perfil", "Perfiles"],
   ["cambios-de-acceso", "Cambio de acceso", "Registro de cambios"],
 ];
@@ -157,5 +173,16 @@ describe("etiquetas de los arrays del panel", () => {
     expect(arraysDe(global?.fields ?? []).map((a) => a.ruta).sort()).toEqual(
       ARRAYS_DEL_SITIO.map(([ruta]) => ruta).sort(),
     );
+  });
+});
+
+describe("etiquetas de las opciones del panel", () => {
+  it.each(OPCIONES)("%s.%s ofrece sus opciones en español", async (coleccion, campo, opciones) => {
+    const payload = await obtenerPayloadDeTest();
+    const definicion = payload.collections[coleccion as "perfiles"].config.fields.find(
+      (f) => "name" in f && f.name === campo,
+    );
+
+    expect(definicion && "options" in definicion ? definicion.options : undefined).toEqual(opciones);
   });
 });

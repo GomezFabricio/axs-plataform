@@ -59,7 +59,7 @@ function item(
 function itemsPosiblesDeAxs(rutaDelAdmin: string): readonly { permiso: ClavePermiso; item: ItemDelMenu }[] {
   const en = (ruta: string): string => rutaDelPanel(rutaDelAdmin, ruta);
   return [
-    { permiso: "clientas.ver", item: item("clientas", "Clientas", "storefront", en(RUTA_DE_CLIENTAS)) },
+    { permiso: "clientas.ver", item: item("clientas", "Clientes", "storefront", en(RUTA_DE_CLIENTAS)) },
     { permiso: "personas.ver", item: item("personas", "Personas", "users", en(RUTA_DE_PERSONAS), "Accesos") },
     {
       permiso: "perfiles.ver",

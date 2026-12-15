@@ -63,7 +63,7 @@ const DEL_DUENO_EN_AXS: DatosDelMenu = {
   rutaDeNuevaClienta: "/admin/collections/clientas/create",
   items: [
     { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
-    { id: "clientas", etiqueta: "Clientas", icono: "storefront", ruta: "/admin/clientas", grupo: null, externo: false },
+    { id: "clientas", etiqueta: "Clientes", icono: "storefront", ruta: "/admin/clientas", grupo: null, externo: false },
     { id: "personas", etiqueta: "Personas", icono: "users", ruta: "/admin/personas", grupo: "Accesos", externo: false },
     { id: "perfiles", etiqueta: "Perfiles", icono: "identification-badge", ruta: "/admin/collections/perfiles", grupo: "Accesos", externo: false },
     { id: "parametros", etiqueta: "Parámetros", icono: "sliders-horizontal", ruta: "/admin/globals/parametros", grupo: null, externo: false },
@@ -140,7 +140,7 @@ describe("el espacio y el selector", () => {
     expect(menu).not.toContain("Axs, plataforma");
   });
 
-  it("con más de un espacio, un botón abre «Cambiar de espacio» con Axs, las clientas y «Nueva clienta»", () => {
+  it("con más de un espacio, un botón abre «Cambiar de espacio» con Axs, los clientes y «Nuevo cliente»", () => {
     const menu = html(DEL_DUENO_EN_AXS);
 
     expect(menu).toContain('aria-label="Cambiar de espacio. Estás en Axs"');
@@ -149,10 +149,10 @@ describe("el espacio y el selector", () => {
     expect(selector).toContain('role="menu"');
     expect(selector).toContain('popover="auto"');
     expect(selector).toContain("Axs, plataforma");
-    expect(selector).toContain("Clientas");
+    expect(selector).toContain("Clientes");
     expect(selector).toContain("Lúa Hogar");
     expect(selector).toContain("Sabrina Báez");
-    expect(elemento(selector, "a", "Nueva clienta")).toContain('href="/admin/collections/clientas/create"');
+    expect(elemento(selector, "a", "Nuevo cliente")).toContain('href="/admin/collections/clientas/create"');
   });
 
   it("el espacio actual va marcado en el selector; los otros, no", () => {
@@ -163,8 +163,8 @@ describe("el espacio y el selector", () => {
     expect(selector.match(/role="menuitemradio"/g)).toHaveLength(3);
   });
 
-  it("sin «Nueva clienta» cuando no se puede crear", () => {
-    expect(html({ ...DEL_DUENO_EN_AXS, rutaDeNuevaClienta: null })).not.toContain("Nueva clienta");
+  it("sin «Nuevo cliente» cuando no se puede crear", () => {
+    expect(html({ ...DEL_DUENO_EN_AXS, rutaDeNuevaClienta: null })).not.toContain("Nuevo cliente");
   });
 
   it("una persona de clienta con dos clientas no ve el grupo de Axs en el selector", () => {

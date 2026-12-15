@@ -37,7 +37,9 @@ export const Clientas: CollectionConfig = {
   // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
   // las clientas (lo fija reglas-de-aislamiento.test.ts).
   lockDocuments: false,
-  labels: { singular: "Clienta", plural: "Clientas" },
+  labels: { singular: "Cliente", plural: "Clientes" },
+  // Sin esto el tipo generado sigue el nombre del panel (`Cliente`) y cambia en todo el código.
+  typescript: { interface: "Clienta" },
   admin: {
     useAsTitle: "nombre",
     hidden: ocultarSinPermiso("clientas.ver"),
@@ -52,7 +54,7 @@ export const Clientas: CollectionConfig = {
     delete: regla("clientas.borrar"),
   },
   hooks: {
-    beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varias clientas")],
+    beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varios clientes")],
     // Borrar una clienta le quita esa clienta a sus personas por la clave foránea, sin hooks de
     // `usuarios`: el registro de cambios lo anota acá, dentro de la misma transacción.
     beforeDelete: [recordarTitularesDeLaClienta],
@@ -71,14 +73,14 @@ export const Clientas: CollectionConfig = {
       required: true,
       unique: true,
       admin: {
-        description: "Identificador único de la clienta. Ej: sabrina. No cambiar después del setup inicial.",
+        description: "Identificador único del cliente. Ej: sabrina. No cambiar después del setup inicial.",
       },
     },
     {
       name: "dominio",
       type: "text",
       admin: {
-        description: "Dominio del sitio de la clienta. Ej: sabrinabaez.com",
+        description: "Dominio del sitio del cliente. Ej: sabrinabaez.com",
       },
     },
     {
@@ -102,7 +104,7 @@ export const Clientas: CollectionConfig = {
       min: 1,
       validate: validarCantidadDePersonas,
       admin: {
-        description: "Cuántas personas de la clienta puede tener asignadas. Lo edita Axs.",
+        description: "Cuántas personas del cliente puede tener asignadas. Lo edita Axs.",
       },
       access: {
         // Segunda barrera, además de la regla de la colección: el parámetro es de Axs.

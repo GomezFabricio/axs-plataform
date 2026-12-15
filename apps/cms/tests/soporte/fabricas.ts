@@ -91,7 +91,7 @@ export async function crearClienta(datos?: {
   return payload.create({
     collection: "clientas",
     data: {
-      nombre: datos?.nombre ?? `Clienta de prueba ${n}`,
+      nombre: datos?.nombre ?? `Cliente de prueba ${n}`,
       slug: datos?.slug ?? `clienta-prueba-${n}`,
       maximoDePersonas: datos?.maximoDePersonas ?? MAXIMO_DE_PERSONAS_INICIAL,
     },

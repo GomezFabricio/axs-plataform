@@ -91,7 +91,7 @@ export const Perfiles: CollectionConfig = {
       required: true,
       options: [
         { label: "Axs", value: "axs" },
-        { label: "Clienta", value: "clienta" },
+        { label: "Cliente", value: "clienta" },
       ],
       // Se elige al crear y no cambia después (DP7).
       access: { update: () => false },

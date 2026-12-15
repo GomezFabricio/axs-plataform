@@ -25,7 +25,7 @@ import { elegirEspacioDe, pedir } from "../soporte/http";
  * quien decide la clienta de un archivo sigue siendo `asignarClientaDelArchivo` (regla 12).
  */
 
-const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué clienta es este archivo.";
+const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué cliente es este archivo.";
 
 type ColeccionDelEspacio = "medios" | "videos" | "usuarios";
 

@@ -182,18 +182,18 @@ export const TEXTOS_DEL_PANEL = {
     /** Todas las personas del panel, para quien está en el espacio Axs (`/personas`). */
     personas: {
       titulo: "Personas",
-      descripcion: "Todas las personas que entran al panel, de Axs y de cada clienta.",
+      descripcion: "Todas las personas que entran al panel, de Axs y de cada cliente.",
       listaEtiqueta: "Todas las personas",
       vacio: "Todavía no hay personas.",
       /** De una persona de Axs que ve todas las clientas. */
-      todasLasClientas: "todas las clientas",
+      todasLasClientas: "todos los clientes",
     },
     /** Lo que dicen las dos listas de personas por cada persona. */
     persona: {
       vos: "(vos)",
     },
     /**
-     * «Qué puede hacer» y «Clientas» en la ficha de una persona, cuando quien mira no puede leer alguno de esos
+     * «Qué puede hacer» y «Clientes» en la ficha de una persona, cuando quien mira no puede leer alguno de esos
      * perfiles o clientas. `{{cantidad}}` y `{{cosa}}` (perfil, perfiles, clienta, clientas).
      */
     relacion: {
@@ -201,7 +201,7 @@ export const TEXTOS_DEL_PANEL = {
       /** Une los nombres que se ven con los que no. */
       y: "y",
       perfil: { singular: "perfil", plural: "perfiles" },
-      clienta: { singular: "clienta", plural: "clientas" },
+      clienta: { singular: "cliente", plural: "clientes" },
     },
     /** El bloque «Acceso» de la ficha de una persona: cambiar su contraseña o restablecérsela. */
     acceso: {
@@ -255,10 +255,10 @@ export const TEXTOS_DEL_PANEL = {
     },
     /** Las clientas de Axs (`/clientas`). */
     clientas: {
-      titulo: "Clientas",
-      nueva: "Nueva clienta",
-      listaEtiqueta: "Clientas de Axs",
-      vacio: "Todavía no hay clientas.",
+      titulo: "Clientes",
+      nueva: "Nuevo cliente",
+      listaEtiqueta: "Clientes de Axs",
+      vacio: "Todavía no hay clientes.",
       activa: "Activa",
       enPausa: "En pausa",
       sinDominio: "Sin dominio",
@@ -270,7 +270,7 @@ export const TEXTOS_DEL_PANEL = {
     inicio: {
       /** `{{nombre}}` es el nombre de la persona (o su correo, si no tiene). */
       saludo: "Hola, {{nombre}}",
-      clientas: "Clientas",
+      clientas: "Clientes",
       cambios: "Últimos cambios de acceso",
       sinCambios: "Todavía no hay cambios de acceso.",
       verRegistro: "Ver todo el registro",
@@ -280,7 +280,7 @@ export const TEXTOS_DEL_PANEL = {
       /** `{{clienta}}` es el nombre de la clienta. */
       saludo: "Hola, {{clienta}}",
       /** Bajo el nombre de la clienta, para alguien de Axs que está en su espacio. */
-      avisoDeAxs: "Estás en el espacio de esta clienta. Lo que cambies acá lo ve en su sitio.",
+      avisoDeAxs: "Estás en el espacio de este cliente. Lo que cambies acá lo ve en su sitio.",
       funcionando: "Tu sitio está funcionando",
       enPausa: "Tu sitio está en pausa",
       funcionandoDeAxs: "El sitio está funcionando",
@@ -293,7 +293,7 @@ export const TEXTOS_DEL_PANEL = {
       queHacer: "¿Qué querés hacer?",
       subirFotos: "Subir fotos",
       subirFotosDetalle: "Quedan en tu biblioteca para usarlas cuando quieras",
-      subirFotosDetalleDeAxs: "Quedan en la biblioteca de esta clienta",
+      subirFotosDetalleDeAxs: "Quedan en la biblioteca de este cliente",
     },
     /** El menú lateral propio (reemplaza al `Nav` de Payload), con el selector de espacio y el buscador. */
     menu: {
@@ -306,8 +306,8 @@ export const TEXTOS_DEL_PANEL = {
       espacioActual: "Cambiar de espacio. Estás en {{espacio}}",
       cambiarDeEspacio: "Cambiar de espacio",
       opcionAxs: "Axs, plataforma",
-      clientas: "Clientas",
-      nuevaClienta: "Nueva clienta",
+      clientas: "Clientes",
+      nuevaClienta: "Nuevo cliente",
       errorAlCambiar: "No se pudo cambiar de espacio. Revisá tu conexión y volvé a intentarlo.",
       achicar: "Achicar el menú",
       mostrar: "Mostrar el menú",

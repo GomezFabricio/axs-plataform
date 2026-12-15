@@ -12,7 +12,7 @@ export interface Comando {
   etiqueta: string;
   /** Nombre del ícono de Phosphor, sin el prefijo `ph-`. */
   icono: string;
-  tipo: "Ir a" | "Acción" | "Clienta" | "Espacio";
+  tipo: "Ir a" | "Acción" | "Cliente" | "Espacio";
   destino: { ruta: string } | { espacio: Espacio };
 }
 
@@ -72,7 +72,7 @@ export function comandosDelBuscador(
   const otros = espacios.filter(({ espacio }) => actual === null || !mismoEspacio(espacio, actual));
   for (const { espacio, nombre } of otros) {
     if (espacio.tipo === "clienta") {
-      comandos.push({ etiqueta: `Ir al espacio de ${nombre}`, icono: "storefront", tipo: "Clienta", destino: { espacio } });
+      comandos.push({ etiqueta: `Ir al espacio de ${nombre}`, icono: "storefront", tipo: "Cliente", destino: { espacio } });
     }
   }
   const axs = otros.find(({ espacio }) => espacio.tipo === "axs");

@@ -31,9 +31,9 @@ import type { Clienta } from "@/payload-types";
  * las que valen para las dos corren sobre cada una. Cada rechazo comprueba que no quedó registro.
  */
 
-const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué clienta es este archivo.";
-const MENSAJE_FUERA_DEL_ALCANCE = "Esa clienta no está entre las asignadas.";
-const MENSAJE_CLIENTA_INEXISTENTE = "Esa clienta no existe.";
+const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué cliente es este archivo.";
+const MENSAJE_FUERA_DEL_ALCANCE = "Ese cliente no está entre los asignados.";
+const MENSAJE_CLIENTA_INEXISTENTE = "Ese cliente no existe.";
 
 let payload: Payload;
 let secuencia = 0;

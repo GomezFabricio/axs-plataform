@@ -300,7 +300,7 @@ describe("InicioDeAxs", () => {
     const { arbol, textos } = await verInicio(duenoDeAxs);
 
     expect(tituloDe(arbol)).toBe("Hola, Fabricio");
-    expect(textos).toEqual(expect.arrayContaining(["Nueva clienta", "Clientas", "Últimos cambios de acceso", "Ver todo el registro"]));
+    expect(textos).toEqual(expect.arrayContaining(["Nuevo cliente", "Clientes", "Últimos cambios de acceso", "Ver todo el registro"]));
     expect(hayEnlace(arbol, "/admin/collections/clientas/create")).toBe(true);
     expect(hayEnlace(arbol, "/admin/collections/cambios-de-acceso")).toBe(true);
     const clientas = arbol.find((elemento) => elemento.type === ListaDeClientas);
@@ -334,7 +334,7 @@ describe("InicioDeAxs", () => {
     expect(textos).not.toContain("Últimos cambios de acceso");
     expect(textos).not.toContain("Ver todo el registro");
     expect(hayEnlace(arbol, "/admin/collections/cambios-de-acceso")).toBe(false);
-    expect(textos).toContain("Clientas");
+    expect(textos).toContain("Clientes");
   });
 
   it("sin clientas.crear no ofrece «Nueva clienta»; sin clientas.ver no lista las clientas", async () => {
@@ -343,9 +343,9 @@ describe("InicioDeAxs", () => {
 
     const { arbol, textos } = await verInicio(soloRegistro);
 
-    expect(textos).not.toContain("Nueva clienta");
+    expect(textos).not.toContain("Nuevo cliente");
     expect(hayEnlace(arbol, "/admin/collections/clientas/create")).toBe(false);
-    expect(textos).not.toContain("Clientas");
+    expect(textos).not.toContain("Clientes");
     expect(arbol.some((elemento) => elemento.type === ListaDeClientas)).toBe(false);
     expect(textos).toContain("Últimos cambios de acceso");
   });
@@ -375,7 +375,7 @@ describe("ResumenDeLaClienta", () => {
 
     expect(tituloDe(arbol)).toBe(sabrina.nombre);
     expect(arbol.find((elemento) => elemento.type === EncabezadoDeLaVista)?.props["descripcion"]).toBe(
-      "Estás en el espacio de esta clienta. Lo que cambies acá lo ve en su sitio.",
+      "Estás en el espacio de este cliente. Lo que cambies acá lo ve en su sitio.",
     );
     expect(textos).not.toContain("Tu sitio está funcionando");
     expect(textos).toContain("El sitio está funcionando");

@@ -198,7 +198,7 @@ export const Usuarios: CollectionConfig = {
       type: "select",
       options: [
         { label: "Axs", value: "axs" },
-        { label: "Clienta", value: "clienta" },
+        { label: "Cliente", value: "clienta" },
       ],
       required: true,
       defaultValue: "clienta",
@@ -230,8 +230,8 @@ export const Usuarios: CollectionConfig = {
           "Sobre qué clientes trabaja esta persona. Una persona de un cliente solo trabaja sobre el suyo.",
       },
       options: [
-        { label: "Todas las clientas", value: "todas" },
-        { label: "Las clientas asignadas", value: "asignadas" },
+        { label: "Todos los clientes", value: "todas" },
+        { label: "Los clientes asignados", value: "asignadas" },
       ],
       // Quien es de un cliente no puede tener alcance «todas» (lo rechaza `validarCombinacion`): el
       // formulario no lo ofrece. Payload evalúa esto también al validar, pero los hooks de la
@@ -246,7 +246,7 @@ export const Usuarios: CollectionConfig = {
     },
     {
       name: "clientas",
-      label: "Clientas",
+      label: "Clientes",
       type: "relationship",
       relationTo: "clientas",
       hasMany: true,

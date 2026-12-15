@@ -37,7 +37,7 @@ export function fraseDelCambio(entrada: EntradaParaLaFrase): string {
     case "perfilesDePersona":
       return `${autor} cambió los perfiles de ${persona}`;
     case "alcanceDePersona":
-      return `${autor} cambió las clientas de ${persona}`;
+      return `${autor} cambió los clientes de ${persona}`;
     case "claveProvisoria":
       return `${autor} restableció la contraseña de ${persona}`;
   }

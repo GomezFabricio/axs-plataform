@@ -12,7 +12,7 @@ export const PERMISOS_PARAMETROS = [
   {
     clave: "parametros.editar",
     etiqueta: "Editar los parámetros",
-    descripcion: "Cambiar los parámetros de la plataforma, que valen para todas las clientas.",
+    descripcion: "Cambiar los parámetros de la plataforma, que valen para todos los clientes.",
     nivel: "plataforma",
     requiere: ["parametros.ver"],
     reservado: false,

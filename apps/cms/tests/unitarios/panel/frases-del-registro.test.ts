@@ -10,7 +10,7 @@ describe("fraseDelCambio", () => {
     ["perfilEditado", "Fabricio editó el perfil Perfil de prueba"],
     ["perfilBorrado", "Fabricio borró el perfil Perfil de prueba"],
     ["perfilesDePersona", "Fabricio cambió los perfiles de Lucía"],
-    ["alcanceDePersona", "Fabricio cambió las clientas de Lucía"],
+    ["alcanceDePersona", "Fabricio cambió los clientes de Lucía"],
     ["claveProvisoria", "Fabricio restableció la contraseña de Lucía"],
   ] as const)("de la acción %s dice «%s»", (accion, frase) => {
     expect(fraseDelCambio({ ...entrada, accion })).toBe(frase);

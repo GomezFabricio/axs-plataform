@@ -528,12 +528,12 @@ describe("nadie termina pudiendo más que antes", () => {
     expect(await erroresDeCampo(enSuClienta)).toEqual([
       expect.objectContaining({
         path: "clientas",
-        message: `La clienta ${await nombreDeLaClienta(clientas.c1)} ya tiene la persona que incluye su plan.`,
+        message: `El cliente ${await nombreDeLaClienta(clientas.c1)} ya tiene la persona que incluye su plan.`,
       }),
     ]);
     expect(sinClientas.status).toBe(400);
     expect(await erroresDeCampo(sinClientas)).toEqual([
-      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos una clienta." }),
+      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos un cliente." }),
     ]);
     expect(Object.keys(await accesoDeCadaPersona())).toHaveLength(Object.keys(CORREOS).length);
   });
@@ -546,7 +546,7 @@ describe("nadie termina pudiendo más que antes", () => {
     expect(respuesta.status).toBe(400);
     const cuerpo = (await respuesta.json()) as { errors: Array<{ message: string }> };
     expect(cuerpo.errors.map((error) => error.message)).toEqual([
-      `La clienta ${await nombreDeLaClienta(clientas.c1)} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`,
+      `El cliente ${await nombreDeLaClienta(clientas.c1)} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`,
     ]);
     expect((await accesoDeCadaPersona())[CORREOS.editoraDeC1]).toBeDefined();
   });

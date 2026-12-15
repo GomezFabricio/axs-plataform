@@ -76,6 +76,6 @@ export const Medios: CollectionConfig = {
       required: true,
       label: "Texto alternativo",
     },
-    campoClientaDelArchivo("Clienta a la que pertenece esta foto."),
+    campoClientaDelArchivo("Cliente al que pertenece esta foto."),
   ],
 };

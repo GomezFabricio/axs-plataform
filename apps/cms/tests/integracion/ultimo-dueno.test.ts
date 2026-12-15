@@ -198,7 +198,7 @@ describe("el último dueño de Axs", () => {
     it("borrar a la última dueña de una clienta en lote se rechaza igual", async () => {
       const clienta = await crearClienta();
       const duena = await crearDuena(clienta);
-      const mensaje = `La clienta ${clienta.nombre} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`;
+      const mensaje = `El cliente ${clienta.nombre} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`;
 
       const sinReglas = await errorDe(
         payload.delete({

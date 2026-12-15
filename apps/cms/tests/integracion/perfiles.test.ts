@@ -36,7 +36,7 @@ const MENSAJE_SIN_PERMISO = 'Hace falta el permiso "perfiles.crear".';
 const MENSAJE_PROTEGIDO_FIJO = "Solo una migración fija si un perfil está protegido.";
 const MENSAJE_CLAVE_FIJA = "La clave de un perfil protegido solo la fija una migración.";
 const MENSAJE_TIPO_FIJO = "El tipo de un perfil no cambia después de crearlo.";
-const MENSAJE_TIPO_ILEGIBLE = "El tipo del perfil tiene que ser axs o clienta.";
+const MENSAJE_TIPO_ILEGIBLE = "El tipo del perfil tiene que ser axs o cliente.";
 const MENSAJE_RESERVADOS = "Solo el dueño de Axs crea, edita o borra un perfil con permisos reservados";
 
 let payload: Payload;
@@ -136,7 +136,7 @@ describe("perfiles", () => {
       expect(respuesta.status).toBe(400);
       expect(await erroresDeValidacion(respuesta)).toEqual([
         {
-          message: "Un perfil de tipo clienta solo puede tener permisos de nivel clienta: clientas.crear, perfiles.editar.",
+          message: "Un perfil de tipo cliente solo puede tener permisos de nivel cliente: clientas.crear, perfiles.editar.",
           path: "permisos",
         },
       ]);

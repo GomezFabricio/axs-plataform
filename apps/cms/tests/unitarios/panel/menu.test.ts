@@ -110,7 +110,7 @@ describe("el menú en el espacio Axs", () => {
     const dueno = deAxs([], { perfiles: [perfil("axs", [], CLAVE_DUENO_AXS)] });
     expect(itemsDelMenu(dueno, CONTEXTO_DE_AXS)).toEqual([
       { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
-      { id: "clientas", etiqueta: "Clientas", icono: "storefront", ruta: "/admin/clientas", grupo: null, externo: false },
+      { id: "clientas", etiqueta: "Clientes", icono: "storefront", ruta: "/admin/clientas", grupo: null, externo: false },
       { id: "personas", etiqueta: "Personas", icono: "users", ruta: "/admin/personas", grupo: "Accesos", externo: false },
       { id: "perfiles", etiqueta: "Perfiles", icono: "identification-badge", ruta: "/admin/collections/perfiles", grupo: "Accesos", externo: false },
       { id: "registro", etiqueta: "Registro de cambios", icono: "clock-counter-clockwise", ruta: "/admin/collections/cambios-de-acceso", grupo: "Accesos", externo: false },

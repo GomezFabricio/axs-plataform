@@ -4,6 +4,14 @@ export type TipoDePersona = "axs" | "clienta";
 export type Alcance = "todas" | "asignadas";
 export type Nivel = "clienta" | "plataforma";
 
+/**
+ * Cómo se nombra un tipo de persona ante quien lee un mensaje. El valor guardado es `clienta` y no
+ * cambia; la persona lee «cliente».
+ */
+export function etiquetaDelTipo(tipo: unknown): string {
+  return tipo === "clienta" ? "cliente" : String(tipo);
+}
+
 export interface Permiso {
   /** `recurso.accion`, por ejemplo `fotos.subir`. */
   clave: string;

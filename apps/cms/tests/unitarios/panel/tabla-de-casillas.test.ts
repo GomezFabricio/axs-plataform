@@ -59,7 +59,7 @@ describe("TablaDeCasillas", () => {
       "Fotos",
       "Videos",
       "Personas",
-      "Clientas",
+      "Clientes",
       "Perfiles",
       "Registro de cambios",
       "Parámetros",
@@ -92,7 +92,7 @@ describe("TablaDeCasillas", () => {
     const marcado = html({ marcadas: ["clientas.ver", "fotos.ver", "fotos.subir"] });
 
     const tildadas = casillas(marcado).filter((casilla) => casilla.includes("checked")).map(nombreDe);
-    expect(tildadas.sort()).toEqual(["Crear: Fotos", "Ver: Clientas", "Ver: Fotos"]);
+    expect(tildadas.sort()).toEqual(["Crear: Fotos", "Ver: Clientes", "Ver: Fotos"]);
   });
 
   it("quien no puede repartir reservados las ve deshabilitadas y con el motivo para un lector de pantalla", () => {
@@ -167,9 +167,9 @@ describe("TablaDeCasillas", () => {
   });
 
   it("un error del servidor sobre el campo se anuncia", () => {
-    const marcado = html({ error: "Un perfil de tipo clienta solo puede tener permisos de nivel clienta." });
+    const marcado = html({ error: "Un perfil de tipo cliente solo puede tener permisos de nivel cliente." });
 
-    expect(marcado).toMatch(/<p[^>]*role="alert"[^>]*>Un perfil de tipo clienta solo puede tener permisos de nivel clienta\.<\/p>/);
+    expect(marcado).toMatch(/<p[^>]*role="alert"[^>]*>Un perfil de tipo cliente solo puede tener permisos de nivel cliente\.<\/p>/);
     expect(html()).not.toContain('role="alert"');
   });
 

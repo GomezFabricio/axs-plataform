@@ -32,9 +32,9 @@ import type { Persona } from "../permisos/tipos";
  *   dentro de su alcance. Quien trabaja para una sola no la elige: el archivo queda en la suya.
  */
 
-const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué clienta es este archivo.";
-const MENSAJE_FUERA_DEL_ALCANCE = "Esa clienta no está entre las asignadas.";
-const MENSAJE_CLIENTA_INEXISTENTE = "Esa clienta no existe.";
+const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué cliente es este archivo.";
+const MENSAJE_FUERA_DEL_ALCANCE = "Ese cliente no está entre los asignados.";
+const MENSAJE_CLIENTA_INEXISTENTE = "Ese cliente no existe.";
 
 /** Las dos bibliotecas, que dan nombre a sus permisos (`fotos.ver`, `videos.subir`). */
 export type RecursoDeArchivos = "fotos" | "videos";
@@ -106,7 +106,7 @@ export const asignarClientaDelArchivo: CollectionBeforeChangeHook = async ({ req
   if (!req.user || esActorDeSistema(req.user)) return data;
   const persona = await resolverPersona(req);
   if (!persona || !estaActiva(persona)) {
-    throw new PermisoDenegado("Esta persona no tiene una clienta a la que subirle archivos.");
+    throw new PermisoDenegado("Esta persona no tiene un cliente al que subirle archivos.");
   }
   const filtro = filtroDeClientas(persona);
   if (!filtro.todas && filtro.ids.length === 1) return { ...data, clienta: filtro.ids[0] };
@@ -174,6 +174,7 @@ export function rechazarTextoVacioAlReemplazar(campo: string, mensaje: string): 
 export function campoClientaDelArchivo(descripcion: string): RelationshipField {
   return {
     name: "clienta",
+    label: "Cliente",
     type: "relationship",
     relationTo: "clientas",
     admin: {

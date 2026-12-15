@@ -105,6 +105,6 @@ export const Videos: CollectionConfig = {
       required: true,
       label: "Nombre",
     },
-    campoClientaDelArchivo("Clienta a la que pertenece este video."),
+    campoClientaDelArchivo("Cliente al que pertenece este video."),
   ],
 };
