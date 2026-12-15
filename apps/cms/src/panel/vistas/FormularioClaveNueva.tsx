@@ -114,7 +114,11 @@ export function FormularioClaveNueva({ destino, largoMinimo, rutaDeSalir, urlDel
 
       <ul className="axs-requisitos" id={idDeLosRequisitos}>
         <Requisito cumplido={requisitos.largo} texto={textos.requisitoLargo.replace("{{largo}}", String(largoMinimo))} />
-        <Requisito cumplido={requisitos.distinta} texto={textos.requisitoDistinta} />
+        {/* Una regla fija: la decide el servidor (el navegador no conoce la provisoria), así que nunca se tilda. */}
+        <li className="axs-requisitos__item">
+          <i aria-hidden="true" className="ph ph-info" />
+          <span>{textos.requisitoDistinta}</span>
+        </li>
       </ul>
 
       <div className="axs-pantalla__acciones">

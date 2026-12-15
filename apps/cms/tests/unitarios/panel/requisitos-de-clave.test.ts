@@ -2,24 +2,29 @@ import { describe, expect, it } from "vitest";
 import { requisitosDeLaClave } from "@/panel/requisitosDeClave";
 
 /**
- * Los dos requisitos que muestra la pantalla de la contraseña nueva mientras se escribe. El servidor
- * decide de verdad (`POST /api/usuarios/clave-nueva`); esto solo avisa, y cuenta el largo igual que él:
- * por caracteres, no por unidades de texto.
+ * El único requisito que se comprueba en el navegador mientras se escribe la contraseña nueva: el
+ * largo. "Distinta de la provisoria" no se comprueba acá (el navegador no conoce la provisoria): es
+ * una regla fija en la pantalla y la decide el servidor. El largo se cuenta igual que él, por
+ * caracteres y no por unidades de texto.
  */
 
 const LARGO_MINIMO = 10;
 
 describe("requisitosDeLaClave", () => {
-  it("sin texto no cumple ninguno", () => {
-    expect(requisitosDeLaClave("", LARGO_MINIMO)).toEqual({ largo: false, distinta: false });
+  it("sin texto no cumple el largo", () => {
+    expect(requisitosDeLaClave("", LARGO_MINIMO)).toEqual({ largo: false });
   });
 
-  it("con texto corto marca solo que es distinta de la provisoria", () => {
-    expect(requisitosDeLaClave("nueve-123", LARGO_MINIMO)).toEqual({ largo: false, distinta: true });
+  it("con texto corto no cumple el largo", () => {
+    expect(requisitosDeLaClave("nueve-123", LARGO_MINIMO)).toEqual({ largo: false });
   });
 
-  it("con el largo justo marca los dos", () => {
-    expect(requisitosDeLaClave("diez-chars", LARGO_MINIMO)).toEqual({ largo: true, distinta: true });
+  it("con el largo justo lo cumple", () => {
+    expect(requisitosDeLaClave("diez-chars", LARGO_MINIMO)).toEqual({ largo: true });
+  });
+
+  it("no marca nada más que el largo: no hay un requisito que se tilde por haber texto", () => {
+    expect(Object.keys(requisitosDeLaClave("cualquier-texto-largo", LARGO_MINIMO))).toEqual(["largo"]);
   });
 
   it("cuenta los caracteres y no las unidades de texto: un emoji vale uno", () => {

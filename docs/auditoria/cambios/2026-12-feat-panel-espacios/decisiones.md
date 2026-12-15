@@ -217,3 +217,16 @@ pedir la contraseña provisoria y un enlace al ingreso, sin el campo de correo n
 la pantalla: el endpoint `POST /api/usuarios/forgot-password` y la ruta siguen como estaban. Cuando
 haya envío de correos, se saca la vista del `admin.components.views` y vuelve la de Payload. Costo si
 está mal: una entrada en la configuración y `OlvidoDeClave.tsx`.
+
+**Agregado el 2026-12-15, al corregir la tarea 13 (ronda 1): el requisito "Distinta de la provisoria"
+no se tilda, y la pantalla "sin acceso" tiene una sola salida.** Esto corrige la entrada anterior de la
+tarea 13. El plan decía que "Distinta de la provisoria" "se marca cuando hay texto". **Decisión del
+orquestador, que manda sobre el plan:** no se marca nunca. El navegador no conoce la provisoria, así
+que "hay texto" no comprueba nada: el tilde verde y el "cumplido" que oye un lector de pantalla
+afirmaban una comprobación que no corrió y contradecían el mensaje rojo del servidor cuando la persona
+escribía la propia provisoria. Queda como una regla fija de la pantalla, con un ícono neutro
+(`ph-info`), sin estado ni texto de "cumplido"; la decide el servidor. Solo "Al menos 10 caracteres" es
+una comprobación en vivo. En `SinAcceso` se quitó "Volver al inicio": Payload manda a esa vista solo a
+quien no puede entrar al panel (`canAccessAdmin` falso), y `/admin` lo devolvía a la misma vista;
+"Salir" queda como única acción. Costo si está mal: `requisitosDeClave.ts`, una línea del formulario
+y el botón de `SinAcceso`.

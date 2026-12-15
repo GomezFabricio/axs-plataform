@@ -136,7 +136,6 @@ export const TEXTOS_DEL_PANEL = {
     /** La vista que reemplaza a `unauthorized` de Payload. */
     sinAcceso: {
       titulo: "No tenés acceso a esta parte del panel.",
-      volver: "Volver al inicio",
       salir: "Salir",
     },
   },

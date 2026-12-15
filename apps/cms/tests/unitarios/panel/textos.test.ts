@@ -81,7 +81,6 @@ describe("textos del panel", () => {
     ["axs.claveNueva.salir", "Salir"],
     ["axs.claveNueva.aviso", "Contraseña nueva guardada."],
     ["axs.sinAcceso.titulo", "No tenés acceso a esta parte del panel."],
-    ["axs.sinAcceso.volver", "Volver al inicio"],
     ["axs.sinAcceso.salir", "Salir"],
   ])("%s dice «%s»", (ruta, texto) => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
