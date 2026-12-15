@@ -1,7 +1,6 @@
 import type { PayloadRequest } from "payload";
 import type { Clienta } from "../payload-types";
 import { resolverPersona } from "../permisos/persona";
-import type { Persona } from "../permisos/tipos";
 import {
   CLAVE_DE_PREFERENCIA_DEL_ESPACIO,
   elegirEspacio,
@@ -76,17 +75,18 @@ function clientasExistentes(req: PayloadRequest): Promise<number[]> {
 }
 
 /**
- * La preferencia guardada por esa persona, leída como la lee Payload para el panel
- * (`getPreferences` de `@payloadcms/next`): por su clave y por la relación con la persona.
+ * Una preferencia guardada por esa persona, leída como la lee Payload para el panel
+ * (`getPreferences` de `@payloadcms/next`): por su clave y por la relación con la persona. La usan el
+ * espacio y el menú achicado. `undefined` si no guardó ninguna.
  */
-async function preferenciaDelEspacio(req: PayloadRequest, persona: Persona): Promise<unknown> {
+export async function preferenciaGuardada(req: PayloadRequest, idDeLaPersona: number, clave: string): Promise<unknown> {
   const { docs } = await req.payload.find({
     collection: "payload-preferences",
     where: {
       and: [
-        { key: { equals: CLAVE_DE_PREFERENCIA_DEL_ESPACIO } },
+        { key: { equals: clave } },
         { "user.relationTo": { equals: "usuarios" } },
-        { "user.value": { equals: persona.id } },
+        { "user.value": { equals: idDeLaPersona } },
       ],
     },
     depth: 0,
@@ -106,7 +106,10 @@ async function preferenciaDelEspacio(req: PayloadRequest, persona: Persona): Pro
 export async function espacioDeLaPeticion(req: PayloadRequest): Promise<Espacio | null> {
   const persona = await resolverPersona(req);
   if (!persona) return null;
-  const [preferencia, existentes] = await Promise.all([preferenciaDelEspacio(req, persona), clientasExistentes(req)]);
+  const [preferencia, existentes] = await Promise.all([
+    preferenciaGuardada(req, persona.id, CLAVE_DE_PREFERENCIA_DEL_ESPACIO),
+    clientasExistentes(req),
+  ]);
   return elegirEspacio(persona, leerEspacio(preferencia), existentes);
 }
 

@@ -284,6 +284,41 @@ export const TEXTOS_DEL_PANEL = {
       subirFotosDetalle: "Quedan en tu biblioteca para usarlas cuando quieras",
       subirFotosDetalleDeAxs: "Quedan en la biblioteca de esta clienta",
     },
+    /** El menú lateral propio (reemplaza al `Nav` de Payload), con el selector de espacio y el buscador. */
+    menu: {
+      /** El nombre de la navegación del panel, para un lector de pantalla. */
+      etiqueta: "Panel",
+      /** Bajo el nombre del espacio: el de Axs y el de una clienta. */
+      plataforma: "Plataforma",
+      sitioAMedida: "Sitio a medida",
+      /** El botón del espacio, para un lector de pantalla. `{{espacio}}` es el nombre del actual. */
+      espacioActual: "Cambiar de espacio. Estás en {{espacio}}",
+      cambiarDeEspacio: "Cambiar de espacio",
+      opcionAxs: "Axs, plataforma",
+      clientas: "Clientas",
+      nuevaClienta: "Nueva clienta",
+      errorAlCambiar: "No se pudo cambiar de espacio. Revisá tu conexión y volvé a intentarlo.",
+      achicar: "Achicar el menú",
+      mostrar: "Mostrar el menú",
+      buscar: "Buscar",
+      atajoMac: "⌘K",
+      atajoOtros: "Ctrl K",
+      buscadorEtiqueta: "Buscar en el panel",
+      buscadorCampo: "¿Qué querés hacer?",
+      buscadorResultados: "Resultados",
+      sinResultados: "No hay resultados.",
+      cerrar: "esc",
+      /** Lo lee un lector de pantalla junto a «Ver el sitio». */
+      otraPestana: "(se abre en otra pestaña)",
+      /** Para alguien de Axs en el espacio de una clienta. `{{clienta}}` es su nombre. */
+      estasEn: "Estás en el espacio de {{clienta}}",
+      salirDelEspacio: "Salir",
+      salirDelEspacioEtiqueta: "Salir del espacio de {{clienta}} y volver a Axs",
+      cuenta: "Tu cuenta: {{nombre}}",
+      miCuenta: "Mi cuenta",
+      cambiarClave: "Cambiar contraseña",
+      salir: "Salir",
+    },
     /** La vista que reemplaza a `unauthorized` de Payload. */
     sinAcceso: {
       titulo: "No tenés acceso a esta parte del panel.",

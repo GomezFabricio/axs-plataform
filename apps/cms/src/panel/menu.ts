@@ -97,10 +97,58 @@ function itemsDeUnaClienta(persona: Persona, contexto: ContextoDelMenu): ItemDel
   return items;
 }
 
-export function itemsDelMenu(persona: Persona, contexto: ContextoDelMenu): ItemDelMenu[] {
+/**
+ * Los ítems del menú de una persona en su espacio. Sin persona (una sesión cuyo acceso no se puede
+ * resolver), sin espacio o inactiva: solo Inicio.
+ */
+export function itemsDelMenu(persona: Persona | null, contexto: ContextoDelMenu): ItemDelMenu[] {
   const enUnaClienta = contexto.espacio?.tipo === "clienta";
-  const etiquetaDeInicio = enUnaClienta && persona.tipo === "axs" ? "Resumen" : "Inicio";
+  const etiquetaDeInicio = enUnaClienta && persona?.tipo === "axs" ? "Resumen" : "Inicio";
   const inicio = item("inicio", etiquetaDeInicio, "house", RUTA_DE_INICIO);
-  if (contexto.espacio === null || !estaActiva(persona)) return [inicio];
+  if (persona === null || contexto.espacio === null || !estaActiva(persona)) return [inicio];
   return [inicio, ...(enUnaClienta ? itemsDeUnaClienta(persona, contexto) : itemsDeAxs(persona))];
+}
+
+/**
+ * Las páginas de Payload que pertenecen a un ítem sin estar bajo su ruta: la página de un archivo es de
+ * Fotos y videos; la ficha de una persona, de Personas o del equipo; la de una clienta, de Clientas.
+ */
+const RUTAS_ASOCIADAS: Partial<Record<IdDeItem, readonly string[]>> = {
+  archivos: ["/admin/collections/medios", "/admin/collections/videos"],
+  personas: ["/admin/collections/usuarios"],
+  equipo: ["/admin/collections/usuarios"],
+  clientas: ["/admin/collections/clientas"],
+};
+
+function sinBarraFinal(ruta: string): string {
+  return ruta.length > 1 && ruta.endsWith("/") ? ruta.slice(0, -1) : ruta;
+}
+
+/** La ruta es la del ítem o una página debajo de ella (por segmentos: `/admin/clientas-x` no es `/admin/clientas`). */
+function estaDebajo(ruta: string, base: string): boolean {
+  return ruta === base || ruta.startsWith(`${base}/`);
+}
+
+/** Cuánto de la ruta cubre el ítem (el largo de su base más larga que la contiene), o -1 si no la cubre. */
+function coincidencia(item: ItemDelMenu, ruta: string): number {
+  if (item.externo) return -1;
+  // Todo está debajo de `/admin`: el inicio solo cuenta en su propia ruta.
+  if (item.id === "inicio") return ruta === item.ruta ? item.ruta.length : -1;
+  const bases = [item.ruta, ...(RUTAS_ASOCIADAS[item.id] ?? [])].filter((base) => estaDebajo(ruta, base));
+  return bases.length === 0 ? -1 : Math.max(...bases.map((base) => base.length));
+}
+
+/**
+ * El ítem de la página en que está la persona, para marcarlo como actual: el que cubre la parte más
+ * larga de la ruta. Un ítem externo nunca es el actual. Null si la página no es de ningún ítem del menú
+ * (por ejemplo, la cuenta).
+ */
+export function idDelItemActual(items: readonly ItemDelMenu[], ruta: string): IdDeItem | null {
+  const actual = sinBarraFinal(ruta);
+  let elegido: { id: IdDeItem; largo: number } | null = null;
+  for (const item of items) {
+    const largo = coincidencia(item, actual);
+    if (largo >= 0 && (elegido === null || largo > elegido.largo)) elegido = { id: item.id, largo };
+  }
+  return elegido?.id ?? null;
 }

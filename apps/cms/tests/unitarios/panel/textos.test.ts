@@ -172,6 +172,30 @@ describe("textos del panel", () => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
   });
 
+  it.each([
+    ["axs.menu.etiqueta", "Panel"],
+    ["axs.menu.plataforma", "Plataforma"],
+    ["axs.menu.sitioAMedida", "Sitio a medida"],
+    ["axs.menu.cambiarDeEspacio", "Cambiar de espacio"],
+    ["axs.menu.opcionAxs", "Axs, plataforma"],
+    ["axs.menu.clientas", "Clientas"],
+    ["axs.menu.nuevaClienta", "Nueva clienta"],
+    ["axs.menu.achicar", "Achicar el menú"],
+    ["axs.menu.mostrar", "Mostrar el menú"],
+    ["axs.menu.buscar", "Buscar"],
+    ["axs.menu.atajoMac", "⌘K"],
+    ["axs.menu.buscadorEtiqueta", "Buscar en el panel"],
+    ["axs.menu.buscadorCampo", "¿Qué querés hacer?"],
+    ["axs.menu.sinResultados", "No hay resultados."],
+    ["axs.menu.estasEn", "Estás en el espacio de {{clienta}}"],
+    ["axs.menu.salirDelEspacio", "Salir"],
+    ["axs.menu.miCuenta", "Mi cuenta"],
+    ["axs.menu.cambiarClave", "Cambiar contraseña"],
+    ["axs.menu.salir", "Salir"],
+  ])("%s dice «%s», como la maqueta y el plan", (ruta, texto) => {
+    expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
+  });
+
   it("los textos propios de Axs tienen un grupo aparte, sin tocar los de Payload", () => {
     expect(hojas(textoDe(TEXTOS_DEL_PANEL, "axs")).length).toBeGreaterThan(0);
     expect(textoDe(es.translations, "axs")).toBeUndefined();

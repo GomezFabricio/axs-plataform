@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { itemsDelMenu, type ContextoDelMenu, type ItemDelMenu } from "@/panel/menu";
+import { idDelItemActual, itemsDelMenu, type ContextoDelMenu, type ItemDelMenu } from "@/panel/menu";
 import type { Espacio } from "@/panel/eleccionDelEspacio";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import type { Persona, PerfilDePersona, TipoDePersona } from "@/permisos/tipos";
@@ -69,6 +69,11 @@ describe("el menú en el espacio de una clienta", () => {
     const sinNada: ContextoDelMenu = { espacio: EN_LA_CLIENTA, rutaDelSitio: null, urlDelSitio: null };
     const items = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), sinNada);
     expect(etiquetas(items)).toEqual(["Inicio", "Fotos y videos", "Mi equipo"]);
+  });
+
+  it("«Ver el sitio» no pide ningún permiso de ver: es la dirección pública", () => {
+    const items = itemsDelMenu(deClienta([]), CONTEXTO_DE_CLIENTA);
+    expect(etiquetas(items)).toEqual(["Inicio", "Ver el sitio"]);
   });
 
   it("quien solo ve videos ve Fotos y videos", () => {
@@ -152,6 +157,12 @@ describe("el menú en el espacio Axs", () => {
 });
 
 describe("el menú de quien no tiene espacio o no está activa", () => {
+  it("sin persona (una sesión sin perfiles que leer) solo ve Inicio", () => {
+    expect(itemsDelMenu(null, CONTEXTO_DE_CLIENTA)).toEqual([
+      { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
+    ]);
+  });
+
   it("sin espacio solo ve Inicio", () => {
     const sinEspacio: ContextoDelMenu = { ...CONTEXTO_DE_CLIENTA, espacio: null };
     expect(ids(itemsDelMenu(deAxs(["personas.ver", "fotos.ver"]), sinEspacio))).toEqual(["inicio"]);
@@ -162,5 +173,56 @@ describe("el menú de quien no tiene espacio o no está activa", () => {
     expect(ids(itemsDelMenu(sinPerfiles, CONTEXTO_DE_CLIENTA))).toEqual(["inicio"]);
     const sinClientas = deClienta(TODO_LO_DE_UNA_CLIENTA, { clientas: [] });
     expect(ids(itemsDelMenu(sinClientas, CONTEXTO_DE_CLIENTA))).toEqual(["inicio"]);
+  });
+});
+
+describe("idDelItemActual", () => {
+  const deLaClienta = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), CONTEXTO_DE_CLIENTA);
+  const deAxsEnAxs = itemsDelMenu(
+    deAxs(["clientas.ver", "personas.ver", "perfiles.ver", "registro.ver", "parametros.ver"]),
+    CONTEXTO_DE_AXS,
+  );
+
+  it("el inicio es la ruta del panel, con o sin barra al final", () => {
+    expect(idDelItemActual(deLaClienta, "/admin")).toBe("inicio");
+    expect(idDelItemActual(deLaClienta, "/admin/")).toBe("inicio");
+  });
+
+  it("cada vista marca su ítem", () => {
+    expect(idDelItemActual(deLaClienta, "/admin/fotos-y-videos")).toBe("archivos");
+    expect(idDelItemActual(deLaClienta, "/admin/equipo")).toBe("equipo");
+    expect(idDelItemActual(deLaClienta, "/admin/globals/sitio-sabrina")).toBe("sitio");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/clientas")).toBe("clientas");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/perfiles/3")).toBe("perfiles");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/cambios-de-acceso")).toBe("registro");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/globals/parametros")).toBe("parametros");
+  });
+
+  it("la página de un archivo marca Fotos y videos", () => {
+    expect(idDelItemActual(deLaClienta, "/admin/collections/medios/5")).toBe("archivos");
+    expect(idDelItemActual(deLaClienta, "/admin/collections/videos/create")).toBe("archivos");
+  });
+
+  it("la ficha de una persona marca Personas en el espacio Axs y el equipo en el de una clienta", () => {
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/usuarios/7")).toBe("personas");
+    expect(idDelItemActual(deLaClienta, "/admin/collections/usuarios/7")).toBe("equipo");
+  });
+
+  it("la ficha de una clienta marca Clientas", () => {
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/clientas/create")).toBe("clientas");
+  });
+
+  it("una ruta sin ítem no marca ninguno", () => {
+    expect(idDelItemActual(deLaClienta, "/admin/account")).toBeNull();
+    expect(idDelItemActual(deLaClienta, "/admin/clientas")).toBeNull();
+  });
+
+  it("una ruta que solo empieza con las mismas letras no es la del ítem", () => {
+    expect(idDelItemActual(deAxsEnAxs, "/admin/clientas-viejas")).toBeNull();
+  });
+
+  it("una página asociada no marca un ítem que la persona no tiene", () => {
+    const sinArchivos = itemsDelMenu(deClienta(["personas.ver"]), CONTEXTO_DE_CLIENTA);
+    expect(idDelItemActual(sinArchivos, "/admin/collections/medios/5")).toBeNull();
   });
 });

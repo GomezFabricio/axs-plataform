@@ -321,3 +321,32 @@ la primera versión para los dos). (7) La lista de clientas pasó a `ListaDeClie
 pantalla de Clientas y el inicio. (8) `direccionPublicaDelSitio` (DP17) y `primeraFotoDelSitio` viven en
 `panel/sitio.ts`; la dirección pública la reusa el menú de la tarea 19. Costo si está mal: `vistas/Inicio*`,
 `ResumenDeLaClienta` y `datos/inicio.ts`.
+
+**Agregado el 2026-12-15, al ejecutar la tarea 19: el menú lateral propio.** (1) `Menu` reemplaza
+`admin.components.Nav`. Calcula en el servidor (`datosDelMenu`) el espacio, las opciones del selector, los ítems,
+los comandos del buscador, el aviso del espacio de una clienta, la cuenta y si está achicado (DP22), y se los pasa
+a `MenuCliente` ya decididos. Ningún componente `"use client"` llega a `payload`, `persona.ts` ni
+`actorDeSistema.ts` (H2): lo fija `importaciones-del-cliente.test.ts`, que recorre las importaciones de valor de
+cada archivo de cliente del panel. (2) El selector solo aparece con más de un espacio, y «Nueva clienta» va dentro
+del selector con `clientas.crear`. Debajo del nombre de una clienta dice «Sitio a medida», como pide el plan: el
+esquema no tiene plan, así que hoy lo dice de toda clienta (a revisar cuando exista el plan genérico). (3) El
+buscador ofrece «Subir fotos o videos» solo con `fotos.subir` o `videos.subir`, y «Restablecer una contraseña»
+solo con `personas.editar` (`accionesDelBuscador`), además de que el ítem al que llevan esté en el menú. (4)
+Guardar una preferencia (el espacio, el menú achicado) se hace con un `fetch` propio (`preferencias.ts`) que mira
+`response.ok`: el `setPreference` de Payload no mira el estado y un rechazo navegaba sin cambiar de espacio. Lo usan
+el selector, el buscador, el aviso del espacio y `FilaDeClienta`. Si el servidor rechaza el cambio no se navega y
+se avisa (un aviso de Payload, o dentro del buscador, que es modal). Si no se guarda el menú achicado, queda así
+hasta recargar, sin aviso. (5) Los menús desplegables (espacio y cuenta) son `popover` nativos con `role="menu"`,
+abiertos con `popovertarget`, ubicados junto a su botón por `posicionDelMenu` y con el foco devuelto al botón al
+cerrar; el buscador es un `<dialog>` modal con un combobox (`aria-activedescendant`). ⌘K en Mac, Ctrl+K fuera de
+Mac: en Mac, Ctrl+K es un atajo de edición del sistema. (6) El ítem actual se marca con `aria-current="page"` y el
+ícono relleno, por la ruta (`idDelItemActual`): la página de un archivo marca «Fotos y videos», la ficha de una
+persona marca Personas o el equipo. (7) La grilla de la plantilla de Payload queda fija (260px, o 68px achicado)
+sin importar su propio botón de abrir y cerrar, y el contenido va en una hoja con borde, como la maqueta. Se ocultan
+el botón y la hamburguesa de Payload y el avatar de la barra superior (L10). Hasta 700px, barra arriba (espacio,
+lupa y cuenta: sin la cuenta arriba, en el celular no habría forma de salir) y los ítems abajo; «Ver el sitio» y el
+aviso del espacio no van en el celular, como en la maqueta (el resumen ya los tiene y el selector sigue arriba). El
+ancho del menú no se anima: solo se mueven `opacity` y `transform`. (8) El ícono de la pestaña es la «a» de Axs como
+texto en un SVG (`iconoDeLaPestana.ts`, en `admin.meta.icons`), servido como dirección `data:`: sin archivo en
+`public/`, que el `Dockerfile` no copia, y sin ningún trazo dibujado. Costo si está mal: `componentes/`,
+`datos/menu.ts`, `preferencias.ts`, `teclado.ts` y la sección del menú en `panel.css`.

@@ -1,3 +1,5 @@
+import { puede } from "../permisos/motor";
+import type { Persona } from "../permisos/tipos";
 import { mismoEspacio, type Espacio } from "./eleccionDelEspacio";
 import type { ItemDelMenu } from "./menu";
 
@@ -15,20 +17,40 @@ export interface Comando {
 }
 
 /**
+ * Las acciones del buscador que piden un permiso propio, además de ver la lista adonde llevan: subir
+ * (`fotos.subir` o `videos.subir`) y restablecer una contraseña (`personas.editar`). Son datos: el
+ * buscador no ofrece lo que la pantalla después no dejaría hacer, pero quien decide es el servidor.
+ */
+export interface AccionesDelBuscador {
+  subirArchivos: boolean;
+  restablecerClaves: boolean;
+}
+
+/** Las acciones que el buscador le ofrece a una persona, según sus permisos (`puede` ya niega a una inactiva). */
+export function accionesDelBuscador(persona: Persona): AccionesDelBuscador {
+  return {
+    subirArchivos: puede(persona, "fotos.subir") || puede(persona, "videos.subir"),
+    restablecerClaves: puede(persona, "personas.editar"),
+  };
+}
+
+/**
  * `items` son los del menú de la persona en `actual`; `espacios`, los que puede elegir. Un "Ir a" por
- * ítem que no sea externo; las acciones solo si el ítem al que llevan está en el menú.
+ * ítem que no sea externo; las acciones solo si el ítem al que llevan está en el menú y `acciones` las
+ * permite.
  */
 export function comandosDelBuscador(
   items: readonly ItemDelMenu[],
   espacios: readonly { espacio: Espacio; nombre: string }[],
   actual: Espacio | null,
+  acciones: AccionesDelBuscador,
 ): Comando[] {
   const comandos: Comando[] = items
     .filter((item) => !item.externo)
     .map((item) => ({ etiqueta: item.etiqueta, icono: item.icono, tipo: "Ir a", destino: { ruta: item.ruta } }));
 
   const archivos = items.find((item) => item.id === "archivos");
-  if (archivos) {
+  if (archivos && acciones.subirArchivos) {
     comandos.push({
       etiqueta: "Subir fotos o videos",
       icono: "upload-simple",
@@ -38,7 +60,7 @@ export function comandosDelBuscador(
   }
 
   const listaDePersonas = items.find((item) => item.id === "personas") ?? items.find((item) => item.id === "equipo");
-  if (listaDePersonas) {
+  if (listaDePersonas && acciones.restablecerClaves) {
     comandos.push({
       etiqueta: "Restablecer una contraseña",
       icono: "key",

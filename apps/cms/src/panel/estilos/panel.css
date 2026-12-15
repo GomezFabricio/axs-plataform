@@ -145,8 +145,8 @@ body {
 }
 
 /* ---- Barra superior (AppHeader): finita, con la línea de la maqueta ----
-   El avatar y el botón del menú móvil se estilan, no se ocultan: los reemplaza el menú propio más
-   adelante (tarea 19). */
+   El avatar y el botón del menú móvil se ocultan en la sección del menú lateral propio (tarea 19), que
+   los reemplaza: la cuenta y el menú están ahí. */
 
 .app-header {
   border-bottom: 1px solid var(--linea);
@@ -1223,6 +1223,692 @@ body {
 
   .axs-sitio__cuerpo {
     padding: 1.375em;
+  }
+}
+
+/* ---- Menú lateral propio (`Menu`, en lugar del `Nav` de Payload) ----
+   La plantilla de Payload arma una grilla de dos columnas (menú y contenido) que abre y cierra con su
+   propio botón. El menú propio ocupa siempre la primera: 260px, o 68px achicado. El contenido va en una
+   hoja con borde sobre el fondo del lateral, como la maqueta. Hasta 700px, una sola columna: arriba la
+   barra con el espacio, la lupa y la cuenta, y abajo los ítems. El botón y la hamburguesa de Payload y el
+   avatar de la barra superior se ocultan: los reemplaza este menú. Payload escribe su CSS en capas, así
+   que estas reglas ganan sin pelear por especificidad. */
+
+.template-default__nav-toggler-wrapper,
+.app-header__mobile-nav-toggler,
+.app-header__account {
+  display: none;
+}
+
+.template-default {
+  grid-template-columns: var(--axs-ancho-del-menu, 260px) minmax(0, 1fr);
+  background: var(--lienzo);
+}
+
+.template-default:has(.axs-menu--achicado) {
+  --axs-ancho-del-menu: 68px;
+}
+
+.template-default__wrap {
+  margin: 8px 8px 8px 0;
+  min-height: calc(100vh - 16px);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--fondo);
+}
+
+.template-default__wrap .app-header,
+.template-default__wrap .app-header__bg {
+  border-radius: 14px 14px 0 0;
+}
+
+.axs-menu {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.axs-menu .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+/* Payload atenúa todo enlace con foco (`a:focus { opacity: 0.8 }`): en el menú se ve el anillo, no el texto apagado. */
+.axs-menu a:focus,
+.axs-desplegable a:focus {
+  opacity: 1;
+}
+
+.axs-menu__barra {
+  display: none;
+}
+
+.axs-menu__lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 10px 10px 12px;
+  overflow: hidden auto;
+}
+
+.axs-menu__fila {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.axs-menu__espacio,
+.axs-menu__cuenta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.axs-menu__espacio--boton,
+.axs-menu__cuenta {
+  cursor: pointer;
+}
+
+.axs-menu__espacio--boton:hover,
+.axs-menu__cuenta:hover {
+  background: var(--hover);
+}
+
+.axs-menu__cuenta {
+  flex: none;
+  width: 100%;
+  margin-top: auto;
+  padding: 8px 6px;
+}
+
+.axs-menu__logo,
+.axs-menu__inicial {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.axs-menu__logo--axs {
+  background: var(--tinta);
+  color: var(--fondo);
+}
+
+.axs-menu__inicial {
+  border-radius: 50%;
+  font-size: 0.875em;
+  font-weight: 600;
+}
+
+.axs-menu__texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.axs-menu__nombre,
+.axs-menu__detalle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.axs-menu__nombre {
+  font-size: 0.9375em;
+  font-weight: 600;
+}
+
+.axs-menu__detalle {
+  font-size: 0.8125em;
+  color: var(--apagado);
+}
+
+.axs-menu__flecha {
+  color: var(--apagado);
+}
+
+.axs-menu__plegar,
+.axs-menu__icono {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--apagado);
+  font: inherit;
+  cursor: pointer;
+}
+
+.axs-menu__icono {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--rc);
+}
+
+.axs-menu__plegar:hover,
+.axs-menu__icono:hover {
+  background: var(--hover);
+  color: var(--tinta);
+}
+
+.axs-menu__buscar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  margin-bottom: 10px;
+  padding: 0 10px;
+  border: 1px solid var(--linea);
+  border-radius: var(--rc);
+  background: var(--fondo);
+  color: var(--apagado);
+  font: inherit;
+  font-size: 0.9375em;
+  cursor: pointer;
+}
+
+.axs-menu__buscar:hover {
+  border-color: var(--borde);
+}
+
+.axs-menu kbd,
+.axs-buscador kbd {
+  margin-left: auto;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--lienzo);
+  color: var(--apagado);
+  font: 500 12px/1 var(--font-body);
+}
+
+.axs-menu__items,
+.axs-menu__items ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.axs-menu__titulo-del-grupo {
+  display: block;
+  padding: 16px 10px 4px;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--apagado);
+  white-space: nowrap;
+}
+
+.axs-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--rc);
+  font-size: 0.9375em;
+  font-weight: 500;
+  color: var(--color-base-700);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.axs-menu__item:hover {
+  background: var(--hover);
+  color: var(--tinta);
+}
+
+/* El ítem actual se ve por la forma (fondo con borde y el ícono relleno), no solo por el color. */
+.axs-menu__item[aria-current="page"] {
+  background: var(--fondo);
+  box-shadow: var(--sombra-suave);
+  outline: 1px solid transparent;
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.axs-menu__item[aria-current="page"] .ph-fill {
+  color: var(--acento);
+}
+
+.axs-menu .axs-menu__salida {
+  margin-left: auto;
+  font-size: 16px;
+  color: var(--apagado);
+}
+
+.axs-menu__contexto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 2px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-size: 0.8125em;
+  line-height: 1.35;
+}
+
+.axs-menu__contexto button {
+  margin-left: auto;
+  min-height: 24px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* El menú achicado: solo los íconos. Los nombres siguen en el árbol de accesibilidad (y en `title`). */
+@media (min-width: 701px) {
+  .axs-menu--achicado .axs-menu__etiqueta,
+  .axs-menu--achicado .axs-menu__titulo-del-grupo,
+  .axs-menu--achicado .axs-menu__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .axs-menu--achicado .axs-menu__fila {
+    flex-direction: column;
+  }
+
+  .axs-menu--achicado .axs-menu__flecha,
+  .axs-menu--achicado .axs-menu__salida,
+  .axs-menu--achicado .axs-menu__contexto,
+  .axs-menu--achicado kbd {
+    display: none;
+  }
+
+  .axs-menu--achicado .axs-menu__item,
+  .axs-menu--achicado .axs-menu__buscar,
+  .axs-menu--achicado .axs-menu__espacio,
+  .axs-menu--achicado .axs-menu__cuenta {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .axs-menu--achicado .axs-menu__espacio {
+    flex: none;
+    width: 100%;
+  }
+
+  .axs-menu--achicado .axs-menu__grupo {
+    margin-top: 14px;
+  }
+}
+
+/* Los menús que se despliegan (el selector de espacio, la cuenta): en la capa superior, junto a su botón. */
+.axs-desplegable {
+  position: fixed;
+  inset: auto;
+  min-width: 240px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--linea);
+  border-radius: var(--r);
+  background: var(--fondo);
+  box-shadow: var(--sombra-flotante);
+  color: var(--tinta);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.axs-desplegable:popover-open {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.16s var(--curva),
+    transform 0.16s var(--curva);
+}
+
+@starting-style {
+  .axs-desplegable:popover-open {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.axs-desplegable .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-desplegable__titulo {
+  margin: 0;
+  padding: 8px 10px 4px;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--apagado);
+}
+
+.axs-desplegable__grupo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.axs-desplegable__opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--rc);
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.9375em;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.axs-desplegable__opcion:hover,
+.axs-desplegable__opcion:focus-visible {
+  background: var(--hover);
+}
+
+.axs-desplegable__opcion .axs-menu__logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 0.875em;
+}
+
+.axs-desplegable__opcion .ph-check {
+  color: var(--acento);
+}
+
+.axs-desplegable__crece {
+  flex: 1;
+  min-width: 0;
+}
+
+.axs-desplegable__linea {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--linea);
+}
+
+/* El buscador (⌘K): un diálogo modal arriba, con el campo y la lista. */
+.axs-buscador {
+  width: min(560px, calc(100vw - 32px));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fondo);
+  box-shadow: var(--sombra-flotante);
+  color: var(--tinta);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.axs-buscador::backdrop {
+  background: oklch(0.25 0.022 205 / 0.45);
+}
+
+.axs-buscador[open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.16s var(--curva),
+    transform 0.16s var(--curva);
+}
+
+@starting-style {
+  .axs-buscador[open] {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.axs-buscador .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-buscador__campo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--linea);
+  color: var(--apagado);
+}
+
+/* El campo es lo único que tiene el foco en el diálogo: su marca es la línea de abajo en el acento. */
+.axs-buscador__campo:focus-within {
+  box-shadow: inset 0 -2px 0 var(--acento);
+}
+
+.axs-buscador__campo input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 1.0625em;
+}
+
+.axs-buscador__campo input::placeholder {
+  color: var(--apagado);
+}
+
+.axs-buscador__lista {
+  max-height: 340px;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  list-style: none;
+}
+
+.axs-buscador__lista:empty {
+  display: none;
+}
+
+.axs-buscador__opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--rc);
+  cursor: pointer;
+}
+
+/* La opción activa: fondo suave y el ícono en el acento, no solo un cambio de color del texto. */
+.axs-buscador__opcion[aria-selected="true"] {
+  background: var(--suave);
+}
+
+.axs-buscador__opcion[aria-selected="true"] .ph {
+  color: var(--acento-fuerte);
+}
+
+.axs-buscador__tipo {
+  margin-left: auto;
+  color: var(--apagado);
+  font-size: 0.875em;
+}
+
+.axs-buscador__vacio {
+  margin: 0;
+  color: var(--apagado);
+}
+
+.axs-buscador__vacio:not(:empty) {
+  padding: 16px 18px;
+}
+
+.axs-buscador__error {
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+  border-radius: var(--rc);
+  background: var(--alerta-suave);
+  color: var(--alerta);
+  font-size: 0.9375em;
+}
+
+/* Hasta 700px: la barra de arriba (espacio, lupa, cuenta) y los ítems en una barra abajo. Sin «Ver el
+   sitio» ni el aviso del espacio: el resumen ya los tiene, y el selector sigue arriba. */
+@media (max-width: 700px) {
+  /* Dos filas: la barra mide lo que mide y el contenido se queda con el resto del alto. */
+  .template-default {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--fondo);
+  }
+
+  .template-default__wrap {
+    min-height: 0;
+    margin: 0;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+  }
+
+  .template-default__wrap .app-header,
+  .template-default__wrap .app-header__bg {
+    border-radius: 0;
+  }
+
+  .axs-menu {
+    z-index: var(--z-modal);
+    height: auto;
+    border-bottom: 1px solid var(--linea);
+    background: var(--fondo);
+  }
+
+  .axs-menu__barra {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px 6px 10px;
+  }
+
+  .axs-menu__barra .axs-menu__espacio {
+    padding: 4px;
+  }
+
+  .axs-menu__lupa {
+    margin-left: auto;
+  }
+
+  .axs-menu__lateral {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-modal);
+    flex-direction: row;
+    height: auto;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    overflow: auto hidden;
+    border-top: 1px solid var(--linea);
+    background: var(--fondo);
+    scrollbar-width: none;
+  }
+
+  .axs-menu__lateral > :not(.axs-menu__items) {
+    display: none;
+  }
+
+  .axs-menu__items,
+  .axs-menu__grupo ul {
+    flex: 1;
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .axs-menu__items li {
+    flex: 1 0 66px;
+  }
+
+  .axs-menu__items .axs-menu__grupo {
+    display: flex;
+    flex: 2 0 auto;
+  }
+
+  .axs-menu__titulo-del-grupo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .axs-menu__externo {
+    display: none;
+  }
+
+  .axs-menu__item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 6px 4px;
+    font-size: 0.75em;
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .axs-menu__item .ph {
+    font-size: 24px;
   }
 }
 

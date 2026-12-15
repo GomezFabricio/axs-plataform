@@ -1,32 +1,27 @@
 "use client";
 
-import { usePreferences } from "@payloadcms/ui";
+import { useConfig } from "@payloadcms/ui";
 import { useRouter } from "next/navigation";
 import { formatAdminURL } from "payload/shared";
 import React, { useState } from "react";
 import type { ClientaDeLaLista } from "../datos/personasYClientas";
-import { CLAVE_DE_PREFERENCIA_DEL_ESPACIO } from "../eleccionDelEspacio";
+import { cambiarDeEspacio, type DondeGuardar } from "../preferencias";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.clientas;
 
 /**
- * Entra al espacio de una clienta: guarda la preferencia `espacio` de la persona y va al inicio del
- * panel, que ya se arma en ese espacio. Devuelve false, sin ir a ningún lado, si no se pudo guardar. El
- * servidor valida la preferencia en cada pedido: una clienta fuera del alcance de la persona se ignora.
- * Está aparte del componente para probarla sin navegador.
+ * Entra al espacio de una clienta: guarda la preferencia `espacio` de la persona y, solo si el servidor la
+ * aceptó, va al inicio del panel, que ya se arma en ese espacio (lo mismo que el selector del menú, con
+ * `cambiarDeEspacio`). Devuelve false, sin ir a ningún lado, si no se pudo guardar. El servidor valida la
+ * preferencia en cada pedido: una clienta fuera del alcance de la persona se ignora. Está aparte del
+ * componente para probarla sin navegador.
  */
 export async function entrarAlEspacio(
-  { setPreference, ir, rutaDelAdmin }: { setPreference: (clave: string, valor: unknown) => Promise<void>; ir: (ruta: string) => void; rutaDelAdmin: string },
+  donde: DondeGuardar & { rutaDelAdmin: string; ir: (ruta: string) => void },
   clienta: Pick<ClientaDeLaLista, "id">,
 ): Promise<boolean> {
-  try {
-    await setPreference(CLAVE_DE_PREFERENCIA_DEL_ESPACIO, { tipo: "clienta", clienta: clienta.id });
-  } catch {
-    return false;
-  }
-  ir(formatAdminURL({ adminRoute: rutaDelAdmin }));
-  return true;
+  return cambiarDeEspacio(donde, { tipo: "clienta", clienta: clienta.id });
 }
 
 /**
@@ -35,7 +30,7 @@ export async function entrarAlEspacio(
  */
 export function FilaDeClienta({ clienta, rutaDelAdmin }: { clienta: ClientaDeLaLista; rutaDelAdmin: string }): React.ReactElement {
   const router = useRouter();
-  const { setPreference } = usePreferences();
+  const { config } = useConfig();
   const [entrando, setEntrando] = useState(false);
   const [fallo, setFallo] = useState(false);
   const estado = clienta.activa ? TEXTOS.activa : TEXTOS.enPausa;
@@ -43,7 +38,17 @@ export function FilaDeClienta({ clienta, rutaDelAdmin }: { clienta: ClientaDeLaL
   async function entrar(): Promise<void> {
     setEntrando(true);
     setFallo(false);
-    const salio = await entrarAlEspacio({ setPreference, ir: (ruta) => router.push(ruta), rutaDelAdmin }, clienta);
+    const salio = await entrarAlEspacio(
+      {
+        rutaDeLaApi: config.routes.api,
+        rutaDelAdmin: formatAdminURL({ adminRoute: rutaDelAdmin }),
+        ir: (ruta) => {
+          router.push(ruta);
+          router.refresh();
+        },
+      },
+      clienta,
+    );
     if (!salio) {
       setFallo(true);
       setEntrando(false);

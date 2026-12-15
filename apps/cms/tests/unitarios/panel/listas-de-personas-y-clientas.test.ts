@@ -12,7 +12,7 @@ import { ListaDePersonas } from "@/panel/vistas/ListaDePersonas";
  */
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => undefined }) }));
-vi.mock("@payloadcms/ui", () => ({ usePreferences: () => ({ setPreference: () => Promise.resolve() }) }));
+vi.mock("@payloadcms/ui", () => ({ useConfig: () => ({ config: { routes: { api: "/api", admin: "/admin" } } }) }));
 
 const SABRINA: PersonaDeLaLista = {
   id: 7,
@@ -82,25 +82,46 @@ describe("FilaDeClienta", () => {
 
   it("entrar guarda la preferencia del espacio con la clienta y después va al inicio del panel", async () => {
     const llamadas: string[] = [];
-    const setPreference = vi.fn(async () => {
+    const pedir = vi.fn(async () => {
       llamadas.push("guardar");
+      return new Response("{}", { status: 200 });
     });
     const ir = vi.fn(() => {
       llamadas.push("ir");
     });
 
-    await entrarAlEspacio({ setPreference, ir, rutaDelAdmin: "/admin" }, ACTIVA);
+    await entrarAlEspacio({ rutaDeLaApi: "/api", rutaDelAdmin: "/admin", ir, pedir }, ACTIVA);
 
-    expect(setPreference).toHaveBeenCalledWith(CLAVE_DE_PREFERENCIA_DEL_ESPACIO, { tipo: "clienta", clienta: 3 });
+    expect(pedir).toHaveBeenCalledWith(
+      `/api/payload-preferences/${CLAVE_DE_PREFERENCIA_DEL_ESPACIO}`,
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ value: { tipo: "clienta", clienta: 3 } }) }),
+    );
     expect(ir).toHaveBeenCalledWith("/admin");
     expect(llamadas).toEqual(["guardar", "ir"]);
   });
 
-  it("si no se pudo guardar el espacio, no va al inicio y lo dice", async () => {
+  it("si el servidor rechaza el cambio de espacio, no va al inicio y lo dice", async () => {
     const ir = vi.fn();
 
     const resultado = await entrarAlEspacio(
-      { setPreference: () => Promise.reject(new Error("sin red")), ir, rutaDelAdmin: "/admin" },
+      { rutaDeLaApi: "/api", rutaDelAdmin: "/admin", ir, pedir: async () => new Response("{}", { status: 403 }) },
+      ACTIVA,
+    );
+
+    expect(ir).not.toHaveBeenCalled();
+    expect(resultado).toBe(false);
+  });
+
+  it("sin red, tampoco", async () => {
+    const ir = vi.fn();
+
+    const resultado = await entrarAlEspacio(
+      {
+        rutaDeLaApi: "/api",
+        rutaDelAdmin: "/admin",
+        ir,
+        pedir: () => Promise.reject(new TypeError("Failed to fetch")),
+      },
       ACTIVA,
     );
 

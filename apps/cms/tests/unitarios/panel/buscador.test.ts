@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comandosDelBuscador, filtrarComandos, type Comando } from "@/panel/buscador";
+import { accionesDelBuscador, comandosDelBuscador, filtrarComandos, type AccionesDelBuscador, type Comando } from "@/panel/buscador";
 import { itemsDelMenu, type ContextoDelMenu } from "@/panel/menu";
 import type { Espacio } from "@/panel/eleccionDelEspacio";
 import type { Persona, TipoDePersona } from "@/permisos/tipos";
@@ -35,9 +35,17 @@ const EN_AXS: ContextoDelMenu = { espacio: AXS, rutaDelSitio: null, urlDelSitio:
 
 const PERMISOS_DE_CLIENTA = ["sitio.ver", "fotos.ver", "personas.ver"];
 
-function comandosDe(quien: Persona, contexto: ContextoDelMenu, espacios = ESPACIOS): Comando[] {
+/** Con las dos acciones permitidas: los tests de cada acción las apagan una por una. */
+const TODAS_LAS_ACCIONES: AccionesDelBuscador = { subirArchivos: true, restablecerClaves: true };
+
+function comandosDe(
+  quien: Persona,
+  contexto: ContextoDelMenu,
+  espacios = ESPACIOS,
+  acciones: AccionesDelBuscador = TODAS_LAS_ACCIONES,
+): Comando[] {
   const items = itemsDelMenu(quien, contexto);
-  return comandosDelBuscador(items, espacios, contexto.espacio ?? AXS);
+  return comandosDelBuscador(items, espacios, contexto.espacio ?? AXS, acciones);
 }
 
 function etiquetas(comandos: readonly Comando[]): string[] {
@@ -102,6 +110,53 @@ describe("comandosDelBuscador", () => {
   it("no ofrece ir al espacio en que ya está", () => {
     const comandos = comandosDe(persona("axs", PERMISOS_DE_CLIENTA), EN_SABRINA);
     expect(etiquetas(comandos)).not.toContain("Ir al espacio de Sabrina Báez");
+  });
+
+  it("sin espacio actual ofrece ir a cada espacio que se le pasa, sin excluir ninguno", () => {
+    const comandos = comandosDelBuscador([], ESPACIOS, null, TODAS_LAS_ACCIONES);
+    expect(etiquetas(comandos)).toEqual(["Ir al espacio de Sabrina Báez", "Ir al espacio de Lúa Hogar", "Volver a Axs"]);
+  });
+
+  it("sin permiso de subir no ofrece «Subir fotos o videos», aunque vea Fotos y videos", () => {
+    const comandos = comandosDe(persona("clienta", PERMISOS_DE_CLIENTA), EN_SABRINA, ESPACIOS, {
+      ...TODAS_LAS_ACCIONES,
+      subirArchivos: false,
+    });
+    expect(etiquetas(comandos)).toContain("Fotos y videos");
+    expect(etiquetas(comandos)).not.toContain("Subir fotos o videos");
+  });
+
+  it("sin permiso de editar personas no ofrece «Restablecer una contraseña», aunque vea el equipo", () => {
+    const comandos = comandosDe(persona("clienta", PERMISOS_DE_CLIENTA), EN_SABRINA, ESPACIOS, {
+      ...TODAS_LAS_ACCIONES,
+      restablecerClaves: false,
+    });
+    expect(etiquetas(comandos)).toContain("Mi equipo");
+    expect(etiquetas(comandos)).not.toContain("Restablecer una contraseña");
+  });
+});
+
+describe("accionesDelBuscador", () => {
+  it("subir archivos se habilita con fotos.subir", () => {
+    expect(accionesDelBuscador(persona("clienta", ["fotos.subir"])).subirArchivos).toBe(true);
+  });
+
+  it("subir archivos se habilita con videos.subir", () => {
+    expect(accionesDelBuscador(persona("clienta", ["videos.subir"])).subirArchivos).toBe(true);
+  });
+
+  it("solo con ver fotos y videos no se sube", () => {
+    expect(accionesDelBuscador(persona("clienta", ["fotos.ver", "videos.ver"])).subirArchivos).toBe(false);
+  });
+
+  it("restablecer contraseñas se habilita con personas.editar, no con personas.ver", () => {
+    expect(accionesDelBuscador(persona("clienta", ["personas.editar"])).restablecerClaves).toBe(true);
+    expect(accionesDelBuscador(persona("clienta", ["personas.ver"])).restablecerClaves).toBe(false);
+  });
+
+  it("una persona inactiva no tiene ninguna acción", () => {
+    const sinClientas: Persona = { ...persona("clienta", ["fotos.subir", "personas.editar"]), clientas: [] };
+    expect(accionesDelBuscador(sinClientas)).toEqual({ subirArchivos: false, restablecerClaves: false });
   });
 });
 

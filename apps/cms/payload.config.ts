@@ -19,6 +19,7 @@ import {
   RUTA_DE_FOTOS_Y_VIDEOS,
   RUTA_DE_PERSONAS,
 } from "./src/panel/rutas";
+import { ICONO_DE_LA_PESTANA } from "./src/panel/iconoDeLaPestana";
 import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -36,8 +37,13 @@ export default buildConfig({
     meta: {
       titleSuffix: " | Axs",
       description: "Panel de Axs",
+      // El ícono de la pestaña: la «a» de Axs (texto en un SVG), en lugar del de Payload.
+      icons: [{ rel: "icon", type: "image/svg+xml", url: ICONO_DE_LA_PESTANA }],
     },
     components: {
+      // El menú lateral propio (espacio, buscador, ítems y cuenta), en lugar del de Payload. Calcula lo que
+      // muestra en el servidor; no decide nada de seguridad.
+      Nav: "/src/panel/componentes/Menu#Menu",
       // La marca de Axs en el ingreso (`Logo`) y en el ícono chico del panel (`Icono`).
       graphics: {
         Logo: "/src/panel/componentes/Logo#Logo",

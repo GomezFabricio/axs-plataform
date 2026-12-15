@@ -1,0 +1,127 @@
+import type { PayloadRequest } from "payload";
+import { formatAdminURL } from "payload/shared";
+import { puede } from "../../permisos/motor";
+import { resolverPersona } from "../../permisos/persona";
+import { accionesDelBuscador, comandosDelBuscador, type Comando } from "../buscador";
+import { mismoEspacio, type Espacio } from "../eleccionDelEspacio";
+import { espacioDeLaPeticion, espaciosDeLaPeticion, preferenciaGuardada, type OpcionDeEspacio } from "../espacio";
+import { itemsDelMenu, type ItemDelMenu } from "../menu";
+import { nombreVisible } from "../personas";
+import { CLAVE_DE_PREFERENCIA_DEL_MENU, leerMenuAchicado } from "../preferencias";
+import { direccionPublicaDelSitio, globalDelSitio } from "../sitio";
+import { TEXTOS_DEL_PANEL } from "../textos";
+
+/**
+ * Lo que el menú lateral calcula en el servidor para cada pedido (tarea 19) y le pasa al componente de
+ * cliente: datos ya decididos, sin nada de `payload` adentro. Es presentación: el menú no da ni quita
+ * acceso, cada vista y cada colección comprueban el suyo. Lo de cada clienta (nombre, slug, dominio) sale
+ * de `espaciosDeLaPeticion`, que solo lee las clientas del alcance de la persona.
+ */
+
+const TEXTOS = TEXTOS_DEL_PANEL.axs.menu;
+
+/** Un espacio como lo dibuja el menú: su nombre, lo que dice debajo y la letra de su logo. */
+export interface EspacioDelMenu {
+  espacio: Espacio;
+  nombre: string;
+  /** «Plataforma» para Axs; «Sitio a medida» para una clienta (el esquema no tiene plan todavía). */
+  detalle: string;
+  inicial: string;
+}
+
+export interface CuentaDelMenu {
+  inicial: string;
+  nombre: string;
+  correo: string;
+  rutaDeLaCuenta: string;
+  rutaDeSalida: string;
+}
+
+export interface DatosDelMenu {
+  rutaDelAdmin: string;
+  rutaDeLaApi: string;
+  /** El espacio en que está la persona; null sin espacio (sin persona, inactiva). */
+  actual: EspacioDelMenu | null;
+  /** Lo que ofrece el selector, con el actual marcado. Vacío si hay un solo espacio: no hay selector. */
+  opciones: (EspacioDelMenu & { actual: boolean })[];
+  /** El alta de una clienta, en el selector: solo con selector y con `clientas.crear`. */
+  rutaDeNuevaClienta: string | null;
+  items: ItemDelMenu[];
+  comandos: Comando[];
+  /** El nombre de la clienta cuando alguien de Axs está en su espacio: el aviso con «Salir». */
+  clientaVisitada: string | null;
+  /** Quien tiene la sesión; null sin sesión. Una persona inactiva igual tiene su cuenta, para poder salir. */
+  cuenta: CuentaDelMenu | null;
+  achicado: boolean;
+}
+
+function inicialDe(texto: string): string {
+  return texto.charAt(0).toLocaleUpperCase("es");
+}
+
+function espacioDelMenu(opcion: OpcionDeEspacio): EspacioDelMenu {
+  if (opcion.espacio.tipo === "axs") {
+    return { espacio: opcion.espacio, nombre: opcion.nombre, detalle: TEXTOS.plataforma, inicial: TEXTOS_DEL_PANEL.axs.inicial };
+  }
+  return { espacio: opcion.espacio, nombre: opcion.nombre, detalle: TEXTOS.sitioAMedida, inicial: inicialDe(opcion.nombre) };
+}
+
+/** Las rutas del sitio de la clienta del espacio: su editor (si tiene global) y su dirección pública (si tiene dominio). */
+function rutasDelSitio(req: PayloadRequest, opcion: OpcionDeEspacio | undefined): { rutaDelSitio: string | null; urlDelSitio: string | null } {
+  if (!opcion || opcion.espacio.tipo !== "clienta") return { rutaDelSitio: null, urlDelSitio: null };
+  const { admin: adminRoute } = req.payload.config.routes;
+  const slug = globalDelSitio(req.payload, opcion.slug);
+  return {
+    rutaDelSitio: slug === null ? null : formatAdminURL({ adminRoute, path: `/globals/${slug}` }),
+    urlDelSitio: direccionPublicaDelSitio(opcion.dominio),
+  };
+}
+
+function cuentaDe(req: PayloadRequest): CuentaDelMenu | null {
+  const usuario = req.user;
+  if (!usuario || typeof usuario.email !== "string") return null;
+  const { admin: adminRoute } = req.payload.config.routes;
+  const { account, logout } = req.payload.config.admin.routes;
+  const nombre = nombreVisible({ nombre: "nombre" in usuario ? (usuario.nombre as string | null | undefined) : null, email: usuario.email });
+  return {
+    inicial: inicialDe(nombre),
+    nombre,
+    correo: usuario.email,
+    rutaDeLaCuenta: formatAdminURL({ adminRoute, path: account as `/${string}` }),
+    rutaDeSalida: formatAdminURL({ adminRoute, path: logout as `/${string}` }),
+  };
+}
+
+export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
+  const { admin: adminRoute, api: apiRoute } = req.payload.config.routes;
+  const [persona, espacio, opciones] = await Promise.all([resolverPersona(req), espacioDeLaPeticion(req), espaciosDeLaPeticion(req)]);
+  const opcionActual = espacio === null ? undefined : opciones.find((opcion) => mismoEspacio(opcion.espacio, espacio));
+
+  const items = itemsDelMenu(persona, { espacio, ...rutasDelSitio(req, opcionActual) });
+  const comandos = comandosDelBuscador(
+    items,
+    opciones.map(({ espacio: suyo, nombre }) => ({ espacio: suyo, nombre })),
+    espacio,
+    persona ? accionesDelBuscador(persona) : { subirArchivos: false, restablecerClaves: false },
+  );
+  const conSelector = opciones.length > 1;
+  const achicado = req.user ? leerMenuAchicado(await preferenciaGuardada(req, Number(req.user.id), CLAVE_DE_PREFERENCIA_DEL_MENU)) : false;
+
+  return {
+    rutaDelAdmin: formatAdminURL({ adminRoute, path: "" }),
+    rutaDeLaApi: apiRoute,
+    actual: opcionActual ? espacioDelMenu(opcionActual) : null,
+    opciones: conSelector
+      ? opciones.map((opcion) => ({ ...espacioDelMenu(opcion), actual: opcion === opcionActual }))
+      : [],
+    rutaDeNuevaClienta:
+      conSelector && persona && puede(persona, "clientas.crear")
+        ? formatAdminURL({ adminRoute, path: "/collections/clientas/create" })
+        : null,
+    items,
+    comandos,
+    clientaVisitada: persona?.tipo === "axs" && opcionActual?.espacio.tipo === "clienta" ? opcionActual.nombre : null,
+    cuenta: cuentaDe(req),
+    achicado,
+  };
+}
