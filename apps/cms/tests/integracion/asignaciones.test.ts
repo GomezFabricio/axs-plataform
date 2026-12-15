@@ -1,5 +1,5 @@
 import { Forbidden, ValidationError, createLocalReq } from "payload";
-import type { FilterOptionsProps, Payload, PayloadRequest, RelationshipField, Where } from "payload";
+import type { CollectionAfterReadHook, FilterOptionsProps, Payload, PayloadRequest, RelationshipField, Where } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { Usuarios } from "@/collections/Usuarios";
 import { comprobarAlTerminarLaOperacion, noDejarSinDuenos } from "@/collections/reglasDePersonas";
@@ -948,6 +948,32 @@ describe("regla 4: una clienta con dueña no se queda sin ninguna", () => {
     expect(await mensajesDe(respuesta)).toContain(await mensajeDeLaDuena(clienta));
     expect(await existe(una)).toBe(true);
     expect(await existe(otra)).toBe(true);
+  });
+
+  it("un borrado masivo no se lleva a la última dueña aunque algo falle después de borrarla", async () => {
+    const clienta = await clientaConLugar();
+    const duena = await crearDuena(clienta);
+    const dueno = await crearAdministradorAxs();
+    // Un error entre el borrado de la fila y `afterDelete` (acá, en `afterRead`): en un lote, Payload
+    // lo junta en `errors`, no corre los `afterDelete` de ese documento y confirma lo demás.
+    const hooks = payload.collections.usuarios.config.hooks;
+    const lecturasDeAntes = hooks.afterRead;
+    const fallarTrasBorrarla: CollectionAfterReadHook = async ({ doc, req }) => {
+      const sigue = await req.payload.db.findOne({ collection: "usuarios", where: { id: { equals: duena.id } }, req });
+      if ((doc as { id?: unknown }).id === duena.id && !sigue) throw new Error("Falla después de borrarla.");
+      return doc;
+    };
+    hooks.afterRead = [...lecturasDeAntes, fallarTrasBorrarla];
+    let respuesta: Response;
+    try {
+      respuesta = await pedir("DELETE", `/api/usuarios?where[id][equals]=${duena.id}`, { como: dueno });
+    } finally {
+      hooks.afterRead = lecturasDeAntes;
+    }
+
+    expect(await existe(duena)).toBe(true);
+    expect(respuesta.status).toBe(400);
+    expect(await mensajesDe(respuesta)).toContain(await mensajeDeLaDuena(clienta));
   });
 
   it("una edición masiva no les quita el perfil a las dos últimas dueñas", async () => {
