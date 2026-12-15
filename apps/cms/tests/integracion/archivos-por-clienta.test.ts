@@ -623,6 +623,39 @@ describe("archivos por clienta", () => {
   });
 });
 
+describe("el selector de clienta no queda vacío", () => {
+  // Quien sube o edita una foto o un video, o crea o edita a una persona, elige la clienta entre las
+  // suyas: el panel las pide a `/api/clientas`. Sin `clientas.ver` en el perfil, igual las lee.
+  const QUIENES_ELIGEN: ClavePermiso[] = [
+    "fotos.subir",
+    "fotos.editar",
+    "videos.subir",
+    "videos.editar",
+    "personas.crear",
+    "personas.editar",
+  ];
+
+  it.each(QUIENES_ELIGEN)("con %s y varias clientas, sin clientas.ver en el perfil, lee sus clientas y solo esas", async (clave) => {
+    const payload = await obtenerPayloadDeTest();
+    const [una, otra, ajena] = [await crearClienta(), await crearClienta(), await crearClienta()];
+    const perfil = await crearPerfil({ tipo: "clienta", permisos: [clave] });
+    // Como un perfil guardado antes de que la clave requiriera `clientas.ver`: sin los hooks que lo
+    // completan al guardar. Lo que falta lo cierra el motor al evaluar.
+    await payload.db.updateOne({ collection: "perfiles", id: perfil.id, data: { permisos: [clave] }, returning: false });
+    const guardado = await payload.findByID({ collection: "perfiles", id: perfil.id, overrideAccess: true });
+    expect(guardado.permisos).toEqual([clave]);
+    const persona = await crearPersona({ tipo: "clienta", clientas: [una, otra], perfiles: [perfil] });
+
+    const respuesta = await pedir("GET", "/api/clientas?limit=1000", { como: persona });
+
+    expect(respuesta.status).toBe(200);
+    const { docs } = (await respuesta.json()) as { docs: Array<{ id: number }> };
+    const ids = docs.map((doc) => doc.id);
+    expect(ids.sort()).toEqual([una.id, otra.id].sort());
+    expect(ids).not.toContain(ajena.id);
+  });
+});
+
 describe("menú del panel para fotos, videos y contenido del sitio", () => {
   let clienta: Clienta;
 

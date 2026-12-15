@@ -198,14 +198,17 @@ Lo que el diseño dejó abierto y el plan resolvió con la opción más chica. S
 | `clientas.crear`, `clientas.editar` | plataforma | `clientas.ver` | no |
 | `clientas.borrar` | plataforma | `clientas.ver` | **sí** |
 | `personas.ver` | clienta | | no |
-| `personas.crear`, `personas.editar`, `personas.borrar` | clienta | `personas.ver` | no |
+| `personas.crear`, `personas.editar` | clienta | `personas.ver`, `clientas.ver` | no |
+| `personas.borrar` | clienta | `personas.ver` | no |
 | `personas.asignarPerfiles` | clienta | `personas.editar`, `perfiles.ver` (DP1) | **sí** |
 | `perfiles.ver` | clienta | | no |
 | `perfiles.crear`, `perfiles.editar`, `perfiles.borrar` | plataforma | `perfiles.ver` | **sí** |
 | `fotos.ver` | clienta | | no |
-| `fotos.subir`, `fotos.editar`, `fotos.borrar` | clienta | `fotos.ver` | no |
+| `fotos.subir`, `fotos.editar` | clienta | `fotos.ver`, `clientas.ver` | no |
+| `fotos.borrar` | clienta | `fotos.ver` | no |
 | `videos.ver` | clienta | | no |
-| `videos.subir`, `videos.editar`, `videos.borrar` | clienta | `videos.ver` | no |
+| `videos.subir`, `videos.editar` | clienta | `videos.ver`, `clientas.ver` | no |
+| `videos.borrar` | clienta | `videos.ver` | no |
 | `sitio.ver` | clienta | | no |
 | `sitio.editar` | clienta | `sitio.ver`, `fotos.ver`, `videos.ver` | no |
 | `registro.ver` | plataforma | | no |
@@ -982,7 +985,7 @@ aunque no los tenga (DP16, DP17).
   - Permisos normales y reservados, con `crearGestorDePerfiles()`:
     - `quien gestiona perfiles crea uno con permisos normales que no tiene`: el gestor, sin
       `fotos.*`, hace `POST /api/perfiles` de tipo `axs` con `[fotos.subir]`: 201, guardado
-      `[fotos.subir, fotos.ver]`.
+      `[clientas.ver, fotos.subir, fotos.ver]`.
     - `nadie salvo el dueño de Axs le suma un permiso reservado a un perfil`: el gestor hace
       `PATCH` del perfil anterior sumando `clientas.borrar`: 403 y el perfil sigue igual; un
       `POST` con `[personas.asignarPerfiles]`: 403 y no se crea.

@@ -14,7 +14,7 @@ export const PERMISOS_VIDEOS = [
     etiqueta: "Subir videos",
     descripcion: "Subir videos nuevos a la biblioteca.",
     nivel: "clienta",
-    requiere: ["videos.ver"],
+    requiere: ["videos.ver", "clientas.ver"],
     reservado: false,
   },
   {
@@ -22,7 +22,7 @@ export const PERMISOS_VIDEOS = [
     etiqueta: "Editar videos",
     descripcion: "Cambiar los datos de un video, como su descripción.",
     nivel: "clienta",
-    requiere: ["videos.ver"],
+    requiere: ["videos.ver", "clientas.ver"],
     reservado: false,
   },
   {

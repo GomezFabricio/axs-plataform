@@ -14,7 +14,7 @@ export const PERMISOS_PERSONAS = [
     etiqueta: "Crear personas",
     descripcion: "Dar de alta a una persona nueva, dentro del tope que tenga la clienta.",
     nivel: "clienta",
-    requiere: ["personas.ver"],
+    requiere: ["personas.ver", "clientas.ver"],
     reservado: false,
   },
   {
@@ -22,7 +22,7 @@ export const PERMISOS_PERSONAS = [
     etiqueta: "Editar personas",
     descripcion: "Cambiar los datos de otra persona, como su correo o su contraseña.",
     nivel: "clienta",
-    requiere: ["personas.ver"],
+    requiere: ["personas.ver", "clientas.ver"],
     reservado: false,
   },
   {

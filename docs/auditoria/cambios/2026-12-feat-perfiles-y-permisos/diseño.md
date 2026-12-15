@@ -59,8 +59,9 @@ Cada permiso tiene:
 - `etiqueta` y `descripcion`: lo que se lee en el panel.
 - `nivel`: `clienta` o `plataforma`.
 - `requiere`: otros permisos sin los que no tiene sentido. Editar, subir o borrar algo exige
-  poder verlo, y editar el contenido del sitio exige ver las fotos y los videos. Al guardar un
-  perfil, lo que falte se suma solo.
+  poder verlo, y editar el contenido del sitio exige ver las fotos y los videos. Subir o editar
+  una foto o un video, y crear o editar una persona, exige ver las clientas: hay que elegir de
+  cuál es. Al guardar un perfil, lo que falte se suma solo, y el motor lo cierra igual al evaluar.
 - `reservado`: si es un permiso normal o reservado (ver abajo). Vive en el código, junto a
   `nivel` y `requiere`; no se guarda en la base. [Decidido, 2026-12-13]
 

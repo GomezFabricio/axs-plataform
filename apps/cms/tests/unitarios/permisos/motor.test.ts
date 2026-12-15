@@ -176,6 +176,7 @@ describe("permisosEfectivos", () => {
   it("un permiso nuevo de plataforma llega solo al dueño de Axs con alcance todas", () => {
     const catalogo = armarCatalogo([
       PERMISOS_FOTOS,
+      PERMISOS_CLIENTAS.filter((p) => p.clave === "clientas.ver"),
       [
         {
           clave: "tienda.configurar",
@@ -266,7 +267,7 @@ describe("completarPermisos", () => {
       "sitio.ver",
       "videos.ver",
     ]);
-    expect(completarPermisos(["fotos.subir", "fotos.ver", "fotos.subir"])).toEqual(["fotos.subir", "fotos.ver"]);
+    expect(completarPermisos(["fotos.subir", "fotos.ver", "fotos.subir"])).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
   });
 
   it("tolera un ciclo en los requisitos", () => {
@@ -481,7 +482,8 @@ describe("reservadosDelPerfil", () => {
 });
 
 describe("tieneReservados", () => {
-  const catalogoSinReservados = armarCatalogo([PERMISOS_FOTOS]);
+  // Las fotos requieren `clientas.ver`; de las clientas va solo esa, que no es reservada.
+  const catalogoSinReservados = armarCatalogo([PERMISOS_FOTOS, PERMISOS_CLIENTAS.filter((p) => p.clave === "clientas.ver")]);
 
   it("los dos perfiles dueños siempre, también con un catálogo sin ningún reservado", () => {
     expect(tieneReservados(PERFIL_DUENO_AXS)).toBe(true);

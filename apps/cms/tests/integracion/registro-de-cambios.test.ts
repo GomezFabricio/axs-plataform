@@ -155,7 +155,7 @@ describe("registro de cambios", () => {
         correoDelAutor: dueno.email,
         nombreDelPerfil: nombre,
         antes: { nombre: perfil.nombre, tipo: "clienta", permisos: ["fotos.ver"] },
-        despues: { nombre, tipo: "clienta", permisos: ["fotos.subir", "fotos.ver"] },
+        despues: { nombre, tipo: "clienta", permisos: ["clientas.ver", "fotos.subir", "fotos.ver"] },
       });
     });
 
@@ -188,7 +188,7 @@ describe("registro de cambios", () => {
         antes: {
           nombre: perfil.nombre,
           tipo: "clienta",
-          permisos: ["fotos.subir", "fotos.ver"],
+          permisos: ["clientas.ver", "fotos.subir", "fotos.ver"],
           // El borrado se lleva los vínculos con las personas sin pasar por los hooks de `usuarios`:
           // quiénes lo tenían se guarda acá, antes de que desaparezcan.
           personas: [{ id: titular.id, correo: titular.email }],
@@ -1169,13 +1169,13 @@ describe("registro de cambios", () => {
       expect(editado.status).toBe(200);
 
       const guardado = await payload.findByID({ collection: "perfiles", id: doc.id, depth: 0, overrideAccess: true });
-      expect(guardado.permisos).toEqual(["fotos.editar", "fotos.ver"]);
+      expect(guardado.permisos).toEqual(["clientas.ver", "fotos.editar", "fotos.ver"]);
       const [creada, editada] = await entradasDe({ perfil: { equals: doc.id } });
-      expect(creada).toMatchObject({ accion: "perfilCreado", despues: { nombre, permisos: ["fotos.subir", "fotos.ver"] } });
+      expect(creada).toMatchObject({ accion: "perfilCreado", despues: { nombre, permisos: ["clientas.ver", "fotos.subir", "fotos.ver"] } });
       expect(editada).toMatchObject({
         accion: "perfilEditado",
-        antes: { nombre, permisos: ["fotos.subir", "fotos.ver"] },
-        despues: { nombre, permisos: ["fotos.editar", "fotos.ver"] },
+        antes: { nombre, permisos: ["clientas.ver", "fotos.subir", "fotos.ver"] },
+        despues: { nombre, permisos: ["clientas.ver", "fotos.editar", "fotos.ver"] },
       });
     });
 
@@ -1189,7 +1189,7 @@ describe("registro de cambios", () => {
       const [borrada] = await entradasDe({ and: [{ nombreDelPerfil: { equals: perfil.nombre } }, { accion: { equals: "perfilBorrado" } }] });
       expect(borrada).toMatchObject({
         nombreDelPerfil: perfil.nombre,
-        antes: { nombre: perfil.nombre, tipo: "clienta", permisos: ["fotos.subir", "fotos.ver"] },
+        antes: { nombre: perfil.nombre, tipo: "clienta", permisos: ["clientas.ver", "fotos.subir", "fotos.ver"] },
         despues: null,
       });
     });

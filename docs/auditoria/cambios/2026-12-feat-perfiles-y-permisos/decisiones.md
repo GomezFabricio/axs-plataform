@@ -1197,3 +1197,12 @@ de ellas renombra una columna vieja en una nueva.
   con permisos reservados: «<nombre>»."). Por qué: el permiso reservado se reparte igual por esa vía, y
   la regla 3 dice que solo lo reparte un dueño. Las comprobaciones que ya estaban (alcance y clientas
   fuera de los propios) se miran antes y conservan su mensaje.
+- **Elegir la clienta exige verlas.** `fotos.subir`, `fotos.editar`, `videos.subir`, `videos.editar`,
+  `personas.crear` y `personas.editar` requieren ahora también `clientas.ver`. Por qué: quien sube una
+  foto o crea a una persona elige la clienta en un selector que el panel llena con `/api/clientas`;
+  sin `clientas.ver` ese selector quedaba vacío y la acción no se podía hacer desde el panel. Sin
+  migración: los perfiles guardados antes no cambian en la base, y el motor cierra lo requerido al
+  evaluar (`conLoRequerido`), así que valen desde el arranque; al guardar un perfil, lo que falta se
+  suma solo, como con los demás requisitos. Quien tiene esas claves ve solo sus clientas (la regla de
+  `clientas.ver` filtra por el alcance). Las tablas del catálogo de `tareas.md` y la frase de
+  `requiere` de `diseño.md` se corrigieron.

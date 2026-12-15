@@ -121,7 +121,7 @@ describe("perfiles", () => {
 
       const editado = await pedir("PATCH", `/api/perfiles/${doc.id}`, { como: dueno, json: { permisos: ["fotos.subir"] } });
       expect(editado.status).toBe(200);
-      expect((await guardado(doc.id))?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+      expect((await guardado(doc.id))?.permisos).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
     });
 
     it("un perfil de tipo clienta no acepta permisos de plataforma", async () => {
@@ -209,8 +209,8 @@ describe("perfiles", () => {
 
       expect(respuesta.status).toBe(201);
       const { doc } = (await respuesta.json()) as { doc: Perfil };
-      expect(doc.permisos).toEqual(["fotos.subir", "fotos.ver"]);
-      expect((await guardado(doc.id))?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+      expect(doc.permisos).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
+      expect((await guardado(doc.id))?.permisos).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
     });
 
     it("nadie salvo el dueño de Axs le suma un permiso reservado a un perfil", async () => {
@@ -223,7 +223,7 @@ describe("perfiles", () => {
         json: { permisos: ["fotos.subir", "clientas.borrar"] },
       });
       expect(sumado.status).toBe(403);
-      expect((await guardado(propio.id))?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+      expect((await guardado(propio.id))?.permisos).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
 
       const creado = await pedir("POST", "/api/perfiles", {
         como: gestor,
@@ -303,7 +303,7 @@ describe("perfiles", () => {
             ...sinReglas(gestor),
           }), MENSAJE_RESERVADOS);
 
-        expect((await guardado(propio.id))?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+        expect((await guardado(propio.id))?.permisos).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
       });
 
       it("editar un perfil que ya tiene un permiso reservado", async () => {
@@ -371,7 +371,7 @@ describe("perfiles", () => {
           ...sinReglas(gestor),
         });
 
-        expect((await guardado(creado.id))?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+        expect((await guardado(creado.id))?.permisos).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
       });
 
       it("sin perfiles.crear no se crea un perfil", async () => {
@@ -485,7 +485,7 @@ describe("perfiles", () => {
           const actual = await guardado(normal.id);
           expect(actual?.protegido).toBe(false);
           // Lo que lo vaciaba: un perfil protegido no guarda lista.
-          expect(actual?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+          expect(actual?.permisos).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
         });
 
         it("ponerle una clave a un perfil normal, aunque sea la de un dueño de otro tipo", async () => {
@@ -520,7 +520,7 @@ describe("perfiles", () => {
               MENSAJE_TIPO_FIJO,
             );
             expect((await guardado(perfil.id))?.tipo).toBe(perfil.tipo);
-            expect((await guardado(perfil.id))?.permisos).toEqual(["fotos.subir", "fotos.ver"]);
+            expect((await guardado(perfil.id))?.permisos).toEqual(["clientas.ver", "fotos.subir", "fotos.ver"]);
           }
         });
 

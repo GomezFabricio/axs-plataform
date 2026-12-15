@@ -14,7 +14,7 @@ export const PERMISOS_FOTOS = [
     etiqueta: "Subir fotos",
     descripcion: "Subir fotos nuevas a la biblioteca.",
     nivel: "clienta",
-    requiere: ["fotos.ver"],
+    requiere: ["fotos.ver", "clientas.ver"],
     reservado: false,
   },
   {
@@ -22,7 +22,7 @@ export const PERMISOS_FOTOS = [
     etiqueta: "Editar fotos",
     descripcion: "Cambiar los datos de una foto, como su descripción.",
     nivel: "clienta",
-    requiere: ["fotos.ver"],
+    requiere: ["fotos.ver", "clientas.ver"],
     reservado: false,
   },
   {
