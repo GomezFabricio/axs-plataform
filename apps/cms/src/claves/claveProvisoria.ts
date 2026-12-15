@@ -1,4 +1,4 @@
-import { createHmac, randomInt } from "node:crypto";
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { commitTransaction, initTransaction, killTransaction } from "payload";
 import type { PayloadRequest } from "payload";
 import { anotarCambio } from "../collections/registroDeCambios";
@@ -90,6 +90,17 @@ export function generarClaveProvisoria(azar: (maximo: number) => number = (maxim
 /** HMAC-SHA256 de la clave con el secreto, en hexa: compara una clave con la provisoria sin guardarla (DP3). */
 export function huellaDeClave(clave: string, secreto: string): string {
   return createHmac("sha256", secreto).update(clave).digest("hex");
+}
+
+/**
+ * Si la clave es la de esa huella guardada. Compara en tiempo constante (`timingSafeEqual`), que
+ * exige el mismo largo: una huella vacía, ausente o de otro largo no coincide.
+ */
+export function coincideConLaHuella(clave: string, huella: string | null | undefined, secreto: string): boolean {
+  if (!huella) return false;
+  const calculada = Buffer.from(huellaDeClave(clave, secreto));
+  const guardada = Buffer.from(huella);
+  return calculada.length === guardada.length && timingSafeEqual(calculada, guardada);
 }
 
 /**

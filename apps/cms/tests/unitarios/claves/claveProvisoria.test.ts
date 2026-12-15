@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   PALABRAS_DE_CLAVE,
+  coincideConLaHuella,
   generarClaveProvisoria,
   huellaDeClave,
   plazoDeLaProvisoria,
@@ -61,6 +62,20 @@ describe("la contraseña provisoria", () => {
     expect(huellaDeClave("jazmin-4827-rio", "secreto-uno")).toBe(huella);
     expect(huellaDeClave("jazmin-4828-rio", "secreto-uno")).not.toBe(huella);
     expect(huellaDeClave("jazmin-4827-rio", "secreto-dos")).not.toBe(huella);
+  });
+
+  it("una clave coincide con la huella de esa clave y con ninguna otra", () => {
+    const huella = huellaDeClave("jazmin-4827-rio", "secreto-uno");
+    expect(coincideConLaHuella("jazmin-4827-rio", huella, "secreto-uno")).toBe(true);
+    expect(coincideConLaHuella("jazmin-4828-rio", huella, "secreto-uno")).toBe(false);
+    expect(coincideConLaHuella("jazmin-4827-rio", huella, "secreto-dos")).toBe(false);
+  });
+
+  it("sin huella guardada, o con una de otro largo, no coincide", () => {
+    const huella = huellaDeClave("jazmin-4827-rio", "secreto-uno");
+    for (const guardada of [null, undefined, "", huella.slice(1), `${huella}0`]) {
+      expect(coincideConLaHuella("jazmin-4827-rio", guardada, "secreto-uno")).toBe(false);
+    }
   });
 });
 
