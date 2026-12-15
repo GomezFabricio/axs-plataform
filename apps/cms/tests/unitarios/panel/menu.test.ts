@@ -1,0 +1,166 @@
+import { describe, expect, it } from "vitest";
+import { itemsDelMenu, type ContextoDelMenu, type ItemDelMenu } from "@/panel/menu";
+import type { Espacio } from "@/panel/eleccionDelEspacio";
+import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
+import type { Persona, PerfilDePersona, TipoDePersona } from "@/permisos/tipos";
+
+/**
+ * Qué ve cada persona en el menú lateral, según su espacio. Es presentación: el menú no da ni quita
+ * acceso. Las personas se arman con listas de claves (o con las claves de los perfiles dueños).
+ */
+
+const AXS: Espacio = { tipo: "axs" };
+const EN_LA_CLIENTA: Espacio = { tipo: "clienta", clienta: 1 };
+
+function perfil(tipo: TipoDePersona, permisos: readonly string[], clave: string | null = null): PerfilDePersona {
+  return { id: null, tipo, clave, permisos };
+}
+
+function deClienta(permisos: readonly string[], sobre: Partial<Persona> = {}): Persona {
+  return { id: 1, tipo: "clienta", alcance: "asignadas", clientas: [1], perfiles: [perfil("clienta", permisos)], ...sobre };
+}
+
+function deAxs(permisos: readonly string[], sobre: Partial<Persona> = {}): Persona {
+  return { id: 2, tipo: "axs", alcance: "todas", clientas: [], perfiles: [perfil("axs", permisos)], ...sobre };
+}
+
+const CONTEXTO_DE_CLIENTA: ContextoDelMenu = {
+  espacio: EN_LA_CLIENTA,
+  rutaDelSitio: "/admin/globals/sitio-sabrina",
+  urlDelSitio: "https://sabrina.example.com",
+};
+
+const CONTEXTO_DE_AXS: ContextoDelMenu = { espacio: AXS, rutaDelSitio: null, urlDelSitio: null };
+
+const TODO_LO_DE_UNA_CLIENTA = ["sitio.ver", "fotos.ver", "videos.ver", "personas.ver"];
+
+function etiquetas(items: readonly ItemDelMenu[]): string[] {
+  return items.map((item) => item.etiqueta);
+}
+
+function ids(items: readonly ItemDelMenu[]): string[] {
+  return items.map((item) => item.id);
+}
+
+describe("el menú en el espacio de una clienta", () => {
+  it("con los permisos de ver sitio, fotos, videos y personas, una persona de la clienta ve Inicio, Mi sitio, Fotos y videos, Mi equipo y Ver el sitio, en ese orden", () => {
+    const persona = deClienta([], { perfiles: [perfil("clienta", [], CLAVE_DUENA_CLIENTA)] });
+    const items = itemsDelMenu(persona, CONTEXTO_DE_CLIENTA);
+    expect(items).toEqual([
+      { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
+      { id: "sitio", etiqueta: "Mi sitio", icono: "browser", ruta: "/admin/globals/sitio-sabrina", grupo: null, externo: false },
+      { id: "archivos", etiqueta: "Fotos y videos", icono: "images-square", ruta: "/admin/fotos-y-videos", grupo: null, externo: false },
+      { id: "equipo", etiqueta: "Mi equipo", icono: "users", ruta: "/admin/equipo", grupo: null, externo: false },
+      { id: "verSitio", etiqueta: "Ver el sitio", icono: "globe", ruta: "https://sabrina.example.com", grupo: null, externo: true },
+    ]);
+  });
+
+  it("sin personas.ver no ve Mi equipo", () => {
+    const items = itemsDelMenu(deClienta(["sitio.ver", "fotos.ver", "videos.ver"]), CONTEXTO_DE_CLIENTA);
+    expect(etiquetas(items)).toEqual(["Inicio", "Mi sitio", "Fotos y videos", "Ver el sitio"]);
+  });
+
+  it("sin sitio.ver no ve Mi sitio", () => {
+    const items = itemsDelMenu(deClienta(["fotos.ver", "personas.ver"]), CONTEXTO_DE_CLIENTA);
+    expect(ids(items)).not.toContain("sitio");
+  });
+
+  it("sin sitio no aparece Mi sitio, y sin dominio no aparece Ver el sitio", () => {
+    const sinNada: ContextoDelMenu = { espacio: EN_LA_CLIENTA, rutaDelSitio: null, urlDelSitio: null };
+    const items = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), sinNada);
+    expect(etiquetas(items)).toEqual(["Inicio", "Fotos y videos", "Mi equipo"]);
+  });
+
+  it("quien solo ve videos ve Fotos y videos", () => {
+    const items = itemsDelMenu(deClienta(["videos.ver"]), CONTEXTO_DE_CLIENTA);
+    expect(ids(items)).toContain("archivos");
+  });
+
+  it("quien solo ve fotos ve Fotos y videos", () => {
+    const items = itemsDelMenu(deClienta(["fotos.ver"]), CONTEXTO_DE_CLIENTA);
+    expect(ids(items)).toContain("archivos");
+  });
+
+  it("sin fotos.ver ni videos.ver no ve Fotos y videos", () => {
+    const items = itemsDelMenu(deClienta(["sitio.ver", "personas.ver"]), CONTEXTO_DE_CLIENTA);
+    expect(ids(items)).not.toContain("archivos");
+  });
+
+  it("alguien de Axs en el espacio de una clienta ve Resumen, Sitio, Fotos y videos y Equipo", () => {
+    const persona = deAxs(TODO_LO_DE_UNA_CLIENTA);
+    const items = itemsDelMenu(persona, CONTEXTO_DE_CLIENTA);
+    expect(etiquetas(items)).toEqual(["Resumen", "Sitio", "Fotos y videos", "Equipo", "Ver el sitio"]);
+  });
+
+  it("alguien de Axs con alcance asignadas ve lo mismo en las clientas de su alcance", () => {
+    const persona = deAxs(TODO_LO_DE_UNA_CLIENTA, { alcance: "asignadas", clientas: [1] });
+    const items = itemsDelMenu(persona, CONTEXTO_DE_CLIENTA);
+    expect(etiquetas(items)).toEqual(["Resumen", "Sitio", "Fotos y videos", "Equipo", "Ver el sitio"]);
+  });
+});
+
+describe("el menú en el espacio Axs", () => {
+  it("el dueño de Axs ve Inicio, Clientas, Personas, Perfiles, Registro de cambios y Parámetros, con su ruta, y los tres de en medio en el grupo Accesos", () => {
+    const dueno = deAxs([], { perfiles: [perfil("axs", [], CLAVE_DUENO_AXS)] });
+    expect(itemsDelMenu(dueno, CONTEXTO_DE_AXS)).toEqual([
+      { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
+      { id: "clientas", etiqueta: "Clientas", icono: "storefront", ruta: "/admin/clientas", grupo: null, externo: false },
+      { id: "personas", etiqueta: "Personas", icono: "users", ruta: "/admin/personas", grupo: "Accesos", externo: false },
+      { id: "perfiles", etiqueta: "Perfiles", icono: "identification-badge", ruta: "/admin/collections/perfiles", grupo: "Accesos", externo: false },
+      { id: "registro", etiqueta: "Registro de cambios", icono: "clock-counter-clockwise", ruta: "/admin/collections/cambios-de-acceso", grupo: "Accesos", externo: false },
+      { id: "parametros", etiqueta: "Parámetros", icono: "sliders-horizontal", ruta: "/admin/globals/parametros", grupo: null, externo: false },
+    ]);
+  });
+
+  it("en el espacio Axs, cada ítem aparece solo con su permiso de ver", () => {
+    const soloPersonas = itemsDelMenu(deAxs(["personas.ver"]), CONTEXTO_DE_AXS);
+    expect(soloPersonas.map(({ id, grupo }) => ({ id, grupo }))).toEqual([
+      { id: "inicio", grupo: null },
+      { id: "personas", grupo: "Accesos" },
+    ]);
+    const ninguno = itemsDelMenu(deAxs(["fotos.ver"]), CONTEXTO_DE_AXS);
+    expect(ids(ninguno)).toEqual(["inicio"]);
+  });
+
+  it.each([
+    ["clientas", "clientas.ver"],
+    ["personas", "personas.ver"],
+    ["perfiles", "perfiles.ver"],
+    ["registro", "registro.ver"],
+    ["parametros", "parametros.ver"],
+  ])("el ítem %s exige %s", (id, permiso) => {
+    const con = itemsDelMenu(deAxs([permiso]), CONTEXTO_DE_AXS);
+    expect(ids(con)).toContain(id);
+    const sin = itemsDelMenu(deAxs(["fotos.ver"]), CONTEXTO_DE_AXS);
+    expect(ids(sin)).not.toContain(id);
+  });
+
+  it("Registro de cambios exige registro.ver, y Parámetros parametros.ver", () => {
+    expect(ids(itemsDelMenu(deAxs(["registro.ver"]), CONTEXTO_DE_AXS))).toEqual(["inicio", "registro"]);
+    expect(ids(itemsDelMenu(deAxs(["parametros.ver"]), CONTEXTO_DE_AXS))).toEqual(["inicio", "parametros"]);
+  });
+
+  it("una persona de Axs con alcance asignadas no ve lo de plataforma", () => {
+    const persona = deAxs(["registro.ver", "parametros.ver", "personas.ver"], { alcance: "asignadas", clientas: [1] });
+    expect(ids(itemsDelMenu(persona, CONTEXTO_DE_AXS))).toEqual(["inicio", "personas"]);
+  });
+
+  it("una persona de clienta no ve lo de Axs ni aunque el espacio llegue como Axs", () => {
+    const persona = deClienta(["clientas.ver", "personas.ver", "perfiles.ver"]);
+    expect(ids(itemsDelMenu(persona, CONTEXTO_DE_AXS))).toEqual(["inicio"]);
+  });
+});
+
+describe("el menú de quien no tiene espacio o no está activa", () => {
+  it("sin espacio solo ve Inicio", () => {
+    const sinEspacio: ContextoDelMenu = { ...CONTEXTO_DE_CLIENTA, espacio: null };
+    expect(ids(itemsDelMenu(deAxs(["personas.ver", "fotos.ver"]), sinEspacio))).toEqual(["inicio"]);
+  });
+
+  it("una persona inactiva solo ve Inicio", () => {
+    const sinPerfiles = deClienta([], { perfiles: [] });
+    expect(ids(itemsDelMenu(sinPerfiles, CONTEXTO_DE_CLIENTA))).toEqual(["inicio"]);
+    const sinClientas = deClienta(TODO_LO_DE_UNA_CLIENTA, { clientas: [] });
+    expect(ids(itemsDelMenu(sinClientas, CONTEXTO_DE_CLIENTA))).toEqual(["inicio"]);
+  });
+});

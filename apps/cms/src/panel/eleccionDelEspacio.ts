@@ -50,7 +50,8 @@ export function espaciosPosibles(persona: Persona, clientasExistentes: readonly 
   return persona.tipo === "axs" ? [{ tipo: "axs" }, ...deClientas] : deClientas;
 }
 
-function mismoEspacio(a: Espacio, b: Espacio): boolean {
+/** Dos espacios son el mismo: los dos de Axs, o los dos de la misma clienta. */
+export function mismoEspacio(a: Espacio, b: Espacio): boolean {
   if (a.tipo === "axs" || b.tipo === "axs") return a.tipo === b.tipo;
   return a.clienta === b.clienta;
 }
