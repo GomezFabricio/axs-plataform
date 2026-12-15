@@ -12,6 +12,7 @@ import { Perfiles } from "./src/collections/Perfiles";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
+import { RUTA_DE_CLAVE_NUEVA } from "./src/panel/rutas";
 import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -35,6 +36,20 @@ export default buildConfig({
       graphics: {
         Logo: "/src/panel/componentes/Logo#Logo",
         Icon: "/src/panel/componentes/Icono#Icono",
+      },
+      views: {
+        // Quien tiene sesión pero no puede entrar al panel: con la marca de la contraseña provisoria,
+        // se lo lleva a elegir la nueva; si no, un mensaje con "Volver al inicio" y "Salir".
+        unauthorized: { Component: "/src/panel/vistas/SinAcceso#SinAcceso" },
+        // "¿Te olvidaste la contraseña?": sin el formulario de correo mientras no haya envío de correos.
+        forgot: { Component: "/src/panel/vistas/OlvidoDeClave#OlvidoDeClave" },
+        // La pantalla de la contraseña nueva. Es la única vista propia que no pasa por `exigirVista`.
+        claveNueva: {
+          Component: "/src/panel/vistas/ClaveNueva#ClaveNueva",
+          path: RUTA_DE_CLAVE_NUEVA,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.claveNueva.titulo },
+        },
       },
     },
     importMap: {

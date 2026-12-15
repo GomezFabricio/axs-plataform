@@ -358,6 +358,154 @@ body {
   line-height: 1;
 }
 
+/* ---- Pantallas a pantalla completa: la contraseña nueva y "sin acceso" ----
+   Van en la plantilla mínima de Payload (centrada, sobre `--lateral`), sin barra ni menú. Sus botones y
+   su campo son propios (clases `axs-*`) y siguen los de la maqueta: 44px de alto, un solo acento. */
+
+/* Payload fija 13px en `html`: estas pantallas leen a 16px, como la maqueta, y miden en `em` desde ahí. */
+.axs-pantalla {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.axs-pantalla__formulario {
+  display: grid;
+  gap: 20px;
+}
+
+.axs-pantalla__titulo {
+  margin: 0;
+  font-size: 1.75em;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--tinta);
+}
+
+.axs-pantalla__descripcion {
+  margin: 8px 0 0;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-pantalla__acciones {
+  display: grid;
+  gap: 8px;
+}
+
+.axs-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--rc);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s var(--curva);
+}
+
+.axs-boton:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.axs-boton--principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--fondo);
+}
+
+.axs-boton--principal:hover:not(:disabled) {
+  background: var(--acento-fuerte);
+  border-color: var(--acento-fuerte);
+}
+
+.axs-boton--simple {
+  background: transparent;
+  color: var(--acento-fuerte);
+}
+
+.axs-boton--simple:hover {
+  background: var(--suave);
+}
+
+.axs-boton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.axs-campo__etiqueta {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.axs-campo__entrada {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid var(--borde);
+  border-radius: var(--rc);
+  background: var(--fondo);
+  font: inherit;
+  color: var(--tinta);
+}
+
+.axs-campo__entrada:focus {
+  border-color: var(--acento);
+  box-shadow: none;
+}
+
+.axs-campo__entrada[aria-invalid="true"] {
+  border-color: var(--alerta);
+}
+
+.axs-campo__error {
+  margin: 6px 0 0;
+  font-size: 0.9375em;
+  color: var(--alerta);
+}
+
+.axs-requisitos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.9375em;
+  color: var(--apagado);
+}
+
+.axs-requisitos__item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.axs-requisitos__item--si {
+  color: var(--ok);
+}
+
+/* Solo para lectores de pantalla: lo que el color o el ícono dicen a quien ve. */
+.axs-solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

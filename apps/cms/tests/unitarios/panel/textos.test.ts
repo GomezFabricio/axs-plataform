@@ -71,6 +71,22 @@ describe("textos del panel", () => {
     }
   });
 
+  it.each([
+    ["axs.claveNueva.titulo", "Elegí tu contraseña nueva"],
+    ["axs.claveNueva.descripcion", "Entraste con una contraseña provisoria. Para seguir, elegí una que solo sepas vos."],
+    ["axs.claveNueva.campo", "Contraseña nueva"],
+    ["axs.claveNueva.requisitoLargo", "Al menos {{largo}} caracteres"],
+    ["axs.claveNueva.requisitoDistinta", "Distinta de la provisoria"],
+    ["axs.claveNueva.guardar", "Guardar y entrar"],
+    ["axs.claveNueva.salir", "Salir"],
+    ["axs.claveNueva.aviso", "Contraseña nueva guardada."],
+    ["axs.sinAcceso.titulo", "No tenés acceso a esta parte del panel."],
+    ["axs.sinAcceso.volver", "Volver al inicio"],
+    ["axs.sinAcceso.salir", "Salir"],
+  ])("%s dice «%s»", (ruta, texto) => {
+    expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
+  });
+
   it("los textos propios de Axs tienen un grupo aparte, sin tocar los de Payload", () => {
     expect(hojas(textoDe(TEXTOS_DEL_PANEL, "axs")).length).toBeGreaterThan(0);
     expect(textoDe(es.translations, "axs")).toBeUndefined();

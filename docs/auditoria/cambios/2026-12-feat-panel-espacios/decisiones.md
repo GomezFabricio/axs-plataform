@@ -205,3 +205,15 @@ y la persona como `user`, y cada uno falla si se rompe la defensa que nombra. Un
 fija las seis opciones, y los tests de REST fijan el 403. Costo si está mal: seis líneas en las
 colecciones y los tests del lote. Las vistas propias de las tareas 14 y 15 pueden volver a ofrecer
 acciones en lote si las arman con el `where` del espacio.
+
+**Agregado el 2026-12-15, al ejecutar la tarea 13: la pantalla de la contraseña nueva y el olvido de
+la contraseña sin formulario.** Se aplica DP26: la pantalla de la contraseña nueva lleva "Salir" como
+segundo botón, un enlace a `/admin/logout`. `ClaveNueva` es la única vista propia que no pasa por
+`exigirVista` (se redirigiría a sí misma) ni por `DefaultTemplate` (quien tiene la marca todavía no
+tiene panel): va en `MinimalTemplate` y hace sus tres comprobaciones (sin sesión, sin marca, con
+marca). **Decisión del orquestador:** mientras el panel no envíe correos, `/admin/forgot` reemplaza la
+vista de Payload (`admin.components.views.forgot`, vista `OlvidoDeClave`) por el texto que manda a
+pedir la contraseña provisoria y un enlace al ingreso, sin el campo de correo ni el botón. Cambia solo
+la pantalla: el endpoint `POST /api/usuarios/forgot-password` y la ruta siguen como estaban. Cuando
+haya envío de correos, se saca la vista del `admin.components.views` y vuelve la de Payload. Costo si
+está mal: una entrada en la configuración y `OlvidoDeClave.tsx`.

@@ -117,5 +117,27 @@ export const TEXTOS_DEL_PANEL = {
     marca: "axs",
     /** La letra del ícono chico de la marca: la dibuja `Icono`. */
     inicial: "a",
+    /** La pantalla donde se elige la contraseña nueva después de entrar con una provisoria. */
+    claveNueva: {
+      titulo: "Elegí tu contraseña nueva",
+      descripcion: "Entraste con una contraseña provisoria. Para seguir, elegí una que solo sepas vos.",
+      campo: "Contraseña nueva",
+      /** `{{largo}}` es el largo mínimo que exige el servidor. */
+      requisitoLargo: "Al menos {{largo}} caracteres",
+      requisitoDistinta: "Distinta de la provisoria",
+      /** Lo lee un lector de pantalla junto al requisito que ya se cumple. */
+      cumplido: "cumplido",
+      guardar: "Guardar y entrar",
+      guardando: "Guardando...",
+      salir: "Salir",
+      aviso: "Contraseña nueva guardada.",
+      errorDeRed: "No se pudo guardar la contraseña. Revisá tu conexión y volvé a intentarlo.",
+    },
+    /** La vista que reemplaza a `unauthorized` de Payload. */
+    sinAcceso: {
+      titulo: "No tenés acceso a esta parte del panel.",
+      volver: "Volver al inicio",
+      salir: "Salir",
+    },
   },
 };
