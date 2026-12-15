@@ -24,6 +24,9 @@ import { SelectorDeEspacio } from "./SelectorDeEspacio";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.menu;
 
+/** Cuánto se espera, tras cambiar de ruta, a que Payload dibuje la fila de datos de la barra de guardar (ms). */
+const ESPERA_DE_LA_FILA_DE_DATOS = 3000;
+
 /** La plataforma del navegador no cambia mientras la página está abierta: no hay nada a qué suscribirse. */
 function sinSuscripcion(): () => void {
   return () => undefined;
@@ -89,40 +92,55 @@ export function MenuCliente({ datos }: { datos: DatosDelMenu }): React.ReactElem
   // de datos en `--axs-alto-de-los-datos`. En la computadora la barra está oculta y no tiene valor, y la regla que
   // usa las dos variables vale solo hasta 700px.
   const barra = useRef<HTMLDivElement>(null);
+  // Busca la fila de datos de la vista actual y la mide; dice si hay una. La arma el primer efecto, la usa el segundo.
+  const buscarLosDatos = useRef<(() => boolean) | null>(null);
   useEffect(() => {
     const elemento = barra.current;
-    if (!elemento || typeof ResizeObserver === "undefined" || typeof MutationObserver === "undefined") return undefined;
+    if (!elemento || typeof ResizeObserver === "undefined") return undefined;
     const raiz = document.documentElement;
     const escribir = (variable: string, valor: string | null): void => {
       if (valor === null) raiz.style.removeProperty(variable);
       else raiz.style.setProperty(variable, valor);
     };
-    let datos: Element | null = null;
+    let filaDeDatos: Element | null = null;
     const medir = (): void => {
       escribir(VARIABLE_DEL_ALTO_DE_LA_BARRA, altoDeLaBarraDelMenu(elemento.getBoundingClientRect().height));
-      escribir(VARIABLE_DEL_ALTO_DE_LOS_DATOS, datos ? altoDeLosDatosDelDocumento(datos.getBoundingClientRect().height) : null);
+      escribir(VARIABLE_DEL_ALTO_DE_LOS_DATOS, filaDeDatos ? altoDeLosDatosDelDocumento(filaDeDatos.getBoundingClientRect().height) : null);
     };
     const tamanos = new ResizeObserver(medir);
     tamanos.observe(elemento);
-    // La barra de guardar es de cada vista de Payload: al cambiar de vista, se busca la fila de datos de nuevo.
-    const buscarLosDatos = (): void => {
+    buscarLosDatos.current = (): boolean => {
       const encontrada = document.querySelector(".doc-controls__content");
-      if (encontrada === datos) return;
-      if (datos) tamanos.unobserve(datos);
-      datos = encontrada;
-      if (datos) tamanos.observe(datos);
-      medir();
+      if (encontrada !== filaDeDatos) {
+        if (filaDeDatos) tamanos.unobserve(filaDeDatos);
+        filaDeDatos = encontrada;
+        if (filaDeDatos) tamanos.observe(filaDeDatos);
+        medir();
+      }
+      return encontrada !== null;
     };
-    const cambios = new MutationObserver(buscarLosDatos);
-    cambios.observe(document.body, { childList: true, subtree: true });
-    buscarLosDatos();
     return () => {
-      cambios.disconnect();
+      buscarLosDatos.current = null;
       tamanos.disconnect();
       escribir(VARIABLE_DEL_ALTO_DE_LA_BARRA, null);
       escribir(VARIABLE_DEL_ALTO_DE_LOS_DATOS, null);
     };
   }, []);
+  // La barra de guardar es de cada vista de Payload: al cambiar de ruta se busca la fila de datos de nuevo. Si
+  // Payload todavía no la dibujó, se vigila el documento hasta que aparezca (o unos segundos), no toda la sesión.
+  useEffect(() => {
+    const buscar = buscarLosDatos.current;
+    if (!buscar || buscar() || typeof MutationObserver === "undefined") return undefined;
+    const esperando = new MutationObserver(() => {
+      if (buscar()) esperando.disconnect();
+    });
+    esperando.observe(document.body, { childList: true, subtree: true });
+    const abandono = window.setTimeout(() => esperando.disconnect(), ESPERA_DE_LA_FILA_DE_DATOS);
+    return () => {
+      window.clearTimeout(abandono);
+      esperando.disconnect();
+    };
+  }, [ruta]);
 
   const abrirBuscador = useCallback(() => setBuscando(true), []);
   const cerrarBuscador = useCallback(() => setBuscando(false), []);
