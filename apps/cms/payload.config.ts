@@ -1,6 +1,7 @@
 import { buildConfig } from "payload";
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
+import { es } from "@payloadcms/translations/languages/es";
 import path from "path";
 import { fileURLToPath } from "url";
 import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
@@ -9,7 +10,17 @@ import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
 import { Perfiles } from "./src/collections/Perfiles";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
+import { Parametros } from "./src/globals/Parametros";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
+import {
+  RUTA_DE_CLAVE_NUEVA,
+  RUTA_DE_CLIENTAS,
+  RUTA_DE_EQUIPO,
+  RUTA_DE_FOTOS_Y_VIDEOS,
+  RUTA_DE_PERSONAS,
+} from "./src/panel/rutas";
+import { ICONO_DE_LA_PESTANA } from "./src/panel/iconoDeLaPestana";
+import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,12 +28,86 @@ const __dirname = path.dirname(__filename);
 export default buildConfig({
   admin: {
     user: Usuarios.slug,
+    // Un solo tema (el claro de la marca de Axs): sin selector de tema y sin el oscuro de Payload.
+    theme: "light",
+    // «15 de diciembre 2026, 14:30»: el mes sale en español por el idioma, pero el patrón por defecto
+    // de Payload (`MMMM do yyyy, h:mm a`) agrega el ordinal inglés ("15°") y AM/PM. La zona horaria
+    // del registro de cambios se decide aparte (DP24).
+    dateFormat: "d 'de' MMMM yyyy, HH:mm",
+    meta: {
+      titleSuffix: " | Axs",
+      description: "Panel de Axs",
+      // El ícono de la pestaña: la «a» de Axs (texto en un SVG), en lugar del de Payload.
+      icons: [{ rel: "icon", type: "image/svg+xml", url: ICONO_DE_LA_PESTANA }],
+    },
+    components: {
+      // El menú lateral propio (espacio, buscador, ítems y cuenta), en lugar del de Payload. Calcula lo que
+      // muestra en el servidor; no decide nada de seguridad.
+      Nav: "/src/panel/componentes/Menu#Menu",
+      // La marca de Axs en el ingreso (`Logo`) y en el ícono chico del panel (`Icono`).
+      graphics: {
+        Logo: "/src/panel/componentes/Logo#Logo",
+        Icon: "/src/panel/componentes/Icono#Icono",
+      },
+      views: {
+        // El inicio: el de Axs o el resumen de la clienta, según el espacio. Payload ya lo envuelve en su
+        // plantilla; la comprobación de permiso la hace `Inicio` con `exigirVista`.
+        dashboard: { Component: "/src/panel/vistas/Inicio#Inicio" },
+        // Quien tiene sesión pero no puede entrar al panel: con la marca de la contraseña provisoria,
+        // se lo lleva a elegir la nueva; si no, un mensaje con "Volver al inicio" y "Salir".
+        unauthorized: { Component: "/src/panel/vistas/SinAcceso#SinAcceso" },
+        // "¿Te olvidaste la contraseña?": sin el formulario de correo mientras no haya envío de correos.
+        forgot: { Component: "/src/panel/vistas/OlvidoDeClave#OlvidoDeClave" },
+        // Fotos y videos en una sola biblioteca por espacio (`/admin/fotos-y-videos`). Pide su permiso con `exigirVista`.
+        fotosYVideos: {
+          Component: "/src/panel/vistas/FotosYVideos#FotosYVideos",
+          path: RUTA_DE_FOTOS_Y_VIDEOS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.biblioteca.titulo },
+        },
+        // El equipo del espacio de una clienta (`/admin/equipo`). Pide `personas.ver` con `exigirVista`.
+        equipo: {
+          Component: "/src/panel/vistas/Equipo#Equipo",
+          path: RUTA_DE_EQUIPO,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.equipo.titulo },
+        },
+        // Todas las personas del panel (`/admin/personas`): solo en el espacio Axs, y con `personas.ver`.
+        personas: {
+          Component: "/src/panel/vistas/Personas#Personas",
+          path: RUTA_DE_PERSONAS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.personas.titulo },
+        },
+        // Las clientas de Axs (`/admin/clientas`): solo en el espacio Axs, y con `clientas.ver`.
+        clientas: {
+          Component: "/src/panel/vistas/Clientas#Clientas",
+          path: RUTA_DE_CLIENTAS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.clientas.titulo },
+        },
+        // La pantalla de la contraseña nueva. Es la única vista propia que no pasa por `exigirVista`.
+        claveNueva: {
+          Component: "/src/panel/vistas/ClaveNueva#ClaveNueva",
+          path: RUTA_DE_CLAVE_NUEVA,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.claveNueva.titulo },
+        },
+      },
+    },
     importMap: {
       baseDir: __dirname,
     },
   },
+  // El panel habla en español rioplatense y no ofrece otro idioma: lo que Payload no traduce a voseo
+  // queda como lo trae `es`, y `TEXTOS_DEL_PANEL` sobrescribe lo más visto.
+  i18n: {
+    supportedLanguages: { es },
+    fallbackLanguage: "es",
+    translations: { es: TEXTOS_DEL_PANEL },
+  },
   collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos],
-  globals: [SitioSabrina],
+  globals: [SitioSabrina, Parametros],
   // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
   onInit: async () => {
     await crearCarpetaDeVideos();

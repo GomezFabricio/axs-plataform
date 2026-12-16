@@ -1,17 +1,17 @@
 import { sql } from "@payloadcms/db-postgres";
-import type { MigrateDownArgs, MigrateUpArgs } from "@payloadcms/db-postgres";
 import { createLocalReq } from "payload";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { Usuario } from "@/payload-types";
-import { migrations } from "@/migrations";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CATALOGO } from "@/permisos/catalogo";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { filtroDeClientas, permisosEfectivos, puede } from "@/permisos/motor";
+import { CLAVE_DUENA_CLIENTA } from "@/permisos/perfilesDuenos";
 import { personaDe } from "@/permisos/persona";
 import {
+  NOMBRE_ANTERIOR_DE_LA_TITULAR,
   PERFILES_INICIALES_ESPERADOS,
   accesoDe,
   cargarUsuariosConElEsquemaAnterior,
@@ -27,6 +27,7 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
+import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 
 /**
  * La migración de datos de perfiles, probada sobre filas reales: se revierten las migraciones de
@@ -44,22 +45,15 @@ const CORREOS = {
 };
 
 /**
- * Las migraciones de este cambio, de la de esquema en adelante: la de esquema, la de datos, la
- * contracción (la que quita `rol` y `clienta`) y la que quita las tablas del bloqueo de documentos.
+ * Las migraciones de este cambio: la de esquema, la de datos, la contracción (la que quita `rol` y
+ * `clienta`) y la que quita las tablas del bloqueo de documentos. El tramo termina ahí: las de los
+ * cambios que vinieron después (las del panel) no se revierten ni se aplican en este archivo.
  */
-const MIGRACIONES_DEL_CAMBIO = migracionesDesde("_perfiles_y_alcance");
-
-function migracionesDesde(sufijo: string) {
-  const indice = migrations.findIndex((migracion) => migracion.name.endsWith(sufijo));
-  if (indice === -1) throw new Error(`No hay ninguna migración que termine en ${sufijo}`);
-  return migrations.slice(indice);
-}
+const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_perfiles_y_alcance", "_sin_bloqueo_de_documentos");
 
 /** Una migración de este cambio, por el final de su nombre. */
 function migracionDelCambio(sufijo: string) {
-  const migracion = MIGRACIONES_DEL_CAMBIO.find((candidata) => candidata.name.endsWith(sufijo));
-  if (!migracion) throw new Error(`No hay ninguna migración del cambio que termine en ${sufijo}`);
-  return migracion;
+  return migracionDelTramo(MIGRACIONES_DEL_CAMBIO, sufijo);
 }
 
 let payload: Payload;
@@ -76,18 +70,13 @@ function filasAnteriores(): Array<{ email: string; administra: boolean; clienta:
   ];
 }
 
-async function argumentosDeMigracion() {
-  const req = await createLocalReq({}, payload);
-  return { db: payload.db.drizzle, payload, req } as unknown as MigrateUpArgs & MigrateDownArgs;
-}
-
 async function revertirElCambio(): Promise<void> {
-  const argumentos = await argumentosDeMigracion();
+  const argumentos = await argumentosDeMigracion(payload);
   for (const migracion of [...MIGRACIONES_DEL_CAMBIO].reverse()) await migracion.down(argumentos);
 }
 
 async function aplicarElCambio(): Promise<void> {
-  const argumentos = await argumentosDeMigracion();
+  const argumentos = await argumentosDeMigracion(payload);
   for (const migracion of MIGRACIONES_DEL_CAMBIO) await migracion.up(argumentos);
 }
 
@@ -203,7 +192,7 @@ describe("contracción: se van rol y clienta", () => {
 
   it("revertir la contracción rearma rol y clienta desde el modelo nuevo", async () => {
     const contraccion = migracionDelCambio("_quitar_rol_y_clienta");
-    const argumentos = await argumentosDeMigracion();
+    const argumentos = await argumentosDeMigracion(payload);
 
     const avisos = vi.spyOn(payload.logger, "warn");
     let avisado: boolean;
@@ -249,7 +238,7 @@ describe("sin bloqueo de documentos", () => {
   it("la base no tiene las tablas de los bloqueos, y revertir la migración las vuelve a crear con una relación a cada colección", async () => {
     expect(await tablasDeLosBloqueos()).toEqual([]);
     const migracion = migracionDelCambio("_sin_bloqueo_de_documentos");
-    const argumentos = await argumentosDeMigracion();
+    const argumentos = await argumentosDeMigracion(payload);
 
     await migracion.down(argumentos);
     try {
@@ -405,8 +394,11 @@ describe("migración de datos de perfiles", () => {
         clave: perfil.clave ?? null,
       }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
+    // Este tramo termina antes de la migración que renombra el perfil de quien es titular de un cliente:
+    // la de datos de perfiles todavía lo llama como entonces.
     const esperados = PERFILES_INICIALES_ESPERADOS.map((perfil) => ({
       ...perfil,
+      nombre: perfil.clave === CLAVE_DUENA_CLIENTA ? NOMBRE_ANTERIOR_DE_LA_TITULAR : perfil.nombre,
       permisos: [...perfil.permisos].sort(),
     })).sort((a, b) => a.nombre.localeCompare(b.nombre));
     expect(guardados).toEqual(esperados);
@@ -469,7 +461,7 @@ describe("migración de datos de perfiles", () => {
     // La migración de datos corre sobre el modelo viejo: la contracción, que va después, se revierte
     // antes y se vuelve a aplicar al final.
     const contraccion = migracionDelCambio("_quitar_rol_y_clienta");
-    const argumentos = await argumentosDeMigracion();
+    const argumentos = await argumentosDeMigracion(payload);
     const perfilPropio = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
     const accesoAntes = await accesoConPerfilesPorNombre();
     await contraccion.down(argumentos);
@@ -541,12 +533,12 @@ describe("nadie termina pudiendo más que antes", () => {
     expect(await erroresDeCampo(enSuClienta)).toEqual([
       expect.objectContaining({
         path: "clientas",
-        message: `La clienta ${await nombreDeLaClienta(clientas.c1)} ya tiene la persona que incluye su plan.`,
+        message: `El cliente ${await nombreDeLaClienta(clientas.c1)} ya tiene la persona que incluye su plan.`,
       }),
     ]);
     expect(sinClientas.status).toBe(400);
     expect(await erroresDeCampo(sinClientas)).toEqual([
-      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos una clienta." }),
+      expect.objectContaining({ path: "clientas", message: "Hay que asignarle al menos un cliente." }),
     ]);
     expect(Object.keys(await accesoDeCadaPersona())).toHaveLength(Object.keys(CORREOS).length);
   });
@@ -559,7 +551,7 @@ describe("nadie termina pudiendo más que antes", () => {
     expect(respuesta.status).toBe(400);
     const cuerpo = (await respuesta.json()) as { errors: Array<{ message: string }> };
     expect(cuerpo.errors.map((error) => error.message)).toEqual([
-      `La clienta ${await nombreDeLaClienta(clientas.c1)} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`,
+      `El cliente ${await nombreDeLaClienta(clientas.c1)} no puede quedarse sin una persona con el perfil «${(await perfilDuena()).nombre}».`,
     ]);
     expect((await accesoDeCadaPersona())[CORREOS.editoraDeC1]).toBeDefined();
   });
@@ -596,7 +588,7 @@ describe("revertir la contracción con formas que el modelo viejo no expresa", (
     });
     const deAxsSinElDueno = await crearPersona({ tipo: "axs", alcance: "todas", perfiles: [perfilDeAxs] });
     const contraccion = migracionDelCambio("_quitar_rol_y_clienta");
-    const argumentos = await argumentosDeMigracion();
+    const argumentos = await argumentosDeMigracion(payload);
 
     const avisos = vi.spyOn(payload.logger, "warn").mockImplementation(() => undefined);
     let mensajes: unknown[];

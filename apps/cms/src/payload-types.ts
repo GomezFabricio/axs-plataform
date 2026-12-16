@@ -95,9 +95,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'sitio-sabrina': SitioSabrina;
+    parametros: Parametro;
   };
   globalsSelect: {
     'sitio-sabrina': SitioSabrinaSelect<false> | SitioSabrinaSelect<true>;
+    parametros: ParametrosSelect<false> | ParametrosSelect<true>;
   };
   locale: null;
   widgets: {
@@ -135,11 +137,11 @@ export interface Clienta {
   id: number;
   nombre: string;
   /**
-   * Identificador único de la clienta. Ej: sabrina. No cambiar después del setup inicial.
+   * Identificador único del cliente. Ej: sabrina. No cambiar después del setup inicial.
    */
   slug: string;
   /**
-   * Dominio del sitio de la clienta. Ej: sabrinabaez.com
+   * Dominio del sitio del cliente. Ej: sabrinabaez.com
    */
   dominio?: string | null;
   /**
@@ -156,7 +158,7 @@ export interface Clienta {
     | null;
   estaActiva?: boolean | null;
   /**
-   * Cuántas personas de la clienta puede tener asignadas. Lo edita Axs.
+   * Cuántas personas del cliente puede tener asignadas. Lo edita Axs.
    */
   maximoDePersonas: number;
   updatedAt: string;
@@ -168,10 +170,17 @@ export interface Clienta {
  */
 export interface Usuario {
   id: number;
+  nombre?: string | null;
   tipo: 'axs' | 'clienta';
   perfiles?: (number | Perfil)[] | null;
+  /**
+   * Sobre qué clientes trabaja esta persona. Una persona de un cliente solo trabaja sobre el suyo.
+   */
   alcance: 'todas' | 'asignadas';
   clientas?: (number | Clienta)[] | null;
+  debeCambiarClave?: boolean | null;
+  vencimientoDeClaveProvisoria?: string | null;
+  huellaDeClaveProvisoria?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -230,6 +239,8 @@ export interface Perfil {
         | 'sitio.ver'
         | 'sitio.editar'
         | 'registro.ver'
+        | 'parametros.ver'
+        | 'parametros.editar'
       )[]
     | null;
   /**
@@ -249,7 +260,13 @@ export interface Perfil {
  */
 export interface CambiosDeAcceso {
   id: number;
-  accion: 'perfilCreado' | 'perfilEditado' | 'perfilBorrado' | 'perfilesDePersona' | 'alcanceDePersona';
+  accion:
+    | 'perfilCreado'
+    | 'perfilEditado'
+    | 'perfilBorrado'
+    | 'perfilesDePersona'
+    | 'alcanceDePersona'
+    | 'claveProvisoria';
   autor?: (number | null) | Usuario;
   /**
    * El cambio lo hizo el sistema, no una persona.
@@ -289,7 +306,7 @@ export interface Medio {
   id: number;
   textoAlternativo: string;
   /**
-   * Clienta a la que pertenece este medio.
+   * Cliente al que pertenece esta foto.
    */
   clienta?: (number | null) | Clienta;
   updatedAt: string;
@@ -312,7 +329,7 @@ export interface Video {
   id: number;
   nombre: string;
   /**
-   * Clienta a la que pertenece este video.
+   * Cliente al que pertenece este video.
    */
   clienta?: (number | null) | Clienta;
   updatedAt: string;
@@ -397,10 +414,14 @@ export interface ClientasSelect<T extends boolean = true> {
  * via the `definition` "usuarios_select".
  */
 export interface UsuariosSelect<T extends boolean = true> {
+  nombre?: T;
   tipo?: T;
   perfiles?: T;
   alcance?: T;
   clientas?: T;
+  debeCambiarClave?: T;
+  vencimientoDeClaveProvisoria?: T;
+  huellaDeClaveProvisoria?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -703,6 +724,16 @@ export interface SitioSabrina {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "parametros".
+ */
+export interface Parametro {
+  id: number;
+  horasDeClaveProvisoria: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sitio-sabrina_select".
  */
 export interface SitioSabrinaSelect<T extends boolean = true> {
@@ -891,6 +922,16 @@ export interface SitioSabrinaSelect<T extends boolean = true> {
         ubicacion?: T;
         nota?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "parametros_select".
+ */
+export interface ParametrosSelect<T extends boolean = true> {
+  horasDeClaveProvisoria?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

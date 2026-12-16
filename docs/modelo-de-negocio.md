@@ -91,17 +91,21 @@ No hay niveles (básico, pro). Son dos planes más extras que se pagan aparte. [
 
 ### 2.3 Extras (se pagan aparte)
 
-| Extra | Qué es | Se paga | Origen |
-|---|---|---|---|
-| Sección adicional | Un lugar más en la página, para una sección que ya existe en el catálogo. Habilitarlo no requiere trabajo de diseño. | Una vez | [Decidido] (la idea), [Propuesta] (que sea un lugar y pago único) |
-| Sección nueva a medida | Una sección que no existe en el catálogo. Es trabajo de diseño y se cobra distinto. | Una vez | [Propuesta] |
-| Carga del contenido | Axs carga textos, fotos y logo por la clienta. | Una vez | [Propuesta] |
-| Configuración del dominio | Axs conecta el dominio propio de la clienta. | Una vez | [Propuesta] |
-| Módulos | Ver sección 8. No se construyen por ahora. | Por mes | [Propuesta] |
-| Producto nuevo en una sección de lujo | Producir el clip o la secuencia de un producto más (sección 2.4). Solo plan a medida. | Una vez | [Decidido] |
+| Extra | Qué es | Se paga | Monto | Origen |
+|---|---|---|---|---|
+| Sección adicional | Un lugar más en la página, para una sección que ya existe en el catálogo. Habilitarlo no requiere trabajo de diseño. | Una vez | $25.000 | [Decidido] (la idea), [Propuesta] (que sea un lugar y pago único, y el monto) |
+| Sección nueva a medida | Una sección que no existe en el catálogo. Es trabajo de diseño y se cobra distinto. | Una vez | Desde $80.000 | [Propuesta] |
+| Carga del contenido | Axs carga textos, fotos y logo por la clienta. | Una vez | $40.000 | [Propuesta] |
+| Configuración del dominio | Axs conecta el dominio propio de la clienta. | Una vez | $15.000 | [Propuesta] |
+| Módulos | Ver sección 8. No se construyen por ahora. | Por mes | Sin definir | [Propuesta] |
+| Producto nuevo en una sección de lujo | Producir el clip o la secuencia de un producto más (sección 2.4). Solo plan a medida. | Una vez | Desde $40.000 | [Decidido] (que exista), [Propuesta] (el monto) |
 
-Los montos no están definidos. La cifra de "25 mil por sección" fue un ejemplo. [Abierto, se
-define antes de publicar]
+Los montos son los de diciembre de 2026 y cada uno es un parámetro editable desde el panel de
+Axs, no un valor escrito en el código. Los de los extras son una propuesta que Fabricio todavía
+puede ajustar. [Propuesta, 2026-12-15] Los precios de los planes están en la sección 5.
+
+Los módulos no tienen monto porque no se construyen por ahora. [Abierto, se define si se
+construyen]
 
 Si un precio cambia, falta decidir si las clientas que ya están suscriptas pasan al precio nuevo
 o conservan el anterior. [Abierto, proyecto 5]
@@ -265,19 +269,40 @@ un módulo propio (tienda, turnos) sin rehacer la sección. [Propuesta]
 - **Suscripción para todas las clientas.** [Decidido]
 - La suscripción incluye el mantenimiento: que el sitio funcione, atender vulnerabilidades y
   reportes automáticos. [Decidido]
-- Pago mensual, con opción anual con descuento. [Propuesta]
+- Pago mensual, con opción anual con 20% de descuento. [Decidido, 2026-12-15]
 - **Cupones de descuento.** [Decidido]
 - Medios de pago: tarjeta, transferencia y otros. [Decidido]
   - El cobro automático mensual solo es posible con tarjeta o cuenta de Mercado Pago. Con
     transferencia, cada pago se confirma a mano. [Propuesta, a confirmar con la documentación de
     Mercado Pago en el proyecto 5]
 
+**Precios** (diciembre de 2026). Fabricio decidió mantener los precios actuales. [Decidido,
+2026-12-15]
+
+| Plan | Pago inicial | Suscripción mensual | Suscripción anual (20% de descuento) |
+|---|---|---|---|
+| Genérico | Ninguno | $29.900 por mes | $287.040 por año |
+| A medida | $300.000 por el diseño | $49.900 por mes | $479.040 por año |
+
+- El anual es el mensual por 12 con 20% de descuento: $29.900 x 12 x 0,8 = $287.040 y
+  $49.900 x 12 x 0,8 = $479.040. [Decidido, 2026-12-15]
+- En el plan a medida, el diseño se paga una vez y la suscripción se suma aparte. El anual
+  descuenta solo la suscripción, no el diseño. [Propuesta]
+- Todos los montos son parámetros editables desde el panel de Axs, incluido el porcentaje de
+  descuento anual. Los extras están en la sección 2.3. [Decidido]
+- Qué incluye el diseño de $300.000 (cantidad de secciones exclusivas y de rondas de cambios):
+  [Abierto, es un parámetro]
+- Reajuste trimestral de los precios: si se hace, con qué índice y con qué aviso a las
+  clientas. [Abierto]
+- Si un precio cambia, si las clientas ya suscriptas conservan el que pagaban o pasan al nuevo.
+  [Abierto, proyecto 5]
+
 **Cuándo se cobra:**
 
 - Genérico: no tiene pago inicial. Al contratar, después de ver la vista previa, paga completo
   el primer período (el mes o el año). El período corre desde el pago, no desde que publica.
   [Propuesta]
-- A medida: un pago por el diseño de alrededor de $300.000 (valor de noviembre de 2026), que se
+- A medida: un pago por el diseño de $300.000 (valor de noviembre de 2026), que se
   puede pagar en hasta 3 cuotas. [Decidido, 2026-11-25; el monto y la cantidad de cuotas son
   parámetros]. La suscripción empieza cuando el sitio se publica. [Propuesta]
   - Se descartó cobrar $700.000 a $900.000, que es lo que cobran las agencias: es una web con
@@ -301,8 +326,6 @@ un módulo propio (tienda, turnos) sin rehacer la sección. [Propuesta]
     - Sin tarjeta de crédito (transferencia, débito): mitad al arrancar y mitad antes de
       publicar. Axs no lleva cuotas propias, así no hay que construir ni perseguir un plan de
       pagos. [Decidido, 2026-11-25]
-  - Qué incluye ese precio (cantidad de secciones exclusivas y de rondas de cambios): [Abierto,
-    es un parámetro]
 
 **Si deja de pagar o se da de baja:** [Decidido]. Los días son ejemplos. [Abierto]
 

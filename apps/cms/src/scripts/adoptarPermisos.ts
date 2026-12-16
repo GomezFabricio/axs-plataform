@@ -53,8 +53,8 @@ const PERFILES_DUENOS: readonly PerfilInicial[] = [
     permisos: [],
   },
   {
-    nombre: "Dueña",
-    descripcion: "Todos los permisos de una clienta. No se edita ni se borra.",
+    nombre: "Titular",
+    descripcion: "Todos los permisos de un cliente. No se edita ni se borra.",
     tipo: "clienta",
     clave: CLAVE_DUENA_CLIENTA,
     permisos: [],
@@ -249,7 +249,7 @@ export async function adoptarPermisos(payload: Payload, correo: string): Promise
     // la regla 4, así que una clienta cuya única Dueña era esta persona queda sin ninguna.
     for (const clienta of sinDuena) {
       payload.logger.warn(
-        `La clienta ${clienta} queda sin ninguna persona con el perfil «${duenaDeClienta?.nombre}»: ${persona.email} era la única. Hay que asignárselo a otra persona de esa clienta.`,
+        `El cliente ${clienta} queda sin ninguna persona con el perfil «${duenaDeClienta?.nombre}»: ${persona.email} era la única. Hay que asignárselo a otra persona de ese cliente.`,
       );
     }
   }
@@ -301,6 +301,6 @@ export async function describirAcceso(payload: Payload, correo: string): Promise
     `tipo ${persona.tipo}`,
     `alcance ${persona.alcance}`,
     `perfiles: ${perfiles.length > 0 ? perfiles.join(", ") : "ninguno"}`,
-    `clientas: ${clientas.length > 0 ? clientas.join(", ") : "ninguna"}`,
+    `clientes: ${clientas.length > 0 ? clientas.join(", ") : "ninguno"}`,
   ].join(", ");
 }

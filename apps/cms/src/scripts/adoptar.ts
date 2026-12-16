@@ -1,8 +1,7 @@
 import { getPayload } from "payload";
 import configPromise from "../../payload.config.js";
 import { adoptarPermisos, describirAcceso } from "./adoptarPermisos.js";
-import { manejoDeLaBase, pushActivo } from "./manejoDeLaBase.js";
-import type { ManejoDeLaBase } from "./manejoDeLaBase.js";
+import { manejoDeLaBase, motivoParaNoArrancar, pushActivo } from "./manejoDeLaBase.js";
 
 /**
  * Punto de entrada de `permisos:adoptar` (DP18): le da a la persona de un correo el perfil dueño de
@@ -21,8 +20,8 @@ import type { ManejoDeLaBase } from "./manejoDeLaBase.js";
  * Antes de arrancar Payload, el comando lee `payload_migrations` con `pg` (`manejoDeLaBase.ts`, el mismo
  * lector que usa `permisos:quitar-modelo-anterior`) y no arranca si eso dañaría la base: sin la tabla,
  * nunca; con migraciones aplicadas (o con la tabla vacía) solo con `push` apagado. Ver
- * `motivoParaNoArrancar`. En esos casos dice por qué, la línea exacta que hay que escribir, y sale con 1
- * sin haber cambiado nada.
+ * `motivoParaNoArrancar` en `manejoDeLaBase.ts`. En esos casos dice por qué, la línea exacta que hay que
+ * escribir, y sale con 1 sin haber cambiado nada.
  *
  * - El `--` antes de `--dueno` hace falta. `payload run` le pasa al script solo los argumentos sueltos:
  *   arma `process.argv` con `args._` de minimist (payload/dist/bin/index.js:41 y :85-89), y minimist
@@ -66,41 +65,6 @@ function correoDelDueno(argumentos: readonly string[]): string | undefined {
   return undefined;
 }
 
-/**
- * Por qué no arrancar Payload con esta base, o `null` si se puede. Se decide antes de arrancarlo, con
- * `pg`: fuera de producción Payload hace `push` al conectarse, y en una base que manejan las migraciones
- * eso le aplica el esquema de desarrollo y le deja la fila `dev` de `push`, con la que `payload migrate`
- * se detiene a preguntar ("It looks like you've run Payload in dev mode ... data loss will occur"). Así:
- * - sin `payload_migrations`: no se arranca nunca. No es una base de este CMS ya armada (las dos formas
- *   la crean), y la persona del correo no puede estar ahí;
- * - con migraciones aplicadas, o con la tabla vacía (no se sabe quién la maneja), solo con `push`
- *   apagado (`NODE_ENV=production`);
- * - una base de `push` sigue como siempre.
- */
-function motivoParaNoArrancar(manejo: ManejoDeLaBase, correo: string): string | null {
-  const conProduccion = `NODE_ENV=production pnpm --filter @axs/cms permisos:adoptar -- --dueno ${correo}`;
-  switch (manejo.quien) {
-    case "push":
-      return null;
-    case "sin registro":
-      return "Esta base no tiene la tabla payload_migrations: no es una base de este CMS ya armada (ni por push ni por las migraciones). No se cambió nada.";
-    case "migraciones":
-      if (!pushActivo()) return null;
-      return [
-        `Esta base la manejan las migraciones (tiene ${manejo.aplicadas} aplicada${manejo.aplicadas === 1 ? "" : "s"}). Sin NODE_ENV=production, Payload le haría push del esquema de desarrollo al arrancar y payload migrate dejaría de andar. No se cambió nada.`,
-        "Volver a correrlo así, con la misma DATABASE_URI y el mismo PAYLOAD_SECRET:",
-        conProduccion,
-      ].join("\n");
-    case "sin marca":
-      if (!pushActivo()) return null;
-      return [
-        "La tabla payload_migrations de esta base está vacía: no se sabe quién la maneja, y sin NODE_ENV=production Payload le haría push al arrancar. No se cambió nada.",
-        "Si la manejan las migraciones, correrlo así, con la misma DATABASE_URI y el mismo PAYLOAD_SECRET:",
-        conProduccion,
-      ].join("\n");
-  }
-}
-
 function lista(valores: readonly string[], vacia: string): string {
   return valores.length > 0 ? valores.join(", ") : vacia;
 }
@@ -116,7 +80,8 @@ async function main(): Promise<number> {
     console.error("Falta DATABASE_URI: la base en la que se da el perfil.");
     return 1;
   }
-  const motivo = motivoParaNoArrancar(await manejoDeLaBase(url), correo);
+  const conProduccion = `NODE_ENV=production pnpm --filter @axs/cms permisos:adoptar -- --dueno ${correo}`;
+  const motivo = motivoParaNoArrancar(await manejoDeLaBase(url), conProduccion);
   if (motivo) {
     console.error(motivo);
     return 1;

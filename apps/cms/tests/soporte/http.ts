@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
 import * as rutaSitioSabrina from "@/app/api/sitios/sabrina/route";
+import { CLAVE_DE_PREFERENCIA_DEL_ESPACIO } from "@/panel/eleccionDelEspacio";
 import { obtenerPayloadDeTest } from "./fabricas";
 import type { UsuarioDeTest } from "./fabricas";
 
@@ -9,16 +10,29 @@ type Metodo = "GET" | "POST" | "PATCH" | "DELETE";
 /** Origen de las peticiones armadas a mano. Los handlers no lo usan para enrutar. */
 const ORIGEN = "http://localhost:3001";
 
+/** Inicia sesión con la API local y devuelve el token. Sin `clave`, la de test del usuario. */
+export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Promise<string> {
+  const payload = await obtenerPayloadDeTest();
+  const { token } = await payload.login({
+    collection: "usuarios",
+    data: { email: usuario.email, password: clave ?? usuario.clave },
+  });
+  if (!token) throw new Error(`El inicio de sesión de ${usuario.email} no devolvió un token`);
+  return token;
+}
+
 /**
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
  * `/api/sitios/sabrina` va a su handler; el resto de `/api/*` al de `[...slug]` de Payload.
- * Con `como`, inicia sesión con ese usuario y manda su token.
+ * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
+ * sesión (por ejemplo, el de una sesión ya cerrada).
  */
 export async function pedir(
   metodo: Metodo,
   ruta: string, // "/api/medios", "/api/sitios/sabrina"
   opciones?: {
     como?: UsuarioDeTest; // inicia sesión y manda el token
+    token?: string; // manda este token, sin iniciar sesión
     json?: unknown;
     archivo?: { nombre: string; tipo: string; contenido: Buffer };
     campos?: Record<string, unknown>; // se mandan en "_payload" junto al archivo
@@ -26,16 +40,12 @@ export async function pedir(
   },
 ): Promise<Response> {
   // Los handlers piden Payload con la misma configuración: así comparten la instancia del archivo.
-  const payload = await obtenerPayloadDeTest();
+  await obtenerPayloadDeTest();
   const cabeceras = new Headers(opciones?.cabeceras);
 
-  if (opciones?.como) {
-    const { token } = await payload.login({
-      collection: "usuarios",
-      data: { email: opciones.como.email, password: opciones.como.clave },
-    });
-    cabeceras.set("Authorization", `JWT ${token}`);
-  }
+  if (opciones?.como && opciones.token !== undefined) throw new Error("pedir recibe `como` o `token`, no los dos");
+  const token = opciones?.como ? await iniciarSesion(opciones.como) : opciones?.token;
+  if (token !== undefined) cabeceras.set("Authorization", `JWT ${token}`);
 
   let cuerpo: BodyInit | undefined;
   if (opciones?.archivo) {
@@ -64,4 +74,18 @@ export async function pedir(
 
   const slug = pathname.slice("/api/".length).split("/").filter(Boolean).map(decodeURIComponent);
   return rutaRest[metodo](peticion, { params: Promise.resolve({ slug }) });
+}
+
+/**
+ * Guarda el espacio elegido como lo guarda el panel: la preferencia de Payload por REST, con la
+ * sesión de esa persona. `valor` va tal cual, aunque no sea un espacio válido.
+ */
+export async function elegirEspacioDe(usuario: UsuarioDeTest, valor: unknown): Promise<void> {
+  const respuesta = await pedir("POST", `/api/payload-preferences/${CLAVE_DE_PREFERENCIA_DEL_ESPACIO}`, {
+    como: usuario,
+    json: { value: valor },
+  });
+  if (!respuesta.ok) {
+    throw new Error(`Guardar el espacio de ${usuario.email} respondió ${respuesta.status}: ${await respuesta.text()}`);
+  }
 }

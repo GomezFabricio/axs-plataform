@@ -1,0 +1,1962 @@
+/*
+ * La marca de Axs en el panel de Payload: tokens de la maqueta aprobada
+ * (.superpowers/sdd/maqueta-panel/index.html) asignados a las variables de Payload.
+ *
+ * Payload escribe todo su CSS en capas (`@layer payload-default, payload`). Este archivo no usa
+ * capas: lo que no está en una capa gana a lo que sí, sin pelear por especificidad. Se importa en
+ * `app/(payload)/layout.tsx` después de `@payloadcms/next/css`.
+ *
+ * Un solo acento (el verde petróleo, provisorio), sombras tintadas y suaves, tipografía Onest
+ * (provisoria), movimiento solo de transform y opacity con curva ease-out.
+ */
+
+:root {
+  /* Tokens de la maqueta (index.html:14-19). */
+  --fondo: oklch(1 0 0);
+  --lateral: oklch(0.972 0.007 190);
+  --linea: oklch(0.905 0.009 190);
+  --borde: oklch(0.63 0.018 195);
+  --tinta: oklch(0.25 0.022 205);
+  --apagado: oklch(0.47 0.022 200);
+  --acento: oklch(0.46 0.085 192);
+  --acento-fuerte: oklch(0.38 0.075 194);
+  --suave: oklch(0.945 0.026 190);
+  --lienzo: oklch(0.962 0.005 200);
+  --hover: oklch(0.925 0.007 200);
+  --ok: oklch(0.45 0.1 150);
+  --alerta: oklch(0.5 0.16 28);
+  --alerta-suave: oklch(0.96 0.02 28);
+  --r: 12px;
+  --rc: 9px;
+  --curva: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Sombras tintadas con la tinta, nunca negro puro. */
+  --sombra-suave: 0 1px 2px oklch(0.25 0.02 205 / 0.08), 0 0 0 1px var(--linea);
+  --sombra-flotante: 0 4px 8px oklch(0.25 0.02 205 / 0.08);
+
+  /* Tipografía: Onest llega por `next/font` como `--font-onest` (layout.tsx). */
+  --font-body: var(--font-onest), system-ui, sans-serif;
+
+  /* Esquinas de Payload. */
+  --style-radius-s: 6px;
+  --style-radius-m: var(--rc);
+  --style-radius-l: var(--r);
+
+  /* Escala neutra de Payload (elevation-N = base-N en el tema claro), teñida hacia el verde azulado
+     de la maqueta. 0 es el fondo, 150 la línea, 800 la tinta. Los pasos 400 a 550 los usa Payload
+     como texto (marcadores de posición, descripciones) y caen sobre el fondo, `--lateral` (filas
+     impares), `--lienzo`, `--hover` y `--suave`: medidos con la fórmula WCAG, todos dan 4.5:1 o más
+     sobre esos cinco (el más ajustado, el 400 sobre `--hover`, da 4.57:1). */
+  --color-base-0: var(--fondo);
+  --color-base-50: var(--lateral);
+  --color-base-100: var(--lienzo);
+  --color-base-150: var(--linea);
+  --color-base-200: oklch(0.87 0.01 192);
+  --color-base-250: oklch(0.82 0.012 195);
+  --color-base-300: oklch(0.76 0.014 195);
+  --color-base-350: oklch(0.7 0.016 195);
+  --color-base-400: oklch(0.51 0.02 198);
+  --color-base-450: oklch(0.5 0.0205 198.5);
+  --color-base-500: oklch(0.49 0.021 199);
+  --color-base-550: oklch(0.48 0.022 200);
+  --color-base-600: var(--apagado);
+  --color-base-650: oklch(0.42 0.022 202);
+  --color-base-700: oklch(0.36 0.02 205);
+  --color-base-750: oklch(0.3 0.022 205);
+  --color-base-800: var(--tinta);
+  --color-base-850: oklch(0.22 0.02 205);
+  --color-base-900: oklch(0.19 0.018 205);
+  --color-base-950: oklch(0.16 0.015 205);
+  --color-base-1000: oklch(0.13 0.012 205);
+
+  /* El acento reemplaza al azul de Payload (`success` y `blue`, que Payload usa para foco, enlaces
+     y selección). La rampa va del `suave` al `acento-fuerte` y más oscuro. */
+  --color-success-50: oklch(0.972 0.012 190);
+  --color-success-100: var(--suave);
+  --color-success-150: oklch(0.915 0.035 190);
+  --color-success-200: oklch(0.875 0.05 191);
+  --color-success-250: oklch(0.83 0.062 191);
+  --color-success-300: oklch(0.78 0.072 192);
+  --color-success-350: oklch(0.73 0.08 192);
+  --color-success-400: oklch(0.67 0.085 192);
+  --color-success-450: oklch(0.6 0.088 192);
+  --color-success-500: oklch(0.53 0.088 192);
+  --color-success-550: var(--acento);
+  --color-success-600: oklch(0.42 0.08 193);
+  --color-success-650: var(--acento-fuerte);
+  --color-success-700: oklch(0.34 0.066 195);
+  --color-success-750: oklch(0.3 0.058 196);
+  --color-success-800: oklch(0.27 0.05 197);
+  --color-success-850: oklch(0.24 0.042 198);
+  --color-success-900: oklch(0.2 0.034 200);
+  --color-success-950: oklch(0.17 0.026 202);
+  --color-blue-50: var(--color-success-50);
+  --color-blue-100: var(--color-success-100);
+  --color-blue-150: var(--color-success-150);
+  --color-blue-200: var(--color-success-200);
+  --color-blue-250: var(--color-success-250);
+  --color-blue-300: var(--color-success-300);
+  --color-blue-350: var(--color-success-350);
+  --color-blue-400: var(--color-success-400);
+  --color-blue-450: var(--color-success-450);
+  --color-blue-500: var(--color-success-500);
+  --color-blue-550: var(--color-success-550);
+  --color-blue-600: var(--color-success-600);
+  --color-blue-650: var(--color-success-650);
+  --color-blue-700: var(--color-success-700);
+  --color-blue-750: var(--color-success-750);
+  --color-blue-800: var(--color-success-800);
+  --color-blue-850: var(--color-success-850);
+  --color-blue-900: var(--color-success-900);
+  --color-blue-950: var(--color-success-950);
+
+  /* Medidas de Payload que la maqueta ajusta. */
+  --app-header-height: 3.25rem;
+  --nav-width: 260px;
+  --accessibility-outline: 3px solid var(--acento);
+  --accessibility-outline-offset: 2px;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--tinta);
+  background: var(--fondo);
+}
+
+/* Foco visible y consistente, el mismo en todo el panel. */
+:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* ---- Ingreso ---- */
+
+.template-minimal {
+  background: var(--lateral);
+}
+
+.login__brand {
+  margin-bottom: 1.5rem;
+}
+
+/* ---- Barra superior (AppHeader): finita, con la línea de la maqueta ----
+   El avatar y el botón del menú móvil se ocultan en la sección del menú lateral propio (tarea 19), que
+   los reemplaza: la cuenta y el menú están ahí. */
+
+.app-header {
+  border-bottom: 1px solid var(--linea);
+  background: var(--fondo);
+}
+
+.app-header__bg {
+  background: var(--fondo);
+}
+
+.app-header .step-nav__last {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.app-header .step-nav a:hover {
+  color: var(--acento-fuerte);
+}
+
+.app-header__account {
+  border-radius: 50%;
+}
+
+.app-header .nav-toggler,
+.template-default__nav-toggler {
+  border-radius: var(--rc);
+  color: var(--tinta);
+}
+
+.app-header .nav-toggler:hover,
+.template-default__nav-toggler:hover {
+  background: var(--hover);
+}
+
+/* ---- Botones: el acento en la acción principal, la misma forma en todos ---- */
+
+.btn {
+  font-weight: 600;
+  border-radius: var(--rc);
+  transition:
+    background-color 0.16s var(--curva),
+    color 0.16s var(--curva),
+    border-color 0.16s var(--curva),
+    transform 0.12s var(--curva);
+}
+
+.btn:active:not(.btn--disabled) {
+  transform: scale(0.98);
+}
+
+.btn--size-large {
+  min-height: 2.75rem;
+}
+
+.btn--style-primary {
+  --color: var(--fondo);
+  --bg-color: var(--acento);
+  --hover-bg: var(--acento-fuerte);
+  --hover-color: var(--fondo);
+}
+
+.btn--style-secondary {
+  --color: var(--tinta);
+  --btn-border: 1px solid var(--borde);
+  --hover-bg: var(--lateral);
+  --hover-btn-border: 1px solid var(--borde);
+}
+
+.btn--style-pill,
+.btn--style-subtle {
+  --bg-color: var(--suave);
+  --color: var(--acento-fuerte);
+  --hover-bg: var(--hover);
+  --hover-color: var(--tinta);
+}
+
+.btn.btn--disabled:not(.doc-tab--active),
+.btn:disabled {
+  opacity: 0.55;
+}
+
+/* La pestaña de la vista actual (Payload la marca con `btn--disabled` porque no se puede pulsar). */
+.btn--style-tab {
+  --bg-color: transparent;
+  --color: var(--apagado);
+  --hover-bg: var(--hover);
+  --hover-color: var(--tinta);
+}
+
+.btn--style-tab.doc-tab--active {
+  --bg-color: var(--suave);
+  --color: var(--acento-fuerte);
+  --hover-bg: var(--suave);
+  --hover-color: var(--acento-fuerte);
+}
+
+/* ---- Campos: borde de la maqueta, esquinas de 9px, sin sombra negra ---- */
+
+.field-type input:not([type="checkbox"]):not([type="radio"]),
+.field-type textarea,
+.field-type .rs__control,
+.field-type .file-field__filename {
+  border: 1px solid var(--borde);
+  border-radius: var(--rc);
+  background: var(--fondo);
+  box-shadow: none;
+}
+
+.field-type input:not([type="checkbox"]):not([type="radio"]):focus,
+.field-type textarea:focus,
+.field-type .rs__control--is-focused {
+  border-color: var(--acento);
+  box-shadow: 0 0 0 1px var(--acento);
+}
+
+/* El relleno automático del navegador pinta los campos de azul: se pinta con el tono suave del acento. */
+.field-type input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill,
+.field-type input:not([type="checkbox"]):not([type="radio"]):-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--suave) inset;
+  -webkit-text-fill-color: var(--tinta);
+  caret-color: var(--tinta);
+}
+
+.field-type .field-label,
+.field-label {
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.field-description {
+  color: var(--apagado);
+}
+
+.field-error input,
+.field-type.error input,
+.field-type.error textarea {
+  border-color: var(--alerta);
+}
+
+/* ---- Listas y tablas ---- */
+
+.table table {
+  border-collapse: collapse;
+}
+
+.table th {
+  font-weight: 600;
+  color: var(--apagado);
+}
+
+.table tbody tr:nth-child(odd) {
+  background: var(--lateral);
+}
+
+.table tbody tr:hover {
+  background: var(--hover);
+}
+
+.table a {
+  color: var(--acento-fuerte);
+}
+
+.list-controls,
+.collection-list__list-controls {
+  border-radius: var(--r);
+}
+
+.paginator__page.paginator__page--is-current {
+  background: var(--acento);
+  color: var(--fondo);
+}
+
+/* ---- Avisos y ventanas: sombra tintada, esquinas de la maqueta ---- */
+
+.toast-title,
+.Toastify__toast {
+  border-radius: var(--r);
+  box-shadow: var(--sombra-flotante);
+}
+
+.payload__modal-item .drawer__content,
+.modal__content,
+.popup__content {
+  border-radius: var(--r);
+  box-shadow: var(--sombra-flotante);
+}
+
+/* La marca. `Logo` va en el ingreso; `Icono` en el ícono chico. Solo texto, sin SVG. */
+.axs-logo {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--acento);
+}
+
+.axs-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: var(--tinta);
+  color: var(--fondo);
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---- Pantallas a pantalla completa: la contraseña nueva y "sin acceso" ----
+   Van en la plantilla mínima de Payload (centrada, sobre `--lateral`), sin barra ni menú. Sus botones y
+   su campo son propios (clases `axs-*`) y siguen los de la maqueta: 44px de alto, un solo acento. */
+
+/* Payload fija 13px en `html`: estas pantallas leen a 16px, como la maqueta, y miden en `em` desde ahí. */
+.axs-pantalla {
+  width: min(400px, 100%);
+  display: grid;
+  gap: 20px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.axs-pantalla__formulario {
+  display: grid;
+  gap: 20px;
+}
+
+.axs-pantalla__titulo {
+  margin: 0;
+  font-size: 1.75em;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--tinta);
+}
+
+.axs-pantalla__descripcion {
+  margin: 8px 0 0;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-pantalla__acciones {
+  display: grid;
+  gap: 8px;
+}
+
+.axs-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--rc);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.12s var(--curva);
+}
+
+.axs-boton:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.axs-boton--principal {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: var(--fondo);
+}
+
+.axs-boton--principal:hover:not(:disabled) {
+  background: var(--acento-fuerte);
+  border-color: var(--acento-fuerte);
+}
+
+.axs-boton--simple {
+  background: transparent;
+  color: var(--acento-fuerte);
+}
+
+.axs-boton--simple:hover {
+  background: var(--suave);
+}
+
+.axs-boton:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.axs-campo__etiqueta {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+  color: var(--tinta);
+}
+
+.axs-campo__entrada {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid var(--borde);
+  border-radius: var(--rc);
+  background: var(--fondo);
+  font: inherit;
+  color: var(--tinta);
+}
+
+.axs-campo__entrada:focus {
+  border-color: var(--acento);
+  box-shadow: none;
+}
+
+.axs-campo__entrada[aria-invalid="true"] {
+  border-color: var(--alerta);
+}
+
+.axs-campo__error {
+  margin: 6px 0 0;
+  font-size: 0.9375em;
+  color: var(--alerta);
+}
+
+.axs-requisitos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.9375em;
+  color: var(--apagado);
+}
+
+.axs-requisitos__item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.axs-requisitos__item--si {
+  color: var(--ok);
+}
+
+/* Solo para lectores de pantalla: lo que el color o el ícono dicen a quien ve. */
+.axs-solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Vistas propias dentro de la plantilla de Payload (`PlantillaDelPanel`) ----
+   Payload fija 13px en `html`: el contenido de las vistas del panel de Axs lee a 16px, como la maqueta,
+   y mide en `em` desde ahí. */
+
+.axs-vista {
+  max-width: 68em;
+  margin: 0 auto;
+  padding: 1.5em clamp(1em, 4vw, 3.5em) 4em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.axs-vista .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-encabezado {
+  margin-bottom: 1.5em;
+}
+
+.axs-encabezado__titulo {
+  margin: 0;
+  font-size: 1.75em;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.axs-encabezado__descripcion {
+  margin: 0.375em 0 0;
+  max-width: 62ch;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-boton--secundario {
+  background: var(--fondo);
+  border-color: var(--borde);
+  color: var(--tinta);
+}
+
+.axs-boton--secundario:hover:not(:disabled) {
+  background: var(--lateral);
+}
+
+/* ---- Biblioteca de fotos y videos ---- */
+
+.axs-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin-bottom: 1.25em;
+}
+
+.axs-filtro {
+  position: relative;
+}
+
+.axs-filtro input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.axs-filtro span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75em;
+  padding: 0 1.25em;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  font-weight: 500;
+  transition:
+    background-color 0.16s var(--curva),
+    color 0.16s var(--curva);
+}
+
+.axs-filtro input:hover + span {
+  background: var(--hover);
+}
+
+.axs-filtro input:checked + span {
+  background: var(--tinta);
+  border-color: var(--tinta);
+  color: var(--fondo);
+}
+
+.axs-filtro input:focus-visible + span {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.axs-soltar {
+  display: grid;
+  justify-items: center;
+  gap: 0.5em;
+  margin-bottom: 1.75em;
+  padding: 1.75em 1em;
+  border: 2px dashed var(--borde);
+  border-radius: 1em;
+  text-align: center;
+  transition: background-color 0.16s var(--curva);
+}
+
+.axs-soltar--encima {
+  border-color: var(--acento);
+  background: var(--suave);
+}
+
+.axs-soltar__icono {
+  font-size: 2em !important;
+  color: var(--acento);
+}
+
+.axs-soltar__titulo {
+  margin: 0;
+  font-size: 1.125em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.axs-soltar__descripcion {
+  margin: 0 0 0.5em;
+  max-width: 60ch;
+  font-size: 0.875em;
+  color: var(--apagado);
+  text-wrap: balance;
+}
+
+.axs-grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10em, 1fr));
+  gap: 1.5em 1.125em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.axs-archivo__enlace {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--r);
+}
+
+/* Payload atenúa todo enlace con foco (`a:focus { opacity: 0.8 }`): en una tarjeta con imagen lo que se ve es
+   el anillo de foco, no una imagen apagada. */
+.axs-archivo__enlace:focus {
+  opacity: 1;
+}
+
+.axs-archivo__medio {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--r);
+  background: var(--lienzo);
+}
+
+/* La ficha de un video: sin imagen, un tono suave del acento y su ícono. */
+.axs-archivo__medio--video {
+  display: grid;
+  place-items: center;
+  background: var(--suave);
+  color: var(--acento);
+}
+
+.axs-archivo__medio--video .ph {
+  font-size: 3em;
+}
+
+.axs-archivo__titulo {
+  display: block;
+  padding-top: 0.5em;
+  font-size: 0.9375em;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.axs-archivo__enlace:hover .axs-archivo__titulo {
+  color: var(--acento-fuerte);
+  text-decoration: underline;
+}
+
+.axs-archivo__detalle {
+  display: block;
+  font-size: 0.875em;
+  color: var(--apagado);
+}
+
+.axs-biblioteca__vacio {
+  max-width: 46ch;
+  margin: 2em 0;
+  color: var(--apagado);
+}
+
+/* ---- Listas de personas y de clientas (Equipo, Personas, Clientas) ---- */
+
+/* El encabezado con su acción a la derecha; en una pantalla angosta la acción baja. */
+.axs-encabezado--con-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75em 1.25em;
+}
+
+.axs-encabezado--con-accion .axs-boton {
+  gap: 0.5em;
+  white-space: nowrap;
+}
+
+.axs-filas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linea);
+}
+
+.axs-filas > li {
+  border-bottom: 1px solid var(--linea);
+}
+
+/* Una fila es un enlace (la persona) o un botón (la clienta): se ven igual. */
+.axs-fila {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  width: 100%;
+  min-height: 4.25em;
+  padding: 0.75em 0.5em;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.16s var(--curva);
+}
+
+.axs-fila:hover:not(:disabled) {
+  background: var(--lateral);
+}
+
+/* Payload atenúa todo enlace con foco (`a:focus { opacity: 0.8 }`): en una fila se ve el anillo, no el texto apagado. */
+.axs-fila:focus {
+  opacity: 1;
+}
+
+.axs-fila:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.axs-fila__texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.axs-fila__titulo {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.axs-fila__vos {
+  font-weight: 400;
+  color: var(--apagado);
+}
+
+.axs-fila__detalle {
+  font-size: 0.875em;
+  color: var(--apagado);
+  overflow-wrap: anywhere;
+}
+
+.axs-fila__flecha {
+  color: var(--apagado);
+}
+
+.axs-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75em;
+  height: 2.75em;
+  border-radius: 50%;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-weight: 600;
+}
+
+.axs-estado {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.875em;
+  font-weight: 600;
+  color: var(--ok);
+}
+
+.axs-estado--pausa {
+  color: var(--apagado);
+}
+
+.axs-lista__vacio {
+  max-width: 46ch;
+  margin: 2em 0;
+  color: var(--apagado);
+}
+
+/* Con el ancho de un celular el estado baja bajo el nombre, para que el nombre tenga lugar. */
+@media (max-width: 30em) {
+  .axs-fila:has(.axs-estado) {
+    flex-wrap: wrap;
+  }
+
+  .axs-fila:has(.axs-estado) .axs-fila__texto {
+    flex-basis: calc(100% - 4.75em);
+  }
+
+  .axs-fila:has(.axs-estado) .axs-estado {
+    flex: 1;
+    margin-left: 3.75em;
+  }
+}
+
+/* ---- Acceso de la persona y diálogo de restablecer (ficha de la persona) ----
+   Viven dentro de la vista de edición de Payload, que no está en `.axs-vista`: el bloque trae su propia
+   escala de 16px. */
+
+.axs-acceso {
+  max-width: 36em;
+  margin-top: 2em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.axs-acceso .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-acceso__titulo {
+  margin: 0 0 0.5em;
+  font-size: 1.125em;
+  font-weight: 650;
+}
+
+.axs-acceso__fila {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.75em 0;
+  border-top: 1px solid var(--linea);
+  border-bottom: 1px solid var(--linea);
+}
+
+.axs-acceso__fila > .axs-boton {
+  flex: none;
+}
+
+/* Un botón con `aria-disabled` conserva el foco mientras se espera al servidor. */
+.axs-boton[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.axs-dialogo {
+  width: min(460px, calc(100vw - 32px));
+  padding: 28px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: inherit;
+  box-shadow: var(--sombra-flotante);
+}
+
+.axs-dialogo::backdrop {
+  background: oklch(0.25 0.022 205 / 0.45);
+}
+
+.axs-dialogo[open] {
+  animation: axs-dialogo-entrar 0.2s var(--curva);
+}
+
+@keyframes axs-dialogo-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.axs-dialogo__titulo {
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: 650;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* El foco que se le da al título al pasar de paso lo lee un lector de pantalla; no necesita anillo. */
+.axs-dialogo__titulo:focus {
+  outline: none;
+}
+
+.axs-dialogo__descripcion {
+  margin: 0.625em 0 0;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-dialogo__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 1.5em;
+}
+
+.axs-clave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  margin-top: 1.125em;
+  padding: 6px 6px 6px 18px;
+  border-radius: var(--rc);
+  background: var(--suave);
+}
+
+.axs-clave__texto {
+  min-width: 0;
+  font: 600 1.25rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.axs-clave__copiar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--rc);
+  background: transparent;
+  color: var(--acento-fuerte);
+  cursor: pointer;
+}
+
+.axs-clave__copiar:hover {
+  background: var(--fondo);
+}
+
+.axs-dialogo__aviso {
+  min-height: 1.5em;
+  margin: 0.375em 0 0;
+  font-size: 0.875em;
+  color: var(--apagado);
+}
+
+/* Con el ancho de un celular la acción baja bajo el texto y los botones del diálogo ocupan todo el ancho. */
+@media (max-width: 30em) {
+  .axs-acceso__fila {
+    flex-wrap: wrap;
+  }
+
+  .axs-acceso__fila > .axs-fila__texto {
+    flex-basis: calc(100% - 2.5em);
+  }
+
+  .axs-acceso__fila > .axs-boton {
+    margin-left: 2.25em;
+  }
+
+  .axs-dialogo {
+    padding: 22px;
+  }
+
+  .axs-dialogo__acciones {
+    flex-direction: column-reverse;
+  }
+
+  .axs-dialogo__acciones .axs-boton {
+    width: 100%;
+  }
+}
+
+/* ---- Permisos de un perfil: la tabla de casillas (`CampoPermisos`) ----
+   Vive dentro del formulario de edición de Payload, que no está en `.axs-vista`: trae su propia escala de 16px. */
+
+.axs-permisos {
+  max-width: 44em;
+  margin-top: 2em;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.axs-permisos .ph {
+  font-size: 1em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-permisos__titulo {
+  margin: 0 0 0.5em;
+  font-size: 1.125em;
+  font-weight: 650;
+}
+
+.axs-permisos__nota {
+  margin: 0 0 0.75em;
+  color: var(--apagado);
+}
+
+/* En una pantalla angosta la tabla se desliza de costado, con el nombre del módulo a la vista. */
+.axs-permisos__desliza {
+  overflow-x: auto;
+}
+
+.axs-permisos__tabla {
+  width: 100%;
+  min-width: 25em;
+  border-collapse: collapse;
+}
+
+.axs-permisos__tabla th,
+.axs-permisos__tabla td {
+  padding: 0.25em 0.5em;
+  border-bottom: 1px solid var(--linea);
+  text-align: center;
+}
+
+.axs-permisos__tabla thead th {
+  font-size: 0.875em;
+  font-weight: 600;
+  color: var(--apagado);
+}
+
+.axs-permisos__tabla th:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 8.5em;
+  background: var(--fondo);
+  text-align: left;
+  font-weight: 600;
+}
+
+/* La casilla ocupa 44x44: el blanco para el dedo es el de la celda, no el de la casilla. */
+.axs-permisos__casilla {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.axs-permisos__casilla input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--acento);
+}
+
+.axs-permisos__casilla:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.axs-permisos__casilla input:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.axs-permisos__candado {
+  color: var(--apagado);
+}
+
+.axs-permisos__error {
+  margin: 0.75em 0 0;
+  color: var(--alerta);
+  font-weight: 600;
+}
+
+.axs-permisos__aviso {
+  display: flex;
+  gap: 0.75em;
+  margin: 1.25em 0 1.5em;
+  padding: 0.875em 1em;
+  border-radius: var(--r);
+  background: var(--lateral);
+  font-size: 0.9375em;
+}
+
+.axs-permisos__aviso .ph {
+  margin-top: 0.2em;
+  color: var(--acento);
+}
+
+/* ---- Inicio de Axs y resumen de la clienta ---- */
+
+.axs-seccion {
+  margin-top: 2.5em;
+}
+
+.axs-seccion__titulo {
+  margin: 0;
+  font-size: 1.125em;
+  line-height: 1.3;
+  font-weight: 650;
+}
+
+.axs-seccion > .axs-filas,
+.axs-seccion > .axs-lista__vacio {
+  margin-top: 0.75em;
+}
+
+.axs-seccion__enlace {
+  margin-top: 0.5em;
+  margin-left: -0.75em;
+  gap: 0.5em;
+}
+
+/* Una fila que cuenta algo y no lleva a ningún lado (un cambio del registro): sin mano ni fondo al pasar. */
+.axs-fila--fija {
+  cursor: default;
+}
+
+.axs-fila--fija:hover {
+  background: none;
+}
+
+.axs-fila__icono {
+  color: var(--acento);
+}
+
+/* Más específica que `.axs-vista .ph`, que fija el tamaño de todo ícono de la vista. */
+.axs-vista .axs-fila__icono {
+  font-size: 1.5em;
+}
+
+.axs-fila__titulo--suave {
+  font-weight: 500;
+}
+
+/* La tarjeta del sitio: la foto a un lado y, al otro, su estado, su última edición y sus botones. */
+.axs-sitio {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--suave);
+}
+
+.axs-sitio--sin-foto {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* La foto del sitio puede ser de cualquier forma (una figura recortada, muy alta): una caja de proporción fija que la recorta desde arriba. */
+.axs-sitio__foto {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.axs-sitio__cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.625em;
+  padding: 2em;
+}
+
+.axs-sitio__cuerpo .axs-estado {
+  margin: 0;
+}
+
+.axs-sitio__edicion {
+  margin: 0;
+  color: var(--apagado);
+}
+
+.axs-sitio__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625em;
+  margin-top: 0.75em;
+}
+
+.axs-sitio__acciones .axs-boton {
+  gap: 0.5em;
+}
+
+@media (max-width: 56em) {
+  .axs-sitio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .axs-sitio__cuerpo {
+    padding: 1.375em;
+  }
+}
+
+/* ---- Menú lateral propio (`Menu`, en lugar del `Nav` de Payload) ----
+   La plantilla de Payload arma una grilla de dos columnas (menú y contenido) que abre y cierra con su
+   propio botón. El menú propio ocupa siempre la primera: 260px, o 68px achicado. El contenido va en una
+   hoja con borde sobre el fondo del lateral, como la maqueta. Hasta 700px, una sola columna: arriba la
+   barra con el espacio, la lupa y la cuenta, y abajo los ítems. El botón y la hamburguesa de Payload y el
+   avatar de la barra superior se ocultan: los reemplaza este menú. Payload escribe su CSS en capas, así
+   que estas reglas ganan sin pelear por especificidad. */
+
+.template-default__nav-toggler-wrapper,
+.app-header__mobile-nav-toggler,
+.app-header__account {
+  display: none;
+}
+
+.template-default {
+  grid-template-columns: var(--axs-ancho-del-menu, 260px) minmax(0, 1fr);
+  background: var(--lienzo);
+}
+
+.template-default:has(.axs-menu--achicado) {
+  --axs-ancho-del-menu: 68px;
+}
+
+.template-default__wrap {
+  margin: 8px 8px 8px 0;
+  min-height: calc(100vh - 16px);
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: var(--fondo);
+}
+
+.template-default__wrap .app-header,
+.template-default__wrap .app-header__bg {
+  border-radius: 14px 14px 0 0;
+}
+
+/* La barra superior de Payload solo queda para las migas (listas y edición) y sus acciones: sin el ícono
+   «a» de inicio ni la barra que lo sigue (la marca está en el menú), y sin dibujarse cuando no tiene
+   migas ni acciones (el inicio). En el celular no va: la barra de arriba es la del menú. */
+.app-header .step-nav__home,
+.app-header .step-nav__home + span {
+  display: none;
+}
+
+.app-header:not(:has(nav.step-nav)):not(:has(.app-header__actions > *)) {
+  display: none;
+}
+
+.axs-menu {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-nav);
+  height: 100vh;
+  height: 100dvh;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+.axs-menu .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+/* Payload atenúa todo enlace con foco (`a:focus { opacity: 0.8 }`): en el menú se ve el anillo, no el texto apagado. */
+.axs-menu a:focus,
+.axs-desplegable a:focus {
+  opacity: 1;
+}
+
+.axs-menu__barra {
+  display: none;
+}
+
+.axs-menu__lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 10px 10px 12px;
+  overflow: hidden auto;
+}
+
+.axs-menu__fila {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.axs-menu__espacio,
+.axs-menu__cuenta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.axs-menu__espacio--boton,
+.axs-menu__cuenta {
+  cursor: pointer;
+}
+
+.axs-menu__espacio--boton:hover,
+.axs-menu__cuenta:hover {
+  background: var(--hover);
+}
+
+.axs-menu__cuenta {
+  flex: none;
+  width: 100%;
+  margin-top: auto;
+  padding: 8px 6px;
+}
+
+.axs-menu__logo,
+.axs-menu__inicial {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.axs-menu__logo--axs {
+  background: var(--tinta);
+  color: var(--fondo);
+}
+
+.axs-menu__inicial {
+  border-radius: 50%;
+  font-size: 0.875em;
+  font-weight: 600;
+}
+
+.axs-menu__texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.axs-menu__nombre,
+.axs-menu__detalle {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.axs-menu__nombre {
+  font-size: 0.9375em;
+  font-weight: 600;
+}
+
+.axs-menu__detalle {
+  font-size: 0.8125em;
+  color: var(--apagado);
+}
+
+.axs-menu__flecha {
+  color: var(--apagado);
+}
+
+.axs-menu__plegar,
+.axs-menu__icono {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--apagado);
+  font: inherit;
+  cursor: pointer;
+}
+
+.axs-menu__icono {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--rc);
+}
+
+.axs-menu__plegar:hover,
+.axs-menu__icono:hover {
+  background: var(--hover);
+  color: var(--tinta);
+}
+
+.axs-menu__buscar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 38px;
+  margin-bottom: 10px;
+  padding: 0 10px;
+  border: 1px solid var(--linea);
+  border-radius: var(--rc);
+  background: var(--fondo);
+  color: var(--apagado);
+  font: inherit;
+  font-size: 0.9375em;
+  cursor: pointer;
+}
+
+.axs-menu__buscar:hover {
+  border-color: var(--borde);
+}
+
+.axs-menu kbd,
+.axs-buscador kbd {
+  margin-left: auto;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--lienzo);
+  color: var(--apagado);
+  font: 500 12px/1 var(--font-body);
+}
+
+.axs-menu__items,
+.axs-menu__items ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.axs-menu__titulo-del-grupo {
+  display: block;
+  padding: 16px 10px 4px;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--apagado);
+  white-space: nowrap;
+}
+
+.axs-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--rc);
+  font-size: 0.9375em;
+  font-weight: 500;
+  color: var(--color-base-700);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.axs-menu__item:hover {
+  background: var(--hover);
+  color: var(--tinta);
+}
+
+/* El ítem actual se ve por la forma (fondo con borde y el ícono relleno), no solo por el color. */
+.axs-menu__item[aria-current="page"] {
+  background: var(--fondo);
+  box-shadow: var(--sombra-suave);
+  outline: 1px solid transparent;
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.axs-menu__item[aria-current="page"] .ph-fill {
+  color: var(--acento);
+}
+
+.axs-menu .axs-menu__salida {
+  margin-left: auto;
+  font-size: 16px;
+  color: var(--apagado);
+}
+
+.axs-menu__contexto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 2px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-size: 0.8125em;
+  line-height: 1.35;
+}
+
+.axs-menu__contexto button {
+  margin-left: auto;
+  min-height: 24px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* El menú achicado: solo los íconos. Los nombres siguen en el árbol de accesibilidad (y en `title`). */
+@media (min-width: 701px) {
+  .axs-menu--achicado .axs-menu__etiqueta,
+  .axs-menu--achicado .axs-menu__titulo-del-grupo,
+  .axs-menu--achicado .axs-menu__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .axs-menu--achicado .axs-menu__fila {
+    flex-direction: column;
+  }
+
+  .axs-menu--achicado .axs-menu__flecha,
+  .axs-menu--achicado .axs-menu__salida,
+  .axs-menu--achicado .axs-menu__contexto,
+  .axs-menu--achicado kbd {
+    display: none;
+  }
+
+  .axs-menu--achicado .axs-menu__item,
+  .axs-menu--achicado .axs-menu__buscar,
+  .axs-menu--achicado .axs-menu__espacio,
+  .axs-menu--achicado .axs-menu__cuenta {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .axs-menu--achicado .axs-menu__espacio {
+    flex: none;
+    width: 100%;
+  }
+
+  .axs-menu--achicado .axs-menu__grupo {
+    margin-top: 14px;
+  }
+}
+
+/* Los menús que se despliegan (el selector de espacio, la cuenta): en la capa superior, junto a su botón. */
+.axs-desplegable {
+  position: fixed;
+  inset: auto;
+  min-width: 240px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--linea);
+  border-radius: var(--r);
+  background: var(--fondo);
+  box-shadow: var(--sombra-flotante);
+  color: var(--tinta);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.axs-desplegable:popover-open {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.16s var(--curva),
+    transform 0.16s var(--curva);
+}
+
+@starting-style {
+  .axs-desplegable:popover-open {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.axs-desplegable .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-desplegable__titulo {
+  margin: 0;
+  padding: 8px 10px 4px;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--apagado);
+}
+
+.axs-desplegable__grupo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.axs-desplegable__opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--rc);
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 0.9375em;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.axs-desplegable__opcion:hover,
+.axs-desplegable__opcion:focus-visible {
+  background: var(--hover);
+}
+
+.axs-desplegable__opcion .axs-menu__logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 0.875em;
+}
+
+.axs-desplegable__opcion .ph-check {
+  color: var(--acento);
+}
+
+.axs-desplegable__crece {
+  flex: 1;
+  min-width: 0;
+}
+
+.axs-desplegable__linea {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--linea);
+}
+
+/* El buscador (⌘K): un diálogo modal arriba, con el campo y la lista. */
+.axs-buscador {
+  width: min(560px, calc(100vw - 32px));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fondo);
+  box-shadow: var(--sombra-flotante);
+  color: var(--tinta);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.axs-buscador::backdrop {
+  background: oklch(0.25 0.022 205 / 0.45);
+}
+
+.axs-buscador[open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.16s var(--curva),
+    transform 0.16s var(--curva);
+}
+
+@starting-style {
+  .axs-buscador[open] {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.axs-buscador .ph {
+  font-size: 1.25em;
+  line-height: 1;
+  flex: none;
+}
+
+.axs-buscador__campo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--linea);
+  color: var(--apagado);
+}
+
+/* El campo es lo único que tiene el foco en el diálogo: su marca es la línea de abajo en el acento. */
+.axs-buscador__campo:focus-within {
+  box-shadow: inset 0 -2px 0 var(--acento);
+}
+
+.axs-buscador__campo input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 1.0625em;
+}
+
+.axs-buscador__campo input::placeholder {
+  color: var(--apagado);
+}
+
+.axs-buscador__lista {
+  max-height: 340px;
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  list-style: none;
+}
+
+.axs-buscador__lista:empty {
+  display: none;
+}
+
+.axs-buscador__opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--rc);
+  cursor: pointer;
+}
+
+/* La opción activa: fondo suave y el ícono en el acento, no solo un cambio de color del texto. */
+.axs-buscador__opcion[aria-selected="true"] {
+  background: var(--suave);
+}
+
+.axs-buscador__opcion[aria-selected="true"] .ph {
+  color: var(--acento-fuerte);
+}
+
+.axs-buscador__tipo {
+  margin-left: auto;
+  color: var(--apagado);
+  font-size: 0.875em;
+}
+
+.axs-buscador__vacio {
+  margin: 0;
+  color: var(--apagado);
+}
+
+.axs-buscador__vacio:not(:empty) {
+  padding: 16px 18px;
+}
+
+.axs-buscador__error {
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+  border-radius: var(--rc);
+  background: var(--alerta-suave);
+  color: var(--alerta);
+  font-size: 0.9375em;
+}
+
+/* Hasta 700px: la barra de arriba (espacio, lupa, cuenta) y los ítems en una barra abajo. Sin «Ver el
+   sitio» ni el aviso del espacio: el resumen ya los tiene, y el selector sigue arriba. */
+@media (max-width: 700px) {
+  /* Dos filas: la barra mide lo que mide y el contenido se queda con el resto del alto. */
+  /* El alto mínimo de la barra de arriba: 44px de blanco táctil, 6px arriba y abajo y la línea de 1px. Con el
+     texto agrandado crece: `MenuCliente` mide la barra y deja su alto real en `--axs-alto-de-la-barra`
+     (en `<html>`, que gana sobre este valor de partida). */
+  :root {
+    --axs-alto-minimo-de-la-barra: 57px;
+    --axs-alto-de-la-barra: var(--axs-alto-minimo-de-la-barra);
+  }
+
+  .template-default {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    background: var(--fondo);
+  }
+
+  .template-default__wrap {
+    min-height: 0;
+    margin: 0;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 0;
+  }
+
+  .template-default__wrap .app-header,
+  .template-default__wrap .app-header__bg {
+    border-radius: 0;
+  }
+
+  .axs-menu {
+    z-index: var(--z-modal);
+    height: auto;
+    border-bottom: 1px solid var(--linea);
+    background: var(--fondo);
+  }
+
+  .app-header {
+    display: none;
+  }
+
+  .axs-menu__barra {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    /* Con la línea de abajo de `.axs-menu`, la barra mide al menos `--axs-alto-minimo-de-la-barra`. No usa el alto
+       medido: si no, la barra nunca volvería a achicarse. */
+    min-height: calc(var(--axs-alto-minimo-de-la-barra) - 1px);
+    padding: 6px 8px 6px 10px;
+  }
+
+  .axs-menu__barra .axs-menu__espacio {
+    min-height: 44px;
+    padding: 4px;
+  }
+
+  /* La barra de guardar de Payload se pega arriba al desplazar: queda debajo de la barra del menú, no tapada.
+     Como Payload en el celular (`.doc-controls.gutter`, `top: base(-2.8)` en `DocumentControls/index.scss`), se
+     pega con la fila de datos («Última modificación») corrida bajo la barra: solo queda a la vista la de guardar.
+     El alto de esa fila lo mide `MenuCliente` (`--axs-alto-de-los-datos`); el `base(2.8)` de Payload queda como
+     valor de partida, hasta la primera medida. */
+  .doc-controls {
+    top: calc(var(--axs-alto-de-la-barra) - var(--axs-alto-de-los-datos, calc(var(--base) * 2.8)));
+  }
+
+  .axs-menu__lupa {
+    margin-left: auto;
+  }
+
+  .axs-menu__lateral {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: var(--z-modal);
+    flex-direction: row;
+    height: auto;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    overflow: auto hidden;
+    border-top: 1px solid var(--linea);
+    background: var(--fondo);
+    scrollbar-width: none;
+  }
+
+  .axs-menu__lateral > :not(.axs-menu__items) {
+    display: none;
+  }
+
+  .axs-menu__items,
+  .axs-menu__grupo ul {
+    flex: 1;
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .axs-menu__items li {
+    flex: 1 0 66px;
+  }
+
+  .axs-menu__items .axs-menu__grupo {
+    display: flex;
+    flex: 2 0 auto;
+  }
+
+  .axs-menu__titulo-del-grupo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .axs-menu__externo {
+    display: none;
+  }
+
+  .axs-menu__item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 6px 4px;
+    font-size: 0.75em;
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .axs-menu__item .ph {
+    font-size: 24px;
+  }
+}
+
+/* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

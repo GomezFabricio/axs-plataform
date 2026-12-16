@@ -1,0 +1,339 @@
+/**
+ * Los textos del panel en español rioplatense. Payload trae `es` (`@payloadcms/translations`), que
+ * tutea; acá van las sobrescrituras en voseo de lo que más se ve, y un grupo `axs` con los textos
+ * propios de los componentes del panel. Payload los mezcla sobre su diccionario: lo que no está
+ * acá queda como lo trae `es`. Sin raya larga (em-dash) en ningún texto.
+ *
+ * Es un módulo puro (sin imports): lo leen la configuración, los componentes y los tests.
+ */
+export const TEXTOS_DEL_PANEL = {
+  authentication: {
+    alreadyLoggedIn: "Ya iniciaste sesión",
+    backToLogin: "Volver al ingreso",
+    beginCreateFirstUser: "Para empezar, creá tu primera persona.",
+    forgotPassword: "¿Te olvidaste la contraseña?",
+    // El panel todavía no envía correos: el flujo de olvido de Payload responde igual, así que estos
+    // dos textos mandan a pedir la contraseña provisoria en lugar de prometer un correo que no llega.
+    checkYourEmailForPasswordReset: "Pedile a quien administra tu espacio que te restablezca la contraseña: vas a recibir una provisoria.",
+    forgotPasswordEmailInstructions: "Pedile a quien administra tu espacio que te restablezca la contraseña: vas a recibir una provisoria.",
+    generatingNewAPIKeyWillInvalidate:
+      "Generar una nueva clave API <1>invalidará</1> la clave anterior. ¿Querés seguir?",
+    newAccountCreated:
+      'Se creó una cuenta nueva para que entres a <a href="{{serverURL}}">{{serverURL}}</a>. Hacé clic en el siguiente enlace o copialo en tu navegador para verificar tu correo: <a href="{{verificationURL}}">{{verificationURL}}</a>.<br> Una vez verificado, ya vas a poder ingresar.',
+    forgotPasswordQuestion: "¿Te olvidaste la contraseña?",
+    forgotPasswordUsernameInstructions:
+      "Pedile a quien administra tu espacio que te restablezca la contraseña: vas a recibir una provisoria.",
+    logOut: "Salir",
+    logout: "Salir",
+    logoutUser: "Salir",
+    loggedIn: "Para entrar con otra persona, primero <0>salí de tu sesión</0>.",
+    loggedInChangePassword: "Para cambiar tu contraseña, entrá a <0>tu cuenta</0> y editala desde ahí.",
+    loggedOutInactivity: "Tu sesión se cerró por inactividad.",
+    loggedOutSuccessfully: "Tu sesión se cerró correctamente.",
+    loggingOut: "Saliendo...",
+    login: "Ingresar",
+    loginUser: "Ingresar",
+    loginWithAnotherUser: "Para entrar con otra persona, primero <0>salí de tu sesión</0>.",
+    logBackIn: "Volver a ingresar",
+    resetYourPassword: "Restablecer tu contraseña",
+    stayLoggedIn: "Seguir con la sesión abierta",
+    verifyYourEmail: "Verificá tu correo",
+    youAreInactive:
+      "Pasó un rato sin actividad y, por tu seguridad, tu sesión se va a cerrar en breve. ¿Querés seguir con la sesión abierta?",
+    youAreReceivingResetPassword:
+      "Te llegó este correo porque se pidió restablecer la contraseña de tu cuenta. Hacé clic en el enlace o pegalo en tu navegador para completar el proceso:",
+    youDidNotRequestPassword: "Si no lo pediste vos, ignorá este correo y tu contraseña va a seguir igual.",
+  },
+  error: {
+    correctInvalidFields: "Corregí los campos inválidos.",
+    deletingTitle:
+      "No se pudo eliminar {{title}}. Revisá tu conexión y volvé a intentarlo.",
+    documentNotFound:
+      "No se encontró el documento con ID {{id}}. Puede que lo hayan eliminado, que nunca haya existido o que no tengas acceso a él.",
+    emailOrPasswordIncorrect: "El correo o la contraseña no son correctos.",
+    insufficientClipboardPermissions: "No se pudo usar el portapapeles. Revisá los permisos del navegador.",
+    notAllowedToAccessPage: "No tenés permiso para entrar a esta página.",
+    notAllowedToPerformAction: "No tenés permiso para hacer esto.",
+    restoringTitle: "No se pudo restaurar {{title}}. Revisá tu conexión y volvé a intentarlo.",
+    unauthorized: "No autorizado: tenés que ingresar para hacer esta solicitud.",
+    unauthorizedAdmin: "No autorizado: esta cuenta no tiene acceso al panel.",
+    unverifiedEmail: "Verificá tu correo electrónico antes de ingresar.",
+    userLocked: "Esta cuenta está bloqueada por demasiados intentos fallidos de ingreso.",
+    usernameOrPasswordIncorrect: "El nombre de usuario o la contraseña no son correctos.",
+  },
+  fields: {
+    chooseBetweenCustomTextOrDocument: "Elegí entre escribir una URL propia o enlazar a otro documento.",
+    chooseDocumentToLink: "Elegí un documento para enlazar",
+    enterURL: "Escribí una URL",
+    searchForLanguage: "Buscá un idioma",
+  },
+  localization: {
+    selectLocaleToCopy: "Elegí el idioma que querés copiar",
+  },
+  general: {
+    aboutToDelete: "Vas a eliminar <1>{{title}}</1> ({{label}}). ¿Seguís?",
+    aboutToDeleteCount_many: "Vas a eliminar {{count}} {{label}}",
+    aboutToDeleteCount_one: "Vas a eliminar {{count}} {{label}}",
+    aboutToDeleteCount_other: "Vas a eliminar {{count}} {{label}}",
+    aboutToPermanentlyDelete:
+      "Vas a eliminar para siempre <1>{{title}}</1> ({{label}}). ¿Seguís?",
+    aboutToTrash: "Vas a mover <1>{{title}}</1> ({{label}}) a la papelera. ¿Seguís?",
+    aboutToTrashCount: "Vas a mover {{count}} {{label}} a la papelera",
+    backToDashboard: "Volver al inicio",
+    changesNotSaved: "Tus cambios no se guardaron. Si salís ahora, se pierden.",
+    currentlyEditing:
+      "está editando este documento. Si tomás el control, no va a poder seguir editando y podría perder los cambios sin guardar.",
+    dashboard: "Inicio",
+    documentOutOfDate: "Otra persona actualizó este documento hace poco. Lo que ves está desactualizado.",
+    enterAValue: "Escribí un valor",
+    moveConfirm: "Vas a mover {{count}} {{label}} a <1>{{destination}}</1>. ¿Seguís?",
+    noResults:
+      "No se encontraron {{label}}. Puede que todavía no existan o que no coincidan con los filtros aplicados.",
+    noResultsDescription: "O no hay ninguno, o ninguno coincide con los filtros que pusiste.",
+    sorryNotFound: "No hay nada que coincida con lo que buscaste.",
+    unsavedChanges: "Tenés cambios sin guardar. Guardalos o descartalos antes de seguir.",
+    unsavedChangesDuplicate: "Tenés cambios sin guardar. ¿Querés seguir con la copia?",
+    welcome: "Te damos la bienvenida",
+  },
+  upload: {
+    cropToolDescription:
+      "Arrastrá las esquinas del área elegida, dibujá un área nueva o cambiá los valores de abajo.",
+    dragAndDrop: "Arrastrá y soltá un archivo",
+    dragAndDropHere: "o arrastrá un archivo acá",
+    focalPointDescription:
+      "Arrastrá el punto focal sobre la vista previa o cambiá los valores de abajo.",
+    selectCollectionToBrowse: "Elegí una colección para explorar",
+    selectFile: "Elegí un archivo",
+  },
+  validation: {
+    emailAddress: "Escribí un correo electrónico válido.",
+    enterNumber: "Escribí un número válido.",
+    username:
+      "Escribí un nombre de usuario válido. Puede tener letras, números, guiones, puntos y guiones bajos.",
+  },
+  /** Los textos propios de los componentes del panel de Axs. */
+  axs: {
+    /** La palabra de la marca, en minúscula como en la maqueta: la dibuja `Logo`. */
+    marca: "axs",
+    /** La letra del ícono chico de la marca: la dibuja `Icono`. */
+    inicial: "a",
+    /** La pantalla donde se elige la contraseña nueva después de entrar con una provisoria. */
+    claveNueva: {
+      titulo: "Elegí tu contraseña nueva",
+      descripcion: "Entraste con una contraseña provisoria. Para seguir, elegí una que solo sepas vos.",
+      campo: "Contraseña nueva",
+      /** `{{largo}}` es el largo mínimo que exige el servidor. */
+      requisitoLargo: "Al menos {{largo}} caracteres",
+      requisitoDistinta: "Distinta de la provisoria",
+      /** Lo lee un lector de pantalla junto al requisito que ya se cumple. */
+      cumplido: "cumplido",
+      guardar: "Guardar y entrar",
+      guardando: "Guardando...",
+      salir: "Salir",
+      aviso: "Contraseña nueva guardada.",
+      errorDeRed: "No se pudo guardar la contraseña. Revisá tu conexión y volvé a intentarlo.",
+    },
+    /** La biblioteca de fotos y videos del espacio de una clienta (`/fotos-y-videos`). */
+    biblioteca: {
+      titulo: "Fotos y videos",
+      descripcion: "Todo lo que podés usar en el sitio. Cada archivo dice dónde está en uso.",
+      /** Para quien no ve el sitio: no puede saber dónde se usa cada archivo. */
+      descripcionSinUsos: "Todo lo que podés usar en el sitio.",
+      filtroEtiqueta: "Mostrar",
+      filtroTodo: "Todo",
+      filtroFotos: "Fotos",
+      filtroVideos: "Videos",
+      zonaTitulo: "Arrastrá fotos o videos acá",
+      zonaTituloSoloFotos: "Arrastrá fotos acá",
+      zonaTituloSoloVideos: "Arrastrá videos acá",
+      zonaDescripcion: "Fotos JPG, PNG, WebP o AVIF. Videos MP4. Hasta 10 MB cada uno.",
+      zonaDescripcionSoloFotos: "Fotos JPG, PNG, WebP o AVIF. Hasta 10 MB cada una.",
+      zonaDescripcionSoloVideos: "Videos MP4. Hasta 10 MB cada uno.",
+      elegirArchivos: "Elegir archivos",
+      mezcla: "Subí las fotos y los videos por separado.",
+      ningunaFotoNiVideo: "Solo se pueden subir fotos y videos.",
+      sinPermisoParaFotos: "No tenés permiso para subir fotos.",
+      sinPermisoParaVideos: "No tenés permiso para subir videos.",
+      foto: "Foto",
+      video: "Video",
+      /** `{{secciones}}` son las secciones del sitio que lo usan, unidas con comas y «y». */
+      enUso: "en uso en {{secciones}}",
+      sinUsar: "sin usar",
+      listaEtiqueta: "Archivos",
+      vacio: "Todavía no hay archivos acá. Arrastrá fotos o videos para empezar.",
+      vacioSinSubida: "Todavía no hay archivos acá.",
+      sinFotos: "Todavía no hay fotos.",
+      sinVideos: "Todavía no hay videos.",
+      unirY: " y ",
+    },
+    /** El equipo del espacio de una clienta (`/equipo`). */
+    equipo: {
+      /** Para una persona de la clienta, en su propio espacio. */
+      tituloPropio: "Mi equipo",
+      /** Para alguien de Axs que está en el espacio de una clienta. `{{clienta}}` es su nombre. */
+      tituloDeLaClienta: "Equipo de {{clienta}}",
+      /** El título de la pestaña del navegador, igual para todas las personas. */
+      titulo: "Equipo",
+      descripcion: "Quiénes pueden entrar a este panel y qué puede hacer cada una.",
+      sumar: "Sumar persona",
+      listaEtiqueta: "Personas del equipo",
+      vacio: "Todavía no hay personas en este equipo.",
+    },
+    /** Todas las personas del panel, para quien está en el espacio Axs (`/personas`). */
+    personas: {
+      titulo: "Personas",
+      descripcion: "Todas las personas que entran al panel, de Axs y de cada cliente.",
+      listaEtiqueta: "Todas las personas",
+      vacio: "Todavía no hay personas.",
+      /** De una persona de Axs que ve todas las clientas. */
+      todasLasClientas: "todos los clientes",
+    },
+    /** Lo que dicen las dos listas de personas por cada persona. */
+    persona: {
+      vos: "(vos)",
+    },
+    /**
+     * «Qué puede hacer» y «Clientes» en la ficha de una persona, cuando quien mira no puede leer alguno de esos
+     * perfiles o clientas. `{{cantidad}}` y `{{cosa}}` (perfil, perfiles, clienta, clientas).
+     */
+    relacion: {
+      ocultos: "{{cantidad}} {{cosa}} que no podés ver",
+      /** Une los nombres que se ven con los que no. */
+      y: "y",
+      perfil: { singular: "perfil", plural: "perfiles" },
+      clienta: { singular: "cliente", plural: "clientes" },
+    },
+    /** El bloque «Acceso» de la ficha de una persona: cambiar su contraseña o restablecérsela. */
+    acceso: {
+      titulo: "Acceso",
+      contrasena: "Contraseña",
+      /** En la ficha propia. */
+      propia: "La cambiás cuando quieras.",
+      cambiar: "Cambiar",
+      /** En la ficha de otra persona, para quien puede restablecerla. */
+      deOtra: "Si se la olvidó, le generás una provisoria.",
+      restablecer: "Restablecer",
+      /** `{{fecha}}` es el día y la hora en que deja de servir la provisoria. */
+      pendiente: "Tiene una contraseña provisoria sin estrenar. Vale hasta el {{fecha}}.",
+      vencida: "La contraseña provisoria venció el {{fecha}}. Generá otra para que pueda entrar.",
+      /** `{{nombre}}` es el nombre de la persona (o su correo, si no tiene). */
+      confirmarTitulo: "¿Restablecer la contraseña de {{nombre}}?",
+      confirmarDescripcion:
+        "Se cierra su sesión en todos lados y la contraseña actual deja de servir. Al entrar con la provisoria va a tener que elegir una nueva.",
+      cancelar: "Cancelar",
+      restableciendo: "Restableciendo...",
+      claveTitulo: "Contraseña provisoria de {{nombre}}",
+      /** `{{horas}}` es «1 hora» o «24 horas». */
+      claveDescripcion: "Pasásela vos, por ejemplo por WhatsApp. No se vuelve a mostrar y vence en {{horas}}.",
+      unaHora: "1 hora",
+      variasHoras: "{{horas}} horas",
+      copiar: "Copiar contraseña",
+      copiada: "Copiada",
+      noSeCopio: "No se pudo copiar. Seleccionala y copiala a mano.",
+      listo: "Listo",
+      errorDeRed: "No se pudo restablecer la contraseña. Revisá tu conexión y volvé a intentarlo.",
+    },
+    /** El editor de permisos de un perfil: una tabla de casillas, módulos en filas y acciones en columnas. */
+    permisos: {
+      titulo: "Qué puede hacer",
+      /** El encabezado de la primera columna, la de los módulos. */
+      modulo: "Módulo",
+      aviso:
+        "Los permisos con candado son reservados: solo el Dueño de Axs los reparte. Al marcar una acción se marca sola la de ver.",
+      /** Lo lee un lector de pantalla en cada casilla reservada que quien mira no puede repartir. */
+      soloElDueno: "Este permiso es reservado: solo el Dueño de Axs lo reparte.",
+      /** El sufijo del nombre accesible de una casilla reservada: "Crear: Perfiles (reservado)". */
+      reservado: "reservado",
+      /** En un perfil que se está creando, antes de elegir su tipo. */
+      sinTipo: "Elegí primero el tipo de perfil para ver sus permisos.",
+      /** En un perfil con permisos reservados, para quien no es el Dueño de Axs: el servidor no le deja cambiarlo. */
+      bloqueadoPorReservados: "Este perfil tiene permisos reservados: solo el Dueño de Axs lo puede cambiar.",
+      /** En un perfil protegido: tiene todo lo de su tipo y no se edita. */
+      protegido: "Este perfil está protegido: tiene todos los permisos de su tipo y no se edita.",
+      /** El nombre de la tabla para quien la recorre con un lector de pantalla. */
+      tablaEtiqueta: "Permisos del perfil",
+    },
+    /** Las clientas de Axs (`/clientas`). */
+    clientas: {
+      titulo: "Clientes",
+      nueva: "Nuevo cliente",
+      listaEtiqueta: "Clientes de Axs",
+      vacio: "Todavía no hay clientes.",
+      activa: "Activa",
+      enPausa: "En pausa",
+      sinDominio: "Sin dominio",
+      /** `{{clienta}}` es su nombre: lo lee un lector de pantalla en el botón de la fila. */
+      entrar: "Entrar al espacio de {{clienta}}",
+      errorAlElegir: "No se pudo entrar al espacio. Revisá tu conexión y volvé a intentarlo.",
+    },
+    /** El inicio de Axs: las clientas y los últimos cambios de acceso. */
+    inicio: {
+      /** `{{nombre}}` es el nombre de la persona (o su correo, si no tiene). */
+      saludo: "Hola, {{nombre}}",
+      clientas: "Clientes",
+      cambios: "Últimos cambios de acceso",
+      sinCambios: "Todavía no hay cambios de acceso.",
+      verRegistro: "Ver todo el registro",
+    },
+    /** El resumen de la clienta: su sitio y lo que puede hacer. Cada texto de la persona de la clienta tiene su versión para Axs. */
+    resumen: {
+      /** `{{clienta}}` es el nombre de la clienta. */
+      saludo: "Hola, {{clienta}}",
+      /** Bajo el nombre de la clienta, para alguien de Axs que está en su espacio. */
+      avisoDeAxs: "Estás en el espacio de este cliente. Lo que cambies acá lo ve en su sitio.",
+      funcionando: "Tu sitio está funcionando",
+      enPausa: "Tu sitio está en pausa",
+      funcionandoDeAxs: "El sitio está funcionando",
+      enPausaDeAxs: "El sitio está en pausa",
+      /** `{{cuando}}` es «Hoy, 15:39» o «12 de diciembre, 10:05». */
+      ultimaEdicion: "Última edición: {{cuando}}",
+      editar: "Editar mi sitio",
+      editarDeAxs: "Editar el sitio",
+      verSitio: "Ver sitio",
+      queHacer: "¿Qué querés hacer?",
+      subirFotos: "Subir fotos",
+      subirFotosDetalle: "Quedan en tu biblioteca para usarlas cuando quieras",
+      subirFotosDetalleDeAxs: "Quedan en la biblioteca de este cliente",
+    },
+    /** El menú lateral propio (reemplaza al `Nav` de Payload), con el selector de espacio y el buscador. */
+    menu: {
+      /** El nombre de la navegación del panel, para un lector de pantalla. */
+      etiqueta: "Panel",
+      /** Bajo el nombre del espacio: el de Axs y el de una clienta. */
+      plataforma: "Plataforma",
+      sitioAMedida: "Sitio a medida",
+      /** El botón del espacio, para un lector de pantalla. `{{espacio}}` es el nombre del actual. */
+      espacioActual: "Cambiar de espacio. Estás en {{espacio}}",
+      cambiarDeEspacio: "Cambiar de espacio",
+      opcionAxs: "Axs, plataforma",
+      clientas: "Clientes",
+      nuevaClienta: "Nuevo cliente",
+      errorAlCambiar: "No se pudo cambiar de espacio. Revisá tu conexión y volvé a intentarlo.",
+      achicar: "Achicar el menú",
+      mostrar: "Mostrar el menú",
+      buscar: "Buscar",
+      atajoMac: "⌘K",
+      atajoOtros: "Ctrl K",
+      buscadorEtiqueta: "Buscar en el panel",
+      buscadorCampo: "¿Qué querés hacer?",
+      buscadorResultados: "Resultados",
+      sinResultados: "No hay resultados.",
+      cerrar: "esc",
+      /** Lo lee un lector de pantalla junto a «Ver el sitio». */
+      otraPestana: "(se abre en otra pestaña)",
+      /** Para alguien de Axs en el espacio de una clienta. `{{clienta}}` es su nombre. */
+      estasEn: "Estás en el espacio de {{clienta}}",
+      salirDelEspacio: "Salir",
+      salirDelEspacioEtiqueta: "Salir del espacio de {{clienta}} y volver a Axs",
+      cuenta: "Tu cuenta: {{nombre}}",
+      miCuenta: "Mi cuenta",
+      cambiarClave: "Cambiar contraseña",
+      salir: "Salir",
+    },
+    /** La vista que reemplaza a `unauthorized` de Payload. */
+    sinAcceso: {
+      titulo: "No tenés acceso a esta parte del panel.",
+      salir: "Salir",
+    },
+  },
+};

@@ -38,7 +38,7 @@ import { pedir } from "../soporte/http";
  */
 
 const CLAVE_NUEVA = "clave-nueva-de-personas-2026";
-const MENSAJE_SIN_CLIENTAS = "Hay que asignarle al menos una clienta.";
+const MENSAJE_SIN_CLIENTAS = "Hay que asignarle al menos un cliente.";
 
 let payload: Payload;
 let secuencia = 0;

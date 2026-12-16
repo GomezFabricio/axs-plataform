@@ -135,6 +135,28 @@ describe("reglas de aislamiento de las colecciones", () => {
     expect([...CON_AUTENTICACION].sort()).toEqual(conAutenticacion.sort());
   });
 
+  it("cada colección con datos de una clienta, salvo clientas, filtra el panel por el espacio", async () => {
+    // El filtro es presentación (DP14): no protege nada, pero sin él la lista de una colección
+    // nueva mostraría, en el espacio de una clienta, los datos de todas las que la persona ve.
+    const sanitizada = await config;
+    for (const slug of CON_DATOS_DE_CLIENTA.filter((slug) => slug !== "clientas")) {
+      const coleccion = sanitizada.collections.find((registrada) => registrada.slug === slug);
+      expect(coleccion?.admin.baseFilter, `el baseFilter de ${slug}`).toBeTypeOf("function");
+    }
+  });
+
+  it("cada colección filtrada por el espacio no edita ni borra en lote", async () => {
+    // Las acciones en lote del panel arman su `where` sin el `baseFilter`: con "seleccionar todo"
+    // actuarían sobre todas las clientas que la persona ve, no sobre las del espacio (D14). Payload
+    // las apaga en la lista y también en el servidor, para todo pedido sin `overrideAccess`.
+    const sanitizada = await config;
+    for (const slug of CON_DATOS_DE_CLIENTA.filter((slug) => slug !== "clientas")) {
+      const coleccion = sanitizada.collections.find((registrada) => registrada.slug === slug);
+      expect(coleccion?.disableBulkEdit, `disableBulkEdit de ${slug}`).toBe(true);
+      expect(coleccion?.disableBulkDelete, `disableBulkDelete de ${slug}`).toBe(true);
+    }
+  });
+
   for (const slug of CON_DATOS_DE_CLIENTA) {
     const acciones = CON_AUTENTICACION.includes(slug) ? [...ACCIONES, ...ACCIONES_DE_AUTENTICACION] : ACCIONES;
     for (const accion of acciones) {

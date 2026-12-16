@@ -906,7 +906,7 @@ describe("aislamiento del contenido del sitio", () => {
         name: "ValidationError",
         data: {
           errors: [
-            expect.objectContaining({ path: `reels.reels.0.${campo}`, message: "This field is required." }),
+            expect.objectContaining({ path: `reels.reels.0.${campo}`, message: "Este campo es obligatorio." }),
           ],
         },
       });

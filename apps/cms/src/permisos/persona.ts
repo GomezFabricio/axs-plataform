@@ -168,13 +168,62 @@ export function personaDesdeUsuarioPoblado(usuario: unknown): Persona | null {
   return armar(lectura, lectura.poblados);
 }
 
-/** La persona de cada petición se resuelve una vez, y otra vez solo si `req.user` pasa a ser otro objeto. */
-const PERSONAS_POR_PETICION = new WeakMap<PayloadRequest, { usuario: unknown; persona: Promise<Persona | null> }>();
+/**
+ * Si el usuario tiene puesta la marca de elegir una contraseña nueva, leída de la base y nunca del
+ * objeto: quien llama a la API local puede pasar un `user` viejo o armado a mano. La columna admite
+ * NULL; solo `true` es la marca. Sin usuario, con el actor de sistema o sin fila, no hay marca.
+ */
+async function leerLaMarca(req: PayloadRequest, usuario: unknown): Promise<boolean> {
+  if (!esRegistro(usuario) || esActorDeSistema(usuario)) return false;
+  const { id } = usuario;
+  if (typeof id !== "number") return false;
+  const fila = await req.payload.db.findOne<{ id: number; debeCambiarClave?: unknown }>({
+    collection: "usuarios",
+    where: { id: { equals: id } },
+    select: { debeCambiarClave: true },
+    req,
+  });
+  return fila?.debeCambiarClave === true;
+}
 
-export function resolverPersona(req: PayloadRequest): Promise<Persona | null> {
+/**
+ * Lo que se resuelve de cada petición: la marca y, si no la tiene, la persona. La persona se arma
+ * recién cuando alguien la pide: renovar la sesión pide solo la marca, y una persona que nadie espera
+ * dejaría sin atender el rechazo de una lectura fallida.
+ */
+interface Resolucion {
+  usuario: unknown;
+  marca: Promise<boolean>;
+  persona?: Promise<Persona | null>;
+}
+
+/** Cada petición se resuelve una vez, y otra vez solo si `req.user` pasa a ser otro objeto. */
+const PERSONAS_POR_PETICION = new WeakMap<PayloadRequest, Resolucion>();
+
+function resolver(req: PayloadRequest): Resolucion {
   const guardada = PERSONAS_POR_PETICION.get(req);
-  if (guardada && guardada.usuario === req.user) return guardada.persona;
-  const persona = personaDe(req, req.user);
-  PERSONAS_POR_PETICION.set(req, { usuario: req.user, persona });
-  return persona;
+  if (guardada && guardada.usuario === req.user) return guardada;
+  const usuario: unknown = req.user;
+  const resolucion: Resolucion = { usuario, marca: leerLaMarca(req, usuario) };
+  PERSONAS_POR_PETICION.set(req, resolucion);
+  return resolucion;
+}
+
+/**
+ * Si quien hace la petición tiene que elegir su contraseña nueva antes de cualquier otra cosa. Es el
+ * único lector de la marca para decidir el acceso de una petición: `resolverPersona`, el acceso al
+ * panel y renovar la sesión la leen de acá.
+ */
+export async function debeCambiarSuClave(req: PayloadRequest): Promise<boolean> {
+  return resolver(req).marca;
+}
+
+/**
+ * La persona que hace la petición. Con la marca de elegir una contraseña nueva no hay persona: toda
+ * regla del motor niega, como para quien no tiene sesión.
+ */
+export function resolverPersona(req: PayloadRequest): Promise<Persona | null> {
+  const resolucion = resolver(req);
+  resolucion.persona ??= resolucion.marca.then((marcada) => (marcada ? null : personaDe(req, resolucion.usuario)));
+  return resolucion.persona;
 }

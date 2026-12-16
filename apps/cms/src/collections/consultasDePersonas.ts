@@ -52,8 +52,8 @@ export function errorDeCampo(req: PayloadRequest, campo: string, mensaje: string
 
 function mensajeDelTope(nombre: string, maximo: number): string {
   return maximo === 1
-    ? `La clienta ${nombre} ya tiene la persona que incluye su plan.`
-    : `La clienta ${nombre} ya tiene las ${maximo} personas que incluye su plan.`;
+    ? `El cliente ${nombre} ya tiene la persona que incluye su plan.`
+    : `El cliente ${nombre} ya tiene las ${maximo} personas que incluye su plan.`;
 }
 
 /**

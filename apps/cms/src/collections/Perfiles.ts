@@ -38,7 +38,8 @@ const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
  *   (tests/integracion/perfiles.test.ts): la regla de acceso y el hook.
  *
  * `permisos` es un `select` con `hasMany`: en Postgres eso es un tipo enumerado, así que la base
- * solo admite las claves del catálogo (DP3). Quitar una clave del código viene con una migración
+ * solo admite las claves del catálogo (DP3). En el panel se edita como una tabla de casillas
+ * (`CampoPermisos`), sin cambiar lo que guarda. Quitar una clave del código viene con una migración
  * que borra antes las filas que la guardan.
  */
 export const Perfiles: CollectionConfig = {
@@ -90,7 +91,7 @@ export const Perfiles: CollectionConfig = {
       required: true,
       options: [
         { label: "Axs", value: "axs" },
-        { label: "Clienta", value: "clienta" },
+        { label: "Cliente", value: "clienta" },
       ],
       // Se elige al crear y no cambia después (DP7).
       access: { update: () => false },
@@ -106,6 +107,9 @@ export const Perfiles: CollectionConfig = {
         value: clave,
         label: CATALOGO.permisos.get(clave)?.etiqueta ?? clave,
       })),
+      // La tabla de casillas del panel reemplaza al select múltiple (`CampoPermisos`). Es presentación:
+      // el campo guarda la misma lista de claves y los hooks de arriba juzgan igual.
+      admin: { components: { Field: "/src/panel/campos/CampoPermisos#CampoPermisos" } },
     },
     {
       name: "protegido",

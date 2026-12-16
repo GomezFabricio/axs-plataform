@@ -104,7 +104,7 @@ export const soloPermisosDelTipo: CollectionBeforeChangeHook = ({ data, original
     {
       errors: [
         {
-          message: `Un perfil de tipo clienta solo puede tener permisos de nivel clienta: ${deMas.join(", ")}.`,
+          message: `Un perfil de tipo cliente solo puede tener permisos de nivel cliente: ${deMas.join(", ")}.`,
           path: "permisos",
         },
       ],

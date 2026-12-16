@@ -1,5 +1,14 @@
 import type { CollectionConfig, FieldAccess, FilterOptions } from "payload";
 import { relationship } from "payload/shared";
+import { elegirClaveNueva, restablecerClave } from "../claves/endpoints";
+import {
+  accesoAlPanel,
+  protegerCamposDeClave,
+  rechazarProvisoriaVencida,
+  soloElegirLaClaveNueva,
+  soltarLaProvisoriaAlCambiarLaClave,
+} from "../claves/reglasDeClaves";
+import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { clientasDelAlcance, ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 import {
   administrarSoloAQuienCabe,
@@ -66,6 +75,17 @@ const QUIEN_ASIGNA_PERFILES: { create: FieldAccess; update: FieldAccess } = {
 };
 
 /**
+ * Los campos de la contraseña provisoria (`CAMPOS_DE_CLAVE_PROVISORIA`) los escribe solo el código:
+ * ninguna petición los crea ni los cambia. Es la primera barrera, por HTTP; el acceso de campo no
+ * corre con `overrideAccess: true`, así que no alcanza a la API local: la segunda es el hook
+ * `protegerCamposDeClave`, que exime solo al actor de sistema.
+ */
+const SOLO_EL_CODIGO: { create: FieldAccess; update: FieldAccess } = {
+  create: () => false,
+  update: () => false,
+};
+
+/**
  * Las opciones de `perfiles`: los del tipo de la persona (sección 5). Es una regla del dato, así
  * que vale para todos. Sin un tipo que se pueda leer, ninguna.
  */
@@ -85,18 +105,32 @@ const perfilesDelTipo: FilterOptions = ({ data }) => {
  */
 const existenLosIds = { filterOptions: () => true, overrideAccess: true } as const;
 
+/** Los campos de relación de la ficha: el de Payload, o un texto cuando quien mira no puede leer alguno. */
+const RELACION_LEGIBLE = "/src/panel/campos/RelacionLegible#RelacionLegible";
+
 export const Usuarios: CollectionConfig = {
   slug: "usuarios",
   // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
   // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
   // las clientas (lo fija reglas-de-aislamiento.test.ts).
   lockDocuments: false,
+  labels: { singular: "Persona", plural: "Personas" },
+  // Sin edición ni borrado en lote (D14 del panel por espacios): las acciones en lote del panel arman
+  // su `where` sin el filtro del espacio y actuarían sobre todas las clientas que la persona ve.
+  // Payload las apaga en la lista y responde 403 a todo lote sin `overrideAccess`. Editar y borrar
+  // por id sigue igual, y la subida en lote es una creación por archivo.
+  disableBulkEdit: true,
+  disableBulkDelete: true,
   auth: true,
   admin: {
     useAsTitle: "email",
     hidden: ocultarSinPermiso("personas.ver"),
+    // El Equipo del espacio de una clienta (DP14). Solo presentación: lo que se ve lo decide `read`.
+    baseFilter: filtroDelEspacio("clientas"),
   },
   access: {
+    // Entra al panel quien tiene sesión y no tiene que elegir antes su contraseña nueva.
+    admin: accesoAlPanel,
     read: regla("personas.ver", { campoClienta: "clientas", incluirPropio: true, campoTipo: "tipo" }),
     // Primera barrera del alta; la segunda es el hook `defenderElAlta`.
     create: regla("personas.crear"),
@@ -104,15 +138,30 @@ export const Usuarios: CollectionConfig = {
     delete: regla("personas.borrar", { campoClienta: "clientas", campoTipo: "tipo" }),
     unlock: regla("personas.editar", { campoClienta: "clientas", campoTipo: "tipo" }),
   },
+  // Restablecer la contraseña con una provisoria y elegir la nueva después (DP5 del plan).
+  endpoints: [restablecerClave, elegirClaveNueva],
   hooks: {
+    // Con la provisoria vencida no se entra; Payload revoca la sesión que acababa de abrir.
+    beforeLogin: [rechazarProvisoriaVencida],
     // `reconocerPedidoDeRecuperarLaClave` va última y así se queda: le devuelve a Payload los
     // argumentos con la petición derivada que lleva la marca, y Payload le pasa a cada hook
     // `req: args.req` de los argumentos originales
     // (collections/operations/utilities/buildBeforeOperation.js:11-18). Un hook después de ella
     // vería en `req` la petición de quien llamó y la derivada solo en `args.req`. Lo fija un test
-    // de tests/integracion/personas.test.ts.
-    beforeOperation: [desbloquearSoloAQuienCabe, prepararLaOperacion, abrirElRegistro, reconocerPedidoDeRecuperarLaClave],
+    // de tests/integracion/personas.test.ts. `soloElegirLaClaveNueva` va primero: con la marca de
+    // elegir la contraseña nueva, renovar la sesión se rechaza antes de preparar nada.
+    beforeOperation: [
+      soloElegirLaClaveNueva,
+      desbloquearSoloAQuienCabe,
+      prepararLaOperacion,
+      abrirElRegistro,
+      reconocerPedidoDeRecuperarLaClave,
+    ],
     beforeChange: [
+      // Los campos de la contraseña provisoria los cambia solo el sistema, por cualquier camino.
+      protegerCamposDeClave,
+      // Una contraseña que cambia otra persona reemplaza a la provisoria: le saca la marca.
+      soltarLaProvisoriaAlCambiarLaClave,
       defenderElAlta,
       administrarSoloAQuienCabe,
       // Primero quién puede (403), después si el dato puede quedar así (400), como en la tarea 5.
@@ -137,12 +186,19 @@ export const Usuarios: CollectionConfig = {
   },
   fields: [
     {
+      // Opcional: donde el panel muestra a una persona usa `nombreVisible`, que cae en el correo.
+      name: "nombre",
+      label: "Nombre",
+      type: "text",
+    },
+    {
       // No cambia después del alta (DP7).
       name: "tipo",
+      label: "Tipo",
       type: "select",
       options: [
         { label: "Axs", value: "axs" },
-        { label: "Clienta", value: "clienta" },
+        { label: "Cliente", value: "clienta" },
       ],
       required: true,
       defaultValue: "clienta",
@@ -150,6 +206,7 @@ export const Usuarios: CollectionConfig = {
     },
     {
       name: "perfiles",
+      label: "Qué puede hacer",
       type: "relationship",
       relationTo: "perfiles",
       hasMany: true,
@@ -161,31 +218,77 @@ export const Usuarios: CollectionConfig = {
       filterOptions: perfilesDelTipo,
       validate: (valor, opciones) => relationship(valor, { ...opciones, ...existenLosIds }),
       access: QUIEN_ASIGNA_PERFILES,
+      // Sin «Sin título - ID: n» para quien no puede leer alguno de los perfiles (es solo presentación).
+      admin: { components: { Field: RELACION_LEGIBLE } },
     },
     {
       name: "alcance",
+      label: "Alcance",
       type: "select",
+      admin: {
+        description:
+          "Sobre qué clientes trabaja esta persona. Una persona de un cliente solo trabaja sobre el suyo.",
+      },
       options: [
-        { label: "Todas las clientas", value: "todas" },
-        { label: "Las clientas asignadas", value: "asignadas" },
+        { label: "Todos los clientes", value: "todas" },
+        { label: "Los clientes asignados", value: "asignadas" },
       ],
+      // Quien es de un cliente no puede tener alcance «todas» (lo rechaza `validarCombinacion`): el
+      // formulario no lo ofrece. Payload evalúa esto también al validar, pero los hooks de la
+      // colección corren antes y dan el mensaje claro. Sin un tipo conocido ofrece las dos.
+      filterOptions: ({ data, options }) =>
+        (data as { tipo?: unknown } | undefined)?.tipo === "clienta"
+          ? options.filter((opcion) => typeof opcion === "string" || opcion.value !== "todas")
+          : options,
       required: true,
       defaultValue: "asignadas",
       access: AL_CREAR_Y_AL_EDITAR,
     },
     {
       name: "clientas",
+      label: "Clientes",
       type: "relationship",
       relationTo: "clientas",
       hasMany: true,
       admin: {
         condition: (data) => (data as { alcance?: unknown } | undefined)?.alcance === "asignadas",
+        components: { Field: RELACION_LEGIBLE },
       },
       // Como en `perfiles`: el panel ofrece las del alcance de quien edita, y lo que se acepta lo
       // deciden los hooks (`repartirSoloLoQueCabe`: nadie da una clienta que no tiene).
       filterOptions: clientasDelAlcance,
       validate: (valor, opciones) => relationship(valor, { ...opciones, ...existenLosIds }),
       access: AL_CREAR_Y_AL_EDITAR,
+    },
+    {
+      // La persona tiene que elegir una contraseña nueva antes de hacer cualquier otra cosa.
+      name: "debeCambiarClave",
+      type: "checkbox",
+      defaultValue: false,
+      admin: { hidden: true },
+      access: SOLO_EL_CODIGO,
+    },
+    {
+      // Desde cuándo la contraseña provisoria deja de servir.
+      name: "vencimientoDeClaveProvisoria",
+      type: "date",
+      admin: { hidden: true },
+      access: SOLO_EL_CODIGO,
+    },
+    {
+      // HMAC de la provisoria, para comprobar que la nueva sea distinta. `hidden` la saca de toda
+      // respuesta de la API y del panel.
+      name: "huellaDeClaveProvisoria",
+      type: "text",
+      hidden: true,
+      access: SOLO_EL_CODIGO,
+    },
+    {
+      // El bloque «Acceso» de la ficha: cambiar la contraseña propia o restablecer la de otra persona
+      // (tarea 16). Es presentación: no guarda nada, y quien decide el restablecimiento es el endpoint.
+      name: "acceso",
+      type: "ui",
+      admin: { components: { Field: "/src/panel/campos/AccesoDeLaPersona#AccesoDeLaPersona" } },
     },
   ],
 };
