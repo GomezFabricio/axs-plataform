@@ -265,3 +265,15 @@ auditoría no reporta nada sobre ellos.
   desarrollar. Ya pasaba antes. La alternativa es generarlos en el CI y dejar de versionarlos.
 - **No hay regla para retirar una versión forzada.** Hoy la lista solo crece. Se revisa en la
   revisión quincenal.
+
+## D19 — Aviso nuevo de `semver` (2026-12-15)
+
+- **Qué pasó:** el 2026-12-15 se publicó GHSA-rfgr-cjwv-66j6 (expresión regular lenta en
+  `semver`, moderado) y el job `auditoria` empezó a fallar en todos los PR, como prevé D11.
+- **Por dónde entra:** dos copias arrastradas por `eslint-config-next`, solo en desarrollo:
+  `semver` 7 por `is-bun-module` y `semver` 6 por `node-exports-info`.
+- **Qué se hizo:** los parches, 7.8.6 y 6.3.2, se publicaron el 2026-11-02, así que ya cumplen
+  las dos semanas de D17 y se instalan, no se ignoran. Se forzaron con dos entradas en
+  `pnpm.overrides`, como los demás forzados de este expediente.
+- **Por qué no `pnpm update`:** `pnpm update -r --depth Infinity semver` también movía `tslib`,
+  `postcss`, `lib0` y otras dependencias arrastradas. El forzado toca solo `semver`.
