@@ -1,8 +1,11 @@
 # CI de la plataforma Axs.
 #
 # Dos jobs independientes:
-#   - verificacion: typecheck, lint, tests y build del CMS. Bloquea el PR.
-#   - auditoria: pnpm audit. Informa pero no bloquea (ver el comentario del job).
+#   - verificacion: typecheck, lint, tests y build del CMS.
+#   - auditoria: pnpm audit (ver el comentario del job).
+#
+# Un job que falla solo impide fusionar el PR si está marcado como requerido en la protección de
+# ramas del repositorio: hay que marcar los dos (verificacion y auditoria).
 #
 # El build del sitio de Sabrina queda afuera a propósito (D8 del expediente
 # docs/auditoria/cambios/2026-11-test-cms-suite): pide el contenido a un CMS en marcha y eso
@@ -91,14 +94,13 @@ jobs:
           DATABASE_URI: postgres://axs:axsdev@localhost:5432/axs_cms
 
   auditoria:
-    # Hoy `pnpm audit` falla: reporta vulnerabilidades en next y payload que ya estaban antes
-    # de este workflow (D13 del expediente 2026-11-test-cms-suite). Actualizarlas es un cambio
-    # aparte (chore: actualizar dependencias). Hasta que ese cambio entre, el job informa y no
-    # bloquea (continue-on-error); cuando entre, se quita continue-on-error y pasa a bloquear.
-    name: Auditoría de dependencias (informativa)
+    # La auditoría bloquea: si `pnpm audit` encuentra un aviso nuevo, el job falla. Los avisos
+    # aceptados están declarados por identificador en `pnpm.auditConfig.ignoreGhsas` del
+    # package.json de la raíz (D3 y D11 del expediente 2026-11-chore-actualizar-dependencias). Sigue
+    # separado de la verificación para que un aviso nuevo no tape el resultado de los tests.
+    name: Auditoría de dependencias
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
 
     steps:
       - name: Checkout

@@ -38,3 +38,33 @@ sharp                         0.35.2
 - Al actualizar Payload en el futuro, revisar si el peer de `graphql` cambio (puede pasar a `^17.x`). Si cambia, actualizar el pin.
 - `pnpm audit` debe correr en CI. Revisar al actualizar `@payloadcms/ui` en versiones futuras.
 - Al incorporar un nuevo sitio al monorepo, pinear `next@16.2.9` y `react@19.2.7` para que coincidan con el CMS y evitar duplicados en el store de pnpm.
+
+## Actualización 2026-11-25
+
+Los pines de abajo reemplazan a los de la decisión original y a la línea sobre `next@16.2.9` de "Consecuencias". Las secciones originales no se modificaron.
+
+Las versiones de arriba son las de la decisión original. Con la actualización de dependencias
+(`docs/auditoria/cambios/2026-11-chore-actualizar-dependencias`) los pines vigentes son:
+
+```
+payload                       3.93.0
+@payloadcms/next              3.93.0
+@payloadcms/db-postgres       3.93.0
+@payloadcms/richtext-lexical  3.93.0
+@payloadcms/ui                3.93.0
+next                          16.4.6    (CMS y sitio)
+sharp                         0.35.5
+graphql                       16.14.2   (sin cambios)
+react / react-dom             19.2.7    (sin cambios)
+```
+
+Regla nueva: Payload 3.93.0 exige `next >=16.3.3 <17`, así que Payload y Next se actualizan
+juntos. No se sube uno sin comprobar el rango de peers del otro. El criterio de `graphql` sigue
+igual: la 16.x hasta que Payload declare la 17.
+
+## Actualización 2026-12-13
+
+El motivo original para tener `@payloadcms/ui` como dependencia directa ya no vale: el archivo
+de diseño del panel dejó de importar `@payloadcms/ui/scss/app.scss` y ahora carga
+`@payloadcms/next/css`, que es lo que trae la plantilla oficial de Payload. La dependencia
+directa se mantiene, porque la van a usar los componentes propios del panel.

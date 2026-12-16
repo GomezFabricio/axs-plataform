@@ -6,7 +6,11 @@ import { handleServerFunctions, RootLayout } from "@payloadcms/next/layouts";
 import { importMap } from "./admin/importMap.js";
 import type { ServerFunctionClient } from "payload";
 import React from "react";
-import "@payloadcms/ui/scss/app.scss";
+// Hoja de estilos completa del panel, igual que en la plantilla oficial de Payload 3.93.0
+// (templates/blank). Reemplaza a `@payloadcms/ui/scss/app.scss`, que traía solo la base (variables,
+// colores, avisos) y dejaba el panel sin diseño. Comprobado en el navegador con un build de
+// producción: ver docs/auditoria/cambios/2026-11-chore-actualizar-dependencias (D14).
+import "@payloadcms/next/css";
 
 type Args = {
   children: React.ReactNode;

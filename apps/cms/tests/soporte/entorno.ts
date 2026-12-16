@@ -75,6 +75,10 @@ export async function borrarBase(nombreBase: string): Promise<void> {
  * cierra los clientes libres pero no se espera: queda colgado para siempre, porque el adaptador
  * toma un cliente al conectar y nunca lo libera. Ese último se corta desde el servidor con
  * `cortarConexiones`, que termina todas las conexiones a esa base, de forma deliberada.
+ *
+ * Vuelto a comprobar en Payload 3.93.0: tras `destroy()` el pool sigue con su conexión tomada
+ * (una conexión en `pg_stat_activity`) y `pool.end()` no se resuelve ni en 5 segundos. Mientras
+ * eso siga igual, el corte hace falta; si una versión nueva lo arregla, `destroy()` alcanza.
  */
 export async function cerrarPayload(payload: Payload): Promise<void> {
   const nombreBase = new URL(payload.db.poolOptions.connectionString ?? "").pathname.slice(1);
