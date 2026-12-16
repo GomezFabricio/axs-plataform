@@ -3,11 +3,14 @@ import path from "path";
 import { APIError } from "payload";
 import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
 import { validateMimeType } from "payload/shared";
+import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
-  asignarClientaDeLaEditora,
+  asignarClientaDelArchivo,
   campoClientaDelArchivo,
   impedirBorrarArchivoEnUso,
+  rechazarClientaFueraDelAlcance,
+  rechazarTextoVacioAlReemplazar,
 } from "./archivosDeClienta";
 
 /**
@@ -54,6 +57,10 @@ const rechazarReemplazoConTipoNoPermitido: CollectionBeforeOperationHook = ({ op
 
 export const Videos: CollectionConfig = {
   slug: "videos",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
   labels: { singular: "Video", plural: "Videos" },
   upload: {
     staticDir: CARPETA_DE_VIDEOS,
@@ -61,10 +68,15 @@ export const Videos: CollectionConfig = {
   },
   admin: {
     useAsTitle: "nombre",
+    hidden: ocultarSinPermiso("videos.ver"),
   },
-  access: accesoArchivosDeClienta,
+  access: accesoArchivosDeClienta("videos"),
   hooks: {
-    beforeOperation: [rechazarReemplazoConTipoNoPermitido],
+    beforeOperation: [
+      rechazarClientaFueraDelAlcance,
+      rechazarTextoVacioAlReemplazar("nombre", "El nombre no puede quedar vacío."),
+      rechazarReemplazoConTipoNoPermitido,
+    ],
     beforeDelete: [
       // Un video usado en el sitio no se borra. El sitio guarda sus videos en campos `video`.
       impedirBorrarArchivoEnUso(
@@ -72,7 +84,7 @@ export const Videos: CollectionConfig = {
         "Este video está en uso en el sitio. Primero hay que reemplazarlo en el contenido.",
       ),
     ],
-    beforeChange: [asignarClientaDeLaEditora],
+    beforeChange: [asignarClientaDelArchivo],
   },
   fields: [
     {

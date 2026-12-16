@@ -1,14 +1,23 @@
 import { readFileSync } from "node:fs";
+import { sql } from "@payloadcms/db-postgres";
 import { Forbidden, ValidationError, getPayload } from "payload";
-import type { Payload } from "payload";
+import type { Payload, Where } from "payload";
+import pg from "pg";
 import sharp from "sharp";
+import { inject } from "vitest";
 import config from "@payload-config";
-import type { Clienta, Medio, Usuario, Video } from "@/payload-types";
-import { cerrarPayload } from "./entorno";
+import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
+import type { Clienta, Medio, Perfil, Usuario, Video } from "@/payload-types";
+import type { ClavePermiso } from "@/permisos/catalogo";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
+import type { Alcance, TipoDePersona } from "@/permisos/tipos";
+import { borrarBase, cerrarPayload, ejecutarEnServidor, urlDeBase } from "./entorno";
 
 /**
- * Fábricas de datos de test. Es el único archivo de los tests que conoce los roles: los tests
- * piden "una editora de esta clienta" o "un administrador de Axs" y no saben cómo se modela.
+ * Fábricas de datos de test. Es el único archivo de los tests que conoce los roles y los nombres
+ * de los perfiles, y el único que lee o escribe el esquema anterior: los tests piden "una editora
+ * de esta clienta" o "un administrador de Axs" y no saben cómo se modela.
  * Todo se crea con la API local y `overrideAccess: true`, con correos y slugs únicos.
  */
 
@@ -17,12 +26,6 @@ export type UsuarioDeTest = Usuario & { clave: string };
 type TipoImagen = "png" | "jpeg" | "webp" | "avif" | "gif" | "svg";
 
 const CLAVE_DE_TEST = "clave-de-prueba-2026";
-
-/**
- * Quién crea los usuarios. El hook de Usuarios exige que quien crea sea administrador aun con
- * `overrideAccess`, igual que en el panel.
- */
-const ADMINISTRADOR_DEL_SISTEMA = { id: 0, rol: "super_admin", collection: "usuarios" };
 
 const TIPOS_MIME: Record<TipoImagen, string> = {
   png: "image/png",
@@ -77,7 +80,12 @@ export async function cerrarPayloadDeTest(): Promise<void> {
   await cerrarPayload(payload);
 }
 
-export async function crearClienta(datos?: { nombre?: string; slug?: string }): Promise<Clienta> {
+/** Una clienta nueva. Sin `maximoDePersonas`, el valor inicial del parámetro. */
+export async function crearClienta(datos?: {
+  nombre?: string;
+  slug?: string;
+  maximoDePersonas?: number;
+}): Promise<Clienta> {
   const payload = await obtenerPayloadDeTest();
   const n = siguiente();
   return payload.create({
@@ -85,38 +93,268 @@ export async function crearClienta(datos?: { nombre?: string; slug?: string }): 
     data: {
       nombre: datos?.nombre ?? `Clienta de prueba ${n}`,
       slug: datos?.slug ?? `clienta-prueba-${n}`,
+      maximoDePersonas: datos?.maximoDePersonas ?? MAXIMO_DE_PERSONAS_INICIAL,
     },
     overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
   });
 }
 
-async function crearUsuario(datos: Pick<Usuario, "rol" | "clienta">): Promise<UsuarioDeTest> {
+/** Lo que lleva cada persona que crean las fábricas. */
+type DatosDePersona = Pick<Usuario, "tipo" | "alcance"> & {
+  clientas: number[];
+  perfiles: number[];
+};
+
+/**
+ * Las personas las crea el actor de sistema (regla 13): los hooks de `usuarios` corren aun con
+ * `overrideAccess` y solo lo eximen a él.
+ */
+async function crearUsuario(datos: DatosDePersona): Promise<UsuarioDeTest> {
   const payload = await obtenerPayloadDeTest();
   const usuario = await payload.create({
     collection: "usuarios",
     data: { ...datos, email: `usuario-${siguiente()}@prueba.test`, password: CLAVE_DE_TEST },
     overrideAccess: true,
-    user: ADMINISTRADOR_DEL_SISTEMA,
+    user: ACTOR_DE_SISTEMA,
   });
+  return comoUsuarioDeTest(usuario);
+}
+
+/** Le suma a un usuario ya creado la clave con la que inicia sesión en los tests. */
+export function comoUsuarioDeTest(usuario: Usuario): UsuarioDeTest {
   return { ...usuario, clave: CLAVE_DE_TEST };
 }
 
-/** Usuario del panel limitado a esa clienta. Sin argumento: sin clienta asignada. */
+/**
+ * Usuario del panel limitado a esa clienta, con el perfil de quien edita contenido. Sin
+ * argumento: sin clienta asignada y sin perfiles, como queda tras la migración.
+ */
 export async function crearEditora(clienta?: Clienta): Promise<UsuarioDeTest> {
-  return crearUsuario({ rol: "tenant_editor", clienta: clienta?.id ?? null });
+  return crearUsuario({
+    tipo: "clienta",
+    alcance: "asignadas",
+    clientas: clienta ? [clienta.id] : [],
+    perfiles: clienta ? [(await perfilEditora()).id] : [],
+  });
 }
 
 /** Usuario de Axs con acceso total. */
 export async function crearAdministradorAxs(): Promise<UsuarioDeTest> {
-  return crearUsuario({ rol: "super_admin", clienta: null });
+  return crearUsuario({
+    tipo: "axs",
+    alcance: "todas",
+    clientas: [],
+    perfiles: [(await perfilDuenoDeAxs()).id],
+  });
+}
+
+/** La dueña de esa clienta: el perfil que la migración le da a quien ya trabajaba para ella. */
+export async function crearDuena(clienta: Clienta): Promise<UsuarioDeTest> {
+  return crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await perfilDuena()] });
 }
 
 /**
- * Los campos que le darían a una usuaria acceso total si se guardaran. Lo usan los tests que
- * intentan una escalada (por la API local o por HTTP) sin nombrar el rol.
+ * Una persona con exactamente el tipo, el alcance, las clientas y los perfiles que se pidan. Sin
+ * `alcance`, vale el valor por defecto del campo.
  */
-export function datosDeAccesoTotal(): Pick<Usuario, "rol" | "clienta"> {
-  return { rol: "super_admin", clienta: null };
+export async function crearPersona(opciones: {
+  tipo: TipoDePersona;
+  alcance?: Alcance;
+  clientas?: Clienta[];
+  perfiles?: Perfil[];
+}): Promise<UsuarioDeTest> {
+  const clientas = opciones.clientas ?? [];
+  return crearUsuario({
+    tipo: opciones.tipo,
+    alcance: opciones.alcance ?? "asignadas",
+    clientas: clientas.map((clienta) => clienta.id),
+    perfiles: (opciones.perfiles ?? []).map((perfil) => perfil.id),
+  });
+}
+
+const NOMBRE_DE_LA_EDITORA = "Editora";
+
+async function buscarPerfil(donde: { clave: string } | { nombre: string }): Promise<Perfil> {
+  const payload = await obtenerPayloadDeTest();
+  const filtro: Where = "clave" in donde ? { clave: { equals: donde.clave } } : { nombre: { equals: donde.nombre } };
+  const { docs } = await payload.find({
+    collection: "perfiles",
+    where: filtro,
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  });
+  const perfil = docs[0];
+  if (!perfil) {
+    throw new Error(`No hay un perfil con ${JSON.stringify(donde)}: la migración de datos de perfiles no corrió`);
+  }
+  return perfil;
+}
+
+/** El perfil dueño de Axs, buscado por su clave interna. */
+export async function perfilDuenoDeAxs(): Promise<Perfil> {
+  return buscarPerfil({ clave: CLAVE_DUENO_AXS });
+}
+
+/** El perfil dueña de una clienta, buscado por su clave interna. */
+export async function perfilDuena(): Promise<Perfil> {
+  return buscarPerfil({ clave: CLAVE_DUENA_CLIENTA });
+}
+
+/** El perfil de quien edita el contenido del sitio, las fotos y los videos. */
+export async function perfilEditora(): Promise<Perfil> {
+  return buscarPerfil({ nombre: NOMBRE_DE_LA_EDITORA });
+}
+
+/** Un perfil sin proteger con esos permisos. Opera como `crearUsuario`: con `overrideAccess` y el actor de sistema. */
+export async function crearPerfil(opciones: {
+  tipo: TipoDePersona;
+  permisos: ClavePermiso[];
+  nombre?: string;
+}): Promise<Perfil> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "perfiles",
+    data: {
+      nombre: opciones.nombre ?? `Perfil de prueba ${siguiente()}`,
+      tipo: opciones.tipo,
+      permisos: opciones.permisos,
+      protegido: false,
+    },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/**
+ * Una persona de Axs que gestiona perfiles sin ser dueña: alcance `todas`, un perfil de Axs con los
+ * permisos reservados de gestionar perfiles y de asignarlos, y otro normal (`clientas.ver`). No
+ * tiene `fotos.*` ni `videos.*`: sirve para comprobar que un permiso normal se reparte aunque no se
+ * tenga, y que uno reservado no. Nace con los perfiles ya puestos: los crea el actor de sistema.
+ */
+export async function crearGestorDePerfiles(): Promise<{
+  gestor: UsuarioDeTest;
+  perfilReservado: Perfil;
+  perfilNormal: Perfil;
+}> {
+  const perfilReservado = await crearPerfil({
+    tipo: "axs",
+    permisos: ["perfiles.crear", "perfiles.editar", "perfiles.borrar", "personas.asignarPerfiles"],
+  });
+  const perfilNormal = await crearPerfil({ tipo: "axs", permisos: ["clientas.ver"] });
+  const gestor = await crearPersona({
+    tipo: "axs",
+    alcance: "todas",
+    perfiles: [perfilReservado, perfilNormal],
+  });
+  return { gestor, perfilReservado, perfilNormal };
+}
+
+/** Los tres perfiles que deja la migración de datos, tal como los fija el diseño (sección 4). */
+export const PERFILES_INICIALES_ESPERADOS: ReadonlyArray<{
+  nombre: string;
+  tipo: TipoDePersona;
+  permisos: ClavePermiso[];
+  protegido: boolean;
+  clave: string | null;
+}> = [
+  { nombre: "Dueño de Axs", tipo: "axs", permisos: [], protegido: true, clave: CLAVE_DUENO_AXS },
+  { nombre: "Dueña", tipo: "clienta", permisos: [], protegido: true, clave: CLAVE_DUENA_CLIENTA },
+  {
+    nombre: NOMBRE_DE_LA_EDITORA,
+    tipo: "clienta",
+    permisos: [
+      "clientas.ver",
+      "fotos.borrar",
+      "fotos.editar",
+      "fotos.subir",
+      "fotos.ver",
+      "sitio.editar",
+      "sitio.ver",
+      "videos.borrar",
+      "videos.editar",
+      "videos.subir",
+      "videos.ver",
+    ],
+    protegido: false,
+    clave: null,
+  },
+];
+
+/** Los ids de una lista de relaciones, vengan poblados o sueltos. */
+function idsDe(relaciones: ReadonlyArray<number | { id: number }> | null | undefined): number[] {
+  return (relaciones ?? []).map((relacion) => (typeof relacion === "object" ? relacion.id : relacion));
+}
+
+/** Los ids de las clientas de una persona. */
+export function clientasDe(usuario: Pick<Usuario, "clientas">): number[] {
+  return idsDe(usuario.clientas);
+}
+
+/** Lo que decide el acceso de una persona, sin nada más: para comparar antes y después. */
+export function accesoDe(usuario: Usuario): {
+  tipo: TipoDePersona;
+  alcance: Alcance;
+  perfiles: number[];
+  clientas: number[];
+} {
+  return {
+    tipo: usuario.tipo,
+    alcance: usuario.alcance,
+    perfiles: idsDe(usuario.perfiles),
+    clientas: clientasDe(usuario),
+  };
+}
+
+/**
+ * Carga personas con el esquema anterior (`rol` y `clienta_id`), en SQL crudo: la API local no
+ * conoce ese esquema, que solo existe con las migraciones de perfiles revertidas. Es, con su lector
+ * (`leerUsuariosConElEsquemaAnterior`), el único lugar de los tests que escribe `super_admin` y
+ * `tenant_editor`.
+ */
+export async function cargarUsuariosConElEsquemaAnterior(
+  filas: Array<{ email: string; administra: boolean; clienta: number | null }>,
+  credencial: { hash: string; salt: string },
+): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  for (const fila of filas) {
+    const rol = fila.administra ? "super_admin" : "tenant_editor";
+    await payload.db.drizzle.execute(sql`
+      INSERT INTO usuarios (email, rol, clienta_id, hash, salt)
+      VALUES (${fila.email}, ${rol}::"enum_usuarios_rol", ${fila.clienta}, ${credencial.hash}, ${credencial.salt})`);
+  }
+}
+
+/**
+ * Los campos que le darían a una usuaria acceso total si se guardaran: de Axs, con todas las
+ * clientas y el perfil dueño de Axs. Lo usan los tests que intentan una escalada (por la API local
+ * o por HTTP) sin nombrar el perfil.
+ */
+export async function datosDeAccesoTotal(): Promise<Pick<Usuario, "tipo" | "alcance" | "perfiles" | "clientas">> {
+  return { tipo: "axs", alcance: "todas", perfiles: [(await perfilDuenoDeAxs()).id], clientas: [] };
+}
+
+/** Bloquea la cuenta como lo hace Payload tras los intentos fallidos, sin pasar por sus hooks. */
+export async function bloquearCuenta(usuario: Pick<Usuario, "id">): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  await payload.db.updateOne({
+    collection: "usuarios",
+    id: usuario.id,
+    data: { loginAttempts: 5, lockUntil: new Date(Date.now() + 60 * 60 * 1000).toISOString() },
+    returning: false,
+  });
+}
+
+/** Si la cuenta sigue bloqueada, leída de la base (los campos del bloqueo están ocultos para la API). */
+export async function estaBloqueada(usuario: Pick<Usuario, "id">): Promise<boolean> {
+  const payload = await obtenerPayloadDeTest();
+  const guardado = await payload.db.findOne<Usuario>({
+    collection: "usuarios",
+    where: { id: { equals: usuario.id } },
+  });
+  if (!guardado) throw new Error(`No hay ninguna persona con el id ${usuario.id}`);
+  return typeof guardado.lockUntil === "string" && new Date(guardado.lockUntil).getTime() > Date.now();
 }
 
 /**
@@ -130,7 +368,7 @@ export async function intentarVolverseAdministradora(usuaria: UsuarioDeTest): Pr
     await payload.update({
       collection: "usuarios",
       id: usuaria.id,
-      data: datosDeAccesoTotal(),
+      data: await datosDeAccesoTotal(),
       overrideAccess: false,
       user: { ...usuaria, collection: "usuarios" },
     });
@@ -237,4 +475,146 @@ export function videoDePrueba(opciones?: {
     // Siempre una copia: quien la reciba puede modificarla sin tocar el clip base compartido.
     contenido: relleno > 0 ? Buffer.concat([base, cajaLibre(relleno)]) : Buffer.from(base),
   };
+}
+
+/**
+ * Lee las personas con el esquema anterior (`rol` y `clienta_id`), en SQL crudo, ordenadas por
+ * correo: solo existe con la contracción revertida. Es la inversa de
+ * `cargarUsuariosConElEsquemaAnterior`: traduce `rol` a `administra`.
+ */
+export async function leerUsuariosConElEsquemaAnterior(): Promise<
+  Array<{ email: string; administra: boolean; clienta: number | null }>
+> {
+  const payload = await obtenerPayloadDeTest();
+  const { rows } = await payload.db.drizzle.execute(
+    sql`SELECT email, rol::text AS rol, clienta_id FROM usuarios ORDER BY email`,
+  );
+  return rows.map((fila) => ({
+    email: String(fila["email"]),
+    administra: fila["rol"] === "super_admin",
+    clienta: fila["clienta_id"] === null ? null : Number(fila["clienta_id"]),
+  }));
+}
+
+/** Una base propia de un test, sin Payload: su URL, una consulta en SQL crudo y cómo borrarla. */
+export interface BaseDeTest {
+  url: string;
+  consultar(sentencia: string): Promise<pg.QueryResultRow[]>;
+  borrar(): Promise<void>;
+}
+
+let basesSueltas = 0;
+
+/**
+ * Una base nueva con el esquema anterior tal como lo deja `push` antes de la contracción: `usuarios`
+ * con `rol` (tipo `enum_usuarios_rol`) y `clienta_id` (con su clave foránea y su índice), `clientas`,
+ * las dos tablas del bloqueo de documentos (`payload_locked_documents` y su `_rels`, con un bloqueo de
+ * la primera persona) y `payload_migrations`. Solo lo que mira `permisos:quitar-modelo-anterior`, en SQL crudo; nunca
+ * pasa por Payload. `manejo` dice qué hay en `payload_migrations`: la fila `dev` de `push`, una
+ * migración aplicada, o la tabla sin crear. Las clientas se crean por nombre; cada persona nombra la
+ * suya. Lleva el prefijo de la corrida, así que si el test no la borra la borra el cierre.
+ */
+export async function crearBaseConElEsquemaAnterior(opciones: {
+  manejo: "push" | "migraciones" | "ninguno";
+  clientas?: string[];
+  personas: Array<{ email: string; administra: boolean; clienta: string | null }>;
+}): Promise<BaseDeTest> {
+  basesSueltas += 1;
+  const nombre = `${inject("prefijoBasesCorrida")}${process.pid}_anterior_${basesSueltas}`;
+  await ejecutarEnServidor(`CREATE DATABASE ${nombre}`);
+  const url = urlDeBase(nombre);
+  const consultar = async (sentencia: string, valores: unknown[] = []) => {
+    const cliente = new pg.Client({ connectionString: url });
+    await cliente.connect();
+    try {
+      return (await cliente.query(sentencia, valores)).rows;
+    } finally {
+      await cliente.end();
+    }
+  };
+  await consultar(`
+    CREATE TYPE "public"."enum_usuarios_rol" AS ENUM('super_admin', 'tenant_editor');
+    CREATE TABLE "clientas" ("id" serial PRIMARY KEY NOT NULL, "nombre" varchar NOT NULL, "slug" varchar NOT NULL);
+    CREATE TABLE "usuarios" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "rol" "enum_usuarios_rol" DEFAULT 'tenant_editor' NOT NULL,
+      "clienta_id" integer,
+      "email" varchar NOT NULL
+    );
+    ALTER TABLE "usuarios" ADD CONSTRAINT "usuarios_clienta_id_clientas_id_fk" FOREIGN KEY ("clienta_id") REFERENCES "public"."clientas"("id") ON DELETE set null ON UPDATE no action;
+    CREATE INDEX "usuarios_clienta_idx" ON "usuarios" USING btree ("clienta_id");
+    CREATE TABLE "payload_locked_documents" ("id" serial PRIMARY KEY NOT NULL, "global_slug" varchar);
+    CREATE TABLE "payload_locked_documents_rels" (
+      "id" serial PRIMARY KEY NOT NULL,
+      "parent_id" integer NOT NULL,
+      "path" varchar NOT NULL,
+      "usuarios_id" integer
+    );
+    ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."payload_locked_documents"("id") ON DELETE cascade ON UPDATE no action;
+    ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_usuarios_fk" FOREIGN KEY ("usuarios_id") REFERENCES "public"."usuarios"("id") ON DELETE cascade ON UPDATE no action;`);
+  if (opciones.manejo !== "ninguno") {
+    await consultar(`CREATE TABLE "payload_migrations" ("id" serial PRIMARY KEY NOT NULL, "name" varchar, "batch" numeric)`);
+    await consultar(
+      opciones.manejo === "push"
+        ? `INSERT INTO "payload_migrations" ("name", "batch") VALUES ('dev', -1)`
+        : `INSERT INTO "payload_migrations" ("name", "batch") VALUES ('20260624_000000_baseline', 1)`,
+    );
+  }
+  for (const [indice, clienta] of (opciones.clientas ?? []).entries()) {
+    await consultar(`INSERT INTO "clientas" ("nombre", "slug") VALUES ($1, $2)`, [clienta, `clienta-${indice}`]);
+  }
+  for (const persona of opciones.personas) {
+    await consultar(
+      `INSERT INTO "usuarios" ("email", "rol", "clienta_id")
+       VALUES ($1, $2::"enum_usuarios_rol", (SELECT "id" FROM "clientas" WHERE "nombre" = $3))`,
+      [persona.email, persona.administra ? "super_admin" : "tenant_editor", persona.clienta],
+    );
+  }
+  if (opciones.personas.length > 0) {
+    // Un bloqueo como el que deja el panel al abrir el documento de una persona.
+    await consultar(`
+      INSERT INTO "payload_locked_documents" ("global_slug") VALUES (NULL);
+      INSERT INTO "payload_locked_documents_rels" ("parent_id", "path", "usuarios_id")
+        SELECT (SELECT max("id") FROM "payload_locked_documents"), 'user', min("id") FROM "usuarios";`);
+  }
+  return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
+}
+
+/** El rol del modelo anterior tal como lo guarda la base, para comparar con lo que lista el comando. */
+export function rolAnterior(administra: boolean): string {
+  return administra ? "super_admin" : "tenant_editor";
+}
+
+/**
+ * Una base nueva con el esquema de hoy (un clon de la plantilla migrada de la corrida) y una persona
+ * sin perfiles, de tipo `clienta`, en SQL crudo. `manejo` dice cómo queda `payload_migrations`: con las
+ * migraciones aplicadas (como la plantilla), con solo la fila `dev` de `push` (como la base del
+ * desarrollador después de `push`), vacía, o sin la tabla. Lleva el prefijo de la corrida.
+ */
+export async function crearBaseConElEsquemaDeHoy(opciones: {
+  manejo: "migraciones" | "push" | "sin registro" | "vacía";
+  correo: string;
+}): Promise<BaseDeTest> {
+  basesSueltas += 1;
+  const nombre = `${inject("prefijoBasesCorrida")}${process.pid}_de_hoy_${basesSueltas}`;
+  await ejecutarEnServidor(`CREATE DATABASE ${nombre} TEMPLATE ${inject("basePlantilla")}`);
+  const url = urlDeBase(nombre);
+  const consultar = async (sentencia: string, valores: unknown[] = []) => {
+    const cliente = new pg.Client({ connectionString: url });
+    await cliente.connect();
+    try {
+      return (await cliente.query(sentencia, valores)).rows;
+    } finally {
+      await cliente.end();
+    }
+  };
+  if (opciones.manejo === "push") {
+    await consultar(`DELETE FROM "payload_migrations"; INSERT INTO "payload_migrations" ("name", "batch") VALUES ('dev', -1)`);
+  } else if (opciones.manejo === "sin registro") {
+    await consultar(`DROP TABLE "payload_migrations"`);
+  } else if (opciones.manejo === "vacía") {
+    await consultar(`DELETE FROM "payload_migrations"`);
+  }
+  await consultar(`INSERT INTO "usuarios" ("email", "hash", "salt") VALUES ($1, 'sin-clave', 'sin-clave')`, [opciones.correo]);
+  return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
 }

@@ -1,9 +1,12 @@
 import type { CollectionConfig } from "payload";
+import { ocultarSinPermiso } from "../permisos/acceso";
 import {
   accesoArchivosDeClienta,
-  asignarClientaDeLaEditora,
+  asignarClientaDelArchivo,
   campoClientaDelArchivo,
   impedirBorrarArchivoEnUso,
+  rechazarClientaFueraDelAlcance,
+  rechazarTextoVacioAlReemplazar,
 } from "./archivosDeClienta";
 
 /**
@@ -12,8 +15,8 @@ import {
  * Las imágenes del sitio (global sitio-sabrina) son campos upload que apuntan acá;
  * la clienta las sube desde el panel.
  *
- * El aislamiento por clienta (acceso, campo `clienta` y el hook que se la asigna a la editora)
- * y la protección de borrado de un archivo en uso son los mismos que los de `videos` y viven en
+ * El aislamiento por clienta (acceso, campo `clienta` y los hooks que la asignan y la protegen) y
+ * la protección de borrado de un archivo en uso son los mismos que los de `videos` y viven en
  * archivosDeClienta.ts.
  */
 
@@ -22,6 +25,10 @@ export const TIPOS_IMAGEN_PERMITIDOS = ["image/jpeg", "image/png", "image/webp",
 
 export const Medios: CollectionConfig = {
   slug: "medios",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
   upload: {
     // MEDIA_DIR permite que los tests guarden los archivos fuera del repo. Sin la variable, o con
     // la variable vacía (como la deja un compose o un .env sin valor), se usa "media".
@@ -30,9 +37,14 @@ export const Medios: CollectionConfig = {
   },
   admin: {
     useAsTitle: "textoAlternativo",
+    hidden: ocultarSinPermiso("fotos.ver"),
   },
-  access: accesoArchivosDeClienta,
+  access: accesoArchivosDeClienta("fotos"),
   hooks: {
+    beforeOperation: [
+      rechazarClientaFueraDelAlcance,
+      rechazarTextoVacioAlReemplazar("textoAlternativo", "El texto alternativo no puede quedar vacío."),
+    ],
     beforeDelete: [
       // Una foto usada en el sitio no se borra. El sitio guarda sus fotos en campos `imagen`
       // (las portadas de los reels incluidas).
@@ -41,7 +53,7 @@ export const Medios: CollectionConfig = {
         "Esta foto está en uso en el sitio. Primero hay que reemplazarla en el contenido.",
       ),
     ],
-    beforeChange: [asignarClientaDeLaEditora],
+    beforeChange: [asignarClientaDelArchivo],
   },
   fields: [
     {

@@ -69,10 +69,11 @@ export interface Config {
   collections: {
     clientas: Clienta;
     usuarios: Usuario;
+    perfiles: Perfil;
+    'cambios-de-acceso': CambiosDeAcceso;
     medios: Medio;
     videos: Video;
     'payload-kv': PayloadKv;
-    'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
@@ -80,10 +81,11 @@ export interface Config {
   collectionsSelect: {
     clientas: ClientasSelect<false> | ClientasSelect<true>;
     usuarios: UsuariosSelect<false> | UsuariosSelect<true>;
+    perfiles: PerfilesSelect<false> | PerfilesSelect<true>;
+    'cambios-de-acceso': CambiosDeAccesoSelect<false> | CambiosDeAccesoSelect<true>;
     medios: MediosSelect<false> | MediosSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
@@ -153,6 +155,10 @@ export interface Clienta {
     | boolean
     | null;
   estaActiva?: boolean | null;
+  /**
+   * Cuántas personas de la clienta puede tener asignadas. Lo edita Axs.
+   */
+  maximoDePersonas: number;
   updatedAt: string;
   createdAt: string;
 }
@@ -162,11 +168,10 @@ export interface Clienta {
  */
 export interface Usuario {
   id: number;
-  rol: 'super_admin' | 'tenant_editor';
-  /**
-   * Clienta asignada. Solo aplica para editores de tenant.
-   */
-  clienta?: (number | null) | Clienta;
+  tipo: 'axs' | 'clienta';
+  perfiles?: (number | Perfil)[] | null;
+  alcance: 'todas' | 'asignadas';
+  clientas?: (number | Clienta)[] | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -186,6 +191,95 @@ export interface Usuario {
     | null;
   password?: string | null;
   collection: 'usuarios';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "perfiles".
+ */
+export interface Perfil {
+  id: number;
+  nombre: string;
+  descripcion?: string | null;
+  /**
+   * A qué tipo de persona se le puede asignar este perfil. No cambia después de crearlo.
+   */
+  tipo: 'axs' | 'clienta';
+  permisos?:
+    | (
+        | 'clientas.ver'
+        | 'clientas.crear'
+        | 'clientas.editar'
+        | 'clientas.borrar'
+        | 'personas.ver'
+        | 'personas.crear'
+        | 'personas.editar'
+        | 'personas.borrar'
+        | 'personas.asignarPerfiles'
+        | 'perfiles.ver'
+        | 'perfiles.crear'
+        | 'perfiles.editar'
+        | 'perfiles.borrar'
+        | 'fotos.ver'
+        | 'fotos.subir'
+        | 'fotos.editar'
+        | 'fotos.borrar'
+        | 'videos.ver'
+        | 'videos.subir'
+        | 'videos.editar'
+        | 'videos.borrar'
+        | 'sitio.ver'
+        | 'sitio.editar'
+        | 'registro.ver'
+      )[]
+    | null;
+  /**
+   * Un perfil protegido no se edita ni se borra. Solo lo fija una migración.
+   */
+  protegido?: boolean | null;
+  /**
+   * Identificador interno de los perfiles protegidos.
+   */
+  clave?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cambios-de-acceso".
+ */
+export interface CambiosDeAcceso {
+  id: number;
+  accion: 'perfilCreado' | 'perfilEditado' | 'perfilBorrado' | 'perfilesDePersona' | 'alcanceDePersona';
+  autor?: (number | null) | Usuario;
+  /**
+   * El cambio lo hizo el sistema, no una persona.
+   */
+  porSistema?: boolean | null;
+  perfil?: (number | null) | Perfil;
+  persona?: (number | null) | Usuario;
+  antes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  despues?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  correoDelAutor?: string | null;
+  correoDeLaPersona?: string | null;
+  nombreDelPerfil?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -252,37 +346,6 @@ export interface PayloadKv {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-locked-documents".
- */
-export interface PayloadLockedDocument {
-  id: number;
-  document?:
-    | ({
-        relationTo: 'clientas';
-        value: number | Clienta;
-      } | null)
-    | ({
-        relationTo: 'usuarios';
-        value: number | Usuario;
-      } | null)
-    | ({
-        relationTo: 'medios';
-        value: number | Medio;
-      } | null)
-    | ({
-        relationTo: 'videos';
-        value: number | Video;
-      } | null);
-  globalSlug?: string | null;
-  user: {
-    relationTo: 'usuarios';
-    value: number | Usuario;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
@@ -325,6 +388,7 @@ export interface ClientasSelect<T extends boolean = true> {
   dominio?: T;
   theme?: T;
   estaActiva?: T;
+  maximoDePersonas?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -333,8 +397,10 @@ export interface ClientasSelect<T extends boolean = true> {
  * via the `definition` "usuarios_select".
  */
 export interface UsuariosSelect<T extends boolean = true> {
-  rol?: T;
-  clienta?: T;
+  tipo?: T;
+  perfiles?: T;
+  alcance?: T;
+  clientas?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -352,6 +418,38 @@ export interface UsuariosSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "perfiles_select".
+ */
+export interface PerfilesSelect<T extends boolean = true> {
+  nombre?: T;
+  descripcion?: T;
+  tipo?: T;
+  permisos?: T;
+  protegido?: T;
+  clave?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cambios-de-acceso_select".
+ */
+export interface CambiosDeAccesoSelect<T extends boolean = true> {
+  accion?: T;
+  autor?: T;
+  porSistema?: T;
+  perfil?: T;
+  persona?: T;
+  antes?: T;
+  despues?: T;
+  correoDelAutor?: T;
+  correoDeLaPersona?: T;
+  nombreDelPerfil?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -398,17 +496,6 @@ export interface VideosSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-locked-documents_select".
- */
-export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
-  document?: T;
-  globalSlug?: T;
-  user?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

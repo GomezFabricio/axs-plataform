@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { Usuarios } from "@/collections/Usuarios";
 import type { Clienta, Usuario } from "@/payload-types";
 import {
+  clientasDe,
   crearAdministradorAxs,
   crearClienta,
   crearEditora,
@@ -47,12 +48,6 @@ async function contarUsuarios(): Promise<number> {
   return totalDocs;
 }
 
-/** El id de una relación, venga poblada o no. */
-function idDe(relacion: number | { id: number } | null | undefined): number | null {
-  if (relacion === null || relacion === undefined) return null;
-  return typeof relacion === "number" ? relacion : relacion.id;
-}
-
 describe("usuarios por HTTP", () => {
   let clienta: Clienta;
 
@@ -88,32 +83,36 @@ describe("usuarios por HTTP", () => {
 
     it("permite el alta a la administradora de Axs con 201 y deja el usuario creado", async () => {
       const administradora = await crearAdministradorAxs();
+      // Una clienta propia del test: el alta no depende del tope de personas de otra.
+      const clientaNueva = await crearClienta();
       const correo = correoNuevo();
 
       const respuesta = await pedir("POST", "/api/usuarios", {
         como: administradora,
-        json: { email: correo, password: CLAVE_NUEVA, clienta: clienta.id },
+        json: { email: correo, password: CLAVE_NUEVA, tipo: "clienta", alcance: "asignadas", clientas: [clientaNueva.id] },
       });
 
       expect(respuesta.status).toBe(201);
       const creados = await usuariosConCorreo(correo);
       expect(creados).toHaveLength(1);
-      expect(idDe(creados[0]!.clienta)).toBe(clienta.id);
+      expect(clientasDe(creados[0]!)).toEqual([clientaNueva.id]);
     });
   });
 
   describe("cada defensa del alta por separado", () => {
     it("el hook rechaza el alta aun sin reglas de acceso y sin usuario", async () => {
+      // Con una persona ya creada: en una base vacía, el alta sin usuario es el primer registro.
+      await crearEditora(clienta);
       const correo = correoNuevo();
 
       // Con overrideAccess el control de acceso no se evalúa: solo el hook puede rechazar. Se
-      // exige su 403: un error de validación (por ejemplo, si el rol dejara de tener valor por
+      // exige su 403: un error de validación (por ejemplo, si un campo dejara de tener valor por
       // defecto) también rechazaría el alta, pero no probaría que el hook sigue ahí.
       await expect(
         payload.create({
           collection: "usuarios",
-          // Como en el alta por HTTP, solo se manda correo y clave: el rol lo cubre el valor por
-          // defecto de la colección, que la Local API no conoce al tipar `data`.
+          // Como en el alta por HTTP, solo se manda correo y clave: lo demás lo cubren los valores
+          // por defecto de la colección, que la Local API no conoce al tipar `data`.
           data: { email: correo, password: CLAVE_NUEVA } as Omit<Usuario, "id" | "createdAt" | "updatedAt">,
           overrideAccess: true,
         }),
@@ -123,12 +122,13 @@ describe("usuarios por HTTP", () => {
     });
 
     describe("regla access.create de la colección", () => {
-      /** Evalúa la regla con el usuario dado. La regla solo lee `req.user`. */
+      /** Evalúa la regla con el usuario dado. La regla lee `req.user` y puede cargar sus perfiles. */
       async function puedeCrear(usuario?: UsuarioDeTest): Promise<boolean> {
         const regla = Usuarios.access?.create as Access;
         // El argumento completo de Access tiene muchos campos que esta regla no lee: se arma
-        // solo `req.user` y se fuerza el tipo, únicamente acá.
-        const argumento = { req: { user: usuario } } as unknown as Parameters<Access>[0];
+        // solo `req.user` y `req.payload`, y se fuerza el tipo, únicamente acá.
+        const user = usuario ? { ...usuario, collection: "usuarios" } : undefined;
+        const argumento = { req: { user, payload } } as unknown as Parameters<Access>[0];
         return (await regla(argumento)) === true;
       }
 
@@ -187,7 +187,7 @@ describe("usuarios por HTTP", () => {
       expect(respuesta.status).toBe(200);
       const { user } = (await respuesta.json()) as { user: Usuario | null };
       expect(user?.id).toBe(editora.id);
-      expect(idDe(user?.clienta)).toBe(clienta.id);
+      expect(clientasDe(user!)).toEqual([clienta.id]);
     });
 
     it("GET /api/usuarios/me devuelve a cada editora su propia clienta", async () => {
@@ -201,9 +201,9 @@ describe("usuarios por HTTP", () => {
       const { user: usuaria } = (await propia.json()) as { user: Usuario | null };
       const { user: otraUsuaria } = (await ajena.json()) as { user: Usuario | null };
       expect(usuaria?.id).toBe(editora.id);
-      expect(idDe(usuaria?.clienta)).toBe(clienta.id);
+      expect(clientasDe(usuaria!)).toEqual([clienta.id]);
       expect(otraUsuaria?.id).toBe(otraEditora.id);
-      expect(idDe(otraUsuaria?.clienta)).toBe(otraClienta.id);
+      expect(clientasDe(otraUsuaria!)).toEqual([otraClienta.id]);
     });
   });
 

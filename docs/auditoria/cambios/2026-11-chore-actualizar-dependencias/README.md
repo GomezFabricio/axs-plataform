@@ -1,7 +1,8 @@
 # Actualización de dependencias
 
 **Tipo:** chore
-**Estado:** cerrado (2026-12-13). Sin subir: falta el visto bueno para abrir el PR.
+**Estado:** cerrado (2026-12-13). Subido el 2026-12-14 como PR #3 (base `feat/cms-tests`); los dos
+jobs del CI (`verificacion` y `auditoria`) pasaron en la primera corrida.
 **Nivel de ceremonia:** Completo
 **Estructural:** false
 **Rama:** `chore/actualizar-dependencias`, sale de `feat/cms-tests` (PR #2).
@@ -114,8 +115,9 @@ ve el público.
 
 ### Qué no se verificó
 
-- **El CI nunca corrió sobre esta rama.** Se ve al subirla. Hay que mirar tres cosas: el chequeo
-  de tipos antes del build, el test del tope de subida en Linux, y el job de auditoría.
+- **El CI corrió el 2026-12-14**, al subir la rama como PR #3, y los dos jobs (`verificacion` y
+  `auditoria`) pasaron en la primera corrida. Eso cubre el chequeo de tipos antes del build, el test
+  del tope de subida en Linux y el job de auditoría, que eran lo que había que mirar.
 - **La imagen Docker con el arreglo de estilos**, y el modo desarrollo. El arreglo se probó con
   un build local de producción.
 - **Los nueve chequeos del panel con la hoja de estilos nueva.** Con ella se abrieron el ingreso
