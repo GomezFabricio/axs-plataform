@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { SitioSabrinaSchema } from "@axs/cms-client";
 import { sitioSabrina } from "@axs/cms-client/fixtures";
 import { seedSabrina } from "@/seed/sabrina";
-import { obtenerPayloadDeTest } from "../soporte/fabricas";
+import { crearAdministradorAxs, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
 /**
@@ -17,6 +17,7 @@ const RUTA = "/api/sitios/sabrina";
 const LIMITE_POR_VENTANA = 60;
 
 type Imagen = { ruta: string; imagen: Record<string, unknown> };
+type VideoEncontrado = { ruta: string; video: Record<string, unknown> };
 
 /** Una imagen es cualquier objeto con `url` y `textoAlternativo` (las redes tienen `url` sin texto alternativo). */
 function esImagen(valor: unknown): valor is Record<string, unknown> {
@@ -29,20 +30,55 @@ function esImagen(valor: unknown): valor is Record<string, unknown> {
   );
 }
 
-/** Todas las imágenes de una estructura, con la ruta donde está cada una (por ejemplo `hero.escenas.0.imagen`). */
-function imagenesDe(valor: unknown, ruta = ""): Imagen[] {
-  if (esImagen(valor)) return [{ ruta, imagen: valor }];
-  if (Array.isArray(valor)) return valor.flatMap((v, i) => imagenesDe(v, `${ruta}.${i}`));
+/**
+ * Un video es un objeto que trae solo `url` (VideoSchema). Sin texto alternativo no es una imagen,
+ * y con una sola clave no se confunde con una red, que trae `url` junto a su icono y su etiqueta.
+ */
+function esVideo(valor: unknown): valor is Record<string, unknown> {
+  return (
+    typeof valor === "object" &&
+    valor !== null &&
+    !Array.isArray(valor) &&
+    Object.keys(valor).length === 1 &&
+    typeof (valor as Record<string, unknown>)["url"] === "string"
+  );
+}
+
+/** Los objetos de una estructura que cumplen `reconoce`, con la ruta donde está cada uno (por ejemplo `hero.escenas.0.imagen`). */
+function buscar(
+  valor: unknown,
+  reconoce: (valor: unknown) => valor is Record<string, unknown>,
+  ruta = "",
+): Array<{ ruta: string; objeto: Record<string, unknown> }> {
+  if (reconoce(valor)) return [{ ruta, objeto: valor }];
+  if (Array.isArray(valor)) return valor.flatMap((v, i) => buscar(v, reconoce, `${ruta}.${i}`));
   if (typeof valor === "object" && valor !== null) {
-    return Object.entries(valor).flatMap(([clave, v]) => imagenesDe(v, ruta ? `${ruta}.${clave}` : clave));
+    return Object.entries(valor).flatMap(([clave, v]) => buscar(v, reconoce, ruta ? `${ruta}.${clave}` : clave));
   }
   return [];
 }
 
-/** Copia de la estructura sin `url`, `ancho` ni `alto` en cada imagen: lo único que depende de dónde se guarda el archivo. */
+/** Todas las imágenes de una estructura, con la ruta donde está cada una. */
+function imagenesDe(valor: unknown): Imagen[] {
+  return buscar(valor, esImagen).map(({ ruta, objeto }) => ({ ruta, imagen: objeto }));
+}
+
+/** Todos los videos de una estructura, con la ruta donde está cada uno (por ejemplo `reels.reels.0.video`). */
+function videosDe(valor: unknown): VideoEncontrado[] {
+  return buscar(valor, esVideo).map(({ ruta, objeto }) => ({ ruta, video: objeto }));
+}
+
+/**
+ * Copia de la estructura sin `url`, `ancho` ni `alto` en cada imagen, ni `url` en cada video: lo
+ * único que depende de dónde se guarda el archivo.
+ */
 function sinDatosDelArchivo(valor: unknown): unknown {
   if (esImagen(valor)) {
     const { url: _url, ancho: _ancho, alto: _alto, ...resto } = valor;
+    return resto;
+  }
+  if (esVideo(valor)) {
+    const { url: _url, ...resto } = valor;
     return resto;
   }
   if (Array.isArray(valor)) return valor.map(sinDatosDelArchivo);
@@ -156,6 +192,88 @@ describe("endpoint del sitio con el contenido cargado", () => {
     }
   });
 
+  it("entrega cada video del sitio desde el CMS como video/mp4", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const respuesta = await desde("203.0.113.25");
+    const esperados = videosDe(SitioSabrinaSchema.parse(sitioSabrina));
+    const recibidos = videosDe(SitioSabrinaSchema.parse(await respuesta.json()));
+
+    // El recorrido tiene que haber visitado todos los videos: si no, el test pasaría sin mirar nada.
+    expect(esperados.length).toBeGreaterThan(0);
+    expect(recibidos.map((v) => v.ruta)).toEqual(esperados.map((v) => v.ruta));
+
+    // El sitio usa `url` tal cual como `src` del video: tiene que llevar al archivo servido por este CMS.
+    const origenDelCms = new URL(payload.config.serverURL).origin;
+    for (const [indice, { ruta, video }] of recibidos.entries()) {
+      const archivo = path.basename(esperados[indice]!.video["url"] as string);
+      expect(String(video["url"]).endsWith(`/${archivo}`), `url de ${ruta}: ${String(video["url"])}`).toBe(true);
+      const url = new URL(String(video["url"]));
+      expect(url.origin, `origen de ${ruta}: ${url.href}`).toBe(origenDelCms);
+
+      const servido = await pedir("GET", url.pathname);
+      expect(servido.status, `GET ${url.pathname} (${ruta})`).toBe(200);
+      expect(servido.headers.get("content-type"), `content-type de ${ruta}`).toBe("video/mp4");
+    }
+  });
+
+  it("un reel guardado sin descripción llega como texto vacío y la respuesta cumple el contrato", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const administradora = { ...(await crearAdministradorAxs()), collection: "usuarios" as const };
+    const original = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
+    const [primero, ...resto] = original.reels?.reels ?? [];
+    expect(primero?.descripcion).toBeTruthy();
+    await payload.updateGlobal({
+      slug: "sitio-sabrina",
+      data: { reels: { reels: [{ ...primero!, descripcion: null }, ...resto] } },
+      user: administradora,
+    });
+    try {
+      // Payload guarda la descripción vacía como null: el endpoint es quien la convierte en texto.
+      const guardado = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
+      expect(guardado.reels?.reels?.[0]?.descripcion ?? null).toBeNull();
+
+      const respuesta = await desde("203.0.113.27");
+
+      expect(respuesta.status).toBe(200);
+      const cuerpo = (await respuesta.json()) as { reels: { reels: Array<Record<string, unknown>> } };
+      expect(cuerpo.reels.reels[0]?.["descripcion"]).toBe("");
+      expect(SitioSabrinaSchema.safeParse(cuerpo).success).toBe(true);
+    } finally {
+      await payload.updateGlobal({
+        slug: "sitio-sabrina",
+        data: { reels: original.reels },
+        user: administradora,
+      });
+    }
+  });
+
+  it("un sitio sin reels cargados entrega la sección vacía", async () => {
+    const payload = await obtenerPayloadDeTest();
+    // Guardar el contenido valida el filtro de las fotos con las reglas de acceso: hace falta quién opera.
+    const administradora = { ...(await crearAdministradorAxs()), collection: "usuarios" as const };
+    const original = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
+    // Así queda una base que ya tenía contenido cuando llegó la sección: sin título, sin copete y sin reels.
+    await payload.updateGlobal({
+      slug: "sitio-sabrina",
+      data: { reels: { titulo: null, copete: null, reels: [] } },
+      user: administradora,
+    });
+    try {
+      const respuesta = await desde("203.0.113.26");
+
+      expect(respuesta.status).toBe(200);
+      const cuerpo = (await respuesta.json()) as Record<string, unknown>;
+      expect(cuerpo["reels"]).toEqual({ titulo: "", copete: "", reels: [] });
+      expect(() => SitioSabrinaSchema.parse(cuerpo)).not.toThrow();
+    } finally {
+      await payload.updateGlobal({
+        slug: "sitio-sabrina",
+        data: { reels: original.reels },
+        user: administradora,
+      });
+    }
+  });
+
   describe("límite de peticiones por IP", () => {
     it("atiende 60 peticiones desde la misma IP y la última avisa que no quedan", async () => {
       const ip = "203.0.113.30";
@@ -223,5 +341,16 @@ describe("endpoint del sitio cuando falla la lectura del contenido", () => {
       lectura.mockRestore();
       registro.mockRestore();
     }
+  });
+});
+
+describe("contrato del sitio", () => {
+  it("un contenido sin la sección de reels sigue siendo válido", () => {
+    // Es lo que manda un CMS publicado antes que la sección: el sitio no puede caerse por eso.
+    const { reels: _reels, ...sinReels } = sitioSabrina;
+
+    const validado = SitioSabrinaSchema.parse(sinReels);
+
+    expect(validado.reels).toEqual({ titulo: "", copete: "", reels: [] });
   });
 });

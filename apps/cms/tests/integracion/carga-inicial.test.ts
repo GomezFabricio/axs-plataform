@@ -6,7 +6,7 @@ import { seedSabrina } from "@/seed/sabrina";
 import { obtenerPayloadDeTest } from "../soporte/fabricas";
 
 /**
- * Carga inicial del contenido de Sabrina. Repetirla no debe duplicar clientas, fotos ni
+ * Carga inicial del contenido de Sabrina. Repetirla no debe duplicar clientas, fotos, videos ni
  * contenido: es lo que permite volver a correr el seed sin ensuciar una base ya cargada.
  */
 
@@ -28,10 +28,11 @@ function archivosDelFixture(): Set<string> {
   return archivos;
 }
 
-async function contar(payload: Payload): Promise<{ clientas: number; medios: number }> {
+async function contar(payload: Payload): Promise<{ clientas: number; medios: number; videos: number }> {
   const clientas = await payload.count({ collection: "clientas", overrideAccess: true });
   const medios = await payload.count({ collection: "medios", overrideAccess: true });
-  return { clientas: clientas.totalDocs, medios: medios.totalDocs };
+  const videos = await payload.count({ collection: "videos", overrideAccess: true });
+  return { clientas: clientas.totalDocs, medios: medios.totalDocs, videos: videos.totalDocs };
 }
 
 /**
@@ -74,5 +75,7 @@ describe("carga inicial de Sabrina", () => {
     // Una foto por archivo distinto del fixture: las que se repiten entre secciones se reusan.
     expect(antes.medios).toBe(archivosDelFixture().size);
     expect(antes.medios).toBeGreaterThan(0);
+    // Un video por reel del contenido de referencia.
+    expect(antes.videos).toBe(5);
   });
 });

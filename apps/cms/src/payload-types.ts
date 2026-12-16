@@ -70,6 +70,7 @@ export interface Config {
     clientas: Clienta;
     usuarios: Usuario;
     medios: Medio;
+    videos: Video;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -80,6 +81,7 @@ export interface Config {
     clientas: ClientasSelect<false> | ClientasSelect<true>;
     usuarios: UsuariosSelect<false> | UsuariosSelect<true>;
     medios: MediosSelect<false> | MediosSelect<true>;
+    videos: VideosSelect<false> | VideosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -210,6 +212,29 @@ export interface Medio {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos".
+ */
+export interface Video {
+  id: number;
+  nombre: string;
+  /**
+   * Clienta a la que pertenece este video.
+   */
+  clienta?: (number | null) | Clienta;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -243,6 +268,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'medios';
         value: number | Medio;
+      } | null)
+    | ({
+        relationTo: 'videos';
+        value: number | Video;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -330,6 +359,25 @@ export interface UsuariosSelect<T extends boolean = true> {
  */
 export interface MediosSelect<T extends boolean = true> {
   textoAlternativo?: T;
+  clienta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos_select".
+ */
+export interface VideosSelect<T extends boolean = true> {
+  nombre?: T;
   clienta?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -453,6 +501,32 @@ export interface SitioSabrina {
       variante: 'grande' | 'compacto' | 'banda';
       id?: string | null;
     }[];
+  };
+  reels?: {
+    titulo?: string | null;
+    copete?: string | null;
+    /**
+     * Hasta 8 reels. El sitio los muestra de a uno, en este orden.
+     */
+    reels?:
+      | {
+          titulo: string;
+          descripcion?: string | null;
+          /**
+           * Video nuevo o uno ya cargado en la biblioteca. Solo MP4, de hasta 10 MB.
+           */
+          video: number | Video;
+          /**
+           * Se ve antes de que arranque el video y cuando no se puede reproducir. Formatos: JPG, PNG, WebP o AVIF.
+           */
+          imagen: number | Medio;
+          /**
+           * Dirección del reel completo, por ejemplo en Instagram. Empieza con https://
+           */
+          enlace?: string | null;
+          id?: string | null;
+        }[]
+      | null;
   };
   pack: {
     etiqueta: string;
@@ -602,6 +676,22 @@ export interface SitioSabrinaSelect<T extends boolean = true> {
               descripcion?: T;
               nota?: T;
               variante?: T;
+              id?: T;
+            };
+      };
+  reels?:
+    | T
+    | {
+        titulo?: T;
+        copete?: T;
+        reels?:
+          | T
+          | {
+              titulo?: T;
+              descripcion?: T;
+              video?: T;
+              imagen?: T;
+              enlace?: T;
               id?: T;
             };
       };

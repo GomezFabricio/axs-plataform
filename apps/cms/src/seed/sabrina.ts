@@ -32,11 +32,12 @@ const ACTOR_SISTEMA_CARGA_INICIAL: Pick<Usuario, "id" | "rol" | "collection"> = 
 };
 
 /**
- * Seed del tenant Sabrina: crea la clienta, sube las imágenes de referencia como medios
- * y carga el global sitio-sabrina con el contenido de fixtures/sabrina.ts.
+ * Seed del tenant Sabrina: crea la clienta, sube las imágenes de referencia como medios y los
+ * clips de los reels como videos, y carga el global sitio-sabrina con el contenido de
+ * fixtures/sabrina.ts.
  * Idempotente: re-correrlo no duplica datos.
  */
-/** Carpeta public/ del sitio: las rutas de imagen del fixture (/assets/...) son relativas a ella. */
+/** Carpeta public/ del sitio: las rutas de imagen y de video del fixture (/assets/...) son relativas a ella. */
 const DIR_PUBLIC_SITIO = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../../../sites/influencers/sabrina/public",
@@ -68,6 +69,34 @@ export async function asegurarMedio(
   return medio.id;
 }
 
+/**
+ * Devuelve el id del video de un reel del fixture, subiéndolo si todavía no existe. `nombre` es
+ * el título del reel. Idempotente como asegurarMedio: identifica el video por nombre de archivo
+ * dentro de los videos de la clienta.
+ */
+export async function asegurarVideo(
+  payload: Payload,
+  clientaId: string | number,
+  video: { url: string },
+  nombre: string,
+): Promise<number> {
+  const archivo = path.basename(video.url);
+  const existentes = await payload.find({
+    collection: "videos",
+    where: { filename: { equals: archivo }, clienta: { equals: Number(clientaId) } },
+    limit: 1,
+  });
+  if (existentes.docs[0]) return existentes.docs[0].id;
+
+  const creado = await payload.create({
+    collection: "videos",
+    data: { nombre, clienta: Number(clientaId) },
+    filePath: path.join(DIR_PUBLIC_SITIO, video.url),
+  });
+  payload.logger.info(`Video subido: ${archivo} (id: ${creado.id})`);
+  return creado.id;
+}
+
 export async function seedSabrina(payload: Payload): Promise<void> {
   // ── 1. Crear o reusar la clienta Sabrina ─────────────────────────────────
   const existentes = await payload.find({
@@ -95,7 +124,7 @@ export async function seedSabrina(payload: Payload): Promise<void> {
     payload.logger.info(`Clienta Sabrina ya existe (id: ${clientaId}), se omite creación`);
   }
 
-  // ── 2. Subir las imágenes de referencia como medios ──────────────────────
+  // ── 2. Subir las imágenes y los videos de referencia ─────────────────────
   // En serie: asegurarMedio deduplica por nombre de archivo y hero-1/hero-2 se repiten.
   const imagenesEscenas: number[] = [];
   for (const e of sitioSabrina.hero.escenas) {
@@ -103,6 +132,13 @@ export async function seedSabrina(payload: Payload): Promise<void> {
   }
   const imagenSobreMi = await asegurarMedio(payload, clientaId, sitioSabrina.sobreMi.imagen);
   const imagenPack = await asegurarMedio(payload, clientaId, sitioSabrina.pack.imagen);
+  const archivosReels: Array<{ video: number; imagen: number }> = [];
+  for (const r of sitioSabrina.reels.reels) {
+    archivosReels.push({
+      video: await asegurarVideo(payload, clientaId, r.video, r.titulo),
+      imagen: await asegurarMedio(payload, clientaId, r.imagen),
+    });
+  }
   const imagenesExperiencias: number[] = [];
   for (const e of sitioSabrina.experiencias.experiencias) {
     imagenesExperiencias.push(await asegurarMedio(payload, clientaId, e.imagen));
@@ -151,6 +187,17 @@ export async function seedSabrina(payload: Payload): Promise<void> {
           descripcion: p.descripcion,
           nota: p.nota,
           variante: p.variante ?? "compacto",
+        })),
+      },
+      reels: {
+        titulo: sitioSabrina.reels.titulo,
+        copete: sitioSabrina.reels.copete,
+        reels: sitioSabrina.reels.reels.map((r, i) => ({
+          titulo: r.titulo,
+          descripcion: r.descripcion,
+          video: archivosReels[i]!.video,
+          imagen: archivosReels[i]!.imagen,
+          enlace: r.enlace,
         })),
       },
       pack: {

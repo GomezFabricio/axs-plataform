@@ -8,6 +8,9 @@ import type {
   SeccionPropositoSchema,
   PilarSchema,
   SeccionPilaresSchema,
+  VideoSchema,
+  ReelSchema,
+  SeccionReelsSchema,
   SeccionPackSchema,
   PasoTrabajoSchema,
   SeccionComoTrabajoSchema,
@@ -37,6 +40,9 @@ export type SeccionSobreMi = z.infer<typeof SeccionSobreMiSchema>;
 export type SeccionProposito = z.infer<typeof SeccionPropositoSchema>;
 export type Pilar = z.infer<typeof PilarSchema>;
 export type SeccionPilares = z.infer<typeof SeccionPilaresSchema>;
+export type Video = z.infer<typeof VideoSchema>;
+export type Reel = z.infer<typeof ReelSchema>;
+export type SeccionReels = z.infer<typeof SeccionReelsSchema>;
 export type SeccionPack = z.infer<typeof SeccionPackSchema>;
 export type PasoTrabajo = z.infer<typeof PasoTrabajoSchema>;
 export type SeccionComoTrabajo = z.infer<typeof SeccionComoTrabajoSchema>;

@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { Forbidden, ValidationError, getPayload } from "payload";
 import type { Payload } from "payload";
 import sharp from "sharp";
 import config from "@payload-config";
-import type { Clienta, Medio, Usuario } from "@/payload-types";
+import type { Clienta, Medio, Usuario, Video } from "@/payload-types";
 import { cerrarPayload } from "./entorno";
 
 /**
@@ -168,5 +169,72 @@ export function imagenDePrueba(opciones?: {
     nombre: opciones?.nombre ?? `prueba-${siguiente()}.${tipo}`,
     tipo: TIPOS_MIME[tipo],
     contenido: Buffer.concat([base, Buffer.alloc(relleno)]),
+  };
+}
+
+type FormatoVideo = "mp4" | "mov";
+
+const TIPOS_VIDEO: Record<FormatoVideo, string> = {
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+};
+
+/** Clips de muestra de `archivos/` (ver su LEEME.md). Se leen una sola vez. */
+const VIDEOS_BASE: Record<FormatoVideo, Buffer> = {
+  mp4: readFileSync(new URL("./archivos/clip.mp4", import.meta.url)),
+  mov: readFileSync(new URL("./archivos/clip.mov", import.meta.url)),
+};
+
+/** Tamaño de la cabecera de una caja: 4 bytes de largo y 4 de tipo. */
+const CABECERA_DE_CAJA = 8;
+
+/**
+ * Caja `free` del largo pedido, cabecera incluida. Los reproductores y Payload la saltean: el
+ * clip sigue siendo válido y solo cambia su tamaño.
+ */
+function cajaLibre(largo: number): Buffer {
+  const caja = Buffer.alloc(largo);
+  caja.writeUInt32BE(largo, 0);
+  caja.write("free", 4, "latin1");
+  return caja;
+}
+
+export async function subirVideo(clienta: Clienta, nombre?: string): Promise<Video> {
+  const payload = await obtenerPayloadDeTest();
+  const video = videoDePrueba();
+  return payload.create({
+    collection: "videos",
+    data: { nombre: nombre ?? "Video de prueba", clienta: clienta.id },
+    file: {
+      data: video.contenido,
+      mimetype: video.tipo,
+      name: video.nombre,
+      size: video.contenido.length,
+    },
+    overrideAccess: true,
+  });
+}
+
+/**
+ * Un clip de muestra listo para subir. `tipo` cambia el tipo declarado sin tocar el contenido.
+ * Con `bytes`, el clip se rellena hasta ese tamaño con una caja `free` al final.
+ */
+export function videoDePrueba(opciones?: {
+  formato?: FormatoVideo;
+  bytes?: number;
+  nombre?: string;
+  tipo?: string;
+}): { nombre: string; tipo: string; contenido: Buffer } {
+  const formato = opciones?.formato ?? "mp4";
+  const base = VIDEOS_BASE[formato];
+  const relleno = Math.max(0, (opciones?.bytes ?? 0) - base.length);
+  if (relleno > 0 && relleno < CABECERA_DE_CAJA) {
+    throw new Error(`No se puede rellenar con ${relleno} bytes: una caja ocupa al menos ${CABECERA_DE_CAJA}.`);
+  }
+  return {
+    nombre: opciones?.nombre ?? `clip-${siguiente()}.${formato}`,
+    tipo: opciones?.tipo ?? TIPOS_VIDEO[formato],
+    // Siempre una copia: quien la reciba puede modificarla sin tocar el clip base compartido.
+    contenido: relleno > 0 ? Buffer.concat([base, cajaLibre(relleno)]) : Buffer.from(base),
   };
 }

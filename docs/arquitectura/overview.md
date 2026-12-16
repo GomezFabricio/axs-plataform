@@ -19,8 +19,8 @@ axs-platform/                        (pnpm workspaces)
 ├── apps/
 │   └── cms/                         Motor compartido — Payload 3.x + PostgreSQL
 │       ├── payload.config.ts        Config raiz del CMS
-│       ├── src/collections/         Clientas, Usuarios, Medios
-│       ├── src/globals/             SitioSabrina (contenido del sitio, 13 bloques)
+│       ├── src/collections/         Clientas, Usuarios, Medios, Videos
+│       ├── src/globals/             SitioSabrina (contenido del sitio, 14 bloques)
 │       ├── src/app/api/sitios/      Endpoint custom que ensambla el DTO
 │       ├── src/access/              Access control por tenant
 │       ├── src/seed/                Seed inicial desde fixtures
@@ -51,7 +51,7 @@ sites/influencers/sabrina/app/page.tsx
   └── await obtenerSitioSabrina()              [packages/cms-client]
         └── fetch GET /api/sitios/sabrina      [apps/cms — ruta custom Next App Router]
               └── Payload Local API
-                    └── Global sitio-sabrina   [13 bloques tipados en PostgreSQL]
+                    └── Global sitio-sabrina   [14 bloques tipados en PostgreSQL]
 ```
 
 El sitio nunca conoce el modelo del CMS: solo recibe el DTO `SitioSabrina` ya ensamblado. `cms-client` valida la respuesta con `SitioSabrinaSchema.parse()` en el borde; si el CMS devuelve una forma invalida, falla antes de que el dato llegue al renderizado.
@@ -65,22 +65,23 @@ Colecciones activas en Payload sobre PostgreSQL:
 | `clientas` | Tenants del sistema | `slug` unique, `dominio?`, `theme?` (tokens JSON), `estaActiva` |
 | `usuarios` | Auth del panel | Roles: `super_admin` (Axs) o `tenant_editor` (clienta). FK a `clientas`. |
 | `medios` | Upload collection | `textoAlternativo`, relacion a `clientas`. La clienta sube sus fotos desde el panel (JPG, PNG, WebP o AVIF, hasta 10 MB; SVG no). Archivos publicos en `/api/medios/file/<archivo>`; en el panel cada editora ve solo los suyos. Una foto en uso en el sitio no se puede borrar. Desde 2026-11-23. |
-| Global `sitio-sabrina` | Contenido del sitio | 13 bloques que espejan 1:1 `SitioSabrinaSchema`. Singleton por instalacion. Las imagenes son campos upload a `medios`; el endpoint las convierte a `{ url, textoAlternativo, ancho, alto }`. |
+| `videos` | Upload collection | `nombre`, relacion a `clientas`. Videos MP4 de hasta 10 MB, en una biblioteca separada de la de fotos y con las mismas reglas de aislamiento. Se guardan en `media/videos` y son publicos en `/api/videos/file/<archivo>`, con entrega por partes. |
+| Global `sitio-sabrina` | Contenido del sitio | 14 bloques que espejan 1:1 `SitioSabrinaSchema`. El bloque `reels` referencia archivos de `videos`. Singleton por instalacion. Las imagenes son campos upload a `medios`; el endpoint las convierte a `{ url, textoAlternativo, ancho, alto }`. |
 
 Colecciones previstas en `docs/esquema.sql`, a implementar en Fase 2:
 `suscripciones`, `mantenimientos`, `pagos`.
 
 ## El contrato DTO
 
-`packages/cms-client/src/esquemas.ts` define `SitioSabrinaSchema` (Zod). Es la **fuente unica de verdad** del DTO. El CMS no define su propia forma; se adapta al contrato existente. El DTO tiene 13 secciones: `config`, `hero` (con `escenas[]` min 1), `sobreMi`, `proposito`, `pilares`, `pack`, `comoTrabajo`, `experiencias`, `testimonios`, `marcas`, `faq`, `contacto`, `redes`.
+`packages/cms-client/src/esquemas.ts` define `SitioSabrinaSchema` (Zod). Es la **fuente unica de verdad** del DTO. El CMS no define su propia forma; se adapta al contrato existente. El DTO tiene 14 secciones: `config`, `hero` (con `escenas[]` min 1), `sobreMi`, `proposito`, `pilares`, `pack`, `comoTrabajo`, `experiencias`, `testimonios`, `marcas`, `faq`, `contacto`, `redes`. La seccion `reels` es opcional en el contrato: si el CMS no la manda vale la seccion vacia, asi el sitio y el CMS se pueden publicar en cualquier orden.
 
 ## Tests y CI
 
-La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son 101 tests en 7 archivos y tardan unos 7 segundos. Detalle y razones en ADR-004.
+La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son 152 tests en 8 archivos. Detalle y razones en ADR-004.
 
 - **Contra un Postgres real.** Al empezar la corrida se crea una base plantilla y se le corren las migraciones reales; cada archivo de test clona su propia base y tiene su propia carpeta de medios. Nunca se toca la base de desarrollo ni `apps/cms/media`.
 - **Dos capas.** La API local de Payload con el control de acceso encendido, y los handlers reales de las rutas llamados sin levantar servidor, para lo que solo vive en HTTP (tope de tamano, formatos, alta de usuarios).
-- **Que cubre.** Aislamiento entre clientas, escrituras sin sesion, medios, alta de usuarios e inicio de sesion, el endpoint publico comparado contra el contenido de referencia, la carga inicial y las migraciones sobre una base vacia.
+- **Que cubre.** Aislamiento entre clientas, escrituras sin sesion, medios, videos, alta de usuarios e inicio de sesion, el endpoint publico comparado contra el contenido de referencia, la carga inicial y las migraciones sobre una base vacia.
 - **Que no cubre.** La migracion de una base que ya tiene contenido, el panel en el navegador y el frontend de los sitios. El panel se probo a mano en un navegador el 2026-12-13 (`docs/auditoria/cambios/2026-11-chore-actualizar-dependencias/`).
 - **CI.** `.github/workflows/ci.yml` corre typecheck, lint, tests y build del CMS en cada pull request y en cada push a `develop` y `main`. La auditoria de dependencias corre en un job aparte que tambien bloquea; los avisos aceptados se declaran uno por uno en el `package.json` de la raiz.
 
@@ -91,7 +92,9 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 - **Multi-tenant con aislamiento por access control de Payload** (Fase 1). Row-Level Security a nivel PostgreSQL esta diferida (opcional en `docs/esquema.sql`).
 - **Sin colecciones genericas en runtime:** el panel usa colecciones tipadas, no JSON crudo. Ver ADR-002.
 - **Test primero.** Desde 2026-11-25 todo cambio del CMS se hace con test primero. Los tests describen comportamiento y no nombran roles: los nombres de rol aparecen solo en `apps/cms/tests/soporte/fabricas.ts`.
-- **Formatos de imagen.** La lista de formatos permitidos de `Medios` es la unica barrera contra archivos no validos (SVG, archivos disfrazados). No se quita ni se amplia sin revisar ese punto.
+- **Formatos de archivo.** Cada biblioteca tiene su lista: `Medios` acepta solo imagenes y `Videos` solo MP4. Esas listas son la unica barrera contra archivos no validos (SVG, archivos disfrazados). No se quitan ni se amplian sin revisar ese punto. Payload decide mirando el contenido del archivo, no el tipo que declara quien lo sube.
+- **Reemplazar un archivo en uso.** Al editar una foto o un video con un archivo nuevo, Payload borra el archivo anterior antes de validar el resto de los campos: si la edicion se rechaza, el archivo publicado se pierde. Para cambiar un archivo en uso se sube uno nuevo y se lo elige en el contenido.
+- **La carpeta de videos existe desde el arranque.** El CMS crea `media/videos` al iniciar. Cualquier comando que arranque Payload fuera de los tests necesita `MEDIA_DIR` si no tiene que escribir en la carpeta real.
 - **Dependencias.** Versiones exactas y con al menos dos semanas de publicadas. La auditoria se revisa cada dos semanas.
 - **Operaciones internas.** Desde Payload 3.90, guardar el contenido de un sitio por la API interna valida los filtros de sus campos con el control de acceso encendido. Toda operacion interna que guarde contenido tiene que indicar quien opera (hoy, la carga inicial). El alta automatica de sitios va a necesitar lo mismo.
 - **El panel carga codigo externo.** El editor de JSON del panel se descarga de jsDelivr al abrirse. Importa para la politica de contenido al publicar.
@@ -109,7 +112,7 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 | # | Proyecto | Estado | Descripcion |
 |---|---|---|---|
 | 1 | Tests del CMS | Completado (2026-11-25) | Suite de 97 tests contra Postgres real, CI y test primero encendido. Expediente: `docs/auditoria/cambios/2026-11-test-cms-suite/`. CI en verde en GitHub; en revision en el PR #2. |
-| 2 | Perfiles y permisos | Pendiente | Motor de permisos (permiso, perfil, varios perfiles por usuario) en lugar de los roles fijos `super_admin` y `tenant_editor`. El aislamiento por clienta se mantiene aparte. |
+| 2 | Perfiles y permisos | Diseno aprobado y plan escrito (2026-12-13), sin empezar. Expediente: `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/` | Motor de permisos (permiso, perfil, varios perfiles por usuario) en lugar de los roles fijos `super_admin` y `tenant_editor`. El aislamiento por clienta se mantiene aparte. |
 | 3 | Biblioteca de secciones | Pendiente | Secciones con variantes, orden, paletas y estilo de animacion; borrador, vista previa y publicacion; el sitio de Sabrina rehecho encima con su diseno. Requiere un ADR nuevo que reemplace al ADR-002. |
 | 4 | Molde de marca personal | Pendiente | Catalogo de secciones del rubro, siluetas, limite de lugares. |
 | 5 | Suscripciones y cobros | Pendiente | Planes, extras, cupones, cobro automatico y por transferencia, secuencia de impago, reportes. Las tablas `suscripciones`, `mantenimientos` y `pagos` de `docs/esquema.sql` se revisan. |
@@ -118,6 +121,8 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 | 8 | Publicacion | Pendiente | Deploy de produccion, subdominios por sitio, dominios propios. Continua `docs/auditoria/cambios/2026-11-chore-deploy-docker/`. |
 
 Entre el proyecto 1 y el 2 se hizo la actualizacion de dependencias (cerrada el 2026-12-13, pendiente de subir): Payload 3.93.0 y Next 16.4.6, auditoria limpia y bloqueando, la carga inicial arreglada y el panel con su hoja de estilos. Expediente: `docs/auditoria/cambios/2026-11-chore-actualizar-dependencias/`.
+
+Tambien se sumo la pasarela de reels del sitio de Sabrina (cerrada el 2026-12-13, pendiente de subir), la primera seccion de lujo del plan a medida: la coleccion `videos`, el bloque `reels` y la seccion en el sitio. Expediente: `docs/auditoria/cambios/2026-12-feat-sabrina-pasarela-reels/`.
 
 Regla transversal: las decisiones de negocio (precios, plazos, limites) son parametros editables desde el panel de Axs; cada proyecto declara los suyos.
 
