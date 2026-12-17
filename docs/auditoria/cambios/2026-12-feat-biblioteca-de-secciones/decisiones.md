@@ -716,3 +716,10 @@ mismo día; Fabricio lo confirma.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó, o una corrección de
 lo que el plan esperaba de una de sus pruebas.
+
+## D66: Restaurar como borrador cuenta como guardar un borrador (2026-12-17)
+
+Precisa D64.
+
+- **Restaurar como borrador cuenta como guardar un borrador.** En `restoreVersion` el hook `beforeChange` recibe el `_status` de la versión que se restaura, no el del modo (Payload fuerza `draft` después de los hooks, `restoreVersion.js:240`), y con `draft=true` solo se escribe una versión nueva, nunca la fila publicada. Restaurar como borrador la versión anterior a un cambio de cliente dejaba el mismo sitio con dos dueños. `soloAxsCambiaMoldeYClienta` reconoce la restauración como borrador por `req.context.isRestoringVersion` y `req.query.draft`, y rechaza ahí cualquier cambio de `clienta` o `molde` respecto de lo guardado, con el mismo 400. Restaurar publicando (sin `draft`) sigue permitido para Axs: escribe la fila y la versión con el mismo dueño. Corrige el comentario del hook, que decía que todo borrador trae `_status: "draft"`. Decidido por Axs el 2026-12-17, a confirmar por Fabricio.
+- **Hueco latente:** GraphQL no está montado en el proyecto; si se monta, una restauración como borrador por GraphQL pasa `draft` como argumento y no por `req.query`, y el hook no la ve. Antes de montarlo hay que cambiar la comprobación o apagar GraphQL con `graphQL: { disable: true }`.
