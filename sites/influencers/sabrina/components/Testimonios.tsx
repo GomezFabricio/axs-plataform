@@ -55,10 +55,10 @@ function TestimonioDestacado({ testimonio }: { testimonio: Testimonio }) {
         flex: "2 1 420px",
         minWidth: 300,
         margin: 0,
-        background: "linear-gradient(160deg,#FBE9EC 0%,#FBF2EE 100%)",
+        background: "linear-gradient(160deg,var(--destacado-inicio) 0%,var(--destacado-fin) 100%)",
         borderRadius: 20,
         padding: "clamp(30px,3.6vw,48px)",
-        boxShadow: "0 26px 58px -38px rgba(110,75,58,.45)",
+        boxShadow: "var(--sombra-destacado)",
       }}
     >
       <blockquote style={{ margin: 0 }}>
@@ -69,7 +69,7 @@ function TestimonioDestacado({ testimonio }: { testimonio: Testimonio }) {
         >
           {testimonio.cita}
         </p>
-        <footer style={{ fontSize: 15, color: "var(--marron)" }}>
+        <footer style={{ fontSize: 15, color: "var(--texto-secundario)" }}>
           <strong style={{ fontWeight: 700 }}>{testimonio.nombre}</strong>, {testimonio.rol}
         </footer>
       </blockquote>
@@ -83,16 +83,16 @@ function TestimonioSimple({ testimonio }: { testimonio: Testimonio }) {
       as="div"
       style={{
         margin: 0,
-        background: "#fff",
+        background: "var(--superficie)",
         borderRadius: 20,
         padding: "clamp(26px,2.8vw,34px)",
-        boxShadow: "0 22px 50px -36px rgba(110,75,58,.4)",
+        boxShadow: "var(--sombra-testimonio)",
         flex: 1,
       }}
     >
       <blockquote style={{ margin: 0 }}>
-        <p style={{ fontSize: 16, lineHeight: 1.6, color: "#3A2E27", margin: "0 0 18px" }}>{testimonio.cita}</p>
-        <footer style={{ fontSize: 14, color: "var(--marron)" }}>
+        <p style={{ fontSize: 16, lineHeight: 1.6, color: "var(--texto-de-tarjeta)", margin: "0 0 18px" }}>{testimonio.cita}</p>
+        <footer style={{ fontSize: 14, color: "var(--texto-secundario)" }}>
           <strong style={{ fontWeight: 700 }}>{testimonio.nombre}</strong>, {testimonio.rol}
         </footer>
       </blockquote>

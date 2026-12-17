@@ -26,7 +26,7 @@ export function SobreMi({ sobreMi }: { sobreMi: SeccionSobreMi }) {
             style={{
               position: "relative",
               borderRadius: "var(--radio-lg)",
-              background: "linear-gradient(170deg,#FBE7EA 0%,#F6EDE8 100%)",
+              background: "linear-gradient(170deg,var(--fondo-tenido-intenso) 0%,var(--marco-foto-fin) 100%)",
               paddingTop: 18,
               overflow: "hidden",
               boxShadow: "var(--sombra-figura)",
@@ -40,7 +40,7 @@ export function SobreMi({ sobreMi }: { sobreMi: SeccionSobreMi }) {
                 width: 74,
                 height: 74,
                 borderRadius: "50%",
-                border: "1px solid rgba(217,139,160,.5)",
+                border: "1px solid var(--aro-sobre-mi)",
               }}
             />
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -51,7 +51,7 @@ export function SobreMi({ sobreMi }: { sobreMi: SeccionSobreMi }) {
                 position: "relative",
                 width: "100%",
                 height: "auto",
-                filter: "drop-shadow(0 18px 26px rgba(110,75,58,.18))",
+                filter: "drop-shadow(var(--sombra-foto-sobre-mi))",
               }}
             />
           </div>
@@ -81,7 +81,7 @@ export function SobreMi({ sobreMi }: { sobreMi: SeccionSobreMi }) {
                 margin: i === 0 ? "0 0 18px" : 0,
                 fontSize: "clamp(16px,1.5vw,18px)",
                 lineHeight: 1.78,
-                color: "var(--marron)",
+                color: "var(--texto-secundario)",
               }}
             >
               {parrafo}

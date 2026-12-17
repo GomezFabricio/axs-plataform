@@ -1,0 +1,58 @@
+import { CLAVES_DE_MOLDE, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
+import { describe, expect, it } from "vitest";
+import { PALETAS, TOKENS_DE_PALETA, variablesDePaleta, type Paleta } from "../src/paletas";
+
+const PALETAS_DEFINIDAS = Object.entries(PALETAS) as [ClavePaleta, Paleta][];
+
+/** Hexadecimal de 6 dígitos en mayúsculas, o `rgba()` con canales de 0 a 255 y alfa de 0 a 1. */
+function esColorValido(valor: string): boolean {
+  if (/^#[0-9A-F]{6}$/.test(valor)) return true;
+  const rgba = /^rgba\((\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3}),\s*(0|1|0?\.\d+)\)$/.exec(valor);
+  if (!rgba) return false;
+  const [, r, g, b, alfa] = rgba.map(Number);
+  return [r, g, b].every((canal) => canal !== undefined && canal <= 255) && alfa !== undefined && alfa <= 1;
+}
+
+/** Una sombra: de dos a cuatro largos y un color válido al final. */
+function esSombraValida(valor: string): boolean {
+  const sombra = /^((?:-?\d+(?:px)?\s+){2,4})(.+)$/.exec(valor);
+  return sombra?.[2] !== undefined && esColorValido(sombra[2]);
+}
+
+describe("paletas", () => {
+  it("cada paleta tiene todos los tokens", () => {
+    expect(PALETAS_DEFINIDAS.length).toBeGreaterThan(0);
+    for (const [clave, paleta] of PALETAS_DEFINIDAS) {
+      expect(CLAVES_DE_PALETA, clave).toContain(clave);
+      expect(Object.keys(paleta).sort(), clave).toEqual([...TOKENS_DE_PALETA].sort());
+    }
+  });
+
+  it("los valores son colores válidos", () => {
+    for (const [clave, paleta] of PALETAS_DEFINIDAS) {
+      for (const token of TOKENS_DE_PALETA) {
+        const valor = paleta[token];
+        const valido = token.startsWith("sombra") ? esSombraValida(valor) : esColorValido(valor);
+        expect(valido, `${clave}.${token}: ${valor}`).toBe(true);
+      }
+    }
+  });
+
+  it("variablesDePaleta pasa los nombres a variables CSS", () => {
+    const paleta = PALETAS.sabrinaRosa;
+    const variables = variablesDePaleta(paleta);
+    expect(variables["--texto-secundario"]).toBe(paleta.textoSecundario);
+    expect(variables["--fondo"]).toBe(paleta.fondo);
+    expect(variables["--sombra-card"]).toBe(paleta.sombraCard);
+    expect(Object.keys(variables)).toHaveLength(TOKENS_DE_PALETA.length);
+    for (const nombre of Object.keys(variables)) expect(nombre).toMatch(/^--[a-z]+(-[a-z]+)*$/);
+  });
+
+  it("cada paleta de cada molde tiene valores", () => {
+    for (const molde of CLAVES_DE_MOLDE) {
+      for (const clave of MOLDES[molde].paletas) {
+        expect(PALETAS[clave as keyof typeof PALETAS], `${molde}: ${clave}`).toBeDefined();
+      }
+    }
+  });
+});

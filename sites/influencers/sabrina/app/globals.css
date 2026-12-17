@@ -5,31 +5,15 @@
 
 /*
   Tokens de diseño de Sabrina como CSS variables (regla anti-IA: tokens via CSS vars).
-  Paleta rosa/marron especifica e intencional, NO un crema generico. Un solo acento,
-  bloqueado para toda la pagina. Sombras tintadas al tono, nunca negro puro.
-  El acento puede ser sobrescrito por la clienta via inline style en el root (--acento).
+  Los colores y las sombras tintadas NO viven aca: son la paleta del sitio
+  (`@axs/secciones/paletas`), que el layout pone en <html> con variables por funcion
+  (--fondo, --acento, --texto-secundario, ...). Aca quedan radios, anchos y curvas.
 */
 :root {
-  --fondo: #fcf9f8;
-  --acento: #d98ba0;
-  --acento-suave: #f3d9dd;
-  /* Rosa oscuro para texto pequeno: contraste 5.4:1 sobre --fondo (pasa WCAG AA 4.5:1). */
-  --acento-texto: #a8466a;
-  --texto: #2a211d;
-  --marron: #6e4b3a;
-  --marron-claro: #8c6a55;
-  --marron-tenue: #a08573;
-  --borde: #f0e6e1;
-  --borde-tenue: #efe3de;
-
   --radio-sm: 12px;
   --radio-md: 16px;
   --radio-lg: 20px;
   --radio-pill: 999px;
-
-  --sombra-card: 0 24px 56px -34px rgba(110, 75, 58, 0.4);
-  --sombra-figura: 0 30px 70px -38px rgba(110, 75, 58, 0.45);
-  --sombra-acento: 0 16px 34px -14px rgba(217, 139, 160, 0.85);
 
   --ancho-contenido: 1160px;
   --ease-suave: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -42,8 +26,8 @@
   --color-acento: var(--acento);
   --color-acento-suave: var(--acento-suave);
   --color-texto: var(--texto);
-  --color-marron: var(--marron);
-  --color-marron-claro: var(--marron-claro);
+  --color-texto-secundario: var(--texto-secundario);
+  --color-texto-tenue: var(--texto-tenue);
 }
 
 * {

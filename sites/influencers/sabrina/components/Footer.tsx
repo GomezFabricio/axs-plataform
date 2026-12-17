@@ -7,7 +7,7 @@ export function Footer({ redes }: { redes: SeccionRedes }) {
       style={{
         position: "relative",
         padding: "clamp(64px,9vw,110px) clamp(20px,5vw,64px) clamp(48px,6vw,72px)",
-        background: "var(--texto)",
+        background: "var(--pie-fondo)",
         color: "var(--acento-suave)",
       }}
     >
@@ -23,10 +23,10 @@ export function Footer({ redes }: { redes: SeccionRedes }) {
         }}
       >
         <div>
-          <div className="serif" style={{ fontWeight: 500, fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.05, color: "#FCF1F1", marginBottom: 14 }}>
+          <div className="serif" style={{ fontWeight: 500, fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.05, color: "var(--pie-titulo)", marginBottom: 14 }}>
             {redes.nombre}
           </div>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "#C9A99B", maxWidth: 340 }}>{redes.descripcion}</p>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "var(--pie-texto)", maxWidth: 340 }}>{redes.descripcion}</p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
           {redes.redes.map((red, i) => (
@@ -41,7 +41,7 @@ export function Footer({ redes }: { redes: SeccionRedes }) {
                 gap: 10,
                 padding: "12px 22px",
                 borderRadius: "var(--radio-pill)",
-                border: "1px solid rgba(243,217,221,.3)",
+                border: "1px solid var(--pie-borde-enlace)",
                 color: "var(--acento-suave)",
                 textDecoration: "none",
                 fontSize: 14.5,
@@ -58,13 +58,13 @@ export function Footer({ redes }: { redes: SeccionRedes }) {
           maxWidth: 1160,
           margin: "clamp(40px,6vw,60px) auto 0",
           paddingTop: 26,
-          borderTop: "1px solid rgba(243,217,221,.16)",
+          borderTop: "1px solid var(--pie-divisor)",
           display: "flex",
           flexWrap: "wrap",
           gap: 10,
           justifyContent: "space-between",
           fontSize: 13,
-          color: "#A8897C",
+          color: "var(--pie-texto-tenue)",
         }}
       >
         <span>{redes.ubicacion}</span>

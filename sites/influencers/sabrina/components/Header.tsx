@@ -38,7 +38,7 @@ export function Header({ nombre, waLink }: { nombre: string; waLink: string }) {
           alignItems: "center",
           gap: 9,
           background: "var(--acento)",
-          color: "#fff",
+          color: "var(--texto-sobre-acento)",
           padding: "14px 20px",
           borderRadius: "var(--radio-pill)",
           fontWeight: 600,
@@ -47,7 +47,7 @@ export function Header({ nombre, waLink }: { nombre: string; waLink: string }) {
           boxShadow: "var(--sombra-acento)",
         }}
       >
-        <Icono nombre="whatsapp-logo" size={18} color="#fff" />
+        <Icono nombre="whatsapp-logo" size={18} color="var(--texto-sobre-acento)" />
         <span>Charlemos</span>
       </a>
     </header>

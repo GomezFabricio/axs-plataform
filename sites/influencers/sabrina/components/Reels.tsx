@@ -38,7 +38,7 @@ export function Reels({ reels }: { reels: SeccionReels }) {
           </h2>
         )}
         {reels.copete && (
-          <p style={{ margin: 0, fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--marron-claro)" }}>
+          <p style={{ margin: 0, fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--texto-tenue)" }}>
             {reels.copete}
           </p>
         )}
@@ -53,7 +53,7 @@ export function Reels({ reels }: { reels: SeccionReels }) {
         position: "relative",
         overflow: "hidden",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
-        background: "linear-gradient(180deg,#FCF9F8 0%,#FBF0F0 46%,#FCF9F8 100%)",
+        background: "linear-gradient(180deg,var(--fondo) 0%,var(--fondo-reels) 46%,var(--fondo) 100%)",
       }}
     >
       <div style={{ maxWidth: 1160, margin: "0 auto" }}>

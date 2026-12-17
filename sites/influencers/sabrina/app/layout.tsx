@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Mulish } from "next/font/google";
+import { PALETAS, variablesDePaleta } from "@axs/secciones/paletas";
 import { LenisProvider } from "@/components/LenisProvider";
 import "./globals.css";
 
@@ -21,6 +23,10 @@ const sans = Mulish({
 });
 
 const URL_SITIO = "https://sabrinabaez.com.ar";
+
+// La paleta del sitio publicado. Sus variables van en <html> para que `body` y `::selection`
+// también las vean.
+const PALETA = PALETAS.sabrinaRosa;
 
 export const metadata: Metadata = {
   metadataBase: new URL(URL_SITIO),
@@ -58,14 +64,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fcf9f8",
+  themeColor: PALETA.fondo,
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="es" className={`${serif.variable} ${sans.variable}`} style={variablesDePaleta(PALETA) as CSSProperties}>
       <body>
         <LenisProvider>{children}</LenisProvider>
       </body>

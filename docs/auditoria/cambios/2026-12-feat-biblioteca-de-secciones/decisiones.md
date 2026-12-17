@@ -474,3 +474,38 @@ orquestador, a revisar por Fabricio.
 - **Queda para el proyecto 4:** que `armarMolde` rechace un tipo con la lista de variantes vacía, una
   obligatoria repetida y un mínimo de visibles mayor que los tipos del molde. Con un solo molde hoy no
   hace falta; con moldes nuevos sí.
+
+## D60: Lo que la tarea 2 resolvió al pasar los colores a la paleta (2026-12-17)
+
+- **DP12 se ejecutó como estaba:** los valores viven en `packages/secciones/src/paletas/`, sin React,
+  y se exportan como `@axs/secciones/paletas`. `PALETAS` tiene solo `sabrinaRosa`; `sabrinaAlternativa`
+  queda sin valores hasta la tarea 17, y un test exige que toda paleta que lista un molde tenga valores.
+- **76 tokens por función, no 14.** Los del diseño (sección 7) no alcanzaban para que la página quedara
+  idéntica: cada degradado, velo, borde y sombra que tenía un valor propio en un componente lleva su
+  token con el nombre de lo que pinta (`fondoTenido`, `haloCentro`, `bandaTitulo`, `campoBorde`,
+  `pieDivisor`, `sombraFormulario`). Una paleta nueva define los 76. Unificar valores "casi iguales"
+  habría movido píxeles, y la tarea no lo permite.
+- **Los colores con transparencia quedan en `rgba()` con el texto exacto de hoy.** Pasarlos a
+  hexadecimal de 8 dígitos redondea el alfa, y `color-mix()` da un color no heredado que cambia cómo
+  Chromium interpola los degradados. Los opacos van en hexadecimal de 6 dígitos en mayúsculas.
+- **Las sombras son tokens enteros** (el valor de `box-shadow` o de `drop-shadow()`), como las tres que
+  ya existían. El test de colores válidos las reconoce porque su nombre empieza con `sombra`.
+- **`--marron` pasa a `--texto-secundario` y `--marron-claro` a `--texto-tenue`.** `--marron-tenue` no
+  lo usaba nadie y desaparece. `borde` sigue sin uso en el sitio (como antes), pero el diseño lo nombra.
+- **El pie deja de usar `--texto` de fondo:** usa `--pie-fondo`, con el mismo valor, para que una
+  paleta pueda cambiar el texto sin cambiar el pie.
+- **El sitio ya no toma el acento del CMS.** `page.tsx` dejaba en un `div` el `acento` y el
+  `acentoSuave` del global; ahora la paleta los trae con el mismo valor. Si alguien cambia el acento
+  del global, el sitio no lo refleja: lo publicado sale de la paleta, como pide el diseño.
+- **`themeColor` sale de la paleta** y cambia de `#fcf9f8` a `#FCF9F8` en la etiqueta `meta`. Es el
+  mismo color.
+- **La comparación de capturas:** `compararCapturas.mjs` sale con 0 sin diferencias, 1 con
+  diferencias y 2 si no pudo comparar; rechaza una máscara sin `porque`. Las dos tandas de referencia
+  dieron cero píxeles distintos a 1440 y a 390, así que `mascaras.json` es `[]`. Los cuadros con
+  movimiento a 1440 difieren entre dos tandas del mismo código en la forma orgánica que flota
+  (`flotarBlob`): se comparan a ojo, como dice el plan.
+- **Puertos:** las capturas usaron 3101 (CMS) y 3102 (sitio), no 3100, porque el despacho de la
+  tarea reservó esos dos. El procedimiento del plan dice 3100 para el sitio.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa o lo que el código de hoy obligó.
+Delegadas, a revisar por Fabricio con las capturas.

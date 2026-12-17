@@ -65,7 +65,7 @@ function HeroMobileCarrusel({ hero, waLink }: { hero: SeccionHero; waLink: strin
         height: "100svh",
         overflow: "hidden",
         background:
-          "radial-gradient(120% 80% at 70% 16%, #FDF4F3 0%, #FCF9F8 55%, #FBF7F4 100%)",
+          "radial-gradient(120% 80% at 70% 16%, var(--portada-brillo) 0%, var(--fondo) 55%, var(--portada-orilla) 100%)",
       }}
     >
       <div style={{ position: "relative", height: "100%" }}>
@@ -134,8 +134,8 @@ function FlechaCarrusel({
         padding: 0,
         border: "none",
         borderRadius: "var(--radio-pill)",
-        background: "rgba(253,250,249,.72)",
-        boxShadow: "0 6px 16px -10px rgba(110,75,58,.5)",
+        background: "var(--flecha-fondo)",
+        boxShadow: "var(--sombra-flecha)",
         cursor: deshabilitada ? "default" : "pointer",
         opacity: deshabilitada ? 0 : 1,
         pointerEvents: deshabilitada ? "none" : "auto",
@@ -143,7 +143,7 @@ function FlechaCarrusel({
         zIndex: 4,
       }}
     >
-      <Icono nombre={direccion === "left" ? "caret-left" : "caret-right"} size={22} color="var(--marron-claro)" />
+      <Icono nombre={direccion === "left" ? "caret-left" : "caret-right"} size={22} color="var(--texto-tenue)" />
     </button>
   );
 }
@@ -197,7 +197,7 @@ function EscenaMobile({
           width: "min(82vw,440px)",
           height: "min(82vw,440px)",
           borderRadius: "50%",
-          background: "radial-gradient(circle at 45% 40%, #F7DCE0 0%, rgba(243,217,221,0) 70%)",
+          background: "radial-gradient(circle at 45% 40%, var(--halo-centro) 0%, var(--halo-orilla) 70%)",
           zIndex: 1,
         }}
       />
@@ -216,7 +216,7 @@ function EscenaMobile({
           width: "auto",
           maxWidth: "none",
           zIndex: 2,
-          filter: "drop-shadow(0 24px 36px rgba(110,75,58,.2))",
+          filter: "drop-shadow(var(--sombra-foto-carrusel))",
         }}
       />
 
@@ -229,7 +229,7 @@ function EscenaMobile({
           bottom: 0,
           height: "64%",
           background:
-            "linear-gradient(to top, #FCF9F8 6%, rgba(252,249,248,.93) 30%, rgba(252,249,248,.6) 62%, rgba(252,249,248,0) 100%)",
+            "linear-gradient(to top, var(--fondo) 6%, var(--velo-fuerte) 30%, var(--velo-medio) 62%, var(--velo-transparente) 100%)",
           zIndex: 3,
         }}
       />
@@ -272,7 +272,7 @@ function EscenaMobile({
             margin: 0,
             fontSize: "clamp(15px,4vw,17px)",
             lineHeight: 1.65,
-            color: "var(--marron)",
+            color: "var(--texto-secundario)",
             maxWidth: 460,
           }}
         >
@@ -289,7 +289,7 @@ function EscenaMobile({
               alignItems: "center",
               gap: 10,
               background: "var(--acento)",
-              color: "#fff",
+              color: "var(--texto-sobre-acento)",
               padding: "15px 26px",
               borderRadius: "var(--radio-pill)",
               fontWeight: 600,
@@ -298,7 +298,7 @@ function EscenaMobile({
               boxShadow: "var(--sombra-acento)",
             }}
           >
-            <Icono nombre="whatsapp-logo" size={19} color="#fff" />
+            <Icono nombre="whatsapp-logo" size={19} color="var(--texto-sobre-acento)" />
             {hero.ctaPrimario}
           </a>
           <a
@@ -307,14 +307,14 @@ function EscenaMobile({
               display: "inline-flex",
               alignItems: "center",
               gap: 9,
-              color: "var(--marron)",
+              color: "var(--texto-secundario)",
               padding: "15px 22px",
               borderRadius: "var(--radio-pill)",
               fontWeight: 600,
               fontSize: 15,
               textDecoration: "none",
-              border: "1px solid #E7D8D2",
-              background: "rgba(255,255,255,.6)",
+              border: "1px solid var(--boton-secundario-borde)",
+              background: "var(--boton-secundario-fondo)",
             }}
           >
             {hero.ctaSecundario}
@@ -349,7 +349,7 @@ function EscenaMobile({
                   width: i === activo ? 34 : 10,
                   height: 10,
                   borderRadius: "var(--radio-pill)",
-                  background: i === activo ? "var(--acento)" : "rgba(110,75,58,.28)",
+                  background: i === activo ? "var(--acento)" : "var(--punto-inactivo)",
                   transition: "width .25s var(--ease-suave), background .25s var(--ease-suave)",
                 }}
               />
@@ -387,7 +387,7 @@ function HeroCrossfade({ hero, waLink }: { hero: SeccionHero; waLink: string }) 
           height: "100vh",
           overflow: "hidden",
           background:
-            "radial-gradient(120% 90% at 78% 20%, #FDF4F3 0%, #FCF9F8 55%, #FBF7F4 100%)",
+            "radial-gradient(120% 90% at 78% 20%, var(--portada-brillo) 0%, var(--fondo) 55%, var(--portada-orilla) 100%)",
         }}
       >
         <FormasOrganicas />
@@ -496,7 +496,7 @@ function HeroEstatico({ hero, waLink }: { hero: SeccionHero; waLink: string }) {
         minHeight: "100vh",
         overflow: "hidden",
         background:
-          "radial-gradient(120% 90% at 78% 20%, #FDF4F3 0%, #FCF9F8 55%, #FBF7F4 100%)",
+          "radial-gradient(120% 90% at 78% 20%, var(--portada-brillo) 0%, var(--fondo) 55%, var(--portada-orilla) 100%)",
         display: "flex",
         flexDirection: "column",
       }}
@@ -520,7 +520,7 @@ function FormasOrganicas() {
           height: "clamp(360px,46vw,660px)",
           borderRadius: "47% 53% 44% 56% / 52% 45% 55% 48%",
           background:
-            "radial-gradient(circle at 42% 36%, #F7DCE0 0%, #F3D9DD 52%, rgba(243,217,221,0) 74%)",
+            "radial-gradient(circle at 42% 36%, var(--halo-centro) 0%, var(--acento-suave) 52%, var(--halo-orilla) 74%)",
           filter: "blur(2px)",
           animation: "flotarBlob 14s ease-in-out infinite",
           zIndex: 1,
@@ -534,7 +534,7 @@ function FormasOrganicas() {
           width: "clamp(80px,9vw,140px)",
           height: "clamp(80px,9vw,140px)",
           borderRadius: "50%",
-          border: "1px solid rgba(217,139,160,.45)",
+          border: "1px solid var(--aro-portada)",
           zIndex: 1,
         }}
       />
@@ -555,7 +555,7 @@ function Figura({ escena }: { escena: EscenaHero }) {
           right: "clamp(-40px,2vw,3vw)",
           height: "min(90vh,820px)",
           width: "auto",
-          filter: "drop-shadow(0 34px 44px rgba(110,75,58,.24))",
+          filter: "drop-shadow(var(--sombra-foto-portada))",
         }}
       />
     </div>
@@ -571,7 +571,7 @@ function FiguraMobile({ escena }: { escena: EscenaHero }) {
         width: "100%",
         maxHeight: "45vh",
         overflow: "hidden",
-        background: "linear-gradient(160deg,#F7DCE0 0%,#F3D9DD 100%)",
+        background: "linear-gradient(160deg,var(--halo-centro) 0%,var(--acento-suave) 100%)",
         flexShrink: 0,
       }}
     >
@@ -586,7 +586,7 @@ function FiguraMobile({ escena }: { escena: EscenaHero }) {
           width: "auto",
           objectFit: "contain",
           objectPosition: "bottom center",
-          filter: "drop-shadow(0 20px 28px rgba(110,75,58,.22))",
+          filter: "drop-shadow(var(--sombra-foto-portada-celular))",
         }}
       />
     </div>
@@ -653,9 +653,9 @@ function Texto({
             padding: "clamp(20px,3vw,32px)",
             borderRadius: "var(--radio-lg)",
             background: esMobile
-              ? "rgba(252,249,248,.96)"
-              : "radial-gradient(120% 120% at 0% 0%, rgba(252,249,248,.9) 0%, rgba(252,249,248,.55) 60%, rgba(252,249,248,0) 100%)",
-            boxShadow: esMobile ? "0 4px 24px rgba(110,75,58,.08)" : undefined,
+              ? "var(--tarjeta-de-texto-fondo)"
+              : "radial-gradient(120% 120% at 0% 0%, var(--tarjeta-de-texto-brillo) 0%, var(--tarjeta-de-texto-medio) 60%, var(--velo-transparente) 100%)",
+            boxShadow: esMobile ? "var(--sombra-tarjeta-de-texto)" : undefined,
           }}
         >
           <div
@@ -686,7 +686,7 @@ function Texto({
               margin: 0,
               fontSize: "clamp(16px,1.7vw,19px)",
               lineHeight: 1.7,
-              color: "var(--marron)",
+              color: "var(--texto-secundario)",
               maxWidth: 460,
             }}
           >
@@ -711,7 +711,7 @@ function Texto({
                 alignItems: "center",
                 gap: 10,
                 background: "var(--acento)",
-                color: "#fff",
+                color: "var(--texto-sobre-acento)",
                 padding: "15px 28px",
                 borderRadius: "var(--radio-pill)",
                 fontWeight: 600,
@@ -720,7 +720,7 @@ function Texto({
                 boxShadow: "var(--sombra-acento)",
               }}
             >
-              <Icono nombre="whatsapp-logo" size={19} color="#fff" />
+              <Icono nombre="whatsapp-logo" size={19} color="var(--texto-sobre-acento)" />
               {hero.ctaPrimario}
             </a>
             <a
@@ -729,14 +729,14 @@ function Texto({
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 9,
-                color: "var(--marron)",
+                color: "var(--texto-secundario)",
                 padding: "15px 24px",
                 borderRadius: "var(--radio-pill)",
                 fontWeight: 600,
                 fontSize: 15,
                 textDecoration: "none",
-                border: "1px solid #E7D8D2",
-                background: "rgba(255,255,255,.5)",
+                border: "1px solid var(--boton-secundario-borde)",
+                background: "var(--boton-secundario-fondo-tenue)",
               }}
             >
               {hero.ctaSecundario}
@@ -756,7 +756,7 @@ function Texto({
                     width: 30,
                     height: 6,
                     borderRadius: "var(--radio-pill)",
-                    background: i === index ? "var(--acento)" : "rgba(110,75,58,.22)",
+                    background: i === index ? "var(--acento)" : "var(--barra-inactiva)",
                   }}
                 />
               ))}
