@@ -29,7 +29,7 @@ function persona(tipo: TipoDePersona, permisos: readonly string[]): Persona {
 const EN_SABRINA: ContextoDelMenu = {
   rutaDelAdmin: "/admin",
   espacio: SABRINA,
-  rutaDelSitio: "/admin/globals/sitio-sabrina",
+  rutaDelSitio: "/admin/collections/sitios/7",
   urlDelSitio: "https://sabrina.example.com",
 };
 const EN_AXS: ContextoDelMenu = { rutaDelAdmin: "/admin", espacio: AXS, rutaDelSitio: null, urlDelSitio: null };
@@ -58,7 +58,7 @@ describe("comandosDelBuscador", () => {
     const comandos = comandosDe(persona("axs", PERMISOS_DE_CLIENTA), EN_SABRINA);
     expect(comandos).toEqual([
       { etiqueta: "Resumen", icono: "house", tipo: "Ir a", destino: { ruta: "/admin" } },
-      { etiqueta: "Sitio", icono: "browser", tipo: "Ir a", destino: { ruta: "/admin/globals/sitio-sabrina" } },
+      { etiqueta: "Sitio", icono: "browser", tipo: "Ir a", destino: { ruta: "/admin/collections/sitios/7" } },
       { etiqueta: "Fotos y videos", icono: "images-square", tipo: "Ir a", destino: { ruta: "/admin/fotos-y-videos" } },
       { etiqueta: "Equipo", icono: "users", tipo: "Ir a", destino: { ruta: "/admin/equipo" } },
       { etiqueta: "Subir fotos o videos", icono: "upload-simple", tipo: "Acción", destino: { ruta: "/admin/fotos-y-videos" } },

@@ -1,4 +1,34 @@
 import type { z } from "zod";
+import type { TipoDeSeccion } from "./catalogo/claves";
+import type {
+  AccionEnlaceSchema,
+  AccionSchema,
+  AccionSeccionSchema,
+  AccionWhatsappSchema,
+  BotonSchema,
+  EnlaceSchema,
+} from "./catalogo/esquemas";
+import type {
+  PilarDeSabrinaSchema,
+  ReelDeSabrinaSchema,
+  SeccionDeSabrinaExperienciasSchema,
+  SeccionDeSabrinaHeroSchema,
+  SeccionDeSabrinaPackSchema,
+  SeccionDeSabrinaPilaresSchema,
+  SeccionDeSabrinaReelsSchema,
+} from "./catalogo/sabrina/esquemas";
+import type {
+  AjustesSchema,
+  ContenidoDeSitioSchema,
+  SeccionDeComoTrabajoSchema,
+  SeccionDeContactoSchema,
+  SeccionDeFaqSchema,
+  SeccionDeMarcasSchema,
+  SeccionDePropositoSchema,
+  SeccionDeSobreMiSchema,
+  SeccionDeTestimoniosSchema,
+  SeccionSchema,
+} from "./contrato";
 import type {
   MedioSchema,
   ConfigSitioSchema,
@@ -57,3 +87,32 @@ export type SeccionContacto = z.infer<typeof SeccionContactoSchema>;
 export type RedSocial = z.infer<typeof RedSocialSchema>;
 export type SeccionRedes = z.infer<typeof SeccionRedesSchema>;
 export type SitioSabrina = z.infer<typeof SitioSabrinaSchema>;
+
+/** El contrato de sitios (ver contrato.ts). */
+export type ContenidoDeSitio = z.infer<typeof ContenidoDeSitioSchema>;
+export type Ajustes = z.infer<typeof AjustesSchema>;
+export type Seccion = z.infer<typeof SeccionSchema>;
+/** La sección cuyo `tipo` es `T`: `SeccionDe<"faq">` es `SeccionDeFaq`. */
+export type SeccionDe<T extends TipoDeSeccion> = Extract<Seccion, { tipo: T }>;
+
+export type Accion = z.infer<typeof AccionSchema>;
+export type AccionWhatsapp = z.infer<typeof AccionWhatsappSchema>;
+export type AccionEnlace = z.infer<typeof AccionEnlaceSchema>;
+export type AccionSeccion = z.infer<typeof AccionSeccionSchema>;
+export type Boton = z.infer<typeof BotonSchema>;
+export type Enlace = z.infer<typeof EnlaceSchema>;
+
+export type SeccionDeFaq = z.infer<typeof SeccionDeFaqSchema>;
+export type SeccionDeTestimonios = z.infer<typeof SeccionDeTestimoniosSchema>;
+export type SeccionDeSobreMi = z.infer<typeof SeccionDeSobreMiSchema>;
+export type SeccionDeContacto = z.infer<typeof SeccionDeContactoSchema>;
+export type SeccionDeMarcas = z.infer<typeof SeccionDeMarcasSchema>;
+export type SeccionDeComoTrabajo = z.infer<typeof SeccionDeComoTrabajoSchema>;
+export type SeccionDeProposito = z.infer<typeof SeccionDePropositoSchema>;
+export type SeccionDeSabrinaHero = z.infer<typeof SeccionDeSabrinaHeroSchema>;
+export type PilarDeSabrina = z.infer<typeof PilarDeSabrinaSchema>;
+export type SeccionDeSabrinaPilares = z.infer<typeof SeccionDeSabrinaPilaresSchema>;
+export type SeccionDeSabrinaExperiencias = z.infer<typeof SeccionDeSabrinaExperienciasSchema>;
+export type SeccionDeSabrinaPack = z.infer<typeof SeccionDeSabrinaPackSchema>;
+export type ReelDeSabrina = z.infer<typeof ReelDeSabrinaSchema>;
+export type SeccionDeSabrinaReels = z.infer<typeof SeccionDeSabrinaReelsSchema>;

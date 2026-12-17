@@ -53,7 +53,7 @@ describe("TablaDeCasillas", () => {
 
     const columnas = (marcado.match(/<th scope="col">[^<]*<\/th>/g) ?? []).map((th) => th.replace(/<[^>]*>/g, ""));
     const filas = (marcado.match(/<th scope="row">[^<]*<\/th>/g) ?? []).map((th) => th.replace(/<[^>]*>/g, ""));
-    expect(columnas).toEqual(["Módulo", "Ver", "Crear", "Editar", "Borrar", "Asignar"]);
+    expect(columnas).toEqual(["Módulo", "Ver", "Crear", "Editar", "Publicar", "Borrar", "Asignar"]);
     expect(filas).toEqual([
       "Contenido del sitio",
       "Fotos",

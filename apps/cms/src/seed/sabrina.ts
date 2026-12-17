@@ -4,6 +4,7 @@ import type { Payload } from "payload";
 import { sitioSabrina } from "@axs/cms-client/fixtures";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "../collections/Clientas";
 import { ACTOR_DE_SISTEMA } from "../permisos/actorDeSistema";
+import { copiarSitioDeSabrina } from "../scripts/copiarSitioDeSabrina";
 
 /**
  * La carga inicial guarda el global sitio-sabrina como el actor de sistema (`ACTOR_DE_SISTEMA`),
@@ -27,8 +28,12 @@ import { ACTOR_DE_SISTEMA } from "../permisos/actorDeSistema";
 /**
  * Seed del tenant Sabrina: crea la clienta, sube las imágenes de referencia como medios y los
  * clips de los reels como videos, y carga el global sitio-sabrina con el contenido de
- * fixtures/sabrina.ts.
- * Idempotente: re-correrlo no duplica datos.
+ * fixtures/sabrina.ts. Al final copia el global a la colección `sitios` (`copiarSitioDeSabrina`), que es de
+ * donde sale lo que sirve `/api/sitios/sabrina` desde la tarea 11.
+ * Idempotente: re-correrlo no duplica datos. **No reinicia el contenido del sitio:** si Sabrina ya tiene su
+ * sitio en `sitios`, la copia responde `yaExistia` y lo deja como está, así que volver al contenido de
+ * referencia pide borrar antes ese sitio. La tarea 19 lo resuelve cargando el contenido nuevo con
+ * `cargarContenidoDeSabrina`, que crea o reemplaza.
  */
 /** Carpeta public/ del sitio: las rutas de imagen y de video del fixture (/assets/...) son relativas a ella. */
 const DIR_PUBLIC_SITIO = path.resolve(
@@ -263,4 +268,18 @@ export async function seedSabrina(payload: Payload): Promise<void> {
   });
 
   payload.logger.info("Global sitio-sabrina cargado con el contenido del fixture");
+
+  // ── 4. Copiar el global a la colección de sitios ─────────────────────────
+  const copia = await copiarSitioDeSabrina(payload);
+  if (copia.estado === "detenido") {
+    throw new Error(
+      "El global sitio-sabrina ya quedó cargado, pero no se pudo copiar su contenido a la colección de sitios " +
+        `(el sitio de Sabrina no se creó):\n${copia.motivos.join("\n")}`,
+    );
+  }
+  payload.logger.info(
+    copia.estado === "copiado"
+      ? `Sitio de Sabrina creado en la colección de sitios (id: ${copia.idDelSitio})`
+      : `El sitio de Sabrina ya existe en la colección de sitios (id: ${copia.idDelSitio}): no se reescribe`,
+  );
 }

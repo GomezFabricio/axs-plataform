@@ -29,7 +29,7 @@ import { pedir } from "../soporte/http";
  */
 
 /** Colecciones que guardan datos de una clienta: leer, editar y borrar se filtran por clienta. */
-const CON_DATOS_DE_CLIENTA = ["clientas", "medios", "usuarios", "videos"];
+const CON_DATOS_DE_CLIENTA = ["clientas", "medios", "usuarios", "videos", "sitios"];
 
 /**
  * Colecciones con autenticación (las que tienen regla de desbloquear). Los tests se generan antes de

@@ -74,6 +74,7 @@ const EDITORA: PerfilInicial = {
     "fotos.subir",
     "fotos.ver",
     "sitio.editar",
+    "sitio.publicar",
     "sitio.ver",
     "videos.borrar",
     "videos.editar",

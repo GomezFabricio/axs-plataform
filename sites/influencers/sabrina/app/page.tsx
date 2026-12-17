@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { obtenerSitioSabrina } from "@axs/cms-client";
 import { enlaceWhatsapp } from "@/lib/sitio";
 import { Header } from "@/components/Header";
@@ -21,12 +20,6 @@ export default async function Pagina() {
   const sitio = await obtenerSitioSabrina();
   const waLink = enlaceWhatsapp(sitio.config.whatsapp);
 
-  // El acento llega del contenido (config de la clienta) y se inyecta como CSS var.
-  const estiloRaiz = {
-    "--acento": sitio.config.acento,
-    "--acento-suave": sitio.config.acentoSuave,
-  } as CSSProperties;
-
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
@@ -38,7 +31,7 @@ export default async function Pagina() {
   };
 
   return (
-    <div style={estiloRaiz}>
+    <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <span id="top" />
       <Header nombre={sitio.config.nombre} waLink={waLink} />

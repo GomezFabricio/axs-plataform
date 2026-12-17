@@ -27,7 +27,7 @@ function deAxs(permisos: readonly string[], sobre: Partial<Persona> = {}): Perso
 const CONTEXTO_DE_CLIENTA: ContextoDelMenu = {
   rutaDelAdmin: "/admin",
   espacio: EN_LA_CLIENTA,
-  rutaDelSitio: "/admin/globals/sitio-sabrina",
+  rutaDelSitio: "/admin/collections/sitios/7",
   urlDelSitio: "https://sabrina.example.com",
 };
 
@@ -49,7 +49,7 @@ describe("el menú en el espacio de una clienta", () => {
     const items = itemsDelMenu(persona, CONTEXTO_DE_CLIENTA);
     expect(items).toEqual([
       { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
-      { id: "sitio", etiqueta: "Mi sitio", icono: "browser", ruta: "/admin/globals/sitio-sabrina", grupo: null, externo: false },
+      { id: "sitio", etiqueta: "Mi sitio", icono: "browser", ruta: "/admin/collections/sitios/7", grupo: null, externo: false },
       { id: "archivos", etiqueta: "Fotos y videos", icono: "images-square", ruta: "/admin/fotos-y-videos", grupo: null, externo: false },
       { id: "equipo", etiqueta: "Mi equipo", icono: "users", ruta: "/admin/equipo", grupo: null, externo: false },
       { id: "verSitio", etiqueta: "Ver el sitio", icono: "globe", ruta: "https://sabrina.example.com", grupo: null, externo: true },
@@ -192,7 +192,7 @@ describe("idDelItemActual", () => {
   it("cada vista marca su ítem", () => {
     expect(idDelItemActual(deLaClienta, "/admin/fotos-y-videos")).toBe("archivos");
     expect(idDelItemActual(deLaClienta, "/admin/equipo")).toBe("equipo");
-    expect(idDelItemActual(deLaClienta, "/admin/globals/sitio-sabrina")).toBe("sitio");
+    expect(idDelItemActual(deLaClienta, "/admin/collections/sitios/7")).toBe("sitio");
     expect(idDelItemActual(deAxsEnAxs, "/admin/clientas")).toBe("clientas");
     expect(idDelItemActual(deAxsEnAxs, "/admin/collections/perfiles/3")).toBe("perfiles");
     expect(idDelItemActual(deAxsEnAxs, "/admin/collections/cambios-de-acceso")).toBe("registro");
@@ -229,7 +229,7 @@ describe("idDelItemActual", () => {
 });
 
 describe("con otra ruta del panel", () => {
-  const EN_PANEL: ContextoDelMenu = { ...CONTEXTO_DE_CLIENTA, rutaDelAdmin: "/panel", rutaDelSitio: "/panel/globals/sitio-sabrina" };
+  const EN_PANEL: ContextoDelMenu = { ...CONTEXTO_DE_CLIENTA, rutaDelAdmin: "/panel", rutaDelSitio: "/panel/collections/sitios/7" };
   const EN_PANEL_DE_AXS: ContextoDelMenu = { ...CONTEXTO_DE_AXS, rutaDelAdmin: "/panel" };
   const cuelgaDeLaRuta = (items: readonly ItemDelMenu[]) =>
     items.filter((item) => !item.externo).every((item) => item.ruta === "/panel" || item.ruta.startsWith("/panel/"));
@@ -237,7 +237,7 @@ describe("con otra ruta del panel", () => {
   it("todos los ítems del menú cuelgan de ella, en los dos espacios", () => {
     const deLaClienta = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), EN_PANEL);
     const deAxsEnAxs = itemsDelMenu(deAxs(["clientas.ver", "personas.ver", "perfiles.ver", "registro.ver", "parametros.ver"]), EN_PANEL_DE_AXS);
-    expect(deLaClienta.map((item) => item.ruta)).toEqual(["/panel", "/panel/globals/sitio-sabrina", "/panel/fotos-y-videos", "/panel/equipo", "https://sabrina.example.com"]);
+    expect(deLaClienta.map((item) => item.ruta)).toEqual(["/panel", "/panel/collections/sitios/7", "/panel/fotos-y-videos", "/panel/equipo", "https://sabrina.example.com"]);
     expect(deAxsEnAxs.map((item) => item.ruta)).toEqual([
       "/panel",
       "/panel/clientas",

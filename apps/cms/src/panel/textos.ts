@@ -158,6 +158,8 @@ export const TEXTOS_DEL_PANEL = {
       video: "Video",
       /** `{{secciones}}` son las secciones del sitio que lo usan, unidas con comas y «y». */
       enUso: "en uso en {{secciones}}",
+      /** Cómo se llama en esa línea cada grupo de ajustes del sitio que guarda un archivo (el resto dice su clave). */
+      usoEnAjustes: { seo: "Buscadores" },
       sinUsar: "sin usar",
       listaEtiqueta: "Archivos",
       vacio: "Todavía no hay archivos acá. Arrastrá fotos o videos para empezar.",

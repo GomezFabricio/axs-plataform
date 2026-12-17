@@ -1,0 +1,139 @@
+import type { Block, Field } from "payload";
+import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
+import { ENUM_DE_ICONO, validarEnlace } from "../bloques/comunes";
+import { recorrerCampos } from "./recorrer";
+
+/**
+ * Las reglas que protegen el dato y corren en cada guardado, también en un borrador (reglas 1, 7, 8 y
+ * 9 de la sección 6 del diseño). Payload no valida los campos de un borrador, así que estas funciones
+ * son la única barrera de un borrador; al publicar, Payload valida otra vez con sus propios mensajes.
+ * No usan Payload más que sus tipos.
+ */
+
+export interface Incumplimiento {
+  /** La ruta del campo, como la usa Payload: `secciones.2.icono`. */
+  ruta: string;
+  mensaje: string;
+}
+
+function esRegistro(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+export function moldeDe(clave: unknown): Molde | undefined {
+  return typeof clave === "string" && Object.hasOwn(MOLDES, clave) ? MOLDES[clave as keyof typeof MOLDES] : undefined;
+}
+
+/** La etiqueta del tipo en el panel; un tipo que no está en el catálogo se nombra tal cual. */
+export function etiquetaDe(tipo: unknown): string {
+  return typeof tipo === "string" && Object.hasOwn(ETIQUETAS_DE_TIPO, tipo)
+    ? ETIQUETAS_DE_TIPO[tipo as TipoDeSeccion]
+    : String(tipo);
+}
+
+/** Lo que todavía no se eligió (`undefined` o `null`) no incumple: un borrador puede quedar a mitad de camino. */
+function estaElegido(valor: unknown): boolean {
+  return valor !== undefined && valor !== null;
+}
+
+/** Regla 1: los tipos, las variantes, la paleta y el estilo tienen que ser los del molde del sitio. */
+function reglaDelMolde(datos: Record<string, unknown>): Incumplimiento[] {
+  const molde = moldeDe(datos["molde"]);
+  const incumplimientos: Incumplimiento[] = [];
+  const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
+  secciones.forEach((seccion, indice) => {
+    if (!esRegistro(seccion)) return;
+    const tipo = seccion["blockType"];
+    const variantes = molde && typeof tipo === "string" && Object.hasOwn(molde.tipos, tipo)
+      ? (molde.tipos[tipo as TipoDeSeccion] as readonly string[])
+      : undefined;
+    if (!variantes) {
+      incumplimientos.push({ ruta: `secciones.${indice}`, mensaje: `«${etiquetaDe(tipo)}» no se puede usar en este sitio.` });
+    } else if (estaElegido(seccion["variante"]) && !variantes.includes(seccion["variante"] as string)) {
+      incumplimientos.push({
+        ruta: `secciones.${indice}.variante`,
+        mensaje: `Esa variante no está disponible para «${etiquetaDe(tipo)}».`,
+      });
+    }
+  });
+  const paleta = datos["paleta"];
+  if (estaElegido(paleta) && !molde?.paletas.includes(paleta as never)) {
+    incumplimientos.push({ ruta: "paleta", mensaje: "Esa paleta no está disponible para este sitio." });
+  }
+  const estilo = datos["estiloDeAnimacion"];
+  if (estaElegido(estilo) && !molde?.estilos.includes(estilo as never)) {
+    incumplimientos.push({ ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio." });
+  }
+  return incumplimientos;
+}
+
+/** Una acción es el grupo con un `tipo` y una dirección marcada como enlace (`campoAccion` de `bloques/comunes.ts`). */
+function esAccionDeEnlace(campo: Extract<Field, { type: "group" }>, valor: unknown): valor is Record<string, unknown> {
+  if (!esRegistro(valor) || valor["tipo"] !== "enlace") return false;
+  const tieneTipo = campo.fields.some((hijo) => hijo.type === "select" && "name" in hijo && hijo.name === "tipo");
+  const tieneDireccion = campo.fields.some(
+    (hijo) => hijo.type === "text" && "name" in hijo && hijo.name === "url" && hijo.custom?.["esEnlace"] === true,
+  );
+  return tieneTipo && tieneDireccion;
+}
+
+function hayTexto(valor: unknown): boolean {
+  return typeof valor === "string" && valor !== "";
+}
+
+/** Los valores que ofrece un `select`, con o sin etiqueta. */
+function valoresDe(opciones: ReadonlyArray<string | { value: string }>): string[] {
+  return opciones.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
+}
+
+/**
+ * Reglas 7, 8 y 9, campo por campo (la 8 también pide la dirección de una acción de enlace). La regla 7 mira todo `select`, no solo los de íconos: Payload no
+ * valida un borrador y cada `select` es un tipo enumerado de la base, así que un valor que no es una
+ * opción llega a Postgres y la respuesta es un 500. Los de íconos conservan su mensaje.
+ */
+function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloques: Block[]): Incumplimiento[] {
+  const incumplimientos: Incumplimiento[] = [];
+  for (const { ruta, campo, valor } of recorrerCampos(campos, bloques, datos, { contenedores: true })) {
+    if (campo.type === "group") {
+      // Una acción de tipo enlace sin dirección dibujaría un botón roto: la dirección vacía se rechaza
+      // aquí, y no solo cuando hay una dirección mal escrita, porque un borrador no pasa por la validación
+      // de Payload.
+      if (esAccionDeEnlace(campo, valor) && !hayTexto(valor["url"])) {
+        incumplimientos.push({ ruta: `${ruta}.url`, mensaje: MENSAJE_ENLACE_INVALIDO });
+      }
+    } else if (campo.type === "select") {
+      if (estaElegido(valor) && !valoresDe(campo.options).includes(valor as string)) {
+        const mensaje = campo.enumName === ENUM_DE_ICONO ? "Ese ícono no está en la lista." : "Esa opción no está disponible.";
+        incumplimientos.push({ ruta, mensaje });
+      }
+    } else if (campo.type === "text" && campo.custom?.["esEnlace"] === true) {
+      if (validarEnlace(valor) !== true) incumplimientos.push({ ruta, mensaje: MENSAJE_ENLACE_INVALIDO });
+    }
+    if ((campo.type === "text" || campo.type === "textarea") && typeof campo.maxLength === "number") {
+      // El mismo conteo que la validación de Payload (`value.length`), así lo que pasa en un borrador
+      // pasa también al publicar.
+      if (typeof valor === "string" && valor.length > campo.maxLength) {
+        incumplimientos.push({ ruta, mensaje: `Este texto admite hasta ${campo.maxLength} caracteres.` });
+      }
+    }
+  }
+  return incumplimientos;
+}
+
+/**
+ * Los incumplimientos de un documento. `datos` es el documento entero (lo guardado con el cambio
+ * encima), no solo lo que cambia: una regla que mirara solo el cambio no vería, por ejemplo, el molde
+ * de un `PATCH` que solo trae las secciones. `campos` y `bloques` son los de la colección.
+ */
+export function incumplimientosDeCadaGuardado(
+  datos: Record<string, unknown>,
+  campos: Field[],
+  bloques: Block[],
+): Incumplimiento[] {
+  const delMolde = reglaDelMolde(datos);
+  // La variante, la paleta y el estilo también son `select`: si el molde ya los rechazó, con su mensaje, no
+  // se repite el error del mismo campo.
+  const yaDichas = new Set(delMolde.map((incumplimiento) => incumplimiento.ruta));
+  const deLosCampos = reglasDeLosCampos(datos, campos, bloques).filter((incumplimiento) => !yaDichas.has(incumplimiento.ruta));
+  return [...delMolde, ...deLosCampos];
+}

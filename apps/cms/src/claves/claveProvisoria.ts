@@ -63,8 +63,15 @@ export const PALABRAS_DE_CLAVE: readonly string[] = Object.freeze([
   "primo", "prima", "nieto", "madre", "padre",
 ]);
 
-/** El mínimo de la contraseña nueva que se elige después de una provisoria (DP11). */
+/** El mínimo de toda contraseña nueva, venga de donde venga (DP11 del panel, DP29 de la biblioteca). */
 export const LARGO_MINIMO_DE_CLAVE = 10;
+
+export const MENSAJE_CLAVE_CORTA = `La contraseña nueva tiene que tener al menos ${LARGO_MINIMO_DE_CLAVE} caracteres.`;
+
+/** Si la contraseña no llega al mínimo. Cuenta caracteres, no unidades de texto: un emoji cuenta uno. */
+export function claveDemasiadoCorta(clave: string): boolean {
+  return Array.from(clave).length < LARGO_MINIMO_DE_CLAVE;
+}
 
 const UNA_HORA = 60 * 60 * 1000;
 const CIFRAS = 10_000;

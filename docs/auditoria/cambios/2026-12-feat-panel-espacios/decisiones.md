@@ -456,3 +456,11 @@ Aprobó además llamar «Titular» al perfil «Dueña».
 - **Pedidos que no entran acá.** Fabricio pidió además tres cosas grandes; van a la parte 2 y al proyecto 3 (ver
   «Pedidos después del cierre» en el README): vista previa del sitio mientras se edita, un bloque libre de enlaces
   (redes y cualquier enlace) y cómo se editan las secciones exclusivas de un sitio a medida.
+
+## D18 (2026-12-17): dos respuestas de Fabricio sobre la contraseña
+
+- **El mínimo de 10 caracteres vale también al cambiar la contraseña desde el formulario propio de Payload**
+  (la cuenta y la ficha de la persona), no solo al elegir la nueva después de una provisoria. Respuesta de
+  Fabricio: "Si". Se implementa con el proyecto 3, en su rama.
+- **Recuperar la contraseña por correo saca la marca de provisoria**, cuando exista el envío de correos.
+  Respuesta de Fabricio: "Si".

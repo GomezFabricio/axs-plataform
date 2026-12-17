@@ -2,13 +2,15 @@ import type { PayloadRequest } from "payload";
 import { formatAdminURL } from "payload/shared";
 import { puede } from "../../permisos/motor";
 import { resolverPersona } from "../../permisos/persona";
+import type { Persona } from "../../permisos/tipos";
+import { direccionPublicaDelSitio } from "../../secciones/contrato/armarContenido";
 import { accionesDelBuscador, comandosDelBuscador, type Comando } from "../buscador";
 import { mismoEspacio, type Espacio } from "../eleccionDelEspacio";
 import { espacioDeLaPeticion, espaciosDeLaPeticion, preferenciaGuardada, type OpcionDeEspacio } from "../espacio";
 import { itemsDelMenu, type ItemDelMenu } from "../menu";
 import { nombreVisible } from "../personas";
 import { CLAVE_DE_PREFERENCIA_DEL_MENU, leerMenuAchicado } from "../preferencias";
-import { direccionPublicaDelSitio, globalDelSitio } from "../sitio";
+import { idDelSitioDeLaClienta, rutaDelEditorDelSitio } from "../sitio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 /**
@@ -66,13 +68,21 @@ function espacioDelMenu(opcion: OpcionDeEspacio): EspacioDelMenu {
   return { espacio: opcion.espacio, nombre: opcion.nombre, detalle: TEXTOS.sitioAMedida, inicial: inicialDe(opcion.nombre) };
 }
 
-/** Las rutas del sitio de la clienta del espacio: su editor (si tiene global) y su dirección pública (si tiene dominio). */
-function rutasDelSitio(req: PayloadRequest, opcion: OpcionDeEspacio | undefined): { rutaDelSitio: string | null; urlDelSitio: string | null } {
+/**
+ * Las rutas del sitio de la clienta del espacio: su editor (el documento de `sitios`, si tiene y quien mira
+ * puede verlo) y su dirección pública (si tiene dominio). Quien no tiene `sitio.ver` no lee el sitio, y el
+ * menú solo le pide el id.
+ */
+async function rutasDelSitio(
+  req: PayloadRequest,
+  persona: Persona | null,
+  rutaDelAdmin: string,
+  opcion: OpcionDeEspacio | undefined,
+): Promise<{ rutaDelSitio: string | null; urlDelSitio: string | null }> {
   if (!opcion || opcion.espacio.tipo !== "clienta") return { rutaDelSitio: null, urlDelSitio: null };
-  const { admin: adminRoute } = req.payload.config.routes;
-  const slug = globalDelSitio(req.payload, opcion.slug);
+  const id = persona !== null && puede(persona, "sitio.ver") ? await idDelSitioDeLaClienta(req, opcion.espacio.clienta) : null;
   return {
-    rutaDelSitio: slug === null ? null : formatAdminURL({ adminRoute, path: `/globals/${slug}` }),
+    rutaDelSitio: id === null ? null : rutaDelEditorDelSitio(rutaDelAdmin, { id }),
     urlDelSitio: direccionPublicaDelSitio(opcion.dominio),
   };
 }
@@ -98,7 +108,7 @@ export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
   const opcionActual = espacio === null ? undefined : opciones.find((opcion) => mismoEspacio(opcion.espacio, espacio));
 
   const rutaDelAdmin = formatAdminURL({ adminRoute, path: "" });
-  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...rutasDelSitio(req, opcionActual) });
+  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...(await rutasDelSitio(req, persona, rutaDelAdmin, opcionActual)) });
   const comandos = comandosDelBuscador(
     items,
     opciones.map(({ espacio: suyo, nombre }) => ({ espacio: suyo, nombre })),

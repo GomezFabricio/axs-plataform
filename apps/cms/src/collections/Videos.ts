@@ -87,9 +87,9 @@ export const Videos: CollectionConfig = {
       rechazarReemplazoConTipoNoPermitido,
     ],
     beforeDelete: [
-      // Un video usado en el sitio no se borra. El sitio guarda sus videos en campos `video`.
+      // Un video usado en un sitio no se borra, en lo publicado ni en el último borrador.
       impedirBorrarArchivoEnUso(
-        "video",
+        "videos",
         "Este video está en uso en el sitio. Primero hay que reemplazarlo en el contenido.",
       ),
     ],

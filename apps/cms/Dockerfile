@@ -7,12 +7,14 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/cms/package.json apps/cms/
 COPY packages/cms-client/package.json packages/cms-client/
+COPY packages/secciones/package.json packages/secciones/
 COPY sites/influencers/sabrina/package.json sites/influencers/sabrina/
 RUN pnpm install --frozen-lockfile --filter "@axs/cms..."
 
 FROM deps AS builder
 COPY tsconfig.base.json ./
 COPY packages/cms-client packages/cms-client
+COPY packages/secciones packages/secciones
 COPY apps/cms apps/cms
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NODE_ENV=production \

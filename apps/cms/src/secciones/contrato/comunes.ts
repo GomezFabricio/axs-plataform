@@ -1,0 +1,126 @@
+import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type TipoDeSeccion } from "@axs/cms-client";
+import { idDeRelacion } from "../../permisos/persona";
+
+/**
+ * Lo que comparten el armado del contenido, la bandera y el mapeador de cada bloque: pasar a la
+ * forma del contrato los archivos y las acciones que Payload guarda. Vive aparte de
+ * `armarContenido.ts` porque ese archivo importa los bloques y los bloques importan esto.
+ *
+ * Nada de acá inventa datos: lo que falta queda ausente (`null` o vacío) y lo rechaza el contrato, que
+ * valida quien arma el contenido.
+ */
+
+/**
+ * Lo que sabe quien arma el contenido: el instante en que se pide (para decidir si una bandera venció), si
+ * es una vista previa, que no es lo publicado, y de qué cliente es el sitio (un archivo de otro cliente no
+ * se sirve).
+ */
+export interface ContextoDeArmado {
+  ahora: Date;
+  vistaPrevia: boolean;
+  clientaId: number;
+}
+
+/** Forma del medio poblado por Payload en un campo `upload` (solo lo que el contrato necesita). */
+interface MedioPoblado {
+  url?: string | null;
+  textoAlternativo?: string | null;
+  width?: number | null;
+  height?: number | null;
+}
+
+/** Forma del video poblado por Payload en un campo `upload` de la biblioteca de videos. */
+interface VideoPoblado {
+  url?: string | null;
+}
+
+function comoObjeto(valor: unknown): Record<string, unknown> | undefined {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor) ? (valor as Record<string, unknown>) : undefined;
+}
+
+/**
+ * Un archivo poblado solo se sirve si es del cliente del sitio. El guardado ya lo exige (D65), pero el dueño de
+ * un archivo puede cambiar después de publicar y el sitio publicado seguiría apuntando a él: quien arma el
+ * contenido no lo da por sentado. La lectura pública corre sin acceso de campo, así que el archivo poblado trae
+ * su `clienta` (un id, o el cliente poblado). Sin dueño, o con otro, el archivo cuenta como ausente: el mismo
+ * resultado que un archivo que no vino poblado.
+ */
+function archivoDelCliente(valor: unknown, clientaId: number): Record<string, unknown> | undefined {
+  const archivo = comoObjeto(valor);
+  return archivo !== undefined && idDeRelacion(archivo["clienta"]) === clientaId ? archivo : undefined;
+}
+
+/**
+ * Convierte un campo `upload` de fotos a `{ url, textoAlternativo, ancho?, alto? }`. Si el archivo no vino
+ * poblado (un id suelto o nulo) o es de otro cliente, la url y el texto salen vacíos, igual que antes con un
+ * campo vacío: la sección sigue y el contenido sigue siendo válido.
+ */
+export function aMedioDto(imagen: unknown, clientaId: number): Medio {
+  const medio = archivoDelCliente(imagen, clientaId) as MedioPoblado | undefined;
+  return {
+    url: medio?.url ?? "",
+    textoAlternativo: medio?.textoAlternativo ?? "",
+    ...(medio?.width ? { ancho: medio.width } : {}),
+    ...(medio?.height ? { alto: medio.height } : {}),
+  };
+}
+
+/** Una foto opcional: nula si no hay archivo (un campo vacío, un archivo que ya no existe o uno de otro cliente). */
+export function aMedioOpcional(imagen: unknown, clientaId: number): Medio | null {
+  return archivoDelCliente(imagen, clientaId) === undefined ? null : aMedioDto(imagen, clientaId);
+}
+
+/** Convierte un campo `upload` de videos a `{ url }`. Sin poblar o de otro cliente, la url sale vacía, como `aMedioDto`. */
+export function aVideoDto(video: unknown, clientaId: number): { url: string } {
+  const poblado = archivoDelCliente(video, clientaId) as VideoPoblado | undefined;
+  return { url: poblado?.url ?? "" };
+}
+
+/** Lo que guarda Payload para una acción: los datos de cada tipo conviven y solo vale el del tipo elegido. */
+export interface AccionDePayload {
+  tipo?: string | null;
+  mensaje?: string | null;
+  url?: string | null;
+  destino?: string | null;
+}
+
+/**
+ * Pasa la acción guardada a la del contrato, o `null` si no hay una completa: sin tipo elegido, un enlace
+ * sin dirección o una sección sin destino. El mensaje vacío de WhatsApp es `null`: es lo mismo que no
+ * tener mensaje y el sitio no tiene que distinguirlos.
+ */
+export function aAccion(accion: AccionDePayload | null | undefined): Accion | null {
+  switch (accion?.tipo) {
+    case "whatsapp":
+      return { tipo: "whatsapp", mensaje: accion.mensaje || null };
+    case "enlace":
+      return accion.url ? { tipo: "enlace", url: accion.url } : null;
+    case "seccion":
+      return esTipoDeSeccion(accion.destino) ? { tipo: "seccion", destino: accion.destino } : null;
+    default:
+      return null;
+  }
+}
+
+function esTipoDeSeccion(valor: unknown): valor is TipoDeSeccion {
+  return typeof valor === "string" && (TIPOS_DE_SECCION as readonly string[]).includes(valor);
+}
+
+/**
+ * Un botón que la sección o el ajuste exigen. Si falta la acción no se inventa una: queda nula y el
+ * contrato rechaza el contenido (Payload ya pide estos campos al publicar).
+ */
+export function aBotonObligatorio(boton: { texto?: string | null; accion?: AccionDePayload | null } | null | undefined): Boton {
+  return { texto: boton?.texto ?? "", accion: aAccion(boton?.accion) } as Boton;
+}
+
+/** Un botón opcional: nulo si no tiene ni texto ni acción, o si quedó a medias (el contrato pide los dos). */
+export function aBotonOpcional(boton: { texto?: string | null; accion?: AccionDePayload | null } | null | undefined): Boton | null {
+  const accion = aAccion(boton?.accion);
+  return boton?.texto && accion ? { texto: boton.texto, accion } : null;
+}
+
+/** Lo que Payload guarda como lista de textos sueltos: filas `{ texto }`. */
+export function aListaDeTextos(filas: ReadonlyArray<{ texto: string }> | null | undefined): string[] {
+  return (filas ?? []).map((fila) => fila.texto);
+}

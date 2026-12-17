@@ -3,7 +3,7 @@ import { Reveal } from "./Reveal";
 import { Icono } from "./Icono";
 
 const ESTILO_CARD = {
-  background: "#fff",
+  background: "var(--superficie)",
   borderRadius: "var(--radio-md)",
   boxShadow: "var(--sombra-card)",
 } as const;
@@ -37,7 +37,7 @@ export function Pilares({ pilares }: { pilares: SeccionPilares }) {
           >
             {pilares.titulo}
           </h2>
-          <p style={{ margin: 0, fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--marron-claro)" }}>
+          <p style={{ margin: 0, fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--texto-tenue)" }}>
             {pilares.copete}
           </p>
         </Reveal>
@@ -82,7 +82,7 @@ function PilarGrande({ pilar }: { pilar: Pilar }) {
         >
           {pilar.titulo}
         </h3>
-        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: "var(--marron)", maxWidth: 420 }}>
+        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: "var(--texto-secundario)", maxWidth: 420 }}>
           {pilar.descripcion}
         </p>
       </div>
@@ -105,7 +105,7 @@ function PilarCompacto({ pilar }: { pilar: Pilar }) {
       >
         {pilar.titulo}
       </h3>
-      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "var(--marron)" }}>{pilar.descripcion}</p>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.65, color: "var(--texto-secundario)" }}>{pilar.descripcion}</p>
     </Reveal>
   );
 }
@@ -115,7 +115,7 @@ function PilarBanda({ pilar }: { pilar: Pilar }) {
     <Reveal
       style={{
         flex: "1 1 100%",
-        background: "linear-gradient(110deg,#6E4B3A 0%,#8C6A55 100%)",
+        background: "linear-gradient(110deg,var(--banda-inicio) 0%,var(--banda-fin) 100%)",
         borderRadius: "var(--radio-md)",
         padding: "clamp(30px,4vw,52px)",
         display: "flex",
@@ -123,23 +123,23 @@ function PilarBanda({ pilar }: { pilar: Pilar }) {
         alignItems: "center",
         gap: 24,
         justifyContent: "space-between",
-        boxShadow: "0 28px 60px -34px rgba(110,75,58,.6)",
+        boxShadow: "var(--sombra-banda)",
       }}
     >
       <div style={{ flex: "1 1 320px" }}>
-        <Icono nombre={pilar.icono} size={34} color="#F3D9DD" />
+        <Icono nombre={pilar.icono} size={34} color="var(--banda-acento)" />
         <h3
           className="serif"
-          style={{ fontWeight: 500, fontSize: "clamp(28px,3.6vw,46px)", lineHeight: 1.05, margin: "18px 0 12px", color: "#FCF1F1" }}
+          style={{ fontWeight: 500, fontSize: "clamp(28px,3.6vw,46px)", lineHeight: 1.05, margin: "18px 0 12px", color: "var(--banda-titulo)" }}
         >
           {pilar.titulo}
         </h3>
-        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: "#EBD9CF", maxWidth: 520 }}>{pilar.descripcion}</p>
+        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.7, color: "var(--banda-texto)", maxWidth: 520 }}>{pilar.descripcion}</p>
       </div>
       {pilar.nota && (
         <div
           className="serif"
-          style={{ fontStyle: "italic", fontSize: "clamp(22px,2.6vw,30px)", color: "#F3D9DD", flex: "0 0 auto" }}
+          style={{ fontStyle: "italic", fontSize: "clamp(22px,2.6vw,30px)", color: "var(--banda-acento)", flex: "0 0 auto" }}
         >
           {pilar.nota}
         </div>
