@@ -1791,3 +1791,7 @@ Delegada, a revisar por Fabricio con las capturas (D41). **DP27 y D55 ejecutadas
 - **Safari no se pudo probar:** esta máquina solo tiene Chromium de Playwright (sin WebKit) y no se habilitó `safaridriver`. Lo que queda por mirar en Safari: que el `<video>` fuera de la página dispare `loadedmetadata` y `seeked` con una URL `blob:` y el archivo servido (se hizo con `muted` y `playsInline`, y hay un plazo de 10 s: si no dispara, el video se guarda sin miniatura, sin error). Chromium: ficha de un video nuevo, subida en lote de dos videos (uno vertical), ficha de un video subido antes (cuadro tomado y guardado), lista de videos, grilla de Fotos y videos y cajón de elegir desde un reel, todo con el CMS de producción en 3101 (las capturas de la subida en lote y del cajón, con el mismo código en modo desarrollo).
 - **Capturas** en `.superpowers/sdd/capturas/tarea-18b/` (no se versionan).
 - **Se tocaron:** la base `axs_verif_t18b` (borrada al terminar), los puertos 3101 y 3103 (procesos cortados por su PID), carpetas de `MEDIA_DIR` de `mktemp -d` (borradas); `apps/cms/next-env.d.ts` restaurado y `apps/cms/AGENTS.md` quitado. Ninguna dependencia nueva.
+
+## D101: Ronda de la revisión de la tarea 18 (2026-12-17)
+
+- El foco de la franja va hacia adentro (`outline-offset: -4px`), la página y la cabecera deciden si hay bandera con el mismo `hayBandera` (la ausente cuenta como nula), y se renombraron dos tests del CMS que prometían más de lo que comprobaban. Commit `c0ea7a4`.
