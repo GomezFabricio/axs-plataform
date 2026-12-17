@@ -41,6 +41,12 @@ describe("AvisosDeVistaPrevia", () => {
     expect(html).toContain('class="ph-light ph-warning-circle"');
   });
 
+  it("no lleva un borde lateral de color (el skill de diseño lo prohíbe): el aviso se distingue por el fondo y el ícono", () => {
+    const html = renderToStaticMarkup(<AvisosDeVistaPrevia avisos={AVISOS} />);
+
+    expect(html).not.toMatch(/border-(left|right|inline-start|inline-end)\s*:/i);
+  });
+
   it("solo usa colores de la paleta del sitio", () => {
     const html = renderToStaticMarkup(<AvisosDeVistaPrevia avisos={AVISOS} />);
 

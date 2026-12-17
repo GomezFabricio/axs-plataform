@@ -126,6 +126,13 @@ describe("Sobre mí", () => {
 });
 
 describe("lo básico", () => {
+  it("Icono con el peso regular escribe la clase `ph` de Phosphor, que es la única que define ese peso", () => {
+    const html = renderToStaticMarkup(<Icono nombre="flower-lotus" peso="regular" />);
+
+    expect(html).toContain('class="ph ph-flower-lotus"');
+    expect(html).not.toContain("ph-regular");
+  });
+
   it("Icono dibuja la clase de Phosphor del nombre y el peso pedidos", () => {
     expect(renderToStaticMarkup(<Icono nombre="flower-lotus" peso="fill" />)).toContain('class="ph-fill ph-flower-lotus"');
   });

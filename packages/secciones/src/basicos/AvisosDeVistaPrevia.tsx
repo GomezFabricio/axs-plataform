@@ -22,7 +22,6 @@ export function AvisosDeVistaPrevia({ avisos }: { avisos: readonly string[] }) {
         background: "var(--fondo-alterno)",
         color: "var(--texto)",
         borderBottom: "1px solid var(--borde)",
-        borderLeft: "3px solid var(--acento)",
         fontFamily: "var(--fuente-texto)",
       }}
     >
