@@ -63,29 +63,42 @@ export function validarEnlace(valor: unknown): true | string {
   return UrlHttpsSchema.safeParse(valor).success ? true : MENSAJE_ENLACE_INVALIDO;
 }
 
-/** Un texto de una línea. Obligatorio salvo que se pida lo contrario. */
+/**
+ * Un texto de una línea. Obligatorio salvo que se pida lo contrario. `maximo` es el largo máximo
+ * (regla 9): sin tope, un borrador aceptaría cualquier largo, así que no se puede omitir. Cada valor
+ * sale de lo que mide el texto más largo de Sabrina en ese campo (DP22; la tabla está en D67 de
+ * `decisiones.md`).
+ */
 export function campoTexto(
   nombre: string,
   etiqueta: string,
+  maximo: number,
   opciones: { obligatorio?: boolean; descripcion?: string } = {},
 ): TextField {
   return {
     name: nombre,
     type: "text",
     label: etiqueta,
+    maxLength: maximo,
     required: opciones.obligatorio ?? true,
     ...(opciones.descripcion ? { admin: { description: opciones.descripcion } } : {}),
   };
 }
 
-/** Una lista de textos sueltos: un `array` de un solo campo `texto`. */
-export function listaDeTextos(nombre: string, etiqueta: string, singular: string, plural: string): ArrayField {
+/** Una lista de textos sueltos: un `array` de un solo campo `texto`, de hasta `maximo` caracteres cada uno. */
+export function listaDeTextos(
+  nombre: string,
+  etiqueta: string,
+  singular: string,
+  plural: string,
+  maximo: number,
+): ArrayField {
   return {
     name: nombre,
     type: "array",
     label: etiqueta,
     labels: { singular, plural },
-    fields: [campoTexto("texto", "Texto")],
+    fields: [campoTexto("texto", "Texto", maximo)],
   };
 }
 
@@ -110,7 +123,11 @@ export const campoVisible: CheckboxField = {
   defaultValue: true,
 };
 
-/** Un ícono de la lista cerrada del catálogo (regla 7). */
+/**
+ * Un ícono de la lista cerrada del catálogo (regla 7). `custom.esIcono` lo marca para la regla de cada
+ * guardado (tarea 6): un borrador no pasa por la validación de Payload y Postgres rechazaría el valor
+ * con un error 500, así que la regla lo comprueba antes contra las opciones del campo.
+ */
 export function campoIcono(nombre = "icono"): SelectField {
   return {
     name: nombre,
@@ -118,6 +135,7 @@ export function campoIcono(nombre = "icono"): SelectField {
     label: "Ícono",
     required: true,
     enumName: ENUM_DE_ICONO,
+    custom: { esIcono: true },
     options: ICONOS.map((icono) => ({ label: icono, value: icono })),
   };
 }
@@ -163,6 +181,12 @@ export function campoVideo(nombre = "video"): UploadField {
   };
 }
 
+/** El largo máximo de una dirección: va a un `href`, no se dibuja, y 500 alcanza para una con parámetros de seguimiento. */
+const MAXIMO_DE_UNA_DIRECCION = 500;
+
+/** El largo máximo del mensaje con el que se abre el chat de WhatsApp: el texto viaja dentro de una dirección. */
+const MAXIMO_DEL_MENSAJE_INICIAL = 300;
+
 /**
  * Una dirección `https://` (regla 8). `custom.esEnlace` la marca para la regla de cada guardado
  * (tarea 6): un borrador no pasa por la validación de Payload y el enlace se comprueba igual.
@@ -172,6 +196,7 @@ export function campoEnlace(nombre: string): TextField {
     name: nombre,
     type: "text",
     label: "Dirección",
+    maxLength: MAXIMO_DE_UNA_DIRECCION,
     validate: validarEnlace,
     custom: { esEnlace: true },
     admin: { description: "Empieza con https://" },
@@ -211,6 +236,7 @@ export function campoAccion(
               name: "mensaje",
               type: "text",
               label: "Mensaje inicial",
+              maxLength: MAXIMO_DEL_MENSAJE_INICIAL,
               admin: {
                 description: "Lo que aparece escrito al abrir el chat. Puede quedar vacío.",
                 condition: (_: unknown, hermanos: Record<string, unknown>) => elegida(hermanos, "whatsapp"),
@@ -250,13 +276,22 @@ export function campoAccion(
   };
 }
 
-/** Un botón: su texto y lo que hace. Opcional, no pide nada: se puede dejar sin completar. */
-export function campoBoton(nombre: string, opcional = false): GroupField {
+/** El largo máximo del texto de un botón, salvo que el botón pida otro: el doble del más largo de Sabrina (17), a la decena. */
+const MAXIMO_DEL_TEXTO_DE_UN_BOTON = 40;
+
+/**
+ * Un botón: su texto y lo que hace. Opcional, no pide nada: se puede dejar sin completar. `maximo` es el
+ * largo del texto cuando el botón entra en un lugar más chico que los de las secciones (la cabecera).
+ */
+export function campoBoton(nombre: string, opcional = false, maximo = MAXIMO_DEL_TEXTO_DE_UN_BOTON): GroupField {
   return {
     name: nombre,
     type: "group",
     label: "Botón",
-    fields: [campoTexto("texto", "Texto del botón", { obligatorio: !opcional }), campoAccion("accion", undefined, !opcional)],
+    fields: [
+      campoTexto("texto", "Texto del botón", maximo, { obligatorio: !opcional }),
+      campoAccion("accion", undefined, !opcional),
+    ],
   };
 }
 

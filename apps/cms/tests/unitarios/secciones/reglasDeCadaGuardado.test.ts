@@ -1,0 +1,429 @@
+import type { Block, Field } from "payload";
+import { describe, expect, it } from "vitest";
+import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { Sitios } from "@/collections/Sitios";
+import { BLOQUES } from "@/secciones/bloques";
+import { incumplimientosDeCadaGuardado, type Incumplimiento } from "@/secciones/reglas/cadaGuardado";
+import { recorrerCampos } from "@/secciones/reglas/recorrer";
+import { conElTipoFueraDelMolde } from "../../soporte/moldeSinTipo";
+
+/**
+ * Las reglas que protegen el dato y corren en cada guardado, también en borrador: 1 (solo lo que
+ * ofrece el molde), 7 (íconos de la lista), 8 (enlaces https) y 9 (largos máximos). Se prueban sobre
+ * funciones puras: el hook y Payload se prueban en `reglas-de-cada-guardado.test.ts`.
+ */
+
+const CAMPOS = Sitios.fields;
+
+function incumplimientos(datos: Record<string, unknown>): Incumplimiento[] {
+  return incumplimientosDeCadaGuardado(datos, CAMPOS, BLOQUES);
+}
+
+/** Las fotos y los videos del contrato son objetos con una url; en un documento de Payload, un id. */
+function esArchivo(valor: object): boolean {
+  return "url" in valor && ("textoAlternativo" in valor || Object.keys(valor).length === 1);
+}
+
+/** El contrato como lo guarda Payload: textos sueltos en `{ texto }`, archivos como un id y `tipo` como `blockType`. */
+function enFormaDePayload(valor: unknown, clave = ""): unknown {
+  if (Array.isArray(valor)) {
+    return valor.map((elemento) =>
+      typeof elemento === "string" ? { texto: elemento } : enFormaDePayload(elemento),
+    );
+  }
+  if (typeof valor !== "object" || valor === null) return valor;
+  if (esArchivo(valor)) return 1;
+  return Object.fromEntries(Object.entries(valor).map(([nombre, hijo]) => [nombre, enFormaDePayload(hijo, nombre)]));
+}
+
+/** El documento de Sabrina con la forma de un documento de `sitios`. */
+function documentoDeSabrina(): Record<string, unknown> {
+  const { ajustes, secciones } = contenidoDeSabrina;
+  const { urlDelSitio: _urlDelSitio, ...ajustesDelDocumento } = ajustes;
+  return {
+    molde: "sabrina",
+    ...(enFormaDePayload(ajustesDelDocumento) as Record<string, unknown>),
+    secciones: secciones.map(({ id: _id, tipo, ...resto }) => ({
+      blockType: tipo,
+      ...(enFormaDePayload(resto) as Record<string, unknown>),
+    })),
+  };
+}
+
+/** Un documento con una sección de cada clase que las reglas miran, para cambiarle una cosa por vez. */
+function documento(): Record<string, unknown> & { secciones: Array<Record<string, unknown>> } {
+  return documentoDeSabrina() as Record<string, unknown> & { secciones: Array<Record<string, unknown>> };
+}
+
+function indiceDe(datos: { secciones: Array<Record<string, unknown>> }, tipo: string): number {
+  const indice = datos.secciones.findIndex((seccion) => seccion["blockType"] === tipo);
+  if (indice < 0) throw new Error(`El documento de prueba no tiene una sección ${tipo}`);
+  return indice;
+}
+
+describe("incumplimientosDeCadaGuardado", () => {
+  it("un documento válido no tiene incumplimientos", () => {
+    expect(incumplimientos(documento())).toEqual([]);
+  });
+
+  it("el contenido de Sabrina, con la forma de un documento, pasa todas las reglas", () => {
+    // Es el mismo test de arriba visto desde el contenido real: 12 secciones, íconos, enlaces y largos.
+    const datos = documento();
+
+    expect(datos.secciones).toHaveLength(12);
+    expect(incumplimientos(datos)).toEqual([]);
+  });
+
+  describe("regla 1: solo lo que ofrece el molde", () => {
+    it("una sección que el molde no tiene", async () => {
+      const datos = documento();
+      const lugar = indiceDe(datos, "faq");
+
+      const encontrados = await conElTipoFueraDelMolde("faq", () => incumplimientos(datos));
+
+      expect(encontrados).toEqual([
+        { ruta: `secciones.${lugar}`, mensaje: "«Preguntas frecuentes» no se puede usar en este sitio." },
+      ]);
+    });
+
+    it("una sección que ni siquiera está en el catálogo", () => {
+      const datos = documento();
+      datos.secciones.push({ blockType: "noExiste", variante: "x", visible: true });
+
+      expect(incumplimientos(datos)).toEqual([
+        { ruta: "secciones.12", mensaje: "«noExiste» no se puede usar en este sitio." },
+      ]);
+    });
+
+    it("una variante que el molde no ofrece (la abierta de las preguntas, todavía sin diseñar)", () => {
+      const datos = documento();
+      const lugar = indiceDe(datos, "faq");
+      datos.secciones[lugar] = { ...datos.secciones[lugar], variante: "abierta" };
+
+      expect(incumplimientos(datos)).toEqual([
+        {
+          ruta: `secciones.${lugar}.variante`,
+          mensaje: "Esa variante no está disponible para «Preguntas frecuentes».",
+        },
+      ]);
+    });
+
+    it("una variante de otro tipo de sección", () => {
+      const datos = documento();
+      const lugar = indiceDe(datos, "faq");
+      datos.secciones[lugar] = { ...datos.secciones[lugar], variante: "pasos" };
+
+      expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([`secciones.${lugar}.variante`]);
+    });
+
+    it("una paleta que el molde no ofrece", () => {
+      const datos = { ...documento(), paleta: "sabrinaAlternativa" };
+
+      expect(incumplimientos(datos)).toEqual([
+        { ruta: "paleta", mensaje: "Esa paleta no está disponible para este sitio." },
+      ]);
+    });
+
+    it("un estilo de animación que el molde no ofrece", () => {
+      const datos = { ...documento(), estiloDeAnimacion: "sin-animacion" };
+
+      expect(incumplimientos(datos)).toEqual([
+        { ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio." },
+      ]);
+    });
+
+    it("sin un molde que exista, ninguna sección, paleta ni estilo vale", () => {
+      const datos = { ...documento(), molde: "toString" };
+
+      const rutas = incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta);
+
+      expect(rutas).toContain("secciones.0");
+      expect(rutas).toContain("paleta");
+      expect(rutas).toContain("estiloDeAnimacion");
+    });
+
+    it("una paleta o un estilo todavía sin elegir no es un incumplimiento (un borrador puede quedar a mitad de camino)", () => {
+      const datos = { ...documento(), paleta: undefined, estiloDeAnimacion: null };
+
+      expect(incumplimientos(datos)).toEqual([]);
+    });
+  });
+
+  describe("regla 7: íconos de una lista cerrada", () => {
+    it("un ícono fuera de la lista, en la ruta del campo", () => {
+      const datos = documento();
+      const lugar = indiceDe(datos, "proposito");
+      datos.secciones[lugar] = { ...datos.secciones[lugar], icono: "no-existe" };
+
+      expect(incumplimientos(datos)).toEqual([
+        { ruta: `secciones.${lugar}.icono`, mensaje: "Ese ícono no está en la lista." },
+      ]);
+    });
+
+    it("un ícono dentro de una lista de una sección, y uno del pie", () => {
+      const datos = documento();
+      const pilares = indiceDe(datos, "sabrinaPilares");
+      const lista = (datos.secciones[pilares] as { pilares: Array<Record<string, unknown>> }).pilares;
+      lista[2] = { ...lista[2], icono: "no-existe" };
+      const pie = datos["pie"] as { enlaces: Array<Record<string, unknown>> };
+      pie.enlaces[1] = { ...pie.enlaces[1], icono: "tampoco" };
+
+      expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([
+        "pie.enlaces.1.icono",
+        `secciones.${pilares}.pilares.2.icono`,
+      ]);
+    });
+
+    it("un valor que no es un ícono (un número) tampoco pasa", () => {
+      const datos = documento();
+      const lugar = indiceDe(datos, "proposito");
+      datos.secciones[lugar] = { ...datos.secciones[lugar], icono: 7 };
+
+      expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([`secciones.${lugar}.icono`]);
+    });
+
+    it("solo juzga los selectores de íconos: el lugar de un pilar es de Payload", () => {
+      const datos = documento();
+      const pilares = indiceDe(datos, "sabrinaPilares");
+      const lista = (datos.secciones[pilares] as { pilares: Array<Record<string, unknown>> }).pilares;
+      lista[0] = { ...lista[0], lugar: "enorme" };
+
+      expect(incumplimientos(datos)).toEqual([]);
+    });
+  });
+
+  describe("regla 8: todo enlace es https:// válido", () => {
+    const MENSAJE = "El enlace tiene que empezar con https://";
+
+    it("un enlace javascript: en el pie", () => {
+      const datos = documento();
+      const pie = datos["pie"] as { enlaces: Array<Record<string, unknown>> };
+      pie.enlaces[0] = { ...pie.enlaces[0], url: "javascript:alert(1)" };
+
+      expect(incumplimientos(datos)).toEqual([{ ruta: "pie.enlaces.0.url", mensaje: MENSAJE }]);
+    });
+
+    it("un enlace javascript: en un reel", () => {
+      const datos = documento();
+      const lugar = indiceDe(datos, "sabrinaReels");
+      const reels = (datos.secciones[lugar] as { reels: Array<Record<string, unknown>> }).reels;
+      reels[1] = { ...reels[1], accion: { tipo: "enlace", url: "javascript:alert(1)" } };
+
+      expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar}.reels.1.accion.url`, mensaje: MENSAJE }]);
+    });
+
+    it("un enlace javascript: en una acción de la cabecera", () => {
+      const datos = documento();
+      datos["cabecera"] = { boton: { texto: "Hola", accion: { tipo: "enlace", url: "javascript:alert(1)" } } };
+
+      expect(incumplimientos(datos)).toEqual([{ ruta: "cabecera.boton.accion.url", mensaje: MENSAJE }]);
+    });
+
+    it("http:// sin la s, y un texto que no es una dirección, tampoco pasan", () => {
+      const datos = documento();
+      datos["pie"] = {
+        ...(datos["pie"] as object),
+        enlaces: [
+          { texto: "a", icono: "link", url: "http://sitio.com" },
+          { texto: "b", icono: "link", url: "sitio.com" },
+        ],
+      };
+
+      expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([
+        "pie.enlaces.0.url",
+        "pie.enlaces.1.url",
+      ]);
+    });
+
+    it("un enlace vacío o ausente no es un incumplimiento (un borrador puede quedar a mitad de camino)", () => {
+      const datos = documento();
+      datos["pie"] = {
+        ...(datos["pie"] as object),
+        enlaces: [
+          { texto: "a", icono: "link", url: "" },
+          { texto: "b", icono: "link", url: null },
+          { texto: "c", icono: "link" },
+        ],
+      };
+
+      expect(incumplimientos(datos)).toEqual([]);
+    });
+  });
+
+  describe("regla 9: largos máximos", () => {
+    it("un texto de un carácter más que su máximo, y uno justo en el máximo", () => {
+      const justo = { ...documento(), nombre: "a".repeat(30) };
+      const demasiado = { ...documento(), nombre: "a".repeat(31) };
+
+      expect(incumplimientos(justo)).toEqual([]);
+      expect(incumplimientos(demasiado)).toEqual([
+        { ruta: "nombre", mensaje: "Este texto admite hasta 30 caracteres." },
+      ]);
+    });
+
+    it("un texto dentro de una lista de una sección, con su ruta", () => {
+      const datos = documento();
+      const lugar = indiceDe(datos, "marcas");
+      const marcas = (datos.secciones[lugar] as { marcas: Array<Record<string, unknown>> }).marcas;
+      marcas[3] = { texto: "a".repeat(41) };
+
+      expect(incumplimientos(datos)).toEqual([
+        { ruta: `secciones.${lugar}.marcas.3.texto`, mensaje: "Este texto admite hasta 40 caracteres." },
+      ]);
+    });
+
+    it("cada texto lleva su propio máximo", () => {
+      const datos = documento();
+      datos["seo"] = {
+        ...(datos["seo"] as object),
+        titulo: "a".repeat(101),
+        descripcion: "a".repeat(290),
+      };
+
+      expect(incumplimientos(datos)).toEqual([
+        { ruta: "seo.titulo", mensaje: "Este texto admite hasta 100 caracteres." },
+      ]);
+    });
+  });
+
+  it("junta todos los incumplimientos de un guardado", () => {
+    const datos = { ...documento(), paleta: "sabrinaAlternativa", nombre: "a".repeat(31) };
+
+    expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta).sort()).toEqual(["nombre", "paleta"]);
+  });
+});
+
+describe("todo campo de texto del sitio declara su largo máximo", () => {
+  /** Las rutas de los campos de texto sin `maxLength`, leídas de la configuración. */
+  function sinMaximo(campos: Field[], bloques: Block[], prefijo: string): string[] {
+    return campos.flatMap((campo): string[] => {
+      const nombre = "name" in campo && campo.name ? campo.name : "";
+      switch (campo.type) {
+        case "text":
+        case "textarea":
+          return typeof campo.maxLength === "number" ? [] : [`${prefijo}${nombre}`];
+        case "group":
+        case "array":
+          return sinMaximo(campo.fields, bloques, `${prefijo}${nombre}.`);
+        case "row":
+        case "collapsible":
+          return sinMaximo(campo.fields, bloques, prefijo);
+        case "tabs":
+          return campo.tabs.flatMap((pestana) =>
+            sinMaximo(pestana.fields, bloques, "name" in pestana && pestana.name ? `${prefijo}${pestana.name}.` : prefijo),
+          );
+        case "blocks":
+          return bloques.flatMap((bloque) => sinMaximo(bloque.fields, bloques, `${prefijo}${nombre}[${bloque.slug}].`));
+        default:
+          return [];
+      }
+    });
+  }
+
+  it("ninguno queda sin tope: sin tope, el borrador aceptaría cualquier largo", () => {
+    expect(sinMaximo(CAMPOS, BLOQUES, "")).toEqual([]);
+  });
+});
+
+describe("recorrerCampos", () => {
+  /** `blockReferences` tipa sus claves con los bloques generados de Payload: acá son bloques de prueba. */
+  const referencias = (...claves: string[]) => claves as never[];
+
+  const bloqueDeLista: Block = {
+    slug: "galeria",
+    fields: [
+      { name: "titulo", type: "text" },
+      { name: "fotos", type: "array", fields: [{ name: "pie", type: "text" }] },
+    ],
+  };
+  const campos: Field[] = [
+    { name: "nombre", type: "text" },
+    { name: "seo", type: "group", fields: [{ name: "titulo", type: "text" }] },
+    { name: "partes", type: "blocks", blocks: [], blockReferences: referencias("galeria") },
+  ];
+
+  it("da la ruta, el campo y el valor de cada campo con valor, dentro de grupos, bloques y listas", () => {
+    const datos = {
+      nombre: "Sitio",
+      seo: { titulo: "SEO" },
+      partes: [{ blockType: "galeria", titulo: "G", fotos: [{ pie: "uno" }, { pie: "dos" }] }],
+    };
+
+    const encontrados = recorrerCampos(campos, [bloqueDeLista], datos);
+
+    expect(encontrados.map(({ ruta, valor }) => [ruta, valor])).toEqual([
+      ["nombre", "Sitio"],
+      ["seo.titulo", "SEO"],
+      ["partes.0.titulo", "G"],
+      ["partes.0.fotos.0.pie", "uno"],
+      ["partes.0.fotos.1.pie", "dos"],
+    ]);
+    expect(encontrados[0]?.campo).toBe(campos[0]);
+  });
+
+  it("numera las secciones como lo hace Payload en sus rutas, con otro tipo de bloque en medio", () => {
+    const otro: Block = { slug: "otra", fields: [{ name: "texto", type: "text" }] };
+    const datos = {
+      partes: [{ blockType: "otra", texto: "a" }, { blockType: "galeria", titulo: "b" }],
+    };
+
+    const rutas = recorrerCampos(
+      [{ name: "partes", type: "blocks", blocks: [], blockReferences: referencias("galeria", "otra") }],
+      [bloqueDeLista, otro],
+      datos,
+    ).map(({ ruta }) => ruta);
+
+    expect(rutas).toEqual(["partes.0.texto", "partes.1.titulo"]);
+  });
+
+  it("también encuentra los bloques declarados dentro del campo", () => {
+    const rutas = recorrerCampos(
+      [{ name: "partes", type: "blocks", blocks: [bloqueDeLista] }],
+      [],
+      { partes: [{ blockType: "galeria", titulo: "G" }] },
+    ).map(({ ruta }) => ruta);
+
+    expect(rutas).toEqual(["partes.0.titulo"]);
+  });
+
+  it("salta un bloque que no conoce y lo que no es un dato", () => {
+    const datos = {
+      nombre: undefined,
+      seo: null,
+      partes: [{ blockType: "desconocido", titulo: "x" }, null, "texto", { blockType: "galeria", titulo: "G" }],
+    };
+
+    const rutas = recorrerCampos(campos, [bloqueDeLista], datos).map(({ ruta }) => ruta);
+
+    expect(rutas).toEqual(["partes.3.titulo"]);
+  });
+
+  it("entra a las filas, los plegables y las pestañas sin sumarles un nivel, salvo la pestaña con nombre", () => {
+    const distribucion: Field[] = [
+      { type: "row", fields: [{ name: "a", type: "text" }] },
+      { type: "collapsible", label: "Más", fields: [{ name: "b", type: "text" }] },
+      {
+        type: "tabs",
+        tabs: [
+          { label: "Sin nombre", fields: [{ name: "c", type: "text" }] },
+          { name: "con", label: "Con nombre", fields: [{ name: "d", type: "text" }] },
+        ],
+      },
+    ];
+
+    const rutas = recorrerCampos(distribucion, [], { a: "1", b: "2", c: "3", con: { d: "4" } }).map(({ ruta }) => ruta);
+
+    expect(rutas).toEqual(["a", "b", "c", "con.d"]);
+  });
+
+  it("un grupo sin nombre no suma un nivel", () => {
+    const rutas = recorrerCampos([{ type: "group", fields: [{ name: "a", type: "text" }] }], [], { a: "1" }).map(({ ruta }) => ruta);
+
+    expect(rutas).toEqual(["a"]);
+  });
+
+  it("con datos que no son un documento, no encuentra nada", () => {
+    expect(recorrerCampos(campos, [bloqueDeLista], null)).toEqual([]);
+    expect(recorrerCampos(campos, [bloqueDeLista], "texto")).toEqual([]);
+  });
+});

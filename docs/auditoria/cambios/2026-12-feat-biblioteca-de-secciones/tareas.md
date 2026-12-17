@@ -1186,13 +1186,13 @@ de otra clienta.
 y en `restoreVersion` (`restoreVersion.js:198-208`); la regla se evalúa siempre sobre
 `{ ...originalDoc, ...data }`.
 
-- [ ] **Step 1: Tests unitarios, en rojo:** uno por regla y por caso: tipo fuera del molde,
+- [x] **Step 1: Tests unitarios, en rojo:** uno por regla y por caso: tipo fuera del molde,
   variante fuera del molde (`faq` con `abierta`, que el molde de Sabrina todavía no ofrece, DP2),
   paleta y estilo fuera del molde (`sabrinaAlternativa`, `sin-animacion`), ícono fuera de la
   lista, enlace `javascript:` en el pie y en un reel y en una acción, texto de un carácter más que
   su máximo, `recorrerCampos` dentro de listas de bloques; y `un documento válido no tiene
   incumplimientos`.
-- [ ] **Step 2: Tests de integración, en rojo.** Cada uno guarda **un borrador por REST**
+- [x] **Step 2: Tests de integración, en rojo.** Cada uno guarda **un borrador por REST**
   (`PATCH /api/sitios/<id>?draft=true` como la Titular del cliente del sitio), espera 400 con la
   ruta y el mensaje de la tabla, y comprueba que `ultimaVersionDe` no cambió:
   - `un borrador no puede usar una sección que el molde no tiene`, `una variante que el molde no
@@ -1209,15 +1209,15 @@ y en `restoreVersion` (`restoreVersion.js:198-208`); la regla se evalúa siempre
     (aísla la validación de Payload, con su mensaje); los de borrador de arriba aíslan el hook
     (Payload no valida borradores). Para la regla 1 la segunda barrera es el `filterOptions` del
     campo `secciones`, que la tarea 4 ya prueba directo.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar** y poner los `maxLength` de DP22 en cada campo de texto. Anotar en
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar** y poner los `maxLength` de DP22 en cada campo de texto. Anotar en
   `decisiones.md` la tabla de largos con su porqué.
-- [ ] **Step 5: Verde y suite completa.** `contenidoMinimoDeSitio` y `contenidoDeSabrina` pasan
+- [x] **Step 5: Verde y suite completa.** `contenidoMinimoDeSitio` y `contenidoDeSabrina` pasan
   todas las reglas.
-- [ ] **Step 6: Validar rompiendo:** cada rama de `incumplimientosDeCadaGuardado`,
+- [x] **Step 6: Validar rompiendo:** cada rama de `incumplimientosDeCadaGuardado`,
   `archivosDeLaClientaDelSitio` (el de otra clienta y el inexistente), que el hook mire solo `data`
   y no el documento entero (falla un `PATCH` parcial), y una exención para el actor de sistema.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): las reglas que protegen el dato corren en cada guardado, también en borrador`
 
 ---

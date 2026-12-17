@@ -9,22 +9,22 @@ import { bloqueDe, campoIcono, campoImagen, campoTexto } from "../comunes";
 export const BLOQUE_SABRINA_EXPERIENCIAS: Block = bloqueDe(
   "sabrinaExperiencias",
   [
-    campoTexto("titulo", "Título"),
-    campoTexto("copete", "Copete"),
+    campoTexto("titulo", "Título", 50),
+    campoTexto("copete", "Copete", 240),
     {
       name: "experiencias",
       type: "array",
       label: "Experiencias",
       labels: { singular: "Experiencia", plural: "Experiencias" },
-      fields: [campoTexto("titulo", "Título"), campoTexto("descripcion", "Descripción"), campoImagen()],
+      fields: [campoTexto("titulo", "Título", 50), campoTexto("descripcion", "Descripción", 130), campoImagen()],
     },
-    campoTexto("tituloTambienOrganizo", "Título de las otras actividades"),
+    campoTexto("tituloTambienOrganizo", "Título de las otras actividades", 40),
     {
       name: "tambienOrganizo",
       type: "array",
       label: "Otras actividades",
       labels: { singular: "Actividad", plural: "Actividades" },
-      fields: [campoIcono(), campoTexto("texto", "Texto")],
+      fields: [campoIcono(), campoTexto("texto", "Texto", 40)],
     },
   ],
   "sitios_experiencias",

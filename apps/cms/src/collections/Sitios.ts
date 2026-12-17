@@ -13,6 +13,7 @@ import { puede } from "../permisos/motor";
 import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
+import { archivosDeLaClientaDelSitio, reglasDeCadaGuardado } from "../secciones/reglas/hooks";
 
 /**
  * El contenido de un sitio: un documento por cliente, con una lista ordenada de secciones, los
@@ -160,7 +161,11 @@ export const Sitios: CollectionConfig = {
     delete: regla("clientas.borrar"),
   },
   hooks: {
-    beforeChange: [soloAxsCambiaMoldeYClienta],
+    // Primero quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
+    // vale para todos y también en un borrador). Al revés, quien no puede cambiar el cliente recibiría
+    // el error de sus archivos (que ya no son de ese cliente) en lugar del 403, y un cambio de cliente
+    // en un borrador, el error de los archivos en lugar del suyo.
+    beforeChange: [soloAxsCambiaMoldeYClienta, reglasDeCadaGuardado, archivosDeLaClientaDelSitio],
   },
   fields: CAMPOS,
 };

@@ -723,3 +723,127 @@ Precisa D64.
 
 - **Restaurar como borrador cuenta como guardar un borrador.** En `restoreVersion` el hook `beforeChange` recibe el `_status` de la versión que se restaura, no el del modo (Payload fuerza `draft` después de los hooks, `restoreVersion.js:240`), y con `draft=true` solo se escribe una versión nueva, nunca la fila publicada. Restaurar como borrador la versión anterior a un cambio de cliente dejaba el mismo sitio con dos dueños. `soloAxsCambiaMoldeYClienta` reconoce la restauración como borrador por `req.context.isRestoringVersion` y `req.query.draft`, y rechaza ahí cualquier cambio de `clienta` o `molde` respecto de lo guardado, con el mismo 400. Restaurar publicando (sin `draft`) sigue permitido para Axs: escribe la fila y la versión con el mismo dueño. Corrige el comentario del hook, que decía que todo borrador trae `_status: "draft"`. Decidido por Axs el 2026-12-17, a confirmar por Fabricio.
 - **Hueco latente:** GraphQL no está montado en el proyecto; si se monta, una restauración como borrador por GraphQL pasa `draft` como argumento y no por `req.query`, y el hook no la ve. Antes de montarlo hay que cambiar la comprobación o apagar GraphQL con `graphQL: { disable: true }`.
+
+## D67: Lo que la tarea 6 resolvió en las reglas de cada guardado (2026-12-17)
+
+- **DP11 se ejecutó como estaba:** un dato que no puede quedar así es un `ValidationError` de Payload (400) con
+  `path` y uno de los mensajes de la tabla. Todos los incumplimientos de un guardado viajan juntos.
+- **Dos hooks en `beforeChange` de `sitios`, después de `soloAxsCambiaMoldeYClienta` (el plan los pedía antes):**
+  `reglasDeCadaGuardado` (reglas 1, 7, 8 y 9) y `archivosDeLaClientaDelSitio` (los archivos de un sitio son del
+  cliente del sitio). Corren en `create` y `update`, en borradores y en publicaciones, también para el actor de
+  sistema y con `overrideAccess: true`: ninguno nombra una excepción, y un test rompe cada exención posible. **El
+  orden es la diferencia con el plan, y la impuso la suite:** con el de archivos primero, quien no puede cambiar el
+  cliente de un sitio (`sitios.test.ts`, «la Titular no cambia el cliente de su sitio aunque la regla de acceso no
+  corra») recibía el error de sus archivos, que ya no son del cliente nuevo, en lugar del 403, y un cambio de
+  cliente en un borrador («el sitio no puede quedar con dos dueños») el mismo error en lugar del 400 de D64. La
+  pregunta de quién puede va primero, como en D64 («antes se pregunta el permiso»); los dos tests siguen como
+  estaban. Cuando Axs cambia el cliente al guardar publicado, las fotos tienen que ser del cliente de destino, como
+  ya decía D64.
+- **Un test de la tarea 5 cambió de camino, no de lo que prueba.** «no se borra una foto que usa el borrador de un
+  sitio de otro cliente» (`archivos-en-uso.test.ts`) armaba su situación guardando un borrador con la foto de otro
+  cliente, cosa que esta tarea ahora impide. Esa situación solo existe con datos de antes de la regla, y la guardia
+  de borrado sigue mirando todos los sitios por eso: el test arma el estado quitando el hook de archivos durante ese
+  guardado (`tests/soporte/sinElHook.ts`, que también usan los tests de esta tarea).
+- **Los íconos se reconocen por una marca, `custom.esIcono`, igual que los enlaces por `custom.esEnlace`.** El plan
+  dice "todo campo `select` de íconos, por sus opciones": la marca dice cuáles son y la regla compara el valor
+  contra las opciones del propio campo. Mirar solo las opciones habría obligado a adivinar cuál `select` es de
+  íconos. El valor `null` o ausente no incumple (un borrador puede quedar a mitad de camino); cualquier otro que no
+  esté en la lista sí, incluido `""` y un número. Sin esta regla, un ícono inválido en un borrador llega a Postgres
+  (es un tipo enumerado) y la respuesta es un 500 con el texto de la consulta, no un 400 que nombra el campo.
+- **La regla 1 falla cerrada:** sin un molde que exista (`molde` ausente o con un nombre que no es de ningún
+  molde, como `toString`) ninguna sección, paleta ni estilo vale. Una variante, una paleta o un estilo todavía sin
+  elegir (`undefined` o `null`) no incumple: es un borrador, y publicar los pide. Un tipo que no está ni en el
+  catálogo se nombra tal cual en el mensaje.
+- **El largo se cuenta con `valor.length`, igual que la validación de Payload** (`fields/validations.js`, `text`),
+  así lo que pasa en un borrador pasa también al publicar. Un texto de emojis o de letras fuera del plano básico
+  cuenta por unidades de texto, no por caracteres que ve la persona: el máximo es una protección de diseño con
+  margen (el doble del texto más largo de Sabrina), no un límite exacto.
+- **`data` ya es el documento entero en un `update`: la mezcla `{ ...originalDoc, ...data }` no se puede romper
+  con un test.** Se confirmó imprimiendo las claves que recibe el hook en un `PATCH` que solo trae `estiloDeAnimacion`:
+  llegan todas (`nombre`, `paleta`, `secciones`, `clienta`, `molde`...), porque el `beforeValidate` de los campos
+  rellena lo que el pedido no trae (`collections/operations/utilities/update.js:109`). Lo mismo en `restoreVersion`
+  (la versión entera) y en `create` (todo lo que se crea). Por eso el paso 6 del plan, "que el hook mire solo
+  `data` (falla un `PATCH` parcial)", no falla: probado a mano, con el hook mirando solo `data` pasan todos los tests.
+  La mezcla queda porque el plan la pide y no cuesta nada, y los tests del `PATCH` parcial (que solo trae las
+  secciones o solo la paleta) quedan como tests de comportamiento: dicen lo que tiene que pasar sin importar quién
+  rellena. Si una versión de Payload dejara de rellenar, una regla que mirara solo `data` fallaría cerrada
+  (rechazaría todo guardado parcial), no abierta.
+- **Los archivos:** se buscan los campos `upload` por la configuración (como la guardia de la tarea 5, sin
+  nombres), con `find` de la API local, `overrideAccess: true`, la petición de la operación y los ids de cada
+  biblioteca de una vez. Un archivo que no existe, uno de otro cliente y uno que no es un id dan el mismo mensaje y
+  la misma ruta: la respuesta no dice qué ids existen. Un sitio sin cliente (un alta de Axs que se olvidó de
+  `clienta`) no puede apuntar a ningún archivo. Un campo que admite varias bibliotecas se lee como
+  `{ relationTo, value }`. `recorrerCampos` repite los 8 renglones de `bloquesDelCampo` de `archivosEnUso.ts`
+  (tarea 5) en lugar de importarlos: esa tarea la está revisando otra persona, y juntarlas es un cambio de dos
+  líneas para cuando termine.
+- **Lo que responde Payload cuando el hook no está (las segundas barreras, ahora con test):** al publicar, un ícono
+  inválido da `La selección en este campo es inválida.` en `secciones.1.icono`; un texto largo, `Este valor debe
+  tener una longitud máxima de 30 caracteres.` en el campo; una foto de otro cliente, `Este campo tiene las
+  siguientes selecciones inválidas: <id>, ` en la ruta de la foto; y una sección que el molde no ofrece, `El bloque
+  "testimonios" no está permitido.` con la ruta `secciones.4.id` (no `secciones`). El hook se quita por referencia
+  (`indexOf` sobre `payload.collections.sitios.config.hooks.beforeChange`), no por posición ni con `vi.spyOn`: un
+  `spyOn` no puede sacar un elemento de un arreglo.
+- **Hoy hay un solo molde y todos los bloques son suyos,** así que ninguna sección está "fuera del molde" sin
+  tocar el molde. Los tests de ese caso usan `conElTipoFueraDelMolde` (`tests/soporte/moldeSinTipo.ts`), que saca
+  un tipo del molde de Sabrina durante una acción y lo repone aunque falle. Cuando exista un segundo molde, esos
+  tests pasan a usarlo.
+- **Un hallazgo de Payload que no es de este cambio:** un grupo mandado como `null` por la API (`accion: null`)
+  rompe con un 500 (`Cannot read properties of null (reading 'tipo')`, `fields/hooks/beforeValidate/promise.js:183`).
+  El contrato del sitio manda `accion: null`, pero eso es lo que el CMS entrega, no lo que recibe. Las pruebas omiten
+  la clave. Queda anotado para la tarea 10 (la copia escribe con la API local: que omita los grupos vacíos).
+
+**Los largos máximos (DP22).** Cada valor es el doble del texto más largo que hoy tiene Sabrina en ese campo,
+redondeado hacia arriba a la decena (hacia arriba para no quedar nunca por debajo del doble). Se midieron sobre
+`contenidoDeSabrina`. **No se puso tope por debajo de la fórmula:** el mayor valor es 410 (los párrafos de «Sobre
+mí») y en los componentes y las páginas del sitio no hay `line-clamp`, `overflow: hidden`, alturas fijas ni
+`max-height`, así que un texto largo hace crecer la caja y no se corta; lo que sí puede pasar es que se vea mal, y
+eso lo prueba la tarea 21 con cada campo lleno hasta su máximo (DP22). Los que no tienen referencia en Sabrina van
+marcados con (*): el valor es una propuesta y se corrige igual en la 21.
+
+| Campo (ruta del documento) | Más largo hoy | Máximo |
+|---|---|---|
+| `nombre` | 12 | 30 |
+| `seo.titulo` | 47 | 100 |
+| `seo.descripcion` | 145 | 290 |
+| `seo.descripcionAlCompartir` | 76 | 160 |
+| `cabecera.boton.texto` | 9 | 20 |
+| botón de la portada y del pack, `texto` | 17 | 40 |
+| `bandera.texto` (*) | sin referencia | 120 |
+| `pie.nombre` | 12 | 30 |
+| `pie.descripcion` | 110 | 220 |
+| `pie.enlaces[].texto` | 16 | 40 |
+| `pie.nota` | 48 | 100 |
+| `datosDeContacto.whatsapp` | 13 | 30 |
+| `datosDeContacto.ubicacion` | 18 | 40 |
+| `datosDeContacto.localidad` | 7 | 20 |
+| `datosDeContacto.codigoDePais` | 2 | 10 |
+| cualquier dirección (`pie.enlaces[].url`, `accion.url`) (*) | 35 | 500 |
+| `accion.mensaje` de WhatsApp (*) | sin referencia | 300 |
+| `sabrinaHero`: `etiqueta` / `titulo` / `copete` | 23 / 25 / 128 | 50 / 50 / 260 |
+| `sobreMi`: `copete` / `titulo` / `parrafos[].texto` | 17 / 68 / 201 | 40 / 140 / 410 |
+| `proposito.texto` | 129 | 260 |
+| `sabrinaPilares`: `titulo` / `copete` | 16 / 111 | 40 / 230 |
+| pilar: `titulo` / `descripcion` / `nota` | 21 / 127 / 14 | 50 / 260 / 30 |
+| `sabrinaReels`: `titulo` / `copete` | 27 / 84 | 60 / 170 |
+| reel: `titulo` / `descripcion` | 35 / 80 | 70 / 160 |
+| `sabrinaPack`: `etiqueta` / `titulo` / `descripcion` / `cita` / `incluye[].texto` | 11 / 17 / 120 / 39 / 40 | 30 / 40 / 240 / 80 / 80 |
+| `comoTrabajo`: `copete` / `titulo` | 12 / 38 | 30 / 80 |
+| paso: `numero` / `titulo` / `descripcion` | 4 / 42 / 117 | 10 / 90 / 240 |
+| `sabrinaExperiencias`: `titulo` / `copete` / `tituloTambienOrganizo` | 25 / 120 / 16 | 50 / 240 / 40 |
+| experiencia: `titulo` / `descripcion` | 22 / 65 | 50 / 130 |
+| `tambienOrganizo[].texto` | 19 | 40 |
+| `testimonios.titulo` | 20 | 40 |
+| testimonio: `cita` / `nombre` / `rol` | 127 / 5 / 13 | 260 / 10 / 30 |
+| `marcas`: `copete` / `marcas[].texto` | 31 / 17 | 70 / 40 |
+| `faq`: `titulo` / `pregunta` / `respuesta` | 20 / 43 / 140 | 40 / 90 / 280 |
+| `contacto`: `titulo` / `descripcion` | 26 / 113 | 60 / 230 |
+| formulario: nombre / contacto / mensaje / botón | 9 / 16 / 15 / 14 | 20 / 40 / 30 / 30 |
+| confirmación: `titulo` / `texto` / `textoDelEnlace` | 22 / 43 / 30 | 50 / 90 / 60 |
+
+`campoTexto` y `listaDeTextos` piden el máximo como argumento obligatorio (antes no lo llevaban): un campo de texto
+nuevo sin máximo no compila, y un test recorre la configuración y falla si alguno queda sin tope. Una dirección
+(`campoEnlace`) y el mensaje inicial de WhatsApp llevan el suyo dentro de su ayudante, así no pueden diferir entre
+los lugares donde se usan. `campoBoton` suma un tercer argumento para el largo del texto (la cabecera es más chica).
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó, o una corrección de lo
+que el plan esperaba de una de sus pruebas. Delegadas, a revisar por Fabricio.

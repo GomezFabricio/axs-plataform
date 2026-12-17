@@ -13,8 +13,8 @@ export const MAXIMO_DE_REELS = 8;
  * en Instagram).
  */
 export const BLOQUE_SABRINA_REELS: Block = bloqueDe("sabrinaReels", [
-  campoTexto("titulo", "Título", { obligatorio: false }),
-  campoTexto("copete", "Copete", { obligatorio: false }),
+  campoTexto("titulo", "Título", 60, { obligatorio: false }),
+  campoTexto("copete", "Copete", 170, { obligatorio: false }),
   {
     name: "reels",
     type: "array",
@@ -23,8 +23,8 @@ export const BLOQUE_SABRINA_REELS: Block = bloqueDe("sabrinaReels", [
     maxRows: MAXIMO_DE_REELS,
     admin: { description: `Hasta ${MAXIMO_DE_REELS} reels. El sitio los muestra de a uno, en este orden.` },
     fields: [
-      campoTexto("titulo", "Título"),
-      campoTexto("descripcion", "Descripción", { obligatorio: false }),
+      campoTexto("titulo", "Título", 70),
+      campoTexto("descripcion", "Descripción", 160, { obligatorio: false }),
       campoVideo(),
       // Se llama `imagen` como las demás fotos del sitio: así hereda el filtro por cliente y lo
       // encuentra la guardia de archivos en uso (D6 de la pasarela de reels).

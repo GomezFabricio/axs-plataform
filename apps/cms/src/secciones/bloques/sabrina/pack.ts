@@ -6,11 +6,11 @@ import { bloqueDe, campoBoton, campoImagen, campoTexto, listaDeTextos } from "..
  * aspecto (tarea 18), un pack con botón no se puede publicar.
  */
 export const BLOQUE_SABRINA_PACK: Block = bloqueDe("sabrinaPack", [
-  campoTexto("etiqueta", "Etiqueta"),
-  campoTexto("titulo", "Título"),
-  campoTexto("descripcion", "Descripción"),
-  listaDeTextos("incluye", "Incluye", "Ítem", "Ítems"),
-  campoTexto("cita", "Cita"),
+  campoTexto("etiqueta", "Etiqueta", 30),
+  campoTexto("titulo", "Título", 40),
+  campoTexto("descripcion", "Descripción", 240),
+  listaDeTextos("incluye", "Incluye", "Ítem", "Ítems", 80),
+  campoTexto("cita", "Cita", 80),
   campoImagen(),
   campoBoton("boton", true),
 ]);

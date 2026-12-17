@@ -16,9 +16,9 @@ export const BLOQUE_SABRINA_HERO: Block = bloqueDe("sabrinaHero", [
     minRows: 1,
     required: true,
     fields: [
-      campoTexto("etiqueta", "Etiqueta"),
-      campoTexto("titulo", "Título", { descripcion: "Admite \\n para saltos de línea" }),
-      campoTexto("copete", "Copete"),
+      campoTexto("etiqueta", "Etiqueta", 50),
+      campoTexto("titulo", "Título", 50, { descripcion: "Admite \\n para saltos de línea" }),
+      campoTexto("copete", "Copete", 260),
       campoImagen(),
     ],
   },

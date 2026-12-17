@@ -14,7 +14,7 @@ import { campoAccion, campoBoton, campoEnlace, campoIcono, campoImagen, campoTex
  * la página: por eso son ajustes y no secciones.
  */
 export const CAMPOS_DE_AJUSTES: Field[] = [
-  campoTexto("nombre", "Nombre del sitio"),
+  campoTexto("nombre", "Nombre del sitio", 30),
   {
     name: "paleta",
     type: "select",
@@ -37,7 +37,7 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     type: "group",
     label: "Bandera",
     fields: [
-      campoTexto("texto", "Texto", { obligatorio: false }),
+      campoTexto("texto", "Texto", 120, { obligatorio: false }),
       campoAccion("accion", undefined, false),
       {
         name: "venceEl",
@@ -55,9 +55,9 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     type: "group",
     label: "Buscadores y redes",
     fields: [
-      campoTexto("titulo", "Título"),
-      campoTexto("descripcion", "Descripción"),
-      campoTexto("descripcionAlCompartir", "Descripción al compartir", {
+      campoTexto("titulo", "Título", 100),
+      campoTexto("descripcion", "Descripción", 290),
+      campoTexto("descripcionAlCompartir", "Descripción al compartir", 160, {
         obligatorio: false,
         descripcion: "Si queda vacía, se usa la descripción.",
       }),
@@ -68,24 +68,24 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     name: "cabecera",
     type: "group",
     label: "Cabecera",
-    fields: [campoBoton("boton")],
+    fields: [campoBoton("boton", false, 20)],
   },
   {
     name: "pie",
     type: "group",
     label: "Pie",
     fields: [
-      campoTexto("nombre", "Nombre"),
-      campoTexto("descripcion", "Descripción"),
+      campoTexto("nombre", "Nombre", 30),
+      campoTexto("descripcion", "Descripción", 220),
       {
         name: "enlaces",
         type: "array",
         label: "Enlaces",
         labels: { singular: "Enlace", plural: "Enlaces" },
         admin: { description: "Tus redes y cualquier otro enlace. Se ven en el pie del sitio, en este orden." },
-        fields: [campoTexto("texto", "Texto"), campoIcono("icono"), { ...campoEnlace("url"), required: true }],
+        fields: [campoTexto("texto", "Texto", 40), campoIcono("icono"), { ...campoEnlace("url"), required: true }],
       },
-      campoTexto("nota", "Nota"),
+      campoTexto("nota", "Nota", 100),
     ],
   },
   {
@@ -93,10 +93,10 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     type: "group",
     label: "Datos de contacto",
     fields: [
-      campoTexto("whatsapp", "WhatsApp", { descripcion: "Número completo sin + ni espacios. Ej: 5493704000000" }),
-      campoTexto("ubicacion", "Ubicación"),
-      campoTexto("localidad", "Localidad"),
-      campoTexto("codigoDePais", "Código de país", { descripcion: "Dos letras. Ej: AR" }),
+      campoTexto("whatsapp", "WhatsApp", 30, { descripcion: "Número completo sin + ni espacios. Ej: 5493704000000" }),
+      campoTexto("ubicacion", "Ubicación", 40),
+      campoTexto("localidad", "Localidad", 20),
+      campoTexto("codigoDePais", "Código de país", 10, { descripcion: "Dos letras. Ej: AR" }),
     ],
   },
   {

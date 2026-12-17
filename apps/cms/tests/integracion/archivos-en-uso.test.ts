@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta, Medio, Sitio, Video } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { archivosDeLaClientaDelSitio } from "@/secciones/reglas/hooks";
 import {
   contenidoMinimoDeSitio,
   crearClienta,
@@ -18,6 +19,7 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
+import { sinElHook } from "../soporte/sinElHook";
 
 /**
  * La guardia que impide borrar una foto o un video en uso mira los sitios: lo publicado y el último
@@ -152,8 +154,10 @@ describe("fotos que usa un sitio", () => {
     const { clienta: duena } = await clienteConSitio();
     const foto = await subirMedio(duena, "Foto de otro cliente");
     const otro = await clienteConSitio();
-    // Un borrador no valida que el archivo sea del cliente del sitio: la guardia mira todos los sitios.
-    await guardarBorrador(otro.sitio, seoConFoto(foto));
+    // La guardia mira todos los sitios, no solo los del cliente del archivo: hay datos de antes de que
+    // `archivosDeLaClientaDelSitio` (tarea 6) impidiera guardar un archivo ajeno, y esta es la forma de
+    // reproducirlos. Con la regla puesta, ese guardado se rechaza (lo prueba reglas-de-cada-guardado.test.ts).
+    await sinElHook(archivosDeLaClientaDelSitio, () => guardarBorrador(otro.sitio, seoConFoto(foto)));
 
     await seRechazaBorrarLaFoto(foto, await crearDuena(duena));
   });
