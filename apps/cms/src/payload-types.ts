@@ -747,6 +747,7 @@ export interface Video {
    * Cliente al que pertenece este video.
    */
   clienta?: (number | null) | Clienta;
+  miniatura?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -1258,6 +1259,7 @@ export interface MediosSelect<T extends boolean = true> {
 export interface VideosSelect<T extends boolean = true> {
   nombre?: T;
   clienta?: T;
+  miniatura?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;

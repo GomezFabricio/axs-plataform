@@ -307,6 +307,20 @@ export const TEXTOS_DEL_PANEL = {
       sinVideos: "Todavía no hay videos.",
       unirY: " y ",
     },
+    /** La miniatura de un video (tarea 18b): el cuadro que toma el navegador y se ve al elegir el video. */
+    miniatura: {
+      descripcion: "Un cuadro del video, para reconocerlo al elegirlo. Se toma solo al elegir el archivo.",
+      /** Mientras el navegador busca el cuadro. */
+      tomando: "Tomando un cuadro del video",
+      /** Un video ya subido, sin miniatura, al que se le tomó el cuadro al abrir su ficha: falta guardar. */
+      listaParaGuardar: "Se tomó un cuadro del video. Guardá para conservarlo.",
+      /** El video todavía no tiene archivo ni miniatura (un video nuevo sin elegir). */
+      sinArchivo: "La miniatura se toma al elegir el archivo.",
+      /** El navegador no pudo (un formato que no decodifica, un cuadro demasiado pesado): el video se guarda igual. */
+      sinCuadro: "No se pudo tomar un cuadro de este video. Se guarda igual, sin miniatura.",
+      /** El texto alternativo de la miniatura que se va a guardar. */
+      alternativo: "Cuadro del video",
+    },
     /** El equipo del espacio de una clienta (`/equipo`). */
     equipo: {
       /** Para una persona de la clienta, en su propio espacio. */

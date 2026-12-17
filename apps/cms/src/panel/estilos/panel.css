@@ -684,6 +684,11 @@ body {
   font-size: 3em;
 }
 
+/* Un video con miniatura: su cuadro, con la misma caja cuadrada que una foto (se recorta al centro). */
+.axs-archivo__medio--cuadro {
+  background: var(--suave);
+}
+
 .axs-archivo__titulo {
   display: block;
   padding-top: 0.5em;
@@ -2503,4 +2508,83 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* La miniatura de un video (tarea 18b): el campo de su ficha y la celda de la lista. */
+.axs-miniatura__cuerpo {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+.axs-miniatura__imagen,
+.axs-miniatura__vacia {
+  flex: none;
+  width: 160px;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--rc);
+  background: var(--suave);
+}
+
+.axs-miniatura__imagen {
+  display: block;
+  /* El cuadro entero, también el de un video vertical: es lo que se va a guardar. */
+  object-fit: contain;
+}
+
+.axs-miniatura__vacia {
+  display: grid;
+  place-items: center;
+  color: var(--acento);
+  font-size: 2em;
+}
+
+.axs-miniatura__estado,
+.axs-miniatura__ayuda {
+  margin: 0;
+  color: var(--apagado);
+  font-size: 0.875em;
+}
+
+.axs-miniatura__ayuda {
+  margin-top: 0.5em;
+}
+
+.axs-miniatura-celda {
+  display: block;
+  width: 72px;
+  height: 48px;
+}
+
+.axs-miniatura-celda--accion {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.axs-miniatura-celda--accion:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.axs-miniatura-celda__imagen,
+.axs-miniatura-celda__vacia {
+  display: block;
+  width: 72px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--suave);
+}
+
+.axs-miniatura-celda__imagen {
+  object-fit: cover;
+}
+
+.axs-miniatura-celda__vacia {
+  display: grid;
+  place-items: center;
+  color: var(--acento);
+  font-size: 1.5em;
 }
