@@ -1192,3 +1192,12 @@ Precisa D70, tras la revisión de la tarea 8.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que dejaron pendiente las revisiones de las tareas 6 y 7, o lo
 que la base real mostró. Delegadas, a revisar por Fabricio.
+
+## D74: Lo que corrigió la revisión de la tarea 9 (2026-12-17)
+
+Precisa D71.
+
+1. En la viñeta «`urlDelSitio` es una dirección `https://` ... y se decide donde se arma, no en el contrato», reemplazar desde «**No se endureció `AjustesSchema`**» hasta el final de la viñeta por: «**Además se endureció el contrato** (ronda de arreglos 1): `AjustesSchema.urlDelSitio` es `UrlHttpsSchema.nullable()`. El razonamiento anterior ("haría caer toda la página ante un dominio mal escrito") estaba mal: `urlDelSitioDe` ya convierte un dominio inválido en `null`, así que el esquema más estricto no rechaza nada de lo que emite el endpoint y protege el `new URL(...)` del sitio frente a cualquier otro productor futuro. El protocolo escrito en mayúsculas (`HTTPS://marca.com`) se acepta igual: `urlDelSitioDe` lo pasa a minúsculas antes de juzgar.»
+2. Sumar viñeta: «**Un archivo que no es del cliente del sitio no se sirve.** El guardado ya lo exige (D65), pero el dueño de un archivo puede cambiar después de publicar (`archivosDeClienta.ts:33-34`, y las colecciones de archivos solo protegen el borrado). `ContextoDeArmado.clientaId` lleva el cliente del sitio y `aMedioDto`, `aMedioOpcional` y `aVideoDto` comparan con él el `clienta` del archivo poblado (con `depth: 1` y `overrideAccess: true` el campo viene). Un archivo ajeno, o sin dueño, cuenta como ausente, igual que uno que no vino poblado: foto y video obligatorios salen con `url` vacía (la sección y el contenido siguen válidos), la foto al compartir sale `null`. No se prohíbe cambiar el dueño de un archivo en uso: queda como pregunta abierta para quien decida esa regla de la biblioteca. La tarea 16b necesita la misma comprobación y la tiene ya en el armado.»
+3. Sumar viñeta: «**Un slug con caracteres de control (`%00`), vacío o de más de 200 caracteres responde 404 antes de consultar** (un NUL hace fallar a Postgres con un 500). No se le exige más forma: el slug es un texto libre.»
+4. En «Una sombra que queda», sin cambios (`estaActiva`).
