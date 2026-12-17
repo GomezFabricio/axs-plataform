@@ -29,6 +29,14 @@ function desde(ip: string): Promise<Response> {
   return pedir("GET", RUTA, { cabeceras: { "x-forwarded-for": ip } });
 }
 
+/** El cuerpo de un error no deja ver cómo está hecho el servidor: ni un rastro, ni un archivo, ni una consulta. */
+function sinDetallesInternos(texto: string): void {
+  expect(texto).not.toMatch(/stack/i);
+  expect(texto).not.toMatch(/\.(ts|js|tsx|mjs)\b/);
+  expect(texto).not.toMatch(/\/(Users|home|node_modules|src)\//);
+  expect(texto).not.toMatch(/\b(select|insert|update|from|where)\b/i);
+}
+
 // Este describe va primero a propósito: la base del archivo nace vacía y el siguiente la carga.
 describe("endpoint del sitio sin contenido cargado", () => {
   let payload: Payload;
@@ -37,21 +45,16 @@ describe("endpoint del sitio sin contenido cargado", () => {
     payload = await obtenerPayloadDeTest();
   });
 
-  it("no filtra detalles internos cuando el contenido todavía no se cargó", async () => {
+  it("sin sitio publicado responde 404 con un mensaje genérico", async () => {
     // Precondición: sin ella el test correría contra contenido cargado y no probaría nada.
     const publicados = await payload.count({ collection: "sitios", where: { _status: { equals: "published" } }, overrideAccess: true });
     expect(publicados.totalDocs).toBe(0);
 
     const respuesta = await desde("203.0.113.10");
-    const texto = await respuesta.text();
 
     // Sin sitio publicado no hay nada que servir: 404 (DP19), no el 422 de cuando el contenido vivía en el global.
     expect(respuesta.status).toBe(404);
-    expect(JSON.parse(texto)).toEqual({ error: "Sitio no encontrado" });
-    expect(texto).not.toMatch(/stack/i);
-    expect(texto).not.toMatch(/\.(ts|js|tsx|mjs)\b/);
-    expect(texto).not.toMatch(/\/(Users|home|node_modules|src)\//);
-    expect(texto).not.toMatch(/\b(select|insert|update|from|where)\b/i);
+    expect(await respuesta.json()).toEqual({ error: "Sitio no encontrado" });
   });
 });
 
@@ -342,10 +345,44 @@ describe("endpoint del sitio cuando falla la lectura del contenido", () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {
       const respuesta = await desde("203.0.113.50");
+      const texto = await respuesta.text();
 
       expect(lectura).toHaveBeenCalledTimes(1);
       expect(respuesta.status).toBe(500);
-      expect(await respuesta.json()).toEqual({ error: "No se pudo obtener el sitio" });
+      expect(JSON.parse(texto)).toEqual({ error: "No se pudo obtener el sitio" });
+      // El error trae una consulta y una ruta de archivo: ninguna llega al cuerpo.
+      sinDetallesInternos(texto);
+    } finally {
+      lectura.mockRestore();
+      registro.mockRestore();
+    }
+  });
+
+  it("responde 500 con un mensaje genérico si lo publicado no cumple el contrato, sin decir qué", async () => {
+    const payload = await obtenerPayloadDeTest();
+    await seedSabrina(payload);
+    const original = payload.find.bind(payload) as (opciones: { collection: string }) => Promise<{ docs: Sitio[] }>;
+    const lectura = vi.spyOn(payload, "find").mockImplementation((async (opciones: { collection: string }) => {
+      const resultado = await original(opciones);
+      if (opciones.collection !== "sitios") return resultado;
+      // Un sitio guardado con una portada sin escenas, que ninguna regla dejaría publicar.
+      const docs = resultado.docs.map((sitio) => ({
+        ...sitio,
+        secciones: (sitio.secciones ?? []).map((seccion) => (seccion.blockType === "sabrinaHero" ? { ...seccion, escenas: [] } : seccion)),
+      }));
+      return { ...resultado, docs };
+    }) as never);
+    const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      const respuesta = await desde("203.0.113.51");
+      const texto = await respuesta.text();
+
+      expect(respuesta.status).toBe(500);
+      expect(JSON.parse(texto)).toEqual({ error: "No se pudo obtener el sitio" });
+      sinDetallesInternos(texto);
+      expect(texto).not.toContain("escenas");
+      // Queda registrado dónde falló el contrato (la ruta del campo), nunca lo que decía, con el nombre de esta ruta.
+      expect(registro).toHaveBeenCalledWith("[GET /api/sitios/sabrina] el contenido publicado no cumple el contrato:", expect.stringContaining("escenas"));
     } finally {
       lectura.mockRestore();
       registro.mockRestore();

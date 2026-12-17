@@ -272,7 +272,10 @@ export async function seedSabrina(payload: Payload): Promise<void> {
   // ── 4. Copiar el global a la colección de sitios ─────────────────────────
   const copia = await copiarSitioDeSabrina(payload);
   if (copia.estado === "detenido") {
-    throw new Error(`No se pudo copiar el contenido de Sabrina a la colección de sitios:\n${copia.motivos.join("\n")}`);
+    throw new Error(
+      "El global sitio-sabrina ya quedó cargado, pero no se pudo copiar su contenido a la colección de sitios " +
+        `(el sitio de Sabrina no se creó):\n${copia.motivos.join("\n")}`,
+    );
   }
   payload.logger.info(
     copia.estado === "copiado"

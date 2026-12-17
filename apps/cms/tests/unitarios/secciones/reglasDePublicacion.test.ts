@@ -6,6 +6,7 @@ import { BLOQUES } from "@/secciones/bloques";
 import { calcularEfecto, pideBajarElSitio } from "@/secciones/publicacion";
 import {
   incumplimientosDePublicacion,
+  incumplimientosDelSitioViejo,
   LISTAS_CON_MINIMO,
   LISTAS_SIN_MINIMO,
 } from "@/secciones/reglas/publicacion";
@@ -551,3 +552,76 @@ function listasDe(campos: Field[], prefijo: string): string[] {
     return [];
   });
 }
+
+/**
+ * Regla transitoria: mientras `/api/sitios/sabrina` sirve el contrato de hoy, el sitio de Sabrina solo se publica
+ * con todas las secciones del molde, visibles y en su orden. **Se quita en la tarea 13**, cuando el sitio pasa al
+ * contrato nuevo (busquen `incumplimientosDelSitioViejo`).
+ */
+describe("incumplimientosDelSitioViejo (regla transitoria, se quita en la tarea 13)", () => {
+  const molde = MOLDES.sabrina;
+  const MOTIVO = "ocultar, quitar o reordenar secciones llega con el sitio nuevo.";
+
+  function incumplimientos(datos: Record<string, unknown>) {
+    return incumplimientosDelSitioViejo(datos, molde);
+  }
+
+  it("el contenido de referencia de Sabrina, con todo visible y en orden, no tiene incumplimientos", () => {
+    expect(incumplimientos(documentoDeSabrina())).toEqual([]);
+  });
+
+  it("una sección oculta se nombra en su casilla de visible", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], visible: false };
+
+    expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar}.visible`, mensaje: `«Sobre mí» no se puede ocultar todavía: ${MOTIVO}` }]);
+  });
+
+  it("una sección quitada se nombra en la lista", () => {
+    const datos = documentoDeSabrina();
+    datos.secciones.splice(indiceDe(datos, "marcas"), 1);
+
+    expect(incumplimientos(datos)).toEqual([{ ruta: "secciones", mensaje: `«Marcas» no se puede quitar todavía: ${MOTIVO}` }]);
+  });
+
+  it("una sección fuera de su lugar se nombra en su fila", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    [datos.secciones[lugar], datos.secciones[lugar + 1]] = [datos.secciones[lugar + 1]!, datos.secciones[lugar]!];
+
+    expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar + 1}`, mensaje: `«Sobre mí» no puede cambiar de lugar todavía: ${MOTIVO}` }]);
+  });
+
+  it("los reels ocultos y sin reels pasan: es lo que produce la copia y la página de hoy los dibuja como nada", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sabrinaReels");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], visible: false, reels: [] };
+
+    expect(incumplimientos(datos)).toEqual([]);
+  });
+
+  it("los reels ocultos pero con reels no pasan: ocultarlos los sacaría de la página", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sabrinaReels");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], visible: false };
+
+    expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar}.visible`, mensaje: `«Reels» no se puede ocultar todavía: ${MOTIVO}` }]);
+  });
+
+  it("los reels quitados no pasan, aunque no tuvieran reels", () => {
+    const datos = documentoDeSabrina();
+    datos.secciones.splice(indiceDe(datos, "sabrinaReels"), 1);
+
+    expect(incumplimientos(datos)).toEqual([{ ruta: "secciones", mensaje: `«Reels» no se puede quitar todavía: ${MOTIVO}` }]);
+  });
+
+  it("dice todo lo que no pasa, no solo lo primero", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "faq");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], visible: false };
+    datos.secciones.splice(indiceDe(datos, "marcas"), 1);
+
+    expect(incumplimientos(datos).map(({ mensaje }) => mensaje)).toHaveLength(2);
+  });
+});
