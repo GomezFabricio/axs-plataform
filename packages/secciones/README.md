@@ -18,8 +18,11 @@ lo pone el sitio. Los tests lo hacen cumplir.
    `/fill` (`Icono` acepta los tres).
 5. **React 19.** La regla de mobile de «Sobre mí» va en un `<style href precedence>`, que React 19 sube al `<head>`
    una sola vez.
-6. **El margen de los saltos.** Cada sección tiene `id` (su ancla). Si el sitio tiene una cabecera fija, el salto
-   la tapa a menos que el sitio ponga, por ejemplo, `:where(section[id]) { scroll-margin-top: 5.5rem; }`.
+6. **El margen de los saltos y el alto de la cabecera.** Cada sección tiene `id` (su ancla). Si el sitio tiene una
+   cabecera fija, el salto la tapa a menos que el sitio ponga, por ejemplo, `:where(section[id]) { scroll-margin-top:
+   5.5rem; }`. Además, lo que se queda quieto al bajar (el título de las preguntas abiertas) se para a
+   `--alto-de-cabecera` del borde de arriba: el sitio lo define en `:root` con lo que tapa su cabecera y su aire. Si
+   falta, vale `RESPALDO_DEL_ALTO_DE_CABECERA` (7.5rem).
 7. **`transpilePackages`** con `@axs/secciones` y `@axs/cms-client` (se distribuyen como TypeScript).
 8. **El estilo de animación.** `ProveedorDeMovimiento` (`@axs/secciones/basicos`) envuelve la página con el estilo
    del sitio (`ajustes.estiloDeAnimacion`) y pone `data-movimiento` en un contenedor que no ocupa lugar. Las secciones
@@ -29,7 +32,7 @@ lo pone el sitio. Los tests lo hacen cumplir.
    proveedor, todo se mueve (estilo `suave`). `sin-animacion` también detiene la reproducción automática de los videos
    (la pasarela de reels de Sabrina no arranca sola y cambia de reel al instante): la persona puede reproducirlos a mano.
 
-`TOKENS_QUE_PONE_EL_SITIO` lista las variables de los puntos 1 y 2. El test `tokensDelSitio.test.ts` exige que
+`TOKENS_QUE_PONE_EL_SITIO` lista las variables de los puntos 1, 2 y 6. El test `tokensDelSitio.test.ts` exige que
 todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sitio comprueba que define las suyas
 (el de Sabrina: `tests/tokensDelPaquete.test.ts`).
 

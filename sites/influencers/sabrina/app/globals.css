@@ -15,6 +15,9 @@
   --radio-lg: 20px;
   --radio-pill: 999px;
 
+  /* Lo que tapa arriba el header fijo, con su aire: donde se queda quieto lo que no se mueve al bajar. */
+  --alto-de-cabecera: 7.5rem;
+
   --ancho-contenido: 1160px;
   --ease-suave: cubic-bezier(0.22, 0.61, 0.36, 1);
 }

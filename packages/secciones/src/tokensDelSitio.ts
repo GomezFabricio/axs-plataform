@@ -4,7 +4,14 @@
  * `README.md` dice qué más tiene que traer un sitio. Un test del paquete exige que todo `var(--x)` de `catalogo/` y
  * `basicos/` sea de la paleta o esté acá, y cada sitio comprueba que define las suyas.
  */
-export const TOKENS_QUE_PONE_EL_SITIO = ["--fuente-titulos", "--fuente-texto", "--radio-sm", "--radio-lg", "--radio-pill"] as const;
+export const TOKENS_QUE_PONE_EL_SITIO = [
+  "--fuente-titulos",
+  "--fuente-texto",
+  "--radio-sm",
+  "--radio-lg",
+  "--radio-pill",
+  "--alto-de-cabecera",
+] as const;
 
 export type TokenQuePoneElSitio = (typeof TOKENS_QUE_PONE_EL_SITIO)[number];
 
@@ -19,3 +26,10 @@ export const RESPALDO_DE_LOS_RADIOS: Readonly<Record<"--radio-sm" | "--radio-lg"
   "--radio-lg": "20px",
   "--radio-pill": "999px",
 };
+
+/**
+ * Qué vale el alto de la cabecera si el sitio no lo define: el lugar de arriba que tapa una cabecera fija, con su aire.
+ * Lo usa lo que queda quieto al bajar (el título de las preguntas abiertas) para no quedar debajo de la cabecera. Es
+ * lo que valía escrito en la sección antes de ser un token; un test exige que cada uso lo lleve de respaldo.
+ */
+export const RESPALDO_DEL_ALTO_DE_CABECERA = "7.5rem";

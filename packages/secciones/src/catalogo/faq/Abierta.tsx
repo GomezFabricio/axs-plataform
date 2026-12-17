@@ -7,8 +7,8 @@ import type { PropiedadesDeSeccion } from "../../renderizador/registro";
  * el título queda a la izquierda, quieto mientras se leen las respuestas (`sticky`, no es una animación: con
  * `sin-animacion` también se queda), y las preguntas van a la derecha, separadas por una línea fina. En mobile, una
  * sola columna. La grilla va en CSS porque los estilos en línea no admiten media queries, y va acá porque el paquete no
- * importa CSS: React 19 sube este `<style>` al `<head>` una sola vez por página (`href` + `precedence`). El margen de
- * arriba del título deja pasar la cabecera fija del sitio.
+ * importa CSS: React 19 sube este `<style>` al `<head>` una sola vez por página (`href` + `precedence`). El título se
+ * queda quieto debajo de la cabecera fija del sitio: a `--alto-de-cabecera` del borde de arriba, que pone el sitio.
  */
 const ESTILO_DE_LAS_PREGUNTAS_ABIERTAS = `.faq-abierta-titulo {
   margin: 0 0 clamp(28px, 4vw, 40px);
@@ -23,7 +23,7 @@ const ESTILO_DE_LAS_PREGUNTAS_ABIERTAS = `.faq-abierta-titulo {
   .faq-abierta-titulo {
     margin: 0;
     position: sticky;
-    top: 7.5rem;
+    top: var(--alto-de-cabecera, 7.5rem);
   }
 }`;
 

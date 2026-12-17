@@ -11,7 +11,10 @@ import { describe, expect, it } from "vitest";
 import { REGISTRO_DE_SABRINA } from "@/lib/registro";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
-/** Las variables que el sitio define en `:root` de su hoja (radios, ancho, curvas): no son de la paleta. */
+/**
+ * Las variables que pone el sitio y no la paleta: las de `TOKENS_QUE_PONE_EL_SITIO` y toda variable que `globals.css`
+ * declara, en cualquier regla y no solo en `:root` (la expresión toma cada línea `--nombre:` de la hoja).
+ */
 const DEL_SITIO = new Set([
   ...TOKENS_QUE_PONE_EL_SITIO,
   ...[...readFileSync(join(RAIZ, "app", "globals.css"), "utf8").matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((coincidencia) => coincidencia[1]!),

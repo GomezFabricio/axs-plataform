@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PALETA_SABRINA_ROSA, variablesDePaleta } from "../src/paletas";
-import { RESPALDO_DE_LOS_RADIOS, TOKENS_QUE_PONE_EL_SITIO } from "../src/tokensDelSitio";
+import { RESPALDO_DE_LOS_RADIOS, RESPALDO_DEL_ALTO_DE_CABECERA, TOKENS_QUE_PONE_EL_SITIO } from "../src/tokensDelSitio";
 import { archivosDe } from "./soporte/guardias";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
@@ -52,6 +52,14 @@ describe("lo que el sitio le pone al paquete", () => {
     for (const { archivo, variable, respaldo } of radios) {
       expect(respaldo, `${archivo}: ${variable}`).toBe(RESPALDO_DE_LOS_RADIOS[variable as keyof typeof RESPALDO_DE_LOS_RADIOS]);
     }
+  });
+
+  it("el alto de la cabecera es un token del sitio y lleva el respaldo de hoy: sin él, el título quieto de las preguntas abiertas queda donde quedaba", () => {
+    const altos = usos.filter(({ variable }) => variable === "--alto-de-cabecera");
+
+    expect(TOKENS_QUE_PONE_EL_SITIO).toContain("--alto-de-cabecera");
+    expect(altos.map(({ archivo }) => archivo)).toContain("src/catalogo/faq/Abierta.tsx");
+    for (const { archivo, respaldo } of altos) expect(respaldo, archivo).toBe(RESPALDO_DEL_ALTO_DE_CABECERA);
   });
 
   it("las fuentes no llevan respaldo: sin la variable el navegador hereda la del documento", () => {
