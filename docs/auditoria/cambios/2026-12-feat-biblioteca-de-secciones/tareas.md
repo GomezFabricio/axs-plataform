@@ -2023,10 +2023,10 @@ lista de avisos arriba de la página.
 `draftMode()` no vuelve dinámica la página para el público y que `cookies()` se lee solo con
 `draftMode` encendido, así lo publicado sigue armándose como hoy.
 
-- [ ] **Step 1: Tests del token, en rojo:** `un token recién firmado se lee`, `vencido da null`,
+- [x] **Step 1: Tests del token, en rojo:** `un token recién firmado se lee`, `vencido da null`,
   `con la firma cambiada da null`, `con los datos cambiados y la firma vieja da null`, `mal formado
   da null`, `con otro secreto da null`.
-- [ ] **Step 2: Tests de la vista previa, en rojo** (`vista-previa.test.ts`; cada rechazo
+- [x] **Step 2: Tests de la vista previa, en rojo** (`vista-previa.test.ts`; cada rechazo
   comprueba que el cuerpo no trae contenido):
   - `con un token válido el endpoint devuelve el último borrador, sin las ocultas`.
   - `sin token devuelve lo publicado aunque haya borrador`.
@@ -2039,20 +2039,20 @@ lista de avisos arriba de la página.
     trae ese mensaje en `avisos`; `una sección que no cumple su esquema queda afuera y se nombra`.
   - `admin.preview no da dirección a quien no puede ver el sitio` y `nunca lleva el token de
     sesión`: llamado directo, con y sin el permiso, y con `URL_BASE_DE_VISTA_PREVIA` y sin ella.
-- [ ] **Step 3: Tests del sitio, en rojo** (`vistaPrevia.test.ts`, llamando al handler de la ruta
+- [x] **Step 3: Tests del sitio, en rojo** (`vistaPrevia.test.ts`, llamando al handler de la ruta
   con `obtenerSitio` reemplazado): `un token que el CMS acepta enciende el modo borrador y guarda la
   cookie`, `uno que rechaza redirige sin encender nada`, `en modo borrador contenidoParaMostrar pide
   con el token y sin él no` (lo usan el layout y la página).
-- [ ] **Step 4: Correrlos y verlos fallar.**
-- [ ] **Step 5: Implementar.** `AvisosDeVistaPrevia` sigue el skill de diseño: una franja sobria
+- [x] **Step 4: Correrlos y verlos fallar.**
+- [x] **Step 5: Implementar.** `AvisosDeVistaPrevia` sigue el skill de diseño: una franja sobria
   arriba, con los colores de la paleta, sin tapar la página.
-- [ ] **Step 6: Verde y suite completa.**
-- [ ] **Step 7: Comparar capturas** (`tarea-16/`): lo publicado, cero diferencias. Aparte, capturas
+- [x] **Step 6: Verde y suite completa.**
+- [x] **Step 7: Comparar capturas** (`tarea-16/`): lo publicado, cero diferencias. Aparte, capturas
   de la vista previa con avisos a 1440 y 390, para que Fabricio apruebe la franja.
-- [ ] **Step 8: Validar rompiendo:** cada comprobación del endpoint con token (firma, vencimiento,
+- [x] **Step 8: Validar rompiendo:** cada comprobación del endpoint con token (firma, vencimiento,
   sitio, persona, permiso), `admin.preview` con el token de sesión, servir ocultas en la vista
   previa, la cookie sin `httpOnly`.
-- [ ] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat: vista previa del borrador con un token propio de vida corta`
 
 ---

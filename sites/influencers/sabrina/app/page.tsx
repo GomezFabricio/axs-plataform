@@ -1,7 +1,18 @@
-import { obtenerSitio } from "@axs/cms-client";
+import { AvisosDeVistaPrevia } from "@axs/secciones/basicos";
 import { PaginaDelSitio } from "@/components/PaginaDelSitio";
-import { SLUG_DEL_SITIO } from "@/lib/sitio";
+import { contenidoParaMostrar } from "@/lib/contenido";
 
 export default async function Pagina() {
-  return <PaginaDelSitio sitio={await obtenerSitio(SLUG_DEL_SITIO)} />;
+  const sitio = await contenidoParaMostrar();
+  return (
+    <>
+      {/* Solo la vista previa trae avisos. La cabecera es fija: la franja baja lo que ella ocupa para no quedar tapada. */}
+      {sitio.avisos !== undefined && sitio.avisos.length > 0 ? (
+        <div style={{ paddingTop: "6rem" }}>
+          <AvisosDeVistaPrevia avisos={sitio.avisos} />
+        </div>
+      ) : null}
+      <PaginaDelSitio sitio={sitio} />
+    </>
+  );
 }
