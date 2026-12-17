@@ -201,11 +201,12 @@ a {
 
   Gana el proveedor mas cercano: la vista al costado del editor pone adentro de la pagina el suyo, con el estilo
   que se esta escribiendo, y el de afuera (el guardado) no puede apagar lo que el de adentro enciende. Por eso
-  cada selector excluye lo que esta dentro de un proveedor de otro estilo.
+  cada selector excluye lo que esta dentro de un proveedor de otro estilo que a su vez esta dentro de uno de
+  `sin-animacion`: un proveedor de otro estilo que envuelve al de `sin-animacion` no excluye nada.
 */
-[data-movimiento="sin-animacion"] *:not([data-movimiento]:not([data-movimiento="sin-animacion"]) *),
-[data-movimiento="sin-animacion"] *:not([data-movimiento]:not([data-movimiento="sin-animacion"]) *)::before,
-[data-movimiento="sin-animacion"] *:not([data-movimiento]:not([data-movimiento="sin-animacion"]) *)::after {
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *),
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::before,
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::after {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;

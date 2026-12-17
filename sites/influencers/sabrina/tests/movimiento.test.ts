@@ -13,8 +13,11 @@ import { describe, expect, it } from "vitest";
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const CARPETAS = ["components", "app", "lib"];
 const SELECTOR_DEL_ESTILO = '[data-movimiento="sin-animacion"]';
-/** Gana el proveedor más cercano: lo que está dentro de un proveedor de otro estilo no es de `sin-animacion`. */
-const FUERA_DE_OTRO_ESTILO = ':not([data-movimiento]:not([data-movimiento="sin-animacion"]) *)';
+/**
+ * Gana el proveedor más cercano: lo que está dentro de un proveedor de otro estilo que a su vez está dentro de uno de
+ * `sin-animacion` no es de `sin-animacion`. Un proveedor de otro estilo que envuelve al de `sin-animacion` no excluye nada.
+ */
+const FUERA_DE_OTRO_ESTILO = ':not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)';
 
 /** El selector de menos movimiento como se escribe bajo `sin-animacion`: con el alcance antes del pseudoelemento, si lo hay. */
 function conAlcance(selector: string): string {

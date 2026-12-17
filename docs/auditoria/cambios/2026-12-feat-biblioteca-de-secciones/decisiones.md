@@ -1637,3 +1637,16 @@ Precisa D91. La revisión halló el aislamiento sólido y dos puntos importantes
 - **Menor 3:** el 429 del CMS conserva `Retry-After` hasta el navegador (`ErrorCms.reintentarEnSegundos`, el POST del sitio lo repite en su respuesta, y `pedirElContenidoEnVivo` lanza `DemasiadosPedidos` con los segundos o con 5 si no vienen). `VistaEnVivo` reintenta **una vez** con los últimos datos cuando pasa ese tiempo (como mucho 60 s), y no lo hace si antes llegaron datos nuevos, si se desmontó o si el error es otro. Si el reintento también falla, queda lo último.
 - **Menor 4:** el test «un token de vida larga vale hasta que vence y no antes» ya no promete nada de la pestaña (el token de la pestaña tiene sus tests en `token.test.ts`).
 - **No se hizo, a conciencia:** el aviso con «este sitio» entre comillas para una ruta sin lugar (menor 5: ningún campo llega ahí hoy); la nota sobre `Buffer` en `@axs/cms-client` (menor 6: es código de servidor y el paquete no corre en un borde); para el token en el registro de accesos (menor 7) queda anotado para el despliegue: no registrar las cadenas de consulta de `/vista-previa/*`.
+
+## D93: Ronda 2 de la tarea 16b: el alcance del CSS de `sin-animacion` (2026-12-17)
+
+Corrige el menor 2 de D92. El selector de D92 excluía lo que está dentro de **cualquier** proveedor de otro estilo, también el que envuelve al de `sin-animacion`: con el estilo guardado en `suave` (el de siempre) y el borrador en `sin-animacion`, la vista al costado conservaba el movimiento de CSS. Ahora cada selector del par es `[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)` (y sus `::before` y `::after`): excluye solo lo que está dentro de un proveedor de otro estilo que a su vez está dentro de uno de `sin-animacion`. `movimiento.test.ts` exige ese selector. Comprobado en Chromium (`chromium_headless_shell` de la caché de Playwright, con la regla real de `globals.css` y una transición de 1 s en todo; pagina fuera del repo), duración de la transición del `<p>`, de su `::before` y de su `::after`:
+
+| Anidado | Transición | Resultado |
+|---|---|---|
+| `sin-animacion` > `suave` > `p` | 1 s | con movimiento (gana el más cercano) |
+| `suave` > `sin-animacion` > `p` | 0 s | sin movimiento (el caso que D92 rompía) |
+| solo `sin-animacion` > `p` | 0 s | sin movimiento |
+| solo `suave` > `p` | 1 s | con movimiento |
+
+El límite de D92 («dos niveles») queda en tres niveles alternados: `sin-animacion` > `suave` > `sin-animacion` > `p` queda con movimiento (1 s; con CSS de descendientes no se puede decir «el más cercano» sin una clase por nivel). El sitio tiene dos proveedores anidados como mucho (el layout y la vista al costado).
