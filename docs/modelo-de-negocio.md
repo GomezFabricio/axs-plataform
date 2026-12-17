@@ -292,8 +292,8 @@ un módulo propio (tienda, turnos) sin rehacer la sección. [Propuesta]
   descuento anual. Los extras están en la sección 2.3. [Decidido]
 - Qué incluye el diseño de $300.000 (cantidad de secciones exclusivas y de rondas de cambios):
   [Abierto, es un parámetro]
-- Reajuste trimestral de los precios: si se hace, con qué índice y con qué aviso a las
-  clientas. [Abierto]
+- Los precios se reajustan cada trimestre. [Decidido, 2026-12-17]. Con qué índice y con qué
+  aviso a los clientes: [Abierto, proyecto 5]
 - Si un precio cambia, si las clientas ya suscriptas conservan el que pagaban o pasan al nuevo.
   [Abierto, proyecto 5]
 

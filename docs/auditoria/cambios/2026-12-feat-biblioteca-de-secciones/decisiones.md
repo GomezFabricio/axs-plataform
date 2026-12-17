@@ -1,0 +1,362 @@
+# Decisiones: biblioteca de secciones
+
+Registro append-only. Cada entrada: fecha, qué se decidió, por qué y quién lo decidió.
+
+Las entradas D4 a D26 son decisiones delegadas: Fabricio delegó las decisiones de producto de
+este diseño, y quedan **a revisar por Fabricio**. Las entradas D27 a D39 las agrega o las
+corrige el diseño; D40 registra que se aceptaron, y D41 a D50 son las respuestas y precisiones
+que siguieron. Cada entrada dice si es delegada o propuesta del diseño.
+
+## D1: El punto de partida (2026-11-25)
+
+`docs/modelo-de-negocio.md` fija lo que entrega el proyecto: "Secciones con variantes, orden,
+paletas y estilo de animación; borrador, vista previa y publicación; el sitio de Sabrina rehecho
+encima con su diseño." Fija también que la clienta elige entre opciones ya diseñadas, que toda
+combinación que el panel permita se tiene que ver bien, que el plan a medida tiene el mismo poder
+de edición que el genérico y que el sitio de Sabrina se rehace manteniendo su diseño. Lo decidió
+Fabricio.
+
+## D2: Las perfumerías entran al lanzamiento (2026-12-13)
+
+Después del molde de marca personal entra el de perfumerías, como un molde más. **Por qué
+importa acá:** la biblioteca no puede suponer que todos los sitios son de marca personal, y la
+acción de una sección tiene que poder abrir una tienda más adelante. Lo decidió Fabricio.
+
+## D3: Los permisos se separan en normales y reservados (2026-12-13)
+
+Los reservados solo los entrega el dueño. Lo decidió Fabricio. Este diseño clasifica
+`sitio.publicar` como normal (ver D32).
+
+## D4: El diseño de las secciones es código compartido (2026-12-13)
+
+`packages/secciones` tiene los componentes de catálogo con sus variantes, las paletas, los
+estilos de animación y el renderizador. Ningún sitio escribe un color. **Por qué:** el modelo de
+negocio dice que los sitios a medida se construyen sobre la misma biblioteca que los genéricos;
+eso solo es literal si se comparten los componentes y no solo la forma de los datos. Delegada.
+
+## D5: Cada sitio es un documento de la colección `sitios` (2026-12-13)
+
+Un documento por clienta, en lugar del global. Las secciones son un campo `blocks` con
+definiciones compartidas; el orden del arreglo es el orden de la página; cada sección lleva
+`variante` y `visible`. Un ADR nuevo reemplaza al ADR-002. **Por qué:** un global es único por
+instalación, y el alta sola necesita crear sitios sin tocar código. Delegada.
+
+## D6: Lo que puede usar un sitio lo define su molde, en código (2026-12-13)
+
+Un molde lista los tipos de sección, las variantes, las paletas y los estilos que puede elegir un
+sitio construido sobre él. Sabrina tiene un molde propio: sus exclusivas más las de catálogo.
+**Por qué:** es el mismo principio que el catálogo de permisos: la lista en el código, las
+elecciones en la base. Delegada.
+
+## D7: Qué bloque es de catálogo y cuál es exclusivo (2026-12-13)
+
+De catálogo: `faq`, `testimonios`, `sobreMi`, `contacto`, `marcas`, `comoTrabajo`, `proposito`.
+Exclusivos de Sabrina, con una variante cada uno: `hero`, `pilares`, `experiencias`, `pack`,
+`reels`. **Por qué:** los primeros son el núcleo compartido o propios de marca personal; los
+segundos son diseño hecho para ella. Delegada. El diseño ubica los dos que la lista no nombraba:
+`config` y `redes` pasan a los ajustes del sitio, porque la cabecera y el pie no ocupan lugar.
+
+## D8: Variantes (2026-12-13)
+
+Cada sección conserva su aspecto actual como primera variante. Para probar el mecanismo con una
+elección real, `faq` suma una segunda. No hay otras variantes nuevas: diseñarlas es trabajo de
+los moldes. Delegada.
+
+## D9: Paletas (2026-12-13)
+
+El mecanismo, la paleta actual de Sabrina como variables y una paleta alternativa para ella
+dentro de su marca, para probar el cambio de paleta de punta a punta. Toda paleta de un molde se
+ve bien en todas sus secciones. Delegada.
+
+## D10: Estilos de animación (2026-12-13)
+
+`suave` (el movimiento de hoy) y `sin-animacion`. `expresiva` viene después. Delegada.
+
+## D11: Los reels son una sección exclusiva que la clienta edita (2026-12-13)
+
+No son una sección de lujo. **Por qué:** es material propio de ella y ya funciona así; lo de lujo
+queda para la animación de producto. Delegada.
+
+## D12: Un destacado por lista, y se cierran las combinaciones rotas (2026-12-13)
+
+El panel lo hace cumplir; la página nunca descarta los demás en silencio. Se cierran las dos
+combinaciones rotas que nombra el relevamiento (testimonios y pilares). Delegada.
+
+## D13: Bandera de descuento ahora, precios promocionales después (2026-12-13)
+
+La bandera es un ajuste del sitio, con texto, enlace opcional y vencimiento opcional. Los precios
+promocionales esperan una sección que tenga precios. Delegada.
+
+## D14: Mostrar y ocultar en los dos planes; un tipo no se repite (2026-12-13)
+
+Delegada. Sin tipos repetidos por ahora.
+
+## D15: Borrador, publicar y volver atrás (2026-12-13)
+
+Drafts y versiones de Payload en `sitios`, sin guardado automático al principio. El endpoint
+público sirve solo lo publicado. Leer un borrador pide sesión y permiso. Delegada.
+
+## D16: Permiso nuevo `sitio.publicar` (2026-12-13)
+
+De nivel clienta, requiere `sitio.editar`. El perfil "Editora" lo recibe, para que nadie termine
+pudiendo menos que hoy. Necesita una migración, porque la base solo admite claves del catálogo.
+**Por qué:** con borradores, publicar es una acción aparte, y el dueño pidió permisos
+granulares. Delegada. Ver D32 sobre a quién se le suma.
+
+## D17: Vista previa sin live preview (2026-12-13)
+
+Vuelve a pedir el borrador al endpoint con un token de vida corta. **Por qué:** el sitio recibe el
+contrato armado por el endpoint, no el documento de Payload, y sin guardado automático no hay
+nada que refrescar en vivo; la dependencia no hace falta. Delegada.
+
+## D18: SEO editable y todo texto visible al CMS (2026-12-13)
+
+Título, descripción e imagen para compartir por sitio. Todo texto visible que hoy está escrito en
+el sitio pasa al CMS. Delegada.
+
+## D19: El formulario de contacto pasa a ser una acción de WhatsApp (2026-12-13)
+
+Hoy muestra una confirmación y pierde el mensaje. El envío real queda afuera. Delegada.
+
+## D20: La acción de una sección existe desde ahora (2026-12-13)
+
+Hoy abre WhatsApp o un enlace; más adelante puede abrir un módulo sin rehacer la sección. Lo había
+decidido ya el modelo de negocio (sección 4); la forma es delegada.
+
+## D21: Sitios genéricos en una aplicación; a medida, una cada uno (2026-12-13)
+
+Los genéricos son una sola aplicación que resuelve el sitio por el host. Los a medida siguen
+siendo una aplicación cada uno e importan el paquete compartido. Este proyecto lo deja en el ADR y
+hace el endpoint direccionable por sitio; construir la aplicación genérica es del proyecto 4.
+Delegada.
+
+## D22: El contenido se muda en cuatro pasos (2026-12-13)
+
+Sumar el modelo nuevo junto al viejo, copiar con la API local, probar que la salida del endpoint
+es igual, quitar el global. El test que cubre migrar una base con contenido se escribe primero.
+La base del desarrollador no se migra: el diseño dice los pasos que corre él. Delegada. Ver D34.
+
+## D23: La guardia de archivos mira todos los sitios y los borradores (2026-12-13)
+
+Delegada.
+
+## D24: El acceso a `sitios` pasa por el motor de permisos (2026-12-13)
+
+Y por el aislamiento por clienta. Ninguna regla pregunta por un rol ni por un perfil. Los permisos
+por sección quedan afuera. Delegada.
+
+## D25: El sitio y el paquete compartido tienen tests (2026-12-13)
+
+Hoy no tienen. Vitest ya está en el repositorio; ninguna dependencia nueva sin una razón escrita,
+y nunca una versión publicada hace menos de dos semanas. Delegada.
+
+## D26: Fuera de alcance (2026-12-13)
+
+La aplicación genérica, los moldes de otros rubros, la cantidad de lugares por molde, los precios
+promocionales, las secciones de lujo, `expresiva`, los permisos por sección, el envío real del
+formulario y los módulos de tienda y turnos. Delegada.
+
+## D27: El catálogo de claves vive en `cms-client` (2026-12-13)
+
+Los moldes y las claves de tipos, variantes, paletas y estilos van en
+`packages/cms-client/src/catalogo/`; los componentes y los valores de las paletas, en
+`packages/secciones`. **Por qué:** el CMS y el contrato necesitan las claves y no pueden importar
+React; si vivieran en `secciones`, los dos paquetes dependerían uno del otro. Propuesta del diseño.
+
+## D28: Reglas de molde que la lista no traía (2026-12-13)
+
+Un molde declara tipos **obligatorios** (no se quitan ni se ocultan) y tipos que van **al
+principio**; la portada de Sabrina es las dos cosas. Cada variante declara su familia de diseño,
+y no puede haber más de dos secciones visibles seguidas de la misma familia. **Por qué:** con el
+orden libre y el ocultar, la portada podía quedar en el medio o desaparecer, y la regla de layout
+de `docs/anti-ia-principios.md` dejaba de cumplirse sola. Limita el "mostrar y ocultar" de D14
+para la portada. Propuesta del diseño.
+
+## D29: Más combinaciones que hoy se ven rotas (2026-12-13)
+
+Al revisar el código aparecieron otras, además de las dos de D12: el nombre del ícono es texto
+libre y uno mal escrito no se ve; los enlaces del pie terminan en un `href` sin validar; un texto
+largo rompe la portada; el botón secundario de la portada apunta a `#pilares`, que la clienta
+puede ocultar. Se cierran con una lista cerrada de íconos, enlaces `https://` validados, largos
+máximos por campo y la acción `seccion`, que se rechaza al publicar si apunta a una sección oculta.
+Propuesta del diseño.
+
+## D30: El formulario de contacto se ve igual (2026-12-13)
+
+Al enviar, arma el mensaje con lo escrito y abre WhatsApp. **Por qué:** D19 cambia lo que hace el
+formulario, y el público tiene que ver el mismo sitio. Propuesta del diseño.
+
+## D31: Paletas por función, tipografía como variable, una sola pregunta de movimiento (2026-12-13)
+
+Las variables se nombran por función (`--texto-secundario`), no por color (`--marron`). La
+tipografía también es variable y la fija el sitio. Todo componente pregunta si se mueve a una sola
+función de la biblioteca, porque `useReducedMotion` de Framer Motion solo lee el dispositivo y no
+ve el estilo `sin-animacion`. **Por qué:** una sección de catálogo la usan sitios con otra paleta y
+otra tipografía. Propuesta del diseño.
+
+## D32: `sitio.publicar`: cuatro caminos, a quién se le suma y qué tipo es (2026-12-13)
+
+"Publicar" es todo lo que cambia lo que ve el público: guardar como publicado, guardar sin modo
+borrador (un `PATCH` sin `draft=true` escribe sobre lo publicado), restaurar como publicada y
+despublicar. La migración suma el permiso a todo perfil que tenga `sitio.editar`, no solo a
+"Editora": hoy editar es publicar, y un perfil armado a mano no tiene que perder nada. Es un
+permiso normal. **Por qué:** con un solo camino cubierto, el permiso se saltea por otro. Corrige
+D16. Propuesta del diseño.
+
+## D33: Regla explícita para leer versiones, y token de vista previa propio (2026-12-13)
+
+`readVersions` lleva su regla, filtrada por la clienta del sitio: en Payload 3.93, sin regla,
+cualquiera con sesión lee las versiones de todos los sitios. El token de vista previa lo firma el
+CMS con sitio, persona y vencimiento; no se usa el token de sesión que Payload le pasa a
+`admin.preview`, que en una dirección sería una sesión entera a la vista. Propuesta del diseño.
+
+## D34: La copia es un script, no una migración (2026-12-13)
+
+La suite arma su base corriendo todas las migraciones con la configuración actual: una migración
+que use la API local se rompe cuando el global ya no existe, o escribe con el esquema de mañana
+sobre una base de ayer. La copia se corre con `payload run` una vez por base con contenido; la
+migración que quita el global se niega si no se copió. El test de D23 de `2026-11-test-cms-suite`
+corre la copia en lugar de una migración, y en el último paso lo reemplaza el test de esa
+negativa. Precisa D22. Propuesta del diseño.
+
+## D35: El contrato nuevo en otra dirección mientras convive el viejo (2026-12-13)
+
+`GET /api/sitios/<slug>/contenido`. **Por qué:** `/api/sitios/sabrina` es una ruta fija que en
+Next le gana a una con parámetro en la misma dirección. Mientras dura el cambio, la ruta vieja
+sigue con el contrato de hoy, armado por un adaptador sobre la colección nueva. Propuesta del
+diseño.
+
+## D36: Lo que se descarta y lo que queda en el código (2026-12-13)
+
+Se descartan el acento en hexadecimal libre (lo reemplaza la paleta), `config.instagram` y
+`config.tiktok` (el sitio no los muestra), las `keywords` del SEO y `clientas.theme` (nadie lo
+lee). Las etiquetas de accesibilidad que describen un control quedan en el componente: no se ven
+y no cambian de una clienta a otra. El SEO suma una descripción opcional para compartir, porque
+hoy la de Open Graph es distinta de la de la página. Propuesta del diseño.
+
+## D37: Detalles que el diseño fija (2026-12-13)
+
+Los tipos exclusivos llevan el prefijo del sitio (`sabrinaHero`). Crear o borrar un sitio, y
+cambiar su clienta o su molde, usan los permisos de plataforma de clientas. Un borrador puede
+quedar incompleto; publicar exige todo. Restaurar una versión deja un borrador. La bandera vence
+al terminar el día indicado, en hora de Argentina. Propuesta del diseño.
+
+## D38: Contradicción con el modelo de negocio sobre las paletas (2026-12-13)
+
+La sección 1 del modelo de negocio pone las paletas entre los parámetros del panel. Este diseño
+las deja en código, por molde, porque cada una tiene que verse bien en cada sección y eso es
+diseño. Lo que podría ser parámetro más adelante es cuáles paletas ya diseñadas de un molde están
+activas. Queda para que decida Fabricio.
+
+## D39: Las reglas anti-IA se separan en este proyecto (2026-12-13)
+
+La sección 10 del modelo de negocio lo pide y la lista delegada no lo nombraba. Las reglas
+generales pasan a ser límites del panel para todos los sitios; la paleta, la tipografía y la
+calibración de Sabrina pasan a su sitio. Propuesta del diseño.
+
+## D40: Se aceptan las propuestas D27 a D39 (2026-12-13)
+
+Quien tiene la delegación aceptó tal como están escritas las propuestas del diseño, D27 a D39,
+con las precisiones de D41 a D50. Delegada, a revisar por Fabricio.
+
+## D41: Paleta alternativa, segunda variante y bandera se aprueban con capturas (2026-12-13)
+
+Las propone quien las construye; Fabricio las aprueba con capturas antes de fusionar la rama. El
+sitio publicado de Sabrina sigue con la paleta y la variante de hoy, y sin bandera cargada el
+público no ve nada distinto. La bandera es una franja en el flujo de la página, arriba de todo y
+nunca encima de las fotos (`docs/modelo-de-negocio.md:174,178`); la cabecera fija se corre solo
+mientras la franja se ve. **Por qué:** son diseño nuevo y el criterio es de Fabricio. Delegada, a
+revisar por Fabricio.
+
+## D42: Respuestas a las preguntas del diseño (2026-12-13)
+
+- La portada de Sabrina no se oculta ni se mueve, y es la única obligatoria: cualquier otra
+  sección se puede ocultar. El botón flotante de WhatsApp queda siempre, así el sitio nunca pierde
+  la forma de contacto.
+- La regla de layout es "no más de dos secciones visibles seguidas de la misma familia". Las
+  familias se asignan por cómo se ve cada diseño, no para que pase el orden de Sabrina; si no pasa,
+  la copia lo informa y no toca nada.
+- Las paletas se definen en código. Cierra la contradicción de D38.
+- Crear un sitio usa `clientas.crear`, borrarlo `clientas.borrar`, y fijar su molde o su clienta
+  `clientas.editar`, todos de nivel plataforma con alcance `todas`. Ningún permiso nuevo salvo
+  `sitio.publicar`; `sitio.ver` y `sitio.editar` ya existen.
+- La bandera vence al terminar su día, en hora de Argentina.
+
+Delegada, a revisar por Fabricio.
+
+## D43: Despublicar el sitio entero es solo de Axs (2026-12-13)
+
+Lo hace `clientas.editar`, no `sitio.publicar`. La clienta tiene tres caminos que cambian lo que
+ve el público, no cuatro: guardar como publicado, guardar sin modo borrador y restaurar como
+publicada. **Por qué:** un despublicar por error hace desaparecer el sitio, y la página de "sitio
+no disponible" no existe hasta el proyecto de cobros. La clienta que quiere bajar su sitio se lo
+pide a Axs. Corrige D32. Delegada, a revisar por Fabricio.
+
+## D44: Qué reglas corren en cada guardado y cuáles al publicar (2026-12-13)
+
+En cada guardado, borradores incluidos, las que protegen el dato: solo opciones del molde, íconos
+de la lista, enlaces válidos, largos máximos. Solo cuando el resultado queda publicado: las
+secciones obligatorias, tipo sin repetir, mostrar y ocultar, lo que va al principio, la regla de
+layout, un destacado por lista, listas no vacías y la validez de las acciones `seccion`.
+**Por qué:** un borrador puede quedar a mitad de camino; lo publicado, nunca. Delegada, a revisar
+por Fabricio.
+
+**Consecuencia técnica, comprobada en Payload 3.93:** el `filterOptions` de un campo `blocks`
+rechaza al guardar un bloque no permitido, pero lo hace dentro de la validación del campo
+(`fields/config/types.d.ts:1259-1260`, `fields/hooks/beforeChange/promise.js:213-226`), y esa
+validación no corre en un borrador con `drafts.validate` apagado (`promise.js:121`). Las reglas de
+cada guardado van, por eso, en un hook de la colección. Propuesta del diseño.
+
+## D45: La acción `seccion` apunta a un tipo, y los anclas no cambian (2026-12-13)
+
+El destino es un tipo de sección (no se repiten) y el ancla es ese tipo sin el prefijo del sitio.
+Los anclas de hoy, `#pilares`, `#contacto` y `#reels`, quedan iguales con los tipos con prefijo.
+Al publicar, el destino tiene que ser una sección visible. Delegada, a revisar por Fabricio.
+
+## D46: La portada en las capturas (2026-12-13)
+
+La portada ya cae a una primera escena estática con movimiento reducido (`HeroEstatico`). La
+comparación píxel a píxel cubre esa portada y una persona revisa la animada. Delegada, a revisar
+por Fabricio.
+
+## D47: Detalles menores (2026-12-13)
+
+- El grupo de ajustes `contacto` se llama `datosDeContacto`, para no chocar con el tipo de sección
+  `contacto`.
+- La dirección base de la vista previa sale de una variable de entorno si está definida y, si no,
+  del dominio de la clienta, vacío en desarrollo.
+- Un sitio sin versión publicada responde 404, y el cliente sigue lanzando su error de siempre.
+- Los esquemas Zod de las exclusivas van en `packages/cms-client/src/catalogo/`, una carpeta por
+  molde.
+
+Delegada, a revisar por Fabricio.
+
+## D48: La copia compara solo el acento (2026-12-13)
+
+El script compara `acento` contra las paletas del molde. Si no coincide, muestra el valor guardado
+y las opciones válidas y no escribe nada. Precisa D34. Delegada, a revisar por Fabricio.
+
+## D49: La vista previa avisa lo que impediría publicar (2026-12-13)
+
+Con las reglas de publicación fuera de los borradores (D44), un borrador puede incumplirlas, por
+ejemplo con dos testimonios destacados. La vista previa lo muestra tal cual y lista arriba lo que
+impediría publicarlo. **Por qué:** que la clienta no lo descubra recién al apretar "Publicar".
+Propuesta del diseño.
+
+## D50: Los permisos por sección se postergan otra vez (2026-12-13)
+
+El diseño de perfiles y permisos decía que llegaban con esta biblioteca. Quedan para después de
+este proyecto. **Por qué:** las secciones son bloques dentro de un solo documento, así que un
+permiso por sección pediría reglas por bloque en cada guardado; ninguna clienta tiene hoy más de
+una persona; el costo todavía no se justifica. La frase del diseño de permisos se corrige aparte.
+Delegada, a revisar por Fabricio.
+
+## D51: Un molde declara un mínimo de secciones visibles (2026-12-13)
+
+Junto a las obligatorias, cada molde declara cuántas secciones visibles tiene que tener un sitio
+para publicarse, contando las obligatorias. Se comprueba solo al publicar. Es un valor del molde
+en código, no un parámetro del panel. Para el molde de Sabrina el mínimo es 4, contando la
+portada: no puede publicar una página que sea solo la portada. **Por qué:** el principio rector
+del proyecto dice que toda combinación que el panel permita se tiene que ver bien, y con solo la
+portada obligatoria (D42) podía ocultar todo lo demás. Decisión delegada (2026-12-13), a revisar
+por Fabricio.
