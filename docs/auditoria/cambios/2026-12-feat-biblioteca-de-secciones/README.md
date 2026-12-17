@@ -1,8 +1,8 @@
 # Biblioteca de secciones
 
 **Tipo:** feat
-**Estado:** diseño escrito (2026-12-13); plan escrito y puesto al día el 2026-12-17 (27 tareas,
-sin empezar)
+**Estado:** fase 1 cerrada (tareas 0 a 12, 2026-12-17); fase 2 sin empezar. Diseño escrito
+(2026-12-13); plan puesto al día el 2026-12-17 (27 tareas)
 **Nivel de ceremonia:** Completo
 **Estructural:** true (cambia el modelo de contenido del CMS, el contrato de la API y la forma
 de armar los sitios)
@@ -82,3 +82,70 @@ sobre las paletas.
 - **La vista al costado:** arma contenido con datos que manda el navegador. Nunca usa un archivo de
   otro cliente, saca el cliente y el molde de lo guardado y pide el mismo token que la vista previa.
 - **El ingreso:** el mínimo de la contraseña toca crear, editar y restablecer personas.
+
+---
+
+## Cierre de la fase 1
+
+La fase 1 (tareas 0 a 12) se puede fusionar sola: el modelo nuevo convive con el viejo y el sitio de
+Sabrina sigue igual para el público. El último commit de código de la fase 1 es `5379e7a`.
+
+**Qué hay al cerrar la fase 1.** La contraseña de 10 caracteres vale por todos los caminos; la
+colección `sitios` con borrador, versiones y todas sus reglas; el permiso `sitio.publicar`; el
+endpoint nuevo `/api/sitios/<slug>/contenido`; la copia `sitios:copiar`; el endpoint viejo
+`/api/sitios/sabrina` armado desde `sitios` por un adaptador; el global `sitio-sabrina` oculto y de
+solo lectura; y el menú, el resumen y la biblioteca del panel leyendo el sitio de la colección (la
+clienta lo edita con el formulario de Payload, todavía sin pestañas).
+
+**Orden de despliegue de la fase 1** (una base que manejan las migraciones: staging o producción):
+
+1. Respaldo de la base.
+2. `payload migrate` con `NODE_ENV=production`: suma las tablas de `sitios` (`sitios`) y el permiso
+   `sitio.publicar` (`permiso_sitio_publicar` y `datos_sitio_publicar`, que se lo da a todo perfil con
+   `sitio.editar`). Solo suman: el código viejo puede seguir sirviendo mientras tanto.
+3. `sitios:copiar` con la base y `PAYLOAD_SECRET` en la línea de comando (la línea exacta está en la
+   cabecera de `apps/cms/src/scripts/copiar.ts`). Tiene que decir «Copiado: el sitio de Sabrina quedó
+   publicado» o «ya tiene su sitio».
+4. Recién ahora, levantar el código nuevo. **Si el código nuevo sirve `/api/sitios/sabrina` antes de la
+   copia, responde 404** (DP19: no hay sitio publicado en `sitios`) y el sitio público de Sabrina no
+   puede armarse. Para volver atrás, volver al código anterior: el global no se tocó.
+
+**Para la base local** (`axs_cms`, la que maneja `push`):
+
+- Si todavía tiene el modelo anterior, primero los pasos de la cabecera de
+  `apps/cms/src/scripts/quitar.ts` (probados otra vez el 2026-12-17 sobre una copia: con
+  `permisos:quitar-modelo-anterior` y `permisos:adoptar`, `push` creó las tablas de `sitios` sin hacer
+  ninguna pregunta; después `sitios:copiar` copió y el endpoint viejo y el nuevo respondieron).
+- `push` no corre la migración de datos de `sitio.publicar`: un perfil que ya tenía `sitio.editar` no
+  recibe `sitio.publicar` solo. Los tres perfiles que crea `permisos:adoptar` y la Titular lo tienen; si
+  hay otro perfil con `sitio.editar`, sumárselo desde Perfiles.
+- **`cms:seed` ya no reinicia el sitio** (hasta la tarea 19): si Sabrina ya tiene su sitio en `sitios`, la
+  carga responde que existe y lo deja como está. Para volver al contenido de referencia, borrar antes
+  ese sitio (desde el panel como Axs, o `DELETE /api/sitios/<id>`) y recién después correr
+  `pnpm --filter @axs/cms cms:seed`.
+- El comando `sitios:copiar` toma la base del entorno de ese comando (en la línea o exportada en la
+  terminal), nunca solo del `.env`; una base exportada hace mucho también vale, y se ve en la línea
+  «Base: ...» que imprime. Mirarla antes de seguir.
+
+**Para que Fabricio confirme** (decisiones marcadas «a confirmar por Fabricio» en `decisiones.md`, D59
+a D78; la primera es la que más cambia lo que se puede hacer):
+
+1. **Despublicar solo se hace pidiéndolo, para toda persona, y solo lo pide Axs** (D70). Ninguna
+   operación baja el sitio sin que se lo haya pedido, ni siquiera la de Axs: lo que lo bajaría sin
+   decirlo se rechaza con un mensaje que explica cómo guardar un borrador.
+2. **Hasta la tarea 13, el sitio de Sabrina solo se publica con todas sus secciones, visibles y en su
+   orden** (D78; reemplaza la propuesta de D75 de dejar un bloque vacío). Ocultar, quitar o reordenar
+   se puede en un borrador pero no se publica. La bandera, el SEO, las etiquetas del formulario, la
+   paleta y el estilo de animación se pueden editar y publicar en la fase 1 sin efecto en el sitio
+   público.
+3. **Quién puede publicar se decide después del permiso de editar** (D72): quien no puede tocar el
+   sitio recibe siempre el mismo 403 genérico y nunca sabe, por el mensaje, si un sitio ajeno está
+   publicado.
+4. **El cliente y el molde de un sitio solo cambian en un guardado publicado, nunca en un borrador**
+   (D64), para que el sitio no tenga dos dueños a la vez.
+5. **Restaurar una versión como borrador cuenta como guardar un borrador** y por eso tampoco puede
+   cambiar el cliente ni el molde (D66).
+
+Fuera de lo que decidió Axs, queda un hallazgo (D70): volver a aplicar todas las migraciones después de
+`payload migrate:down` de toda la tanda falla porque el `down()` de la migración base no suelta un tipo
+enumerado. Es anterior a este cambio y no afecta al despliegue hacia adelante.

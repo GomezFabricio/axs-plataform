@@ -1762,7 +1762,7 @@ commit.
 
 **Files:** ninguno del repo, salvo arreglos.
 
-- [ ] **Step 1: Los pasos del desarrollador sobre una copia, camino `push`.** Copiar `axs_cms` a
+- [x] **Step 1: Los pasos del desarrollador sobre una copia, camino `push`.** Copiar `axs_cms` a
   `axs_verif_secciones_push` con `pg_dump`/`pg_restore` (sin escribir en el origen y sin pasarla a
   migraciones). Con el código de esta rama y `DATABASE_URI` en la línea de comando, repetir los
   pasos 2 a 5 de la sección 14 del diseño: levantar el CMS en desarrollo en el puerto 3101 para que
@@ -1771,18 +1771,18 @@ commit.
   `/api/sitios/sabrina/contenido` y `/api/sitios/sabrina`. Si la copia se detiene, anotar por qué
   y no seguir: es un hallazgo para Fabricio. Anotar si hay perfiles con `sitio.editar` sin
   `sitio.publicar` (`push` no corre la migración de datos, DP18).
-- [ ] **Step 2: Capturas** del sitio de esta rama contra esa copia, comparadas con la referencia.
+- [x] **Step 2: Capturas** del sitio de esta rama contra esa copia, comparadas con la referencia.
   Una diferencia que venga de contenido que el desarrollador editó (distinto del fixture) no es un
   defecto: se explica mostrando el dato.
-- [ ] **Step 3: Romper reglas sobre una copia del código** (un `git worktree` en un directorio
+- [x] **Step 3: Romper reglas sobre una copia del código** (un `git worktree` en un directorio
   temporal fuera del repo), una por una: cada regla de las tareas 0 y 4 a 11b. La suite nota cada
   una. Anotar la tabla de reglas rotas y tests que fallaron.
-- [ ] **Step 3b: El panel en el navegador** contra esa copia, como la Titular de Sabrina: «Mi sitio»
+- [x] **Step 3b: El panel en el navegador** contra esa copia, como la Titular de Sabrina: «Mi sitio»
   abre el documento de `sitios`, guarda un borrador, el resumen y Fotos y videos dicen dónde se usa
   cada archivo, y la cuenta rechaza una contraseña de 9 caracteres. Capturas y consola.
-- [ ] **Step 4: Anotar** en `decisiones.md` el SHA del último commit de la fase 1 (lo usa la tarea
+- [x] **Step 4: Anotar** en `decisiones.md` el SHA del último commit de la fase 1 (lo usa la tarea
   21 como "código del paso 1").
-- [ ] **Step 5: Desmontar** las bases `axs_verif_*`, el worktree y lo levantado, y comprobar que el
+- [x] **Step 5: Desmontar** las bases `axs_verif_*`, el worktree y lo levantado, y comprobar que el
   entorno quedó como estaba.
 
 ---

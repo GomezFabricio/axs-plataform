@@ -1323,3 +1323,89 @@ Decidido por Axs el 2026-12-17, a confirmar por Fabricio. Corrige el punto "Una 
 - Mensajes (con la sección entre comillas angulares): `«<sección>» no se puede ocultar todavía: ocultar, quitar o reordenar secciones llega con el sitio nuevo.`, `... no se puede quitar todavía: ...`, `... no puede cambiar de lugar todavía: ...`. Rutas: `secciones.<i>.visible`, `secciones` y `secciones.<i>`.
 - Efecto en D75: el adaptador sigue devolviendo una sección ausente como vacía (es total), pero con esta regla ya no es alcanzable para el sitio publicado de Sabrina salvo los reels. Queda a mencionar a Fabricio: la bandera, el SEO, las etiquetas del formulario y la paleta y el estilo de animación se pueden editar y publicar en la fase 1 sin efecto público hasta la tarea 13.
 - Además (menores de la revisión): el error de `cms:seed` cuando la copia se detiene dice que el global ya quedó cargado y tiene test (`carga-inicial-detenida.test.ts`); la rama `invalido` de la ruta vieja tiene test.
+
+## D79: Cierre de la fase 1: lo que mostró la tarea 12 (2026-12-17)
+
+Código de la fase 1: **`5379e7a`**, el último commit de código (la tarea 21 lo usa como "código del paso 1"). La
+tarea sumó antes un commit de endurecimientos (abajo) y después solo documentación.
+
+- **Endurecimientos que dejaron pendientes las revisiones, en un commit (`5379e7a`), cada uno con su test visto
+  fallar antes.** (1) `bloquesDelCampo` lanza si un `blockReferences` nombra un bloque que no existe: antes lo saltaba y la
+  guardia de borrado de archivos fallaba abierta. (2) Un test recorre `Sitios` y `BLOQUES` y falla si algún campo que no
+  sea `upload` tiene un `relationTo` a `medios` o `videos`; se probó agregando uno. (3) Regla 8: una acción de tipo
+  `enlace` sin dirección (vacía, nula o ausente) se rechaza con `El enlace tiene que empezar con https://`, en la
+  ruta `<acción>.url`; un enlace vacío fuera de una acción (el del pie) sigue pasando como antes. Efecto de borde: una
+  acción que la persona dejó a mitad (eligió «Enlace» y todavía no escribió la dirección) ya no se guarda ni como
+  borrador. Lo pidió el orquestador; a confirmar por Fabricio si prefiere dejarlo pasar en borradores. (4) La
+  cabecera de `copiar.ts` dice que la base tiene que estar en el entorno del comando (en la línea o exportada),
+  nunca solo en el `.env`. (5) La regla transitoria de D78 importa `SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO` de
+  `secciones/contrato/adaptadorViejo.ts`, el mismo que usa `app/api/sitios/sabrina/route.ts` (la constante local de la
+  ruta se quitó): no hay tres copias. Un test restaura una versión publicada que la regla no habría dejado pasar y ve el
+  400. (6) El menú pregunta `sitio.ver` antes de leer el sitio y lo lee con `select: { id: true }` (el tipo de
+  `select` de Payload no nombra el `id`: va con un cast comentado); `usosEnElSitio` ordena las rutas una vez por
+  biblioteca (con `rutasQueUsanDe`, nueva) en lugar de una por archivo; el comentario de `rutasQueUsan` dice que
+  devuelve el orden de los campos y que "las secciones primero" lo aplica `usosEnElSitio`. (7) Se tacharon las
+  casillas de las tareas 0, 1 y 2.
+- **Paso 1, la copia del desarrollador sobre una base `axs_verif_secciones_push` sacada con `pg_dump` (solo lectura) de
+  `axs_cms`.** `axs_cms` tiene el modelo anterior (`rol` en `usuarios`, sin `perfiles`, sin `sitios`, una persona). Con el
+  código de esta rama, `permisos:quitar-modelo-anterior` (sin y con `-- --confirmar`) y `permisos:adoptar -- --dueno <correo>`
+  anduvieron como dice la cabecera de `quitar.ts`; **`push` creó las tablas de `sitios`, `perfiles`, `videos` y
+  `parametros` sin hacer ninguna pregunta** (ni en `adoptar` ni al levantar el CMS en desarrollo). `sitios:copiar` dijo
+  «Copiado: el sitio de Sabrina quedó publicado (sitio 1)». Antes de copiar, `/api/sitios/sabrina` y `/contenido`
+  respondían 404 (el orden de despliegue del README). El dominio de Sabrina estaba vacío: se cargó. Después, `/contenido` dio 200 con 11
+  secciones (sin reels: el global de `axs_cms` no los tiene), paleta `sabrinaRosa`, y `/api/sitios/sabrina` dio 200. Perfiles con
+  `sitio.editar` sin `sitio.publicar`: ninguno en esta copia, porque `adoptar` los crea nuevos y ya con `sitio.publicar` (`push` no
+  corre la migración de datos: un perfil viejo con `sitio.editar` hay que completarlo a mano).
+- **Paso 2, capturas contra esa copia.** Distintas de la referencia (11350 contra 9806 de alto a 1440, 11154 contra 8920 a 390), y es el
+  contenido: el global de `axs_cms` no tiene reels ni videos (0 videos, 5 fotos) y esos archivos no existen en la carpeta
+  de medios de la verificación, así que las imágenes dan 500 en esa copia. No es un defecto del código. La comparación que sí vale es la de
+  más abajo, con el mismo contenido.
+- **La referencia de capturas, retomada.** Con una base `axs_verif_capturas` sembrada con el código actual, el CMS en 3101
+  (producción), y la misma sesión de navegador para todo: el sitio del punto de partida (`4fc7b4e`, en un `git worktree`
+  fuera del repo, con su propio `pnpm install` y su propio build) capturado dos veces (`ref-a`, `ref-b`), el sitio de la
+  rama una vez (`ref-actual`) y una cuarta captura de control (`ref-actual-2`). Resultado a 1440 y 390, movimiento reducido:
+  **dos capturas del mismo código no coinciden entre sí**: `ref-a` contra `ref-b` da 979748 píxeles a 1440 (978238 de delta 1, 1510
+  mayores, con un máximo de 109 en la fila 10214) y 215036 a 390 (máximo 5); `ref-actual` contra `ref-actual-2` (el mismo
+  build) da 58416 píxeles a 1440 en las dos fotos de arriba (hasta delta 26). Y cada captura de la rama coincide con una del punto de
+  partida **píxel a píxel**: `ref-actual-2` es igual a `ref-b` a 1440 (0 distintos) y `ref-actual` y `ref-actual-2` son iguales a `ref-a` a 390 (0
+  distintos). Entre el punto de partida y la rama no hay una diferencia que no se vea también entre dos capturas del mismo código. La referencia
+  vieja (`referencia/`, código `2c5c01a`) es igual a `ref-a` a 1440 (0 distintos), con la fila 10214.
+  **Decisión: no se reemplaza `referencia/`.** La condición era que las dos capturas del punto de partida coincidieran entre sí, y no
+  coinciden. La **fila de 1 px en el borde del pie (y=10214 a 1440)** aparece en una de las cuatro capturas (`ref-a`, y por eso en la
+  referencia vieja, que es igual a ella) y en ninguna de las otras tres con el mismo contenido: es ruido del renderizado de la captura de página
+  entera, no del código ni del contenido. Lo mismo vale para los 979748 píxeles que vieron las tareas 2 y 11 contra la referencia. Para
+  las próximas tareas: **comparar contra la referencia y, si hay diferencia, capturar otra vez el código de antes y el de ahora en la misma sesión;
+  una diferencia que aparece también entre dos capturas del mismo código es ruido** (`mascaras.json` sigue en `[]`). Los cuadros con movimiento
+  difieren entre dos capturas del punto de partida (hasta 13700 píxeles a 1440: es la animación) tanto como entre el punto de partida y la rama; a 390 son
+  iguales salvo 6, 10 y 4 píxeles en el cuadro 100 %. Las capturas quedan en `.superpowers/sdd/capturas/ref-a`, `ref-b`, `ref-actual`,
+  `ref-actual-2` y `t12-copia`. **Hallazgo ajeno:** el sitio da el error de React #418 (hidratación) en la consola, igual en el punto de partida y en la
+  rama; y la captura de página entera a 1440 sale de 1600 px de ancho, también en la referencia vieja. No son de este cambio.
+- **Paso 3, reglas rotas sobre una copia del código** (un `git worktree` fuera del repo, una regla por vez, restaurada: 59 roturas de las
+  tareas 0 y 4 a 11b). La suite la notó en **todas** salvo lo siguiente, que se explica: `unique` de `clienta` en la configuración no falla ningún test
+  porque el índice lo crea la migración (rota en la migración: falla `un cliente tiene un solo sitio`); y dos roturas que la primera vez corrieron con un grupo de tests
+  que no era el de la regla (la de «sin efecto anotado falla cerrado» y una del endpoint que no rompía nada) se repitieron con el grupo correcto y con una rotura que
+  sí cambia algo: las dos fallan. Tabla (cantidad de tests que fallaron): tarea 0: sacar `create`, `update` o `resetPassword` del hook de
+  la contraseña corta 2, 3 y 2, y dejar de rechazar la corta 7. Tarea 4: `read` sin `campoClienta` 5, `readVersions` sin `campoClienta` 2, `create` abierto 1,
+  `delete` abierto 2, `update` sin `campoClienta` 4, `update` con `sitio.ver` 2, acceso de campo de `clienta` y de `molde` abiertos 2, 1 y 1,
+  `admin.hidden` 1, `baseFilter` 1, `disableBulkEdit` 1, `disableBulkDelete` 1, `filterOptions` de `secciones` 1, `lockDocuments` 15, `unique` (en la
+  migración) 1. Tarea 5: la guardia sin ver ningún uso 9, y `apunta()` que nunca coincide 9. Tarea 6: regla 1 (molde 13, paleta 5, estilo 3), 7 (10), 8 (5) y la
+  de la acción de enlace sin dirección (2), 9 (5), sacar cada hook de `Sitios` (`reglasDeCadaGuardado` 14, archivos de otra clienta 9, forma 7, molde y cliente 3).
+  Tarea 7: reglas 2, 3, 4, 5, 6 y 10 (5, 10, 4, 3, 7 y 12), acciones hacia secciones 7, botón del pack 3, sacar `reglasDePublicacion` 22, el rechazo del lote
+  1, sin efecto anotado 1. Tarea 8: publicar sin `sitio.publicar` 7, despublicar sin `clientas.editar` 3, sacar el hook de publicar 12 y el de despublicar sin
+  pedirlo 6, la regla de acceso sin el permiso extra 3. Tarea 9: la hora de vencimiento de la bandera 4, un sitio que no está publicado 1. Tarea 10: el sitio que ya existe 2.
+  Tarea 11: el acento del adaptador 3. Tarea 11b: leer el sitio con `overrideAccess: true` 5, el menú sin `sitio.ver` 1, el orden «secciones primero» 1.
+- **Paso 3b, el panel en el navegador (compilación de producción en 3101, base `axs_verif_*`, copia de `axs_cms` ya copiada).** Como Axs
+  (el dueño de la copia): entró con la provisoria y la pantalla de la contraseña nueva rechazó una de 9 caracteres («La contraseña nueva tiene que tener al
+  menos 10 caracteres.») y aceptó una de 23; `/admin/globals/sitio-sabrina` da «No encontrado» (el global está oculto), no figura en
+  el menú, `GET /api/globals/sitio-sabrina` da 200 y `POST` da 403 (de solo lectura). Como la Titular de Sabrina: el menú dice «Mi
+  sitio» y lleva a `/admin/collections/sitios/1`; la tarjeta del resumen («Editar mi sitio») lleva al mismo lugar; el formulario abre; «Guardar borrador» guardó
+  («Borrador guardado con éxito.», versiones 2) y dejó lo publicado como estaba; Fotos y videos dice «en uso en Portada y Pack» y similares; la cuenta rechaza
+  una contraseña de 9 caracteres con el mensaje y la sesión sigue. Como la Editora: «Editar mi sitio» del resumen abre el mismo documento, tiene
+  «Guardar borrador» y «Publicar cambios» (tiene `sitio.publicar`), y el borrador se guardó sin tocar lo publicado. Capturas
+  `.superpowers/sdd/capturas/t12-panel-*.png` y `t12-copia/`. En la consola: 404 de `favicon.ico`, los 400 y 403 que hicieron a propósito las pruebas, los 500 de
+  `/api/medios/file/...` (esa copia no tiene los archivos en disco) y el error de React #418 (hidratación) en el sitio y en el panel; el del sitio ya está en el
+  punto de partida, el del panel no se comparó con el punto de partida.
+- **Se tocó la base `axs_cms` solo para leer** (`pg_dump`, como pide el paso 1 y como hizo la tarea 10). `axs_cms`, `axs_cms_baseline`, `axs_vista_previa`, los
+  puertos 3001, 3002, 4001, 4002 y los contenedores `axs-vista-previa-*` no se tocaron. Las bases `axs_verif_secciones_push` y `axs_verif_capturas`, los dos
+  worktrees, los procesos de 3100 y 3101 y las carpetas temporales se borraron.
+
