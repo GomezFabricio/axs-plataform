@@ -2354,7 +2354,7 @@ el código (`tabs` guarda la elegida en las preferencias del documento; mirar
 `decisiones.md`. Y si el cajón de elegir una foto aplica el `baseFilter` de `medios`: si no lo
 aplica, el aviso del espacio no hace falta y no se hace.
 
-- [ ] **Step 1: Tests, en rojo** (`editor-del-sitio.test.ts`):
+- [x] **Step 1: Tests, en rojo** (`editor-del-sitio.test.ts`):
   - `las pestañas son las de DP28, en ese orden, con esos campos`, leyendo la configuración sin
     sanear de `Sitios`; `ningún campo de nivel superior quedó afuera de una pestaña salvo clienta,
     molde y nombre`.
@@ -2365,17 +2365,17 @@ aplica, el aviso del espacio no hace falta y no se hace.
   - `inicio.test.ts`: `el resumen ofrece los atajos de quien puede editar el sitio` y `a quien solo
     ve el sitio no le ofrece editar`.
   - `buscador.test.ts`: los atajos nuevos, cada uno con su permiso.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar.** Regenerar el mapa de importaciones y comprobar con una base
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar.** Regenerar el mapa de importaciones y comprobar con una base
   `axs_verif_*` que `payload migrate:create` no encuentra cambios de esquema.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Capturas para aprobar:** el editor de Sabrina en cada pestaña, con la vista al
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Capturas para aprobar:** el editor de Sabrina en cada pestaña, con la vista al
   costado abierta, a 1280 y a 390, como la Titular y como el Dueño de Axs desde otro espacio
   (con el aviso); el resumen con sus atajos. En `.superpowers/sdd/capturas/aprobar-tarea-17c/`,
   consola sin errores.
-- [ ] **Step 6: Validar rompiendo:** un campo fuera de su pestaña, un atajo sin su permiso, el aviso
+- [x] **Step 6: Validar rompiendo:** un campo fuera de su pestaña, un atajo sin su permiso, el aviso
   del espacio invertido.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): el editor del sitio en pestañas, con atajos desde el resumen`
 
 ---
