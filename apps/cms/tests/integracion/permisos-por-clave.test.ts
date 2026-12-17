@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { HORAS_DE_CLAVE_PROVISORIA_INICIAL } from "@/globals/Parametros";
 import type { Clienta } from "@/payload-types";
@@ -6,7 +6,6 @@ import { CATALOGO } from "@/permisos/catalogo";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { completarPermisos } from "@/permisos/motor";
 import type { TipoDePersona } from "@/permisos/tipos";
-import { seedSabrina } from "@/seed/sabrina";
 import {
   crearClienta,
   crearPerfil,
@@ -17,6 +16,7 @@ import {
   publicadoDe,
   subirMedio,
   subirVideo,
+  ultimaVersionDe,
   videoDePrueba,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
@@ -31,7 +31,6 @@ import { pedir } from "../soporte/http";
 
 interface CasoDePermiso {
   tipo: TipoDePersona; // axs con alcance todas; clienta con alcance asignadas
-  usaSitio?: true; // la clienta del caso es la del sitio (Sabrina)
   maximoDePersonas?: number; // el tope de la clienta del caso, si no vale el inicial
   /** Intenta la acción sobre datos propios del caso. true: se hizo; false: se rechazó. Lanza si la respuesta y el efecto no coinciden. */
   intentar(persona: UsuarioDeTest, clienta: Clienta): Promise<boolean>;
@@ -188,23 +187,22 @@ function casosDeArchivos(
 const CASOS_DEL_SITIO: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   "sitio.ver": {
     tipo: "clienta",
-    usaSitio: true,
-    async intentar(persona) {
-      const respuesta = await pedir("GET", "/api/globals/sitio-sabrina", { como: persona });
-      const nombre =
-        respuesta.status === 200 ? ((await respuesta.json()) as { config?: { nombre?: string } }).config?.nombre : undefined;
-      return resultadoDe("GET /api/globals/sitio-sabrina", respuesta.status, 200, Boolean(nombre));
+    async intentar(persona, clienta) {
+      const sitio = await crearSitio(clienta);
+      const respuesta = await pedir("GET", "/api/sitios", { como: persona });
+      const ids = respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];
+      return resultadoDe("GET /api/sitios", respuesta.status, 200, ids.includes(sitio.id));
     },
   },
   "sitio.editar": {
     tipo: "clienta",
-    usaSitio: true,
-    async intentar(persona) {
-      const nombre = `Sitio ${Date.now()} ${Math.random()}`;
-      const respuesta = await pedir("POST", "/api/globals/sitio-sabrina", { como: persona, json: { config: { nombre } } });
-      const payload = await obtenerPayloadDeTest();
-      const sitio = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-      return resultadoDe("POST /api/globals/sitio-sabrina", respuesta.status, 200, sitio.config.nombre === nombre);
+    async intentar(persona, clienta) {
+      const sitio = await crearSitio(clienta);
+      // El nombre del sitio admite hasta 30 caracteres.
+      const nombre = `Sitio ${Math.random().toString(36).slice(2, 12)}`;
+      // Con `draft=true` guarda un borrador: lo que ve el público no cambia, así que no pide `sitio.publicar`.
+      const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}?draft=true`, { como: persona, json: { nombre } });
+      return resultadoDe(`PATCH /api/sitios/${sitio.id}?draft=true`, respuesta.status, 200, (await ultimaVersionDe(sitio)).nombre === nombre);
     },
   },
   "sitio.publicar": {
@@ -444,16 +442,7 @@ function todasSalvo(permiso: ClavePermiso, tipo: TipoDePersona): ClavePermiso[] 
 }
 
 async function clientaDelCaso(caso: CasoDePermiso): Promise<Clienta> {
-  if (!caso.usaSitio) return crearClienta(caso.maximoDePersonas ? { maximoDePersonas: caso.maximoDePersonas } : {});
-  const payload = await obtenerPayloadDeTest();
-  const { docs } = await payload.find({
-    collection: "clientas",
-    where: { slug: { equals: "sabrina" } },
-    limit: 1,
-    overrideAccess: true,
-  });
-  if (!docs[0]) throw new Error("El caso usa la clienta del sitio y no hay carga inicial: falta correrla en beforeAll");
-  return docs[0];
+  return crearClienta(caso.maximoDePersonas ? { maximoDePersonas: caso.maximoDePersonas } : {});
 }
 
 async function personaDelCaso(caso: CasoDePermiso, clienta: Clienta, permisos: ClavePermiso[]): Promise<UsuarioDeTest> {
@@ -464,11 +453,6 @@ async function personaDelCaso(caso: CasoDePermiso, clienta: Clienta, permisos: C
 }
 
 describe("permisos por clave", () => {
-  // Los casos de `sitio.*` usan la clienta del sitio: hace falta la carga inicial.
-  beforeAll(async () => {
-    await seedSabrina(await obtenerPayloadDeTest());
-  }, 120_000);
-
   it("cada permiso del catálogo tiene su par de tests", () => {
     expect(Object.keys(CASOS).sort()).toEqual(CATALOGO.claves().sort());
   });

@@ -4,11 +4,14 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { ContenidoDeSitioSchema, type ContenidoDeSitio, type SeccionDe, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import type { Sitio } from "@/payload-types";
+import { SitioSabrina as SitioSabrinaGlobalConfig } from "@/globals/SitioSabrina";
+import { armarContratoDesdeElGlobal } from "@/globals/contratoDelGlobal";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { DESCARTADOS_DEL_CONTRATO_VIEJO } from "@/secciones/contrato/adaptadorViejo";
 import { copiarSitioDeSabrina, TEXTOS_QUE_HOY_ESCRIBE_EL_SITIO } from "@/scripts/copiarSitioDeSabrina";
 import { seedSabrina } from "@/seed/sabrina";
 import { sinDatosDelArchivo, sinIdDeSecciones } from "../soporte/contrato";
-import { crearClienta, crearSitio, obtenerPayloadDeTest, publicadoDe } from "../soporte/fabricas";
+import { crearAdministradorAxs, crearClienta, crearSitio, obtenerPayloadDeTest, publicadoDe } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 
@@ -17,11 +20,16 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  *
  * Paso 1, sumar la colección `sitios` a una base que ya tiene contenido: la suite arma su base corriendo
  * todas las migraciones; acá se carga el contenido de Sabrina, se revierte la migración que suma `sitios` y se
- * vuelve a aplicar sobre esa base con contenido. El endpoint y el global tienen que quedar como estaban.
+ * vuelve a aplicar sobre esa base con contenido. El global tiene que quedar como estaba, y copiarlo de nuevo
+ * tiene que dar lo mismo que servía el endpoint antes (desde la tarea 11 el endpoint viejo sale de `sitios`, que
+ * la migración vacía: lo que lo repone es la copia).
  *
  * Paso 2, copiar (D34): sobre esa misma base, con el global cargado, se corre `copiarSitioDeSabrina` y se
  * compara lo que sirve el endpoint nuevo con el contenido de referencia y con lo que servía el viejo.
- * Los pasos siguientes (comprobar con el sitio, quitar) los suman las tareas 11 y 19.
+ *
+ * Paso 3, comprobar (tarea 11): el endpoint viejo se arma desde `sitios` por un adaptador. Lo que sirve tiene
+ * que ser, campo por campo, lo que serviría armado desde el global (el armado de hoy, que queda como referencia
+ * en `contratoDelGlobal.ts`), salvo la lista exacta de descartados. El paso siguiente (quitar) lo hace la tarea 19.
  */
 
 const RUTA = "/api/sitios/sabrina";
@@ -64,10 +72,13 @@ beforeAll(async () => {
   tablasDeSitiosTrasRevertir = await tablasDeSitios();
   await MIGRACION.up(argumentos);
   tablasDeSitiosTrasAplicar = await tablasDeSitios();
+  // La migración deja `sitios` vacía (el sitio que cargó la carga inicial se fue con las tablas): el contenido
+  // vuelve con la copia del global, que la migración no toca.
+  await copiarSitioDeSabrina(payload);
 });
 
 describe("sumar la colección de sitios a una base con contenido", () => {
-  it("no cambia lo que responde el endpoint del sitio", async () => {
+  it("no cambia lo que responde el endpoint del sitio: tras revertir, volver a aplicar y copiar el global responde lo mismo", async () => {
     expect(await leerElEndpoint("203.0.113.81")).toEqual(cuerpoAntes);
   });
 
@@ -525,6 +536,139 @@ describe("después de las copias de prueba", () => {
 
     expect(ahora).toEqual(cargado);
     expect(await sitioDeSabrina()).toBeUndefined();
+  });
+});
+
+// ─── Paso 3: el endpoint viejo sale de `sitios` ──────────────────────────────────────────────────────
+
+/** Cada ruta de hoja de una estructura (`config.nombre`, `hero.escenas[].titulo`); los índices de las listas no cuentan. */
+function rutasDeHojas(valor: unknown, ruta = ""): string[] {
+  if (Array.isArray(valor)) return valor.flatMap((elemento) => rutasDeHojas(elemento, `${ruta}[]`));
+  if (typeof valor === "object" && valor !== null) {
+    return Object.entries(valor).flatMap(([clave, hijo]) => rutasDeHojas(hijo, ruta === "" ? clave : `${ruta}.${clave}`));
+  }
+  return [ruta];
+}
+
+/** Lo que armaba la ruta vieja desde el global tal como está guardado ahora. */
+async function armadoDesdeElGlobal(): Promise<Record<string, unknown>> {
+  const armado = armarContratoDesdeElGlobal(await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true }));
+  if ("error" in armado) throw new Error(`El global no alcanza para armar el contrato: ${armado.error}`);
+  return armado as unknown as Record<string, unknown>;
+}
+
+/** Lo que sirve la ruta vieja ahora, desde `sitios`. */
+async function servidoPorLaRutaVieja(): Promise<Record<string, unknown>> {
+  return (await leerElEndpoint(ipNueva())) as Record<string, unknown>;
+}
+
+/** Lo armado desde el global sin lo que el modelo nuevo no guarda (la lista de descartados). */
+function sinLosDescartados(armado: Record<string, unknown>): Record<string, unknown> {
+  const { instagram: _i, tiktok: _t, ...config } = armado["config"] as Record<string, unknown>;
+  expect(DESCARTADOS_DEL_CONTRATO_VIEJO).toEqual(["config.instagram", "config.tiktok"]);
+  return { ...armado, config };
+}
+
+describe("el endpoint viejo se arma desde la colección de sitios (paso 3)", () => {
+  beforeAll(async () => {
+    await quitarElSitioDeSabrina();
+  });
+
+  it("la salida armada desde el global es igual a la del adaptador sobre la copia, salvo los descartados", async () => {
+    await copiar();
+
+    try {
+      const servido = await servidoPorLaRutaVieja();
+      const desdeElGlobal = sinLosDescartados(await armadoDesdeElGlobal());
+
+      expect(sinDatosDelArchivo(servido)).toEqual(sinDatosDelArchivo(desdeElGlobal));
+      // La copia reusa los mismos archivos: también coinciden la dirección, el ancho y el alto de cada foto y video.
+      expect(servido).toEqual(desdeElGlobal);
+    } finally {
+      await quitarElSitioDeSabrina();
+    }
+  });
+
+  it("lo único que el modelo nuevo no guarda es la lista exacta de descartados", async () => {
+    await copiar();
+
+    try {
+      const servidas = new Set(rutasDeHojas(await servidoPorLaRutaVieja()));
+      const delGlobal = new Set(rutasDeHojas(await armadoDesdeElGlobal()));
+
+      const queSeperdieron = [...delGlobal].filter((ruta) => !servidas.has(ruta));
+      const queSeInventaron = [...servidas].filter((ruta) => !delGlobal.has(ruta));
+      expect(queSeperdieron.sort()).toEqual([...DESCARTADOS_DEL_CONTRATO_VIEJO].sort());
+      expect(queSeInventaron).toEqual([]);
+    } finally {
+      await quitarElSitioDeSabrina();
+    }
+  });
+
+  describe("un global con lo opcional vacío: la ruta vieja responde lo mismo por los dos caminos", () => {
+    /** Cambia el global, copia y compara lo que sirve la ruta vieja con lo armado desde ese mismo global. */
+    async function sirveIgualConElGlobalCambiado(cambio: (datos: DatosDelGlobal) => void): Promise<void> {
+      await conElGlobal(cambio, async () => {
+        const resultado = await copiar();
+        try {
+          expect(resultado.estado).toBe("copiado");
+          expect(await servidoPorLaRutaVieja()).toEqual(sinLosDescartados(await armadoDesdeElGlobal()));
+        } finally {
+          await quitarElSitioDeSabrina();
+        }
+      });
+    }
+
+    it("sin reels", async () => {
+      await sirveIgualConElGlobalCambiado((datos) => {
+        datos["reels"] = { titulo: null, copete: null, reels: [] };
+      });
+    });
+
+    it("un reel sin enlace", async () => {
+      await sirveIgualConElGlobalCambiado((datos) => {
+        ((datos["reels"] as { reels: Array<Record<string, unknown>> }).reels[1] as Record<string, unknown>)["enlace"] = null;
+      });
+    });
+
+    it("un reel sin descripción", async () => {
+      await sirveIgualConElGlobalCambiado((datos) => {
+        ((datos["reels"] as { reels: Array<Record<string, unknown>> }).reels[0] as Record<string, unknown>)["descripcion"] = null;
+      });
+    });
+
+    it("un pilar sin nota", async () => {
+      await sirveIgualConElGlobalCambiado((datos) => {
+        ((datos["pilares"] as { pilares: Array<Record<string, unknown>> }).pilares[0] as Record<string, unknown>)["nota"] = null;
+      });
+    });
+  });
+});
+
+describe("el global del sitio de Sabrina ya no se edita (DP20)", () => {
+  it("queda oculto en el panel", () => {
+    expect(SitioSabrinaGlobalConfig.admin?.hidden).toBe(true);
+  });
+
+  it("nadie lo edita por la API: ni el Dueño de Axs", async () => {
+    const antes = await leerElGlobal();
+    const administradora = await crearAdministradorAxs();
+
+    const respuesta = await pedir("POST", "/api/globals/sitio-sabrina", {
+      como: administradora,
+      json: { config: { nombre: "Nombre que no se guarda" } },
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await leerElGlobal()).toEqual(antes);
+  });
+
+  it("sigue leyéndose", async () => {
+    const administradora = await crearAdministradorAxs();
+
+    const respuesta = await pedir("GET", "/api/globals/sitio-sabrina", { como: administradora });
+
+    expect(respuesta.status).toBe(200);
   });
 });
 

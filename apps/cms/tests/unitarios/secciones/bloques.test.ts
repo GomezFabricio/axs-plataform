@@ -110,6 +110,16 @@ describe("los bloques de las secciones", () => {
     expect(reels.type === "array" && reels.maxRows).toBe(MAXIMO_DE_REELS);
   });
 
+  it("cada reel pide su título, su video y su portada; la descripción es opcional", () => {
+    const reels = campoNombrado(bloqueDe("sabrinaReels").fields, "reels");
+    if (reels.type !== "array") throw new Error("reels no es una lista");
+
+    expect(campoNombrado(reels.fields, "titulo")).toMatchObject({ required: true });
+    expect(campoNombrado(reels.fields, "video")).toMatchObject({ required: true });
+    expect(campoNombrado(reels.fields, "imagen")).toMatchObject({ required: true });
+    expect(campoNombrado(reels.fields, "descripcion")).toMatchObject({ required: false });
+  });
+
   it("la acción de cada reel es opcional y solo abre un enlace", () => {
     const reels = campoNombrado(bloqueDe("sabrinaReels").fields, "reels");
     if (reels.type !== "array") throw new Error("reels no es una lista");

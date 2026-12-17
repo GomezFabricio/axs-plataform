@@ -3,10 +3,9 @@ import path from "node:path";
 import { Forbidden, NotFound } from "payload";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { SitioSabrinaSchema } from "@axs/cms-client";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { seedSabrina } from "@/seed/sabrina";
-import type { Clienta, Medio, SitioSabrina, Video } from "@/payload-types";
+import type { Clienta, Medio, Video } from "@/payload-types";
 import {
   accesoDe,
   clientasDe,
@@ -639,14 +638,17 @@ describe("aislamiento del contenido del sitio", () => {
     expect(sitio.config.nombre).toBeTruthy();
   });
 
-  it("la editora de la clienta del sitio puede editar el contenido", async () => {
-    await payload.updateGlobal({
-      slug: "sitio-sabrina",
-      data: { config: { nombre: "Nombre editado por la editora" } },
-      ...como(editoraSabrina),
-    });
+  it("la editora de la clienta del sitio no puede editar el contenido del global: se edita en la colección de sitios", async () => {
+    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    await expect(
+      payload.updateGlobal({
+        slug: "sitio-sabrina",
+        data: { config: { nombre: "Nombre editado por la editora" } },
+        ...como(editoraSabrina),
+      }),
+    ).rejects.toBeInstanceOf(Forbidden);
     const guardado = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(guardado.config.nombre).toBe("Nombre editado por la editora");
+    expect(guardado.config.nombre).toBe(antes.config.nombre);
   });
 
   it("la editora de otra clienta no puede leer el contenido", async () => {
@@ -722,277 +724,50 @@ describe("aislamiento del contenido del sitio", () => {
     expect(sitio.config.nombre).toBeTruthy();
   });
 
-  it("la administradora de Axs puede editar el contenido", async () => {
-    await payload.updateGlobal({
-      slug: "sitio-sabrina",
-      data: { config: { nombre: "Nombre editado por Axs" } },
-      ...como(administradora),
-    });
-    const guardado = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(guardado.config.nombre).toBe("Nombre editado por Axs");
-  });
-
-  it("no se puede poner en una sección una foto de otra clienta", async () => {
-    const antes = await payload.findGlobal({
-      slug: "sitio-sabrina",
-      depth: 0,
-      overrideAccess: true,
-    });
+  it("la administradora de Axs tampoco puede editar el contenido del global", async () => {
+    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
     await expect(
       payload.updateGlobal({
         slug: "sitio-sabrina",
-        data: { sobreMi: { imagen: medioDeOtra.id } },
-        ...como(editoraSabrina),
-      }),
-    ).rejects.toMatchObject({
-      name: "ValidationError",
-      data: { errors: [expect.objectContaining({ path: "sobreMi.imagen" })] },
-    });
-    const despues = await payload.findGlobal({
-      slug: "sitio-sabrina",
-      depth: 0,
-      overrideAccess: true,
-    });
-    expect(despues.sobreMi.imagen).toBe(antes.sobreMi.imagen);
-  });
-
-  it("sí se puede poner en una sección una foto de la propia clienta", async () => {
-    const propio = await subirMedio(sabrina, "Foto de Sabrina para el control positivo");
-    await payload.updateGlobal({
-      slug: "sitio-sabrina",
-      data: { sobreMi: { imagen: propio.id } },
-      ...como(editoraSabrina),
-    });
-    const guardado = await payload.findGlobal({
-      slug: "sitio-sabrina",
-      depth: 0,
-      overrideAccess: true,
-    });
-    expect(guardado.sobreMi.imagen).toBe(propio.id);
-  });
-
-  // Quien puede leer todos los medios no tiene el límite del acceso de lectura: acá la única
-  // defensa es el filtro de imágenes del campo. Se prueba aparte porque con la editora el acceso
-  // de lectura de medios rechaza la foto por sí solo y las dos defensas se tapan entre sí.
-  it("la administradora de Axs tampoco puede poner en una sección una foto de otra clienta", async () => {
-    const antes = await payload.findGlobal({
-      slug: "sitio-sabrina",
-      depth: 0,
-      overrideAccess: true,
-    });
-    await expect(
-      payload.updateGlobal({
-        slug: "sitio-sabrina",
-        data: { sobreMi: { imagen: medioDeOtra.id } },
+        data: { config: { nombre: "Nombre editado por Axs" } },
         ...como(administradora),
       }),
-    ).rejects.toMatchObject({
-      name: "ValidationError",
-      data: { errors: [expect.objectContaining({ path: "sobreMi.imagen" })] },
-    });
-    const despues = await payload.findGlobal({
-      slug: "sitio-sabrina",
-      depth: 0,
-      overrideAccess: true,
-    });
-    expect(despues.sobreMi.imagen).toBe(antes.sobreMi.imagen);
+    ).rejects.toBeInstanceOf(Forbidden);
+    const guardado = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+    expect(guardado.config.nombre).toBe(antes.config.nombre);
   });
 
-  it("la administradora de Axs sí puede poner en una sección una foto de la clienta del sitio", async () => {
-    const original = await payload.findGlobal({
-      slug: "sitio-sabrina",
-      depth: 0,
-      overrideAccess: true,
-    });
-    const propio = await subirMedio(sabrina, "Foto de Sabrina para el control de la administradora");
-    await payload.updateGlobal({
-      slug: "sitio-sabrina",
-      data: { sobreMi: { imagen: propio.id } },
-      ...como(administradora),
-    });
-    const guardado = await payload.findGlobal({
-      slug: "sitio-sabrina",
-      depth: 0,
-      overrideAccess: true,
-    });
-    expect(guardado.sobreMi.imagen).toBe(propio.id);
-    // Deja el sitio como estaba para no depender de qué foto lo cierra.
-    await payload.updateGlobal({
-      slug: "sitio-sabrina",
-      data: { sobreMi: { imagen: original.sobreMi.imagen } },
-      ...como(administradora),
-    });
-  });
-
-  describe("bloque de reels", () => {
-    type Reels = NonNullable<NonNullable<SitioSabrina["reels"]>["reels"]>;
-
-    /** El bloque de reels guardado, con los ids de video y de portada sin poblar. */
-    async function bloqueDeReels(): Promise<SitioSabrina["reels"]> {
-      const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
-      return sitio.reels;
-    }
-
-    /** Los reels sembrados, listos para mandarlos de vuelta con algún cambio. */
-    async function reelsGuardados(): Promise<Reels> {
-      const reels = (await bloqueDeReels())?.reels ?? [];
-      // Precondición: sin reels sembrados los tests no probarían nada.
-      expect(reels.length).toBeGreaterThan(0);
-      return reels;
-    }
-
-    function guardarReels(reels: Reels, usuario: UsuarioDeTest): Promise<unknown> {
-      return payload.updateGlobal({ slug: "sitio-sabrina", data: { reels: { reels } }, ...como(usuario) });
-    }
-
-    it.each(["javascript:alert(1)", "http://instagram.com/x", "instagram.com/x", "https://"])(
-      "rechaza un reel cuyo enlace no es una dirección https:// válida (%s)",
-      async (enlace) => {
-        const antes = await bloqueDeReels();
-        const [primero, ...resto] = await reelsGuardados();
-
-        await expect(guardarReels([{ ...primero!, enlace }, ...resto], editoraSabrina)).rejects.toMatchObject({
-          name: "ValidationError",
-          data: {
-            errors: [
-              expect.objectContaining({
-                path: "reels.reels.0.enlace",
-                message: "El enlace tiene que empezar con https://",
-              }),
-            ],
-          },
-        });
-        expect(await bloqueDeReels()).toEqual(antes);
-      },
-    );
-
-    // El panel siempre manda texto, pero la API acepta cualquier JSON: un enlace que no es texto
-    // se rechaza con el mismo mensaje, no con un error del servidor.
+  // Desde la tarea 11 el global es de solo lectura (DP20): cambiar una foto, un video o un reel por acá se rechaza
+  // antes de mirar el archivo, para toda persona. Lo que cada uno de estos tests protegía vive ahora en la colección
+  // de sitios, con el mismo cliente por filtro y por regla:
+  // - una foto o un video de otra clienta en una sección: `reglas-de-cada-guardado.test.ts` («los archivos de un
+  //   sitio son del cliente del sitio, también en un borrador»: foto, imagen para buscadores, video, archivo que no
+  //   existe) y, al publicar, «una barrera, un test» (el filtro de la foto), también para el sistema;
+  // - el enlace de un reel que no es https:// (texto, número, lista, objeto): `reglas-de-cada-guardado.test.ts`
+  //   («un borrador no puede guardar un enlace que no es https://») y `bloques.test.ts` (los valores que no son texto);
+  // - un reel sin video, sin portada o sin título, y reels de más: son obligatorios en el bloque y Payload los exige
+  //   al publicar (`bloques.test.ts`: los campos del reel; `reglas-de-publicacion.test.ts`, «publicar exige los
+  //   obligatorios», prueba el mecanismo), y el máximo de reels está en `bloques.test.ts` (`MAXIMO_DE_REELS`);
+  // - un reel sin enlace llega al sitio como texto vacío: `endpoint-sitio.test.ts`.
+  describe("el global no se edita: ni una foto, ni un video, ni un reel", () => {
     it.each([
-      { descripcion: "un número", enlace: 123 },
-      { descripcion: "una lista", enlace: ["javascript:alert(1)"] },
-      { descripcion: "un objeto", enlace: { href: "javascript:alert(1)" } },
-    ])("rechaza un reel cuyo enlace es $descripcion en vez de texto", async ({ enlace }) => {
-      const antes = await bloqueDeReels();
-      const [primero, ...resto] = await reelsGuardados();
-
-      await expect(
-        guardarReels([{ ...primero!, enlace: enlace as unknown as string }, ...resto], editoraSabrina),
-      ).rejects.toMatchObject({
-        name: "ValidationError",
-        data: {
-          errors: [
-            expect.objectContaining({
-              path: "reels.reels.0.enlace",
-              message: "El enlace tiene que empezar con https://",
-            }),
-          ],
-        },
-      });
-      expect(await bloqueDeReels()).toEqual(antes);
-    });
-
-    it.each([
-      { campo: "video", cambio: { video: null } },
-      { campo: "imagen", cambio: { imagen: null } },
-      { campo: "titulo", cambio: { titulo: null } },
-    ])("rechaza un reel sin $campo", async ({ campo, cambio }) => {
-      const antes = await bloqueDeReels();
-      const [primero, ...resto] = await reelsGuardados();
-
-      await expect(
-        guardarReels([{ ...primero!, ...(cambio as unknown as Partial<Reels[number]>) }, ...resto], editoraSabrina),
-      ).rejects.toMatchObject({
-        name: "ValidationError",
-        data: {
-          errors: [
-            expect.objectContaining({ path: `reels.reels.0.${campo}`, message: "Este campo es obligatorio." }),
-          ],
-        },
-      });
-      expect(await bloqueDeReels()).toEqual(antes);
-    });
-
-    it("acepta un reel sin enlace", async () => {
-      const antes = await bloqueDeReels();
-      const [primero, ...resto] = await reelsGuardados();
-      expect(primero!.enlace).toBeTruthy();
-      try {
-        await guardarReels([{ ...primero!, enlace: null }, ...resto], editoraSabrina);
-
-        const despues = await bloqueDeReels();
-        expect(despues?.reels?.[0]?.enlace).toBeFalsy();
-        expect(despues?.reels?.[0]?.titulo).toBe(primero!.titulo);
-        // El sitio lo recibe como texto vacío, dentro del contrato.
-        const respuesta = await pedir("GET", "/api/sitios/sabrina", {
-          cabeceras: { "x-forwarded-for": "203.0.113.60" },
-        });
-        expect(respuesta.status).toBe(200);
-        expect(SitioSabrinaSchema.parse(await respuesta.json()).reels.reels[0]?.enlace).toBe("");
-      } finally {
-        await guardarReels(antes?.reels ?? [], editoraSabrina);
-      }
-    });
-
-    it("no se pueden cargar más de 8 reels", async () => {
-      const antes = await bloqueDeReels();
-      const guardados = await reelsGuardados();
-      const nueve = Array.from({ length: 9 }, (_, i) => {
-        const { id: _id, ...reel } = guardados[i % guardados.length]!;
-        return reel;
-      });
-
-      await expect(guardarReels(nueve, editoraSabrina)).rejects.toMatchObject({
-        name: "ValidationError",
-        data: { errors: [expect.objectContaining({ path: "reels.reels" })] },
-      });
-      expect(await bloqueDeReels()).toEqual(antes);
-    });
-
-    // El filtro por clienta del campo es la única defensa, tanto para quien administra todas las
-    // clientas como para la editora de la clienta del sitio: ninguna de las dos lo tiene en otra
-    // regla al guardar un reel.
-    it("quien administra todas las clientas no puede poner en un reel el video de otra clienta", async () => {
-      const antes = await bloqueDeReels();
-      const [primero, ...resto] = await reelsGuardados();
-
-      await expect(
-        guardarReels([{ ...primero!, video: videoDeOtra.id }, ...resto], administradora),
-      ).rejects.toMatchObject({
-        name: "ValidationError",
-        data: { errors: [expect.objectContaining({ path: "reels.reels.0.video" })] },
-      });
-      expect(await bloqueDeReels()).toEqual(antes);
-    });
-
-    // La portada tiene el mismo filtro que el video, y también es la única defensa para las dos.
-    it.each([
-      { quien: "quien administra todas las clientas", usuario: () => administradora },
       { quien: "la editora de la clienta del sitio", usuario: () => editoraSabrina },
-    ])("$quien no puede poner como portada de un reel una foto de otra clienta", async ({ usuario }) => {
-      const antes = await bloqueDeReels();
-      const [primero, ...resto] = await reelsGuardados();
+      { quien: "quien administra todas las clientas", usuario: () => administradora },
+    ])("$quien no cambia lo que hay en una sección, sea el archivo de otra clienta o propio", async ({ usuario }) => {
+      const antes = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
+      const propio = await subirMedio(sabrina, "Foto de Sabrina que el global no acepta");
+      const datosRechazados = [
+        { sobreMi: { imagen: medioDeOtra.id } },
+        { sobreMi: { imagen: propio.id } },
+        { reels: { reels: [{ ...antes.reels!.reels![0]!, video: videoDeOtra.id }] } },
+        { reels: { reels: [{ ...antes.reels!.reels![0]!, enlace: "javascript:alert(1)" }] } },
+      ];
 
-      await expect(
-        guardarReels([{ ...primero!, imagen: medioDeOtra.id }, ...resto], usuario()),
-      ).rejects.toMatchObject({
-        name: "ValidationError",
-        data: { errors: [expect.objectContaining({ path: "reels.reels.0.imagen" })] },
-      });
-      expect(await bloqueDeReels()).toEqual(antes);
-    });
-
-    it("quien administra todas las clientas sí puede poner en un reel un video de la clienta del sitio", async () => {
-      const antes = await bloqueDeReels();
-      const [primero, ...resto] = await reelsGuardados();
-      const propio = await subirVideo(sabrina, "Video de Sabrina para el control de la administradora");
-      try {
-        await guardarReels([{ ...primero!, video: propio.id }, ...resto], administradora);
-
-        expect((await bloqueDeReels())?.reels?.[0]?.video).toBe(propio.id);
-      } finally {
-        await guardarReels(antes?.reels ?? [], administradora);
+      for (const data of datosRechazados) {
+        await expect(payload.updateGlobal({ slug: "sitio-sabrina", data, ...como(usuario()) })).rejects.toBeInstanceOf(Forbidden);
       }
+
+      expect(await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true })).toEqual(antes);
     });
   });
 });

@@ -3,15 +3,19 @@ import type { Payload } from "payload";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { SitioSabrinaSchema } from "@axs/cms-client";
 import { sitioSabrina } from "@axs/cms-client/fixtures";
+import type { Sitio } from "@/payload-types";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { DESCARTADOS_DEL_CONTRATO_VIEJO } from "@/secciones/contrato/adaptadorViejo";
 import { seedSabrina } from "@/seed/sabrina";
-import { crearAdministradorAxs, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { obtenerPayloadDeTest } from "../soporte/fabricas";
 import { imagenesDe, sinDatosDelArchivo, videosDe } from "../soporte/contrato";
 import { pedir } from "../soporte/http";
 
 /**
- * Endpoint público `GET /api/sitios/sabrina`, el que lee el sitio de Sabrina. La comparación con
- * el fixture es la red de seguridad de cualquier cambio en cómo se guarda el contenido: si algo
- * cambia en la respuesta, falla acá. Cada test manda una IP propia para no compartir contador.
+ * Endpoint público `GET /api/sitios/sabrina`, el que lee el sitio de Sabrina. Desde la tarea 11 sale de la
+ * colección `sitios` por un adaptador al contrato de hoy. La comparación con el fixture es la red de seguridad
+ * de cualquier cambio en cómo se guarda el contenido: si algo cambia en la respuesta, falla acá. Cada test manda
+ * una IP propia para no compartir contador.
  */
 
 const RUTA = "/api/sitios/sabrina";
@@ -35,16 +39,15 @@ describe("endpoint del sitio sin contenido cargado", () => {
 
   it("no filtra detalles internos cuando el contenido todavía no se cargó", async () => {
     // Precondición: sin ella el test correría contra contenido cargado y no probaría nada.
-    const global = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(global.config?.nombre).toBeFalsy();
-    expect(global.hero?.escenas ?? []).toHaveLength(0);
+    const publicados = await payload.count({ collection: "sitios", where: { _status: { equals: "published" } }, overrideAccess: true });
+    expect(publicados.totalDocs).toBe(0);
 
     const respuesta = await desde("203.0.113.10");
     const texto = await respuesta.text();
 
-    // Hoy responde 422: el endpoint detecta que falta la configuración básica y lo dice.
-    expect(respuesta.status).toBe(422);
-    expect(JSON.parse(texto)).toEqual({ error: "Contenido del sitio incompleto" });
+    // Sin sitio publicado no hay nada que servir: 404 (DP19), no el 422 de cuando el contenido vivía en el global.
+    expect(respuesta.status).toBe(404);
+    expect(JSON.parse(texto)).toEqual({ error: "Sitio no encontrado" });
     expect(texto).not.toMatch(/stack/i);
     expect(texto).not.toMatch(/\.(ts|js|tsx|mjs)\b/);
     expect(texto).not.toMatch(/\/(Users|home|node_modules|src)\//);
@@ -74,12 +77,15 @@ describe("endpoint del sitio con el contenido cargado", () => {
     expect(cuerpoCrudo).toEqual(SitioSabrinaSchema.parse(cuerpoCrudo));
   });
 
-  it("devuelve el mismo contenido que el fixture de referencia", async () => {
+  it("devuelve el mismo contenido que el fixture de referencia, menos lo que el modelo nuevo no guarda", async () => {
     const respuesta = await desde("203.0.113.21");
     const cuerpo = SitioSabrinaSchema.parse(await respuesta.json());
     const referencia = SitioSabrinaSchema.parse(sitioSabrina);
+    // Lo descartado (D36): el Instagram y el TikTok de la configuración, que el sitio no muestra.
+    const { instagram: _i, tiktok: _t, ...configSinDescartados } = referencia.config;
 
-    expect(sinDatosDelArchivo(cuerpo)).toEqual(sinDatosDelArchivo(referencia));
+    expect(DESCARTADOS_DEL_CONTRATO_VIEJO).toEqual(["config.instagram", "config.tiktok"]);
+    expect(sinDatosDelArchivo(cuerpo)).toEqual(sinDatosDelArchivo({ ...referencia, config: configSinDescartados }));
   });
 
   it("cada imagen conserva su archivo, su texto alternativo y sus medidas", async () => {
@@ -145,61 +151,135 @@ describe("endpoint del sitio con el contenido cargado", () => {
     }
   });
 
-  it("un reel guardado sin descripción llega como texto vacío y la respuesta cumple el contrato", async () => {
+  /** El sitio publicado de Sabrina, tal como está guardado (sin poblar). */
+  async function sitioPublicadoDeSabrina(): Promise<Sitio> {
     const payload = await obtenerPayloadDeTest();
-    const administradora = { ...(await crearAdministradorAxs()), collection: "usuarios" as const };
-    const original = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
-    const [primero, ...resto] = original.reels?.reels ?? [];
-    expect(primero?.descripcion).toBeTruthy();
-    await payload.updateGlobal({
-      slug: "sitio-sabrina",
-      data: { reels: { reels: [{ ...primero!, descripcion: null }, ...resto] } },
-      user: administradora,
+    const clientas = await payload.find({ collection: "clientas", where: { slug: { equals: "sabrina" } }, limit: 1, depth: 0, overrideAccess: true });
+    const sitios = await payload.find({
+      collection: "sitios",
+      where: { clienta: { equals: clientas.docs[0]!.id }, _status: { equals: "published" } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
     });
-    try {
-      // Payload guarda la descripción vacía como null: el endpoint es quien la convierte en texto.
-      const guardado = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
-      expect(guardado.reels?.reels?.[0]?.descripcion ?? null).toBeNull();
+    return sitios.docs[0]!;
+  }
 
-      const respuesta = await desde("203.0.113.27");
-
-      expect(respuesta.status).toBe(200);
-      const cuerpo = (await respuesta.json()) as { reels: { reels: Array<Record<string, unknown>> } };
-      expect(cuerpo.reels.reels[0]?.["descripcion"]).toBe("");
-      expect(SitioSabrinaSchema.safeParse(cuerpo).success).toBe(true);
-    } finally {
-      await payload.updateGlobal({
-        slug: "sitio-sabrina",
-        data: { reels: original.reels },
-        user: administradora,
+  /**
+   * Corre `accion` con la sección de reels del sitio cambiada por `cambio` (que recibe sus datos) y, al terminar,
+   * deja las secciones como estaban. Guarda publicado como el sistema: es lo que lee el endpoint.
+   */
+  async function conLosReels<T>(cambio: (reels: Record<string, unknown>) => void, accion: () => Promise<T>): Promise<T> {
+    const payload = await obtenerPayloadDeTest();
+    const original = await sitioPublicadoDeSabrina();
+    const secciones = structuredClone(original.secciones ?? []) as unknown as Array<Record<string, unknown>>;
+    const guardar = (nuevas: unknown) =>
+      payload.update({
+        collection: "sitios",
+        id: original.id,
+        data: { secciones: nuevas, _status: "published" } as never,
+        depth: 0,
+        overrideAccess: true,
+        user: ACTOR_DE_SISTEMA,
       });
+    cambio(secciones.find((seccion) => seccion["blockType"] === "sabrinaReels")!);
+    await guardar(secciones);
+    try {
+      return await accion();
+    } finally {
+      await guardar(original.secciones);
     }
+  }
+
+  it("un reel guardado sin descripción llega como texto vacío y la respuesta cumple el contrato", async () => {
+    const original = await sitioPublicadoDeSabrina();
+    const reelsOriginales = (original.secciones ?? []).find((seccion) => seccion.blockType === "sabrinaReels");
+    expect(reelsOriginales?.blockType === "sabrinaReels" && reelsOriginales.reels?.[0]?.descripcion).toBeTruthy();
+
+    // Payload guarda la descripción vacía como null: el endpoint es quien la convierte en texto.
+    await conLosReels(
+      (reels) => {
+        (reels["reels"] as Array<Record<string, unknown>>)[0]!["descripcion"] = null;
+      },
+      async () => {
+        const guardado = (await sitioPublicadoDeSabrina()).secciones?.find((seccion) => seccion.blockType === "sabrinaReels");
+        expect(guardado?.blockType === "sabrinaReels" && (guardado.reels?.[0]?.descripcion ?? null)).toBeNull();
+
+        const respuesta = await desde("203.0.113.27");
+
+        expect(respuesta.status).toBe(200);
+        const cuerpo = (await respuesta.json()) as { reels: { reels: Array<Record<string, unknown>> } };
+        expect(cuerpo.reels.reels[0]?.["descripcion"]).toBe("");
+        expect(SitioSabrinaSchema.safeParse(cuerpo).success).toBe(true);
+      },
+    );
+  });
+
+  it("un reel guardado sin enlace llega como texto vacío y la respuesta cumple el contrato", async () => {
+    await conLosReels(
+      (reels) => {
+        const reel = (reels["reels"] as Array<Record<string, unknown>>)[0]!;
+        expect(reel["accion"]).toBeTruthy();
+        // Sin el id Payload toma la fila como nueva: con el id, lo que falta se completa con lo guardado.
+        delete reel["id"];
+        delete reel["accion"];
+      },
+      async () => {
+        const respuesta = await desde("203.0.113.28");
+
+        expect(respuesta.status).toBe(200);
+        const cuerpo = SitioSabrinaSchema.parse(await respuesta.json());
+        expect(cuerpo.reels.reels[0]?.enlace).toBe("");
+        expect(cuerpo.reels.reels[1]?.enlace).toMatch(/^https:\/\//);
+      },
+    );
   });
 
   it("un sitio sin reels cargados entrega la sección vacía", async () => {
+    // Así queda una base que ya tenía contenido cuando llegó la sección: la sección oculta, sin título ni copete.
+    await conLosReels(
+      (reels) => {
+        reels["visible"] = false;
+        reels["titulo"] = null;
+        reels["copete"] = null;
+        reels["reels"] = [];
+      },
+      async () => {
+        const respuesta = await desde("203.0.113.26");
+
+        expect(respuesta.status).toBe(200);
+        const cuerpo = (await respuesta.json()) as Record<string, unknown>;
+        expect(cuerpo["reels"]).toEqual({ titulo: "", copete: "", reels: [] });
+        expect(() => SitioSabrinaSchema.parse(cuerpo)).not.toThrow();
+      },
+    );
+  });
+
+  it("un borrador más nuevo no se sirve: el endpoint entrega lo publicado", async () => {
     const payload = await obtenerPayloadDeTest();
-    // Guardar el contenido valida el filtro de las fotos con las reglas de acceso: hace falta quién opera.
-    const administradora = { ...(await crearAdministradorAxs()), collection: "usuarios" as const };
-    const original = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
-    // Así queda una base que ya tenía contenido cuando llegó la sección: sin título, sin copete y sin reels.
-    await payload.updateGlobal({
-      slug: "sitio-sabrina",
-      data: { reels: { titulo: null, copete: null, reels: [] } },
-      user: administradora,
-    });
+    const publicado = await sitioPublicadoDeSabrina();
+    const antes = await (await desde("203.0.113.29")).json();
+    const guardar = (datos: Record<string, unknown>, borrador: boolean) =>
+      payload.update({
+        collection: "sitios",
+        id: publicado.id,
+        data: datos as never,
+        draft: borrador,
+        depth: 0,
+        overrideAccess: true,
+        user: ACTOR_DE_SISTEMA,
+      });
+    await guardar({ nombre: "Borrador" }, true);
     try {
-      const respuesta = await desde("203.0.113.26");
+      const respuesta = await desde("203.0.113.33");
 
       expect(respuesta.status).toBe(200);
-      const cuerpo = (await respuesta.json()) as Record<string, unknown>;
-      expect(cuerpo["reels"]).toEqual({ titulo: "", copete: "", reels: [] });
-      expect(() => SitioSabrinaSchema.parse(cuerpo)).not.toThrow();
+      const cuerpo = (await respuesta.json()) as { config: { nombre: string } };
+      expect(cuerpo).toEqual(antes);
+      expect(cuerpo.config.nombre).not.toBe("Borrador");
     } finally {
-      await payload.updateGlobal({
-        slug: "sitio-sabrina",
-        data: { reels: original.reels },
-        user: administradora,
-      });
+      // Deja lo publicado como estaba y sin un borrador más nuevo encima.
+      await guardar({ nombre: publicado.nombre, _status: "published" }, false);
     }
   });
 
@@ -256,8 +336,8 @@ describe("endpoint del sitio cuando falla la lectura del contenido", () => {
     const payload = await obtenerPayloadDeTest();
     // El handler usa la misma instancia de Payload que el test: el espía le hace fallar la lectura.
     const lectura = vi
-      .spyOn(payload, "findGlobal")
-      .mockRejectedValueOnce(new Error('select "config_nombre" from "sitio_sabrina" falló en /app/src/x.ts'));
+      .spyOn(payload, "find")
+      .mockRejectedValueOnce(new Error('select "nombre" from "sitios" falló en /app/src/x.ts'));
     // El handler registra el error: se lo silencia para que el detalle falso no ensucie la salida.
     const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
     try {

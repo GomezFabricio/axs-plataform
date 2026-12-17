@@ -1667,7 +1667,7 @@ Paso 3 de la mudanza: el endpoint viejo pasa al adaptador; el sitio todavía no 
   pares): la lectura sigue; la edición pasa a `sitios` (`PATCH /api/sitios/<id>?draft=true`), con
   la misma intención: de la clienta del sitio sí, de otra no, de las dos sí, de todas sí.
 
-- [ ] **Step 1: El test de contrato, en rojo** (`mudanza-de-contenido.test.ts`; con la carga
+- [x] **Step 1: El test de contrato, en rojo** (`mudanza-de-contenido.test.ts`; con la carga
   inicial, que desde esta tarea también copia):
   - `la salida armada desde el global es igual a la del adaptador sobre la copia, salvo los
     descartados`: `sinDatosDelArchivo(armarContratoDesdeElGlobal(global))` sin los descartados es
@@ -1677,17 +1677,19 @@ Paso 3 de la mudanza: el endpoint viejo pasa al adaptador; el sitio todavía no 
     `DESCARTADOS_DEL_CONTRATO_VIEJO`, ni una más ni una menos.
   - Foco 3: los cuatro casos de la tarea 10 (sin reels, reel sin enlace, reel sin descripción, pilar
     sin nota) dan la misma salida por los dos caminos.
-- [ ] **Step 2: Tests del global, en rojo:** `el global queda oculto` (`admin.hidden` es `true`);
+- [x] **Step 2: Tests del global, en rojo:** `el global queda oculto` (`admin.hidden` es `true`);
   `nadie edita el global por la API`: `POST /api/globals/sitio-sabrina` como el Dueño de Axs da 403
   y no cambia.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar** y cambiar los tests de la lista.
-- [ ] **Step 5: Verde y suite completa.**
-- [ ] **Step 6: Comparar capturas** con el procedimiento del encabezado (`tarea-11/`): el sitio,
-  sin cambiar su código, lee el endpoint viejo armado desde `sitios`. Cero diferencias.
-- [ ] **Step 7: Validar rompiendo:** cada mapeo del adaptador (sobre todo `nota` y `enlace`), un
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar** y cambiar los tests de la lista.
+- [x] **Step 5: Verde y suite completa.**
+- [x] **Step 6: Comparar capturas** con el procedimiento del encabezado (`tarea-11/`): el sitio,
+  sin cambiar su código, lee el endpoint viejo armado desde `sitios`. Cero diferencias. (Cero contra la captura
+  del código de antes en la misma sesión; contra la referencia guardada hay ruido de render que también tiene el
+  código de antes: D75.)
+- [x] **Step 7: Validar rompiendo:** cada mapeo del adaptador (sobre todo `nota` y `enlace`), un
   descartado de más o de menos en la lista, la ruta leyendo el global, el global editable.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): el endpoint de Sabrina se arma desde la colección de sitios`
 
 ---

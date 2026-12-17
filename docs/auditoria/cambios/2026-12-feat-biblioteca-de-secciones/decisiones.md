@@ -1201,3 +1201,62 @@ Precisa D71.
 2. Sumar viñeta: «**Un archivo que no es del cliente del sitio no se sirve.** El guardado ya lo exige (D65), pero el dueño de un archivo puede cambiar después de publicar (`archivosDeClienta.ts:33-34`, y las colecciones de archivos solo protegen el borrado). `ContextoDeArmado.clientaId` lleva el cliente del sitio y `aMedioDto`, `aMedioOpcional` y `aVideoDto` comparan con él el `clienta` del archivo poblado (con `depth: 1` y `overrideAccess: true` el campo viene). Un archivo ajeno, o sin dueño, cuenta como ausente, igual que uno que no vino poblado: foto y video obligatorios salen con `url` vacía (la sección y el contenido siguen válidos), la foto al compartir sale `null`. No se prohíbe cambiar el dueño de un archivo en uso: queda como pregunta abierta para quien decida esa regla de la biblioteca. La tarea 16b necesita la misma comprobación y la tiene ya en el armado.»
 3. Sumar viñeta: «**Un slug con caracteres de control (`%00`), vacío o de más de 200 caracteres responde 404 antes de consultar** (un NUL hace fallar a Postgres con un 500). No se le exige más forma: el slug es un texto libre.»
 4. En «Una sombra que queda», sin cambios (`estaActiva`).
+
+## D75: Lo que la tarea 11 resolvió al sacar el endpoint viejo de `sitios` (2026-12-17)
+
+- **DP19, DP20 y DP24 se ejecutaron como estaban.** `GET /api/sitios/sabrina` busca el sitio publicado del cliente
+  `sabrina` y responde 404 `{ error: "Sitio no encontrado" }` si no hay (antes, 422 con el global vacío). El global
+  `sitio-sabrina` queda con `admin.hidden: true` y `update: () => false`: la lectura sigue por `reglaDeGlobal`, y la carga inicial
+  lo escribe con `overrideAccess`, que no mira esa regla. El límite de peticiones no cambia (la ruta nueva y la vieja siguen
+  compartiendo el contador por IP).
+- **Una sola lectura de lo publicado.** `leerContenidoPublicado(payload, slug)` (`secciones/contrato/contenidoPublicado.ts`) es lo
+  que antes hacía la ruta de `/contenido` por dentro: el cliente por `slug`, su fila publicada con profundidad 1, el armado y el
+  contrato. La usan las dos rutas, así no pueden servir sitios distintos; la ruta de `/contenido` cambió solo en que llama a
+  esa función (sus tests no cambiaron). Da `encontrado`, `noEncontrado` o `invalido` (con las rutas de los campos, nunca el contenido).
+- **El adaptador es puro y total** (`armarContratoViejo`, `secciones/contrato/adaptadorViejo.ts`): copia cada campo por su nombre,
+  saca el acento y el acento suave de la paleta y hace los mapeos de DP4 y DP25 al revés (lugar a `variante`, nota nula sin nota,
+  acción a `enlace` con texto vacío si no hay, enlaces del pie a redes con el texto como etiqueta). Una paleta sin valores
+  (`sabrinaAlternativa`, hasta la tarea 17) lanza en lugar de inventar un color; la ruta responde 500 genérico.
+- **Una sección oculta sale vacía en el contrato viejo.** El plan no dice qué hace el adaptador con una sección que no está (el
+  contenido nuevo trae solo las visibles) salvo para los reels (foco 3, sale vacía). Se hizo igual para todas: textos y listas
+  vacíos y una foto sin dirección, y el contrato viejo sigue cumpliendo su esquema (un test por tipo). **Riesgo, a decidir por
+  Fabricio:** hasta la tarea 13, el sitio de hoy dibuja todas las secciones, así que ocultar una que no sea la de reels en el panel
+  deja un bloque vacío en la página pública. La alternativa (responder 422 como cuando faltaba la portada) tira toda la página.
+  Elegí el bloque vacío porque falla menos; el plan de la tarea 13 lo resuelve de raíz. La portada es obligatoria en el molde, por
+  eso la ruta no necesita el 422 de "portada sin escenas" que tenía.
+- **Lo que el endpoint viejo deja de servir:** `config.instagram` y `config.tiktok` (`DESCARTADOS_DEL_CONTRATO_VIEJO`, D36). El
+  sitio no los dibuja; un test exige que sean exactamente las únicas rutas que se pierden y que el adaptador no invente ninguna.
+- **`armarContratoDesdeElGlobal` (`globals/contratoDelGlobal.ts`) es el cuerpo de la ruta de antes, movido sin cambiar lo que
+  arma.** Ninguna ruta lo usa: queda como la referencia de `mudanza-de-contenido.test.ts` y se va con el global (tarea 19).
+- **La comparación es más fuerte que la del plan:** además de `sinDatosDelArchivo`, se compara el cuerpo entero (direcciones, anchos
+  y altos incluidos), porque la copia reusa los mismos archivos. Los cuatro casos del foco 3 se prueban por los dos caminos y cada uno
+  copia el global cambiado.
+- **`cms:seed` ya no reinicia el contenido del sitio** (a resolver en la tarea 19). La carga inicial termina con
+  `copiarSitioDeSabrina`: en una base sin sitio lo crea; en una donde Sabrina ya tiene el suyo, responde `yaExistia` y no lo pisa, así
+  que volver al contenido de referencia pide borrar antes ese sitio. Si la copia se detiene, la carga lanza con los motivos. Un
+  test fija el `yaExistia`. La rama `detenido` de la carga no tiene test: la carga escribe el global desde el fixture y ninguna entrada
+  natural la provoca sin sustituir la función.
+- **Tests existentes que cambiaron, y su reemplazo.** `endpoint-sitio.test.ts`: lo que el plan indica (404, referencia sin los
+  descartados, los dos casos de reels sobre `sitios`, el 500 espía `payload.find`), más dos tests nuevos: un reel sin enlace llega como
+  texto vacío (venía de `aislamiento`) y un borrador más nuevo no se sirve. `permisos-por-clave.test.ts`: `sitio.ver` y `sitio.editar` pasan
+  a `sitios` y desaparecen `usaSitio` y la carga inicial de ese archivo. `archivos-por-clienta.test.ts`: la edición pasa a
+  `PATCH /api/sitios/<id>?draft=true` (de la clienta sí, de otra 403, de las dos sí, de todas sí) y sale la fila del menú que miraba el
+  `hidden` del global. `aislamiento.test.ts`: las dos ediciones válidas pasan a esperar `Forbidden`, las cuatro de fotos de otra
+  clienta y el bloque de reels (varios tests) pasan a uno que prueba que nada se edita por el global, y lo que cada uno
+  protegía queda en un comentario con su reemplazo: foto o video de otro cliente (`reglas-de-cada-guardado.test.ts`, el filtro al publicar
+  en «una barrera, un test»), enlace que no es `https://` (`reglas-de-cada-guardado.test.ts` y `bloques.test.ts`), máximo de reels y
+  obligatorios del reel (`bloques.test.ts`; el segundo es un test nuevo, porque el reel sin video, portada o título no tenía otro),
+  un reel sin enlace (`endpoint-sitio.test.ts`). `mudanza-de-contenido.test.ts`: la migración que suma `sitios` vacía las tablas, así
+  que el paso 1 vuelve a copiar el global antes de comparar el endpoint. `carga-inicial.test.ts` cuenta los sitios.
+- **Capturas (paso 6).** Referencia y tarea difieren (979748 píxeles a 1440 y 214924 a 390, casi todos de un nivel de un canal: el
+  tramado de los degradados, más una fila de 1 px en el borde del pie), pero **no es de esta tarea:** con el código de antes (la ruta
+  leyendo el global, el mismo contenido y la misma sesión de navegador) la diferencia con la referencia es idéntica, y la captura del
+  endpoint nuevo contra la del viejo da cero píxeles a 1440 y a 390. Con los dos caminos servidos, el cuerpo de la ruta vieja y el de la
+  nueva son iguales salvo `instagram` y `tiktok`, hasta en el orden de las claves. La referencia guardada se tomó en otra sesión de
+  navegador; las próximas tareas que comparen contra ella van a ver el mismo ruido y conviene retomar la referencia en esta sesión
+  (o enmascarar con su porqué). Las capturas quedan en `.superpowers/sdd/capturas/tarea-11/` (nuevo) y `tarea-11-ab/` (viejo).
+- **Queda para la 11b:** el menú, el resumen y la biblioteca del panel siguen apuntando al global (oculto y de solo lectura); las dos
+  tareas se fusionan juntas.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que el código obligó, o lo que las pruebas mostraron.
+Delegadas, a revisar por Fabricio.
