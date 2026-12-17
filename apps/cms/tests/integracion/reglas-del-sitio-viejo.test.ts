@@ -3,9 +3,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Clienta, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { seedSabrina } from "@/seed/sabrina";
-import { crearDuena, obtenerPayloadDeTest, publicadoDe, ultimaVersionDe } from "../soporte/fabricas";
+import { crearAdministradorAxs, crearDuena, obtenerPayloadDeTest, publicadoDe, ultimaVersionDe } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
-import { clienteConSitio, esperarRechazo, guardarBorrador, publicar, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
+import { clienteConSitio, erroresDe, esperarRechazo, guardarBorrador, publicar, restaurar, seccionesDe, versionesDe, type Seccion } from "../soporte/guardadoDeSitios";
 
 /**
  * REGLA TRANSITORIA, SE QUITA EN LA TAREA 13. Mientras `/api/sitios/sabrina` sirve el contrato de hoy y el sitio
@@ -139,6 +139,37 @@ describe("sitio de Sabrina: lo que el sitio de hoy no puede mostrar no se public
       expect((await ultimaVersionDe(sitio)).secciones?.[lugar]?.blockType).toBe("proposito");
       expect(JSON.stringify(await publicadoDe(sitio))).toBe(publicadoAntes);
     } finally {
+      await restablecer();
+    }
+  });
+
+  it("restaurar una versión que publica también se rechaza (el efecto de la operación es publicar)", async () => {
+    // Una versión publicada que la regla no habría dejado pasar: se arma escribiendo la versión a mano, porque
+    // por la API nunca se publica.
+    const [primera] = await versionesDe(sitio);
+    const { version } = primera!;
+    const secciones = structuredClone(version.secciones ?? []) as unknown as Seccion[];
+    secciones[lugarDe(secciones, "marcas")]!["visible"] = false;
+    await payload.db.updateVersion({
+      collection: "sitios",
+      id: primera!.id,
+      versionData: { ...primera, version: { ...version, secciones, _status: "published" } } as never,
+      req: undefined as never,
+    });
+    const axs = await crearAdministradorAxs();
+    const publicadoAntes = JSON.stringify(await publicadoDe(sitio));
+
+    try {
+      const respuesta = await restaurar(axs, primera!);
+
+      expect(respuesta.status).toBe(400);
+      expect(await erroresDe(respuesta)).toEqual([
+        { path: `secciones.${lugarDe(original, "marcas")}.visible`, message: `«Marcas» no se puede ocultar todavía: ${MOTIVO}` },
+      ]);
+      expect(JSON.stringify(await publicadoDe(sitio))).toBe(publicadoAntes);
+    } finally {
+      // La versión es de un sitio compartido: vuelve a como estaba.
+      await payload.db.updateVersion({ collection: "sitios", id: primera!.id, versionData: primera as never, req: undefined as never });
       await restablecer();
     }
   });

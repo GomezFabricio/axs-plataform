@@ -85,9 +85,19 @@ function apunta(valor: unknown, idArchivo: number | string): boolean {
 }
 
 /**
+ * Las rutas, de entre las dadas (las de `rutasDeArchivo`), en que el documento de un sitio (leído con
+ * `depth: 0`) usa ese archivo, en el mismo orden en que vienen. Sirve a quien pregunta por muchos archivos:
+ * arma la lista de rutas una vez y no una por archivo.
+ */
+export function rutasQueUsanDe(datos: unknown, rutas: string[], idArchivo: number | string): string[] {
+  return rutas.filter((ruta) => valoresEn(datos, ruta.split(".")).some((valor) => apunta(valor, idArchivo)));
+}
+
+/**
  * Las rutas de los campos de archivo de la biblioteca en que el documento de un sitio (leído con
- * `depth: 0`) usa ese archivo, en el orden de `rutasDeArchivo`: las secciones en el orden del catálogo y
- * después los ajustes. Un campo que admite medios y videos cuenta para las dos bibliotecas: sin
+ * `depth: 0`) usa ese archivo, en el orden de `rutasDeArchivo`, que es el de los campos de la configuración
+ * (el de cada sección sigue el de sus bloques). Mostrar las secciones antes que los ajustes lo decide
+ * `usosEnElSitio`, no esta función. Un campo que admite medios y videos cuenta para las dos bibliotecas: sin
  * distinguir cuál de las dos, así nunca deja pasar el borrado de un archivo en uso.
  */
 export function rutasQueUsan(
@@ -97,9 +107,7 @@ export function rutasQueUsan(
   biblioteca: Biblioteca,
   idArchivo: number | string,
 ): string[] {
-  return rutasDeArchivo(campos, bloques, biblioteca).filter((ruta) =>
-    valoresEn(datos, ruta.split(".")).some((valor) => apunta(valor, idArchivo)),
-  );
+  return rutasQueUsanDe(datos, rutasDeArchivo(campos, bloques, biblioteca), idArchivo);
 }
 
 /** El documento de un sitio usa ese archivo en alguno de los campos de archivo de la biblioteca. */

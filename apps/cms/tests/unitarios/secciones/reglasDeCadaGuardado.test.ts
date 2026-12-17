@@ -307,7 +307,30 @@ describe("incumplimientosDeCadaGuardado", () => {
       ]);
     });
 
-    it("un enlace vacío o ausente no es un incumplimiento (un borrador puede quedar a mitad de camino)", () => {
+    it("una acción de tipo enlace sin dirección (vacía, nula o ausente) se rechaza: dibujaría un botón roto", () => {
+      for (const accion of [{ tipo: "enlace" }, { tipo: "enlace", url: "" }, { tipo: "enlace", url: null }]) {
+        const datos = documento();
+        datos["cabecera"] = { boton: { texto: "Hola", accion } };
+
+        expect(incumplimientos(datos)).toEqual([{ ruta: "cabecera.boton.accion.url", mensaje: MENSAJE }]);
+      }
+    });
+
+    it("una acción sin dirección en un reel también, y las que no son de enlace no la necesitan", () => {
+      const datos = documento();
+      const lugar = indiceDe(datos, "sabrinaReels");
+      const reels = (datos.secciones[lugar] as { reels: Array<Record<string, unknown>> }).reels;
+      reels[1] = { ...reels[1], accion: { tipo: "enlace" } };
+      expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar}.reels.1.accion.url`, mensaje: MENSAJE }]);
+
+      delete reels[1]!["accion"];
+      expect(incumplimientos(datos)).toEqual([]);
+
+      datos["cabecera"] = { boton: { texto: "Hola", accion: { tipo: "whatsapp" } } };
+      expect(incumplimientos(datos)).toEqual([]);
+    });
+
+    it("un enlace vacío o ausente fuera de una acción no es un incumplimiento (un borrador puede quedar a mitad de camino)", () => {
       const datos = documento();
       datos["pie"] = {
         ...(datos["pie"] as object),

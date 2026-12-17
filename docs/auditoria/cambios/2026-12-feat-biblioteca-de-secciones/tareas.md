@@ -574,10 +574,10 @@ primer registro pasa por el `create` de la colección (`auth/operations/register
 que la cuenta (`/admin/account`) y «Cambiar contraseña» de la ficha guardan con un `update` que trae
 `password` en el dato.
 
-- [ ] **Step 1: Tests unitarios, en rojo** (`largoDeLaClave.test.ts`): `nueve caracteres es corta`,
+- [x] **Step 1: Tests unitarios, en rojo** (`largoDeLaClave.test.ts`): `nueve caracteres es corta`,
   `diez no`, `cuenta caracteres y no unidades de texto` (nueve emojis es corta aunque su `length`
   sea 18; diez emojis no), `los espacios cuentan`.
-- [ ] **Step 2: Tests de integración, en rojo** (`largo-de-la-clave.test.ts`). Cada rechazo responde
+- [x] **Step 2: Tests de integración, en rojo** (`largo-de-la-clave.test.ts`). Cada rechazo responde
   400 con `MENSAJE_CLAVE_CORTA` y comprueba que nada cambió: se sigue entrando con la contraseña
   anterior y no con la corta.
   - `nadie cambia su propia contraseña por una de 9 caracteres desde su cuenta` (`PATCH
@@ -596,15 +596,15 @@ que la cuenta (`/admin/account`) y «Cambiar contraseña» de la ficha guardan c
   - Una barrera, un test: `exigirLargoMinimoDeClave` llamado directo con `operation:
     "resetPassword"` lanza (aísla el hook de la validación del campo de Payload).
   - Los tests de hoy de `clave-nueva.test.ts` pasan sin cambios (mismo mensaje).
-- [ ] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 3: Correrlos y verlos fallar.**
   Run: `pnpm --filter @axs/cms exec vitest run tests/integracion/largo-de-la-clave.test.ts tests/unitarios/claves/largoDeLaClave.test.ts`.
-- [ ] **Step 4: Implementar** con las firmas de arriba; `elegirClaveNueva` pasa a usar
+- [x] **Step 4: Implementar** con las firmas de arriba; `elegirClaveNueva` pasa a usar
   `claveDemasiadoCorta` y `MENSAJE_CLAVE_CORTA`.
-- [ ] **Step 5: Verde y suite completa.** Run: `pnpm test`.
-- [ ] **Step 6: Validar rompiendo:** cada operación de la lista del hook (sacar `update`, `create`,
+- [x] **Step 5: Verde y suite completa.** Run: `pnpm test`.
+- [x] **Step 6: Validar rompiendo:** cada operación de la lista del hook (sacar `update`, `create`,
   `resetPassword`, una por vez), contar con `.length`, eximir al actor de sistema, mover el hook
   después de `reconocerPedidoDeRecuperarLaClave`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): la contraseña de 10 caracteres vale también en la cuenta, la ficha y el alta`
 
 ---
@@ -679,10 +679,10 @@ que la cuenta (`/admin/account`) y «Cambiar contraseña» de la ficha guardan c
   `@phosphor-icons/web` 2.1.2 (la versión del CMS y del sitio); que cada uno exista en esa versión
   lo comprueba un test del CMS en la tarea 17b, porque `cms-client` no depende de Phosphor.
 
-- [ ] **Step 1: Vitest en el contrato.** `vitest.config.ts` con `environment: "node"` e
+- [x] **Step 1: Vitest en el contrato.** `vitest.config.ts` con `environment: "node"` e
   `include: ["tests/**/*.test.ts"]`; script `"test": "vitest run"`; `pnpm install` y `pnpm audit`.
 
-- [ ] **Step 2: Tests, en rojo** (`tests/catalogo.test.ts`).
+- [x] **Step 2: Tests, en rojo** (`tests/catalogo.test.ts`).
   - `cada tipo tiene variantes, familia por variante y etiqueta`.
   - `las variantes son las de DP1`: igualdad con la lista.
   - `anclaDe quita el prefijo del molde`: `sabrinaPilares` da `pilares`, `sabrinaReels` da `reels`,
@@ -697,20 +697,20 @@ que la cuenta (`/admin/account`) y «Cambiar contraseña» de la ficha guardan c
     `sabrinaRosa`, estilo `suave`, una variante por tipo.
   - `ninguna etiqueta tiene em-dash` y `ninguna etiqueta dice «clienta»` (las etiquetas se ven en
     el panel: regla de «cliente»).
-- [ ] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 3: Correrlos y verlos fallar.**
   Run: `pnpm --filter @axs/cms-client exec vitest run tests/catalogo.test.ts`. Expected: FAIL, los
   módulos no existen.
-- [ ] **Step 4: Implementar** con las firmas de arriba. El catálogo no importa nada fuera de
+- [x] **Step 4: Implementar** con las firmas de arriba. El catálogo no importa nada fuera de
   `cms-client` ni de React.
-- [ ] **Step 5: El orden de hoy de Sabrina contra la regla de familias.** Con las familias
+- [x] **Step 5: El orden de hoy de Sabrina contra la regla de familias.** Con las familias
   revisadas, contar si en el orden fijo de `sites/influencers/sabrina/app/page.tsx` hay tres
   secciones seguidas de la misma familia. Si las hay, **detenerse con BLOCKED**: la copia de la
   tarea 10 se negaría (diseño, sección 14) y todo lo que sigue depende de ella; lo decide Fabricio.
   No se cambia una familia para que pase.
-- [ ] **Step 6: Verde y suite completa.** Run: `pnpm test`.
-- [ ] **Step 7: Validar rompiendo:** cada condición de `armarMolde`, `anclaDe` con y sin prefijo,
+- [x] **Step 6: Verde y suite completa.** Run: `pnpm test`.
+- [x] **Step 7: Validar rompiendo:** cada condición de `armarMolde`, `anclaDe` con y sin prefijo,
   la lista de íconos (quitar uno que usa el fixture).
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms-client): catálogo de secciones y molde de Sabrina`
 
 ---
@@ -765,17 +765,17 @@ con nombres por función, y la paleta de hoy se inyecta desde el paquete.
 - Produces: `.superpowers/sdd/capturas/referencia/` (1440.png, 390.png y los cinco cuadros con
   movimiento por ancho) y `.superpowers/sdd/capturas/mascaras.json`. No se versionan.
 
-- [ ] **Step 1: Capturas de referencia, antes de tocar nada.** Con el código tal como está, seguir
+- [x] **Step 1: Capturas de referencia, antes de tocar nada.** Con el código tal como está, seguir
   "Cómo se comparan las capturas" pasos 1 a 5 y 7, guardando en `referencia/`. Repetir la captura
   una segunda vez (desmontar y volver a armar) en `referencia-2/`.
-- [ ] **Step 2: Test de la comparación, en rojo** (`tests/compararCapturas.test.ts`, en el sitio):
+- [x] **Step 2: Test de la comparación, en rojo** (`tests/compararCapturas.test.ts`, en el sitio):
   arma en memoria dos PNG de 2x2 con `node:zlib` y comprueba `dos imágenes iguales dan 0 píxeles
   distintos`, `un píxel distinto da 1 y su rectángulo`, `otro alto cuenta como diferencia` y `una
   máscara deja afuera la zona`.
-- [ ] **Step 3: Implementar `compararCapturas.mjs`** y verlo en verde. Comparar `referencia/` con
+- [x] **Step 3: Implementar `compararCapturas.mjs`** y verlo en verde. Comparar `referencia/` con
   `referencia-2/`: cada zona que difiera es ruido; se describe en `mascaras.json` con su porqué
   (por ejemplo, el primer cuadro de un video). Sin ruido, `mascaras.json` es `[]`.
-- [ ] **Step 4: Tests del sitio y del paquete, en rojo.**
+- [x] **Step 4: Tests del sitio y del paquete, en rojo.**
   - `tests/lib/reels.test.ts` (el primer test del sitio, sobre lo que ya existe):
     `indiceCircular vuelve al primero después del último`, `antes del primero va al último`,
     `sin reels da 0`, `esEnlaceSeguro acepta https:// y rechaza javascript:`.
@@ -786,8 +786,8 @@ con nombres por función, y la paleta de hoy se inyecta desde el paquete.
   - `packages/secciones/tests/paletas.test.ts`: `cada paleta tiene todos los tokens`, `los valores
     son colores válidos`, `variablesDePaleta pasa los nombres a variables CSS`, `cada paleta de cada
     molde tiene valores` (recorre `MOLDES`).
-- [ ] **Step 5: Correrlos y verlos fallar.**
-- [ ] **Step 6: Implementar.** Vitest en el paquete y en el sitio con `environment: "node"`; el del
+- [x] **Step 5: Correrlos y verlos fallar.**
+- [x] **Step 6: Implementar.** Vitest en el paquete y en el sitio con `environment: "node"`; el del
   sitio con el alias `@` a la carpeta del sitio. Reemplazar cada literal por su variable; quitar los
   colores de `:root` en `globals.css` (quedan radios, anchos y curvas, que no son color); el `layout`
   pone en `<html>` el `style` de `variablesDePaleta(PALETAS.sabrinaRosa)`, así `body` y
@@ -795,12 +795,12 @@ con nombres por función, y la paleta de hoy se inyecta desde el paquete.
   (la paleta las trae con el mismo valor). `themeColor` sale de `PALETAS.sabrinaRosa.fondo`. Las
   reglas `@theme inline` de Tailwind apuntan a las variables nuevas. El paquete no importa React en
   `src/paletas/`.
-- [ ] **Step 7: Verde y suite completa.** Run: `pnpm test` (corre también el sitio y el paquete).
-- [ ] **Step 8: Comparar capturas** con el procedimiento del encabezado (carpeta `tarea-2/`). Cero
+- [x] **Step 7: Verde y suite completa.** Run: `pnpm test` (corre también el sitio y el paquete).
+- [x] **Step 8: Comparar capturas** con el procedimiento del encabezado (carpeta `tarea-2/`). Cero
   píxeles distintos a 1440 y a 390, y los cinco cuadros con movimiento iguales a ojo.
-- [ ] **Step 9: Validar rompiendo:** un color escrito de vuelta en un componente (falla
+- [x] **Step 9: Validar rompiendo:** un color escrito de vuelta en un componente (falla
   `sinColoresEscritos`), un token que falta en la paleta, un valor inválido.
-- [ ] **Step 10: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 10: `pnpm typecheck`, `pnpm lint` y commit.**
   `refactor(sabrina): los colores del sitio pasan a variables de la paleta`
 
 ---

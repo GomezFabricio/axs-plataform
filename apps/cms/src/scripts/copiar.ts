@@ -12,10 +12,12 @@ import { manejoDeLaBase, motivoParaNoArrancar, pushActivo } from "./manejoDeLaBa
  * No cambia el global ni sube ni mueve ningún archivo; si el cliente ya tiene su sitio, no hace nada, así que
  * se puede volver a correr.
  *
- * LA BASE TIENE QUE VENIR EN LA LÍNEA DE COMANDO. `payload run` carga los `.env` de `apps/cms` antes de importar
- * este archivo, así que un comando escrito sin `DATABASE_URI` correría sobre la base del `.env` (la local) sin
- * avisar. Por eso este comando compara con el entorno de antes de cargar el `.env` (`baseDeLaLinea.ts`) y,
- * si la base no vino en la línea, se niega sin arrancar Payload y sin tocar nada. No hay otra forma de darle una base.
+ * LA BASE TIENE QUE ESTAR EN EL ENTORNO DEL COMANDO: escrita en la línea o exportada en la terminal, nunca solo
+ * en el `.env`. `payload run` carga los `.env` de `apps/cms` antes de importar este archivo, así que un comando
+ * escrito sin `DATABASE_URI` correría sobre la base del `.env` (la local) sin avisar. Por eso este comando compara
+ * con el entorno de antes de cargar el `.env` (`baseDeLaLinea.ts`) y, si la base no estaba en ese entorno, se
+ * niega sin arrancar Payload y sin tocar nada. Una base exportada hace mucho en la terminal también vale: por eso
+ * hay que mirar la línea «Base: ...» que el comando imprime antes de seguir.
  *
  * Hay dos líneas, según quién maneje la base:
  *

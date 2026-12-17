@@ -1,5 +1,6 @@
 import type { Payload, PayloadRequest } from "payload";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { rutasDeArchivo } from "@/secciones/archivosEnUso";
 import { seedSabrina } from "@/seed/sabrina";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import type { Clienta, Sitio } from "@/payload-types";
@@ -30,6 +31,13 @@ import {
  * es, cómo se llama cada sección y qué secciones usan un archivo, leído con el acceso de quien mira. Las
  * funciones del global (`globalDelSitio`, `etiquetaDeSeccion`) siguen hasta que se quite con él (tarea 19).
  */
+
+// La búsqueda de rutas se cuenta sin cambiarla: `rutasQueUsan` llama a la suya por dentro, así que solo
+// se cuentan las llamadas que hace el panel.
+vi.mock("@/secciones/archivosEnUso", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/secciones/archivosEnUso")>();
+  return { ...original, rutasDeArchivo: vi.fn(original.rutasDeArchivo) };
+});
 
 let payload: Payload;
 let sabrina: Clienta;
@@ -239,6 +247,20 @@ describe("usosEnElSitio", () => {
 
     const usos = await usosEnElSitio(await peticionDe(editora), sabrina.id);
 
+    expect(usos("medios", enUso)).toContain("Portada");
+  });
+
+  it("ordena las rutas de campos una vez por biblioteca, no una por archivo", async () => {
+    const { enUso, libre } = await fotoEnUsoYFotoLibre();
+    const editora = await crearEditora(sabrina);
+    const usos = await usosEnElSitio(await peticionDe(editora), sabrina.id);
+    vi.mocked(rutasDeArchivo).mockClear();
+
+    for (const id of [enUso, libre, enUso, libre, enUso]) usos("medios", id);
+    usos("videos", 1);
+    usos("videos", 2);
+
+    expect(vi.mocked(rutasDeArchivo).mock.calls.map(([, , biblioteca]) => biblioteca)).toEqual(["medios", "videos"]);
     expect(usos("medios", enUso)).toContain("Portada");
   });
 

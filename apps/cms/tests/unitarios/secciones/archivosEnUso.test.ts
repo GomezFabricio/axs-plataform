@@ -1,7 +1,8 @@
-import type { Block, Field } from "payload";
+import type { Block, BlockSlug, Field } from "payload";
 import { describe, expect, it } from "vitest";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
+import { bloquesDelCampo } from "@/secciones/reglas/recorrer";
 import { rutasDeArchivo, rutasQueUsan, sitioUsaArchivo } from "@/secciones/archivosEnUso";
 
 /**
@@ -72,6 +73,67 @@ describe("rutasDeArchivo", () => {
     const campos: Field[] = [{ name: "partes", type: "blocks", blocks: [bloque] }];
 
     expect(rutasDeArchivo(campos, [], "medios")).toEqual(["partes[galeria].foto"]);
+  });
+});
+
+describe("un bloque referenciado que no existe", () => {
+  const campos: Field[] = [{ name: "partes", type: "blocks", blocks: [], blockReferences: ["noExiste" as BlockSlug] }];
+
+  it("hace fallar la búsqueda en lugar de saltearlo: una guardia que no ve un campo deja borrar un archivo en uso", () => {
+    expect(() => rutasDeArchivo(campos, BLOQUES, "medios")).toThrow(/noExiste/);
+  });
+
+  it("también cuando el bloque está en la lista pero no es el que se nombra", () => {
+    expect(() => rutasQueUsan({}, campos, [{ slug: "otro", fields: [] }], "medios", 1)).toThrow(/noExiste/);
+  });
+});
+
+describe("ningún campo que no sea upload apunta a un archivo", () => {
+  /** Los campos con `relationTo` hacia la biblioteca que no son `upload`: la guardia no los ve. */
+  function relacionesAArchivos(campos: Field[], bloques: Block[], ruta = ""): string[] {
+    const encontrados: string[] = [];
+    for (const campo of campos) {
+      if ("relationTo" in campo && campo.type !== "upload") {
+        const destinos = Array.isArray(campo.relationTo) ? campo.relationTo : [campo.relationTo];
+        if (destinos.some((destino) => destino === "medios" || destino === "videos")) {
+          encontrados.push(`${ruta}${"name" in campo ? campo.name : "?"} (${campo.type})`);
+        }
+      }
+      const nombre = "name" in campo && campo.name ? `${ruta}${campo.name}.` : ruta;
+      if ("fields" in campo) encontrados.push(...relacionesAArchivos(campo.fields, bloques, nombre));
+      if (campo.type === "tabs") {
+        for (const pestana of campo.tabs) {
+          encontrados.push(...relacionesAArchivos(pestana.fields, bloques, "name" in pestana && pestana.name ? `${ruta}${pestana.name}.` : ruta));
+        }
+      }
+      if (campo.type === "blocks") {
+        for (const bloque of bloquesDelCampo(campo, bloques)) {
+          encontrados.push(...relacionesAArchivos(bloque.fields, bloques, `${nombre}${bloque.slug}.`));
+        }
+      }
+    }
+    return encontrados;
+  }
+
+  it("`sitios` y sus bloques no tienen una relación a medios o videos que no sea un upload", () => {
+    expect(relacionesAArchivos(CAMPOS, BLOQUES)).toEqual([]);
+  });
+
+  it("el recorrido encuentra una relación a un archivo dentro de un bloque, de una lista y de una pestaña", () => {
+    const bloque: Block = {
+      slug: "galeria",
+      fields: [{ name: "lista", type: "array", fields: [{ name: "foto", type: "relationship", relationTo: "medios" }] }],
+    };
+    const campos: Field[] = [
+      { name: "partes", type: "blocks", blocks: [bloque] },
+      { type: "tabs", tabs: [{ label: "A", fields: [{ name: "video", type: "relationship", relationTo: ["videos", "usuarios"] }] }] },
+      { name: "autor", type: "relationship", relationTo: "usuarios" },
+    ];
+
+    expect(relacionesAArchivos(campos, [])).toEqual([
+      "partes.galeria.lista.foto (relationship)",
+      "video (relationship)",
+    ]);
   });
 });
 

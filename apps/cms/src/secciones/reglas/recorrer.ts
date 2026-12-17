@@ -17,12 +17,17 @@ function esRegistro(valor: unknown): valor is Record<string, unknown> {
 /**
  * Los bloques de un campo `blocks`: los que declara adentro y los que nombra en `blockReferences` (que
  * se buscan en `bloques`, los de `config.blocks`). Es el único que lee esa forma: lo usan también la
- * guardia de archivos en uso y las reglas.
+ * guardia de archivos en uso y las reglas. Un nombre que no está en `bloques` lanza un error.
  */
 export function bloquesDelCampo(campo: Extract<Field, { type: "blocks" }>, bloques: Block[]): Block[] {
-  const referidos = (campo.blockReferences ?? []).flatMap((referencia) =>
-    typeof referencia === "string" ? bloques.filter((bloque) => bloque.slug === referencia) : [referencia],
-  );
+  const referidos = (campo.blockReferences ?? []).map((referencia) => {
+    if (typeof referencia !== "string") return referencia;
+    const bloque = bloques.find((candidato) => candidato.slug === referencia);
+    // Saltear un bloque que no se encuentra dejaría a la guardia de archivos sin ver sus campos y
+    // un archivo en uso se podría borrar: un error de configuración tiene que ser ruidoso.
+    if (!bloque) throw new Error(`El campo "${campo.name}" nombra el bloque "${referencia}", que no está en la configuración.`);
+    return bloque;
+  });
   return [...campo.blocks, ...referidos];
 }
 

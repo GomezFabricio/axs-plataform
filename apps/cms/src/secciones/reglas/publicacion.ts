@@ -238,12 +238,6 @@ export function incumplimientosDePublicacion(datos: Record<string, unknown>, mol
 
 // ─── REGLA TRANSITORIA: SE QUITA EN LA TAREA 13 ─────────────────────────────────────────────────────
 
-/**
- * El cliente cuyo sitio todavía lee el contrato de hoy: `/api/sitios/sabrina` es una ruta de un solo sitio
- * (DP24). Se quita en la tarea 13, junto con `incumplimientosDelSitioViejo`.
- */
-export const SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO = "sabrina";
-
 const MOTIVO_DEL_SITIO_VIEJO = "ocultar, quitar o reordenar secciones llega con el sitio nuevo.";
 
 /**
@@ -255,7 +249,7 @@ const MOTIVO_DEL_SITIO_VIEJO = "ocultar, quitar o reordenar secciones llega con 
  * ocultos y sin reels: es lo que produce la copia (DP23) y la página los dibuja como nada.
  *
  * Los borradores quedan libres: esta regla corre solo al publicar. Quien la aplica decide a qué sitio (el del
- * cliente `SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO`); acá solo se juzga el documento. Cada incumplimiento
+ * cliente `SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO` de `contrato/adaptadorViejo.ts`); acá solo se juzga el documento. Cada incumplimiento
  * se nombra donde el panel lo muestra mejor: una oculta en su casilla de visible, una quitada en la lista y una
  * fuera de lugar en su fila.
  */

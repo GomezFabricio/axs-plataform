@@ -67,20 +67,41 @@ function reglaDelMolde(datos: Record<string, unknown>): Incumplimiento[] {
   return incumplimientos;
 }
 
+/** Una acción es el grupo con un `tipo` y una dirección marcada como enlace (`campoAccion` de `bloques/comunes.ts`). */
+function esAccionDeEnlace(campo: Extract<Field, { type: "group" }>, valor: unknown): valor is Record<string, unknown> {
+  if (!esRegistro(valor) || valor["tipo"] !== "enlace") return false;
+  const tieneTipo = campo.fields.some((hijo) => hijo.type === "select" && "name" in hijo && hijo.name === "tipo");
+  const tieneDireccion = campo.fields.some(
+    (hijo) => hijo.type === "text" && "name" in hijo && hijo.name === "url" && hijo.custom?.["esEnlace"] === true,
+  );
+  return tieneTipo && tieneDireccion;
+}
+
+function hayTexto(valor: unknown): boolean {
+  return typeof valor === "string" && valor !== "";
+}
+
 /** Los valores que ofrece un `select`, con o sin etiqueta. */
 function valoresDe(opciones: ReadonlyArray<string | { value: string }>): string[] {
   return opciones.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
 }
 
 /**
- * Reglas 7, 8 y 9, campo por campo. La regla 7 mira todo `select`, no solo los de íconos: Payload no
+ * Reglas 7, 8 y 9, campo por campo (la 8 también pide la dirección de una acción de enlace). La regla 7 mira todo `select`, no solo los de íconos: Payload no
  * valida un borrador y cada `select` es un tipo enumerado de la base, así que un valor que no es una
  * opción llega a Postgres y la respuesta es un 500. Los de íconos conservan su mensaje.
  */
 function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloques: Block[]): Incumplimiento[] {
   const incumplimientos: Incumplimiento[] = [];
-  for (const { ruta, campo, valor } of recorrerCampos(campos, bloques, datos)) {
-    if (campo.type === "select") {
+  for (const { ruta, campo, valor } of recorrerCampos(campos, bloques, datos, { contenedores: true })) {
+    if (campo.type === "group") {
+      // Una acción de tipo enlace sin dirección dibujaría un botón roto: la dirección vacía se rechaza
+      // aquí, y no solo cuando hay una dirección mal escrita, porque un borrador no pasa por la validación
+      // de Payload.
+      if (esAccionDeEnlace(campo, valor) && !hayTexto(valor["url"])) {
+        incumplimientos.push({ ruta: `${ruta}.url`, mensaje: MENSAJE_ENLACE_INVALIDO });
+      }
+    } else if (campo.type === "select") {
       if (estaElegido(valor) && !valoresDe(campo.options).includes(valor as string)) {
         const mensaje = campo.enumName === ENUM_DE_ICONO ? "Ese ícono no está en la lista." : "Esa opción no está disponible.";
         incumplimientos.push({ ruta, mensaje });

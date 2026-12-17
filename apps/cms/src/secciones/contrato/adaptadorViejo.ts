@@ -2,6 +2,13 @@ import type { ContenidoDeSitio, Medio, SeccionDe, SitioSabrina, TipoDeSeccion } 
 import { PALETAS } from "@axs/secciones/paletas";
 
 /**
+ * El cliente cuyo sitio sirve el contrato de hoy: `/api/sitios/sabrina` es una ruta de un solo sitio (DP24). Un
+ * slug, no un texto visible. Lo usan la ruta y la regla transitoria de publicación (D78), así no hay dos
+ * copias que puedan diferir. Se va con el contrato viejo (tarea 13 y 19).
+ */
+export const SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO = "sabrina";
+
+/**
  * Las rutas del contrato viejo que el modelo nuevo no guarda (D36): el Instagram y el TikTok de la
  * configuración, que el sitio no muestra. El acento y el acento suave sí salen, de la paleta. Un test
  * exige que esta lista sea exactamente lo que la salida armada desde el global tiene y el adaptador no.

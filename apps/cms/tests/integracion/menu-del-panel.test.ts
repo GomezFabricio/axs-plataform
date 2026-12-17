@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Payload } from "payload";
 import { createLocalReq } from "payload";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { datosDelMenu, type DatosDelMenu } from "@/panel/datos/menu";
 import { ICONO_DE_LA_PESTANA } from "@/panel/iconoDeLaPestana";
 import { CLAVE_DE_PREFERENCIA_DEL_MENU } from "@/panel/preferencias";
@@ -104,6 +104,34 @@ describe("el menú de una persona de la clienta", () => {
 
     expect(etiquetas(datos)).not.toContain("Mi sitio");
     expect(datos.items.map((item) => item.id)).not.toContain("sitio");
+  });
+
+  describe("la lectura del sitio para el ítem", () => {
+    /** Las lecturas de la colección `sitios` que hace `datosDelMenu` mientras corre `accion`. */
+    async function lecturasDeSitios(usuario: UsuarioDeTest): Promise<Array<Record<string, unknown>>> {
+      const req = await peticionDe(usuario);
+      const espia = vi.spyOn(req.payload, "find");
+      try {
+        await datosDelMenu(req);
+        return espia.mock.calls.map(([argumentos]) => argumentos as unknown as Record<string, unknown>).filter((argumentos) => argumentos["collection"] === "sitios");
+      } finally {
+        espia.mockRestore();
+      }
+    }
+
+    it("quien no tiene sitio.ver no lee el sitio, y el menú no tiene el ítem", async () => {
+      const sinVerElSitio = await crearPersona({ tipo: "clienta", clientas: [sabrina], perfiles: [await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] })] });
+
+      expect(await lecturasDeSitios(sinVerElSitio)).toEqual([]);
+      expect((await datosDe(sinVerElSitio)).items.map((item) => item.id)).not.toContain("sitio");
+    });
+
+    it("quien lo ve lo lee una vez y solo pide el id: el menú no necesita el contenido", async () => {
+      const lecturas = await lecturasDeSitios(duena);
+
+      expect(lecturas).toHaveLength(1);
+      expect(lecturas[0]).toMatchObject({ select: { id: true } });
+    });
   });
 
   it("la Editora no ve Mi equipo, y el buscador no le ofrece restablecer", async () => {

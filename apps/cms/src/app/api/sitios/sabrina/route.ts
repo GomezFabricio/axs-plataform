@@ -3,11 +3,8 @@ import configPromise from "@payload-config";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { consultarRateLimit } from "@/lib/rateLimit";
-import { armarContratoViejo } from "@/secciones/contrato/adaptadorViejo";
+import { armarContratoViejo, SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO } from "@/secciones/contrato/adaptadorViejo";
 import { leerContenidoPublicado } from "@/secciones/contrato/contenidoPublicado";
-
-/** El cliente dueño de este sitio: la ruta es de un solo sitio. Un slug, no un texto visible (DP24). */
-const SLUG_DEL_SITIO = "sabrina";
 
 /**
  * GET /api/sitios/sabrina
@@ -47,7 +44,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   try {
     const payload = await getPayload({ config: configPromise });
 
-    const lectura = await leerContenidoPublicado(payload, SLUG_DEL_SITIO);
+    const lectura = await leerContenidoPublicado(payload, SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO);
     if (lectura.estado === "noEncontrado") {
       return NextResponse.json({ error: "Sitio no encontrado" }, { status: 404, headers: rateLimitHeaders });
     }

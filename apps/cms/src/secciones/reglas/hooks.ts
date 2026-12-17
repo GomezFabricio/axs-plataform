@@ -5,7 +5,8 @@ import { BLOQUES } from "../bloques";
 import { efectoDeLaOperacion } from "../publicacion";
 import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./cadaGuardado";
 import { incumplimientosDeForma } from "./forma";
-import { incumplimientosDelSitioViejo, incumplimientosDePublicacion, SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO } from "./publicacion";
+import { SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO } from "../contrato/adaptadorViejo";
+import { incumplimientosDelSitioViejo, incumplimientosDePublicacion } from "./publicacion";
 import { recorrerCampos } from "./recorrer";
 
 /**

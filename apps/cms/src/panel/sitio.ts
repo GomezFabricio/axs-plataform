@@ -1,9 +1,9 @@
 import { Forbidden } from "payload";
 import type { Payload, PayloadRequest } from "payload";
 import { ETIQUETAS_DE_TIPO, type TipoDeSeccion } from "@axs/cms-client";
-import type { Sitio } from "../payload-types";
+import type { Sitio, SitiosSelect } from "../payload-types";
 import { BLOQUES } from "../secciones/bloques";
-import { rutasDeArchivo, rutasQueUsan, type Biblioteca } from "../secciones/archivosEnUso";
+import { rutasDeArchivo, rutasQueUsanDe, type Biblioteca } from "../secciones/archivosEnUso";
 import { rutaDelPanel } from "./rutas";
 import { TEXTOS_DEL_PANEL } from "./textos";
 
@@ -59,7 +59,9 @@ export interface SitioDelPanel {
  * error `Forbidden`: el panel lo trata como "no hay sitio", no como una falla. Cualquier otro error se
  * propaga. Se busca por la clienta y no por el id: un cliente tiene un solo sitio.
  */
-async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean): Promise<Sitio | null> {
+async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean): Promise<Sitio | null>;
+async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean, soloElId: true): Promise<Pick<Sitio, "id"> | null>;
+async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean, soloElId = false): Promise<Pick<Sitio, "id"> | null> {
   try {
     const { docs } = await req.payload.find({
       collection: "sitios",
@@ -69,6 +71,8 @@ async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolea
       limit: 1,
       pagination: false,
       overrideAccess: false,
+      // El `id` va siempre en la respuesta; el tipo de `select` de Payload no lo nombra, pero la API lo acepta.
+      ...(soloElId ? { select: { id: true } as unknown as SitiosSelect } : {}),
       req,
     });
     return docs[0] ?? null;
@@ -86,6 +90,14 @@ async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolea
 export async function sitioDeLaClienta(req: PayloadRequest, idClienta: number): Promise<SitioDelPanel | null> {
   const sitio = await buscarSitio(req, idClienta, true);
   return sitio === null ? null : { id: sitio.id, actualizado: sitio.updatedAt ?? null, contenido: sitio };
+}
+
+/**
+ * El id del documento de `sitios` de la clienta, para el ítem del menú: lee solo el id, no el contenido del
+ * sitio. Con el acceso de quien mira, como `sitioDeLaClienta`.
+ */
+export async function idDelSitioDeLaClienta(req: PayloadRequest, idClienta: number): Promise<number | null> {
+  return (await buscarSitio(req, idClienta, true, true))?.id ?? null;
 }
 
 /** El editor del sitio en el panel: el documento de `sitios`, bajo la ruta del panel. */
@@ -123,11 +135,21 @@ export async function usosEnElSitio(req: PayloadRequest, idClienta: number | nul
   const sitios = [publicado, borrador].filter((sitio) => sitio !== null);
   if (sitios.length === 0) return SIN_USOS;
   const campos = req.payload.collections["sitios"].config.fields;
+  // Las rutas de cada biblioteca, con las secciones antes que los ajustes, se ordenan la primera vez que se
+  // pregunta por ella y no una vez por archivo: la lista de archivos de la biblioteca pregunta por cada uno.
+  const ordenadas = new Map<Biblioteca, string[]>();
+  const rutasDe = (biblioteca: Biblioteca): string[] => {
+    let rutas = ordenadas.get(biblioteca);
+    if (rutas === undefined) {
+      const todas = rutasDeArchivo(campos, BLOQUES, biblioteca);
+      rutas = [...todas.filter((ruta) => SECCION_DE_LA_RUTA.test(ruta)), ...todas.filter((ruta) => !SECCION_DE_LA_RUTA.test(ruta))];
+      ordenadas.set(biblioteca, rutas);
+    }
+    return rutas;
+  };
   return (biblioteca, idArchivo) => {
-    const usadas = new Set(sitios.flatMap((sitio) => rutasQueUsan(sitio, campos, BLOQUES, biblioteca, idArchivo)));
-    const enOrden = rutasDeArchivo(campos, BLOQUES, biblioteca).filter((ruta) => usadas.has(ruta));
-    const rutas = [...enOrden.filter((ruta) => SECCION_DE_LA_RUTA.test(ruta)), ...enOrden.filter((ruta) => !SECCION_DE_LA_RUTA.test(ruta))];
-    return [...new Set(rutas.map(etiquetaDelUso))];
+    const usadas = new Set(sitios.flatMap((sitio) => rutasQueUsanDe(sitio, rutasDe(biblioteca), idArchivo)));
+    return [...new Set(rutasDe(biblioteca).filter((ruta) => usadas.has(ruta)).map(etiquetaDelUso))];
   };
 }
 
