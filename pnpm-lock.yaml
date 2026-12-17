@@ -34,6 +34,9 @@ importers:
       '@axs/cms-client':
         specifier: workspace:*
         version: link:../../packages/cms-client
+      '@axs/secciones':
+        specifier: workspace:*
+        version: link:../../packages/secciones
       '@payloadcms/db-postgres':
         specifier: 3.93.0
         version: 3.93.0(payload@3.93.0(graphql@16.14.2)(typescript@6.0.3))

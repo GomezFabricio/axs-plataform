@@ -1567,7 +1567,7 @@ Paso 2 de la mudanza. Un script de `payload run`, no una migración (D34).
   `DATABASE_URI=... PAYLOAD_SECRET=... MEDIA_DIR=<tmp> pnpm --filter @axs/cms sitios:copiar`.
   No lo importa ningún archivo de `src/app` ni `payload.config.ts`.
 
-- [ ] **Step 1: Tests, en rojo**, en `mudanza-de-contenido.test.ts` (sigue el D23: base hasta el
+- [x] **Step 1: Tests, en rojo**, en `mudanza-de-contenido.test.ts` (sigue el D23: base hasta el
   paso 1, global cargado, copia, comparación). Un `describe` nuevo que carga el global con
   `seedSabrina` y corre la copia:
   - `copiar el global de Sabrina crea su sitio publicado` y `el endpoint nuevo devuelve el contenido
@@ -1585,21 +1585,21 @@ Paso 2 de la mudanza. Un script de `payload run`, no una migración (D34).
   - Foco 3: `un global sin reels copia la sección oculta y la página sigue sin dibujarla`, `un reel
     sin enlace copia la acción vacía`, `un reel sin descripción copia el texto vacío`, `un pilar sin
     nota copia la nota vacía`, cada uno con el endpoint nuevo cumpliendo el contrato.
-- [ ] **Step 2: Tests unitarios, en rojo** (`datosDesdeElGlobal.test.ts`): `paletaDelAcento` con
+- [x] **Step 2: Tests unitarios, en rojo** (`datosDesdeElGlobal.test.ts`): `paletaDelAcento` con
   y sin coincidencia y sin mayúsculas; `cada campo del global tiene su lugar en los datos del sitio
   o está entre los descartados` (recorre los campos de `SitioSabrina` y exige que cada hoja la lea
   `datosDelSitioDesdeElGlobal` o figure en `["config.acento", "config.acentoSuave",
   "config.instagram", "config.tiktok"]`: los dos primeros los reemplaza la paleta, los otros dos no
   se muestran, D36).
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar** la función, el punto de entrada y el script. Quien implementa
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar** la función, el punto de entrada y el script. Quien implementa
   comprueba en las fuentes de Payload 3.93.0 cómo `payload run` pasa los argumentos y si `payload
   run` resuelve `@axs/secciones/paletas` como resuelve `@axs/cms-client/fixtures` en la carga
   inicial.
-- [ ] **Step 5: Verde y suite completa.**
-- [ ] **Step 6: Validar rompiendo:** que escriba algo antes de detenerse, que compare con
+- [x] **Step 5: Verde y suite completa.**
+- [x] **Step 6: Validar rompiendo:** que escriba algo antes de detenerse, que compare con
   mayúsculas, que copie dos veces, que deje visibles los reels vacíos, cada mapeo de DP4.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): comando sitios:copiar que pasa el contenido de Sabrina a la colección de sitios`
 
 ---

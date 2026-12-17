@@ -1127,3 +1127,68 @@ Precisa D70, tras la revisión de la tarea 8.
 - **La «sombra» de D70 queda reducida a la lectura previa de `anotarEfecto`:** sigue leyendo la fila y las versiones antes del acceso (viene de la tarea 7), lo que deja solo una diferencia de tiempo de respuesta, sin ningún mensaje que dependa del estado. Ya no es cierto que alguien de otro cliente con `sitio.editar` pueda distinguir si un sitio ajeno está publicado.
 - **Lo que se mantiene:** `rechazarDespublicarSinPedirlo` corre después del acceso (D70). El mensaje `Hace falta el permiso "sitio.publicar"` sigue siendo el de la API local con `overrideAccess: true`, que ya tenía pasado el acceso o lo salteó a propósito.
 - **Queda de Payload, sin arreglo en este cambio:** restaurar un id de versión que no existe responde 404 antes del acceso, así que cualquiera puede saber si un id de versión existe (no su estado ni su contenido).
+
+## D73: Lo que la tarea 10 resolvió al copiar el global a `sitios` (2026-12-17)
+
+- **DP4, DP5, DP13, DP23, DP25, D34, D36 y D48 se ejecutaron como estaban.** La copia es un script (`pnpm --filter @axs/cms
+  sitios:copiar`, `payload run src/scripts/copiar.ts`) y la función `copiarSitioDeSabrina` hace, en el orden del plan: el
+  cliente `sabrina`, el sitio que ya tuviera (`yaExistia`, sin escribir), el global con `depth: 0`, el acento contra las
+  paletas del molde y la creación publicada como actor de sistema. Pasan a `pie.enlaces` las redes (`etiqueta` a `texto`),
+  a `lugar` la variante de cada pilar, a una acción `enlace` el enlace de cada reel (sin enlace, sin acción), y la sección
+  de reels queda oculta si no hay ninguno. Los textos que escribía el sitio (DP13) viven en
+  `TEXTOS_QUE_HOY_ESCRIBE_EL_SITIO`; un test los ata al contenido de referencia, que los copió del sitio, y otro comprueba que
+  llegan al endpoint nuevo.
+- **Un texto del global más largo que su máximo detiene la copia: no se acorta, no se afloja ningún hook y se informa
+  qué campo y cuánto mide (lo que dejaron pendiente D67 y D69).** El actor de sistema no tiene excepciones en las reglas de
+  datos, así que el `ValidationError` del guardado se vuelve la lista de motivos, una línea por campo, con la ruta, la
+  etiqueta de la sección y, cuando el mensaje habla de caracteres, el largo real del texto: `secciones.10.items.0.pregunta
+  («Preguntas frecuentes»): Este texto admite hasta 90 caracteres. El texto del global tiene 91 caracteres.` Se eligió
+  detener y no acortar porque cortar un texto de una persona es perder contenido sin que lo sepa, que es el riesgo 2 del
+  diseño; quien corre la copia acorta el texto en el panel (el global sigue siendo la fuente hasta la tarea 19) y vuelve a
+  correrla, o decide subir el máximo con una tarea aparte (D69 dice cómo se sube sin romper nada). Todos los incumplimientos
+  viajan juntos, así que se corrige todo de una vez. Un test con un texto de 91 caracteres, otro con dos incumplimientos a la
+  vez (un ícono fuera de la lista y un texto largo) y uno con un enlace que no es `https://` fijan el formato.
+- **Lo vacío se omite, no se manda como `null` ni `""`.** Un grupo en `null` da un 400 (D69) y un obligatorio sin valor
+  lo rechaza Payload con la ruta del campo, que es lo que tiene que leer quien corre la copia. Un global casi vacío no rompe
+  la función pura: da un documento al que le falta todo y el guardado dice qué. Los textos vacíos opcionales (`nota`,
+  `descripcion` de un reel, `titulo` y `copete` de los reels) no viajan y el endpoint nuevo los entrega como texto vacío o
+  `null`, igual que hoy. Las fechas no se mandan (la bandera queda sin crear) y los archivos van como el id entero que ya
+  guarda el global (D69); si Payload trae un archivo poblado se toma su `id`.
+- **El cliente `sabrina` es lo primero que se busca y, si no está, la copia se detiene** (`No hay un cliente con el slug
+  «sabrina»...`): el plan no decía qué hacer sin cliente y crear uno no es cosa de este comando. No escribe nada.
+- **El resultado `yaExistia` mira cualquier sitio del cliente, publicado o borrador.** Un cliente solo puede tener uno
+  (`unique`), así que sería un error de la base crear otro; volver a correr nunca reescribe lo que ya se editó en el panel.
+- **`_status: "published"` se pone al crear, no en `datosDelSitioDesdeElGlobal`:** la función pura da el contenido y quien
+  la usa decide cómo guardarlo (la tarea 11 la usa para la carga inicial).
+- **La prueba más fuerte es una inversa escrita aparte** (`aLaFormaVieja`, en `mudanza-de-contenido.test.ts`): arma, desde lo que
+  sirve `/api/sitios/<slug>/contenido`, lo que sirve la ruta vieja hoy, y compara con lo que la ruta vieja respondió antes de
+  copiar, campo por campo, con las fotos incluidas (la copia reusa los mismos archivos, así que la dirección, el ancho y el
+  alto coinciden). Lo único que no vuelve es lo descartado (D36): el acento y el acento suave, que los reemplaza la paleta, y
+  Instagram y TikTok de la configuración, que el sitio no muestra. El test unitario `cada campo del global tiene su lugar...`
+  lo ata campo por campo: cambia cada hoja del global, una por una, y exige que el documento cambie, salvo esas cuatro, que
+  exige que no cambien.
+- **Cómo se probó la copia contra datos reales.** `axs_cms` es una base vieja: no tiene `videos`, `perfiles` ni `sitios`, y
+  Payload con `push` le pregunta primero por los cambios de las tareas anteriores («enum_usuarios_tipo created or renamed»). Por
+  eso la copia no se probó sobre ella con `push` sino sobre una base `axs_verif_*` sacada con `pg_dump` (lectura) de `axs_cms`,
+  llevada a las migraciones de hoy con `payload migrate` y con los datos reales del global, el cliente y las fotos copiados
+  encima, sin tocar `axs_cms`. En ella: copió (exit 0), volvió a correr y no hizo nada, y un servidor de Next sobre esa base respondió
+  `/api/sitios/sabrina` y `/api/sitios/sabrina/contenido` iguales campo por campo (con la inversa de arriba). Dos hallazgos
+  que sirven a quien corre los pasos de Fabricio: el global de `axs_cms` **no tiene reels** (la copia deja la sección oculta y el endpoint
+  no la dibuja, como hoy) y el cliente **no tiene dominio** (el `urlDelSitio` del contenido nuevo sale `null` hasta el paso 4, que
+  lo carga). Con un acento cambiado o un texto de 100 caracteres, el comando salió con 1 y "No se copió nada.", y las tablas
+  de `sitios` quedaron vacías. Sin `NODE_ENV=production` sobre una base de migraciones, el comando se niega antes de arrancar
+  Payload (la misma guarda de `permisos:adoptar`).
+- **`payload run` resuelve `@axs/secciones/paletas` igual que `@axs/cms-client/fixtures`:** la copia corrió con el CMS como
+  corre en producción, sin pasos extra. `payload run` no le pasa argumentos a este comando (no tiene ninguno), así que no
+  hace falta el `--` de `permisos:adoptar`.
+- **El lockfile se editó a mano en tres líneas** (el enlace `@axs/secciones` de `apps/cms`): `pnpm install` sin congelar
+  reescribía además líneas de `eslint-import-resolver-typescript` que no son de este cambio. Con las tres líneas, `pnpm install
+  --frozen-lockfile` pasa y `pnpm audit` no suma avisos (los 3 moderados de siempre, ya aceptados).
+- **Dos ayudantes de los tests sacan del paso la validación de Payload sobre el global** (`payload.db.updateGlobal`): para armar
+  un global que Payload no dejaría guardar (una portada sin escenas, un enlace que no es `https://`) y probar que la copia lo
+  detiene. Los demás cambios del global van con `payload.updateGlobal` como el actor de sistema, que es lo que pide el filtro de
+  las fotos (ver `seed/sabrina.ts`). Cada test repone el global y quita el sitio al terminar, y el último comprueba que el
+  global quedó como se cargó.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que dejaron pendiente las revisiones de las tareas 6 y 7, o lo
+que la base real mostró. Delegadas, a revisar por Fabricio.
