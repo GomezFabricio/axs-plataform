@@ -1,10 +1,12 @@
-import type { SeccionComoTrabajo } from "@axs/cms-client";
+import { anclaDe, type SeccionDeComoTrabajo } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "./Reveal";
 
-export function ComoTrabajo({ comoTrabajo }: { comoTrabajo: SeccionComoTrabajo }) {
-  const ultimo = comoTrabajo.pasos.length - 1;
+export function ComoTrabajo({ seccion }: PropiedadesDeSeccion<SeccionDeComoTrabajo>) {
+  const ultimo = seccion.pasos.length - 1;
   return (
     <section
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
@@ -24,12 +26,12 @@ export function ComoTrabajo({ comoTrabajo }: { comoTrabajo: SeccionComoTrabajo }
               color: "var(--texto)",
             }}
           >
-            {comoTrabajo.titulo}
+            {seccion.titulo}
           </h2>
         </Reveal>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
-          {comoTrabajo.pasos.map((paso, i) => (
+          {seccion.pasos.map((paso, i) => (
             <Reveal
               key={i}
               style={{

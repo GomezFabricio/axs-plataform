@@ -1,6 +1,9 @@
+import type { Ajustes } from "@axs/cms-client";
+import { atributosDeAccion, iconoDeAccion } from "@/lib/enlaces";
 import { Icono } from "./Icono";
 
-export function Header({ nombre, waLink }: { nombre: string; waLink: string }) {
+export function Header({ ajustes }: { ajustes: Ajustes }) {
+  const { nombre, cabecera } = ajustes;
   return (
     <header
       style={{
@@ -30,9 +33,7 @@ export function Header({ nombre, waLink }: { nombre: string; waLink: string }) {
         {nombre}
       </a>
       <a
-        href={waLink}
-        target="_blank"
-        rel="noopener"
+        {...atributosDeAccion(cabecera.boton.accion, ajustes)}
         style={{
           display: "inline-flex",
           alignItems: "center",
@@ -47,8 +48,8 @@ export function Header({ nombre, waLink }: { nombre: string; waLink: string }) {
           boxShadow: "var(--sombra-acento)",
         }}
       >
-        <Icono nombre="whatsapp-logo" size={18} color="var(--texto-sobre-acento)" />
-        <span>Charlemos</span>
+        <Icono nombre={iconoDeAccion(cabecera.boton.accion)} size={18} color="var(--texto-sobre-acento)" />
+        <span>{cabecera.boton.texto}</span>
       </a>
     </header>
   );

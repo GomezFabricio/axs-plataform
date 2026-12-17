@@ -1,7 +1,8 @@
-import type { SeccionRedes } from "@axs/cms-client";
+import type { Ajustes } from "@axs/cms-client";
 import { Icono } from "./Icono";
 
-export function Footer({ redes }: { redes: SeccionRedes }) {
+export function Footer({ ajustes }: { ajustes: Ajustes }) {
+  const { pie, datosDeContacto } = ajustes;
   return (
     <footer
       style={{
@@ -24,15 +25,15 @@ export function Footer({ redes }: { redes: SeccionRedes }) {
       >
         <div>
           <div className="serif" style={{ fontWeight: 500, fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.05, color: "var(--pie-titulo)", marginBottom: 14 }}>
-            {redes.nombre}
+            {pie.nombre}
           </div>
-          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "var(--pie-texto)", maxWidth: 340 }}>{redes.descripcion}</p>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "var(--pie-texto)", maxWidth: 340 }}>{pie.descripcion}</p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 14 }}>
-          {redes.redes.map((red, i) => (
+          {pie.enlaces.map((enlace, i) => (
             <a
               key={i}
-              href={red.url}
+              href={enlace.url}
               target="_blank"
               rel="noopener"
               style={{
@@ -47,8 +48,8 @@ export function Footer({ redes }: { redes: SeccionRedes }) {
                 fontSize: 14.5,
               }}
             >
-              <Icono nombre={red.icono} size={20} color="var(--acento-suave)" />
-              {red.etiqueta}
+              <Icono nombre={enlace.icono} size={20} color="var(--acento-suave)" />
+              {enlace.texto}
             </a>
           ))}
         </div>
@@ -67,8 +68,8 @@ export function Footer({ redes }: { redes: SeccionRedes }) {
           color: "var(--pie-texto-tenue)",
         }}
       >
-        <span>{redes.ubicacion}</span>
-        <span>{redes.nota}</span>
+        <span>{datosDeContacto.ubicacion}</span>
+        <span>{pie.nota}</span>
       </div>
     </footer>
   );

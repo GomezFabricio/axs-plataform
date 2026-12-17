@@ -1,13 +1,15 @@
-import type { SeccionTestimonios, Testimonio } from "@axs/cms-client";
+import { anclaDe, type SeccionDeTestimonios, type Testimonio } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "./Reveal";
 import { Icono } from "./Icono";
 
-export function Testimonios({ testimonios }: { testimonios: SeccionTestimonios }) {
-  const destacado = testimonios.testimonios.find((t) => t.destacado);
-  const resto = testimonios.testimonios.filter((t) => !t.destacado);
+export function Testimonios({ seccion }: PropiedadesDeSeccion<SeccionDeTestimonios>) {
+  const destacado = seccion.testimonios.find((t) => t.destacado);
+  const resto = seccion.testimonios.filter((t) => !t.destacado);
 
   return (
     <section
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
@@ -27,7 +29,7 @@ export function Testimonios({ testimonios }: { testimonios: SeccionTestimonios }
               color: "var(--texto)",
             }}
           >
-            {testimonios.titulo}
+            {seccion.titulo}
           </h2>
         </Reveal>
 

@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { SeccionContacto } from "@axs/cms-client";
+import { anclaDe, type SeccionDeContacto } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
+import { atributosDeAccion } from "@/lib/enlaces";
+import { enlaceDelFormulario } from "@/lib/formulario";
 import { Icono } from "./Icono";
 
 const ESTILO_INPUT = {
@@ -24,19 +27,24 @@ const ESTILO_LABEL = {
   marginBottom: 8,
 } as const;
 
-export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLink: string }) {
+export function Contacto({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeContacto>) {
   const [enviado, setEnviado] = useState(false);
+  const { formulario, confirmacion } = seccion;
 
-  // v1: el envio confirma en pantalla. La integracion real (email/WhatsApp/CRM)
-  // se cablea cuando el CMS exponga el endpoint de contacto.
+  // El formulario no envía nada a un servidor: abre el WhatsApp del sitio con lo que se escribió (DP5) y
+  // confirma en pantalla. El envío real (correo, CRM) queda fuera de este cambio.
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const datos = new FormData(e.currentTarget);
+    const texto = (nombre: string) => String(datos.get(nombre) ?? "");
+    const enlace = enlaceDelFormulario({ nombre: texto("nombre"), contacto: texto("contacto"), mensaje: texto("mensaje") }, ajustes);
+    window.open(enlace.href, "_blank", "noopener");
     setEnviado(true);
   }
 
   return (
     <section
-      id="contacto"
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
@@ -55,7 +63,7 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
             color: "var(--texto)",
           }}
         >
-          {contacto.titulo}
+          {seccion.titulo}
         </h2>
         <p
           style={{
@@ -66,7 +74,7 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
             maxWidth: 520,
           }}
         >
-          {contacto.descripcion}
+          {seccion.descripcion}
         </p>
 
         {enviado ? (
@@ -80,12 +88,15 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
           >
             <Icono nombre="heart-straight" size={44} />
             <p className="serif" style={{ fontSize: "clamp(24px,3vw,34px)", color: "var(--texto)", margin: "18px 0 8px" }}>
-              Gracias, te leo pronto
+              {confirmacion.titulo}
             </p>
             <p style={{ margin: 0, fontSize: 15, color: "var(--texto-secundario)" }}>
-              Te respondo en cuanto pueda. Si es urgente,{" "}
-              <a href={waLink} target="_blank" rel="noopener" style={{ color: "var(--acento-texto)", fontWeight: 600 }}>
-                escribime directo por WhatsApp
+              {confirmacion.texto}{" "}
+              <a
+                {...atributosDeAccion({ tipo: "whatsapp", mensaje: null }, ajustes)}
+                style={{ color: "var(--acento-texto)", fontWeight: 600 }}
+              >
+                {confirmacion.textoDelEnlace}
               </a>
               .
             </p>
@@ -110,16 +121,16 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
               }}
             >
               <label style={{ display: "block" }}>
-                <span style={ESTILO_LABEL}>Tu nombre</span>
+                <span style={ESTILO_LABEL}>{formulario.etiquetaNombre}</span>
                 <input type="text" name="nombre" required style={ESTILO_INPUT} />
               </label>
               <label style={{ display: "block" }}>
-                <span style={ESTILO_LABEL}>WhatsApp o email</span>
+                <span style={ESTILO_LABEL}>{formulario.etiquetaContacto}</span>
                 <input type="text" name="contacto" required style={ESTILO_INPUT} />
               </label>
             </div>
             <label style={{ display: "block", marginBottom: 24 }}>
-              <span style={ESTILO_LABEL}>Contame un poco</span>
+              <span style={ESTILO_LABEL}>{formulario.etiquetaMensaje}</span>
               <textarea name="mensaje" rows={4} style={{ ...ESTILO_INPUT, resize: "vertical" }} />
             </label>
             <button
@@ -141,7 +152,7 @@ export function Contacto({ contacto, waLink }: { contacto: SeccionContacto; waLi
                 boxShadow: "var(--sombra-acento)",
               }}
             >
-              Enviar mensaje
+              {formulario.textoDelBoton}
               <Icono nombre="arrow-right" size={18} color="var(--texto-sobre-acento)" />
             </button>
           </form>

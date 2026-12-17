@@ -1,4 +1,5 @@
-import type { Pilar, SeccionPilares } from "@axs/cms-client";
+import { anclaDe, type PilarDeSabrina, type SeccionDeSabrinaPilares } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "./Reveal";
 import { Icono } from "./Icono";
 
@@ -8,14 +9,14 @@ const ESTILO_CARD = {
   boxShadow: "var(--sombra-card)",
 } as const;
 
-export function Pilares({ pilares }: { pilares: SeccionPilares }) {
-  const grande = pilares.pilares.find((p) => p.variante === "grande");
-  const compactos = pilares.pilares.filter((p) => p.variante === "compacto");
-  const banda = pilares.pilares.find((p) => p.variante === "banda");
+export function Pilares({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaPilares>) {
+  const grande = seccion.pilares.find((p) => p.lugar === "grande");
+  const compactos = seccion.pilares.filter((p) => p.lugar === "compacto");
+  const banda = seccion.pilares.find((p) => p.lugar === "banda");
 
   return (
     <section
-      id="pilares"
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
@@ -35,10 +36,10 @@ export function Pilares({ pilares }: { pilares: SeccionPilares }) {
               color: "var(--texto)",
             }}
           >
-            {pilares.titulo}
+            {seccion.titulo}
           </h2>
           <p style={{ margin: 0, fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--texto-tenue)" }}>
-            {pilares.copete}
+            {seccion.copete}
           </p>
         </Reveal>
 
@@ -60,7 +61,7 @@ export function Pilares({ pilares }: { pilares: SeccionPilares }) {
   );
 }
 
-function PilarGrande({ pilar }: { pilar: Pilar }) {
+function PilarGrande({ pilar }: { pilar: PilarDeSabrina }) {
   return (
     <Reveal
       style={{
@@ -95,7 +96,7 @@ function PilarGrande({ pilar }: { pilar: Pilar }) {
   );
 }
 
-function PilarCompacto({ pilar }: { pilar: Pilar }) {
+function PilarCompacto({ pilar }: { pilar: PilarDeSabrina }) {
   return (
     <Reveal style={{ ...ESTILO_CARD, padding: "clamp(24px,2.6vw,32px)", flex: 1 }}>
       <Icono nombre={pilar.icono} size={30} />
@@ -110,7 +111,7 @@ function PilarCompacto({ pilar }: { pilar: Pilar }) {
   );
 }
 
-function PilarBanda({ pilar }: { pilar: Pilar }) {
+function PilarBanda({ pilar }: { pilar: PilarDeSabrina }) {
   return (
     <Reveal
       style={{

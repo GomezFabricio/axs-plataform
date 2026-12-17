@@ -1,12 +1,12 @@
+import type { Ajustes } from "@axs/cms-client";
+import { atributosDeAccion } from "@/lib/enlaces";
 import { Icono } from "./Icono";
 
 // La sección de reels le reserva lugar a este botón en app/globals.css (las reglas `.reels-*`): si cambia su posición o su ancho, hay que actualizar esa reserva.
-export function WhatsappFlotante({ waLink }: { waLink: string }) {
+export function WhatsappFlotante({ ajustes }: { ajustes: Ajustes }) {
   return (
     <a
-      href={waLink}
-      target="_blank"
-      rel="noopener"
+      {...atributosDeAccion(ajustes.botonFlotante.accion, ajustes)}
       aria-label="Escribir por WhatsApp"
       style={{
         position: "fixed",

@@ -1,8 +1,11 @@
 import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Mulish } from "next/font/google";
-import { PALETA_SABRINA_ROSA, variablesDePaleta } from "@axs/secciones/paletas";
+import { obtenerSitio } from "@axs/cms-client";
+import { variablesDePaleta } from "@axs/secciones/paletas";
 import { LenisProvider } from "@/components/LenisProvider";
+import { metadatosDe, paletaDe, viewportDe } from "@/lib/metadatos";
+import { SLUG_DEL_SITIO } from "@/lib/sitio";
 import "./globals.css";
 
 // Serif editorial especifico (no Fraunces ni Instrument Serif, regla anti-IA).
@@ -22,56 +25,21 @@ const sans = Mulish({
   display: "swap",
 });
 
-const URL_SITIO = "https://sabrinabaez.com.ar";
+// Lo que el sitio dice de sí mismo (título, descripciones, dirección, color de la barra) sale de los ajustes del
+// CMS. `obtenerSitio` se pide en cada función con la misma dirección y Next la responde una sola vez.
+export async function generateMetadata(): Promise<Metadata> {
+  return metadatosDe((await obtenerSitio(SLUG_DEL_SITIO)).ajustes);
+}
 
-// La paleta del sitio publicado. Sus variables van en <html> para que `body` y `::selection`
-// también las vean.
-const PALETA = PALETA_SABRINA_ROSA;
+export async function generateViewport(): Promise<Viewport> {
+  return viewportDe((await obtenerSitio(SLUG_DEL_SITIO)).ajustes);
+}
 
-export const metadata: Metadata = {
-  metadataBase: new URL(URL_SITIO),
-  title: {
-    default: "Sabrina Báez · Creadora de comunidad en Formosa",
-    template: "%s · Sabrina Báez",
-  },
-  description:
-    "Contenido, capacitaciones y encuentros para marcas y emprendedoras de Formosa. Te ayudo a mostrar lo que hacés de una forma que se sienta propia.",
-  keywords: [
-    "creadora de contenido",
-    "Formosa",
-    "marketing para emprendedoras",
-    "produccion de contenido",
-    "comunidad",
-  ],
-  authors: [{ name: "Sabrina Báez" }],
-  alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    locale: "es_AR",
-    url: URL_SITIO,
-    siteName: "Sabrina Báez",
-    title: "Sabrina Báez · Creadora de comunidad en Formosa",
-    description:
-      "Contenido, capacitaciones y encuentros para crecer desde un lugar auténtico.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Sabrina Báez · Creadora de comunidad en Formosa",
-    description:
-      "Contenido, capacitaciones y encuentros para crecer desde un lugar auténtico.",
-  },
-  robots: { index: true, follow: true },
-};
-
-export const viewport: Viewport = {
-  themeColor: PALETA.fondo,
-  width: "device-width",
-  initialScale: 1,
-};
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const { ajustes } = await obtenerSitio(SLUG_DEL_SITIO);
+  // La paleta del sitio. Sus variables van en <html> para que `body` y `::selection` también las vean.
   return (
-    <html lang="es" className={`${serif.variable} ${sans.variable}`} style={variablesDePaleta(PALETA) as CSSProperties}>
+    <html lang="es" className={`${serif.variable} ${sans.variable}`} style={variablesDePaleta(paletaDe(ajustes)) as CSSProperties}>
       <body>
         <LenisProvider>{children}</LenisProvider>
       </body>

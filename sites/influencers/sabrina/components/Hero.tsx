@@ -8,8 +8,26 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import type { EscenaHero, SeccionHero } from "@axs/cms-client";
+import { anclaDe, type EscenaHero, type SeccionDeSabrinaHero } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
+import { hayArchivo } from "@/lib/archivos";
+import { atributosDeAccion, iconoDeAccion } from "@/lib/enlaces";
 import { Icono } from "./Icono";
+
+/** Un botón de la portada ya resuelto: su texto, los atributos de su enlace y el ícono que lleva. */
+interface BotonDeHero {
+  texto: string;
+  atributos: ReturnType<typeof atributosDeAccion>;
+  icono: string;
+}
+
+/** Lo que dibujan las tres formas de la portada: las escenas con foto y los dos botones. */
+interface DatosDeHero {
+  id: string;
+  escenas: EscenaHero[];
+  principal: BotonDeHero;
+  secundario: BotonDeHero;
+}
 
 /**
  * Hero fijo (sticky) con crossfade por scroll, SIN frame-sequence (Anexo A del PRD).
@@ -19,7 +37,7 @@ import { Icono } from "./Icono";
  * Degrada: en mobile o con prefers-reduced-motion se muestra la primera escena estatica
  * a pantalla completa, sin scroll-jacking.
  */
-export function Hero({ hero, waLink }: { hero: SeccionHero; waLink: string }) {
+export function Hero({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeSabrinaHero>) {
   const reducido = useReducedMotion();
   const [esMobile, setEsMobile] = useState(false);
 
@@ -31,15 +49,35 @@ export function Hero({ hero, waLink }: { hero: SeccionHero; waLink: string }) {
     return () => mq.removeEventListener("change", aplicar);
   }, []);
 
+  // Una escena sin foto no se dibuja (el CMS manda la url vacía de un archivo que falta). Sin ninguna con foto no
+  // queda qué mostrar: la portada no se dibuja.
+  const escenas = seccion.escenas.filter((escena) => hayArchivo(escena.imagen));
+  if (escenas.length === 0) return null;
+
+  const hero: DatosDeHero = {
+    id: anclaDe(seccion.tipo),
+    escenas,
+    principal: {
+      texto: seccion.botonPrincipal.texto,
+      atributos: atributosDeAccion(seccion.botonPrincipal.accion, ajustes),
+      icono: iconoDeAccion(seccion.botonPrincipal.accion),
+    },
+    secundario: {
+      texto: seccion.botonSecundario.texto,
+      atributos: atributosDeAccion(seccion.botonSecundario.accion, ajustes),
+      icono: iconoDeAccion(seccion.botonSecundario.accion),
+    },
+  };
+
   // Mobile: carrusel swipeable (gesto del usuario, sin secuestrar el scroll vertical).
   // Desktop + reduced-motion: hero estatico (sin scroll-jacking). Desktop normal: crossfade.
   if (esMobile) {
-    return <HeroMobileCarrusel hero={hero} waLink={waLink} />;
+    return <HeroMobileCarrusel hero={hero} />;
   }
   if (reducido) {
-    return <HeroEstatico hero={hero} waLink={waLink} />;
+    return <HeroEstatico hero={hero} />;
   }
-  return <HeroCrossfade hero={hero} waLink={waLink} />;
+  return <HeroCrossfade hero={hero} />;
 }
 
 /**
@@ -48,7 +86,7 @@ export function Hero({ hero, waLink }: { hero: SeccionHero; waLink: string }) {
  * (transform), navegable solo con flechitas + puntitos, sin swipe. Respeta
  * prefers-reduced-motion (cambio de escena instantaneo).
  */
-function HeroMobileCarrusel({ hero, waLink }: { hero: SeccionHero; waLink: string }) {
+function HeroMobileCarrusel({ hero }: { hero: DatosDeHero }) {
   const [activo, setActivo] = useState(0);
   const reducido = useReducedMotion();
   const total = hero.escenas.length;
@@ -60,6 +98,7 @@ function HeroMobileCarrusel({ hero, waLink }: { hero: SeccionHero; waLink: strin
   return (
     <section
       data-hero
+      id={hero.id}
       style={{
         position: "relative",
         height: "100svh",
@@ -85,7 +124,6 @@ function HeroMobileCarrusel({ hero, waLink }: { hero: SeccionHero; waLink: strin
                 index={i}
                 total={total}
                 hero={hero}
-                waLink={waLink}
                 activo={activo}
                 irA={irA}
               />
@@ -154,15 +192,13 @@ function EscenaMobile({
   index,
   total,
   hero,
-  waLink,
   activo,
   irA,
 }: {
   escena: EscenaHero;
   index: number;
   total: number;
-  hero: SeccionHero;
-  waLink: string;
+  hero: DatosDeHero;
   activo: number;
   irA: (i: number) => void;
 }) {
@@ -281,9 +317,7 @@ function EscenaMobile({
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: "clamp(20px,3.4vh,28px)" }}>
           <a
-            href={waLink}
-            target="_blank"
-            rel="noopener"
+            {...hero.principal.atributos}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -298,11 +332,11 @@ function EscenaMobile({
               boxShadow: "var(--sombra-acento)",
             }}
           >
-            <Icono nombre="whatsapp-logo" size={19} color="var(--texto-sobre-acento)" />
-            {hero.ctaPrimario}
+            <Icono nombre={hero.principal.icono} size={19} color="var(--texto-sobre-acento)" />
+            {hero.principal.texto}
           </a>
           <a
-            href="#pilares"
+            {...hero.secundario.atributos}
             style={{
               display: "inline-flex",
               alignItems: "center",
@@ -317,7 +351,7 @@ function EscenaMobile({
               background: "var(--boton-secundario-fondo)",
             }}
           >
-            {hero.ctaSecundario}
+            {hero.secundario.texto}
           </a>
         </div>
 
@@ -361,7 +395,7 @@ function EscenaMobile({
   );
 }
 
-function HeroCrossfade({ hero, waLink }: { hero: SeccionHero; waLink: string }) {
+function HeroCrossfade({ hero }: { hero: DatosDeHero }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -378,6 +412,7 @@ function HeroCrossfade({ hero, waLink }: { hero: SeccionHero; waLink: string }) 
     <section
       ref={ref}
       data-hero
+      id={hero.id}
       style={{ position: "relative", height: `${total * VH_POR_ESCENA}vh` }}
     >
       <div
@@ -400,7 +435,6 @@ function HeroCrossfade({ hero, waLink }: { hero: SeccionHero; waLink: string }) 
             total={total}
             progress={scrollYProgress}
             hero={hero}
-            waLink={waLink}
           />
         ))}
       </div>
@@ -414,14 +448,12 @@ function EscenaCrossfade({
   total,
   progress,
   hero,
-  waLink,
 }: {
   escena: EscenaHero;
   index: number;
   total: number;
   progress: MotionValue<number>;
-  hero: SeccionHero;
-  waLink: string;
+  hero: DatosDeHero;
 }) {
   const inicio = index / total;
   const fin = (index + 1) / total;
@@ -480,17 +512,18 @@ function EscenaCrossfade({
         style={{ opacity: opacityEscena, y: yTexto, position: "absolute", inset: 0, zIndex: 3 }}
         aria-hidden={index === 0 ? undefined : true}
       >
-        <Texto escena={escena} index={index} total={total} hero={hero} waLink={waLink} />
+        <Texto escena={escena} index={index} total={total} hero={hero} />
       </motion.div>
     </>
   );
 }
 
-function HeroEstatico({ hero, waLink }: { hero: SeccionHero; waLink: string }) {
+function HeroEstatico({ hero }: { hero: DatosDeHero }) {
   const escena = hero.escenas[0]!;
   return (
     <section
       data-hero
+      id={hero.id}
       style={{
         position: "relative",
         minHeight: "100vh",
@@ -503,7 +536,7 @@ function HeroEstatico({ hero, waLink }: { hero: SeccionHero; waLink: string }) {
     >
       {/* En mobile la figura va arriba enmarcada para no empastarse con el texto */}
       <FiguraMobile escena={escena} />
-      <Texto escena={escena} index={0} total={hero.escenas.length} hero={hero} waLink={waLink} esMobile />
+      <Texto escena={escena} index={0} total={hero.escenas.length} hero={hero} esMobile />
     </section>
   );
 }
@@ -598,14 +631,12 @@ function Texto({
   index,
   total,
   hero,
-  waLink,
   esMobile = false,
 }: {
   escena: EscenaHero;
   index: number;
   total: number;
-  hero: SeccionHero;
-  waLink: string;
+  hero: DatosDeHero;
   esMobile?: boolean;
 }) {
   /* Estilos del titulo: identicos en ambos tags para mantener la misma presentacion visual */
@@ -703,9 +734,7 @@ function Texto({
             }}
           >
             <a
-              href={waLink}
-              target="_blank"
-              rel="noopener"
+              {...hero.principal.atributos}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -720,11 +749,11 @@ function Texto({
                 boxShadow: "var(--sombra-acento)",
               }}
             >
-              <Icono nombre="whatsapp-logo" size={19} color="var(--texto-sobre-acento)" />
-              {hero.ctaPrimario}
+              <Icono nombre={hero.principal.icono} size={19} color="var(--texto-sobre-acento)" />
+              {hero.principal.texto}
             </a>
             <a
-              href="#pilares"
+              {...hero.secundario.atributos}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -739,7 +768,7 @@ function Texto({
                 background: "var(--boton-secundario-fondo-tenue)",
               }}
             >
-              {hero.ctaSecundario}
+              {hero.secundario.texto}
             </a>
           </div>
 

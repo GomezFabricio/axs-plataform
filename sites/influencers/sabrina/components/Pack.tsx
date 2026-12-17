@@ -1,10 +1,13 @@
-import type { SeccionPack } from "@axs/cms-client";
+import { anclaDe, type SeccionDeSabrinaPack } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
+import { hayArchivo } from "@/lib/archivos";
 import { Reveal } from "./Reveal";
 import { Icono } from "./Icono";
 
-export function Pack({ pack }: { pack: SeccionPack }) {
+export function Pack({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaPack>) {
   return (
     <section
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
@@ -21,24 +24,26 @@ export function Pack({ pack }: { pack: SeccionPack }) {
           alignItems: "center",
         }}
       >
-        <Reveal style={{ flex: "1 1 320px", minWidth: 280, order: 2 }}>
-          <div
-            style={{
-              position: "relative",
-              borderRadius: "var(--radio-lg)",
-              background: "linear-gradient(160deg,var(--pack-foto-inicio) 0%,var(--pack-foto-fin) 100%)",
-              overflow: "hidden",
-              boxShadow: "var(--sombra-figura)",
-            }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={pack.imagen.url}
-              alt={pack.imagen.textoAlternativo}
-              style={{ width: "100%", height: "auto", filter: "drop-shadow(var(--sombra-foto-pack))" }}
-            />
-          </div>
-        </Reveal>
+        {hayArchivo(seccion.imagen) && (
+          <Reveal style={{ flex: "1 1 320px", minWidth: 280, order: 2 }}>
+            <div
+              style={{
+                position: "relative",
+                borderRadius: "var(--radio-lg)",
+                background: "linear-gradient(160deg,var(--pack-foto-inicio) 0%,var(--pack-foto-fin) 100%)",
+                overflow: "hidden",
+                boxShadow: "var(--sombra-figura)",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={seccion.imagen.url}
+                alt={seccion.imagen.textoAlternativo}
+                style={{ width: "100%", height: "auto", filter: "drop-shadow(var(--sombra-foto-pack))" }}
+              />
+            </div>
+          </Reveal>
+        )}
 
         <Reveal style={{ flex: "1 1 400px", minWidth: 300 }}>
           <h2
@@ -52,10 +57,10 @@ export function Pack({ pack }: { pack: SeccionPack }) {
               color: "var(--texto)",
             }}
           >
-            {pack.titulo}
+            {seccion.titulo}
           </h2>
           <p style={{ margin: "0 0 30px", fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--texto-secundario)", maxWidth: 480 }}>
-            {pack.descripcion}
+            {seccion.descripcion}
           </p>
           <div
             style={{
@@ -65,7 +70,7 @@ export function Pack({ pack }: { pack: SeccionPack }) {
               marginBottom: 34,
             }}
           >
-            {pack.incluye.map((item, i) => (
+            {seccion.incluye.map((item, i) => (
               <div key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <Icono nombre="check" size={20} style={{ marginTop: 2 }} />
                 <span style={{ fontSize: 15.5, lineHeight: 1.5, color: "var(--texto-de-tarjeta)" }}>{item}</span>
@@ -77,7 +82,7 @@ export function Pack({ pack }: { pack: SeccionPack }) {
               className="serif"
               style={{ margin: 0, fontStyle: "italic", fontSize: "clamp(22px,2.6vw,30px)", lineHeight: 1.25, color: "var(--texto)" }}
             >
-              {pack.cita}
+              {seccion.cita}
             </p>
           </div>
         </Reveal>

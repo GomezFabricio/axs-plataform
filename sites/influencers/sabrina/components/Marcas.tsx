@@ -1,9 +1,11 @@
-import type { SeccionMarcas } from "@axs/cms-client";
+import { anclaDe, type SeccionDeMarcas } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "./Reveal";
 
-export function Marcas({ marcas }: { marcas: SeccionMarcas }) {
+export function Marcas({ seccion }: PropiedadesDeSeccion<SeccionDeMarcas>) {
   return (
     <section
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(64px,9vw,110px) clamp(20px,5vw,64px)",
@@ -14,10 +16,10 @@ export function Marcas({ marcas }: { marcas: SeccionMarcas }) {
     >
       <Reveal style={{ maxWidth: 1100, margin: "0 auto", textAlign: "center" }}>
         <p style={{ fontSize: 14, color: "var(--texto-secundario)", margin: "0 0 clamp(28px,4vw,44px)", letterSpacing: ".01em" }}>
-          {marcas.copete}
+          {seccion.copete}
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "clamp(28px,5vw,64px)", alignItems: "center", justifyContent: "center" }}>
-          {marcas.marcas.map((marca, i) => (
+          {seccion.marcas.map((marca, i) => (
             <span
               key={i}
               className="serif"

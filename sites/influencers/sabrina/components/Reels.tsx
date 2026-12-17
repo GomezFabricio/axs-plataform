@@ -1,26 +1,24 @@
-import type { SeccionReels } from "@axs/cms-client";
+import { anclaDe, type SeccionDeSabrinaReels } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
+import { reelsParaLaPasarela } from "@/lib/reels";
 import { Reveal } from "./Reveal";
 import { PasarelaReels } from "./PasarelaReels";
-import { esEnlaceSeguro } from "@/lib/reels";
 
 /**
  * Sección de reels: decide si existe y dibuja su encabezado. La interacción (paso de un
  * reel a otro, reproducción, sonido) vive en PasarelaReels, que es de cliente.
- * Sin reels cargados no se dibuja nada (un CMS viejo manda la sección vacía).
+ * Sin reels que se puedan dibujar (ninguno, o ninguno con su video) no se dibuja nada.
  */
-export function Reels({ reels }: { reels: SeccionReels }) {
-  if (reels.reels.length === 0) return null;
-
-  // Un enlace que no es https:// no llega al cliente: ni como href ni dentro de los datos
-  // que viajan al componente de cliente. PasarelaReels lo vuelve a comprobar.
-  const lista = reels.reels.map((reel) => (esEnlaceSeguro(reel.enlace) ? reel : { ...reel, enlace: "" }));
+export function Reels({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaReels>) {
+  const lista = reelsParaLaPasarela(seccion.reels);
+  if (lista.length === 0) return null;
 
   // En escritorio el encabezado ocupa la parte alta de la columna de texto, al lado del
   // video; en el celular va arriba de todo. Lo ubica la grilla de PasarelaReels.
   const encabezado =
-    reels.titulo || reels.copete ? (
+    seccion.titulo || seccion.copete ? (
       <Reveal style={{ maxWidth: 640 }}>
-        {reels.titulo && (
+        {seccion.titulo && (
           <h2
             id="reels-titulo"
             className="serif"
@@ -34,12 +32,12 @@ export function Reels({ reels }: { reels: SeccionReels }) {
               textWrap: "balance",
             }}
           >
-            {reels.titulo}
+            {seccion.titulo}
           </h2>
         )}
-        {reels.copete && (
+        {seccion.copete && (
           <p style={{ margin: 0, fontSize: "clamp(16px,1.5vw,18px)", lineHeight: 1.7, color: "var(--texto-tenue)" }}>
-            {reels.copete}
+            {seccion.copete}
           </p>
         )}
       </Reveal>
@@ -47,8 +45,8 @@ export function Reels({ reels }: { reels: SeccionReels }) {
 
   return (
     <section
-      id="reels"
-      aria-labelledby={reels.titulo ? "reels-titulo" : undefined}
+      id={anclaDe(seccion.tipo)}
+      aria-labelledby={seccion.titulo ? "reels-titulo" : undefined}
       style={{
         position: "relative",
         overflow: "hidden",

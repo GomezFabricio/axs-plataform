@@ -1839,7 +1839,7 @@ sitio; los de catálogo se mudan en la tarea 14.
   `Renderizador`. El formulario de contacto abre WhatsApp con lo escrito (DP5) y después muestra la
   confirmación de hoy con sus textos del CMS.
 
-- [ ] **Step 1: Tests, en rojo.**
+- [x] **Step 1: Tests, en rojo.**
   - Paquete (`acciones.test.ts`): `WhatsApp arma el enlace con solo dígitos`, `con mensaje lo
     codifica`, `una sección lleva a su ancla sin prefijo`, `un enlace se abre en otra pestaña`.
   - Paquete (`renderizador.test.tsx`, con `renderToStaticMarkup` de `react-dom/server`): `dibuja
@@ -1850,19 +1850,19 @@ sitio; los de catálogo se mudan en la tarea 14.
     `components/` y `app/` texto entre `>` y `<` con letras, y los atributos `placeholder`, `title`
     y `alt` con texto literal. Las etiquetas `aria-label` quedan permitidas (D36). Hoy falla con
     "Charlemos", "También organizo" y el formulario.
-- [ ] **Step 2: Correrlos y verlos fallar.** Quien implementa confirma en la documentación de
+- [x] **Step 2: Correrlos y verlos fallar.** Quien implementa confirma en la documentación de
   Vitest 5.1.0 y Vite 8.3.8 cómo se activa el JSX automático de React sin `@vitejs/plugin-react`
   (no se suma).
-- [ ] **Step 3: Implementar.** Cada componente recibe su `SeccionDe<Tipo>` y `ajustes`. Pilares
+- [x] **Step 3: Implementar.** Cada componente recibe su `SeccionDe<Tipo>` y `ajustes`. Pilares
   lee `lugar`; los reels, su `accion`; la portada, sus botones; Experiencias,
   `tituloTambienOrganizo`; el pie, `pie.enlaces` con su `texto` (DP25).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Comparar capturas** (`tarea-13/`): cero diferencias. Además, con un sitio propio
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Comparar capturas** (`tarea-13/`): cero diferencias. Además, con un sitio propio
   en la base de capturas con los pilares ocultos (Foco 5), comprobar en el HTML que no hay
   `id="pilares"` ni un enlace a `#pilares`.
-- [ ] **Step 6: Validar rompiendo:** un texto escrito de vuelta en un componente, una variante del
+- [x] **Step 6: Validar rompiendo:** un texto escrito de vuelta en un componente, una variante del
   molde sin componente, el ancla con prefijo.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(sabrina): el sitio se arma con la lista de secciones del contrato nuevo`
 
 ---

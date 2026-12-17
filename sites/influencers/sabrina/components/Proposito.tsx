@@ -1,10 +1,12 @@
-import type { SeccionProposito } from "@axs/cms-client";
+import { anclaDe, type SeccionDeProposito } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "./Reveal";
 import { Icono } from "./Icono";
 
-export function Proposito({ proposito }: { proposito: SeccionProposito }) {
+export function Proposito({ seccion }: PropiedadesDeSeccion<SeccionDeProposito>) {
   return (
     <section
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(70px,10vw,140px) clamp(20px,5vw,64px)",
@@ -13,7 +15,7 @@ export function Proposito({ proposito }: { proposito: SeccionProposito }) {
     >
       <Reveal style={{ maxWidth: 980, margin: "0 auto", textAlign: "center" }}>
         <Icono
-          nombre={proposito.icono}
+          nombre={seccion.icono}
           size={48}
           style={{ marginBottom: 24, display: "inline-block" }}
         />
@@ -29,7 +31,7 @@ export function Proposito({ proposito }: { proposito: SeccionProposito }) {
             textWrap: "balance",
           }}
         >
-          {proposito.texto}
+          {seccion.texto}
         </p>
       </Reveal>
     </section>

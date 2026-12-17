@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import type { SeccionFaq } from "@axs/cms-client";
+import { anclaDe, type SeccionDeFaq } from "@axs/cms-client";
+import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Icono } from "./Icono";
 
-export function Faq({ faq }: { faq: SeccionFaq }) {
+export function Faq({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
   const [abierta, setAbierta] = useState(-1);
   const reducido = useReducedMotion();
 
   return (
     <section
+      id={anclaDe(seccion.tipo)}
       style={{
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
@@ -29,11 +31,11 @@ export function Faq({ faq }: { faq: SeccionFaq }) {
             color: "var(--texto)",
           }}
         >
-          {faq.titulo}
+          {seccion.titulo}
         </h2>
 
         <div>
-          {faq.items.map((item, i) => {
+          {seccion.items.map((item, i) => {
             const esta = abierta === i;
             return (
               <div key={i} style={{ borderTop: "1px solid var(--borde-tenue)" }}>

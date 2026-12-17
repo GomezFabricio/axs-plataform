@@ -12,8 +12,8 @@ import {
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
-import type { Reel } from "@axs/cms-client";
-import { esEnlaceSeguro, indiceCircular } from "@/lib/reels";
+import { hayArchivo } from "@/lib/archivos";
+import { esEnlaceSeguro, indiceCircular, type ReelParaLaPasarela } from "@/lib/reels";
 import { Icono } from "./Icono";
 
 /** Copia de --ease-suave (app/globals.css) para las animaciones que corren en JS. */
@@ -63,7 +63,7 @@ function usePrefiereMenosMovimiento() {
  * la portada (o el cuadro donde se pausó) con un botón para reproducir. El botón de pausa
  * existe porque un video en bucle que arranca solo tiene que poder detenerse (WCAG 2.2.2).
  */
-export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado?: ReactNode }) {
+export function PasarelaReels({ reels, encabezado }: { reels: ReelParaLaPasarela[]; encabezado?: ReactNode }) {
   const total = reels.length;
   const reducido = usePrefiereMenosMovimiento();
 
@@ -332,7 +332,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                   videos.current[i] = video;
                 }}
                 src={r.video.url}
-                poster={r.imagen.url}
+                poster={hayArchivo(r.imagen) ? r.imagen.url : undefined}
                 aria-label={r.imagen.textoAlternativo || r.titulo}
                 muted
                 playsInline
