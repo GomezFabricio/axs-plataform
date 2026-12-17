@@ -1,10 +1,11 @@
 "use client";
 
-import { FieldLabel, useDocumentInfo, useField, useFormFields } from "@payloadcms/ui";
+import { FieldLabel, useConfig, useDocumentInfo, useField, useFormFields } from "@payloadcms/ui";
 import type { TextFieldClientComponent } from "payload";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { esMiniaturaValida } from "../miniaturas";
 import { TEXTOS_DEL_PANEL } from "../textos";
+import { guardarMiniaturaEnElVideo } from "./guardarMiniaturaEnElVideo";
 import { tomarMiniatura } from "./tomarMiniatura";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.miniatura;
@@ -21,8 +22,11 @@ function rutaDelMismoOrigen(url: string): string {
  *
  * - al elegir el archivo (la ficha de un video nuevo, o cada archivo de la subida en lote: cada uno tiene su propio
  *   formulario, y el archivo elegido es el valor del campo `file` de ese formulario);
- * - al abrir la ficha de un video ya subido que todavía no tiene miniatura: la toma del archivo servido y la deja lista
- *   para guardar (cambia el formulario: Payload pide confirmar si se sale sin guardar, y lo dice debajo).
+ * - al abrir la ficha de un video ya subido que todavía no tiene miniatura: la toma del archivo servido y la guarda sola,
+ *   con un `PATCH` de la API REST que solo lleva `miniatura` y la sesión de la persona (mismo acceso, mismos hooks y misma
+ *   validación que al guardar la ficha), y deja el valor en el formulario sin marcarlo como modificado: nadie tiene que
+ *   guardar ni responde «Salir sin guardar» por algo que no tocó. Si el servidor no la acepta (sin red, sin permiso), la
+ *   deja en el formulario como cambio sin guardar y lo dice debajo.
  *
  * Si el cuadro no se pudo tomar, el video se guarda igual, sin miniatura. Es presentación: el servidor solo acepta un
  * JPEG de un largo acotado (`esMiniaturaValida`) y el campo vuelve a mirarlo antes de dibujarlo.
@@ -30,9 +34,14 @@ function rutaDelMismoOrigen(url: string): string {
 export const MiniaturaDelVideo: TextFieldClientComponent = ({ field, path: caminoDeLasPropiedades }) => {
   const { path, setValue, value } = useField<string | null>({ potentiallyStalePath: caminoDeLasPropiedades });
   const archivoElegido = useFormFields(([campos]) => campos["file"]?.value);
-  const { data, hasSavePermission } = useDocumentInfo();
-  // Qué cuadro terminó de buscarse y si se encontró: la fuente es la que lo pidió (un archivo o una dirección).
-  const [terminado, setTerminado] = useState<{ fuente: File | string; fallo: boolean } | null>(null);
+  const { collectionSlug, data, hasSavePermission, id } = useDocumentInfo();
+  const { config } = useConfig();
+  // Cómo terminó de buscarse el cuadro de una fuente (un archivo o una dirección): sin cuadro, o con cuadro (de un
+  // archivo recién elegido), o con cuadro que ya se guardó solo, o con cuadro que quedó sin guardar.
+  const [terminado, setTerminado] = useState<{
+    fuente: File | string;
+    resultado: "sinCuadro" | "conCuadro" | "guardado" | "sinGuardar";
+  } | null>(null);
 
   const urlGuardada = typeof data?.["url"] === "string" ? data["url"] : null;
   const miniaturaGuardada = typeof data?.["miniatura"] === "string" ? data["miniatura"] : null;
@@ -59,26 +68,42 @@ export const MiniaturaDelVideo: TextFieldClientComponent = ({ field, path: camin
     habiaArchivoElegido.current = hayArchivoElegido;
   }, [hayArchivoElegido, puedeGuardar]);
 
-  const guardarCuadro = useEffectEvent((cuadro: string | null) => setValue(cuadro));
+  const guardarCuadro = useEffectEvent((cuadro: string | null, sinMarcarElFormulario: boolean) => setValue(cuadro, sinMarcarElFormulario));
+  // La dirección de la API del video que se está editando; nada en un video nuevo.
+  const rutaDelVideo = id === undefined || id === null || !collectionSlug ? null : `${config.routes.api}/${collectionSlug}/${encodeURIComponent(String(id))}`;
+  const guardarEnElServidor = useEffectEvent((cuadro: string) => (rutaDelVideo === null ? Promise.resolve(false) : guardarMiniaturaEnElVideo(rutaDelVideo, cuadro)));
   useEffect(() => {
     if (fuente === null) return;
     let vigente = true;
     const direccion = fuente instanceof File ? URL.createObjectURL(fuente) : rutaDelMismoOrigen(fuente);
-    void tomarMiniatura(direccion).then((cuadro) => {
+    const busqueda = tomarMiniatura(direccion);
+    // La dirección local se suelta cuando la búsqueda termina, no cuando el efecto se limpia: soltarla antes cortaba la
+    // carga del video y el navegador avisaba con un error de recurso no encontrado en la consola.
+    if (fuente instanceof File) void busqueda.finally(() => URL.revokeObjectURL(direccion));
+    void busqueda.then(async (cuadro) => {
       if (!vigente) return;
-      setTerminado({ fuente, fallo: cuadro === null });
-      guardarCuadro(cuadro);
+      if (cuadro === null) {
+        setTerminado({ fuente, resultado: "sinCuadro" });
+        guardarCuadro(null, false);
+      } else if (fuente instanceof File) {
+        // Un archivo recién elegido: el cuadro viaja con el formulario cuando la persona lo guarde.
+        setTerminado({ fuente, resultado: "conCuadro" });
+        guardarCuadro(cuadro, false);
+      } else {
+        // Un video ya subido: se guarda solo y el formulario no se marca como modificado.
+        const guardado = await guardarEnElServidor(cuadro);
+        if (!vigente) return;
+        setTerminado({ fuente, resultado: guardado ? "guardado" : "sinGuardar" });
+        guardarCuadro(cuadro, guardado);
+      }
     });
     return () => {
       vigente = false;
-      if (fuente instanceof File) URL.revokeObjectURL(direccion);
     };
   }, [fuente]);
 
   const tomando = fuente !== null && terminado?.fuente !== fuente;
-  const sinCuadro = fuente !== null && terminado?.fuente === fuente && terminado.fallo;
-  // Un video ya subido al que se le tomó el cuadro al abrirlo: queda sin guardar hasta que la persona guarde.
-  const listaParaGuardar = typeof fuente === "string" && terminado?.fuente === fuente && !terminado.fallo;
+  const resultado = fuente !== null && terminado?.fuente === fuente ? terminado.resultado : null;
   const hayCuadro = typeof value === "string" && value !== "" && esMiniaturaValida(value);
   const sinArchivo = archivoElegido === undefined && urlGuardada === null;
 
@@ -98,13 +123,15 @@ export const MiniaturaDelVideo: TextFieldClientComponent = ({ field, path: camin
         <p className="axs-miniatura__estado" role="status">
           {tomando
             ? TEXTOS.tomando
-            : sinCuadro
+            : resultado === "sinCuadro"
               ? TEXTOS.sinCuadro
-              : listaParaGuardar
-                ? TEXTOS.listaParaGuardar
-                : !hayCuadro && sinArchivo
-                  ? TEXTOS.sinArchivo
-                  : ""}
+              : resultado === "guardado"
+                ? TEXTOS.guardada
+                : resultado === "sinGuardar"
+                  ? TEXTOS.listaParaGuardar
+                  : !hayCuadro && sinArchivo
+                    ? TEXTOS.sinArchivo
+                    : ""}
         </p>
       </div>
       <p className="axs-miniatura__ayuda">{TEXTOS.descripcion}</p>

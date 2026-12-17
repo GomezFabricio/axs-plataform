@@ -5,6 +5,7 @@ import type {
   CollectionBeforeDeleteHook,
   CollectionBeforeOperationHook,
   CollectionConfig,
+  FieldAccess,
   PayloadRequest,
   RelationshipField,
 } from "payload";
@@ -40,6 +41,13 @@ const MENSAJE_CLIENTA_INEXISTENTE = "Ese cliente no existe.";
 
 /** Las dos bibliotecas, que dan nombre a sus permisos (`fotos.ver`, `videos.subir`). */
 export type RecursoDeArchivos = "fotos" | "videos";
+
+/**
+ * La lectura de un campo solo con sesión: la lectura pública de un archivo (la que entrega el sitio y el navegador) no
+ * trae el dato. La usan `clienta` (la lectura pública no expone a qué clienta pertenece cada archivo) y la miniatura de
+ * un video (hasta 60000 caracteres que ningún sitio usa).
+ */
+export const soloConSesion: FieldAccess = ({ req }) => Boolean(req.user);
 
 export function accesoArchivosDeClienta(recurso: RecursoDeArchivos): NonNullable<CollectionConfig["access"]> {
   const ver = regla(`${recurso}.ver`, { campoClienta: "clienta" });
@@ -198,7 +206,7 @@ export function campoClientaDelArchivo(descripcion: string): RelationshipField {
     validate: (valor, opciones) => relationship(valor, { ...opciones, overrideAccess: true }),
     access: {
       // La lectura pública no expone a qué clienta pertenece cada archivo.
-      read: ({ req }) => Boolean(req.user),
+      read: soloConSesion,
       // Quien tiene una sola clienta no elige: el hook `asignarClientaDelArchivo` fija la suya.
       create: eligeClienta(),
       update: eligeClienta(),

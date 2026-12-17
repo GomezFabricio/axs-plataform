@@ -8,7 +8,10 @@
  * mirarlo antes de dibujarlo. Este módulo es puro (sin Payload ni React): lo usan el servidor y los componentes.
  */
 
-/** Ancho al que se baja el cuadro del video; un video más angosto no se agranda. */
+/**
+ * El lado mayor al que se baja el cuadro del video (el ancho de uno horizontal, el alto de uno vertical: así un cuadro
+ * vertical pesa lo mismo que uno horizontal); un video más chico no se agranda.
+ */
 export const ANCHO_DE_LA_MINIATURA = 320;
 
 /** Largo máximo del texto guardado, prefijo incluido: son constantes técnicas, no decisiones de negocio. */
@@ -37,11 +40,14 @@ export function esMiniaturaValida(valor: unknown): boolean {
 }
 
 /**
- * La medida del cuadro que se dibuja: `ANCHO_DE_LA_MINIATURA` de ancho con la proporción del video, o la del video si es
- * más angosto (no se agranda). Una medida que no existe (0, negativa, sin cargar) da 0 por 0: no hay nada que dibujar.
+ * La medida del cuadro que se dibuja: la del video con su lado mayor en `ANCHO_DE_LA_MINIATURA` (uno horizontal queda de
+ * 320 de ancho, uno vertical de 320 de alto) y la proporción del video, o la del video si ninguno de sus lados pasa de
+ * ahí (no se agranda). Una medida que no existe (0, negativa, sin cargar) da 0 por 0: no hay nada que dibujar.
  */
 export function medidaDeLaMiniatura(ancho: number, alto: number): { ancho: number; alto: number } {
   if (!Number.isFinite(ancho) || !Number.isFinite(alto) || ancho <= 0 || alto <= 0) return { ancho: 0, alto: 0 };
-  if (ancho <= ANCHO_DE_LA_MINIATURA) return { ancho: Math.round(ancho), alto: Math.round(alto) };
-  return { ancho: ANCHO_DE_LA_MINIATURA, alto: Math.max(1, Math.round((alto * ANCHO_DE_LA_MINIATURA) / ancho)) };
+  const ladoMayor = Math.max(ancho, alto);
+  if (ladoMayor <= ANCHO_DE_LA_MINIATURA) return { ancho: Math.round(ancho), alto: Math.round(alto) };
+  const escala = ANCHO_DE_LA_MINIATURA / ladoMayor;
+  return { ancho: Math.max(1, Math.round(ancho * escala)), alto: Math.max(1, Math.round(alto * escala)) };
 }

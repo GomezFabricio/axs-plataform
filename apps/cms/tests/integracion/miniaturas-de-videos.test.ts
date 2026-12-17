@@ -6,7 +6,7 @@ import { archivosDelEspacio } from "@/panel/datos/archivosDelEspacio";
 import { PREFIJO_DE_LA_MINIATURA } from "@/panel/miniaturas";
 import type { Clienta, Sitio, Video } from "@/payload-types";
 import { seedSabrina } from "@/seed/sabrina";
-import { crearClienta, crearDuena, crearEditora, obtenerPayloadDeTest, peticionDe, subirVideo, videoDePrueba } from "../soporte/fabricas";
+import { crearClienta, crearDuena, crearEditora, crearPerfil, crearPersona, obtenerPayloadDeTest, peticionDe, subirVideo, videoDePrueba } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 import { MINIATURA_DE_PRUEBA } from "../soporte/miniaturaDePrueba";
@@ -160,6 +160,28 @@ describe("la miniatura de un video", () => {
     expect(JSON.stringify(await lista.json())).not.toContain("base64");
   });
 
+  it("quien puede ver los videos de su cliente pero no editarlos no puede guardarles la miniatura", async () => {
+    const video = await subirVideo(clienta, "Video que solo se mira");
+    const soloVe = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await crearPerfil({ tipo: "clienta", permisos: ["videos.ver"] })] });
+
+    const respuesta = await pedir("PATCH", `/api/videos/${video.id}`, { como: soloVe, json: { miniatura: MINIATURA_DE_PRUEBA } });
+
+    expect(respuesta.status).toBe(403);
+    expect((await videoGuardado(video.id)).miniatura ?? null).toBeNull();
+  });
+
+  it("un PATCH que solo lleva la miniatura (como el que hace el panel al abrir un video viejo) no cambia nada más", async () => {
+    const video = await subirVideo(clienta, "Video viejo que se abre");
+    const antes = await videoGuardado(video.id);
+
+    const respuesta = await pedir("PATCH", `/api/videos/${video.id}`, { como: editora, json: { miniatura: MINIATURA_DE_PRUEBA } });
+
+    expect(respuesta.status).toBe(200);
+    const despues = await videoGuardado(video.id);
+    expect(despues.miniatura).toBe(MINIATURA_DE_PRUEBA);
+    expect({ ...despues, miniatura: undefined, updatedAt: undefined }).toEqual({ ...antes, miniatura: undefined, updatedAt: undefined });
+  });
+
   it("quien edita los videos de su cliente ve y cambia su miniatura por HTTP", async () => {
     const video = await subirVideo(clienta, "Video de la editora");
 
@@ -178,12 +200,16 @@ describe("lo que ve el público", () => {
     const reels = (docs[0] as Sitio).secciones?.find((seccion) => seccion.blockType === "sabrinaReels");
     const idDelVideo = reels?.blockType === "sabrinaReels" ? reels.reels?.[0]?.video : undefined;
     if (typeof idDelVideo !== "number") throw new Error("El sitio de Sabrina no tiene un video en los reels");
+    // El video del reel es un dato compartido de la base del archivo: se deja como estaba.
     await payload.update({ collection: "videos", id: idDelVideo, data: { miniatura: MINIATURA_DE_PRUEBA }, overrideAccess: true });
-
-    for (const ruta of ["/api/sitios/sabrina", "/api/sitios/sabrina/contenido"]) {
-      const cuerpo = await (await pedir("GET", ruta)).text();
-      expect(cuerpo, ruta).toContain("/api/videos/file/");
-      expect(cuerpo, ruta).not.toContain("base64");
+    try {
+      for (const ruta of ["/api/sitios/sabrina", "/api/sitios/sabrina/contenido"]) {
+        const cuerpo = await (await pedir("GET", ruta)).text();
+        expect(cuerpo, ruta).toContain("/api/videos/file/");
+        expect(cuerpo, ruta).not.toContain("base64");
+      }
+    } finally {
+      await payload.update({ collection: "videos", id: idDelVideo, data: { miniatura: null }, overrideAccess: true });
     }
   });
 });

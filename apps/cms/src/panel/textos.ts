@@ -309,10 +309,12 @@ export const TEXTOS_DEL_PANEL = {
     },
     /** La miniatura de un video (tarea 18b): el cuadro que toma el navegador y se ve al elegir el video. */
     miniatura: {
-      descripcion: "Un cuadro del video, para reconocerlo al elegirlo. Se toma solo al elegir el archivo.",
+      descripcion: "Un cuadro del video, para reconocerlo al elegirlo. Se toma solo.",
       /** Mientras el navegador busca el cuadro. */
       tomando: "Tomando un cuadro del video",
-      /** Un video ya subido, sin miniatura, al que se le tomó el cuadro al abrir su ficha: falta guardar. */
+      /** Un video ya subido, sin miniatura, al que se le tomó el cuadro al abrir su ficha y se guardó solo. */
+      guardada: "Se tomó un cuadro del video y quedó guardado.",
+      /** Lo mismo, pero el servidor no pudo guardarlo (sin red, sin permiso): queda en el formulario, falta guardar. */
       listaParaGuardar: "Se tomó un cuadro del video. Guardá para conservarlo.",
       /** El video todavía no tiene archivo ni miniatura (un video nuevo sin elegir). */
       sinArchivo: "La miniatura se toma al elegir el archivo.",

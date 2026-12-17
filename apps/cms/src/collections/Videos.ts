@@ -13,6 +13,7 @@ import {
   impedirBorrarArchivoEnUso,
   rechazarClientaFueraDelAlcance,
   rechazarTextoVacioAlReemplazar,
+  soloConSesion,
 } from "./archivosDeClienta";
 
 /**
@@ -119,7 +120,7 @@ export const Videos: CollectionConfig = {
       name: "miniatura",
       type: "text",
       label: "Miniatura",
-      access: { read: ({ req }) => Boolean(req.user) },
+      access: { read: soloConSesion },
       validate: (valor: string | null | undefined) => esMiniaturaValida(valor) || MENSAJE_MINIATURA_INVALIDA,
       admin: {
         // Filtrar por el texto de una imagen no tiene sentido.

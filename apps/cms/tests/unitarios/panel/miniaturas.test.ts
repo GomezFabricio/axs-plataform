@@ -65,15 +65,23 @@ describe("esMiniaturaValida", () => {
 });
 
 describe("medidaDeLaMiniatura", () => {
-  it("la medida baja a 320 de ancho con su proporción", () => {
+  it("la medida baja el lado mayor a 320 con la proporción del video: uno horizontal de 320 por 180, uno vertical de 180 por 320", () => {
     expect(ANCHO_DE_LA_MINIATURA).toBe(320);
     expect(medidaDeLaMiniatura(1920, 1080)).toEqual({ ancho: 320, alto: 180 });
-    expect(medidaDeLaMiniatura(1080, 1920)).toEqual({ ancho: 320, alto: 569 });
+    expect(medidaDeLaMiniatura(1080, 1920)).toEqual({ ancho: 180, alto: 320 });
+    expect(medidaDeLaMiniatura(720, 1280)).toEqual({ ancho: 180, alto: 320 });
+    expect(medidaDeLaMiniatura(1000, 1000)).toEqual({ ancho: 320, alto: 320 });
   });
 
-  it("un video más chico no se agranda", () => {
+  it("un video cuyos lados no pasan de 320 no se agranda", () => {
     expect(medidaDeLaMiniatura(200, 100)).toEqual({ ancho: 200, alto: 100 });
+    expect(medidaDeLaMiniatura(100, 200)).toEqual({ ancho: 100, alto: 200 });
     expect(medidaDeLaMiniatura(320, 240)).toEqual({ ancho: 320, alto: 240 });
+    expect(medidaDeLaMiniatura(240, 320)).toEqual({ ancho: 240, alto: 320 });
+  });
+
+  it("uno muy alargado conserva al menos un píxel de su lado menor", () => {
+    expect(medidaDeLaMiniatura(10000, 10)).toEqual({ ancho: 320, alto: 1 });
   });
 
   it("una medida que no existe da 0 por 0, para no dibujar nada", () => {
