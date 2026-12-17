@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContenidoDeSitio } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
-import { DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS, VistaEnVivo } from "../src/vistaPrevia";
+import { DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS, DemasiadosPedidos, VistaEnVivo } from "../src/vistaPrevia";
 
 /**
  * La vista al costado con un DOM (DP26): lo que decide el navegador. Avisa que está lista al montarse, solo escucha al
@@ -15,6 +15,8 @@ import { DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS, VistaEnVivo } from "../src/vistaPrevi
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const PANEL = "https://panel.prueba.test";
+
+type ContenidoDelSitioONulo = ContenidoDeSitio | null;
 
 function conNombre(nombre: string): ContenidoDeSitio {
   return { ...contenidoDeSabrina, ajustes: { ...contenidoDeSabrina.ajustes, nombre } };
@@ -40,10 +42,13 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-async function montar(pedirContenido: (datos: unknown) => Promise<ContenidoDeSitio | null>, origenDelPanel = PANEL): Promise<void> {
+async function montar(
+  pedirContenido: (datos: unknown) => Promise<ContenidoDeSitio | null>,
+  origenDelPanel = PANEL,
+  dibujar: (contenido: ContenidoDeSitio) => ReactNode = (contenido) => <p>{contenido.ajustes.nombre}</p>,
+): Promise<void> {
   const raiz = createRoot(contenedor);
   raices.push(raiz);
-  const dibujar = (contenido: ContenidoDeSitio): ReactNode => <p>{contenido.ajustes.nombre}</p>;
   await act(async () => raiz.render(<VistaEnVivo inicial={conNombre("Guardado")} origenDelPanel={origenDelPanel} pedirContenido={pedirContenido} dibujar={dibujar} />));
 }
 
@@ -196,5 +201,126 @@ describe("VistaEnVivo en el navegador", () => {
 
     expect(avisos).toEqual([]);
     expect(pedir).not.toHaveBeenCalled();
+  });
+
+  it("si dibujar falla con un contenido, la vista deja lo último que dibujó bien y el siguiente mensaje se dibuja", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const dibujar = (contenido: ContenidoDeSitio): ReactNode => {
+      if (contenido.ajustes.nombre === "Roto") throw new Error("No se puede dibujar");
+      return <p>{contenido.ajustes.nombre}</p>;
+    };
+    await montar(async (datos) => conNombre((datos as { nombre: string }).nombre), PANEL, dibujar);
+
+    await recibir(mensajeDelPanel({ nombre: "Bien" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS);
+    expect(texto()).toBe("Bien");
+
+    await recibir(mensajeDelPanel({ nombre: "Roto" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS);
+    expect(texto()).toBe("Bien");
+
+    // Sigue escuchando: no hay que recargar el editor.
+    await recibir(mensajeDelPanel({ nombre: "Otra vez bien" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS);
+    expect(texto()).toBe("Otra vez bien");
+  });
+
+  it("si lo primero que llega no se puede dibujar, queda lo guardado", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const dibujar = (contenido: ContenidoDeSitio): ReactNode => {
+      if (contenido.ajustes.nombre === "Roto") throw new Error("No se puede dibujar");
+      return <p>{contenido.ajustes.nombre}</p>;
+    };
+    await montar(async () => conNombre("Roto"), PANEL, dibujar);
+
+    await recibir(mensajeDelPanel({ nombre: "x" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS);
+
+    expect(texto()).toBe("Guardado");
+  });
+});
+
+describe("VistaEnVivo cuando el CMS dice que hay demasiados pedidos", () => {
+  it("reintenta una vez con los últimos datos cuando pasa el tiempo que pidió el CMS", async () => {
+    const pedir = vi.fn<(datos: unknown) => Promise<ContenidoDeSitio | null>>();
+    pedir.mockRejectedValueOnce(new DemasiadosPedidos(2)).mockResolvedValueOnce(conNombre("Llegó en el reintento"));
+    await montar(pedir);
+
+    await recibir(mensajeDelPanel({ nombre: "Lo último" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS);
+    expect(texto()).toBe("Guardado");
+    await pasar(1900);
+    expect(pedir).toHaveBeenCalledTimes(1);
+    await pasar(200);
+
+    expect(pedir).toHaveBeenCalledTimes(2);
+    expect(pedir).toHaveBeenLastCalledWith({ nombre: "Lo último" });
+    expect(texto()).toBe("Llegó en el reintento");
+  });
+
+  it("reintenta una sola vez: si vuelve a fallar, deja lo último", async () => {
+    const pedir = vi.fn(async (_datos: unknown): Promise<ContenidoDelSitioONulo> => {
+      throw new DemasiadosPedidos(1);
+    });
+    await montar(pedir);
+
+    await recibir(mensajeDelPanel({ nombre: "a" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS + 120_000);
+
+    expect(pedir).toHaveBeenCalledTimes(2);
+    expect(texto()).toBe("Guardado");
+  });
+
+  it("si antes del reintento llegan datos nuevos, el reintento viejo no se hace", async () => {
+    const pedir = vi.fn<(datos: unknown) => Promise<ContenidoDeSitio | null>>();
+    pedir.mockRejectedValueOnce(new DemasiadosPedidos(5)).mockImplementation(async (datos) => conNombre((datos as { nombre: string }).nombre));
+    await montar(pedir);
+
+    await recibir(mensajeDelPanel({ nombre: "Viejo" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS);
+    await recibir(mensajeDelPanel({ nombre: "Nuevo" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS + 10_000);
+
+    expect(pedir.mock.calls.map(([datos]) => datos)).toEqual([{ nombre: "Viejo" }, { nombre: "Nuevo" }]);
+    expect(texto()).toBe("Nuevo");
+  });
+
+  it("no espera más de un minuto aunque el CMS pida más", async () => {
+    const pedir = vi.fn<(datos: unknown) => Promise<ContenidoDeSitio | null>>();
+    pedir.mockRejectedValueOnce(new DemasiadosPedidos(100_000)).mockResolvedValueOnce(conNombre("Reintento"));
+    await montar(pedir);
+
+    await recibir(mensajeDelPanel({ nombre: "a" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS + 59_000);
+    expect(pedir).toHaveBeenCalledTimes(1);
+    await pasar(2_000);
+
+    expect(pedir).toHaveBeenCalledTimes(2);
+  });
+
+  it("al desmontarse cancela el reintento", async () => {
+    const pedir = vi.fn(async (_datos: unknown): Promise<ContenidoDelSitioONulo> => {
+      throw new DemasiadosPedidos(2);
+    });
+    await montar(pedir);
+    await recibir(mensajeDelPanel({ nombre: "a" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS);
+
+    await act(async () => raices.splice(0).forEach((raiz) => raiz.unmount()));
+    await pasar(10_000);
+
+    expect(pedir).toHaveBeenCalledTimes(1);
+  });
+
+  it("otro error no se reintenta", async () => {
+    const pedir = vi.fn(async (_datos: unknown): Promise<ContenidoDelSitioONulo> => {
+      throw new Error("sin red");
+    });
+    await montar(pedir);
+
+    await recibir(mensajeDelPanel({ nombre: "a" }));
+    await pasar(DEMORA_DE_LA_VISTA_EN_VIVO_EN_MS + 120_000);
+
+    expect(pedir).toHaveBeenCalledTimes(1);
   });
 });

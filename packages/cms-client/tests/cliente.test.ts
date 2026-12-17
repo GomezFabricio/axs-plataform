@@ -115,6 +115,17 @@ describe("armarVistaEnVivo", () => {
     }
   });
 
+  it("un 429 lleva cuántos segundos pide esperar el CMS (Retry-After); sin la cabecera o con una que no sirve, nada", async () => {
+    const con = (cabeceras: Record<string, string>) => new Response("{}", { status: 429, headers: cabeceras });
+
+    simularFetch(con({ "Retry-After": "7" }));
+    expect(((await armarVistaEnVivo("sabrina", DATOS, OPCIONES).catch((e: unknown) => e)) as ErrorCms).reintentarEnSegundos).toBe(7);
+    for (const valor of [null, "mañana", "-3", "0"]) {
+      simularFetch(con(valor === null ? {} : { "Retry-After": valor }));
+      expect(((await armarVistaEnVivo("sabrina", DATOS, OPCIONES).catch((e: unknown) => e)) as ErrorCms).reintentarEnSegundos, String(valor)).toBeUndefined();
+    }
+  });
+
   it("valida la respuesta contra el contrato", async () => {
     const roto = structuredClone(contenidoDeSabrina) as unknown as { secciones: Array<Record<string, unknown>> };
     roto.secciones[0]!["variante"] = "carrusel";

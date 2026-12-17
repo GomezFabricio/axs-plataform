@@ -17,8 +17,10 @@ const LARGO_MAXIMO_DEL_TOKEN = 1024;
 /** Nada de esto lo guarda ningún intermediario: es de una persona y de un momento. */
 const SIN_CACHE = { "Cache-Control": "no-store" };
 
-function error(estado: number, mensaje: string): NextResponse {
-  return NextResponse.json({ error: mensaje }, { status: estado, headers: SIN_CACHE });
+function error(estado: number, mensaje: string, reintentarEnSegundos?: number): NextResponse {
+  const cabeceras: Record<string, string> = { ...SIN_CACHE };
+  if (estado === 429 && reintentarEnSegundos !== undefined) cabeceras["Retry-After"] = String(reintentarEnSegundos);
+  return NextResponse.json({ error: mensaje }, { status: estado, headers: cabeceras });
 }
 
 export async function POST(pedido: Request): Promise<NextResponse> {
@@ -42,7 +44,7 @@ export async function POST(pedido: Request): Promise<NextResponse> {
     return NextResponse.json(contenido, { headers: SIN_CACHE });
   } catch (falla) {
     // Lo que el CMS dice de tamaño y de cantidad llega igual; el resto es un 502 sin detalles (podrían traer lo escrito).
-    if (falla instanceof ErrorCms && (falla.estado === 413 || falla.estado === 429)) return error(falla.estado, "No se pudo armar la vista previa");
+    if (falla instanceof ErrorCms && (falla.estado === 413 || falla.estado === 429)) return error(falla.estado, "No se pudo armar la vista previa", falla.reintentarEnSegundos);
     return error(502, "No se pudo armar la vista previa");
   }
 }

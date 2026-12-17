@@ -102,16 +102,25 @@ export async function armarVistaEnVivo(slug: string, datos: unknown, opciones: O
 
   if (res.status === 401) return null;
   if (!res.ok) {
-    throw new ErrorCms(res.status, "No se pudo armar la vista previa");
+    throw new ErrorCms(res.status, "No se pudo armar la vista previa", segundosQuePideEsperar(res));
   }
 
   return ContenidoDeSitioSchema.parse(await res.json());
+}
+
+/** Los segundos de `Retry-After` de una respuesta, si es un número entero mayor que cero; otra cosa, nada. */
+function segundosQuePideEsperar(res: Response): number | undefined {
+  const dicho = res.headers.get("Retry-After");
+  const segundos = dicho !== null && /^\d+$/.test(dicho.trim()) ? Number(dicho) : 0;
+  return segundos > 0 ? segundos : undefined;
 }
 
 export class ErrorCms extends Error {
   constructor(
     public readonly estado: number,
     mensaje: string,
+    /** Cuántos segundos pide esperar el CMS antes de volver a pedir (`Retry-After` de un 429), si lo dijo. */
+    public readonly reintentarEnSegundos?: number,
   ) {
     super(mensaje);
     this.name = "ErrorCms";

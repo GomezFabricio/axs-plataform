@@ -1,3 +1,4 @@
+import { Forbidden } from "payload";
 import type { PayloadRequest } from "payload";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { urlDelSitioDe } from "../contrato/armarContenido";
@@ -96,18 +97,31 @@ export async function direccionDeLaVistaPrevia(doc: Record<string, unknown>, req
  * A diferencia del botón de la pestaña, acá el token **sí va en la dirección**: es el `src` de un marco dentro del panel
  * y no hay otro camino para dárselo (sin cookies de terceros: Safari las bloquea en un marco). Por eso vive más
  * (`VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS`) y, como Payload vuelve a calcular esta dirección en cada guardado, se renueva con
- * cada uno. Es de esa persona y de ese sitio y lo vuelve a juzgar el CMS en cada pedido.
+ * cada uno. Lo vuelve a juzgar el CMS en cada pedido.
  *
- * Solo hay vista para quien `puedeVerElSitioDe` sobre el cliente del documento, para un documento ya guardado (Payload
- * no llama a esta función al crear) y si hay a dónde mandarla.
+ * `doc` puede venir del formulario del navegador (Payload arma `data` con el estado del formulario): de él solo se mira el
+ * `id`. El sitio se lee de la base con el acceso de la persona (`overrideAccess: false`) y de ahí sale el cliente: quien
+ * no puede leer ese sitio no recibe dirección, y el token es siempre de un sitio que esa persona puede leer.
+ *
+ * Solo hay vista para quien `puedeVerElSitioDe` sobre el cliente de ese sitio, para un documento ya guardado (Payload no
+ * llama a esta función al crear) y si hay a dónde mandarla.
  */
 export async function direccionDeLaVistaEnVivo(doc: Record<string, unknown>, req: PayloadRequest): Promise<string | null> {
   const sitio = doc["id"];
-  const idClienta = idDeRelacion(doc["clienta"]);
-  if (typeof sitio !== "number" || !Number.isSafeInteger(sitio) || sitio <= 0 || idClienta === undefined) return null;
+  if (typeof sitio !== "number" || !Number.isSafeInteger(sitio) || sitio <= 0 || !req.user) return null;
 
   const persona = await resolverPersona(req);
-  if (!puedeVerElSitioDe(persona, idClienta) || !req.user) return null;
+  if (persona === null) return null;
+  // El sitio de la base, con el acceso de la persona: el cliente sale de acá y no de lo que mandó el navegador.
+  let guardado;
+  try {
+    guardado = await req.payload.findByID({ collection: "sitios", id: sitio, depth: 0, select: { clienta: true }, overrideAccess: false, disableErrors: true, req });
+  } catch (error) {
+    if (error instanceof Forbidden) return null;
+    throw error;
+  }
+  const idClienta = idDeRelacion(guardado?.clienta);
+  if (idClienta === undefined || !puedeVerElSitioDe(persona, idClienta)) return null;
 
   // Solo el dominio de un cliente que la persona ya puede ver (se comprobó recién): es público.
   const clienta = await req.payload.findByID({

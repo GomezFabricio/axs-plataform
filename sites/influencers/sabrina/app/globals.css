@@ -198,10 +198,14 @@ a {
   cada regla de arriba vale tambien bajo [data-movimiento="sin-animacion"], que pone ProveedorDeMovimiento
   (`@axs/secciones/basicos`) en un contenedor que envuelve el sitio. Si se suma una regla bajo
   `prefers-reduced-motion`, se suma aca su par (tests/movimiento.test.ts lo exige).
+
+  Gana el proveedor mas cercano: la vista al costado del editor pone adentro de la pagina el suyo, con el estilo
+  que se esta escribiendo, y el de afuera (el guardado) no puede apagar lo que el de adentro enciende. Por eso
+  cada selector excluye lo que esta dentro de un proveedor de otro estilo.
 */
-[data-movimiento="sin-animacion"] *,
-[data-movimiento="sin-animacion"] *::before,
-[data-movimiento="sin-animacion"] *::after {
+[data-movimiento="sin-animacion"] *:not([data-movimiento]:not([data-movimiento="sin-animacion"]) *),
+[data-movimiento="sin-animacion"] *:not([data-movimiento]:not([data-movimiento="sin-animacion"]) *)::before,
+[data-movimiento="sin-animacion"] *:not([data-movimiento]:not([data-movimiento="sin-animacion"]) *)::after {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;

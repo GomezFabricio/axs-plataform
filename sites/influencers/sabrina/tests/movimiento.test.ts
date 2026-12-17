@@ -13,6 +13,14 @@ import { describe, expect, it } from "vitest";
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const CARPETAS = ["components", "app", "lib"];
 const SELECTOR_DEL_ESTILO = '[data-movimiento="sin-animacion"]';
+/** Gana el proveedor más cercano: lo que está dentro de un proveedor de otro estilo no es de `sin-animacion`. */
+const FUERA_DE_OTRO_ESTILO = ':not([data-movimiento]:not([data-movimiento="sin-animacion"]) *)';
+
+/** El selector de menos movimiento como se escribe bajo `sin-animacion`: con el alcance antes del pseudoelemento, si lo hay. */
+function conAlcance(selector: string): string {
+  const [elemento, pseudo] = selector.split(/(?=::)/);
+  return `${SELECTOR_DEL_ESTILO} ${elemento}${FUERA_DE_OTRO_ESTILO}${pseudo ?? ""}`;
+}
 
 function leerArchivo(ruta: string): string {
   return readFileSync(join(RAIZ, ruta), "utf8");
@@ -84,7 +92,7 @@ function sinPar(css: string): string[] {
   const { dentro, fuera } = separarMenosMovimiento(css);
   return dentro.flatMap((regla) =>
     regla.selectores.filter((selector) => {
-      const par = `${SELECTOR_DEL_ESTILO} ${selector}`;
+      const par = conAlcance(selector);
       return !fuera.some((candidata) => candidata.selectores.includes(par) && candidata.declaraciones === regla.declaraciones);
     }).map((selector) => `${selector} { ${regla.declaraciones} }`),
   );
@@ -113,12 +121,24 @@ describe("cada regla de menos movimiento vale también para sin-animacion", () =
 
   it("el detector ve una regla sin su par, una con otras declaraciones y una con las dos", () => {
     const sola = "@media (prefers-reduced-motion: reduce) { .a { animation: none !important; } }";
-    const distinta = `${sola} ${SELECTOR_DEL_ESTILO} .a { animation: none; }`;
-    const completa = `${sola} ${SELECTOR_DEL_ESTILO} .a { animation: none !important; }`;
+    const distinta = `${sola} ${conAlcance(".a")} { animation: none; }`;
+    const completa = `${sola} ${conAlcance(".a")} { animation: none !important; }`;
+    const sinAlcance = `${sola} ${SELECTOR_DEL_ESTILO} .a { animation: none !important; }`;
 
     expect(sinPar(sola)).toEqual([".a { animation: none !important; }"]);
     expect(sinPar(distinta)).toEqual([".a { animation: none !important; }"]);
     expect(sinPar(completa)).toEqual([]);
+    // Sin excluir lo que está dentro de un proveedor de otro estilo, el de afuera apagaría el movimiento del de adentro.
+    expect(sinPar(sinAlcance)).toEqual([".a { animation: none !important; }"]);
+  });
+
+  it("el selector de cada par deja afuera lo que está dentro de un proveedor de otro estilo (gana el más cercano)", () => {
+    expect(conAlcance("*")).toBe(`${SELECTOR_DEL_ESTILO} *${FUERA_DE_OTRO_ESTILO}`);
+    expect(conAlcance("*::before")).toBe(`${SELECTOR_DEL_ESTILO} *${FUERA_DE_OTRO_ESTILO}::before`);
+    const { fuera } = separarMenosMovimiento(leerArchivo("app/globals.css"));
+    const pares = fuera.flatMap((regla) => regla.selectores).filter((selector) => selector.startsWith(SELECTOR_DEL_ESTILO));
+    expect(pares.length).toBe(3);
+    for (const par of pares) expect(par).toContain(FUERA_DE_OTRO_ESTILO);
   });
 });
 

@@ -1,7 +1,9 @@
+import { Forbidden } from "payload";
 import type { PayloadRequest } from "payload";
 import { TOPE_DEL_CUERPO_EN_VIVO } from "@axs/cms-client";
 import type { Sitio } from "../../payload-types";
 import { CAMPOS_DE_AJUSTES } from "../ajustes";
+import { reglaDelMolde } from "../reglas/cadaGuardado";
 import { BIBLIOTECAS, referenciasDe, type Biblioteca } from "../reglas/referencias";
 
 /**
@@ -10,8 +12,10 @@ import { BIBLIOTECAS, referenciasDe, type Biblioteca } from "../reglas/referenci
  * **sin confiar en él** (Foco 6):
  * - de lo enviado entran solo los campos de sitios que son ajustes o secciones (`datosParaLaVistaEnVivo`); el `id`, el
  *   cliente y el molde son siempre los de lo guardado;
- * - los archivos que nombra se buscan en la biblioteca **de ese cliente** (`poblarArchivosDeLaClienta`): uno que no
- *   existe o es de otro cliente queda ausente y se nombra, nunca se muestra.
+ * - lo que el molde del sitio no ofrece no llega al sitio (`aplicarLaOfertaDelMolde`);
+ * - los archivos que nombra se buscan en la biblioteca **de ese cliente** y con el acceso de la persona
+ *   (`poblarArchivosDeLaClienta`): uno que no existe, es de otro cliente o la persona no puede leer queda ausente y se
+ *   nombra, nunca se muestra.
  * Nada de acá escribe en la base.
  */
 
@@ -68,6 +72,32 @@ export function datosParaLaVistaEnVivo(guardado: Sitio, enviados: unknown): Reco
   return datos;
 }
 
+/**
+ * La regla 1 aplicada a lo que se está escribiendo: lo que el molde del sitio no ofrece no llega al sitio. El panel le
+ * ofrece a quien edita todas las claves del catálogo y guardar una que el molde no tiene se rechaza, pero la vista al
+ * costado las recibe sin guardar: una paleta sin valores o una variante sin componente haría fallar el dibujo en el
+ * navegador. Una paleta o un estilo que el molde no lista conserva el valor guardado; una sección de un tipo o con una
+ * variante que no lista se deja afuera. Cada cosa se nombra en `avisos` con el mensaje de la regla.
+ */
+export function aplicarLaOfertaDelMolde(datos: Record<string, unknown>, guardado: Sitio): { datos: Record<string, unknown>; avisos: string[] } {
+  const incumplimientos = reglaDelMolde(datos);
+  if (incumplimientos.length === 0) return { datos, avisos: [] };
+
+  const resultado = { ...datos };
+  const sobran = new Set<number>();
+  for (const { ruta } of incumplimientos) {
+    if (ruta === "paleta" || ruta === "estiloDeAnimacion") resultado[ruta] = guardado[ruta];
+    else {
+      const indice = /^secciones\.(\d+)(?:\.|$)/.exec(ruta)?.[1];
+      if (indice !== undefined) sobran.add(Number(indice));
+    }
+  }
+  if (sobran.size > 0 && Array.isArray(resultado["secciones"])) {
+    resultado["secciones"] = resultado["secciones"].filter((_seccion, indice) => !sobran.has(indice));
+  }
+  return { datos: resultado, avisos: [...new Set(incumplimientos.map(({ mensaje }) => mensaje))] };
+}
+
 /** Cuántos archivos distintos de cada biblioteca se buscan: un sitio usa unas decenas; más no es una persona editando. */
 const MAXIMO_DE_ARCHIVOS_POR_BIBLIOTECA = 200;
 
@@ -85,11 +115,10 @@ function ponerEnLaRuta(datos: Record<string, unknown>, ruta: string, valor: unkn
 }
 
 /**
- * Cambia cada id de foto o de video de `datos` por el archivo, **solo si es del cliente del sitio**. Los archivos se
- * buscan con `clienta = idClienta` (y con `overrideAccess: true`, porque ya se filtran por dueño y la regla de
- * lectura de cada biblioteca depende de la persona); uno que no existe, que es de otro cliente o que no es un id
- * queda en `null` y su ruta va a `afuera`. A quien lo manda no se le dice cuál de las dos cosas pasó. Trabaja sobre una
- * copia: `datos` no cambia.
+ * Cambia cada id de foto o de video de `datos` por el archivo, **solo si es del cliente del sitio y la persona puede
+ * leerlo** (`archivosQueLaPersonaPuedeLeer`: el cliente en el `where` y el acceso de la persona en la lectura). Uno que no
+ * existe, que es de otro cliente, que la persona no puede leer o que no es un id queda en `null` y su ruta va a `afuera`.
+ * A quien lo manda no se le dice cuál de las cosas pasó. Trabaja sobre una copia: `datos` no cambia.
  */
 export async function poblarArchivosDeLaClienta(
   datos: Record<string, unknown>,
@@ -106,16 +135,7 @@ export async function poblarArchivosDeLaClienta(
       MAXIMO_DE_ARCHIVOS_POR_BIBLIOTECA,
     );
     if (ids.length === 0) continue;
-    const { docs } = await req.payload.find({
-      collection: biblioteca,
-      where: { and: [{ id: { in: ids } }, { clienta: { equals: idClienta } }] },
-      depth: 0,
-      limit: ids.length,
-      pagination: false,
-      overrideAccess: true,
-      req,
-    });
-    for (const doc of docs) delCliente.set(claveDelArchivo(biblioteca, doc.id), doc as unknown as Record<string, unknown>);
+    for (const doc of await archivosQueLaPersonaPuedeLeer(req, biblioteca, ids, idClienta)) delCliente.set(claveDelArchivo(biblioteca, doc.id), doc as unknown as Record<string, unknown>);
   }
 
   const afuera: string[] = [];
@@ -125,6 +145,31 @@ export async function poblarArchivosDeLaClienta(
     if (archivo === undefined) afuera.push(referencia.ruta);
   }
   return { datos: copia as unknown as Sitio, afuera };
+}
+
+/**
+ * Los archivos de esa biblioteca, de los `ids`, que son del cliente **y** que la persona puede leer. Son dos barreras: el
+ * `where` fija el cliente del sitio (así un id de otro cliente no se encuentra aunque la persona pudiera leerlo) y la
+ * lectura se hace con el acceso de la persona (`overrideAccess: false`, con su petición), como la vista previa de la
+ * pestaña (D88): quien no puede ver las fotos o los videos de su cliente no los recibe por esta vía. Cuando la regla de
+ * lectura niega lanzando `Forbidden`, es lo mismo que no encontrar nada.
+ */
+async function archivosQueLaPersonaPuedeLeer(req: PayloadRequest, biblioteca: Biblioteca, ids: number[], idClienta: number): Promise<Array<{ id: number }>> {
+  try {
+    const { docs } = await req.payload.find({
+      collection: biblioteca,
+      where: { and: [{ id: { in: ids } }, { clienta: { equals: idClienta } }] },
+      depth: 0,
+      limit: ids.length,
+      pagination: false,
+      overrideAccess: false,
+      req,
+    });
+    return docs;
+  } catch (error) {
+    if (error instanceof Forbidden) return [];
+    throw error;
+  }
 }
 
 function claveDelArchivo(biblioteca: Biblioteca, id: number): string {

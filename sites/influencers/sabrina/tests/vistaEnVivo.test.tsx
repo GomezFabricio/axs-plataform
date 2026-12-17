@@ -214,6 +214,17 @@ describe("POST /vista-previa/en-vivo/contenido", () => {
     }
   });
 
+  it("un 429 del CMS conserva cuánto pide esperar (Retry-After) para que la vista reintente", async () => {
+    cms.armarVistaEnVivo.mockRejectedValue(new ErrorCms(429, "No se pudo armar la vista previa", 9));
+    expect((await pedirContenido({ token: TOKEN, datos: {} })).headers.get("Retry-After")).toBe("9");
+
+    cms.armarVistaEnVivo.mockRejectedValue(new ErrorCms(429, "No se pudo armar la vista previa"));
+    expect((await pedirContenido({ token: TOKEN, datos: {} })).headers.get("Retry-After")).toBeNull();
+    // Solo el 429 lleva la cabecera.
+    cms.armarVistaEnVivo.mockRejectedValue(new ErrorCms(413, "No se pudo armar la vista previa", 9));
+    expect((await pedirContenido({ token: TOKEN, datos: {} })).headers.get("Retry-After")).toBeNull();
+  });
+
   it("cualquier otra falla del CMS es un 502 sin detalles", async () => {
     cms.armarVistaEnVivo.mockRejectedValue(new Error("Contenido que escribió la persona"));
 
@@ -242,6 +253,18 @@ describe("el navegador le pide el contenido al sitio, nunca al CMS", () => {
     expect(opciones?.credentials).toBe("omit");
     expect(JSON.parse(opciones!.body as string)).toEqual({ token: TOKEN, datos: { nombre: "Escrito" } });
     expect(contenido).toEqual(contenidoDeSabrina);
+  });
+
+  it("un 429 lanza DemasiadosPedidos con los segundos de Retry-After, o con unos pocos si no vienen", async () => {
+    const { pedirElContenidoEnVivo } = await import("@/lib/vistaEnVivo");
+    const { DemasiadosPedidos } = await import("@axs/secciones/vista-previa");
+
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 429, headers: { "Retry-After": "12" } }));
+    await expect(pedirElContenidoEnVivo(TOKEN, {})).rejects.toMatchObject({ reintentarEnSegundos: 12 });
+    await expect(pedirElContenidoEnVivo(TOKEN, {})).rejects.toBeInstanceOf(DemasiadosPedidos);
+
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 429 }));
+    await expect(pedirElContenidoEnVivo(TOKEN, {})).rejects.toMatchObject({ reintentarEnSegundos: 5 });
   });
 
   it("un 401 da null (el token venció) y otro error lanza", async () => {

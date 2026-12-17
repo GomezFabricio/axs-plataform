@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Sitio } from "@/payload-types";
-import { CAMPOS_QUE_LLEGAN_EN_VIVO, MAXIMO_DE_SECCIONES_EN_VIVO, TOPE_DEL_CUERPO_EN_VIVO, datosParaLaVistaEnVivo } from "@/secciones/vistaPrevia/enVivo";
+import { CAMPOS_QUE_LLEGAN_EN_VIVO, MAXIMO_DE_SECCIONES_EN_VIVO, TOPE_DEL_CUERPO_EN_VIVO, aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo } from "@/secciones/vistaPrevia/enVivo";
 
 /**
  * Los datos de la vista al costado (DP26, Foco 6): lo que manda el navegador se pone **sobre** lo guardado, campo por
@@ -107,5 +107,57 @@ describe("datosParaLaVistaEnVivo", () => {
 describe("TOPE_DEL_CUERPO_EN_VIVO", () => {
   it("son 512 KB", () => {
     expect(TOPE_DEL_CUERPO_EN_VIVO).toBe(512 * 1024);
+  });
+});
+
+describe("aplicarLaOfertaDelMolde", () => {
+  const SECCIONES = [
+    { blockType: "sabrinaHero", variante: "escenas", visible: true },
+    { blockType: "faq", variante: "acordeon", visible: true },
+    { blockType: "marcas", variante: "franja", visible: true },
+  ];
+
+  function enviado(cambio: Record<string, unknown>): Record<string, unknown> {
+    return { ...guardado(), secciones: SECCIONES, ...cambio };
+  }
+
+  it("lo que el molde ofrece pasa tal cual y sin avisos", () => {
+    const datos = enviado({ estiloDeAnimacion: "sin-animacion" });
+
+    const { datos: resultado, avisos } = aplicarLaOfertaDelMolde(datos, guardado());
+
+    expect(resultado).toBe(datos);
+    expect(avisos).toEqual([]);
+  });
+
+  it("una paleta que el molde no lista vuelve a la guardada, con el mensaje de la regla 1", () => {
+    const { datos, avisos } = aplicarLaOfertaDelMolde(enviado({ paleta: "sabrinaAlternativa" }), guardado());
+
+    expect(datos["paleta"]).toBe("sabrinaRosa");
+    expect(avisos).toEqual(["Esa paleta no está disponible para este sitio."]);
+  });
+
+  it("una variante que el molde no lista deja afuera esa sección y solo esa, y la nombra", () => {
+    const secciones = [SECCIONES[0], { ...SECCIONES[1], variante: "abierta" }, SECCIONES[2]];
+
+    const { datos, avisos } = aplicarLaOfertaDelMolde(enviado({ secciones }), guardado());
+
+    expect((datos["secciones"] as Array<{ blockType: string }>).map((seccion) => seccion.blockType)).toEqual(["sabrinaHero", "marcas"]);
+    expect(avisos).toEqual(["Esa variante no está disponible para «Preguntas frecuentes»."]);
+  });
+
+  it("varias a la vez: se sacan todas y no se repite un mismo aviso", () => {
+    const secciones = [{ ...SECCIONES[1], variante: "abierta" }, SECCIONES[0], { ...SECCIONES[1], variante: "abierta" }];
+
+    const { datos, avisos } = aplicarLaOfertaDelMolde(enviado({ secciones, paleta: "sabrinaAlternativa" }), guardado());
+
+    expect((datos["secciones"] as unknown[]).length).toBe(1);
+    expect(avisos).toEqual(["Esa variante no está disponible para «Preguntas frecuentes».", "Esa paleta no está disponible para este sitio."]);
+  });
+
+  it("lo que todavía no se eligió (null) no es una oferta que falte", () => {
+    const { avisos } = aplicarLaOfertaDelMolde(enviado({ paleta: null }), guardado());
+
+    expect(avisos).toEqual([]);
   });
 });

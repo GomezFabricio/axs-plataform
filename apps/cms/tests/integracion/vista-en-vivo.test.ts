@@ -21,6 +21,7 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { estadoDe, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
+import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde } from "../soporte/moldeSinTipo";
 import { pedir } from "../soporte/http";
 
 /**
@@ -125,7 +126,7 @@ describe("con un token válido", () => {
     expect(cuerpo.ajustes.paleta).toBe("sabrinaRosa");
   });
 
-  it("un token de vida larga vale hasta que vence y no antes, y el de la pestaña no cambió", async () => {
+  it("un token de vida larga vale hasta que vence y no antes", async () => {
     const { clienta, sitio, titular } = await clienteConSitio();
     const ahora = Date.now();
 
@@ -307,6 +308,118 @@ describe("Foco 6: lo que manda el navegador no es de fiar", () => {
   });
 });
 
+describe("lo que el molde del sitio no ofrece no llega al sitio (regla 1)", () => {
+  // El panel ofrece todas las claves del catálogo y guardarlas se rechaza; la vista al costado las recibe sin guardar.
+  // Si llegaran al sitio, la paleta sin valores o la variante sin componente harían fallar el dibujo en el navegador.
+  it("una paleta que el molde no ofrece deja la guardada y lo avisa", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { paleta: "sabrinaAlternativa", nombre: "Lo demás sí llega" }));
+
+    expect(cuerpo.ajustes.paleta).toBe("sabrinaRosa");
+    expect(cuerpo.ajustes.nombre).toBe("Lo demás sí llega");
+    expect(cuerpo.avisos).toContain("Esa paleta no está disponible para este sitio.");
+  });
+
+  it("un estilo de animación que el molde no ofrece deja el guardado y lo avisa", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    const cuerpo = await conElEstiloFueraDelMolde("sin-animacion", async () =>
+      contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { estiloDeAnimacion: "sin-animacion" })),
+    );
+
+    expect(cuerpo.ajustes.estiloDeAnimacion).toBe("suave");
+    expect(cuerpo.avisos).toContain("Ese estilo de animación no está disponible para este sitio.");
+  });
+
+  it("una sección con una variante que el molde no ofrece queda afuera y se nombra", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+    secciones.find((seccion) => seccion["blockType"] === "faq")!["variante"] = "abierta";
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones }));
+
+    expect(cuerpo.secciones.map((seccion) => seccion.tipo)).toEqual(["sabrinaHero", "proposito", "marcas"]);
+    expect(cuerpo.avisos).toContain("Esa variante no está disponible para «Preguntas frecuentes».");
+  });
+
+  it("una sección de un tipo que el molde no ofrece queda afuera y se nombra", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    const cuerpo = await conElTipoFueraDelMolde("marcas", async () =>
+      contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await seccionesDe(sitio) })),
+    );
+
+    expect(cuerpo.secciones.map((seccion) => seccion.tipo)).toEqual(["sabrinaHero", "proposito", "faq"]);
+    expect(cuerpo.avisos).toContain("«Marcas» no se puede usar en este sitio.");
+  });
+
+  it("lo que el molde ofrece pasa sin avisos de molde (control)", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { estiloDeAnimacion: "sin-animacion", secciones: await seccionesDe(sitio) }));
+
+    expect(cuerpo.ajustes.estiloDeAnimacion).toBe("sin-animacion");
+    expect(cuerpo.avisos ?? []).toEqual([]);
+  });
+
+  it("las rutas de los archivos que quedan afuera son las de las secciones que sí se dibujan", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const ajena = await subirMedio(await crearClienta());
+    const secciones = await seccionesDe(sitio);
+    // La primera sección se va por su variante; la portada, que pasa a ser la primera, trae una foto ajena.
+    secciones.unshift({ blockType: "faq", variante: "abierta", visible: true, titulo: "Fuera", items: [] });
+    (secciones.find((seccion) => seccion["blockType"] === "sabrinaHero")!["escenas"] as Array<Record<string, unknown>>)[0]!["imagen"] = ajena.id;
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones }));
+
+    expect(cuerpo.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+  });
+});
+
+describe("los archivos siguen el acceso de la persona (barrera aparte de la del cliente)", () => {
+  async function personaSinFotos(clienta: Clienta): Promise<UsuarioDeTest> {
+    const perfil = await crearPerfil({ tipo: "clienta", permisos: ["sitio.ver"] });
+    return crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [perfil] });
+  }
+
+  it("una persona con sitio.ver y sin fotos.ver no recibe la foto de su cliente: el mismo aviso que un id desconocido", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const propia = await subirMedio(clienta, "Foto que no puede leer");
+    const sinFotos = await personaSinFotos(clienta);
+
+    const conLaFoto = await contenidoDe(await enviar(clienta, firmarPara(sinFotos, sitio), { secciones: await conLaFotoDeLaPortada(sitio, propia.id) }));
+    const desconocido = await contenidoDe(await enviar(clienta, firmarPara(sinFotos, sitio), { secciones: await conLaFotoDeLaPortada(sitio, 2_000_000_000) }));
+
+    expect(JSON.stringify(conLaFoto)).not.toContain("Foto que no puede leer");
+    expect(JSON.stringify(conLaFoto)).not.toContain(propia.url ?? "sin-url");
+    expect(conLaFoto.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+    expect(conLaFoto.avisos).toEqual(desconocido.avisos);
+  });
+
+  it("tampoco el video de su cliente sin videos.ver", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const propio = await subirVideo(clienta, "Video que no puede leer");
+    const sinVideos = await personaSinFotos(clienta);
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(sinVideos, sitio), { secciones: await conUnReel(sitio, propio.id) }));
+
+    expect(JSON.stringify(cuerpo)).not.toContain(propio.url ?? "sin-url");
+    expect(cuerpo.avisos).toContain("Un archivo de «Reels» no es de este cliente y no se muestra.");
+  });
+
+  it("con fotos.ver sí la recibe (control de que el acceso de la persona no saca todo)", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const propia = await subirMedio(clienta, "Foto que sí puede leer");
+    const perfil = await crearPerfil({ tipo: "clienta", permisos: ["sitio.ver", "fotos.ver"] });
+    const conFotos = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [perfil] });
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(conFotos, sitio), { secciones: await conLaFotoDeLaPortada(sitio, propia.id) }));
+
+    expect(JSON.stringify(cuerpo)).toContain("Foto que sí puede leer");
+  });
+});
+
 describe("cada rechazo es un 401 con el mismo cuerpo y sin contenido", () => {
   it("sin la cabecera del token, o con ella vacía", async () => {
     const { clienta } = await clienteConSitio();
@@ -477,6 +590,21 @@ describe("admin.livePreview de sitios", () => {
     await marcarParaCambiarLaClave(titular);
 
     expect(await direccionPara(titular, sitio as unknown as Record<string, unknown>)).toBeNull();
+  });
+
+  it("toma el cliente de la base y no de los datos: un id ajeno o un cliente falso no dan token", async () => {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const otra = await clienteConSitio();
+
+    // El id de un sitio de otro cliente: la persona no puede leerlo.
+    expect(await direccionPara(titular, { id: otra.sitio.id, clienta: clienta.id })).toBeNull();
+    // Un cliente falso con el id de su propio sitio: vale el de la base (el token es del sitio de esta persona).
+    const conClienteFalso = await direccionPara(titular, { id: sitio.id, clienta: otra.clienta.id });
+    expect(conClienteFalso).toMatch(/vista-previa\/en-vivo\?token=/);
+    expect(leerTokenDeVistaPrevia(new URL(conClienteFalso!).searchParams.get("token")!, payload.secret, new Date())).toMatchObject({ sitio: sitio.id, persona: titular.id });
+    // Un id que no existe.
+    expect(await direccionPara(titular, { id: 2_000_000_000, clienta: clienta.id })).toBeNull();
   });
 
   it("es null para un documento sin guardar", async () => {

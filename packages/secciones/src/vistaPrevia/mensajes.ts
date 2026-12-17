@@ -57,3 +57,17 @@ export function datosDelMensaje(evento: Pick<MessageEvent, "origin" | "data">, o
   const { type, data } = mensaje as { type?: unknown; data?: unknown };
   return type === TIPO_DE_MENSAJE_DE_PAYLOAD ? data : undefined;
 }
+
+/**
+ * Lo que `pedirContenido` lanza cuando el CMS dice que hubo demasiados pedidos (429): cuántos segundos pide esperar
+ * (`Retry-After`). `VistaEnVivo` reintenta una vez, con lo último que escribió la persona, cuando pasa ese tiempo.
+ */
+export class DemasiadosPedidos extends Error {
+  constructor(public readonly reintentarEnSegundos: number) {
+    super("Demasiados pedidos");
+    this.name = "DemasiadosPedidos";
+  }
+}
+
+/** Lo más que se espera para reintentar, aunque el CMS pida más: la vista no se queda un rato largo desactualizada. */
+export const ESPERA_MAXIMA_PARA_REINTENTAR_EN_SEGUNDOS = 60;

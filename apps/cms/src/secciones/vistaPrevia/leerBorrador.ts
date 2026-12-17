@@ -8,7 +8,7 @@ import { armarContenidoDeSitio, bloquesQueSeMuestran } from "../contrato/armarCo
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
 import { puedeVerElSitioDe } from "./acceso";
 import { avisosDeVistaPrevia, etiquetaDelCampo, lugarDe } from "./avisos";
-import { datosParaLaVistaEnVivo, poblarArchivosDeLaClienta } from "./enVivo";
+import { aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo, poblarArchivosDeLaClienta } from "./enVivo";
 import { leerTokenDeVistaPrevia, type DatosDelToken } from "./token";
 
 /**
@@ -110,16 +110,17 @@ export async function leerContenidoDeVistaPrevia(
 /**
  * El contenido de la vista al costado del editor: lo guardado con encima lo que la persona tiene escrito sin guardar
  * (`enviados`, tal como lo manda el formulario del panel). El navegador no es de fiar (Foco 6): de lo enviado entran
- * solo ajustes y secciones, el cliente y el molde son los guardados y los archivos son solo los del cliente del sitio;
- * cada uno que no lo es se nombra en `avisos`. No escribe nada.
+ * solo ajustes y secciones, el cliente y el molde son los guardados, lo que el molde no ofrece (paleta, estilo, tipo o
+ * variante) no llega al sitio y los archivos son solo los del cliente del sitio que la persona puede leer; cada cosa que
+ * queda afuera se nombra en `avisos`. No escribe nada.
  */
 export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVistaPrevia, enviados: unknown, ahora: Date): Promise<ContenidoDeSitio> {
   const { req, clienta, sitio } = acceso;
-  const combinados = datosParaLaVistaEnVivo(sitio, enviados);
-  const { datos, afuera } = await poblarArchivosDeLaClienta(combinados, clienta.id, req);
+  const { datos: delMolde, avisos: avisosDelMolde } = aplicarLaOfertaDelMolde(datosParaLaVistaEnVivo(sitio, enviados), sitio);
+  const { datos, afuera } = await poblarArchivosDeLaClienta(delMolde, clienta.id, req);
   const campos = payload.collections["sitios"].config.fields;
-  const avisosDeArchivos = afuera.map((ruta) => `Un archivo de «${lugarDe(ruta, combinados, campos) ?? "este sitio"}» no es de este cliente y no se muestra.`);
-  return armarVistaPrevia(payload, datos, clienta, ahora, avisosDeArchivos);
+  const avisosDeArchivos = afuera.map((ruta) => `Un archivo de «${lugarDe(ruta, delMolde, campos) ?? "este sitio"}» no es de este cliente y no se muestra.`);
+  return armarVistaPrevia(payload, datos, clienta, ahora, [...avisosDelMolde, ...avisosDeArchivos]);
 }
 
 /** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
