@@ -2,7 +2,9 @@ import { ValidationError } from "payload";
 import type { CollectionBeforeChangeHook, Field, PayloadRequest } from "payload";
 import { idDeRelacion } from "../../permisos/persona";
 import { BLOQUES } from "../bloques";
-import { incumplimientosDeCadaGuardado, type Incumplimiento } from "./cadaGuardado";
+import { efectoDeLaOperacion } from "../publicacion";
+import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./cadaGuardado";
+import { incumplimientosDePublicacion } from "./publicacion";
 import { recorrerCampos } from "./recorrer";
 
 /**
@@ -34,6 +36,28 @@ function documentoResultante(data: Record<string, unknown>, originalDoc: unknown
 export const reglasDeCadaGuardado: CollectionBeforeChangeHook = ({ collection, data, operation, originalDoc, req }) => {
   if (operation !== "create" && operation !== "update") return data;
   const incumplimientos = incumplimientosDeCadaGuardado(documentoResultante(data, originalDoc), collection.fields, BLOQUES);
+  if (incumplimientos.length > 0) throw rechazar(req, incumplimientos);
+  return data;
+};
+
+/**
+ * Las reglas de publicación (2 a 6 y 10 de la sección 6 del diseño, las acciones hacia una sección y el botón
+ * del pack): corren solo cuando la operación publica. Lo decide el efecto que anotó `anotarEfecto` y no el
+ * `data`: restaurar como borrador una versión publicada trae `_status: "published"` y solo escribe un
+ * borrador (DP10). Sin efecto anotado, corren: fallan cerradas. Valen para todos, también para el actor de
+ * sistema y con `overrideAccess: true`.
+ *
+ * Sin un molde que exista no hay con qué comparar: lo rechaza Payload al publicar (`molde` es obligatorio y
+ * su valor tiene que ser una de sus opciones), y la regla 1 de cada guardado ya rechaza toda sección.
+ */
+export const reglasDePublicacion: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const efecto = efectoDeLaOperacion(req);
+  if (efecto !== undefined && efecto !== "publica") return data;
+  const datos = documentoResultante(data, originalDoc);
+  const molde = moldeDe(datos["molde"]);
+  if (!molde) return data;
+  const incumplimientos = incumplimientosDePublicacion(datos, molde);
   if (incumplimientos.length > 0) throw rechazar(req, incumplimientos);
   return data;
 };

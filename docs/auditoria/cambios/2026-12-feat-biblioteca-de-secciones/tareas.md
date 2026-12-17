@@ -1278,14 +1278,14 @@ borrador (despublica si estaba publicada, `restoreVersion.js:240-247`); (e) rest
 `draft=true` (ninguno); (f) la API local `restoreVersion` no tiene `draft` en 3.93
 (`collections/operations/local/restoreVersion.js`): restaura con el estado de la versión.
 
-- [ ] **Step 1: Tests unitarios, en rojo:** `calcularEfecto` para cada combinación de arriba y para
+- [x] **Step 1: Tests unitarios, en rojo:** `calcularEfecto` para cada combinación de arriba y para
   `create` (con y sin `_status: "published"`); `incumplimientosDePublicacion` para cada regla con un
   molde de prueba armado con `armarMolde` (tres secciones seguidas de la misma familia, ocultas que
   cortan la seguidilla, obligatoria oculta, obligatoria ausente, mínimo de visibles contando las
   obligatorias, al principio fuera de lugar, tipo repetido, dos testimonios destacados, dos pilares
   grandes, dos bandas, lista vacía, acción a una sección oculta y a una quitada, pack con botón); y
   `el contenido de referencia de Sabrina no tiene incumplimientos`.
-- [ ] **Step 2: Tests de integración, en rojo** (`reglas-de-publicacion.test.ts`). Por cada regla,
+- [x] **Step 2: Tests de integración, en rojo** (`reglas-de-publicacion.test.ts`). Por cada regla,
   dos tests con su propio sitio: `un borrador que <incumple> se guarda` (200 con `draft=true`) y
   `publicarlo se rechaza` (400 con la ruta y el mensaje de la tabla; `publicadoDe` sin cambiar). La
   regla 5 se prueba en integración solo si el molde `sabrina` tiene tres tipos de la misma familia;
@@ -1296,7 +1296,7 @@ borrador (despublica si estaba publicada, `restoreVersion.js:240-247`); (e) rest
   - `publicar exige los obligatorios`: un borrador con la portada sin título se guarda; publicarlo da
     400 con el error de Payload.
   - `las reglas de publicación valen también para el sistema`.
-- [ ] **Step 3: Tests del efecto, en rojo** (`efecto-de-publicar.test.ts`): los casos (a) a (f) de
+- [x] **Step 3: Tests del efecto, en rojo** (`efecto-de-publicar.test.ts`): los casos (a) a (f) de
   arriba por REST, cada uno con el efecto que anota `anotarEfecto` (leído con
   `efectoDeLaOperacion` desde un `afterOperation` de prueba o comprobando el estado resultante con
   `publicadoDe`), y Foco 2: `restaurar como borrador una versión publicada no corre las reglas de
@@ -1305,14 +1305,14 @@ borrador (despublica si estaba publicada, `restoreVersion.js:240-247`); (e) rest
   rechaza`: `PATCH /api/sitios?where[id][in]=<a>,<b>` como el Dueño de Axs da 403 (lo frena `disableBulkEdit`); con la API local, `update` con `where`,
   `overrideAccess: true` y el Dueño de Axs como `user` lanza `PermisoDenegado("Los sitios se editan
   de a uno.")` (aísla el hook, DP8).
-- [ ] **Step 4: Correrlos y verlos fallar.**
-- [ ] **Step 5: Implementar.** `anotarEfecto` es el primer `beforeOperation` de `Sitios`;
+- [x] **Step 4: Correrlos y verlos fallar.**
+- [x] **Step 5: Implementar.** `anotarEfecto` es el primer `beforeOperation` de `Sitios`;
   `reglasDePublicacion` va en `beforeChange` después de `reglasDeCadaGuardado`.
-- [ ] **Step 6: Verde y suite completa.**
-- [ ] **Step 7: Validar rompiendo:** cada regla de publicación; decidir desde `data._status` en vez
+- [x] **Step 6: Verde y suite completa.**
+- [x] **Step 7: Validar rompiendo:** cada regla de publicación; decidir desde `data._status` en vez
   del efecto (falla el de restaurar como borrador); no fallar cerrado sin efecto anotado; contar las
   ocultas en el mínimo; dejar pasar el `update` con `where`.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): reglas de publicación del molde, que corren solo cuando el sitio queda publicado`
 
 ---

@@ -847,3 +847,86 @@ los lugares donde se usan. `campoBoton` suma un tercer argumento para el largo d
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó, o una corrección de lo
 que el plan esperaba de una de sus pruebas. Delegadas, a revisar por Fabricio.
+
+## D68: Lo que la tarea 7 resolvió en las reglas de publicación y el efecto de cada operación (2026-12-17)
+
+- **DP8, DP10, DP11 y DP23 se ejecutaron como estaban, salvo donde se dice.** `anotarEfecto` es el primer
+  `beforeOperation` de `sitios` y calcula `publica`, `despublica` o `ninguno` para `create`, `update` y
+  `restoreVersion` (`calcularEfecto`, pura). `reglasDePublicacion` va en `beforeChange` y corre cuando el efecto
+  es `publica` o no hay efecto anotado (falla cerrada), también para el actor de sistema y con
+  `overrideAccess: true`. El error es un `ValidationError` con todos los incumplimientos juntos. DP9 queda
+  para la tarea 8: `update` todavía no pide `sitio.publicar`.
+- **El efecto se anota en `req.context`, bajo la clave de texto `efectoSobreLoPublicado`, no en un `WeakMap` por
+  `req` (lo que pedía DP10).** Se probó el `WeakMap` y falla: `restoreVersion` pasa a los hooks de `beforeChange`
+  una petición derivada (`isolateObjectProperty`, un `Proxy`, otro objeto), así que `restaurar como borrador una
+  versión publicada` corría las reglas de publicación y se rechazaba (el test del foco 2 lo ve). Con
+  `req.context` hay una segunda trampa: `createLocalReq` reemplaza `req.context` por una copia cada vez que una
+  operación local anidada recibe la petición (`getRequestContext`), y la copia conserva las claves de texto pero
+  no las claves símbolo, porque decide con `Object.keys` que un contexto con solo símbolos "está vacío". Con un
+  símbolo la anotación se perdía a mitad de la operación (el test que la lee desde un `afterOperation` lo vio). Una
+  petición HTTP no escribe en `req.context`; quien usa la API local puede pasar un `context`, y `anotarEfecto`
+  lo pisa en cada operación (y lo borra al empezar, así una operación sin efecto calculable no hereda el de la
+  anterior de la misma petición).
+- **`anotarEfecto` lee con la base (`payload.db.findOne`, `findVersions`) y la petición de la operación, no con
+  `findByID`.** Un error de una operación local anidada mata la transacción de quien la llama, y un sitio que no
+  existe tiene que llegar a Payload para que responda su 404.
+- **Lo que se confirmó de Payload 3.93.0 (los casos (a) a (f) del plan, uno por test de `efecto-de-publicar`):**
+  (a) `PATCH` sin `draft` ni `_status` sobre un sitio publicado sin borrador posterior publica; (b) con un borrador más
+  nuevo, Payload completa el documento desde la última versión (`updateByID.js:123`, `getLatestCollectionVersion`)
+  y escribe la tabla principal con `_status: "draft"`: **despublica** (`publicadoDe` queda en `null`); (c) `draft=true`
+  con `_status: "published"` publica; (d) restaurar sin `draft` deja la tabla principal con el `_status` de la
+  versión: publica o despublica; (e) restaurar con `draft=true` solo escribe una versión; (f) la API local no tiene
+  `draft` y restaura con el estado de la versión. `create` con `draft` fuerza el borrador aunque pida `published`.
+- **Quien edita su propio sitio no restaura y publica de una vez: restaura como borrador y después publica.** Al restaurar
+  sin `draft`, el acceso de campo descarta `clienta` y `molde` (solo los escribe Axs) y la versión no pasa el
+  obligatorio de Payload (400 `Cliente, Molde`). Es lo que dice el diseño (sección 9: volver atrás es restaurar
+  como borrador y después publicar); los tests de restaurar sin `draft` lo hacen como Axs. Para la tarea 17c: el
+  botón del panel de la clienta restaura como borrador.
+- **Editar varios sitios de una vez:** `disableBulkEdit` responde 403 antes de que corra ningún `beforeOperation`
+  cuando no hay `overrideAccess` (`update.js:33`), así que el hook solo se alcanza con `overrideAccess: true`: son dos
+  barreras de verdad, cada una con su test (REST contra la API local). El actor de sistema puede (la copia y la carga
+  inicial); su lote no anota efecto y las reglas de publicación corren en cada documento (un lote no rechaza la
+  operación entera: Payload junta el error de cada documento).
+- **Lo oculto no se publica, así que las reglas que miran el contenido de una sección juzgan solo las visibles:**
+  3, 4, 5, 6, 10, las acciones y el pack. El plan lo decía solo de 3, 4, 5 y la acción, pero DP23 y el foco 3 (la copia
+  deja oculta la sección de reels sin reels y eso tiene que poder publicarse) obligan a lo mismo con la 10, y 6 y el
+  pack siguen el mismo criterio. La regla 2 mira todas: un tipo repetido, oculto o no, sigue "en el sitio". Un test
+  de integración publica con una sección oculta de lista vacía y dos destacados.
+- **Una oculta no corta la seguidilla de la regla 5:** quien visita el sitio no la ve y las que quedan juntas se ven
+  juntas (el diseño dice "visibles seguidas"). La frase del plan "ocultas que cortan la seguidilla" se leyó así;
+  si se quería lo contrario, cambia una línea (`reglaDeLaMismaFamilia` filtra por visibles).
+- **Regla 5 sin test de integración:** ningún molde tiene tres tipos de la misma familia (como anticipa el plan). Los
+  tests unitarios la prueban con las dos variantes de las preguntas, que comparten familia.
+- **La lista final de la regla 10 (revisada contra cada componente del sitio):** `faq.items`,
+  `testimonios.testimonios`, `sobreMi.parrafos`, `marcas.marcas`, `comoTrabajo.pasos`, `sabrinaPilares.pilares`,
+  `sabrinaExperiencias.experiencias`, `sabrinaPack.incluye` y `sabrinaReels.reels` (DP23). **Salen de la lista del plan
+  `pie.enlaces`:** el pie se dibuja sin enlaces (`Footer.tsx` recorre una lista que puede estar vacía) y quien no tiene
+  redes tiene que poder publicar; además `contenidoMinimoDeSitio` ya tiene `enlaces: []`. Tampoco piden elemento
+  `sabrinaExperiencias.tambienOrganizo` (queda la etiqueta de al lado; la tarea 13 puede ocultarla si está vacía) ni
+  `sabrinaHero.escenas` (lo pide Payload con `required` y `minRows`). Las tres están en `LISTAS_SIN_MINIMO` con su razón y un
+  test recorre la configuración: una lista nueva sin decidir hace fallar la suite.
+- **Las acciones `seccion` se reconocen por su forma** (un objeto con `tipo: "seccion"` y un `destino` de texto) y el
+  incumplimiento lleva la ruta del grupo (`secciones.0.botonSecundario.accion`, `bandera.accion`,
+  `cabecera.boton.accion`). Un destino guardado en una acción de otro tipo no se juzga (el campo se oculta pero el valor
+  puede quedar), y una acción sin destino la rechaza Payload (es obligatorio), no esta regla.
+- **El botón del pack "tiene datos"** si trae un texto o una acción elegida: los campos vacíos que devuelve Payload
+  para un grupo sin completar no cuentan. Se quita en la tarea 18.
+- **Un detalle de redacción:** con un mínimo de una sola sección el mensaje dice «al menos 1 sección» (la tabla del
+  plan daría «1 secciones»).
+- **Sin molde que exista, `reglasDePublicacion` no tiene con qué comparar y no juzga.** Lo rechazan otras dos barreras,
+  cada una con su test: la regla 1 de cada guardado (sin molde ninguna paleta ni estilo vale) y, sin ella, Payload (el
+  molde es obligatorio).
+- **El orden en `beforeChange` es** `soloAxsCambiaMoldeYClienta`, `reglasDeCadaGuardado`, `reglasDePublicacion`,
+  `archivosDeLaClientaDelSitio`: la pregunta de quién puede primero (D64, D67), después las dos reglas que son funciones
+  puras y por último la que lee la base.
+- **`soloAxsCambiaMoldeYClienta` no cambió.** D64 dejaba abierto reemplazar su comprobación de `_status` por el efecto
+  de la operación. Con el efecto rechazaría también el caso `despublica` (hoy ya se rechaza por `data._status`) y
+  cerraría el hueco latente de GraphQL de D66, pero cambia un hook de la tarea 4 sin que esta tarea lo pida; queda para
+  quien monte GraphQL.
+- **Se exportaron `moldeDe` y `etiquetaDe` de `reglas/cadaGuardado.ts`** (antes privadas) para no repetirlas; es el único
+  cambio en un archivo de la tarea 6. Los ayudantes de los tests de la tarea 6 (`clienteConSitio`, `seccionesDe`,
+  `estadoDe`, `esperarRechazo`, `documentoDeSabrina`) se repiten en `tests/soporte/guardadoDeSitios.ts` y
+  `tests/soporte/documentoDeSabrina.ts`; los tests de la tarea 6 pueden pasar a importarlos cuando esa revisión termine.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó, o una corrección de lo que el
+plan esperaba. Delegadas, a revisar por Fabricio.

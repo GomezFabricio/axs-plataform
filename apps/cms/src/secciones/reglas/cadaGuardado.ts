@@ -20,12 +20,12 @@ function esRegistro(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
-function moldeDe(clave: unknown): Molde | undefined {
+export function moldeDe(clave: unknown): Molde | undefined {
   return typeof clave === "string" && Object.hasOwn(MOLDES, clave) ? MOLDES[clave as keyof typeof MOLDES] : undefined;
 }
 
 /** La etiqueta del tipo en el panel; un tipo que no está en el catálogo se nombra tal cual. */
-function etiquetaDe(tipo: unknown): string {
+export function etiquetaDe(tipo: unknown): string {
   return typeof tipo === "string" && Object.hasOwn(ETIQUETAS_DE_TIPO, tipo)
     ? ETIQUETAS_DE_TIPO[tipo as TipoDeSeccion]
     : String(tipo);
