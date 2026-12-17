@@ -44,3 +44,57 @@ export function indiceDe(datos: { secciones: Array<Record<string, unknown>> }, t
   if (indice < 0) throw new Error(`El documento de prueba no tiene una sección ${tipo}`);
   return indice;
 }
+
+/**
+ * Los campos de un archivo poblado que no son del contrato y no tienen que salir nunca: de quién es, cuándo se
+ * subió, cómo se llama en disco. Los tests de lo público comprueban que ninguno llegue a la respuesta.
+ */
+const PRIVADO_DE_UN_ARCHIVO = {
+  clienta: 987654,
+  filename: "privado-no-publicar.png",
+  mimeType: "image/png",
+  filesize: 123456,
+  createdAt: "2026-01-02T03:04:05.000Z",
+  updatedAt: "2026-01-02T03:04:05.000Z",
+};
+
+/**
+ * El contenido de referencia como lo devuelve Payload con la profundidad que usa el endpoint: cada foto y cada
+ * video poblado (con su url, y con campos privados de más), sin el `id` de las secciones. Como el contrato usa el
+ * tipo como `id`, armar este documento da de nuevo el contenido de referencia.
+ */
+export function documentoDeSabrinaPoblado(): DocumentoDeSabrina {
+  const { ajustes, secciones } = contenidoDeSabrina;
+  const { urlDelSitio: _urlDelSitio, ...ajustesDelDocumento } = ajustes;
+  const poblar = (valor: unknown): unknown => {
+    if (Array.isArray(valor)) {
+      return valor.map((elemento) => (typeof elemento === "string" ? { texto: elemento } : poblar(elemento)));
+    }
+    if (typeof valor !== "object" || valor === null) return valor;
+    if (esArchivo(valor)) {
+      const archivo = valor as { url: string; textoAlternativo?: string };
+      return {
+        id: 1,
+        url: archivo.url,
+        ...(archivo.textoAlternativo === undefined ? {} : { textoAlternativo: archivo.textoAlternativo }),
+        ...PRIVADO_DE_UN_ARCHIVO,
+      };
+    }
+    return Object.fromEntries(Object.entries(valor).map(([nombre, hijo]) => [nombre, poblar(hijo)]));
+  };
+  return {
+    id: 4321,
+    molde: "sabrina",
+    clienta: { id: 987654, nombre: "Privado", slug: "privado", dominio: "privado.example" },
+    createdAt: "2026-01-02T03:04:05.000Z",
+    updatedAt: "2026-01-02T03:04:05.000Z",
+    _status: "published",
+    ...(poblar(ajustesDelDocumento) as Record<string, unknown>),
+    secciones: secciones.map(({ id: _id, tipo, ...resto }) => ({
+      blockType: tipo,
+      blockName: "privado",
+      visible: true,
+      ...(poblar(resto) as Record<string, unknown>),
+    })),
+  };
+}

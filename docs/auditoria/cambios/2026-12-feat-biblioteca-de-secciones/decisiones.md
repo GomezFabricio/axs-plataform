@@ -1057,3 +1057,64 @@ mal formado de una persona da un 400, nunca un 500». Decidido por quien impleme
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó, o lo que decidió Axs el
 2026-12-17 para cerrar el hueco de despublicar sin pedirlo. A confirmar por Fabricio.
+
+
+## D71: Lo que la tarea 9 resolvió en el endpoint del contenido de un sitio (2026-12-17)
+
+- **DP15, DP16 y el contrato de la sección 12 del diseño se ejecutaron como estaban, salvo donde se dice.** `GET
+  /api/sitios/<slug>/contenido` busca el cliente por `slug` (igual, entero: un pedazo o otras mayúsculas dan 404, con
+  test) y su fila publicada (`_status: "published"`, sin `draft`, profundidad 1 para que lleguen las fotos y los videos), y
+  responde 404 `{ error: "Sitio no encontrado" }` sin cliente o sin publicado. El límite de peticiones es el mismo `consultarRateLimit` de la
+  ruta anterior y corre antes de buscar nada, así que las que no encuentran el sitio también cuentan. **El contador es uno solo por IP:** la ruta vieja y
+  la nueva comparten sus 60 por minuto mientras convivan.
+- **Cómo guarda Payload una fecha de solo día (lo que pedía el Step 1).** Una fecha mandada por la API como `2026-12-14`
+  queda `2026-12-14T00:00:00.000Z`; el selector del panel (`DatePicker.js:65-67`, `setHours(12 - tzOffset)`) la deja a las
+  `12:00:00.000Z` de ese día en cualquier zona. En los dos casos el día elegido es la fecha UTC del valor guardado, y es lo único
+  que lee `banderaVigente`: el día termina a las 03:00 UTC del siguiente (Argentina es UTC-3 sin horario de verano). Una fecha que no se
+  puede leer no muestra la bandera (falla cerrado; la regla de forma de cada guardado, D69, ya impide guardarla).
+- **`urlDelSitio` es una dirección `https://` que el navegador pueda leer, o `null`, y se decide donde se arma, no en el
+  contrato.** El sitio la pasa a `new URL(...)` (la base de los metadatos). `urlDelSitioDe` toma lo que da `direccionPublicaDelSitio` (que se muda
+  sin cambios, DP15, y sigue dando `http://x` si el dominio ya lo trae) y lo pasa por la misma `UrlHttpsSchema` de los enlaces: un dominio con un espacio, o
+  con `http://`, da `null` en lugar de una URL que rompería la página. **No se endureció `AjustesSchema`** (`urlDelSitio:
+  z.string().nullable()` sigue como está): la tarea no toca `packages/cms-client/src`, y endurecerlo haría que el sitio tire
+  toda la página en el borde (`ErrorCms`) ante un dominio mal escrito en el panel de Axs, en lugar de quedarse sin la URL. Si
+  se prefiere que el contrato lo exija, es un cambio de una línea (`UrlHttpsSchema.nullable()`) con su test en `contrato.test.ts`.
+- **Lo que sale es lo que el contrato acepta, no lo que se armó.** La ruta sirve `ContenidoDeSitioSchema.safeParse(...).data`: `z.object` descarta lo que
+  no conoce, así que ningún campo privado (el cliente, las fechas, el estado, cómo se llama un archivo en disco) puede llegar al público aunque el armado se
+  equivoque. Como un `parse` plano prueba poco (descarta en silencio lo que sobra), la prueba de que el armado no deja pasar nada vive en un test unitario del
+  armado mismo (`armarContenido.test.ts`: el contenido armado es igual a su propia validación, con un documento que lleva campos privados de más en el
+  documento, el cliente y cada archivo), y el test del endpoint comprueba que el cuerpo es igual a su validación y que ninguna clave interna aparece en él. Cada campo se copia por
+  su nombre: no hay `...` sobre un documento de Payload.
+- **Lo oculto se descarta antes de armar nada.** Solo `visible === true` entra (como en las reglas de publicación: lo que no se eligió no se
+  muestra; un `visible` nulo o ausente no entra). Las reglas 6, 10 y la del pack juzgan solo lo visible (D68): un sitio puede publicarse con una sección oculta con la lista
+  vacía, dos destacados o un botón en el pack, y esos datos no llegan al contrato. Un test lo publica de verdad y otro arma una portada oculta que el contrato rechazaría.
+  Un tipo que el catálogo no conoce no tiene mapeador y se deja afuera (no hay forma de dibujarlo).
+- **Si lo publicado no cumple el contrato, 500 genérico.** Un sitio publicado pasó las reglas de publicación y los obligatorios de Payload: que el contrato lo
+  rechace es un dato dañado o un defecto, no algo que el público arregle. Responde `{ error: "No se pudo obtener el sitio" }` (el de la ruta vieja ante cualquier error) y
+  el registro nombra la ruta del campo, nunca su contenido. La tarea 16 (vista previa) es la que deja afuera lo que no cumple y lo nombra en `avisos` (DP21).
+- **El armado no inventa.** Un botón obligatorio sin acción queda con la acción nula y lo rechaza el contrato; una acción incompleta (un enlace sin dirección, una sección sin
+  destino) es `null`; lo vacío que el contrato quiere nulo llega nulo (`mensaje` de WhatsApp, `nota` de un pilar, `descripcionAlCompartir`, el botón del pack
+  sin completar) y lo vacío que quiere texto llega como texto vacío (título y copete de los reels, descripción de un reel), como la ruta vieja. La acción de un reel es un
+  enlace o `null`. El `id` de cada sección es el de Payload, o su tipo si faltara (cada tipo va una sola vez, regla 2).
+- **Los ayudantes de forma viven en `contrato/comunes.ts`, no en `armarContenido.ts` (el plan decía lo segundo).** `aMedioDto`, `aVideoDto`, `aAccion`, `aBotonObligatorio`,
+  `aBotonOpcional`, `aListaDeTextos` y `ContextoDeArmado`: `armarContenido.ts` importa los bloques y cada bloque necesita estos ayudantes, así que en el mismo archivo harían un ciclo de
+  importaciones. `armarContenido.ts` reexporta `ContextoDeArmado` y define `direccionPublicaDelSitio`. `ContextoDeArmado.vistaPrevia` existe como pide la interfaz
+  y todavía nadie lo lee (lo usa la tarea 16).
+- **`direccionPublicaDelSitio` se mudó sin cambios** y el menú y el resumen del panel la importan de `secciones/contrato/armarContenido`. Sus tres tests siguen en
+  `sitio-del-panel.test.ts`; solo cambia de dónde importan.
+- **`cargarContenidoDeSabrina` deja el contrato como lo guarda Payload:** cada foto y cada video como el id de su archivo (subido una sola vez por
+  `asegurarMedio` y `asegurarVideo`; el video se llama como su reel), las listas de textos como filas `{ texto }`, y **sin ningún `null`** (D69 rechaza un grupo en `null`
+  con un 400, y un campo suelto vacío se guarda igual si se omite). Corre como el actor de sistema, crea el sitio o reemplaza el del cliente, y le pone `dominio:
+  "sabrinabaez.com.ar"` al cliente solo si no tiene uno. Volver a correrla no duplica nada y deja el contenido de referencia aunque alguien lo haya cambiado. Se probó
+  también contra un servidor real (`next dev` en el puerto 3101 sobre una base `axs_verif_t9`, ya borrada): `/api/sitios/sabrina/contenido` responde la ruta nueva, `/api/sitios/sabrina`
+  sigue en la vieja y `/api/sitios/1`, `/api/sitios/versions` y `/api/sitios/count` siguen en la API de Payload.
+- **Los tests de las dos rutas públicas comparten sus ayudantes** (`tests/soporte/contrato.ts`: `imagenesDe`, `videosDe`, `sinDatosDelArchivo`, `sinIdDeSecciones`), movidos de
+  `endpoint-sitio.test.ts` sin cambiar ninguna de sus comprobaciones. `documentoDeSabrinaPoblado()` (en `documentoDeSabrina.ts`) da el contenido de referencia como lo devuelve
+  Payload, con archivos poblados y campos privados de más, y `crearClienta` acepta `dominio`.
+- **Tres tests de contrato que faltaban**, en `contrato.test.ts`: `urlDelSitio: null` pasa y la URL no puede faltar, la variante `abierta` de las preguntas, y «también organizo» con
+  un ícono libre de la lista (y uno de fuera que falla). Describen comportamiento que el contrato ya tenía: se validan rompiendo el esquema a mano.
+- **Una sombra que queda:** el endpoint no mira `estaActiva` del cliente (la ruta vieja tampoco): el sitio publicado de un cliente dado de baja sigue sirviéndose. Queda para quien
+  decida qué significa dar de baja a un cliente (el proyecto de cobros).
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload o el código obligó, o lo que pidieron las revisiones de las tareas 3 y 6 para esta tarea.
+Delegadas, a revisar por Fabricio.

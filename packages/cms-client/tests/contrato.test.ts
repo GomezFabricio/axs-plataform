@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   AjustesSchema,
   ContenidoDeSitioSchema,
+  ICONOS,
   SeccionSchema,
   TIPOS_DE_SECCION,
+  VARIANTES,
   type ContenidoDeSitio,
 } from "../src";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
@@ -36,6 +38,37 @@ describe("contrato de sitios", () => {
   it("el contenido de referencia cumple el contrato", () => {
     const resultado = ContenidoDeSitioSchema.safeParse(contenidoDeSabrina);
     expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+  });
+
+  it("un sitio sin dominio tiene la URL nula, y la URL no puede faltar", () => {
+    const contenido = copia();
+    expect(contenido.ajustes.urlDelSitio).toBe("https://sabrinabaez.com.ar");
+    contenido.ajustes.urlDelSitio = null;
+    expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(true);
+
+    const { urlDelSitio: _urlDelSitio, ...sinUrl } = contenido.ajustes;
+    expect(AjustesSchema.safeParse(sinUrl).success).toBe(false);
+  });
+
+  it("las preguntas aceptan la variante abierta, con el mismo contenido que la plegada", () => {
+    expect(VARIANTES.faq).toContain("abierta");
+    const contenido = copia();
+    seccion(contenido, "faq")["variante"] = "abierta";
+    expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(true);
+  });
+
+  it("«también organizo» acepta cualquier ícono de la lista y ninguno de fuera", () => {
+    for (const icono of [ICONOS[0], ICONOS[Math.floor(ICONOS.length / 2)], ICONOS.at(-1)]) {
+      const contenido = copia();
+      const actividades = seccion(contenido, "sabrinaExperiencias")["tambienOrganizo"] as Array<Record<string, unknown>>;
+      actividades[0]!["icono"] = icono;
+      expect(ContenidoDeSitioSchema.safeParse(contenido).success, String(icono)).toBe(true);
+    }
+
+    const contenido = copia();
+    const actividades = seccion(contenido, "sabrinaExperiencias")["tambienOrganizo"] as Array<Record<string, unknown>>;
+    actividades[0]!["icono"] = "unicornio";
+    expect(() => ContenidoDeSitioSchema.parse(contenido)).toThrow();
   });
 
   it("el contenido de referencia trae las 12 secciones de Sabrina, visibles, con su tipo como id", () => {

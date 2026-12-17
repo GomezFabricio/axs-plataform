@@ -1,4 +1,7 @@
 import type { Block } from "payload";
+import type { SeccionDeSobreMi } from "@axs/cms-client";
+import type { SobreMi } from "../../payload-types";
+import { aListaDeTextos, aMedioDto, type ContextoDeArmado } from "../contrato/comunes";
 import { bloqueDe, campoImagen, campoTexto, listaDeTextos } from "./comunes";
 
 /** Quién sos: una foto y unos párrafos. */
@@ -8,3 +11,16 @@ export const BLOQUE_SOBRE_MI: Block = bloqueDe("sobreMi", [
   listaDeTextos("parrafos", "Párrafos", "Párrafo", "Párrafos", 410),
   campoImagen(),
 ]);
+
+/** El bloque de «Sobre mí» guardado, en la forma del contrato. */
+export function aContratoSobreMi(bloque: SobreMi, _contexto: ContextoDeArmado): SeccionDeSobreMi {
+  return {
+    id: bloque.id ?? bloque.blockType,
+    tipo: "sobreMi",
+    variante: bloque.variante,
+    copete: bloque.copete,
+    titulo: bloque.titulo,
+    parrafos: aListaDeTextos(bloque.parrafos),
+    imagen: aMedioDto(bloque.imagen),
+  };
+}

@@ -2,7 +2,8 @@ import type { Payload, PayloadRequest } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta } from "@/payload-types";
-import { direccionPublicaDelSitio, etiquetaDeSeccion, globalDelSitio, primeraFotoDelSitio, usosEnElSitio } from "@/panel/sitio";
+import { etiquetaDeSeccion, globalDelSitio, primeraFotoDelSitio, usosEnElSitio } from "@/panel/sitio";
+import { direccionPublicaDelSitio } from "@/secciones/contrato/armarContenido";
 import {
   crearClienta,
   crearEditora,

@@ -1,4 +1,7 @@
 import type { Block } from "payload";
+import type { SeccionDeContacto } from "@axs/cms-client";
+import type { Contacto } from "../../payload-types";
+import type { ContextoDeArmado } from "../contrato/comunes";
 import { bloqueDe, campoTexto } from "./comunes";
 
 /**
@@ -30,3 +33,26 @@ export const BLOQUE_CONTACTO: Block = bloqueDe("contacto", [
     ],
   },
 ]);
+
+/** El bloque de contacto guardado, en la forma del contrato. */
+export function aContratoContacto(bloque: Contacto, _contexto: ContextoDeArmado): SeccionDeContacto {
+  const { formulario, confirmacion } = bloque;
+  return {
+    id: bloque.id ?? bloque.blockType,
+    tipo: "contacto",
+    variante: bloque.variante,
+    titulo: bloque.titulo,
+    descripcion: bloque.descripcion,
+    formulario: {
+      etiquetaNombre: formulario.etiquetaNombre,
+      etiquetaContacto: formulario.etiquetaContacto,
+      etiquetaMensaje: formulario.etiquetaMensaje,
+      textoDelBoton: formulario.textoDelBoton,
+    },
+    confirmacion: {
+      titulo: confirmacion.titulo,
+      texto: confirmacion.texto,
+      textoDelEnlace: confirmacion.textoDelEnlace,
+    },
+  };
+}

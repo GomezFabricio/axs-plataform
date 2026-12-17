@@ -1480,11 +1480,11 @@ sistema incluido, y restaurar una versión en borrador sin `draft` ya no es un d
   `dominio: "sabrinabaez.com.ar"` a la clienta si está vacío. La usan los tests desde esta tarea y
   la carga inicial desde la tarea 19.
 
-- [ ] **Step 1: Tests de la bandera, en rojo** (Foco 4): con `venceEl` el 14 de diciembre,
+- [x] **Step 1: Tests de la bandera, en rojo** (Foco 4): con `venceEl` el 14 de diciembre,
   `se ve el 14 a las 23:59 de Argentina` (`2026-12-15T02:59:00Z`), `no se ve el 15 a las 00:00 de
   Argentina` (`2026-12-15T03:00:00Z`), `sin vencimiento se ve siempre`, `sin texto no hay bandera`.
   Quien implementa confirma cómo guarda Payload una fecha de solo día y lo anota.
-- [ ] **Step 2: Tests del endpoint, en rojo** (`endpoint-contenido.test.ts`; `beforeAll` corre
+- [x] **Step 2: Tests del endpoint, en rojo** (`endpoint-contenido.test.ts`; `beforeAll` corre
   `cargarContenidoDeSabrina`):
   - `devuelve el contenido de referencia`: sin `id` de secciones y sin los datos del archivo (el
     `sinDatosDelArchivo` de `endpoint-sitio.test.ts`, movido a `tests/soporte/contrato.ts`), igual
@@ -1499,16 +1499,22 @@ sistema incluido, y restaurar una versión en borrador sin `draft` ya no es un d
   - `la URL del sitio sale del dominio de la clienta` y `sin dominio, la URL es nula`.
   - `cada imagen apunta al CMS y sirve el archivo` y `cada video se entrega como video/mp4`.
   - `respeta el límite de peticiones por IP`.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** La ruta nueva no choca con `/api/sitios/sabrina` (otra
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** La ruta nueva no choca con `/api/sitios/sabrina` (otra
   profundidad) ni con el `[...slug]` de Payload (un segmento dinámico le gana a uno de captura). Se
   comprueba con un test: `la API de Payload de sitios sigue respondiendo`: `GET /api/sitios/<id>`
   como el Dueño de Axs da 200.
-- [ ] **Step 5: Verde y suite completa.** `endpoint-sitio.test.ts` pasa sin cambios.
-- [ ] **Step 6: Validar rompiendo:** dejar pasar las ocultas, servir el borrador, el filtro por
+- [x] **Step 5: Verde y suite completa.** `endpoint-sitio.test.ts` pasa sin cambios.
+- [x] **Step 6: Validar rompiendo:** dejar pasar las ocultas, servir el borrador, el filtro por
   `_status`, el corte de la bandera (un minuto antes y después), el 404 sin publicado.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): endpoint del contenido de un sitio por su slug`
+
+**Resultado (2026-12-17, D71):** además de lo de arriba, `urlDelSitio` se valida donde se arma (una `https://` legible o `null`; el contrato no
+se endureció), el contenido que sale es lo que acepta `ContenidoDeSitioSchema` (nada privado puede llegar), lo oculto se descarta antes de
+armar nada, y se sumaron tests de contrato para `urlDelSitio: null`, la variante `abierta` y «también organizo» con un ícono libre. Los
+ayudantes de forma viven en `contrato/comunes.ts` (un ciclo de importaciones lo obligó). La ruta se probó también en un servidor real: no choca con
+`/api/sitios/sabrina` ni con la API de Payload.
 
 ---
 

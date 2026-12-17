@@ -84,6 +84,7 @@ export async function cerrarPayloadDeTest(): Promise<void> {
 export async function crearClienta(datos?: {
   nombre?: string;
   slug?: string;
+  dominio?: string;
   maximoDePersonas?: number;
 }): Promise<Clienta> {
   const payload = await obtenerPayloadDeTest();
@@ -93,6 +94,7 @@ export async function crearClienta(datos?: {
     data: {
       nombre: datos?.nombre ?? `Cliente de prueba ${n}`,
       slug: datos?.slug ?? `clienta-prueba-${n}`,
+      ...(datos?.dominio === undefined ? {} : { dominio: datos.dominio }),
       maximoDePersonas: datos?.maximoDePersonas ?? MAXIMO_DE_PERSONAS_INICIAL,
     },
     overrideAccess: true,

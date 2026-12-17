@@ -1,4 +1,7 @@
 import type { Block } from "payload";
+import type { SeccionDeSabrinaPack } from "@axs/cms-client";
+import type { SabrinaPack } from "../../../payload-types";
+import { aBotonOpcional, aListaDeTextos, aMedioDto, type ContextoDeArmado } from "../../contrato/comunes";
 import { bloqueDe, campoBoton, campoImagen, campoTexto, listaDeTextos } from "../comunes";
 
 /**
@@ -14,3 +17,19 @@ export const BLOQUE_SABRINA_PACK: Block = bloqueDe("sabrinaPack", [
   campoImagen(),
   campoBoton("boton", true),
 ]);
+
+/** El pack guardado, en la forma del contrato. Sin botón, `null`. */
+export function aContratoSabrinaPack(bloque: SabrinaPack, _contexto: ContextoDeArmado): SeccionDeSabrinaPack {
+  return {
+    id: bloque.id ?? bloque.blockType,
+    tipo: "sabrinaPack",
+    variante: bloque.variante,
+    etiqueta: bloque.etiqueta,
+    titulo: bloque.titulo,
+    descripcion: bloque.descripcion,
+    incluye: aListaDeTextos(bloque.incluye),
+    cita: bloque.cita,
+    imagen: aMedioDto(bloque.imagen),
+    boton: aBotonOpcional(bloque.boton),
+  };
+}

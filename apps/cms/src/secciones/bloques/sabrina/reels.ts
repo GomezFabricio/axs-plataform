@@ -1,4 +1,7 @@
 import type { Block } from "payload";
+import type { SeccionDeSabrinaReels } from "@axs/cms-client";
+import type { SabrinaReels } from "../../../payload-types";
+import { aAccion, aMedioDto, aVideoDto, type ContextoDeArmado } from "../../contrato/comunes";
 import { bloqueDe, campoAccion, campoImagen, campoTexto, campoVideo } from "../comunes";
 
 /**
@@ -40,3 +43,27 @@ export const BLOQUE_SABRINA_REELS: Block = bloqueDe("sabrinaReels", [
     ],
   },
 ]);
+
+/**
+ * Los reels guardados, en la forma del contrato. Un título, un copete o una descripción sin cargar salen
+ * como texto vacío, y la acción de un reel es un enlace o `null`.
+ */
+export function aContratoSabrinaReels(bloque: SabrinaReels, _contexto: ContextoDeArmado): SeccionDeSabrinaReels {
+  return {
+    id: bloque.id ?? bloque.blockType,
+    tipo: "sabrinaReels",
+    variante: bloque.variante,
+    titulo: bloque.titulo ?? "",
+    copete: bloque.copete ?? "",
+    reels: (bloque.reels ?? []).map((reel) => {
+      const accion = aAccion(reel.accion);
+      return {
+        titulo: reel.titulo,
+        descripcion: reel.descripcion ?? "",
+        video: aVideoDto(reel.video),
+        imagen: aMedioDto(reel.imagen),
+        accion: accion?.tipo === "enlace" ? accion : null,
+      };
+    }),
+  };
+}

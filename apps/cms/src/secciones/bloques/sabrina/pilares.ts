@@ -1,4 +1,7 @@
 import type { Block } from "payload";
+import type { SeccionDeSabrinaPilares } from "@axs/cms-client";
+import type { SabrinaPilares } from "../../../payload-types";
+import type { ContextoDeArmado } from "../../contrato/comunes";
 import { bloqueDe, campoIcono, campoTexto } from "../comunes";
 
 /** Lo que hacés, en un mosaico. A lo sumo un pilar ocupa el lugar grande y uno la banda (regla 6). */
@@ -30,3 +33,21 @@ export const BLOQUE_SABRINA_PILARES: Block = bloqueDe("sabrinaPilares", [
     ],
   },
 ]);
+
+/** Los pilares guardados, en la forma del contrato. La nota vacía es `null`. */
+export function aContratoSabrinaPilares(bloque: SabrinaPilares, _contexto: ContextoDeArmado): SeccionDeSabrinaPilares {
+  return {
+    id: bloque.id ?? bloque.blockType,
+    tipo: "sabrinaPilares",
+    variante: bloque.variante,
+    titulo: bloque.titulo,
+    copete: bloque.copete,
+    pilares: (bloque.pilares ?? []).map((pilar) => ({
+      icono: pilar.icono,
+      titulo: pilar.titulo,
+      descripcion: pilar.descripcion,
+      nota: pilar.nota || null,
+      lugar: pilar.lugar,
+    })),
+  };
+}

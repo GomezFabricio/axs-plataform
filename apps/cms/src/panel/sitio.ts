@@ -84,14 +84,3 @@ export function primeraFotoDelSitio(sitio: unknown): number | null {
   }
   return null;
 }
-
-/**
- * La dirección pública del sitio de una clienta, desde su dominio (DP17): `https://<dominio>`. Sin
- * dominio (el adaptador guarda `""` tal cual) no hay dirección. Un dominio que ya trae el protocolo se
- * usa como está.
- */
-export function direccionPublicaDelSitio(dominio: string | null): string | null {
-  const limpio = dominio?.trim() ?? "";
-  if (limpio === "") return null;
-  return /^https?:\/\//i.test(limpio) ? limpio : `https://${limpio}`;
-}

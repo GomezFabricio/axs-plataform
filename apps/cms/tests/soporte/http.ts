@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
+import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
 import * as rutaSitioSabrina from "@/app/api/sitios/sabrina/route";
 import { CLAVE_DE_PREFERENCIA_DEL_ESPACIO } from "@/panel/eleccionDelEspacio";
 import { obtenerPayloadDeTest } from "./fabricas";
@@ -23,7 +24,8 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
 
 /**
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
- * `/api/sitios/sabrina` va a su handler; el resto de `/api/*` al de `[...slug]` de Payload.
+ * `/api/sitios/sabrina` y `/api/sitios/<slug>/contenido` van a su handler (el segundo con su `slug`); el
+ * resto de `/api/*` al de `[...slug]` de Payload.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
  */
@@ -69,6 +71,13 @@ export async function pedir(
   if (pathname === "/api/sitios/sabrina") {
     if (metodo !== "GET") throw new Error(`/api/sitios/sabrina solo atiende GET, no ${metodo}`);
     return rutaSitioSabrina.GET(peticion);
+  }
+  // Next le da a esta ruta el `slug` del segmento dinámico; acá se lo arma igual. `sitios/versions/contenido`
+  // no existe como ruta de Payload, así que no hay ambigüedad con su API.
+  const delContenido = /^\/api\/sitios\/([^/]+)\/contenido$/.exec(pathname);
+  if (delContenido) {
+    if (metodo !== "GET") throw new Error(`/api/sitios/<slug>/contenido solo atiende GET, no ${metodo}`);
+    return rutaContenido.GET(peticion, { params: Promise.resolve({ slug: decodeURIComponent(delContenido[1]!) }) });
   }
   if (!pathname.startsWith("/api/")) throw new Error(`Ruta fuera de la API: ${ruta}`);
 

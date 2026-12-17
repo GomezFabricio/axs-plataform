@@ -2,13 +2,14 @@ import type { PayloadRequest } from "payload";
 import { formatAdminURL } from "payload/shared";
 import { puede } from "../../permisos/motor";
 import { resolverPersona } from "../../permisos/persona";
+import { direccionPublicaDelSitio } from "../../secciones/contrato/armarContenido";
 import { accionesDelBuscador, comandosDelBuscador, type Comando } from "../buscador";
 import { mismoEspacio, type Espacio } from "../eleccionDelEspacio";
 import { espacioDeLaPeticion, espaciosDeLaPeticion, preferenciaGuardada, type OpcionDeEspacio } from "../espacio";
 import { itemsDelMenu, type ItemDelMenu } from "../menu";
 import { nombreVisible } from "../personas";
 import { CLAVE_DE_PREFERENCIA_DEL_MENU, leerMenuAchicado } from "../preferencias";
-import { direccionPublicaDelSitio, globalDelSitio } from "../sitio";
+import { globalDelSitio } from "../sitio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 /**

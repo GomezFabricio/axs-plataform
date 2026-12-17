@@ -1,4 +1,7 @@
 import type { Block } from "payload";
+import type { SeccionDeSabrinaExperiencias } from "@axs/cms-client";
+import type { SabrinaExperiencias } from "../../../payload-types";
+import { aMedioDto, type ContextoDeArmado } from "../../contrato/comunes";
 import { bloqueDe, campoIcono, campoImagen, campoTexto } from "../comunes";
 
 /**
@@ -29,3 +32,24 @@ export const BLOQUE_SABRINA_EXPERIENCIAS: Block = bloqueDe(
   ],
   "sitios_experiencias",
 );
+
+/** Las experiencias guardadas, en la forma del contrato. */
+export function aContratoSabrinaExperiencias(
+  bloque: SabrinaExperiencias,
+  _contexto: ContextoDeArmado,
+): SeccionDeSabrinaExperiencias {
+  return {
+    id: bloque.id ?? bloque.blockType,
+    tipo: "sabrinaExperiencias",
+    variante: bloque.variante,
+    titulo: bloque.titulo,
+    copete: bloque.copete,
+    experiencias: (bloque.experiencias ?? []).map((experiencia) => ({
+      titulo: experiencia.titulo,
+      descripcion: experiencia.descripcion,
+      imagen: aMedioDto(experiencia.imagen),
+    })),
+    tituloTambienOrganizo: bloque.tituloTambienOrganizo,
+    tambienOrganizo: (bloque.tambienOrganizo ?? []).map((actividad) => ({ icono: actividad.icono, texto: actividad.texto })),
+  };
+}
