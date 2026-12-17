@@ -548,6 +548,10 @@ function listasDe(campos: Field[], prefijo: string): string[] {
     if (campo.type === "array") return [`${prefijo}.${campo.name}`];
     if (campo.type === "group") return listasDe(campo.fields, "name" in campo && campo.name ? `${prefijo}.${campo.name}` : prefijo);
     if (campo.type === "row" || campo.type === "collapsible") return listasDe(campo.fields, prefijo);
+    // Las pestañas del editor (DP28): una sin nombre no suma un nivel.
+    if (campo.type === "tabs") {
+      return campo.tabs.flatMap((pestana) => listasDe(pestana.fields, "name" in pestana && pestana.name ? `${prefijo}.${pestana.name}` : prefijo));
+    }
     return [];
   });
 }

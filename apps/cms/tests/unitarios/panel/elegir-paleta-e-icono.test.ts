@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { GrillaDeIconos, type PropsDeLaGrilla } from "@/panel/campos/GrillaDeIconos";
+import { GrillaDeIconos, alHacerseVisible, desplazamientoAlElegido, type PropsDeLaGrilla } from "@/panel/campos/GrillaDeIconos";
 import { GrupoDePaletas, type PropsDelGrupo } from "@/panel/campos/GrupoDePaletas";
-import { iconosParaElegir, paletasParaElegir } from "@/panel/campos/opcionesVisuales";
+import { iconosParaElegir, paletaRetirada, paletasParaElegir, type OpcionDePaleta } from "@/panel/campos/opcionesVisuales";
 import { TEXTOS_DEL_PANEL } from "@/panel/textos";
 
 /**
@@ -41,6 +41,7 @@ const grilla = (cambios: Partial<PropsDeLaGrilla> = {}): string =>
       busqueda: "",
       alBuscar: () => {},
       soloLectura: false,
+      deshabilitada: false,
       alElegir: () => {},
       ...cambios,
     }),
@@ -86,6 +87,22 @@ describe("GrupoDePaletas", () => {
 
     expect(marcado).toContain(TEXTOS.paleta.sinMolde);
     expect(radios(marcado)).toEqual([]);
+  });
+
+  it("una paleta guardada que el molde ya no ofrece se ve marcada y sin poder elegirse, con el aviso", () => {
+    const vieja: OpcionDePaleta = { clave: "sabrinaAlternativa", etiqueta: "Vieja", muestras: ["#111111"] };
+    const marcado = grupo({ opciones: PALETAS.filter((opcion) => opcion.clave !== vieja.clave), elegida: vieja.clave, retirada: vieja });
+    const deLaVieja = radios(marcado).find((radio) => atributo(radio, "value") === vieja.clave);
+
+    expect(deLaVieja).toBeDefined();
+    expect(deLaVieja).toMatch(/ checked=""/);
+    expect(deLaVieja).toMatch(/ disabled=""/);
+    expect(marcados(marcado)).toHaveLength(1);
+    expect(textosDeLasEtiquetas(marcado)).toContain("Vieja");
+    expect(marcado).toContain(TEXTOS.paleta.retirada);
+    // Las que sí ofrece el molde se siguen pudiendo elegir.
+    expect(radios(marcado).filter((radio) => / disabled=""/.test(radio))).toHaveLength(1);
+    expect(grupo()).not.toContain(TEXTOS.paleta.retirada);
   });
 
   it("en solo lectura ninguna opción se puede elegir", () => {
@@ -142,5 +159,90 @@ describe("GrillaDeIconos", () => {
 
     expect(radios(marcado).every((radio) => / disabled=""/.test(radio))).toBe(true);
     expect(marcado).not.toContain('type="search"');
+  });
+
+  it("mientras se guarda no se puede elegir, pero el buscador sigue con lo escrito", () => {
+    const marcado = grilla({ deshabilitada: true, busqueda: "cora" });
+    const buscador = marcado.match(/<input[^>]*type="search"[^>]*>/g) ?? [];
+
+    expect(radios(marcado).length).toBeGreaterThan(0);
+    expect(radios(marcado).every((radio) => / disabled=""/.test(radio))).toBe(true);
+    expect(buscador).toHaveLength(1);
+    expect(atributo(buscador[0]!, "value")).toBe("cora");
+  });
+
+  it("el aviso de la búsqueda está siempre en la página, vacío mientras hay resultados", () => {
+    const estado = (marcado: string): string[] => marcado.match(/<p[^>]*role="status"[^>]*>[^<]*<\/p>/g) ?? [];
+
+    expect(estado(grilla())).toHaveLength(1);
+    expect(estado(grilla())[0]).not.toContain(TEXTOS.icono.sinResultados);
+    expect(estado(grilla({ busqueda: "zzzz" }))[0]).toContain(TEXTOS.icono.sinResultados);
+  });
+});
+
+describe("la grilla abre mostrando el elegido", () => {
+  /** Un `ResizeObserver` de mentira: guarda la función y deja avisar a mano cuándo cambió el tamaño. */
+  class ObservadorDePrueba {
+    static ultimo: ObservadorDePrueba | undefined;
+    desconectado = false;
+    observados: unknown[] = [];
+    constructor(readonly alCambiar: (entradas: Array<{ contentRect: { height: number } }>) => void) {
+      ObservadorDePrueba.ultimo = this;
+    }
+    observe(elemento: unknown): void {
+      this.observados.push(elemento);
+    }
+    disconnect(): void {
+      this.desconectado = true;
+    }
+  }
+
+  it("centra el elegido dentro de la grilla", () => {
+    expect(desplazamientoAlElegido({ clientHeight: 200 }, { offsetTop: 500, offsetHeight: 52 })).toBe(426);
+  });
+
+  it("si la grilla ya se ve, actúa enseguida y no observa nada", () => {
+    let veces = 0;
+    alHacerseVisible({ clientHeight: 240 } as HTMLElement, () => veces++, ObservadorDePrueba as never);
+
+    expect(veces).toBe(1);
+  });
+
+  it("si la grilla todavía no se ve (una fila plegada), actúa la primera vez que tiene alto, y nunca más", () => {
+    ObservadorDePrueba.ultimo = undefined;
+    const caja = { clientHeight: 0 } as HTMLElement;
+    let veces = 0;
+    alHacerseVisible(caja, () => veces++, ObservadorDePrueba as never);
+    const observador = ObservadorDePrueba.ultimo!;
+
+    expect(veces).toBe(0);
+    expect(observador.observados).toEqual([caja]);
+    observador.alCambiar([{ contentRect: { height: 0 } }]);
+    expect(veces).toBe(0);
+    observador.alCambiar([{ contentRect: { height: 230 } }]);
+    expect(veces).toBe(1);
+    expect(observador.desconectado).toBe(true);
+  });
+
+  it("al desmontarse deja de observar", () => {
+    const dejar = alHacerseVisible({ clientHeight: 0 } as HTMLElement, () => {}, ObservadorDePrueba as never);
+    dejar();
+
+    expect(ObservadorDePrueba.ultimo!.desconectado).toBe(true);
+  });
+});
+
+describe("paletaRetirada", () => {
+  it("es la guardada cuando el molde no la ofrece; nada si la ofrece o no hay ninguna", () => {
+    const soloRosa = PALETAS.filter((opcion) => opcion.clave === "sabrinaRosa");
+
+    expect(paletaRetirada(soloRosa, "sabrinaAlternativa")).toEqual(PALETAS.find((opcion) => opcion.clave === "sabrinaAlternativa"));
+    expect(paletaRetirada(PALETAS, "sabrinaRosa")).toBeNull();
+    expect(paletaRetirada(PALETAS, null)).toBeNull();
+    expect(paletaRetirada(PALETAS, "")).toBeNull();
+  });
+
+  it("una clave que el catálogo ya no tiene se nombra con su clave y sin muestras", () => {
+    expect(paletaRetirada(PALETAS, "paletaDeOtraEpoca")).toEqual({ clave: "paletaDeOtraEpoca", etiqueta: "paletaDeOtraEpoca", muestras: [] });
   });
 });

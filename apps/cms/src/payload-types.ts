@@ -906,56 +906,33 @@ export interface Sitio {
    */
   molde: 'sabrina';
   nombre: string;
-  paleta: 'sabrinaRosa' | 'sabrinaAlternativa';
-  estiloDeAnimacion: 'suave' | 'sin-animacion';
-  bandera?: {
-    texto?: string | null;
-    accion?: {
-      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
-      /**
-       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
-       */
-      mensaje?: string | null;
-      /**
-       * Empieza con https://
-       */
-      url?: string | null;
-      /**
-       * La sección tiene que estar visible en el sitio.
-       */
-      destino?:
-        | (
-            | 'faq'
-            | 'testimonios'
-            | 'sobreMi'
-            | 'contacto'
-            | 'marcas'
-            | 'comoTrabajo'
-            | 'proposito'
-            | 'sabrinaHero'
-            | 'sabrinaPilares'
-            | 'sabrinaExperiencias'
-            | 'sabrinaPack'
-            | 'sabrinaReels'
-          )
-        | null;
-    };
+  secciones?:
+    | (
+        | Faq
+        | Testimonios
+        | SobreMi
+        | Contacto
+        | Marcas
+        | ComoTrabajo
+        | Proposito
+        | SabrinaHero
+        | SabrinaPilares
+        | SabrinaExperiencias
+        | SabrinaPack
+        | SabrinaReels
+      )[]
+    | null;
+  datosDeContacto: {
     /**
-     * Se ve hasta el final de ese día. Sin fecha, no vence.
+     * Número completo sin + ni espacios. Ej: 5493704000000
      */
-    venceEl?: string | null;
-  };
-  seo: {
-    titulo: string;
-    descripcion: string;
+    whatsapp: string;
+    ubicacion: string;
+    localidad: string;
     /**
-     * Si queda vacía, se usa la descripción.
+     * Dos letras. Ej: AR
      */
-    descripcionAlCompartir?: string | null;
-    /**
-     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-     */
-    imagen?: (number | null) | Medio;
+    codigoDePais: string;
   };
   cabecera: {
     boton: {
@@ -1060,18 +1037,6 @@ export interface Sitio {
       | null;
     nota: string;
   };
-  datosDeContacto: {
-    /**
-     * Número completo sin + ni espacios. Ej: 5493704000000
-     */
-    whatsapp: string;
-    ubicacion: string;
-    localidad: string;
-    /**
-     * Dos letras. Ej: AR
-     */
-    codigoDePais: string;
-  };
   botonFlotante: {
     accion: {
       tipo: 'whatsapp';
@@ -1081,25 +1046,57 @@ export interface Sitio {
       mensaje?: string | null;
     };
   };
-  /**
-   * En el orden en que se ven en el sitio. Arrastrá una sección para cambiarla de lugar.
-   */
-  secciones?:
-    | (
-        | Faq
-        | Testimonios
-        | SobreMi
-        | Contacto
-        | Marcas
-        | ComoTrabajo
-        | Proposito
-        | SabrinaHero
-        | SabrinaPilares
-        | SabrinaExperiencias
-        | SabrinaPack
-        | SabrinaReels
-      )[]
-    | null;
+  paleta: 'sabrinaRosa' | 'sabrinaAlternativa';
+  estiloDeAnimacion: 'suave' | 'sin-animacion';
+  bandera?: {
+    texto?: string | null;
+    accion?: {
+      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+          )
+        | null;
+    };
+    /**
+     * Se ve hasta el final de ese día. Sin fecha, no vence.
+     */
+    venceEl?: string | null;
+  };
+  seo: {
+    titulo: string;
+    descripcion: string;
+    /**
+     * Si queda vacía, se usa la descripción.
+     */
+    descripcionAlCompartir?: string | null;
+    /**
+     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen?: (number | null) | Medio;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1278,29 +1275,14 @@ export interface SitiosSelect<T extends boolean = true> {
   clienta?: T;
   molde?: T;
   nombre?: T;
-  paleta?: T;
-  estiloDeAnimacion?: T;
-  bandera?:
+  secciones?: T | {};
+  datosDeContacto?:
     | T
     | {
-        texto?: T;
-        accion?:
-          | T
-          | {
-              tipo?: T;
-              mensaje?: T;
-              url?: T;
-              destino?: T;
-            };
-        venceEl?: T;
-      };
-  seo?:
-    | T
-    | {
-        titulo?: T;
-        descripcion?: T;
-        descripcionAlCompartir?: T;
-        imagen?: T;
+        whatsapp?: T;
+        ubicacion?: T;
+        localidad?: T;
+        codigoDePais?: T;
       };
   cabecera?:
     | T
@@ -1334,14 +1316,6 @@ export interface SitiosSelect<T extends boolean = true> {
             };
         nota?: T;
       };
-  datosDeContacto?:
-    | T
-    | {
-        whatsapp?: T;
-        ubicacion?: T;
-        localidad?: T;
-        codigoDePais?: T;
-      };
   botonFlotante?:
     | T
     | {
@@ -1352,7 +1326,30 @@ export interface SitiosSelect<T extends boolean = true> {
               mensaje?: T;
             };
       };
-  secciones?: T | {};
+  paleta?: T;
+  estiloDeAnimacion?: T;
+  bandera?:
+    | T
+    | {
+        texto?: T;
+        accion?:
+          | T
+          | {
+              tipo?: T;
+              mensaje?: T;
+              url?: T;
+              destino?: T;
+            };
+        venceEl?: T;
+      };
+  seo?:
+    | T
+    | {
+        titulo?: T;
+        descripcion?: T;
+        descripcionAlCompartir?: T;
+        imagen?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

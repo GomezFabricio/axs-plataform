@@ -96,6 +96,9 @@ function recorrer(
         });
         break;
       }
+      case "ui":
+        // Solo dibuja algo en el panel: no guarda nada (el aviso de arriba de las pestañas del editor).
+        break;
       default:
         if ("name" in campo && campo.name && (opciones.ausentes || datos[campo.name] !== undefined)) {
           salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: datos[campo.name], hermanos: datos });
@@ -122,4 +125,21 @@ export function recorrerCampos(
   const salida: CampoEncontrado[] = [];
   if (esRegistro(datos)) recorrer(campos, bloques, datos, "", salida, { contenedores: opciones.contenedores ?? false, ausentes: opciones.ausentes ?? false });
   return salida;
+}
+
+/**
+ * Los campos del primer nivel del documento tal como los ve el dato: los que están dentro de una pestaña sin nombre,
+ * una fila o un plegable suben a este nivel (no suman uno), y un grupo o una pestaña con nombre quedan como están. Es
+ * lo que hay que mirar para buscar un campo de `sitios` por su nombre: el editor agrupa los ajustes en pestañas (DP28).
+ */
+export function camposDeArriba(campos: Field[]): Field[] {
+  return campos.flatMap((campo): Field[] => {
+    if (campo.type === "row" || campo.type === "collapsible") return camposDeArriba(campo.fields);
+    if (campo.type === "tabs") {
+      return campo.tabs.flatMap((pestana): Field[] =>
+        "name" in pestana && pestana.name ? [{ ...pestana, type: "group" } as Field] : camposDeArriba(pestana.fields),
+      );
+    }
+    return [campo];
+  });
 }

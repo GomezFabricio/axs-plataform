@@ -68,7 +68,7 @@ describe("avisosDeVistaPrevia", () => {
     (datos["seo"] as Record<string, unknown>)["titulo"] = "";
     datos["nombre"] = "";
 
-    expect(avisosDe(datos)).toEqual(["Falta completar «Nombre del sitio».", "Falta completar «Título» en «Buscadores y redes»."]);
+    expect(avisosDe(datos)).toEqual(["Falta completar «Nombre del sitio».", "Falta completar «Título» en «Buscadores»."]);
   });
 
   it("una sección oculta con un campo obligatorio vacío también impide publicar: se avisa", () => {

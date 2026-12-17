@@ -2200,6 +2200,288 @@ body {
   }
 }
 
+/* ---- El editor del sitio en pestañas (DP28, tarea 17c) ----
+   Las pestañas, la fila de cada sección y el aviso del espacio son de Payload o viven entre sus campos: se pintan
+   con los tokens de la maqueta (`.pestanas`, `.fila`, `.aviso` de maqueta-panel/index.html). */
+
+.axs-editor__arriba {
+  display: grid;
+  gap: 1em;
+  margin-top: 0.5em;
+}
+
+/* La línea que explica el editor, justo arriba de las pestañas. */
+.axs-editor__introduccion {
+  margin: 0;
+  color: var(--apagado);
+  font-size: 1.0769em;
+  text-wrap: pretty;
+}
+
+/* Las pestañas de la maqueta: el nombre apagado y la elegida en el acento, con una línea de 3px debajo. Payload las
+   atenúa con opacidad (0,5), que deja el texto bajo 4,5:1: acá el apagado va entero. Cuando no entran en una línea (el
+   editor con el sitio al costado, un celular) bajan a una segunda: las cinco partes quedan siempre a la vista, también
+   la elegida (deslizadas de costado, la que abre un atajo podía quedar fuera de la vista). */
+.collection-edit .tabs-field {
+  margin-top: 0.75em;
+}
+
+.collection-edit .tabs-field__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  padding-inline: calc(var(--gutter-h) - 1.1em);
+  border-bottom-color: var(--linea);
+}
+
+/* Payload separa las pestañas del borde con dos huecos del ancho del margen: con varias líneas, el relleno de arriba. */
+.collection-edit .tabs-field__tabs::before,
+.collection-edit .tabs-field__tabs::after {
+  display: none;
+}
+
+.collection-edit .tabs-field__tab-button {
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 1.1em;
+  font-size: 1.0769em;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--apagado);
+  opacity: 1;
+  border-radius: var(--rc) var(--rc) 0 0;
+  transition: color 0.15s var(--curva), background-color 0.15s var(--curva);
+}
+
+.collection-edit .tabs-field__tab-button:hover {
+  color: var(--tinta);
+  background: var(--lateral);
+  opacity: 1;
+}
+
+.collection-edit .tabs-field__tab-button::after {
+  inset: auto 0.75em 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--acento);
+  opacity: 0;
+}
+
+.collection-edit .tabs-field__tab-button:hover::after {
+  opacity: 0;
+}
+
+.collection-edit .tabs-field__tab-button--active {
+  color: var(--acento-fuerte);
+  font-weight: 600;
+}
+
+.collection-edit .tabs-field__tab-button--active::after,
+.collection-edit .tabs-field__tab-button--active:hover::after {
+  height: 3px;
+  opacity: 1;
+}
+
+.collection-edit .tabs-field__tab-button:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: -4px;
+}
+
+/* Una pestaña con errores lo dice con su número (el globo de Payload) y el color de alerta. */
+.collection-edit .tabs-field__tab-button--has-error {
+  color: var(--alerta);
+}
+
+.collection-edit .tabs-field__tab-button--has-error::after {
+  background: var(--alerta);
+}
+
+/* Lo que hay en la pestaña, debajo de su nombre. */
+.collection-edit .tabs-field__tab > .field-description {
+  max-width: 62ch;
+  margin-bottom: 1.5em;
+  color: var(--apagado);
+  font-size: 1em;
+  text-wrap: pretty;
+}
+
+/* La lista de secciones ya está bajo la pestaña «Secciones»: su título se repetiría. Queda para los lectores de
+   pantalla; las acciones (plegar y desplegar todas) quedan a la derecha, en una línea. */
+.collection-edit .tabs-field .blocks-field__heading-with-error h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.collection-edit .tabs-field .blocks-field__header-wrap {
+  justify-content: flex-end;
+}
+
+.collection-edit .tabs-field .blocks-field__header-action {
+  white-space: nowrap;
+}
+
+/* La fila de cada sección: su primera foto (o el ícono de su tipo) y su nombre, como los plegables de la maqueta. */
+.axs-fila-de-seccion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9em;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.axs-fila-de-seccion__foto,
+.axs-fila-de-seccion__icono {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.axs-fila-de-seccion__foto {
+  object-fit: cover;
+  object-position: top;
+  background: var(--suave);
+}
+
+.axs-fila-de-seccion__icono {
+  display: grid;
+  place-items: center;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-size: 1.4em;
+}
+
+.axs-fila-de-seccion__texto {
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 1.0769em;
+  color: var(--tinta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Una sección oculta se ve en segundo plano: la foto atenuada y el nombre apagado (además de «(oculta)»). */
+.axs-fila-de-seccion--oculta .axs-fila-de-seccion__foto,
+.axs-fila-de-seccion--oculta .axs-fila-de-seccion__icono {
+  opacity: 0.5;
+}
+
+.axs-fila-de-seccion--oculta .axs-fila-de-seccion__texto {
+  color: var(--apagado);
+  font-weight: 500;
+}
+
+/* El aviso del espacio: el de la maqueta (`.aviso`), con su acción a la derecha; si no entra, la acción baja. */
+.axs-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75em 1em;
+  padding: 1em 1.15em;
+  border-radius: var(--r);
+  background: var(--lateral);
+  color: var(--tinta);
+}
+
+.axs-aviso__icono {
+  flex: none;
+  margin-top: 0.1em;
+  color: var(--acento);
+  font-size: 1.4em;
+}
+
+.axs-aviso__texto {
+  flex: 1 1 16em;
+  min-width: 0;
+}
+
+.axs-aviso__texto p {
+  margin: 0;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-aviso__texto .axs-aviso__titulo {
+  margin-bottom: 0.25em;
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.axs-aviso__accion {
+  flex: none;
+  align-self: center;
+}
+
+/* La paleta que el molde ya no ofrece: marcada y apagada, con el aviso debajo en el color de alerta. */
+.axs-paleta-retirada {
+  display: grid;
+  gap: 0.5em;
+}
+
+.axs-paleta-retirada .axs-paleta__caja {
+  opacity: 0.7;
+}
+
+.axs-paleta-retirada__aviso {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  color: var(--alerta);
+  font-weight: 500;
+}
+
+/* El aviso de la búsqueda de íconos: siempre en la página, sin ocupar lugar mientras está vacío. */
+.axs-elegir__estado:empty {
+  margin: 0;
+}
+
+/* «Volver a lo publicado», separado del estado por espacio y no por una raya larga. */
+.axs-estado-del-sitio__volver {
+  margin-inline-start: 0.75em;
+}
+
+/* Con el sitio al costado en una pantalla ancha, el formulario y el sitio a medias (Payload deja el 40 % para el
+   formulario, que con el menú abierto no llega a 300px de campos). */
+@media (min-width: 1025px) {
+  .collection-edit__main--is-live-previewing {
+    width: 48%;
+  }
+
+  .live-preview-window--is-live-previewing {
+    width: 52%;
+  }
+}
+
+/* Con el sitio al costado y una pantalla de hasta 1024px, Payload le da al sitio todo el ancho y aprieta el
+   formulario hasta que no se ve (`.live-preview-window` al 100 % en `mid-break`). El formulario va primero y el sitio
+   debajo, con el alto de la pantalla. */
+@media (max-width: 1024px) {
+  .collection-edit__main-wrapper:has(.live-preview-window--is-live-previewing) {
+    flex-direction: column;
+  }
+
+  .collection-edit__main--is-live-previewing {
+    width: 100%;
+  }
+
+  .collection-edit__main--is-live-previewing::after {
+    display: none;
+  }
+
+  .live-preview-window--is-live-previewing {
+    position: relative;
+    top: 0;
+    width: 100%;
+    height: 85vh;
+    border-top: 1px solid var(--linea);
+  }
+}
+
 /* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

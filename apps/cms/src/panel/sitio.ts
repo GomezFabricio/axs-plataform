@@ -4,6 +4,7 @@ import { ETIQUETAS_DE_TIPO, type TipoDeSeccion } from "@axs/cms-client";
 import type { Sitio, SitiosSelect } from "../payload-types";
 import { BLOQUES } from "../secciones/bloques";
 import { rutasDeArchivo, rutasQueUsanDe, type Biblioteca } from "../secciones/archivosEnUso";
+import { primeraFotoEn } from "./editorDelSitio";
 import { rutaDelPanel } from "./rutas";
 import { TEXTOS_DEL_PANEL } from "./textos";
 
@@ -153,30 +154,6 @@ export async function usosEnElSitio(req: PayloadRequest, idClienta: number | nul
   };
 }
 
-/** El id que guarda un campo de foto: suelto, o el `id` del documento si llegó poblado. */
-function idDeFoto(valor: unknown): number | null {
-  if (typeof valor === "number" && Number.isInteger(valor)) return valor;
-  if (typeof valor === "object" && valor !== null && "id" in valor) return idDeFoto(valor.id);
-  return null;
-}
-
-/** La primera foto (un campo `imagen`) que hay en un trozo del sitio, o `null`. */
-function primeraImagenEn(contenido: unknown): number | null {
-  if (Array.isArray(contenido)) {
-    for (const item of contenido) {
-      const id = primeraImagenEn(item);
-      if (id !== null) return id;
-    }
-    return null;
-  }
-  if (typeof contenido !== "object" || contenido === null) return null;
-  for (const [clave, hijo] of Object.entries(contenido)) {
-    const id = clave === "imagen" ? idDeFoto(hijo) : primeraImagenEn(hijo);
-    if (id !== null) return id;
-  }
-  return null;
-}
-
 /**
  * La primera foto que usa el sitio, para la tarjeta del resumen de la clienta: la de la primera sección
  * visible que tenga una, en el orden de `secciones`; una sección oculta no cuenta, porque no se ve. Si
@@ -188,9 +165,9 @@ export function primeraFotoDelSitio(sitio: unknown): number | null {
   if (Array.isArray(secciones)) {
     for (const seccion of secciones) {
       if (typeof seccion !== "object" || seccion === null || (seccion as { visible?: unknown }).visible !== true) continue;
-      const id = primeraImagenEn(seccion);
+      const id = primeraFotoEn(seccion);
       if (id !== null) return id;
     }
   }
-  return idDeFoto(seo?.imagen);
+  return primeraFotoEn({ imagen: seo?.imagen });
 }

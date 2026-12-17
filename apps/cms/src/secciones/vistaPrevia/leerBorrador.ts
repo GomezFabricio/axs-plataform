@@ -7,6 +7,7 @@ import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran } from "../contrato/armarContenido";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
 import { puedeVerElSitioDe } from "./acceso";
+import { camposDeArriba } from "../reglas/recorrer";
 import { avisosDeVistaPrevia, etiquetaDelCampo, lugarDe } from "./avisos";
 import { aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo, poblarArchivosDeLaClienta } from "./enVivo";
 import { leerTokenDeVistaPrevia, type DatosDelToken } from "./token";
@@ -188,7 +189,7 @@ function armarAjustes(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: D
       continue;
     }
     ajustes[grupo] = REEMPLAZOS[grupo](armados[grupo], sitio);
-    const campo = campos.find((candidato) => "name" in candidato && candidato.name === grupo);
+    const campo = camposDeArriba(campos).find((candidato) => "name" in candidato && candidato.name === grupo);
     avisos.push(`Hay algo sin completar en «${campo ? etiquetaDelCampo(campo) : grupo}»: se muestra con valores de reemplazo.`);
   }
   return { ajustes: AjustesSchema.parse(ajustes), avisos };

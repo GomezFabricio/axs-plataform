@@ -193,9 +193,10 @@ describe("incumplimientosDeCadaGuardado", () => {
       const pie = datos["pie"] as { enlaces: Array<Record<string, unknown>> };
       pie.enlaces[1] = { ...pie.enlaces[1], icono: "tampoco" };
 
+      // En el orden del formulario: las secciones son la primera pestaña del editor (DP28).
       expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([
-        "pie.enlaces.1.icono",
         `secciones.${pilares}.pilares.2.icono`,
+        "pie.enlaces.1.icono",
       ]);
     });
 
@@ -233,9 +234,10 @@ describe("incumplimientosDeCadaGuardado", () => {
       datos["cabecera"] = { boton: { texto: "Hola", accion: { tipo: "zzz" } } };
       datos["bandera"] = { texto: "Hola", accion: { tipo: "seccion", destino: "noExiste" } };
 
+      // En el orden de las pestañas del editor: «Contacto y enlaces» antes que «Bandera».
       expect(incumplimientos(datos)).toEqual([
-        { ruta: "bandera.accion.destino", mensaje: MENSAJE },
         { ruta: "cabecera.boton.accion.tipo", mensaje: MENSAJE },
+        { ruta: "bandera.accion.destino", mensaje: MENSAJE },
       ]);
     });
 
@@ -449,8 +451,8 @@ describe("incumplimientosDeForma", () => {
     datos["pie"] = { ...(datos["pie"] as object), enlaces: ["x"] };
 
     expect(forma(datos)).toEqual([
-      { ruta: "pie.enlaces.0", mensaje: MENSAJE },
       { ruta: `secciones.${lugar}.items.1`, mensaje: MENSAJE },
+      { ruta: "pie.enlaces.0", mensaje: MENSAJE },
     ]);
   });
 

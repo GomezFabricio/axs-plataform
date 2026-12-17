@@ -26,7 +26,9 @@ function arraysDe(campos: Field[], ruta: string[] = []): Array<{ ruta: string; c
   return campos.flatMap((campo) => {
     const aqui = "name" in campo && campo.name ? [...ruta, campo.name] : ruta;
     const propios = campo.type === "array" ? [{ ruta: aqui.join("."), campo }] : [];
-    return [...propios, ...("fields" in campo ? arraysDe(campo.fields, aqui) : [])];
+    // Las pestañas del editor del sitio (DP28) no tienen `fields`: cada pestaña tiene los suyos.
+    const hijos = campo.type === "tabs" ? campo.tabs.flatMap((pestana) => arraysDe(pestana.fields, "name" in pestana && pestana.name ? [...aqui, pestana.name] : aqui)) : [];
+    return [...propios, ...hijos, ...("fields" in campo ? arraysDe(campo.fields, aqui) : [])];
   });
 }
 
@@ -44,5 +46,7 @@ describe("etiquetas de los arrays declarados en el código", () => {
     );
 
     expect(sinEtiquetas.map((a) => a.ruta)).toEqual([]);
+    // El recorrido entra a las pestañas del editor del sitio: ahí está la lista de enlaces del pie.
+    expect(arraysDe(Sitios.fields).map((a) => a.ruta)).toContain("pie.enlaces");
   });
 });

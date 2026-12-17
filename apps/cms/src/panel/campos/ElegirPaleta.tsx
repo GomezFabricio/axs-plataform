@@ -5,7 +5,7 @@ import type { SelectFieldClientComponent } from "payload";
 import React, { useMemo } from "react";
 import type { ClaveMolde } from "@axs/cms-client/claves";
 import { GrupoDePaletas } from "./GrupoDePaletas";
-import { paletasParaElegir } from "./opcionesVisuales";
+import { paletaRetirada, paletasParaElegir } from "./opcionesVisuales";
 
 /**
  * El campo `paleta` de `sitios` (`admin.components.Field`): en lugar del select de nombres, las paletas del molde del
@@ -27,6 +27,7 @@ export const ElegirPaleta: SelectFieldClientComponent = ({ field, path: caminoDe
         nombre={path}
         obligatorio={field.required === true}
         opciones={opciones}
+        retirada={paletaRetirada(opciones, value)}
         soloLectura={readOnly === true || disabled}
       />
       <FieldDescription description={field.admin?.description} path={path} />

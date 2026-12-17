@@ -29,7 +29,10 @@ export const ElegirIcono: SelectFieldClientComponent = ({ field, path: caminoDeL
         nombre={path}
         obligatorio={field.required === true}
         opciones={iconosParaElegir()}
-        soloLectura={readOnly === true || disabled}
+        // El buscador depende solo de si el campo es de solo lectura: `disabled` vale también mientras se guarda, y con él
+        // el buscador desaparecía y se perdía lo escrito.
+        deshabilitada={disabled}
+        soloLectura={readOnly === true}
       />
       <FieldDescription description={field.admin?.description} path={path} />
     </div>

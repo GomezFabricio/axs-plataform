@@ -5,7 +5,11 @@ import {
   ETIQUETAS_DE_ESTILO,
   ETIQUETAS_DE_PALETA,
 } from "@axs/cms-client";
+import { TEXTOS_DEL_PANEL } from "../panel/textos";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoImagen, campoTexto } from "./bloques/comunes";
+
+/** El grupo y la pestaña del editor que lo contiene se llaman igual: una sola fuente (`TEXTOS_DEL_PANEL`). */
+const PARTES = TEXTOS_DEL_PANEL.axs.editor.partes;
 
 /**
  * Los ajustes del sitio: todo lo que no es una sección ni la identidad del documento (`clienta`,
@@ -38,7 +42,7 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     // hora de Argentina (DP16).
     name: "bandera",
     type: "group",
-    label: "Bandera",
+    label: PARTES.bandera,
     fields: [
       campoTexto("texto", "Texto", 120, { obligatorio: false }),
       campoAccion("accion", undefined, false),
@@ -56,7 +60,7 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
   {
     name: "seo",
     type: "group",
-    label: "Buscadores y redes",
+    label: PARTES.buscadores,
     fields: [
       campoTexto("titulo", "Título", 100),
       campoTexto("descripcion", "Descripción", 290),

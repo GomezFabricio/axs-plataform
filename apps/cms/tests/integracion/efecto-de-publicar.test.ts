@@ -37,8 +37,9 @@ import { sinElHook } from "../soporte/sinElHook";
  *
  * Despublicar solo se hace pidiéndolo (decidido por Axs el 2026-12-17, a confirmar por Fabricio): guardar con
  * el estado `draft` sin el modo borrador. Si la operación bajaría el sitio sin que nadie lo haya pedido
- * (guardar sin estado cuando hay un borrador más nuevo, o restaurar sin el modo borrador una versión que es un
- * borrador), se rechaza para toda persona, Axs y el sistema incluidos.
+ * (guardar sin estado cuando hay un borrador más nuevo, o restaurar por la API local una versión que es un
+ * borrador), se rechaza para toda persona, Axs y el sistema incluidos. Por REST, una versión en borrador se
+ * restaura siempre como borrador (`secciones/restaurarVersion.ts`, tarea 17c).
  */
 
 let payload: Payload;
@@ -217,27 +218,31 @@ describe("restaurar una versión", () => {
     expect((await publicadoDe(sitio))?.nombre).toBe(sitio.nombre);
   });
 
-  it("(d) sin borrador, una versión en borrador sobre un sitio publicado: despublicaría sin pedirlo, se rechaza para Axs", async () => {
+  it("(d) sin borrador, una versión en borrador: se restaura como borrador y no despublica, también para Axs", async () => {
     const { sitio, borrador } = await sitioConVersiones();
     expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
-    const antes = await estadoDe(sitio);
+    const antes = await versionesDe(sitio);
 
-    const respuesta = await restaurar(await crearAdministradorAxs(), borrador);
+    const { resultado, efectos } = await conLosEfectosAnotados(async () => restaurar(await crearAdministradorAxs(), borrador));
 
-    expect(respuesta.status).toBe(400);
-    expect(((await respuesta.json()) as { errors: Array<{ message: string }> }).errors[0]?.message).toBe(MENSAJE_DESPUBLICAR_SIN_PEDIRLO);
-    expect(await estadoDe(sitio)).toEqual(antes);
+    expect(resultado.status).toBe(200);
+    expect(efectos).toEqual([{ operacion: "restoreVersion", efecto: "ninguno" }]);
+    expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
+    expect(await versionesDe(sitio)).toHaveLength(antes.length + 1);
+    expect((await ultimaVersionDe(sitio)).nombre).toBe("Tercera, en borrador");
   });
 
-  it("(d) y para la Titular, como lo manda el botón de restaurar del panel con una versión en borrador", async () => {
+  it("(d) y para la Titular, con lo que manda el botón de restaurar del panel para una versión en borrador (`?draft=false`)", async () => {
+    // Payload 3.93.0 no ofrece «restaurar como borrador» para una versión en borrador y manda `draft=false`
+    // (`@payloadcms/next/dist/views/Version/Restore/index.js:46,53`): el sitio la restaura como borrador.
     const { sitio, titular, borrador } = await sitioConVersiones();
-    const antes = await estadoDe(sitio);
 
-    const respuesta = await restaurar(titular, borrador);
+    const { resultado, efectos } = await conLosEfectosAnotados(() => pedir("POST", `/api/sitios/versions/${borrador.id}?draft=false`, { como: titular }));
 
-    expect(respuesta.status).toBe(400);
-    expect(((await respuesta.json()) as { errors: Array<{ message: string }> }).errors[0]?.message).toBe(MENSAJE_DESPUBLICAR_SIN_PEDIRLO);
-    expect(await estadoDe(sitio)).toEqual(antes);
+    expect(resultado.status).toBe(200);
+    expect(efectos).toEqual([{ operacion: "restoreVersion", efecto: "ninguno" }]);
+    expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
+    expect((await ultimaVersionDe(sitio)).nombre).toBe("Tercera, en borrador");
   });
 
   it("(e) con borrador, una versión publicada: solo se escribe una versión nueva, no hace nada", async () => {
@@ -251,6 +256,23 @@ describe("restaurar una versión", () => {
     expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
     expect(await versionesDe(sitio)).toHaveLength(antes.length + 1);
     expect((await ultimaVersionDe(sitio)).nombre).toBe(sitio.nombre);
+  });
+
+  it("restaurar como borrador conserva el cliente y el molde aunque quien restaura no pueda escribirlos, y el sitio sigue siendo suyo", async () => {
+    // El acceso de campo de `clienta` y `molde` (solo Axs) los quita de lo que se restaura, y Payload no los vuelve a
+    // completar al restaurar (`fields/hooks/beforeValidate/promise.js:219-240`): el borrador quedaba sin cliente y el
+    // sitio desaparecía para su propio cliente.
+    const { sitio, clienta, titular, primera, borrador } = await sitioConVersiones();
+
+    const comoBorrador = await restaurar(titular, primera, true);
+    const unBorrador = await restaurar(titular, borrador);
+
+    expect(comoBorrador.status).toBe(200);
+    expect(unBorrador.status).toBe(200);
+    const ultima = await ultimaVersionDe(sitio);
+    expect(ultima.clienta).toBe(clienta.id);
+    expect(ultima.molde).toBe(sitio.molde);
+    expect((await pedir("GET", `/api/sitios/${sitio.id}?draft=true&depth=0`, { como: titular })).status).toBe(200);
   });
 
   it("(f) por la API local, que no tiene `draft`: restaura con el estado de la versión, y una en borrador se rechaza también para el sistema", async () => {

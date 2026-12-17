@@ -44,6 +44,19 @@ export function paletasParaElegir(molde: ClaveMolde | null | undefined): OpcionD
   });
 }
 
+/**
+ * La paleta guardada cuando el molde ya no la ofrece (Axs la sacó del molde): el grupo la muestra marcada y sin poder
+ * elegirse, con un aviso, para que se entienda por qué el guardado la rechaza (regla 1). `null` si no hay ninguna
+ * guardada o si está entre las que se ofrecen. Una clave que el catálogo ya no conoce se nombra con su clave.
+ */
+export function paletaRetirada(opciones: readonly OpcionDePaleta[], elegida: unknown): OpcionDePaleta | null {
+  if (typeof elegida !== "string" || elegida === "" || opciones.some((opcion) => opcion.clave === elegida)) return null;
+  const clave = elegida as ClavePaleta;
+  const paleta = Object.hasOwn(PALETAS, clave) ? PALETAS[clave] : undefined;
+  const etiqueta = Object.hasOwn(ETIQUETAS_DE_PALETA, clave) ? ETIQUETAS_DE_PALETA[clave] : elegida;
+  return { clave, etiqueta, muestras: paleta ? [paleta.acento, paleta.acentoSuave, paleta.fondo] : [] };
+}
+
 const OPCIONES_DE_ICONO: readonly OpcionDeIcono[] = ICONOS.map((nombre) => ({
   nombre,
   clase: `ph ph-${nombre}`,

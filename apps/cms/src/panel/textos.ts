@@ -6,6 +6,19 @@
  *
  * Es un módulo puro (sin imports): lo leen la configuración, los componentes y los tests.
  */
+
+/**
+ * Cómo se llama cada parte del editor del sitio (sus pestañas, DP28). Están afuera del objeto porque las nombran dos
+ * textos: la pestaña y la línea «en uso en …» de la biblioteca (la imagen al compartir está en «Buscadores»).
+ */
+const PARTES_DEL_EDITOR = {
+  secciones: "Secciones",
+  contacto: "Contacto y enlaces",
+  colores: "Colores y movimiento",
+  bandera: "Bandera",
+  buscadores: "Buscadores",
+};
+
 export const TEXTOS_DEL_PANEL = {
   authentication: {
     alreadyLoggedIn: "Ya iniciaste sesión",
@@ -64,6 +77,9 @@ export const TEXTOS_DEL_PANEL = {
   fields: {
     chooseBetweenCustomTextOrDocument: "Elegí entre escribir una URL propia o enlazar a otro documento.",
     chooseDocumentToLink: "Elegí un documento para enlazar",
+    // Arriba de una lista (las secciones del sitio, los enlaces del pie): en oración, no en mayúsculas de título.
+    collapseAll: "Plegar todo",
+    showAll: "Abrir todo",
     enterURL: "Escribí una URL",
     searchForLanguage: "Buscá un idioma",
   },
@@ -140,6 +156,8 @@ export const TEXTOS_DEL_PANEL = {
         ayuda: "Todas están pensadas para tu diseño, así que cualquiera va a quedar bien.",
         /** Sin molde no hay paletas que ofrecer: lo fija Axs al crear el sitio. */
         sinMolde: "Elegí primero el molde del sitio: las paletas salen de ahí.",
+        /** La paleta guardada que el molde ya no ofrece: se muestra marcada y sin poder elegirse, y el guardado la rechaza. */
+        retirada: "Ya no está disponible: elegí otra.",
       },
       icono: {
         buscar: "Buscar un ícono",
@@ -204,6 +222,41 @@ export const TEXTOS_DEL_PANEL = {
         "youtube-logo": "YouTube",
       },
     },
+    /** El editor del sitio en pestañas (DP28) y sus atajos desde el resumen y el buscador. */
+    editor: {
+      /** Las pestañas, en su orden. */
+      partes: PARTES_DEL_EDITOR,
+      /** Debajo del nombre de cada pestaña, lo que hay adentro. */
+      descripciones: {
+        secciones: "Las partes de la página, en el orden en que se ven. Arrastrá una para cambiarla de lugar y abrila para cambiar lo que dice.",
+        contacto: "Dónde te escriben y te encuentran: el WhatsApp, el botón de arriba, el pie con tus redes y el botón flotante.",
+        colores: "Cómo se ve y cómo se mueve el sitio.",
+        bandera: "Una franja arriba de todo para avisar algo, como una promo o una fecha. Si no escribís nada, no se ve.",
+        buscadores: "Cómo aparece el sitio en Google y cuando alguien comparte el enlace.",
+      },
+      /** Arriba del formulario: cómo se usa. */
+      introduccion: "Elegí una parte, cambiá lo que quieras y guardá.",
+      /** Al lado del nombre de una sección que el público no ve. */
+      oculta: "(oculta)",
+      /**
+       * Cuando alguien edita el sitio de un cliente desde otro espacio: el cajón de elegir fotos y videos filtra por el
+       * espacio, así que ahí no aparecerían los del cliente del sitio. `{{clienta}}` es su nombre.
+       */
+      avisoDelEspacio: {
+        titulo: "Estás editando el sitio de {{clienta}} desde otro espacio.",
+        detalle: "Para elegir sus fotos y videos, pasá a su espacio. Si cambiaste algo, guardalo antes.",
+        boton: "Pasar al espacio de {{clienta}}",
+        error: "No se pudo cambiar de espacio. Revisá tu conexión y volvé a intentarlo.",
+      },
+      /** Los atajos del resumen y del buscador: cada uno abre su parte del editor (o la biblioteca, para subir). */
+      atajos: {
+        portada: { etiqueta: "Cambiar la portada", descripcion: "Las fotos y las frases con que empieza el sitio" },
+        ordenar: { etiqueta: "Ordenar las secciones", descripcion: "Cuál va primero y cuáles se muestran" },
+        contacto: { etiqueta: "Actualizar WhatsApp y enlaces", descripcion: "El número para escribir y los enlaces a las redes" },
+        colores: { etiqueta: "Cambiar los colores", descripcion: "Paletas pensadas para este diseño" },
+        subir: { etiqueta: "Subir fotos", descripcion: "Quedan en la biblioteca para usarlas cuando quieras" },
+      },
+    },
     /** La biblioteca de fotos y videos del espacio de una clienta (`/fotos-y-videos`). */
     biblioteca: {
       titulo: "Fotos y videos",
@@ -230,7 +283,7 @@ export const TEXTOS_DEL_PANEL = {
       /** `{{secciones}}` son las secciones del sitio que lo usan, unidas con comas y «y». */
       enUso: "en uso en {{secciones}}",
       /** Cómo se llama en esa línea cada grupo de ajustes del sitio que guarda un archivo (el resto dice su clave). */
-      usoEnAjustes: { seo: "Buscadores" },
+      usoEnAjustes: { seo: PARTES_DEL_EDITOR.buscadores },
       sinUsar: "sin usar",
       listaEtiqueta: "Archivos",
       vacio: "Todavía no hay archivos acá. Arrastrá fotos o videos para empezar.",
@@ -363,10 +416,8 @@ export const TEXTOS_DEL_PANEL = {
       editar: "Editar mi sitio",
       editarDeAxs: "Editar el sitio",
       verSitio: "Ver sitio",
+      /** Los atajos de esta sección son los del editor del sitio (`axs.editor.atajos`). */
       queHacer: "¿Qué querés hacer?",
-      subirFotos: "Subir fotos",
-      subirFotosDetalle: "Quedan en tu biblioteca para usarlas cuando quieras",
-      subirFotosDetalleDeAxs: "Quedan en la biblioteca de este cliente",
     },
     /** El menú lateral propio (reemplaza al `Nav` de Payload), con el selector de espacio y el buscador. */
     menu: {

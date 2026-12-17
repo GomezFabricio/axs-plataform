@@ -4,7 +4,7 @@ import { puede } from "../../permisos/motor";
 import { resolverPersona } from "../../permisos/persona";
 import type { Persona } from "../../permisos/tipos";
 import { direccionPublicaDelSitio } from "../../secciones/contrato/armarContenido";
-import { accionesDelBuscador, comandosDelBuscador, type Comando } from "../buscador";
+import { SIN_ACCIONES, accionesDelBuscador, comandosDelBuscador, type Comando } from "../buscador";
 import { mismoEspacio, type Espacio } from "../eleccionDelEspacio";
 import { espacioDeLaPeticion, espaciosDeLaPeticion, preferenciaGuardada, type OpcionDeEspacio } from "../espacio";
 import { itemsDelMenu, type ItemDelMenu } from "../menu";
@@ -113,7 +113,7 @@ export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
     items,
     opciones.map(({ espacio: suyo, nombre }) => ({ espacio: suyo, nombre })),
     espacio,
-    persona ? accionesDelBuscador(persona) : { subirArchivos: false, restablecerClaves: false },
+    persona ? accionesDelBuscador(persona) : SIN_ACCIONES,
   );
   const conSelector = opciones.length > 1;
   const achicado = req.user ? leerMenuAchicado(await preferenciaGuardada(req, Number(req.user.id), CLAVE_DE_PREFERENCIA_DEL_MENU)) : false;

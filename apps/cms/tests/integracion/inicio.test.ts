@@ -197,6 +197,37 @@ describe("resumenDeLaClienta", () => {
     expect(deAxs).toEqual(deLaDuena);
   });
 
+  it("el resumen ofrece los atajos de quien puede editar el sitio", async () => {
+    const editor = `/admin/collections/sitios/${(await sitioDeSabrina()).id}`;
+
+    const resumen = await resumenDeLaClienta(await peticionDe(duenaDeSabrina));
+
+    expect(resumen?.atajos.map((atajo) => [atajo.etiqueta, atajo.ruta])).toEqual([
+      ["Cambiar la portada", `${editor}?parte=secciones`],
+      ["Ordenar las secciones", `${editor}?parte=secciones`],
+      ["Actualizar WhatsApp y enlaces", `${editor}?parte=contacto`],
+      ["Cambiar los colores", `${editor}?parte=colores`],
+      ["Subir fotos", "/admin/fotos-y-videos"],
+    ]);
+  });
+
+  it("a quien solo ve el sitio no le ofrece editar", async () => {
+    const soloVer = await personaDeSabrinaCon("sitio.ver", "fotos.ver", "fotos.subir");
+
+    const resumen = await resumenDeLaClienta(await peticionDe(soloVer));
+
+    expect(resumen?.sitio).not.toBeNull();
+    expect(resumen?.atajos.map((atajo) => atajo.etiqueta)).toEqual(["Subir fotos"]);
+  });
+
+  it("subir se ofrece también con solo videos.subir, y sin ninguno de los dos no", async () => {
+    const conVideos = await personaDeSabrinaCon("videos.ver", "videos.subir");
+    const sinSubir = await personaDeSabrinaCon("fotos.ver", "videos.ver");
+
+    expect((await resumenDeLaClienta(await peticionDe(conVideos)))?.atajos.map((atajo) => atajo.etiqueta)).toEqual(["Subir fotos"]);
+    expect((await resumenDeLaClienta(await peticionDe(sinSubir)))?.atajos).toEqual([]);
+  });
+
   it("en el espacio Axs no hay resumen", async () => {
     await elegirEspacioDe(duenoDeAxs, { tipo: "axs" });
 
@@ -227,7 +258,12 @@ describe("resumenDeLaClienta", () => {
 
     const resumen = await resumenDeLaClienta(await peticionDe(duena));
 
-    expect(resumen).toEqual({ clienta: { id: otra.id, nombre: "Otra clienta", activa: true, dominio: null }, sitio: null });
+    // Sin sitio no hay atajos al editor: queda el de subir, que la Titular puede usar.
+    expect(resumen).toEqual({
+      clienta: { id: otra.id, nombre: "Otra clienta", activa: true, dominio: null },
+      sitio: null,
+      atajos: [expect.objectContaining({ etiqueta: "Subir fotos", ruta: "/admin/fotos-y-videos" })],
+    });
   });
 
   it("sin sesión no hay resumen", async () => {
@@ -425,6 +461,13 @@ describe("ResumenDeLaClienta", () => {
 
     expect(textos).not.toContain("Subir fotos");
     expect(hayEnlace(arbol, "/admin/fotos-y-videos")).toBe(false);
+  });
+
+  it("sin nada que ofrecer no muestra «¿Qué querés hacer?»", async () => {
+    const soloVer = await personaDeSabrinaCon("sitio.ver", "fotos.ver");
+
+    const { textos } = await verInicio(soloVer);
+
     expect(textos).not.toContain("¿Qué querés hacer?");
   });
 
@@ -440,10 +483,14 @@ describe("ResumenDeLaClienta", () => {
     }
   });
 
-  it("no ofrece atajos por sección del sitio (esperan al editor en pestañas)", async () => {
-    const { textos } = await verInicio(duenaDeSabrina);
+  it("dibuja cada atajo como un enlace a su parte del editor", async () => {
+    const editor = `/admin/collections/sitios/${(await sitioDeSabrina()).id}`;
 
-    expect(textos).not.toContain("Cambiar la portada");
-    expect(textos).not.toContain("Ordenar mis reels");
+    const { arbol, textos } = await verInicio(duenaDeSabrina);
+
+    expect(textos).toEqual(expect.arrayContaining(["Cambiar la portada", "Ordenar las secciones", "Actualizar WhatsApp y enlaces", "Cambiar los colores"]));
+    expect(hayEnlace(arbol, `${editor}?parte=secciones`)).toBe(true);
+    expect(hayEnlace(arbol, `${editor}?parte=contacto`)).toBe(true);
+    expect(hayEnlace(arbol, `${editor}?parte=colores`)).toBe(true);
   });
 });

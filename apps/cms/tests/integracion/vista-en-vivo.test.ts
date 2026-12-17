@@ -634,6 +634,8 @@ describe("los campos que llegan en vivo son todos los de la colección", () => {
     return campos.flatMap((campo) => {
       if (campo.type === "tabs") return (campo.tabs as Array<{ name?: string; fields: never }>).flatMap((pestana) => (pestana.name ? [pestana.name] : nombresDe(pestana.fields)));
       if ((campo.type === "row" || campo.type === "collapsible") && Array.isArray(campo.fields)) return nombresDe(campo.fields);
+      // Un campo `ui` solo dibuja algo en el panel (el aviso de arriba de las pestañas del editor): no guarda nada.
+      if (campo.type === "ui") return [];
       return campo.name ? [campo.name] : [];
     });
   }

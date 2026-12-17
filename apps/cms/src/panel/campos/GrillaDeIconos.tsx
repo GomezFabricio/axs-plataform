@@ -17,7 +17,10 @@ export interface PropsDeLaGrilla {
   elegido: string | null | undefined;
   busqueda: string;
   alBuscar: (busqueda: string) => void;
+  /** El campo es de solo lectura para esta persona: no se elige ni se busca. */
   soloLectura: boolean;
+  /** El formulario está ocupado (guardando): no se elige, pero el buscador sigue con lo escrito. */
+  deshabilitada: boolean;
   alElegir: (icono: Icono) => void;
 }
 
@@ -26,17 +29,45 @@ function sinEnviar(evento: React.KeyboardEvent<HTMLInputElement>): void {
   if (evento.key === "Enter") evento.preventDefault();
 }
 
+/** Cuánto desplazar la grilla para que el elegido quede en el medio. */
+export function desplazamientoAlElegido(caja: Pick<HTMLElement, "clientHeight">, elegido: Pick<HTMLElement, "offsetTop" | "offsetHeight">): number {
+  return elegido.offsetTop - (caja.clientHeight - elegido.offsetHeight) / 2;
+}
+
+type Observador = new (alCambiar: (entradas: Array<{ contentRect: { height: number } }>) => void) => Pick<ResizeObserver, "observe" | "disconnect">;
+
 /**
- * Lleva el elegido a la vista dentro de la grilla (que en un campo angosto se recorre adentro), sin mover la página.
- * Solo al abrir: después, el que elige es quien está mirando.
+ * Corre `accion` una vez, apenas el elemento tiene alto: enseguida si ya se ve, o la primera vez que lo tenga. Una fila
+ * plegada de Payload se dibuja con `display: none` (alto cero) y se despliega después, así que medir al montar no sirve.
+ * Devuelve cómo dejar de esperar.
+ */
+export function alHacerseVisible(elemento: HTMLElement, accion: () => void, Observar: Observador = ResizeObserver): () => void {
+  if (elemento.clientHeight > 0) {
+    accion();
+    return () => {};
+  }
+  const observador = new Observar((entradas) => {
+    if (!entradas.some((entrada) => entrada.contentRect.height > 0)) return;
+    observador.disconnect();
+    accion();
+  });
+  observador.observe(elemento);
+  return () => observador.disconnect();
+}
+
+/**
+ * Lleva el elegido a la vista dentro de la grilla (que en un campo angosto se recorre adentro), sin mover la página,
+ * la primera vez que la grilla se ve. Después, el que elige es quien está mirando.
  */
 function useElegidoALaVista(): React.RefObject<HTMLDivElement | null> {
   const grilla = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const caja = grilla.current;
-    const elegido = caja?.querySelector<HTMLElement>("input:checked")?.closest("label");
-    if (!caja || !elegido) return;
-    caja.scrollTop = elegido.offsetTop - (caja.clientHeight - elegido.offsetHeight) / 2;
+    if (!caja) return undefined;
+    return alHacerseVisible(caja, () => {
+      const elegido = caja.querySelector<HTMLElement>("input:checked")?.closest("label");
+      if (elegido) caja.scrollTop = desplazamientoAlElegido(caja, elegido);
+    });
   }, []);
   return grilla;
 }
@@ -57,6 +88,7 @@ export function GrillaDeIconos({
   busqueda,
   alBuscar,
   soloLectura,
+  deshabilitada,
   alElegir,
 }: PropsDeLaGrilla): React.ReactElement {
   const visibles = buscarIconos(opciones, busqueda);
@@ -85,11 +117,11 @@ export function GrillaDeIconos({
           />
         </div>
       ) : null}
-      {visibles.length === 0 ? (
-        <p className="axs-elegir__ayuda" role="status">
-          {TEXTOS.sinResultados}
-        </p>
-      ) : (
+      {/* Siempre en la página: un lector de pantalla anuncia un cambio de una región que ya estaba, no una que aparece. */}
+      <p className="axs-elegir__ayuda axs-elegir__estado" role="status">
+        {visibles.length === 0 ? TEXTOS.sinResultados : ""}
+      </p>
+      {visibles.length === 0 ? null : (
         <div className="axs-elegir__iconos" ref={grilla}>
           {visibles.map((opcion) => (
             <label className="axs-icono-opcion" key={opcion.nombre} title={opcion.etiqueta}>
@@ -97,7 +129,7 @@ export function GrillaDeIconos({
                 aria-label={opcion.etiqueta}
                 checked={elegido === opcion.nombre}
                 className="axs-elegir__radio"
-                disabled={soloLectura}
+                disabled={soloLectura || deshabilitada}
                 name={nombre}
                 onChange={() => alElegir(opcion.nombre)}
                 type="radio"

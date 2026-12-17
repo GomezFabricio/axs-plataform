@@ -198,7 +198,8 @@ describe("rutasQueUsan", () => {
       ],
     };
 
-    expect(rutasQueUsan(datos, CAMPOS, BLOQUES, "medios", 11)).toEqual(["seo.imagen", "secciones[sabrinaHero].escenas[].imagen"]);
+    // En el orden de los campos de la configuración: las secciones son la primera pestaña del editor (DP28).
+    expect(rutasQueUsan(datos, CAMPOS, BLOQUES, "medios", 11)).toEqual(["secciones[sabrinaHero].escenas[].imagen", "seo.imagen"]);
     expect(rutasQueUsan(datos, CAMPOS, BLOQUES, "videos", 31)).toEqual(["secciones[sabrinaReels].reels[].video"]);
     expect(rutasQueUsan(datos, CAMPOS, BLOQUES, "medios", 99)).toEqual([]);
   });

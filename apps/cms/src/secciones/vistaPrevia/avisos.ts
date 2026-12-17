@@ -2,7 +2,7 @@ import type { Block, Field } from "payload";
 import type { Molde } from "@axs/cms-client";
 import { etiquetaDe } from "../reglas/cadaGuardado";
 import { incumplimientosDePublicacion } from "../reglas/publicacion";
-import { recorrerCampos } from "../reglas/recorrer";
+import { camposDeArriba, recorrerCampos } from "../reglas/recorrer";
 
 /**
  * Lo que la vista previa le avisa a quien la mira (DP21, sección 6 del diseño): la vista previa muestra el
@@ -69,7 +69,7 @@ export function lugarDe(ruta: string, datos: Registro, campos: Field[]): string 
     return esRegistro(fila) ? etiquetaDe(fila["blockType"]) : undefined;
   }
   if (!ruta.includes(".")) return undefined;
-  const contenedor = campos.find((campo) => "name" in campo && campo.name === primero);
+  const contenedor = camposDeArriba(campos).find((campo) => "name" in campo && campo.name === primero);
   return contenedor ? etiquetaDelCampo(contenedor) : undefined;
 }
 

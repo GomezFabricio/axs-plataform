@@ -5,6 +5,7 @@ import type { Clienta, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
 import { soloArchivosDeLaClientaDelSitio } from "@/secciones/bloques/comunes";
+import { camposDeArriba } from "@/secciones/reglas/recorrer";
 import {
   contenidoMinimoDeSitio,
   crearAdministradorAxs,
@@ -225,6 +226,22 @@ describe("borradores y versiones entre clientes", () => {
     expect(respuesta.status).toBe(403);
     expect(await estadoDe(ajeno.sitio)).toEqual(antes);
   });
+
+  it("tampoco una versión en borrador de un sitio ajeno, aunque el sitio la restaure como borrador: la misma respuesta", async () => {
+    const ajeno = await clienteConSitio();
+    const propio = await clienteConSitio();
+    await pedir("PATCH", `/api/sitios/${ajeno.sitio.id}?draft=true`, { como: ajeno.titular, json: { nombre: "Un borrador" } });
+    const borrador = (await versionesDe(ajeno.sitio)).find((version) => (version.version as { _status?: string })._status === "draft");
+    if (!borrador) throw new Error("El sitio ajeno no tiene una versión en borrador");
+    const antes = await estadoDe(ajeno.sitio);
+
+    const sinModo = await pedir("POST", `/api/sitios/versions/${borrador.id}`, { como: propio.titular });
+    const conModo = await pedir("POST", `/api/sitios/versions/${borrador.id}?draft=true`, { como: propio.titular });
+
+    expect(sinModo.status).toBe(403);
+    expect(await sinModo.json()).toEqual(await conModo.json());
+    expect(await estadoDe(ajeno.sitio)).toEqual(antes);
+  });
 });
 
 describe("editar el sitio", () => {
@@ -411,7 +428,7 @@ describe("cambiar el molde o el cliente de un sitio", () => {
     const reqAxs = await peticionDe(axs);
 
     for (const nombre of ["clienta", "molde"]) {
-      const campo = Sitios.fields.find((candidato) => "name" in candidato && candidato.name === nombre);
+      const campo = camposDeArriba(Sitios.fields).find((candidato) => "name" in candidato && candidato.name === nombre);
       const acceso = campo && "access" in campo ? campo.access : undefined;
       if (!acceso?.create || !acceso.update) throw new Error(`${nombre} no tiene acceso de campo`);
       const args = (req: PayloadRequest) => ({ req }) as never;
@@ -632,7 +649,8 @@ describe("lo que el panel ofrece", () => {
   });
 
   it("el panel solo ofrece los tipos del molde del sitio", async () => {
-    const campo = Sitios.fields.find((candidato) => "name" in candidato && candidato.name === "secciones");
+    // Está en la pestaña «Secciones» del editor (DP28).
+    const campo = camposDeArriba(Sitios.fields).find((candidato) => "name" in candidato && candidato.name === "secciones");
     if (campo?.type !== "blocks" || typeof campo.filterOptions !== "function") {
       throw new Error("Sitios no tiene el filtro de tipos del campo secciones");
     }
