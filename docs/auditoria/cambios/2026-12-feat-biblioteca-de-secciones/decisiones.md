@@ -1816,3 +1816,14 @@ Delegadas, a revisar por Fabricio. El público ve lo mismo (capturas idénticas 
 - **Se tocaron:** las bases `axs_verif_t19`, `axs_verif_t19_datos`, `axs_verif_t19_sincopia`, `axs_verif_t19_push`, `axs_verif_capturas` y `axs_verif_capturas_base` (todas borradas), los puertos 3100 a 3103 (procesos cortados por su PID), dos `git worktree` en la carpeta temporal (quitados) y carpetas de `MEDIA_DIR` de `mktemp -d` (borradas). Ninguna dependencia nueva. `apps/cms/next-env.d.ts` no cambió y no quedó `apps/cms/AGENTS.md`.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó o lo que mostraron las pruebas sobre las bases de verificación.
+
+## D103: Lo que cambió de D100 en la ronda de la tarea 18b (2026-12-17)
+
+D100 se escribió antes de la ronda `60ece82`. Cuatro puntos suyos ya no valen como están escritos; el resto sigue igual. A revisar por Fabricio con las capturas.
+
+- **Un video viejo guarda su miniatura solo.** Reemplaza el punto «Consecuencia que conviene saber» de D100. Al abrir la ficha de un video sin miniatura, el campo toma el cuadro y lo guarda con un `PATCH` que solo lleva `miniatura`, con la sesión de la persona (`panel/campos/guardarMiniaturaEnElVideo.ts`). El formulario queda sin marcar, así que salir no pregunta «Salir sin guardar». Es la alternativa que D100 dejaba abierta: una escritura al mirar, que respeta los permisos de quien abre (sin permiso de guardar no se toma ningún cuadro, como antes).
+- **El cuadro mide 320 por el lado mayor**, no por el ancho: uno horizontal queda de 320 de ancho y uno vertical, de 180x320. Baja el peso de los verticales, que D100 calculaba en unos 16 mil caracteres.
+- **La lectura solo con sesión tiene nombre:** `soloConSesion` en `collections/archivosDeClienta.ts`, que usan `miniatura` y `clienta`. Lo que decide es lo mismo que D100 describe.
+- **La dirección local del archivo (`blob:`) se suelta cuando termina la búsqueda del cuadro**, no al limpiar el efecto: soltarla antes hacía que el navegador marcara un error de recurso en la consola.
+
+**Queda para la revisión final** (minors de la ronda): restaurar una versión anterior del video después del guardado solo vuelve la miniatura a `null`, y falta un test de que se guarda una vez por apertura.
