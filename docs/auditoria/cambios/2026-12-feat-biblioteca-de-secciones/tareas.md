@@ -2586,7 +2586,10 @@ usaban el global usan un sitio. Quien implementa nombra en su informe cada test 
   código; los sitios genéricos son una sola aplicación que resuelve el sitio por el host (proyecto
   4); los a medida, una aplicación cada uno que importa `packages/secciones`; cómo se suma y se
   edita una sección exclusiva de un sitio a medida (DP30); la vista en vivo sin el paquete de
-  Payload (DP26); los enfoques considerados de la sección 19 del diseño.
+  Payload (DP26); los enfoques considerados de la sección 19 del diseño; y qué tiene que poner un
+  sitio que use `packages/secciones` (las dos variables de fuente, los tres radios, la hoja de
+  `@phosphor-icons/web` de cada peso, React 19, el margen de los saltos de ancla), con el camino de
+  `packages/secciones/README.md` y el test que lo vigila (D86).
 - [ ] **Step 2: Las reglas anti-IA separadas** (modelo de negocio, sección 10; D39):
   `docs/anti-ia-principios.md` queda con las reglas que valen para todos los sitios y dice cuáles
   hace cumplir el panel (un acento por paleta, familias seguidas, íconos de la lista, largos,

@@ -49,7 +49,7 @@ export function FotoAlCostado({ seccion }: PropiedadesDeSeccion<SeccionDeSobreMi
               <div
                 style={{
                   position: "relative",
-                  borderRadius: "var(--radio-lg)",
+                  borderRadius: "var(--radio-lg, 20px)",
                   background: "linear-gradient(170deg,var(--fondo-tenido-intenso) 0%,var(--marco-foto-fin) 100%)",
                   paddingTop: 18,
                   overflow: "hidden",

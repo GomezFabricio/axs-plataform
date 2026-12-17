@@ -1,35 +1,19 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { extname, join, relative } from "node:path";
+import { readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { archivosDe, coloresEscritosEn } from "@axs/secciones/guardias";
 import { describe, expect, it } from "vitest";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const CARPETAS = ["components", "app", "lib"];
-const EXTENSIONES = new Set([".ts", ".tsx", ".css"]);
-
-/** Un color escrito: `#` con 3, 4, 6 u 8 dígitos hexadecimales, o `rgb(`, `rgba(`, `hsl(`, `hsla(`. */
-const COLOR_ESCRITO = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\b(?:rgba?|hsla?)\(/g;
-
-function archivosDe(carpeta: string): string[] {
-  return readdirSync(carpeta, { withFileTypes: true }).flatMap((entrada) => {
-    const ruta = join(carpeta, entrada.name);
-    if (entrada.isDirectory()) return archivosDe(ruta);
-    return EXTENSIONES.has(extname(entrada.name)) ? [ruta] : [];
-  });
-}
+const EXTENSIONES = [".ts", ".tsx", ".css"];
 
 describe("colores del sitio", () => {
   it("ningún archivo del sitio tiene un color escrito", () => {
-    const hallados: string[] = [];
-    for (const archivo of CARPETAS.flatMap((carpeta) => archivosDe(join(RAIZ, carpeta)))) {
-      readFileSync(archivo, "utf8")
-        .split("\n")
-        .forEach((linea, i) => {
-          for (const coincidencia of linea.matchAll(COLOR_ESCRITO)) {
-            hallados.push(`${relative(RAIZ, archivo)}:${i + 1} ${coincidencia[0]}`);
-          }
-        });
-    }
+    const hallados = CARPETAS.flatMap((carpeta) => archivosDe(join(RAIZ, carpeta), EXTENSIONES)).flatMap((archivo) =>
+      coloresEscritosEn(readFileSync(archivo, "utf8")).map((color) => `${relative(RAIZ, archivo)}:${color}`),
+    );
+
     // Los colores salen de la paleta (`@axs/secciones/paletas`) como variables CSS.
     expect(hallados).toEqual([]);
   });

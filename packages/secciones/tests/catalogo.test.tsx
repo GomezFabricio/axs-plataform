@@ -100,6 +100,23 @@ describe("Sobre mí", () => {
     expect(html).toContain("sobremi-figura");
   });
 
+  it("en un documento completo, React sube la regla al head (y no la deja dentro del cuerpo)", () => {
+    const html = renderToStaticMarkup(
+      <html>
+        <head />
+        <body>
+          <FotoAlCostado seccion={seccionDe("sobreMi")} ajustes={AJUSTES} />
+        </body>
+      </html>,
+    );
+
+    const cabeza = html.slice(html.indexOf("<head>"), html.indexOf("</head>"));
+    const cuerpo = html.slice(html.indexOf("<body>"));
+    expect(cabeza).toContain('data-href="axs-sobre-mi-figura"');
+    expect(cabeza).toContain("@media (max-width: 860px)");
+    expect(cuerpo).not.toContain("@media");
+  });
+
   it("sin foto no dibuja la figura ni su regla", () => {
     const html = renderToStaticMarkup(<FotoAlCostado seccion={{ ...seccionDe("sobreMi"), imagen: AUSENTE }} ajustes={AJUSTES} />);
 

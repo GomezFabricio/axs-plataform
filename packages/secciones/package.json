@@ -8,7 +8,8 @@
     ".": "./src/index.ts",
     "./paletas": "./src/paletas/index.ts",
     "./acciones": "./src/acciones.ts",
-    "./basicos": "./src/basicos/index.ts"
+    "./basicos": "./src/basicos/index.ts",
+    "./guardias": "./tests/soporte/guardias.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

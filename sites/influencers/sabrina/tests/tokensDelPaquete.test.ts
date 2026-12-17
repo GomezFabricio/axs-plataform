@@ -1,0 +1,30 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { RESPALDO_DE_LOS_RADIOS, TOKENS_QUE_PONE_EL_SITIO } from "@axs/secciones";
+import { describe, expect, it } from "vitest";
+
+/**
+ * Lo que el sitio le pone a `@axs/secciones` (`packages/secciones/README.md`): cada variable de
+ * `TOKENS_QUE_PONE_EL_SITIO` está definida acá. Las fuentes las deja `next/font` en `layout.tsx` (su `variable`); los
+ * radios, `globals.css` en `:root`, con el mismo valor que el respaldo que llevan las secciones: así Sabrina se ve
+ * igual con o sin el respaldo.
+ */
+
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
+const LAYOUT = readFileSync(join(RAIZ, "app", "layout.tsx"), "utf8");
+const GLOBALS = readFileSync(join(RAIZ, "app", "globals.css"), "utf8");
+
+describe("las variables que el sitio le pone al paquete", () => {
+  it("cada token de la lista está definido, por next/font o en :root", () => {
+    const sinDefinir = TOKENS_QUE_PONE_EL_SITIO.filter((token) => !LAYOUT.includes(`variable: "${token}"`) && !new RegExp(`^\\s*${token}:`, "m").test(GLOBALS));
+
+    expect(sinDefinir).toEqual([]);
+  });
+
+  it("los radios valen lo que el respaldo de las secciones", () => {
+    for (const [token, valor] of Object.entries(RESPALDO_DE_LOS_RADIOS)) {
+      expect(GLOBALS, token).toMatch(new RegExp(`^\\s*${token}:\\s*${valor};`, "m"));
+    }
+  });
+});

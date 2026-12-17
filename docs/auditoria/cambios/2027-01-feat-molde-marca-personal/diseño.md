@@ -245,7 +245,9 @@ público.
 Reglas comunes a las seis:
 
 - Fuentes por `var(--fuente-titulos)` y `var(--fuente-texto)`, colores por tokens, íconos de Phosphor
-  de la lista `ICONOS`, radios del sistema del sitio. Ninguna escribe un texto visible.
+  de la lista `ICONOS` (`@phosphor-icons/web`, con la hoja de cada peso que use `Icono`), radios por
+  `--radio-sm`, `--radio-lg` y `--radio-pill`: los define el molde del sitio en su `:root` (el paquete lleva
+  el valor de hoy como respaldo; `packages/secciones/README.md`). Ninguna escribe un texto visible.
 - Movimiento: con `suave`, entradas con `Reveal` del proyecto 3 (opacidad y `translateY` de 12 a
   16 px, curva ease-out, 60 a 80 ms entre elementos de una lista), nada más. Con `sin-animacion` o
   con menos movimiento pedido, todo estático. Nada que se mueva solo en bucle.
