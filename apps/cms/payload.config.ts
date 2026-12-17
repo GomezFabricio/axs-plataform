@@ -12,7 +12,6 @@ import { Perfiles } from "./src/collections/Perfiles";
 import { Sitios } from "./src/collections/Sitios";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
-import { SitioSabrina } from "./src/globals/SitioSabrina";
 import { BLOQUES } from "./src/secciones/bloques";
 import {
   RUTA_DE_CLAVE_NUEVA,
@@ -111,7 +110,7 @@ export default buildConfig({
   collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,
-  globals: [SitioSabrina, Parametros],
+  globals: [Parametros],
   // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
   onInit: async () => {
     await crearCarpetaDeVideos();

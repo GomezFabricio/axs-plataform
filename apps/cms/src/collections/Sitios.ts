@@ -28,8 +28,7 @@ import {
 /**
  * El contenido de un sitio: un documento por cliente, con una lista ordenada de secciones, los
  * ajustes del sitio, borrador, versiones y publicación (diseño de la biblioteca de secciones,
- * secciones 5 y 9). Reemplaza al global `sitio-sabrina`, que convive con esta colección hasta que
- * el sitio de Sabrina pase al contrato nuevo.
+ * secciones 5 y 9). Reemplazó al global `sitio-sabrina`, que se quitó en la tarea 19.
  *
  * Acceso (sección 11 del diseño):
  * - Leer y editar piden `sitio.ver` y `sitio.editar` y que el cliente del sitio sea de la persona. Lo

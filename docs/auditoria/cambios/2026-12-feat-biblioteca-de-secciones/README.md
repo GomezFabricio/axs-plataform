@@ -174,7 +174,8 @@ para escribirlo corrido, con lo que se ensayó el 2026-12-17 sobre una copia de 
    alternativa: antes de levantar el código anterior, quitar el permiso de las filas, porque `push` tampoco
    puede convertir la columna mientras una fila guarde `sitio.publicar` (se probó):
    `docker exec cms-postgres-1 psql -U axs -d axs_cms -c "DELETE FROM perfiles_permisos WHERE value = 'sitio.publicar';"`
-7. **Volver al contenido de referencia con `cms:seed`:** ya no reinicia el sitio (hasta la tarea 19). Si
+7. **Volver al contenido de referencia con `cms:seed`** (así era hasta la tarea 19; desde ella la carga reinicia el
+   sitio, ver «Quitar lo viejo» más abajo): no reiniciaba el sitio. Si
    Sabrina ya tiene su sitio en `sitios`, la carga responde que existe y lo deja como está. Para empezar de
    cero, borrar antes ese sitio (en el panel, como Axs, o `DELETE /api/sitios/<id>`) y recién después correr
    `pnpm --filter @axs/cms cms:seed`.
@@ -250,3 +251,82 @@ el punto de partida (cada captura de la rama coincide con una del punto de parti
   procedimiento de capturas (D81).
 - La fase 2: el sitio sobre el contrato nuevo, `packages/secciones`, la vista previa, el editor en pestañas y
   quitar lo viejo.
+
+---
+
+## Quitar lo viejo (tarea 19)
+
+Se van el global `sitio-sabrina` (sus 13 tablas y su tipo enumerado), la columna `clientas.theme` (nadie la leía), la ruta
+`/api/sitios/sabrina` con el adaptador al contrato viejo, `SitioSabrinaSchema` y los demás esquemas de sección del contrato
+viejo, `obtenerSitioSabrina`, el fixture `sitioSabrina` y la copia `sitios:copiar`. Lo hace la migración
+`20261217_230302_quitar_sitio_sabrina`, que **se niega** si el global tiene contenido y el cliente `sabrina` no tiene ningún
+sitio en `sitios` (no se corrió la copia), con el mensaje `El contenido del sitio de Sabrina no se copió a la colección de
+sitios. Correr sitios:copiar con el código anterior antes de esta migración.`, y en ese caso no suelta nada. «El código
+anterior» es el commit anterior al de esta tarea (`refactor: quitar el global de Sabrina, su endpoint y el contrato viejo`),
+`60ece82`:
+es el último que trae la copia, y su cabecera de `apps/cms/src/scripts/copiar.ts` tiene la línea exacta.
+
+Desde acá **`/api/sitios/sabrina` es la API de Payload** (un sitio con id «sabrina»): sin sesión responde 403 y nunca sirve
+contenido. Un sitio de Sabrina anterior a la tarea 13 (`33552a6`) no puede armarse con este CMS.
+
+### Orden de despliegue (staging o producción)
+
+Condición previa: el código de la fase 1 (o posterior) ya está desplegado y su paso 3 (`sitios:copiar`) dijo «Copiado» o
+«ya tiene su sitio». Si no, primero se hacen los pasos 1 a 4 del orden de la fase 1 con el código anterior a esta tarea.
+
+1. Respaldo de la base.
+2. El sitio de Sabrina de la tarea 13 o posterior (lee `/api/sitios/<slug>/contenido`) ya sirviendo, antes o junto con este
+   CMS.
+3. `payload migrate` con `NODE_ENV=production` y este código. Si responde con el mensaje de arriba, la migración no se aplicó
+   (las anteriores, que solo suman, sí) y el código anterior sigue sirviendo: se corre `sitios:copiar` con el código anterior
+   (la línea de su `copiar.ts`, con la base y `PAYLOAD_SECRET` en la línea), se mira que diga «Copiado» o «ya tiene su sitio»,
+   y se vuelve a correr `payload migrate` con este código. Así esta migración queda sola en su tanda de `payload_migrations`
+   (importa para volver atrás).
+4. Recién ahora, levantar el código nuevo.
+
+**Volver atrás.** El código anterior a esta tarea no arranca sobre la base migrada: toda lectura de clientes falla con
+`column "theme" does not exist` (probado). Antes de levantarlo, con este código:
+
+1. `payload migrate:status` (con `NODE_ENV=production` y la base en la línea): `20261217_230302_quitar_sitio_sabrina` tiene
+   que ser la única migración de la última tanda. **`payload migrate:down` revierte la tanda entera**, no una migración: si
+   esta compartiera tanda con otras (por ejemplo, si se migró todo de una vez sobre una base vacía), revertiría también esas,
+   y la de las miniaturas de los videos o la del texto del enlace de los reels perderían lo que guardan. En ese caso no se
+   usa `migrate:down`: se restaura el respaldo del paso 1.
+2. `payload migrate:down`: rearma las tablas del global, su tipo enumerado y la columna `theme`, **vacías**. El contenido del
+   global y lo que guardara `theme` no vuelven (están en el respaldo); el código anterior a esta tarea no los necesita: lo que
+   sirve sale de `sitios`, que la migración no toca. Se probó con el código de `27b29aa` (lo que le sigue antes de esta
+   tarea solo toca las miniaturas de los videos) sobre una base migrada en dos tandas y revertida: `migrate:down` revirtió
+   solo esta migración, la ruta vieja respondió 200 con el contenido del sitio y el global, vacío, 403 sin sesión.
+3. Levantar el código anterior. Volver más atrás (a un código que servía desde el global, antes de la fase 1) pide restaurar
+   el respaldo.
+
+### La base local (`axs_cms`, la que maneja `push`)
+
+Condición previa: los pasos 0 a 6 de «La base local» de la fase 1 ya hechos con el código anterior a esta tarea, es decir,
+Sabrina ya tiene su sitio en `sitios` (se ve en el panel, en «Mi sitio», o en
+`http://localhost:3001/api/sitios/sabrina/contenido`). Esta rama ya no trae la copia: si falta, se hace antes con el código
+anterior.
+
+1. **Respaldo, y comprobar que no está vacío:**
+   `docker exec cms-postgres-1 pg_dump -U axs -Fc axs_cms > ~/axs_cms-antes-de-quitar-el-global.dump` y
+   `ls -l ~/axs_cms-antes-de-quitar-el-global.dump`.
+2. **Levantar este código:** `pnpm --filter @axs/cms dev`. `push` no corre la negativa de la migración: pregunta antes de
+   borrar. Se probó sobre una copia y lista una línea por tabla del global (`You're about to delete sitio_sabrina_hero_escenas
+   table with 3 items`, ...) y `You're about to delete theme column in clientas table with 1 items`, después «DATA LOSS
+   WARNING» y «Accept warnings and push schema to database? (y/N)». **Aceptar solo si la lista nombra únicamente tablas
+   `sitio_sabrina...` y la columna `theme`, y si Sabrina ya tiene su sitio (la condición previa).** Si nombra otra cosa, o si
+   no se está seguro, Ctrl+C: la base queda como estaba.
+3. **Volver al contenido de referencia, si se quiere:** `cms:seed` ahora **reinicia** el sitio de Sabrina: lo vuelve a dejar
+   publicado con el contenido de referencia (`cargarContenidoDeSabrina`, por los mismos hooks que cualquier guardado), aunque
+   tenga cambios en el panel o un borrador más nuevo, y vacía lo que la referencia deja vacío (la bandera, la foto para
+   compartir). Las versiones anteriores quedan y se pueden restaurar. Ya no hace falta borrar el sitio antes. Si el cliente
+   no tiene dominio, le pone `sabrinabaez.com.ar`.
+
+**Volver al código anterior con esta base:** restaurar el respaldo del paso 1. Sin restaurar, el `push` del código anterior
+tendría que volver a crear las tablas del global y la columna `theme`, vacías (no se probó).
+
+### Para la tarea 20
+
+El ADR-001 (la ruta vieja), el ADR-002 (el global) y `docs/arquitectura/overview.md` todavía nombran el global, la ruta
+`/api/sitios/sabrina`, `SitioSabrinaSchema` y `obtenerSitioSabrina`; los pone al día la tarea 20 (nota en su sección de
+`tareas.md`). `stack.md`, `config/modulos-transversales.yaml` y `docs/esquema.sql` ya están al día.

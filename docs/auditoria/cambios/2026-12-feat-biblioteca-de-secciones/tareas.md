@@ -2548,25 +2548,25 @@ existe; lo cubre `endpoint-contenido.test.ts`, que suma `no filtra detalles inte
 faltaba). `carga-inicial.test.ts` compara el sitio en lugar del global. Los tests de la guardia que
 usaban el global usan un sitio. Quien implementa nombra en su informe cada test tocado y por qué.
 
-- [ ] **Step 1: El test que reemplaza al de D23, en rojo** (`mudanza-de-contenido.test.ts`, que
+- [x] **Step 1: El test que reemplaza al de D23, en rojo** (`mudanza-de-contenido.test.ts`, que
   pierde lo de la copia y el adaptador): baja la migración nueva, carga el global por SQL,
   `la migración que quita el global se niega si Sabrina no tiene sitio` (lanza con el mensaje de
   arriba y las tablas siguen), `pasa si Sabrina ya tiene sitio`, `pasa en una base sin contenido en
   el global` (una instalación nueva).
-- [ ] **Step 2: Correrlo y verlo fallar.**
-- [ ] **Step 3: Implementar.** Generar la migración con `payload migrate:create
+- [x] **Step 2: Correrlo y verlo fallar.**
+- [x] **Step 3: Implementar.** Generar la migración con `payload migrate:create
   quitar_sitio_sabrina` contra una base `axs_verif_*` y escribir la negativa a mano; regenerar los
   tipos y seguir `pnpm typecheck` hasta que no quede referencia.
-- [ ] **Step 4: Suite completa.**
-- [ ] **Step 5: Comprobaciones** (comillas simples para que zsh no expanda):
+- [x] **Step 4: Suite completa.**
+- [x] **Step 5: Comprobaciones** (comillas simples para que zsh no expanda):
   - `grep -rnE 'sitio-sabrina|sitio_sabrina|SitioSabrina|obtenerSitioSabrina' apps packages sites --include='*.ts' --include='*.tsx'`:
     solo en `apps/cms/src/migrations/` y en `cargarGlobalConElEsquemaAnterior`.
   - `grep -rn 'theme' apps/cms/src/collections`: sin resultados.
   - `grep -rn 'reglaDeGlobal' apps/cms/src apps/cms/tests`: sin resultados, o la razón de que siga.
-- [ ] **Step 6: Comparar capturas** (`tarea-19/`): con la carga inicial nueva, cero diferencias.
-- [ ] **Step 7: Validar rompiendo:** la negativa de la migración (sin ella, falla su test), la
+- [x] **Step 6: Comparar capturas** (`tarea-19/`): con la carga inicial nueva, cero diferencias.
+- [x] **Step 7: Validar rompiendo:** la negativa de la migración (sin ella, falla su test), la
   guardia mirando todavía el global.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `refactor: quitar el global de Sabrina, su endpoint y el contrato viejo`
 
 ---
@@ -2580,6 +2580,12 @@ usaban el global usan un sitio. Quien implementa nombra en su informe cada test 
 - Modify: `docs/arquitectura/decisions/002-colecciones-tipadas-vs-modelo-generico.md` (estado:
   reemplazado por el ADR-005), `docs/arquitectura/overview.md`, `docs/anti-ia-principios.md`,
   `sites/influencers/sabrina/PRODUCT.md`
+
+> **Nota de la tarea 19 (D102):** el global `sitio-sabrina`, la ruta `/api/sitios/sabrina`, `SitioSabrinaSchema` y
+> `obtenerSitioSabrina` ya no existen en el código. Todavía los nombran el ADR-001 (entero: la ruta vieja), el ADR-002
+> (el global) y `overview.md` (el árbol de carpetas, el flujo del pedido, la tabla de colecciones, el contrato y el
+> roadmap). `stack.md`, `config/modulos-transversales.yaml` y `docs/esquema.sql` (la columna `theme`) ya se pusieron
+> al día en la tarea 19.
 
 - [ ] **Step 1: El ADR-005**, con la forma del 001 y el 002: colección `sitios` con bloques
   tipados guardados en tablas y no el modelo genérico de `docs/esquema.sql`; catálogo y moldes en

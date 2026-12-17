@@ -84,13 +84,6 @@ export const Clientas: CollectionConfig = {
       },
     },
     {
-      name: "theme",
-      type: "json",
-      admin: {
-        description: "Tokens de diseño adicionales en formato JSON (opcional).",
-      },
-    },
-    {
       name: "estaActiva",
       type: "checkbox",
       defaultValue: true,

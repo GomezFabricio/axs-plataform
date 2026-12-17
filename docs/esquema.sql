@@ -12,7 +12,6 @@ create table clientas (
   nombre        text not null,
   slug          text unique not null,
   dominio       text unique,
-  theme         jsonb not null default '{}',     -- tokens de diseño de la clienta
   esta_activa   boolean not null default true,
   creada_en     timestamptz not null default now()
 );

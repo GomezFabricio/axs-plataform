@@ -2,7 +2,6 @@ import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
 import * as rutaAbrirVistaPrevia from "@/app/api/sitios/[slug]/abrir-vista-previa/route";
 import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
-import * as rutaSitioSabrina from "@/app/api/sitios/sabrina/route";
 import * as rutaVistaEnVivo from "@/app/api/sitios/[slug]/vista-previa/route";
 import { CLAVE_DE_PREFERENCIA_DEL_ESPACIO } from "@/panel/eleccionDelEspacio";
 import { obtenerPayloadDeTest } from "./fabricas";
@@ -26,15 +25,14 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
 
 /**
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
- * `/api/sitios/sabrina`, `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y
- * `/api/sitios/<slug>/vista-previa` van a su handler (los tres últimos con su `slug`); el
- * resto de `/api/*` al de `[...slug]` de Payload.
+ * `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y `/api/sitios/<slug>/vista-previa`
+ * van a su handler, con su `slug`; el resto de `/api/*` al de `[...slug]` de Payload.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
  */
 export async function pedir(
   metodo: Metodo,
-  ruta: string, // "/api/medios", "/api/sitios/sabrina"
+  ruta: string, // "/api/medios", "/api/sitios/sabrina/contenido"
   opciones?: {
     como?: UsuarioDeTest; // inicia sesión y manda el token
     token?: string; // manda este token, sin iniciar sesión
@@ -75,10 +73,6 @@ export async function pedir(
   });
   const { pathname } = peticion.nextUrl;
 
-  if (pathname === "/api/sitios/sabrina") {
-    if (metodo !== "GET") throw new Error(`/api/sitios/sabrina solo atiende GET, no ${metodo}`);
-    return rutaSitioSabrina.GET(peticion);
-  }
   // Next le da a esta ruta el `slug` del segmento dinámico; acá se lo arma igual. `sitios/versions/contenido`
   // no existe como ruta de Payload, así que no hay ambigüedad con su API.
   const delContenido = /^\/api\/sitios\/([^/]+)\/contenido$/.exec(pathname);

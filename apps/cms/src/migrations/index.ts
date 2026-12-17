@@ -15,6 +15,7 @@ import * as migration_20261217_060606_permiso_sitio_publicar from './20261217_06
 import * as migration_20261217_060621_datos_sitio_publicar from './20261217_060621_datos_sitio_publicar';
 import * as migration_20261217_084743_textos_de_reels from './20261217_084743_textos_de_reels';
 import * as migration_20261217_222736_miniatura_de_videos from './20261217_222736_miniatura_de_videos';
+import * as migration_20261217_230302_quitar_sitio_sabrina from './20261217_230302_quitar_sitio_sabrina';
 
 export const migrations = [
   {
@@ -101,5 +102,10 @@ export const migrations = [
     up: migration_20261217_222736_miniatura_de_videos.up,
     down: migration_20261217_222736_miniatura_de_videos.down,
     name: '20261217_222736_miniatura_de_videos',
+  },
+  {
+    up: migration_20261217_230302_quitar_sitio_sabrina.up,
+    down: migration_20261217_230302_quitar_sitio_sabrina.down,
+    name: '20261217_230302_quitar_sitio_sabrina',
   },
 ];

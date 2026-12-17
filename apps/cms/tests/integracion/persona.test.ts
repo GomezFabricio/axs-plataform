@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { Clientas, MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { Usuarios } from "@/collections/Usuarios";
 import type { Clienta, Usuario } from "@/payload-types";
-import { eligeClienta, exigir, regla, reglaDeGlobal } from "@/permisos/acceso";
+import { eligeClienta, exigir, regla } from "@/permisos/acceso";
 import { ACTOR_DE_SISTEMA, esActorDeSistema } from "@/permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
 import { PERSONA_DE_SISTEMA, debeCambiarSuClave, personaDe, resolverPersona } from "@/permisos/persona";
@@ -555,19 +555,6 @@ describe("las clientas por el motor", () => {
 });
 
 describe("las otras reglas de la puerta", () => {
-  it("la regla de un global mira el permiso y la clienta del global", async () => {
-    const [a, b] = [await crearClienta(), await crearClienta()];
-    const delGlobal = reglaDeGlobal("sitio.ver", async () => a.id);
-    const sinClienta = reglaDeGlobal("sitio.ver", async () => undefined);
-
-    expect(await delGlobal({ req: await peticionDe(await crearEditora(a)) })).toBe(true);
-    expect(await delGlobal({ req: await peticionDe(await crearEditora(b)) })).toBe(false);
-    expect(await delGlobal({ req: await peticionDe(await personaSoloConFotos(a)) })).toBe(false);
-    expect(await delGlobal({ req: await peticionDe() })).toBe(false);
-    expect(await sinClienta({ req: await peticionDe(await crearEditora(a)) })).toBe(false);
-    expect(await sinClienta({ req: await peticionDe(await crearAdministradorAxs()) })).toBe(true);
-  });
-
   it("elige la clienta quien tiene todas o más de una", async () => {
     const [a, b] = [await crearClienta(), await crearClienta()];
     const elige = eligeClienta();

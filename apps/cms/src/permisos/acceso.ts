@@ -93,24 +93,6 @@ export function reglaDeCampo(permiso: ClavePermiso): FieldAccess {
 }
 
 /**
- * Acceso de un global atado a una clienta: el permiso y, con alcance de lista, que la clienta del
- * global sea de las propias. Si no se sabe de qué clienta es, solo pasa quien tiene todas.
- */
-export function reglaDeGlobal(
-  permiso: ClavePermiso,
-  idClienta: (req: PayloadRequest) => Promise<number | undefined>,
-): Access {
-  return async ({ req }) => {
-    const persona = await resolverPersona(req);
-    if (!persona || !puede(persona, permiso)) return false;
-    const filtro = filtroDeClientas(persona);
-    if (filtro.todas) return true;
-    const id = await idClienta(req);
-    return id !== undefined && filtro.ids.includes(id);
-  };
-}
-
-/**
  * Quién elige la clienta de un archivo (DP8): quien tiene todas o más de una, siempre que esté
  * activa. Es el único lugar donde se decide: el acceso de campo (`eligeClienta`) y los hooks de las
  * bibliotecas de archivos lo usan, así no pueden separarse. Acepta `null` (sin persona: nadie elige).

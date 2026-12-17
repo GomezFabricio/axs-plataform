@@ -143,10 +143,13 @@ describe("con la marca puesta, el servidor solo deja elegir la nueva o salir", (
     });
     const sabrina = docs[0];
     if (!sabrina) throw new Error("La carga inicial no dejó a la clienta Sabrina");
+    const { docs: sitios } = await payload.find({ collection: "sitios", where: { clienta: { equals: sabrina.id } }, limit: 1, overrideAccess: true });
+    const sitio = sitios[0];
+    if (!sitio) throw new Error("La carga inicial no dejó el sitio de Sabrina");
     const duena = await crearDuena(sabrina);
     await marcarParaCambiarLaClave(duena);
 
-    expect((await pedir("GET", "/api/globals/sitio-sabrina", { como: duena })).status).toBe(403);
+    expect((await pedir("GET", `/api/sitios/${sitio.id}`, { como: duena })).status).toBe(403);
   }, 120_000);
 
   it("con la marca, no sube fotos", async () => {

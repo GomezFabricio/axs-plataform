@@ -20,7 +20,7 @@ import {
   type Molde,
   type TipoDeSeccion,
 } from "../src/catalogo";
-import { sitioSabrina } from "../src/fixtures/sabrina";
+import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
@@ -121,7 +121,7 @@ describe("catálogo de claves", () => {
   });
 
   it("todo ícono que usa hoy el contenido de Sabrina está en la lista", () => {
-    const usados = iconosDe(sitioSabrina);
+    const usados = iconosDe(contenidoDeSabrina);
     expect(usados.length).toBeGreaterThan(0);
     for (const icono of usados) expect(ICONOS, icono).toContain(icono);
   });

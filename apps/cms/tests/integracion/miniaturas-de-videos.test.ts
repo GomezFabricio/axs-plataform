@@ -203,11 +203,9 @@ describe("lo que ve el público", () => {
     // El video del reel es un dato compartido de la base del archivo: se deja como estaba.
     await payload.update({ collection: "videos", id: idDelVideo, data: { miniatura: MINIATURA_DE_PRUEBA }, overrideAccess: true });
     try {
-      for (const ruta of ["/api/sitios/sabrina", "/api/sitios/sabrina/contenido"]) {
-        const cuerpo = await (await pedir("GET", ruta)).text();
-        expect(cuerpo, ruta).toContain("/api/videos/file/");
-        expect(cuerpo, ruta).not.toContain("base64");
-      }
+      const cuerpo = await (await pedir("GET", "/api/sitios/sabrina/contenido")).text();
+      expect(cuerpo).toContain("/api/videos/file/");
+      expect(cuerpo).not.toContain("base64");
     } finally {
       await payload.update({ collection: "videos", id: idDelVideo, data: { miniatura: null }, overrideAccess: true });
     }

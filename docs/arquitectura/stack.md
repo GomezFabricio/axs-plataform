@@ -37,7 +37,7 @@ NO usar otras librerias de animacion. Canvas scrubbing, frame-sequence y video p
 
 | Tecnologia | Uso |
 |---|---|
-| Zod | `SitioSabrinaSchema` en `packages/cms-client/src/esquemas.ts` — fuente unica de verdad del DTO. Obligatorio en endpoints custom de pagos/mantenimientos (Fase 2). |
+| Zod | `ContenidoDeSitioSchema` en `packages/cms-client/src/contrato.ts` — fuente unica de verdad del DTO. Obligatorio en endpoints custom de pagos/mantenimientos (Fase 2). |
 | TypeScript autogenerado de Payload | `apps/cms/src/payload-types.ts` — generado por `payload generate:types`. Usar estos tipos en el endpoint. |
 
 ## Gestion de paquetes

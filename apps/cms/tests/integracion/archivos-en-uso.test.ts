@@ -25,7 +25,6 @@ import { sinElHook } from "../soporte/sinElHook";
  * La guardia que impide borrar una foto o un video en uso mira los sitios: lo publicado y el último
  * borrador de cada uno, no las versiones viejas (diseño, sección 15). Cada test crea su cliente, su
  * sitio y sus archivos, y comprueba que el archivo siguió en la base y en el disco cuando se rechaza.
- * El global `sitio-sabrina` sigue protegiendo sus fotos hasta que se quite (tarea 19).
  */
 
 const MENSAJE_FOTO_EN_USO = "Esta foto está en uso en el sitio. Primero hay que reemplazarla en el contenido.";
@@ -249,11 +248,13 @@ describe("videos que usa un sitio", () => {
   });
 });
 
-describe("el global sitio-sabrina", () => {
-  it("el global sigue protegiendo sus fotos", async () => {
+describe("el sitio que deja la carga inicial", () => {
+  // Hasta la tarea 19 esto lo probaba el global `sitio-sabrina`; desde entonces la carga inicial escribe el sitio.
+  it("protege la foto de su portada", async () => {
     await seedSabrina(payload);
-    const global = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
-    const foto = global.hero?.escenas?.[0]?.imagen;
+    const { docs } = await payload.find({ collection: "sitios", where: { "clienta.slug": { equals: "sabrina" } }, limit: 1, depth: 0, overrideAccess: true });
+    const portada = docs[0]?.secciones?.find((seccion) => seccion.blockType === "sabrinaHero");
+    const foto = portada?.blockType === "sabrinaHero" ? portada.escenas?.[0]?.imagen : undefined;
     if (typeof foto !== "number") throw new Error("El contenido sembrado no tiene la foto de la portada");
 
     await expect(payload.delete({ collection: "medios", id: foto, overrideAccess: true })).rejects.toThrow(MENSAJE_FOTO_EN_USO);
