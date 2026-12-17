@@ -9,6 +9,7 @@
     "./paletas": "./src/paletas/index.ts",
     "./acciones": "./src/acciones.ts",
     "./basicos": "./src/basicos/index.ts",
+    "./vista-previa": "./src/vistaPrevia/index.ts",
     "./guardias": "./tests/soporte/guardias.ts",
     "./dispositivo": "./tests/soporte/dispositivo.ts"
   },

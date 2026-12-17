@@ -4,7 +4,6 @@ import { TEXTOS_DE_LA_VISTA_PREVIA } from "@/lib/textosDeLaVistaPrevia";
 export const metadata: Metadata = {
   title: TEXTOS_DE_LA_VISTA_PREVIA.titulo,
   robots: { index: false, follow: false },
-  
 };
 
 /**

@@ -2150,7 +2150,7 @@ los 120 minutos hasta recargar el editor) y si la vista en vivo se abre sola o c
 sitio: que ningún componente de `REGISTRO_DE_SABRINA` ni de `PaginaDelSitio` es `async` ni importa
 algo solo de servidor (se dibujan en el navegador).
 
-- [ ] **Step 1: Tests del CMS, en rojo.**
+- [x] **Step 1: Tests del CMS, en rojo.**
   - Unitarios (`enVivo.test.ts`): `datosParaLaVistaEnVivo` deja `id`, `clienta` y `molde` de lo
     guardado aunque vengan otros, `toma los campos enviados`, `ignora claves que no son campos de
     sitios`; `firmarTokenDeVistaPrevia` con la vida en vivo vence a los 120 minutos y no antes.
@@ -2166,7 +2166,7 @@ algo solo de servidor (se dibujan en el navegador).
       llega en avisos` (reusa la 16).
     - `admin.livePreview.url da la dirección con un token de esta persona y este sitio`, `null sin
       sitio.ver` y `null para un documento sin guardar`, llamado directo.
-- [ ] **Step 2: Tests del contrato, del paquete y del sitio, en rojo.**
+- [x] **Step 2: Tests del contrato, del paquete y del sitio, en rojo.**
   - `cliente.test.ts`: `armarVistaEnVivo manda la cabecera y no usa caché`, `un 401 da null`, `otro
     error lanza ErrorCms`.
   - `vistaEnVivo.test.tsx`: `datosDelMensaje ignora otro origen`, `ignora un mensaje que no es de
@@ -2178,21 +2178,21 @@ algo solo de servidor (se dibujan en el navegador).
     `la vista en vivo pone en su contenedor las variables de la paleta del contenido que recibe` (el
     `style` es el de `variablesDePaleta(PALETAS[ajustes.paleta])` y `data-movimiento` el de su
     estilo). Hasta la tarea 17 hay una sola paleta; la 17 suma el caso con `sabrinaAlternativa`.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Lo que la tarea 16 dejó en la ruta de contenido para comprobar el
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Lo que la tarea 16 dejó en la ruta de contenido para comprobar el
   token se mueve a `token.ts` y las dos rutas lo usan.
-- [ ] **Step 5: Verde y suite completa.**
-- [ ] **Step 6: Comparar capturas** (`tarea-16b/`): lo publicado, cero diferencias (la página
+- [x] **Step 5: Verde y suite completa.**
+- [x] **Step 6: Comparar capturas** (`tarea-16b/`): lo publicado, cero diferencias (la página
   pública pasa a `PaginaDelSitio`).
-- [ ] **Step 7: En el navegador**, con el CMS en 3101 y el sitio en 3100 (`URL_DEL_PANEL` y
+- [x] **Step 7: En el navegador**, con el CMS en 3101 y el sitio en 3100 (`URL_DEL_PANEL` y
   `URL_BASE_DE_VISTA_PREVIA` en la línea de comando): como la Titular de Sabrina, abrir su sitio,
   abrir la vista en vivo, escribir en un título y verlo cambiar al costado sin guardar; cambiar de
   celular a computadora; recargar sin guardar y ver lo guardado. Capturas a 1440 y 390 en
   `.superpowers/sdd/capturas/aprobar-tarea-16b/`, consola sin errores.
-- [ ] **Step 8: Validar rompiendo:** aceptar mensajes de cualquier origen, poblar sin filtrar por
+- [x] **Step 8: Validar rompiendo:** aceptar mensajes de cualquier origen, poblar sin filtrar por
   la clienta, tomar `clienta` de lo enviado, el tope del cuerpo, el límite por persona, dibujar una
   respuesta vieja, el `frame-ancestors`.
-- [ ] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat: vista del sitio al costado del editor, que cambia mientras se escribe`
 
 ---

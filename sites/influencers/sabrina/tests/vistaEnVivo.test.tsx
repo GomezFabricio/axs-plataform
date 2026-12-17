@@ -1,0 +1,308 @@
+import { isValidElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { NextRequest } from "next/server";
+import { ErrorCms, TOPE_DEL_CUERPO_EN_VIVO, type ContenidoDeSitio } from "@axs/cms-client";
+import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { PALETAS, variablesDePaleta } from "@axs/secciones/paletas";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+/**
+ * La vista al costado del editor, del lado del sitio (tarea 16b, DP26). El panel enmarca `/vista-previa/en-vivo?token=`
+ * y le manda, en cada cambio del formulario, lo que la persona tiene escrito sin guardar; el sitio se lo pide armado al
+ * CMS (desde el servidor: sin CORS ni cookies de terceros, que Safari bloquea en un marco) y lo dibuja con la misma
+ * página que el público. Solo el panel puede enmarcarla, y sin panel configurado ni existe.
+ */
+
+const cms = vi.hoisted(() => ({ obtenerSitio: vi.fn(), armarVistaEnVivo: vi.fn() }));
+vi.mock("@axs/cms-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@axs/cms-client")>()),
+  obtenerSitio: cms.obtenerSitio,
+  armarVistaEnVivo: cms.armarVistaEnVivo,
+}));
+vi.mock("next/navigation", () => ({
+  notFound: (): never => {
+    throw new Error("NO-EXISTE");
+  },
+}));
+
+const PANEL = "https://panel.prueba.test";
+const TOKEN = "datos.firma";
+
+beforeEach(() => {
+  vi.stubEnv("URL_DEL_PANEL", PANEL);
+  cms.obtenerSitio.mockResolvedValue(contenidoDeSabrina);
+  cms.armarVistaEnVivo.mockResolvedValue(contenidoDeSabrina);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
+
+describe("origenDelPanel", () => {
+  it("es el origen de URL_DEL_PANEL, sin ruta ni barra final", async () => {
+    const { origenDelPanel } = await import("@/lib/panel");
+
+    expect(origenDelPanel()).toBe(PANEL);
+    vi.stubEnv("URL_DEL_PANEL", "https://panel.prueba.test/admin/");
+    expect(origenDelPanel()).toBe(PANEL);
+    vi.stubEnv("URL_DEL_PANEL", "http://localhost:3101");
+    expect(origenDelPanel()).toBe("http://localhost:3101");
+  });
+
+  it("no hay panel si la variable falta o no sirve: ni `*`, ni http fuera de localhost, ni usuario", async () => {
+    const { origenDelPanel } = await import("@/lib/panel");
+
+    for (const valor of ["", "   ", "*", "no es una dirección", "http://panel.prueba.test", "http://localhost.otro.test", "https://usuario:clave@panel.prueba.test", "javascript:alert(1)", "ftp://panel.prueba.test"]) {
+      vi.stubEnv("URL_DEL_PANEL", valor);
+      expect(origenDelPanel(), valor).toBeUndefined();
+    }
+  });
+});
+
+/** La página con lo que le pone Next: el `token` de la dirección. */
+async function abrirPagina(token: string | string[] | undefined): Promise<ReactElement<Record<string, unknown>>> {
+  const { default: Pagina } = await import("@/app/vista-previa/en-vivo/page");
+  const resultado = await Pagina({ searchParams: Promise.resolve(token === undefined ? {} : { token }) });
+  if (!isValidElement<Record<string, unknown>>(resultado)) throw new Error("La página no devolvió un elemento");
+  return resultado;
+}
+
+describe("la página /vista-previa/en-vivo", () => {
+  it("sin URL_DEL_PANEL la página no existe, y ni se le pregunta al CMS", async () => {
+    vi.stubEnv("URL_DEL_PANEL", "");
+
+    await expect(abrirPagina(TOKEN)).rejects.toThrow("NO-EXISTE");
+    expect(cms.obtenerSitio).not.toHaveBeenCalled();
+  });
+
+  it("con un token que el CMS rechaza la página no existe", async () => {
+    cms.obtenerSitio.mockRejectedValue(new ErrorCms(401, "No se pudo obtener el sitio"));
+
+    await expect(abrirPagina(TOKEN)).rejects.toThrow("NO-EXISTE");
+    expect(cms.obtenerSitio).toHaveBeenCalledWith("sabrina", { tokenDeVistaPrevia: TOKEN });
+  });
+
+  it("sin token, con uno enorme o repetido la página no existe, y ni se le pregunta al CMS", async () => {
+    for (const token of [undefined, "", "a".repeat(2000), ["uno.firma", "otro.firma"]]) {
+      await expect(abrirPagina(token), String(token)).rejects.toThrow("NO-EXISTE");
+    }
+    expect(cms.obtenerSitio).not.toHaveBeenCalled();
+  });
+
+  it("un CMS que falla por otra razón no se disfraza de página que no existe", async () => {
+    cms.obtenerSitio.mockRejectedValue(new ErrorCms(500, "No se pudo obtener el sitio"));
+
+    await expect(abrirPagina(TOKEN)).rejects.toThrow("No se pudo obtener el sitio");
+  });
+
+  it("con un token que vale dibuja la vista con lo guardado, el token y el origen del panel", async () => {
+    const { VistaEnVivoDeSabrina } = await import("@/components/VistaEnVivoDeSabrina");
+
+    const pagina = await abrirPagina(TOKEN);
+
+    expect(cms.obtenerSitio).toHaveBeenCalledWith("sabrina", { tokenDeVistaPrevia: TOKEN });
+    expect(pagina.type).toBe(VistaEnVivoDeSabrina);
+    expect(pagina.props).toEqual({ inicial: contenidoDeSabrina, token: TOKEN, origenDelPanel: PANEL });
+  });
+
+  it("no se indexa", async () => {
+    const { metadata } = await import("@/app/vista-previa/en-vivo/page");
+
+    expect(metadata.robots).toMatchObject({ index: false, follow: false });
+  });
+});
+
+describe("quién puede enmarcar la página (el proxy)", () => {
+  async function respuestaDe(direccion = "http://sitio.test/vista-previa/en-vivo?token=a.b") {
+    const { proxy } = await import("@/proxy");
+    return proxy(new NextRequest(direccion));
+  }
+
+  it("la respuesta solo deja enmarcarla al panel", async () => {
+    const respuesta = await respuestaDe();
+
+    expect(respuesta.headers.get("Content-Security-Policy")).toBe(`frame-ancestors ${PANEL}`);
+  });
+
+  it("sin panel configurado no la enmarca nadie", async () => {
+    vi.stubEnv("URL_DEL_PANEL", "");
+
+    expect((await respuestaDe()).headers.get("Content-Security-Policy")).toBe("frame-ancestors 'none'");
+  });
+
+  it("un panel que no vale tampoco: nunca un `*` ni una dirección con más que el origen", async () => {
+    for (const valor of ["*", "https://panel.prueba.test; script-src *", "http://panel.prueba.test"]) {
+      vi.stubEnv("URL_DEL_PANEL", valor);
+      expect((await respuestaDe()).headers.get("Content-Security-Policy"), valor).toBe("frame-ancestors 'none'");
+    }
+  });
+
+  it("no se guarda en ningún intermediario y no cuenta de dónde viene (el token va en la dirección)", async () => {
+    const respuesta = await respuestaDe();
+
+    expect(respuesta.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(respuesta.headers.get("Referrer-Policy")).toBe("no-referrer");
+  });
+
+  it("solo corre para la página de la vista al costado", async () => {
+    const { config } = await import("@/proxy");
+
+    expect(config.matcher).toBe("/vista-previa/en-vivo");
+  });
+});
+
+/** Lo que manda el panel por la ruta de contenido: el token y los datos sin guardar. */
+function pedirContenido(cuerpo: unknown, cabeceras: Record<string, string> = {}): Promise<Response> {
+  return import("@/app/vista-previa/en-vivo/contenido/route").then(({ POST }) =>
+    POST(
+      new Request("http://sitio.test/vista-previa/en-vivo/contenido", {
+        method: "POST",
+        headers: { "content-type": "application/json", ...cabeceras },
+        body: typeof cuerpo === "string" ? cuerpo : JSON.stringify(cuerpo),
+      }),
+    ),
+  );
+}
+
+describe("POST /vista-previa/en-vivo/contenido", () => {
+  it("la ruta de contenido pasa el token y los datos al CMS y devuelve lo que arma", async () => {
+    const armado: ContenidoDeSitio = { ...contenidoDeSabrina, avisos: ["Un aviso."] };
+    cms.armarVistaEnVivo.mockResolvedValue(armado);
+
+    const respuesta = await pedirContenido({ token: TOKEN, datos: { nombre: "Lo que se escribe" } });
+
+    expect(cms.armarVistaEnVivo).toHaveBeenCalledWith("sabrina", { nombre: "Lo que se escribe" }, { tokenDeVistaPrevia: TOKEN });
+    expect(respuesta.status).toBe(200);
+    expect(await respuesta.json()).toEqual(armado);
+  });
+
+  it("nada se guarda en un intermediario y no hay cookies", async () => {
+    const respuesta = await pedirContenido({ token: TOKEN, datos: {} });
+
+    expect(respuesta.headers.get("Cache-Control")).toBe("no-store");
+    expect(respuesta.headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("un token que el CMS rechaza da 401, sin contenido", async () => {
+    cms.armarVistaEnVivo.mockResolvedValue(null);
+
+    const respuesta = await pedirContenido({ token: TOKEN, datos: {} });
+
+    expect(respuesta.status).toBe(401);
+    expect(await respuesta.json()).toEqual({ error: "Vista previa no válida" });
+  });
+
+  it("un cuerpo sin token, sin datos o que no es JSON da 400 y no le pregunta al CMS", async () => {
+    for (const cuerpo of ["no es json", "{}", "[]", "null", { token: TOKEN }, { datos: {} }, { token: 7, datos: {} }, { token: "", datos: {} }, { token: "a".repeat(2000), datos: {} }]) {
+      expect((await pedirContenido(cuerpo)).status, JSON.stringify(cuerpo)).toBe(400);
+    }
+    expect(cms.armarVistaEnVivo).not.toHaveBeenCalled();
+  });
+
+  it("un cuerpo de más de 512 KB da 413 y no le llega al CMS", async () => {
+    const respuesta = await pedirContenido({ token: TOKEN, datos: { nombre: "x".repeat(TOPE_DEL_CUERPO_EN_VIVO) } });
+
+    expect(respuesta.status).toBe(413);
+    expect(cms.armarVistaEnVivo).not.toHaveBeenCalled();
+  });
+
+  it("lo que dice el CMS (demasiado grande, demasiados pedidos) llega con su mismo estado", async () => {
+    for (const estado of [413, 429]) {
+      cms.armarVistaEnVivo.mockRejectedValue(new ErrorCms(estado, "No se pudo armar la vista previa"));
+      expect((await pedirContenido({ token: TOKEN, datos: {} })).status).toBe(estado);
+    }
+  });
+
+  it("cualquier otra falla del CMS es un 502 sin detalles", async () => {
+    cms.armarVistaEnVivo.mockRejectedValue(new Error("Contenido que escribió la persona"));
+
+    const respuesta = await pedirContenido({ token: TOKEN, datos: {} });
+
+    expect(respuesta.status).toBe(502);
+    expect(JSON.stringify(await respuesta.json())).not.toContain("Contenido que escribió");
+  });
+});
+
+describe("el navegador le pide el contenido al sitio, nunca al CMS", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("manda el token y los datos por POST a la ruta del sitio, sin cookies ni caché", async () => {
+    const pedido = vi.fn(async (_direccion: string, _opciones?: RequestInit) => new Response(JSON.stringify(contenidoDeSabrina), { status: 200 }));
+    vi.stubGlobal("fetch", pedido);
+    const { pedirElContenidoEnVivo } = await import("@/lib/vistaEnVivo");
+
+    const contenido = await pedirElContenidoEnVivo(TOKEN, { nombre: "Escrito" });
+
+    const [direccion, opciones] = pedido.mock.calls[0]!;
+    expect(direccion).toBe("/vista-previa/en-vivo/contenido");
+    expect(opciones).toMatchObject({ method: "POST", cache: "no-store" });
+    expect(opciones?.credentials).toBe("omit");
+    expect(JSON.parse(opciones!.body as string)).toEqual({ token: TOKEN, datos: { nombre: "Escrito" } });
+    expect(contenido).toEqual(contenidoDeSabrina);
+  });
+
+  it("un 401 da null (el token venció) y otro error lanza", async () => {
+    const { pedirElContenidoEnVivo } = await import("@/lib/vistaEnVivo");
+
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 401 }));
+    await expect(pedirElContenidoEnVivo(TOKEN, {})).resolves.toBeNull();
+
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 502 }));
+    await expect(pedirElContenidoEnVivo(TOKEN, {})).rejects.toThrow();
+  });
+});
+
+describe("lo que dibuja la vista al costado", () => {
+  /** El contenido de referencia con otros ajustes de paleta y de movimiento: lo que se elige en el editor sin guardar. */
+  function conAjustes(cambio: Partial<ContenidoDeSitio["ajustes"]>, extra: Partial<ContenidoDeSitio> = {}): ContenidoDeSitio {
+    return { ...contenidoDeSabrina, ajustes: { ...contenidoDeSabrina.ajustes, ...cambio }, ...extra };
+  }
+
+  async function dibujar(contenido: ContenidoDeSitio): Promise<string> {
+    const { VistaDelBorrador } = await import("@/components/VistaDelBorrador");
+    return renderToStaticMarkup(<VistaDelBorrador contenido={contenido} />);
+  }
+
+  it("la vista en vivo pone en su contenedor las variables de la paleta del contenido que recibe", async () => {
+    const html = await dibujar(contenidoDeSabrina);
+
+    const variables = variablesDePaleta(PALETAS[contenidoDeSabrina.ajustes.paleta]!);
+    for (const [variable, valor] of Object.entries(variables)) expect(html, variable).toContain(`${variable}:${valor}`);
+    // Y el contenedor pinta su fondo y su texto con ellas: el `<html>` tiene la paleta guardada, no esta.
+    expect(html).toMatch(/<div style="[^"]*--fondo:[^"]*background:var\(--fondo\);color:var\(--texto\)/);
+  });
+
+  it("el movimiento es el del estilo que recibe: el `<html>` tiene el guardado y la página no monta el proveedor", async () => {
+    expect(await dibujar(conAjustes({ estiloDeAnimacion: "sin-animacion" }))).toContain('data-movimiento="sin-animacion"');
+    const suave = await dibujar(conAjustes({ estiloDeAnimacion: "suave" }));
+    expect(suave).toContain('data-movimiento="suave"');
+    expect(suave).not.toContain('data-movimiento="sin-animacion"');
+  });
+
+  it("dibuja la misma página que el público, con los avisos arriba si los hay", async () => {
+    const { PaginaDelSitio } = await import("@/components/PaginaDelSitio");
+    // React sube a la cabecera los `<link>` y `<style>` de las secciones: se compara desde donde empieza la página.
+    const desdeLaPagina = (html: string) => html.slice(html.indexOf('<div><script type="application/ld+json">'));
+    const delPublico = desdeLaPagina(renderToStaticMarkup(<PaginaDelSitio sitio={contenidoDeSabrina} />));
+    const sinAvisos = await dibujar(contenidoDeSabrina);
+    expect(desdeLaPagina(sinAvisos).startsWith(delPublico)).toBe(true);
+    expect(sinAvisos).not.toContain('role="note"');
+
+    const conAvisos = await dibujar({ ...contenidoDeSabrina, avisos: ["Solo un testimonio puede ir destacado."] });
+    expect(conAvisos).toContain("Solo un testimonio puede ir destacado.");
+    expect(conAvisos.indexOf('role="note"')).toBeLessThan(conAvisos.indexOf("<header"));
+  });
+
+  it("la vista del marco arranca con lo guardado, sin esperar ningún mensaje", async () => {
+    const { VistaEnVivoDeSabrina } = await import("@/components/VistaEnVivoDeSabrina");
+
+    const html = renderToStaticMarkup(<VistaEnVivoDeSabrina inicial={conAjustes({ nombre: "Guardado en el CMS" })} token={TOKEN} origenDelPanel={PANEL} />);
+
+    expect(html).toContain("Guardado en el CMS");
+    // El token es una propiedad de la vista, no un texto de la página: no se dibuja.
+    expect(html).not.toContain(TOKEN);
+  });
+});

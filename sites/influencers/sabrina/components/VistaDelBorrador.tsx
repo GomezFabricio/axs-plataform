@@ -1,0 +1,29 @@
+import type { CSSProperties } from "react";
+import type { ContenidoDeSitio } from "@axs/cms-client";
+import { ProveedorDeMovimiento } from "@axs/secciones/basicos";
+import { variablesDePaleta } from "@axs/secciones/paletas";
+import { paletaDe } from "@/lib/metadatos";
+import { PaginaConAvisos } from "./PaginaConAvisos";
+
+/**
+ * El sitio tal como queda con lo que se está escribiendo en el editor. `<html>` y el movimiento los pone el layout con lo
+ * **guardado** (`PaginaDelSitio` no monta el proveedor, y las variables de la paleta van en `<html>`): para que elegir otra
+ * paleta o otro estilo de animación se vea al costado sin guardar, este contenedor trae las variables de la paleta del
+ * contenido que recibe, pinta con ellas su fondo y su texto, y monta su propio `ProveedorDeMovimiento` con el estilo de ese
+ * contenido.
+ */
+export function VistaDelBorrador({ contenido }: { contenido: ContenidoDeSitio }) {
+  const estilo: CSSProperties = {
+    ...(variablesDePaleta(paletaDe(contenido.ajustes)) as CSSProperties),
+    background: "var(--fondo)",
+    color: "var(--texto)",
+    minHeight: "100svh",
+  };
+  return (
+    <div style={estilo}>
+      <ProveedorDeMovimiento estilo={contenido.ajustes.estiloDeAnimacion}>
+        <PaginaConAvisos sitio={contenido} />
+      </ProveedorDeMovimiento>
+    </div>
+  );
+}

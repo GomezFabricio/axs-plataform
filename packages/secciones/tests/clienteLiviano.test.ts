@@ -9,9 +9,9 @@ import { join } from "node:path";
  * componentes que viven en el paquete). Un archivo `"use client"` del paquete, y nada de lo que él importa, puede
  * arrastrar la entrada principal de `@axs/cms-client` (Zod y el cliente HTTP), `zod`, ni la parte pesada del
  * propio paquete (su entrada principal, el renderizador y las paletas): usa `@axs/cms-client/claves`, los
- * archivos livianos (`acciones`, `archivos`, `basicos`) y los tipos con `import type`, que se borran al compilar.
+ * archivos livianos (`acciones`, `archivos`, `basicos`, `vistaPrevia`) y los tipos con `import type`, que se borran al compilar.
  *
- * Las entradas livianas que los sitios importan desde fuera (`./acciones` y `./basicos` del `package.json`) también
+ * Las entradas livianas que los sitios importan desde fuera (`./acciones`, `./basicos` y `./vista-previa` del `package.json`) también
  * son semillas: un componente de cliente de un sitio las trae al navegador aunque ningún archivo del paquete lo haga.
  */
 
@@ -20,7 +20,7 @@ const MODULOS_PESADOS = new Set(["@axs/cms-client", "@axs/secciones", "zod"]);
 /** Archivos y carpetas del paquete que un componente de cliente no puede traer. */
 const LOCALES_PESADOS = ["src/index.ts", "src/renderizador/", "src/paletas/", "src/catalogo/registro.ts"];
 /** Las rutas del paquete pensadas para componentes de cliente (`exports` de su `package.json`, sin las pesadas). */
-const ENTRADAS_LIVIANAS = ["src/acciones.ts", "src/basicos/index.ts"];
+const ENTRADAS_LIVIANAS = ["src/acciones.ts", "src/basicos/index.ts", "src/vistaPrevia/index.ts"];
 
 /** Las demás rutas: la entrada principal y las paletas (de servidor) y las guardias y el dispositivo de mentira (de tests). */
 const RUTAS_QUE_NO_VAN_AL_NAVEGADOR = ["src/index.ts", "src/paletas/index.ts", "tests/soporte/guardias.ts", "tests/soporte/dispositivo.ts"];
