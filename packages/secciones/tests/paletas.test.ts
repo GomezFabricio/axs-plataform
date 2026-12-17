@@ -1,8 +1,11 @@
 import { CLAVES_DE_MOLDE, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
-import { PALETAS, TOKENS_DE_PALETA, variablesDePaleta, type Paleta } from "../src/paletas";
+import { PALETAS, PALETA_SABRINA_ROSA, TOKENS_DE_PALETA, variablesDePaleta, type Paleta } from "../src/paletas";
 
-const PALETAS_DEFINIDAS = Object.entries(PALETAS) as [ClavePaleta, Paleta][];
+const PALETAS_DEFINIDAS = CLAVES_DE_PALETA.flatMap((clave): [ClavePaleta, Paleta][] => {
+  const paleta = PALETAS[clave];
+  return paleta ? [[clave, paleta]] : [];
+});
 
 /** Hexadecimal de 6 dígitos en mayúsculas, o `rgba()` con canales de 0 a 255 y alfa de 0 a 1. */
 function esColorValido(valor: string): boolean {
@@ -22,8 +25,8 @@ function esSombraValida(valor: string): boolean {
 describe("paletas", () => {
   it("cada paleta tiene todos los tokens", () => {
     expect(PALETAS_DEFINIDAS.length).toBeGreaterThan(0);
+    expect(Object.keys(PALETAS).every((clave) => (CLAVES_DE_PALETA as readonly string[]).includes(clave))).toBe(true);
     for (const [clave, paleta] of PALETAS_DEFINIDAS) {
-      expect(CLAVES_DE_PALETA, clave).toContain(clave);
       expect(Object.keys(paleta).sort(), clave).toEqual([...TOKENS_DE_PALETA].sort());
     }
   });
@@ -39,7 +42,7 @@ describe("paletas", () => {
   });
 
   it("variablesDePaleta pasa los nombres a variables CSS", () => {
-    const paleta = PALETAS.sabrinaRosa;
+    const paleta = PALETA_SABRINA_ROSA;
     const variables = variablesDePaleta(paleta);
     expect(variables["--texto-secundario"]).toBe(paleta.textoSecundario);
     expect(variables["--fondo"]).toBe(paleta.fondo);
@@ -51,7 +54,7 @@ describe("paletas", () => {
   it("cada paleta de cada molde tiene valores", () => {
     for (const molde of CLAVES_DE_MOLDE) {
       for (const clave of MOLDES[molde].paletas) {
-        expect(PALETAS[clave as keyof typeof PALETAS], `${molde}: ${clave}`).toBeDefined();
+        expect(PALETAS[clave], `${molde}: ${clave}`).toBeDefined();
       }
     }
   });

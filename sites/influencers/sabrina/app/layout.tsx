@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Mulish } from "next/font/google";
-import { PALETAS, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETA_SABRINA_ROSA, variablesDePaleta } from "@axs/secciones/paletas";
 import { LenisProvider } from "@/components/LenisProvider";
 import "./globals.css";
 
@@ -26,7 +26,7 @@ const URL_SITIO = "https://sabrinabaez.com.ar";
 
 // La paleta del sitio publicado. Sus variables van en <html> para que `body` y `::selection`
 // también las vean.
-const PALETA = PALETAS.sabrinaRosa;
+const PALETA = PALETA_SABRINA_ROSA;
 
 export const metadata: Metadata = {
   metadataBase: new URL(URL_SITIO),

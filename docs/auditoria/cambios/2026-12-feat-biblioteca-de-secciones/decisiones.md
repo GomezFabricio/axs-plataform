@@ -509,3 +509,34 @@ orquestador, a revisar por Fabricio.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa o lo que el código de hoy obligó.
 Delegadas, a revisar por Fabricio con las capturas.
+
+## D61: Una paleta se escribe por su base y `armarPaleta` deriva el resto (2026-12-17)
+
+Corrige la última parte del punto de los 76 tokens de D60 ("Una paleta nueva define los 76"), a
+pedido de la revisión de la tarea 2.
+
+- **36 de los 76 tokens se derivan.** Son el color de otro token con transparencia: velos y fondos
+  translúcidos de `fondo`, aros y la sombra del botón flotante de `acento`, halos y bordes del pie de
+  `acentoSuave`, el subrayado de `acentoTexto`, el fondo del botón secundario de `superficie`, los
+  indicadores inactivos de `textoSecundario` y todas las sombras. `armarPaleta(base)` los calcula con
+  la transparencia de hoy; la geometría de cada sombra es la misma para toda paleta y vive en
+  `DERIVACIONES_DE_PALETA`. Quien escribe una paleta escribe 41 valores: 40 tokens base y
+  `tinteDeSombra`.
+- **`tinteDeSombra` es una entrada de la base, no un token.** Hoy es el marrón del texto secundario,
+  pero en una paleta oscura el texto es claro y la sombra no, así que no se derivan del mismo color.
+- **Queda escrito y no derivado:** `flechaFondo` (`rgba(253,250,249,.72)`), porque su color no es el
+  de `fondo` (252,249,248) y derivarlo movería un píxel. También quedan escritos los tokens con el
+  mismo valor que otro pero otra función (`bandaAcento`, `pieFondo`, `bandaInicio`, `bandaFin`,
+  `pieTitulo`, `textoSobreAcento`): una paleta oscura los separa.
+- **La paleta de Sabrina sale igual carácter por carácter.** Un test fija los 76 valores de hoy y
+  `armarPaleta` los reproduce, incluido el formato espaciado de las tres sombras que venían de
+  `globals.css` (`rgba(110, 75, 58, 0.4)`). Las capturas con movimiento reducido siguen con cero
+  píxeles distintos a 1440 y a 390.
+- **`PALETAS` tiene el tipo del plan,** `Readonly<Partial<Record<ClavePaleta, Paleta>>>`, para que las
+  tareas 10 y 11 lo lean con una `ClavePaleta`. Quien necesita una paleta que existe seguro la importa
+  por su nombre: el layout usa `PALETA_SABRINA_ROSA`.
+
+**Por qué:** con 76 valores a mano, cambiar `fondo` y olvidar un velo dejaba una costura que ningún
+test veía, y cada paleta nueva (la alternativa, las cuatro de marca personal y las tres de
+perfumerías, dos oscuras) repetía ese trabajo. Decisión del orquestador a partir de la revisión, a
+revisar por Fabricio.

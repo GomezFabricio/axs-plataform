@@ -1,0 +1,106 @@
+import { TOKENS_DE_PALETA, type Paleta, type TokenDePaleta } from "./tipos";
+
+/**
+ * Cómo se calcula un token derivado: el color de `de` con la transparencia `alfa` (escrita tal
+ * cual, para que la paleta de Sabrina salga carácter por carácter igual a la de antes), y, si es
+ * una sombra, delante la geometría, que es la misma para toda paleta.
+ */
+interface Derivacion {
+  readonly de: TokenDePaleta | "tinteDeSombra";
+  readonly alfa: string;
+  readonly geometria?: string;
+  /** `rgba(110, 75, 58, 0.4)` en lugar de `rgba(110,75,58,.4)`: las tres sombras que venían de `globals.css`. */
+  readonly espaciado?: true;
+}
+
+/**
+ * Los 36 tokens que son el color de otro token con transparencia. Quien escribe una paleta no los
+ * escribe: salen de su base, así un cambio de `fondo` arrastra sus velos y no deja costuras.
+ *
+ * Las sombras salen de `tinteDeSombra`, no de `textoSecundario` (hoy tienen el mismo valor): en una
+ * paleta oscura el texto es claro y la sombra no. Los indicadores inactivos y la pista de progreso
+ * sí siguen al texto secundario.
+ */
+export const DERIVACIONES_DE_PALETA = {
+  sombraCard: { de: "tinteDeSombra", alfa: "0.4", geometria: "0 24px 56px -34px", espaciado: true },
+  sombraFigura: { de: "tinteDeSombra", alfa: "0.45", geometria: "0 30px 70px -38px", espaciado: true },
+  sombraFlecha: { de: "tinteDeSombra", alfa: ".5", geometria: "0 6px 16px -10px" },
+  sombraFotoCarrusel: { de: "tinteDeSombra", alfa: ".2", geometria: "0 24px 36px" },
+  sombraFotoPortada: { de: "tinteDeSombra", alfa: ".24", geometria: "0 34px 44px" },
+  sombraFotoPortadaCelular: { de: "tinteDeSombra", alfa: ".22", geometria: "0 20px 28px" },
+  sombraTarjetaDeTexto: { de: "tinteDeSombra", alfa: ".08", geometria: "0 4px 24px" },
+  sombraFotoSobreMi: { de: "tinteDeSombra", alfa: ".18", geometria: "0 18px 26px" },
+  sombraBanda: { de: "tinteDeSombra", alfa: ".6", geometria: "0 28px 60px -34px" },
+  sombraBotonReproducir: { de: "tinteDeSombra", alfa: ".28", geometria: "0 6px 8px -4px" },
+  sombraFotoPack: { de: "tinteDeSombra", alfa: ".16", geometria: "0 16px 22px" },
+  sombraFotoExperiencia: { de: "tinteDeSombra", alfa: ".5", geometria: "0 28px 60px -36px" },
+  sombraDestacado: { de: "tinteDeSombra", alfa: ".45", geometria: "0 26px 58px -38px" },
+  sombraTestimonio: { de: "tinteDeSombra", alfa: ".4", geometria: "0 22px 50px -36px" },
+  sombraFormulario: { de: "tinteDeSombra", alfa: ".5", geometria: "0 30px 70px -40px" },
+
+  sombraAcento: { de: "acento", alfa: "0.85", geometria: "0 16px 34px -14px", espaciado: true },
+  sombraBotonFlotante: { de: "acento", alfa: ".9", geometria: "0 16px 34px -10px" },
+  aroPortada: { de: "acento", alfa: ".45" },
+  aroSobreMi: { de: "acento", alfa: ".5" },
+
+  puntoInactivo: { de: "textoSecundario", alfa: ".28" },
+  barraInactiva: { de: "textoSecundario", alfa: ".22" },
+  pistaDeProgreso: { de: "textoSecundario", alfa: ".24" },
+
+  veloFuerte: { de: "fondo", alfa: ".93" },
+  veloMedio: { de: "fondo", alfa: ".6" },
+  veloTransparente: { de: "fondo", alfa: "0" },
+  tarjetaDeTextoFondo: { de: "fondo", alfa: ".96" },
+  tarjetaDeTextoBrillo: { de: "fondo", alfa: ".9" },
+  tarjetaDeTextoMedio: { de: "fondo", alfa: ".55" },
+  botonReproducirFondo: { de: "fondo", alfa: ".88" },
+
+  haloMedio: { de: "acentoSuave", alfa: ".55" },
+  haloOrilla: { de: "acentoSuave", alfa: "0" },
+  pieBordeEnlace: { de: "acentoSuave", alfa: ".3" },
+  pieDivisor: { de: "acentoSuave", alfa: ".16" },
+
+  subrayadoDeEnlace: { de: "acentoTexto", alfa: ".35" },
+
+  botonSecundarioFondo: { de: "superficie", alfa: ".6" },
+  botonSecundarioFondoTenue: { de: "superficie", alfa: ".5" },
+} as const satisfies Partial<Record<TokenDePaleta, Derivacion>>;
+
+export type TokenDerivado = keyof typeof DERIVACIONES_DE_PALETA;
+
+/** Los tokens que escribe quien arma una paleta. */
+export type TokenBase = Exclude<TokenDePaleta, TokenDerivado>;
+
+/**
+ * Lo que escribe quien arma una paleta: los 40 tokens base, en hexadecimal de 6 dígitos en
+ * mayúsculas, y `tinteDeSombra`, el color de las sombras (no es un token: solo tiñe).
+ */
+export type BaseDePaleta = Readonly<Record<TokenBase | "tinteDeSombra", string>>;
+
+const HEXADECIMAL = /^#[0-9A-F]{6}$/;
+
+/** El color `hex` con transparencia, en `rgba()`. */
+function conAlfa(nombre: string, hex: string | undefined, alfa: string, espaciado: boolean): string {
+  if (hex === undefined || !HEXADECIMAL.test(hex)) {
+    throw new Error(`La base "${nombre}" tiene que ser un color hexadecimal de 6 dígitos en mayúsculas: ${hex}`);
+  }
+  const [r, g, b] = [1, 3, 5].map((inicio) => parseInt(hex.slice(inicio, inicio + 2), 16));
+  return espaciado ? `rgba(${r}, ${g}, ${b}, ${alfa})` : `rgba(${r},${g},${b},${alfa})`;
+}
+
+const DERIVACIONES: Readonly<Partial<Record<TokenDePaleta, Derivacion>>> = DERIVACIONES_DE_PALETA;
+
+/** La paleta completa (los 76 tokens) a partir de su base. */
+export function armarPaleta(base: BaseDePaleta): Paleta {
+  const paleta = {} as Record<TokenDePaleta, string>;
+  for (const token of TOKENS_DE_PALETA) {
+    const derivacion = DERIVACIONES[token];
+    if (!derivacion) {
+      paleta[token] = base[token as TokenBase];
+      continue;
+    }
+    const color = conAlfa(derivacion.de, base[derivacion.de as keyof BaseDePaleta], derivacion.alfa, derivacion.espaciado === true);
+    paleta[token] = derivacion.geometria ? `${derivacion.geometria} ${color}` : color;
+  }
+  return paleta;
+}
