@@ -5,10 +5,7 @@ import { BLOQUES } from "../bloques";
 import { efectoDeLaOperacion } from "../publicacion";
 import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./cadaGuardado";
 import { incumplimientosDeForma } from "./forma";
-// REGLA TRANSITORIA (D78): este import, que carga `adaptadorViejo` (y con él `@axs/secciones/paletas`) solo por el
-// slug, se va con la regla en la tarea 13.
-import { SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO } from "../contrato/adaptadorViejo";
-import { incumplimientosDelSitioViejo, incumplimientosDePublicacion } from "./publicacion";
+import { incumplimientosDePublicacion } from "./publicacion";
 import { recorrerCampos } from "./recorrer";
 
 /**
@@ -60,21 +57,6 @@ export const reglasDeCadaGuardado: CollectionBeforeChangeHook = ({ collection, d
   return data;
 };
 
-/** ¿El cliente del documento es el que sirve `/api/sitios/sabrina`? Solo se pregunta al publicar. Se quita en la tarea 13. */
-async function esElSitioQueSirveElContratoViejo(req: PayloadRequest, datos: Record<string, unknown>): Promise<boolean> {
-  const id = idDeRelacion(datos["clienta"]);
-  if (id === undefined) return false;
-  const { docs } = await req.payload.find({
-    collection: "clientas",
-    where: { id: { equals: id } },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
-  return docs[0]?.slug === SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO;
-}
-
 /**
  * Las reglas de publicación (2 a 6 y 10 de la sección 6 del diseño, las acciones hacia una sección y el botón
  * del pack): corren solo cuando la operación publica. Lo decide el efecto que anotó `anotarEfecto` y no el
@@ -85,7 +67,7 @@ async function esElSitioQueSirveElContratoViejo(req: PayloadRequest, datos: Reco
  * Sin un molde que exista no hay con qué comparar: lo rechaza Payload al publicar (`molde` es obligatorio y
  * su valor tiene que ser una de sus opciones), y la regla 1 de cada guardado ya rechaza toda sección.
  */
-export const reglasDePublicacion: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+export const reglasDePublicacion: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
   if (operation !== "create" && operation !== "update") return data;
   const efecto = efectoDeLaOperacion(req);
   if (efecto !== undefined && efecto !== "publica") return data;
@@ -93,8 +75,6 @@ export const reglasDePublicacion: CollectionBeforeChangeHook = async ({ data, op
   const molde = moldeDe(datos["molde"]);
   if (!molde) return data;
   const incumplimientos = incumplimientosDePublicacion(datos, molde);
-  // REGLA TRANSITORIA, SE QUITA EN LA TAREA 13: el sitio que todavía lee el contrato de hoy.
-  if (await esElSitioQueSirveElContratoViejo(req, datos)) incumplimientos.push(...incumplimientosDelSitioViejo(datos, molde));
   if (incumplimientos.length > 0) throw rechazar(req, incumplimientos);
   return data;
 };
