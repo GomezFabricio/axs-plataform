@@ -2468,7 +2468,7 @@ archivo elegido en el formulario de un upload y en cada archivo de la subida en 
 formulario del archivo), y que `admin.components.Cell` de un campo se usa en la lista del cajón de
 «elegir existente».
 
-- [ ] **Step 1: Tests, en rojo.**
+- [x] **Step 1: Tests, en rojo.**
   - Unitarios (`miniaturas.test.ts`): `un JPEG en base64 vale`, `vacío vale`, `un SVG no vale`
     (`data:image/svg+xml`), `una dirección http no vale`, `uno de más de 60000 caracteres no
     vale`, `un carácter fuera de base64 no vale`; `la medida baja a 320 de ancho con su
@@ -2479,19 +2479,19 @@ formulario del archivo), y que `admin.components.Cell` de un campo se usa en la 
     migración sube, baja y vuelve a subir`.
   - `miniaturas-de-archivos.test.ts`: `el listado de videos muestra la miniatura en la primera
     columna`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración con `payload migrate:create miniatura_de_videos` contra una
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración con `payload migrate:create miniatura_de_videos` contra una
   base `axs_verif_*`, con los arreglos de las restricciones globales; regenerar tipos y mapa de
   importaciones.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: En el navegador**, con el CMS en 3101, en Chromium y, si se puede, en Safari: subir
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: En el navegador**, con el CMS en 3101, en Chromium y, si se puede, en Safari: subir
   un MP4 desde Fotos y videos, ver la miniatura en la grilla, en la lista de elegir un video desde
   los reels y en la ficha; abrir un video subido antes y guardar su miniatura. Capturas en
   `.superpowers/sdd/capturas/aprobar-tarea-18b/`. Si Safari no se pudo probar, se anota (como en el
   cierre de la parte 1).
-- [ ] **Step 6: Validar rompiendo:** aceptar cualquier `data:`, el tope de largo, la columna que no
+- [x] **Step 6: Validar rompiendo:** aceptar cualquier `data:`, el tope de largo, la columna que no
   va primero.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): miniatura de cada video, tomada por el navegador`
 
 ---
