@@ -1,6 +1,6 @@
 import type { Ajustes } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
-import { PALETA_SABRINA_ROSA } from "@axs/secciones/paletas";
+import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "@axs/secciones/paletas";
 import { describe, expect, it } from "vitest";
 import { datosEstructuradosDe, metadatosDe, paletaDe, viewportDe } from "@/lib/metadatos";
 
@@ -52,7 +52,15 @@ describe("metadatos desde los ajustes", () => {
   });
 
   it("una paleta sin valores no se dibuja", () => {
-    expect(() => paletaDe({ ...AJUSTES, paleta: "sabrinaAlternativa" })).toThrow("sabrinaAlternativa");
+    // Toda paleta del catálogo de hoy tiene valores: se prueba con una clave inventada.
+    expect(() => paletaDe({ ...AJUSTES, paleta: "paletaSinValores" as Ajustes["paleta"] })).toThrow("paletaSinValores");
+  });
+
+  it("la paleta alternativa se dibuja con sus valores, y su fondo es el color de la barra", () => {
+    const alternativa = { ...AJUSTES, paleta: "sabrinaAlternativa" } as const;
+
+    expect(paletaDe(alternativa)).toBe(PALETA_SABRINA_ALTERNATIVA);
+    expect(viewportDe(alternativa).themeColor).toBe(PALETA_SABRINA_ALTERNATIVA.fondo);
   });
 });
 

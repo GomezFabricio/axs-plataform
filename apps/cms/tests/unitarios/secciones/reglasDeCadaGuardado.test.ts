@@ -6,7 +6,7 @@ import { BLOQUES } from "@/secciones/bloques";
 import { incumplimientosDeCadaGuardado, type Incumplimiento } from "@/secciones/reglas/cadaGuardado";
 import { incumplimientosDeForma } from "@/secciones/reglas/forma";
 import { recorrerCampos } from "@/secciones/reglas/recorrer";
-import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde } from "../../soporte/moldeSinTipo";
+import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde, conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../../soporte/moldeSinTipo";
 
 /**
  * Las reglas que protegen el dato y corren en cada guardado, también en borrador: 1 (solo lo que
@@ -102,12 +102,15 @@ describe("incumplimientosDeCadaGuardado", () => {
       ]);
     });
 
-    it("una variante que el molde no ofrece (la abierta de las preguntas, todavía sin diseñar)", () => {
+    it("una variante que el molde no ofrece", async () => {
       const datos = documento();
       const lugar = indiceDe(datos, "faq");
       datos.secciones[lugar] = { ...datos.secciones[lugar], variante: "abierta" };
 
-      expect(incumplimientos(datos)).toEqual([
+      // El molde de Sabrina ofrece las dos variantes de las preguntas: se prueba con un molde que solo ofrece la plegada.
+      const faltantes = await conLaVarianteFueraDelMolde("faq", "abierta", () => incumplimientos(datos));
+
+      expect(faltantes).toEqual([
         {
           ruta: `secciones.${lugar}.variante`,
           mensaje: "Esa variante no está disponible para «Preguntas frecuentes».",
@@ -123,10 +126,13 @@ describe("incumplimientosDeCadaGuardado", () => {
       expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([`secciones.${lugar}.variante`]);
     });
 
-    it("una paleta que el molde no ofrece", () => {
+    it("una paleta que el molde no ofrece", async () => {
       const datos = { ...documento(), paleta: "sabrinaAlternativa" };
 
-      expect(incumplimientos(datos)).toEqual([
+      // El molde de Sabrina ofrece sus dos paletas: se prueba con un molde que solo ofrece la rosa.
+      const faltantes = await conLaPaletaFueraDelMolde("sabrinaAlternativa", () => incumplimientos(datos));
+
+      expect(faltantes).toEqual([
         { ruta: "paleta", mensaje: "Esa paleta no está disponible para este sitio." },
       ]);
     });
@@ -140,6 +146,14 @@ describe("incumplimientosDeCadaGuardado", () => {
       expect(faltantes).toEqual([
         { ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio." },
       ]);
+      expect(incumplimientos(datos)).toEqual([]);
+    });
+
+    it("el molde de Sabrina ofrece las preguntas abiertas y la paleta alternativa", () => {
+      const datos = { ...documento(), paleta: "sabrinaAlternativa" };
+      const lugar = indiceDe(datos, "faq");
+      datos.secciones[lugar] = { ...datos.secciones[lugar], variante: "abierta" };
+
       expect(incumplimientos(datos)).toEqual([]);
     });
 
@@ -386,7 +400,7 @@ describe("incumplimientosDeCadaGuardado", () => {
   });
 
   it("junta todos los incumplimientos de un guardado", () => {
-    const datos = { ...documento(), paleta: "sabrinaAlternativa", nombre: "a".repeat(31) };
+    const datos = { ...documento(), paleta: "paletaInventada", nombre: "a".repeat(31) };
 
     expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta).sort()).toEqual(["nombre", "paleta"]);
   });

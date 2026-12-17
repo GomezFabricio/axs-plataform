@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Sitio } from "@/payload-types";
 import { CAMPOS_QUE_LLEGAN_EN_VIVO, MAXIMO_DE_SECCIONES_EN_VIVO, TOPE_DEL_CUERPO_EN_VIVO, aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo } from "@/secciones/vistaPrevia/enVivo";
+import { conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../../soporte/moldeSinTipo";
 
 /**
  * Los datos de la vista al costado (DP26, Foco 6): lo que manda el navegador se pone **sobre** lo guardado, campo por
@@ -121,8 +122,12 @@ describe("aplicarLaOfertaDelMolde", () => {
     return { ...guardado(), secciones: SECCIONES, ...cambio };
   }
 
-  it("lo que el molde ofrece pasa tal cual y sin avisos", () => {
-    const datos = enviado({ estiloDeAnimacion: "sin-animacion" });
+  it("lo que el molde ofrece pasa tal cual y sin avisos (también la paleta alternativa y las preguntas abiertas)", () => {
+    const datos = enviado({
+      estiloDeAnimacion: "sin-animacion",
+      paleta: "sabrinaAlternativa",
+      secciones: [SECCIONES[0], { ...SECCIONES[1], variante: "abierta" }, SECCIONES[2]],
+    });
 
     const { datos: resultado, avisos } = aplicarLaOfertaDelMolde(datos, guardado());
 
@@ -130,26 +135,28 @@ describe("aplicarLaOfertaDelMolde", () => {
     expect(avisos).toEqual([]);
   });
 
-  it("una paleta que el molde no lista vuelve a la guardada, con el mensaje de la regla 1", () => {
-    const { datos, avisos } = aplicarLaOfertaDelMolde(enviado({ paleta: "sabrinaAlternativa" }), guardado());
+  it("una paleta que el molde no lista vuelve a la guardada, con el mensaje de la regla 1", async () => {
+    const { datos, avisos } = await conLaPaletaFueraDelMolde("sabrinaAlternativa", () => aplicarLaOfertaDelMolde(enviado({ paleta: "sabrinaAlternativa" }), guardado()));
 
     expect(datos["paleta"]).toBe("sabrinaRosa");
     expect(avisos).toEqual(["Esa paleta no está disponible para este sitio."]);
   });
 
-  it("una variante que el molde no lista deja afuera esa sección y solo esa, y la nombra", () => {
+  it("una variante que el molde no lista deja afuera esa sección y solo esa, y la nombra", async () => {
     const secciones = [SECCIONES[0], { ...SECCIONES[1], variante: "abierta" }, SECCIONES[2]];
 
-    const { datos, avisos } = aplicarLaOfertaDelMolde(enviado({ secciones }), guardado());
+    const { datos, avisos } = await conLaVarianteFueraDelMolde("faq", "abierta", () => aplicarLaOfertaDelMolde(enviado({ secciones }), guardado()));
 
     expect((datos["secciones"] as Array<{ blockType: string }>).map((seccion) => seccion.blockType)).toEqual(["sabrinaHero", "marcas"]);
     expect(avisos).toEqual(["Esa variante no está disponible para «Preguntas frecuentes»."]);
   });
 
-  it("varias a la vez: se sacan todas y no se repite un mismo aviso", () => {
+  it("varias a la vez: se sacan todas y no se repite un mismo aviso", async () => {
     const secciones = [{ ...SECCIONES[1], variante: "abierta" }, SECCIONES[0], { ...SECCIONES[1], variante: "abierta" }];
 
-    const { datos, avisos } = aplicarLaOfertaDelMolde(enviado({ secciones, paleta: "sabrinaAlternativa" }), guardado());
+    const { datos, avisos } = await conLaPaletaFueraDelMolde("sabrinaAlternativa", () =>
+      conLaVarianteFueraDelMolde("faq", "abierta", () => aplicarLaOfertaDelMolde(enviado({ secciones, paleta: "sabrinaAlternativa" }), guardado())),
+    );
 
     expect((datos["secciones"] as unknown[]).length).toBe(1);
     expect(avisos).toEqual(["Esa variante no está disponible para «Preguntas frecuentes».", "Esa paleta no está disponible para este sitio."]);

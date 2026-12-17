@@ -1,6 +1,21 @@
-import { MOLDE_SABRINA } from "@axs/cms-client";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MOLDE_SABRINA, anclaDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
+import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { TOKENS_QUE_PONE_EL_SITIO, type ComponenteDeSeccion } from "@axs/secciones";
+import { PALETAS, variablesDePaleta } from "@axs/secciones/paletas";
 import { describe, expect, it } from "vitest";
 import { REGISTRO_DE_SABRINA } from "@/lib/registro";
+
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
+/** Las variables que el sitio define en `:root` de su hoja (radios, ancho, curvas): no son de la paleta. */
+const DEL_SITIO = new Set([
+  ...TOKENS_QUE_PONE_EL_SITIO,
+  ...[...readFileSync(join(RAIZ, "app", "globals.css"), "utf8").matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((coincidencia) => coincidencia[1]!),
+]);
 
 describe("registro de Sabrina", () => {
   it("cada tipo y variante del molde de Sabrina tiene componente", () => {
@@ -26,4 +41,31 @@ describe("registro de Sabrina", () => {
 
     expect(deMas).toEqual([]);
   });
+});
+
+describe("cada sección del molde de Sabrina se arma con cada paleta de su molde", () => {
+  // Toda paleta del molde se ve bien en todas sus secciones (diseño, sección 7): las exclusivas y las de catálogo, con
+  // cada variante que el molde ofrece, piden solo variables que la paleta define o que pone el sitio.
+  for (const clavePaleta of MOLDE_SABRINA.paletas) {
+    it(`con la paleta ${clavePaleta}`, () => {
+      const paleta = PALETAS[clavePaleta];
+      expect(paleta, `${clavePaleta} no tiene valores`).toBeDefined();
+      const definidas = new Set([...Object.keys(variablesDePaleta(paleta!)), ...DEL_SITIO]);
+
+      const sinValor: string[] = [];
+      for (const [tipo, variantes] of Object.entries(MOLDE_SABRINA.tipos)) {
+        const deReferencia = contenidoDeSabrina.secciones.find((seccion) => seccion.tipo === tipo);
+        expect(deReferencia, tipo).toBeDefined();
+        for (const variante of variantes) {
+          const componente = (REGISTRO_DE_SABRINA as Record<string, Record<string, ComponenteDeSeccion<Seccion> | undefined> | undefined>)[tipo]?.[variante];
+          expect(componente, `${tipo}.${variante}`).toBeDefined();
+          const html = renderToStaticMarkup(createElement(componente!, { seccion: { ...deReferencia!, variante } as Seccion, ajustes: contenidoDeSabrina.ajustes }));
+          expect(html, `${tipo}.${variante}`).toContain(`id="${anclaDe(tipo as TipoDeSeccion)}"`);
+          for (const [, variable] of html.matchAll(/var\((--[a-z0-9-]+)/g)) if (!definidas.has(variable!)) sinValor.push(`${tipo}.${variante}: ${variable}`);
+        }
+      }
+
+      expect(sinValor).toEqual([]);
+    });
+  }
 });

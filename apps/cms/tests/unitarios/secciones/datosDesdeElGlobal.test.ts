@@ -2,6 +2,7 @@ import type { Field, Payload } from "payload";
 import { describe, expect, it } from "vitest";
 import { MOLDES, type ClavePaleta } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { PALETAS } from "@axs/secciones/paletas";
 import { SitioSabrina } from "@/globals/SitioSabrina";
 import type { SitioSabrina as SitioSabrinaGlobal } from "@/payload-types";
 import {
@@ -72,9 +73,16 @@ describe("paletaDelAcento", () => {
   });
 
   it("salta una paleta que el molde lista pero todavía no tiene valores", () => {
-    const molde = { ...MOLDES.sabrina, paletas: ["sabrinaAlternativa", "sabrinaRosa"] as const };
+    // Toda paleta del catálogo de hoy tiene valores: se prueba con una clave inventada en un molde de prueba.
+    const molde = { ...MOLDES.sabrina, paletas: ["paletaSinValores" as ClavePaleta, "sabrinaRosa"] as const };
 
     expect(paletaDelAcento("#D98BA0", molde)).toBe("sabrinaRosa");
+  });
+
+  it("cada paleta del molde de Sabrina tiene su propio acento: el acento del global elige una sola", () => {
+    for (const clave of MOLDES.sabrina.paletas) {
+      expect(paletaDelAcento(PALETAS[clave]!.acento, MOLDES.sabrina), clave).toBe(clave);
+    }
   });
 });
 

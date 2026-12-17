@@ -21,7 +21,7 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { estadoDe, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
-import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde } from "../soporte/moldeSinTipo";
+import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde, conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../soporte/moldeSinTipo";
 import { pedir } from "../soporte/http";
 
 /**
@@ -314,7 +314,9 @@ describe("lo que el molde del sitio no ofrece no llega al sitio (regla 1)", () =
   it("una paleta que el molde no ofrece deja la guardada y lo avisa", async () => {
     const { clienta, sitio, titular } = await clienteConSitio();
 
-    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { paleta: "sabrinaAlternativa", nombre: "Lo demás sí llega" }));
+    const cuerpo = await conLaPaletaFueraDelMolde("sabrinaAlternativa", async () =>
+      contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { paleta: "sabrinaAlternativa", nombre: "Lo demás sí llega" })),
+    );
 
     expect(cuerpo.ajustes.paleta).toBe("sabrinaRosa");
     expect(cuerpo.ajustes.nombre).toBe("Lo demás sí llega");
@@ -337,7 +339,7 @@ describe("lo que el molde del sitio no ofrece no llega al sitio (regla 1)", () =
     const secciones = await seccionesDe(sitio);
     secciones.find((seccion) => seccion["blockType"] === "faq")!["variante"] = "abierta";
 
-    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones }));
+    const cuerpo = await conLaVarianteFueraDelMolde("faq", "abierta", async () => contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones })));
 
     expect(cuerpo.secciones.map((seccion) => seccion.tipo)).toEqual(["sabrinaHero", "proposito", "marcas"]);
     expect(cuerpo.avisos).toContain("Esa variante no está disponible para «Preguntas frecuentes».");
@@ -354,12 +356,15 @@ describe("lo que el molde del sitio no ofrece no llega al sitio (regla 1)", () =
     expect(cuerpo.avisos).toContain("«Marcas» no se puede usar en este sitio.");
   });
 
-  it("lo que el molde ofrece pasa sin avisos de molde (control)", async () => {
+  it("lo que el molde ofrece pasa sin avisos de molde (control): otro estilo, la paleta alternativa y las preguntas abiertas", async () => {
     const { clienta, sitio, titular } = await clienteConSitio();
+    const secciones = (await seccionesDe(sitio)).map((seccion) => (seccion["blockType"] === "faq" ? { ...seccion, variante: "abierta" } : seccion));
 
-    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { estiloDeAnimacion: "sin-animacion", secciones: await seccionesDe(sitio) }));
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { estiloDeAnimacion: "sin-animacion", paleta: "sabrinaAlternativa", secciones }));
 
     expect(cuerpo.ajustes.estiloDeAnimacion).toBe("sin-animacion");
+    expect(cuerpo.ajustes.paleta).toBe("sabrinaAlternativa");
+    expect(cuerpo.secciones.find((seccion) => seccion.tipo === "faq")).toMatchObject({ variante: "abierta" });
     expect(cuerpo.avisos ?? []).toEqual([]);
   });
 
@@ -371,7 +376,7 @@ describe("lo que el molde del sitio no ofrece no llega al sitio (regla 1)", () =
     secciones.unshift({ blockType: "faq", variante: "abierta", visible: true, titulo: "Fuera", items: [] });
     (secciones.find((seccion) => seccion["blockType"] === "sabrinaHero")!["escenas"] as Array<Record<string, unknown>>)[0]!["imagen"] = ajena.id;
 
-    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones }));
+    const cuerpo = await conLaVarianteFueraDelMolde("faq", "abierta", async () => contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones })));
 
     expect(cuerpo.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
   });

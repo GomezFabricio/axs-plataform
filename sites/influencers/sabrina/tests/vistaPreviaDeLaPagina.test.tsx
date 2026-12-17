@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ContenidoDeSitio } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { ProveedorDeMovimiento } from "@axs/secciones/basicos";
-import { PALETA_SABRINA_ROSA, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -13,16 +13,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
  */
 
 const pedidos = vi.hoisted(() => ({ contenidoParaMostrar: vi.fn(), obtenerSitio: vi.fn() }));
-// La paleta alternativa todavía no tiene valores (tarea 17): para ver que se toma la del borrador, se le da una.
-const PALETA_DEL_BORRADOR_MARCADA = vi.hoisted(() => ({ marca: "VALOR-DE-LA-PALETA-DEL-BORRADOR" }));
 
 vi.mock("@/lib/contenido", () => ({ contenidoParaMostrar: pedidos.contenidoParaMostrar }));
 vi.mock("@axs/cms-client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@axs/cms-client")>()), obtenerSitio: pedidos.obtenerSitio }));
-vi.mock("@axs/secciones/paletas", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@axs/secciones/paletas")>();
-  const propia = { ...original.PALETA_SABRINA_ROSA, fondo: PALETA_DEL_BORRADOR_MARCADA.marca };
-  return { ...original, PALETAS: { ...original.PALETAS, sabrinaAlternativa: propia } };
-});
 // La hoja de estilos la procesa PostCSS (Tailwind) dentro de Next: acá no hace falta.
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
@@ -72,7 +65,7 @@ describe("el layout en la vista previa", () => {
     const arbol = await Layout({ children: null });
 
     expect(arbol.type).toBe("html");
-    expect((arbol.props as { style: Record<string, string> }).style).toEqual(variablesDePaleta({ ...PALETA_SABRINA_ROSA, fondo: PALETA_DEL_BORRADOR_MARCADA.marca }));
+    expect((arbol.props as { style: Record<string, string> }).style).toEqual(variablesDePaleta(PALETA_SABRINA_ALTERNATIVA));
     expect((arbol.props as { style: Record<string, string> }).style["--fondo"]).not.toBe(PALETA_SABRINA_ROSA.fondo);
   });
 
@@ -94,7 +87,7 @@ describe("el layout en la vista previa", () => {
     const viewport = await generateViewport();
 
     expect(metadatos.title).toMatchObject({ default: "Título del borrador" });
-    expect(viewport.themeColor).toBe(PALETA_DEL_BORRADOR_MARCADA.marca);
+    expect(viewport.themeColor).toBe(PALETA_SABRINA_ALTERNATIVA.fondo);
   });
 
   it("nunca le pide al CMS directamente: todo pasa por contenidoParaMostrar", async () => {

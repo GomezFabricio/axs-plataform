@@ -348,7 +348,7 @@ describe("copiar el global de Sabrina a la colección de sitios (paso 2)", () =>
 
       expect(resultado).toEqual({
         estado: "detenido",
-        motivos: ["El acento guardado es #123456 y no coincide con ninguna paleta del molde sabrina: sabrinaRosa (#D98BA0)"],
+        motivos: ["El acento guardado es #123456 y no coincide con ninguna paleta del molde sabrina: sabrinaRosa (#D98BA0), sabrinaAlternativa (#AE3E65)"],
       });
       expect(await sitioDeSabrina()).toBeUndefined();
       expect(await cantidadDeVersiones()).toBe(0);

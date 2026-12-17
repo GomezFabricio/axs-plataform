@@ -22,6 +22,21 @@ function esSombraValida(valor: string): boolean {
   return sombra?.[2] !== undefined && esColorValido(sombra[2]);
 }
 
+/** La luminancia relativa de un color hexadecimal de 6 dígitos (WCAG 2.1). */
+function luminancia(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((inicio) => {
+    const canal = parseInt(hex.slice(inicio, inicio + 2), 16) / 255;
+    return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** La razón de contraste entre dos colores hexadecimales opacos (WCAG 2.1), de 1 a 21. */
+function contraste(uno: string, otro: string): number {
+  const [claro, oscuro] = [luminancia(uno), luminancia(otro)].sort((a, b) => b - a);
+  return (claro! + 0.05) / (oscuro! + 0.05);
+}
+
 describe("paletas", () => {
   it("cada paleta tiene todos los tokens", () => {
     expect(PALETAS_DEFINIDAS.length).toBeGreaterThan(0);
@@ -49,6 +64,33 @@ describe("paletas", () => {
     expect(variables["--sombra-card"]).toBe(paleta.sombraCard);
     expect(Object.keys(variables)).toHaveLength(TOKENS_DE_PALETA.length);
     for (const nombre of Object.keys(variables)) expect(nombre).toMatch(/^--[a-z]+(-[a-z]+)*$/);
+  });
+
+  it("el contraste del texto chico pasa AA en cada paleta", () => {
+    // WCAG 2.1 AA para texto de tamaño normal: 4,5:1. `acentoTexto` (enlaces y copetes) y `textoSecundario` (los
+    // párrafos) se leen en tamaño chico sobre el fondo de la página y sobre las tarjetas.
+    const insuficientes: string[] = [];
+    for (const molde of CLAVES_DE_MOLDE) {
+      for (const clave of MOLDES[molde].paletas) {
+        const paleta = PALETAS[clave];
+        expect(paleta, `${molde}: ${clave} no tiene valores`).toBeDefined();
+        for (const texto of ["acentoTexto", "textoSecundario"] as const) {
+          for (const fondo of ["fondo", "superficie"] as const) {
+            const razon = contraste(paleta![texto], paleta![fondo]);
+            if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
+          }
+        }
+      }
+    }
+
+    expect(insuficientes).toEqual([]);
+  });
+
+  it("el cálculo de contraste da los valores de referencia de WCAG", () => {
+    expect(contraste("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
+    expect(contraste("#FFFFFF", "#FFFFFF")).toBeCloseTo(1, 5);
+    // El gris de referencia que da justo 4,5:1 sobre blanco.
+    expect(contraste("#767676", "#FFFFFF")).toBeCloseTo(4.54, 2);
   });
 
   it("cada paleta de cada molde tiene valores", () => {

@@ -66,11 +66,22 @@ describe("el adaptador del contrato viejo", () => {
     });
 
     it("una paleta que todavía no tiene valores no se adapta: falla en lugar de inventar un color", () => {
+      // Toda paleta del catálogo de hoy tiene valores: se prueba con una clave inventada.
       const sinValores = contenido((copia) => {
-        copia.ajustes.paleta = "sabrinaAlternativa";
+        copia.ajustes.paleta = "paletaSinValores" as ContenidoDeSitio["ajustes"]["paleta"];
       });
 
-      expect(() => armarContratoViejo(sinValores)).toThrow(/sabrinaAlternativa/);
+      expect(() => armarContratoViejo(sinValores)).toThrow(/paletaSinValores/);
+    });
+
+    it("con la paleta alternativa, el acento y el acento suave son los suyos", () => {
+      const viejo = armarContratoViejo(
+        contenido((copia) => {
+          copia.ajustes.paleta = "sabrinaAlternativa";
+        }),
+      );
+
+      expect(viejo.config).toMatchObject({ acento: PALETAS.sabrinaAlternativa!.acento, acentoSuave: PALETAS.sabrinaAlternativa!.acentoSuave });
     });
   });
 

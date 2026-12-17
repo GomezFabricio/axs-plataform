@@ -69,7 +69,7 @@ const CLAVE_DEL_MOLDE = "sabrina";
 /**
  * La paleta del molde cuyo acento es el guardado, sin distinguir mayúsculas (`#d98ba0` es `#D98BA0`). Solo
  * se compara el acento (D48): el acento suave sale de la paleta. Una paleta del molde que todavía no tiene
- * valores (`sabrinaAlternativa`, hasta la tarea 17) no puede coincidir con nada.
+ * valores no puede coincidir con nada. Cada paleta de un molde tiene su propio acento (un test lo ata).
  */
 export function paletaDelAcento(acento: string, molde: Molde): ClavePaleta | undefined {
   const buscado = acento.toLowerCase();

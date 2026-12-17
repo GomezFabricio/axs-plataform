@@ -2217,23 +2217,23 @@ la variante de hoy.
   con todos los `TOKENS_DE_PALETA`, dentro de la marca de Sabrina, con contraste AA del texto chico
   sobre su fondo (como hoy `acentoTexto`). Su etiqueta del panel la elige quien la diseña.
 
-- [ ] **Step 1: Tests, en rojo:** `la vista en vivo con sabrinaAlternativa lleva sus variables` (el
+- [x] **Step 1: Tests, en rojo:** `la vista en vivo con sabrinaAlternativa lleva sus variables` (el
   caso que dejó la tarea 16b), `la variante abierta muestra todas las respuestas`, `cada sección
   de cada molde se arma con cada paleta de su molde` (cada componente del registro de catálogo y de
   Sabrina, con `contenidoDeSabrina`, bajo cada paleta), `el contraste del texto chico pasa AA en
   cada paleta` (`acentoTexto` y `textoSecundario` sobre `fondo` y `superficie`, 4,5:1).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar.**
-- [ ] **Step 4: Verde y suite completa.** Las reglas de la tarea 6 ya aceptan `abierta` y la paleta
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar.**
+- [x] **Step 4: Verde y suite completa.** Las reglas de la tarea 6 ya aceptan `abierta` y la paleta
   nueva para el molde de Sabrina (lo comprueba el unitario de la tarea 6, que se ajusta: deja de
   usarlas como ejemplo de "fuera del molde" y usa una clave inventada en un molde de prueba).
-- [ ] **Step 5: Comparar capturas** (`tarea-17/`): lo publicado, cero diferencias.
-- [ ] **Step 6: Capturas para aprobar:** en la base de capturas, el sitio con cada combinación de
+- [x] **Step 5: Comparar capturas** (`tarea-17/`): lo publicado, cero diferencias.
+- [x] **Step 6: Capturas para aprobar:** en la base de capturas, el sitio con cada combinación de
   paleta y variante de preguntas, la página entera a 1440 y 390, con y sin menos movimiento.
   Guardarlas en `.superpowers/sdd/capturas/aprobar-tarea-17/` y listarlas en el informe.
-- [ ] **Step 7: Validar rompiendo:** un token que falta en la paleta nueva, la variante sin
+- [x] **Step 7: Validar rompiendo:** un token que falta en la paleta nueva, la variante sin
   registrar.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): preguntas abiertas y paleta alternativa para Sabrina`
 
 ---

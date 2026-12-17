@@ -5,7 +5,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Icono, Reveal, REGISTRO_DE_CATALOGO, type ComponenteDeSeccion } from "../src";
+import { Icono, PALETAS, Reveal, REGISTRO_DE_CATALOGO, TOKENS_QUE_PONE_EL_SITIO, variablesDePaleta, type ComponenteDeSeccion } from "../src";
 
 const AJUSTES: Ajustes = contenidoDeSabrina.ajustes;
 const RAIZ_DEL_PAQUETE = fileURLToPath(new URL("..", import.meta.url));
@@ -18,10 +18,17 @@ function seccionDe<T extends TipoDeSeccion>(tipo: T): SeccionDe<T> {
   return structuredClone(encontrada);
 }
 
-function dibujar(tipo: TipoDeCatalogo): string {
-  const seccion = seccionDe(tipo);
-  const Componente = (REGISTRO_DE_CATALOGO[tipo] as Record<string, ComponenteDeSeccion<Seccion>>)[seccion.variante]!;
+/** La sección del contenido de referencia dibujada con la variante pedida (por omisión, la que trae). */
+function dibujar(tipo: TipoDeCatalogo, variante?: string): string {
+  const seccion = { ...seccionDe(tipo), ...(variante === undefined ? {} : { variante }) } as Seccion;
+  const Componente = (REGISTRO_DE_CATALOGO[tipo] as Record<string, ComponenteDeSeccion<Seccion> | undefined>)[seccion.variante];
+  if (!Componente) throw new Error(`${tipo}.${seccion.variante} no tiene componente`);
   return renderToStaticMarkup(<Componente seccion={seccion} ajustes={AJUSTES} />);
+}
+
+/** Las variables CSS que pide un HTML (`var(--x)` y `var(--x, respaldo)`). */
+function variablesPedidas(html: string): string[] {
+  return [...new Set([...html.matchAll(/var\((--[a-z0-9-]+)/g)].map((coincidencia) => coincidencia[1]!))];
 }
 
 function escapar(texto: string): string {
@@ -78,14 +85,65 @@ describe("el registro de catálogo", () => {
 
 describe("cada sección de catálogo se arma con el contenido de referencia", () => {
   for (const tipo of TIPOS_DE_CATALOGO) {
-    it(`${tipo} dibuja su ancla y muestra sus textos`, () => {
-      const html = dibujar(tipo);
-      const textos = (TEXTOS_A_LA_VISTA[tipo] as (seccion: Seccion) => string[])(seccionDe(tipo));
+    for (const variante of VARIANTES[tipo]) {
+      it(`${tipo}.${variante} dibuja su ancla y muestra sus textos`, () => {
+        const html = dibujar(tipo, variante);
+        const textos = (TEXTOS_A_LA_VISTA[tipo] as (seccion: Seccion) => string[])(seccionDe(tipo));
 
-      expect(html).toContain(`id="${tipo}"`);
-      expect(textos.length).toBeGreaterThan(0);
-      for (const texto of textos) expect(html).toContain(escapar(texto));
-    });
+        expect(html).toContain(`id="${tipo}"`);
+        expect(textos.length).toBeGreaterThan(0);
+        for (const texto of textos) expect(html).toContain(escapar(texto));
+      });
+    }
+  }
+});
+
+describe("las preguntas", () => {
+  const faq = seccionDe("faq");
+
+  it("la variante abierta muestra todas las respuestas", () => {
+    const html = dibujar("faq", "abierta");
+
+    expect(faq.items.length).toBeGreaterThan(1);
+    for (const item of faq.items) {
+      expect(html).toContain(escapar(item.pregunta));
+      expect(html).toContain(escapar(item.respuesta));
+    }
+    // Sin nada que abrir: ni botones ni estado plegado.
+    expect(html).not.toContain("<button");
+    expect(html).not.toContain("aria-expanded");
+  });
+
+  it("la plegada (la de hoy) arranca con las respuestas cerradas: las dos variantes se ven distintas", () => {
+    const html = dibujar("faq", "acordeon");
+
+    for (const item of faq.items) expect(html).not.toContain(escapar(item.respuesta));
+  });
+});
+
+describe("cada sección de cada molde se arma con cada paleta de su molde", () => {
+  // Toda paleta de un molde se ve bien en todas sus secciones (diseño, sección 7): cada variable que pide una sección
+  // la define esa paleta o la pone el sitio. Las exclusivas de un sitio las prueba su sitio (Sabrina: `registro.test.ts`).
+  for (const molde of Object.values(MOLDES)) {
+    for (const clavePaleta of molde.paletas) {
+      it(`${molde.clave} con la paleta ${clavePaleta}`, () => {
+        const paleta = PALETAS[clavePaleta];
+        expect(paleta, `${clavePaleta} no tiene valores`).toBeDefined();
+        const definidas = new Set<string>([...Object.keys(variablesDePaleta(paleta!)), ...TOKENS_QUE_PONE_EL_SITIO]);
+
+        const sinValor: string[] = [];
+        for (const [tipo, variantes] of Object.entries(molde.tipos)) {
+          if (!(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo)) continue;
+          for (const variante of variantes) {
+            const html = dibujar(tipo as TipoDeCatalogo, variante);
+            expect(html, `${tipo}.${variante}`).toContain(`id="${tipo}"`);
+            for (const variable of variablesPedidas(html)) if (!definidas.has(variable)) sinValor.push(`${tipo}.${variante}: ${variable}`);
+          }
+        }
+
+        expect(sinValor).toEqual([]);
+      });
+    }
   }
 });
 

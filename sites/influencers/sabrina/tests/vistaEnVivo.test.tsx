@@ -298,6 +298,17 @@ describe("lo que dibuja la vista al costado", () => {
     expect(html).toMatch(/<div style="[^"]*--fondo:[^"]*background:var\(--fondo\);color:var\(--texto\)/);
   });
 
+  it("la vista en vivo con sabrinaAlternativa lleva sus variables, no las de la paleta guardada", async () => {
+    const html = await dibujar(conAjustes({ paleta: "sabrinaAlternativa" }));
+
+    const alternativa = PALETAS.sabrinaAlternativa;
+    expect(alternativa, "sabrinaAlternativa no tiene valores").toBeDefined();
+    for (const [variable, valor] of Object.entries(variablesDePaleta(alternativa!))) expect(html, variable).toContain(`${variable}:${valor}`);
+    // La guardada (rosa) no se cuela en el contenedor: su fondo es otro.
+    expect(alternativa!.fondo).not.toBe(PALETAS.sabrinaRosa!.fondo);
+    expect(html).not.toContain(`--fondo:${PALETAS.sabrinaRosa!.fondo}`);
+  });
+
   it("el movimiento es el del estilo que recibe: el `<html>` tiene el guardado y la página no monta el proveedor", async () => {
     expect(await dibujar(conAjustes({ estiloDeAnimacion: "sin-animacion" }))).toContain('data-movimiento="sin-animacion"');
     const suave = await dibujar(conAjustes({ estiloDeAnimacion: "suave" }));

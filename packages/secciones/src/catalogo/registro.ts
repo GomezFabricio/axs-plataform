@@ -1,6 +1,7 @@
 import type { Registro } from "../renderizador/registro";
 import { Formulario } from "./contacto/Formulario";
 import { Pasos } from "./comoTrabajo/Pasos";
+import { Abierta } from "./faq/Abierta";
 import { Acordeon } from "./faq/Acordeon";
 import { Franja } from "./marcas/Franja";
 import { Frase } from "./proposito/Frase";
@@ -8,12 +9,12 @@ import { FotoAlCostado } from "./sobreMi/FotoAlCostado";
 import { DestacadoYLista } from "./testimonios/DestacadoYLista";
 
 /**
- * Qué componente dibuja cada sección de catálogo, en su primera variante (diseño, sección 2). Es lo que comparte
- * todo sitio: el de un sitio a medida lo junta con sus exclusivas (`combinarRegistros`). Una variante nueva suma
- * su componente acá y su clave en `packages/cms-client/src/catalogo/claves.ts`.
+ * Qué componente dibuja cada sección de catálogo, en cada variante (diseño, sección 2). Es lo que comparte todo sitio:
+ * el de un sitio a medida lo junta con sus exclusivas (`combinarRegistros`). Una variante nueva suma su componente acá
+ * y su clave en `packages/cms-client/src/catalogo/claves.ts`; un molde la ofrece recién cuando está acá.
  */
 export const REGISTRO_DE_CATALOGO: Registro = {
-  faq: { acordeon: Acordeon },
+  faq: { acordeon: Acordeon, abierta: Abierta },
   testimonios: { destacadoYLista: DestacadoYLista },
   sobreMi: { fotoAlCostado: FotoAlCostado },
   contacto: { formulario: Formulario },
