@@ -1,23 +1,20 @@
 import { createLocalReq, Forbidden } from "payload";
 import type { Payload } from "payload";
-import { AjustesSchema, SeccionSchema, type ContenidoDeSitio, type Seccion } from "@axs/cms-client";
+import { AjustesSchema, CLAVES_DE_ESTILO, CLAVES_DE_PALETA, SeccionSchema, type Ajustes, type ContenidoDeSitio, type Seccion } from "@axs/cms-client";
 import type { Sitio } from "../../payload-types";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran } from "../contrato/armarContenido";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
 import { puedeVerElSitioDe } from "./acceso";
-import { avisosDeVistaPrevia } from "./avisos";
+import { avisosDeVistaPrevia, etiquetaDelCampo } from "./avisos";
 import { leerTokenDeVistaPrevia } from "./token";
 
 /**
- * Lo que da leer el borrador de un sitio con un token de vista previa: el contenido (con sus avisos), que el token
- * no vale (por cualquier razón, sin decir cuál) o que el borrador todavía no se puede dibujar.
+ * Lo que da leer el borrador de un sitio con un token de vista previa: el contenido (con sus avisos) o que el token no
+ * vale (por cualquier razón, sin decir cuál).
  */
-export type LecturaDeLaVistaPrevia =
-  | { estado: "encontrado"; contenido: ContenidoDeSitio }
-  | { estado: "noValida" }
-  | { estado: "incompleto"; avisos: string[] };
+export type LecturaDeLaVistaPrevia = { estado: "encontrado"; contenido: ContenidoDeSitio } | { estado: "noValida" };
 
 const NO_VALIDA: LecturaDeLaVistaPrevia = { estado: "noValida" };
 
@@ -36,8 +33,8 @@ const NO_VALIDA: LecturaDeLaVistaPrevia = { estado: "noValida" };
  * por su `slug` (su identificador público) y la persona por su id.
  *
  * Muestra el borrador tal cual: las secciones que no cumplen su esquema quedan afuera y se nombran en `avisos`, junto
- * con lo que impediría publicar. Si lo que no se puede dibujar son los ajustes (no hay página sin ellos), es
- * `incompleto`, con los avisos.
+ * con lo que impediría publicar. Un grupo de ajustes que el contrato no admite todavía sale con un valor de reemplazo
+ * y un aviso: la vista previa se ve siempre que el token valga, nunca cae a otra cosa.
  */
 export async function leerContenidoDeVistaPrevia(
   payload: Payload,
@@ -91,7 +88,78 @@ export async function leerContenidoDeVistaPrevia(
 
 type Clienta = Parameters<typeof armarContenidoDeSitio>[1];
 
-/** El borrador en la forma del contrato, con las secciones que no se pueden dibujar afuera y los avisos. */
+/** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
+function tipoDelError(error: unknown): string {
+  return error instanceof Error ? error.name : "error desconocido";
+}
+
+/** Un texto o, si lo que llegó no lo es, vacío. */
+function textoDe(valor: unknown): string {
+  return typeof valor === "string" ? valor : "";
+}
+
+function registroDe(valor: unknown): Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor) ? (valor as Record<string, unknown>) : {};
+}
+
+const ACCION_DE_REEMPLAZO = { tipo: "whatsapp", mensaje: null } as const;
+
+/**
+ * Qué se muestra de un grupo de ajustes que el contrato no admite todavía (un borrador puede quedar a mitad de camino):
+ * lo más neutro que el contrato acepta, conservando los textos que sí llegaron. Cada uno se prueba contra
+ * `AjustesSchema`: un reemplazo que el contrato rechazara haría fallar la vista previa entera.
+ */
+const REEMPLAZOS: { [G in keyof Ajustes]: (armado: unknown, sitio: Sitio) => Ajustes[G] } = {
+  nombre: (_armado, sitio) => textoDe(sitio.nombre),
+  paleta: () => CLAVES_DE_PALETA[0],
+  estiloDeAnimacion: () => CLAVES_DE_ESTILO[0],
+  urlDelSitio: () => null,
+  datosDeContacto: (armado) => {
+    const datos = registroDe(armado);
+    return { whatsapp: textoDe(datos["whatsapp"]), ubicacion: textoDe(datos["ubicacion"]), localidad: textoDe(datos["localidad"]), codigoDePais: textoDe(datos["codigoDePais"]) };
+  },
+  seo: (armado) => {
+    const datos = registroDe(armado);
+    return { titulo: textoDe(datos["titulo"]), descripcion: textoDe(datos["descripcion"]), descripcionAlCompartir: null, imagen: null };
+  },
+  bandera: () => null,
+  cabecera: (armado) => ({ boton: { texto: textoDe(registroDe(registroDe(armado)["boton"])["texto"]), accion: ACCION_DE_REEMPLAZO } }),
+  pie: (armado) => {
+    const datos = registroDe(armado);
+    return { nombre: textoDe(datos["nombre"]), descripcion: textoDe(datos["descripcion"]), enlaces: [], nota: textoDe(datos["nota"]) };
+  },
+  botonFlotante: () => ({ accion: ACCION_DE_REEMPLAZO }),
+};
+
+/**
+ * Los ajustes del borrador: cada grupo que el contrato admite sale como está y cada uno que no, con su reemplazo y un
+ * aviso. Así un borrador con un grupo a medias se ve con lo demás del borrador en lugar de no verse. No hay página
+ * sin ajustes: si ni el armado se pudo hacer (un defecto), todos los grupos salen con reemplazo.
+ */
+function armarAjustes(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: Date): { ajustes: Ajustes; avisos: string[] } {
+  let armados: Record<string, unknown> = {};
+  try {
+    armados = armarContenidoDeSitio({ ...sitio, secciones: [] }, clienta, { ahora, vistaPrevia: true }).ajustes as unknown as Record<string, unknown>;
+  } catch (error) {
+    console.error(`[vista previa] no se pudieron armar los ajustes: ${tipoDelError(error)}`);
+  }
+  const campos = payload.collections["sitios"].config.fields;
+  const ajustes: Record<string, unknown> = {};
+  const avisos: string[] = [];
+  for (const grupo of Object.keys(REEMPLAZOS) as Array<keyof Ajustes>) {
+    const valido = AjustesSchema.shape[grupo].safeParse(armados[grupo]);
+    if (valido.success) {
+      ajustes[grupo] = valido.data;
+      continue;
+    }
+    ajustes[grupo] = REEMPLAZOS[grupo](armados[grupo], sitio);
+    const campo = campos.find((candidato) => "name" in candidato && candidato.name === grupo);
+    avisos.push(`Hay algo sin completar en «${campo ? etiquetaDelCampo(campo) : grupo}»: se muestra con valores de reemplazo.`);
+  }
+  return { ajustes: AjustesSchema.parse(ajustes), avisos };
+}
+
+/** El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos. */
 function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: Date): LecturaDeLaVistaPrevia {
   const molde = moldeDe(sitio.molde);
   const avisos = molde ? avisosDeVistaPrevia(sitio as unknown as Record<string, unknown>, molde, payload.collections["sitios"].config.fields, BLOQUES) : [];
@@ -104,7 +172,8 @@ function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahor
     let armada: unknown;
     try {
       armada = MAPEADORES[bloque.blockType](bloque, contexto);
-    } catch {
+    } catch (error) {
+      console.error(`[vista previa] no se pudo armar la sección ${bloque.blockType}: ${tipoDelError(error)}`);
       armada = undefined;
     }
     const valida = SeccionSchema.safeParse(armada);
@@ -112,14 +181,7 @@ function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahor
     else fuera.push(`«${etiquetaDe(bloque.blockType)}» está incompleta y no se muestra todavía.`);
   }
 
-  let ajustes: unknown;
-  try {
-    ajustes = armarContenidoDeSitio({ ...sitio, secciones: [] }, clienta, { ahora, vistaPrevia: true }).ajustes;
-  } catch {
-    ajustes = undefined;
-  }
-  const validos = AjustesSchema.safeParse(ajustes);
-  const todos = [...new Set([...fuera, ...avisos])];
-  if (!validos.success) return { estado: "incompleto", avisos: todos };
-  return { estado: "encontrado", contenido: { slug: clienta.slug, ajustes: validos.data, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) } };
+  const { ajustes, avisos: deLosAjustes } = armarAjustes(payload, sitio, clienta, ahora);
+  const todos = [...new Set([...fuera, ...avisos, ...deLosAjustes])];
+  return { estado: "encontrado", contenido: { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) } };
 }

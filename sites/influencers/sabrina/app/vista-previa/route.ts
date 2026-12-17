@@ -1,19 +1,20 @@
 import { cookies, draftMode } from "next/headers";
 import { redirect } from "next/navigation";
 import { obtenerSitio } from "@axs/cms-client";
-import { COOKIE_DE_VISTA_PREVIA } from "@/lib/contenido";
 import { SLUG_DEL_SITIO } from "@/lib/sitio";
+import { apagarLaVistaPrevia, COOKIE_DE_VISTA_PREVIA, RUTA_DE_LA_VISTA_PREVIA_QUE_NO_ESTA } from "@/lib/vistaPrevia";
 
 /**
  * GET /vista-previa?token=<token del CMS>
  *
  * Entrada de la vista previa del borrador (sección 10 del diseño): el botón «Vista previa» del panel abre esta
  * dirección. Le pregunta al CMS si el token vale (pidiéndole el contenido con él) y solo entonces enciende el modo
- * borrador de Next y guarda el token en una cookie `httpOnly`; en los dos casos redirige a la portada, sin ningún
- * texto escrito acá. Un token que no vale, o que ni se puede preguntar, no enciende nada.
+ * borrador de Next y guarda el token en una cookie `httpOnly`, y redirige a la portada. Un token que no vale, o que ni
+ * se puede preguntar, no enciende nada y lleva a la página que explica que la vista previa venció o no se pudo abrir
+ * (no a lo publicado, como si nada).
  *
- * Redirige siempre a `/`, nunca a una dirección que venga en el pedido. El token no se guarda en ninguna dirección
- * después de este paso: queda en la cookie.
+ * Redirige siempre a `/` o a esa página, nunca a una dirección que venga en el pedido. El token no se guarda en ninguna
+ * dirección después de este paso: queda en la cookie.
  */
 
 /** El largo máximo de un token que vale la pena preguntarle al CMS: el de un token firmado de verdad mide unos 120. */
@@ -40,9 +41,19 @@ function segundosQueLeQuedanA(token: string): number {
   }
 }
 
+/**
+ * La vista previa no se pudo abrir (sin token, un token que el CMS no acepta o un CMS que no responde): se sale de
+ * cualquier vista previa que hubiera quedado abierta y se lleva a la página que explica qué pasó y cómo se abre de
+ * nuevo. Nunca se cae a la portada publicada como si nada: quien apretó «Vista previa» tiene que enterarse.
+ */
+async function noSePudoAbrir(): Promise<never> {
+  await apagarLaVistaPrevia();
+  redirect(RUTA_DE_LA_VISTA_PREVIA_QUE_NO_ESTA);
+}
+
 export async function GET(pedido: Request): Promise<never> {
   const token = new URL(pedido.url).searchParams.get("token") ?? "";
-  if (token === "" || token.length > LARGO_MAXIMO_DEL_TOKEN) redirect("/");
+  if (token === "" || token.length > LARGO_MAXIMO_DEL_TOKEN) await noSePudoAbrir();
 
   let acepta = false;
   try {
@@ -52,16 +63,16 @@ export async function GET(pedido: Request): Promise<never> {
     // Un token que no vale y un CMS que no responde dan lo mismo: no se enciende nada.
   }
 
-  if (acepta) {
-    (await draftMode()).enable();
-    (await cookies()).set(COOKIE_DE_VISTA_PREVIA, token, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: segundosQueLeQuedanA(token),
-    });
-  }
-  // `redirect` lanza: va fuera del `try`, y su redirección no puede quedar atrapada por el `catch` de arriba.
+  // `redirect` lanza: la redirección va fuera del `try` y no la atrapa su `catch`.
+  if (!acepta) await noSePudoAbrir();
+
+  (await draftMode()).enable();
+  (await cookies()).set(COOKIE_DE_VISTA_PREVIA, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: segundosQueLeQuedanA(token),
+  });
   redirect("/");
 }

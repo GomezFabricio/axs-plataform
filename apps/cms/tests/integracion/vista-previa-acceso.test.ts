@@ -1,5 +1,5 @@
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CABECERA_DE_VISTA_PREVIA } from "@axs/cms-client";
 import type { Clienta, Sitio } from "@/payload-types";
 import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
@@ -13,7 +13,7 @@ import {
   obtenerPayloadDeTest,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
-import { pedir } from "../soporte/http";
+import { iniciarSesion, pedir } from "../soporte/http";
 
 /**
  * La segunda barrera del endpoint con token: el borrador se lee con el acceso de la persona del token, no con el del
@@ -74,5 +74,58 @@ describe("el borrador se lee con el acceso de la persona del token", () => {
     await marcarParaCambiarLaClave(titular);
 
     await esperarRechazo(await pedirConToken(clienta, sitio, titular));
+  });
+});
+
+describe("el clic en «Vista previa» abre con el acceso de la persona de la sesión", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  /** Lo que firmaría la ruta si la primera barrera (abierta acá) fuera la única. */
+  async function abrir(clienta: Clienta, persona: UsuarioDeTest, sesion?: string): Promise<Response> {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "https://vista.prueba.test");
+    return pedir("GET", `/api/sitios/${clienta.slug}/abrir-vista-previa`, sesion === undefined ? { como: persona } : { token: sesion });
+  }
+
+  it("la persona del cliente, con acceso, abre (control de que la barrera abierta no rechaza todo)", async () => {
+    const clienta = await crearClienta();
+    await crearSitio(clienta);
+
+    expect((await abrir(clienta, await crearDuena(clienta))).status).toBe(307);
+  });
+
+  it("una persona de otro cliente no abre", async () => {
+    const clienta = await crearClienta();
+    await crearSitio(clienta);
+
+    const respuesta = await abrir(clienta, await crearDuena(await crearClienta()));
+
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.headers.get("location")).toBeNull();
+  });
+
+  it("una persona sin sitio.ver no abre", async () => {
+    const clienta = await crearClienta();
+    await crearSitio(clienta);
+    const perfil = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+
+    const respuesta = await abrir(clienta, await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [perfil] }));
+
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.headers.get("location")).toBeNull();
+  });
+
+  it("una persona con la marca de la contraseña provisoria no abre", async () => {
+    const clienta = await crearClienta();
+    await crearSitio(clienta);
+    const titular = await crearDuena(clienta);
+    const sesion = await iniciarSesion(titular);
+    await marcarParaCambiarLaClave(titular);
+
+    const respuesta = await abrir(clienta, titular, sesion);
+
+    expect(respuesta.status).toBe(401);
+    expect(respuesta.headers.get("location")).toBeNull();
   });
 });

@@ -2,44 +2,70 @@ import type { PayloadRequest } from "payload";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { urlDelSitioDe } from "../contrato/armarContenido";
 import { puedeVerElSitioDe } from "./acceso";
-import { firmarTokenDeVistaPrevia } from "./token";
 
 /** La variable de entorno con la dirección del sitio donde se abre la vista previa (DP15). */
 export const VARIABLE_DE_LA_URL_BASE = "URL_BASE_DE_VISTA_PREVIA";
 
-/** Una dirección que alcanza para armar la de la vista previa: `http://` o `https://` y nada que la parta. */
-const FORMA_DE_URL_BASE = /^https?:\/\/[^\s?#]+$/i;
+/** Los únicos nombres para los que se acepta `http://`: el token viaja en la dirección y no sale sin cifrar a otro lado. */
+const SERVIDORES_LOCALES = new Set(["localhost", "127.0.0.1"]);
 
 /**
- * La dirección base del sitio donde se abre la vista previa (DP15): `URL_BASE_DE_VISTA_PREVIA` si está definida (en
- * desarrollo, `http://localhost:3100`) y, si no, el dominio del cliente. El token viaja en esa dirección: la del
- * dominio tiene que ser `https://` (`urlDelSitioDe` lo exige; sin dominio, o con uno que no lo es, no hay botón).
- * Lo que dice la variable lo decide quien instala el CMS, no una persona del panel.
+ * Lo que dice `URL_BASE_DE_VISTA_PREVIA`, o `null` si no está definida o no sirve. Sirve una dirección `https://` o una
+ * `http://` de `localhost` o `127.0.0.1` (el desarrollo), sin usuario, parámetros ni fragmento. La variable reemplaza
+ * el dominio de todos los clientes, así que una `http://` de cualquier otro lado (un error de despliegue) se ignora, con un
+ * aviso en el registro que no repite su valor, y vale el dominio del cliente.
  */
-async function baseDeLaVistaPrevia(req: PayloadRequest, idClienta: number): Promise<string | null> {
-  const dePlataforma = process.env[VARIABLE_DE_LA_URL_BASE]?.trim() ?? "";
-  if (dePlataforma !== "") return FORMA_DE_URL_BASE.test(dePlataforma) ? dePlataforma.replace(/\/+$/, "") : null;
-  // Solo el dominio, que es público, de un cliente que la persona ya puede ver (se comprobó antes de llegar acá).
-  const clienta = await req.payload.findByID({
-    collection: "clientas",
-    id: idClienta,
-    depth: 0,
-    select: { dominio: true },
-    overrideAccess: true,
-    disableErrors: true,
-  });
-  const direccion = urlDelSitioDe(clienta?.dominio ?? null);
-  return direccion === null ? null : direccion.replace(/\/+$/, "");
+function baseDeLaPlataforma(): string | null {
+  const dicha = process.env[VARIABLE_DE_LA_URL_BASE]?.trim() ?? "";
+  if (dicha === "") return null;
+  let url: URL | undefined;
+  try {
+    url = new URL(dicha);
+  } catch {
+    url = undefined;
+  }
+  const sirve =
+    url !== undefined &&
+    url.username === "" &&
+    url.password === "" &&
+    url.search === "" &&
+    url.hash === "" &&
+    (url.protocol === "https:" || (url.protocol === "http:" && SERVIDORES_LOCALES.has(url.hostname)));
+  if (url === undefined || !sirve) {
+    console.error(`[vista previa] ${VARIABLE_DE_LA_URL_BASE} se ignora: tiene que ser https:// (o http:// de localhost o 127.0.0.1).`);
+    return null;
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
 }
 
 /**
- * `admin.preview` de `sitios` (sección 10 del diseño): la dirección para abrir el borrador del sitio en una
- * pestaña, con un token propio de vida corta, o `null` (y entonces el panel no muestra el botón).
+ * La dirección base del sitio donde se abre la vista previa de un cliente (DP15): la variable si sirve y, si no, el
+ * dominio del cliente, que tiene que ser `https://` (`urlDelSitioDe` lo exige). Sin ninguna de las dos no hay vista
+ * previa. Lo que dice la variable lo decide quien instala el CMS, no una persona del panel.
+ */
+export function baseDeLaVistaPrevia(dominioDelCliente: string | null): string | null {
+  const dePlataforma = baseDeLaPlataforma();
+  if (dePlataforma !== null) return dePlataforma;
+  const direccion = urlDelSitioDe(dominioDelCliente);
+  return direccion === null ? null : direccion.replace(/\/+$/, "");
+}
+
+/** La dirección del CMS que abre la vista previa de un cliente: firma el token al hacer clic (`abrir.ts`). */
+export function direccionParaAbrirLaVistaPrevia(slugDelCliente: string): string {
+  return `/api/sitios/${encodeURIComponent(slugDelCliente)}/abrir-vista-previa`;
+}
+
+/**
+ * `admin.preview` de `sitios` (sección 10 del diseño): la dirección del botón «Vista previa» del panel, o `null` (y
+ * entonces el panel no muestra el botón).
  *
- * Solo la recibe quien puede `sitio.ver` sobre el cliente del sitio (la persona de la sesión; con la marca de la
- * contraseña provisoria no hay persona) y solo si hay a dónde mandarla. Nunca usa el token de sesión que Payload
- * le ofrece a `preview`: en una dirección sería una sesión entera. Lo que se firma es solo qué sitio, para quién y
- * hasta cuándo; el endpoint vuelve a decidir qué puede ver esa persona cada vez que se usa.
+ * **No lleva ningún token.** Payload calcula `preview` cuando dibuja la vista del documento y después de cada
+ * guardado, no al hacer clic: un token firmado acá envejecería mientras se escribe y la pestaña abriría con uno vencido.
+ * La dirección es la de una ruta del CMS (`abrir-vista-previa`) que mira la sesión, firma un token nuevo y redirige al
+ * sitio. Así el HTML del panel nunca guarda un token y el de la sesión de Payload tampoco se usa.
+ *
+ * Solo hay botón para quien `puedeVerElSitioDe` sobre el cliente del documento (la persona de la sesión; con la marca de
+ * la contraseña provisoria no hay persona) y si hay a dónde mandarla. La ruta vuelve a decidirlo al hacer clic.
  */
 export async function direccionDeLaVistaPrevia(doc: Record<string, unknown>, req: PayloadRequest): Promise<string | null> {
   const sitio = doc["id"];
@@ -47,11 +73,17 @@ export async function direccionDeLaVistaPrevia(doc: Record<string, unknown>, req
   if (typeof sitio !== "number" || !Number.isSafeInteger(sitio) || sitio <= 0 || idClienta === undefined) return null;
 
   const persona = await resolverPersona(req);
-  if (persona === null || !Number.isSafeInteger(persona.id) || persona.id <= 0) return null;
   if (!puedeVerElSitioDe(persona, idClienta)) return null;
 
-  const base = await baseDeLaVistaPrevia(req, idClienta);
-  if (base === null) return null;
-  const token = firmarTokenDeVistaPrevia({ sitio, persona: persona.id }, req.payload.secret, new Date());
-  return `${base}/vista-previa?token=${token}`;
+  // Solo el identificador público y el dominio de un cliente que la persona ya puede ver (se comprobó recién).
+  const clienta = await req.payload.findByID({
+    collection: "clientas",
+    id: idClienta,
+    depth: 0,
+    select: { slug: true, dominio: true },
+    overrideAccess: true,
+    disableErrors: true,
+  });
+  if (!clienta || baseDeLaVistaPrevia(clienta.dominio ?? null) === null) return null;
+  return direccionParaAbrirLaVistaPrevia(clienta.slug);
 }

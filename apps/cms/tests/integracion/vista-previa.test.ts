@@ -2,12 +2,12 @@ import { createLocalReq, type Payload } from "payload";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema } from "@axs/cms-client";
 import { Sitios } from "@/collections/Sitios";
+import { MAPEADORES } from "@/secciones/bloques";
 import type { Clienta, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import {
   VIDA_DEL_TOKEN_DE_VISTA_PREVIA_EN_MINUTOS,
   firmarTokenDeVistaPrevia,
-  leerTokenDeVistaPrevia,
 } from "@/secciones/vistaPrevia/token";
 import {
   crearAdministradorAxs,
@@ -372,19 +372,96 @@ describe("el endpoint con un token de vista previa", () => {
     });
   });
 
-  describe("un borrador que no se puede dibujar", () => {
-    it("responde 422 con un cuerpo genérico y los avisos, no un 500", async () => {
+  describe("un borrador con ajustes que el contrato no admite", () => {
+    it("se muestra igual: los ajustes que no sirven salen con valores de reemplazo y los avisos lo dicen", async () => {
       const { clienta, sitio, titular } = await clienteConBorrador();
       // Una acción de la cabecera que todavía no se eligió: un borrador puede quedar así, pero el contrato no admite ese botón.
       await guardarBorrador(sitio, { cabecera: { boton: { texto: "Escribime", accion: { tipo: null } } } });
 
       const respuesta = await pedirConToken(clienta.slug, firmarPara(titular, sitio));
 
-      expect(respuesta.status).toBe(422);
-      const cuerpo = (await respuesta.json()) as { error: string; avisos: string[] };
-      expect(cuerpo.error).toBe("El borrador todavía no se puede mostrar");
-      expect(cuerpo.avisos).toContain("Falta completar «Qué hace» en «Cabecera».");
-      expect(Object.keys(cuerpo).sort()).toEqual(["avisos", "error"]);
+      expect(respuesta.status).toBe(200);
+      const cuerpo = ContenidoDeSitioSchema.parse(await respuesta.json());
+      // Lo que sí se podía mostrar del borrador se muestra; lo que no, con una acción de reemplazo.
+      expect(cuerpo.ajustes.nombre).toBe("Nombre del borrador");
+      expect(cuerpo.ajustes.cabecera.boton).toEqual({ texto: "Escribime", accion: { tipo: "whatsapp", mensaje: null } });
+      expect(cuerpo.secciones.length).toBeGreaterThan(0);
+      expect(cuerpo.avisos).toEqual(
+        expect.arrayContaining(["Falta completar «Qué hace» en «Cabecera».", "Hay algo sin completar en «Cabecera»: se muestra con valores de reemplazo."]),
+      );
+    });
+
+    it("cada grupo de ajustes se juzga aparte: uno malo no cambia a los demás", async () => {
+      const { clienta, sitio, titular } = await clienteConBorrador();
+      await guardarBorrador(sitio, {
+        cabecera: { boton: { texto: "Escribime", accion: { tipo: null } } },
+        seo: { titulo: "Título del borrador", descripcion: "Descripción del borrador" },
+      });
+
+      const cuerpo = ContenidoDeSitioSchema.parse(await (await pedirConToken(clienta.slug, firmarPara(titular, sitio))).json());
+
+      expect(cuerpo.ajustes.seo.titulo).toBe("Título del borrador");
+      expect(cuerpo.avisos?.filter((aviso) => aviso.startsWith("Hay algo sin completar en"))).toEqual([
+        "Hay algo sin completar en «Cabecera»: se muestra con valores de reemplazo.",
+      ]);
+    });
+  });
+
+  describe("lo que no se puede armar no se traga en silencio", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("una sección cuyo armado falla queda afuera y el error se registra, sin contenido", async () => {
+      const { clienta, sitio, titular } = await clienteConBorrador();
+      // Un defecto del armado de la portada (no un dato que el contrato rechace): el mapeador lanza.
+      vi.spyOn(MAPEADORES, "sabrinaHero").mockImplementation(() => {
+        throw new TypeError("Nombre del borrador");
+      });
+      const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      const respuesta = await pedirConToken(clienta.slug, firmarPara(titular, sitio));
+
+      expect(respuesta.status).toBe(200);
+      const cuerpo = ContenidoDeSitioSchema.parse(await respuesta.json());
+      expect(cuerpo.secciones.map((seccion) => seccion.tipo)).not.toContain("sabrinaHero");
+      expect(cuerpo.avisos).toContain("«Portada» está incompleta y no se muestra todavía.");
+      const dicho = registro.mock.calls.flat().map(String).join("\n");
+      expect(dicho).toContain("sabrinaHero");
+      expect(dicho).toContain("TypeError");
+      // Lo que dijo el error (que podría traer lo que escribió la persona) no se registra: solo su tipo.
+      expect(dicho).not.toContain("Nombre del borrador");
+    });
+
+    it("un error que no es de acceso llega al 500 genérico, no a un 401", async () => {
+      const { clienta, sitio, titular } = await clienteConBorrador();
+      const token = firmarPara(titular, sitio);
+      const original = payload.find.bind(payload);
+      vi.spyOn(payload, "find").mockImplementation(((argumentos: { collection: string }) => {
+        if (argumentos.collection === "sitios") throw new Error("la base no responde");
+        return original(argumentos as never);
+      }) as never);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      const respuesta = await pedirConToken(clienta.slug, token);
+
+      expect(respuesta.status).toBe(500);
+      expect(await respuesta.json()).toEqual({ error: "No se pudo obtener el sitio" });
+    });
+  });
+
+  describe("el contenido depende de la cabecera de vista previa", () => {
+    it("toda respuesta de la ruta declara Vary: X-Vista-Previa, con y sin token y también al rechazar", async () => {
+      const { clienta, sitio, titular } = await clienteConBorrador();
+
+      const publicada = await pedirPublicado(clienta.slug);
+      const borrador = await pedirConToken(clienta.slug, firmarPara(titular, sitio));
+      const rechazada = await pedirConToken(clienta.slug, "basura");
+      const sinSitio = await pedirPublicado("cliente-que-no-existe");
+
+      for (const respuesta of [publicada, borrador, rechazada, sinSitio]) {
+        expect(respuesta.headers.get("Vary"), String(respuesta.status)).toMatch(/X-Vista-Previa/i);
+      }
     });
   });
 });
@@ -402,28 +479,21 @@ describe("admin.preview de sitios", () => {
     return preview()(sitio as unknown as Record<string, unknown>, { locale: "es", req, token: tokenDeSesion });
   }
 
-  it("da la dirección de la vista previa con un token propio a quien puede ver el sitio", async () => {
+  /** La dirección del CMS que abre la vista previa y firma el token al hacer clic (`vista-previa-abrir.test.ts`). */
+  const abrirDe = (clienta: Clienta) => `/api/sitios/${clienta.slug}/abrir-vista-previa`;
+
+  it("da la dirección del CMS que abre la vista previa a quien puede ver el sitio, sin token", async () => {
     vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "https://vista.prueba.test");
-    const { sitio, titular } = await clienteConBorrador();
+    const { clienta, sitio, titular } = await clienteConBorrador();
 
-    const direccion = await direccionPara(titular, sitio);
-
-    expect(direccion).toMatch(/^https:\/\/vista\.prueba\.test\/vista-previa\?token=[^&]+$/);
-    const token = new URL(direccion!).searchParams.get("token")!;
-    const datos = leerTokenDeVistaPrevia(token, payload.secret, new Date());
-    expect(datos).toMatchObject({ sitio: sitio.id, persona: titular.id });
-    expect(datos!.vence - Date.now()).toBeLessThanOrEqual(VIDA_DEL_TOKEN_DE_VISTA_PREVIA_EN_MINUTOS * MINUTO);
-    expect(datos!.vence - Date.now()).toBeGreaterThan((VIDA_DEL_TOKEN_DE_VISTA_PREVIA_EN_MINUTOS - 1) * MINUTO);
+    expect(await direccionPara(titular, sitio)).toBe(abrirDe(clienta));
   });
 
   it("nunca lleva el token de sesión que Payload le pasa", async () => {
     vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "https://vista.prueba.test");
     const { sitio, titular } = await clienteConBorrador();
 
-    const direccion = await direccionPara(titular, sitio, "SESION-SECRETA");
-
-    expect(direccion).not.toContain("SESION-SECRETA");
-    expect(new URL(direccion!).searchParams.get("token")).not.toBe("SESION-SECRETA");
+    expect(await direccionPara(titular, sitio, "SESION-SECRETA")).not.toContain("SESION-SECRETA");
   });
 
   it("no da dirección a quien no puede ver el sitio", async () => {
@@ -463,23 +533,24 @@ describe("admin.preview de sitios", () => {
     expect(direccion).toBeNull();
   });
 
-  it("sin la variable usa el dominio del cliente, y solo si es https", async () => {
+  it("sin adónde mandarla no hay botón: ni variable ni dominio https", async () => {
     vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "");
     const conDominio = await clienteConBorrador("marca-de-prueba.com.ar");
     const sinDominio = await clienteConBorrador();
     const conHttp = await clienteConBorrador("http://inseguro.test");
 
-    expect(await direccionPara(conDominio.titular, conDominio.sitio)).toMatch(/^https:\/\/marca-de-prueba\.com\.ar\/vista-previa\?token=/);
-    // Sin dirección no hay botón: es mejor eso que mandar un token por una dirección sin cifrar.
+    expect(await direccionPara(conDominio.titular, conDominio.sitio)).toBe(abrirDe(conDominio.clienta));
     expect(await direccionPara(sinDominio.titular, sinDominio.sitio)).toBeNull();
     expect(await direccionPara(conHttp.titular, conHttp.sitio)).toBeNull();
   });
 
-  it("la variable manda sobre el dominio y su barra final no duplica la del camino", async () => {
-    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "http://localhost:3100/");
-    const { sitio, titular } = await clienteConBorrador("marca-de-prueba.com.ar");
+  it("una variable con http:// que no es de localhost no cuenta: sin dominio https no hay botón", async () => {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "http://vista.prueba.test");
+    const sinDominio = await clienteConBorrador();
+    const conDominio = await clienteConBorrador("marca-de-prueba.com.ar");
 
-    expect(await direccionPara(titular, sitio)).toMatch(/^http:\/\/localhost:3100\/vista-previa\?token=/);
+    expect(await direccionPara(sinDominio.titular, sinDominio.sitio)).toBeNull();
+    expect(await direccionPara(conDominio.titular, conDominio.sitio)).toBe(abrirDe(conDominio.clienta));
   });
 
   it("un sitio que todavía no se guardó no tiene vista previa", async () => {

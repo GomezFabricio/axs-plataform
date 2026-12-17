@@ -1,9 +1,8 @@
 import { cookies, draftMode } from "next/headers";
+import { redirect } from "next/navigation";
 import { ErrorCms, obtenerSitio, type ContenidoDeSitio } from "@axs/cms-client";
 import { SLUG_DEL_SITIO } from "./sitio";
-
-/** La cookie donde `/vista-previa` guarda el token de vista previa que el CMS aceptó. */
-export const COOKIE_DE_VISTA_PREVIA = "vista-previa";
+import { COOKIE_DE_VISTA_PREVIA, RUTA_PARA_CERRAR_LA_VISTA_PREVIA } from "./vistaPrevia";
 
 /**
  * El contenido que dibuja la página: lo publicado, o el borrador si quien mira abrió la vista previa. Es la única
@@ -15,19 +14,21 @@ export const COOKIE_DE_VISTA_PREVIA = "vista-previa";
  * cookie y pide con el token. Sin modo borrador no lee la cookie y la página se arma como siempre: el público ve
  * lo publicado.
  *
- * El sitio no decide qué permite el token: el CMS lo vuelve a juzgar en cada pedido. Si ya no vale (venció, la
- * persona perdió el permiso) responde 401 y se dibuja lo publicado. Cualquier otro error no se disfraza.
+ * **Con el modo borrador encendido nunca dibuja lo publicado en nombre del borrador.** Si no puede mantener la vista
+ * previa (la cookie ya no está porque el token venció, o el CMS dice 401 porque el token venció o la persona perdió el
+ * permiso) lleva a `/vista-previa/cerrar`, que apaga el modo y explica qué pasó. El sitio no decide qué permite el
+ * token: el CMS lo vuelve a juzgar en cada pedido. Cualquier otro error no se disfraza.
  */
 export async function contenidoParaMostrar(): Promise<ContenidoDeSitio> {
   if ((await draftMode()).isEnabled) {
     const token = (await cookies()).get(COOKIE_DE_VISTA_PREVIA)?.value;
-    if (token !== undefined && token !== "") {
-      try {
-        return await obtenerSitio(SLUG_DEL_SITIO, { tokenDeVistaPrevia: token });
-      } catch (error) {
-        if (!(error instanceof ErrorCms && error.estado === 401)) throw error;
-      }
+    if (token === undefined || token === "") redirect(RUTA_PARA_CERRAR_LA_VISTA_PREVIA);
+    try {
+      return await obtenerSitio(SLUG_DEL_SITIO, { tokenDeVistaPrevia: token });
+    } catch (error) {
+      if (!(error instanceof ErrorCms && error.estado === 401)) throw error;
     }
+    redirect(RUTA_PARA_CERRAR_LA_VISTA_PREVIA);
   }
   return obtenerSitio(SLUG_DEL_SITIO);
 }

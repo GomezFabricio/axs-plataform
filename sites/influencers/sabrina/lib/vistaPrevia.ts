@@ -1,0 +1,19 @@
+import { cookies, draftMode } from "next/headers";
+
+/** La cookie donde `/vista-previa` guarda el token de vista previa que el CMS aceptó. */
+export const COOKIE_DE_VISTA_PREVIA = "vista-previa";
+
+/** Donde se cierra una vista previa que ya no vale (apaga el modo borrador): una página no puede apagarlo, una ruta sí. */
+export const RUTA_PARA_CERRAR_LA_VISTA_PREVIA = "/vista-previa/cerrar";
+
+/** La página que explica que la vista previa venció o no se pudo abrir y que se abre de nuevo desde el panel. */
+export const RUTA_DE_LA_VISTA_PREVIA_QUE_NO_ESTA = "/vista-previa/no-disponible";
+
+/**
+ * Sale de la vista previa: apaga el modo borrador y borra la cookie del token. Solo se puede desde una ruta (o una
+ * acción de servidor), no mientras se dibuja una página.
+ */
+export async function apagarLaVistaPrevia(): Promise<void> {
+  (await draftMode()).disable();
+  (await cookies()).delete(COOKIE_DE_VISTA_PREVIA);
+}

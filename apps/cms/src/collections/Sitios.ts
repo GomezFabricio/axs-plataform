@@ -156,8 +156,9 @@ export const Sitios: CollectionConfig = {
     hidden: ocultarSinPermiso("sitio.ver"),
     // Solo presentación (DP14 del panel): el acceso lo deciden las reglas de `access`.
     baseFilter: filtroDelEspacio("clienta"),
-    // El botón «Vista previa»: abre el borrador en el sitio con un token propio de vida corta (sección 10 del
-    // diseño). Nunca usa el token de sesión que Payload le pasa.
+    // El botón «Vista previa»: apunta a una ruta del CMS que firma un token propio de vida corta al hacer clic y
+    // redirige al sitio (sección 10 del diseño). Payload calcula esta dirección al dibujar la vista, no al hacer clic:
+    // no lleva ningún token. Nunca usa el token de sesión que Payload le pasa.
     preview: (doc, { req }) => direccionDeLaVistaPrevia(doc, req),
   },
   // Borrador, versiones y publicación. Sin guardado automático: la clienta guarda cuando quiere.

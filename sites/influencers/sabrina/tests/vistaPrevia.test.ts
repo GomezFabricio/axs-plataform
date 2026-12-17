@@ -12,7 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const cms = vi.hoisted(() => ({ obtenerSitio: vi.fn() }));
 const next = vi.hoisted(() => ({
   encender: vi.fn(),
+  apagar: vi.fn(),
   ponerCookie: vi.fn(),
+  borrarCookie: vi.fn(),
   cookieDe: vi.fn(),
   modoBorrador: { isEnabled: false },
   redirigir: vi.fn((direccion: string): never => {
@@ -22,8 +24,8 @@ const next = vi.hoisted(() => ({
 
 vi.mock("@axs/cms-client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@axs/cms-client")>()), obtenerSitio: cms.obtenerSitio }));
 vi.mock("next/headers", () => ({
-  draftMode: async () => ({ get isEnabled() { return next.modoBorrador.isEnabled; }, enable: next.encender }),
-  cookies: async () => ({ get: next.cookieDe, set: next.ponerCookie }),
+  draftMode: async () => ({ get isEnabled() { return next.modoBorrador.isEnabled; }, enable: next.encender, disable: next.apagar }),
+  cookies: async () => ({ get: next.cookieDe, set: next.ponerCookie, delete: next.borrarCookie }),
 }));
 vi.mock("next/navigation", () => ({ redirect: next.redirigir }));
 
@@ -98,32 +100,48 @@ describe("GET /vista-previa", () => {
     expect(next.ponerCookie.mock.calls[0]![2]).toMatchObject({ secure: true, httpOnly: true, sameSite: "lax" });
   });
 
-  it("uno que el CMS rechaza redirige sin encender nada", async () => {
+  it("uno que el CMS rechaza no enciende nada y lleva a la página que explica que la vista previa venció", async () => {
     cms.obtenerSitio.mockRejectedValue(new ErrorCms(401, "No se pudo obtener el sitio"));
 
     const destino = await entrarCon(tokenQueVence(AHORA.getTime() + 600_000));
 
-    expect(destino).toBe("/");
+    expect(destino).toBe("/vista-previa/no-disponible");
     expect(next.encender).not.toHaveBeenCalled();
     expect(next.ponerCookie).not.toHaveBeenCalled();
   });
 
-  it("si el CMS no responde tampoco enciende nada", async () => {
+  it("un rechazo apaga el modo borrador y borra la cookie que hubiera: no queda una vista previa vieja abierta", async () => {
+    cms.obtenerSitio.mockRejectedValue(new ErrorCms(401, "No se pudo obtener el sitio"));
+
+    await entrarCon(tokenQueVence(AHORA.getTime() + 600_000));
+
+    expect(next.apagar).toHaveBeenCalledTimes(1);
+    expect(next.borrarCookie).toHaveBeenCalledWith("vista-previa");
+  });
+
+  it("si el CMS no responde tampoco enciende nada: lleva a la misma página", async () => {
     cms.obtenerSitio.mockRejectedValue(new TypeError("fetch failed"));
 
-    expect(await entrarCon(tokenQueVence(AHORA.getTime() + 600_000))).toBe("/");
+    expect(await entrarCon(tokenQueVence(AHORA.getTime() + 600_000))).toBe("/vista-previa/no-disponible");
     expect(next.encender).not.toHaveBeenCalled();
     expect(next.ponerCookie).not.toHaveBeenCalled();
   });
 
-  it("sin token, con uno vacío o enorme no le pregunta al CMS ni enciende nada", async () => {
+  it("sin token, con uno vacío o enorme no le pregunta al CMS ni enciende nada: la misma página", async () => {
     for (const token of [null, "", "x".repeat(2000)]) {
-      expect(await entrarCon(token)).toBe("/");
+      expect(await entrarCon(token)).toBe("/vista-previa/no-disponible");
     }
 
     expect(cms.obtenerSitio).not.toHaveBeenCalled();
     expect(next.encender).not.toHaveBeenCalled();
     expect(next.ponerCookie).not.toHaveBeenCalled();
+  });
+
+  it("uno que el CMS acepta no apaga ni borra nada", async () => {
+    await entrarCon(tokenQueVence(AHORA.getTime() + 600_000));
+
+    expect(next.apagar).not.toHaveBeenCalled();
+    expect(next.borrarCookie).not.toHaveBeenCalled();
   });
 
   it("un token que el CMS acepta pero cuyo vencimiento no se puede leer guarda la cookie por 10 minutos", async () => {
@@ -137,6 +155,19 @@ describe("GET /vista-previa", () => {
     const pedido = new Request(`http://sitio.test/vista-previa?token=${encodeURIComponent(tokenQueVence(AHORA.getTime() + 600_000))}&siguiente=https://otro.test`);
 
     await expect(GET(pedido)).rejects.toThrow("REDIRIGE:/");
+  });
+});
+
+describe("GET /vista-previa/cerrar", () => {
+  it("apaga el modo borrador, borra la cookie y lleva a la página que explica que la vista previa venció", async () => {
+    next.modoBorrador.isEnabled = true;
+    const { GET } = await import("@/app/vista-previa/cerrar/route");
+
+    await expect(GET()).rejects.toThrow("REDIRIGE:/vista-previa/no-disponible");
+
+    expect(next.apagar).toHaveBeenCalledTimes(1);
+    expect(next.borrarCookie).toHaveBeenCalledWith("vista-previa");
+    expect(cms.obtenerSitio).not.toHaveBeenCalled();
   });
 });
 
@@ -162,17 +193,15 @@ describe("contenidoParaMostrar", () => {
     expect(cms.obtenerSitio).toHaveBeenCalledWith("sabrina", { tokenDeVistaPrevia: "el-token" });
   });
 
-  it("en modo borrador sin cookie pide lo publicado", async () => {
+  it("en modo borrador sin cookie (la cookie venció con el token) no dibuja lo publicado: lleva a cerrar la vista previa", async () => {
     next.modoBorrador.isEnabled = true;
     const { contenidoParaMostrar } = await import("@/lib/contenido");
 
-    await contenidoParaMostrar();
-
-    expect(cms.obtenerSitio).toHaveBeenCalledTimes(1);
-    expect(cms.obtenerSitio).toHaveBeenCalledWith("sabrina");
+    await expect(contenidoParaMostrar()).rejects.toThrow("REDIRIGE:/vista-previa/cerrar");
+    expect(cms.obtenerSitio).not.toHaveBeenCalled();
   });
 
-  it("si el CMS dice que el token ya no vale, dibuja lo publicado", async () => {
+  it("si el CMS dice que el token ya no vale, no dibuja lo publicado en nombre del borrador: lleva a cerrar la vista previa", async () => {
     next.modoBorrador.isEnabled = true;
     next.cookieDe.mockReturnValue({ name: "vista-previa", value: "vencido" });
     const publicado: ContenidoDeSitio = { ...contenidoDeSabrina, slug: "publicado" };
@@ -182,7 +211,9 @@ describe("contenidoParaMostrar", () => {
     });
     const { contenidoParaMostrar } = await import("@/lib/contenido");
 
-    expect(await contenidoParaMostrar()).toBe(publicado);
+    await expect(contenidoParaMostrar()).rejects.toThrow("REDIRIGE:/vista-previa/cerrar");
+    // Ni siquiera lo pidió: lo publicado no se mira desde el modo borrador.
+    expect(cms.obtenerSitio).toHaveBeenCalledTimes(1);
   });
 
   it("cualquier otro error del CMS no se disfraza de lo publicado", async () => {

@@ -21,7 +21,7 @@ function esRegistro(valor: unknown): valor is Registro {
 }
 
 /** El nombre de un campo como lo ve la persona; sin etiqueta de texto, el nombre del campo. */
-function etiquetaDelCampo(campo: Field): string {
+export function etiquetaDelCampo(campo: Field): string {
   const etiqueta = "label" in campo ? campo.label : undefined;
   if (typeof etiqueta === "string" && etiqueta !== "") return etiqueta;
   if (esRegistro(etiqueta)) {

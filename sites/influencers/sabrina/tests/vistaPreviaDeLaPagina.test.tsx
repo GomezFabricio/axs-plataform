@@ -139,3 +139,35 @@ describe("la página en la vista previa", () => {
     expect(html).toMatch(/<div style="padding-top:6rem"><aside/);
   });
 });
+
+describe("la página que explica que la vista previa venció o no se pudo abrir", () => {
+  it("lo dice con los textos del sitio y manda a abrirla de nuevo desde el panel", async () => {
+    const { default: NoDisponible } = await import("@/app/vista-previa/no-disponible/page");
+    const { TEXTOS_DE_LA_VISTA_PREVIA } = await import("@/lib/textosDeLaVistaPrevia");
+
+    const html = renderToStaticMarkup(NoDisponible());
+
+    expect(html).toContain(TEXTOS_DE_LA_VISTA_PREVIA.titulo);
+    expect(html).toContain(TEXTOS_DE_LA_VISTA_PREVIA.explicacion);
+    expect(TEXTOS_DE_LA_VISTA_PREVIA.titulo).toMatch(/venci|no se pudo abrir/);
+    expect(TEXTOS_DE_LA_VISTA_PREVIA.explicacion).toMatch(/panel/);
+    // No es un sitio: ni cabecera ni secciones ni contenido de nadie.
+    expect(html).not.toContain("<header");
+    expect(pedidos.contenidoParaMostrar).not.toHaveBeenCalled();
+  });
+
+  it("no se indexa", async () => {
+    const { metadata } = await import("@/app/vista-previa/no-disponible/page");
+
+    expect(metadata.robots).toMatchObject({ index: false });
+  });
+
+  it("sus textos no llevan el carácter raya larga ni la palabra «clienta»", async () => {
+    const { TEXTOS_DE_LA_VISTA_PREVIA } = await import("@/lib/textosDeLaVistaPrevia");
+
+    for (const texto of Object.values(TEXTOS_DE_LA_VISTA_PREVIA)) {
+      expect(texto).not.toContain("—");
+      expect(texto.toLowerCase()).not.toContain("clienta");
+    }
+  });
+});
