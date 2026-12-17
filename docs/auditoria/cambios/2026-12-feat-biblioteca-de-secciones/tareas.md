@@ -2401,20 +2401,20 @@ cabecera fija se corre solo mientras la franja se ve; sin bandera el público no
   y `BotonDeAccion(props: { boton: Boton; ajustes: Ajustes; variante: "principal" | "secundario" }): ReactNode`.
   El corrimiento de la cabecera no usa `addEventListener('scroll')`: CSS o `IntersectionObserver`.
 
-- [ ] **Step 1: Tests, en rojo:** `sin bandera no se dibuja nada` (el HTML de la página es el
+- [x] **Step 1: Tests, en rojo:** `sin bandera no se dibuja nada` (el HTML de la página es el
   mismo), `la bandera muestra su texto y su acción`, `una bandera sin acción no es un enlace`, `el
   pack con botón lo dibuja y sin botón no`; en el CMS, `un pack con botón se publica`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Comparar capturas** (`tarea-18/`): sin bandera y sin botón del pack, cero
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Comparar capturas** (`tarea-18/`): sin bandera y sin botón del pack, cero
   diferencias.
-- [ ] **Step 6: Capturas para aprobar:** con bandera (con y sin acción, texto largo hasta su
+- [x] **Step 6: Capturas para aprobar:** con bandera (con y sin acción, texto largo hasta su
   máximo) y con botón del pack, a 1440 y 390, arriba de todo y después de bajar, con cada paleta.
   En `.superpowers/sdd/capturas/aprobar-tarea-18/`.
-- [ ] **Step 7: Validar rompiendo:** dibujar la bandera vencida (la filtra el CMS: falla el test de
+- [x] **Step 7: Validar rompiendo:** dibujar la bandera vencida (la filtra el CMS: falla el test de
   la tarea 9 si se quita), la cabecera corrida sin bandera.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): bandera de descuento y botón del pack`
 
 ---
