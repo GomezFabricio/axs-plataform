@@ -1944,7 +1944,7 @@ todo estático y Lenis apagado (diseño, sección 7).
   (los `@keyframes` de `globals.css` incluidos). `LenisProvider` no monta Lenis si `useSeMueve()`
   es falso.
 
-- [ ] **Step 1: Tests, en rojo.**
+- [x] **Step 1: Tests, en rojo.**
   - Paquete: `con sin-animacion no hay estados iniciales ocultos` (el HTML de `Reveal` y del
     acordeón no lleva `opacity:0` ni `transform`), `con suave sí`, `useSeMueve es falso con
     sin-animacion aunque el dispositivo no pida menos movimiento`.
@@ -1953,17 +1953,17 @@ todo estático y Lenis apagado (diseño, sección 7).
   - Sitio: `cada regla de menos movimiento vale también para sin-animacion`: cada selector dentro de
     `@media (prefers-reduced-motion: reduce)` de `globals.css` tiene su par con
     `[data-movimiento="sin-animacion"]`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El molde de Sabrina suma `sin-animacion` recién cuando todo lo
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** El molde de Sabrina suma `sin-animacion` recién cuando todo lo
   anterior pasa (DP2). El unitario de la tarea 6 que usaba `sin-animacion` como estilo fuera del
   molde pasa a usar una clave de un molde de prueba armado con `armarMolde`.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Comparar capturas** (`tarea-15/`): con `suave`, cero diferencias. Además, con el
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Comparar capturas** (`tarea-15/`): con `suave`, cero diferencias. Además, con el
   sitio de la base de capturas en `sin-animacion` y **sin** emular menos movimiento, la página
   entera tiene que ser idéntica a la referencia con menos movimiento (es lo que el estilo promete).
-- [ ] **Step 6: Validar rompiendo:** un componente que vuelva a llamar `useReducedMotion`, Lenis
+- [x] **Step 6: Validar rompiendo:** un componente que vuelva a llamar `useReducedMotion`, Lenis
   montado con `sin-animacion`, una regla CSS sin su par.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): estilos de animación suave y sin animación`
 
 ---

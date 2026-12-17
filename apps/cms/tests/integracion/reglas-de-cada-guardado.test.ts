@@ -15,7 +15,7 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
-import { conElTipoFueraDelMolde } from "../soporte/moldeSinTipo";
+import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde } from "../soporte/moldeSinTipo";
 import { sinElHook } from "../soporte/sinElHook";
 
 /**
@@ -131,9 +131,23 @@ describe("las reglas de cada guardado, en un borrador", () => {
   it("un borrador no puede usar un estilo que el molde no ofrece", async () => {
     const { sitio, titular } = await clienteConSitio();
 
-    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { estiloDeAnimacion: "sin-animacion" }), [
-      { path: "estiloDeAnimacion", message: "Ese estilo de animación no está disponible para este sitio." },
-    ]);
+    // El molde de Sabrina ofrece los dos estilos: se prueba con un molde que solo ofrece `suave`.
+    await conElEstiloFueraDelMolde("sin-animacion", () =>
+      esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { estiloDeAnimacion: "sin-animacion" }), [
+        { path: "estiloDeAnimacion", message: "Ese estilo de animación no está disponible para este sitio." },
+      ]),
+    );
+  });
+
+  it("un borrador puede usar los dos estilos de animación que el molde ofrece", async () => {
+    const { sitio, titular } = await clienteConSitio();
+
+    for (const estilo of ["sin-animacion", "suave"] as const) {
+      const respuesta = await guardarBorrador(titular, sitio, { estiloDeAnimacion: estilo });
+
+      expect(respuesta.status).toBe(200);
+      expect((await ultimaVersionDe(sitio)).estiloDeAnimacion).toBe(estilo);
+    }
   });
 
   it("un borrador no puede usar un ícono fuera de la lista", async () => {

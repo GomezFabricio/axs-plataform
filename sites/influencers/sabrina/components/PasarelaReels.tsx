@@ -5,7 +5,6 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
@@ -14,11 +13,10 @@ import {
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
 import { hayArchivo } from "@axs/secciones/acciones";
 import { esEnlaceSeguro, indiceCircular, type ReelParaLaPasarela } from "@/lib/reels";
-import { Icono } from "@axs/secciones/basicos";
+import { Icono, useSeMueve } from "@axs/secciones/basicos";
 
 /** Copia de --ease-suave (app/globals.css) para las animaciones que corren en JS. */
 const EASE_SUAVE = [0.22, 0.61, 0.36, 1] as const;
-const CONSULTA_MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
 /** Distancia mínima, en px, para que un deslizamiento horizontal cambie de reel. */
 const DESLIZAMIENTO_MINIMO = 48;
 /** Un gesto corto pero rápido (px por ms) también cuenta. */
@@ -38,34 +36,20 @@ const SOLO_LECTORES: CSSProperties = {
   border: 0,
 };
 
-function suscribirMenosMovimiento(aviso: () => void) {
-  const consulta = window.matchMedia(CONSULTA_MENOS_MOVIMIENTO);
-  consulta.addEventListener("change", aviso);
-  return () => consulta.removeEventListener("change", aviso);
-}
-
-/** Igual en servidor y en la primera pasada del cliente, así la hidratación no choca. */
-function usePrefiereMenosMovimiento() {
-  return useSyncExternalStore(
-    suscribirMenosMovimiento,
-    () => window.matchMedia(CONSULTA_MENOS_MOVIMIENTO).matches,
-    () => false,
-  );
-}
-
 /**
  * Pasarela de reels: un reel por vez, en grande. El marco del video queda quieto y los
  * clips pasan por adentro; el texto de cada reel va fuera del video.
  *
  * Reproducción: solo el clip activo, solo mientras el marco está en pantalla
- * (IntersectionObserver). Sin reproducción automática si la persona pidió menos
- * movimiento, si el navegador rechazó play() o si la persona la pausó: en ese caso se ve
- * la portada (o el cuadro donde se pausó) con un botón para reproducir. El botón de pausa
- * existe porque un video en bucle que arranca solo tiene que poder detenerse (WCAG 2.2.2).
+ * (IntersectionObserver). Sin reproducción automática si no se mueve nada (el estilo
+ * sin-animacion o un dispositivo que pidió menos movimiento), si el navegador rechazó
+ * play() o si la persona la pausó: en ese caso se ve la portada (o el cuadro donde se
+ * pausó) con un botón para reproducir. El botón de pausa existe porque un video en bucle
+ * que arranca solo tiene que poder detenerse (WCAG 2.2.2).
  */
 export function PasarelaReels({ reels, textoDelEnlace, encabezado }: { reels: ReelParaLaPasarela[]; textoDelEnlace: string; encabezado?: ReactNode }) {
   const total = reels.length;
-  const reducido = usePrefiereMenosMovimiento();
+  const reducido = !useSeMueve();
 
   const [activo, setActivo] = useState(0);
   const [direccion, setDireccion] = useState<Paso>(1);

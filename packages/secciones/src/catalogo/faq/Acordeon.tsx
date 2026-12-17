@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeFaq } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { Icono } from "../../basicos/Icono";
+import { useSeMueve } from "../../movimiento/seMueve";
 
 export function Acordeon({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
   const [abierta, setAbierta] = useState(-1);
-  const reducido = useReducedMotion();
 
   return (
     <section
@@ -67,20 +67,7 @@ export function Acordeon({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
 
                 <AnimatePresence initial={false}>
                   {esta && (
-                    <motion.div
-                      key="resp"
-                      initial={reducido ? false : { height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={reducido ? undefined : { height: 0, opacity: 0 }}
-                      transition={{ duration: 0.32, ease: [0.22, 0.61, 0.36, 1] }}
-                      style={{ overflow: "hidden" }}
-                    >
-                      <div style={{ padding: "0 0 clamp(24px,3vw,30px)", maxWidth: 640 }}>
-                        <p style={{ margin: 0, fontSize: "clamp(15px,1.5vw,17px)", lineHeight: 1.75, color: "var(--texto-secundario)" }}>
-                          {item.respuesta}
-                        </p>
-                      </div>
-                    </motion.div>
+                    <RespuestaDelAcordeon key="resp" texto={item.respuesta} />
                   )}
                 </AnimatePresence>
               </div>
@@ -90,5 +77,29 @@ export function Acordeon({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * La respuesta abierta de una pregunta: entra y sale con alto y opacidad, salvo que no se mueva nada (el estilo
+ * sin-animacion o un dispositivo que pidio menos movimiento): ahi aparece ya abierta y se va sin animar.
+ */
+export function RespuestaDelAcordeon({ texto }: { texto: string }) {
+  const seMueve = useSeMueve();
+
+  return (
+    <motion.div
+      initial={seMueve ? { height: 0, opacity: 0 } : false}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={seMueve ? { height: 0, opacity: 0 } : undefined}
+      transition={{ duration: 0.32, ease: [0.22, 0.61, 0.36, 1] }}
+      style={{ overflow: "hidden" }}
+    >
+      <div style={{ padding: "0 0 clamp(24px,3vw,30px)", maxWidth: 640 }}>
+        <p style={{ margin: 0, fontSize: "clamp(15px,1.5vw,17px)", lineHeight: 1.75, color: "var(--texto-secundario)" }}>
+          {texto}
+        </p>
+      </div>
+    </motion.div>
   );
 }

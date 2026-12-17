@@ -2,7 +2,10 @@
 /**
  * Captura la página entera del sitio a 1440 y a 390 CSS px reales (paso 0 de D82) con movimiento reducido.
  *
- *   PLAYWRIGHT_CORE=<carpeta de playwright-core> node capturar.mjs --salida <carpeta> [--url http://localhost:3102/]
+ *   PLAYWRIGHT_CORE=<carpeta de playwright-core> node capturar.mjs --salida <carpeta> [--url http://localhost:3102/] [--movimiento]
+ *
+ * Con `--movimiento` no se emula el pedido de menos movimiento (el navegador queda como lo tiene cualquier persona):
+ * sirve para comprobar que el estilo de animación `sin-animacion` se ve igual que el pedido de menos movimiento.
  *
  * Por qué no la herramienta de navegador del asistente: renderiza al 90 % (`innerWidth` 1600 con la ventana en 1440)
  * y no hay forma de corregirlo desde la sesión. Acá cada ancho es un contexto de Playwright con el viewport exacto,
@@ -29,7 +32,7 @@ const ANCHOS = [
   [390, 844],
 ];
 
-const { values } = parseArgs({ options: { salida: { type: "string" }, url: { type: "string", default: "http://localhost:3102/" } } });
+const { values } = parseArgs({ options: { salida: { type: "string" }, url: { type: "string", default: "http://localhost:3102/" }, movimiento: { type: "boolean", default: false } } });
 if (!values.salida) {
   console.error("Falta --salida <carpeta>.");
   process.exit(2);
@@ -53,7 +56,7 @@ const marcadores = [];
 const navegador = await chromium.launch();
 try {
   for (const [ancho, alto] of ANCHOS) {
-    const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+    const contexto = await navegador.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 1, reducedMotion: values.movimiento ? "no-preference" : "reduce" });
     const pagina = await contexto.newPage();
     await pagina.goto(values.url, { waitUntil: "load" });
     const medidas = await pagina.evaluate(() => ({ ancho: window.innerWidth, dpr: window.devicePixelRatio }));

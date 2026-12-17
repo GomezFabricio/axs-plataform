@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Mulish } from "next/font/google";
 import { obtenerSitio } from "@axs/cms-client";
+import { ProveedorDeMovimiento } from "@axs/secciones/basicos";
 import { variablesDePaleta } from "@axs/secciones/paletas";
 import { LenisProvider } from "@/components/LenisProvider";
 import { metadatosDe, paletaDe, viewportDe } from "@/lib/metadatos";
@@ -41,7 +42,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="es" className={`${serif.variable} ${sans.variable}`} style={variablesDePaleta(paletaDe(ajustes)) as CSSProperties}>
       <body>
-        <LenisProvider>{children}</LenisProvider>
+        <ProveedorDeMovimiento estilo={ajustes.estiloDeAnimacion}>
+          <LenisProvider>{children}</LenisProvider>
+        </ProveedorDeMovimiento>
       </body>
     </html>
   );

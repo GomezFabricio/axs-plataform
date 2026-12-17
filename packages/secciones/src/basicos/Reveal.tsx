@@ -1,12 +1,13 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import type { CSSProperties, ReactNode } from "react";
+import { useSeMueve } from "../movimiento/seMueve";
 
 /**
  * Entrada al hacer scroll: opacidad + leve subida, una sola vez, con ease-out.
  * Usa whileInView (IntersectionObserver por debajo), nunca scroll listeners.
- * Si el usuario pidio menos movimiento, renderiza estatico.
+ * Si no se mueve (el estilo sin-animacion o un dispositivo que pidio menos movimiento), renderiza estatico.
  */
 export function Reveal({
   children,
@@ -21,10 +22,10 @@ export function Reveal({
   style?: CSSProperties;
   as?: "div" | "figure" | "section";
 }) {
-  const reducido = useReducedMotion();
+  const seMueve = useSeMueve();
   const Motion = motion[as];
 
-  if (reducido) {
+  if (!seMueve) {
     const Plano = as;
     return (
       <Plano className={className} style={style}>

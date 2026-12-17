@@ -216,7 +216,7 @@ describe("moldes", () => {
     expect(MOLDE_SABRINA.alPrincipio).toEqual(["sabrinaHero"]);
     expect(MOLDE_SABRINA.minimoDeVisibles).toBe(4);
     expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa"]);
-    expect(MOLDE_SABRINA.estilos).toEqual(["suave"]);
+    expect(MOLDE_SABRINA.estilos).toEqual(["suave", "sin-animacion"]);
     expect(Object.keys(MOLDE_SABRINA.tipos).sort()).toEqual([...TIPOS_DE_SECCION].sort());
     for (const tipo of TIPOS_DE_SECCION) {
       const variantes = MOLDE_SABRINA.tipos[tipo] as readonly string[];

@@ -6,7 +6,7 @@ import { BLOQUES } from "@/secciones/bloques";
 import { incumplimientosDeCadaGuardado, type Incumplimiento } from "@/secciones/reglas/cadaGuardado";
 import { incumplimientosDeForma } from "@/secciones/reglas/forma";
 import { recorrerCampos } from "@/secciones/reglas/recorrer";
-import { conElTipoFueraDelMolde } from "../../soporte/moldeSinTipo";
+import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde } from "../../soporte/moldeSinTipo";
 
 /**
  * Las reglas que protegen el dato y corren en cada guardado, también en borrador: 1 (solo lo que
@@ -131,12 +131,16 @@ describe("incumplimientosDeCadaGuardado", () => {
       ]);
     });
 
-    it("un estilo de animación que el molde no ofrece", () => {
+    it("un estilo de animación que el molde no ofrece", async () => {
       const datos = { ...documento(), estiloDeAnimacion: "sin-animacion" };
 
-      expect(incumplimientos(datos)).toEqual([
+      // El molde de Sabrina ofrece los dos estilos: se prueba con un molde que solo ofrece `suave`.
+      const faltantes = await conElEstiloFueraDelMolde("sin-animacion", () => incumplimientos(datos));
+
+      expect(faltantes).toEqual([
         { ruta: "estiloDeAnimacion", mensaje: "Ese estilo de animación no está disponible para este sitio." },
       ]);
+      expect(incumplimientos(datos)).toEqual([]);
     });
 
     it("sin un molde que exista, ninguna sección, paleta ni estilo vale", () => {

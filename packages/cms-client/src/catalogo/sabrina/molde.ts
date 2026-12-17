@@ -1,11 +1,11 @@
 import type { Molde } from "../moldes";
 
 /**
- * El molde de Sabrina: sus exclusivas, las de catálogo, su paleta y su estilo. La variante
- * `abierta` de las preguntas, la paleta `sabrinaAlternativa` y el estilo `sin-animacion` existen
- * en el catálogo pero este molde los lista recién cuando están diseñados: ningún molde ofrece algo
- * que no se ve bien. Su portada es la única obligatoria y va primera. `MOLDES` (en `moldes.ts`) lo
- * valida con `armarMolde` al cargarse.
+ * El molde de Sabrina: sus exclusivas, las de catálogo, su paleta y sus estilos de animación (`suave` y
+ * `sin-animacion`, que el sitio ya respeta). La variante `abierta` de las preguntas y la paleta
+ * `sabrinaAlternativa` existen en el catálogo pero este molde los lista recién cuando están diseñados:
+ * ningún molde ofrece algo que no se ve bien. Su portada es la única obligatoria y va primera. `MOLDES` (en
+ * `moldes.ts`) lo valida con `armarMolde` al cargarse.
  */
 export const MOLDE_SABRINA: Molde = {
   clave: "sabrina",
@@ -24,7 +24,7 @@ export const MOLDE_SABRINA: Molde = {
     contacto: ["formulario"],
   },
   paletas: ["sabrinaRosa"],
-  estilos: ["suave"],
+  estilos: ["suave", "sin-animacion"],
   obligatorias: ["sabrinaHero"],
   alPrincipio: ["sabrinaHero"],
   minimoDeVisibles: 4,

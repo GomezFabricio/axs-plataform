@@ -21,6 +21,12 @@ lo pone el sitio. Los tests lo hacen cumplir.
 6. **El margen de los saltos.** Cada sección tiene `id` (su ancla). Si el sitio tiene una cabecera fija, el salto
    la tapa a menos que el sitio ponga, por ejemplo, `:where(section[id]) { scroll-margin-top: 5.5rem; }`.
 7. **`transpilePackages`** con `@axs/secciones` y `@axs/cms-client` (se distribuyen como TypeScript).
+8. **El estilo de animación.** `ProveedorDeMovimiento` (`@axs/secciones/basicos`) envuelve la página con el estilo
+   del sitio (`ajustes.estiloDeAnimacion`) y pone `data-movimiento` en un contenedor que no ocupa lugar. Las secciones
+   y los componentes del sitio preguntan si algo se mueve con `useSeMueve()` y con nada más (falso con `sin-animacion`
+   o si el dispositivo pide menos movimiento); un sitio con smooth scroll no lo monta si es falso. En CSS, cada regla
+   bajo `@media (prefers-reduced-motion: reduce)` vale también bajo `[data-movimiento="sin-animacion"]`. Sin
+   proveedor, todo se mueve (estilo `suave`).
 
 `TOKENS_QUE_PONE_EL_SITIO` lista las variables de los puntos 1 y 2. El test `tokensDelSitio.test.ts` exige que
 todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sitio comprueba que define las suyas
@@ -29,7 +35,7 @@ todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sit
 ## Qué ruta importar
 
 - `@axs/secciones/acciones` y `@axs/secciones/basicos`: las rutas **livianas**, para componentes `"use client"`
-  (enlaces, formulario, `hayArchivo`; `Icono` y `Reveal`). No arrastran Zod ni el renderizador.
+  (enlaces, formulario, `hayArchivo`; `Icono`, `Reveal` y el movimiento: `ProveedorDeMovimiento`, `useSeMueve`). No arrastran Zod ni el renderizador.
 - `@axs/secciones`: la entrada completa (renderizador, registro de catálogo, paletas), solo en el servidor.
 - `@axs/secciones/paletas`: las paletas, sin React.
 - `@axs/secciones/guardias`: los detectores de los tests de cada sitio (texto escrito, color escrito, lo que llega

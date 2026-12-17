@@ -192,3 +192,17 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+  El estilo de animacion `sin-animacion` (lo elige la clienta) se comporta como quien pidio menos movimiento:
+  cada regla de arriba vale tambien bajo [data-movimiento="sin-animacion"], que pone ProveedorDeMovimiento
+  (`@axs/secciones/basicos`) en un contenedor que envuelve el sitio. Si se suma una regla bajo
+  `prefers-reduced-motion`, se suma aca su par (tests/movimiento.test.ts lo exige).
+*/
+[data-movimiento="sin-animacion"] *,
+[data-movimiento="sin-animacion"] *::before,
+[data-movimiento="sin-animacion"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

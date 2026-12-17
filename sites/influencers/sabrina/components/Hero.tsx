@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
   motion,
-  useReducedMotion,
   useScroll,
   useTransform,
   type MotionValue,
@@ -12,7 +11,7 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { EscenaHero, SeccionDeSabrinaHero } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { atributosDeAccion, hayArchivo, iconoDeAccion } from "@axs/secciones/acciones";
-import { Icono } from "@axs/secciones/basicos";
+import { Icono, useSeMueve } from "@axs/secciones/basicos";
 
 /** Un botón de la portada ya resuelto: su texto, los atributos de su enlace y el ícono que lleva. */
 interface BotonDeHero {
@@ -34,11 +33,11 @@ interface DatosDeHero {
  * Una seccion alta (una pantalla por escena); dentro, un contenedor sticky donde las
  * escenas hacen crossfade segun el progreso de scroll. Solo opacity/transform.
  *
- * Degrada: en mobile o con prefers-reduced-motion se muestra la primera escena estatica
- * a pantalla completa, sin scroll-jacking.
+ * Degrada: en mobile o si no se mueve nada (el estilo sin-animacion o un dispositivo que pidio
+ * menos movimiento) se muestra la primera escena estatica a pantalla completa, sin scroll-jacking.
  */
 export function Hero({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeSabrinaHero>) {
-  const reducido = useReducedMotion();
+  const seMueve = useSeMueve();
   const [esMobile, setEsMobile] = useState(false);
 
   useEffect(() => {
@@ -71,14 +70,14 @@ export function Hero({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeSabrina
   };
 
   // Mobile: carrusel swipeable (gesto del usuario, sin secuestrar el scroll vertical).
-  // Desktop + reduced-motion: hero estatico (sin scroll-jacking). Desktop normal: crossfade.
+  // Desktop sin movimiento: hero estatico (sin scroll-jacking). Desktop normal: crossfade.
   if (sinFotos) {
     return <HeroEstatico hero={hero} sinFigura />;
   }
   if (esMobile) {
     return <HeroMobileCarrusel hero={hero} />;
   }
-  if (reducido) {
+  if (!seMueve) {
     return <HeroEstatico hero={hero} />;
   }
   return <HeroCrossfade hero={hero} />;
@@ -87,12 +86,12 @@ export function Hero({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeSabrina
 /**
  * Hero mobile (composicion editorial): figura a sangre completa como fondo y el texto
  * superpuesto abajo, sobre un velo suave que garantiza legibilidad. Carrusel por estado
- * (transform), navegable solo con flechitas + puntitos, sin swipe. Respeta
- * prefers-reduced-motion (cambio de escena instantaneo).
+ * (transform), navegable solo con flechitas + puntitos, sin swipe. Si no se mueve nada, el
+ * cambio de escena es instantaneo.
  */
 function HeroMobileCarrusel({ hero }: { hero: DatosDeHero }) {
   const [activo, setActivo] = useState(0);
-  const reducido = useReducedMotion();
+  const seMueve = useSeMueve();
   const total = hero.escenas.length;
 
   function irA(i: number) {
@@ -118,7 +117,7 @@ function HeroMobileCarrusel({ hero }: { hero: DatosDeHero }) {
               display: "flex",
               height: "100%",
               transform: `translateX(-${activo * 100}%)`,
-              transition: reducido ? "none" : "transform .5s var(--ease-suave)",
+              transition: seMueve ? "transform .5s var(--ease-suave)" : "none",
             }}
           >
             {hero.escenas.map((escena, i) => (
