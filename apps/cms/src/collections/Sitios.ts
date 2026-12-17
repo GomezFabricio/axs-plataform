@@ -14,6 +14,7 @@ import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
+import { direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
 import {
   archivosDeLaClientaDelSitio,
   rechazarDatosMalFormados,
@@ -155,6 +156,9 @@ export const Sitios: CollectionConfig = {
     hidden: ocultarSinPermiso("sitio.ver"),
     // Solo presentación (DP14 del panel): el acceso lo deciden las reglas de `access`.
     baseFilter: filtroDelEspacio("clienta"),
+    // El botón «Vista previa»: abre el borrador en el sitio con un token propio de vida corta (sección 10 del
+    // diseño). Nunca usa el token de sesión que Payload le pasa.
+    preview: (doc, { req }) => direccionDeLaVistaPrevia(doc, req),
   },
   // Borrador, versiones y publicación. Sin guardado automático: la clienta guarda cuando quiere.
   // Las versiones por documento son las que trae Payload (100).

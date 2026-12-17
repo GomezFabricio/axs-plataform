@@ -8,6 +8,8 @@ export interface CampoEncontrado {
   ruta: string;
   campo: Field;
   valor: unknown;
+  /** El objeto donde está el campo (la fila, el grupo o el documento): lo que ven sus condiciones de visibilidad. */
+  hermanos: Record<string, unknown>;
 }
 
 function esRegistro(valor: unknown): valor is Record<string, unknown> {
@@ -34,6 +36,8 @@ export function bloquesDelCampo(campo: Extract<Field, { type: "blocks" }>, bloqu
 interface Opciones {
   /** También da los campos que solo contienen a otros (grupos, listas y secciones), con su valor, antes de entrar a ellos. */
   contenedores: boolean;
+  /** También da los campos con valor que no llegó (`undefined`), con ese valor: sirve para ver qué falta. */
+  ausentes: boolean;
 }
 
 function recorrer(
@@ -67,13 +71,13 @@ function recorrer(
           break;
         }
         const hijo = datos[campo.name];
-        if (opciones.contenedores && hijo !== undefined) salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: hijo });
+        if (opciones.contenedores && hijo !== undefined) salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: hijo, hermanos: datos });
         if (esRegistro(hijo)) recorrer(campo.fields, bloques, hijo, `${prefijo}${campo.name}.`, salida, opciones);
         break;
       }
       case "array": {
         const filas = datos[campo.name];
-        if (opciones.contenedores && filas !== undefined) salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: filas });
+        if (opciones.contenedores && (filas !== undefined || opciones.ausentes)) salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: filas, hermanos: datos });
         if (!Array.isArray(filas)) break;
         filas.forEach((fila, indice) => {
           if (esRegistro(fila)) recorrer(campo.fields, bloques, fila, `${prefijo}${campo.name}.${indice}.`, salida, opciones);
@@ -82,7 +86,7 @@ function recorrer(
       }
       case "blocks": {
         const filas = datos[campo.name];
-        if (opciones.contenedores && filas !== undefined) salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: filas });
+        if (opciones.contenedores && (filas !== undefined || opciones.ausentes)) salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: filas, hermanos: datos });
         if (!Array.isArray(filas)) break;
         const posibles = bloquesDelCampo(campo, bloques);
         filas.forEach((fila, indice) => {
@@ -93,8 +97,8 @@ function recorrer(
         break;
       }
       default:
-        if ("name" in campo && campo.name && datos[campo.name] !== undefined) {
-          salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: datos[campo.name] });
+        if ("name" in campo && campo.name && (opciones.ausentes || datos[campo.name] !== undefined)) {
+          salida.push({ ruta: `${prefijo}${campo.name}`, campo, valor: datos[campo.name], hermanos: datos });
         }
         break;
     }
@@ -105,7 +109,8 @@ function recorrer(
  * Cada campo con valor de un documento, dentro de grupos, listas y secciones (los bloques de
  * `blockReferences` se buscan en `bloques`). Por defecto, sin los campos que solo contienen a otros;
  * con `contenedores: true` también esos, con su valor tal como llegó (sirve para ver si un grupo no es un
- * objeto o una fila no es un registro: no se entra a lo que no tiene esa forma). Una sección de un tipo
+ * objeto o una fila no es un registro: no se entra a lo que no tiene esa forma). Con `ausentes: true` también
+ * los campos sueltos que no llegaron (valor `undefined`) dentro de lo que sí llegó. Una sección de un tipo
  * que la configuración no conoce se salta: la regla 1 la rechaza aparte. No usa Payload más que sus tipos.
  */
 export function recorrerCampos(
@@ -115,6 +120,6 @@ export function recorrerCampos(
   opciones: Partial<Opciones> = {},
 ): CampoEncontrado[] {
   const salida: CampoEncontrado[] = [];
-  if (esRegistro(datos)) recorrer(campos, bloques, datos, "", salida, { contenedores: opciones.contenedores ?? false });
+  if (esRegistro(datos)) recorrer(campos, bloques, datos, "", salida, { contenedores: opciones.contenedores ?? false, ausentes: opciones.ausentes ?? false });
   return salida;
 }

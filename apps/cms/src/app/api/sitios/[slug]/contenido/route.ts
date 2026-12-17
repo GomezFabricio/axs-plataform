@@ -3,7 +3,9 @@ import configPromise from "@payload-config";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { consultarRateLimit } from "@/lib/rateLimit";
+import { CABECERA_DE_VISTA_PREVIA } from "@axs/cms-client";
 import { leerContenidoPublicado } from "@/secciones/contrato/contenidoPublicado";
+import { leerContenidoDeVistaPrevia } from "@/secciones/vistaPrevia/leerBorrador";
 
 /**
  * GET /api/sitios/<slug>/contenido
@@ -13,10 +15,20 @@ import { leerContenidoPublicado } from "@/secciones/contrato/contenidoPublicado"
  * sitio que nunca se publicó responde 404. Es una ruta fija en `sitios/[slug]/contenido`: no choca con
  * `/api/sitios/sabrina` (otra profundidad) ni con la API de Payload (`(payload)/api/[...slug]`), a la
  * que le gana por tener un segmento propio.
+ *
+ * Con la cabecera `X-Vista-Previa` (un token firmado por el CMS, `secciones/vistaPrevia/token.ts`) sirve en cambio
+ * el último borrador, sin las secciones ocultas, con los avisos de lo que impediría publicarlo. Cualquier falla del
+ * token (firma, vencimiento, otro sitio, una persona que ya no puede ver el sitio o que tiene que elegir su
+ * contraseña nueva) es un 401 con el mismo cuerpo, sin decir cuál: nunca se cae a lo publicado.
  */
 type Parametros = { params: Promise<{ slug: string }> };
 
 const NO_ENCONTRADO = { error: "Sitio no encontrado" };
+
+const VISTA_PREVIA_NO_VALIDA = { error: "Vista previa no válida" };
+
+/** Una vista previa es de una persona y de un momento: ningún intermediario la guarda ni la comparte. */
+const SIN_CACHE = { "Cache-Control": "private, no-store" };
 
 /** El largo máximo de un slug que se busca: uno más largo no es el de ningún cliente y no vale una consulta. */
 const LARGO_MAXIMO_DEL_SLUG = 200;
@@ -61,6 +73,20 @@ export async function GET(req: NextRequest, { params }: Parametros): Promise<Nex
     const { slug } = await params;
     if (!tieneFormaDeSlug(slug)) return NextResponse.json(NO_ENCONTRADO, { status: 404, headers: rateLimitHeaders });
     const payload = await getPayload({ config: configPromise });
+
+    // La cabecera presente, aunque vacía, es un pedido de vista previa: nunca se lo responde con lo publicado.
+    const token = req.headers.get(CABECERA_DE_VISTA_PREVIA);
+    if (token !== null) {
+      const vista = await leerContenidoDeVistaPrevia(payload, slug, token, new Date());
+      if (vista.estado === "noValida") return NextResponse.json(VISTA_PREVIA_NO_VALIDA, { status: 401, headers: { ...rateLimitHeaders, ...SIN_CACHE } });
+      if (vista.estado === "incompleto") {
+        return NextResponse.json(
+          { error: "El borrador todavía no se puede mostrar", avisos: vista.avisos },
+          { status: 422, headers: { ...rateLimitHeaders, ...SIN_CACHE } },
+        );
+      }
+      return NextResponse.json(vista.contenido, { headers: { ...rateLimitHeaders, ...SIN_CACHE } });
+    }
 
     const lectura = await leerContenidoPublicado(payload, slug);
     if (lectura.estado === "noEncontrado") return NextResponse.json(NO_ENCONTRADO, { status: 404, headers: rateLimitHeaders });
