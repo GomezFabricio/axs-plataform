@@ -51,7 +51,14 @@ describe("tabla de permisos de un perfil", () => {
     expect(fotos?.celdas.crear?.clave).toBe("fotos.subir");
     expect(fotos?.celdas.ver?.clave).toBe("fotos.ver");
     expect(personas?.celdas.asignar?.clave).toBe("personas.asignarPerfiles");
-    expect(COLUMNAS.map((columna) => columna.etiqueta)).toEqual(["Ver", "Crear", "Editar", "Borrar", "Asignar"]);
+    expect(COLUMNAS.map((columna) => columna.etiqueta)).toEqual(["Ver", "Crear", "Editar", "Publicar", "Borrar", "Asignar"]);
+  });
+
+  it("publicar el sitio tiene su columna y aparece en la fila del contenido del sitio, y solo en esa", () => {
+    const filas = tablaDePermisos("clienta");
+    const sitio = filas.find((fila) => fila.modulo === "sitio");
+    expect(sitio?.celdas.publicar?.clave).toBe("sitio.publicar");
+    expect(filas.filter((fila) => fila.celdas.publicar).map((fila) => fila.modulo)).toEqual(["sitio"]);
   });
 
   it("marcar subir fotos marca ver fotos y ver clientas", () => {

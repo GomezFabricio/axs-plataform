@@ -11,6 +11,8 @@ import * as migration_20261215_023734_panel_personas from './20261215_023734_pan
 import * as migration_20261215_025047_parametros from './20261215_025047_parametros';
 import * as migration_20261215_232731_titular_en_lugar_de_duena from './20261215_232731_titular_en_lugar_de_duena';
 import * as migration_20261217_043748_sitios from './20261217_043748_sitios';
+import * as migration_20261217_060606_permiso_sitio_publicar from './20261217_060606_permiso_sitio_publicar';
+import * as migration_20261217_060621_datos_sitio_publicar from './20261217_060621_datos_sitio_publicar';
 
 export const migrations = [
   {
@@ -76,6 +78,16 @@ export const migrations = [
   {
     up: migration_20261217_043748_sitios.up,
     down: migration_20261217_043748_sitios.down,
-    name: '20261217_043748_sitios'
+    name: '20261217_043748_sitios',
+  },
+  {
+    up: migration_20261217_060606_permiso_sitio_publicar.up,
+    down: migration_20261217_060606_permiso_sitio_publicar.down,
+    name: '20261217_060606_permiso_sitio_publicar',
+  },
+  {
+    up: migration_20261217_060621_datos_sitio_publicar.up,
+    down: migration_20261217_060621_datos_sitio_publicar.down,
+    name: '20261217_060621_datos_sitio_publicar',
   },
 ];

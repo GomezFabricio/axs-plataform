@@ -7,13 +7,13 @@ import {
   type TipoDeSeccion,
 } from "@axs/cms-client";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
-import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
+import { ocultarSinPermiso, regla, reglaConPermisoExtra, reglaDeCampo } from "../permisos/acceso";
 import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 import { puede } from "../permisos/motor";
 import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
-import { anotarEfecto } from "../secciones/publicacion";
+import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
 import {
   archivosDeLaClientaDelSitio,
   rechazarDatosMalFormados,
@@ -33,7 +33,10 @@ import {
  *   regla propia, Payload deja leerlas a cualquiera con sesión.
  * - Crear y borrar un sitio, y fijar o cambiar su `molde` o su `clienta`, es trabajo de Axs
  *   (permisos de plataforma, que piden alcance `todas`).
- * - Hasta la tarea 8, publicar lo permite `sitio.editar`, como hoy en el global.
+ * - Publicar pide además `sitio.publicar`, en los tres caminos (sección 9 del diseño): la regla de acceso lo
+ *   pide cuando el guardado trae `_status: "published"` (guardar como publicado y restaurar una versión
+ *   publicada) y `exigirPermisoDePublicar` lo pide en todos, también en el `PATCH` sin `draft=true`, que la
+ *   regla no distingue de un borrador. Bajar el sitio pide `clientas.editar` y solo se hace pidiéndolo.
  */
 
 const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina" };
@@ -162,8 +165,11 @@ export const Sitios: CollectionConfig = {
     // pasar a cualquiera con sesión y una persona de otro cliente leería los borradores.
     readVersions: regla("sitio.ver", { campoClienta: "version.clienta" }),
     create: regla("clientas.crear"),
-    // La tarea 8 le suma `sitio.publicar`.
-    update: regla("sitio.editar", { campoClienta: "clienta" }),
+    // Guardar como publicado y restaurar una versión publicada (Payload le pasa a `update` el estado que escribe,
+    // `restoreVersion.js:63-83`) piden además `sitio.publicar`; el `PATCH` sin `draft=true` lo frena el hook.
+    update: reglaConPermisoExtra("sitio.editar", "sitio.publicar", ({ data }) => data?.["_status"] === "published", {
+      campoClienta: "clienta",
+    }),
     delete: regla("clientas.borrar"),
   },
   hooks: {
@@ -172,15 +178,24 @@ export const Sitios: CollectionConfig = {
     //
     // Después, la forma de lo que llegó (`rechazarDatosMalFormados`): Payload se cae con un 500 en los hooks de
     // sus campos si un grupo es `null`, y esos corren antes que `beforeChange`.
-    beforeOperation: [anotarEfecto, rechazarDatosMalFormados],
-    // Primero quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
+    beforeOperation: [anotarEfecto, exigirPermisoDePublicar, rechazarDatosMalFormados],
+    // Primero, lo que bajaría el sitio sin que nadie lo pida (`rechazarDespublicarSinPedirlo`): una función pura
+    // sobre el efecto anotado, que corre después del acceso.
+    //
+    // Después, quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
     // vale para todos y también en un borrador). Al revés, quien no puede cambiar el cliente recibiría
     // el error de sus archivos (que ya no son de ese cliente) en lugar del 403, y un cambio de cliente
     // en un borrador, el error de los archivos en lugar del suyo.
     //
     // `reglasDePublicacion` va justo después de las que protegen el dato: es una función pura y el hook de
     // archivos lee la base. Solo corre cuando la operación publica.
-    beforeChange: [soloAxsCambiaMoldeYClienta, reglasDeCadaGuardado, reglasDePublicacion, archivosDeLaClientaDelSitio],
+    beforeChange: [
+      rechazarDespublicarSinPedirlo,
+      soloAxsCambiaMoldeYClienta,
+      reglasDeCadaGuardado,
+      reglasDePublicacion,
+      archivosDeLaClientaDelSitio,
+    ],
   },
   fields: CAMPOS,
 };

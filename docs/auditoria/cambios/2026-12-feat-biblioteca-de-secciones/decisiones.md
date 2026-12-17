@@ -980,3 +980,80 @@ No reescribe D67: la corrige y la completa.
 
 **Por qué:** cada punto sale de la revisión de la tarea 6, que midió estos casos contra la regla global «un dato
 mal formado de una persona da un 400, nunca un 500». Decidido por quien implementa; a revisar por Fabricio.
+
+## D70: Lo que la tarea 8 resolvió al publicar y despublicar con `sitio.publicar` (2026-12-17)
+
+- **DP8, DP9, DP11 y DP18 se ejecutaron como estaban, salvo donde se dice.** `sitio.publicar` es un permiso normal
+  de nivel cliente, requiere `sitio.editar`, y el catálogo pasa a 27 claves (18 de nivel cliente, 9 de
+  plataforma). Publicar se frena en dos barreras con su test cada una: la regla de acceso `update`
+  (`reglaConPermisoExtra("sitio.editar", "sitio.publicar", ...)`), que pide el permiso cuando el guardado trae
+  `_status: "published"` (guardar como publicado y restaurar una versión publicada), y el hook
+  `exigirPermisoDePublicar` (`beforeOperation`, segundo después de `anotarEfecto`), que lo pide en todos los
+  caminos, también en el `PATCH` sin `draft=true` y al crear un sitio ya publicado, y corre con `overrideAccess: true`.
+  Los tres caminos tienen su test con cada barrera por separado (el hook se quita con `sinElHookDeOperacion`).
+- **Decidido por Axs el 2026-12-17, a confirmar por Fabricio: despublicar solo se hace pidiéndolo, para toda
+  persona.** Ninguna operación baja el sitio sin que se lo haya pedido, ni siquiera la de Axs o la del actor de
+  sistema. Pedirlo es guardar sin el modo borrador con `_status: "draft"` (lo que manda el botón de despublicar del
+  panel); eso, además, pide `clientas.editar` (D43: solo Axs). Se rechaza con un 400 (`ReglaIncumplida`) y el mensaje
+  `Esta operación dejaría el sitio sin publicar y no se pidió bajarlo. Para guardar sin publicar, guardá un borrador;
+  para volver a una versión, restaurala como borrador.` lo que bajaría el sitio sin decirlo: un `PATCH` sin `draft` y sin
+  `_status` sobre un sitio con un borrador más nuevo que lo publicado (Payload completa el estado con el de la última
+  versión, `updateByID.js:123`, y hoy la Titular recibía un 200 y el sitio quedaba caído), y restaurar sin el modo
+  borrador una versión que es un borrador (el botón de restaurar del panel manda `?draft=false` para esas versiones).
+  Restaurar nunca cuenta como pedirlo. Cambian de resultado los tests `(b)`, `(d)` y `(f)` de `efecto-de-publicar.test.ts`
+  (antes pinaban el 200 y `publicadoDe` en `null`) y el de despublicar con la API local; el Dueño de Axs sigue
+  despublicando con `PATCH` y `_status: "draft"`. Lo que el plan pedía para restaurar un borrador sin `clientas.editar`
+  (`PermisoDenegado` por ese permiso) ya no corresponde: ahora lo rechaza este mensaje, para todos. La sección 9 del
+  diseño (despublicar solo es de Axs) sigue valiendo; lo nuevo es que despublicar es siempre explícito.
+- **El rechazo de lo implícito va en `beforeChange` (`rechazarDespublicarSinPedirlo`, primero de la lista), no en
+  `beforeOperation`.** Antes del acceso, una persona de otro cliente con `sitio.editar` vería, por la diferencia entre este
+  400 y el 403 de siempre, si el sitio ajeno tiene un borrador más nuevo que lo publicado. Después del acceso solo lo ve
+  quien puede tocar ese sitio. `exigirPermisoDePublicar` no juzga lo implícito (no pide `clientas.editar` por algo que
+  nadie pidió): así la Titular lee qué le falta en lugar de un permiso que ni tendría que pedir. El efecto sigue
+  siendo `despublica`; qué se pidió lo anota `anotarEfecto` en `req.context` (clave `bajaPedida`, que la operación siguiente
+  pisa) con `pideBajarElSitio`.
+- **El actor de sistema no tiene una excepción propia en `exigirPermisoDePublicar`.** El motor lo resuelve, por
+  referencia, como una persona de Axs con todos los permisos (como en `soloAxsCambiaMoldeYClienta`, D63), y `exigir` lo deja
+  pasar: una excepción escrita acá no cambiaría ningún resultado y ningún test podría distinguirla. El test
+  `el sistema publica sin permiso` es el que la ata. Sin efecto anotado el hook se comporta como en una publicación (falla
+  cerrado), y un test lo llama directo.
+- **`reglaConPermisoExtra(base, extra, cuando, opciones)` vive en `permisos/acceso.ts`.** Si alguna da `false`, `false`; si
+  las dos dan un filtro, los dos unidos con `and`; si una pasa sin restricción, queda la otra. Las dos reciben las mismas
+  opciones, así que el filtro por cliente de la regla extra repite el de la base: quitárselo a la extra no cambia ningún
+  resultado (queda el de la base), por eso ningún test distingue esa mutación; lo que sí ata la combinación es el test
+  unitario de la forma `{ and: [...] }`.
+- **Los permisos se reparten con dos migraciones.** `20261217_060606_permiso_sitio_publicar` agrega el valor
+  `sitio.publicar` al tipo enumerado de los permisos de un perfil (generada por el CLI contra una base `axs_verif_*`; a
+  mano, `import type` y que `down()` borra antes las filas que guardan la clave, como `parametros`: sin eso, rearmar el
+  tipo sin el valor falla). `20261217_060621_datos_sitio_publicar` (SQL a mano) inserta la fila en cada perfil con
+  `sitio.editar` que no la tiene y renumera las filas de esos perfiles en el orden alfabético (`COLLATE "C"`) con que las deja
+  el hook de perfiles; aplicarla dos veces no repite nada. Los perfiles dueños no guardan permisos: la Titular lo tiene por
+  su clave. Probadas aplicando, revirtiendo y volviendo a aplicar (`migracion-sitio-publicar.test.ts`) y sobre una base
+  `axs_verif_*` con `payload migrate` y `payload migrate:down`.
+- **Dos tests de otros cambios cambiaron por la migración nueva, no por una regla nueva.** `migracion-de-perfiles.test.ts`
+  compara los perfiles iniciales al terminar su tramo, que termina antes de la migración de datos de esta tarea:
+  descuenta `sitio.publicar` de lo esperado de la Editora (`PERFILES_INICIALES_ESPERADOS` ya la cuenta con 12 permisos,
+  porque así queda después de todas las migraciones y de `adoptarPermisos`). `migracion-del-panel.test.ts` revierte
+  `parametros` solo, y esa migración rearma el tipo sin los valores de después: ahora revierte antes las dos nuevas y las
+  vuelve a aplicar, como haría una reversión de verdad.
+- **La tabla de casillas de un perfil tiene la columna «Publicar»** (entre «Editar» y «Borrar»), solo en la fila del
+  contenido del sitio. Sin su entrada en `COLUMNA_DE_LA_ACCION` la acción no aparecería: lo ata el test de la tabla.
+- **Restaurar publicando lo hace Axs en los tests.** Quien edita su propio sitio no puede restaurar y publicar de una vez
+  (D68: sin `clientas.editar` el acceso de campo descarta `clienta` y `molde` y la versión no pasa el obligatorio). El test
+  de «con sitio.publicar se publica por los tres caminos» usa para el tercero una persona de Axs con `sitio.publicar` y
+  `clientas.editar`.
+- **Pendientes de la revisión de la tarea 7, arreglados en los tests que se tocaron:** las pruebas de «valen para todos»
+  de `reglas-de-publicacion.test.ts` ahora comprueban la ruta y el mensaje del `ValidationError`, no solo su clase; y
+  el test de «sin efecto calculable no hereda» usa `peticionDeSistema()` (una petición cuyo `user` es el actor de sistema)
+  en lugar de pasar `user: ACTOR_DE_SISTEMA` junto con una petición compartida de otra persona. `versionesDe` y
+  `restaurar` pasan a `tests/soporte/guardadoDeSitios.ts` porque los usan dos archivos.
+- **Una sombra que queda y se informa:** el 403 de `exigirPermisoDePublicar` corre antes del acceso y su mensaje depende
+  de lo que haría la operación sobre el sitio (`sitio.publicar` o `clientas.editar`), así que una persona de otro cliente
+  con `sitio.editar` podría distinguir, por el mensaje, si un sitio ajeno está publicado cuando intenta bajarlo por id. No
+  llega contenido de ningún tipo. Cerrarlo pide que el permiso se decida después del acceso, o un mensaje único.
+- **Hallazgo ajeno a la tarea:** volver a aplicar todas las migraciones después de `payload migrate:down` (toda la tanda)
+  falla en `enum_sitio_sabrina_pilares_pilares_variante already exists`: el `down()` de `20260624_000000_baseline` no
+  suelta ese tipo. No lo toca esta tarea ni nada de este cambio.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó, o lo que decidió Axs el
+2026-12-17 para cerrar el hueco de despublicar sin pedirlo. A confirmar por Fabricio.

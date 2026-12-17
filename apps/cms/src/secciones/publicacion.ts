@@ -1,6 +1,7 @@
-import type { CollectionBeforeOperationHook, PayloadRequest } from "payload";
+import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook, PayloadRequest } from "payload";
 import { esActorDeSistema } from "../permisos/actorDeSistema";
-import { PermisoDenegado } from "../permisos/errores";
+import { exigir } from "../permisos/acceso";
+import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 
 /**
  * Qué hace una operación sobre lo que ve el público (DP8 y DP10 del plan). Una operación sobre `sitios`
@@ -21,6 +22,14 @@ type EstadoDeSitio = "draft" | "published" | undefined;
 export const MENSAJE_DE_A_UNO = "Los sitios se editan de a uno.";
 
 /**
+ * Despublicar solo se hace pidiéndolo. Una operación que dejaría el sitio sin publicar sin que nadie lo haya
+ * pedido (guardar sin el modo borrador y sin estado cuando hay un borrador más nuevo, o restaurar sin el modo
+ * borrador una versión que es un borrador) se rechaza para toda persona, Axs y el sistema incluidos.
+ */
+export const MENSAJE_DESPUBLICAR_SIN_PEDIRLO =
+  "Esta operación dejaría el sitio sin publicar y no se pidió bajarlo. Para guardar sin publicar, guardá un borrador; para volver a una versión, restaurala como borrador.";
+
+/**
  * Dónde se anota el efecto: en `req.context`, bajo una clave de texto. Un `WeakMap` por `req` (lo que pedía
  * el plan) no sirve: `restoreVersion` pasa a los hooks de `beforeChange` una petición derivada
  * (`isolateObjectProperty`, un `Proxy` que es otro objeto), y `createLocalReq` reemplaza `req.context` por
@@ -31,16 +40,38 @@ export const MENSAJE_DE_A_UNO = "Los sitios se editan de a uno.";
  * `context`, y `anotarEfecto` lo pisa en cada `create`, `update` y `restoreVersion`.
  */
 const CLAVE_DEL_EFECTO = "efectoSobreLoPublicado";
+const CLAVE_DE_LA_BAJA_PEDIDA = "bajaPedida";
 
-type ContextoConEfecto = Record<string, EfectoSobreLoPublicado | undefined>;
+type ContextoConEfecto = Record<string, EfectoSobreLoPublicado | boolean | undefined>;
+
+function contextoDe(req: PayloadRequest): ContextoConEfecto | undefined {
+  return req.context as unknown as ContextoConEfecto | undefined;
+}
 
 /** El efecto anotado para la operación en curso, o `undefined` si ninguna lo anotó. */
 export function efectoDeLaOperacion(req: PayloadRequest): EfectoSobreLoPublicado | undefined {
-  return (req.context as unknown as ContextoConEfecto | undefined)?.[CLAVE_DEL_EFECTO];
+  return contextoDe(req)?.[CLAVE_DEL_EFECTO] as EfectoSobreLoPublicado | undefined;
 }
 
-function anotar(req: PayloadRequest, efecto: EfectoSobreLoPublicado | undefined): void {
-  (req.context as unknown as ContextoConEfecto)[CLAVE_DEL_EFECTO] = efecto;
+/** Si la operación en curso pidió bajar el sitio (ver `pideBajarElSitio`). */
+export function laBajaFuePedida(req: PayloadRequest): boolean {
+  return contextoDe(req)?.[CLAVE_DE_LA_BAJA_PEDIDA] === true;
+}
+
+function anotar(req: PayloadRequest, efecto: EfectoSobreLoPublicado | undefined, bajaPedida = false): void {
+  const contexto = contextoDe(req) as ContextoConEfecto;
+  contexto[CLAVE_DEL_EFECTO] = efecto;
+  contexto[CLAVE_DE_LA_BAJA_PEDIDA] = bajaPedida;
+}
+
+/**
+ * Quien pide bajar el sitio lo dice con el estado: guardar sin el modo borrador con `_status: "draft"`. Es lo
+ * único que cuenta como pedirlo (también lo manda el botón de despublicar del panel): restaurar una versión que
+ * es un borrador, o guardar sin decir el estado cuando hay un borrador más nuevo, bajan el sitio sin que nadie
+ * lo haya dicho.
+ */
+export function pideBajarElSitio(operacion: "create" | "update" | "restoreVersion", estadoPedido: EstadoDeSitio): boolean {
+  return operacion === "update" && estadoPedido === "draft";
 }
 
 /**
@@ -143,6 +174,7 @@ export const anotarEfecto: CollectionBeforeOperationHook = async ({ args, operat
     anotar(
       req,
       calcularEfecto({ operacion: "update", draft: Boolean(draft), estadoPedido, estadoDeLaUltimaVersion, estadoPublicado: estadoDe(fila?.["_status"]) }),
+      pideBajarElSitio("update", estadoPedido),
     );
     return args;
   }
@@ -164,4 +196,42 @@ export const anotarEfecto: CollectionBeforeOperationHook = async ({ args, operat
     }),
   );
   return args;
+};
+
+/**
+ * Quién puede lo que la operación hace sobre lo publicado (DP9 del plan): publicar pide `sitio.publicar`, en los
+ * tres caminos (guardar como publicado, guardar sin el modo borrador, restaurar una versión publicada) y también
+ * al crear un sitio ya publicado; bajar el sitio, que solo Axs puede, pide `clientas.editar`. Corre también con
+ * `overrideAccess: true` y es la barrera de los caminos que la regla de acceso no distingue de un borrador: un
+ * `PATCH` sin `draft=true`. El actor de sistema no necesita una excepción propia: el motor lo resuelve, por
+ * referencia, como una persona de Axs con todos los permisos, y `exigir` lo deja pasar. Sin efecto anotado se
+ * trata como una publicación (falla cerrada).
+ *
+ * Lo que bajaría el sitio sin pedirlo no se juzga acá: lo rechaza `rechazarDespublicarSinPedirlo`, después del
+ * acceso, para que lo vea solo quien puede tocar ese sitio y para que quien edita su propio sitio sin poder
+ * bajarlo lea qué le falta en lugar de un permiso que ni tendría que pedir.
+ */
+export const exigirPermisoDePublicar: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+  if (operation !== "create" && operation !== "update" && operation !== "restoreVersion") return args;
+  const efecto = efectoDeLaOperacion(req);
+  if (efecto === "ninguno") return args;
+  if (efecto === "despublica") {
+    if (laBajaFuePedida(req)) await exigir(req, "clientas.editar");
+    return args;
+  }
+  await exigir(req, "sitio.publicar");
+  return args;
+};
+
+/**
+ * Rechaza, para toda persona y también para el actor de sistema, una operación que bajaría el sitio sin que se
+ * lo haya pedido (`MENSAJE_DESPUBLICAR_SIN_PEDIRLO`). Va en `beforeChange`, después del acceso: antes de él, una
+ * persona de otro cliente sabría, por la diferencia entre este rechazo y un 403, si el sitio de otro tiene un
+ * borrador más nuevo que lo publicado.
+ */
+export const rechazarDespublicarSinPedirlo: CollectionBeforeChangeHook = ({ data, req }) => {
+  if (efectoDeLaOperacion(req) === "despublica" && !laBajaFuePedida(req)) {
+    throw new ReglaIncumplida(MENSAJE_DESPUBLICAR_SIN_PEDIRLO);
+  }
+  return data;
 };

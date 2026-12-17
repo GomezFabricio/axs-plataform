@@ -826,6 +826,7 @@ export interface Perfil {
         | 'videos.borrar'
         | 'sitio.ver'
         | 'sitio.editar'
+        | 'sitio.publicar'
         | 'registro.ver'
         | 'parametros.ver'
         | 'parametros.editar'

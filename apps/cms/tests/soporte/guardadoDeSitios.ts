@@ -14,6 +14,25 @@ import { pedir } from "./http";
 export type Seccion = Record<string, unknown>;
 export type ErrorDeCampo = { message: string; path: string; label?: string };
 
+/** Las versiones de un sitio, de la más vieja a la más nueva. */
+export async function versionesDe(sitio: Pick<Sitio, "id">) {
+  const payload = await obtenerPayloadDeTest();
+  const { docs } = await payload.findVersions({
+    collection: "sitios",
+    where: { parent: { equals: sitio.id } },
+    sort: "createdAt",
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  });
+  return docs;
+}
+
+/** Restaura una versión por REST, como esa persona, con o sin el modo borrador. */
+export function restaurar(persona: UsuarioDeTest, version: { id: number | string }, comoBorrador = false) {
+  return pedir("POST", `/api/sitios/versions/${version.id}${comoBorrador ? "?draft=true" : ""}`, { como: persona });
+}
+
 /** Un cliente con su sitio publicado y su Titular. */
 export async function clienteConSitio(): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
   const clienta = await crearClienta();

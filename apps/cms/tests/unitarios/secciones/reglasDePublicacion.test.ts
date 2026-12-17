@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { armarMolde, MOLDES } from "@axs/cms-client";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
-import { calcularEfecto } from "@/secciones/publicacion";
+import { calcularEfecto, pideBajarElSitio } from "@/secciones/publicacion";
 import {
   incumplimientosDePublicacion,
   LISTAS_CON_MINIMO,
@@ -60,6 +60,21 @@ describe("calcularEfecto", () => {
 
   it.each(casos)("%s", (_nombre, cambios, esperado) => {
     expect(calcularEfecto({ ...base, ...cambios })).toBe(esperado);
+  });
+});
+
+describe("pideBajarElSitio", () => {
+  it("solo guardar diciendo el estado en borrador lo pide", () => {
+    expect(pideBajarElSitio("update", "draft")).toBe(true);
+  });
+
+  it.each([
+    ["guardar sin decir el estado: Payload lo completa con el de la última versión", pideBajarElSitio("update", undefined)],
+    ["guardar como publicado", pideBajarElSitio("update", "published")],
+    ["restaurar una versión que es un borrador", pideBajarElSitio("restoreVersion", "draft")],
+    ["crear", pideBajarElSitio("create", "draft")],
+  ])("%s no lo pide", (_nombre, pide) => {
+    expect(pide).toBe(false);
   });
 });
 

@@ -11,8 +11,10 @@ import {
   crearClienta,
   crearPerfil,
   crearPersona,
+  crearSitio,
   imagenDePrueba,
   obtenerPayloadDeTest,
+  publicadoDe,
   subirMedio,
   subirVideo,
   videoDePrueba,
@@ -203,6 +205,17 @@ const CASOS_DEL_SITIO: Partial<Record<ClavePermiso, CasoDePermiso>> = {
       const payload = await obtenerPayloadDeTest();
       const sitio = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
       return resultadoDe("POST /api/globals/sitio-sabrina", respuesta.status, 200, sitio.config.nombre === nombre);
+    },
+  },
+  "sitio.publicar": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const sitio = await crearSitio(clienta);
+      // El nombre del sitio admite hasta 30 caracteres.
+      const nombre = `Sitio ${Math.random().toString(36).slice(2, 12)}`;
+      // Un `PATCH` sin modo borrador escribe lo que ve el público: solo lo distingue de un borrador el hook.
+      const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}`, { como: persona, json: { nombre } });
+      return resultadoDe(`PATCH /api/sitios/${sitio.id}`, respuesta.status, 200, (await publicadoDe(sitio))?.nombre === nombre);
     },
   },
 };

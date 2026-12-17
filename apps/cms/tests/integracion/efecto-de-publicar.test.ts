@@ -2,7 +2,8 @@ import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
-import { PermisoDenegado } from "@/permisos/errores";
+import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
+import { MENSAJE_DESPUBLICAR_SIN_PEDIRLO } from "@/secciones/publicacion";
 import { reglasDePublicacion } from "@/secciones/reglas/hooks";
 import {
   contenidoMinimoDeSitio,
@@ -11,10 +12,9 @@ import {
   crearDuena,
   crearSitio,
   obtenerPayloadDeTest,
-  peticionDe,
+  peticionDeSistema,
   publicadoDe,
   ultimaVersionDe,
-  type UsuarioDeTest,
 } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 import {
@@ -24,7 +24,9 @@ import {
   estadoDe,
   guardarBorrador,
   publicar,
+  restaurar,
   seccionesDe,
+  versionesDe,
 } from "../soporte/guardadoDeSitios";
 import { sinElHook } from "../soporte/sinElHook";
 
@@ -32,6 +34,11 @@ import { sinElHook } from "../soporte/sinElHook";
  * Qué hace cada operación sobre lo publicado (DP8 y DP10 del plan), confirmado contra Payload 3.93.0 por
  * REST y por la API local: `anotarEfecto` anota `publica`, `despublica` o `ninguno`, y cada test lo lee y
  * además comprueba lo que quedó publicado. Cada test crea su propio sitio.
+ *
+ * Despublicar solo se hace pidiéndolo (decidido por Axs el 2026-12-17, a confirmar por Fabricio): guardar con
+ * el estado `draft` sin el modo borrador. Si la operación bajaría el sitio sin que nadie lo haya pedido
+ * (guardar sin estado cuando hay un borrador más nuevo, o restaurar sin el modo borrador una versión que es un
+ * borrador), se rechaza para toda persona, Axs y el sistema incluidos.
  */
 
 let payload: Payload;
@@ -39,24 +46,6 @@ let payload: Payload;
 beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
 });
-
-/** Las versiones de un sitio, de la más vieja a la más nueva. */
-async function versionesDe(sitio: Pick<Sitio, "id">) {
-  const { docs } = await payload.findVersions({
-    collection: "sitios",
-    where: { parent: { equals: sitio.id } },
-    sort: "createdAt",
-    pagination: false,
-    depth: 0,
-    overrideAccess: true,
-  });
-  return docs;
-}
-
-/** Restaura una versión por REST, como esa persona, con o sin el modo borrador. */
-function restaurar(persona: UsuarioDeTest, version: { id: number | string }, comoBorrador = false) {
-  return pedir("POST", `/api/sitios/versions/${version.id}${comoBorrador ? "?draft=true" : ""}`, { como: persona });
-}
 
 describe("update por REST", () => {
   it("(a) sin borrador ni estado, sobre un sitio publicado sin borrador más nuevo: publica", async () => {
@@ -71,18 +60,46 @@ describe("update por REST", () => {
     expect((await publicadoDe(sitio))?.nombre).toBe("Cambio directo");
   });
 
-  it("(b) lo mismo con un borrador más nuevo que lo publicado: la tabla principal queda en borrador, despublica", async () => {
+  it("(b) lo mismo con un borrador más nuevo que lo publicado: despublicaría sin pedirlo, se rechaza", async () => {
     const { sitio, titular } = await clienteConSitio();
     await guardarBorrador(titular, sitio, { nombre: "Borrador más nuevo" });
     expect((await publicadoDe(sitio))?.nombre).toBe(sitio.nombre);
+    const antes = await estadoDe(sitio);
 
-    const { resultado, efectos } = await conLosEfectosAnotados(() =>
-      pedir("PATCH", `/api/sitios/${sitio.id}`, { como: titular, json: { nombre: "Sin pedir el estado" } }),
-    );
+    const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}`, { como: titular, json: { nombre: "Sin pedir el estado" } });
 
-    expect(resultado.status).toBe(200);
-    expect(efectos).toEqual([{ operacion: "updateByID", efecto: "despublica" }]);
-    expect(await publicadoDe(sitio)).toBeNull();
+    expect(respuesta.status).toBe(400);
+    expect(((await respuesta.json()) as { errors: Array<{ message: string }> }).errors[0]?.message).toBe(MENSAJE_DESPUBLICAR_SIN_PEDIRLO);
+    expect(await estadoDe(sitio)).toEqual(antes);
+  });
+
+  it("(b) también para Axs: nadie despublica sin pedirlo", async () => {
+    const { sitio, titular } = await clienteConSitio();
+    await guardarBorrador(titular, sitio, { nombre: "Borrador más nuevo" });
+    const antes = await estadoDe(sitio);
+
+    const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}`, { como: await crearAdministradorAxs(), json: { nombre: "Sin pedir el estado" } });
+
+    expect(respuesta.status).toBe(400);
+    expect(await estadoDe(sitio)).toEqual(antes);
+  });
+
+  it("(b) y para el sistema por la API local con overrideAccess: true", async () => {
+    const { sitio, titular } = await clienteConSitio();
+    await guardarBorrador(titular, sitio, { nombre: "Borrador más nuevo" });
+    const antes = await estadoDe(sitio);
+
+    const intento = payload.update({
+      collection: "sitios",
+      id: sitio.id,
+      data: { nombre: "Sin pedir el estado" },
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+
+    await expect(intento).rejects.toBeInstanceOf(ReglaIncumplida);
+    await expect(intento).rejects.toThrow(MENSAJE_DESPUBLICAR_SIN_PEDIRLO);
+    expect(await estadoDe(sitio)).toEqual(antes);
   });
 
   it("(c) con borrador y estado publicado: publica", async () => {
@@ -107,11 +124,11 @@ describe("update por REST", () => {
     expect((await publicadoDe(sitio))?.nombre).toBe(sitio.nombre);
   });
 
-  it("guardar sin borrador con el estado en borrador sobre un sitio publicado: despublica", async () => {
-    const { sitio, titular } = await clienteConSitio();
+  it("guardar sin borrador con el estado en borrador sobre un sitio publicado: despublica, y lo pide quien puede", async () => {
+    const { sitio } = await clienteConSitio();
 
-    const { resultado, efectos } = await conLosEfectosAnotados(() =>
-      pedir("PATCH", `/api/sitios/${sitio.id}`, { como: titular, json: { _status: "draft" } }),
+    const { resultado, efectos } = await conLosEfectosAnotados(async () =>
+      pedir("PATCH", `/api/sitios/${sitio.id}`, { como: await crearAdministradorAxs(), json: { _status: "draft" } }),
     );
 
     expect(resultado.status).toBe(200);
@@ -200,15 +217,27 @@ describe("restaurar una versión", () => {
     expect((await publicadoDe(sitio))?.nombre).toBe(sitio.nombre);
   });
 
-  it("(d) sin borrador, una versión en borrador sobre un sitio publicado: despublica", async () => {
+  it("(d) sin borrador, una versión en borrador sobre un sitio publicado: despublicaría sin pedirlo, se rechaza para Axs", async () => {
     const { sitio, borrador } = await sitioConVersiones();
     expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
+    const antes = await estadoDe(sitio);
 
-    const { resultado, efectos } = await conLosEfectosAnotados(async () => restaurar(await crearAdministradorAxs(), borrador));
+    const respuesta = await restaurar(await crearAdministradorAxs(), borrador);
 
-    expect(resultado.status).toBe(200);
-    expect(efectos).toEqual([{ operacion: "restoreVersion", efecto: "despublica" }]);
-    expect(await publicadoDe(sitio)).toBeNull();
+    expect(respuesta.status).toBe(400);
+    expect(((await respuesta.json()) as { errors: Array<{ message: string }> }).errors[0]?.message).toBe(MENSAJE_DESPUBLICAR_SIN_PEDIRLO);
+    expect(await estadoDe(sitio)).toEqual(antes);
+  });
+
+  it("(d) y para la Titular, como lo manda el botón de restaurar del panel con una versión en borrador", async () => {
+    const { sitio, titular, borrador } = await sitioConVersiones();
+    const antes = await estadoDe(sitio);
+
+    const respuesta = await restaurar(titular, borrador);
+
+    expect(respuesta.status).toBe(400);
+    expect(((await respuesta.json()) as { errors: Array<{ message: string }> }).errors[0]?.message).toBe(MENSAJE_DESPUBLICAR_SIN_PEDIRLO);
+    expect(await estadoDe(sitio)).toEqual(antes);
   });
 
   it("(e) con borrador, una versión publicada: solo se escribe una versión nueva, no hace nada", async () => {
@@ -224,21 +253,21 @@ describe("restaurar una versión", () => {
     expect((await ultimaVersionDe(sitio)).nombre).toBe(sitio.nombre);
   });
 
-  it("(f) por la API local, que no tiene `draft`: restaura con el estado de la versión", async () => {
+  it("(f) por la API local, que no tiene `draft`: restaura con el estado de la versión, y una en borrador se rechaza también para el sistema", async () => {
     const { sitio, primera, borrador } = await sitioConVersiones();
 
     const publicada = await conLosEfectosAnotados(() =>
       payload.restoreVersion({ collection: "sitios", id: primera.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }),
     );
     const publicadoTrasLaPrimera = (await publicadoDe(sitio))?.nombre;
-    const enBorrador = await conLosEfectosAnotados(() =>
-      payload.restoreVersion({ collection: "sitios", id: borrador.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }),
-    );
+    const antes = await estadoDe(sitio);
+    const enBorrador = payload.restoreVersion({ collection: "sitios", id: borrador.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
 
     expect(publicada.efectos).toEqual([{ operacion: "restoreVersion", efecto: "publica" }]);
     expect(publicadoTrasLaPrimera).toBe(sitio.nombre);
-    expect(enBorrador.efectos).toEqual([{ operacion: "restoreVersion", efecto: "despublica" }]);
-    expect(await publicadoDe(sitio)).toBeNull();
+    await expect(enBorrador).rejects.toBeInstanceOf(ReglaIncumplida);
+    await expect(enBorrador).rejects.toThrow(MENSAJE_DESPUBLICAR_SIN_PEDIRLO);
+    expect(await estadoDe(sitio)).toEqual(antes);
   });
 });
 
@@ -356,11 +385,11 @@ describe("editar varios sitios de una vez", () => {
 
   it("una operación sin efecto calculable no hereda el de la anterior de la misma petición", async () => {
     const { ids, uno } = await dosSitios();
-    const req = await peticionDe(await crearAdministradorAxs());
+    const req = await peticionDeSistema();
 
     const { efectos } = await conLosEfectosAnotados(async () => {
-      await payload.update({ collection: "sitios", id: uno.id, data: { nombre: "Solo borrador" }, draft: true, overrideAccess: true, user: ACTOR_DE_SISTEMA, req });
-      await payload.update({ collection: "sitios", where: { id: { in: ids } }, data: { nombre: "En lote" }, overrideAccess: true, user: ACTOR_DE_SISTEMA, req });
+      await payload.update({ collection: "sitios", id: uno.id, data: { nombre: "Solo borrador" }, draft: true, overrideAccess: true, req });
+      await payload.update({ collection: "sitios", where: { id: { in: ids } }, data: { nombre: "En lote" }, overrideAccess: true, req });
     });
 
     expect(efectos).toEqual([

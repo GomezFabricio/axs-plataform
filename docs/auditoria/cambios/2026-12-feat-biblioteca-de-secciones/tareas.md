@@ -1385,12 +1385,12 @@ nuevo va en `CASOS_DEL_SITIO`, con `resultadoDe`. La tabla de casillas de un per
   después de todas las migraciones; `adoptar-permisos.test.ts` lo compara campo por campo y pasa
   sin cambiar su comprobación.
 
-- [ ] **Step 1: Tests de la migración, en rojo** (`migracion-sitio-publicar.test.ts`): baja las dos
+- [x] **Step 1: Tests de la migración, en rojo** (`migracion-sitio-publicar.test.ts`): baja las dos
   migraciones de esta tarea, crea por SQL un perfil de clienta con `sitio.editar` y otro sin él,
   las sube: `todo perfil con sitio.editar recibe sitio.publicar` (Editora incluida), `un perfil sin
   sitio.editar no lo recibe`, `los perfiles dueños no guardan permisos y la Titular lo tiene por
   su clave` (por el motor), `revertir y volver a aplicar deja lo mismo`.
-- [ ] **Step 2: Tests de los caminos, en rojo** (`publicar.test.ts`), cada uno con su sitio
+- [x] **Step 2: Tests de los caminos, en rojo** (`publicar.test.ts`), cada uno con su sitio
   publicado y una persona con `sitio.editar` y sin `sitio.publicar` (un perfil de la fábrica). Cada
   rechazo comprueba con `publicadoDe` que lo publicado no cambió:
   - `sin sitio.publicar se guarda un borrador`: 200, lo publicado igual.
@@ -1416,19 +1416,23 @@ nuevo va en `CASOS_DEL_SITIO`, con `resultadoDe`. La tabla de casillas de un per
   - `una persona de otra clienta con sitio.publicar no publica el sitio ajeno`: 403 o 404.
   - `sin persona no se publica, ni con la API local sin reglas`: `PermisoDenegado`.
   - `el sistema publica sin permiso`: `ACTOR_DE_SISTEMA` con la API local, 200.
-- [ ] **Step 3: Caso por permiso** `sitio.publicar` en `CASOS`, con la forma de arriba.
-- [ ] **Step 4: Correrlos y verlos fallar.**
-- [ ] **Step 5: Implementar** el permiso, `reglaConPermisoExtra`, el hook, las dos migraciones
+- [x] **Step 3: Caso por permiso** `sitio.publicar` en `CASOS`, con la forma de arriba.
+- [x] **Step 4: Correrlos y verlos fallar.**
+- [x] **Step 5: Implementar** el permiso, `reglaConPermisoExtra`, el hook, las dos migraciones
   (`payload migrate:create permiso_sitio_publicar` contra una base `axs_verif_*`, y la de datos a
   mano), `adoptarPermisos` y las fábricas. Regenerar `payload-types.ts`.
-- [ ] **Step 6: Suite completa.** El test de control del arnés ve las 27 claves con su caso.
-- [ ] **Step 7: Validar rompiendo:** cada camino por separado en el hook (publica por estado
+- [x] **Step 6: Suite completa.** El test de control del arnés ve las 27 claves con su caso.
+- [x] **Step 7: Validar rompiendo:** cada camino por separado en el hook (publica por estado
   pedido, por `draft` ausente, por restaurar, despublica por `PATCH` y por restaurar), la
   condición de la regla de acceso, el filtro por clienta del permiso extra, la excepción del actor
   de sistema, la fila de la migración de datos, Editora sin `sitio.publicar` en `adoptarPermisos`, y
   la columna «Publicar» sin su acción en `COLUMNA_DE_LA_ACCION`.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): permiso sitio.publicar en los tres caminos, y despublicar solo para Axs`
+
+**Resultado (2026-12-17, D70):** además de lo de arriba, despublicar solo se hace pidiéndolo (`_status: "draft"` sin el
+modo borrador, y con `clientas.editar`): lo que bajaría el sitio sin decirlo se rechaza con un 400 para toda persona, el
+sistema incluido, y restaurar una versión en borrador sin `draft` ya no es un despublicar permitido.
 
 ---
 

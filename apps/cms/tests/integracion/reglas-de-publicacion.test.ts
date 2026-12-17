@@ -3,7 +3,7 @@ import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Clienta } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
-import { anotarEfecto } from "@/secciones/publicacion";
+import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "@/secciones/publicacion";
 import { reglasDeCadaGuardado, reglasDePublicacion } from "@/secciones/reglas/hooks";
 import { contenidoMinimoDeSitio, crearClienta, obtenerPayloadDeTest, publicadoDe, subirMedio, ultimaVersionDe } from "../soporte/fabricas";
 import {
@@ -294,6 +294,16 @@ describe("publicar exige los obligatorios", () => {
 });
 
 describe("las reglas de publicación valen para todos", () => {
+  /** El `ValidationError` que lanza la operación, con el `path` y el mensaje de cada campo inválido. */
+  async function erroresDelRechazo(intento: Promise<unknown>): Promise<Array<{ path: string; message: string }>> {
+    const error = await intento.then(
+      () => undefined,
+      (causa: unknown) => causa,
+    );
+    expect(error).toBeInstanceOf(ValidationError);
+    return ((error as ValidationError).data as { errors: ErrorDeCampo[] }).errors.map(({ path, message }) => ({ path, message }));
+  }
+
   it("también para el sistema, con overrideAccess: true", async () => {
     const { sitio } = await clienteConSitio();
     const secciones = await seccionesDe(sitio);
@@ -307,7 +317,7 @@ describe("las reglas de publicación valen para todos", () => {
       user: ACTOR_DE_SISTEMA,
     });
 
-    await expect(intento).rejects.toBeInstanceOf(ValidationError);
+    expect(await erroresDelRechazo(intento)).toContainEqual({ path: "secciones", message: "«Portada» no se puede quitar ni ocultar." });
     expect(await estadoDe(sitio)).toEqual(antes);
   });
 
@@ -323,17 +333,19 @@ describe("las reglas de publicación valen para todos", () => {
       user: ACTOR_DE_SISTEMA,
     });
 
-    await expect(intento).rejects.toBeInstanceOf(ValidationError);
+    expect(await erroresDelRechazo(intento)).toContainEqual({ path: "secciones", message: "«Portada» no se puede quitar ni ocultar." });
     const { totalDocs } = await payload.count({ collection: "sitios", where: { clienta: { equals: nueva.id } }, overrideAccess: true });
     expect(totalDocs).toBe(0);
   });
 });
 
 describe("los hooks de la colección", () => {
-  it("anotarEfecto es el primer beforeOperation y las reglas de publicación van en beforeChange después de las de cada guardado", () => {
+  it("anotarEfecto es el primer beforeOperation, el permiso de publicar el segundo y las reglas de publicación van en beforeChange después de las de cada guardado", () => {
     const { beforeOperation, beforeChange } = payload.collections["sitios"].config.hooks;
 
     expect(beforeOperation?.[0]).toBe(anotarEfecto);
+    expect(beforeOperation?.[1]).toBe(exigirPermisoDePublicar);
+    expect(beforeChange?.[0]).toBe(rechazarDespublicarSinPedirlo);
     expect(beforeChange).toContain(reglasDePublicacion);
     expect(beforeChange?.indexOf(reglasDePublicacion)).toBeGreaterThan(beforeChange?.indexOf(reglasDeCadaGuardado) ?? Infinity);
   });

@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook } from "payload";
+import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook } from "payload";
 import { obtenerPayloadDeTest } from "./fabricas";
 
 /**
@@ -13,6 +13,21 @@ export async function sinElHook<T>(hook: CollectionBeforeChangeHook, accion: () 
   const copia = [...hooks];
   const indice = hooks.indexOf(hook);
   if (indice < 0) throw new Error("El hook no está en beforeChange de sitios");
+  hooks.splice(indice, 1);
+  try {
+    return await accion();
+  } finally {
+    hooks.splice(0, hooks.length, ...copia);
+  }
+}
+
+/** Lo mismo que `sinElHook`, para un hook de `beforeOperation` de `sitios`. */
+export async function sinElHookDeOperacion<T>(hook: CollectionBeforeOperationHook, accion: () => Promise<T>): Promise<T> {
+  const payload = await obtenerPayloadDeTest();
+  const hooks = payload.collections["sitios"].config.hooks.beforeOperation;
+  const copia = [...hooks];
+  const indice = hooks.indexOf(hook);
+  if (indice < 0) throw new Error("El hook no está en beforeOperation de sitios");
   hooks.splice(indice, 1);
   try {
     return await accion();

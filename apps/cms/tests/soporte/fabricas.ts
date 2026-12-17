@@ -276,6 +276,7 @@ export const PERFILES_INICIALES_ESPERADOS: ReadonlyArray<{
       "fotos.subir",
       "fotos.ver",
       "sitio.editar",
+      "sitio.publicar",
       "sitio.ver",
       "videos.borrar",
       "videos.editar",
@@ -371,6 +372,15 @@ export async function marcarParaCambiarLaClave(usuario: Pick<Usuario, "id">, opc
 export async function peticionDe(usuario: Usuario): Promise<PayloadRequest> {
   const payload = await obtenerPayloadDeTest();
   return createLocalReq({ user: { ...usuario, collection: "usuarios" } }, payload);
+}
+
+/**
+ * Una petición de la API local que opera como el actor de sistema. Se pasa como `req` sin `user`: `createLocalReq`
+ * toma el `user` de la petición, y pasar los dos a la vez le pondría ese `user` a la petición compartida.
+ */
+export async function peticionDeSistema(): Promise<PayloadRequest> {
+  const payload = await obtenerPayloadDeTest();
+  return createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
 }
 
 /** Si la cuenta sigue bloqueada, leída de la base (los campos del bloqueo están ocultos para la API). */
