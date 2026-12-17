@@ -457,3 +457,20 @@ orquestador.
 **Por qué:** cada uno rompía una tarea o la suite tal como estaba escrita. Decisiones del
 orquestador, a revisar por Fabricio.
 
+
+## D59: Lo que la tarea 1 resolvió al armar el catálogo (2026-12-17)
+
+- **DP1 y DP2 se ejecutaron como estaban:** el catálogo y el molde de Sabrina son los del plan; ninguna
+  familia cambió después de mirar los componentes, y un test ata que el orden de hoy nunca junta tres
+  secciones seguidas de la misma familia.
+- **Los moldes son objetos planos que valida `MOLDES`.** `MOLDE_SABRINA` no llama a `armarMolde`: lo
+  hace `MOLDES` al cargarse. Así se evita un ciclo de importación, y es la convención para los moldes de
+  los proyectos 4 y 4b (`catalogo/<molde>/molde.ts`). `CLAVES_DE_MOLDE` vive en `claves.ts`, porque
+  `anclaDe` la necesita, y `moldes.ts` la reexporta.
+- **`armarMolde` también rechaza un tipo que no está en el catálogo.**
+- **Etiquetas:** «Opiniones» y «Lo que hago» son las que el cliente ve hoy en el panel. Las de paletas
+  («Rosa», «Alternativa») y estilos («Suave», «Sin animación») son provisorias; «Alternativa» dice poco y
+  se revisa con Fabricio antes de la tarea 17b, que las muestra.
+- **Queda para el proyecto 4:** que `armarMolde` rechace un tipo con la lista de variantes vacía, una
+  obligatoria repetida y un mínimo de visibles mayor que los tipos del molde. Con un solo molde hoy no
+  hace falta; con moldes nuevos sí.
