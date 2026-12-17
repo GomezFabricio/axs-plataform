@@ -274,6 +274,131 @@ describe("los archivos de un sitio son del cliente del sitio, también en un bor
   });
 });
 
+describe("lo que llega con otra forma o con una opción que no existe es un 400, nunca un 500", () => {
+  const FORMA = "Ese dato no tiene la forma esperada.";
+  const OPCION = "Esa opción no está disponible.";
+
+  /** Una sección de pilares y otra de testimonios, para los campos que la de prueba no trae. */
+  const conPilaresYTestimonios = async (sitio: Pick<Sitio, "id">, pilar: Seccion, testimonio: Seccion): Promise<Seccion[]> => [
+    ...(await seccionesDe(sitio)),
+    { blockType: "sabrinaPilares", variante: "mosaico", visible: true, titulo: "T", copete: "C", pilares: [pilar] },
+    { blockType: "testimonios", variante: "destacadoYLista", visible: true, titulo: "T", testimonios: [testimonio] },
+  ];
+  const pilarValido = { icono: "star", titulo: "P", descripcion: "D", lugar: "compacto" };
+  const testimonioValido = { cita: "C", nombre: "N", rol: "R", destacado: false };
+
+  it("un grupo con nombre mandado como null: los de los ajustes", async () => {
+    const { sitio, titular } = await clienteConSitio();
+
+    for (const grupo of ["seo", "cabecera", "pie", "bandera", "datosDeContacto", "botonFlotante"]) {
+      await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { [grupo]: null }), [{ path: grupo, message: FORMA }]);
+    }
+  });
+
+  it("un grupo mandado como null dentro de una sección: un botón y su acción", async () => {
+    const { sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+    secciones[0] = { ...secciones[0], botonPrincipal: null };
+    const conAccionNula = structuredClone(secciones);
+    conAccionNula[0] = { ...conAccionNula[0], botonPrincipal: { texto: "Hola", accion: null } };
+
+    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones }), [{ path: "secciones.0.botonPrincipal", message: FORMA }]);
+    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones: conAccionNula }), [
+      { path: "secciones.0.botonPrincipal.accion", message: FORMA },
+    ]);
+  });
+
+  it("una sección o un elemento de una lista que no es un objeto", async () => {
+    const { sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+
+    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones: [null] }), [{ path: "secciones.0", message: FORMA }]);
+    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones: ["x", ...secciones] }), [{ path: "secciones.0", message: FORMA }]);
+    await esperarRechazo(
+      sitio,
+      () => guardarBorrador(titular, sitio, { pie: { nombre: "N", descripcion: "D", nota: "N", enlaces: [null] } }),
+      [{ path: "pie.enlaces.0", message: FORMA }],
+    );
+  });
+
+  it("un checkbox que no es verdadero o falso", async () => {
+    const { sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+    secciones[1] = { ...secciones[1], visible: "si" };
+
+    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones }), [{ path: "secciones.1.visible", message: FORMA }]);
+    await esperarRechazo(
+      sitio,
+      async () => guardarBorrador(titular, sitio, { secciones: await conPilaresYTestimonios(sitio, pilarValido, { ...testimonioValido, destacado: "si" }) }),
+      [{ path: "secciones.5.testimonios.0.destacado", message: FORMA }],
+    );
+  });
+
+  it("una fecha que no es una fecha", async () => {
+    const { sitio, titular } = await clienteConSitio();
+
+    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { bandera: { venceEl: "no es una fecha" } }), [
+      { path: "bandera.venceEl", message: FORMA },
+    ]);
+  });
+
+  it("un texto que no es un texto", async () => {
+    const { sitio, titular } = await clienteConSitio();
+
+    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { nombre: { a: 1 } }), [{ path: "nombre", message: FORMA }]);
+  });
+
+  it("un select con un valor que no es una de sus opciones: el lugar de un pilar y lo que hace una acción", async () => {
+    const { sitio, titular } = await clienteConSitio();
+
+    await esperarRechazo(
+      sitio,
+      async () => guardarBorrador(titular, sitio, { secciones: await conPilaresYTestimonios(sitio, { ...pilarValido, lugar: "enorme" }, testimonioValido) }),
+      [{ path: "secciones.4.pilares.0.lugar", message: OPCION }],
+    );
+    await esperarRechazo(
+      sitio,
+      () => guardarBorrador(titular, sitio, { cabecera: { boton: { texto: "Hola", accion: { tipo: "zzz" } } } }),
+      [{ path: "cabecera.boton.accion.tipo", message: OPCION }],
+    );
+    await esperarRechazo(
+      sitio,
+      () => guardarBorrador(titular, sitio, { cabecera: { boton: { texto: "Hola", accion: { tipo: "seccion", destino: "noExiste" } } } }),
+      [{ path: "cabecera.boton.accion.destino", message: OPCION }],
+    );
+  });
+
+  it("un archivo cuyo id no puede existir (1.5 o más que el id más alto de la base) es el mismo error que uno ajeno", async () => {
+    const { sitio, titular } = await clienteConSitio();
+    for (const id of [1.5, 99_999_999_999]) {
+      const secciones = await seccionesDe(sitio);
+      const portada = secciones[0] as { escenas: Array<Record<string, unknown>> };
+      portada.escenas[0] = { ...portada.escenas[0], imagen: id };
+
+      await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones }), [
+        { path: "secciones.0.escenas.0.imagen", message: "Ese archivo no es del cliente de este sitio." },
+      ]);
+    }
+  });
+
+  it("también lo rechaza para el sistema y con overrideAccess", async () => {
+    const { sitio } = await clienteConSitio();
+    const antes = await estadoDe(sitio);
+
+    const intento = payload.update({
+      collection: "sitios",
+      id: sitio.id,
+      data: { seo: null } as never,
+      draft: true,
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+
+    await expect(intento).rejects.toBeInstanceOf(ValidationError);
+    expect(await estadoDe(sitio)).toEqual(antes);
+  });
+});
+
 describe("las reglas valen para todos", () => {
   it("las reglas de cada guardado valen también para el sistema", async () => {
     const { sitio } = await clienteConSitio();

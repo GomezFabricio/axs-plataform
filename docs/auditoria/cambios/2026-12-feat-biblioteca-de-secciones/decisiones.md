@@ -930,3 +930,53 @@ que el plan esperaba de una de sus pruebas. Delegadas, a revisar por Fabricio.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó, o una corrección de lo que el
 plan esperaba. Delegadas, a revisar por Fabricio.
+
+## D69: Correcciones a la tarea 6 después de su revisión (2026-12-17)
+
+No reescribe D67: la corrige y la completa.
+
+- **Lo que llega con otra forma es un 400 que nombra el campo, nunca un 500 ni algo que se descarta en silencio.**
+  Payload recorre los campos con lo que manda la persona suponiendo la forma de la configuración, y con otra se
+  cae: un grupo `null` rompe en `fields/hooks/beforeValidate/promise.js:183` (el caso de un grupo es
+  `typeof === "object"` y `typeof null` lo es), y los hooks de campos corren antes que los de `beforeChange`
+  (`utilities/update.js:101-138`). Lo alcanza cualquiera con `sitio.editar` (`PATCH /api/sitios/<id>?draft=true`
+  con `{"seo": null}`), no solo la copia o la vista previa. Lo cierra un `beforeOperation` de `sitios`,
+  `rechazarDatosMalFormados`, después de `anotarEfecto` (que no mira la forma de nada, así que no se pisan ni
+  caminan dos veces el documento: la caminata es `recorrerCampos` con `contenedores: true`, la de las demás
+  reglas). Rechaza, en `create` y `update` y para todos, también el sistema y con `overrideAccess: true`:
+  un grupo con nombre que no es un objeto (`null`, un texto, una lista), un elemento de una lista o una sección
+  que no es un objeto, un texto que no es un texto, un checkbox que no es verdadero o falso y una fecha que no es
+  una fecha válida. Mensaje único, `Ese dato no tiene la forma esperada.`, con la ruta del campo (el elemento
+  de una lista, `pie.enlaces.0`). Una lista `null` es una lista vacía y la resuelve Payload; un valor `null` en
+  un campo suelto es vaciarlo. Antes del acceso responde solo según lo que se mandó, nunca según lo guardado, así
+  que no le dice nada nuevo a nadie; `restoreVersion` no lleva datos de una persona y no entra. Lo que Payload ya
+  rechazaba con un 400 (una lista que no es lista) o coerciona sin romper (un grupo mandado como texto pasaba como
+  vacío) queda igual de rechazado o, para los grupos, ahora rechazado.
+- **Todo `select` se compara contra sus opciones, no solo los de íconos (regla 7 ampliada).** Payload no valida un
+  borrador y cada `select` es un tipo enumerado de la base: `pilares[].lugar`, el tipo y el destino de una acción
+  llegaban a Postgres y daban un 500. Mensaje nuevo para los que no son de íconos, `Esa opción no está
+  disponible.`; los de íconos siguen con `Ese ícono no está en la lista.` (se reconocen por `enumName`, que
+  `comunes.ts` exporta como `ENUM_DE_ICONO`; ya no hay marca `custom.esIcono`, así un `select` futuro queda
+  protegido aunque no se arme con `campoIcono`: solo su mensaje sería el genérico). La variante, la paleta y el
+  estilo también son `select`: si el molde ya los rechazó con su mensaje, no se repite el error de ese campo.
+- **Otros valores de personas que daban un 500 y se cerraron:** `visible` y `destacado` que no son verdadero o
+  falso, una fecha de `bandera.venceEl` que no es fecha, y el id de un archivo que no es un entero que cabe en la
+  columna (`1.5`, o más de 2 147 483 647): este último lo trata `archivosDeLaClientaDelSitio` como un archivo
+  que no existe, con el mismo mensaje que uno ajeno, antes de preguntarle a la base. No hay campos `number` en el
+  sitio. Un texto que no es un texto (`nombre: 5`) no daba un 500 sino que se guardaba convertido: ahora se rechaza.
+- **Quedó sin cambios, a propósito:** un `_status` inválido y una lista o sección `null` no dan un 500 (Payload los
+  trata como borrador y como lista vacía).
+- **Un solo `bloquesDelCampo`.** Se exporta desde `reglas/recorrer.ts` y lo importa `archivosEnUso.ts` (la
+  tarea 5 está cerrada).
+- **Los máximos de largo se pueden endurecer, pero no gratis.** Las reglas de cada guardado juzgan el documento
+  entero, no solo lo que cambia: bajar más adelante un `maxLength` deja imposible de guardar, hasta que se acorte
+  ese texto, todo documento ya guardado que lo supere. Es una decisión, no un descuido: un máximo que sube no
+  rompe nada y uno que baja se decide sabiendo qué hay guardado. La copia de la tarea 10 corre como sistema, que
+  tampoco está exento: un texto del global actual más largo que su máximo la detiene, y esa tarea decide si lo
+  acorta o lo informa, sin aflojar el hook.
+- **Lo que cierra el hallazgo de D67:** «un grupo mandado como `null` rompe con un 500» ya no queda para la tarea 10
+  ni la 16b: el CMS lo rechaza con un 400. Quienes escriban con la API local pueden omitir la clave o mandar el
+  grupo, y el contrato que sale del endpoint sigue pudiendo traer `null`.
+
+**Por qué:** cada punto sale de la revisión de la tarea 6, que midió estos casos contra la regla global «un dato
+mal formado de una persona da un 400, nunca un 500». Decidido por quien implementa; a revisar por Fabricio.

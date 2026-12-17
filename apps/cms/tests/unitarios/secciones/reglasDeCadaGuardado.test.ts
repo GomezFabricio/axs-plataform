@@ -4,6 +4,7 @@ import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
 import { incumplimientosDeCadaGuardado, type Incumplimiento } from "@/secciones/reglas/cadaGuardado";
+import { incumplimientosDeForma } from "@/secciones/reglas/forma";
 import { recorrerCampos } from "@/secciones/reglas/recorrer";
 import { conElTipoFueraDelMolde } from "../../soporte/moldeSinTipo";
 
@@ -33,7 +34,13 @@ function enFormaDePayload(valor: unknown, clave = ""): unknown {
   }
   if (typeof valor !== "object" || valor === null) return valor;
   if (esArchivo(valor)) return 1;
-  return Object.fromEntries(Object.entries(valor).map(([nombre, hijo]) => [nombre, enFormaDePayload(hijo, nombre)]));
+  // Lo que el contrato da como `null` (un grupo vacío, una nota sin completar) no viaja: un grupo `null` no
+  // es un dato que Payload acepte.
+  return Object.fromEntries(
+    Object.entries(valor)
+      .filter(([, hijo]) => hijo !== null)
+      .map(([nombre, hijo]) => [nombre, enFormaDePayload(hijo, nombre)]),
+  );
 }
 
 /** El documento de Sabrina con la forma de un documento de `sitios`. */
@@ -182,11 +189,76 @@ describe("incumplimientosDeCadaGuardado", () => {
       expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([`secciones.${lugar}.icono`]);
     });
 
-    it("solo juzga los selectores de íconos: el lugar de un pilar es de Payload", () => {
+    it("un ícono dentro de una acción de un botón o de la bandera usa el mismo mensaje", () => {
+      const datos = documento();
+      const pie = datos["pie"] as { enlaces: Array<Record<string, unknown>> };
+      pie.enlaces[0] = { ...pie.enlaces[0], icono: "" };
+
+      expect(incumplimientos(datos)).toEqual([{ ruta: "pie.enlaces.0.icono", mensaje: "Ese ícono no está en la lista." }]);
+    });
+  });
+
+  describe("regla 7 ampliada: todo select es una de sus opciones", () => {
+    const MENSAJE = "Esa opción no está disponible.";
+
+    it("el lugar de un pilar que no es uno de los del campo", () => {
       const datos = documento();
       const pilares = indiceDe(datos, "sabrinaPilares");
       const lista = (datos.secciones[pilares] as { pilares: Array<Record<string, unknown>> }).pilares;
       lista[0] = { ...lista[0], lugar: "enorme" };
+
+      expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${pilares}.pilares.0.lugar`, mensaje: MENSAJE }]);
+    });
+
+    it("el tipo de una acción y el destino de una acción hacia una sección", () => {
+      const datos = documento();
+      datos["cabecera"] = { boton: { texto: "Hola", accion: { tipo: "zzz" } } };
+      datos["bandera"] = { texto: "Hola", accion: { tipo: "seccion", destino: "noExiste" } };
+
+      expect(incumplimientos(datos)).toEqual([
+        { ruta: "bandera.accion.destino", mensaje: MENSAJE },
+        { ruta: "cabecera.boton.accion.tipo", mensaje: MENSAJE },
+      ]);
+    });
+
+    it("el molde, que no es una de las opciones del campo", () => {
+      const datos = { ...documento(), molde: "otro" };
+
+      expect(incumplimientos(datos)).toContainEqual({ ruta: "molde", mensaje: MENSAJE });
+    });
+
+    it("un valor que no es un texto (un objeto, una lista) tampoco es una opción", () => {
+      const datos = documento();
+      const pilares = indiceDe(datos, "sabrinaPilares");
+      const lista = (datos.secciones[pilares] as { pilares: Array<Record<string, unknown>> }).pilares;
+      lista[0] = { ...lista[0], lugar: {} };
+      lista[1] = { ...lista[1], lugar: ["grande"] };
+
+      expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta)).toEqual([
+        `secciones.${pilares}.pilares.0.lugar`,
+        `secciones.${pilares}.pilares.1.lugar`,
+      ]);
+    });
+
+    it("una variante, una paleta o un estilo que el molde rechaza se dicen una sola vez, con el mensaje del molde", () => {
+      const datos = { ...documento(), paleta: "noExiste", estiloDeAnimacion: "noExiste" };
+      const lugar = indiceDe(datos, "faq");
+      datos.secciones[lugar] = { ...datos.secciones[lugar], variante: "noExiste" };
+
+      const rutas = incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta);
+
+      expect(rutas.filter((ruta) => ruta === "paleta")).toHaveLength(1);
+      expect(incumplimientos(datos)).toContainEqual({ ruta: "paleta", mensaje: "Esa paleta no está disponible para este sitio." });
+      expect(rutas.filter((ruta) => ruta === `secciones.${lugar}.variante`)).toHaveLength(1);
+      expect(rutas.filter((ruta) => ruta === "estiloDeAnimacion")).toHaveLength(1);
+    });
+
+    it("lo que todavía no se eligió no incumple", () => {
+      const datos = documento();
+      const pilares = indiceDe(datos, "sabrinaPilares");
+      const lista = (datos.secciones[pilares] as { pilares: Array<Record<string, unknown>> }).pilares;
+      lista[0] = { ...lista[0], lugar: null };
+      datos["bandera"] = { texto: "Hola", accion: { tipo: null } };
 
       expect(incumplimientos(datos)).toEqual([]);
     });
@@ -290,6 +362,89 @@ describe("incumplimientosDeCadaGuardado", () => {
     const datos = { ...documento(), paleta: "sabrinaAlternativa", nombre: "a".repeat(31) };
 
     expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta).sort()).toEqual(["nombre", "paleta"]);
+  });
+});
+
+describe("incumplimientosDeForma", () => {
+  const MENSAJE = "Ese dato no tiene la forma esperada.";
+  const forma = (datos: unknown) => incumplimientosDeForma(datos, CAMPOS, BLOQUES);
+
+  it("un documento válido y uno sin nada no tienen incumplimientos", () => {
+    expect(forma(documento())).toEqual([]);
+    expect(forma({})).toEqual([]);
+  });
+
+  it("un grupo con nombre que es null, un texto o una lista", () => {
+    for (const grupo of ["seo", "cabecera", "pie", "bandera", "datosDeContacto", "botonFlotante"]) {
+      for (const valor of [null, "x", []]) {
+        expect(forma({ [grupo]: valor })).toEqual([{ ruta: grupo, mensaje: MENSAJE }]);
+      }
+    }
+  });
+
+  it("un grupo dentro de una sección, con su ruta: el botón de la portada y su acción", () => {
+    const datos = documento();
+    datos.secciones[0] = { ...datos.secciones[0], botonPrincipal: null, botonSecundario: { texto: "a", accion: null } };
+
+    expect(forma(datos)).toEqual([
+      { ruta: "secciones.0.botonPrincipal", mensaje: MENSAJE },
+      { ruta: "secciones.0.botonSecundario.accion", mensaje: MENSAJE },
+    ]);
+  });
+
+  it("una sección que no es un objeto", () => {
+    expect(forma({ secciones: [null, "x", 5, [], {}] })).toEqual([
+      { ruta: "secciones.0", mensaje: MENSAJE },
+      { ruta: "secciones.1", mensaje: MENSAJE },
+      { ruta: "secciones.2", mensaje: MENSAJE },
+      { ruta: "secciones.3", mensaje: MENSAJE },
+    ]);
+  });
+
+  it("un elemento de una lista, dentro y fuera de las secciones, que no es un objeto", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "faq");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], items: [{ pregunta: "a", respuesta: "b" }, null] };
+    datos["pie"] = { ...(datos["pie"] as object), enlaces: ["x"] };
+
+    expect(forma(datos)).toEqual([
+      { ruta: "pie.enlaces.0", mensaje: MENSAJE },
+      { ruta: `secciones.${lugar}.items.1`, mensaje: MENSAJE },
+    ]);
+  });
+
+  it("una lista null es una lista vacía: no incumple", () => {
+    expect(forma({ secciones: null, pie: { enlaces: null } })).toEqual([]);
+  });
+
+  it("un checkbox que no es verdadero o falso", () => {
+    const datos = documento();
+    datos.secciones[1] = { ...datos.secciones[1], visible: "si" };
+
+    expect(forma(datos)).toEqual([{ ruta: "secciones.1.visible", mensaje: MENSAJE }]);
+    expect(forma({ secciones: [{ blockType: "faq", visible: {} }] })).toEqual([{ ruta: "secciones.0.visible", mensaje: MENSAJE }]);
+  });
+
+  it("una fecha que no es una fecha, y una que sí", () => {
+    expect(forma({ bandera: { venceEl: "no es una fecha" } })).toEqual([{ ruta: "bandera.venceEl", mensaje: MENSAJE }]);
+    expect(forma({ bandera: { venceEl: 5 } })).toEqual([{ ruta: "bandera.venceEl", mensaje: MENSAJE }]);
+    expect(forma({ bandera: { venceEl: "2026-12-31T03:00:00.000Z" } })).toEqual([]);
+    expect(forma({ bandera: { venceEl: null } })).toEqual([]);
+  });
+
+  it("un texto que no es un texto", () => {
+    expect(forma({ nombre: 5 })).toEqual([{ ruta: "nombre", mensaje: MENSAJE }]);
+    expect(forma({ nombre: {} })).toEqual([{ ruta: "nombre", mensaje: MENSAJE }]);
+    expect(forma({ nombre: null })).toEqual([]);
+  });
+
+  it("un grupo mal formado da un solo incumplimiento, no uno por cada hijo", () => {
+    expect(forma({ seo: null })).toHaveLength(1);
+  });
+
+  it("con datos que no son un documento, no dice nada", () => {
+    expect(forma(null)).toEqual([]);
+    expect(forma("texto")).toEqual([]);
   });
 });
 
@@ -420,6 +575,18 @@ describe("recorrerCampos", () => {
     const rutas = recorrerCampos([{ type: "group", fields: [{ name: "a", type: "text" }] }], [], { a: "1" }).map(({ ruta }) => ruta);
 
     expect(rutas).toEqual(["a"]);
+  });
+
+  it("con contenedores: true también da los grupos, las listas y las secciones, con su valor tal como llegó", () => {
+    const datos = { seo: null, partes: [null, { blockType: "galeria", titulo: "G" }] };
+
+    const encontrados = recorrerCampos(campos, [bloqueDeLista], datos, { contenedores: true });
+
+    expect(encontrados.map(({ ruta, valor }) => [ruta, valor])).toEqual([
+      ["seo", null],
+      ["partes", datos.partes],
+      ["partes.1.titulo", "G"],
+    ]);
   });
 
   it("con datos que no son un documento, no encuentra nada", () => {

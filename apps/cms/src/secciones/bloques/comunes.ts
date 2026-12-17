@@ -46,7 +46,7 @@ const ETIQUETAS_DE_ACCION: Record<Accion["tipo"], string> = {
  * de más de 63 caracteres: con uno solo por lista de opciones el nombre es corto, no puede chocar y
  * sumar un ícono o una sección es un solo `ALTER TYPE`. Dos listas distintas nunca llevan el mismo nombre.
  */
-const ENUM_DE_ICONO = "enum_icono";
+export const ENUM_DE_ICONO = "enum_icono";
 const ENUM_DE_DESTINO_DE_ACCION = "enum_accion_destino";
 
 /** Todas las acciones que existen, en el orden en que se ofrecen. */
@@ -124,9 +124,8 @@ export const campoVisible: CheckboxField = {
 };
 
 /**
- * Un ícono de la lista cerrada del catálogo (regla 7). `custom.esIcono` lo marca para la regla de cada
- * guardado (tarea 6): un borrador no pasa por la validación de Payload y Postgres rechazaría el valor
- * con un error 500, así que la regla lo comprueba antes contra las opciones del campo.
+ * Un ícono de la lista cerrada del catálogo (regla 7). La regla de cada guardado (tarea 6) mira todo
+ * `select` contra sus opciones; el `enumName` solo le dice cuál es el de íconos, para su mensaje.
  */
 export function campoIcono(nombre = "icono"): SelectField {
   return {
@@ -135,7 +134,6 @@ export function campoIcono(nombre = "icono"): SelectField {
     label: "Ícono",
     required: true,
     enumName: ENUM_DE_ICONO,
-    custom: { esIcono: true },
     options: ICONOS.map((icono) => ({ label: icono, value: icono })),
   };
 }

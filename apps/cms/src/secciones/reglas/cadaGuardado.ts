@@ -1,6 +1,6 @@
 import type { Block, Field } from "payload";
 import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
-import { validarEnlace } from "../bloques/comunes";
+import { ENUM_DE_ICONO, validarEnlace } from "../bloques/comunes";
 import { recorrerCampos } from "./recorrer";
 
 /**
@@ -72,13 +72,18 @@ function valoresDe(opciones: ReadonlyArray<string | { value: string }>): string[
   return opciones.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
 }
 
-/** Reglas 7, 8 y 9, campo por campo. */
+/**
+ * Reglas 7, 8 y 9, campo por campo. La regla 7 mira todo `select`, no solo los de íconos: Payload no
+ * valida un borrador y cada `select` es un tipo enumerado de la base, así que un valor que no es una
+ * opción llega a Postgres y la respuesta es un 500. Los de íconos conservan su mensaje.
+ */
 function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloques: Block[]): Incumplimiento[] {
   const incumplimientos: Incumplimiento[] = [];
   for (const { ruta, campo, valor } of recorrerCampos(campos, bloques, datos)) {
-    if (campo.type === "select" && campo.custom?.["esIcono"] === true) {
+    if (campo.type === "select") {
       if (estaElegido(valor) && !valoresDe(campo.options).includes(valor as string)) {
-        incumplimientos.push({ ruta, mensaje: "Ese ícono no está en la lista." });
+        const mensaje = campo.enumName === ENUM_DE_ICONO ? "Ese ícono no está en la lista." : "Esa opción no está disponible.";
+        incumplimientos.push({ ruta, mensaje });
       }
     } else if (campo.type === "text" && campo.custom?.["esEnlace"] === true) {
       if (validarEnlace(valor) !== true) incumplimientos.push({ ruta, mensaje: MENSAJE_ENLACE_INVALIDO });
@@ -104,5 +109,10 @@ export function incumplimientosDeCadaGuardado(
   campos: Field[],
   bloques: Block[],
 ): Incumplimiento[] {
-  return [...reglaDelMolde(datos), ...reglasDeLosCampos(datos, campos, bloques)];
+  const delMolde = reglaDelMolde(datos);
+  // La variante, la paleta y el estilo también son `select`: si el molde ya los rechazó, con su mensaje, no
+  // se repite el error del mismo campo.
+  const yaDichas = new Set(delMolde.map((incumplimiento) => incumplimiento.ruta));
+  const deLosCampos = reglasDeLosCampos(datos, campos, bloques).filter((incumplimiento) => !yaDichas.has(incumplimiento.ruta));
+  return [...delMolde, ...deLosCampos];
 }

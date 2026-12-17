@@ -1,4 +1,5 @@
 import type { Block, Field } from "payload";
+import { bloquesDelCampo } from "./reglas/recorrer";
 
 /**
  * Qué archivos de la biblioteca usa un sitio. Se busca por la configuración (los campos `upload` que
@@ -13,17 +14,6 @@ export type Biblioteca = "medios" | "videos";
 /** Un campo `upload` apunta a la biblioteca si la nombra, sola o entre varias. */
 function apuntaA(relationTo: string | string[], biblioteca: Biblioteca): boolean {
   return Array.isArray(relationTo) ? relationTo.includes(biblioteca) : relationTo === biblioteca;
-}
-
-/** Los bloques de un campo `blocks`: los que declara adentro y los que nombra en `blockReferences`. */
-function bloquesDelCampo(
-  campo: Extract<Field, { type: "blocks" }>,
-  bloques: Block[],
-): Block[] {
-  const referidos = (campo.blockReferences ?? []).flatMap((referencia) =>
-    typeof referencia === "string" ? bloques.filter((bloque) => bloque.slug === referencia) : [referencia],
-  );
-  return [...campo.blocks, ...referidos];
 }
 
 function recorrer(campos: Field[], bloques: Block[], biblioteca: Biblioteca, prefijo: string, rutas: string[]): void {

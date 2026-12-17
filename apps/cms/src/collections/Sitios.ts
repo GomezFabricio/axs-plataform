@@ -14,7 +14,12 @@ import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
 import { anotarEfecto } from "../secciones/publicacion";
-import { archivosDeLaClientaDelSitio, reglasDeCadaGuardado, reglasDePublicacion } from "../secciones/reglas/hooks";
+import {
+  archivosDeLaClientaDelSitio,
+  rechazarDatosMalFormados,
+  reglasDeCadaGuardado,
+  reglasDePublicacion,
+} from "../secciones/reglas/hooks";
 
 /**
  * El contenido de un sitio: un documento por cliente, con una lista ordenada de secciones, los
@@ -164,7 +169,10 @@ export const Sitios: CollectionConfig = {
   hooks: {
     // Anota qué hace la operación sobre lo publicado (publica, despublica o ninguno) para los hooks de
     // `beforeChange`; es el primero y corre también con `overrideAccess: true` (DP8).
-    beforeOperation: [anotarEfecto],
+    //
+    // Después, la forma de lo que llegó (`rechazarDatosMalFormados`): Payload se cae con un 500 en los hooks de
+    // sus campos si un grupo es `null`, y esos corren antes que `beforeChange`.
+    beforeOperation: [anotarEfecto, rechazarDatosMalFormados],
     // Primero quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
     // vale para todos y también en un borrador). Al revés, quien no puede cambiar el cliente recibiría
     // el error de sus archivos (que ya no son de ese cliente) en lugar del 403, y un cambio de cliente

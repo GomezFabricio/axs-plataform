@@ -1,9 +1,10 @@
 import { ValidationError } from "payload";
-import type { CollectionBeforeChangeHook, Field, PayloadRequest } from "payload";
+import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook, Field, PayloadRequest } from "payload";
 import { idDeRelacion } from "../../permisos/persona";
 import { BLOQUES } from "../bloques";
 import { efectoDeLaOperacion } from "../publicacion";
 import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./cadaGuardado";
+import { incumplimientosDeForma } from "./forma";
 import { incumplimientosDePublicacion } from "./publicacion";
 import { recorrerCampos } from "./recorrer";
 
@@ -22,6 +23,22 @@ function rechazar(req: PayloadRequest, incumplimientos: Incumplimiento[]): Valid
     req.t,
   );
 }
+
+/**
+ * Rechaza lo que llega con otra forma que la de la configuración (un grupo `null`, una sección que no es un
+ * objeto, un checkbox que no es verdadero o falso, una fecha que no es una fecha) con un 400 que nombra el
+ * campo. Es un `beforeOperation` porque Payload se cae con un 500 en los hooks de los campos, que corren
+ * antes que los de `beforeChange`. Corre en `create` y `update` para todos, también con `overrideAccess: true`
+ * y para el actor de sistema; la respuesta depende solo de lo que se mandó, nunca de lo guardado, así que
+ * antes del acceso no dice nada que la persona no sepa. `restoreVersion` no trae datos de una persona.
+ */
+export const rechazarDatosMalFormados: CollectionBeforeOperationHook = ({ args, operation, req }) => {
+  if (operation !== "create" && operation !== "update") return args;
+  const { data } = args as { data?: unknown };
+  const incumplimientos = incumplimientosDeForma(data, req.payload.collections["sitios"].config.fields, BLOQUES);
+  if (incumplimientos.length > 0) throw rechazar(req, incumplimientos);
+  return args;
+};
 
 /**
  * El documento entero tal como quedaría: lo guardado con el cambio encima. Un `PATCH` trae solo lo que
@@ -64,6 +81,9 @@ export const reglasDePublicacion: CollectionBeforeChangeHook = ({ data, operatio
 
 type Biblioteca = "medios" | "videos";
 
+/** El id más alto que guarda la base (`serial`, 4 bytes). */
+const ID_MAXIMO = 2_147_483_647;
+
 const BIBLIOTECAS: readonly Biblioteca[] = ["medios", "videos"];
 
 /** Un archivo que el documento usa, y el campo donde lo usa. Un valor que no es un id da `NaN`: no existe. */
@@ -86,7 +106,10 @@ function referenciasDe(datos: Record<string, unknown>, campos: Field[]): Referen
     const registro = deVarias && typeof valor === "object" ? (valor as Record<string, unknown>) : undefined;
     const biblioteca = BIBLIOTECAS.find((candidata) => candidata === (registro ? registro["relationTo"] : campo.relationTo));
     if (!biblioteca) continue;
-    referencias.push({ ruta, biblioteca, id: idDeRelacion(registro ? registro["value"] : valor) ?? Number.NaN });
+    const id = idDeRelacion(registro ? registro["value"] : valor);
+    // Solo un entero que cabe en la columna es un id posible: otro (1.5, un número enorme) no existe, y
+    // preguntarle a la base por él rompe con un 500.
+    referencias.push({ ruta, biblioteca, id: id !== undefined && Number.isInteger(id) && id > 0 && id <= ID_MAXIMO ? id : Number.NaN });
   }
   return referencias;
 }
