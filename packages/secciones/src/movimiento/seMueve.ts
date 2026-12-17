@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ClaveEstilo } from "@axs/cms-client";
+import { ESTILO_POR_OMISION, seMueveSegun } from "./seMueveSegun";
 
 /**
  * La única función que pregunta si algo se mueve (diseño, sección 7). Dos cosas la responden:
@@ -13,33 +14,32 @@ import type { ClaveEstilo } from "@axs/cms-client";
 
 const MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
 
-/** El estilo con el que se mueve todo. Es el de hoy y el que vale cuando no hay proveedor. */
-const ESTILO_POR_OMISION: ClaveEstilo = "suave";
-
-/** El estilo que se comporta como quien pidió menos movimiento. */
-const ESTILO_ESTATICO: ClaveEstilo = "sin-animacion";
-
 export const ContextoDeMovimiento = createContext<ClaveEstilo>(ESTILO_POR_OMISION);
 
-/** Si algo se mueve con ese estilo y ese pedido del dispositivo. Pura: es lo que `useSeMueve` decide. */
-export function seMueveSegun(estilo: ClaveEstilo, dispositivoPideMenos: boolean): boolean {
-  return estilo !== ESTILO_ESTATICO && !dispositivoPideMenos;
+/** La lista de la consulta, una sola para todos los que preguntan (se crea al primer uso: en el servidor no hay `window`). */
+let listaDelDispositivo: MediaQueryList | undefined;
+
+function lista(): MediaQueryList {
+  listaDelDispositivo ??= window.matchMedia(MENOS_MOVIMIENTO);
+  return listaDelDispositivo;
 }
 
 function suscribirse(aviso: () => void): () => void {
-  const consulta = window.matchMedia(MENOS_MOVIMIENTO);
+  const consulta = lista();
   consulta.addEventListener("change", aviso);
   return () => consulta.removeEventListener("change", aviso);
 }
 
 /**
  * Lo que pide el dispositivo. En el servidor y en la primera pasada del cliente vale «no pide menos», así la
- * hidratación no choca con el HTML del servidor; después de hidratar se corrige y sigue los cambios.
+ * hidratación no choca con el HTML del servidor; después de hidratar se corrige y sigue los cambios. Con
+ * `suave` y un dispositivo que pide menos, esa primera pasada dice «se mueve»: Lenis se monta y se desmonta una
+ * vez y cada `Reveal` cambia su elemento animado por uno quieto.
  */
 function useDispositivoPideMenos(): boolean {
   return useSyncExternalStore(
     suscribirse,
-    () => window.matchMedia(MENOS_MOVIMIENTO).matches,
+    () => lista().matches,
     () => false,
   );
 }

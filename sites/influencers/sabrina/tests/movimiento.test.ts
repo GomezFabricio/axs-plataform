@@ -122,19 +122,10 @@ describe("cada regla de menos movimiento vale también para sin-animacion", () =
   });
 });
 
-describe("el sitio monta el estilo y Lenis lo respeta", () => {
-  it("el layout envuelve la página con el estilo de animación del sitio, por encima de Lenis", () => {
+describe("el sitio monta el estilo", () => {
+  it("el layout envuelve la página con el estilo de animación del sitio, por encima de Lenis (tests/lenis.test.tsx prueba que Lenis lo respeta)", () => {
     const layout = leerArchivo("app/layout.tsx");
 
     expect(layout).toMatch(/<ProveedorDeMovimiento estilo=\{ajustes\.estiloDeAnimacion\}>\s*<LenisProvider>/);
-  });
-
-  it("Lenis no se monta si useSeMueve() es falso", () => {
-    const lenis = leerArchivo("components/LenisProvider.tsx");
-
-    expect(lenis).toMatch(/useSeMueve\(\)/);
-    // La salida va antes de crear Lenis: el efecto vuelve sin hacer nada.
-    const antesDeLenis = lenis.slice(0, lenis.indexOf("new Lenis"));
-    expect(antesDeLenis).toMatch(/if \(!seMueve\) return;/);
   });
 });

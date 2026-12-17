@@ -49,7 +49,7 @@ const SOLO_LECTORES: CSSProperties = {
  */
 export function PasarelaReels({ reels, textoDelEnlace, encabezado }: { reels: ReelParaLaPasarela[]; textoDelEnlace: string; encabezado?: ReactNode }) {
   const total = reels.length;
-  const reducido = !useSeMueve();
+  const sinMovimiento = !useSeMueve();
 
   const [activo, setActivo] = useState(0);
   const [direccion, setDireccion] = useState<Paso>(1);
@@ -68,10 +68,10 @@ export function PasarelaReels({ reels, textoDelEnlace, encabezado }: { reels: Re
   // El activo según los manejadores de eventos del video, que corren fuera del render.
   const activoActual = useRef(0);
 
-  const automatica = !reducido && !bloqueado && !pausadoPorPersona;
+  const automatica = !sinMovimiento && !bloqueado && !pausadoPorPersona;
   // Versión estática (menos movimiento, o el navegador no deja reproducir): sin
   // reproducción automática y con cambio de reel instantáneo.
-  const instantaneo = reducido || bloqueado;
+  const instantaneo = sinMovimiento || bloqueado;
   const debeReproducir = enPantalla && (automatica || reproduccionPedida === activo);
   const mostrarReproducir = !automatica && !reproduciendo;
   const reel = reels[activo]!;
@@ -263,7 +263,7 @@ export function PasarelaReels({ reels, textoDelEnlace, encabezado }: { reels: Re
 
   return (
     <div className="reels-escenario" onKeyDown={alTeclear}>
-      <MarcoConEntrada reducido={reducido}>
+      <MarcoConEntrada sinMovimiento={sinMovimiento}>
         {/* Forma suave detrás del marco: el mismo gesto que las formas del hero. */}
         <div
           aria-hidden="true"
@@ -554,7 +554,7 @@ function volverAlInicio(video: HTMLVideoElement) {
  * hidratar (la preferencia vale false en el servidor), React volvería a montar el marco y
  * los videos, y el IntersectionObserver quedaría mirando el nodo viejo.
  */
-function MarcoConEntrada({ reducido, children }: { reducido: boolean; children: ReactNode }) {
+function MarcoConEntrada({ sinMovimiento, children }: { sinMovimiento: boolean; children: ReactNode }) {
   return (
     <motion.div
       className="reels-marco"
@@ -562,7 +562,7 @@ function MarcoConEntrada({ reducido, children }: { reducido: boolean; children: 
       initial={{ opacity: 0, transform: "scale(0.965)" }}
       whileInView={{ opacity: 1, transform: "scale(1)" }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={reducido ? { duration: 0 } : { duration: 0.9, ease: EASE_SUAVE }}
+      transition={sinMovimiento ? { duration: 0 } : { duration: 0.9, ease: EASE_SUAVE }}
     >
       {children}
     </motion.div>

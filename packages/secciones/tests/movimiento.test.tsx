@@ -116,3 +116,14 @@ describe("nadie más pregunta al dispositivo", () => {
     expect(hallados).toEqual(["src/movimiento/seMueve.ts"]);
   });
 });
+
+describe("la decisión se puede llamar desde un componente de servidor", () => {
+  const empiezaConUseClient = (archivo: string) => /^\s*["']use client["']/.test(readFileSync(join(RAIZ, archivo), "utf8"));
+
+  it("seMueveSegun vive en un archivo sin use client y los barriles lo reexportan de ahí", () => {
+    expect(empiezaConUseClient("src/movimiento/seMueveSegun.ts")).toBe(false);
+    expect(empiezaConUseClient("src/movimiento/seMueve.ts")).toBe(true);
+    const barril = readFileSync(join(RAIZ, "src/movimiento/index.ts"), "utf8");
+    expect(barril).toMatch(/export \{ seMueveSegun \} from "\.\/seMueveSegun"/);
+  });
+});

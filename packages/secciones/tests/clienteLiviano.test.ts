@@ -22,8 +22,8 @@ const LOCALES_PESADOS = ["src/index.ts", "src/renderizador/", "src/paletas/", "s
 /** Las rutas del paquete pensadas para componentes de cliente (`exports` de su `package.json`, sin las pesadas). */
 const ENTRADAS_LIVIANAS = ["src/acciones.ts", "src/basicos/index.ts"];
 
-/** Las demás rutas: la entrada principal y las paletas (de servidor) y las guardias (de tests). */
-const RUTAS_QUE_NO_VAN_AL_NAVEGADOR = ["src/index.ts", "src/paletas/index.ts", "tests/soporte/guardias.ts"];
+/** Las demás rutas: la entrada principal y las paletas (de servidor) y las guardias y el dispositivo de mentira (de tests). */
+const RUTAS_QUE_NO_VAN_AL_NAVEGADOR = ["src/index.ts", "src/paletas/index.ts", "tests/soporte/guardias.ts", "tests/soporte/dispositivo.ts"];
 
 const resolver = resolutorLocal(RAIZ);
 

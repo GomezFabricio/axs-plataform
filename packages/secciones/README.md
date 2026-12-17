@@ -26,7 +26,8 @@ lo pone el sitio. Los tests lo hacen cumplir.
    y los componentes del sitio preguntan si algo se mueve con `useSeMueve()` y con nada más (falso con `sin-animacion`
    o si el dispositivo pide menos movimiento); un sitio con smooth scroll no lo monta si es falso. En CSS, cada regla
    bajo `@media (prefers-reduced-motion: reduce)` vale también bajo `[data-movimiento="sin-animacion"]`. Sin
-   proveedor, todo se mueve (estilo `suave`).
+   proveedor, todo se mueve (estilo `suave`). `sin-animacion` también detiene la reproducción automática de los videos
+   (la pasarela de reels de Sabrina no arranca sola y cambia de reel al instante): la persona puede reproducirlos a mano.
 
 `TOKENS_QUE_PONE_EL_SITIO` lista las variables de los puntos 1 y 2. El test `tokensDelSitio.test.ts` exige que
 todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sitio comprueba que define las suyas
@@ -40,3 +41,5 @@ todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sit
 - `@axs/secciones/paletas`: las paletas, sin React.
 - `@axs/secciones/guardias`: los detectores de los tests de cada sitio (texto escrito, color escrito, lo que llega
   al navegador). Un sitio nuevo escribe su `describe` con ellos y no copia ninguno.
+- `@axs/secciones/dispositivo`: un `matchMedia` de mentira para los tests con DOM (`happy-dom`) de un sitio: el test
+  enciende y apaga el pedido de menos movimiento y avisa del cambio.

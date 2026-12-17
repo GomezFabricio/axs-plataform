@@ -9,7 +9,8 @@
     "./paletas": "./src/paletas/index.ts",
     "./acciones": "./src/acciones.ts",
     "./basicos": "./src/basicos/index.ts",
-    "./guardias": "./tests/soporte/guardias.ts"
+    "./guardias": "./tests/soporte/guardias.ts",
+    "./dispositivo": "./tests/soporte/dispositivo.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -23,6 +24,7 @@
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
     "framer-motion": "12.40.0",
+    "happy-dom": "21.0.4",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "typescript": "6.0.3",
