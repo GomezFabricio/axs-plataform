@@ -3,9 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./paletas": "./src/paletas/index.ts"
+    "./paletas": "./src/paletas/index.ts",
+    "./acciones": "./src/acciones.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

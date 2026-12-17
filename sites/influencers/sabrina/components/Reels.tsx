@@ -1,4 +1,5 @@
-import { anclaDe, type SeccionDeSabrinaReels } from "@axs/cms-client";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { SeccionDeSabrinaReels } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { reelsParaLaPasarela } from "@/lib/reels";
 import { Reveal } from "./Reveal";
@@ -55,7 +56,7 @@ export function Reels({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaReels>) 
       }}
     >
       <div style={{ maxWidth: 1160, margin: "0 auto" }}>
-        <PasarelaReels reels={lista} encabezado={encabezado} />
+        <PasarelaReels reels={lista} textoDelEnlace={seccion.textoDelEnlace} encabezado={encabezado} />
       </div>
     </section>
   );

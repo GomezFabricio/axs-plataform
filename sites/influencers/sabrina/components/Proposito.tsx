@@ -1,4 +1,5 @@
-import { anclaDe, type SeccionDeProposito } from "@axs/cms-client";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { SeccionDeProposito } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { Reveal } from "./Reveal";
 import { Icono } from "./Icono";

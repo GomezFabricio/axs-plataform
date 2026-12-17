@@ -5,7 +5,7 @@ import type { ContenidoDeSitio } from "../tipos";
  * la página, todas visibles (solo las visibles viajan), con el `id` de cada una igual a su tipo.
  * Es la entrada de la carga inicial y la salida esperada de `GET /api/sitios/sabrina/contenido`.
  *
- * Lleva también los textos que hasta ahora escribía el sitio ("Charlemos", "También organizo",
+ * Lleva también los textos que hasta ahora escribía el sitio ("Charlemos", "También organizo", "Ver en Instagram",
  * las etiquetas y la confirmación del formulario, el SEO, la localidad y el país del JSON-LD),
  * copiados letra por letra de `app/layout.tsx`, `app/page.tsx`, `components/Header.tsx`,
  * `components/Experiencias.tsx` y `components/Contacto.tsx`. Las `keywords` del SEO no viajan:
@@ -151,6 +151,7 @@ export const contenidoDeSabrina: ContenidoDeSitio = {
       variante: "pasarela",
       titulo: "Mi contenido, en movimiento",
       copete: "Algunos de los reels que más disfruté hacer, para marcas, encuentros y días comunes.",
+      textoDelEnlace: "Ver en Instagram",
       reels: [
         {
           titulo: "La Tarde Creativa, edición Florecer",

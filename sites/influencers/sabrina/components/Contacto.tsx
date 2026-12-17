@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { anclaDe, type SeccionDeContacto } from "@axs/cms-client";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { SeccionDeContacto } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { atributosDeAccion } from "@/lib/enlaces";
 import { enlaceDelFormulario } from "@/lib/formulario";

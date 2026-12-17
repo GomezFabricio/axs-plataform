@@ -3,8 +3,9 @@ import { PALETAS } from "@axs/secciones/paletas";
 
 /**
  * El cliente cuyo sitio sirve el contrato de hoy: `/api/sitios/sabrina` es una ruta de un solo sitio (DP24). Un
- * slug, no un texto visible. Lo usan la ruta y la regla transitoria de publicación (D78), así no hay dos
- * copias que puedan diferir. Se va con el contrato viejo (tarea 13 y 19).
+ * slug, no un texto visible. Lo usa la ruta. La regla transitoria de publicación (D78) que también lo usaba
+ * se quitó en la tarea 13: el sitio ya lee el contrato nuevo y nadie del repositorio lee esta ruta. Se va con
+ * el contrato viejo (tarea 19).
  */
 export const SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO = "sabrina";
 
@@ -44,9 +45,9 @@ function seccionDe<T extends TipoDeSeccion>(contenido: ContenidoDeSitio, tipo: T
  *
  * **Una sección que no está** (oculta: el contenido nuevo solo trae las visibles) sale vacía: textos vacíos,
  * listas vacías y una foto sin dirección, que es lo que ya hacía la ruta con la sección de reels de una base
- * sin ella. El contrato viejo no sabe de secciones ocultas y el sitio de hoy las dibuja todas; hasta que el
- * sitio pase al contrato nuevo (tarea 13) una sección oculta queda como un bloque vacío en lugar de tirar la
- * página.
+ * sin ella. El contrato viejo no sabe de secciones ocultas: un sitio de Sabrina anterior a la tarea 13 las
+ * dibuja todas, así que una oculta queda como un bloque vacío en lugar de tirar la página. El sitio nuevo
+ * (tarea 13) no lee esta ruta; la usa quien todavía sirva una versión vieja del sitio hasta la tarea 19.
  *
  * Una paleta sin valores no se adapta: lanza, en lugar de inventar un color.
  */

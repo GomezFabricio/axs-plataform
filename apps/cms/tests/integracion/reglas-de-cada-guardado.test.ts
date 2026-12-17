@@ -178,6 +178,18 @@ describe("las reglas de cada guardado, en un borrador", () => {
     ]);
   });
 
+  it("el texto del enlace de los reels también tiene su largo máximo: 40 caracteres", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+    const reels = (texto: string) => seccionDeReels(clienta).then((seccion) => ({ ...seccion, textoDelEnlace: texto }));
+
+    await esperarRechazo(sitio, async () => guardarBorrador(titular, sitio, { secciones: [...secciones, await reels("a".repeat(41))] }), [
+      { path: "secciones.4.textoDelEnlace", message: "Este texto admite hasta 40 caracteres." },
+    ]);
+    const respuesta = await guardarBorrador(titular, sitio, { secciones: [...secciones, await reels("a".repeat(40))] });
+    expect(respuesta.status).toBe(200);
+  });
+
   it("un borrador que cumple las reglas se guarda (control de los rechazos de arriba)", async () => {
     const { clienta, sitio, titular } = await clienteConSitio();
     const secciones = await seccionesDe(sitio);

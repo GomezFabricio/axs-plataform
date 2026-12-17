@@ -96,11 +96,19 @@ describe("Portada sin foto", () => {
     expect(html).toContain(`height:${(total - 1) * 175}vh`);
   });
 
-  it("si ninguna escena tiene foto no dibuja la portada", () => {
+  it("si ninguna escena tiene foto la portada sigue, sin figura: el título, el texto y los dos botones", () => {
     const seccion = seccionDe("sabrinaHero");
+    const primera = seccion.escenas[0]!;
     seccion.escenas = seccion.escenas.map((escena) => ({ ...escena, imagen: AUSENTE }));
 
-    expect(renderToStaticMarkup(<Hero seccion={seccion} ajustes={AJUSTES} />)).toBe("");
+    const html = renderToStaticMarkup(<Hero seccion={seccion} ajustes={AJUSTES} />);
+
+    expect(html).not.toContain("<img");
+    expect(html).toContain("<h1");
+    expect(html).toContain(primera.copete);
+    expect(html).toContain(seccion.botonPrincipal.texto);
+    expect(html).toContain(seccion.botonSecundario.texto);
+    expect(html).toContain('id="hero"');
   });
 });
 
@@ -132,5 +140,26 @@ describe("Reels sin archivos", () => {
 
     expect(cantidadDe(html, "<video")).toBe(1);
     expect(html).not.toContain("poster=");
+    // Sin póster el video pide su primer cuadro para no mostrar una caja negra hasta que arranque.
+    expect(html).toContain(`src="${seccion.reels[0]!.video.url}#t=0.001"`);
+  });
+});
+
+describe("Reels: el texto del enlace es del CMS", () => {
+  it("cada reel con acción lleva el texto de la sección", () => {
+    const seccion = { ...seccionDe("sabrinaReels"), textoDelEnlace: "Mirá el reel completo" };
+
+    const html = renderToStaticMarkup(<Reels seccion={seccion} ajustes={AJUSTES} />);
+
+    expect(html).toContain("Mirá el reel completo");
+    expect(html).not.toContain("Ver en Instagram");
+  });
+
+  it("sin texto no hay enlace: un enlace sin nombre no se dibuja", () => {
+    const seccion = { ...seccionDe("sabrinaReels"), textoDelEnlace: "" };
+
+    const html = renderToStaticMarkup(<Reels seccion={seccion} ajustes={AJUSTES} />);
+
+    expect(html).not.toContain("instagram.com");
   });
 });

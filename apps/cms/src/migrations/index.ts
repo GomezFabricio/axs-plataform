@@ -13,6 +13,7 @@ import * as migration_20261215_232731_titular_en_lugar_de_duena from './20261215
 import * as migration_20261217_043748_sitios from './20261217_043748_sitios';
 import * as migration_20261217_060606_permiso_sitio_publicar from './20261217_060606_permiso_sitio_publicar';
 import * as migration_20261217_060621_datos_sitio_publicar from './20261217_060621_datos_sitio_publicar';
+import * as migration_20261217_084743_textos_de_reels from './20261217_084743_textos_de_reels';
 
 export const migrations = [
   {
@@ -89,5 +90,10 @@ export const migrations = [
     up: migration_20261217_060621_datos_sitio_publicar.up,
     down: migration_20261217_060621_datos_sitio_publicar.down,
     name: '20261217_060621_datos_sitio_publicar',
+  },
+  {
+    up: migration_20261217_084743_textos_de_reels.up,
+    down: migration_20261217_084743_textos_de_reels.down,
+    name: '20261217_084743_textos_de_reels',
   },
 ];

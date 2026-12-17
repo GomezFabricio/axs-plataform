@@ -17,14 +17,6 @@ const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const CARPETAS = ["components", "app"];
 const ATRIBUTOS_VISIBLES = new Set(["placeholder", "title", "alt"]);
 
-/**
- * Lo que todavía no tiene lugar en el contrato. `PasarelaReels.tsx` dice "Ver en Instagram" en el enlace de cada
- * reel y la acción de un reel (`accion`) es solo una dirección, sin texto. Pasarlo al CMS pide un campo nuevo en
- * el contrato, en el bloque y en la copia: queda anotado en D83 y el test se asegura de que esta lista no guarde
- * nada que ya no esté en el código.
- */
-const PENDIENTES_DEL_CONTRATO = [{ archivo: "components/PasarelaReels.tsx", texto: "Ver en Instagram" }];
-
 function archivosTsx(carpeta: string): string[] {
   return readdirSync(join(RAIZ, carpeta), { withFileTypes: true }).flatMap((entrada) => {
     const ruta = join(carpeta, entrada.name);
@@ -74,17 +66,10 @@ describe("textos escritos en el sitio", () => {
   it("ningún componente escribe un texto visible", () => {
     const escritos = archivos.flatMap((archivo) =>
       textosEscritosEn(archivo)
-        .filter((texto) => !PENDIENTES_DEL_CONTRATO.some((pendiente) => pendiente.archivo === archivo && pendiente.texto === texto))
         .map((texto) => `${archivo}: «${texto}»`),
     );
 
     expect(escritos).toEqual([]);
-  });
-
-  it("lo pendiente del contrato sigue escrito donde dice la lista", () => {
-    for (const { archivo, texto } of PENDIENTES_DEL_CONTRATO) {
-      expect(textosEscritosEn(archivo), `${archivo} ya no escribe «${texto}»: sacarlo de la lista`).toContain(texto);
-    }
   });
 
   it("el detector ve un texto suelto, uno entre llaves y un atributo visible, y deja pasar lo que no se ve", () => {

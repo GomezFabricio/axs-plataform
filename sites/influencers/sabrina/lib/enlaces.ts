@@ -1,4 +1,4 @@
-import { enlaceDeAccion, type EnlaceDeAccion } from "@axs/secciones";
+import { enlaceDeAccion, type EnlaceDeAccion } from "@axs/secciones/acciones";
 import type { Accion, Ajustes } from "@axs/cms-client";
 
 /**

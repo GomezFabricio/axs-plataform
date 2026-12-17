@@ -63,7 +63,7 @@ function usePrefiereMenosMovimiento() {
  * la portada (o el cuadro donde se pausó) con un botón para reproducir. El botón de pausa
  * existe porque un video en bucle que arranca solo tiene que poder detenerse (WCAG 2.2.2).
  */
-export function PasarelaReels({ reels, encabezado }: { reels: ReelParaLaPasarela[]; encabezado?: ReactNode }) {
+export function PasarelaReels({ reels, textoDelEnlace, encabezado }: { reels: ReelParaLaPasarela[]; textoDelEnlace: string; encabezado?: ReactNode }) {
   const total = reels.length;
   const reducido = usePrefiereMenosMovimiento();
 
@@ -331,7 +331,8 @@ export function PasarelaReels({ reels, encabezado }: { reels: ReelParaLaPasarela
                 ref={(video) => {
                   videos.current[i] = video;
                 }}
-                src={r.video.url}
+                // Sin portada, el fragmento `#t=0.001` hace que el navegador pinte el primer cuadro en lugar de una caja negra.
+                src={hayArchivo(r.imagen) ? r.video.url : `${r.video.url}#t=0.001`}
                 poster={hayArchivo(r.imagen) ? r.imagen.url : undefined}
                 aria-label={r.imagen.textoAlternativo || r.titulo}
                 muted
@@ -430,7 +431,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: ReelParaLaPasarela
                   {reel.descripcion}
                 </p>
               )}
-              {esEnlaceSeguro(reel.enlace) && (
+              {esEnlaceSeguro(reel.enlace) && textoDelEnlace !== "" && (
                 <a
                   href={reel.enlace}
                   target="_blank"
@@ -457,7 +458,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: ReelParaLaPasarela
                       textDecorationColor: "var(--subrayado-de-enlace)",
                     }}
                   >
-                    Ver en Instagram
+                    {textoDelEnlace}
                   </span>
                   <Icono nombre="arrow-up-right" size={14} color="var(--acento-texto)" />
                 </a>

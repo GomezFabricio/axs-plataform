@@ -1,4 +1,5 @@
-import { anclaDe, type SeccionDeSabrinaPack } from "@axs/cms-client";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { SeccionDeSabrinaPack } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { hayArchivo } from "@/lib/archivos";
 import { Reveal } from "./Reveal";

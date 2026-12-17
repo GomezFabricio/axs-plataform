@@ -116,7 +116,9 @@ migraciones de perfiles, por ejemplo, no solo suman). Con eso hecho:
    máximo, un acento que no es el de ninguna paleta, algo obligatorio vacío, un ícono fuera de la
    lista) y se vuelve a correr. El código nuevo no puede hacerlo: oculta el global y lo deja de solo
    lectura.
-4. Recién ahora, levantar el código nuevo. **Si el código nuevo sirve `/api/sitios/sabrina` antes de la
+4. Recién ahora, levantar el código nuevo. **El sitio de Sabrina de la tarea 13 (`33552a6` o posterior) sale junto con, o antes que,
+   el CMS que quita la regla transitoria de D78 (`2de3b4f`):** un sitio anterior sigue leyendo `/api/sitios/sabrina` y, si la clienta
+   oculta una sección, el adaptador la sirve como un bloque vacío (D84). **Si el código nuevo sirve `/api/sitios/sabrina` antes de la
    copia, responde 404** (DP19: no hay sitio publicado en `sitios`) y el sitio público de Sabrina no
    puede armarse.
 

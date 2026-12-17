@@ -701,6 +701,10 @@ export interface SabrinaReels {
   titulo?: string | null;
   copete?: string | null;
   /**
+   * Se ve en los reels que tienen una acción, por ejemplo «Ver en Instagram». Sin texto, el enlace no se muestra.
+   */
+  textoDelEnlace?: string | null;
+  /**
    * Hasta 8 reels. El sitio los muestra de a uno, en este orden.
    */
   reels?:

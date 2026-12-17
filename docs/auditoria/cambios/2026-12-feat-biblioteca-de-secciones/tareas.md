@@ -285,15 +285,20 @@ la tarea anterior. Con movimiento reducido la portada cae a `HeroEstatico` (D46)
 3. CMS en segundo plano con las mismas variables: `pnpm --filter @axs/cms exec next dev --port 3101`.
 4. Sitio: `CMS_URL=http://localhost:3101 pnpm --filter @axs/sabrina build`, después
    `pnpm --filter @axs/sabrina exec next start --port 3100` en segundo plano.
-5. Con las herramientas de navegador Playwright (`mcp__playwright__browser_resize`,
-   `browser_emulate_media` con `reducedMotion: "reduce"`, `browser_navigate`, `browser_evaluate`,
-   `browser_take_screenshot` con `fullPage: true`), por cada ancho: navegar, correr el script de
-   preparación (bajar la página de a un alto de ventana con pausas de 150 ms hasta el final, volver
-   arriba, esperar `document.fonts.ready` y `decode()` de cada `img`), capturar. Los archivos van a
-   `.superpowers/sdd/capturas/tarea-<N>/<ancho>.png` (la carpeta no se versiona).
+5. Con `sites/influencers/sabrina/pruebas/capturas/capturar.mjs` (D82 y D84: la herramienta de navegador del
+   asistente renderiza al 90 % y no puede cumplir el paso 0), por cada captura:
+   `PLAYWRIGHT_CORE=<carpeta de playwright-core 1.59.1> node sites/influencers/sabrina/pruebas/capturas/capturar.mjs --salida .superpowers/sdd/capturas/tarea-<N>/<nombre> --url http://localhost:3102/`.
+   Por cada ancho (1440 y 390) abre un contexto con el viewport exacto, `deviceScaleFactor` 1 y movimiento reducido,
+   se detiene si `innerWidth` no es el ancho pedido, corre el script de preparación (bajar la página de a un alto de
+   ventana con pausas de 150 ms hasta el final, volver arriba, esperar `document.fonts.ready` y `decode()` de cada
+   `img`) y captura la página entera. Escribe `<ancho>.png` y `marcador.txt` (cuántas secciones con `id` tiene la
+   página y una huella de sus archivos de JavaScript: dice qué build se capturó). Se captura el punto de partida al
+   menos dos veces (`.../base-a`, `.../base-b`) y la rama al menos una (`.../rama-1`), en la misma tanda; las carpetas
+   `.superpowers/sdd/capturas/` no se versionan.
 6. Comparar:
-   `node sites/influencers/sabrina/pruebas/capturas/compararCapturas.mjs .superpowers/sdd/capturas/referencia/1440.png .superpowers/sdd/capturas/tarea-<N>/1440.png --mascaras .superpowers/sdd/capturas/mascaras.json`,
-   y lo mismo con 390.
+   `node sites/influencers/sabrina/pruebas/capturas/compararCapturas.mjs --veredicto --bases <base-a>/1440.png <base-b>/1440.png --ramas <rama-1>/1440.png`
+   (criterio de D80), y lo mismo con 390. Los `marcador.txt` de las bases y de la rama tienen que diferir (otro
+   build) y los de las dos bases coincidir.
 7. Desmontar: cortar los dos procesos por su PID, borrar `axs_verif_capturas` y el `MEDIA_DIR`.
 
 **Qué cuenta como diferencia.** Una diferencia es un tamaño de imagen distinto (otro alto de

@@ -1,4 +1,10 @@
-import { anclaDe, type Accion, type Ajustes } from "@axs/cms-client";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { Accion, Ajustes } from "@axs/cms-client";
+
+/*
+ * Esta ruta (`@axs/secciones/acciones`) es la que usan los componentes de cliente: no importa Zod ni el cliente del
+ * CMS, solo las claves (`@axs/cms-client/claves`) y tipos que se borran al compilar.
+ */
 
 /** A dónde lleva una acción y cómo se abre. Sin React: lo usan los componentes y los tests. */
 export interface EnlaceDeAccion {

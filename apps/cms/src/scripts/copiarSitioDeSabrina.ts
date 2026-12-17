@@ -21,14 +21,16 @@ import { ACTOR_DE_SISTEMA } from "../permisos/actorDeSistema";
 
 /**
  * Los textos que hasta ahora escribía el sitio y no el CMS (DP13): el SEO, el botón de la cabecera, el
- * título de las otras actividades, el formulario de contacto y su confirmación, y la localidad y el país
- * del JSON-LD. Letra por letra de `app/layout.tsx`, `app/page.tsx`, `components/Header.tsx`,
- * `components/Experiencias.tsx` y `components/Contacto.tsx` del sitio de Sabrina. La tarea 13 los quita del sitio.
+ * título de las otras actividades, el texto del enlace de cada reel, el formulario de contacto y su confirmación,
+ * y la localidad y el país del JSON-LD. Letra por letra de `app/layout.tsx`, `app/page.tsx`, `components/Header.tsx`,
+ * `components/Experiencias.tsx`, `components/PasarelaReels.tsx` y `components/Contacto.tsx` del sitio de Sabrina.
+ * La tarea 13 los quitó del sitio.
  */
 export const TEXTOS_QUE_HOY_ESCRIBE_EL_SITIO: {
   seo: { titulo: string; descripcion: string; descripcionAlCompartir: string };
   botonDeLaCabecera: string;
   tituloTambienOrganizo: string;
+  textoDelEnlaceDeLosReels: string;
   formulario: { etiquetaNombre: string; etiquetaContacto: string; etiquetaMensaje: string; textoDelBoton: string };
   confirmacion: { titulo: string; texto: string; textoDelEnlace: string };
   localidad: string;
@@ -42,6 +44,7 @@ export const TEXTOS_QUE_HOY_ESCRIBE_EL_SITIO: {
   },
   botonDeLaCabecera: "Charlemos",
   tituloTambienOrganizo: "También organizo",
+  textoDelEnlaceDeLosReels: "Ver en Instagram",
   formulario: {
     etiquetaNombre: "Tu nombre",
     etiquetaContacto: "WhatsApp o email",
@@ -210,6 +213,7 @@ export function datosDelSitioDesdeElGlobal(global: SitioSabrinaGlobal, idClienta
       seccion("sabrinaReels", filasDeReels.length > 0, {
         titulo: reels["titulo"],
         copete: reels["copete"],
+        textoDelEnlace: fijos.textoDelEnlaceDeLosReels,
         reels: filasDeReels.map((reel) => ({
           titulo: reel["titulo"],
           descripcion: reel["descripcion"],

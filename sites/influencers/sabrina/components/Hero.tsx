@@ -8,7 +8,8 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { anclaDe, type EscenaHero, type SeccionDeSabrinaHero } from "@axs/cms-client";
+import { anclaDe } from "@axs/cms-client/claves";
+import type { EscenaHero, SeccionDeSabrinaHero } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { hayArchivo } from "@/lib/archivos";
 import { atributosDeAccion, iconoDeAccion } from "@/lib/enlaces";
@@ -49,14 +50,15 @@ export function Hero({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeSabrina
     return () => mq.removeEventListener("change", aplicar);
   }, []);
 
-  // Una escena sin foto no se dibuja (el CMS manda la url vacía de un archivo que falta). Sin ninguna con foto no
-  // queda qué mostrar: la portada no se dibuja.
-  const escenas = seccion.escenas.filter((escena) => hayArchivo(escena.imagen));
-  if (escenas.length === 0) return null;
+  // Una escena sin foto no se dibuja (el CMS manda la url vacía de un archivo que falta). Si ninguna tiene foto, la
+  // portada, que es obligatoria, sigue en la página como la portada estática: el texto de la primera escena y los dos
+  // botones, sin figura. No pierde su título ni su llamada a la acción.
+  const conFoto = seccion.escenas.filter((escena) => hayArchivo(escena.imagen));
+  const sinFotos = conFoto.length === 0;
 
   const hero: DatosDeHero = {
     id: anclaDe(seccion.tipo),
-    escenas,
+    escenas: sinFotos ? seccion.escenas.slice(0, 1) : conFoto,
     principal: {
       texto: seccion.botonPrincipal.texto,
       atributos: atributosDeAccion(seccion.botonPrincipal.accion, ajustes),
@@ -71,6 +73,9 @@ export function Hero({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeSabrina
 
   // Mobile: carrusel swipeable (gesto del usuario, sin secuestrar el scroll vertical).
   // Desktop + reduced-motion: hero estatico (sin scroll-jacking). Desktop normal: crossfade.
+  if (sinFotos) {
+    return <HeroEstatico hero={hero} sinFigura />;
+  }
   if (esMobile) {
     return <HeroMobileCarrusel hero={hero} />;
   }
@@ -518,7 +523,7 @@ function EscenaCrossfade({
   );
 }
 
-function HeroEstatico({ hero }: { hero: DatosDeHero }) {
+function HeroEstatico({ hero, sinFigura = false }: { hero: DatosDeHero; sinFigura?: boolean }) {
   const escena = hero.escenas[0]!;
   return (
     <section
@@ -535,7 +540,7 @@ function HeroEstatico({ hero }: { hero: DatosDeHero }) {
       }}
     >
       {/* En mobile la figura va arriba enmarcada para no empastarse con el texto */}
-      <FiguraMobile escena={escena} />
+      {!sinFigura && <FiguraMobile escena={escena} />}
       <Texto escena={escena} index={0} total={hero.escenas.length} hero={hero} esMobile />
     </section>
   );

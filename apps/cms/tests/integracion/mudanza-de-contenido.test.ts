@@ -36,6 +36,8 @@ const RUTA = "/api/sitios/sabrina";
 
 /** La migración de este paso, por el final de su nombre. */
 const MIGRACION = migracionDelTramo(migracionesEntre("_sitios", "_sitios"), "_sitios");
+// La que suma una columna a las tablas de `sitios`: va antes al revertir y después al aplicar.
+const MIGRACION_DE_TEXTOS = migracionDelTramo(migracionesEntre("_textos_de_reels", "_textos_de_reels"), "_textos_de_reels");
 
 let payload: Payload;
 let cuerpoAntes: unknown;
@@ -68,9 +70,11 @@ beforeAll(async () => {
   globalAntes = await leerElGlobal();
 
   const argumentos = await argumentosDeMigracion(payload);
+  await MIGRACION_DE_TEXTOS.down(argumentos);
   await MIGRACION.down(argumentos);
   tablasDeSitiosTrasRevertir = await tablasDeSitios();
   await MIGRACION.up(argumentos);
+  await MIGRACION_DE_TEXTOS.up(argumentos);
   tablasDeSitiosTrasAplicar = await tablasDeSitios();
   // La migración deja `sitios` vacía (el sitio que cargó la carga inicial se fue con las tablas): el contenido
   // vuelve con la copia del global, que la migración no toca.
@@ -280,6 +284,7 @@ describe("copiar el global de Sabrina a la colección de sitios (paso 2)", () =>
       expect(contenido.ajustes.datosDeContacto).toMatchObject({ localidad: fijos.localidad, codigoDePais: fijos.codigoDePais });
       expect(seccionDe(contenido, "contacto")).toMatchObject({ formulario: fijos.formulario, confirmacion: fijos.confirmacion });
       expect(seccionDe(contenido, "sabrinaExperiencias").tituloTambienOrganizo).toBe(fijos.tituloTambienOrganizo);
+      expect(seccionDe(contenido, "sabrinaReels").textoDelEnlace).toBe(fijos.textoDelEnlaceDeLosReels);
     } finally {
       await quitarElSitioDeSabrina();
     }

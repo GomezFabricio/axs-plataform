@@ -183,6 +183,19 @@ describe("armarContenidoDeSitio", () => {
     expect(ContenidoDeSitioSchema.safeParse(armar(doc)).success).toBe(true);
   });
 
+  it("el texto del enlace de los reels llega, y sin cargar sale vacío", () => {
+    const conTexto = sitio((d) => {
+      unaSeccion(d, "sabrinaReels")["textoDelEnlace"] = "Mirá el reel";
+    });
+    const sinTexto = sitio((d) => {
+      unaSeccion(d, "sabrinaReels")["textoDelEnlace"] = null;
+    });
+
+    expect(armar(conTexto).secciones.find((s) => s.tipo === "sabrinaReels")).toMatchObject({ textoDelEnlace: "Mirá el reel" });
+    expect(armar(sinTexto).secciones.find((s) => s.tipo === "sabrinaReels")).toMatchObject({ textoDelEnlace: "" });
+    expect(ContenidoDeSitioSchema.safeParse(armar(sinTexto)).success).toBe(true);
+  });
+
   it("el botón del pack llega cuando está completo", () => {
     const doc = sitio((d) => {
       unaSeccion(d, "sabrinaPack")["boton"] = { texto: "Quiero el pack", accion: { tipo: "whatsapp", mensaje: "Hola" } };
