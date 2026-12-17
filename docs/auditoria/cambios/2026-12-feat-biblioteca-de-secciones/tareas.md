@@ -2275,7 +2275,7 @@ sin ver lo que elige.
 - Los dos son solo presentación: la regla 1 (paleta del molde) y la 7 (ícono de la lista) siguen
   en el servidor (tarea 6).
 
-- [ ] **Step 1: Tests, en rojo** (`opciones-visuales.test.ts`):
+- [x] **Step 1: Tests, en rojo** (`opciones-visuales.test.ts`):
   - `ofrece solo las paletas del molde del sitio, en su orden`, `sin molde no ofrece ninguna`.
   - `cada paleta ofrecida tiene sus tres muestras y su etiqueta`.
   - `cada ícono de la lista existe en @phosphor-icons/web 2.1.2`: lee
@@ -2283,16 +2283,16 @@ sin ver lo que elige.
     (es el test que la tarea 1 dejó para acá).
   - `importaciones-del-cliente.test.ts`: los dos componentes no llegan a `payload`, `persona.ts` ni
     `actorDeSistema.ts`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar.** Regenerar el mapa de importaciones con
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar.** Regenerar el mapa de importaciones con
   `payload generate:importmap` (con `MEDIA_DIR` de `mktemp -d` y una base `axs_verif_*`).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Capturas para aprobar:** con el CMS en 3101, la pestaña o el grupo de la paleta y un
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Capturas para aprobar:** con el CMS en 3101, la pestaña o el grupo de la paleta y un
   ícono de los pilares y de los enlaces, a 1280 y a 390, con teclado (Tab y flechas) y con
   movimiento reducido. En `.superpowers/sdd/capturas/aprobar-tarea-17b/`.
-- [ ] **Step 6: Validar rompiendo:** ofrecer una paleta de otro molde, un ícono que no está en
+- [x] **Step 6: Validar rompiendo:** ofrecer una paleta de otro molde, un ícono que no está en
   Phosphor, un componente de cliente que importa `payload`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): paletas e íconos que se eligen viéndolos`
 
 ---
