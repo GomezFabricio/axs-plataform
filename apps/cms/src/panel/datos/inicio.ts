@@ -1,4 +1,3 @@
-import { Forbidden } from "payload";
 import type { PayloadRequest } from "payload";
 import { formatAdminURL } from "payload/shared";
 import type { Perfil, Usuario } from "../../payload-types";
@@ -9,7 +8,7 @@ import { mismoEspacio } from "../eleccionDelEspacio";
 import { espacioDeLaPeticion, espaciosDeLaPeticion } from "../espacio";
 import { fraseDelCambio, iconoDelCambio } from "../frasesDelRegistro";
 import { nombreVisible } from "../personas";
-import { globalDelSitio, primeraFotoDelSitio } from "../sitio";
+import { primeraFotoDelSitio, rutaDelEditorDelSitio, sitioDeLaClienta } from "../sitio";
 import { rutaDelArchivo } from "./archivosDelEspacio";
 
 /**
@@ -86,7 +85,7 @@ export interface FotoDelSitio {
 export interface SitioDelResumen {
   /** El editor del sitio dentro del panel. */
   ruta: string;
-  /** Cuándo se editó por última vez, en ISO; null si el global todavía no se guardó nunca. */
+  /** Cuándo se editó por última vez, en ISO. */
   actualizado: string | null;
   /** La primera foto que usa el sitio, si quien mira puede ver las fotos. */
   foto: FotoDelSitio | null;
@@ -124,20 +123,14 @@ async function fotoDelSitio(req: PayloadRequest, persona: Persona, sitio: unknow
  * acceso de quien mira; quien no puede verlo (`sitio.ver`, o una clienta que no es la suya) y una clienta
  * sin sitio reciben `null`, no un error.
  */
-async function sitioDelResumen(req: PayloadRequest, persona: Persona, slugDeLaClienta: string | null): Promise<SitioDelResumen | null> {
-  const slugDelGlobal = globalDelSitio(req.payload, slugDeLaClienta);
-  if (!slugDelGlobal || !puede(persona, "sitio.ver")) return null;
-  let sitio: { updatedAt?: string | null };
-  try {
-    sitio = await req.payload.findGlobal({ slug: slugDelGlobal as "sitio-sabrina", depth: 0, overrideAccess: false, req });
-  } catch (error) {
-    if (error instanceof Forbidden) return null;
-    throw error;
-  }
+async function sitioDelResumen(req: PayloadRequest, persona: Persona, idClienta: number): Promise<SitioDelResumen | null> {
+  if (!puede(persona, "sitio.ver")) return null;
+  const sitio = await sitioDeLaClienta(req, idClienta);
+  if (sitio === null) return null;
   return {
-    ruta: formatAdminURL({ adminRoute: req.payload.config.routes.admin, path: `/globals/${slugDelGlobal}` }),
-    actualizado: sitio.updatedAt ?? null,
-    foto: await fotoDelSitio(req, persona, sitio),
+    ruta: rutaDelEditorDelSitio(formatAdminURL({ adminRoute: req.payload.config.routes.admin, path: "" }), sitio),
+    actualizado: sitio.actualizado,
+    foto: await fotoDelSitio(req, persona, sitio.contenido),
   };
 }
 
@@ -156,6 +149,6 @@ export async function resumenDeLaClienta(req: PayloadRequest): Promise<ResumenDe
   if (!opcion) return null;
   return {
     clienta: { id: espacio.clienta, nombre: opcion.nombre, activa: opcion.activa, dominio: opcion.dominio },
-    sitio: await sitioDelResumen(req, persona, opcion.slug),
+    sitio: await sitioDelResumen(req, persona, espacio.clienta),
   };
 }

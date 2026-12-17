@@ -61,6 +61,12 @@ async function datosDe(usuario: UsuarioDeTest): Promise<DatosDelMenu> {
   return datosDelMenu(await peticionDe(usuario));
 }
 
+/** El id del documento de `sitios` de una clienta. */
+async function idDelSitioDe(clienta: Clienta): Promise<number> {
+  const { docs } = await payload.find({ collection: "sitios", where: { clienta: { equals: clienta.id } }, depth: 0, limit: 1, overrideAccess: true });
+  return docs[0]!.id;
+}
+
 function etiquetas(datos: DatosDelMenu): string[] {
   return datos.items.map((item) => item.etiqueta);
 }
@@ -77,9 +83,27 @@ describe("el menú de una persona de la clienta", () => {
     expect(datos.opciones).toEqual([]);
     expect(datos.rutaDeNuevaClienta).toBeNull();
     expect(etiquetas(datos)).toEqual(["Inicio", "Mi sitio", "Fotos y videos", "Mi equipo", "Ver el sitio"]);
-    expect(datos.items.find((item) => item.id === "sitio")?.ruta).toBe("/admin/globals/sitio-sabrina");
+    expect(datos.items.find((item) => item.id === "sitio")?.ruta).toBe(`/admin/collections/sitios/${await idDelSitioDe(sabrina)}`);
     expect(datos.items.find((item) => item.id === "verSitio")?.ruta).toBe("https://sabrinabaez.com");
     expect(datos.clientaVisitada).toBeNull();
+  });
+
+  it("el ítem del sitio lleva al documento de sitios de la clienta del espacio", async () => {
+    const idDelSitio = await idDelSitioDe(sabrina);
+    const ruta = `/admin/collections/sitios/${idDelSitio}`;
+
+    expect((await datosDe(duena)).items.find((item) => item.id === "sitio")?.ruta).toBe(ruta);
+    // El buscador lo ofrece con la misma ruta.
+    expect((await datosDe(duena)).comandos).toContainEqual(expect.objectContaining({ etiqueta: "Mi sitio", destino: { ruta } }));
+  });
+
+  it("una clienta sin sitio no tiene el ítem", async () => {
+    const duenaDeOtra = await crearDuena(otra);
+
+    const datos = await datosDe(duenaDeOtra);
+
+    expect(etiquetas(datos)).not.toContain("Mi sitio");
+    expect(datos.items.map((item) => item.id)).not.toContain("sitio");
   });
 
   it("la Editora no ve Mi equipo, y el buscador no le ofrece restablecer", async () => {

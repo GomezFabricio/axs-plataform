@@ -2,7 +2,7 @@ import type { Block, Field } from "payload";
 import { describe, expect, it } from "vitest";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
-import { rutasDeArchivo, sitioUsaArchivo } from "@/secciones/archivosEnUso";
+import { rutasDeArchivo, rutasQueUsan, sitioUsaArchivo } from "@/secciones/archivosEnUso";
 
 /**
  * Qué campos del sitio guardan un archivo de la biblioteca, leído de la configuración de `sitios` y
@@ -123,5 +123,21 @@ describe("sitioUsaArchivo", () => {
     expect(sitioUsaArchivo({ secciones: null, seo: null }, CAMPOS, BLOQUES, "medios", 1)).toBe(false);
     expect(sitioUsaArchivo(null, CAMPOS, BLOQUES, "medios", 1)).toBe(false);
     expect(sitioUsaArchivo("texto", CAMPOS, BLOQUES, "medios", 1)).toBe(false);
+  });
+});
+
+describe("rutasQueUsan", () => {
+  it("dice en qué campos usa el archivo, no solo si lo usa", () => {
+    const datos = {
+      seo: { imagen: 11 },
+      secciones: [
+        { blockType: "sabrinaHero", escenas: [{ imagen: 11 }, { imagen: 22 }] },
+        { blockType: "sabrinaReels", reels: [{ video: 31, imagen: 23 }] },
+      ],
+    };
+
+    expect(rutasQueUsan(datos, CAMPOS, BLOQUES, "medios", 11)).toEqual(["seo.imagen", "secciones[sabrinaHero].escenas[].imagen"]);
+    expect(rutasQueUsan(datos, CAMPOS, BLOQUES, "videos", 31)).toEqual(["secciones[sabrinaReels].reels[].video"]);
+    expect(rutasQueUsan(datos, CAMPOS, BLOQUES, "medios", 99)).toEqual([]);
   });
 });

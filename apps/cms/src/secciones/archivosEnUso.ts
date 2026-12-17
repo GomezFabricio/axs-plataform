@@ -85,10 +85,24 @@ function apunta(valor: unknown, idArchivo: number | string): boolean {
 }
 
 /**
- * El documento de un sitio (leído con `depth: 0`) usa ese archivo en alguno de los campos de archivo
- * de la biblioteca. Un campo que admite medios y videos cuenta para las dos bibliotecas: sin
+ * Las rutas de los campos de archivo de la biblioteca en que el documento de un sitio (leído con
+ * `depth: 0`) usa ese archivo, en el orden de `rutasDeArchivo`: las secciones en el orden del catálogo y
+ * después los ajustes. Un campo que admite medios y videos cuenta para las dos bibliotecas: sin
  * distinguir cuál de las dos, así nunca deja pasar el borrado de un archivo en uso.
  */
+export function rutasQueUsan(
+  datos: unknown,
+  campos: Field[],
+  bloques: Block[],
+  biblioteca: Biblioteca,
+  idArchivo: number | string,
+): string[] {
+  return rutasDeArchivo(campos, bloques, biblioteca).filter((ruta) =>
+    valoresEn(datos, ruta.split(".")).some((valor) => apunta(valor, idArchivo)),
+  );
+}
+
+/** El documento de un sitio usa ese archivo en alguno de los campos de archivo de la biblioteca. */
 export function sitioUsaArchivo(
   datos: unknown,
   campos: Field[],
@@ -96,7 +110,5 @@ export function sitioUsaArchivo(
   biblioteca: Biblioteca,
   idArchivo: number | string,
 ): boolean {
-  return rutasDeArchivo(campos, bloques, biblioteca).some((ruta) =>
-    valoresEn(datos, ruta.split(".")).some((valor) => apunta(valor, idArchivo)),
-  );
+  return rutasQueUsan(datos, campos, bloques, biblioteca, idArchivo).length > 0;
 }

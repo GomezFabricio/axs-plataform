@@ -9,7 +9,7 @@ import { espacioDeLaPeticion, espaciosDeLaPeticion, preferenciaGuardada, type Op
 import { itemsDelMenu, type ItemDelMenu } from "../menu";
 import { nombreVisible } from "../personas";
 import { CLAVE_DE_PREFERENCIA_DEL_MENU, leerMenuAchicado } from "../preferencias";
-import { globalDelSitio } from "../sitio";
+import { rutaDelEditorDelSitio, sitioDeLaClienta } from "../sitio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 /**
@@ -67,13 +67,19 @@ function espacioDelMenu(opcion: OpcionDeEspacio): EspacioDelMenu {
   return { espacio: opcion.espacio, nombre: opcion.nombre, detalle: TEXTOS.sitioAMedida, inicial: inicialDe(opcion.nombre) };
 }
 
-/** Las rutas del sitio de la clienta del espacio: su editor (si tiene global) y su dirección pública (si tiene dominio). */
-function rutasDelSitio(req: PayloadRequest, opcion: OpcionDeEspacio | undefined): { rutaDelSitio: string | null; urlDelSitio: string | null } {
+/**
+ * Las rutas del sitio de la clienta del espacio: su editor (el documento de `sitios`, si tiene y quien mira
+ * puede verlo) y su dirección pública (si tiene dominio).
+ */
+async function rutasDelSitio(
+  req: PayloadRequest,
+  rutaDelAdmin: string,
+  opcion: OpcionDeEspacio | undefined,
+): Promise<{ rutaDelSitio: string | null; urlDelSitio: string | null }> {
   if (!opcion || opcion.espacio.tipo !== "clienta") return { rutaDelSitio: null, urlDelSitio: null };
-  const { admin: adminRoute } = req.payload.config.routes;
-  const slug = globalDelSitio(req.payload, opcion.slug);
+  const sitio = await sitioDeLaClienta(req, opcion.espacio.clienta);
   return {
-    rutaDelSitio: slug === null ? null : formatAdminURL({ adminRoute, path: `/globals/${slug}` }),
+    rutaDelSitio: sitio === null ? null : rutaDelEditorDelSitio(rutaDelAdmin, sitio),
     urlDelSitio: direccionPublicaDelSitio(opcion.dominio),
   };
 }
@@ -99,7 +105,7 @@ export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
   const opcionActual = espacio === null ? undefined : opciones.find((opcion) => mismoEspacio(opcion.espacio, espacio));
 
   const rutaDelAdmin = formatAdminURL({ adminRoute, path: "" });
-  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...rutasDelSitio(req, opcionActual) });
+  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...(await rutasDelSitio(req, rutaDelAdmin, opcionActual)) });
   const comandos = comandosDelBuscador(
     items,
     opciones.map(({ espacio: suyo, nombre }) => ({ espacio: suyo, nombre })),

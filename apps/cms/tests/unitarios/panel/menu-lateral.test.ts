@@ -37,7 +37,7 @@ const DE_LA_DUENA: DatosDelMenu = {
   rutaDeNuevaClienta: null,
   items: [
     { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
-    { id: "sitio", etiqueta: "Mi sitio", icono: "browser", ruta: "/admin/globals/sitio-sabrina", grupo: null, externo: false },
+    { id: "sitio", etiqueta: "Mi sitio", icono: "browser", ruta: "/admin/collections/sitios/7", grupo: null, externo: false },
     { id: "archivos", etiqueta: "Fotos y videos", icono: "images-square", ruta: "/admin/fotos-y-videos", grupo: null, externo: false },
     { id: "equipo", etiqueta: "Mi equipo", icono: "users", ruta: "/admin/equipo", grupo: null, externo: false },
     { id: "verSitio", etiqueta: "Ver el sitio", icono: "globe", ruta: "https://sabrinabaez.com", grupo: null, externo: true },
@@ -88,7 +88,7 @@ describe("los ítems del menú", () => {
 
     expect(menu.match(/<nav /g)).toHaveLength(1);
     expect(menu).toContain('aria-label="Panel"');
-    for (const ruta of ["/admin", "/admin/globals/sitio-sabrina", "/admin/fotos-y-videos", "/admin/equipo"]) {
+    for (const ruta of ["/admin", "/admin/collections/sitios/7", "/admin/fotos-y-videos", "/admin/equipo"]) {
       expect(menu).toContain(`href="${ruta}"`);
     }
   });

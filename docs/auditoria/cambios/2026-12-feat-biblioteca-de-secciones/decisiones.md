@@ -1269,3 +1269,46 @@ Precisa D73.
 - **Los pasos de la base local empiezan por los proyectos anteriores.** `axs_cms` es anterior a perfiles, videos y sitios; con `push` pregunta («created or renamed», «Accept warnings») y una respuesta equivocada puede borrar datos. La cabecera de `copiar.ts` y la sección 14 del diseño ponen como paso 0 los pasos 0 a 5 de `quitar.ts` y los de «Para pasar tu entorno local» del panel por espacios, agregan el respaldo y el aviso de Ctrl+C también para el `pnpm dev`, y dicen que un 0 no prueba «Copiado» (Ctrl+C en «Accept warnings» sale con 0).
 - **El Dockerfile del CMS trae `packages/secciones`** (omisión del plan, que no lo listaba): sin él `next build` falla porque `src/scripts` importa `@axs/secciones/paletas`. Probado con `docker build` (imagen borrada) y con la contraprueba del Dockerfile anterior.
 - **La base también puede venir exportada en la shell:** para el proceso es lo mismo que escribirla en la línea. Una export vieja se usa igual; se ve en la línea «Base: ...» que el comando imprime antes de arrancar.
+
+## D77: Lo que la tarea 11b resolvió al mudar el menú, el resumen y la biblioteca a `sitios` (2026-12-17)
+
+- **El plan se ejecutó como estaba.** El ítem «Mi sitio» o «Sitio», la tarjeta del sitio del resumen y la línea «en uso en ...» de Fotos y
+  videos buscan el sitio del cliente en la colección `sitios` y no en el global (D75 lo dejó oculto y de solo lectura). «Ver el sitio» no
+  cambia. El ítem y la tarjeta llevan a `/admin/collections/sitios/<id>`; el editor es el formulario que arma Payload (sin pestañas ni
+  vista al costado, que llegan en las tareas 16b y 17c).
+- **El sitio se busca por el cliente, no por el slug.** `sitioDeLaClienta(req, idClienta)` lee con `overrideAccess: false` y el `req`, así que
+  `sitio.ver` y el aislamiento los decide el acceso de la colección. Sin sitio, sin permiso (`Forbidden`) o de otro cliente da `null`; otro
+  error se propaga. Lee el **último borrador** (`draft: true`): es lo que la clienta encuentra al abrir el editor y su `updatedAt` es la
+  última vez que alguien guardó, publicado o no (la fila publicada no cambia al guardar un borrador). El id es el mismo del documento.
+  `datosDelMenu` y `resumenDeLaClienta` pasan el id del cliente del espacio (`opcion.espacio.clienta`); `archivosDelEspacio` ya no
+  necesita buscar el `slug`.
+- **`SitioDelPanel` trae también el contenido** (`{ id, actualizado, contenido }`; el plan lo declaraba con dos campos). La tarjeta del
+  resumen necesita la primera foto y leer el documento otra vez habría sido una segunda consulta por pedido. El menú solo usa el `id`.
+- **`primeraFotoDelSitio` mira solo secciones con `visible: true`, en el orden de `secciones`, y cae a `seo.imagen`.** Es la misma regla
+  que el contrato (solo `visible: true` se muestra, D71). Sigue siendo una búsqueda por el nombre `imagen` y no por la configuración (como
+  antes): es la foto de la tarjeta, no una guardia, y todo campo de foto de las secciones y del SEO se llama así. Si algún día una sección
+  guarda su foto con otro nombre, la tarjeta no la ve; no deja pasar nada que se pueda perder.
+- **La línea de uso sale de la configuración, igual que la guardia (DP17, D65).** `usosEnElSitio(req, idClienta)` lee lo publicado y el
+  último borrador (dos lecturas) y, por archivo, usa `rutasQueUsan` (nueva en `secciones/archivosEnUso.ts`; `sitioUsaArchivo` ahora es
+  `rutasQueUsan(...).length > 0`, sin cambiar lo que dice). El primer argumento de `UsosEnElSitio` pasa a ser la biblioteca (`"medios"` o
+  `"videos"`) y desaparece `CAMPO_DEL_SITIO` (`imagen` y `video`). Un archivo que usa solo una versión vieja no cuenta, como en la guardia.
+  Un archivo que usa una sección **oculta** sí cuenta y se nombra: borrarlo rompería la sección al mostrarla.
+- **Cómo se nombra cada uso (`etiquetaDelUso`).** Una sección dice `ETIQUETAS_DE_TIPO` de su tipo («Portada», «Reels»); un grupo de ajustes,
+  el texto de `TEXTOS_DEL_PANEL.axs.biblioteca.usoEnAjustes` (`seo` dice «Buscadores», no «Buscadores y redes»: es el nombre corto que pide
+  el plan y el de la pestaña de la tarea 17c); lo que ninguno conoce cae a la clave con mayúscula inicial, como `etiquetaDeSeccion`. El
+  orden de la línea: primero las secciones, en el orden del catálogo (el de los campos de `rutasDeArchivo`), después los ajustes, sin
+  repetir. No sigue el orden de la página (que la clienta puede cambiar): depende solo del tipo, así que la línea no cambia al arrastrar una
+  sección.
+- **Una barrera, un test:** la lectura con acceso (`overrideAccess: true` rompe cuatro tests de quien no ve el sitio o es de otro cliente),
+  lo publicado y el borrador (mirar solo uno rompe un test cada uno), la sección oculta, el respaldo de `seo.imagen`, el orden de la línea y
+  la ruta al editor. Se rompió cada una a mano y se vio fallar.
+- **Qué quedó de `globalDelSitio` y `etiquetaDeSeccion`:** sin uso en el panel, con sus tests, hasta la tarea 19 (que quita el global).
+  `seccionesQueUsan` y `CAMPO_DEL_GLOBAL` de `archivosDeClienta.ts` siguen en la guardia de borrado, que todavía mira el global.
+- **La suite completa no quedó en verde en mi corrida, por trabajo ajeno.** Mientras escribía esta tarea, otra persona arreglaba la tarea 11
+  en el mismo árbol (cambios sin commitear en `secciones/reglas/hooks.ts`, `publicacion.ts` y `seed/sabrina.ts`, y tests nuevos sin
+  seguir). En la última corrida fallaban 5 tests de `endpoint-sitio`, `mudanza-de-contenido`, `reglas-del-sitio-viejo` y
+  `reglasDePublicacion` (todos de los reels ocultos y sin reels). Sin esos archivos, el resto de `apps/cms` pasa (1958 tests, más
+  `quitar-modelo-anterior.test.ts`, que en esa corrida se pasó de tiempo por la carga y pasa solo: 12 tests). No toqué esos archivos.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que el código obligó o lo que mostraron las pruebas. Delegadas, a
+revisar por Fabricio.

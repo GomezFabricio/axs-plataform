@@ -1732,7 +1732,7 @@ la 17c).
 - El ítem del menú y la tarjeta del resumen apuntan a `rutaDelEditorDelSitio`; «Ver el sitio» no
   cambia.
 
-- [ ] **Step 1: Tests, en rojo.**
+- [x] **Step 1: Tests, en rojo.**
   - `sitio-del-panel.test.ts`: `sitioDeLaClienta da el sitio de la clienta`, `sin sitio da null`,
     `quien no tiene sitio.ver recibe null y no un error`, `de otra clienta da null`;
     `primeraFotoDelSitio toma la foto de la primera sección visible` (con la portada oculta, la de
@@ -1744,13 +1744,13 @@ la 17c).
     esa ruta.
   - `biblioteca.test.ts`: `una foto que usa el último borrador dice en uso en <sección>`, `la imagen
     de los buscadores dice en uso en Buscadores`, `un video de un reel dice en uso en Reels`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** leer con `overrideAccess: true` (una persona sin `sitio.ver`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** leer con `overrideAccess: true` (una persona sin `sitio.ver`
   vería usos), mirar solo lo publicado, contar una sección oculta en la primera foto, la ruta al
   global.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): el menú, el resumen y la biblioteca del panel leen el sitio de la colección`
 
 ---
