@@ -580,3 +580,69 @@ revisar por Fabricio.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa o lo que el código de hoy obligó.
 Delegadas, a revisar por Fabricio.
+
+## D63: Lo que la tarea 4 resolvió al crear la colección `sitios` (2026-12-17)
+
+- **DP2, DP4, DP5, DP6, DP7 y DP25 se ejecutaron como estaban.** La migración trae desde el principio la
+  variante `abierta` de las preguntas, la paleta `sabrinaAlternativa` y el estilo `sin-animacion`, aunque
+  el molde de Sabrina todavía no los liste (DP2). `pilares[].lugar` y `reels[].accion` tienen los nombres
+  del contrato (DP4). El contacto no lleva acción (DP5), el botón flotante solo ofrece WhatsApp y viene
+  con ese tipo elegido (DP6), el botón del pack es opcional y ninguno de sus campos se pide (DP7), y el
+  pie trae `enlaces` con «Texto», «Ícono» y «Dirección» (DP25). DP30 queda como está: una exclusiva es un
+  archivo en `secciones/bloques/<molde>/` y el panel le ofrece a cada sitio solo los tipos de su molde.
+- **Una sola tabla por tipo de sección con `blockReferences`.** Payload 3.93.0 nombra las tablas de los
+  bloques que vienen de `config.blocks` igual que las de un bloque escrito dentro del campo
+  (`sitios_blocks_<tipo>` y `_sitios_v_blocks_<tipo>`, con el tipo en `snake_case`) y las comparte: una
+  tabla por tipo y por raíz (documento y versiones), no una por uso.
+- **Dos nombres pasaban los 63 caracteres de Postgres y se acortaron.** El bloque `sabrinaExperiencias`
+  lleva `dbName: "sitios_experiencias"` (sus tablas y las de sus dos listas, y las de las versiones con
+  `_v`), y los tipos enumerados que se repiten comparten uno solo por lista de opciones con `enumName`:
+  `enum_icono`, `enum_accion_destino`, `enum_accion_tipo`, `enum_accion_tipo_enlace` y
+  `enum_accion_tipo_whatsapp`. Sin eso, un solo botón de la portada daba un enumerado de 66 caracteres
+  y Payload se negaba a arrancar. Además de caber, sumar un ícono o una sección es un solo
+  `ALTER TYPE`. La migración lleva los nombres en su cabecera. Se probó aplicar, revertir y volver a aplicar,
+  y la salida del generador no trae la advertencia de identificadores truncados.
+- **Las listas no son `required` en Payload, salvo las escenas de la portada.** La regla 10 (una lista
+  necesita al menos un elemento, tarea 7) tiene su propio mensaje y es de publicación: con `required` en
+  el array, Payload respondería antes con el suyo. Las escenas quedan con `minRows: 1` y `required`
+  como en el global de hoy; la tarea 7 anota la lista final de la regla 10.
+- **Los campos de texto sí son `required` donde el contrato no admite vacío:** un borrador no los valida
+  (Payload no valida borradores) y publicar sí, con el error de Payload (`publicar exige los obligatorios`,
+  tarea 7). Son opcionales los mismos que en el global: la nota de un pilar, la descripción de un reel,
+  el título y el copete de los reels, la descripción al compartir del SEO, la imagen del SEO y todo lo de
+  la bandera.
+- **Las listas de textos sueltos (`parrafos`, `marcas`, `incluye`) guardan un campo `texto`** (el plan lo
+  pide para todas): el global las llamaba `texto`, `nombre` e `item`. La copia (tarea 10) lo traduce.
+- **`campoAccion` suma un tercer parámetro, `obligatoria` (por defecto `true`).** El plan lo declara con
+  dos; sin el tercero no se distingue la acción que se tiene que elegir (los botones de la portada, de la
+  cabecera) de la que puede quedar vacía (la bandera, la de un reel, el botón del pack). Una acción
+  obligatoria de un solo tipo viene con ese tipo elegido. Los datos de cada tipo (`mensaje`, `url`,
+  `destino`) se piden solo cuando ese tipo está elegido (`admin.condition`, que Payload respeta al validar).
+- **Ayudantes que el plan no nombra, en `bloques/comunes.ts`:** `campoTexto`, `listaDeTextos` y `bloqueDe`
+  (arma el bloque con su variante y `visible`), para que cada archivo de bloque quede en lo suyo. Todo
+  campo declara su `label`: es la convención de las colecciones nuevas y Payload escribiría «Titulo» y
+  «Descripcion» sin tilde. `soloArchivosDeLaClientaDelSitio` (el `filterOptions` de las fotos y los
+  videos) es una función exportada y no una constante, así un test la llama directo; sin cliente en los
+  datos filtra por `-1`, que no es el id de ninguno.
+- **`validarEnlace` usa `UrlHttpsSchema` del contrato** (D62) en lugar de repetir la comprobación: el panel
+  y el sitio no pueden diferir. El global viejo importa la misma función y `MAXIMO_DE_REELS`, y sigue
+  igual. La comprobación y el mensaje son los de hoy.
+- **El hook `soloAxsCambiaMoldeYClienta` no nombra al actor de sistema.** El plan pide exceptuarlo, pero el
+  motor ya lo resuelve, por referencia, como una persona de Axs con todos los permisos
+  (`PERSONA_DE_SISTEMA`), así que `puede(..., "clientas.editar")` lo deja pasar. Una línea que lo nombrara
+  sería código muerto que ningún test podría romper; el comportamiento lo fija el test «el actor de sistema
+  cambia el cliente». Por la misma razón la comparación es contra `originalDoc` (con `idDeRelacion`) y no
+  contra las claves que trae el pedido.
+- **El filtro de tipos del campo `secciones` no ofrece nada sin un molde que exista** (`[]`, no `true`),
+  y busca el molde con `Object.hasOwn`: un `molde` llamado `toString` no encuentra nada. Es solo lo que
+  muestra el panel; la regla 1 es de la tarea 6.
+- **Lo que responde Payload 3.93.0, fijado en `sitios.test.ts`:** una versión ajena por id, 403; el
+  borrador o el documento ajeno por id, 404; restaurar una versión ajena y guardar un borrador ajeno, 403;
+  sin sesión, 403 en la lista, en las versiones y por id; editar o borrar en lote, 403.
+- **`sitios` es un cliente más del aislamiento:** entra en `CON_DATOS_DE_CLIENTA`, con `baseFilter` del
+  espacio, lote apagado y `lockDocuments: false`. El nombre en el panel y el tipo generado son `Sitio`
+  (por la etiqueta singular), distinto de `SitioSabrina`, el del global.
+- **Hasta la tarea 8, publicar lo permite `sitio.editar`:** `update` no pide `sitio.publicar` todavía.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa o lo que Payload obligó. Delegadas, a
+revisar por Fabricio.

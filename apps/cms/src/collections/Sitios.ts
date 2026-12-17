@@ -1,0 +1,145 @@
+import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
+import {
+  CLAVES_DE_MOLDE,
+  MOLDES,
+  TIPOS_DE_SECCION,
+  type ClaveMolde,
+  type TipoDeSeccion,
+} from "@axs/cms-client";
+import { filtroDelEspacio } from "../panel/filtroDelEspacio";
+import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
+import { PermisoDenegado } from "../permisos/errores";
+import { puede } from "../permisos/motor";
+import { idDeRelacion, resolverPersona } from "../permisos/persona";
+import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
+import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
+
+/**
+ * El contenido de un sitio: un documento por cliente, con una lista ordenada de secciones, los
+ * ajustes del sitio, borrador, versiones y publicación (diseño de la biblioteca de secciones,
+ * secciones 5 y 9). Reemplaza al global `sitio-sabrina`, que convive con esta colección hasta que
+ * el sitio de Sabrina pase al contrato nuevo.
+ *
+ * Acceso (sección 11 del diseño):
+ * - Leer y editar piden `sitio.ver` y `sitio.editar` y que el cliente del sitio sea de la persona. Lo
+ *   mismo vale para los borradores y para las versiones (`readVersions`, por `version.clienta`): sin
+ *   regla propia, Payload deja leerlas a cualquiera con sesión.
+ * - Crear y borrar un sitio, y fijar o cambiar su `molde` o su `clienta`, es trabajo de Axs
+ *   (permisos de plataforma, que piden alcance `todas`).
+ * - Hasta la tarea 8, publicar lo permite `sitio.editar`, como hoy en el global.
+ */
+
+const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina" };
+
+const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
+
+/**
+ * Los tipos de sección que el panel le ofrece a un sitio: los de su molde, en el orden del catálogo.
+ * Es presentación (el `filterOptions` de un campo `blocks` solo filtra lo que se ve, y Payload no lo
+ * corre al guardar un borrador): la regla es la validación del servidor (tarea 6). Sin un molde que
+ * exista no se ofrece nada.
+ */
+function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
+  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
+  const tipos = MOLDES[molde as ClaveMolde].tipos;
+  return TIPOS_DE_SECCION.filter((tipo) => Object.hasOwn(tipos, tipo));
+}
+
+/**
+ * Cambiar el cliente o el molde de un sitio es solo de Axs (`clientas.editar`, de plataforma). El
+ * acceso de campo ya lo impide por HTTP, pero no corre con `overrideAccess: true`: esta es la
+ * segunda barrera, y se decide comparando lo que llega con el documento guardado (`originalDoc`),
+ * nunca por las claves que trae el pedido. El actor de sistema (la carga inicial y la copia del
+ * contenido) no necesita una excepción propia: el motor lo resuelve, por referencia, como una persona de
+ * Axs con todos los permisos (`PERSONA_DE_SISTEMA`), y `puede` lo deja pasar.
+ */
+const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "update") return data;
+  const cambiaLaClienta =
+    data["clienta"] !== undefined && idDeRelacion(data["clienta"]) !== idDeRelacion(originalDoc?.["clienta"]);
+  const cambiaElMolde = data["molde"] !== undefined && data["molde"] !== originalDoc?.["molde"];
+  if (!cambiaLaClienta && !cambiaElMolde) return data;
+  if (!puede(await resolverPersona(req), "clientas.editar")) {
+    throw new PermisoDenegado(MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE);
+  }
+  return data;
+};
+
+const CAMPOS: Field[] = [
+  {
+    name: "clienta",
+    type: "relationship",
+    relationTo: "clientas",
+    label: "Cliente",
+    required: true,
+    // Un sitio por cliente.
+    unique: true,
+    access: {
+      create: reglaDeCampo("clientas.crear"),
+      update: reglaDeCampo("clientas.editar"),
+    },
+    admin: { description: "El cliente dueño de este sitio. Lo fija Axs." },
+  },
+  {
+    name: "molde",
+    type: "select",
+    label: "Molde",
+    required: true,
+    options: CLAVES_DE_MOLDE.map((clave) => ({ label: ETIQUETAS_DE_MOLDE[clave], value: clave })),
+    access: {
+      create: reglaDeCampo("clientas.crear"),
+      update: reglaDeCampo("clientas.editar"),
+    },
+    admin: { description: "Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs." },
+  },
+  ...CAMPOS_DE_AJUSTES,
+  {
+    name: "secciones",
+    type: "blocks",
+    label: "Secciones",
+    labels: { singular: "Sección", plural: "Secciones" },
+    // Las definiciones viven en `config.blocks` (`payload.config.ts`); el campo las nombra.
+    blocks: [],
+    blockReferences: [...SLUGS_DE_BLOQUE],
+    filterOptions: ({ data }) => tiposDelMolde((data as Record<string, unknown> | undefined)?.["molde"]),
+    admin: { description: "En el orden en que se ven en el sitio. Arrastrá una sección para cambiarla de lugar." },
+  },
+];
+
+export const Sitios: CollectionConfig = {
+  slug: "sitios",
+  // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
+  // `payload-locked-documents`, que deja a cualquiera con sesión ver y tocar los bloqueos de todas
+  // las clientas (lo fija reglas-de-aislamiento.test.ts).
+  lockDocuments: false,
+  // Sin edición ni borrado en lote (D14 del panel por espacios): las acciones en lote del panel arman
+  // su `where` sin el filtro del espacio y actuarían sobre todos los clientes que la persona ve. Payload
+  // las apaga en la lista y responde 403 a todo lote sin `overrideAccess`.
+  disableBulkEdit: true,
+  disableBulkDelete: true,
+  labels: { singular: "Sitio", plural: "Sitios" },
+  admin: {
+    useAsTitle: "nombre",
+    group: "Contenido del sitio",
+    hidden: ocultarSinPermiso("sitio.ver"),
+    // Solo presentación (DP14 del panel): el acceso lo deciden las reglas de `access`.
+    baseFilter: filtroDelEspacio("clienta"),
+  },
+  // Borrador, versiones y publicación. Sin guardado automático: la clienta guarda cuando quiere.
+  // Las versiones por documento son las que trae Payload (100).
+  versions: { drafts: { autosave: false } },
+  access: {
+    read: regla("sitio.ver", { campoClienta: "clienta" }),
+    // Las versiones se filtran por la clienta de la versión: sin esta regla, `executeAccess` deja
+    // pasar a cualquiera con sesión y una persona de otro cliente leería los borradores.
+    readVersions: regla("sitio.ver", { campoClienta: "version.clienta" }),
+    create: regla("clientas.crear"),
+    // La tarea 8 le suma `sitio.publicar`.
+    update: regla("sitio.editar", { campoClienta: "clienta" }),
+    delete: regla("clientas.borrar"),
+  },
+  hooks: {
+    beforeChange: [soloAxsCambiaMoldeYClienta],
+  },
+  fields: CAMPOS,
+};

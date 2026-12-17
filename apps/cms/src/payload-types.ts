@@ -65,7 +65,20 @@ export interface Config {
   auth: {
     usuarios: UsuarioAuthOperations;
   };
-  blocks: {};
+  blocks: {
+    faq: Faq;
+    testimonios: Testimonios;
+    sobreMi: SobreMi;
+    contacto: Contacto;
+    marcas: Marcas;
+    comoTrabajo: ComoTrabajo;
+    proposito: Proposito;
+    sabrinaHero: SabrinaHero;
+    sabrinaPilares: SabrinaPilares;
+    sabrinaExperiencias: SabrinaExperiencias;
+    sabrinaPack: SabrinaPack;
+    sabrinaReels: SabrinaReels;
+  };
   collections: {
     clientas: Clienta;
     usuarios: Usuario;
@@ -73,6 +86,7 @@ export interface Config {
     'cambios-de-acceso': CambiosDeAcceso;
     medios: Medio;
     videos: Video;
+    sitios: Sitio;
     'payload-kv': PayloadKv;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -85,6 +99,7 @@ export interface Config {
     'cambios-de-acceso': CambiosDeAccesoSelect<false> | CambiosDeAccesoSelect<true>;
     medios: MediosSelect<false> | MediosSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
+    sitios: SitiosSelect<false> | SitiosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -131,6 +146,92 @@ export interface UsuarioAuthOperations {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "faq".
+ */
+export interface Faq {
+  variante: 'acordeon' | 'abierta';
+  visible?: boolean | null;
+  titulo: string;
+  items?:
+    | {
+        pregunta: string;
+        respuesta: string;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'faq';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonios".
+ */
+export interface Testimonios {
+  variante: 'destacadoYLista';
+  visible?: boolean | null;
+  titulo: string;
+  testimonios?:
+    | {
+        cita: string;
+        nombre: string;
+        rol: string;
+        destacado?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'testimonios';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sobreMi".
+ */
+export interface SobreMi {
+  variante: 'fotoAlCostado';
+  visible?: boolean | null;
+  copete: string;
+  titulo: string;
+  parrafos?:
+    | {
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen: number | Medio;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sobreMi';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "medios".
+ */
+export interface Medio {
+  id: number;
+  textoAlternativo: string;
+  /**
+   * Cliente al que pertenece esta foto.
+   */
+  clienta?: (number | null) | Clienta;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "clientas".
  */
 export interface Clienta {
@@ -163,6 +264,493 @@ export interface Clienta {
   maximoDePersonas: number;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contacto".
+ */
+export interface Contacto {
+  variante: 'formulario';
+  visible?: boolean | null;
+  titulo: string;
+  descripcion: string;
+  formulario: {
+    etiquetaNombre: string;
+    etiquetaContacto: string;
+    etiquetaMensaje: string;
+    textoDelBoton: string;
+  };
+  confirmacion: {
+    titulo: string;
+    texto: string;
+    textoDelEnlace: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'contacto';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "marcas".
+ */
+export interface Marcas {
+  variante: 'franja';
+  visible?: boolean | null;
+  copete: string;
+  marcas?:
+    | {
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'marcas';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "comoTrabajo".
+ */
+export interface ComoTrabajo {
+  variante: 'pasos';
+  visible?: boolean | null;
+  copete: string;
+  titulo: string;
+  pasos?:
+    | {
+        numero: string;
+        titulo: string;
+        descripcion: string;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'comoTrabajo';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "proposito".
+ */
+export interface Proposito {
+  variante: 'frase';
+  visible?: boolean | null;
+  icono:
+    | 'arrow-right'
+    | 'briefcase'
+    | 'calendar-check'
+    | 'camera'
+    | 'chalkboard-simple'
+    | 'chat-circle-text'
+    | 'check-circle'
+    | 'coffee'
+    | 'confetti'
+    | 'envelope-simple'
+    | 'facebook-logo'
+    | 'flower'
+    | 'flower-lotus'
+    | 'gift'
+    | 'globe'
+    | 'hand-heart'
+    | 'handshake'
+    | 'heart'
+    | 'heart-straight'
+    | 'house'
+    | 'image'
+    | 'instagram-logo'
+    | 'lightbulb'
+    | 'link'
+    | 'linkedin-logo'
+    | 'map-pin'
+    | 'megaphone'
+    | 'microphone'
+    | 'music-notes'
+    | 'palette'
+    | 'phone'
+    | 'pinterest-logo'
+    | 'presentation-chart'
+    | 'quotes'
+    | 'rocket'
+    | 'smiley'
+    | 'sparkle'
+    | 'spotify-logo'
+    | 'star'
+    | 'storefront'
+    | 'sun'
+    | 'target'
+    | 'tiktok-logo'
+    | 'users'
+    | 'users-three'
+    | 'video-camera'
+    | 'whatsapp-logo'
+    | 'x-logo'
+    | 'youtube-logo';
+  texto: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'proposito';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sabrinaHero".
+ */
+export interface SabrinaHero {
+  variante: 'escenas';
+  visible?: boolean | null;
+  botonPrincipal: {
+    texto: string;
+    accion: {
+      tipo: 'whatsapp' | 'enlace' | 'seccion';
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+          )
+        | null;
+    };
+  };
+  botonSecundario: {
+    texto: string;
+    accion: {
+      tipo: 'whatsapp' | 'enlace' | 'seccion';
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+          )
+        | null;
+    };
+  };
+  escenas: {
+    etiqueta: string;
+    /**
+     * Admite \n para saltos de línea
+     */
+    titulo: string;
+    copete: string;
+    /**
+     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen: number | Medio;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sabrinaHero';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sabrinaPilares".
+ */
+export interface SabrinaPilares {
+  variante: 'mosaico';
+  visible?: boolean | null;
+  titulo: string;
+  copete: string;
+  pilares?:
+    | {
+        icono:
+          | 'arrow-right'
+          | 'briefcase'
+          | 'calendar-check'
+          | 'camera'
+          | 'chalkboard-simple'
+          | 'chat-circle-text'
+          | 'check-circle'
+          | 'coffee'
+          | 'confetti'
+          | 'envelope-simple'
+          | 'facebook-logo'
+          | 'flower'
+          | 'flower-lotus'
+          | 'gift'
+          | 'globe'
+          | 'hand-heart'
+          | 'handshake'
+          | 'heart'
+          | 'heart-straight'
+          | 'house'
+          | 'image'
+          | 'instagram-logo'
+          | 'lightbulb'
+          | 'link'
+          | 'linkedin-logo'
+          | 'map-pin'
+          | 'megaphone'
+          | 'microphone'
+          | 'music-notes'
+          | 'palette'
+          | 'phone'
+          | 'pinterest-logo'
+          | 'presentation-chart'
+          | 'quotes'
+          | 'rocket'
+          | 'smiley'
+          | 'sparkle'
+          | 'spotify-logo'
+          | 'star'
+          | 'storefront'
+          | 'sun'
+          | 'target'
+          | 'tiktok-logo'
+          | 'users'
+          | 'users-three'
+          | 'video-camera'
+          | 'whatsapp-logo'
+          | 'x-logo'
+          | 'youtube-logo';
+        titulo: string;
+        descripcion: string;
+        nota?: string | null;
+        lugar: 'grande' | 'compacto' | 'banda';
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sabrinaPilares';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sabrinaExperiencias".
+ */
+export interface SabrinaExperiencias {
+  variante: 'galeria';
+  visible?: boolean | null;
+  titulo: string;
+  copete: string;
+  experiencias?:
+    | {
+        titulo: string;
+        descripcion: string;
+        /**
+         * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+         */
+        imagen: number | Medio;
+        id?: string | null;
+      }[]
+    | null;
+  tituloTambienOrganizo: string;
+  tambienOrganizo?:
+    | {
+        icono:
+          | 'arrow-right'
+          | 'briefcase'
+          | 'calendar-check'
+          | 'camera'
+          | 'chalkboard-simple'
+          | 'chat-circle-text'
+          | 'check-circle'
+          | 'coffee'
+          | 'confetti'
+          | 'envelope-simple'
+          | 'facebook-logo'
+          | 'flower'
+          | 'flower-lotus'
+          | 'gift'
+          | 'globe'
+          | 'hand-heart'
+          | 'handshake'
+          | 'heart'
+          | 'heart-straight'
+          | 'house'
+          | 'image'
+          | 'instagram-logo'
+          | 'lightbulb'
+          | 'link'
+          | 'linkedin-logo'
+          | 'map-pin'
+          | 'megaphone'
+          | 'microphone'
+          | 'music-notes'
+          | 'palette'
+          | 'phone'
+          | 'pinterest-logo'
+          | 'presentation-chart'
+          | 'quotes'
+          | 'rocket'
+          | 'smiley'
+          | 'sparkle'
+          | 'spotify-logo'
+          | 'star'
+          | 'storefront'
+          | 'sun'
+          | 'target'
+          | 'tiktok-logo'
+          | 'users'
+          | 'users-three'
+          | 'video-camera'
+          | 'whatsapp-logo'
+          | 'x-logo'
+          | 'youtube-logo';
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sabrinaExperiencias';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sabrinaPack".
+ */
+export interface SabrinaPack {
+  variante: 'destacado';
+  visible?: boolean | null;
+  etiqueta: string;
+  titulo: string;
+  descripcion: string;
+  incluye?:
+    | {
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  cita: string;
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen: number | Medio;
+  boton?: {
+    texto?: string | null;
+    accion?: {
+      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+          )
+        | null;
+    };
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sabrinaPack';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sabrinaReels".
+ */
+export interface SabrinaReels {
+  variante: 'pasarela';
+  visible?: boolean | null;
+  titulo?: string | null;
+  copete?: string | null;
+  /**
+   * Hasta 8 reels. El sitio los muestra de a uno, en este orden.
+   */
+  reels?:
+    | {
+        titulo: string;
+        descripcion?: string | null;
+        /**
+         * Video nuevo o uno ya cargado en la biblioteca. Solo MP4, de hasta 10 MB.
+         */
+        video: number | Video;
+        /**
+         * Se ve antes de que arranque el video y cuando no se puede reproducir. Formatos: JPG, PNG, WebP o AVIF.
+         */
+        imagen: number | Medio;
+        accion?: {
+          tipo?: 'enlace' | null;
+          /**
+           * Empieza con https://
+           */
+          url?: string | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'sabrinaReels';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos".
+ */
+export interface Video {
+  id: number;
+  nombre: string;
+  /**
+   * Cliente al que pertenece este video.
+   */
+  clienta?: (number | null) | Clienta;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -300,49 +888,216 @@ export interface CambiosDeAcceso {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "medios".
+ * via the `definition` "sitios".
  */
-export interface Medio {
+export interface Sitio {
   id: number;
-  textoAlternativo: string;
   /**
-   * Cliente al que pertenece esta foto.
+   * El cliente dueño de este sitio. Lo fija Axs.
    */
-  clienta?: (number | null) | Clienta;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "videos".
- */
-export interface Video {
-  id: number;
+  clienta: number | Clienta;
+  /**
+   * Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs.
+   */
+  molde: 'sabrina';
   nombre: string;
+  paleta: 'sabrinaRosa' | 'sabrinaAlternativa';
+  estiloDeAnimacion: 'suave' | 'sin-animacion';
+  bandera?: {
+    texto?: string | null;
+    accion?: {
+      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+          )
+        | null;
+    };
+    /**
+     * Se ve hasta el final de ese día. Sin fecha, no vence.
+     */
+    venceEl?: string | null;
+  };
+  seo: {
+    titulo: string;
+    descripcion: string;
+    /**
+     * Si queda vacía, se usa la descripción.
+     */
+    descripcionAlCompartir?: string | null;
+    /**
+     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen?: (number | null) | Medio;
+  };
+  cabecera: {
+    boton: {
+      texto: string;
+      accion: {
+        tipo: 'whatsapp' | 'enlace' | 'seccion';
+        /**
+         * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+         */
+        mensaje?: string | null;
+        /**
+         * Empieza con https://
+         */
+        url?: string | null;
+        /**
+         * La sección tiene que estar visible en el sitio.
+         */
+        destino?:
+          | (
+              | 'faq'
+              | 'testimonios'
+              | 'sobreMi'
+              | 'contacto'
+              | 'marcas'
+              | 'comoTrabajo'
+              | 'proposito'
+              | 'sabrinaHero'
+              | 'sabrinaPilares'
+              | 'sabrinaExperiencias'
+              | 'sabrinaPack'
+              | 'sabrinaReels'
+            )
+          | null;
+      };
+    };
+  };
+  pie: {
+    nombre: string;
+    descripcion: string;
+    /**
+     * Tus redes y cualquier otro enlace. Se ven en el pie del sitio, en este orden.
+     */
+    enlaces?:
+      | {
+          texto: string;
+          icono:
+            | 'arrow-right'
+            | 'briefcase'
+            | 'calendar-check'
+            | 'camera'
+            | 'chalkboard-simple'
+            | 'chat-circle-text'
+            | 'check-circle'
+            | 'coffee'
+            | 'confetti'
+            | 'envelope-simple'
+            | 'facebook-logo'
+            | 'flower'
+            | 'flower-lotus'
+            | 'gift'
+            | 'globe'
+            | 'hand-heart'
+            | 'handshake'
+            | 'heart'
+            | 'heart-straight'
+            | 'house'
+            | 'image'
+            | 'instagram-logo'
+            | 'lightbulb'
+            | 'link'
+            | 'linkedin-logo'
+            | 'map-pin'
+            | 'megaphone'
+            | 'microphone'
+            | 'music-notes'
+            | 'palette'
+            | 'phone'
+            | 'pinterest-logo'
+            | 'presentation-chart'
+            | 'quotes'
+            | 'rocket'
+            | 'smiley'
+            | 'sparkle'
+            | 'spotify-logo'
+            | 'star'
+            | 'storefront'
+            | 'sun'
+            | 'target'
+            | 'tiktok-logo'
+            | 'users'
+            | 'users-three'
+            | 'video-camera'
+            | 'whatsapp-logo'
+            | 'x-logo'
+            | 'youtube-logo';
+          /**
+           * Empieza con https://
+           */
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+    nota: string;
+  };
+  datosDeContacto: {
+    /**
+     * Número completo sin + ni espacios. Ej: 5493704000000
+     */
+    whatsapp: string;
+    ubicacion: string;
+    localidad: string;
+    /**
+     * Dos letras. Ej: AR
+     */
+    codigoDePais: string;
+  };
+  botonFlotante: {
+    accion: {
+      tipo: 'whatsapp';
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+    };
+  };
   /**
-   * Cliente al que pertenece este video.
+   * En el orden en que se ven en el sitio. Arrastrá una sección para cambiarla de lugar.
    */
-  clienta?: (number | null) | Clienta;
+  secciones?:
+    | (
+        | Faq
+        | Testimonios
+        | SobreMi
+        | Contacto
+        | Marcas
+        | ComoTrabajo
+        | Proposito
+        | SabrinaHero
+        | SabrinaPilares
+        | SabrinaExperiencias
+        | SabrinaPack
+        | SabrinaReels
+      )[]
+    | null;
   updatedAt: string;
   createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -509,6 +1264,93 @@ export interface VideosSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "sitios_select".
+ */
+export interface SitiosSelect<T extends boolean = true> {
+  clienta?: T;
+  molde?: T;
+  nombre?: T;
+  paleta?: T;
+  estiloDeAnimacion?: T;
+  bandera?:
+    | T
+    | {
+        texto?: T;
+        accion?:
+          | T
+          | {
+              tipo?: T;
+              mensaje?: T;
+              url?: T;
+              destino?: T;
+            };
+        venceEl?: T;
+      };
+  seo?:
+    | T
+    | {
+        titulo?: T;
+        descripcion?: T;
+        descripcionAlCompartir?: T;
+        imagen?: T;
+      };
+  cabecera?:
+    | T
+    | {
+        boton?:
+          | T
+          | {
+              texto?: T;
+              accion?:
+                | T
+                | {
+                    tipo?: T;
+                    mensaje?: T;
+                    url?: T;
+                    destino?: T;
+                  };
+            };
+      };
+  pie?:
+    | T
+    | {
+        nombre?: T;
+        descripcion?: T;
+        enlaces?:
+          | T
+          | {
+              texto?: T;
+              icono?: T;
+              url?: T;
+              id?: T;
+            };
+        nota?: T;
+      };
+  datosDeContacto?:
+    | T
+    | {
+        whatsapp?: T;
+        ubicacion?: T;
+        localidad?: T;
+        codigoDePais?: T;
+      };
+  botonFlotante?:
+    | T
+    | {
+        accion?:
+          | T
+          | {
+              tipo?: T;
+              mensaje?: T;
+            };
+      };
+  secciones?: T | {};
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

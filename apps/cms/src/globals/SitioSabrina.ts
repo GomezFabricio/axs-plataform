@@ -1,5 +1,7 @@
 import type { GlobalConfig, AccessArgs, Field, FilterOptions } from "payload";
 import { ocultarSinPermiso, reglaDeGlobal } from "../permisos/acceso";
+import { validarEnlace } from "../secciones/bloques/comunes";
+import { MAXIMO_DE_REELS } from "../secciones/bloques/sabrina/reels";
 
 /**
  * Solo archivos de la clienta dueña del sitio. Payload lo aplica en el selector y lo valida al
@@ -36,25 +38,6 @@ const campoVideo: Field = {
     description: "Video nuevo o uno ya cargado en la biblioteca. Solo MP4, de hasta 10 MB.",
   },
 };
-
-/**
- * Cantidad máxima de reels del bloque. Pasa a ser un parámetro del panel de Axs cuando ese panel
- * exista (README de la pasarela de reels, sección Parámetros).
- */
-const MAXIMO_DE_REELS = 8;
-
-const MENSAJE_ENLACE_INVALIDO = "El enlace tiene que empezar con https://";
-
-/**
- * El enlace de un reel termina en un `href` del sitio: solo se acepta vacío o una dirección
- * https:// válida, así un `javascript:...` no llega nunca al navegador (D7 de la pasarela de reels).
- * La API acepta cualquier JSON: un valor que no es texto se rechaza con el mismo mensaje.
- */
-function validarEnlace(valor: unknown): true | string {
-  if (valor === undefined || valor === null || valor === "") return true;
-  if (typeof valor !== "string") return MENSAJE_ENLACE_INVALIDO;
-  return valor.startsWith("https://") && URL.canParse(valor) ? true : MENSAJE_ENLACE_INVALIDO;
-}
 
 /**
  * Global singleton que contiene el contenido completo del sitio de Sabrina.

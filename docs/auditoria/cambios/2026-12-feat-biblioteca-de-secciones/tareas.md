@@ -1017,7 +1017,7 @@ el plan usa de los proyectos anteriores"; las fábricas crean como `ACTOR_DE_SIS
   export async function publicadoDe(sitio: Pick<Sitio, "id">): Promise<Sitio | null>; // la fila de la tabla principal, o null si está en borrador
   ```
 
-- [ ] **Step 1: El test de una base con contenido, primero** (`mudanza-de-contenido.test.ts`,
+- [x] **Step 1: El test de una base con contenido, primero** (`mudanza-de-contenido.test.ts`,
   D23 de `2026-11-test-cms-suite`). `beforeAll`: corre la carga inicial (`seedSabrina`), guarda el
   cuerpo de `GET /api/sitios/sabrina` y las filas del global, corre el `down()` de la migración de
   esta tarea y después su `up()`, con los ayudantes de `tests/soporte/migraciones.ts`
@@ -1027,7 +1027,7 @@ el plan usa de los proyectos anteriores"; las fábricas crean como `ACTOR_DE_SIS
     igual al de antes.
   - `sumar la colección de sitios no toca el global`: las filas son iguales.
   - `revertir y volver a aplicar deja la base lista`: después, `crearSitio` funciona.
-- [ ] **Step 2: Tests del acceso, en rojo** (`sitios.test.ts`). Cada rechazo comprueba que nada
+- [x] **Step 2: Tests del acceso, en rojo** (`sitios.test.ts`). Cada rechazo comprueba que nada
   cambió.
   - `una persona con sitio.ver lee el sitio de su clienta y no el de otra`, por REST (lista y por
     id) y con la API local con `overrideAccess: false`.
@@ -1061,22 +1061,22 @@ el plan usa de los proyectos anteriores"; las fábricas crean como `ACTOR_DE_SIS
     quien edita sea el Dueño de Axs.
   - `el panel solo ofrece los tipos del molde`: el `filterOptions` del campo `secciones` llamado
     directo con `data: { molde: "sabrina" }` da los 12 tipos.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar** bloques, ajustes y colección con las interfaces de arriba.
-- [ ] **Step 5: Migración** (`payload migrate:create sitios`) contra una base `axs_verif_sitios`
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar** bloques, ajustes y colección con las interfaces de arriba.
+- [x] **Step 5: Migración** (`payload migrate:create sitios`) contra una base `axs_verif_sitios`
   propia, con los arreglos de las restricciones globales. Revisar los identificadores de más de 63
   caracteres (restricciones globales) y anotar en la cabecera de la migración los `dbName` usados.
   Confirmar en la migración generada cómo nombra Payload las tablas de los bloques con
   `blockReferences` y anotarlo en `decisiones.md`. Regenerar `payload-types.ts`.
-- [ ] **Step 6: Fábricas** con las interfaces de arriba.
-- [ ] **Step 7: Verde y suite completa.** `arnes.test.ts` ve la migración nueva;
+- [x] **Step 6: Fábricas** con las interfaces de arriba.
+- [x] **Step 7: Verde y suite completa.** `arnes.test.ts` ve la migración nueva;
   `endpoint-sitio.test.ts` pasa sin cambios.
-- [ ] **Step 8: Validar rompiendo:** cada regla de acceso de `Sitios` (y quitar `campoClienta` de
+- [x] **Step 8: Validar rompiendo:** cada regla de acceso de `Sitios` (y quitar `campoClienta` de
   `read` y de `readVersions`, una por vez), el acceso de campo de `clienta` y de `molde`, el hook
   `soloAxsCambiaMoldeYClienta` (y su excepción del actor de sistema), `unique` de `clienta`,
   `admin.hidden`, cada `filterOptions`, el `baseFilter` y `disableBulkEdit` (falla
   `reglas-de-aislamiento.test.ts`), un array sin `labels`.
-- [ ] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): colección de sitios con secciones en bloques, junto al global`
 
 ---

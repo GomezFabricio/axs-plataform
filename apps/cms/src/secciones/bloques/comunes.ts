@@ -1,0 +1,276 @@
+import type { ArrayField, Block, CheckboxField, GroupField, SelectField, TextField, UploadField, Where } from "payload";
+import {
+  ETIQUETAS_DE_TIPO,
+  ICONOS,
+  MENSAJE_ENLACE_INVALIDO,
+  TIPOS_DE_SECCION,
+  UrlHttpsSchema,
+  VARIANTES,
+  type Accion,
+  type TipoDeSeccion,
+} from "@axs/cms-client";
+import { idDeRelacion } from "../../permisos/persona";
+
+/**
+ * Los campos que comparten los bloques de las secciones y los ajustes del sitio. Cada bloque los
+ * junta con los suyos; los nombres de los campos son los del contrato de `@axs/cms-client`.
+ * Los textos que lee una persona (etiquetas, ayudas) van en español, con tildes y en voseo.
+ */
+
+const ETIQUETAS_DE_VARIANTE: Record<string, string> = {
+  acordeon: "Acordeón",
+  abierta: "Abierta",
+  destacadoYLista: "Destacado y lista",
+  fotoAlCostado: "Foto al costado",
+  formulario: "Formulario",
+  franja: "Franja",
+  pasos: "Pasos",
+  frase: "Frase",
+  escenas: "Escenas",
+  mosaico: "Mosaico",
+  galeria: "Galería",
+  destacado: "Destacado",
+  pasarela: "Pasarela",
+};
+
+const ETIQUETAS_DE_ACCION: Record<Accion["tipo"], string> = {
+  whatsapp: "Abrir WhatsApp",
+  enlace: "Abrir un enlace",
+  seccion: "Ir a una sección del sitio",
+};
+
+/**
+ * Los tipos enumerados que comparten todos los campos que ofrecen lo mismo (los íconos, el destino de
+ * una acción, el tipo de una acción). Payload nombra cada enumerado con la ruta completa del campo
+ * (`enum__sitios_v_blocks_sabrina_hero_boton_principal_accion_destino`) y Postgres corta los nombres
+ * de más de 63 caracteres: con uno solo por lista de opciones el nombre es corto, no puede chocar y
+ * sumar un ícono o una sección es un solo `ALTER TYPE`. Dos listas distintas nunca llevan el mismo nombre.
+ */
+const ENUM_DE_ICONO = "enum_icono";
+const ENUM_DE_DESTINO_DE_ACCION = "enum_accion_destino";
+
+/** Todas las acciones que existen, en el orden en que se ofrecen. */
+const TODAS_LAS_ACCIONES: Array<Accion["tipo"]> = ["whatsapp", "enlace", "seccion"];
+
+/**
+ * El enlace de un campo termina en un `href` del sitio: solo se acepta vacío o una dirección
+ * https:// válida, así un `javascript:...` no llega nunca al navegador (D7 de la pasarela de reels).
+ * La API acepta cualquier JSON: un valor que no es texto se rechaza con el mismo mensaje. La
+ * comprobación es la del contrato (`UrlHttpsSchema`), así el panel y el sitio no pueden diferir.
+ */
+export function validarEnlace(valor: unknown): true | string {
+  if (valor === undefined || valor === null || valor === "") return true;
+  return UrlHttpsSchema.safeParse(valor).success ? true : MENSAJE_ENLACE_INVALIDO;
+}
+
+/** Un texto de una línea. Obligatorio salvo que se pida lo contrario. */
+export function campoTexto(
+  nombre: string,
+  etiqueta: string,
+  opciones: { obligatorio?: boolean; descripcion?: string } = {},
+): TextField {
+  return {
+    name: nombre,
+    type: "text",
+    label: etiqueta,
+    required: opciones.obligatorio ?? true,
+    ...(opciones.descripcion ? { admin: { description: opciones.descripcion } } : {}),
+  };
+}
+
+/** Una lista de textos sueltos: un `array` de un solo campo `texto`. */
+export function listaDeTextos(nombre: string, etiqueta: string, singular: string, plural: string): ArrayField {
+  return {
+    name: nombre,
+    type: "array",
+    label: etiqueta,
+    labels: { singular, plural },
+    fields: [campoTexto("texto", "Texto")],
+  };
+}
+
+/** El diseño de la sección: las variantes del catálogo para ese tipo, la primera por defecto. */
+export function campoVariante<T extends TipoDeSeccion>(tipo: T): SelectField {
+  const variantes: readonly string[] = VARIANTES[tipo];
+  return {
+    name: "variante",
+    type: "select",
+    label: "Diseño",
+    required: true,
+    defaultValue: variantes[0],
+    options: variantes.map((variante) => ({ label: ETIQUETAS_DE_VARIANTE[variante] ?? variante, value: variante })),
+  };
+}
+
+/** Mostrar u ocultar la sección en el sitio publicado. Encendida por defecto. */
+export const campoVisible: CheckboxField = {
+  name: "visible",
+  type: "checkbox",
+  label: "Mostrar en el sitio",
+  defaultValue: true,
+};
+
+/** Un ícono de la lista cerrada del catálogo (regla 7). */
+export function campoIcono(nombre = "icono"): SelectField {
+  return {
+    name: nombre,
+    type: "select",
+    label: "Ícono",
+    required: true,
+    enumName: ENUM_DE_ICONO,
+    options: ICONOS.map((icono) => ({ label: icono, value: icono })),
+  };
+}
+
+/**
+ * Solo archivos del cliente dueño del sitio: el de `data.clienta`, no el de quien edita, así
+ * alguien de Axs no le pone a un sitio una foto ajena. Payload lo aplica en el selector y lo valida
+ * al publicar; un borrador no pasa por esa validación (la regla de archivos de la tarea 6 lo cubre).
+ * Sin cliente en los datos no se ofrece nada: `-1` no es el id de ningún cliente.
+ */
+export function soloArchivosDeLaClientaDelSitio({ data }: { data?: unknown }): Where {
+  const clienta = typeof data === "object" && data !== null ? (data as Record<string, unknown>)["clienta"] : undefined;
+  return { clienta: { equals: idDeRelacion(clienta) ?? -1 } };
+}
+
+/** Una foto de la biblioteca de fotos. El texto alternativo se carga en la foto, una vez por archivo. */
+export function campoImagen(nombre = "imagen", obligatorio = true): UploadField {
+  return {
+    name: nombre,
+    type: "upload",
+    label: "Foto",
+    relationTo: "medios",
+    required: obligatorio,
+    filterOptions: soloArchivosDeLaClientaDelSitio,
+    admin: {
+      description: "Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.",
+    },
+  };
+}
+
+/** Un video de la biblioteca de videos. */
+export function campoVideo(nombre = "video"): UploadField {
+  return {
+    name: nombre,
+    type: "upload",
+    label: "Video",
+    relationTo: "videos",
+    required: true,
+    filterOptions: soloArchivosDeLaClientaDelSitio,
+    admin: {
+      description: "Video nuevo o uno ya cargado en la biblioteca. Solo MP4, de hasta 10 MB.",
+    },
+  };
+}
+
+/**
+ * Una dirección `https://` (regla 8). `custom.esEnlace` la marca para la regla de cada guardado
+ * (tarea 6): un borrador no pasa por la validación de Payload y el enlace se comprueba igual.
+ */
+export function campoEnlace(nombre: string): TextField {
+  return {
+    name: nombre,
+    type: "text",
+    label: "Dirección",
+    validate: validarEnlace,
+    custom: { esEnlace: true },
+    admin: { description: "Empieza con https://" },
+  };
+}
+
+/**
+ * Lo que hace un botón o una bandera: abrir WhatsApp, abrir un enlace o ir a otra sección. `tipos`
+ * limita lo que se ofrece (los reels solo abren un enlace; el botón flotante solo WhatsApp). Una
+ * acción `obligatoria` exige elegir qué hace; si no, queda vacía. Los datos de cada tipo (`mensaje`,
+ * `url`, `destino`) solo se piden cuando ese tipo está elegido.
+ */
+export function campoAccion(
+  nombre: string,
+  tipos: Array<Accion["tipo"]> = TODAS_LAS_ACCIONES,
+  obligatoria = true,
+): GroupField {
+  const elegida = (hermanos: Record<string, unknown> | undefined, tipo: Accion["tipo"]) => hermanos?.["tipo"] === tipo;
+  return {
+    name: nombre,
+    type: "group",
+    label: "Acción",
+    fields: [
+      {
+        name: "tipo",
+        type: "select",
+        label: "Qué hace",
+        required: obligatoria,
+        enumName: tipos.length === TODAS_LAS_ACCIONES.length ? "enum_accion_tipo" : `enum_accion_tipo_${tipos.join("_")}`,
+        // Con una sola opción obligatoria (el botón flotante) no hay nada que elegir.
+        ...(obligatoria && tipos.length === 1 ? { defaultValue: tipos[0] } : {}),
+        options: tipos.map((tipo) => ({ label: ETIQUETAS_DE_ACCION[tipo], value: tipo })),
+      },
+      ...(tipos.includes("whatsapp")
+        ? [
+            {
+              name: "mensaje",
+              type: "text",
+              label: "Mensaje inicial",
+              admin: {
+                description: "Lo que aparece escrito al abrir el chat. Puede quedar vacío.",
+                condition: (_: unknown, hermanos: Record<string, unknown>) => elegida(hermanos, "whatsapp"),
+              },
+            } satisfies TextField,
+          ]
+        : []),
+      ...(tipos.includes("enlace")
+        ? [
+            {
+              ...campoEnlace("url"),
+              required: true,
+              admin: {
+                description: "Empieza con https://",
+                condition: (_: unknown, hermanos: Record<string, unknown>) => elegida(hermanos, "enlace"),
+              },
+            } satisfies TextField,
+          ]
+        : []),
+      ...(tipos.includes("seccion")
+        ? [
+            {
+              name: "destino",
+              type: "select",
+              label: "Lleva a",
+              required: true,
+              enumName: ENUM_DE_DESTINO_DE_ACCION,
+              options: TIPOS_DE_SECCION.map((tipo) => ({ label: ETIQUETAS_DE_TIPO[tipo], value: tipo })),
+              admin: {
+                description: "La sección tiene que estar visible en el sitio.",
+                condition: (_: unknown, hermanos: Record<string, unknown>) => elegida(hermanos, "seccion"),
+              },
+            } satisfies SelectField,
+          ]
+        : []),
+    ],
+  };
+}
+
+/** Un botón: su texto y lo que hace. Opcional, no pide nada: se puede dejar sin completar. */
+export function campoBoton(nombre: string, opcional = false): GroupField {
+  return {
+    name: nombre,
+    type: "group",
+    label: "Botón",
+    fields: [campoTexto("texto", "Texto del botón", { obligatorio: !opcional }), campoAccion("accion", undefined, !opcional)],
+  };
+}
+
+/**
+ * Un bloque de sección: su clave es el tipo del catálogo y su etiqueta, la del panel. `dbName` acorta
+ * los nombres de sus tablas cuando, con las listas de adentro y las versiones, alguno pasa los 63
+ * caracteres de Postgres (que lo corta en silencio y puede hacer chocar dos). Sin `dbName`, Payload
+ * las llama `sitios_blocks_<tipo>` y `_sitios_v_blocks_<tipo>`.
+ */
+export function bloqueDe(tipo: TipoDeSeccion, campos: Block["fields"], dbName?: string): Block {
+  return {
+    slug: tipo,
+    ...(dbName ? { dbName } : {}),
+    labels: { singular: ETIQUETAS_DE_TIPO[tipo], plural: ETIQUETAS_DE_TIPO[tipo] },
+    fields: [campoVariante(tipo), campoVisible, ...campos],
+  };
+}

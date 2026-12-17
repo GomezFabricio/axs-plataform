@@ -1,0 +1,230 @@
+import type { Block, Field } from "payload";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import {
+  ETIQUETAS_DE_TIPO,
+  MENSAJE_ENLACE_INVALIDO,
+  SeccionSchema,
+  TIPOS_DE_SECCION,
+  VARIANTES,
+} from "@axs/cms-client";
+import { BLOQUES, SLUGS_DE_BLOQUE } from "@/secciones/bloques";
+import { campoAccion, campoBoton, campoEnlace, campoIcono, campoVariante, validarEnlace } from "@/secciones/bloques/comunes";
+import { MAXIMO_DE_REELS } from "@/secciones/bloques/sabrina/reels";
+
+/**
+ * Los bloques de las secciones espejan el contrato de `@axs/cms-client`: el mismo tipo, las mismas
+ * variantes y los mismos campos. Si un esquema del contrato cambia y su bloque no, falla acá.
+ */
+
+function bloqueDe(tipo: string): Block {
+  const bloque = BLOQUES.find((candidato) => candidato.slug === tipo);
+  if (!bloque) throw new Error(`No hay un bloque para ${tipo}`);
+  return bloque;
+}
+
+function nombresDe(campos: Field[]): string[] {
+  return campos.flatMap((campo) => ("name" in campo && campo.name ? [campo.name] : []));
+}
+
+/** El campo con ese nombre; falla el test si no está. */
+function campoNombrado(campos: Field[], nombre: string): Field {
+  const campo = campos.find((candidato) => "name" in candidato && candidato.name === nombre);
+  if (!campo) throw new Error(`No hay un campo ${nombre}`);
+  return campo;
+}
+
+/** Sin `nullable` ni `optional`: lo que importa es la forma. */
+function desenvolver(esquema: z.ZodType): z.ZodType {
+  let actual = esquema;
+  while (actual instanceof z.ZodNullable || actual instanceof z.ZodOptional) actual = actual.unwrap() as z.ZodType;
+  return actual;
+}
+
+/**
+ * Compara los nombres de los campos con las claves del esquema, y baja a las listas y a los grupos
+ * cuando el esquema es un objeto o una lista de objetos (una lista de textos es un `array` de un
+ * solo campo `texto`). Una unión (la acción) o un objeto que el bloque guarda como archivo (la foto)
+ * no se recorren: la foto es un `upload` y la acción un grupo con campos según su tipo.
+ */
+function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir: string[]): string[] {
+  const esperados = Object.keys(esquema.shape).filter((clave) => !omitir.includes(clave));
+  const propios = nombresDe(campos).filter((nombre) => !omitir.includes(nombre));
+  const problemas: string[] = [];
+  if (JSON.stringify([...esperados].sort()) !== JSON.stringify([...propios].sort())) {
+    problemas.push(`${ruta}: el contrato tiene [${esperados.sort()}] y el bloque [${propios.sort()}]`);
+  }
+  for (const clave of esperados) {
+    const campo = campos.find((candidato) => "name" in candidato && candidato.name === clave);
+    const hijo = desenvolver(esquema.shape[clave] as z.ZodType);
+    if (campo?.type === "array" && hijo instanceof z.ZodArray) {
+      const elemento = desenvolver(hijo.element as z.ZodType);
+      if (elemento instanceof z.ZodObject) problemas.push(...diferencias(campo.fields, elemento, `${ruta}.${clave}`, []));
+      else if (JSON.stringify(nombresDe(campo.fields)) !== JSON.stringify(["texto"])) {
+        problemas.push(`${ruta}.${clave}: una lista de textos tiene un solo campo texto`);
+      }
+    } else if (campo?.type === "group" && hijo instanceof z.ZodObject) {
+      problemas.push(...diferencias(campo.fields, hijo, `${ruta}.${clave}`, []));
+    }
+  }
+  return problemas;
+}
+
+describe("los bloques de las secciones", () => {
+  it("hay uno por tipo del catálogo, en el orden de TIPOS_DE_SECCION, y sus claves son las mismas", () => {
+    expect(BLOQUES.map((bloque) => bloque.slug)).toEqual([...TIPOS_DE_SECCION]);
+    expect([...SLUGS_DE_BLOQUE]).toEqual([...TIPOS_DE_SECCION]);
+  });
+
+  it.each(TIPOS_DE_SECCION)("%s: su etiqueta es la del catálogo y ofrece las variantes del catálogo", (tipo) => {
+    const bloque = bloqueDe(tipo);
+    const variante = campoNombrado(bloque.fields, "variante");
+
+    expect(bloque.labels?.singular).toBe(ETIQUETAS_DE_TIPO[tipo]);
+    expect(variante.type).toBe("select");
+    if (variante.type !== "select") return;
+    expect(variante.options.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value))).toEqual([...VARIANTES[tipo]]);
+    expect(variante.defaultValue).toBe(VARIANTES[tipo][0]);
+    expect(variante.required).toBe(true);
+  });
+
+  it.each(TIPOS_DE_SECCION)("%s: se muestra por defecto", (tipo) => {
+    const visible = campoNombrado(bloqueDe(tipo).fields, "visible");
+
+    expect(visible.type).toBe("checkbox");
+    if (visible.type === "checkbox") expect(visible.defaultValue).toBe(true);
+  });
+
+  it.each(TIPOS_DE_SECCION)("%s: tiene los mismos campos que su esquema del contrato", (tipo) => {
+    const esquema = SeccionSchema.options.find((opcion) => opcion.shape.tipo.value === tipo);
+    if (!esquema) throw new Error(`El contrato no tiene un esquema para ${tipo}`);
+
+    // `id` y `tipo` los pone el endpoint; `visible` es del bloque: el contrato solo trae las visibles.
+    expect(diferencias(bloqueDe(tipo).fields, esquema, tipo, ["id", "tipo", "visible"])).toEqual([]);
+  });
+
+  it("los reels tienen el máximo de ocho", () => {
+    const reels = campoNombrado(bloqueDe("sabrinaReels").fields, "reels");
+
+    expect(MAXIMO_DE_REELS).toBe(8);
+    expect(reels.type === "array" && reels.maxRows).toBe(MAXIMO_DE_REELS);
+  });
+
+  it("la acción de cada reel es opcional y solo abre un enlace", () => {
+    const reels = campoNombrado(bloqueDe("sabrinaReels").fields, "reels");
+    if (reels.type !== "array") throw new Error("reels no es una lista");
+    const accion = campoNombrado(reels.fields, "accion");
+    if (accion.type !== "group") throw new Error("accion no es un grupo");
+    const tipo = campoNombrado(accion.fields, "tipo");
+
+    expect(nombresDe(accion.fields)).toEqual(["tipo", "url"]);
+    expect(tipo.type === "select" && tipo.required).toBeFalsy();
+    expect(tipo.type === "select" && tipo.options).toEqual([{ label: "Abrir un enlace", value: "enlace" }]);
+  });
+
+  it("el botón del pack es opcional: ninguno de sus campos se pide", () => {
+    const boton = campoNombrado(bloqueDe("sabrinaPack").fields, "boton");
+    if (boton.type !== "group") throw new Error("boton no es un grupo");
+    const accion = campoNombrado(boton.fields, "accion");
+    if (accion.type !== "group") throw new Error("accion no es un grupo");
+
+    expect(campoNombrado(boton.fields, "texto")).toMatchObject({ required: false });
+    expect(campoNombrado(accion.fields, "tipo")).toMatchObject({ required: false });
+  });
+});
+
+describe("validarEnlace", () => {
+  it.each([undefined, null, ""])("acepta %j: un enlace vacío no se guarda", (valor) => {
+    expect(validarEnlace(valor)).toBe(true);
+  });
+
+  it("acepta una dirección https:// válida", () => {
+    expect(validarEnlace("https://www.instagram.com/p/abc")).toBe(true);
+  });
+
+  it.each(["javascript:alert(1)", "http://sitio.com", "https://", "instagram.com", " https://sitio.com", 12, {}, ["https://a.com"]])(
+    "rechaza %j con el mensaje del contrato",
+    (valor) => {
+      expect(validarEnlace(valor)).toBe(MENSAJE_ENLACE_INVALIDO);
+    },
+  );
+});
+
+describe("los campos que comparten los bloques", () => {
+  it("campoEnlace se marca como enlace para la regla de cada guardado y valida con validarEnlace", () => {
+    const campo = campoEnlace("url");
+
+    expect(campo.custom).toEqual({ esEnlace: true });
+    expect(campo.validate).toBe(validarEnlace);
+  });
+
+  it("campoIcono ofrece los íconos de la lista cerrada y ninguno más", () => {
+    const campo = campoIcono();
+
+    expect(campo.name).toBe("icono");
+    expect(campo.options).toHaveLength(49);
+    expect(campo.required).toBe(true);
+  });
+
+  it("campoVariante pide la variante y deja la primera por defecto", () => {
+    const campo = campoVariante("faq");
+
+    expect(campo.options).toEqual([
+      { label: "Acordeón", value: "acordeon" },
+      { label: "Abierta", value: "abierta" },
+    ]);
+    expect(campo.defaultValue).toBe("acordeon");
+  });
+
+  it("campoAccion ofrece los tres tipos y pide los datos del que se elige", () => {
+    const accion = campoAccion("accion");
+
+    expect(nombresDe(accion.fields)).toEqual(["tipo", "mensaje", "url", "destino"]);
+    const tipo = campoNombrado(accion.fields, "tipo");
+    expect(tipo.type === "select" && tipo.options.map((o) => (typeof o === "string" ? o : o.value))).toEqual([
+      "whatsapp",
+      "enlace",
+      "seccion",
+    ]);
+    expect(tipo.type === "select" && tipo.required).toBe(true);
+    const destino = campoNombrado(accion.fields, "destino");
+    expect(destino.type === "select" && destino.options.map((o) => (typeof o === "string" ? o : o.value))).toEqual([
+      ...TIPOS_DE_SECCION,
+    ]);
+    const condicion = (campo: Field) => (campo.admin as { condition?: (d: unknown, h: Record<string, unknown>) => boolean }).condition;
+    expect(condicion(campoNombrado(accion.fields, "url"))?.({}, { tipo: "enlace" })).toBe(true);
+    expect(condicion(campoNombrado(accion.fields, "url"))?.({}, { tipo: "whatsapp" })).toBe(false);
+    expect(condicion(destino)?.({}, { tipo: "seccion" })).toBe(true);
+    expect(condicion(campoNombrado(accion.fields, "mensaje"))?.({}, { tipo: "whatsapp" })).toBe(true);
+  });
+
+  it("una acción de un solo tipo obligatoria viene con ese tipo elegido", () => {
+    const accion = campoAccion("accion", ["whatsapp"]);
+
+    expect(nombresDe(accion.fields)).toEqual(["tipo", "mensaje"]);
+    expect(campoNombrado(accion.fields, "tipo")).toMatchObject({ defaultValue: "whatsapp", required: true });
+  });
+
+  it("campoBoton pide el texto y la acción, salvo que sea opcional", () => {
+    const obligatorio = campoBoton("boton");
+    const opcional = campoBoton("boton", true);
+
+    expect(nombresDe(obligatorio.fields)).toEqual(["texto", "accion"]);
+    expect(campoNombrado(obligatorio.fields, "texto")).toMatchObject({ required: true });
+    expect(campoNombrado(opcional.fields, "texto")).toMatchObject({ required: false });
+  });
+
+  it("las acciones con las mismas opciones comparten su tipo enumerado de la base", () => {
+    const enumDe = (campos: Field[], nombre: string) => {
+      const campo = campoNombrado(campos, nombre);
+      return campo.type === "select" ? campo.enumName : undefined;
+    };
+    const completa = campoAccion("a");
+    const otra = campoAccion("b");
+
+    expect(enumDe(completa.fields, "destino")).toBe(enumDe(otra.fields, "destino"));
+    expect(enumDe(completa.fields, "tipo")).toBe(enumDe(otra.fields, "tipo"));
+    expect(enumDe(campoAccion("c", ["enlace"], false).fields, "tipo")).not.toBe(enumDe(completa.fields, "tipo"));
+    expect(campoIcono("a").enumName).toBe(campoIcono("b").enumName);
+  });
+});

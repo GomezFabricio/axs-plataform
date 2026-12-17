@@ -10,6 +10,7 @@ import * as migration_20261215_010620_sin_bloqueo_de_documentos from './20261215
 import * as migration_20261215_023734_panel_personas from './20261215_023734_panel_personas';
 import * as migration_20261215_025047_parametros from './20261215_025047_parametros';
 import * as migration_20261215_232731_titular_en_lugar_de_duena from './20261215_232731_titular_en_lugar_de_duena';
+import * as migration_20261217_043748_sitios from './20261217_043748_sitios';
 
 export const migrations = [
   {
@@ -71,5 +72,10 @@ export const migrations = [
     up: migration_20261215_232731_titular_en_lugar_de_duena.up,
     down: migration_20261215_232731_titular_en_lugar_de_duena.down,
     name: '20261215_232731_titular_en_lugar_de_duena',
+  },
+  {
+    up: migration_20261217_043748_sitios.up,
+    down: migration_20261217_043748_sitios.down,
+    name: '20261217_043748_sitios'
   },
 ];

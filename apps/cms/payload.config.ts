@@ -9,9 +9,11 @@ import { Clientas } from "./src/collections/Clientas";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
 import { Perfiles } from "./src/collections/Perfiles";
+import { Sitios } from "./src/collections/Sitios";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
 import { SitioSabrina } from "./src/globals/SitioSabrina";
+import { BLOQUES } from "./src/secciones/bloques";
 import {
   RUTA_DE_CLAVE_NUEVA,
   RUTA_DE_CLIENTAS,
@@ -106,7 +108,9 @@ export default buildConfig({
     fallbackLanguage: "es",
     translations: { es: TEXTOS_DEL_PANEL },
   },
-  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos],
+  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios],
+  // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
+  blocks: BLOQUES,
   globals: [SitioSabrina, Parametros],
   // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
   onInit: async () => {

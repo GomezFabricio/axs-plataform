@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
-import type { Clienta, Medio, Perfil, Usuario, Video } from "@/payload-types";
+import type { Clienta, Medio, Perfil, Sitio, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
@@ -502,6 +502,97 @@ export function videoDePrueba(opciones?: {
     // Siempre una copia: quien la reciba puede modificarla sin tocar el clip base compartido.
     contenido: relleno > 0 ? Buffer.concat([base, cajaLibre(relleno)]) : Buffer.from(base),
   };
+}
+
+/**
+ * Los datos mínimos de un sitio del molde `sabrina` que pasan todas las reglas de publicación: una
+ * portada con una escena y una foto del cliente, y las secciones propósito, marcas y preguntas
+ * visibles (cuatro con la portada, el mínimo del molde). Sube una foto nueva del cliente cada vez.
+ * Trae también `clienta` y `molde`, así sirve tal cual para crear el sitio.
+ */
+export async function contenidoMinimoDeSitio(clienta: Clienta): Promise<Record<string, unknown>> {
+  const foto = await subirMedio(clienta, "Foto de la portada");
+  return {
+    clienta: clienta.id,
+    molde: "sabrina",
+    nombre: `Sitio de ${clienta.nombre}`,
+    paleta: "sabrinaRosa",
+    estiloDeAnimacion: "suave",
+    seo: {
+      titulo: "Sitio de prueba",
+      descripcion: "Un sitio armado para comprobar las reglas del panel.",
+    },
+    cabecera: { boton: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola" } } },
+    pie: { nombre: clienta.nombre, descripcion: "Contenido de prueba.", enlaces: [], nota: "Hecho con cariño." },
+    datosDeContacto: {
+      whatsapp: "5493704000000",
+      ubicacion: "Formosa, Argentina",
+      localidad: "Formosa",
+      codigoDePais: "AR",
+    },
+    botonFlotante: { accion: { tipo: "whatsapp", mensaje: "Hola" } },
+    secciones: [
+      {
+        blockType: "sabrinaHero",
+        variante: "escenas",
+        visible: true,
+        botonPrincipal: { texto: "Charlemos", accion: { tipo: "whatsapp", mensaje: "Hola" } },
+        botonSecundario: { texto: "Mirá lo que hago", accion: { tipo: "seccion", destino: "proposito" } },
+        escenas: [
+          { etiqueta: "Creadora", titulo: "Contenido con alma", copete: "Historias reales.", imagen: foto.id },
+        ],
+      },
+      { blockType: "proposito", variante: "frase", visible: true, icono: "heart", texto: "Contar lo que importa." },
+      {
+        blockType: "marcas",
+        variante: "franja",
+        visible: true,
+        copete: "Marcas con las que trabajé",
+        marcas: [{ texto: "Marca Uno" }, { texto: "Marca Dos" }],
+      },
+      {
+        blockType: "faq",
+        variante: "acordeon",
+        visible: true,
+        titulo: "Preguntas frecuentes",
+        items: [{ pregunta: "¿Cómo trabajamos?", respuesta: "Por mensaje, sin vueltas." }],
+      },
+    ],
+  };
+}
+
+/**
+ * Un sitio de la clienta, creado como el sistema. Por defecto publicado y con
+ * `contenidoMinimoDeSitio`; `datos` pisa cualquier campo. Con `publicado: false` queda en borrador.
+ */
+export async function crearSitio(
+  clienta: Clienta,
+  opciones?: { publicado?: boolean; datos?: Record<string, unknown> },
+): Promise<Sitio> {
+  const payload = await obtenerPayloadDeTest();
+  const publicado = opciones?.publicado ?? true;
+  const datos = { ...(await contenidoMinimoDeSitio(clienta)), ...opciones?.datos };
+  return payload.create({
+    collection: "sitios",
+    data: { ...datos, _status: publicado ? "published" : "draft" } as never,
+    draft: !publicado,
+    depth: 0,
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/** El último borrador guardado del sitio (o lo publicado, si no hay uno más nuevo). */
+export async function ultimaVersionDe(sitio: Pick<Sitio, "id">): Promise<Sitio> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.findByID({ collection: "sitios", id: sitio.id, draft: true, depth: 0, overrideAccess: true });
+}
+
+/** Lo que ve el público: la fila de la tabla principal, o `null` si el sitio nunca se publicó. */
+export async function publicadoDe(sitio: Pick<Sitio, "id">): Promise<Sitio | null> {
+  const payload = await obtenerPayloadDeTest();
+  const fila = await payload.findByID({ collection: "sitios", id: sitio.id, depth: 0, overrideAccess: true });
+  return fila._status === "published" ? fila : null;
 }
 
 /**
