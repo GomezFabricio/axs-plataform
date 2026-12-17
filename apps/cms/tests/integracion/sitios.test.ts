@@ -465,6 +465,66 @@ describe("cambiar el molde o el cliente de un sitio", () => {
     expect((await publicadoDe(sitio))?.clienta).toBe(clienta.id);
   });
 
+  /** Pasa el sitio a otro cliente con un guardado publicado de Axs (con las fotos del destino); devuelve la versión de antes. */
+  async function pasarAOtroCliente(sitio: Sitio, origen: Clienta, destino: Clienta, axs: UsuarioDeTest) {
+    const fotoDelDestino = await subirMedio(destino);
+    const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}`, {
+      como: axs,
+      json: {
+        clienta: destino.id,
+        secciones: (await ultimaVersionDe(sitio)).secciones?.map((seccion) =>
+          seccion.blockType === "sabrinaHero"
+            ? { ...seccion, escenas: seccion.escenas?.map((escena) => ({ ...escena, imagen: fotoDelDestino.id })) }
+            : seccion,
+        ),
+      },
+    });
+    expect(respuesta.status).toBe(200);
+    const anterior = (await versionesDe(sitio)).find((version) => version.version.clienta === origen.id);
+    if (!anterior) throw new Error("No hay una versión del cliente de origen");
+    return anterior;
+  }
+
+  it("restaurar como borrador la versión de antes de un cambio de cliente se rechaza: el sitio no queda con dos dueños", async () => {
+    // La restauración como borrador solo escribe una versión nueva y deja intacta la fila publicada.
+    const { clienta, sitio } = await clienteConSitio();
+    const otra = await crearClienta();
+    const axs = await crearAdministradorAxs();
+    const anterior = await pasarAOtroCliente(sitio, clienta, otra, axs);
+    const antes = await estadoDe(sitio);
+
+    const respuesta = await pedir("POST", `/api/sitios/versions/${anterior.id}?draft=true`, { como: axs });
+
+    expect(respuesta.status).toBe(400);
+    expect(JSON.stringify(await respuesta.json())).toContain(MENSAJE_SOLO_PUBLICADO);
+    expect(await estadoDe(sitio)).toEqual(antes);
+    expect((await publicadoDe(sitio))?.clienta).toBe(otra.id);
+  });
+
+  it("restaurar publicando la versión de antes de un cambio de cliente lo devuelve al de origen, fila publicada incluida", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const otra = await crearClienta();
+    const axs = await crearAdministradorAxs();
+    const anterior = await pasarAOtroCliente(sitio, clienta, otra, axs);
+
+    const respuesta = await pedir("POST", `/api/sitios/versions/${anterior.id}`, { como: axs });
+
+    expect(respuesta.status).toBe(200);
+    expect((await publicadoDe(sitio))?.clienta).toBe(clienta.id);
+    expect((await ultimaVersionDe(sitio)).clienta).toBe(clienta.id);
+  });
+
+  it("restaurar como borrador una versión del mismo cliente sigue pasando", async () => {
+    const { sitio } = await clienteConSitio();
+    const axs = await crearAdministradorAxs();
+    const [version] = await versionesDe(sitio);
+    if (!version) throw new Error("El sitio no tiene versiones");
+
+    const respuesta = await pedir("POST", `/api/sitios/versions/${version.id}?draft=true`, { como: axs });
+
+    expect(respuesta.status).toBe(200);
+  });
+
   it("el molde de un sitio no cambia en un borrador: se llama al hook, porque hay un solo molde", async () => {
     const { clienta, sitio } = await clienteConSitio();
     const req = await peticionDe(await crearAdministradorAxs());

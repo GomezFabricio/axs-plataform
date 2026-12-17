@@ -57,11 +57,18 @@ function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
  * contenido) no necesita una excepción propia: el motor lo resuelve, por referencia, como una persona de
  * Axs con todos los permisos (`PERSONA_DE_SISTEMA`), y `puede` lo deja pasar.
  *
- * Además, el cliente y el molde solo cambian en un guardado publicado: si cambiaran en un borrador, la
- * fila publicada seguiría siendo del cliente de origen y el último borrador del de destino, y el sitio
- * tendría dos dueños a la vez. En un guardado como borrador Payload deja `data._status` en `draft`
- * (`collections/operations/utilities/update.js:41-43`); la tarea 7 puede cambiar esta comprobación por
- * el efecto de la operación.
+ * Además, el cliente y el molde solo cambian en un guardado que escribe la fila publicada: si cambiaran
+ * en un borrador, esa fila seguiría siendo del cliente de origen y el último borrador del de destino, y
+ * el sitio tendría dos dueños a la vez. Es un borrador:
+ * - un guardado con `data._status === "draft"` (Payload lo deja así en todo `update` con `draft=true`,
+ *   `collections/operations/utilities/update.js:41-43`);
+ * - una restauración con `draft=true`. Ahí `data` trae el `_status` de la versión que se restaura, que puede
+ *   ser `published`, y Payload fuerza `draft` recién después de los hooks (`restoreVersion.js:240`), sin
+ *   escribir la fila publicada. El hook la reconoce por `req.context.isRestoringVersion` (que Payload fija
+ *   antes de los hooks, `:162`) y por `req.query.draft`, que es lo que lee el endpoint (`parseParams`). La
+ *   API local de `restoreVersion` no tiene `draft`: siempre escribe la fila publicada y queda permitida.
+ * Una restauración que publica sí puede cambiar el cliente: escribe la fila y la versión nuevas con el mismo
+ * dueño. La tarea 7 puede cambiar esta comprobación por el efecto de la operación.
  */
 export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "update") return data;
@@ -72,7 +79,8 @@ export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ d
   if (!puede(await resolverPersona(req), "clientas.editar")) {
     throw new PermisoDenegado(MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE);
   }
-  if (data["_status"] === "draft") throw new ReglaIncumplida(MENSAJE_SOLO_PUBLICADO);
+  const restauraComoBorrador = req.context?.["isRestoringVersion"] === true && String(req.query?.["draft"]) === "true";
+  if (data["_status"] === "draft" || restauraComoBorrador) throw new ReglaIncumplida(MENSAJE_SOLO_PUBLICADO);
   return data;
 };
 
