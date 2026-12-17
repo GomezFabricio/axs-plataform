@@ -1,6 +1,6 @@
 import type { Payload, PayloadRequest } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Sitios } from "@/collections/Sitios";
+import { Sitios, soloAxsCambiaMoldeYClienta } from "@/collections/Sitios";
 import type { Clienta, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
@@ -16,6 +16,7 @@ import {
   obtenerPayloadDeTest,
   peticionDe,
   publicadoDe,
+  subirMedio,
   ultimaVersionDe,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
@@ -29,6 +30,7 @@ import { pedir } from "../soporte/http";
  */
 
 const MENSAJE_SOLO_AXS = "Solo Axs cambia el molde o el cliente de un sitio.";
+const MENSAJE_SOLO_PUBLICADO = "El cliente y el molde de un sitio solo se cambian al guardarlo publicado, no como borrador.";
 
 let payload: Payload;
 
@@ -185,6 +187,18 @@ describe("borradores y versiones entre clientes", () => {
     expect(local.docs.every((version) => version.parent === propio.sitio.id)).toBe(true);
   });
 
+  it("una persona de otro cliente no ve los borradores de un sitio ajeno al listar con draft=true", async () => {
+    const ajeno = await clienteConSitio();
+    const propio = await clienteConSitio();
+
+    const respuesta = await pedir("GET", "/api/sitios?draft=true", { como: propio.titular });
+
+    expect(respuesta.status).toBe(200);
+    const cuerpo = (await respuesta.json()) as { docs: Array<{ id: number }> };
+    expect(cuerpo.docs.map((doc) => doc.id)).toEqual([propio.sitio.id]);
+    expect(JSON.stringify(cuerpo)).not.toContain(ajeno.clienta.nombre);
+  });
+
   it("la regla de leer versiones filtra por el cliente del sitio", async () => {
     const { clienta, titular } = await clienteConSitio();
     const axs = await crearAdministradorAxs();
@@ -214,6 +228,21 @@ describe("borradores y versiones entre clientes", () => {
 });
 
 describe("editar el sitio", () => {
+  it("una persona de otro cliente no restaura como borrador una versión de un sitio ajeno", async () => {
+    const ajeno = await clienteConSitio();
+    const propio = await clienteConSitio();
+    const [versionAjena] = await versionesDe(ajeno.sitio);
+    if (!versionAjena) throw new Error("El sitio ajeno no tiene versiones");
+    const antes = await estadoDe(ajeno.sitio);
+
+    const respuesta = await pedir("POST", `/api/sitios/versions/${versionAjena.id}?draft=true`, {
+      como: propio.titular,
+    });
+
+    expect(respuesta.status).toBe(403);
+    expect(await estadoDe(ajeno.sitio)).toEqual(antes);
+  });
+
   it("con sitio.editar se guarda un borrador del sitio propio sin tocar lo publicado", async () => {
     const { sitio, titular } = await clienteConSitio();
 
@@ -359,11 +388,9 @@ describe("cambiar el molde o el cliente de un sitio", () => {
     // Hoy existe un solo molde y el campo no deja elegir otro: se llama al hook con un dato que
     // Payload no habría dejado pasar para aislar la regla del molde.
     const { clienta, sitio, titular } = await clienteConSitio();
-    const hook = Sitios.hooks?.beforeChange?.[0];
-    if (!hook) throw new Error("Sitios no tiene el hook de molde y cliente");
     const req = await peticionDe(titular);
 
-    const intento = hook({
+    const intento = soloAxsCambiaMoldeYClienta({
       data: { molde: "perfumeria" },
       originalDoc: { clienta: clienta.id, molde: "sabrina" },
       operation: "update",
@@ -396,38 +423,104 @@ describe("cambiar el molde o el cliente de un sitio", () => {
     }
   });
 
-  it("el Dueño de Axs sí cambia el cliente de un sitio", async () => {
+  it("el Dueño de Axs cambia el cliente de un sitio al guardarlo publicado", async () => {
     const { sitio } = await clienteConSitio();
     const otra = await crearClienta();
     const axs = await crearAdministradorAxs();
+    // Un sitio nuevo del cliente destino ofrece fotos de ese cliente: las del sitio de origen no valen.
+    const fotoDelDestino = await subirMedio(otra);
+
+    const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}`, {
+      como: axs,
+      json: {
+        clienta: otra.id,
+        secciones: (await ultimaVersionDe(sitio)).secciones?.map((seccion) =>
+          seccion.blockType === "sabrinaHero"
+            ? { ...seccion, escenas: seccion.escenas?.map((escena) => ({ ...escena, imagen: fotoDelDestino.id })) }
+            : seccion,
+        ),
+      },
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect((await publicadoDe(sitio))?.clienta).toBe(otra.id);
+    expect((await ultimaVersionDe(sitio)).clienta).toBe(otra.id);
+  });
+
+  it("el cliente de un sitio no cambia en un borrador: el sitio no puede quedar con dos dueños", async () => {
+    // La fila publicada seguiría siendo del cliente de origen y el último borrador, del de destino.
+    const { clienta, sitio } = await clienteConSitio();
+    const otra = await crearClienta();
+    const axs = await crearAdministradorAxs();
+    const antes = await estadoDe(sitio);
 
     const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}?draft=true`, {
       como: axs,
       json: { clienta: otra.id },
     });
 
-    expect(respuesta.status).toBe(200);
-    expect((await ultimaVersionDe(sitio)).clienta).toBe(otra.id);
+    expect(respuesta.status).toBe(400);
+    expect(JSON.stringify(await respuesta.json())).toContain(MENSAJE_SOLO_PUBLICADO);
+    expect(await estadoDe(sitio)).toEqual(antes);
+    expect((await publicadoDe(sitio))?.clienta).toBe(clienta.id);
   });
 
-  it("el actor de sistema cambia el cliente: la carga inicial y la copia lo necesitan", async () => {
+  it("el molde de un sitio no cambia en un borrador: se llama al hook, porque hay un solo molde", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const req = await peticionDe(await crearAdministradorAxs());
+
+    const intento = soloAxsCambiaMoldeYClienta({
+      data: { molde: "perfumeria", _status: "draft" },
+      originalDoc: { clienta: clienta.id, molde: "sabrina" },
+      operation: "update",
+      req,
+      collection: Sitios,
+      context: {},
+      id: sitio.id,
+    } as never);
+
+    await expect(intento).rejects.toThrow(MENSAJE_SOLO_PUBLICADO);
+  });
+
+  it("un guardado que no cambia el cliente ni el molde pasa también como borrador", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const axs = await crearAdministradorAxs();
+
+    const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}?draft=true`, {
+      como: axs,
+      json: { clienta: clienta.id, molde: "sabrina", nombre: "Mismo cliente en borrador" },
+    });
+
+    expect(respuesta.status).toBe(200);
+  });
+
+  it("el actor de sistema cambia el cliente al guardar publicado: la carga inicial y la copia lo necesitan", async () => {
     const { sitio } = await clienteConSitio();
     const otra = await crearClienta();
+    const fotoDelDestino = await subirMedio(otra);
+    const secciones = (await ultimaVersionDe(sitio)).secciones?.map((seccion) =>
+      seccion.blockType === "sabrinaHero"
+        ? { ...seccion, escenas: seccion.escenas?.map((escena) => ({ ...escena, imagen: fotoDelDestino.id })) }
+        : seccion,
+    );
 
     await payload.update({
       collection: "sitios",
       id: sitio.id,
-      data: { clienta: otra.id },
-      draft: true,
+      data: { clienta: otra.id, secciones } as never,
       overrideAccess: true,
       user: ACTOR_DE_SISTEMA,
     });
 
-    expect((await ultimaVersionDe(sitio)).clienta).toBe(otra.id);
+    expect((await publicadoDe(sitio))?.clienta).toBe(otra.id);
   });
 });
 
 describe("lo que el panel ofrece", () => {
+  it("no ofrece duplicar un sitio: un cliente tiene uno solo y el duplicado nunca podría guardarse", () => {
+    expect(Sitios.disableDuplicate).toBe(true);
+  });
+
   it("el menú oculta Sitios a quien no tiene sitio.ver", async () => {
     const clienta = await crearClienta();
     const sin = await crearPersona({

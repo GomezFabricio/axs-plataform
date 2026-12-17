@@ -646,3 +646,34 @@ Delegadas, a revisar por Fabricio.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa o lo que Payload obligó. Delegadas, a
 revisar por Fabricio.
+
+## D64: Correcciones a la tarea 4 después de su revisión (2026-12-17)
+
+No reescribe D63: la corrige y la completa.
+
+- **El `filterOptions` del campo `secciones` no es solo presentación.** D63 lo dice así, y Payload 3.93.0
+  también lo hace cumplir al guardar algo que no es un borrador: el validador de `blocks` llama a
+  `validateBlocksFilterOptions` (`fields/validations.js:387-391`) y responde con `invalidBlock`. Para la
+  tarea 6, la regla 1 (tipo de sección) tiene entonces dos barreras con mensajes distintos: la de Payload
+  al publicar (el `filterOptions`, que la tarea 4 prueba llamándolo directo) y el hook de cada guardado,
+  que es la única que cubre un borrador. Una barrera, un test: la tarea 6 aísla cada una, igual que con
+  los íconos y los largos.
+- **Decidido por Axs el 2026-12-17, a confirmar por Fabricio: `clienta` y `molde` solo cambian en un
+  guardado publicado.** Si Axs pasara un sitio de un cliente a otro en un borrador, la fila publicada
+  seguiría siendo del cliente de origen y el último borrador del de destino: el sitio tendría dos dueños a
+  la vez (Payload toma `originalDoc` de la última versión que pasa el acceso, y si no hay, de la fila
+  principal). El hook `soloAxsCambiaMoldeYClienta` rechaza ese cambio cuando `data._status` es `draft`
+  (Payload lo deja así en todo guardado como borrador) con un 400: «El cliente y el molde de un sitio solo se
+  cambian al guardarlo publicado, no como borrador.». Se compara contra lo guardado, así que mandar el mismo
+  cliente o el mismo molde en un borrador sigue pasando. Antes se pregunta el permiso: quien no puede recibe
+  el 403 de siempre, no este mensaje. Al cambiar de cliente publicado, las fotos tienen que ser del cliente de
+  destino (el `filterOptions` de las fotos lo valida con el cliente nuevo), y el panel de Axs tendrá que
+  pedirlas. La tarea 7 puede cambiar la comprobación de `_status` por el efecto de la operación.
+- **`disableDuplicate: true` en `sitios`:** un cliente tiene un solo sitio, así que un duplicado nunca podría
+  guardarse; el panel no ofrece el botón.
+- **Dos caminos más con test:** listar borradores (`GET /api/sitios?draft=true`) y restaurar con `?draft=true`
+  una versión ajena (403, nada cambia). El test del molde toma el hook por su nombre exportado, no por su
+  posición en `beforeChange`.
+
+**Por qué:** cada punto sale de la revisión de la tarea 4. El segundo lo decidió el orquestador con Axs el
+mismo día; Fabricio lo confirma.

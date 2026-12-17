@@ -8,7 +8,7 @@ import {
 } from "@axs/cms-client";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
-import { PermisoDenegado } from "../permisos/errores";
+import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 import { puede } from "../permisos/motor";
 import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
@@ -33,11 +33,15 @@ const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina" };
 
 const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
 
+const MENSAJE_SOLO_PUBLICADO =
+  "El cliente y el molde de un sitio solo se cambian al guardarlo publicado, no como borrador.";
+
 /**
  * Los tipos de sección que el panel le ofrece a un sitio: los de su molde, en el orden del catálogo.
- * Es presentación (el `filterOptions` de un campo `blocks` solo filtra lo que se ve, y Payload no lo
- * corre al guardar un borrador): la regla es la validación del servidor (tarea 6). Sin un molde que
- * exista no se ofrece nada.
+ * Lo usa el panel para decidir qué se ofrece, y Payload lo hace cumplir también al guardar algo que
+ * no es un borrador (`validateBlocksFilterOptions`, con su mensaje `invalidBlock`); un borrador no
+ * pasa por esa validación, así que la regla 1 de la tarea 6 es la barrera que cubre los borradores.
+ * Sin un molde que exista no se ofrece nada.
  */
 function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
   if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
@@ -52,8 +56,14 @@ function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
  * nunca por las claves que trae el pedido. El actor de sistema (la carga inicial y la copia del
  * contenido) no necesita una excepción propia: el motor lo resuelve, por referencia, como una persona de
  * Axs con todos los permisos (`PERSONA_DE_SISTEMA`), y `puede` lo deja pasar.
+ *
+ * Además, el cliente y el molde solo cambian en un guardado publicado: si cambiaran en un borrador, la
+ * fila publicada seguiría siendo del cliente de origen y el último borrador del de destino, y el sitio
+ * tendría dos dueños a la vez. En un guardado como borrador Payload deja `data._status` en `draft`
+ * (`collections/operations/utilities/update.js:41-43`); la tarea 7 puede cambiar esta comprobación por
+ * el efecto de la operación.
  */
-const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "update") return data;
   const cambiaLaClienta =
     data["clienta"] !== undefined && idDeRelacion(data["clienta"]) !== idDeRelacion(originalDoc?.["clienta"]);
@@ -62,6 +72,7 @@ const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ data, op
   if (!puede(await resolverPersona(req), "clientas.editar")) {
     throw new PermisoDenegado(MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE);
   }
+  if (data["_status"] === "draft") throw new ReglaIncumplida(MENSAJE_SOLO_PUBLICADO);
   return data;
 };
 
@@ -117,6 +128,8 @@ export const Sitios: CollectionConfig = {
   // las apaga en la lista y responde 403 a todo lote sin `overrideAccess`.
   disableBulkEdit: true,
   disableBulkDelete: true,
+  // Un cliente tiene un solo sitio (`unique`): un duplicado nunca podría guardarse.
+  disableDuplicate: true,
   labels: { singular: "Sitio", plural: "Sitios" },
   admin: {
     useAsTitle: "nombre",
