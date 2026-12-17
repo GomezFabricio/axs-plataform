@@ -369,10 +369,24 @@ test de que la migración de quitar se niega si no se copió.
 **La base de Fabricio** (`axs_cms`: la maneja `push` y nunca se migra). Pasos que corre él, que
 quien construye ensaya antes sobre dos copias:
 
-1. Respaldo: `docker exec cms-postgres-1 pg_dump -U axs -Fc axs_cms > ~/axs_cms-antes-de-secciones.dump`.
+0. **Antes que nada, la base tiene que haber pasado por los proyectos anteriores.** `axs_cms` es anterior
+   a los perfiles, los videos y los sitios: si todavía tiene el modelo anterior (la columna `rol` de
+   `usuarios`, sin la tabla `perfiles`), arrancar Payload con `push` sobre ella le hace preguntas («created or
+   renamed», «Accept warnings») y una respuesta equivocada puede borrar datos. Primero, los pasos 0 a 5 de la
+   cabecera de `apps/cms/src/scripts/quitar.ts` (perfiles) y los de «Para pasar tu entorno local» de
+   `docs/auditoria/cambios/2026-12-feat-panel-espacios/README.md`.
+1. Respaldo, y comprobar que no está vacío:
+   `docker exec cms-postgres-1 pg_dump -U axs -Fc axs_cms > ~/axs_cms-antes-de-secciones.dump` y
+   `ls -l ~/axs_cms-antes-de-secciones.dump`.
 2. Con el código del paso 1: `pnpm --filter @axs/cms dev`, abrir el panel una vez para que `push`
-   cree las tablas, cortar.
-3. Copiar con el script del paso 2. Si se detiene, dice por qué y no escribió nada.
+   cree las tablas, cortar con Ctrl+C. **Si Payload pregunta algo sobre el esquema («created or renamed» o
+   «Accept warnings»), apretar Ctrl+C y no responder nunca:** el proceso termina y la base queda como estaba;
+   quiere decir que falta un paso del 0.
+3. Copiar con el script del paso 2, con la base en la línea de comando (`DATABASE_URI=... PAYLOAD_SECRET=...
+   MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms sitios:copiar`; la línea exacta está en la cabecera de
+   `apps/cms/src/scripts/copiar.ts`). El comando no usa la base del `.env`: sin `DATABASE_URI` en la línea se
+   niega. Si se detiene, dice por qué y no escribió nada. Lo que prueba que copió es el texto («Copiado: ...» o «ya
+   tiene su sitio»), no el código de salida: Ctrl+C en «Accept warnings» también sale con 0 y no copia nada.
 4. Cargar el dominio de Sabrina en su clienta si está vacío (lo usa el SEO).
 5. Mirar `/api/sitios/sabrina/contenido` y el sitio en local.
 6. Con el código del paso 4, `push` pregunta antes de borrar las tablas del global: aceptar solo

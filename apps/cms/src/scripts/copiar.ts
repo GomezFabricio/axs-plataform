@@ -1,5 +1,6 @@
 import { getPayload } from "payload";
 import configPromise from "../../payload.config.js";
+import { baseDeLaLineaDeComandos, entornoDeLaLineaDeComandos } from "./baseDeLaLinea.js";
 import { copiarSitioDeSabrina } from "./copiarSitioDeSabrina.js";
 import { manejoDeLaBase, motivoParaNoArrancar, pushActivo } from "./manejoDeLaBase.js";
 
@@ -9,7 +10,14 @@ import { manejoDeLaBase, motivoParaNoArrancar, pushActivo } from "./manejoDeLaBa
  * `copiarSitioDeSabrina.ts`). Es un comando de servidor: no lo importa ningún archivo de `src/app` ni
  * `payload.config.ts`, así que no tiene ruta HTTP. Se corre desde la raíz del repo, sin nadie usando el panel.
  * No cambia el global ni sube ni mueve ningún archivo; si el cliente ya tiene su sitio, no hace nada, así que
- * se puede volver a correr. Hay dos líneas, según quién maneje la base:
+ * se puede volver a correr.
+ *
+ * LA BASE TIENE QUE VENIR EN LA LÍNEA DE COMANDO. `payload run` carga los `.env` de `apps/cms` antes de importar
+ * este archivo, así que un comando escrito sin `DATABASE_URI` correría sobre la base del `.env` (la local) sin
+ * avisar. Por eso este comando compara con el entorno de antes de cargar el `.env` (`baseDeLaLinea.ts`) y,
+ * si la base no vino en la línea, se niega sin arrancar Payload y sin tocar nada. No hay otra forma de darle una base.
+ *
+ * Hay dos líneas, según quién maneje la base:
  *
  * - Una base que manejan las migraciones (producción, o cualquier otra que no sea la local), con
  *   `NODE_ENV=production` para que Payload no le haga `push`. La base tiene que tener ya las tablas de
@@ -17,20 +25,39 @@ import { manejoDeLaBase, motivoParaNoArrancar, pushActivo } from "./manejoDeLaBa
  *
  *     NODE_ENV=production DATABASE_URI=postgres://<usuario>:<clave>@<host>:5432/<base> PAYLOAD_SECRET=<secreto> MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms sitios:copiar
  *
- * - La base local, que maneja `push` (la de desarrollo, `axs_cms`): primero se levanta el código del paso 1
- *   (`pnpm --filter @axs/cms dev`), se abre el panel una vez para que `push` cree las tablas de `sitios` y se
- *   corta. Después, con la misma `DATABASE_URI` y el mismo `PAYLOAD_SECRET` que usa el panel:
+ * - La base local (`axs_cms`), que maneja `push`. **Antes de todo lo que sigue, esa base tiene que haber pasado
+ *   por los proyectos anteriores.** `axs_cms` es anterior a los perfiles, los videos y los sitios: si todavía
+ *   tiene el modelo anterior (la columna `rol` de `usuarios`, sin la tabla `perfiles`), arrancar Payload con
+ *   `push` sobre ella le hace preguntas («enum_usuarios_tipo created or renamed from another enum», «Accept
+ *   warnings») y una respuesta equivocada puede borrar datos. Primero hay que hacer los pasos 0 a 5 de la
+ *   cabecera de `src/scripts/quitar.ts` (perfiles; con su respaldo y su detención de los contenedores) y los de
+ *   «Para pasar tu entorno local» de `docs/auditoria/cambios/2026-12-feat-panel-espacios/README.md`. Recién con la
+ *   base al día:
  *
- *     DATABASE_URI=postgres://<usuario>:<clave>@localhost:5432/<base> PAYLOAD_SECRET=<secreto> MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms sitios:copiar
+ *   1. Respaldo, y comprobar que no está vacío (si algo sale mal, se vuelve a él como dice `quitar.ts`):
+ *
+ *        docker exec cms-postgres-1 pg_dump -U axs -Fc axs_cms > ~/axs_cms-antes-de-secciones.dump
+ *        ls -l ~/axs_cms-antes-de-secciones.dump
+ *
+ *   2. Levantar el código de este cambio para que `push` cree las tablas de `sitios`: `pnpm --filter @axs/cms dev`,
+ *      abrir el panel una vez y cortarlo con Ctrl+C. **Si Payload pregunta algo sobre el esquema («created or
+ *      renamed» o «Accept warnings»), apretar Ctrl+C y no responder nunca:** el proceso termina y la base queda como
+ *      estaba. Quiere decir que falta un paso de los proyectos anteriores.
+ *   3. Copiar, con la base en la línea:
+ *
+ *        DATABASE_URI=postgres://<usuario>:<clave>@localhost:5432/axs_cms PAYLOAD_SECRET=<secreto> MEDIA_DIR=$(mktemp -d) pnpm --filter @axs/cms sitios:copiar
+ *
+ *      Lo que prueba que copió es el texto, no el código de salida: tiene que decir «Copiado: el sitio de Sabrina
+ *      quedó publicado» (o «ya tiene su sitio»). Un `0` solo no alcanza: Payload sale con 0 cuando se aprieta Ctrl+C en
+ *      «Accept warnings» (@payloadcms/drizzle/dist/utilities/pushDevSchema.js:51-53), y ese caso no copió nada.
  *
  * Antes de arrancar Payload, el comando lee `payload_migrations` con `pg` (`manejoDeLaBase.ts`, el mismo
  * lector que usan `permisos:adoptar` y `permisos:quitar-modelo-anterior`) y no arranca si eso dañaría la base:
  * sin la tabla, nunca; con migraciones aplicadas (o con la tabla vacía) solo con `push` apagado. En esos casos
- * dice por qué, la línea exacta que hay que escribir, y sale con 1 sin haber cambiado nada.
+ * dice por qué, la línea exacta que hay que escribir, y sale con 1 sin haber cambiado nada. Antes de eso dice a
+ * qué base se va a conectar («Base: <base> en <servidor>»): mirarlo antes de seguir.
  *
- * - `payload run` carga los `.env` de `apps/cms`, la carpeta desde la que corre (payload/dist/bin/loadEnv.js,
- *   con @next/env); lo que se pasa en la línea de comando gana sobre el `.env`. Sin `DATABASE_URI` ni
- *   `PAYLOAD_SECRET` en la línea, valen los del `.env`. El comando dice a qué base se conectó antes de arrancar.
+ * - `payload run` carga los `.env` de `apps/cms`, pero este comando no usa la base ni de ahí (ver arriba).
  * - `MEDIA_DIR` apunta a una carpeta temporal porque el CMS crea `media/videos` al arrancar (`onInit`).
  *
  * Termina con 0 si copió o el sitio ya existía, y con 1 si se detuvo (dice por qué y "No se copió nada.": un
@@ -52,12 +79,14 @@ function describirLaBase(url: string): string {
 }
 
 async function main(): Promise<number> {
-  const url = process.env["DATABASE_URI"];
-  if (!url) {
-    console.error("Falta DATABASE_URI: la base a la que se copia el sitio.");
+  const comando = "pnpm --filter @axs/cms sitios:copiar";
+  const base = baseDeLaLineaDeComandos(entornoDeLaLineaDeComandos(), process.env, comando);
+  if ("motivo" in base) {
+    console.error(base.motivo);
     return 1;
   }
-  const conProduccion = "NODE_ENV=production pnpm --filter @axs/cms sitios:copiar";
+  const url = base.url;
+  const conProduccion = `NODE_ENV=production DATABASE_URI=<la misma> PAYLOAD_SECRET=<el mismo> ${comando}`;
   const motivo = motivoParaNoArrancar(await manejoDeLaBase(url), conProduccion);
   if (motivo) {
     console.error(motivo);

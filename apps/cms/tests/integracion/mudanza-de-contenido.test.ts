@@ -302,11 +302,20 @@ describe("copiar el global de Sabrina a la colección de sitios (paso 2)", () =>
     const sitio = await crearSitio(await clientaDeSabrina(), { publicado: false });
     try {
       const versiones = await cantidadDeVersiones();
+      const contenido = JSON.stringify(await payload.findByID({ collection: "sitios", id: sitio.id, draft: true, depth: 0, overrideAccess: true }));
 
-      const resultado = await copiar();
+      // Con el global cambiado a algo que, de copiarse, detendría la copia o cambiaría el sitio: ni se mira.
+      const resultado = await conElGlobal(
+        (datos) => {
+          (datos["config"] as Record<string, unknown>)["acento"] = "#123456";
+          (datos["proposito"] as Record<string, unknown>)["texto"] = "Un texto que el sitio de Sabrina no tiene.";
+        },
+        copiar,
+      );
 
       expect(resultado).toEqual({ estado: "yaExistia", idDelSitio: sitio.id });
       expect(await cantidadDeVersiones()).toBe(versiones);
+      expect(JSON.stringify(await payload.findByID({ collection: "sitios", id: sitio.id, draft: true, depth: 0, overrideAccess: true }))).toBe(contenido);
     } finally {
       await quitarElSitioDeSabrina();
     }
