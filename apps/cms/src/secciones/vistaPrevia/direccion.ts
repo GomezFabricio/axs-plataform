@@ -2,6 +2,7 @@ import type { PayloadRequest } from "payload";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { urlDelSitioDe } from "../contrato/armarContenido";
 import { puedeVerElSitioDe } from "./acceso";
+import { VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS, firmarTokenDeVistaPrevia } from "./token";
 
 /** La variable de entorno con la dirección del sitio donde se abre la vista previa (DP15). */
 export const VARIABLE_DE_LA_URL_BASE = "URL_BASE_DE_VISTA_PREVIA";
@@ -86,4 +87,41 @@ export async function direccionDeLaVistaPrevia(doc: Record<string, unknown>, req
   });
   if (!clienta || baseDeLaVistaPrevia(clienta.dominio ?? null) === null) return null;
   return direccionParaAbrirLaVistaPrevia(clienta.slug);
+}
+
+/**
+ * `admin.livePreview.url` de `sitios` (DP26): la dirección que Payload pone en el marco al costado del editor, o `null`
+ * (y entonces el panel no ofrece la vista en vivo).
+ *
+ * A diferencia del botón de la pestaña, acá el token **sí va en la dirección**: es el `src` de un marco dentro del panel
+ * y no hay otro camino para dárselo (sin cookies de terceros: Safari las bloquea en un marco). Por eso vive más
+ * (`VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS`) y, como Payload vuelve a calcular esta dirección en cada guardado, se renueva con
+ * cada uno. Es de esa persona y de ese sitio y lo vuelve a juzgar el CMS en cada pedido.
+ *
+ * Solo hay vista para quien `puedeVerElSitioDe` sobre el cliente del documento, para un documento ya guardado (Payload
+ * no llama a esta función al crear) y si hay a dónde mandarla.
+ */
+export async function direccionDeLaVistaEnVivo(doc: Record<string, unknown>, req: PayloadRequest): Promise<string | null> {
+  const sitio = doc["id"];
+  const idClienta = idDeRelacion(doc["clienta"]);
+  if (typeof sitio !== "number" || !Number.isSafeInteger(sitio) || sitio <= 0 || idClienta === undefined) return null;
+
+  const persona = await resolverPersona(req);
+  if (!puedeVerElSitioDe(persona, idClienta) || !req.user) return null;
+
+  // Solo el dominio de un cliente que la persona ya puede ver (se comprobó recién): es público.
+  const clienta = await req.payload.findByID({
+    collection: "clientas",
+    id: idClienta,
+    depth: 0,
+    select: { dominio: true },
+    overrideAccess: true,
+    disableErrors: true,
+  });
+  if (!clienta) return null;
+  const base = baseDeLaVistaPrevia(clienta.dominio ?? null);
+  if (base === null) return null;
+
+  const token = firmarTokenDeVistaPrevia({ sitio, persona: req.user.id }, req.payload.secret, new Date(), VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS);
+  return `${base}/vista-previa/en-vivo?token=${token}`;
 }

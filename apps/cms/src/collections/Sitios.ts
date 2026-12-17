@@ -14,7 +14,7 @@ import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
-import { direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
+import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
 import {
   archivosDeLaClientaDelSitio,
   rechazarDatosMalFormados,
@@ -160,6 +160,16 @@ export const Sitios: CollectionConfig = {
     // redirige al sitio (sección 10 del diseño). Payload calcula esta dirección al dibujar la vista, no al hacer clic:
     // no lleva ningún token. Nunca usa el token de sesión que Payload le pasa.
     preview: (doc, { req }) => direccionDeLaVistaPrevia(doc, req),
+    // La vista del sitio al costado del formulario, que cambia mientras se escribe (DP26). Payload manda al marco, en cada
+    // cambio, los datos sin guardar; el sitio los pide armados a `POST /api/sitios/<slug>/vista-previa`. La dirección lleva
+    // un token de vida larga y se vuelve a calcular en cada guardado (`Edit/index.js:329`), así se renueva.
+    livePreview: {
+      url: ({ data, req }) => direccionDeLaVistaEnVivo(data, req),
+      breakpoints: [
+        { label: "Celular", name: "celular", width: 390, height: 844 },
+        { label: "Computadora", name: "computadora", width: 1440, height: 900 },
+      ],
+    },
   },
   // Borrador, versiones y publicación. Sin guardado automático: la clienta guarda cuando quiere.
   // Las versiones por documento son las que trae Payload (100).

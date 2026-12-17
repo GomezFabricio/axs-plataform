@@ -77,6 +77,44 @@ describe("el borrador se lee con el acceso de la persona del token", () => {
   });
 });
 
+describe("la vista al costado lee el sitio con el acceso de la persona del token", () => {
+  function enviar(clienta: Clienta, sitio: Sitio, persona: UsuarioDeTest): Promise<Response> {
+    const token = firmarTokenDeVistaPrevia({ sitio: sitio.id, persona: persona.id }, payload.secret, new Date(), 120);
+    return pedir("POST", `/api/sitios/${clienta.slug}/vista-previa`, { cabeceras: { [CABECERA_DE_VISTA_PREVIA]: token }, json: { datos: {} } });
+  }
+
+  it("la persona del token, con acceso, arma la vista (control de que la barrera abierta no rechaza todo)", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta);
+
+    expect((await enviar(clienta, sitio, await crearDuena(clienta))).status).toBe(200);
+  });
+
+  it("una persona de otro cliente no", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta);
+
+    await esperarRechazo(await enviar(clienta, sitio, await crearDuena(await crearClienta())));
+  });
+
+  it("una persona sin sitio.ver no", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta);
+    const perfil = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+
+    await esperarRechazo(await enviar(clienta, sitio, await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [perfil] })));
+  });
+
+  it("una persona con la marca de la contraseña provisoria no", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta);
+    const titular = await crearDuena(clienta);
+    await marcarParaCambiarLaClave(titular);
+
+    await esperarRechazo(await enviar(clienta, sitio, titular));
+  });
+});
+
 describe("el clic en «Vista previa» abre con el acceso de la persona de la sesión", () => {
   afterEach(() => {
     vi.unstubAllEnvs();

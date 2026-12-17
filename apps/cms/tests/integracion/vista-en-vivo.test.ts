@@ -1,0 +1,518 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import type { Payload } from "payload";
+import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema } from "@axs/cms-client";
+import { Sitios } from "@/collections/Sitios";
+import type { Clienta, Sitio } from "@/payload-types";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { CAMPOS_QUE_LLEGAN_EN_VIVO, TOPE_DEL_CUERPO_EN_VIVO } from "@/secciones/vistaPrevia/enVivo";
+import { VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS, firmarTokenDeVistaPrevia, leerTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
+import {
+  crearAdministradorAxs,
+  crearClienta,
+  crearDuena,
+  crearPerfil,
+  crearPersona,
+  crearSitio,
+  marcarParaCambiarLaClave,
+  obtenerPayloadDeTest,
+  peticionDe,
+  subirMedio,
+  subirVideo,
+} from "../soporte/fabricas";
+import type { UsuarioDeTest } from "../soporte/fabricas";
+import { estadoDe, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
+import { pedir } from "../soporte/http";
+
+/**
+ * La vista al costado del editor (tarea 16b, DP26, Foco 6): `POST /api/sitios/<slug>/vista-previa` arma el contenido
+ * con lo que la persona tiene escrito sin guardar. Usa el mismo token y las mismas reglas que la vista previa de la
+ * pestaña, y nunca escribe nada. Lo que manda el navegador no es de fiar: los archivos solo son los del cliente del
+ * sitio, y el cliente y el molde salen de lo guardado.
+ */
+
+const NO_VALIDA = { error: "Vista previa no válida" };
+const MINUTO = 60_000;
+const BASE = "https://vista.prueba.test";
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+function firmarPara(persona: Pick<UsuarioDeTest, "id">, sitio: Pick<Sitio, "id">, ahora: Date = new Date(), vidaEnMinutos: number = VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS): string {
+  return firmarTokenDeVistaPrevia({ sitio: sitio.id, persona: persona.id }, payload.secret, ahora, vidaEnMinutos);
+}
+
+/** Lo que manda el panel: los datos sin guardar, con el token de esa persona en la cabecera. */
+function enviar(clienta: Pick<Clienta, "slug">, token: string, datos: unknown): Promise<Response> {
+  return pedir("POST", `/api/sitios/${clienta.slug}/vista-previa`, { cabeceras: { [CABECERA_DE_VISTA_PREVIA]: token }, json: { datos } });
+}
+
+async function esperarRechazo(respuesta: Response): Promise<void> {
+  expect(respuesta.status).toBe(401);
+  expect(await respuesta.json()).toEqual(NO_VALIDA);
+}
+
+async function clienteConSitio(): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
+  const clienta = await crearClienta();
+  return { clienta, sitio: await crearSitio(clienta, { datos: { nombre: "Nombre guardado" } }), titular: await crearDuena(clienta) };
+}
+
+async function contenidoDe(respuesta: Response) {
+  expect(respuesta.status).toBe(200);
+  return ContenidoDeSitioSchema.parse(await respuesta.json());
+}
+
+/** La escena de la portada con la foto indicada, sobre las secciones guardadas. */
+async function conLaFotoDeLaPortada(sitio: Sitio, imagen: unknown): Promise<Seccion[]> {
+  const secciones = await seccionesDe(sitio);
+  const portada = secciones.find((seccion) => seccion["blockType"] === "sabrinaHero")!;
+  (portada["escenas"] as Array<Record<string, unknown>>)[0]!["imagen"] = imagen;
+  return secciones;
+}
+
+/** Los reels con un solo reel con el video indicado, sobre las secciones guardadas (suma la sección). */
+async function conUnReel(sitio: Sitio, video: unknown): Promise<Seccion[]> {
+  const secciones = await seccionesDe(sitio);
+  secciones.push({
+    blockType: "sabrinaReels",
+    variante: "pasarela",
+    visible: true,
+    reels: [{ titulo: "Un reel", video, imagen: null }],
+  });
+  return secciones;
+}
+
+describe("con un token válido", () => {
+  it("arma lo que se está escribiendo, sin guardarlo", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const antes = await estadoDe(sitio);
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { nombre: "Lo que se está escribiendo" }));
+
+    expect(cuerpo.ajustes.nombre).toBe("Lo que se está escribiendo");
+    // Lo que no se envió es lo guardado.
+    expect(cuerpo.secciones.map((seccion) => seccion.tipo)).toEqual(["sabrinaHero", "proposito", "marcas", "faq"]);
+    // Nada se guardó: ni el borrador, ni lo publicado, ni las versiones.
+    expect(await estadoDe(sitio)).toEqual(antes);
+  });
+
+  it("dibuja las secciones enviadas: una oculta no se ve y una nueva sí", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+    secciones.find((seccion) => seccion["blockType"] === "marcas")!["visible"] = false;
+    secciones.find((seccion) => seccion["blockType"] === "faq")!["titulo"] = "Preguntas escritas hace un segundo";
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones }));
+
+    expect(cuerpo.secciones.map((seccion) => seccion.tipo)).toEqual(["sabrinaHero", "proposito", "faq"]);
+    expect(JSON.stringify(cuerpo.secciones)).toContain("Preguntas escritas hace un segundo");
+  });
+
+  it("la paleta y el estilo enviados llegan en los ajustes", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { estiloDeAnimacion: "sin-animacion" }));
+
+    expect(cuerpo.ajustes.estiloDeAnimacion).toBe("sin-animacion");
+    expect(cuerpo.ajustes.paleta).toBe("sabrinaRosa");
+  });
+
+  it("un token de vida larga vale hasta que vence y no antes, y el de la pestaña no cambió", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const ahora = Date.now();
+
+    const casiVencido = firmarPara(titular, sitio, new Date(ahora - (VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS - 5) * MINUTO));
+    const vencido = firmarPara(titular, sitio, new Date(ahora - (VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS + 1) * MINUTO));
+
+    expect((await enviar(clienta, casiVencido, {})).status).toBe(200);
+    await esperarRechazo(await enviar(clienta, vencido, {}));
+  });
+
+  it("se sirve sin caché, también lo que rechaza", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    expect((await enviar(clienta, firmarPara(titular, sitio), {})).headers.get("Cache-Control")).toBe("no-store");
+    expect((await enviar(clienta, "no.es.un.token", {})).headers.get("Cache-Control")).toBe("no-store");
+  });
+});
+
+describe("Foco 6: lo que manda el navegador no es de fiar", () => {
+  it("una foto de otro cliente en los datos enviados no llega y se nombra en avisos", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const ajena = await subirMedio(await crearClienta(), "Foto de otro cliente");
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conLaFotoDeLaPortada(sitio, ajena.id) }));
+
+    const texto = JSON.stringify(cuerpo);
+    expect(texto).not.toContain(ajena.url ?? "sin-url");
+    expect(texto).not.toContain("Foto de otro cliente");
+    expect(cuerpo.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+  });
+
+  it("un video de otro cliente tampoco", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const ajeno = await subirVideo(await crearClienta(), "Video de otro cliente");
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conUnReel(sitio, ajeno.id) }));
+
+    expect(JSON.stringify(cuerpo)).not.toContain(ajeno.url ?? "sin-url");
+    expect(cuerpo.avisos).toContain("Un archivo de «Reels» no es de este cliente y no se muestra.");
+  });
+
+  it("un id que no existe tampoco, y no se distingue de uno ajeno", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const ajena = await subirMedio(await crearClienta());
+
+    const deAjena = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conLaFotoDeLaPortada(sitio, ajena.id) }));
+    const inexistente = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conLaFotoDeLaPortada(sitio, 2_000_000_000) }));
+    const sinFormaDeId = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conLaFotoDeLaPortada(sitio, "no es un id") }));
+
+    for (const cuerpo of [inexistente, sinFormaDeId]) {
+      expect(cuerpo.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+      expect(cuerpo.avisos).toEqual(deAjena.avisos);
+    }
+  });
+
+  it("una foto del cliente sí se muestra (control de que el filtro no saca todo)", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const propia = await subirMedio(clienta, "Foto recién subida por la clienta");
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conLaFotoDeLaPortada(sitio, propia.id) }));
+
+    expect(JSON.stringify(cuerpo)).toContain("Foto recién subida por la clienta");
+    expect(cuerpo.avisos ?? []).toEqual([]);
+  });
+
+  it("un video del cliente sí se muestra", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const propio = await subirVideo(clienta, "Video del cliente");
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conUnReel(sitio, propio.id) }));
+
+    expect(JSON.stringify(cuerpo)).toContain(propio.url ?? "sin-url");
+    expect(cuerpo.avisos).not.toContain("Un archivo de «Reels» no es de este cliente y no se muestra.");
+  });
+
+  it("mandar otro cliente u otro molde no cambia nada: la respuesta sale del sitio del token", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const otra = await crearClienta();
+    const sitioDeOtra = await crearSitio(otra, { datos: { nombre: "Sitio de otro cliente" } });
+
+    const cuerpo = await contenidoDe(
+      await enviar(clienta, firmarPara(titular, sitio), { id: sitioDeOtra.id, clienta: otra.id, molde: "otroMolde", nombre: "Mi nombre" }),
+    );
+
+    expect(cuerpo.slug).toBe(clienta.slug);
+    expect(cuerpo.ajustes.nombre).toBe("Mi nombre");
+    expect(JSON.stringify(cuerpo)).not.toContain("Sitio de otro cliente");
+    // Y el sitio del otro cliente ni se tocó.
+    expect((await payload.findByID({ collection: "sitios", id: sitioDeOtra.id, depth: 0, overrideAccess: true })).nombre).toBe("Sitio de otro cliente");
+  });
+
+  it("lo enviado fuera de los campos del sitio (el estado, las fechas) no se mira", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    const respuesta = await enviar(clienta, firmarPara(titular, sitio), { _status: "published", updatedAt: "2030-01-01T00:00:00.000Z", nombre: "Solo esto" });
+
+    expect((await contenidoDe(respuesta)).ajustes.nombre).toBe("Solo esto");
+    expect((await payload.findByID({ collection: "sitios", id: sitio.id, draft: true, depth: 0, overrideAccess: true })).nombre).toBe("Nombre guardado");
+  });
+
+  it("un cuerpo de más de 512 KB da 413, sin contenido", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    const respuesta = await enviar(clienta, firmarPara(titular, sitio), { nombre: "x".repeat(TOPE_DEL_CUERPO_EN_VIVO) });
+
+    expect(respuesta.status).toBe(413);
+    expect(await respuesta.json()).toEqual({ error: "Los datos de la vista previa son demasiado grandes." });
+    expect(respuesta.headers.get("Cache-Control")).toBe("no-store");
+  });
+
+  it("un cuerpo un poco menor al tope se acepta", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+
+    const respuesta = await enviar(clienta, firmarPara(titular, sitio), { nombre: "x".repeat(TOPE_DEL_CUERPO_EN_VIVO - 100) });
+
+    expect(respuesta.status).toBe(200);
+  });
+
+  it("el tope se mira por lo que el pedido dice que pesa y por lo que de verdad llega", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const token = firmarPara(titular, sitio);
+    const llamar = (texto: string, cabeceras: Record<string, string> = {}) =>
+      pedir("POST", `/api/sitios/${clienta.slug}/vista-previa`, { cabeceras: { [CABECERA_DE_VISTA_PREVIA]: token, ...cabeceras }, texto });
+
+    // Dice pesar más que el tope: se rechaza sin leerlo.
+    expect((await llamar(JSON.stringify({ datos: {} }), { "content-length": String(TOPE_DEL_CUERPO_EN_VIVO + 1) })).status).toBe(413);
+    // No dice cuánto pesa (un pedido por partes) o miente: el CMS cuenta lo que lee.
+    expect((await llamar(JSON.stringify({ datos: { nombre: "x".repeat(TOPE_DEL_CUERPO_EN_VIVO) } }))).status).toBe(413);
+    expect((await llamar(JSON.stringify({ datos: { nombre: "x".repeat(TOPE_DEL_CUERPO_EN_VIVO) } }), { "content-length": "20" })).status).toBe(413);
+  });
+
+  it("un cuerpo que no es JSON, o sin datos, da 400", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const token = firmarPara(titular, sitio);
+
+    for (const texto of ["esto no es json", "", "{}", '{"otro":1}', "[]", "null"]) {
+      const respuesta = await pedir("POST", `/api/sitios/${clienta.slug}/vista-previa`, { cabeceras: { [CABECERA_DE_VISTA_PREVIA]: token }, texto });
+      expect(respuesta.status, texto).toBe(400);
+      expect(respuesta.headers.get("Cache-Control")).toBe("no-store");
+    }
+  });
+
+  it("una sección que no cumple su esquema queda afuera y se nombra", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+    secciones.find((seccion) => seccion["blockType"] === "proposito")!["icono"] = null;
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones }));
+
+    expect(cuerpo.secciones.map((seccion) => seccion.tipo)).toEqual(["sabrinaHero", "marcas", "faq"]);
+    expect(cuerpo.avisos).toContain("«Propósito» está incompleta y no se muestra todavía.");
+  });
+
+  it("lo que impediría publicar llega en avisos", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+    (secciones.find((seccion) => seccion["blockType"] === "faq")!["items"] as Array<Record<string, unknown>>)[0]!["respuesta"] = "";
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones }));
+
+    expect(cuerpo.avisos).toContain("Falta completar «Respuesta» en «Preguntas frecuentes».");
+  });
+
+  it("datos con otra forma que la de un sitio no rompen la respuesta ni dejan pasar nada", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const token = firmarPara(titular, sitio);
+    const basura = [
+      { secciones: [null, 3, "x", { blockType: "faq", visible: true }, { blockType: "inventado", visible: true }] },
+      { seo: null, cabecera: "x", pie: [], bandera: 7, datosDeContacto: { whatsapp: { a: 1 } } },
+      { secciones: { 0: { blockType: "faq" } } },
+      { secciones: [{ blockType: "sabrinaHero", visible: true, escenas: "no es una lista", botonPrincipal: null }] },
+    ];
+
+    for (const datos of basura) {
+      const respuesta = await enviar(clienta, token, datos);
+      expect(respuesta.status, JSON.stringify(datos)).toBe(200);
+      ContenidoDeSitioSchema.parse(await respuesta.json());
+    }
+  });
+});
+
+describe("cada rechazo es un 401 con el mismo cuerpo y sin contenido", () => {
+  it("sin la cabecera del token, o con ella vacía", async () => {
+    const { clienta } = await clienteConSitio();
+
+    for (const cabeceras of [{} as Record<string, string>, { [CABECERA_DE_VISTA_PREVIA]: "" }]) {
+      await esperarRechazo(await pedir("POST", `/api/sitios/${clienta.slug}/vista-previa`, { cabeceras, json: { datos: {} } }));
+    }
+  });
+
+  it("con un token vencido", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const haceMucho = new Date(Date.now() - (VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS + 1) * MINUTO);
+
+    await esperarRechazo(await enviar(clienta, firmarPara(titular, sitio, haceMucho), {}));
+  });
+
+  it("con un token alterado o firmado con otro secreto", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const token = firmarPara(titular, sitio);
+    const [datos, firma] = token.split(".") as [string, string];
+
+    await esperarRechazo(await enviar(clienta, `${datos}.${firma.slice(0, -2)}AA`, {}));
+    await esperarRechazo(await enviar(clienta, firmarTokenDeVistaPrevia({ sitio: sitio.id, persona: titular.id }, "otro-secreto", new Date(), 120), {}));
+  });
+
+  it("con el token de otro sitio", async () => {
+    const uno = await clienteConSitio();
+    const otro = await clienteConSitio();
+    const axs = await crearAdministradorAxs();
+
+    expect((await enviar(otro.clienta, firmarPara(axs, otro.sitio), {})).status).toBe(200);
+    await esperarRechazo(await enviar(uno.clienta, firmarPara(axs, otro.sitio), {}));
+  });
+
+  it("con el token de una persona sin sitio.ver sobre ese sitio", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const perfil = await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] });
+    const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [perfil] });
+
+    await esperarRechazo(await enviar(clienta, firmarPara(persona, sitio), {}));
+  });
+
+  it("con el token de una persona de otro cliente", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const deOtro = await crearDuena(await crearClienta());
+
+    await esperarRechazo(await enviar(clienta, firmarPara(deOtro, sitio), {}));
+  });
+
+  it("con el token de una persona que perdió el permiso después de firmarlo", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const perfil = await crearPerfil({ tipo: "clienta", permisos: ["sitio.ver"] });
+    const persona = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [perfil] });
+    const token = firmarPara(persona, sitio);
+    expect((await enviar(clienta, token, {})).status).toBe(200);
+
+    await payload.update({ collection: "perfiles", id: perfil.id, data: { permisos: ["fotos.ver"] }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+
+    await esperarRechazo(await enviar(clienta, token, {}));
+  });
+
+  it("con el token de una persona con la marca de la contraseña provisoria", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    await marcarParaCambiarLaClave(titular);
+
+    await esperarRechazo(await enviar(clienta, firmarPara(titular, sitio), {}));
+  });
+
+  it("para un cliente que no existe, igual que para uno sin permiso", async () => {
+    const { sitio, titular } = await clienteConSitio();
+
+    await esperarRechazo(await enviar({ slug: "cliente-que-no-existe" }, firmarPara(titular, sitio), {}));
+  });
+
+  it("antes de mirar el cuerpo: un pedido sin permiso con un cuerpo enorme da 401, no 413", async () => {
+    const { clienta } = await clienteConSitio();
+
+    await esperarRechazo(await enviar(clienta, "no.es.un.token", { nombre: "x".repeat(TOPE_DEL_CUERPO_EN_VIVO * 2) }));
+  });
+
+  it("ningún rechazo escribe nada", async () => {
+    const { clienta, sitio } = await clienteConSitio();
+    const antes = await estadoDe(sitio);
+
+    await enviar(clienta, "no.es.un.token", { nombre: "Cambio" });
+
+    expect(await estadoDe(sitio)).toEqual(antes);
+  });
+});
+
+describe("el límite de pedidos es por persona", () => {
+  it("pasado el límite responde 429 a esa persona y no a otra, aunque lleguen desde la misma dirección", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const otra = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await crearPerfil({ tipo: "clienta", permisos: ["sitio.ver"] })] });
+    const token = firmarPara(titular, sitio);
+    const direccion = { "x-forwarded-for": "198.51.100.7" };
+    const pedirDeNuevo = (como: string) =>
+      pedir("POST", `/api/sitios/${clienta.slug}/vista-previa`, { cabeceras: { [CABECERA_DE_VISTA_PREVIA]: como, ...direccion }, json: { datos: {} } });
+
+    // 60 pedidos por ventana (el límite de la plataforma): el 61 se frena.
+    for (let n = 0; n < 60; n += 1) expect((await pedirDeNuevo(token)).status).toBe(200);
+    const frenado = await pedirDeNuevo(token);
+
+    expect(frenado.status).toBe(429);
+    expect(frenado.headers.get("Retry-After")).not.toBeNull();
+    expect(await frenado.json()).toEqual({ error: "Demasiadas solicitudes" });
+    expect((await pedirDeNuevo(firmarPara(otra, sitio))).status).toBe(200);
+  }, 120_000);
+});
+
+describe("admin.livePreview de sitios", () => {
+  async function direccionPara(persona: UsuarioDeTest, datos: Record<string, unknown>): Promise<string | null | undefined> {
+    const vivo = Sitios.admin?.livePreview;
+    if (!vivo || typeof vivo.url !== "function") throw new Error("Sitios no declara admin.livePreview.url como función");
+    const req = await peticionDe(persona);
+    return vivo.url({ data: datos, req, payload, locale: { code: "es", label: "es" } }) as Promise<string | null | undefined>;
+  }
+
+  it("declara dos tamaños: celular y computadora", () => {
+    expect(Sitios.admin?.livePreview?.breakpoints).toEqual([
+      { label: "Celular", name: "celular", width: 390, height: 844 },
+      { label: "Computadora", name: "computadora", width: 1440, height: 900 },
+    ]);
+  });
+
+  it("da la dirección del sitio con un token de vida larga de esta persona y este sitio", async () => {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    const { sitio, titular } = await clienteConSitio();
+
+    const direccion = await direccionPara(titular, sitio as unknown as Record<string, unknown>);
+
+    expect(direccion).toMatch(new RegExp(`^${BASE}/vista-previa/en-vivo\\?token=`));
+    const token = new URL(direccion!).searchParams.get("token")!;
+    const datos = leerTokenDeVistaPrevia(token, payload.secret, new Date())!;
+    expect(datos).toMatchObject({ sitio: sitio.id, persona: titular.id });
+    // Vive lo que la vista al costado (dos horas): ni la de la pestaña ni mucho más.
+    const minutos = (datos.vence - Date.now()) / MINUTO;
+    expect(minutos).toBeGreaterThan(VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS - 1);
+    expect(minutos).toBeLessThanOrEqual(VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS);
+  });
+
+  it("cada vez que se calcula firma un token nuevo, así se renueva al guardar", async () => {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { sitio, titular } = await clienteConSitio();
+
+    vi.setSystemTime(new Date("2026-12-17T12:00:00.000Z"));
+    const primera = await direccionPara(titular, sitio as unknown as Record<string, unknown>);
+    vi.setSystemTime(new Date("2026-12-17T12:30:00.000Z"));
+    const segunda = await direccionPara(titular, sitio as unknown as Record<string, unknown>);
+
+    expect(primera).not.toBe(segunda);
+  });
+
+  it("es null sin sitio.ver sobre el cliente del documento", async () => {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    const { clienta, sitio } = await clienteConSitio();
+    const sinPermiso = await crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] })] });
+    const deOtro = await crearDuena(await crearClienta());
+
+    expect(await direccionPara(sinPermiso, sitio as unknown as Record<string, unknown>)).toBeNull();
+    expect(await direccionPara(deOtro, sitio as unknown as Record<string, unknown>)).toBeNull();
+  });
+
+  it("es null para quien tiene la marca de la contraseña provisoria", async () => {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    const { sitio, titular } = await clienteConSitio();
+    await marcarParaCambiarLaClave(titular);
+
+    expect(await direccionPara(titular, sitio as unknown as Record<string, unknown>)).toBeNull();
+  });
+
+  it("es null para un documento sin guardar", async () => {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    const { clienta, titular } = await clienteConSitio();
+
+    expect(await direccionPara(titular, { clienta: clienta.id })).toBeNull();
+    expect(await direccionPara(titular, {})).toBeNull();
+  });
+
+  it("es null si no hay a dónde mandarla", async () => {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "");
+    const { sitio, titular } = await clienteConSitio();
+
+    expect(await direccionPara(titular, sitio as unknown as Record<string, unknown>)).toBeNull();
+  });
+});
+
+describe("los campos que llegan en vivo son todos los de la colección", () => {
+  /** Los nombres de los campos del documento, entrando a las pestañas y filas sin nombre. */
+  function nombresDe(campos: ReadonlyArray<{ type: string; name?: string; fields?: unknown; tabs?: unknown }>): string[] {
+    return campos.flatMap((campo) => {
+      if (campo.type === "tabs") return (campo.tabs as Array<{ name?: string; fields: never }>).flatMap((pestana) => (pestana.name ? [pestana.name] : nombresDe(pestana.fields)));
+      if ((campo.type === "row" || campo.type === "collapsible") && Array.isArray(campo.fields)) return nombresDe(campo.fields);
+      return campo.name ? [campo.name] : [];
+    });
+  }
+
+  it("cada campo de sitios es un campo que llega o parte de la identidad: ninguno se queda afuera sin querer", () => {
+    // La identidad del documento (de quién es y qué molde usa) y lo que pone Payload (fechas y estado): nunca vienen del navegador.
+    const identidad = ["clienta", "molde", "updatedAt", "createdAt", "_status"];
+    const todos = nombresDe(payload.collections["sitios"].config.fields as never);
+
+    const sinDecidir = todos.filter((nombre) => !identidad.includes(nombre) && !CAMPOS_QUE_LLEGAN_EN_VIVO.includes(nombre));
+
+    expect(sinDecidir).toEqual([]);
+    expect(CAMPOS_QUE_LLEGAN_EN_VIVO.filter((nombre) => !todos.includes(nombre))).toEqual([]);
+  });
+});

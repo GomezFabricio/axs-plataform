@@ -61,7 +61,7 @@ function seMuestra(campo: Field, documento: Registro, hermanos: Registro): boole
  * Dónde falta algo: la sección (por su etiqueta) o el grupo de los ajustes (por la suya). Un campo suelto de
  * los ajustes no lleva lugar.
  */
-function lugarDe(ruta: string, datos: Registro, campos: Field[]): string | undefined {
+export function lugarDe(ruta: string, datos: Registro, campos: Field[]): string | undefined {
   const [primero, indice] = ruta.split(".");
   if (primero === "secciones" && indice !== undefined) {
     const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];

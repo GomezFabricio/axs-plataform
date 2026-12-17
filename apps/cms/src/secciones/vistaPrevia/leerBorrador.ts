@@ -1,5 +1,5 @@
 import { createLocalReq, Forbidden } from "payload";
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 import { AjustesSchema, CLAVES_DE_ESTILO, CLAVES_DE_PALETA, SeccionSchema, type Ajustes, type ContenidoDeSitio, type Seccion } from "@axs/cms-client";
 import type { Sitio } from "../../payload-types";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
@@ -7,8 +7,9 @@ import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran } from "../contrato/armarContenido";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
 import { puedeVerElSitioDe } from "./acceso";
-import { avisosDeVistaPrevia, etiquetaDelCampo } from "./avisos";
-import { leerTokenDeVistaPrevia } from "./token";
+import { avisosDeVistaPrevia, etiquetaDelCampo, lugarDe } from "./avisos";
+import { datosParaLaVistaEnVivo, poblarArchivosDeLaClienta } from "./enVivo";
+import { leerTokenDeVistaPrevia, type DatosDelToken } from "./token";
 
 /**
  * Lo que da leer el borrador de un sitio con un token de vista previa: el contenido (con sus avisos) o que el token no
@@ -18,19 +19,76 @@ export type LecturaDeLaVistaPrevia = { estado: "encontrado"; contenido: Contenid
 
 const NO_VALIDA: LecturaDeLaVistaPrevia = { estado: "noValida" };
 
+type Clienta = Parameters<typeof armarContenidoDeSitio>[1];
+
+/** Lo que hace falta para armar la vista previa de quien trae un token que valió: su petición, el cliente y el sitio. */
+export interface SitioDeLaVistaPrevia {
+  /** La petición de la persona del token: con ella se lee con su acceso. */
+  req: PayloadRequest;
+  clienta: Clienta;
+  sitio: Sitio;
+}
+
+/**
+ * Lo que el token permite ver, decidido de nuevo cada vez que se usa (DP14): el sitio del token es el del `slug`; la
+ * persona existe, no tiene la marca de la contraseña provisoria (con ella `resolverPersona` da `null`) y sigue pudiendo
+ * `sitio.ver` sobre el cliente del sitio. Es lo que comparten la vista previa de la pestaña (`leerContenidoDeVistaPrevia`)
+ * y la vista al costado del editor (`POST /vista-previa`): las dos abren con las mismas reglas. Cualquier falla es
+ * `null`: quien pregunta no se entera de qué falló ni de si el sitio existe.
+ *
+ * El sitio se lee **con el acceso de esa persona** (`overrideAccess: false`, con su petición), nunca con el del sistema:
+ * lo que ella no puede leer no se muestra. Es una segunda barrera aparte de la comprobación de arriba. Lo único que se
+ * lee sin acceso es lo mínimo para saber de quién es el token: el cliente por su `slug` (su identificador público) y la
+ * persona por su id.
+ *
+ * `depth` es cuántos niveles de archivos se pueblan: la pestaña los lee con el acceso de la persona (`1`); la vista al
+ * costado los busca ella misma, uno por uno y solo del cliente (`0`).
+ */
+export async function sitioDeLaVistaPrevia(payload: Payload, slug: string, datos: DatosDelToken, depth: 0 | 1): Promise<SitioDeLaVistaPrevia | null> {
+  const clientas = await payload.find({
+    collection: "clientas",
+    where: { slug: { equals: slug } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  });
+  const clienta = clientas.docs[0];
+  if (!clienta) return null;
+
+  const usuario = await payload.findByID({ collection: "usuarios", id: datos.persona, depth: 0, overrideAccess: true, disableErrors: true });
+  if (!usuario) return null;
+  // La petición de esa persona: `collection` en el usuario es lo que Payload le pone al de una sesión.
+  const req = await createLocalReq({ user: { ...usuario, collection: "usuarios" } }, payload);
+
+  // Con la marca de la contraseña provisoria `resolverPersona` da `null` (D8 del panel): no hay persona, nadie ve nada.
+  if (!puedeVerElSitioDe(await resolverPersona(req), clienta.id)) return null;
+
+  let sitios;
+  try {
+    sitios = await payload.find({
+      collection: "sitios",
+      where: { and: [{ id: { equals: datos.sitio } }, { clienta: { equals: clienta.id } }] },
+      draft: true,
+      limit: 1,
+      pagination: false,
+      depth,
+      overrideAccess: false,
+      req,
+    });
+  } catch (error) {
+    // La regla de lectura niega con un error, no con una lista vacía: para quien pregunta es lo mismo que cualquier otro rechazo.
+    if (error instanceof Forbidden) return null;
+    throw error;
+  }
+  const sitio = sitios.docs[0];
+  if (!sitio || idDeRelacion(sitio.clienta) !== clienta.id) return null;
+  return { req, clienta, sitio };
+}
+
 /**
  * El último borrador de un sitio, en la forma del contrato, para quien trae un token de vista previa del CMS
- * (sección 10 del diseño, DP14, DP21).
- *
- * El token solo dice sitio, persona y vencimiento: acá se vuelve a decidir todo cada vez. La firma y el
- * vencimiento valen; el sitio del token es el del `slug`; la persona existe, no tiene la marca de la contraseña
- * provisoria (con ella no hay persona) y sigue pudiendo `sitio.ver` sobre el cliente del sitio. Cualquier falla es lo mismo (`noValida`):
- * quien pregunta no se entera de qué falló ni de si el sitio existe.
- *
- * El borrador se lee **con el acceso de esa persona** (`overrideAccess: false`, con su petición), nunca con el del
- * sistema: lo que ella no puede leer (el sitio, una foto) no se muestra. Es una segunda barrera aparte de la
- * comprobación de arriba. Lo único que se lee sin acceso es lo mínimo para saber de quién es el token: el cliente
- * por su `slug` (su identificador público) y la persona por su id.
+ * (sección 10 del diseño, DP14, DP21). La firma y el vencimiento valen y el resto se decide en `sitioDeLaVistaPrevia`;
+ * cualquier falla es lo mismo (`noValida`).
  *
  * Muestra el borrador tal cual: las secciones que no cumplen su esquema quedan afuera y se nombran en `avisos`, junto
  * con lo que impediría publicar. Un grupo de ajustes que el contrato no admite todavía sale con un valor de reemplazo
@@ -44,49 +102,25 @@ export async function leerContenidoDeVistaPrevia(
 ): Promise<LecturaDeLaVistaPrevia> {
   const datos = leerTokenDeVistaPrevia(token, payload.secret, ahora);
   if (datos === null) return NO_VALIDA;
-
-  const clientas = await payload.find({
-    collection: "clientas",
-    where: { slug: { equals: slug } },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-  });
-  const clienta = clientas.docs[0];
-  if (!clienta) return NO_VALIDA;
-
-  const usuario = await payload.findByID({ collection: "usuarios", id: datos.persona, depth: 0, overrideAccess: true, disableErrors: true });
-  if (!usuario) return NO_VALIDA;
-  // La petición de esa persona: `collection` en el usuario es lo que Payload le pone al de una sesión.
-  const req = await createLocalReq({ user: { ...usuario, collection: "usuarios" } }, payload);
-
-  // Con la marca de la contraseña provisoria `resolverPersona` da `null` (D8 del panel): no hay persona, nadie ve nada.
-  if (!puedeVerElSitioDe(await resolverPersona(req), clienta.id)) return NO_VALIDA;
-
-  let sitios;
-  try {
-    sitios = await payload.find({
-      collection: "sitios",
-      where: { and: [{ id: { equals: datos.sitio } }, { clienta: { equals: clienta.id } }] },
-      draft: true,
-      limit: 1,
-      pagination: false,
-      depth: 1,
-      overrideAccess: false,
-      req,
-    });
-  } catch (error) {
-    // La regla de lectura niega con un error, no con una lista vacía: para quien pregunta es lo mismo que cualquier otro rechazo.
-    if (error instanceof Forbidden) return NO_VALIDA;
-    throw error;
-  }
-  const sitio = sitios.docs[0];
-  if (!sitio || idDeRelacion(sitio.clienta) !== clienta.id) return NO_VALIDA;
-
-  return armarVistaPrevia(payload, sitio, clienta, ahora);
+  const acceso = await sitioDeLaVistaPrevia(payload, slug, datos, 1);
+  if (acceso === null) return NO_VALIDA;
+  return { estado: "encontrado", contenido: armarVistaPrevia(payload, acceso.sitio, acceso.clienta, ahora) };
 }
 
-type Clienta = Parameters<typeof armarContenidoDeSitio>[1];
+/**
+ * El contenido de la vista al costado del editor: lo guardado con encima lo que la persona tiene escrito sin guardar
+ * (`enviados`, tal como lo manda el formulario del panel). El navegador no es de fiar (Foco 6): de lo enviado entran
+ * solo ajustes y secciones, el cliente y el molde son los guardados y los archivos son solo los del cliente del sitio;
+ * cada uno que no lo es se nombra en `avisos`. No escribe nada.
+ */
+export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVistaPrevia, enviados: unknown, ahora: Date): Promise<ContenidoDeSitio> {
+  const { req, clienta, sitio } = acceso;
+  const combinados = datosParaLaVistaEnVivo(sitio, enviados);
+  const { datos, afuera } = await poblarArchivosDeLaClienta(combinados, clienta.id, req);
+  const campos = payload.collections["sitios"].config.fields;
+  const avisosDeArchivos = afuera.map((ruta) => `Un archivo de «${lugarDe(ruta, combinados, campos) ?? "este sitio"}» no es de este cliente y no se muestra.`);
+  return armarVistaPrevia(payload, datos, clienta, ahora, avisosDeArchivos);
+}
 
 /** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
 function tipoDelError(error: unknown): string {
@@ -159,10 +193,24 @@ function armarAjustes(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: D
   return { ajustes: AjustesSchema.parse(ajustes), avisos };
 }
 
-/** El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos. */
-function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: Date): LecturaDeLaVistaPrevia {
+/** Los avisos de lo que impediría publicar. Un borrador puede estar a mitad de camino: si no se pueden calcular, no hay avisos y no se cae la vista previa. */
+function avisosDeLoQueImpediriaPublicar(payload: Payload, sitio: Sitio): string[] {
   const molde = moldeDe(sitio.molde);
-  const avisos = molde ? avisosDeVistaPrevia(sitio as unknown as Record<string, unknown>, molde, payload.collections["sitios"].config.fields, BLOQUES) : [];
+  if (!molde) return [];
+  try {
+    return avisosDeVistaPrevia(sitio as unknown as Record<string, unknown>, molde, payload.collections["sitios"].config.fields, BLOQUES);
+  } catch (error) {
+    console.error(`[vista previa] no se pudieron calcular los avisos: ${tipoDelError(error)}`);
+    return [];
+  }
+}
+
+/**
+ * El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos
+ * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo un archivo que no es del cliente).
+ */
+function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: Date, avisosAdicionales: string[] = []): ContenidoDeSitio {
+  const avisos = avisosDeLoQueImpediriaPublicar(payload, sitio);
 
   const contexto = { ahora, vistaPrevia: true, clientaId: clienta.id };
   const secciones: Seccion[] = [];
@@ -182,6 +230,6 @@ function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahor
   }
 
   const { ajustes, avisos: deLosAjustes } = armarAjustes(payload, sitio, clienta, ahora);
-  const todos = [...new Set([...fuera, ...avisos, ...deLosAjustes])];
-  return { estado: "encontrado", contenido: { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) } };
+  const todos = [...new Set([...fuera, ...avisos, ...deLosAjustes, ...avisosAdicionales])];
+  return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) };
 }

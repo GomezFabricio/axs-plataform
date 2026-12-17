@@ -232,3 +232,39 @@ describe("GET /api/sitios/<slug>/abrir-vista-previa", () => {
     });
   });
 });
+
+describe("la ruta que abre la vista previa no firma un token por un pedido de otro sitio", () => {
+  /** El clic en el botón, con la sesión como la guarda el navegador: en la cookie `payload-token`, sin cabecera `Authorization`. */
+  async function abrirConLaCookie(clienta: Pick<Clienta, "slug">, sesion: string, cabeceras: Record<string, string>): Promise<Response> {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    return pedir("GET", `/api/sitios/${clienta.slug}/abrir-vista-previa`, { cabeceras: { cookie: `payload-token=${sesion}`, ...cabeceras } });
+  }
+
+  it("el clic del propio panel (mismo sitio) abre: control de que la cookie sola sirve", async () => {
+    const { clienta, titular } = await clienteConSitio();
+
+    const respuesta = await abrirConLaCookie(clienta, await iniciarSesion(titular), { "sec-fetch-site": "same-origin" });
+
+    expect(respuesta.status).toBe(307);
+    expect(respuesta.headers.get("location")).toContain("/vista-previa?token=");
+  });
+
+  it("un pedido que viene de otro sitio con la cookie de la sesión da 401: Payload no la acepta", async () => {
+    const { clienta, titular } = await clienteConSitio();
+
+    // Una página ajena que manda al navegador a esta dirección lleva la cookie, pero el navegador dice que viene de otro sitio.
+    await esperarRechazo(await abrirConLaCookie(clienta, await iniciarSesion(titular), { "sec-fetch-site": "cross-site" }));
+  });
+
+  it("un pedido que no dice de dónde viene (no es un navegador) tampoco: la cookie sola no alcanza", async () => {
+    const { clienta, titular } = await clienteConSitio();
+
+    await esperarRechazo(await abrirConLaCookie(clienta, await iniciarSesion(titular), {}));
+  });
+
+  it("un pedido de otro origen (la cabecera Origin que no es la del panel) tampoco", async () => {
+    const { clienta, titular } = await clienteConSitio();
+
+    await esperarRechazo(await abrirConLaCookie(clienta, await iniciarSesion(titular), { origin: "https://sitio-ajeno.test" }));
+  });
+});

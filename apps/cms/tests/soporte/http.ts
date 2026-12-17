@@ -3,6 +3,7 @@ import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
 import * as rutaAbrirVistaPrevia from "@/app/api/sitios/[slug]/abrir-vista-previa/route";
 import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
 import * as rutaSitioSabrina from "@/app/api/sitios/sabrina/route";
+import * as rutaVistaEnVivo from "@/app/api/sitios/[slug]/vista-previa/route";
 import { CLAVE_DE_PREFERENCIA_DEL_ESPACIO } from "@/panel/eleccionDelEspacio";
 import { obtenerPayloadDeTest } from "./fabricas";
 import type { UsuarioDeTest } from "./fabricas";
@@ -25,7 +26,8 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
 
 /**
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
- * `/api/sitios/sabrina`, `/api/sitios/<slug>/contenido` y `/api/sitios/<slug>/abrir-vista-previa` van a su handler (los dos últimos con su `slug`); el
+ * `/api/sitios/sabrina`, `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y
+ * `/api/sitios/<slug>/vista-previa` van a su handler (los tres últimos con su `slug`); el
  * resto de `/api/*` al de `[...slug]` de Payload.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
@@ -37,6 +39,7 @@ export async function pedir(
     como?: UsuarioDeTest; // inicia sesión y manda el token
     token?: string; // manda este token, sin iniciar sesión
     json?: unknown;
+    texto?: string; // un cuerpo tal cual, sin armar: por ejemplo, uno que no es JSON
     archivo?: { nombre: string; tipo: string; contenido: Buffer };
     campos?: Record<string, unknown>; // se mandan en "_payload" junto al archivo
     cabeceras?: Record<string, string>;
@@ -60,6 +63,9 @@ export async function pedir(
   } else if (opciones?.json !== undefined) {
     cabeceras.set("Content-Type", "application/json");
     cuerpo = JSON.stringify(opciones.json);
+  } else if (opciones?.texto !== undefined) {
+    cabeceras.set("Content-Type", "application/json");
+    cuerpo = opciones.texto;
   }
 
   const peticion = new NextRequest(new URL(ruta, ORIGEN), {
@@ -85,6 +91,12 @@ export async function pedir(
   if (alAbrir) {
     if (metodo !== "GET") throw new Error(`/api/sitios/<slug>/abrir-vista-previa solo atiende GET, no ${metodo}`);
     return rutaAbrirVistaPrevia.GET(peticion, { params: Promise.resolve({ slug: decodeURIComponent(alAbrir[1]!) }) });
+  }
+  // La vista al costado del editor: arma el contenido con lo que se escribe sin guardar.
+  const alEscribir = /^\/api\/sitios\/([^/]+)\/vista-previa$/.exec(pathname);
+  if (alEscribir) {
+    if (metodo !== "POST") throw new Error(`/api/sitios/<slug>/vista-previa solo atiende POST, no ${metodo}`);
+    return rutaVistaEnVivo.POST(peticion, { params: Promise.resolve({ slug: decodeURIComponent(alEscribir[1]!) }) });
   }
   if (!pathname.startsWith("/api/")) throw new Error(`Ruta fuera de la API: ${ruta}`);
 

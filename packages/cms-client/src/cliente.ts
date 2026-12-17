@@ -72,6 +72,42 @@ export async function obtenerSitio(slug: string, opciones: OpcionesDeObtenerSiti
   return ContenidoDeSitioSchema.parse(await res.json());
 }
 
+/**
+ * Lo más que pesa lo que manda el panel a la vista al costado del editor (DP26): lo guarda el CMS (rechaza con 413 lo
+ * que pasa) y quien lo reenvía desde el sitio (no le pasa al CMS lo que el CMS rechazaría). Lo que escribe una
+ * persona en una página ocupa unos pocos KB.
+ */
+export const TOPE_DEL_CUERPO_EN_VIVO = 512 * 1024;
+
+export interface OpcionesDeArmarVistaEnVivo extends OpcionesCliente {
+  /** El token de vida larga que el CMS firmó para la vista al costado de esa persona y ese sitio. */
+  tokenDeVistaPrevia: string;
+}
+
+/**
+ * El contenido de un sitio armado con lo que la persona tiene escrito sin guardar (`datos`, tal como los manda el
+ * formulario del panel), validado contra el contrato. Es la vista al costado del editor: el CMS no guarda nada y solo
+ * usa archivos del cliente del sitio. Sin caché: cada pedido es de una persona y un momento.
+ *
+ * Un 401 (el token venció, o la persona ya no puede ver el sitio) da `null`: quien dibuja deja lo último que tenía.
+ */
+export async function armarVistaEnVivo(slug: string, datos: unknown, opciones: OpcionesDeArmarVistaEnVivo): Promise<ContenidoDeSitio | null> {
+  const url = `${baseUrlDe(opciones)}/api/sitios/${encodeURIComponent(slug)}/vista-previa`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { [CABECERA_DE_VISTA_PREVIA]: opciones.tokenDeVistaPrevia, "Content-Type": "application/json" },
+    body: JSON.stringify({ datos }),
+    cache: "no-store",
+  });
+
+  if (res.status === 401) return null;
+  if (!res.ok) {
+    throw new ErrorCms(res.status, "No se pudo armar la vista previa");
+  }
+
+  return ContenidoDeSitioSchema.parse(await res.json());
+}
+
 export class ErrorCms extends Error {
   constructor(
     public readonly estado: number,
