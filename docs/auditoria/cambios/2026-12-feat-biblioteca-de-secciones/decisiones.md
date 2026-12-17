@@ -1260,3 +1260,12 @@ Precisa D71.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que el código obligó, o lo que las pruebas mostraron.
 Delegadas, a revisar por Fabricio.
+
+## D76: Lo que corrigió la revisión de la copia (2026-12-17)
+
+Precisa D73.
+
+- **La copia solo corre sobre la base de la línea de comando.** `payload run` carga el `.env` antes de importar el script, y lo ya definido en el entorno gana sobre el `.env`, así que un `if (!DATABASE_URI)` dentro del script nunca se cumple con un `.env` presente y un comando escrito sin la base correría sobre la local y saldría con 0. `copiar.ts` compara con el `initialEnv` de `@next/env` (el entorno antes de cargar el `.env`, que `payload` ya carga; no se suma ninguna dependencia) y se niega con exit 1 si la base no vino en la línea, si no pudo leer ese entorno o si la del proceso no es la de la línea (`baseDeLaLinea.ts`, con test). Bajo `payload run` no existe `import.meta.resolve`: se resuelve con `createRequire`. `permisos:adoptar` y `permisos:quitar-modelo-anterior` tienen la misma caída al `.env`; queda para quien decida endurecerlos.
+- **Los pasos de la base local empiezan por los proyectos anteriores.** `axs_cms` es anterior a perfiles, videos y sitios; con `push` pregunta («created or renamed», «Accept warnings») y una respuesta equivocada puede borrar datos. La cabecera de `copiar.ts` y la sección 14 del diseño ponen como paso 0 los pasos 0 a 5 de `quitar.ts` y los de «Para pasar tu entorno local» del panel por espacios, agregan el respaldo y el aviso de Ctrl+C también para el `pnpm dev`, y dicen que un 0 no prueba «Copiado» (Ctrl+C en «Accept warnings» sale con 0).
+- **El Dockerfile del CMS trae `packages/secciones`** (omisión del plan, que no lo listaba): sin él `next build` falla porque `src/scripts` importa `@axs/secciones/paletas`. Probado con `docker build` (imagen borrada) y con la contraprueba del Dockerfile anterior.
+- **La base también puede venir exportada en la shell:** para el proceso es lo mismo que escribirla en la línea. Una export vieja se usa igual; se ve en la línea «Base: ...» que el comando imprime antes de arrancar.
