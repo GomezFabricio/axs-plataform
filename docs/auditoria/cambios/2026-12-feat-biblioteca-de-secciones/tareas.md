@@ -895,7 +895,7 @@ con nombres por función, y la paleta de hoy se inyecta desde el paquete.
   y `components/Contacto.tsx`. Es a la vez la entrada de la carga inicial (tarea 9) y la salida
   esperada del endpoint nuevo.
 
-- [ ] **Step 1: Tests, en rojo** (`tests/contrato.test.ts`).
+- [x] **Step 1: Tests, en rojo** (`tests/contrato.test.ts`).
   - `el contenido de referencia cumple el contrato`.
   - `una variante desconocida falla en el borde`: `faq` con `variante: "carrusel"` lanza.
   - `un tipo desconocido falla en el borde`.
@@ -908,17 +908,17 @@ con nombres por función, y la paleta de hoy se inyecta desde el paquete.
   - `los textos de referencia no tienen em-dash`: recorre todos los textos del fixture.
   - `el contenido de referencia tiene los mismos textos que el viejo`: cada texto del fixture viejo
     aparece en el nuevo (salvo `config.instagram` y `config.tiktok`, que se descartan, D36).
-- [ ] **Step 2: Tests del cliente, en rojo** (`tests/cliente.test.ts`, con `fetch` reemplazado por
+- [x] **Step 2: Tests del cliente, en rojo** (`tests/cliente.test.ts`, con `fetch` reemplazado por
   `vi.stubGlobal`): `sin token pide con revalidate 60`, `con token manda la cabecera y no usa caché`,
   `una respuesta que no es ok lanza ErrorCms con su estado`, `valida la respuesta contra el
   contrato`.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Ningún export viejo cambia; `SitioSabrinaSchema` y
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Ningún export viejo cambia; `SitioSabrinaSchema` y
   `obtenerSitioSabrina` siguen como están hasta la tarea 19.
-- [ ] **Step 5: Verde y suite completa.** El CMS (que importa `cms-client`) pasa sin cambios.
-- [ ] **Step 6: Validar rompiendo:** quitar el `refine` de https, aceptar cualquier variante,
+- [x] **Step 5: Verde y suite completa.** El CMS (que importa `cms-client`) pasa sin cambios.
+- [x] **Step 6: Validar rompiendo:** quitar el `refine` de https, aceptar cualquier variante,
   quitar el `no-store` del token.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms-client): contrato de sitios con secciones, acciones y ajustes`
 
 ---

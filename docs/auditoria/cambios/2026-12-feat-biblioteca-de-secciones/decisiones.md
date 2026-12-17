@@ -540,3 +540,43 @@ pedido de la revisión de la tarea 2.
 test veía, y cada paleta nueva (la alternativa, las cuatro de marca personal y las tres de
 perfumerías, dos oscuras) repetía ese trabajo. Decisión del orquestador a partir de la revisión, a
 revisar por Fabricio.
+
+## D62: Lo que la tarea 3 resolvió al escribir el contrato nuevo (2026-12-17)
+
+- **DP3, DP4, DP5, DP6, DP7 y DP25 se ejecutaron como estaban:** los esquemas se llaman
+  `SeccionDe<Tipo>Schema`, `pilares[].variante` pasa a `lugar`, `reels[].enlace` a `accion` (una acción
+  `enlace` o nula), el formulario de contacto no lleva acción, el botón flotante solo admite
+  `AccionWhatsappSchema`, el pack lleva `boton: BotonSchema | null` y el pie lleva `enlaces` en lugar
+  de `redes`. `RedSocialSchema` queda solo para el contrato viejo. DP13 y DP15 se ejecutan en el
+  contenido de referencia y en `ajustes.urlDelSitio`; DP14 en la cabecera `X-Vista-Previa`.
+- **`UrlHttpsSchema` es un esquema propio y exportado,** con `MENSAJE_ENLACE_INVALIDO` (el texto de hoy
+  de `globals/SitioSabrina.ts`): lo usan `AccionEnlaceSchema` y `EnlaceSchema`, así el enlace de una
+  acción y el del pie no pueden diferir. El CMS puede importarlo para la regla 8 en vez de repetir el
+  texto. El global viejo no se toca.
+- **`tambienOrganizo` reusa `EtiquetaConIconoSchema.extend({ icono: IconoSchema })`:** el esquema de hoy
+  admite cualquier texto como ícono y el contrato nuevo exige uno de `ICONOS`. El esquema viejo sigue
+  como está.
+- **La ubicación del pie pasa a `ajustes.datosDeContacto.ubicacion`,** no a `pie`: el plan manda ese
+  lugar y no hay otro campo `ubicacion` en el contrato. El pie del sitio la tomará de ahí (tarea 13).
+- **La confirmación del formulario se parte en tres textos:** `titulo` ("Gracias, te leo pronto"),
+  `texto` ("Te respondo en cuanto pueda. Si es urgente,") y `textoDelEnlace` ("escribime directo por
+  WhatsApp"). El punto final después del enlace es parte de la forma de la frase y queda en el
+  componente (tarea 13), igual que el espacio entre el texto y el enlace.
+- **Lo que el contenido de referencia no lleva, a propósito:** las `keywords` del SEO (no se ven, diseño
+  sección 12), `config.instagram`, `config.tiktok` y los dos colores de `config` (pasan a la paleta). La
+  plantilla de título de Next (`"%s · Sabrina Báez"`) tampoco: el sitio tiene una sola página, así que
+  no se ve. Si el sitio gana páginas, el título compuesto saldrá del `seo.titulo` o de `nombre`.
+- **Los objetos del contrato son `z.object`,** como los de hoy: quitan campos de más al validar en el
+  sitio. Que el endpoint no mande campos de más lo prueba la tarea 9 comparando contra el esquema, no
+  este paquete.
+- **`"./fixtures"` exporta `src/fixtures/index.ts`,** que reexporta `sitioSabrina` (viejo) y
+  `contenidoDeSabrina` (nuevo). Las importaciones de hoy (`@axs/cms-client/fixtures`) siguen igual.
+- **Cabos sueltos que pide el plan y esta tarea no hace:** el endpoint
+  `GET /api/sitios/<slug>/contenido` y que el CMS arme este contrato son las tareas 9 y 11; los textos
+  que hoy escribe el sitio siguen escritos en sus componentes hasta la tarea 13.
+- **Pensado para los proyectos 4 y 4b:** `ajustes`, `cabecera` y `seo` son `z.object` abiertos a
+  campos nuevos (`ajustes.molde`, `cabecera.logo`) y `seo.imagen` ya es nula. Una foto de catálogo que
+  pase a nula se cambia en el esquema de esa sección, sin tocar `Ajustes`.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa o lo que el código de hoy obligó.
+Delegadas, a revisar por Fabricio.
