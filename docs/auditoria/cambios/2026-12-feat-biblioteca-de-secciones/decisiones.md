@@ -1118,3 +1118,12 @@ mal formado de una persona da un 400, nunca un 500». Decidido por quien impleme
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload o el código obligó, o lo que pidieron las revisiones de las tareas 3 y 6 para esta tarea.
 Delegadas, a revisar por Fabricio.
+
+## D72: El permiso de publicar se decide después del acceso (2026-12-17)
+
+Precisa D70, tras la revisión de la tarea 8.
+
+- **`exigirPermisoDePublicar` va en `beforeChange`, no en `beforeOperation` (corrige la primera viñeta de D70 y el punto del rechazo de lo implícito).** Payload corre los `beforeOperation` antes de la regla de acceso (`updateByID.js`, `restoreVersion.js`, `create.js`), y el mensaje del hook (`sitio.publicar` o `clientas.editar`) depende de lo que la operación haría sobre el sitio. Antes del acceso, cualquier persona de otro cliente, y también una petición sin sesión, distinguía ese 403 del genérico de Payload y sabía si un sitio ajeno está publicado, si tiene un borrador más nuevo que lo publicado y de qué estado es una versión (un id de versión). Ahora el hook corre después de la regla de acceso, primero en `beforeChange` junto a `rechazarDespublicarSinPedirlo`, y quien no puede tocar el sitio recibe siempre el 403 genérico; un test compara estado y cuerpo, byte por byte, en los tres pares de estados y para esos dos tipos de quien llama. Decidido por el orquestador (el aislamiento del diseño manda sobre la ubicación del plan), a confirmar por Fabricio. La referencia al plan (DP9: el hook de `beforeOperation`) queda corregida.
+- **La «sombra» de D70 queda reducida a la lectura previa de `anotarEfecto`:** sigue leyendo la fila y las versiones antes del acceso (viene de la tarea 7), lo que deja solo una diferencia de tiempo de respuesta, sin ningún mensaje que dependa del estado. Ya no es cierto que alguien de otro cliente con `sitio.editar` pueda distinguir si un sitio ajeno está publicado.
+- **Lo que se mantiene:** `rechazarDespublicarSinPedirlo` corre después del acceso (D70). El mensaje `Hace falta el permiso "sitio.publicar"` sigue siendo el de la API local con `overrideAccess: true`, que ya tenía pasado el acceso o lo salteó a propósito.
+- **Queda de Payload, sin arreglo en este cambio:** restaurar un id de versión que no existe responde 404 antes del acceso, así que cualquiera puede saber si un id de versión existe (no su estado ni su contenido).
