@@ -88,7 +88,7 @@ sobre las paletas.
 ## Cierre de la fase 1
 
 La fase 1 (tareas 0 a 12) se puede fusionar sola: el modelo nuevo convive con el viejo y el sitio de
-Sabrina sigue igual para el público. El último commit de código de la fase 1 es `bb29de7` (lo que
+Sabrina sigue igual para el público. El último commit de código de la fase 1 es `c0bafbd` (lo que
 sigue son documentos).
 
 **Qué hay al cerrar la fase 1.** La contraseña de 10 caracteres vale por todos los caminos; la
@@ -122,7 +122,10 @@ migraciones de perfiles, por ejemplo, no solo suman). Con eso hecho:
 
 **Volver atrás en producción:** volver al código anterior alcanza. Se probó el 2026-12-17 sobre una
 copia: el código viejo, sin `push`, lee y guarda un perfil que ya tiene `sitio.publicar`, aun con ese
-valor en el tipo enumerado de la base; no hace falta deshacer las migraciones. El global no se tocó.
+valor en el tipo enumerado de la base; no hace falta deshacer las migraciones. El global no se tocó, y por eso
+**todo lo que se editó y publicó en `sitios` mientras servía el código nuevo deja de verse**: el código viejo
+sirve el global, que no recibió esos cambios. Si se vuelve atrás después de que la clienta publicó algo, ese
+contenido hay que pasarlo a mano al global (en el panel viejo) o esperar a volver a subir.
 
 ### La base local (`axs_cms`, la que maneja `push`)
 
@@ -159,10 +162,16 @@ para escribirlo corrido, con lo que se ensayó el 2026-12-17 sobre una copia de 
 6. **Los perfiles que ya existían.** `push` no corre la migración de datos de `sitio.publicar`: un perfil que
    ya tenía permiso de editar el sitio no recibe el de publicar solo. Para ver cuáles son: en el panel, Accesos,
    Perfiles, abrir cada perfil y mirar la fila «Contenido del sitio»: si «Editar» está tildado y «Publicar» no,
-   tildar «Publicar». Los tres perfiles que crea `permisos:adoptar` y la Titular ya lo tienen. Volver al código
-   anterior sobre esta base: antes de cambiar de rama, y si el panel de esta rama ya no abre, `DELETE FROM
-   perfiles_permisos WHERE value = 'sitio.publicar'` (con la base de `push`, el código anterior no puede
-   arrancar mientras una fila guarde ese valor: se probó).
+   tildar «Publicar». Los tres perfiles que crea `permisos:adoptar` y la Titular ya lo tienen.
+
+   **Volver al código anterior con esta base:** la forma de hacerlo es restaurar el respaldo del paso 1 (la
+   vuelta atrás de la cabecera de `quitar.ts`); con eso la base vuelve a no tener ni las tablas de `sitios` ni
+   el permiso, y no hace falta nada más. Sin restaurar, el código anterior (`feat/panel-espacios`) no arranca:
+   su `push` quiere borrar las tablas de `sitios` y pregunta «DATA LOSS WARNING / Accept warnings», que el
+   paso 2 manda no aceptar nunca. Solo quien acepta a sabiendas perder las tablas de `sitios` tiene esta
+   alternativa: antes de levantar el código anterior, quitar el permiso de las filas, porque `push` tampoco
+   puede convertir la columna mientras una fila guarde `sitio.publicar` (se probó):
+   `docker exec cms-postgres-1 psql -U axs -d axs_cms -c "DELETE FROM perfiles_permisos WHERE value = 'sitio.publicar';"`
 7. **Volver al contenido de referencia con `cms:seed`:** ya no reinicia el sitio (hasta la tarea 19). Si
    Sabrina ya tiene su sitio en `sitios`, la carga responde que existe y lo deja como está. Para empezar de
    cero, borrar antes ese sitio (en el panel, como Axs, o `DELETE /api/sitios/<id>`) y recién después correr
@@ -174,7 +183,7 @@ para escribirlo corrido, con lo que se ensayó el 2026-12-17 sobre una copia de 
 ### Para que Fabricio confirme
 
 Decisiones marcadas «a confirmar por Fabricio» (o decididas por el orquestador en este cambio) de D59 a
-D81, la que más cambia lo que se puede hacer primero:
+D82, la que más cambia lo que se puede hacer primero:
 
 1. **Despublicar solo se hace pidiéndolo, para toda persona, y solo lo pide Axs** (D70). Ninguna operación
    baja el sitio sin que se lo haya pedido, ni siquiera la de Axs o la del sistema: lo que lo bajaría sin
@@ -188,10 +197,12 @@ D81, la que más cambia lo que se puede hacer primero:
 4. **La copia se detiene en lugar de acortar** (D73): si un texto de Sabrina es más largo que el máximo de su
    campo, o si el acento guardado no coincide con ninguna paleta, `sitios:copiar` no copia nada y dice qué
    corregir. Decide qué pasa en producción si el contenido real no es el de referencia.
-5. **El criterio para comparar capturas de las tareas 13 a 21** (D80): en vez de cero píxeles distintos contra
+5. **El criterio para comparar capturas de las tareas 13 a 21** (D80 y D82): en vez de cero píxeles distintos contra
    una sola captura de referencia (que este navegador no puede dar, porque dos capturas del mismo código
    difieren), se miden varias capturas del punto de partida y una rama pasa si alguna captura suya es idéntica
-   a alguna del punto de partida o queda dentro del ruido medido. Cambia un procedimiento obligatorio del plan.
+   a alguna del punto de partida o queda dentro del ruido medido. Cambia un procedimiento obligatorio del plan, y
+   su paso 0 es corregir el zoom del 90 % del navegador de la herramienta: hoy las capturas «1440» y «390» tienen
+   1600 y 433 px de ancho.
 6. **Quién puede publicar se decide después del permiso de editar** (D72): quien no puede tocar el sitio recibe
    siempre el mismo 403 genérico y nunca sabe, por el mensaje, si un sitio ajeno está publicado.
 7. **El cliente y el molde de un sitio solo cambian en un guardado publicado, nunca en un borrador** (D64), y

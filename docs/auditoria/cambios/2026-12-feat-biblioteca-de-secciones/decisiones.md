@@ -1326,8 +1326,8 @@ Decidido por Axs el 2026-12-17, a confirmar por Fabricio. Corrige el punto "Una 
 
 ## D79: Cierre de la fase 1: lo que mostró la tarea 12 (2026-12-17)
 
-Código de la fase 1: **`bb29de7`**, el último commit de código (la tarea 21 lo usa como "código del paso 1"; D81 explica por qué
-cambió de `5379e7a`, el commit de endurecimientos que se describe abajo). Después de él solo hay documentos.
+Código de la fase 1: **`c0bafbd`**, el último commit de código (la tarea 21 lo usa como "código del paso 1"; D81 y D82 explican por qué
+cambió de `5379e7a`, el commit de endurecimientos que se describe abajo, y hoy es c0bafbd). Después de él solo hay documentos.
 
 - **Endurecimientos que dejaron pendientes las revisiones, en un commit (`5379e7a`), cada uno con su test visto
   fallar antes.** (1) `bloquesDelCampo` lanza si un `blockReferences` nombra un bloque que no existe: antes lo saltaba y la
@@ -1469,5 +1469,17 @@ Lo que corrigió la revisión de la tarea 12 (`task-12-review.md`). Era document
   un ticket por eso. Es un defecto del procedimiento de capturas: lo que se compara a «1440» se ve con el ancho de 1600 y a «390» con 433, así que un cambio que solo se nota a
   1440 px de ancho no se vería. Queda como ticket del procedimiento (corregir el zoom del navegador antes de las capturas de la fase 2).
 - **Código:** `compararCapturas.mjs` suma `--veredicto` (D80, con tests: 7 nuevos), un test de la lectura pública, la nota del import del slug en `hooks.ts` (se va con la regla en la tarea 13) y la
-  cabecera de `copiar.ts`. El commit es `bb29de7` y es el nuevo «código del paso 1» de la fase 1.
+  cabecera de `copiar.ts`. El commit es `bb29de7`; la ronda 2 (D82) sumó tests y un comentario encima, y el «código del paso 1» de la fase 1 es hoy `c0bafbd`.
+
+## D82: El paso 0 del procedimiento de capturas: el zoom del navegador (2026-12-17)
+
+Precisa D80 (que queda como está) y D81. A confirmar por Fabricio junto con D80.
+
+Las capturas que la herramienta de navegador llama «1440» y «390» tienen en realidad 1600 y 433 px de ancho CSS (D81: `window.innerWidth` da 1600 con la ventana
+en 1440, un 90 % de zoom). Mientras sea así, una comparación a «1440» juzga el sitio con el ancho de 1600 y un cambio que solo se ve a 1440 px reales no aparece. Por eso el
+**paso 0 del procedimiento de D80** es dejar el navegador a un 100 %: antes de cualquier captura, en esa sesión, `window.innerWidth` tiene que valer 1440 con la ventana
+en 1440 y 390 con la ventana en 390 (se mira con `browser_evaluate`). Si no vale eso, se corrige el zoom o se prueba con otro navegador y no se captura; **las capturas
+de D79 y las referencias que existen hoy se tomaron a 1600 y 433**, así que ninguna sirve de punto de partida para la fase 2: las tareas 13 a 21 empiezan retomando las
+del punto de partida (`4fc7b4e`) ya a 1440 y 390 reales. Nada de esto cambia lo que dice D79 sobre la fase 1 (el sitio de la rama es idéntico al del punto de partida al ancho
+en que se midió).
 
