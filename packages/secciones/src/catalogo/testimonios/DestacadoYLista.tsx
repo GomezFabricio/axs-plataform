@@ -1,10 +1,10 @@
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeTestimonios, Testimonio } from "@axs/cms-client";
-import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { Reveal } from "./Reveal";
-import { Icono } from "./Icono";
+import type { PropiedadesDeSeccion } from "../../renderizador/registro";
+import { Reveal } from "../../basicos/Reveal";
+import { Icono } from "../../basicos/Icono";
 
-export function Testimonios({ seccion }: PropiedadesDeSeccion<SeccionDeTestimonios>) {
+export function DestacadoYLista({ seccion }: PropiedadesDeSeccion<SeccionDeTestimonios>) {
   const destacado = seccion.testimonios.find((t) => t.destacado);
   const resto = seccion.testimonios.filter((t) => !t.destacado);
 
@@ -12,6 +12,7 @@ export function Testimonios({ seccion }: PropiedadesDeSeccion<SeccionDeTestimoni
     <section
       id={anclaDe(seccion.tipo)}
       style={{
+        fontFamily: "var(--fuente-texto)",
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
         background: "var(--fondo)",
@@ -20,8 +21,8 @@ export function Testimonios({ seccion }: PropiedadesDeSeccion<SeccionDeTestimoni
       <div style={{ maxWidth: 1160, margin: "0 auto" }}>
         <Reveal style={{ marginBottom: "clamp(40px,6vw,60px)", maxWidth: 560 }}>
           <h2
-            className="serif"
             style={{
+              fontFamily: "var(--fuente-titulos)",
               fontWeight: 500,
               fontSize: "clamp(30px,4.8vw,56px)",
               lineHeight: 1.04,
@@ -67,8 +68,7 @@ function TestimonioDestacado({ testimonio }: { testimonio: Testimonio }) {
       <blockquote style={{ margin: 0 }}>
         <Icono nombre="quotes" peso="fill" size={38} style={{ opacity: 0.55 }} />
         <p
-          className="serif"
-          style={{ fontSize: "clamp(24px,3vw,38px)", lineHeight: 1.28, color: "var(--texto)", margin: "14px 0 26px", fontWeight: 500 }}
+          style={{ fontFamily: "var(--fuente-titulos)", fontSize: "clamp(24px,3vw,38px)", lineHeight: 1.28, color: "var(--texto)", margin: "14px 0 26px", fontWeight: 500 }}
         >
           {testimonio.cita}
         </p>

@@ -11,9 +11,8 @@ import {
 import { anclaDe } from "@axs/cms-client/claves";
 import type { EscenaHero, SeccionDeSabrinaHero } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { hayArchivo } from "@/lib/archivos";
-import { atributosDeAccion, iconoDeAccion } from "@/lib/enlaces";
-import { Icono } from "./Icono";
+import { atributosDeAccion, hayArchivo, iconoDeAccion } from "@axs/secciones/acciones";
+import { Icono } from "@axs/secciones/basicos";
 
 /** Un botón de la portada ya resuelto: su texto, los atributos de su enlace y el ícono que lleva. */
 interface BotonDeHero {

@@ -4,10 +4,10 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeFaq } from "@axs/cms-client";
-import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { Icono } from "./Icono";
+import type { PropiedadesDeSeccion } from "../../renderizador/registro";
+import { Icono } from "../../basicos/Icono";
 
-export function Faq({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
+export function Acordeon({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
   const [abierta, setAbierta] = useState(-1);
   const reducido = useReducedMotion();
 
@@ -15,6 +15,7 @@ export function Faq({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
     <section
       id={anclaDe(seccion.tipo)}
       style={{
+        fontFamily: "var(--fuente-texto)",
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
         background: "var(--fondo)",
@@ -22,8 +23,8 @@ export function Faq({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
     >
       <div style={{ maxWidth: 820, margin: "0 auto" }}>
         <h2
-          className="serif"
           style={{
+            fontFamily: "var(--fuente-titulos)",
             fontWeight: 500,
             fontSize: "clamp(30px,4.8vw,56px)",
             lineHeight: 1.04,
@@ -57,8 +58,7 @@ export function Faq({ seccion }: PropiedadesDeSeccion<SeccionDeFaq>) {
                   }}
                 >
                   <span
-                    className="serif"
-                    style={{ fontWeight: 500, fontSize: "clamp(20px,2.4vw,27px)", color: "var(--texto)", lineHeight: 1.2 }}
+                    style={{ fontFamily: "var(--fuente-titulos)", fontWeight: 500, fontSize: "clamp(20px,2.4vw,27px)", color: "var(--texto)", lineHeight: 1.2 }}
                   >
                     {item.pregunta}
                   </span>

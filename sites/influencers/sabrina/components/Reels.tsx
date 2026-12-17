@@ -2,7 +2,7 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeSabrinaReels } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { reelsParaLaPasarela } from "@/lib/reels";
-import { Reveal } from "./Reveal";
+import { Reveal } from "@axs/secciones/basicos";
 import { PasarelaReels } from "./PasarelaReels";
 
 /**

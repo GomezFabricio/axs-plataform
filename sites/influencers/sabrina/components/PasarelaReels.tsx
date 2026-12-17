@@ -12,9 +12,9 @@ import {
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
-import { hayArchivo } from "@/lib/archivos";
+import { hayArchivo } from "@axs/secciones/acciones";
 import { esEnlaceSeguro, indiceCircular, type ReelParaLaPasarela } from "@/lib/reels";
-import { Icono } from "./Icono";
+import { Icono } from "@axs/secciones/basicos";
 
 /** Copia de --ease-suave (app/globals.css) para las animaciones que corren en JS. */
 const EASE_SUAVE = [0.22, 0.61, 0.36, 1] as const;

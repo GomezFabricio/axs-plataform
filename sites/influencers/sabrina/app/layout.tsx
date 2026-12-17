@@ -13,7 +13,7 @@ const serif = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   style: ["normal", "italic"],
-  variable: "--fuente-serif",
+  variable: "--fuente-titulos",
   display: "swap",
 });
 
@@ -21,7 +21,7 @@ const serif = Cormorant_Garamond({
 const sans = Mulish({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
-  variable: "--fuente-sans",
+  variable: "--fuente-texto",
   display: "swap",
 });
 

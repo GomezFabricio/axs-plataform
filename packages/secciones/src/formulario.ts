@@ -1,4 +1,4 @@
-import { enlaceDeAccion, type EnlaceDeAccion } from "@axs/secciones/acciones";
+import { enlaceDeAccion, type EnlaceDeAccion } from "./enlaces";
 import type { Ajustes } from "@axs/cms-client";
 
 export interface DatosDelFormulario {

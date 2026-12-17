@@ -1,5 +1,5 @@
 import type { Medio, ReelDeSabrina } from "@axs/cms-client";
-import { hayArchivo } from "./archivos";
+import { hayArchivo } from "@axs/secciones/acciones";
 
 /**
  * Ayudas puras de la pasarela de reels. Sin React ni DOM, para que se puedan probar

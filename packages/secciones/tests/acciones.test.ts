@@ -1,6 +1,6 @@
 import type { Ajustes } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
-import { enlaceDeAccion } from "../src/acciones";
+import { atributosDeAccion, enlaceDeAccion, iconoDeAccion } from "../src/acciones";
 
 const AJUSTES: Pick<Ajustes, "datosDeContacto"> = {
   datosDeContacto: { whatsapp: "+54 9 370 400-0000", ubicacion: "Formosa, Argentina", localidad: "Formosa", codigoDePais: "AR" },
@@ -33,5 +33,22 @@ describe("enlaceDeAccion", () => {
       href: "https://instagram.com/sabrinabaezj",
       abreEnOtraPestana: true,
     });
+  });
+});
+
+describe("atributos de un enlace", () => {
+  it("lo que se abre en otra pestaña lleva target y rel; el salto a una sección de la misma página, no", () => {
+    expect(atributosDeAccion({ tipo: "whatsapp", mensaje: null }, AJUSTES)).toEqual({
+      href: "https://wa.me/5493704000000",
+      target: "_blank",
+      rel: "noopener",
+    });
+    expect(atributosDeAccion({ tipo: "seccion", destino: "contacto" }, AJUSTES)).toEqual({ href: "#contacto" });
+  });
+
+  it("WhatsApp lleva su ícono; el resto, una flecha", () => {
+    expect(iconoDeAccion({ tipo: "whatsapp", mensaje: null })).toBe("whatsapp-logo");
+    expect(iconoDeAccion({ tipo: "enlace", url: "https://ejemplo.com" })).toBe("arrow-right");
+    expect(iconoDeAccion({ tipo: "seccion", destino: "contacto" })).toBe("arrow-right");
   });
 });

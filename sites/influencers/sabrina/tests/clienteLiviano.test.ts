@@ -56,7 +56,7 @@ function esDeCliente(fuente: ts.SourceFile): boolean {
   return primera !== undefined && ts.isExpressionStatement(primera) && ts.isStringLiteral(primera.expression) && primera.expression.text === "use client";
 }
 
-/** El archivo del sitio al que apunta un import local (`./Icono`, `@/lib/enlaces`), o `undefined` si no es del sitio. */
+/** El archivo del sitio al que apunta un import local (`./Reveal`, `@/lib/reels`), o `undefined` si no es del sitio. */
 function resolverLocal(desde: string, modulo: string): string | undefined {
   const base = modulo.startsWith("@/") ? join(RAIZ, modulo.slice(2)) : modulo.startsWith(".") ? resolve(dirname(join(RAIZ, desde)), modulo) : undefined;
   if (base === undefined) return undefined;
@@ -90,7 +90,7 @@ describe("lo que llega al navegador", () => {
 
   it("hay componentes de cliente que mirar", () => {
     expect([...alcanzados.values()]).toContain("components/Hero.tsx");
-    expect(alcanzados.has("lib/enlaces.ts")).toBe(true);
+    expect(alcanzados.has("lib/reels.ts")).toBe(true);
   });
 
   it("ningún archivo que llega al cliente importa las entradas pesadas como valor", () => {

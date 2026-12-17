@@ -1,14 +1,15 @@
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeProposito } from "@axs/cms-client";
-import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { Reveal } from "./Reveal";
-import { Icono } from "./Icono";
+import type { PropiedadesDeSeccion } from "../../renderizador/registro";
+import { Reveal } from "../../basicos/Reveal";
+import { Icono } from "../../basicos/Icono";
 
-export function Proposito({ seccion }: PropiedadesDeSeccion<SeccionDeProposito>) {
+export function Frase({ seccion }: PropiedadesDeSeccion<SeccionDeProposito>) {
   return (
     <section
       id={anclaDe(seccion.tipo)}
       style={{
+        fontFamily: "var(--fuente-texto)",
         position: "relative",
         padding: "clamp(70px,10vw,140px) clamp(20px,5vw,64px)",
         background: "linear-gradient(180deg,var(--fondo-proposito) 0%,var(--fondo-tenido) 100%)",
@@ -21,8 +22,8 @@ export function Proposito({ seccion }: PropiedadesDeSeccion<SeccionDeProposito>)
           style={{ marginBottom: 24, display: "inline-block" }}
         />
         <p
-          className="serif"
           style={{
+            fontFamily: "var(--fuente-titulos)",
             fontWeight: 500,
             fontSize: "clamp(30px,5.2vw,62px)",
             lineHeight: 1.14,

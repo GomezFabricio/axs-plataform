@@ -3,10 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeContacto } from "@axs/cms-client";
-import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { atributosDeAccion } from "@/lib/enlaces";
-import { enlaceDelFormulario } from "@/lib/formulario";
-import { Icono } from "./Icono";
+import type { PropiedadesDeSeccion } from "../../renderizador/registro";
+import { atributosDeAccion } from "../../enlaces";
+import { enlaceDelFormulario } from "../../formulario";
+import { Icono } from "../../basicos/Icono";
 
 const ESTILO_INPUT = {
   width: "100%",
@@ -28,7 +28,7 @@ const ESTILO_LABEL = {
   marginBottom: 8,
 } as const;
 
-export function Contacto({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeContacto>) {
+export function Formulario({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeContacto>) {
   const [enviado, setEnviado] = useState(false);
   const { formulario, confirmacion } = seccion;
 
@@ -47,6 +47,7 @@ export function Contacto({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCon
     <section
       id={anclaDe(seccion.tipo)}
       style={{
+        fontFamily: "var(--fuente-texto)",
         position: "relative",
         padding: "clamp(80px,12vw,150px) clamp(20px,5vw,64px)",
         background: "linear-gradient(180deg,var(--fondo-tenido) 0%,var(--fondo-tenido-intenso) 100%)",
@@ -54,8 +55,8 @@ export function Contacto({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCon
     >
       <div style={{ maxWidth: 760, margin: "0 auto", textAlign: "center" }}>
         <h2
-          className="serif"
           style={{
+            fontFamily: "var(--fuente-titulos)",
             fontWeight: 500,
             fontSize: "clamp(32px,5.2vw,62px)",
             lineHeight: 1.03,
@@ -88,7 +89,7 @@ export function Contacto({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCon
             }}
           >
             <Icono nombre="heart-straight" size={44} />
-            <p className="serif" style={{ fontSize: "clamp(24px,3vw,34px)", color: "var(--texto)", margin: "18px 0 8px" }}>
+            <p style={{ fontFamily: "var(--fuente-titulos)", fontSize: "clamp(24px,3vw,34px)", color: "var(--texto)", margin: "18px 0 8px" }}>
               {confirmacion.titulo}
             </p>
             <p style={{ margin: 0, fontSize: 15, color: "var(--texto-secundario)" }}>

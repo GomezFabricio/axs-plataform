@@ -1,9 +1,8 @@
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeSabrinaExperiencias } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { hayArchivo } from "@/lib/archivos";
-import { Reveal } from "./Reveal";
-import { Icono } from "./Icono";
+import { hayArchivo } from "@axs/secciones/acciones";
+import { Icono, Reveal } from "@axs/secciones/basicos";
 
 export function Experiencias({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaExperiencias>) {
   // Una experiencia sin foto no se dibuja: no queda una figura con el texto y una caja en blanco.

@@ -20,8 +20,8 @@
 }
 
 @theme inline {
-  --font-serif: var(--fuente-serif);
-  --font-sans: var(--fuente-sans);
+  --font-serif: var(--fuente-titulos);
+  --font-sans: var(--fuente-texto);
   --color-fondo: var(--fondo);
   --color-acento: var(--acento);
   --color-acento-suave: var(--acento-suave);
@@ -42,7 +42,7 @@ body {
 }
 
 body {
-  font-family: var(--fuente-sans), system-ui, sans-serif;
+  font-family: var(--fuente-texto), system-ui, sans-serif;
   color: var(--texto);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -73,22 +73,13 @@ a {
   scroll-margin-top: 5.5rem;
 }
 
-.serif {
-  font-family: var(--fuente-serif), Georgia, serif;
-}
-
 /*
-  Sobre mi en mobile: el texto lidera y la foto baja, contenida y mas chica (mismo
-  criterio que el hero: en una marca de servicios el mensaje abre, la foto acompaña).
-  En desktop queda intacto (foto a la izquierda, texto a la derecha).
+  Las fuentes del sitio: `layout.tsx` carga Cormorant Garamond y Mulish con next/font y las deja en
+  --fuente-titulos y --fuente-texto, que es lo que piden las secciones de catalogo (`@axs/secciones`). Las
+  exclusivas de Sabrina usan esta clase.
 */
-@media (max-width: 860px) {
-  .sobremi-figura {
-    order: 2;
-    max-width: 360px;
-    margin-left: auto;
-    margin-right: auto;
-  }
+.serif {
+  font-family: var(--fuente-titulos), Georgia, serif;
 }
 
 /*

@@ -1,9 +1,8 @@
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeSabrinaPack } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { hayArchivo } from "@/lib/archivos";
-import { Reveal } from "./Reveal";
-import { Icono } from "./Icono";
+import { hayArchivo } from "@axs/secciones/acciones";
+import { Icono, Reveal } from "@axs/secciones/basicos";
 
 export function Pack({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaPack>) {
   return (

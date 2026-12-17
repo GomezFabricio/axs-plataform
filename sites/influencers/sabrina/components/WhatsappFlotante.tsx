@@ -1,6 +1,6 @@
 import type { Ajustes } from "@axs/cms-client";
-import { atributosDeAccion } from "@/lib/enlaces";
-import { Icono } from "./Icono";
+import { atributosDeAccion } from "@axs/secciones/acciones";
+import { Icono } from "@axs/secciones/basicos";
 
 // La sección de reels le reserva lugar a este botón en app/globals.css (las reglas `.reels-*`): si cambia su posición o su ancho, hay que actualizar esa reserva.
 export function WhatsappFlotante({ ajustes }: { ajustes: Ajustes }) {

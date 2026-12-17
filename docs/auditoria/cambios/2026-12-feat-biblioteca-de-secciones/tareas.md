@@ -1895,7 +1895,7 @@ sitio; los de catálogo se mudan en la tarea 14.
   sitio; el sitio define esas variables con Cormorant Garamond y Mulish (`--fuente-serif` y
   `--fuente-sans` cambian de nombre). Las exclusivas de Sabrina pueden seguir usando sus clases.
 
-- [ ] **Step 1: Tests, en rojo** (en el paquete):
+- [x] **Step 1: Tests, en rojo** (en el paquete):
   - `cada tipo y variante de cada molde tiene componente` (recorre `MOLDES` contra
     `REGISTRO_DE_CATALOGO` más el registro de cada sitio a medida que se le pase; acá, solo los de
     catálogo).
@@ -1904,14 +1904,14 @@ sitio; los de catálogo se mudan en la tarea 14.
   - `ningún archivo del paquete tiene un color escrito`, salvo `src/paletas/` (DP12).
   - `ninguna sección de catálogo nombra una fuente`: sin `font-family` con nombre ni las variables
     de fuente del sitio.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Mudar** los archivos sin cambiar lo que dibujan. `transpilePackages` del sitio ya
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Mudar** los archivos sin cambiar lo que dibujan. `transpilePackages` del sitio ya
   incluye `@axs/secciones` (tarea 2).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Comparar capturas** (`tarea-14/`): cero diferencias.
-- [ ] **Step 6: Validar rompiendo:** un color escrito en el paquete, una fuente nombrada, una
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Comparar capturas** (`tarea-14/`): cero diferencias.
+- [x] **Step 6: Validar rompiendo:** un color escrito en el paquete, una fuente nombrada, una
   variante sin componente.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `refactor(secciones): las secciones de catálogo pasan al paquete compartido`
 
 ---

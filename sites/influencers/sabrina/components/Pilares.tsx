@@ -1,8 +1,7 @@
 import { anclaDe } from "@axs/cms-client/claves";
 import type { PilarDeSabrina, SeccionDeSabrinaPilares } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { Reveal } from "./Reveal";
-import { Icono } from "./Icono";
+import { Icono, Reveal } from "@axs/secciones/basicos";
 
 const ESTILO_CARD = {
   background: "var(--superficie)",

@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./paletas": "./src/paletas/index.ts",
-    "./acciones": "./src/acciones.ts"
+    "./acciones": "./src/acciones.ts",
+    "./basicos": "./src/basicos/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

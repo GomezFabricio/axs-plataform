@@ -1,4 +1,5 @@
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { REGISTRO_DE_CATALOGO } from "@axs/secciones";
 import type { Ajustes, Seccion, SeccionDe, TipoDeSeccion } from "@axs/cms-client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -6,7 +7,6 @@ import { Experiencias } from "@/components/Experiencias";
 import { Hero } from "@/components/Hero";
 import { Pack } from "@/components/Pack";
 import { Reels } from "@/components/Reels";
-import { SobreMi } from "@/components/SobreMi";
 
 /**
  * Un archivo que no está (el CMS lo trata como ausente cuando es de otro cliente o ya no existe) llega con la
@@ -15,6 +15,9 @@ import { SobreMi } from "@/components/SobreMi";
 
 const AJUSTES: Ajustes = contenidoDeSabrina.ajustes;
 const AUSENTE = { url: "", textoAlternativo: "" };
+
+/** Sobre mí es de catálogo: vive en `@axs/secciones` y el sitio solo lo registra. */
+const SobreMi = REGISTRO_DE_CATALOGO.sobreMi!.fotoAlCostado!;
 
 function seccionDe<T extends TipoDeSeccion>(tipo: T): SeccionDe<T> {
   const encontrada = contenidoDeSabrina.secciones.find((candidata: Seccion): candidata is SeccionDe<T> => candidata.tipo === tipo);

@@ -1,5 +1,5 @@
 import type { Ajustes } from "@axs/cms-client";
-import { Icono } from "./Icono";
+import { Icono } from "@axs/secciones/basicos";
 
 export function Footer({ ajustes }: { ajustes: Ajustes }) {
   const { pie, datosDeContacto } = ajustes;

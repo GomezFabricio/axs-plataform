@@ -1,6 +1,6 @@
 import type { Ajustes } from "@axs/cms-client";
-import { atributosDeAccion, iconoDeAccion } from "@/lib/enlaces";
-import { Icono } from "./Icono";
+import { atributosDeAccion, iconoDeAccion } from "@axs/secciones/acciones";
+import { Icono } from "@axs/secciones/basicos";
 
 export function Header({ ajustes }: { ajustes: Ajustes }) {
   const { nombre, cabecera } = ajustes;

@@ -1,13 +1,14 @@
 import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeMarcas } from "@axs/cms-client";
-import type { PropiedadesDeSeccion } from "@axs/secciones";
-import { Reveal } from "./Reveal";
+import type { PropiedadesDeSeccion } from "../../renderizador/registro";
+import { Reveal } from "../../basicos/Reveal";
 
-export function Marcas({ seccion }: PropiedadesDeSeccion<SeccionDeMarcas>) {
+export function Franja({ seccion }: PropiedadesDeSeccion<SeccionDeMarcas>) {
   return (
     <section
       id={anclaDe(seccion.tipo)}
       style={{
+        fontFamily: "var(--fuente-texto)",
         position: "relative",
         padding: "clamp(64px,9vw,110px) clamp(20px,5vw,64px)",
         background: "var(--fondo-alterno)",
@@ -23,8 +24,7 @@ export function Marcas({ seccion }: PropiedadesDeSeccion<SeccionDeMarcas>) {
           {seccion.marcas.map((marca, i) => (
             <span
               key={i}
-              className="serif"
-              style={{ fontSize: "clamp(22px,2.6vw,30px)", color: "var(--texto-tenue)", opacity: 0.75 }}
+              style={{ fontFamily: "var(--fuente-titulos)", fontSize: "clamp(22px,2.6vw,30px)", color: "var(--texto-tenue)", opacity: 0.75 }}
             >
               {marca}
             </span>

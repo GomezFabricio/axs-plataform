@@ -1,7 +1,7 @@
 import type { Ajustes } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { describe, expect, it } from "vitest";
-import { enlaceDelFormulario, mensajeDelFormulario } from "@/lib/formulario";
+import { enlaceDelFormulario, mensajeDelFormulario } from "../src/formulario";
 
 const AJUSTES: Ajustes = contenidoDeSabrina.ajustes;
 
