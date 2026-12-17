@@ -207,20 +207,24 @@ export const anotarEfecto: CollectionBeforeOperationHook = async ({ args, operat
  * referencia, como una persona de Axs con todos los permisos, y `exigir` lo deja pasar. Sin efecto anotado se
  * trata como una publicación (falla cerrada).
  *
- * Lo que bajaría el sitio sin pedirlo no se juzga acá: lo rechaza `rechazarDespublicarSinPedirlo`, después del
- * acceso, para que lo vea solo quien puede tocar ese sitio y para que quien edita su propio sitio sin poder
- * bajarlo lea qué le falta en lugar de un permiso que ni tendría que pedir.
+ * Va en `beforeChange` y no en `beforeOperation`: Payload corre los `beforeOperation` antes de la regla de acceso
+ * (`updateByID.js`, `restoreVersion.js`, `create.js`), y este hook responde con un mensaje que depende de lo que la
+ * operación haría sobre el sitio (si está publicado, si hay un borrador más nuevo, de qué estado es la versión).
+ * Antes del acceso, una persona de otro cliente, o una petición sin sesión, distinguiría ese mensaje del 403
+ * genérico de Payload y sabría eso de un sitio ajeno. Después del acceso solo llega quien puede tocar ese sitio.
+ *
+ * Lo que bajaría el sitio sin pedirlo no se juzga acá: lo rechaza `rechazarDespublicarSinPedirlo`, para que quien
+ * edita su propio sitio sin poder bajarlo lea qué le falta en lugar de un permiso que ni tendría que pedir.
  */
-export const exigirPermisoDePublicar: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
-  if (operation !== "create" && operation !== "update" && operation !== "restoreVersion") return args;
+export const exigirPermisoDePublicar: CollectionBeforeChangeHook = async ({ data, req }) => {
   const efecto = efectoDeLaOperacion(req);
-  if (efecto === "ninguno") return args;
+  if (efecto === "ninguno") return data;
   if (efecto === "despublica") {
     if (laBajaFuePedida(req)) await exigir(req, "clientas.editar");
-    return args;
+    return data;
   }
   await exigir(req, "sitio.publicar");
-  return args;
+  return data;
 };
 
 /**

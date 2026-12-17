@@ -178,9 +178,12 @@ export const Sitios: CollectionConfig = {
     //
     // Después, la forma de lo que llegó (`rechazarDatosMalFormados`): Payload se cae con un 500 en los hooks de
     // sus campos si un grupo es `null`, y esos corren antes que `beforeChange`.
-    beforeOperation: [anotarEfecto, exigirPermisoDePublicar, rechazarDatosMalFormados],
-    // Primero, lo que bajaría el sitio sin que nadie lo pida (`rechazarDespublicarSinPedirlo`): una función pura
-    // sobre el efecto anotado, que corre después del acceso.
+    beforeOperation: [anotarEfecto, rechazarDatosMalFormados],
+    // Primero, quién puede publicar o bajar el sitio (`exigirPermisoDePublicar`, DP9) y lo que bajaría el sitio sin
+    // que nadie lo pida (`rechazarDespublicarSinPedirlo`): los dos leen el efecto anotado y van en `beforeChange`, y no
+    // antes, porque ahí corren después de la regla de acceso y un mensaje que depende del estado del sitio no le
+    // llega a quien no puede tocarlo. Corren también con `overrideAccess: true`, y `exigirPermisoDePublicar` es la
+    // única barrera del `PATCH` sin `draft=true`.
     //
     // Después, quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
     // vale para todos y también en un borrador). Al revés, quien no puede cambiar el cliente recibiría
@@ -190,6 +193,7 @@ export const Sitios: CollectionConfig = {
     // `reglasDePublicacion` va justo después de las que protegen el dato: es una función pura y el hook de
     // archivos lee la base. Solo corre cuando la operación publica.
     beforeChange: [
+      exigirPermisoDePublicar,
       rechazarDespublicarSinPedirlo,
       soloAxsCambiaMoldeYClienta,
       reglasDeCadaGuardado,

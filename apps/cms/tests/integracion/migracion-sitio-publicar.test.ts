@@ -101,19 +101,27 @@ describe("el permiso sitio.publicar", () => {
   });
 
   it("todo perfil con sitio.editar recibe sitio.publicar, la Editora incluida, y uno sin sitio.editar no", async () => {
+    // Los nombres son únicos: `permisosGuardados` junta por nombre y la base se comparte dentro del archivo.
+    const sufijo = Date.now();
+    const nombres = {
+      edita: `Con edición del sitio ${sufijo}`,
+      soloMira: `Solo mira el sitio ${sufijo}`,
+      sinNada: `Sin nada del sitio ${sufijo}`,
+      sinPermisos: `Sin ningún permiso ${sufijo}`,
+    };
     await conLasMigracionesRevertidas(async () => {
-      await perfilGuardado("Con edición del sitio", ["sitio.editar", "sitio.ver", "fotos.ver", "videos.ver"]);
-      await perfilGuardado("Solo mira el sitio", ["sitio.ver"]);
-      await perfilGuardado("Sin nada del sitio", ["fotos.ver"]);
-      await perfilGuardado("Sin ningún permiso", []);
+      await perfilGuardado(nombres.edita, ["sitio.editar", "sitio.ver", "fotos.ver", "videos.ver"]);
+      await perfilGuardado(nombres.soloMira, ["sitio.ver"]);
+      await perfilGuardado(nombres.sinNada, ["fotos.ver"]);
+      await perfilGuardado(nombres.sinPermisos, []);
       await aplicarLasDos();
     });
 
     const guardados = await permisosGuardados();
-    expect(guardados["Con edición del sitio"]).toContain("sitio.publicar");
-    expect(guardados["Solo mira el sitio"]).not.toContain("sitio.publicar");
-    expect(guardados["Sin nada del sitio"]).not.toContain("sitio.publicar");
-    expect(guardados["Sin ningún permiso"]).toEqual([]);
+    expect(guardados[nombres.edita]).toContain("sitio.publicar");
+    expect(guardados[nombres.soloMira]).not.toContain("sitio.publicar");
+    expect(guardados[nombres.sinNada]).not.toContain("sitio.publicar");
+    expect(guardados[nombres.sinPermisos]).toEqual([]);
     expect(guardados[(await perfilEditora()).nombre]).toContain("sitio.publicar");
   });
 

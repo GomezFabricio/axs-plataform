@@ -340,12 +340,12 @@ describe("las reglas de publicación valen para todos", () => {
 });
 
 describe("los hooks de la colección", () => {
-  it("anotarEfecto es el primer beforeOperation, el permiso de publicar el segundo y las reglas de publicación van en beforeChange después de las de cada guardado", () => {
+  it("anotarEfecto es el primer beforeOperation, el permiso de publicar el primero de beforeChange y las reglas de publicación van en beforeChange después de las de cada guardado", () => {
     const { beforeOperation, beforeChange } = payload.collections["sitios"].config.hooks;
 
     expect(beforeOperation?.[0]).toBe(anotarEfecto);
-    expect(beforeOperation?.[1]).toBe(exigirPermisoDePublicar);
-    expect(beforeChange?.[0]).toBe(rechazarDespublicarSinPedirlo);
+    expect(beforeOperation).not.toContain(exigirPermisoDePublicar);
+    expect(beforeChange?.slice(0, 2)).toEqual([exigirPermisoDePublicar, rechazarDespublicarSinPedirlo]);
     expect(beforeChange).toContain(reglasDePublicacion);
     expect(beforeChange?.indexOf(reglasDePublicacion)).toBeGreaterThan(beforeChange?.indexOf(reglasDeCadaGuardado) ?? Infinity);
   });

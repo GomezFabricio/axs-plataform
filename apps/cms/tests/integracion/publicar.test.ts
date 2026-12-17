@@ -21,7 +21,7 @@ import {
 } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 import { estadoDe, guardarBorrador, publicar, restaurar, versionesDe } from "../soporte/guardadoDeSitios";
-import { sinElHookDeOperacion } from "../soporte/sinElHook";
+import { sinElHook } from "../soporte/sinElHook";
 
 /**
  * Quién publica el sitio (diseño, sección 9; DP8 y DP9 del plan): `sitio.publicar` en los tres caminos que cambian
@@ -128,7 +128,7 @@ describe("sin sitio.publicar", () => {
     it("sin el hook lo frena igual la regla de acceso, por REST", async () => {
       const { sitio, editor } = await sitioConEditor();
 
-      const respuesta = await sinElHookDeOperacion(exigirPermisoDePublicar, () =>
+      const respuesta = await sinElHook(exigirPermisoDePublicar, () =>
         pedir("PATCH", `/api/sitios/${sitio.id}?draft=true`, { como: editor, json: { _status: "published" } }),
       );
 
@@ -150,7 +150,7 @@ describe("sin sitio.publicar", () => {
     it("solo lo ve el hook: sin él, la regla de acceso no lo distingue de un borrador y el cambio se publica", async () => {
       const { sitio, editor } = await sitioConEditor();
 
-      const respuesta = await sinElHookDeOperacion(exigirPermisoDePublicar, () =>
+      const respuesta = await sinElHook(exigirPermisoDePublicar, () =>
         pedir("PATCH", `/api/sitios/${sitio.id}`, { como: editor, json: { nombre: "Se coló" } }),
       );
 
@@ -189,7 +189,7 @@ describe("sin sitio.publicar", () => {
     it("lo frena la regla de acceso con el estado que Payload le pasa, aunque falte el hook", async () => {
       const { sitio, editor, primera } = await sitioConVersionPublicada();
 
-      const respuesta = await sinElHookDeOperacion(exigirPermisoDePublicar, () => restaurar(editor, primera));
+      const respuesta = await sinElHook(exigirPermisoDePublicar, () => restaurar(editor, primera));
 
       expect(respuesta.status).toBe(403);
       expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
@@ -220,12 +220,12 @@ describe("sin sitio.publicar", () => {
     const { editor } = await sitioConEditor();
     const req = await peticionDe(editor);
 
-    const intento = exigirPermisoDePublicar({ args: {}, operation: "update", req, context: {}, collection: Sitios } as never);
+    const intento = exigirPermisoDePublicar({ data: {}, operation: "update", req, context: {}, collection: Sitios } as never);
 
     await lanzaPermisoDenegado(Promise.resolve(intento), MENSAJE_SIN_PUBLICAR);
   });
 
-  it("crear un sitio publicado tampoco: el hook corre en create, y como borrador sí se crea", async () => {
+  it("crear un sitio publicado tampoco: el hook corre al crear, y como borrador sí se crea", async () => {
     const axs = await personaDeAxs(["clientas.crear"]);
     const cliente = await crearClienta();
 
@@ -330,6 +330,69 @@ describe("con sitio.publicar", () => {
     expect([403, 404]).toContain(guardando.status);
     expect([403, 404]).toContain(sinBorrador.status);
     expect(await estadoDe(sitio)).toEqual(antes);
+  });
+});
+
+describe("lo que ve desde afuera quien no puede tocar el sitio no depende del estado del sitio", () => {
+  /**
+   * El permiso de publicar responde con un mensaje que depende de lo que la operación haría sobre el sitio. Si
+   * se decidiera antes de la regla de acceso, una persona de otro cliente o una petición sin sesión sabría, por
+   * ese mensaje, si un sitio ajeno está publicado, si tiene un borrador más nuevo o de qué estado es una versión.
+   * La respuesta es la misma, byte por byte, en los dos estados de cada par.
+   */
+  async function conLoQueVeAfuera(pedido: (ruta: string) => Promise<Response>, ruta: string) {
+    const respuesta = await pedido(ruta);
+    return { estado: respuesta.status, cuerpo: await respuesta.text() };
+  }
+
+  async function sitios() {
+    const publicado = (await sitioConEditor()).sitio;
+    const conBorradorNuevo = await sitioConEditor();
+    await guardarBorrador(await crearDuena(conBorradorNuevo.clienta), conBorradorNuevo.sitio, { nombre: "Borrador más nuevo" });
+    const sinPublicar = await crearSitio(await crearClienta(), { publicado: false });
+    const conVersiones = await sitioConVersionPublicada();
+    const conBorradorFinal = await sitioConEditor();
+    await guardarBorrador(await crearDuena(conBorradorFinal.clienta), conBorradorFinal.sitio, { nombre: "Última, en borrador" });
+    return {
+      publicado,
+      conBorradorNuevo: conBorradorNuevo.sitio,
+      sinPublicar,
+      versionPublicada: conVersiones.primera,
+      versionEnBorrador: (await versionesDe(conBorradorFinal.sitio)).at(-1)!,
+    };
+  }
+
+  const quienes: Array<[string, () => Promise<UsuarioDeTest | undefined>]> = [
+    ["una persona de otro cliente sin sitio.publicar", async () => personaDelCliente(await crearClienta(), ["sitio.editar"])],
+    ["una petición sin sesión", async () => undefined],
+  ];
+
+  it.each(quienes)("%s recibe lo mismo en cada par de estados", async (_nombre, armar) => {
+    const quien = await armar();
+    const dato = await sitios();
+    const antes = [await estadoDe(dato.publicado), await estadoDe(dato.conBorradorNuevo), await estadoDe(dato.sinPublicar)];
+    const patch = (json: unknown) => (ruta: string) => pedir("PATCH", ruta, { como: quien, json });
+    const restaurarVersion = (ruta: string) => pedir("POST", ruta, { como: quien });
+
+    const sinEstado = [
+      await conLoQueVeAfuera(patch({ nombre: "Ajeno" }), `/api/sitios/${dato.publicado.id}`),
+      await conLoQueVeAfuera(patch({ nombre: "Ajeno" }), `/api/sitios/${dato.conBorradorNuevo.id}`),
+    ];
+    const bajando = [
+      await conLoQueVeAfuera(patch({ _status: "draft" }), `/api/sitios/${dato.publicado.id}`),
+      await conLoQueVeAfuera(patch({ _status: "draft" }), `/api/sitios/${dato.sinPublicar.id}`),
+    ];
+    const restaurando = [
+      await conLoQueVeAfuera(restaurarVersion, `/api/sitios/versions/${dato.versionPublicada.id}`),
+      await conLoQueVeAfuera(restaurarVersion, `/api/sitios/versions/${dato.versionEnBorrador.id}`),
+    ];
+
+    for (const par of [sinEstado, bajando, restaurando]) {
+      expect(par[0]!.estado).toBe(403);
+      expect(par[1]).toEqual(par[0]);
+      expect(par[0]!.cuerpo).not.toContain("Hace falta el permiso");
+    }
+    expect([await estadoDe(dato.publicado), await estadoDe(dato.conBorradorNuevo), await estadoDe(dato.sinPublicar)]).toEqual(antes);
   });
 });
 
