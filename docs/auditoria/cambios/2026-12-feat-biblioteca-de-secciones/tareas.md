@@ -1115,7 +1115,7 @@ panel se muda a `sitios` en la 11b y `seccionesQueUsan` se va en la 19 si nadie 
   (`find` sin `draft`) y el último borrador (`find` con `draft: true`). Las versiones viejas no
   cuentan (diseño, sección 15). Los mensajes de hoy no cambian.
 
-- [ ] **Step 1: Tests, en rojo.**
+- [x] **Step 1: Tests, en rojo.**
   - Unitarios: `encuentra la imagen del SEO`, `encuentra las imágenes dentro de cada bloque y de
     sus listas`, `encuentra los videos de los reels`, `no confunde una red social con una imagen`.
   - Integración (cada uno con su clienta, su sitio y su archivo):
@@ -1128,12 +1128,12 @@ panel se muda a `sitios` en la 11b y `seccionesQueUsan` se va en la 19 si nadie 
     falla por obligatorio`: restaurar como borrador (`POST /api/sitios/versions/<id>?draft=true`)
     da 200 con la foto vacía; publicar después da 400 con el error de obligatorio de Payload en la
     ruta de la foto. El test fija el mensaje que da Payload 3.93.0.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** no mirar el borrador, no mirar lo publicado, buscar por el
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** no mirar el borrador, no mirar lo publicado, buscar por el
   nombre `imagen` en vez de por la configuración (falla el del SEO), no mirar el global.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): un archivo que usa un sitio, publicado o en borrador, no se borra`
 
 ---

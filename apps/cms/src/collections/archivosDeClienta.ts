@@ -15,6 +15,8 @@ import { PermisoDenegado } from "../permisos/errores";
 import { estaActiva, filtroDeClientas } from "../permisos/motor";
 import { resolverPersona } from "../permisos/persona";
 import type { Persona } from "../permisos/tipos";
+import { sitioUsaArchivo, type Biblioteca } from "../secciones/archivosEnUso";
+import { BLOQUES } from "../secciones/bloques";
 
 /**
  * Lo que comparten las bibliotecas de archivos de las clientas (`medios` y `videos`): a qué
@@ -230,16 +232,36 @@ export function seccionesQueUsan(sitio: unknown, campo: string, idArchivo: numbe
     .map(([clave]) => clave);
 }
 
+/** El nombre con el que el global `sitio-sabrina` guarda cada tipo de archivo. Se va con el global (tarea 19). */
+const CAMPO_DEL_GLOBAL: Record<Biblioteca, string> = { medios: "imagen", videos: "video" };
+
 /**
- * Impide borrar un archivo que el sitio usa en algún campo `campo`, con `mensaje` como error.
- * La base lo rechazaría igual (FK NOT NULL), pero Payload ya habría eliminado el archivo del disco
- * y el sitio quedaría con el archivo roto.
+ * Impide borrar un archivo que un sitio usa, con `mensaje` como error. Mira el global `sitio-sabrina`
+ * (lo publicado, hasta que se quite) y todos los sitios: lo publicado de cada uno y su último
+ * borrador, que puede guardar un archivo de otro cliente porque Payload no valida los borradores. Las
+ * versiones viejas no cuentan: restaurar una cuyo archivo se borró deja el campo vacío y publicarla
+ * falla por obligatorio. La base lo rechazaría igual (FK NOT NULL), pero Payload ya habría eliminado
+ * el archivo del disco y el sitio quedaría con el archivo roto.
  */
-export function impedirBorrarArchivoEnUso(campo: string, mensaje: string): CollectionBeforeDeleteHook {
+export function impedirBorrarArchivoEnUso(biblioteca: Biblioteca, mensaje: string): CollectionBeforeDeleteHook {
   return async ({ req, id }) => {
-    const sitio = await req.payload.findGlobal({ slug: "sitio-sabrina", depth: 0, req });
-    if (seccionesQueUsan(sitio, campo, id).length > 0) {
-      throw new APIError(mensaje, 400, undefined, true);
+    const { payload } = req;
+    const global = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true, req });
+    let enUso = seccionesQueUsan(global, CAMPO_DEL_GLOBAL[biblioteca], id).length > 0;
+    // Los campos de archivo se leen de la configuración de `sitios`, no del nombre del campo.
+    const campos = payload.collections["sitios"].config.fields;
+    for (const draft of [false, true]) {
+      if (enUso) break;
+      const { docs } = await payload.find({
+        collection: "sitios",
+        draft,
+        depth: 0,
+        pagination: false,
+        overrideAccess: true,
+        req,
+      });
+      enUso = docs.some((sitio) => sitioUsaArchivo(sitio, campos, BLOQUES, biblioteca, id));
     }
+    if (enUso) throw new APIError(mensaje, 400, undefined, true);
   };
 }

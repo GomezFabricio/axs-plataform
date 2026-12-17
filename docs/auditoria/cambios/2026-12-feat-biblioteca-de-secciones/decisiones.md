@@ -677,3 +677,42 @@ No reescribe D63: la corrige y la completa.
 
 **Por qué:** cada punto sale de la revisión de la tarea 4. El segundo lo decidió el orquestador con Axs el
 mismo día; Fabricio lo confirma.
+
+## D65: Lo que la tarea 5 resolvió en la guardia de archivos en uso (2026-12-17)
+
+- **DP17 se ejecutó como estaba.** La guardia busca los archivos de un sitio por la configuración: recorre los
+  campos `upload` de `sitios` que apuntan a la biblioteca (dentro de grupos, listas, filas, plegables, pestañas
+  y de cada bloque, con los `blockReferences` resueltos contra `config.blocks`) y arma rutas como
+  `seo.imagen` o `secciones[sabrinaHero].escenas[].imagen`. No usa el nombre `imagen` ni `video`.
+- **Qué cuenta como "en uso" (diseño, sección 15; lo pidió la tarea).** Cuenta lo publicado de cada sitio (la
+  fila principal) y su último borrador. Un archivo que solo usa una versión vieja no cuenta. El último borrador
+  incluye uno que no es de la fila publicada: Payload no valida los borradores, así que un borrador puede guardar
+  un archivo de otro cliente; por eso la guardia mira todos los sitios y no solo los del cliente del archivo (un
+  test lo ata). Un archivo que usa solo una versión vieja se borra; restaurar esa versión como borrador deja el
+  campo vacío (la clave foránea de las versiones es `ON DELETE SET NULL`) y publicarla da el error de obligatorio
+  de Payload (400, `secciones.0.escenas.0.imagen`, `Este campo es obligatorio.`); restaurarla directamente como
+  publicada da 400. Es ruidoso, no silencioso.
+- **El global `sitio-sabrina` se sigue mirando por nombre** (`imagen` en fotos, `video` en videos), con
+  `seccionesQueUsan`, que el panel también usa. La guardia lo lee con `overrideAccess: true`; la tarea 19 quita
+  esa parte con el global.
+- **Un solo guardián.** `impedirBorrarArchivoEnUso` pasa de recibir el nombre del campo a recibir la biblioteca
+  (`"medios"` o `"videos"`); `Medios.ts` y `Videos.ts` siguen siendo sus únicos usuarios y los mensajes de hoy
+  no cambian. Los campos se leen de la configuración ya
+  sanitizada (`payload.collections.sitios.config.fields`) y los bloques de `BLOQUES`: `payload.config.blocks` viene
+  tipado como bloques aplanados y no sirve para recorrer los campos, y en la configuración sanitizada
+  `blockReferences` sigue siendo una lista de claves que `BLOQUES` resuelve. `archivosDeClienta.ts` no importa
+  `Sitios`, así que no hay ciclo.
+- **`sitioUsaArchivo` acepta `number | string` como id.** El plan lo declara `number`; el gancho de borrado de
+  Payload entrega `number | string` y así no hay una conversión que pueda dar `NaN`. Un campo que admite varias
+  bibliotecas (`relationTo: [...]`) cuenta para todas las que nombra: ante la duda no deja borrar.
+- **Dos lecturas por borrado, sin paginar.** `find` de `sitios` sin y con `draft`, `depth: 0`, `pagination:
+  false`, con `overrideAccess: true` y el `req` de la operación. Hoy hay un sitio por cliente; si algún día
+  fueran miles, la guardia pasaría a consultar por el campo de archivo en la base.
+- **Qué prueba cada test y lo que el plan decía del paso 5.** El plan esperaba que buscar por el nombre `imagen`
+  hiciera fallar el test del SEO; no pasa, porque el campo del SEO también se llama `imagen`. Lo que ata la
+  búsqueda por configuración son los tests unitarios (un campo de texto llamado `imagen` no cuenta, un archivo
+  con otro nombre sí, los campos sin nombre y los bloques). Además se sumó un test que el plan no nombraba: lo
+  publicado cuenta aunque el último borrador ya no use la foto; sin él, mirar solo los borradores pasaba.
+
+**Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que Payload obligó, o una corrección de
+lo que el plan esperaba de una de sus pruebas.
