@@ -1,6 +1,8 @@
 # Diseño: biblioteca de secciones
 
-**Estado:** escrito, sin plan (2026-12-13)
+**Estado:** escrito (2026-12-13); plan escrito y puesto al día el 2026-12-17. La sección 22 suma
+lo que entró ese día (parte 2 del panel y pedidos de Fabricio); manda sobre lo que contradiga
+más arriba, y cada punto afectado lo dice.
 **Proyecto:** 3 del orden de `docs/modelo-de-negocio.md` (sección 9). Responde también lo que la
 sección 10 de ese documento deja para este proyecto.
 **Parte de:** el relevamiento del 2026-12-13 (`.superpowers/sdd/proyecto-3-relevamiento.md`),
@@ -88,7 +90,7 @@ molde lo elige Axs al crear el sitio; la clienta no lo cambia.
 | `faq`, `testimonios`, `sobreMi`, `contacto`, `marcas`, `comoTrabajo`, `proposito` | catálogo, en `packages/secciones` | núcleo compartido o propio de marca personal [Delegada] |
 | `hero`, `pilares`, `experiencias`, `pack`, `reels` | exclusivas de Sabrina, una variante cada una | diseño hecho para ella [Delegada] |
 | `config` | ajustes del sitio | nombre, WhatsApp y paleta son del sitio entero |
-| `redes` | ajustes del sitio: el pie | la cabecera y el pie no ocupan lugar (modelo, sección 2.1) |
+| `redes` | ajustes del sitio: el pie, como enlaces libres (sección 22) | la cabecera y el pie no ocupan lugar (modelo, sección 2.1) |
 | cabecera y botón flotante | componentes del sitio a medida | hoy no tienen bloque; leen los ajustes |
 
 Las exclusivas llevan el prefijo del sitio (`sabrinaHero`, `sabrinaPilares`...), para que la
@@ -260,7 +262,9 @@ exige su par.
 
 Vuelve a pedir el borrador al endpoint con un token de vida corta, sin la dependencia de live
 preview. [Delegada]. No hace falta: el sitio recibe el contrato armado, no el documento de
-Payload, y sin guardado automático no hay nada que refrescar en vivo.
+Payload, y sin guardado automático no hay nada que refrescar en vivo. **Actualizado el
+2026-12-17:** esto sigue valiendo para la vista previa en una pestaña; además entra la vista al
+costado mientras se escribe, sin la dependencia (sección 22).
 
 1. `admin.preview`, que Payload calcula en el servidor, firma un token **propio** (sitio,
    persona, pocos minutos) si la persona tiene `sitio.ver` sobre esa clienta. No se usa el token
@@ -427,6 +431,9 @@ De más a menos dañino, con lo que lo detecta.
 8. **Se borra un archivo de una versión vieja.** Detecta: el test de restaurarla y publicarla,
    que tiene que fallar con un mensaje claro.
 9. **El proyecto 2 cambia `acceso.ts` mientras tanto.** Detecta: arrancar con él ya fusionado.
+   **Actualizado el 2026-12-17:** la rama sale de la punta de `feat/panel-espacios`, que ya trae el
+   proyecto 2 y la parte 1 del panel, sin fusionar todavía (PR 7 de una cadena); si un PR anterior
+   cambia, la rama se rebasa sobre él.
 
 ## 19. Enfoques considerados
 
@@ -471,3 +478,39 @@ todavía no se justifica. [Delegada]
   distinta" y "máximo dos seguidas"); este diseño usa la segunda.
 - El ADR-005 y la actualización de `docs/arquitectura/overview.md`.
 - El orden de las tareas, dentro de los cuatro pasos de la sección 14.
+
+## 22. Lo que entra el 2026-12-17: la parte 2 del panel y los pedidos de Fabricio
+
+La parte 2 del panel por espacios va con este proyecto (D4 y "Parte 2" del README del panel), y
+Fabricio pidió el 2026-12-15 y el 2026-12-17 cosas que caen acá. Las decisiones están en D52 a D58
+y en DP25 a DP30 del plan.
+
+- **El editor del sitio en pestañas, con el sitio al costado.** [Decidido: la maqueta aprobada].
+  Las pestañas siguen las partes del documento: «Secciones» (la lista ordenada), «Contacto y
+  enlaces», «Colores y movimiento», «Bandera» y «Buscadores». [Propuesta: la maqueta tenía una
+  pestaña por parte del sitio porque se dibujó sobre el global de orden fijo]. El resumen de la
+  clienta suma atajos a cada parte.
+- **El sitio al costado cambia mientras se escribe**, antes de guardar. [Decidido, 2026-12-15].
+  Usa la vista en vivo de Payload (el formulario manda los datos sin guardar al marco) sin su
+  paquete `@payloadcms/live-preview`, que no está en el lockfile: el sitio hace el apretón de manos
+  y le pide al CMS el contrato armado con esos datos, con el mismo token propio de la sección 10,
+  de vida más larga (dos horas). El CMS nunca usa un archivo de otro cliente aunque los datos lo
+  nombren, y `clienta` y `molde` salen de lo guardado. Nada se guarda hasta que la clienta guarda.
+  [Propuesta]
+- **Paletas e íconos que se eligen viéndolos.** [Decidido: la maqueta]. Son solo presentación: las
+  reglas 1 y 7 de la sección 6 siguen en el servidor.
+- **Enlaces libres en el pie.** [Decidido, 2026-12-15]. `redes` pasa a `pie.enlaces`: texto libre,
+  ícono de la lista y dirección `https://`. Vive en el pie, no como sección. [Propuesta]
+- **Miniaturas de los videos.** [Decidido, 2026-12-15, que hagan falta]. El navegador toma un
+  cuadro del video al subirlo y se guarda junto al video; Payload no genera una imagen de un MP4 y
+  en el servidor haría falta `ffmpeg`. [Propuesta]
+- **El mínimo de 10 caracteres de la contraseña vale por todos los caminos** (la cuenta, la ficha,
+  el alta, el primer registro y el restablecimiento por token). [Decidido, 2026-12-17, D18 del
+  panel]
+- **Cómo se edita una sección exclusiva de un sitio a medida:** ya lo resuelven los moldes. Su
+  clave y su esquema van en la carpeta del molde en `cms-client`, su bloque en
+  `apps/cms/src/secciones/bloques/<sitio>/` y su componente en el registro de su sitio; el panel
+  se lo ofrece solo a los sitios de ese molde y el servidor rechaza los demás. El formulario es el
+  que Payload arma con los campos del bloque. [Propuesta]
+- **El panel encuentra el sitio en `sitios`** desde el paso 3 de la sección 14: el menú, el
+  resumen y la línea «en uso en ...» de Fotos y videos dejan de leer el global.

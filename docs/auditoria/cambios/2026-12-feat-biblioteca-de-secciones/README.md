@@ -1,15 +1,18 @@
 # Biblioteca de secciones
 
 **Tipo:** feat
-**Estado:** diseño escrito, sin plan (2026-12-13)
+**Estado:** diseño escrito (2026-12-13); plan escrito y puesto al día el 2026-12-17 (27 tareas,
+sin empezar)
 **Nivel de ceremonia:** Completo
 **Estructural:** true (cambia el modelo de contenido del CMS, el contrato de la API y la forma
 de armar los sitios)
-**Rama:** todavía no creada. Sale de `develop` cuando cierre perfiles y permisos, porque las
-reglas de acceso de `sitios` usan ese motor.
+**Rama:** `feat/biblioteca-de-secciones`, desde la punta de `feat/panel-espacios` (`4fc7b4e`), que
+ya trae perfiles y permisos y la parte 1 del panel. Será el PR 7 de una cadena (los PR 1 a 6 están
+abiertos, con el CI en verde) y se abre contra `feat/panel-espacios`.
 **Áreas afectadas:** `packages/secciones/` (nuevo), `packages/cms-client/`,
 `apps/cms/src/collections/`, `apps/cms/src/globals/`, `apps/cms/src/secciones/` (nuevo),
-`apps/cms/src/app/api/sitios/`, `apps/cms/src/permisos/`, `apps/cms/src/seed/`,
+`apps/cms/src/app/api/sitios/`, `apps/cms/src/permisos/`, `apps/cms/src/panel/`,
+`apps/cms/src/claves/`, `apps/cms/src/seed/`,
 `apps/cms/src/migrations/`, `apps/cms/tests/`, `sites/influencers/sabrina/`,
 `docs/arquitectura/`, `docs/anti-ia-principios.md`
 
@@ -43,7 +46,12 @@ el molde propio de Sabrina; una segunda variante de preguntas frecuentes; una pa
 para Sabrina; la bandera de descuento; el SEO editable; la acción de una sección; borrador,
 vista previa, publicación y versiones; el permiso `sitio.publicar`; la mudanza del contenido de
 Sabrina en cuatro pasos; los tests del paquete y del sitio; el ADR que reemplaza al ADR-002; la
-separación de las reglas anti-IA generales y las propias de Sabrina.
+separación de las reglas anti-IA generales y las propias de Sabrina. Y la parte 2 del panel por
+espacios, con los pedidos de Fabricio del 15 y del 17 de diciembre: el editor del sitio en
+pestañas con el sitio al costado que cambia mientras se escribe, paletas e íconos que se eligen
+viéndolos, enlaces libres en el pie, miniaturas de los videos, el mínimo de 10 caracteres de la
+contraseña por todos los caminos, y el menú, el resumen y la biblioteca del panel leyendo el sitio
+de la colección.
 
 **No entra:** la aplicación de sitios genéricos, los moldes de otros rubros, la cantidad de
 lugares por molde, los precios promocionales, las secciones de lujo, el estilo `expresiva`, los
@@ -51,8 +59,11 @@ permisos por sección, el envío real del formulario de contacto y los módulos 
 
 ## Documentos
 
-- `diseño.md`: el diseño.
+- `diseño.md`: el diseño (la sección 22 suma lo que entró el 2026-12-17).
 - `decisiones.md`: quién decidió qué y por qué.
+- `tareas.md`: el plan, en dos fases; la fase 1 (tareas 0 a 12) se puede fusionar sola.
+- Fuera de git: el preflight del plan, con las preguntas para Fabricio, en
+  `.superpowers/sdd/tareas-2026-12-feat-biblioteca-de-secciones/preflight.md`.
 
 ## Parámetros
 
@@ -68,3 +79,6 @@ sobre las paletas.
   primero sobre una base con contenido cargado.
 - **Lo que ve el público:** el sitio se rehace por dentro y tiene que verse igual. Se compara con
   capturas antes y después.
+- **La vista al costado:** arma contenido con datos que manda el navegador. Nunca usa un archivo de
+  otro cliente, saca el cliente y el molde de lo guardado y pide el mismo token que la vista previa.
+- **El ingreso:** el mínimo de la contraseña toca crear, editar y restablecer personas.

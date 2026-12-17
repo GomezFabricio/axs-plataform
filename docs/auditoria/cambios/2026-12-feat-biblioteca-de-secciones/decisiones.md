@@ -360,3 +360,100 @@ portada: no puede publicar una página que sea solo la portada. **Por qué:** el
 del proyecto dice que toda combinación que el panel permita se tiene que ver bien, y con solo la
 portada obligatoria (D42) podía ocultar todo lo demás. Decisión delegada (2026-12-13), a revisar
 por Fabricio.
+
+## D52: El plan se pone al día antes de la tarea 1 (2026-12-17)
+
+`tareas.md` se escribió el 2026-12-13, antes de que cerraran perfiles y permisos y la parte 1 del
+panel por espacios. Se puso al día antes de empezar: los nombres, firmas y rutas del código real
+(sección "Lo que el plan usa de los proyectos anteriores", confirmada en el código), las cuentas del
+catálogo (hoy 26 claves; con `sitio.publicar`, 27: 18 de nivel clienta y 9 de plataforma), la
+regla de «cliente» en todo texto visible y el perfil «Titular» (D17 del panel), la rama, y seis
+tareas nuevas: 0 (contraseña), 11b (el panel encuentra el sitio en `sitios`), 16b (vista al
+costado), 17b (paletas e íconos), 17c (editor en pestañas) y 18b (miniaturas). Quedan 27 tareas.
+La rama es `feat/biblioteca-de-secciones`, desde la punta de `feat/panel-espacios` (`4fc7b4e`), y
+será el PR 7 de una cadena cuyos PR 1 a 6 están abiertos con el CI en verde; ya no sale de
+`develop`. El preflight de esta versión y sus preguntas para Fabricio están en
+`.superpowers/sdd/tareas-2026-12-feat-biblioteca-de-secciones/preflight.md`. **Por qué:** ejecutar
+un plan con nombres viejos rompe cada tarea, y la parte 2 del panel tiene que entrar en el mismo
+modelo que este proyecto rehace. `diseño.md` suma la sección 22 con lo que entró. Lo decidió el
+orquestador con la libertad que dio Fabricio ("Tienes libertad de decisión, luego corregimos si
+es necesario"), a revisar por él.
+
+## D53: La vista al costado cambia mientras se escribe, sin el paquete de Payload (2026-12-17)
+
+Fabricio pidió el 2026-12-15 ver el sitio al costado del formulario "que se actualice con lo que
+se escribe antes de guardar"; la maqueta decía "Se actualiza al guardar" y manda el pedido. Se usa
+la vista en vivo que Payload 3.93.0 ya trae en el panel (manda los datos sin guardar al marco en
+cada cambio), sin `@payloadcms/live-preview`, que no está en el lockfile: el sitio hace el apretón
+de manos (dos mensajes, leídos en las fuentes instaladas) y le pide al CMS el contrato armado con
+esos datos, con el token propio de D33 y una vida de 120 minutos. El navegador nunca habla con el
+CMS: el sitio reenvía desde su servidor, así no hacen falta CORS ni cookies de terceros, que
+Safari bloquea dentro de un marco. El CMS saca `clienta` y `molde` de lo guardado y nunca pone un
+archivo de otro cliente. Reemplaza en parte a D17 (la vista previa en una pestaña sigue como
+estaba). **Por qué:** es lo que pidió Fabricio, sin dependencia nueva y con el mismo armado que lo
+publicado, así la vista no puede mentir. Propuesta, a revisar por Fabricio.
+
+## D54: Los enlaces del pie son libres (2026-12-15, escrito el 2026-12-17)
+
+Pedido de Fabricio: "un bloque donde la clienta suma redes sociales y cualquier otro enlace, con
+texto libre, selector de ícono y el hipervínculo". El grupo `pie` lleva `enlaces` (`texto`,
+`icono`, `url`) en lugar de `redes` (`icono`, `etiqueta`, `url`): el ícono sale de la lista cerrada
+y se elige viéndolo, y la dirección es `https://` (reglas 7 y 8). Vive en el pie, no como una
+sección de la página, porque el pie no ocupa lugar (sección 4 del diseño). La lista de íconos suma
+los genéricos de enlaces y los logos de las redes más usadas. **Por qué:** es lo que se pidió, y
+hacerlo ahora evita migrar `redes` dos veces. Si Fabricio quería una sección «Enlaces» dentro de la
+página (como una página de enlaces), es un tipo de catálogo nuevo, aparte. Propuesta, a revisar.
+
+## D55: Las miniaturas de los videos las toma el navegador (propuesta, 2026-12-17)
+
+Pedido de Fabricio del 2026-12-15 (D17 del panel): al elegir un video existente tiene que verse
+qué se elige. Payload no genera una imagen de un MP4 y en el servidor haría falta `ffmpeg`, que no
+se suma. Propuesta: `videos` gana un campo `miniatura`, un JPEG de un cuadro del video de hasta
+320 px de ancho, que el navegador toma al elegir el archivo (o al abrir un video viejo sin ella) y
+se guarda como texto `data:image/jpeg;base64,...` de hasta 60000 caracteres; el servidor no acepta
+otra cosa. La lista de elegir un video, la grilla de Fotos y videos y la ficha la muestran. La
+alternativa descartada: pedir una foto de portada al subir cada video (un paso más para la clienta y
+un archivo más en su biblioteca). **Por qué:** no suma dependencias ni archivos, y un video sin
+miniatura sigue como hoy. Espera el visto bueno de Fabricio.
+
+## D56: El editor del sitio tiene pestañas por parte del documento (propuesta, 2026-12-17)
+
+La maqueta aprobada tiene una pestaña por parte del sitio (Portada, Sobre mí, Lo que hago, Reels,
+Opiniones, Contacto y redes, Colores) porque se dibujó sobre el global, de orden fijo. Con orden y
+visibilidad editables, las secciones son una lista: las pestañas pasan a ser «Secciones»,
+«Contacto y enlaces», «Colores y movimiento», «Bandera» y «Buscadores», y la vista al costado
+acompaña a todas. Los atajos del resumen («Cambiar la portada», «Ordenar las secciones»,
+«Actualizar WhatsApp y enlaces», «Cambiar los colores», «Subir fotos») llevan a su parte. Las
+pestañas son un `tabs` de Payload sin nombre: la forma del dato no cambia. **Por qué:** una
+pestaña por sección pediría un componente propio que rearme el campo de bloques de Payload. Si
+Fabricio prefiere una pestaña por sección, cambia solo la tarea 17c. Espera su visto bueno.
+
+## D57: El mínimo de la contraseña vale por todos los caminos (2026-12-17)
+
+Respuesta de Fabricio ("Si", D18 del panel): el mínimo de 10 caracteres vale también al cambiar la
+contraseña desde la cuenta y la ficha de Payload. Se hace cumplir en el servidor, en el
+`beforeOperation` de `usuarios`, para crear, editar y restablecer por token, con la misma regla y
+el mismo mensaje que `elegirClaveNueva`, también para el sistema (la provisoria más corta tiene 12
+caracteres). Es la tarea 0, al principio, porque es chica e independiente. **Por qué:** una regla
+del servidor cubre el formulario de Payload y la API por igual. Decidido por Fabricio; el cómo, del
+orquestador.
+
+## D58: Lo que el código de hoy obligó a cambiar en el plan (2026-12-17)
+
+- **El panel buscaba el sitio en el global** (menú, resumen, «en uso en ...»): desde que el global
+  es de solo lectura (tarea 11), la clienta no podría editar su sitio desde «Mi sitio». La tarea
+  11b muda el panel a `sitios` dentro de la fase 1, así la fase sigue fusionable sola.
+- **`sitio.publicar` necesita una columna «Publicar»** en la tabla de casillas de los perfiles:
+  una acción sin columna no aparece y un test lo ata.
+- **`sitios` sigue las convenciones del panel:** va en las colecciones con datos de un cliente de
+  `reglas-de-aislamiento.test.ts`, con `baseFilter` del espacio, sin edición ni borrado en lote y
+  sin bloqueo de documentos; sus arrays declaran etiquetas.
+- **El CMS declara `@axs/secciones`** como dependencia del workspace en la tarea 10, la primera
+  que importa sus paletas.
+- **El global de Sabrina no es el único:** la tarea 19 deja `Parametros` en `globals`.
+- **Las secciones exclusivas de un sitio a medida** (pedido del 2026-12-15) no piden trabajo
+  aparte: las resuelven los moldes (DP30); el ADR-005 lo deja escrito.
+
+**Por qué:** cada uno rompía una tarea o la suite tal como estaba escrita. Decisiones del
+orquestador, a revisar por Fabricio.
+
