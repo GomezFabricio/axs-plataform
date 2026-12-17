@@ -1312,3 +1312,14 @@ Precisa D73.
 
 **Por qué:** cada punto es lo que el plan dejó a quien implementa, lo que el código obligó o lo que mostraron las pruebas. Delegadas, a
 revisar por Fabricio.
+
+## D78: Regla transitoria: el sitio de Sabrina solo se publica con todas sus secciones, visibles y en orden (2026-12-17)
+
+
+Decidido por Axs el 2026-12-17, a confirmar por Fabricio. Corrige el punto "Una sección oculta sale vacía en el contrato viejo" de D75 (revisión de la tarea 11, opción B).
+- Mientras `/api/sitios/sabrina` sirve el contrato de hoy, la página de Sabrina dibuja siempre las mismas doce secciones en el mismo orden y no sabe de secciones ocultas. Con el panel de la 11b, ocultar una sección y publicar habría dejado un bloque vacío en la página pública (con `<img src="">` en Sobre mí y Pack) y reordenar no habría tenido efecto: una regresión de la fase 1. Mismo patrón que DP7 (el botón del pack).
+- Regla: para publicar el sitio del cliente `sabrina`, todas las secciones del molde están presentes, visibles y en el orden del molde. Única excepción: los reels ocultos y sin reels (lo que produce la copia, DP23, y lo que la página dibuja como nada). Los borradores pueden tener cualquier arreglo. Vale para todos, también el actor de sistema y `overrideAccess`. Código: `incumplimientosDelSitioViejo` en `secciones/reglas/publicacion.ts` y su llamada en `reglasDePublicacion` (`secciones/reglas/hooks.ts`); tests en `reglas-del-sitio-viejo.test.ts` y en `reglasDePublicacion.test.ts`. **La tarea 13 la quita** (con el archivo de tests y la constante `SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO`).
+- Se aplica al cliente `sabrina` y no a todo sitio de molde `sabrina`: la ruta vieja solo sirve a ese cliente (DP24), y los sitios de prueba de otros clientes usan ese molde con menos secciones.
+- Mensajes (con la sección entre comillas angulares): `«<sección>» no se puede ocultar todavía: ocultar, quitar o reordenar secciones llega con el sitio nuevo.`, `... no se puede quitar todavía: ...`, `... no puede cambiar de lugar todavía: ...`. Rutas: `secciones.<i>.visible`, `secciones` y `secciones.<i>`.
+- Efecto en D75: el adaptador sigue devolviendo una sección ausente como vacía (es total), pero con esta regla ya no es alcanzable para el sitio publicado de Sabrina salvo los reels. Queda a mencionar a Fabricio: la bandera, el SEO, las etiquetas del formulario y la paleta y el estilo de animación se pueden editar y publicar en la fase 1 sin efecto público hasta la tarea 13.
+- Además (menores de la revisión): el error de `cms:seed` cuando la copia se detiene dice que el global ya quedó cargado y tiene test (`carga-inicial-detenida.test.ts`); la rama `invalido` de la ruta vieja tiene test.
