@@ -1326,8 +1326,8 @@ Decidido por Axs el 2026-12-17, a confirmar por Fabricio. Corrige el punto "Una 
 
 ## D79: Cierre de la fase 1: lo que mostró la tarea 12 (2026-12-17)
 
-Código de la fase 1: **`5379e7a`**, el último commit de código (la tarea 21 lo usa como "código del paso 1"). La
-tarea sumó antes un commit de endurecimientos (abajo) y después solo documentación.
+Código de la fase 1: **`bb29de7`**, el último commit de código (la tarea 21 lo usa como "código del paso 1"; D81 explica por qué
+cambió de `5379e7a`, el commit de endurecimientos que se describe abajo). Después de él solo hay documentos.
 
 - **Endurecimientos que dejaron pendientes las revisiones, en un commit (`5379e7a`), cada uno con su test visto
   fallar antes.** (1) `bloquesDelCampo` lanza si un `blockReferences` nombra un bloque que no existe: antes lo saltaba y la
@@ -1380,8 +1380,8 @@ tarea sumó antes un commit de endurecimientos (abajo) y después solo documenta
   iguales salvo 6, 10 y 4 píxeles en el cuadro 100 %. Las capturas quedan en `.superpowers/sdd/capturas/ref-a`, `ref-b`, `ref-actual`,
   `ref-actual-2` y `t12-copia`. **Hallazgo ajeno:** el sitio da el error de React #418 (hidratación) en la consola, igual en el punto de partida y en la
   rama; y la captura de página entera a 1440 sale de 1600 px de ancho, también en la referencia vieja. No son de este cambio.
-- **Paso 3, reglas rotas sobre una copia del código** (un `git worktree` fuera del repo, una regla por vez, restaurada: 59 roturas de las
-  tareas 0 y 4 a 11b). La suite la notó en **todas** salvo lo siguiente, que se explica: `unique` de `clienta` en la configuración no falla ningún test
+- **Paso 3, reglas rotas sobre una copia del código** (un `git worktree` fuera del repo, una regla por vez, restaurada: 56 roturas de las
+  tareas 0 y 4 a 11b; D81 corrige el número y suma las de las tareas 9 a 11 que faltaban). La suite la notó en **todas** salvo lo siguiente, que se explica: `unique` de `clienta` en la configuración no falla ningún test
   porque el índice lo crea la migración (rota en la migración: falla `un cliente tiene un solo sitio`); y dos roturas que la primera vez corrieron con un grupo de tests
   que no era el de la regla (la de «sin efecto anotado falla cerrado» y una del endpoint que no rompía nada) se repitieron con el grupo correcto y con una rotura que
   sí cambia algo: las dos fallan. Tabla (cantidad de tests que fallaron): tarea 0: sacar `create`, `update` o `resetPassword` del hook de
@@ -1408,4 +1408,66 @@ tarea sumó antes un commit de endurecimientos (abajo) y después solo documenta
 - **Se tocó la base `axs_cms` solo para leer** (`pg_dump`, como pide el paso 1 y como hizo la tarea 10). `axs_cms`, `axs_cms_baseline`, `axs_vista_previa`, los
   puertos 3001, 3002, 4001, 4002 y los contenedores `axs-vista-previa-*` no se tocaron. Las bases `axs_verif_secciones_push` y `axs_verif_capturas`, los dos
   worktrees, los procesos de 3100 y 3101 y las carpetas temporales se borraron.
+
+## D80: El criterio para comparar capturas de las tareas 13 a 21 (2026-12-17)
+
+Reemplaza el último punto de D79 sobre cómo comparar de acá en adelante (D79 queda como está) y cambia, para las tareas 13 a 21, la
+comparación «cero píxeles distintos contra la referencia» de «Cómo se comparan las capturas» del plan. A confirmar por Fabricio.
+
+**Por qué cambia.** Este navegador no da dos capturas iguales del mismo código: `ref-a` contra `ref-b` difieren en 979748 píxeles a 1440 (casi toda la página, con
+delta 1, y 1510 píxeles con más) y en 215036 a 390 (D79). Contra una sola referencia, la comparación sin tolerancia falla por ruido, y una tolerancia por conteo o por
+zona dejaría pasar cualquier cambio chico dentro de los degradados o de las dos fotos de arriba. La evidencia de D79 es más fuerte y se puede decidir sin criterio
+humano: alguna captura de la rama es idéntica, píxel por píxel, a alguna del punto de partida.
+
+**El criterio.** Siempre contra el punto de partida de la rama (`4fc7b4e`), nunca contra la tarea anterior ni contra la anterior de la rama:
+
+1. En **una misma sesión de navegador**, y a cada ancho, se capturan `k >= 2` veces el sitio del punto de partida (un `git worktree` fuera del repo con su propio
+   build, el mismo contenido y el mismo CMS) y `m >= 1` veces el de la rama, con movimiento reducido emulado, página entera.
+2. **Pasa** si alguna captura de la rama es idéntica (0 píxeles distintos y el mismo tamaño) a alguna del punto de partida.
+3. Si no, una captura de la rama **está dentro del ruido** si, contra cada captura del punto de partida, los píxeles que difieren están todos entre los que
+   difieren entre dos capturas del punto de partida (la unión de todos los pares) y el mayor cambio de un canal no pasa del mayor que se ve entre ellas. La tarea pasa si
+   alguna captura de la rama lo está.
+4. **Cualquier otra cosa detiene la tarea** (otro tamaño, un píxel fuera del ruido, un cambio mayor): se arregla, o se muestra que es ruido sumando más capturas
+   (`k` y `m` más grandes) antes de decir que lo es. Las máscaras siguen sin usarse salvo para zonas que difieren entre dos capturas del punto de partida, con su porqué.
+
+**Cómo se hace mecánico.** `node sites/influencers/sabrina/pruebas/capturas/compararCapturas.mjs --veredicto --bases a.png b.png [...] --ramas x.png [...]`
+(`veredictoDeRuido`, con tests en `compararCapturas.test.ts`) imprime el ruido medido y el resultado de cada captura de la rama y sale con 0 si pasa, con 1 si la
+tarea se detiene y con 2 si no pudo decidir. Sobre las capturas de D79: a 390 `ref-a` y `ref-b` como punto de partida y `ref-actual` como rama pasa (idéntica a `ref-a`); a 1440 con
+`ref-a` y `ref-b` y la rama `ref-actual` **no** pasa (114660 píxeles fuera del ruido, hasta 109) y con `ref-actual-2` pasa (idéntica a `ref-b`). Es decir: con `k = 2` una sola captura de la rama a veces
+no alcanza; el criterio pide `m` capturas y mira si alguna pasa. Los cuadros con movimiento no entran: son animación, se miran a ojo, como dice el plan.
+
+## D81: Ronda 1 de la tarea 12 (2026-12-17)
+
+Lo que corrigió la revisión de la tarea 12 (`task-12-review.md`). Era documentación y verificación; el único código es lo de abajo.
+
+- **El README de la fase 1 se rehizo:** la lista «Para que Fabricio confirme» pasa a D81 e incluye la regla 8 estricta (D79), la copia que se detiene en lugar de
+  acortar (D73), el criterio de capturas (D80), `armarPaleta` y `tinteDeSombra` (D61) y las decisiones D64, D66, D70, D72 y D78, más una lista «Abierto, para
+  Fabricio» (D71 `estaActiva`, D74 (2) cambio de dueño de un archivo, D66 hueco de GraphQL, D76 `adoptar` y `quitar-modelo-anterior` con el `.env`). Los pasos de la base
+  local son una sola lista ordenada (la sección 14 del diseño, pasos 0 a 5, con la condición previa del panel por espacios, el paso de los perfiles y cómo
+  reconocerlos en el panel, `cms:seed` y las notas de entorno), y el orden de despliegue dice qué hacer si la copia se detiene.
+- **Si la copia se detiene, la corrección del contenido no se puede hacer con el código de esta rama** (el global está oculto y de solo lectura, DP20). Se
+  verificó además que **volver a levantar el código de `feat/panel-espacios` sobre una base que ya tiene las tablas de `sitios` no sirve:** su `push` imprime «You're
+  about to delete _sitios_... table with N items», «DATA LOSS WARNING» y «Accept warnings and push schema to database? (y/N)», y no se acepta (probado sobre una base
+  `axs_verif_*`; las 25 tablas de `sitios` quedaron). En producción el código viejo sigue sirviendo durante el paso de la copia y su panel edita el global:
+  ahí se corrige. En local, la vuelta atrás de la cabecera de `quitar.ts` (restaurar el respaldo, corregir en el panel viejo, volver y repetir). La cabecera de
+  `copiar.ts` dice lo mismo.
+- **Volver al código anterior después de `datos_sitio_publicar`** (la duda de la revisión: ¿un perfil con `sitio.publicar` falla al guardarse en el panel viejo?). Se
+  probó con el código de `4fc7b4e` sobre una base `axs_verif_*` con una fila `sitio.publicar` en `perfiles_permisos` y el valor en el tipo enumerado: **sin `push`
+  (producción) lee el perfil, cambia su descripción y sus permisos con y sin `sitio.publicar` sin ningún error**, así que volver al código anterior alcanza y no hay que deshacer las
+  migraciones. **Con `push` (la base local) no arranca**: `ALTER TABLE "perfiles_permisos" ... SET DATA TYPE "enum_perfiles_permisos"` falla con «invalid input value for enum
+  enum_perfiles_permisos: "sitio.publicar"» mientras una fila guarda ese valor; sin la fila (por ejemplo, después de quitarlo de ese perfil) arranca y el tipo enumerado
+  pierde el valor. El README lo dice en el paso 6 de la base local.
+- **Las roturas de las tareas 9, 10 y 11 que faltaban** (mismo método que D79, ahora 14 más, todas vistas fallar): archivo de otro cliente servido (`aMedioDto` y compañía), 6 tests; secciones
+  ocultas en el contrato, 4; **salida sin `safeParse(...).data`: sobrevivía (0 tests)**, porque el armado copia por nombre y el esquema no tiene qué quitar; se sumó
+  `contenido-publicado-filtra.test.ts` (un armado que deja pasar un campo de más no lo deja salir) y ahora falla 1; slug con forma, 1; `urlDelSitioDe` sin juzgar el dominio, 13; la ruta vieja sin sitio
+  publicado, 1; el global sin `hidden`, 1; el global con `update` abierto, 9; el adaptador sin lanzar con una paleta sin valores, 1; la copia sin detenerse por el acento, 1, por un texto largo,
+  4, y sin el cliente, 1; la copia con una base que no vino del comando, 2 y 1. En total 70 roturas en la tarea 12 (D79 decía 59 por un error de cuenta: eran 56).
+- **«Solo suman»,** en el README: es cierto para las tres migraciones de este cambio (`up()` solo crea tablas y suma un valor al tipo enumerado), y solo si los PR 1 a 6 ya
+  están desplegados; la condición previa está escrita.
+- **La captura «1440» no es de 1440 px:** `window.innerWidth` da 1600 con la ventana puesta en 1440, y 433 con 390 (un 90 % de zoom del navegador de la herramienta). En la
+  página pública, `scrollWidth` es igual a `clientWidth` (1600 y 433, con y sin movimiento reducido): **no hay desborde horizontal**, no es un defecto del sitio y no hace falta
+  un ticket por eso. Es un defecto del procedimiento de capturas: lo que se compara a «1440» se ve con el ancho de 1600 y a «390» con 433, así que un cambio que solo se nota a
+  1440 px de ancho no se vería. Queda como ticket del procedimiento (corregir el zoom del navegador antes de las capturas de la fase 2).
+- **Código:** `compararCapturas.mjs` suma `--veredicto` (D80, con tests: 7 nuevos), un test de la lectura pública, la nota del import del slug en `hooks.ts` (se va con la regla en la tarea 13) y la
+  cabecera de `copiar.ts`. El commit es `bb29de7` y es el nuevo «código del paso 1» de la fase 1.
 
