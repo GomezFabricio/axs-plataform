@@ -13,7 +13,7 @@ export const BLOQUE_SOBRE_MI: Block = bloqueDe("sobreMi", [
 ]);
 
 /** El bloque de «Sobre mí» guardado, en la forma del contrato. */
-export function aContratoSobreMi(bloque: SobreMi, _contexto: ContextoDeArmado): SeccionDeSobreMi {
+export function aContratoSobreMi(bloque: SobreMi, contexto: ContextoDeArmado): SeccionDeSobreMi {
   return {
     id: bloque.id ?? bloque.blockType,
     tipo: "sobreMi",
@@ -21,6 +21,6 @@ export function aContratoSobreMi(bloque: SobreMi, _contexto: ContextoDeArmado): 
     copete: bloque.copete,
     titulo: bloque.titulo,
     parrafos: aListaDeTextos(bloque.parrafos),
-    imagen: aMedioDto(bloque.imagen),
+    imagen: aMedioDto(bloque.imagen, contexto.clientaId),
   };
 }

@@ -19,6 +19,20 @@ type Parametros = { params: Promise<{ slug: string }> };
 
 const NO_ENCONTRADO = { error: "Sitio no encontrado" };
 
+/** El largo máximo de un slug que se busca: uno más largo no es el de ningún cliente y no vale una consulta. */
+const LARGO_MAXIMO_DEL_SLUG = 200;
+
+/**
+ * ¿Tiene forma de slug? Un texto sin caracteres de control (un NUL hace fallar a Postgres con un 500) y de largo
+ * razonable. El slug del cliente es un texto libre del panel de Axs, así que no se le exige más forma que esa.
+ */
+function tieneFormaDeSlug(slug: string): boolean {
+  return slug.length > 0 && slug.length <= LARGO_MAXIMO_DEL_SLUG && !Array.from(slug).some((caracter) => {
+    const codigo = caracter.charCodeAt(0);
+    return codigo < 0x20 || codigo === 0x7f;
+  });
+}
+
 export async function GET(req: NextRequest, { params }: Parametros): Promise<NextResponse> {
   // ── Rate limit por IP, el mismo de la ruta anterior ────────────────────────
   const ip =
@@ -46,6 +60,7 @@ export async function GET(req: NextRequest, { params }: Parametros): Promise<Nex
 
   try {
     const { slug } = await params;
+    if (!tieneFormaDeSlug(slug)) return NextResponse.json(NO_ENCONTRADO, { status: 404, headers: rateLimitHeaders });
     const payload = await getPayload({ config: configPromise });
 
     const clientas = await payload.find({

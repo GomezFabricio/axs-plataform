@@ -1,4 +1,5 @@
 import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type TipoDeSeccion } from "@axs/cms-client";
+import { idDeRelacion } from "../../permisos/persona";
 
 /**
  * Lo que comparten el armado del contenido, la bandera y el mapeador de cada bloque: pasar a la
@@ -10,12 +11,14 @@ import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type TipoDeSecci
  */
 
 /**
- * Lo que sabe quien arma el contenido: el instante en que se pide (para decidir si una bandera venció) y si
- * es una vista previa, que no es lo publicado.
+ * Lo que sabe quien arma el contenido: el instante en que se pide (para decidir si una bandera venció), si
+ * es una vista previa, que no es lo publicado, y de qué cliente es el sitio (un archivo de otro cliente no
+ * se sirve).
  */
 export interface ContextoDeArmado {
   ahora: Date;
   vistaPrevia: boolean;
+  clientaId: number;
 }
 
 /** Forma del medio poblado por Payload en un campo `upload` (solo lo que el contrato necesita). */
@@ -36,11 +39,24 @@ function comoObjeto(valor: unknown): Record<string, unknown> | undefined {
 }
 
 /**
- * Convierte un campo `upload` de fotos a `{ url, textoAlternativo, ancho?, alto? }`. Si el archivo no
- * vino poblado (un id suelto o nulo), la url y el texto salen vacíos, igual que antes con un campo vacío.
+ * Un archivo poblado solo se sirve si es del cliente del sitio. El guardado ya lo exige (D65), pero el dueño de
+ * un archivo puede cambiar después de publicar y el sitio publicado seguiría apuntando a él: quien arma el
+ * contenido no lo da por sentado. La lectura pública corre sin acceso de campo, así que el archivo poblado trae
+ * su `clienta` (un id, o el cliente poblado). Sin dueño, o con otro, el archivo cuenta como ausente: el mismo
+ * resultado que un archivo que no vino poblado.
  */
-export function aMedioDto(imagen: unknown): Medio {
-  const medio = comoObjeto(imagen) as MedioPoblado | undefined;
+function archivoDelCliente(valor: unknown, clientaId: number): Record<string, unknown> | undefined {
+  const archivo = comoObjeto(valor);
+  return archivo !== undefined && idDeRelacion(archivo["clienta"]) === clientaId ? archivo : undefined;
+}
+
+/**
+ * Convierte un campo `upload` de fotos a `{ url, textoAlternativo, ancho?, alto? }`. Si el archivo no vino
+ * poblado (un id suelto o nulo) o es de otro cliente, la url y el texto salen vacíos, igual que antes con un
+ * campo vacío: la sección sigue y el contenido sigue siendo válido.
+ */
+export function aMedioDto(imagen: unknown, clientaId: number): Medio {
+  const medio = archivoDelCliente(imagen, clientaId) as MedioPoblado | undefined;
   return {
     url: medio?.url ?? "",
     textoAlternativo: medio?.textoAlternativo ?? "",
@@ -49,14 +65,14 @@ export function aMedioDto(imagen: unknown): Medio {
   };
 }
 
-/** Una foto opcional: nula si no hay archivo (un campo vacío, o un archivo que ya no existe). */
-export function aMedioOpcional(imagen: unknown): Medio | null {
-  return comoObjeto(imagen) === undefined ? null : aMedioDto(imagen);
+/** Una foto opcional: nula si no hay archivo (un campo vacío, un archivo que ya no existe o uno de otro cliente). */
+export function aMedioOpcional(imagen: unknown, clientaId: number): Medio | null {
+  return archivoDelCliente(imagen, clientaId) === undefined ? null : aMedioDto(imagen, clientaId);
 }
 
-/** Convierte un campo `upload` de videos a `{ url }`. Sin poblar, la url sale vacía, como `aMedioDto`. */
-export function aVideoDto(video: unknown): { url: string } {
-  const poblado = comoObjeto(video) as VideoPoblado | undefined;
+/** Convierte un campo `upload` de videos a `{ url }`. Sin poblar o de otro cliente, la url sale vacía, como `aMedioDto`. */
+export function aVideoDto(video: unknown, clientaId: number): { url: string } {
+  const poblado = archivoDelCliente(video, clientaId) as VideoPoblado | undefined;
   return { url: poblado?.url ?? "" };
 }
 

@@ -13,6 +13,8 @@ import {
   crearClienta,
   crearSitio,
   obtenerPayloadDeTest,
+  subirMedio,
+  subirVideo,
 } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
@@ -182,6 +184,22 @@ describe("endpoint del contenido de un sitio", () => {
     }
   });
 
+  it("un slug con caracteres de control responde 404, no 500", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      for (const slug of ["%00", "sabrina%00", "a%0Ab", "%1F", "%7F", "x".repeat(5000)]) {
+        const respuesta = await desde(slug);
+
+        expect(respuesta.status, slug.slice(0, 20)).toBe(404);
+        expect(await respuesta.json(), slug.slice(0, 20)).toEqual({ error: "Sitio no encontrado" });
+      }
+      // No es un error del servidor: no queda nada en el registro.
+      expect(registro).not.toHaveBeenCalled();
+    } finally {
+      registro.mockRestore();
+    }
+  });
+
   it("sirve lo publicado aunque haya un borrador más nuevo", async () => {
     const { clienta, sitio } = await sitioPublicadoCon(() => undefined);
     await payload.update({
@@ -200,6 +218,74 @@ describe("endpoint del contenido de un sitio", () => {
     const contenido = await contenidoDe(clienta.slug);
 
     expect(contenido.ajustes.nombre).toBe(sitio.nombre);
+  });
+
+  describe("un archivo que cambió de dueño después de publicar", () => {
+    /** Un sitio publicado con una portada, un reel con su video y una foto al compartir, todo del cliente. */
+    async function sitioConArchivos() {
+      const duenia = await crearClienta();
+      const foto = await subirMedio(duenia, "Portada del reel");
+      const compartir = await subirMedio(duenia, "Para compartir");
+      const video = await subirVideo(duenia, "Un reel");
+      const datos = await contenidoMinimoDeSitio(duenia);
+      datos["seo"] = { ...(datos["seo"] as object), imagen: compartir.id };
+      datos["secciones"] = [
+        ...seccionesDe(datos),
+        {
+          blockType: "sabrinaReels",
+          variante: "pasarela",
+          visible: true,
+          titulo: "Reels",
+          copete: "",
+          reels: [{ titulo: "Un reel", video: video.id, imagen: foto.id }],
+        },
+      ];
+      await crearSitio(duenia, { datos });
+      return { duenia, foto, compartir, video };
+    }
+
+    async function pasarA(coleccion: "medios" | "videos", id: number, duenio: number) {
+      const payload = await obtenerPayloadDeTest();
+      await payload.update({ collection: coleccion, id, data: { clienta: duenio }, depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    }
+
+    it("no se sirve: la foto sale sin url, el video sin url y la foto al compartir nula, y la respuesta sigue siendo válida", async () => {
+      const { duenia, foto, compartir, video } = await sitioConArchivos();
+      const antes = await contenidoDe(duenia.slug);
+      // Precondición: antes de cambiar de dueño los tres se sirven.
+      expect(antes.ajustes.seo.imagen?.url).toContain("/medios/file/");
+      const reelsAntes = antes.secciones.find((s) => s.tipo === "sabrinaReels");
+      expect(reelsAntes).toMatchObject({ reels: [{ video: { url: expect.stringContaining("/videos/file/") }, imagen: { url: expect.stringContaining("/medios/file/") } }] });
+
+      const otra = await crearClienta();
+      for (const [coleccion, id] of [["medios", foto.id], ["medios", compartir.id], ["videos", video.id]] as const) await pasarA(coleccion, id, otra.id);
+
+      const despues = await contenidoDe(duenia.slug);
+
+      expect(despues.ajustes.seo.imagen).toBeNull();
+      expect(despues.secciones.find((s) => s.tipo === "sabrinaReels")).toMatchObject({
+        reels: [{ video: { url: "" }, imagen: { url: "", textoAlternativo: "" } }],
+      });
+      // La portada, que no cambió de dueño, sigue sirviéndose: solo lo ajeno sale.
+      expect(despues.secciones.find((s) => s.tipo === "sabrinaHero")).toMatchObject({
+        escenas: [{ imagen: { url: expect.stringContaining("/medios/file/") } }],
+      });
+      expect(JSON.stringify(despues).match(/\/(medios|videos)\/file\//g)).toHaveLength(1);
+    });
+
+    it("los archivos que siguen siendo del cliente se sirven igual", async () => {
+      const { duenia, foto, video } = await sitioConArchivos();
+      const otra = await crearClienta();
+      await pasarA("medios", foto.id, otra.id);
+
+      const contenido = await contenidoDe(duenia.slug);
+
+      expect(contenido.ajustes.seo.imagen?.url).toContain("/medios/file/");
+      expect(contenido.secciones.find((s) => s.tipo === "sabrinaReels")).toMatchObject({
+        reels: [{ video: { url: expect.stringContaining("/videos/file/") }, imagen: { url: "" } }],
+      });
+      void video;
+    });
   });
 
   describe("la bandera", () => {

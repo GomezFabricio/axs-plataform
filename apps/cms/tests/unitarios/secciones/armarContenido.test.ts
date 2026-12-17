@@ -13,11 +13,14 @@ import { documentoDeSabrinaPoblado } from "../../soporte/documentoDeSabrina";
  */
 
 const AHORA = new Date("2026-12-17T12:00:00Z");
+const ID_DE_LA_CLIENTA = 987654;
 const CONTEXTO = { ahora: AHORA, vistaPrevia: false };
+const CONTEXTO_DE_ARMADO = { ...CONTEXTO, clientaId: ID_DE_LA_CLIENTA };
+const OTRA_CLIENTA = 123456;
 
 function clienta(datos: Partial<Clienta> = {}): Clienta {
   return {
-    id: 987654,
+    id: ID_DE_LA_CLIENTA,
     nombre: "Privado",
     slug: "sabrina",
     dominio: "sabrinabaez.com.ar",
@@ -192,7 +195,7 @@ describe("armarContenidoDeSitio", () => {
 
   it("la foto al compartir llega con su archivo, y un tema de ajustes con la bandera vencida no la muestra", () => {
     const doc = sitio((d) => {
-      (d["seo"] as Record<string, unknown>)["imagen"] = { id: 5, url: "/api/medios/file/c.png", textoAlternativo: "Portada" };
+      (d["seo"] as Record<string, unknown>)["imagen"] = { id: 5, url: "/api/medios/file/c.png", textoAlternativo: "Portada", clienta: ID_DE_LA_CLIENTA };
       d["bandera"] = { texto: "Se terminó", venceEl: "2026-12-16T12:00:00.000Z" };
     });
 
@@ -207,11 +210,73 @@ function indice(doc: { secciones: Array<Record<string, unknown>> }, tipo: string
   return doc.secciones.findIndex((s) => s["blockType"] === tipo);
 }
 
+describe("los archivos de otro cliente", () => {
+  /** Cambia de dueño a todo archivo poblado del documento que cumpla `esDe`. */
+  function conArchivosDe(duenio: unknown, esDe: (archivo: Record<string, unknown>) => boolean): Sitio {
+    const mover = (valor: unknown): void => {
+      if (Array.isArray(valor)) valor.forEach(mover);
+      else if (typeof valor === "object" && valor !== null) {
+        const objeto = valor as Record<string, unknown>;
+        if (typeof objeto["url"] === "string" && "filename" in objeto && esDe(objeto)) objeto["clienta"] = duenio;
+        Object.values(objeto).forEach(mover);
+      }
+    };
+    return sitio((d) => mover(d));
+  }
+
+  it("una foto cuyo dueño no es el cliente del sitio sale como un archivo ausente, y el contenido sigue siendo válido", () => {
+    const doc = sitio((d) => {
+      const portada = unaSeccion(d, "sabrinaHero");
+      (portada["escenas"] as Array<{ imagen: Record<string, unknown> }>)[0]!.imagen["clienta"] = OTRA_CLIENTA;
+    });
+
+    const portada = armar(doc).secciones.find((s) => s.tipo === "sabrinaHero");
+
+    expect(portada).toMatchObject({ escenas: [{ imagen: { url: "", textoAlternativo: "" } }, { imagen: { url: "/assets/hero-2.png" } }, { imagen: { url: "/assets/hero-3.png" } }] });
+    expect(ContenidoDeSitioSchema.safeParse(armar(doc)).success).toBe(true);
+  });
+
+  it("un video de otro cliente sale con la url vacía, y la foto al compartir ajena es nula", () => {
+    const doc = sitio((d) => {
+      const reels = unaSeccion(d, "sabrinaReels")["reels"] as Array<Record<string, Record<string, unknown>>>;
+      reels[0]!["video"]!["clienta"] = OTRA_CLIENTA;
+      d["seo"] = { ...(d["seo"] as object), imagen: { id: 5, url: "/api/medios/file/c.png", textoAlternativo: "Portada", filename: "c.png", clienta: OTRA_CLIENTA } };
+    });
+
+    const contenido = armar(doc);
+
+    expect(contenido.secciones.find((s) => s.tipo === "sabrinaReels")).toMatchObject({
+      reels: [{ video: { url: "" } }, { video: { url: "/assets/reel-2.mp4" } }, ...Array(3).fill(expect.anything())],
+    });
+    expect(contenido.ajustes.seo.imagen).toBeNull();
+  });
+
+  it("si todos los archivos son de otro cliente no sale ninguna url, y sigue siendo un contenido válido", () => {
+    const contenido = armar(conArchivosDe(OTRA_CLIENTA, () => true));
+
+    expect(JSON.stringify(contenido)).not.toContain("/assets/");
+    expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(true);
+  });
+
+  it("el dueño puede venir como el id o como el cliente poblado; sin dueño, el archivo no es de nadie", () => {
+    expect(armar(conArchivosDe({ id: ID_DE_LA_CLIENTA, slug: "sabrina" }, () => true))).toEqual(contenidoDeSabrina);
+    expect(JSON.stringify(armar(conArchivosDe({ id: OTRA_CLIENTA }, () => true)))).not.toContain("/assets/");
+    expect(JSON.stringify(armar(conArchivosDe(undefined, () => true)))).not.toContain("/assets/");
+    expect(JSON.stringify(armar(conArchivosDe(null, () => true)))).not.toContain("/assets/");
+  });
+});
+
 describe("urlDelSitioDe", () => {
   it("es https://<dominio>, o el dominio si ya trae https://", () => {
     expect(urlDelSitioDe("sabrinabaez.com.ar")).toBe("https://sabrinabaez.com.ar");
     expect(urlDelSitioDe("https://sabrinabaez.com.ar")).toBe("https://sabrinabaez.com.ar");
     expect(urlDelSitioDe("  sabrinabaez.com.ar ")).toBe("https://sabrinabaez.com.ar");
+  });
+
+  it("el protocolo escrito en mayúsculas se acepta igual que en minúsculas", () => {
+    expect(urlDelSitioDe("HTTPS://sabrinabaez.com.ar")).toBe("https://sabrinabaez.com.ar");
+    expect(urlDelSitioDe("Https://Marca.com.ar/inicio")).toBe("https://Marca.com.ar/inicio");
+    expect(urlDelSitioDe("HTTP://sabrinabaez.com.ar")).toBeNull();
   });
 
   it("sin dominio es nula", () => {
@@ -241,9 +306,9 @@ describe("urlDelSitioDe", () => {
 
 describe("los ayudantes de forma", () => {
   it("una foto sin poblar sale con url y texto vacíos, y sin medidas si no las tiene", () => {
-    expect(aMedioDto(7)).toEqual({ url: "", textoAlternativo: "" });
-    expect(aMedioDto({ url: "/a.png", textoAlternativo: "A", width: 0, height: null })).toEqual({ url: "/a.png", textoAlternativo: "A" });
-    expect(aMedioDto({ url: "/a.png", textoAlternativo: "A", width: 800, height: 600 })).toEqual({
+    expect(aMedioDto(7, ID_DE_LA_CLIENTA)).toEqual({ url: "", textoAlternativo: "" });
+    expect(aMedioDto({ url: "/a.png", textoAlternativo: "A", width: 0, height: null, clienta: ID_DE_LA_CLIENTA }, ID_DE_LA_CLIENTA)).toEqual({ url: "/a.png", textoAlternativo: "A" });
+    expect(aMedioDto({ url: "/a.png", textoAlternativo: "A", width: 800, height: 600, clienta: ID_DE_LA_CLIENTA }, ID_DE_LA_CLIENTA)).toEqual({
       url: "/a.png",
       textoAlternativo: "A",
       ancho: 800,
@@ -252,13 +317,13 @@ describe("los ayudantes de forma", () => {
   });
 
   it("una foto opcional sin archivo es nula", () => {
-    for (const vacio of [null, undefined, 7]) expect(aMedioOpcional(vacio), String(vacio)).toBeNull();
-    expect(aMedioOpcional({ url: "/a.png", textoAlternativo: "A" })).toEqual({ url: "/a.png", textoAlternativo: "A" });
+    for (const vacio of [null, undefined, 7]) expect(aMedioOpcional(vacio, ID_DE_LA_CLIENTA), String(vacio)).toBeNull();
+    expect(aMedioOpcional({ url: "/a.png", textoAlternativo: "A", clienta: ID_DE_LA_CLIENTA }, ID_DE_LA_CLIENTA)).toEqual({ url: "/a.png", textoAlternativo: "A" });
   });
 
   it("un video solo lleva su url", () => {
-    expect(aVideoDto({ url: "/v.mp4", filename: "v.mp4", clienta: 1 })).toEqual({ url: "/v.mp4" });
-    expect(aVideoDto(null)).toEqual({ url: "" });
+    expect(aVideoDto({ url: "/v.mp4", filename: "v.mp4", clienta: ID_DE_LA_CLIENTA }, ID_DE_LA_CLIENTA)).toEqual({ url: "/v.mp4" });
+    expect(aVideoDto(null, ID_DE_LA_CLIENTA)).toEqual({ url: "" });
   });
 
   it("una acción incompleta es nula", () => {

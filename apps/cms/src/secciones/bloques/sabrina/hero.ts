@@ -28,7 +28,7 @@ export const BLOQUE_SABRINA_HERO: Block = bloqueDe("sabrinaHero", [
 ]);
 
 /** La portada guardada, en la forma del contrato. */
-export function aContratoSabrinaHero(bloque: SabrinaHero, _contexto: ContextoDeArmado): SeccionDeSabrinaHero {
+export function aContratoSabrinaHero(bloque: SabrinaHero, contexto: ContextoDeArmado): SeccionDeSabrinaHero {
   return {
     id: bloque.id ?? bloque.blockType,
     tipo: "sabrinaHero",
@@ -39,7 +39,7 @@ export function aContratoSabrinaHero(bloque: SabrinaHero, _contexto: ContextoDeA
       etiqueta: escena.etiqueta,
       titulo: escena.titulo,
       copete: escena.copete,
-      imagen: aMedioDto(escena.imagen),
+      imagen: aMedioDto(escena.imagen, contexto.clientaId),
     })),
   };
 }

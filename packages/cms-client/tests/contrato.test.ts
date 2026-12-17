@@ -50,6 +50,17 @@ describe("contrato de sitios", () => {
     expect(AjustesSchema.safeParse(sinUrl).success).toBe(false);
   });
 
+  it("la URL del sitio es una dirección https:// que new URL puede leer, o nula", () => {
+    for (const url of ["http://sabrinabaez.com.ar", "javascript:alert(1)", "sabrinabaez.com.ar", "https://", "https://mi sitio.com", ""]) {
+      const contenido = copia();
+      contenido.ajustes.urlDelSitio = url;
+      expect(() => ContenidoDeSitioSchema.parse(contenido), url).toThrow();
+    }
+    const contenido = copia();
+    contenido.ajustes.urlDelSitio = "https://otra-marca.com.ar/inicio";
+    expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(true);
+  });
+
   it("las preguntas aceptan la variante abierta, con el mismo contenido que la plegada", () => {
     expect(VARIANTES.faq).toContain("abierta");
     const contenido = copia();

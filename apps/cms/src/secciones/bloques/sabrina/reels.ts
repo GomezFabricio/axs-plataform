@@ -48,7 +48,7 @@ export const BLOQUE_SABRINA_REELS: Block = bloqueDe("sabrinaReels", [
  * Los reels guardados, en la forma del contrato. Un título, un copete o una descripción sin cargar salen
  * como texto vacío, y la acción de un reel es un enlace o `null`.
  */
-export function aContratoSabrinaReels(bloque: SabrinaReels, _contexto: ContextoDeArmado): SeccionDeSabrinaReels {
+export function aContratoSabrinaReels(bloque: SabrinaReels, contexto: ContextoDeArmado): SeccionDeSabrinaReels {
   return {
     id: bloque.id ?? bloque.blockType,
     tipo: "sabrinaReels",
@@ -60,8 +60,8 @@ export function aContratoSabrinaReels(bloque: SabrinaReels, _contexto: ContextoD
       return {
         titulo: reel.titulo,
         descripcion: reel.descripcion ?? "",
-        video: aVideoDto(reel.video),
-        imagen: aMedioDto(reel.imagen),
+        video: aVideoDto(reel.video, contexto.clientaId),
+        imagen: aMedioDto(reel.imagen, contexto.clientaId),
         accion: accion?.tipo === "enlace" ? accion : null,
       };
     }),

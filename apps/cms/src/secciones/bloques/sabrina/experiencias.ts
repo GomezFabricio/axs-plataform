@@ -36,7 +36,7 @@ export const BLOQUE_SABRINA_EXPERIENCIAS: Block = bloqueDe(
 /** Las experiencias guardadas, en la forma del contrato. */
 export function aContratoSabrinaExperiencias(
   bloque: SabrinaExperiencias,
-  _contexto: ContextoDeArmado,
+  contexto: ContextoDeArmado,
 ): SeccionDeSabrinaExperiencias {
   return {
     id: bloque.id ?? bloque.blockType,
@@ -47,7 +47,7 @@ export function aContratoSabrinaExperiencias(
     experiencias: (bloque.experiencias ?? []).map((experiencia) => ({
       titulo: experiencia.titulo,
       descripcion: experiencia.descripcion,
-      imagen: aMedioDto(experiencia.imagen),
+      imagen: aMedioDto(experiencia.imagen, contexto.clientaId),
     })),
     tituloTambienOrganizo: bloque.tituloTambienOrganizo,
     tambienOrganizo: (bloque.tambienOrganizo ?? []).map((actividad) => ({ icono: actividad.icono, texto: actividad.texto })),

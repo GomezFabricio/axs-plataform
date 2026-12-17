@@ -19,7 +19,7 @@ export const BLOQUE_SABRINA_PACK: Block = bloqueDe("sabrinaPack", [
 ]);
 
 /** El pack guardado, en la forma del contrato. Sin botón, `null`. */
-export function aContratoSabrinaPack(bloque: SabrinaPack, _contexto: ContextoDeArmado): SeccionDeSabrinaPack {
+export function aContratoSabrinaPack(bloque: SabrinaPack, contexto: ContextoDeArmado): SeccionDeSabrinaPack {
   return {
     id: bloque.id ?? bloque.blockType,
     tipo: "sabrinaPack",
@@ -29,7 +29,7 @@ export function aContratoSabrinaPack(bloque: SabrinaPack, _contexto: ContextoDeA
     descripcion: bloque.descripcion,
     incluye: aListaDeTextos(bloque.incluye),
     cita: bloque.cita,
-    imagen: aMedioDto(bloque.imagen),
+    imagen: aMedioDto(bloque.imagen, contexto.clientaId),
     boton: aBotonOpcional(bloque.boton),
   };
 }

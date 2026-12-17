@@ -13,6 +13,7 @@ import {
   ClavePaletaSchema,
   EnlaceSchema,
   IconoSchema,
+  UrlHttpsSchema,
 } from "./catalogo/esquemas";
 import { VARIANTES } from "./catalogo/claves";
 import {
@@ -121,8 +122,11 @@ export const AjustesSchema = z.object({
   nombre: z.string(),
   paleta: ClavePaletaSchema,
   estiloDeAnimacion: ClaveEstiloSchema,
-  /** `https://<dominio>` de la clienta, o nulo si todavía no tiene dominio (DP15). */
-  urlDelSitio: z.string().nullable(),
+  /**
+   * `https://<dominio>` de la clienta, o nulo si todavía no tiene dominio (DP15). Solo una dirección `https://`
+   * que el navegador pueda leer: el sitio la pasa a `new URL(...)` (la base de los metadatos).
+   */
+  urlDelSitio: UrlHttpsSchema.nullable(),
   datosDeContacto: z.object({
     whatsapp: z.string(),
     ubicacion: z.string(),

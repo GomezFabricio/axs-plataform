@@ -25,7 +25,8 @@ export function direccionPublicaDelSitio(dominio: string | null): string | null 
  * texto libre del panel de Axs, así que se juzga acá con la misma regla de los enlaces (`UrlHttpsSchema`).
  */
 export function urlDelSitioDe(dominio: string | null): string | null {
-  const direccion = direccionPublicaDelSitio(dominio);
+  // El protocolo no distingue mayúsculas (`HTTPS://marca.com` es válida), pero `UrlHttpsSchema` sí: se escribe en minúsculas.
+  const direccion = direccionPublicaDelSitio(dominio)?.replace(/^https?:\/\//i, (protocolo) => protocolo.toLowerCase()) ?? null;
   return direccion !== null && UrlHttpsSchema.safeParse(direccion).success ? direccion : null;
 }
 
@@ -50,7 +51,7 @@ function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado
       titulo: seo.titulo,
       descripcion: seo.descripcion,
       descripcionAlCompartir: seo.descripcionAlCompartir || null,
-      imagen: aMedioOpcional(seo.imagen),
+      imagen: aMedioOpcional(seo.imagen, contexto.clientaId),
     },
     bandera: banderaVigente(sitio.bandera, contexto.ahora),
     cabecera: { boton: aBotonObligatorio(cabecera.boton) },
@@ -72,10 +73,20 @@ function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado
  * pack), así que no pueden entrar al contrato. Solo `visible: true` se muestra, como en las reglas de
  * publicación: lo que no se eligió, no se muestra.
  *
+ * Un archivo que no es del cliente del sitio (su dueño cambió después de publicar) no se sirve: sale como un
+ * archivo ausente.
+ *
  * Esta función no valida: arma. Quien la usa pasa el resultado por `ContenidoDeSitioSchema`, que es el
  * juez de la forma (y lo que el contrato no nombra no sale, porque se arma campo por campo).
  */
-export function armarContenidoDeSitio(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado): ContenidoDeSitio {
+export function armarContenidoDeSitio(
+  sitio: Sitio,
+  clienta: Clienta,
+  entrada: Omit<ContextoDeArmado, "clientaId">,
+): ContenidoDeSitio {
+  // El cliente del sitio es el que se pasa, no uno que traiga el documento: a quien le pertenece cada archivo se
+  // compara con él.
+  const contexto: ContextoDeArmado = { ...entrada, clientaId: clienta.id };
   const visibles = (sitio.secciones ?? []).filter(
     // Un tipo que el catálogo no conoce no tiene mapeador y no se puede dibujar.
     (bloque) => bloque.visible === true && Object.hasOwn(MAPEADORES, bloque.blockType),
