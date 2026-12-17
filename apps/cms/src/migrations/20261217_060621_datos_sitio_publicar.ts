@@ -14,7 +14,7 @@ import { sql } from '@payloadcms/db-postgres'
  * `sitio.editar` no recibe nada.
  *
  * `down()` borra todas las filas `sitio.publicar`, también las que alguien haya marcado a mano después: sin el
- * permiso en el tipo, no pueden quedar. No renumera: el orden de `perfiles_permisos` solo importa para leerlas.
+ * permiso en el tipo, no pueden quedar. `down()` no renumera lo que queda (`up()` sí renumera, arriba): el orden de `perfiles_permisos` solo importa para leerlas.
  *
  * Creada con `payload migrate:create datos_sitio_publicar` (migración en blanco), con el cuerpo escrito a mano.
  * El CLI generó la importación de tipos como valor y parámetros sin uso: se pasó a `import type` y se quitaron,

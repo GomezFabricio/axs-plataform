@@ -160,6 +160,26 @@ describe("veredictoDeRuido", () => {
     expect(resultado.ramas[0]?.motivo).toBe("otro tamaño");
   });
 
+  it("una máscara deja afuera la zona: ni el ruido ni la rama cuentan lo que cae adentro", () => {
+    const mascara = [{ x: 0, y: 0, ancho: 1, alto: 2, porque: "la columna de la izquierda cambia sola" }];
+    const rama = captura(15, 10, 20, 20);
+
+    expect(veredictoDeRuido([base1, base2], [rama]).pasa).toBe(false);
+    const conMascara = veredictoDeRuido([base1, base2], [rama], mascara);
+
+    expect(conMascara.ruido).toEqual({ pixeles: 0, deltaMaximo: 0 });
+    expect(conMascara.ramas[0]).toMatchObject({ identicaA: 0, pixelesFueraDelRuido: 0 });
+    expect(conMascara.pasa).toBe(true);
+  });
+
+  it("una máscara sin su porqué se rechaza", () => {
+    expect(() => veredictoDeRuido([base1, base2], [base1], [{ x: 0, y: 0, ancho: 1, alto: 1, porque: " " }])).toThrow(/porque/);
+  });
+
+  it("falla si las capturas del punto de partida no tienen el mismo tamaño entre sí: no hay con qué medir el ruido", () => {
+    expect(() => veredictoDeRuido([base1, png([[p(10), p(10)]])], [base1])).toThrow(/mismo tamaño/);
+  });
+
   it("pide al menos dos capturas del punto de partida y una de la rama", () => {
     expect(() => veredictoDeRuido([base1], [base1])).toThrow(/al menos 2/);
     expect(() => veredictoDeRuido([base1, base2], [])).toThrow(/al menos 1/);
