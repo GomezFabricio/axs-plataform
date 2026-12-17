@@ -2440,6 +2440,17 @@ body {
   margin: 0;
 }
 
+/* Para quien edita sin poder publicar: debajo del estado, en el apagado de las ayudas. */
+.axs-estado-del-sitio__espera {
+  margin: 0.25em 0 0;
+  max-width: 34em;
+  color: var(--apagado);
+  font-size: 0.923em;
+  line-height: 1.35;
+  white-space: normal;
+  text-wrap: pretty;
+}
+
 /* «Volver a lo publicado», separado del estado por espacio y no por una raya larga. */
 .axs-estado-del-sitio__volver {
   margin-inline-start: 0.75em;

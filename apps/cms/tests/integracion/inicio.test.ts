@@ -207,7 +207,8 @@ describe("resumenDeLaClienta", () => {
       ["Ordenar las secciones", `${editor}?parte=secciones`],
       ["Actualizar WhatsApp y enlaces", `${editor}?parte=contacto`],
       ["Cambiar los colores", `${editor}?parte=colores`],
-      ["Subir fotos", "/admin/fotos-y-videos"],
+      // La Titular sube fotos y videos.
+      ["Subir fotos o videos", "/admin/fotos-y-videos"],
     ]);
   });
 
@@ -220,11 +221,11 @@ describe("resumenDeLaClienta", () => {
     expect(resumen?.atajos.map((atajo) => atajo.etiqueta)).toEqual(["Subir fotos"]);
   });
 
-  it("subir se ofrece también con solo videos.subir, y sin ninguno de los dos no", async () => {
+  it("subir se ofrece también con solo videos.subir (y lo dice), y sin ninguno de los dos no", async () => {
     const conVideos = await personaDeSabrinaCon("videos.ver", "videos.subir");
     const sinSubir = await personaDeSabrinaCon("fotos.ver", "videos.ver");
 
-    expect((await resumenDeLaClienta(await peticionDe(conVideos)))?.atajos.map((atajo) => atajo.etiqueta)).toEqual(["Subir fotos"]);
+    expect((await resumenDeLaClienta(await peticionDe(conVideos)))?.atajos.map((atajo) => atajo.etiqueta)).toEqual(["Subir videos"]);
     expect((await resumenDeLaClienta(await peticionDe(sinSubir)))?.atajos).toEqual([]);
   });
 
@@ -262,7 +263,7 @@ describe("resumenDeLaClienta", () => {
     expect(resumen).toEqual({
       clienta: { id: otra.id, nombre: "Otra clienta", activa: true, dominio: null },
       sitio: null,
-      atajos: [expect.objectContaining({ etiqueta: "Subir fotos", ruta: "/admin/fotos-y-videos" })],
+      atajos: [expect.objectContaining({ etiqueta: "Subir fotos o videos", ruta: "/admin/fotos-y-videos" })],
     });
   });
 
@@ -407,7 +408,7 @@ describe("ResumenDeLaClienta", () => {
 
     expect(tituloDe(arbol)).toBe(`Hola, ${sabrina.nombre}`);
     expect(textos).toEqual(
-      expect.arrayContaining(["Tu sitio está funcionando", "Editar mi sitio", "Ver sitio", "¿Qué querés hacer?", "Subir fotos"]),
+      expect.arrayContaining(["Tu sitio está funcionando", "Editar mi sitio", "Ver sitio", "¿Qué querés hacer?", "Subir fotos o videos"]),
     );
     expect(textos.some((texto) => texto.startsWith("Última edición: "))).toBe(true);
     expect(hayEnlace(arbol, `/admin/collections/sitios/${(await sitioDeSabrina()).id}`)).toBe(true);

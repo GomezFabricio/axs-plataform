@@ -4,7 +4,8 @@ import { Button, ConfirmationModal, toast, useConfig, useDocumentInfo, useForm, 
 import { requests } from "@payloadcms/ui/shared";
 import { formatAdminURL } from "payload/shared";
 import React, { useCallback } from "react";
-import { estadoDelSitio, ofreceVolverALoPublicado } from "../editorDelSitio";
+import { avisaQueEsperaPublicar, estadoDelSitio, ofreceVolverALoPublicado } from "../editorDelSitio";
+import { TEXTOS_DEL_PANEL } from "../textos";
 
 /**
  * El estado del sitio en la barra de guardar (`admin.components.edit.Status` de `sitios`), en lugar del `Status` de
@@ -12,6 +13,8 @@ import { estadoDelSitio, ofreceVolverALoPublicado } from "../editorDelSitio";
  * - «Volver a lo publicado» se ofrece solo a quien puede publicar (`ofreceVolverALoPublicado`): es guardar lo publicado
  *   como publicado, y sin `sitio.publicar` respondía 403.
  * - Entre el estado y esa acción no va la raya larga de Payload (las reglas anti-IA no la admiten en nada visible).
+ * - A quien edita sin poder publicar le dice, mientras hay cambios sin publicar, que quedan guardados y los publica
+ *   quien tiene permiso (`avisaQueEsperaPublicar`): sin botón de publicar, «Modificado» se leía como «no funcionó».
  * La acción es la misma de Payload: lee lo publicado y lo guarda de nuevo, y deja el formulario con eso.
  */
 export function EstadoDelSitio(): React.ReactElement | null {
@@ -35,7 +38,9 @@ export function EstadoDelSitio(): React.ReactElement | null {
   const modal = `confirmar-volver-${String(id)}`;
 
   const estado = estadoDelSitio({ hayPublicado: hasPublishedDoc, versionesSinPublicar: unpublishedVersionCount, enLaPapelera: Boolean(isTrashed) });
-  const ofrecer = !isTrashed && ofreceVolverALoPublicado(estado, { puedeEditar: Boolean(docPermissions?.update), puedePublicar: Boolean(hasPublishPermission) });
+  const permisos = { puedeEditar: Boolean(docPermissions?.update), puedePublicar: Boolean(hasPublishPermission) };
+  const ofrecer = !isTrashed && ofreceVolverALoPublicado(estado, permisos);
+  const esperaPublicar = !isTrashed && avisaQueEsperaPublicar(estado, permisos);
 
   const volver = useCallback(async () => {
     const url = formatAdminURL({ apiRoute: config.routes.api, path: `/${String(collectionSlug)}/${String(id)}?locale=${locale}&fallback-locale=null&depth=0` });
@@ -74,6 +79,7 @@ export function EstadoDelSitio(): React.ReactElement | null {
           </>
         ) : null}
       </div>
+      {esperaPublicar ? <p className="axs-estado-del-sitio__espera">{TEXTOS_DEL_PANEL.axs.editor.esperaPublicar}</p> : null}
     </div>
   );
 }

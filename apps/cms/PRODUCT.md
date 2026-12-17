@@ -57,3 +57,8 @@ WCAG 2.2 AA. Text at 4.5:1 or more on every surface (the gray scale of `panel.cs
 visible with the panel ring, targets of 44 px on touch, choices that read without color (names on palettes and icons,
 «(oculta)» on hidden sections), native radios and buttons, `prefers-reduced-motion` honored. Works at 390 px wide:
 many clients edit from the phone.
+
+**Known exception (WCAG 4.1.2 Name, Role, Value).** The tabs of the site editor are Payload 3.93.0's `tabs` field:
+plain buttons without `role="tab"`, `role="tablist"` or `aria-selected`, so a screen reader does not hear which part is
+open (sighted people see it by color, weight and a 3 px line). Fixing it means replacing Payload's tabs component; it
+is recorded in `docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/decisiones.md` (D98) until then.

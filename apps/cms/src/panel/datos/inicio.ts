@@ -103,14 +103,14 @@ export interface ResumenDeLaClienta {
 
 /**
  * Los atajos del resumen: los del sitio (cada uno a su parte del editor) si la persona puede editarlo (`sitio.editar`)
- * y lo ve, y «Subir fotos» si puede subir (`fotos.subir` o `videos.subir`), como el buscador. Un atajo que lleva a algo
+ * y lo ve, y el de subir (que dice si son fotos, videos o los dos) si puede subir, como el buscador. Un atajo que lleva a algo
  * que la persona no puede usar no se ofrece.
  */
 function atajosDelResumen(req: PayloadRequest, persona: Persona, sitio: SitioDelResumen | null): Atajo[] {
   const biblioteca = formatAdminURL({ adminRoute: req.payload.config.routes.admin, path: RUTA_DE_FOTOS_Y_VIDEOS });
-  const puedeSubir = puede(persona, "fotos.subir") || puede(persona, "videos.subir");
-  if (sitio !== null && puede(persona, "sitio.editar")) return atajosDelSitio(sitio.ruta, biblioteca, puedeSubir);
-  return puedeSubir ? [atajoDeSubir(biblioteca)] : [];
+  const queSube = { fotos: puede(persona, "fotos.subir"), videos: puede(persona, "videos.subir") };
+  if (sitio !== null && puede(persona, "sitio.editar")) return atajosDelSitio(sitio.ruta, biblioteca, queSube);
+  return queSube.fotos || queSube.videos ? [atajoDeSubir(biblioteca, queSube)] : [];
 }
 
 /** La foto que usa el sitio, si quien mira puede ver las fotos (`fotos.ver`) y esa foto es de las que ve. */

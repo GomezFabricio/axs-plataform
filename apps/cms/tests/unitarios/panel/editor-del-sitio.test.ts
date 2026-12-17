@@ -8,6 +8,7 @@ import {
   ETIQUETAS_DE_LAS_PARTES,
   PARTES_DEL_EDITOR,
   atajosDelSitio,
+  avisaQueEsperaPublicar,
   estadoDelSitio,
   hayQueAvisarDelEspacio,
   iconoDeLaFila,
@@ -166,6 +167,15 @@ describe("los atajos", () => {
     ]);
   });
 
+  it("el atajo de subir dice qué se puede subir", () => {
+    const subir = (queSube: { fotos: boolean; videos: boolean }) => atajosDelSitio(EDITOR, BIBLIOTECA, queSube).at(-1)?.etiqueta;
+
+    expect(subir({ fotos: true, videos: true })).toBe("Subir fotos o videos");
+    expect(subir({ fotos: true, videos: false })).toBe("Subir fotos");
+    expect(subir({ fotos: false, videos: true })).toBe("Subir videos");
+    expect(atajosDelSitio(EDITOR, BIBLIOTECA, { fotos: false, videos: false })).toHaveLength(4);
+  });
+
   it("sin permiso de subir no hay «Subir fotos»", () => {
     const etiquetas = atajosDelSitio(EDITOR, BIBLIOTECA, false).map((atajo) => atajo.etiqueta);
 
@@ -219,6 +229,17 @@ describe("el estado del sitio en la barra de guardar", () => {
   it("y solo si hay cambios sin publicar sobre algo publicado", () => {
     expect(ofreceVolverALoPublicado("published", { puedeEditar: true, puedePublicar: true })).toBe(false);
     expect(ofreceVolverALoPublicado("draft", { puedeEditar: true, puedePublicar: true })).toBe(false);
+  });
+
+  it("a quien edita sin poder publicar le dice que sus cambios esperan a quien publica", () => {
+    expect(avisaQueEsperaPublicar("changed", { puedeEditar: true, puedePublicar: false })).toBe(true);
+    expect(avisaQueEsperaPublicar("draft", { puedeEditar: true, puedePublicar: false })).toBe(true);
+  });
+
+  it("no lo dice a quien puede publicar, a quien no edita, ni cuando no hay nada sin publicar", () => {
+    expect(avisaQueEsperaPublicar("changed", { puedeEditar: true, puedePublicar: true })).toBe(false);
+    expect(avisaQueEsperaPublicar("changed", { puedeEditar: false, puedePublicar: false })).toBe(false);
+    expect(avisaQueEsperaPublicar("published", { puedeEditar: true, puedePublicar: false })).toBe(false);
   });
 
   it("la barra usa el estado propio del sitio, no el de Payload", () => {

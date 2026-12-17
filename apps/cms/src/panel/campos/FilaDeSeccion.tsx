@@ -1,34 +1,13 @@
 "use client";
 
-import { useConfig, useRowLabel } from "@payloadcms/ui";
-import { formatAdminURL } from "payload/shared";
+import { useAuth, useConfig, useRowLabel } from "@payloadcms/ui";
 import React, { useEffect, useState } from "react";
 import { iconoDeLaFila, primeraFotoEn, textoDeLaFila } from "../editorDelSitio";
+import { pedidoDeFotos } from "./fotosDeLasFilas";
 import { VistaDeLaFila, type FotoDeLaFila } from "./VistaDeLaFila";
 
-/** Las fotos ya pedidas, por id: la lista pide una vez cada foto aunque se dibuje de nuevo. */
-const PEDIDAS = new Map<string, Promise<FotoDeLaFila | null>>();
-
-/**
- * Pide una foto de la biblioteca con la sesión de quien mira: quien no puede ver las fotos (`fotos.ver`) recibe un
- * 403 y la fila queda con el ícono. Solo se piden la dirección y el texto alternativo.
- */
-function pedirFoto(rutaDeLaApi: string, id: number): Promise<FotoDeLaFila | null> {
-  const clave = `${rutaDeLaApi}|${id}`;
-  let pedida = PEDIDAS.get(clave);
-  if (!pedida) {
-    const consulta = "depth=0&select[url]=true&select[filename]=true&select[textoAlternativo]=true";
-    pedida = fetch(formatAdminURL({ apiRoute: rutaDeLaApi, path: `/medios/${id}?${consulta}` }), { credentials: "same-origin" })
-      .then(async (respuesta) => {
-        if (!respuesta.ok) return null;
-        const foto = (await respuesta.json()) as { url?: unknown; textoAlternativo?: unknown };
-        return typeof foto.url === "string" && foto.url !== "" ? { url: foto.url, texto: typeof foto.textoAlternativo === "string" ? foto.textoAlternativo : "" } : null;
-      })
-      .catch(() => null);
-    PEDIDAS.set(clave, pedida);
-  }
-  return pedida;
-}
+/** Las fotos de las filas, pedidas una vez por persona (`fotosDeLasFilas.ts`). */
+const pedirFoto = pedidoDeFotos();
 
 /**
  * La etiqueta de cada fila de `secciones` (`admin.components.Label` de cada bloque, DP28). Lee la fila del formulario
@@ -37,6 +16,8 @@ function pedirFoto(rutaDeLaApi: string, id: number): Promise<FotoDeLaFila | null
 export function FilaDeSeccion(): React.ReactElement {
   const { data } = useRowLabel<Record<string, unknown>>();
   const { config } = useConfig();
+  const { user } = useAuth();
+  const persona = String(user?.id ?? "");
   const blockType = typeof data?.["blockType"] === "string" ? data["blockType"] : "";
   const visible = data?.["visible"] as boolean | null | undefined;
   const idDeLaFoto = primeraFotoEn(data);
@@ -47,13 +28,13 @@ export function FilaDeSeccion(): React.ReactElement {
   useEffect(() => {
     if (idDeLaFoto === null) return undefined;
     let vigente = true;
-    void pedirFoto(config.routes.api, idDeLaFoto).then((respuesta) => {
+    void pedirFoto(config.routes.api, persona, idDeLaFoto).then((respuesta) => {
       if (vigente) setPedida({ id: idDeLaFoto, foto: respuesta });
     });
     return () => {
       vigente = false;
     };
-  }, [config.routes.api, idDeLaFoto]);
+  }, [config.routes.api, persona, idDeLaFoto]);
 
   return <VistaDeLaFila foto={foto} icono={iconoDeLaFila(blockType)} oculta={visible === false} texto={textoDeLaFila({ blockType, visible })} />;
 }

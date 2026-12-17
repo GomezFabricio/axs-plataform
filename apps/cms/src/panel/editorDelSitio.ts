@@ -122,17 +122,29 @@ export interface Atajo {
   ruta: string;
 }
 
-/** El atajo para subir fotos: lleva a la biblioteca del espacio. */
-export function atajoDeSubir(rutaDeLaBiblioteca: string): Atajo {
-  return { ...TEXTOS.atajos.subir, icono: "upload-simple", ruta: rutaDeLaBiblioteca };
+/** Lo que una persona puede subir a la biblioteca (`fotos.subir`, `videos.subir`). */
+export interface QueSube {
+  fotos: boolean;
+  videos: boolean;
+}
+
+/**
+ * El atajo para subir: lleva a la biblioteca del espacio y dice qué se puede subir («Subir fotos», «Subir videos» o
+ * «Subir fotos o videos»). Sin decir qué, es de fotos.
+ */
+export function atajoDeSubir(rutaDeLaBiblioteca: string, queSube: QueSube = { fotos: true, videos: false }): Atajo {
+  const { subir, subirVideos, subirFotosYVideos } = TEXTOS.atajos;
+  const etiqueta = queSube.videos ? (queSube.fotos ? subirFotosYVideos : subirVideos) : subir.etiqueta;
+  return { etiqueta, descripcion: subir.descripcion, icono: "upload-simple", ruta: rutaDeLaBiblioteca };
 }
 
 /**
  * Los atajos al sitio: «Cambiar la portada», «Ordenar las secciones», «Actualizar WhatsApp y enlaces» y «Cambiar los
- * colores», cada uno a su parte del editor, y con `puedeSubir` (`fotos.subir` o `videos.subir`) «Subir fotos». Quien
+ * colores», cada uno a su parte del editor, y con `puedeSubir` (`fotos.subir` o `videos.subir`) el de subir, que dice qué
+ * se puede subir si se le pasa (`QueSube`; `true` es solo fotos). Quien
  * los ofrece decide antes si la persona puede editar el sitio (`sitio.editar`).
  */
-export function atajosDelSitio(rutaDelEditor: string, rutaDeLaBiblioteca: string, puedeSubir: boolean): Atajo[] {
+export function atajosDelSitio(rutaDelEditor: string, rutaDeLaBiblioteca: string, puedeSubir: boolean | QueSube): Atajo[] {
   const { atajos } = TEXTOS;
   const alSitio: Atajo[] = [
     { ...atajos.portada, icono: "image-square", ruta: rutaDeLaParte(rutaDelEditor, "secciones") },
@@ -140,7 +152,8 @@ export function atajosDelSitio(rutaDelEditor: string, rutaDeLaBiblioteca: string
     { ...atajos.contacto, icono: "whatsapp-logo", ruta: rutaDeLaParte(rutaDelEditor, "contacto") },
     { ...atajos.colores, icono: "palette", ruta: rutaDeLaParte(rutaDelEditor, "colores") },
   ];
-  return puedeSubir ? [...alSitio, atajoDeSubir(rutaDeLaBiblioteca)] : alSitio;
+  const queSube: QueSube = typeof puedeSubir === "boolean" ? { fotos: puedeSubir, videos: false } : puedeSubir;
+  return queSube.fotos || queSube.videos ? [...alSitio, atajoDeSubir(rutaDeLaBiblioteca, queSube)] : alSitio;
 }
 
 /** El estado del sitio en la barra de guardar, con las claves de traducción de Payload (`version:<estado>`). */
@@ -164,6 +177,14 @@ export function estadoDelSitio(documento: { hayPublicado: boolean; versionesSinP
  */
 export function ofreceVolverALoPublicado(estado: EstadoDelSitio, permisos: { puedeEditar: boolean; puedePublicar: boolean }): boolean {
   return estado === "changed" && permisos.puedeEditar && permisos.puedePublicar;
+}
+
+/**
+ * Si la barra de guardar le explica a quien edita sin poder publicar que sus cambios quedan guardados y los publica otra
+ * persona: sin eso, «Modificado» y solo «Guardar borrador» se leen como «no funcionó».
+ */
+export function avisaQueEsperaPublicar(estado: EstadoDelSitio, permisos: { puedeEditar: boolean; puedePublicar: boolean }): boolean {
+  return (estado === "changed" || estado === "draft") && permisos.puedeEditar && !permisos.puedePublicar;
 }
 
 /**

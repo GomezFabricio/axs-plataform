@@ -121,6 +121,14 @@ export const TEXTOS_DEL_PANEL = {
     selectCollectionToBrowse: "Elegí una colección para explorar",
     selectFile: "Elegí un archivo",
   },
+  /** El estado del sitio y su «volver a lo publicado» (`EstadoDelSitio`): en voseo y sin «documento». */
+  version: {
+    revertToPublished: "Volver a lo publicado",
+    confirmRevertToSaved: "¿Volver a lo publicado?",
+    aboutToRevertToPublished:
+      "Vas a dejar el sitio como está publicado: se pierden los cambios que guardaste sin publicar. ¿Seguís?",
+    reverting: "Volviendo...",
+  },
   validation: {
     emailAddress: "Escribí un correo electrónico válido.",
     enterNumber: "Escribí un número válido.",
@@ -236,6 +244,8 @@ export const TEXTOS_DEL_PANEL = {
       },
       /** Arriba del formulario: cómo se usa. */
       introduccion: "Elegí una parte, cambiá lo que quieras y guardá.",
+      /** En la barra de guardar, para quien edita sin poder publicar, mientras hay cambios sin publicar. */
+      esperaPublicar: "Tus cambios quedan guardados. Los publica quien tiene permiso para publicar.",
       /** Al lado del nombre de una sección que el público no ve. */
       oculta: "(oculta)",
       /**
@@ -255,6 +265,9 @@ export const TEXTOS_DEL_PANEL = {
         contacto: { etiqueta: "Actualizar WhatsApp y enlaces", descripcion: "El número para escribir y los enlaces a las redes" },
         colores: { etiqueta: "Cambiar los colores", descripcion: "Paletas pensadas para este diseño" },
         subir: { etiqueta: "Subir fotos", descripcion: "Quedan en la biblioteca para usarlas cuando quieras" },
+        /** La etiqueta de subir según lo que la persona puede subir; la descripción es la de arriba. */
+        subirVideos: "Subir videos",
+        subirFotosYVideos: "Subir fotos o videos",
       },
     },
     /** La biblioteca de fotos y videos del espacio de una clienta (`/fotos-y-videos`). */

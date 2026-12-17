@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
+import { conservarDuenoAlRestaurar } from "@/collections/Sitios";
 import { MENSAJE_DESPUBLICAR_SIN_PEDIRLO } from "@/secciones/publicacion";
 import { reglasDePublicacion } from "@/secciones/reglas/hooks";
 import {
@@ -43,6 +44,12 @@ import { sinElHook } from "../soporte/sinElHook";
  */
 
 let payload: Payload;
+
+/** El `_status` de la tabla principal del sitio, leído de la base: lo que ve el público. */
+async function estadoDeLaFilaPublicada(sitio: Pick<Sitio, "id">): Promise<unknown> {
+  const fila = await payload.db.findOne({ collection: "sitios", where: { id: { equals: sitio.id } } });
+  return (fila as { _status?: unknown } | null)?._status;
+}
 
 beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
@@ -228,6 +235,7 @@ describe("restaurar una versión", () => {
     expect(resultado.status).toBe(200);
     expect(efectos).toEqual([{ operacion: "restoreVersion", efecto: "ninguno" }]);
     expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
+    expect(await estadoDeLaFilaPublicada(sitio)).toBe("published");
     expect(await versionesDe(sitio)).toHaveLength(antes.length + 1);
     expect((await ultimaVersionDe(sitio)).nombre).toBe("Tercera, en borrador");
   });
@@ -242,6 +250,7 @@ describe("restaurar una versión", () => {
     expect(resultado.status).toBe(200);
     expect(efectos).toEqual([{ operacion: "restoreVersion", efecto: "ninguno" }]);
     expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
+    expect(await estadoDeLaFilaPublicada(sitio)).toBe("published");
     expect((await ultimaVersionDe(sitio)).nombre).toBe("Tercera, en borrador");
   });
 
@@ -254,6 +263,7 @@ describe("restaurar una versión", () => {
     expect(resultado.status).toBe(200);
     expect(efectos).toEqual([{ operacion: "restoreVersion", efecto: "ninguno" }]);
     expect((await publicadoDe(sitio))?.nombre).toBe("Segunda publicada");
+    expect(await estadoDeLaFilaPublicada(sitio)).toBe("published");
     expect(await versionesDe(sitio)).toHaveLength(antes.length + 1);
     expect((await ultimaVersionDe(sitio)).nombre).toBe(sitio.nombre);
   });
@@ -273,6 +283,17 @@ describe("restaurar una versión", () => {
     expect(ultima.clienta).toBe(clienta.id);
     expect(ultima.molde).toBe(sitio.molde);
     expect((await pedir("GET", `/api/sitios/${sitio.id}?draft=true&depth=0`, { como: titular })).status).toBe(200);
+  });
+
+  it("fuera de una restauración no completa nada: un guardado con el cliente vacío no se rellena con el guardado", async () => {
+    // `conservarDuenoAlRestaurar` actúa solo al restaurar. Se lo llama directo: en un guardado de verdad el acceso de
+    // campo y el obligatorio frenarían antes un cliente vacío, y no se vería qué hace el hook.
+    const { sitio } = await clienteConSitio();
+    const datos = { nombre: "Otro", clienta: null, molde: undefined };
+
+    const resultado = await conservarDuenoAlRestaurar({ data: { ...datos }, originalDoc: sitio, req: await peticionDeSistema(), operation: "update" } as never);
+
+    expect(resultado).toEqual(datos);
   });
 
   it("(f) por la API local, que no tiene `draft`: restaura con el estado de la versión, y una en borrador se rechaza también para el sistema", async () => {

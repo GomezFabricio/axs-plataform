@@ -22,7 +22,7 @@ import {
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { estadoDe, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
 import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde, conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../soporte/moldeSinTipo";
-import { pedir } from "../soporte/http";
+import { elegirEspacioDe, pedir } from "../soporte/http";
 
 /**
  * La vista al costado del editor (tarea 16b, DP26, Foco 6): `POST /api/sitios/<slug>/vista-previa` arma el contenido
@@ -577,6 +577,23 @@ describe("admin.livePreview de sitios", () => {
     const segunda = await direccionPara(titular, sitio as unknown as Record<string, unknown>);
 
     expect(primera).not.toBe(segunda);
+  });
+
+  it("el Dueño de Axs desde el espacio de otro cliente recibe una dirección cuyo token abre el contenido", async () => {
+    // Tarea 17c: en la verificación la vista al costado del Dueño de Axs dio 404. Con datos limpios, el camino completo:
+    // la dirección que arma `livePreview.url` en su petición y el `GET /contenido` con ese token.
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    const { clienta, sitio } = await clienteConSitio();
+    const otra = await crearClienta();
+    const dueno = await crearAdministradorAxs();
+    await elegirEspacioDe(dueno, { tipo: "clienta", clienta: otra.id });
+
+    const direccion = await direccionPara(dueno, sitio as unknown as Record<string, unknown>);
+    expect(direccion).toMatch(new RegExp(`^${BASE}/vista-previa/en-vivo\\?token=`));
+    const token = new URL(direccion!).searchParams.get("token")!;
+    const respuesta = await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { [CABECERA_DE_VISTA_PREVIA]: token } });
+
+    expect((await contenidoDe(respuesta)).ajustes.nombre).toBe("Nombre guardado");
   });
 
   it("es null sin sitio.ver sobre el cliente del documento", async () => {

@@ -169,6 +169,9 @@ describe("textos del panel", () => {
     ["axs.editor.atajos.subir.etiqueta", "Subir fotos"],
     ["axs.editor.atajos.portada.etiqueta", "Cambiar la portada"],
     ["axs.editor.introduccion", "Elegí una parte, cambiá lo que quieras y guardá."],
+    ["axs.editor.esperaPublicar", "Tus cambios quedan guardados. Los publica quien tiene permiso para publicar."],
+    ["version.revertToPublished", "Volver a lo publicado"],
+    ["version.confirmRevertToSaved", "¿Volver a lo publicado?"],
   ])("%s dice «%s», como la maqueta", (ruta, texto) => {
     expect(textoDe(TEXTOS_DEL_PANEL, ruta)).toBe(texto);
   });

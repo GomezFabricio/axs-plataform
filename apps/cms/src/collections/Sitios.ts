@@ -99,10 +99,6 @@ export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ d
 };
 
 /**
- * Las pestañas del editor (DP28): qué campos van en cada parte, en el orden de `PARTES_DEL_EDITOR`. `clienta`, `molde`
- * y `nombre` quedan arriba, fuera de las pestañas.
- */
-/**
  * Restaurar una versión no cambia de quién es el sitio cuando quien restaura no puede escribir `clienta` ni `molde`.
  * Su acceso de campo (solo Axs) los quita de lo que se restaura y Payload 3.93.0, al restaurar, no los vuelve a
  * completar con lo guardado (`fields/hooks/beforeValidate/promise.js:219-240`, por `req.context.isRestoringVersion`):
@@ -120,6 +116,10 @@ export const conservarDuenoAlRestaurar: CollectionBeforeChangeHook = ({ data, or
   return data;
 };
 
+/**
+ * Las pestañas del editor (DP28): qué campos van en cada parte, en el orden de `PARTES_DEL_EDITOR`. `clienta`, `molde`
+ * y `nombre` quedan arriba, fuera de las pestañas.
+ */
 const CAMPOS_DE_CADA_PARTE: Record<ParteDelEditor, readonly string[]> = {
   secciones: ["secciones"],
   contacto: ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
