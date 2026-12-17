@@ -14,7 +14,7 @@ import { documentoDeSabrina, indiceDe, type DocumentoDeSabrina } from "../../sop
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (2, 3, 4, 5, 6 y 10 de la sección 6 del
- * diseño, la validez de las acciones `seccion` y el botón del pack todavía no disponible) y el cálculo
+ * diseño y la validez de las acciones `seccion`) y el cálculo
  * del efecto de una operación sobre lo publicado. Son funciones puras: los hooks y Payload se prueban en
  * `reglas-de-publicacion.test.ts` y `efecto-de-publicar.test.ts`.
  */
@@ -488,9 +488,7 @@ describe("incumplimientosDePublicacion", () => {
     });
   });
 
-  describe("el botón del pack todavía no está disponible", () => {
-    const MENSAJE = "El botón del pack todavía no está disponible.";
-
+  describe("el botón del pack (DP7, quitada en la tarea 18)", () => {
     function conBoton(boton: unknown): DocumentoDeSabrina {
       const datos = documentoDeSabrina();
       const lugar = indiceDe(datos, "sabrinaPack");
@@ -498,32 +496,13 @@ describe("incumplimientosDePublicacion", () => {
       return datos;
     }
 
-    it("un pack con el texto del botón", () => {
-      const datos = conBoton({ texto: "Quiero el pack" });
-
-      expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${indiceDe(datos, "sabrinaPack")}.boton`, mensaje: MENSAJE }]);
-    });
-
-    it("un pack con la acción del botón y sin texto", () => {
-      const datos = conBoton({ accion: { tipo: "whatsapp" } });
-
-      expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.mensaje)).toEqual([MENSAJE]);
-    });
-
     it.each([
+      ["con su texto y su acción", { texto: "Quiero el pack", accion: { tipo: "whatsapp", mensaje: null } }],
+      ["con solo el texto", { texto: "Quiero el pack" }],
+      ["con solo la acción", { accion: { tipo: "whatsapp" } }],
       ["sin botón", undefined],
-      ["con el botón en null", null],
-      ["con el grupo vacío", {}],
-      ["con los campos vacíos como los devuelve Payload", { texto: "", accion: { tipo: null, mensaje: null, url: null, destino: null } }],
-    ])("un pack %s pasa", (_nombre, boton) => {
+    ])("un pack con botón se publica: %s", (_nombre, boton) => {
       expect(incumplimientos(conBoton(boton))).toEqual([]);
-    });
-
-    it("un pack oculto con botón no se juzga: no se publica", () => {
-      const datos = conBoton({ texto: "Quiero el pack" });
-      ocultar(datos, "sabrinaPack");
-
-      expect(incumplimientos(datos)).toEqual([]);
     });
   });
 

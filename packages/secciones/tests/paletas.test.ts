@@ -1,6 +1,7 @@
 import { CLAVES_DE_MOLDE, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
 import { PALETAS, PALETA_SABRINA_ROSA, TOKENS_DE_PALETA, variablesDePaleta, type Paleta } from "../src/paletas";
+import { contraste } from "./soporte/contraste";
 
 const PALETAS_DEFINIDAS = CLAVES_DE_PALETA.flatMap((clave): [ClavePaleta, Paleta][] => {
   const paleta = PALETAS[clave];
@@ -20,21 +21,6 @@ function esColorValido(valor: string): boolean {
 function esSombraValida(valor: string): boolean {
   const sombra = /^((?:-?\d+(?:px)?\s+){2,4})(.+)$/.exec(valor);
   return sombra?.[2] !== undefined && esColorValido(sombra[2]);
-}
-
-/** La luminancia relativa de un color hexadecimal de 6 dígitos (WCAG 2.1). */
-function luminancia(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map((inicio) => {
-    const canal = parseInt(hex.slice(inicio, inicio + 2), 16) / 255;
-    return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
-}
-
-/** La razón de contraste entre dos colores hexadecimales opacos (WCAG 2.1), de 1 a 21. */
-function contraste(uno: string, otro: string): number {
-  const [claro, oscuro] = [luminancia(uno), luminancia(otro)].sort((a, b) => b - a);
-  return (claro! + 0.05) / (oscuro! + 0.05);
 }
 
 describe("paletas", () => {

@@ -2,9 +2,9 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeSabrinaPack } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "@axs/secciones";
 import { hayArchivo } from "@axs/secciones/acciones";
-import { Icono, Reveal } from "@axs/secciones/basicos";
+import { BotonDeAccion, Icono, Reveal } from "@axs/secciones/basicos";
 
-export function Pack({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaPack>) {
+export function Pack({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeSabrinaPack>) {
   return (
     <section
       id={anclaDe(seccion.tipo)}
@@ -85,6 +85,12 @@ export function Pack({ seccion }: PropiedadesDeSeccion<SeccionDeSabrinaPack>) {
               {seccion.cita}
             </p>
           </div>
+          {/* El botón es opcional (DP7): debajo de la cita, el cierre del pack. */}
+          {seccion.boton ? (
+            <div style={{ marginTop: 34 }}>
+              <BotonDeAccion boton={seccion.boton} ajustes={ajustes} variante="principal" />
+            </div>
+          ) : null}
         </Reveal>
       </div>
     </section>

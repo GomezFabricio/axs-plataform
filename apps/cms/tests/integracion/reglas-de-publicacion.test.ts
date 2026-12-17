@@ -20,10 +20,9 @@ import {
 import { sinElHook } from "../soporte/sinElHook";
 
 /**
- * Las reglas de publicación (2 a 6 y 10, las obligatorias y el mínimo, las acciones hacia una sección y el
- * botón del pack) valen solo cuando el sitio queda publicado: un borrador que las incumple se guarda y
- * publicarlo se rechaza, con la ruta y el mensaje de la tabla del plan. Cada rechazo comprueba que lo
- * guardado no cambió. Las secciones del sitio de prueba son, en orden: la portada (0), el propósito (1), las
+ * Las reglas de publicación (2 a 6 y 10, las obligatorias y el mínimo y las acciones hacia una sección) valen
+ * solo cuando el sitio queda publicado: un borrador que las incumple se guarda y publicarlo se rechaza, con la
+ * ruta y el mensaje de la tabla del plan. Cada rechazo comprueba que lo guardado no cambió. Las secciones del sitio de prueba son, en orden: la portada (0), el propósito (1), las
  * marcas (2) y las preguntas (3).
  *
  * La regla 5 (no más de dos seguidas con el mismo diseño) no se prueba por acá: hoy ningún molde tiene tres
@@ -164,11 +163,6 @@ const CASOS: Caso[] = [
     }),
     esperados: [{ path: "bandera.accion", message: "El botón lleva a «Marcas», que no está visible en el sitio." }],
   },
-  {
-    nombre: "DP7: un pack con botón",
-    cambios: async (c, s) => ({ secciones: [...s, await pack(c, { texto: "Quiero el pack", accion: { tipo: "whatsapp" } })] }),
-    esperados: [{ path: "secciones.4.boton", message: "El botón del pack todavía no está disponible." }],
-  },
 ];
 
 describe.each(CASOS)("$nombre", ({ cambios, esperados }) => {
@@ -219,6 +213,18 @@ describe("las reglas de publicación no frenan lo que está bien", () => {
     const respuesta = await publicar(titular, sitio, { secciones });
 
     expect(respuesta.status).toBe(200);
+  });
+
+  it("un pack con botón se publica (DP7 se quitó en la tarea 18), y el botón llega al público", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const boton = { texto: "Quiero el pack", accion: { tipo: "whatsapp", mensaje: "Hola, quiero el pack" } };
+    const secciones = [...(await seccionesDe(sitio)), await pack(clienta, boton)];
+
+    const respuesta = await publicar(titular, sitio, { secciones });
+
+    expect(respuesta.status).toBe(200);
+    const publicado = (await publicadoDe(sitio))?.secciones?.find((seccion) => seccion.blockType === "sabrinaPack");
+    expect(publicado).toMatchObject({ boton: { texto: "Quiero el pack", accion: { tipo: "whatsapp", mensaje: "Hola, quiero el pack" } } });
   });
 
   it("un pack sin botón se publica", async () => {

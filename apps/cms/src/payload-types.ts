@@ -654,6 +654,9 @@ export interface SabrinaPack {
    * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen: number | Medio;
+  /**
+   * Es opcional: aparece debajo de la cita cuando le ponés el texto y elegís a dónde lleva.
+   */
   boton?: {
     texto?: string | null;
     accion?: {

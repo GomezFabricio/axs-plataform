@@ -32,6 +32,12 @@ lo pone el sitio. Los tests lo hacen cumplir.
    proveedor, todo se mueve (estilo `suave`). `sin-animacion` también detiene la reproducción automática de los videos
    (la pasarela de reels de Sabrina no arranca sola y cambia de reel al instante): la persona puede reproducirlos a mano.
 
+9. **La bandera.** `Bandera` (`@axs/secciones/basicos`) dibuja la franja de `ajustes.bandera` (el CMS ya dejó afuera la
+   vencida): el sitio la pone arriba de todo, en el flujo de la página, solo si viene. Si el sitio tiene una cabecera fija,
+   la corre mientras la franja se ve, sin escuchar el scroll: el de Sabrina la cuelga de un contenedor `sticky` de alto
+   cero que va después de la franja (`components/Header.tsx`). La franja y el `principal` de `BotonDeAccion` van sobre
+   `--acento-texto` con `--texto-sobre-acento`, que pasa AA en cada paleta (un test lo mide).
+
 `TOKENS_QUE_PONE_EL_SITIO` lista las variables de los puntos 1, 2 y 6. El test `tokensDelSitio.test.ts` exige que
 todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sitio comprueba que define las suyas
 (el de Sabrina: `tests/tokensDelPaquete.test.ts`).
@@ -39,7 +45,8 @@ todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sit
 ## Qué ruta importar
 
 - `@axs/secciones/acciones` y `@axs/secciones/basicos`: las rutas **livianas**, para componentes `"use client"`
-  (enlaces, formulario, `hayArchivo`; `Icono`, `Reveal` y el movimiento: `ProveedorDeMovimiento`, `useSeMueve`). No arrastran Zod ni el renderizador.
+  (enlaces, formulario, `hayArchivo`; `Icono`, `Reveal`, `Bandera`, `BotonDeAccion` y el movimiento: `ProveedorDeMovimiento`,
+  `useSeMueve`). No arrastran Zod ni el renderizador.
 - `@axs/secciones`: la entrada completa (renderizador, registro de catálogo, paletas), solo en el servidor.
 - `@axs/secciones/paletas`: las paletas, sin React.
 - `@axs/secciones/guardias`: los detectores de los tests de cada sitio (texto escrito, color escrito, lo que llega

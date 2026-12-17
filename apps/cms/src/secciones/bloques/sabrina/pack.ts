@@ -1,12 +1,13 @@
 import type { Block } from "payload";
 import type { SeccionDeSabrinaPack } from "@axs/cms-client";
+import { TEXTOS_DEL_PANEL } from "../../../panel/textos";
 import type { SabrinaPack } from "../../../payload-types";
 import { aBotonOpcional, aListaDeTextos, aMedioDto, type ContextoDeArmado } from "../../contrato/comunes";
 import { bloqueDe, campoBoton, campoImagen, campoTexto, listaDeTextos } from "../comunes";
 
 /**
- * El pack: lo que incluye, una cita y una foto. El botón es opcional (DP7): hasta que se diseñe su
- * aspecto (tarea 18), un pack con botón no se puede publicar.
+ * El pack: lo que incluye, una cita y una foto. El botón es opcional (DP7): sin texto o sin acción no se
+ * dibuja (el armado lo deja en `null`), y con los dos el sitio lo dibuja debajo de la cita (tarea 18).
  */
 export const BLOQUE_SABRINA_PACK: Block = bloqueDe("sabrinaPack", [
   campoTexto("etiqueta", "Etiqueta", 30),
@@ -15,7 +16,7 @@ export const BLOQUE_SABRINA_PACK: Block = bloqueDe("sabrinaPack", [
   listaDeTextos("incluye", "Incluye", "Ítem", "Ítems", 80),
   campoTexto("cita", "Cita", 80),
   campoImagen(),
-  campoBoton("boton", true),
+  { ...campoBoton("boton", true), admin: { description: TEXTOS_DEL_PANEL.axs.editor.botonDelPack } },
 ]);
 
 /** El pack guardado, en la forma del contrato. Sin botón, `null`. */

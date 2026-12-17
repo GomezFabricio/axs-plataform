@@ -244,6 +244,8 @@ export const TEXTOS_DEL_PANEL = {
       },
       /** Arriba del formulario: cómo se usa. */
       introduccion: "Elegí una parte, cambiá lo que quieras y guardá.",
+      /** Debajo del botón del pack, que es opcional: a medio completar no se ve (el armado lo deja afuera). */
+      botonDelPack: "Es opcional: aparece debajo de la cita cuando le ponés el texto y elegís a dónde lleva.",
       /** En la barra de guardar, para quien edita sin poder publicar, mientras hay cambios sin publicar. */
       esperaPublicar: "Tus cambios quedan guardados. Los publica quien tiene permiso para publicar.",
       /** Al lado del nombre de una sección que el público no ve. */

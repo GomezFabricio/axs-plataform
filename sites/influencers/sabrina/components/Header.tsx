@@ -2,12 +2,20 @@ import type { Ajustes } from "@axs/cms-client";
 import { atributosDeAccion, iconoDeAccion } from "@axs/secciones/acciones";
 import { Icono } from "@axs/secciones/basicos";
 
+/**
+ * La cabecera fija. Con bandera, la franja va arriba en el flujo de la página y la cabecera se corre solo mientras
+ * la franja se ve (diseño, sección 5), sin escuchar el scroll: cuelga de un contenedor `sticky` de alto cero que va
+ * justo después de la franja. Mientras la franja se ve, el contenedor queda debajo de ella; cuando la franja se va,
+ * se pega arriba de la ventana y la cabecera queda donde siempre. Sin bandera, la cabecera de siempre, fija a la
+ * ventana: el HTML es el de antes (`tests/bandera.test.tsx`).
+ */
 export function Header({ ajustes }: { ajustes: Ajustes }) {
   const { nombre, cabecera } = ajustes;
-  return (
+  const conBandera = ajustes.bandera !== null;
+  const cabeza = (
     <header
       style={{
-        position: "fixed",
+        position: conBandera ? "absolute" : "fixed",
         top: 0,
         left: 0,
         right: 0,
@@ -53,4 +61,5 @@ export function Header({ ajustes }: { ajustes: Ajustes }) {
       </a>
     </header>
   );
+  return conBandera ? <div style={{ position: "sticky", top: 0, height: 0, zIndex: 50 }}>{cabeza}</div> : cabeza;
 }
