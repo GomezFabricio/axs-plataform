@@ -133,6 +133,77 @@ export const TEXTOS_DEL_PANEL = {
       aviso: "Contraseña nueva guardada.",
       errorDeRed: "No se pudo guardar la contraseña. Revisá tu conexión y volvé a intentarlo.",
     },
+    /** Lo que se elige viéndolo en el editor del sitio: la paleta y cada ícono (`ElegirPaleta`, `ElegirIcono`). */
+    elegir: {
+      paleta: {
+        leyenda: "Elegí la paleta de tu sitio",
+        ayuda: "Todas están pensadas para tu diseño, así que cualquiera va a quedar bien.",
+        /** Sin molde no hay paletas que ofrecer: lo fija Axs al crear el sitio. */
+        sinMolde: "Elegí primero el molde del sitio: las paletas salen de ahí.",
+      },
+      icono: {
+        buscar: "Buscar un ícono",
+        sinResultados: "Ningún ícono se llama así. Probá con otra palabra.",
+        /** Dice con palabras cuál está elegido. `{{icono}}` es su nombre. */
+        elegido: "Elegido: {{icono}}",
+      },
+      /**
+       * El nombre de cada ícono de la lista (`ICONOS` de `@axs/cms-client`): lo lee un lector de pantalla, aparece al
+       * pasar el mouse y es lo que encuentra el buscador. Uno nuevo en la lista sin su nombre acá no compila
+       * (`opcionesVisuales.ts`).
+       */
+      nombresDeIconos: {
+        "arrow-right": "Flecha a la derecha",
+        briefcase: "Maletín",
+        "calendar-check": "Calendario con tilde",
+        camera: "Cámara de fotos",
+        "chalkboard-simple": "Pizarrón",
+        "chat-circle-text": "Mensaje",
+        "check-circle": "Tilde en un círculo",
+        coffee: "Café",
+        confetti: "Papel picado",
+        "envelope-simple": "Correo",
+        "facebook-logo": "Facebook",
+        flower: "Flor",
+        "flower-lotus": "Flor de loto",
+        gift: "Regalo",
+        globe: "Mundo",
+        "hand-heart": "Mano con corazón",
+        handshake: "Apretón de manos",
+        heart: "Corazón",
+        "heart-straight": "Corazón recto",
+        house: "Casa",
+        image: "Imagen",
+        "instagram-logo": "Instagram",
+        lightbulb: "Lamparita",
+        link: "Enlace",
+        "linkedin-logo": "LinkedIn",
+        "map-pin": "Ubicación",
+        megaphone: "Megáfono",
+        microphone: "Micrófono",
+        "music-notes": "Notas musicales",
+        palette: "Paleta de pintor",
+        phone: "Teléfono",
+        "pinterest-logo": "Pinterest",
+        "presentation-chart": "Presentación",
+        quotes: "Comillas",
+        rocket: "Cohete",
+        smiley: "Carita feliz",
+        sparkle: "Brillo",
+        "spotify-logo": "Spotify",
+        star: "Estrella",
+        storefront: "Local",
+        sun: "Sol",
+        target: "Diana",
+        "tiktok-logo": "TikTok",
+        users: "Personas",
+        "users-three": "Grupo",
+        "video-camera": "Cámara de video",
+        "whatsapp-logo": "WhatsApp",
+        "x-logo": "X (Twitter)",
+        "youtube-logo": "YouTube",
+      },
+    },
     /** La biblioteca de fotos y videos del espacio de una clienta (`/fotos-y-videos`). */
     biblioteca: {
       titulo: "Fotos y videos",

@@ -21,6 +21,9 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     label: "Paleta de colores",
     required: true,
     options: CLAVES_DE_PALETA.map((clave) => ({ label: ETIQUETAS_DE_PALETA[clave], value: clave })),
+    // En el panel se elige viéndola: las paletas del molde con sus muestras (tarea 17b). Es presentación: la regla 1
+    // sigue en el servidor.
+    admin: { components: { Field: "/src/panel/campos/ElegirPaleta#ElegirPaleta" } },
   },
   {
     name: "estiloDeAnimacion",

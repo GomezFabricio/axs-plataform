@@ -34,6 +34,14 @@ export async function conLaPaletaFueraDelMolde<T>(paleta: ClavePaleta, accion: (
 }
 
 /**
+ * Corre `accion` con el molde de Sabrina ofreciendo esas paletas, en ese orden (un molde de prueba), y lo deja como
+ * estaba. Sirve para ver que el panel ofrece lo que dice el molde y no el catálogo entero.
+ */
+export async function conLasPaletasDelMolde<T>(paletas: readonly ClavePaleta[], accion: () => Promise<T> | T): Promise<T> {
+  return conOtroMolde(() => ({ paletas }), accion);
+}
+
+/**
  * Corre `accion` con el molde de Sabrina sin esa variante de ese tipo (un molde de prueba que ofrece las demás) y lo
  * deja como estaba. El molde de Sabrina ofrece las dos variantes de las preguntas (tarea 17).
  */

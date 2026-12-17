@@ -1,6 +1,8 @@
 import { RelacionLegible as RelacionLegible_6f1f38c2172901617e8cf4fcdc7ffa56 } from '../../../../src/panel/campos/RelacionLegible'
 import { AccesoDeLaPersona as AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019 } from '../../../../src/panel/campos/AccesoDeLaPersona'
 import { CampoPermisos as CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57 } from '../../../../src/panel/campos/CampoPermisos'
+import { ElegirPaleta as ElegirPaleta_6edc32bb3cb67b26e9226b1bda69dbe5 } from '../../../../src/panel/campos/ElegirPaleta'
+import { ElegirIcono as ElegirIcono_74134199c771ccd5fdbefe0fd536664b } from '../../../../src/panel/campos/ElegirIcono'
 import { Menu as Menu_6d74860ed022f6665d17e9ff0fb728b9 } from '../../../../src/panel/componentes/Menu'
 import { Icono as Icono_7cb9be9f7e68960a93f4d8d40513f2cf } from '../../../../src/panel/componentes/Icono'
 import { Logo as Logo_849305914db90f38832ae7072db62a0d } from '../../../../src/panel/componentes/Logo'
@@ -19,6 +21,8 @@ export const importMap = {
   "/src/panel/campos/RelacionLegible#RelacionLegible": RelacionLegible_6f1f38c2172901617e8cf4fcdc7ffa56,
   "/src/panel/campos/AccesoDeLaPersona#AccesoDeLaPersona": AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019,
   "/src/panel/campos/CampoPermisos#CampoPermisos": CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57,
+  "/src/panel/campos/ElegirPaleta#ElegirPaleta": ElegirPaleta_6edc32bb3cb67b26e9226b1bda69dbe5,
+  "/src/panel/campos/ElegirIcono#ElegirIcono": ElegirIcono_74134199c771ccd5fdbefe0fd536664b,
   "/src/panel/componentes/Menu#Menu": Menu_6d74860ed022f6665d17e9ff0fb728b9,
   "/src/panel/componentes/Icono#Icono": Icono_7cb9be9f7e68960a93f4d8d40513f2cf,
   "/src/panel/componentes/Logo#Logo": Logo_849305914db90f38832ae7072db62a0d,
