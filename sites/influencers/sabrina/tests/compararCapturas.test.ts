@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { afterAll, describe, expect, it } from "vitest";
-import { compararPngs } from "../pruebas/capturas/compararCapturas.mjs";
+import { compararPngs, veredictoDeRuido } from "../pruebas/capturas/compararCapturas.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../pruebas/capturas/compararCapturas.mjs", import.meta.url));
 
@@ -114,5 +114,78 @@ describe("compararCapturas", () => {
       expect(resultado.status).toBe(2);
       expect(resultado.stderr).toContain("porque");
     });
+  });
+});
+
+describe("veredictoDeRuido", () => {
+  const p = (v: number): Pixel => [v, v, v, 255];
+  /** Una captura de dos píxeles de ancho y dos de alto con estos cuatro valores de gris. */
+  const captura = (a: number, b: number, c: number, d: number) => png([[p(a), p(b)], [p(c), p(d)]]);
+  const base1 = captura(10, 10, 20, 20);
+  const base2 = captura(11, 10, 21, 20);
+
+  it("pasa si una captura de la rama es idéntica a alguna del punto de partida", () => {
+    const resultado = veredictoDeRuido([base1, base2], [captura(0, 0, 0, 0), captura(11, 10, 21, 20)]);
+
+    expect(resultado.pasa).toBe(true);
+    expect(resultado.ramas[1]?.identicaA).toBe(1);
+    expect(resultado.ruido).toEqual({ pixeles: 2, deltaMaximo: 1 });
+  });
+
+  it("pasa si no es idéntica pero cada píxel que difiere ya difiere entre las del punto de partida, sin pasar su cambio", () => {
+    const resultado = veredictoDeRuido([base1, base2], [captura(10, 10, 21, 20)]);
+
+    expect(resultado.ramas[0]).toMatchObject({ identicaA: null, dentroDelRuido: true, pixelesFueraDelRuido: 0, deltaMaximo: 1 });
+    expect(resultado.pasa).toBe(true);
+  });
+
+  it("se detiene si cambia un píxel que no cambia entre las del punto de partida", () => {
+    const resultado = veredictoDeRuido([base1, base2], [captura(10, 11, 21, 20)]);
+
+    expect(resultado.ramas[0]?.pixelesFueraDelRuido).toBe(2);
+    expect(resultado.pasa).toBe(false);
+  });
+
+  it("se detiene si un píxel del ruido cambia más de lo que cambia entre las del punto de partida", () => {
+    const resultado = veredictoDeRuido([base1, base2], [captura(13, 10, 21, 20)]);
+
+    expect(resultado.ramas[0]).toMatchObject({ dentroDelRuido: false, deltaMaximo: 3 });
+    expect(resultado.pasa).toBe(false);
+  });
+
+  it("otro tamaño se detiene", () => {
+    const resultado = veredictoDeRuido([base1, base2], [png([[p(10), p(10)]])]);
+
+    expect(resultado.pasa).toBe(false);
+    expect(resultado.ramas[0]?.motivo).toBe("otro tamaño");
+  });
+
+  it("pide al menos dos capturas del punto de partida y una de la rama", () => {
+    expect(() => veredictoDeRuido([base1], [base1])).toThrow(/al menos 2/);
+    expect(() => veredictoDeRuido([base1, base2], [])).toThrow(/al menos 1/);
+  });
+
+  it("desde la línea de comandos sale con 0 si pasa y con 1 si se detiene", () => {
+    const carpeta = mkdtempSync(join(tmpdir(), "veredicto-"));
+    try {
+      const guardar = (nombre: string, contenido: Buffer) => {
+        const ruta = join(carpeta, nombre);
+        writeFileSync(ruta, contenido);
+        return ruta;
+      };
+      const [a, b] = [guardar("a.png", base1), guardar("b.png", base2)];
+      const buena = guardar("buena.png", base2);
+      const mala = guardar("mala.png", captura(10, 11, 21, 20));
+
+      const pasa = spawnSync(process.execPath, [SCRIPT, "--veredicto", "--bases", a, b, "--ramas", buena], { encoding: "utf8" });
+      const sePara = spawnSync(process.execPath, [SCRIPT, "--veredicto", "--bases", a, b, "--ramas", mala], { encoding: "utf8" });
+
+      expect(pasa.status).toBe(0);
+      expect(pasa.stdout).toContain("Pasa.");
+      expect(sePara.status).toBe(1);
+      expect(sePara.stdout).toContain("La tarea se detiene.");
+    } finally {
+      rmSync(carpeta, { recursive: true, force: true });
+    }
   });
 });

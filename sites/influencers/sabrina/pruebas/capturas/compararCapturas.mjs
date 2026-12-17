@@ -13,6 +13,13 @@
  * entre dos capturas del mismo código (ruido); cada una dice su porqué.
  *
  * Lee PNG de 8 bits por canal, RGB o RGBA, sin entrelazar: lo que entrega Chromium.
+ *
+ * Con `--veredicto` decide si una tanda de capturas de la rama cambió algo, midiendo el ruido de la captura
+ * de página entera con capturas repetidas del punto de partida (ver `veredictoDeRuido`):
+ *
+ *   node compararCapturas.mjs --veredicto --bases a.png b.png [c.png ...] --ramas x.png [y.png ...]
+ *
+ * Sale con 0 si pasa, con 1 si la tarea se detiene y con 2 si no pudo decidir.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -221,6 +228,89 @@ export function compararPngs(antes, despues, mascaras = []) {
   };
 }
 
+/** Las columnas del RGBA que cuentan para decidir si dos píxeles difieren. */
+const CANALES = 4;
+
+/**
+ * La diferencia entre dos capturas del mismo tamaño: qué píxeles difieren (fuera de las máscaras) y el mayor
+ * cambio de un canal.
+ * @param {{ ancho: number, alto: number, pixeles: Buffer }} a
+ * @param {{ ancho: number, alto: number, pixeles: Buffer }} b
+ * @param {readonly { x: number, y: number, ancho: number, alto: number }[]} mascaras
+ */
+function diferenciaEntre(a, b, mascaras) {
+  const distintos = new Uint8Array(a.ancho * a.alto);
+  let pixeles = 0;
+  let deltaMaximo = 0;
+  for (let y = 0; y < a.alto; y++) {
+    for (let x = 0; x < a.ancho; x++) {
+      const i = (y * a.ancho + x) * CANALES;
+      let delta = 0;
+      for (let canal = 0; canal < CANALES; canal++) delta = Math.max(delta, Math.abs(a.pixeles[i + canal] - b.pixeles[i + canal]));
+      if (delta === 0 || enMascara(mascaras, x, y)) continue;
+      distintos[y * a.ancho + x] = 1;
+      pixeles++;
+      deltaMaximo = Math.max(deltaMaximo, delta);
+    }
+  }
+  return { distintos, pixeles, deltaMaximo };
+}
+
+/**
+ * Decide, con el criterio de D80, si la rama cambió algo a la vista: se miden `k >= 2` capturas del punto de
+ * partida y `m >= 1` de la rama, todas en una misma sesión y al mismo ancho. Pasa si alguna captura de la rama es
+ * idéntica, píxel por píxel, a alguna del punto de partida. Si no, una captura de la rama está dentro del ruido
+ * si, contra cada captura del punto de partida, los píxeles que difieren están todos entre los que difieren
+ * entre dos capturas del punto de partida y el mayor cambio de un canal no pasa del mayor que se ve entre ellas;
+ * pasa si alguna lo está. Otro tamaño, o un píxel fuera del ruido, detiene la tarea. La comparación es siempre
+ * contra el punto de partida, nunca contra la tarea anterior.
+ * @param {Buffer[]} bases PNG del punto de partida
+ * @param {Buffer[]} ramas PNG de la rama
+ * @param {readonly { x: number, y: number, ancho: number, alto: number, porque: string }[]} [mascaras]
+ */
+export function veredictoDeRuido(bases, ramas, mascaras = []) {
+  if (bases.length < 2) {
+    throw new ErrorDeComparacion("Hacen falta al menos 2 capturas del punto de partida para medir el ruido.");
+  }
+  if (ramas.length < 1) throw new ErrorDeComparacion("Hace falta al menos 1 captura de la rama.");
+  const validas = validarMascaras(mascaras);
+  const delPunto = bases.map(decodificarPng);
+  const dimensiones = (c) => `${c.ancho}x${c.alto}`;
+  if (delPunto.some((c) => dimensiones(c) !== dimensiones(delPunto[0]))) {
+    throw new ErrorDeComparacion("Las capturas del punto de partida no tienen el mismo tamaño entre sí: no hay con qué medir el ruido.");
+  }
+  const ruido = new Uint8Array(delPunto[0].ancho * delPunto[0].alto);
+  let deltaDelRuido = 0;
+  let pixelesDelRuido = 0;
+  for (let i = 0; i < delPunto.length; i++) {
+    for (let j = i + 1; j < delPunto.length; j++) {
+      const { distintos, deltaMaximo } = diferenciaEntre(delPunto[i], delPunto[j], validas);
+      deltaDelRuido = Math.max(deltaDelRuido, deltaMaximo);
+      for (let k = 0; k < distintos.length; k++) ruido[k] |= distintos[k];
+    }
+  }
+  for (const marca of ruido) pixelesDelRuido += marca;
+
+  const resultados = ramas.map(decodificarPng).map((rama) => {
+    if (dimensiones(rama) !== dimensiones(delPunto[0])) {
+      return { identicaA: null, dentroDelRuido: false, pixelesFueraDelRuido: null, deltaMaximo: null, motivo: "otro tamaño" };
+    }
+    let identicaA = null;
+    let fuera = 0;
+    let deltaMaximo = 0;
+    delPunto.forEach((base, indice) => {
+      const diferencia = diferenciaEntre(base, rama, validas);
+      if (diferencia.pixeles === 0 && identicaA === null) identicaA = indice;
+      deltaMaximo = Math.max(deltaMaximo, diferencia.deltaMaximo);
+      for (let k = 0; k < diferencia.distintos.length; k++) if (diferencia.distintos[k] && !ruido[k]) fuera++;
+    });
+    const dentroDelRuido = fuera === 0 && deltaMaximo <= deltaDelRuido;
+    return { identicaA, dentroDelRuido, pixelesFueraDelRuido: fuera, deltaMaximo, motivo: null };
+  });
+  const pasa = resultados.some((r) => r.identicaA !== null || r.dentroDelRuido);
+  return { pasa, ruido: { pixeles: pixelesDelRuido, deltaMaximo: deltaDelRuido }, ramas: resultados };
+}
+
 /** La captura de después, apagada, con cada píxel distinto pintado de rojo pleno. */
 function imagenDeDiferencias(despues, ancho, alto, distintos) {
   const pixeles = Buffer.alloc(ancho * alto * 4);
@@ -268,8 +358,42 @@ function leerArgumentos(argumentos) {
   return { antes: posicionales[0], despues: posicionales[1], ...opciones };
 }
 
+function veredicto(argumentos) {
+  const grupos = { "--bases": [], "--ramas": [] };
+  const mascaras = [];
+  let grupo = null;
+  for (let i = 0; i < argumentos.length; i++) {
+    const argumento = argumentos[i];
+    if (argumento === "--veredicto") continue;
+    if (argumento === "--mascaras") {
+      const valor = argumentos[++i];
+      if (!valor) throw new ErrorDeComparacion("Falta el archivo después de --mascaras.");
+      mascaras.push(...JSON.parse(readFileSync(valor, "utf8")));
+    } else if (argumento in grupos) {
+      grupo = argumento;
+    } else if (argumento.startsWith("--") || grupo === null) {
+      throw new ErrorDeComparacion("Uso: node compararCapturas.mjs --veredicto --bases a.png b.png [...] --ramas x.png [...]");
+    } else {
+      grupos[grupo].push(argumento);
+    }
+  }
+  const resultado = veredictoDeRuido(grupos["--bases"].map((r) => readFileSync(r)), grupos["--ramas"].map((r) => readFileSync(r)), mascaras);
+  console.log(`Ruido entre las capturas del punto de partida: ${resultado.ruido.pixeles} píxeles, cambio máximo de un canal ${resultado.ruido.deltaMaximo}`);
+  resultado.ramas.forEach((rama, i) => {
+    const parte = rama.motivo
+      ? rama.motivo
+      : rama.identicaA !== null
+        ? `idéntica a la captura ${rama.identicaA + 1} del punto de partida`
+        : `${rama.pixelesFueraDelRuido} píxeles fuera del ruido, cambio máximo ${rama.deltaMaximo}${rama.dentroDelRuido ? " (dentro del ruido)" : ""}`;
+    console.log(`Captura ${i + 1} de la rama: ${parte}`);
+  });
+  console.log(resultado.pasa ? "Pasa." : "La tarea se detiene.");
+  return resultado.pasa ? 0 : 1;
+}
+
 function principal(argumentos) {
   try {
+    if (argumentos.includes("--veredicto")) return veredicto(argumentos);
     const opciones = leerArgumentos(argumentos);
     const mascaras = opciones.mascaras ? JSON.parse(readFileSync(opciones.mascaras, "utf8")) : [];
     const resultado = compararPngs(readFileSync(opciones.antes), readFileSync(opciones.despues), mascaras);

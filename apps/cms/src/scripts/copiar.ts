@@ -64,10 +64,20 @@ import { manejoDeLaBase, motivoParaNoArrancar, pushActivo } from "./manejoDeLaBa
  *
  * Termina con 0 si copió o el sitio ya existía, y con 1 si se detuvo (dice por qué y "No se copió nada.": un
  * texto más largo que el máximo de su campo, algo obligatorio vacío, un ícono fuera de la lista, un acento
- * que no es el de ninguna paleta) o si falló. Para una detención se corrige el contenido de Sabrina en el
- * panel (el global sigue siendo la fuente hasta que se quita) y se vuelve a correr. Como `seed/index.ts`,
- * espera a `main()` con `await`: `payload run` termina el proceso apenas se resuelve la importación del
- * script (payload/dist/bin/index.js:91 y :68).
+ * que no es el de ninguna paleta) o si falló. **Si se detuvo, no hay que seguir con el paso siguiente** (levantar
+ * el código nuevo): no se escribió nada, y hay que corregir el contenido de Sabrina y volver a correr. Cómo se corrige
+ * depende de dónde esté el código viejo:
+ *
+ * - En producción, durante este paso el código viejo sigue sirviendo y su panel todavía edita el global
+ *   `sitio-sabrina`: se corrige el texto ahí y se vuelve a correr el comando.
+ * - En la base local, con el código de esta rama el global está oculto y es de solo lectura (DP20), así que no
+ *   se puede corregir desde el panel de esta rama. Y volver a levantar el código de `feat/panel-espacios` sobre una
+ *   base que ya tiene las tablas de `sitios` no sirve: su `push` avisa de pérdida de datos («Accept warnings»; no
+ *   aceptar nunca). Lo que sí funciona es la vuelta atrás de la cabecera de `quitar.ts`: restaurar el respaldo del
+ *   paso 1, levantar `feat/panel-espacios`, corregir el texto en su panel, volver a esta rama y repetir los pasos.
+ *
+ * Como `seed/index.ts`, espera a `main()` con `await`: `payload run` termina el proceso apenas se resuelve
+ * la importación del script (payload/dist/bin/index.js:91 y :68).
  */
 
 /** La base y el servidor de una `DATABASE_URI`, sin usuario ni clave. */

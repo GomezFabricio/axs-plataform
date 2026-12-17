@@ -5,6 +5,8 @@ import { BLOQUES } from "../bloques";
 import { efectoDeLaOperacion } from "../publicacion";
 import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./cadaGuardado";
 import { incumplimientosDeForma } from "./forma";
+// REGLA TRANSITORIA (D78): este import, que carga `adaptadorViejo` (y con él `@axs/secciones/paletas`) solo por el
+// slug, se va con la regla en la tarea 13.
 import { SLUG_DEL_SITIO_QUE_SIRVE_EL_CONTRATO_VIEJO } from "../contrato/adaptadorViejo";
 import { incumplimientosDelSitioViejo, incumplimientosDePublicacion } from "./publicacion";
 import { recorrerCampos } from "./recorrer";
