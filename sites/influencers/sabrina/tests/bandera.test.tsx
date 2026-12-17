@@ -49,6 +49,13 @@ describe("la bandera en la página", () => {
     await expect(antesDeLasSecciones(html)).toMatchFileSnapshot("./__snapshots__/antesDeLasSeccionesSinBandera.html");
   });
 
+  it("una bandera ausente (no nula) tampoco dibuja nada ni corre la cabecera: la página y la cabecera deciden igual", () => {
+    const sinLaClave = structuredClone(contenidoDeSabrina);
+    delete (sinLaClave.ajustes as Partial<Ajustes>).bandera;
+
+    expect(antesDeLasSecciones(paginaCon(sinLaClave))).toEqual(antesDeLasSecciones(paginaCon(conBandera(null))));
+  });
+
   it("con bandera, la franja va arriba de todo y antes de la cabecera, y las secciones no cambian", () => {
     const sin = paginaCon(conBandera(null));
     const con = paginaCon(conBandera(BANDERA));

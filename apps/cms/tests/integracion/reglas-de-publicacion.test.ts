@@ -215,7 +215,7 @@ describe("las reglas de publicación no frenan lo que está bien", () => {
     expect(respuesta.status).toBe(200);
   });
 
-  it("un pack con botón se publica (DP7 se quitó en la tarea 18), y el botón llega al público", async () => {
+  it("un pack con botón se publica (DP7 se quitó en la tarea 18), y lo publicado guarda el botón", async () => {
     const { clienta, sitio, titular } = await clienteConSitio();
     const boton = { texto: "Quiero el pack", accion: { tipo: "whatsapp", mensaje: "Hola, quiero el pack" } };
     const secciones = [...(await seccionesDe(sitio)), await pack(clienta, boton)];

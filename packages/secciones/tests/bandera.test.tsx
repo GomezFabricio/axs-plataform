@@ -2,7 +2,7 @@ import { CLAVES_DE_MOLDE, MOLDES, type Ajustes, type Boton } from "@axs/cms-clie
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Bandera, BotonDeAccion } from "../src/basicos";
+import { Bandera, BotonDeAccion, hayBandera } from "../src/basicos";
 import { PALETAS, type TokenDePaleta } from "../src/paletas";
 import { contraste } from "./soporte/contraste";
 
@@ -55,6 +55,23 @@ describe("la bandera", () => {
     expect(seccion).toContain("ph-arrow-right");
 
     expect(bandera({ tipo: "enlace", url: "https://www.instagram.com/sabrinabaezj/" })).toContain('href="https://www.instagram.com/sabrinabaezj/" target="_blank"');
+  });
+
+  it("el contorno del foco queda dentro de la franja: el enlace la ocupa entera, y uno por fuera no se vería", () => {
+    const html = bandera({ tipo: "whatsapp", mensaje: null });
+    const regla = /\.axs-bandera-enlace:focus-visible \{([^}]*)\}/.exec(html)?.[1] ?? "";
+    const ancho = Number(/outline: (\d+)px solid/.exec(regla)?.[1]);
+    const corrimiento = Number(/outline-offset: (-?\d+)px/.exec(regla)?.[1]);
+
+    expect(ancho).toBeGreaterThan(0);
+    // Hacia adentro, y más que su ancho: el anillo entero queda sobre el fondo de la franja.
+    expect(corrimiento).toBeLessThanOrEqual(-ancho);
+  });
+
+  it("hay bandera solo si el contrato la trae: nula o ausente no cuenta", () => {
+    expect(hayBandera({ bandera: { texto: "Promo", accion: null } })).toBe(true);
+    expect(hayBandera({ bandera: null })).toBe(false);
+    expect(hayBandera({ bandera: undefined } as unknown as Pick<Ajustes, "bandera">)).toBe(false);
   });
 
   it("una bandera sin acción no es un enlace", () => {

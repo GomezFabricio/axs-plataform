@@ -5,7 +5,9 @@ import { Icono } from "./Icono";
 /*
  * Lo que los estilos en línea no pueden: subrayar el texto al pasar el puntero y marcar el foco del teclado. Va acá
  * porque el paquete no importa CSS: React 19 sube este `<style>` al `<head>` una sola vez por página (`href` +
- * `precedence`). Solo lo dibuja la bandera que lleva a algún lado: sin acción no hay nada que señalar.
+ * `precedence`). Solo lo dibuja la bandera que lleva a algún lado: sin acción no hay nada que señalar. El enlace ocupa
+ * la franja entera, así que el contorno va hacia adentro: por fuera caería sobre el borde de la ventana y sobre el
+ * fondo claro de la página, y casi no se vería.
  */
 const ESTILO_DEL_ENLACE = `.axs-bandera-enlace:hover .axs-bandera-texto,
 .axs-bandera-enlace:focus-visible .axs-bandera-texto {
@@ -15,8 +17,17 @@ const ESTILO_DEL_ENLACE = `.axs-bandera-enlace:hover .axs-bandera-texto,
 }
 .axs-bandera-enlace:focus-visible {
   outline: 2px solid var(--texto-sobre-acento);
-  outline-offset: 3px;
+  outline-offset: -4px;
 }`;
+
+/**
+ * Si hay bandera que dibujar: el contrato la trae nula cuando no hay o venció. Lo preguntan la página (para dibujar la
+ * franja) y la cabecera de un sitio (para correrse con ella), con el mismo criterio: si no coincidieran, la cabecera
+ * podría correrse sin franja. Una bandera ausente cuenta como nula.
+ */
+export function hayBandera(ajustes: Pick<Ajustes, "bandera">): ajustes is { bandera: NonNullable<Ajustes["bandera"]> } {
+  return Boolean(ajustes.bandera);
+}
 
 /**
  * La bandera de descuento (diseño, sección 5): una franja de una línea, en el flujo de la página y arriba de todo,

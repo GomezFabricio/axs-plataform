@@ -1,6 +1,6 @@
 import type { Ajustes } from "@axs/cms-client";
 import { atributosDeAccion, iconoDeAccion } from "@axs/secciones/acciones";
-import { Icono } from "@axs/secciones/basicos";
+import { hayBandera, Icono } from "@axs/secciones/basicos";
 
 /**
  * La cabecera fija. Con bandera, la franja va arriba en el flujo de la página y la cabecera se corre solo mientras
@@ -11,7 +11,7 @@ import { Icono } from "@axs/secciones/basicos";
  */
 export function Header({ ajustes }: { ajustes: Ajustes }) {
   const { nombre, cabecera } = ajustes;
-  const conBandera = ajustes.bandera !== null;
+  const conBandera = hayBandera(ajustes);
   const cabeza = (
     <header
       style={{

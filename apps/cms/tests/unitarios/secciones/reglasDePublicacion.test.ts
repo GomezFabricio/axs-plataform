@@ -497,11 +497,11 @@ describe("incumplimientosDePublicacion", () => {
     }
 
     it.each([
-      ["con su texto y su acción", { texto: "Quiero el pack", accion: { tipo: "whatsapp", mensaje: null } }],
-      ["con solo el texto", { texto: "Quiero el pack" }],
-      ["con solo la acción", { accion: { tipo: "whatsapp" } }],
+      ["con botón, con su texto y su acción", { texto: "Quiero el pack", accion: { tipo: "whatsapp", mensaje: null } }],
+      ["con botón, con solo el texto", { texto: "Quiero el pack" }],
+      ["con botón, con solo la acción", { accion: { tipo: "whatsapp" } }],
       ["sin botón", undefined],
-    ])("un pack con botón se publica: %s", (_nombre, boton) => {
+    ])("un pack %s se publica", (_nombre, boton) => {
       expect(incumplimientos(conBoton(boton))).toEqual([]);
     });
   });
