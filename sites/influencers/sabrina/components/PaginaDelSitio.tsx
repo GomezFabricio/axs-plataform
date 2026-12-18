@@ -1,7 +1,7 @@
 import type { ContenidoDeSitio } from "@axs/cms-client";
 import { Renderizador } from "@axs/secciones";
 import { Bandera, hayBandera } from "@axs/secciones/basicos";
-import { datosEstructuradosDe } from "@/lib/metadatos";
+import { datosEstructuradosParaElScript } from "@/lib/metadatos";
 import { REGISTRO_DE_SABRINA } from "@/lib/registro";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -19,7 +19,7 @@ export function PaginaDelSitio({ sitio }: { sitio: ContenidoDeSitio }) {
   const { ajustes, secciones } = sitio;
   return (
     <div>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(datosEstructuradosDe(ajustes)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: datosEstructuradosParaElScript(ajustes) }} />
       <span id="top" />
       {hayBandera(ajustes) ? <Bandera bandera={ajustes.bandera} ajustes={ajustes} /> : null}
       <Header ajustes={ajustes} />

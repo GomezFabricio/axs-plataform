@@ -1,7 +1,10 @@
 import type { Ajustes } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "@axs/secciones/paletas";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { PaginaDelSitio } from "@/components/PaginaDelSitio";
 import { datosEstructuradosDe, metadatosDe, paletaDe, viewportDe } from "@/lib/metadatos";
 
 const AJUSTES: Ajustes = contenidoDeSabrina.ajustes;
@@ -75,5 +78,32 @@ describe("datos estructurados", () => {
       address: { "@type": "PostalAddress", addressLocality: "Formosa", addressCountry: "AR" },
       sameAs: AJUSTES.pie.enlaces.map((enlace) => enlace.url),
     });
+  });
+});
+
+describe("los datos estructurados en la página", () => {
+  const APERTURA = '<script type="application/ld+json">';
+
+  /** Lo que la página escribe dentro del script de los datos estructurados, tal cual. */
+  function scriptDe(ajustes: Ajustes): { html: string; script: string } {
+    const html = renderToStaticMarkup(createElement(PaginaDelSitio, { sitio: { ...contenidoDeSabrina, ajustes } }));
+    const desde = html.indexOf(APERTURA) + APERTURA.length;
+    return { html, script: html.slice(desde, html.indexOf("</script>", desde)) };
+  }
+
+  it("un texto con </script> no cierra el script: lo que podría cortarlo va escapado y el JSON dice lo mismo", () => {
+    // Lo escribe en el pie quien edita el sitio: el borrador se dibuja en el navegador de quien lo revisa.
+    const descripcion = 'Hola</script><script>alert("hola")</script> <!-- & chau\u2028\u2029';
+    const ajustes: Ajustes = { ...AJUSTES, pie: { ...AJUSTES.pie, descripcion } };
+
+    const { html, script } = scriptDe(ajustes);
+
+    expect(html).not.toContain("</script><script>");
+    expect(script).not.toMatch(/[<>&\u2028\u2029]/);
+    expect(JSON.parse(script)).toEqual(datosEstructuradosDe(ajustes));
+  });
+
+  it("sin esos caracteres el script es el JSON de siempre", () => {
+    expect(scriptDe(AJUSTES).script).toBe(JSON.stringify(datosEstructuradosDe(AJUSTES)));
   });
 });
