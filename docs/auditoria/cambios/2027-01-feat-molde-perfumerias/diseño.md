@@ -1,16 +1,24 @@
 # Diseño: molde de perfumerías
 
-**Estado:** diseño y plan escritos, sin implementar (2026-12-17)
-**Proyecto:** 4b del orden de `docs/modelo-de-negocio.md` (sección 9). Va después del 4.
-**Parte de:** el diseño de la biblioteca de secciones (proyecto 3) y el del molde de marca personal
+**Estado:** diseño y plan escritos el 2026-12-17 y puestos al día el 2026-12-18 con el cierre del
+proyecto 3 y el estado del proyecto 4 en `41ccb53` (sus tareas 0 y 1), sin implementar (D28).
+**Proyecto:** 4b del orden de `docs/modelo-de-negocio.md` (sección 9). Se intercala con el 4: las
+tareas que llevan al sitio de muestra de perfumes van después de la tarea 12 del 4 y antes de sus
+tareas 7, 9, 9b, 10 y 13 a 16 (el orden está al principio de `tareas.md`, D35).
+**Parte de:** el diseño de la biblioteca de secciones
+(`docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/diseño.md`, "el proyecto 3", con su
+`## Cierre` y sus decisiones D85 a D113) y el del molde de marca personal
 (`docs/auditoria/cambios/2027-01-feat-molde-marca-personal/diseño.md`, en adelante "el diseño del
-proyecto 4"). Este documento no los repite: los nombra.
+proyecto 4", puesto al día el 2026-12-18 con sus decisiones D29 a D54). Este documento no los repite:
+los nombra. Cuando cita una decisión de otro expediente, dice de cuál.
 
 Marcas: **[Decidido]** lo decidió Fabricio. **[Decidido por Axs el 2026-12-17, a confirmar por
-Fabricio]** decisión de producto delegada ese día, con su razón en una línea. **[Propuesta]**
-decisión técnica de este diseño.
+Fabricio]** (o el 2026-12-18) decisión de producto delegada ese día, con su razón en una línea.
+**[Propuesta]** decisión técnica de este diseño.
 
-"Cliente" es la perfumería que contrata el sitio; en el código el campo sigue siendo `clienta`.
+"Cliente" es la perfumería que contrata el sitio, como dicen hoy los textos del panel; en el código el
+campo sigue siendo `clienta` (y los permisos `clientas.*`). La persona dueña del espacio del cliente
+tiene el perfil «Titular» (antes «Dueña»).
 
 ---
 
@@ -40,13 +48,18 @@ de la demo pese tanto que en un celular no cargue; que la pasarela se trabe.
 | Pieza | Qué es | Dónde vive |
 |---|---|---|
 | Claves de producto | géneros, familias olfativas y sus etiquetas | `packages/cms-client/src/catalogo/productos.ts` |
-| Claves de lujo | `TIPOS_DE_LUJO` y sus variantes | `packages/cms-client/src/catalogo/claves.ts` |
+| Claves de las secciones | los cuatro tipos nuevos, `TIPOS_DE_LUJO`, sus variantes y familias | `packages/cms-client/src/catalogo/claves.ts` |
+| Contrato | `ProductoSchema` y los esquemas de las seis secciones nuevas | `packages/cms-client/src/contrato.ts` (las secciones, como las de catálogo de hoy); el precio en `src/catalogo/esquemas.ts` |
 | Molde `perfumes` | molde genérico, plantilla, productos de ejemplo | `packages/cms-client/src/catalogo/perfumes/` |
 | Molde `casaBenitez` | molde a medida de la demo y sus claves de material | `packages/cms-client/src/catalogo/casaBenitez/` |
+| Fixtures | contenido del muestrario y los 18 productos inventados de la sección 11 | `packages/cms-client/src/fixtures/perfumes.ts` |
 | Colección `productos` | los productos de cada cliente | `apps/cms/src/collections/Productos.ts` |
 | Permisos | `productos.ver`, `productos.editar` | `apps/cms/src/permisos/modulos/productos.ts` |
 | Secciones de perfumes | catálogo, destacados, promociones, local | `packages/secciones/src/catalogo/` |
+| Precio | el precio con su promoción, que también usan las propuestas | `packages/secciones/src/basicos/Precio.tsx` (nace en este proyecto, D31) |
 | Secciones de lujo | pasarela y producto estrella | `packages/secciones/src/lujo/` |
+| Paletas | Azahar, Iris y Oud; las dos de la demo | `packages/secciones/src/paletas/perfumes.ts` y `paletas/casaBenitez.ts` |
+| Sitio de muestra | Perfumería Acosta, en la aplicación genérica (sección 7) | la carga inicial (`apps/cms/src/seed/muestra.ts`) |
 | Sitio de demostración | Casa Benítez | `sites/perfumerias/casa-benitez/` |
 | Material de lujo | clips, cuadros y pósters | fuera de git (sección 12) |
 
@@ -90,8 +103,8 @@ secciones, en qué orden) sí sigue pasando por borrador, vista previa y publica
   fijos, y nueve familias cubren lo que se vende en Formosa.
 - **Un producto activo necesita foto,** salvo los de ejemplo. Mensaje: `Un producto visible necesita
   foto. Subila o desmarcá «Activo».` Así la silueta nunca llega al público por un producto.
-- **Orden:** el del panel, arrastrando, si Payload 3.93 trae colecciones ordenables (`orderable`);
-  si no, un campo numérico `orden`. Se confirma en las fuentes. [Propuesta]
+- **Orden:** el del panel, arrastrando: la colección es ordenable (`orderable: true`, que Payload
+  3.93.0 trae en la configuración de una colección; comprobado en sus tipos el 2026-12-18). [Propuesta]
 - **Máximo de productos por cliente:** parámetro `maximoDeProductos`, nace en 300. Al crear el
   número 301: `Llegaste al máximo de 300 productos. Desactivá o borrá alguno, o escribinos.`
   [Decidido por Axs el 2026-12-17, a confirmar por Fabricio] Razón: protege el peso de la página del
@@ -109,10 +122,12 @@ Todo por el motor de permisos y el aislamiento por cliente del proyecto 2.
 - **Dos permisos nuevos, normales, de nivel cliente:** `productos.ver` y `productos.editar` (que
   requiere `productos.ver` y `fotos.ver`). La migración que los da de alta los suma a todo perfil con
   `sitio.editar`, igual que hizo el proyecto 3 con `sitio.publicar`: nadie termina pudiendo menos.
-  La dueña los tiene por ser de nivel cliente. [Propuesta]
+  La Titular los tiene por ser de nivel cliente. [Propuesta]
 - Borrar un cliente borra sus productos con el mismo criterio que hoy sigue con sus fotos (se
   confirma en el código).
-- La guardia de archivos en uso mira también los productos: una foto de un producto no se borra.
+- La guardia de archivos en uso (`impedirBorrarArchivoEnUso`, en `collections/archivosDeClienta.ts`,
+  que pregunta a `secciones/archivosEnUso.ts`) mira también los productos: una foto de un producto no
+  se borra.
 
 ### Acción de consulta
 
@@ -129,10 +144,12 @@ del cliente.
 `promocionHasta` (fecha de solo día, opcional). [Decidido, modelo sección 3: "un precio promocional
 en los elementos que tienen precio"]
 
-- **Vigencia:** la promoción vale hasta el final de `promocionHasta` en hora de Argentina, con la
-  misma función de vencimiento que la bandera (proyecto 3). Sin fecha, vale hasta que el cliente la
-  quite. [Decidido por Axs el 2026-12-17, a confirmar por Fabricio] Razón: la mayoría de las
-  promociones de una perfumería tienen fecha, pero algunas son "hasta agotar".
+- **Vigencia:** la promoción vale hasta el final de `promocionHasta` en hora de Argentina, con el
+  mismo cálculo de fin de día que la bandera (`finDelDia`, hoy privada en
+  `apps/cms/src/secciones/contrato/bandera.ts`, junto a `banderaVigente`: se exporta y las dos lo
+  usan). Sin fecha, vale hasta que el cliente la quite. [Decidido por Axs el 2026-12-17, a confirmar
+  por Fabricio] Razón: la mayoría de las promociones de una perfumería tienen fecha, pero algunas son
+  "hasta agotar".
 - **El endpoint decide la vigencia:** el contrato trae `promocional` solo si está vigente, y
   `promocionHasta` para mostrar la fecha. El sitio no calcula fechas.
 - **Reglas de cada guardado:** `El precio de promoción tiene que ser menor que el precio.` y `Una
@@ -142,6 +159,17 @@ en los elementos que tienen precio"]
   {fecha}"). Nunca encima de la foto. **Sin porcentaje de descuento** en una etiqueta. [Decidido por
   Axs el 2026-12-17, a confirmar por Fabricio] Razón: el "-20 %" en un círculo es la pill sobre la
   foto que prohíben las reglas anti-IA; el tachado ya dice lo mismo.
+- **Un solo componente, `Precio`** (`packages/secciones/src/basicos/Precio.tsx`), dibuja todo precio:
+  pesos sin decimales (`Intl.NumberFormat("es-AR")`), "Desde" y "A consultar" de
+  `ajustes.textosDePrecios`, y la promoción. El diseño del proyecto 4 lo hacía nacer en su tarea 14
+  (propuestas); por el orden de los dos proyectos nace acá, con la promoción, y las propuestas lo usan
+  (D31). [Propuesta]
+- **Los textos de los precios se ven donde el sitio muestra precios.** El proyecto 4 los muestra y los
+  pide en el editor solo si el molde ofrece `propuestas` (su D40); un molde de perfumes no las ofrece y
+  sí muestra precios. Pasan a verse y pedirse si el molde ofrece una sección con precio: `propuestas`,
+  `catalogo`, `destacados`, `promociones` o una de lujo. Sabrina sigue sin verlos. [Decidido por Axs
+  el 2026-12-18, a confirmar por Fabricio] Razón: el panel no ofrece lo que el sitio no muestra, y lo
+  que sí muestra tiene que poder editarse (D32).
 - Vale igual para las propuestas de marca personal, que usan el mismo campo.
 
 ## 5. El molde `perfumes`
@@ -163,17 +191,37 @@ en los elementos que tienen precio"]
   hablan a su cliente.
 - **Seis lugares al empezar** (`lugaresPorMolde.perfumes`). [Decidido por Axs el 2026-12-17, a
   confirmar por Fabricio] Razón: el tope del rango del modelo; una perfumería necesita portada,
-  destacados, catálogo, promociones, local y contacto antes que cualquier otra cosa.
+  destacados, catálogo, promociones, local y contacto antes que cualquier otra cosa. El parámetro va
+  del `minimoDeVisibles` del molde a su cantidad de tipos, los dos calculados del molde al cargar la
+  configuración, como el de marca personal (D47 del proyecto 4): crece de 9 a 14 a medida que el molde
+  suma secciones.
 - **Nace con esas seis visibles,** en ese orden; las demás, ocultas.
+- **Un tipo entra al molde recién cuando su componente existe** (el mismo criterio que el proyecto
+  4). El molde nace con la portada y las secciones de catálogo del proyecto 4 que le sirven y ya tienen
+  componente; cada tarea de diseño suma la suya.
 - **La etiqueta del panel de `sobreMi` pasa a "Presentación"** para todos los moldes. [Decidido por
   Axs el 2026-12-17, a confirmar por Fabricio] Razón: una etiqueta de bloque es una por tipo en
   Payload, y "Sobre mí" no le sirve a un negocio; "Presentación" sirve a los dos.
 
 ### Paletas
 
+Una paleta de un molde genérico escribe solo los tokens del catálogo (`TOKENS_DEL_CATALOGO`, 32), como
+su base de 24 valores (`BaseDelCatalogo`: 23 tokens y `tinteDeSombra`); los 9 derivados salen de
+`armarPaletaDelCatalogo` (tarea 0 del proyecto 4, su D30 y D53). Nunca escribe los 76 de Sabrina.
+
+**El texto sobre el acento es `--texto-sobre-acento`** (`textoSobreAcento`); no existe
+`--sobre-acento`. Los botones llenos (el de consulta de cada sección de productos, el del local, el de
+la pasarela) son `BotonDeAccion` `principal`: fondo `--acento-texto` y texto `--texto-sobre-acento`,
+nunca `--acento` con blanco (D94 del proyecto 3 y D31 del proyecto 4). El botón del formulario de
+contacto sigue sobre `--acento`. Cada paleta pasa AA (4,5:1) en `--acento-texto`, `--texto-secundario`
+y `--texto-tenue` sobre `--fondo` y `--superficie`, `--texto` sobre `--fondo-alterno`, y
+`--texto-sobre-acento` sobre `--acento` y sobre `--acento-texto`: es el test de contraste de los
+moldes genéricos que deja la tarea 10 del proyecto 4. En `oud` el acento es claro y su
+`--texto-sobre-acento` es oscuro. [Propuesta]
+
 | Clave | Etiqueta | Dirección | Valores de partida |
 |---|---|---|---|
-| `azahar` | Azahar | verde hoja de naranjo sobre blanco verdoso | fondo `#F5F7F2`, acento `#3E5B2E`, acento suave `#E1EAD8`, texto `#1E241B` |
+| `azahar` | Azahar | verde hoja de naranjo sobre blanco verdoso | fondo `#F5F7F2`, acento `#3E5B2E`, acento suave `#E1EAD8`, texto `#1E241B` (sus 24 valores, en el plan) |
 | `iris` | Iris | violeta tinta sobre gris lila claro | fondo `#F5F4F8`, acento `#5B4A8B`, acento suave `#E4DFF0`, texto `#211D2B` |
 | `oud` | Oud | rosa empolvado sobre negro azulado, la oscura | fondo `#121316`, superficie `#1B1C21`, acento `#D9B8C4`, texto `#EDEBEF` |
 
@@ -181,18 +229,38 @@ en los elementos que tienen precio"]
 (fresco, empolvado, nocturno); ninguna cae en el dorado sobre crema, que es el cliché de las
 perfumerías hechas con IA. Los valores los cierra la tarea de diseño con capturas y el test AA.
 
+`azahar` entra en la primera tarea con su base completa de 24 valores, medida: pasa AA en todos los
+pares de arriba (`acentoTexto` 7,62:1 sobre el fondo y 8,22:1 sobre la superficie, `textoTenue` 5,41:1
+y 5,84:1, `textoSobreAcento` 7,66:1 sobre el acento y 8,22:1 sobre `acentoTexto`), para que el molde
+nazca con una paleta válida y el sitio de muestra se vea antes de la tarea de paletas. [Propuesta]
+
 ### Tipografía
 
 **Bodoni Moda** para títulos y **Jost** para el texto. [Decidido por Axs el 2026-12-17, a confirmar
 por Fabricio] Razón: el contraste alto de un didone es el lenguaje de la perfumería, con una
 geométrica limpia para precios y notas; ninguna está en la lista prohibida y no se parecen a las de
-marca personal.
+marca personal. La aplicación genérica las carga con `next/font/google` en `TIPOGRAFIAS.perfumes`
+(`sites/genericos/lib/tipografias.ts`, tarea 8 del proyecto 4). Es un
+`Record<ClaveMoldeGenerico, ...>`: la clave del molde no compila sin su tipografía, así que las dos
+entran juntas.
+
+### Lo que pone el sitio
+
+Los radios y el alto de la cabecera (`TOKENS_QUE_PONE_EL_SITIO`) los define la aplicación genérica en
+su `:root` para todos sus moldes (D41 del proyecto 4: 6, 14 y 999 px; cabecera de 2rem, en el flujo).
+El molde de perfumes los usa así hasta la tarea de paletas, que puede proponer radios propios del molde
+(una clase por molde en `<html>`, junto a la de la tipografía) si con capturas el didone pide esquinas
+más secas. [Decidido por Axs el 2026-12-18, a confirmar por Fabricio] Razón: no inventar una
+diferencia antes de verla.
 
 ## 6. Las secciones nuevas
 
-Valen las reglas comunes del diseño del proyecto 4 (sección 8): tokens, Phosphor, `Reveal`, leyendas
-debajo de la foto, una columna a 390 px, mínimos que se comprueban al publicar. Los productos llegan
-armados por el endpoint (sección 9).
+Valen las reglas comunes del diseño del proyecto 4 (sección 8): tokens del catálogo, Phosphor web por
+su nombre en kebab (`drop`, `storefront`, `arrow-left`: los que dibuja el componente son fijos y no van
+en `ICONOS`), `Reveal`, leyendas debajo de la foto, una columna a 390 px, mínimos que se comprueban al
+publicar (`LISTAS_CON_MINIMO`, con su forma `{ campo, minimo }`). Toda foto pasa por `ImagenOSilueta`
+(tarea 11 del proyecto 4). Los botones llenos son `BotonDeAccion` `principal` (sección 5). Los productos
+llegan armados por el endpoint (sección 9).
 
 **Ninguna sección de productos usa tarjetas con borde o sombra:** foto sobre `--superficie` y texto
 debajo, agrupados por espacio. Una grilla de productos es la forma esperada de un catálogo; sin el
@@ -231,7 +299,7 @@ Fabricio] Razón: con pocos productos los filtros estorban.
 **Muchos productos:** el servidor dibuja los primeros 12; "Ver más" suma de a 12 con lo que ya llegó.
 Las fotos cargan perezosas.
 
-**Silueta:** `cuadrada` con el ícono `Drop` (motivo nuevo `producto`), solo en la vista previa.
+**Silueta:** `cuadrada` con el ícono `drop` (motivo nuevo `producto`), solo en la vista previa.
 
 **Con poco contenido:** con 4 productos o menos, una fila centrada con fotos más grandes y sin
 filtros. Visible sin ningún producto activo no se publica: `El catálogo necesita al menos un
@@ -284,6 +352,7 @@ sería cargarla dos veces.
   grilla asimétrica; precios siempre debajo.
 
 **Sin promociones vigentes,** la sección no se dibuja y no impide publicar; la vista previa avisa
+(el aviso lo arma el CMS, `avisosDeVistaPrevia`, y lo muestra `AvisosDeVistaPrevia`)
 `«Promociones» no muestra nada: ningún producto tiene una promoción vigente.` [Decidido por Axs el
 2026-12-17, a confirmar por Fabricio] Razón: las promociones van y vienen; frenar una publicación por
 eso, o mostrar una sección vacía, es peor.
@@ -300,7 +369,7 @@ la van a necesitar.
 | `referencia` | texto, opcional | 80 | "frente a la plaza San Martín" |
 | `horarios` | lista de 1 a 7 | | `dias` (40) y `horas` (40) |
 | `boton` | botón | 28 | acción `enlace` al mapa |
-| `imagen` | foto | | obligatoria solo en `fotoYDatos` |
+| `imagen` | foto | | obligatoria solo en `fotoYDatos`: la regla de foto faltante del proyecto 4 mira los campos `required`, así que esta suma la condición por variante |
 
 **Variantes:**
 
@@ -312,27 +381,62 @@ la van a necesitar.
 **Sin mapa incrustado.** [Decidido por Axs el 2026-12-17, a confirmar por Fabricio] Razón: un mapa de
 terceros pesa, trae seguimiento y en el celular atrapa el scroll; el botón abre el mapa del teléfono.
 
-**Silueta:** `paisaje` con `Storefront` (motivo nuevo `lugar`).
+**Silueta:** `paisaje` con `storefront` (motivo nuevo `lugar`).
 
 ## 7. Plantilla y productos de ejemplo
 
-- `PLANTILLA_PERFUMES` sigue el mecanismo del proyecto 4: textos `aReemplazar` y `aceptable`, con
-  `{nombre}` y `{marca}`.
+- `PLANTILLA_PERFUMES` sigue el mecanismo del proyecto 4 (`packages/cms-client/src/catalogo/plantillas.ts`):
+  textos marcados con `reemplazar(...)` (`aReemplazar`) y el resto `aceptable`, con `{nombre}` y
+  `{marca}`; la llena `llenarConLaPlantilla` y la revisa al publicar `reglaDelTextoDeEjemplo`, que usa
+  `textosQueSiguenDeEjemplo`. El pie nace sin enlaces y los ajustes que hablan del cliente son
+  `aReemplazar` (D39 y D51 del proyecto 4).
+- **El sitio nace en borrador porque se crea como borrador** (D38 del proyecto 4): Axs lo crea con
+  «Guardar borrador»; crearlo publicando lo rechazan las reglas de publicación.
 - **Al crear un sitio de perfumes, se crean seis productos de ejemplo** del cliente, activos, sin
   foto y con `deEjemplo` encendido, dos de ellos con promoción, para que la vista previa muestre un
-  catálogo vivo con siluetas. [Decidido por Axs el 2026-12-17, a confirmar por Fabricio] Razón: una
-  perfumería que ve su sitio con un catálogo vacío no entiende lo que compra.
+  catálogo vivo con siluetas. Se crean después de crear el sitio y en la misma transacción, y solo si
+  el cliente todavía no tiene productos. [Decidido por Axs el 2026-12-17, a confirmar por Fabricio]
+  Razón: una perfumería que ve su sitio con un catálogo vacío no entiende lo que compra.
 - **Un producto deja de ser de ejemplo** cuando tiene foto y un nombre distinto del de ejemplo.
 - **Regla de publicación:** un sitio no se publica con un producto de ejemplo activo. Mensaje: `Hay
   productos de ejemplo activos: «<nombre>». Cambialos por los tuyos o borralos.`
 - **El endpoint público nunca entrega** un producto de ejemplo ni uno sin foto, aunque la regla
   fallara. La vista previa sí, con siluetas.
 
+### El sitio de muestra de la aplicación genérica
+
+Lo que Fabricio quiere ver antes que nada: un sitio de perfumería hecho con el molde `perfumes`,
+publicado en la aplicación genérica, como el de Rocío Villalba lo es para marca personal (sección 13
+del diseño del proyecto 4). [Decidido por Axs el 2026-12-18, a confirmar por Fabricio] Razón: Casa
+Benítez llega al final (depende del lujo) y es un sitio a medida; la muestra del molde genérico es lo
+que se vende primero y se puede ver mucho antes (D34).
+
+- **Perfumería Acosta,** una perfumería inventada del centro de Formosa (cliente `perfumeria-acosta`),
+  en `http://perfumeria-acosta.localhost:3102/`. La carga inicial la crea y la publica como actor de
+  sistema (`apps/cms/src/seed/muestra.ts`, idempotente, con `-- --forzar` si corre con
+  `NODE_ENV=production`, D112 del proyecto 3).
+- **Sus productos son los 18 inventados de la sección 11,** los mismos que después usa Casa Benítez
+  (un fixture compartido), con las fotos de prueba del proyecto 4 (seis PNG de degradés, su DP8) hasta
+  que haya fotos fijas de los productos (tarea 14). Antes de cargarlos por primera vez se busca en la
+  web cada casa y cada producto, y se cambia el que exista.
+- **Crece con las tareas de diseño:** con el catálogo se ve con portada, presentación, catálogo y
+  contacto; con destacados, promociones y local queda con las seis visibles de D10 y la presentación
+  oculta. Seis visibles son sus seis lugares: no necesita lugares adicionales.
+- **Dice que es una muestra,** como la demo (D22): la nota del pie dice "Sitio de muestra de Axs.
+  Perfumería Acosta es una perfumería inventada.", el WhatsApp es el de Axs y la dirección es "Centro
+  de Formosa", sin número.
+
 ## 8. Las secciones de lujo
 
 Solo en moldes `aMedida`. "La clienta no las edita, las hace solo Axs", pero "el nombre, el precio, la
 descripción y el botón de cada producto llegan del CMS y los edita la clienta". [Decidido, modelo
-2.4]
+2.4; la cita conserva la palabra del modelo, que en los textos del panel es «cliente»]
+
+Las claves de lujo (`TIPOS_DE_LUJO`) entran a `TIPOS_DE_SECCION` pero no a `TIPOS_DE_CATALOGO`: para
+`armarMolde` ya son tipos que un molde genérico no puede usar (`esTipoExclusivo`). `armarMolde` mira
+el lujo antes que las exclusivas, así el mensaje dice lo que está mal: `Molde «<clave>»: un molde
+genérico no puede usar la sección de lujo «<tipo>».` No van en `REGISTRO_DE_CATALOGO`: un sitio a
+medida las suma con `crearRegistroDeLujo`. [Propuesta]
 
 ### Qué edita cada uno
 
@@ -358,7 +462,7 @@ Video por tramos para un grupo chico, por ejemplo los cinco más vendidos (model
 **Cómo se ve:** ocupa toda la pantalla (`100svh`). En escritorio, el escenario (el video) a la
 izquierda en un 60 % del ancho, y a la derecha, sobre el fondo de la paleta, la casa, el nombre, la
 descripción, el precio de la primera presentación, el botón de consulta y los controles (anterior y
-siguiente, solo íconos `ArrowLeft` y `ArrowRight` con su `aria-label`). En el celular, el escenario
+siguiente, solo íconos `arrow-left` y `arrow-right` con su `aria-label`). En el celular, el escenario
 arriba (70 % del alto) y la información debajo. **El texto nunca va encima del video.**
 
 **El escenario es material, no tema:** el fondo de estudio viene horneado en el video, como en una
@@ -416,17 +520,26 @@ lista normal, la sección del alto de su contenido.
 
 ## 9. El contrato y el endpoint
 
-- `ProductoSchema`: `id`, `nombre`, `casa`, `descripcion` (o nulo), `genero` y `familia` como
-  `{ clave, etiqueta }`, `notas` (cada una o nula), `presentaciones` (de 1 a 6, con `etiqueta` y
-  `precio`), `imagen` (`MedioOSiluetaSchema`).
-- `PrecioSchema` (del proyecto 4) suma `promocional` (nulo si no está vigente) y `promocionHasta`
-  (fecha o nula).
+- `ProductoSchema` (en `packages/cms-client/src/contrato.ts`, junto a las secciones): `id`, `nombre`,
+  `casa`, `descripcion` (o nulo), `genero` y `familia` como `{ clave, etiqueta }`, `notas` (cada una o
+  nula), `presentaciones` (de 1 a 6, con `etiqueta` y `precio`), `imagen` (`MedioOSiluetaSchema`, de
+  `src/esquemas.ts`).
+- `PrecioSchema` (`src/catalogo/esquemas.ts`, del proyecto 4: `{ monto, desde }`) suma `promocional`
+  (nulo si no está vigente) y `promocionHasta` (fecha o nula).
 - Las secciones `catalogo`, `destacados` y `promociones` traen sus `productos` ya armados; las de lujo
-  traen cada diapositiva con su `producto` y su `material`.
-- **Quién arma los productos:** `armarContenidoDeSitio` los busca con la API local, con
-  `overrideAccess`, **siempre filtrando por el cliente del sitio** (campo `clienta`) (nunca por un id que venga en el
-  bloque solo), activos, y en lo publicado sin los de ejemplo ni los sin foto. [Propuesta]
-- `ajustes.textosDePrecios` suma `promocionHasta` ("Hasta el {fecha}").
+  traen cada diapositiva con su `producto` y su `material`. Sus esquemas van en `src/contrato.ts`, en
+  `SeccionSchema`, en el orden de `TIPOS_DE_SECCION`, como las de catálogo de hoy.
+- **Quién arma los productos:** `armarContenidoDeSitio` es síncrona y la llaman tres caminos: el
+  endpoint de lo publicado, la vista previa en una pestaña (`leerBorrador.ts`) y la vista al costado
+  (`enVivo.ts`). Cada uno busca antes los productos con `productosDelSitio`, con la API local y
+  `overrideAccess`, **siempre filtrando por el cliente del sitio leído de la base** (campo `clienta`;
+  nunca por un id que venga en el bloque solo, ni por lo que mande el navegador en la vista al
+  costado), activos, y en lo publicado sin los de ejemplo ni los sin foto; y se los pasa al armado en
+  `ContextoDeArmado.productos`. Los mapeadores siguen siendo síncronos (D33). [Propuesta]
+- Las fotos de los productos se arman con `aMedioOSilueta` (`null` solo en la vista previa, D33 del
+  proyecto 4).
+- `ajustes.textosDePrecios` suma `promocionHasta` ("Hasta el {fecha}"), y en la vista previa su
+  reemplazo (`REEMPLAZOS` de `leerBorrador.ts`) también.
 - La fecha se formatea en el sitio con `Intl.DateTimeFormat("es-AR", { timeZone:
   "America/Argentina/Buenos_Aires" })`.
 
@@ -443,8 +556,9 @@ lista normal, la sección del alto de su contenido.
 | Productos de ejemplo | al publicar | `Hay productos de ejemplo activos: «<nombre>». Cambialos por los tuyos o borralos.` |
 | Lujo solo de Axs | cada guardado de `sitios` | `Solo Axs suma o quita una sección de lujo.` (403) |
 | Material del sitio | cada guardado de `sitios` | `Ese material no existe para este sitio.` |
-| Lujo en molde genérico | al cargar (`armarMolde`) | `Un molde genérico no puede usar la sección de lujo «<tipo>».` |
+| Lujo en molde genérico | al cargar (`armarMolde`) | `Molde «<clave>»: un molde genérico no puede usar la sección de lujo «<tipo>».` |
 | Diapositivas | al publicar | `Esta lista necesita al menos 2 elementos.` (la regla de mínimos del proyecto 4) |
+| Foto del local | al publicar, solo en la variante `fotoYDatos` | `Falta la foto en «Local».` (el mensaje de foto faltante del proyecto 4) |
 
 ## 11. El sitio de demostración: Casa Benítez
 
@@ -454,7 +568,27 @@ negocio que vende obtiene con el plan a medida y las secciones de lujo. [Decidid
 un apellido común de la ciudad lo hace creíble.
 
 - **Aplicación:** `sites/perfumerias/casa-benitez/` (`@axs/casa-benitez`), una aplicación a medida
-  como la de Sabrina, con su molde `casaBenitez` (`plan: "aMedida"`).
+  como la de Sabrina tal como la dejó el proyecto 3, con su molde `casaBenitez` (`plan: "aMedida"`):
+  `proxy.ts` (el nombre de Next 16, D91 del proyecto 3), dos grupos de rutas con su propio layout raíz,
+  `(sitio)` y `(vista-previa)`, donde el de la vista previa no le pide nada al CMS (D108 del proyecto
+  3); la vista previa en una pestaña y la vista al costado del editor, que el panel abre por defecto
+  (D97 del proyecto 3), con `frame-ancestors` puesto por el proxy; `robots.ts` y `sitemap.ts` en la
+  raíz, como Sabrina (es un solo sitio). La cabecera, el pie y el botón flotante son los genéricos del
+  paquete (tarea 8 del proyecto 4): la demo no tiene exclusivas.
+- **Lo que copia de Sabrina:** `LenisProvider`, `lib/vistaPrevia.ts`, `lib/vistaEnVivo.ts` y los
+  handlers de la vista previa, con sus tests y el comentario de dónde se copiaron, como la aplicación
+  genérica (D50 del proyecto 4). D50 decía que con un tercer sitio se mudaban al paquete; usan
+  `next/headers` y Lenis, que `packages/secciones` no tiene, y sumarlos al paquete es una dependencia
+  nueva. Se copian otra vez a sabiendas y la mudanza queda como un cambio aparte (D36). Lo que es
+  barrera de seguridad ya está en el paquete: `jsonParaUnScript` y `origenDelPanel`
+  (`@axs/secciones/panel`). [Propuesta]
+- **Puerto de verificación: 3104.** El 3103 lo usa la comparación de Sabrina (punto de partida,
+  D44 del proyecto 4).
+- **La vista previa en desarrollo.** `URL_BASE_DE_VISTA_PREVIA` es una sola variable para todos los
+  sitios a medida (D34 del proyecto 4): con Sabrina y Casa Benítez en el mismo CMS, en desarrollo
+  apunta a uno por vez (`http://localhost:3104` mientras se mira la demo). En producción no se define
+  y la base sale del dominio de cada cliente (cierre del proyecto 3, «Lo diferido»). Una base por
+  cliente es un cambio aparte. [Propuesta]
 - **Molde:** `portada`, `pasarelaDeProductos`, `catalogo`, `productoEstrella`, `promociones`,
   `local`, `sobreMi`, `testimonios`, `marcas`, `faq`, `contacto`; dos paletas propias; estilos
   `suave` y `sin-animacion`. Sin secciones exclusivas: lo propio son las paletas, la tipografía y el
@@ -599,21 +733,32 @@ y deja abierto si entran en el lanzamiento; el código se construye igual porque
 
 ## 15. Dependencias
 
-**Del proyecto 3**, sin cambios: lo listado en la sección 17 del diseño del proyecto 4, más la función
-de vencimiento de la bandera y `armarContenidoDeSitio`.
+**Del proyecto 3**, sin cambios: lo listado en la sección 17 del diseño del proyecto 4, más
+`banderaVigente` (y su cálculo de fin de día, que se exporta), `armarContenidoDeSitio`, el motor de
+permisos (`regla`, `reglaDeCampo`, `ocultarSinPermiso`, `PermisoDenegado`, `ACTOR_DE_SISTEMA`), los
+archivos por cliente (`asignarClientaDelArchivo`, `campoClientaDelArchivo`,
+`rechazarClientaFueraDelAlcance`) y el arnés de permisos de `permisos-por-clave.test.ts`.
 
 **Del proyecto 3, extendido acá:**
 
-1. La guardia de archivos en uso (`impedirBorrarArchivoEnUso`) mira también los campos de foto de
-   `productos`.
+1. La guardia de archivos en uso (`impedirBorrarArchivoEnUso`, que pregunta a
+   `secciones/archivosEnUso.ts`) mira también los campos de foto de `productos`.
 2. `archivosDeLaClientaDelSitio` pasa a cubrir las relaciones a `productos` de los bloques (o se suma
    una regla hermana, `productosDeLaClientaDelSitio`, en el mismo hook).
-3. `armarContenidoDeSitio` arma los productos de las secciones que los muestran.
-4. `armarMolde` rechaza una sección de lujo en un molde genérico.
+3. `armarContenidoDeSitio` arma los productos de las secciones que los muestran, con los productos que
+   le pasan sus tres llamadores (sección 9).
+4. `armarMolde` rechaza una sección de lujo en un molde genérico, con su propio mensaje.
 
-**Del proyecto 4:** `Molde.plan`, la aplicación genérica y el muestrario, `ImagenOSilueta` (suma los
-motivos `producto` y `lugar`), `campoPrecio`, `Precio`, `PrecioSchema`, `textosDePrecios`, la
-plantilla y `textosDeEjemploSinCambiar`, los lugares y `ContextoDePublicacion`.
+**Del proyecto 4** (los nombres de su plan, comprobados en `41ccb53` los que ya existen):
+`Molde.plan`, `esTipoExclusivo`, `esMoldeGenerico`, `CLAVES_DE_MOLDE_GENERICO` (tarea 1);
+`TOKENS_DEL_CATALOGO`, `armarPaletaDelCatalogo`, `BaseDelCatalogo`, `PALETAS` parcial (tarea 0);
+`campoPrecio`, `PrecioSchema`, `textosDePrecios`, `MedioOSiluetaSchema`, `aMedioOSilueta`, `conLosTiposEnElMolde` (tarea 1);
+`LUGARES_INICIALES`, `lugaresPorMolde`, `ContextoDePublicacion` (tarea 4); `LISTAS_CON_MINIMO` con
+`{ campo, minimo }` y la foto faltante (tarea 5); `PLANTILLAS`, `reemplazar`, `aplicarPlantilla`,
+`textosQueSiguenDeEjemplo`, `reglaDelTextoDeEjemplo`, `llenarConLaPlantilla` (tarea 6); la aplicación
+genérica, `TIPOGRAFIAS`, el muestrario, `muestra.ts` y la cabecera y el pie genéricos (tarea 8);
+`ImagenOSilueta` y `Silueta`, que suman los motivos `producto` y `lugar` (tarea 11); la portada (tarea
+12); `@axs/secciones/panel` (tarea 9b). `Precio` ya no es del proyecto 4: nace acá (D31).
 
 ## 16. Tests
 
@@ -627,7 +772,10 @@ plantilla y `textosDeEjemploSinCambiar`, los lugares y `ContextoDePublicacion`.
   ajeno (guardado por la API local saltando el hook); lo publicado sin ejemplos ni sin foto; las
   promociones vigentes.
 - **Lujo:** el molde genérico no las acepta; solo Axs las suma o las quita; material de otro sitio;
-  la dueña oculta y mueve la sección pero no cambia las diapositivas.
+  una persona del cliente con el perfil Titular oculta y mueve la sección pero no cambia las
+  diapositivas.
+- **Sitio de muestra:** la carga inicial lo deja publicado, pasa todas las reglas (también la de
+  lugares, sin adicionales) y repetirla no duplica productos.
 - **Componentes:** cada sección con cada paleta y cada contenido del muestrario; la ficha del producto
   con teclado; la pasarela y el producto estrella eligen la versión estática con menos movimiento,
   `saveData` o sin material; ninguno escucha el evento de scroll; ningún color ni texto escrito.
@@ -642,8 +790,11 @@ plantilla y `textosDeEjemploSinCambiar`, los lugares y `ContextoDePublicacion`.
 4. **La demo pesa demasiado.** Detecta: presupuestos que el script del manifiesto comprueba, y una
    medición de Lighthouse en el celular en la verificación final.
 5. **La pasarela se traba en Safari de iPhone** al encadenar videos. Detecta: prueba a mano en un
-   iPhone real en la tarea 11 (se anota el modelo y la versión). Mitiga: precarga del siguiente y
-   versión estática si no arranca en 4 segundos.
+   iPhone real en la tarea 11 (se anota el modelo y la versión; la hace Fabricio: la máquina de
+   verificación solo tiene el Chromium de Playwright, cierre del proyecto 3). Mitiga: precarga del
+   siguiente y versión estática si no arranca en 4 segundos.
+6. **Muchos sitios genéricos agotan el cupo de pedidos del CMS** (60 por minuto por IP; D45 del
+   proyecto 4). El sitio de muestra suma un sitio más a la misma IP. Se resuelve en el proyecto 5.
 
 ## 18. Enfoques considerados
 
@@ -670,6 +821,7 @@ un cliente; el almacenamiento de producción del material (proyecto 8); el preci
 - Los valores finales de las paletas (las tres del molde y las dos de la demo) y, con capturas, la
   tipografía, con la aprobación de Fabricio.
 - El diseño fino de la ficha del producto, de la lista de precios y del escenario de la pasarela.
-- Las notas y descripciones de los 18 productos y la búsqueda de que ningún nombre exista.
-- Si Payload 3.93 trae colecciones ordenables, y si el acceso de campo funciona dentro de una lista
-  de un bloque (se confirma en las fuentes).
+- Las notas y descripciones de los 18 productos y la búsqueda de que ningún nombre exista (en la
+  tarea que los carga primero, la del catálogo).
+- Si el acceso de campo funciona dentro de una lista de un bloque (se confirma en las fuentes).
+  Que Payload 3.93.0 trae colecciones ordenables ya se comprobó (sección 3).

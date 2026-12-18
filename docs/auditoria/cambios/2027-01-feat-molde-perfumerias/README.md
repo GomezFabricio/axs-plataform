@@ -1,12 +1,13 @@
 # Molde de perfumerías
 
 **Tipo:** feat
-**Estado:** diseño y plan escritos, sin implementar (2026-12-17)
+**Estado:** diseño y plan escritos (2026-12-17) y puestos al día con el código de `41ccb53` (2026-12-18, D28), sin implementar
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma la colección `productos` con dos permisos, el precio promocional, un molde
 genérico, las dos secciones de lujo y un sitio a medida de demostración)
-**Rama:** todavía no creada. Sale de `develop` cuando cierre el molde de marca personal (proyecto 4):
-usa su aplicación genérica, su silueta, su plantilla, sus lugares y su campo de precio.
+**Rama:** todavía no creada. `feat/molde-perfumerias` sale de `feat/molde-marca-personal` después de
+la tarea 12 del proyecto 4, y lo que le queda al 4 se hace encima, en la misma línea de commits (D35):
+usa su aplicación genérica, su silueta, su portada, su plantilla, sus lugares y su campo de precio.
 **Áreas afectadas:** `packages/cms-client/src/catalogo/` (molde `perfumes`, claves de producto y de
 lujo, molde `casaBenitez`), `packages/secciones/` (secciones de perfumes, secciones de lujo, precio
 promocional, paletas), `apps/cms/src/collections/Productos.ts` (nueva), `apps/cms/src/permisos/`,
@@ -35,6 +36,8 @@ demostración que necesitan las secciones de lujo (sección 2.4)."
   3 paletas y su tipografía.
 - **Las dos secciones de lujo** del modelo (2.4): la pasarela de productos (video por tramos) y el
   producto estrella (secuencia de imágenes), solo para moldes a medida, con versión estática.
+- **El sitio de muestra** del molde en la aplicación genérica, Perfumería Acosta, que es lo primero que
+  se puede ver (D34).
 - **El sitio de demostración** de una perfumería inventada de Formosa, Casa Benítez, hecho como un
   sitio a medida que muestra las dos secciones de lujo.
 - **Qué material hace falta para el lujo y cómo se produce,** con la prueba que pide el modelo antes
@@ -55,7 +58,7 @@ demostración que necesitan las secciones de lujo (sección 2.4)."
 **Entra:** la colección `productos` con su acceso, su aislamiento y dos permisos; el precio
 promocional; las claves, el contrato, los bloques y los componentes de catálogo, destacados,
 promociones y local; el molde `perfumes` con sus paletas, tipografía, plantilla, productos de ejemplo
-y lugares; las secciones de lujo con sus reglas; el sitio de demostración con su molde a medida,
+y lugares; el sitio de muestra del molde; las secciones de lujo con sus reglas; el sitio de demostración con su molde a medida,
 paletas, tipografía y catálogo de 18 productos; la especificación del material de lujo, su prueba y
 el registro de su costo; tests y documentos.
 
@@ -80,15 +83,18 @@ proyecto les extiende (detalle en `diseño.md`, sección 15):
 3. El endpoint de contenido arma los productos de las secciones que los muestran.
 4. `armarMolde` rechaza una sección de lujo en un molde genérico.
 
-**Del proyecto 4** (molde de marca personal): `Molde.plan`, la aplicación genérica y su muestrario,
-`ImagenOSilueta`, `campoPrecio` y `Precio`, la plantilla y la regla de "nada de ejemplo", los
-lugares y `ContextoDePublicacion`.
+**Del proyecto 4** (molde de marca personal, `2027-01-feat-molde-marca-personal`): `Molde.plan`, los
+tokens del catálogo y `armarPaletaDelCatalogo`, la aplicación genérica y su muestrario,
+`ImagenOSilueta`, la portada, `campoPrecio`, la plantilla y la regla de "nada de ejemplo"
+(`textosQueSiguenDeEjemplo`), los lugares y `ContextoDePublicacion`. El componente `Precio` nace en
+este proyecto y el 4 lo usa (D31). Qué tarea del 4 necesita cada tarea de este está al principio de
+`tareas.md`.
 
 ## Documentos
 
 - `diseño.md`: el diseño.
 - `decisiones.md`: quién decidió qué y por qué.
-- `tareas.md`: el plan de implementación (15 tareas).
+- `tareas.md`: el plan de implementación (15 tareas), con su orden respecto del proyecto 4.
 
 ## Parámetros
 
