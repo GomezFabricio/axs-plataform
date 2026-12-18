@@ -18,6 +18,7 @@ import * as migration_20261217_222736_miniatura_de_videos from './20261217_22273
 import * as migration_20261217_230302_quitar_sitio_sabrina from './20261217_230302_quitar_sitio_sabrina';
 import * as migration_20261218_072932_marca_personal_valores from './20261218_072932_marca_personal_valores';
 import * as migration_20261218_072933_marca_personal_bloques from './20261218_072933_marca_personal_bloques';
+import * as migration_20261218_204428_lugares from './20261218_204428_lugares';
 
 export const migrations = [
   {
@@ -119,5 +120,10 @@ export const migrations = [
     up: migration_20261218_072933_marca_personal_bloques.up,
     down: migration_20261218_072933_marca_personal_bloques.down,
     name: '20261218_072933_marca_personal_bloques',
+  },
+  {
+    up: migration_20261218_204428_lugares.up,
+    down: migration_20261218_204428_lugares.down,
+    name: '20261218_204428_lugares',
   },
 ];

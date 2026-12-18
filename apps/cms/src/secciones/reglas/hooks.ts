@@ -5,6 +5,7 @@ import { BLOQUES } from "../bloques";
 import { efectoDeLaOperacion } from "../publicacion";
 import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./cadaGuardado";
 import { incumplimientosDeForma } from "./forma";
+import { armarContextoDePublicacion } from "./contexto";
 import { incumplimientosDePublicacion } from "./publicacion";
 import { BIBLIOTECAS, referenciasDe, type Biblioteca } from "./referencias";
 
@@ -58,8 +59,8 @@ export const reglasDeCadaGuardado: CollectionBeforeChangeHook = ({ collection, d
 };
 
 /**
- * Las reglas de publicación (2 a 6 y 10 de la sección 6 del diseño, las acciones hacia una sección y el botón
- * del pack): corren solo cuando la operación publica. Lo decide el efecto que anotó `anotarEfecto` y no el
+ * Las reglas de publicación (2 a 6 y 10 de la sección 6 del diseño, los lugares del plan, las acciones hacia una
+ * sección y el botón del pack): corren solo cuando la operación publica. Lo decide el efecto que anotó `anotarEfecto` y no el
  * `data`: restaurar como borrador una versión publicada trae `_status: "published"` y solo escribe un
  * borrador (DP10). Sin efecto anotado, corren: fallan cerradas. Valen para todos, también para el actor de
  * sistema y con `overrideAccess: true`.
@@ -67,14 +68,15 @@ export const reglasDeCadaGuardado: CollectionBeforeChangeHook = ({ collection, d
  * Sin un molde que exista no hay con qué comparar: lo rechaza Payload al publicar (`molde` es obligatorio y
  * su valor tiene que ser una de sus opciones), y la regla 1 de cada guardado ya rechaza toda sección.
  */
-export const reglasDePublicacion: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+export const reglasDePublicacion: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "create" && operation !== "update") return data;
   const efecto = efectoDeLaOperacion(req);
   if (efecto !== undefined && efecto !== "publica") return data;
   const datos = documentoResultante(data, originalDoc);
   const molde = moldeDe(datos["molde"]);
   if (!molde) return data;
-  const incumplimientos = incumplimientosDePublicacion(datos, molde);
+  const contexto = await armarContextoDePublicacion(req.payload, datos, req);
+  const incumplimientos = incumplimientosDePublicacion(datos, molde, contexto);
   if (incumplimientos.length > 0) throw rechazar(req, incumplimientos);
   return data;
 };

@@ -6,6 +6,7 @@ import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran } from "../contrato/armarContenido";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
+import { armarContextoDePublicacion } from "../reglas/contexto";
 import { puedeVerElSitioDe } from "./acceso";
 import { camposDeArriba } from "../reglas/recorrer";
 import { avisosDeVistaPrevia, etiquetaDelCampo, lugarDe } from "./avisos";
@@ -105,7 +106,7 @@ export async function leerContenidoDeVistaPrevia(
   if (datos === null) return NO_VALIDA;
   const acceso = await sitioDeLaVistaPrevia(payload, slug, datos, 1);
   if (acceso === null) return NO_VALIDA;
-  return { estado: "encontrado", contenido: armarVistaPrevia(payload, acceso.sitio, acceso.clienta, ahora) };
+  return { estado: "encontrado", contenido: await armarVistaPrevia(payload, acceso.req, acceso.sitio, acceso.clienta, ahora) };
 }
 
 /**
@@ -121,7 +122,7 @@ export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVi
   const { datos, afuera } = await poblarArchivosDeLaClienta(delMolde, clienta.id, req);
   const campos = payload.collections["sitios"].config.fields;
   const avisosDeArchivos = afuera.map((ruta) => `Un archivo de «${lugarDe(ruta, delMolde, campos) ?? "este sitio"}» no es de este cliente y no se muestra.`);
-  return armarVistaPrevia(payload, datos, clienta, ahora, [...avisosDelMolde, ...avisosDeArchivos]);
+  return armarVistaPrevia(payload, req, datos, clienta, ahora, [...avisosDelMolde, ...avisosDeArchivos]);
 }
 
 /** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
@@ -199,12 +200,17 @@ function armarAjustes(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: D
   return { ajustes: AjustesSchema.parse(ajustes), avisos };
 }
 
-/** Los avisos de lo que impediría publicar. Un borrador puede estar a mitad de camino: si no se pueden calcular, no hay avisos y no se cae la vista previa. */
-function avisosDeLoQueImpediriaPublicar(payload: Payload, sitio: Sitio): string[] {
+/**
+ * Los avisos de lo que impediría publicar, con los lugares del plan del sitio. Un borrador puede estar a mitad de camino:
+ * si no se pueden calcular, no hay avisos y no se cae la vista previa.
+ */
+async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequest, sitio: Sitio): Promise<string[]> {
   const molde = moldeDe(sitio.molde);
   if (!molde) return [];
   try {
-    return avisosDeVistaPrevia(sitio as unknown as Record<string, unknown>, molde, payload.collections["sitios"].config.fields, BLOQUES);
+    const datos = sitio as unknown as Record<string, unknown>;
+    const contexto = await armarContextoDePublicacion(payload, datos, req);
+    return avisosDeVistaPrevia(datos, molde, payload.collections["sitios"].config.fields, BLOQUES, contexto);
   } catch (error) {
     console.error(`[vista previa] no se pudieron calcular los avisos: ${tipoDelError(error)}`);
     return [];
@@ -215,8 +221,15 @@ function avisosDeLoQueImpediriaPublicar(payload: Payload, sitio: Sitio): string[
  * El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos
  * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo un archivo que no es del cliente).
  */
-function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: Date, avisosAdicionales: string[] = []): ContenidoDeSitio {
-  const avisos = avisosDeLoQueImpediriaPublicar(payload, sitio);
+async function armarVistaPrevia(
+  payload: Payload,
+  req: PayloadRequest,
+  sitio: Sitio,
+  clienta: Clienta,
+  ahora: Date,
+  avisosAdicionales: string[] = [],
+): Promise<ContenidoDeSitio> {
+  const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio);
 
   const contexto = { ahora, vistaPrevia: true, clientaId: clienta.id };
   const secciones: Seccion[] = [];

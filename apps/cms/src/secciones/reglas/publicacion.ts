@@ -1,5 +1,7 @@
 import { FAMILIAS, type Molde, type TipoDeSeccion } from "@axs/cms-client";
+import { contarLugaresUsados } from "../lugares";
 import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
+import type { ContextoDePublicacion } from "./contexto";
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
@@ -212,10 +214,31 @@ function reglaDeLasAccionesHaciaSecciones(datos: Record<string, unknown>, visibl
 }
 
 /**
- * Los incumplimientos de publicación de un documento. `datos` es el documento entero (lo guardado con el
- * cambio encima) y `molde`, el de su sitio.
+ * Regla de los lugares (diseño, sección 4): el sitio no muestra más secciones que los lugares de su plan. Un lugar es
+ * una sección visible, la portada incluida; las ocultas no ocupan lugar. Sin límite (`null`, un sitio a medida) no hay nada que juzgar.
  */
-export function incumplimientosDePublicacion(datos: Record<string, unknown>, molde: Molde): Incumplimiento[] {
+function reglaDeLosLugares(secciones: Seccion[], lugares: number | null): Incumplimiento[] {
+  if (lugares === null) return [];
+  const usados = contarLugaresUsados(secciones);
+  if (usados <= lugares) return [];
+  return [
+    {
+      ruta: "secciones",
+      mensaje: `Tu plan incluye ${lugares} lugares y el sitio muestra ${usados} secciones. Ocultá ${usados - lugares} para publicar.`,
+    },
+  ];
+}
+
+/**
+ * Los incumplimientos de publicación de un documento. `datos` es el documento entero (lo guardado con el
+ * cambio encima), `molde`, el de su sitio, y `contexto`, lo que no está en el documento y arma quien llama (los
+ * lugares del plan).
+ */
+export function incumplimientosDePublicacion(
+  datos: Record<string, unknown>,
+  molde: Molde,
+  contexto: ContextoDePublicacion,
+): Incumplimiento[] {
   const secciones = seccionesDe(datos);
   const visibles = secciones.filter((seccion) => seccion.visible);
   return [
@@ -226,5 +249,6 @@ export function incumplimientosDePublicacion(datos: Record<string, unknown>, mol
     ...reglaDelDestacado(visibles),
     ...reglaDeLasListasVacias(visibles),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
+    ...reglaDeLosLugares(secciones, contexto.lugares),
   ];
 }

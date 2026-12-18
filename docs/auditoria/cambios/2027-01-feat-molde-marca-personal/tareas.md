@@ -720,10 +720,10 @@ ellas: A (claves y molde), B (contrato) y C (bloques, ajustes y migraciones).
   cliente a los de su molde. Lo edita Axs.», acceso de campo `create: reglaDeCampo("clientas.crear")` y
   `update: reglaDeCampo("clientas.editar")`, como `maximoDePersonas`.
 
-- [ ] **Step 1: Tests unitarios, en rojo:** `una sección oculta no ocupa lugar`, `la portada ocupa
+- [x] **Step 1: Tests unitarios, en rojo:** `una sección oculta no ocupa lugar`, `la portada ocupa
   lugar`, `con 5 lugares, 6 visibles es un incumplimiento con el mensaje de la tabla`, `con lugares
   null no hay límite`.
-- [ ] **Step 2: Tests de integración, en rojo:**
+- [x] **Step 2: Tests de integración, en rojo:**
   - `un borrador con más visibles que lugares se guarda` y `no se publica` (400 con el mensaje).
   - `los lugares adicionales suman`: con `lugaresAdicionales: 1`, 6 visibles se publican.
   - Foco 4: `una persona del cliente no cambia sus lugares adicionales` (REST: 403 y sin cambio; API
@@ -736,12 +736,12 @@ ellas: A (claves y molde), B (contrato) y C (bloques, ajustes y migraciones).
     porque crecen en las tareas 12 a 14.
   - `Sabrina no tiene límite de lugares`: un sitio de molde `sabrina` publica con sus 12 visibles.
   - `la vista previa avisa los lugares` (el aviso con el mismo mensaje).
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Migración contra una base `axs_verif_*`, aplicar, revertir, aplicar.
-- [ ] **Step 5: Verde y suite completa.**
-- [ ] **Step 6: Validar rompiendo:** contar las ocultas, no sumar los adicionales, quitar el acceso de
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Migración contra una base `axs_verif_*`, aplicar, revertir, aplicar.
+- [x] **Step 5: Verde y suite completa.**
+- [x] **Step 6: Validar rompiendo:** contar las ocultas, no sumar los adicionales, quitar el acceso de
   campo, correr la regla también en borrador (falla el de borrador).
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): lugares por molde y lugares adicionales por cliente`
 
 ---

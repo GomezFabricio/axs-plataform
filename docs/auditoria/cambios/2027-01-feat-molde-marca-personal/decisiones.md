@@ -582,3 +582,37 @@ Sabrina contra `e0a53ed`, a 1440 y a 390, dio «Pasa». [Propuesta, salvo lo mar
 
 **Por qué:** son los dos hallazgos importantes y dos de los menores de la revisión de la tarea 1. [Propuesta, decidida por
 el coordinador]
+
+## D56: Lo que la tarea 4 resolvió al sumar los lugares (2026-12-18)
+
+- **Un lugar es una sección visible y la regla cuenta desde `contarLugaresUsados`.** La regla recibe todas las secciones del
+  documento (no solo las visibles) y deja que esa función decida cuáles ocupan lugar: así el criterio vive en un solo
+  lugar y un test lo rompe de verdad. Corre solo al publicar, como las demás reglas de `incumplimientosDePublicacion`
+  (un borrador puede pasarse) y también para el actor de sistema.
+- **El contexto se arma una vez por publicación.** `reglasDePublicacion` pasa a ser asíncrono y arma el contexto después de
+  decidir que la operación publica; un borrador no hace las dos lecturas (el parámetro y el cliente). `plantilla` y
+  `generacion` quedan en `null` hasta la tarea 6 (H8).
+- **Sabrina no tiene límite:** `lugaresDelSitio` da `null` si el molde no es genérico y la regla no juzga nada.
+- **`lugaresAdicionales` no es `required`.** El plan pedía `defaultValue: 0` y `min: 0`, no obligatorio, y así el tipo
+  generado queda `number | null | undefined` y ninguna fábrica ni la carga inicial tiene que pasarlo (a diferencia de
+  `maximoDePersonas`). Un valor ausente cuenta como 0 (`?? 0`). Su `validate` responde con el mensaje de la tabla a todo lo
+  que no sea un entero desde 0 (un decimal, un negativo, un texto), en lugar del inglés de `min`.
+- **El parámetro suma un mensaje que el plan no tenía:** `Tiene que ser un número entero de lugares.` para un decimal
+  dentro del rango (el de la tabla diría «entre 3 y 7» de un 4,5, que parece válido). Los topes salen de `MOLDES` al
+  cargar la configuración; la etiqueta de cada molde está en un mapa local de `Parametros.ts` tipado por
+  `ClaveMoldeGenerico` (importar `ETIQUETAS_DE_MOLDE` de `Sitios.ts` cerraría un ciclo con las reglas). Un molde genérico
+  nuevo no compila hasta que tenga su etiqueta y su valor inicial.
+- **La vista previa avisa con el mismo contexto**, armado con la petición de la persona del token y sin reglas de acceso
+  (lee el parámetro y el cliente como sistema). Si no se puede armar, no hay avisos y la vista previa se ve igual (como
+  antes con cualquier falla de los avisos). La vista al costado del editor usa el cliente y el molde guardados, nunca los
+  enviados (Foco 6).
+- **Migración `20261218_204428_lugares`:** `clientas.lugares_adicionales` (nullable, 0) y
+  `parametros.lugares_por_molde_marca_personal` (`NOT NULL DEFAULT 5`: una fila existente lo toma sola; probado con una fila
+  previa). Sin valores nuevos de enumerados. Su `down()` borra las dos columnas con lo que guardan.
+- **Bajar el parámetro no despublica:** ningún hook mira el parámetro fuera de una publicación; lo prueba un test.
+- **Sin comparación de capturas de Sabrina:** la tarea no toca `packages/` ni el sitio de Sabrina, y el contrato de lo
+  publicado no cambia (Sabrina tiene `lugares: null`; los avisos solo existen en la vista previa). Lo cubren la carga
+  inicial publicando sus 12 secciones y volviéndolas a publicar por la API.
+
+**Por qué:** son los detalles que el plan dejaba abiertos al escribir la regla, el parámetro y el campo. [Propuesta,
+decidida por el implementador]

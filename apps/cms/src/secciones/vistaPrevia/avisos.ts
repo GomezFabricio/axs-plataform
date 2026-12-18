@@ -1,6 +1,7 @@
 import type { Block, Field } from "payload";
 import type { Molde } from "@axs/cms-client";
 import { etiquetaDe } from "../reglas/cadaGuardado";
+import type { ContextoDePublicacion } from "../reglas/contexto";
 import { incumplimientosDePublicacion } from "../reglas/publicacion";
 import { camposDeArriba, recorrerCampos } from "../reglas/recorrer";
 
@@ -93,12 +94,19 @@ function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]
 
 /**
  * Los avisos de un borrador, sin repetir. `datos` es el documento tal como está guardado (con la forma de
- * Payload: `blockType`, `variante`, `visible`), `molde` el de su sitio, y `campos` y `bloques` la configuración
- * de la colección, de donde salen las etiquetas y qué campos son obligatorios.
+ * Payload: `blockType`, `variante`, `visible`), `molde` el de su sitio, `campos` y `bloques` la configuración
+ * de la colección, de donde salen las etiquetas y qué campos son obligatorios, y `contexto` lo que las reglas
+ * necesitan y no está en el documento (los lugares del plan).
  */
-export function avisosDeVistaPrevia(datos: Record<string, unknown>, molde: Molde, campos: Field[], bloques: Block[]): string[] {
+export function avisosDeVistaPrevia(
+  datos: Record<string, unknown>,
+  molde: Molde,
+  campos: Field[],
+  bloques: Block[],
+  contexto: ContextoDePublicacion,
+): string[] {
   const avisos = [
-    ...incumplimientosDePublicacion(datos, molde).map(({ mensaje }) => mensaje),
+    ...incumplimientosDePublicacion(datos, molde, contexto).map(({ mensaje }) => mensaje),
     ...avisosDeObligatorios(datos, campos, bloques),
   ];
   return [...new Set(avisos)];

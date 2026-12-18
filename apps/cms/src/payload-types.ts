@@ -254,6 +254,10 @@ export interface Clienta {
    * Cuántas personas del cliente puede tener asignadas. Lo edita Axs.
    */
   maximoDePersonas: number;
+  /**
+   * Lugares que suma este cliente a los de su molde. Lo edita Axs.
+   */
+  lugaresAdicionales?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1676,6 +1680,7 @@ export interface ClientasSelect<T extends boolean = true> {
   dominio?: T;
   estaActiva?: T;
   maximoDePersonas?: T;
+  lugaresAdicionales?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1917,6 +1922,12 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface Parametro {
   id: number;
   horasDeClaveProvisoria: number;
+  lugaresPorMolde: {
+    /**
+     * Cuántas secciones puede mostrar a la vez. Un cliente suma más con sus lugares adicionales.
+     */
+    marcaPersonal: number;
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1926,6 +1937,11 @@ export interface Parametro {
  */
 export interface ParametrosSelect<T extends boolean = true> {
   horasDeClaveProvisoria?: T;
+  lugaresPorMolde?:
+    | T
+    | {
+        marcaPersonal?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

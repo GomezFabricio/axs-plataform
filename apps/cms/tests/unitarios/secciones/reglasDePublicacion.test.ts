@@ -82,7 +82,7 @@ describe("incumplimientosDePublicacion", () => {
   const molde = MOLDES.sabrina;
 
   function incumplimientos(datos: Record<string, unknown>, delMolde = molde): Incumplimiento[] {
-    return incumplimientosDePublicacion(datos, delMolde);
+    return incumplimientosDePublicacion(datos, delMolde, { lugares: null, plantilla: null, generacion: null });
   }
 
   function seccion(tipo: string, variante: string, extra: Record<string, unknown> = {}, visible = true) {

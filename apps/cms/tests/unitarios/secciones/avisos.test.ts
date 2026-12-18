@@ -4,6 +4,7 @@ import { conLosTiposEnElMolde } from "../../soporte/moldeSinTipo";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
 import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
+import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { documentoDeSabrina, indiceDe, type DocumentoDeSabrina } from "../../soporte/documentoDeSabrina";
 
 /**
@@ -18,8 +19,11 @@ function documento(): DocumentoDeSabrina {
   return { ...documentoDeSabrina(), clienta: 1 };
 }
 
-function avisosDe(datos: Record<string, unknown>): string[] {
-  return avisosDeVistaPrevia(datos, MOLDE, Sitios.fields, BLOQUES);
+/** Un sitio sin límite de lugares (el de Sabrina, que es a medida). */
+const SIN_LIMITE: ContextoDePublicacion = { lugares: null, plantilla: null, generacion: null };
+
+function avisosDe(datos: Record<string, unknown>, contexto: ContextoDePublicacion = SIN_LIMITE): string[] {
+  return avisosDeVistaPrevia(datos, MOLDE, Sitios.fields, BLOQUES, contexto);
 }
 
 describe("avisosDeVistaPrevia", () => {
@@ -43,6 +47,14 @@ describe("avisosDeVistaPrevia", () => {
     });
 
     expect(avisosDe(datos)).toContain("Solo un testimonio puede ir destacado.");
+  });
+
+  it("avisa los lugares con el mismo mensaje que el rechazo al publicar", () => {
+    // Las 12 secciones de Sabrina están visibles; con 10 lugares, dos de más.
+    expect(avisosDe(documento(), { ...SIN_LIMITE, lugares: 10 })).toEqual([
+      "Tu plan incluye 10 lugares y el sitio muestra 12 secciones. Ocultá 2 para publicar.",
+    ]);
+    expect(avisosDe(documento(), { ...SIN_LIMITE, lugares: 12 })).toEqual([]);
   });
 
   it("trae un aviso por cada campo obligatorio vacío, con la sección donde falta", () => {
@@ -119,7 +131,7 @@ describe("avisosDeVistaPrevia", () => {
     expect(avisosDe(datos)).toEqual([]);
 
     const conPropuestas = await conLosTiposEnElMolde("sabrina", { propuestas: ["destacadaYLista"] }, () =>
-      avisosDeVistaPrevia(datos, MOLDES.sabrina, Sitios.fields, BLOQUES),
+      avisosDeVistaPrevia(datos, MOLDES.sabrina, Sitios.fields, BLOQUES, SIN_LIMITE),
     );
     expect(conPropuestas).toEqual([
       "Falta completar «Desde» en «Textos de los precios».",

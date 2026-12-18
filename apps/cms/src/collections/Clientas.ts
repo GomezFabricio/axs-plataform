@@ -27,6 +27,15 @@ const validarCantidadDePersonas: NumberFieldValidation = (valor, opciones) => {
 };
 
 /**
+ * Es una cantidad de lugares: un entero desde 0. Sin valor, Payload usa el `defaultValue`. Responde en español para
+ * todo lo que no sirve (un decimal, un negativo, un texto) y no en el inglés de `min` y `number`.
+ */
+const validarLugaresAdicionales: NumberFieldValidation = (valor) => {
+  if (valor === undefined || valor === null) return true;
+  return typeof valor === "number" && Number.isInteger(valor) && valor >= 0 ? true : "Tiene que ser un número entero, desde 0.";
+};
+
+/**
  * Colección de tenants (clientas). Cada registro representa una clienta de la plataforma.
  * Sabrina es el primer tenant (slug: "sabrina").
  * Slug de colección: snake_case español plural (convenciones).
@@ -101,6 +110,22 @@ export const Clientas: CollectionConfig = {
       },
       access: {
         // Segunda barrera, además de la regla de la colección: el parámetro es de Axs.
+        create: reglaDeCampo("clientas.crear"),
+        update: reglaDeCampo("clientas.editar"),
+      },
+    },
+    {
+      name: "lugaresAdicionales",
+      type: "number",
+      label: "Secciones adicionales del plan",
+      defaultValue: 0,
+      min: 0,
+      validate: validarLugaresAdicionales,
+      admin: {
+        description: "Lugares que suma este cliente a los de su molde. Lo edita Axs.",
+      },
+      access: {
+        // Segunda barrera, además de la regla de la colección: los lugares son un dato comercial de Axs.
         create: reglaDeCampo("clientas.crear"),
         update: reglaDeCampo("clientas.editar"),
       },
