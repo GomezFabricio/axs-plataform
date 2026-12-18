@@ -285,7 +285,9 @@ la única pendiente tiene que ser `20261217_230302_quitar_sitio_sabrina`.
 el sitio de Sabrina en `sitios` tiene su contenido real (el que dejó `sitios:copiar`, más lo que se editó después), no uno
 creado a mano en el panel o por una carga de prueba: se mira `/api/sitios/sabrina/contenido` contra el sitio público. Y **no
 se corre `cms:seed` con este código antes de migrar**: crearía el sitio de Sabrina con el contenido de referencia, la negativa
-dejaría pasar la migración y el contenido real del global se perdería (solo quedaría en el respaldo).
+dejaría pasar la migración y el contenido real del global se perdería (solo quedaría en el respaldo). Con `NODE_ENV=production`
+el comando se niega solo: sale con 1 y un mensaje, sin conectarse a la base, salvo que se le pase `-- --forzar`
+(`seed/barreraDeProduccion.ts`, D112). En producción no se le pasa.
 
 1. Respaldo de la base.
 2. El sitio de Sabrina de la tarea 13 o posterior (lee `/api/sitios/<slug>/contenido`) ya sirviendo, antes o junto con este
@@ -349,7 +351,9 @@ anterior.
    publicado con el contenido de referencia (`cargarContenidoDeSabrina`, por los mismos hooks que cualquier guardado), aunque
    tenga cambios en el panel o un borrador más nuevo, y vacía lo que la referencia deja vacío (la bandera, la foto para
    compartir). Las versiones anteriores quedan y se pueden restaurar. Ya no hace falta borrar el sitio antes. Si el cliente
-   no tiene dominio, le pone `sabrinabaez.com.ar`.
+   no tiene dominio, le pone `sabrinabaez.com.ar`. Con `NODE_ENV=production` se niega (sale con 1 y dice por qué, sin
+   tocar la base) salvo con `pnpm --filter @axs/cms cms:seed -- --forzar`: el `--` hace falta para que `payload run` le
+   pase la opción. En la base local, que corre en desarrollo, no cambia nada.
 
 **Volver al código anterior con esta base:** restaurar el respaldo del paso 1. Sin restaurar, el `push` del código anterior
 tendría que volver a crear las tablas del global y la columna `theme`, vacías (no se probó).
