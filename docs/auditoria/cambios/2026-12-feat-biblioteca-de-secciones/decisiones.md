@@ -2027,3 +2027,46 @@ Tanda única de arreglos de la revisión final. Delegada, a revisar por Fabricio
 en la carpeta temporal de la sesión (`4fc7b4e`, `60ece82`, `87c9aa2` y la rama); los CMS y sitios en 3100 a 3103, cortados por su PID; la
 imagen `axs-verif-sitio:fase2`; la carpeta de medios temporal. No se tocaron `axs_cms`, `axs_cms_baseline`, `axs_vista_previa`, sus
 contenedores ni los puertos de Fabricio. Las capturas quedan en `.superpowers/sdd/capturas/fase2-revision-final/` (no se versionan).
+
+## D113: Las decisiones del plan (DP1 a DP30) y dónde se resolvió cada una (2026-12-18)
+
+Cierre documental del proyecto. El plan pedía que este registro tuviera las decisiones del plan que se usaron y lo que la ejecución cambió.
+Las 30 están referidas por su número en las entradas D57 a D106, salvo DP29, que D57 registra sin nombrarla (es la tarea 0, la contraseña de
+10 caracteres por todos los caminos). No falta ninguna. La tabla dice en qué entrada se ejecutó cada una y, cuando la ejecución la movió,
+cuál fue el cambio; entre paréntesis, la entrada que lo registra.
+
+| DP | Qué es | Entradas | Lo que la ejecución cambió |
+|---|---|---|---|
+| DP1 | Nombres de variantes | D59 | Nada. |
+| DP2 | Claves reservadas desde el principio (`abierta`, `sabrinaAlternativa`) | D59, D63, D85, D87, D94 | El molde de Sabrina las lista al diseñarlas (tareas 15 y 17); la etiqueta «Alternativa» pasó a «Frambuesa» (D94). |
+| DP3 | Nombres del contrato (`ContenidoDeSitio`, `SeccionDe<Tipo>`) | D62, D102 | Los esquemas del contrato viejo se quitaron en la tarea 19. |
+| DP4 | `lugar` y `accion` | D62, D63, D73, D75, D84 | Nada. |
+| DP5 | El formulario de contacto abre el WhatsApp del sitio | D62, D63, D73, D83 | Nada. |
+| DP6 | Botón flotante solo con acción `whatsapp` | D62, D63 | Nada. |
+| DP7 | `boton` del pack, no publicable hasta la tarea 18 | D62, D63, D78, D83, D99 | La regla se quitó en la tarea 18 (D99). D78 usó el mismo patrón para la regla transitoria del sitio viejo. |
+| DP8 | Qué es publicar y qué es despublicar (`beforeOperation`) | D68, D70 | Despublicar sin pedirlo se rechaza para toda persona (D70, a confirmar). |
+| DP9 | Dos barreras para publicar | D68, D70, D72 | `exigirPermisoDePublicar` pasó a `beforeChange`, después del acceso (D72). |
+| DP10 | Las reglas miran el efecto de la operación | D68 | Nada. |
+| DP11 | Errores: 400 con `path` y 403 | D67, D68, D70 | Nada. |
+| DP12 | Paletas en `packages/secciones/src/paletas/` | D60, D85 | Se escriben por su base y `armarPaleta` deriva 36 tokens (D61). |
+| DP13 | Los textos que escribía el sitio los pone la copia | D62, D73 | La tarea 13 los quitó del sitio; «Ver en Instagram» necesitó un campo nuevo (D84). |
+| DP14 | Token de vista previa firmado con HMAC | D62, D88 | El formato no cambió; se firma al hacer clic y no al cargar la página (D90). |
+| DP15 | `urlDelSitio` y `URL_BASE_DE_VISTA_PREVIA` | D62, D71, D88 | Solo se acepta `https://` o `http://` de `localhost` y `127.0.0.1` (D90). |
+| DP16 | La bandera vence al terminar el día, hora de Argentina | D71 | Nada. |
+| DP17 | La guardia de archivos busca por la configuración | D65, D77 | Un `blockReferences` desconocido lanza en lugar de saltarse (tarea 12, D79). |
+| DP18 | `sitio.publicar` le llega a todo perfil con `sitio.editar` | D70 | Nada; `push` no corre la migración de datos y el README lo explica (D79, D81). |
+| DP19 | El endpoint viejo sin sitio publicado responde 404 | D75 | La ruta vieja se quitó en la tarea 19 (D102). |
+| DP20 | El global queda oculto y de solo lectura | D75, D81, D102 | El global se quitó en la tarea 19 (D102). |
+| DP21 | Vista previa de un borrador incompleto, con avisos | D71, D88 | Los ajustes que el contrato no admite se muestran con reemplazo y aviso, sin 422 (D90). |
+| DP22 | Largos máximos | D67, D105, D106 | No se bajó ningún máximo; queda a confirmar el de la cabecera a 390 (D105). |
+| DP23 | Reels sin elementos | D68, D73, D78 | Nada. |
+| DP24 | `SLUG_DEL_SITIO` en el sitio | D75, D78 | Nada. |
+| DP25 | Enlaces libres del pie | D62, D63, D73, D75, D96 | Nada; el selector de íconos llegó en la tarea 17b (D96). |
+| DP26 | La vista al costado usa la vista en vivo de Payload, sin su paquete | D91, D92 | Los archivos se leen con el acceso de la persona, no con `overrideAccess: true` (D92, a confirmar). |
+| DP27 | Miniaturas de video que toma el navegador | D100, D103 | La miniatura se lee solo con sesión, mide 320 por el lado mayor y un video viejo la guarda solo al abrir su ficha (D103, a confirmar). |
+| DP28 | El editor del sitio en pestañas por parte del documento | D97, D98 | Nada; las pestañas de Payload no traen roles de accesibilidad (excepción en D98). |
+| DP29 | La contraseña de 10 caracteres por todos los caminos | D57 | Nada. D57 la registra sin su número; la tarea 0 la ejecutó. |
+| DP30 | Cómo se edita una sección exclusiva de un sitio a medida | D58, D63 | Quedó escrito en el ADR-005 (tarea 20), sección «Cómo se suma y se edita una sección exclusiva de un sitio a medida». |
+
+**Por qué:** el plan pedía este cierre y la tabla evita buscar cada DP entre más de cincuenta entradas. Lo que la ejecución cambió ya está registrado en
+las entradas citadas; esta entrada no decide nada nuevo. Quién: el orquestador, a revisar por Fabricio junto con el resto de lo delegado.

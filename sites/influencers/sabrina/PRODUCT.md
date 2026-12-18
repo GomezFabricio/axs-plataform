@@ -17,7 +17,8 @@ brand
   marcas (Pack)" en la estructura del PRD, sección 6). Llegan a ver qué hace y qué ofrece, y la
   contactan (WhatsApp fijo y contacto en esa misma estructura). Que sean también emprendedoras
   de Formosa que buscan capacitaciones y encuentros es **(inferido** de la descripción del sitio
-  en `app/layout.tsx`, no de los dos documentos).
+  (`seo.descripcion`, que sale del CMS y se arma en `lib/metadatos.ts` para el `generateMetadata` de
+  `app/(sitio)/layout.tsx`), no de los dos documentos).
 - **Quien edita el contenido:** Sabrina, desde el panel del CMS. Cambia textos, precios y fotos;
   la estructura y el diseño son trabajo de Axs (PRD, secciones 4 y 13).
 - El público mira el sitio sobre todo en el celular **(inferido** del pedido "mobile-first" del
@@ -49,7 +50,7 @@ que termina en contacto y WhatsApp fijo); Lighthouse alto, mobile-first y sin "t
 - Copy humano y local: nombres de Formosa, números orgánicos, sin verbos de relleno (anti-IA,
   sección 6).
 - Emoción buscada: cercanía y confianza **(inferido** del tono "crecer desde un lugar auténtico"
-  de la descripción del sitio en `app/layout.tsx`).
+  de la descripción del sitio, `seo.descripcion`, que llega por `app/(sitio)/layout.tsx`).
 
 ## Brand Calibration
 

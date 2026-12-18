@@ -282,6 +282,8 @@ la tarea anterior. Con movimiento reducido la portada cae a `HeroEstatico` (D46)
 2. Contenido de referencia, en un `MEDIA_DIR` de `mktemp -d` (la carga inicial crea el esquema con
    `push` porque `NODE_ENV` no es `production`):
    `DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_verif_capturas PAYLOAD_SECRET=capturas PAYLOAD_SERVER_URL=http://localhost:3101 MEDIA_DIR=<tmp> pnpm --filter @axs/cms cms:seed`.
+   Si la base se armó con `payload migrate` y el comando corre con `NODE_ENV=production` (como en las tareas 19 a 21), se niega salvo con
+   `-- --forzar` al final (`pnpm --filter @axs/cms cms:seed -- --forzar`; el `--` hace falta para que `payload run` le pase la opción, D112).
 3. CMS en segundo plano con las mismas variables: `pnpm --filter @axs/cms exec next dev --port 3101`.
 4. Sitio: `CMS_URL=http://localhost:3101 pnpm --filter @axs/sabrina build`, después
    `pnpm --filter @axs/sabrina exec next start --port 3100` en segundo plano.
@@ -2660,15 +2662,15 @@ commit).
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia (D22
-  de `2026-11-test-cms-suite`).
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia (D22
+  de `2026-11-test-cms-suite`): dos revisores sobre mitades disjuntas y 139 roturas en la tarea 21.
+- [x] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda (D107 a D112; 6 de 6 resueltos).
 - [ ] Fabricio recorre el sitio animado a 1440 y 390 (diseño, sección 13) y aprueba las capturas
   de las tareas 16, 16b, 17, 17b, 17c, 18 y 18b antes de fusionar, junto con las propuestas DP27
   (miniaturas) y DP28 (pestañas) si no las respondió antes.
-- [ ] `decisiones.md` con las decisiones del plan que se usaron (DP1 a DP30) y lo que la ejecución
-  haya cambiado.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, lo que no
+- [x] `decisiones.md` con las decisiones del plan que se usaron (DP1 a DP30) y lo que la ejecución
+  haya cambiado (D113 resume dónde se resolvió cada una).
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, lo que no
   se pudo construir como estaba escrito, y los pasos para el entorno local probados en la tarea 21:
   respaldo de `axs_cms`; con el código del SHA de la tarea 12, dejar que `push` cree las tablas,
   correr `sitios:copiar`, cargar el dominio de Sabrina si está vacío, sumar `sitio.publicar` a todo
