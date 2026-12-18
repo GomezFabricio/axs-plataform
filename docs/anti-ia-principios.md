@@ -10,7 +10,7 @@ El panel y el servidor hacen cumplir algunas de estas reglas por construcción: 
 
 | Regla | Quién la hace cumplir |
 |---|---|
-| Un solo acento de color, igual en toda la página | La paleta. Cada paleta define un acento y sus neutros; la clienta elige una paleta del molde y nunca un color. Un test mide el contraste de cada paleta. |
+| Un solo acento de color, igual en toda la página | La paleta. Cada paleta define un acento y sus neutros; la clienta elige una paleta del molde y nunca un color. Un test mide el contraste del texto chico de cada paleta (4,5:1); los botones de la paleta rosa de hoy dan 2,58:1 y su seguimiento está pendiente (D95 del cambio origen). |
 | Sombras tintadas, nunca negras | La paleta (`tinteDeSombra`). |
 | No más de dos secciones visibles seguidas de la misma familia de diseño | El servidor, al publicar (regla 5). Cada variante declara su familia por cómo se ve. |
 | Íconos de una librería, no dibujados a mano | El servidor: el ícono es de una lista cerrada de Phosphor (regla 7). |
@@ -66,7 +66,7 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 - **Eyebrow con moderación:** la etiqueta en mayúsculas espaciadas arriba de CADA sección es un tell clásico. Máximo una cada tres secciones. En general, alcanza con el título.
 - **Nada de numeritos de sección** (01 / 02 / 03) como decoración.
 - **Nada de tres tarjetas iguales** en fila. Las cards, con moderación: agrupar con espacio en blanco o líneas finas, nunca tarjeta dentro de tarjeta.
-- **No más de dos secciones visibles seguidas de la misma familia de layout.** Cada variante de sección declara su familia por cómo se ve (`imagenYTexto`, `lista`, `frase`, `portada`, ...). Dos "imagen y texto" seguidas se permiten; la tercera no. Con el orden de las secciones en manos de la clienta, esta regla la comprueba el servidor al publicar.
+- **No más de dos secciones visibles seguidas de la misma familia de layout.** Cada variante de sección declara su familia por cómo se ve (`imagenYTexto`, `citas`, `pasos`, `frase`, `portada`, ...). Dos "imagen y texto" seguidas se permiten; la tercera no. Con el orden de las secciones en manos de la clienta, esta regla la comprueba el servidor al publicar.
 - **Fotos grandes y reales** como protagonistas. El hero necesita una imagen real, no un bloque de color con texto.
 - Contener el ancho (máximo de unos 1400px) y centrar. Nav en una sola línea y baja (80px o menos).
 

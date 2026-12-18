@@ -180,25 +180,56 @@ en la lista `TOKENS_QUE_PONE_EL_SITIO`, y cada sitio comprueba que define las su
 
 ## Decisiones que Fabricio todavía tiene que confirmar
 
-Las tomó Axs por delegación del 2026-12-13 y siguen a su revisión. Entre paréntesis, la decisión en
-`docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/decisiones.md`.
+Las tomó Axs por delegación del 2026-12-13 y siguen a su revisión. Todo lo que `decisiones.md` del cambio
+origen (`docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/decisiones.md`) marca como delegado de
+D85 a D104 está a su revisión; lo que sigue son los puntos que esas decisiones señalan de forma explícita.
+Entre paréntesis, la decisión que lo dice.
 
-- Las miniaturas de los videos las toma el navegador y se guardan como texto junto al video (D55, D100
-  y D103); la alternativa descartada es pedir una foto de portada al subir. Safari no se probó.
-- El editor del sitio en pestañas por parte del documento y no una por sección (D56, D97).
-- `clienta` y `molde` solo cambian en un guardado publicado, y despublicar solo se hace pidiéndolo,
-  para toda persona (D64, D70).
-- Una acción «enlace» sin dirección no se guarda ni como borrador (D79).
-- Los archivos de la vista previa y de la vista al costado se leen con el acceso de la persona (D88,
-  D92).
-- La vista previa vencida abre una página del sitio y no del panel (D90).
-- El nombre «Frambuesa» de la paleta alternativa, esa paleta y la variante abierta de las preguntas
-  (D94), la bandera, y el aspecto de la franja de avisos de la vista previa, todos con capturas (D41).
-- Un `POST /versions/:id` propio que restaura como borrador toda versión en borrador, y la
-  conservación del cliente y el molde al restaurar (D97).
+### De D85 a D104
+
+- Las miniaturas de los videos las toma el navegador y se guardan como texto junto al video; la
+  alternativa descartada es pedir una foto de portada al subir. Un video viejo guarda su miniatura solo
+  al abrir su ficha, y el cuadro mide 320 por el lado mayor. Safari no se probó (D100, D103).
+- El editor del sitio en pestañas por parte del documento y no una por sección (D97; propuesta D56).
+- Del editor, sin cambio hasta que Fabricio diga: el título de la edición es el nombre del sitio y no
+  «Mi sitio», las pestañas bajan a una segunda línea con el sitio al costado, «Cambiar la portada» abre
+  «Secciones» con las filas plegadas, y la pestaña «API» y la barra de tamaños de la vista al costado de
+  Payload siguen visibles para la clienta (`admin.hideAPIURL` queda para otra tarea) (D98).
+- Los archivos de la vista previa en una pestaña y de la vista al costado se leen con el acceso de la
+  persona (D88, D92).
+- La vista previa: el token se firma al hacer clic y el HTML del panel nunca lo lleva; si la vista previa
+  no se puede abrir o mantener, el sitio no muestra lo publicado en silencio sino una página propia, que
+  abre en el sitio y no en el panel; y los ajustes que el contrato no admite se muestran con un
+  reemplazo neutro y un aviso, no con un 422 (D90, resoluciones 1 a 3; D88 para la página vencida).
+- El aspecto de la franja de avisos de la vista previa y si lleva un título, que pediría un campo de
+  texto en el contrato (D88).
+- El nombre «Frambuesa» de la paleta alternativa, esa paleta y la variante abierta de las preguntas, con
+  capturas (D94, D41).
+- El aspecto de la bandera de descuento y del botón del pack, con capturas; en la paleta rosa, el botón
+  del pack y la franja van en un rosa más profundo que los botones llenos de la portada, la cabecera y el
+  contacto (D99).
+- Un `POST /versions/:id` propio que restaura como borrador toda versión en borrador, y la conservación
+  del cliente y el molde al restaurar (D97).
 - Si el límite de 60 pedidos por minuto de la vista al costado alcanza, ahora que reintenta una vez
   (D91, D92), y si el aviso del espacio se quita cuando se edita desde el espacio de Axs (D97).
 - Si los radios pasan a las paletas o al paquete cuando entre el segundo sitio (D85).
-- El seguimiento de accesibilidad de la paleta rosa de hoy (blanco sobre el acento a 2,58:1 en los
-  botones principales, la banda de pilares, los textos tenues sobre fondos teñidos y los nombres de
-  «Marcas»). Mueve píxeles de lo publicado, así que va en un cambio aparte (D94, D95).
+- El seguimiento de accesibilidad de la paleta rosa de hoy: blanco sobre el acento a 2,58:1 en los
+  botones principales, la banda de pilares a 3,57:1, los textos tenues sobre fondos teñidos y los nombres
+  de «Marcas». Mueve píxeles de lo publicado, así que va en un cambio aparte (D94, D95).
+- `happy-dom` 21.0.4 como dependencia de desarrollo de `packages/secciones` y del sitio de Sabrina, para
+  probar el dispositivo y Lenis sin `jsdom` (D89).
+- Lo que quitó la tarea 19: la copia del global (`sitios:copiar`) se va y producción la corre con el código
+  anterior; la migración se niega si Sabrina no tiene sitio y no mira qué contiene; `cms:seed` reinicia el
+  sitio de Sabrina con el contenido de referencia (D102, D104).
+
+### Anteriores a D85
+
+Caen fuera del rango de la fase 2, pero también esperan su confirmación.
+
+- `clienta` y `molde` solo cambian en un guardado publicado (D64).
+- Despublicar solo se hace pidiéndolo, para toda persona, también Axs y el actor de sistema (D70).
+- Una acción «enlace» sin dirección no se guarda ni como borrador (D79).
+- La regla transitoria de que el sitio de Sabrina solo se publicaba con todas sus secciones, visibles y en
+  orden, mientras sirvió el contrato viejo (D78). La tarea 13 la quitó; se anota para que figure.
+- El criterio para comparar capturas de las tareas 13 a 21, que reemplaza el «cero píxeles distintos» del
+  plan (D80), y el paso 0 del procedimiento: el zoom del navegador (D82).

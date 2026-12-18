@@ -8,7 +8,7 @@ La solucion es un **CMS headless compartido** que gestiona el contenido de todas
 
 ## Usuarios
 
-- **Clientas (personas de tipo `clienta`):** editan su propio contenido desde el panel de Payload. Ven solo lo de sus clientas. No tocan codigo. Lo que pueden hacer lo fijan sus perfiles (la "Dueña" y la "Editora" son los iniciales).
+- **Clientas (personas de tipo `clienta`):** editan su propio contenido desde el panel de Payload. Ven solo lo de sus clientas. No tocan codigo. Lo que pueden hacer lo fijan sus perfiles (la "Titular" y la "Editora" son los iniciales).
 - **Axs (personas de tipo `axs`):** gestiona el sistema, onboarding de clientas, mantenimientos, pagos. Hoy es una sola persona, con el perfil "Dueño de Axs".
 - **Visitantes del sitio:** consumen el sitio frontend de cada clienta; nunca interactuan con el CMS directamente.
 
@@ -49,7 +49,8 @@ axs-platform/                        (pnpm workspaces)
 │   │   └── src/fixtures/            Contenido de referencia (fuente del seed; no se usa en runtime)
 │   └── secciones/                   La biblioteca de secciones: componentes por tipo y variante, renderizador, paletas como variables CSS, estilos de animacion
 │       ├── src/catalogo/            Secciones que comparte todo sitio (preguntas, testimonios, sobre mi, contacto, marcas, como trabajo, proposito)
-│       ├── src/basicos/             Icono, Reveal, Bandera, BotonDeAccion, proveedor de movimiento
+│       ├── src/basicos/             Icono, Reveal, Bandera, BotonDeAccion
+│       ├── src/movimiento/          Proveedor de movimiento y useSeMueve (el estilo de animacion)
 │       ├── src/paletas/             Valores de las paletas (sin React)
 │       └── README.md                Que tiene que poner un sitio que use el paquete
 ├── .github/workflows/ci.yml         Typecheck, lint, tests, build del CMS; auditoria en job aparte
@@ -80,7 +81,7 @@ Colecciones activas en Payload sobre PostgreSQL:
 |---|---|---|
 | `clientas` | Tenants del sistema | `slug` unique, `dominio?`, `estaActiva`, `maximoDePersonas` (tope de personas de la clienta, valor inicial 1, lo edita Axs). |
 | `usuarios` | Auth del panel (las personas) | `nombre` (opcional), `tipo` (`axs` o `clienta`, no cambia), `perfiles` (varios), `alcance` (`todas` o `asignadas`) y `clientas` (la lista, cuando el alcance es `asignadas`). Ya no hay `rol` ni `clienta`. Tres campos de la contrasena provisoria que solo escribe el sistema: `debeCambiarClave`, `vencimientoDeClaveProvisoria` y `huellaDeClaveProvisoria` (oculta, nunca sale en la API). |
-| `perfiles` | Grupos de permisos | `nombre`, `descripcion`, `tipo` (`axs` o `clienta`), `permisos` (claves del catalogo), `protegido` y `clave` (los dos perfiles dueño: "Dueño de Axs" y "Dueña"). Los inicia la migracion; el panel los edita. |
+| `perfiles` | Grupos de permisos | `nombre`, `descripcion`, `tipo` (`axs` o `clienta`), `permisos` (claves del catalogo), `protegido` y `clave` (los dos perfiles dueño: "Dueño de Axs" y "Titular"). Los inicia la migracion; el panel los edita. |
 | `cambios-de-acceso` | Registro de cambios de acceso | Solo lo escribe el sistema, nadie lo edita ni lo borra. Cada entrada guarda `accion`, `autor`, `persona`, `perfil`, `antes` y `despues`, y ademas como texto el correo del autor, el de la persona y el nombre del perfil. Lo ve quien tiene `registro.ver`. |
 | `medios` | Upload collection | `textoAlternativo`, relacion a `clientas`. La clienta sube sus fotos desde el panel (JPG, PNG, WebP o AVIF, hasta 10 MB; SVG no). Archivos publicos en `/api/medios/file/<archivo>`; en el panel cada editora ve solo los suyos. Una foto en uso en el sitio no se puede borrar. Desde 2026-11-23. |
 | `videos` | Upload collection | `nombre`, relacion a `clientas`, `miniatura` (un cuadro del video tomado por el navegador al elegirlo, guardado como texto `data:image/jpeg;base64,...` de hasta 60000 caracteres; solo se lee con sesion). Videos MP4 de hasta 10 MB, en una biblioteca separada de la de fotos y con las mismas reglas de aislamiento. Se guardan en `media/videos` y son publicos en `/api/videos/file/<archivo>`, con entrega por partes. |
@@ -96,10 +97,10 @@ Ninguna coleccion ni global usa el bloqueo de documentos de Payload (`lockDocume
 Reemplazan a los dos roles fijos. Detalle y decisiones en `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/`.
 
 - **El catalogo vive en el codigo** (`apps/cms/src/permisos/modulos/`): 27 permisos, 18 de nivel clienta y 9 de nivel plataforma. El ultimo de nivel clienta es `sitio.publicar` (requiere `sitio.editar`): publicar es todo lo que cambia lo que ve el publico. Cinco son reservados (`perfiles.crear`, `perfiles.editar`, `perfiles.borrar`, `personas.asignarPerfiles`, `clientas.borrar`): los reparte solo un dueño.
-- **Los perfiles viven en la base** (`perfiles`): un perfil agrupa permisos y una persona puede tener varios. Los iniciales son "Dueño de Axs", "Dueña" y "Editora".
+- **Los perfiles viven en la base** (`perfiles`): un perfil agrupa permisos y una persona puede tener varios. Los iniciales son "Dueño de Axs", "Titular" y "Editora".
 - **El alcance vive en la persona** (`alcance` y `clientas`): es lo que fija en que clientas vale cada permiso. El aislamiento entre clientas va aparte y ningun perfil lo saltea.
 - **Una sola puerta.** Toda coleccion con datos de una clienta pasa por `permisos/acceso.ts` (`regla`, `reglaDeGlobal`). Un test falla si una coleccion nueva no esta clasificada. Una persona sin perfil o sin clienta queda inactiva y no puede nada.
-- **Reglas en hooks** ademas del acceso: quien administra a otra no puede menos que ella (ser dueño cuenta como mas), nadie cambia sus propios perfiles ni edita uno que tiene, nunca queda una clienta sin Dueña ni Axs sin Dueño, y el tope de personas por clienta. Un lote rechazado se revierte entero en `afterOperation`.
+- **Reglas en hooks** ademas del acceso: quien administra a otra no puede menos que ella (ser dueño cuenta como mas), nadie cambia sus propios perfiles ni edita uno que tiene, nunca queda una clienta sin Titular ni Axs sin Dueño, y el tope de personas por clienta. Un lote rechazado se revierte entero en `afterOperation`.
 - **Registro de cambios:** todo cambio de perfiles, alcance o clientas de una persona y todo alta, cambio o borrado de un perfil deja una entrada en `cambios-de-acceso`, en la misma transaccion.
 - **Comandos de servidor** (`payload run`, sin ruta HTTP): `permisos:adoptar -- --dueno <correo>` hace dueño de Axs a esa persona y asegura los perfiles iniciales (tambien recupera a un dueño que quedo afuera), `permisos:clave-provisoria -- --correo <correo>` le pone una contrasena provisoria a esa persona y la imprime (para el dueño que olvida la suya), y `permisos:quitar-modelo-anterior` contrae la base local que maneja `push`. La cabecera de `apps/cms/src/scripts/quitar.ts` tiene el procedimiento.
 - **Las migraciones se aplican en un solo lote**, y `migrate:down` revierte el lote entero (con los perfiles y el registro). Una base de migraciones no se adopta sin `NODE_ENV=production`.
@@ -191,8 +192,8 @@ Regla transversal: las decisiones de negocio (precios, plazos, limites) son para
 ## Decisiones de arquitectura
 
 Ver `docs/arquitectura/decisions/`:
-- ADR-001 — Endpoint custom vs. API REST nativa de Payload (la ruta `/api/sitios/sabrina` la reemplaza el ADR-005)
-- ADR-002 — Colecciones/globals tipados vs. modelo generico `tipos_seccion` + `secciones` JSON (reemplazado por el ADR-005)
-- ADR-003 — Versiones pineadas de Payload y gestion de peers
-- ADR-004 — Tests de integracion contra un Postgres real, con una base por archivo
+- ADR-001: Endpoint custom vs. API REST nativa de Payload (la ruta `/api/sitios/sabrina` la reemplaza el ADR-005)
+- ADR-002: Colecciones/globals tipados vs. modelo generico `tipos_seccion` + `secciones` JSON (reemplazado por el ADR-005)
+- ADR-003: Versiones pineadas de Payload y gestion de peers
+- ADR-004: Tests de integracion contra un Postgres real, con una base por archivo
 - ADR-005: Sitios como coleccion con secciones en bloques tipados, sobre un catalogo y unos moldes en codigo

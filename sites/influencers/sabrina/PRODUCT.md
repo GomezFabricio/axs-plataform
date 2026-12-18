@@ -40,12 +40,12 @@ que termina en contacto y WhatsApp fijo); Lighthouse alto, mobile-first y sin "t
 
 ## Brand Personality
 
-- **Elegante, femenina, aireada** (PRD, sección 6, "Diseño"; anti-IA, encabezado).
-- Paleta rosa y marrón, propia e intencional, con un solo acento para toda la página (anti-IA,
-  secciones 1 y 3).
+- **Elegante, femenina, aireada** (PRD, sección 6, "Diseño"; Brand Calibration, más abajo).
+- Paleta rosa y marrón, propia e intencional, con un solo acento para toda la página (Brand
+  Calibration; anti-IA, secciones 1 y 3).
 - Fotos grandes y reales como protagonistas (PRD, sección 6; anti-IA, sección 4).
-- Motion sutil y motivado, nunca cinematográfico ni recargado (anti-IA, secciones 0 y 5).
-- Densidad muy baja: mucho espacio en blanco, secciones que respiran (anti-IA, sección 0).
+- Motion sutil y motivado, nunca cinematográfico ni recargado (Brand Calibration; anti-IA, sección 5).
+- Densidad muy baja: mucho espacio en blanco, secciones que respiran (Brand Calibration).
 - Copy humano y local: nombres de Formosa, números orgánicos, sin verbos de relleno (anti-IA,
   sección 6).
 - Emoción buscada: cercanía y confianza **(inferido** del tono "crecer desde un lugar auténtico"
@@ -97,7 +97,7 @@ Lo que el sitio no tiene que parecer (anti-IA, secciones 1, 4 y 7):
 
 ## Design Principles
 
-1. **Cuando dudes, quitá, no agregues** (anti-IA, sección 0).
+1. **Cuando dudes, quitá, no agregues** (Brand Calibration; anti-IA, sección 0).
 2. **Cada animación se justifica en una frase:** comunica jerarquía, secuencia o respuesta. Si no,
    va afuera (anti-IA, sección 5).
 3. **Lo real es protagonista:** sus fotos y su material, en grande (PRD, sección 6; anti-IA,
