@@ -1341,7 +1341,8 @@ capturas para que Fabricio las apruebe.
 
 **Files:**
 - Create: `packages/secciones/src/catalogo/propuestas/DestacadaYLista.tsx`, `propuestas/Filas.tsx`,
-  `catalogo/contenidos/Tira.tsx`, `contenidos/Cuadricula.tsx`, `packages/secciones/src/basicos/Precio.tsx`
+  `catalogo/contenidos/Tira.tsx`, `contenidos/Cuadricula.tsx` (`packages/secciones/src/basicos/Precio.tsx`
+  ya existe: lo crea la tarea 3 del molde de perfumerías, D31 de ese expediente, con sus dos tests)
 - Modify: registro, molde (queda completo: 13 tipos), plantilla (queda completa, con las 5 visibles
   de D15; el botón secundario de la portada pasa a `propuestas`), `contenidoDeRocio` (lo mismo),
   `muestra.ts`, `packages/secciones/tests/catalogo.test.tsx` (suma la comprobación de que todo tipo de
@@ -1351,15 +1352,14 @@ capturas para que Fabricio las apruebe.
   `apps/cms/tests/unitarios/panel/editor-del-sitio.test.ts`
 
 **Interfaces:**
-- Produces: `Precio(props: { precio: Precio | null; textos: Ajustes["textosDePrecios"] }): ReactNode`
-  (formato `es-AR`, sin decimales; "Desde" y "A consultar" del sitio). La tarea 3 del molde de
-  perfumerías le suma el precio promocional.
+- Consumes: `Precio` de `packages/secciones/src/basicos/Precio.tsx`, que crea la tarea 3 del molde de
+  perfumerías (D31 de ese expediente) con el formato `es-AR` sin decimales, "Desde" y "A consultar"
+  del sitio y el precio promocional. Esta tarea no lo crea ni lo cambia.
 - `ICONO_DE_RED` (en `catalogo/contenidos/`): `instagram` `instagram-logo`, `tiktok` `tiktok-logo`,
   `youtube` `youtube-logo`, `otra` `link`.
 
 - [ ] **Step 1: Tests, en rojo:** `sin destacada todas las propuestas son filas`, `una propuesta sola
-  es un panel centrado`, `el precio se escribe en pesos sin decimales`, `sin monto dice el texto de
-  a consultar del sitio`, `el ícono de la red va debajo de la portada, no encima`, `la plantilla
+  es un panel centrado`, `el ícono de la red va debajo de la portada, no encima`, `la plantilla
   completa nace con portada, sobre mí, propuestas, testimonios y contacto visibles y pasa la regla de
   familias`, `el parámetro de lugares admite hasta 13`, `todo tipo de catálogo tiene componente`, `la
   portada de una pieza de contenidos da la miniatura de la fila` (`primeraFotoEn`), `el botón secundario
