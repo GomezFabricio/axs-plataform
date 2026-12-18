@@ -111,6 +111,10 @@ export default buildConfig({
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,
   globals: [Parametros],
+  // Sin GraphQL: el CMS solo sirve la API REST. La plantilla de Payload trae su ruta (`api/graphql`), y sumarla abriría un
+  // camino que las reglas no esperan (restaurar como borrador por GraphQL pasa `draft` como argumento y
+  // `soloAxsCambiaMoldeYClienta` lo lee de `req.query`, D66). Apagado, esa ruta responde 404 aunque alguien la sume.
+  graphQL: { disable: true },
   // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
   onInit: async () => {
     await crearCarpetaDeVideos();
