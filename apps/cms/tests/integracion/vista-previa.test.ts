@@ -426,6 +426,10 @@ describe("el endpoint con un token de vista previa", () => {
   });
 
   describe("los ajustes del molde de marca personal", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
     it("la vista previa de un sobre mí sin foto trae null", async () => {
       // Antes la foto ausente salía con la dirección vacía; desde DP11 la vista previa la arma nula, para dibujar la silueta.
       const { clienta, sitio, titular } = await clienteConBorrador();
@@ -476,7 +480,9 @@ describe("el endpoint con un token de vista previa", () => {
       expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
       expect(cuerpo.ajustes.cabecera.logo).toBeNull();
       expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
-      vi.restoreAllMocks();
+      // La paleta y el estilo de reemplazo son los del molde del sitio, no la Rosa de Sabrina.
+      expect(cuerpo.ajustes.paleta).toBe("lapacho");
+      expect(cuerpo.ajustes.estiloDeAnimacion).toBe("suave");
     });
   });
 

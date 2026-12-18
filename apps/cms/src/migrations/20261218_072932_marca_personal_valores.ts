@@ -11,10 +11,75 @@ import { sql } from '@payloadcms/db-postgres'
  * Las sentencias las generó `payload migrate:create` (Payload 3.93.0) dentro de la migración de los bloques, contra una
  * base `axs_verif_*` con todas las anteriores aplicadas, y se pasaron acá tal cual. Postgres no quita un valor de un tipo
  * enumerado: `down()` (también el del CLI) pasa cada columna a texto, rearma el tipo con los valores de antes y la
- * vuelve al tipo. **Si alguna fila usa un valor nuevo (un sitio de marca personal, un ícono nuevo), `down()` falla**: hay
- * que borrar o cambiar esas filas antes de revertir. Su `.json` es el de la migración anterior con esos seis tipos al
- * día. Sin identificadores de 64 caracteres o más.
+ * vuelve al tipo. Eso no se puede hacer si alguna fila usa un valor nuevo (un sitio de marca personal, un ícono nuevo en
+ * el propósito de Sabrina): por eso `down()` primero lo comprueba (`comprobarQueNingunaFilaUsaLosValoresNuevos`) y, si
+ * alguna lo usa, lanza diciendo qué tabla y qué valor, sin tocar nada. No borra filas: hay que cambiarlas a mano. La
+ * migración de los bloques, que baja primero en la misma tanda, hace la misma comprobación antes de soltar sus tablas,
+ * así la tanda no queda a medio revertir (cada migración baja en su propia transacción). Agregado a mano (D55).
+ *
+ * Su `.json` es el de la migración anterior con esos seis tipos al día. Sin identificadores de 64 caracteres o más.
  */
+
+const ICONOS_NUEVOS = ["calendar-blank", "chart-line-up", "eye", "play", "shopping-bag"]
+const DESTINOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"]
+const MOLDES_NUEVOS = ["marcaPersonal"]
+const PALETAS_NUEVAS = ["lapacho", "banado", "laguna", "noche"]
+
+/**
+ * Las columnas de las tablas que ya existían que `down()` vuelve al tipo de antes, con los valores que esta migración
+ * agregó a ese tipo. Son las que rearma el `down()` que generó el CLI; un test compara la lista con las columnas de la
+ * base que usan estos tipos (`migracion-marca-personal.test.ts`).
+ */
+export const COLUMNAS_CON_VALORES_NUEVOS: ReadonlyArray<{ tabla: string; columna: string; valores: readonly string[] }> = [
+  ...[
+    "sitios_blocks_proposito",
+    "sitios_blocks_sabrina_pilares_pilares",
+    "sitios_experiencias_tambien_organizo",
+    "sitios_pie_enlaces",
+    "_sitios_v_blocks_proposito",
+    "_sitios_v_blocks_sabrina_pilares_pilares",
+    "_sitios_experiencias_v_tambien_organizo",
+    "_sitios_v_version_pie_enlaces",
+  ].map((tabla) => ({ tabla, columna: "icono", valores: ICONOS_NUEVOS })),
+  ...[
+    ["sitios_blocks_sabrina_hero", "boton_principal_accion_destino"],
+    ["sitios_blocks_sabrina_hero", "boton_secundario_accion_destino"],
+    ["sitios_blocks_sabrina_pack", "boton_accion_destino"],
+    ["sitios", "cabecera_boton_accion_destino"],
+    ["sitios", "bandera_accion_destino"],
+    ["_sitios_v_blocks_sabrina_hero", "boton_principal_accion_destino"],
+    ["_sitios_v_blocks_sabrina_hero", "boton_secundario_accion_destino"],
+    ["_sitios_v_blocks_sabrina_pack", "boton_accion_destino"],
+    ["_sitios_v", "version_cabecera_boton_accion_destino"],
+    ["_sitios_v", "version_bandera_accion_destino"],
+  ].map(([tabla, columna]) => ({ tabla: tabla!, columna: columna!, valores: DESTINOS_NUEVOS })),
+  { tabla: "sitios", columna: "molde", valores: MOLDES_NUEVOS },
+  { tabla: "_sitios_v", columna: "version_molde", valores: MOLDES_NUEVOS },
+  { tabla: "sitios", columna: "paleta", valores: PALETAS_NUEVAS },
+  { tabla: "_sitios_v", columna: "version_paleta", valores: PALETAS_NUEVAS },
+]
+
+/**
+ * Lanza, sin cambiar nada, si alguna fila de esas columnas usa un valor que agregó esta migración: con él puesto, volver
+ * el tipo al de antes falla. El mensaje dice la tabla, la columna y el valor.
+ */
+export async function comprobarQueNingunaFilaUsaLosValoresNuevos(db: MigrateDownArgs['db']): Promise<void> {
+  for (const { tabla, columna, valores } of COLUMNAS_CON_VALORES_NUEVOS) {
+    const lista = sql.join(
+      valores.map((valor) => sql`${valor}`),
+      sql`, `,
+    )
+    const { rows } = await db.execute(
+      sql`SELECT ${sql.identifier(columna)}::text AS valor FROM ${sql.identifier(tabla)} WHERE ${sql.identifier(columna)}::text IN (${lista}) LIMIT 1`,
+    )
+    const valor = (rows[0] as { valor?: unknown } | undefined)?.valor
+    if (typeof valor === 'string') {
+      throw new Error(
+        `No se puede revertir el molde de marca personal: la tabla «${tabla}» usa el valor «${valor}» en «${columna}», que agregó esta tanda. Cambiá esas filas a mano antes de revertir: la migración no borra nada.`,
+      )
+    }
+  }
+}
 
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -42,6 +107,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
   await db.execute(sql`
   ALTER TABLE "sitios_blocks_proposito" ALTER COLUMN "icono" SET DATA TYPE text;
   ALTER TABLE "sitios_blocks_sabrina_pilares_pilares" ALTER COLUMN "icono" SET DATA TYPE text;

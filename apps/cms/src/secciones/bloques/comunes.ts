@@ -3,10 +3,12 @@ import {
   ETIQUETAS_DE_TIPO,
   ICONOS,
   MENSAJE_ENLACE_INVALIDO,
+  MOLDES,
   TIPOS_DE_SECCION,
   UrlHttpsSchema,
   VARIANTES,
   type Accion,
+  type ClaveMolde,
   type TipoDeSeccion,
 } from "@axs/cms-client";
 import { idDeRelacion } from "../../permisos/persona";
@@ -60,6 +62,33 @@ const ENUM_DE_DESTINO_DE_ACCION = "enum_accion_destino";
 
 /** Todas las acciones que existen, en el orden en que se ofrecen. */
 const TODAS_LAS_ACCIONES: Array<Accion["tipo"]> = ["whatsapp", "enlace", "seccion"];
+
+/**
+ * Los tipos de sección que ofrece el molde, en el orden del catálogo (`TIPOS_DE_SECCION`). Sin un molde que exista, ninguno.
+ * La usan la lista de secciones de `sitios` (qué bloques se ofrecen) y el destino de una acción (adónde puede llevar).
+ */
+export function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
+  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
+  const tipos = MOLDES[molde as ClaveMolde].tipos;
+  return TIPOS_DE_SECCION.filter((tipo) => Object.hasOwn(tipos, tipo));
+}
+
+function moldeDelDocumento(datos: unknown): unknown {
+  return typeof datos === "object" && datos !== null ? (datos as Record<string, unknown>)["molde"] : undefined;
+}
+
+/**
+ * Las secciones a las que puede llevar una acción: las del molde del documento (D55). Sin el filtro, «Lleva a» ofrecía
+ * los 18 tipos, con dos «Portada» (`portada` y `sabrinaHero`), y una sección fuera del molde no se puede publicar.
+ * Payload 3.93.0 aplica `filterOptions` de un `select` en el panel (con el documento entero,
+ * `@payloadcms/ui/dist/forms/fieldSchemasToFormState/addFieldStatePromise.js:546-552`) y al validar lo que se publica
+ * (`payload/dist/fields/validations.js:625-658`, `invalidSelection`). Un borrador no se valida: lo que no se puede publicar
+ * lo rechaza al publicar, además, la regla de las acciones hacia secciones (tienen que estar visibles).
+ */
+export function soloLasSeccionesDelMolde({ data, options }: { data: unknown; options: SelectField["options"] }): SelectField["options"] {
+  const tipos: readonly string[] = tiposDelMolde(moldeDelDocumento(data));
+  return options.filter((opcion) => tipos.includes(typeof opcion === "string" ? opcion : opcion.value));
+}
 
 /**
  * El enlace de un campo termina en un `href` del sitio: solo se acepta vacío o una dirección
@@ -275,6 +304,7 @@ export function campoAccion(
               required: true,
               enumName: ENUM_DE_DESTINO_DE_ACCION,
               options: TIPOS_DE_SECCION.map((tipo) => ({ label: ETIQUETAS_DE_TIPO[tipo], value: tipo })),
+              filterOptions: soloLasSeccionesDelMolde,
               admin: {
                 description: "La sección tiene que estar visible en el sitio.",
                 condition: (_: unknown, hermanos: Record<string, unknown>) => elegida(hermanos, "seccion"),

@@ -149,8 +149,9 @@ const REEMPLAZOS: { [G in keyof Ajustes]: (armado: unknown, sitio: Sitio) => Aju
   nombre: (_armado, sitio) => textoDe(sitio.nombre),
   // El molde es siempre el del sitio, nunca uno inventado: con él el sitio elige su tipografía y su cabecera.
   molde: (_armado, sitio) => sitio.molde,
-  paleta: () => CLAVES_DE_PALETA[0],
-  estiloDeAnimacion: () => CLAVES_DE_ESTILO[0],
+  // La paleta y el estilo, los primeros del molde del sitio: la Rosa de Sabrina no es de un sitio de marca personal.
+  paleta: (_armado, sitio) => moldeDe(sitio.molde)?.paletas[0] ?? CLAVES_DE_PALETA[0],
+  estiloDeAnimacion: (_armado, sitio) => moldeDe(sitio.molde)?.estilos[0] ?? CLAVES_DE_ESTILO[0],
   urlDelSitio: () => null,
   datosDeContacto: (armado) => {
     const datos = registroDe(armado);

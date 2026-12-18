@@ -552,3 +552,33 @@ capturas de Sabrina contra `e0a53ed`, a 1440 y a 390, dio «Pasa»).
 
 **Por qué:** son los detalles que la unidad de las tareas 1, 2 y 3 dejaba abiertos (D48). La comparación de capturas de
 Sabrina contra `e0a53ed`, a 1440 y a 390, dio «Pasa». [Propuesta, salvo lo marcado «a confirmar»]
+
+## D55: La ronda de arreglos 1 de la tarea 1: revertir sin quedar a medias y «Lleva a» por molde (2026-12-18)
+
+- **Revertir la tanda se niega entera o baja entera.** Payload baja cada migración en su propia transacción y la de
+  bloques baja primero: si soltaba sus tablas y después la de valores no podía rearmar un tipo (una fila con un valor
+  nuevo), la tanda quedaba a medio revertir y lo de los bloques, perdido. Ahora los dos `down()` empiezan con
+  `comprobarQueNingunaFilaUsaLosValoresNuevos`: mira cada columna de las tablas de antes que la de valores vuelve al tipo
+  anterior (`COLUMNAS_CON_VALORES_NUEVOS`: los íconos de propósito, pilares, «también organizo» y pie; los destinos de la
+  portada y el pack de Sabrina, la cabecera y la bandera; el molde y la paleta, en las tablas principales y en las
+  versiones) y, si una fila usa un valor nuevo, lanza `No se puede revertir el molde de marca personal: la tabla «<tabla>»
+  usa el valor «<valor>» en «<columna>», que agregó esta tanda. Cambiá esas filas a mano antes de revertir: la migración no
+  borra nada.` antes de tocar nada. **No borra filas** (borrar el propósito de Sabrina por un ícono sería peor que no poder
+  revertir). Un test compara la lista con las columnas de la base que usan esos seis tipos, así una columna nueva no queda
+  afuera. Probado también con el CLI sobre una base `axs_verif_*`: con `eye` en el propósito de Sabrina, `migrate:down` sale
+  con 1 y el esquema (`pg_dump --schema-only`) no cambia; sin esa fila, baja y vuelve a subir al mismo esquema.
+- **«Lleva a» ofrece solo las secciones del molde del documento.** El destino de toda acción (`campoAccion`) filtra sus
+  opciones con `filterOptions` (`soloLasSeccionesDelMolde`), con los mismos tipos que la lista de secciones
+  (`tiposDelMolde`, que pasó de `Sitios.ts` a `bloques/comunes.ts` para que la usen los dos). Así Sabrina ve sus 12 tipos y
+  marca personal sus 7, y ninguno ve dos «Portada»; las etiquetas no cambian. Payload 3.93.0 aplica el filtro en el panel
+  con el documento entero (`@payloadcms/ui/dist/forms/fieldSchemasToFormState/addFieldStatePromise.js:546-552`) y al
+  validar lo que se publica (`payload/dist/fields/validations.js:625-658`). **El servidor ya rechazaba** una acción hacia
+  una sección fuera del molde: esa sección no puede estar en el sitio (regla 1), así que la regla de las acciones hacia
+  secciones la rechaza al publicar por no visible; la validación del `select` queda como segunda barrera. Un borrador sigue
+  pudiendo guardarla, como cualquier acción hacia una sección oculta. Decidido por el coordinador sobre el hallazgo de la
+  revisión; precisa lo que D54 dejaba a confirmar.
+- **La paleta y el estilo de reemplazo de la vista previa salen del molde del sitio** leído de la base (los primeros que
+  ofrece), y no son siempre la Rosa de Sabrina. Corrige lo que D54 dejaba igual.
+
+**Por qué:** son los dos hallazgos importantes y dos de los menores de la revisión de la tarea 1. [Propuesta, decidida por
+el coordinador]

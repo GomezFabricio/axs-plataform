@@ -1,0 +1,122 @@
+import { sql } from "@payloadcms/db-postgres";
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261218_072932_marca_personal_valores";
+import { contenidoMinimoDeMarcaPersonal, contenidoMinimoDeSitio, crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+
+/**
+ * Las dos migraciones del molde de marca personal (tarea 1 del proyecto 4, D55): la de valores suma valores a tipos
+ * enumerados que ya existían y la de bloques, las tablas nuevas. Revertir la tanda baja primero la de bloques, cada una en
+ * su transacción. Si una fila usa un valor nuevo, la de valores no puede volver el tipo al de antes: las dos se niegan
+ * antes de tocar nada, así la tanda no queda a medio revertir. Ninguna borra filas.
+ *
+ * Los tests corren en orden sobre la base de este archivo: primero la tanda sin filas que la traben, después con ellas.
+ */
+
+const TRAMO = migracionesEntre("_marca_personal_valores", "_marca_personal_bloques");
+const VALORES = migracionDelTramo(TRAMO, "_marca_personal_valores");
+const BLOQUES = migracionDelTramo(TRAMO, "_marca_personal_bloques");
+
+/** Los tipos enumerados a los que la migración de valores les suma valores. */
+const TIPOS_CON_VALORES_NUEVOS = [
+  "enum_icono",
+  "enum_accion_destino",
+  "enum_sitios_molde",
+  "enum__sitios_v_version_molde",
+  "enum_sitios_paleta",
+  "enum__sitios_v_version_paleta",
+];
+
+/** Las tablas que crea la migración de bloques: sus filas se van con ellas al revertir. */
+const TABLAS_DE_LOS_BLOQUES = /blocks_(portada|galeria|enlaces|cifras|propuestas|contenidos)/;
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+/** El esquema que tocan las dos migraciones: cada columna con su tipo y cada valor de cada tipo enumerado. */
+async function esquema(): Promise<string> {
+  const db = payload.db.drizzle;
+  const { rows: columnas } = await db.execute(sql`
+    SELECT table_name, column_name, udt_name FROM information_schema.columns
+    WHERE table_schema = 'public' ORDER BY table_name, column_name`);
+  const { rows: valores } = await db.execute(sql`
+    SELECT t.typname, e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+    ORDER BY t.typname, e.enumsortorder`);
+  return JSON.stringify({ columnas, valores });
+}
+
+async function valoresDe(tipo: string): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = ${tipo} ORDER BY e.enumsortorder`);
+  return rows.map((fila) => String(fila["enumlabel"]));
+}
+
+/** Un sitio de Sabrina con un ícono nuevo en su propósito. */
+async function sabrinaConElIconoNuevo(): Promise<void> {
+  const clienta = await crearClienta();
+  const datos = await contenidoMinimoDeSitio(clienta);
+  const secciones = (datos["secciones"] as Array<Record<string, unknown>>).map((seccion) =>
+    seccion["blockType"] === "proposito" ? { ...seccion, icono: "eye" } : seccion,
+  );
+  await crearSitio(clienta, { datos: { secciones } });
+}
+
+describe("las migraciones del molde de marca personal", () => {
+  it("la comprobación mira cada columna de las tablas de antes que usa un tipo con valores nuevos", async () => {
+    const { rows } = await payload.db.drizzle.execute(sql`
+      SELECT table_name, column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND udt_name IN (${sql.join(TIPOS_CON_VALORES_NUEVOS.map((tipo) => sql`${tipo}`), sql`, `)})`);
+    const enLaBase = rows
+      .map((fila) => `${String(fila["table_name"])}.${String(fila["column_name"])}`)
+      .filter((columna) => !TABLAS_DE_LOS_BLOQUES.test(columna))
+      .sort();
+
+    expect(COLUMNAS_CON_VALORES_NUEVOS.map(({ tabla, columna }) => `${tabla}.${columna}`).sort()).toEqual(enLaBase);
+  });
+
+  it("sin filas que usen un valor nuevo, la tanda baja entera y vuelve a subir igual", async () => {
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await BLOQUES.down(argumentos);
+    await VALORES.down(argumentos);
+    const revertida = await esquema();
+    const moldesRevertidos = await valoresDe("enum_sitios_molde");
+    await VALORES.up(argumentos);
+    await BLOQUES.up(argumentos);
+
+    expect(moldesRevertidos).toEqual(["sabrina"]);
+    expect(revertida).not.toContain("sitios_blocks_portada");
+    expect(await esquema()).toEqual(antes);
+  });
+
+  it("con un sitio de marca personal, las dos se niegan y no cambian nada", async () => {
+    await crearSitio(await crearClienta(), { datos: contenidoMinimoDeMarcaPersonal() });
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await expect(BLOQUES.down(argumentos)).rejects.toThrow(
+      "No se puede revertir el molde de marca personal: la tabla «sitios» usa el valor «marcaPersonal» en «molde», que agregó esta tanda. Cambiá esas filas a mano antes de revertir: la migración no borra nada.",
+    );
+    await expect(VALORES.down(argumentos)).rejects.toThrow("la tabla «sitios» usa el valor «marcaPersonal» en «molde»");
+
+    expect(await esquema()).toEqual(antes);
+  });
+
+  it("con un ícono nuevo en el propósito de Sabrina, las dos se niegan, no cambian nada y no borran la fila", async () => {
+    await sabrinaConElIconoNuevo();
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await expect(BLOQUES.down(argumentos)).rejects.toThrow("la tabla «sitios_blocks_proposito» usa el valor «eye» en «icono»");
+    await expect(VALORES.down(argumentos)).rejects.toThrow("la tabla «sitios_blocks_proposito» usa el valor «eye» en «icono»");
+
+    expect(await esquema()).toEqual(antes);
+    const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM sitios_blocks_proposito WHERE icono = 'eye'`);
+    expect(Number(rows[0]?.["total"])).toBe(1);
+  });
+});

@@ -1,6 +1,6 @@
 import type { Field, Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ContenidoDeSitioSchema, SeccionSchema, VARIANTES, type Medio, type Molde, type Seccion } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, ETIQUETAS_DE_TIPO, SeccionSchema, VARIANTES, type Medio, type Molde, type Seccion } from "@axs/cms-client";
 import { seccionesDeMuestra, seccionesMaximas } from "@axs/cms-client/fixtures";
 import type { Clienta, Sitio } from "@/payload-types";
 import { CAMPOS_DE_AJUSTES } from "@/secciones/ajustes";
@@ -16,7 +16,7 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { bloqueDesde, conTopes, esFoto } from "../soporte/formaDePayload";
-import { erroresDe, guardarBorrador, publicar, seccionesDe } from "../soporte/guardadoDeSitios";
+import { erroresDe, estadoDe, guardarBorrador, publicar, seccionesDe } from "../soporte/guardadoDeSitios";
 import { pedir } from "../soporte/http";
 import { conElTipoFueraDelMolde, conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
@@ -255,5 +255,84 @@ describe("el logo de la cabecera y los textos de precios", () => {
     const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
     expect(contenido.ajustes.molde).toBe("marcaPersonal");
     expect(contenido.ajustes.cabecera.logo).toMatchObject({ url: expect.stringContaining("/medios/file/"), textoAlternativo: "Rocío por el Norte" });
+  });
+});
+
+describe("adónde puede llevar una acción", () => {
+  /** El destino de la acción del botón de la cabecera, tal como lo configura `sitios`. */
+  function campoDelDestino(): Extract<Field, { type: "select" }> {
+    let campos: Field[] = CAMPOS_DE_AJUSTES;
+    for (const nombre of ["cabecera", "boton", "accion", "destino"]) {
+      const campo = campos.find((candidato) => "name" in candidato && candidato.name === nombre);
+      if (!campo) throw new Error(`No hay un campo ${nombre}`);
+      if (nombre === "destino") {
+        if (campo.type !== "select") throw new Error("destino no es un select");
+        return campo;
+      }
+      campos = "fields" in campo ? campo.fields : [];
+    }
+    throw new Error("No hay destino");
+  }
+
+  /** Lo que «Lleva a» le ofrece a un documento de ese molde: lo que Payload le pasa al panel y usa al validar. */
+  function ofrecidosA(molde: unknown): string[] {
+    const campo = campoDelDestino();
+    if (typeof campo.filterOptions !== "function") throw new Error("destino no filtra sus opciones");
+    const opciones = campo.filterOptions({ data: { molde }, options: campo.options, req: {} as never, siblingData: {} });
+    return opciones.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
+  }
+
+  it("«Lleva a» ofrece solo las secciones del molde del sitio, sin dos «Portada»", () => {
+    const deSabrina = ofrecidosA("sabrina");
+    expect(deSabrina).toEqual([
+      "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
+      "sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels",
+    ]);
+    expect(ofrecidosA("marcaPersonal")).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito"]);
+    expect(ofrecidosA(undefined)).toEqual([]);
+    expect(ofrecidosA("otro")).toEqual([]);
+    // Cada molde ve cada etiqueta una sola vez.
+    for (const molde of ["sabrina", "marcaPersonal"]) {
+      const etiquetas = ofrecidosA(molde).map((tipo) => ETIQUETAS_DE_TIPO[tipo as keyof typeof ETIQUETAS_DE_TIPO]);
+      expect(new Set(etiquetas).size, molde).toBe(etiquetas.length);
+    }
+  });
+
+  it("cuando el molde suma una sección, «Lleva a» también la ofrece", async () => {
+    await conLosTiposEnElMolde("marcaPersonal", { portada: ["retratoAlCostado"] }, () => {
+      expect(ofrecidosA("marcaPersonal")).toContain("portada");
+    });
+  });
+
+  it("publicar una acción que lleva a una sección fuera del molde se rechaza, en Sabrina y en marca personal", async () => {
+    const casos = [
+      { sitio: await (async () => { const clienta = await crearClienta(); return { clienta, sitio: await crearSitio(clienta) }; })(), destino: "portada" },
+      { sitio: await (async () => { const clienta = await crearClienta(); return { clienta, sitio: await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() }) }; })(), destino: "sabrinaHero" },
+    ];
+    for (const { sitio: { clienta, sitio }, destino } of casos) {
+      const titular = await crearDuena(clienta);
+      const antes = await estadoDe(sitio);
+
+      const respuesta = await publicar(titular, sitio, {
+        cabecera: { boton: { texto: "Escribime", accion: { tipo: "seccion", destino } } },
+      });
+
+      // Lo rechaza la regla de las acciones hacia secciones: una sección fuera del molde no puede estar en el sitio (la
+      // regla 1 no la deja guardar), así que nunca está visible. La validación del `select` con `filterOptions` es la
+      // segunda barrera de Payload, que no llega a correr.
+      expect(respuesta.status, destino).toBe(400);
+      expect(await erroresDe(respuesta), destino).toEqual([
+        expect.objectContaining({ path: "cabecera.boton.accion", message: "El botón lleva a «Portada», que no está visible en el sitio." }),
+      ]);
+      expect(await estadoDe(sitio), destino).toEqual(antes);
+    }
+  });
+
+  it("y una que lleva a una sección del molde, visible, se publica (control)", async () => {
+    const { sitio, titular } = await sitioDeMarcaPersonal();
+
+    const respuesta = await publicar(titular, sitio, { cabecera: { boton: { texto: "Escribime", accion: { tipo: "seccion", destino: "faq" } } } });
+
+    expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
   });
 });

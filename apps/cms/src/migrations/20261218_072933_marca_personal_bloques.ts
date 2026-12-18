@@ -1,5 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
+import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261218_072932_marca_personal_valores'
 
 /**
  * Las tablas del molde de marca personal (tarea 1 del proyecto 4): los seis bloques de catálogo nuevos (portada,
@@ -15,6 +16,10 @@ import { sql } from '@payloadcms/db-postgres'
  * de esos tipos, se pasaron a `20261218_072932_marca_personal_valores`, que corre antes: Postgres no deja usar un valor
  * recién agregado en la misma transacción que lo agrega (restricciones globales del plan). Esta migración no usa
  * ninguno de esos valores. Sin identificadores de 64 caracteres o más.
+ *
+ * `down()` empieza comprobando que ninguna fila use un valor que agregó la de valores (agregado a mano, D55): esta baja
+ * primero, en su propia transacción, y si soltara sus tablas y después la de valores no pudiera bajar, la tanda quedaría a
+ * medio revertir y lo de los bloques ya perdido. Con un valor nuevo en uso lanza antes de tocar nada.
  */
 
 export async function up({ db }: MigrateUpArgs): Promise<void> {
@@ -452,6 +457,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
   await db.execute(sql`
    ALTER TABLE "sitios_blocks_portada" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "sitios_blocks_galeria_fotos" DISABLE ROW LEVEL SECURITY;

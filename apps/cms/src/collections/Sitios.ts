@@ -1,11 +1,5 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
-import {
-  CLAVES_DE_MOLDE,
-  MOLDES,
-  TIPOS_DE_SECCION,
-  type ClaveMolde,
-  type TipoDeSeccion,
-} from "@axs/cms-client";
+import { CLAVES_DE_MOLDE, type ClaveMolde } from "@axs/cms-client";
 import { ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR, type ParteDelEditor } from "../panel/editorDelSitio";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
@@ -15,6 +9,7 @@ import { puede } from "../permisos/motor";
 import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
+import { tiposDelMolde } from "../secciones/bloques/comunes";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
 import { restaurarVersionDelSitio } from "../secciones/restaurarVersion";
 import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
@@ -49,18 +44,6 @@ const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente 
 const MENSAJE_SOLO_PUBLICADO =
   "El cliente y el molde de un sitio solo se cambian al guardarlo publicado, no como borrador.";
 
-/**
- * Los tipos de sección que el panel le ofrece a un sitio: los de su molde, en el orden del catálogo.
- * Lo usa el panel para decidir qué se ofrece, y Payload lo hace cumplir también al guardar algo que
- * no es un borrador (`validateBlocksFilterOptions`, con su mensaje `invalidBlock`); un borrador no
- * pasa por esa validación, así que la regla 1 de la tarea 6 es la barrera que cubre los borradores.
- * Sin un molde que exista no se ofrece nada.
- */
-function tiposDelMolde(molde: unknown): TipoDeSeccion[] {
-  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return [];
-  const tipos = MOLDES[molde as ClaveMolde].tipos;
-  return TIPOS_DE_SECCION.filter((tipo) => Object.hasOwn(tipos, tipo));
-}
 
 /**
  * Cambiar el cliente o el molde de un sitio es solo de Axs (`clientas.editar`, de plataforma). El
@@ -146,6 +129,13 @@ const ubicados = new Set([...AJUSTES_DE_ARRIBA, ...Object.values(CAMPOS_DE_CADA_
 const sinLugar = CAMPOS_DE_AJUSTES.map(nombreDe).filter((nombre) => nombre !== undefined && !ubicados.has(nombre));
 if (sinLugar.length > 0) throw new Error(`Ajustes del sitio sin lugar en el editor: ${sinLugar.join(", ")}.`);
 
+/**
+ * La lista de secciones le ofrece a un sitio los tipos de su molde, en el orden del catálogo (`tiposDelMolde`).
+ * Lo usa el panel para decidir qué se ofrece, y Payload lo hace cumplir también al guardar algo que
+ * no es un borrador (`validateBlocksFilterOptions`, con su mensaje `invalidBlock`); un borrador no
+ * pasa por esa validación, así que la regla 1 de la tarea 6 es la barrera que cubre los borradores.
+ * Sin un molde que exista no se ofrece nada.
+ */
 const CAMPO_SECCIONES: Field = {
   name: "secciones",
   type: "blocks",
