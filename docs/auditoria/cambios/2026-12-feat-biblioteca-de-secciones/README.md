@@ -289,19 +289,18 @@ dejaría pasar la migración y el contenido real del global se perdería (solo q
 
 1. Respaldo de la base.
 2. El sitio de Sabrina de la tarea 13 o posterior (lee `/api/sitios/<slug>/contenido`) ya sirviendo, antes o junto con este
-   CMS.
+   CMS. **Antes de levantar el sitio y el CMS nuevos, los registros no guardan el token de la vista previa:** las direcciones
+   `/vista-previa?token=...` y `/vista-previa/en-vivo?token=...` del sitio llevan el token en el query string (vive 10 minutos
+   y 120, y abre el borrador de quien lo pidió), y `/api/sitios/<slug>/abrir-vista-previa` del CMS responde con esa dirección
+   en `Location`. En el proxy, el balanceador o la plataforma que sirve el sitio y el CMS, los registros de acceso de
+   `/vista-previa/*` se configuran sin el query string (y sin la cabecera `Location`). Es configuración del despliegue: el
+   código no lo puede hacer (tarea 21, D105).
 3. `payload migrate` con `NODE_ENV=production` y este código. Si responde con el mensaje de arriba, la migración no se aplicó
    y el código anterior sigue sirviendo sin cambios: se corre `sitios:copiar` con `60ece82` (la línea de su `copiar.ts`, con
    la base y `PAYLOAD_SECRET` en la línea), se mira que diga «Copiado» o «ya tiene su sitio», y se vuelve a correr
    `payload migrate` con este código. Con la condición previa cumplida, esta migración queda sola en su tanda de
    `payload_migrations` (importa para volver atrás).
 4. Levantar el código nuevo enseguida.
-5. **Los registros no guardan el token de la vista previa.** Las direcciones `/vista-previa?token=...` y
-   `/vista-previa/en-vivo?token=...` del sitio llevan el token en el query string (vive 10 minutos y 120, y abre el
-   borrador de quien lo pidió), y `/api/sitios/<slug>/abrir-vista-previa` del CMS responde con esa dirección en `Location`.
-   En el proxy, el balanceador o la plataforma que sirve el sitio y el CMS, los registros de acceso de `/vista-previa/*`
-   se configuran sin el query string (y sin la cabecera `Location`). Es configuración del despliegue: el código no lo puede
-   hacer (tarea 21, D105).
 
 **La ventana entre el paso 3 y el 4.** Apenas se aplica la migración, el CMS anterior que siga corriendo falla en toda lectura
 de clientes (`column "theme" does not exist`), `/api/sitios/<slug>/contenido` incluido, así que el sitio público no puede
@@ -320,8 +319,9 @@ ventana (su caché de 60 segundos puede seguir sirviendo la página de antes).
    y la de las miniaturas de los videos o la del texto del enlace de los reels perderían lo que guardan. En ese caso no se
    usa `migrate:down`: se restaura el respaldo del paso 1.
 2. `payload migrate:down`: rearma las tablas del global, su tipo enumerado y la columna `theme`, **vacías**. Payload 3.93
-   escribe «Rolling back batch N consisting of 18 migration(s)» aunque revierta una sola: el número es el de los archivos de
-   migración, no el de la tanda; lo que vale son las líneas «Migrating down» que siguen (en la tarea 21, una sola). El contenido del
+   escribe «Rolling back batch N consisting of M migration(s)» aunque revierta una sola: M es la cantidad de migraciones
+   aplicadas en todas las tandas (`existingMigrations.length` en `migrateDown.js`), no la de la tanda que revierte; lo que
+   vale son las líneas «Migrating down» que siguen (en la tarea 21, una sola). El contenido del
    global y lo que guardara `theme` no vuelven (están en el respaldo); el código anterior a esta tarea no los necesita: lo que
    sirve sale de `sitios`, que la migración no toca. Se probó con el código de `27b29aa` (lo que le sigue hasta `60ece82`
    solo toca las miniaturas de los videos) sobre una base migrada en dos tandas y revertida: `migrate:down` revirtió

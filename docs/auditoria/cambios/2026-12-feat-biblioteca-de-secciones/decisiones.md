@@ -1872,3 +1872,41 @@ Delegadas, a revisar por Fabricio. El detalle, con cada comando y su salida, est
   vista previa y al abrirla (la regla de lectura de `sitios` niega igual), las dos reasignaciones de `clienta` y `molde` en la vista al
   costado (la lista de campos que llegan del navegador ya no los deja pasar; rota la lista, falla), y `espacio.tipo === "axs"` en el aviso
   del espacio (el espacio Axs no tiene cliente). No se les sumó test: quitar la primera barrera no cambia nada observable.
+
+## D106: Ronda 1 de la tarea 21: una barrera, un test, y lo que queda en la consola (2026-12-18)
+
+Corrige y completa D105 (que queda como está). Delegadas, a revisar por Fabricio.
+
+- **Las seis barreras repetidas tienen su test, salvo una.** Cada test se vio fallar con su barrera rota y la de atrás intacta:
+  - La pregunta por `sitio.ver` antes de leer el sitio, en el resumen del inicio (`panel/datos/inicio.ts`), en la vista previa con
+    token (`vistaPrevia/leerBorrador.ts`) y en el clic en «Vista previa» (`vistaPrevia/abrir.ts`):
+    `tests/integracion/barreras-de-sitio-ver.test.ts`. Sin la pregunta la respuesta es la misma (la regla de lectura de `sitios` niega
+    igual), así que el test mira lo que sí cambia: quien no tiene `sitio.ver` no hace que se lea el sitio (cero lecturas de `sitios` en la
+    API local); con el permiso sí se lee (control).
+  - La identidad del documento en la vista al costado: `datosParaLaVistaEnVivo` recibe ahora, opcional, la lista de campos que llegan del
+    navegador (el código usa siempre `CAMPOS_QUE_LLEGAN_EN_VIVO`). Dos tests en `unitarios/secciones/enVivo.test.ts` pasan una lista que
+    deja pasar `clienta` o `molde` y ven que vuelven a lo guardado; sin la reasignación de cada uno, falla su test.
+  - **Excepción: `espacio.tipo === "axs"` del aviso del espacio** (`panel/editorDelSitio.ts`). El tipo `Espacio` dice que el espacio Axs no
+    tiene cliente: sin esa parte, `espacio.clienta !== idClienta` da verdadero igual y ninguna llamada puede distinguirlas. La rotura la nota
+    `pnpm typecheck` (`Property 'clienta' does not exist on type 'Espacio'`), que corre en el job `verificacion` del CI, y no Vitest.
+- **El error de React #418 del panel ya estaba en el punto de partida.** Con el mismo recorrido (crear el primer usuario, inicio, fotos y
+  videos, cuenta, salir, ingresar) sobre dos bases `axs_verif_*`, el CMS de `4fc7b4e` y el de la rama dan los mismos errores en cada página. En
+  modo desarrollo React lo explica: «In HTML, <html> cannot be a child of <body>. This will cause a hydration error.». La causa es
+  `apps/cms/src/app/layout.tsx`, que existe desde el primer commit del CMS (`32fe21f`) y envuelve en `<html><body>` el layout de Payload, que
+  trae su propio `<html>`. Arreglarlo es sacar ese layout raíz (Payload pide que `(payload)/layout.tsx` sea la raíz); toca la estructura de
+  rutas de todo el CMS y no es de este cambio: queda propuesto.
+- **El 404 de `favicon.ico`** también sale en el punto de partida: el panel declara su ícono como SVG en línea y el navegador igual pide
+  `/favicon.ico`, que no existe. Es inofensivo. **Los 500 de `/api/medios/file/*`** son del entorno de prueba: la copia de `axs_cms` trae las
+  filas de las fotos pero no sus archivos (quedan en `apps/cms/media`, que no se copia); con los archivos en la carpeta de medios de la
+  verificación respondieron 200. Que un archivo ausente dé 500 y no 404 es de Payload.
+- **Corrección a D105 sobre `migrate:down`:** el número de «Rolling back batch N consisting of M migration(s)» es la cantidad de migraciones
+  aplicadas en todas las tandas (`existingMigrations.length` en `migrateDown.js` de Payload 3.93), no la de archivos. El README lo dice así.
+- **A confirmar por Fabricio:**
+  - `/` (la portada pública del sitio) se puede enmarcar desde cualquier sitio: no manda `frame-ancestors` ni `X-Frame-Options`. El borrador
+    no se filtra por ahí (la cookie de la vista previa es `SameSite=Lax`), pero la portada queda expuesta a clickjacking.
+  - DP22 a 390: con 20 caracteres, el botón de la cabecera ocupa tres renglones; y en la portada el texto largo tapa la foto. Nada se rompe;
+    si se baja algún máximo es decisión suya.
+  - Textos de Payload en el panel: «Successfully saved 1 files» (en inglés, subida en lote), «Está a punto de restaurar...» (de usted, al
+    restaurar una versión) y «Sin publicar exitosamente.» (al despublicar).
+  - Safari sin probar: en la máquina de la verificación solo está el Chromium de Playwright.
+  - El error #418 del panel (previo, con la causa de arriba): si se saca el layout raíz del CMS en un cambio aparte.

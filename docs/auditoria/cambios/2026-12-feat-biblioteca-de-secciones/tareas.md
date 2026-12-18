@@ -2645,10 +2645,14 @@ commit).
   publicar; con `sitio.publicar`, publicar y volver a una versión anterior; como Dueño de Axs,
   despublicar y volver a publicar, y editar el sitio desde otro espacio (con el aviso). La cuenta
   rechaza una contraseña de 9 caracteres. Capturas y consola sin errores.
+  Hecho con una salvedad (D106): la consola tiene el error de hidratación de React #418, que ya estaba en el
+  punto de partida (`4fc7b4e`) con el mismo recorrido; el 404 de `favicon.ico` y los 500 de las fotos son del entorno.
 - [x] **Step 5: Romper las reglas a propósito sobre una copia del código** (un `git worktree`
   temporal fuera del repo), una por una: cada regla de las tareas 0 y 4 a 19 (con la 11b, 16b y
   18b). La suite nota cada una.
   Anotar la tabla de reglas rotas y tests que fallaron.
+  Hecho con 1 excepción (D106): 17c.4 (`espacio.tipo === "axs"` del aviso del espacio) no la nota Vitest; la
+  nota `pnpm typecheck` (job `verificacion`), porque es la misma comprobación vista por el tipo `Espacio`.
 - [x] **Step 6: Desmontar** las bases `axs_verif_*`, los worktrees y lo levantado, y comprobar que
   el entorno quedó como estaba.
 
