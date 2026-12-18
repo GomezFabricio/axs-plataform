@@ -17,7 +17,7 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { bloqueDesde } from "../soporte/formaDePayload";
-import { erroresDe, esperarRechazo, guardarBorrador, publicar, seccionesDe } from "../soporte/guardadoDeSitios";
+import { erroresDe, esperarRechazo, guardarBorrador, publicar, restaurar, seccionesDe, versionesDe } from "../soporte/guardadoDeSitios";
 import { pedir } from "../soporte/http";
 import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 import { sinElHook } from "../soporte/sinElHook";
@@ -180,18 +180,79 @@ describe("la foto faltante al publicar", () => {
     ]);
   });
 
-  it("la regla no mira una sección oculta: lo que pide ahí es el campo obligatorio de Payload", async () => {
-    const { clienta, sitio, titular } = await sitioDeMarcaPersonal();
-    const oculta = { ...(await galeriaConUnaFotoSinArchivo(clienta)), visible: false };
+  describe("una sección oculta no necesita su foto para publicar", () => {
+    const CAMPO_OBLIGATORIO = "Este campo es obligatorio.";
+    const RUTA = `secciones.${LUGAR}.fotos.1.imagen`;
 
-    const respuesta = await publicarConSeccion(titular, sitio, oculta);
+    /** La galería oculta, con una foto sin archivo. */
+    async function galeriaOcultaSinUnaFoto(clienta: Clienta): Promise<Record<string, unknown>> {
+      return { ...(await galeriaConUnaFotoSinArchivo(clienta)), visible: false };
+    }
 
-    // Payload pide toda foto obligatoria, se vea o no la sección (el campo no depende de `visible`): el rechazo es suyo,
-    // con su mensaje, y no el de la regla.
-    expect(respuesta.status).toBe(400);
-    const errores = await erroresDe(respuesta);
-    expect(errores.map((error) => error.path)).toEqual([`secciones.${LUGAR}.fotos.1.imagen`]);
-    expect(errores[0]?.message).not.toBe(FALTA_LA_FOTO_DE_LA_GALERIA);
+    it("una galería oculta con una foto vacía se publica, y la visible no", async () => {
+      const { clienta, sitio, titular } = await sitioDeMarcaPersonal();
+      const oculta = await galeriaOcultaSinUnaFoto(clienta);
+
+      const respuesta = await publicarConSeccion(titular, sitio, oculta);
+
+      expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
+      expect((await publicadoDe(sitio))?.secciones?.at(LUGAR)).toMatchObject({ blockType: "galeria", visible: false });
+      // Lo que ve el público no la trae: solo las visibles.
+      const contenido = ContenidoDeSitioSchema.parse(await (await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": "198.51.100.150" } })).json());
+      expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["proposito", "marcas", "faq"]);
+
+      // La misma galería, visible, se rechaza con el mensaje de la regla.
+      const visible = await galeriaConUnaFotoSinArchivo(clienta);
+      const minimas = (await seccionesDe(sitio)).filter((fila) => fila["blockType"] !== "galeria");
+      await esperarRechazo(
+        sitio,
+        () => conLosTiposEnElMolde("marcaPersonal", conSoloLa("galeria"), () => publicar(titular, sitio, { secciones: [...minimas, visible] })),
+        [{ path: RUTA, message: FALTA_LA_FOTO_DE_LA_GALERIA }],
+      );
+    });
+
+    it("la barrera de Payload aislada: sin el hook, la oculta se publica y la visible pide la foto", async () => {
+      const { clienta, sitio, titular } = await sitioDeMarcaPersonal();
+      const visible = await galeriaConUnaFotoSinArchivo(clienta);
+
+      const rechazada = await sinElHook(reglasDePublicacion, () => publicarConSeccion(titular, sitio, visible));
+      expect(rechazada.status).toBe(400);
+      expect(await erroresDe(rechazada)).toEqual([expect.objectContaining({ path: RUTA, message: CAMPO_OBLIGATORIO })]);
+
+      const aceptada = await sinElHook(reglasDePublicacion, async () => publicarConSeccion(titular, sitio, await galeriaOcultaSinUnaFoto(clienta)));
+      expect(aceptada.status, JSON.stringify(await aceptada.clone().json())).toBe(200);
+    });
+
+    it("publicar solo con el estado juzga lo guardado: `visible` llega igual", async () => {
+      const { clienta, sitio, titular } = await sitioDeMarcaPersonal();
+      const guardar = (bloque: Record<string, unknown>) =>
+        conLosTiposEnElMolde("marcaPersonal", conSoloLa("galeria"), async () => {
+          const minimas = (await seccionesDe(sitio)).filter((fila) => fila["blockType"] !== "galeria");
+          return guardarBorrador(titular, sitio, { secciones: [...minimas, bloque] });
+        });
+      const publicarGuardado = () => conLosTiposEnElMolde("marcaPersonal", conSoloLa("galeria"), () => publicar(titular, sitio));
+
+      expect((await guardar(await galeriaOcultaSinUnaFoto(clienta))).status).toBe(200);
+      const oculta = await publicarGuardado();
+      expect(oculta.status, JSON.stringify(await oculta.clone().json())).toBe(200);
+
+      expect((await guardar(await galeriaConUnaFotoSinArchivo(clienta))).status).toBe(200);
+      await esperarRechazo(sitio, publicarGuardado, [{ path: RUTA, message: FALTA_LA_FOTO_DE_LA_GALERIA }]);
+    });
+
+    it("restaurar una versión publicada con una galería oculta sin foto se publica", async () => {
+      const { clienta, sitio, titular } = await sitioDeMarcaPersonal();
+      expect((await publicarConSeccion(titular, sitio, await galeriaOcultaSinUnaFoto(clienta))).status).toBe(200);
+      const version = (await versionesDe(sitio)).at(-1)!;
+      // Otra publicación, sin la galería, para que restaurar cambie algo.
+      expect((await publicar(titular, sitio, { secciones: (await seccionesDe(sitio)).slice(0, LUGAR) })).status).toBe(200);
+      expect((await publicadoDe(sitio))?.secciones).toHaveLength(LUGAR);
+
+      const respuesta = await conLosTiposEnElMolde("marcaPersonal", conSoloLa("galeria"), () => restaurar(titular, version));
+
+      expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
+      expect((await publicadoDe(sitio))?.secciones?.at(LUGAR)).toMatchObject({ blockType: "galeria", visible: false });
+    });
   });
 
   it("un borrador sin la foto se guarda", async () => {
@@ -226,9 +287,7 @@ describe("la foto faltante al publicar", () => {
     const respuesta = await sinElHook(reglasDePublicacion, () => publicarConSeccion(titular, sitio, bloque));
 
     expect(respuesta.status).toBe(400);
-    const errores = await erroresDe(respuesta);
-    expect(errores.map((error) => error.path)).toEqual([`secciones.${LUGAR}.fotos.1.imagen`]);
-    expect(errores[0]?.message).not.toBe(FALTA_LA_FOTO_DE_LA_GALERIA);
+    expect(await erroresDe(respuesta)).toEqual([expect.objectContaining({ path: `secciones.${LUGAR}.fotos.1.imagen`, message: "Este campo es obligatorio." })]);
   });
 });
 

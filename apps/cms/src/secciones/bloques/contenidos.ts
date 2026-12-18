@@ -2,7 +2,7 @@ import type { Block } from "payload";
 import { REDES, type Red, type SeccionDeContenidos } from "@axs/cms-client";
 import type { Contenidos } from "../../payload-types";
 import { aAccion, aMedioOSilueta, type ContextoDeArmado } from "../contrato/comunes";
-import { bloqueDe, campoAccion, campoImagen, campoTexto } from "./comunes";
+import { bloqueDe, campoAccion, campoFotoDeCatalogo, campoTexto } from "./comunes";
 
 /** Cuántas piezas entran en la sección (diseño, sección 8.6). */
 export const MAXIMO_DE_PIEZAS = 8;
@@ -24,7 +24,7 @@ export const BLOQUE_CONTENIDOS: Block = bloqueDe("contenidos", [
     maxRows: MAXIMO_DE_PIEZAS,
     admin: { description: `Hasta ${MAXIMO_DE_PIEZAS} publicaciones, en el orden en que se ven.` },
     fields: [
-      { ...campoImagen("portada"), label: "Portada", admin: { description: "Una foto vertical de la publicación. Formatos: JPG, PNG, WebP o AVIF." } },
+      { ...campoFotoDeCatalogo("portada"), label: "Portada", admin: { description: "Una foto vertical de la publicación. Formatos: JPG, PNG, WebP o AVIF." } },
       campoTexto("titulo", "Título", 60),
       {
         name: "red",

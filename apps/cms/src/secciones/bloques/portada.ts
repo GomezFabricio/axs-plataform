@@ -2,7 +2,7 @@ import type { Block } from "payload";
 import type { SeccionDePortada } from "@axs/cms-client";
 import type { Portada } from "../../payload-types";
 import { aBotonObligatorio, aBotonOpcional, aMedioOSilueta, type ContextoDeArmado } from "../contrato/comunes";
-import { bloqueDe, campoBoton, campoImagen, campoTexto } from "./comunes";
+import { bloqueDe, campoBoton, campoFotoDeCatalogo, campoTexto } from "./comunes";
 
 /** El largo del texto de los botones de la portada: entran los dos en una fila del celular (diseño, sección 8.1). */
 const MAXIMO_DEL_TEXTO_DE_UN_BOTON = 28;
@@ -17,7 +17,7 @@ export const BLOQUE_PORTADA: Block = bloqueDe("portada", [
   campoTexto("bajada", "Bajada", 140),
   { ...campoBoton("botonPrincipal", false, MAXIMO_DEL_TEXTO_DE_UN_BOTON), label: "Botón principal" },
   { ...campoBoton("botonSecundario", true, MAXIMO_DEL_TEXTO_DE_UN_BOTON), label: "Botón secundario" },
-  campoImagen(),
+  campoFotoDeCatalogo(),
 ]);
 
 /** La portada guardada, en la forma del contrato. Un botón secundario a medias o vacío es `null`. */

@@ -11,6 +11,8 @@ import {
   type ClaveMolde,
   type TipoDeSeccion,
 } from "@axs/cms-client";
+import { upload } from "payload/shared";
+import type { UploadFieldValidation } from "payload/shared";
 import { idDeRelacion } from "../../permisos/persona";
 
 /**
@@ -203,6 +205,23 @@ export function campoImagen(nombre = "imagen", obligatorio = true): UploadField 
       description: "Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.",
     },
   };
+}
+
+/** La marca de los campos de foto que Payload no pide si su sección está oculta: la lee el aviso de la vista previa. */
+export const SOLO_SI_LA_SECCION_SE_VE = "soloSiLaSeccionSeVe";
+
+/**
+ * Una foto obligatoria de una sección de catálogo: la pide Payload (`upload`) y la regla de la foto faltante, pero solo si
+ * la sección se ve. Una sección oculta no se publica y puede quedar sin sus fotos: quien la oculta a medio cargar tiene que
+ * poder publicar el resto. `blockData` es el bloque más cercano (también para una foto dentro de una lista), con `visible`
+ * tal como se guardó. Sigue siendo `required`: el tipo generado y la regla de la foto no cambian.
+ */
+export function campoFotoDeCatalogo(nombre = "imagen"): UploadField {
+  const validate: UploadFieldValidation = (valor, opciones) => {
+    const bloque = opciones.blockData as Record<string, unknown> | undefined;
+    return bloque?.["visible"] === false ? true : upload(valor, opciones);
+  };
+  return { ...campoImagen(nombre, true), validate, custom: { [SOLO_SI_LA_SECCION_SE_VE]: true } };
 }
 
 /** Un video de la biblioteca de videos. */

@@ -26,6 +26,11 @@ function avisosDe(datos: Record<string, unknown>, contexto: ContextoDePublicacio
   return avisosDeVistaPrevia(datos, MOLDE, Sitios.fields, BLOQUES, contexto);
 }
 
+/** Los avisos con el molde de Sabrina ofreciendo además la galería (sus reglas no miran el molde). */
+function conLaGaleria(datos: Record<string, unknown>): string[] {
+  return avisosDe(datos);
+}
+
 describe("avisosDeVistaPrevia", () => {
   it("un sitio completo no trae avisos", () => {
     expect(avisosDe(documento())).toEqual([]);
@@ -65,12 +70,20 @@ describe("avisosDeVistaPrevia", () => {
     expect(avisosDe(datos)).toEqual(["Falta la foto en «Sobre mí»."]);
   });
 
-  it("la foto que falta en una sección oculta sigue avisándose como campo obligatorio vacío", () => {
+  it("la foto que falta dentro de una lista (la galería) también se avisa una sola vez", () => {
+    const datos = documento();
+    datos.secciones.push({ blockType: "galeria", variante: "mosaico", visible: true, fotos: [{ imagen: 1 }, { imagen: null }, { imagen: 1 }] });
+
+    expect(conLaGaleria(datos)).toEqual(["Falta la foto en «Galería»."]);
+  });
+
+  it("la foto que falta en una sección oculta no se avisa: publicar no la pide", () => {
     const datos = documento();
     const lugar = indiceDe(datos, "sobreMi");
     datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null, visible: false };
+    datos.secciones.push({ blockType: "galeria", variante: "mosaico", visible: false, fotos: [{ imagen: 1 }, { imagen: null }, { imagen: 1 }] });
 
-    expect(avisosDe(datos)).toEqual(["Falta completar «Foto» en «Sobre mí»."]);
+    expect(conLaGaleria(datos)).toEqual([]);
   });
 
   it("trae un aviso por cada campo obligatorio vacío, con la sección donde falta", () => {

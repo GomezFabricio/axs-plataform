@@ -1,5 +1,6 @@
 import type { Block, Field } from "payload";
 import type { Molde } from "@axs/cms-client";
+import { SOLO_SI_LA_SECCION_SE_VE } from "../bloques/comunes";
 import { etiquetaDe, type Incumplimiento } from "../reglas/cadaGuardado";
 import type { ContextoDePublicacion } from "../reglas/contexto";
 import { incumplimientosDePublicacion } from "../reglas/publicacion";
@@ -12,7 +13,8 @@ import { camposDeArriba, recorrerCampos } from "../reglas/recorrer";
  * - los mensajes de las reglas de publicación (`incumplimientosDePublicacion`);
  * - un aviso por cada campo obligatorio vacío, porque Payload no valida los campos de un borrador y lo
  *   reclama recién al publicar. Se miran todas las secciones, también las ocultas: Payload exige los
- *   obligatorios de toda sección, se vea o no. Si una regla ya nombró ese campo, el aviso no se repite.
+ *   obligatorios de toda sección, se vea o no, salvo la foto de una sección de catálogo, que Payload no pide si la sección
+ *   está oculta. Si una regla ya nombró ese campo, el aviso no se repite.
  */
 
 type Registro = Record<string, unknown>;
@@ -74,6 +76,15 @@ export function lugarDe(ruta: string, datos: Registro, campos: Field[]): string 
   return contenedor ? etiquetaDelCampo(contenedor) : undefined;
 }
 
+/** ¿La ruta es la de un campo de una sección que el sitio no muestra? */
+function estaEnUnaSeccionOculta(ruta: string, datos: Registro): boolean {
+  const [primero, indice] = ruta.split(".");
+  if (primero !== "secciones" || indice === undefined) return false;
+  const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
+  const fila: unknown = secciones[Number(indice)];
+  return esRegistro(fila) && fila["visible"] === false;
+}
+
 function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]): Incumplimiento[] {
   // Un campo de un grupo (o una lista) que el panel no muestra tampoco se pide: Payload no valida nada de adentro de un
   // campo cuya condición no se cumple (los textos de los precios en un molde sin propuestas). El recorrido da cada
@@ -87,6 +98,8 @@ function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]
       return [];
     }
     if (!("required" in campo) || campo.required !== true || !estaVacio(campo, valor)) return [];
+    // La foto de una sección de catálogo oculta no se pide (`campoFotoDeCatalogo`): publicar no la reclama.
+    if (campo.custom?.[SOLO_SI_LA_SECCION_SE_VE] === true && estaEnUnaSeccionOculta(ruta, datos)) return [];
     const lugar = lugarDe(ruta, datos, campos);
     return [{ ruta, mensaje: `Falta completar «${etiquetaDelCampo(campo)}»${lugar === undefined ? "" : ` en «${lugar}»`}.` }];
   });

@@ -649,3 +649,23 @@ decidida por el implementador]
   reglas también en un borrador; en cada caso fallan los tests que nombran esa regla.
 
 **Por qué:** son los detalles que el plan dejaba abiertos al escribir las reglas. [Propuesta, decidida por el implementador]
+
+## D58: La foto de una sección oculta no se pide para publicar (2026-12-18)
+
+Corrige D57, que dejaba el «oculta, sí» solo para la regla: el diseño (secciones 3, 6 y 7) y el plan piden que una sección
+oculta no impida publicar, y quien oculta una galería a medio cargar tiene que poder publicar el resto.
+
+- **`campoFotoDeCatalogo`** (`bloques/comunes.ts`) es `campoImagen` obligatorio con un `validate` propio: si el bloque más
+  cercano (`blockData`) tiene `visible === false` no se pide, y si no se delega en `upload` de `payload/shared`. Lo usan las
+  fotos de `portada`, `sobreMi`, `galeria.fotos[]` y `contenidos.piezas[]`. Sigue siendo `required: true`: `payload-types.ts`,
+  la regla de la foto faltante y las migraciones no cambian. En Payload 3.93 (`fields/hooks/beforeChange/promise.js`) `blockData`
+  es la fila del bloque (`row`) y las listas lo pasan sin cambiarlo: una foto dentro de la lista de la galería ve la galería.
+  Lo prueban un `PATCH` solo con el estado y la restauración de una versión publicada, que arman lo juzgado juntando lo
+  guardado.
+- **Sabrina no cambia en sus secciones exclusivas** (portada de escenas, experiencias, reels y pack), pero `sobreMi` es una
+  sección de catálogo que su molde también ofrece: una de Sabrina oculta sin foto ahora también se puede publicar. Es el mismo
+  criterio y no cambia nada de lo que ve el público.
+- **La vista previa no avisa esas fotos si la sección está oculta.** La marca es `custom.soloSiLaSeccionSeVe` en el campo; el
+  aviso del obligatorio vacío la lee. Para las demás ocultas no cambia nada (Payload sigue exigiéndolas).
+- **Validado rompiendo:** `validate` siempre `upload` (4 tests de ocultas), siempre `true` (la barrera de Payload aislada y
+  `al publicar, Payload también exige la foto`), y el aviso sin la excepción de ocultas.
