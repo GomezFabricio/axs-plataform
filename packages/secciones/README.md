@@ -12,7 +12,11 @@ lo pone el sitio. Los tests lo hacen cumplir.
 2. **Los radios.** `--radio-sm`, `--radio-lg` y `--radio-pill` en `:root`. Si falta alguno, la sección usa el
    respaldo de hoy (`RESPALDO_DE_LOS_RADIOS`: 12px, 20px y 999px), nunca esquinas cuadradas. Un sitio con otro
    carácter los define distinto.
-3. **La paleta.** `variablesDePaleta(paleta)` en el `style` de `<html>` (`@axs/secciones/paletas`).
+3. **La paleta.** `variablesDePaleta(paleta)` en el `style` de `<html>` (`@axs/secciones/paletas`). Un sitio de un
+   molde genérico toma la paleta de `PALETAS[ajustes.paleta]`: trae solo los tokens del catálogo
+   (`TOKENS_DEL_CATALOGO`, los que piden las secciones de catálogo y los básicos) y sale de una base de 24 valores con
+   `armarPaletaDelCatalogo`; si la clave no tiene valores, no dibuja. El sitio de Sabrina toma la suya de
+   `PALETAS_DE_SABRINA`, con los 76 tokens, porque sus exclusivas pintan con el resto.
 4. **Los íconos.** `Icono` solo escribe las clases `ph-<peso> ph-<nombre>`: el sitio instala `@phosphor-icons/web`
    (no `@phosphor-icons/react`) y carga la hoja de cada peso que use: `@phosphor-icons/web/light`, `/regular` y
    `/fill` (`Icono` acepta los tres).
@@ -39,7 +43,7 @@ lo pone el sitio. Los tests lo hacen cumplir.
    `--acento-texto` con `--texto-sobre-acento`, que pasa AA en cada paleta (un test lo mide).
 
 `TOKENS_QUE_PONE_EL_SITIO` lista las variables de los puntos 1, 2 y 6. El test `tokensDelSitio.test.ts` exige que
-todo `var(--x)` de las secciones sea de la paleta o esté en esa lista; cada sitio comprueba que define las suyas
+todo `var(--x)` de las secciones de catálogo y los básicos sea un token del catálogo o esté en esa lista; cada sitio comprueba que define las suyas
 (el de Sabrina: `tests/tokensDelPaquete.test.ts`).
 
 ## Qué ruta importar

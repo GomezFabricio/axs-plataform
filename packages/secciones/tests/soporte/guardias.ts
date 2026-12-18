@@ -24,8 +24,14 @@ export function archivosDe(carpeta: string, extensiones: readonly string[]): str
 // Colores escritos
 // ---------------------------------------------------------------------------------------------------------------
 
-/** Un color escrito: `#` con 3, 4, 6 u 8 dígitos hexadecimales, o `rgb(`, `rgba(`, `hsl(`, `hsla(`. */
-export const COLOR_ESCRITO = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\b(?:rgba?|hsla?)\(/g;
+/**
+ * Un color escrito: `#` con 3, 4, 6 u 8 dígitos hexadecimales; una función de color (`rgb(`, `rgba(`, `hsl(`, `hsla(`,
+ * `oklch(`, `oklab(`, `lab(`, `lch(`, `hwb(`, `color(`); o los nombres `white` y `black`, como valor entero de una
+ * cadena (`"white"`) o dentro de un `color-mix(` (que acepta un nivel de paréntesis adentro, el de un `var(--x)`). Un
+ * `color-mix(` de variables no es un color escrito: mezcla dos de la paleta.
+ */
+export const COLOR_ESCRITO =
+  /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\(|(["'`])(?:white|black)\1|\bcolor-mix\((?:[^()]|\([^()]*\))*?\b(?:white|black)\b/g;
 
 /** Los colores escritos de un código, cada uno como «<línea> <color>». */
 export function coloresEscritosEn(codigo: string): string[] {

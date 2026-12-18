@@ -54,9 +54,11 @@ describe("metadatos desde los ajustes", () => {
     expect(viewportDe(AJUSTES).themeColor).toBe(PALETA_SABRINA_ROSA.fondo);
   });
 
-  it("una paleta sin valores no se dibuja", () => {
-    // Toda paleta del catálogo de hoy tiene valores: se prueba con una clave inventada.
-    expect(() => paletaDe({ ...AJUSTES, paleta: "paletaSinValores" as Ajustes["paleta"] })).toThrow("paletaSinValores");
+  it("una paleta que no es de Sabrina no se dibuja", () => {
+    // Sus exclusivas piden los 76 tokens y una paleta de otro molde trae solo los del catálogo. Hoy toda paleta del
+    // catálogo es de Sabrina: se prueba con una clave inventada.
+    expect(() => paletaDe({ ...AJUSTES, paleta: "paletaDeOtroMolde" as Ajustes["paleta"] })).toThrow("La paleta paletaDeOtroMolde no es de este sitio.");
+    expect(() => paletaDe({ ...AJUSTES, paleta: "toString" as Ajustes["paleta"] })).toThrow("La paleta toString no es de este sitio.");
   });
 
   it("la paleta alternativa se dibuja con sus valores, y su fondo es el color de la barra", () => {

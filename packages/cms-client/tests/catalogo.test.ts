@@ -198,6 +198,32 @@ describe("moldes", () => {
     );
   });
 
+  it("un molde con un tipo sin variantes no se arma", () => {
+    const tipos = { ...MOLDE_SABRINA.tipos, faq: [] };
+    expect(() => armarMolde(moldeCon({ tipos }))).toThrow("Molde «sabrina»: el tipo «faq» no tiene variantes.");
+  });
+
+  it("con una obligatoria repetida tampoco", () => {
+    expect(() => armarMolde(moldeCon({ obligatorias: ["sabrinaHero", "sabrinaHero"] }))).toThrow(
+      "Molde «sabrina»: la obligatoria «sabrinaHero» está repetida.",
+    );
+  });
+
+  it("con alPrincipio repetido tampoco", () => {
+    expect(() => armarMolde(moldeCon({ alPrincipio: ["sabrinaHero", "sobreMi", "sabrinaHero"] }))).toThrow(
+      "Molde «sabrina»: el tipo de alPrincipio «sabrinaHero» está repetido.",
+    );
+  });
+
+  it("con un mínimo mayor que sus tipos tampoco", () => {
+    const cantidad = Object.keys(MOLDE_SABRINA.tipos).length;
+    expect(() => armarMolde(moldeCon({ minimoDeVisibles: cantidad + 1 }))).toThrow(
+      `Molde «sabrina»: el mínimo de visibles (${cantidad + 1}) es mayor que la cantidad de tipos (${cantidad}).`,
+    );
+    // Igual a la cantidad de tipos sí se arma: el sitio muestra todo.
+    expect(() => armarMolde(moldeCon({ minimoDeVisibles: cantidad }))).not.toThrow();
+  });
+
   it("armarMolde falla sin paletas", () => {
     expect(() => armarMolde(moldeCon({ paletas: [] }))).toThrow(/necesita al menos una paleta/);
   });

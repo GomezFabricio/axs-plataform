@@ -28,20 +28,27 @@ export function armarMolde(molde: Molde): Molde {
   const tipos = Object.keys(molde.tipos);
   for (const tipo of tipos) {
     if (!Object.hasOwn(VARIANTES, tipo)) fallo(`el tipo «${tipo}» no está en el catálogo.`);
-    for (const variante of (molde.tipos as Record<string, readonly string[]>)[tipo] ?? []) {
+    const variantes = (molde.tipos as Record<string, readonly string[] | undefined>)[tipo] ?? [];
+    if (variantes.length === 0) fallo(`el tipo «${tipo}» no tiene variantes.`);
+    for (const variante of variantes) {
       if (!esVarianteDe(tipo as TipoDeSeccion, variante)) fallo(`la variante «${variante}» de «${tipo}» no está en el catálogo.`);
     }
   }
-  for (const tipo of molde.obligatorias) {
+  molde.obligatorias.forEach((tipo, i) => {
     if (!tipos.includes(tipo)) fallo(`la obligatoria «${tipo}» no está entre los tipos del molde.`);
-  }
-  for (const tipo of molde.alPrincipio) {
+    if (molde.obligatorias.indexOf(tipo) !== i) fallo(`la obligatoria «${tipo}» está repetida.`);
+  });
+  molde.alPrincipio.forEach((tipo, i) => {
     if (!tipos.includes(tipo)) fallo(`el tipo de alPrincipio «${tipo}» no está entre los tipos del molde.`);
-  }
+    if (molde.alPrincipio.indexOf(tipo) !== i) fallo(`el tipo de alPrincipio «${tipo}» está repetido.`);
+  });
   if (molde.minimoDeVisibles < molde.obligatorias.length) {
     fallo(
       `el mínimo de visibles (${molde.minimoDeVisibles}) es menor que la cantidad de obligatorias (${molde.obligatorias.length}).`,
     );
+  }
+  if (molde.minimoDeVisibles > tipos.length) {
+    fallo(`el mínimo de visibles (${molde.minimoDeVisibles}) es mayor que la cantidad de tipos (${tipos.length}).`);
   }
   if (molde.paletas.length === 0) fallo("necesita al menos una paleta.");
   if (molde.estilos.length === 0) fallo("necesita al menos un estilo de animación.");

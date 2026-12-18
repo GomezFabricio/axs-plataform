@@ -403,7 +403,7 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
   `color(` escritos, y los nombres `white` y `black` como valor entero de una cadena o dentro de un
   `color-mix(`. `color-mix(in srgb, var(--acento-suave) 40%, var(--superficie))` no es un color escrito.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `TOKENS_DEL_CATALOGO es la lista de DP10 y cada uno está en TOKENS_DE_PALETA`.
   - `las secciones de catálogo y los básicos solo piden tokens del catálogo o del sitio`
     (`tokensDelSitio.test.ts`: todo `var(--x)` de `src/catalogo/` y `src/basicos/` está en
@@ -422,17 +422,17 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
   - `ningún archivo de src importa las guardias ni el dispositivo` (`clienteLiviano.test.ts`: ni
     `@axs/secciones/guardias`, ni `@axs/secciones/dispositivo`, ni una ruta a `tests/`; menor de la línea
     130 del registro del proyecto 3).
-- [ ] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 2: Correrlos y verlos fallar.**
   Run: `pnpm --filter @axs/secciones exec vitest run` y `pnpm --filter @axs/cms-client exec vitest run tests/catalogo.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implementar.** Si el detector ampliado encuentra un color escrito en `src/` hoy, se
+- [x] **Step 3: Implementar.** Si el detector ampliado encuentra un color escrito en `src/` hoy, se
   detiene y se informa (no se toca lo que ve el público sin decidirlo).
-- [ ] **Step 4: Verde y suite completa.** Run: `pnpm test`.
-- [ ] **Step 5: Validar rompiendo:** un `var(--banda-inicio)` metido en `Franja.tsx` (falla el de tokens
+- [x] **Step 4: Verde y suite completa.** Run: `pnpm test`.
+- [x] **Step 5: Validar rompiendo:** un `var(--banda-inicio)` metido en `Franja.tsx` (falla el de tokens
   del catálogo), una derivación cambiada en `armarPaletaDelCatalogo`, `armarMolde` sin la comprobación
   del mínimo, un `oklch(0.7 0.1 20)` en una sección, un import de `@axs/secciones/guardias` en
   `src/basicos/Icono.tsx`.
-- [ ] **Step 6: Comparación de Sabrina** (Restricciones globales): «Pasa».
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: Comparación de Sabrina** (Restricciones globales): «Pasa».
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `refactor(secciones): tokens del catálogo aparte de los de Sabrina y moldes más estrictos`
 
 ---

@@ -1,17 +1,20 @@
 import type { Metadata, Viewport } from "next";
 import type { Ajustes } from "@axs/cms-client";
-import { PALETAS, type Paleta } from "@axs/secciones/paletas";
+import { PALETAS_DE_SABRINA, type Paleta } from "@axs/secciones/paletas";
 
 /**
  * Lo que el sitio dice de sí mismo al navegador y a los buscadores, todo desde los ajustes que manda el CMS
  * (el título, las descripciones, la dirección, el lugar y las redes). El sitio no escribe ninguno.
  */
 
-/** Los valores de la paleta del sitio. Una clave reservada sin diseñar no tiene valores: no se dibuja. */
+/**
+ * Los valores de la paleta del sitio, enteros: sus exclusivas pintan con tokens que una paleta de otro molde no tiene.
+ * Una clave que no es de Sabrina no se dibuja.
+ */
 export function paletaDe(ajustes: Pick<Ajustes, "paleta">): Paleta {
-  const paleta = PALETAS[ajustes.paleta];
-  if (!paleta) throw new Error(`La paleta ${ajustes.paleta} todavía no tiene valores.`);
-  return paleta;
+  const clave = ajustes.paleta;
+  if (!Object.hasOwn(PALETAS_DE_SABRINA, clave)) throw new Error(`La paleta ${clave} no es de este sitio.`);
+  return PALETAS_DE_SABRINA[clave as keyof typeof PALETAS_DE_SABRINA];
 }
 
 export function metadatosDe(ajustes: Ajustes): Metadata {

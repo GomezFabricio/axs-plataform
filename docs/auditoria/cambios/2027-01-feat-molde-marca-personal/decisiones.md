@@ -472,3 +472,28 @@ que ya existen cumplen; si alguno no cumple, se detiene. **Por qué:** hasta aho
 la ruta de la API; como subdominio, un slug con mayúsculas, un punto o un guion bajo daría una dirección
 que no resuelve o que cae en otro sitio. Lo pidió el coordinador sobre el hallazgo H22. [Decidido por Axs
 el 2026-12-18, a confirmar por Fabricio]
+
+## D53: Lo que la tarea 0 resolvió al separar los tokens del catálogo (2026-12-18)
+
+- **DP10 se ejecutó como estaba.** El detector de `tokensDelSitio.test.ts` (todo `var(--x)` de `src/catalogo/` y
+  `src/basicos/`) encuentra 30 tokens de la paleta; con `acentoSuave` y `sombraCard` son los 32 de la lista, sin
+  ninguno de más. Un test nuevo lo ata en los dos sentidos: ninguna sección pide un token fuera del catálogo, y todo
+  token del catálogo lo pide alguna sección salvo esos dos.
+- **`PALETAS` se arma con `PALETAS_DE_SABRINA`**, así las dos apuntan a los mismos objetos. `variablesDePaleta`
+  recorre `TOKENS_DE_PALETA` y salta los que la paleta no tiene: con una de Sabrina la salida es la de antes, con las
+  76 variables en el mismo orden (un test compara el texto entero), y con una del catálogo salen las 32.
+- **`paletaDe` del sitio de Sabrina** lee `PALETAS_DE_SABRINA` y con otra clave lanza `La paleta <clave> no es de
+  este sitio.` (también con `toString`: se mira con `Object.hasOwn`). El layout, la vista al costado y el color de la
+  barra del navegador pasan por ella, así que ninguno cambió.
+- **El test «cada paleta de cada molde tiene valores» se quitó**: lo cubre «cada paleta de cada molde tiene los tokens
+  del catálogo», que además exige los 32.
+- **El detector de colores escritos** mira línea por línea, como antes: un `color-mix(` partido en varias líneas no lo
+  ve. Dentro de un `color-mix(` acepta un nivel de paréntesis (el de `var(--x)`), y `white` o `black` cuentan solo como
+  valor entero de una cadena o dentro de un `color-mix(` (no en `whiteSpace` ni en `text-white`). Con el detector
+  ampliado, ni `packages/secciones/src` (fuera de las paletas) ni `components/`, `app/` y `lib/` del sitio de Sabrina
+  tienen un color escrito.
+- **Ningún archivo de `src/` importa las guardias ni el dispositivo**, tampoco con `import type`: un archivo de `src/`
+  no depende de nada de `tests/`.
+
+**Por qué:** son los detalles que el plan dejaba abiertos; ninguno cambia lo que ve el público (la comparación de
+capturas de Sabrina contra `e0a53ed`, a 1440 y a 390, dio «Pasa»).

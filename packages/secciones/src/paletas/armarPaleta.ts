@@ -1,4 +1,11 @@
-import { TOKENS_DE_PALETA, type Paleta, type TokenDePaleta } from "./tipos";
+import {
+  TOKENS_DEL_CATALOGO,
+  TOKENS_DE_PALETA,
+  type Paleta,
+  type PaletaDelCatalogo,
+  type TokenDelCatalogo,
+  type TokenDePaleta,
+} from "./tipos";
 
 /**
  * Cómo se calcula un token derivado: el color de `de` con la transparencia `alfa` (escrita tal
@@ -90,17 +97,40 @@ function conAlfa(nombre: string, hex: string | undefined, alfa: string, espaciad
 
 const DERIVACIONES: Readonly<Partial<Record<TokenDePaleta, Derivacion>>> = DERIVACIONES_DE_PALETA;
 
-/** La paleta completa (los 76 tokens) a partir de su base. */
-export function armarPaleta(base: BaseDePaleta): Paleta {
-  const paleta = {} as Record<TokenDePaleta, string>;
-  for (const token of TOKENS_DE_PALETA) {
+/** Los `tokens` de una paleta, en ese orden: los de la base tal cual y los derivados con `DERIVACIONES_DE_PALETA`. */
+function armarCon<T extends TokenDePaleta>(tokens: readonly T[], base: Readonly<Record<string, string>>): Record<T, string> {
+  const paleta = {} as Record<T, string>;
+  for (const token of tokens) {
     const derivacion = DERIVACIONES[token];
     if (!derivacion) {
-      paleta[token] = base[token as TokenBase];
+      paleta[token] = base[token]!;
       continue;
     }
-    const color = conAlfa(derivacion.de, base[derivacion.de as keyof BaseDePaleta], derivacion.alfa, derivacion.espaciado === true);
+    const color = conAlfa(derivacion.de, base[derivacion.de], derivacion.alfa, derivacion.espaciado === true);
     paleta[token] = derivacion.geometria ? `${derivacion.geometria} ${color}` : color;
   }
   return paleta;
+}
+
+/** La paleta completa (los 76 tokens) a partir de su base. */
+export function armarPaleta(base: BaseDePaleta): Paleta {
+  return armarCon(TOKENS_DE_PALETA, base);
+}
+
+/** Los tokens del catálogo que escribe quien arma la paleta de un molde genérico: los 23 que no se derivan. */
+export type TokenBaseDelCatalogo = Exclude<TokenDelCatalogo, TokenDerivado>;
+
+/**
+ * Lo que escribe quien arma la paleta de un molde genérico: los 23 tokens base del catálogo, en hexadecimal de 6
+ * dígitos en mayúsculas, y `tinteDeSombra` (24 valores). Ninguno de los colores que solo pintan las exclusivas de
+ * Sabrina.
+ */
+export type BaseDelCatalogo = Readonly<Record<TokenBaseDelCatalogo | "tinteDeSombra", string>>;
+
+/**
+ * La paleta de un molde genérico (los 32 tokens del catálogo) a partir de su base, con las mismas derivaciones que
+ * `armarPaleta`: los 9 derivados del catálogo salen de `tinteDeSombra`, `acento` y `superficie`, que están en la base.
+ */
+export function armarPaletaDelCatalogo(base: BaseDelCatalogo): PaletaDelCatalogo {
+  return armarCon(TOKENS_DEL_CATALOGO, base);
 }

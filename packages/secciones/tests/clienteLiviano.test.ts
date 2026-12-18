@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { alcanzadosDesde, archivosDeCliente, fuenteDe, importacionesDeValor, leer, resolutorLocal } from "./soporte/guardias";
-import { join } from "node:path";
+import { join, relative } from "node:path";
+import ts from "typescript";
+import { alcanzadosDesde, archivosDe, archivosDeCliente, fuenteDe, importacionesDeValor, leer, resolutorLocal } from "./soporte/guardias";
 
 /**
  * Lo que un componente de cliente importa viaja al navegador (la misma regla que vigila el sitio, ahora para los
@@ -26,6 +27,14 @@ const ENTRADAS_LIVIANAS = ["src/acciones.ts", "src/basicos/index.ts", "src/vista
 const RUTAS_QUE_NO_VAN_AL_NAVEGADOR = ["src/index.ts", "src/paletas/index.ts", "tests/soporte/guardias.ts", "tests/soporte/dispositivo.ts"];
 
 const resolver = resolutorLocal(RAIZ);
+
+/** Todo módulo que nombra un `import` o un `export ... from`, de valor o de tipo. */
+function modulosImportadosPor(fuente: ts.SourceFile): string[] {
+  return fuente.statements.flatMap((sentencia) => {
+    const modulo = ts.isImportDeclaration(sentencia) || ts.isExportDeclaration(sentencia) ? sentencia.moduleSpecifier : undefined;
+    return modulo !== undefined && ts.isStringLiteral(modulo) ? [modulo.text] : [];
+  });
+}
 
 function alcanzadosPorElCliente(): Map<string, string> {
   return alcanzadosDesde(RAIZ, [...archivosDeCliente(RAIZ, ["src"]), ...ENTRADAS_LIVIANAS], resolver);
@@ -66,6 +75,27 @@ describe("lo que llega al navegador desde el paquete", () => {
     });
 
     expect(pesadas).toEqual([]);
+  });
+
+  it("ningún archivo de src importa las guardias ni el dispositivo", () => {
+    // Son de tests: viven en `tests/soporte/` y traen TypeScript entero (las guardias) o un `matchMedia` de mentira.
+    // Vale también para un `import type`: nada de `src/` depende de lo que hay en `tests/`.
+    const deTests = (modulo: string): boolean =>
+      modulo === "@axs/secciones/guardias" || modulo === "@axs/secciones/dispositivo" || /(?:^|\/)tests(?:\/|$)/.test(modulo);
+
+    const hallados = archivosDe(join(RAIZ, "src"), [".ts", ".tsx"]).flatMap((archivo) =>
+      modulosImportadosPor(leer(archivo))
+        .filter(deTests)
+        .map((modulo) => `${relative(RAIZ, archivo)} importa «${modulo}»`),
+    );
+
+    expect(hallados).toEqual([]);
+  });
+
+  it("el detector de las importaciones de tests ve también las de tipo y las reexportaciones", () => {
+    expect(modulosImportadosPor(fuenteDe('import { textosDe } from "@axs/secciones/guardias";'))).toEqual(["@axs/secciones/guardias"]);
+    expect(modulosImportadosPor(fuenteDe('import type { X } from "../../tests/soporte/dispositivo";'))).toEqual(["../../tests/soporte/dispositivo"]);
+    expect(modulosImportadosPor(fuenteDe('export { y } from "@axs/secciones/dispositivo";'))).toEqual(["@axs/secciones/dispositivo"]);
   });
 
   it("el detector ve un import de valor y deja pasar los de tipo", () => {
