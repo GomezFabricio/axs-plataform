@@ -1837,3 +1837,38 @@ Corrige D102 (que queda como está). Delegadas, a revisar por Fabricio.
 - **La ventana entre migrar y levantar el código nuevo:** con la migración aplicada, el CMS anterior falla en toda lectura de clientes (`theme`), `/contenido` incluido. El README dice cómo achicarla (frenar el anterior, migrar y arrancar el nuevo uno detrás del otro, o migrar como primer paso del arranque del nuevo) y que, si la migración se niega, el anterior vuelve a arrancar sobre la base sin cambios. No se probó qué ve el público durante la ventana.
 - **Test:** «la migración que quita el global se niega si Sabrina no tiene sitio» ahora crea el cliente `sabrina` sin sitio (antes no lo creaba, y probaba otra cosa); el caso sin cliente pasa a su propio test, «se niega también si todavía no existe el cliente sabrina». Con la negativa cambiada por un aviso fallan los tres de la negativa.
 - **Comentarios:** el de la ruta de `/contenido` ya no nombra `/api/sitios/sabrina` como si existiera, y el de `seed/index.ts` dice que la carga reinicia el sitio de Sabrina y lo vuelve a publicar.
+
+## D105: Lo que mostró la verificación de punta a punta de la tarea 21 (2026-12-18)
+
+Delegadas, a revisar por Fabricio. El detalle, con cada comando y su salida, está en el informe de la tarea 21.
+
+- **El camino `push` sobre una copia de `axs_cms`** (sacada con `pg_dump`, solo lectura). `axs_cms` sigue con el modelo anterior, así
+  que primero corrieron los pasos de la cabecera de `quitar.ts`. Con el código de la fase 1 (`c0bafbd`) `push` creó todo sin preguntar,
+  `sitios:copiar` copió, el dominio estaba vacío y se cargó, y no había perfiles con `sitio.editar` sin `sitio.publicar`. Con el código
+  final, `push` preguntó exactamente por las 12 tablas `sitio_sabrina*` y la columna `theme` (la lista del README) y por nada de lo que
+  sumaron las tareas 13 a 18b. `/contenido` quedó igual campo por campo y el sitio de la fase 1 contra el de HEAD dio 0 píxeles distintos.
+- **El camino de las migraciones**, con el orden del README (D102, D104): historial con la receta de `2026-11-chore-actualizar-dependencias`,
+  `migrate` con `c0bafbd`, `migrate` con `60ece82`, y con HEAD la única pendiente es la que quita el global. Sin copia se niega; la copia
+  se corrió con `60ece82`, como dice el README, y en una copia aparte también con `c0bafbd` (lo que decía el plan): las dos copian y
+  después `migrate` pasa, sola en su tanda. `migrate:down` revierte solo esa migración y, con el global con contenido y sin sitio, la
+  negativa vuelve a negarse. **Dos agregados al README:** cargar el dominio de Sabrina antes de levantar el código de la fase 1 (la copia
+  no lo pone y sin él `urlDelSitio` sale `null`), y que «Rolling back batch N consisting of 18 migration(s)» de Payload cuenta archivos,
+  no la tanda.
+- **Capturas:** lo publicado es idéntico al punto de partida (D80, 1440 y 390); las variantes de la tarea 17 son idénticas a las que
+  aprobó Fabricio; `sin-animacion` sin pedir menos movimiento es idéntico a la página con movimiento reducido. **DP22:** con los 121
+  campos de texto llenos hasta su máximo, con las dos paletas, nada se sale de la ventana ni queda recortado: no se bajó ningún máximo.
+  A confirmar por Fabricio si quiere bajar alguno por cómo se ve: a 390, el botón de la cabecera con sus 20 caracteres ocupa tres
+  renglones, y en la portada el texto largo tapa la foto.
+- **El panel en el navegador** (Chromium de Playwright; Safari no está en esta máquina y no se probó): todo lo del paso 4 del plan
+  anduvo. La vista al costado no se puede enmarcar desde otro origen (`frame-ancestors`) e ignora un `postMessage` de otro origen
+  (el mismo mensaje desde el panel sí la cambia). `/` (adonde lleva la vista previa en una pestaña) se puede enmarcar, pero el marco de
+  otro sitio no recibe la cookie de la vista previa (`SameSite=Lax`) y muestra lo publicado. **Paso de despliegue sin código** (README):
+  los registros de acceso no guardan el query string de `/vista-previa/*` ni la cabecera `Location` de `abrir-vista-previa`.
+- **Reglas rotas** (139 roturas de las tareas 0 y 4 a 19, en un `git worktree` aparte). Las de las tareas 10 y 11 (la copia y el adaptador)
+  ya no se pueden romper: la tarea 19 quitó ese código (se rompieron en la tarea 12, D79 y D81). **Dos barreras sin test que las aislara,
+  ahora con su test visto fallar:** el filtro por el cliente del sitio de la vista al costado (para Axs, que ve los archivos de todos,
+  es la única barrera que pone el aviso) y el prefijo de la miniatura (`data:image/webp;base64,` mide lo mismo que el de JPEG). Seis roturas
+  más sobreviven porque detrás hay otra barrera que da el mismo resultado: la pregunta por `sitio.ver` antes de leer en el resumen, en la
+  vista previa y al abrirla (la regla de lectura de `sitios` niega igual), las dos reasignaciones de `clienta` y `molde` en la vista al
+  costado (la lista de campos que llegan del navegador ya no los deja pasar; rota la lista, falla), y `espacio.tipo === "axs"` en el aviso
+  del espacio (el espacio Axs no tiene cliente). No se les sumó test: quitar la primera barrera no cambia nada observable.

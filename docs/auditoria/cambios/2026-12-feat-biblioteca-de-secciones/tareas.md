@@ -2619,25 +2619,25 @@ usaban el global usan un sitio. Quien implementa nombra en su informe cada test 
 **Files:** ninguno del repo, salvo arreglos que la verificación destape (cada uno con su test y su
 commit).
 
-- [ ] **Step 1: Los pasos del desarrollador, camino `push`, sobre una copia** (diseño, sección 14).
+- [x] **Step 1: Los pasos del desarrollador, camino `push`, sobre una copia** (diseño, sección 14).
   Copiar `axs_cms` a `axs_verif_secciones_push` sin pasarla a migraciones. Con el código del SHA que
   anotó la tarea 12 (un `git worktree` fuera del repo), los pasos 1 a 5: respaldo, `push` crea las
   tablas, `sitios:copiar`, el dominio, mirar el endpoint y el sitio. Si hay perfiles con
   `sitio.editar` sin `sitio.publicar`, sumárselo desde el panel y anotarlo como paso para el
   desarrollador (DP18). Después, con el código final, el paso 6: `push` pregunta antes de borrar las
   tablas del global; aceptar, y comprobar que el endpoint y el sitio siguen iguales.
-- [ ] **Step 2: El camino de las migraciones, sobre otra copia.** Copiar `axs_cms` a
+- [x] **Step 2: El camino de las migraciones, sobre otra copia.** Copiar `axs_cms` a
   `axs_verif_secciones_migraciones`, pasarla a historial de migraciones con la receta del cierre de
   `2026-11-chore-actualizar-dependencias`, y aplicar las migraciones de este cambio hasta antes de
   quitar el global: `migrate` de la que quita se niega. Correr `sitios:copiar` con el código del SHA
   de la tarea 12, y `migrate` pasa. Revertir y volver a aplicar la última: la negativa vuelve a
   funcionar.
-- [ ] **Step 3: La tanda de capturas** (diseño, sección 13), en la base de capturas, a 1440 y 390:
+- [x] **Step 3: La tanda de capturas** (diseño, sección 13), en la base de capturas, a 1440 y 390:
   lo publicado de Sabrina contra la referencia (cero diferencias); cada sección de catálogo con
   cada paleta del molde; las dos variantes de preguntas; `sin-animacion`; la bandera; y cada campo
   lleno hasta su largo máximo (DP22): si algo se rompe, se baja el máximo con su test. Guardar en
   `.superpowers/sdd/capturas/tarea-21/` y listar.
-- [ ] **Step 4: El panel en el navegador**, con el CMS contra la copia del paso 1, a 1280 y a 390:
+- [x] **Step 4: El panel en el navegador**, con el CMS contra la copia del paso 1, a 1280 y a 390:
   como una persona de Sabrina con un perfil sin `sitio.publicar`, abrir «Mi sitio» desde el menú y
   desde un atajo del resumen, recorrer las pestañas, escribir y ver el cambio al costado sin
   guardar, elegir una paleta y un ícono viéndolos, sumar un enlace al pie, elegir un video viendo su
@@ -2645,11 +2645,11 @@ commit).
   publicar; con `sitio.publicar`, publicar y volver a una versión anterior; como Dueño de Axs,
   despublicar y volver a publicar, y editar el sitio desde otro espacio (con el aviso). La cuenta
   rechaza una contraseña de 9 caracteres. Capturas y consola sin errores.
-- [ ] **Step 5: Romper las reglas a propósito sobre una copia del código** (un `git worktree`
+- [x] **Step 5: Romper las reglas a propósito sobre una copia del código** (un `git worktree`
   temporal fuera del repo), una por una: cada regla de las tareas 0 y 4 a 19 (con la 11b, 16b y
   18b). La suite nota cada una.
   Anotar la tabla de reglas rotas y tests que fallaron.
-- [ ] **Step 6: Desmontar** las bases `axs_verif_*`, los worktrees y lo levantado, y comprobar que
+- [x] **Step 6: Desmontar** las bases `axs_verif_*`, los worktrees y lo levantado, y comprobar que
   el entorno quedó como estaba.
 
 ---

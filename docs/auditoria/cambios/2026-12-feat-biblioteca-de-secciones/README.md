@@ -115,7 +115,9 @@ migraciones de perfiles, por ejemplo, no solo suman). Con eso hecho:
    edita el global `sitio-sabrina`: se corrige ahí lo que el mensaje nombra (un texto más largo que su
    máximo, un acento que no es el de ninguna paleta, algo obligatorio vacío, un ícono fuera de la
    lista) y se vuelve a correr. El código nuevo no puede hacerlo: oculta el global y lo deja de solo
-   lectura.
+   lectura. Antes del paso 4, mirar que el cliente de Sabrina tenga su dominio cargado (en Clientes): la copia no lo pone,
+   y sin dominio `urlDelSitio` sale `null` y el sitio queda sin canónico ni mapa del sitio (en la copia de `axs_cms` de la
+   tarea 21 estaba vacío y `/contenido` lo dio así).
 4. Recién ahora, levantar el código nuevo. **El sitio de Sabrina de la tarea 13 (`33552a6` o posterior) sale junto con, o antes que,
    el CMS que quita la regla transitoria de D78 (`2de3b4f`):** un sitio anterior sigue leyendo `/api/sitios/sabrina` y, si la clienta
    oculta una sección, el adaptador la sirve como un bloque vacío (D84). **Si el código nuevo sirve `/api/sitios/sabrina` antes de la
@@ -294,6 +296,12 @@ dejaría pasar la migración y el contenido real del global se perdería (solo q
    `payload migrate` con este código. Con la condición previa cumplida, esta migración queda sola en su tanda de
    `payload_migrations` (importa para volver atrás).
 4. Levantar el código nuevo enseguida.
+5. **Los registros no guardan el token de la vista previa.** Las direcciones `/vista-previa?token=...` y
+   `/vista-previa/en-vivo?token=...` del sitio llevan el token en el query string (vive 10 minutos y 120, y abre el
+   borrador de quien lo pidió), y `/api/sitios/<slug>/abrir-vista-previa` del CMS responde con esa dirección en `Location`.
+   En el proxy, el balanceador o la plataforma que sirve el sitio y el CMS, los registros de acceso de `/vista-previa/*`
+   se configuran sin el query string (y sin la cabecera `Location`). Es configuración del despliegue: el código no lo puede
+   hacer (tarea 21, D105).
 
 **La ventana entre el paso 3 y el 4.** Apenas se aplica la migración, el CMS anterior que siga corriendo falla en toda lectura
 de clientes (`column "theme" does not exist`), `/api/sitios/<slug>/contenido` incluido, así que el sitio público no puede
@@ -311,7 +319,9 @@ ventana (su caché de 60 segundos puede seguir sirviendo la página de antes).
    esta compartiera tanda con otras (por ejemplo, si se migró todo de una vez sobre una base vacía), revertiría también esas,
    y la de las miniaturas de los videos o la del texto del enlace de los reels perderían lo que guardan. En ese caso no se
    usa `migrate:down`: se restaura el respaldo del paso 1.
-2. `payload migrate:down`: rearma las tablas del global, su tipo enumerado y la columna `theme`, **vacías**. El contenido del
+2. `payload migrate:down`: rearma las tablas del global, su tipo enumerado y la columna `theme`, **vacías**. Payload 3.93
+   escribe «Rolling back batch N consisting of 18 migration(s)» aunque revierta una sola: el número es el de los archivos de
+   migración, no el de la tanda; lo que vale son las líneas «Migrating down» que siguen (en la tarea 21, una sola). El contenido del
    global y lo que guardara `theme` no vuelven (están en el respaldo); el código anterior a esta tarea no los necesita: lo que
    sirve sale de `sitios`, que la migración no toca. Se probó con el código de `27b29aa` (lo que le sigue hasta `60ece82`
    solo toca las miniaturas de los videos) sobre una base migrada en dos tandas y revertida: `migrate:down` revirtió
