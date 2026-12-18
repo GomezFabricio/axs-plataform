@@ -1,8 +1,11 @@
 # Product
 
 > Contexto de diseño del sitio de Sabrina. Sale de `docs/PRD-DEFINITIVO-sabrina.md` y de
-> `docs/anti-ia-principios.md`; lo que no dicen esos documentos está marcado como **(inferido)**.
-> Los encabezados quedan en inglés porque los lee la herramienta de diseño.
+> `docs/anti-ia-principios.md` (las reglas que valen para todos los sitios); lo que no dicen esos
+> documentos está marcado como **(inferido)**. La calibración propia de esta marca (diales, paleta
+> y tipografía) vive acá, en «Brand Calibration»: se separó de `docs/anti-ia-principios.md` para que
+> ese documento valga para cualquier sitio. Los encabezados quedan en inglés porque los lee la
+> herramienta de diseño.
 
 ## Register
 
@@ -47,6 +50,32 @@ que termina en contacto y WhatsApp fijo); Lighthouse alto, mobile-first y sin "t
   sección 6).
 - Emoción buscada: cercanía y confianza **(inferido** del tono "crecer desde un lugar auténtico"
   de la descripción del sitio en `app/layout.tsx`).
+
+## Brand Calibration
+
+Lo que antes estaba en `docs/anti-ia-principios.md` como si fuera de todos los sitios y es solo de
+esta marca. Las reglas generales (un acento, tells prohibidos, layout, motion, copy) siguen en ese
+documento.
+
+- **Diales.** Variación baja a media (layouts limpios y respirados, no caóticos), motion bajo
+  (sutil y motivado, nunca cinematográfico recargado) y densidad muy baja (mucho espacio en blanco,
+  secciones que respiran, paddings generosos). Regla base: cuando haya duda, quitar.
+- **Paleta rosa y marrón.** Dos paletas del molde `sabrina`, las dos con un solo acento: **Rosa**
+  (la de hoy: acento rosa `#D98BA0`, marrón `#6E4B3A` para el texto secundario y las sombras
+  tintadas, y el texto principal en un marrón casi negro) y **Frambuesa** (el rosa pasa a ser el
+  color de la página, acento frambuesa profundo `#AE3E65` y marrones de cacao que tiran al rosa).
+  Los valores viven en `packages/secciones/src/paletas/sabrina.ts`.
+- **La trampa de esta paleta.** Si el rosa y el marrón se deslizan hacia fondo crema o beige casi
+  blanco con acentos bronce, arcilla u ocre y texto espresso (`#f5f1ea`, `#faf7f1`, `#b08947`,
+  `#b6553a`), la marca se vuelve invisible: es la paleta de todas las webs "cálidas" de IA. Los
+  rosas y los marrones son específicos e intencionales, con saturación real, y la calidez la cargan
+  el acento, la tipografía y las fotos, no un fondo crema.
+- **Tipografía: Cormorant Garamond y Mulish.** Un serif delicado para los títulos, justificado por
+  el carácter elegante y femenino de la marca, y un sans para el texto. Se cargan con `next/font` y
+  entran a las secciones por `--fuente-titulos` y `--fuente-texto`. Para enfatizar una palabra de un
+  título, itálica de la misma fuente.
+- **Radios y tema.** Un solo sistema de bordes suaves (`--radio-sm` 12px, `--radio-md` 16px,
+  `--radio-lg` 20px y `--radio-pill`) y un solo tema, claro, en toda la página.
 
 ## Anti-references
 

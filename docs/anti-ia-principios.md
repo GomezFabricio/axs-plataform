@@ -1,93 +1,111 @@
-# Módulo anti-IA — para el design brief de Sabrina
+# Reglas anti-IA para todos los sitios
 
-*Destilado de las skills Impeccable, taste-skill y Emil Kowalski, filtrado y traducido para la estética de Sabrina (elegante, femenina, aireada, rosa/marrón, motion sutil). Esto se pega dentro del design brief como instrucciones para que no parezca generado por IA.*
-
----
-
-## 0. Calibración (los "diales" para esta marca)
-
-No usar la configuración agresiva por defecto. Para esta marca:
-
-- **Variación: baja-media.** Layouts limpios y respirados, no caóticos.
-- **Motion: bajo.** Movimiento sutil y motivado, nunca cinematográfico-recargado.
-- **Densidad: muy baja.** Mucho espacio en blanco, secciones que respiran (paddings generosos).
-
-Regla base: cuando dudes, quitá, no agregues.
+*Destilado de las skills Impeccable, taste-skill y Emil Kowalski, filtrado para los sitios que arma Axs. Este documento tiene solo las reglas que valen para todo sitio, de cualquier clienta y de cualquier molde. La calibración de cada marca (diales, paleta, tipografía) vive en el `PRODUCT.md` de su sitio: la de Sabrina está en `sites/influencers/sabrina/PRODUCT.md`.*
 
 ---
 
-## 1. La trampa más importante para ESTA paleta (rosa + marrón)
+## Qué hace cumplir el panel y qué no
 
-El cliché de IA de 2026 para marcas cálidas/femeninas/artesanales es exactamente **fondo crema/beige near-white + acentos bronce/arcilla/ocre + texto espresso**. Familias de color prohibidas como default: fondos tipo `#f5f1ea`, `#faf7f1`, `#efeae0`; acentos tipo `#b08947`, `#b6553a`, `#9c6e2a`. Si la paleta rosa/marrón se desliza hacia ahí, la marca se vuelve invisible (todas las webs "cálidas" de IA usan esa paleta).
+El panel y el servidor hacen cumplir algunas de estas reglas por construcción: la clienta elige entre opciones ya diseñadas, y lo que no se puede mostrar bien no se puede guardar, tampoco por la API (`docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/diseño.md`, sección 6). El resto lo cumple quien diseña el molde, la sección o el sitio, y lo vigilan los tests de cada paquete.
 
-**Cómo evitarlo:** que los rosas y marrones sean **específicos e intencionales** (tonos elegidos con saturación real, no un crema casi blanco genérico). La calidez la cargan el acento, la tipografía y las fotos — NO un fondo crema por defecto. Elegir un rosa y un marrón propios y bloquearlos para toda la página.
+| Regla | Quién la hace cumplir |
+|---|---|
+| Un solo acento de color, igual en toda la página | La paleta. Cada paleta define un acento y sus neutros; la clienta elige una paleta del molde y nunca un color. Un test mide el contraste de cada paleta. |
+| Sombras tintadas, nunca negras | La paleta (`tinteDeSombra`). |
+| No más de dos secciones visibles seguidas de la misma familia de diseño | El servidor, al publicar (regla 5). Cada variante declara su familia por cómo se ve. |
+| Íconos de una librería, no dibujados a mano | El servidor: el ícono es de una lista cerrada de Phosphor (regla 7). |
+| Largos de título y de texto que el diseño soporta | El servidor, en cada guardado (regla 9). |
+| Motion sutil, un estilo para todo el sitio, `prefers-reduced-motion` obligatorio | El estilo de animación del sitio (`suave` o `sin-animacion`) y `useSeMueve`, la única función que pregunta si algo se mueve. |
+| Todo enlace es `https://` o una acción | El servidor (regla 8). |
+| Una sección de catálogo no nombra una fuente, un color ni un texto visible | Los tests de `packages/secciones` y de cada sitio. |
+
+Lo que no hace cumplir ningún panel (copy, fotos, hero, eyebrows, tells) depende de quien arma el sitio y del criterio del skill de diseño.
+
+---
+
+## 0. Calibración
+
+Cada sitio fija sus diales en su `PRODUCT.md`: variación, motion y densidad. No usar la configuración agresiva por defecto de las skills de diseño. Sin una calibración propia, partir de variación baja a media, motion bajo y densidad baja.
+
+Regla base: cuando haya duda, quitar, no agregar.
+
+---
+
+## 1. La trampa del color "cálido"
+
+El cliché de IA de 2026 para marcas cálidas, femeninas o artesanales es **fondo crema o beige casi blanco, acentos bronce, arcilla u ocre y texto espresso**. Familias de color prohibidas como default: fondos tipo `#f5f1ea`, `#faf7f1`, `#efeae0`; acentos tipo `#b08947`, `#b6553a`, `#9c6e2a`. Si la paleta de un sitio se desliza hacia ahí, la marca se vuelve invisible: todas las webs "cálidas" de IA usan esa paleta.
+
+Cómo evitarlo: que los colores de cada paleta sean **específicos e intencionales** (tonos elegidos con saturación real, no un crema casi blanco genérico). La calidez la cargan el acento, la tipografía y las fotos, no un fondo crema por defecto. Elegir los colores propios de la marca y bloquearlos para toda la página. Toda paleta nueva de un molde pasa por esta regla antes de ofrecerse.
 
 ---
 
 ## 2. Tipografía
 
 - **Prohibido Inter** como fuente de texto (es el tell número uno de IA).
-- **Cuidado con el serif "creativo":** el reflejo "marca femenina/elegante = serif" es de los tells más detectados. Si se usa serif, que sea uno **específico y no cliché** — prohibidos `Fraunces` e `Instrument Serif` (los dos serifs favoritos de la IA). Para esta marca, un serif delicado bien elegido para títulos puede funcionar, pero hay que justificarlo; si no, un sans display elegante.
-- Emparejar fuentes **por contraste** (serif + sans, o una sola familia en varios pesos). Nunca dos sans parecidas.
-- Para enfatizar una palabra en un título: itálica o bold de **la misma** fuente, no meter un serif suelto en un título sans.
-- Largo de línea de texto: 65–75 caracteres máximo.
+- **Cuidado con el serif "creativo":** el reflejo "marca elegante = serif" es de los tells más detectados. Si se usa serif, que sea uno **específico y no cliché**; prohibidos `Fraunces` e `Instrument Serif` (los dos serifs favoritos de la IA). Un serif delicado para títulos puede funcionar, pero hay que justificarlo; si no, un sans display.
+- Emparejar fuentes **por contraste** (serif y sans, o una sola familia en varios pesos). Nunca dos sans parecidas.
+- Para enfatizar una palabra en un título: itálica o bold de **la misma** fuente, no un serif suelto en un título sans.
+- Largo de línea de texto: 65 a 75 caracteres como máximo.
+- La tipografía la fija el sitio con dos variables (`--fuente-titulos` y `--fuente-texto`); la clienta no la elige y una sección de catálogo nunca nombra una fuente.
 
 ---
 
 ## 3. Color
 
-- **Un solo acento**, usado igual en toda la página (lock). Nada de un CTA rosa en una sección y un badge de otro color en otra.
-- Nada de **gradiente en el texto** ni de glow violeta/azul de IA.
-- Sombras **tintadas al tono del fondo** y muy difusas/suaves. Nunca negro puro (`#000`) ni sombras duras.
-- Un solo sistema de bordes redondeados para toda la página (todo suave, por ejemplo radio 12–16px).
-- Una sola modalidad de tema (acá: claro), no invertir secciones a media página.
+- **Un solo acento**, usado igual en toda la página (lock). Nada de un CTA de un color en una sección y un badge de otro en otra.
+- Nada de **gradiente en el texto** ni de glow violeta o azul de IA.
+- Sombras **tintadas al tono del fondo**, muy difusas y suaves. Nunca negro puro (`#000`) ni sombras duras.
+- Un solo sistema de bordes redondeados para toda la página (todo suave, con un radio coherente).
+- Una sola modalidad de tema por página: no invertir secciones a media página.
 
 ---
 
 ## 4. Layout
 
-- **Hero disciplinado:** entra completo en pantalla. Máximo 4 elementos de texto (etiqueta opcional, título de ≤2 líneas, subtexto corto ≤20 palabras, CTA). Nada de mini-tagline bajo el CTA ni tira de "usado por" dentro del hero.
-- **Eyebrow con moderación:** la etiquetita en mayúsculas espaciadas arriba de CADA sección es un tell clásico. Máximo una cada tres secciones. En general, alcanza con el título.
+- **Hero disciplinado:** entra completo en pantalla. Máximo 4 elementos de texto (etiqueta opcional, título de 2 líneas o menos, subtexto corto de 20 palabras o menos, CTA). Nada de mini-tagline bajo el CTA ni tira de "usado por" dentro del hero.
+- **Eyebrow con moderación:** la etiqueta en mayúsculas espaciadas arriba de CADA sección es un tell clásico. Máximo una cada tres secciones. En general, alcanza con el título.
 - **Nada de numeritos de sección** (01 / 02 / 03) como decoración.
 - **Nada de tres tarjetas iguales** en fila. Las cards, con moderación: agrupar con espacio en blanco o líneas finas, nunca tarjeta dentro de tarjeta.
-- **No repetir la misma familia de layout** dos veces. Si una sección es "imagen + texto", la siguiente que sea distinta. Máximo dos "imagen+texto" seguidas.
-- **Fotos grandes y reales** como protagonistas (su brief lo pide). El hero necesita una imagen real, no un bloque de color con texto.
-- Contener el ancho (máx ~1400px) y centrar. Nav en una sola línea, baja (≤80px).
+- **No más de dos secciones visibles seguidas de la misma familia de layout.** Cada variante de sección declara su familia por cómo se ve (`imagenYTexto`, `lista`, `frase`, `portada`, ...). Dos "imagen y texto" seguidas se permiten; la tercera no. Con el orden de las secciones en manos de la clienta, esta regla la comprueba el servidor al publicar.
+- **Fotos grandes y reales** como protagonistas. El hero necesita una imagen real, no un bloque de color con texto.
+- Contener el ancho (máximo de unos 1400px) y centrar. Nav en una sola línea y baja (80px o menos).
 
 ---
 
 ## 5. Motion
 
-- Sutil y **motivado**: cada animación tiene que comunicar algo (jerarquía, secuencia, feedback). Si no podés justificarla en una frase, va afuera.
-- **Regla de Emil:** si el usuario ve un elemento 100 veces por día, no lo animes.
-- Curvas **ease-out** (exponenciales), nada de rebote ni elástico ni `linear`.
+- Sutil y **motivado**: cada animación tiene que comunicar algo (jerarquía, secuencia, feedback). Si no se puede justificar en una frase, va afuera.
+- **Regla de Emil:** si el usuario ve un elemento 100 veces por día, no se anima.
+- Curvas **ease-out** (exponenciales), nada de rebote, elástico ni `linear`.
 - Las entradas al hacer scroll, con `IntersectionObserver` o `whileInView`. **Nunca** `window.addEventListener('scroll')` (mata el rendimiento en mobile).
-- `prefers-reduced-motion` obligatorio: todo el movimiento colapsa a estático.
+- `prefers-reduced-motion` obligatorio: todo el movimiento colapsa a estático. El estilo de animación `sin-animacion` hace lo mismo para quien lo elige en el panel.
 - Animar solo `transform` y `opacity`.
+- La clienta elige un estilo general para todo el sitio, no una animación por sección: así toda combinación respeta estas reglas.
+- Frame-sequence, canvas scrubbing y video por tramos son solo de las secciones de lujo del plan a medida, que arma Axs. Nunca de los moldes genéricos.
 
 ---
 
-## 6. Copy y contenido ficticio (para la primera versión)
+## 6. Copy y contenido ficticio
 
-- Nombres **realistas y locales** (de Formosa), nunca "Juan Pérez" ni marcas tipo "Acme/Nexus". Inventar marcas creíbles del rubro (cafetería, local de indumentaria, etc.).
-- Testimonios: máximo 3 líneas, con **nombre + rol** (nunca solo el nombre). Que suenen humanos.
+- Nombres **realistas y locales** del lugar de la clienta (Formosa, para los primeros sitios), nunca "Juan Pérez" ni marcas tipo "Acme" o "Nexus". Inventar marcas creíbles del rubro.
+- Testimonios: máximo 3 líneas, con **nombre y rol** (nunca solo el nombre). Que suenen humanos.
 - Números **orgánicos**, no perfectos (no "50%" ni "10.000"; sí "esa semana sumó 1.200 visitas").
 - **Sin verbos de relleno** ("Elevá", "Potenciá", "Revolucioná", "Sin fricción").
-- **CERO em-dash (—) en toda la página.** Es el tell más violado. Usar punto, coma, paréntesis o dos puntos. Ni en títulos, ni en textos, ni en testimonios.
+- **CERO em-dash (la raya larga) en toda la página.** Es el tell más violado. Usar punto, coma, paréntesis o dos puntos. Ni en títulos, ni en textos, ni en testimonios.
 
 ---
 
 ## 7. Lista rápida de "tells" prohibidos
 
 - Cues de scroll ("Deslizá", flechita de mouse animada): el usuario ya sabe scrollear.
-- Tiras de ciudad/hora/clima ("Formosa 14:23 · 24°C").
-- Puntitos de estado de color decorativos en cada ítem/nav.
-- Pills o etiquetas encima de las fotos (poner la leyenda debajo, fuera de la imagen).
+- Tiras de ciudad, hora o clima ("Formosa 14:23 · 24°C").
+- Puntitos de estado de color decorativos en cada ítem o nav.
+- Pills o etiquetas encima de las fotos (la leyenda va debajo, fuera de la imagen).
 - Labels de versión (V0.6, BETA) fuera de un lanzamiento real.
 - Falsos screenshots hechos con `<div>`.
-- SVG decorativos dibujados a mano (usar íconos de librería: Phosphor / Tabler).
+- SVG decorativos dibujados a mano (usar íconos de librería: Phosphor).
 - Líneas de "grilla" o crosshairs solo para "verse diseñado".
 
 ---
 
-*Nota de uso: estas reglas anti-IA van en el `CLAUDE.md` del proyecto y aplican al construir el sitio de Sabrina (y de cualquier clienta) en Claude Code. Reforzarlas con la skill de gusto (Impeccable o taste-skill) para que se apliquen también sobre el código real. La paleta rosa/marrón y la tipografía son específicas de Sabrina; las reglas generales (tells, layout, motion, copy) valen para todas.*
+*Nota de uso: estas reglas van en el `CLAUDE.md` del proyecto y aplican al construir el sitio de cualquier clienta en Claude Code. Reforzarlas con la skill de gusto (Impeccable o taste-skill) para que se apliquen también sobre el código real. La paleta, la tipografía y los diales de cada marca son específicos de su sitio y viven en su `PRODUCT.md`.*
