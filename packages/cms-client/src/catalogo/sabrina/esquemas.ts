@@ -78,5 +78,7 @@ export const SeccionDeSabrinaReelsSchema = z.object({
   variante: z.enum(VARIANTES_DE_SABRINA.sabrinaReels),
   titulo: z.string(),
   copete: z.string(),
+  /** El texto del enlace de cada reel que lleva una acción («Ver en Instagram»): uno para todos los reels de la sección. */
+  textoDelEnlace: z.string(),
   reels: z.array(ReelDeSabrinaSchema),
 });

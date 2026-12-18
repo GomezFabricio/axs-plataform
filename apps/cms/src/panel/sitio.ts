@@ -1,41 +1,21 @@
 import { Forbidden } from "payload";
-import type { Payload, PayloadRequest } from "payload";
+import type { PayloadRequest } from "payload";
 import { ETIQUETAS_DE_TIPO, type TipoDeSeccion } from "@axs/cms-client";
 import type { Sitio, SitiosSelect } from "../payload-types";
 import { BLOQUES } from "../secciones/bloques";
 import { rutasDeArchivo, rutasQueUsanDe, type Biblioteca } from "../secciones/archivosEnUso";
+import { primeraFotoEn } from "./editorDelSitio";
 import { rutaDelPanel } from "./rutas";
 import { TEXTOS_DEL_PANEL } from "./textos";
 
 /**
  * Cómo el panel encuentra el sitio de una clienta (su documento en `sitios`) y dice en qué secciones se
  * usa un archivo. Solo presentación: lo que cada persona puede leer del sitio lo sigue decidiendo el
- * acceso de la colección. `globalDelSitio` y `etiquetaDeSeccion` son del global `sitio-sabrina`, que ya
- * no usa el panel: se quitan con él (tarea 19).
+ * acceso de la colección.
  */
-
-const PREFIJO_DEL_GLOBAL = "sitio-";
-
-/** El global del sitio de una clienta (`sitio-<slug>`) si existe en la configuración; si no, `null`. */
-export function globalDelSitio(payload: Payload, slugDeLaClienta: string | null): string | null {
-  if (!slugDeLaClienta) return null;
-  const slug = `${PREFIJO_DEL_GLOBAL}${slugDeLaClienta}`;
-  return payload.config.globals.some((global) => global.slug === slug) ? slug : null;
-}
 
 function conMayusculaInicial(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
-/**
- * Cómo se llama una sección del sitio: la etiqueta del campo de primer nivel si es un texto; si no
- * la tiene (o no es un texto, como una etiqueta por idioma), la clave con mayúscula inicial.
- */
-export function etiquetaDeSeccion(payload: Payload, slugDelGlobal: string, clave: string): string {
-  const global = payload.config.globals.find((candidato) => candidato.slug === slugDelGlobal);
-  const campo = global?.fields.find((candidato) => "name" in candidato && candidato.name === clave);
-  const etiqueta = campo && "label" in campo ? campo.label : undefined;
-  return typeof etiqueta === "string" && etiqueta !== "" ? etiqueta : conMayusculaInicial(clave);
 }
 
 /** Dónde se usa un archivo: las etiquetas de las secciones del sitio (o de sus ajustes) que lo usan. */
@@ -153,30 +133,6 @@ export async function usosEnElSitio(req: PayloadRequest, idClienta: number | nul
   };
 }
 
-/** El id que guarda un campo de foto: suelto, o el `id` del documento si llegó poblado. */
-function idDeFoto(valor: unknown): number | null {
-  if (typeof valor === "number" && Number.isInteger(valor)) return valor;
-  if (typeof valor === "object" && valor !== null && "id" in valor) return idDeFoto(valor.id);
-  return null;
-}
-
-/** La primera foto (un campo `imagen`) que hay en un trozo del sitio, o `null`. */
-function primeraImagenEn(contenido: unknown): number | null {
-  if (Array.isArray(contenido)) {
-    for (const item of contenido) {
-      const id = primeraImagenEn(item);
-      if (id !== null) return id;
-    }
-    return null;
-  }
-  if (typeof contenido !== "object" || contenido === null) return null;
-  for (const [clave, hijo] of Object.entries(contenido)) {
-    const id = clave === "imagen" ? idDeFoto(hijo) : primeraImagenEn(hijo);
-    if (id !== null) return id;
-  }
-  return null;
-}
-
 /**
  * La primera foto que usa el sitio, para la tarjeta del resumen de la clienta: la de la primera sección
  * visible que tenga una, en el orden de `secciones`; una sección oculta no cuenta, porque no se ve. Si
@@ -188,9 +144,9 @@ export function primeraFotoDelSitio(sitio: unknown): number | null {
   if (Array.isArray(secciones)) {
     for (const seccion of secciones) {
       if (typeof seccion !== "object" || seccion === null || (seccion as { visible?: unknown }).visible !== true) continue;
-      const id = primeraImagenEn(seccion);
+      const id = primeraFotoEn(seccion);
       if (id !== null) return id;
     }
   }
-  return idDeFoto(seo?.imagen);
+  return primeraFotoEn({ imagen: seo?.imagen });
 }

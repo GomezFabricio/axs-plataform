@@ -18,6 +18,12 @@ export const MAXIMO_DE_REELS = 8;
 export const BLOQUE_SABRINA_REELS: Block = bloqueDe("sabrinaReels", [
   campoTexto("titulo", "Título", 60, { obligatorio: false }),
   campoTexto("copete", "Copete", 170, { obligatorio: false }),
+  // Un solo texto para el enlace de todos los reels que tienen acción. 40 caracteres: el doble de «Ver en
+  // Instagram» (16) redondeado a la decena de arriba; el enlace baja de renglón si hace falta.
+  campoTexto("textoDelEnlace", "Texto del enlace de cada reel", 40, {
+    obligatorio: false,
+    descripcion: "Se ve en los reels que tienen una acción, por ejemplo «Ver en Instagram». Sin texto, el enlace no se muestra.",
+  }),
   {
     name: "reels",
     type: "array",
@@ -55,6 +61,7 @@ export function aContratoSabrinaReels(bloque: SabrinaReels, contexto: ContextoDe
     variante: bloque.variante,
     titulo: bloque.titulo ?? "",
     copete: bloque.copete ?? "",
+    textoDelEnlace: bloque.textoDelEnlace ?? "",
     reels: (bloque.reels ?? []).map((reel) => {
       const accion = aAccion(reel.accion);
       return {

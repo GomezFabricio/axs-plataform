@@ -741,7 +741,6 @@ describe("contenido del sitio: la clienta del sitio", () => {
       overrideAccess: true,
     });
     sabrina = docs[0]!;
-    // La carga inicial copia el contenido a la colección de sitios: ahí se edita desde la tarea 11.
     sitio = (await payload.find({ collection: "sitios", where: { clienta: { equals: sabrina.id } }, limit: 1, overrideAccess: true })).docs[0]!;
     otra = await crearClienta();
     const editora = await perfilEditora();
@@ -760,7 +759,7 @@ describe("contenido del sitio: la clienta del sitio", () => {
   }
 
   it("quien tiene el permiso y es de la clienta del sitio lo lee y lo edita", async () => {
-    const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: deSabrina });
+    const lectura = await pedir("GET", `/api/sitios/${sitio.id}`, { como: deSabrina });
     const nombre = textoUnico("Sitio");
     const edicion = await editarElNombre(deSabrina, nombre);
 
@@ -772,10 +771,11 @@ describe("contenido del sitio: la clienta del sitio", () => {
   it("quien tiene el permiso pero es de otra clienta no lo lee ni lo edita", async () => {
     const antes = await nombreDelUltimoBorrador();
 
-    const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: deOtra });
+    const lectura = await pedir("GET", `/api/sitios/${sitio.id}`, { como: deOtra });
     const edicion = await editarElNombre(deOtra, textoUnico("Intruso"));
 
-    expect(lectura.status).toBe(403);
+    // Payload responde 404 a un documento que el filtro de acceso deja afuera, y 403 al guardar.
+    expect(lectura.status).toBe(404);
     expect(edicion.status).toBe(403);
     expect(await nombreDelUltimoBorrador()).toBe(antes);
   });
@@ -783,7 +783,7 @@ describe("contenido del sitio: la clienta del sitio", () => {
   it("quien trabaja para la clienta del sitio y para otra lo lee y lo edita", async () => {
     const nombre = textoUnico("Dos clientas");
 
-    const lectura = await pedir("GET", "/api/globals/sitio-sabrina", { como: conSabrinaYOtra });
+    const lectura = await pedir("GET", `/api/sitios/${sitio.id}`, { como: conSabrinaYOtra });
     const edicion = await editarElNombre(conSabrinaYOtra, nombre);
 
     expect(lectura.status).toBe(200);

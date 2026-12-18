@@ -135,6 +135,9 @@ export function campoIcono(nombre = "icono"): SelectField {
     required: true,
     enumName: ENUM_DE_ICONO,
     options: ICONOS.map((icono) => ({ label: icono, value: icono })),
+    // En el panel se elige viéndolo: la grilla con el glifo y el nombre de cada ícono (tarea 17b). Es presentación: la
+    // regla 7 sigue en el servidor.
+    admin: { components: { Field: "/src/panel/campos/ElegirIcono#ElegirIcono" } },
   };
 }
 
@@ -304,6 +307,9 @@ export function bloqueDe(tipo: TipoDeSeccion, campos: Block["fields"], dbName?: 
     slug: tipo,
     ...(dbName ? { dbName } : {}),
     labels: { singular: ETIQUETAS_DE_TIPO[tipo], plural: ETIQUETAS_DE_TIPO[tipo] },
+    // La fila de la sección en el editor: su primera foto (o el ícono de su tipo) y su nombre, con «(oculta)» si el
+    // público no la ve (DP28). Es presentación: no cambia lo que se guarda.
+    admin: { components: { Label: "/src/panel/campos/FilaDeSeccion#FilaDeSeccion" } },
     fields: [campoVariante(tipo), campoVisible, ...campos],
   };
 }

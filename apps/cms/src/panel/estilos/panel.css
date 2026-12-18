@@ -684,6 +684,11 @@ body {
   font-size: 3em;
 }
 
+/* Un video con miniatura: su cuadro, con la misma caja cuadrada que una foto (se recorta al centro). */
+.axs-archivo__medio--cuadro {
+  background: var(--suave);
+}
+
 .axs-archivo__titulo {
   display: block;
   padding-top: 0.5em;
@@ -1117,6 +1122,257 @@ body {
 .axs-permisos__aviso .ph {
   margin-top: 0.2em;
   color: var(--acento);
+}
+
+/* ---- Lo que se elige viéndolo: la paleta y los íconos (`ElegirPaleta`, `ElegirIcono`) ----
+   Viven en el formulario de edición de Payload, entre sus campos: leen a su escala y usan el borde, las esquinas y
+   el acento de los campos. Cada opción es un radio nativo, invisible y del tamaño de su caja (el clic y el foco son
+   los del radio); lo que se ve es la caja de al lado. */
+
+.axs-elegir {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--tinta);
+}
+
+.axs-elegir__leyenda {
+  padding: 0;
+  margin-bottom: 0.25em;
+}
+
+/* El asterisco de obligatorio, igual que el de la etiqueta de Payload (que solo lo pinta en un `label`). */
+.axs-elegir__leyenda .required {
+  margin-inline-start: 5px;
+  color: var(--theme-error-500);
+}
+
+.axs-elegir__ayuda,
+.axs-elegir__elegido {
+  margin: 0 0 0.875em;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-elegir__radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.axs-elegir__radio:disabled {
+  cursor: not-allowed;
+}
+
+/* El foco del radio se ve en su caja, con el anillo de todo el panel. */
+.axs-elegir__radio:focus-visible + * {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+/* Las paletas: una caja por paleta con sus muestras, su nombre y el tilde en la elegida. */
+.axs-elegir__paletas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17em), 1fr));
+  gap: 0.75em;
+  max-width: 44em;
+}
+
+.axs-paleta {
+  position: relative;
+  display: block;
+}
+
+.axs-paleta__caja {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 1em;
+  border: 1px solid var(--linea);
+  border-radius: var(--r);
+  background: var(--fondo);
+  transition: border-color 0.15s var(--curva), background-color 0.15s var(--curva);
+}
+
+.axs-paleta:hover .axs-paleta__caja {
+  border-color: var(--borde);
+}
+
+/* La elegida se ve por la forma (borde doble y el tilde), no solo por el color. El relleno baja un píxel para
+   que la caja no crezca. */
+.axs-elegir__radio:checked + .axs-paleta__caja {
+  padding: calc(1em - 1px);
+  border: 2px solid var(--acento);
+}
+
+.axs-paleta__muestras {
+  display: flex;
+  flex: none;
+  padding-right: 10px;
+}
+
+/* Las muestras se pisan un poco, con un aro del fondo entre una y otra, y un borde fino que deja ver la clara
+   sobre el blanco. En colores forzados conservan su color: son lo que se está eligiendo. */
+.axs-paleta__muestra {
+  width: 34px;
+  height: 34px;
+  margin-right: -10px;
+  border: 2px solid var(--fondo);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px oklch(0.25 0.022 205 / 0.14);
+  forced-color-adjust: none;
+}
+
+.axs-paleta__nombre {
+  font-size: 1.0769em;
+  font-weight: 600;
+}
+
+.axs-paleta__marca {
+  margin-left: auto;
+  font-size: 1.75em;
+  line-height: 1;
+  color: var(--acento);
+  visibility: hidden;
+}
+
+.axs-elegir__radio:checked + .axs-paleta__caja .axs-paleta__marca {
+  visibility: visible;
+}
+
+.axs-elegir__radio:disabled + .axs-paleta__caja {
+  background: var(--lienzo);
+}
+
+.axs-paleta:has(.axs-elegir__radio:disabled):hover .axs-paleta__caja {
+  border-color: var(--linea);
+}
+
+.axs-elegir__radio:disabled:checked + .axs-paleta__caja {
+  border-color: var(--apagado);
+}
+
+/* Los íconos: botones de 52 px con el glifo, el elegido con el borde y el fondo del acento. */
+/* Los íconos usan todo el ancho del campo. Cuando el campo es angosto (un celular, o el editor con la vista al
+   costado) la lista no ocupa la pantalla: se ven cuatro filas y media (la media fila dice que hay más) y el resto se
+   recorre adentro, o se busca. El relleno deja ver entero el anillo de foco de los de la orilla. */
+.axs-elegir__iconos {
+  --alto-del-icono: 52px;
+  --espacio-entre-iconos: 8px;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-entre-iconos);
+  max-height: calc(4.5 * var(--alto-del-icono) + 4 * var(--espacio-entre-iconos) + 12px);
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.axs-icono-opcion {
+  position: relative;
+  display: block;
+}
+
+.axs-icono-opcion__caja {
+  display: grid;
+  place-items: center;
+  width: var(--alto-del-icono);
+  height: var(--alto-del-icono);
+  border: 1px solid var(--linea);
+  border-radius: var(--rc);
+  background: var(--fondo);
+  color: var(--tinta);
+  transition: border-color 0.15s var(--curva), background-color 0.15s var(--curva);
+}
+
+.axs-icono-opcion__caja .ph {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.axs-icono-opcion:hover .axs-icono-opcion__caja {
+  border-color: var(--borde);
+  background: var(--lienzo);
+}
+
+.axs-elegir__radio:checked + .axs-icono-opcion__caja,
+.axs-icono-opcion:hover .axs-elegir__radio:checked + .axs-icono-opcion__caja {
+  border: 2px solid var(--acento);
+  background: var(--suave);
+  color: var(--acento-fuerte);
+}
+
+.axs-elegir__radio:disabled + .axs-icono-opcion__caja {
+  color: var(--apagado);
+  background: var(--lienzo);
+}
+
+.axs-icono-opcion:has(.axs-elegir__radio:disabled):hover .axs-icono-opcion__caja {
+  border-color: var(--linea);
+}
+
+.axs-elegir__radio:disabled:checked + .axs-icono-opcion__caja {
+  border-color: var(--apagado);
+  color: var(--tinta);
+}
+
+/* En colores forzados el fondo del elegido desaparece: queda marcado con el color de selección del sistema. */
+@media (forced-colors: active) {
+  .axs-elegir__radio:checked + .axs-paleta__caja,
+  .axs-elegir__radio:checked + .axs-icono-opcion__caja {
+    border-color: Highlight;
+  }
+}
+
+/* El buscador de íconos: el campo de Payload con la lupa adentro. */
+.axs-elegir__buscador {
+  position: relative;
+  max-width: 22em;
+  margin-bottom: 0.875em;
+}
+
+.axs-elegir__buscador .ph {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--apagado);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.axs-campo-visual .axs-elegir__buscador input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 38px;
+  font: inherit;
+  color: var(--tinta);
+}
+
+.axs-elegir__buscador input::placeholder {
+  color: var(--apagado);
+  opacity: 1;
+}
+
+/* Con el ancho de un celular entra un ícono más por fila sin bajar de 44 px de blanco para el dedo. */
+@media (max-width: 480px) {
+  .axs-elegir__iconos {
+    --alto-del-icono: 48px;
+    --espacio-entre-iconos: 6px;
+  }
+
+  .axs-icono-opcion__caja {
+    width: var(--alto-del-icono);
+    height: var(--alto-del-icono);
+  }
 }
 
 /* ---- Inicio de Axs y resumen de la clienta ---- */
@@ -1949,6 +2205,299 @@ body {
   }
 }
 
+/* ---- El editor del sitio en pestañas (DP28, tarea 17c) ----
+   Las pestañas, la fila de cada sección y el aviso del espacio son de Payload o viven entre sus campos: se pintan
+   con los tokens de la maqueta (`.pestanas`, `.fila`, `.aviso` de maqueta-panel/index.html). */
+
+.axs-editor__arriba {
+  display: grid;
+  gap: 1em;
+  margin-top: 0.5em;
+}
+
+/* La línea que explica el editor, justo arriba de las pestañas. */
+.axs-editor__introduccion {
+  margin: 0;
+  color: var(--apagado);
+  font-size: 1.0769em;
+  text-wrap: pretty;
+}
+
+/* Las pestañas de la maqueta: el nombre apagado y la elegida en el acento, con una línea de 3px debajo. Payload las
+   atenúa con opacidad (0,5), que deja el texto bajo 4,5:1: acá el apagado va entero. Cuando no entran en una línea (el
+   editor con el sitio al costado, un celular) bajan a una segunda: las cinco partes quedan siempre a la vista, también
+   la elegida (deslizadas de costado, la que abre un atajo podía quedar fuera de la vista). */
+.collection-edit .tabs-field {
+  margin-top: 0.75em;
+}
+
+.collection-edit .tabs-field__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  padding-inline: calc(var(--gutter-h) - 1.1em);
+  border-bottom-color: var(--linea);
+}
+
+/* Payload separa las pestañas del borde con dos huecos del ancho del margen: con varias líneas, el relleno de arriba. */
+.collection-edit .tabs-field__tabs::before,
+.collection-edit .tabs-field__tabs::after {
+  display: none;
+}
+
+.collection-edit .tabs-field__tab-button {
+  align-items: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 1.1em;
+  font-size: 1.0769em;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--apagado);
+  opacity: 1;
+  border-radius: var(--rc) var(--rc) 0 0;
+  transition: color 0.15s var(--curva), background-color 0.15s var(--curva);
+}
+
+.collection-edit .tabs-field__tab-button:hover {
+  color: var(--tinta);
+  background: var(--lateral);
+  opacity: 1;
+}
+
+.collection-edit .tabs-field__tab-button::after {
+  inset: auto 0.75em 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--acento);
+  opacity: 0;
+}
+
+.collection-edit .tabs-field__tab-button:hover::after {
+  opacity: 0;
+}
+
+.collection-edit .tabs-field__tab-button--active {
+  color: var(--acento-fuerte);
+  font-weight: 600;
+}
+
+.collection-edit .tabs-field__tab-button--active::after,
+.collection-edit .tabs-field__tab-button--active:hover::after {
+  height: 3px;
+  opacity: 1;
+}
+
+.collection-edit .tabs-field__tab-button:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: -4px;
+}
+
+/* Una pestaña con errores lo dice con su número (el globo de Payload) y el color de alerta. */
+.collection-edit .tabs-field__tab-button--has-error {
+  color: var(--alerta);
+}
+
+.collection-edit .tabs-field__tab-button--has-error::after {
+  background: var(--alerta);
+}
+
+/* Lo que hay en la pestaña, debajo de su nombre. */
+.collection-edit .tabs-field__tab > .field-description {
+  max-width: 62ch;
+  margin-bottom: 1.5em;
+  color: var(--apagado);
+  font-size: 1em;
+  text-wrap: pretty;
+}
+
+/* La lista de secciones ya está bajo la pestaña «Secciones»: su título se repetiría. Queda para los lectores de
+   pantalla; las acciones (plegar y desplegar todas) quedan a la derecha, en una línea. */
+.collection-edit .tabs-field .blocks-field__heading-with-error h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.collection-edit .tabs-field .blocks-field__header-wrap {
+  justify-content: flex-end;
+}
+
+.collection-edit .tabs-field .blocks-field__header-action {
+  white-space: nowrap;
+}
+
+/* La fila de cada sección: su primera foto (o el ícono de su tipo) y su nombre, como los plegables de la maqueta. */
+.axs-fila-de-seccion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9em;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.axs-fila-de-seccion__foto,
+.axs-fila-de-seccion__icono {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.axs-fila-de-seccion__foto {
+  object-fit: cover;
+  object-position: top;
+  background: var(--suave);
+}
+
+.axs-fila-de-seccion__icono {
+  display: grid;
+  place-items: center;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-size: 1.4em;
+}
+
+.axs-fila-de-seccion__texto {
+  overflow: hidden;
+  font-weight: 600;
+  font-size: 1.0769em;
+  color: var(--tinta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Una sección oculta se ve en segundo plano: la foto atenuada y el nombre apagado (además de «(oculta)»). */
+.axs-fila-de-seccion--oculta .axs-fila-de-seccion__foto,
+.axs-fila-de-seccion--oculta .axs-fila-de-seccion__icono {
+  opacity: 0.5;
+}
+
+.axs-fila-de-seccion--oculta .axs-fila-de-seccion__texto {
+  color: var(--apagado);
+  font-weight: 500;
+}
+
+/* El aviso del espacio: el de la maqueta (`.aviso`), con su acción a la derecha; si no entra, la acción baja. */
+.axs-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75em 1em;
+  padding: 1em 1.15em;
+  border-radius: var(--r);
+  background: var(--lateral);
+  color: var(--tinta);
+}
+
+.axs-aviso__icono {
+  flex: none;
+  margin-top: 0.1em;
+  color: var(--acento);
+  font-size: 1.4em;
+}
+
+.axs-aviso__texto {
+  flex: 1 1 16em;
+  min-width: 0;
+}
+
+.axs-aviso__texto p {
+  margin: 0;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-aviso__texto .axs-aviso__titulo {
+  margin-bottom: 0.25em;
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.axs-aviso__accion {
+  flex: none;
+  align-self: center;
+}
+
+/* La paleta que el molde ya no ofrece: marcada y apagada, con el aviso debajo en el color de alerta. */
+.axs-paleta-retirada {
+  display: grid;
+  gap: 0.5em;
+}
+
+.axs-paleta-retirada .axs-paleta__caja {
+  opacity: 0.7;
+}
+
+.axs-paleta-retirada__aviso {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+  color: var(--alerta);
+  font-weight: 500;
+}
+
+/* El aviso de la búsqueda de íconos: siempre en la página, sin ocupar lugar mientras está vacío. */
+.axs-elegir__estado:empty {
+  margin: 0;
+}
+
+/* Para quien edita sin poder publicar: debajo del estado, en el apagado de las ayudas. */
+.axs-estado-del-sitio__espera {
+  margin: 0.25em 0 0;
+  max-width: 34em;
+  color: var(--apagado);
+  font-size: 0.923em;
+  line-height: 1.35;
+  white-space: normal;
+  text-wrap: pretty;
+}
+
+/* «Volver a lo publicado», separado del estado por espacio y no por una raya larga. */
+.axs-estado-del-sitio__volver {
+  margin-inline-start: 0.75em;
+}
+
+/* Con el sitio al costado en una pantalla ancha, el formulario y el sitio a medias (Payload deja el 40 % para el
+   formulario, que con el menú abierto no llega a 300px de campos). */
+@media (min-width: 1025px) {
+  .collection-edit__main--is-live-previewing {
+    width: 48%;
+  }
+
+  .live-preview-window--is-live-previewing {
+    width: 52%;
+  }
+}
+
+/* Con el sitio al costado y una pantalla de hasta 1024px, Payload le da al sitio todo el ancho y aprieta el
+   formulario hasta que no se ve (`.live-preview-window` al 100 % en `mid-break`). El formulario va primero y el sitio
+   debajo, con el alto de la pantalla. */
+@media (max-width: 1024px) {
+  .collection-edit__main-wrapper:has(.live-preview-window--is-live-previewing) {
+    flex-direction: column;
+  }
+
+  .collection-edit__main--is-live-previewing {
+    width: 100%;
+  }
+
+  .collection-edit__main--is-live-previewing::after {
+    display: none;
+  }
+
+  .live-preview-window--is-live-previewing {
+    position: relative;
+    top: 0;
+    width: 100%;
+    height: 85vh;
+    border-top: 1px solid var(--linea);
+  }
+}
+
 /* Quien prefiere menos movimiento no ve transiciones ni animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1959,4 +2508,83 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* La miniatura de un video (tarea 18b): el campo de su ficha y la celda de la lista. */
+.axs-miniatura__cuerpo {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+
+.axs-miniatura__imagen,
+.axs-miniatura__vacia {
+  flex: none;
+  width: 160px;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--rc);
+  background: var(--suave);
+}
+
+.axs-miniatura__imagen {
+  display: block;
+  /* El cuadro entero, también el de un video vertical: es lo que se va a guardar. */
+  object-fit: contain;
+}
+
+.axs-miniatura__vacia {
+  display: grid;
+  place-items: center;
+  color: var(--acento);
+  font-size: 2em;
+}
+
+.axs-miniatura__estado,
+.axs-miniatura__ayuda {
+  margin: 0;
+  color: var(--apagado);
+  font-size: 0.875em;
+}
+
+.axs-miniatura__ayuda {
+  margin-top: 0.5em;
+}
+
+.axs-miniatura-celda {
+  display: block;
+  width: 72px;
+  height: 48px;
+}
+
+.axs-miniatura-celda--accion {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.axs-miniatura-celda--accion:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.axs-miniatura-celda__imagen,
+.axs-miniatura-celda__vacia {
+  display: block;
+  width: 72px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--suave);
+}
+
+.axs-miniatura-celda__imagen {
+  object-fit: cover;
+}
+
+.axs-miniatura-celda__vacia {
+  display: grid;
+  place-items: center;
+  color: var(--acento);
+  font-size: 1.5em;
 }

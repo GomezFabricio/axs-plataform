@@ -5,6 +5,7 @@ import type {
   CollectionBeforeDeleteHook,
   CollectionBeforeOperationHook,
   CollectionConfig,
+  FieldAccess,
   PayloadRequest,
   RelationshipField,
 } from "payload";
@@ -40,6 +41,13 @@ const MENSAJE_CLIENTA_INEXISTENTE = "Ese cliente no existe.";
 
 /** Las dos bibliotecas, que dan nombre a sus permisos (`fotos.ver`, `videos.subir`). */
 export type RecursoDeArchivos = "fotos" | "videos";
+
+/**
+ * La lectura de un campo solo con sesión: la lectura pública de un archivo (la que entrega el sitio y el navegador) no
+ * trae el dato. La usan `clienta` (la lectura pública no expone a qué clienta pertenece cada archivo) y la miniatura de
+ * un video (hasta 60000 caracteres que ningún sitio usa).
+ */
+export const soloConSesion: FieldAccess = ({ req }) => Boolean(req.user);
 
 export function accesoArchivosDeClienta(recurso: RecursoDeArchivos): NonNullable<CollectionConfig["access"]> {
   const ver = regla(`${recurso}.ver`, { campoClienta: "clienta" });
@@ -198,7 +206,7 @@ export function campoClientaDelArchivo(descripcion: string): RelationshipField {
     validate: (valor, opciones) => relationship(valor, { ...opciones, overrideAccess: true }),
     access: {
       // La lectura pública no expone a qué clienta pertenece cada archivo.
-      read: ({ req }) => Boolean(req.user),
+      read: soloConSesion,
       // Quien tiene una sola clienta no elige: el hook `asignarClientaDelArchivo` fija la suya.
       create: eligeClienta(),
       update: eligeClienta(),
@@ -207,49 +215,18 @@ export function campoClientaDelArchivo(descripcion: string): RelationshipField {
 }
 
 /**
- * Recorre el contenido buscando algún campo llamado `campo` que apunte al archivo. Cada biblioteca
- * busca el nombre con el que el sitio guarda sus archivos: `imagen` en medios, `video` en videos.
- */
-function usaArchivo(valor: unknown, campo: string, archivoId: string | number): boolean {
-  if (Array.isArray(valor)) return valor.some((item) => usaArchivo(item, campo, archivoId));
-  if (typeof valor !== "object" || valor === null) return false;
-  return Object.entries(valor).some(([clave, hijo]) =>
-    clave === campo && (typeof hijo === "number" || typeof hijo === "string")
-      ? String(hijo) === String(archivoId)
-      : usaArchivo(hijo, campo, archivoId),
-  );
-}
-
-/**
- * Las secciones del sitio (claves de primer nivel del global) donde algún campo `campo` apunta al
- * archivo, sin repetir y en el orden del global. Una sección que lo usa varias veces se dice una
- * sola. Es la fuente de "en uso en ..." de la biblioteca y de la protección contra el borrado.
- */
-export function seccionesQueUsan(sitio: unknown, campo: string, idArchivo: number | string): string[] {
-  if (typeof sitio !== "object" || sitio === null || Array.isArray(sitio)) return [];
-  return Object.entries(sitio)
-    .filter(([clave, contenido]) => usaArchivo({ [clave]: contenido }, campo, idArchivo))
-    .map(([clave]) => clave);
-}
-
-/** El nombre con el que el global `sitio-sabrina` guarda cada tipo de archivo. Se va con el global (tarea 19). */
-const CAMPO_DEL_GLOBAL: Record<Biblioteca, string> = { medios: "imagen", videos: "video" };
-
-/**
- * Impide borrar un archivo que un sitio usa, con `mensaje` como error. Mira el global `sitio-sabrina`
- * (lo publicado, hasta que se quite) y todos los sitios: lo publicado de cada uno y su último
- * borrador, que puede guardar un archivo de otro cliente porque Payload no valida los borradores. Las
- * versiones viejas no cuentan: restaurar una cuyo archivo se borró deja el campo vacío y publicarla
- * falla por obligatorio. La base lo rechazaría igual (FK NOT NULL), pero Payload ya habría eliminado
- * el archivo del disco y el sitio quedaría con el archivo roto.
+ * Impide borrar un archivo que un sitio usa, con `mensaje` como error. Mira todos los sitios: lo
+ * publicado de cada uno y su último borrador, que puede guardar un archivo de otro cliente porque
+ * Payload no valida los borradores. Las versiones viejas no cuentan: restaurar una cuyo archivo se
+ * borró deja el campo vacío y publicarla falla por obligatorio. La base lo rechazaría igual (FK NOT
+ * NULL), pero Payload ya habría eliminado el archivo del disco y el sitio quedaría con el archivo roto.
  */
 export function impedirBorrarArchivoEnUso(biblioteca: Biblioteca, mensaje: string): CollectionBeforeDeleteHook {
   return async ({ req, id }) => {
     const { payload } = req;
-    const global = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true, req });
-    let enUso = seccionesQueUsan(global, CAMPO_DEL_GLOBAL[biblioteca], id).length > 0;
     // Los campos de archivo se leen de la configuración de `sitios`, no del nombre del campo.
     const campos = payload.collections["sitios"].config.fields;
+    let enUso = false;
     for (const draft of [false, true]) {
       if (enUso) break;
       const { docs } = await payload.find({

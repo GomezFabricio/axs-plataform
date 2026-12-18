@@ -414,6 +414,14 @@ describe("endpoint del contenido de un sitio", () => {
     expect(((await respuesta.json()) as { id: number }).id).toBe(sitio.id);
   });
 
+  it("la ruta del contrato viejo ya no existe: /api/sitios/sabrina es la API de Payload y no sirve el contenido", async () => {
+    // Se quitó en la tarea 19. Sin sesión, Payload niega leer un sitio por su id (acá, el texto «sabrina»).
+    const respuesta = await pedir("GET", "/api/sitios/sabrina", { cabeceras: { "x-forwarded-for": ipNueva() } });
+
+    expect(respuesta.status).toBe(403);
+    expect(await respuesta.text()).not.toContain(contenidoDeSabrina.ajustes.nombre);
+  });
+
   describe("cuando el contenido publicado no se puede servir", () => {
     it("responde 500 con un mensaje genérico si falla la lectura, sin el detalle del error", async () => {
       const lectura = vi
@@ -493,6 +501,29 @@ describe("endpoint del contenido de un sitio", () => {
       for (let i = 0; i < LIMITE_POR_VENTANA; i += 1) expect((await desde("no-existe-este-slug", ip)).status).toBe(404);
 
       expect((await desde("no-existe-este-slug", ip)).status).toBe(429);
+    });
+
+    // Los dos que siguen venían de `endpoint-sitio.test.ts`, que se borró con la ruta vieja (tarea 19).
+    it("cuenta juntas las peticiones sin IP, porque comparten una misma clave", async () => {
+      // Es el único test de este archivo que no manda cabeceras de IP.
+      const primera = await pedir("GET", "/api/sitios/sabrina/contenido");
+      const segunda = await pedir("GET", "/api/sitios/sabrina/contenido");
+
+      expect(primera.status).toBe(200);
+      expect(segunda.status).toBe(200);
+      expect(restantes(segunda)).toBe(restantes(primera) - 1);
+    });
+
+    it("con varias direcciones en x-forwarded-for cuenta sobre la primera", async () => {
+      // Direcciones de otro bloque de documentación que `ipNueva`: ningún otro test las usa.
+      const primera = await desde("sabrina", "203.0.113.40, 203.0.113.41");
+      const sobreLaPrimeraSola = await desde("sabrina", "203.0.113.40");
+      const sobreLaSegundaSola = await desde("sabrina", "203.0.113.41");
+
+      expect(restantes(primera)).toBe(LIMITE_POR_VENTANA - 1);
+      expect(restantes(sobreLaPrimeraSola)).toBe(LIMITE_POR_VENTANA - 2);
+      // La segunda dirección nunca se contó: empieza de cero.
+      expect(restantes(sobreLaSegundaSola)).toBe(LIMITE_POR_VENTANA - 1);
     });
   });
 });

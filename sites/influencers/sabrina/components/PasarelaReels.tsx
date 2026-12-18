@@ -5,20 +5,18 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
-import type { Reel } from "@axs/cms-client";
-import { esEnlaceSeguro, indiceCircular } from "@/lib/reels";
-import { Icono } from "./Icono";
+import { hayArchivo } from "@axs/secciones/acciones";
+import { esEnlaceSeguro, indiceCircular, type ReelParaLaPasarela } from "@/lib/reels";
+import { Icono, useSeMueve } from "@axs/secciones/basicos";
 
 /** Copia de --ease-suave (app/globals.css) para las animaciones que corren en JS. */
 const EASE_SUAVE = [0.22, 0.61, 0.36, 1] as const;
-const CONSULTA_MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
 /** Distancia mínima, en px, para que un deslizamiento horizontal cambie de reel. */
 const DESLIZAMIENTO_MINIMO = 48;
 /** Un gesto corto pero rápido (px por ms) también cuenta. */
@@ -38,34 +36,20 @@ const SOLO_LECTORES: CSSProperties = {
   border: 0,
 };
 
-function suscribirMenosMovimiento(aviso: () => void) {
-  const consulta = window.matchMedia(CONSULTA_MENOS_MOVIMIENTO);
-  consulta.addEventListener("change", aviso);
-  return () => consulta.removeEventListener("change", aviso);
-}
-
-/** Igual en servidor y en la primera pasada del cliente, así la hidratación no choca. */
-function usePrefiereMenosMovimiento() {
-  return useSyncExternalStore(
-    suscribirMenosMovimiento,
-    () => window.matchMedia(CONSULTA_MENOS_MOVIMIENTO).matches,
-    () => false,
-  );
-}
-
 /**
  * Pasarela de reels: un reel por vez, en grande. El marco del video queda quieto y los
  * clips pasan por adentro; el texto de cada reel va fuera del video.
  *
  * Reproducción: solo el clip activo, solo mientras el marco está en pantalla
- * (IntersectionObserver). Sin reproducción automática si la persona pidió menos
- * movimiento, si el navegador rechazó play() o si la persona la pausó: en ese caso se ve
- * la portada (o el cuadro donde se pausó) con un botón para reproducir. El botón de pausa
- * existe porque un video en bucle que arranca solo tiene que poder detenerse (WCAG 2.2.2).
+ * (IntersectionObserver). Sin reproducción automática si no se mueve nada (el estilo
+ * sin-animacion o un dispositivo que pidió menos movimiento), si el navegador rechazó
+ * play() o si la persona la pausó: en ese caso se ve la portada (o el cuadro donde se
+ * pausó) con un botón para reproducir. El botón de pausa existe porque un video en bucle
+ * que arranca solo tiene que poder detenerse (WCAG 2.2.2).
  */
-export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado?: ReactNode }) {
+export function PasarelaReels({ reels, textoDelEnlace, encabezado }: { reels: ReelParaLaPasarela[]; textoDelEnlace: string; encabezado?: ReactNode }) {
   const total = reels.length;
-  const reducido = usePrefiereMenosMovimiento();
+  const sinMovimiento = !useSeMueve();
 
   const [activo, setActivo] = useState(0);
   const [direccion, setDireccion] = useState<Paso>(1);
@@ -84,10 +68,10 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
   // El activo según los manejadores de eventos del video, que corren fuera del render.
   const activoActual = useRef(0);
 
-  const automatica = !reducido && !bloqueado && !pausadoPorPersona;
+  const automatica = !sinMovimiento && !bloqueado && !pausadoPorPersona;
   // Versión estática (menos movimiento, o el navegador no deja reproducir): sin
   // reproducción automática y con cambio de reel instantáneo.
-  const instantaneo = reducido || bloqueado;
+  const instantaneo = sinMovimiento || bloqueado;
   const debeReproducir = enPantalla && (automatica || reproduccionPedida === activo);
   const mostrarReproducir = !automatica && !reproduciendo;
   const reel = reels[activo]!;
@@ -279,7 +263,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
 
   return (
     <div className="reels-escenario" onKeyDown={alTeclear}>
-      <MarcoConEntrada reducido={reducido}>
+      <MarcoConEntrada sinMovimiento={sinMovimiento}>
         {/* Forma suave detrás del marco: el mismo gesto que las formas del hero. */}
         <div
           aria-hidden="true"
@@ -331,8 +315,9 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                 ref={(video) => {
                   videos.current[i] = video;
                 }}
-                src={r.video.url}
-                poster={r.imagen.url}
+                // Sin portada, el fragmento `#t=0.001` hace que el navegador pinte el primer cuadro en lugar de una caja negra.
+                src={hayArchivo(r.imagen) ? r.video.url : `${r.video.url}#t=0.001`}
+                poster={hayArchivo(r.imagen) ? r.imagen.url : undefined}
                 aria-label={r.imagen.textoAlternativo || r.titulo}
                 muted
                 playsInline
@@ -430,7 +415,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                   {reel.descripcion}
                 </p>
               )}
-              {esEnlaceSeguro(reel.enlace) && (
+              {esEnlaceSeguro(reel.enlace) && textoDelEnlace !== "" && (
                 <a
                   href={reel.enlace}
                   target="_blank"
@@ -457,7 +442,7 @@ export function PasarelaReels({ reels, encabezado }: { reels: Reel[]; encabezado
                       textDecorationColor: "var(--subrayado-de-enlace)",
                     }}
                   >
-                    Ver en Instagram
+                    {textoDelEnlace}
                   </span>
                   <Icono nombre="arrow-up-right" size={14} color="var(--acento-texto)" />
                 </a>
@@ -569,7 +554,7 @@ function volverAlInicio(video: HTMLVideoElement) {
  * hidratar (la preferencia vale false en el servidor), React volvería a montar el marco y
  * los videos, y el IntersectionObserver quedaría mirando el nodo viejo.
  */
-function MarcoConEntrada({ reducido, children }: { reducido: boolean; children: ReactNode }) {
+function MarcoConEntrada({ sinMovimiento, children }: { sinMovimiento: boolean; children: ReactNode }) {
   return (
     <motion.div
       className="reels-marco"
@@ -577,7 +562,7 @@ function MarcoConEntrada({ reducido, children }: { reducido: boolean; children: 
       initial={{ opacity: 0, transform: "scale(0.965)" }}
       whileInView={{ opacity: 1, transform: "scale(1)" }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={reducido ? { duration: 0 } : { duration: 0.9, ease: EASE_SUAVE }}
+      transition={sinMovimiento ? { duration: 0 } : { duration: 0.9, ease: EASE_SUAVE }}
     >
       {children}
     </motion.div>

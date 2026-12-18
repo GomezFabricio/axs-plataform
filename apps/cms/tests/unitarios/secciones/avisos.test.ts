@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { MOLDES } from "@axs/cms-client";
+import { Sitios } from "@/collections/Sitios";
+import { BLOQUES } from "@/secciones/bloques";
+import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
+import { documentoDeSabrina, indiceDe, type DocumentoDeSabrina } from "../../soporte/documentoDeSabrina";
+
+/**
+ * Lo que la vista previa avisa arriba de la página (DP21): lo que impediría publicar el borrador. Son los mensajes
+ * de las reglas de publicación y uno por cada campo obligatorio vacío, que Payload no valida en un borrador.
+ */
+
+const MOLDE = MOLDES.sabrina;
+
+/** El documento de referencia con el cliente que le pone Payload al guardarlo. */
+function documento(): DocumentoDeSabrina {
+  return { ...documentoDeSabrina(), clienta: 1 };
+}
+
+function avisosDe(datos: Record<string, unknown>): string[] {
+  return avisosDeVistaPrevia(datos, MOLDE, Sitios.fields, BLOQUES);
+}
+
+describe("avisosDeVistaPrevia", () => {
+  it("un sitio completo no trae avisos", () => {
+    expect(avisosDe(documento())).toEqual([]);
+  });
+
+  it("trae los mensajes de las reglas de publicación", () => {
+    const datos = documento();
+    const testimonios = datos.secciones[indiceDe(datos, "testimonios")] ?? { blockType: "testimonios", visible: true };
+    datos.secciones.push({
+      ...testimonios,
+      blockType: "testimonios",
+      variante: "destacadoYLista",
+      visible: true,
+      titulo: "Ellas",
+      testimonios: [
+        { cita: "Una", nombre: "Ana", rol: "Café", destacado: true },
+        { cita: "Dos", nombre: "Eva", rol: "Hotel", destacado: true },
+      ],
+    });
+
+    expect(avisosDe(datos)).toContain("Solo un testimonio puede ir destacado.");
+  });
+
+  it("trae un aviso por cada campo obligatorio vacío, con la sección donde falta", () => {
+    const datos = documento();
+    const faq = datos.secciones[indiceDe(datos, "faq")]!;
+    faq["titulo"] = "";
+    (faq["items"] as Array<Record<string, unknown>>)[0]!["respuesta"] = null;
+
+    expect(avisosDe(datos)).toEqual([
+      "Falta completar «Título» en «Preguntas frecuentes».",
+      "Falta completar «Respuesta» en «Preguntas frecuentes».",
+    ]);
+  });
+
+  it("un campo que ni viaja cuenta como vacío", () => {
+    const datos = documento();
+    delete datos.secciones[indiceDe(datos, "proposito")]!["texto"];
+
+    expect(avisosDe(datos)).toEqual(["Falta completar «Frase» en «Propósito»."]);
+  });
+
+  it("nombra los campos de los ajustes con el grupo donde están", () => {
+    const datos = documento();
+    (datos["seo"] as Record<string, unknown>)["titulo"] = "";
+    datos["nombre"] = "";
+
+    expect(avisosDe(datos)).toEqual(["Falta completar «Nombre del sitio».", "Falta completar «Título» en «Buscadores»."]);
+  });
+
+  it("una sección oculta con un campo obligatorio vacío también impide publicar: se avisa", () => {
+    const datos = documento();
+    const marcas = datos.secciones[indiceDe(datos, "marcas")]!;
+    marcas["visible"] = false;
+    marcas["copete"] = "";
+
+    expect(avisosDe(datos)).toEqual(["Falta completar «Copete» en «Marcas»."]);
+  });
+
+  it("un campo opcional vacío no se avisa", () => {
+    const datos = documento();
+    (datos["seo"] as Record<string, unknown>)["descripcionAlCompartir"] = null;
+
+    expect(avisosDe(datos)).toEqual([]);
+  });
+
+  it("un número en cero o una casilla sin tildar no están vacíos", () => {
+    const datos = documento();
+    datos.secciones[indiceDe(datos, "faq")]!["visible"] = false;
+
+    expect(avisosDe(datos)).toEqual([]);
+  });
+
+  it("una lista obligatoria sin elementos se avisa", () => {
+    const datos = documento();
+    datos.secciones[indiceDe(datos, "sabrinaHero")]!["escenas"] = [];
+
+    expect(avisosDe(datos)).toContain("Falta completar «Escenas» en «Portada».");
+  });
+
+  it("la dirección de una acción solo se pide si la acción es un enlace", () => {
+    const datos = documento();
+    const cabecera = datos["cabecera"] as { boton: { accion: Record<string, unknown> } };
+    // Una acción de WhatsApp sin dirección está completa: el panel no le muestra ese campo.
+    cabecera.boton.accion = { tipo: "whatsapp", mensaje: "Hola", url: null, destino: null };
+    expect(avisosDe(datos)).toEqual([]);
+
+    cabecera.boton.accion = { tipo: "enlace", url: null };
+    expect(avisosDe(datos)).toEqual(["Falta completar «Dirección» en «Cabecera»."]);
+  });
+
+  it("no repite el mismo aviso", () => {
+    const datos = documento();
+    const faq = datos.secciones[indiceDe(datos, "faq")]!;
+    faq["items"] = [
+      { pregunta: "", respuesta: "Una" },
+      { pregunta: "", respuesta: "Otra" },
+    ];
+
+    expect(avisosDe(datos).filter((aviso) => aviso === "Falta completar «Pregunta» en «Preguntas frecuentes».")).toHaveLength(1);
+  });
+});

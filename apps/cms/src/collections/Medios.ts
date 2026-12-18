@@ -13,7 +13,7 @@ import {
 /**
  * Upload collection de medios. Mapea a MedioSchema del DTO:
  * { url, textoAlternativo, ancho?, alto? }.
- * Las imágenes del sitio (global sitio-sabrina) son campos upload que apuntan acá;
+ * Las fotos de los sitios (colección `sitios`) son campos upload que apuntan acá;
  * la clienta las sube desde el panel.
  *
  * El aislamiento por clienta (acceso, campo `clienta` y los hooks que la asignan y la protegen) y

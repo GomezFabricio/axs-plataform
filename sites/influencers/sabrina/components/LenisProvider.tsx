@@ -2,16 +2,19 @@
 
 import { useEffect } from "react";
 import Lenis from "lenis";
+import { useSeMueve } from "@axs/secciones/basicos";
 
 /**
  * Smooth scroll con Lenis. Framer Motion (useScroll) lee el scroll nativo que
  * Lenis maneja, asi que el hero crossfade y los reveals quedan sincronizados.
- * Si el usuario pidio menos movimiento, Lenis no se monta: scroll nativo y listo.
+ * Si no se mueve nada (el estilo sin-animacion o un dispositivo que pidio menos movimiento), Lenis
+ * no se monta: scroll nativo y listo.
  */
 export function LenisProvider({ children }: { children: React.ReactNode }) {
+  const seMueve = useSeMueve();
+
   useEffect(() => {
-    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducido) return;
+    if (!seMueve) return;
 
     const lenis = new Lenis({
       duration: 1.1,
@@ -57,7 +60,7 @@ export function LenisProvider({ children }: { children: React.ReactNode }) {
       cancelAnimationFrame(id);
       lenis.destroy();
     };
-  }, []);
+  }, [seMueve]);
 
   return <>{children}</>;
 }

@@ -5,7 +5,7 @@ import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { seedSabrina } from "@/seed/sabrina";
-import type { Clienta, Medio, Video } from "@/payload-types";
+import type { Clienta, Medio, Sitio } from "@/payload-types";
 import {
   accesoDe,
   clientasDe,
@@ -17,7 +17,6 @@ import {
   intentarVolverseAdministradora,
   obtenerPayloadDeTest,
   subirMedio,
-  subirVideo,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
@@ -605,169 +604,45 @@ describe("aislamiento entre clientas", () => {
   });
 });
 
+/**
+ * El contenido del sitio vive en la colección `sitios` desde la tarea 11 (el global `sitio-sabrina` se quitó en la
+ * 19). Leer y editar entre clientes, sin sesión y como Axs lo prueba `sitios.test.ts`; los archivos de otro cliente
+ * en una sección, `reglas-de-cada-guardado.test.ts`. Acá quedan los dos casos que este bloque probaba sobre el
+ * global y no tenían otro lugar: la editora sin clienta y la escritura sin sesión por HTTP.
+ */
 describe("aislamiento del contenido del sitio", () => {
-  let sabrina: Clienta;
-  let editoraSabrina: UsuarioDeTest;
-  let editoraOtra: UsuarioDeTest;
+  let sitio: Sitio;
   let editoraSinClienta: UsuarioDeTest;
-  let administradora: UsuarioDeTest;
-  let medioDeOtra: Medio;
-  let videoDeOtra: Video;
 
   beforeAll(async () => {
     payload = await obtenerPayloadDeTest();
     await seedSabrina(payload);
-    const { docs } = await payload.find({
-      collection: "clientas",
-      where: { slug: { equals: "sabrina" } },
-      limit: 1,
-      overrideAccess: true,
-    });
-    sabrina = docs[0]!;
-    const otra = await crearClienta({ slug: "aislamiento-otra" });
-    editoraSabrina = await crearEditora(sabrina);
-    editoraOtra = await crearEditora(otra);
+    const { docs } = await payload.find({ collection: "sitios", where: { "clienta.slug": { equals: "sabrina" } }, limit: 1, overrideAccess: true });
+    sitio = docs[0]!;
     editoraSinClienta = await crearEditora();
-    administradora = await crearAdministradorAxs();
-    medioDeOtra = await subirMedio(otra, "Foto de otra clienta");
-    videoDeOtra = await subirVideo(otra, "Video de otra clienta");
   }, 120_000);
 
-  it("la editora de la clienta del sitio puede leer el contenido", async () => {
-    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", ...como(editoraSabrina) });
-    expect(sitio.config.nombre).toBeTruthy();
-  });
+  async function nombreDelUltimoBorrador(): Promise<string> {
+    return (await payload.findByID({ collection: "sitios", id: sitio.id, draft: true, depth: 0, overrideAccess: true })).nombre;
+  }
 
-  it("la editora de la clienta del sitio no puede editar el contenido del global: se edita en la colección de sitios", async () => {
-    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
+  it("la editora sin clienta no lee el sitio ni lo edita", async () => {
+    const antes = await nombreDelUltimoBorrador();
+
+    await expect(payload.findByID({ collection: "sitios", id: sitio.id, ...como(editoraSinClienta) })).rejects.toBeInstanceOf(Forbidden);
     await expect(
-      payload.updateGlobal({
-        slug: "sitio-sabrina",
-        data: { config: { nombre: "Nombre editado por la editora" } },
-        ...como(editoraSabrina),
-      }),
+      payload.update({ collection: "sitios", id: sitio.id, draft: true, data: { nombre: "Nombre pisado por una editora sin clienta" }, ...como(editoraSinClienta) }),
     ).rejects.toBeInstanceOf(Forbidden);
-    const guardado = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(guardado.config.nombre).toBe(antes.config.nombre);
+
+    expect(await nombreDelUltimoBorrador()).toBe(antes);
   });
 
-  it("la editora de otra clienta no puede leer el contenido", async () => {
-    await expect(
-      payload.findGlobal({ slug: "sitio-sabrina", ...como(editoraOtra) }),
-    ).rejects.toBeInstanceOf(Forbidden);
-  });
+  it("sin sesión, PATCH /api/sitios/<id> se rechaza con 403 y el contenido queda igual", async () => {
+    const antes = await nombreDelUltimoBorrador();
 
-  it("la editora de otra clienta no puede editar el contenido", async () => {
-    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    await expect(
-      payload.updateGlobal({
-        slug: "sitio-sabrina",
-        data: { config: { nombre: "Nombre pisado por otra clienta" } },
-        ...como(editoraOtra),
-      }),
-    ).rejects.toBeInstanceOf(Forbidden);
-    const guardado = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(guardado.config.nombre).toBe(antes.config.nombre);
-  });
+    const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}?draft=true`, { json: { nombre: "Nombre pisado sin sesión" } });
 
-  it("sin sesión no se puede leer el contenido por la API local con acceso activo", async () => {
-    await expect(payload.findGlobal({ slug: "sitio-sabrina", ...como() })).rejects.toBeInstanceOf(
-      Forbidden,
-    );
-  });
-
-  it("sin sesión no se puede editar el contenido por la API local con acceso activo", async () => {
-    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    await expect(
-      payload.updateGlobal({
-        slug: "sitio-sabrina",
-        data: { config: { nombre: "Nombre pisado sin sesión por la API local" } },
-        ...como(),
-      }),
-    ).rejects.toBeInstanceOf(Forbidden);
-    const despues = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(despues.config.nombre).toBe(antes.config.nombre);
-  });
-
-  it("sin sesión, POST /api/globals/sitio-sabrina se rechaza con 403 y el contenido queda igual", async () => {
-    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(antes.config.nombre).toBeTruthy();
-    const respuesta = await pedir("POST", "/api/globals/sitio-sabrina", {
-      json: { config: { nombre: "Nombre pisado sin sesión" } },
-    });
     expect(respuesta.status).toBe(403);
-    const despues = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(despues.config.nombre).toBe(antes.config.nombre);
-  });
-
-  it("la editora sin clienta no puede leer el contenido", async () => {
-    await expect(
-      payload.findGlobal({ slug: "sitio-sabrina", ...como(editoraSinClienta) }),
-    ).rejects.toBeInstanceOf(Forbidden);
-  });
-
-  it("la editora sin clienta no puede editar el contenido", async () => {
-    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    await expect(
-      payload.updateGlobal({
-        slug: "sitio-sabrina",
-        data: { config: { nombre: "Nombre pisado por una editora sin clienta" } },
-        ...como(editoraSinClienta),
-      }),
-    ).rejects.toBeInstanceOf(Forbidden);
-    const despues = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(despues.config.nombre).toBe(antes.config.nombre);
-  });
-
-  it("la administradora de Axs puede leer el contenido", async () => {
-    const sitio = await payload.findGlobal({ slug: "sitio-sabrina", ...como(administradora) });
-    expect(sitio.config.nombre).toBeTruthy();
-  });
-
-  it("la administradora de Axs tampoco puede editar el contenido del global", async () => {
-    const antes = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    await expect(
-      payload.updateGlobal({
-        slug: "sitio-sabrina",
-        data: { config: { nombre: "Nombre editado por Axs" } },
-        ...como(administradora),
-      }),
-    ).rejects.toBeInstanceOf(Forbidden);
-    const guardado = await payload.findGlobal({ slug: "sitio-sabrina", overrideAccess: true });
-    expect(guardado.config.nombre).toBe(antes.config.nombre);
-  });
-
-  // Desde la tarea 11 el global es de solo lectura (DP20): cambiar una foto, un video o un reel por acá se rechaza
-  // antes de mirar el archivo, para toda persona. Lo que cada uno de estos tests protegía vive ahora en la colección
-  // de sitios, con el mismo cliente por filtro y por regla:
-  // - una foto o un video de otra clienta en una sección: `reglas-de-cada-guardado.test.ts` («los archivos de un
-  //   sitio son del cliente del sitio, también en un borrador»: foto, imagen para buscadores, video, archivo que no
-  //   existe) y, al publicar, «una barrera, un test» (el filtro de la foto), también para el sistema;
-  // - el enlace de un reel que no es https:// (texto, número, lista, objeto): `reglas-de-cada-guardado.test.ts`
-  //   («un borrador no puede guardar un enlace que no es https://») y `bloques.test.ts` (los valores que no son texto);
-  // - un reel sin video, sin portada o sin título, y reels de más: son obligatorios en el bloque y Payload los exige
-  //   al publicar (`bloques.test.ts`: los campos del reel; `reglas-de-publicacion.test.ts`, «publicar exige los
-  //   obligatorios», prueba el mecanismo), y el máximo de reels está en `bloques.test.ts` (`MAXIMO_DE_REELS`);
-  // - un reel sin enlace llega al sitio como texto vacío: `endpoint-sitio.test.ts`.
-  describe("el global no se edita: ni una foto, ni un video, ni un reel", () => {
-    it.each([
-      { quien: "la editora de la clienta del sitio", usuario: () => editoraSabrina },
-      { quien: "quien administra todas las clientas", usuario: () => administradora },
-    ])("$quien no cambia lo que hay en una sección, sea el archivo de otra clienta o propio", async ({ usuario }) => {
-      const antes = await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true });
-      const propio = await subirMedio(sabrina, "Foto de Sabrina que el global no acepta");
-      const datosRechazados = [
-        { sobreMi: { imagen: medioDeOtra.id } },
-        { sobreMi: { imagen: propio.id } },
-        { reels: { reels: [{ ...antes.reels!.reels![0]!, video: videoDeOtra.id }] } },
-        { reels: { reels: [{ ...antes.reels!.reels![0]!, enlace: "javascript:alert(1)" }] } },
-      ];
-
-      for (const data of datosRechazados) {
-        await expect(payload.updateGlobal({ slug: "sitio-sabrina", data, ...como(usuario()) })).rejects.toBeInstanceOf(Forbidden);
-      }
-
-      expect(await payload.findGlobal({ slug: "sitio-sabrina", depth: 0, overrideAccess: true })).toEqual(antes);
-    });
+    expect(await nombreDelUltimoBorrador()).toBe(antes);
   });
 });

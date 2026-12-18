@@ -6,7 +6,9 @@ import {
   type ClaveMolde,
   type TipoDeSeccion,
 } from "@axs/cms-client";
+import { ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR, type ParteDelEditor } from "../panel/editorDelSitio";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
+import { TEXTOS_DEL_PANEL } from "../panel/textos";
 import { ocultarSinPermiso, regla, reglaConPermisoExtra, reglaDeCampo } from "../permisos/acceso";
 import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
 import { puede } from "../permisos/motor";
@@ -14,6 +16,8 @@ import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
+import { restaurarVersionDelSitio } from "../secciones/restaurarVersion";
+import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
 import {
   archivosDeLaClientaDelSitio,
   rechazarDatosMalFormados,
@@ -24,8 +28,7 @@ import {
 /**
  * El contenido de un sitio: un documento por cliente, con una lista ordenada de secciones, los
  * ajustes del sitio, borrador, versiones y publicación (diseño de la biblioteca de secciones,
- * secciones 5 y 9). Reemplaza al global `sitio-sabrina`, que convive con esta colección hasta que
- * el sitio de Sabrina pase al contrato nuevo.
+ * secciones 5 y 9). Reemplazó al global `sitio-sabrina`, que se quitó en la tarea 19.
  *
  * Acceso (sección 11 del diseño):
  * - Leer y editar piden `sitio.ver` y `sitio.editar` y que el cliente del sitio sea de la persona. Lo
@@ -94,7 +97,69 @@ export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ d
   return data;
 };
 
-const CAMPOS: Field[] = [
+/**
+ * Restaurar una versión no cambia de quién es el sitio cuando quien restaura no puede escribir `clienta` ni `molde`.
+ * Su acceso de campo (solo Axs) los quita de lo que se restaura y Payload 3.93.0, al restaurar, no los vuelve a
+ * completar con lo guardado (`fields/hooks/beforeValidate/promise.js:219-240`, por `req.context.isRestoringVersion`):
+ * la versión nueva quedaba sin cliente y el sitio dejaba de aparecerle a su propio cliente (las versiones se leen por
+ * `version.clienta`). Acá se completan con los del documento guardado (`originalDoc`), solo si faltan: quien sí puede
+ * escribirlos (Axs, al deshacer un cambio de cliente) restaura los de la versión, y eso lo sigue juzgando
+ * `soloAxsCambiaMoldeYClienta`. Va en `beforeChange` de la colección, que corre después de esa limpieza y antes de los
+ * hooks de los campos, que no la repiten.
+ */
+export const conservarDuenoAlRestaurar: CollectionBeforeChangeHook = ({ data, originalDoc, req }) => {
+  if (req.context?.["isRestoringVersion"] !== true || !originalDoc) return data;
+  for (const campo of ["clienta", "molde"] as const) {
+    if (data[campo] === undefined || data[campo] === null) data[campo] = originalDoc[campo];
+  }
+  return data;
+};
+
+/**
+ * Las pestañas del editor (DP28): qué campos van en cada parte, en el orden de `PARTES_DEL_EDITOR`. `clienta`, `molde`
+ * y `nombre` quedan arriba, fuera de las pestañas.
+ */
+const CAMPOS_DE_CADA_PARTE: Record<ParteDelEditor, readonly string[]> = {
+  secciones: ["secciones"],
+  contacto: ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
+  colores: ["paleta", "estiloDeAnimacion"],
+  bandera: ["bandera"],
+  buscadores: ["seo"],
+};
+
+const AJUSTES_DE_ARRIBA = ["nombre"];
+
+function nombreDe(campo: Field): string | undefined {
+  return "name" in campo ? campo.name : undefined;
+}
+
+/** El ajuste con ese nombre. Uno que no existe es un error de configuración y se ve al arrancar. */
+function ajuste(nombre: string): Field {
+  const campo = CAMPOS_DE_AJUSTES.find((candidato) => nombreDe(candidato) === nombre);
+  if (!campo) throw new Error(`El editor del sitio nombra el ajuste "${nombre}", que no existe.`);
+  return campo;
+}
+
+// Un ajuste nuevo que no tiene lugar en el editor no se vería en el panel: tiene que ser ruidoso.
+const ubicados = new Set([...AJUSTES_DE_ARRIBA, ...Object.values(CAMPOS_DE_CADA_PARTE).flat()]);
+const sinLugar = CAMPOS_DE_AJUSTES.map(nombreDe).filter((nombre) => nombre !== undefined && !ubicados.has(nombre));
+if (sinLugar.length > 0) throw new Error(`Ajustes del sitio sin lugar en el editor: ${sinLugar.join(", ")}.`);
+
+const CAMPO_SECCIONES: Field = {
+  name: "secciones",
+  type: "blocks",
+  label: "Secciones",
+  labels: { singular: "Sección", plural: "Secciones" },
+  // Las definiciones viven en `config.blocks` (`payload.config.ts`); el campo las nombra.
+  blocks: [],
+  blockReferences: [...SLUGS_DE_BLOQUE],
+  filterOptions: ({ data }) => tiposDelMolde((data as Record<string, unknown> | undefined)?.["molde"]),
+  // Plegadas al abrir: la lista se lee como la de la maqueta (la foto y el nombre de cada sección) y se abre la que se
+  // quiere cambiar. Payload recuerda las que la persona dejó abiertas.
+  admin: { initCollapsed: true },
+};
+
+const CAMPOS_DE_IDENTIDAD: Field[] = [
   {
     name: "clienta",
     type: "relationship",
@@ -121,19 +186,45 @@ const CAMPOS: Field[] = [
     },
     admin: { description: "Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs." },
   },
-  ...CAMPOS_DE_AJUSTES,
-  {
-    name: "secciones",
-    type: "blocks",
-    label: "Secciones",
-    labels: { singular: "Sección", plural: "Secciones" },
-    // Las definiciones viven en `config.blocks` (`payload.config.ts`); el campo las nombra.
-    blocks: [],
-    blockReferences: [...SLUGS_DE_BLOQUE],
-    filterOptions: ({ data }) => tiposDelMolde((data as Record<string, unknown> | undefined)?.["molde"]),
-    admin: { description: "En el orden en que se ven en el sitio. Arrastrá una sección para cambiarla de lugar." },
-  },
+  ...AJUSTES_DE_ARRIBA.map(ajuste),
 ];
+
+/**
+ * Las pestañas: un `tabs` sin nombre, así la forma del dato no cambia (`payload-types.ts` y la base quedan iguales).
+ * Cada pestaña dice debajo de su nombre qué hay adentro.
+ */
+const PESTANAS: Field = {
+  type: "tabs",
+  tabs: PARTES_DEL_EDITOR.map((parte) => ({
+    label: ETIQUETAS_DE_LAS_PARTES[parte],
+    description: TEXTOS_DEL_PANEL.axs.editor.descripciones[parte],
+    fields: CAMPOS_DE_CADA_PARTE[parte].map((nombre) => (nombre === "secciones" ? CAMPO_SECCIONES : ajuste(nombre))),
+  })),
+};
+
+/** Dónde quedan las pestañas en el formulario: el campo de arriba de ellas lo necesita para elegir una. */
+const INDICE_DE_LAS_PESTANAS = CAMPOS_DE_IDENTIDAD.length + 1;
+
+/**
+ * Justo arriba de las pestañas (un campo `ui`, que no guarda nada): el aviso de que se está editando el sitio desde
+ * otro espacio, la línea que explica cómo se usa el editor y lo que abre la parte que pide la dirección
+ * (`?parte=colores`, los atajos del resumen). Es de servidor porque Payload le pasa las preferencias del documento,
+ * donde se guarda la pestaña elegida (`panel/campos/AvisoDelEspacioDelSitio.tsx`).
+ */
+const ARRIBA_DE_LAS_PESTANAS: Field = {
+  name: "arribaDeLasPestanas",
+  type: "ui",
+  admin: {
+    components: {
+      Field: {
+        path: "/src/panel/campos/AvisoDelEspacioDelSitio#ArribaDeLasPestanas",
+        clientProps: { rutaDeLasPestanas: `_index-${INDICE_DE_LAS_PESTANAS}` },
+      },
+    },
+  },
+};
+
+const CAMPOS: Field[] = [...CAMPOS_DE_IDENTIDAD, ARRIBA_DE_LAS_PESTANAS, PESTANAS];
 
 export const Sitios: CollectionConfig = {
   slug: "sitios",
@@ -155,7 +246,36 @@ export const Sitios: CollectionConfig = {
     hidden: ocultarSinPermiso("sitio.ver"),
     // Solo presentación (DP14 del panel): el acceso lo deciden las reglas de `access`.
     baseFilter: filtroDelEspacio("clienta"),
+    // El estado de la barra de guardar: «Volver a lo publicado» solo para quien puede publicar (tarea 17c). Y
+    // «Despublicar», en el menú del documento, solo para quien puede bajar el sitio (Axs): Payload lo dibuja a quien publica.
+    components: {
+      edit: {
+        Status: "/src/panel/campos/EstadoDelSitio#EstadoDelSitio",
+        UnpublishButton: "/src/panel/campos/DespublicarElSitio#DespublicarElSitio",
+      },
+    },
+    // El botón «Vista previa»: apunta a una ruta del CMS que firma un token propio de vida corta al hacer clic y
+    // redirige al sitio (sección 10 del diseño). Payload calcula esta dirección al dibujar la vista, no al hacer clic:
+    // no lleva ningún token. Nunca usa el token de sesión que Payload le pasa.
+    preview: (doc, { req }) => direccionDeLaVistaPrevia(doc, req),
+    // La vista del sitio al costado del formulario, que cambia mientras se escribe (DP26). Payload manda al marco, en cada
+    // cambio, los datos sin guardar; el sitio los pide armados a `POST /api/sitios/<slug>/vista-previa`. La dirección lleva
+    // un token de vida larga y se vuelve a calcular en cada guardado (`Edit/index.js:329`), así se renueva.
+    livePreview: {
+      url: ({ data, req }) => direccionDeLaVistaEnVivo(data, req),
+      // Abierta la primera vez que una persona entra al editor (la maqueta muestra el sitio al costado). Desde que la
+      // cierra o la abre con su botón, manda lo que eligió (Payload 3.93.0 lo guarda en sus preferencias,
+      // `@payloadcms/next/dist/views/Document/index.js:354`).
+      openByDefault: true,
+      breakpoints: [
+        { label: "Celular", name: "celular", width: 390, height: 844 },
+        { label: "Computadora", name: "computadora", width: 1440, height: 900 },
+      ],
+    },
   },
+  // Restaurar una versión por REST: una en borrador se restaura siempre como borrador, porque el botón del panel manda
+  // `draft=false` para esas versiones y bajaría el sitio (`secciones/restaurarVersion.ts`). Va antes que el de Payload.
+  endpoints: [restaurarVersionDelSitio],
   // Borrador, versiones y publicación. Sin guardado automático: la clienta guarda cuando quiere.
   // Las versiones por documento son las que trae Payload (100).
   versions: { drafts: { autosave: false } },
@@ -185,7 +305,8 @@ export const Sitios: CollectionConfig = {
     // llega a quien no puede tocarlo. Corren también con `overrideAccess: true`, y `exigirPermisoDePublicar` es la
     // única barrera del `PATCH` sin `draft=true`.
     //
-    // Después, quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
+    // Después, al restaurar, el cliente y el molde que el acceso de campo quitó vuelven a ser los guardados
+    // (`conservarDuenoAlRestaurar`). Después, quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
     // vale para todos y también en un borrador). Al revés, quien no puede cambiar el cliente recibiría
     // el error de sus archivos (que ya no son de ese cliente) en lugar del 403, y un cambio de cliente
     // en un borrador, el error de los archivos en lugar del suyo.
@@ -195,6 +316,7 @@ export const Sitios: CollectionConfig = {
     beforeChange: [
       exigirPermisoDePublicar,
       rechazarDespublicarSinPedirlo,
+      conservarDuenoAlRestaurar,
       soloAxsCambiaMoldeYClienta,
       reglasDeCadaGuardado,
       reglasDePublicacion,

@@ -626,6 +626,56 @@ export async function leerUsuariosConElEsquemaAnterior(): Promise<
   }));
 }
 
+/**
+ * Deja una fila en el global `sitio-sabrina` del modelo anterior, en SQL crudo: Payload ya no lo conoce (se quitó en
+ * la tarea 19) y sus tablas solo existen con la migración `quitar_sitio_sabrina` revertida. Es el único lugar de los
+ * tests que escribe esas tablas. Reemplaza la fila que hubiera (el global es uno solo); `nombre` va en
+ * `config_nombre`, lo que mira la migración para saber si el global tiene contenido. Los demás obligatorios van vacíos,
+ * y las dos fotos obligatorias, con una foto de un cliente de prueba.
+ */
+export async function cargarGlobalConElEsquemaAnterior(datos: { nombre: string }): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  const foto = await subirMedio(await crearClienta(), "Foto del global anterior");
+  // Dos sentencias: una con parámetros no puede llevar más de un comando.
+  await payload.db.drizzle.execute(sql`DELETE FROM "sitio_sabrina"`);
+  await payload.db.drizzle.execute(sql`
+    INSERT INTO "sitio_sabrina" (
+      "config_nombre", "config_acento", "config_acento_suave", "config_whatsapp",
+      "hero_cta_primario", "hero_cta_secundario", "sobre_mi_copete", "sobre_mi_titulo", "sobre_mi_imagen_id",
+      "proposito_icono", "proposito_texto", "pilares_titulo", "pilares_copete",
+      "pack_etiqueta", "pack_titulo", "pack_descripcion", "pack_cita", "pack_imagen_id",
+      "como_trabajo_copete", "como_trabajo_titulo", "experiencias_titulo", "experiencias_copete",
+      "testimonios_titulo", "marcas_copete", "faq_titulo", "contacto_titulo", "contacto_descripcion",
+      "redes_nombre", "redes_descripcion", "redes_ubicacion", "redes_nota"
+    ) VALUES (
+      ${datos.nombre}, '', '', '',
+      '', '', '', '', ${foto.id},
+      '', '', '', '',
+      '', '', '', '', ${foto.id},
+      '', '', '', '',
+      '', '', '', '', '',
+      '', '', '', ''
+    )`);
+}
+
+/**
+ * Lo que queda en la base del modelo anterior, en SQL crudo: cuántas tablas del global `sitio-sabrina` hay (13 con
+ * la migración `quitar_sitio_sabrina` revertida, 0 aplicada), si está el tipo enumerado de sus pilares y si
+ * `clientas` tiene la columna `theme`.
+ */
+export async function esquemaDelGlobalAnterior(): Promise<{ tablas: number; tipoEnumerado: boolean; columnaTheme: boolean }> {
+  const payload = await obtenerPayloadDeTest();
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT
+      (SELECT count(*)::int FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name LIKE 'sitio\\_sabrina%') AS tablas,
+      EXISTS (SELECT 1 FROM pg_type WHERE typname = 'enum_sitio_sabrina_pilares_pilares_variante') AS tipo,
+      EXISTS (SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'clientas' AND column_name = 'theme') AS theme`);
+  const fila = rows[0]!;
+  return { tablas: Number(fila["tablas"]), tipoEnumerado: fila["tipo"] === true, columnaTheme: fila["theme"] === true };
+}
+
 /** Una base propia de un test, sin Payload: su URL, una consulta en SQL crudo y cómo borrarla. */
 export interface BaseDeTest {
   url: string;

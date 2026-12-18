@@ -1,15 +1,28 @@
 import { getPayload } from "payload";
 import configPromise from "../../payload.config.js";
+import { motivoParaNoSembrar } from "./barreraDeProduccion.js";
 import { seedSabrina } from "./sabrina.js";
 
 /**
  * Runner del seed. Ejecutar con:
  *   pnpm --filter @axs/cms cms:seed
  *
- * Idempotente: re-correrlo no duplica datos.
+ * Idempotente: re-correrlo no duplica clientes, archivos ni sitios. Reinicia el sitio de Sabrina: lo vuelve a
+ * publicar con el contenido de referencia, aunque tenga cambios en el panel o un borrador más nuevo (ver
+ * `seed/sabrina.ts`).
+ * Con `NODE_ENV=production` se niega: sale con 1 y un mensaje, sin conectarse a la base, salvo que se lo pida con
+ *   pnpm --filter @axs/cms cms:seed -- --forzar
+ * (ver `seed/barreraDeProduccion.ts`). Corrido por error contra producción, pisaría lo publicado de verdad.
  * Requiere DATABASE_URI y PAYLOAD_SECRET en el entorno (leer de .env antes de invocar).
  */
 async function main(): Promise<void> {
+  // Antes de arrancar Payload: negarse no se conecta a la base ni cambia nada.
+  const motivo = motivoParaNoSembrar(process.env["NODE_ENV"], process.argv.slice(2));
+  if (motivo !== null) {
+    console.error(motivo);
+    process.exit(1);
+  }
+
   const payload = await getPayload({ config: configPromise });
 
   payload.logger.info("Iniciando seed de Sabrina...");

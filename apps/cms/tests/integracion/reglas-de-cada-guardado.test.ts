@@ -15,7 +15,7 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
-import { conElTipoFueraDelMolde } from "../soporte/moldeSinTipo";
+import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde, conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../soporte/moldeSinTipo";
 import { sinElHook } from "../soporte/sinElHook";
 
 /**
@@ -114,26 +114,60 @@ describe("las reglas de cada guardado, en un borrador", () => {
     const secciones = await seccionesDe(sitio);
     secciones[3] = { ...secciones[3], variante: "abierta" };
 
-    // Es un PATCH parcial (sin `molde`): se juzga contra el molde guardado, no contra lo que llega.
-    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones }), [
-      { path: "secciones.3.variante", message: "Esa variante no está disponible para «Preguntas frecuentes»." },
-    ]);
+    // Es un PATCH parcial (sin `molde`): se juzga contra el molde guardado, no contra lo que llega. El molde de Sabrina
+    // ofrece las dos variantes de las preguntas: se prueba con un molde que solo ofrece la plegada.
+    await conLaVarianteFueraDelMolde("faq", "abierta", () =>
+      esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones }), [
+        { path: "secciones.3.variante", message: "Esa variante no está disponible para «Preguntas frecuentes»." },
+      ]),
+    );
   });
 
   it("un borrador no puede usar una paleta que el molde no ofrece", async () => {
     const { sitio, titular } = await clienteConSitio();
 
-    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { paleta: "sabrinaAlternativa" }), [
-      { path: "paleta", message: "Esa paleta no está disponible para este sitio." },
-    ]);
+    // El molde de Sabrina ofrece sus dos paletas: se prueba con un molde que solo ofrece la rosa.
+    await conLaPaletaFueraDelMolde("sabrinaAlternativa", () =>
+      esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { paleta: "sabrinaAlternativa" }), [
+        { path: "paleta", message: "Esa paleta no está disponible para este sitio." },
+      ]),
+    );
   });
 
   it("un borrador no puede usar un estilo que el molde no ofrece", async () => {
     const { sitio, titular } = await clienteConSitio();
 
-    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { estiloDeAnimacion: "sin-animacion" }), [
-      { path: "estiloDeAnimacion", message: "Ese estilo de animación no está disponible para este sitio." },
-    ]);
+    // El molde de Sabrina ofrece los dos estilos: se prueba con un molde que solo ofrece `suave`.
+    await conElEstiloFueraDelMolde("sin-animacion", () =>
+      esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { estiloDeAnimacion: "sin-animacion" }), [
+        { path: "estiloDeAnimacion", message: "Ese estilo de animación no está disponible para este sitio." },
+      ]),
+    );
+  });
+
+  it("un borrador puede usar los dos estilos de animación que el molde ofrece", async () => {
+    const { sitio, titular } = await clienteConSitio();
+
+    for (const estilo of ["sin-animacion", "suave"] as const) {
+      const respuesta = await guardarBorrador(titular, sitio, { estiloDeAnimacion: estilo });
+
+      expect(respuesta.status).toBe(200);
+      expect((await ultimaVersionDe(sitio)).estiloDeAnimacion).toBe(estilo);
+    }
+  });
+
+  it("un borrador puede usar las dos paletas y las dos variantes de preguntas que el molde ofrece", async () => {
+    const { sitio, titular } = await clienteConSitio();
+
+    for (const [paleta, variante] of [["sabrinaAlternativa", "abierta"], ["sabrinaRosa", "acordeon"]] as const) {
+      const secciones = (await seccionesDe(sitio)).map((seccion) => (seccion["blockType"] === "faq" ? { ...seccion, variante } : seccion));
+      const respuesta = await guardarBorrador(titular, sitio, { paleta, secciones });
+
+      expect(respuesta.status).toBe(200);
+      const guardada = await ultimaVersionDe(sitio);
+      expect(guardada.paleta).toBe(paleta);
+      expect(guardada.secciones?.find((seccion) => seccion.blockType === "faq")).toMatchObject({ variante });
+    }
   });
 
   it("un borrador no puede usar un ícono fuera de la lista", async () => {
@@ -176,6 +210,18 @@ describe("las reglas de cada guardado, en un borrador", () => {
     await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { nombre: "a".repeat(31) }), [
       { path: "nombre", message: "Este texto admite hasta 30 caracteres." },
     ]);
+  });
+
+  it("el texto del enlace de los reels también tiene su largo máximo: 40 caracteres", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    const secciones = await seccionesDe(sitio);
+    const reels = (texto: string) => seccionDeReels(clienta).then((seccion) => ({ ...seccion, textoDelEnlace: texto }));
+
+    await esperarRechazo(sitio, async () => guardarBorrador(titular, sitio, { secciones: [...secciones, await reels("a".repeat(41))] }), [
+      { path: "secciones.4.textoDelEnlace", message: "Este texto admite hasta 40 caracteres." },
+    ]);
+    const respuesta = await guardarBorrador(titular, sitio, { secciones: [...secciones, await reels("a".repeat(40))] });
+    expect(respuesta.status).toBe(200);
   });
 
   it("un borrador que cumple las reglas se guarda (control de los rechazos de arriba)", async () => {

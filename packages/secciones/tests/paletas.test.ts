@@ -1,6 +1,7 @@
 import { CLAVES_DE_MOLDE, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
 import { PALETAS, PALETA_SABRINA_ROSA, TOKENS_DE_PALETA, variablesDePaleta, type Paleta } from "../src/paletas";
+import { contraste } from "./soporte/contraste";
 
 const PALETAS_DEFINIDAS = CLAVES_DE_PALETA.flatMap((clave): [ClavePaleta, Paleta][] => {
   const paleta = PALETAS[clave];
@@ -49,6 +50,33 @@ describe("paletas", () => {
     expect(variables["--sombra-card"]).toBe(paleta.sombraCard);
     expect(Object.keys(variables)).toHaveLength(TOKENS_DE_PALETA.length);
     for (const nombre of Object.keys(variables)) expect(nombre).toMatch(/^--[a-z]+(-[a-z]+)*$/);
+  });
+
+  it("el contraste del texto chico pasa AA en cada paleta", () => {
+    // WCAG 2.1 AA para texto de tamaño normal: 4,5:1. `acentoTexto` (enlaces y copetes) y `textoSecundario` (los
+    // párrafos) se leen en tamaño chico sobre el fondo de la página y sobre las tarjetas.
+    const insuficientes: string[] = [];
+    for (const molde of CLAVES_DE_MOLDE) {
+      for (const clave of MOLDES[molde].paletas) {
+        const paleta = PALETAS[clave];
+        expect(paleta, `${molde}: ${clave} no tiene valores`).toBeDefined();
+        for (const texto of ["acentoTexto", "textoSecundario"] as const) {
+          for (const fondo of ["fondo", "superficie"] as const) {
+            const razon = contraste(paleta![texto], paleta![fondo]);
+            if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
+          }
+        }
+      }
+    }
+
+    expect(insuficientes).toEqual([]);
+  });
+
+  it("el cálculo de contraste da los valores de referencia de WCAG", () => {
+    expect(contraste("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
+    expect(contraste("#FFFFFF", "#FFFFFF")).toBeCloseTo(1, 5);
+    // El gris de referencia que da justo 4,5:1 sobre blanco.
+    expect(contraste("#767676", "#FFFFFF")).toBeCloseTo(4.54, 2);
   });
 
   it("cada paleta de cada molde tiene valores", () => {

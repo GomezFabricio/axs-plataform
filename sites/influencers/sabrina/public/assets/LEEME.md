@@ -15,11 +15,11 @@ descarga del tool.
 
 1. Bajar las 5 imágenes desde claude.ai/design (proyecto "Sabrina Portfolio", carpeta
    `assets/`) y dejarlas acá con el mismo nombre base pero extensión real (`.png`/`.webp`).
-   Después actualizar las URLs en `packages/cms-client/src/fixtures/sabrina.ts`
+   Después actualizar las URLs en `packages/cms-client/src/fixtures/contenidoDeSabrina.ts`
    (`/assets/hero-1.svg` -> `/assets/hero-1.png`, etc.).
 
 2. La vía definitiva según el PRD: el contenido (incluidas las fotos) llega desde el CMS
-   (colección `medios`). Cuando Payload esté arriba, `obtenerSitioSabrina()` traerá las URLs
+   (colección `medios`). Cuando Payload esté arriba, `obtenerSitio()` traerá las URLs
    reales y estos placeholders dejan de usarse.
 
 Las fotos de hero conviene que sean recortes (PNG con transparencia) para el efecto de figura

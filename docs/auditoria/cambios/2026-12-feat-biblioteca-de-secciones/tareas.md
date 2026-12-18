@@ -282,18 +282,25 @@ la tarea anterior. Con movimiento reducido la portada cae a `HeroEstatico` (D46)
 2. Contenido de referencia, en un `MEDIA_DIR` de `mktemp -d` (la carga inicial crea el esquema con
    `push` porque `NODE_ENV` no es `production`):
    `DATABASE_URI=postgres://axs:axsdev@localhost:5432/axs_verif_capturas PAYLOAD_SECRET=capturas PAYLOAD_SERVER_URL=http://localhost:3101 MEDIA_DIR=<tmp> pnpm --filter @axs/cms cms:seed`.
+   Si la base se armó con `payload migrate` y el comando corre con `NODE_ENV=production` (como en las tareas 19 a 21), se niega salvo con
+   `-- --forzar` al final (`pnpm --filter @axs/cms cms:seed -- --forzar`; el `--` hace falta para que `payload run` le pase la opción, D112).
 3. CMS en segundo plano con las mismas variables: `pnpm --filter @axs/cms exec next dev --port 3101`.
 4. Sitio: `CMS_URL=http://localhost:3101 pnpm --filter @axs/sabrina build`, después
    `pnpm --filter @axs/sabrina exec next start --port 3100` en segundo plano.
-5. Con las herramientas de navegador Playwright (`mcp__playwright__browser_resize`,
-   `browser_emulate_media` con `reducedMotion: "reduce"`, `browser_navigate`, `browser_evaluate`,
-   `browser_take_screenshot` con `fullPage: true`), por cada ancho: navegar, correr el script de
-   preparación (bajar la página de a un alto de ventana con pausas de 150 ms hasta el final, volver
-   arriba, esperar `document.fonts.ready` y `decode()` de cada `img`), capturar. Los archivos van a
-   `.superpowers/sdd/capturas/tarea-<N>/<ancho>.png` (la carpeta no se versiona).
+5. Con `sites/influencers/sabrina/pruebas/capturas/capturar.mjs` (D82 y D84: la herramienta de navegador del
+   asistente renderiza al 90 % y no puede cumplir el paso 0), por cada captura:
+   `PLAYWRIGHT_CORE=<carpeta de playwright-core 1.59.1> node sites/influencers/sabrina/pruebas/capturas/capturar.mjs --salida .superpowers/sdd/capturas/tarea-<N>/<nombre> --url http://localhost:3102/`.
+   Por cada ancho (1440 y 390) abre un contexto con el viewport exacto, `deviceScaleFactor` 1 y movimiento reducido,
+   se detiene si `innerWidth` no es el ancho pedido, corre el script de preparación (bajar la página de a un alto de
+   ventana con pausas de 150 ms hasta el final, volver arriba, esperar `document.fonts.ready` y `decode()` de cada
+   `img`) y captura la página entera. Escribe `<ancho>.png` y `marcador.txt` (cuántas secciones con `id` tiene la
+   página y una huella de sus archivos de JavaScript: dice qué build se capturó). Se captura el punto de partida al
+   menos dos veces (`.../base-a`, `.../base-b`) y la rama al menos una (`.../rama-1`), en la misma tanda; las carpetas
+   `.superpowers/sdd/capturas/` no se versionan.
 6. Comparar:
-   `node sites/influencers/sabrina/pruebas/capturas/compararCapturas.mjs .superpowers/sdd/capturas/referencia/1440.png .superpowers/sdd/capturas/tarea-<N>/1440.png --mascaras .superpowers/sdd/capturas/mascaras.json`,
-   y lo mismo con 390.
+   `node sites/influencers/sabrina/pruebas/capturas/compararCapturas.mjs --veredicto --bases <base-a>/1440.png <base-b>/1440.png --ramas <rama-1>/1440.png`
+   (criterio de D80), y lo mismo con 390. Los `marcador.txt` de las bases y de la rama tienen que diferir (otro
+   build) y los de las dos bases coincidir.
 7. Desmontar: cortar los dos procesos por su PID, borrar `axs_verif_capturas` y el `MEDIA_DIR`.
 
 **Qué cuenta como diferencia.** Una diferencia es un tamaño de imagen distinto (otro alto de
@@ -1839,7 +1846,7 @@ sitio; los de catálogo se mudan en la tarea 14.
   `Renderizador`. El formulario de contacto abre WhatsApp con lo escrito (DP5) y después muestra la
   confirmación de hoy con sus textos del CMS.
 
-- [ ] **Step 1: Tests, en rojo.**
+- [x] **Step 1: Tests, en rojo.**
   - Paquete (`acciones.test.ts`): `WhatsApp arma el enlace con solo dígitos`, `con mensaje lo
     codifica`, `una sección lleva a su ancla sin prefijo`, `un enlace se abre en otra pestaña`.
   - Paquete (`renderizador.test.tsx`, con `renderToStaticMarkup` de `react-dom/server`): `dibuja
@@ -1850,19 +1857,19 @@ sitio; los de catálogo se mudan en la tarea 14.
     `components/` y `app/` texto entre `>` y `<` con letras, y los atributos `placeholder`, `title`
     y `alt` con texto literal. Las etiquetas `aria-label` quedan permitidas (D36). Hoy falla con
     "Charlemos", "También organizo" y el formulario.
-- [ ] **Step 2: Correrlos y verlos fallar.** Quien implementa confirma en la documentación de
+- [x] **Step 2: Correrlos y verlos fallar.** Quien implementa confirma en la documentación de
   Vitest 5.1.0 y Vite 8.3.8 cómo se activa el JSX automático de React sin `@vitejs/plugin-react`
   (no se suma).
-- [ ] **Step 3: Implementar.** Cada componente recibe su `SeccionDe<Tipo>` y `ajustes`. Pilares
+- [x] **Step 3: Implementar.** Cada componente recibe su `SeccionDe<Tipo>` y `ajustes`. Pilares
   lee `lugar`; los reels, su `accion`; la portada, sus botones; Experiencias,
   `tituloTambienOrganizo`; el pie, `pie.enlaces` con su `texto` (DP25).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Comparar capturas** (`tarea-13/`): cero diferencias. Además, con un sitio propio
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Comparar capturas** (`tarea-13/`): cero diferencias. Además, con un sitio propio
   en la base de capturas con los pilares ocultos (Foco 5), comprobar en el HTML que no hay
   `id="pilares"` ni un enlace a `#pilares`.
-- [ ] **Step 6: Validar rompiendo:** un texto escrito de vuelta en un componente, una variante del
+- [x] **Step 6: Validar rompiendo:** un texto escrito de vuelta en un componente, una variante del
   molde sin componente, el ancla con prefijo.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(sabrina): el sitio se arma con la lista de secciones del contrato nuevo`
 
 ---
@@ -1890,7 +1897,7 @@ sitio; los de catálogo se mudan en la tarea 14.
   sitio; el sitio define esas variables con Cormorant Garamond y Mulish (`--fuente-serif` y
   `--fuente-sans` cambian de nombre). Las exclusivas de Sabrina pueden seguir usando sus clases.
 
-- [ ] **Step 1: Tests, en rojo** (en el paquete):
+- [x] **Step 1: Tests, en rojo** (en el paquete):
   - `cada tipo y variante de cada molde tiene componente` (recorre `MOLDES` contra
     `REGISTRO_DE_CATALOGO` más el registro de cada sitio a medida que se le pase; acá, solo los de
     catálogo).
@@ -1899,14 +1906,14 @@ sitio; los de catálogo se mudan en la tarea 14.
   - `ningún archivo del paquete tiene un color escrito`, salvo `src/paletas/` (DP12).
   - `ninguna sección de catálogo nombra una fuente`: sin `font-family` con nombre ni las variables
     de fuente del sitio.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Mudar** los archivos sin cambiar lo que dibujan. `transpilePackages` del sitio ya
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Mudar** los archivos sin cambiar lo que dibujan. `transpilePackages` del sitio ya
   incluye `@axs/secciones` (tarea 2).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Comparar capturas** (`tarea-14/`): cero diferencias.
-- [ ] **Step 6: Validar rompiendo:** un color escrito en el paquete, una fuente nombrada, una
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Comparar capturas** (`tarea-14/`): cero diferencias.
+- [x] **Step 6: Validar rompiendo:** un color escrito en el paquete, una fuente nombrada, una
   variante sin componente.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `refactor(secciones): las secciones de catálogo pasan al paquete compartido`
 
 ---
@@ -1939,7 +1946,7 @@ todo estático y Lenis apagado (diseño, sección 7).
   (los `@keyframes` de `globals.css` incluidos). `LenisProvider` no monta Lenis si `useSeMueve()`
   es falso.
 
-- [ ] **Step 1: Tests, en rojo.**
+- [x] **Step 1: Tests, en rojo.**
   - Paquete: `con sin-animacion no hay estados iniciales ocultos` (el HTML de `Reveal` y del
     acordeón no lleva `opacity:0` ni `transform`), `con suave sí`, `useSeMueve es falso con
     sin-animacion aunque el dispositivo no pida menos movimiento`.
@@ -1948,17 +1955,17 @@ todo estático y Lenis apagado (diseño, sección 7).
   - Sitio: `cada regla de menos movimiento vale también para sin-animacion`: cada selector dentro de
     `@media (prefers-reduced-motion: reduce)` de `globals.css` tiene su par con
     `[data-movimiento="sin-animacion"]`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El molde de Sabrina suma `sin-animacion` recién cuando todo lo
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** El molde de Sabrina suma `sin-animacion` recién cuando todo lo
   anterior pasa (DP2). El unitario de la tarea 6 que usaba `sin-animacion` como estilo fuera del
   molde pasa a usar una clave de un molde de prueba armado con `armarMolde`.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Comparar capturas** (`tarea-15/`): con `suave`, cero diferencias. Además, con el
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Comparar capturas** (`tarea-15/`): con `suave`, cero diferencias. Además, con el
   sitio de la base de capturas en `sin-animacion` y **sin** emular menos movimiento, la página
   entera tiene que ser idéntica a la referencia con menos movimiento (es lo que el estilo promete).
-- [ ] **Step 6: Validar rompiendo:** un componente que vuelva a llamar `useReducedMotion`, Lenis
+- [x] **Step 6: Validar rompiendo:** un componente que vuelva a llamar `useReducedMotion`, Lenis
   montado con `sin-animacion`, una regla CSS sin su par.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): estilos de animación suave y sin animación`
 
 ---
@@ -2018,10 +2025,10 @@ lista de avisos arriba de la página.
 `draftMode()` no vuelve dinámica la página para el público y que `cookies()` se lee solo con
 `draftMode` encendido, así lo publicado sigue armándose como hoy.
 
-- [ ] **Step 1: Tests del token, en rojo:** `un token recién firmado se lee`, `vencido da null`,
+- [x] **Step 1: Tests del token, en rojo:** `un token recién firmado se lee`, `vencido da null`,
   `con la firma cambiada da null`, `con los datos cambiados y la firma vieja da null`, `mal formado
   da null`, `con otro secreto da null`.
-- [ ] **Step 2: Tests de la vista previa, en rojo** (`vista-previa.test.ts`; cada rechazo
+- [x] **Step 2: Tests de la vista previa, en rojo** (`vista-previa.test.ts`; cada rechazo
   comprueba que el cuerpo no trae contenido):
   - `con un token válido el endpoint devuelve el último borrador, sin las ocultas`.
   - `sin token devuelve lo publicado aunque haya borrador`.
@@ -2034,20 +2041,20 @@ lista de avisos arriba de la página.
     trae ese mensaje en `avisos`; `una sección que no cumple su esquema queda afuera y se nombra`.
   - `admin.preview no da dirección a quien no puede ver el sitio` y `nunca lleva el token de
     sesión`: llamado directo, con y sin el permiso, y con `URL_BASE_DE_VISTA_PREVIA` y sin ella.
-- [ ] **Step 3: Tests del sitio, en rojo** (`vistaPrevia.test.ts`, llamando al handler de la ruta
+- [x] **Step 3: Tests del sitio, en rojo** (`vistaPrevia.test.ts`, llamando al handler de la ruta
   con `obtenerSitio` reemplazado): `un token que el CMS acepta enciende el modo borrador y guarda la
   cookie`, `uno que rechaza redirige sin encender nada`, `en modo borrador contenidoParaMostrar pide
   con el token y sin él no` (lo usan el layout y la página).
-- [ ] **Step 4: Correrlos y verlos fallar.**
-- [ ] **Step 5: Implementar.** `AvisosDeVistaPrevia` sigue el skill de diseño: una franja sobria
+- [x] **Step 4: Correrlos y verlos fallar.**
+- [x] **Step 5: Implementar.** `AvisosDeVistaPrevia` sigue el skill de diseño: una franja sobria
   arriba, con los colores de la paleta, sin tapar la página.
-- [ ] **Step 6: Verde y suite completa.**
-- [ ] **Step 7: Comparar capturas** (`tarea-16/`): lo publicado, cero diferencias. Aparte, capturas
+- [x] **Step 6: Verde y suite completa.**
+- [x] **Step 7: Comparar capturas** (`tarea-16/`): lo publicado, cero diferencias. Aparte, capturas
   de la vista previa con avisos a 1440 y 390, para que Fabricio apruebe la franja.
-- [ ] **Step 8: Validar rompiendo:** cada comprobación del endpoint con token (firma, vencimiento,
+- [x] **Step 8: Validar rompiendo:** cada comprobación del endpoint con token (firma, vencimiento,
   sitio, persona, permiso), `admin.preview` con el token de sesión, servir ocultas en la vista
   previa, la cookie sin `httpOnly`.
-- [ ] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat: vista previa del borrador con un token propio de vida corta`
 
 ---
@@ -2145,7 +2152,7 @@ los 120 minutos hasta recargar el editor) y si la vista en vivo se abre sola o c
 sitio: que ningún componente de `REGISTRO_DE_SABRINA` ni de `PaginaDelSitio` es `async` ni importa
 algo solo de servidor (se dibujan en el navegador).
 
-- [ ] **Step 1: Tests del CMS, en rojo.**
+- [x] **Step 1: Tests del CMS, en rojo.**
   - Unitarios (`enVivo.test.ts`): `datosParaLaVistaEnVivo` deja `id`, `clienta` y `molde` de lo
     guardado aunque vengan otros, `toma los campos enviados`, `ignora claves que no son campos de
     sitios`; `firmarTokenDeVistaPrevia` con la vida en vivo vence a los 120 minutos y no antes.
@@ -2161,7 +2168,7 @@ algo solo de servidor (se dibujan en el navegador).
       llega en avisos` (reusa la 16).
     - `admin.livePreview.url da la dirección con un token de esta persona y este sitio`, `null sin
       sitio.ver` y `null para un documento sin guardar`, llamado directo.
-- [ ] **Step 2: Tests del contrato, del paquete y del sitio, en rojo.**
+- [x] **Step 2: Tests del contrato, del paquete y del sitio, en rojo.**
   - `cliente.test.ts`: `armarVistaEnVivo manda la cabecera y no usa caché`, `un 401 da null`, `otro
     error lanza ErrorCms`.
   - `vistaEnVivo.test.tsx`: `datosDelMensaje ignora otro origen`, `ignora un mensaje que no es de
@@ -2173,21 +2180,21 @@ algo solo de servidor (se dibujan en el navegador).
     `la vista en vivo pone en su contenedor las variables de la paleta del contenido que recibe` (el
     `style` es el de `variablesDePaleta(PALETAS[ajustes.paleta])` y `data-movimiento` el de su
     estilo). Hasta la tarea 17 hay una sola paleta; la 17 suma el caso con `sabrinaAlternativa`.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Lo que la tarea 16 dejó en la ruta de contenido para comprobar el
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Lo que la tarea 16 dejó en la ruta de contenido para comprobar el
   token se mueve a `token.ts` y las dos rutas lo usan.
-- [ ] **Step 5: Verde y suite completa.**
-- [ ] **Step 6: Comparar capturas** (`tarea-16b/`): lo publicado, cero diferencias (la página
+- [x] **Step 5: Verde y suite completa.**
+- [x] **Step 6: Comparar capturas** (`tarea-16b/`): lo publicado, cero diferencias (la página
   pública pasa a `PaginaDelSitio`).
-- [ ] **Step 7: En el navegador**, con el CMS en 3101 y el sitio en 3100 (`URL_DEL_PANEL` y
+- [x] **Step 7: En el navegador**, con el CMS en 3101 y el sitio en 3100 (`URL_DEL_PANEL` y
   `URL_BASE_DE_VISTA_PREVIA` en la línea de comando): como la Titular de Sabrina, abrir su sitio,
   abrir la vista en vivo, escribir en un título y verlo cambiar al costado sin guardar; cambiar de
   celular a computadora; recargar sin guardar y ver lo guardado. Capturas a 1440 y 390 en
   `.superpowers/sdd/capturas/aprobar-tarea-16b/`, consola sin errores.
-- [ ] **Step 8: Validar rompiendo:** aceptar mensajes de cualquier origen, poblar sin filtrar por
+- [x] **Step 8: Validar rompiendo:** aceptar mensajes de cualquier origen, poblar sin filtrar por
   la clienta, tomar `clienta` de lo enviado, el tope del cuerpo, el límite por persona, dibujar una
   respuesta vieja, el `frame-ancestors`.
-- [ ] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 9: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat: vista del sitio al costado del editor, que cambia mientras se escribe`
 
 ---
@@ -2212,23 +2219,23 @@ la variante de hoy.
   con todos los `TOKENS_DE_PALETA`, dentro de la marca de Sabrina, con contraste AA del texto chico
   sobre su fondo (como hoy `acentoTexto`). Su etiqueta del panel la elige quien la diseña.
 
-- [ ] **Step 1: Tests, en rojo:** `la vista en vivo con sabrinaAlternativa lleva sus variables` (el
+- [x] **Step 1: Tests, en rojo:** `la vista en vivo con sabrinaAlternativa lleva sus variables` (el
   caso que dejó la tarea 16b), `la variante abierta muestra todas las respuestas`, `cada sección
   de cada molde se arma con cada paleta de su molde` (cada componente del registro de catálogo y de
   Sabrina, con `contenidoDeSabrina`, bajo cada paleta), `el contraste del texto chico pasa AA en
   cada paleta` (`acentoTexto` y `textoSecundario` sobre `fondo` y `superficie`, 4,5:1).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar.**
-- [ ] **Step 4: Verde y suite completa.** Las reglas de la tarea 6 ya aceptan `abierta` y la paleta
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar.**
+- [x] **Step 4: Verde y suite completa.** Las reglas de la tarea 6 ya aceptan `abierta` y la paleta
   nueva para el molde de Sabrina (lo comprueba el unitario de la tarea 6, que se ajusta: deja de
   usarlas como ejemplo de "fuera del molde" y usa una clave inventada en un molde de prueba).
-- [ ] **Step 5: Comparar capturas** (`tarea-17/`): lo publicado, cero diferencias.
-- [ ] **Step 6: Capturas para aprobar:** en la base de capturas, el sitio con cada combinación de
+- [x] **Step 5: Comparar capturas** (`tarea-17/`): lo publicado, cero diferencias.
+- [x] **Step 6: Capturas para aprobar:** en la base de capturas, el sitio con cada combinación de
   paleta y variante de preguntas, la página entera a 1440 y 390, con y sin menos movimiento.
   Guardarlas en `.superpowers/sdd/capturas/aprobar-tarea-17/` y listarlas en el informe.
-- [ ] **Step 7: Validar rompiendo:** un token que falta en la paleta nueva, la variante sin
+- [x] **Step 7: Validar rompiendo:** un token que falta en la paleta nueva, la variante sin
   registrar.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): preguntas abiertas y paleta alternativa para Sabrina`
 
 ---
@@ -2270,7 +2277,7 @@ sin ver lo que elige.
 - Los dos son solo presentación: la regla 1 (paleta del molde) y la 7 (ícono de la lista) siguen
   en el servidor (tarea 6).
 
-- [ ] **Step 1: Tests, en rojo** (`opciones-visuales.test.ts`):
+- [x] **Step 1: Tests, en rojo** (`opciones-visuales.test.ts`):
   - `ofrece solo las paletas del molde del sitio, en su orden`, `sin molde no ofrece ninguna`.
   - `cada paleta ofrecida tiene sus tres muestras y su etiqueta`.
   - `cada ícono de la lista existe en @phosphor-icons/web 2.1.2`: lee
@@ -2278,16 +2285,16 @@ sin ver lo que elige.
     (es el test que la tarea 1 dejó para acá).
   - `importaciones-del-cliente.test.ts`: los dos componentes no llegan a `payload`, `persona.ts` ni
     `actorDeSistema.ts`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar.** Regenerar el mapa de importaciones con
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar.** Regenerar el mapa de importaciones con
   `payload generate:importmap` (con `MEDIA_DIR` de `mktemp -d` y una base `axs_verif_*`).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Capturas para aprobar:** con el CMS en 3101, la pestaña o el grupo de la paleta y un
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Capturas para aprobar:** con el CMS en 3101, la pestaña o el grupo de la paleta y un
   ícono de los pilares y de los enlaces, a 1280 y a 390, con teclado (Tab y flechas) y con
   movimiento reducido. En `.superpowers/sdd/capturas/aprobar-tarea-17b/`.
-- [ ] **Step 6: Validar rompiendo:** ofrecer una paleta de otro molde, un ícono que no está en
+- [x] **Step 6: Validar rompiendo:** ofrecer una paleta de otro molde, un ícono que no está en
   Phosphor, un componente de cliente que importa `payload`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): paletas e íconos que se eligen viéndolos`
 
 ---
@@ -2349,7 +2356,7 @@ el código (`tabs` guarda la elegida en las preferencias del documento; mirar
 `decisiones.md`. Y si el cajón de elegir una foto aplica el `baseFilter` de `medios`: si no lo
 aplica, el aviso del espacio no hace falta y no se hace.
 
-- [ ] **Step 1: Tests, en rojo** (`editor-del-sitio.test.ts`):
+- [x] **Step 1: Tests, en rojo** (`editor-del-sitio.test.ts`):
   - `las pestañas son las de DP28, en ese orden, con esos campos`, leyendo la configuración sin
     sanear de `Sitios`; `ningún campo de nivel superior quedó afuera de una pestaña salvo clienta,
     molde y nombre`.
@@ -2360,17 +2367,17 @@ aplica, el aviso del espacio no hace falta y no se hace.
   - `inicio.test.ts`: `el resumen ofrece los atajos de quien puede editar el sitio` y `a quien solo
     ve el sitio no le ofrece editar`.
   - `buscador.test.ts`: los atajos nuevos, cada uno con su permiso.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar.** Regenerar el mapa de importaciones y comprobar con una base
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar.** Regenerar el mapa de importaciones y comprobar con una base
   `axs_verif_*` que `payload migrate:create` no encuentra cambios de esquema.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Capturas para aprobar:** el editor de Sabrina en cada pestaña, con la vista al
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Capturas para aprobar:** el editor de Sabrina en cada pestaña, con la vista al
   costado abierta, a 1280 y a 390, como la Titular y como el Dueño de Axs desde otro espacio
   (con el aviso); el resumen con sus atajos. En `.superpowers/sdd/capturas/aprobar-tarea-17c/`,
   consola sin errores.
-- [ ] **Step 6: Validar rompiendo:** un campo fuera de su pestaña, un atajo sin su permiso, el aviso
+- [x] **Step 6: Validar rompiendo:** un campo fuera de su pestaña, un atajo sin su permiso, el aviso
   del espacio invertido.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): el editor del sitio en pestañas, con atajos desde el resumen`
 
 ---
@@ -2396,20 +2403,20 @@ cabecera fija se corre solo mientras la franja se ve; sin bandera el público no
   y `BotonDeAccion(props: { boton: Boton; ajustes: Ajustes; variante: "principal" | "secundario" }): ReactNode`.
   El corrimiento de la cabecera no usa `addEventListener('scroll')`: CSS o `IntersectionObserver`.
 
-- [ ] **Step 1: Tests, en rojo:** `sin bandera no se dibuja nada` (el HTML de la página es el
+- [x] **Step 1: Tests, en rojo:** `sin bandera no se dibuja nada` (el HTML de la página es el
   mismo), `la bandera muestra su texto y su acción`, `una bandera sin acción no es un enlace`, `el
   pack con botón lo dibuja y sin botón no`; en el CMS, `un pack con botón se publica`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Comparar capturas** (`tarea-18/`): sin bandera y sin botón del pack, cero
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Comparar capturas** (`tarea-18/`): sin bandera y sin botón del pack, cero
   diferencias.
-- [ ] **Step 6: Capturas para aprobar:** con bandera (con y sin acción, texto largo hasta su
+- [x] **Step 6: Capturas para aprobar:** con bandera (con y sin acción, texto largo hasta su
   máximo) y con botón del pack, a 1440 y 390, arriba de todo y después de bajar, con cada paleta.
   En `.superpowers/sdd/capturas/aprobar-tarea-18/`.
-- [ ] **Step 7: Validar rompiendo:** dibujar la bandera vencida (la filtra el CMS: falla el test de
+- [x] **Step 7: Validar rompiendo:** dibujar la bandera vencida (la filtra el CMS: falla el test de
   la tarea 9 si se quita), la cabecera corrida sin bandera.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): bandera de descuento y botón del pack`
 
 ---
@@ -2463,7 +2470,7 @@ archivo elegido en el formulario de un upload y en cada archivo de la subida en 
 formulario del archivo), y que `admin.components.Cell` de un campo se usa en la lista del cajón de
 «elegir existente».
 
-- [ ] **Step 1: Tests, en rojo.**
+- [x] **Step 1: Tests, en rojo.**
   - Unitarios (`miniaturas.test.ts`): `un JPEG en base64 vale`, `vacío vale`, `un SVG no vale`
     (`data:image/svg+xml`), `una dirección http no vale`, `uno de más de 60000 caracteres no
     vale`, `un carácter fuera de base64 no vale`; `la medida baja a 320 de ancho con su
@@ -2474,19 +2481,19 @@ formulario del archivo), y que `admin.components.Cell` de un campo se usa en la 
     migración sube, baja y vuelve a subir`.
   - `miniaturas-de-archivos.test.ts`: `el listado de videos muestra la miniatura en la primera
     columna`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración con `payload migrate:create miniatura_de_videos` contra una
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración con `payload migrate:create miniatura_de_videos` contra una
   base `axs_verif_*`, con los arreglos de las restricciones globales; regenerar tipos y mapa de
   importaciones.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: En el navegador**, con el CMS en 3101, en Chromium y, si se puede, en Safari: subir
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: En el navegador**, con el CMS en 3101, en Chromium y, si se puede, en Safari: subir
   un MP4 desde Fotos y videos, ver la miniatura en la grilla, en la lista de elegir un video desde
   los reels y en la ficha; abrir un video subido antes y guardar su miniatura. Capturas en
   `.superpowers/sdd/capturas/aprobar-tarea-18b/`. Si Safari no se pudo probar, se anota (como en el
   cierre de la parte 1).
-- [ ] **Step 6: Validar rompiendo:** aceptar cualquier `data:`, el tope de largo, la columna que no
+- [x] **Step 6: Validar rompiendo:** aceptar cualquier `data:`, el tope de largo, la columna que no
   va primero.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): miniatura de cada video, tomada por el navegador`
 
 ---
@@ -2543,25 +2550,25 @@ existe; lo cubre `endpoint-contenido.test.ts`, que suma `no filtra detalles inte
 faltaba). `carga-inicial.test.ts` compara el sitio en lugar del global. Los tests de la guardia que
 usaban el global usan un sitio. Quien implementa nombra en su informe cada test tocado y por qué.
 
-- [ ] **Step 1: El test que reemplaza al de D23, en rojo** (`mudanza-de-contenido.test.ts`, que
+- [x] **Step 1: El test que reemplaza al de D23, en rojo** (`mudanza-de-contenido.test.ts`, que
   pierde lo de la copia y el adaptador): baja la migración nueva, carga el global por SQL,
   `la migración que quita el global se niega si Sabrina no tiene sitio` (lanza con el mensaje de
   arriba y las tablas siguen), `pasa si Sabrina ya tiene sitio`, `pasa en una base sin contenido en
   el global` (una instalación nueva).
-- [ ] **Step 2: Correrlo y verlo fallar.**
-- [ ] **Step 3: Implementar.** Generar la migración con `payload migrate:create
+- [x] **Step 2: Correrlo y verlo fallar.**
+- [x] **Step 3: Implementar.** Generar la migración con `payload migrate:create
   quitar_sitio_sabrina` contra una base `axs_verif_*` y escribir la negativa a mano; regenerar los
   tipos y seguir `pnpm typecheck` hasta que no quede referencia.
-- [ ] **Step 4: Suite completa.**
-- [ ] **Step 5: Comprobaciones** (comillas simples para que zsh no expanda):
+- [x] **Step 4: Suite completa.**
+- [x] **Step 5: Comprobaciones** (comillas simples para que zsh no expanda):
   - `grep -rnE 'sitio-sabrina|sitio_sabrina|SitioSabrina|obtenerSitioSabrina' apps packages sites --include='*.ts' --include='*.tsx'`:
     solo en `apps/cms/src/migrations/` y en `cargarGlobalConElEsquemaAnterior`.
   - `grep -rn 'theme' apps/cms/src/collections`: sin resultados.
   - `grep -rn 'reglaDeGlobal' apps/cms/src apps/cms/tests`: sin resultados, o la razón de que siga.
-- [ ] **Step 6: Comparar capturas** (`tarea-19/`): con la carga inicial nueva, cero diferencias.
-- [ ] **Step 7: Validar rompiendo:** la negativa de la migración (sin ella, falla su test), la
+- [x] **Step 6: Comparar capturas** (`tarea-19/`): con la carga inicial nueva, cero diferencias.
+- [x] **Step 7: Validar rompiendo:** la negativa de la migración (sin ella, falla su test), la
   guardia mirando todavía el global.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `refactor: quitar el global de Sabrina, su endpoint y el contrato viejo`
 
 ---
@@ -2576,12 +2583,21 @@ usaban el global usan un sitio. Quien implementa nombra en su informe cada test 
   reemplazado por el ADR-005), `docs/arquitectura/overview.md`, `docs/anti-ia-principios.md`,
   `sites/influencers/sabrina/PRODUCT.md`
 
+> **Nota de la tarea 19 (D102):** el global `sitio-sabrina`, la ruta `/api/sitios/sabrina`, `SitioSabrinaSchema` y
+> `obtenerSitioSabrina` ya no existen en el código. Todavía los nombran el ADR-001 (entero: la ruta vieja), el ADR-002
+> (el global) y `overview.md` (el árbol de carpetas, el flujo del pedido, la tabla de colecciones, el contrato y el
+> roadmap). `stack.md`, `config/modulos-transversales.yaml` y `docs/esquema.sql` (la columna `theme`) ya se pusieron
+> al día en la tarea 19.
+
 - [ ] **Step 1: El ADR-005**, con la forma del 001 y el 002: colección `sitios` con bloques
   tipados guardados en tablas y no el modelo genérico de `docs/esquema.sql`; catálogo y moldes en
   código; los sitios genéricos son una sola aplicación que resuelve el sitio por el host (proyecto
   4); los a medida, una aplicación cada uno que importa `packages/secciones`; cómo se suma y se
   edita una sección exclusiva de un sitio a medida (DP30); la vista en vivo sin el paquete de
-  Payload (DP26); los enfoques considerados de la sección 19 del diseño.
+  Payload (DP26); los enfoques considerados de la sección 19 del diseño; y qué tiene que poner un
+  sitio que use `packages/secciones` (las dos variables de fuente, los tres radios, la hoja de
+  `@phosphor-icons/web` de cada peso, React 19, el margen de los saltos de ancla), con el camino de
+  `packages/secciones/README.md` y el test que lo vigila (D86).
 - [ ] **Step 2: Las reglas anti-IA separadas** (modelo de negocio, sección 10; D39):
   `docs/anti-ia-principios.md` queda con las reglas que valen para todos los sitios y dice cuáles
   hace cumplir el panel (un acento por paleta, familias seguidas, íconos de la lista, largos,
@@ -2605,25 +2621,25 @@ usaban el global usan un sitio. Quien implementa nombra en su informe cada test 
 **Files:** ninguno del repo, salvo arreglos que la verificación destape (cada uno con su test y su
 commit).
 
-- [ ] **Step 1: Los pasos del desarrollador, camino `push`, sobre una copia** (diseño, sección 14).
+- [x] **Step 1: Los pasos del desarrollador, camino `push`, sobre una copia** (diseño, sección 14).
   Copiar `axs_cms` a `axs_verif_secciones_push` sin pasarla a migraciones. Con el código del SHA que
   anotó la tarea 12 (un `git worktree` fuera del repo), los pasos 1 a 5: respaldo, `push` crea las
   tablas, `sitios:copiar`, el dominio, mirar el endpoint y el sitio. Si hay perfiles con
   `sitio.editar` sin `sitio.publicar`, sumárselo desde el panel y anotarlo como paso para el
   desarrollador (DP18). Después, con el código final, el paso 6: `push` pregunta antes de borrar las
   tablas del global; aceptar, y comprobar que el endpoint y el sitio siguen iguales.
-- [ ] **Step 2: El camino de las migraciones, sobre otra copia.** Copiar `axs_cms` a
+- [x] **Step 2: El camino de las migraciones, sobre otra copia.** Copiar `axs_cms` a
   `axs_verif_secciones_migraciones`, pasarla a historial de migraciones con la receta del cierre de
   `2026-11-chore-actualizar-dependencias`, y aplicar las migraciones de este cambio hasta antes de
   quitar el global: `migrate` de la que quita se niega. Correr `sitios:copiar` con el código del SHA
   de la tarea 12, y `migrate` pasa. Revertir y volver a aplicar la última: la negativa vuelve a
   funcionar.
-- [ ] **Step 3: La tanda de capturas** (diseño, sección 13), en la base de capturas, a 1440 y 390:
+- [x] **Step 3: La tanda de capturas** (diseño, sección 13), en la base de capturas, a 1440 y 390:
   lo publicado de Sabrina contra la referencia (cero diferencias); cada sección de catálogo con
   cada paleta del molde; las dos variantes de preguntas; `sin-animacion`; la bandera; y cada campo
   lleno hasta su largo máximo (DP22): si algo se rompe, se baja el máximo con su test. Guardar en
   `.superpowers/sdd/capturas/tarea-21/` y listar.
-- [ ] **Step 4: El panel en el navegador**, con el CMS contra la copia del paso 1, a 1280 y a 390:
+- [x] **Step 4: El panel en el navegador**, con el CMS contra la copia del paso 1, a 1280 y a 390:
   como una persona de Sabrina con un perfil sin `sitio.publicar`, abrir «Mi sitio» desde el menú y
   desde un atajo del resumen, recorrer las pestañas, escribir y ver el cambio al costado sin
   guardar, elegir una paleta y un ícono viéndolos, sumar un enlace al pie, elegir un video viendo su
@@ -2631,26 +2647,30 @@ commit).
   publicar; con `sitio.publicar`, publicar y volver a una versión anterior; como Dueño de Axs,
   despublicar y volver a publicar, y editar el sitio desde otro espacio (con el aviso). La cuenta
   rechaza una contraseña de 9 caracteres. Capturas y consola sin errores.
-- [ ] **Step 5: Romper las reglas a propósito sobre una copia del código** (un `git worktree`
+  Hecho con una salvedad (D106): la consola tiene el error de hidratación de React #418, que ya estaba en el
+  punto de partida (`4fc7b4e`) con el mismo recorrido; el 404 de `favicon.ico` y los 500 de las fotos son del entorno.
+- [x] **Step 5: Romper las reglas a propósito sobre una copia del código** (un `git worktree`
   temporal fuera del repo), una por una: cada regla de las tareas 0 y 4 a 19 (con la 11b, 16b y
   18b). La suite nota cada una.
   Anotar la tabla de reglas rotas y tests que fallaron.
-- [ ] **Step 6: Desmontar** las bases `axs_verif_*`, los worktrees y lo levantado, y comprobar que
+  Hecho con 1 excepción (D106): 17c.4 (`espacio.tipo === "axs"` del aviso del espacio) no la nota Vitest; la
+  nota `pnpm typecheck` (job `verificacion`), porque es la misma comprobación vista por el tipo `Espacio`.
+- [x] **Step 6: Desmontar** las bases `axs_verif_*`, los worktrees y lo levantado, y comprobar que
   el entorno quedó como estaba.
 
 ---
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia (D22
-  de `2026-11-test-cms-suite`).
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia (D22
+  de `2026-11-test-cms-suite`): dos revisores sobre mitades disjuntas y 139 roturas en la tarea 21.
+- [x] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda (D107 a D112; 6 de 6 resueltos).
 - [ ] Fabricio recorre el sitio animado a 1440 y 390 (diseño, sección 13) y aprueba las capturas
   de las tareas 16, 16b, 17, 17b, 17c, 18 y 18b antes de fusionar, junto con las propuestas DP27
   (miniaturas) y DP28 (pestañas) si no las respondió antes.
-- [ ] `decisiones.md` con las decisiones del plan que se usaron (DP1 a DP30) y lo que la ejecución
-  haya cambiado.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, lo que no
+- [x] `decisiones.md` con las decisiones del plan que se usaron (DP1 a DP30) y lo que la ejecución
+  haya cambiado (D113 resume dónde se resolvió cada una).
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, lo que no
   se pudo construir como estaba escrito, y los pasos para el entorno local probados en la tarea 21:
   respaldo de `axs_cms`; con el código del SHA de la tarea 12, dejar que `push` cree las tablas,
   correr `sitios:copiar`, cargar el dominio de Sabrina si está vacío, sumar `sitio.publicar` a todo

@@ -12,8 +12,9 @@ modules:
   - name: cms-client
     path: packages/cms-client
     description: >
-      Capa fina compartida: DTOs como esquemas Zod (esquemas.ts), tipos inferidos (tipos.ts),
-      fixtures de contenido (fixtures/sabrina.ts) y obtenerSitioSabrina() (cliente.ts).
+      Capa fina compartida: el contrato de sitios como esquemas Zod (contrato.ts, catalogo/),
+      tipos inferidos (tipos.ts), el contenido de referencia (fixtures/contenidoDeSabrina.ts) y
+      obtenerSitio() (cliente.ts).
       Consumida por todos los sitios. Cambios acá afectan todos los consumers.
     consumers:
       - sites/influencers/sabrina

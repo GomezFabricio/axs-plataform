@@ -109,11 +109,9 @@ export interface Config {
   };
   fallbackLocale: null;
   globals: {
-    'sitio-sabrina': SitioSabrina;
     parametros: Parametro;
   };
   globalsSelect: {
-    'sitio-sabrina': SitioSabrinaSelect<false> | SitioSabrinaSelect<true>;
     parametros: ParametrosSelect<false> | ParametrosSelect<true>;
   };
   locale: null;
@@ -245,18 +243,6 @@ export interface Clienta {
    * Dominio del sitio del cliente. Ej: sabrinabaez.com
    */
   dominio?: string | null;
-  /**
-   * Tokens de diseño adicionales en formato JSON (opcional).
-   */
-  theme?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
   estaActiva?: boolean | null;
   /**
    * Cuántas personas del cliente puede tener asignadas. Lo edita Axs.
@@ -654,6 +640,9 @@ export interface SabrinaPack {
    * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen: number | Medio;
+  /**
+   * Es opcional: aparece debajo de la cita cuando le ponés el texto y elegís a dónde lleva.
+   */
   boton?: {
     texto?: string | null;
     accion?: {
@@ -701,6 +690,10 @@ export interface SabrinaReels {
   titulo?: string | null;
   copete?: string | null;
   /**
+   * Se ve en los reels que tienen una acción, por ejemplo «Ver en Instagram». Sin texto, el enlace no se muestra.
+   */
+  textoDelEnlace?: string | null;
+  /**
    * Hasta 8 reels. El sitio los muestra de a uno, en este orden.
    */
   reels?:
@@ -740,6 +733,7 @@ export interface Video {
    * Cliente al que pertenece este video.
    */
   clienta?: (number | null) | Clienta;
+  miniatura?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -902,56 +896,33 @@ export interface Sitio {
    */
   molde: 'sabrina';
   nombre: string;
-  paleta: 'sabrinaRosa' | 'sabrinaAlternativa';
-  estiloDeAnimacion: 'suave' | 'sin-animacion';
-  bandera?: {
-    texto?: string | null;
-    accion?: {
-      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
-      /**
-       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
-       */
-      mensaje?: string | null;
-      /**
-       * Empieza con https://
-       */
-      url?: string | null;
-      /**
-       * La sección tiene que estar visible en el sitio.
-       */
-      destino?:
-        | (
-            | 'faq'
-            | 'testimonios'
-            | 'sobreMi'
-            | 'contacto'
-            | 'marcas'
-            | 'comoTrabajo'
-            | 'proposito'
-            | 'sabrinaHero'
-            | 'sabrinaPilares'
-            | 'sabrinaExperiencias'
-            | 'sabrinaPack'
-            | 'sabrinaReels'
-          )
-        | null;
-    };
+  secciones?:
+    | (
+        | Faq
+        | Testimonios
+        | SobreMi
+        | Contacto
+        | Marcas
+        | ComoTrabajo
+        | Proposito
+        | SabrinaHero
+        | SabrinaPilares
+        | SabrinaExperiencias
+        | SabrinaPack
+        | SabrinaReels
+      )[]
+    | null;
+  datosDeContacto: {
     /**
-     * Se ve hasta el final de ese día. Sin fecha, no vence.
+     * Número completo sin + ni espacios. Ej: 5493704000000
      */
-    venceEl?: string | null;
-  };
-  seo: {
-    titulo: string;
-    descripcion: string;
+    whatsapp: string;
+    ubicacion: string;
+    localidad: string;
     /**
-     * Si queda vacía, se usa la descripción.
+     * Dos letras. Ej: AR
      */
-    descripcionAlCompartir?: string | null;
-    /**
-     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-     */
-    imagen?: (number | null) | Medio;
+    codigoDePais: string;
   };
   cabecera: {
     boton: {
@@ -1056,18 +1027,6 @@ export interface Sitio {
       | null;
     nota: string;
   };
-  datosDeContacto: {
-    /**
-     * Número completo sin + ni espacios. Ej: 5493704000000
-     */
-    whatsapp: string;
-    ubicacion: string;
-    localidad: string;
-    /**
-     * Dos letras. Ej: AR
-     */
-    codigoDePais: string;
-  };
   botonFlotante: {
     accion: {
       tipo: 'whatsapp';
@@ -1077,25 +1036,57 @@ export interface Sitio {
       mensaje?: string | null;
     };
   };
-  /**
-   * En el orden en que se ven en el sitio. Arrastrá una sección para cambiarla de lugar.
-   */
-  secciones?:
-    | (
-        | Faq
-        | Testimonios
-        | SobreMi
-        | Contacto
-        | Marcas
-        | ComoTrabajo
-        | Proposito
-        | SabrinaHero
-        | SabrinaPilares
-        | SabrinaExperiencias
-        | SabrinaPack
-        | SabrinaReels
-      )[]
-    | null;
+  paleta: 'sabrinaRosa' | 'sabrinaAlternativa';
+  estiloDeAnimacion: 'suave' | 'sin-animacion';
+  bandera?: {
+    texto?: string | null;
+    accion?: {
+      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+          )
+        | null;
+    };
+    /**
+     * Se ve hasta el final de ese día. Sin fecha, no vence.
+     */
+    venceEl?: string | null;
+  };
+  seo: {
+    titulo: string;
+    descripcion: string;
+    /**
+     * Si queda vacía, se usa la descripción.
+     */
+    descripcionAlCompartir?: string | null;
+    /**
+     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen?: (number | null) | Medio;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1159,7 +1150,6 @@ export interface ClientasSelect<T extends boolean = true> {
   nombre?: T;
   slug?: T;
   dominio?: T;
-  theme?: T;
   estaActiva?: T;
   maximoDePersonas?: T;
   updatedAt?: T;
@@ -1254,6 +1244,7 @@ export interface MediosSelect<T extends boolean = true> {
 export interface VideosSelect<T extends boolean = true> {
   nombre?: T;
   clienta?: T;
+  miniatura?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1274,29 +1265,14 @@ export interface SitiosSelect<T extends boolean = true> {
   clienta?: T;
   molde?: T;
   nombre?: T;
-  paleta?: T;
-  estiloDeAnimacion?: T;
-  bandera?:
+  secciones?: T | {};
+  datosDeContacto?:
     | T
     | {
-        texto?: T;
-        accion?:
-          | T
-          | {
-              tipo?: T;
-              mensaje?: T;
-              url?: T;
-              destino?: T;
-            };
-        venceEl?: T;
-      };
-  seo?:
-    | T
-    | {
-        titulo?: T;
-        descripcion?: T;
-        descripcionAlCompartir?: T;
-        imagen?: T;
+        whatsapp?: T;
+        ubicacion?: T;
+        localidad?: T;
+        codigoDePais?: T;
       };
   cabecera?:
     | T
@@ -1330,14 +1306,6 @@ export interface SitiosSelect<T extends boolean = true> {
             };
         nota?: T;
       };
-  datosDeContacto?:
-    | T
-    | {
-        whatsapp?: T;
-        ubicacion?: T;
-        localidad?: T;
-        codigoDePais?: T;
-      };
   botonFlotante?:
     | T
     | {
@@ -1348,7 +1316,30 @@ export interface SitiosSelect<T extends boolean = true> {
               mensaje?: T;
             };
       };
-  secciones?: T | {};
+  paleta?: T;
+  estiloDeAnimacion?: T;
+  bandera?:
+    | T
+    | {
+        texto?: T;
+        accion?:
+          | T
+          | {
+              tipo?: T;
+              mensaje?: T;
+              url?: T;
+              destino?: T;
+            };
+        venceEl?: T;
+      };
+  seo?:
+    | T
+    | {
+        titulo?: T;
+        descripcion?: T;
+        descripcionAlCompartir?: T;
+        imagen?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1384,189 +1375,6 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sitio-sabrina".
- */
-export interface SitioSabrina {
-  id: number;
-  config: {
-    nombre: string;
-    /**
-     * Color en formato hex. Ej: #D98BA0
-     */
-    acento: string;
-    /**
-     * Variante clara del acento. Ej: #F3D9DD
-     */
-    acentoSuave: string;
-    /**
-     * Número completo sin + ni espacios. Ej: 5493704000000
-     */
-    whatsapp: string;
-    instagram?: string | null;
-    tiktok?: string | null;
-  };
-  hero: {
-    ctaPrimario: string;
-    ctaSecundario: string;
-    escenas: {
-      etiqueta: string;
-      /**
-       * Admite \n para saltos de línea
-       */
-      titulo: string;
-      copete: string;
-      /**
-       * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-       */
-      imagen: number | Medio;
-      id?: string | null;
-    }[];
-  };
-  sobreMi: {
-    copete: string;
-    titulo: string;
-    parrafos: {
-      texto: string;
-      id?: string | null;
-    }[];
-    /**
-     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-     */
-    imagen: number | Medio;
-  };
-  proposito: {
-    /**
-     * Nombre del icono Phosphor. Ej: flower-lotus
-     */
-    icono: string;
-    texto: string;
-  };
-  pilares: {
-    titulo: string;
-    copete: string;
-    pilares: {
-      icono: string;
-      titulo: string;
-      descripcion: string;
-      nota?: string | null;
-      variante: 'grande' | 'compacto' | 'banda';
-      id?: string | null;
-    }[];
-  };
-  reels?: {
-    titulo?: string | null;
-    copete?: string | null;
-    /**
-     * Hasta 8 reels. El sitio los muestra de a uno, en este orden.
-     */
-    reels?:
-      | {
-          titulo: string;
-          descripcion?: string | null;
-          /**
-           * Video nuevo o uno ya cargado en la biblioteca. Solo MP4, de hasta 10 MB.
-           */
-          video: number | Video;
-          /**
-           * Se ve antes de que arranque el video y cuando no se puede reproducir. Formatos: JPG, PNG, WebP o AVIF.
-           */
-          imagen: number | Medio;
-          /**
-           * Dirección del reel completo, por ejemplo en Instagram. Empieza con https://
-           */
-          enlace?: string | null;
-          id?: string | null;
-        }[]
-      | null;
-  };
-  pack: {
-    etiqueta: string;
-    titulo: string;
-    descripcion: string;
-    incluye: {
-      item: string;
-      id?: string | null;
-    }[];
-    cita: string;
-    /**
-     * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-     */
-    imagen: number | Medio;
-  };
-  comoTrabajo: {
-    copete: string;
-    titulo: string;
-    pasos: {
-      numero: string;
-      titulo: string;
-      descripcion: string;
-      id?: string | null;
-    }[];
-  };
-  experiencias: {
-    titulo: string;
-    copete: string;
-    experiencias: {
-      titulo: string;
-      descripcion: string;
-      /**
-       * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-       */
-      imagen: number | Medio;
-      id?: string | null;
-    }[];
-    tambienOrganizo: {
-      icono: string;
-      texto: string;
-      id?: string | null;
-    }[];
-  };
-  testimonios: {
-    titulo: string;
-    testimonios: {
-      cita: string;
-      nombre: string;
-      rol: string;
-      destacado?: boolean | null;
-      id?: string | null;
-    }[];
-  };
-  marcas: {
-    copete: string;
-    marcas: {
-      nombre: string;
-      id?: string | null;
-    }[];
-  };
-  faq: {
-    titulo: string;
-    items: {
-      pregunta: string;
-      respuesta: string;
-      id?: string | null;
-    }[];
-  };
-  contacto: {
-    titulo: string;
-    descripcion: string;
-  };
-  redes: {
-    nombre: string;
-    descripcion: string;
-    redes: {
-      icono: string;
-      etiqueta: string;
-      url: string;
-      id?: string | null;
-    }[];
-    ubicacion: string;
-    nota: string;
-  };
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "parametros".
  */
 export interface Parametro {
@@ -1574,200 +1382,6 @@ export interface Parametro {
   horasDeClaveProvisoria: number;
   updatedAt?: string | null;
   createdAt?: string | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "sitio-sabrina_select".
- */
-export interface SitioSabrinaSelect<T extends boolean = true> {
-  config?:
-    | T
-    | {
-        nombre?: T;
-        acento?: T;
-        acentoSuave?: T;
-        whatsapp?: T;
-        instagram?: T;
-        tiktok?: T;
-      };
-  hero?:
-    | T
-    | {
-        ctaPrimario?: T;
-        ctaSecundario?: T;
-        escenas?:
-          | T
-          | {
-              etiqueta?: T;
-              titulo?: T;
-              copete?: T;
-              imagen?: T;
-              id?: T;
-            };
-      };
-  sobreMi?:
-    | T
-    | {
-        copete?: T;
-        titulo?: T;
-        parrafos?:
-          | T
-          | {
-              texto?: T;
-              id?: T;
-            };
-        imagen?: T;
-      };
-  proposito?:
-    | T
-    | {
-        icono?: T;
-        texto?: T;
-      };
-  pilares?:
-    | T
-    | {
-        titulo?: T;
-        copete?: T;
-        pilares?:
-          | T
-          | {
-              icono?: T;
-              titulo?: T;
-              descripcion?: T;
-              nota?: T;
-              variante?: T;
-              id?: T;
-            };
-      };
-  reels?:
-    | T
-    | {
-        titulo?: T;
-        copete?: T;
-        reels?:
-          | T
-          | {
-              titulo?: T;
-              descripcion?: T;
-              video?: T;
-              imagen?: T;
-              enlace?: T;
-              id?: T;
-            };
-      };
-  pack?:
-    | T
-    | {
-        etiqueta?: T;
-        titulo?: T;
-        descripcion?: T;
-        incluye?:
-          | T
-          | {
-              item?: T;
-              id?: T;
-            };
-        cita?: T;
-        imagen?: T;
-      };
-  comoTrabajo?:
-    | T
-    | {
-        copete?: T;
-        titulo?: T;
-        pasos?:
-          | T
-          | {
-              numero?: T;
-              titulo?: T;
-              descripcion?: T;
-              id?: T;
-            };
-      };
-  experiencias?:
-    | T
-    | {
-        titulo?: T;
-        copete?: T;
-        experiencias?:
-          | T
-          | {
-              titulo?: T;
-              descripcion?: T;
-              imagen?: T;
-              id?: T;
-            };
-        tambienOrganizo?:
-          | T
-          | {
-              icono?: T;
-              texto?: T;
-              id?: T;
-            };
-      };
-  testimonios?:
-    | T
-    | {
-        titulo?: T;
-        testimonios?:
-          | T
-          | {
-              cita?: T;
-              nombre?: T;
-              rol?: T;
-              destacado?: T;
-              id?: T;
-            };
-      };
-  marcas?:
-    | T
-    | {
-        copete?: T;
-        marcas?:
-          | T
-          | {
-              nombre?: T;
-              id?: T;
-            };
-      };
-  faq?:
-    | T
-    | {
-        titulo?: T;
-        items?:
-          | T
-          | {
-              pregunta?: T;
-              respuesta?: T;
-              id?: T;
-            };
-      };
-  contacto?:
-    | T
-    | {
-        titulo?: T;
-        descripcion?: T;
-      };
-  redes?:
-    | T
-    | {
-        nombre?: T;
-        descripcion?: T;
-        redes?:
-          | T
-          | {
-              icono?: T;
-              etiqueta?: T;
-              url?: T;
-              id?: T;
-            };
-        ubicacion?: T;
-        nota?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

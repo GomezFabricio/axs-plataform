@@ -6,8 +6,10 @@ import { resolverPersona } from "../../permisos/persona";
 import type { Persona } from "../../permisos/tipos";
 import { mismoEspacio } from "../eleccionDelEspacio";
 import { espacioDeLaPeticion, espaciosDeLaPeticion } from "../espacio";
+import { atajoDeSubir, atajosDelSitio, type Atajo } from "../editorDelSitio";
 import { fraseDelCambio, iconoDelCambio } from "../frasesDelRegistro";
 import { nombreVisible } from "../personas";
+import { RUTA_DE_FOTOS_Y_VIDEOS } from "../rutas";
 import { primeraFotoDelSitio, rutaDelEditorDelSitio, sitioDeLaClienta } from "../sitio";
 import { rutaDelArchivo } from "./archivosDelEspacio";
 
@@ -95,6 +97,20 @@ export interface ResumenDeLaClienta {
   clienta: { id: number; nombre: string; activa: boolean; dominio: string | null };
   /** Null si la clienta no tiene sitio, o quien mira no puede verlo (`sitio.ver`). */
   sitio: SitioDelResumen | null;
+  /** «¿Qué querés hacer?»: los atajos que el permiso de quien mira permite, cada uno a su parte del editor. */
+  atajos: Atajo[];
+}
+
+/**
+ * Los atajos del resumen: los del sitio (cada uno a su parte del editor) si la persona puede editarlo (`sitio.editar`)
+ * y lo ve, y el de subir (que dice si son fotos, videos o los dos) si puede subir, como el buscador. Un atajo que lleva a algo
+ * que la persona no puede usar no se ofrece.
+ */
+function atajosDelResumen(req: PayloadRequest, persona: Persona, sitio: SitioDelResumen | null): Atajo[] {
+  const biblioteca = formatAdminURL({ adminRoute: req.payload.config.routes.admin, path: RUTA_DE_FOTOS_Y_VIDEOS });
+  const queSube = { fotos: puede(persona, "fotos.subir"), videos: puede(persona, "videos.subir") };
+  if (sitio !== null && puede(persona, "sitio.editar")) return atajosDelSitio(sitio.ruta, biblioteca, queSube);
+  return queSube.fotos || queSube.videos ? [atajoDeSubir(biblioteca, queSube)] : [];
 }
 
 /** La foto que usa el sitio, si quien mira puede ver las fotos (`fotos.ver`) y esa foto es de las que ve. */
@@ -147,8 +163,10 @@ export async function resumenDeLaClienta(req: PayloadRequest): Promise<ResumenDe
 
   const opcion = (await espaciosDeLaPeticion(req)).find((candidata) => mismoEspacio(candidata.espacio, espacio));
   if (!opcion) return null;
+  const sitio = await sitioDelResumen(req, persona, espacio.clienta);
   return {
     clienta: { id: espacio.clienta, nombre: opcion.nombre, activa: opcion.activa, dominio: opcion.dominio },
-    sitio: await sitioDelResumen(req, persona, espacio.clienta),
+    sitio,
+    atajos: atajosDelResumen(req, persona, sitio),
   };
 }

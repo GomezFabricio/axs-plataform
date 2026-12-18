@@ -6,7 +6,6 @@ import { BLOQUES } from "@/secciones/bloques";
 import { calcularEfecto, pideBajarElSitio } from "@/secciones/publicacion";
 import {
   incumplimientosDePublicacion,
-  incumplimientosDelSitioViejo,
   LISTAS_CON_MINIMO,
   LISTAS_SIN_MINIMO,
 } from "@/secciones/reglas/publicacion";
@@ -15,7 +14,7 @@ import { documentoDeSabrina, indiceDe, type DocumentoDeSabrina } from "../../sop
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (2, 3, 4, 5, 6 y 10 de la sección 6 del
- * diseño, la validez de las acciones `seccion` y el botón del pack todavía no disponible) y el cálculo
+ * diseño y la validez de las acciones `seccion`) y el cálculo
  * del efecto de una operación sobre lo publicado. Son funciones puras: los hooks y Payload se prueban en
  * `reglas-de-publicacion.test.ts` y `efecto-de-publicar.test.ts`.
  */
@@ -489,9 +488,7 @@ describe("incumplimientosDePublicacion", () => {
     });
   });
 
-  describe("el botón del pack todavía no está disponible", () => {
-    const MENSAJE = "El botón del pack todavía no está disponible.";
-
+  describe("el botón del pack (DP7, quitada en la tarea 18)", () => {
     function conBoton(boton: unknown): DocumentoDeSabrina {
       const datos = documentoDeSabrina();
       const lugar = indiceDe(datos, "sabrinaPack");
@@ -499,32 +496,13 @@ describe("incumplimientosDePublicacion", () => {
       return datos;
     }
 
-    it("un pack con el texto del botón", () => {
-      const datos = conBoton({ texto: "Quiero el pack" });
-
-      expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${indiceDe(datos, "sabrinaPack")}.boton`, mensaje: MENSAJE }]);
-    });
-
-    it("un pack con la acción del botón y sin texto", () => {
-      const datos = conBoton({ accion: { tipo: "whatsapp" } });
-
-      expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.mensaje)).toEqual([MENSAJE]);
-    });
-
     it.each([
+      ["con botón, con su texto y su acción", { texto: "Quiero el pack", accion: { tipo: "whatsapp", mensaje: null } }],
+      ["con botón, con solo el texto", { texto: "Quiero el pack" }],
+      ["con botón, con solo la acción", { accion: { tipo: "whatsapp" } }],
       ["sin botón", undefined],
-      ["con el botón en null", null],
-      ["con el grupo vacío", {}],
-      ["con los campos vacíos como los devuelve Payload", { texto: "", accion: { tipo: null, mensaje: null, url: null, destino: null } }],
-    ])("un pack %s pasa", (_nombre, boton) => {
+    ])("un pack %s se publica", (_nombre, boton) => {
       expect(incumplimientos(conBoton(boton))).toEqual([]);
-    });
-
-    it("un pack oculto con botón no se juzga: no se publica", () => {
-      const datos = conBoton({ texto: "Quiero el pack" });
-      ocultar(datos, "sabrinaPack");
-
-      expect(incumplimientos(datos)).toEqual([]);
     });
   });
 
@@ -549,79 +527,10 @@ function listasDe(campos: Field[], prefijo: string): string[] {
     if (campo.type === "array") return [`${prefijo}.${campo.name}`];
     if (campo.type === "group") return listasDe(campo.fields, "name" in campo && campo.name ? `${prefijo}.${campo.name}` : prefijo);
     if (campo.type === "row" || campo.type === "collapsible") return listasDe(campo.fields, prefijo);
+    // Las pestañas del editor (DP28): una sin nombre no suma un nivel.
+    if (campo.type === "tabs") {
+      return campo.tabs.flatMap((pestana) => listasDe(pestana.fields, "name" in pestana && pestana.name ? `${prefijo}.${pestana.name}` : prefijo));
+    }
     return [];
   });
 }
-
-/**
- * Regla transitoria: mientras `/api/sitios/sabrina` sirve el contrato de hoy, el sitio de Sabrina solo se publica
- * con todas las secciones del molde, visibles y en su orden. **Se quita en la tarea 13**, cuando el sitio pasa al
- * contrato nuevo (busquen `incumplimientosDelSitioViejo`).
- */
-describe("incumplimientosDelSitioViejo (regla transitoria, se quita en la tarea 13)", () => {
-  const molde = MOLDES.sabrina;
-  const MOTIVO = "ocultar, quitar o reordenar secciones llega con el sitio nuevo.";
-
-  function incumplimientos(datos: Record<string, unknown>) {
-    return incumplimientosDelSitioViejo(datos, molde);
-  }
-
-  it("el contenido de referencia de Sabrina, con todo visible y en orden, no tiene incumplimientos", () => {
-    expect(incumplimientos(documentoDeSabrina())).toEqual([]);
-  });
-
-  it("una sección oculta se nombra en su casilla de visible", () => {
-    const datos = documentoDeSabrina();
-    const lugar = indiceDe(datos, "sobreMi");
-    datos.secciones[lugar] = { ...datos.secciones[lugar], visible: false };
-
-    expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar}.visible`, mensaje: `«Sobre mí» no se puede ocultar todavía: ${MOTIVO}` }]);
-  });
-
-  it("una sección quitada se nombra en la lista", () => {
-    const datos = documentoDeSabrina();
-    datos.secciones.splice(indiceDe(datos, "marcas"), 1);
-
-    expect(incumplimientos(datos)).toEqual([{ ruta: "secciones", mensaje: `«Marcas» no se puede quitar todavía: ${MOTIVO}` }]);
-  });
-
-  it("una sección fuera de su lugar se nombra en su fila", () => {
-    const datos = documentoDeSabrina();
-    const lugar = indiceDe(datos, "sobreMi");
-    [datos.secciones[lugar], datos.secciones[lugar + 1]] = [datos.secciones[lugar + 1]!, datos.secciones[lugar]!];
-
-    expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar + 1}`, mensaje: `«Sobre mí» no puede cambiar de lugar todavía: ${MOTIVO}` }]);
-  });
-
-  it("los reels ocultos y sin reels pasan: es lo que produce la copia y la página de hoy los dibuja como nada", () => {
-    const datos = documentoDeSabrina();
-    const lugar = indiceDe(datos, "sabrinaReels");
-    datos.secciones[lugar] = { ...datos.secciones[lugar], visible: false, reels: [] };
-
-    expect(incumplimientos(datos)).toEqual([]);
-  });
-
-  it("los reels ocultos pero con reels no pasan: ocultarlos los sacaría de la página", () => {
-    const datos = documentoDeSabrina();
-    const lugar = indiceDe(datos, "sabrinaReels");
-    datos.secciones[lugar] = { ...datos.secciones[lugar], visible: false };
-
-    expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar}.visible`, mensaje: `«Reels» no se puede ocultar todavía: ${MOTIVO}` }]);
-  });
-
-  it("los reels quitados no pasan, aunque no tuvieran reels", () => {
-    const datos = documentoDeSabrina();
-    datos.secciones.splice(indiceDe(datos, "sabrinaReels"), 1);
-
-    expect(incumplimientos(datos)).toEqual([{ ruta: "secciones", mensaje: `«Reels» no se puede quitar todavía: ${MOTIVO}` }]);
-  });
-
-  it("dice todo lo que no pasa, no solo lo primero", () => {
-    const datos = documentoDeSabrina();
-    const lugar = indiceDe(datos, "faq");
-    datos.secciones[lugar] = { ...datos.secciones[lugar], visible: false };
-    datos.secciones.splice(indiceDe(datos, "marcas"), 1);
-
-    expect(incumplimientos(datos).map(({ mensaje }) => mensaje)).toHaveLength(2);
-  });
-});

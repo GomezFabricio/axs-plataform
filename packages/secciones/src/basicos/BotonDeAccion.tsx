@@ -1,0 +1,68 @@
+import type { CSSProperties } from "react";
+import type { Ajustes, Boton } from "@axs/cms-client";
+import { atributosDeAccion, iconoDeAccion } from "../enlaces";
+import { Icono } from "./Icono";
+
+/*
+ * El foco del teclado, que los estilos en línea no pueden marcar. Va acá porque el paquete no importa CSS: React 19
+ * sube este `<style>` al `<head>` una sola vez por página (`href` + `precedence`).
+ */
+const ESTILO_DEL_FOCO = `.axs-boton-de-accion:focus-visible {
+  outline: 2px solid var(--acento-texto);
+  outline-offset: 3px;
+}`;
+
+const BASE: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 10,
+  padding: "15px 26px",
+  borderRadius: "var(--radio-pill, 999px)",
+  fontFamily: "var(--fuente-texto)",
+  fontWeight: 600,
+  fontSize: 15,
+  lineHeight: 1.3,
+  textDecoration: "none",
+};
+
+/**
+ * Cómo se ve cada variante. Las dos tienen la forma de los botones de la portada (píldora, 15 px, seminegrita).
+ * - `principal`: lleno, con el ícono de lo que hace (el de WhatsApp o una flecha). El fondo es el rosa del texto chico
+ *   (`--acento-texto`, el mismo matiz del acento, apenas más oscuro), no `--acento`: el texto blanco pasa AA en cada
+ *   paleta (5,6:1 en la rosa, 7,4:1 en la frambuesa), y sobre el acento de la rosa daría 2,6:1 (D94).
+ * - `secundario`: un borde fino sobre un velo de la superficie, sin ícono, como el secundario de la portada.
+ */
+const VARIANTES: Record<"principal" | "secundario", CSSProperties> = {
+  principal: {
+    background: "var(--acento-texto)",
+    color: "var(--texto-sobre-acento)",
+    boxShadow: "var(--sombra-acento)",
+  },
+  secundario: {
+    background: "var(--boton-secundario-fondo)",
+    color: "var(--texto-secundario)",
+    border: "1px solid var(--boton-secundario-borde)",
+    padding: "15px 22px",
+  },
+};
+
+/**
+ * Un botón con una acción del contrato (diseño, sección 8): lleva a donde dice `enlaceDeAccion` (WhatsApp y los enlaces
+ * en otra pestaña, una sección de la página en la misma). El texto es el del CMS.
+ */
+export function BotonDeAccion({ boton, ajustes, variante }: { boton: Boton; ajustes: Ajustes; variante: "principal" | "secundario" }) {
+  return (
+    <a
+      {...atributosDeAccion(boton.accion, ajustes)}
+      data-boton-de-accion=""
+      className="axs-boton-de-accion"
+      style={{ ...BASE, ...VARIANTES[variante] }}
+    >
+      <style href="axs-boton-de-accion" precedence="default">
+        {ESTILO_DEL_FOCO}
+      </style>
+      {variante === "principal" ? <Icono nombre={iconoDeAccion(boton.accion)} size={19} color="var(--texto-sobre-acento)" /> : null}
+      {boton.texto}
+    </a>
+  );
+}

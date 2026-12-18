@@ -1,7 +1,7 @@
 # ADR-002 — Colecciones/globals tipados de Payload en lugar del modelo generico `tipos_seccion` + `secciones` JSON
 
 **Fecha:** 2026-06-22
-**Estado:** aceptado
+**Estado:** reemplazado por el ADR-005 (2026-12-17). La parte que sigue en pie es la decisión de no usar el modelo genérico de `docs/esquema.sql`.
 **Cambio origen:** `2026-06-feat-cms-headless-sabrina`
 
 ## Contexto
@@ -34,3 +34,16 @@ El contenido de Sabrina paso de 13 a 14 bloques: se sumo `reels`, con el mismo m
 tipados, y una segunda coleccion de archivos, `videos`. La decision original no cambia. El ADR
 que la reemplaza llega con la biblioteca de secciones (proyecto 3). Detalle en
 `docs/auditoria/cambios/2026-12-feat-sabrina-pasarela-reels/` (decision D10).
+
+## Actualización 2026-12-17
+
+El ADR-005 reemplaza esta decisión. El global `sitio-sabrina` ya no existe: el contenido de cada sitio es
+un documento de la colección `sitios`, con una lista ordenada de secciones guardadas como bloques tipados, un
+catálogo y unos moldes en código, borrador, versiones y publicación. Esto era lo que este ADR anticipaba
+("con múltiples clientas con estructuras distintas, se migrará a colecciones por tenant"), con una diferencia:
+no es una colección por clienta, es una sola colección con un documento por cliente.
+
+Lo que este ADR decidió y sigue valiendo: el modelo genérico `tipos_seccion` + `secciones` (`jsonb`) se
+descarta por las mismas razones (formularios estructurados de Payload y tipos estáticos). El ADR-005
+conserva campos tipados y los bloques se guardan en tablas, no como JSON.
+

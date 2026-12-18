@@ -237,7 +237,8 @@ describe("medios por HTTP", () => {
 
     it("no borra ninguna de las fotos que usa el sitio", async () => {
       // Las fotos en uso salen del contenido sembrado, recorrido entero: no de una lista fija.
-      const sitio = await payload.findGlobal({ slug: "sitio-sabrina", depth: 1, overrideAccess: true });
+      const { docs } = await payload.find({ collection: "sitios", where: { "clienta.slug": { equals: "sabrina" } }, limit: 1, depth: 1, overrideAccess: true });
+      const sitio = docs[0];
       const referencias = mediosReferenciados(sitio);
       const enUso = new Map(referencias.map(({ medio }) => [medio.id, medio]));
 
