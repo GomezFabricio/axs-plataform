@@ -1,18 +1,21 @@
 # Molde de marca personal
 
 **Tipo:** feat
-**Estado:** diseño y plan escritos, sin implementar (2026-12-17)
+**Estado:** diseño y plan escritos (2026-12-17) y puestos al día con el cierre del proyecto 3
+(2026-12-18), sin implementar
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma la aplicación de sitios genéricos, un molde nuevo, seis secciones de
-catálogo, un parámetro y dos reglas de publicación)
-**Rama:** todavía no creada. Sale de `develop` cuando cierre la biblioteca de secciones (proyecto 3),
-porque se apoya en todo lo que ese proyecto construye.
-**Áreas afectadas:** `packages/cms-client/src/catalogo/` (molde `marcaPersonal`, claves y contrato de
-las secciones nuevas), `packages/secciones/` (secciones nuevas, silueta, paletas, cabecera y pie
-genéricos), `apps/cms/src/secciones/` (bloques y reglas), `apps/cms/src/globals/Parametros.ts`,
-`apps/cms/src/collections/Clientas.ts`, `apps/cms/src/seed/`, `apps/cms/src/migrations/`,
-`apps/cms/tests/`, `sites/genericos/` (nueva), `sites/influencers/sabrina/` (solo el molde y capturas),
-`docs/arquitectura/overview.md`, `docs/anti-ia-principios.md`
+catálogo, los tokens del catálogo, un parámetro y dos reglas de publicación)
+**Rama:** `feat/molde-marca-personal`, que sale de `feat/biblioteca-de-secciones` en `e0a53ed` (el
+cierre del proyecto 3), porque se apoya en todo lo que ese proyecto construye y el proyecto 3 todavía
+no está en `develop`. Cuando se fusione, esta rama se rebasa sobre `develop` (D29).
+**Áreas afectadas:** `packages/cms-client/src/` (molde `marcaPersonal`, claves, plantilla y contrato
+de las secciones nuevas), `packages/secciones/` (tokens del catálogo, secciones nuevas, silueta,
+paletas, cabecera y pie genéricos), `apps/cms/src/secciones/` (bloques, reglas, contrato y vista
+previa), `apps/cms/src/globals/Parametros.ts`, `apps/cms/src/collections/Clientas.ts` y `Sitios.ts`,
+`apps/cms/src/panel/textos.ts`, `apps/cms/src/seed/`, `apps/cms/src/migrations/`, `apps/cms/tests/`,
+`sites/genericos/` (nueva), `sites/influencers/sabrina/` (el molde, dos funciones que pasan al paquete y
+capturas), `docs/arquitectura/overview.md`, `docs/anti-ia-principios.md`, `CLAUDE.md`
 
 **Autoridad:** Fabricio delegó las decisiones de producto de este proyecto el 2026-12-17 ("Tienes
 libertad de desicion, luego corregimos si es necesario, avanza tambien con la 4 y 4b."). Cada
@@ -42,8 +45,10 @@ lugares."
   ejemplo ya escritos, el nombre del cliente y su marca. Es lo que el alta (proyecto 6) va a mostrar
   en la vista previa.
 - **La aplicación de sitios genéricos** (`sites/genericos/`): una sola aplicación que resuelve el
-  sitio por el subdominio y lo dibuja con la biblioteca. El proyecto 3 dejó esta pieza para acá (D21
-  de su expediente).
+  sitio por el subdominio y lo dibuja con la biblioteca, con la vista previa en una pestaña y al
+  costado del editor. El proyecto 3 dejó esta pieza para acá (D21 de su expediente).
+- **Los tokens del catálogo:** una paleta de un molde genérico escribe solo los colores que usan las
+  secciones de catálogo, no los de las exclusivas de Sabrina. Lo pidió el cierre del proyecto 3.
 - **Sabrina suma secciones del catálogo de su rubro,** como permite el plan a medida (modelo de
   negocio, sección 2.2), sin cambiar lo que hoy ve su público.
 
@@ -59,45 +64,52 @@ lugares."
 
 ## Alcance
 
-**Entra:** las claves, el contrato y los bloques de las seis secciones nuevas; sus componentes con
-dos variantes cada una; las cuatro paletas y la tipografía del molde; la silueta y su uso en toda
-sección de catálogo con foto; el parámetro de lugares y la regla que lo hace cumplir; los lugares
-adicionales de cada cliente (el dato, no la compra); el contenido de ejemplo y la regla que impide
-publicarlo; la aplicación genérica con su vista previa; el sitio de muestra para capturas; las
-secciones de catálogo que suma el molde de Sabrina; tests de todo lo anterior.
+**Entra:** lo que el proyecto 3 dejó para antes de los moldes (tokens del catálogo, `armarMolde` más
+estricto, guardias más finas); las claves, el contrato y los bloques de las seis secciones nuevas;
+sus componentes con dos variantes cada una; las cuatro paletas y la tipografía del molde; la silueta y
+su uso en toda sección de catálogo con foto; el parámetro de lugares y la regla que lo hace cumplir;
+los lugares adicionales de cada cliente (el dato, no la compra); el contenido de ejemplo y la regla que
+impide publicarlo; la aplicación genérica con su vista previa en una pestaña y al costado del editor;
+el sitio de muestra para capturas; las secciones de catálogo que suma el molde de Sabrina; tests de
+todo lo anterior.
 
 **No entra:** el formulario de alta, el pago y los correos (proyecto 6); comprar un lugar adicional
 (proyecto 5); los subdominios reales, el DNS y los dominios propios (proyecto 8); la página de
-"sitio no disponible" (proyecto 5); el editor del sitio en pestañas y el contador de lugares en el
-panel (parte 2 del panel por espacios); el estilo `expresiva`; los precios promocionales (llegan con
+"sitio no disponible" (proyecto 5); el contador de lugares en el editor del sitio (el editor en
+pestañas ya lo hizo el proyecto 3; el contador va en un cambio del panel aparte, D42); el cupo de
+pedidos del CMS por ruta (proyecto 5); el estilo `expresiva`; los precios promocionales (llegan con
 el molde de perfumerías y valen también para las propuestas); los módulos de tarifas y media kit
 (modelo de negocio, sección 8); textos redactados con IA.
 
 ## Dependencias del proyecto 3
 
-Este proyecto no rediseña la biblioteca: la usa por nombre y la extiende en cinco puntos chicos, que
-`diseño.md` (sección 17) detalla y el plan prueba. Resumen:
+Este proyecto no rediseña la biblioteca: la usa por nombre y la extiende en puntos chicos, que
+`diseño.md` (sección 17) detalla y el plan prueba. Los nombres se comprobaron contra el código de
+`e0a53ed` el 2026-12-18 (`tareas.md`, «Lo que dejó el proyecto 3»). Resumen:
 
-1. **Usa sin cambios:** la colección `sitios`, los bloques, las reglas de cada guardado y de
-   publicación, el endpoint `GET /api/sitios/<slug>/contenido`, `obtenerSitio`, el renderizador y
-   los registros, las paletas como variables, los estilos de animación, la acción de una sección,
-   la bandera, el token y la ruta de vista previa, la guardia de archivos y la comparación de
-   capturas.
-2. **Extiende:** el `Molde` suma `plan` (`"generico"` o `"aMedida"`); el contrato suma
-   `ajustes.molde` y `cabecera.logo`; las fotos de las secciones de catálogo pasan a admitir nulo en
-   el contrato (la silueta), con una regla de publicación que exige la foto; la regla de listas no
-   vacías pasa a tener un mínimo por lista; la regla de un destacado por lista suma dos listas.
-3. **Agrega claves:** tipos, variantes, familias, paletas e íconos nuevos en el catálogo. Cada valor
+1. **Usa sin cambios:** la colección `sitios` con su editor en pestañas, los bloques, las reglas de
+   cada guardado, el endpoint `GET /api/sitios/<slug>/contenido`, `obtenerSitio`, el renderizador y
+   los registros, las paletas como variables, los estilos de animación, la acción de una sección, la
+   bandera, el token de vista previa con `abrir-vista-previa` y la vista al costado, la guardia de
+   archivos, las guardias de los tests y la comparación de capturas.
+2. **Primero, lo que el proyecto 3 dejó para antes** (su cierre y su revisión final): separar los
+   tokens del catálogo de los de Sabrina, endurecer `armarMolde` y ampliar las guardias (tarea 0).
+3. **Extiende:** el `Molde` suma `plan` (`"generico"` o `"aMedida"`); el contrato suma
+   `ajustes.molde`, `cabecera.logo` y `textosDePrecios`; las fotos de las secciones de catálogo pasan
+   a admitir nulo en la vista previa (la silueta), con una regla de publicación que exige la foto; la
+   regla de listas no vacías pasa a tener un mínimo por lista; la regla de un destacado por lista suma
+   dos listas; las reglas de publicación reciben un contexto (lugares y plantilla).
+4. **Agrega claves:** tipos, variantes, familias, paletas e íconos nuevos en el catálogo. Cada valor
    nuevo de un tipo enumerado de la base va en una migración propia antes de usarse.
 
-Si al empezar el proyecto 3 cerró con otros nombres, se usan los nuevos y se anota en
-`decisiones.md`; si una pieza falta, la tarea se detiene y lo informa.
+Si al ejecutar una tarea un nombre ya no coincide, se usa el nuevo y se anota en `decisiones.md`; si
+una pieza falta, la tarea se detiene y lo informa.
 
 ## Documentos
 
 - `diseño.md`: el diseño.
 - `decisiones.md`: quién decidió qué y por qué.
-- `tareas.md`: el plan de implementación (16 tareas).
+- `tareas.md`: el plan de implementación (18 tareas: 0 a 16 y la 9b).
 
 ## Parámetros
 
@@ -116,5 +128,10 @@ Si al empezar el proyecto 3 cerró con otros nombres, se usan los nuevos y se an
 - **Aislamiento:** la aplicación genérica sirve muchos sitios desde un solo proceso. Un error al
   resolver el host mostraría el sitio de otro cliente o un borrador. Se cubre con tests de
   resolución y con la vista previa atada al sitio del token.
-- **Sabrina:** sumar secciones a su molde no puede cambiar un píxel de lo publicado. Se cubre con la
-  comparación de capturas del proyecto 3.
+- **Sabrina:** sumar secciones a su molde, separar los tokens del catálogo o mudar dos funciones al
+  paquete no puede cambiar un píxel de lo publicado. Se cubre con la comparación de capturas del
+  proyecto 3 (`compararCapturas.mjs --veredicto`).
+- **Otro origen:** la vista al costado del editor de un sitio genérico solo la enmarca el panel. Se
+  cubre con los tests de `frame-ancestors` y de los mensajes, como en Sabrina.
+- **El cupo de pedidos del CMS** (60 por minuto por IP) lo comparte toda la aplicación genérica. Con
+  los sitios de muestra no se nota; queda para el proyecto 5.
