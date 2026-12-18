@@ -85,7 +85,25 @@ describe("la migración que quita el global de Sabrina (paso 4)", () => {
     expect(await esquemaDelGlobalAnterior()).toEqual({ tablas: 0, tipoEnumerado: false, columnaTheme: false });
   });
 
+  it("se niega también si todavía no existe el cliente sabrina", async () => {
+    // Va antes de que cualquier test cree el cliente (`clienteSabrina` lo crea una vez por archivo).
+    expect(sabrina).toBeUndefined();
+    await cargarGlobalConElEsquemaAnterior({ nombre: "Sabrina Báez" });
+
+    const error = await aplicarLaMigracion().then(
+      () => undefined,
+      (causa: unknown) => causa,
+    );
+
+    expect(mensajesDe(error)).toContain(MENSAJE_SIN_COPIA);
+    expect((await esquemaDelGlobalAnterior()).tablas).toBe(13);
+  });
+
   it("la migración que quita el global se niega si Sabrina no tiene sitio", async () => {
+    // El cliente `sabrina` existe y no tiene ningún sitio.
+    await quitarElSitioDeSabrina();
+    const { totalDocs } = await payload.count({ collection: "sitios", where: { clienta: { equals: (await clienteSabrina()).id } }, overrideAccess: true });
+    expect(totalDocs).toBe(0);
     await cargarGlobalConElEsquemaAnterior({ nombre: "Sabrina Báez" });
 
     const error = await aplicarLaMigracion().then(

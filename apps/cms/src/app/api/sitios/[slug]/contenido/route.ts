@@ -13,9 +13,9 @@ import { leerContenidoDeVistaPrevia } from "@/secciones/vistaPrevia/leerBorrador
  *
  * El contenido publicado de un sitio, en la forma de `ContenidoDeSitioSchema` (`@axs/cms-client`): lo
  * que lee el sitio de cada cliente. Sirve solo lo publicado: un borrador más nuevo no se ve acá, y un
- * sitio que nunca se publicó responde 404. Es una ruta fija en `sitios/[slug]/contenido`: no choca con
- * `/api/sitios/sabrina` (otra profundidad) ni con la API de Payload (`(payload)/api/[...slug]`), a la
- * que le gana por tener un segmento propio.
+ * sitio que nunca se publicó responde 404. Es una ruta fija en `sitios/[slug]/contenido`: le gana a la API
+ * de Payload (`(payload)/api/[...slug]`) por tener un segmento propio. `/api/sitios/<slug>` sin el segmento sí es
+ * la API de Payload (la ruta del contrato viejo, `/api/sitios/sabrina`, se quitó en la tarea 19).
  *
  * Con la cabecera `X-Vista-Previa` (un token firmado por el CMS, `secciones/vistaPrevia/token.ts`) sirve en cambio
  * el último borrador, sin las secciones ocultas, con los avisos de lo que impediría publicarlo. Cualquier falla del

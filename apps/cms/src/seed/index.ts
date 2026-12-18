@@ -6,7 +6,9 @@ import { seedSabrina } from "./sabrina.js";
  * Runner del seed. Ejecutar con:
  *   pnpm --filter @axs/cms cms:seed
  *
- * Idempotente: re-correrlo no duplica datos.
+ * Idempotente: re-correrlo no duplica clientes, archivos ni sitios. Reinicia el sitio de Sabrina: lo vuelve a
+ * publicar con el contenido de referencia, aunque tenga cambios en el panel o un borrador más nuevo (ver
+ * `seed/sabrina.ts`).
  * Requiere DATABASE_URI y PAYLOAD_SECRET en el entorno (leer de .env antes de invocar).
  */
 async function main(): Promise<void> {

@@ -271,18 +271,37 @@ contenido. Un sitio de Sabrina anterior a la tarea 13 (`33552a6`) no puede armar
 
 ### Orden de despliegue (staging o producción)
 
-Condición previa: el código de la fase 1 (o posterior) ya está desplegado y su paso 3 (`sitios:copiar`) dijo «Copiado» o
-«ya tiene su sitio». Si no, primero se hacen los pasos 1 a 4 del orden de la fase 1 con el código anterior a esta tarea.
+Condición previa, en los dos caminos: **el código anterior a esta tarea (`60ece82`) ya está desplegado y migrado** (su
+`payload migrate` corrió y aplicó `20261217_084743_textos_de_reels` y `20261217_222736_miniatura_de_videos`, que son
+posteriores al cierre de la fase 1), y su `sitios:copiar` dijo «Copiado» o «ya tiene su sitio». Si producción está en la
+fase 1 o antes, primero se despliega `60ece82` con los pasos 1 a 4 del orden de la fase 1. Sin esto, el paso 3 de abajo
+aplicaría esas dos migraciones en la misma tanda que la de esta tarea, y volver atrás con `migrate:down` se las llevaría
+también (ver «Volver atrás»). Se comprueba con `payload migrate:status` (con `NODE_ENV=production` y la base en la línea):
+la única pendiente tiene que ser `20261217_230302_quitar_sitio_sabrina`.
+
+**La negativa de la migración mira si Sabrina tiene un sitio, no qué tiene adentro.** Antes del paso 3 hay que confirmar que
+el sitio de Sabrina en `sitios` tiene su contenido real (el que dejó `sitios:copiar`, más lo que se editó después), no uno
+creado a mano en el panel o por una carga de prueba: se mira `/api/sitios/sabrina/contenido` contra el sitio público. Y **no
+se corre `cms:seed` con este código antes de migrar**: crearía el sitio de Sabrina con el contenido de referencia, la negativa
+dejaría pasar la migración y el contenido real del global se perdería (solo quedaría en el respaldo).
 
 1. Respaldo de la base.
 2. El sitio de Sabrina de la tarea 13 o posterior (lee `/api/sitios/<slug>/contenido`) ya sirviendo, antes o junto con este
    CMS.
 3. `payload migrate` con `NODE_ENV=production` y este código. Si responde con el mensaje de arriba, la migración no se aplicó
-   (las anteriores, que solo suman, sí) y el código anterior sigue sirviendo: se corre `sitios:copiar` con el código anterior
-   (la línea de su `copiar.ts`, con la base y `PAYLOAD_SECRET` en la línea), se mira que diga «Copiado» o «ya tiene su sitio»,
-   y se vuelve a correr `payload migrate` con este código. Así esta migración queda sola en su tanda de `payload_migrations`
-   (importa para volver atrás).
-4. Recién ahora, levantar el código nuevo.
+   y el código anterior sigue sirviendo sin cambios: se corre `sitios:copiar` con `60ece82` (la línea de su `copiar.ts`, con
+   la base y `PAYLOAD_SECRET` en la línea), se mira que diga «Copiado» o «ya tiene su sitio», y se vuelve a correr
+   `payload migrate` con este código. Con la condición previa cumplida, esta migración queda sola en su tanda de
+   `payload_migrations` (importa para volver atrás).
+4. Levantar el código nuevo enseguida.
+
+**La ventana entre el paso 3 y el 4.** Apenas se aplica la migración, el CMS anterior que siga corriendo falla en toda lectura
+de clientes (`column "theme" does not exist`), `/api/sitios/<slug>/contenido` incluido, así que el sitio público no puede
+regenerar sus páginas hasta que arranque el CMS nuevo. Para achicarla: frenar el CMS anterior, correr el paso 3 y arrancar
+el nuevo, uno detrás del otro (la migración tarda menos de un segundo en las bases de prueba); o correr `payload migrate`
+como primer paso del arranque del CMS nuevo, así el anterior se reemplaza en el mismo momento. Si la migración se niega, se
+vuelve a arrancar el CMS anterior tal como estaba: la base no cambió. No se probó qué muestra el sitio público durante la
+ventana (su caché de 60 segundos puede seguir sirviendo la página de antes).
 
 **Volver atrás.** El código anterior a esta tarea no arranca sobre la base migrada: toda lectura de clientes falla con
 `column "theme" does not exist` (probado). Antes de levantarlo, con este código:
@@ -294,8 +313,8 @@ Condición previa: el código de la fase 1 (o posterior) ya está desplegado y s
    usa `migrate:down`: se restaura el respaldo del paso 1.
 2. `payload migrate:down`: rearma las tablas del global, su tipo enumerado y la columna `theme`, **vacías**. El contenido del
    global y lo que guardara `theme` no vuelven (están en el respaldo); el código anterior a esta tarea no los necesita: lo que
-   sirve sale de `sitios`, que la migración no toca. Se probó con el código de `27b29aa` (lo que le sigue antes de esta
-   tarea solo toca las miniaturas de los videos) sobre una base migrada en dos tandas y revertida: `migrate:down` revirtió
+   sirve sale de `sitios`, que la migración no toca. Se probó con el código de `27b29aa` (lo que le sigue hasta `60ece82`
+   solo toca las miniaturas de los videos) sobre una base migrada en dos tandas y revertida: `migrate:down` revirtió
    solo esta migración, la ruta vieja respondió 200 con el contenido del sitio y el global, vacío, 403 sin sesión.
 3. Levantar el código anterior. Volver más atrás (a un código que servía desde el global, antes de la fase 1) pide restaurar
    el respaldo.
