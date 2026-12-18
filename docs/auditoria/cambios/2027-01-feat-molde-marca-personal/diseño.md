@@ -288,7 +288,8 @@ cliente, su marca y una paleta (modelo, 6.2, Propuesta). [Decidido]. Sin textos 
 - **Los ajustes también se revisan,** porque se ven siempre: el título y la descripción para
   buscadores, la descripción del pie y los datos de contacto de la plantilla son `aReemplazar`; el
   mensaje nombra la parte del editor (`«Buscadores» todavía tiene el texto de ejemplo en «Título».`).
-  El número de WhatsApp de ejemplo es uno que no existe y tampoco se publica. [Decidido por Axs el
+  El número de WhatsApp de ejemplo es uno que no existe y tampoco se publica. Los enlaces del pie
+  nacen vacíos: una red inventada se publicaría como del cliente. [Decidido por Axs el
   2026-12-18, a confirmar por Fabricio] Razón: un sitio con la descripción de ejemplo en Google o el
   botón flotante a un número inventado es el mismo fracaso que un testimonio inventado.
 - Los caminos para publicar son los que dejó el proyecto 3: guardar publicado, el `PATCH` sin
@@ -538,6 +539,13 @@ el proyecto 3, D21]
 - **Slugs reservados:** `www`, `api`, `cms`, `panel`, `admin`, `app`, `axs`, `mail`, `static`,
   `vista-previa`, `s` y `muestrario` (estos dos son rutas de la aplicación). La colección `clientas`
   rechaza esos slugs al crear o cambiar. [Propuesta]
+- **El slug es una etiqueta DNS.** Como pasa a ser un subdominio, `clientas.slug` solo acepta
+  minúsculas sin tildes, dígitos y guion, de 1 a 63 caracteres, sin guion al principio ni al final, con
+  un mensaje para quien lo carga: `Usá solo minúsculas sin tildes, números y guiones, hasta 63
+  caracteres y sin guion al principio ni al final: es la dirección del sitio.` Antes de activarlo se
+  comprueba que los clientes que ya existen cumplen. [Decidido por Axs el 2026-12-18, a confirmar por
+  Fabricio] Razón: un slug con mayúsculas, un punto o un guion bajo daría una dirección que no resuelve o
+  que resuelve a otro sitio, y hoy el campo no valida su forma.
 - **Cómo se arma:** como el sitio de Sabrina después del proyecto 3. Un `proxy.ts` (el nombre que Next
   16 le da al `middleware`) resuelve el slug del host y reescribe el pedido a una ruta interna
   `/s/<slug>/...`; una ruta pedida que ya empieza con `/s/` da 404. Dos grupos de rutas con su propio
@@ -601,7 +609,10 @@ por defecto (D97 del proyecto 3), y sin ella el marco de un sitio genérico dar�
 - **Al costado del editor.** `/vista-previa/en-vivo` y `/vista-previa/en-vivo/contenido`, como en
   Sabrina: solo la puede enmarcar el panel (`frame-ancestors` con `URL_DEL_PANEL`, puesto por el
   proxy), escucha solo los mensajes de ese origen, y el contenido lo arma el CMS con el slug del host.
-  `origenDelPanel` (la validación de `URL_DEL_PANEL`) pasa de Sabrina al paquete para no copiarla.
+  `origenDelPanel` (la validación de `URL_DEL_PANEL`) pasa de Sabrina al paquete para no copiarla, por
+  una entrada propia (`@axs/secciones/panel`) que el proxy importa sin traer la vista en vivo. El resto
+  de las piezas de la vista previa (las rutas, `lib/vistaPrevia.ts`, `lib/vistaEnVivo.ts`) se copia de
+  Sabrina a sabiendas, con sus tests: dependen de las rutas de cada sitio. [Propuesta]
   El contenedor del borrador lleva la paleta, las fuentes del molde y el estilo de animación del
   borrador, con su propio scroll suave (D108).
 - La cookie es del host (sin `Domain`), así un subdominio no ve la de otro.
@@ -641,6 +652,11 @@ las secciones y es local.
   y este proyecto no publica la demo.
 - La carga crea también un sitio "en blanco" del molde (solo la plantilla, en borrador), para capturar
   la vista previa con siluetas tal como la verá el alta.
+- El sitio de muestra muestra todas sus secciones, más de los 5 lugares del plan: la carga le pone a
+  su cliente los lugares adicionales que hacen falta (las visibles menos 5). [Decidido por Axs el
+  2026-12-18, a confirmar por Fabricio] Razón: las capturas de cada sección salen del muestrario y no
+  dependen de esto, pero el sitio entero tiene que poder publicarse para las capturas de punta a punta;
+  para la vidriera (proyecto 7) habrá que elegir cuáles muestra sin pasarse de los lugares del plan.
 - La carga inicial es idempotente como la de Sabrina: repetirla vuelve el sitio de muestra al
   contenido de referencia. Con `NODE_ENV=production` se niega salvo con `-- --forzar` (D112).
 
@@ -656,6 +672,7 @@ Todas en el servidor, también por la API, con su test (proyecto 3, sección 6).
 | Listas con mínimo (extiende la regla 10) | al publicar | `Esta lista necesita al menos <n> elementos.` (con `n = 1`, el mensaje de hoy) |
 | Un destacado por lista (extiende la regla 6) | al publicar | `Solo una propuesta puede ir destacada.` / `Solo un enlace puede ir destacado.` |
 | Slug reservado | en cada guardado de `clientas` | `Ese nombre está reservado. Elegí otro.` |
+| Slug como etiqueta DNS | en cada guardado de `clientas` | `Usá solo minúsculas sin tildes, números y guiones, hasta 63 caracteres y sin guion al principio ni al final: es la dirección del sitio.` |
 | Lugares adicionales | en cada guardado de `clientas` | acceso de campo: solo `clientas.editar`; `Tiene que ser un número entero, desde 0.` |
 | Molde bien armado (extiende `armarMolde`) | al cargar el código | `Molde «<clave>»: ...` (el plan lista cada uno) |
 

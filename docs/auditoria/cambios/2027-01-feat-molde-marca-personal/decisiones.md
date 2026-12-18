@@ -378,3 +378,97 @@ sitio no carga). Los once nombres se comprobaron en la hoja de `@phosphor-icons/
 
 **Por qué:** cada uno es lo que hacía falta para que la tarea se pueda ejecutar con el código de
 `e0a53ed`. [Propuesta]
+
+## D48: Las tareas 1, 2 y 3 son una sola unidad, y los tests que eso arrastra (2026-12-18)
+
+El escaneo previo del plan (24 hallazgos, H1 a H24) mostró que al pasar `TIPOS_DE_SECCION` a 13 tipos
+dejan de compilar `BLOQUE_POR_TIPO`, `MAPEADORES` e `ICONOS_DE_TIPO` (`Record<TipoDeSeccion>`) y fallan
+los tests que recorren los tipos, hasta que existen los esquemas y los bloques: la suite y el tipado de
+las tareas 1 y 2 no podían pasar. **Qué:** las tareas 1, 2 y 3 se juntan en la tarea 1, en tres partes
+(claves, contrato, bloques) con la suite al final y un solo commit; los números 2 y 3 no se usan y las
+demás tareas conservan el suyo, así las referencias de este registro siguen valiendo. El plan queda en
+16 tareas (0, 1, 4 a 16 y la 9b). Lo que D47 y las entradas anteriores atribuyen a «la tarea 2» o «la
+tarea 3» es ahora la tarea 1. **Lo que entra a la unidad:** `ICONOS_DE_TIPO` con los seis tipos nuevos;
+`REEMPLAZOS` de `leerBorrador.ts` con `molde` (el del sitio), `textosDePrecios` vacíos y `cabecera.logo`
+nulo, con su test, porque sin ellos no compila y toda vista previa lanzaría; los tests del molde de
+Sabrina que exigían que liste todo `TIPOS_DE_SECCION` pasan a su lista explícita (no ofrece `portada` ni
+`propuestas`, diseño 12); el test del paquete que recorre los tipos de catálogo pasa a los que tienen
+componente, y la tarea 14 vuelve a exigirlos todos; los archivos de tests que el plan nombraba mal
+(`editor-del-sitio.test.ts`, `vista-en-vivo.test.ts`, `paginaDelSitio.test.tsx`, `bandera.test.tsx`,
+`avisos.test.ts`, `reglasDePublicacion.test.ts`); `enlaces.titulo` opcional; `propuestas[].incluye` fuera
+de `LISTAS_SIN_MINIMO` (el test de listas solo mira el primer nivel y una entrada ahí lo haría fallar),
+que corrige lo que decía D47; un test que ata `seccionesMaximas` a los topes de los bloques; el test de
+«un bloque fuera del molde» con `conElTipoFueraDelMolde` y no con un estado que la tarea 12 cambia; el
+registro de Sabrina se relaja en la tarea 12, no en la 15, porque desde ahí el registro de catálogo trae
+`portada`; los tests repetidos (las paletas de la 10, el registro de la 8, los colores de la silueta de
+la 11) se quitan o se cambian por una afirmación nueva; la tarea 6 suma la comparación de Sabrina.
+**Por qué:** cada tarea tiene que poder ejecutarse leyendo solo su texto y terminar en verde.
+[Propuesta, decidida por el coordinador]
+
+## D49: Las interfaces entre tareas que el escaneo encontró mal cortadas (2026-12-18)
+
+- **Texto de ejemplo:** en `packages/cms-client` queda una función pura, `textosQueSiguenDeEjemplo`, que
+  devuelve `{ ruta, campo }`; la regla que arma los mensajes vive en el CMS (`reglaDelTextoDeEjemplo`),
+  porque `Incumplimiento`, `etiquetaDe` y los nombres de las partes del editor son del CMS.
+- **Contexto de publicación:** la tarea 4 declara `plantilla: null` y `generacion: null`; la 6 los amplía,
+  porque el tipo `Plantilla` nace en la 6.
+- **Íconos (corrige D46):** `play` queda en `ICONOS` (las cifras lo eligen y la silueta lo usa, como
+  `image`, que ya estaba); los que solo dibujan los componentes son `user`, `caret-left`, `caret-right` y
+  `arrow-up-right`. El test de la tarea 8 comprueba esos cuatro, `warning-circle`, `image` y `play`.
+- **El proxy:** el `matcher` deja afuera `/_next/` y `/muestrario/foto-*` y deja pasar `/robots.txt` y
+  `/sitemap.xml`, que se reescriben al slug (una exclusión por extensión los dejaría en 404); sin
+  `DOMINIO_DE_SITIOS` ningún host resuelve un slug; la línea que levanta el muestrario lleva `CMS_URL` y
+  `DOMINIO_DE_SITIOS`.
+- **`origenDelPanel` (precisa D43):** se exporta por una entrada liviana propia, `@axs/secciones/panel`, y
+  no por `@axs/secciones/vista-previa`, que trae `VistaEnVivo`, de cliente.
+- **El molde de las direcciones de vista previa** sale del sitio leído de la base, nunca de lo que manda
+  el navegador.
+- **La carga inicial** reusa `asegurarMedio`, `esFoto` y `enFormaDePayload` de la carga de Sabrina,
+  exportadas y parametrizadas por la carpeta de las fotos, en lugar de copiarlas.
+- **La miniatura de la fila del editor** (`primeraFotoEn`) también toma el campo `portada` de las piezas
+  de contenidos (tarea 14).
+- **El layout de la aplicación genérica** lanza si la paleta no tiene valores, como `paletaDe` de Sabrina;
+  y `paletaDe` de Sabrina lanza con una clave que no es suya.
+
+**Por qué:** cada uno era un nombre, un tipo o una ruta que una tarea usaba antes de que otra lo creara,
+o una barrera que iba a quedar copiada. [Propuesta, decidida por el coordinador]
+
+## D50: Lo que la aplicación genérica copia de Sabrina, a sabiendas (2026-12-18)
+
+`LenisProvider`, `lib/vistaPrevia.ts`, `lib/vistaEnVivo.ts` y los handlers de `/vista-previa`,
+`/vista-previa/cerrar` y `/vista-previa/en-vivo/contenido` se copian del sitio de Sabrina, cada uno con
+sus tests y un comentario que dice de dónde salió (DP16 del plan). **Por qué:** dependen de las rutas y
+del slug de cada sitio, y el diseño (sección 11) solo pide compartir las dos funciones que son barreras
+de seguridad y no dependen del sitio (D43, D49). Queda escrito para que una revisión no marque la
+duplicación como defecto; si aparece un tercer sitio que las necesita, se mudan al paquete.
+[Propuesta, decidida por el coordinador]
+
+## D51: El sitio de muestra, el botón de la portada y el pie de la plantilla (2026-12-18)
+
+- **El cliente de muestra lleva lugares adicionales:** la carga inicial le pone a `rocio-villalba` las
+  secciones visibles de su sitio menos los 5 del plan, con un test, porque el sitio de muestra muestra
+  todas sus secciones y tiene que pasar la regla de lugares. Para la vidriera (proyecto 7) habrá que
+  elegir cuáles muestra sin pasarse de los lugares del plan.
+- **El botón secundario de la portada** de la plantilla y del sitio de muestra lleva a `sobreMi` hasta la
+  tarea 14, cuando `propuestas` entra al molde, y desde ahí a `propuestas` (diseño 8.1): una acción hacia
+  una sección que no está visible no se publica.
+- **El pie de la plantilla nace sin enlaces** (`pie.enlaces: []`): una red inventada se publicaría como
+  del cliente, y el pie ya se publica sin enlaces. Quedan `aceptable` el texto del botón de la cabecera,
+  los textos de precios, los rótulos del formulario de contacto y los mensajes de WhatsApp de los
+  botones; los demás textos de los ajustes que hablan del cliente son `aReemplazar` (D39).
+
+**Por qué:** sin lo primero el sitio de muestra no se publica; sin lo segundo, la plantilla y el sitio de
+muestra no pasan la regla de las acciones entre la tarea 12 y la 14; lo tercero completa D39. [Decidido
+por Axs el 2026-12-18, a confirmar por Fabricio]
+
+## D52: El slug de un cliente es una etiqueta DNS (2026-12-18)
+
+`clientas.slug` acepta solo minúsculas sin tildes, dígitos y guion, de 1 a 63 caracteres, sin guion al
+principio ni al final (`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`), con el mensaje `Usá solo minúsculas sin
+tildes, números y guiones, hasta 63 caracteres y sin guion al principio ni al final: es la dirección del
+sitio.` Va en la tarea 7, la que convierte el slug en subdominio, con su test, y antes de activarlo la
+tarea comprueba sobre bases `axs_verif_*` (una copia de `axs_cms` y una con la carga inicial) que los slugs
+que ya existen cumplen; si alguno no cumple, se detiene. **Por qué:** hasta ahora el slug solo se usaba en
+la ruta de la API; como subdominio, un slug con mayúsculas, un punto o un guion bajo daría una dirección
+que no resuelve o que cae en otro sitio. Lo pidió el coordinador sobre el hallazgo H22. [Decidido por Axs
+el 2026-12-18, a confirmar por Fabricio]

@@ -109,7 +109,8 @@ una pieza falta, la tarea se detiene y lo informa.
 
 - `diseño.md`: el diseño.
 - `decisiones.md`: quién decidió qué y por qué.
-- `tareas.md`: el plan de implementación (18 tareas: 0 a 16 y la 9b).
+- `tareas.md`: el plan de implementación (16 tareas: 0, 1, 4 a 16 y la 9b; la 1 junta las que eran 1,
+  2 y 3, D48).
 
 ## Parámetros
 

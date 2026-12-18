@@ -10,7 +10,7 @@
 > todo su `## Cierre` del `README.md` y las decisiones D85 a D113.
 > Para ejecutarlo con agentes: superpowers:subagent-driven-development, tarea por tarea, con una
 > revisión después de cada una.
-> Numeración: D1 a D47 son decisiones de este expediente; D53 en adelante, del proyecto 3 (su
+> Numeración: D1 a D52 son decisiones de este expediente; D53 en adelante, del proyecto 3 (su
 > `decisiones.md`).
 
 **Objetivo:** un sitio de marca personal se crea con el molde `marcaPersonal`, nace con la plantilla
@@ -35,8 +35,8 @@ Motion 12.40.0, Lenis 1.3.23, Zod 4.6.7, Vitest 5.1.0, `@phosphor-icons/web` 2.1
 - **Fase 0, tarea 0: lo que el proyecto 3 dejó para antes del molde.** Separar los tokens del
   catálogo de los de Sabrina, endurecer `armarMolde` y ampliar las guardias. Sin esto, la tarea 1 no
   puede escribir la primera paleta del molde sin inventar los colores de las exclusivas de Sabrina.
-- **Fase 1, tareas 1 a 7: el molde en el CMS.** Claves, contrato, bloques, lugares, reglas, plantilla
-  y direcciones. Al terminar la 7, el CMS crea, valida y publica sitios de marca personal con las 7
+- **Fase 1, tareas 1 y 4 a 7: el molde en el CMS.** Claves, contrato y bloques (la tarea 1, una sola
+  unidad que junta las que eran 1, 2 y 3, D48), lugares, reglas, plantilla y direcciones. Al terminar la 7, el CMS crea, valida y publica sitios de marca personal con las 7
   secciones de catálogo que ya existen.
 - **Fase 2, tareas 8, 9 y 9b: la aplicación genérica.** Dibuja los sitios del molde por su subdominio,
   muestra la vista previa en una pestaña (9) y la vista al costado del editor (9b). Trae el muestrario
@@ -45,7 +45,8 @@ Motion 12.40.0, Lenis 1.3.23, Zod 4.6.7, Vitest 5.1.0, `@phosphor-icons/web` 2.1
   verificación de punta a punta. Cada tarea de sección suma su sección al molde, a la plantilla y al
   sitio de muestra.
 
-Son 18 tareas: 0 a 16 y la 9b. Cada tarea dice cuánto juicio pide: **mecánico**, **integración** o
+Son 16 tareas: 0, 1, 4 a 16 y la 9b. Los números 2 y 3 no se usan: esas tareas se unieron a la 1 (D48)
+y las demás conservan su número. Cada tarea dice cuánto juicio pide: **mecánico**, **integración** o
 **diseño** (como en el plan del proyecto 3).
 
 ## Lo que dejó el proyecto 3 (comprobado en `e0a53ed`)
@@ -198,7 +199,10 @@ sin pedir nada al CMS. Responde 404 salvo que la aplicación corra con `MUESTRAR
 sin slug (`localhost:3102`).
 
 1. `MUESTRARIO=1 pnpm --filter @axs/genericos build`, después
-   `MUESTRARIO=1 pnpm --filter @axs/genericos exec next start --port 3102` en segundo plano.
+   `CMS_URL=http://localhost:3101 DOMINIO_DE_SITIOS=localhost MUESTRARIO=1 pnpm --filter @axs/genericos exec next start --port 3102`
+   en segundo plano (el muestrario no le pide nada al CMS, pero todo `next start` lleva `CMS_URL`, y el
+   proxy lee `DOMINIO_DE_SITIOS` al arrancar; sin esa variable ningún host resuelve un slug y solo responde
+   `/muestrario`, D49).
 2. Por cada combinación pedida, con el script del proyecto 3 (no la herramienta de navegador del
    asistente, que renderiza al 90 %, D82):
    `PLAYWRIGHT_CORE=<carpeta de playwright-core 1.59.1> node sites/influencers/sabrina/pruebas/capturas/capturar.mjs --url "http://localhost:3102/muestrario?<parámetros>" --salida .superpowers/sdd/capturas/marca-personal/<tarea>/<tipo>-<variante>-<paleta>-<contenido>`.
@@ -230,7 +234,7 @@ http://<slug>.localhost:3102/`.
    parámetro no despublica; la siguiente publicación se rechaza. Tarea 4.
 5. **El endpoint público nunca devuelve una foto nula** en una sección de catálogo: lo publicado arma
    cada foto con `aMedioDto` (DP11); solo la vista previa admite `null`. Publicar sin la foto se
-   rechaza. Tareas 2 y 5.
+   rechaza. Tareas 1 y 5.
 6. **La vista al costado de un sitio genérico solo la enmarca el panel** (`frame-ancestors` con
    `URL_DEL_PANEL`), ignora mensajes de otro origen y lee el slug del host, no del mensaje. Tarea 9b.
 
@@ -246,8 +250,8 @@ Se anotan en `decisiones.md` al ejecutar la tarea que las usa.
   `propuestas.*` ofertas. `portada` y `galeria` ya existen en `Familia` (las usan `sabrinaHero` y
   `sabrinaExperiencias`); se suman `tira`, `enlaces`, `cifras` y `ofertas`.
 - **DP3. Claves desde el principio, molde de a poco.** Todas las claves (tipos, variantes, familias,
-  paletas, íconos, molde) existen desde la tarea 1 y los bloques desde la 3, así los enumerados de la
-  base se migran una vez. `MOLDE_MARCA_PERSONAL` nace con los 7 tipos de catálogo que ya existen y la
+  paletas, íconos, molde) y los bloques nacen juntos en la tarea 1, así los enumerados de la base se
+  migran una vez. `MOLDE_MARCA_PERSONAL` nace con los 7 tipos de catálogo que ya existen y la
   paleta `lapacho`; cada tarea de diseño le suma lo suyo. La portada entra como obligatoria y primera
   en la tarea 12.
 - **DP4. Contexto de las reglas de publicación.** `incumplimientosDePublicacion` recibe un tercer
@@ -258,7 +262,9 @@ Se anotan en `decisiones.md` al ejecutar la tarea que las usa.
 - **DP5. Ruta interna por slug.** `sites/genericos/proxy.ts` (el nombre de Next 16, como el de Sabrina)
   reescribe todo pedido a `/s/<slug><ruta>` con el slug del host, y da 404 a toda ruta pedida que ya
   empiece con `/s/`. Así cada sitio se cachea por slug y nadie pide un sitio por la ruta. El `matcher`
-  deja afuera `/_next/` y los archivos estáticos.
+  deja afuera `/_next/` y `/muestrario/foto-*` (lo único de `public/`), y deja pasar `/robots.txt` y
+  `/sitemap.xml`, que se reescriben como cualquier otra ruta (una exclusión por extensión los dejaría en
+  404, D49). Sin `DOMINIO_DE_SITIOS`, ningún host resuelve un slug.
 - **DP6. `SLUGS_RESERVADOS`** vive en `packages/cms-client/src/catalogo/reservados.ts` y lo reexporta
   `claves.ts`, así la aplicación lo importa de `@axs/cms-client/claves` sin traer Zod al proxy. Lo usan
   `clientas` (para rechazar) y la aplicación (para no resolver).
@@ -308,7 +314,19 @@ Se anotan en `decisiones.md` al ejecutar la tarea que las usa.
 - **DP15. Lo que comparten los dos sitios pasa al paquete**, sin cambiar lo que dibuja Sabrina:
   el escape de los datos estructurados (`jsonParaUnScript`, de `lib/metadatos.ts` de Sabrina, D109) a
   `packages/secciones/src/jsonParaUnScript.ts` (tarea 8) y `origenDelPanel` (de `lib/panel.ts`) a
-  `packages/secciones/src/vistaPrevia/panel.ts` (tarea 9b). Cada uno se muda con sus tests.
+  `packages/secciones/src/vistaPrevia/panel.ts` (tarea 9b), que se exporta por una entrada liviana
+  propia, `@axs/secciones/panel`, y no por el barril `@axs/secciones/vista-previa` (que reexporta
+  `VistaEnVivo`, de cliente): así los dos `proxy.ts` la importan sin traer nada más (D49). Cada una se muda
+  con sus tests.
+- **DP16. Lo que se copia de Sabrina a la aplicación genérica, a sabiendas** (D50): `LenisProvider`,
+  `lib/vistaPrevia.ts`, `lib/vistaEnVivo.ts` y los handlers de `/vista-previa`, `/vista-previa/cerrar` y
+  `/vista-previa/en-vivo/contenido`. Son de cada sitio (dependen del slug o de sus rutas) y el diseño (11)
+  solo pide compartir las dos funciones de DP15. Cada copia lleva sus tests, iguales a los de Sabrina, y
+  un comentario arriba que dice de dónde se copió.
+- **DP17. El slug de un cliente es una etiqueta DNS** (D52, a confirmar por Fabricio): minúsculas sin
+  tildes, dígitos y guion, de 1 a 63 caracteres, sin guion al principio ni al final
+  (`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`). Lo valida `clientas.slug` en la tarea 7, la que lo vuelve
+  subdominio.
 
 ### Mensajes
 
@@ -321,6 +339,7 @@ Se anotan en `decisiones.md` al ejecutar la tarea que las usa.
 | Lista con mínimo | ruta de la lista | `Esta lista necesita al menos <n> elementos.` (con 1, el de hoy: `Esta lista necesita al menos un elemento.`) |
 | Destacado | ruta de la lista | `Solo una propuesta puede ir destacada.` / `Solo un enlace puede ir destacado.` |
 | Slug reservado | `slug` | `Ese nombre está reservado. Elegí otro.` |
+| Slug que no sirve de subdominio | `slug` | `Usá solo minúsculas sin tildes, números y guiones, hasta 63 caracteres y sin guion al principio ni al final: es la dirección del sitio.` |
 | Molde con exclusiva | n/a (`Error` al cargar) | `Molde «<clave>»: un molde genérico no puede usar la sección exclusiva «<tipo>».` |
 | Molde con un tipo sin variantes | n/a | `Molde «<clave>»: el tipo «<tipo>» no tiene variantes.` |
 | Molde con una obligatoria repetida | n/a | `Molde «<clave>»: la obligatoria «<tipo>» está repetida.` |
@@ -346,10 +365,15 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
 
 **Files:**
 - Modify: `packages/secciones/src/paletas/tipos.ts`, `paletas/armarPaleta.ts`, `paletas/index.ts`
-- Modify: `packages/secciones/tests/paletas.test.ts`, `armarPaleta.test.ts`, `tokensDelSitio.test.ts`,
-  `sinColoresEscritos.test.ts`, `clienteLiviano.test.ts`, `tests/soporte/guardias.ts`
-- Modify: `sites/influencers/sabrina/lib/metadatos.ts` (`paletaDe` lee `PALETAS_DE_SABRINA`) y todo lugar
-  del sitio que necesite la paleta entera; `apps/cms/src/panel/campos/opcionesVisuales.ts` solo si el
+- Modify: `packages/secciones/tests/paletas.test.ts` (se reescriben los dos tests que recorren
+  `TOKENS_DE_PALETA` en toda paleta definida: «cada paleta tiene todos los tokens» y «los valores son
+  colores válidos»; las de Sabrina con los 76, las genéricas con `TOKENS_DEL_CATALOGO`),
+  `armarPaleta.test.ts`, `tokensDelSitio.test.ts`, `sinColoresEscritos.test.ts`, `clienteLiviano.test.ts`,
+  `bandera.test.tsx` (indexa `paleta[texto]` con `TokenDePaleta`: pasa a `TokenDelCatalogo`, que es lo
+  que pide la franja), `tests/soporte/guardias.ts`
+- Modify: `sites/influencers/sabrina/lib/metadatos.ts` (`paletaDe` lee `PALETAS_DE_SABRINA`: con una clave
+  que no es de Sabrina lanza `La paleta <clave> no es de este sitio.`, como hoy lanza con una sin valores)
+  y todo lugar del sitio que necesite la paleta entera; `apps/cms/src/panel/campos/opcionesVisuales.ts` solo si el
   tipo nuevo de `PALETAS` lo pide
 - Modify: `packages/cms-client/src/catalogo/moldes.ts`, `packages/cms-client/tests/catalogo.test.ts`
 - Modify: `packages/secciones/README.md` (punto 3: qué paleta pone un sitio de un molde genérico)
@@ -415,20 +439,69 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
 
 ## Fase 1: el molde en el CMS
 
-### Task 1: Claves, el plan del molde y el molde `marcaPersonal`
+### Task 1: Claves, contrato y bloques del molde (una sola unidad)
 
-**Juicio:** integración.
+**Juicio:** integración. Junta las que eran las tareas 1, 2 y 3 (D48): al pasar `TIPOS_DE_SECCION` a 13
+tipos dejan de compilar `BLOQUE_POR_TIPO`, `MAPEADORES` e `ICONOS_DE_TIPO` (son `Record<TipoDeSeccion>`)
+y fallan los tests que recorren los tipos, hasta que existen los esquemas y los bloques. Por eso es una
+sola unidad, con la suite, el tipado y el lint al final y **un solo commit**. Los números 2 y 3 no se
+usan; las tareas que siguen conservan su número. Se hace en tres partes, en este orden, sin commit entre
+ellas: A (claves y molde), B (contrato) y C (bloques, ajustes y migraciones).
 
-**Files:**
-- Modify: `packages/cms-client/src/catalogo/claves.ts`, `moldes.ts`, `index.ts`,
+**Files, parte A (claves y molde):**
+- Modify: `packages/cms-client/src/catalogo/claves.ts`, `catalogo/moldes.ts`, `catalogo/index.ts`,
   `catalogo/sabrina/molde.ts`
 - Create: `packages/cms-client/src/catalogo/marcaPersonal/molde.ts`, `catalogo/reservados.ts`
 - Modify: `packages/secciones/src/paletas/index.ts`; Create: `packages/secciones/src/paletas/marcaPersonal.ts`
 - Modify: `apps/cms/src/collections/Sitios.ts` (`ETIQUETAS_DE_MOLDE`), `apps/cms/src/panel/textos.ts`
-  (`axs.elegir.nombresDeIconos` de los íconos nuevos)
-- Modify: `packages/cms-client/tests/catalogo.test.ts`
+  (`axs.elegir.nombresDeIconos` de los íconos nuevos), `apps/cms/src/panel/editorDelSitio.ts`
+  (`ICONOS_DE_TIPO` de los tipos nuevos)
+- Modify: `packages/cms-client/tests/catalogo.test.ts` (la lista literal de `TIPOS_DE_CATALOGO` pasa a
+  los 13; los dos tests del molde de Sabrina que exigen que liste todo `TIPOS_DE_SECCION`, el de sus tipos
+  y el de su orden, pasan a comparar con la lista explícita de sus 12 tipos de hoy, porque Sabrina no
+  ofrece `portada` ni `propuestas`, diseño 12)
 
-**Interfaces:**
+**Files, parte B (contrato):**
+- Modify: `packages/cms-client/src/contrato.ts` (las secciones nuevas, `sobreMi.imagen`,
+  `AjustesSchema.molde`, `cabecera.logo`, `textosDePrecios`), `src/catalogo/esquemas.ts` (`PrecioSchema`,
+  `RedSchema`, `ClaveMoldeSchema`), `src/esquemas.ts` (`MedioOSiluetaSchema`), `src/tipos.ts`
+- Create: `packages/cms-client/src/fixtures/marcaPersonal.ts`
+- Modify: `packages/cms-client/src/fixtures/index.ts`, `src/fixtures/contenidoDeSabrina.ts` (`ajustes.molde`,
+  `cabecera.logo: null`, `textosDePrecios` vacíos)
+- Modify: `apps/cms/src/secciones/contrato/comunes.ts` (`aMedioOSilueta`, DP11),
+  `contrato/armarContenido.ts` (`molde`, `cabecera.logo`, `textosDePrecios` en los ajustes),
+  `bloques/sobreMi.ts` (su foto con `aMedioOSilueta`), `vistaPrevia/leerBorrador.ts` (`REEMPLAZOS` de los
+  tres ajustes nuevos, D48)
+- Modify: `packages/secciones/src/catalogo/sobreMi/FotoAlCostado.tsx` (con foto nula no dibuja la figura)
+- Modify: `packages/cms-client/tests/contrato.test.ts`; `packages/secciones/tests/catalogo.test.tsx` (recorre
+  los tipos de catálogo que tienen componente en `REGISTRO_DE_CATALOGO`, no todo `TIPOS_DE_CATALOGO`;
+  `TEXTOS_A_LA_VISTA` pasa a parcial y el de `sobreMi` acepta `imagen: null`);
+  `sites/influencers/sabrina/tests/paginaDelSitio.test.tsx` (el literal de `cabecera` suma `logo: null`);
+  `apps/cms/tests/integracion/vista-previa.test.ts` y los tests del endpoint
+
+**Files, parte C (bloques, ajustes y migraciones):**
+- Create: `apps/cms/src/secciones/bloques/portada.ts`, `galeria.ts`, `enlaces.ts`, `cifras.ts`,
+  `propuestas.ts`, `contenidos.ts`, y en `bloques/comunes.ts` la función `campoPrecio`
+- Modify: `apps/cms/src/secciones/bloques/index.ts` (`BLOQUE_POR_TIPO`, `MAPEADORES`),
+  `apps/cms/src/secciones/ajustes.ts` (`cabecera.logo`, `textosDePrecios`),
+  `apps/cms/src/secciones/reglas/publicacion.ts` (`LISTAS_CON_MINIMO` con las listas nuevas),
+  `apps/cms/src/collections/Sitios.ts` (`generacion`, DP9; `textosDePrecios` en
+  `CAMPOS_DE_CADA_PARTE.secciones`)
+- Create: dos migraciones: `<fecha>_marca_personal_valores` (valores nuevos de los enumerados
+  existentes: molde, paleta, íconos) y `<fecha>_marca_personal_bloques` (tablas de los bloques, sus
+  enumerados propios, `generacion`, `cabecera_logo`, `textos_de_precios`)
+- Modify: `apps/cms/src/migrations/index.ts`, `apps/cms/src/payload-types.ts`, el mapa de importaciones
+  si cambia
+- Modify: `apps/cms/tests/unitarios/panel/editor-del-sitio.test.ts` (la pestaña «Secciones» suma
+  `textosDePrecios`; fuera de las pestañas quedan `clienta`, `molde`, `nombre` y `generacion`),
+  `apps/cms/tests/integracion/vista-en-vivo.test.ts` (la lista `identidad` del test «cada campo de sitios
+  es un campo que llega o parte de la identidad» suma `generacion`),
+  `apps/cms/tests/unitarios/secciones/bloques.test.ts` (sin cambios de texto: pasa cuando están los 13
+  bloques)
+- Create: `apps/cms/tests/integracion/bloques-de-marca-personal.test.ts`,
+  `apps/cms/tests/unitarios/secciones/topes-de-los-fixtures.test.ts`
+
+**Interfaces, parte A:**
 - Produces, en `claves.ts`:
   - `TIPOS_DE_CATALOGO` suma, después de los 7 de hoy y en este orden, `portada`, `galeria`, `enlaces`,
     `cifras`, `propuestas`, `contenidos`.
@@ -440,12 +513,13 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
   - `CLAVES_DE_MOLDE` suma `marcaPersonal`; `CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal"] as const` y
     `ClaveMoldeGenerico`.
   - `ICONOS` suma, en orden alfabético, `calendar-blank`, `chart-line-up`, `eye`, `play`,
-    `shopping-bag` (los demás que usan las secciones nuevas ya están: `instagram-logo`, `tiktok-logo`,
+    `shopping-bag` (los demás que eligen las secciones nuevas ya están: `instagram-logo`, `tiktok-logo`,
     `youtube-logo`, `spotify-logo`, `facebook-logo`, `link`, `storefront`, `microphone`, `camera`,
-    `map-pin`, `envelope-simple`). Nombres en el panel: «Calendario», «Gráfico que sube», «Ojo»,
-    «Reproducir», «Bolsa de compras». Los íconos que dibujan los componentes y la persona no elige
-    (`user`, `image`, `play`, `caret-left`, `caret-right`, `arrow-up-right`) no van en `ICONOS`, como
-    `warning-circle` hoy (D46); los cinco nuevos y esos seis existen en Phosphor web 2.1.2 (comprobado).
+    `map-pin`, `envelope-simple`, `image`). Nombres en el panel: «Calendario», «Gráfico que sube», «Ojo»,
+    «Reproducir», «Bolsa de compras». `play` es elegible (las cifras) y además lo usa la silueta, como
+    `image`. Los íconos que solo dibujan los componentes y la persona no elige (`user`, `caret-left`,
+    `caret-right`, `arrow-up-right`) no van en `ICONOS`, como `warning-circle` hoy (D49, corrige D46).
+    Todos existen en Phosphor web 2.1.2 (comprobado).
   - `REDES = ["instagram", "tiktok", "youtube", "otra"] as const`.
   - Reexporta `SLUGS_RESERVADOS` y `esSlugReservado` de `reservados.ts` (DP6).
 - Produces, en `moldes.ts`:
@@ -465,7 +539,9 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
   "axs", "mail", "static", "vista-previa", "s", "muestrario"]` y `esSlugReservado(slug: string):
   boolean` (sin distinguir mayúsculas). `s` y `muestrario` se suman a la lista del diseño porque son
   rutas de la aplicación.
-- Produces: `ETIQUETAS_DE_MOLDE.marcaPersonal = "Marca personal"` en `Sitios.ts`.
+- Produces: `ETIQUETAS_DE_MOLDE.marcaPersonal = "Marca personal"` en `Sitios.ts`, e `ICONOS_DE_TIPO` en
+  `editorDelSitio.ts`: `portada: "identification-card"`, `galeria: "images"`, `enlaces: "link"`,
+  `cifras: "chart-bar"`, `propuestas: "tag"`, `contenidos: "play-circle"` (existen en Phosphor 2.1.2).
 - Produces: `PALETAS.lapacho = armarPaletaDelCatalogo(BASE_LAPACHO)` con estos valores de partida (la
   tarea 10 los cierra; los pares del test de contraste pasan AA con ellos):
 
@@ -484,7 +560,62 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
   | `bordeTenue` | `#F0E4EA` | `tinteDeSombra` | `#5A2A40` |
   | `textoSobreAcento` | `#FFFFFF` | `textoDeTarjeta` | `#2A1E26` |
 
-- [ ] **Step 1: Tests, en rojo** (`catalogo.test.ts`):
+**Interfaces, parte B:**
+- Produces, en `src/esquemas.ts`: `MedioOSiluetaSchema = MedioSchema.nullable()`.
+- Produces, en `src/catalogo/esquemas.ts`:
+  ```ts
+  export const ClaveMoldeSchema = z.enum(CLAVES_DE_MOLDE);
+  export const RedSchema = z.enum(REDES);
+  export const PrecioSchema = z.object({ monto: z.number().int().positive().nullable(), desde: z.boolean() });
+  ```
+- Produces, en `src/contrato.ts`, junto a las de catálogo de hoy y en `SeccionSchema` en el orden de
+  `TIPOS_DE_SECCION` (cada campo con su tipo; sin tipo escrito, `z.string()`):
+  ```ts
+  export const SeccionDePortadaSchema;    // copete: string | null; titulo: string; bajada: string; botonPrincipal: BotonSchema; botonSecundario: BotonSchema | null; imagen: MedioOSiluetaSchema
+  export const SeccionDeGaleriaSchema;    // titulo: string | null; fotos: { imagen: MedioOSiluetaSchema; leyenda: string | null }[]
+  export const SeccionDeEnlacesSchema;    // titulo: string | null; bajada: string | null; enlaces: { texto: string; icono: IconoSchema; accion: AccionSchema; destacado: boolean }[]
+  export const SeccionDeCifrasSchema;     // titulo: string | null; cifras: { valor: string; etiqueta: string; icono: IconoSchema | null }[]; nota: string | null
+  export const SeccionDePropuestasSchema; // titulo: string; bajada: string | null; propuestas: { nombre: string; descripcion: string; incluye: string[]; precio: PrecioSchema | null; destacada: boolean; boton: BotonSchema | null }[]
+  export const SeccionDeContenidosSchema; // titulo: string; bajada: string | null; piezas: { portada: MedioOSiluetaSchema; titulo: string; red: RedSchema; accion: AccionEnlaceSchema }[]
+  ```
+  `SeccionDeSobreMiSchema.imagen` pasa a `MedioOSiluetaSchema` (es la única foto de las de catálogo de
+  hoy). Las exclusivas de Sabrina no cambian.
+- Modifies `AjustesSchema`: suma `molde: ClaveMoldeSchema`; `cabecera: z.object({ boton: BotonSchema, logo:
+  MedioSchema.nullable() })`; `textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string() })`.
+  `armarAjustes` arma `molde` con el del sitio, `logo` con `aMedioOpcional` y los textos con `?? ""`.
+- Modifies, en `leerBorrador.ts`: `REEMPLAZOS` (un `{ [G in keyof Ajustes]: ... }`, que no compila sin los
+  grupos nuevos) suma `molde: (_armado, sitio) => sitio.molde` (el del sitio, nunca uno inventado),
+  `textosDePrecios: () => ({ desde: "", aConsultar: "" })`, y `cabecera` suma `logo: null`.
+- Produces, en `contrato/comunes.ts` (DP11): `aMedioOSilueta(imagen: unknown, contexto: ContextoDeArmado):
+  Medio | null`.
+- Produces, en `fixtures/marcaPersonal.ts`: por cada tipo del molde, `seccionesDeMuestra`,
+  `seccionesMinimas` (el mínimo de cada lista, sin opcionales), `seccionesMaximas` (cada lista y cada
+  texto en su tope) y `seccionesSinFotos`; y `contenidoDeRocio: ContenidoDeSitio` (el sitio de
+  muestra, sección 13 del diseño), que crece con cada tarea de diseño. Las fotos son las de DP8 por
+  dirección relativa (`/muestrario/foto-<n>.png`; `MedioSchema.url` es `z.string()` y la acepta); las
+  crea la tarea 8.
+
+**Interfaces, parte C:**
+- Produces: `BLOQUE_PORTADA`, `BLOQUE_GALERIA`, `BLOQUE_ENLACES`, `BLOQUE_CIFRAS`, `BLOQUE_PROPUESTAS`,
+  `BLOQUE_CONTENIDOS` con `bloqueDe`, los campos y topes de la sección 8 del diseño (`maxLength` en cada
+  texto, `maxRows` en cada lista; los mínimos los pone la regla de la tarea 5, no `minRows`, para que un
+  borrador pueda quedar a medias; los campos que el contrato da como `string | null` no son `required`,
+  `enlaces.titulo` incluido), y su mapeador `aContrato<Tipo>`, que arma cada foto con `aMedioOSilueta`.
+- Produces, en `comunes.ts`: `campoPrecio(nombre = "precio"): GroupField` (`monto` número entero
+  positivo opcional, `desde` casilla).
+- `BLOQUES` suma los 6 en el orden de `TIPOS_DE_SECCION`.
+- Produces, en `ajustes.ts`: `cabecera.logo` (`campoImagen("logo", false)`, con
+  `admin.condition` que lo muestra solo si el molde del sitio es genérico, D40) y el grupo
+  `textosDePrecios` con `desde` («Desde») y `aConsultar` («A consultar»), `campoTexto` de 20, `required`, y
+  `admin.condition` que los muestra y los pide solo si el molde ofrece `propuestas` (Payload no valida un
+  campo cuya condición no se cumple: Sabrina publica sin ellos; un test lo ata). `CAMPOS_DE_CADA_PARTE.secciones`
+  pasa a `["secciones", "textosDePrecios"]`.
+- `LISTAS_CON_MINIMO` suma `galeria: "fotos"`, `enlaces: "enlaces"`, `cifras: "cifras"`,
+  `propuestas: "propuestas"` y `contenidos: "piezas"` (`portada` no tiene listas). `propuestas[].incluye`
+  no se declara en `LISTAS_SIN_MINIMO`: está dentro de otra lista, el test de listas mira solo el primer
+  nivel y una entrada ahí lo haría fallar (D48). La tarea 5 les pone su mínimo.
+
+- [ ] **Step 1: Tests de la parte A, en rojo** (`packages/cms-client/tests/catalogo.test.ts`):
   - `las variantes y familias nuevas son las de DP1 y DP2`.
   - `un molde genérico no puede listar una exclusiva`: `armarMolde` con `sabrinaPilares` y
     `plan: "generico"` lanza con el mensaje de la tabla; con `plan: "aMedida"`, no.
@@ -497,160 +628,54 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
     cubre `lapacho`; el test de contraste existente también.
   - En `apps/cms`: el test de que cada ícono de `ICONOS` existe en Phosphor
     (`tests/unitarios/panel/opciones-visuales.test.ts`) cubre los nuevos sin cambios.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-  Run: `pnpm --filter @axs/cms-client exec vitest run tests/catalogo.test.ts`. Expected: FAIL.
-- [ ] **Step 3: Implementar.** Los valores nuevos de los tipos enumerados de la base (molde, paletas,
-  íconos) se migran en la tarea 3: hasta entonces ningún test del CMS guarda un valor nuevo.
-- [ ] **Step 4: Verde y suite completa.** Run: `pnpm test`.
-- [ ] **Step 5: Validar rompiendo:** quitar la comprobación de exclusivas de `armarMolde`; dejar
-  `MOLDE_SABRINA` sin `plan`; quitar un slug de la lista.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
-  `feat(cms-client): claves de las secciones de marca personal y molde genérico`
-
----
-
-### Task 2: El contrato: secciones nuevas, foto nula en la vista previa, precio y molde
-
-**Juicio:** integración.
-
-**Files:**
-- Modify: `packages/cms-client/src/contrato.ts` (las secciones nuevas, `sobreMi.imagen`,
-  `AjustesSchema.molde`), `src/catalogo/esquemas.ts` (`PrecioSchema`, `RedSchema`, `ClaveMoldeSchema`),
-  `src/esquemas.ts` (`MedioOSiluetaSchema`), `src/tipos.ts`
-- Create: `packages/cms-client/src/fixtures/marcaPersonal.ts`
-- Modify: `packages/cms-client/src/fixtures/index.ts`, `src/fixtures/contenidoDeSabrina.ts` (`ajustes.molde`)
-- Modify: `apps/cms/src/secciones/contrato/comunes.ts` (`aMedioOSilueta`, DP11),
-  `contrato/armarContenido.ts` (`molde` en los ajustes), `bloques/sobreMi.ts` (su foto con `aMedioOSilueta`)
-- Modify: `packages/secciones/src/catalogo/sobreMi/FotoAlCostado.tsx` (con foto nula no dibuja la figura)
-- Modify: `packages/cms-client/tests/contrato.test.ts` y los tests del endpoint y de la vista previa del CMS
-
-**Interfaces:**
-- Produces, en `src/esquemas.ts`: `MedioOSiluetaSchema = MedioSchema.nullable()`.
-- Produces, en `src/catalogo/esquemas.ts`:
-  ```ts
-  export const ClaveMoldeSchema = z.enum(CLAVES_DE_MOLDE);
-  export const RedSchema = z.enum(REDES);
-  export const PrecioSchema = z.object({ monto: z.number().int().positive().nullable(), desde: z.boolean() });
-  ```
-- Produces, en `src/contrato.ts`, junto a las de catálogo de hoy y en `SeccionSchema` en el orden de
-  `TIPOS_DE_SECCION`:
-  ```ts
-  export const SeccionDePortadaSchema;    // copete: string | null, titulo, bajada, botonPrincipal: BotonSchema, botonSecundario: BotonSchema | null, imagen: MedioOSiluetaSchema
-  export const SeccionDeGaleriaSchema;    // titulo: string | null, fotos: { imagen: MedioOSiluetaSchema, leyenda: string | null }[]
-  export const SeccionDeEnlacesSchema;    // titulo, bajada: string | null, enlaces: { texto, icono: IconoSchema, accion: AccionSchema, destacado: boolean }[]
-  export const SeccionDeCifrasSchema;     // titulo: string | null, cifras: { valor, etiqueta, icono: IconoSchema | null }[], nota: string | null
-  export const SeccionDePropuestasSchema; // titulo, bajada: string | null, propuestas: { nombre, descripcion, incluye: string[], precio: PrecioSchema | null, destacada: boolean, boton: BotonSchema | null }[]
-  export const SeccionDeContenidosSchema; // titulo, bajada: string | null, piezas: { portada: MedioOSiluetaSchema, titulo, red: RedSchema, accion: AccionEnlaceSchema }[]
-  ```
-  `SeccionDeSobreMiSchema.imagen` pasa a `MedioOSiluetaSchema` (es la única foto de las de catálogo de
-  hoy). Las exclusivas de Sabrina no cambian.
-- Modifies `AjustesSchema`: suma `molde: ClaveMoldeSchema`. (`cabecera.logo` y `textosDePrecios` llegan
-  con sus campos, en la tarea 3.)
-- Produces, en `contrato/comunes.ts` (DP11): `aMedioOSilueta(imagen: unknown, contexto: ContextoDeArmado):
-  Medio | null`.
-- Produces, en `fixtures/marcaPersonal.ts`: por cada tipo del molde, `seccionesDeMuestra`,
-  `seccionesMinimas` (el mínimo de cada lista, sin opcionales), `seccionesMaximas` (cada lista y cada
-  texto en su tope) y `seccionesSinFotos`; y `contenidoDeRocio: ContenidoDeSitio` (el sitio de
-  muestra, sección 13 del diseño), que crece con cada tarea de diseño.
-
-- [ ] **Step 1: Tests, en rojo:**
+- [ ] **Step 2: Tests de la parte B, en rojo:**
   - `cada sección nueva cumple su esquema con muestra, mínimo, máximo y sin fotos`.
   - `una sección de catálogo acepta una foto nula y una exclusiva no`: `sobreMi` con `imagen: null`
     pasa; `sabrinaPack` con `imagen: null` falla.
   - `una acción de contenidos solo puede ser un enlace https`.
   - `un precio sin monto es a consultar`: `{ monto: null, desde: false }` pasa; `monto: 0` y
     `monto: 1.5` fallan.
+  - `los enlaces pueden ir sin título` (`titulo: null` pasa).
   - `los ajustes dicen el molde`: `contenidoDeSabrina.ajustes.molde` es `sabrina`.
   - `los fixtures no tienen em-dash`.
   - En el CMS: `lo publicado nunca trae una foto nula` (un sitio publicado cuyo archivo cambió de
-    dueño, D74, sale con la `url` vacía como hoy, no con `null`) y `la vista previa de un sobre mí sin
-    foto trae null` (antes quedaba afuera como incompleta).
+    dueño, D74, sale con la `url` vacía como hoy, no con `null`), `la vista previa de un sobre mí sin
+    foto trae null` (antes quedaba afuera como incompleta), y en `vista-previa.test.ts` `un borrador con
+    la cabecera a medias sigue dando el molde del sitio, el logo nulo y los textos de precios vacíos`.
   - En el paquete: `sobre mí sin foto se dibuja sin la figura y sin lanzar`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Los fixtures de las secciones nuevas usan las fotos de DP8 por URL
-  relativa (`/muestrario/foto-<n>.png`).
-- [ ] **Step 4: Verde y suite completa.** El sitio de Sabrina compila: `FotoAlCostado` recibe ahora
-  `Medio | null`; hasta la tarea 11, con `null` omite la figura (no lanza: lanzar dejaría muerta la vista
-  al costado, D92), con un comentario que remite a la tarea 11.
-- [ ] **Step 5: Validar rompiendo:** dejar `sobreMi.imagen` no nula (falla el de foto nula), aceptar
-  `http://` en contenidos, armar lo publicado con `aMedioOpcional` (falla el de lo publicado).
-- [ ] **Step 6: Comparación de Sabrina:** «Pasa».
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
-  `feat(cms-client): contrato de las secciones de marca personal`
-
----
-
-### Task 3: Los bloques nuevos, sus ajustes y sus migraciones
-
-**Juicio:** integración, mayormente mecánico (espejo del contrato).
-
-**Files:**
-- Create: `apps/cms/src/secciones/bloques/portada.ts`, `galeria.ts`, `enlaces.ts`, `cifras.ts`,
-  `propuestas.ts`, `contenidos.ts`, y en `bloques/comunes.ts` la función `campoPrecio`
-- Modify: `apps/cms/src/secciones/bloques/index.ts` (`BLOQUE_POR_TIPO`, `MAPEADORES`),
-  `apps/cms/src/secciones/ajustes.ts` (`cabecera.logo`, `textosDePrecios`),
-  `apps/cms/src/secciones/contrato/armarContenido.ts` (los dos en los ajustes),
-  `apps/cms/src/secciones/reglas/publicacion.ts` (`LISTAS_CON_MINIMO` y `LISTAS_SIN_MINIMO` con las
-  listas nuevas), `apps/cms/src/collections/Sitios.ts` (`generacion`, DP9; `textosDePrecios` en
-  `CAMPOS_DE_CADA_PARTE.secciones`)
-- Modify: `packages/cms-client/src/contrato.ts` (`AjustesSchema.cabecera.logo`, `textosDePrecios`),
-  `src/fixtures/contenidoDeSabrina.ts`
-- Create: dos migraciones: `<fecha>_marca_personal_valores` (valores nuevos de los enumerados
-  existentes: molde, paleta, íconos) y `<fecha>_marca_personal_bloques` (tablas de los bloques, sus
-  enumerados propios, `generacion`, `cabecera_logo`, `textos_de_precios`)
-- Modify: `apps/cms/src/migrations/index.ts`, `apps/cms/src/payload-types.ts`, el mapa de importaciones
-  si cambia
-- Modify: `apps/cms/tests/integracion/sitios.test.ts` (fuera de las pestañas quedan `clienta`, `molde`,
-  `nombre` y `generacion`), los tests de la vista al costado que clasifican cada campo de `sitios`
-  (`generacion` es identidad: nunca se toma del navegador)
-- Create: `apps/cms/tests/integracion/bloques-de-marca-personal.test.ts`
-
-**Interfaces:**
-- Produces: `BLOQUE_PORTADA`, `BLOQUE_GALERIA`, `BLOQUE_ENLACES`, `BLOQUE_CIFRAS`, `BLOQUE_PROPUESTAS`,
-  `BLOQUE_CONTENIDOS` con `bloqueDe`, los campos y topes de la sección 8 del diseño (`maxLength` en cada
-  texto, `maxRows` en cada lista; los mínimos los pone la regla de la tarea 5, no `minRows`, para que un
-  borrador pueda quedar a medias), y su mapeador `aContrato<Tipo>`, que arma cada foto con
-  `aMedioOSilueta`.
-- Produces, en `comunes.ts`: `campoPrecio(nombre = "precio"): GroupField` (`monto` número entero
-  positivo opcional, `desde` casilla).
-- `BLOQUES` suma los 6 en el orden de `TIPOS_DE_SECCION`.
-- Produces, en `ajustes.ts`: `cabecera.logo` (`campoImagen("logo", false)`, con
-  `admin.condition` que lo muestra solo si el molde del sitio es genérico, D40) y el grupo
-  `textosDePrecios` con `desde` («Desde») y `aConsultar` («A consultar»), `campoTexto` de 20, `required`, y
-  `admin.condition` que los muestra y los pide solo si el molde ofrece `propuestas` (Payload no valida un
-  campo cuya condición no se cumple: Sabrina publica sin ellos). `CAMPOS_DE_CADA_PARTE.secciones` pasa a
-  `["secciones", "textosDePrecios"]`.
-- Modifies `AjustesSchema`: `cabecera: z.object({ boton: BotonSchema, logo: MedioSchema.nullable() })` y
-  `textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string() })`. `armarAjustes` los arma con
-  `aMedioOpcional` y `?? ""`.
-- `LISTAS_CON_MINIMO` suma `galeria: "fotos"`, `enlaces: "enlaces"`, `cifras: "cifras"`,
-  `propuestas: "propuestas"` y `contenidos: "piezas"` (`portada` no tiene listas); `LISTAS_SIN_MINIMO`
-  suma `"propuestas.propuestas.incluye"` (una propuesta se entiende sin lista de lo que incluye). El test
-  que exige que toda lista esté en una de las dos lo pide desde esta tarea; la 5 les pone su mínimo.
-
-- [ ] **Step 1: Tests, en rojo** (cada uno con su propio sitio, molde `marcaPersonal`):
+- [ ] **Step 3: Tests de la parte C, en rojo** (cada uno con su propio sitio, molde `marcaPersonal`):
   - `un borrador guarda cada bloque nuevo con su contenido de muestra` (`PATCH ?draft=true` y
     `ultimaVersionDe` lo trae igual).
-  - `un bloque nuevo fuera del molde no se guarda`: con el molde de la tarea 1, `galeria` todavía no
-    está y el borrador da 400 con el mensaje de la regla 1 del proyecto 3.
+  - `un bloque fuera del molde no se guarda`: con `conElTipoFueraDelMolde`
+    (`tests/soporte/moldeSinTipo.ts`) sobre `galeria`, el borrador da 400 con el mensaje de la regla 1 del
+    proyecto 3 (no depende de que `galeria` todavía no esté en el molde, que deja de ser cierto en la 12).
   - `los topes de cada texto nuevo valen en borrador` (un carácter de más da 400).
+  - `los fixtures máximos están en los topes de los bloques` (`topes-de-los-fixtures.test.ts`: recorre
+    `seccionesMaximas` y compara cada texto con el `maxLength` y cada lista con el `maxRows` de su campo
+    en el bloque: ni uno menos ni uno más).
   - `generacion no la escribe una persona del cliente`: `PATCH` de la Titular con `generacion` da 200 sin
     cambiarla.
   - `el logo y los textos de precios no se piden en un sitio de Sabrina` (se publica sin ellos) y `el
     contrato trae el logo nulo y los textos vacíos`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar** bloques y campos.
-- [ ] **Step 4: Migraciones** con `payload migrate:create` contra una base `axs_verif_marca_personal`
+- [ ] **Step 4: Correrlos y verlos fallar.**
+  Run: `pnpm --filter @axs/cms-client exec vitest run`, `pnpm --filter @axs/secciones exec vitest run` y
+  los archivos nuevos del CMS. Expected: FAIL.
+- [ ] **Step 5: Implementar las partes A, B y C, en ese orden.**
+- [ ] **Step 6: Migraciones** con `payload migrate:create` contra una base `axs_verif_marca_personal`
   propia con todas las anteriores aplicadas. Si Payload genera una sola migración que agrega un valor
   a un enumerado existente y lo usa (por ejemplo, como valor por defecto), separarla en dos. Aplicar,
   revertir y volver a aplicar. Después `migrate:create` dice «No schema changes detected». Regenerar
   `payload-types.ts` (`payload generate:types`) y el mapa de importaciones si hace falta.
-- [ ] **Step 5: Verde y suite completa.**
-- [ ] **Step 6: Validar rompiendo:** quitar un `maxLength`; quitar el acceso de campo de `generacion`;
-  quitar la condición de `textosDePrecios` (falla el de Sabrina).
-- [ ] **Step 7: Comparación de Sabrina:** «Pasa».
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
-  `feat(cms): bloques de las secciones de marca personal`
+- [ ] **Step 7: Verde, suite completa y tipado.** Run: `pnpm test` y `pnpm typecheck`. El sitio de Sabrina
+  compila: `FotoAlCostado` recibe ahora `Medio | null`; hasta la tarea 11, con `null` omite la figura (no
+  lanza: lanzar dejaría muerta la vista al costado, D92), con un comentario que remite a la tarea 11.
+- [ ] **Step 8: Validar rompiendo:** quitar la comprobación de exclusivas de `armarMolde`; dejar
+  `MOLDE_SABRINA` sin `plan`; quitar un slug de la lista; dejar `sobreMi.imagen` no nula; aceptar
+  `http://` en contenidos; armar lo publicado con `aMedioOpcional`; quitar `molde` de `REEMPLAZOS`; quitar
+  un `maxLength`; quitar el acceso de campo de `generacion`; quitar la condición de `textosDePrecios`.
+- [ ] **Step 9: Comparación de Sabrina:** «Pasa».
+- [ ] **Step 10: `pnpm lint` y un solo commit.**
+  `feat(marca-personal): claves, contrato y bloques del molde de marca personal`
 
 ---
 
@@ -663,10 +688,12 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
 - Modify: `apps/cms/src/collections/Clientas.ts` (`lugaresAdicionales`)
 - Create: `apps/cms/src/secciones/lugares.ts`, `apps/cms/src/secciones/reglas/contexto.ts` (DP4)
 - Modify: `apps/cms/src/secciones/reglas/publicacion.ts`, `reglas/hooks.ts` (el hook pasa a ser
-  asíncrono), `vistaPrevia/avisos.ts` y `vistaPrevia/leerBorrador.ts` (los avisos con el contexto)
+  asíncrono), `vistaPrevia/avisos.ts` y `vistaPrevia/leerBorrador.ts` (los avisos con el contexto: la
+  función que arma los avisos de la vista previa pasa de síncrona a asíncrona, porque arma el contexto)
 - Create: migración `<fecha>_lugares` (columnas nuevas)
 - Create: `apps/cms/tests/unitarios/secciones/lugares.test.ts`, `apps/cms/tests/integracion/lugares.test.ts`
-- Modify: el unitario de las reglas de publicación del proyecto 3 (las llamadas suman el contexto)
+- Modify: el unitario de las reglas de publicación del proyecto 3 (las llamadas suman el contexto) y
+  `apps/cms/tests/unitarios/secciones/avisos.test.ts` (las llamadas suman el quinto parámetro)
 
 **Interfaces:**
 - Produces, en `Parametros.ts`: `LUGARES_INICIALES: Readonly<Record<ClaveMoldeGenerico, number>> = {
@@ -682,10 +709,10 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
   export async function lugaresDelSitio(payload: Payload, sitio: { molde: unknown; clienta: unknown }, req?: PayloadRequest): Promise<number | null>; // null si el molde no es genérico
   export function contarLugaresUsados(secciones: ReadonlyArray<{ visible?: boolean | null }>): number;
   ```
-- Produces, en `reglas/contexto.ts`: `ContextoDePublicacion = { lugares: number | null; plantilla:
-  Plantilla | null; generacion: { nombre: string; marca: string } | null }` (los dos últimos los llena
-  la tarea 6; hasta entonces, `null`) y `armarContextoDePublicacion(payload, datos, req?):
-  Promise<ContextoDePublicacion>`.
+- Produces, en `reglas/contexto.ts`: `ContextoDePublicacion = { lugares: number | null; plantilla: null;
+  generacion: null }` y `armarContextoDePublicacion(payload, datos, req?): Promise<ContextoDePublicacion>`.
+  El tipo `Plantilla` nace en la tarea 6: hasta entonces `plantilla` y `generacion` se declaran `null`, y
+  la 6 los amplía a `Plantilla | null` y `{ nombre: string; marca: string } | null` (D49).
 - Modifies: `incumplimientosDePublicacion(datos, molde, contexto)` suma la regla de lugares;
   `avisosDeVistaPrevia(datos, molde, campos, bloques, contexto)`.
 - `lugaresAdicionales` en `clientas`: número entero, `defaultValue: 0`, `min: 0`, `validate` con el
@@ -704,7 +731,9 @@ Sabrina (`bandaInicio`, `packFotoInicio`, `fondoReels`, `portadaBrillo`, `pie*`,
     de campo) tiene su test aislado, con la forma del de `maximoDePersonas` si existe.
   - Foco 4: `bajar el parámetro no despublica`: publicado con 5, parámetro a 4, `publicadoDe` igual;
     publicar de nuevo da 400.
-  - `el parámetro rechaza menos que el mínimo del molde y más que sus tipos`, con el mensaje.
+  - `el parámetro rechaza menos que el mínimo del molde y más que sus tipos`, con el mensaje; los topes
+    se leen de `MOLDES.marcaPersonal` (cantidad de tipos y `minimoDeVisibles`), no de un número escrito,
+    porque crecen en las tareas 12 a 14.
   - `Sabrina no tiene límite de lugares`: un sitio de molde `sabrina` publica con sus 12 visibles.
   - `la vista previa avisa los lugares` (el aviso con el mismo mensaje).
 - [ ] **Step 3: Correrlos y verlos fallar.**
@@ -725,8 +754,9 @@ Foto faltante, listas con mínimo, destacados de propuestas y enlaces, y los slu
 
 **Files:**
 - Modify: `apps/cms/src/secciones/reglas/publicacion.ts`, `apps/cms/src/collections/Clientas.ts`
-- Create: `apps/cms/tests/integracion/reglas-de-marca-personal.test.ts`; Modify: el unitario de
-  reglas de publicación del proyecto 3
+- Create: `apps/cms/tests/integracion/reglas-de-marca-personal.test.ts`; Modify:
+  `apps/cms/tests/unitarios/secciones/reglasDePublicacion.test.ts` (los `it.each(Object.entries(LISTAS_CON_MINIMO))`
+  y las rutas `${tipo}.${campo}` pasan a la forma nueva sin cambiar lo que afirman)
 
 **Interfaces:**
 - `LISTAS_CON_MINIMO` pasa a `Readonly<Partial<Record<TipoDeSeccion, { campo: string; minimo: number }>>>`:
@@ -736,7 +766,8 @@ Foto faltante, listas con mínimo, destacados de propuestas y enlaces, y los slu
   true` de las secciones visibles **de catálogo** (`TIPOS_DE_CATALOGO`; las exclusivas siguen con lo que
   pide Payload) y nombra la sección con `etiquetaDe`.
 - La regla 6 suma `propuestas.propuestas[].destacada` y `enlaces.enlaces[].destacado`.
-- `clientas.slug`: `validate` que rechaza `esSlugReservado` con el mensaje de la tabla.
+- `clientas.slug`: `validarSlug` (en `Clientas.ts`), un `validate` que rechaza `esSlugReservado` con el
+  mensaje de la tabla. La tarea 7 le suma la forma de etiqueta DNS.
 
 - [ ] **Step 1: Tests, en rojo:**
   - `una galería con 2 fotos no se publica`, `con 3 sí`; `cifras con 1 no`, `con 2 sí`.
@@ -750,7 +781,8 @@ Foto faltante, listas con mínimo, destacados de propuestas y enlaces, y los slu
     `vi.spyOn`, como en el proyecto 3.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.** Los tests de la regla 10 del proyecto 3 pasan sin cambios.
+- [ ] **Step 4: Verde y suite completa.** Los tests de la regla 10 del proyecto 3 siguen afirmando lo mismo
+  (solo cambia cómo leen `LISTAS_CON_MINIMO`).
 - [ ] **Step 5: Validar rompiendo:** ignorar el mínimo de una lista, mirar fotos de secciones ocultas,
   quitar `vista-previa` de los reservados.
 - [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
@@ -767,8 +799,13 @@ sección 6).
 - Create: `packages/cms-client/src/catalogo/plantillas.ts`, `catalogo/marcaPersonal/plantilla.ts`
 - Create: `apps/cms/src/secciones/plantilla.ts` (hook)
 - Modify: `apps/cms/src/collections/Sitios.ts` (el hook en `beforeChange`),
-  `apps/cms/src/secciones/reglas/publicacion.ts`, `reglas/contexto.ts`
-- Create: `packages/cms-client/tests/plantilla.test.ts`, `apps/cms/tests/integracion/plantilla.test.ts`
+  `apps/cms/src/secciones/reglas/publicacion.ts` (la regla `reglaDelTextoDeEjemplo`, que arma los
+  mensajes), `reglas/contexto.ts` (amplía `plantilla` y `generacion`)
+- Modify: `packages/cms-client/src/catalogo/index.ts` (exporta `PLANTILLAS`, `PLANTILLA_MARCA_PERSONAL`,
+  `aplicarPlantilla`, `reemplazar`, `rutasAReemplazar`, `textosQueSiguenDeEjemplo` y sus tipos; `src/index.ts`
+  ya reexporta el catálogo)
+- Create: `packages/cms-client/tests/plantilla.test.ts`, `apps/cms/tests/integracion/plantilla.test.ts`,
+  `apps/cms/tests/unitarios/secciones/textoDeEjemplo.test.ts`
 
 **Interfaces:**
 - Produces, en `plantillas.ts`:
@@ -777,9 +814,14 @@ sección 6).
   export interface Plantilla { molde: ClaveMolde; ajustes: PlantillaDeAjustes; secciones: readonly PlantillaDeSeccion[] }
   export function aplicarPlantilla(plantilla: Plantilla, datos: { nombre: string; marca: string }): DatosDeSitioNuevo; // reemplaza {nombre} y {marca}, quita las marcas
   export function rutasAReemplazar(plantilla: Plantilla): readonly string[]; // "secciones[portada].titulo", "secciones[testimonios].testimonios[].cita", "seo.descripcion"
-  export function textosDeEjemploSinCambiar(datos: Record<string, unknown>, plantilla: Plantilla, generacion: { nombre: string; marca: string }): Incumplimiento[]; // secciones visibles y ajustes
+  export function textosQueSiguenDeEjemplo(datos: Record<string, unknown>, plantilla: Plantilla, generacion: { nombre: string; marca: string }): ReadonlyArray<{ ruta: string; campo: string }>; // secciones visibles y ajustes; ruta en la forma de Payload ("secciones.2.titulo", "seo.titulo")
   export const PLANTILLAS: Readonly<Partial<Record<ClaveMolde, Plantilla>>>;
   ```
+  Es pura y no conoce `Incumplimiento` ni los nombres del panel, que son del CMS (D49). La regla
+  `reglaDelTextoDeEjemplo(datos, contexto): Incumplimiento[]` vive en `apps/cms/src/secciones/reglas/publicacion.ts`:
+  llama a `textosQueSiguenDeEjemplo` y arma cada mensaje con `etiquetaDe` (una sección) o con
+  `ETIQUETAS_DE_LAS_PARTES` (`panel/editorDelSitio.ts`, un ajuste), y la etiqueta del campo. Sin
+  `contexto.plantilla` o sin `contexto.generacion`, no da nada.
 - Produces: `PLANTILLA_MARCA_PERSONAL` con las secciones que el molde tiene en ese momento (D15: las
   visibles de la plantilla son, al completarse el molde, portada, sobre mí, propuestas, testimonios y
   contacto; hasta la tarea 12, las 7 de hoy con 3 visibles: sobre mí, testimonios y contacto) y sus
@@ -787,7 +829,9 @@ sección 6).
   datos de contacto. Son `aReemplazar` los que hablan del cliente (D39): `seo.titulo`,
   `seo.descripcion`, `pie.descripcion`, `datosDeContacto.whatsapp`, `datosDeContacto.ubicacion`,
   `datosDeContacto.localidad`; `aceptable`, los rótulos (`cabecera.boton.texto` «Escribime»,
-  `textosDePrecios`).
+  `textosDePrecios`, los rótulos del formulario de contacto, los mensajes de WhatsApp de los botones).
+  `pie.enlaces` nace vacío (`[]`): una red inventada en el pie se publicaría como del cliente, y
+  `LISTAS_SIN_MINIMO` ya deja publicar el pie sin enlaces (D51).
 - Produces, en `apps/cms/src/secciones/plantilla.ts`: `llenarConLaPlantilla: CollectionBeforeChangeHook`
   (en `create`, si `secciones` viene vacía o ausente y el molde tiene plantilla, aplica la plantilla con
   `nombre` del sitio y `marca` de `data.generacion?.marca ?? data.nombre` y guarda `generacion`). Va en
@@ -795,10 +839,14 @@ sección 6).
   reglas de cada guardado juzgan el sitio ya lleno. **No toca `_status`** (D38): Axs crea el sitio con
   «Guardar borrador» (`POST /api/sitios?draft=true`); crearlo publicando lo rechazan las reglas de
   publicación con los mensajes de texto de ejemplo y de foto faltante.
-- `armarContextoDePublicacion` llena `plantilla` (`PLANTILLAS[molde]`) y `generacion` (la del documento).
+- `ContextoDePublicacion` pasa a `{ lugares: number | null; plantilla: Plantilla | null; generacion: {
+  nombre: string; marca: string } | null }`, y `armarContextoDePublicacion` llena `plantilla`
+  (`PLANTILLAS[molde]`) y `generacion` (la del documento).
 
-- [ ] **Step 1: Tests de la plantilla, en rojo:**
+- [ ] **Step 1: Tests de la plantilla, en rojo** (`packages/cms-client/tests/plantilla.test.ts`, la
+  comparación; `apps/cms/tests/unitarios/secciones/textoDeEjemplo.test.ts`, los mensajes):
   - `la plantilla tiene una sección por tipo del molde y cumple el contrato después de aplicarla`.
+  - `el pie de la plantilla nace sin enlaces`.
   - `aplicar reemplaza nombre y marca` y `no deja marcas`.
   - `ningún texto de la plantilla tiene em-dash ni verbos de relleno` (lista: elevá, potenciá,
     revolucioná, impulsá, transformá).
@@ -824,7 +872,8 @@ sección 6).
 - [ ] **Step 5: Verde y suite completa.**
 - [ ] **Step 6: Validar rompiendo:** revisar las ocultas, comparar sin reemplazar los marcadores, que
   el hook corra también en `update`, no mirar los ajustes.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [ ] **Step 7: Comparación de Sabrina** (la tarea toca `packages/cms-client`): «Pasa».
+- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): un sitio nace de la plantilla de su molde y no se publica con texto de ejemplo`
 
 ---
@@ -839,7 +888,9 @@ sección 6).
   con el cliente y el molde)
 - Modify: `apps/cms/src/panel/datos/menu.ts` y `apps/cms/src/panel/vistas/ResumenDeLaClienta.tsx` (el
   enlace al sitio de un genérico sin dominio), si tienen a mano el molde del sitio
-- Modify: los tests del endpoint, de `admin.preview`, de `abrir-vista-previa` y de la vista al costado
+- Modify: `apps/cms/src/collections/Clientas.ts` (`validarSlug` suma la etiqueta DNS, DP17)
+- Modify: los tests del endpoint, de `admin.preview`, de `abrir-vista-previa` y de la vista al costado;
+  Create: `apps/cms/tests/integracion/slug-del-cliente.test.ts`
 
 **Interfaces:**
 - `urlDelSitioDeLaClienta(clienta: Pick<Clienta, "dominio" | "slug">, molde: ClaveMolde): string | null`:
@@ -849,7 +900,13 @@ sección 6).
 - `baseDeLaVistaPrevia(clienta, molde)`: para un molde genérico, `URL_BASE_DE_VISTA_PREVIA_GENERICOS`
   con `{slug}` reemplazado si la variable sirve (DP12); si no, `urlDelSitioDeLaClienta`. Para un molde a
   medida, lo de hoy (`URL_BASE_DE_VISTA_PREVIA` y, si no, el dominio). Lo usan `direccionDeLaVistaPrevia`,
-  `abrirVistaPrevia` y `direccionDeLaVistaEnVivo`.
+  `abrirVistaPrevia` y `direccionDeLaVistaEnVivo`. **El molde sale siempre del sitio leído de la base**
+  (`select: { molde: true }` junto a lo que ya leen), nunca de `doc["molde"]`, que en la vista al costado
+  es lo que manda el navegador (D49); `abrirVistaPrevia` ya tiene el sitio leído.
+- `validarSlug` (DP17, D52, a confirmar por Fabricio): además de los reservados, rechaza todo slug que no
+  cumpla `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$` (minúsculas sin tildes, dígitos y guion, de 1 a 63
+  caracteres, sin guion al principio ni al final), con el mensaje de la tabla («Slug que no sirve de
+  subdominio»). Va antes que el reservado: un slug con mayúsculas se rechaza por su forma.
 - Si `menu.ts` o el resumen no tienen el molde del sitio a mano, se dejan como están y se anota en
   `decisiones.md` (el enlace al sitio de un genérico sin dominio no aparece hasta el proyecto 8).
 
@@ -857,11 +914,23 @@ sección 6).
   propio usa el dominio`, `Sabrina sin dominio sigue sin dirección`, `la base de vista previa de un
   genérico reemplaza {slug}`, `una base de genéricos sin {slug} se ignora`, `http:// de un
   subdominio de localhost vale y el de otro host no`, `la variable de genéricos no cambia la vista
-  previa de Sabrina`, `sin las variables de entorno, sin dirección`.
+  previa de Sabrina`, `sin las variables de entorno, sin dirección`, `la vista al costado usa el molde
+  guardado aunque el navegador mande otro`. En `slug-del-cliente.test.ts`: `un slug con mayúsculas, tildes,
+  espacios, guion bajo o punto no se guarda` (`Ana`, `josé`, `ana gauna`, `ana_gauna`, `ana.gauna`),
+  `un guion al principio o al final tampoco` (`-ana`, `ana-`), `uno de 64 caracteres tampoco` (y uno de 63
+  sí), `ana-gauna y r2d2 sí`, cada rechazo con el mensaje de la tabla.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.** Las variables se pasan en la línea de comando de los tests; no se lee
-  ningún `.env`.
-- [ ] **Step 4: Verde, suite completa, `pnpm typecheck`, `pnpm lint` y commit.**
+  ningún `.env`. Si algún test existente crea un cliente con un slug que la regla rechaza, se cambia el
+  slug del test, no la regla.
+- [ ] **Step 4: Los slugs que ya existen cumplen.** Sobre una base `axs_verif_slugs` hecha con
+  `pg_dump` de `axs_cms` (solo lectura sobre `axs_cms`, como la tarea 21 del proyecto 3) y otra
+  `axs_verif_slugs_carga` con la carga inicial: `SELECT slug FROM clientas WHERE slug !~
+  '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$';` da 0 filas en las dos. Si da alguna, se detiene y se informa
+  (no se cambia ningún dato). Borrar las dos bases al terminar.
+- [ ] **Step 5: Validar rompiendo:** aceptar un guion al final; aceptar mayúsculas; tomar el molde de
+  `doc`.
+- [ ] **Step 6: Verde, suite completa, `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): dirección y vista previa de los sitios genéricos por subdominio`
 
 ---
@@ -884,7 +953,8 @@ sección 6).
   `app/global-not-found.tsx`, `app/(sitio)/s/[slug]/layout.tsx`, `app/(sitio)/s/[slug]/page.tsx`,
   `app/(sitio)/s/[slug]/robots.txt/route.ts`, `app/(sitio)/s/[slug]/sitemap.xml/route.ts`,
   `app/(muestrario)/muestrario/layout.tsx`, `app/(muestrario)/muestrario/page.tsx`,
-  `components/PaginaGenerica.tsx`, `components/LenisProvider.tsx` (el de Sabrina, con su test)
+  `components/PaginaGenerica.tsx`, `components/LenisProvider.tsx` (copia del de Sabrina, DP16) y
+  `tests/lenis.test.tsx` (copia del de Sabrina)
 - Create: `sites/genericos/pruebas/fotos.mjs` y `public/muestrario/foto-1.png` a `foto-6.png` (DP8)
 - Create: `packages/secciones/src/basicos/CabeceraGenerica.tsx`, `PieGenerico.tsx`, `BotonFlotante.tsx`;
   `packages/secciones/src/jsonParaUnScript.ts` (DP15); Modify: `sites/influencers/sabrina/lib/metadatos.ts`
@@ -892,9 +962,11 @@ sección 6).
 - Create: `apps/cms/src/seed/muestra.ts` (`cargarSitiosDeMuestra`: el sitio de Rocío, publicado, como
   actor de sistema, y un sitio «en blanco» del molde, recién nacido de la plantilla, para capturar la
   vista previa del alta); Modify: `apps/cms/src/seed/index.ts` (la carga inicial lo suma después de
-  Sabrina)
-- Create: `sites/genericos/tests/host.test.ts`, `proxy.test.ts`, `registro.test.ts`,
-  `sinTextosEscritos.test.ts`, `sinColoresEscritos.test.ts`, `textosDeLaAplicacion.test.ts`,
+  Sabrina) y `apps/cms/src/seed/contenidoDeSabrina.ts` (exporta `asegurarMedio`, `esFoto` y
+  `enFormaDePayload`, que hoy son privadas, parametrizadas por la carpeta de las fotos, para que
+  `muestra.ts` las reuse sin copiarlas; la carga de Sabrina sigue igual y su test,
+  `tests/integracion/carga-inicial.test.ts`, lo comprueba, D49)
+- Create: `sites/genericos/tests/host.test.ts`, `proxy.test.ts`, `sinTextosEscritos.test.ts`, `sinColoresEscritos.test.ts`, `textosDeLaAplicacion.test.ts`,
   `tokensDelPaquete.test.ts`, `clienteLiviano.test.ts`, `dockerfile.test.ts`, `metadatos.test.ts`,
   `muestrario.test.ts`, `iconos.test.ts`
 
@@ -904,11 +976,15 @@ sección 6).
   export function resolverSlug(host: string | null, dominioDeSitios: string): string | null;
   // "ana.localhost:3102" con "localhost" -> "ana"; "Ana.Ejemplo.com.ar" con "ejemplo.com.ar" -> "ana";
   // "localhost", "x.y.ejemplo.com.ar", otro dominio, slug reservado (esSlugReservado) o vacío -> null
+  // sin dominioDeSitios (variable ausente o vacía), ningún host -> null
   ```
+  Importa `esSlugReservado` de `@axs/cms-client/claves` (sin Zod); el layout importa `esMoldeGenerico` de
+  `@axs/cms-client/moldes`.
 - `proxy.ts` (DP5): con slug, reescribe a `/s/<slug><ruta>`; sin slug, `/muestrario` solo si
   `MUESTRARIO=1`; todo lo demás, a una ruta que no existe, así responde el 404 de `global-not-found.tsx`;
-  una ruta pedida que empieza con `/s/` da 404. Lee `DOMINIO_DE_SITIOS` al arrancar. `matcher` sin
-  `/_next/` ni archivos de `public/`.
+  una ruta pedida que empieza con `/s/` da 404. Lee `DOMINIO_DE_SITIOS` al arrancar. El `matcher` deja
+  afuera `/_next/` y `/muestrario/foto-*` (lo único de `public/`) y deja pasar `/robots.txt` y
+  `/sitemap.xml`, que se reescriben a `/s/<slug>/robots.txt` y `/s/<slug>/sitemap.xml` (DP5).
 - `lib/tipografias.ts`: `TIPOGRAFIAS: Readonly<Record<ClaveMoldeGenerico, { clases: string }>>` con
   `next/font/google` (Newsreader y Schibsted Grotesk para `marcaPersonal`, con `variable:
   "--fuente-titulos"` y `"--fuente-texto"`). `app/globals.css` define en `:root` lo que pone el sitio
@@ -919,8 +995,9 @@ sección 6).
   `[data-movimiento="sin-animacion"]` con el selector de D93, como el de Sabrina.
 - `app/(sitio)/s/[slug]/layout.tsx` (layout raíz): `contenidoParaMostrar(slug)` (en la tarea 8 solo lo
   publicado: `obtenerSitio(slug)`; la 9 suma el borrador); si lanza `ErrorCms` 404 o
-  `esMoldeGenerico(ajustes.molde)` es falso, `notFound()`. `<html lang="es">` con la paleta
-  (`variablesDePaleta(PALETAS[ajustes.paleta])`) y las clases de `TIPOGRAFIAS[ajustes.molde]`,
+  `esMoldeGenerico(ajustes.molde)` es falso, `notFound()`. Si `PALETAS[ajustes.paleta]` no tiene valores
+  (puede pasar hasta la tarea 10), lanza `La paleta <clave> todavía no tiene valores.`, como `paletaDe` de
+  Sabrina. `<html lang="es">` con la paleta (`variablesDePaleta(PALETAS[ajustes.paleta])`) y las clases de `TIPOGRAFIAS[ajustes.molde]`,
   `ProveedorDeMovimiento` con el estilo, `LenisProvider` adentro. `generateMetadata` y
   `generateViewport` como Sabrina (título, descripción, Open Graph, `canonical` desde `urlDelSitio`,
   `themeColor` de la paleta).
@@ -953,8 +1030,10 @@ Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anot
     `www` y `s` (reservados) y `un host vacío`.
   - Foco 1 (`proxy.test.ts`, el proxy llamado directo con un `NextRequest` de prueba): `una ruta que
     empieza con /s/ no se sirve`, `la ruta pedida no cambia el sitio`, `un host sin slug no llega a
-    ningún sitio`, `el muestrario solo con MUESTRARIO=1 y sin slug`.
-  - `registro.test.ts`: `cada tipo y variante de cada molde genérico tiene componente`.
+    ningún sitio`, `el muestrario solo con MUESTRARIO=1 y sin slug`, `sin DOMINIO_DE_SITIOS ningún host
+    llega a un sitio`, `/robots.txt y /sitemap.xml se reescriben al slug del host` y `una foto del
+    muestrario no pasa por el proxy`. (Que cada tipo de cada molde tenga componente ya lo prueba el
+    paquete, `catalogo.test.tsx`: no se repite acá.)
   - `sinTextosEscritos.test.ts` y `sinColoresEscritos.test.ts`: como los de Sabrina, con las guardias
     del paquete, sobre `components/` y `app/` de `sites/genericos`, sin excepciones;
     `textosDeLaAplicacion.test.ts` (DP13).
@@ -964,16 +1043,22 @@ Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anot
   - `dockerfile.test.ts`: como el de Sabrina (D107).
   - `metadatos.test.ts`: `una descripción con </script> no cierra el script` (D109) y el de Sabrina
     sigue igual con `jsonParaUnScript`.
-  - `iconos.test.ts`: cada ícono fijo que nombran los componentes del paquete y de la aplicación existe
-    en `@phosphor-icons/web` 2.1.2.
+  - `iconos.test.ts`: los íconos que dibujan los componentes del paquete y de la aplicación
+    (`user`, `caret-left`, `caret-right`, `arrow-up-right`, `warning-circle`, `image` y `play`) existen en
+    las hojas `light`, `regular` y `fill` de `@phosphor-icons/web` 2.1.2.
   - `muestrario.test.ts`: `sin MUESTRARIO el muestrario da 404`.
   - En el CMS: `la carga inicial deja publicado el sitio de muestra` (molde `marcaPersonal`, pasa
-    todas las reglas), `deja en borrador el sitio en blanco` y `repetirla no duplica nada`.
+    todas las reglas, también la de lugares), `el cliente de muestra tiene los lugares que su sitio
+    muestra` (`lugaresAdicionales` es la cantidad de secciones visibles de `contenidoDeRocio` menos
+    `LUGARES_INICIALES.marcaPersonal`, y nunca menos de 0), `deja en borrador el sitio en blanco`,
+    `repetirla no duplica nada` y `la carga de Sabrina no cambió` (el test de hoy, sin tocarlo).
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.** El sitio de muestra arranca con las 7 secciones de catálogo de hoy y
   sus fotos de DP8 subidas a `medios` como su cliente (`rocio-villalba`). El sitio en blanco es del
   cliente `muestra-en-blanco` («Lucía Benítez»). La carga es idempotente como la de Sabrina: crea o
-  vuelve a publicar con el contenido de referencia.
+  vuelve a publicar con el contenido de referencia. Como actor de sistema le pone al cliente
+  `rocio-villalba` los `lugaresAdicionales` que su sitio necesita, calculados como dice el test: el sitio
+  de muestra muestra todas sus secciones y crece en las tareas 12 a 14 sin tocar este cálculo (D51).
 - [ ] **Step 4: Verde y suite completa.** Además `pnpm --filter @axs/genericos build`.
 - [ ] **Step 5: Probar a mano:** con la base de capturas (base `axs_verif_capturas_genericos`, carga
   inicial con `-- --forzar` si corre con `NODE_ENV=production`), el CMS en 3101 y la aplicación en 3102
@@ -1003,6 +1088,9 @@ Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anot
 - Create: `sites/genericos/tests/vistaPrevia.test.ts`, `tests/layoutDeLaVistaPrevia.test.tsx`
 
 **Interfaces:**
+- Copias a sabiendas (DP16, D50): `lib/vistaPrevia.ts` y los handlers de `/vista-previa` y
+  `/vista-previa/cerrar` se copian de Sabrina, con sus tests, y un comentario arriba de cada uno que dice
+  de dónde se copió.
 - Igual que las de Sabrina (`lib/contenido.ts`, `lib/vistaPrevia.ts` y las rutas de
   `app/(vista-previa)/vista-previa/` de su sitio, D88, D90, D108), con el slug de la ruta interna en lugar
   de `SLUG_DEL_SITIO`: `GET /vista-previa?token=` le pregunta al CMS con el token y solo si responde
@@ -1053,9 +1141,13 @@ El editor del sitio abre la vista al costado por defecto (`livePreview.openByDef
   `app/(vista-previa)/s/[slug]/vista-previa/en-vivo/contenido/route.ts`, `lib/vistaEnVivo.ts`,
   `components/VistaDelBorrador.tsx`, `components/VistaEnVivoGenerica.tsx`
 - Modify: `sites/genericos/proxy.ts` (la cabecera `frame-ancestors` para `/vista-previa/en-vivo`)
-- Create: `packages/secciones/src/vistaPrevia/panel.ts` (`origenDelPanel`, DP15); Modify:
-  `packages/secciones/src/vistaPrevia/index.ts`, `sites/influencers/sabrina/lib/panel.ts` (reexporta o
-  importa; lo que hace no cambia) y sus tests, que se mudan al paquete
+- Create: `packages/secciones/src/vistaPrevia/panel.ts` (`origenDelPanel` y `VARIABLE_DEL_PANEL`, DP15),
+  exportado por una entrada liviana propia: `"./panel": "./src/vistaPrevia/panel.ts"` en `exports` de
+  `packages/secciones/package.json`; **no** se reexporta desde `src/vistaPrevia/index.ts`, que trae
+  `VistaEnVivo` (de cliente), así `proxy.ts` no la arrastra (D49). Modify:
+  `packages/secciones/tests/clienteLiviano.test.ts` (la ruta nueva va en `ENTRADAS_LIVIANAS`),
+  `sites/influencers/sabrina/lib/panel.ts` (importa de `@axs/secciones/panel` y reexporta; lo que hace no
+  cambia) y sus tests, que se mudan al paquete
 - Create: `sites/genericos/tests/vistaEnVivo.test.tsx`
 
 **Interfaces:**
@@ -1067,6 +1159,9 @@ El editor del sitio abre la vista al costado por defecto (`livePreview.openByDef
 - El proxy pone, solo en `/vista-previa/en-vivo` (la ruta pública, antes de reescribir),
   `Content-Security-Policy: frame-ancestors <origenDelPanel() ?? 'none'>`, `Cache-Control: private,
   no-store` y `Referrer-Policy: no-referrer`.
+- Copias a sabiendas (DP16, D50): `lib/vistaEnVivo.ts` y el handler de `/vista-previa/en-vivo/contenido`,
+  con sus tests y el comentario de dónde se copiaron. `proxy.ts` importa `origenDelPanel` de
+  `@axs/secciones/panel`.
 - `VistaDelBorrador`: el contenedor con `variablesDePaleta(PALETAS[ajustes.paleta])`, las clases de
   `TIPOGRAFIAS[ajustes.molde]`, `ProveedorDeMovimiento` con el estilo del borrador y `LenisProvider`
   adentro (D108).
@@ -1079,7 +1174,8 @@ El editor del sitio abre la vista al costado por defecto (`livePreview.openByDef
     sin ella), `un mensaje de otro origen no cambia la vista`, `el slug sale del host y no del mensaje`.
   - `el contenido en vivo no pasa del tope` y `un 401 del CMS da 401`.
   - `el contenedor lleva la paleta, las fuentes y el estilo del borrador`.
-  - `origenDelPanel` con sus casos de hoy, ya en el paquete.
+  - `origenDelPanel` con sus casos de hoy, ya en el paquete, y `@axs/secciones/panel` no alcanza
+    `VistaEnVivo` ni React (`clienteLiviano.test.ts`).
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde y suite completa.**
@@ -1113,8 +1209,9 @@ capturas para que Fabricio las apruebe.
 - Modify: `sites/genericos/lib/tipografias.ts`, `sites/genericos/app/globals.css` (si cambian los
   radios); `packages/secciones/tests/paletas.test.ts`
 
-- [ ] **Step 1: Tests, en rojo:** `cada paleta de marca personal tiene los tokens del catálogo`, `el
-  contraste pasa AA en cada paleta de un molde genérico` (`acentoTexto`, `textoSecundario` y
+- [ ] **Step 1: Tests, en rojo:** `el molde de marca personal ofrece exactamente lapacho, banado,
+  laguna y noche, y las cuatro tienen valores` (falla hasta sumar las tres nuevas; que cada paleta tenga
+  los tokens del catálogo ya lo prueba la tarea 0 y no se repite), `el contraste pasa AA en cada paleta de un molde genérico` (`acentoTexto`, `textoSecundario` y
   `textoTenue` sobre `fondo` y `superficie`; `texto` sobre `fondoAlterno`; `textoSobreAcento` sobre
   `acento` (el botón del formulario) y sobre `acentoTexto` (`BotonDeAccion` y la bandera), D31), `ninguna
   paleta clara usa un fondo de la familia prohibida` (`#F5F1EA`, `#FAF7F1`, `#EFEAE0` y vecinos:
@@ -1140,7 +1237,7 @@ capturas para que Fabricio las apruebe.
 **Files:**
 - Create: `packages/secciones/src/basicos/Silueta.tsx`, `basicos/ImagenOSilueta.tsx`
 - Modify: cada componente de `packages/secciones/src/catalogo/` que dibuja una foto (hoy,
-  `sobreMi/FotoAlCostado.tsx`: quitar la omisión provisoria de la tarea 2)
+  `sobreMi/FotoAlCostado.tsx`: quitar la omisión provisoria de la tarea 1)
 - Create: `packages/secciones/tests/silueta.test.tsx`
 
 **Interfaces:**
@@ -1154,8 +1251,9 @@ capturas para que Fabricio las apruebe.
   Ícono por motivo, con `Icono` y `peso="light"` (el más fino que carga el sitio): `user`, `image`, `play`.
 
 - [ ] **Step 1: Tests, en rojo:** `con foto dibuja la foto con su texto alternativo`, `sin foto dibuja
-  la silueta con la forma pedida y aria-hidden`, `la silueta no tiene colores escritos ni animación`
-  (solo tokens del catálogo y `color-mix` sobre ellos), `cada sección de catálogo se dibuja con el
+  la silueta con la forma pedida y aria-hidden`, `la silueta no tiene animación` (los colores escritos ya
+  los vigila `sinColoresEscritos.test.ts` del paquete, y los tokens del catálogo `tokensDelSitio.test.ts`:
+  no se repiten), `cada sección de catálogo se dibuja con el
   fixture sinFotos sin lanzar`, `solo basicos/ dibuja una silueta`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Diseñar e implementar** (diseño, sección 6).
@@ -1179,11 +1277,22 @@ capturas para que Fabricio las apruebe.
   obligatoria y primera, y `galeria`), `PLANTILLA_MARCA_PERSONAL`, `contenidoDeRocio`,
   `apps/cms/src/seed/muestra.ts`. (El `max` del parámetro de lugares sale solo de los tipos del molde,
   tarea 4.)
-- Modify: `packages/secciones/tests/catalogo.test.tsx`
+- Modify: `packages/secciones/tests/catalogo.test.tsx`; `sites/influencers/sabrina/tests/registro.test.ts`
+  (D48: desde esta tarea `REGISTRO_DE_SABRINA`, que combina el de catálogo, trae `portada` y `galeria`, y
+  `portada` nunca va a estar en el molde de Sabrina, diseño 12. El test «el registro no dibuja nada que el
+  molde no ofrezca» pasa a «el registro no trae ningún componente de una exclusiva de otro molde»: el
+  registro puede tener más que el molde, que ofrece una sección recién cuando está en el registro. El otro
+  sentido, «todo lo que el molde ofrece tiene componente», queda igual.)
+
+**Interfaces:**
+- Hasta la tarea 14, `propuestas` no está en el molde: el botón secundario de la portada, en la plantilla
+  y en `contenidoDeRocio`, lleva a `sobreMi` (una sección visible en los dos), para que la regla de las
+  acciones hacia secciones deje publicar. La tarea 14 lo pasa a `propuestas` (diseño 8.1, D51).
 
 - [ ] **Step 1: Tests, en rojo:**
-  - `la portada tiene a lo sumo cuatro elementos de texto` (copete, título, bajada y botones; ningún
-    otro texto en el HTML).
+  - `la portada tiene a lo sumo cuatro elementos de texto` (copete, título, bajada y el grupo de los
+    botones, que cuenta como uno aunque traiga dos; ningún otro texto en el HTML).
+  - `el botón secundario de la portada de ejemplo lleva a una sección visible`.
   - `la portada sin botón secundario dibuja solo el principal`.
   - `la galería en mosaico tiene un arreglo para 3, 4 y 5 o más fotos` (las clases de la grilla
     cambian con la cantidad y no hay celdas vacías).
@@ -1193,6 +1302,8 @@ capturas para que Fabricio las apruebe.
     contenedor posicionado).
   - En el CMS: `el sitio de muestra se publica con portada y galería`, `un sitio de marca personal no
     publica sin portada` (regla de obligatorias).
+  - En Sabrina: `el registro no trae ningún componente de una exclusiva de otro molde` (en rojo: hoy falla
+    por `portada` con el test viejo).
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Diseñar e implementar** (diseño, 8.1 y 8.2).
 - [ ] **Step 4: Verde, suite completa, capturas y comparación de Sabrina.**
@@ -1232,7 +1343,12 @@ capturas para que Fabricio las apruebe.
 - Create: `packages/secciones/src/catalogo/propuestas/DestacadaYLista.tsx`, `propuestas/Filas.tsx`,
   `catalogo/contenidos/Tira.tsx`, `contenidos/Cuadricula.tsx`, `packages/secciones/src/basicos/Precio.tsx`
 - Modify: registro, molde (queda completo: 13 tipos), plantilla (queda completa, con las 5 visibles
-  de D15), `contenidoDeRocio`, `muestra.ts`, tests
+  de D15; el botón secundario de la portada pasa a `propuestas`), `contenidoDeRocio` (lo mismo),
+  `muestra.ts`, `packages/secciones/tests/catalogo.test.tsx` (suma la comprobación de que todo tipo de
+  `TIPOS_DE_CATALOGO` tiene componente, que la tarea 1 relajó a los que lo tienen)
+- Modify: `apps/cms/src/panel/editorDelSitio.ts` (`primeraFotoEn` también toma un campo `portada`, el de
+  `contenidos.piezas[]`, para que la fila del editor y la tarjeta del resumen tengan miniatura) y
+  `apps/cms/tests/unitarios/panel/editor-del-sitio.test.ts`
 
 **Interfaces:**
 - Produces: `Precio(props: { precio: Precio | null; textos: Ajustes["textosDePrecios"] }): ReactNode`
@@ -1245,7 +1361,9 @@ capturas para que Fabricio las apruebe.
   es un panel centrado`, `el precio se escribe en pesos sin decimales`, `sin monto dice el texto de
   a consultar del sitio`, `el ícono de la red va debajo de la portada, no encima`, `la plantilla
   completa nace con portada, sobre mí, propuestas, testimonios y contacto visibles y pasa la regla de
-  familias`, `el parámetro de lugares admite hasta 13`.
+  familias`, `el parámetro de lugares admite hasta 13`, `todo tipo de catálogo tiene componente`, `la
+  portada de una pieza de contenidos da la miniatura de la fila` (`primeraFotoEn`), `el botón secundario
+  de la portada de ejemplo lleva a propuestas`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Diseñar e implementar** (diseño, 8.5 y 8.6).
 - [ ] **Step 4: Verde, suite completa, capturas y comparación de Sabrina.**
@@ -1263,7 +1381,9 @@ capturas para que Fabricio las apruebe.
 **Files:**
 - Modify: `packages/cms-client/src/catalogo/sabrina/molde.ts` (`galeria`, `contenidos`, `cifras`,
   `enlaces`, con todas sus variantes)
-- Modify: los tests del molde de Sabrina; `sites/influencers/sabrina/tests/registro.test.ts`
+- Modify: los tests del molde de Sabrina en `packages/cms-client/tests/catalogo.test.ts` (la lista
+  explícita de sus tipos, que fijó la tarea 1, suma los cuatro); `sites/influencers/sabrina/tests/registro.test.ts`
+  (el test relajado en la tarea 12 sigue igual)
 
 - [ ] **Step 1: Tests, en rojo:** `el molde de Sabrina ofrece galería, contenidos, cifras y enlaces`,
   `cada una tiene componente en el registro de Sabrina` (`REGISTRO_DE_SABRINA` combina el de catálogo),
@@ -1307,7 +1427,8 @@ capturas para que Fabricio las apruebe.
 - [ ] **Step 4: Romper las reglas a propósito sobre una copia del código** (un `git worktree`
   temporal fuera del repo), una por una: lugares, foto faltante, texto de ejemplo (secciones y
   ajustes), mínimos, destacados, slugs reservados, exclusivas en un molde genérico, `armarMolde`
-  estricto, tokens del catálogo, `resolverSlug`, el proxy con `/s/`, la cookie con `Domain`,
+  estricto, tokens del catálogo, el slug como etiqueta DNS, `resolverSlug`, el proxy con `/s/` y con
+  `robots.txt`, la cookie con `Domain`, el molde tomado del navegador en la vista al costado,
   `frame-ancestors`, la foto nula en lo publicado, el JSON-LD sin escapar. La suite nota cada una.
   Anotar la tabla.
 - [ ] **Step 5: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno
@@ -1321,7 +1442,7 @@ capturas para que Fabricio las apruebe.
 - [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
 - [ ] Fabricio aprueba las capturas de las tareas 8 a 15 antes de fusionar, y revisa las decisiones
   marcadas en `decisiones.md` (o las de `.superpowers/sdd/preguntas-4-y-4b.md`).
-- [ ] `decisiones.md` con las decisiones del plan usadas (DP1 a DP15) y lo que la ejecución haya
+- [ ] `decisiones.md` con las decisiones del plan usadas (DP1 a DP17) y lo que la ejecución haya
   cambiado.
 - [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, y los
   pasos para el entorno local (migraciones, el parámetro nace en 5, el sitio de muestra en la carga
