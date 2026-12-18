@@ -769,23 +769,23 @@ Foto faltante, listas con mínimo, destacados de propuestas y enlaces, y los slu
 - `clientas.slug`: `validarSlug` (en `Clientas.ts`), un `validate` que rechaza `esSlugReservado` con el
   mensaje de la tabla. La tarea 7 le suma la forma de etiqueta DNS.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `una galería con 2 fotos no se publica`, `con 3 sí`; `cifras con 1 no`, `con 2 sí`.
   - `dos propuestas destacadas no se publican`, `dos enlaces destacados tampoco`.
-  - `una sección visible sin foto no se publica` con el mensaje; `oculta, sí`.
+  - `una sección visible sin foto no se publica` con el mensaje; `oculta, sí` (la regla no la juzga; Payload sí pide la foto, D57).
   - Foco 5: `el endpoint público nunca devuelve una foto nula`: publicar sin foto falla con `Falta la
     foto en «...»`; lo publicado sigue con su foto; un archivo que cambió de dueño sale con la `url`
     vacía (D74), nunca `null`.
   - `un cliente no puede llamarse www ni panel` (400 con el mensaje).
   - Una barrera, un test: `al publicar, Payload también exige la foto` con el hook quitado por
     `vi.spyOn`, como en el proyecto 3.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.** Los tests de la regla 10 del proyecto 3 siguen afirmando lo mismo
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.** Los tests de la regla 10 del proyecto 3 siguen afirmando lo mismo
   (solo cambia cómo leen `LISTAS_CON_MINIMO`).
-- [ ] **Step 5: Validar rompiendo:** ignorar el mínimo de una lista, mirar fotos de secciones ocultas,
+- [x] **Step 5: Validar rompiendo:** ignorar el mínimo de una lista, mirar fotos de secciones ocultas,
   quitar `vista-previa` de los reservados.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): reglas de fotos, mínimos, destacados y nombres reservados`
 
 ---

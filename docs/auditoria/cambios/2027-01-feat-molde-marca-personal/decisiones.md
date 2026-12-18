@@ -616,3 +616,36 @@ el coordinador]
 
 **Por qué:** son los detalles que el plan dejaba abiertos al escribir la regla, el parámetro y el campo. [Propuesta,
 decidida por el implementador]
+
+## D57: Lo que la tarea 5 resolvió al sumar las reglas extendidas y los nombres reservados (2026-12-18)
+
+- **`LISTAS_CON_MINIMO` dice el campo y el mínimo.** Las de antes piden 1 (el mensaje de hoy, «al menos un elemento»);
+  `galeria` 3, `enlaces` 1, `cifras` 2, `propuestas` 1, `contenidos` 2, con `Esta lista necesita al menos <n> elementos.`
+  A partir de 2 el mensaje dice el número. La lista que ni viaja cuenta como vacía y pide el mínimo.
+- **La foto faltante lee los campos del bloque, no pide los de la colección.** `incumplimientosDePublicacion` conserva sus
+  tres parámetros: la regla busca el bloque de cada sección visible de catálogo en `BLOQUES` y recorre sus campos con
+  `recorrerCampos(..., { ausentes: true })`, así ve también la foto que ni viaja dentro de una fila de una lista. Falta la
+  foto cuando el valor es `undefined`, `null` o `""`. La ruta es la de la foto (`secciones.3.fotos.1.imagen`) y el mensaje
+  nombra la sección con `etiquetaDe`. Las secciones exclusivas no se miran (siguen con lo que pide Payload).
+- **Una sección oculta sin foto sigue sin poder publicarse, pero no por esta regla.** La regla no juzga lo oculto, como las
+  demás; pero el campo de foto es `required` en el bloque y Payload exige los obligatorios de toda sección, se vea o no,
+  así que publicar con una foto vacía en una oculta se rechaza con el mensaje de Payload («Este campo es obligatorio.»).
+  El «oculta, sí» del plan vale para la regla, no para el publicado completo. Un test lo fija. Hacer la foto obligatoria solo
+  si la sección se ve cambiaría los bloques y sus tipos generados. [A confirmar por Fabricio]
+- **La regla corre antes que Payload.** Es un hook de `beforeChange` de la colección y Payload valida los campos después: la
+  persona lee `Falta la foto en «Galería».` y no el genérico. Con el hook quitado queda la barrera de Payload (un test).
+- **Un campo, un aviso en la vista previa.** `avisosDeVistaPrevia` juntaba los mensajes de las reglas con un aviso por cada
+  obligatorio vacío: una foto que falta en una sección visible de catálogo aparecía dos veces. Ahora el aviso del obligatorio
+  vacío no se repite si una regla ya nombró ese mismo campo (la misma ruta). Para lo oculto no cambia nada. Está fuera de la
+  lista de archivos de la tarea; sin esto la banda de avisos de un sitio nuevo (todas las fotos de ejemplo vacías, tarea 6)
+  traería cada foto dos veces.
+- **Destacados:** `propuestas.propuestas[].destacada` y `enlaces.enlaces[].destacado`, uno por lista, con la ruta de la lista y
+  los mensajes de la tabla. Una sección oculta no se juzga.
+- **`clientas.slug`:** `validarSlug` usa la validación de texto de Payload (obligatorio, texto) y suma el rechazo de
+  `esSlugReservado` (sin importar mayúsculas) con `Ese nombre está reservado. Elegí otro.`, también al renombrar un cliente
+  que ya existe. La forma de etiqueta DNS (D52) no entra: es de la tarea 7, con la comprobación de los slugs existentes.
+- **Validado rompiendo:** ignorar el mínimo, mirar las ocultas, mirar las exclusivas, quitar cada destacado, no contar la
+  foto nula, quitar la regla, quitar el `validate` del slug, quitar `vista-previa` de los reservados, el `toLowerCase` y las
+  reglas también en un borrador; en cada caso fallan los tests que nombran esa regla.
+
+**Por qué:** son los detalles que el plan dejaba abiertos al escribir las reglas. [Propuesta, decidida por el implementador]

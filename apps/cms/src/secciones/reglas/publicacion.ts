@@ -1,11 +1,15 @@
-import { FAMILIAS, type Molde, type TipoDeSeccion } from "@axs/cms-client";
+import type { Field } from "payload";
+import { FAMILIAS, TIPOS_DE_CATALOGO, type Molde, type TipoDeCatalogo, type TipoDeSeccion } from "@axs/cms-client";
+import { BLOQUES } from "../bloques";
 import { contarLugaresUsados } from "../lugares";
 import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
 import type { ContextoDePublicacion } from "./contexto";
+import { recorrerCampos } from "./recorrer";
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
- * (obligatorias y mínimo), 4, 5, 6 y 10 y la validez de las acciones `seccion` (sección 8). Un borrador
+ * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8), los lugares del plan y la
+ * foto que falta en una sección de catálogo (sección 14 del diseño del molde de marca personal). Un borrador
  * puede quedar a mitad de camino; lo publicado, nunca. (La regla del botón del pack de DP7 se quitó en la
  * tarea 18, cuando se diseñó su aspecto.)
  *
@@ -16,27 +20,28 @@ import type { ContextoDePublicacion } from "./contexto";
  */
 
 /**
- * Las listas que piden al menos un elemento (regla 10), por tipo de sección: el campo de esa sección. La
- * sección se dibuja con un título y un cuerpo vacío si la lista no tiene nada; la de reels, sin reels, no se
- * dibuja (DP23: queda oculta, y una visible necesita al menos uno).
+ * Las listas que piden un mínimo de elementos (regla 10), por tipo de sección: el campo de esa sección y cuántos
+ * elementos necesita. La sección se dibuja con un título y un cuerpo vacío si la lista no tiene nada; la de reels,
+ * sin reels, no se dibuja (DP23: queda oculta, y una visible necesita al menos uno). Las del molde de marca
+ * personal piden lo que su diseño necesita para verse bien (diseño, sección 8): tres fotos, dos cifras, dos
+ * publicaciones.
  */
-export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, string>>> = {
-  faq: "items",
-  testimonios: "testimonios",
-  sobreMi: "parrafos",
-  marcas: "marcas",
-  comoTrabajo: "pasos",
-  sabrinaPilares: "pilares",
-  sabrinaExperiencias: "experiencias",
-  sabrinaPack: "incluye",
-  sabrinaReels: "reels",
-  // Las del molde de marca personal. `portada` no tiene listas y `propuestas[].incluye`, que está dentro de otra lista,
-  // puede quedar vacía. La tarea 5 les pone a cada una el mínimo que su diseño necesita.
-  galeria: "fotos",
-  enlaces: "enlaces",
-  cifras: "cifras",
-  propuestas: "propuestas",
-  contenidos: "piezas",
+export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: string; minimo: number }>>> = {
+  faq: { campo: "items", minimo: 1 },
+  testimonios: { campo: "testimonios", minimo: 1 },
+  sobreMi: { campo: "parrafos", minimo: 1 },
+  marcas: { campo: "marcas", minimo: 1 },
+  comoTrabajo: { campo: "pasos", minimo: 1 },
+  sabrinaPilares: { campo: "pilares", minimo: 1 },
+  sabrinaExperiencias: { campo: "experiencias", minimo: 1 },
+  sabrinaPack: { campo: "incluye", minimo: 1 },
+  sabrinaReels: { campo: "reels", minimo: 1 },
+  // `portada` no tiene listas y `propuestas[].incluye`, que está dentro de otra lista, puede quedar vacía.
+  galeria: { campo: "fotos", minimo: 3 },
+  enlaces: { campo: "enlaces", minimo: 1 },
+  cifras: { campo: "cifras", minimo: 2 },
+  propuestas: { campo: "propuestas", minimo: 1 },
+  contenidos: { campo: "piezas", minimo: 2 },
 };
 
 /**
@@ -157,6 +162,14 @@ function reglaDelDestacado(visibles: Seccion[]): Incumplimiento[] {
       if (lista(seccion, "testimonios").filter((testimonio) => testimonio["destacado"] === true).length > 1) {
         incumplimientos.push({ ruta: `secciones.${seccion.indice}.testimonios`, mensaje: "Solo un testimonio puede ir destacado." });
       }
+    } else if (seccion.tipo === "propuestas") {
+      if (lista(seccion, "propuestas").filter((propuesta) => propuesta["destacada"] === true).length > 1) {
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.propuestas`, mensaje: "Solo una propuesta puede ir destacada." });
+      }
+    } else if (seccion.tipo === "enlaces") {
+      if (lista(seccion, "enlaces").filter((enlace) => enlace["destacado"] === true).length > 1) {
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.enlaces`, mensaje: "Solo un enlace puede ir destacado." });
+      }
     } else if (seccion.tipo === "sabrinaPilares") {
       const pilares = lista(seccion, "pilares");
       if (pilares.filter((pilar) => pilar["lugar"] === "grande").length > 1) {
@@ -170,17 +183,40 @@ function reglaDelDestacado(visibles: Seccion[]): Incumplimiento[] {
   return incumplimientos;
 }
 
-/** Regla 10: las listas de `LISTAS_CON_MINIMO` necesitan al menos un elemento. Una que ni viaja cuenta como vacía. */
+/** Regla 10: las listas de `LISTAS_CON_MINIMO` necesitan sus elementos. Una que ni viaja cuenta como vacía. */
 function reglaDeLasListasVacias(visibles: Seccion[]): Incumplimiento[] {
   return visibles.flatMap((seccion): Incumplimiento[] => {
-    const campo = typeof seccion.tipo === "string" && Object.hasOwn(LISTAS_CON_MINIMO, seccion.tipo)
+    const lista = typeof seccion.tipo === "string" && Object.hasOwn(LISTAS_CON_MINIMO, seccion.tipo)
       ? LISTAS_CON_MINIMO[seccion.tipo as TipoDeSeccion]
       : undefined;
-    if (campo === undefined) return [];
-    const valor = seccion.datos[campo];
-    return Array.isArray(valor) && valor.length > 0
-      ? []
-      : [{ ruta: `secciones.${seccion.indice}.${campo}`, mensaje: "Esta lista necesita al menos un elemento." }];
+    if (lista === undefined) return [];
+    const valor = seccion.datos[lista.campo];
+    if (Array.isArray(valor) && valor.length >= lista.minimo) return [];
+    const mensaje = lista.minimo === 1 ? "Esta lista necesita al menos un elemento." : `Esta lista necesita al menos ${lista.minimo} elementos.`;
+    return [{ ruta: `secciones.${seccion.indice}.${lista.campo}`, mensaje }];
+  });
+}
+
+/** Un campo de foto que la sección no puede publicar sin: un archivo de la biblioteca de fotos y obligatorio. */
+function esFotoObligatoria(campo: Field): boolean {
+  return campo.type === "upload" && campo.relationTo === "medios" && campo.required === true;
+}
+
+/**
+ * Regla de la foto faltante (diseño, sección 14): una sección visible de catálogo no se publica sin las fotos que
+ * su bloque pide. Se mira cada campo de foto obligatorio, también el de cada elemento de una lista. Lo que publica
+ * el contrato nunca trae una foto nula (DP11): esta regla frena antes de guardar lo que no la tiene. Las secciones
+ * exclusivas de un molde a medida siguen con lo que pide Payload.
+ */
+function reglaDeLaFotoFaltante(visibles: Seccion[]): Incumplimiento[] {
+  return visibles.flatMap((seccion): Incumplimiento[] => {
+    const bloque = (TIPOS_DE_CATALOGO as readonly unknown[]).includes(seccion.tipo as TipoDeCatalogo)
+      ? BLOQUES.find((candidato) => candidato.slug === seccion.tipo)
+      : undefined;
+    if (!bloque) return [];
+    return recorrerCampos(bloque.fields, BLOQUES, seccion.datos, { ausentes: true })
+      .filter(({ campo, valor }) => esFotoObligatoria(campo) && (valor === undefined || valor === null || valor === ""))
+      .map(({ ruta }) => ({ ruta: `secciones.${seccion.indice}.${ruta}`, mensaje: `Falta la foto en «${etiquetaDe(seccion.tipo)}».` }));
   });
 }
 
@@ -248,6 +284,7 @@ export function incumplimientosDePublicacion(
     ...reglaDeLaMismaFamilia(visibles),
     ...reglaDelDestacado(visibles),
     ...reglaDeLasListasVacias(visibles),
+    ...reglaDeLaFotoFaltante(visibles),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),
   ];

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from "payload";
-import { number } from "payload/shared";
-import type { NumberFieldValidation } from "payload/shared";
+import { number, text } from "payload/shared";
+import type { NumberFieldValidation, TextFieldValidation } from "payload/shared";
+import { esSlugReservado } from "@axs/cms-client";
 import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
 import {
   abrirElRegistro,
@@ -33,6 +34,17 @@ const validarCantidadDePersonas: NumberFieldValidation = (valor, opciones) => {
 const validarLugaresAdicionales: NumberFieldValidation = (valor) => {
   if (valor === undefined || valor === null) return true;
   return typeof valor === "number" && Number.isInteger(valor) && valor >= 0 ? true : "Tiene que ser un número entero, desde 0.";
+};
+
+/**
+ * El slug de un cliente es el nombre de su sitio (`<slug>.<dominio>`): no puede ser uno de los que el sistema usa para
+ * otra cosa (`www`, `panel`, ...). Lo demás (obligatorio, único) lo valida Payload. La forma de subdominio llega con
+ * la tarea 7, la que lo vuelve dirección.
+ */
+const validarSlug: TextFieldValidation = (valor, opciones) => {
+  const resultado = text(valor, opciones);
+  if (resultado !== true) return resultado;
+  return typeof valor === "string" && esSlugReservado(valor) ? "Ese nombre está reservado. Elegí otro." : true;
 };
 
 /**
@@ -81,6 +93,7 @@ export const Clientas: CollectionConfig = {
       type: "text",
       required: true,
       unique: true,
+      validate: validarSlug,
       admin: {
         description: "Identificador único del cliente. Ej: sabrina. No cambiar después del setup inicial.",
       },

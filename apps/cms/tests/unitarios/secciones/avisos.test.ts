@@ -57,6 +57,22 @@ describe("avisosDeVistaPrevia", () => {
     expect(avisosDe(documento(), { ...SIN_LIMITE, lugares: 12 })).toEqual([]);
   });
 
+  it("una foto que falta en una sección visible de catálogo se avisa una sola vez, con el mensaje de la regla", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null };
+
+    expect(avisosDe(datos)).toEqual(["Falta la foto en «Sobre mí»."]);
+  });
+
+  it("la foto que falta en una sección oculta sigue avisándose como campo obligatorio vacío", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null, visible: false };
+
+    expect(avisosDe(datos)).toEqual(["Falta completar «Foto» en «Sobre mí»."]);
+  });
+
   it("trae un aviso por cada campo obligatorio vacío, con la sección donde falta", () => {
     const datos = documento();
     const faq = datos.secciones[indiceDe(datos, "faq")]!;

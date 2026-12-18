@@ -1,6 +1,6 @@
 import type { Block, Field } from "payload";
 import type { Molde } from "@axs/cms-client";
-import { etiquetaDe } from "../reglas/cadaGuardado";
+import { etiquetaDe, type Incumplimiento } from "../reglas/cadaGuardado";
 import type { ContextoDePublicacion } from "../reglas/contexto";
 import { incumplimientosDePublicacion } from "../reglas/publicacion";
 import { camposDeArriba, recorrerCampos } from "../reglas/recorrer";
@@ -12,7 +12,7 @@ import { camposDeArriba, recorrerCampos } from "../reglas/recorrer";
  * - los mensajes de las reglas de publicación (`incumplimientosDePublicacion`);
  * - un aviso por cada campo obligatorio vacío, porque Payload no valida los campos de un borrador y lo
  *   reclama recién al publicar. Se miran todas las secciones, también las ocultas: Payload exige los
- *   obligatorios de toda sección, se vea o no.
+ *   obligatorios de toda sección, se vea o no. Si una regla ya nombró ese campo, el aviso no se repite.
  */
 
 type Registro = Record<string, unknown>;
@@ -74,7 +74,7 @@ export function lugarDe(ruta: string, datos: Registro, campos: Field[]): string 
   return contenedor ? etiquetaDelCampo(contenedor) : undefined;
 }
 
-function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]): string[] {
+function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]): Incumplimiento[] {
   // Un campo de un grupo (o una lista) que el panel no muestra tampoco se pide: Payload no valida nada de adentro de un
   // campo cuya condición no se cumple (los textos de los precios en un molde sin propuestas). El recorrido da cada
   // contenedor antes que sus campos.
@@ -88,7 +88,7 @@ function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]
     }
     if (!("required" in campo) || campo.required !== true || !estaVacio(campo, valor)) return [];
     const lugar = lugarDe(ruta, datos, campos);
-    return [`Falta completar «${etiquetaDelCampo(campo)}»${lugar === undefined ? "" : ` en «${lugar}»`}.`];
+    return [{ ruta, mensaje: `Falta completar «${etiquetaDelCampo(campo)}»${lugar === undefined ? "" : ` en «${lugar}»`}.` }];
   });
 }
 
@@ -105,9 +105,15 @@ export function avisosDeVistaPrevia(
   bloques: Block[],
   contexto: ContextoDePublicacion,
 ): string[] {
+  const deLasReglas = incumplimientosDePublicacion(datos, molde, contexto);
+  // Un campo, un aviso: si una regla ya dice lo que falta en un campo (la foto de una sección de catálogo), el aviso
+  // genérico del campo obligatorio vacío no se repite.
+  const yaDichas = new Set(deLasReglas.map(({ ruta }) => ruta));
   const avisos = [
-    ...incumplimientosDePublicacion(datos, molde, contexto).map(({ mensaje }) => mensaje),
-    ...avisosDeObligatorios(datos, campos, bloques),
+    ...deLasReglas.map(({ mensaje }) => mensaje),
+    ...avisosDeObligatorios(datos, campos, bloques)
+      .filter(({ ruta }) => !yaDichas.has(ruta))
+      .map(({ mensaje }) => mensaje),
   ];
   return [...new Set(avisos)];
 }

@@ -74,7 +74,7 @@ export function aMedioOpcional(imagen: unknown, clientaId: number): Medio | null
  * La foto de una sección de catálogo (DP11). En la vista previa, una foto que falta sale nula y el sitio dibuja su
  * silueta; en lo publicado, como siempre (`aMedioDto`): un archivo que cambió de dueño después de publicar sale con la
  * dirección vacía (D74), nunca nulo, así una silueta no llega al público ni por ese camino. Publicar sin la foto lo
- * rechaza Payload (es obligatoria).
+ * rechaza la regla de la foto faltante y, si esa no estuviera, Payload (la foto es obligatoria).
  */
 export function aMedioOSilueta(imagen: unknown, contexto: ContextoDeArmado): Medio | null {
   return contexto.vistaPrevia ? aMedioOpcional(imagen, contexto.clientaId) : aMedioDto(imagen, contexto.clientaId);
