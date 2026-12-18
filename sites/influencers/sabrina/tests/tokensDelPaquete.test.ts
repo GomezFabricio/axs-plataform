@@ -6,18 +6,18 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Lo que el sitio le pone a `@axs/secciones` (`packages/secciones/README.md`): cada variable de
- * `TOKENS_QUE_PONE_EL_SITIO` está definida acá. Las fuentes las deja `next/font` en `layout.tsx` (su `variable`); los
+ * `TOKENS_QUE_PONE_EL_SITIO` está definida acá. Las fuentes las deja `next/font` en `lib/fuentes.ts` (su `variable`), que usan los dos layouts; los
  * radios y el alto de la cabecera, `globals.css` en `:root`, con el mismo valor que el respaldo que llevan las
  * secciones: así Sabrina se ve igual con o sin el respaldo.
  */
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
-const LAYOUT = readFileSync(join(RAIZ, "app", "layout.tsx"), "utf8");
+const FUENTES = readFileSync(join(RAIZ, "lib", "fuentes.ts"), "utf8");
 const GLOBALS = readFileSync(join(RAIZ, "app", "globals.css"), "utf8");
 
 describe("las variables que el sitio le pone al paquete", () => {
   it("cada token de la lista está definido, por next/font o en :root", () => {
-    const sinDefinir = TOKENS_QUE_PONE_EL_SITIO.filter((token) => !LAYOUT.includes(`variable: "${token}"`) && !new RegExp(`^\\s*${token}:`, "m").test(GLOBALS));
+    const sinDefinir = TOKENS_QUE_PONE_EL_SITIO.filter((token) => !FUENTES.includes(`variable: "${token}"`) && !new RegExp(`^\\s*${token}:`, "m").test(GLOBALS));
 
     expect(sinDefinir).toEqual([]);
   });

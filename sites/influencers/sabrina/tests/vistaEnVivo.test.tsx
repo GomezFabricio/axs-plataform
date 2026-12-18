@@ -62,7 +62,7 @@ describe("origenDelPanel", () => {
 
 /** La página con lo que le pone Next: el `token` de la dirección. */
 async function abrirPagina(token: string | string[] | undefined): Promise<ReactElement<Record<string, unknown>>> {
-  const { default: Pagina } = await import("@/app/vista-previa/en-vivo/page");
+  const { default: Pagina } = await import("@/app/(vista-previa)/vista-previa/en-vivo/page");
   const resultado = await Pagina({ searchParams: Promise.resolve(token === undefined ? {} : { token }) });
   if (!isValidElement<Record<string, unknown>>(resultado)) throw new Error("La página no devolvió un elemento");
   return resultado;
@@ -107,7 +107,7 @@ describe("la página /vista-previa/en-vivo", () => {
   });
 
   it("no se indexa", async () => {
-    const { metadata } = await import("@/app/vista-previa/en-vivo/page");
+    const { metadata } = await import("@/app/(vista-previa)/vista-previa/en-vivo/page");
 
     expect(metadata.robots).toMatchObject({ index: false, follow: false });
   });
@@ -154,7 +154,7 @@ describe("quién puede enmarcar la página (el proxy)", () => {
 
 /** Lo que manda el panel por la ruta de contenido: el token y los datos sin guardar. */
 function pedirContenido(cuerpo: unknown, cabeceras: Record<string, string> = {}): Promise<Response> {
-  return import("@/app/vista-previa/en-vivo/contenido/route").then(({ POST }) =>
+  return import("@/app/(vista-previa)/vista-previa/en-vivo/contenido/route").then(({ POST }) =>
     POST(
       new Request("http://sitio.test/vista-previa/en-vivo/contenido", {
         method: "POST",

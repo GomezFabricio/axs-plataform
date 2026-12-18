@@ -76,7 +76,7 @@ describe("lo que llega al navegador en la vista al costado del editor", () => {
 
   it("ninguna página pública la importa: el JavaScript de la portada no crece con ella", () => {
     // Desde el layout, la portada y la página que explica que la vista previa venció, sin entrar a los de cliente por su cuenta.
-    const publicas = ["app/layout.tsx", "app/page.tsx", "app/vista-previa/no-disponible/page.tsx"];
+    const publicas = ["app/(sitio)/layout.tsx", "app/(sitio)/page.tsx", "app/(vista-previa)/layout.tsx", "app/(vista-previa)/vista-previa/no-disponible/page.tsx"];
     const alcanzadasPorLasPublicas = alcanzadosDesde(RAIZ, publicas, resolver);
 
     expect(alcanzadasPorLasPublicas.has(VISTA_EN_VIVO)).toBe(false);

@@ -147,8 +147,15 @@ describe("cada regla de menos movimiento vale también para sin-animacion", () =
 
 describe("el sitio monta el estilo", () => {
   it("el layout envuelve la página con el estilo de animación del sitio, por encima de Lenis (tests/lenis.test.tsx prueba que Lenis lo respeta)", () => {
-    const layout = leerArchivo("app/layout.tsx");
+    const layout = leerArchivo("app/(sitio)/layout.tsx");
 
     expect(layout).toMatch(/<ProveedorDeMovimiento estilo=\{ajustes\.estiloDeAnimacion\}>\s*<LenisProvider>/);
+  });
+
+  it("la vista al costado monta su scroll suave dentro de su propio proveedor: sigue al estilo que se está eligiendo, no a un layout", () => {
+    const vista = leerArchivo("components/VistaDelBorrador.tsx");
+
+    expect(vista).toMatch(/<ProveedorDeMovimiento estilo=\{contenido\.ajustes\.estiloDeAnimacion\}>\s*<LenisProvider>/);
+    expect(leerArchivo("app/(vista-previa)/layout.tsx")).not.toContain("LenisProvider");
   });
 });

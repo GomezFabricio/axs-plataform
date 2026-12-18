@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 async function entrarCon(token: string | null): Promise<string> {
-  const { GET } = await import("@/app/vista-previa/route");
+  const { GET } = await import("@/app/(vista-previa)/vista-previa/route");
   const direccion = token === null ? "http://sitio.test/vista-previa" : `http://sitio.test/vista-previa?token=${encodeURIComponent(token)}`;
   try {
     await GET(new Request(direccion));
@@ -151,7 +151,7 @@ describe("GET /vista-previa", () => {
   });
 
   it("siempre redirige a la portada, nunca a una dirección que venga en el pedido", async () => {
-    const { GET } = await import("@/app/vista-previa/route");
+    const { GET } = await import("@/app/(vista-previa)/vista-previa/route");
     const pedido = new Request(`http://sitio.test/vista-previa?token=${encodeURIComponent(tokenQueVence(AHORA.getTime() + 600_000))}&siguiente=https://otro.test`);
 
     await expect(GET(pedido)).rejects.toThrow("REDIRIGE:/");
@@ -161,7 +161,7 @@ describe("GET /vista-previa", () => {
 describe("GET /vista-previa/cerrar", () => {
   it("apaga el modo borrador, borra la cookie y lleva a la página que explica que la vista previa venció", async () => {
     next.modoBorrador.isEnabled = true;
-    const { GET } = await import("@/app/vista-previa/cerrar/route");
+    const { GET } = await import("@/app/(vista-previa)/vista-previa/cerrar/route");
 
     await expect(GET()).rejects.toThrow("REDIRIGE:/vista-previa/no-disponible");
 

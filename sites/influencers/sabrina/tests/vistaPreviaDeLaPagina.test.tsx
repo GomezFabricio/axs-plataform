@@ -60,7 +60,7 @@ function buscar(nodo: ReactNode, cumple: (elemento: ReactElement<Record<string, 
 describe("el layout en la vista previa", () => {
   it("<html> toma la paleta del borrador, no la de lo publicado", async () => {
     conElBorrador();
-    const { default: Layout } = await import("@/app/layout");
+    const { default: Layout } = await import("@/app/(sitio)/layout");
 
     const arbol = await Layout({ children: null });
 
@@ -71,7 +71,7 @@ describe("el layout en la vista previa", () => {
 
   it("monta el movimiento con el estilo de animación del borrador", async () => {
     conElBorrador();
-    const { default: Layout } = await import("@/app/layout");
+    const { default: Layout } = await import("@/app/(sitio)/layout");
 
     const arbol = await Layout({ children: null });
 
@@ -81,7 +81,7 @@ describe("el layout en la vista previa", () => {
 
   it("los metadatos y el color de la barra salen del borrador", async () => {
     conElBorrador();
-    const { generateMetadata, generateViewport } = await import("@/app/layout");
+    const { generateMetadata, generateViewport } = await import("@/app/(sitio)/layout");
 
     const metadatos = await generateMetadata();
     const viewport = await generateViewport();
@@ -92,7 +92,7 @@ describe("el layout en la vista previa", () => {
 
   it("nunca le pide al CMS directamente: todo pasa por contenidoParaMostrar", async () => {
     conElBorrador();
-    const { default: Layout, generateMetadata, generateViewport } = await import("@/app/layout");
+    const { default: Layout, generateMetadata, generateViewport } = await import("@/app/(sitio)/layout");
 
     await Layout({ children: null });
     await generateMetadata();
@@ -106,7 +106,7 @@ describe("el layout en la vista previa", () => {
 describe("la página en la vista previa", () => {
   async function paginaCon(contenido: ContenidoDeSitio): Promise<string> {
     conElBorrador(contenido);
-    const { default: Pagina } = await import("@/app/page");
+    const { default: Pagina } = await import("@/app/(sitio)/page");
     return renderToStaticMarkup(await Pagina());
   }
 
@@ -135,7 +135,7 @@ describe("la página en la vista previa", () => {
 
 describe("la página que explica que la vista previa venció o no se pudo abrir", () => {
   it("lo dice con los textos del sitio y manda a abrirla de nuevo desde el panel", async () => {
-    const { default: NoDisponible } = await import("@/app/vista-previa/no-disponible/page");
+    const { default: NoDisponible } = await import("@/app/(vista-previa)/vista-previa/no-disponible/page");
     const { TEXTOS_DE_LA_VISTA_PREVIA } = await import("@/lib/textosDeLaVistaPrevia");
 
     const html = renderToStaticMarkup(NoDisponible());
@@ -150,7 +150,7 @@ describe("la página que explica que la vista previa venció o no se pudo abrir"
   });
 
   it("no se indexa", async () => {
-    const { metadata } = await import("@/app/vista-previa/no-disponible/page");
+    const { metadata } = await import("@/app/(vista-previa)/vista-previa/no-disponible/page");
 
     expect(metadata.robots).toMatchObject({ index: false });
   });
