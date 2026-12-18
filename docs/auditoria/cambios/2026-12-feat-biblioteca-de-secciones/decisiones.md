@@ -1910,3 +1910,120 @@ Corrige y completa D105 (que queda como está). Delegadas, a revisar por Fabrici
     restaurar una versión) y «Sin publicar exitosamente.» (al despublicar).
   - Safari sin probar: en la máquina de la verificación solo está el Chromium de Playwright.
   - El error #418 del panel (previo, con la causa de arriba): si se saca el layout raíz del CMS en un cambio aparte.
+
+## D107: La imagen del sitio copia `packages/secciones`, y un test lo exige (2026-12-18)
+
+Tanda única de arreglos de la revisión final (C1 del frente). Delegada, a revisar por Fabricio.
+
+- **El arreglo es el del revisor:** el `Dockerfile` del sitio copia `packages/secciones/package.json` en `deps` y `packages/secciones` en
+  `builder`, igual que el del CMS (`9a4c837`).
+- **Test:** `sites/influencers/sabrina/tests/dockerfile.test.ts` lee el `Dockerfile` y exige cada paquete del monorepo del que depende el
+  sitio en producción, también los que piden ellos (hoy `packages/cms-client` y `packages/secciones`). Con el `Dockerfile` anterior falla
+  nombrando las dos líneas que faltan. Es lo que el CI puede ver: no construye la imagen del sitio (D8).
+- **Comprobado con Docker:** con el `Dockerfile` anterior, `docker build` falla en `pnpm --filter @axs/sabrina build` con «Module not
+  found: Can't resolve '@axs/secciones'»; con el arreglo construye (`axs-verif-sitio:fase2`, contra el CMS de la rama en 3101 para
+  la portada), y el contenedor sirvió la portada con las 12 secciones y el mismo tamaño que el `next start` de la rama. La imagen se
+  borró; la construcción que falló no dejó imagen.
+
+## D108: La vista previa tiene su propio layout raíz (2026-12-18)
+
+Tanda única de arreglos de la revisión final (I1 del frente). Delegada, a revisar por Fabricio.
+
+- **Dos grupos de rutas con su layout raíz** (`0f1e08c`): `app/(sitio)/` (la portada y el layout de siempre, con
+  `contenidoParaMostrar`) y `app/(vista-previa)/` (las cinco rutas de `/vista-previa`, que mudaron enteras, también las tres que no son
+  páginas). Las direcciones no cambian. `robots.ts`, `sitemap.ts`, `icon.svg` y `globals.css` quedan en `app/`. Las fuentes pasan a
+  `lib/fuentes.ts` (`CLASES_DE_LAS_FUENTES`), que usan los dos layouts.
+- **El layout de la vista previa no le pide nada al CMS ni mira el modo borrador ni las cookies.** Pone las fuentes, la hoja de estilos y
+  la paleta Rosa de Sabrina en `<html>` (para `body` y para la página que explica que la vista previa venció, que antes tomaba la paleta
+  de lo publicado). La vista al costado trae encima la paleta de su contenido, como antes. **A confirmar por Fabricio:** la página
+  «venció» se ve siempre con la paleta Rosa, aunque el sitio publique otra.
+- **`VistaDelBorrador` monta `LenisProvider`** dentro de su proveedor de movimiento: el scroll suave le llegaba del layout raíz, que ya no
+  la envuelve. Es el arreglo que el revisor ligaba a I1; de paso cierra M1 (el scroll suave sigue al estilo que se está eligiendo).
+- **Tests:** `tests/layoutDeLaVistaPrevia.test.tsx` busca la página de cada dirección y los layouts que la envuelven: ninguno de los de
+  `/vista-previa/en-vivo` y `/vista-previa/no-disponible` importa `lib/contenido`, `@axs/cms-client` ni `next/headers` (con el árbol
+  anterior falla con `app/layout.tsx`; se vio fallar también con cada import metido a mano en el layout nuevo), el de la portada sí usa
+  `contenidoParaMostrar`, y el layout de la vista previa no llama a `draftMode`, `cookies` ni `obtenerSitio`. `movimiento.test.ts` exige
+  Lenis dentro del proveedor de `VistaDelBorrador` (visto fallar sacándolo). Los tests que importaban las rutas viejas siguen igual con la
+  ruta nueva.
+- **En un navegador** (Chromium de `playwright-core` 1.59.1, el sitio y el CMS con `next build` + `next start`): con el sitio sin publicar
+  (Axs lo despublicó desde el panel) y sin la caché de datos del sitio (como uno que nunca se publicó), el marco del editor con el código
+  de `87c9aa2` muestra «This page couldn't load», y con el de la rama dibuja el borrador (12 secciones). **Las cookies entre marco y
+  pestaña no se pudieron observar en el navegador:** ahí panel y sitio son `http://localhost`, el mismo sitio, y el Chromium de la prueba
+  no mandó al marco la cookie del modo borrador puesta a mano. Se probó el pedido que haría ese marco, con `curl`: con solo
+  `__prerender_bypass` (sin `vista-previa`), `87c9aa2` responde 307 a `/vista-previa/cerrar` y termina en «La vista previa venció o no se
+  pudo abrir»; la rama responde 200 con la página. Con el CMS caído, `/vista-previa/no-disponible` de la rama responde 200 (ahora es
+  estática).
+- **Lo publicado no cambió** (D80, D82): base `axs_verif_fase2` migrada en dos tandas y sembrada; punto de partida `4fc7b4e` (sitio) con el
+  CMS de `60ece82` sobre una copia con la última migración revertida; rama con su CMS. Dos capturas de cada uno a 1440 y 390 reales:
+  `compararCapturas.mjs --veredicto` da ruido 0 y las dos de la rama idénticas al punto de partida, a los dos anchos: **Pasa**. Las
+  fuentes de los dos builds eran las mismas (misma huella de los `.woff2`).
+- **Consecuencia que conviene saber, a confirmar por Fabricio: el 404 de una dirección que no existe.** Sin un layout raíz común, Next
+  dibuja su 404 propio, sin el layout del sitio: el mismo texto («404 / This page could not be found.»), pero con el título de Next en
+  lugar del del sitio y sin la hoja de estilos (1340 píxeles distintos, el suavizado de esa línea, a 1440 y a 390). Antes ese 404 pasaba
+  por el layout del sitio, que le pedía el contenido al CMS: con el sitio sin publicar daba 500. Si se lo quiere igual que antes hay dos
+  caminos: `app/global-not-found.tsx` (pide `experimental.globalNotFound` en `next.config.ts`) o una ruta `app/(sitio)/[...resto]` que
+  llame a `notFound()` (vuelve a pedirle el contenido al CMS en cada 404). No se tomó ninguno.
+
+## D109: Los datos estructurados escapan lo que cerraría su script (2026-12-18)
+
+Tanda única de arreglos de la revisión final (I2 del frente). Delegada, a revisar por Fabricio.
+
+- `datosEstructuradosParaElScript` (`lib/metadatos.ts`) escribe el JSON y cambia `<`, `>`, `&`, U+2028 y U+2029 por su escape de JSON
+  (`<` y compañía): sigue siendo el mismo JSON para los buscadores. `PaginaDelSitio` lo usa en lugar de `JSON.stringify` (`c621f09`).
+- **Test:** `tests/metadatos.test.ts`, una descripción del pie con `</script><script>alert("hola")</script> <!-- &` y los dos separadores:
+  el HTML no tiene `</script><script>`, el script no tiene ninguno de esos caracteres y `JSON.parse` devuelve los mismos datos. Falló antes
+  del arreglo (el texto cerraba el script). Otro test fija que sin esos caracteres el script es el JSON de siempre (lo publicado no los
+  tiene: el HTML de la portada no cambió).
+
+## D110: «Despublicar» solo a quien puede bajar el sitio, y un mensaje para la persona (2026-12-18)
+
+Tanda única de arreglos de la revisión final (I1 del CMS). Delegada, a revisar por Fabricio.
+
+- **Lo que se vio en el navegador corrige el escenario del revisor.** Payload 3.93.0 dibuja el menú «…» del documento solo a quien puede
+  crear o borrar (`showDotMenu`, `DocumentControls/index.js:145`), y en `sitios` eso pide `clientas.crear` o `clientas.borrar`, de
+  plataforma: **la Titular y la Editora nunca vieron «Despublicar»** (con el código de `87c9aa2` la Titular no tiene el menú; la Editora
+  no se pudo crear en la base de prueba por el tope de personas del plan, y su perfil es de cliente, sin esos permisos). Quien sí lo
+  veía y recibía el 403 con la clave es una persona de Axs con un perfil que publica y da de alta clientes sin editarlos (se armó uno:
+  `clientas.ver`, `clientas.crear`, `sitio.*`): con `87c9aa2` ve «Crear» y «Despublicar», y al confirmar el panel muestra «Hace falta el
+  permiso "clientas.editar".».
+- **El arreglo** (`5334fdc`): `sitios` declara `admin.components.edit.UnpublishButton` (confirmado en las fuentes:
+  `renderDocumentSlots.js:97-103` lo dibuja como componente de servidor con `payload` y `user`, sin `req`, y `RenderCustomComponent` usa
+  `null` sin caer al de Payload). `DespublicarElSitio` arma una petición local con ese usuario (como `vistaPrevia/abrir.ts`) y dibuja el
+  `UnpublishButton` de Payload solo si `puedeBajarElSitio`, la misma función que usa ahora `exigirPermisoDePublicar`. Con la rama, esa
+  persona ve solo «Crear»; Axs ve «Crear», «Eliminar» y «Despublicar», y despublicar responde 200.
+- **El mensaje del 403** de una baja sin permiso es «Solo Axs puede bajar el sitio.» (`MENSAJE_SOLO_AXS_BAJA_EL_SITIO`). La tabla de
+  mensajes del plan no tiene uno para la baja; sigue la forma del de «Molde o clienta» («Solo Axs cambia el molde o el cliente de un
+  sitio.»), que pide el mismo permiso. **A confirmar por Fabricio:** para la persona de Axs sin `clientas.editar` el texto es inexacto
+  (es de Axs), igual que el del molde.
+- **Tests:** `tests/integracion/despublicar-desde-el-panel.test.ts` (Axs recibe el botón de Payload; la Titular, la Editora y sin sesión,
+  nada; `sitios` lo declara y está en `importMap.js`) y `publicar.test.ts` (el 403 de la Titular y el de la API local dicen el mensaje nuevo
+  y no la clave). Fallaron antes del arreglo; con el botón dibujado siempre falla el de la Titular y la Editora, y con `puedeBajarElSitio`
+  preguntando por `sitio.publicar` fallan cuatro (panel y servidor).
+
+## D111: GraphQL apagado (2026-12-18)
+
+Tanda única de arreglos de la revisión final. Delegada, a revisar por Fabricio.
+
+- `graphQL: { disable: true }` en `payload.config.ts` (`99bbef5`). Cierra el hueco de D66 que solo dependía de que nadie sumara la ruta.
+- **Test:** `tests/integracion/graphql-apagado.test.ts`: la configuración lo dice; la ruta de GraphQL de Payload (`GRAPHQL_POST`, la que
+  trae la plantilla), llamada con la sesión de Axs y una consulta a `Sitios`, responde 404 sin datos (antes del arreglo respondía 200); y
+  `/api/graphql` por la API REST no responde datos.
+
+## D112: `cms:seed` se niega en producción salvo con `--forzar` (2026-12-18)
+
+Tanda única de arreglos de la revisión final. Delegada, a revisar por Fabricio.
+
+- `seed/barreraDeProduccion.ts` (`motivoParaNoSembrar`, `MENSAJE_EN_PRODUCCION`): con `NODE_ENV=production`, sin `--forzar`, el comando
+  escribe por qué no corre y cómo forzarlo, y sale con 1 **antes de conectarse a la base** (`5f78646`). Fuera de producción corre como
+  siempre. La opción va después de un `--` (`pnpm --filter @axs/cms cms:seed -- --forzar`), por cómo `payload run` arma `process.argv`.
+  El comentario de `seed/index.ts` y el README del expediente lo dicen.
+- **Tests:** `tests/unitarios/seed/barrera-de-produccion.test.ts`: la función en los tres casos y el comando de verdad con
+  `NODE_ENV=production` y una base a la que no se puede llegar: sale con 1 y el mensaje. Antes de cablearlo, ese test falló con «Error en el
+  seed: ... cannot connect to Postgres»: el comando intentaba conectarse.
+- **Sobre una base `axs_verif_*`:** sin `--forzar` salió con 1 y el mensaje y `sitios` quedó vacía; con `-- --forzar` sembró y publicó el
+  sitio de Sabrina. **La receta de capturas de la tarea 21** (`cms:seed` con `NODE_ENV=production`) ahora lleva `-- --forzar`.
+
+**Lo que se levantó para esta tanda** (todo borrado al terminar): las bases `axs_verif_fase2` y `axs_verif_fase2_base`; cuatro `git worktree`
+en la carpeta temporal de la sesión (`4fc7b4e`, `60ece82`, `87c9aa2` y la rama); los CMS y sitios en 3100 a 3103, cortados por su PID; la
+imagen `axs-verif-sitio:fase2`; la carpeta de medios temporal. No se tocaron `axs_cms`, `axs_cms_baseline`, `axs_vista_previa`, sus
+contenedores ni los puertos de Fabricio. Las capturas quedan en `.superpowers/sdd/capturas/fase2-revision-final/` (no se versionan).
