@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MOLDES } from "@axs/cms-client";
+import { conLosTiposEnElMolde } from "../../soporte/moldeSinTipo";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
 import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
@@ -110,6 +111,20 @@ describe("avisosDeVistaPrevia", () => {
 
     cabecera.boton.accion = { tipo: "enlace", url: null };
     expect(avisosDe(datos)).toEqual(["Falta completar «Dirección» en «Cabecera»."]);
+  });
+
+  it("un obligatorio de un grupo que el panel no muestra no se avisa; si se muestra, sí", async () => {
+    // Los textos de los precios se ven y se piden solo si el molde ofrece propuestas (D40): Sabrina no las ofrece.
+    const datos = { ...documento(), textosDePrecios: { desde: "", aConsultar: "" } };
+    expect(avisosDe(datos)).toEqual([]);
+
+    const conPropuestas = await conLosTiposEnElMolde("sabrina", { propuestas: ["destacadaYLista"] }, () =>
+      avisosDeVistaPrevia(datos, MOLDES.sabrina, Sitios.fields, BLOQUES),
+    );
+    expect(conPropuestas).toEqual([
+      "Falta completar «Desde» en «Textos de los precios».",
+      "Falta completar «A consultar» en «Textos de los precios».",
+    ]);
   });
 
   it("no repite el mismo aviso", () => {

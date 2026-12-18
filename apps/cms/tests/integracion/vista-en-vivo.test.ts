@@ -677,7 +677,8 @@ describe("los campos que llegan en vivo son todos los de la colección", () => {
 
   it("cada campo de sitios es un campo que llega o parte de la identidad: ninguno se queda afuera sin querer", () => {
     // La identidad del documento (de quién es y qué molde usa) y lo que pone Payload (fechas y estado): nunca vienen del navegador.
-    const identidad = ["clienta", "molde", "updatedAt", "createdAt", "_status"];
+    // `generacion` (DP9) la escribe el hook de la plantilla al crear el sitio: tampoco viene del navegador.
+    const identidad = ["clienta", "molde", "generacion", "updatedAt", "createdAt", "_status"];
     const todos = nombresDe(payload.collections["sitios"].config.fields as never);
 
     const sinDecidir = todos.filter((nombre) => !identidad.includes(nombre) && !CAMPOS_QUE_LLEGAN_EN_VIVO.includes(nombre));

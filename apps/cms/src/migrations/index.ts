@@ -16,6 +16,8 @@ import * as migration_20261217_060621_datos_sitio_publicar from './20261217_0606
 import * as migration_20261217_084743_textos_de_reels from './20261217_084743_textos_de_reels';
 import * as migration_20261217_222736_miniatura_de_videos from './20261217_222736_miniatura_de_videos';
 import * as migration_20261217_230302_quitar_sitio_sabrina from './20261217_230302_quitar_sitio_sabrina';
+import * as migration_20261218_072932_marca_personal_valores from './20261218_072932_marca_personal_valores';
+import * as migration_20261218_072933_marca_personal_bloques from './20261218_072933_marca_personal_bloques';
 
 export const migrations = [
   {
@@ -107,5 +109,15 @@ export const migrations = [
     up: migration_20261217_230302_quitar_sitio_sabrina.up,
     down: migration_20261217_230302_quitar_sitio_sabrina.down,
     name: '20261217_230302_quitar_sitio_sabrina',
+  },
+  {
+    up: migration_20261218_072932_marca_personal_valores.up,
+    down: migration_20261218_072932_marca_personal_valores.down,
+    name: '20261218_072932_marca_personal_valores',
+  },
+  {
+    up: migration_20261218_072933_marca_personal_bloques.up,
+    down: migration_20261218_072933_marca_personal_bloques.down,
+    name: '20261218_072933_marca_personal_bloques',
   },
 ];

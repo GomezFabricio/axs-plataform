@@ -182,4 +182,13 @@ describe("armarPaletaDelCatalogo", () => {
   it("rechaza una base que no está en hexadecimal de 6 dígitos", () => {
     expect(() => armarPaletaDelCatalogo({ ...baseDelCatalogoDeLaRosa(), superficie: "#fff" })).toThrow('La base "superficie" tiene que ser un color hexadecimal');
   });
+
+  it("rechaza una base a la que le falta un token, con su nombre", () => {
+    // Un token base que no se deriva y que ninguna derivación lee: sin la comprobación, la paleta saldría con él vacío.
+    const { campoFondo: _campoFondo, ...sinCampoFondo } = baseDelCatalogoDeLaRosa();
+    expect(() => armarPaletaDelCatalogo(sinCampoFondo as BaseDelCatalogo)).toThrow('La base de la paleta no tiene el token "campoFondo".');
+
+    const { tinteDeSombra: _tinte, ...sinTinte } = baseDelCatalogoDeLaRosa();
+    expect(() => armarPaletaDelCatalogo(sinTinte as BaseDelCatalogo)).toThrow('La base de la paleta no tiene el token "tinteDeSombra".');
+  });
 });

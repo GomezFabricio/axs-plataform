@@ -574,6 +574,35 @@ export async function contenidoMinimoDeSitio(clienta: Clienta): Promise<Record<s
 }
 
 /**
+ * Lo que cambia para que un sitio sea del molde `marcaPersonal`, para pasarlo como `datos` a `crearSitio`: el molde, su
+ * paleta y tres secciones de catálogo visibles (el mínimo del molde) que pasan todas las reglas de publicación. No sube
+ * ninguna foto.
+ */
+export function contenidoMinimoDeMarcaPersonal(): Record<string, unknown> {
+  return {
+    molde: "marcaPersonal",
+    paleta: "lapacho",
+    secciones: [
+      { blockType: "proposito", variante: "frase", visible: true, icono: "heart", texto: "Contar lo que pasa en Formosa." },
+      {
+        blockType: "marcas",
+        variante: "franja",
+        visible: true,
+        copete: "Marcas con las que trabajé",
+        marcas: [{ texto: "Dulces del Oeste" }, { texto: "Hotel Casa Grande" }],
+      },
+      {
+        blockType: "faq",
+        variante: "acordeon",
+        visible: true,
+        titulo: "Preguntas frecuentes",
+        items: [{ pregunta: "¿Viajás al interior?", respuesta: "Sí, a toda la provincia." }],
+      },
+    ],
+  };
+}
+
+/**
  * Un sitio de la clienta, creado como el sistema. Por defecto publicado y con
  * `contenidoMinimoDeSitio`; `datos` pisa cualquier campo. Con `publicado: false` queda en borrador.
  */

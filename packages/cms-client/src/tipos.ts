@@ -7,6 +7,7 @@ import type {
   AccionWhatsappSchema,
   BotonSchema,
   EnlaceSchema,
+  PrecioSchema,
 } from "./catalogo/esquemas";
 import type {
   PilarDeSabrinaSchema,
@@ -19,12 +20,23 @@ import type {
 } from "./catalogo/sabrina/esquemas";
 import type {
   AjustesSchema,
+  CifraSchema,
   ContenidoDeSitioSchema,
+  EnlaceDeEnlacesSchema,
+  FotoDeGaleriaSchema,
+  PiezaDeContenidoSchema,
+  PropuestaSchema,
+  SeccionDeCifrasSchema,
   SeccionDeComoTrabajoSchema,
   SeccionDeContactoSchema,
+  SeccionDeContenidosSchema,
+  SeccionDeEnlacesSchema,
   SeccionDeFaqSchema,
+  SeccionDeGaleriaSchema,
   SeccionDeMarcasSchema,
+  SeccionDePortadaSchema,
   SeccionDePropositoSchema,
+  SeccionDePropuestasSchema,
   SeccionDeSobreMiSchema,
   SeccionDeTestimoniosSchema,
   SeccionSchema,
@@ -65,6 +77,7 @@ export type AccionEnlace = z.infer<typeof AccionEnlaceSchema>;
 export type AccionSeccion = z.infer<typeof AccionSeccionSchema>;
 export type Boton = z.infer<typeof BotonSchema>;
 export type Enlace = z.infer<typeof EnlaceSchema>;
+export type Precio = z.infer<typeof PrecioSchema>;
 
 export type SeccionDeFaq = z.infer<typeof SeccionDeFaqSchema>;
 export type SeccionDeTestimonios = z.infer<typeof SeccionDeTestimoniosSchema>;
@@ -73,6 +86,17 @@ export type SeccionDeContacto = z.infer<typeof SeccionDeContactoSchema>;
 export type SeccionDeMarcas = z.infer<typeof SeccionDeMarcasSchema>;
 export type SeccionDeComoTrabajo = z.infer<typeof SeccionDeComoTrabajoSchema>;
 export type SeccionDeProposito = z.infer<typeof SeccionDePropositoSchema>;
+export type SeccionDePortada = z.infer<typeof SeccionDePortadaSchema>;
+export type FotoDeGaleria = z.infer<typeof FotoDeGaleriaSchema>;
+export type SeccionDeGaleria = z.infer<typeof SeccionDeGaleriaSchema>;
+export type EnlaceDeEnlaces = z.infer<typeof EnlaceDeEnlacesSchema>;
+export type SeccionDeEnlaces = z.infer<typeof SeccionDeEnlacesSchema>;
+export type Cifra = z.infer<typeof CifraSchema>;
+export type SeccionDeCifras = z.infer<typeof SeccionDeCifrasSchema>;
+export type Propuesta = z.infer<typeof PropuestaSchema>;
+export type SeccionDePropuestas = z.infer<typeof SeccionDePropuestasSchema>;
+export type PiezaDeContenido = z.infer<typeof PiezaDeContenidoSchema>;
+export type SeccionDeContenidos = z.infer<typeof SeccionDeContenidosSchema>;
 export type SeccionDeSabrinaHero = z.infer<typeof SeccionDeSabrinaHeroSchema>;
 export type PilarDeSabrina = z.infer<typeof PilarDeSabrinaSchema>;
 export type SeccionDeSabrinaPilares = z.infer<typeof SeccionDeSabrinaPilaresSchema>;

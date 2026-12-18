@@ -1,15 +1,37 @@
-import type { Field } from "payload";
+import type { Condition, Field } from "payload";
 import {
   CLAVES_DE_ESTILO,
   CLAVES_DE_PALETA,
   ETIQUETAS_DE_ESTILO,
   ETIQUETAS_DE_PALETA,
+  MOLDES,
+  esMoldeGenerico,
+  type ClaveMolde,
 } from "@axs/cms-client";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoImagen, campoTexto } from "./bloques/comunes";
 
 /** El grupo y la pestaña del editor que lo contiene se llaman igual: una sola fuente (`TEXTOS_DEL_PANEL`). */
 const PARTES = TEXTOS_DEL_PANEL.axs.editor.partes;
+
+function moldeDelDocumento(datos: unknown): unknown {
+  return typeof datos === "object" && datos !== null ? (datos as Record<string, unknown>)["molde"] : undefined;
+}
+
+/**
+ * El logo de la cabecera solo lo dibujan los sitios de un molde genérico (D40): el de Sabrina no lo ofrece. Es
+ * presentación, y es opcional: sin logo, la cabecera genérica escribe el nombre del sitio.
+ */
+const soloEnUnMoldeGenerico: Condition = (datos) => esMoldeGenerico(moldeDelDocumento(datos));
+
+/**
+ * Los textos de los precios se ven y se piden solo si el molde del sitio ofrece propuestas (D40). Payload no valida un
+ * campo cuya condición no se cumple, así que un sitio cuyo molde no las ofrece (Sabrina) publica sin ellos.
+ */
+const soloSiElMoldeOfrecePropuestas: Condition = (datos) => {
+  const molde = moldeDelDocumento(datos);
+  return typeof molde === "string" && Object.hasOwn(MOLDES, molde) && Object.hasOwn(MOLDES[molde as ClaveMolde].tipos, "propuestas");
+};
 
 /**
  * Los ajustes del sitio: todo lo que no es una sección ni la identidad del documento (`clienta`,
@@ -75,7 +97,17 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     name: "cabecera",
     type: "group",
     label: "Cabecera",
-    fields: [campoBoton("boton", false, 20)],
+    fields: [
+      campoBoton("boton", false, 20),
+      {
+        ...campoImagen("logo", false),
+        label: "Logo",
+        admin: {
+          description: "Opcional. Sin logo, la cabecera escribe el nombre del sitio. Formatos: JPG, PNG, WebP o AVIF.",
+          condition: soloEnUnMoldeGenerico,
+        },
+      },
+    ],
   },
   {
     name: "pie",
@@ -112,5 +144,19 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     type: "group",
     label: "Botón flotante de WhatsApp",
     fields: [campoAccion("accion", ["whatsapp"])],
+  },
+  {
+    // Lo que el sitio escribe junto a un precio de una propuesta (D19): ningún componente lo escribe.
+    name: "textosDePrecios",
+    type: "group",
+    label: "Textos de los precios",
+    admin: {
+      description: "Lo que el sitio escribe junto al precio de una propuesta.",
+      condition: soloSiElMoldeOfrecePropuestas,
+    },
+    fields: [
+      campoTexto("desde", "Desde", 20, { descripcion: "Va antes de un precio «desde». Ej: Desde" }),
+      campoTexto("aConsultar", "A consultar", 20, { descripcion: "Va en lugar del precio de una propuesta sin monto. Ej: A consultar" }),
+    ],
   },
 ];

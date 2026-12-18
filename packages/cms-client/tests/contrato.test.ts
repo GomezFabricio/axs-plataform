@@ -3,12 +3,22 @@ import {
   AjustesSchema,
   ContenidoDeSitioSchema,
   ICONOS,
+  PrecioSchema,
   SeccionSchema,
+  TIPOS_DE_CATALOGO,
   TIPOS_DE_SECCION,
   VARIANTES,
   type ContenidoDeSitio,
+  type Seccion,
 } from "../src";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
+import {
+  contenidoDeRocio,
+  seccionesDeMuestra,
+  seccionesMaximas,
+  seccionesMinimas,
+  seccionesSinFotos,
+} from "../src/fixtures/marcaPersonal";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
@@ -245,6 +255,24 @@ describe("contrato de sitios", () => {
     for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
   });
 
+  it("los ajustes dicen el molde", () => {
+    expect(contenidoDeSabrina.ajustes.molde).toBe("sabrina");
+    expect(contenidoDeRocio.ajustes.molde).toBe("marcaPersonal");
+    const contenido = copia();
+    (contenido.ajustes as Record<string, unknown>)["molde"] = "moldeInventado";
+    expect(() => ContenidoDeSitioSchema.parse(contenido)).toThrow();
+  });
+
+  it("el logo de la cabecera es una foto o nulo, y los textos de precios son dos textos", () => {
+    expect(contenidoDeSabrina.ajustes.cabecera.logo).toBeNull();
+    expect(contenidoDeSabrina.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
+    const contenido = copia();
+    contenido.ajustes.cabecera.logo = { url: "/logo.png", textoAlternativo: "Rocío por el Norte" };
+    expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(true);
+    (contenido.ajustes.textosDePrecios as Record<string, unknown>)["desde"] = null;
+    expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(false);
+  });
+
   it("los textos que hoy escribe el sitio están en el contenido de referencia", () => {
     const nuevos = textosDe(contenidoDeSabrina);
     for (const texto of [
@@ -261,5 +289,108 @@ describe("contrato de sitios", () => {
     ]) {
       expect(nuevos, texto).toContain(texto);
     }
+  });
+});
+
+/** La sección de ese tipo en una de las colecciones de fixtures del molde, como `Seccion` para romperla. */
+function deFixture(coleccion: Readonly<Record<string, Seccion>>, tipo: string): Record<string, unknown> {
+  return structuredClone(coleccion[tipo]) as unknown as Record<string, unknown>;
+}
+
+describe("las secciones de catálogo del molde de marca personal", () => {
+  it("cada sección nueva cumple su esquema con muestra, mínimo, máximo y sin fotos", () => {
+    // Las seis nuevas y también las siete de catálogo que ya existían: el muestrario las dibuja a todas.
+    const colecciones = { seccionesDeMuestra, seccionesMinimas, seccionesMaximas, seccionesSinFotos };
+    for (const [nombre, coleccion] of Object.entries(colecciones)) {
+      expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_DE_CATALOGO].sort());
+      for (const tipo of TIPOS_DE_CATALOGO) {
+        const seccion = coleccion[tipo];
+        expect(seccion.tipo, `${nombre}.${tipo}`).toBe(tipo);
+        const resultado = SeccionSchema.safeParse(seccion);
+        expect(resultado.success, `${nombre}.${tipo}: ${JSON.stringify(resultado.error?.issues)}`).toBe(true);
+      }
+    }
+  });
+
+  it("sin fotos, toda foto de una sección de catálogo es nula", () => {
+    expect(deFixture(seccionesSinFotos, "portada")["imagen"]).toBeNull();
+    expect(deFixture(seccionesSinFotos, "sobreMi")["imagen"]).toBeNull();
+    for (const foto of deFixture(seccionesSinFotos, "galeria")["fotos"] as Array<Record<string, unknown>>) expect(foto["imagen"]).toBeNull();
+    for (const pieza of deFixture(seccionesSinFotos, "contenidos")["piezas"] as Array<Record<string, unknown>>) expect(pieza["portada"]).toBeNull();
+  });
+
+  it("una sección de catálogo acepta una foto nula y una exclusiva no", () => {
+    const sobreMi = { ...deFixture(seccionesDeMuestra, "sobreMi"), imagen: null };
+    expect(SeccionSchema.safeParse(sobreMi).success).toBe(true);
+
+    const pack = { ...(structuredClone(contenidoDeSabrina.secciones.find((s) => s.tipo === "sabrinaPack")) as Record<string, unknown>), imagen: null };
+    expect(SeccionSchema.safeParse(pack).success).toBe(false);
+  });
+
+  it("una acción de contenidos solo puede ser un enlace https", () => {
+    const conAccion = (accion: unknown) => {
+      const contenidos = deFixture(seccionesDeMuestra, "contenidos");
+      (contenidos["piezas"] as Array<Record<string, unknown>>)[0]!["accion"] = accion;
+      return SeccionSchema.safeParse(contenidos).success;
+    };
+    expect(conAccion({ tipo: "enlace", url: "https://www.instagram.com/p/abc" })).toBe(true);
+    expect(conAccion({ tipo: "enlace", url: "http://www.instagram.com/p/abc" })).toBe(false);
+    expect(conAccion({ tipo: "enlace", url: "javascript:alert(1)" })).toBe(false);
+    expect(conAccion({ tipo: "whatsapp", mensaje: null })).toBe(false);
+    expect(conAccion({ tipo: "seccion", destino: "contacto" })).toBe(false);
+    expect(conAccion(null)).toBe(false);
+  });
+
+  it("una red de contenidos es una de las cuatro", () => {
+    const contenidos = deFixture(seccionesDeMuestra, "contenidos");
+    (contenidos["piezas"] as Array<Record<string, unknown>>)[0]!["red"] = "otra";
+    expect(SeccionSchema.safeParse(contenidos).success).toBe(true);
+    (contenidos["piezas"] as Array<Record<string, unknown>>)[0]!["red"] = "twitch";
+    expect(SeccionSchema.safeParse(contenidos).success).toBe(false);
+  });
+
+  it("un precio sin monto es a consultar", () => {
+    expect(PrecioSchema.safeParse({ monto: null, desde: false }).success).toBe(true);
+    expect(PrecioSchema.safeParse({ monto: 85000, desde: true }).success).toBe(true);
+    expect(PrecioSchema.safeParse({ monto: 0, desde: false }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ monto: 1.5, desde: false }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ monto: -100, desde: false }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ monto: null }).success).toBe(false);
+    // Una propuesta puede ir sin precio.
+    const propuestas = deFixture(seccionesDeMuestra, "propuestas");
+    (propuestas["propuestas"] as Array<Record<string, unknown>>)[0]!["precio"] = null;
+    expect(SeccionSchema.safeParse(propuestas).success).toBe(true);
+  });
+
+  it("los enlaces pueden ir sin título", () => {
+    const enlaces = { ...deFixture(seccionesDeMuestra, "enlaces"), titulo: null, bajada: null };
+    expect(SeccionSchema.safeParse(enlaces).success).toBe(true);
+    // El título de las propuestas y el de los contenidos, en cambio, no son opcionales.
+    expect(SeccionSchema.safeParse({ ...deFixture(seccionesDeMuestra, "propuestas"), titulo: null }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...deFixture(seccionesDeMuestra, "contenidos"), titulo: null }).success).toBe(false);
+  });
+
+  it("los íconos de las secciones nuevas son de la lista; el de una cifra puede faltar", () => {
+    const enlaces = deFixture(seccionesDeMuestra, "enlaces");
+    (enlaces["enlaces"] as Array<Record<string, unknown>>)[0]!["icono"] = "unicornio";
+    expect(SeccionSchema.safeParse(enlaces).success).toBe(false);
+
+    const cifras = deFixture(seccionesDeMuestra, "cifras");
+    (cifras["cifras"] as Array<Record<string, unknown>>)[0]!["icono"] = null;
+    expect(SeccionSchema.safeParse(cifras).success).toBe(true);
+  });
+
+  it("el sitio de muestra cumple el contrato y es de marca personal", () => {
+    const resultado = ContenidoDeSitioSchema.safeParse(contenidoDeRocio);
+    expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+    expect(contenidoDeRocio.slug).toBe("rocio-villalba");
+    expect(contenidoDeRocio.ajustes.paleta).toBe("lapacho");
+    expect(contenidoDeRocio.ajustes.cabecera.logo).toBeNull();
+  });
+
+  it("los fixtures no tienen em-dash", () => {
+    const textos = textosDe([seccionesDeMuestra, seccionesMinimas, seccionesMaximas, seccionesSinFotos, contenidoDeRocio]);
+    expect(textos.length).toBeGreaterThan(100);
+    for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
   });
 });

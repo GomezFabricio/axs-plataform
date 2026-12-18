@@ -1,0 +1,259 @@
+import type { Field, Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { ContenidoDeSitioSchema, SeccionSchema, VARIANTES, type Medio, type Molde, type Seccion } from "@axs/cms-client";
+import { seccionesDeMuestra, seccionesMaximas } from "@axs/cms-client/fixtures";
+import type { Clienta, Sitio } from "@/payload-types";
+import { CAMPOS_DE_AJUSTES } from "@/secciones/ajustes";
+import { BLOQUES, MAPEADORES } from "@/secciones/bloques";
+import {
+  contenidoMinimoDeMarcaPersonal,
+  crearClienta,
+  crearDuena,
+  crearSitio,
+  obtenerPayloadDeTest,
+  subirMedio,
+  ultimaVersionDe,
+} from "../soporte/fabricas";
+import type { UsuarioDeTest } from "../soporte/fabricas";
+import { bloqueDesde, conTopes, esFoto } from "../soporte/formaDePayload";
+import { erroresDe, guardarBorrador, publicar, seccionesDe } from "../soporte/guardadoDeSitios";
+import { pedir } from "../soporte/http";
+import { conElTipoFueraDelMolde, conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
+
+/**
+ * Los seis bloques que suma el molde de marca personal (portada, galería, enlaces, cifras, propuestas y contenidos), los
+ * ajustes nuevos (`cabecera.logo` y `textosDePrecios`) y el grupo `generacion` (DP9). Cada test usa su propio sitio del
+ * molde `marcaPersonal`. Hasta las tareas 12 a 14 el molde no lista las secciones nuevas: los tests que las guardan las
+ * suman al molde mientras corren (`conLosTiposEnElMolde`).
+ */
+
+const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"] as const;
+
+/** Las seis secciones nuevas, con todas sus variantes: el molde que las ofrece mientras corre un test. */
+const CON_LAS_NUEVAS = Object.fromEntries(TIPOS_NUEVOS.map((tipo) => [tipo, VARIANTES[tipo]])) as Molde["tipos"];
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+/** Un cliente con su sitio de marca personal publicado y su Titular. */
+async function sitioDeMarcaPersonal(datos: Record<string, unknown> = {}): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
+  const clienta = await crearClienta();
+  const sitio = await crearSitio(clienta, { datos: { ...contenidoMinimoDeMarcaPersonal(), ...datos } });
+  return { clienta, sitio, titular: await crearDuena(clienta) };
+}
+
+/** Sube una foto del cliente con el texto alternativo de la del fixture y devuelve su id. */
+function subirFotoDe(clienta: Clienta): (medio: Medio) => Promise<number> {
+  return async (medio) => (await subirMedio(clienta, medio.textoAlternativo)).id;
+}
+
+/**
+ * La sección sin lo que depende de dónde se guardó: el `id` (Payload pone el suyo) y, de cada foto, todo menos su texto
+ * alternativo (la dirección y las medidas son las del archivo subido, no las del fixture).
+ */
+function comparable(valor: unknown): unknown {
+  if (Array.isArray(valor)) return valor.map(comparable);
+  if (esFoto(valor)) return { textoAlternativo: valor.textoAlternativo };
+  if (typeof valor !== "object" || valor === null) return valor;
+  return Object.fromEntries(Object.entries(valor).flatMap(([clave, hijo]) => (clave === "id" ? [] : [[clave, comparable(hijo)]])));
+}
+
+function bloqueDe(tipo: string) {
+  const bloque = BLOQUES.find((candidato) => candidato.slug === tipo);
+  if (!bloque) throw new Error(`No hay un bloque para ${tipo}`);
+  return bloque;
+}
+
+describe("los bloques del molde de marca personal", () => {
+  it("un borrador guarda cada bloque nuevo con su contenido de muestra", async () => {
+    const { clienta, sitio, titular } = await sitioDeMarcaPersonal();
+    const nuevas: Record<string, unknown>[] = [];
+    for (const tipo of TIPOS_NUEVOS) nuevas.push(await bloqueDesde(seccionesDeMuestra[tipo], subirFotoDe(clienta)));
+
+    const respuesta = await conLosTiposEnElMolde("marcaPersonal", CON_LAS_NUEVAS, async () =>
+      guardarBorrador(titular, sitio, { secciones: [...(await seccionesDe(sitio)), ...nuevas] }),
+    );
+
+    expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
+    // Lo guardado, leído con los archivos poblados y armado como lo arma el contrato, es la sección de muestra.
+    const guardado = await payload.findByID({ collection: "sitios", id: sitio.id, draft: true, depth: 1, overrideAccess: true });
+    const contexto = { ahora: new Date(), vistaPrevia: false, clientaId: clienta.id };
+    for (const tipo of TIPOS_NUEVOS) {
+      const bloque = (guardado.secciones ?? []).find((candidato) => candidato.blockType === tipo);
+      expect(bloque, tipo).toBeDefined();
+      const armada = SeccionSchema.parse(MAPEADORES[tipo](bloque, contexto));
+      expect(comparable(armada), tipo).toEqual(comparable(seccionesDeMuestra[tipo] satisfies Seccion));
+    }
+    // Y la última versión las trae a las seis, en el orden en que se guardaron, después de las tres que tenía.
+    expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["proposito", "marcas", "faq", ...TIPOS_NUEVOS]);
+  });
+
+  it("un bloque fuera del molde no se guarda", async () => {
+    const { clienta, sitio, titular } = await sitioDeMarcaPersonal();
+    const galeria = await bloqueDesde(seccionesDeMuestra.galeria, subirFotoDe(clienta));
+    const secciones = await seccionesDe(sitio);
+
+    const respuesta = await conElTipoFueraDelMolde("galeria", () => guardarBorrador(titular, sitio, { secciones: [...secciones, galeria] }), "marcaPersonal");
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDe(respuesta)).toEqual([
+      expect.objectContaining({ path: `secciones.${secciones.length}`, message: "«Galería» no se puede usar en este sitio." }),
+    ]);
+    expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["proposito", "marcas", "faq"]);
+  });
+
+  it("los topes de cada texto nuevo valen en borrador", async () => {
+    const { sitio, titular } = await sitioDeMarcaPersonal();
+    const secciones = await seccionesDe(sitio);
+
+    for (const tipo of TIPOS_NUEVOS) {
+      // La sección llena hasta el tope, con un carácter de más en cada texto: cada uno da su error.
+      const bloque = await bloqueDesde(seccionesMaximas[tipo], () => undefined);
+      const lugar = secciones.length;
+      const textos = conTopes(bloqueDe(tipo).fields, bloque, `secciones.${lugar}`).filter((tope) => tope.clase === "texto");
+      expect(textos.length, tipo).toBeGreaterThan(0);
+      for (const tope of textos) ponerEn(bloque, tope.ruta.slice(`secciones.${lugar}.`.length), `${String(tope.valor)}x`);
+
+      const respuesta = await conLosTiposEnElMolde("marcaPersonal", CON_LAS_NUEVAS, () =>
+        guardarBorrador(titular, sitio, { secciones: [...secciones, bloque] }),
+      );
+
+      expect(respuesta.status, tipo).toBe(400);
+      const errores = await erroresDe(respuesta);
+      expect(
+        errores.map((error) => `${error.path}: ${error.message}`).sort(),
+        tipo,
+      ).toEqual(textos.map((tope) => `${tope.ruta}: Este texto admite hasta ${tope.maximo} caracteres.`).sort());
+    }
+    expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["proposito", "marcas", "faq"]);
+  });
+
+  it("y el fixture máximo, en su tope, se guarda", async () => {
+    const { sitio, titular } = await sitioDeMarcaPersonal();
+    const maximas: Record<string, unknown>[] = [];
+    for (const tipo of TIPOS_NUEVOS) maximas.push(await bloqueDesde(seccionesMaximas[tipo], () => undefined));
+
+    const respuesta = await conLosTiposEnElMolde("marcaPersonal", CON_LAS_NUEVAS, async () =>
+      guardarBorrador(titular, sitio, { secciones: [...(await seccionesDe(sitio)), ...maximas] }),
+    );
+
+    expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
+  });
+});
+
+/** Pone `valor` en la ruta `a.0.b` de `datos`. */
+function ponerEn(datos: Record<string, unknown>, ruta: string, valor: unknown): void {
+  const partes = ruta.split(".");
+  let actual: Record<string, unknown> = datos;
+  for (const parte of partes.slice(0, -1)) actual = actual[parte] as Record<string, unknown>;
+  actual[partes.at(-1)!] = valor;
+}
+
+describe("generacion", () => {
+  it("generacion no la escribe una persona del cliente", async () => {
+    const generacion = { nombre: "Rocío Villalba", marca: "Rocío por el Norte" };
+    const { sitio, titular } = await sitioDeMarcaPersonal({ generacion });
+
+    const respuesta = await guardarBorrador(titular, sitio, { nombre: "Otro nombre", generacion: { nombre: "Otra persona", marca: "Otra marca" } });
+
+    expect(respuesta.status).toBe(200);
+    const ultima = await ultimaVersionDe(sitio);
+    // El resto del guardado sí pasó: solo `generacion` se quedó como estaba.
+    expect(ultima.nombre).toBe("Otro nombre");
+    expect(ultima.generacion).toMatchObject(generacion);
+  });
+
+  it("va oculto en el panel", () => {
+    const campo = payload.collections["sitios"].config.fields.find((candidato) => "name" in candidato && candidato.name === "generacion");
+
+    expect(campo).toMatchObject({ type: "group", admin: { hidden: true } });
+  });
+});
+
+describe("el logo de la cabecera y los textos de precios", () => {
+  /** El campo de los ajustes con ese camino (`cabecera.logo`). */
+  function ajuste(camino: string): Field {
+    let campos: Field[] = CAMPOS_DE_AJUSTES;
+    let campo: Field | undefined;
+    for (const nombre of camino.split(".")) {
+      campo = campos.find((candidato) => "name" in candidato && candidato.name === nombre);
+      if (!campo) throw new Error(`No hay un ajuste ${camino}`);
+      campos = "fields" in campo ? campo.fields : [];
+    }
+    return campo!;
+  }
+
+  function seMuestraCon(camino: string, molde: string): boolean {
+    const condicion = ajuste(camino).admin?.condition;
+    if (!condicion) throw new Error(`${camino} no tiene condición`);
+    return Boolean(condicion({ molde }, {}, {} as never));
+  }
+
+  it("el logo se ofrece solo en los moldes genéricos", () => {
+    expect(seMuestraCon("cabecera.logo", "marcaPersonal")).toBe(true);
+    expect(seMuestraCon("cabecera.logo", "sabrina")).toBe(false);
+    expect(seMuestraCon("cabecera.logo", "otro")).toBe(false);
+  });
+
+  it("los textos de precios se ofrecen solo si el molde ofrece propuestas", async () => {
+    expect(seMuestraCon("textosDePrecios", "sabrina")).toBe(false);
+    expect(seMuestraCon("textosDePrecios", "marcaPersonal")).toBe(false);
+    await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () => {
+      expect(seMuestraCon("textosDePrecios", "marcaPersonal")).toBe(true);
+    });
+  });
+
+  it("el logo y los textos de precios no se piden en un sitio de Sabrina", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta);
+    const titular = await crearDuena(clienta);
+
+    const respuesta = await publicar(titular, sitio, { nombre: "Sin logo ni precios" });
+
+    expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
+  });
+
+  it("con un molde que ofrece propuestas, los textos de precios se piden al publicar", async () => {
+    const { sitio, titular } = await sitioDeMarcaPersonal();
+
+    const respuesta = await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () => publicar(titular, sitio));
+
+    expect(respuesta.status).toBe(400);
+    expect((await erroresDe(respuesta)).map((error) => error.path).sort()).toEqual(["textosDePrecios.aConsultar", "textosDePrecios.desde"]);
+
+    const conTextos = await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () =>
+      publicar(titular, sitio, { textosDePrecios: { desde: "Desde", aConsultar: "A consultar" } }),
+    );
+    expect(conTextos.status, JSON.stringify(await conTextos.clone().json())).toBe(200);
+  });
+
+  it("el contrato trae el logo nulo y los textos vacíos", async () => {
+    const clienta = await crearClienta();
+    await crearSitio(clienta);
+
+    const respuesta = await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": "192.0.2.77" } });
+
+    expect(respuesta.status).toBe(200);
+    const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
+    expect(contenido.ajustes.molde).toBe("sabrina");
+    expect(contenido.ajustes.cabecera.logo).toBeNull();
+    expect(contenido.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
+  });
+
+  it("el logo de un sitio de marca personal llega al contrato", async () => {
+    const clienta = await crearClienta();
+    const logo = await subirMedio(clienta, "Rocío por el Norte");
+    await crearSitio(clienta, {
+      datos: { ...contenidoMinimoDeMarcaPersonal(), cabecera: { boton: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola" } }, logo: logo.id } },
+    });
+
+    const respuesta = await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": "192.0.2.78" } });
+
+    const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
+    expect(contenido.ajustes.molde).toBe("marcaPersonal");
+    expect(contenido.ajustes.cabecera.logo).toMatchObject({ url: expect.stringContaining("/medios/file/"), textoAlternativo: "Rocío por el Norte" });
+  });
+});

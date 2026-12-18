@@ -1,18 +1,23 @@
 import { z } from "zod";
 import {
   ItemFaqSchema,
+  MedioOSiluetaSchema,
   MedioSchema,
   PasoTrabajoSchema,
   TestimonioSchema,
 } from "./esquemas";
 import {
+  AccionEnlaceSchema,
   AccionSchema,
   AccionWhatsappSchema,
   BotonSchema,
   ClaveEstiloSchema,
+  ClaveMoldeSchema,
   ClavePaletaSchema,
   EnlaceSchema,
   IconoSchema,
+  PrecioSchema,
+  RedSchema,
   UrlHttpsSchema,
 } from "./catalogo/esquemas";
 import { VARIANTES } from "./catalogo/claves";
@@ -54,7 +59,7 @@ export const SeccionDeSobreMiSchema = z.object({
   copete: z.string(),
   titulo: z.string(),
   parrafos: z.array(z.string()),
-  imagen: MedioSchema,
+  imagen: MedioOSiluetaSchema,
 });
 
 /** El formulario siempre abre el WhatsApp del sitio (DP5): por eso no lleva acción propia. */
@@ -102,6 +107,91 @@ export const SeccionDePropositoSchema = z.object({
   texto: z.string(),
 });
 
+/*
+ * Las seis secciones de catálogo del molde de marca personal (diseño, sección 8). Sus fotos son `MedioOSiluetaSchema`:
+ * en la vista previa, una foto que falta llega nula y el sitio dibuja su silueta.
+ */
+
+/** La portada genérica: quién es y qué hace, con un botón. La de Sabrina sigue siendo `sabrinaHero`. */
+export const SeccionDePortadaSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("portada"),
+  variante: z.enum(VARIANTES.portada),
+  copete: z.string().nullable(),
+  titulo: z.string(),
+  bajada: z.string(),
+  botonPrincipal: BotonSchema,
+  botonSecundario: BotonSchema.nullable(),
+  imagen: MedioOSiluetaSchema,
+});
+
+export const FotoDeGaleriaSchema = z.object({ imagen: MedioOSiluetaSchema, leyenda: z.string().nullable() });
+
+/** Su mundo en fotos, con una leyenda opcional debajo de cada una. */
+export const SeccionDeGaleriaSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("galeria"),
+  variante: z.enum(VARIANTES.galeria),
+  titulo: z.string().nullable(),
+  fotos: z.array(FotoDeGaleriaSchema),
+});
+
+export const EnlaceDeEnlacesSchema = z.object({ texto: z.string(), icono: IconoSchema, accion: AccionSchema, destacado: z.boolean() });
+
+/** El destino del «link en la bio»: sus redes, su tienda, su último video. A lo sumo uno destacado. */
+export const SeccionDeEnlacesSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("enlaces"),
+  variante: z.enum(VARIANTES.enlaces),
+  titulo: z.string().nullable(),
+  bajada: z.string().nullable(),
+  enlaces: z.array(EnlaceDeEnlacesSchema),
+});
+
+/** Una cifra se escribe como la dice el creador («12,8 mil»): es texto, no número. */
+export const CifraSchema = z.object({ valor: z.string(), etiqueta: z.string(), icono: IconoSchema.nullable() });
+
+/** Los números que una marca pregunta antes de contratar. */
+export const SeccionDeCifrasSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("cifras"),
+  variante: z.enum(VARIANTES.cifras),
+  titulo: z.string().nullable(),
+  cifras: z.array(CifraSchema),
+  nota: z.string().nullable(),
+});
+
+export const PropuestaSchema = z.object({
+  nombre: z.string(),
+  descripcion: z.string(),
+  incluye: z.array(z.string()),
+  precio: PrecioSchema.nullable(),
+  destacada: z.boolean(),
+  boton: BotonSchema.nullable(),
+});
+
+/** Qué le ofrece a una marca y, si quiere, cuánto cuesta. El pack de Sabrina sigue siendo su exclusiva. */
+export const SeccionDePropuestasSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("propuestas"),
+  variante: z.enum(VARIANTES.propuestas),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  propuestas: z.array(PropuestaSchema),
+});
+
+/** Una publicación destacada: su portada, su título y la red donde se ve. Lleva a la publicación, no la reproduce. */
+export const PiezaDeContenidoSchema = z.object({ portada: MedioOSiluetaSchema, titulo: z.string(), red: RedSchema, accion: AccionEnlaceSchema });
+
+export const SeccionDeContenidosSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("contenidos"),
+  variante: z.enum(VARIANTES.contenidos),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  piezas: z.array(PiezaDeContenidoSchema),
+});
+
 /** Las de catálogo primero y después las exclusivas, como `TIPOS_DE_SECCION`. */
 export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeFaqSchema,
@@ -111,6 +201,12 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeMarcasSchema,
   SeccionDeComoTrabajoSchema,
   SeccionDePropositoSchema,
+  SeccionDePortadaSchema,
+  SeccionDeGaleriaSchema,
+  SeccionDeEnlacesSchema,
+  SeccionDeCifrasSchema,
+  SeccionDePropuestasSchema,
+  SeccionDeContenidosSchema,
   SeccionDeSabrinaHeroSchema,
   SeccionDeSabrinaPilaresSchema,
   SeccionDeSabrinaExperienciasSchema,
@@ -120,6 +216,8 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
 
 export const AjustesSchema = z.object({
   nombre: z.string(),
+  /** El molde del sitio: el que fija Axs al crearlo. Con él el sitio sabe qué tipografía y qué cabecera usar. */
+  molde: ClaveMoldeSchema,
   paleta: ClavePaletaSchema,
   estiloDeAnimacion: ClaveEstiloSchema,
   /**
@@ -141,7 +239,8 @@ export const AjustesSchema = z.object({
   }),
   /** Nula si no hay bandera o ya venció. */
   bandera: z.object({ texto: z.string(), accion: AccionSchema.nullable() }).nullable(),
-  cabecera: z.object({ boton: BotonSchema }),
+  /** El logo solo lo dibujan los moldes genéricos; sin logo, la cabecera escribe el nombre (diseño, sección 6). */
+  cabecera: z.object({ boton: BotonSchema, logo: MedioSchema.nullable() }),
   pie: z.object({
     nombre: z.string(),
     descripcion: z.string(),
@@ -150,6 +249,8 @@ export const AjustesSchema = z.object({
   }),
   /** Solo WhatsApp: el sitio nunca pierde la forma de contacto (DP6). */
   botonFlotante: z.object({ accion: AccionWhatsappSchema }),
+  /** Lo que el sitio escribe junto a un precio: «Desde» y «A consultar» (D19). Vacíos en un sitio sin propuestas. */
+  textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string() }),
 });
 
 export const ContenidoDeSitioSchema = z.object({

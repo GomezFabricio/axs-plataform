@@ -89,7 +89,8 @@ describe("endpoint del contenido de un sitio", () => {
   it("no filtra ningún dato interno del cliente, del documento ni de los archivos", async () => {
     const texto = JSON.stringify(await (await desde("sabrina")).json());
 
-    for (const interno of ["createdAt", "updatedAt", "_status", "blockType", "blockName", "filename", "mimeType", "filesize", "maximoDePersonas", "estaActiva", "molde"]) {
+    // `molde` no está en la lista: desde el molde de marca personal es parte de los ajustes del contrato.
+    for (const interno of ["createdAt", "updatedAt", "_status", "blockType", "blockName", "filename", "mimeType", "filesize", "maximoDePersonas", "estaActiva", "generacion"]) {
       expect(texto, interno).not.toContain(`"${interno}"`);
     }
     // El `id` solo lo llevan las secciones: nada más del contrato tiene identificador.
@@ -271,6 +272,33 @@ describe("endpoint del contenido de un sitio", () => {
         escenas: [{ imagen: { url: expect.stringContaining("/medios/file/") } }],
       });
       expect(JSON.stringify(despues).match(/\/(medios|videos)\/file\//g)).toHaveLength(1);
+    });
+
+    it("lo publicado nunca trae una foto nula", async () => {
+      // Una foto de una sección de catálogo puede ser nula en el contrato, pero solo la arma así la vista previa (DP11):
+      // lo publicado con un archivo que cambió de dueño sale con la dirección vacía, como hoy (D74), nunca con `null`.
+      const duenia = await crearClienta();
+      const foto = await subirMedio(duenia, "Retrato");
+      const datos = await contenidoMinimoDeSitio(duenia);
+      datos["secciones"] = [
+        ...seccionesDe(datos),
+        {
+          blockType: "sobreMi",
+          variante: "fotoAlCostado",
+          visible: true,
+          copete: "Sobre mí",
+          titulo: "Hola, soy Ana",
+          parrafos: [{ texto: "Cuento lo que pasa en Formosa." }],
+          imagen: foto.id,
+        },
+      ];
+      await crearSitio(duenia, { datos });
+      const sobreMiDe = async () => (await contenidoDe(duenia.slug)).secciones.find((s) => s.tipo === "sobreMi");
+      expect(await sobreMiDe()).toMatchObject({ imagen: { url: expect.stringContaining("/medios/file/") } });
+
+      await pasarA("medios", foto.id, (await crearClienta()).id);
+
+      expect(await sobreMiDe()).toMatchObject({ imagen: { url: "", textoAlternativo: "" } });
     });
 
     it("los archivos que siguen siendo del cliente se sirven igual", async () => {

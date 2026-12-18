@@ -74,9 +74,18 @@ export function lugarDe(ruta: string, datos: Registro, campos: Field[]): string 
 }
 
 function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]): string[] {
+  // Un campo de un grupo (o una lista) que el panel no muestra tampoco se pide: Payload no valida nada de adentro de un
+  // campo cuya condición no se cumple (los textos de los precios en un molde sin propuestas). El recorrido da cada
+  // contenedor antes que sus campos.
+  const ocultos: string[] = [];
+  const dentroDeUnOculto = (ruta: string) => ocultos.some((oculto) => ruta.startsWith(`${oculto}.`));
   return recorrerCampos(campos, bloques, datos, { ausentes: true, contenedores: true }).flatMap(({ ruta, campo, valor, hermanos }) => {
+    if (dentroDeUnOculto(ruta)) return [];
+    if (!seMuestra(campo, datos, hermanos)) {
+      ocultos.push(ruta);
+      return [];
+    }
     if (!("required" in campo) || campo.required !== true || !estaVacio(campo, valor)) return [];
-    if (!seMuestra(campo, datos, hermanos)) return [];
     const lugar = lugarDe(ruta, datos, campos);
     return [`Falta completar «${etiquetaDelCampo(campo)}»${lugar === undefined ? "" : ` en «${lugar}»`}.`];
   });

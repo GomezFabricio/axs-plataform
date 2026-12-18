@@ -10,6 +10,7 @@ import {
   firmarTokenDeVistaPrevia,
 } from "@/secciones/vistaPrevia/token";
 import {
+  contenidoMinimoDeMarcaPersonal,
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
@@ -32,6 +33,22 @@ import { seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
  * rechazo trae contenido.
  */
 
+/**
+ * Para romper a propósito el armado entero de los ajustes (un defecto, no un dato): mientras `armado.falla` es `true`,
+ * `armarContenidoDeSitio` lanza. Con `false`, el de siempre.
+ */
+const armado = vi.hoisted(() => ({ falla: false }));
+vi.mock("@/secciones/contrato/armarContenido", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/secciones/contrato/armarContenido")>();
+  return {
+    ...original,
+    armarContenidoDeSitio: (...argumentos: Parameters<typeof original.armarContenidoDeSitio>) => {
+      if (armado.falla) throw new TypeError("el armado se rompió");
+      return original.armarContenidoDeSitio(...argumentos);
+    },
+  };
+});
+
 const MENSAJE_NO_VALIDA = { error: "Vista previa no válida" };
 const MINUTO = 60_000;
 
@@ -44,6 +61,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  armado.falla = false;
 });
 
 /** Una IP de documentación (RFC 5737) distinta en cada llamada: cada pedido tiene su propio contador del límite. */
@@ -404,6 +422,61 @@ describe("el endpoint con un token de vista previa", () => {
       expect(cuerpo.avisos?.filter((aviso) => aviso.startsWith("Hay algo sin completar en"))).toEqual([
         "Hay algo sin completar en «Cabecera»: se muestra con valores de reemplazo.",
       ]);
+    });
+  });
+
+  describe("los ajustes del molde de marca personal", () => {
+    it("la vista previa de un sobre mí sin foto trae null", async () => {
+      // Antes la foto ausente salía con la dirección vacía; desde DP11 la vista previa la arma nula, para dibujar la silueta.
+      const { clienta, sitio, titular } = await clienteConBorrador();
+      const secciones = await seccionesDe(sitio);
+      secciones.push({
+        blockType: "sobreMi",
+        variante: "fotoAlCostado",
+        visible: true,
+        copete: "Sobre mí",
+        titulo: "Hola, soy Ana",
+        parrafos: [{ texto: "Cuento lo que pasa en Formosa." }],
+      });
+      await guardarBorrador(sitio, { secciones });
+
+      const cuerpo = ContenidoDeSitioSchema.parse(await (await pedirConToken(clienta.slug, firmarPara(titular, sitio))).json());
+
+      const sobreMi = cuerpo.secciones.find((seccion) => seccion.tipo === "sobreMi");
+      expect(sobreMi).toBeDefined();
+      expect(sobreMi?.tipo === "sobreMi" ? sobreMi.imagen : "no hay sobre mí").toBeNull();
+      expect(cuerpo.avisos ?? []).not.toContain("«Sobre mí» está incompleta y no se muestra todavía.");
+    });
+
+    it("un borrador con la cabecera a medias sigue dando el molde del sitio, el logo nulo y los textos de precios vacíos", async () => {
+      const clienta = await crearClienta();
+      const sitio = await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+      const titular = await crearDuena(clienta);
+      await guardarBorrador(sitio, { cabecera: { boton: { texto: "Escribime", accion: { tipo: null } } } });
+
+      const cuerpo = ContenidoDeSitioSchema.parse(await (await pedirConToken(clienta.slug, firmarPara(titular, sitio))).json());
+
+      expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
+      expect(cuerpo.ajustes.cabecera).toEqual({ boton: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: null } }, logo: null });
+      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
+      expect(cuerpo.avisos).toContain("Hay algo sin completar en «Cabecera»: se muestra con valores de reemplazo.");
+    });
+
+    it("si el armado de los ajustes falla entero, el molde de reemplazo es el del sitio, no uno inventado", async () => {
+      const clienta = await crearClienta();
+      const sitio = await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+      const titular = await crearDuena(clienta);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      armado.falla = true;
+
+      const respuesta = await pedirConToken(clienta.slug, firmarPara(titular, sitio));
+
+      expect(respuesta.status).toBe(200);
+      const cuerpo = ContenidoDeSitioSchema.parse(await respuesta.json());
+      expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
+      expect(cuerpo.ajustes.cabecera.logo).toBeNull();
+      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
+      vi.restoreAllMocks();
     });
   });
 

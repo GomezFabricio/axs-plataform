@@ -35,9 +35,10 @@ export function urlDelSitioDe(dominio: string | null): string | null {
  * (el cliente, las fechas, el estado) llega al contrato por accidente.
  */
 function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado): Ajustes {
-  const { seo, pie, datosDeContacto, botonFlotante, cabecera } = sitio;
+  const { seo, pie, datosDeContacto, botonFlotante, cabecera, textosDePrecios } = sitio;
   return {
     nombre: sitio.nombre,
+    molde: sitio.molde,
     paleta: sitio.paleta,
     estiloDeAnimacion: sitio.estiloDeAnimacion,
     urlDelSitio: urlDelSitioDe(clienta.dominio ?? null),
@@ -54,7 +55,7 @@ function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado
       imagen: aMedioOpcional(seo.imagen, contexto.clientaId),
     },
     bandera: banderaVigente(sitio.bandera, contexto.ahora),
-    cabecera: { boton: aBotonObligatorio(cabecera.boton) },
+    cabecera: { boton: aBotonObligatorio(cabecera.boton), logo: aMedioOpcional(cabecera.logo, contexto.clientaId) },
     pie: {
       nombre: pie.nombre,
       descripcion: pie.descripcion,
@@ -63,6 +64,8 @@ function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado
     },
     // El sitio nunca pierde la forma de contacto: el botón flotante solo abre WhatsApp (DP6).
     botonFlotante: { accion: { tipo: "whatsapp", mensaje: botonFlotante.accion.mensaje || null } },
+    // Un sitio cuyo molde no ofrece propuestas no los pide (Sabrina): salen vacíos.
+    textosDePrecios: { desde: textosDePrecios?.desde ?? "", aConsultar: textosDePrecios?.aConsultar ?? "" },
   };
 }
 

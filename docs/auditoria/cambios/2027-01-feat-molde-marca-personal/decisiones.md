@@ -497,3 +497,58 @@ el 2026-12-18, a confirmar por Fabricio]
 
 **Por qué:** son los detalles que el plan dejaba abiertos; ninguno cambia lo que ve el público (la comparación de
 capturas de Sabrina contra `e0a53ed`, a 1440 y a 390, dio «Pasa»).
+
+## D54: Lo que la tarea 1 resolvió al sumar las claves, el contrato y los bloques del molde (2026-12-18)
+
+- **DP1, DP2, DP3, DP6 y DP11 se ejecutaron como estaban.** `TIPOS_DE_CATALOGO` pasa a 13, con sus variantes y
+  familias; `CLAVES_DE_MOLDE_GENERICO`, `REDES`, `SLUGS_RESERVADOS` (en `catalogo/reservados.ts`, reexportado por
+  `claves.ts`) y los cinco íconos nuevos; `MOLDE_MARCA_PERSONAL` con los siete de catálogo de hoy, `lapacho` y mínimo 3;
+  `aMedioOSilueta` arma las fotos de `sobreMi` y de las seis secciones nuevas. Se exporta además el tipo `TipoDeCatalogo`
+  (lo usan los fixtures).
+- **`armarMolde` mira primero el plan y después las exclusivas.** Así un molde con la clave de Sabrina y `plan:
+  "generico"` falla por el plan, y uno de marca personal con `sabrinaPilares`, por la exclusiva: cada mensaje dice lo que
+  está mal.
+- **`ETIQUETAS_DE_TIPO.portada` es «Portada», igual que `sabrinaHero`** (el valor del plan). Un molde nunca ofrece las
+  dos (Sabrina no ofrece `portada`, diseño 12), pero el desplegable «Lleva a» de una acción lista todos los tipos y ahí
+  aparecen dos «Portada». A confirmar por Fabricio si se cambia una de las dos etiquetas.
+- **El precio que arma el CMS nunca es `null`.** Payload guarda siempre el grupo de `campoPrecio`: sin monto, el mapeador
+  da `{ monto: null, desde: false }`, que es «a consultar» (D19). `precio: null` queda en el contrato para una fuente que
+  no tenga el grupo (los fixtures mínimos lo usan para probar una propuesta sin precio). Decidido por Axs, a confirmar
+  por Fabricio: si se quiere poder publicar una propuesta sin ninguna línea de precio, hace falta una casilla más.
+- **Los fixtures cubren los 13 tipos de catálogo**, no solo los seis nuevos: el muestrario de la tarea 8 dibuja también
+  las siete de antes. Las listas de esas siete no tienen `maxRows` en su bloque (proyecto 3), así que en
+  `seccionesMaximas` van con más elementos que el contenido de Sabrina y el test de topes solo compara los textos; las
+  seis nuevas tienen tope en cada lista (otro test lo exige). La dirección y el mensaje de una acción no cuentan como
+  textos con tope: no se dibujan. Los enlaces de los fixtures van a `example.com`: una red inventada caería en la cuenta
+  de alguien. El pie de `contenidoDeRocio` no lleva enlaces, por lo mismo (D51).
+- **Los avisos de la vista previa no piden lo de adentro de un grupo que no se muestra.** `textosDePrecios` lleva la
+  condición en el grupo (D40) y Payload no valida nada de adentro de un campo cuya condición no se cumple; los avisos
+  miraban solo la condición de cada campo y le pedían a Sabrina los dos textos. Ahora un campo dentro de un contenedor
+  oculto no se avisa (test en `avisos.test.ts`, también con el molde que ofrece propuestas).
+- **Las etiquetas de los textos de los precios son «Desde» y «A consultar»**, como dice el plan, con una ayuda debajo.
+  `generacion.nombre` y `generacion.marca` llevan un tope de 60 (el plan no dice uno y un texto sin tope en un borrador
+  acepta cualquier largo, regla 9 del proyecto 3).
+- **`molde` es ahora parte del contrato.** El test del endpoint que buscaba `"molde"` como dato interno lo saca de su
+  lista y suma `generacion`, que sí es interno. La carga de Sabrina no escribe el `molde` de los ajustes (es identidad y
+  ya lo escribe aparte).
+- **Dos migraciones**: `20261218_072932_marca_personal_valores` (los `ALTER TYPE ... ADD VALUE` de íconos, destinos,
+  molde y paletas) y `20261218_072933_marca_personal_bloques` (tablas, tipos propios y columnas). El CLI las generó
+  juntas; se separaron a mano porque Postgres no deja usar un valor nuevo en la transacción que lo agrega. El `down()` de
+  la de valores rearma cada tipo con los valores de antes: falla si alguna fila usa un valor nuevo (lo dice su cabecera).
+  `mudanza-de-contenido.test.ts` las revierte antes de la de `sitios` y las vuelve a aplicar después.
+- **Tests que el plan no nombraba:** `bloques.test.ts` contaba 49 íconos (pasa a `ICONOS.length`); la regla 10 de
+  `reglasDePublicacion.test.ts` recorre `LISTAS_CON_MINIMO` sobre el documento de Sabrina y suma al final, visible, la
+  sección que Sabrina no tiene; `conElTipoFueraDelMolde` recibe el molde (por omisión, el de Sabrina) y
+  `conLosTiposEnElMolde` suma tipos a un molde mientras corre un test, porque el molde de marca personal no lista las
+  seis nuevas hasta las tareas 12 a 14 y la regla 1 no deja guardarlas. `vista-previa.test.ts` puede romper a propósito
+  el armado entero de los ajustes (un `vi.mock` con una bandera) para ver que el molde de reemplazo es el del sitio.
+- **Los dos arreglos de la revisión de la tarea 0 (M1 y M8).** Los tests del sitio de Sabrina leen la paleta con
+  `paletaDe` o con `PALETAS_DE_SABRINA`, nunca con `PALETAS[clave]!`: una clave sin valores lanza en lugar de pasar con
+  los tokens del catálogo. `armarPaletaDelCatalogo` lanza `La base de la paleta no tiene el token "<token>".` si le
+  falta un token base o `tinteDeSombra`.
+- **Lo que queda igual a sabiendas:** el reemplazo de la paleta en la vista previa sigue siendo `CLAVES_DE_PALETA[0]`
+  (la Rosa de Sabrina) también para un sitio de marca personal; solo se usa si la paleta guardada no la admite el
+  contrato, que con la regla 1 no pasa. Lo mira la tarea 8 si hace falta.
+
+**Por qué:** son los detalles que la unidad de las tareas 1, 2 y 3 dejaba abiertos (D48). La comparación de capturas de
+Sabrina contra `e0a53ed`, a 1440 y a 390, dio «Pasa». [Propuesta, salvo lo marcado «a confirmar»]

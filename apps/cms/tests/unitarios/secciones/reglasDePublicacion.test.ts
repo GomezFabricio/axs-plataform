@@ -1,6 +1,6 @@
 import type { Field } from "payload";
 import { describe, expect, it } from "vitest";
-import { armarMolde, MOLDES } from "@axs/cms-client";
+import { armarMolde, MOLDES, VARIANTES, type TipoDeSeccion } from "@axs/cms-client";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
 import { calcularEfecto, pideBajarElSitio } from "@/secciones/publicacion";
@@ -375,6 +375,10 @@ describe("incumplimientosDePublicacion", () => {
 
     it.each(Object.entries(LISTAS_CON_MINIMO))("%s sin %s", (tipo, campo) => {
       const datos = documentoDeSabrina();
+      // Las secciones que Sabrina no tiene (las del molde de marca personal) se suman al final, visibles.
+      if (!datos.secciones.some((seccion) => seccion["blockType"] === tipo)) {
+        datos.secciones.push({ blockType: tipo, variante: VARIANTES[tipo as TipoDeSeccion][0], visible: true });
+      }
       const lugar = indiceDe(datos, tipo);
       datos.secciones[lugar] = { ...datos.secciones[lugar], [campo as string]: [] };
 

@@ -1,12 +1,17 @@
-import { MOLDES, armarMolde, type ClaveEstilo, type ClavePaleta, type Molde, type TipoDeSeccion } from "@axs/cms-client";
+import { MOLDES, armarMolde, type ClaveEstilo, type ClaveMolde, type ClavePaleta, type Molde, type TipoDeSeccion } from "@axs/cms-client";
 
 /**
- * Corre `accion` con el molde de Sabrina sin ese tipo de sección y lo deja como estaba, aunque la
- * acción falle. Hoy hay un solo molde y todos los bloques son suyos: sin esto no existe una sección
- * que el molde no tenga. Solo para tests, y de a uno por archivo (el molde es un objeto compartido).
+ * Corre `accion` con el molde (por omisión, el de Sabrina) sin ese tipo de sección y lo deja como estaba, aunque la
+ * acción falle. Sirve para tener una sección que el molde no ofrece sin depender de lo que el molde lista hoy (el de
+ * marca personal suma tipos en las tareas 12 a 14). Solo para tests, y de a uno por archivo (el molde es un objeto
+ * compartido).
  */
-export async function conElTipoFueraDelMolde<T>(tipo: TipoDeSeccion, accion: () => Promise<T> | T): Promise<T> {
-  const tipos = MOLDES.sabrina.tipos as Record<string, readonly string[]>;
+export async function conElTipoFueraDelMolde<T>(
+  tipo: TipoDeSeccion,
+  accion: () => Promise<T> | T,
+  molde: ClaveMolde = "sabrina",
+): Promise<T> {
+  const tipos = MOLDES[molde].tipos as Record<string, readonly string[]>;
   const original = tipos[tipo];
   delete tipos[tipo];
   try {
@@ -14,6 +19,15 @@ export async function conElTipoFueraDelMolde<T>(tipo: TipoDeSeccion, accion: () 
   } finally {
     if (original) tipos[tipo] = original;
   }
+}
+
+/**
+ * Corre `accion` con el molde ofreciendo además esos tipos, con esas variantes (un molde de prueba validado con
+ * `armarMolde`), y lo deja como estaba. Sirve para guardar las secciones de catálogo que el molde todavía no lista
+ * (las seis de marca personal entran al molde en las tareas 12 a 14).
+ */
+export async function conLosTiposEnElMolde<T>(molde: ClaveMolde, tipos: Molde["tipos"], accion: () => Promise<T> | T): Promise<T> {
+  return conOtroMolde((original) => ({ tipos: { ...original.tipos, ...tipos } }), accion, molde);
 }
 
 /**
@@ -52,14 +66,18 @@ export async function conLaVarianteFueraDelMolde<T>(tipo: TipoDeSeccion, variant
   }, accion);
 }
 
-/** Pone en `MOLDES` el molde de Sabrina con `cambio` (validado con `armarMolde`) mientras corre `accion`, y lo restaura. */
-async function conOtroMolde<T>(cambio: (original: Molde) => Partial<Molde>, accion: () => Promise<T> | T): Promise<T> {
+/** Pone en `MOLDES` el molde (por omisión, el de Sabrina) con `cambio` (validado con `armarMolde`) mientras corre `accion`, y lo restaura. */
+async function conOtroMolde<T>(
+  cambio: (original: Molde) => Partial<Molde>,
+  accion: () => Promise<T> | T,
+  clave: ClaveMolde = "sabrina",
+): Promise<T> {
   const moldes = MOLDES as Record<string, Molde>;
-  const original = moldes["sabrina"]!;
-  moldes["sabrina"] = armarMolde({ ...original, ...cambio(original) });
+  const original = moldes[clave]!;
+  moldes[clave] = armarMolde({ ...original, ...cambio(original) });
   try {
     return await accion();
   } finally {
-    moldes["sabrina"] = original;
+    moldes[clave] = original;
   }
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CLAVES_DE_ESTILO,
   CLAVES_DE_MOLDE,
+  CLAVES_DE_MOLDE_GENERICO,
   CLAVES_DE_PALETA,
   ETIQUETAS_DE_ESTILO,
   ETIQUETAS_DE_PALETA,
@@ -9,13 +10,19 @@ import {
   FAMILIAS,
   ICONOS,
   MOLDES,
+  MOLDE_MARCA_PERSONAL,
   MOLDE_SABRINA,
+  REDES,
+  SLUGS_RESERVADOS,
   TIPOS_DE_CATALOGO,
   TIPOS_DE_SABRINA,
   TIPOS_DE_SECCION,
   VARIANTES,
   anclaDe,
   armarMolde,
+  esMoldeGenerico,
+  esSlugReservado,
+  esTipoExclusivo,
   esVarianteDe,
   type Molde,
   type TipoDeSeccion,
@@ -23,6 +30,15 @@ import {
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
+
+/** Los 12 tipos que ofrece hoy el molde de Sabrina: no ofrece `portada` ni `propuestas` (diseño, sección 12). */
+const TIPOS_DE_SABRINA_HOY: readonly TipoDeSeccion[] = [
+  "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
+  "sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels",
+];
+
+/** Los seis tipos de catálogo que suma el molde de marca personal, en su orden. */
+const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"] as const;
 
 /** Una copia editable del molde de Sabrina, para romper una regla por vez. */
 function moldeCon(cambios: Partial<Molde>): Molde {
@@ -57,7 +73,10 @@ describe("catálogo de claves", () => {
   it("los tipos son los de catálogo y después las exclusivas de Sabrina, sin repetir", () => {
     expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA]);
     expect(new Set(TIPOS_DE_SECCION).size).toBe(TIPOS_DE_SECCION.length);
-    expect(TIPOS_DE_CATALOGO).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito"]);
+    expect(TIPOS_DE_CATALOGO).toEqual([
+      "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
+      "portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos",
+    ]);
     expect(TIPOS_DE_SABRINA).toEqual(["sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels"]);
   });
 
@@ -70,6 +89,12 @@ describe("catálogo de claves", () => {
       marcas: ["franja"],
       comoTrabajo: ["pasos"],
       proposito: ["frase"],
+      portada: ["retratoAlCostado", "fotoCompleta"],
+      galeria: ["mosaico", "tira"],
+      enlaces: ["lista", "columnas"],
+      cifras: ["franja", "destacada"],
+      propuestas: ["destacadaYLista", "filas"],
+      contenidos: ["tira", "cuadricula"],
       sabrinaHero: ["escenas"],
       sabrinaPilares: ["mosaico"],
       sabrinaExperiencias: ["galeria"],
@@ -87,12 +112,43 @@ describe("catálogo de claves", () => {
       marcas: { franja: "franja" },
       comoTrabajo: { pasos: "pasos" },
       proposito: { frase: "frase" },
+      portada: { retratoAlCostado: "portada", fotoCompleta: "portada" },
+      galeria: { mosaico: "galeria", tira: "tira" },
+      enlaces: { lista: "enlaces", columnas: "enlaces" },
+      cifras: { franja: "cifras", destacada: "cifras" },
+      propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
+      contenidos: { tira: "tira", cuadricula: "galeria" },
       sabrinaHero: { escenas: "portada" },
       sabrinaPilares: { mosaico: "mosaico" },
       sabrinaExperiencias: { galeria: "galeria" },
       sabrinaPack: { destacado: "imagenYTexto" },
       sabrinaReels: { pasarela: "video" },
     });
+  });
+
+  it("las variantes y familias nuevas son las de DP1 y DP2", () => {
+    const nuevas = Object.fromEntries(TIPOS_NUEVOS.map((tipo) => [tipo, [VARIANTES[tipo], FAMILIAS[tipo]]]));
+    expect(nuevas).toEqual({
+      portada: [["retratoAlCostado", "fotoCompleta"], { retratoAlCostado: "portada", fotoCompleta: "portada" }],
+      galeria: [["mosaico", "tira"], { mosaico: "galeria", tira: "tira" }],
+      enlaces: [["lista", "columnas"], { lista: "enlaces", columnas: "enlaces" }],
+      cifras: [["franja", "destacada"], { franja: "cifras", destacada: "cifras" }],
+      propuestas: [["destacadaYLista", "filas"], { destacadaYLista: "ofertas", filas: "ofertas" }],
+      contenidos: [["tira", "cuadricula"], { tira: "tira", cuadricula: "galeria" }],
+    });
+    expect(Object.fromEntries(TIPOS_NUEVOS.map((tipo) => [tipo, ETIQUETAS_DE_TIPO[tipo]]))).toEqual({
+      portada: "Portada",
+      galeria: "Galería",
+      enlaces: "Enlaces",
+      cifras: "Cifras",
+      propuestas: "Propuestas",
+      contenidos: "Contenidos",
+    });
+  });
+
+  it("esTipoExclusivo distingue las de catálogo de las de un sitio", () => {
+    for (const tipo of TIPOS_DE_CATALOGO) expect(esTipoExclusivo(tipo), tipo).toBe(false);
+    for (const tipo of TIPOS_DE_SABRINA) expect(esTipoExclusivo(tipo), tipo).toBe(true);
   });
 
   it("esVarianteDe distingue las variantes de un tipo", () => {
@@ -138,8 +194,31 @@ describe("catálogo de claves", () => {
     for (const icono of ICONOS) expect(icono, icono).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
   });
 
+  it("la lista suma los íconos que eligen las secciones nuevas", () => {
+    for (const icono of [
+      "calendar-blank", "chart-line-up", "eye", "play", "shopping-bag",
+      "instagram-logo", "tiktok-logo", "youtube-logo", "spotify-logo", "facebook-logo", "link", "storefront",
+      "microphone", "camera", "map-pin", "envelope-simple", "image",
+    ]) {
+      expect(ICONOS, icono).toContain(icono);
+    }
+    // Los que solo dibujan los componentes no se eligen (D49).
+    for (const fijo of ["user", "caret-left", "caret-right", "arrow-up-right", "warning-circle"]) expect(ICONOS, fijo).not.toContain(fijo);
+    expect(ICONOS).toHaveLength(54);
+  });
+
+  it("las redes de una pieza de contenidos son las del diseño", () => {
+    expect(REDES).toEqual(["instagram", "tiktok", "youtube", "otra"]);
+  });
+
+  it("los slugs reservados se reconocen sin importar mayúsculas", () => {
+    expect(SLUGS_RESERVADOS).toEqual(["www", "api", "cms", "panel", "admin", "app", "axs", "mail", "static", "vista-previa", "s", "muestrario"]);
+    for (const slug of ["WWW", "Panel", "vista-previa", "S", "muestrario", "Admin"]) expect(esSlugReservado(slug), slug).toBe(true);
+    for (const slug of ["rocio-villalba", "sabrina", "ss", "www2", "panel-de-ana", ""]) expect(esSlugReservado(slug), slug).toBe(false);
+  });
+
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
-    expect(CLAVES_DE_PALETA).toEqual(["sabrinaRosa", "sabrinaAlternativa"]);
+    expect(CLAVES_DE_PALETA).toEqual(["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche"]);
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -153,6 +232,23 @@ describe("catálogo de claves", () => {
     ];
     expect(etiquetas.length).toBeGreaterThan(0);
     for (const etiqueta of etiquetas) expect(etiqueta).not.toContain(RAYA_LARGA);
+  });
+
+  it("ninguna etiqueta nueva tiene em-dash", () => {
+    const nuevas = [
+      ...TIPOS_NUEVOS.map((tipo) => ETIQUETAS_DE_TIPO[tipo]),
+      ETIQUETAS_DE_PALETA.lapacho,
+      ETIQUETAS_DE_PALETA.banado,
+      ETIQUETAS_DE_PALETA.laguna,
+      ETIQUETAS_DE_PALETA.noche,
+    ];
+    expect([ETIQUETAS_DE_PALETA.lapacho, ETIQUETAS_DE_PALETA.banado, ETIQUETAS_DE_PALETA.laguna, ETIQUETAS_DE_PALETA.noche]).toEqual([
+      "Lapacho",
+      "Bañado",
+      "Laguna",
+      "Noche",
+    ]);
+    for (const etiqueta of nuevas) expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
   });
 
   it("ninguna etiqueta dice «clienta»", () => {
@@ -243,10 +339,10 @@ describe("moldes", () => {
     expect(MOLDE_SABRINA.minimoDeVisibles).toBe(4);
     expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa", "sabrinaAlternativa"]);
     expect(MOLDE_SABRINA.estilos).toEqual(["suave", "sin-animacion"]);
-    expect(Object.keys(MOLDE_SABRINA.tipos).sort()).toEqual([...TIPOS_DE_SECCION].sort());
-    // Ofrece todas las variantes del catálogo (desde la tarea 17, también las preguntas abiertas), y la primera es la
-    // que su sitio usa hoy.
-    for (const tipo of TIPOS_DE_SECCION) {
+    expect(Object.keys(MOLDE_SABRINA.tipos).sort()).toEqual([...TIPOS_DE_SABRINA_HOY].sort());
+    // Ofrece todas las variantes del catálogo de sus tipos (desde la tarea 17, también las preguntas abiertas), y la
+    // primera es la que su sitio usa hoy.
+    for (const tipo of TIPOS_DE_SABRINA_HOY) {
       const variantes = MOLDE_SABRINA.tipos[tipo] as readonly string[];
       expect(variantes, tipo).toEqual([...VARIANTES[tipo]]);
     }
@@ -254,8 +350,60 @@ describe("moldes", () => {
   });
 
   it("los moldes se buscan por clave", () => {
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal"]);
     expect(MOLDES.sabrina).toBe(MOLDE_SABRINA);
+    expect(MOLDES.marcaPersonal).toBe(MOLDE_MARCA_PERSONAL);
+  });
+
+  it("un molde genérico no puede listar una exclusiva", () => {
+    const conExclusiva: Molde = { ...MOLDE_MARCA_PERSONAL, tipos: { ...MOLDE_MARCA_PERSONAL.tipos, sabrinaPilares: ["mosaico"] } };
+    expect(() => armarMolde(conExclusiva)).toThrow(
+      "Molde «marcaPersonal»: un molde genérico no puede usar la sección exclusiva «sabrinaPilares».",
+    );
+    // Uno a medida sí: el de Sabrina lista sus exclusivas, también `sabrinaPilares`.
+    expect(MOLDE_SABRINA.tipos.sabrinaPilares).toEqual(["mosaico"]);
+    expect(() => armarMolde(MOLDE_SABRINA)).not.toThrow();
+  });
+
+  it("el plan del molde coincide con la lista de moldes genéricos", () => {
+    expect(CLAVES_DE_MOLDE_GENERICO).toEqual(["marcaPersonal"]);
+    for (const clave of CLAVES_DE_MOLDE) {
+      expect(MOLDES[clave].plan, clave).toBe((CLAVES_DE_MOLDE_GENERICO as readonly string[]).includes(clave) ? "generico" : "aMedida");
+    }
+    expect(() => armarMolde({ ...MOLDE_MARCA_PERSONAL, plan: "aMedida" })).toThrow(
+      "Molde «marcaPersonal»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.",
+    );
+    expect(() => armarMolde(moldeCon({ plan: "generico" }))).toThrow("Molde «sabrina»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.");
+  });
+
+  it("el molde de Sabrina es a medida", () => {
+    expect(MOLDE_SABRINA.plan).toBe("aMedida");
+    expect(esMoldeGenerico("sabrina")).toBe(false);
+  });
+
+  it("el de marca personal es genérico", () => {
+    expect(MOLDE_MARCA_PERSONAL.plan).toBe("generico");
+    expect(esMoldeGenerico("marcaPersonal")).toBe(true);
+    for (const otro of [undefined, null, "", "otro", "toString", 3]) expect(esMoldeGenerico(otro), String(otro)).toBe(false);
+  });
+
+  it("el molde de marca personal nace con los siete de catálogo, lapacho y mínimo 3", () => {
+    expect(MOLDE_MARCA_PERSONAL.clave).toBe("marcaPersonal");
+    expect(MOLDE_MARCA_PERSONAL.tipos).toEqual({
+      faq: ["acordeon", "abierta"],
+      testimonios: ["destacadoYLista"],
+      sobreMi: ["fotoAlCostado"],
+      contacto: ["formulario"],
+      marcas: ["franja"],
+      comoTrabajo: ["pasos"],
+      proposito: ["frase"],
+    });
+    expect(MOLDE_MARCA_PERSONAL.paletas).toEqual(["lapacho"]);
+    expect(MOLDE_MARCA_PERSONAL.estilos).toEqual(["suave", "sin-animacion"]);
+    expect(MOLDE_MARCA_PERSONAL.obligatorias).toEqual([]);
+    expect(MOLDE_MARCA_PERSONAL.alPrincipio).toEqual([]);
+    expect(MOLDE_MARCA_PERSONAL.minimoDeVisibles).toBe(3);
+    expect(armarMolde(MOLDE_MARCA_PERSONAL)).toBe(MOLDE_MARCA_PERSONAL);
   });
 
   it("el orden de hoy de Sabrina no junta tres secciones de la misma familia", () => {
@@ -263,7 +411,7 @@ describe("moldes", () => {
       "sabrinaHero", "sobreMi", "proposito", "sabrinaPilares", "sabrinaReels", "sabrinaPack",
       "comoTrabajo", "sabrinaExperiencias", "testimonios", "marcas", "faq", "contacto",
     ];
-    expect([...orden].sort()).toEqual([...TIPOS_DE_SECCION].sort());
+    expect([...orden].sort()).toEqual([...TIPOS_DE_SABRINA_HOY].sort());
     const familias = orden.map((tipo) => {
       const variantes = MOLDE_SABRINA.tipos[tipo] as readonly string[];
       return (FAMILIAS[tipo] as Record<string, string>)[variantes[0] as string];

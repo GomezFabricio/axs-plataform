@@ -35,11 +35,18 @@ function escapar(texto: string): string {
   return texto.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 }
 
-/** Los textos que cada sección de catálogo dibuja apenas se abre la página (sin tocar nada). */
-const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]: (seccion: SeccionDe<T>) => string[] } = {
+/**
+ * Los tipos de catálogo que ya tienen componente en el registro. Un tipo de catálogo puede existir antes que su componente
+ * (las claves y el contrato de las seis secciones del molde de marca personal nacen juntos en la tarea 1, D48); un molde
+ * lo ofrece recién cuando está acá, y la tarea 14 vuelve a exigir que todos lo tengan.
+ */
+const TIPOS_CON_COMPONENTE = TIPOS_DE_CATALOGO.filter((tipo) => Object.hasOwn(REGISTRO_DE_CATALOGO, tipo));
+
+/** Los textos que cada sección de catálogo dibuja apenas se abre la página (sin tocar nada). Uno por tipo con componente. */
+const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]?: (seccion: SeccionDe<T>) => string[] } = {
   faq: (s) => [s.titulo, ...s.items.map((item) => item.pregunta)],
   testimonios: (s) => [s.titulo, ...s.testimonios.flatMap((t) => [t.cita, t.nombre, t.rol])],
-  sobreMi: (s) => [s.copete, s.titulo, ...s.parrafos, s.imagen.textoAlternativo],
+  sobreMi: (s) => [s.copete, s.titulo, ...s.parrafos, ...(s.imagen === null ? [] : [s.imagen.textoAlternativo])],
   contacto: (s) => [
     s.titulo,
     s.descripcion,
@@ -84,7 +91,12 @@ describe("el registro de catálogo", () => {
 });
 
 describe("cada sección de catálogo se arma con el contenido de referencia", () => {
-  for (const tipo of TIPOS_DE_CATALOGO) {
+  it("cada tipo con componente dice qué textos muestra", () => {
+    expect(TIPOS_CON_COMPONENTE.length).toBeGreaterThan(0);
+    expect(Object.keys(TEXTOS_A_LA_VISTA).sort()).toEqual([...TIPOS_CON_COMPONENTE].sort());
+  });
+
+  for (const tipo of TIPOS_CON_COMPONENTE) {
     for (const variante of VARIANTES[tipo]) {
       it(`${tipo}.${variante} dibuja su ancla y muestra sus textos`, () => {
         const html = dibujar(tipo, variante);
@@ -178,6 +190,21 @@ describe("Sobre mí", () => {
   it("sin foto no dibuja la figura ni su regla", () => {
     const html = renderToStaticMarkup(<FotoAlCostado seccion={{ ...seccionDe("sobreMi"), imagen: AUSENTE }} ajustes={AJUSTES} />);
 
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("sobremi-figura");
+  });
+
+  it("sobre mí sin foto se dibuja sin la figura y sin lanzar", () => {
+    // La vista previa arma `imagen: null` cuando falta la foto (DP11). Hasta la tarea 11, que dibuja la silueta, la
+    // sección se ve sin la figura: lanzar dejaría muerta la vista al costado (D92 del proyecto 3).
+    const seccion = { ...seccionDe("sobreMi"), imagen: null };
+    let html = "";
+    expect(() => {
+      html = renderToStaticMarkup(<FotoAlCostado seccion={seccion} ajustes={AJUSTES} />);
+    }).not.toThrow();
+
+    expect(html).toContain('id="sobreMi"');
+    expect(html).toContain(escapar(seccion.titulo));
     expect(html).not.toContain("<img");
     expect(html).not.toContain("sobremi-figura");
   });

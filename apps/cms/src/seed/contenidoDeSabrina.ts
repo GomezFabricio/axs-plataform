@@ -182,7 +182,8 @@ export async function cargarContenidoDeSabrina(payload: Payload): Promise<Sitio>
   // `urlDelSitio` sale del dominio del cliente y no es un campo del sitio; las secciones pierden su `id` (Payload
   // les pone el suyo) y pasan a la forma de los bloques: su tipo es `blockType` y todas quedan visibles. Las
   // secciones se escriben enteras (filas nuevas), así que solo los ajustes miran lo que el sitio ya tenía.
-  const { urlDelSitio: _urlDelSitio, ...ajustes } = contenidoDeSabrina.ajustes;
+  // `molde` tampoco: es parte de la identidad del documento y se escribe abajo, como siempre.
+  const { urlDelSitio: _urlDelSitio, molde: _molde, ...ajustes } = contenidoDeSabrina.ajustes;
   const ajustesGuardados = (await enFormaDePayload(payload, clienta.id, ajustes, ajustes.nombre, existente)) as Record<string, unknown>;
   const secciones: unknown[] = [];
   for (const { id: _id, tipo, ...resto } of contenidoDeSabrina.secciones) {

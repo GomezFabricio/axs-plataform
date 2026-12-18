@@ -42,7 +42,7 @@ import {
  *   regla no distingue de un borrador. Bajar el sitio pide `clientas.editar` y solo se hace pidiéndolo.
  */
 
-const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina" };
+const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina", marcaPersonal: "Marca personal" };
 
 const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
 
@@ -117,10 +117,11 @@ export const conservarDuenoAlRestaurar: CollectionBeforeChangeHook = ({ data, or
 
 /**
  * Las pestañas del editor (DP28): qué campos van en cada parte, en el orden de `PARTES_DEL_EDITOR`. `clienta`, `molde`
- * y `nombre` quedan arriba, fuera de las pestañas.
+ * y `nombre` quedan arriba, fuera de las pestañas, y `generacion` al final, oculto. Los textos de los precios van debajo
+ * de la lista de secciones (D40).
  */
 const CAMPOS_DE_CADA_PARTE: Record<ParteDelEditor, readonly string[]> = {
-  secciones: ["secciones"],
+  secciones: ["secciones", "textosDePrecios"],
   contacto: ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
   colores: ["paleta", "estiloDeAnimacion"],
   bandera: ["bandera"],
@@ -224,7 +225,28 @@ const ARRIBA_DE_LAS_PESTANAS: Field = {
   },
 };
 
-const CAMPOS: Field[] = [...CAMPOS_DE_IDENTIDAD, ARRIBA_DE_LAS_PESTANAS, PESTANAS];
+/**
+ * Con qué nombre y qué marca se generó el sitio desde la plantilla de su molde (DP9): la regla del texto de ejemplo
+ * compara contra la plantilla con estos datos puestos en sus marcadores. Lo escribe el hook de la plantilla al crear el
+ * sitio (tarea 6); ninguna persona del cliente lo cambia y no se ve en el panel. Va al final, después de las pestañas,
+ * así `INDICE_DE_LAS_PESTANAS` no cambia.
+ */
+const CAMPO_GENERACION: Field = {
+  name: "generacion",
+  type: "group",
+  label: "Generación",
+  admin: { hidden: true },
+  access: {
+    create: reglaDeCampo("clientas.crear"),
+    update: reglaDeCampo("clientas.editar"),
+  },
+  fields: [
+    { name: "nombre", type: "text", label: "Nombre", maxLength: 60 },
+    { name: "marca", type: "text", label: "Marca", maxLength: 60 },
+  ],
+};
+
+const CAMPOS: Field[] = [...CAMPOS_DE_IDENTIDAD, ARRIBA_DE_LAS_PESTANAS, PESTANAS, CAMPO_GENERACION];
 
 export const Sitios: CollectionConfig = {
   slug: "sitios",

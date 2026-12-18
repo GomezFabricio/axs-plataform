@@ -6,6 +6,7 @@ import {
 } from "./sabrina/claves";
 
 export { TIPOS_DE_SABRINA } from "./sabrina/claves";
+export { SLUGS_RESERVADOS, esSlugReservado } from "./reservados";
 
 /**
  * Las claves de lo que un sitio puede usar: tipos de sección, variantes, familias de diseño,
@@ -14,8 +15,27 @@ export { TIPOS_DE_SABRINA } from "./sabrina/claves";
  * `cms-client`, así lo usan el CMS (para restringir el panel) y el contrato (para tipar).
  */
 
-/** Las secciones de catálogo: las que cualquier molde puede ofrecer. */
-export const TIPOS_DE_CATALOGO = ["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito"] as const;
+/**
+ * Las secciones de catálogo: las que cualquier molde puede ofrecer. Las siete del proyecto 3 y después las seis que suma el
+ * molde de marca personal (diseño, sección 8), que un molde lista recién cuando tienen componente.
+ */
+export const TIPOS_DE_CATALOGO = [
+  "faq",
+  "testimonios",
+  "sobreMi",
+  "contacto",
+  "marcas",
+  "comoTrabajo",
+  "proposito",
+  "portada",
+  "galeria",
+  "enlaces",
+  "cifras",
+  "propuestas",
+  "contenidos",
+] as const;
+
+export type TipoDeCatalogo = (typeof TIPOS_DE_CATALOGO)[number];
 
 /** Catálogo y después exclusivas, en ese orden. */
 export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA] as const;
@@ -30,6 +50,12 @@ export const VARIANTES = {
   marcas: ["franja"],
   comoTrabajo: ["pasos"],
   proposito: ["frase"],
+  portada: ["retratoAlCostado", "fotoCompleta"],
+  galeria: ["mosaico", "tira"],
+  enlaces: ["lista", "columnas"],
+  cifras: ["franja", "destacada"],
+  propuestas: ["destacadaYLista", "filas"],
+  contenidos: ["tira", "cuadricula"],
   ...VARIANTES_DE_SABRINA,
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
 
@@ -51,7 +77,11 @@ export type Familia =
   | "citas"
   | "franja"
   | "preguntas"
-  | "formulario";
+  | "formulario"
+  | "tira"
+  | "enlaces"
+  | "cifras"
+  | "ofertas";
 
 export const FAMILIAS = {
   faq: { acordeon: "preguntas", abierta: "preguntas" },
@@ -61,18 +91,33 @@ export const FAMILIAS = {
   marcas: { franja: "franja" },
   comoTrabajo: { pasos: "pasos" },
   proposito: { frase: "frase" },
+  portada: { retratoAlCostado: "portada", fotoCompleta: "portada" },
+  galeria: { mosaico: "galeria", tira: "tira" },
+  enlaces: { lista: "enlaces", columnas: "enlaces" },
+  cifras: { franja: "cifras", destacada: "cifras" },
+  propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
+  contenidos: { tira: "tira", cuadricula: "galeria" },
   ...FAMILIAS_DE_SABRINA,
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
-export const CLAVES_DE_PALETA = ["sabrinaRosa", "sabrinaAlternativa"] as const;
+/** Las de Sabrina y las cuatro del molde de marca personal; una paleta sin valores todavía no la lista ningún molde. */
+export const CLAVES_DE_PALETA = ["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche"] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
 export const CLAVES_DE_ESTILO = ["suave", "sin-animacion"] as const;
 export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
 
 /** Los moldes que existen. Cada exclusiva lleva como prefijo la clave de su molde (`anclaDe`). */
-export const CLAVES_DE_MOLDE = ["sabrina"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
+
+/**
+ * Los moldes del plan genérico (`docs/modelo-de-negocio.md`, sección 2.1): los dibuja la aplicación genérica por su
+ * subdominio y no pueden usar una exclusiva. Los demás son a medida. `armarMolde` exige que el `plan` de cada molde
+ * coincida con esta lista.
+ */
+export const CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal"] as const satisfies readonly ClaveMolde[];
+export type ClaveMoldeGenerico = (typeof CLAVES_DE_MOLDE_GENERICO)[number];
 
 /**
  * Los íconos que la clienta puede elegir: nombres de `@phosphor-icons/web` 2.1.2, en orden
@@ -82,14 +127,17 @@ export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 export const ICONOS = [
   "arrow-right",
   "briefcase",
+  "calendar-blank",
   "calendar-check",
   "camera",
   "chalkboard-simple",
+  "chart-line-up",
   "chat-circle-text",
   "check-circle",
   "coffee",
   "confetti",
   "envelope-simple",
+  "eye",
   "facebook-logo",
   "flower",
   "flower-lotus",
@@ -112,9 +160,11 @@ export const ICONOS = [
   "palette",
   "phone",
   "pinterest-logo",
+  "play",
   "presentation-chart",
   "quotes",
   "rocket",
+  "shopping-bag",
   "smiley",
   "sparkle",
   "spotify-logo",
@@ -133,6 +183,10 @@ export const ICONOS = [
 
 export type Icono = (typeof ICONOS)[number];
 
+/** La red de una pieza de contenidos: dice qué ícono va debajo de su portada (`otra` lleva el de un enlace). */
+export const REDES = ["instagram", "tiktok", "youtube", "otra"] as const;
+export type Red = (typeof REDES)[number];
+
 export const ETIQUETAS_DE_TIPO = {
   faq: "Preguntas frecuentes",
   testimonios: "Opiniones",
@@ -141,6 +195,12 @@ export const ETIQUETAS_DE_TIPO = {
   marcas: "Marcas",
   comoTrabajo: "Cómo trabajo",
   proposito: "Propósito",
+  portada: "Portada",
+  galeria: "Galería",
+  enlaces: "Enlaces",
+  cifras: "Cifras",
+  propuestas: "Propuestas",
+  contenidos: "Contenidos",
   ...ETIQUETAS_DE_SABRINA,
 } as const satisfies Record<TipoDeSeccion, string>;
 
@@ -151,6 +211,10 @@ export const ETIQUETAS_DE_TIPO = {
 export const ETIQUETAS_DE_PALETA = {
   sabrinaRosa: "Rosa",
   sabrinaAlternativa: "Frambuesa",
+  lapacho: "Lapacho",
+  banado: "Bañado",
+  laguna: "Laguna",
+  noche: "Noche",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

@@ -132,5 +132,10 @@ export type BaseDelCatalogo = Readonly<Record<TokenBaseDelCatalogo | "tinteDeSom
  * `armarPaleta`: los 9 derivados del catálogo salen de `tinteDeSombra`, `acento` y `superficie`, que están en la base.
  */
 export function armarPaletaDelCatalogo(base: BaseDelCatalogo): PaletaDelCatalogo {
+  // Un token base que falta saldría vacío sin que nada lo note (los que no se derivan no pasan por `conAlfa`): falla acá.
+  const requeridos = [...TOKENS_DEL_CATALOGO.filter((token) => !Object.hasOwn(DERIVACIONES, token)), "tinteDeSombra"];
+  const valores: Readonly<Record<string, string | undefined>> = base;
+  const falta = requeridos.find((token) => !Object.hasOwn(valores, token) || valores[token] === undefined);
+  if (falta !== undefined) throw new Error(`La base de la paleta no tiene el token "${falta}".`);
   return armarCon(TOKENS_DEL_CATALOGO, base);
 }

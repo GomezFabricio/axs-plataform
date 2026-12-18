@@ -1,4 +1,4 @@
-import type { ArrayField, Block, CheckboxField, GroupField, SelectField, TextField, UploadField, Where } from "payload";
+import type { ArrayField, Block, CheckboxField, GroupField, NumberField, SelectField, TextField, UploadField, Where } from "payload";
 import {
   ETIQUETAS_DE_TIPO,
   ICONOS,
@@ -31,6 +31,15 @@ const ETIQUETAS_DE_VARIANTE: Record<string, string> = {
   galeria: "Galería",
   destacado: "Destacado",
   pasarela: "Pasarela",
+  retratoAlCostado: "Retrato al costado",
+  fotoCompleta: "Foto completa",
+  tira: "Tira",
+  lista: "Lista",
+  columnas: "Columnas",
+  destacada: "Destacada",
+  destacadaYLista: "Destacada y lista",
+  filas: "Filas",
+  cuadricula: "Cuadrícula",
 };
 
 const ETIQUETAS_DE_ACCION: Record<Accion["tipo"], string> = {
@@ -292,6 +301,36 @@ export function campoBoton(nombre: string, opcional = false, maximo = MAXIMO_DEL
     fields: [
       campoTexto("texto", "Texto del botón", maximo, { obligatorio: !opcional }),
       campoAccion("accion", undefined, !opcional),
+    ],
+  };
+}
+
+/** El monto de un precio: un número entero de pesos, mayor que cero, o vacío (el sitio dice «A consultar»). */
+export function validarMonto(valor: unknown): true | string {
+  if (valor === undefined || valor === null) return true;
+  return typeof valor === "number" && Number.isInteger(valor) && valor > 0 ? true : "El monto tiene que ser un número entero de pesos, mayor que cero.";
+}
+
+/**
+ * Un precio (D19): el monto en pesos, opcional (sin monto el sitio dice «A consultar»), y si es un precio «desde». Los
+ * dos textos que lo acompañan los pone el sitio en `textosDePrecios`. Lo comparten las propuestas de marca personal y,
+ * más adelante, los productos del molde de perfumerías.
+ */
+export function campoPrecio(nombre = "precio"): GroupField {
+  return {
+    name: nombre,
+    type: "group",
+    label: "Precio",
+    fields: [
+      {
+        name: "monto",
+        type: "number",
+        label: "Monto en pesos",
+        min: 1,
+        validate: validarMonto,
+        admin: { step: 1, description: "Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar." },
+      } satisfies NumberField,
+      { name: "desde", type: "checkbox", label: "Es un precio «desde»", defaultValue: false } satisfies CheckboxField,
     ],
   };
 }

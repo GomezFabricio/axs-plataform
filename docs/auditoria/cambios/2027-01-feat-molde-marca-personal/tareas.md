@@ -615,7 +615,7 @@ ellas: A (claves y molde), B (contrato) y C (bloques, ajustes y migraciones).
   no se declara en `LISTAS_SIN_MINIMO`: está dentro de otra lista, el test de listas mira solo el primer
   nivel y una entrada ahí lo haría fallar (D48). La tarea 5 les pone su mínimo.
 
-- [ ] **Step 1: Tests de la parte A, en rojo** (`packages/cms-client/tests/catalogo.test.ts`):
+- [x] **Step 1: Tests de la parte A, en rojo** (`packages/cms-client/tests/catalogo.test.ts`):
   - `las variantes y familias nuevas son las de DP1 y DP2`.
   - `un molde genérico no puede listar una exclusiva`: `armarMolde` con `sabrinaPilares` y
     `plan: "generico"` lanza con el mensaje de la tabla; con `plan: "aMedida"`, no.
@@ -628,7 +628,7 @@ ellas: A (claves y molde), B (contrato) y C (bloques, ajustes y migraciones).
     cubre `lapacho`; el test de contraste existente también.
   - En `apps/cms`: el test de que cada ícono de `ICONOS` existe en Phosphor
     (`tests/unitarios/panel/opciones-visuales.test.ts`) cubre los nuevos sin cambios.
-- [ ] **Step 2: Tests de la parte B, en rojo:**
+- [x] **Step 2: Tests de la parte B, en rojo:**
   - `cada sección nueva cumple su esquema con muestra, mínimo, máximo y sin fotos`.
   - `una sección de catálogo acepta una foto nula y una exclusiva no`: `sobreMi` con `imagen: null`
     pasa; `sabrinaPack` con `imagen: null` falla.
@@ -643,7 +643,7 @@ ellas: A (claves y molde), B (contrato) y C (bloques, ajustes y migraciones).
     foto trae null` (antes quedaba afuera como incompleta), y en `vista-previa.test.ts` `un borrador con
     la cabecera a medias sigue dando el molde del sitio, el logo nulo y los textos de precios vacíos`.
   - En el paquete: `sobre mí sin foto se dibuja sin la figura y sin lanzar`.
-- [ ] **Step 3: Tests de la parte C, en rojo** (cada uno con su propio sitio, molde `marcaPersonal`):
+- [x] **Step 3: Tests de la parte C, en rojo** (cada uno con su propio sitio, molde `marcaPersonal`):
   - `un borrador guarda cada bloque nuevo con su contenido de muestra` (`PATCH ?draft=true` y
     `ultimaVersionDe` lo trae igual).
   - `un bloque fuera del molde no se guarda`: con `conElTipoFueraDelMolde`
@@ -657,24 +657,24 @@ ellas: A (claves y molde), B (contrato) y C (bloques, ajustes y migraciones).
     cambiarla.
   - `el logo y los textos de precios no se piden en un sitio de Sabrina` (se publica sin ellos) y `el
     contrato trae el logo nulo y los textos vacíos`.
-- [ ] **Step 4: Correrlos y verlos fallar.**
+- [x] **Step 4: Correrlos y verlos fallar.**
   Run: `pnpm --filter @axs/cms-client exec vitest run`, `pnpm --filter @axs/secciones exec vitest run` y
   los archivos nuevos del CMS. Expected: FAIL.
-- [ ] **Step 5: Implementar las partes A, B y C, en ese orden.**
-- [ ] **Step 6: Migraciones** con `payload migrate:create` contra una base `axs_verif_marca_personal`
+- [x] **Step 5: Implementar las partes A, B y C, en ese orden.**
+- [x] **Step 6: Migraciones** con `payload migrate:create` contra una base `axs_verif_marca_personal`
   propia con todas las anteriores aplicadas. Si Payload genera una sola migración que agrega un valor
   a un enumerado existente y lo usa (por ejemplo, como valor por defecto), separarla en dos. Aplicar,
   revertir y volver a aplicar. Después `migrate:create` dice «No schema changes detected». Regenerar
   `payload-types.ts` (`payload generate:types`) y el mapa de importaciones si hace falta.
-- [ ] **Step 7: Verde, suite completa y tipado.** Run: `pnpm test` y `pnpm typecheck`. El sitio de Sabrina
+- [x] **Step 7: Verde, suite completa y tipado.** Run: `pnpm test` y `pnpm typecheck`. El sitio de Sabrina
   compila: `FotoAlCostado` recibe ahora `Medio | null`; hasta la tarea 11, con `null` omite la figura (no
   lanza: lanzar dejaría muerta la vista al costado, D92), con un comentario que remite a la tarea 11.
-- [ ] **Step 8: Validar rompiendo:** quitar la comprobación de exclusivas de `armarMolde`; dejar
+- [x] **Step 8: Validar rompiendo:** quitar la comprobación de exclusivas de `armarMolde`; dejar
   `MOLDE_SABRINA` sin `plan`; quitar un slug de la lista; dejar `sobreMi.imagen` no nula; aceptar
   `http://` en contenidos; armar lo publicado con `aMedioOpcional`; quitar `molde` de `REEMPLAZOS`; quitar
   un `maxLength`; quitar el acceso de campo de `generacion`; quitar la condición de `textosDePrecios`.
-- [ ] **Step 9: Comparación de Sabrina:** «Pasa».
-- [ ] **Step 10: `pnpm lint` y un solo commit.**
+- [x] **Step 9: Comparación de Sabrina:** «Pasa».
+- [x] **Step 10: `pnpm lint` y un solo commit.**
   `feat(marca-personal): claves, contrato y bloques del molde de marca personal`
 
 ---

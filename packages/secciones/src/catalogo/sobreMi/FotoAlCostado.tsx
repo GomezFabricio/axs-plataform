@@ -20,6 +20,10 @@ const ESTILO_DE_LA_FIGURA = `@media (max-width: 860px) {
 }`;
 
 export function FotoAlCostado({ seccion }: PropiedadesDeSeccion<SeccionDeSobreMi>) {
+  // Sin foto (`null` en la vista previa, DP11, o un archivo ausente) no se dibuja la figura. Hasta la tarea 11, que
+  // dibuja la silueta con `ImagenOSilueta`, la sección queda solo con el texto: lanzar dejaría muerta la vista al
+  // costado (D92 del proyecto 3).
+  const imagen = seccion.imagen !== null && hayArchivo(seccion.imagen) ? seccion.imagen : null;
   return (
     <section
       id={anclaDe(seccion.tipo)}
@@ -40,7 +44,7 @@ export function FotoAlCostado({ seccion }: PropiedadesDeSeccion<SeccionDeSobreMi
           alignItems: "center",
         }}
       >
-        {hayArchivo(seccion.imagen) && (
+        {imagen !== null && (
           <>
             <style href="axs-sobre-mi-figura" precedence="default">
               {ESTILO_DE_LA_FIGURA}
@@ -69,8 +73,8 @@ export function FotoAlCostado({ seccion }: PropiedadesDeSeccion<SeccionDeSobreMi
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={seccion.imagen.url}
-                  alt={seccion.imagen.textoAlternativo}
+                  src={imagen.url}
+                  alt={imagen.textoAlternativo}
                   style={{
                     position: "relative",
                     width: "100%",

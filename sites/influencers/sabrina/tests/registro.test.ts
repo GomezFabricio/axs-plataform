@@ -6,8 +6,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MOLDE_SABRINA, anclaDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { TOKENS_QUE_PONE_EL_SITIO, type ComponenteDeSeccion } from "@axs/secciones";
-import { PALETAS, variablesDePaleta } from "@axs/secciones/paletas";
+import { variablesDePaleta } from "@axs/secciones/paletas";
 import { describe, expect, it } from "vitest";
+import { paletaDe } from "@/lib/metadatos";
 import { REGISTRO_DE_SABRINA } from "@/lib/registro";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
@@ -51,9 +52,10 @@ describe("cada sección del molde de Sabrina se arma con cada paleta de su molde
   // cada variante que el molde ofrece, piden solo variables que la paleta define o que pone el sitio.
   for (const clavePaleta of MOLDE_SABRINA.paletas) {
     it(`con la paleta ${clavePaleta}`, () => {
-      const paleta = PALETAS[clavePaleta];
-      expect(paleta, `${clavePaleta} no tiene valores`).toBeDefined();
-      const definidas = new Set([...Object.keys(variablesDePaleta(paleta!)), ...DEL_SITIO]);
+      // La que dibuja el sitio, con sus 76 tokens: una clave del molde que no fuera de Sabrina lanzaría acá, no pasaría
+      // en silencio con los tokens del catálogo.
+      const paleta = paletaDe({ paleta: clavePaleta });
+      const definidas = new Set([...Object.keys(variablesDePaleta(paleta)), ...DEL_SITIO]);
 
       const sinValor: string[] = [];
       for (const [tipo, variantes] of Object.entries(MOLDE_SABRINA.tipos)) {

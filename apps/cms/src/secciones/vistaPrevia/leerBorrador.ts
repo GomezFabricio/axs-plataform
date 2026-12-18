@@ -147,6 +147,8 @@ const ACCION_DE_REEMPLAZO = { tipo: "whatsapp", mensaje: null } as const;
  */
 const REEMPLAZOS: { [G in keyof Ajustes]: (armado: unknown, sitio: Sitio) => Ajustes[G] } = {
   nombre: (_armado, sitio) => textoDe(sitio.nombre),
+  // El molde es siempre el del sitio, nunca uno inventado: con él el sitio elige su tipografía y su cabecera.
+  molde: (_armado, sitio) => sitio.molde,
   paleta: () => CLAVES_DE_PALETA[0],
   estiloDeAnimacion: () => CLAVES_DE_ESTILO[0],
   urlDelSitio: () => null,
@@ -159,12 +161,13 @@ const REEMPLAZOS: { [G in keyof Ajustes]: (armado: unknown, sitio: Sitio) => Aju
     return { titulo: textoDe(datos["titulo"]), descripcion: textoDe(datos["descripcion"]), descripcionAlCompartir: null, imagen: null };
   },
   bandera: () => null,
-  cabecera: (armado) => ({ boton: { texto: textoDe(registroDe(registroDe(armado)["boton"])["texto"]), accion: ACCION_DE_REEMPLAZO } }),
+  cabecera: (armado) => ({ boton: { texto: textoDe(registroDe(registroDe(armado)["boton"])["texto"]), accion: ACCION_DE_REEMPLAZO }, logo: null }),
   pie: (armado) => {
     const datos = registroDe(armado);
     return { nombre: textoDe(datos["nombre"]), descripcion: textoDe(datos["descripcion"]), enlaces: [], nota: textoDe(datos["nota"]) };
   },
   botonFlotante: () => ({ accion: ACCION_DE_REEMPLAZO }),
+  textosDePrecios: () => ({ desde: "", aConsultar: "" }),
 };
 
 /**

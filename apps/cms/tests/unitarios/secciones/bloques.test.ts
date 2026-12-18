@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   ETIQUETAS_DE_TIPO,
+  ICONOS,
   MENSAJE_ENLACE_INVALIDO,
   SeccionSchema,
   TIPOS_DE_SECCION,
@@ -172,7 +173,7 @@ describe("los campos que comparten los bloques", () => {
     const campo = campoIcono();
 
     expect(campo.name).toBe("icono");
-    expect(campo.options).toHaveLength(49);
+    expect(campo.options).toHaveLength(ICONOS.length);
     expect(campo.required).toBe(true);
   });
 

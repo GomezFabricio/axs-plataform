@@ -155,8 +155,9 @@ describe("la migración que quita el global de Sabrina (paso 4)", () => {
 // ─── Paso 1: la migración que suma `sitios` ──────────────────────────────────────────────────────────
 
 const MIGRACION_SITIOS = migracionDelTramo(migracionesEntre("_sitios", "_sitios"), "_sitios");
-// La que suma una columna a las tablas de `sitios`: va antes al revertir y después al aplicar.
+// Las que cambian las tablas de `sitios` después: van antes al revertir y después al aplicar, en orden inverso al bajar.
 const MIGRACION_DE_TEXTOS = migracionDelTramo(migracionesEntre("_textos_de_reels", "_textos_de_reels"), "_textos_de_reels");
+const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores", "_marca_personal_bloques");
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */
 async function tablasDeSitios(): Promise<number> {
@@ -172,11 +173,13 @@ describe("la migración que suma la colección de sitios (paso 1)", () => {
 
   beforeAll(async () => {
     const argumentos = await argumentosDeMigracion(payload);
+    for (const migracion of [...MIGRACIONES_DE_MARCA_PERSONAL].reverse()) await migracion.down(argumentos);
     await MIGRACION_DE_TEXTOS.down(argumentos);
     await MIGRACION_SITIOS.down(argumentos);
     tablasTrasRevertir = await tablasDeSitios();
     await MIGRACION_SITIOS.up(argumentos);
     await MIGRACION_DE_TEXTOS.up(argumentos);
+    for (const migracion of MIGRACIONES_DE_MARCA_PERSONAL) await migracion.up(argumentos);
     tablasTrasAplicar = await tablasDeSitios();
   });
 

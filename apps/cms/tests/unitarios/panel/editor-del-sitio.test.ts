@@ -46,7 +46,7 @@ describe("las pestañas del editor", () => {
 
     expect(tabs.map(etiquetaDe)).toEqual(["Secciones", "Contacto y enlaces", "Colores y movimiento", "Bandera", "Buscadores"]);
     expect(tabs.map((pestana) => nombresDe(pestana.fields))).toEqual([
-      ["secciones"],
+      ["secciones", "textosDePrecios"],
       ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
       ["paleta", "estiloDeAnimacion"],
       ["bandera"],
@@ -56,10 +56,12 @@ describe("las pestañas del editor", () => {
     expect(tabs.every((pestana) => !("name" in pestana) || pestana.name === undefined)).toBe(true);
   });
 
-  it("ningún campo de nivel superior quedó afuera de una pestaña salvo clienta, molde y nombre", () => {
+  it("ningún campo de nivel superior quedó afuera de una pestaña salvo clienta, molde, nombre y generacion", () => {
     const afuera = Sitios.fields.filter((campo) => campo.type !== "tabs" && campo.type !== "ui");
 
-    expect(nombresDe(afuera)).toEqual(["clienta", "molde", "nombre"]);
+    // `generacion` va al final, después de las pestañas, así el índice de las pestañas no cambia (DP9).
+    expect(nombresDe(afuera)).toEqual(["clienta", "molde", "nombre", "generacion"]);
+    expect(Sitios.fields.at(-1)).toMatchObject({ name: "generacion", type: "group", admin: { hidden: true } });
   });
 
   it("las etiquetas de las partes son las de las pestañas", () => {

@@ -3,12 +3,15 @@ import type { Molde } from "../moldes";
 /**
  * El molde de Sabrina: sus exclusivas, las de catálogo, sus dos paletas (`sabrinaRosa`, la de su sitio, y
  * `sabrinaAlternativa`), sus dos variantes de preguntas (`acordeon`, la de su sitio, y `abierta`) y sus estilos de
- * animación (`suave` y `sin-animacion`). Lista cada cosa recién cuando el sitio la dibuja bien: ningún molde ofrece
+ * animación (`suave` y `sin-animacion`). Es a medida: ofrece sus exclusivas y no la dibuja la aplicación genérica. Lista
+ * de las secciones de catálogo las siete que dibuja hoy su sitio (no `portada` ni `propuestas`, que tienen su versión
+ * exclusiva, diseño 12). Lista cada cosa recién cuando el sitio la dibuja bien: ningún molde ofrece
  * algo que no se ve bien. Su portada es la única obligatoria y va primera. `MOLDES` (en `moldes.ts`) lo valida con
  * `armarMolde` al cargarse.
  */
 export const MOLDE_SABRINA: Molde = {
   clave: "sabrina",
+  plan: "aMedida",
   tipos: {
     sabrinaHero: ["escenas"],
     sobreMi: ["fotoAlCostado"],

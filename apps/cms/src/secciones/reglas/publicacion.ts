@@ -28,6 +28,13 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, string>>>
   sabrinaExperiencias: "experiencias",
   sabrinaPack: "incluye",
   sabrinaReels: "reels",
+  // Las del molde de marca personal. `portada` no tiene listas y `propuestas[].incluye`, que está dentro de otra lista,
+  // puede quedar vacía. La tarea 5 les pone a cada una el mínimo que su diseño necesita.
+  galeria: "fotos",
+  enlaces: "enlaces",
+  cifras: "cifras",
+  propuestas: "propuestas",
+  contenidos: "piezas",
 };
 
 /**
