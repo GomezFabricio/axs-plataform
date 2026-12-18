@@ -2,6 +2,9 @@ import type { CollectionBeforeChangeHook, CollectionBeforeOperationHook, Payload
 import { esActorDeSistema } from "../permisos/actorDeSistema";
 import { exigir } from "../permisos/acceso";
 import { PermisoDenegado, ReglaIncumplida } from "../permisos/errores";
+import { puede } from "../permisos/motor";
+import { resolverPersona } from "../permisos/persona";
+import type { Persona } from "../permisos/tipos";
 
 /**
  * Qué hace una operación sobre lo que ve el público (DP8 y DP10 del plan). Una operación sobre `sitios`
@@ -20,6 +23,18 @@ export type EfectoSobreLoPublicado = "ninguno" | "publica" | "despublica";
 type EstadoDeSitio = "draft" | "published" | undefined;
 
 export const MENSAJE_DE_A_UNO = "Los sitios se editan de a uno.";
+
+/** Lo que lee quien pide bajar el sitio sin poder: para la persona, sin la clave interna del permiso. */
+export const MENSAJE_SOLO_AXS_BAJA_EL_SITIO = "Solo Axs puede bajar el sitio.";
+
+/**
+ * Quién puede bajar el sitio (despublicarlo): solo Axs, con `clientas.editar`, que es de plataforma. Es la misma pregunta
+ * para el servidor (`exigirPermisoDePublicar`) y para el panel, que dibuja «Despublicar» solo a quien la responde que sí
+ * (`panel/campos/DespublicarElSitio.tsx`): así el panel no ofrece lo que el servidor rechaza.
+ */
+export function puedeBajarElSitio(persona: Persona | null): boolean {
+  return puede(persona, "clientas.editar");
+}
 
 /**
  * Despublicar solo se hace pidiéndolo. Una operación que dejaría el sitio sin publicar sin que nadie lo haya
@@ -201,7 +216,8 @@ export const anotarEfecto: CollectionBeforeOperationHook = async ({ args, operat
 /**
  * Quién puede lo que la operación hace sobre lo publicado (DP9 del plan): publicar pide `sitio.publicar`, en los
  * tres caminos (guardar como publicado, guardar sin el modo borrador, restaurar una versión publicada) y también
- * al crear un sitio ya publicado; bajar el sitio, que solo Axs puede, pide `clientas.editar`. Corre también con
+ * al crear un sitio ya publicado; bajar el sitio, que solo Axs puede, pide `clientas.editar` (`puedeBajarElSitio`, con un
+ * mensaje propio, `MENSAJE_SOLO_AXS_BAJA_EL_SITIO`, que lee un cliente y no nombra la clave). Corre también con
  * `overrideAccess: true` y es la barrera de los caminos que la regla de acceso no distingue de un borrador: un
  * `PATCH` sin `draft=true`. El actor de sistema no necesita una excepción propia: el motor lo resuelve, por
  * referencia, como una persona de Axs con todos los permisos, y `exigir` lo deja pasar. Sin efecto anotado se
@@ -220,7 +236,7 @@ export const exigirPermisoDePublicar: CollectionBeforeChangeHook = async ({ data
   const efecto = efectoDeLaOperacion(req);
   if (efecto === "ninguno") return data;
   if (efecto === "despublica") {
-    if (laBajaFuePedida(req)) await exigir(req, "clientas.editar");
+    if (laBajaFuePedida(req) && !puedeBajarElSitio(await resolverPersona(req))) throw new PermisoDenegado(MENSAJE_SOLO_AXS_BAJA_EL_SITIO);
     return data;
   }
   await exigir(req, "sitio.publicar");

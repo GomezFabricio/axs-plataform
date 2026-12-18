@@ -246,8 +246,14 @@ export const Sitios: CollectionConfig = {
     hidden: ocultarSinPermiso("sitio.ver"),
     // Solo presentación (DP14 del panel): el acceso lo deciden las reglas de `access`.
     baseFilter: filtroDelEspacio("clienta"),
-    // El estado de la barra de guardar: «Volver a lo publicado» solo para quien puede publicar (tarea 17c).
-    components: { edit: { Status: "/src/panel/campos/EstadoDelSitio#EstadoDelSitio" } },
+    // El estado de la barra de guardar: «Volver a lo publicado» solo para quien puede publicar (tarea 17c). Y
+    // «Despublicar», en el menú del documento, solo para quien puede bajar el sitio (Axs): Payload lo dibuja a quien publica.
+    components: {
+      edit: {
+        Status: "/src/panel/campos/EstadoDelSitio#EstadoDelSitio",
+        UnpublishButton: "/src/panel/campos/DespublicarElSitio#DespublicarElSitio",
+      },
+    },
     // El botón «Vista previa»: apunta a una ruta del CMS que firma un token propio de vida corta al hacer clic y
     // redirige al sitio (sección 10 del diseño). Payload calcula esta dirección al dibujar la vista, no al hacer clic:
     // no lleva ningún token. Nunca usa el token de sesión que Payload le pasa.
