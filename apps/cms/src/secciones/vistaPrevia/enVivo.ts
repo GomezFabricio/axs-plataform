@@ -53,12 +53,18 @@ function tieneLaFormaDe(nombre: string, valor: unknown): boolean {
 /**
  * Lo guardado de un sitio con encima los campos que trae `enviados`, o lo guardado solo si `enviados` no es un objeto.
  * Un campo enviado reemplaza al guardado entero (un grupo no se mezcla). Un campo con otra forma que la suya, o que
- * no es un campo de ajustes o secciones, no entra. No modifica ninguno de los dos.
+ * no es un campo de ajustes o secciones, no entra. No modifica ninguno de los dos. `campos` es la lista de los que
+ * pueden llegar: el código siempre usa `CAMPOS_QUE_LLEGAN_EN_VIVO`; un test pasa otra para probar que el `id`, el cliente
+ * y el molde vuelven a lo guardado aunque la lista algún día los dejara pasar (una barrera, un test).
  */
-export function datosParaLaVistaEnVivo(guardado: Sitio, enviados: unknown): Record<string, unknown> {
+export function datosParaLaVistaEnVivo(
+  guardado: Sitio,
+  enviados: unknown,
+  campos: readonly string[] = CAMPOS_QUE_LLEGAN_EN_VIVO,
+): Record<string, unknown> {
   const datos: Record<string, unknown> = { ...guardado };
   if (esRegistro(enviados)) {
-    for (const nombre of CAMPOS_QUE_LLEGAN_EN_VIVO) {
+    for (const nombre of campos) {
       if (!Object.hasOwn(enviados, nombre)) continue;
       const valor = enviados[nombre];
       if (!tieneLaFormaDe(nombre, valor)) continue;

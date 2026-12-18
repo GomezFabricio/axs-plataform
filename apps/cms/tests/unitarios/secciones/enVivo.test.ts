@@ -51,6 +51,20 @@ describe("datosParaLaVistaEnVivo", () => {
     expect(datos["nombre"]).toBe("Otro");
   });
 
+  // La segunda barrera, aislada de la lista: aunque la lista de campos que llegan dejara pasar la identidad, lo que se
+  // reasigna al final la devuelve a lo guardado (tarea 21, una barrera, un test).
+  it("aunque la lista dejara pasar el cliente, el cliente vuelve al guardado", () => {
+    const datos = datosParaLaVistaEnVivo(guardado(), { clienta: 4 }, [...CAMPOS_QUE_LLEGAN_EN_VIVO, "clienta"]);
+
+    expect(datos["clienta"]).toBe(3);
+  });
+
+  it("aunque la lista dejara pasar el molde, el molde vuelve al guardado", () => {
+    const datos = datosParaLaVistaEnVivo(guardado(), { molde: "otroMolde" }, [...CAMPOS_QUE_LLEGAN_EN_VIVO, "molde"]);
+
+    expect(datos["molde"]).toBe("sabrina");
+  });
+
   it("ignora las claves que no son campos de sitios", () => {
     const datos = datosParaLaVistaEnVivo(guardado(), { _status: "published", updatedAt: "2030-01-01", __proto__: { admin: true }, constructor: "x", cualquierCosa: 1 });
 
