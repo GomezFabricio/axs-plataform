@@ -182,6 +182,24 @@ describe("Foco 6: lo que manda el navegador no es de fiar", () => {
     }
   });
 
+  it("desde Axs, que puede ver los archivos de todos los clientes, una foto o un video de otro cliente tampoco llegan", async () => {
+    // Para una persona de un cliente ya lo frena su acceso a la biblioteca; para Axs lo frena solo el filtro por el cliente
+    // del sitio. Este caso aísla esa barrera (tarea 21).
+    const { clienta, sitio } = await clienteConSitio();
+    const axs = await crearAdministradorAxs();
+    const otra = await crearClienta();
+    const ajena = await subirMedio(otra, "Foto de otro cliente vista desde Axs");
+    const ajeno = await subirVideo(otra, "Video de otro cliente visto desde Axs");
+
+    const conFoto = await contenidoDe(await enviar(clienta, firmarPara(axs, sitio), { secciones: await conLaFotoDeLaPortada(sitio, ajena.id) }));
+    const conVideo = await contenidoDe(await enviar(clienta, firmarPara(axs, sitio), { secciones: await conUnReel(sitio, ajeno.id) }));
+
+    expect(JSON.stringify(conFoto)).not.toContain("Foto de otro cliente vista desde Axs");
+    expect(conFoto.avisos ?? []).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+    expect(JSON.stringify(conVideo)).not.toContain(ajeno.url ?? "sin-url");
+    expect(conVideo.avisos ?? []).toContain("Un archivo de «Reels» no es de este cliente y no se muestra.");
+  });
+
   it("una foto del cliente sí se muestra (control de que el filtro no saca todo)", async () => {
     const { clienta, sitio, titular } = await clienteConSitio();
     const propia = await subirMedio(clienta, "Foto recién subida por la clienta");

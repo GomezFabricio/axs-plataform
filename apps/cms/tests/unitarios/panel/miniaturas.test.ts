@@ -33,6 +33,13 @@ describe("esMiniaturaValida", () => {
     expect(esMiniaturaValida("data:image/png;base64,iVBORw0KGgo=")).toBe(false);
   });
 
+  it("un JPEG detrás de otro tipo del mismo largo no vale: el prefijo se mira entero", () => {
+    // `image/webp` mide lo mismo que `image/jpeg`: sin mirar el prefijo, lo que sigue empezaría como un JPEG y pasaría.
+    const contenido = MINIATURA_DE_PRUEBA.slice(PREFIJO_DE_LA_MINIATURA.length);
+    expect(esMiniaturaValida(`data:image/webp;base64,${contenido}`)).toBe(false);
+    expect(esMiniaturaValida(`data:text/xhtml;base64,${contenido}`)).toBe(false);
+  });
+
   it("una dirección http no vale", () => {
     expect(esMiniaturaValida("http://ejemplo.com/miniatura.jpg")).toBe(false);
     expect(esMiniaturaValida("https://ejemplo.com/miniatura.jpg")).toBe(false);
