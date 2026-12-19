@@ -636,3 +636,64 @@ Corrige D54 y precisa tres detalles que dejó la revisión de la tarea 3.
   regla tira `RangeError` al importar, lo que rompería todos los básicos.
 
 [Propuesta, decidida por el coordinador tras la revisión]
+
+## D56: Lo que la tarea 4 resolvió al sumar las secciones de productos y su armado (2026-12-19)
+
+- **Dos migraciones en un lote propio** (D39): `20261219_214626_perfumes_secciones_valores` (los cuatro `ADD VALUE` de
+  `enum_accion_destino`: `catalogo`, `destacados`, `promociones` y `local`) y `20261219_214627_perfumes_secciones_bloques` (las tablas
+  de los cuatro bloques y sus versiones, sus variantes y `sitios_rels` y `_sitios_v_rels`, donde Payload guarda los destacados). El CLI
+  generó una sola; se partió a mano. La de valores sigue el patrón de D55 del proyecto 4 (`comprobarQueNingunaFilaUsaLosValoresNuevos`
+  con su `COLUMNAS_CON_VALORES_NUEVOS`, las 18 columnas que rearma su `down()`, y un test contra la base). La de bloques baja primero y,
+  antes de tocar nada, hace la misma comprobación y se niega si alguna de las ocho tablas de las secciones (con sus versiones) tiene
+  filas: `No se pueden revertir las secciones de productos: la tabla «<tabla>» tiene <n> secciones guardadas. Quitalas a mano de los
+  sitios y de sus versiones antes de revertir: la migración no borra secciones.` (en singular con una). La de valores dice `No se
+  pueden revertir las secciones de productos: la tabla «<tabla>» usa el valor «<valor>» en «<columna>», que agregó esta tanda. Cambiá
+  esas filas a mano antes de revertir: la migración no borra nada.` Ninguna borra filas.
+- **Los tests de migraciones las suman a sus listas** (H2): `MIGRACIONES_DE_PERFUMES` (`mudanza-de-contenido`) y
+  `POSTERIORES_DE_LOS_TIPOS` (`migracion-marca-personal`, que además amplía `TABLAS_DE_LOS_BLOQUES` con las cuatro), en orden inverso
+  antes y directo después; y `migracion-productos` baja la de bloques antes de soltar `productos` y la vuelve a subir después: las
+  relaciones de los destacados tienen su clave foránea hacia esa tabla y el `DROP ... CASCADE` se la llevaría.
+- **Un solo mensaje para un producto ajeno, uno que no existe y algo que no es un id:** `Ese producto no es del cliente de este
+  sitio.` (diseño, sección 10), en la ruta del campo (`secciones.<n>.productos`). El plan ponía `Ese producto no existe.` para un id que
+  no existe; con dos mensajes la respuesta diría qué ids existen en otros clientes, y la regla de archivos ya usa uno solo por la misma
+  razón. [A confirmar por Fabricio]
+- **`productosDelSitio(req, sitio, opciones)` corta sin cliente:** recibe `sitio.clienta` como id, cliente poblado o `null`, y sin uno
+  devuelve una lista vacía sin preguntar nada a la base (un filtro con `null` entregaría los huérfanos de otros clientes). Siempre filtra
+  por ese cliente y por activo (un producto sin `activo` guardado cuenta como activo, como en la regla de la foto de la colección); con
+  `publico`, además sin los de ejemplo, con foto y con una foto del mismo cliente (una foto que se mudó a otro cliente deja al producto
+  sin foto). Con `ids`, solo esos, en ese orden, sin repetir y sin lo que no es un id posible (hasta 50). Lee con `overrideAccess` y la
+  petición de quien llama; el endpoint de lo publicado arma una con `createLocalReq`, porque recibe la instancia y no una petición.
+  `productosParaLasSecciones` decide qué buscar: todos si se muestran un catálogo o unas promociones, solo los elegidos si se muestran
+  solo destacados, nada si no hay ninguna sección de productos.
+- **Dos barreras, cada una con su test:** la búsqueda filtra, y el armado (`contrato/productos.ts`, `aProducto`) vuelve a descartar un
+  producto de otro cliente, uno inactivo y, en lo publicado, uno de ejemplo o sin una foto del cliente; en la vista previa sale con la
+  foto nula (silueta). Cada precio pasa por `aPrecio(precio, contexto.ahora)`. Un producto que el contrato no acepta (un dato guardado
+  saltando las reglas) se descarta solo: los productos se publican al guardarse, sin la publicación del sitio, y uno roto no puede dejar
+  al sitio entero sin contenido. Los destacados eligen entre los del contexto: un id ajeno o desactivado simplemente no está.
+- **El cliente de los productos en las vistas previas** es el leído de la base (`acceso.clienta`, el del `slug` que `sitioDeLaVistaPrevia`
+  ya comprobó contra el sitio), nunca el de lo que manda el navegador.
+- **Los textos de cada sección:** el catálogo, los ocho del diseño (`todos`, `verMas`, `sinResultados`, `consultar`, `salida`, `corazon`,
+  `fondo`, `cerrar`); los destacados, los de la ficha (`consultar`, `salida`, `corazon`, `fondo`, `cerrar`: no tienen filtros ni «ver
+  más»); las promociones, solo `consultar` (no abren ficha, D50). El diseño dice «como en el catálogo»: pedirle al cliente textos que la
+  sección no dibuja sería un trámite. Todos de hasta 24 caracteres y obligatorios. [A confirmar por Fabricio]
+- **La acción de consulta** es la de siempre (`campoAccion`, con WhatsApp, enlace o sección; la plantilla la hará nacer con WhatsApp en la
+  tarea 5) y obligatoria, con `mensajeDeConsulta` de hasta 160. El «Mensaje inicial» de la acción de WhatsApp queda al lado del mensaje de
+  consulta: el componente usa el de consulta para cada producto (tarea 8). [A confirmar por Fabricio]
+- **La foto del local** es `campoFotoDeLaVariante("fotoYDatos")` (`campoImagen("imagen", false)` con la marca `custom.soloEnLaVariante`);
+  la regla de la foto faltante la pide en esa variante y solo si la sección se ve, con `Falta la foto en «Local».`, y la vista previa no
+  la avisa dos veces. En `datos` el contrato la trae nula también en lo publicado: esa variante no dibuja foto. Es la única foto de
+  catálogo que lo publicado puede traer nula.
+- **La regla del catálogo** (`El catálogo necesita al menos un producto activo.`, en `secciones.<n>`) mira `productosActivos` del
+  contexto de publicación: los que vería el público (las mismas condiciones que la búsqueda, `condicionesDeLosProductos`). Sin el dato
+  cuenta como ninguno: falla cerrada.
+- **Los destacados** son una relación `hasMany` con `productos`, de hasta 4 (`maxRows`), con `maxDepth: 0` (guarda solo ids) y el
+  `filterOptions` del cliente del sitio, que además Payload valida al publicar. Las promociones son hasta 8 (`MAXIMO_DE_PROMOCIONES`).
+- **Los fixtures de perfumes** (DP10, M5): `TIPOS_CON_FIXTURE_DE_PERFUMES` y `TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL` dicen qué tipos tiene
+  cada uno, `SeccionesDe<T>` es el tipo, y `PRODUCTOS_DE_DEMOSTRACION` son `ProductoDeDemostracion` (el producto del contrato sin id ni
+  foto, con su `slug`). Las notas y las descripciones de los 18 se escribieron acá; la búsqueda en la web de las casas y los nombres
+  sigue en la tarea 8 (D34). Los máximos llevan un producto con cada texto en el tope de la colección de productos, y un test lo ata.
+- **`GET /api/productos` no es público:** lo prueba el test de la tarea 2 (`nadie sin sesión lee productos por la API de Payload`), que
+  sigue en verde.
+
+**Por qué:** son los detalles que la tarea 4 dejaba abiertos y lo que pidieron las revisiones de las tareas 2 y 3. [Propuesta,
+decidida por el implementador, salvo lo marcado]

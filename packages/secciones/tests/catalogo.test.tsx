@@ -20,7 +20,7 @@ type TipoDeCatalogo = (typeof TIPOS_DE_CATALOGO)[number];
 function seccionDe<T extends TipoDeSeccion>(tipo: T): SeccionDe<T> {
   const encontrada =
     contenidoDeSabrina.secciones.find((candidata: Seccion): candidata is SeccionDe<T> => candidata.tipo === tipo) ??
-    (Object.hasOwn(seccionesDeMuestra, tipo) ? (seccionesDeMuestra[tipo as TipoDeCatalogo] as SeccionDe<T>) : undefined);
+    (Object.hasOwn(seccionesDeMuestra, tipo) ? (seccionesDeMuestra[tipo as keyof typeof seccionesDeMuestra] as SeccionDe<T>) : undefined);
   if (!encontrada) throw new Error(`El contenido de referencia no tiene ${tipo}`);
   return structuredClone(encontrada);
 }

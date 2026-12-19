@@ -3,8 +3,9 @@ import type { Payload, PayloadRequest } from "payload";
 import { AjustesSchema, CLAVES_DE_ESTILO, CLAVES_DE_PALETA, SeccionSchema, type Ajustes, type ContenidoDeSitio, type Seccion } from "@axs/cms-client";
 import type { Sitio } from "../../payload-types";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
+import { productosParaLasSecciones } from "../productosDelSitio";
 import { BLOQUES, MAPEADORES } from "../bloques";
-import { armarContenidoDeSitio, bloquesQueSeMuestran } from "../contrato/armarContenido";
+import { armarContenidoDeSitio, bloquesQueSeMuestran, type ContextoDeArmado } from "../contrato/armarContenido";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
 import { armarContextoDePublicacion } from "../reglas/contexto";
 import { puedeVerElSitioDe } from "./acceso";
@@ -106,7 +107,8 @@ export async function leerContenidoDeVistaPrevia(
   if (datos === null) return NO_VALIDA;
   const acceso = await sitioDeLaVistaPrevia(payload, slug, datos, 1);
   if (acceso === null) return NO_VALIDA;
-  return { estado: "encontrado", contenido: await armarVistaPrevia(payload, acceso.req, acceso.sitio, acceso.clienta, ahora) };
+  const productos = await productosParaLasSecciones(acceso.req, { clienta: acceso.clienta.id }, bloquesQueSeMuestran(acceso.sitio), { publico: false });
+  return { estado: "encontrado", contenido: await armarVistaPrevia(payload, acceso.req, acceso.sitio, acceso.clienta, ahora, productos) };
 }
 
 /**
@@ -114,7 +116,8 @@ export async function leerContenidoDeVistaPrevia(
  * (`enviados`, tal como lo manda el formulario del panel). El navegador no es de fiar (Foco 6): de lo enviado entran
  * solo ajustes y secciones, el cliente y el molde son los guardados, lo que el molde no ofrece (paleta, estilo, tipo o
  * variante) no llega al sitio y los archivos son solo los del cliente del sitio que la persona puede leer; cada cosa que
- * queda afuera se nombra en `avisos`. No escribe nada.
+ * queda afuera se nombra en `avisos`. Los productos son los del cliente del sitio leído de la base: los ids que manda el
+ * navegador (los destacados) solo eligen entre ellos. No escribe nada.
  */
 export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVistaPrevia, enviados: unknown, ahora: Date): Promise<ContenidoDeSitio> {
   const { req, clienta, sitio } = acceso;
@@ -122,7 +125,8 @@ export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVi
   const { datos, afuera } = await poblarArchivosDeLaClienta(delMolde, clienta.id, req);
   const campos = payload.collections["sitios"].config.fields;
   const avisosDeArchivos = afuera.map((ruta) => `Un archivo de «${lugarDe(ruta, delMolde, campos) ?? "este sitio"}» no es de este cliente y no se muestra.`);
-  return armarVistaPrevia(payload, req, datos, clienta, ahora, [...avisosDelMolde, ...avisosDeArchivos]);
+  const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(datos), { publico: false });
+  return armarVistaPrevia(payload, req, datos, clienta, ahora, productos, [...avisosDelMolde, ...avisosDeArchivos]);
 }
 
 /** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
@@ -219,7 +223,8 @@ async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequ
 
 /**
  * El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos
- * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo un archivo que no es del cliente).
+ * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo un archivo que no es del cliente). `productos` son
+ * los que buscó quien llama, con el cliente del sitio.
  */
 async function armarVistaPrevia(
   payload: Payload,
@@ -227,11 +232,12 @@ async function armarVistaPrevia(
   sitio: Sitio,
   clienta: Clienta,
   ahora: Date,
+  productos: ContextoDeArmado["productos"],
   avisosAdicionales: string[] = [],
 ): Promise<ContenidoDeSitio> {
   const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio);
 
-  const contexto = { ahora, vistaPrevia: true, clientaId: clienta.id };
+  const contexto: ContextoDeArmado = { ahora, vistaPrevia: true, clientaId: clienta.id, productos };
   const secciones: Seccion[] = [];
   const fuera: string[] = [];
   for (const bloque of bloquesQueSeMuestran(sitio)) {

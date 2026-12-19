@@ -24,17 +24,23 @@ import type {
   ContenidoDeSitioSchema,
   EnlaceDeEnlacesSchema,
   FotoDeGaleriaSchema,
+  HorarioSchema,
   PiezaDeContenidoSchema,
+  ProductoSchema,
   PropuestaSchema,
+  SeccionDeCatalogoSchema,
   SeccionDeCifrasSchema,
   SeccionDeComoTrabajoSchema,
   SeccionDeContactoSchema,
   SeccionDeContenidosSchema,
+  SeccionDeDestacadosSchema,
   SeccionDeEnlacesSchema,
   SeccionDeFaqSchema,
   SeccionDeGaleriaSchema,
+  SeccionDeLocalSchema,
   SeccionDeMarcasSchema,
   SeccionDePortadaSchema,
+  SeccionDePromocionesSchema,
   SeccionDePropositoSchema,
   SeccionDePropuestasSchema,
   SeccionDeSobreMiSchema,
@@ -97,6 +103,13 @@ export type Propuesta = z.infer<typeof PropuestaSchema>;
 export type SeccionDePropuestas = z.infer<typeof SeccionDePropuestasSchema>;
 export type PiezaDeContenido = z.infer<typeof PiezaDeContenidoSchema>;
 export type SeccionDeContenidos = z.infer<typeof SeccionDeContenidosSchema>;
+/** Un producto armado para el sitio. El CMS tiene otro `Producto` (el de Payload): quien use los dos les pone un alias. */
+export type Producto = z.infer<typeof ProductoSchema>;
+export type SeccionDeCatalogo = z.infer<typeof SeccionDeCatalogoSchema>;
+export type SeccionDeDestacados = z.infer<typeof SeccionDeDestacadosSchema>;
+export type SeccionDePromociones = z.infer<typeof SeccionDePromocionesSchema>;
+export type Horario = z.infer<typeof HorarioSchema>;
+export type SeccionDeLocal = z.infer<typeof SeccionDeLocalSchema>;
 export type SeccionDeSabrinaHero = z.infer<typeof SeccionDeSabrinaHeroSchema>;
 export type PilarDeSabrina = z.infer<typeof PilarDeSabrinaSchema>;
 export type SeccionDeSabrinaPilares = z.infer<typeof SeccionDeSabrinaPilaresSchema>;

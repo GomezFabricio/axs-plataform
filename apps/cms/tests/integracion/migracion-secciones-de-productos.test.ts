@@ -1,0 +1,147 @@
+import { sql } from "@payloadcms/db-postgres";
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { VARIANTES, type Molde } from "@axs/cms-client";
+import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261219_214626_perfumes_secciones_valores";
+import { TABLAS_DE_LAS_SECCIONES } from "@/migrations/20261219_214627_perfumes_secciones_bloques";
+import { contenidoMinimoDeMarcaPersonal, crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
+
+/**
+ * Las dos migraciones de las secciones de productos del molde de perfumes (tarea 4 del proyecto 4b): la de valores suma
+ * `catalogo`, `destacados`, `promociones` y `local` al destino de una acción (`enum_accion_destino`), y la de bloques crea sus
+ * tablas y las relaciones de los destacados. Revertir la tanda baja primero la de bloques, cada una en su transacción. Las dos
+ * se niegan antes de tocar nada si una fila usa un destino nuevo, y la de bloques también si hay alguna sección de productos
+ * guardada: así la tanda no queda a medio revertir y no se borra lo que cargó un cliente (el patrón de D55 del proyecto 4).
+ *
+ * Los tests corren en orden sobre la base de este archivo: primero la tanda sin filas que la traben, después con ellas.
+ */
+
+const TRAMO = migracionesEntre("_perfumes_secciones_valores", "_perfumes_secciones_bloques");
+const VALORES = migracionDelTramo(TRAMO, "_perfumes_secciones_valores");
+const BLOQUES = migracionDelTramo(TRAMO, "_perfumes_secciones_bloques");
+
+/** Las tablas que crea la de bloques: las cuatro secciones, sus listas, sus versiones y las relaciones. */
+const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|local)|rels)/;
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+/** El esquema entero: cada columna con su tipo y cada valor de cada tipo enumerado. */
+async function esquema(): Promise<string> {
+  const db = payload.db.drizzle;
+  const { rows: columnas } = await db.execute(sql`
+    SELECT table_name, column_name, udt_name, column_default, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' ORDER BY table_name, column_name`);
+  const { rows: valores } = await db.execute(sql`
+    SELECT t.typname, e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+    ORDER BY t.typname, e.enumsortorder`);
+  return JSON.stringify({ columnas, valores });
+}
+
+async function destinos(): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname = 'enum_accion_destino' ORDER BY e.enumsortorder`);
+  return rows.map((fila) => String(fila["enumlabel"]));
+}
+
+async function tablas(): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(sql`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name`);
+  return rows.map((fila) => String(fila["table_name"]));
+}
+
+describe("las migraciones de las secciones de productos", () => {
+  it("la comprobación mira cada columna de las tablas de antes que usa el destino de una acción", async () => {
+    const { rows } = await payload.db.drizzle.execute(sql`
+      SELECT table_name, column_name FROM information_schema.columns
+      WHERE table_schema = 'public' AND udt_name = 'enum_accion_destino'`);
+    const enLaBase = rows
+      .filter((fila) => !TABLAS_NUEVAS.test(String(fila["table_name"])))
+      .map((fila) => `${String(fila["table_name"])}.${String(fila["column_name"])}`)
+      .sort();
+
+    expect(enLaBase.length).toBeGreaterThan(0);
+    expect(COLUMNAS_CON_VALORES_NUEVOS.map(({ tabla, columna }) => `${tabla}.${columna}`).sort()).toEqual(enLaBase);
+  });
+
+  it("la de bloques mira las tablas de las cuatro secciones y las de sus versiones", async () => {
+    const enLaBase = (await tablas()).filter((tabla) => /^_?sitios(_v)?_blocks_(catalogo|destacados|promociones|local)$/.test(tabla));
+
+    expect([...TABLAS_DE_LAS_SECCIONES].sort()).toEqual(enLaBase.sort());
+    expect(enLaBase).toHaveLength(8);
+  });
+
+  it("sin filas que la traben, la tanda baja entera y vuelve a subir igual", async () => {
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await BLOQUES.down(argumentos);
+    await VALORES.down(argumentos);
+    const destinosRevertidos = await destinos();
+    const tablasRevertidas = (await tablas()).filter((tabla) => TABLAS_NUEVAS.test(tabla));
+    await VALORES.up(argumentos);
+    await BLOQUES.up(argumentos);
+
+    expect(destinosRevertidos).not.toContain("catalogo");
+    expect(destinosRevertidos).not.toContain("local");
+    expect(destinosRevertidos).toContain("contenidos");
+    expect(tablasRevertidas).toEqual([]);
+    expect(await esquema()).toEqual(antes);
+  });
+
+  it("revertir la tanda con una acción que lleva a «catalogo» se niega sin cambiar nada", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta, {
+      publicado: false,
+      datos: { cabecera: { boton: { texto: "Ver perfumes", accion: { tipo: "seccion", destino: "catalogo" } } } },
+    });
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await expect(BLOQUES.down(argumentos)).rejects.toThrow(
+      "No se pueden revertir las secciones de productos: la tabla «sitios» usa el valor «catalogo» en «cabecera_boton_accion_destino», que agregó esta tanda. Cambiá esas filas a mano antes de revertir: la migración no borra nada.",
+    );
+    await expect(VALORES.down(argumentos)).rejects.toThrow("la tabla «sitios» usa el valor «catalogo» en «cabecera_boton_accion_destino»");
+
+    expect(await esquema()).toEqual(antes);
+    const { rows } = await payload.db.drizzle.execute(sql`SELECT cabecera_boton_accion_destino::text AS destino FROM sitios WHERE id = ${sitio.id}`);
+    expect(rows[0]).toEqual({ destino: "catalogo" });
+    // La fila deja de trabar la tanda para el test que sigue.
+    await payload.db.drizzle.execute(sql`UPDATE sitios SET cabecera_boton_accion_destino = NULL WHERE id = ${sitio.id}`);
+    await payload.db.drizzle.execute(sql`UPDATE _sitios_v SET version_cabecera_boton_accion_destino = NULL WHERE parent_id = ${sitio.id}`);
+  });
+
+  it("con una sección de productos guardada, la de bloques se niega sin borrar nada", async () => {
+    const clienta = await crearClienta();
+    const base = await contenidoMinimoDeMarcaPersonal(clienta);
+    const local = {
+      blockType: "local",
+      variante: "datos",
+      visible: true,
+      titulo: "Dónde estamos",
+      direccion: "Centro de Formosa",
+      horarios: [{ dias: "Lunes a viernes", horas: "9 a 21" }],
+      boton: { texto: "Cómo llegar", accion: { tipo: "enlace", url: "https://example.com/mapa" } },
+    };
+    await conLosTiposEnElMolde("perfumes", { local: VARIANTES.local } as Molde["tipos"], () =>
+      crearSitio(clienta, {
+        publicado: false,
+        datos: { ...base, molde: "perfumes", paleta: "azahar", secciones: [...(base["secciones"] as unknown[]), local] },
+      }),
+    );
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await expect(BLOQUES.down(argumentos)).rejects.toThrow(
+      "No se pueden revertir las secciones de productos: la tabla «sitios_blocks_local» tiene 1 sección guardada. Quitala a mano de los sitios y de sus versiones antes de revertir: la migración no borra secciones.",
+    );
+
+    expect(await esquema()).toEqual(antes);
+    const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM _sitios_v_blocks_local`);
+    expect(Number(rows[0]?.["total"])).toBeGreaterThan(0);
+  });
+});

@@ -7,7 +7,7 @@ import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./c
 import { incumplimientosDeForma } from "./forma";
 import { armarContextoDePublicacion } from "./contexto";
 import { incumplimientosDePublicacion } from "./publicacion";
-import { BIBLIOTECAS, referenciasDe, type Biblioteca } from "./referencias";
+import { BIBLIOTECAS, productosQueNombra, referenciasDe, type Biblioteca } from "./referencias";
 
 /**
  * Los hooks de `sitios` que protegen el dato en cada guardado, borradores incluidos. Payload no valida
@@ -17,6 +17,7 @@ import { BIBLIOTECAS, referenciasDe, type Biblioteca } from "./referencias";
  */
 
 const MENSAJE_ARCHIVO_AJENO = "Ese archivo no es del cliente de este sitio.";
+const MENSAJE_PRODUCTO_AJENO = "Ese producto no es del cliente de este sitio.";
 
 function rechazar(req: PayloadRequest, incumplimientos: Incumplimiento[]): ValidationError {
   return new ValidationError(
@@ -124,5 +125,43 @@ export const archivosDeLaClientaDelSitio: CollectionBeforeChangeHook = async ({ 
   if (ajenos.length > 0) {
     throw rechazar(req, ajenos.map((referencia) => ({ ruta: referencia.ruta, mensaje: MENSAJE_ARCHIVO_AJENO })));
   }
+  return data;
+};
+
+/**
+ * Regla de los productos (diseño del molde de perfumerías, sección 10): todo producto que nombra una sección (los destacados)
+ * es del cliente del sitio, en cada guardado y para todos, borradores incluidos: Payload no valida un borrador y el
+ * `filterOptions` del campo solo decide qué ofrece el panel. Uno que no existe, uno de otro cliente y algo que no es un id se
+ * rechazan con el mismo mensaje: la respuesta no dice qué ids existen (como la regla de archivos). Los productos se buscan con
+ * `overrideAccess: true` y la petición de la operación (misma transacción).
+ */
+export const productosDeLaClientaDelSitio: CollectionBeforeChangeHook = async ({ collection, data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const datos = documentoResultante(data, originalDoc);
+  const referencias = productosQueNombra(datos, collection.fields);
+  if (referencias.length === 0) return data;
+
+  const clientaDelSitio = idDeRelacion(datos["clienta"]);
+  const ids = [...new Set(referencias.map((referencia) => referencia.id))].filter((id) => !Number.isNaN(id));
+  const { docs } =
+    ids.length === 0
+      ? { docs: [] }
+      : await req.payload.find({
+          collection: "productos",
+          where: { id: { in: ids } },
+          depth: 0,
+          limit: ids.length,
+          pagination: false,
+          overrideAccess: true,
+          req,
+        });
+  const clientaDe = new Map(docs.map((doc) => [doc.id, idDeRelacion(doc.clienta)]));
+
+  const ajenas = new Set(
+    referencias
+      .filter((referencia) => clientaDelSitio === undefined || clientaDe.get(referencia.id) !== clientaDelSitio)
+      .map((referencia) => referencia.ruta),
+  );
+  if (ajenas.size > 0) throw rechazar(req, [...ajenas].map((ruta) => ({ ruta, mensaje: MENSAJE_PRODUCTO_AJENO })));
   return data;
 };

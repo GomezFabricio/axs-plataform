@@ -1,15 +1,19 @@
 import type { Block } from "payload";
 import { TIPOS_DE_SECCION, type SeccionDe, type TipoDeSeccion } from "@axs/cms-client";
 import type {
+  Catalogo,
   Cifras,
   ComoTrabajo,
   Contacto,
   Contenidos,
+  Destacados,
   Enlaces,
   Faq,
   Galeria,
+  Local,
   Marcas,
   Portada,
+  Promociones,
   Proposito,
   Propuestas,
   SabrinaExperiencias,
@@ -21,15 +25,19 @@ import type {
   Testimonios,
 } from "../../payload-types";
 import type { ContextoDeArmado } from "../contrato/comunes";
+import { BLOQUE_CATALOGO, aContratoCatalogo } from "./catalogo";
 import { BLOQUE_CIFRAS, aContratoCifras } from "./cifras";
 import { BLOQUE_COMO_TRABAJO, aContratoComoTrabajo } from "./comoTrabajo";
 import { BLOQUE_CONTACTO, aContratoContacto } from "./contacto";
 import { BLOQUE_CONTENIDOS, aContratoContenidos } from "./contenidos";
+import { BLOQUE_DESTACADOS, aContratoDestacados } from "./destacados";
 import { BLOQUE_ENLACES, aContratoEnlaces } from "./enlaces";
 import { BLOQUE_FAQ, aContratoFaq } from "./faq";
 import { BLOQUE_GALERIA, aContratoGaleria } from "./galeria";
+import { BLOQUE_LOCAL, aContratoLocal } from "./local";
 import { BLOQUE_MARCAS, aContratoMarcas } from "./marcas";
 import { BLOQUE_PORTADA, aContratoPortada } from "./portada";
+import { BLOQUE_PROMOCIONES, aContratoPromociones } from "./promociones";
 import { BLOQUE_PROPOSITO, aContratoProposito } from "./proposito";
 import { BLOQUE_PROPUESTAS, aContratoPropuestas } from "./propuestas";
 import { BLOQUE_SABRINA_EXPERIENCIAS, aContratoSabrinaExperiencias } from "./sabrina/experiencias";
@@ -54,6 +62,10 @@ const BLOQUE_POR_TIPO: Record<TipoDeSeccion, Block> = {
   cifras: BLOQUE_CIFRAS,
   propuestas: BLOQUE_PROPUESTAS,
   contenidos: BLOQUE_CONTENIDOS,
+  catalogo: BLOQUE_CATALOGO,
+  destacados: BLOQUE_DESTACADOS,
+  promociones: BLOQUE_PROMOCIONES,
+  local: BLOQUE_LOCAL,
   sabrinaHero: BLOQUE_SABRINA_HERO,
   sabrinaPilares: BLOQUE_SABRINA_PILARES,
   sabrinaExperiencias: BLOQUE_SABRINA_EXPERIENCIAS,
@@ -62,7 +74,7 @@ const BLOQUE_POR_TIPO: Record<TipoDeSeccion, Block> = {
 };
 
 /**
- * Los 18 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
+ * Los 22 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
  * de `sitios` los nombra con `blockReferences`: todos están definidos, pero el panel le ofrece a cada
  * sitio solo los de su molde. Sumar una exclusiva de un molde nuevo es sumar su bloque acá.
  */
@@ -92,6 +104,10 @@ export const MAPEADORES: {
   cifras: (bloque, contexto) => aContratoCifras(bloque as Cifras, contexto),
   propuestas: (bloque, contexto) => aContratoPropuestas(bloque as Propuestas, contexto),
   contenidos: (bloque, contexto) => aContratoContenidos(bloque as Contenidos, contexto),
+  catalogo: (bloque, contexto) => aContratoCatalogo(bloque as Catalogo, contexto),
+  destacados: (bloque, contexto) => aContratoDestacados(bloque as Destacados, contexto),
+  promociones: (bloque, contexto) => aContratoPromociones(bloque as Promociones, contexto),
+  local: (bloque, contexto) => aContratoLocal(bloque as Local, contexto),
   sabrinaHero: (bloque, contexto) => aContratoSabrinaHero(bloque as SabrinaHero, contexto),
   sabrinaPilares: (bloque, contexto) => aContratoSabrinaPilares(bloque as SabrinaPilares, contexto),
   sabrinaExperiencias: (bloque, contexto) => aContratoSabrinaExperiencias(bloque as SabrinaExperiencias, contexto),

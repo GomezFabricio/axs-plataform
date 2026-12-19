@@ -81,6 +81,7 @@ describe("catálogo de claves", () => {
     expect(TIPOS_DE_CATALOGO).toEqual([
       "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
       "portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos",
+      "catalogo", "destacados", "promociones", "local",
     ]);
     expect(TIPOS_DE_SABRINA).toEqual(["sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels"]);
   });
@@ -100,6 +101,10 @@ describe("catálogo de claves", () => {
       cifras: ["franja", "destacada"],
       propuestas: ["destacadaYLista", "filas"],
       contenidos: ["tira", "cuadricula"],
+      catalogo: ["grilla", "lista"],
+      destacados: ["protagonista", "tira"],
+      promociones: ["precios", "vitrina"],
+      local: ["fotoYDatos", "datos"],
       sabrinaHero: ["escenas"],
       sabrinaPilares: ["mosaico"],
       sabrinaExperiencias: ["galeria"],
@@ -123,6 +128,10 @@ describe("catálogo de claves", () => {
       cifras: { franja: "cifras", destacada: "cifras" },
       propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
       contenidos: { tira: "tira", cuadricula: "galeria" },
+      catalogo: { grilla: "productos", lista: "listaDePrecios" },
+      destacados: { protagonista: "imagenYTexto", tira: "tira" },
+      promociones: { precios: "listaDePrecios", vitrina: "galeria" },
+      local: { fotoYDatos: "imagenYTexto", datos: "datos" },
       sabrinaHero: { escenas: "portada" },
       sabrinaPilares: { mosaico: "mosaico" },
       sabrinaExperiencias: { galeria: "galeria" },
@@ -149,6 +158,17 @@ describe("catálogo de claves", () => {
       propuestas: "Propuestas",
       contenidos: "Contenidos",
     });
+  });
+
+  it("las cuatro secciones de productos tienen sus etiquetas y sus familias nuevas (DP1 y DP2 del molde de perfumerías)", () => {
+    expect(Object.fromEntries(["catalogo", "destacados", "promociones", "local"].map((tipo) => [tipo, ETIQUETAS_DE_TIPO[tipo as TipoDeSeccion]]))).toEqual({
+      catalogo: "Catálogo",
+      destacados: "Destacados",
+      promociones: "Promociones",
+      local: "Local",
+    });
+    // Ninguna es exclusiva: son de catálogo y cualquier molde las puede ofrecer.
+    for (const tipo of ["catalogo", "destacados", "promociones", "local"] as const) expect(esTipoExclusivo(tipo), tipo).toBe(false);
   });
 
   it("esTipoExclusivo distingue las de catálogo de las de un sitio", () => {

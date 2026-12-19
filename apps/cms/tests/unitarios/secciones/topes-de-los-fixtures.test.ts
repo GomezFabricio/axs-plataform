@@ -1,18 +1,23 @@
 import type { Block } from "payload";
 import { describe, expect, it } from "vitest";
-import { TIPOS_DE_CATALOGO } from "@axs/cms-client";
-import { seccionesMaximas } from "@axs/cms-client/fixtures";
+import { TIPOS_DE_CATALOGO, type Seccion } from "@axs/cms-client";
+import { seccionesMaximas, seccionesMaximasDePerfumes } from "@axs/cms-client/fixtures";
+import { Productos } from "@/collections/Productos";
 import { BLOQUES } from "@/secciones/bloques";
 import { aFormaDePayload, conTopes, type ConTope } from "../../soporte/formaDePayload";
 
 /**
- * Los fixtures máximos del molde de marca personal (`seccionesMaximas`, en `@axs/cms-client`) prueban cada sección
- * llena hasta su tope, y los topes viven en los bloques del CMS (`maxLength` y `maxRows`). Este test los ata: si uno
- * cambia y el otro no, el muestrario dejaría de probar el caso más largo (hallazgo H23 del escaneo previo).
+ * Los fixtures máximos de cada molde (`seccionesMaximas` de marca personal y `seccionesMaximasDePerfumes`, en
+ * `@axs/cms-client`) prueban cada sección llena hasta su tope, y los topes viven en los bloques del CMS (`maxLength` y
+ * `maxRows`). Este test los ata: si uno cambia y el otro no, el muestrario dejaría de probar el caso más largo (hallazgo H23
+ * del escaneo previo del proyecto 4).
  */
 
-/** Las seis secciones que suma el molde de marca personal: sus listas tienen tope (diseño, sección 8). */
-const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"] as const;
+/** Las secciones que suman los moldes de marca personal y de perfumes: sus listas tienen tope. */
+const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos", "catalogo", "destacados", "promociones", "local"] as const;
+
+/** La sección máxima de un tipo de catálogo, del molde que tiene su fixture. */
+const MAXIMAS: Readonly<Record<string, Seccion>> = { ...seccionesMaximas, ...seccionesMaximasDePerfumes };
 
 function bloqueDe(tipo: string): Block {
   const bloque = BLOQUES.find((candidato) => candidato.slug === tipo);
@@ -21,7 +26,9 @@ function bloqueDe(tipo: string): Block {
 }
 
 async function topesDe(tipo: (typeof TIPOS_DE_CATALOGO)[number]): Promise<ConTope[]> {
-  const { id: _id, tipo: _tipo, ...datos } = seccionesMaximas[tipo];
+  const seccion = MAXIMAS[tipo];
+  if (!seccion) throw new Error(`Ningún fixture máximo tiene ${tipo}`);
+  const { id: _id, tipo: _tipo, ...datos } = seccion;
   return conTopes(bloqueDe(tipo).fields, await aFormaDePayload(datos, () => 1), tipo);
 }
 
@@ -55,6 +62,25 @@ describe("los fixtures máximos y los topes de los bloques", () => {
     }
 
     expect(sinTope).toEqual([]);
+  });
+
+  it("el producto máximo de los fixtures de perfumes está en los topes de la colección de productos", async () => {
+    const producto = seccionesMaximasDePerfumes.catalogo.productos[0]!;
+    const topes = conTopes(Productos.fields, await aFormaDePayload(producto, () => 1), "producto");
+    const distintos = topes.flatMap((tope): string[] => {
+      if (tope.clase === "texto") return typeof tope.valor === "string" && tope.valor.length === tope.maximo ? [] : [`${tope.ruta}: ${String(tope.valor)}`];
+      return Array.isArray(tope.filas) && tope.filas.length === tope.maximo ? [] : [`${tope.ruta}: filas`];
+    });
+
+    expect(topes.map((tope) => tope.ruta)).toContain("producto.notas.fondo");
+    expect(topes.map((tope) => tope.ruta)).toContain("producto.presentaciones.5.etiqueta");
+    expect(distintos).toEqual([]);
+  });
+
+  it("los destacados elegidos cuentan como una lista con su tope", async () => {
+    const rutas = (await topesDe("destacados")).filter((tope) => tope.clase === "lista").map((tope) => [tope.ruta, tope.maximo]);
+
+    expect(rutas).toEqual([["destacados.productos", 4]]);
   });
 
   it("el recorrido ve los textos de adentro de las listas y de los grupos, y no los de las acciones", async () => {

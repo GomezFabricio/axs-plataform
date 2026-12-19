@@ -10,6 +10,7 @@ import {
 import { ETIQUETAS_DE_LAS_PARTES, parteDelCampo } from "../../panel/editorDelSitio";
 import { CAMPOS_DE_AJUSTES } from "../ajustes";
 import { BLOQUES } from "../bloques";
+import { SOLO_EN_LA_VARIANTE } from "../bloques/comunes";
 import { contarLugaresUsados } from "../lugares";
 import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
 import type { ContextoDePublicacion } from "./contexto";
@@ -52,6 +53,11 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: 
   cifras: { campo: "cifras", minimo: 2 },
   propuestas: { campo: "propuestas", minimo: 1 },
   contenidos: { campo: "piezas", minimo: 2 },
+  // Las del molde de perfumes (diseño del molde de perfumerías, sección 6): los destacados son una relación con productos, que
+  // cuenta como lista (D44), y el local necesita al menos un horario. El catálogo y las promociones no guardan productos: los
+  // arma el endpoint, y el catálogo tiene su propia regla (`reglaDelCatalogo`).
+  destacados: { campo: "productos", minimo: 1 },
+  local: { campo: "horarios", minimo: 1 },
 };
 
 /**
@@ -207,9 +213,13 @@ function reglaDeLasListasVacias(visibles: Seccion[]): Incumplimiento[] {
   });
 }
 
-/** Un campo de foto que la sección no puede publicar sin: un archivo de la biblioteca de fotos y obligatorio. */
-function esFotoObligatoria(campo: Field): boolean {
-  return campo.type === "upload" && campo.relationTo === "medios" && campo.required === true;
+/**
+ * Un campo de foto que la sección no puede publicar sin: un archivo de la biblioteca de fotos, obligatorio o marcado para la
+ * variante con la que se ve la sección (`SOLO_EN_LA_VARIANTE`: la foto del local, solo en `fotoYDatos`).
+ */
+function esFotoObligatoria(campo: Field, variante: unknown): boolean {
+  if (campo.type !== "upload" || campo.relationTo !== "medios") return false;
+  return campo.required === true || (typeof variante === "string" && campo.custom?.[SOLO_EN_LA_VARIANTE] === variante);
 }
 
 /**
@@ -225,9 +235,20 @@ function reglaDeLaFotoFaltante(visibles: Seccion[]): Incumplimiento[] {
       : undefined;
     if (!bloque) return [];
     return recorrerCampos(bloque.fields, BLOQUES, seccion.datos, { ausentes: true })
-      .filter(({ campo, valor }) => esFotoObligatoria(campo) && (valor === undefined || valor === null || valor === ""))
+      .filter(({ campo, valor }) => esFotoObligatoria(campo, seccion.variante) && (valor === undefined || valor === null || valor === ""))
       .map(({ ruta }) => ({ ruta: `secciones.${seccion.indice}.${ruta}`, mensaje: `Falta la foto en «${etiquetaDe(seccion.tipo)}».` }));
   });
+}
+
+/**
+ * Regla del catálogo (diseño del molde de perfumerías, sección 6.1): un catálogo visible sin ningún producto que el público
+ * pueda ver no se publica. Cuántos hay lo cuenta quien arma el contexto (`productosActivos`); sin el dato, ninguno.
+ */
+function reglaDelCatalogo(visibles: Seccion[], contexto: ContextoDePublicacion): Incumplimiento[] {
+  if ((contexto.productosActivos ?? 0) > 0) return [];
+  return visibles
+    .filter((seccion) => seccion.tipo === "catalogo")
+    .map((seccion) => ({ ruta: `secciones.${seccion.indice}`, mensaje: "El catálogo necesita al menos un producto activo." }));
 }
 
 /** Cada acción `seccion` que hay en `valor` y la ruta de su grupo. Un destino guardado en una acción de otro tipo no cuenta. */
@@ -343,6 +364,7 @@ export function incumplimientosDePublicacion(
     ...reglaDeLasListasVacias(visibles),
     ...reglaDelTextoDeEjemplo(datos, contexto),
     ...reglaDeLaFotoFaltante(visibles),
+    ...reglaDelCatalogo(visibles, contexto),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),
   ];

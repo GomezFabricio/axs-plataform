@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Field } from "payload";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -20,6 +23,7 @@ import {
   textoDeLaFila,
 } from "@/panel/editorDelSitio";
 import { BLOQUES } from "@/secciones/bloques";
+import { TIPOS_DE_SECCION } from "@axs/cms-client";
 
 /**
  * El editor del sitio en pestañas (DP28) y sus atajos. Lee la configuración de `Sitios` tal como está en el código
@@ -127,6 +131,21 @@ describe("la fila de cada sección", () => {
     expect(primeraFotoEn({ blockType: "sobreMi", imagen: { id: 3, url: "/x" } })).toBe(3);
     expect(primeraFotoEn({ blockType: "faq", items: [{ pregunta: "a" }] })).toBeNull();
     expect(primeraFotoEn(undefined)).toBeNull();
+  });
+});
+
+describe("los íconos de las secciones de productos", () => {
+  const NUEVAS = ["catalogo", "destacados", "promociones", "local"] as const;
+
+  it("cada una tiene el suyo, existe en @phosphor-icons/web y ninguno repite el de otra sección del molde de perfumes", () => {
+    const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../node_modules/@phosphor-icons/web/src/regular/style.css"), "utf8");
+    // Las que el molde de perfumes ofrece hoy y las cuatro que va a sumar (D48 del molde de perfumerías).
+    const delMolde = TIPOS_DE_SECCION.filter((tipo) => ["portada", "sobreMi", "galeria", "testimonios", "comoTrabajo", "marcas", "proposito", "faq", "enlaces", "contacto", ...NUEVAS].includes(tipo));
+
+    expect(NUEVAS.map((tipo) => iconoDeLaFila(tipo))).toEqual(["squares-four", "medal", "seal-percent", "map-pin"]);
+    for (const tipo of NUEVAS) expect(hoja.includes(`.ph.ph-${iconoDeLaFila(tipo)}:before`), tipo).toBe(true);
+    const iconos = delMolde.map((tipo) => iconoDeLaFila(tipo));
+    expect(new Set(iconos).size).toBe(iconos.length);
   });
 });
 

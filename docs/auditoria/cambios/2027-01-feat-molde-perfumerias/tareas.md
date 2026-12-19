@@ -562,7 +562,7 @@ sus bloques (DP3). Un solo commit.
 - `MOLDE_PERFUMES` no lista todavía los tipos nuevos (no tienen componente): los tests de integración
   los guardan con `conLosTiposEnElMolde`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `el catálogo trae solo los productos activos de su cliente, en orden`.
   - Foco 2: `un bloque que nombra un producto ajeno no lo entrega`, en lo publicado, en la vista previa
     y en la vista al costado (con el id ajeno en lo que manda el navegador).
@@ -577,15 +577,15 @@ sus bloques (DP3). Un solo commit.
   - `cada sección cumple su esquema con muestra, mínimo, máximo y sin fotos` (en `cms-client`).
   - `los fixtures máximos están en los topes de los bloques` (el test del 4, con los de perfumes).
   - `revertir la tanda con una acción que lleva a «catalogo» se niega sin cambiar nada` (D55 del 4).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migraciones, aplicar, revertir, aplicar. Después `migrate:create` dice
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migraciones, aplicar, revertir, aplicar. Después `migrate:create` dice
   «No schema changes detected».
-- [ ] **Step 4: Verde, suite completa y tipado.**
-- [ ] **Step 5: Validar rompiendo:** buscar productos por id sin filtrar por cliente, tomar el cliente
+- [x] **Step 4: Verde, suite completa y tipado.**
+- [x] **Step 5: Validar rompiendo:** buscar productos por id sin filtrar por cliente, tomar el cliente
   de lo que manda el navegador en la vista al costado, entregar inactivos o sin foto, quitar la regla de
   relaciones, pedir la foto del local en `datos`, que `listasDe` ignore la relación.
-- [ ] **Step 6: Comparación de Sabrina:** «Pasa».
-- [ ] **Step 7: `pnpm lint` y un solo commit.**
+- [x] **Step 6: Comparación de Sabrina:** «Pasa».
+- [x] **Step 7: `pnpm lint` y un solo commit.**
   `feat(cms): catálogo, destacados, promociones y local en el contrato`
 
 ---

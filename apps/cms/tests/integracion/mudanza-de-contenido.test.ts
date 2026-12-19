@@ -162,7 +162,13 @@ const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores"
 // molde y la paleta sin los valores de después, y la del precio promocional suma columnas a las tablas de las propuestas y de
 // los ajustes. Se revierten antes que las de marca personal, la última primero, y se aplican después, en su orden. No es un
 // tramo seguido: entre las dos están las de los lugares y los productos, que no tocan `sitios`.
-const MIGRACIONES_DE_PERFUMES = [...migracionesEntre("_perfumes_valores", "_perfumes_valores"), ...migracionesEntre("_precio_promocional", "_precio_promocional")];
+// Las dos de las secciones de productos (tarea 4) suman un valor a `enum_accion_destino` y las tablas de sus bloques, que cuelgan
+// de `sitios`: van al final de la lista, en su orden.
+const MIGRACIONES_DE_PERFUMES = [
+  ...migracionesEntre("_perfumes_valores", "_perfumes_valores"),
+  ...migracionesEntre("_precio_promocional", "_precio_promocional"),
+  ...migracionesEntre("_perfumes_secciones_valores", "_perfumes_secciones_bloques"),
+];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */
 async function tablasDeSitios(): Promise<number> {

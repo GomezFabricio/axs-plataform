@@ -1,4 +1,5 @@
 import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
+import type { Producto } from "../../payload-types";
 import { idDeRelacion } from "../../permisos/persona";
 import { diaDeCalendario, promocionVigente } from "./promocion";
 
@@ -12,14 +13,16 @@ import { diaDeCalendario, promocionVigente } from "./promocion";
  */
 
 /**
- * Lo que sabe quien arma el contenido: el instante en que se pide (para decidir si una bandera venció), si
- * es una vista previa, que no es lo publicado, y de qué cliente es el sitio (un archivo de otro cliente no
- * se sirve).
+ * Lo que sabe quien arma el contenido: el instante en que se pide (para decidir si una bandera o una promoción venció), si
+ * es una vista previa, que no es lo publicado, de qué cliente es el sitio (un archivo de otro cliente no se sirve) y los
+ * productos que pueden mostrar sus secciones. Los productos los busca antes quien arma (`productosDelSitio`, con el cliente
+ * del sitio leído de la base): el armado es síncrono y no lee la base (D33 del molde de perfumerías). Sin productos, ninguno.
  */
 export interface ContextoDeArmado {
   ahora: Date;
   vistaPrevia: boolean;
   clientaId: number;
+  productos?: readonly Producto[];
 }
 
 /** Forma del medio poblado por Payload en un campo `upload` (solo lo que el contrato necesita). */

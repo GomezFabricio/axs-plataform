@@ -79,6 +79,10 @@ export interface Config {
     cifras: Cifras;
     propuestas: Propuestas;
     contenidos: Contenidos;
+    catalogo: Catalogo;
+    destacados: Destacados;
+    promociones: Promociones;
+    local: Local;
     sabrinaHero: SabrinaHero;
     sabrinaPilares: SabrinaPilares;
     sabrinaExperiencias: SabrinaExperiencias;
@@ -436,6 +440,10 @@ export interface Portada {
             | 'cifras'
             | 'propuestas'
             | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
@@ -475,6 +483,10 @@ export interface Portada {
             | 'cifras'
             | 'propuestas'
             | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
@@ -618,6 +630,10 @@ export interface Enlaces {
                 | 'cifras'
                 | 'propuestas'
                 | 'contenidos'
+                | 'catalogo'
+                | 'destacados'
+                | 'promociones'
+                | 'local'
                 | 'sabrinaHero'
                 | 'sabrinaPilares'
                 | 'sabrinaExperiencias'
@@ -792,6 +808,10 @@ export interface Propuestas {
                   | 'cifras'
                   | 'propuestas'
                   | 'contenidos'
+                  | 'catalogo'
+                  | 'destacados'
+                  | 'promociones'
+                  | 'local'
                   | 'sabrinaHero'
                   | 'sabrinaPilares'
                   | 'sabrinaExperiencias'
@@ -844,6 +864,355 @@ export interface Contenidos {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "catalogo".
+ */
+export interface Catalogo {
+  variante: 'grilla' | 'lista';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  /**
+   * Los filtros de género y de familia se ven con 9 productos o más.
+   */
+  mostrarFiltros?: boolean | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    todos: string;
+    verMas: string;
+    sinResultados: string;
+    consultar: string;
+    salida: string;
+    corazon: string;
+    fondo: string;
+    cerrar: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'catalogo';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "destacados".
+ */
+export interface Destacados {
+  variante: 'protagonista' | 'tira';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  /**
+   * Hasta 4, en el orden en que se ven. Uno desactivado deja de mostrarse.
+   */
+  productos?: (number | Producto)[] | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    consultar: string;
+    salida: string;
+    corazon: string;
+    fondo: string;
+    cerrar: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'destacados';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productos".
+ */
+export interface Producto {
+  id: number;
+  _order?: string | null;
+  nombre: string;
+  /**
+   * La marca del perfume.
+   */
+  casa: string;
+  descripcion?: string | null;
+  genero: 'femenino' | 'masculino' | 'unisex';
+  familia:
+    | 'floral'
+    | 'frutal'
+    | 'citrica'
+    | 'amaderada'
+    | 'oriental'
+    | 'gourmand'
+    | 'aromatica'
+    | 'acuatica'
+    | 'chipre';
+  notas?: {
+    salida?: string | null;
+    corazon?: string | null;
+    fondo?: string | null;
+  };
+  presentaciones: {
+    /**
+     * Por ejemplo, «100 ml» o «Decant 10 ml».
+     */
+    etiqueta: string;
+    precio?: {
+      /**
+       * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
+       */
+      monto?: number | null;
+      desde?: boolean | null;
+      /**
+       * Opcional. Sin centavos. Tiene que ser menor que el precio.
+       */
+      promocional?: number | null;
+      /**
+       * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
+       */
+      promocionHasta?: string | null;
+    };
+    id?: string | null;
+  }[];
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  /**
+   * Desmarcalo para sacarlo del sitio sin borrarlo.
+   */
+  activo?: boolean | null;
+  deEjemplo?: boolean | null;
+  /**
+   * Cliente al que pertenece este producto.
+   */
+  clienta?: (number | null) | Clienta;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promociones".
+ */
+export interface Promociones {
+  variante: 'precios' | 'vitrina';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    consultar: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'promociones';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "local".
+ */
+export interface Local {
+  variante: 'fotoYDatos' | 'datos';
+  visible?: boolean | null;
+  titulo: string;
+  direccion: string;
+  /**
+   * Por ejemplo, «frente a la plaza San Martín». Puede quedar vacía.
+   */
+  referencia?: string | null;
+  /**
+   * Hasta 7 filas, en el orden en que se ven.
+   */
+  horarios?:
+    | {
+        dias: string;
+        horas: string;
+        id?: string | null;
+      }[]
+    | null;
+  boton: {
+    texto: string;
+    accion: {
+      tipo: 'whatsapp' | 'enlace' | 'seccion';
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+          )
+        | null;
+    };
+  };
+  /**
+   * Se ve en el diseño «Foto y datos». Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'local';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "sabrinaHero".
  */
 export interface SabrinaHero {
@@ -879,6 +1248,10 @@ export interface SabrinaHero {
             | 'cifras'
             | 'propuestas'
             | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
@@ -918,6 +1291,10 @@ export interface SabrinaHero {
             | 'cifras'
             | 'propuestas'
             | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
@@ -1161,6 +1538,10 @@ export interface SabrinaPack {
             | 'cifras'
             | 'propuestas'
             | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
@@ -1407,6 +1788,10 @@ export interface Sitio {
         | Cifras
         | Propuestas
         | Contenidos
+        | Catalogo
+        | Destacados
+        | Promociones
+        | Local
         | SabrinaHero
         | SabrinaPilares
         | SabrinaExperiencias
@@ -1474,6 +1859,10 @@ export interface Sitio {
               | 'cifras'
               | 'propuestas'
               | 'contenidos'
+              | 'catalogo'
+              | 'destacados'
+              | 'promociones'
+              | 'local'
               | 'sabrinaHero'
               | 'sabrinaPilares'
               | 'sabrinaExperiencias'
@@ -1602,6 +1991,10 @@ export interface Sitio {
             | 'cifras'
             | 'propuestas'
             | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
             | 'sabrinaHero'
             | 'sabrinaPilares'
             | 'sabrinaExperiencias'
@@ -1634,73 +2027,6 @@ export interface Sitio {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "productos".
- */
-export interface Producto {
-  id: number;
-  _order?: string | null;
-  nombre: string;
-  /**
-   * La marca del perfume.
-   */
-  casa: string;
-  descripcion?: string | null;
-  genero: 'femenino' | 'masculino' | 'unisex';
-  familia:
-    | 'floral'
-    | 'frutal'
-    | 'citrica'
-    | 'amaderada'
-    | 'oriental'
-    | 'gourmand'
-    | 'aromatica'
-    | 'acuatica'
-    | 'chipre';
-  notas?: {
-    salida?: string | null;
-    corazon?: string | null;
-    fondo?: string | null;
-  };
-  presentaciones: {
-    /**
-     * Por ejemplo, «100 ml» o «Decant 10 ml».
-     */
-    etiqueta: string;
-    precio?: {
-      /**
-       * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
-       */
-      monto?: number | null;
-      desde?: boolean | null;
-      /**
-       * Opcional. Sin centavos. Tiene que ser menor que el precio.
-       */
-      promocional?: number | null;
-      /**
-       * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
-       */
-      promocionHasta?: string | null;
-    };
-    id?: string | null;
-  }[];
-  /**
-   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-   */
-  imagen?: (number | null) | Medio;
-  /**
-   * Desmarcalo para sacarlo del sitio sin borrarlo.
-   */
-  activo?: boolean | null;
-  deEjemplo?: boolean | null;
-  /**
-   * Cliente al que pertenece este producto.
-   */
-  clienta?: (number | null) | Clienta;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

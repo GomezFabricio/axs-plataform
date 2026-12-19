@@ -44,6 +44,12 @@ const ETIQUETAS_DE_VARIANTE: Record<string, string> = {
   destacadaYLista: "Destacada y lista",
   filas: "Filas",
   cuadricula: "Cuadrícula",
+  grilla: "Grilla",
+  protagonista: "Protagonista",
+  precios: "Precios",
+  vitrina: "Vitrina",
+  fotoYDatos: "Foto y datos",
+  datos: "Datos",
 };
 
 const ETIQUETAS_DE_ACCION: Record<Accion["tipo"], string> = {
@@ -222,6 +228,18 @@ export function campoFotoDeCatalogo(nombre = "imagen"): UploadField {
     return bloque?.["visible"] === false ? true : upload(valor, opciones);
   };
   return { ...campoImagen(nombre, true), validate, custom: { [SOLO_SI_LA_SECCION_SE_VE]: true } };
+}
+
+/**
+ * La marca de una foto que la sección pide solo en una de sus variantes (la foto del local, solo en `fotoYDatos`; D44 del
+ * molde de perfumerías): el campo no es `required` (en las demás variantes puede faltar) y la regla de la foto faltante la
+ * pide al publicar cuando la sección se ve con esa variante. Una sección oculta no la pide en ninguna.
+ */
+export const SOLO_EN_LA_VARIANTE = "soloEnLaVariante";
+
+/** Una foto que se pide solo en la variante `variante` de su sección y solo si la sección se ve (`SOLO_EN_LA_VARIANTE`). */
+export function campoFotoDeLaVariante(variante: string, nombre = "imagen"): UploadField {
+  return { ...campoImagen(nombre, false), custom: { [SOLO_EN_LA_VARIANTE]: variante } };
 }
 
 /** Un video de la biblioteca de videos. */

@@ -379,8 +379,9 @@ describe("incumplimientosDePublicacion", () => {
     it.each(Object.entries(LISTAS_CON_MINIMO).map(([tipo, { campo, minimo }]) => [tipo, campo, minimo] as const))("%s sin %s", (tipo, campo, minimo) => {
       const datos = documentoDeSabrina();
       // Las secciones que Sabrina no tiene (las del molde de marca personal) se suman al final, visibles.
+      // Con su foto: el local en su primera variante la pide, y acá solo se mira la lista.
       if (!datos.secciones.some((seccion) => seccion["blockType"] === tipo)) {
-        datos.secciones.push({ blockType: tipo, variante: VARIANTES[tipo as TipoDeSeccion][0], visible: true });
+        datos.secciones.push({ blockType: tipo, variante: VARIANTES[tipo as TipoDeSeccion][0], visible: true, imagen: 1 });
       }
       const lugar = indiceDe(datos, tipo);
       datos.secciones[lugar] = { ...datos.secciones[lugar], [campo as string]: [] };
@@ -548,8 +549,9 @@ describe("incumplimientosDePublicacion", () => {
       const PUBLICOS = Object.entries(LISTAS_CON_MINIMO).filter(([tipo]) => ["galeria", "enlaces", "cifras", "propuestas", "contenidos"].includes(tipo));
 
       it("las cinco listas nuevas piden lo que dice el diseño y las de antes, un elemento", () => {
+        // Las nueve del proyecto 3 y las dos de perfumes (los destacados y los horarios del local).
         expect(Object.entries(LISTAS_CON_MINIMO).filter(([tipo]) => !PUBLICOS.some(([nuevo]) => nuevo === tipo)).map(([, { minimo }]) => minimo)).toEqual(
-          Array(9).fill(1),
+          Array(11).fill(1),
         );
         expect(Object.fromEntries(PUBLICOS.map(([tipo, { minimo }]) => [tipo, minimo]))).toEqual({
           galeria: 3,
@@ -677,6 +679,90 @@ describe("incumplimientosDePublicacion", () => {
     });
   });
 
+  describe("las reglas de las secciones de productos del molde de perfumes", () => {
+    // El molde todavía no las lista (no tienen componente): uno de prueba que las ofrece, validado con `armarMolde`.
+    const delMolde = armarMolde({
+      ...MOLDES.perfumes,
+      tipos: { ...MOLDES.perfumes.tipos, catalogo: VARIANTES.catalogo, destacados: VARIANTES.destacados, promociones: VARIANTES.promociones, local: VARIANTES.local },
+    });
+    const LUGAR = 3;
+    const CON_PRODUCTOS = { lugares: null, plantilla: null, generacion: null, productosActivos: 5 };
+
+    /** La portada con su foto, dos secciones más que no incumplen nada y la que pide el test en el lugar 3. */
+    function sitioCon(tipo: TipoDeSeccion, variante: string, extra: Record<string, unknown> = {}, visible = true): Record<string, unknown> {
+      return {
+        molde: "perfumes",
+        secciones: [
+          seccion("portada", "retratoAlCostado", { imagen: 1 }),
+          seccion("proposito", "frase"),
+          seccion("faq", "acordeon", { items: [{}] }),
+          seccion(tipo, variante, extra, visible),
+        ],
+      };
+    }
+
+    function incumplimientosCon(datos: Record<string, unknown>, contexto: Parameters<typeof incumplimientosDePublicacion>[2] = CON_PRODUCTOS) {
+      return incumplimientosDePublicacion(datos, delMolde, contexto);
+    }
+
+    const SIN_PRODUCTOS = { ruta: `secciones.${LUGAR}`, mensaje: "El catálogo necesita al menos un producto activo." };
+
+    it("un catálogo visible sin productos activos no se publica; con uno, sí", () => {
+      expect(incumplimientosCon(sitioCon("catalogo", "grilla"), { ...CON_PRODUCTOS, productosActivos: 0 })).toEqual([SIN_PRODUCTOS]);
+      expect(incumplimientosCon(sitioCon("catalogo", "lista"), { ...CON_PRODUCTOS, productosActivos: 1 })).toEqual([]);
+    });
+
+    it("sin saber cuántos productos hay, el catálogo no se publica: la regla falla cerrada", () => {
+      expect(incumplimientosCon(sitioCon("catalogo", "grilla"), { lugares: null, plantilla: null, generacion: null })).toEqual([SIN_PRODUCTOS]);
+    });
+
+    it("un catálogo oculto sin productos no se juzga", () => {
+      expect(incumplimientosCon(sitioCon("catalogo", "grilla", {}, false), { ...CON_PRODUCTOS, productosActivos: 0 })).toEqual([]);
+    });
+
+    it("unos destacados visibles sin productos no se publican: la relación cuenta como lista", () => {
+      const sinProductos = { ruta: `secciones.${LUGAR}.productos`, mensaje: "Esta lista necesita al menos un elemento." };
+
+      expect(incumplimientosCon(sitioCon("destacados", "protagonista", { productos: [] }))).toEqual([sinProductos]);
+      expect(incumplimientosCon(sitioCon("destacados", "tira"))).toEqual([sinProductos]);
+      expect(incumplimientosCon(sitioCon("destacados", "tira", { productos: [7] }))).toEqual([]);
+      expect(incumplimientosCon(sitioCon("destacados", "tira", { productos: [] }, false))).toEqual([]);
+    });
+
+    it("unas promociones visibles se publican aunque ningún producto tenga una promoción", () => {
+      expect(incumplimientosCon(sitioCon("promociones", "precios"), { ...CON_PRODUCTOS, productosActivos: 0 })).toEqual([]);
+    });
+
+    describe("la foto del local", () => {
+      const FALTA = { ruta: `secciones.${LUGAR}.imagen`, mensaje: "Falta la foto en «Local»." };
+      const local = (variante: string, extra: Record<string, unknown> = {}, visible = true) =>
+        sitioCon("local", variante, { horarios: [{}], ...extra }, visible);
+
+      it("un local en fotoYDatos sin foto no se publica", () => {
+        expect(incumplimientosCon(local("fotoYDatos"))).toEqual([FALTA]);
+        expect(incumplimientosCon(local("fotoYDatos", { imagen: null }))).toEqual([FALTA]);
+      });
+
+      it("oculto, sí", () => {
+        expect(incumplimientosCon(local("fotoYDatos", {}, false))).toEqual([]);
+      });
+
+      it("en datos, sí", () => {
+        expect(incumplimientosCon(local("datos"))).toEqual([]);
+      });
+
+      it("en fotoYDatos con su foto, sí", () => {
+        expect(incumplimientosCon(local("fotoYDatos", { imagen: 1 }))).toEqual([]);
+      });
+
+      it("sin horarios no se publica", () => {
+        expect(incumplimientosCon(sitioCon("local", "datos", { horarios: [] }))).toEqual([
+          { ruta: `secciones.${LUGAR}.horarios`, mensaje: "Esta lista necesita al menos un elemento." },
+        ]);
+      });
+    });
+  });
+
   it("junta los incumplimientos de todas las reglas", () => {
     const datos = documentoDeSabrina();
     ocultar(datos, "sabrinaPilares");
@@ -695,7 +781,8 @@ describe("incumplimientosDePublicacion", () => {
  */
 function listasDe(campos: Field[], prefijo: string): string[] {
   return campos.flatMap((campo): string[] => {
-    if (campo.type === "array") return [`${prefijo}.${campo.name}`];
+    // Una relación con varios (los destacados) también es una lista: lo elegido puede quedar vacío (D44 del molde de perfumerías).
+    if (campo.type === "array" || (campo.type === "relationship" && campo.hasMany === true)) return [`${prefijo}.${campo.name}`];
     if (campo.type === "group") return listasDe(campo.fields, "name" in campo && campo.name ? `${prefijo}.${campo.name}` : prefijo);
     if (campo.type === "row" || campo.type === "collapsible") return listasDe(campo.fields, prefijo);
     // Las pestañas del editor (DP28): una sin nombre no suma un nivel.

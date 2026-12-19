@@ -71,6 +71,12 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
   return problemas;
 }
 
+/**
+ * Lo que el contrato trae y el bloque no guarda, por tipo: los productos del catálogo y de las promociones los busca y los arma
+ * el endpoint con el cliente del sitio (DP9 del molde de perfumerías).
+ */
+const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = { catalogo: ["productos"], promociones: ["productos"] };
+
 describe("los bloques de las secciones", () => {
   it("hay uno por tipo del catálogo, en el orden de TIPOS_DE_SECCION, y sus claves son las mismas", () => {
     expect(BLOQUES.map((bloque) => bloque.slug)).toEqual([...TIPOS_DE_SECCION]);
@@ -101,7 +107,19 @@ describe("los bloques de las secciones", () => {
     if (!esquema) throw new Error(`El contrato no tiene un esquema para ${tipo}`);
 
     // `id` y `tipo` los pone el endpoint; `visible` es del bloque: el contrato solo trae las visibles.
-    expect(diferencias(bloqueDe(tipo).fields, esquema, tipo, ["id", "tipo", "visible"])).toEqual([]);
+    expect(diferencias(bloqueDe(tipo).fields, esquema, tipo, ["id", "tipo", "visible", ...(ARMADOS_POR_EL_ENDPOINT[tipo] ?? [])])).toEqual([]);
+  });
+
+  it("el catálogo y las promociones no guardan productos: los arma el endpoint; los destacados guardan solo los elegidos", () => {
+    expect(nombresDe(bloqueDe("catalogo").fields)).not.toContain("productos");
+    expect(nombresDe(bloqueDe("promociones").fields)).not.toContain("productos");
+    expect(campoNombrado(bloqueDe("destacados").fields, "productos")).toMatchObject({
+      type: "relationship",
+      relationTo: "productos",
+      hasMany: true,
+      maxRows: 4,
+      maxDepth: 0,
+    });
   });
 
   it("los reels tienen el máximo de ocho", () => {

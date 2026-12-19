@@ -21,6 +21,7 @@ import {
   UrlHttpsSchema,
 } from "./catalogo/esquemas";
 import { VARIANTES } from "./catalogo/claves";
+import { FAMILIAS_OLFATIVAS, GENEROS } from "./catalogo/productos";
 import {
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaHeroSchema,
@@ -192,6 +193,98 @@ export const SeccionDeContenidosSchema = z.object({
   piezas: z.array(PiezaDeContenidoSchema),
 });
 
+/*
+ * Las cuatro secciones de productos del molde de perfumes (diseño del molde de perfumerías, secciones 6 y 9). Los productos
+ * llegan ya armados por el CMS: solo los activos del cliente del sitio, en el orden del panel, y en lo publicado sin los de
+ * ejemplo ni los que no tienen foto. Cada precio trae la promoción solo si está vigente. Ningún componente escribe un texto:
+ * los de los controles vienen en `textos` (D50).
+ */
+
+/** Una clave de una lista cerrada con la etiqueta que lee el visitante: el componente no la escribe. */
+function claveConEtiqueta<const T extends readonly [string, ...string[]]>(claves: T) {
+  return z.object({ clave: z.enum(claves), etiqueta: z.string() });
+}
+
+/** Un producto armado para el sitio. Su foto es nula solo en la vista previa (silueta), como toda foto de catálogo. */
+export const ProductoSchema = z.object({
+  id: z.number().int().positive(),
+  nombre: z.string(),
+  casa: z.string(),
+  descripcion: z.string().nullable(),
+  genero: claveConEtiqueta(GENEROS),
+  familia: claveConEtiqueta(FAMILIAS_OLFATIVAS),
+  notas: z.object({ salida: z.string().nullable(), corazon: z.string().nullable(), fondo: z.string().nullable() }),
+  presentaciones: z.array(z.object({ etiqueta: z.string(), precio: PrecioSchema })).min(1).max(6),
+  imagen: MedioOSiluetaSchema,
+});
+
+/** Los textos de la ficha de un producto: el botón de consulta, los rótulos de las notas y el de cerrarla. */
+const TEXTOS_DE_LA_FICHA = {
+  consultar: z.string(),
+  salida: z.string(),
+  corazon: z.string(),
+  fondo: z.string(),
+  cerrar: z.string(),
+};
+
+/**
+ * Todos los productos activos del cliente. `mensajeDeConsulta` lleva `{producto}` y `{presentacion}`: con la acción de
+ * WhatsApp, es el mensaje que abre el chat de cada presentación.
+ */
+export const SeccionDeCatalogoSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("catalogo"),
+  variante: z.enum(VARIANTES.catalogo),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  mostrarFiltros: z.boolean(),
+  accion: AccionSchema,
+  mensajeDeConsulta: z.string(),
+  textos: z.object({ todos: z.string(), verMas: z.string(), sinResultados: z.string(), ...TEXTOS_DE_LA_FICHA }),
+  productos: z.array(ProductoSchema),
+});
+
+/** Los que el cliente elige, en su orden: uno desactivado después de elegirlo no llega. */
+export const SeccionDeDestacadosSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("destacados"),
+  variante: z.enum(VARIANTES.destacados),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  accion: AccionSchema,
+  mensajeDeConsulta: z.string(),
+  textos: z.object(TEXTOS_DE_LA_FICHA),
+  productos: z.array(ProductoSchema),
+});
+
+/** Se llena sola con los que tienen una promoción vigente, hasta 8. Sin ninguno, la lista llega vacía y la sección no se dibuja. */
+export const SeccionDePromocionesSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("promociones"),
+  variante: z.enum(VARIANTES.promociones),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  accion: AccionSchema,
+  mensajeDeConsulta: z.string(),
+  textos: z.object({ consultar: z.string() }),
+  productos: z.array(ProductoSchema),
+});
+
+export const HorarioSchema = z.object({ dias: z.string(), horas: z.string() });
+
+/** Dónde queda y cuándo abre. La foto se dibuja solo en `fotoYDatos`; en `datos` llega nula. */
+export const SeccionDeLocalSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("local"),
+  variante: z.enum(VARIANTES.local),
+  titulo: z.string(),
+  direccion: z.string(),
+  referencia: z.string().nullable(),
+  horarios: z.array(HorarioSchema),
+  boton: BotonSchema,
+  imagen: MedioOSiluetaSchema,
+});
+
 /** Las de catálogo primero y después las exclusivas, como `TIPOS_DE_SECCION`. */
 export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeFaqSchema,
@@ -207,6 +300,10 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeCifrasSchema,
   SeccionDePropuestasSchema,
   SeccionDeContenidosSchema,
+  SeccionDeCatalogoSchema,
+  SeccionDeDestacadosSchema,
+  SeccionDePromocionesSchema,
+  SeccionDeLocalSchema,
   SeccionDeSabrinaHeroSchema,
   SeccionDeSabrinaPilaresSchema,
   SeccionDeSabrinaExperienciasSchema,

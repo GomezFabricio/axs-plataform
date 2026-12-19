@@ -16,8 +16,9 @@ export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reserva
  */
 
 /**
- * Las secciones de catálogo: las que cualquier molde puede ofrecer. Las siete del proyecto 3 y después las seis que suma el
- * molde de marca personal (diseño, sección 8), que un molde lista recién cuando tienen componente.
+ * Las secciones de catálogo: las que cualquier molde puede ofrecer. Las siete del proyecto 3, las seis que suma el molde de
+ * marca personal (diseño, sección 8) y las cuatro de productos que suma el de perfumes (catálogo, destacados, promociones y
+ * local; diseño del molde de perfumerías, sección 6). Un molde lista una recién cuando tiene componente.
  */
 export const TIPOS_DE_CATALOGO = [
   "faq",
@@ -33,6 +34,10 @@ export const TIPOS_DE_CATALOGO = [
   "cifras",
   "propuestas",
   "contenidos",
+  "catalogo",
+  "destacados",
+  "promociones",
+  "local",
 ] as const;
 
 export type TipoDeCatalogo = (typeof TIPOS_DE_CATALOGO)[number];
@@ -56,6 +61,10 @@ export const VARIANTES = {
   cifras: ["franja", "destacada"],
   propuestas: ["destacadaYLista", "filas"],
   contenidos: ["tira", "cuadricula"],
+  catalogo: ["grilla", "lista"],
+  destacados: ["protagonista", "tira"],
+  promociones: ["precios", "vitrina"],
+  local: ["fotoYDatos", "datos"],
   ...VARIANTES_DE_SABRINA,
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
 
@@ -81,7 +90,10 @@ export type Familia =
   | "tira"
   | "enlaces"
   | "cifras"
-  | "ofertas";
+  | "ofertas"
+  | "productos"
+  | "listaDePrecios"
+  | "datos";
 
 export const FAMILIAS = {
   faq: { acordeon: "preguntas", abierta: "preguntas" },
@@ -97,6 +109,10 @@ export const FAMILIAS = {
   cifras: { franja: "cifras", destacada: "cifras" },
   propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
   contenidos: { tira: "tira", cuadricula: "galeria" },
+  catalogo: { grilla: "productos", lista: "listaDePrecios" },
+  destacados: { protagonista: "imagenYTexto", tira: "tira" },
+  promociones: { precios: "listaDePrecios", vitrina: "galeria" },
+  local: { fotoYDatos: "imagenYTexto", datos: "datos" },
   ...FAMILIAS_DE_SABRINA,
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
@@ -206,6 +222,10 @@ export const ETIQUETAS_DE_TIPO = {
   cifras: "Cifras",
   propuestas: "Propuestas",
   contenidos: "Contenidos",
+  catalogo: "Catálogo",
+  destacados: "Destacados",
+  promociones: "Promociones",
+  local: "Local",
   ...ETIQUETAS_DE_SABRINA,
 } as const satisfies Record<TipoDeSeccion, string>;
 

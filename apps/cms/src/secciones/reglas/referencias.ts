@@ -43,3 +43,25 @@ export function referenciasDe(datos: Record<string, unknown>, campos: Field[]): 
   }
   return referencias;
 }
+
+/** Un producto que el documento nombra (los destacados), y el campo donde lo nombra. Un valor que no es un id da `NaN`. */
+export interface ReferenciaAProducto {
+  ruta: string;
+  id: number;
+}
+
+/**
+ * Los productos que nombra un documento de `sitios`, leídos de la configuración (los campos `relationship` con la colección de
+ * productos) y no del nombre del campo. Los usa la regla de los productos de cada guardado (`hooks.ts`).
+ */
+export function productosQueNombra(datos: Record<string, unknown>, campos: Field[]): ReferenciaAProducto[] {
+  const referencias: ReferenciaAProducto[] = [];
+  for (const { ruta, campo, valor } of recorrerCampos(campos, BLOQUES, datos)) {
+    if (campo.type !== "relationship" || campo.relationTo !== "productos" || valor === null) continue;
+    for (const elemento of Array.isArray(valor) ? valor : [valor]) {
+      const id = idDeRelacion(elemento);
+      referencias.push({ ruta, id: id !== undefined && Number.isInteger(id) && id > 0 && id <= ID_MAXIMO ? id : Number.NaN });
+    }
+  }
+  return referencias;
+}

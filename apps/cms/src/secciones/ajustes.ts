@@ -31,7 +31,7 @@ const soloEnUnMoldeGenerico: Condition = (datos) => esMoldeGenerico(moldeDelDocu
  * Los tipos de sección que muestran precios (DP11 del molde de perfumerías): si el molde del sitio ofrece alguno, el sitio
  * muestra precios y sus textos se ven y se piden. Las secciones de productos y de lujo se suman a esta lista cuando nacen.
  */
-export const TIPOS_CON_PRECIO: readonly TipoDeSeccion[] = ["propuestas"];
+export const TIPOS_CON_PRECIO: readonly TipoDeSeccion[] = ["propuestas", "catalogo", "destacados", "promociones"];
 
 const MARCADOR_DE_LA_FECHA = "{fecha}";
 

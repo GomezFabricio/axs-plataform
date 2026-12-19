@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOLDES } from "@axs/cms-client";
+import { MOLDES, VARIANTES, armarMolde } from "@axs/cms-client";
 import { conLosTiposEnElMolde } from "../../soporte/moldeSinTipo";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
@@ -178,5 +178,36 @@ describe("avisosDeVistaPrevia", () => {
     ];
 
     expect(avisosDe(datos).filter((aviso) => aviso === "Falta completar «Pregunta» en «Preguntas frecuentes».")).toHaveLength(1);
+  });
+});
+
+describe("los avisos del local del molde de perfumes", () => {
+  const delMolde = armarMolde({ ...MOLDES.perfumes, tipos: { ...MOLDES.perfumes.tipos, local: VARIANTES.local } });
+
+  function local(variante: string, visible = true): Record<string, unknown> {
+    return {
+      blockType: "local",
+      variante,
+      visible,
+      titulo: "Dónde estamos",
+      direccion: "Centro de Formosa",
+      horarios: [{ dias: "Lunes a viernes", horas: "9 a 21" }],
+      boton: { texto: "Cómo llegar", accion: { tipo: "enlace", url: "https://example.com/mapa" } },
+    };
+  }
+
+  function avisosDelLocal(variante: string, visible = true): string[] {
+    const datos = { ...documento(), molde: "perfumes", paleta: "azahar" };
+    datos.secciones = [local(variante, visible)];
+    return avisosDeVistaPrevia(datos, delMolde, Sitios.fields, BLOQUES, SIN_LIMITE).filter((aviso) => aviso.includes("«Local»") || aviso.includes("Foto"));
+  }
+
+  it("en fotoYDatos sin foto, el aviso de la foto va una sola vez y no se suma el del campo obligatorio", () => {
+    expect(avisosDelLocal("fotoYDatos")).toEqual(["Falta la foto en «Local»."]);
+  });
+
+  it("oculto, o en datos, no avisa nada de la foto", () => {
+    expect(avisosDelLocal("fotoYDatos", false)).toEqual([]);
+    expect(avisosDelLocal("datos")).toEqual([]);
   });
 });

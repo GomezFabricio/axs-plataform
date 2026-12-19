@@ -72,6 +72,11 @@ export const ICONOS_DE_TIPO: Readonly<Record<TipoDeSeccion, string>> = {
   cifras: "chart-bar",
   propuestas: "tag",
   contenidos: "play-circle",
+  // Las de productos del molde de perfumes: ninguno repite el de otra sección del mismo molde (D48 del molde de perfumerías).
+  catalogo: "squares-four",
+  destacados: "medal",
+  promociones: "seal-percent",
+  local: "map-pin",
   sabrinaHero: "image-square",
   sabrinaPilares: "squares-four",
   sabrinaExperiencias: "calendar-heart",

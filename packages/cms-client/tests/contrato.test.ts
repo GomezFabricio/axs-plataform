@@ -4,10 +4,11 @@ import {
   ContenidoDeSitioSchema,
   ICONOS,
   PrecioSchema,
+  ProductoSchema,
   SeccionSchema,
-  TIPOS_DE_CATALOGO,
   TIPOS_DE_SECCION,
   VARIANTES,
+  esSlugDeSubdominio,
   type ContenidoDeSitio,
   type Seccion,
 } from "../src";
@@ -18,7 +19,17 @@ import {
   seccionesMaximas,
   seccionesMinimas,
   seccionesSinFotos,
+  TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL,
 } from "../src/fixtures/marcaPersonal";
+import {
+  PRODUCTOS_DE_DEMOSTRACION,
+  TIPOS_CON_FIXTURE_DE_PERFUMES,
+  seccionesDeMuestraDePerfumes,
+  seccionesMaximasDePerfumes,
+  seccionesMinimasDePerfumes,
+  seccionesSinFotosDePerfumes,
+} from "../src/fixtures/perfumes";
+import * as fixtures from "../src/fixtures";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
@@ -305,8 +316,8 @@ describe("las secciones de catálogo del molde de marca personal", () => {
     // Las seis nuevas y también las siete de catálogo que ya existían: el muestrario las dibuja a todas.
     const colecciones = { seccionesDeMuestra, seccionesMinimas, seccionesMaximas, seccionesSinFotos };
     for (const [nombre, coleccion] of Object.entries(colecciones)) {
-      expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_DE_CATALOGO].sort());
-      for (const tipo of TIPOS_DE_CATALOGO) {
+      expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL].sort());
+      for (const tipo of TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL) {
         const seccion = coleccion[tipo];
         expect(seccion.tipo, `${nombre}.${tipo}`).toBe(tipo);
         const resultado = SeccionSchema.safeParse(seccion);
@@ -410,6 +421,127 @@ describe("las secciones de catálogo del molde de marca personal", () => {
 
   it("los fixtures no tienen em-dash", () => {
     const textos = textosDe([seccionesDeMuestra, seccionesMinimas, seccionesMaximas, seccionesSinFotos, contenidoDeRocio]);
+    expect(textos.length).toBeGreaterThan(100);
+    for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
+  });
+});
+
+describe("las secciones de productos del molde de perfumes", () => {
+  const COLECCIONES = {
+    seccionesDeMuestraDePerfumes,
+    seccionesMinimasDePerfumes,
+    seccionesMaximasDePerfumes,
+    seccionesSinFotosDePerfumes,
+  };
+
+  it("cada sección cumple su esquema con muestra, mínimo, máximo y sin fotos", () => {
+    expect([...TIPOS_CON_FIXTURE_DE_PERFUMES]).toEqual(["catalogo", "destacados", "promociones", "local"]);
+    for (const [nombre, coleccion] of Object.entries(COLECCIONES)) {
+      expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_CON_FIXTURE_DE_PERFUMES].sort());
+      for (const tipo of TIPOS_CON_FIXTURE_DE_PERFUMES) {
+        const seccion = coleccion[tipo];
+        expect(seccion.tipo, `${nombre}.${tipo}`).toBe(tipo);
+        const resultado = SeccionSchema.safeParse(seccion);
+        expect(resultado.success, `${nombre}.${tipo}: ${JSON.stringify(resultado.error?.issues)}`).toBe(true);
+      }
+    }
+  });
+
+  it("los fixtures de perfumes salen del barril con su sufijo, sin pisar los de marca personal", () => {
+    expect(fixtures.seccionesDeMuestra).toBe(seccionesDeMuestra);
+    expect(fixtures.seccionesDeMuestraDePerfumes).toBe(seccionesDeMuestraDePerfumes);
+    expect(fixtures.seccionesMinimasDePerfumes).toBe(seccionesMinimasDePerfumes);
+    expect(fixtures.seccionesMaximasDePerfumes).toBe(seccionesMaximasDePerfumes);
+    expect(fixtures.seccionesSinFotosDePerfumes).toBe(seccionesSinFotosDePerfumes);
+    expect(fixtures.PRODUCTOS_DE_DEMOSTRACION).toBe(PRODUCTOS_DE_DEMOSTRACION);
+  });
+
+  it("sin fotos, la foto de cada producto y la del local son nulas", () => {
+    const sinFotos = seccionesSinFotosDePerfumes;
+    const productos = [...sinFotos.catalogo.productos, ...sinFotos.destacados.productos, ...sinFotos.promociones.productos];
+    expect(productos.length).toBeGreaterThan(0);
+    for (const producto of productos) expect(producto.imagen, producto.nombre).toBeNull();
+    expect(sinFotos.local.imagen).toBeNull();
+  });
+
+  it("un producto lleva su género y su familia con la etiqueta, y de una a seis presentaciones", () => {
+    const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
+    expect(ProductoSchema.safeParse(producto).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, genero: { clave: "otro", etiqueta: "Otro" } }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, familia: "floral" }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, presentaciones: [] }).success).toBe(false);
+    const presentacion = producto.presentaciones[0]!;
+    expect(ProductoSchema.safeParse({ ...producto, presentaciones: Array(7).fill(presentacion) }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, imagen: null }).success).toBe(true);
+  });
+
+  it("unas promociones sin productos cumplen el contrato: la sección no se dibuja, no se cae", () => {
+    expect(SeccionSchema.safeParse({ ...structuredClone(seccionesDeMuestraDePerfumes.promociones), productos: [] }).success).toBe(true);
+  });
+
+  it("los textos del catálogo y de los destacados traen el de cerrar la ficha; los de las promociones, el de consultar", () => {
+    expect(Object.keys(seccionesDeMuestraDePerfumes.catalogo.textos).sort()).toEqual(
+      ["cerrar", "consultar", "corazon", "fondo", "salida", "sinResultados", "todos", "verMas"],
+    );
+    expect(Object.keys(seccionesDeMuestraDePerfumes.destacados.textos).sort()).toEqual(["cerrar", "consultar", "corazon", "fondo", "salida"]);
+    expect(Object.keys(seccionesDeMuestraDePerfumes.promociones.textos)).toEqual(["consultar"]);
+  });
+
+  it("los productos de demostración son los 18 de la sección 11 del diseño, con sus precios", () => {
+    const resumen = PRODUCTOS_DE_DEMOSTRACION.map((producto) => [
+      producto.nombre,
+      producto.casa,
+      producto.genero.clave,
+      producto.familia.clave,
+      producto.presentaciones.map(({ etiqueta, precio }) => [etiqueta, precio.monto, precio.promocional, precio.promocionHasta]),
+    ]);
+    expect(resumen).toEqual([
+      ["Rimal Ámbar", "Dar Al Rimal", "unisex", "oriental", [["100 ml", 82400, null, null], ["Decant 10 ml", 10900, null, null]]],
+      ["Layali Noir", "Dar Al Rimal", "masculino", "amaderada", [["100 ml", 89900, 76400, "2027-01-31"], ["Decant 10 ml", 11700, null, null]]],
+      ["Ward Saffron", "Dar Al Rimal", "femenino", "oriental", [["100 ml", 79300, null, null]]],
+      ["Oud Qamar", "Dar Al Rimal", "unisex", "amaderada", [["100 ml", 96400, null, null], ["Decant 5 ml", 6200, null, null]]],
+      ["Sahra Blanc", "Dar Al Rimal", "femenino", "floral", [["100 ml", 74900, null, null]]],
+      ["Bakhoor Rouge", "Dar Al Rimal", "unisex", "gourmand", [["100 ml", 91800, null, null], ["Decant 10 ml", 12300, null, null]]],
+      ["Velarde 17", "Velarde", "unisex", "citrica", [["50 ml", 58700, null, null], ["100 ml", 87300, null, null]]],
+      ["Siesta", "Velarde", "femenino", "floral", [["50 ml", 61200, null, null], ["100 ml", 92600, null, null]]],
+      ["Tabaco y Miel", "Velarde", "masculino", "gourmand", [["100 ml", 94100, null, null]]],
+      ["Brisa de Junio", "Velarde", "masculino", "acuatica", [["100 ml", 83500, 71900, null]]],
+      ["Flor de Mburucuyá", "Velarde", "femenino", "frutal", [["50 ml", 57400, null, null]]],
+      ["Lapacho", "Atelier Pirané", "femenino", "floral", [["50 ml", 112500, null, null]]],
+      ["Palo Santo", "Atelier Pirané", "unisex", "amaderada", [["50 ml", 118900, null, null]]],
+      ["Estero", "Atelier Pirané", "unisex", "aromatica", [["50 ml", 109700, null, null]]],
+      ["Algarrobo", "Atelier Pirané", "unisex", "chipre", [["50 ml", 115200, null, null]]],
+      ["Nordeste Fresh", "Nordeste", "masculino", "citrica", [["100 ml", 24600, null, null]]],
+      ["Nordeste Rosé", "Nordeste", "femenino", "frutal", [["100 ml", 26300, 21900, "2027-02-15"]]],
+      ["Nordeste Sport", "Nordeste", "masculino", "aromatica", [["100 ml", 23900, null, null]]],
+    ]);
+  });
+
+  it("cada producto de demostración tiene un slug de subdominio, único, y notas y descripción", () => {
+    const slugs = PRODUCTOS_DE_DEMOSTRACION.map((producto) => producto.slug);
+    for (const slug of slugs) expect(esSlugDeSubdominio(slug), slug).toBe(true);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(PRODUCTOS_DE_DEMOSTRACION.find((producto) => producto.nombre === "Nordeste Rosé")?.slug).toBe("nordeste-rose");
+    for (const producto of PRODUCTOS_DE_DEMOSTRACION) {
+      expect(producto.descripcion, producto.nombre).toBeTruthy();
+      expect([producto.notas.salida, producto.notas.corazon, producto.notas.fondo].every(Boolean), producto.nombre).toBe(true);
+    }
+  });
+
+  it("las promociones de muestra son las de los productos con una promoción, y los destacados, hasta cuatro", () => {
+    const enPromocion = PRODUCTOS_DE_DEMOSTRACION.filter((producto) => producto.presentaciones.some(({ precio }) => precio.promocional !== null)).map(
+      (producto) => producto.nombre,
+    );
+    expect(seccionesDeMuestraDePerfumes.promociones.productos.map((producto) => producto.nombre)).toEqual(enPromocion);
+    expect(seccionesMaximasDePerfumes.destacados.productos).toHaveLength(4);
+    expect(seccionesMaximasDePerfumes.promociones.productos).toHaveLength(8);
+    for (const producto of seccionesMaximasDePerfumes.promociones.productos) {
+      expect(producto.presentaciones.some(({ precio }) => precio.promocional !== null), producto.nombre).toBe(true);
+    }
+  });
+
+  it("los fixtures de perfumes no tienen em-dash", () => {
+    const textos = textosDe([COLECCIONES, PRODUCTOS_DE_DEMOSTRACION]);
     expect(textos.length).toBeGreaterThan(100);
     for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
   });

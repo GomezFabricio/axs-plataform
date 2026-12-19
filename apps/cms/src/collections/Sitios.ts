@@ -16,6 +16,7 @@ import { restaurarVersionDelSitio } from "../secciones/restaurarVersion";
 import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
 import {
   archivosDeLaClientaDelSitio,
+  productosDeLaClientaDelSitio,
   rechazarDatosMalFormados,
   reglasDeCadaGuardado,
   reglasDePublicacion,
@@ -320,7 +321,8 @@ export const Sitios: CollectionConfig = {
     // las reglas de cada guardado, así lo que juzgan es el sitio ya lleno.
     //
     // `reglasDePublicacion` va justo después de las que protegen el dato: es una función pura y el hook de
-    // archivos lee la base. Solo corre cuando la operación publica.
+    // archivos lee la base. Solo corre cuando la operación publica. La de los productos (los destacados son del cliente del
+    // sitio) va con la de archivos: las dos leen la base y valen en cada guardado.
     beforeChange: [
       exigirPermisoDePublicar,
       rechazarDespublicarSinPedirlo,
@@ -330,6 +332,7 @@ export const Sitios: CollectionConfig = {
       reglasDeCadaGuardado,
       reglasDePublicacion,
       archivosDeLaClientaDelSitio,
+      productosDeLaClientaDelSitio,
     ],
   },
   fields: CAMPOS,

@@ -75,6 +75,8 @@ export function conTopes(campos: Field[], datos: unknown, ruta: string): ConTope
     const valor = registro[campo.name];
     if (campo.type === "text" || campo.type === "textarea") return [{ clase: "texto", ruta: aca, valor, maximo: campo.maxLength }];
     if (campo.type === "group" && !esGrupoDeAccion(campo)) return conTopes(campo.fields, valor, aca);
+    // Una relación con varios (los destacados) es una lista de lo elegido, con su `maxRows`.
+    if (campo.type === "relationship" && campo.hasMany === true) return [{ clase: "lista", ruta: aca, filas: valor, maximo: campo.maxRows }];
     if (campo.type === "array") {
       const filas = Array.isArray(valor) ? valor : [];
       return [

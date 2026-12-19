@@ -5,5 +5,17 @@ export {
   seccionesMaximas,
   seccionesMinimas,
   seccionesSinFotos,
+  TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL,
+  type SeccionesDe,
   type SeccionesDelMolde,
 } from "./marcaPersonal";
+export {
+  PRODUCTOS_DE_DEMOSTRACION,
+  seccionesDeMuestraDePerfumes,
+  seccionesMaximasDePerfumes,
+  seccionesMinimasDePerfumes,
+  seccionesSinFotosDePerfumes,
+  TIPOS_CON_FIXTURE_DE_PERFUMES,
+  type ProductoDeDemostracion,
+  type SeccionesDePerfumes,
+} from "./perfumes";

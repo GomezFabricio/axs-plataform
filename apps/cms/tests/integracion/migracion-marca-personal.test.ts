@@ -27,6 +27,9 @@ const BLOQUES = migracionDelTramo(TRAMO, "_marca_personal_bloques");
 const POSTERIORES_DE_LOS_TIPOS = [
   migracionDelTramo(migracionesEntre("_perfumes_valores", "_perfumes_valores"), "_perfumes_valores"),
   migracionDelTramo(migracionesEntre("_precio_promocional", "_precio_promocional"), "_precio_promocional"),
+  // Las secciones de productos (tarea 4 del molde de perfumerías): la de valores suma destinos a `enum_accion_destino`, que el
+  // `down()` de la de valores de este molde rearma, y la de bloques crea columnas de ese tipo.
+  ...migracionesEntre("_perfumes_secciones_valores", "_perfumes_secciones_bloques"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */
@@ -39,8 +42,11 @@ const TIPOS_CON_VALORES_NUEVOS = [
   "enum__sitios_v_version_paleta",
 ];
 
-/** Las tablas que crea la migración de bloques: sus filas se van con ellas al revertir. */
-const TABLAS_DE_LOS_BLOQUES = /blocks_(portada|galeria|enlaces|cifras|propuestas|contenidos)/;
+/**
+ * Las tablas que crea la migración de bloques (sus filas se van con ellas al revertir) y las de los bloques que vinieron después
+ * con columnas de los mismos tipos (las secciones de productos del molde de perfumerías), que tampoco son «de antes».
+ */
+const TABLAS_DE_LOS_BLOQUES = /blocks_(portada|galeria|enlaces|cifras|propuestas|contenidos|catalogo|destacados|promociones|local)/;
 
 let payload: Payload;
 

@@ -20,7 +20,30 @@ import type { ContenidoDeSitio, Medio, SeccionDe } from "../tipos";
  * la cuenta de otra persona. Los textos siguen las reglas anti-IA: voseo, nombres y números de Formosa, sin raya larga.
  */
 
-export type SeccionesDelMolde = { readonly [T in TipoDeCatalogo]: SeccionDe<T> };
+/** Una sección de cada uno de los tipos `T`, con su forma del contrato. Los fixtures de cada molde recorren los suyos. */
+export type SeccionesDe<T extends TipoDeCatalogo> = { readonly [K in T]: SeccionDe<K> };
+
+/**
+ * Los tipos de catálogo con fixture de marca personal: los trece de antes de las secciones de productos, que tienen los suyos
+ * en `perfumes.ts` (D43 del molde de perfumerías).
+ */
+export const TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL = [
+  "faq",
+  "testimonios",
+  "sobreMi",
+  "contacto",
+  "marcas",
+  "comoTrabajo",
+  "proposito",
+  "portada",
+  "galeria",
+  "enlaces",
+  "cifras",
+  "propuestas",
+  "contenidos",
+] as const satisfies readonly TipoDeCatalogo[];
+
+export type SeccionesDelMolde = SeccionesDe<(typeof TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL)[number]>;
 
 /** Una de las seis fotos del muestrario. */
 function foto(numero: number, textoAlternativo: string): Medio {
@@ -38,7 +61,7 @@ const WHATSAPP = { tipo: "whatsapp", mensaje: null } as const;
  * Un texto de exactamente `largo` caracteres: `base` repetida y cortada. Si el corte cae en un espacio, el último
  * carácter pasa a ser un punto: un texto que termina en espacio parece un error del fixture.
  */
-function aLargo(base: string, largo: number): string {
+export function aLargo(base: string, largo: number): string {
   let texto = base;
   while (texto.length < largo) texto = `${texto} ${base}`;
   texto = texto.slice(0, largo);
@@ -46,7 +69,7 @@ function aLargo(base: string, largo: number): string {
 }
 
 /** `cantidad` elementos armados con su posición (desde 1). */
-function varios<T>(cantidad: number, armar: (posicion: number) => T): T[] {
+export function varios<T>(cantidad: number, armar: (posicion: number) => T): T[] {
   return Array.from({ length: cantidad }, (_, indice) => armar(indice + 1));
 }
 
