@@ -100,7 +100,11 @@ describe("ImagenOSilueta", () => {
     const silueta = renderToStaticMarkup(<ImagenOSilueta medio={null} forma="retrato" motivo="persona" />);
 
     expect(foto.slice(foto.indexOf("<img"))).toBe(`<img src="${FOTO.url}" alt="${FOTO.textoAlternativo}" style="width:100%;height:auto"/>`);
-    expect(silueta).toBe(renderToStaticMarkup(<Silueta forma="retrato" motivo="persona" />));
+    // La caja de la silueta de antes de la tarea 12, escrita tal cual (revisión, M3): un cambio del relleno o del radio por
+    // omisión también lo ve.
+    expect(silueta.slice(0, silueta.indexOf("><i"))).toBe(
+      '<div aria-hidden="true" style="box-sizing:border-box;width:100%;aspect-ratio:4 / 5;container-type:inline-size;display:flex;align-items:center;justify-content:center;border-radius:var(--radio-lg, 20px);border:1px solid var(--borde-tenue);background:color-mix(in srgb, var(--acento-suave) 55%, var(--superficie))"',
+    );
   });
 
   it("la silueta puede ir en la superficie sola, para alternar con la de siempre en una grilla de fotos", () => {

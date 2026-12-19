@@ -1,4 +1,4 @@
-import { MOLDES, TIPOS_DE_CATALOGO, VARIANTES, type Ajustes, type Seccion, type SeccionDe, type SeccionDeGaleria, type SeccionDePortada, type TipoDeSeccion } from "@axs/cms-client";
+import { ETIQUETAS_DE_TIPO, MOLDES, TIPOS_DE_CATALOGO, VARIANTES, type Ajustes, type Seccion, type SeccionDe, type SeccionDeGaleria, type SeccionDePortada, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeSabrina, seccionesDeMuestra, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
 import { Window } from "happy-dom";
 import { readdirSync, readFileSync } from "node:fs";
@@ -306,6 +306,17 @@ describe("la portada", () => {
       expect(foto.getAttribute("style")).toContain("object-fit:cover");
     });
 
+    it(`la portada arranca visible: en el HTML del servidor ni el texto ni la foto llevan opacity:0 (${variante})`, () => {
+      // Es lo primero que se ve y el candidato a LCP: sin JavaScript, o antes de hidratar, tiene que estar (revisión de la
+      // tarea 12, I1; D69). La foto puede asentarse con la escala, pero partiendo visible.
+      for (const seccion of [seccionesDeMuestra.portada, seccionesSinFotos.portada]) {
+        const html = dibujarSeccion(conVariante(seccion, variante));
+
+        expect(html).not.toMatch(/opacity:\s*0(?![.\d])/);
+        expect(html).toContain(escapar(seccion.titulo));
+      }
+    });
+
     it(`un archivo que ya no está deja la portada sin foto y sin hueco (${variante})`, () => {
       const html = dibujarSeccion(conVariante({ ...seccionesDeMuestra.portada, imagen: { url: "", textoAlternativo: "" } }, variante));
 
@@ -431,6 +442,19 @@ describe("la galería", () => {
     const documento = documentoDe(dibujarSeccion({ ...seccionesDeMuestra.galeria, variante: "tira" } as SeccionDeGaleria));
     const botones = [...documento.querySelectorAll("button")];
     expect(botones.map((boton) => boton.querySelector("i")?.getAttribute("class"))).toEqual(["ph ph-caret-left", "ph ph-caret-right"]);
+  });
+
+  it("la pista de la tira tiene nombre: el título de la sección o, sin título, el nombre de la sección en el panel", () => {
+    const conTitulo = documentoDe(dibujarSeccion({ ...seccionesDeMuestra.galeria, variante: "tira" } as SeccionDeGaleria));
+    const sinTitulo = documentoDe(dibujarSeccion({ ...seccionesMinimas.galeria, variante: "tira" } as SeccionDeGaleria));
+    expect(seccionesMinimas.galeria.titulo).toBeNull();
+
+    const pista = conTitulo.querySelector(".galeria-tira-pista")!;
+    expect(pista.getAttribute("role")).toBe("region");
+    expect(conTitulo.getElementById(pista.getAttribute("aria-labelledby")!)?.textContent).toBe(seccionesDeMuestra.galeria.titulo);
+    const sinNombre = sinTitulo.querySelector(".galeria-tira-pista")!;
+    expect(sinNombre.getAttribute("role")).toBe("region");
+    expect(sinNombre.getAttribute("aria-label")).toBe(ETIQUETAS_DE_TIPO.galeria);
   });
 
   for (const variante of VARIANTES.galeria) {

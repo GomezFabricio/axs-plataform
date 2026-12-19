@@ -7,19 +7,34 @@ import { Reveal } from "../../basicos/Reveal";
 import { BajadaYBotones, CopeteYTitulo, ENTRADA_DE_LA_FOTO } from "./partes";
 
 /*
- * La foto de borde a borde, 16:9 en escritorio y 4:5 en el celular, y debajo el texto en dos columnas: el título a la
- * izquierda; la bajada y los botones a la derecha. El texto nunca va encima de la foto, así ninguna paleta tiene un problema
- * de contraste con ella. La foto no pasa del 66 % del alto de la pantalla, para que el título entre en la primera. En el
- * celular, una columna. Va en un `<style>` que React sube al `<head>`: los estilos en línea no admiten media queries.
+ * La foto de borde a borde y debajo el texto en dos columnas: el título a la izquierda; la bajada y los botones a la derecha.
+ * El texto nunca va encima de la foto, así ninguna paleta tiene un problema de contraste con ella. La portada entera entra en
+ * la primera pantalla (D69): ocupa el alto de la pantalla menos la cabecera (hasta 80 px) y un respiro de 24 px, el texto
+ * toma lo que necesita y la foto el resto, recortada, nunca más alta que 16:9 (4:5 en el celular) ni más baja que 200 px. En
+ * el celular, una columna. Va en un `<style>` que React sube al `<head>`: los estilos en línea no admiten media queries.
  */
-const ESTILO = `.portada-completa-foto {
+const ESTILO = `.portada-completa {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100svh - 80px - 24px);
+}
+.portada-completa[data-sin-foto] {
+  min-height: 0;
+}
+.portada-completa-figura {
+  flex: 1 1 0;
+  min-height: 220px;
+  max-height: 56.25vw;
+}
+.portada-completa-foto {
   width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: 66svh;
+  height: 100%;
   overflow: hidden;
+  contain: size;
 }
 .portada-completa-textos {
   box-sizing: border-box;
+  width: 100%;
   max-width: 1240px;
   margin: 0 auto;
   padding: clamp(32px, 4.5vw, 64px) clamp(20px, 5vw, 64px) 0;
@@ -35,13 +50,14 @@ const ESTILO = `.portada-completa-foto {
   .portada-completa-bajada {
     margin-top: 20px;
   }
-  .portada-completa-foto {
-    aspect-ratio: 4 / 5;
-    max-height: 72svh;
+  .portada-completa-figura {
+    min-height: 200px;
+    max-height: 125vw;
   }
   .portada-completa-textos {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+    padding-top: 28px;
   }
 }`;
 
@@ -62,19 +78,21 @@ export function FotoCompleta({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
       <style href="axs-portada-completa" precedence="default">
         {ESTILO}
       </style>
-      {hayFigura ? (
-        <Reveal {...ENTRADA_DE_LA_FOTO}>
-          <div data-foto="" className="portada-completa-foto">
-            <ImagenOSilueta medio={seccion.imagen} forma="panoramica" motivo="foto" recorte prioridad />
+      <div className="portada-completa" {...(hayFigura ? {} : { "data-sin-foto": "" })}>
+        {hayFigura ? (
+          <Reveal className="portada-completa-figura" {...ENTRADA_DE_LA_FOTO}>
+            <div data-foto="" className="portada-completa-foto">
+              <ImagenOSilueta medio={seccion.imagen} forma="panoramica" motivo="foto" recorte prioridad />
+            </div>
+          </Reveal>
+        ) : null}
+        <div className="portada-completa-textos">
+          <div>
+            <CopeteYTitulo seccion={seccion} />
           </div>
-        </Reveal>
-      ) : null}
-      <div className="portada-completa-textos">
-        <div>
-          <CopeteYTitulo seccion={seccion} />
-        </div>
-        <div>
-          <BajadaYBotones seccion={seccion} ajustes={ajustes} claseDeLaBajada="portada-completa-bajada" />
+          <div>
+            <BajadaYBotones seccion={seccion} ajustes={ajustes} claseDeLaBajada="portada-completa-bajada" />
+          </div>
         </div>
       </div>
     </section>

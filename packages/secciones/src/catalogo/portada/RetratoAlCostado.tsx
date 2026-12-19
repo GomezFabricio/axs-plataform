@@ -8,9 +8,11 @@ import { BajadaYBotones, CopeteYTitulo, ENTRADA_DE_LA_FOTO } from "./partes";
 
 /*
  * Texto a la izquierda y la foto 4:5 a la derecha, del alto útil de la primera pantalla: la foto nunca empuja el texto
- * debajo del pliegue (su ancho sale del alto de la pantalla). En el celular, la foto arriba, recortada a 4:5 sin pasar del
- * 56 % del alto, y el texto debajo. Va en CSS porque los estilos en línea no admiten media queries, y en un `<style>` que
- * React sube al `<head>` una sola vez por página: el paquete no importa CSS.
+ * debajo del pliegue (su ancho sale del alto de la pantalla). En el celular, la foto arriba y el texto debajo, los dos en la
+ * primera pantalla: la portada ocupa el alto de la pantalla menos la cabecera (hasta 80 px) y su aire de arriba, el texto
+ * toma lo que necesita y la foto el resto, recortada, nunca más alta que 4:5 ni más baja que 200 px (D69). Va en CSS porque
+ * los estilos en línea no admiten media queries, y en un `<style>` que React sube al `<head>` una sola vez por página: el
+ * paquete no importa CSS.
  */
 const ESTILO = `.portada-retrato {
   box-sizing: border-box;
@@ -33,19 +35,31 @@ const ESTILO = `.portada-retrato {
   width: min(100%, calc((100svh - 190px) * 0.8));
   min-width: 260px;
 }
+.portada-retrato-foto {
+  aspect-ratio: 4 / 5;
+}
 @media (max-width: 860px) {
   .portada-retrato {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: 28px;
+    min-height: calc(100svh - 80px - clamp(16px, 3vw, 40px) - 24px);
+  }
+  .portada-retrato[data-sin-foto] {
+    min-height: 0;
   }
   .portada-retrato-figura {
     order: -1;
-    justify-self: stretch;
+    flex: 1 1 0;
     width: 100%;
     min-width: 0;
+    min-height: 200px;
+    max-height: calc((100vw - 2 * clamp(20px, 5vw, 64px)) * 1.25);
   }
   .portada-retrato-foto {
-    max-height: 56svh;
+    aspect-ratio: auto;
+    height: 100%;
+    contain: size;
   }
 }`;
 
@@ -76,7 +90,6 @@ export function RetratoAlCostado({ seccion, ajustes }: PropiedadesDeSeccion<Secc
               data-foto=""
               className="portada-retrato-foto"
               style={{
-                aspectRatio: "4 / 5",
                 overflow: "hidden",
                 borderRadius: "var(--radio-lg, 20px)",
                 // La sombra tintada es de la foto; la silueta queda quieta, con su borde y sin sombra (D66).

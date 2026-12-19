@@ -987,3 +987,29 @@ tarea 12:** la portada pasa `prioridad`, y la galería decide si usa `carga="laz
   ser asíncrona y sube su foto): todos los que lo usan corren el índice de las secciones en uno.
 
 **Por qué:** es lo que pidieron el diseño (8.1 y 8.2) y D67, con lo que mostraron las capturas. [Propuesta, salvo lo marcado]
+
+## D69: La ronda de arreglos 1 de la tarea 12: la portada arranca visible y entra entera en la primera pantalla (2026-12-19)
+
+**Qué:**
+- **La portada arranca visible.** El texto (copete, título, bajada y botones) va sin `Reveal`. La foto parte visible y solo se
+  asienta con la escala, de 1,02 a 1. `Reveal` suma la prop opcional `opacidadInicial`, con 0 por omisión: Sabrina no la pasa y su
+  entrada es la misma (la comparación da «Pasa»). Un test exige que el HTML del servidor de las dos portadas no lleve
+  `opacity:0`. **Se aparta del diseño 8.1** («la foto entra con opacidad […]; el texto, escalonado»). Razón: con la opacidad en
+  0, sin JavaScript no se veían ni el texto ni la foto, y la foto (el candidato a LCP) no se pintaba hasta que hidrataba la
+  página. Es la regla de impeccable: una entrada mejora algo que ya se ve. [Decidido por Axs el 2026-12-19, a confirmar por
+  Fabricio]
+- **La portada entera, botones incluidos, entra en la primera pantalla** (diseño 8.1 y anti-IA §4), en las dos variantes, a
+  1440 x 900 y a 390 x 844, con el contenido de muestra, el mínimo, el máximo y sin fotos.
+  - Cómo: la portada ocupa el alto de la pantalla menos la cabecera (hasta 80 px) y un respiro de 24 px. El texto toma lo que
+    necesita y la foto el resto, recortada, nunca más alta que 16:9 (`fotoCompleta`) o que 4:5 (en el celular) ni más baja que
+    200 px. En escritorio, la foto de `retratoAlCostado` ya salía del alto de la pantalla y no cambió.
+  - Medido en Chromium: el borde de abajo del último botón queda en 874 de 900 y en 810 de 844 en el peor caso. Con una
+    bandera arriba de la cabecera, la portada se corre lo que mide la bandera.
+- **El título no pasa de dos líneas:** el escalón de más de 40 caracteres baja a `clamp(25px,3vw,44px)`, y el de hasta 40, a un
+  mínimo de 32 px. Medido: 60 caracteres en dos líneas a 43 px en escritorio y a 25 px a 390, en las dos variantes.
+- **La tira no se mueve al hidratar:** los botones siempre ocupan su lugar; si todo entra, se esconden con `visibility: hidden`.
+  El margen del encabezado ya no depende de eso.
+- **La pista de la tira siempre es una región con nombre:** el título de la sección o, sin título, el nombre de la sección en el
+  panel (`ETIQUETAS_DE_TIPO.galeria`, «Galería»), que es un texto del catálogo y no del componente.
+
+**Por qué:** la revisión de la tarea 12 (I1, I2, M2, M5 y M6). [Propuesta, salvo lo marcado]

@@ -1,26 +1,23 @@
 import type { Ajustes, SeccionDePortada } from "@axs/cms-client";
 import type { CSSProperties } from "react";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
-import { Reveal } from "../../basicos/Reveal";
 
 /*
  * Las piezas de texto de las dos portadas (diseño, sección 8.1): el hero disciplinado de las reglas anti-IA, a lo sumo
- * cuatro elementos (copete, título, bajada y el grupo de los botones). Cada variante las acomoda a su manera; el texto
- * entra escalonado, 70 ms entre una pieza y la siguiente, subiendo 14 px.
+ * cuatro elementos (copete, título, bajada y el grupo de los botones). Cada variante las acomoda a su manera. El texto no
+ * tiene entrada: es lo primero que se ve, y tiene que estar en el HTML del servidor visible, sin esperar a que la página
+ * hidrate (D69, se aparta del escalonado del diseño 8.1).
  */
 
-/** La entrada del texto: más corta y más cerca que la de siempre (diseño, sección 8). */
-const ENTRADA = { desplazamiento: 14, duracion: 0.7 } as const;
-const ESCALON = 0.07;
-
 /**
- * El tamaño del título según su largo: un saludo corto («Hola, soy Rocío.») puede ir grande; uno de 60 caracteres, en ese
- * tamaño, pasaría de tres líneas. El tope de 88 px queda debajo del techo de 96 px para un título de portada.
+ * El tamaño del título según su largo, para que nunca pase de dos líneas (diseño 8.1): un saludo corto («Hola, soy Rocío.»)
+ * puede ir grande; uno de 60 caracteres, el tope del campo, entra en dos líneas recién cerca de 44 px en escritorio y de
+ * 26 px a 390. El tope de 88 px queda debajo del techo de 96 px para un título de portada.
  */
 function tamanoDelTitulo(titulo: string): string {
   if (titulo.length <= 24) return "clamp(44px,6.2vw,88px)";
-  if (titulo.length <= 40) return "clamp(40px,4.9vw,68px)";
-  return "clamp(34px,3.9vw,54px)";
+  if (titulo.length <= 40) return "clamp(32px,4.7vw,68px)";
+  return "clamp(25px,3vw,44px)";
 }
 
 const COPETE: CSSProperties = {
@@ -32,8 +29,11 @@ const COPETE: CSSProperties = {
   color: "var(--acento-texto)",
 };
 
+/** Sin margen de arriba: la separación con el título la pone la clase de cada variante (`claseDeLaBajada`). */
 const BAJADA: CSSProperties = {
-  margin: 0,
+  marginBottom: 0,
+  marginLeft: 0,
+  marginRight: 0,
   maxWidth: "34em",
   fontSize: "clamp(17px,1.45vw,20px)",
   lineHeight: 1.6,
@@ -45,27 +45,21 @@ const BAJADA: CSSProperties = {
 export function CopeteYTitulo({ seccion }: { seccion: SeccionDePortada }) {
   return (
     <>
-      {seccion.copete === null ? null : (
-        <Reveal {...ENTRADA}>
-          <p style={COPETE}>{seccion.copete}</p>
-        </Reveal>
-      )}
-      <Reveal {...ENTRADA} delay={ESCALON}>
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: "var(--fuente-titulos)",
-            fontWeight: 400,
-            fontSize: tamanoDelTitulo(seccion.titulo),
-            lineHeight: 1.04,
-            letterSpacing: "-.02em",
-            color: "var(--texto)",
-            textWrap: "balance",
-          }}
-        >
-          {seccion.titulo}
-        </h1>
-      </Reveal>
+      {seccion.copete === null ? null : <p style={COPETE}>{seccion.copete}</p>}
+      <h1
+        style={{
+          margin: 0,
+          fontFamily: "var(--fuente-titulos)",
+          fontWeight: 400,
+          fontSize: tamanoDelTitulo(seccion.titulo),
+          lineHeight: 1.04,
+          letterSpacing: "-.02em",
+          color: "var(--texto)",
+          textWrap: "balance",
+        }}
+      >
+        {seccion.titulo}
+      </h1>
     </>
   );
 }
@@ -77,18 +71,18 @@ export function CopeteYTitulo({ seccion }: { seccion: SeccionDePortada }) {
 export function BajadaYBotones({ seccion, ajustes, claseDeLaBajada }: { seccion: SeccionDePortada; ajustes: Ajustes; claseDeLaBajada: string }) {
   return (
     <>
-      <Reveal {...ENTRADA} delay={ESCALON * 2} className={claseDeLaBajada}>
-        <p style={BAJADA}>{seccion.bajada}</p>
-      </Reveal>
-      <Reveal {...ENTRADA} delay={ESCALON * 3}>
-        <div data-botones="" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: "clamp(28px,3vw,40px)" }}>
-          <BotonDeAccion boton={seccion.botonPrincipal} ajustes={ajustes} variante="principal" />
-          {seccion.botonSecundario === null ? null : <BotonDeAccion boton={seccion.botonSecundario} ajustes={ajustes} variante="secundario" />}
-        </div>
-      </Reveal>
+      <p className={claseDeLaBajada} style={BAJADA}>
+        {seccion.bajada}
+      </p>
+      <div data-botones="" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: "clamp(28px,3vw,40px)" }}>
+        <BotonDeAccion boton={seccion.botonPrincipal} ajustes={ajustes} variante="principal" />
+        {seccion.botonSecundario === null ? null : <BotonDeAccion boton={seccion.botonSecundario} ajustes={ajustes} variante="secundario" />}
+      </div>
     </>
   );
 }
 
-/** La entrada de la foto de una portada: aparece y se asienta, de 1,02 a 1, sin subir. Sin parallax. */
-export const ENTRADA_DE_LA_FOTO = { desplazamiento: 0, escala: 1.02, duracion: 1 } as const;
+/**
+ * La entrada de la foto de una portada: parte visible y se asienta, de 1,02 a 1, sin subir ni aparecer (D69). Sin parallax.
+ */
+export const ENTRADA_DE_LA_FOTO = { desplazamiento: 0, escala: 1.02, duracion: 1, opacidadInicial: 1 } as const;

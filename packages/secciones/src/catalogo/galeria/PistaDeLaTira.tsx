@@ -8,10 +8,12 @@ import { useSeMueve } from "../../movimiento/seMueve";
  * La pista de la tira (diseño, sección 8.2): una fila de fotos con desplazamiento nativo y `scroll-snap`, donde se ve el borde
  * de la siguiente. Los dos botones llaman a `scrollBy`; nada escucha el evento de scroll: dónde está la pista lo dicen dos
  * `IntersectionObserver`, uno en la primera foto y otro en la última. Si las dos se ven enteras, todo entra en el ancho y los
- * botones no hacen falta. En el celular no hay botones: se arrastra con el dedo.
+ * botones no hacen falta: se esconden sin dejar de ocupar su lugar, así la página no se mueve al hidratar (el servidor no sabe
+ * si todo entra y los dibuja). En el celular no hay botones: se arrastra con el dedo.
  *
  * Los botones son un atajo para el mouse: van con `aria-hidden` y fuera del orden del teclado, así no hace falta escribirles
- * un nombre. Con el teclado se recorre la pista misma (es enfocable), y un lector de pantalla lee todas las fotos en orden.
+ * un nombre. Con el teclado se recorre la pista misma (es enfocable, una región con nombre: el título de la sección o, sin
+ * título, `nombre`), y un lector de pantalla lee todas las fotos en orden.
  */
 const ESTILO = `.galeria-tira-pista {
   display: flex;
@@ -72,7 +74,17 @@ const ESTILO = `.galeria-tira-pista {
 /** Hasta dónde se ve una foto de la punta para contar que la pista llegó a ese lado. */
 const ENTERA = 0.95;
 
-export function PistaDeLaTira({ encabezado, idDelTitulo, children }: { encabezado: ReactNode; idDelTitulo: string | undefined; children: ReactNode }) {
+export function PistaDeLaTira({
+  encabezado,
+  idDelTitulo,
+  nombre,
+  children,
+}: {
+  encabezado: ReactNode;
+  idDelTitulo: string | undefined;
+  nombre: string;
+  children: ReactNode;
+}) {
   const pista = useRef<HTMLDivElement>(null);
   const seMueve = useSeMueve();
   // Antes de medir (en el servidor y al hidratar), la pista está al principio y hay más a la derecha.
@@ -123,22 +135,26 @@ export function PistaDeLaTira({ encabezado, idDelTitulo, children }: { encabezad
           alignItems: "flex-end",
           justifyContent: encabezado === null ? "flex-end" : "space-between",
           gap: 24,
-          marginBottom: encabezado === null && todoEntra ? 0 : "clamp(24px,3.4vw,44px)",
+          marginBottom: "clamp(24px,3.4vw,44px)",
         }}
       >
         {encabezado}
-        {todoEntra ? null : (
-          <div className="galeria-tira-botones" aria-hidden="true" style={{ display: "flex", gap: 10, flexShrink: 0 }}>
-            <button type="button" tabIndex={-1} className="galeria-tira-boton" disabled={puntas.alPrincipio} onClick={() => mover(-1)}>
-              <Icono nombre="caret-left" peso="regular" size={20} color="currentColor" />
-            </button>
-            <button type="button" tabIndex={-1} className="galeria-tira-boton" disabled={puntas.alFinal} onClick={() => mover(1)}>
-              <Icono nombre="caret-right" peso="regular" size={20} color="currentColor" />
-            </button>
-          </div>
-        )}
+        <div className="galeria-tira-botones" aria-hidden="true" style={{ display: "flex", gap: 10, flexShrink: 0, visibility: todoEntra ? "hidden" : "visible" }}>
+          <button type="button" tabIndex={-1} className="galeria-tira-boton" disabled={puntas.alPrincipio} onClick={() => mover(-1)}>
+            <Icono nombre="caret-left" peso="regular" size={20} color="currentColor" />
+          </button>
+          <button type="button" tabIndex={-1} className="galeria-tira-boton" disabled={puntas.alFinal} onClick={() => mover(1)}>
+            <Icono nombre="caret-right" peso="regular" size={20} color="currentColor" />
+          </button>
+        </div>
       </div>
-      <div ref={pista} className="galeria-tira-pista" tabIndex={0} {...(idDelTitulo === undefined ? {} : { role: "region", "aria-labelledby": idDelTitulo })}>
+      <div
+        ref={pista}
+        className="galeria-tira-pista"
+        tabIndex={0}
+        role="region"
+        {...(idDelTitulo === undefined ? { "aria-label": nombre } : { "aria-labelledby": idDelTitulo })}
+      >
         {children}
       </div>
     </>

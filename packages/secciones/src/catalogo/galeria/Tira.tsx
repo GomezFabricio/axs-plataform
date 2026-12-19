@@ -1,4 +1,4 @@
-import { anclaDe } from "@axs/cms-client/claves";
+import { ETIQUETAS_DE_TIPO, anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeGaleria } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
@@ -20,6 +20,8 @@ export function Tira({ seccion }: PropiedadesDeSeccion<SeccionDeGaleria>) {
       <Reveal desplazamiento={14} duracion={0.7} style={{ maxWidth: 1240, margin: "0 auto" }}>
         <PistaDeLaTira
           idDelTitulo={titulo}
+          // Sin título, la pista se llama como la sección en el panel («Galería»): un texto del catálogo, no del componente.
+          nombre={ETIQUETAS_DE_TIPO[seccion.tipo]}
           encabezado={
             seccion.titulo === null ? null : (
               <h2 id={titulo} style={TITULO}>
