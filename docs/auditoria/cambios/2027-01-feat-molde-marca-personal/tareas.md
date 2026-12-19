@@ -1290,7 +1290,7 @@ capturas para que Fabricio las apruebe.
   y en `contenidoDeRocio`, lleva a `sobreMi` (una sección visible en los dos), para que la regla de las
   acciones hacia secciones deje publicar. La tarea 14 lo pasa a `propuestas` (diseño 8.1, D51).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `la portada tiene a lo sumo cuatro elementos de texto` (copete, título, bajada y el grupo de los
     botones, que cuenta como uno aunque traiga dos; ningún otro texto en el HTML).
   - `el botón secundario de la portada de ejemplo lleva a una sección visible`.
@@ -1305,11 +1305,11 @@ capturas para que Fabricio las apruebe.
     publica sin portada` (regla de obligatorias).
   - En Sabrina: `el registro no trae ningún componente de una exclusiva de otro molde` (en rojo: hoy falla
     por `portada` con el test viejo).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (diseño, 8.1 y 8.2).
-- [ ] **Step 4: Verde, suite completa, capturas y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** una celda vacía con 4 fotos, la leyenda encima de la foto.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar** (diseño, 8.1 y 8.2).
+- [x] **Step 4: Verde, suite completa, capturas y comparación de Sabrina.**
+- [x] **Step 5: Validar rompiendo:** una celda vacía con 4 fotos, la leyenda encima de la foto.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): portada y galería del catálogo`
 
 ---

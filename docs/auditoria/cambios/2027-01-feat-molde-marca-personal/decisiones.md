@@ -942,3 +942,48 @@ no lo ve porque `capturar.mjs` espera las fotos. **Qué:** `ImagenOSilueta` ya n
 `src`, `alt` y su ancho, igual que antes. `prioridad` pide `loading="eager"` y `fetchPriority="high"`; `carga` (`"lazy"` o `"eager"`) la elige la sección que lo
 necesite. La prop `tamanos` se quitó: `sizes` sin `srcset` no hace nada. Un test compara el `<img>` de «Sobre mí» de Sabrina con el de antes. **Para la
 tarea 12:** la portada pasa `prioridad`, y la galería decide si usa `carga="lazy"`. Corrige lo que D66 dice de `loading` y `decoding`. [Propuesta]
+
+## D68: Lo que la tarea 12 resolvió al dibujar la portada y la galería (2026-12-19)
+
+**Qué:**
+- **El molde lista la portada (obligatoria y primera) y la galería**, con sus dos variantes cada una. La plantilla abre con la
+  portada visible y suma la galería oculta: hasta la tarea 14 nacen cuatro visibles (portada, sobre mí, testimonios y
+  contacto). El botón secundario de la portada lleva a «Sobre mí» en la plantilla y en `contenidoDeRocio` (D51; la tarea 14 lo
+  pasa a las propuestas). En la plantilla, el copete, el título, la bajada y las leyendas de la galería son a reemplazar; los
+  textos de los botones («Escribime», «Conocé mi trabajo») quedan aceptables, como los de la cabecera. [Decidido por Axs el
+  2026-12-19, a confirmar por Fabricio] Razón: el copete y la bajada dicen qué hace el cliente y dónde, igual que un título.
+- **Rocío muestra las nueve secciones** (portada, sobre mí, galería y las seis de antes, sin juntar tres de una familia); la
+  carga le sube a su cliente los lugares adicionales a 4 sola, por la cuenta de D51. `seed/muestra.ts` no cambió: arma el
+  sitio de `contenidoDeRocio`.
+- **`ImagenOSilueta` suma `recorte` y `tono`** (D67 lo dejó para esta tarea). Con `recorte`, la caja es de la sección (su
+  proporción o su lugar en la grilla, y su radio): la foto la llena con `object-fit: cover` y la silueta también, con
+  `border-radius: inherit` y sin imponer su forma. `tono` elige el relleno de la silueta: el de siempre o la superficie sola,
+  que alternan las galerías (diseño 8.2). Sin pedir nada, la foto y la silueta salen como antes: el `<img>` de Sabrina no cambia
+  (su test sigue igual y la comparación da «Pasa»).
+- **La portada pide su foto ya (`prioridad`) y la galería la pide tarde (`carga="lazy"`).** La galería puede: su caja tiene el
+  tamaño antes de que llegue la foto, así que no mueve lo que viene abajo (lo que D67 temía de una foto perezosa sin `width` ni
+  `height`).
+- **`Reveal` suma `desplazamiento`, `escala` y `duracion`**, con los valores de antes por omisión (26 px, sin escala, 0,8 s): las
+  secciones nuevas suben 14 px en 0,7 s (diseño 8, de 12 a 16 px) y la foto de la portada entra de 1,02 a 1 sin subir. Sabrina
+  no los pasa y su entrada es la misma.
+- **`retratoAlCostado`:** el texto en 7/12 y la foto 4:5 en 5/12, con un ancho que sale del alto de la pantalla
+  (`(100svh - 190px) * 0,8`): la portada entera entra en la primera pantalla. En el celular, la foto arriba, 4:5 y nunca más
+  alta que el 56 % de la pantalla. **`fotoCompleta`:** la foto de borde a borde, 16:9 sin pasar del 66 % del alto (el título
+  entra en la primera pantalla a 1440 x 900), y el texto debajo en 1,5 a 1 (el título a la izquierda). Sin foto por un archivo
+  perdido, las dos quedan de texto, sin hueco. El título cambia de tamaño con su largo (hasta 24 caracteres, hasta 88 px; hasta
+  40, 68 px; más, 54 px): a 88 px, uno de 60 caracteres pasaría de tres líneas. [Propuesta]
+- **El mosaico se arma en `galeria/arreglo.ts`**: tres columnas en escritorio y grupos de cinco (una grande de 2 x 2, dos chicas
+  apiladas, una chica y una ancha), cada grupo espejado del anterior; lo que sobra tiene su arreglo para 1, 2, 3 o 4. El lugar
+  va en línea (`grid-column` y `grid-row`); en el celular, dos columnas en orden, con la primera a lo ancho y la última también
+  si queda sola, pisando el lugar con `!important`. **No usa variables CSS propias** (`var(--columna)`): el test de los tokens
+  del sitio y el de las paletas toman cualquier `var(--x)` como un token. La caja de cada foto lleva `contain: size`: sin eso, el
+  alto natural de la imagen agrandaba la fila (se vio en la primera captura). Con alguna leyenda, cada celda guarda dos líneas
+  debajo de la foto, tenga leyenda o no, así los bordes de una fila quedan alineados.
+- **La tira:** la pista y sus dos botones son el único componente de cliente (`PistaDeLaTira`); dónde está la pista lo dicen dos
+  `IntersectionObserver` (la primera y la última foto), nunca el evento de scroll. Si las dos se ven enteras, no hay botones.
+  Los botones van con `aria-hidden` y fuera del orden del teclado (así no se les escribe un nombre): con el teclado se recorre la
+  pista, que es enfocable y lleva el título como nombre. En el celular no hay botones: se arrastra.
+- **Los tests del CMS** suman la portada al contenido mínimo de marca personal (`contenidoMinimoDeMarcaPersonal(clienta)` pasa a
+  ser asíncrona y sube su foto): todos los que lo usan corren el índice de las secciones en uno.
+
+**Por qué:** es lo que pidieron el diseño (8.1 y 8.2) y D67, con lo que mostraron las capturas. [Propuesta, salvo lo marcado]
