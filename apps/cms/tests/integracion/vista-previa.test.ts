@@ -632,6 +632,61 @@ describe("admin.preview de sitios", () => {
     expect(await direccionPara(conDominio.titular, conDominio.sitio)).toBe(abrirDe(conDominio.clienta));
   });
 
+  describe("un sitio genérico", () => {
+    const GENERICOS = "URL_BASE_DE_VISTA_PREVIA_GENERICOS";
+    let n = 0;
+
+    /** Sin ninguna variable: lo que hay en la máquina de quien corre los tests no cuenta. */
+    function sinVariables(): void {
+      vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "");
+      vi.stubEnv(GENERICOS, "");
+      vi.stubEnv("DOMINIO_DE_SITIOS", "");
+    }
+
+    async function genericoConBorrador(dominio?: string): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
+      n += 1;
+      const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
+      const sitio = await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+      return { clienta, sitio, titular: await crearDuena(clienta) };
+    }
+
+    it("tiene botón con la base de los genéricos, sin dominio propio", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      const { clienta, sitio, titular } = await genericoConBorrador();
+
+      expect(await direccionPara(titular, sitio)).toBe(abrirDe(clienta));
+    });
+
+    it("tiene botón con DOMINIO_DE_SITIOS, sin dominio propio", async () => {
+      sinVariables();
+      vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+      const { clienta, sitio, titular } = await genericoConBorrador();
+
+      expect(await direccionPara(titular, sitio)).toBe(abrirDe(clienta));
+    });
+
+    it("sin las variables de entorno ni dominio no hay botón, y la de los sitios a medida no cuenta", async () => {
+      sinVariables();
+      vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "https://vista.prueba.test");
+      const { sitio, titular } = await genericoConBorrador();
+
+      expect(await direccionPara(titular, sitio)).toBeNull();
+    });
+
+    it("el molde sale del sitio guardado: un documento que dice otro no cambia lo que se decide", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      const generico = await genericoConBorrador();
+      const aMedida = await clienteConBorrador();
+
+      // El genérico que se hace pasar por Sabrina: sigue teniendo botón (la variable de los genéricos vale).
+      expect(await direccionPara(generico.titular, { ...generico.sitio, molde: "sabrina" })).toBe(abrirDe(generico.clienta));
+      // Sabrina que se hace pasar por genérico: no se le abre un subdominio que no tiene.
+      expect(await direccionPara(aMedida.titular, { ...aMedida.sitio, molde: "marcaPersonal" })).toBeNull();
+    });
+  });
+
   it("un sitio que todavía no se guardó no tiene vista previa", async () => {
     vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "https://vista.prueba.test");
     const { titular } = await clienteConBorrador();

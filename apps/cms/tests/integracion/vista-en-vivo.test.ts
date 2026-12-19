@@ -7,6 +7,7 @@ import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CAMPOS_QUE_LLEGAN_EN_VIVO, TOPE_DEL_CUERPO_EN_VIVO } from "@/secciones/vistaPrevia/enVivo";
 import { VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS, firmarTokenDeVistaPrevia, leerTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
 import {
+  contenidoMinimoDeMarcaPersonal,
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
@@ -653,6 +654,75 @@ describe("admin.livePreview de sitios", () => {
 
     expect(await direccionPara(titular, { clienta: clienta.id })).toBeNull();
     expect(await direccionPara(titular, {})).toBeNull();
+  });
+
+  describe("un sitio genérico", () => {
+    const GENERICOS = "URL_BASE_DE_VISTA_PREVIA_GENERICOS";
+    let n = 0;
+
+    /** Sin ninguna variable: lo que hay en la máquina de quien corre los tests no cuenta. */
+    function sinVariables(): void {
+      vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "");
+      vi.stubEnv(GENERICOS, "");
+      vi.stubEnv("DOMINIO_DE_SITIOS", "");
+    }
+
+    async function genericoConSitio(): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
+      n += 1;
+      const clienta = await crearClienta({ slug: `ana-gauna-${n}` });
+      return { clienta, sitio: await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() }), titular: await crearDuena(clienta) };
+    }
+
+    it("abre en su subdominio con la base de los genéricos, y el token abre su contenido", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      const { clienta, sitio, titular } = await genericoConSitio();
+
+      const direccion = await direccionPara(titular, { id: sitio.id });
+
+      expect(direccion).toMatch(new RegExp(`^http://${clienta.slug}\\.localhost:3102/vista-previa/en-vivo\\?token=`));
+      const token = new URL(direccion!).searchParams.get("token")!;
+      expect(leerTokenDeVistaPrevia(token, payload.secret, new Date())).toMatchObject({ sitio: sitio.id, persona: titular.id });
+      const respuesta = await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { [CABECERA_DE_VISTA_PREVIA]: token } });
+      expect((await contenidoDe(respuesta)).ajustes.molde).toBe("marcaPersonal");
+    });
+
+    it("sin la base de los genéricos abre en https://<slug>.<DOMINIO_DE_SITIOS>", async () => {
+      sinVariables();
+      vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+      const { clienta, sitio, titular } = await genericoConSitio();
+
+      expect(await direccionPara(titular, { id: sitio.id })).toMatch(new RegExp(`^https://${clienta.slug}\\.sitios\\.axs\\.test/vista-previa/en-vivo\\?token=`));
+    });
+
+    it("sin las variables de entorno ni dominio no hay vista, y la de los sitios a medida no cuenta", async () => {
+      sinVariables();
+      vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+      const { sitio, titular } = await genericoConSitio();
+
+      expect(await direccionPara(titular, { id: sitio.id })).toBeNull();
+    });
+
+    it("la vista al costado usa el molde guardado aunque el navegador mande otro", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      const generico = await genericoConSitio();
+      const aMedida = await clienteConSitio();
+
+      // El navegador manda `molde: "sabrina"` de un sitio genérico: vale el guardado y tiene su subdominio.
+      expect(await direccionPara(generico.titular, { id: generico.sitio.id, molde: "sabrina" })).toMatch(/^http:\/\/ana-gauna-\d+\.localhost:3102\/vista-previa\/en-vivo\?token=/);
+      // Y al revés: Sabrina (sin dominio) que manda `molde: "marcaPersonal"` no recibe un subdominio que no tiene.
+      expect(await direccionPara(aMedida.titular, { id: aMedida.sitio.id, molde: "marcaPersonal" })).toBeNull();
+    });
+
+    it("la variable de los genéricos no cambia la vista de un sitio a medida", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+      const { sitio, titular } = await clienteConSitio();
+
+      expect(await direccionPara(titular, { id: sitio.id })).toMatch(new RegExp(`^${BASE}/vista-previa/en-vivo\\?token=`));
+    });
   });
 
   it("es null si no hay a dónde mandarla", async () => {

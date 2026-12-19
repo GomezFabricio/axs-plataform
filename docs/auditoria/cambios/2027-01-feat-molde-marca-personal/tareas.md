@@ -910,7 +910,7 @@ sección 6).
 - Si `menu.ts` o el resumen no tienen el molde del sitio a mano, se dejan como están y se anota en
   `decisiones.md` (el enlace al sitio de un genérico sin dominio no aparece hasta el proyecto 8).
 
-- [ ] **Step 1: Tests, en rojo:** `un sitio genérico sin dominio usa su subdominio`, `con dominio
+- [x] **Step 1: Tests, en rojo:** `un sitio genérico sin dominio usa su subdominio`, `con dominio
   propio usa el dominio`, `Sabrina sin dominio sigue sin dirección`, `la base de vista previa de un
   genérico reemplaza {slug}`, `una base de genéricos sin {slug} se ignora`, `http:// de un
   subdominio de localhost vale y el de otro host no`, `la variable de genéricos no cambia la vista
@@ -919,18 +919,18 @@ sección 6).
   espacios, guion bajo o punto no se guarda` (`Ana`, `josé`, `ana gauna`, `ana_gauna`, `ana.gauna`),
   `un guion al principio o al final tampoco` (`-ana`, `ana-`), `uno de 64 caracteres tampoco` (y uno de 63
   sí), `ana-gauna y r2d2 sí`, cada rechazo con el mensaje de la tabla.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Las variables se pasan en la línea de comando de los tests; no se lee
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Las variables se pasan en la línea de comando de los tests; no se lee
   ningún `.env`. Si algún test existente crea un cliente con un slug que la regla rechaza, se cambia el
   slug del test, no la regla.
-- [ ] **Step 4: Los slugs que ya existen cumplen.** Sobre una base `axs_verif_slugs` hecha con
+- [x] **Step 4: Los slugs que ya existen cumplen.** Sobre una base `axs_verif_slugs` hecha con
   `pg_dump` de `axs_cms` (solo lectura sobre `axs_cms`, como la tarea 21 del proyecto 3) y otra
   `axs_verif_slugs_carga` con la carga inicial: `SELECT slug FROM clientas WHERE slug !~
   '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$';` da 0 filas en las dos. Si da alguna, se detiene y se informa
   (no se cambia ningún dato). Borrar las dos bases al terminar.
-- [ ] **Step 5: Validar rompiendo:** aceptar un guion al final; aceptar mayúsculas; tomar el molde de
+- [x] **Step 5: Validar rompiendo:** aceptar un guion al final; aceptar mayúsculas; tomar el molde de
   `doc`.
-- [ ] **Step 6: Verde, suite completa, `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: Verde, suite completa, `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): dirección y vista previa de los sitios genéricos por subdominio`
 
 ---

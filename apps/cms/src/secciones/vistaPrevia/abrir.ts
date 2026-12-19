@@ -51,7 +51,8 @@ export async function abrirVistaPrevia(payload: Payload, headers: Headers, slug:
   const persona = req.user;
   if (!sitio || !persona) return null;
 
-  const base = baseDeLaVistaPrevia(clienta.dominio ?? null);
+  // El molde es el del sitio leído de la base: de él depende si la dirección es un subdominio o el sitio a medida.
+  const base = baseDeLaVistaPrevia(clienta, sitio.molde);
   if (base === null) return null;
   const token = firmarTokenDeVistaPrevia({ sitio: sitio.id, persona: persona.id }, payload.secret, ahora);
   return `${base}/vista-previa?token=${token}`;

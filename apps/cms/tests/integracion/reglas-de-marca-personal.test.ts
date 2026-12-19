@@ -353,14 +353,13 @@ describe("los nombres reservados de un cliente", () => {
     }
   });
 
-  it("ningún nombre reservado sirve, tampoco con otras mayúsculas", async () => {
-    for (const reservado of SLUGS_RESERVADOS) {
-      for (const slug of [reservado, reservado.toUpperCase()]) {
-        const respuesta = await crearPorLaApi(slug);
+  it("ningún nombre reservado sirve", async () => {
+    // Con otras mayúsculas ya no llega al chequeo de reservados: se rechaza por su forma (`slug-del-cliente.test.ts`).
+    for (const slug of SLUGS_RESERVADOS) {
+      const respuesta = await crearPorLaApi(slug);
 
-        expect(respuesta.status, slug).toBe(400);
-        expect(await erroresDe(respuesta), slug).toEqual([expect.objectContaining({ path: "slug", message: MENSAJE })]);
-      }
+      expect(respuesta.status, slug).toBe(400);
+      expect(await erroresDe(respuesta), slug).toEqual([expect.objectContaining({ path: "slug", message: MENSAJE })]);
     }
   });
 

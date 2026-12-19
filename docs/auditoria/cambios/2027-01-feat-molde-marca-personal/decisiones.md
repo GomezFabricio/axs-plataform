@@ -747,3 +747,63 @@ Corrige D59 en tres puntos y suma uno que encontró un test nuevo.
 
 **Por qué:** son los arreglos de la revisión de la tarea 6 (`task-6-review.md`), con lo decidido por el coordinador.
 [Decidido por el coordinador; el paraje, por el implementador]
+
+## D61: Lo que la tarea 7 resolvió al dar dirección a cada sitio genérico (2026-12-19)
+
+- **Dos funciones, una regla.** `urlDelSitioDeLaClienta(clienta, molde)` (`secciones/contrato/armarContenido.ts`) da la dirección
+  del contrato y `baseDeLaVistaPrevia(clienta, molde)` (`vistaPrevia/direccion.ts`) da dónde se abre la vista previa. Los
+  ajustes del contrato, el botón «Vista previa», la vista al costado y `abrir-vista-previa` las usan: no hay otro camino que
+  decida una dirección. La variable `DOMINIO_DE_SITIOS` se lee en cada llamada (como `URL_BASE_DE_VISTA_PREVIA`), así los
+  tests la cambian sin recargar nada.
+- **El dominio propio gana, y uno que no sirve no deja al sitio sin dirección.** Un genérico con dominio propio usa
+  `urlDelSitioDe(dominio)`; si ese dominio no forma una `https://` válida (por ejemplo una `http://`), el genérico cae en su
+  subdominio, que sí es suyo, y un sitio a medida sigue con `null` (lo de hoy). **Por qué:** la dirección del contrato es la base
+  de los metadatos del sitio; un genérico siempre vive en su subdominio, un a medida no.
+- **`DOMINIO_DE_SITIOS` tiene que ser un nombre de host:** etiquetas de letras, números y guiones (sin guion en las puntas)
+  separadas por puntos, de hasta 253 caracteres, sin protocolo, puerto, camino, usuario ni espacios. Se escribe en minúsculas
+  y sin espacios en las puntas. Cualquier otra cosa se ignora y el genérico sin dominio propio queda sin dirección.
+- **El slug entra en una dirección solo si es una etiqueta de dominio** (la forma de D62), tanto en el subdominio como en el
+  `{slug}` de la base de los genéricos. **Por qué:** el slug guardado es dato de la base; un valor guardado de otra forma no
+  puede armar un host (`ana@otro`, `ana/../x`).
+- **`URL_BASE_DE_VISTA_PREVIA_GENERICOS`** (DP12) lleva `{slug}`; sin él se ignora, con un aviso que dice cuál variable y no
+  repite su valor. Se reemplaza antes de validar y para `http://` valen `localhost`, `127.0.0.1` y `<algo>.localhost`. La de los
+  sitios a medida no cambió (solo `localhost` y `127.0.0.1`). Cada variable es solo de su plan: ni la de genéricos toca a
+  Sabrina, ni `URL_BASE_DE_VISTA_PREVIA` ni el dominio de sitios tocan a un genérico.
+- **El molde sale de la base en los tres caminos.** `abrirVistaPrevia` usa el del sitio que ya leía; `direccionDeLaVistaEnVivo`
+  suma `molde` al `select` del sitio que ya leía con el acceso de la persona; `direccionDeLaVistaPrevia` (el botón) lee el
+  sitio guardado y además exige que sea del cliente del documento. Nunca `doc["molde"]` (D49): dos tests mandan un `molde`
+  ajeno en los dos sentidos.
+- **El menú y el resumen del cliente quedan como están.** `menu.ts` y `ResumenDeLaClienta.tsx` reciben el cliente con su
+  dominio pero no el molde del sitio, y traerlo sumaría una lectura a cada pantalla del panel. Un genérico sin dominio propio
+  no muestra el enlace «Ver sitio» hasta el proyecto 8, como dice el plan.
+- **Sabrina no cambia:** su dirección sale del mismo `urlDelSitioDe` de siempre, y el contenido de referencia, el endpoint y
+  la suite de su sitio dan lo mismo. La tarea no toca `packages/secciones`, `packages/cms-client` ni el sitio de Sabrina, así
+  que no corrió la comparación de capturas contra `e0a53ed`: el contrato que le llega es idéntico (`toEqual(contenidoDeSabrina)`).
+
+**Por qué:** son los detalles que el plan dejaba abiertos al escribir las dos funciones. [Propuesta, decidida por el implementador]
+
+## D62: La forma de etiqueta DNS del slug, ya activa (2026-12-19) [A confirmar por Fabricio]
+
+Implementa D52 y DP17. `clientas.slug` rechaza todo valor que no cumpla `^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`, con el
+mensaje `Usá solo minúsculas sin tildes, números y guiones, hasta 63 caracteres y sin guion al principio ni al final: es la
+dirección del sitio.`
+
+- **La forma se juzga primero y sobre el valor tal cual, sin recortar ni pasar a minúsculas.** El chequeo de reservados corre
+  después, sobre un valor que ya es ASCII en minúsculas. Con eso se cierra lo que dejó la revisión de la tarea 5: `esSlugReservado`
+  solo pasaba a minúsculas, y `" www"`, `"www "`, `"www."`, `"ｗｗｗ"` (ancho completo) y `"аpi"` (con una «а» cirílica) entraban.
+  Ahora los rechaza la forma, con el mensaje de arriba y no con el de «reservado». Un test pone cada uno, además de `"ａｐｉ"` y
+  `"www​"`. `esSlugReservado` (en `packages/cms-client`) no se tocó: sigue siendo válido para quien lo llame con un valor
+  ya validado.
+- **Un reservado en mayúsculas ya no dice «reservado», dice «forma»** (`WWW` no es un subdominio válido). El test viejo de
+  `reglas-de-marca-personal.test.ts` que esperaba el mensaje de reservado para `WWW` y `Panel` pasó a mirar solo las minúsculas, y
+  las mayúsculas se prueban en `slug-del-cliente.test.ts`.
+- **Los slugs que ya existen cumplen** (paso 4 de la tarea): sobre una copia de `axs_cms` hecha con `pg_dump` (`axs_verif_slugs`)
+  y sobre una base con la carga inicial (`axs_verif_slugs_carga`), la consulta de forma da 0 filas y ninguno es reservado. El
+  único cliente es `sabrina`. Las dos bases se borraron. **Riesgo que queda:** Payload valida todos los campos en cada
+  actualización, así que un cliente con un slug guardado que no cumpla (hoy ninguno) no podría ni cambiar su nombre hasta
+  arreglarle el slug.
+
+**Por qué:** hasta ahora el slug solo era un fragmento de ruta de la API; como subdominio, mayúsculas, un punto o un guion bajo
+darían una dirección que no resuelve o que otro cliente podría ocupar. **A confirmar por Fabricio:** que la forma sea esta (63
+caracteres, sin guion en las puntas, sin mayúsculas) y que un slug que ya no cumpla bloquee la edición del cliente en vez de
+dejarse pasar.

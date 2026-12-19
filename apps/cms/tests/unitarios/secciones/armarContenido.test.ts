@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContenidoDeSitioSchema, type ContenidoDeSitio } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import type { Clienta, Sitio } from "@/payload-types";
-import { armarContenidoDeSitio, direccionPublicaDelSitio, urlDelSitioDe } from "@/secciones/contrato/armarContenido";
+import { armarContenidoDeSitio, direccionPublicaDelSitio, urlDelSitioDe, urlDelSitioDeLaClienta } from "@/secciones/contrato/armarContenido";
 import { aAccion, aBotonOpcional, aMedioDto, aMedioOpcional, aVideoDto } from "@/secciones/contrato/comunes";
 import { documentoDeSabrinaPoblado } from "../../soporte/documentoDeSabrina";
 
@@ -314,6 +314,79 @@ describe("urlDelSitioDe", () => {
     expect(direccionPublicaDelSitio("sabrinabaez.com")).toBe("https://sabrinabaez.com");
     expect(direccionPublicaDelSitio("http://sabrinabaez.com")).toBe("http://sabrinabaez.com");
     expect(direccionPublicaDelSitio(null)).toBeNull();
+  });
+});
+
+describe("urlDelSitioDeLaClienta", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const SIN_DOMINIO = { dominio: null, slug: "ana-gauna" };
+
+  it("un sitio genérico sin dominio usa su subdominio", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    expect(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal")).toBe("https://ana-gauna.sitios.axs.test");
+    expect(urlDelSitioDeLaClienta({ dominio: "", slug: "r2d2" }, "marcaPersonal")).toBe("https://r2d2.sitios.axs.test");
+    expect(urlDelSitioDeLaClienta({ dominio: "   ", slug: "r2d2" }, "marcaPersonal")).toBe("https://r2d2.sitios.axs.test");
+  });
+
+  it("con dominio propio usa el dominio", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    expect(urlDelSitioDeLaClienta({ dominio: "anagauna.com.ar", slug: "ana-gauna" }, "marcaPersonal")).toBe("https://anagauna.com.ar");
+    expect(urlDelSitioDeLaClienta({ dominio: "https://anagauna.com.ar", slug: "ana-gauna" }, "marcaPersonal")).toBe("https://anagauna.com.ar");
+  });
+
+  it("un dominio propio que no sirve de dirección deja el subdominio, que sí es de ese cliente", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    expect(urlDelSitioDeLaClienta({ dominio: "http://sin-candado.com", slug: "ana-gauna" }, "marcaPersonal")).toBe("https://ana-gauna.sitios.axs.test");
+  });
+
+  it("Sabrina sin dominio sigue sin dirección", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    expect(urlDelSitioDeLaClienta({ dominio: null, slug: "sabrina" }, "sabrina")).toBeNull();
+    expect(urlDelSitioDeLaClienta({ dominio: "sabrinabaez.com.ar", slug: "sabrina" }, "sabrina")).toBe("https://sabrinabaez.com.ar");
+  });
+
+  it("sin la variable de entorno, sin dirección", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "");
+
+    expect(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal")).toBeNull();
+    expect(urlDelSitioDeLaClienta({ dominio: "anagauna.com.ar", slug: "ana-gauna" }, "marcaPersonal")).toBe("https://anagauna.com.ar");
+  });
+
+  it("la variable tiene que ser un nombre de host: con protocolo, camino, puerto o espacios se ignora", () => {
+    for (const mal of ["https://sitios.axs.test", "sitios.axs.test/", "sitios.axs.test/ana", "sitios.axs.test:3000", "sitios axs.test", "sitios..axs.test", ".axs.test", "-sitios.axs.test", "sitios-.axs.test", "sitios.axs.test.", "usuario@sitios.axs.test"]) {
+      vi.stubEnv("DOMINIO_DE_SITIOS", mal);
+
+      expect(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal"), mal).toBeNull();
+    }
+  });
+
+  it("el nombre de host se escribe en minúsculas y sin espacios en las puntas", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "  Sitios.AXS.test ");
+
+    expect(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal")).toBe("https://ana-gauna.sitios.axs.test");
+  });
+
+  it("un slug que no es una etiqueta de dominio no arma un subdominio", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    for (const slug of ["Ana", "ana gauna", "ana.gauna", "-ana", "ana-", "a".repeat(64), "", "ana/otro", "ana@otro"]) {
+      expect(urlDelSitioDeLaClienta({ dominio: null, slug }, "marcaPersonal"), slug).toBeNull();
+    }
+  });
+
+  it("la dirección que arma se puede abrir con new URL y no lleva nada de más", () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+
+    const url = new URL(urlDelSitioDeLaClienta(SIN_DOMINIO, "marcaPersonal")!);
+
+    expect([url.protocol, url.host, url.pathname, url.search, url.hash, url.username]).toEqual(["https:", "ana-gauna.sitios.axs.test", "/", "", "", ""]);
   });
 });
 

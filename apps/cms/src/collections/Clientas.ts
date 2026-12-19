@@ -3,6 +3,7 @@ import { number, text } from "payload/shared";
 import type { NumberFieldValidation, TextFieldValidation } from "payload/shared";
 import { esSlugReservado } from "@axs/cms-client";
 import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
+import { esSlugDeSubdominio, MENSAJE_DEL_SLUG_QUE_NO_SIRVE_DE_SUBDOMINIO } from "../secciones/contrato/subdominio";
 import {
   abrirElRegistro,
   comprobarQueSeAnoto,
@@ -37,14 +38,18 @@ const validarLugaresAdicionales: NumberFieldValidation = (valor) => {
 };
 
 /**
- * El slug de un cliente es el nombre de su sitio (`<slug>.<dominio>`): no puede ser uno de los que el sistema usa para
- * otra cosa (`www`, `panel`, ...). Lo demás (obligatorio, único) lo valida Payload. La forma de subdominio llega con
- * la tarea 7, la que lo vuelve dirección.
+ * El slug de un cliente es el nombre de su sitio (`<slug>.<dominio de sitios>`, DP17): tiene que ser una etiqueta de
+ * nombre de dominio y no puede ser uno de los que el sistema usa para otra cosa (`www`, `panel`, ...). La forma se juzga
+ * primero y sin recortar ni cambiar mayúsculas: lo que parece un reservado pero no es ASCII (`" www"`, `"ｗｗｗ"`, una `а`
+ * cirílica) se rechaza por su forma y nunca llega al chequeo de reservados, que así mira un valor ya validado. Lo demás
+ * (obligatorio, único) lo valida Payload.
  */
 const validarSlug: TextFieldValidation = (valor, opciones) => {
   const resultado = text(valor, opciones);
   if (resultado !== true) return resultado;
-  return typeof valor === "string" && esSlugReservado(valor) ? "Ese nombre está reservado. Elegí otro." : true;
+  if (typeof valor !== "string") return true;
+  if (!esSlugDeSubdominio(valor)) return MENSAJE_DEL_SLUG_QUE_NO_SIRVE_DE_SUBDOMINIO;
+  return esSlugReservado(valor) ? "Ese nombre está reservado. Elegí otro." : true;
 };
 
 /**

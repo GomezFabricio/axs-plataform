@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ContenidoDeSitioSchema } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import type { Sitio } from "@/payload-types";
@@ -8,6 +8,7 @@ import { cargarContenidoDeSabrina } from "@/seed/contenidoDeSabrina";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { imagenesDe, sinDatosDelArchivo, sinIdDeSecciones, videosDe } from "../soporte/contrato";
 import {
+  contenidoMinimoDeMarcaPersonal,
   contenidoMinimoDeSitio,
   crearAdministradorAxs,
   crearClienta,
@@ -383,6 +384,49 @@ describe("endpoint del contenido de un sitio", () => {
 
         expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio, dominio).toBeNull();
       }
+    });
+
+    describe("de un sitio genérico", () => {
+      let n = 0;
+
+      afterEach(() => {
+        vi.unstubAllEnvs();
+      });
+
+      async function genericoPublicado(dominio?: string) {
+        n += 1;
+        const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
+        await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+        return clienta;
+      }
+
+      it("sin dominio es su subdominio", async () => {
+        vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+        const clienta = await genericoPublicado();
+
+        expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio).toBe(`https://${clienta.slug}.sitios.axs.test`);
+      });
+
+      it("con dominio propio es el dominio", async () => {
+        vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+        const clienta = await genericoPublicado("anagauna.com.ar");
+
+        expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio).toBe("https://anagauna.com.ar");
+      });
+
+      it("sin la variable de entorno ni dominio es nula", async () => {
+        vi.stubEnv("DOMINIO_DE_SITIOS", "");
+        const clienta = await genericoPublicado();
+
+        expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio).toBeNull();
+      });
+
+      it("Sabrina sin dominio sigue sin dirección, aunque haya variable", async () => {
+        vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+        const { clienta } = await sitioPublicadoCon(() => undefined);
+
+        expect((await contenidoDe(clienta.slug)).ajustes.urlDelSitio).toBeNull();
+      });
     });
 
     it("un dominio con el protocolo, o con un camino, es una URL que new URL lee", async () => {
