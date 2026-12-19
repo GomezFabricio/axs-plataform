@@ -37,3 +37,11 @@ export const ETIQUETAS_DE_FAMILIA_OLFATIVA = {
   acuatica: "Acuática",
   chipre: "Chipre",
 } as const satisfies Record<FamiliaOlfativa, string>;
+
+/**
+ * Cómo se llaman el género y la familia de un producto: los rótulos de esos campos en el panel y el nombre que un lector de
+ * pantalla anuncia para cada grupo de filtros del catálogo (revisión de la tarea 8, D59). Son del catálogo, como
+ * `ETIQUETAS_DE_TIPO`: el componente no los escribe. Salen también por `@axs/cms-client/claves`, que usan los componentes de
+ * cliente.
+ */
+export const ETIQUETAS_DE_LOS_FILTROS = { genero: "Género", familia: "Familia olfativa" } as const satisfies Record<"genero" | "familia", string>;

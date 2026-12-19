@@ -1,3 +1,7 @@
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ContenidoDeSitioSchema, PLANTILLA_MARCA_PERSONAL, aplicarPlantilla } from "@axs/cms-client";
@@ -7,7 +11,7 @@ import { LUGARES_INICIALES } from "@/globals/Parametros";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { idDeRelacion } from "@/permisos/persona";
 import { cargarSitiosDeMuestra, seccionParaPayload } from "@/seed/muestra";
-import { obtenerPayloadDeTest, publicadoDe, ultimaVersionDe } from "../soporte/fabricas";
+import { imagenDePrueba, obtenerPayloadDeTest, publicadoDe, ultimaVersionDe } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
 /**
@@ -18,6 +22,9 @@ import { pedir } from "../soporte/http";
  */
 
 let payload: Payload;
+
+/** La `public/` de la aplicación genérica, de donde salen las fotos de prueba de las cargas. */
+const DIR_PUBLIC_GENERICOS_DE_PRUEBA = join(dirname(fileURLToPath(import.meta.url)), "../../../../sites/genericos/public");
 
 beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
@@ -220,7 +227,7 @@ describe("la carga del sitio de muestra de perfumes", () => {
 
   it("las promociones siguen vigentes aunque la carga corra después del día que trae el fixture", async () => {
     // El fixture trae el 31 de enero y el 15 de febrero de 2027; cargado en junio, cada día se corre desde el de la carga.
-    await cargarSitiosDeMuestra(payload, new Date("2027-06-01T15:00:00Z"));
+    await cargarSitiosDeMuestra(payload, { ahora: new Date("2027-06-01T15:00:00Z") });
 
     const dias = (await productosDeAcosta()).flatMap((producto) =>
       producto.presentaciones.flatMap((presentacion) => (presentacion.precio?.promocionHasta ? [presentacion.precio.promocionHasta.slice(0, 10)] : [])),
@@ -282,8 +289,32 @@ describe("la carga del sitio de muestra de perfumes", () => {
       const medio = await payload.findByID({ collection: "medios", id: fotos[i]!, depth: 0, overrideAccess: true });
       const deDemostracion = PRODUCTOS_DE_DEMOSTRACION.find((candidato) => candidato.nombre === producto.nombre)!;
       expect(medio.textoAlternativo).toBe(`Frasco de ${producto.nombre}, de ${producto.casa}`);
-      expect(medio.filename).toBe(`${deDemostracion.slug}.png`);
+      // La de prueba (`.png`) o la fija que Fabricio deje en la carpeta del muestrario (`.webp`, tarea 14): las dos sirven.
+      expect(medio.filename).toMatch(new RegExp(`^${deDemostracion.slug}\\.(png|webp)$`));
       expect(idDeRelacion(medio.clienta)).toBe(clienta.id);
+    }
+  });
+  it("con la foto fija de un producto en la carpeta del muestrario, la carga la toma en lugar de la de prueba", async () => {
+    // La carpeta `public/` de la carga, copiada a una temporal con una `<slug>.webp` de Lapacho (tarea 14, paso 0).
+    const carpeta = mkdtempSync(join(tmpdir(), "muestra-perfumes-"));
+    try {
+      cpSync(join(DIR_PUBLIC_GENERICOS_DE_PRUEBA, "muestrario"), join(carpeta, "muestrario"), { recursive: true, filter: (origen) => !origen.includes("/perfumes/") });
+      mkdirSync(join(carpeta, "muestrario", "perfumes"), { recursive: true });
+      writeFileSync(join(carpeta, "muestrario", "perfumes", "lapacho.webp"), imagenDePrueba({ tipo: "webp" }).contenido);
+
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+
+      const lapacho = (await productosDeAcosta()).find((producto) => producto.nombre === "Lapacho")!;
+      const medio = await payload.findByID({ collection: "medios", id: idDeRelacion(lapacho.imagen)!, depth: 0, overrideAccess: true });
+      expect(medio.filename).toBe("lapacho.webp");
+      expect(medio.mimeType).toBe("image/webp");
+      expect(medio.textoAlternativo).toBe("Frasco de Lapacho, de Atelier Pirané");
+      // Los demás siguen con la de prueba.
+      const estero = (await productosDeAcosta()).find((producto) => producto.nombre === "Estero")!;
+      expect((await payload.findByID({ collection: "medios", id: idDeRelacion(estero.imagen)!, depth: 0, overrideAccess: true })).filename).toBe("estero.png");
+    } finally {
+      await cargarSitiosDeMuestra(payload);
+      rmSync(carpeta, { recursive: true, force: true });
     }
   });
 });

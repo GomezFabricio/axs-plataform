@@ -214,13 +214,14 @@ function productoEnFormaDePayload(producto: ProductoDeDemostracion, imagen: numb
  * Crea o actualiza los 18 productos de demostración del cliente (idempotente por cliente, nombre y casa), en el orden del
  * fixture, y devuelve el id de cada uno por su nombre y su casa. La foto de cada uno es la fija de la carpeta del muestrario si
  * ya está (`fotoDeProducto`) o una de las seis de prueba, subida con el slug del producto como nombre y el texto alternativo
- * `Frasco de {nombre}, de {casa}` (D42).
+ * `Frasco de {nombre}, de {casa}` (D42). `carpeta` es la `public/` de donde salen las fotos (la de la aplicación genérica;
+ * otra solo en los tests).
  */
-async function asegurarProductos(payload: Payload, clienta: Clienta, ahora: Date): Promise<Map<string, number>> {
-  const destino = { payload, clientaId: clienta.id, carpeta: DIR_PUBLIC_GENERICOS };
+async function asegurarProductos(payload: Payload, clienta: Clienta, ahora: Date, carpeta: string): Promise<Map<string, number>> {
+  const destino = { payload, clientaId: clienta.id, carpeta };
   const ids = new Map<string, number>();
   for (const [posicion, producto] of PRODUCTOS_DE_DEMOSTRACION.entries()) {
-    const ruta = fotoDeProducto(producto.slug, `/muestrario/foto-${(posicion % 6) + 1}.png`);
+    const ruta = fotoDeProducto(producto.slug, `/muestrario/foto-${(posicion % 6) + 1}.png`, carpeta);
     const imagen = await asegurarFotoConNombre(destino, ruta, producto.slug, `Frasco de ${producto.nombre}, de ${producto.casa}`);
     const datos = productoEnFormaDePayload(producto, imagen, clienta.id, ahora);
     const { docs } = await payload.find({
@@ -273,14 +274,14 @@ function subirFotosDeLaSeccion(destino: DestinoDeLaCarga, prefijo: string): (arc
  * El sitio de Perfumería Acosta, publicado (D42): primero los productos y después el sitio, con `generacion` para que la regla
  * del texto de ejemplo lo mire, como el de Rocío. Sus secciones entran en los lugares del molde: sin lugares adicionales.
  */
-async function cargarElSitioDeAcosta(payload: Payload, ahora: Date): Promise<Sitio> {
+async function cargarElSitioDeAcosta(payload: Payload, ahora: Date, carpetaDeLosProductos: string): Promise<Sitio> {
   const { ajustes: deReferencia, secciones: deReferenciaSecciones } = contenidoDeAcosta;
   const clienta = await asegurarCliente(payload, {
     slug: contenidoDeAcosta.slug,
     nombre: deReferencia.nombre,
     lugaresAdicionales: Math.max(0, visiblesDe(contenidoDeAcosta) - LUGARES_INICIALES.perfumes),
   });
-  const productos = await asegurarProductos(payload, clienta, ahora);
+  const productos = await asegurarProductos(payload, clienta, ahora, carpetaDeLosProductos);
   const existente = await sitioDe(payload, clienta);
 
   const { urlDelSitio: _urlDelSitio, molde: _molde, ...ajustes } = deReferencia;
@@ -303,13 +304,23 @@ async function cargarElSitioDeAcosta(payload: Payload, ahora: Date): Promise<Sit
   return payload.create({ collection: "sitios", data: datos as never, ...OPCIONES_DEL_SISTEMA });
 }
 
+/** Lo que una carga puede cambiar: el día desde el que se corren las promociones y la carpeta de las fotos de los productos. */
+export interface OpcionesDeLaMuestra {
+  ahora?: Date;
+  /** La `public/` de donde salen las fotos de los productos (la de prueba y la fija). Por omisión, la de la aplicación genérica. */
+  carpetaDeLosProductos?: string;
+}
+
 /** Carga los sitios de muestra de los moldes genéricos y devuelve lo guardado de cada uno. */
-export async function cargarSitiosDeMuestra(payload: Payload, ahora: Date = new Date()): Promise<{ deMuestra: Sitio; enBlanco: Sitio; dePerfumes: Sitio }> {
+export async function cargarSitiosDeMuestra(
+  payload: Payload,
+  { ahora = new Date(), carpetaDeLosProductos = DIR_PUBLIC_GENERICOS }: OpcionesDeLaMuestra = {},
+): Promise<{ deMuestra: Sitio; enBlanco: Sitio; dePerfumes: Sitio }> {
   const deMuestra = await cargarElSitioDeRocio(payload);
   payload.logger.info(`Sitio de muestra de Rocío Villalba publicado (sitio ${deMuestra.id})`);
   const enBlanco = await cargarElSitioEnBlanco(payload);
   payload.logger.info(`Sitio en blanco de Lucía Benítez en borrador (sitio ${enBlanco.id})`);
-  const dePerfumes = await cargarElSitioDeAcosta(payload, ahora);
+  const dePerfumes = await cargarElSitioDeAcosta(payload, ahora, carpetaDeLosProductos);
   payload.logger.info(`Sitio de muestra de Perfumería Acosta publicado (sitio ${dePerfumes.id})`);
   return { deMuestra, enBlanco, dePerfumes };
 }

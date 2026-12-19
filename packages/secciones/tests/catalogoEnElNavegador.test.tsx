@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { ETIQUETAS_DE_LOS_FILTROS } from "@axs/cms-client/claves";
 import type { SeccionDeCatalogo } from "@axs/cms-client";
 import { contenidoDeAcosta, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import { act } from "react";
@@ -181,6 +182,67 @@ describe("el catálogo en el navegador", () => {
     expect(estilo).toContain("background:var(--acento-texto)");
     expect(estilo).toContain("color:var(--texto-sobre-acento)");
     expect(estilo).not.toMatch(/background:var\(--acento\)/);
+  });
+
+  it("en la lista, después de Ver más el foco va al primer producto que llegó aunque su casa esté más arriba", async () => {
+    // Doce de varias casas y, en el lugar 13, uno de la primera casa: agrupado por casa, queda en el primer grupo y no en el
+    // lugar 13 de la página.
+    const deRimal = MUESTRA.productos.filter((producto) => producto.casa === "Dar Al Rimal");
+    const otros = MUESTRA.productos.filter((producto) => producto.casa !== "Dar Al Rimal");
+    const productos = [...deRimal.slice(0, 5), ...otros.slice(0, 7), deRimal[5]!, ...otros.slice(7)];
+    const contenedor = await hidratar({ productos }, "lista");
+
+    await tocar(contenedor.querySelector("[data-ver-mas]")!);
+
+    expect(document.activeElement?.closest("[data-producto]")?.getAttribute("data-producto")).toBe(String(deRimal[5]!.id));
+    expect(contenedor.querySelectorAll("[data-producto]")[12]?.getAttribute("data-producto")).not.toBe(String(deRimal[5]!.id));
+  });
+
+  it("los dos grupos de filtros se llaman como los campos del producto en el catálogo: género y familia", async () => {
+    const contenedor = await hidratar({ productos: productosDeMuestra(18) });
+
+    const grupos = [...contenedor.querySelectorAll("[data-filtros] [role='group']")];
+    expect(grupos.map((grupo) => grupo.getAttribute("aria-label"))).toEqual([ETIQUETAS_DE_LOS_FILTROS.genero, ETIQUETAS_DE_LOS_FILTROS.familia]);
+  });
+
+  it("dos presentaciones con la misma etiqueta no repiten la clave", async () => {
+    const errores: unknown[] = [];
+    const original = console.error;
+    console.error = (...argumentos: unknown[]) => errores.push(argumentos);
+    try {
+      const producto = MUESTRA.productos[0]!;
+      const repetida = { ...producto, presentaciones: [producto.presentaciones[0]!, producto.presentaciones[0]!] };
+      const contenedor = await hidratar({ productos: [repetida, ...MUESTRA.productos.slice(1)] });
+      await tocar(contenedor.querySelector("[data-producto] button[aria-haspopup='dialog']")!);
+      const lista = await hidratar({ productos: [repetida, ...MUESTRA.productos.slice(1)] }, "lista");
+
+      expect(document.querySelectorAll("dialog a[data-boton-de-accion]").length).toBe(2);
+      expect(lista.querySelectorAll(`[data-producto="${producto.id}"] [data-presentacion]`).length).toBe(2);
+      expect(errores.filter((error) => String((error as unknown[])[0]).includes("same key"))).toEqual([]);
+    } finally {
+      console.error = original;
+    }
+  });
+
+  it("el título de la ficha tiene un id único aunque haya dos catálogos con el mismo producto", async () => {
+    const uno = await hidratar();
+    const otro = await hidratar();
+    await tocar(uno.querySelector("[data-producto] button[aria-haspopup='dialog']")!);
+    const primera = document.querySelector("dialog")!;
+    await act(async () => {
+      primera.dispatchEvent(new Event("cancel", { cancelable: true }));
+    });
+    await tocar(otro.querySelector("[data-producto] button[aria-haspopup='dialog']")!);
+    const idDeLaSegunda = document.querySelector("dialog")!.getAttribute("aria-labelledby")!;
+
+    await act(async () => {
+      document.querySelector("dialog")!.dispatchEvent(new Event("cancel", { cancelable: true }));
+    });
+    await tocar(uno.querySelector("[data-producto] button[aria-haspopup='dialog']")!);
+    const idDeLaPrimera = document.querySelector("dialog")!.getAttribute("aria-labelledby")!;
+
+    expect(idDeLaPrimera).not.toBe(idDeLaSegunda);
+    expect(document.getElementById(idDeLaPrimera)?.textContent).toBe(MUESTRA.productos[0]!.nombre);
   });
 
   it("en la lista también se filtra y se ve más", async () => {

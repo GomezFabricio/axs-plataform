@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { useSeMueve } from "../../movimiento/seMueve";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { Icono } from "../../basicos/Icono";
@@ -51,7 +51,7 @@ export function FichaDeProducto({
     [textos.corazon, producto.notas.corazon],
     [textos.fondo, producto.notas.fondo],
   ].filter((nota): nota is [string, string] => nota[1] !== null);
-  const titulo = `ficha-${producto.id}`;
+  const titulo = useId();
 
   return (
     <dialog
@@ -100,8 +100,9 @@ export function FichaDeProducto({
             </dl>
           )}
           <ul style={{ margin: "32px 0 0", padding: 0, listStyle: "none" }}>
-            {producto.presentaciones.map(({ etiqueta, precio }) => (
-              <li key={etiqueta} className="catalogo-ficha-presentacion">
+            {producto.presentaciones.map(({ etiqueta, precio }, posicion) => (
+              // El contrato no pide etiquetas distintas: la posición es la clave.
+              <li key={posicion} className="catalogo-ficha-presentacion">
                 <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                   <span style={{ fontSize: 14, color: "var(--texto-secundario)" }}>{etiqueta}</span>
                   <span style={{ fontSize: 18, fontVariantNumeric: "tabular-nums" }}>

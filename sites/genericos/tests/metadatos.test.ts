@@ -1,5 +1,5 @@
 import type { Ajustes } from "@axs/cms-client";
-import { contenidoDeRocio } from "@axs/cms-client/fixtures";
+import { contenidoDeAcosta, contenidoDeRocio } from "@axs/cms-client/fixtures";
 import { PALETA_LAPACHO } from "@axs/secciones/paletas";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,7 +9,7 @@ import { datosEstructuradosDe, metadatosDe, paletaDe, viewportDe } from "@/lib/m
 
 /**
  * Lo que un sitio genérico dice de sí mismo al navegador y a los buscadores: todo desde los ajustes que manda el CMS, como
- * el sitio de Sabrina. Los datos estructurados son de una persona (el molde de marca personal) y se escriben con
+ * el sitio de Sabrina. Los datos estructurados son de una persona o de una tienda, según el molde (D59 del molde de perfumerías), y se escriben con
  * `jsonParaUnScript` (D109 del proyecto 3, DP15).
  */
 
@@ -67,6 +67,24 @@ describe("datos estructurados", () => {
       description: AJUSTES.pie.descripcion,
       sameAs: ["https://example.com/rocio/instagram"],
     });
+  });
+});
+
+describe("el tipo de los datos estructurados sale del molde", () => {
+  it("una perfumería es una tienda (Store) y una marca personal, una persona (Person)", () => {
+    // Revisión de la tarea 8 del molde de perfumerías (D59): el sitio de muestra de perfumes decía `Person`.
+    const deAcosta = datosEstructuradosDe(contenidoDeAcosta.ajustes);
+    expect(deAcosta).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Store",
+      name: "Perfumería Acosta",
+      description: contenidoDeAcosta.ajustes.pie.descripcion,
+      sameAs: [],
+    });
+    expect(datosEstructuradosDe(AJUSTES)["@type"]).toBe("Person");
+    // Y la página lo escribe así.
+    const html = renderToStaticMarkup(createElement(PaginaGenerica, { sitio: { ...contenidoDeAcosta, secciones: [] } }));
+    expect(html).toContain('"@type":"Store"');
   });
 });
 

@@ -771,3 +771,40 @@ Precisa D56, después de la revisión de la tarea 4.
   de filtrar sin pedir nada; si con fotos reales pesa, la alternativa es pedir de a 12 al CMS (otra tarea).
 
 **Por qué:** son los detalles que la tarea 8 dejaba abiertos. [Propuesta, decidida por el implementador, salvo lo marcado]
+
+## D59: Lo que cambió la revisión de la tarea 8, y tres arreglos de la primera pantalla de los sitios genéricos (2026-12-19)
+
+Precisa D58, después de la revisión de la tarea 8.
+
+- **La carga toma la foto fija de un producto apenas está en la carpeta.** El test que pedía `<slug>.png` acepta `.png` o `.webp`,
+  y un test nuevo carga con una carpeta temporal que tiene `lapacho.webp`: Lapacho queda con `lapacho.webp` (`image/webp`) y los
+  demás siguen con la de prueba. `cargarSitiosDeMuestra(payload, { ahora, carpetaDeLosProductos })` recibe esa carpeta solo para
+  los tests; por omisión sigue siendo `sites/genericos/public`.
+- **Después de «Ver más», el foco va al primer producto que llegó, por su id.** Por posición caía en otro en la lista, que agrupa
+  por casa.
+- **Los grupos de filtros se llaman «Género» y «Familia olfativa»,** los nombres de esos campos en el panel. Salen de
+  `ETIQUETAS_DE_LOS_FILTROS` (`catalogo/productos.ts`, también por `@axs/cms-client/claves`), que usan a la vez el campo de la
+  colección de productos y el `aria-label` de cada grupo. Son textos del catálogo, como `ETIQUETAS_DE_TIPO` para la tira de la
+  galería, y no de la sección. Como textos de la sección (que el cliente edita), harían falta dos campos más, su migración y su
+  plantilla. [A confirmar por Fabricio si los quiere editables]
+- **Las presentaciones usan su posición como clave** (el contrato no pide etiquetas distintas) y **el título de la ficha, `useId`**.
+- **El peso con 300 productos** (corrige D58): los 189 KB son parte del documento y no algo aparte, porque la grilla y la lista son
+  componentes de cliente y Next los manda dentro del HTML. Con el tope de 2000 serían unos 1,2 MB sin comprimir. Se mide comprimido
+  en la tarea 15 y, si pesa, se piden de a 12 o se manda solo lo que dibuja la grilla.
+- **Las capturas de esta tarea están en `.superpowers/sdd/capturas/perfumes/tarea-8/`,** la carpeta que pidió el despacho, y no en
+  `capturas/perfumerias/`, la del plan.
+- **La cabecera genérica no corta el nombre.** Pasa a dos líneas como mucho, con el botón sin achicarse. Un nombre de más de 18
+  caracteres baja en el celular hasta 16 px, como el título de la portada cambia con su largo; uno corto queda como estaba. Medido en
+  Chromium a 390 px: «Perfumería Acosta» y el más largo que acepta el campo (30, «Perfumería Acosta de la Plaza.») entran enteros en
+  dos líneas, con la cabecera en 69,5 px. Rocío no cambia.
+- **Los datos estructurados dicen qué es el sitio según su molde:** `Person` en marca personal y `Store` en perfumes
+  (`TIPO_DE_DATOS_ESTRUCTURADOS`, en `sites/genericos/lib/metadatos.ts`). El diseño no nombra un tipo: `Store` es el de schema.org
+  para una tienda que atiende al público. [Propuesta]
+- **El botón flotante de WhatsApp aparece cuando la portada sale de la vista.** A 390 px tapaba el botón de la portada. Lo decide un
+  `IntersectionObserver` sobre la portada, sin escuchar el scroll. Escondido va con `inert` (no se alcanza con el teclado). Sin
+  JavaScript, sin portada o sin `IntersectionObserver`, se ve siempre. Entra con `opacity` y `transform`, y sin movimiento
+  (`useSeMueve`) aparece sin transición. Vale para todo sitio genérico: en Rocío, el único cambio en las capturas es ese botón, que
+  arriba de todo ya no está. Sabrina tiene el suyo y no cambió. `BotonDeAccion` suma `estilo`, opcional, para lo que pide su lugar
+  (la cabecera le pide que no se achique); sin él, dibuja lo mismo que antes. [Propuesta, decidida por el implementador]
+
+[Propuesta, decidida por el coordinador tras la revisión, salvo lo marcado]

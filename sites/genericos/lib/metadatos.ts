@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { Ajustes } from "@axs/cms-client";
+import { esMoldeGenerico, type ClaveMoldeGenerico } from "@axs/cms-client/moldes";
 import { jsonParaUnScript } from "@axs/secciones/json-para-un-script";
 import { PALETAS, PALETA_LAPACHO, type PaletaDelCatalogo } from "@axs/secciones/paletas";
 import { TEXTOS_DE_LA_APLICACION } from "./textosDeLaAplicacion";
@@ -46,11 +47,20 @@ export function viewportDe(ajustes: Pick<Ajustes, "paleta">): Viewport {
   return { themeColor: paletaDe(ajustes).fondo, width: "device-width", initialScale: 1 };
 }
 
-/** El JSON-LD de la página: una persona (el molde de marca personal), con su nombre, la descripción del pie y sus redes. */
-export function datosEstructuradosDe({ nombre, pie }: Ajustes) {
+/**
+ * Qué es, para schema.org, el dueño de un sitio de cada molde genérico: una persona en marca personal y una tienda en perfumes
+ * (D59 del molde de perfumerías). Un molde genérico nuevo sin su tipo no compila.
+ */
+export const TIPO_DE_DATOS_ESTRUCTURADOS: Readonly<Record<ClaveMoldeGenerico, "Person" | "Store">> = { marcaPersonal: "Person", perfumes: "Store" };
+
+/**
+ * El JSON-LD de la página: el tipo de su molde (una persona o una tienda), con su nombre, la descripción del pie y sus redes.
+ * Un molde que no es genérico no llega a esta aplicación (`sitioGenerico`); si llegara, es una persona, como antes.
+ */
+export function datosEstructuradosDe({ nombre, pie, molde }: Ajustes) {
   return {
     "@context": "https://schema.org",
-    "@type": "Person",
+    "@type": esMoldeGenerico(molde) ? TIPO_DE_DATOS_ESTRUCTURADOS[molde] : "Person",
     name: nombre,
     description: pie.descripcion,
     sameAs: pie.enlaces.map((enlace) => enlace.url),

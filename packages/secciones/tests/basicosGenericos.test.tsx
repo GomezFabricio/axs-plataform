@@ -39,6 +39,22 @@ describe("la cabecera genérica", () => {
     expect(html).toContain('href="https://wa.me/5493704000001"');
   });
 
+  it("el nombre más largo que acepta el campo (30) no se corta: pasa a dos líneas como mucho", () => {
+    // A 390 px, «Perfumería Acosta» se leía «Perfumería Acos…» (revisión de la tarea 8 del molde de perfumerías, D59).
+    const nombre = "Perfumería Acosta de la Plaza.";
+    expect(nombre).toHaveLength(30);
+    const html = renderToStaticMarkup(<CabeceraGenerica ajustes={{ ...AJUSTES, nombre }} />);
+
+    expect(html).toContain(`>${nombre}<`);
+    expect(html).not.toMatch(/text-overflow:ellipsis|white-space:nowrap/);
+    expect(html).toContain("-webkit-line-clamp:2");
+    // Un nombre largo baja hasta 16 px en el celular; uno corto, como el de Rocío, sigue con el tamaño de siempre.
+    expect(html).toContain("font-size:clamp(16px,2.2vw,26px)");
+    expect(renderToStaticMarkup(<CabeceraGenerica ajustes={AJUSTES} />)).toContain("font-size:clamp(20px,2.2vw,26px)");
+    // El botón no se achica: el nombre toma lo que queda.
+    expect(html).toMatch(/<a[^>]*data-boton-de-accion[^>]*style="[^"]*flex-shrink:0/);
+  });
+
   it("va en el flujo de la página, sin posición fija, y no pasa de 80 px de alto", () => {
     const html = renderToStaticMarkup(<CabeceraGenerica ajustes={AJUSTES} />);
 

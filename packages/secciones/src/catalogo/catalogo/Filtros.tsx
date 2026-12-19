@@ -1,3 +1,4 @@
+import { ETIQUETAS_DE_LOS_FILTROS } from "@axs/cms-client/claves";
 import type { ReactNode } from "react";
 import type { Filtro, OpcionDeFiltro } from "./partes";
 
@@ -6,7 +7,8 @@ import type { Filtro, OpcionDeFiltro } from "./partes";
  * en una sola línea con un filete arriba y otro abajo, que en el celular se recorre de costado. Son botones de texto: el elegido
  * se subraya en el acento del texto y lo dice `aria-pressed`. Un género y una familia se combinan; tocar el elegido lo suelta y
  * «Todos» suelta los dos. Filtran en el navegador, sin pedir nada. Los nombres vienen del contrato (las etiquetas de cada
- * clave) y «Todos», de los textos de la sección.
+ * clave) y «Todos», de los textos de la sección; cada grupo lleva el nombre de su campo en el catálogo (`ETIQUETAS_DE_LOS_FILTROS`),
+ * que es lo que anuncia un lector de pantalla.
  */
 export function Filtros({
   generos,
@@ -24,7 +26,7 @@ export function Filtros({
   const sinFiltro = filtro.genero === null && filtro.familia === null;
   return (
     <div data-filtros="" className="catalogo-filtros">
-      <div role="group">
+      <div role="group" aria-label={ETIQUETAS_DE_LOS_FILTROS.genero}>
         <Boton elegido={sinFiltro} alTocar={() => alElegir("genero", null)}>
           {todos}
         </Boton>
@@ -35,7 +37,7 @@ export function Filtros({
         ))}
       </div>
       {familias.length === 0 ? null : (
-        <div role="group">
+        <div role="group" aria-label={ETIQUETAS_DE_LOS_FILTROS.familia}>
           {familias.map((familia) => (
             <Boton key={familia.clave} elegido={filtro.familia === familia.clave} alTocar={() => alElegir("familia", familia.clave)}>
               {familia.etiqueta}

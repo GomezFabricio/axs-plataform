@@ -3,6 +3,7 @@ import type { CollectionBeforeChangeHook, CollectionConfig, FieldAccess, Payload
 import {
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
+  ETIQUETAS_DE_LOS_FILTROS,
   FAMILIAS_OLFATIVAS,
   GENEROS,
 } from "@axs/cms-client";
@@ -197,14 +198,14 @@ export const Productos: CollectionConfig = {
     {
       name: "genero",
       type: "select",
-      label: "Género",
+      label: ETIQUETAS_DE_LOS_FILTROS.genero,
       required: true,
       options: GENEROS.map((genero) => ({ value: genero, label: ETIQUETAS_DE_GENERO[genero] })),
     },
     {
       name: "familia",
       type: "select",
-      label: "Familia olfativa",
+      label: ETIQUETAS_DE_LOS_FILTROS.familia,
       required: true,
       options: FAMILIAS_OLFATIVAS.map((familia) => ({ value: familia, label: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] })),
     },

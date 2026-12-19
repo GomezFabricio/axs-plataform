@@ -61,18 +61,19 @@ export function filtrar(productos: readonly Producto[], filtro: Filtro): Product
 /**
  * El estado del catálogo en el navegador: el filtro, cuántos se ven y qué hacer al tocar «Ver más». Cambiar el filtro vuelve a
  * los primeros 12. Después de «Ver más», el foco pasa al primer producto que llegó (su primer control), así quien usa el teclado
- * sigue donde estaba. `lista` es el contenedor de los productos, cada uno un hijo con `data-producto`.
+ * sigue donde estaba. `lista` es el contenedor de los productos, cada uno con `data-producto` y su id.
  */
 export function useCatalogo(productos: readonly Producto[]) {
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);
   const [cuantos, setCuantos] = useState(TANDA);
-  const [enfocar, setEnfocar] = useState<number | null>(null);
+  const [enfocar, setEnfocar] = useState<Producto["id"] | null>(null);
   const lista = useRef<HTMLElement>(null);
   const filtrados = useMemo(() => filtrar(productos, filtro), [productos, filtro]);
 
   useEffect(() => {
     if (enfocar === null) return;
-    const producto = lista.current?.querySelectorAll("[data-producto]")[enfocar];
+    // Por id y no por posición: la lista agrupa por casa, y el primero que llegó puede quedar arriba de otros que ya estaban.
+    const producto = lista.current?.querySelector(`[data-producto="${enfocar}"]`);
     producto?.querySelector<HTMLElement>("button, a")?.focus();
     setEnfocar(null);
   }, [enfocar]);
@@ -89,7 +90,7 @@ export function useCatalogo(productos: readonly Producto[]) {
       setCuantos(TANDA);
     },
     verMas() {
-      setEnfocar(cuantos);
+      setEnfocar(filtrados[cuantos]?.id ?? null);
       setCuantos(cuantos + TANDA);
     },
   };

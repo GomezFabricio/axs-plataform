@@ -50,13 +50,24 @@ const VARIANTES: Record<"principal" | "secundario", CSSProperties> = {
  * Un botón con una acción del contrato (diseño, sección 8): lleva a donde dice `enlaceDeAccion` (WhatsApp y los enlaces
  * en otra pestaña, una sección de la página en la misma). El texto es el del CMS.
  */
-export function BotonDeAccion({ boton, ajustes, variante }: { boton: Boton; ajustes: Ajustes; variante: "principal" | "secundario" }) {
+export function BotonDeAccion({
+  boton,
+  ajustes,
+  variante,
+  estilo,
+}: {
+  boton: Boton;
+  ajustes: Ajustes;
+  variante: "principal" | "secundario";
+  /** Lo que pide el lugar donde va (por ejemplo, que no se achique en una fila): nunca su color ni su forma. */
+  estilo?: CSSProperties;
+}) {
   return (
     <a
       {...atributosDeAccion(boton.accion, ajustes)}
       data-boton-de-accion=""
       className="axs-boton-de-accion"
-      style={{ ...BASE, ...VARIANTES[variante] }}
+      style={{ ...BASE, ...VARIANTES[variante], ...estilo }}
     >
       <style href="axs-boton-de-accion" precedence="default">
         {ESTILO_DEL_FOCO}
