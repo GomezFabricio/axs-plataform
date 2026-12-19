@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { Ajustes } from "@axs/cms-client";
+import { jsonParaUnScript } from "@axs/secciones/json-para-un-script";
 import { PALETAS_DE_SABRINA, type Paleta } from "@axs/secciones/paletas";
 
 /**
@@ -55,21 +56,11 @@ export function datosEstructuradosDe({ nombre, pie, datosDeContacto }: Ajustes) 
   };
 }
 
-/** Lo que, dentro de un `<script>`, podría cerrarlo o cambiar cómo se lee, con su escape de JSON. */
-const ESCAPES_DENTRO_DE_UN_SCRIPT: Readonly<Record<string, string>> = {
-  "<": "\\u003c",
-  ">": "\\u003e",
-  "&": "\\u0026",
-  "\u2028": "\\u2028",
-  "\u2029": "\\u2029",
-};
-
 /**
  * Los datos estructurados listos para escribirlos dentro de `<script type="application/ld+json">`. Los textos vienen de los
- * ajustes que se editan en el panel: un `</script>` en la descripción del pie cerraría el script y lo que sigue correría
- * como código en el navegador de quien mira, también en la vista previa del borrador. Escapados, siguen siendo el mismo
- * JSON para los buscadores.
+ * ajustes que se editan en el panel: el escape (`jsonParaUnScript`, compartido con la aplicación genérica, D43) evita que un
+ * `</script>` en la descripción del pie cierre el script. Escapados, siguen siendo el mismo JSON para los buscadores.
  */
 export function datosEstructuradosParaElScript(ajustes: Ajustes): string {
-  return JSON.stringify(datosEstructuradosDe(ajustes)).replace(/[<>&\u2028\u2029]/g, (caracter) => ESCAPES_DENTRO_DE_UN_SCRIPT[caracter] ?? caracter);
+  return jsonParaUnScript(datosEstructuradosDe(ajustes));
 }
