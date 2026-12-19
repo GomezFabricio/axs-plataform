@@ -222,6 +222,16 @@ async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequ
 }
 
 /**
+ * Los avisos que solo se saben con el contenido ya armado: una sección de promociones visible que no trae ningún producto no
+ * muestra nada (ninguno tiene una promoción vigente hoy). No impide publicar (las promociones van y vienen), y por eso no es una
+ * regla de publicación: `avisosDeVistaPrevia` es pura y trabaja sobre el documento, sin los productos (D48).
+ */
+function avisosDeLoArmado(secciones: readonly Seccion[]): string[] {
+  const sinNada = secciones.some((seccion) => seccion.tipo === "promociones" && seccion.productos.length === 0);
+  return sinNada ? [`«${etiquetaDe("promociones")}» no muestra nada: ningún producto tiene una promoción vigente.`] : [];
+}
+
+/**
  * El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos
  * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo un archivo que no es del cliente). `productos` son
  * los que buscó quien llama, con el cliente del sitio.
@@ -255,6 +265,6 @@ async function armarVistaPrevia(
   }
 
   const { ajustes, avisos: deLosAjustes } = armarAjustes(payload, sitio, clienta, ahora);
-  const todos = [...new Set([...fuera, ...avisos, ...deLosAjustes, ...avisosAdicionales])];
+  const todos = [...new Set([...fuera, ...avisos, ...avisosDeLoArmado(secciones), ...deLosAjustes, ...avisosAdicionales])];
   return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) };
 }

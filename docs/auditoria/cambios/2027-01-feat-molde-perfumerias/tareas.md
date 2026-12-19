@@ -782,13 +782,13 @@ después de su `build`. Se abre `http://perfumeria-acosta.localhost:3102/` y se 
   `«Promociones» no muestra nada: ningún producto tiene una promoción vigente.` a los avisos. `avisosDeVistaPrevia` no cambia
   (sigue pura y sin los productos).
 
-- [ ] **Step 1: Tests, en rojo:** `el protagonista es el primero y los demás van en una fila`, `uno
+- [x] **Step 1: Tests, en rojo:** `el protagonista es el primero y los demás van en una fila`, `uno
   solo es el protagonista sin fila`, `promociones sin productos no dibuja nada`, `la vista previa
   avisa que promociones no muestra nada`, `ninguna promoción pone un porcentaje ni va encima de la
   foto`, `el sitio de muestra se publica con destacados y promociones`.
-- [ ] **Step 2: Verlos fallar. Step 3: Diseñar e implementar** (diseño, 6.2 y 6.3).
-- [ ] **Step 4: Verde, suite, capturas, el sitio de muestra mirado y comparación de Sabrina.**
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): destacados y promociones`
+- [x] **Step 2: Verlos fallar. Step 3: Diseñar e implementar** (diseño, 6.2 y 6.3).
+- [x] **Step 4: Verde, suite, capturas, el sitio de muestra mirado y comparación de Sabrina.**
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): destacados y promociones`
 
 ---
 

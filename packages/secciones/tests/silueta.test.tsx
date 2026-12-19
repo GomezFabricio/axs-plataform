@@ -187,15 +187,19 @@ describe("la silueta en las secciones de catálogo", () => {
     expect(fuera.length).toBeGreaterThan(10);
     expect(hallados).toEqual([]);
     // Las secciones con foto: «Sobre mí»; desde la tarea 12 del molde de marca personal, las dos portadas y las dos galerías; y
-    // desde la tarea 8 del molde de perfumerías, el catálogo en sus dos variantes y su ficha.
+    // desde la tarea 8 del molde de perfumerías, el catálogo en sus dos variantes, su ficha y la tarjeta de producto que comparten la
+    // grilla y la tira de destacados; y desde la tarea 9, los destacados con protagonista y las promociones en sus dos variantes.
     expect(dibujan.sort()).toEqual([
       "src/catalogo/catalogo/FichaDeProducto.tsx",
-      "src/catalogo/catalogo/Grilla.tsx",
       "src/catalogo/catalogo/Lista.tsx",
+      "src/catalogo/catalogo/TarjetaDeProducto.tsx",
+      "src/catalogo/destacados/Protagonista.tsx",
       "src/catalogo/galeria/Mosaico.tsx",
       "src/catalogo/galeria/Tira.tsx",
       "src/catalogo/portada/FotoCompleta.tsx",
       "src/catalogo/portada/RetratoAlCostado.tsx",
+      "src/catalogo/promociones/Precios.tsx",
+      "src/catalogo/promociones/Vitrina.tsx",
       "src/catalogo/sobreMi/FotoAlCostado.tsx",
     ]);
   });

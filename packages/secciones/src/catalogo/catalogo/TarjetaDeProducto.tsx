@@ -1,0 +1,74 @@
+"use client";
+
+import type { Ajustes, Producto } from "@axs/cms-client";
+import type { ReactNode } from "react";
+import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import type { TonoDeSilueta } from "../../basicos";
+import { Precio } from "../../basicos/Precio";
+import { useSeMueve } from "../../movimiento/seMueve";
+
+/**
+ * Un producto como lo muestran la grilla del catálogo y la tira de destacados (diseño del molde de perfumerías, secciones 6.1 y
+ * 6.2): su foto en una caja con proporción (1:1 en la grilla, 4:5 en la tira) sobre la superficie y, debajo, la casa, el nombre
+ * en la tipografía de títulos, la familia y el precio de su primera presentación con su etiqueta. Sin borde ni sombra de
+ * tarjeta: los agrupa el espacio (D13). Tocarlo abre su ficha (`alAbrir`), y el nombre del botón lo arman la casa y el nombre,
+ * así que no hay ningún texto del componente.
+ *
+ * Es el contenido de un `<li>` o de un `<figure>`: quien lo usa pone el elemento y su `data-producto`. `prefijo` hace únicos
+ * los ids del nombre cuando una página repite un producto (el catálogo y los destacados lo comparten).
+ */
+export function TarjetaDeProducto({
+  producto,
+  prefijo,
+  proporcion,
+  carga,
+  tono,
+  textosDePrecios,
+  alAbrir,
+}: {
+  producto: Producto;
+  prefijo: string;
+  /** La caja de la foto: `1 / 1` en la grilla, `4 / 5` en la tira. */
+  proporcion: "1 / 1" | "4 / 5";
+  /** `lazy` para la foto que no se ve al abrir la página; sin él, el navegador decide. */
+  carga?: "lazy";
+  tono: TonoDeSilueta;
+  textosDePrecios: Ajustes["textosDePrecios"];
+  alAbrir: (boton: HTMLButtonElement) => void;
+}): ReactNode {
+  const seMueve = useSeMueve();
+  const casa = `${prefijo}-${producto.id}-casa`;
+  const nombre = `${prefijo}-${producto.id}-nombre`;
+  const primera = producto.presentaciones[0]!;
+  return (
+    <>
+      <button
+        type="button"
+        className="catalogo-control catalogo-producto"
+        aria-haspopup="dialog"
+        aria-labelledby={`${casa} ${nombre}`}
+        {...(seMueve ? { "data-zoom": "" } : {})}
+        onClick={(evento) => alAbrir(evento.currentTarget)}
+      >
+        <span data-foto="" style={{ display: "block", aspectRatio: proporcion, overflow: "hidden", borderRadius: "var(--radio-sm, 12px)", background: "var(--superficie)" }}>
+          <ImagenOSilueta medio={producto.imagen} forma={proporcion === "1 / 1" ? "cuadrada" : "retrato"} motivo="producto" recorte carga={carga} tono={tono} />
+        </span>
+        <span id={casa} style={{ display: "block", marginTop: 16, fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>
+          {producto.casa}
+        </span>
+        <span
+          id={nombre}
+          data-nombre=""
+          style={{ display: "block", marginTop: 4, fontFamily: "var(--fuente-titulos)", fontSize: "clamp(20px,1.7vw,24px)", lineHeight: 1.15, color: "var(--texto)" }}
+        >
+          {producto.nombre}
+        </span>
+        <span style={{ display: "block", marginTop: 6, fontSize: 13, color: "var(--texto-tenue)" }}>{producto.familia.etiqueta}</span>
+      </button>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", marginTop: 12, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
+        <Precio precio={primera.precio} textos={textosDePrecios} />
+        <span style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{primera.etiqueta}</span>
+      </div>
+    </>
+  );
+}

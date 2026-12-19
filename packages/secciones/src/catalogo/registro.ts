@@ -1,6 +1,10 @@
 import type { Registro } from "../renderizador/registro";
 import { Grilla } from "./catalogo/Grilla";
 import { Lista } from "./catalogo/Lista";
+import { Protagonista } from "./destacados/Protagonista";
+import { Tira as TiraDeDestacados } from "./destacados/Tira";
+import { Precios } from "./promociones/Precios";
+import { Vitrina } from "./promociones/Vitrina";
 import { Formulario } from "./contacto/Formulario";
 import { Pasos } from "./comoTrabajo/Pasos";
 import { Abierta } from "./faq/Abierta";
@@ -30,4 +34,6 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   portada: { retratoAlCostado: RetratoAlCostado, fotoCompleta: FotoCompleta },
   galeria: { mosaico: Mosaico, tira: Tira },
   catalogo: { grilla: Grilla, lista: Lista },
+  destacados: { protagonista: Protagonista, tira: TiraDeDestacados },
+  promociones: { precios: Precios, vitrina: Vitrina },
 };

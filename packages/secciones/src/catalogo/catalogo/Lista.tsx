@@ -4,12 +4,12 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
 import type { ReactNode, RefObject } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
-import { Icono } from "../../basicos/Icono";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
 import { Precio } from "../../basicos/Precio";
-import { accionDeConsulta, atributosDeAccion, iconoDeAccion } from "../../enlaces";
+import { accionDeConsulta } from "../../enlaces";
 import { Filtros } from "./Filtros";
-import { ANCHO, Encabezado, EstiloDelCatalogo, PieDelCatalogo, SECCION, TANDA, filtrosDe, useCatalogo } from "./partes";
+import { PieDelCatalogo, TANDA, filtrosDe, useCatalogo } from "./partes";
+import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from "./piezas";
 
 /**
  * El catálogo como lista de precios (diseño del molde de perfumerías, sección 6.1, familia `listaDePrecios`): la forma que ya
@@ -87,9 +87,7 @@ function FilaDeProducto({ producto, seccion, ajustes, lejos }: { producto: Produ
               <span style={{ fontSize: 16, fontVariantNumeric: "tabular-nums" }}>
                 <Precio precio={precio} textos={ajustes.textosDePrecios} />
               </span>
-              <a {...atributosDeAccion(accion, ajustes)} className="catalogo-consulta" aria-label={`${seccion.textos.consultar}: ${producto.nombre}, ${etiqueta}`}>
-                <Icono nombre={iconoDeAccion(accion)} peso="regular" size={20} color="currentColor" />
-              </a>
+              <EnlaceDeConsulta accion={accion} ajustes={ajustes} consultar={seccion.textos.consultar} producto={producto.nombre} presentacion={etiqueta} />
             </li>
           );
         })}

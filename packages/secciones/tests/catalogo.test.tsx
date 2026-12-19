@@ -99,6 +99,10 @@ const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]?: (seccion: SeccionDe<T>) => st
   // Lo primero que se ve del catálogo, en las dos variantes: el título, la bajada y, de los primeros doce productos, la casa y
   // el nombre.
   catalogo: (s) => [s.titulo, ...(s.bajada === null ? [] : [s.bajada]), ...s.productos.slice(0, 12).flatMap((producto) => [producto.casa, producto.nombre])],
+  // Los destacados y las promociones: el título, la bajada y, de los productos que se ven al abrir, la casa y el nombre (el
+  // protagonista y los de la tira; todas las promociones).
+  destacados: (s) => [s.titulo, ...(s.bajada === null ? [] : [s.bajada]), ...s.productos.flatMap((producto) => [producto.casa, producto.nombre])],
+  promociones: (s) => [s.titulo, ...(s.bajada === null ? [] : [s.bajada]), ...s.productos.flatMap((producto) => [producto.casa, producto.nombre])],
   galeria: (s) => [
     ...(s.titulo === null ? [] : [s.titulo]),
     ...s.fotos.flatMap((foto) => [...(foto.leyenda === null ? [] : [foto.leyenda]), ...(foto.imagen === null ? [] : [foto.imagen.textoAlternativo])]),

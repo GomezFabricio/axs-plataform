@@ -1,13 +1,11 @@
 "use client";
 
-import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
+import type { Ajustes, Producto } from "@axs/cms-client";
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { useSeMueve } from "../../movimiento/seMueve";
-import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { Icono } from "../../basicos/Icono";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
-import { Precio } from "../../basicos/Precio";
-import { accionDeConsulta } from "../../enlaces";
+import { NotasDelProducto, PresentacionesConConsulta, type SeccionConFicha } from "./DatosDelProducto";
 
 /**
  * La ficha de un producto (diseño del molde de perfumerías, sección 6.1): un `<dialog>` nativo, modal, con la foto grande, la
@@ -27,7 +25,7 @@ export function FichaDeProducto({
   alCerrar,
 }: {
   producto: Producto;
-  seccion: Pick<SeccionDeCatalogo, "accion" | "mensajeDeConsulta" | "textos">;
+  seccion: SeccionConFicha;
   ajustes: Ajustes;
   alCerrar: () => void;
 }): ReactNode {
@@ -46,11 +44,6 @@ export function FichaDeProducto({
   }
 
   const { textos } = seccion;
-  const notas = [
-    [textos.salida, producto.notas.salida],
-    [textos.corazon, producto.notas.corazon],
-    [textos.fondo, producto.notas.fondo],
-  ].filter((nota): nota is [string, string] => nota[1] !== null);
   const titulo = useId();
 
   return (
@@ -89,34 +82,8 @@ export function FichaDeProducto({
             {producto.familia.etiqueta}, {producto.genero.etiqueta}
           </p>
           {producto.descripcion === null ? null : <p style={DESCRIPCION}>{producto.descripcion}</p>}
-          {notas.length === 0 ? null : (
-            <dl style={{ margin: "28px 0 0", padding: 0 }}>
-              {notas.map(([rotulo, nota]) => (
-                <div key={rotulo} style={FILA_DE_NOTA}>
-                  <dt style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{rotulo}</dt>
-                  <dd style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--texto)" }}>{nota}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <ul style={{ margin: "32px 0 0", padding: 0, listStyle: "none" }}>
-            {producto.presentaciones.map(({ etiqueta, precio }, posicion) => (
-              // El contrato no pide etiquetas distintas: la posición es la clave.
-              <li key={posicion} className="catalogo-ficha-presentacion">
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <span style={{ fontSize: 14, color: "var(--texto-secundario)" }}>{etiqueta}</span>
-                  <span style={{ fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
-                    <Precio precio={precio} textos={ajustes.textosDePrecios} />
-                  </span>
-                </div>
-                <BotonDeAccion
-                  boton={{ texto: textos.consultar, accion: accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, producto.nombre, etiqueta) }}
-                  ajustes={ajustes}
-                  variante="principal"
-                />
-              </li>
-            ))}
-          </ul>
+          <NotasDelProducto producto={producto} textos={textos} />
+          <PresentacionesConConsulta producto={producto} seccion={seccion} ajustes={ajustes} />
         </div>
       </div>
     </dialog>
@@ -140,15 +107,6 @@ const DESCRIPCION: CSSProperties = {
   lineHeight: 1.6,
   color: "var(--texto-secundario)",
   textWrap: "pretty",
-};
-
-const FILA_DE_NOTA: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "88px 1fr",
-  gap: 16,
-  alignItems: "baseline",
-  padding: "12px 0",
-  borderTop: "1px solid var(--borde-tenue)",
 };
 
 /*
@@ -203,18 +161,6 @@ html:has(.catalogo-ficha[open]) {
 }
 .catalogo-ficha-datos {
   padding: clamp(28px, 4vw, 52px);
-}
-.catalogo-ficha-presentacion {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px 20px;
-  padding: 16px 0;
-  border-top: 1px solid var(--borde-tenue);
-}
-.catalogo-ficha-presentacion:last-child {
-  border-bottom: 1px solid var(--borde-tenue);
 }
 .catalogo-ficha-cerrar {
   position: absolute;

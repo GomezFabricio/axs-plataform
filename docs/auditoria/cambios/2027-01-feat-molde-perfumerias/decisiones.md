@@ -808,3 +808,52 @@ Precisa D58, después de la revisión de la tarea 8.
   (la cabecera le pide que no se achique); sin él, dibuja lo mismo que antes. [Propuesta, decidida por el implementador]
 
 [Propuesta, decidida por el coordinador tras la revisión, salvo lo marcado]
+
+## D60: Lo que la tarea 9 resolvió al sumar los destacados y las promociones (2026-12-19)
+
+- **Los destacados con protagonista no abren ficha; los de la fila y los de la tira, sí.** El protagonista ya dice todo del producto
+  (casa, descripción, notas y cada presentación con su precio y su botón), así que una ficha sería repetirlo. Los de la fila y los
+  de la tira abren la misma `FichaDeProducto` del catálogo, con los cinco textos que trae `destacados.textos`. Las promociones no
+  abren ficha: su `textos` es solo `consultar` (D56), sin rótulos de notas ni texto de cerrar.
+- **La fila de abajo no es una fila de tarjetas.** Son hasta tres productos con su foto 4:5 chica a la izquierda y la casa, el nombre
+  y el precio al lado, separados por filetes de 1 px y sin borde ni sombra; en el celular pasan a una lista. Así «hasta tres en una
+  fila compacta» no cae en las tres tarjetas iguales de `anti-ia-principios.md`.
+- **La tira usa la pista de la galería** (`PistaDeLaTira`: desplazamiento nativo, `scroll-snap`, botones solo para el mouse) y no una
+  propia. Con cuatro destacados entran en el ancho de una pantalla desde 1024 px (la tira de la galería mide un ancho fijo y se
+  recorre); en el celular se arrastra y se ve el borde del siguiente. Desde 720 px, un producto sí y otro no baja un poco
+  (`padding` de la figura, que la pista no recorta), para que no sea una regla de cuatro fotos iguales. [Propuesta]
+- **Las promociones solo muestran las presentaciones que tienen la promoción,** no el frasco que sigue a su precio de siempre (el
+  decant de Midad Noir no sale). Si un dato roto dejara a un producto sin ninguna, se muestran todas antes que una fila sin precio.
+  El armado solo entrega productos con alguna vigente, así que no pasa en la práctica.
+- **La lista de precios (`precios`) va alineada a la izquierda y mide como mucho 980 px dentro del ancho de la sección,** no
+  centrada en 1080 como la lista del catálogo: así su título cae en la misma línea que el de las secciones de arriba y de abajo de
+  la página de Acosta. La presentación, el precio (tachado, de ahora y el día) y la consulta van pegados a la derecha de cada fila.
+- **La vitrina:** la primera promoción con su foto 4:5 en cinco de doce columnas y, de la séptima en adelante, las demás en una
+  grilla que arranca más abajo y ocupa todo su ancho (dos o tres columnas según cuántas entren a 160 px o más). Con una sola
+  promoción queda sola y centrada. La grande trae un botón de consulta lleno (`BotonDeAccion` `principal`) por presentación en
+  promoción; las chicas, el enlace con el ícono, como la lista del catálogo. En ningún caso hay un porcentaje ni nada sobre la foto.
+- **La primera foto de cada sección no carga tarde y las demás, sí,** como pedía el plan, aunque estas secciones casi nunca estén en
+  la primera pantalla (la portada va primero). Pedirle la foto a una imagen que está lejos es un costo chico; si Fabricio prefiere
+  que todas esperen, es borrar un argumento. [A confirmar por Fabricio]
+- **Código compartido en lugar de copiado** (`packages/secciones/src/catalogo/catalogo/`): `TarjetaDeProducto` (la grilla y la tira),
+  `DatosDelProducto` (las notas y las presentaciones con su consulta: la ficha y el protagonista; `presentacionesEnPromocion`, las
+  promociones), `useFicha` (quién abrió la ficha y a quién se le devuelve el foco) y `EnlaceDeConsulta` (la lista y las
+  promociones). `Encabezado` aprende `id` y `sinAire` para la pista de la tira. La grilla y la lista dibujan lo mismo que antes
+  (los tests de la tarea 8 pasan sin cambios).
+- **`piezas.tsx` separa lo que no usa ningún hook** (`SECCION`, `ANCHO`, `Encabezado`, `EnlaceDeConsulta`, la hoja de estilos) de
+  `partes.tsx`, que sí los usa. Las promociones son componentes de servidor: si importaran `partes.tsx`, Next rechazaría el
+  `useState` dentro del árbol del servidor. Los destacados son de cliente (la ficha).
+- **El `aria-label` de la consulta en la lista y en las promociones** se arma con `textos.consultar`, el producto y la presentación,
+  y el componente solo escribe «: » y «, » (el mismo Minor de la tarea 8, que sigue anotado para la revisión final).
+- **El aviso de promociones sin vigentes (M8, D48)** lo calcula `armarVistaPrevia` (`leerBorrador.ts`) a partir de las secciones ya
+  armadas: una de promociones visible con `productos.length === 0` suma `«Promociones» no muestra nada: ningún producto tiene una
+  promoción vigente.` (el nombre sale de `ETIQUETAS_DE_TIPO`). Lo comparten la vista previa de la pestaña y la vista al costado del
+  editor, porque las dos arman por ahí; lo publicado no lleva avisos. `avisosDeVistaPrevia` no cambió y sigue siendo pura.
+- **Perfumería Acosta suma destacados (protagonista) y promociones (precios) y queda con seis secciones visibles,** las del lugar
+  inicial del molde: portada, presentación, destacados, catálogo, promociones y contacto. La presentación sigue visible hasta que la
+  tarea 10 sume el local y la oculte, así que todavía no son las seis de D10. Sin lugares adicionales (el test de la carga lo ata).
+  Ningún texto nuevo repite uno de una plantilla (el test de M9 sigue verde). Si prefiere la vitrina a la lista para las promociones
+  de la muestra, es cambiar la `variante` del fixture. [A confirmar por Fabricio]
+- **El muestrario ya tiene las cuatro variantes nuevas** con los cuatro contenidos (`muestra`, `minimo`, `maximo`, `sinFotos`):
+  `/muestrario?molde=perfumes&tipo=destacados|promociones&variante=protagonista|tira|precios|vitrina&contenido=...`. No hizo falta
+  tocar `lib/muestrario.ts`: lee el molde, que ahora las lista.

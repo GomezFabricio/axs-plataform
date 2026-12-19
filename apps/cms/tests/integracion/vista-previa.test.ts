@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema } from "@axs/cms-client";
 import { Sitios } from "@/collections/Sitios";
 import { MAPEADORES } from "@/secciones/bloques";
-import type { Clienta, Sitio } from "@/payload-types";
+import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import {
   VIDA_DEL_TOKEN_DE_VISTA_PREVIA_EN_MINUTOS,
@@ -16,6 +16,7 @@ import {
   crearDuena,
   crearPerfil,
   crearPersona,
+  crearProducto,
   crearSitio,
   marcarParaCambiarLaClave,
   obtenerPayloadDeTest,
@@ -387,6 +388,116 @@ describe("el endpoint con un token de vista previa", () => {
       const { clienta } = await clienteConBorrador();
 
       expect(await (await pedirPublicado(clienta.slug)).json()).not.toHaveProperty("avisos");
+    });
+  });
+
+  describe("promociones sin ninguna vigente", () => {
+    const AVISO = "«Promociones» no muestra nada: ningún producto tiene una promoción vigente.";
+    const VIGENTE = "2099-01-31T00:00:00.000Z";
+    const VENCIDA = "2020-01-31T00:00:00.000Z";
+
+    /** Un sitio de perfumes con la sección de promociones (visible o no) después de las del contenido mínimo. */
+    async function sitioConPromociones(clienta: Clienta, visible = true): Promise<Sitio> {
+      const base = await contenidoMinimoDeMarcaPersonal(clienta);
+      const [portada, proposito, , faq] = base["secciones"] as Seccion[];
+      const promociones = {
+        blockType: "promociones",
+        variante: "precios",
+        visible,
+        titulo: "En promoción",
+        accion: { tipo: "whatsapp", mensaje: null },
+        mensajeDeConsulta: "Hola, ¿tienen {producto} en {presentacion}?",
+        textos: { consultar: "Consultar" },
+      };
+      return crearSitio(clienta, {
+        datos: {
+          ...base,
+          molde: "perfumes",
+          paleta: "azahar",
+          textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+          secciones: [portada, proposito, faq, promociones],
+        },
+      });
+    }
+
+    /** Un producto con una presentación en promoción hasta ese día. */
+    function conPromocion(promocionHasta: string): Partial<Producto> {
+      return { presentaciones: [{ etiqueta: "100 ml", precio: { monto: 89900, desde: false, promocional: 76400, promocionHasta } }] };
+    }
+
+    async function avisosDeLaVistaPrevia(clienta: Clienta, sitio: Sitio, titular: UsuarioDeTest) {
+      const cuerpo = ContenidoDeSitioSchema.parse(await (await pedirConToken(clienta.slug, firmarPara(titular, sitio))).json());
+      return { cuerpo, avisos: cuerpo.avisos ?? [] };
+    }
+
+    it("la vista previa avisa que promociones no muestra nada", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      const sitio = await sitioConPromociones(clienta);
+
+      const { cuerpo, avisos } = await avisosDeLaVistaPrevia(clienta, sitio, titular);
+
+      expect(avisos).toContain(AVISO);
+      // La sección llega vacía y no impide nada: el aviso es lo único que la nombra.
+      expect(cuerpo.secciones.find((seccion) => seccion.tipo === "promociones")).toMatchObject({ productos: [] });
+    });
+
+    it("una promoción vencida tampoco cuenta como vigente", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      await crearProducto(clienta, { nombre: "Vencida", ...conPromocion(VENCIDA) });
+      const sitio = await sitioConPromociones(clienta);
+
+      expect((await avisosDeLaVistaPrevia(clienta, sitio, titular)).avisos).toContain(AVISO);
+    });
+
+    it("con un producto en promoción vigente no avisa nada", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      await crearProducto(clienta, { nombre: "Vigente", ...conPromocion(VIGENTE) });
+      const sitio = await sitioConPromociones(clienta);
+
+      const { cuerpo, avisos } = await avisosDeLaVistaPrevia(clienta, sitio, titular);
+
+      expect(avisos).not.toContain(AVISO);
+      expect(cuerpo.secciones.find((seccion) => seccion.tipo === "promociones")).toMatchObject({ productos: [expect.objectContaining({ nombre: "Vigente" })] });
+    });
+
+    it("una sección de promociones oculta no avisa: no se muestra", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      const sitio = await sitioConPromociones(clienta, false);
+
+      expect((await avisosDeLaVistaPrevia(clienta, sitio, titular)).avisos).not.toContain(AVISO);
+    });
+
+    it("la vista al costado del editor avisa lo mismo, y deja de avisar al mostrarla con un producto en promoción", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      const sitio = await sitioConPromociones(clienta);
+      const enVivo = async () =>
+        ContenidoDeSitioSchema.parse(
+          await (
+            await pedir("POST", `/api/sitios/${clienta.slug}/vista-previa`, {
+              cabeceras: { [CABECERA_DE_VISTA_PREVIA]: firmarPara(titular, sitio) },
+              json: { datos: { secciones: await seccionesDe(sitio) } },
+            })
+          ).json(),
+        );
+
+      expect((await enVivo()).avisos).toContain(AVISO);
+
+      await crearProducto(clienta, { nombre: "Vigente", ...conPromocion(VIGENTE) });
+      expect((await enVivo()).avisos ?? []).not.toContain(AVISO);
+    });
+
+    it("lo publicado no lleva el aviso: es de la vista previa", async () => {
+      const clienta = await crearClienta();
+      await sitioConPromociones(clienta);
+
+      const publicado = await (await pedirPublicado(clienta.slug)).json();
+
+      expect(publicado).not.toHaveProperty("avisos");
     });
   });
 
