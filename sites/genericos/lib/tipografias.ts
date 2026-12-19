@@ -1,4 +1,4 @@
-import { Newsreader, Schibsted_Grotesk } from "next/font/google";
+import { Bodoni_Moda, Jost, Newsreader, Schibsted_Grotesk } from "next/font/google";
 import type { ClaveMoldeGenerico } from "@axs/cms-client/moldes";
 
 /**
@@ -22,6 +22,24 @@ const schibstedGrotesk = Schibsted_Grotesk({
   display: "swap",
 });
 
+// Perfumes: un didone de contraste alto para los títulos, el lenguaje de la perfumería, y una geométrica limpia para el
+// texto, los precios y las notas. Ninguna de la lista prohibida y distintas de las de marca personal. Las cuatro fuentes
+// quedan declaradas juntas y todo sitio genérico las precarga: el costo en el LCP se mide en la tarea 15 del molde de
+// perfumerías.
+const bodoniModa = Bodoni_Moda({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--fuente-titulos",
+  display: "swap",
+});
+
+const jost = Jost({
+  subsets: ["latin"],
+  variable: "--fuente-texto",
+  display: "swap",
+});
+
 export const TIPOGRAFIAS: Readonly<Record<ClaveMoldeGenerico, { clases: string }>> = {
   marcaPersonal: { clases: `${newsreader.variable} ${schibstedGrotesk.variable}` },
+  perfumes: { clases: `${bodoniModa.variable} ${jost.variable}` },
 };

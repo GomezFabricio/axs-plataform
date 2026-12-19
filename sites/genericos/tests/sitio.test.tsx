@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ErrorCms } from "@axs/cms-client";
 import { anclaDe } from "@axs/cms-client/claves";
 import { contenidoDeRocio, contenidoDeSabrina } from "@axs/cms-client/fixtures";
-import { PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
 
@@ -21,6 +21,8 @@ vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
   Newsreader: () => ({ variable: "fuente-de-titulos" }),
   Schibsted_Grotesk: () => ({ variable: "fuente-de-texto" }),
+  Bodoni_Moda: () => ({ variable: "fuente-de-titulos-de-perfumes" }),
+  Jost: () => ({ variable: "fuente-de-texto-de-perfumes" }),
 }));
 
 afterEach(() => {
@@ -77,6 +79,15 @@ describe("el layout del sitio", () => {
     expect(html).toMatch(/^<html lang="es" class="fuente-de-titulos fuente-de-texto"/);
     for (const [variable, valor] of Object.entries(variablesDePaleta(PALETA_LAPACHO))) expect(html).toContain(`${variable}:${valor}`);
     expect(html).toContain('data-movimiento="suave"');
+  });
+
+  it("un sitio de perfumes lleva la tipografía y la paleta de su molde", async () => {
+    cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, molde: "perfumes", paleta: "azahar" } });
+
+    const html = renderToStaticMarkup(await layout("perfumeria-acosta"));
+
+    expect(html).toMatch(/^<html lang="es" class="fuente-de-titulos-de-perfumes fuente-de-texto-de-perfumes"/);
+    for (const [variable, valor] of Object.entries(variablesDePaleta(PALETA_AZAHAR))) expect(html).toContain(`${variable}:${valor}`);
   });
 
   it("un sitio que el CMS no tiene da 404, con el 404 de la aplicación", async () => {

@@ -100,15 +100,18 @@ export const FAMILIAS = {
   ...FAMILIAS_DE_SABRINA,
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
-/** Las de Sabrina y las cuatro del molde de marca personal; una paleta sin valores todavía no la lista ningún molde. */
-export const CLAVES_DE_PALETA = ["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche"] as const;
+/**
+ * Las de Sabrina, las cuatro del molde de marca personal y las tres del de perfumes; una paleta sin valores todavía no la
+ * lista ningún molde.
+ */
+export const CLAVES_DE_PALETA = ["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
 export const CLAVES_DE_ESTILO = ["suave", "sin-animacion"] as const;
 export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
 
 /** Los moldes que existen. Cada exclusiva lleva como prefijo la clave de su molde (`anclaDe`). */
-export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 
 /**
@@ -116,7 +119,7 @@ export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
  * subdominio y no pueden usar una exclusiva. Los demás son a medida. `armarMolde` exige que el `plan` de cada molde
  * coincida con esta lista.
  */
-export const CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal"] as const satisfies readonly ClaveMolde[];
+export const CLAVES_DE_MOLDE_GENERICO = ["marcaPersonal", "perfumes"] as const satisfies readonly ClaveMolde[];
 export type ClaveMoldeGenerico = (typeof CLAVES_DE_MOLDE_GENERICO)[number];
 
 /**
@@ -190,7 +193,9 @@ export type Red = (typeof REDES)[number];
 export const ETIQUETAS_DE_TIPO = {
   faq: "Preguntas frecuentes",
   testimonios: "Opiniones",
-  sobreMi: "Sobre mí",
+  // Una etiqueta de bloque es una por tipo y vale para todos los moldes: «Sobre mí» no le sirve a un negocio (D11 del
+  // molde de perfumerías).
+  sobreMi: "Presentación",
   contacto: "Contacto",
   marcas: "Marcas",
   comoTrabajo: "Cómo trabajo",
@@ -215,6 +220,9 @@ export const ETIQUETAS_DE_PALETA = {
   banado: "Bañado",
   laguna: "Laguna",
   noche: "Noche",
+  azahar: "Azahar",
+  iris: "Iris",
+  oud: "Oud",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

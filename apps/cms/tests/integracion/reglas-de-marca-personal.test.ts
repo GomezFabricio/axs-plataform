@@ -205,7 +205,7 @@ describe("la foto faltante al publicar", () => {
     expect(sobreMi["imagen"]).toBeUndefined();
 
     await esperarRechazo(sitio, async () => publicar(titular, sitio, { secciones: [...(await seccionesDe(sitio)), sobreMi] }), [
-      { path: `secciones.${LUGAR}.imagen`, message: "Falta la foto en «Sobre mí»." },
+      { path: `secciones.${LUGAR}.imagen`, message: "Falta la foto en «Presentación»." },
     ]);
   });
 

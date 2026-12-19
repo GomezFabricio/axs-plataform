@@ -1378,7 +1378,7 @@ export interface Sitio {
   /**
    * Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs.
    */
-  molde: 'sabrina' | 'marcaPersonal';
+  molde: 'sabrina' | 'marcaPersonal' | 'perfumes';
   nombre: string;
   secciones?:
     | (
@@ -1554,7 +1554,7 @@ export interface Sitio {
       mensaje?: string | null;
     };
   };
-  paleta: 'sabrinaRosa' | 'sabrinaAlternativa' | 'lapacho' | 'banado' | 'laguna' | 'noche';
+  paleta: 'sabrinaRosa' | 'sabrinaAlternativa' | 'lapacho' | 'banado' | 'laguna' | 'noche' | 'azahar' | 'iris' | 'oud';
   estiloDeAnimacion: 'suave' | 'sin-animacion';
   bandera?: {
     texto?: string | null;
@@ -1927,6 +1927,10 @@ export interface Parametro {
      * Cuántas secciones puede mostrar a la vez. Un cliente suma más con sus lugares adicionales.
      */
     marcaPersonal: number;
+    /**
+     * Cuántas secciones puede mostrar a la vez. Un cliente suma más con sus lugares adicionales.
+     */
+    perfumes: number;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1941,6 +1945,7 @@ export interface ParametrosSelect<T extends boolean = true> {
     | T
     | {
         marcaPersonal?: T;
+        perfumes?: T;
       };
   updatedAt?: T;
   createdAt?: T;

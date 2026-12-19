@@ -449,7 +449,7 @@ describe("el endpoint con un token de vista previa", () => {
       const sobreMi = cuerpo.secciones.find((seccion) => seccion.tipo === "sobreMi");
       expect(sobreMi).toBeDefined();
       expect(sobreMi?.tipo === "sobreMi" ? sobreMi.imagen : "no hay sobre mí").toBeNull();
-      expect(cuerpo.avisos ?? []).not.toContain("«Sobre mí» está incompleta y no se muestra todavía.");
+      expect(cuerpo.avisos ?? []).not.toContain("«Presentación» está incompleta y no se muestra todavía.");
     });
 
     it("un borrador con la cabecera a medias sigue dando el molde del sitio, el logo nulo y los textos de precios vacíos", async () => {

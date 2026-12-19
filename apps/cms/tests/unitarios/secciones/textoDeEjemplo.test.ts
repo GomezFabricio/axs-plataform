@@ -46,8 +46,8 @@ describe("reglaDelTextoDeEjemplo", () => {
     const documento = sitioNuevo();
     const { indice } = seccion(documento, "sobreMi");
 
-    expect(mensajeDe(documento, `secciones.${indice}.parrafos.0.texto`)).toBe("«Sobre mí» todavía tiene el texto de ejemplo en «Párrafos».");
-    expect(mensajeDe(documento, `secciones.${indice}.titulo`)).toBe("«Sobre mí» todavía tiene el texto de ejemplo en «Título».");
+    expect(mensajeDe(documento, `secciones.${indice}.parrafos.0.texto`)).toBe("«Presentación» todavía tiene el texto de ejemplo en «Párrafos».");
+    expect(mensajeDe(documento, `secciones.${indice}.titulo`)).toBe("«Presentación» todavía tiene el texto de ejemplo en «Título».");
   });
 
   it("un texto de ejemplo en los ajustes es un incumplimiento con el nombre de su parte", () => {

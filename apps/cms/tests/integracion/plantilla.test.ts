@@ -246,7 +246,7 @@ describe("nada de ejemplo llega al público", () => {
     expect(errores).toContainEqual({ path: "seo.titulo", message: MENSAJE_DEL_TITULO_PARA_BUSCADORES });
     expect(errores).toContainEqual({ path: "secciones.0.imagen", message: "Falta la foto en «Portada»." });
     expect(errores).toContainEqual({ path: "secciones.0.titulo", message: "«Portada» todavía tiene el texto de ejemplo en «Título»." });
-    expect(errores).toContainEqual({ path: "secciones.1.imagen", message: "Falta la foto en «Sobre mí»." });
+    expect(errores).toContainEqual({ path: "secciones.1.imagen", message: "Falta la foto en «Presentación»." });
     expect(errores).toContainEqual({ path: "secciones.5.testimonios.0.cita", message: "«Opiniones» todavía tiene el texto de ejemplo en «Cita»." });
     expect(errores.filter(({ message }) => !/todavía tiene el texto de ejemplo|^Falta la foto/.test(message))).toEqual([]);
     expect(await publicadoDe(sitio)).toBeNull();
@@ -284,7 +284,7 @@ describe("nada de ejemplo llega al público", () => {
       const errores = await erroresDe(respuesta);
       expect(errores).toContainEqual({ path: "seo.titulo", message: MENSAJE_DEL_TITULO_PARA_BUSCADORES });
       expect(errores).toContainEqual({ path: "secciones.0.imagen", message: "Falta la foto en «Portada»." });
-      expect(errores).toContainEqual({ path: "secciones.1.imagen", message: "Falta la foto en «Sobre mí»." });
+      expect(errores).toContainEqual({ path: "secciones.1.imagen", message: "Falta la foto en «Presentación»." });
       const { totalDocs } = await payload.count({ collection: "sitios", where: { clienta: { equals: clienta.id } }, overrideAccess: true });
       expect(totalDocs).toBe(0);
     });
@@ -362,7 +362,7 @@ describe("nada de ejemplo llega al público", () => {
     expect(respuesta.status).toBe(200);
     const { avisos } = ContenidoDeSitioSchema.parse(await respuesta.json());
     expect(avisos).toContain(MENSAJE_DEL_TITULO_PARA_BUSCADORES);
-    expect(avisos).toContain("Falta la foto en «Sobre mí».");
+    expect(avisos).toContain("Falta la foto en «Presentación».");
     expect(avisos).toContain("«Opiniones» todavía tiene el texto de ejemplo en «Cita».");
     expect(avisos).toContain("«Contacto y enlaces» todavía tiene el texto de ejemplo en «WhatsApp».");
   });

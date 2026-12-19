@@ -38,7 +38,7 @@ import {
  *   regla no distingue de un borrador. Bajar el sitio pide `clientas.editar` y solo se hace pidiéndolo.
  */
 
-const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina", marcaPersonal: "Marca personal" };
+const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina", marcaPersonal: "Marca personal", perfumes: "Perfumería" };
 
 const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
 

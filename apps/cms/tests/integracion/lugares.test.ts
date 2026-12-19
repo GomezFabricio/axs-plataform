@@ -135,6 +135,33 @@ describe("el parámetro lugaresPorMolde", () => {
     ]);
     expect(await lugaresDeMolde(payload, "marcaPersonal")).toBe(5);
   });
+
+  it("el parámetro de perfumes nace en 6 y sus topes salen del molde", async () => {
+    const minimo = MOLDES.perfumes.minimoDeVisibles;
+    const maximo = Object.keys(MOLDES.perfumes.tipos).length;
+    const mensaje = `Un sitio de este molde necesita entre ${minimo} y ${maximo} lugares.`;
+    const administradora = await crearAdministradorAxs();
+    const fijar = (cantidad: number) =>
+      pedir("POST", "/api/globals/parametros", { como: administradora, json: { lugaresPorMolde: { perfumes: cantidad } } });
+
+    expect(LUGARES_INICIALES.perfumes).toBe(6);
+    expect(await lugaresDeMolde(payload, "perfumes")).toBe(6);
+
+    for (const fuera of [minimo - 1, maximo + 1]) {
+      const respuesta = await fijar(fuera);
+      expect(respuesta.status, String(fuera)).toBe(400);
+      expect(await erroresDe(respuesta)).toEqual([expect.objectContaining({ path: "lugaresPorMolde.perfumes", message: mensaje })]);
+    }
+    expect(await lugaresDeMolde(payload, "perfumes")).toBe(6);
+
+    for (const dentro of [minimo, maximo]) {
+      expect((await fijar(dentro)).status, String(dentro)).toBe(200);
+      expect(await lugaresDeMolde(payload, "perfumes")).toBe(dentro);
+    }
+    // El de marca personal no se movió: cada molde tiene su parámetro.
+    expect(await lugaresDeMolde(payload, "marcaPersonal")).toBe(5);
+    await fijar(6);
+  });
 });
 
 describe("la regla de los lugares al publicar", () => {

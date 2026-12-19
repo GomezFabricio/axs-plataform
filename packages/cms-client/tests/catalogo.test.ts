@@ -5,12 +5,17 @@ import {
   CLAVES_DE_MOLDE_GENERICO,
   CLAVES_DE_PALETA,
   ETIQUETAS_DE_ESTILO,
+  ETIQUETAS_DE_FAMILIA_OLFATIVA,
+  ETIQUETAS_DE_GENERO,
   ETIQUETAS_DE_PALETA,
   ETIQUETAS_DE_TIPO,
   FAMILIAS,
+  FAMILIAS_OLFATIVAS,
+  GENEROS,
   ICONOS,
   MOLDES,
   MOLDE_MARCA_PERSONAL,
+  MOLDE_PERFUMES,
   MOLDE_SABRINA,
   REDES,
   SLUGS_RESERVADOS,
@@ -218,7 +223,7 @@ describe("catálogo de claves", () => {
   });
 
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
-    expect(CLAVES_DE_PALETA).toEqual(["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche"]);
+    expect(CLAVES_DE_PALETA).toEqual(["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"]);
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -241,6 +246,9 @@ describe("catálogo de claves", () => {
       ETIQUETAS_DE_PALETA.banado,
       ETIQUETAS_DE_PALETA.laguna,
       ETIQUETAS_DE_PALETA.noche,
+      ETIQUETAS_DE_PALETA.azahar,
+      ETIQUETAS_DE_PALETA.iris,
+      ETIQUETAS_DE_PALETA.oud,
     ];
     expect([ETIQUETAS_DE_PALETA.lapacho, ETIQUETAS_DE_PALETA.banado, ETIQUETAS_DE_PALETA.laguna, ETIQUETAS_DE_PALETA.noche]).toEqual([
       "Lapacho",
@@ -248,7 +256,13 @@ describe("catálogo de claves", () => {
       "Laguna",
       "Noche",
     ]);
+    expect([ETIQUETAS_DE_PALETA.azahar, ETIQUETAS_DE_PALETA.iris, ETIQUETAS_DE_PALETA.oud]).toEqual(["Azahar", "Iris", "Oud"]);
     for (const etiqueta of nuevas) expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
+  });
+
+  it("la etiqueta de sobreMi es Presentación", () => {
+    // Una etiqueta de bloque es una por tipo y vale para todos los moldes: «Sobre mí» no le sirve a un negocio (D11).
+    expect(ETIQUETAS_DE_TIPO.sobreMi).toBe("Presentación");
   });
 
   it("ninguna etiqueta dice «clienta»", () => {
@@ -350,9 +364,10 @@ describe("moldes", () => {
   });
 
   it("los moldes se buscan por clave", () => {
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes"]);
     expect(MOLDES.sabrina).toBe(MOLDE_SABRINA);
     expect(MOLDES.marcaPersonal).toBe(MOLDE_MARCA_PERSONAL);
+    expect(MOLDES.perfumes).toBe(MOLDE_PERFUMES);
   });
 
   it("un molde genérico no puede listar una exclusiva", () => {
@@ -366,7 +381,7 @@ describe("moldes", () => {
   });
 
   it("el plan del molde coincide con la lista de moldes genéricos", () => {
-    expect(CLAVES_DE_MOLDE_GENERICO).toEqual(["marcaPersonal"]);
+    expect(CLAVES_DE_MOLDE_GENERICO).toEqual(["marcaPersonal", "perfumes"]);
     for (const clave of CLAVES_DE_MOLDE) {
       expect(MOLDES[clave].plan, clave).toBe((CLAVES_DE_MOLDE_GENERICO as readonly string[]).includes(clave) ? "generico" : "aMedida");
     }
@@ -408,6 +423,38 @@ describe("moldes", () => {
     expect(armarMolde(MOLDE_MARCA_PERSONAL)).toBe(MOLDE_MARCA_PERSONAL);
   });
 
+  it("el molde de perfumes es genérico", () => {
+    expect(MOLDE_PERFUMES.plan).toBe("generico");
+    expect(esMoldeGenerico("perfumes")).toBe(true);
+    expect(() => armarMolde({ ...MOLDE_PERFUMES, plan: "aMedida" })).toThrow("Molde «perfumes»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.");
+  });
+
+  it("el molde de perfumes nace con nueve tipos, azahar, portada primera y mínimo 3", () => {
+    // Los nueve del catálogo que le sirven a una perfumería y ya tienen componente (D10); los cuatro nuevos y `enlaces`
+    // entran con su tarea.
+    expect(MOLDE_PERFUMES.clave).toBe("perfumes");
+    expect(MOLDE_PERFUMES.tipos).toEqual({
+      portada: ["retratoAlCostado", "fotoCompleta"],
+      sobreMi: ["fotoAlCostado"],
+      galeria: ["mosaico", "tira"],
+      testimonios: ["destacadoYLista"],
+      comoTrabajo: ["pasos"],
+      marcas: ["franja"],
+      proposito: ["frase"],
+      faq: ["acordeon", "abierta"],
+      contacto: ["formulario"],
+    });
+    for (const tipo of Object.keys(MOLDE_PERFUMES.tipos) as TipoDeSeccion[]) {
+      expect(MOLDE_PERFUMES.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+    }
+    expect(MOLDE_PERFUMES.paletas).toEqual(["azahar"]);
+    expect(MOLDE_PERFUMES.estilos).toEqual(["suave", "sin-animacion"]);
+    expect(MOLDE_PERFUMES.obligatorias).toEqual(["portada"]);
+    expect(MOLDE_PERFUMES.alPrincipio).toEqual(["portada"]);
+    expect(MOLDE_PERFUMES.minimoDeVisibles).toBe(3);
+    expect(armarMolde(MOLDE_PERFUMES)).toBe(MOLDE_PERFUMES);
+  });
+
   it("el orden de hoy de Sabrina no junta tres secciones de la misma familia", () => {
     const orden: TipoDeSeccion[] = [
       "sabrinaHero", "sobreMi", "proposito", "sabrinaPilares", "sabrinaReels", "sabrinaPack",
@@ -420,6 +467,38 @@ describe("moldes", () => {
     });
     for (let i = 2; i < familias.length; i += 1) {
       expect(familias[i] === familias[i - 1] && familias[i] === familias[i - 2], `${orden[i - 2]}, ${orden[i - 1]}, ${orden[i]}`).toBe(false);
+    }
+  });
+});
+
+describe("vocabulario de producto", () => {
+  it("los géneros y las familias olfativas son los del diseño", () => {
+    expect(GENEROS).toEqual(["femenino", "masculino", "unisex"]);
+    expect(FAMILIAS_OLFATIVAS).toEqual([
+      "floral", "frutal", "citrica", "amaderada", "oriental", "gourmand", "aromatica", "acuatica", "chipre",
+    ]);
+  });
+
+  it("cada género y familia tiene etiqueta sin em-dash", () => {
+    for (const genero of GENEROS) expect(ETIQUETAS_DE_GENERO[genero], genero).toBeTruthy();
+    for (const familia of FAMILIAS_OLFATIVAS) expect(ETIQUETAS_DE_FAMILIA_OLFATIVA[familia], familia).toBeTruthy();
+    expect(Object.keys(ETIQUETAS_DE_GENERO)).toEqual([...GENEROS]);
+    expect(Object.keys(ETIQUETAS_DE_FAMILIA_OLFATIVA)).toEqual([...FAMILIAS_OLFATIVAS]);
+    expect(ETIQUETAS_DE_GENERO).toEqual({ femenino: "Femenino", masculino: "Masculino", unisex: "Unisex" });
+    expect(ETIQUETAS_DE_FAMILIA_OLFATIVA).toEqual({
+      floral: "Floral",
+      frutal: "Frutal",
+      citrica: "Cítrica",
+      amaderada: "Amaderada",
+      oriental: "Oriental",
+      gourmand: "Gourmand",
+      aromatica: "Aromática",
+      acuatica: "Acuática",
+      chipre: "Chipre",
+    });
+    for (const etiqueta of [...Object.values(ETIQUETAS_DE_GENERO), ...Object.values(ETIQUETAS_DE_FAMILIA_OLFATIVA)]) {
+      expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
+      expect(etiqueta, etiqueta).not.toMatch(/clienta/i);
     }
   });
 });

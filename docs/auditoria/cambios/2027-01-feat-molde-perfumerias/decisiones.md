@@ -480,3 +480,31 @@ antes de guardar, entran en el mismo sitio y en la misma transacción, y si el a
   no lo encontraría (M10).
 
 [Propuesta, salvo lo marcado «a confirmar»]
+
+## D51: Lo que la tarea 1 resolvió al sumar el molde, sus lugares, su tipografía y el vocabulario de producto (2026-12-19)
+
+- **Dos migraciones en un lote propio:** `20261219_195242_perfumes_valores` (los `ADD VALUE` del molde `perfumes` y de las paletas
+  `azahar`, `iris` y `oud`, en `sitios` y en `_sitios_v`) y `20261219_195243_perfumes_lugares` (`parametros.lugares_por_molde_perfumes`,
+  `NOT NULL DEFAULT 6`). El CLI generó una sola con las dos cosas; se partió a mano (D39). Los dos `down()` empiezan con
+  `comprobarQueNingunaFilaUsaLosValoresNuevos` (D55 del proyecto 4), con `COLUMNAS_CON_VALORES_NUEVOS` (el molde y la paleta de las dos
+  tablas) y su test contra la base, y lanzan `No se puede revertir el molde de perfumes: la tabla «<tabla>» usa el valor «<valor>» en
+  «<columna>», que agregó esta tanda. Cambiá esas filas a mano antes de revertir: la migración no borra nada.` Ninguna borra filas.
+- **Los tests de migraciones del 4 revierten solo la de valores de perfumes.** La de lugares toca `parametros`, no `sitios` ni sus tipos.
+  `mudanza-de-contenido.test.ts` usa una lista aparte, `MIGRACIONES_DE_PERFUMES`, en lugar de estirar `MIGRACIONES_DE_MARCA_PERSONAL`
+  hasta `_perfumes_valores`: con `migracionesEntre` eso habría revertido también `_lugares` del proyecto 4, que no toca `sitios`. Las
+  tareas 3, 4 y 6 suman las suyas a esa lista. Suma un test de que el molde y las paletas de después siguen en sus tipos tras revertir y
+  volver a aplicar, porque sin él el test pasaba igual con `perfumes` perdido.
+- **«Presentación» cambia lo que se lee en todos los moldes,** también en el panel de Sabrina: la etiqueta del bloque y los mensajes que
+  nombran la sección (`Falta la foto en «Presentación».`, `«Presentación» todavía tiene el texto de ejemplo en «Título».`). Los ocho
+  tests que la nombraban pasan a la etiqueta nueva. El copete «Sobre mí» de los fixtures y de la plantilla de marca personal es
+  contenido y no cambia. Sabrina no dibuja la etiqueta del tipo.
+- **Tipografía:** Bodoni Moda con su itálica (como Newsreader en marca personal, para un título en itálica sin itálica falsa) y Jost
+  normal, sin el eje `opsz` de Bodoni (Newsreader tampoco lo pide). Si con capturas el didone pide el corte óptico de los títulos
+  grandes, lo suma la tarea 7. Las cuatro fuentes quedan declaradas en `tipografias.ts` y todo sitio genérico las precarga: el costo en
+  el LCP se mide en la tarea 15. Los dos tests que simulan `next/font/google` suman `Bodoni_Moda` y `Jost` (H4), y `sitio.test.tsx` suma
+  que un sitio de perfumes lleva la tipografía y la paleta de su molde.
+- **El vocabulario de producto sale por la entrada principal** (`@axs/cms-client`), no por `@axs/cms-client/claves`: lo usan el CMS
+  (tarea 2) y las secciones de productos, que ya importan de ahí. Los tipos son `Genero` y `FamiliaOlfativa` (`Familia` ya es la familia
+  de una variante).
+
+**Por qué:** son los detalles que la tarea 1 dejaba abiertos. [Propuesta, decidida por el implementador]

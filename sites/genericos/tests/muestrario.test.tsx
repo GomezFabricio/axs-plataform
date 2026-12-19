@@ -17,6 +17,8 @@ vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
   Newsreader: () => ({ variable: "fuente-de-titulos" }),
   Schibsted_Grotesk: () => ({ variable: "fuente-de-texto" }),
+  Bodoni_Moda: () => ({ variable: "fuente-de-titulos-de-perfumes" }),
+  Jost: () => ({ variable: "fuente-de-texto-de-perfumes" }),
 }));
 
 afterEach(() => {

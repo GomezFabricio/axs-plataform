@@ -663,7 +663,7 @@ describe("incumplimientosDePublicacion", () => {
         const lugar = indiceDe(datos, "sobreMi");
         datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null };
 
-        expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar}.imagen`, mensaje: FALTA("Sobre mí") }]);
+        expect(incumplimientos(datos)).toEqual([{ ruta: `secciones.${lugar}.imagen`, mensaje: FALTA("Presentación") }]);
       });
 
       it("las secciones exclusivas siguen con lo que pide Payload: la regla no las mira", () => {

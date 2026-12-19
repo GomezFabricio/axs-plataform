@@ -67,7 +67,7 @@ describe("avisosDeVistaPrevia", () => {
     const lugar = indiceDe(datos, "sobreMi");
     datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null };
 
-    expect(avisosDe(datos)).toEqual(["Falta la foto en «Sobre mí»."]);
+    expect(avisosDe(datos)).toEqual(["Falta la foto en «Presentación»."]);
   });
 
   it("la foto que falta dentro de una lista (la galería) también se avisa una sola vez", () => {

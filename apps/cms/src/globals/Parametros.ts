@@ -35,10 +35,13 @@ const validarCantidadDeHoras: NumberFieldValidation = (valor, opciones) => {
  * Los lugares que tiene un sitio de cada molde genérico cuando nace el global: cuántas secciones puede mostrar a la
  * vez (diseño, sección 4). Es el valor inicial del parámetro `lugaresPorMolde.<molde>`, que después edita Axs.
  */
-export const LUGARES_INICIALES: Readonly<Record<ClaveMoldeGenerico, number>> = { marcaPersonal: 5 };
+export const LUGARES_INICIALES: Readonly<Record<ClaveMoldeGenerico, number>> = { marcaPersonal: 5, perfumes: 6 };
 
 /** Cómo se nombra cada molde genérico en la etiqueta de su parámetro de lugares. */
-const NOMBRES_PARA_LOS_LUGARES: Readonly<Record<ClaveMoldeGenerico, string>> = { marcaPersonal: "marca personal" };
+const NOMBRES_PARA_LOS_LUGARES: Readonly<Record<ClaveMoldeGenerico, string>> = {
+  marcaPersonal: "marca personal",
+  perfumes: "perfumería",
+};
 
 /** Lo menos y lo más que puede tener un sitio de este molde: sus visibles mínimos y la cantidad de secciones que ofrece. */
 function topesDeLugares(molde: ClaveMoldeGenerico): { minimo: number; maximo: number } {

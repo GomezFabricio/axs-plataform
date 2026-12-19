@@ -19,6 +19,8 @@ import * as migration_20261217_230302_quitar_sitio_sabrina from './20261217_2303
 import * as migration_20261218_072932_marca_personal_valores from './20261218_072932_marca_personal_valores';
 import * as migration_20261218_072933_marca_personal_bloques from './20261218_072933_marca_personal_bloques';
 import * as migration_20261218_204428_lugares from './20261218_204428_lugares';
+import * as migration_20261219_195242_perfumes_valores from './20261219_195242_perfumes_valores';
+import * as migration_20261219_195243_perfumes_lugares from './20261219_195243_perfumes_lugares';
 
 export const migrations = [
   {
@@ -125,5 +127,15 @@ export const migrations = [
     up: migration_20261218_204428_lugares.up,
     down: migration_20261218_204428_lugares.down,
     name: '20261218_204428_lugares',
+  },
+  {
+    up: migration_20261219_195242_perfumes_valores.up,
+    down: migration_20261219_195242_perfumes_valores.down,
+    name: '20261219_195242_perfumes_valores',
+  },
+  {
+    up: migration_20261219_195243_perfumes_lugares.up,
+    down: migration_20261219_195243_perfumes_lugares.down,
+    name: '20261219_195243_perfumes_lugares',
   },
 ];

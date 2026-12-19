@@ -1,5 +1,6 @@
 import type { ClavePaleta } from "@axs/cms-client";
 import { PALETA_LAPACHO } from "./marcaPersonal";
+import { PALETA_AZAHAR } from "./perfumes";
 import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
 import { TOKENS_DE_PALETA, type Paleta, type PaletaDelCatalogo } from "./tipos";
 
@@ -23,6 +24,7 @@ export {
 } from "./armarPaleta";
 export { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
 export { BASE_LAPACHO, PALETA_LAPACHO } from "./marcaPersonal";
+export { BASE_AZAHAR, PALETA_AZAHAR } from "./perfumes";
 
 /**
  * Las paletas de Sabrina, enteras (los 76 tokens): las que lee su sitio, porque sus exclusivas pintan con tokens que
@@ -44,6 +46,7 @@ export const PALETAS_DE_SABRINA: Readonly<Record<"sabrinaRosa" | "sabrinaAlterna
 export const PALETAS: Readonly<Partial<Record<ClavePaleta, PaletaDelCatalogo>>> = {
   ...PALETAS_DE_SABRINA,
   lapacho: PALETA_LAPACHO,
+  azahar: PALETA_AZAHAR,
 };
 
 /** `textoSecundario` -> `--texto-secundario`. */

@@ -158,6 +158,9 @@ const MIGRACION_SITIOS = migracionDelTramo(migracionesEntre("_sitios", "_sitios"
 // Las que cambian las tablas de `sitios` después: van antes al revertir y después al aplicar, en orden inverso al bajar.
 const MIGRACION_DE_TEXTOS = migracionDelTramo(migracionesEntre("_textos_de_reels", "_textos_de_reels"), "_textos_de_reels");
 const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores", "_marca_personal_bloques");
+// Las del molde de perfumes que tocan los tipos de `sitios` (H2 del molde de perfumerías): la de valores rearma el molde y
+// la paleta sin los valores de después, así que se revierten antes que las de marca personal y se aplican después.
+const MIGRACIONES_DE_PERFUMES = migracionesEntre("_perfumes_valores", "_perfumes_valores");
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */
 async function tablasDeSitios(): Promise<number> {
@@ -173,6 +176,7 @@ describe("la migración que suma la colección de sitios (paso 1)", () => {
 
   beforeAll(async () => {
     const argumentos = await argumentosDeMigracion(payload);
+    for (const migracion of [...MIGRACIONES_DE_PERFUMES].reverse()) await migracion.down(argumentos);
     for (const migracion of [...MIGRACIONES_DE_MARCA_PERSONAL].reverse()) await migracion.down(argumentos);
     await MIGRACION_DE_TEXTOS.down(argumentos);
     await MIGRACION_SITIOS.down(argumentos);
@@ -180,6 +184,7 @@ describe("la migración que suma la colección de sitios (paso 1)", () => {
     await MIGRACION_SITIOS.up(argumentos);
     await MIGRACION_DE_TEXTOS.up(argumentos);
     for (const migracion of MIGRACIONES_DE_MARCA_PERSONAL) await migracion.up(argumentos);
+    for (const migracion of MIGRACIONES_DE_PERFUMES) await migracion.up(argumentos);
     tablasTrasAplicar = await tablasDeSitios();
   });
 
@@ -192,5 +197,17 @@ describe("la migración que suma la colección de sitios (paso 1)", () => {
     const sitio = await crearSitio(await crearClienta());
 
     expect((await publicadoDe(sitio))?.id).toBe(sitio.id);
+  });
+
+  it("y los moldes y las paletas de después siguen en sus tipos", async () => {
+    const { rows } = await payload.db.drizzle.execute(sql`
+      SELECT t.typname, string_agg(e.enumlabel, ',' ORDER BY e.enumsortorder) AS valores FROM pg_enum e
+      JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname IN ('enum_sitios_molde', 'enum__sitios_v_version_paleta')
+      GROUP BY t.typname ORDER BY t.typname`);
+
+    expect(rows).toEqual([
+      { typname: "enum__sitios_v_version_paleta", valores: "sabrinaRosa,sabrinaAlternativa,lapacho,banado,laguna,noche,azahar,iris,oud" },
+      { typname: "enum_sitios_molde", valores: "sabrina,marcaPersonal,perfumes" },
+    ]);
   });
 });

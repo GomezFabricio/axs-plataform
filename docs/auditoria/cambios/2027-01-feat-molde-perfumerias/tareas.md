@@ -342,23 +342,26 @@ exige, y las listas de producto. Las claves de los cuatro tipos nuevos van con s
 - DP4: `GENEROS = ["femenino", "masculino", "unisex"]`; `FAMILIAS_OLFATIVAS` con las nueve de la
   sección 3 del diseño; sus etiquetas («Femenino», «Cítrica», ...).
 
-- [ ] **Step 1: Confirmar los nombres** de «Lo que este plan supone del código».
-- [ ] **Step 2: Tests, en rojo:** `el molde de perfumes nace con nueve tipos, azahar, portada primera
+- [x] **Step 1: Confirmar los nombres** de «Lo que este plan supone del código».
+- [x] **Step 2: Tests, en rojo:** `el molde de perfumes nace con nueve tipos, azahar, portada primera
   y mínimo 3`, `el molde de perfumes es genérico`, `cada género y familia tiene etiqueta sin em-dash`,
   `la etiqueta de sobreMi es Presentación`, `el parámetro de perfumes nace en 6 y sus topes salen del
   molde`, `revertir la tanda de perfumes con un sitio de molde perfumes se niega sin cambiar nada` (D55 del 4). `cada paleta de cada
   molde tiene los tokens del catálogo` cubre `azahar` sin cambios; los pares de D29 los cubre el test de la tarea 10 del 4 cuando
   llegue.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Migraciones contra una base `axs_verif_*`: aplicar, revertir, aplicar.
-- [ ] **Step 5: Verde, suite completa y `pnpm --filter @axs/genericos build`.** Run: `pnpm test`. El build baja las fuentes de
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Migraciones contra una base `axs_verif_*`: aplicar, revertir, aplicar.
+- [x] **Step 5: Verde, suite completa y `pnpm --filter @axs/genericos build`.** Run: `pnpm test`. El build baja las fuentes de
   Google: sin red no corre; en ese caso se anota y alcanza con `pnpm typecheck`. Las fuentes de los dos moldes quedan declaradas
   juntas en `tipografias.ts` y todo sitio genérico precarga las cuatro: se anota para medir el LCP en la tarea 15, no se resuelve acá.
-- [ ] **Step 6: Validar rompiendo:** quitar `perfumes` de `CLAVES_DE_MOLDE_GENERICO` (falla el plan del
+- [x] **Step 6: Validar rompiendo:** quitar `perfumes` de `CLAVES_DE_MOLDE_GENERICO` (falla el plan del
   molde); una familia sin etiqueta; el tope del parámetro escrito como número; el `down()` sin la comprobación de valores en uso.
-- [ ] **Step 7: Comparación de Sabrina:** «Pasa».
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: Comparación de Sabrina:** «Pasa».
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(perfumes): molde de perfumes con sus lugares, su tipografía y la paleta Azahar`
+
+Hecha el 2026-12-19 (D51): suite 182 archivos y 2986 tests en verde, el build de la aplicación genérica bajó las fuentes y pasó,
+las dos migraciones aplicadas, revertidas y aplicadas en un lote propio, y la comparación de Sabrina dio «Pasa» a 1440 y a 390.
 
 ---
 

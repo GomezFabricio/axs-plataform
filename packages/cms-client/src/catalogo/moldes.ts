@@ -11,6 +11,7 @@ import {
   type VarianteDe,
 } from "./claves";
 import { MOLDE_MARCA_PERSONAL } from "./marcaPersonal/molde";
+import { MOLDE_PERFUMES } from "./perfumes/molde";
 import { MOLDE_SABRINA } from "./sabrina/molde";
 
 export { CLAVES_DE_MOLDE, CLAVES_DE_MOLDE_GENERICO, type ClaveMolde, type ClaveMoldeGenerico } from "./claves";
@@ -92,4 +93,5 @@ export function armarMolde(molde: Molde): Molde {
 export const MOLDES: Readonly<Record<ClaveMolde, Molde>> = {
   sabrina: armarMolde(MOLDE_SABRINA),
   marcaPersonal: armarMolde(MOLDE_MARCA_PERSONAL),
+  perfumes: armarMolde(MOLDE_PERFUMES),
 };

@@ -18,6 +18,13 @@ const TRAMO = migracionesEntre("_marca_personal_valores", "_marca_personal_bloqu
 const VALORES = migracionDelTramo(TRAMO, "_marca_personal_valores");
 const BLOQUES = migracionDelTramo(TRAMO, "_marca_personal_bloques");
 
+/**
+ * Las que suman valores a los mismos tipos después (H2 del molde de perfumerías): la de valores de este molde rearma los
+ * tipos con los valores de entonces, sin los de después. En una reversión de verdad se deshacen primero las más nuevas, y
+ * este test lo hace igual: en orden inverso antes y en orden directo después.
+ */
+const POSTERIORES_DE_LOS_TIPOS = [migracionDelTramo(migracionesEntre("_perfumes_valores", "_perfumes_valores"), "_perfumes_valores")];
+
 /** Los tipos enumerados a los que la migración de valores les suma valores. */
 const TIPOS_CON_VALORES_NUEVOS = [
   "enum_icono",
@@ -82,12 +89,14 @@ describe("las migraciones del molde de marca personal", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    for (const posterior of [...POSTERIORES_DE_LOS_TIPOS].reverse()) await posterior.down(argumentos);
     await BLOQUES.down(argumentos);
     await VALORES.down(argumentos);
     const revertida = await esquema();
     const moldesRevertidos = await valoresDe("enum_sitios_molde");
     await VALORES.up(argumentos);
     await BLOQUES.up(argumentos);
+    for (const posterior of POSTERIORES_DE_LOS_TIPOS) await posterior.up(argumentos);
 
     expect(moldesRevertidos).toEqual(["sabrina"]);
     expect(revertida).not.toContain("sitios_blocks_portada");
