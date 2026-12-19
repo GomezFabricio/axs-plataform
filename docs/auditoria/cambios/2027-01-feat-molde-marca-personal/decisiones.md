@@ -717,3 +717,33 @@ oculta no impida publicar, y quien oculta una galería a medio cargar tiene que 
 
 **Por qué:** son los detalles que el plan dejaba abiertos al escribir la plantilla, el hook y la regla. [Propuesta, decidida
 por el implementador]
+
+## D60: La ronda de arreglos 1 de la tarea 6: la plantilla completa, no pisa, y el ejemplo de contacto no es un lugar real (2026-12-19)
+
+Corrige D59 en tres puntos y suma uno que encontró un test nuevo.
+
+- **La plantilla completa lo que falta, campo por campo** (corrige «El hook» de D59). Lo que llega con valor al crear se
+  respeta: el WhatsApp real del cliente, su logo, la imagen y la descripción al compartir, la paleta y el estilo. Cada campo
+  ausente, `null`, en blanco o una lista vacía toma el de la plantilla, y un grupo se completa adentro. **Por qué:** pisar los
+  grupos tiraba en silencio datos que Axs (o el alta del proyecto 6) manda a propósito, y después la publicación los
+  rechazaba como de ejemplo.
+- **Una paleta que el molde no ofrece se rechaza** con el mensaje de la regla 1 de cada guardado, como en cualquier sitio, y
+  no se cambia por la de la plantilla. **Por qué:** cambiarla en silencio escondía el error de quien crea el sitio. El estilo
+  siempre llega (su `defaultValue` lo pone Payload antes del hook), así que el de la plantilla solo vale si el campo llega
+  vacío: hoy los dos son `suave`.
+- **Una marca de puros espacios cuenta como ausente:** la marca pasa a ser el nombre del sitio.
+- **El ejemplo de ubicación y localidad es un paraje inventado: «Paraje Laguna Mbiguá»** (20 caracteres, el tope de
+  `localidad`) y «Paraje Laguna Mbiguá, Formosa» (29, de 40). Corrige D59: Villa Dos Trece es un pueblo real de Formosa, un
+  cliente de ahí no podía publicar su localidad, y la salida que proponía D59 no entraba en el tope. Dos búsquedas en la web
+  (el 2026-12-19, «"Laguna Mbiguá" Formosa» y la misma en todo el país) no encontraron ningún lugar con ese nombre.
+  El WhatsApp de ejemplo (`5493704000000`) queda: no es de nadie. `codigoDePais` («AR») es aceptable y no se compara.
+- **Restaurar una versión ya no borra `generacion`.** Al restaurar, el acceso de campo deja `generacion` vacía (`{}`) a
+  quien no tiene `clientas.editar`, y Payload no la vuelve a llenar con lo guardado (el mismo caso de `clienta` y `molde`).
+  Con eso, el sitio perdía su generación para siempre, y la restauración de una versión publicada con texto de ejemplo
+  publicaba ese texto, porque la regla ya no tenía con qué comparar. `conservarDuenoAlRestaurar` ahora también conserva la
+  `generacion` guardada cuando llega sin texto. Lo prueban «restaurar una versión publicada que todavía tiene texto de
+  ejemplo se rechaza» (la versión con ejemplo se arma publicando con `sinElHook(reglasDePublicacion)`) y la restauración en
+  borrador, que ahora comprueba que la generación sigue.
+
+**Por qué:** son los arreglos de la revisión de la tarea 6 (`task-6-review.md`), con lo decidido por el coordinador.
+[Decidido por el coordinador; el paraje, por el implementador]

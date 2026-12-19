@@ -23,11 +23,12 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
   ajustes: {
     paleta: MOLDE_MARCA_PERSONAL.paletas[0]!,
     estiloDeAnimacion: "suave",
-    // Un WhatsApp que no existe y un pueblo chico: los dos tienen que cambiarse antes de publicar.
+    // Un WhatsApp que no existe y un paraje inventado (D60): se comparan por igualdad, así que ningún cliente puede tener
+    // de verdad estos datos y verse obligado a escribirlos de otra forma.
     datosDeContacto: {
       whatsapp: reemplazar("5493704000000"),
-      ubicacion: reemplazar("Villa Dos Trece, Formosa"),
-      localidad: reemplazar("Villa Dos Trece"),
+      ubicacion: reemplazar("Paraje Laguna Mbiguá, Formosa"),
+      localidad: reemplazar("Paraje Laguna Mbiguá"),
       codigoDePais: "AR",
     },
     seo: {

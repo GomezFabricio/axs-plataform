@@ -5,6 +5,7 @@ import type { Clienta, Sitio } from "@/payload-types";
 import { BLOQUES } from "@/secciones/bloques";
 import { datosDeLaPlantilla } from "@/secciones/plantilla";
 import { incumplimientosDeCadaGuardado } from "@/secciones/reglas/cadaGuardado";
+import { reglasDePublicacion } from "@/secciones/reglas/hooks";
 import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
 import {
   contenidoMinimoDeMarcaPersonal,
@@ -20,6 +21,7 @@ import {
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { erroresDe, esperarRechazo, guardarBorrador, publicar, restaurar, versionesDe } from "../soporte/guardadoDeSitios";
 import { pedir } from "../soporte/http";
+import { sinElHook } from "../soporte/sinElHook";
 
 /**
  * Un sitio nuevo nace de la plantilla de su molde y nada de ese ejemplo llega al público (diseño, sección 7). Axs crea el
@@ -129,12 +131,67 @@ describe("un sitio nace de la plantilla de su molde", () => {
     expect(borrador.secciones).toHaveLength(PLANTILLA_MARCA_PERSONAL.secciones.length);
   });
 
-  it("la paleta y el estilo que eligió Axs al crear se respetan si el molde los ofrece; si no, quedan los de la plantilla", async () => {
-    const { sitio } = await sitioRecienCreado({ estiloDeAnimacion: "sin-animacion", paleta: "sabrinaRosa" });
+  it("el estilo que eligió Axs al crear se respeta; una paleta que el molde no ofrece se rechaza, como en cualquier sitio", async () => {
+    const { sitio } = await sitioRecienCreado({ estiloDeAnimacion: "sin-animacion" });
+    expect((await ultimaVersionDe(sitio)).estiloDeAnimacion).toBe("sin-animacion");
+
+    const respuesta = await crearPorElPanel(await crearClienta(), { paleta: "sabrinaRosa" });
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDe(respuesta)).toEqual([{ path: "paleta", message: "Esa paleta no está disponible para este sitio." }]);
+  });
+
+  it("una marca de puros espacios cuenta como ausente: la marca es el nombre del sitio", async () => {
+    const { sitio } = await sitioRecienCreado({ generacion: { marca: "   " } });
 
     const borrador = await ultimaVersionDe(sitio);
-    expect(borrador.estiloDeAnimacion).toBe("sin-animacion");
-    expect(borrador.paleta).toBe(PLANTILLA_MARCA_PERSONAL.ajustes.paleta);
+    expect(borrador.generacion).toEqual({ nombre: NOMBRE, marca: NOMBRE });
+    expect(borrador.seo?.titulo).toBe(`${NOMBRE} · Fotos y videos en Formosa`);
+  });
+
+  describe("los ajustes que llegan al crear se respetan y la plantilla completa lo que falta", () => {
+    it("un alta con el WhatsApp real conserva el número y completa el resto desde la plantilla", async () => {
+      const { sitio } = await sitioRecienCreado({ datosDeContacto: { whatsapp: "5493704551234" } });
+
+      expect((await ultimaVersionDe(sitio)).datosDeContacto).toEqual({ ...EJEMPLO.ajustes.datosDeContacto, whatsapp: "5493704551234" });
+    });
+
+    it("un alta con el logo, la imagen y la descripción al compartir los conserva", async () => {
+      const clienta = await crearClienta();
+      const logo = await subirMedio(clienta, "Logo de Ana");
+      const imagen = await subirMedio(clienta, "Ana en la feria");
+      const respuesta = await crearPorElPanel(clienta, {
+        cabecera: { logo: logo.id },
+        seo: { imagen: imagen.id, descripcionAlCompartir: "Las ferias de Formosa, en video." },
+      });
+      expect(await erroresDe(respuesta.clone())).toEqual([]);
+      const { doc } = (await respuesta.json()) as { doc: Sitio };
+
+      const borrador = await ultimaVersionDe(doc);
+      expect(borrador.cabecera?.logo).toBe(logo.id);
+      expect(borrador.cabecera?.boton?.texto).toBe(EJEMPLO.ajustes.cabecera.boton.texto);
+      expect(borrador.seo).toMatchObject({
+        imagen: imagen.id,
+        descripcionAlCompartir: "Las ferias de Formosa, en video.",
+        titulo: EJEMPLO.ajustes.seo.titulo,
+        descripcion: EJEMPLO.ajustes.seo.descripcion,
+      });
+    });
+
+    it("un texto que llega vacío o en blanco también lo completa la plantilla", async () => {
+      const { sitio } = await sitioRecienCreado({ seo: { titulo: "" }, datosDeContacto: { ubicacion: "   ", localidad: null } });
+
+      const borrador = await ultimaVersionDe(sitio);
+      expect(borrador.seo?.titulo).toBe(EJEMPLO.ajustes.seo.titulo);
+      expect(borrador.datosDeContacto).toEqual(EJEMPLO.ajustes.datosDeContacto);
+    });
+
+    it("un alta sin ajustes queda con los de la plantilla", async () => {
+      const { sitio } = await sitioRecienCreado();
+      const { secciones: _secciones, ...ajustes } = datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, { nombre: NOMBRE, marca: MARCA });
+
+      expect(await ultimaVersionDe(sitio)).toMatchObject(ajustes);
+    });
   });
 
   it("crear un sitio con secciones no usa la plantilla", async () => {
@@ -253,7 +310,22 @@ describe("nada de ejemplo llega al público", () => {
       const borrador = await ultimaVersionDe(sitio);
       expect(borrador._status).toBe("draft");
       expect(borrador.seo?.titulo).toBe(EJEMPLO.ajustes.seo.titulo);
+      // La persona del cliente no puede escribir `generacion`: restaurar no la borra (D60).
+      expect(borrador.generacion).toEqual({ nombre: NOMBRE, marca: MARCA });
       expect(JSON.stringify(await publicadoDe(sitio))).toBe(publicadoAntes);
+    });
+
+    it("restaurar una versión publicada que todavía tiene texto de ejemplo se rechaza, igual que publicar", async () => {
+      const { titular, sitio } = await sitioPublicadoSinEjemplo();
+      const seo = (await ultimaVersionDe(sitio)).seo;
+      // Una versión publicada con un texto de ejemplo: la que habría dejado una publicación de antes de esta regla.
+      const conEjemplo = await sinElHook(reglasDePublicacion, () => publicar(titular, sitio, { seo: { ...seo, titulo: EJEMPLO.ajustes.seo.titulo } }));
+      expect(conEjemplo.status).toBe(200);
+      const version = (await versionesDe(sitio)).at(-1)!;
+      expect(version.version._status).toBe("published");
+      expect((await publicar(titular, sitio, { seo })).status).toBe(200);
+
+      await esperarRechazo(sitio, () => restaurar(titular, version), [{ path: "seo.titulo", message: MENSAJE_DEL_TITULO_PARA_BUSCADORES }]);
     });
 
     it("una sección oculta con texto de ejemplo no impide publicar", async () => {

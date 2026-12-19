@@ -82,7 +82,8 @@ export const soloAxsCambiaMoldeYClienta: CollectionBeforeChangeHook = async ({ d
 };
 
 /**
- * Restaurar una versión no cambia de quién es el sitio cuando quien restaura no puede escribir `clienta` ni `molde`.
+ * Restaurar una versión no cambia de quién es el sitio cuando quien restaura no puede escribir `clienta` ni `molde`
+ * (ni con qué se generó: `generacion`).
  * Su acceso de campo (solo Axs) los quita de lo que se restaura y Payload 3.93.0, al restaurar, no los vuelve a
  * completar con lo guardado (`fields/hooks/beforeValidate/promise.js:219-240`, por `req.context.isRestoringVersion`):
  * la versión nueva quedaba sin cliente y el sitio dejaba de aparecerle a su propio cliente (las versiones se leen por
@@ -96,6 +97,10 @@ export const conservarDuenoAlRestaurar: CollectionBeforeChangeHook = ({ data, or
   for (const campo of ["clienta", "molde"] as const) {
     if (data[campo] === undefined || data[campo] === null) data[campo] = originalDoc[campo];
   }
+  // `generacion` tampoco la puede escribir una persona del cliente, y al restaurar llega vacía (`{}`): sin esto, el sitio la
+  // perdería y la regla del texto de ejemplo dejaría de compararlo, también la de esta misma restauración (D60).
+  const generacion = data["generacion"] as { nombre?: unknown } | null | undefined;
+  if (typeof generacion?.nombre !== "string") data["generacion"] = originalDoc["generacion"];
   return data;
 };
 
