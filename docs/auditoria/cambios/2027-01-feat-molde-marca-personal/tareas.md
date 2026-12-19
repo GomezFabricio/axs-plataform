@@ -1250,18 +1250,19 @@ capturas para que Fabricio las apruebe.
   ```
   Ícono por motivo, con `Icono` y `peso="light"` (el más fino que carga el sitio): `user`, `image`, `play`.
 
-- [ ] **Step 1: Tests, en rojo:** `con foto dibuja la foto con su texto alternativo`, `sin foto dibuja
+- [x] **Step 1: Tests, en rojo:** `con foto dibuja la foto con su texto alternativo`, `sin foto dibuja
   la silueta con la forma pedida y aria-hidden`, `la silueta no tiene animación` (los colores escritos ya
   los vigila `sinColoresEscritos.test.ts` del paquete, y los tokens del catálogo `tokensDelSitio.test.ts`:
   no se repiten), `cada sección de catálogo se dibuja con el
   fixture sinFotos sin lanzar`, `solo basicos/ dibuja una silueta`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (diseño, sección 6).
-- [ ] **Step 4: Verde, suite completa, capturas** con `sinFotos` en las cuatro paletas, **y
-  comparación de Sabrina** (lo publicado siempre trae foto: no cambia).
-- [ ] **Step 5: Validar rompiendo:** una sección que dibuja su propia silueta (falla el test que busca
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar** (diseño, sección 6).
+- [x] **Step 4: Verde, suite completa, capturas** con `sinFotos` en las cuatro paletas, **y
+  comparación de Sabrina** (lo publicado siempre trae foto: no cambia). (Hoy el molde solo tiene `lapacho`: la oscura se
+  miró simulada, ver D66; la tarea 10 vuelve a mirar las cuatro. Sabrina: «Pasa» a 1440 y a 390.)
+- [x] **Step 5: Validar rompiendo:** una sección que dibuja su propia silueta (falla el test que busca
   `Silueta` solo en `basicos/`), la silueta sin `aria-hidden`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): silueta en lugar de la foto que falta`
 
 ---

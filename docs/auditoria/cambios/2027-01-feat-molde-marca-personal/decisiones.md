@@ -899,3 +899,37 @@ este sitio.» y no la de Next, que viene en inglés. [Propuesta]
 variable vale `http://localhost:3001`: con el CMS de verificación en 3101, las fotos del contrato apuntaban al CMS local de Fabricio
 y el navegador de las capturas las pidió ahí (solo lecturas). Desde esta tarea, el `next start` del CMS de verificación lleva
 `PAYLOAD_SERVER_URL=http://localhost:3101` en la misma línea, como `CMS_URL` en los sitios.
+
+## D66: Lo que la tarea 11 resolvió al dibujar la silueta (2026-12-19)
+
+**Qué:**
+- **`ImagenOSilueta` decide tres casos.** `medio: null` dibuja la silueta; un medio con archivo, la foto; un medio con la dirección
+  vacía (un archivo que cambió de dueño o ya no existe, D74 del proyecto 3), **nada**. La sección que dibuja una figura alrededor
+  se la saca con `hayArchivo`, como hacía antes (`sobreMi` no cambia en ese caso). Razón: el diseño (sección 6) dice que la silueta
+  no llega al público ni por ese camino; una silueta en lo publicado por un archivo perdido sería justo ese defecto.
+- **La foto se dibuja en línea y a su ancho, sin recorte.** Es el `<img>` de antes (`width: 100%; height: auto`), así el sitio de
+  Sabrina, que usa esta misma sección con una foto recortada sobre un degradé, se ve píxel por píxel igual. Quien necesite la foto en
+  bloque o recortada a su forma (la galería y la tira de las tareas 12 y 15) la envuelve o suma una opción en ese momento. Lleva
+  `loading="lazy"` y `decoding="async"`; con `prioridad`, `loading="eager"` y `fetchPriority="high"` (React suma el `<link rel="preload">`).
+- **La silueta es una caja sola, sin sombra.** `--superficie` con un velo de `--acento-suave` al 55 % (`color-mix` de dos
+  variables, escrito en una línea y sin `white` ni `black`: minors M2 y M3 de la tarea 0), un borde de un píxel `--borde-tenue`, el
+  radio `--radio-lg` (con el respaldo de 20 px que exige `tokensDelSitio`) y un ícono de trazo fino `--acento-texto` al 50 % de
+  opacidad. El ícono se mide contra el ancho de la silueta (`container-type: inline-size` y `cqw`, entre 32 y 72 px): sirve igual en
+  una portada entera y en la miniatura de una tira. Sin sombra: un borde con una sombra ancha es el patrón «tarjeta fantasma» de las
+  reglas anti-IA, y un lugar que espera su foto tiene que quedar más quieto que la foto.
+- **«Sobre mí» no pone la silueta dentro de su marco.** El marco (degradé, aro y sombra) es de la foto recortada que se para sobre
+  él; con la silueta adentro se leía como una tarjeta dentro de otra, con una tira de 18 px arriba. Sin foto (`null`), la figura es la
+  silueta sola, con la misma proporción 4:5 y el mismo lugar en la página. La figura con foto no cambió.
+- **`--acento-suave` ya lo pide un básico** (la silueta). El test `tokensDelSitio` que esperaba `acentoSuave` y `sombraCard` sin
+  usar espera ahora solo `sombraCard` (no la pido: minor M6 de la tarea 0).
+- **El test «solo basicos/ dibuja una silueta»** tiene dos mitades: ningún archivo fuera de `basicos/` nombra `Silueta` y la lista de
+  archivos que dibujan `<ImagenOSilueta>` es exactamente la de las secciones con foto (hoy, `sobreMi/FotoAlCostado.tsx`). Cada tarea
+  de sección con foto (12, 13, 15) suma su archivo a esa lista.
+
+**Capturas:** con `sinFotos` y `muestra` de «Sobre mí» en `lapacho`, a 1440 y 390. Hoy el molde solo tiene la paleta `lapacho`
+(la tarea 10 trae las otras tres), así que el muestrario no puede pedir `banado`, `laguna` ni `noche`. La silueta sobre una paleta
+oscura se revisó con una página del muestrario a la que se le pisaron las variables con los valores de partida de `noche` del diseño
+(captura `...oscura-simulada...`): es una simulación, no la paleta real. La tarea 10 tiene que volver a mirar la silueta con las cuatro.
+
+**Por qué:** es lo que hizo falta para que la vista previa y la vista al costado dibujen una sección sin foto (D92 del proyecto 3) sin
+cambiar nada de lo publicado. [Propuesta]
