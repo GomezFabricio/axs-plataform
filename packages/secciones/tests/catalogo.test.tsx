@@ -1,5 +1,5 @@
 import { ETIQUETAS_DE_TIPO, MOLDES, TIPOS_DE_CATALOGO, VARIANTES, type Ajustes, type Seccion, type SeccionDe, type SeccionDeGaleria, type SeccionDePortada, type TipoDeSeccion } from "@axs/cms-client";
-import { contenidoDeSabrina, seccionesDeMuestra, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
+import { contenidoDeSabrina, seccionesDeMuestra, seccionesDeMuestraDePerfumes, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
 import { Window } from "happy-dom";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -14,13 +14,17 @@ const RAIZ_DEL_PAQUETE = fileURLToPath(new URL("..", import.meta.url));
 type TipoDeCatalogo = (typeof TIPOS_DE_CATALOGO)[number];
 
 /**
- * La sección de referencia de un tipo: la del contenido de Sabrina si la tiene y, si no (las secciones del molde de marca
- * personal que Sabrina no usa, como la portada y la galería), la de muestra de los fixtures del molde.
+ * La sección de referencia de un tipo: la del contenido de Sabrina si la tiene; si no, la de muestra del molde de marca
+ * personal (la portada y la galería, que Sabrina no usa); y si no, la del molde de perfumes (las secciones de productos, H10 del
+ * escaneo del molde de perfumerías).
  */
 function seccionDe<T extends TipoDeSeccion>(tipo: T): SeccionDe<T> {
   const encontrada =
     contenidoDeSabrina.secciones.find((candidata: Seccion): candidata is SeccionDe<T> => candidata.tipo === tipo) ??
-    (Object.hasOwn(seccionesDeMuestra, tipo) ? (seccionesDeMuestra[tipo as keyof typeof seccionesDeMuestra] as SeccionDe<T>) : undefined);
+    (Object.hasOwn(seccionesDeMuestra, tipo) ? (seccionesDeMuestra[tipo as keyof typeof seccionesDeMuestra] as SeccionDe<T>) : undefined) ??
+    (Object.hasOwn(seccionesDeMuestraDePerfumes, tipo)
+      ? (seccionesDeMuestraDePerfumes[tipo as keyof typeof seccionesDeMuestraDePerfumes] as SeccionDe<T>)
+      : undefined);
   if (!encontrada) throw new Error(`El contenido de referencia no tiene ${tipo}`);
   return structuredClone(encontrada);
 }
@@ -92,6 +96,9 @@ const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]?: (seccion: SeccionDe<T>) => st
     ...(s.botonSecundario === null ? [] : [s.botonSecundario.texto]),
     ...(s.imagen === null ? [] : [s.imagen.textoAlternativo]),
   ],
+  // Lo primero que se ve del catálogo, en las dos variantes: el título, la bajada y, de los primeros doce productos, la casa y
+  // el nombre.
+  catalogo: (s) => [s.titulo, ...(s.bajada === null ? [] : [s.bajada]), ...s.productos.slice(0, 12).flatMap((producto) => [producto.casa, producto.nombre])],
   galeria: (s) => [
     ...(s.titulo === null ? [] : [s.titulo]),
     ...s.fotos.flatMap((foto) => [...(foto.leyenda === null ? [] : [foto.leyenda]), ...(foto.imagen === null ? [] : [foto.imagen.textoAlternativo])]),

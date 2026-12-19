@@ -1,11 +1,12 @@
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ContenidoDeSitioSchema, PLANTILLA_MARCA_PERSONAL, aplicarPlantilla } from "@axs/cms-client";
-import { contenidoDeRocio } from "@axs/cms-client/fixtures";
-import type { Clienta, Sitio } from "@/payload-types";
+import { contenidoDeAcosta, contenidoDeRocio, PRODUCTOS_DE_DEMOSTRACION, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
+import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { LUGARES_INICIALES } from "@/globals/Parametros";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
-import { cargarSitiosDeMuestra } from "@/seed/muestra";
+import { idDeRelacion } from "@/permisos/persona";
+import { cargarSitiosDeMuestra, seccionParaPayload } from "@/seed/muestra";
 import { obtenerPayloadDeTest, publicadoDe, ultimaVersionDe } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
@@ -160,5 +161,129 @@ describe("la carga de los sitios de muestra", () => {
         (error: unknown) => error as { data?: { errors?: Array<{ message: string; path: string }> } },
       );
     expect(rechazo?.data?.errors).toEqual([{ message: "«Buscadores» todavía tiene el texto de ejemplo en «Título».", path: "seo.titulo" }]);
+  });
+});
+
+/**
+ * La muestra del molde de perfumes (diseño del molde de perfumerías, sección 7, D34 y D42): Perfumería Acosta, publicada con sus
+ * 18 productos de demostración. La carga crea primero los productos, cada uno con su propio medio, y después el sitio, con el
+ * catálogo armado por el endpoint y los destacados pasados a los ids creados (H5).
+ */
+describe("la carga del sitio de muestra de perfumes", () => {
+  const clave = (nombre: string, casa: string) => `${nombre}|${casa}`;
+
+  async function productosDeAcosta(): Promise<Producto[]> {
+    const clienta = await clientaDe("perfumeria-acosta");
+    const { docs } = await payload.find({ collection: "productos", where: { clienta: { equals: clienta.id } }, depth: 0, limit: 100, sort: "_order", overrideAccess: true });
+    return docs;
+  }
+
+  it("la carga inicial deja publicado el sitio de muestra de perfumes", async () => {
+    await cargarSitiosDeMuestra(payload);
+
+    const clienta = await clientaDe("perfumeria-acosta");
+    expect(clienta.nombre).toBe("Perfumería Acosta");
+    // Sus cuatro secciones entran en los seis lugares del molde: sin lugares adicionales.
+    expect(clienta.lugaresAdicionales ?? 0).toBe(0);
+    expect(contenidoDeAcosta.secciones.length).toBeLessThanOrEqual(LUGARES_INICIALES.perfumes);
+    const sitio = await sitioDe(clienta);
+    const publicado = await publicadoDe(sitio);
+    expect(publicado).not.toBeNull();
+    expect(publicado!.molde).toBe("perfumes");
+    expect(publicado!.paleta).toBe("azahar");
+    expect(publicado!.generacion).toEqual({ nombre: "Perfumería Acosta", marca: "Perfumería Acosta" });
+    expect((publicado!.secciones ?? []).map((seccion) => [seccion.blockType, seccion.visible])).toEqual([
+      ["portada", true],
+      ["sobreMi", true],
+      ["catalogo", true],
+      ["contacto", true],
+    ]);
+
+    // Lo que sirve el endpoint público: el contrato, con los 18 productos en el catálogo, en el orden del fixture y con su foto.
+    const respuesta = await pedir("GET", "/api/sitios/perfumeria-acosta/contenido");
+    expect(respuesta.status).toBe(200);
+    const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
+    expect(contenido.ajustes.molde).toBe("perfumes");
+    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "sobreMi", "catalogo", "contacto"]);
+    const catalogo = contenido.secciones.find((seccion) => seccion.tipo === "catalogo");
+    const productos = catalogo?.tipo === "catalogo" ? catalogo.productos : [];
+    expect(productos.map((producto) => producto.nombre)).toEqual(PRODUCTOS_DE_DEMOSTRACION.map((producto) => producto.nombre));
+    for (const producto of productos) expect(producto.imagen?.url, producto.nombre).toBeTruthy();
+    // Las promociones se calculan desde el día de la carga: siguen vigentes, con su día después de hoy.
+    const enPromocion = productos.flatMap((producto) => producto.presentaciones).filter(({ precio }) => precio.promocional !== null);
+    expect(enPromocion).toHaveLength(3);
+    const hoy = new Date().toISOString().slice(0, 10);
+    const dias = enPromocion.flatMap(({ precio }) => (precio.promocionHasta === null ? [] : [precio.promocionHasta]));
+    expect(dias).toHaveLength(2);
+    for (const dia of dias) expect(dia > hoy, dia).toBe(true);
+  });
+
+  it("las promociones siguen vigentes aunque la carga corra después del día que trae el fixture", async () => {
+    // El fixture trae el 31 de enero y el 15 de febrero de 2027; cargado en junio, cada día se corre desde el de la carga.
+    await cargarSitiosDeMuestra(payload, new Date("2027-06-01T15:00:00Z"));
+
+    const dias = (await productosDeAcosta()).flatMap((producto) =>
+      producto.presentaciones.flatMap((presentacion) => (presentacion.precio?.promocionHasta ? [presentacion.precio.promocionHasta.slice(0, 10)] : [])),
+    );
+    // 61 y 76 días después del 1 de diciembre de 2026, los mismos después del 1 de junio.
+    expect(dias.sort()).toEqual(["2027-08-01", "2027-08-16"]);
+    await cargarSitiosDeMuestra(payload);
+  });
+
+  it("repetirla no duplica productos", async () => {
+    await cargarSitiosDeMuestra(payload);
+    const antes = await productosDeAcosta();
+    const medios = (await payload.count({ collection: "medios", overrideAccess: true })).totalDocs;
+
+    // Alguien cambió un precio en el panel: la carga lo vuelve al del fixture sin crear otro producto.
+    await payload.update({
+      collection: "productos",
+      id: antes[0]!.id,
+      data: { presentaciones: [{ etiqueta: "100 ml", precio: { monto: 1, desde: false } }] },
+      depth: 0,
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+    await cargarSitiosDeMuestra(payload);
+
+    const despues = await productosDeAcosta();
+    expect(despues).toHaveLength(PRODUCTOS_DE_DEMOSTRACION.length);
+    expect(despues.map((producto) => producto.id)).toEqual(antes.map((producto) => producto.id));
+    expect(despues[0]!.presentaciones.map((presentacion) => presentacion.precio?.monto)).toEqual(PRODUCTOS_DE_DEMOSTRACION[0]!.presentaciones.map(({ precio }) => precio.monto));
+    expect((await payload.count({ collection: "medios", overrideAccess: true })).totalDocs).toBe(medios);
+  });
+
+  it("cada producto destacado del fixture existe en la colección con el cliente de la muestra", async () => {
+    await cargarSitiosDeMuestra(payload);
+    const productos = await productosDeAcosta();
+    const ids = new Map(productos.map((producto) => [clave(producto.nombre, producto.casa), producto.id]));
+
+    const destacados = seccionesDeMuestraDePerfumes.destacados;
+    expect(destacados.productos.length).toBeGreaterThan(0);
+    for (const producto of destacados.productos) expect(ids.has(clave(producto.nombre, producto.casa)), producto.nombre).toBe(true);
+    // La carga pasa los destacados del contrato a esos ids, y saca los productos del catálogo y de las promociones: los arma el
+    // endpoint.
+    const enPayload = seccionParaPayload(destacados, ids);
+    expect(enPayload["productos"]).toEqual(destacados.productos.map((producto) => ids.get(clave(producto.nombre, producto.casa))));
+    expect(enPayload["blockType"]).toBe("destacados");
+    expect(seccionParaPayload(seccionesDeMuestraDePerfumes.catalogo, ids)).not.toHaveProperty("productos");
+    expect(seccionParaPayload(seccionesDeMuestraDePerfumes.promociones, ids)).not.toHaveProperty("productos");
+    expect(() => seccionParaPayload({ ...destacados, productos: [{ ...destacados.productos[0]!, nombre: "No existe" }] }, ids)).toThrow(/No existe/);
+  });
+
+  it("cada producto tiene su propio medio con su texto alternativo", async () => {
+    await cargarSitiosDeMuestra(payload);
+    const clienta = await clientaDe("perfumeria-acosta");
+    const productos = await productosDeAcosta();
+
+    const fotos = productos.map((producto) => idDeRelacion(producto.imagen));
+    expect(new Set(fotos).size).toBe(PRODUCTOS_DE_DEMOSTRACION.length);
+    for (const [i, producto] of productos.entries()) {
+      const medio = await payload.findByID({ collection: "medios", id: fotos[i]!, depth: 0, overrideAccess: true });
+      const deDemostracion = PRODUCTOS_DE_DEMOSTRACION.find((candidato) => candidato.nombre === producto.nombre)!;
+      expect(medio.textoAlternativo).toBe(`Frasco de ${producto.nombre}, de ${producto.casa}`);
+      expect(medio.filename).toBe(`${deDemostracion.slug}.png`);
+      expect(idDeRelacion(medio.clienta)).toBe(clienta.id);
+    }
   });
 });

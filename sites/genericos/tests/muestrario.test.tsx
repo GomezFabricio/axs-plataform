@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { seccionesDeMuestra, seccionesMaximas, seccionesMinimas } from "@axs/cms-client/fixtures";
-import { PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
+import { contenidoDeAcosta, seccionesDeMuestra, seccionesDeMuestraDePerfumes, seccionesMaximas, seccionesMinimas, seccionesMinimasDePerfumes } from "@axs/cms-client/fixtures";
+import { PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
 
@@ -94,6 +94,47 @@ describe("el muestrario", () => {
     expect(html).toContain(`--fondo:${PALETA_LAPACHO.fondo}`);
     expect(html).toContain('data-movimiento="suave"');
     expect(html).toContain(seccionesDeMuestra.faq.titulo);
+  });
+
+  it("con molde=perfumes dibuja la sección con los fixtures, la paleta, los ajustes y la tipografía del molde de perfumes", async () => {
+    vi.stubEnv("MUESTRARIO", "1");
+
+    const html = await pagina({ molde: "perfumes", tipo: "catalogo", variante: "grilla" });
+
+    expect(html).toContain(seccionesDeMuestraDePerfumes.catalogo.titulo);
+    expect(html).toContain(seccionesDeMuestraDePerfumes.catalogo.productos[0]!.nombre);
+    // La primera paleta del molde de perfumes y la tipografía de perfumes en un contenedor de toda la página (H6, D43).
+    for (const [variable, valor] of Object.entries(variablesDePaleta(PALETA_AZAHAR))) expect(html).toContain(`${variable}:${valor}`);
+    expect(html).toMatch(/<div class="fuente-de-titulos-de-perfumes fuente-de-texto-de-perfumes"/);
+    expect(html).not.toContain("fuente-de-titulos ");
+    // Los ajustes son los de Acosta: el pie de la muestra de perfumes y no el de Rocío.
+    expect(html).toContain(contenidoDeAcosta.ajustes.pie.nota);
+    // Sus secciones de catálogo, con la voz de una perfumería y no «Soy Rocío».
+    const presentacion = await pagina({ molde: "perfumes", tipo: "sobreMi", variante: "fotoAlCostado" });
+    expect(presentacion).toContain(seccionesDeMuestraDePerfumes.sobreMi.titulo);
+    expect(presentacion).not.toContain(seccionesDeMuestra.sobreMi.titulo);
+    expect(await pagina({ molde: "perfumes", tipo: "catalogo", variante: "lista", contenido: "minimo" })).toContain(seccionesMinimasDePerfumes.catalogo.titulo);
+  });
+
+  it("sin molde es el de marca personal, con su tipografía", async () => {
+    vi.stubEnv("MUESTRARIO", "1");
+
+    const html = await pagina(FAQ);
+
+    expect(html).toMatch(/<div class="fuente-de-titulos fuente-de-texto"/);
+    expect(await pagina({ ...FAQ, molde: "marcaPersonal" })).toBe(html);
+  });
+
+  it.each([
+    ["un molde inexistente", { ...FAQ, molde: "otro" }],
+    ["un molde a medida", { ...FAQ, molde: "sabrina" }],
+    ["un molde repetido", { ...FAQ, molde: ["perfumes", "perfumes"] }],
+    ["un tipo que el molde de perfumes no ofrece", { ...FAQ, molde: "perfumes", tipo: "propuestas", variante: "destacadaYLista" }],
+    ["una paleta de otro molde", { ...FAQ, molde: "perfumes", paleta: "lapacho" }],
+  ])("%s da 404", async (_caso, parametros) => {
+    vi.stubEnv("MUESTRARIO", "1");
+
+    expect(await esNoEncontrado(pagina(parametros))).toBe(true);
   });
 
   it.each([

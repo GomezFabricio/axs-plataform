@@ -10,6 +10,7 @@ export {
   type SeccionesDelMolde,
 } from "./marcaPersonal";
 export {
+  contenidoDeAcosta,
   PRODUCTOS_DE_DEMOSTRACION,
   seccionesDeMuestraDePerfumes,
   seccionesMaximasDePerfumes,

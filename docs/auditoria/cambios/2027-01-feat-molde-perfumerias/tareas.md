@@ -729,9 +729,9 @@ después de su `build`. Se abre `http://perfumeria-acosta.localhost:3102/` y se 
 - La ficha (M3, D47): el componente maneja Escape (`onCancel`) y devuelve el foco al producto que la abrió de forma explícita; su
   botón de cerrar lleva el `aria-label` de `textos.cerrar`.
 
-- [ ] **Step 1: Buscar en la web** cada casa y producto de la sección 11 del diseño; cambiar el que
+- [x] **Step 1: Buscar en la web** cada casa y producto de la sección 11 del diseño; cambiar el que
   exista y anotarlo en `decisiones.md` (también su `slug` y, si Fabricio ya dejó la foto, el nombre de su archivo).
-- [ ] **Step 2: Tests, en rojo:**
+- [x] **Step 2: Tests, en rojo:**
   - `el servidor dibuja los primeros 12 y Ver más suma de a 12`.
   - `los filtros aparecen con 9 productos o más y dos valores distintos`, `no con menos`, `ni con mostrarFiltros apagado`.
   - `filtrar por género deja solo ese género y Todos los vuelve a mostrar`.
@@ -751,15 +751,15 @@ después de su `build`. Se abre `http://perfumeria-acosta.localhost:3102/` y se 
     reglas, también la de lugares sin adicionales), `repetirla no duplica productos`, `cada producto destacado del fixture existe en
     la colección con el cliente de la muestra`, `cada producto tiene su propio medio con su texto alternativo`, `la carga de Sabrina y
     la de Rocío no cambiaron` (sus tests de hoy, sin tocarlos).
-- [ ] **Step 3: Verlos fallar. Step 4: Diseñar e implementar** (diseño, 6.1).
-- [ ] **Step 5: Verde, suite, capturas** (además: 300 productos en el muestrario, para ver el peso:
+- [x] **Step 3: Verlos fallar. Step 4: Diseñar e implementar** (diseño, 6.1).
+- [x] **Step 5: Verde, suite, capturas** (además: 300 productos en el muestrario, para ver el peso:
   el HTML inicial y el JSON de los productos, anotados) **y comparación de Sabrina.**
-- [ ] **Step 6: Mirar el sitio de muestra** («Cómo se mira el sitio de muestra»): la página entera a
+- [x] **Step 6: Mirar el sitio de muestra** («Cómo se mira el sitio de muestra»): la página entera a
   1440 y 390, con y sin menos movimiento, y la consola sin errores. En Chromium, la ficha se cierra con Escape de verdad y el foco
   vuelve. **Hito 1.**
-- [ ] **Step 7: Validar rompiendo:** el dialog sin devolver el foco, el mensaje sin la presentación, el
+- [x] **Step 7: Validar rompiendo:** el dialog sin devolver el foco, el mensaje sin la presentación, el
   botón de consulta sobre `--acento`, un slug con tilde, la foto sin `recorte`.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): catálogo de productos y sitio de muestra de perfumes`
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): catálogo de productos y sitio de muestra de perfumes`
 
 ---
 

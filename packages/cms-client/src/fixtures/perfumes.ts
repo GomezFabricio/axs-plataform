@@ -1,14 +1,14 @@
 import { ETIQUETAS_DE_FAMILIA_OLFATIVA, ETIQUETAS_DE_GENERO, type FamiliaOlfativa, type Genero } from "../catalogo/productos";
 import type { TipoDeCatalogo } from "../catalogo/claves";
-import type { Medio, Precio, Producto } from "../tipos";
+import type { ContenidoDeSitio, Medio, Precio, Producto } from "../tipos";
 import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
 
 /**
  * Los fixtures del molde de perfumes (DP10 del molde de perfumerías): una sección de cada tipo en cuatro estados, como los de
  * marca personal, y los 18 productos de demostración de la sección 11 del diseño, que comparten el sitio de muestra
  * (Perfumería Acosta, tarea 8) y Casa Benítez. Los nombres llevan el sufijo `DePerfumes`: el barril ya exporta los de marca
- * personal con el nombre corto (D43). Crecen tarea a tarea: acá las cuatro secciones de productos; la tarea 8 suma las nueve que
- * ya tienen componente y la 7, `enlaces`.
+ * personal con el nombre corto (D43). Crecen tarea a tarea: la tarea 4 escribió las cuatro secciones de productos; la 8, las nueve
+ * de catálogo que el molde ya ofrece y `contenidoDeAcosta`; la 7 suma `enlaces`.
  *
  * - `seccionesDeMuestraDePerfumes`: lo que escribiría una perfumería del centro de Formosa, con sus fotos.
  * - `seccionesMinimasDePerfumes`: lo mínimo que cada sección necesita para publicarse y ningún campo opcional.
@@ -21,8 +21,25 @@ import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
  * textos siguen las reglas anti-IA: voseo, lugares de Formosa, sin raya larga.
  */
 
-/** Los tipos con fixture de perfumes. La tarea 8 suma los nueve que ya tienen componente y la 7, `enlaces`. */
-export const TIPOS_CON_FIXTURE_DE_PERFUMES = ["catalogo", "destacados", "promociones", "local"] as const satisfies readonly TipoDeCatalogo[];
+/**
+ * Los tipos con fixture de perfumes: las cuatro secciones de productos y las nueve de catálogo que el molde ya ofrece, escritas
+ * con voz de perfumería (D43). La tarea 7 suma `enlaces`.
+ */
+export const TIPOS_CON_FIXTURE_DE_PERFUMES = [
+  "catalogo",
+  "destacados",
+  "promociones",
+  "local",
+  "portada",
+  "sobreMi",
+  "galeria",
+  "testimonios",
+  "comoTrabajo",
+  "marcas",
+  "proposito",
+  "faq",
+  "contacto",
+] as const satisfies readonly TipoDeCatalogo[];
 
 export type SeccionesDePerfumes = SeccionesDe<(typeof TIPOS_CON_FIXTURE_DE_PERFUMES)[number]>;
 
@@ -69,14 +86,14 @@ const NORDESTE = "Nordeste";
 
 /** Los 18 productos de la sección 11 del diseño, con sus precios de diciembre de 2026 y las tres promociones. */
 export const PRODUCTOS_DE_DEMOSTRACION: readonly ProductoDeDemostracion[] = [
-  demostracion("rimal-ambar", "Rimal Ámbar", RIMAL, "unisex", "oriental", [["100 ml", precio(82400)], ["Decant 10 ml", precio(10900)]],
+  demostracion("ambar-zarqa", "Ámbar Zarqa", RIMAL, "unisex", "oriental", [["100 ml", precio(82400)], ["Decant 10 ml", precio(10900)]],
     ["Bergamota y cardamomo", "Ámbar y rosa", "Vainilla y sándalo"], "Un ámbar cálido que dura de la mañana a la cena. En invierno es el que más sale."),
-  demostracion("layali-noir", "Layali Noir", RIMAL, "masculino", "amaderada",
+  demostracion("midad-noir", "Midad Noir", RIMAL, "masculino", "amaderada",
     [["100 ml", precio(89900, { monto: 76400, hasta: "2027-01-31" })], ["Decant 10 ml", precio(11700)]],
     ["Pimienta negra y pomelo", "Cuero y oud", "Pachulí y musgo"], "Para la noche: oscuro, seco y con mucha estela. Con dos toques alcanza."),
   demostracion("ward-saffron", "Ward Saffron", RIMAL, "femenino", "oriental", [["100 ml", precio(79300)]],
     ["Azafrán y mandarina", "Rosa turca", "Ámbar gris y almizcle"], "Rosa con azafrán, dulce sin empalagar. Es el que más se llevan para regalar."),
-  demostracion("oud-qamar", "Oud Qamar", RIMAL, "unisex", "amaderada", [["100 ml", precio(96400)], ["Decant 5 ml", precio(6200)]],
+  demostracion("oud-sahili", "Oud Sahili", RIMAL, "unisex", "amaderada", [["100 ml", precio(96400)], ["Decant 5 ml", precio(6200)]],
     ["Incienso y limón", "Oud y lirio", "Cedro y benjuí"], "Un oud limpio, menos animal que los clásicos. Para quien recién empieza con los árabes."),
   demostracion("sahra-blanc", "Sahra Blanc", RIMAL, "femenino", "floral", [["100 ml", precio(74900)]],
     ["Pera y neroli", "Jazmín y flor de azahar", "Almizcle blanco"], "Floral blanco y liviano para el día. Aguanta bien el calor de enero."),
@@ -84,9 +101,9 @@ export const PRODUCTOS_DE_DEMOSTRACION: readonly ProductoDeDemostracion[] = [
     ["Frutos rojos y azafrán", "Praliné y rosa", "Bakhoor y vainilla"], "Dulce y ahumado a la vez, como un postre al lado de un sahumerio."),
   demostracion("velarde-17", "Velarde 17", VELARDE, "unisex", "citrica", [["50 ml", precio(58700)], ["100 ml", precio(87300)]],
     ["Lima y pomelo rosado", "Té verde y jengibre", "Vetiver"], "Cítrico de autor para la siesta de enero. Fresco las primeras horas y después queda un vetiver suave."),
-  demostracion("siesta", "Siesta", VELARDE, "femenino", "floral", [["50 ml", precio(61200)], ["100 ml", precio(92600)]],
+  demostracion("patio-de-azahar", "Patio de Azahar", VELARDE, "femenino", "floral", [["50 ml", precio(61200)], ["100 ml", precio(92600)]],
     ["Mandarina", "Flor de azahar y magnolia", "Almizcle y guayacán"], "Un azahar de patio formoseño, con la luz de las tres de la tarde."),
-  demostracion("tabaco-y-miel", "Tabaco y Miel", VELARDE, "masculino", "gourmand", [["100 ml", precio(94100)]],
+  demostracion("tabaco-criollo", "Tabaco Criollo", VELARDE, "masculino", "gourmand", [["100 ml", precio(94100)]],
     ["Ron y canela", "Hoja de tabaco y miel", "Haba tonka y cedro"], "Tabaco dulce, de invierno. Va mejor de noche y con ropa de abrigo."),
   demostracion("brisa-de-junio", "Brisa de Junio", VELARDE, "masculino", "acuatica", [["100 ml", precio(83500, { monto: 71900, hasta: null })]],
     ["Notas marinas y limón", "Lavanda y salvia", "Ámbar y madera de deriva"], "Acuático y limpio, de todos los días. Sirve igual para la oficina que para salir."),
@@ -94,7 +111,7 @@ export const PRODUCTOS_DE_DEMOSTRACION: readonly ProductoDeDemostracion[] = [
     ["Maracuyá y lima", "Flor de mburucuyá y jazmín", "Almizcle"], "Frutal y ácido, con la flor del mburucuyá que trepa los alambrados del barrio."),
   demostracion("lapacho", "Lapacho", PIRANE, "femenino", "floral", [["50 ml", precio(112500)]],
     ["Pimienta rosa", "Flor de lapacho y peonía", "Madera de lapacho y ámbar"], "La flor rosada que cubre Pirané en agosto, en tiradas cortas de 40 frascos."),
-  demostracion("palo-santo", "Palo Santo", PIRANE, "unisex", "amaderada", [["50 ml", precio(118900)]],
+  demostracion("monte-adentro", "Monte Adentro", PIRANE, "unisex", "amaderada", [["50 ml", precio(118900)]],
     ["Limón y elemí", "Palo santo e incienso", "Sándalo y cuero"], "Resinoso y sereno, con el palo santo del monte formoseño adelante."),
   demostracion("estero", "Estero", PIRANE, "unisex", "aromatica", [["50 ml", precio(109700)]],
     ["Menta y hojas verdes", "Junco y salvia", "Vetiver y musgo"], "Verde y húmedo, como el Bañado La Estrella a primera hora."),
@@ -133,6 +150,13 @@ const WHATSAPP = { tipo: "whatsapp", mensaje: null } as const;
 const MENSAJE_DE_CONSULTA = "Hola, ¿tienen {producto} en {presentacion}?";
 const MAPA = "https://www.google.com/maps/search/?api=1&query=Plaza+San+Martin+Formosa";
 
+/** Una de las seis fotos del muestrario. */
+function foto(numero: number, textoAlternativo: string): Medio {
+  return { url: `/muestrario/foto-${numero}.png`, textoAlternativo };
+}
+
+const FRASE_DE_PERFUMERIA = "Probás todo lo que quieras en el local antes de elegir y, si dudás, te llevás un decant de 10 ml para usarlo unas semanas";
+
 const TEXTOS_DE_LA_FICHA = { consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" } as const;
 
 export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
@@ -157,7 +181,7 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     accion: WHATSAPP,
     mensajeDeConsulta: MENSAJE_DE_CONSULTA,
     textos: TEXTOS_DE_LA_FICHA,
-    productos: ["Lapacho", "Layali Noir", "Siesta", "Nordeste Rosé"].map((nombre) => armado(porNombre(nombre))),
+    productos: ["Lapacho", "Midad Noir", "Patio de Azahar", "Nordeste Rosé"].map((nombre) => armado(porNombre(nombre))),
   },
   promociones: {
     id: "promociones",
@@ -183,6 +207,113 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     ],
     boton: { texto: "Cómo llegar", accion: { tipo: "enlace", url: MAPA } },
     imagen: { url: "/muestrario/foto-3.png", textoAlternativo: "Vidriera de la perfumería con los frascos iluminados" },
+  },
+  portada: {
+    id: "portada",
+    tipo: "portada",
+    variante: "fotoCompleta",
+    copete: "Centro de Formosa",
+    titulo: "Tu perfume, en frasco o en decant",
+    bajada: "Probalos en el local o pedí un decant de 10 ml por WhatsApp antes de llevarte el frasco.",
+    botonPrincipal: { texto: "Consultanos", accion: WHATSAPP },
+    botonSecundario: { texto: "Ver el catálogo", accion: { tipo: "seccion", destino: "catalogo" } },
+    imagen: foto(2, "Estante de la perfumería con frascos de vidrio iluminados de costado"),
+  },
+  sobreMi: {
+    id: "sobreMi",
+    tipo: "sobreMi",
+    variante: "fotoAlCostado",
+    copete: "La perfumería",
+    titulo: "Una perfumería de barrio con perfumes de medio mundo",
+    parrafos: [
+      "Abrimos en 2009 con veinte frascos y una mesa para probarlos. Hoy tenemos más de cien perfumes entre árabes, de autor y nacionales.",
+      "Probás todo lo que quieras antes de elegir, y si dudás, te llevás un decant.",
+    ],
+    imagen: foto(1, "Mostrador con probadores de vidrio y tiras de papel para oler"),
+  },
+  galeria: {
+    id: "galeria",
+    tipo: "galeria",
+    variante: "mosaico",
+    titulo: "Adentro del local",
+    fotos: [
+      { imagen: foto(3, "Mesa de probadores con frascos destapados"), leyenda: "La mesa de los probadores" },
+      { imagen: foto(4, "Vitrina con perfumes árabes de frascos dorados"), leyenda: "Los árabes, en la vitrina del fondo" },
+      { imagen: foto(5, "Decants de 10 ml en una caja de cartón"), leyenda: null },
+      { imagen: foto(6, "Paquetes envueltos listos para el envío"), leyenda: "Decants listos para mandar a Clorinda" },
+      { imagen: foto(1, "Vidriera de la perfumería de noche"), leyenda: "La vidriera en diciembre" },
+    ],
+  },
+  testimonios: {
+    id: "testimonios",
+    tipo: "testimonios",
+    variante: "destacadoYLista",
+    titulo: "Lo que cuentan los que ya compraron",
+    testimonios: [
+      {
+        cita: "Usé el decant de Lapacho un mes entero y después volví por el frasco. Me lo envolvieron para regalo sin pedirlo.",
+        nombre: "Graciela M.",
+        rol: "Docente, barrio San Miguel",
+        destacado: true,
+      },
+      { cita: "Me ayudaron a elegir uno para mi papá sin que yo supiera nada de perfumes.", nombre: "Matías R.", rol: "Compró para regalar", destacado: false },
+      { cita: "Los decants llegan bien cerrados a Clorinda. Ya pedí tres veces.", nombre: "Lorena A.", rol: "Pide desde Clorinda", destacado: false },
+    ],
+  },
+  comoTrabajo: {
+    id: "comoTrabajo",
+    tipo: "comoTrabajo",
+    variante: "pasos",
+    copete: "Cómo comprar",
+    titulo: "Del probador a tu casa",
+    pasos: [
+      { numero: "01", titulo: "Elegí dos para probar", descripcion: "Mirá el catálogo o pasá por el local: probar no se cobra." },
+      { numero: "02", titulo: "Llevate un decant", descripcion: "Con 10 ml lo usás unas semanas y sabés si es el tuyo." },
+      { numero: "03", titulo: "Volvé por el frasco", descripcion: "Te lo guardamos y lo retirás, o te lo mandamos por encomienda." },
+    ],
+  },
+  marcas: {
+    id: "marcas",
+    tipo: "marcas",
+    variante: "franja",
+    copete: "Casas que trabajamos",
+    marcas: ["Dar Al Rimal", "Velarde", "Atelier Pirané", "Nordeste"],
+  },
+  proposito: {
+    id: "proposito",
+    tipo: "proposito",
+    variante: "frase",
+    icono: "flower",
+    texto: "Que nadie en Formosa tenga que comprarse un perfume sin haberlo probado.",
+  },
+  faq: {
+    id: "faq",
+    tipo: "faq",
+    variante: "acordeon",
+    titulo: "Lo que más nos preguntan",
+    items: [
+      { pregunta: "¿Qué es un decant?", respuesta: "Es el mismo perfume del frasco, pasado a un atomizador de 5 o 10 ml. Sirve para usarlo unas semanas antes de comprar el frasco." },
+      { pregunta: "¿Los perfumes árabes son originales?", respuesta: "Sí. Llegan sellados de un importador de Buenos Aires, cada uno con su lote." },
+      { pregunta: "¿Mandan al interior?", respuesta: "Mandamos por encomienda a Clorinda, El Colorado y Pirané. Para otras localidades, escribinos." },
+    ],
+  },
+  contacto: {
+    id: "contacto",
+    tipo: "contacto",
+    variante: "formulario",
+    titulo: "Contanos qué buscás",
+    descripcion: "Decinos qué perfume usás o qué te gusta oler, y te recomendamos dos o tres para probar.",
+    formulario: {
+      etiquetaNombre: "Tu nombre",
+      etiquetaContacto: "WhatsApp o correo",
+      etiquetaMensaje: "Qué estás buscando",
+      textoDelBoton: "Enviar la consulta",
+    },
+    confirmacion: {
+      titulo: "Recibimos tu consulta",
+      texto: "Te respondemos hoy, en el horario del local.",
+      textoDelEnlace: "Seguir por WhatsApp",
+    },
   },
 };
 
@@ -231,6 +362,64 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     horarios: [{ dias: "Todos los días", horas: "9 a 21" }],
     boton: { texto: "Mapa", accion: { tipo: "enlace", url: MAPA } },
     imagen: null,
+  },
+  portada: {
+    id: "portada",
+    tipo: "portada",
+    variante: "fotoCompleta",
+    copete: null,
+    titulo: "Perfumería",
+    bajada: "Perfumes y decants.",
+    botonPrincipal: { texto: "Consultar", accion: WHATSAPP },
+    botonSecundario: null,
+    imagen: foto(2, "Frascos en un estante"),
+  },
+  sobreMi: {
+    id: "sobreMi",
+    tipo: "sobreMi",
+    variante: "fotoAlCostado",
+    copete: "El local",
+    titulo: "Perfumería",
+    parrafos: ["Vendemos perfumes."],
+    imagen: foto(1, "Mostrador"),
+  },
+  galeria: {
+    id: "galeria",
+    tipo: "galeria",
+    variante: "mosaico",
+    titulo: null,
+    fotos: [
+      { imagen: foto(3, "Probadores"), leyenda: null },
+      { imagen: foto(4, "Vitrina"), leyenda: null },
+      { imagen: foto(5, "Decants"), leyenda: null },
+    ],
+  },
+  testimonios: {
+    id: "testimonios",
+    tipo: "testimonios",
+    variante: "destacadoYLista",
+    titulo: "Opiniones",
+    testimonios: [{ cita: "Muy buena atención.", nombre: "Rosa", rol: "Clienta", destacado: false }],
+  },
+  comoTrabajo: {
+    id: "comoTrabajo",
+    tipo: "comoTrabajo",
+    variante: "pasos",
+    copete: "Cómo comprar",
+    titulo: "Así",
+    pasos: [{ numero: "01", titulo: "Escribinos", descripcion: "Te pasamos el precio." }],
+  },
+  marcas: { id: "marcas", tipo: "marcas", variante: "franja", copete: "Casas", marcas: ["Nordeste"] },
+  proposito: { id: "proposito", tipo: "proposito", variante: "frase", icono: "heart", texto: "Perfumes para probar." },
+  faq: { id: "faq", tipo: "faq", variante: "acordeon", titulo: "Preguntas", items: [{ pregunta: "¿Hacen envíos?", respuesta: "Sí." }] },
+  contacto: {
+    id: "contacto",
+    tipo: "contacto",
+    variante: "formulario",
+    titulo: "Escribinos",
+    descripcion: "Te contestamos en el día.",
+    formulario: { etiquetaNombre: "Nombre", etiquetaContacto: "Contacto", etiquetaMensaje: "Mensaje", textoDelBoton: "Enviar" },
+    confirmacion: { titulo: "Gracias", texto: "Ya nos llegó.", textoDelEnlace: "Ir a WhatsApp" },
   },
 };
 
@@ -325,6 +514,96 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
     boton: { texto: aLargo("Cómo llegar al local", 28), accion: { tipo: "enlace", url: MAPA } },
     imagen: { url: "/muestrario/foto-3.png", textoAlternativo: "Vidriera de la perfumería con los frascos iluminados" },
   },
+  portada: {
+    id: "portada",
+    tipo: "portada",
+    variante: "fotoCompleta",
+    copete: aLargo("Centro de Formosa, a media cuadra de la plaza", 40),
+    titulo: aLargo("Tu perfume árabe, de autor o nacional, en frasco o en decant", 60),
+    bajada: aLargo("Probalos en el local o pedí un decant de 10 ml por WhatsApp antes de llevarte el frasco entero a tu casa", 140),
+    botonPrincipal: { texto: aLargo("Consultanos por WhatsApp", 28), accion: WHATSAPP },
+    botonSecundario: { texto: aLargo("Ver el catálogo completo", 28), accion: { tipo: "seccion", destino: "catalogo" } },
+    imagen: foto(2, "Estante de la perfumería con frascos de vidrio iluminados de costado"),
+  },
+  sobreMi: {
+    id: "sobreMi",
+    tipo: "sobreMi",
+    variante: "fotoAlCostado",
+    copete: aLargo("La perfumería y quiénes la atienden", 40),
+    titulo: aLargo("Una perfumería de barrio con perfumes de medio mundo, en el centro de Formosa desde 2009", 140),
+    parrafos: varios(4, () => aLargo(FRASE_DE_PERFUMERIA, 410)),
+    imagen: foto(1, "Mostrador con probadores de vidrio y tiras de papel para oler"),
+  },
+  galeria: {
+    id: "galeria",
+    tipo: "galeria",
+    variante: "mosaico",
+    titulo: aLargo("Adentro del local, de la vidriera al mostrador", 60),
+    fotos: varios(12, (n) => ({ imagen: foto(((n - 1) % 6) + 1, `Foto ${n} del local`), leyenda: aLargo("La mesa de los probadores, con los árabes del fondo", 80) })),
+  },
+  testimonios: {
+    id: "testimonios",
+    tipo: "testimonios",
+    variante: "destacadoYLista",
+    titulo: aLargo("Lo que cuentan los que ya compraron acá", 40),
+    testimonios: varios(6, (n) => ({
+      cita: aLargo("Usé el decant de Lapacho un mes entero y después volví por el frasco, que me envolvieron para regalo sin pedirlo", 260),
+      nombre: aLargo("Graciela M", 10),
+      rol: aLargo("Docente del barrio San Miguel", 30),
+      destacado: n === 1,
+    })),
+  },
+  comoTrabajo: {
+    id: "comoTrabajo",
+    tipo: "comoTrabajo",
+    variante: "pasos",
+    copete: aLargo("Cómo comprar en la perfumería", 30),
+    titulo: aLargo("Del probador del local a tu casa, con un decant en el medio", 80),
+    pasos: varios(5, (n) => ({
+      numero: aLargo(`Paso ${n}`, 10),
+      titulo: aLargo("Elegí dos perfumes para probar en el local", 90),
+      descripcion: aLargo(FRASE_DE_PERFUMERIA, 240),
+    })),
+  },
+  marcas: {
+    id: "marcas",
+    tipo: "marcas",
+    variante: "franja",
+    copete: aLargo("Casas árabes, de autor y nacionales que trabajamos", 70),
+    marcas: varios(10, (n) => aLargo(`Casa de perfumes de autor número ${n}`, 40)),
+  },
+  proposito: {
+    id: "proposito",
+    tipo: "proposito",
+    variante: "frase",
+    icono: "flower",
+    texto: aLargo("Que nadie en Formosa tenga que comprarse un perfume sin haberlo probado antes en la piel", 260),
+  },
+  faq: {
+    id: "faq",
+    tipo: "faq",
+    variante: "acordeon",
+    titulo: aLargo("Lo que más nos preguntan en el local", 40),
+    items: varios(8, (n) => ({ pregunta: aLargo(`¿Pregunta ${n} sobre los decants y los envíos al interior?`, 90), respuesta: aLargo(FRASE_DE_PERFUMERIA, 280) })),
+  },
+  contacto: {
+    id: "contacto",
+    tipo: "contacto",
+    variante: "formulario",
+    titulo: aLargo("Contanos qué perfume buscás y te ayudamos a elegir", 60),
+    descripcion: aLargo("Decinos qué perfume usás o qué te gusta oler, y te recomendamos dos o tres para probar", 230),
+    formulario: {
+      etiquetaNombre: aLargo("Tu nombre completo", 20),
+      etiquetaContacto: aLargo("Tu WhatsApp o tu correo electrónico", 40),
+      etiquetaMensaje: aLargo("Qué perfume estás buscando", 30),
+      textoDelBoton: aLargo("Enviar la consulta al local", 30),
+    },
+    confirmacion: {
+      titulo: aLargo("Recibimos tu consulta, gracias por escribir", 50),
+      texto: aLargo("Te respondemos hoy mismo, en el horario del local", 90),
+      textoDelEnlace: aLargo("Seguir la consulta por WhatsApp", 60),
+    },
+  },
 };
 
 /** Un producto con su foto nula. */
@@ -333,8 +612,56 @@ function sinFoto(producto: Producto): Producto {
 }
 
 export const seccionesSinFotosDePerfumes: SeccionesDePerfumes = {
+  ...seccionesDeMuestraDePerfumes,
+  portada: { ...seccionesDeMuestraDePerfumes.portada, imagen: null },
+  sobreMi: { ...seccionesDeMuestraDePerfumes.sobreMi, imagen: null },
+  galeria: { ...seccionesDeMuestraDePerfumes.galeria, fotos: seccionesDeMuestraDePerfumes.galeria.fotos.map((elemento) => ({ ...elemento, imagen: null })) },
   catalogo: { ...seccionesDeMuestraDePerfumes.catalogo, productos: seccionesDeMuestraDePerfumes.catalogo.productos.map(sinFoto) },
   destacados: { ...seccionesDeMuestraDePerfumes.destacados, productos: seccionesDeMuestraDePerfumes.destacados.productos.map(sinFoto) },
   promociones: { ...seccionesDeMuestraDePerfumes.promociones, productos: seccionesDeMuestraDePerfumes.promociones.productos.map(sinFoto) },
   local: { ...seccionesDeMuestraDePerfumes.local, imagen: null },
+};
+
+/**
+ * El sitio de muestra del molde de perfumes: Perfumería Acosta, una perfumería inventada del centro de Formosa (diseño del molde
+ * de perfumerías, sección 7, y D34). Sus textos están escritos a mano, no son los de la plantilla: la carga lo publica con su
+ * `generacion` y la regla del texto de ejemplo lo mira (D42 y D64 del proyecto 4). Crece con las tareas de diseño: con la tarea 8
+ * muestra la portada, la presentación, el catálogo y el contacto; las tareas 9 y 10 suman destacados, promociones y local. Dice
+ * que es una muestra (D22): la nota del pie, un WhatsApp que no es de nadie (a confirmar el de Axs) y una dirección sin número. El
+ * pie no lleva enlaces. Los productos del catálogo son los 18 de demostración: la carga los crea en la colección y el endpoint
+ * los arma.
+ */
+export const contenidoDeAcosta: ContenidoDeSitio = {
+  slug: "perfumeria-acosta",
+  ajustes: {
+    nombre: "Perfumería Acosta",
+    molde: "perfumes",
+    paleta: "azahar",
+    estiloDeAnimacion: "suave",
+    urlDelSitio: null,
+    // Ni el de ejemplo de las plantillas (`5493704000000`) ni el de Rocío (`5493704000001`).
+    datosDeContacto: { whatsapp: "5493704000002", ubicacion: "Centro de Formosa", localidad: "Formosa", codigoDePais: "AR" },
+    seo: {
+      titulo: "Perfumería Acosta · Perfumes árabes, de autor y nacionales en Formosa",
+      descripcion: "Perfumes árabes, de autor y nacionales en el centro de Formosa, en frasco o en decant para probarlos antes.",
+      descripcionAlCompartir: null,
+      imagen: null,
+    },
+    bandera: null,
+    cabecera: { boton: { texto: "Consultanos", accion: WHATSAPP }, logo: null },
+    pie: {
+      nombre: "Perfumería Acosta",
+      descripcion: "Perfumes árabes, de autor y nacionales, en frasco y en decant. En el centro de Formosa.",
+      enlaces: [],
+      nota: "Sitio de muestra de Axs. Perfumería Acosta es una perfumería inventada.",
+    },
+    botonFlotante: { accion: WHATSAPP },
+    textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+  },
+  secciones: [
+    seccionesDeMuestraDePerfumes.portada,
+    seccionesDeMuestraDePerfumes.sobreMi,
+    seccionesDeMuestraDePerfumes.catalogo,
+    seccionesDeMuestraDePerfumes.contacto,
+  ],
 };

@@ -449,9 +449,9 @@ describe("moldes", () => {
     expect(() => armarMolde({ ...MOLDE_PERFUMES, plan: "aMedida" })).toThrow("Molde «perfumes»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.");
   });
 
-  it("el molde de perfumes nace con nueve tipos, azahar, portada primera y mínimo 3", () => {
-    // Los nueve del catálogo que le sirven a una perfumería y ya tienen componente (D10); los cuatro nuevos y `enlaces`
-    // entran con su tarea.
+  it("el molde de perfumes nace con nueve tipos, suma el catálogo, y lleva azahar, portada primera y mínimo 3", () => {
+    // Los nueve del catálogo que le sirven a una perfumería y ya tenían componente (D10), y el catálogo de la tarea 8; los
+    // otros tres nuevos y `enlaces` entran con su tarea.
     expect(MOLDE_PERFUMES.clave).toBe("perfumes");
     expect(MOLDE_PERFUMES.tipos).toEqual({
       portada: ["retratoAlCostado", "fotoCompleta"],
@@ -463,6 +463,7 @@ describe("moldes", () => {
       proposito: ["frase"],
       faq: ["acordeon", "abierta"],
       contacto: ["formulario"],
+      catalogo: ["grilla", "lista"],
     });
     for (const tipo of Object.keys(MOLDE_PERFUMES.tipos) as TipoDeSeccion[]) {
       expect(MOLDE_PERFUMES.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);

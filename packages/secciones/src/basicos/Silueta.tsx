@@ -7,8 +7,8 @@ import { Icono } from "./Icono";
  */
 export type FormaDeFoto = "retrato" | "vertical" | "cuadrada" | "paisaje" | "panoramica";
 
-/** Qué foto falta: una persona, una foto cualquiera o la portada de un video. */
-export type MotivoDeSilueta = "persona" | "foto" | "video";
+/** Qué foto falta: una persona, una foto cualquiera, la portada de un video o un producto (un frasco, en perfumes). */
+export type MotivoDeSilueta = "persona" | "foto" | "video" | "producto";
 
 const PROPORCION: Record<FormaDeFoto, string> = {
   retrato: "4 / 5",
@@ -19,7 +19,7 @@ const PROPORCION: Record<FormaDeFoto, string> = {
 };
 
 /** Un ícono de Phosphor por motivo. El nombre es el de la clase `ph-<nombre>` de la hoja de trazo fino. */
-const ICONO: Record<MotivoDeSilueta, string> = { persona: "user", foto: "image", video: "play" };
+const ICONO: Record<MotivoDeSilueta, string> = { persona: "user", foto: "image", video: "play", producto: "drop" };
 
 /**
  * El relleno: la superficie con el velo del acento suave (la de siempre) o la superficie sola. Una grilla de fotos alterna

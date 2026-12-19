@@ -1,5 +1,5 @@
 import type { Medio } from "@axs/cms-client";
-import { contenidoDeRocio, contenidoDeSabrina, seccionesSinFotos } from "@axs/cms-client/fixtures";
+import { contenidoDeRocio, contenidoDeSabrina, seccionesSinFotos, seccionesSinFotosDePerfumes } from "@axs/cms-client/fixtures";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,7 @@ const PROPORCIONES: Record<FormaDeFoto, string> = {
   paisaje: "3/2",
   panoramica: "16/9",
 };
-const ICONOS: Record<MotivoDeSilueta, string> = { persona: "ph-user", foto: "ph-image", video: "ph-play" };
+const ICONOS: Record<MotivoDeSilueta, string> = { persona: "ph-user", foto: "ph-image", video: "ph-play", producto: "ph-drop" };
 
 /** El marcado sin los espacios que React no escribe de todos modos: `aspect-ratio:4/5` y `aspect-ratio: 4 / 5` son lo mismo. */
 function sinEspacios(html: string): string {
@@ -116,6 +116,13 @@ describe("ImagenOSilueta", () => {
     expect(superficie).not.toContain("color-mix");
   });
 
+  it("un producto sin foto dibuja la gota de Phosphor, la que el visitante asocia con un perfume", () => {
+    const html = renderToStaticMarkup(<ImagenOSilueta medio={null} forma="cuadrada" motivo="producto" />);
+
+    expect(html).toContain("ph-light ph-drop");
+    expect(sinEspacios(html)).toContain("aspect-ratio:1/1");
+  });
+
   it("la silueta no tiene animación", () => {
     const html = renderToStaticMarkup(<Silueta forma="paisaje" motivo="foto" />);
     const codigo = readFileSync(join(RAIZ, "src", "basicos", "Silueta.tsx"), "utf8");
@@ -131,10 +138,14 @@ describe("la silueta en las secciones de catálogo", () => {
   const ajustes = contenidoDeRocio.ajustes;
 
   it("cada sección de catálogo se dibuja con el fixture sinFotos sin lanzar", () => {
+    // Cada tipo con el fixture del molde que lo trajo: las secciones de productos son de perfumes y el resto, de marca personal
+    // (H10 del escaneo del molde de perfumerías).
+    const sinFotos: Record<string, unknown> = { ...seccionesSinFotosDePerfumes, ...seccionesSinFotos };
     const dibujadas: string[] = [];
     for (const [tipo, variantes] of Object.entries(REGISTRO_DE_CATALOGO)) {
       for (const [variante, Componente] of Object.entries(variantes as Record<string, ComponenteDeSeccion<never>>)) {
-        const seccion = { ...seccionesSinFotos[tipo as keyof typeof seccionesSinFotos], variante };
+        expect(sinFotos[tipo], tipo).toBeDefined();
+        const seccion = { ...(sinFotos[tipo] as object), variante };
         expect(() => renderToStaticMarkup(<Componente seccion={seccion as never} ajustes={ajustes} />), `${tipo}.${variante}`).not.toThrow();
         dibujadas.push(`${tipo}.${variante}`);
       }
@@ -175,8 +186,12 @@ describe("la silueta en las secciones de catálogo", () => {
 
     expect(fuera.length).toBeGreaterThan(10);
     expect(hallados).toEqual([]);
-    // Las secciones con foto: «Sobre mí» y, desde la tarea 12, las dos portadas y las dos galerías.
+    // Las secciones con foto: «Sobre mí»; desde la tarea 12 del molde de marca personal, las dos portadas y las dos galerías; y
+    // desde la tarea 8 del molde de perfumerías, el catálogo en sus dos variantes y su ficha.
     expect(dibujan.sort()).toEqual([
+      "src/catalogo/catalogo/FichaDeProducto.tsx",
+      "src/catalogo/catalogo/Grilla.tsx",
+      "src/catalogo/catalogo/Lista.tsx",
       "src/catalogo/galeria/Mosaico.tsx",
       "src/catalogo/galeria/Tira.tsx",
       "src/catalogo/portada/FotoCompleta.tsx",

@@ -718,3 +718,56 @@ Precisa D56, después de la revisión de la tarea 4.
   puede mostrar igual, y para sacarlo del sitio sin perderlo está `activo`. [A confirmar por Fabricio]
 
 [Propuesta, decidida por el coordinador tras la revisión]
+
+## D58: Lo que la tarea 8 resolvió al sumar el catálogo y el sitio de muestra de perfumes (2026-12-19)
+
+- **Seis nombres de productos cambiaron porque ya existían** (búsqueda en la web del 2026-12-19, paso 1): «Rimal Ámbar» pasa a
+  **Ámbar Zarqa** (`ambar-zarqa`; Rimal de The Spirit of Dubai es un ámbar oriental), «Layali Noir» a **Midad Noir** (`midad-noir`;
+  Swiss Arabian vende un aceite Layali Noir), «Oud Qamar» a **Oud Sahili** (`oud-sahili`; Oudh Al Qamar de Anfar), «Siesta» a
+  **Patio de Azahar** (`patio-de-azahar`; Siesta de Ramón Monegal), «Tabaco y Miel» a **Tabaco Criollo** (`tabaco-criollo`; aparece
+  como réplica de Tobacco Honey de Guerlain) y «Palo Santo» a **Monte Adentro** (`monte-adentro`; Palo Santo de Carner Barcelona).
+  Las cuatro casas (Dar Al Rimal, Velarde, Atelier Pirané, Nordeste), los otros doce productos y «Perfumería Acosta» en Formosa no
+  aparecieron. Cambian el fixture, la tabla y el lujo de la sección 11 del diseño y la hoja de fotos (`prompts.md`, con sus nombres
+  de archivo). Fabricio todavía no dejó ninguna foto fija en `public/muestrario/perfumes/`. [A confirmar por Fabricio]
+- **La grilla muestra el precio de la primera presentación con su etiqueta** («$ 82.400 100 ml»), sin «Desde». El diseño pedía
+  «Desde» si hay varias, pero en los productos de demostración la primera es el frasco y la segunda el decant: «Desde $ 82.400» para
+  un perfume con un decant de $ 10.900 dice algo falso, y «Desde $ 10.900» esconde el precio del frasco. La ficha y la lista muestran
+  todas. Si la primera tiene promoción, la grilla la muestra tachada con su día. [A confirmar por Fabricio]
+- **La lista también filtra y suma de a 12,** con las mismas reglas que la grilla (las dos leen `mostrarFiltros`); agrupa por casa en
+  el orden en que aparece cada una. No abre ficha: ya muestra las notas en una línea y cada presentación. La consulta de cada
+  presentación es un enlace redondo con el ícono de la acción y un `aria-label` armado con el texto `consultar` de la sección, el
+  producto y la presentación («Consultar: Lapacho, 50 ml»); el componente no escribe palabras, solo los separadores (D50). Los
+  botones llenos de consulta (`BotonDeAccion` `principal`) quedan para la ficha. [Propuesta]
+- **Los filtros** son una sola línea de botones de texto con `aria-pressed`: «Todos», los géneros y, después de un filete, las
+  familias, cada grupo solo si tiene dos valores distintos. Un género y una familia se combinan; tocar el elegido lo suelta y «Todos»
+  suelta los dos; cambiar el filtro vuelve a los primeros 12. Sin ningún resultado se lee `sinResultados`. Después de «Ver más», el
+  foco pasa al primer producto que llegó. [Propuesta]
+- **La ficha** es un `<dialog>` modal que se monta al abrir un producto: Escape (`cancel`), el botón de cerrar y el fondo la cierran
+  por el mismo camino, que la cierra antes de devolver el foco (mientras está modal, el resto de la página no lo recibe). El botón de
+  cerrar va primero en el orden, así el navegador lo enfoca al abrir y no la primera consulta. En Chromium, Escape la cierra y el
+  foco vuelve al producto, a 1440 y a 390, sin errores en la consola. La página de atrás no se mueve mientras está abierta
+  (`html:has(...)` y `data-lenis-prevent`). [Propuesta]
+- **El movimiento del catálogo lo decide `useSeMueve`:** el zoom de la foto al pasar el mouse (`data-zoom`) y la entrada de la ficha
+  (`data-entra`) se ponen solo si se mueve. El paquete no escribe `prefers-reduced-motion` fuera de `movimiento/seMueve.ts` (lo vigila
+  `movimiento.test.tsx`). Solo el título del catálogo entra con `Reveal`.
+- **El muestrario** acepta `molde` (por omisión `marcaPersonal`; uno repetido, inexistente o a medida da 404), con una tabla por
+  molde genérico en `lib/muestrario.ts` (`MUESTRARIO_POR_MOLDE`: los fixtures, los ajustes y el slug del sitio de muestra de cada uno),
+  y la página envuelve todo en un `div` con `TIPOGRAFIAS[molde].clases` (D43). El layout deja la de marca personal para el 404.
+- **Los fixtures de perfumes** suman las nueve secciones que el molde ya ofrecía (portada, presentación, galería, testimonios, cómo
+  comprar, casas, propósito, preguntas y contacto) en sus cuatro estados, con voz de perfumería, y `contenidoDeAcosta` (portada,
+  presentación, catálogo y contacto). El WhatsApp de Acosta es `5493704000002`, un número de ejemplo que no es de nadie, porque el de
+  Axs no está en ningún documento. Un test ata que ningún texto de Acosta repite uno a reemplazar de una plantilla (M9). [El número y
+  los textos: a confirmar por Fabricio]
+- **La carga de Acosta** (`cargarElSitioDeAcosta`): productos primero, idempotentes por cliente, nombre y casa (la segunda carga
+  vuelve sus datos a los del fixture y no los reordena); después el sitio con `seccionParaPayload` (H5) y `generacion`. Cada día de
+  promoción se corre desde el día de la carga lo mismo que distaba del 1 de diciembre de 2026 (el 31 de enero queda 61 días después),
+  guardado a las 12:00 UTC como desde el panel. **Las fotos de Acosta llevan un nombre propio** (`<slug>.png` en los productos,
+  `perfumeria-acosta-<sección>-foto-<n>.png` en las secciones): Payload le cambia el nombre a un archivo que ya existe en la
+  colección, de cualquier cliente, y con `foto-2.png` de Rocío la carga no habría vuelto a encontrar el suyo (cada carga habría
+  subido otro). Cuando Fabricio deje una foto fija, la carga sube `<slug>.webp` y el producto pasa a usarla; el PNG de prueba queda
+  sin usar en la biblioteca del cliente.
+- **El peso con 300 productos:** el HTML del catálogo es el mismo que con 18 (24 KB la grilla y 31 KB la lista, porque el servidor
+  dibuja 12) y el contenido de los productos que viaja para filtrar y ver más pasa de 11 KB a 189 KB sin comprimir. Es el costo
+  de filtrar sin pedir nada; si con fotos reales pesa, la alternativa es pedir de a 12 al CMS (otra tarea).
+
+**Por qué:** son los detalles que la tarea 8 dejaba abiertos. [Propuesta, decidida por el implementador, salvo lo marcado]

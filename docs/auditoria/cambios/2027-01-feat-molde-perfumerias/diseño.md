@@ -641,25 +641,25 @@ un apellido común de la ciudad lo hace creíble.
 
 ### El catálogo de la demo (18 productos)
 
-Cuatro casas: **Dar Al Rimal** (árabe), **Velarde** (argentina de autor), **Atelier Pirané** (nicho,
+Seis nombres cambiaron en la tarea 8 porque ya existían en el mercado (D58). Cuatro casas: **Dar Al Rimal** (árabe), **Velarde** (argentina de autor), **Atelier Pirané** (nicho,
 con nombre de un pueblo de Formosa) y **Nordeste** (nacional, accesible). Precios de diciembre de
 2026, en pesos.
 
 | Producto | Casa | Género | Familia | Presentaciones y precios |
 |---|---|---|---|---|
-| Rimal Ámbar | Dar Al Rimal | unisex | oriental | 100 ml $ 82.400; decant 10 ml $ 10.900 |
-| Layali Noir | Dar Al Rimal | masculino | amaderada | 100 ml $ 89.900, promo $ 76.400 hasta el 31/1/2027; decant 10 ml $ 11.700 |
+| Ámbar Zarqa | Dar Al Rimal | unisex | oriental | 100 ml $ 82.400; decant 10 ml $ 10.900 |
+| Midad Noir | Dar Al Rimal | masculino | amaderada | 100 ml $ 89.900, promo $ 76.400 hasta el 31/1/2027; decant 10 ml $ 11.700 |
 | Ward Saffron | Dar Al Rimal | femenino | oriental | 100 ml $ 79.300 |
-| Oud Qamar | Dar Al Rimal | unisex | amaderada | 100 ml $ 96.400; decant 5 ml $ 6.200 |
+| Oud Sahili | Dar Al Rimal | unisex | amaderada | 100 ml $ 96.400; decant 5 ml $ 6.200 |
 | Sahra Blanc | Dar Al Rimal | femenino | floral | 100 ml $ 74.900 |
 | Bakhoor Rouge | Dar Al Rimal | unisex | gourmand | 100 ml $ 91.800; decant 10 ml $ 12.300 |
 | Velarde 17 | Velarde | unisex | citrica | 50 ml $ 58.700; 100 ml $ 87.300 |
-| Siesta | Velarde | femenino | floral | 50 ml $ 61.200; 100 ml $ 92.600 |
-| Tabaco y Miel | Velarde | masculino | gourmand | 100 ml $ 94.100 |
+| Patio de Azahar | Velarde | femenino | floral | 50 ml $ 61.200; 100 ml $ 92.600 |
+| Tabaco Criollo | Velarde | masculino | gourmand | 100 ml $ 94.100 |
 | Brisa de Junio | Velarde | masculino | acuatica | 100 ml $ 83.500, promo $ 71.900 sin fecha |
 | Flor de Mburucuyá | Velarde | femenino | frutal | 50 ml $ 57.400 |
 | Lapacho | Atelier Pirané | femenino | floral | 50 ml $ 112.500 |
-| Palo Santo | Atelier Pirané | unisex | amaderada | 50 ml $ 118.900 |
+| Monte Adentro | Atelier Pirané | unisex | amaderada | 50 ml $ 118.900 |
 | Estero | Atelier Pirané | unisex | aromatica | 50 ml $ 109.700 |
 | Algarrobo | Atelier Pirané | unisex | chipre | 50 ml $ 115.200 |
 | Nordeste Fresh | Nordeste | masculino | citrica | 100 ml $ 24.600 |
@@ -670,7 +670,7 @@ Cada uno lleva notas plausibles de salida, corazón y fondo, y una descripción 
 con las reglas de copy (sección 6 de las reglas anti-IA). Las fechas de promoción se mueven al
 cargar la demo para que siempre estén vigentes (la carga las calcula desde el día en que corre).
 
-**Lo que muestra el lujo:** la pasarela con Rimal Ámbar, Layali Noir, Siesta, Lapacho y Palo Santo;
+**Lo que muestra el lujo:** la pasarela con Ámbar Zarqa, Midad Noir, Patio de Azahar, Lapacho y Monte Adentro;
 el producto estrella con Lapacho (la historia local: la flor del lapacho en el frasco de una casa de
 Pirané).
 

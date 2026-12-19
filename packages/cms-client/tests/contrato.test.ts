@@ -9,6 +9,7 @@ import {
   TIPOS_DE_SECCION,
   VARIANTES,
   esSlugDeSubdominio,
+  PLANTILLAS,
   type ContenidoDeSitio,
   type Seccion,
 } from "../src";
@@ -22,6 +23,7 @@ import {
   TIPOS_CON_FIXTURE_DE_MARCA_PERSONAL,
 } from "../src/fixtures/marcaPersonal";
 import {
+  contenidoDeAcosta,
   PRODUCTOS_DE_DEMOSTRACION,
   TIPOS_CON_FIXTURE_DE_PERFUMES,
   seccionesDeMuestraDePerfumes,
@@ -45,6 +47,17 @@ function textosDe(valor: unknown, encontrados: string[] = []): string[] {
   else if (typeof valor === "object" && valor !== null) {
     for (const hijo of Object.values(valor)) textosDe(hijo, encontrados);
   }
+  return encontrados;
+}
+
+/** Los textos a reemplazar de una plantilla (los marcados con `reemplazar`), sin los marcadores puestos. */
+function textosAReemplazarDe(valor: unknown, encontrados: string[] = []): string[] {
+  if (typeof valor !== "object" || valor === null) return encontrados;
+  if (!Array.isArray(valor) && typeof (valor as { aReemplazar?: unknown }).aReemplazar === "string") {
+    encontrados.push((valor as { aReemplazar: string }).aReemplazar);
+    return encontrados;
+  }
+  for (const hijo of Object.values(valor)) textosAReemplazarDe(hijo, encontrados);
   return encontrados;
 }
 
@@ -435,7 +448,21 @@ describe("las secciones de productos del molde de perfumes", () => {
   };
 
   it("cada sección cumple su esquema con muestra, mínimo, máximo y sin fotos", () => {
-    expect([...TIPOS_CON_FIXTURE_DE_PERFUMES]).toEqual(["catalogo", "destacados", "promociones", "local"]);
+    expect([...TIPOS_CON_FIXTURE_DE_PERFUMES]).toEqual([
+      "catalogo",
+      "destacados",
+      "promociones",
+      "local",
+      "portada",
+      "sobreMi",
+      "galeria",
+      "testimonios",
+      "comoTrabajo",
+      "marcas",
+      "proposito",
+      "faq",
+      "contacto",
+    ]);
     for (const [nombre, coleccion] of Object.entries(COLECCIONES)) {
       expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_CON_FIXTURE_DE_PERFUMES].sort());
       for (const tipo of TIPOS_CON_FIXTURE_DE_PERFUMES) {
@@ -496,19 +523,19 @@ describe("las secciones de productos del molde de perfumes", () => {
       producto.presentaciones.map(({ etiqueta, precio }) => [etiqueta, precio.monto, precio.promocional, precio.promocionHasta]),
     ]);
     expect(resumen).toEqual([
-      ["Rimal Ámbar", "Dar Al Rimal", "unisex", "oriental", [["100 ml", 82400, null, null], ["Decant 10 ml", 10900, null, null]]],
-      ["Layali Noir", "Dar Al Rimal", "masculino", "amaderada", [["100 ml", 89900, 76400, "2027-01-31"], ["Decant 10 ml", 11700, null, null]]],
+      ["Ámbar Zarqa", "Dar Al Rimal", "unisex", "oriental", [["100 ml", 82400, null, null], ["Decant 10 ml", 10900, null, null]]],
+      ["Midad Noir", "Dar Al Rimal", "masculino", "amaderada", [["100 ml", 89900, 76400, "2027-01-31"], ["Decant 10 ml", 11700, null, null]]],
       ["Ward Saffron", "Dar Al Rimal", "femenino", "oriental", [["100 ml", 79300, null, null]]],
-      ["Oud Qamar", "Dar Al Rimal", "unisex", "amaderada", [["100 ml", 96400, null, null], ["Decant 5 ml", 6200, null, null]]],
+      ["Oud Sahili", "Dar Al Rimal", "unisex", "amaderada", [["100 ml", 96400, null, null], ["Decant 5 ml", 6200, null, null]]],
       ["Sahra Blanc", "Dar Al Rimal", "femenino", "floral", [["100 ml", 74900, null, null]]],
       ["Bakhoor Rouge", "Dar Al Rimal", "unisex", "gourmand", [["100 ml", 91800, null, null], ["Decant 10 ml", 12300, null, null]]],
       ["Velarde 17", "Velarde", "unisex", "citrica", [["50 ml", 58700, null, null], ["100 ml", 87300, null, null]]],
-      ["Siesta", "Velarde", "femenino", "floral", [["50 ml", 61200, null, null], ["100 ml", 92600, null, null]]],
-      ["Tabaco y Miel", "Velarde", "masculino", "gourmand", [["100 ml", 94100, null, null]]],
+      ["Patio de Azahar", "Velarde", "femenino", "floral", [["50 ml", 61200, null, null], ["100 ml", 92600, null, null]]],
+      ["Tabaco Criollo", "Velarde", "masculino", "gourmand", [["100 ml", 94100, null, null]]],
       ["Brisa de Junio", "Velarde", "masculino", "acuatica", [["100 ml", 83500, 71900, null]]],
       ["Flor de Mburucuyá", "Velarde", "femenino", "frutal", [["50 ml", 57400, null, null]]],
       ["Lapacho", "Atelier Pirané", "femenino", "floral", [["50 ml", 112500, null, null]]],
-      ["Palo Santo", "Atelier Pirané", "unisex", "amaderada", [["50 ml", 118900, null, null]]],
+      ["Monte Adentro", "Atelier Pirané", "unisex", "amaderada", [["50 ml", 118900, null, null]]],
       ["Estero", "Atelier Pirané", "unisex", "aromatica", [["50 ml", 109700, null, null]]],
       ["Algarrobo", "Atelier Pirané", "unisex", "chipre", [["50 ml", 115200, null, null]]],
       ["Nordeste Fresh", "Nordeste", "masculino", "citrica", [["100 ml", 24600, null, null]]],
@@ -517,11 +544,17 @@ describe("las secciones de productos del molde de perfumes", () => {
     ]);
   });
 
-  it("cada producto de demostración tiene un slug de subdominio, único, y notas y descripción", () => {
+  it("cada producto de demostración tiene un slug único que es una etiqueta de subdominio", () => {
+    // `fotoDeProducto` vuelve a la foto de prueba en silencio si el slug no es una etiqueta: uno con tilde nunca tomaría la
+    // foto fija del producto (M2, D42).
     const slugs = PRODUCTOS_DE_DEMOSTRACION.map((producto) => producto.slug);
+    expect(slugs).toHaveLength(18);
     for (const slug of slugs) expect(esSlugDeSubdominio(slug), slug).toBe(true);
     expect(new Set(slugs).size).toBe(slugs.length);
     expect(PRODUCTOS_DE_DEMOSTRACION.find((producto) => producto.nombre === "Nordeste Rosé")?.slug).toBe("nordeste-rose");
+  });
+
+  it("cada producto de demostración tiene notas y descripción", () => {
     for (const producto of PRODUCTOS_DE_DEMOSTRACION) {
       expect(producto.descripcion, producto.nombre).toBeTruthy();
       expect([producto.notas.salida, producto.notas.corazon, producto.notas.fondo].every(Boolean), producto.nombre).toBe(true);
@@ -540,8 +573,43 @@ describe("las secciones de productos del molde de perfumes", () => {
     }
   });
 
+  it("el sitio de muestra de perfumes cumple el contrato, con el molde de perfumes, su paleta y sus cuatro secciones", () => {
+    const resultado = ContenidoDeSitioSchema.safeParse(contenidoDeAcosta);
+    expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+    expect(contenidoDeAcosta.slug).toBe("perfumeria-acosta");
+    expect(esSlugDeSubdominio(contenidoDeAcosta.slug)).toBe(true);
+    expect(contenidoDeAcosta.ajustes.nombre).toBe("Perfumería Acosta");
+    expect(contenidoDeAcosta.ajustes.molde).toBe("perfumes");
+    expect(contenidoDeAcosta.ajustes.paleta).toBe("azahar");
+    expect(contenidoDeAcosta.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "sobreMi", "catalogo", "contacto"]);
+    // Dice que es una muestra (D22): la nota del pie, ningún enlace a una red y una dirección sin número.
+    expect(contenidoDeAcosta.ajustes.pie.nota).toBe("Sitio de muestra de Axs. Perfumería Acosta es una perfumería inventada.");
+    expect(contenidoDeAcosta.ajustes.pie.enlaces).toEqual([]);
+    expect(contenidoDeAcosta.ajustes.datosDeContacto.ubicacion).toBe("Centro de Formosa");
+    expect(contenidoDeAcosta.ajustes.datosDeContacto.whatsapp).not.toBe(contenidoDeRocio.ajustes.datosDeContacto.whatsapp);
+  });
+
+  it("ningún texto de Acosta repite un texto a reemplazar de una plantilla", () => {
+    // Acosta se publica con su `generacion` y la regla del texto de ejemplo lo mira (D42, M9): un texto de la plantilla que se
+    // colara en el fixture haría fallar la carga. Mira toda plantilla que exista, así la de perfumes (tarea 5) entra sola.
+    const generacion = { nombre: contenidoDeAcosta.ajustes.nombre, marca: contenidoDeAcosta.ajustes.pie.nombre };
+    const deAcosta = new Set(textosDe([contenidoDeAcosta]).map((texto) => texto.trim()));
+    const plantillas = Object.values(PLANTILLAS);
+    expect(plantillas.length).toBeGreaterThan(0);
+    const repetidos = plantillas.flatMap((plantilla) =>
+      textosAReemplazarDe(plantilla!)
+        .map((texto) => texto.replace(/\{nombre\}/g, generacion.nombre).replace(/\{marca\}/g, generacion.marca).trim())
+        .filter((texto) => deAcosta.has(texto)),
+    );
+    expect(repetidos).toEqual([]);
+    // El detector ve uno: el primer texto a reemplazar de marca personal, puesto en Acosta, aparece.
+    const deEjemplo = textosAReemplazarDe(PLANTILLAS.marcaPersonal!)[0]!.replace(/\{nombre\}/g, generacion.nombre).replace(/\{marca\}/g, generacion.marca);
+    const conUnoDeEjemplo = new Set(textosDe([{ ...contenidoDeAcosta, otro: deEjemplo }]));
+    expect(conUnoDeEjemplo.has(deEjemplo)).toBe(true);
+  });
+
   it("los fixtures de perfumes no tienen em-dash", () => {
-    const textos = textosDe([COLECCIONES, PRODUCTOS_DE_DEMOSTRACION]);
+    const textos = textosDe([COLECCIONES, PRODUCTOS_DE_DEMOSTRACION, contenidoDeAcosta]);
     expect(textos.length).toBeGreaterThan(100);
     for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
   });

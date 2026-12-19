@@ -8,7 +8,9 @@ import { describe, expect, it } from "vitest";
  * carga `app/globals.css` (`light`, `regular` y `fill`): un nombre que no existe se dibuja vacío, sin error.
  */
 
-const ICONOS_FIJOS = ["user", "caret-left", "caret-right", "arrow-up-right", "warning-circle", "image", "play"];
+// `drop` es la silueta de un producto y `x` cierra su ficha (tarea 8 del molde de perfumerías); `storefront` y `arrow-left` los
+// dibujan el local y la pasarela de las tareas 10 y 11, y se suman ya (M10 del escaneo).
+const ICONOS_FIJOS = ["user", "caret-left", "caret-right", "arrow-up-right", "warning-circle", "image", "play", "drop", "x", "storefront", "arrow-left"];
 const PESOS = { light: ".ph-light", regular: ".ph", fill: ".ph-fill" } as const;
 
 const requerir = createRequire(import.meta.url);

@@ -1,0 +1,209 @@
+import type { SeccionDeCatalogo } from "@axs/cms-client";
+import { contenidoDeAcosta, seccionesDeMuestraDePerfumes, seccionesSinFotosDePerfumes } from "@axs/cms-client/fixtures";
+import { Window } from "happy-dom";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { REGISTRO_DE_CATALOGO } from "../src";
+import { productosDeMuestra } from "./soporte/productos";
+
+/**
+ * El catálogo de productos tal como lo dibuja el servidor (diseño del molde de perfumerías, sección 6.1, y D47): lo que se ve
+ * antes de que cargue JavaScript. Lo que pasa al tocar (filtrar, «Ver más», la ficha) está en `catalogoEnElNavegador.test.tsx`.
+ */
+
+const AJUSTES = contenidoDeAcosta.ajustes;
+const MUESTRA = seccionesDeMuestraDePerfumes.catalogo;
+const Grilla = REGISTRO_DE_CATALOGO.catalogo!.grilla!;
+const Lista = REGISTRO_DE_CATALOGO.catalogo!.lista!;
+
+function catalogo(cambios: Partial<SeccionDeCatalogo> = {}): SeccionDeCatalogo {
+  return { ...structuredClone(MUESTRA), ...cambios };
+}
+
+function documentoDe(html: string): Document {
+  const ventana = new Window();
+  ventana.document.body.innerHTML = html;
+  return ventana.document as unknown as Document;
+}
+
+function grilla(seccion: SeccionDeCatalogo): Document {
+  return documentoDe(renderToStaticMarkup(<Grilla seccion={seccion} ajustes={AJUSTES} />));
+}
+
+function lista(seccion: SeccionDeCatalogo): Document {
+  return documentoDe(renderToStaticMarkup(<Lista seccion={{ ...seccion, variante: "lista" }} ajustes={AJUSTES} />));
+}
+
+/** El estilo en línea de un elemento, sin espacios: `aspect-ratio:1 / 1` y `aspect-ratio:1/1` son lo mismo. */
+function estiloDe(elemento: Element): string {
+  return (elemento.getAttribute("style") ?? "").replace(/\s+/g, "");
+}
+
+describe("el catálogo en grilla, desde el servidor", () => {
+  it("el servidor dibuja los primeros 12, con el botón de Ver más", () => {
+    const documento = grilla(catalogo({ productos: productosDeMuestra(30) }));
+
+    expect(documento.querySelectorAll("[data-producto]").length).toBe(12);
+    expect(documento.querySelector("[data-ver-mas]")?.textContent).toBe(MUESTRA.textos.verMas);
+    // Con 12 o menos no hay nada más que mostrar.
+    expect(grilla(catalogo({ productos: productosDeMuestra(12) })).querySelector("[data-ver-mas]")).toBeNull();
+  });
+
+  it("los filtros aparecen con 9 productos o más y dos valores distintos", () => {
+    const documento = grilla(catalogo({ productos: productosDeMuestra(9) }));
+
+    const filtros = documento.querySelector("[data-filtros]");
+    expect(filtros).not.toBeNull();
+    const botones = [...filtros!.querySelectorAll("button")];
+    expect(botones[0]!.textContent).toBe(MUESTRA.textos.todos);
+    expect(botones[0]!.getAttribute("aria-pressed")).toBe("true");
+    // Los géneros y las familias de esos nueve, con su etiqueta del contrato, sin repetir.
+    const productos = productosDeMuestra(9);
+    const etiquetas = new Set([...productos.map((p) => p.genero.etiqueta), ...productos.map((p) => p.familia.etiqueta)]);
+    expect(new Set(botones.slice(1).map((boton) => boton.textContent))).toEqual(etiquetas);
+    expect(botones.slice(1).every((boton) => boton.getAttribute("aria-pressed") === "false")).toBe(true);
+  });
+
+  it("los filtros no aparecen con menos de 9 productos", () => {
+    expect(grilla(catalogo({ productos: productosDeMuestra(8) })).querySelector("[data-filtros]")).toBeNull();
+  });
+
+  it("los filtros no aparecen con 9 productos o más si todos tienen el mismo género y la misma familia", () => {
+    const iguales = productosDeMuestra(10).map((producto) => ({ ...producto, genero: MUESTRA.productos[0]!.genero, familia: MUESTRA.productos[0]!.familia }));
+
+    expect(grilla(catalogo({ productos: iguales })).querySelector("[data-filtros]")).toBeNull();
+  });
+
+  it("los filtros no aparecen ni con mostrarFiltros apagado", () => {
+    const documento = grilla(catalogo({ productos: productosDeMuestra(18), mostrarFiltros: false }));
+
+    expect(documento.querySelector("[data-filtros]")).toBeNull();
+    expect(documento.querySelectorAll("[data-producto]").length).toBe(12);
+  });
+
+  it("con 4 productos o menos es una fila sin filtros", () => {
+    for (const cantidad of [1, 4]) {
+      const documento = grilla(catalogo({ productos: productosDeMuestra(cantidad) }));
+
+      expect(documento.querySelector("[data-una-fila]"), `${cantidad}`).not.toBeNull();
+      expect(documento.querySelector("[data-filtros]")).toBeNull();
+      expect(documento.querySelectorAll("[data-producto]").length).toBe(cantidad);
+    }
+    expect(grilla(catalogo({ productos: productosDeMuestra(5) })).querySelector("[data-una-fila]")).toBeNull();
+  });
+
+  it("los productos no tienen borde ni sombra de tarjeta", () => {
+    const documento = grilla(catalogo());
+    const productos = [...documento.querySelectorAll("[data-producto]")];
+
+    expect(productos.length).toBe(12);
+    for (const producto of productos) {
+      for (const elemento of [producto, ...producto.querySelectorAll("*")]) {
+        const estilo = estiloDe(elemento);
+        expect(estilo, elemento.tagName).not.toMatch(/box-shadow|(?:^|;)border(?:-width)?:(?!none|0)/);
+      }
+    }
+  });
+
+  it("la foto de un producto llena su caja 1:1 y los primeros 12 no cargan tarde", () => {
+    const documento = grilla(catalogo());
+
+    const fotos = [...documento.querySelectorAll("[data-producto] img")];
+    expect(fotos.length).toBe(12);
+    for (const foto of fotos) {
+      expect(estiloDe(foto)).toContain("object-fit:cover");
+      expect(foto.getAttribute("loading")).not.toBe("lazy");
+      const caja = foto.closest("[data-foto]")!;
+      expect(estiloDe(caja)).toContain("aspect-ratio:1/1");
+    }
+  });
+
+  it("sin foto, el producto dibuja la silueta cuadrada con drop", () => {
+    const documento = grilla(structuredClone(seccionesSinFotosDePerfumes.catalogo));
+
+    const cajas = [...documento.querySelectorAll("[data-producto] [data-foto]")];
+    expect(cajas.length).toBe(12);
+    expect(documento.querySelector("[data-producto] img")).toBeNull();
+    for (const caja of cajas) {
+      expect(estiloDe(caja)).toContain("aspect-ratio:1/1");
+      expect(caja.querySelector("div[aria-hidden] i")?.getAttribute("class")).toBe("ph-light ph-drop");
+    }
+  });
+
+  it("el precio de un producto se ve sin JavaScript", () => {
+    const documento = grilla(catalogo());
+
+    // Cada producto con su precio en el HTML del servidor, y nada entre el producto y la sección arranca con opacidad 0.
+    const productos = [...documento.querySelectorAll("[data-producto]")];
+    for (const producto of productos) {
+      expect(producto.querySelector("[data-precio]"), producto.textContent ?? "").not.toBeNull();
+      for (let elemento: Element | null = producto; elemento && elemento.tagName !== "SECTION"; elemento = elemento.parentElement) {
+        expect(estiloDe(elemento)).not.toMatch(/opacity:0(?![.\d])/);
+      }
+    }
+    expect(productos[0]!.textContent).toContain("82.400");
+  });
+
+  it("cada producto muestra la casa, el nombre, la familia y la presentación de su precio", () => {
+    const documento = grilla(catalogo());
+    const primero = documento.querySelector("[data-producto]")!;
+    const producto = MUESTRA.productos[0]!;
+
+    for (const texto of [producto.casa, producto.nombre, producto.familia.etiqueta, producto.presentaciones[0]!.etiqueta]) {
+      expect(primero.textContent).toContain(texto);
+    }
+    // Lo que abre la ficha es un botón del producto: con el nombre y la casa.
+    const boton = primero.querySelector("button[aria-haspopup='dialog']")!;
+    const nombre = (boton.getAttribute("aria-labelledby") ?? "").split(" ").map((id) => documento.getElementById(id)?.textContent);
+    expect(nombre).toEqual([producto.casa, producto.nombre]);
+  });
+
+  it("un catálogo sin productos no se dibuja", () => {
+    expect(renderToStaticMarkup(<Grilla seccion={catalogo({ productos: [] })} ajustes={AJUSTES} />)).toBe("");
+    expect(renderToStaticMarkup(<Lista seccion={catalogo({ productos: [], variante: "lista" })} ajustes={AJUSTES} />)).toBe("");
+  });
+});
+
+describe("el catálogo en lista, desde el servidor", () => {
+  it("la lista agrupa por casa", () => {
+    const documento = lista(catalogo());
+    const grupos = [...documento.querySelectorAll("[data-casa]")];
+
+    // Una vez cada casa, en el orden en que aparece; adentro, solo sus productos.
+    expect(grupos.map((grupo) => grupo.querySelector("h3")?.textContent)).toEqual(["Dar Al Rimal", "Velarde", "Atelier Pirané"]);
+    for (const grupo of grupos) {
+      const casa = grupo.getAttribute("data-casa");
+      const nombres = [...grupo.querySelectorAll("[data-producto]")].map((fila) => fila.getAttribute("data-producto"));
+      expect(nombres.length).toBeGreaterThan(0);
+      for (const nombre of nombres) expect(MUESTRA.productos.find((producto) => String(producto.id) === nombre)?.casa).toBe(casa);
+    }
+    // Los primeros 12, como la grilla.
+    expect(documento.querySelectorAll("[data-producto]").length).toBe(12);
+  });
+
+  it("cada presentación tiene su precio y su consulta por WhatsApp", () => {
+    const documento = lista(catalogo());
+    const producto = MUESTRA.productos[0]!;
+    const fila = documento.querySelector(`[data-producto="${producto.id}"]`)!;
+    const presentaciones = [...fila.querySelectorAll("[data-presentacion]")];
+
+    expect(presentaciones.length).toBe(producto.presentaciones.length);
+    presentaciones.forEach((presentacion, i) => {
+      const { etiqueta } = producto.presentaciones[i]!;
+      expect(presentacion.textContent).toContain(etiqueta);
+      expect(presentacion.querySelector("[data-precio]")).not.toBeNull();
+      const consulta = presentacion.querySelector("a")!;
+      const mensaje = MUESTRA.mensajeDeConsulta.replace("{producto}", producto.nombre).replace("{presentacion}", etiqueta);
+      expect(consulta.getAttribute("href")).toBe(`https://wa.me/${AJUSTES.datosDeContacto.whatsapp}?text=${encodeURIComponent(mensaje)}`);
+      expect(consulta.getAttribute("aria-label")).toBe(`${MUESTRA.textos.consultar}: ${producto.nombre}, ${etiqueta}`);
+    });
+  });
+
+  it("la miniatura de la lista llena su caja y sin foto dibuja la silueta con drop", () => {
+    const conFoto = lista(catalogo());
+    const sinFoto = lista(structuredClone(seccionesSinFotosDePerfumes.catalogo));
+
+    for (const foto of conFoto.querySelectorAll("[data-producto] img")) expect(estiloDe(foto)).toContain("object-fit:cover");
+    expect(sinFoto.querySelector("[data-producto] [data-foto] i")?.getAttribute("class")).toBe("ph-light ph-drop");
+  });
+});

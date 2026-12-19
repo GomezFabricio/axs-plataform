@@ -1,27 +1,57 @@
-import type { ClaveEstilo, ClavePaleta, ContenidoDeSitio, Seccion } from "@axs/cms-client";
-import { contenidoDeRocio, seccionesDeMuestra, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
-import { MOLDES } from "@axs/cms-client/moldes";
+import type { Ajustes, ClaveEstilo, ClavePaleta, ContenidoDeSitio, Seccion } from "@axs/cms-client";
+import {
+  contenidoDeAcosta,
+  contenidoDeRocio,
+  seccionesDeMuestra,
+  seccionesDeMuestraDePerfumes,
+  seccionesMaximas,
+  seccionesMaximasDePerfumes,
+  seccionesMinimas,
+  seccionesMinimasDePerfumes,
+  seccionesSinFotos,
+  seccionesSinFotosDePerfumes,
+} from "@axs/cms-client/fixtures";
+import { MOLDES, esMoldeGenerico, type ClaveMoldeGenerico } from "@axs/cms-client/moldes";
 import { PALETAS } from "@axs/secciones/paletas";
 
 /**
- * El muestrario (plan, «Cómo se capturan los sitios genéricos»): una sección de un molde, en una variante, con una paleta, un
- * estilo de animación y uno de los cuatro contenidos de los fixtures, sin pedir nada al CMS. Es para las capturas de diseño:
- * solo existe con `MUESTRARIO=1` y en el host sin slug (`proxy.ts`).
+ * El muestrario (plan, «Cómo se capturan los sitios genéricos»): una sección de un molde genérico, en una variante, con una
+ * paleta, un estilo de animación y uno de los cuatro contenidos de los fixtures de ese molde, sin pedir nada al CMS. Es para las
+ * capturas de diseño: solo existe con `MUESTRARIO=1` y en el host sin slug (`proxy.ts`).
  *
- *   /muestrario?tipo=<tipo>&variante=<variante>&paleta=<paleta>&contenido=<muestra|minimo|maximo|sinFotos>&estilo=<estilo>
+ *   /muestrario?molde=<molde>&tipo=<tipo>&variante=<variante>&paleta=<paleta>&contenido=<muestra|minimo|maximo|sinFotos>&estilo=<estilo>
  *
- * `tipo` y `variante` son obligatorios; sin `paleta`, `estilo` o `contenido` van la primera paleta y el primer estilo del
- * molde y la muestra. Hoy el único molde genérico es el de marca personal.
+ * `tipo` y `variante` son obligatorios; sin `molde` va el de marca personal (así las líneas de captura del proyecto 4 siguen
+ * valiendo) y sin `paleta`, `estilo` o `contenido`, la primera paleta y el primer estilo del molde y la muestra. Un molde que no
+ * es genérico da 404 (D43 del molde de perfumerías).
  */
 
-export const CONTENIDOS_DEL_MUESTRARIO = {
-  muestra: seccionesDeMuestra,
-  minimo: seccionesMinimas,
-  maximo: seccionesMaximas,
-  sinFotos: seccionesSinFotos,
-} as const;
+/** Los cuatro contenidos de los fixtures de un molde. */
+type ContenidosDeUnMolde = Readonly<Record<"muestra" | "minimo" | "maximo" | "sinFotos", Readonly<Partial<Record<string, Seccion>>>>>;
 
-const MOLDE = MOLDES.marcaPersonal;
+/**
+ * Lo que dibuja el muestrario de cada molde genérico: sus fixtures y los ajustes de su sitio de muestra (con su nombre, su pie y
+ * su WhatsApp), cada uno con la voz de su rubro. Un molde genérico nuevo sin su entrada no compila.
+ */
+export const MUESTRARIO_POR_MOLDE: Readonly<Record<ClaveMoldeGenerico, { contenidos: ContenidosDeUnMolde; ajustes: Ajustes; slug: string }>> = {
+  marcaPersonal: {
+    contenidos: { muestra: seccionesDeMuestra, minimo: seccionesMinimas, maximo: seccionesMaximas, sinFotos: seccionesSinFotos },
+    ajustes: contenidoDeRocio.ajustes,
+    slug: contenidoDeRocio.slug,
+  },
+  perfumes: {
+    contenidos: {
+      muestra: seccionesDeMuestraDePerfumes,
+      minimo: seccionesMinimasDePerfumes,
+      maximo: seccionesMaximasDePerfumes,
+      sinFotos: seccionesSinFotosDePerfumes,
+    },
+    ajustes: contenidoDeAcosta.ajustes,
+    slug: contenidoDeAcosta.slug,
+  },
+};
+
+const MOLDE_POR_OMISION: ClaveMoldeGenerico = "marcaPersonal";
 
 /** Si la aplicación corre con el muestrario: `MUESTRARIO=1`, y ningún otro valor. */
 export function hayMuestrario(): boolean {
@@ -42,25 +72,34 @@ function esUnaDe<T extends string>(opciones: readonly T[], valor: string): valor
 }
 
 /**
- * El sitio que dibuja el muestrario para estos parámetros: los ajustes del sitio de muestra con la paleta y el estilo pedidos, y
- * una sola sección, la del fixture pedido en la variante pedida. `null` si algún parámetro no es algo que el molde ofrece (un
- * tipo sin componente todavía, una variante de otro tipo, una paleta sin valores): el muestrario responde 404.
+ * El sitio que dibuja el muestrario para estos parámetros: los ajustes del sitio de muestra del molde con la paleta y el estilo
+ * pedidos, y una sola sección, la del fixture pedido en la variante pedida. `null` si algún parámetro no es algo que el molde
+ * ofrece (un molde que no es genérico, un tipo sin componente todavía, una variante de otro tipo, una paleta de otro molde o sin
+ * valores): el muestrario responde 404. `ajustes.molde` dice el molde, del que la página saca la tipografía.
  */
 export function sitioDelMuestrario(parametros: Parametros): ContenidoDeSitio | null {
+  // Repetido (`null`) no vale: no cae en el molde por omisión.
+  const pedido = parametro(parametros, "molde");
+  const clave = pedido === undefined ? MOLDE_POR_OMISION : pedido;
+  if (!esMoldeGenerico(clave)) return null;
+  const molde = MOLDES[clave];
+  const { contenidos, ajustes, slug } = MUESTRARIO_POR_MOLDE[clave];
   const tipo = parametro(parametros, "tipo");
   const variante = parametro(parametros, "variante");
-  const paleta = parametro(parametros, "paleta") ?? MOLDE.paletas[0];
-  const estilo = parametro(parametros, "estilo") ?? MOLDE.estilos[0];
+  const paleta = parametro(parametros, "paleta") ?? molde.paletas[0];
+  const estilo = parametro(parametros, "estilo") ?? molde.estilos[0];
   const contenido = parametro(parametros, "contenido") ?? "muestra";
   if (typeof tipo !== "string" || typeof variante !== "string" || paleta === null || estilo === null || contenido === null) return null;
 
-  const variantes: readonly string[] | undefined = Object.hasOwn(MOLDE.tipos, tipo) ? MOLDE.tipos[tipo as keyof typeof MOLDE.tipos] : undefined;
+  const variantes: readonly string[] | undefined = Object.hasOwn(molde.tipos, tipo) ? molde.tipos[tipo as keyof typeof molde.tipos] : undefined;
   if (variantes === undefined || !variantes.includes(variante)) return null;
-  if (paleta === undefined || !esUnaDe<ClavePaleta>(MOLDE.paletas, paleta) || !Object.hasOwn(PALETAS, paleta)) return null;
-  if (estilo === undefined || !esUnaDe<ClaveEstilo>(MOLDE.estilos, estilo)) return null;
-  if (!Object.hasOwn(CONTENIDOS_DEL_MUESTRARIO, contenido)) return null;
+  if (paleta === undefined || !esUnaDe<ClavePaleta>(molde.paletas, paleta) || !Object.hasOwn(PALETAS, paleta)) return null;
+  if (estilo === undefined || !esUnaDe<ClaveEstilo>(molde.estilos, estilo)) return null;
+  if (!Object.hasOwn(contenidos, contenido)) return null;
 
-  const secciones = CONTENIDOS_DEL_MUESTRARIO[contenido as keyof typeof CONTENIDOS_DEL_MUESTRARIO];
-  const seccion = { ...secciones[tipo as keyof typeof secciones], variante } as Seccion;
-  return { slug: contenidoDeRocio.slug, ajustes: { ...contenidoDeRocio.ajustes, paleta, estiloDeAnimacion: estilo }, secciones: [seccion] };
+  const deEseContenido = contenidos[contenido as keyof ContenidosDeUnMolde];
+  const elegida = Object.hasOwn(deEseContenido, tipo) ? deEseContenido[tipo] : undefined;
+  if (elegida === undefined) return null;
+  const seccion = { ...elegida, variante } as Seccion;
+  return { slug, ajustes: { ...ajustes, molde: clave, paleta, estiloDeAnimacion: estilo }, secciones: [seccion] };
 }

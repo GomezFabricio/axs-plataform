@@ -1,4 +1,6 @@
 import type { Registro } from "../renderizador/registro";
+import { Grilla } from "./catalogo/Grilla";
+import { Lista } from "./catalogo/Lista";
 import { Formulario } from "./contacto/Formulario";
 import { Pasos } from "./comoTrabajo/Pasos";
 import { Abierta } from "./faq/Abierta";
@@ -27,4 +29,5 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   proposito: { frase: Frase },
   portada: { retratoAlCostado: RetratoAlCostado, fotoCompleta: FotoCompleta },
   galeria: { mosaico: Mosaico, tira: Tira },
+  catalogo: { grilla: Grilla, lista: Lista },
 };

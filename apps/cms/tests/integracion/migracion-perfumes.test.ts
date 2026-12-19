@@ -85,7 +85,13 @@ describe("las migraciones del molde de perfumes", () => {
   it("revertir la tanda de perfumes con un sitio de molde perfumes se niega sin cambiar nada", async () => {
     const clienta = await crearClienta();
     const sitio = await crearSitio(clienta, {
-      datos: { ...(await contenidoMinimoDeMarcaPersonal(clienta)), molde: "perfumes", paleta: "azahar" },
+      // Desde la tarea 8 el molde de perfumes ofrece el catálogo, que muestra precios: el sitio pide sus textos (D32).
+      datos: {
+        ...(await contenidoMinimoDeMarcaPersonal(clienta)),
+        molde: "perfumes",
+        paleta: "azahar",
+        textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+      },
     });
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
