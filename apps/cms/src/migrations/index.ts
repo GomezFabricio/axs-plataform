@@ -24,6 +24,7 @@ import * as migration_20261219_195243_perfumes_lugares from './20261219_195243_p
 import * as migration_20261219_202150_productos_permisos_valores from './20261219_202150_productos_permisos_valores';
 import * as migration_20261219_202151_productos_permisos_datos from './20261219_202151_productos_permisos_datos';
 import * as migration_20261219_202152_productos from './20261219_202152_productos';
+import * as migration_20261219_210146_precio_promocional from './20261219_210146_precio_promocional';
 
 export const migrations = [
   {
@@ -155,5 +156,10 @@ export const migrations = [
     up: migration_20261219_202152_productos.up,
     down: migration_20261219_202152_productos.down,
     name: '20261219_202152_productos',
+  },
+  {
+    up: migration_20261219_210146_precio_promocional.up,
+    down: migration_20261219_210146_precio_promocional.down,
+    name: '20261219_210146_precio_promocional',
   },
 ];

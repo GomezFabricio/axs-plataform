@@ -571,3 +571,47 @@ Corrige dos puntos de D52, después de la revisión de la tarea 2.
   simultáneas como haya. Es un tope blando que cuida el peso de la página, no un límite de seguridad ni de cobro.
 
 [Propuesta, decidida por el coordinador tras la revisión]
+
+## D54: Lo que la tarea 3 resolvió al sumar el precio promocional y el componente `Precio` (2026-12-19)
+
+- **Una migración, la última de la tanda:** `20261219_210146_precio_promocional` suma `precio_promocional` (numérico) y
+  `precio_promocion_hasta` (fecha con hora) a las tres tablas con un precio (`sitios_blocks_propuestas_propuestas`, su versión
+  y `productos_presentaciones`) y `textos_de_precios_promocion_hasta` a `sitios` y a `_sitios_v`. No suma valores a tipos
+  enumerados, así que no hace falta partirla (D39). Su `down()` empieza con `comprobarQueNingunPrecioTengaPromocion` (D55 del
+  proyecto 4): si alguna fila de esas tres tablas tiene un monto de promoción o un día, lanza `No se puede revertir el precio
+  promocional: la tabla «<tabla>» tiene <n> precios con promoción. Quitá esas promociones a mano antes de revertir: la
+  migración no borra promociones.` sin tocar nada. Como baja primero, la tanda no queda a medio revertir. **El texto de la
+  fecha de los ajustes sí se pierde al revertir:** es un rótulo del sitio y no un dato del cliente, y vuelve a nacer con la
+  plantilla; si se prefiere que también frene, es una línea más en la comprobación. Un test compara la lista de tablas con las
+  columnas de la base.
+- **Los tests de migraciones que revierten esas tablas la bajan antes y la vuelven a subir después:** `mudanza-de-contenido`
+  (su lista `MIGRACIONES_DE_PERFUMES` pasa a ser `perfumes_valores` y esta, no un tramo seguido: entre las dos están las de los
+  lugares y los productos, que no tocan `sitios`), `migracion-marca-personal` (`POSTERIORES_DE_LOS_TIPOS`, porque soltar las
+  tablas de las propuestas se lleva las columnas nuevas) y `migracion-productos` (soltar `productos_presentaciones`). Sin eso
+  el esquema de después no es el de antes (H2).
+- **`finDelDia` vive en `contrato/promocion.ts` y `bandera.ts` la reexporta.** El plan la dejaba en `bandera.ts`, pero
+  `comunes.ts` (`aPrecio`) la necesita y `bandera.ts` importa `comunes.ts`: era un ciclo. La bandera y la promoción usan la
+  misma función, con el mismo comentario de cómo guarda Payload una fecha de solo día (D41).
+- **`aPrecio(precio, ahora)` deja salir la promoción solo si vale y es menor que el precio.** Vigente: con monto de promoción y,
+  si tiene día, antes del fin de ese día en hora de Argentina; sin día, vale. Una promoción mayor o igual que el precio, o sin
+  precio, solo llega de un dato guardado saltando la regla de cada guardado: no sale, así el sitio nunca tacha un precio menor.
+  El día sale como `AAAA-MM-DD` (la fecha UTC del valor guardado) solo si la promoción sale; el esquema del contrato lo exige
+  con `z.iso.date()`, que rechaza un día que no existe.
+- **Las reglas de cada guardado leen una marca, no el nombre de un campo:** `campoPrecio` pone `custom.esPrecio` en su grupo, y
+  `incumplimientosDeLasPromociones` (en `reglas/cadaGuardado.ts`) juzga todo grupo marcado, dentro de las propuestas de un
+  borrador y de las presentaciones de un producto. El producto las juzga en un hook propio, `promocionesDelProducto`, sobre el
+  producto resultante (lo guardado con el cambio encima), así que cambiar el precio de una presentación se mira contra la
+  promoción que ya tenía. La ruta del error es `…precio.promocional`, con el número de la presentación o de la propuesta.
+- **El precio de promoción es un entero positivo** (`validarPromocional`, con su mensaje) y el día, una fecha de solo día. Una
+  promoción con día pero sin monto de promoción no es una promoción: no sale ni se juzga.
+- **`textosDePrecios.promocionHasta` es obligatorio donde se piden los textos** (campo de hasta 40 caracteres; «Hasta el
+  {fecha}» entra) y la plantilla de marca personal lo trae. `{fecha}` no es un marcador de la plantilla (esos son `{nombre}` y
+  `{marca}`): lo cambia el sitio por el día. Un sitio de marca personal que ya existía sin ese texto no publica hasta que lo
+  complete, y el contrato lo arma vacío mientras tanto. `TIPOS_CON_PRECIO` (`ajustes.ts`) reemplaza a
+  `soloSiElMoldeOfrecePropuestas`; por ahora solo `propuestas`.
+- **`Precio` escribe `$ 85.000`** (`Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS" })` sin decimales), el día
+  como «31 de enero» (día y mes, en UTC) y no escribe ningún texto: sin precio (`null`) no dibuja nada; con promoción y sin el
+  texto de la fecha del sitio, no dibuja la fecha; con «desde» y promoción, el texto va antes de los dos montos. Los fixtures de
+  las propuestas de marca personal llevan `promocional: null` y `promocionHasta: null`: ninguna se ve en promoción todavía.
+
+**Por qué:** son los detalles que la tarea 3 dejaba abiertos. [Propuesta, decidida por el implementador]

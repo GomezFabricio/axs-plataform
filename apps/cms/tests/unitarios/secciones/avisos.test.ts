@@ -155,8 +155,8 @@ describe("avisosDeVistaPrevia", () => {
   });
 
   it("un obligatorio de un grupo que el panel no muestra no se avisa; si se muestra, sí", async () => {
-    // Los textos de los precios se ven y se piden solo si el molde ofrece propuestas (D40): Sabrina no las ofrece.
-    const datos = { ...documento(), textosDePrecios: { desde: "", aConsultar: "" } };
+    // Los textos de los precios se ven y se piden solo si el molde ofrece una sección con precio (D40, D32 del molde de perfumerías): Sabrina no las ofrece.
+    const datos = { ...documento(), textosDePrecios: { desde: "", aConsultar: "", promocionHasta: "" } };
     expect(avisosDe(datos)).toEqual([]);
 
     const conPropuestas = await conLosTiposEnElMolde("sabrina", { propuestas: ["destacadaYLista"] }, () =>
@@ -165,6 +165,7 @@ describe("avisosDeVistaPrevia", () => {
     expect(conPropuestas).toEqual([
       "Falta completar «Desde» en «Textos de los precios».",
       "Falta completar «A consultar» en «Textos de los precios».",
+      "Falta completar «Fecha de la promoción» en «Textos de los precios».",
     ]);
   });
 

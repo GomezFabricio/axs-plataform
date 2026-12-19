@@ -205,6 +205,7 @@ describe("la plantilla de cada molde", () => {
       "botonFlotante.accion.mensaje",
       "textosDePrecios.desde",
       "textosDePrecios.aConsultar",
+      "textosDePrecios.promocionHasta",
       "pie.nombre",
     ]) {
       expect(rutas).not.toContain(aceptable);

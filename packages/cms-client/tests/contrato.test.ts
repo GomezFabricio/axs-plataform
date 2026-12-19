@@ -263,14 +263,17 @@ describe("contrato de sitios", () => {
     expect(() => ContenidoDeSitioSchema.parse(contenido)).toThrow();
   });
 
-  it("el logo de la cabecera es una foto o nulo, y los textos de precios son dos textos", () => {
+  it("el logo de la cabecera es una foto o nulo, y los textos de precios son tres textos", () => {
     expect(contenidoDeSabrina.ajustes.cabecera.logo).toBeNull();
-    expect(contenidoDeSabrina.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
+    expect(contenidoDeSabrina.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
     const contenido = copia();
     contenido.ajustes.cabecera.logo = { url: "/logo.png", textoAlternativo: "Rocío por el Norte" };
     expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(true);
     (contenido.ajustes.textosDePrecios as Record<string, unknown>)["desde"] = null;
     expect(ContenidoDeSitioSchema.safeParse(contenido).success).toBe(false);
+    const sinElTextoDeLaFecha = copia();
+    delete (sinElTextoDeLaFecha.ajustes.textosDePrecios as Record<string, unknown>)["promocionHasta"];
+    expect(ContenidoDeSitioSchema.safeParse(sinElTextoDeLaFecha).success).toBe(false);
   });
 
   it("los textos que hoy escribe el sitio están en el contenido de referencia", () => {
@@ -350,16 +353,33 @@ describe("las secciones de catálogo del molde de marca personal", () => {
   });
 
   it("un precio sin monto es a consultar", () => {
-    expect(PrecioSchema.safeParse({ monto: null, desde: false }).success).toBe(true);
-    expect(PrecioSchema.safeParse({ monto: 85000, desde: true }).success).toBe(true);
-    expect(PrecioSchema.safeParse({ monto: 0, desde: false }).success).toBe(false);
-    expect(PrecioSchema.safeParse({ monto: 1.5, desde: false }).success).toBe(false);
-    expect(PrecioSchema.safeParse({ monto: -100, desde: false }).success).toBe(false);
+    const sinPromocion = { promocional: null, promocionHasta: null };
+    expect(PrecioSchema.safeParse({ monto: null, desde: false, ...sinPromocion }).success).toBe(true);
+    expect(PrecioSchema.safeParse({ monto: 85000, desde: true, ...sinPromocion }).success).toBe(true);
+    expect(PrecioSchema.safeParse({ monto: 0, desde: false, ...sinPromocion }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ monto: 1.5, desde: false, ...sinPromocion }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ monto: -100, desde: false, ...sinPromocion }).success).toBe(false);
     expect(PrecioSchema.safeParse({ monto: null }).success).toBe(false);
     // Una propuesta puede ir sin precio.
     const propuestas = deFixture(seccionesDeMuestra, "propuestas");
     (propuestas["propuestas"] as Array<Record<string, unknown>>)[0]!["precio"] = null;
     expect(SeccionSchema.safeParse(propuestas).success).toBe(true);
+  });
+
+  it("un precio con promoción lleva el monto de promoción y el día en que vence, como AAAA-MM-DD", () => {
+    const base = { monto: 85000, desde: false };
+    expect(PrecioSchema.safeParse({ ...base, promocional: 68000, promocionHasta: "2027-01-31" }).success).toBe(true);
+    // Sin fecha, la promoción vale hasta que el cliente la quite.
+    expect(PrecioSchema.safeParse({ ...base, promocional: 68000, promocionHasta: null }).success).toBe(true);
+    expect(PrecioSchema.safeParse({ ...base, promocional: 0, promocionHasta: null }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ ...base, promocional: 67999.5, promocionHasta: null }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ ...base, promocional: -5, promocionHasta: null }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ ...base, promocionHasta: null }).success).toBe(false);
+    expect(PrecioSchema.safeParse({ ...base, promocional: null }).success).toBe(false);
+    // El día es de calendario: ni un instante ni una fecha que no existe ni otro orden.
+    for (const dia of ["2027-01-31T00:00:00.000Z", "2027-02-30", "31/01/2027", "2027-1-31", ""]) {
+      expect(PrecioSchema.safeParse({ ...base, promocional: 68000, promocionHasta: dia }).success, dia).toBe(false);
+    }
   });
 
   it("los enlaces pueden ir sin título", () => {

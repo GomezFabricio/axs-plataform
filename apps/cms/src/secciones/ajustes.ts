@@ -7,6 +7,7 @@ import {
   MOLDES,
   esMoldeGenerico,
   type ClaveMolde,
+  type TipoDeSeccion,
 } from "@axs/cms-client";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoImagen, campoTexto } from "./bloques/comunes";
@@ -25,12 +26,23 @@ function moldeDelDocumento(datos: unknown): unknown {
 const soloEnUnMoldeGenerico: Condition = (datos) => esMoldeGenerico(moldeDelDocumento(datos));
 
 /**
- * Los textos de los precios se ven y se piden solo si el molde del sitio ofrece propuestas (D40). Payload no valida un
- * campo cuya condición no se cumple, así que un sitio cuyo molde no las ofrece (Sabrina) publica sin ellos.
+ * Los tipos de sección que muestran precios (DP11 del molde de perfumerías): si el molde del sitio ofrece alguno, el sitio
+ * muestra precios y sus textos se ven y se piden. Las secciones de productos y de lujo se suman a esta lista cuando nacen.
  */
-const soloSiElMoldeOfrecePropuestas: Condition = (datos) => {
+export const TIPOS_CON_PRECIO: readonly TipoDeSeccion[] = ["propuestas"];
+
+/**
+ * Los textos de los precios se ven y se piden solo si el molde ofrece una sección con precio (D40 del proyecto 4 y D32 del
+ * molde de perfumerías). Payload no valida un campo cuya condición no se cumple, así que un sitio cuyo molde no ofrece
+ * ninguna (Sabrina) publica sin ellos.
+ */
+const soloSiElMoldeMuestraPrecios: Condition = (datos) => {
   const molde = moldeDelDocumento(datos);
-  return typeof molde === "string" && Object.hasOwn(MOLDES, molde) && Object.hasOwn(MOLDES[molde as ClaveMolde].tipos, "propuestas");
+  return (
+    typeof molde === "string" &&
+    Object.hasOwn(MOLDES, molde) &&
+    TIPOS_CON_PRECIO.some((tipo) => Object.hasOwn(MOLDES[molde as ClaveMolde].tipos, tipo))
+  );
 };
 
 /**
@@ -146,17 +158,20 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     fields: [campoAccion("accion", ["whatsapp"])],
   },
   {
-    // Lo que el sitio escribe junto a un precio de una propuesta (D19): ningún componente lo escribe.
+    // Lo que el sitio escribe junto a un precio (D19): ningún componente lo escribe.
     name: "textosDePrecios",
     type: "group",
     label: "Textos de los precios",
     admin: {
-      description: "Lo que el sitio escribe junto al precio de una propuesta.",
-      condition: soloSiElMoldeOfrecePropuestas,
+      description: "Lo que el sitio escribe junto a un precio.",
+      condition: soloSiElMoldeMuestraPrecios,
     },
     fields: [
       campoTexto("desde", "Desde", 20, { descripcion: "Va antes de un precio «desde». Ej: Desde" }),
-      campoTexto("aConsultar", "A consultar", 20, { descripcion: "Va en lugar del precio de una propuesta sin monto. Ej: A consultar" }),
+      campoTexto("aConsultar", "A consultar", 20, { descripcion: "Va en lugar de un precio sin monto. Ej: A consultar" }),
+      campoTexto("promocionHasta", "Fecha de la promoción", 40, {
+        descripcion: "Va debajo de un precio en promoción. «{fecha}» se cambia por el día en que vence. Ej: Hasta el {fecha}",
+      }),
     ],
   },
 ];

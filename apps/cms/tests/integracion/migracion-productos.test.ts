@@ -23,6 +23,8 @@ const TRAMO = migracionesEntre("_productos_permisos_valores", "_productos");
 const VALORES = migracionDelTramo(TRAMO, "_productos_permisos_valores");
 const DATOS = migracionDelTramo(TRAMO, "_productos_permisos_datos");
 const TABLAS = migracionDelTramo(TRAMO, "_productos");
+// Le suma columnas a las presentaciones: baja antes que las tablas y vuelve a subir después (tarea 3 del molde de perfumerías).
+const PRECIO_PROMOCIONAL = migracionDelTramo(migracionesEntre("_precio_promocional", "_precio_promocional"), "_precio_promocional");
 
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
@@ -227,6 +229,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await PRECIO_PROMOCIONAL.down(argumentos);
     await TABLAS.down(argumentos);
     await DATOS.down(argumentos);
     await VALORES.down(argumentos);
@@ -240,6 +243,7 @@ describe("las migraciones de la colección de productos", () => {
     await VALORES.up(argumentos);
     await DATOS.up(argumentos);
     await TABLAS.up(argumentos);
+    await PRECIO_PROMOCIONAL.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

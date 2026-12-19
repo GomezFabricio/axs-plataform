@@ -249,8 +249,8 @@ export const AjustesSchema = z.object({
   }),
   /** Solo WhatsApp: el sitio nunca pierde la forma de contacto (DP6). */
   botonFlotante: z.object({ accion: AccionWhatsappSchema }),
-  /** Lo que el sitio escribe junto a un precio: «Desde» y «A consultar» (D19). Vacíos en un sitio sin propuestas. */
-  textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string() }),
+  /** Lo que el sitio escribe junto a un precio: «Desde», «A consultar» (D19) y «Hasta el {fecha}». Vacíos en un sitio que no muestra precios. */
+  textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string(), promocionHasta: z.string() }),
 });
 
 export const ContenidoDeSitioSchema = z.object({

@@ -12,6 +12,7 @@ import { ocultarSinPermiso, regla } from "../permisos/acceso";
 import { ReglaIncumplida } from "../permisos/errores";
 import { idDeRelacion } from "../permisos/persona";
 import { campoImagen, campoPrecio } from "../secciones/bloques/comunes";
+import { incumplimientosDeLasPromociones } from "../secciones/reglas/cadaGuardado";
 import {
   asignarClientaAlCrear,
   campoClientaDelArchivo,
@@ -127,6 +128,19 @@ export const productoVisibleConFoto: CollectionBeforeChangeHook = ({ data, opera
   return data;
 };
 
+/**
+ * La promoción de cada presentación: menor que su precio y nunca sin precio (diseño, sección 4). Una colección sin versiones
+ * no tiene borrador: se juzga en cada guardado y para todos, sobre el producto resultante.
+ */
+export const promocionesDelProducto: CollectionBeforeChangeHook = ({ collection, data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const incumplimientos = incumplimientosDeLasPromociones(productoResultante(data, originalDoc), collection.fields, []);
+  if (incumplimientos.length > 0) {
+    throw new ValidationError({ errors: incumplimientos.map(({ ruta, mensaje }) => ({ message: mensaje, path: ruta })), req }, req.t);
+  }
+  return data;
+};
+
 /** Nadie lo escribe por la API con el acceso activo: lo escriben la carga y los hooks de la plantilla, con `overrideAccess`. */
 const soloElSistema: FieldAccess = () => false;
 
@@ -166,6 +180,7 @@ export const Productos: CollectionConfig = {
       respetarElMaximoDeProductos,
       fotoDelClienteDelProducto,
       productoVisibleConFoto,
+      promocionesDelProducto,
     ],
   },
   fields: [

@@ -9,3 +9,4 @@ export * from "./PieGenerico";
 export * from "./BotonFlotante";
 export * from "./Silueta";
 export * from "./ImagenOSilueta";
+export * from "./Precio";

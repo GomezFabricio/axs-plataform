@@ -226,10 +226,10 @@ describe("el logo de la cabecera y los textos de precios", () => {
     const respuesta = await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () => publicar(titular, sitio));
 
     expect(respuesta.status).toBe(400);
-    expect((await erroresDe(respuesta)).map((error) => error.path).sort()).toEqual(["textosDePrecios.aConsultar", "textosDePrecios.desde"]);
+    expect((await erroresDe(respuesta)).map((error) => error.path).sort()).toEqual(["textosDePrecios.aConsultar", "textosDePrecios.desde", "textosDePrecios.promocionHasta"]);
 
     const conTextos = await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () =>
-      publicar(titular, sitio, { textosDePrecios: { desde: "Desde", aConsultar: "A consultar" } }),
+      publicar(titular, sitio, { textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" } }),
     );
     expect(conTextos.status, JSON.stringify(await conTextos.clone().json())).toBe(200);
   });
@@ -244,7 +244,7 @@ describe("el logo de la cabecera y los textos de precios", () => {
     const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
     expect(contenido.ajustes.molde).toBe("sabrina");
     expect(contenido.ajustes.cabecera.logo).toBeNull();
-    expect(contenido.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
+    expect(contenido.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
   });
 
   it("el logo de un sitio de marca personal llega al contrato", async () => {

@@ -19,11 +19,15 @@ const VALORES = migracionDelTramo(TRAMO, "_marca_personal_valores");
 const BLOQUES = migracionDelTramo(TRAMO, "_marca_personal_bloques");
 
 /**
- * Las que suman valores a los mismos tipos después (H2 del molde de perfumerías): la de valores de este molde rearma los
- * tipos con los valores de entonces, sin los de después. En una reversión de verdad se deshacen primero las más nuevas, y
- * este test lo hace igual: en orden inverso antes y en orden directo después.
+ * Las que cambian después las mismas tablas y tipos (H2 del molde de perfumerías): la de valores de este molde rearma los
+ * tipos con los valores de entonces, sin los de después, y la de bloques suelta las tablas de las propuestas, con las
+ * columnas que el precio promocional les sumó. En una reversión de verdad se deshacen primero las más nuevas, y este test
+ * lo hace igual: en orden inverso antes y en orden directo después.
  */
-const POSTERIORES_DE_LOS_TIPOS = [migracionDelTramo(migracionesEntre("_perfumes_valores", "_perfumes_valores"), "_perfumes_valores")];
+const POSTERIORES_DE_LOS_TIPOS = [
+  migracionDelTramo(migracionesEntre("_perfumes_valores", "_perfumes_valores"), "_perfumes_valores"),
+  migracionDelTramo(migracionesEntre("_precio_promocional", "_precio_promocional"), "_precio_promocional"),
+];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */
 const TIPOS_CON_VALORES_NUEVOS = [

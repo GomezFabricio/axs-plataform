@@ -462,7 +462,7 @@ describe("el endpoint con un token de vista previa", () => {
 
       expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
       expect(cuerpo.ajustes.cabecera).toEqual({ boton: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: null } }, logo: null });
-      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
+      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
       expect(cuerpo.avisos).toContain("Hay algo sin completar en «Cabecera»: se muestra con valores de reemplazo.");
     });
 
@@ -479,7 +479,7 @@ describe("el endpoint con un token de vista previa", () => {
       const cuerpo = ContenidoDeSitioSchema.parse(await respuesta.json());
       expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
       expect(cuerpo.ajustes.cabecera.logo).toBeNull();
-      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "" });
+      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
       // La paleta y el estilo de reemplazo son los del molde del sitio, no la Rosa de Sabrina.
       expect(cuerpo.ajustes.paleta).toBe("lapacho");
       expect(cuerpo.ajustes.estiloDeAnimacion).toBe("suave");

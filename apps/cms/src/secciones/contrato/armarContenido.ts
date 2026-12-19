@@ -108,8 +108,12 @@ function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado
     },
     // El sitio nunca pierde la forma de contacto: el botón flotante solo abre WhatsApp (DP6).
     botonFlotante: { accion: { tipo: "whatsapp", mensaje: botonFlotante.accion.mensaje || null } },
-    // Un sitio cuyo molde no ofrece propuestas no los pide (Sabrina): salen vacíos.
-    textosDePrecios: { desde: textosDePrecios?.desde ?? "", aConsultar: textosDePrecios?.aConsultar ?? "" },
+    // Un sitio cuyo molde no muestra precios no los pide (Sabrina): salen vacíos.
+    textosDePrecios: {
+      desde: textosDePrecios?.desde ?? "",
+      aConsultar: textosDePrecios?.aConsultar ?? "",
+      promocionHasta: textosDePrecios?.promocionHasta ?? "",
+    },
   };
 }
 

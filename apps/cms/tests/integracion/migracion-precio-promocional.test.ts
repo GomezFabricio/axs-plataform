@@ -1,0 +1,148 @@
+import { sql } from "@payloadcms/db-postgres";
+import type { Payload } from "payload";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { TABLAS_CON_PROMOCION } from "@/migrations/20261219_210146_precio_promocional";
+import { contenidoMinimoDeMarcaPersonal, crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
+import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+
+/**
+ * La migración del precio promocional (tarea 3 del proyecto 4b): suma el monto de la promoción y su día a las tres tablas con
+ * un precio y el texto de la fecha a los ajustes. Es la última de la tanda, así que baja primero: con una promoción cargada
+ * se niega sin tocar nada ni borrar nada, y sin ninguna baja y vuelve a subir igual (el patrón de D55 del proyecto 4). Los
+ * tests que revierten las tablas que ella toca (`mudanza-de-contenido`, `migracion-marca-personal` y `migracion-productos`) la
+ * bajan antes y la vuelven a subir después.
+ */
+
+const PRECIO_PROMOCIONAL = migracionDelTramo(migracionesEntre("_precio_promocional", "_precio_promocional"), "_precio_promocional");
+const COLUMNAS_DE_LOS_AJUSTES = [
+  { tabla: "sitios", columna: "textos_de_precios_promocion_hasta" },
+  { tabla: "_sitios_v", columna: "version_textos_de_precios_promocion_hasta" },
+];
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+/** Las promociones que un test deja cargadas se quitan en SQL, así el siguiente encuentra las tablas como estaban. */
+afterEach(async () => {
+  for (const tabla of TABLAS_CON_PROMOCION) {
+    await payload.db.drizzle.execute(sql`UPDATE ${sql.identifier(tabla)} SET "precio_promocional" = NULL, "precio_promocion_hasta" = NULL`);
+  }
+});
+
+/** El esquema entero: cada columna con su tipo y cada valor de cada tipo enumerado. */
+async function esquema(): Promise<string> {
+  const db = payload.db.drizzle;
+  const { rows: columnas } = await db.execute(sql`
+    SELECT table_name, column_name, udt_name, column_default, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' ORDER BY table_name, column_name`);
+  const { rows: valores } = await db.execute(sql`
+    SELECT t.typname, e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+    ORDER BY t.typname, e.enumsortorder`);
+  return JSON.stringify({ columnas, valores });
+}
+
+async function tablasConLaColumna(columna: string): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = ${columna} ORDER BY table_name`);
+  return rows.map((fila) => String(fila["table_name"]));
+}
+
+async function cuantos(tabla: string): Promise<number> {
+  const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM ${sql.identifier(tabla)}`);
+  return Number(rows[0]?.["total"]);
+}
+
+/** Un producto con una presentación en promoción. */
+async function productoConPromocion(): Promise<number> {
+  const producto = await crearProducto(await crearClienta(), {
+    presentaciones: [{ etiqueta: "100 ml", precio: { monto: 52000, desde: false, promocional: 41000, promocionHasta: "2027-01-31T00:00:00.000Z" } }],
+  });
+  return producto.id;
+}
+
+/** Un sitio de marca personal publicado con una propuesta en promoción: deja una fila en la tabla de lo publicado y otra en la de las versiones. */
+async function sitioConPropuestaEnPromocion(): Promise<void> {
+  const clienta = await crearClienta();
+  const datos = await contenidoMinimoDeMarcaPersonal(clienta);
+  const propuestas = {
+    blockType: "propuestas",
+    variante: "destacadaYLista",
+    visible: true,
+    titulo: "Lo que ofrezco",
+    propuestas: [{ nombre: "Pack", descripcion: "Todo junto", precio: { monto: 85000, desde: false, promocional: 68000 }, destacada: false }],
+  };
+  await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () =>
+    crearSitio(clienta, {
+      datos: {
+        ...datos,
+        secciones: [...(datos["secciones"] as unknown[]), propuestas],
+        textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+      },
+    }),
+  );
+}
+
+describe("la migración del precio promocional", () => {
+  it("la comprobación mira cada tabla que guarda un precio con promoción", async () => {
+    expect([...TABLAS_CON_PROMOCION].sort()).toEqual(await tablasConLaColumna("precio_promocional"));
+    expect([...TABLAS_CON_PROMOCION].sort()).toEqual(await tablasConLaColumna("precio_promocion_hasta"));
+  });
+
+  it("sin promociones cargadas baja, quita las columnas y los textos, y vuelve a subir igual", async () => {
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await PRECIO_PROMOCIONAL.down(argumentos);
+    const revertido = { monto: await tablasConLaColumna("precio_promocional"), dia: await tablasConLaColumna("precio_promocion_hasta") };
+    const textos = await Promise.all(COLUMNAS_DE_LOS_AJUSTES.map(async ({ columna }) => (await tablasConLaColumna(columna)).length));
+    await PRECIO_PROMOCIONAL.up(argumentos);
+
+    expect(revertido).toEqual({ monto: [], dia: [] });
+    expect(textos).toEqual([0, 0]);
+    expect(await esquema()).toEqual(antes);
+    for (const { tabla, columna } of COLUMNAS_DE_LOS_AJUSTES) expect(await tablasConLaColumna(columna)).toEqual([tabla]);
+  });
+
+  it("con una presentación en promoción se niega, dice la tabla y no cambia ni borra nada", async () => {
+    const id = await productoConPromocion();
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await expect(PRECIO_PROMOCIONAL.down(argumentos)).rejects.toThrow(
+      "No se puede revertir el precio promocional: la tabla «productos_presentaciones» tiene un precio con promoción. Quitá esas promociones a mano antes de revertir: la migración no borra promociones.",
+    );
+
+    expect(await esquema()).toEqual(antes);
+    const guardado = await payload.findByID({ collection: "productos", id, depth: 0, overrideAccess: true });
+    expect(guardado.presentaciones?.[0]?.precio).toMatchObject({ monto: 52000, promocional: 41000 });
+  });
+
+  it("con una propuesta en promoción se niega, en lo publicado y en sus versiones", async () => {
+    await sitioConPropuestaEnPromocion();
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await expect(PRECIO_PROMOCIONAL.down(argumentos)).rejects.toThrow("la tabla «sitios_blocks_propuestas_propuestas» tiene un precio con promoción");
+    // Sin lo publicado, la fila de la versión alcanza para que se niegue.
+    await payload.db.drizzle.execute(sql`UPDATE "sitios_blocks_propuestas_propuestas" SET "precio_promocional" = NULL`);
+    await expect(PRECIO_PROMOCIONAL.down(argumentos)).rejects.toThrow("la tabla «_sitios_v_blocks_propuestas_propuestas» tiene un precio con promoción");
+
+    expect(await esquema()).toEqual(antes);
+    expect(await cuantos("_sitios_v_blocks_propuestas_propuestas")).toBeGreaterThan(0);
+  });
+
+  it("un día de vencimiento sin monto también cuenta, y con varios el mensaje dice cuántos", async () => {
+    const clienta = await crearClienta();
+    await crearProducto(clienta, { presentaciones: [{ etiqueta: "50 ml", precio: { monto: 30000, desde: false, promocionHasta: "2027-01-31T00:00:00.000Z" } }] });
+    const argumentos = await argumentosDeMigracion(payload);
+
+    await expect(PRECIO_PROMOCIONAL.down(argumentos)).rejects.toThrow("la tabla «productos_presentaciones» tiene un precio con promoción");
+
+    await crearProducto(clienta, { presentaciones: [{ etiqueta: "50 ml", precio: { monto: 30000, desde: false, promocional: 25000 } }] });
+    await expect(PRECIO_PROMOCIONAL.down(argumentos)).rejects.toThrow("la tabla «productos_presentaciones» tiene 2 precios con promoción");
+  });
+});

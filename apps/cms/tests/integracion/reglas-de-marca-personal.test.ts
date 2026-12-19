@@ -66,7 +66,7 @@ const galeriaCon = (cantidad: number) => (seccion: Seccion): Seccion =>
   seccion.tipo === "galeria" ? { ...seccion, fotos: seccion.fotos.slice(0, cantidad) } : seccion;
 
 /** Los textos de los precios que pide el sitio que ofrece propuestas. */
-const TEXTOS_DE_PRECIOS = { textosDePrecios: { desde: "Desde", aConsultar: "A consultar" } };
+const TEXTOS_DE_PRECIOS = { textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" } };
 
 /** Publica el sitio con esa sección además de las tres del mínimo, con el molde ofreciéndola. */
 function publicarConSeccion(titular: UsuarioDeTest, sitio: Sitio, seccion: Record<string, unknown>): Promise<Response> {

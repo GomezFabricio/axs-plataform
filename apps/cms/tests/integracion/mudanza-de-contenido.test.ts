@@ -158,9 +158,11 @@ const MIGRACION_SITIOS = migracionDelTramo(migracionesEntre("_sitios", "_sitios"
 // Las que cambian las tablas de `sitios` después: van antes al revertir y después al aplicar, en orden inverso al bajar.
 const MIGRACION_DE_TEXTOS = migracionDelTramo(migracionesEntre("_textos_de_reels", "_textos_de_reels"), "_textos_de_reels");
 const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores", "_marca_personal_bloques");
-// Las del molde de perfumes que tocan los tipos de `sitios` (H2 del molde de perfumerías): la de valores rearma el molde y
-// la paleta sin los valores de después, así que se revierten antes que las de marca personal y se aplican después.
-const MIGRACIONES_DE_PERFUMES = migracionesEntre("_perfumes_valores", "_perfumes_valores");
+// Las del molde de perfumes que tocan los tipos y las tablas de `sitios` (H2 del molde de perfumerías): la de valores rearma el
+// molde y la paleta sin los valores de después, y la del precio promocional suma columnas a las tablas de las propuestas y de
+// los ajustes. Se revierten antes que las de marca personal, la última primero, y se aplican después, en su orden. No es un
+// tramo seguido: entre las dos están las de los lugares y los productos, que no tocan `sitios`.
+const MIGRACIONES_DE_PERFUMES = [...migracionesEntre("_perfumes_valores", "_perfumes_valores"), ...migracionesEntre("_precio_promocional", "_precio_promocional")];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */
 async function tablasDeSitios(): Promise<number> {

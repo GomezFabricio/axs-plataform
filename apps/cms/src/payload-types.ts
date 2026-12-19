@@ -752,6 +752,14 @@ export interface Propuestas {
            */
           monto?: number | null;
           desde?: boolean | null;
+          /**
+           * Opcional. Sin centavos. Tiene que ser menor que el precio.
+           */
+          promocional?: number | null;
+          /**
+           * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
+           */
+          promocionHasta?: string | null;
         };
         destacada?: boolean | null;
         boton?: {
@@ -1407,7 +1415,7 @@ export interface Sitio {
       )[]
     | null;
   /**
-   * Lo que el sitio escribe junto al precio de una propuesta.
+   * Lo que el sitio escribe junto a un precio.
    */
   textosDePrecios?: {
     /**
@@ -1415,9 +1423,13 @@ export interface Sitio {
      */
     desde: string;
     /**
-     * Va en lugar del precio de una propuesta sin monto. Ej: A consultar
+     * Va en lugar de un precio sin monto. Ej: A consultar
      */
     aConsultar: string;
+    /**
+     * Va debajo de un precio en promoción. «{fecha}» se cambia por el día en que vence. Ej: Hasta el {fecha}
+     */
+    promocionHasta: string;
   };
   datosDeContacto: {
     /**
@@ -1663,6 +1675,14 @@ export interface Producto {
        */
       monto?: number | null;
       desde?: boolean | null;
+      /**
+       * Opcional. Sin centavos. Tiene que ser menor que el precio.
+       */
+      promocional?: number | null;
+      /**
+       * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
+       */
+      promocionHasta?: string | null;
     };
     id?: string | null;
   }[];
@@ -1863,6 +1883,7 @@ export interface SitiosSelect<T extends boolean = true> {
     | {
         desde?: T;
         aConsultar?: T;
+        promocionHasta?: T;
       };
   datosDeContacto?:
     | T
@@ -1976,6 +1997,8 @@ export interface ProductosSelect<T extends boolean = true> {
           | {
               monto?: T;
               desde?: T;
+              promocional?: T;
+              promocionHasta?: T;
             };
         id?: T;
       };

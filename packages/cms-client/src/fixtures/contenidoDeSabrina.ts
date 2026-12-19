@@ -50,8 +50,8 @@ export const contenidoDeSabrina: ContenidoDeSitio = {
       nota: "Una marca que recién empieza, hecha para crecer.",
     },
     botonFlotante: { accion: { tipo: "whatsapp", mensaje: null } },
-    // Su sitio no tiene propuestas: no escribe ninguno de los dos.
-    textosDePrecios: { desde: "", aConsultar: "" },
+    // Su sitio no muestra precios: no escribe ninguno de los tres.
+    textosDePrecios: { desde: "", aConsultar: "", promocionHasta: "" },
   },
 
   secciones: [

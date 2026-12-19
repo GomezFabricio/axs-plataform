@@ -1,5 +1,6 @@
 import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
 import { idDeRelacion } from "../../permisos/persona";
+import { diaDeCalendario, promocionVigente } from "./promocion";
 
 /**
  * Lo que comparten el armado del contenido, la bandera y el mapeador de cada bloque: pasar a la
@@ -139,8 +140,23 @@ export function aListaDeTextos(filas: ReadonlyArray<{ texto: string }> | null | 
  * El precio guardado (`campoPrecio`), en la forma del contrato. Payload guarda siempre el grupo, así que lo que llega
  * siempre es un precio: sin monto es «a consultar» (D19). Solo un grupo que ni viajó es `null`. El monto no se corrige:
  * uno que no es entero y positivo lo rechaza el contrato.
+ *
+ * La promoción sale solo si vale en `ahora` (el CMS decide con la fecha, el sitio no calcula nada) y, con ella, el día
+ * en que vence como `AAAA-MM-DD`. Una promoción que no es menor que el precio, o que no tiene precio, solo llega de un
+ * dato guardado saltando la regla de cada guardado: no sale (falla cerrado), así el sitio nunca tacha un precio menor.
  */
-export function aPrecio(precio: { monto?: number | null; desde?: boolean | null } | null | undefined): Precio | null {
+export function aPrecio(
+  precio: { monto?: number | null; desde?: boolean | null; promocional?: number | null; promocionHasta?: string | null } | null | undefined,
+  ahora: Date,
+): Precio | null {
   if (precio === null || precio === undefined) return null;
-  return { monto: precio.monto ?? null, desde: precio.desde === true };
+  const monto = precio.monto ?? null;
+  const promocional = precio.promocional ?? null;
+  const enPromocion = monto !== null && promocional !== null && promocional < monto && promocionVigente(precio, ahora);
+  return {
+    monto,
+    desde: precio.desde === true,
+    promocional: enPromocion ? promocional : null,
+    promocionHasta: enPromocion && precio.promocionHasta ? diaDeCalendario(precio.promocionHasta) : null,
+  };
 }

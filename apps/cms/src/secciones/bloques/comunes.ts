@@ -360,16 +360,26 @@ export function validarMonto(valor: unknown): true | string {
   return typeof valor === "number" && Number.isInteger(valor) && valor > 0 ? true : "El monto tiene que ser un número entero de pesos, mayor que cero.";
 }
 
+/** El monto de la promoción: un número entero de pesos, mayor que cero, o vacío (sin él no hay promoción). */
+export function validarPromocional(valor: unknown): true | string {
+  if (valor === undefined || valor === null) return true;
+  return typeof valor === "number" && Number.isInteger(valor) && valor > 0
+    ? true
+    : "El precio de promoción tiene que ser un número entero de pesos, mayor que cero.";
+}
+
 /**
  * Un precio (D19): el monto en pesos, opcional (sin monto el sitio dice «A consultar»), y si es un precio «desde». Los
- * dos textos que lo acompañan los pone el sitio en `textosDePrecios`. Lo comparten las propuestas de marca personal y,
- * más adelante, los productos del molde de perfumerías.
+ * textos que lo acompañan los pone el sitio en `textosDePrecios`. Puede traer una promoción: su monto, que tiene que ser
+ * menor que el precio, y el día en que vence (diseño del molde de perfumerías, sección 4). Lo comparten las propuestas de
+ * marca personal y los productos del molde de perfumerías. La marca `custom.esPrecio` la leen las reglas de cada guardado.
  */
 export function campoPrecio(nombre = "precio"): GroupField {
   return {
     name: nombre,
     type: "group",
     label: "Precio",
+    custom: { esPrecio: true },
     fields: [
       {
         name: "monto",
@@ -380,6 +390,23 @@ export function campoPrecio(nombre = "precio"): GroupField {
         admin: { step: 1, description: "Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar." },
       } satisfies NumberField,
       { name: "desde", type: "checkbox", label: "Es un precio «desde»", defaultValue: false } satisfies CheckboxField,
+      {
+        name: "promocional",
+        type: "number",
+        label: "Precio de promoción",
+        min: 1,
+        validate: validarPromocional,
+        admin: { step: 1, description: "Opcional. Sin centavos. Tiene que ser menor que el precio." },
+      } satisfies NumberField,
+      {
+        name: "promocionHasta",
+        type: "date",
+        label: "La promoción vence el",
+        admin: {
+          description: "Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.",
+          date: { pickerAppearance: "dayOnly" },
+        },
+      },
     ],
   };
 }

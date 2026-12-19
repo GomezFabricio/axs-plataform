@@ -169,7 +169,7 @@ const REEMPLAZOS: { [G in keyof Ajustes]: (armado: unknown, sitio: Sitio) => Aju
     return { nombre: textoDe(datos["nombre"]), descripcion: textoDe(datos["descripcion"]), enlaces: [], nota: textoDe(datos["nota"]) };
   },
   botonFlotante: () => ({ accion: ACCION_DE_REEMPLAZO }),
-  textosDePrecios: () => ({ desde: "", aConsultar: "" }),
+  textosDePrecios: () => ({ desde: "", aConsultar: "", promocionHasta: "" }),
 };
 
 /**

@@ -38,7 +38,7 @@ export const BLOQUE_PROPUESTAS: Block = bloqueDe("propuestas", [
 ]);
 
 /** Las propuestas guardadas, en la forma del contrato. Un botón vacío o a medias es `null`. */
-export function aContratoPropuestas(bloque: Propuestas, _contexto: ContextoDeArmado): SeccionDePropuestas {
+export function aContratoPropuestas(bloque: Propuestas, contexto: ContextoDeArmado): SeccionDePropuestas {
   return {
     id: bloque.id ?? bloque.blockType,
     tipo: "propuestas",
@@ -49,7 +49,7 @@ export function aContratoPropuestas(bloque: Propuestas, _contexto: ContextoDeArm
       nombre: propuesta.nombre,
       descripcion: propuesta.descripcion,
       incluye: aListaDeTextos(propuesta.incluye),
-      precio: aPrecio(propuesta.precio),
+      precio: aPrecio(propuesta.precio, contexto.ahora),
       destacada: propuesta.destacada === true,
       boton: aBotonOpcional(propuesta.boton),
     })),

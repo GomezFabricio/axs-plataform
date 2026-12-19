@@ -50,7 +50,7 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
       nota: "Fotos y textos de {nombre}.",
     },
     botonFlotante: { accion: { tipo: "whatsapp", mensaje: "Hola, te escribo desde tu sitio." } },
-    textosDePrecios: { desde: "Desde", aConsultar: "A consultar" },
+    textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
   },
   secciones: [
     {
