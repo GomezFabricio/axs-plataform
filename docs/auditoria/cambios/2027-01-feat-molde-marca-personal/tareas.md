@@ -1060,17 +1060,17 @@ Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anot
   `rocio-villalba` los `lugaresAdicionales` que su sitio necesita, calculados como dice el test: el sitio
   de muestra muestra todas sus secciones y crece en las tareas 12 a 14 sin tocar este cálculo (D51).
 - [x] **Step 4: Verde y suite completa.** Además `pnpm --filter @axs/genericos build`.
-- [ ] **Step 5: Probar a mano:** con la base de capturas (base `axs_verif_capturas_genericos`, carga
+- [x] **Step 5: Probar a mano:** con la base de capturas (base `axs_verif_capturas_genericos`, carga
   inicial con `-- --forzar` si corre con `NODE_ENV=production`), el CMS en 3101 y la aplicación en 3102
   con `CMS_URL=http://localhost:3101 DOMINIO_DE_SITIOS=localhost` en la línea, abrir
   `http://rocio-villalba.localhost:3102/`, `http://sabrina.localhost:3102/` (404),
   `http://localhost:3102/` (404) y `http://rocio-villalba.localhost:3102/s/sabrina` (404). Capturas con
   `capturar.mjs` en `.superpowers/sdd/capturas/marca-personal/tarea-8/`.
-- [ ] **Step 6: Comparación de Sabrina:** «Pasa» (`jsonParaUnScript` no cambia su HTML).
+- [x] **Step 6: Comparación de Sabrina:** «Pasa» (`jsonParaUnScript` no cambia su HTML).
 - [x] **Step 7: Validar rompiendo:** que `resolverSlug` acepte un reservado, que el proxy deje pasar
   `/s/`, el muestrario sin la variable, un molde a medida servido, el `Dockerfile` sin
   `packages/secciones`, el JSON-LD sin escapar.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(genericos): aplicación de sitios genéricos por subdominio`
 
 ---

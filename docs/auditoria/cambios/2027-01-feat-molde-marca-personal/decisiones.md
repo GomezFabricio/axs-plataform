@@ -881,3 +881,21 @@ tuviera `urlDelSitio` en el contrato y vista previa, pero ningún «Ver sitio» 
 
 **Por qué:** es lo que hizo falta para cumplir la tarea 8 con el código de `ddf3ea0`, y lo que la documentación de Next y el build
 mostraron distinto del plan. [Propuesta, salvo lo marcado]
+
+## D65: El 404 de un slug sin sitio es el de la aplicación, no el de Next (2026-12-19)
+
+Al probar a mano la tarea 8, `sabrina.localhost:3102` respondía 404 pero con la página de Next en inglés («This page could not be
+found»): `global-not-found.tsx` solo se dibuja para lo que no llega a ninguna ruta, y un `notFound()` llamado desde un layout raíz
+(el del sitio o el del muestrario) no tiene ningún `not-found.tsx` por encima. **Qué:** los layouts raíz ya no llaman a
+`notFound()`. El del sitio, sin sitio que dibujar, pone un `<html>` neutro (la paleta `lapacho`, la tipografía del molde, sin
+estilo de animación) y los metadatos del 404 (`METADATOS_DEL_404`, que no se indexan); la página llama a `notFound()` y lo dibuja
+`app/(sitio)/s/[slug]/not-found.tsx`. El del muestrario siempre dibuja su `<html>` y lo decide la página, con su `not-found.tsx`. Los
+tres 404 usan `components/PaginaNoEncontrada.tsx`, que trae su propia paleta. El estado sigue siendo 404. **Lo que se sabe y no se
+cambia:** en ese caso Next manda el 404 dentro de los datos de la página y el navegador lo dibuja; sin JavaScript el cuerpo queda
+vacío (el estado 404 es lo que leen los buscadores). **Por qué:** el diseño (sección 10) pide una página neutra con «No encontramos
+este sitio.» y no la de Next, que viene en inglés. [Propuesta]
+
+**La verificación del CMS lleva `PAYLOAD_SERVER_URL`.** Payload arma la dirección de cada archivo con `serverURL`, que sin la
+variable vale `http://localhost:3001`: con el CMS de verificación en 3101, las fotos del contrato apuntaban al CMS local de Fabricio
+y el navegador de las capturas las pidió ahí (solo lecturas). Desde esta tarea, el `next start` del CMS de verificación lleva
+`PAYLOAD_SERVER_URL=http://localhost:3101` en la misma línea, como `CMS_URL` en los sitios.

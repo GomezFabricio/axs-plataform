@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { seccionesDeMuestra, seccionesMaximas, seccionesMinimas } from "@axs/cms-client/fixtures";
 import { PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
 
 /**
  * El muestrario (plan, «Cómo se capturan los sitios genéricos»): una ruta de la aplicación que dibuja una sola sección con
@@ -49,8 +50,9 @@ describe("el muestrario", () => {
     vi.stubEnv("MUESTRARIO", "true");
     expect(await esNoEncontrado(pagina(FAQ))).toBe(true);
 
-    const { default: Layout } = await import("@/app/(muestrario)/muestrario/layout");
-    expect(await esNoEncontrado(Promise.resolve().then(() => Layout({ children: null })))).toBe(true);
+    // El 404 es el de la aplicación (`not-found.tsx`), no el de Next.
+    const { default: NoEncontrado } = await import("@/app/(muestrario)/muestrario/not-found");
+    expect(renderToStaticMarkup(NoEncontrado())).toContain(TEXTOS_DE_LA_APLICACION.noEncontrado);
   });
 
   it("con MUESTRARIO=1 dibuja la sección pedida con la paleta y el estilo, sin pedir nada al CMS", async () => {

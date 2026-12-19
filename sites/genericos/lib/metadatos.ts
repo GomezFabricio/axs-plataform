@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import type { Ajustes } from "@axs/cms-client";
 import { jsonParaUnScript } from "@axs/secciones/json-para-un-script";
-import { PALETAS, type PaletaDelCatalogo } from "@axs/secciones/paletas";
+import { PALETAS, PALETA_LAPACHO, type PaletaDelCatalogo } from "@axs/secciones/paletas";
+import { TEXTOS_DE_LA_APLICACION } from "./textosDeLaAplicacion";
 
 /**
  * Lo que un sitio genérico dice de sí mismo al navegador y a los buscadores, todo desde los ajustes que manda el CMS (el
@@ -60,3 +61,12 @@ export function datosEstructuradosDe({ nombre, pie }: Ajustes) {
 export function datosEstructuradosParaElScript(ajustes: Ajustes): string {
   return jsonParaUnScript(datosEstructuradosDe(ajustes));
 }
+
+/** Los metadatos del 404: su frase como título y que ningún buscador lo guarde. */
+export const METADATOS_DEL_404: Metadata = {
+  title: TEXTOS_DE_LA_APLICACION.noEncontrado,
+  robots: { index: false, follow: false },
+};
+
+/** El color de la barra del navegador del 404: el fondo de su paleta. */
+export const VIEWPORT_DEL_404: Viewport = { themeColor: PALETA_LAPACHO.fondo, width: "device-width", initialScale: 1 };

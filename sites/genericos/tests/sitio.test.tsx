@@ -5,6 +5,7 @@ import { anclaDe } from "@axs/cms-client/claves";
 import { contenidoDeRocio, contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
 
 /**
  * Lo que la aplicación genérica sirve por cada slug (diseño, sección 10): el layout raíz del sitio pide lo publicado y solo
@@ -35,6 +36,27 @@ async function layout(slug: string): Promise<ReactElement> {
   return Layout({ ...parametros(slug), children: null });
 }
 
+async function pagina(slug: string): Promise<ReactElement> {
+  const { default: Pagina } = await import("@/app/(sitio)/s/[slug]/page");
+  return Pagina(parametros(slug));
+}
+
+/**
+ * Sin sitio, el layout no lanza (desde un layout raíz Next dibujaría su 404 en inglés, D65): pone un <html> neutro, sin el
+ * estilo ni la paleta de nadie, y los metadatos del 404.
+ */
+async function sinSitio(slug: string): Promise<boolean> {
+  const { generateMetadata } = await import("@/app/(sitio)/s/[slug]/layout");
+  const html = renderToStaticMarkup(await layout(slug));
+  const metadatos = await generateMetadata(parametros(slug));
+  return (
+    html.startsWith('<html lang="es" class="fuente-de-titulos fuente-de-texto"') &&
+    html.includes(`--fondo:${PALETA_LAPACHO.fondo}`) &&
+    !html.includes("data-movimiento") &&
+    metadatos.title === TEXTOS_DE_LA_APLICACION.noEncontrado
+  );
+}
+
 /** Lo que lanza `notFound()` de Next: un error con este `digest`. */
 async function esNoEncontrado(promesa: Promise<unknown>): Promise<boolean> {
   try {
@@ -57,16 +79,25 @@ describe("el layout del sitio", () => {
     expect(html).toContain('data-movimiento="suave"');
   });
 
-  it("un sitio que el CMS no tiene da 404", async () => {
+  it("un sitio que el CMS no tiene da 404, con el 404 de la aplicación", async () => {
     cms.obtenerSitio.mockRejectedValue(new ErrorCms(404, "No se pudo obtener el sitio"));
 
-    expect(await esNoEncontrado(layout("nadie"))).toBe(true);
+    expect(await esNoEncontrado(pagina("nadie"))).toBe(true);
+    expect(await sinSitio("nadie")).toBe(true);
   });
 
   it("un sitio de un molde a medida da 404: no se dibuja con la biblioteca genérica", async () => {
     cms.obtenerSitio.mockResolvedValue(contenidoDeSabrina);
 
-    expect(await esNoEncontrado(layout("sabrina"))).toBe(true);
+    expect(await esNoEncontrado(pagina("sabrina"))).toBe(true);
+    expect(await sinSitio("sabrina")).toBe(true);
+    expect(renderToStaticMarkup(await layout("sabrina"))).not.toContain(contenidoDeSabrina.ajustes.nombre);
+  });
+
+  it("el 404 de un slug dice que no encontramos el sitio", async () => {
+    const { default: NoEncontrado } = await import("@/app/(sitio)/s/[slug]/not-found");
+
+    expect(renderToStaticMarkup(NoEncontrado())).toContain(TEXTOS_DE_LA_APLICACION.noEncontrado);
   });
 
   it("otro error del CMS no se disfraza de 404", async () => {
@@ -85,9 +116,7 @@ describe("el layout del sitio", () => {
 describe("la página del sitio", () => {
   it("dibuja las secciones, la cabecera y el pie de lo publicado", async () => {
     cms.obtenerSitio.mockResolvedValue(ROCIO);
-    const { default: Pagina } = await import("@/app/(sitio)/s/[slug]/page");
-
-    const html = renderToStaticMarkup(await Pagina(parametros("rocio-villalba")));
+    const html = renderToStaticMarkup(await pagina("rocio-villalba"));
 
     expect(html).toContain(ROCIO.ajustes.nombre);
     expect(html).toContain(ROCIO.ajustes.pie.descripcion);

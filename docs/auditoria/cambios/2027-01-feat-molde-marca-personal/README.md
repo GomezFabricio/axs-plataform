@@ -159,7 +159,9 @@ CMS_URL=http://localhost:3101 DOMINIO_DE_SITIOS=localhost MUESTRARIO=1 pnpm --fi
 ```
 
 y abrir, por ejemplo, `http://localhost:3102/muestrario?tipo=faq&variante=acordeon&paleta=lapacho&contenido=muestra&estilo=suave`.
-El muestrario no le pide nada al CMS. Las fotos de prueba se regeneran con `node sites/genericos/pruebas/fotos.mjs`.
+El muestrario no le pide nada al CMS. Las fotos de prueba se regeneran con `node sites/genericos/pruebas/fotos.mjs`. Para
+ver un sitio entero (`http://rocio-villalba.localhost:3102/`) hace falta además el CMS en 3101 con la carga inicial, y su
+`next start` lleva `PAYLOAD_SERVER_URL=http://localhost:3101`: sin ella las fotos apuntan a `localhost:3001` (D65).
 
 ## Riesgos
 
