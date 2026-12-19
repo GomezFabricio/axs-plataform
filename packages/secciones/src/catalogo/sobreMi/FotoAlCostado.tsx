@@ -24,7 +24,7 @@ export function FotoAlCostado({ seccion }: PropiedadesDeSeccion<SeccionDeSobreMi
   // Sin foto (`null`, que solo arma la vista previa, DP11) `ImagenOSilueta` dibuja la silueta. Un archivo ausente (la
   // dirección vacía, D74) saca la figura entera: no hay foto ni lugar que esperarla.
   const hayFigura = seccion.imagen === null || hayArchivo(seccion.imagen);
-  const fotoOSilueta = <ImagenOSilueta medio={seccion.imagen} forma="retrato" motivo="persona" tamanos="(min-width: 860px) 40vw, 90vw" />;
+  const fotoOSilueta = <ImagenOSilueta medio={seccion.imagen} forma="retrato" motivo="persona" />;
   // El marco, el aro y la sombra son de la foto recortada que se para sobre el degradé. La silueta ya es su propia caja,
   // con su radio y su borde, y va sola: dentro del marco se leería como una tarjeta dentro de otra.
   const figura =

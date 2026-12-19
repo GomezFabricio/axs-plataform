@@ -1,5 +1,5 @@
 import type { Medio } from "@axs/cms-client";
-import { contenidoDeRocio, seccionesSinFotos } from "@axs/cms-client/fixtures";
+import { contenidoDeRocio, contenidoDeSabrina, seccionesSinFotos } from "@axs/cms-client/fixtures";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,15 +66,17 @@ describe("ImagenOSilueta", () => {
     expect(html).toBe("");
   });
 
-  it("la prioridad pide la foto ya; sin ella se carga al llegar", () => {
+  it("sin pedir nada, la foto sale solo con src, alt y su ancho; la prioridad y la carga se piden", () => {
+    const comun = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" />);
     const urgente = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" prioridad />);
-    const comun = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" tamanos="(min-width: 860px) 40vw, 90vw" />);
+    const diferida = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" carga="lazy" />);
 
-    expect(urgente).toContain('fetchPriority="high"');
-    expect(urgente).not.toContain('loading="lazy"');
-    expect(comun).toContain('loading="lazy"');
-    expect(comun).not.toContain("fetchPriority");
-    expect(comun).toContain('sizes="(min-width: 860px) 40vw, 90vw"');
+    // React 19 sube un `<link rel="preload">` por cada `<img>` que no es perezosa; con un documento completo va al head.
+    expect(comun.slice(comun.indexOf("<img"))).toBe(`<img src="${FOTO.url}" alt="${FOTO.textoAlternativo}" style="width:100%;height:auto"/>`);
+    expect(urgente).toContain('loading="eager"');
+    expect(urgente).toContain("fetchPriority");
+    expect(diferida).toContain('loading="lazy"');
+    expect(diferida).not.toContain("fetchPriority");
   });
 
   it("la silueta no tiene animación", () => {
@@ -114,6 +116,17 @@ describe("la silueta en las secciones de catálogo", () => {
     expect(html).toContain("ph-light ph-user");
     expect(sinEspacios(html)).toContain("aspect-ratio:4/5");
     expect(html).not.toContain("<img");
+  });
+
+  it("la foto de «Sobre mí» de Sabrina sale con los mismos atributos que antes: sin loading, sin decoding y sin sizes", () => {
+    const FotoAlCostado = REGISTRO_DE_CATALOGO.sobreMi!.fotoAlCostado!;
+    const seccion = contenidoDeSabrina.secciones.find((candidata) => candidata.tipo === "sobreMi")!;
+    const html = renderToStaticMarkup(<FotoAlCostado seccion={seccion as never} ajustes={contenidoDeSabrina.ajustes} />);
+
+    // Antes de la silueta: `<img src alt style="position:relative;width:100%;height:auto;filter:..."/>`. Hoy el filtro y la
+    // posición están en el div que la envuelve; el `<img>` no suma ningún atributo.
+    expect(html).toContain('<img src="/assets/hero-1.png" alt="Sabrina Báez" style="width:100%;height:auto"/>');
+    expect(html).not.toMatch(/loading=|decoding=|sizes=/);
   });
 
   it("solo basicos/ dibuja una silueta: ninguna sección la dibuja por su cuenta", () => {

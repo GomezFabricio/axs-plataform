@@ -933,3 +933,12 @@ oscura se revisó con una página del muestrario a la que se le pisaron las vari
 
 **Por qué:** es lo que hizo falta para que la vista previa y la vista al costado dibujen una sección sin foto (D92 del proyecto 3) sin
 cambiar nada de lo publicado. [Propuesta]
+
+## D67: La foto de `ImagenOSilueta` sale como siempre, salvo que la sección pida otra cosa (2026-12-19)
+
+La revisión de la tarea 11 encontró que D66 decía «no mueve a Sabrina» pero la foto salía con `loading="lazy"`, `decoding="async"` y `sizes`: sin
+`width` ni `height` (el contrato solo trae `url`), una foto perezosa se pide después del layout y empuja lo que viene abajo, y la comparación de capturas
+no lo ve porque `capturar.mjs` espera las fotos. **Qué:** `ImagenOSilueta` ya no emite `loading`, `decoding` ni `sizes` por su cuenta. La foto sale con
+`src`, `alt` y su ancho, igual que antes. `prioridad` pide `loading="eager"` y `fetchPriority="high"`; `carga` (`"lazy"` o `"eager"`) la elige la sección que lo
+necesite. La prop `tamanos` se quitó: `sizes` sin `srcset` no hace nada. Un test compara el `<img>` de «Sobre mí» de Sabrina con el de antes. **Para la
+tarea 12:** la portada pasa `prioridad`, y la galería decide si usa `carga="lazy"`. Corrige lo que D66 dice de `loading` y `decoding`. [Propuesta]
