@@ -1,7 +1,8 @@
 # Diseño: molde de perfumerías
 
 **Estado:** diseño y plan escritos el 2026-12-17 y puestos al día el 2026-12-18 con el cierre del
-proyecto 3 y el estado del proyecto 4 en `41ccb53` (sus tareas 0 y 1), sin implementar (D28).
+proyecto 3 y el estado del proyecto 4 en `41ccb53` (sus tareas 0 y 1), sin implementar (D28); corregidos el
+2026-12-19 con el escaneo previo del plan sobre `ab3346b` (D38).
 **Proyecto:** 4b del orden de `docs/modelo-de-negocio.md` (sección 9). Se intercala con el 4: las
 tareas que llevan al sitio de muestra de perfumes van después de la tarea 12 del 4 y antes de sus
 tareas 7, 9, 9b, 10 y 13 a 16 (el orden está al principio de `tareas.md`, D35).
@@ -122,12 +123,15 @@ Todo por el motor de permisos y el aislamiento por cliente del proyecto 2.
 - **Dos permisos nuevos, normales, de nivel cliente:** `productos.ver` y `productos.editar` (que
   requiere `productos.ver` y `fotos.ver`). La migración que los da de alta los suma a todo perfil con
   `sitio.editar`, igual que hizo el proyecto 3 con `sitio.publicar`: nadie termina pudiendo menos.
-  La Titular los tiene por ser de nivel cliente. [Propuesta]
+  La Titular los tiene por ser de nivel cliente. Los dos aparecen en el editor de perfiles en una fila
+  «Productos», y el perfil que `permisos:adoptar` crea con `sitio.editar` también los recibe (D40). [Propuesta]
+- La colección filtra por el espacio del cliente en el panel y no tiene edición ni borrado en masa, como
+  toda colección con datos de un cliente (D40).
 - Borrar un cliente borra sus productos con el mismo criterio que hoy sigue con sus fotos (se
   confirma en el código).
 - La guardia de archivos en uso (`impedirBorrarArchivoEnUso`, en `collections/archivosDeClienta.ts`,
-  que pregunta a `secciones/archivosEnUso.ts`) mira también los productos: una foto de un producto no
-  se borra.
+  que hoy solo recorre los sitios) cuenta también los productos que usan la foto: una foto de un producto
+  no se borra (D48).
 
 ### Acción de consulta
 
@@ -256,10 +260,14 @@ diferencia antes de verla.
 ## 6. Las secciones nuevas
 
 Valen las reglas comunes del diseño del proyecto 4 (sección 8): tokens del catálogo, Phosphor web por
-su nombre en kebab (`drop`, `storefront`, `arrow-left`: los que dibuja el componente son fijos y no van
-en `ICONOS`), `Reveal`, leyendas debajo de la foto, una columna a 390 px, mínimos que se comprueban al
-publicar (`LISTAS_CON_MINIMO`, con su forma `{ campo, minimo }`). Toda foto pasa por `ImagenOSilueta`
-(tarea 11 del proyecto 4). Los botones llenos son `BotonDeAccion` `principal` (sección 5). Los productos
+su nombre en kebab (`drop`, `storefront`, `arrow-left`, `arrow-right`: los que dibuja el componente son fijos; `storefront` y
+`arrow-right` además están en `ICONOS` porque el cliente también los elige), leyendas debajo de la foto, una columna a 390 px,
+mínimos que se comprueban al publicar (`LISTAS_CON_MINIMO`, con su forma `{ campo, minimo }`). Toda foto pasa por `ImagenOSilueta`
+(tarea 11 del proyecto 4) con `recorte`, dentro de una caja con su proporción, y con `carga="lazy"` la que no se ve al abrir: una
+foto perezosa sin caja mueve la página (D67 y D68 del proyecto 4). **Lo que busca el visitante se ve sin JavaScript:** los
+productos y sus precios no entran con `Reveal` desde opacidad 0 (D69 del proyecto 4); `Reveal` va solo en los títulos o con
+`opacidadInicial` mayor que 0 (D47). Ningún componente escribe un texto, tampoco un `aria-label`: los de los controles vienen de
+los `textos` de la sección (D50). Los botones llenos son `BotonDeAccion` `principal` (sección 5). Los productos
 llegan armados por el endpoint (sección 9).
 
 **Ninguna sección de productos usa tarjetas con borde o sombra:** foto sobre `--superficie` y texto
@@ -277,7 +285,7 @@ marco de tarjeta no cae en "tres tarjetas iguales en fila". [Propuesta]
 | `mostrarFiltros` | casilla | | por defecto, encendida |
 | `accion` | acción | | WhatsApp al nacer |
 | `mensajeDeConsulta` | texto | 160 | con `{producto}` y `{presentacion}` |
-| `textos` | grupo | 24 c/u | `todos`, `verMas`, `sinResultados`, `consultar`, `salida`, `corazon`, `fondo` |
+| `textos` | grupo | 24 c/u | `todos`, `verMas`, `sinResultados`, `consultar`, `salida`, `corazon`, `fondo`, `cerrar` (el de la ficha) |
 
 Muestra todos los productos activos del cliente, en el orden del panel.
 
@@ -287,7 +295,8 @@ Muestra todos los productos activos del cliente, en el orden del panel.
   tipografía de títulos, la familia, y el precio de la primera presentación ("Desde" si hay varias).
   Cuatro columnas en escritorio, dos en el celular. Tocar un producto abre su ficha en un `<dialog>`
   nativo: foto grande, notas de salida, corazón y fondo, cada presentación con su precio y su botón
-  de consulta. Se cierra con Escape y devuelve el foco.
+  de consulta. Se cierra con Escape y devuelve el foco al producto que la abrió; el componente lo hace
+  explícito (`onCancel` y el foco de vuelta), sin confiar en el navegador (D47).
 - `lista` (familia `listaDePrecios`): lista de precios editorial, agrupada por casa: miniatura de
   48 px, nombre, notas en una línea y cada presentación con su precio alineado a la derecha. Es la
   forma que ya usan las perfumerías de decants en sus historias.
@@ -297,7 +306,8 @@ distintos. Filtran en el navegador, sin recargar. [Decidido por Axs el 2026-12-1
 Fabricio] Razón: con pocos productos los filtros estorban.
 
 **Muchos productos:** el servidor dibuja los primeros 12; "Ver más" suma de a 12 con lo que ya llegó.
-Las fotos cargan perezosas.
+Las fotos después de la número 12 cargan perezosas, cada una en su caja 1:1. Con `mostrarFiltros`
+apagado no hay filtros aunque haya 9 o más.
 
 **Silueta:** `cuadrada` con el ícono `drop` (motivo nuevo `producto`), solo en la vista previa.
 
@@ -352,7 +362,8 @@ sería cargarla dos veces.
   grilla asimétrica; precios siempre debajo.
 
 **Sin promociones vigentes,** la sección no se dibuja y no impide publicar; la vista previa avisa
-(el aviso lo arma el CMS, `avisosDeVistaPrevia`, y lo muestra `AvisosDeVistaPrevia`)
+(el aviso lo suma la vista previa del CMS después de armar el contenido, en `leerBorrador.ts`, porque
+solo ahí se sabe qué productos tienen una promoción vigente; lo muestra `AvisosDeVistaPrevia`, D48)
 `«Promociones» no muestra nada: ningún producto tiene una promoción vigente.` [Decidido por Axs el
 2026-12-17, a confirmar por Fabricio] Razón: las promociones van y vienen; frenar una publicación por
 eso, o mostrar una sección vacía, es peor.
@@ -369,7 +380,7 @@ la van a necesitar.
 | `referencia` | texto, opcional | 80 | "frente a la plaza San Martín" |
 | `horarios` | lista de 1 a 7 | | `dias` (40) y `horas` (40) |
 | `boton` | botón | 28 | acción `enlace` al mapa |
-| `imagen` | foto | | obligatoria solo en `fotoYDatos`: la regla de foto faltante del proyecto 4 mira los campos `required`, así que esta suma la condición por variante |
+| `imagen` | foto | | obligatoria solo en `fotoYDatos` y si la sección se ve: `campoImagen("imagen", false)` con la marca `custom.soloEnLaVariante`, que la regla de foto faltante sigue (`campoFotoDeCatalogo` es obligatoria en toda variante, D58 del proyecto 4; D44) |
 
 **Variantes:**
 
@@ -394,9 +405,15 @@ terceros pesa, trae seguimiento y en el celular atrapa el scroll; el botón abre
   «Guardar borrador»; crearlo publicando lo rechazan las reglas de publicación.
 - **Al crear un sitio de perfumes, se crean seis productos de ejemplo** del cliente, activos, sin
   foto y con `deEjemplo` encendido, dos de ellos con promoción, para que la vista previa muestre un
-  catálogo vivo con siluetas. Se crean después de crear el sitio y en la misma transacción, y solo si
-  el cliente todavía no tiene productos. [Decidido por Axs el 2026-12-17, a confirmar por Fabricio]
+  catálogo vivo con siluetas. [Decidido por Axs el 2026-12-17, a confirmar por Fabricio]
   Razón: una perfumería que ve su sitio con un catálogo vacío no entiende lo que compra.
+- **Los crea el hook de la plantilla** (`llenarConLaPlantilla`), con la misma transacción y como actor
+  de sistema, solo si el cliente todavía no tiene productos, y pone los tres primeros en los destacados
+  antes de que corran las reglas de cada guardado: así los destacados no nacen vacíos. Si el cliente ya
+  tiene productos, los destacados nacen ocultos. La plantilla trae `productos: []` en el catálogo y las
+  promociones (los arma el endpoint) y `textosDePrecios.promocionHasta` como texto aceptable.
+  [Decidido por Axs el 2026-12-19, a confirmar por Fabricio] Razón: una sección vacía en la vista
+  previa del alta se vería rota (D49).
 - **Un producto deja de ser de ejemplo** cuando tiene foto y un nombre distinto del de ejemplo.
 - **Regla de publicación:** un sitio no se publica con un producto de ejemplo activo. Mensaje: `Hay
   productos de ejemplo activos: «<nombre>». Cambialos por los tuyos o borralos.`
@@ -416,9 +433,17 @@ que se vende primero y se puede ver mucho antes (D34).
   sistema (`apps/cms/src/seed/muestra.ts`, idempotente, con `-- --forzar` si corre con
   `NODE_ENV=production`, D112 del proyecto 3).
 - **Sus productos son los 18 inventados de la sección 11,** los mismos que después usa Casa Benítez
-  (un fixture compartido), con las fotos de prueba del proyecto 4 (seis PNG de degradés, su DP8) hasta
-  que haya fotos fijas de los productos (tarea 14). Antes de cargarlos por primera vez se busca en la
-  web cada casa y cada producto, y se cambia el que exista.
+  (un fixture compartido, `PRODUCTOS_DE_DEMOSTRACION`, cada uno con un `slug` explícito: «Nordeste Rosé»
+  es `nordeste-rose`). La foto de cada uno es la fija de
+  `sites/genericos/public/muestrario/perfumes/<slug>.webp` si ya está (`fotoDeProducto`) y, si no, una
+  de las fotos de prueba del proyecto 4 (seis PNG de degradés, su DP8), subida con un nombre por
+  producto y el texto alternativo `Frasco de {nombre}, de {casa}`. Antes de cargarlos por primera vez
+  se busca en la web cada casa y cada producto, y se cambia el que exista. [El texto alternativo:
+  Decidido por Axs el 2026-12-19, a confirmar por Fabricio] (D42)
+- **La carga crea primero los productos y después el sitio:** las secciones del contrato traen
+  productos armados que un bloque no guarda, así que la carga los quita del catálogo y las promociones y
+  pasa los destacados a los ids creados. El sitio lleva `generacion`, como el de Rocío (D64 del
+  proyecto 4): la regla del texto de ejemplo también lo mira (D42).
 - **Crece con las tareas de diseño:** con el catálogo se ve con portada, presentación, catálogo y
   contacto; con destacados, promociones y local queda con las seis visibles de D10 y la presentación
   oculta. Seis visibles son sus seis lugares: no necesita lugares adicionales.
@@ -435,8 +460,10 @@ descripción y el botón de cada producto llegan del CMS y los edita la clienta"
 Las claves de lujo (`TIPOS_DE_LUJO`) entran a `TIPOS_DE_SECCION` pero no a `TIPOS_DE_CATALOGO`: para
 `armarMolde` ya son tipos que un molde genérico no puede usar (`esTipoExclusivo`). `armarMolde` mira
 el lujo antes que las exclusivas, así el mensaje dice lo que está mal: `Molde «<clave>»: un molde
-genérico no puede usar la sección de lujo «<tipo>».` No van en `REGISTRO_DE_CATALOGO`: un sitio a
-medida las suma con `crearRegistroDeLujo`. [Propuesta]
+genérico no puede usar la sección de lujo «<tipo>».` No van en `REGISTRO_DE_CATALOGO` ni en la entrada
+principal del paquete: salen por su propia entrada, `@axs/secciones/lujo`, y un sitio a medida las suma
+con `crearRegistroDeLujo`. Un test de la aplicación genérica falla si algo suyo la importa: el lujo
+queda fuera de los genéricos por construcción, no por convención (D46). [Propuesta]
 
 ### Qué edita cada uno
 
@@ -457,7 +484,7 @@ Video por tramos para un grupo chico, por ejemplo los cinco más vendidos (model
 |---|---|---|
 | `titulo` | cliente | 60, opcional |
 | `diapositivas` | Axs | de 2 a 6: `producto` y `material` |
-| `accion`, `mensajeDeConsulta`, `textos` | cliente | como en el catálogo |
+| `accion`, `mensajeDeConsulta`, `textos` | cliente | como en el catálogo; `textos` suma `anterior` y `siguiente`, los `aria-label` de los controles |
 
 **Cómo se ve:** ocupa toda la pantalla (`100svh`). En escritorio, el escenario (el video) a la
 izquierda en un 60 % del ancho, y a la derecha, sobre el fondo de la paleta, la casa, el nombre, la
@@ -495,7 +522,7 @@ Secuencia de imágenes que avanza con el scroll, "como en los sitios de Apple" (
 |---|---|---|
 | `producto`, `material` | Axs | uno |
 | `titulo` | cliente | 60 |
-| `momentos` | cliente | de 2 a 4: `titulo` (40) y `texto` (160) |
+| `momentos` | cliente | de 2 a 4: `titulo` (40) y `texto` (160); el mínimo lo pide `LISTAS_CON_MINIMO` |
 | `boton` | cliente | consulta, con su acción |
 
 **Cómo se ve:** la sección mide unas cuatro pantallas de alto. Un lienzo (`<canvas>`) queda fijo
@@ -540,8 +567,11 @@ lista normal, la sección del alto de su contenido.
   proyecto 4).
 - `ajustes.textosDePrecios` suma `promocionHasta` ("Hasta el {fecha}"), y en la vista previa su
   reemplazo (`REEMPLAZOS` de `leerBorrador.ts`) también.
-- La fecha se formatea en el sitio con `Intl.DateTimeFormat("es-AR", { timeZone:
-  "America/Argentina/Buenos_Aires" })`.
+- **La fecha de la promoción es un día de calendario:** el contrato la lleva como `AAAA-MM-DD` (la
+  fecha UTC del valor guardado, la misma que lee `finDelDia`), y el sitio la escribe con
+  `Intl.DateTimeFormat("es-AR", { timeZone: "UTC" })`. Payload guarda una fecha de solo día a las 12:00
+  UTC desde el panel y a las 00:00 UTC desde la API: con la zona de Buenos Aires, la segunda se leería
+  un día antes (D41).
 
 ## 10. Reglas nuevas
 
@@ -595,7 +625,9 @@ un apellido común de la ciudad lo hace creíble.
   lujo. [Decidido por Axs el 2026-12-17, a confirmar por Fabricio] Razón: el trabajo de diseño va a
   lo que se quiere vender (el lujo); una exclusiva más no cambia la decisión de un comprador.
 - **Paletas:** `casaBenitezPiedra` (gris piedra frío, acento verde botella) y `casaBenitezNoche`
-  (oscura). Elegidas para convivir con el fondo de estudio del material (sección 12).
+  (oscura). Elegidas para convivir con el fondo de estudio del material (sección 12). Nacen con valores
+  de partida medidos en la tarea que crea el molde (ningún molde lista una paleta sin valores, regla del
+  proyecto 4) y la tarea del sitio las cierra con capturas (D45).
 - **Tipografía:** Libre Caslon Display y Hanken Grotesk, distinta de los dos moldes genéricos.
 - **Es una demo y lo dice:** la nota del pie dice "Sitio de demostración de Axs. Casa Benítez es una
   perfumería inventada." (texto del CMS); el WhatsApp va al de Axs; la dirección es "Centro de
@@ -741,15 +773,15 @@ archivos por cliente (`asignarClientaDelArchivo`, `campoClientaDelArchivo`,
 
 **Del proyecto 3, extendido acá:**
 
-1. La guardia de archivos en uso (`impedirBorrarArchivoEnUso`, que pregunta a
-   `secciones/archivosEnUso.ts`) mira también los campos de foto de `productos`.
+1. La guardia de archivos en uso (`impedirBorrarArchivoEnUso`, que hoy recorre los sitios con
+   `secciones/archivosEnUso.ts`) suma una consulta a `productos`: esa función es pura sobre un sitio y no alcanza.
 2. `archivosDeLaClientaDelSitio` pasa a cubrir las relaciones a `productos` de los bloques (o se suma
    una regla hermana, `productosDeLaClientaDelSitio`, en el mismo hook).
 3. `armarContenidoDeSitio` arma los productos de las secciones que los muestran, con los productos que
    le pasan sus tres llamadores (sección 9).
 4. `armarMolde` rechaza una sección de lujo en un molde genérico, con su propio mensaje.
 
-**Del proyecto 4** (los nombres de su plan, comprobados en `41ccb53` los que ya existen):
+**Del proyecto 4** (los nombres de su plan, comprobados en `ab3346b`, con sus tareas 0, 1, 4 a 8, 11 y 12 hechas):
 `Molde.plan`, `esTipoExclusivo`, `esMoldeGenerico`, `CLAVES_DE_MOLDE_GENERICO` (tarea 1);
 `TOKENS_DEL_CATALOGO`, `armarPaletaDelCatalogo`, `BaseDelCatalogo`, `PALETAS` parcial (tarea 0);
 `campoPrecio`, `PrecioSchema`, `textosDePrecios`, `MedioOSiluetaSchema`, `aMedioOSilueta`, `conLosTiposEnElMolde` (tarea 1);
@@ -757,8 +789,9 @@ archivos por cliente (`asignarClientaDelArchivo`, `campoClientaDelArchivo`,
 `{ campo, minimo }` y la foto faltante (tarea 5); `PLANTILLAS`, `reemplazar`, `aplicarPlantilla`,
 `textosQueSiguenDeEjemplo`, `reglaDelTextoDeEjemplo`, `llenarConLaPlantilla` (tarea 6); la aplicación
 genérica, `TIPOGRAFIAS`, el muestrario, `muestra.ts` y la cabecera y el pie genéricos (tarea 8);
-`ImagenOSilueta` y `Silueta`, que suman los motivos `producto` y `lugar` (tarea 11); la portada (tarea
-12); `@axs/secciones/panel` (tarea 9b). `Precio` ya no es del proyecto 4: nace acá (D31).
+`ImagenOSilueta` (con `prioridad`, `carga`, `recorte` y `tono`) y `Silueta`, que suman los motivos
+`producto` y `lugar` (tareas 11 y 12); `fotoDeProducto` y la carpeta `public/muestrario/perfumes/` (tarea 8); `campoFotoDeCatalogo`
+(D58 del proyecto 4); el patrón de `down()` de D55 del proyecto 4; la portada sin `Reveal` (tarea 12 y D69); `@axs/secciones/panel` (tarea 9b). `Precio` ya no es del proyecto 4: nace acá (D31).
 
 ## 16. Tests
 

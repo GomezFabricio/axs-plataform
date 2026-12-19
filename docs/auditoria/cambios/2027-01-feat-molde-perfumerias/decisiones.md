@@ -319,3 +319,164 @@ variable para todos los sitios a medida (D34 del proyecto 4); una base por clien
 
 **Por qué:** cada uno es lo que hacía falta para que la tarea se pueda ejecutar leyendo solo su texto y
 termine en verde. [Propuesta, salvo lo marcado «a confirmar»]
+
+## D38: El plan se corrige con el escaneo previo antes de la tarea 1 (2026-12-19)
+
+El escaneo previo del plan (`.superpowers/sdd/tareas-2027-01-feat-molde-perfumerias/preflight.md`, sobre `ab3346b`: 55 filas, H1 a
+H10 y M1 a M11) encontró lo que habría hecho detener o salir mal a varias tareas, sobre todo las del hito 1. El coordinador decidió
+aplicar todas sus resoluciones tal como están; se aplicaron en `tareas.md` y `diseño.md`, y las que deciden algo están en D39 a D50.
+Además, el plan se puso al estado del proyecto 4: ya están hechas sus tareas 0, 1, 4 a 8, 11 y 12 (D29 a D69 de
+`2027-01-feat-molde-marca-personal`), así que este plan arranca por su tarea 1, y todo va en la misma rama
+`feat/molde-marca-personal` desde `ab3346b` (precisa D35: no hay una rama aparte que salga de la del 4). Ninguna tarea tuvo que juntarse
+con otra: cada una compila sola con lo que lista. Las 15 tareas conservan su número. **Por qué:** cada tarea tiene que poder ejecutarse
+leyendo solo su texto y terminar en verde, como pidió el proyecto 4 con su escaneo (su D48). [Propuesta, decidida por el coordinador]
+
+## D39: Las migraciones se parten y cada tarea deja en verde los tests de migraciones (2026-12-19)
+
+- **Valores, datos y tablas, por separado.** Postgres no deja usar un valor nuevo de un tipo enumerado en la transacción que lo agrega
+  (D54 del proyecto 4). La tarea 2 tiene tres migraciones: `productos_permisos_valores` (solo el `ADD VALUE`, con el `down()` de
+  `permiso_sitio_publicar`), `productos_permisos_datos` (el alta en los perfiles, como `datos_sitio_publicar`) y `productos` (las tablas
+  y el campo del parámetro). Las tareas 1, 4 y 6 separan sus valores de sus tablas.
+- **Revertir no borra filas:** toda migración que agrega valores escribe su `down()` con el patrón de D55 del proyecto 4
+  (`comprobarQueNingunaFilaUsaLosValoresNuevos` y su `COLUMNAS_CON_VALORES_NUEVOS`, con su test contra la base). Un sitio con el molde
+  `perfumes` o la paleta `azahar` impide revertir la tanda.
+- **Los tests de migraciones del proyecto 4 asumían que nada posterior tocaba `sitios` ni sus tipos.** Cada tarea con migración (1, 3, 4
+  y 6) suma las suyas a la lista que revierten y vuelven a aplicar `mudanza-de-contenido.test.ts` y `migracion-marca-personal.test.ts`, en
+  orden inverso antes y directo después, y amplía `TABLAS_DE_LOS_BLOQUES` con sus bloques; la 2 suma `productos.*` a lo que reconstruyen
+  `migracion-del-panel.test.ts` y `migracion-sitio-publicar.test.ts`.
+
+**Por qué:** sin esto, la primera tarea con migración deja rojos tests que ya estaban verdes (H1 y H2 del escaneo). [Propuesta,
+decidida por el coordinador]
+
+## D40: Los permisos de productos llegan a todo lo que cuenta o clasifica permisos (2026-12-19)
+
+La tarea 2 suma, además de la colección: la fila «Productos» en `MODULOS` de `panel/tablaDePermisos.ts` (sin ella los dos permisos no
+aparecen en el editor de perfiles y nadie lo nota); `productos.*` al perfil que `scripts/adoptarPermisos.ts` crea con `sitio.editar`,
+como hace la migración (D6); la colección en `CON_DATOS_DE_CLIENTA` de `reglas-de-aislamiento.test.ts`, con `admin.baseFilter`
+(`filtroDelEspacio("clienta")`), `disableBulkEdit` y `disableBulkDelete`; el ítem del menú en `RUTAS_ASOCIADAS`; y los conteos de
+permisos de `catalogo.test.ts` y `motor.test.ts` pasan a derivarse de `CATALOGO` en lugar de los números 27 y 18. **Por qué:** es lo que
+el escaneo encontró roto o mudo con un módulo de permisos nuevo (H3). [Propuesta, decidida por el coordinador]
+
+## D41: La fecha de una promoción es un día de calendario (2026-12-19)
+
+El contrato lleva `promocionHasta` como `AAAA-MM-DD`, la fecha UTC del valor guardado (la que lee `finDelDia`), y `Precio` la escribe con
+`Intl.DateTimeFormat("es-AR", { timeZone: "UTC" })`. Corrige el diseño, que la formateaba con la zona de Buenos Aires. **Por qué:**
+Payload guarda una fecha de solo día a las 12:00 UTC desde el panel y a las 00:00 UTC desde la API (`contrato/bandera.ts`): con la zona
+de Buenos Aires, la segunda se lee un día antes y el cartel «Hasta el 31 de enero» diría 30 (H9). La vigencia no cambia: la sigue
+decidiendo `finDelDia`. Un test dibuja las dos formas guardadas con el mismo día. [Propuesta, decidida por el coordinador]
+
+## D42: Cómo se carga el sitio de muestra de perfumes (2026-12-19)
+
+- **Productos primero, sitio después.** La carga crea o actualiza los 18 productos del cliente (idempotente por cliente, nombre y casa),
+  y recién después arma las secciones con una función propia, `seccionParaPayload`: quita los `productos` armados del catálogo y las
+  promociones y pasa los destacados a los ids creados; el resto va por `enFormaDePayload`. **Por qué:** `enFormaDePayload` sube como
+  archivo todo objeto con `url` y `textoAlternativo` y deja lo demás tal cual, y un bloque no guarda productos armados (H5).
+- **Acosta lleva `generacion`,** como Rocío (D64 del proyecto 4), así la regla del texto de ejemplo también lo mira.
+- **Cada producto tiene un `slug` explícito** en `PRODUCTOS_DE_DEMOSTRACION`, con un test de que es una etiqueta de subdominio y único.
+  **Por qué:** `fotoDeProducto` vuelve al respaldo en silencio si el slug no lo es, y un slug sacado del nombre con tilde nunca tomaría
+  la foto real (M2).
+- **Un medio por producto, con su texto alternativo:** la foto de prueba se sube con el nombre del producto (`<slug>.<extensión>`) y el
+  texto alternativo `Frasco de {nombre}, de {casa}` (el de `.superpowers/sdd/fotos-perfumeria/prompts.md`). **Por qué:** `asegurarMedio`
+  busca por nombre de archivo, y con seis archivos para 18 productos el texto alternativo sería el del primero que la subió (M2).
+  [El texto alternativo: Decidido por Axs el 2026-12-19, a confirmar por Fabricio]
+
+## D43: El muestrario elige el molde y los fixtures de perfumes llevan sufijo (2026-12-19)
+
+- **El muestrario tiene una tabla por molde genérico** en `sites/genericos/lib/muestrario.ts` (`{ molde, contenidos, ajustes }`), con el
+  parámetro `molde` (por omisión `marcaPersonal`, así las líneas de captura del 4 siguen valiendo); un molde que no es genérico da 404.
+  La tipografía la pone la página en un `div` con `TIPOGRAFIAS[molde].clases`: un layout no recibe los parámetros de la consulta (D64 del
+  proyecto 4), y las variables pasan a toda sección de adentro (H6).
+- **Los fixtures de perfumes llevan sufijo** (`seccionesDeMuestraDePerfumes`, ...): `fixtures/index.ts` ya exporta esos nombres desde
+  marca personal y el barril no compila con dos. `SeccionesDelMolde` pasa a `SeccionesDe<T extends TipoDeCatalogo>` y los de perfumes
+  crecen tarea a tarea: los cuatro nuevos en la 4, los nueve que ya tienen componente en la 8 (con voz de perfumería, para que el
+  muestrario no capture «Soy Rocío» en un molde de perfumes), `enlaces` en la 7 (M5).
+
+**Por qué:** con el muestrario fijo a marca personal, `molde=perfumes` saldría con la tipografía, la paleta y los textos de Rocío.
+[Propuesta, decidida por el coordinador]
+
+## D44: Las listas que vigila el test y la foto del local por variante (2026-12-19)
+
+- **`listasDe` reconoce una relación `hasMany` como lista**, así `destacados.productos` puede tener su mínimo en `LISTAS_CON_MINIMO` sin
+  que el test de listas falle; `productoEstrella.momentos` (de 2 a 4) entra a `LISTAS_CON_MINIMO` en la tarea 6 (H7).
+- **La foto del local** es `campoImagen("imagen", false)` con la marca `custom.soloEnLaVariante: "fotoYDatos"`, y la regla de foto
+  faltante la sigue con el mismo mensaje; una sección oculta no la pide en ninguna variante y la vista previa no la avisa dos veces (D57
+  del proyecto 4). Precisa D37. **Por qué:** `campoFotoDeCatalogo` es obligatoria en toda variante (D58 del proyecto 4) y la regla mira
+  justo ese `required`: con él, `datos` no podría publicarse sin foto; sin él, la regla no la vería (M6).
+
+[Propuesta, decidida por el coordinador]
+
+## D45: Las paletas de Casa Benítez nacen con valores de partida en la tarea 6 (2026-12-19)
+
+`paletas/casaBenitez.ts` entra en la tarea 6, junto con el molde que las lista, con dos bases de 24 valores medidas (todos los pares de
+D29 pasan AA; el más justo, `textoTenue` sobre `fondoAlterno`, da 5,51:1 en Piedra y 6,61:1 en Noche; los valores están en el plan). La
+tarea 13 las cierra con capturas. Corrige el plan, que las dejaba sin valores hasta la 13. **Por qué:** el proyecto 4 fijó que ningún
+molde lista una paleta sin valores y cuatro tests lo exigen (`paletas.test.ts`, `catalogo.test.tsx` y `bandera.test.tsx`, que lanza al
+cargar el archivo); es el mismo defecto que tuvo el 4 (H8). [Propuesta, decidida por el coordinador]
+
+## D46: El lujo sale por su propia entrada y la aplicación genérica no puede importarla (2026-12-19)
+
+Las secciones de lujo viven en `packages/secciones/src/lujo/` y salen por `@axs/secciones/lujo` (`"./lujo"` en `package.json`,
+clasificada en `clienteLiviano.test.ts`), fuera de `src/index.ts` y de `REGISTRO_DE_CATALOGO`. Un test de `sites/genericos`
+(`sinLujo.test.ts`) falla si un archivo de la aplicación la importa o si `REGISTRO_GENERICO` tiene un tipo de lujo. La tarea 12 suma
+`lujo/registro.ts` y `lujo/tipos.ts` a sus archivos (sin eso el producto estrella no se registraba). **Por qué:** CLAUDE.md y las reglas
+anti-IA (sección 5) dicen que el frame-sequence, el canvas y el video por tramos nunca van en un molde genérico; del lado del CMS lo
+cubre `armarMolde`, y del lado del paquete solo lo cuidaba la convención (M4). [Propuesta, decidida por el coordinador]
+
+## D47: Las fotos de los productos, lo que se ve sin JavaScript y la ficha (2026-12-19)
+
+- **Cada foto de producto va con `recorte`,** en una caja con su proporción (1:1 en la grilla, 4:5 en los destacados, 3:2 en el local), y
+  con `carga="lazy"` fuera de lo que se ve al abrir (después de los primeros 12 en el catálogo). **Por qué:** `ImagenOSilueta` ya no pone
+  `loading` ni tamaño por su cuenta (D67 y D68 del proyecto 4), y una foto perezosa sin caja mueve la página (M1).
+- **Los productos y sus precios se ven sin JavaScript:** no entran con `Reveal` desde opacidad 0; `Reveal` va solo en los títulos o con
+  `opacidadInicial` mayor que 0. Es lo mismo que la portada (D69 del proyecto 4): lo que el visitante busca no puede depender de un
+  script (M1).
+- **La ficha maneja Escape y el foco de vuelta de forma explícita** (`onCancel` y el foco al producto que la abrió), y el test prueba eso
+  despachando `cancel`; el comportamiento nativo se mira en Chromium al mirar el sitio de muestra. **Por qué:** happy-dom no traduce
+  Escape en `cancel` ni devuelve el foco, así que el test del plan no podía ponerse en rojo por la conducta (M3). Se suma el test de
+  `mostrarFiltros` apagado con 9 productos o más.
+
+[Propuesta, decidida por el coordinador]
+
+## D48: Detalles del CMS que corrigió el escaneo (2026-12-19)
+
+- **`ContextoDeArmado.productos`, `ContextoDePublicacion.productosActivos` y `productosDeEjemplo` son opcionales,** vacíos por omisión:
+  obligatorios, rompían los literales de cuatro archivos de tests (M11).
+- **El aviso de promociones sin vigentes lo suma `leerBorrador.ts` después del armado,** mirando si la sección del contenido armado
+  trae productos; `avisosDeVistaPrevia` sigue pura y sin productos. Corrige D37, que lo ponía en `avisosDeVistaPrevia`: esa función no
+  sabe qué promoción está vigente (M8).
+- **La guardia de fotos en uso cuenta los productos con una consulta propia** dentro de `impedirBorrarArchivoEnUso`: `archivosEnUso.ts`
+  es puro sobre un documento de sitio y sumarle `productos` no alcanzaba (M7). La colección fija `typescript.interface: "Producto"`, y el
+  `Producto` de Payload y el del contrato se importan con alias.
+- **Íconos del panel:** `destacados` usa `medal` y `local` usa `map-pin`. Corrige D37 (`sparkle` y `storefront`), que repetían los de
+  `proposito` y `marcas`, dos secciones que el molde de perfumes ofrece en la misma lista del editor (M11).
+- **`aPrecio` recibe `ahora`** y su llamador, `bloques/propuestas.ts`, entra a la tarea 3; los `precio` de los fixtures de propuestas
+  suman `promocional: null` y `promocionHasta: null` (H9).
+- **La tarea 1 suma `NOMBRES_PARA_LOS_LUGARES.perfumes` («perfumería»)** y las cuatro fuentes a los dos tests que simulan
+  `next/font/google` (`muestrario.test.tsx` y `sitio.test.tsx`), que sin eso caen enteros (H4). Las fuentes de los dos moldes quedan
+  declaradas juntas en `tipografias.ts` y todo sitio genérico las precarga: se mide en la tarea 15, no se resuelve ahora.
+
+[Propuesta, decidida por el coordinador]
+
+## D49: Los productos de ejemplo los crea el hook de la plantilla y nacen destacados (2026-12-19)
+
+`llenarConLaPlantilla` crea los seis productos de ejemplo de un sitio de perfumes, con la misma `req` (la misma transacción),
+`overrideAccess: true` y `user: ACTOR_DE_SISTEMA`, solo si el cliente no tiene productos, y pone los tres primeros en
+`destacados.productos` antes de que corran las reglas de cada guardado. Si el cliente ya tiene productos, no crea nada y los destacados
+nacen ocultos. La plantilla trae `productos: []` en el catálogo y las promociones, y `textosDePrecios.promocionHasta` como texto
+aceptable. Un test ata que la plantilla no repite ningún texto visible de `contenidoDeAcosta`. Corrige D37, que los creaba en
+`afterChange`. **Por qué:** en `afterChange` nadie los destacaba y la vista previa del alta mostraba los destacados vacíos (M9); creados
+antes de guardar, entran en el mismo sitio y en la misma transacción, y si el alta falla no queda ningún producto. Los hooks de
+`productos` ven al usuario de la `req`, por eso el actor de sistema. [Decidido por Axs el 2026-12-19, a confirmar por Fabricio]
+
+## D50: Los textos de los controles, el lockfile y el orden de despliegue (2026-12-19)
+
+- **Ningún `aria-label` escrito en un componente:** los `textos` del catálogo y de los destacados suman `cerrar` (el botón de la ficha) y
+  los de la pasarela, `anterior` y `siguiente`. El botón flotante genérico, que el 4 dejó con su `aria-label` escrito (D64 del proyecto
+  4), no se toca acá. **Por qué:** CLAUDE.md pide que todo texto llegue del CMS, y el detector de textos escritos deja pasar los
+  `aria-label` (M10). [Decidido por Axs el 2026-12-19, a confirmar por Fabricio]
+- **El lockfile de Casa Benítez:** si `pnpm install --offline` no resuelve sin red, el importador nuevo se suma a mano con las versiones
+  de Sabrina, como hizo D64 del proyecto 4, y `pnpm install --frozen-lockfile --offline` tiene que pasar.
+- **El CMS sale antes que los sitios:** el contrato pasa a pedir `textosDePrecios.promocionHasta`, y un sitio nuevo contra un CMS viejo
+  no lo encontraría (M10).
+
+[Propuesta, salvo lo marcado «a confirmar»]

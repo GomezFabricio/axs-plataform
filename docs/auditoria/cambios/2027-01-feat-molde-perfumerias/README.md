@@ -1,13 +1,13 @@
 # Molde de perfumerías
 
 **Tipo:** feat
-**Estado:** diseño y plan escritos (2026-12-17) y puestos al día con el código de `41ccb53` (2026-12-18, D28), sin implementar
+**Estado:** diseño y plan escritos (2026-12-17), puestos al día con el código de `41ccb53` (2026-12-18, D28) y corregidos con el escaneo previo sobre `ab3346b` (2026-12-19, D38), sin implementar
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma la colección `productos` con dos permisos, el precio promocional, un molde
 genérico, las dos secciones de lujo y un sitio a medida de demostración)
-**Rama:** todavía no creada. `feat/molde-perfumerias` sale de `feat/molde-marca-personal` después de
-la tarea 12 del proyecto 4, y lo que le queda al 4 se hace encima, en la misma línea de commits (D35):
-usa su aplicación genérica, su silueta, su portada, su plantilla, sus lugares y su campo de precio.
+**Rama:** la misma `feat/molde-marca-personal`, en una sola línea de commits con el proyecto 4, desde
+`ab3346b`; lo que le queda al 4 se hace después del sitio de muestra (D35). Usa su aplicación genérica,
+su silueta, su portada, su plantilla, sus lugares y su campo de precio.
 **Áreas afectadas:** `packages/cms-client/src/catalogo/` (molde `perfumes`, claves de producto y de
 lujo, molde `casaBenitez`), `packages/secciones/` (secciones de perfumes, secciones de lujo, precio
 promocional, paletas), `apps/cms/src/collections/Productos.ts` (nueva), `apps/cms/src/permisos/`,
