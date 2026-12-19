@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook } from "payload";
 import { PLANTILLAS, aplicarPlantilla, type ClaveMolde, type GeneracionDelSitio, type Plantilla } from "@axs/cms-client";
+import { enFormaDePayload, esRegistro } from "./formaDePayload";
 
 /**
  * Un sitio nuevo nace de la plantilla de su molde (diseño, sección 7). Lo usa hoy Axs al crear el sitio desde el panel y
@@ -8,30 +9,15 @@ import { PLANTILLAS, aplicarPlantilla, type ClaveMolde, type GeneracionDelSitio,
 
 type Registro = Record<string, unknown>;
 
-function esRegistro(valor: unknown): valor is Registro {
-  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
-}
-
-/**
- * Un valor del contrato en la forma de Payload: cada texto suelto de una lista como la fila `{ texto }` (`listaDeTextos`) y
- * sin los `null`, que Payload no acepta en un grupo (un campo que no viaja queda vacío). La plantilla no trae fotos.
- */
-function enFormaDePayload(valor: unknown): unknown {
-  if (Array.isArray(valor)) return valor.map((elemento) => (typeof elemento === "string" ? { texto: elemento } : enFormaDePayload(elemento)));
-  if (!esRegistro(valor)) return valor;
-  return Object.fromEntries(Object.entries(valor).filter(([, hijo]) => hijo !== null).map(([clave, hijo]) => [clave, enFormaDePayload(hijo)]));
-}
-
 /**
  * La plantilla aplicada, como la guarda Payload: los ajustes en el primer nivel del documento (las pestañas del editor no
  * tienen nombre) y cada sección como un bloque, con su tipo en `blockType`.
  */
-export function datosDeLaPlantilla(plantilla: Plantilla, generacion: GeneracionDelSitio): Registro {
+export async function datosDeLaPlantilla(plantilla: Plantilla, generacion: GeneracionDelSitio): Promise<Registro> {
   const { ajustes, secciones } = aplicarPlantilla(plantilla, generacion);
-  return {
-    ...(enFormaDePayload(ajustes) as Registro),
-    secciones: secciones.map(({ tipo, ...resto }) => ({ blockType: tipo, ...(enFormaDePayload(resto) as Registro) })),
-  };
+  const bloques: Registro[] = [];
+  for (const { tipo, ...resto } of secciones) bloques.push({ blockType: tipo, ...((await enFormaDePayload(resto)) as Registro) });
+  return { ...((await enFormaDePayload(ajustes)) as Registro), secciones: bloques };
 }
 
 /** Lo que no trae valor: ausente, `null`, un texto sin nada más que espacios o una lista sin elementos. */
@@ -65,7 +51,7 @@ function completar(llego: unknown, plantilla: unknown): unknown {
  * guardado juzgan el sitio ya lleno. Corre después del acceso de campo (que Payload resuelve antes de los hooks de la
  * colección), así que escribe `generacion` también cuando quien crea no podría.
  */
-export const llenarConLaPlantilla: CollectionBeforeChangeHook = ({ data, operation }) => {
+export const llenarConLaPlantilla: CollectionBeforeChangeHook = async ({ data, operation }) => {
   if (operation !== "create") return data;
   const secciones = data["secciones"];
   if (secciones !== undefined && secciones !== null && !(Array.isArray(secciones) && secciones.length === 0)) return data;
@@ -76,6 +62,6 @@ export const llenarConLaPlantilla: CollectionBeforeChangeHook = ({ data, operati
   const nombre = typeof data["nombre"] === "string" ? data["nombre"] : "";
   const marcaQueLlego = esRegistro(data["generacion"]) ? data["generacion"]["marca"] : undefined;
   const marca = typeof marcaQueLlego === "string" && !estaVacio(marcaQueLlego) ? marcaQueLlego : nombre;
-  const { secciones: deLaPlantilla, ...ajustes } = datosDeLaPlantilla(plantilla, { nombre, marca });
+  const { secciones: deLaPlantilla, ...ajustes } = await datosDeLaPlantilla(plantilla, { nombre, marca });
   return { ...(completar(data, ajustes) as Registro), secciones: deLaPlantilla, generacion: { nombre, marca } };
 };

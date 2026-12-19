@@ -15,9 +15,11 @@ const CONTEXTO: ContextoDePublicacion = { lugares: null, plantilla: PLANTILLA_MA
 
 type Registro = Record<string, unknown>;
 
-/** Un sitio recién generado con la plantilla, como lo guarda Payload, con su molde. */
+const GENERADO = await datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, GENERACION);
+
+/** Un sitio recién generado con la plantilla, como lo guarda Payload, con su molde. Uno nuevo en cada llamada. */
 function sitioNuevo(): Registro {
-  return { molde: "marcaPersonal", nombre: GENERACION.nombre, ...datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, GENERACION) };
+  return { molde: "marcaPersonal", nombre: GENERACION.nombre, ...structuredClone(GENERADO) };
 }
 
 function seccion(documento: Registro, tipo: string): { indice: number; datos: Registro } {

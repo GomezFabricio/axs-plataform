@@ -188,7 +188,7 @@ describe("un sitio nace de la plantilla de su molde", () => {
 
     it("un alta sin ajustes queda con los de la plantilla", async () => {
       const { sitio } = await sitioRecienCreado();
-      const { secciones: _secciones, ...ajustes } = datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, { nombre: NOMBRE, marca: MARCA });
+      const { secciones: _secciones, ...ajustes } = await datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, { nombre: NOMBRE, marca: MARCA });
 
       expect(await ultimaVersionDe(sitio)).toMatchObject(ajustes);
     });
@@ -256,7 +256,7 @@ describe("nada de ejemplo llega al público", () => {
 
   it("un sitio sin generación no revisa textos de ejemplo (como Sabrina)", async () => {
     const clienta = await crearClienta();
-    const plantilla = datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, { nombre: NOMBRE, marca: MARCA });
+    const plantilla = await datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, { nombre: NOMBRE, marca: MARCA });
     const secciones = structuredClone(plantilla.secciones) as Registro[];
     seccionDe(secciones, "sobreMi")["imagen"] = (await subirMedio(clienta, "Ana en la feria")).id;
 
