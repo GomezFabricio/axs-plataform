@@ -193,6 +193,28 @@ describe("la promoción de una propuesta", () => {
 });
 
 describe("los textos de los precios y el contrato", () => {
+  it("el texto de la fecha de la promoción tiene que llevar el lugar del día", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+    const titular = await crearDuena(clienta);
+    const conTexto = (promocionHasta: string) =>
+      conLosTiposEnElMolde("marcaPersonal", CON_PROPUESTAS, () =>
+        publicar(titular, sitio, { textosDePrecios: { ...TEXTOS_DE_PRECIOS, promocionHasta } }),
+      );
+
+    const sinDia = await conTexto("Hasta el final");
+    const conDia = await conTexto("Vale hasta el {fecha}");
+
+    expect(sinDia.status).toBe(400);
+    expect(await erroresDe(sinDia)).toEqual([
+      expect.objectContaining({
+        path: "textosDePrecios.promocionHasta",
+        message: "Tiene que incluir {fecha}, el lugar donde va el día en que vence la promoción. Por ejemplo: Hasta el {fecha}",
+      }),
+    ]);
+    expect(conDia.status, JSON.stringify(await conDia.clone().json())).toBe(200);
+  });
+
   it("los textos de precios se piden en un molde que ofrece propuestas y no en uno de Sabrina", async () => {
     const conPropuestas = await crearClienta();
     const sitio = await crearSitio(conPropuestas, { datos: await contenidoMinimoDeMarcaPersonal(conPropuestas) });
@@ -215,6 +237,9 @@ describe("los textos de los precios y el contrato", () => {
     expect(sabrina.status, JSON.stringify(await sabrina.clone().json())).toBe(200);
   });
 
+  /** Cada pedido al contrato lleva una dirección propia: el límite de pedidos mira la dirección, y así el test no depende del azar. */
+  let siguienteDireccion = 110;
+
   /** Un sitio de marca personal publicado con una propuesta con ese precio, y lo que dice de ella el contrato público. */
   async function precioDelContrato(precio: Record<string, unknown>): Promise<unknown> {
     const clienta = await crearClienta();
@@ -231,7 +256,7 @@ describe("los textos de los precios y el contrato", () => {
     );
 
     const respuesta = await conLosTiposEnElMolde("marcaPersonal", CON_PROPUESTAS, () =>
-      pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": `192.0.2.${100 + Math.floor(Math.random() * 100)}` } }),
+      pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": `192.0.2.${siguienteDireccion++}` } }),
     );
     expect(respuesta.status).toBe(200);
     const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());

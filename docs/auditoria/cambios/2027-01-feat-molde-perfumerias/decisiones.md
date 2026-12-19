@@ -615,3 +615,24 @@ Corrige dos puntos de D52, después de la revisión de la tarea 2.
   las propuestas de marca personal llevan `promocional: null` y `promocionHasta: null`: ninguna se ve en promoción todavía.
 
 **Por qué:** son los detalles que la tarea 3 dejaba abiertos. [Propuesta, decidida por el implementador]
+
+## D55: La vuelta atrás del precio promocional tampoco borra el texto de la fecha que el cliente cambió (2026-12-19)
+
+Corrige D54 y precisa tres detalles que dejó la revisión de la tarea 3.
+
+- **El `down()` de `20261219_210146_precio_promocional` también se niega, sin tocar nada,** si `sitios.textos_de_precios_promocion_hasta`
+  o su versión (`_sitios_v.version_textos_de_precios_promocion_hasta`) tiene un texto distinto del que pone la plantilla («Hasta el
+  {fecha}», `TEXTO_DE_LA_PLANTILLA`). Vacío, nulo o igual al de la plantilla baja como antes. El mensaje dice cuántos sitios (cuenta
+  cada sitio una vez aunque lo tenga cambiado en lo publicado y en varias versiones): `No se puede revertir el precio promocional:
+  <n> sitios tienen cambiado el texto de la fecha de la promoción («Hasta el {fecha}» es el de la plantilla), en la tabla «sitios» o
+  en sus versiones. Dejá esos textos vacíos o como los de la plantilla a mano antes de revertir: la migración no borra textos.` (en
+  singular con uno). **Por qué:** ese texto es un campo que el cliente edita; D54 lo daba por perdible porque la plantilla lo vuelve a
+  poner, pero la plantilla solo corre al crear el sitio. Frenar con cualquier texto no vacío trabaría a todo sitio nacido de la
+  plantilla, que ya lo trae; por eso se frena solo con uno distinto. Un test ata la constante al texto de la plantilla de marca personal.
+- **El texto de la fecha tiene que llevar `{fecha}`:** el campo lo valida al publicar (`Tiene que incluir {fecha}, el lugar donde va
+  el día en que vence la promoción. Por ejemplo: Hasta el {fecha}`); sin el marcador se dibujaba sin día. En un borrador no se mira,
+  como el resto de los obligatorios.
+- **`Precio` pide `minimumFractionDigits: 0` además del máximo:** el mínimo por defecto de una moneda es 2 y un motor que no relajó esa
+  regla tira `RangeError` al importar, lo que rompería todos los básicos.
+
+[Propuesta, decidida por el coordinador tras la revisión]

@@ -1,8 +1,11 @@
 import type { Ajustes, Precio as PrecioDelContrato } from "@axs/cms-client";
 import type { ReactNode } from "react";
 
-/** Pesos argentinos sin decimales: `$ 85.000`. */
-const EN_PESOS = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+/**
+ * Pesos argentinos sin decimales: `$ 85.000`. El mínimo también va en 0: el de una moneda es 2, y los motores que no
+ * relajaron esa regla tiran `RangeError` con un máximo menor que el mínimo, lo que rompería la importación de todos los básicos.
+ */
+const EN_PESOS = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
 /**
  * El día y el mes, en UTC: el contrato trae un día de calendario (`AAAA-MM-DD`), no un instante. Con la zona de Buenos

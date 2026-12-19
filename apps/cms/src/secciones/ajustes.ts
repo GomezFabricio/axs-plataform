@@ -1,4 +1,4 @@
-import type { Condition, Field } from "payload";
+import type { Condition, Field, TextField } from "payload";
 import {
   CLAVES_DE_ESTILO,
   CLAVES_DE_PALETA,
@@ -9,6 +9,8 @@ import {
   type ClaveMolde,
   type TipoDeSeccion,
 } from "@axs/cms-client";
+import { text } from "payload/shared";
+import type { TextFieldSingleValidation } from "payload/shared";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoImagen, campoTexto } from "./bloques/comunes";
 
@@ -30,6 +32,20 @@ const soloEnUnMoldeGenerico: Condition = (datos) => esMoldeGenerico(moldeDelDocu
  * muestra precios y sus textos se ven y se piden. Las secciones de productos y de lujo se suman a esta lista cuando nacen.
  */
 export const TIPOS_CON_PRECIO: readonly TipoDeSeccion[] = ["propuestas"];
+
+const MARCADOR_DE_LA_FECHA = "{fecha}";
+
+/**
+ * El texto de la fecha de la promoción tiene que llevar `{fecha}`, el lugar donde el sitio pone el día: sin el marcador se
+ * dibujaría sin día. Lo demás (obligatorio, largo) lo valida Payload. Se pide al publicar, como el resto de los obligatorios.
+ */
+const validarTextoDeLaFecha: TextFieldSingleValidation = (valor, opciones) => {
+  const resultado = text(valor, opciones);
+  if (resultado !== true) return resultado;
+  return typeof valor === "string" && valor !== "" && !valor.includes(MARCADOR_DE_LA_FECHA)
+    ? `Tiene que incluir ${MARCADOR_DE_LA_FECHA}, el lugar donde va el día en que vence la promoción. Por ejemplo: Hasta el ${MARCADOR_DE_LA_FECHA}`
+    : true;
+};
 
 /**
  * Los textos de los precios se ven y se piden solo si el molde ofrece una sección con precio (D40 del proyecto 4 y D32 del
@@ -169,9 +185,12 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     fields: [
       campoTexto("desde", "Desde", 20, { descripcion: "Va antes de un precio «desde». Ej: Desde" }),
       campoTexto("aConsultar", "A consultar", 20, { descripcion: "Va en lugar de un precio sin monto. Ej: A consultar" }),
-      campoTexto("promocionHasta", "Fecha de la promoción", 40, {
-        descripcion: "Va debajo de un precio en promoción. «{fecha}» se cambia por el día en que vence. Ej: Hasta el {fecha}",
-      }),
+      {
+        ...campoTexto("promocionHasta", "Fecha de la promoción", 40, {
+          descripcion: "Va debajo de un precio en promoción. «{fecha}» se cambia por el día en que vence. Ej: Hasta el {fecha}",
+        }),
+        validate: validarTextoDeLaFecha,
+      } as TextField,
     ],
   },
 ];

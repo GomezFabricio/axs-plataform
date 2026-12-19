@@ -1,7 +1,8 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { TABLAS_CON_PROMOCION } from "@/migrations/20261219_210146_precio_promocional";
+import { PLANTILLAS } from "@axs/cms-client";
+import { TABLAS_CON_PROMOCION, TEXTO_DE_LA_PLANTILLA } from "@/migrations/20261219_210146_precio_promocional";
 import { contenidoMinimoDeMarcaPersonal, crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
@@ -26,10 +27,13 @@ beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
 });
 
-/** Las promociones que un test deja cargadas se quitan en SQL, así el siguiente encuentra las tablas como estaban. */
+/** Las promociones y los textos que un test deja cargados se quitan en SQL, así el siguiente encuentra las tablas como estaban. */
 afterEach(async () => {
   for (const tabla of TABLAS_CON_PROMOCION) {
     await payload.db.drizzle.execute(sql`UPDATE ${sql.identifier(tabla)} SET "precio_promocional" = NULL, "precio_promocion_hasta" = NULL`);
+  }
+  for (const { tabla, columna } of COLUMNAS_DE_LOS_AJUSTES) {
+    await payload.db.drizzle.execute(sql`UPDATE ${sql.identifier(tabla)} SET ${sql.identifier(columna)} = NULL`);
   }
 });
 
@@ -86,6 +90,16 @@ async function sitioConPropuestaEnPromocion(): Promise<void> {
   );
 }
 
+/** Un sitio con ese texto de la fecha en lo publicado y, si se pide, otro en su versión (en SQL, como lo dejaría el panel). */
+async function sitioConElTexto(texto: string, textoDeLaVersion = texto): Promise<number> {
+  const sitio = await crearSitio(await crearClienta());
+  await payload.db.drizzle.execute(sql`UPDATE "sitios" SET "textos_de_precios_promocion_hasta" = ${texto} WHERE "id" = ${sitio.id}`);
+  await payload.db.drizzle.execute(
+    sql`UPDATE "_sitios_v" SET "version_textos_de_precios_promocion_hasta" = ${textoDeLaVersion} WHERE "parent_id" = ${sitio.id}`,
+  );
+  return sitio.id;
+}
+
 describe("la migración del precio promocional", () => {
   it("la comprobación mira cada tabla que guarda un precio con promoción", async () => {
     expect([...TABLAS_CON_PROMOCION].sort()).toEqual(await tablasConLaColumna("precio_promocional"));
@@ -105,6 +119,50 @@ describe("la migración del precio promocional", () => {
     expect(textos).toEqual([0, 0]);
     expect(await esquema()).toEqual(antes);
     for (const { tabla, columna } of COLUMNAS_DE_LOS_AJUSTES) expect(await tablasConLaColumna(columna)).toEqual([tabla]);
+  });
+
+  it("el texto que la migración llama «de la plantilla» es el que pone la plantilla de marca personal", () => {
+    expect(PLANTILLAS.marcaPersonal?.ajustes.textosDePrecios.promocionHasta).toBe(TEXTO_DE_LA_PLANTILLA);
+  });
+
+  it("el texto vacío o igual al de la plantilla no frena la vuelta atrás", async () => {
+    await sitioConElTexto(TEXTO_DE_LA_PLANTILLA);
+    await sitioConElTexto("");
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await PRECIO_PROMOCIONAL.down(argumentos);
+    await PRECIO_PROMOCIONAL.up(argumentos);
+
+    expect(await esquema()).toEqual(antes);
+  });
+
+  it("con el texto de la fecha cambiado se niega, dice cuántos sitios lo tienen cambiado y no cambia ni borra nada", async () => {
+    const primero = await sitioConElTexto("Vale hasta el {fecha}");
+    const segundo = await sitioConElTexto(TEXTO_DE_LA_PLANTILLA, "Solo hasta el {fecha}");
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await expect(PRECIO_PROMOCIONAL.down(argumentos)).rejects.toThrow(
+      "No se puede revertir el precio promocional: 2 sitios tienen cambiado el texto de la fecha de la promoción («Hasta el {fecha}» es el de la plantilla), en la tabla «sitios» o en sus versiones. Dejá esos textos vacíos o como los de la plantilla a mano antes de revertir: la migración no borra textos.",
+    );
+
+    expect(await esquema()).toEqual(antes);
+    const { rows } = await payload.db.drizzle.execute(
+      sql`SELECT id, "textos_de_precios_promocion_hasta" AS texto FROM "sitios" WHERE id IN (${primero}, ${segundo}) ORDER BY id`,
+    );
+    expect(rows.map((fila) => fila["texto"])).toEqual(["Vale hasta el {fecha}", TEXTO_DE_LA_PLANTILLA]);
+    const { rows: versiones } = await payload.db.drizzle.execute(
+      sql`SELECT "version_textos_de_precios_promocion_hasta" AS texto FROM "_sitios_v" WHERE "parent_id" = ${segundo}`,
+    );
+    expect(versiones.map((fila) => fila["texto"])).toEqual(["Solo hasta el {fecha}"]);
+  });
+
+  it("con un solo sitio el mensaje va en singular, y alcanza con el texto de una versión", async () => {
+    await sitioConElTexto(TEXTO_DE_LA_PLANTILLA, "Hasta el {fecha}, nada más");
+    const argumentos = await argumentosDeMigracion(payload);
+
+    await expect(PRECIO_PROMOCIONAL.down(argumentos)).rejects.toThrow("1 sitio tiene cambiado el texto de la fecha de la promoción");
   });
 
   it("con una presentación en promoción se niega, dice la tabla y no cambia ni borra nada", async () => {

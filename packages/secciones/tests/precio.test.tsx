@@ -1,6 +1,6 @@
 import type { Ajustes, Precio as PrecioDelContrato } from "@axs/cms-client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Precio } from "../src/basicos";
 
 /**
@@ -94,5 +94,24 @@ describe("Precio", () => {
     const html = dibujar({ promocional: 68000, promocionHasta: "2027-01-31" }, { ...TEXTOS, promocionHasta: "Vale hasta el {fecha}, ¡apurate!" });
 
     expect(leido(html)).toContain("Vale hasta el 31 de enero, ¡apurate!");
+  });
+});
+
+describe("el formato de los pesos", () => {
+  it("pide cero decimales como mínimo y como máximo: un motor viejo no acepta un máximo menor que el mínimo y tiraría al importar", async () => {
+    const original = Intl.NumberFormat;
+    const pedidas: Intl.NumberFormatOptions[] = [];
+    const espia = vi.spyOn(Intl, "NumberFormat").mockImplementation(function (locales?: string | string[], opciones?: Intl.NumberFormatOptions) {
+      pedidas.push(opciones ?? {});
+      return new original(locales, opciones);
+    } as unknown as typeof Intl.NumberFormat);
+    try {
+      vi.resetModules();
+      await import("../src/basicos/Precio");
+    } finally {
+      espia.mockRestore();
+    }
+
+    expect(pedidas).toContainEqual(expect.objectContaining({ style: "currency", minimumFractionDigits: 0, maximumFractionDigits: 0 }));
   });
 });

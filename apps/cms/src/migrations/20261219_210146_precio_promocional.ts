@@ -14,9 +14,14 @@ import { sql } from '@payloadcms/db-postgres'
  * `down()` borra las columnas, así que antes comprueba que ninguna fila tenga una promoción cargada (agregado a mano, con el
  * espíritu de D55 del proyecto 4) y, si alguna la tiene, lanza sin tocar nada: esta migración baja primero en su tanda, en su
  * propia transacción, y borrar las promociones de un cliente no es algo que una vuelta atrás tenga que hacer a escondidas. La
- * promoción hay que quitarla a mano antes de revertir. El texto de la fecha de los ajustes sí se pierde: es el rótulo que
- * escribe el sitio, no un dato del cliente, y vuelve a nacer con la plantilla.
+ * promoción hay que quitarla a mano antes de revertir. El texto de la fecha de los ajustes tampoco se borra a escondidas:
+ * si algún sitio (o una versión suya) lo tiene distinto del que pone la plantilla, es que el cliente lo escribió, y `down()`
+ * lanza diciendo cuántos sitios (D55 del molde de perfumerías). Vacío, o igual al de la plantilla, no frena: se pierde sin
+ * daño, porque la plantilla lo vuelve a poner.
  */
+
+/** El texto de la fecha que pone la plantilla de marca personal (`packages/cms-client/src/catalogo/marcaPersonal/plantilla.ts`). */
+export const TEXTO_DE_LA_PLANTILLA = 'Hasta el {fecha}'
 
 /**
  * Las tablas que guardan un precio y con él una promoción. `down()` mira estas; un test compara la lista con las tablas de la
@@ -47,6 +52,28 @@ export async function comprobarQueNingunPrecioTengaPromocion(db: MigrateDownArgs
   }
 }
 
+/**
+ * Lanza, sin cambiar nada, si algún sitio tiene el texto de la fecha de la promoción distinto del de la plantilla, en lo
+ * publicado o en alguna de sus versiones. Vacío y nulo no cuentan. El mensaje dice cuántos sitios.
+ */
+export async function comprobarQueNingunTextoDeLaFechaEsteCambiado(db: MigrateDownArgs['db']): Promise<void> {
+  const { rows } = await db.execute(sql`
+    SELECT count(DISTINCT "sitio")::int AS total FROM (
+      SELECT "id" AS "sitio" FROM "sitios"
+        WHERE "textos_de_precios_promocion_hasta" IS NOT NULL AND "textos_de_precios_promocion_hasta" <> '' AND "textos_de_precios_promocion_hasta" <> ${TEXTO_DE_LA_PLANTILLA}
+      UNION ALL
+      SELECT "parent_id" AS "sitio" FROM "_sitios_v"
+        WHERE "version_textos_de_precios_promocion_hasta" IS NOT NULL AND "version_textos_de_precios_promocion_hasta" <> '' AND "version_textos_de_precios_promocion_hasta" <> ${TEXTO_DE_LA_PLANTILLA}
+    ) AS "cambiados"`)
+  const total = Number((rows[0] as { total?: unknown } | undefined)?.total ?? 0)
+  if (total === 0) return
+  const quienes = total === 1 ? '1 sitio tiene cambiado el texto' : `${total} sitios tienen cambiado el texto`
+  const queHacer = total === 1 ? 'Dejá ese texto vacío o como el de la plantilla' : 'Dejá esos textos vacíos o como los de la plantilla'
+  throw new Error(
+    `No se puede revertir el precio promocional: ${quienes} de la fecha de la promoción («${TEXTO_DE_LA_PLANTILLA}» es el de la plantilla), en la tabla «sitios» o en sus versiones. ${queHacer} a mano antes de revertir: la migración no borra textos.`,
+  )
+}
+
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "sitios_blocks_propuestas_propuestas" ADD COLUMN "precio_promocional" numeric;
@@ -61,6 +88,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await comprobarQueNingunPrecioTengaPromocion(db)
+  await comprobarQueNingunTextoDeLaFechaEsteCambiado(db)
   await db.execute(sql`
    ALTER TABLE "sitios_blocks_propuestas_propuestas" DROP COLUMN "precio_promocional";
   ALTER TABLE "sitios_blocks_propuestas_propuestas" DROP COLUMN "precio_promocion_hasta";
