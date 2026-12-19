@@ -1,0 +1,128 @@
+// @vitest-environment happy-dom
+// Copiado de `sites/influencers/sabrina/tests/lenis.test.tsx` (D50): prueba la copia del `LenisProvider` de Sabrina.
+import { act, type ReactNode } from "react";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { ProveedorDeMovimiento } from "@axs/secciones/basicos";
+import { instalarDispositivo } from "@axs/secciones/dispositivo";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { LenisProvider } from "@/components/LenisProvider";
+
+/**
+ * Lenis (el smooth scroll) solo se monta si algo se mueve: ni con el estilo `sin-animacion` ni con un dispositivo que
+ * pide menos movimiento. Se prueba con el `LenisProvider` de verdad, un DOM y `lenis` reemplazado por un espía.
+ */
+
+const { Lenis } = vi.hoisted(() => ({
+  Lenis: vi.fn(),
+}));
+vi.mock("lenis", () => ({ default: Lenis }));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const dispositivo = instalarDispositivo();
+const raices: Root[] = [];
+const destruir = vi.fn();
+
+/** Cada `new Lenis` da una instancia que cuenta su `destroy`. */
+beforeEach(() => {
+  Lenis.mockReset();
+  destruir.mockReset();
+  Lenis.mockImplementation(function () {
+    return { raf: vi.fn(), scrollTo: vi.fn(), destroy: destruir };
+  });
+});
+
+afterEach(async () => {
+  await act(async () => raices.splice(0).forEach((raiz) => raiz.unmount()));
+  dispositivo.fijar(false);
+  document.body.replaceChildren();
+});
+
+function pagina(estilo: "suave" | "sin-animacion"): ReactNode {
+  return (
+    <ProveedorDeMovimiento estilo={estilo}>
+      <LenisProvider>
+        <p>La página</p>
+      </LenisProvider>
+    </ProveedorDeMovimiento>
+  );
+}
+
+function nuevoContenedor(): HTMLElement {
+  const contenedor = document.createElement("div");
+  document.body.append(contenedor);
+  return contenedor;
+}
+
+async function montar(estilo: "suave" | "sin-animacion"): Promise<Root> {
+  const raiz = createRoot(nuevoContenedor());
+  raices.push(raiz);
+  await act(async () => raiz.render(pagina(estilo)));
+  return raiz;
+}
+
+describe("Lenis y el estilo de animación", () => {
+  it("con suave y un dispositivo que no pide nada, se monta una vez", async () => {
+    await montar("suave");
+
+    expect(Lenis).toHaveBeenCalledTimes(1);
+    expect(destruir).not.toHaveBeenCalled();
+  });
+
+  it("al desmontar la página, Lenis se destruye", async () => {
+    const raiz = await montar("suave");
+
+    await act(async () => raiz.unmount());
+
+    expect(destruir).toHaveBeenCalledTimes(1);
+  });
+
+  it("con sin-animacion nunca se crea Lenis", async () => {
+    await montar("sin-animacion");
+
+    expect(Lenis).not.toHaveBeenCalled();
+  });
+
+  it("con suave y un dispositivo que pide menos movimiento nunca se crea Lenis", async () => {
+    dispositivo.fijar(true);
+
+    await montar("suave");
+
+    expect(Lenis).not.toHaveBeenCalled();
+  });
+
+  it("si el dispositivo pide menos movimiento con la página abierta, Lenis se destruye; si lo deja de pedir, vuelve", async () => {
+    await montar("suave");
+    expect(Lenis).toHaveBeenCalledTimes(1);
+
+    await act(async () => dispositivo.cambiar(true));
+    expect(destruir).toHaveBeenCalledTimes(1);
+
+    await act(async () => dispositivo.cambiar(false));
+    expect(Lenis).toHaveBeenCalledTimes(2);
+    expect(destruir).toHaveBeenCalledTimes(1);
+  });
+
+  it("al hidratar con un dispositivo que pide menos movimiento, todo Lenis que se creó queda destruido", async () => {
+    const errores: unknown[] = [];
+    const contenedor = nuevoContenedor();
+    contenedor.innerHTML = renderToString(pagina("suave"));
+    dispositivo.fijar(true);
+
+    await act(async () => {
+      raices.push(hydrateRoot(contenedor, pagina("suave"), { onRecoverableError: (error) => void errores.push(error) }));
+    });
+
+    expect(errores).toEqual([]);
+    expect(destruir).toHaveBeenCalledTimes(Lenis.mock.calls.length);
+  });
+
+  it("la página dibuja a sus hijos con y sin Lenis", async () => {
+    const contenedor = nuevoContenedor();
+    raices.push(createRoot(contenedor));
+    await act(async () => raices[0]!.render(pagina("sin-animacion")));
+
+    expect(contenedor.textContent).toBe("La página");
+  });
+});

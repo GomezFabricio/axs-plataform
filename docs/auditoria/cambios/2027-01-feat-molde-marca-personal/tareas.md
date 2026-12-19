@@ -1025,7 +1025,7 @@ puede vivir en `app/(sitio)/s/[slug]/layout.tsx` sin layout más arriba; que `gl
 `proxy.ts`; y que una página con parámetro `[slug]` y datos con `revalidate: 60` queda cacheada por slug.
 Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anota en `decisiones.md`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `host.test.ts`: los casos del comentario de `resolverSlug`, más `con puerto`, `en mayúsculas`,
     `www` y `s` (reservados) y `un host vacío`.
   - Foco 1 (`proxy.test.ts`, el proxy llamado directo con un `NextRequest` de prueba): `una ruta que
@@ -1052,14 +1052,14 @@ Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anot
     muestra` (`lugaresAdicionales` es la cantidad de secciones visibles de `contenidoDeRocio` menos
     `LUGARES_INICIALES.marcaPersonal`, y nunca menos de 0), `deja en borrador el sitio en blanco`,
     `repetirla no duplica nada` y `la carga de Sabrina no cambió` (el test de hoy, sin tocarlo).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El sitio de muestra arranca con las 7 secciones de catálogo de hoy y
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** El sitio de muestra arranca con las 7 secciones de catálogo de hoy y
   sus fotos de DP8 subidas a `medios` como su cliente (`rocio-villalba`). El sitio en blanco es del
   cliente `muestra-en-blanco` («Lucía Benítez»). La carga es idempotente como la de Sabrina: crea o
   vuelve a publicar con el contenido de referencia. Como actor de sistema le pone al cliente
   `rocio-villalba` los `lugaresAdicionales` que su sitio necesita, calculados como dice el test: el sitio
   de muestra muestra todas sus secciones y crece en las tareas 12 a 14 sin tocar este cálculo (D51).
-- [ ] **Step 4: Verde y suite completa.** Además `pnpm --filter @axs/genericos build`.
+- [x] **Step 4: Verde y suite completa.** Además `pnpm --filter @axs/genericos build`.
 - [ ] **Step 5: Probar a mano:** con la base de capturas (base `axs_verif_capturas_genericos`, carga
   inicial con `-- --forzar` si corre con `NODE_ENV=production`), el CMS en 3101 y la aplicación en 3102
   con `CMS_URL=http://localhost:3101 DOMINIO_DE_SITIOS=localhost` en la línea, abrir
@@ -1067,7 +1067,7 @@ Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anot
   `http://localhost:3102/` (404) y `http://rocio-villalba.localhost:3102/s/sabrina` (404). Capturas con
   `capturar.mjs` en `.superpowers/sdd/capturas/marca-personal/tarea-8/`.
 - [ ] **Step 6: Comparación de Sabrina:** «Pasa» (`jsonParaUnScript` no cambia su HTML).
-- [ ] **Step 7: Validar rompiendo:** que `resolverSlug` acepte un reservado, que el proxy deje pasar
+- [x] **Step 7: Validar rompiendo:** que `resolverSlug` acepte un reservado, que el proxy deje pasar
   `/s/`, el muestrario sin la variable, un molde a medida servido, el `Dockerfile` sin
   `packages/secciones`, el JSON-LD sin escapar.
 - [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**

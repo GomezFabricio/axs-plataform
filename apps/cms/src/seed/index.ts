@@ -1,6 +1,7 @@
 import { getPayload } from "payload";
 import configPromise from "../../payload.config.js";
 import { motivoParaNoSembrar } from "./barreraDeProduccion.js";
+import { cargarSitiosDeMuestra } from "./muestra.js";
 import { seedSabrina } from "./sabrina.js";
 
 /**
@@ -9,7 +10,8 @@ import { seedSabrina } from "./sabrina.js";
  *
  * Idempotente: re-correrlo no duplica clientes, archivos ni sitios. Reinicia el sitio de Sabrina: lo vuelve a
  * publicar con el contenido de referencia, aunque tenga cambios en el panel o un borrador más nuevo (ver
- * `seed/sabrina.ts`).
+ * `seed/sabrina.ts`). Después carga los sitios de muestra de los moldes genéricos, que también vuelven a su contenido
+ * de referencia (ver `seed/muestra.ts`).
  * Con `NODE_ENV=production` se niega: sale con 1 y un mensaje, sin conectarse a la base, salvo que se lo pida con
  *   pnpm --filter @axs/cms cms:seed -- --forzar
  * (ver `seed/barreraDeProduccion.ts`). Corrido por error contra producción, pisaría lo publicado de verdad.
@@ -27,6 +29,9 @@ async function main(): Promise<void> {
 
   payload.logger.info("Iniciando seed de Sabrina...");
   await seedSabrina(payload);
+  // Después de Sabrina: los sitios de muestra de los moldes genéricos (`seed/muestra.ts`).
+  payload.logger.info("Iniciando seed de los sitios de muestra...");
+  await cargarSitiosDeMuestra(payload);
   payload.logger.info("Seed completado");
 
   process.exit(0);

@@ -6,7 +6,7 @@ import {
 } from "./sabrina/claves";
 
 export { TIPOS_DE_SABRINA } from "./sabrina/claves";
-export { SLUGS_RESERVADOS, esSlugReservado } from "./reservados";
+export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
 
 /**
  * Las claves de lo que un sitio puede usar: tipos de sección, variantes, familias de diseño,

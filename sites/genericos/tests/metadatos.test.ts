@@ -1,0 +1,96 @@
+import type { Ajustes } from "@axs/cms-client";
+import { contenidoDeRocio } from "@axs/cms-client/fixtures";
+import { PALETA_LAPACHO } from "@axs/secciones/paletas";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { PaginaGenerica } from "@/components/PaginaGenerica";
+import { datosEstructuradosDe, metadatosDe, paletaDe, viewportDe } from "@/lib/metadatos";
+
+/**
+ * Lo que un sitio genérico dice de sí mismo al navegador y a los buscadores: todo desde los ajustes que manda el CMS, como
+ * el sitio de Sabrina. Los datos estructurados son de una persona (el molde de marca personal) y se escriben con
+ * `jsonParaUnScript` (D109 del proyecto 3, DP15).
+ */
+
+const AJUSTES: Ajustes = { ...contenidoDeRocio.ajustes, urlDelSitio: "https://rocio-villalba.sitios.axs.test" };
+
+describe("metadatos desde los ajustes", () => {
+  it("el título, la plantilla y la descripción salen del SEO y del nombre del sitio", () => {
+    const metadatos = metadatosDe(AJUSTES);
+
+    expect(metadatos.title).toEqual({ default: AJUSTES.seo.titulo, template: "%s · Rocío Villalba" });
+    expect(metadatos.description).toBe(AJUSTES.seo.descripcion);
+  });
+
+  it("Open Graph y Twitter usan la descripción para compartir, o la de la página si no hay", () => {
+    const conDescripcion = metadatosDe({ ...AJUSTES, seo: { ...AJUSTES.seo, descripcionAlCompartir: "Para compartir" } });
+    expect(conDescripcion.openGraph).toMatchObject({ title: AJUSTES.seo.titulo, description: "Para compartir", siteName: "Rocío Villalba", url: AJUSTES.urlDelSitio });
+    expect(conDescripcion.twitter).toMatchObject({ description: "Para compartir" });
+
+    expect(metadatosDe(AJUSTES).openGraph).toMatchObject({ description: AJUSTES.seo.descripcion });
+  });
+
+  it("la dirección del sitio fija la base y el canónico; sin dirección no hay ninguno", () => {
+    const metadatos = metadatosDe(AJUSTES);
+    expect(String(metadatos.metadataBase)).toBe("https://rocio-villalba.sitios.axs.test/");
+    expect(metadatos.alternates).toEqual({ canonical: "/" });
+
+    const sinDireccion = metadatosDe({ ...AJUSTES, urlDelSitio: null });
+    expect(sinDireccion.metadataBase).toBeUndefined();
+    expect(sinDireccion.alternates).toBeUndefined();
+    expect(sinDireccion.openGraph).not.toHaveProperty("url");
+  });
+
+  it("el color de la barra del navegador sale de la paleta del sitio", () => {
+    expect(viewportDe(AJUSTES).themeColor).toBe(PALETA_LAPACHO.fondo);
+  });
+
+  it("una paleta sin valores no se dibuja", () => {
+    // `banado` es del catálogo y todavía no tiene valores (hasta la tarea 10); `toString` no es una clave.
+    expect(() => paletaDe({ paleta: "banado" })).toThrow("La paleta banado todavía no tiene valores.");
+    expect(() => paletaDe({ paleta: "toString" as Ajustes["paleta"] })).toThrow("La paleta toString todavía no tiene valores.");
+  });
+});
+
+describe("datos estructurados", () => {
+  it("son de una persona: el nombre, la descripción del pie y las redes", () => {
+    const conRedes: Ajustes = {
+      ...AJUSTES,
+      pie: { ...AJUSTES.pie, enlaces: [{ texto: "Instagram", icono: "instagram-logo", url: "https://example.com/rocio/instagram" }] },
+    };
+
+    expect(datosEstructuradosDe(conRedes)).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Person",
+      name: "Rocío Villalba",
+      description: AJUSTES.pie.descripcion,
+      sameAs: ["https://example.com/rocio/instagram"],
+    });
+  });
+});
+
+describe("los datos estructurados en la página", () => {
+  const APERTURA = '<script type="application/ld+json">';
+
+  function scriptDe(ajustes: Ajustes): { html: string; script: string } {
+    const html = renderToStaticMarkup(createElement(PaginaGenerica, { sitio: { ...contenidoDeRocio, ajustes } }));
+    const desde = html.indexOf(APERTURA) + APERTURA.length;
+    return { html, script: html.slice(desde, html.indexOf("</script>", desde)) };
+  }
+
+  it("una descripción con </script> no cierra el script", () => {
+    const descripcion = 'Hola</script><script>alert("hola")</script> <!-- & chau\u2028\u2029';
+    const ajustes: Ajustes = { ...AJUSTES, pie: { ...AJUSTES.pie, descripcion } };
+
+    const { html, script } = scriptDe(ajustes);
+
+    expect(html).not.toContain("</script><script>");
+    expect(script).not.toMatch(/[<>&\u2028\u2029]/);
+    expect(JSON.parse(script)).toEqual(datosEstructuradosDe(ajustes));
+  });
+
+  it("sin esos caracteres el script es el JSON de siempre", () => {
+    expect(scriptDe(AJUSTES).script).toBe(JSON.stringify(datosEstructuradosDe(AJUSTES)));
+  });
+});

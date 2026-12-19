@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@phosphor-icons/web/light";
+@import "@phosphor-icons/web/regular";
+@import "@phosphor-icons/web/fill";
+
+/*
+  Lo que la aplicación genérica le pone al paquete (`TOKENS_QUE_PONE_EL_SITIO`, packages/secciones/README.md): los radios y
+  el alto de la cabecera. Las fuentes las deja next/font (`lib/tipografias.ts`) en <html>. Los colores y las sombras no viven
+  acá: son la paleta del sitio (`@axs/secciones/paletas`), que el layout pone en <html> con variables por función.
+  Valores de partida del molde de marca personal (D41), que la tarea de diseño puede ajustar con capturas.
+*/
+:root {
+  --radio-sm: 6px;
+  --radio-lg: 14px;
+  --radio-pill: 999px;
+
+  /* La cabecera genérica va en el flujo de la página, no fija: arriba no tapa nada, solo queda el aire. */
+  --alto-de-cabecera: 2rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+}
+
+body {
+  font-family: var(--fuente-texto), system-ui, sans-serif;
+  color: var(--texto);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--acento-suave);
+  color: var(--texto);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+/* Los saltos a una sección dejan un poco de aire arriba: no hay cabecera fija que tapar. */
+:where(section[id]) {
+  scroll-margin-top: 1.5rem;
+}
+
+/* prefers-reduced-motion: todo el movimiento colapsa a estático. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+  El estilo de animación `sin-animacion` (lo elige el cliente) se comporta como quien pidió menos movimiento: cada regla de
+  arriba vale también bajo [data-movimiento="sin-animacion"], que pone ProveedorDeMovimiento (`@axs/secciones/basicos`) en un
+  contenedor que envuelve el sitio. Es el mismo selector que el del sitio de Sabrina (D93 del proyecto 3): gana el proveedor
+  más cercano, así la vista al costado del editor (tarea 9b) puede encender adentro lo que el de afuera apaga. Si se suma una
+  regla bajo `prefers-reduced-motion`, se suma acá su par.
+*/
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *),
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::before,
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

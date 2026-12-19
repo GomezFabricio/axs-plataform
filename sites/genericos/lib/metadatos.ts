@@ -1,0 +1,62 @@
+import type { Metadata, Viewport } from "next";
+import type { Ajustes } from "@axs/cms-client";
+import { jsonParaUnScript } from "@axs/secciones/json-para-un-script";
+import { PALETAS, type PaletaDelCatalogo } from "@axs/secciones/paletas";
+
+/**
+ * Lo que un sitio genérico dice de sí mismo al navegador y a los buscadores, todo desde los ajustes que manda el CMS (el
+ * título, las descripciones, la dirección y las redes), como el sitio de Sabrina (`lib/metadatos.ts` de su sitio). La
+ * aplicación no escribe ninguno.
+ */
+
+/**
+ * Los valores de la paleta del sitio. Una clave del catálogo puede no tener valores todavía (hasta la tarea 10 solo los tiene
+ * `lapacho`): no se dibuja con otra en su lugar, como `paletaDe` de Sabrina (D49).
+ */
+export function paletaDe(ajustes: Pick<Ajustes, "paleta">): PaletaDelCatalogo {
+  const clave = ajustes.paleta;
+  const paleta = Object.hasOwn(PALETAS, clave) ? PALETAS[clave] : undefined;
+  if (paleta === undefined) throw new Error(`La paleta ${clave} todavía no tiene valores.`);
+  return paleta;
+}
+
+export function metadatosDe(ajustes: Ajustes): Metadata {
+  const { seo, nombre, urlDelSitio } = ajustes;
+  const descripcionAlCompartir = seo.descripcionAlCompartir ?? seo.descripcion;
+  return {
+    ...(urlDelSitio === null ? {} : { metadataBase: new URL(urlDelSitio), alternates: { canonical: "/" } }),
+    title: { default: seo.titulo, template: `%s · ${nombre}` },
+    description: seo.descripcion,
+    authors: [{ name: nombre }],
+    openGraph: {
+      type: "website",
+      locale: "es_AR",
+      ...(urlDelSitio === null ? {} : { url: urlDelSitio }),
+      siteName: nombre,
+      title: seo.titulo,
+      description: descripcionAlCompartir,
+    },
+    twitter: { card: "summary_large_image", title: seo.titulo, description: descripcionAlCompartir },
+    robots: { index: true, follow: true },
+  };
+}
+
+export function viewportDe(ajustes: Pick<Ajustes, "paleta">): Viewport {
+  return { themeColor: paletaDe(ajustes).fondo, width: "device-width", initialScale: 1 };
+}
+
+/** El JSON-LD de la página: una persona (el molde de marca personal), con su nombre, la descripción del pie y sus redes. */
+export function datosEstructuradosDe({ nombre, pie }: Ajustes) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: nombre,
+    description: pie.descripcion,
+    sameAs: pie.enlaces.map((enlace) => enlace.url),
+  };
+}
+
+/** Los datos estructurados listos para escribirlos dentro de `<script type="application/ld+json">` (D109 del proyecto 3). */
+export function datosEstructuradosParaElScript(ajustes: Ajustes): string {
+  return jsonParaUnScript(datosEstructuradosDe(ajustes));
+}

@@ -4,3 +4,6 @@ export * from "./BotonDeAccion";
 export * from "./Icono";
 export * from "./Reveal";
 export * from "../movimiento";
+export * from "./CabeceraGenerica";
+export * from "./PieGenerico";
+export * from "./BotonFlotante";

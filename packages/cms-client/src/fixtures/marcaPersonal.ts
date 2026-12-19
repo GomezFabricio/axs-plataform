@@ -4,7 +4,9 @@ import type { ContenidoDeSitio, Medio, SeccionDe } from "../tipos";
 /**
  * Los fixtures del molde de marca personal: una sección de cada tipo de catálogo en cuatro estados, para el muestrario
  * (la aplicación genérica las dibuja de a una, sin pedir nada al CMS) y para los tests, y `contenidoDeRocio`, el sitio de
- * muestra (diseño, sección 13), que crece con cada tarea de diseño.
+ * muestra (diseño, sección 13), que crece con cada tarea de diseño. Los textos de `seccionesDeMuestra` no repiten los de la
+ * plantilla del molde: el sitio de muestra se publica, y la carga le pone su generación para que la regla del texto de
+ * ejemplo lo mire (D64).
  *
  * - `seccionesDeMuestra`: lo que escribiría un creador de verdad, con sus fotos.
  * - `seccionesMinimas`: el mínimo que el diseño de cada lista necesita y ningún campo opcional.
@@ -69,9 +71,9 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     titulo: "Lo que dicen las marcas",
     testimonios: [
       {
-        cita: "Con el video de la feria de La Paz vendimos los alfajores de toda la semana en dos días.",
-        nombre: "Mirta O.",
-        rol: "Dulces del Oeste",
+        cita: "Después del reel de la fiesta del pomelo nos escribieron de Clorinda y de Asunción para hacer pedidos.",
+        nombre: "Norma G.",
+        rol: "Mieles del Bañado",
         destacado: true,
       },
       { cita: "Vino a Herradura un sábado y el domingo ya teníamos reservas para el mes.", nombre: "Hugo B.", rol: "Cabañas El Remanso", destacado: false },
@@ -113,18 +115,18 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     tipo: "marcas",
     variante: "franja",
     copete: "Negocios que ya confiaron en mí",
-    marcas: ["Dulces del Oeste", "Cabañas El Remanso", "Café de la Costanera", "Vivero Las Lomitas"],
+    marcas: ["Mieles del Bañado", "Cabañas El Remanso", "Café de la Costanera", "Almacén Ñandubay"],
   },
   comoTrabajo: {
     id: "comoTrabajo",
     tipo: "comoTrabajo",
     variante: "pasos",
     copete: "Cómo trabajo",
-    titulo: "De la primera charla al video publicado",
+    titulo: "Así armamos cada video",
     pasos: [
-      { numero: "01", titulo: "Hablamos", descripcion: "Me contás qué querés mostrar y a quién le querés llegar." },
-      { numero: "02", titulo: "Voy a tu lugar", descripcion: "Grabo un día entero, con la gente que trabaja ahí." },
-      { numero: "03", titulo: "Lo publicamos", descripcion: "Te paso el video para revisar y lo subimos juntas." },
+      { numero: "01", titulo: "Charlamos por WhatsApp", descripcion: "Me contás qué vendés y qué te gustaría que vea la gente de afuera." },
+      { numero: "02", titulo: "Paso un día con ustedes", descripcion: "Llego temprano, grabo el trabajo de todos los días y pregunto mucho." },
+      { numero: "03", titulo: "Sale en las dos cuentas", descripcion: "Lo revisás, lo ajustamos y lo publicamos el mismo fin de semana." },
     ],
   },
   proposito: {
@@ -489,7 +491,8 @@ export const contenidoDeRocio: ContenidoDeSitio = {
     paleta: "lapacho",
     estiloDeAnimacion: "suave",
     urlDelSitio: null,
-    datosDeContacto: { whatsapp: "5493704000000", ubicacion: "Formosa, Argentina", localidad: "Clorinda", codigoDePais: "AR" },
+    // No es el WhatsApp de ejemplo de la plantilla (`5493704000000`): el sitio de muestra no publica nada de ejemplo (D64).
+    datosDeContacto: { whatsapp: "5493704000001", ubicacion: "Formosa, Argentina", localidad: "Clorinda", codigoDePais: "AR" },
     seo: {
       titulo: "Rocío Villalba · Viajes por el interior de Formosa",
       descripcion: "Fotos y videos del interior de Formosa para negocios que quieren que se los conozca más allá de su pueblo.",

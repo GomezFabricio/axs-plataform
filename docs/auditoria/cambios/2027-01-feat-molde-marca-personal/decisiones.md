@@ -830,3 +830,54 @@ tuviera `urlDelSitio` en el contrato y vista previa, pero ningún «Ver sitio» 
   desarrollo figura de ejemplo en `compose.local.yaml`.
 
 **Por qué:** es lo que pidió la revisión de la tarea 7 (`task-7-review.md`). [Decidido por el coordinador]
+
+## D64: Lo que la tarea 8 resolvió al construir la aplicación genérica y el muestrario (2026-12-19)
+
+- **Rutas de Next 16.4.6, confirmadas en su documentación (Context7) y en el build** (DP14): `global-not-found.tsx` con
+  `experimental.globalNotFound` es el 404 de una aplicación con un layout raíz por grupo de rutas y tiene que traer su `<html>`;
+  el layout raíz vive en `app/(sitio)/s/[slug]/layout.tsx` sin ninguno más arriba; `robots.txt/route.ts` y `sitemap.xml/route.ts`
+  son rutas comunes (la documentación lo muestra con `app/rss.xml/route.ts`). **Lo que no estaba en el plan:** el build trataba de
+  construir las dos rutas con un slug de relleno (`/s/-/sitemap.xml`) y le pedía el sitio al CMS; llevan
+  `export const dynamic = "force-dynamic"`. Lo que traen del CMS igual queda en caché 60 segundos por slug (`obtenerSitio`).
+- **El proxy manda lo que no es de ningún sitio a `/_sin-sitio`:** una carpeta que empieza con `_` es privada en `app/`, así que ese
+  camino nunca puede llegar a una página y responde el 404 de `global-not-found.tsx`. El `matcher` deja afuera `/_next/`,
+  `/muestrario/foto-` y también `/muestrario/perfumes/`, la carpeta de las fotos de los productos de muestra del 4b, que es lo otro
+  que hay en `public/`.
+- **El host se juzga como el slug:** `resolverSlug` además exige que el subdominio sea una etiqueta de dominio (la forma de D52), porque
+  el slug viaja a la dirección del CMS. `esSlugDeSubdominio` se mudó de `apps/cms/src/secciones/contrato/subdominio.ts` a
+  `packages/cms-client/src/catalogo/reservados.ts` (por `@axs/cms-client/claves`, sin Zod), y el CMS la reexporta: una sola regla.
+- **La paleta del muestrario la pone la página:** un layout no recibe los parámetros de la consulta, así que el del muestrario dibuja
+  `<html>` con la tipografía del molde y la página pone las variables de la paleta en `:root` con un `<style href precedence>` que React
+  sube al `<head>`. Hoy el único molde genérico es el de marca personal; cuando haya otro, el muestrario sumará el parámetro del molde.
+- **`jsonParaUnScript`** (DP15) se exporta por una entrada propia, `@axs/secciones/json-para-un-script`, sin React, y el test de rutas
+  livianas del paquete la vigila. Sabrina la usa y su HTML no cambia (su test de D109 sigue igual). `metadatosDe` y `viewportDe` se
+  copian a la aplicación como el resto de lo que es de cada sitio (D50); los datos estructurados de un genérico son de una `Person`.
+- **Un solo `enFormaDePayload`** (H10): vive en `apps/cms/src/secciones/formaDePayload.ts`, no en `seed/`, porque la plantilla corre en
+  un hook de la colección. Es asíncrona y recibe cómo subir cada foto y cada video (`subirArchivosA`, de `seed/contenidoDeSabrina.ts`,
+  con `asegurarMedio` y la carpeta de las fotos como parámetro); sin eso, un archivo es un error (la plantilla no trae ninguno). Por eso
+  `datosDeLaPlantilla` y el hook pasaron a asíncronos. Las copias que tienen los tests (`tests/soporte/formaDePayload.ts`,
+  `documentoDeSabrina.ts`) quedan como están: arman documentos sin la base.
+- **El sitio de muestra lleva su generación** (revisión de la tarea 6, M4): `generacion` con el nombre de Rocío y su marca, así la
+  regla del texto de ejemplo también lo mira y la carga misma falla si un texto de la plantilla se cuela en `contenidoDeRocio`.
+  Al encenderla falló: la plantilla repetía once textos del sitio de muestra (el título y los pasos de «Cómo trabajo», el primer
+  testimonio, dos marcas y el WhatsApp). Se cambiaron los de Rocío, que según el diseño (sección 13) se escriben a mano y no son la
+  plantilla, y su WhatsApp pasó a `5493704000001`, otro número de ejemplo. [A confirmar por Fabricio]
+- **Los lugares del cliente de muestra** salen de `LUGARES_INICIALES.marcaPersonal` (D51), no del parámetro guardado: si alguien baja
+  el parámetro en el panel, la carga deja de publicar el sitio de muestra, como cualquier otro.
+- **El sitio en blanco** se crea sin secciones y lo llena el hook de la plantilla, como cuando Axs crea un sitio; al repetir la carga se
+  vuelve a la plantilla con un borrador nuevo. Nunca se publica.
+- **Las fotos del muestrario** son PNG de 800 x 1000 (4:5) de unos 4,5 KB, degradés de una fila por color. Se suma la carpeta vacía
+  `sites/genericos/public/muestrario/perfumes/` y `fotoDeProducto(slug, respaldo)` en `seed/muestra.ts`: la muestra de perfumes del 4b
+  toma `<slug>.webp` si Fabricio ya la dejó ahí y, si no, la foto de prueba.
+- **La cabecera, el pie y el botón flotante genéricos** (`packages/secciones/src/basicos/`) usan solo tokens del catálogo. El botón
+  flotante va sobre `--acento-texto` con `--texto-sobre-acento`, como el `principal` de `BotonDeAccion` (D94 del proyecto 3), y no sobre
+  `--acento` como el de Sabrina. Su `aria-label` está escrito en el componente, como el de `AvisosDeVistaPrevia`: no se ve.
+- **La copia de `LenisProvider`** salta a una sección con 1,5 rem de aire (el `scroll-margin-top` de `globals.css`) en lugar de medir
+  la cabecera fija de Sabrina, que acá no existe.
+- **El lockfile:** `pnpm install --offline` no pudo resolver sin red (faltaba la metadata de `@types/react` en el almacén). Una
+  instalación con red reordenaba entradas ajenas, así que se descartó y se sumó a mano solo el importador nuevo, con las mismas
+  versiones que resolvió; `pnpm install --frozen-lockfile --offline` pasa.
+- **La imagen de Docker** no recibe `CMS_URL` al construir: la aplicación no construye ninguna página que le pida algo al CMS.
+
+**Por qué:** es lo que hizo falta para cumplir la tarea 8 con el código de `ddf3ea0`, y lo que la documentación de Next y el build
+mostraron distinto del plan. [Propuesta, salvo lo marcado]

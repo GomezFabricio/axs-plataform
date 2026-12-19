@@ -140,6 +140,27 @@ no las miran y siguen con `URL_BASE_DE_VISTA_PREVIA` y su dominio.
 El slug entra en una dirección solo si es una etiqueta de dominio (D62). En `compose.local.yaml` el servicio del CMS lleva la de
 desarrollo como ejemplo; ningún `.env` se toca.
 
+## Despliegue: variables de la aplicación genérica
+
+La aplicación genérica (`sites/genericos`, paquete `@axs/genericos`) sirve todos los sitios de molde genérico, cada uno por su
+subdominio. Lee tres variables al arrancar:
+
+- **`CMS_URL`**: la dirección del CMS. Sin ella el cliente usa `http://localhost:3001`.
+- **`DOMINIO_DE_SITIOS`**: el mismo dominio que en el CMS. `<slug>.<DOMINIO_DE_SITIOS>` da el sitio de ese slug; sin la variable,
+  ningún host llega a un sitio. En desarrollo, `localhost` (`rocio-villalba.localhost:3102` resuelve a la máquina).
+- **`MUESTRARIO`**: con `1`, el host sin slug sirve `/muestrario` (plan, «Cómo se capturan los sitios genéricos»). En producción no
+  va.
+
+Para ver el muestrario en desarrollo, desde la raíz:
+
+```
+MUESTRARIO=1 CMS_URL=http://localhost:3101 pnpm --filter @axs/genericos build
+CMS_URL=http://localhost:3101 DOMINIO_DE_SITIOS=localhost MUESTRARIO=1 pnpm --filter @axs/genericos exec next start --port 3102
+```
+
+y abrir, por ejemplo, `http://localhost:3102/muestrario?tipo=faq&variante=acordeon&paleta=lapacho&contenido=muestra&estilo=suave`.
+El muestrario no le pide nada al CMS. Las fotos de prueba se regeneran con `node sites/genericos/pruebas/fotos.mjs`.
+
 ## Riesgos
 
 - **Lo que ve el público:** una combinación de paleta, variante y orden que se vea rota. Se cubre con
