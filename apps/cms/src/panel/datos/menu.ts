@@ -3,14 +3,14 @@ import { formatAdminURL } from "payload/shared";
 import { puede } from "../../permisos/motor";
 import { resolverPersona } from "../../permisos/persona";
 import type { Persona } from "../../permisos/tipos";
-import { direccionPublicaDelSitio } from "../../secciones/contrato/armarContenido";
+import { direccionDelSitioParaElPanel } from "../../secciones/contrato/armarContenido";
 import { SIN_ACCIONES, accionesDelBuscador, comandosDelBuscador, type Comando } from "../buscador";
 import { mismoEspacio, type Espacio } from "../eleccionDelEspacio";
 import { espacioDeLaPeticion, espaciosDeLaPeticion, preferenciaGuardada, type OpcionDeEspacio } from "../espacio";
 import { itemsDelMenu, type ItemDelMenu } from "../menu";
 import { nombreVisible } from "../personas";
 import { CLAVE_DE_PREFERENCIA_DEL_MENU, leerMenuAchicado } from "../preferencias";
-import { idDelSitioDeLaClienta, rutaDelEditorDelSitio } from "../sitio";
+import { idYMoldeDelSitioDeLaClienta, rutaDelEditorDelSitio } from "../sitio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 /**
@@ -70,8 +70,8 @@ function espacioDelMenu(opcion: OpcionDeEspacio): EspacioDelMenu {
 
 /**
  * Las rutas del sitio de la clienta del espacio: su editor (el documento de `sitios`, si tiene y quien mira
- * puede verlo) y su dirección pública (si tiene dominio). Quien no tiene `sitio.ver` no lee el sitio, y el
- * menú solo le pide el id.
+ * puede verlo) y su dirección pública (su dominio o, en un sitio genérico, su subdominio). Quien no tiene `sitio.ver` no lee el sitio, y el
+ * menú solo le pide el id y el molde.
  */
 async function rutasDelSitio(
   req: PayloadRequest,
@@ -80,10 +80,11 @@ async function rutasDelSitio(
   opcion: OpcionDeEspacio | undefined,
 ): Promise<{ rutaDelSitio: string | null; urlDelSitio: string | null }> {
   if (!opcion || opcion.espacio.tipo !== "clienta") return { rutaDelSitio: null, urlDelSitio: null };
-  const id = persona !== null && puede(persona, "sitio.ver") ? await idDelSitioDeLaClienta(req, opcion.espacio.clienta) : null;
+  const sitio = persona !== null && puede(persona, "sitio.ver") ? await idYMoldeDelSitioDeLaClienta(req, opcion.espacio.clienta) : null;
   return {
-    rutaDelSitio: id === null ? null : rutaDelEditorDelSitio(rutaDelAdmin, { id }),
-    urlDelSitio: direccionPublicaDelSitio(opcion.dominio),
+    rutaDelSitio: sitio === null ? null : rutaDelEditorDelSitio(rutaDelAdmin, sitio),
+    // Sin `sitio.ver` no se lee el sitio y no hay molde: queda el dominio propio, como antes de los genéricos.
+    urlDelSitio: direccionDelSitioParaElPanel(opcion, sitio?.molde ?? null),
   };
 }
 

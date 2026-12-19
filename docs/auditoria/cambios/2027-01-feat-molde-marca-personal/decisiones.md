@@ -807,3 +807,26 @@ dirección del sitio.`
 darían una dirección que no resuelve o que otro cliente podría ocupar. **A confirmar por Fabricio:** que la forma sea esta (63
 caracteres, sin guion en las puntas, sin mayúsculas) y que un slug que ya no cumpla bloquee la edición del cliente en vez de
 dejarse pasar.
+
+## D63: La ronda de arreglos 1 de la tarea 7: «Ver sitio» de un genérico sin dominio propio (2026-12-19)
+
+Corrige la razón de D61 (punto «El menú y el resumen del cliente quedan como están»), que era falsa. El menú y el resumen sí tienen el
+molde a mano: el resumen ya leía el sitio entero (`sitioDeLaClienta`, que trae `molde`) y el menú ya hacía una lectura del sitio con
+`select: { id: true }`; sumarle `molde: true` no agrega ninguna lectura. Dejarlos como estaban hacía que un genérico sin dominio propio
+tuviera `urlDelSitio` en el contrato y vista previa, pero ningún «Ver sitio» en el panel.
+
+- **Una función para el panel:** `direccionDelSitioParaElPanel(clienta, molde | null)` (`armarContenido.ts`). Con dominio propio, lo de
+  siempre (`direccionPublicaDelSitio`, que no cambia: sigue mostrando un dominio tal como lo escribió Axs); sin dominio y con molde, la
+  dirección de `urlDelSitioDeLaClienta`, que solo da algo a un genérico; sin molde o sin slug, lo de antes. **Por qué:** así el panel
+  no se vuelve más estricto con un dominio que hoy muestra (el contrato y la vista previa sí exigen `https://`).
+- **Resumen:** `ResumenDeLaClienta.clienta` suma `slug` y `SitioDelResumen` suma `molde`; la vista usa la función de arriba.
+- **Menú:** `idDelSitioDeLaClienta` pasa a `idYMoldeDelSitioDeLaClienta` y lee `select: { id: true, molde: true }`. Quien no tiene
+  `sitio.ver` no lee el sitio, no hay molde y el enlace queda como hoy (solo el dominio propio); un test lo fija.
+- **Los tests ya no dependen del entorno de quien los corre:** `tests/soporte/preparacionArchivo.ts` deja en blanco `DOMINIO_DE_SITIOS` y
+  `URL_BASE_DE_VISTA_PREVIA_GENERICOS` antes de cada archivo; los tests que las necesitan las ponen con `vi.stubEnv`.
+- **La barrera de `direccionDeLaVistaPrevia`** (el sitio guardado tiene que ser del cliente del documento) tiene su test: un documento del
+  cliente propio con el `id` de un sitio de otro cliente no da botón.
+- **Las variables nuevas se documentan** en el README de este expediente (`Despliegue: variables de entorno del CMS`) y la de
+  desarrollo figura de ejemplo en `compose.local.yaml`.
+
+**Por qué:** es lo que pidió la revisión de la tarea 7 (`task-7-review.md`). [Decidido por el coordinador]

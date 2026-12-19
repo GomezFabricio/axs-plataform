@@ -22,6 +22,10 @@ process.env["DATABASE_URI"] = urlDeBase(baseDelArchivo);
 process.env["PAYLOAD_SECRET"] = SECRETO_PAYLOAD_TEST;
 process.env["MEDIA_DIR"] = carpetaMedios;
 Object.assign(process.env, { NODE_ENV: "test" });
+// Las direcciones de los sitios genéricos las dicen estas dos variables del despliegue: lo que haya exportado en la
+// máquina de quien corre los tests no cuenta. Cada test que las necesita las pone con `vi.stubEnv`.
+process.env["DOMINIO_DE_SITIOS"] = "";
+process.env["URL_BASE_DE_VISTA_PREVIA_GENERICOS"] = "";
 
 afterAll(async () => {
   // El test ya cargó las fábricas: este import devuelve el mismo módulo, con su instancia.

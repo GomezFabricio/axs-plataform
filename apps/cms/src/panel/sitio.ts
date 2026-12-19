@@ -40,8 +40,8 @@ export interface SitioDelPanel {
  * propaga. Se busca por la clienta y no por el id: un cliente tiene un solo sitio.
  */
 async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean): Promise<Sitio | null>;
-async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean, soloElId: true): Promise<Pick<Sitio, "id"> | null>;
-async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean, soloElId = false): Promise<Pick<Sitio, "id"> | null> {
+async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean, soloElId: true): Promise<Pick<Sitio, "id" | "molde"> | null>;
+async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean, soloElId = false): Promise<Pick<Sitio, "id" | "molde"> | null> {
   try {
     const { docs } = await req.payload.find({
       collection: "sitios",
@@ -52,7 +52,7 @@ async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolea
       pagination: false,
       overrideAccess: false,
       // El `id` va siempre en la respuesta; el tipo de `select` de Payload no lo nombra, pero la API lo acepta.
-      ...(soloElId ? { select: { id: true } as unknown as SitiosSelect } : {}),
+      ...(soloElId ? { select: { id: true, molde: true } as unknown as SitiosSelect } : {}),
       req,
     });
     return docs[0] ?? null;
@@ -73,11 +73,11 @@ export async function sitioDeLaClienta(req: PayloadRequest, idClienta: number): 
 }
 
 /**
- * El id del documento de `sitios` de la clienta, para el ítem del menú: lee solo el id, no el contenido del
- * sitio. Con el acceso de quien mira, como `sitioDeLaClienta`.
+ * El id y el molde del documento de `sitios` de la clienta, para el ítem del menú y su «Ver el sitio»: no lee el contenido
+ * del sitio. Con el acceso de quien mira, como `sitioDeLaClienta`.
  */
-export async function idDelSitioDeLaClienta(req: PayloadRequest, idClienta: number): Promise<number | null> {
-  return (await buscarSitio(req, idClienta, true, true))?.id ?? null;
+export async function idYMoldeDelSitioDeLaClienta(req: PayloadRequest, idClienta: number): Promise<Pick<Sitio, "id" | "molde"> | null> {
+  return buscarSitio(req, idClienta, true, true);
 }
 
 /** El editor del sitio en el panel: el documento de `sitios`, bajo la ruta del panel. */

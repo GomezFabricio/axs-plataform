@@ -3,7 +3,7 @@ import type { InitPageResult } from "payload";
 import React from "react";
 import { puede } from "../../permisos/motor";
 import type { Persona } from "../../permisos/tipos";
-import { direccionPublicaDelSitio } from "../../secciones/contrato/armarContenido";
+import { direccionDelSitioParaElPanel } from "../../secciones/contrato/armarContenido";
 import { resumenDeLaClienta } from "../datos/inicio";
 import { cuandoFue } from "../frasesDelRegistro";
 import { TEXTOS_DEL_PANEL } from "../textos";
@@ -25,7 +25,7 @@ export async function ResumenDeLaClienta({ initPageResult, persona }: { initPage
 
   const { clienta, sitio, atajos } = resumen;
   const propia = persona.tipo === "clienta";
-  const direccion = direccionPublicaDelSitio(clienta.dominio);
+  const direccion = direccionDelSitioParaElPanel(clienta, sitio?.molde ?? null);
 
   return (
     <>

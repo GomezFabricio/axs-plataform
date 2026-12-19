@@ -64,6 +64,17 @@ export function urlDelSitioDeLaClienta(clienta: Pick<Clienta, "dominio" | "slug"
 }
 
 /**
+ * La dirección que el panel ofrece en «Ver sitio»: la de siempre (`direccionPublicaDelSitio`, el dominio tal como lo escribió
+ * Axs) y, si el cliente no tiene dominio y se conoce el molde de su sitio, el subdominio de un genérico. Sin molde (quien mira
+ * no puede leer el sitio) o sin slug queda como antes de los genéricos.
+ */
+export function direccionDelSitioParaElPanel(clienta: { dominio: string | null; slug: string | null }, molde: ClaveMolde | null): string | null {
+  const publica = direccionPublicaDelSitio(clienta.dominio);
+  if (publica !== null || molde === null || clienta.slug === null) return publica;
+  return urlDelSitioDeLaClienta({ dominio: null, slug: clienta.slug }, molde);
+}
+
+/**
  * Los ajustes del sitio en la forma del contrato. Cada campo se copia por su nombre: nada del documento
  * (el cliente, las fechas, el estado) llega al contrato por accidente.
  */

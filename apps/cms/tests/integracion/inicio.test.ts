@@ -1,6 +1,6 @@
 import type { AdminViewServerProps, Payload } from "payload";
 import type { ReactElement, ReactNode } from "react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { resumenDeLaClienta, ultimosCambios } from "@/panel/datos/inicio";
 import { Inicio } from "@/panel/vistas/Inicio";
 import { InicioDeAxs } from "@/panel/vistas/InicioDeAxs";
@@ -12,11 +12,13 @@ import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta, Sitio } from "@/payload-types";
 import {
   comoUsuarioDeTest,
+  contenidoMinimoDeMarcaPersonal,
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
   crearPerfil,
   crearPersona,
+  crearSitio,
   marcarParaCambiarLaClave,
   obtenerPayloadDeTest,
   peticionDe,
@@ -180,10 +182,11 @@ describe("resumenDeLaClienta", () => {
 
     const resumen = await resumenDeLaClienta(await peticionDe(duenaDeSabrina));
 
-    expect(resumen?.clienta).toEqual({ id: sabrina.id, nombre: sabrina.nombre, activa: true, dominio: "sabrinabaez.com" });
+    expect(resumen?.clienta).toEqual({ id: sabrina.id, nombre: sabrina.nombre, activa: true, dominio: "sabrinabaez.com", slug: "sabrina" });
     expect(resumen?.sitio).toEqual({
       ruta: `/admin/collections/sitios/${sitio.id}`,
       actualizado: sitio.updatedAt,
+      molde: "sabrina",
       foto: { url: `/api/medios/file/${foto.filename}`, texto: foto.textoAlternativo },
     });
   });
@@ -261,7 +264,7 @@ describe("resumenDeLaClienta", () => {
 
     // Sin sitio no hay atajos al editor: queda el de subir, que la Titular puede usar.
     expect(resumen).toEqual({
-      clienta: { id: otra.id, nombre: "Otra clienta", activa: true, dominio: null },
+      clienta: { id: otra.id, nombre: "Otra clienta", activa: true, dominio: null, slug: otra.slug },
       sitio: null,
       atajos: [expect.objectContaining({ etiqueta: "Subir fotos o videos", ruta: "/admin/fotos-y-videos" })],
     });
@@ -399,6 +402,63 @@ describe("InicioDeAxs", () => {
     expect(textos).not.toContain("Clientes");
     expect(arbol.some((elemento) => elemento.type === ListaDeClientas)).toBe(false);
     expect(textos).toContain("Últimos cambios de acceso");
+  });
+});
+
+describe("«Ver sitio» de un sitio genérico sin dominio propio", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  let n = 0;
+  async function generico(dominio?: string): Promise<{ clienta: Clienta; titular: UsuarioDeTest }> {
+    n += 1;
+    const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
+    await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+    return { clienta, titular: await crearDuena(clienta) };
+  }
+
+  /** Los enlaces «Ver sitio» de la tarjeta: los que se abren en otra pestaña. */
+  async function enlacesAlSitio(titular: UsuarioDeTest): Promise<unknown[]> {
+    const { arbol } = await verInicio(titular);
+    return arbol.filter((elemento) => elemento.type === "a" && elemento.props["target"] === "_blank").map((elemento) => elemento.props["href"]);
+  }
+
+  it("el resumen trae el molde del sitio y el slug del cliente", async () => {
+    const { clienta, titular } = await generico();
+
+    const resumen = await resumenDeLaClienta(await peticionDe(titular));
+
+    expect(resumen?.clienta.slug).toBe(clienta.slug);
+    expect(resumen?.sitio?.molde).toBe("marcaPersonal");
+  });
+
+  it("lleva a su subdominio", async () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+    const { clienta, titular } = await generico();
+
+    expect(await enlacesAlSitio(titular)).toEqual([`https://${clienta.slug}.sitios.axs.test`]);
+  });
+
+  it("con dominio propio lleva al dominio", async () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+    const { titular } = await generico("anagauna.com.ar");
+
+    expect(await enlacesAlSitio(titular)).toEqual(["https://anagauna.com.ar"]);
+  });
+
+  it("sin DOMINIO_DE_SITIOS no hay enlace", async () => {
+    const { titular } = await generico();
+
+    expect(await enlacesAlSitio(titular)).toEqual([]);
+  });
+
+  it("un sitio a medida sin dominio sigue sin enlace, aunque haya DOMINIO_DE_SITIOS", async () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+    const aMedida = await crearClienta();
+    await crearSitio(aMedida);
+
+    expect(await enlacesAlSitio(await crearDuena(aMedida))).toEqual([]);
   });
 });
 

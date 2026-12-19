@@ -674,6 +674,18 @@ describe("admin.preview de sitios", () => {
       expect(await direccionPara(titular, sitio)).toBeNull();
     });
 
+    it("el id de un sitio de otro cliente dentro de un documento del cliente propio no da botón", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      const propio = await genericoConBorrador();
+      const ajeno = await genericoConBorrador();
+
+      // El documento dice ser del cliente propio, pero su `id` es el del sitio de otro: el sitio guardado manda.
+      expect(await direccionPara(propio.titular, { ...propio.sitio, id: ajeno.sitio.id })).toBeNull();
+      // Control: con su propio id sí hay botón.
+      expect(await direccionPara(propio.titular, propio.sitio)).toBe(abrirDe(propio.clienta));
+    });
+
     it("el molde sale del sitio guardado: un documento que dice otro no cambia lo que se decide", async () => {
       sinVariables();
       vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");

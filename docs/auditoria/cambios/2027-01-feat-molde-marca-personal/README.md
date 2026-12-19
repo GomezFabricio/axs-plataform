@@ -119,6 +119,27 @@ una pieza falta, la tarea se detiene y lo informa.
 - **`lugaresAdicionales`** de cada cliente no es un parámetro: es un dato de la ficha del cliente,
   que solo cambia Axs y que el proyecto 5 va a sumar al vender el extra "Sección adicional".
 
+## Despliegue: variables de entorno del CMS
+
+Las dos las instala quien despliega el CMS; ninguna se edita desde el panel. Se leen en cada pedido, así que cambiarlas no
+pide recompilar. Valen solo para los sitios de molde genérico (hoy `marcaPersonal`): los sitios a medida, como el de Sabrina,
+no las miran y siguen con `URL_BASE_DE_VISTA_PREVIA` y su dominio.
+
+- **`DOMINIO_DE_SITIOS`**: el dominio bajo el que viven los sitios genéricos. Un cliente sin dominio propio tiene su sitio en
+  `https://<slug>.<DOMINIO_DE_SITIOS>`: esa es la dirección que va en el contrato (`ajustes.urlDelSitio`), el enlace «Ver
+  sitio» del panel y, sin la variable siguiente, la base de la vista previa. Tiene que ser un nombre de host: letras,
+  números, puntos y guiones, sin protocolo, puerto ni camino (`sitios.ejemplo.com.ar`, no `https://sitios.ejemplo.com.ar`); si no
+  lo es, se ignora. Producción: `DOMINIO_DE_SITIOS=sitios.ejemplo.com.ar`. Desarrollo: no la pongas; la dirección del contrato
+  es `https` y los sitios locales corren en `http`, así que un dominio local daría una dirección que no abre.
+- **`URL_BASE_DE_VISTA_PREVIA_GENERICOS`**: dónde se abre la vista previa de un sitio genérico, con `{slug}` donde va el slug
+  del cliente (sin `{slug}` se ignora, con un aviso en el registro). Se usa `https://`, o `http://` solo si el servidor es
+  `localhost`, `127.0.0.1` o `<algo>.localhost`. Sin ella, la vista previa se abre en la dirección del sitio de arriba.
+  Desarrollo: `URL_BASE_DE_VISTA_PREVIA_GENERICOS=http://{slug}.localhost:3102`. Producción: no hace falta; si la vista previa
+  vive en otro host, `https://{slug}.vista.ejemplo.com.ar`.
+
+El slug entra en una dirección solo si es una etiqueta de dominio (D62). En `compose.local.yaml` el servicio del CMS lleva la de
+desarrollo como ejemplo; ningún `.env` se toca.
+
 ## Riesgos
 
 - **Lo que ve el público:** una combinación de paleta, variante y orden que se vea rota. Se cubre con
