@@ -7,3 +7,5 @@ export * from "../movimiento";
 export * from "./CabeceraGenerica";
 export * from "./PieGenerico";
 export * from "./BotonFlotante";
+export * from "./Silueta";
+export * from "./ImagenOSilueta";

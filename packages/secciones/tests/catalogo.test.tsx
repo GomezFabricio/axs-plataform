@@ -194,9 +194,9 @@ describe("Sobre mí", () => {
     expect(html).not.toContain("sobremi-figura");
   });
 
-  it("sobre mí sin foto se dibuja sin la figura y sin lanzar", () => {
-    // La vista previa arma `imagen: null` cuando falta la foto (DP11). Hasta la tarea 11, que dibuja la silueta, la
-    // sección se ve sin la figura: lanzar dejaría muerta la vista al costado (D92 del proyecto 3).
+  it("sobre mí sin foto se dibuja con la silueta y sin lanzar", () => {
+    // La vista previa arma `imagen: null` cuando falta la foto (DP11): la figura queda con la silueta de una persona y
+    // la vista al costado sigue viva (D92 del proyecto 3).
     const seccion = { ...seccionDe("sobreMi"), imagen: null };
     let html = "";
     expect(() => {
@@ -206,7 +206,8 @@ describe("Sobre mí", () => {
     expect(html).toContain('id="sobreMi"');
     expect(html).toContain(escapar(seccion.titulo));
     expect(html).not.toContain("<img");
-    expect(html).not.toContain("sobremi-figura");
+    expect(html).toContain("sobremi-figura");
+    expect(html).toContain("ph-user");
   });
 });
 

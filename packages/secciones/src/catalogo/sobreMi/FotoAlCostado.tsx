@@ -2,6 +2,7 @@ import { anclaDe } from "@axs/cms-client/claves";
 import type { SeccionDeSobreMi } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { hayArchivo } from "../../archivos";
+import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
 import { Reveal } from "../../basicos/Reveal";
 
 /*
@@ -20,10 +21,40 @@ const ESTILO_DE_LA_FIGURA = `@media (max-width: 860px) {
 }`;
 
 export function FotoAlCostado({ seccion }: PropiedadesDeSeccion<SeccionDeSobreMi>) {
-  // Sin foto (`null` en la vista previa, DP11, o un archivo ausente) no se dibuja la figura. Hasta la tarea 11, que
-  // dibuja la silueta con `ImagenOSilueta`, la sección queda solo con el texto: lanzar dejaría muerta la vista al
-  // costado (D92 del proyecto 3).
-  const imagen = seccion.imagen !== null && hayArchivo(seccion.imagen) ? seccion.imagen : null;
+  // Sin foto (`null`, que solo arma la vista previa, DP11) `ImagenOSilueta` dibuja la silueta. Un archivo ausente (la
+  // dirección vacía, D74) saca la figura entera: no hay foto ni lugar que esperarla.
+  const hayFigura = seccion.imagen === null || hayArchivo(seccion.imagen);
+  const fotoOSilueta = <ImagenOSilueta medio={seccion.imagen} forma="retrato" motivo="persona" tamanos="(min-width: 860px) 40vw, 90vw" />;
+  // El marco, el aro y la sombra son de la foto recortada que se para sobre el degradé. La silueta ya es su propia caja,
+  // con su radio y su borde, y va sola: dentro del marco se leería como una tarjeta dentro de otra.
+  const figura =
+    seccion.imagen === null ? (
+      fotoOSilueta
+    ) : (
+      <div
+        style={{
+          position: "relative",
+          borderRadius: "var(--radio-lg, 20px)",
+          background: "linear-gradient(170deg,var(--fondo-tenido-intenso) 0%,var(--marco-foto-fin) 100%)",
+          paddingTop: 18,
+          overflow: "hidden",
+          boxShadow: "var(--sombra-figura)",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: 24,
+            left: 24,
+            width: 74,
+            height: 74,
+            borderRadius: "50%",
+            border: "1px solid var(--aro-sobre-mi)",
+          }}
+        />
+        <div style={{ position: "relative", filter: "drop-shadow(var(--sombra-foto-sobre-mi))" }}>{fotoOSilueta}</div>
+      </div>
+    );
   return (
     <section
       id={anclaDe(seccion.tipo)}
@@ -44,45 +75,13 @@ export function FotoAlCostado({ seccion }: PropiedadesDeSeccion<SeccionDeSobreMi
           alignItems: "center",
         }}
       >
-        {imagen !== null && (
+        {hayFigura && (
           <>
             <style href="axs-sobre-mi-figura" precedence="default">
               {ESTILO_DE_LA_FIGURA}
             </style>
             <Reveal className="sobremi-figura" style={{ flex: "1 1 320px", position: "relative", minWidth: 280 }}>
-              <div
-                style={{
-                  position: "relative",
-                  borderRadius: "var(--radio-lg, 20px)",
-                  background: "linear-gradient(170deg,var(--fondo-tenido-intenso) 0%,var(--marco-foto-fin) 100%)",
-                  paddingTop: 18,
-                  overflow: "hidden",
-                  boxShadow: "var(--sombra-figura)",
-                }}
-              >
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 24,
-                    left: 24,
-                    width: 74,
-                    height: 74,
-                    borderRadius: "50%",
-                    border: "1px solid var(--aro-sobre-mi)",
-                  }}
-                />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={imagen.url}
-                  alt={imagen.textoAlternativo}
-                  style={{
-                    position: "relative",
-                    width: "100%",
-                    height: "auto",
-                    filter: "drop-shadow(var(--sombra-foto-sobre-mi))",
-                  }}
-                />
-              </div>
+              {figura}
             </Reveal>
           </>
         )}

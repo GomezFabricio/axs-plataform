@@ -1,0 +1,131 @@
+import type { Medio } from "@axs/cms-client";
+import { contenidoDeRocio, seccionesSinFotos } from "@axs/cms-client/fixtures";
+import { readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { REGISTRO_DE_CATALOGO, type ComponenteDeSeccion } from "../src";
+import { ImagenOSilueta, Silueta, type FormaDeFoto, type MotivoDeSilueta } from "../src/basicos";
+import { archivosDe } from "./soporte/guardias";
+
+const RAIZ = fileURLToPath(new URL("..", import.meta.url));
+const FOTO: Medio = { url: "/muestrario/foto-1.png", textoAlternativo: "Rocío en el Bañado La Estrella" };
+
+const PROPORCIONES: Record<FormaDeFoto, string> = {
+  retrato: "4/5",
+  vertical: "9/16",
+  cuadrada: "1/1",
+  paisaje: "3/2",
+  panoramica: "16/9",
+};
+const ICONOS: Record<MotivoDeSilueta, string> = { persona: "ph-user", foto: "ph-image", video: "ph-play" };
+
+/** El marcado sin los espacios que React no escribe de todos modos: `aspect-ratio:4/5` y `aspect-ratio: 4 / 5` son lo mismo. */
+function sinEspacios(html: string): string {
+  return html.replace(/\s+/g, "");
+}
+
+describe("ImagenOSilueta", () => {
+  it("con foto dibuja la foto con su texto alternativo", () => {
+    const html = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" />);
+
+    expect(html).toContain("<img");
+    expect(html).toContain(`src="${FOTO.url}"`);
+    expect(html).toContain(`alt="${FOTO.textoAlternativo}"`);
+    expect(html).not.toContain("aria-hidden");
+  });
+
+  it("sin foto dibuja la silueta con la forma pedida y aria-hidden", () => {
+    for (const forma of Object.keys(PROPORCIONES) as FormaDeFoto[]) {
+      for (const motivo of Object.keys(ICONOS) as MotivoDeSilueta[]) {
+        const html = renderToStaticMarkup(<ImagenOSilueta medio={null} forma={forma} motivo={motivo} />);
+
+        expect(html, `${forma} ${motivo}`).not.toContain("<img");
+        // La raíz, no solo el ícono de adentro (que también lo lleva): lo que no tiene que leer un lector de pantalla es toda la caja.
+        expect(html, `${forma} ${motivo}`).toMatch(/^<div aria-hidden="true"/);
+        expect(sinEspacios(html), `${forma} ${motivo}`).toContain(`aspect-ratio:${PROPORCIONES[forma]}`);
+        expect(html, `${forma} ${motivo}`).toContain(`ph-light ${ICONOS[motivo]}`);
+      }
+    }
+  });
+
+  it("la silueta lleva el mismo radio que tendría la foto y se pinta con tokens: superficie y acento suave", () => {
+    const html = renderToStaticMarkup(<Silueta forma="retrato" motivo="persona" />);
+
+    expect(html).toContain("border-radius:var(--radio-lg");
+    expect(html).toContain("var(--superficie)");
+    expect(html).toContain("var(--acento-suave)");
+    expect(html).toContain("color-mix(");
+    expect(html).toContain("var(--acento-texto)");
+  });
+
+  it("un archivo ausente (url vacía, D74) no dibuja ni foto ni silueta: la silueta solo sale de un null", () => {
+    const html = renderToStaticMarkup(<ImagenOSilueta medio={{ url: "", textoAlternativo: "" }} forma="retrato" motivo="persona" />);
+
+    expect(html).toBe("");
+  });
+
+  it("la prioridad pide la foto ya; sin ella se carga al llegar", () => {
+    const urgente = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" prioridad />);
+    const comun = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" tamanos="(min-width: 860px) 40vw, 90vw" />);
+
+    expect(urgente).toContain('fetchPriority="high"');
+    expect(urgente).not.toContain('loading="lazy"');
+    expect(comun).toContain('loading="lazy"');
+    expect(comun).not.toContain("fetchPriority");
+    expect(comun).toContain('sizes="(min-width: 860px) 40vw, 90vw"');
+  });
+
+  it("la silueta no tiene animación", () => {
+    const html = renderToStaticMarkup(<Silueta forma="paisaje" motivo="foto" />);
+    const codigo = readFileSync(join(RAIZ, "src", "basicos", "Silueta.tsx"), "utf8");
+
+    // No es una carga: es un lugar que espera su foto (diseño, sección 6).
+    for (const texto of [html, codigo]) {
+      expect(texto).not.toMatch(/animation|transition|keyframes|transform|<style|framer-motion|Reveal/i);
+    }
+  });
+});
+
+describe("la silueta en las secciones de catálogo", () => {
+  const ajustes = contenidoDeRocio.ajustes;
+
+  it("cada sección de catálogo se dibuja con el fixture sinFotos sin lanzar", () => {
+    const dibujadas: string[] = [];
+    for (const [tipo, variantes] of Object.entries(REGISTRO_DE_CATALOGO)) {
+      for (const [variante, Componente] of Object.entries(variantes as Record<string, ComponenteDeSeccion<never>>)) {
+        const seccion = { ...seccionesSinFotos[tipo as keyof typeof seccionesSinFotos], variante };
+        expect(() => renderToStaticMarkup(<Componente seccion={seccion as never} ajustes={ajustes} />), `${tipo}.${variante}`).not.toThrow();
+        dibujadas.push(`${tipo}.${variante}`);
+      }
+    }
+
+    expect(dibujadas.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it("«Sobre mí» sin foto dibuja la silueta de una persona, en la figura de siempre", () => {
+    const FotoAlCostado = REGISTRO_DE_CATALOGO.sobreMi!.fotoAlCostado!;
+    const seccion = seccionesSinFotos.sobreMi;
+    const html = renderToStaticMarkup(<FotoAlCostado seccion={seccion} ajustes={ajustes} />);
+
+    expect(html).toContain("sobremi-figura");
+    expect(html).toMatch(/<div aria-hidden="true"[^>]*aspect-ratio/);
+    expect(html).toContain("ph-light ph-user");
+    expect(sinEspacios(html)).toContain("aspect-ratio:4/5");
+    expect(html).not.toContain("<img");
+  });
+
+  it("solo basicos/ dibuja una silueta: ninguna sección la dibuja por su cuenta", () => {
+    const fuera = archivosDe(join(RAIZ, "src"), [".ts", ".tsx"]).filter((archivo) => !archivo.startsWith(join(RAIZ, "src", "basicos") + "/"));
+
+    // `Silueta` solo, no `ImagenOSilueta`: las secciones piden la imagen y el básico decide qué dibujar.
+    const hallados = fuera.filter((archivo) => /\bSilueta\b|basicos\/Silueta/.test(readFileSync(archivo, "utf8"))).map((archivo) => relative(RAIZ, archivo));
+    const dibujan = fuera.filter((archivo) => /<ImagenOSilueta\b/.test(readFileSync(archivo, "utf8"))).map((archivo) => relative(RAIZ, archivo));
+
+    expect(fuera.length).toBeGreaterThan(10);
+    expect(hallados).toEqual([]);
+    // Hoy la única foto de las siete secciones de catálogo es la de «Sobre mí».
+    expect(dibujan).toEqual(["src/catalogo/sobreMi/FotoAlCostado.tsx"]);
+  });
+});
