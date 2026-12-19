@@ -1,5 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
+import { comprobarQueNoHayProductos } from './20261219_202152_productos'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261219_214626_perfumes_secciones_valores'
 
 /**
@@ -18,6 +19,11 @@ import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261219_214626_pe
  * niega si alguna fila usa un valor que agregó la de valores (sin eso, soltaría sus tablas y después la de valores no podría
  * bajar: la tanda quedaría a medio revertir) y si hay alguna sección de productos guardada, publicada o en una versión
  * (`comprobarQueNoHaySeccionesDeProductos`): soltar sus tablas borraría lo que cargó el cliente.
+ *
+ * Además, antes que todo, se niega si hay algún producto cargado (`comprobarQueNoHayProductos`, la de
+ * `20261219_202152_productos`): en producción todas las migraciones del molde de perfumes pueden caer en un solo lote, y
+ * `migrate:down` las bajaría una por una hasta negarse recién en la de productos, con el lote a medio revertir. Como esta es la
+ * última registrada (lo fija `migracion-secciones-de-productos.test.ts`), es la primera que baja (D57).
  */
 
 /** Las tablas de las secciones de productos, con sus versiones. Las de las listas de adentro y las relaciones cuelgan de ellas. */
@@ -320,6 +326,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await comprobarQueNoHayProductos(db)
   await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
   await comprobarQueNoHaySeccionesDeProductos(db)
   await db.execute(sql`

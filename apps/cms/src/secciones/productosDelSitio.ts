@@ -31,8 +31,9 @@ function idPosible(valor: unknown): number | undefined {
 
 /**
  * Las condiciones de los productos que un sitio puede mostrar: del cliente y activos (un producto sin `activo` guardado cuenta
- * como activo, como en la regla de la foto de la colección); con `publico`, además sin los de ejemplo y con foto. Las usan la
- * búsqueda y la cuenta de la regla del catálogo, así las dos deciden lo mismo.
+ * como activo, como en la regla de la foto de la colección); con `publico`, además sin los de ejemplo y con una foto del mismo
+ * cliente (una que se mudó a otro cliente no cuenta). Las usan la búsqueda y la cuenta de la regla del catálogo, así las dos
+ * deciden lo mismo: un catálogo que la regla deja publicar no sale vacío.
  */
 export function condicionesDeLosProductos(clienta: number, publico: boolean): Where {
   const condiciones: Where[] = [
@@ -40,7 +41,11 @@ export function condicionesDeLosProductos(clienta: number, publico: boolean): Wh
     { or: [{ activo: { equals: true } }, { activo: { exists: false } }] },
   ];
   if (publico) {
-    condiciones.push({ or: [{ deEjemplo: { equals: false } }, { deEjemplo: { exists: false } }] }, { imagen: { exists: true } });
+    condiciones.push(
+      { or: [{ deEjemplo: { equals: false } }, { deEjemplo: { exists: false } }] },
+      { imagen: { exists: true } },
+      { "imagen.clienta": { equals: clienta } },
+    );
   }
   return { and: condiciones };
 }
@@ -52,7 +57,8 @@ function fotoDelCliente(imagen: Producto["imagen"], clienta: number): boolean {
 
 /**
  * Los productos del cliente del sitio, activos, en el orden del panel (`_order`), con la foto poblada. Con `publico`, además sin
- * los de ejemplo y con una foto del mismo cliente (la vista previa los muestra a todos, con silueta si falta la foto). Con
+ * los de ejemplo y con una foto del mismo cliente (la vista previa los muestra a todos, con silueta si falta la foto); el cliente
+ * del producto y el de la foto se vuelven a mirar sobre lo que trajo la base, como segunda barrera. Con
  * `ids`, solo esos y en ese orden, sin repetir. Se leen con la API local y sin acceso (es el sistema armando un sitio), con la
  * petición de quien llama.
  */

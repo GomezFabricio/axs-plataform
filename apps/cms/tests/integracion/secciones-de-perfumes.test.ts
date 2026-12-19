@@ -251,6 +251,23 @@ describe("el catálogo", () => {
     expect(await estadoDe(sitio)).toEqual(antes);
   });
 
+  it("un catálogo cuyo único producto activo tiene la foto de otro cliente no se publica", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const mudado = await crearProducto(clienta, { nombre: "Con la foto mudada" });
+    await payload.update({ collection: "medios", id: mudado.imagen as number, data: { clienta: (await crearClienta()).id }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    const sitio = await sitioDePerfumes(clienta, [catalogo()], false);
+    const antes = await estadoDe(sitio);
+
+    const respuesta = await enElMolde(() => publicar(titular, sitio));
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDe(respuesta)).toEqual([
+      expect.objectContaining({ path: `secciones.${await lugarDe(sitio, "catalogo")}`, message: "El catálogo necesita al menos un producto activo." }),
+    ]);
+    expect(await estadoDe(sitio)).toEqual(antes);
+  });
+
   it.each(["catalogo", "destacados", "promociones"] as const)(
     "con %s como única sección con precios del molde, los textos de los precios se piden al publicar",
     async (tipo) => {

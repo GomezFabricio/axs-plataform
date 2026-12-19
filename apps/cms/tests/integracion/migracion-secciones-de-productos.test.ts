@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { VARIANTES, type Molde } from "@axs/cms-client";
 import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261219_214626_perfumes_secciones_valores";
 import { TABLAS_DE_LAS_SECCIONES } from "@/migrations/20261219_214627_perfumes_secciones_bloques";
-import { contenidoMinimoDeMarcaPersonal, crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { migrations } from "@/migrations";
+import { contenidoMinimoDeMarcaPersonal, crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
@@ -143,5 +144,37 @@ describe("las migraciones de las secciones de productos", () => {
     expect(await esquema()).toEqual(antes);
     const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM _sitios_v_blocks_local`);
     expect(Number(rows[0]?.["total"])).toBeGreaterThan(0);
+  });
+
+  it("las del molde de perfumes están registradas en este orden y la de bloques de las secciones es la última, la primera que baja", () => {
+    const desde = migrations.findIndex((migracion) => migracion.name.endsWith("_perfumes_valores"));
+
+    expect(migrations.slice(desde).map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
+      "perfumes_valores",
+      "perfumes_lugares",
+      "productos_permisos_valores",
+      "productos_permisos_datos",
+      "productos",
+      "precio_promocional",
+      "perfumes_secciones_valores",
+      "perfumes_secciones_bloques",
+    ]);
+    expect(migrations.at(-1)?.name).toBe(BLOQUES.name);
+  });
+
+  it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {
+    const producto = await crearProducto(await crearClienta(), { nombre: "Nordeste Rosé" });
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    try {
+      await expect(migrations.at(-1)!.down(argumentos)).rejects.toThrow(
+        "No se puede revertir la colección de productos: la tabla «productos» tiene 1 producto. Pasalo a mano a otro lado o borralo antes de revertir: la migración no borra productos.",
+      );
+
+      expect(await esquema()).toEqual(antes);
+    } finally {
+      await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+    }
   });
 });

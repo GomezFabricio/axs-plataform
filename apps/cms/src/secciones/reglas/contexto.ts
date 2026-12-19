@@ -18,8 +18,8 @@ export interface ContextoDePublicacion {
   /** Con qué nombre y qué marca se generó el sitio; `null` si no se generó con la plantilla (se creó con secciones). */
   generacion: GeneracionDelSitio | null;
   /**
-   * Cuántos productos del cliente del sitio vería el público (activos, sin los de ejemplo y con foto): los que mostraría un
-   * catálogo. Sin el dato, ninguno: la regla del catálogo falla cerrada.
+   * Cuántos productos del cliente del sitio vería el público (activos, sin los de ejemplo y con una foto del mismo cliente): los
+   * que mostraría un catálogo. Sin el dato, ninguno: la regla del catálogo falla cerrada.
    */
   productosActivos?: number;
 }

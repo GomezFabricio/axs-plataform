@@ -697,3 +697,24 @@ Corrige D54 y precisa tres detalles que dejó la revisión de la tarea 3.
 
 **Por qué:** son los detalles que la tarea 4 dejaba abiertos y lo que pidieron las revisiones de las tareas 2 y 3. [Propuesta,
 decidida por el implementador, salvo lo marcado]
+
+## D57: La cuenta del catálogo mira la foto, todo el molde se niega a bajar con productos y borrar un producto toca las versiones (2026-12-19)
+
+Precisa D56, después de la revisión de la tarea 4.
+
+- **La cuenta del catálogo decide lo mismo que la búsqueda pública.** `condicionesDeLosProductos` suma, con `publico`, que la foto sea
+  del cliente del producto (`"imagen.clienta": { equals: <cliente> }`). Sin eso, un catálogo cuyo único producto activo tenía una foto
+  mudada a otro cliente pasaba la regla de publicación y salía vacío. La búsqueda sigue mirando el cliente del producto y el de la foto
+  sobre lo que trajo la base, como segunda barrera. Corrige D56, que decía que la cuenta usaba las mismas condiciones sin esa.
+- **La primera migración del molde de perfumes que baja también se niega si hay productos.** `down()` de
+  `20261219_214627_perfumes_secciones_bloques` llama primero a `comprobarQueNoHayProductos` (la de `20261219_202152_productos`). En
+  producción todas las migraciones del 4b pueden caer en un solo lote de Payload, y `migrate:down` bajaba las secciones, sus valores y el
+  precio promocional antes de negarse recién en la de productos: el lote quedaba a medio revertir. La garantía depende de que esa sea la
+  última registrada en `migrations/index.ts`: un test fija el orden de las ocho del 4b. Una tarea que sume una migración después (la 6)
+  tiene que mover esta comprobación a la suya.
+- **Borrar un producto lo saca también de las versiones guardadas del sitio.** La clave foránea de `sitios_rels` y `_sitios_v_rels`
+  hacia `productos` es `ON DELETE cascade` (la que genera Payload para una relación): el producto desaparece de los destacados de lo
+  publicado, del borrador y de cada versión, y restaurar una versión vieja no lo trae de vuelta. Queda así: un producto borrado no se
+  puede mostrar igual, y para sacarlo del sitio sin perderlo está `activo`. [A confirmar por Fabricio]
+
+[Propuesta, decidida por el coordinador tras la revisión]
