@@ -61,14 +61,17 @@ function productoResultante(data: Record<string, unknown>, originalDoc: unknown)
 }
 
 /**
- * Al crear, el cliente no puede pasar su máximo de productos (el parámetro `maximoDeProductos`), activos o no. Vale para
- * todos, también para el sistema: los productos de ejemplo cuentan. Cuenta con la petición de la operación (misma
- * transacción) y sin acceso: es una comprobación del dato, y quien llega acá ya pasó la regla de crear.
+ * Un cliente no puede pasar su máximo de productos (el parámetro `maximoDeProductos`), activos o no: al crear uno y al
+ * mudarle uno de otro cliente (lo hacen Axs y quien trabaja para varios). Editar un producto sin cambiarle el cliente no se
+ * mira: un cliente que ya está en su tope sigue editando lo suyo. Vale para todos, también para el sistema: los productos de
+ * ejemplo cuentan. Cuenta con la petición de la operación (misma transacción) y sin acceso: es una comprobación del dato, y
+ * quien llega acá ya pasó la regla de crear o de editar. Dos altas a la vez pueden pasarlo (D53).
  */
-export const respetarElMaximoDeProductos: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
-  if (operation !== "create") return data;
+export const respetarElMaximoDeProductos: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
   const clienta = idDeRelacion(data["clienta"]);
   if (clienta === undefined) return data;
+  if (operation === "update" && clienta === idDeRelacion(originalDoc?.["clienta"])) return data;
   const maximo = await maximoDeProductos(req);
   const { totalDocs } = await req.payload.count({
     collection: "productos",

@@ -16,9 +16,24 @@ import { sql } from '@payloadcms/db-postgres'
  * ninguno de esos valores: los tipos que crea son nuevos y nacen en su transacción. Su `.json` es el que generó el CLI.
  * Sin identificadores de 64 caracteres o más.
  *
- * `down()` suelta las tablas con los productos que guarden y la columna del parámetro con su valor, como las tablas de
- * bloques de marca personal. No usa valores que pueda trabar otra migración: baja primero en la tanda, sin comprobación.
+ * `down()` suelta las tablas y la columna del parámetro con su valor, pero antes se niega, sin tocar nada, si `productos`
+ * tiene alguna fila (agregado a mano, con el espíritu de D55 del proyecto 4). Payload revierte cada migración en su propia
+ * transacción y corta en la primera que falla: sin esta comprobación, revertir un lote con las de la tarea 1 y un sitio de
+ * molde `perfumes` borraría el catálogo y recién después se negaría la de valores de perfumes. Los productos hay que
+ * sacarlos a mano antes de revertir.
  */
+
+/** Lanza, sin cambiar nada, si hay algún producto cargado. El mensaje dice cuántos y qué hacer. */
+export async function comprobarQueNoHayProductos(db: MigrateDownArgs['db']): Promise<void> {
+  const { rows } = await db.execute(sql`SELECT count(*)::int AS total FROM "productos"`)
+  const total = Number((rows[0] as { total?: unknown } | undefined)?.total ?? 0)
+  if (total === 0) return
+  const cuantos = total === 1 ? '1 producto' : `${total} productos`
+  const queHacer = total === 1 ? 'Pasalo a mano a otro lado o borralo' : 'Pasalos a mano a otro lado o borralos'
+  throw new Error(
+    `No se puede revertir la colección de productos: la tabla «productos» tiene ${cuantos}. ${queHacer} antes de revertir: la migración no borra productos.`,
+  )
+}
 
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
@@ -66,6 +81,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await comprobarQueNoHayProductos(db)
   await db.execute(sql`
    DROP TABLE "productos_presentaciones" CASCADE;
   DROP TABLE "productos" CASCADE;

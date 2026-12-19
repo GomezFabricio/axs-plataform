@@ -553,3 +553,21 @@ antes de guardar, entran en el mismo sitio y en la misma transacción, y si el a
   migración de datos de perfiles y `permisos:adoptar` tiene que crearla igual.
 
 **Por qué:** son los detalles que la tarea 2 dejaba abiertos. [Propuesta, decidida por el implementador, salvo lo marcado]
+
+## D53: La vuelta atrás no borra el catálogo y el máximo también se mira al mudar un producto (2026-12-19)
+
+Corrige dos puntos de D52, después de la revisión de la tarea 2.
+
+- **El `down()` de `20261219_202152_productos` se niega sin tocar nada si `productos` tiene filas**
+  (`comprobarQueNoHayProductos`): `No se puede revertir la colección de productos: la tabla «productos» tiene <n> productos.
+  Pasalos a mano a otro lado o borralos antes de revertir: la migración no borra productos.` (en singular con uno). Corrige D52,
+  que la dejaba soltar las tablas con lo cargado. **Por qué:** Payload revierte cada migración en su propia transacción y corta en
+  la primera que falla; con las de la tarea 1 en el mismo lote y un sitio de molde `perfumes`, revertir borraba el catálogo y recién
+  después se negaba `20261219_195242_perfumes_valores`. Como es la primera en bajar, la tanda entera queda como estaba.
+- **El máximo de productos se mira al crear y al cambiar el cliente de un producto**, con el mismo mensaje. Editar un producto sin
+  mudarlo no se mira: un cliente que ya está en su tope sigue editando lo suyo. Corrige D52, que lo miraba solo al crear y decía
+  que solo Axs podía mudar productos: también los muda quien trabaja para varios clientes, dentro de su alcance.
+- **Queda como está:** dos altas a la vez leen el mismo conteo y las dos pasan, así que el tope se puede pasar en tantas altas
+  simultáneas como haya. Es un tope blando que cuida el peso de la página, no un límite de seguridad ni de cobro.
+
+[Propuesta, decidida por el coordinador tras la revisión]

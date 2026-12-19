@@ -103,7 +103,7 @@ describe("productos entre clientes, por la API REST", () => {
 
   it("GET /api/productos/<id> de otro cliente da 404 y no trae datos", async () => {
     const respuesta = await pedir("GET", `/api/productos/${productoB.id}`, { como: titularA });
-    expect([403, 404]).toContain(respuesta.status);
+    expect(respuesta.status).toBe(404);
     expect(await respuesta.text()).not.toContain("Río Ámbar");
   });
 
@@ -356,6 +356,34 @@ describe("el máximo de productos por cliente", () => {
     }
   });
 
+  it("al mudar un producto, el cliente de destino tampoco pasa su máximo", async () => {
+    const origen = await crearClienta();
+    const llena = await crearClienta();
+    const conLugar = await crearClienta();
+    const deTres = await crearPersona({ tipo: "clienta", clientas: [origen, llena, conLugar], perfiles: [await perfilDuena()] });
+    await payload.updateGlobal({ slug: "parametros", data: { maximoDeProductos: 2 }, overrideAccess: true });
+    try {
+      const deLaLlena = await crearProducto(llena, { nombre: "Primero de la llena" });
+      await crearProducto(llena, { nombre: "Segundo de la llena" });
+      // Sin foto e inactivo: la foto del cliente de origen no traba la mudanza, así lo que se prueba es el máximo.
+      const aMudar = await crearProducto(origen, { nombre: "Para mudar", imagen: null, activo: false });
+
+      const alLleno = await pedir("PATCH", `/api/productos/${aMudar.id}`, { como: deTres, json: { clienta: llena.id } });
+      expect(alLleno.status).toBe(400);
+      expect(await mensajesDe(alLleno)).toContain("Llegaste al máximo de 2 productos. Desactivá o borrá alguno, o escribinos.");
+      expect(idDeRelacion((await guardado(aMudar.id))?.clienta)).toBe(origen.id);
+
+      // Un cliente con lugar sí lo recibe, y uno lleno sigue editando lo suyo.
+      const alQueTieneLugar = await pedir("PATCH", `/api/productos/${aMudar.id}`, { como: deTres, json: { clienta: conLugar.id } });
+      expect(alQueTieneLugar.status).toBe(200);
+      expect(idDeRelacion((await guardado(aMudar.id))?.clienta)).toBe(conLugar.id);
+      const enLaLlena = await pedir("PATCH", `/api/productos/${deLaLlena.id}`, { como: deTres, json: { nombre: "Renombrado en la llena" } });
+      expect(enLaLlena.status).toBe(200);
+    } finally {
+      await payload.updateGlobal({ slug: "parametros", data: { maximoDeProductos: MAXIMO_DE_PRODUCTOS_INICIAL }, overrideAccess: true });
+    }
+  });
+
   it("el parámetro va de 1 a 2000", async () => {
     const axs = await crearAdministradorAxs();
     for (const valor of [0, 2001]) {
@@ -399,7 +427,10 @@ describe("el orden y el panel", () => {
     });
     expect(respuesta.status).toBe(200);
     expect(await nombres()).toEqual(["Tercero en la lista", "Primero en la lista", "Segundo en la lista"]);
-    expect(segundo.id).toBeDefined();
+    // Solo se movió el arrastrado: los otros dos conservan su lugar guardado.
+    expect((await guardado(primero.id))?._order).toBe(primero._order);
+    expect((await guardado(segundo.id))?._order).toBe(segundo._order);
+    expect((await guardado(tercero.id))?._order).not.toBe(tercero._order);
   });
 
   it("reordenar un producto de otro cliente se rechaza y su orden no cambia", async () => {

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261219_202150_productos_permisos_valores";
 import { puede } from "@/permisos/motor";
 import { resolverPersona } from "@/permisos/persona";
-import { crearClienta, crearDuena, obtenerPayloadDeTest, perfilEditora, peticionDe } from "../soporte/fabricas";
+import { crearClienta, crearDuena, crearProducto, obtenerPayloadDeTest, perfilEditora, peticionDe } from "../soporte/fabricas";
 import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 
 /**
@@ -12,9 +12,9 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  * `productos.editar` al tipo enumerado de los permisos de un perfil; la de datos se los da a todo perfil que ya tenía
  * `sitio.editar` (nadie termina pudiendo menos); la de tablas crea `productos`, sus presentaciones y sus tipos propios, y el
  * parámetro `maximoDeProductos`. Van aparte porque Postgres no deja usar un valor enumerado nuevo en la misma transacción que
- * lo agrega. Revertir la tanda baja primero las tablas, después los datos (borra las filas `productos.*`, como
- * `datos_sitio_publicar`) y por último los valores, que con una fila que use un valor nuevo se niegan sin tocar nada (el
- * patrón de D55 del proyecto 4).
+ * lo agrega. Revertir la tanda baja primero las tablas, que se niegan sin tocar nada si hay algún producto cargado, después
+ * los datos (borra las filas `productos.*`, como `datos_sitio_publicar`) y por último los valores, que con una fila que use
+ * un valor nuevo se niegan sin tocar nada (el patrón de D55 del proyecto 4).
  *
  * Los tests corren en orden sobre la base de este archivo.
  */
@@ -189,6 +189,37 @@ describe("las migraciones de la colección de productos", () => {
 
     expect(await esquema()).toEqual(antes);
     expect(await permisosGuardados()).toEqual(permisos);
+  });
+
+  it("revertir las tablas con un producto cargado se niega sin cambiar nada, y la tanda no empieza a bajar", async () => {
+    const producto = await crearProducto(await crearClienta(), { nombre: "Lo que no se pierde" });
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+    const permisos = await permisosGuardados();
+    try {
+      await expect(TABLAS.down(argumentos)).rejects.toThrow(
+        "No se puede revertir la colección de productos: la tabla «productos» tiene 1 producto. Pasalo a mano a otro lado o borralo antes de revertir: la migración no borra productos.",
+      );
+
+      expect(await esquema()).toEqual(antes);
+      expect(await permisosGuardados()).toEqual(permisos);
+      const { rows } = await payload.db.drizzle.execute(sql`SELECT nombre FROM productos WHERE id = ${producto.id}`);
+      expect(rows).toEqual([{ nombre: "Lo que no se pierde" }]);
+    } finally {
+      await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+    }
+  });
+
+  it("con varios productos, el mensaje dice cuántos", async () => {
+    const clienta = await crearClienta();
+    const productos = [await crearProducto(clienta), await crearProducto(clienta), await crearProducto(clienta)];
+    try {
+      await expect(TABLAS.down(await argumentosDeMigracion(payload))).rejects.toThrow(
+        "la tabla «productos» tiene 3 productos. Pasalos a mano a otro lado o borralos antes de revertir: la migración no borra productos.",
+      );
+    } finally {
+      for (const producto of productos) await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+    }
   });
 
   it("la tanda baja entera, sin las tablas, el parámetro ni los valores, y vuelve a subir igual", async () => {
