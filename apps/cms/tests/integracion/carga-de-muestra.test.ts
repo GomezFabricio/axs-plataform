@@ -74,6 +74,23 @@ describe("la carga de los sitios de muestra", () => {
     expect(medios.totalDocs).toBeGreaterThan(0);
   });
 
+  it("el sitio de muestra se publica con portada y galería", async () => {
+    await cargarSitiosDeMuestra(payload);
+
+    const respuesta = await pedir("GET", "/api/sitios/rocio-villalba/contenido");
+    expect(respuesta.status).toBe(200);
+    const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
+    // La portada abre la página (es obligatoria y va primera en el molde) y la galería se ve, con cada foto subida.
+    expect(contenido.secciones[0]?.tipo).toBe("portada");
+    const portada = contenido.secciones[0]!;
+    expect(portada.tipo === "portada" ? portada.imagen?.url : null).toMatch(/foto-2/);
+    const galeria = contenido.secciones.find((seccion) => seccion.tipo === "galeria");
+    expect(galeria).toBeDefined();
+    const fotos = galeria?.tipo === "galeria" ? galeria.fotos : [];
+    expect(fotos.length).toBeGreaterThanOrEqual(3);
+    for (const foto of fotos) expect(foto.imagen?.url).toMatch(/\/foto-\d/);
+  });
+
   it("el cliente de muestra tiene los lugares que su sitio muestra", async () => {
     await cargarSitiosDeMuestra(payload);
 

@@ -1,7 +1,7 @@
 import type { Medio } from "@axs/cms-client";
 import type { ReactNode } from "react";
 import { hayArchivo } from "../archivos";
-import { Silueta, type FormaDeFoto, type MotivoDeSilueta } from "./Silueta";
+import { Silueta, type FormaDeFoto, type MotivoDeSilueta, type TonoDeSilueta } from "./Silueta";
 
 /**
  * La foto de una sección de catálogo, o su silueta si todavía no hay. Es el único lugar que decide qué dibujar:
@@ -17,6 +17,11 @@ import { Silueta, type FormaDeFoto, type MotivoDeSilueta } from "./Silueta";
  * Sin pedirlo, el `<img>` sale con `src`, `alt` y el ancho, nada más: es lo que dibuja el sitio de Sabrina y no cambia. `prioridad`
  * es para la foto que abre la página (`loading="eager"` y `fetchPriority="high"`); `carga` elige `loading` si la sección lo
  * pide. `forma` y `motivo` son lo que la silueta necesita y la foto no usa.
+ *
+ * `recorte` es para la sección que pone la caja (su proporción o su lugar en una grilla, y su radio): la foto la llena,
+ * recortada con `object-fit: cover`, y la silueta también, con el radio de la caja. Como la caja ya tiene su tamaño antes de
+ * que llegue la foto, una foto perezosa (`carga="lazy"`) no mueve lo que viene abajo. `tono` elige el relleno de la silueta
+ * (las grillas lo alternan).
  */
 export function ImagenOSilueta({
   medio,
@@ -24,14 +29,18 @@ export function ImagenOSilueta({
   motivo,
   prioridad = false,
   carga,
+  recorte = false,
+  tono,
 }: {
   medio: Medio | null;
   forma: FormaDeFoto;
   motivo: MotivoDeSilueta;
   prioridad?: boolean;
   carga?: "lazy" | "eager";
+  recorte?: boolean;
+  tono?: TonoDeSilueta;
 }): ReactNode {
-  if (medio === null) return <Silueta forma={forma} motivo={motivo} />;
+  if (medio === null) return <Silueta forma={forma} motivo={motivo} llenar={recorte} tono={tono} />;
   if (!hayArchivo(medio)) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -40,7 +49,7 @@ export function ImagenOSilueta({
       alt={medio.textoAlternativo}
       loading={prioridad ? "eager" : carga}
       fetchPriority={prioridad ? "high" : undefined}
-      style={{ width: "100%", height: "auto" }}
+      style={recorte ? { display: "block", width: "100%", height: "100%", objectFit: "cover" } : { width: "100%", height: "auto" }}
     />
   );
 }

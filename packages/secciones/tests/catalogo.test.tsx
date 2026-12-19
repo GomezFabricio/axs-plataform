@@ -1,5 +1,6 @@
-import { MOLDES, TIPOS_DE_CATALOGO, VARIANTES, type Ajustes, type Seccion, type SeccionDe, type TipoDeSeccion } from "@axs/cms-client";
-import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { MOLDES, TIPOS_DE_CATALOGO, VARIANTES, type Ajustes, type Seccion, type SeccionDe, type SeccionDeGaleria, type SeccionDePortada, type TipoDeSeccion } from "@axs/cms-client";
+import { contenidoDeSabrina, seccionesDeMuestra, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
+import { Window } from "happy-dom";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,10 +13,35 @@ const RAIZ_DEL_PAQUETE = fileURLToPath(new URL("..", import.meta.url));
 
 type TipoDeCatalogo = (typeof TIPOS_DE_CATALOGO)[number];
 
+/**
+ * La sección de referencia de un tipo: la del contenido de Sabrina si la tiene y, si no (las secciones del molde de marca
+ * personal que Sabrina no usa, como la portada y la galería), la de muestra de los fixtures del molde.
+ */
 function seccionDe<T extends TipoDeSeccion>(tipo: T): SeccionDe<T> {
-  const encontrada = contenidoDeSabrina.secciones.find((candidata: Seccion): candidata is SeccionDe<T> => candidata.tipo === tipo);
+  const encontrada =
+    contenidoDeSabrina.secciones.find((candidata: Seccion): candidata is SeccionDe<T> => candidata.tipo === tipo) ??
+    (Object.hasOwn(seccionesDeMuestra, tipo) ? (seccionesDeMuestra[tipo as TipoDeCatalogo] as SeccionDe<T>) : undefined);
   if (!encontrada) throw new Error(`El contenido de referencia no tiene ${tipo}`);
   return structuredClone(encontrada);
+}
+
+/** Una sección cualquiera dibujada con su componente del registro de catálogo. */
+function dibujarSeccion(seccion: Seccion): string {
+  const Componente = (REGISTRO_DE_CATALOGO[seccion.tipo as TipoDeCatalogo] as Record<string, ComponenteDeSeccion<Seccion> | undefined> | undefined)?.[seccion.variante];
+  if (!Componente) throw new Error(`${seccion.tipo}.${seccion.variante} no tiene componente`);
+  return renderToStaticMarkup(<Componente seccion={seccion} ajustes={AJUSTES} />);
+}
+
+/** El HTML como documento, para mirar la estructura y no el texto. */
+function documentoDe(html: string): Document {
+  const ventana = new Window();
+  ventana.document.body.innerHTML = html;
+  return ventana.document as unknown as Document;
+}
+
+/** Los textos que se ven en un HTML, en orden: lo que queda entre etiquetas, sin las hojas de estilo. */
+function textosVisibles(html: string): string[] {
+  return [...html.replace(/<style[\s\S]*?<\/style>/g, "").matchAll(/>([^<]+)</g)].map((coincidencia) => coincidencia[1]!.trim()).filter((texto) => texto !== "");
 }
 
 /** La sección del contenido de referencia dibujada con la variante pedida (por omisión, la que trae). */
@@ -58,6 +84,18 @@ const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]?: (seccion: SeccionDe<T>) => st
   marcas: (s) => [s.copete, ...s.marcas],
   comoTrabajo: (s) => [s.titulo, ...s.pasos.flatMap((paso) => [paso.numero, paso.titulo, paso.descripcion])],
   proposito: (s) => [s.texto],
+  portada: (s) => [
+    ...(s.copete === null ? [] : [s.copete]),
+    s.titulo,
+    s.bajada,
+    s.botonPrincipal.texto,
+    ...(s.botonSecundario === null ? [] : [s.botonSecundario.texto]),
+    ...(s.imagen === null ? [] : [s.imagen.textoAlternativo]),
+  ],
+  galeria: (s) => [
+    ...(s.titulo === null ? [] : [s.titulo]),
+    ...s.fotos.flatMap((foto) => [...(foto.leyenda === null ? [] : [foto.leyenda]), ...(foto.imagen === null ? [] : [foto.imagen.textoAlternativo])]),
+  ],
 };
 
 describe("el registro de catálogo", () => {
@@ -211,6 +249,249 @@ describe("Sobre mí", () => {
   });
 });
 
+describe("la portada", () => {
+  const VARIANTES_DE_PORTADA = VARIANTES.portada;
+  const conVariante = (seccion: SeccionDePortada, variante: string): SeccionDePortada => ({ ...seccion, variante }) as SeccionDePortada;
+
+  for (const variante of VARIANTES_DE_PORTADA) {
+    it(`la portada tiene a lo sumo cuatro elementos de texto (${variante})`, () => {
+      // El hero disciplinado de las reglas anti-IA (sección 4): copete, título, bajada y el grupo de los botones, que cuenta
+      // como uno aunque traiga dos. Ningún otro texto en el HTML.
+      for (const seccion of [seccionesDeMuestra.portada, seccionesMaximas.portada]) {
+        const html = dibujarSeccion(conVariante(seccion, variante));
+        const documento = documentoDe(html);
+        const principal = seccion.botonPrincipal.texto;
+        const secundario = seccion.botonSecundario!.texto;
+
+        expect(textosVisibles(html)).toEqual([seccion.copete!, seccion.titulo, seccion.bajada, principal, secundario].map(escapar));
+        const grupo = documento.querySelector("[data-botones]");
+        expect(grupo, "los botones van en un grupo").not.toBeNull();
+        expect(grupo!.querySelectorAll("[data-boton-de-accion]").length).toBe(2);
+        expect(grupo!.textContent).toBe(`${principal}${secundario}`);
+        // Copete, título, bajada y el grupo: cuatro elementos, cada texto en uno solo.
+        const conTexto = [seccion.copete!, seccion.titulo, seccion.bajada].map(
+          (texto) => [...documento.querySelectorAll("section *")].filter((elemento) => elemento.children.length === 0 && elemento.textContent === texto).length,
+        );
+        expect(conTexto).toEqual([1, 1, 1]);
+        expect(documento.querySelectorAll("h1").length).toBe(1);
+      }
+    });
+
+    it(`la portada sin botón secundario dibuja solo el principal (${variante})`, () => {
+      const seccion = seccionesMinimas.portada;
+      expect(seccion.botonSecundario).toBeNull();
+
+      const documento = documentoDe(dibujarSeccion(conVariante(seccion, variante)));
+
+      const botones = documento.querySelectorAll("[data-boton-de-accion]");
+      expect(botones.length).toBe(1);
+      expect(botones[0]!.textContent).toBe(seccion.botonPrincipal.texto);
+      // El principal lleva su ícono (es el lleno): el que queda no es el secundario.
+      expect(botones[0]!.querySelector("i.ph-whatsapp-logo")).not.toBeNull();
+    });
+
+    it(`sin copete, el título va primero (${variante})`, () => {
+      const seccion = seccionesMinimas.portada;
+      expect(seccion.copete).toBeNull();
+
+      expect(textosVisibles(dibujarSeccion(conVariante(seccion, variante)))[0]).toBe(escapar(seccion.titulo));
+    });
+
+    it(`la foto de la portada se pide ya, recortada a su caja (${variante})`, () => {
+      const documento = documentoDe(dibujarSeccion(conVariante(seccionesDeMuestra.portada, variante)));
+
+      const foto = documento.querySelector("img")!;
+      expect(foto.getAttribute("loading")).toBe("eager");
+      expect(foto.getAttribute("fetchpriority")).toBe("high");
+      expect(foto.getAttribute("style")).toContain("object-fit:cover");
+    });
+
+    it(`un archivo que ya no está deja la portada sin foto y sin hueco (${variante})`, () => {
+      const html = dibujarSeccion(conVariante({ ...seccionesDeMuestra.portada, imagen: { url: "", textoAlternativo: "" } }, variante));
+
+      expect(html).not.toContain("<img");
+      expect(html).not.toContain("data-foto");
+      expect(html).toContain(escapar(seccionesDeMuestra.portada.titulo));
+    });
+  }
+
+  it("sin foto, cada variante dibuja la silueta que le toca: retrato con una persona, panorámica con una foto", () => {
+    const retrato = dibujarSeccion(conVariante(seccionesSinFotos.portada, "retratoAlCostado"));
+    const completa = dibujarSeccion(conVariante(seccionesSinFotos.portada, "fotoCompleta"));
+
+    expect(retrato).toContain("ph-user");
+    expect(completa).toContain("ph-image");
+    expect(retrato).not.toContain("<img");
+    expect(completa).not.toContain("<img");
+  });
+});
+
+/** Una galería con las primeras `cantidad` fotos del fixture máximo (12 fotos, todas con leyenda). */
+function galeriaCon(cantidad: number, variante: string): SeccionDeGaleria {
+  return { ...seccionesMaximas.galeria, variante, fotos: seccionesMaximas.galeria.fotos.slice(0, cantidad) } as SeccionDeGaleria;
+}
+
+type Lugar = { columna: number; ancho: number; fila: number; alto: number };
+
+/** Dónde cae cada celda del mosaico en escritorio: su `grid-column` y su `grid-row`, como `1 / span 2`. */
+function celdasEnEscritorio(documento: Document): Lugar[] {
+  return [...documento.querySelectorAll(".galeria-celda")].map((celda) => {
+    const estilo = celda.getAttribute("style") ?? "";
+    const lugar = (propiedad: string): [number, number] => {
+      const encontrado = estilo.match(new RegExp(`${propiedad}:\\s*(\\d+) / span (\\d+)`));
+      if (!encontrado) throw new Error(`Sin ${propiedad}: ${estilo}`);
+      return [Number(encontrado[1]), Number(encontrado[2])];
+    };
+    const [columna, ancho] = lugar("grid-column");
+    const [fila, alto] = lugar("grid-row");
+    return { columna, ancho, fila, alto };
+  });
+}
+
+/**
+ * Dónde cae cada celda en el celular: dos columnas que el navegador llena en orden (la colocación automática, sin
+ * `dense`), una columna por celda salvo las que van a lo ancho. Un salto de fila que deja un lugar vacío queda como hueco.
+ */
+function celdasEnElCelular(documento: Document): Lugar[] {
+  let fila = 1;
+  let columna = 1;
+  return [...documento.querySelectorAll(".galeria-celda")].map((celda) => {
+    const ancho = celda.classList.contains("galeria-celda-ancha") ? 2 : 1;
+    if (columna + ancho - 1 > 2) {
+      fila += 1;
+      columna = 1;
+    }
+    const lugar = { columna, ancho, fila, alto: 1 };
+    columna += ancho;
+    if (columna > 2) {
+      fila += 1;
+      columna = 1;
+    }
+    return lugar;
+  });
+}
+
+/** Los huecos y las superposiciones de una grilla de `columnas` columnas: vacía si cada lugar lo ocupa exactamente una celda. */
+function problemasDeLaGrilla(celdas: Lugar[], columnas: number): string[] {
+  const filas = Math.max(...celdas.map(({ fila, alto }) => fila + alto - 1));
+  const ocupado = Array.from({ length: filas }, () => Array.from({ length: columnas }, () => 0));
+  const problemas: string[] = [];
+  for (const { columna, ancho, fila, alto } of celdas) {
+    if (columna + ancho - 1 > columnas) problemas.push(`una celda se sale de la grilla en la columna ${columna}`);
+    for (let f = fila; f < fila + alto; f++) for (let c = columna; c < Math.min(columna + ancho, columnas + 1); c++) ocupado[f - 1]![c - 1]! += 1;
+  }
+  ocupado.forEach((fila, f) =>
+    fila.forEach((veces, c) => {
+      if (veces === 0) problemas.push(`hueco en la fila ${f + 1}, columna ${c + 1}`);
+      if (veces > 1) problemas.push(`dos celdas en la fila ${f + 1}, columna ${c + 1}`);
+    }),
+  );
+  return problemas;
+}
+
+describe("la galería", () => {
+  it("la galería en mosaico tiene un arreglo para 3, 4 y 5 o más fotos", () => {
+    // Las clases de la grilla cambian con la cantidad, y con cualquier cantidad del 3 al 12 no queda ninguna celda vacía:
+    // ni en escritorio (tres columnas) ni en el celular (dos, la primera a lo ancho).
+    const arreglos = new Set<string>();
+    for (let cantidad = 3; cantidad <= 12; cantidad++) {
+      const documento = documentoDe(dibujarSeccion(galeriaCon(cantidad, "mosaico")));
+      const grilla = documento.querySelector("[data-arreglo]");
+      expect(grilla, `${cantidad} fotos`).not.toBeNull();
+      if (cantidad <= 5) arreglos.add(grilla!.getAttribute("class")!);
+
+      expect(documento.querySelectorAll(".galeria-celda").length, `${cantidad} fotos`).toBe(cantidad);
+      expect(problemasDeLaGrilla(celdasEnEscritorio(documento), 3), `${cantidad} fotos en escritorio`).toEqual([]);
+      expect(problemasDeLaGrilla(celdasEnElCelular(documento), 2), `${cantidad} fotos en el celular`).toEqual([]);
+      expect(celdasEnElCelular(documento)[0], `${cantidad} fotos: la primera a lo ancho en el celular`).toMatchObject({ columna: 1, ancho: 2 });
+      expect(celdasEnEscritorio(documento)[0], `${cantidad} fotos: la primera grande en escritorio`).toMatchObject({ ancho: 2, alto: 2 });
+    }
+    expect(arreglos.size, "un arreglo distinto para 3, 4 y 5").toBe(3);
+  });
+
+  it("con 3 fotos, el mosaico es una grande y dos apiladas", () => {
+    const celdas = celdasEnEscritorio(documentoDe(dibujarSeccion(galeriaCon(3, "mosaico"))));
+
+    expect(celdas[0]).toMatchObject({ ancho: 2, alto: 2 });
+    expect(celdas.slice(1)).toEqual([
+      { columna: celdas[1]!.columna, ancho: 1, fila: 1, alto: 1 },
+      { columna: celdas[1]!.columna, ancho: 1, fila: 2, alto: 1 },
+    ]);
+  });
+
+  it("la tira no escucha el scroll y sus botones usan caret-left y caret-right", () => {
+    const codigo = archivosDelCatalogo(join(RAIZ_DEL_PAQUETE, "src/catalogo/galeria"))
+      .filter((archivo) => /Tira/.test(archivo))
+      .map((archivo) => readFileSync(archivo, "utf8"))
+      .join("\n");
+    expect(codigo).toContain("scrollBy");
+    expect(codigo).not.toMatch(/addEventListener\(\s*["']scroll/);
+    expect(codigo).not.toMatch(/onScroll/);
+
+    const documento = documentoDe(dibujarSeccion({ ...seccionesDeMuestra.galeria, variante: "tira" } as SeccionDeGaleria));
+    const botones = [...documento.querySelectorAll("button")];
+    expect(botones.map((boton) => boton.querySelector("i")?.getAttribute("class"))).toEqual(["ph ph-caret-left", "ph ph-caret-right"]);
+  });
+
+  for (const variante of VARIANTES.galeria) {
+    it(`las leyendas van fuera de la foto (${variante})`, () => {
+      const seccion = { ...seccionesDeMuestra.galeria, variante } as SeccionDeGaleria;
+      const documento = documentoDe(dibujarSeccion(seccion));
+      const leyendas = [...documento.querySelectorAll("figcaption")];
+
+      expect(leyendas.map((leyenda) => leyenda.textContent)).toEqual(seccion.fotos.flatMap((foto) => (foto.leyenda === null ? [] : [foto.leyenda])));
+      for (const leyenda of leyendas) {
+        // Hermana de la foto en su figura, nunca adentro del contenedor de la foto ni encima de ella.
+        const figura = leyenda.parentElement!;
+        expect(figura.tagName).toBe("FIGURE");
+        const foto = figura.querySelector("[data-foto]");
+        expect(foto).not.toBeNull();
+        expect(foto!.parentElement).toBe(figura);
+        expect(foto!.contains(leyenda)).toBe(false);
+        expect(leyenda.getAttribute("style") ?? "").not.toMatch(/position:\s*absolute/);
+      }
+    });
+
+    it(`sin fotos, las siluetas alternan la superficie y el acento suave para que la grilla se lea (${variante})`, () => {
+      const documento = documentoDe(dibujarSeccion({ ...seccionesSinFotos.galeria, variante } as SeccionDeGaleria));
+      const fondos = [...documento.querySelectorAll("[data-foto] > div[aria-hidden]")].map((silueta) => (silueta.getAttribute("style") ?? "").match(/background:([^;]+)/)?.[1]);
+
+      expect(fondos.length).toBe(seccionesSinFotos.galeria.fotos.length);
+      expect(new Set(fondos.filter((_, i) => i % 2 === 0)).size).toBe(1);
+      expect(new Set(fondos.filter((_, i) => i % 2 === 1)).size).toBe(1);
+      expect(fondos[0]).not.toBe(fondos[1]);
+      expect(fondos[1]).toBe("var(--superficie)");
+    });
+
+    it(`las fotos de la galería cargan cuando se acercan, en una caja que ya tiene su tamaño (${variante})`, () => {
+      const documento = documentoDe(dibujarSeccion({ ...seccionesDeMuestra.galeria, variante } as SeccionDeGaleria));
+      const fotos = [...documento.querySelectorAll("img")];
+
+      expect(fotos.length).toBe(seccionesDeMuestra.galeria.fotos.length);
+      for (const foto of fotos) {
+        expect(foto.getAttribute("loading")).toBe("lazy");
+        expect(foto.getAttribute("style")).toContain("object-fit:cover");
+      }
+    });
+
+    it(`un archivo que ya no está sale de la galería sin dejar su lugar vacío (${variante})`, () => {
+      const fotos = seccionesDeMuestra.galeria.fotos.map((foto, i) => (i === 1 ? { ...foto, imagen: { url: "", textoAlternativo: "" } } : foto));
+      const documento = documentoDe(dibujarSeccion({ ...seccionesDeMuestra.galeria, variante, fotos } as SeccionDeGaleria));
+
+      expect(documento.querySelectorAll("figure").length).toBe(fotos.length - 1);
+      expect(documento.querySelectorAll("img").length).toBe(fotos.length - 1);
+    });
+  }
+});
+
+function archivosDelCatalogo(carpeta: string): string[] {
+  return readdirSync(carpeta, { withFileTypes: true }).flatMap((entrada) => {
+    const ruta = join(carpeta, entrada.name);
+    if (entrada.isDirectory()) return archivosDelCatalogo(ruta);
+    return /\.tsx?$/.test(entrada.name) ? [ruta] : [];
+  });
+}
+
 describe("lo básico", () => {
   it("Icono con el peso regular escribe la clase `ph` de Phosphor, que es la única que define ese peso", () => {
     const html = renderToStaticMarkup(<Icono nombre="flower-lotus" peso="regular" />);
@@ -229,14 +510,6 @@ describe("lo básico", () => {
 });
 
 describe("las fuentes", () => {
-  function archivosDelCatalogo(carpeta: string): string[] {
-    return readdirSync(carpeta, { withFileTypes: true }).flatMap((entrada) => {
-      const ruta = join(carpeta, entrada.name);
-      if (entrada.isDirectory()) return archivosDelCatalogo(ruta);
-      return /\.tsx?$/.test(entrada.name) ? [ruta] : [];
-    });
-  }
-
   // Una fuente nombrada, las variables de fuente de un sitio y las clases que las usan: la sección de catálogo
   // pide `var(--fuente-titulos)` o `var(--fuente-texto)` y el sitio decide cuál es.
   const FUENTE_NOMBRADA =

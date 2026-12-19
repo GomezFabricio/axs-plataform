@@ -387,12 +387,14 @@ describe("moldes", () => {
     for (const otro of [undefined, null, "", "otro", "toString", 3]) expect(esMoldeGenerico(otro), String(otro)).toBe(false);
   });
 
-  it("el molde de marca personal nace con los siete de catálogo, lapacho y mínimo 3", () => {
+  it("el molde de marca personal tiene la portada obligatoria y primera, la galería, los siete de catálogo, lapacho y mínimo 3", () => {
     expect(MOLDE_MARCA_PERSONAL.clave).toBe("marcaPersonal");
     expect(MOLDE_MARCA_PERSONAL.tipos).toEqual({
+      portada: ["retratoAlCostado", "fotoCompleta"],
+      sobreMi: ["fotoAlCostado"],
+      galeria: ["mosaico", "tira"],
       faq: ["acordeon", "abierta"],
       testimonios: ["destacadoYLista"],
-      sobreMi: ["fotoAlCostado"],
       contacto: ["formulario"],
       marcas: ["franja"],
       comoTrabajo: ["pasos"],
@@ -400,8 +402,8 @@ describe("moldes", () => {
     });
     expect(MOLDE_MARCA_PERSONAL.paletas).toEqual(["lapacho"]);
     expect(MOLDE_MARCA_PERSONAL.estilos).toEqual(["suave", "sin-animacion"]);
-    expect(MOLDE_MARCA_PERSONAL.obligatorias).toEqual([]);
-    expect(MOLDE_MARCA_PERSONAL.alPrincipio).toEqual([]);
+    expect(MOLDE_MARCA_PERSONAL.obligatorias).toEqual(["portada"]);
+    expect(MOLDE_MARCA_PERSONAL.alPrincipio).toEqual(["portada"]);
     expect(MOLDE_MARCA_PERSONAL.minimoDeVisibles).toBe(3);
     expect(armarMolde(MOLDE_MARCA_PERSONAL)).toBe(MOLDE_MARCA_PERSONAL);
   });

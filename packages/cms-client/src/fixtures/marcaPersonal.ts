@@ -479,9 +479,10 @@ export const seccionesSinFotos: SeccionesDelMolde = {
 
 /**
  * El sitio de muestra: Rocío Villalba, creadora de contenido de viajes por el interior de Formosa, con su marca «Rocío
- * por el Norte» (diseño, sección 13). Sus textos están escritos a mano (no son la plantilla). Arranca con las siete
- * secciones de catálogo que tienen componente, todas visibles; cada tarea de diseño le suma la suya. El pie no lleva
- * enlaces: una red inventada se leería como de alguien real.
+ * por el Norte» (diseño, sección 13). Sus textos están escritos a mano (no son la plantilla). Muestra cada sección de
+ * catálogo que tiene componente, todas visibles, con la portada primera (es obligatoria); cada tarea de diseño le suma la
+ * suya. El botón secundario de la portada lleva a «Sobre mí» hasta la tarea 14, que lo pasa a las propuestas (D51). El pie no
+ * lleva enlaces: una red inventada se leería como de alguien real.
  */
 export const contenidoDeRocio: ContenidoDeSitio = {
   slug: "rocio-villalba",
@@ -511,7 +512,9 @@ export const contenidoDeRocio: ContenidoDeSitio = {
     textosDePrecios: { desde: "Desde", aConsultar: "A consultar" },
   },
   secciones: [
+    seccionesDeMuestra.portada,
     seccionesDeMuestra.sobreMi,
+    seccionesDeMuestra.galeria,
     seccionesDeMuestra.proposito,
     seccionesDeMuestra.comoTrabajo,
     seccionesDeMuestra.testimonios,

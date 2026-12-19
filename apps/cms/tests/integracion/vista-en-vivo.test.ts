@@ -670,7 +670,7 @@ describe("admin.livePreview de sitios", () => {
     async function genericoConSitio(): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
       n += 1;
       const clienta = await crearClienta({ slug: `ana-gauna-${n}` });
-      return { clienta, sitio: await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() }), titular: await crearDuena(clienta) };
+      return { clienta, sitio: await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) }), titular: await crearDuena(clienta) };
     }
 
     it("abre en su subdominio con la base de los genéricos, y el token abre su contenido", async () => {

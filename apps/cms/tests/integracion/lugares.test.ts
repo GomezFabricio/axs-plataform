@@ -43,15 +43,18 @@ beforeAll(async () => {
 });
 
 const TIPOS_DEL_MOLDE = Object.keys(MOLDES.marcaPersonal.tipos);
-/** Las secciones que el molde ofrece hoy, en un orden que arma un sitio válido (las tres primeras son las del mínimo). */
-const ORDEN = ["proposito", "marcas", "faq", "testimonios", "sobreMi", "comoTrabajo", "contacto"] as const;
+/**
+ * Las secciones que el molde ofrece hoy, en un orden que arma un sitio válido: primero la portada, que es obligatoria y va al
+ * principio, y las tres que le siguen en el contenido mínimo.
+ */
+const ORDEN = ["portada", "proposito", "marcas", "faq", "testimonios", "sobreMi", "comoTrabajo", "contacto", "galeria"] as const;
 
 function mensajeDeLugares(lugares: number, visibles: number): string {
   return `Tu plan incluye ${lugares} lugares y el sitio muestra ${visibles} secciones. Ocultá ${visibles - lugares} para publicar.`;
 }
 
 /** Las secciones de `ORDEN` que vienen en el contenido mínimo de marca personal; las demás salen de los fixtures. */
-const DEL_MINIMO: readonly string[] = ["proposito", "marcas", "faq"];
+const DEL_MINIMO: readonly string[] = ["portada", "proposito", "marcas", "faq"];
 
 /**
  * Las primeras `visibles` secciones de `ORDEN` visibles y, a continuación, las `ocultas` que siguen, ocultas. Todas pasan
@@ -60,7 +63,7 @@ const DEL_MINIMO: readonly string[] = ["proposito", "marcas", "faq"];
  */
 async function armarSecciones(clienta: Clienta, visibles: number, ocultas = 0): Promise<Array<Record<string, unknown>>> {
   const foto = async (medio: Medio) => (await subirMedio(clienta, medio.textoAlternativo)).id;
-  const minimas = contenidoMinimoDeMarcaPersonal()["secciones"] as Array<Record<string, unknown>>;
+  const minimas = (await contenidoMinimoDeMarcaPersonal(clienta))["secciones"] as Array<Record<string, unknown>>;
   const secciones: Array<Record<string, unknown>> = [];
   for (const tipo of ORDEN.slice(0, visibles + ocultas)) {
     secciones.push(DEL_MINIMO.includes(tipo) ? minimas.find((bloque) => bloque["blockType"] === tipo)! : await bloqueDesde(seccionesDeMuestra[tipo], foto));
@@ -75,7 +78,7 @@ async function armarSecciones(clienta: Clienta, visibles: number, ocultas = 0): 
 async function sitioConSecciones(clienta: Clienta, visibles: number, ocultas = 0, opciones?: { publicado?: boolean }): Promise<Sitio> {
   return crearSitio(clienta, {
     publicado: opciones?.publicado ?? false,
-    datos: { ...contenidoMinimoDeMarcaPersonal(), secciones: await armarSecciones(clienta, visibles, ocultas) },
+    datos: { ...(await contenidoMinimoDeMarcaPersonal(clienta)), secciones: await armarSecciones(clienta, visibles, ocultas) },
   });
 }
 
@@ -170,7 +173,7 @@ describe("la regla de los lugares al publicar", () => {
 
   it("también se rechaza al crear el sitio publicando", async () => {
     const clienta = await crearClienta();
-    const datos = { ...(await contenidoMinimoDeSitio(clienta)), ...contenidoMinimoDeMarcaPersonal(), secciones: await armarSecciones(clienta, 7) };
+    const datos = { ...(await contenidoMinimoDeSitio(clienta)), ...(await contenidoMinimoDeMarcaPersonal(clienta)), secciones: await armarSecciones(clienta, 7) };
 
     const respuesta = await pedir("POST", "/api/sitios", { como: await crearAdministradorAxs(), json: { ...datos, _status: "published" } });
 

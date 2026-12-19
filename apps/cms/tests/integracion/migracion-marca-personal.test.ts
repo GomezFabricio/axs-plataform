@@ -95,7 +95,8 @@ describe("las migraciones del molde de marca personal", () => {
   });
 
   it("con un sitio de marca personal, las dos se niegan y no cambian nada", async () => {
-    await crearSitio(await crearClienta(), { datos: contenidoMinimoDeMarcaPersonal() });
+    const clienta = await crearClienta();
+    await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 

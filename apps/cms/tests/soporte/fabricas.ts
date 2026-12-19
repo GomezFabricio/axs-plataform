@@ -575,14 +575,24 @@ export async function contenidoMinimoDeSitio(clienta: Clienta): Promise<Record<s
 
 /**
  * Lo que cambia para que un sitio sea del molde `marcaPersonal`, para pasarlo como `datos` a `crearSitio`: el molde, su
- * paleta y tres secciones de catálogo visibles (el mínimo del molde) que pasan todas las reglas de publicación. No sube
- * ninguna foto.
+ * paleta, la portada (obligatoria y primera desde la tarea 12) con una foto nueva del cliente, y tres secciones de catálogo
+ * visibles más que pasan todas las reglas de publicación.
  */
-export function contenidoMinimoDeMarcaPersonal(): Record<string, unknown> {
+export async function contenidoMinimoDeMarcaPersonal(clienta: Clienta): Promise<Record<string, unknown>> {
+  const foto = await subirMedio(clienta, "Foto de la portada");
   return {
     molde: "marcaPersonal",
     paleta: "lapacho",
     secciones: [
+      {
+        blockType: "portada",
+        variante: "retratoAlCostado",
+        visible: true,
+        titulo: "Hola, soy de Formosa.",
+        bajada: "Cuento lo que pasa en la provincia con fotos y videos.",
+        botonPrincipal: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola" } },
+        imagen: foto.id,
+      },
       { blockType: "proposito", variante: "frase", visible: true, icono: "heart", texto: "Contar lo que pasa en Formosa." },
       {
         blockType: "marcas",

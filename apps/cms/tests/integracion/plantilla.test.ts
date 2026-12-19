@@ -69,12 +69,18 @@ function seccionDe(secciones: Registro[], tipo: string): Registro {
 }
 
 /**
- * Lo que escribe el cliente sobre lo que nació de la plantilla: cada texto que habla de él en lo que se ve (sobre mí,
- * testimonios, contacto y los ajustes) y la foto de «Sobre mí». Se arma a mano, sin la función que compara.
+ * Lo que escribe el cliente sobre lo que nació de la plantilla: cada texto que habla de él en lo que se ve (la portada, sobre
+ * mí, testimonios, contacto y los ajustes) y las fotos de la portada y de «Sobre mí». Se arma a mano, sin la función que
+ * compara.
  */
 async function cambiosDelCliente(clienta: Clienta, sitio: Sitio): Promise<Registro> {
   const guardado = await ultimaVersionDe(sitio);
   const secciones = structuredClone(guardado.secciones ?? []) as unknown as Registro[];
+  const portada = seccionDe(secciones, "portada");
+  portada["copete"] = "Ferias de la capital";
+  portada["titulo"] = "Hola, soy Ana.";
+  portada["bajada"] = "Grabo las ferias del barrio San Miguel y a la gente que las arma cada sábado.";
+  portada["imagen"] = (await subirMedio(clienta, "Ana con el micrófono en la feria")).id;
   const sobreMi = seccionDe(secciones, "sobreMi");
   sobreMi["titulo"] = "Soy Ana y grabo las ferias del barrio San Miguel";
   sobreMi["parrafos"] = [{ texto: "Desde 2022 cuento lo que pasa en las ferias de la capital, con el celular y un micrófono." }];
@@ -196,10 +202,10 @@ describe("un sitio nace de la plantilla de su molde", () => {
 
   it("crear un sitio con secciones no usa la plantilla", async () => {
     const clienta = await crearClienta();
-    const sitio = await crearSitio(clienta, { publicado: false, datos: contenidoMinimoDeMarcaPersonal() });
+    const sitio = await crearSitio(clienta, { publicado: false, datos: (await contenidoMinimoDeMarcaPersonal(clienta)) });
 
     const borrador = await ultimaVersionDe(sitio);
-    expect((borrador.secciones ?? []).map((seccion) => seccion.blockType)).toEqual(["proposito", "marcas", "faq"]);
+    expect((borrador.secciones ?? []).map((seccion) => seccion.blockType)).toEqual(["portada", "proposito", "marcas", "faq"]);
     expect(borrador.generacion?.nombre ?? null).toBeNull();
     expect(borrador.seo?.titulo).toBe("Sitio de prueba");
   });
@@ -238,8 +244,10 @@ describe("nada de ejemplo llega al público", () => {
     expect(respuesta.status).toBe(400);
     const errores = await erroresDe(respuesta);
     expect(errores).toContainEqual({ path: "seo.titulo", message: MENSAJE_DEL_TITULO_PARA_BUSCADORES });
-    expect(errores).toContainEqual({ path: "secciones.0.imagen", message: "Falta la foto en «Sobre mí»." });
-    expect(errores).toContainEqual({ path: "secciones.3.testimonios.0.cita", message: "«Opiniones» todavía tiene el texto de ejemplo en «Cita»." });
+    expect(errores).toContainEqual({ path: "secciones.0.imagen", message: "Falta la foto en «Portada»." });
+    expect(errores).toContainEqual({ path: "secciones.0.titulo", message: "«Portada» todavía tiene el texto de ejemplo en «Título»." });
+    expect(errores).toContainEqual({ path: "secciones.1.imagen", message: "Falta la foto en «Sobre mí»." });
+    expect(errores).toContainEqual({ path: "secciones.5.testimonios.0.cita", message: "«Opiniones» todavía tiene el texto de ejemplo en «Cita»." });
     expect(errores.filter(({ message }) => !/todavía tiene el texto de ejemplo|^Falta la foto/.test(message))).toEqual([]);
     expect(await publicadoDe(sitio)).toBeNull();
   });
@@ -251,13 +259,14 @@ describe("nada de ejemplo llega al público", () => {
     const respuesta = await pedir("GET", `/api/sitios/${clienta.slug}/contenido`);
     expect(respuesta.status).toBe(200);
     const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
-    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["sobreMi", "testimonios", "contacto"]);
+    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "sobreMi", "testimonios", "contacto"]);
   });
 
   it("un sitio sin generación no revisa textos de ejemplo (como Sabrina)", async () => {
     const clienta = await crearClienta();
     const plantilla = await datosDeLaPlantilla(PLANTILLA_MARCA_PERSONAL, { nombre: NOMBRE, marca: MARCA });
     const secciones = structuredClone(plantilla.secciones) as Registro[];
+    seccionDe(secciones, "portada")["imagen"] = (await subirMedio(clienta, "Ana con el micrófono en la feria")).id;
     seccionDe(secciones, "sobreMi")["imagen"] = (await subirMedio(clienta, "Ana en la feria")).id;
 
     const sitio = await crearSitio(clienta, { datos: { ...plantilla, molde: "marcaPersonal", secciones } });
@@ -274,7 +283,8 @@ describe("nada de ejemplo llega al público", () => {
       expect(respuesta.status).toBe(400);
       const errores = await erroresDe(respuesta);
       expect(errores).toContainEqual({ path: "seo.titulo", message: MENSAJE_DEL_TITULO_PARA_BUSCADORES });
-      expect(errores).toContainEqual({ path: "secciones.0.imagen", message: "Falta la foto en «Sobre mí»." });
+      expect(errores).toContainEqual({ path: "secciones.0.imagen", message: "Falta la foto en «Portada»." });
+      expect(errores).toContainEqual({ path: "secciones.1.imagen", message: "Falta la foto en «Sobre mí»." });
       const { totalDocs } = await payload.count({ collection: "sitios", where: { clienta: { equals: clienta.id } }, overrideAccess: true });
       expect(totalDocs).toBe(0);
     });

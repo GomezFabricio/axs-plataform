@@ -4,16 +4,18 @@ import { MOLDE_MARCA_PERSONAL } from "./molde";
 
 /**
  * La plantilla del molde de marca personal (diseño, sección 7): con lo que nace un sitio nuevo. Una sección por tipo del
- * molde, en el orden en que se ve; visibles las que una marca le pide primero a un creador (D15). Hasta la tarea 12 el
- * molde tiene las siete de catálogo de antes, con tres visibles: sobre mí, testimonios y contacto. Cada tarea de diseño
- * le suma su sección.
+ * molde, en el orden en que se ve; visibles las que una marca le pide primero a un creador (D15). Desde la tarea 12 abre la
+ * portada, visible y primera (es obligatoria), y la galería nace oculta; hasta la 14 son cuatro visibles: portada, sobre
+ * mí, testimonios y contacto (las propuestas entran con su sección). Cada tarea de diseño le suma su sección. El botón
+ * secundario de la portada lleva a «Sobre mí» hasta la tarea 14, que lo pasa a las propuestas: tiene que llevar a una
+ * sección que se ve, o la regla de las acciones no deja publicar (D51).
  *
- * Lo que habla del cliente va con `reemplazar` (títulos, párrafos, testimonios, preguntas, marcas, su WhatsApp y dónde
- * está, lo que dice de él en los buscadores y el pie): no se publica tal cual. Quedan aceptables los rótulos que sirven
- * igual para cualquiera (el copete «Sobre mí», los números de los pasos, los rótulos del formulario de contacto y de su
- * confirmación, «Escribime», los textos de los precios, los mensajes de WhatsApp de los botones) y lo que es solo el
- * nombre del sitio (el nombre y la nota del pie). Ninguna foto y ningún enlace del pie: una red inventada se publicaría
- * como del cliente (D51).
+ * Lo que habla del cliente va con `reemplazar` (títulos, copetes y bajadas que dicen qué hace o dónde, párrafos, leyendas,
+ * testimonios, preguntas, marcas, su WhatsApp y dónde está, lo que dice de él en los buscadores y el pie): no se publica tal
+ * cual. Quedan aceptables los rótulos que sirven igual para cualquiera (el copete «Sobre mí», los números de los pasos, los
+ * rótulos del formulario de contacto y de su confirmación, «Escribime» y «Conocé mi trabajo», los textos de los precios, los
+ * mensajes de WhatsApp de los botones) y lo que es solo el nombre del sitio (el nombre y la nota del pie). Ninguna foto y
+ * ningún enlace del pie: una red inventada se publicaría como del cliente (D51).
  *
  * `{nombre}` es el nombre del sitio (hasta 30 caracteres) y `{marca}`, la marca (hasta 60): cada texto con un marcador
  * entra en su tope con los dos en su largo máximo (lo prueba `plantilla.test.ts` del CMS).
@@ -52,6 +54,17 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
   },
   secciones: [
     {
+      tipo: "portada",
+      variante: "retratoAlCostado",
+      visible: true,
+      copete: reemplazar("Fotos y videos desde Formosa"),
+      titulo: reemplazar("Hola, soy {nombre}."),
+      bajada: reemplazar("Cuento lo que pasa en Formosa con fotos, videos y muchas ganas de probar cosas nuevas."),
+      botonPrincipal: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola, vi tu sitio y quiero contarte una idea." } },
+      botonSecundario: { texto: "Conocé mi trabajo", accion: { tipo: "seccion", destino: "sobreMi" } },
+      imagen: null,
+    },
+    {
       tipo: "sobreMi",
       variante: "fotoAlCostado",
       visible: true,
@@ -64,6 +77,17 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
         reemplazar("Si tenés un local, un emprendimiento o un evento y querés que se conozca más allá de tu cuadra, escribime y lo pensamos juntos."),
       ],
       imagen: null,
+    },
+    {
+      tipo: "galeria",
+      variante: "mosaico",
+      visible: false,
+      titulo: reemplazar("Por donde anduve este año"),
+      fotos: [
+        { imagen: null, leyenda: reemplazar("La feria del barrio, un sábado a la mañana") },
+        { imagen: null, leyenda: reemplazar("Grabando en un local del centro") },
+        { imagen: null, leyenda: null },
+      ],
     },
     {
       tipo: "proposito",

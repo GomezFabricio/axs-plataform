@@ -454,7 +454,7 @@ describe("el endpoint con un token de vista previa", () => {
 
     it("un borrador con la cabecera a medias sigue dando el molde del sitio, el logo nulo y los textos de precios vacíos", async () => {
       const clienta = await crearClienta();
-      const sitio = await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+      const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
       const titular = await crearDuena(clienta);
       await guardarBorrador(sitio, { cabecera: { boton: { texto: "Escribime", accion: { tipo: null } } } });
 
@@ -468,7 +468,7 @@ describe("el endpoint con un token de vista previa", () => {
 
     it("si el armado de los ajustes falla entero, el molde de reemplazo es el del sitio, no uno inventado", async () => {
       const clienta = await crearClienta();
-      const sitio = await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+      const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
       const titular = await crearDuena(clienta);
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       armado.falla = true;
@@ -646,7 +646,7 @@ describe("admin.preview de sitios", () => {
     async function genericoConBorrador(dominio?: string): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
       n += 1;
       const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
-      const sitio = await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+      const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
       return { clienta, sitio, titular: await crearDuena(clienta) };
     }
 

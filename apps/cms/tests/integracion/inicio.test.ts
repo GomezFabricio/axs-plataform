@@ -414,7 +414,7 @@ describe("«Ver sitio» de un sitio genérico sin dominio propio", () => {
   async function generico(dominio?: string): Promise<{ clienta: Clienta; titular: UsuarioDeTest }> {
     n += 1;
     const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
-    await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+    await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
     return { clienta, titular: await crearDuena(clienta) };
   }
 

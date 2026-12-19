@@ -26,8 +26,9 @@ import { reglasDePublicacion } from "@/secciones/reglas/hooks";
 /**
  * Las reglas que suma el molde de marca personal a la publicación (diseño, sección 14): el mínimo de cada lista, un
  * destacado por lista de propuestas y de enlaces, la foto que falta en una sección de catálogo y los nombres que ningún
- * cliente puede tener. Todas en el servidor, también por la API. Hasta las tareas 12 a 14 el molde no lista las
- * secciones nuevas: los tests que las guardan las suman al molde mientras corren (`conLosTiposEnElMolde`).
+ * cliente puede tener, y la portada obligatoria y primera. Todas en el servidor, también por la API. Las secciones nuevas
+ * entran al molde en las tareas 12 a 14 (la portada y la galería, en la 12): los tests que guardan una que el molde todavía
+ * no lista la suman mientras corren (`conLosTiposEnElMolde`).
  */
 
 type Tipo = "galeria" | "enlaces" | "cifras" | "propuestas" | "contenidos";
@@ -38,8 +39,8 @@ type Tipo = "galeria" | "enlaces" | "cifras" | "propuestas" | "contenidos";
  */
 const conSoloLa = (tipo: Tipo): Molde["tipos"] => ({ [tipo]: VARIANTES[tipo] }) as Molde["tipos"];
 
-/** Las tres secciones del mínimo del molde: la que prueba cada test va después, en el lugar 3. */
-const LUGAR = 3;
+/** La portada y las tres secciones del contenido mínimo: la que prueba cada test va después, en el lugar 4. */
+const LUGAR = 4;
 
 let payload: Payload;
 
@@ -47,10 +48,10 @@ beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
 });
 
-/** Un cliente con su sitio de marca personal publicado (las tres secciones del mínimo) y su Titular. */
+/** Un cliente con su sitio de marca personal publicado (la portada y tres secciones más) y su Titular. */
 async function sitioDeMarcaPersonal(): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
   const clienta = await crearClienta();
-  const sitio = await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+  const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
   return { clienta, sitio, titular: await crearDuena(clienta) };
 }
 
@@ -77,6 +78,34 @@ function publicarConSeccion(titular: UsuarioDeTest, sitio: Sitio, seccion: Recor
 
 const MENSAJE_DE_GALERIA = "Esta lista necesita al menos 3 elementos.";
 const FALTA_LA_FOTO_DE_LA_GALERIA = "Falta la foto en «Galería».";
+
+describe("la portada del molde de marca personal", () => {
+  const SIN_PORTADA = "«Portada» no se puede quitar ni ocultar.";
+
+  it("un sitio de marca personal no publica sin portada", async () => {
+    const { sitio, titular } = await sitioDeMarcaPersonal();
+    const secciones = await seccionesDe(sitio);
+    expect(secciones[0]?.["blockType"]).toBe("portada");
+    // Con una sección más, quitar o esconder la portada no lo deja por debajo del mínimo de visibles: el único motivo del
+    // rechazo es la portada.
+    const otra = { blockType: "comoTrabajo", variante: "pasos", visible: true, copete: "Cómo trabajo", titulo: "Así", pasos: [{ numero: "01", titulo: "Hablamos", descripcion: "Me contás tu idea." }] };
+
+    const oculta = [{ ...secciones[0]!, visible: false }, ...secciones.slice(1), otra];
+    await esperarRechazo(sitio, () => publicar(titular, sitio, { secciones: oculta }), [{ path: "secciones", message: SIN_PORTADA }]);
+
+    const quitada = [...secciones.slice(1), otra];
+    await esperarRechazo(sitio, () => publicar(titular, sitio, { secciones: quitada }), [{ path: "secciones", message: SIN_PORTADA }]);
+  });
+
+  it("la portada va primera", async () => {
+    const { sitio, titular } = await sitioDeMarcaPersonal();
+    const [portada, ...resto] = await seccionesDe(sitio);
+
+    await esperarRechazo(sitio, () => publicar(titular, sitio, { secciones: [...resto, portada!] }), [
+      { path: `secciones.${resto.length}`, message: "«Portada» tiene que ir al principio." },
+    ]);
+  });
+});
 
 describe("el mínimo de cada lista al publicar", () => {
   it("una galería con 2 fotos no se publica, con 3 sí", async () => {
@@ -199,7 +228,7 @@ describe("la foto faltante al publicar", () => {
       expect((await publicadoDe(sitio))?.secciones?.at(LUGAR)).toMatchObject({ blockType: "galeria", visible: false });
       // Lo que ve el público no la trae: solo las visibles.
       const contenido = ContenidoDeSitioSchema.parse(await (await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": "198.51.100.150" } })).json());
-      expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["proposito", "marcas", "faq"]);
+      expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "proposito", "marcas", "faq"]);
 
       // La misma galería, visible, se rechaza con el mensaje de la regla.
       const visible = await galeriaConUnaFotoSinArchivo(clienta);
@@ -269,8 +298,9 @@ describe("la foto faltante al publicar", () => {
   it("también se rechaza al crear el sitio publicando", async () => {
     const clienta = await crearClienta();
     const bloque = await galeriaConUnaFotoSinArchivo(clienta);
-    const datos = { ...(await contenidoMinimoDeSitio(clienta)), ...contenidoMinimoDeMarcaPersonal() };
-    const secciones = [...(contenidoMinimoDeMarcaPersonal()["secciones"] as unknown[]), bloque];
+    const deMarcaPersonal = await contenidoMinimoDeMarcaPersonal(clienta);
+    const datos = { ...(await contenidoMinimoDeSitio(clienta)), ...deMarcaPersonal };
+    const secciones = [...(deMarcaPersonal["secciones"] as unknown[]), bloque];
 
     const respuesta = await conLosTiposEnElMolde("marcaPersonal", conSoloLa("galeria"), async () =>
       pedir("POST", "/api/sitios", { como: await crearAdministradorAxs(), json: { ...datos, secciones, _status: "published" } }),

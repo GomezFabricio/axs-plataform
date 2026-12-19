@@ -22,6 +22,17 @@ const PROPORCION: Record<FormaDeFoto, string> = {
 const ICONO: Record<MotivoDeSilueta, string> = { persona: "user", foto: "image", video: "play" };
 
 /**
+ * El relleno: la superficie con el velo del acento suave (la de siempre) o la superficie sola. Una grilla de fotos alterna
+ * los dos para que se lea como grilla y no como un solo bloque (diseño, sección 8.2).
+ */
+export type TonoDeSilueta = "acento" | "superficie";
+
+const FONDO: Record<TonoDeSilueta, string> = {
+  acento: "color-mix(in srgb, var(--acento-suave) 55%, var(--superficie))",
+  superficie: "var(--superficie)",
+};
+
+/**
  * Lo que se dibuja en lugar de una foto que todavía no está: una superficie con un velo del acento suave y un ícono de trazo
  * fino a media opacidad. Va con `aria-hidden`: no hay foto que describir. No tiene animación: no es una carga, es un lugar
  * que espera su foto. Todo sale de tokens del catálogo, así que se ve bien con cada paleta, la oscura incluida.
@@ -31,22 +42,35 @@ const ICONO: Record<MotivoDeSilueta, string> = { persona: "user", foto: "image",
  *
  * El ícono se mide contra el ancho de la silueta (`cqw`), no contra el de la pantalla: la misma silueta sirve en una portada
  * entera y en la miniatura de una tira.
+ *
+ * Con `llenar`, la caja es de la sección (su proporción y su radio, como la de la foto recortada que reemplaza): la silueta
+ * la ocupa entera y hereda el radio, sin imponer su forma.
  */
-export function Silueta({ forma, motivo }: { forma: FormaDeFoto; motivo: MotivoDeSilueta }): ReactNode {
+export function Silueta({
+  forma,
+  motivo,
+  llenar = false,
+  tono = "acento",
+}: {
+  forma: FormaDeFoto;
+  motivo: MotivoDeSilueta;
+  llenar?: boolean;
+  tono?: TonoDeSilueta;
+}): ReactNode {
   return (
     <div
       aria-hidden="true"
       style={{
         boxSizing: "border-box",
         width: "100%",
-        aspectRatio: PROPORCION[forma],
+        ...(llenar ? { height: "100%" } : { aspectRatio: PROPORCION[forma] }),
         containerType: "inline-size",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: "var(--radio-lg, 20px)",
+        borderRadius: llenar ? "inherit" : "var(--radio-lg, 20px)",
         border: "1px solid var(--borde-tenue)",
-        background: "color-mix(in srgb, var(--acento-suave) 55%, var(--superficie))",
+        background: FONDO[tono],
       }}
     >
       <Icono nombre={ICONO[motivo]} peso="light" color="var(--acento-texto)" style={{ fontSize: "clamp(32px, 22cqw, 72px)", opacity: 0.5 }} />

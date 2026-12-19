@@ -396,7 +396,7 @@ describe("endpoint del contenido de un sitio", () => {
       async function genericoPublicado(dominio?: string) {
         n += 1;
         const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
-        await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+        await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
         return clienta;
       }
 

@@ -13,6 +13,7 @@ import {
   type DatosDeSitioNuevo,
   type Plantilla,
 } from "../src";
+import { contenidoDeRocio } from "../src/fixtures";
 
 /**
  * La plantilla de un molde y la comparación que decide si un texto sigue siendo de ejemplo (diseño, sección 7). La
@@ -107,9 +108,28 @@ describe("la plantilla de cada molde", () => {
     }
   });
 
-  it("nacen visibles sobre mí, testimonios y contacto, y las demás ocultas (D15, hasta la tarea 12)", () => {
+  it("nacen visibles la portada, sobre mí, testimonios y contacto, y las demás ocultas (D15, hasta la tarea 14)", () => {
     const visibles = PLANTILLA_MARCA_PERSONAL.secciones.filter((seccion) => seccion.visible).map((seccion) => seccion.tipo);
-    expect(visibles).toEqual(["sobreMi", "testimonios", "contacto"]);
+    expect(visibles).toEqual(["portada", "sobreMi", "testimonios", "contacto"]);
+    expect(PLANTILLA_MARCA_PERSONAL.secciones.find((seccion) => seccion.tipo === "galeria")?.visible).toBe(false);
+  });
+
+  it("el botón secundario de la portada de ejemplo lleva a una sección visible", () => {
+    // Hasta la tarea 14 la portada lleva a «Sobre mí»: `propuestas` todavía no está en el molde, y la regla de las acciones
+    // hacia secciones no deja publicar un botón que lleva a una sección que no se ve (interfaces de la tarea 12, D51).
+    const ejemplos = [
+      { nombre: "la plantilla", secciones: PLANTILLA_MARCA_PERSONAL.secciones.filter((seccion) => seccion.visible) },
+      { nombre: "el sitio de muestra", secciones: contenidoDeRocio.secciones },
+    ];
+    for (const { nombre, secciones } of ejemplos) {
+      const portada = secciones.find((seccion) => seccion.tipo === "portada");
+      expect(portada, nombre).toBeDefined();
+      const accion = portada && "botonSecundario" in portada ? portada.botonSecundario?.accion : undefined;
+      expect(accion?.tipo, nombre).toBe("seccion");
+      const destino = accion?.tipo === "seccion" ? accion.destino : undefined;
+      expect(destino, nombre).not.toBe("portada");
+      expect(secciones.map((seccion) => seccion.tipo), nombre).toContain(destino);
+    }
   });
 
   it("nace con la primera paleta del molde, el estilo suave y ninguna foto", () => {
@@ -118,8 +138,12 @@ describe("la plantilla de cada molde", () => {
     const aplicada = aplicarPlantilla(PLANTILLA_MARCA_PERSONAL, GENERACION);
     expect(aplicada.ajustes.seo.imagen).toBeNull();
     expect(aplicada.ajustes.cabecera.logo).toBeNull();
-    const fotos = aplicada.secciones.flatMap((seccion) => ("imagen" in seccion ? [seccion.imagen] : []));
-    expect(fotos).toEqual([null]);
+    const fotos = aplicada.secciones.flatMap((seccion) => [
+      ...("imagen" in seccion ? [seccion.imagen] : []),
+      ...("fotos" in seccion ? seccion.fotos.map((foto) => foto.imagen) : []),
+    ]);
+    expect(fotos.length).toBeGreaterThan(2);
+    expect(new Set(fotos)).toEqual(new Set([null]));
   });
 
   it("el pie de la plantilla nace sin enlaces", () => {

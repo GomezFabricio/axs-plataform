@@ -4,6 +4,10 @@ import { Pasos } from "./comoTrabajo/Pasos";
 import { Abierta } from "./faq/Abierta";
 import { Acordeon } from "./faq/Acordeon";
 import { Franja } from "./marcas/Franja";
+import { Mosaico } from "./galeria/Mosaico";
+import { Tira } from "./galeria/Tira";
+import { FotoCompleta } from "./portada/FotoCompleta";
+import { RetratoAlCostado } from "./portada/RetratoAlCostado";
 import { Frase } from "./proposito/Frase";
 import { FotoAlCostado } from "./sobreMi/FotoAlCostado";
 import { DestacadoYLista } from "./testimonios/DestacadoYLista";
@@ -21,4 +25,6 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   marcas: { franja: Franja },
   comoTrabajo: { pasos: Pasos },
   proposito: { frase: Frase },
+  portada: { retratoAlCostado: RetratoAlCostado, fotoCompleta: FotoCompleta },
+  galeria: { mosaico: Mosaico, tira: Tira },
 };

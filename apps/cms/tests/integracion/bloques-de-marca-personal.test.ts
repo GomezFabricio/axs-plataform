@@ -41,7 +41,7 @@ beforeAll(async () => {
 /** Un cliente con su sitio de marca personal publicado y su Titular. */
 async function sitioDeMarcaPersonal(datos: Record<string, unknown> = {}): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
   const clienta = await crearClienta();
-  const sitio = await crearSitio(clienta, { datos: { ...contenidoMinimoDeMarcaPersonal(), ...datos } });
+  const sitio = await crearSitio(clienta, { datos: { ...(await contenidoMinimoDeMarcaPersonal(clienta)), ...datos } });
   return { clienta, sitio, titular: await crearDuena(clienta) };
 }
 
@@ -73,9 +73,9 @@ describe("los bloques del molde de marca personal", () => {
     const nuevas: Record<string, unknown>[] = [];
     for (const tipo of TIPOS_NUEVOS) nuevas.push(await bloqueDesde(seccionesDeMuestra[tipo], subirFotoDe(clienta)));
 
-    const respuesta = await conLosTiposEnElMolde("marcaPersonal", CON_LAS_NUEVAS, async () =>
-      guardarBorrador(titular, sitio, { secciones: [...(await seccionesDe(sitio)), ...nuevas] }),
-    );
+    // La portada del contenido mínimo sale: la que se guarda es la de muestra (un borrador puede no tenerla al principio).
+    const sinLaPortada = (await seccionesDe(sitio)).filter((bloque) => bloque["blockType"] !== "portada");
+    const respuesta = await conLosTiposEnElMolde("marcaPersonal", CON_LAS_NUEVAS, async () => guardarBorrador(titular, sitio, { secciones: [...sinLaPortada, ...nuevas] }));
 
     expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
     // Lo guardado, leído con los archivos poblados y armado como lo arma el contrato, es la sección de muestra.
@@ -87,7 +87,7 @@ describe("los bloques del molde de marca personal", () => {
       const armada = SeccionSchema.parse(MAPEADORES[tipo](bloque, contexto));
       expect(comparable(armada), tipo).toEqual(comparable(seccionesDeMuestra[tipo] satisfies Seccion));
     }
-    // Y la última versión las trae a las seis, en el orden en que se guardaron, después de las tres que tenía.
+    // Y la última versión las trae a las seis, en el orden en que se guardaron, después de las tres que tenía además de la portada.
     expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["proposito", "marcas", "faq", ...TIPOS_NUEVOS]);
   });
 
@@ -102,7 +102,7 @@ describe("los bloques del molde de marca personal", () => {
     expect(await erroresDe(respuesta)).toEqual([
       expect.objectContaining({ path: `secciones.${secciones.length}`, message: "«Galería» no se puede usar en este sitio." }),
     ]);
-    expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["proposito", "marcas", "faq"]);
+    expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["portada", "proposito", "marcas", "faq"]);
   });
 
   it("los topes de cada texto nuevo valen en borrador", async () => {
@@ -128,7 +128,7 @@ describe("los bloques del molde de marca personal", () => {
         tipo,
       ).toEqual(textos.map((tope) => `${tope.ruta}: Este texto admite hasta ${tope.maximo} caracteres.`).sort());
     }
-    expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["proposito", "marcas", "faq"]);
+    expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["portada", "proposito", "marcas", "faq"]);
   });
 
   it("y el fixture máximo, en su tope, se guarda", async () => {
@@ -158,7 +158,7 @@ describe("generacion", () => {
     // En borrador: con `generacion`, la regla del texto de ejemplo compara con la plantilla, y el contenido mínimo repite
     // dos textos suyos (una marca y el WhatsApp de ejemplo). Este test mira solo quién escribe `generacion`.
     const clienta = await crearClienta();
-    const sitio = await crearSitio(clienta, { publicado: false, datos: { ...contenidoMinimoDeMarcaPersonal(), generacion } });
+    const sitio = await crearSitio(clienta, { publicado: false, datos: { ...(await contenidoMinimoDeMarcaPersonal(clienta)), generacion } });
     const titular = await crearDuena(clienta);
 
     const respuesta = await guardarBorrador(titular, sitio, { nombre: "Otro nombre", generacion: { nombre: "Otra persona", marca: "Otra marca" } });
@@ -251,7 +251,7 @@ describe("el logo de la cabecera y los textos de precios", () => {
     const clienta = await crearClienta();
     const logo = await subirMedio(clienta, "Rocío por el Norte");
     await crearSitio(clienta, {
-      datos: { ...contenidoMinimoDeMarcaPersonal(), cabecera: { boton: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola" } }, logo: logo.id } },
+      datos: { ...(await contenidoMinimoDeMarcaPersonal(clienta)), cabecera: { boton: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola" } }, logo: logo.id } },
     });
 
     const respuesta = await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": "192.0.2.78" } });
@@ -292,7 +292,7 @@ describe("adónde puede llevar una acción", () => {
       "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
       "sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels",
     ]);
-    expect(ofrecidosA("marcaPersonal")).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito"]);
+    expect(ofrecidosA("marcaPersonal")).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito", "portada", "galeria"]);
     expect(ofrecidosA(undefined)).toEqual([]);
     expect(ofrecidosA("otro")).toEqual([]);
     // Cada molde ve cada etiqueta una sola vez.
@@ -303,15 +303,17 @@ describe("adónde puede llevar una acción", () => {
   });
 
   it("cuando el molde suma una sección, «Lleva a» también la ofrece", async () => {
-    await conLosTiposEnElMolde("marcaPersonal", { portada: ["retratoAlCostado"] }, () => {
-      expect(ofrecidosA("marcaPersonal")).toContain("portada");
+    // Una que el molde todavía no lista (los enlaces entran en la tarea 13).
+    expect(ofrecidosA("marcaPersonal")).not.toContain("enlaces");
+    await conLosTiposEnElMolde("marcaPersonal", { enlaces: ["lista"] }, () => {
+      expect(ofrecidosA("marcaPersonal")).toContain("enlaces");
     });
   });
 
   it("publicar una acción que lleva a una sección fuera del molde se rechaza, en Sabrina y en marca personal", async () => {
     const casos = [
       { sitio: await (async () => { const clienta = await crearClienta(); return { clienta, sitio: await crearSitio(clienta) }; })(), destino: "portada" },
-      { sitio: await (async () => { const clienta = await crearClienta(); return { clienta, sitio: await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() }) }; })(), destino: "sabrinaHero" },
+      { sitio: await (async () => { const clienta = await crearClienta(); return { clienta, sitio: await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) }) }; })(), destino: "sabrinaHero" },
     ];
     for (const { sitio: { clienta, sitio }, destino } of casos) {
       const titular = await crearDuena(clienta);

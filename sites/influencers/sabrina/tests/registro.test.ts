@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MOLDE_SABRINA, anclaDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
+import { MOLDE_SABRINA, TIPOS_DE_CATALOGO, TIPOS_DE_SABRINA, anclaDe, esVarianteDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { TOKENS_QUE_PONE_EL_SITIO, type ComponenteDeSeccion } from "@axs/secciones";
 import { variablesDePaleta } from "@axs/secciones/paletas";
@@ -34,16 +34,26 @@ describe("registro de Sabrina", () => {
     expect(sinComponente).toEqual([]);
   });
 
-  it("el registro no dibuja nada que el molde no ofrezca", () => {
-    const deMas: string[] = [];
-    for (const [tipo, variantes] of Object.entries(REGISTRO_DE_SABRINA)) {
-      for (const variante of Object.keys(variantes ?? {})) {
-        const ofrecidas = (MOLDE_SABRINA.tipos as Record<string, readonly string[] | undefined>)[tipo];
-        if (!ofrecidas?.includes(variante)) deMas.push(`${tipo}.${variante}`);
-      }
-    }
+  it("el registro no trae ningún componente de una exclusiva de otro molde", () => {
+    // El registro combina el de catálogo, que trae secciones que el molde de Sabrina no ofrece (la portada genérica
+    // nunca va a estar en él, diseño, sección 12): el registro puede tener más que el molde. Lo que no puede traer es la
+    // exclusiva de otro sitio. Toda clave es de catálogo o una exclusiva de Sabrina, y nada más.
+    const ajenas = Object.keys(REGISTRO_DE_SABRINA).filter(
+      (tipo) => !(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo) && !(TIPOS_DE_SABRINA as readonly string[]).includes(tipo),
+    );
 
-    expect(deMas).toEqual([]);
+    expect(ajenas).toEqual([]);
+    expect(Object.keys(REGISTRO_DE_SABRINA)).toEqual(expect.arrayContaining([...TIPOS_DE_SABRINA]));
+  });
+
+  it("toda variante del registro existe en las claves", () => {
+    const desconocidas = Object.entries(REGISTRO_DE_SABRINA).flatMap(([tipo, variantes]) =>
+      Object.keys(variantes ?? {})
+        .filter((variante) => !esVarianteDe(tipo as TipoDeSeccion, variante))
+        .map((variante) => `${tipo}.${variante}`),
+    );
+
+    expect(desconocidas).toEqual([]);
   });
 });
 

@@ -515,13 +515,17 @@ describe("incumplimientosDePublicacion", () => {
 
   describe("las reglas de las secciones de marca personal", () => {
     const delMolde = MOLDES.marcaPersonal;
-    const LUGAR = 3;
+    const LUGAR = 4;
 
-    /** Las tres secciones del mínimo del molde, que no incumplen nada, y la que pide el test en el lugar 3. */
+    /**
+     * La portada (obligatoria y primera desde la tarea 12) con su foto y tres secciones más, que no incumplen nada, y la que
+     * pide el test en el lugar 4.
+     */
     function sitioCon(tipo: TipoDeSeccion, extra: Record<string, unknown> = {}, visible = true): Record<string, unknown> {
       return {
         molde: "marcaPersonal",
         secciones: [
+          seccion("portada", "retratoAlCostado", { imagen: 1 }),
           seccion("proposito", "frase"),
           seccion("marcas", "franja", { marcas: [{ texto: "Una marca" }] }),
           seccion("faq", "acordeon", { items: [{}] }),
@@ -534,7 +538,7 @@ describe("incumplimientosDePublicacion", () => {
     const elementos = (cantidad: number, extra: Record<string, unknown> = {}) =>
       Array.from({ length: cantidad }, () => ({ imagen: 1, portada: 1, ...extra }));
 
-    it("las tres secciones del mínimo no incumplen nada", () => {
+    it("la portada y las tres secciones del mínimo no incumplen nada", () => {
       const datos = sitioCon("galeria", { fotos: elementos(3) });
 
       expect(incumplimientos(datos, delMolde)).toEqual([]);
@@ -571,20 +575,20 @@ describe("incumplimientosDePublicacion", () => {
       it("una galería con 2 fotos no se publica, con 3 sí", () => {
         const mensaje = "Esta lista necesita al menos 3 elementos.";
 
-        expect(incumplimientos(sitioCon("galeria", { fotos: elementos(2) }), delMolde)).toEqual([{ ruta: "secciones.3.fotos", mensaje }]);
+        expect(incumplimientos(sitioCon("galeria", { fotos: elementos(2) }), delMolde)).toEqual([{ ruta: "secciones.4.fotos", mensaje }]);
         expect(incumplimientos(sitioCon("galeria", { fotos: elementos(3) }), delMolde)).toEqual([]);
       });
 
       it("cifras con 1 no, con 2 sí", () => {
         const mensaje = "Esta lista necesita al menos 2 elementos.";
 
-        expect(incumplimientos(sitioCon("cifras", { cifras: elementos(1) }), delMolde)).toEqual([{ ruta: "secciones.3.cifras", mensaje }]);
+        expect(incumplimientos(sitioCon("cifras", { cifras: elementos(1) }), delMolde)).toEqual([{ ruta: "secciones.4.cifras", mensaje }]);
         expect(incumplimientos(sitioCon("cifras", { cifras: elementos(2) }), delMolde)).toEqual([]);
       });
 
       it("una lista que ni viaja pide su mínimo, no uno", () => {
         expect(incumplimientos(sitioCon("galeria"), delMolde)).toEqual([
-          { ruta: "secciones.3.fotos", mensaje: "Esta lista necesita al menos 3 elementos." },
+          { ruta: "secciones.4.fotos", mensaje: "Esta lista necesita al menos 3 elementos." },
         ]);
       });
 
@@ -599,7 +603,7 @@ describe("incumplimientosDePublicacion", () => {
         const una = [{ destacada: true }, { destacada: false }];
 
         expect(incumplimientos(sitioCon("propuestas", { propuestas: dos }), delMolde)).toEqual([
-          { ruta: "secciones.3.propuestas", mensaje: "Solo una propuesta puede ir destacada." },
+          { ruta: "secciones.4.propuestas", mensaje: "Solo una propuesta puede ir destacada." },
         ]);
         expect(incumplimientos(sitioCon("propuestas", { propuestas: una }), delMolde)).toEqual([]);
         expect(incumplimientos(sitioCon("propuestas", { propuestas: [{}, {}] }), delMolde)).toEqual([]);
@@ -610,7 +614,7 @@ describe("incumplimientosDePublicacion", () => {
         const uno = [{ destacado: true }, { destacado: false }];
 
         expect(incumplimientos(sitioCon("enlaces", { enlaces: dos }), delMolde)).toEqual([
-          { ruta: "secciones.3.enlaces", mensaje: "Solo un enlace puede ir destacado." },
+          { ruta: "secciones.4.enlaces", mensaje: "Solo un enlace puede ir destacado." },
         ]);
         expect(incumplimientos(sitioCon("enlaces", { enlaces: uno }), delMolde)).toEqual([]);
       });
@@ -627,21 +631,27 @@ describe("incumplimientosDePublicacion", () => {
       it("una galería con una foto sin archivo nombra la sección y la foto", () => {
         const fotos = [{ imagen: 1 }, {}, { imagen: 1 }, { imagen: 1 }];
 
-        expect(incumplimientos(sitioCon("galeria", { fotos }), delMolde)).toEqual([{ ruta: "secciones.3.fotos.1.imagen", mensaje: FALTA("Galería") }]);
+        expect(incumplimientos(sitioCon("galeria", { fotos }), delMolde)).toEqual([{ ruta: "secciones.4.fotos.1.imagen", mensaje: FALTA("Galería") }]);
       });
 
       it("una foto nula o vacía también falta", () => {
         const fotos = [{ imagen: null }, { imagen: "" }, { imagen: 1 }];
 
         expect(incumplimientos(sitioCon("galeria", { fotos }), delMolde)).toEqual([
-          { ruta: "secciones.3.fotos.0.imagen", mensaje: FALTA("Galería") },
-          { ruta: "secciones.3.fotos.1.imagen", mensaje: FALTA("Galería") },
+          { ruta: "secciones.4.fotos.0.imagen", mensaje: FALTA("Galería") },
+          { ruta: "secciones.4.fotos.1.imagen", mensaje: FALTA("Galería") },
         ]);
       });
 
       it("la portada sin foto, que no está en una lista", () => {
-        expect(incumplimientos(sitioCon("portada", {}), delMolde)).toEqual([{ ruta: "secciones.3.imagen", mensaje: FALTA("Portada") }]);
-        expect(incumplimientos(sitioCon("portada", { imagen: 1 }), delMolde)).toEqual([]);
+        const conLaPortada = (portada: Record<string, unknown>) => {
+          const datos = sitioCon("comoTrabajo", { pasos: [{}] });
+          (datos["secciones"] as unknown[])[0] = portada;
+          return datos;
+        };
+
+        expect(incumplimientos(conLaPortada(seccion("portada", "retratoAlCostado")), delMolde)).toEqual([{ ruta: "secciones.0.imagen", mensaje: FALTA("Portada") }]);
+        expect(incumplimientos(conLaPortada(seccion("portada", "fotoCompleta", { imagen: 1 })), delMolde)).toEqual([]);
       });
 
       it("una galería oculta sin fotos no se juzga", () => {

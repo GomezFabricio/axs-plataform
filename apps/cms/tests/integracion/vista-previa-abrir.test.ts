@@ -248,7 +248,7 @@ describe("la vista previa de un sitio genérico se abre en su subdominio", () =>
   async function genericoConSitio(dominio?: string): Promise<{ clienta: Clienta; titular: UsuarioDeTest }> {
     n += 1;
     const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
-    await crearSitio(clienta, { datos: contenidoMinimoDeMarcaPersonal() });
+    await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
     return { clienta, titular: await crearDuena(clienta) };
   }
 

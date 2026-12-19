@@ -79,6 +79,39 @@ describe("ImagenOSilueta", () => {
     expect(diferida).not.toContain("fetchPriority");
   });
 
+  it("con recorte, la foto llena la caja que pone la sección, recortada, y la silueta también, con el radio de la caja", () => {
+    const foto = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" recorte />);
+    const silueta = renderToStaticMarkup(<ImagenOSilueta medio={null} forma="retrato" motivo="persona" recorte />);
+
+    expect(foto.slice(foto.indexOf("<img"))).toBe(
+      `<img src="${FOTO.url}" alt="${FOTO.textoAlternativo}" style="display:block;width:100%;height:100%;object-fit:cover"/>`,
+    );
+    // La caja (su proporción, su radio) es de la sección: la silueta la llena sin imponer la suya.
+    expect(silueta).toMatch(/^<div aria-hidden="true"/);
+    expect(sinEspacios(silueta)).toContain("height:100%");
+    expect(silueta).toContain("border-radius:inherit");
+    expect(silueta).not.toContain("aspect-ratio");
+    expect(silueta).toContain("ph-light ph-user");
+  });
+
+  it("sin recorte, la foto y la silueta salen como siempre", () => {
+    // Sin pedirlo: es lo que dibuja «Sobre mí», también en el sitio de Sabrina.
+    const foto = renderToStaticMarkup(<ImagenOSilueta medio={FOTO} forma="retrato" motivo="persona" />);
+    const silueta = renderToStaticMarkup(<ImagenOSilueta medio={null} forma="retrato" motivo="persona" />);
+
+    expect(foto.slice(foto.indexOf("<img"))).toBe(`<img src="${FOTO.url}" alt="${FOTO.textoAlternativo}" style="width:100%;height:auto"/>`);
+    expect(silueta).toBe(renderToStaticMarkup(<Silueta forma="retrato" motivo="persona" />));
+  });
+
+  it("la silueta puede ir en la superficie sola, para alternar con la de siempre en una grilla de fotos", () => {
+    const deSiempre = renderToStaticMarkup(<ImagenOSilueta medio={null} forma="cuadrada" motivo="foto" />);
+    const superficie = renderToStaticMarkup(<ImagenOSilueta medio={null} forma="cuadrada" motivo="foto" tono="superficie" />);
+
+    expect(deSiempre).toContain("background:color-mix(in srgb, var(--acento-suave) 55%, var(--superficie))");
+    expect(superficie).toContain("background:var(--superficie)");
+    expect(superficie).not.toContain("color-mix");
+  });
+
   it("la silueta no tiene animación", () => {
     const html = renderToStaticMarkup(<Silueta forma="paisaje" motivo="foto" />);
     const codigo = readFileSync(join(RAIZ, "src", "basicos", "Silueta.tsx"), "utf8");
@@ -138,7 +171,13 @@ describe("la silueta en las secciones de catálogo", () => {
 
     expect(fuera.length).toBeGreaterThan(10);
     expect(hallados).toEqual([]);
-    // Hoy la única foto de las siete secciones de catálogo es la de «Sobre mí».
-    expect(dibujan).toEqual(["src/catalogo/sobreMi/FotoAlCostado.tsx"]);
+    // Las secciones con foto: «Sobre mí» y, desde la tarea 12, las dos portadas y las dos galerías.
+    expect(dibujan.sort()).toEqual([
+      "src/catalogo/galeria/Mosaico.tsx",
+      "src/catalogo/galeria/Tira.tsx",
+      "src/catalogo/portada/FotoCompleta.tsx",
+      "src/catalogo/portada/RetratoAlCostado.tsx",
+      "src/catalogo/sobreMi/FotoAlCostado.tsx",
+    ]);
   });
 });
