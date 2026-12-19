@@ -23,6 +23,25 @@ function esRegistro(valor: unknown): valor is Record<string, unknown> {
 /** «Secciones», «Contacto y enlaces», «Colores y movimiento», «Bandera», «Buscadores». */
 export const ETIQUETAS_DE_LAS_PARTES: Readonly<Record<ParteDelEditor, string>> = TEXTOS.partes;
 
+/**
+ * Qué campos de `sitios` van en cada parte, en el orden de `PARTES_DEL_EDITOR` (DP28). `clienta`, `molde` y `nombre` quedan
+ * arriba, fuera de las pestañas, y `generacion` al final, oculto. Los textos de los precios van debajo de la lista de
+ * secciones (D40). Lo usan la configuración de `sitios` (cada pestaña) y la regla del texto de ejemplo (el nombre de la
+ * parte donde está un ajuste).
+ */
+export const CAMPOS_DE_CADA_PARTE: Readonly<Record<ParteDelEditor, readonly string[]>> = {
+  secciones: ["secciones", "textosDePrecios"],
+  contacto: ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
+  colores: ["paleta", "estiloDeAnimacion"],
+  bandera: ["bandera"],
+  buscadores: ["seo"],
+};
+
+/** La parte del editor donde está un campo del primer nivel de `sitios`; ninguna si va fuera de las pestañas. */
+export function parteDelCampo(nombre: string): ParteDelEditor | undefined {
+  return PARTES_DEL_EDITOR.find((parte) => CAMPOS_DE_CADA_PARTE[parte].includes(nombre));
+}
+
 /** El nombre de la consulta que dice qué parte abrir: `<editor>?parte=colores`. */
 export const CONSULTA_DE_LA_PARTE = "parte";
 

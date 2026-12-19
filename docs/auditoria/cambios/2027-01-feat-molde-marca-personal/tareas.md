@@ -843,7 +843,7 @@ sección 6).
   nombre: string; marca: string } | null }`, y `armarContextoDePublicacion` llena `plantilla`
   (`PLANTILLAS[molde]`) y `generacion` (la del documento).
 
-- [ ] **Step 1: Tests de la plantilla, en rojo** (`packages/cms-client/tests/plantilla.test.ts`, la
+- [x] **Step 1: Tests de la plantilla, en rojo** (`packages/cms-client/tests/plantilla.test.ts`, la
   comparación; `apps/cms/tests/unitarios/secciones/textoDeEjemplo.test.ts`, los mensajes):
   - `la plantilla tiene una sección por tipo del molde y cumple el contrato después de aplicarla`.
   - `el pie de la plantilla nace sin enlaces`.
@@ -854,7 +854,7 @@ sección 6).
   - `un texto cambiado deja de ser de ejemplo`, `un testimonio sin tocar es un incumplimiento`,
     `una sección oculta no se revisa`, `los rótulos aceptables no son incumplimientos`, `un texto de
     ejemplo en los ajustes es un incumplimiento con el nombre de su parte` («Buscadores»).
-- [ ] **Step 2: Tests de integración, en rojo:**
+- [x] **Step 2: Tests de integración, en rojo:**
   - `crear un sitio sin secciones lo llena con la plantilla` (con `?draft=true`): el borrador tiene las
     secciones, el nombre puesto y `generacion` guardada; `publicadoDe` es `null`.
   - `crear un sitio con secciones no usa la plantilla`.
@@ -866,14 +866,14 @@ sección 6).
   - `cambiando los textos y poniendo las fotos se publica`.
   - `un sitio sin generacion no revisa textos de ejemplo` (Sabrina).
   - `la vista previa avisa los textos de ejemplo y las fotos que faltan`.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Escribir la plantilla e implementar.** Anotar en `decisiones.md` qué campos quedaron
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Escribir la plantilla e implementar.** Anotar en `decisiones.md` qué campos quedaron
   `aceptable` y por qué.
-- [ ] **Step 5: Verde y suite completa.**
-- [ ] **Step 6: Validar rompiendo:** revisar las ocultas, comparar sin reemplazar los marcadores, que
+- [x] **Step 5: Verde y suite completa.**
+- [x] **Step 6: Validar rompiendo:** revisar las ocultas, comparar sin reemplazar los marcadores, que
   el hook corra también en `update`, no mirar los ajustes.
-- [ ] **Step 7: Comparación de Sabrina** (la tarea toca `packages/cms-client`): «Pasa».
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: Comparación de Sabrina** (la tarea toca `packages/cms-client`): «Pasa».
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): un sitio nace de la plantilla de su molde y no se publica con texto de ejemplo`
 
 ---

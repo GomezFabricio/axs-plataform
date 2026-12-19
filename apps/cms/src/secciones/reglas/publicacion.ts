@@ -1,15 +1,25 @@
 import type { Field } from "payload";
-import { FAMILIAS, TIPOS_DE_CATALOGO, type Molde, type TipoDeCatalogo, type TipoDeSeccion } from "@axs/cms-client";
+import {
+  FAMILIAS,
+  TIPOS_DE_CATALOGO,
+  textosQueSiguenDeEjemplo,
+  type Molde,
+  type TipoDeCatalogo,
+  type TipoDeSeccion,
+} from "@axs/cms-client";
+import { ETIQUETAS_DE_LAS_PARTES, parteDelCampo } from "../../panel/editorDelSitio";
+import { CAMPOS_DE_AJUSTES } from "../ajustes";
 import { BLOQUES } from "../bloques";
 import { contarLugaresUsados } from "../lugares";
 import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
 import type { ContextoDePublicacion } from "./contexto";
-import { recorrerCampos } from "./recorrer";
+import { camposDeArriba, etiquetaDelCampo, recorrerCampos } from "./recorrer";
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
- * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8), los lugares del plan y la
- * foto que falta en una sección de catálogo (sección 14 del diseño del molde de marca personal). Un borrador
+ * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8), los lugares del plan, el
+ * texto de ejemplo (sección 7 del diseño del molde de marca personal) y la foto que falta en una sección de catálogo
+ * (sección 14). Un borrador
  * puede quedar a mitad de camino; lo publicado, nunca. (La regla del botón del pack de DP7 se quitó en la
  * tarea 18, cuando se diseñó su aspecto.)
  *
@@ -266,9 +276,56 @@ function reglaDeLosLugares(secciones: Seccion[], lugares: number | null): Incump
 }
 
 /**
+ * La etiqueta del campo `nombre` que está en el camino de `ruta` (sin los números de las filas), buscada en `campos`. Para
+ * un texto suelto de una lista (`parrafos.0.texto`, con `nombre` `parrafos`) es la de la lista. Sin un campo con ese nombre
+ * en el camino, el nombre tal cual.
+ */
+function etiquetaEnElCamino(campos: Field[], ruta: string[], nombre: string): string {
+  let etiqueta = nombre;
+  let actuales = campos;
+  for (const segmento of ruta.filter((parte) => !/^\d+$/.test(parte))) {
+    const campo = camposDeArriba(actuales).find((candidato) => "name" in candidato && candidato.name === segmento);
+    if (!campo) break;
+    if (segmento === nombre) etiqueta = etiquetaDelCampo(campo);
+    actuales = "fields" in campo ? campo.fields : [];
+  }
+  return etiqueta;
+}
+
+/**
+ * Regla del texto de ejemplo (diseño, sección 7): una sección visible o un ajuste no se publica con un texto a reemplazar
+ * igual al de la plantilla de su molde, con los marcadores puestos con la generación del sitio. Qué sigue de ejemplo lo
+ * decide `textosQueSiguenDeEjemplo`; acá se arma cada mensaje con la etiqueta de la sección (o el nombre de la parte del
+ * editor donde está el ajuste) y la del campo. Sin plantilla o sin generación (Sabrina, un sitio creado a mano) no pide
+ * nada: no hay con qué comparar.
+ */
+export function reglaDelTextoDeEjemplo(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[] {
+  if (!contexto.plantilla || !contexto.generacion) return [];
+  const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
+  return textosQueSiguenDeEjemplo(datos, contexto.plantilla, contexto.generacion).map(({ ruta, campo }): Incumplimiento => {
+    const [primero = "", ...resto] = ruta.split(".");
+    let lugar: string;
+    let etiqueta: string;
+    if (primero === "secciones") {
+      const [indice, ...enLaSeccion] = resto;
+      const fila: unknown = secciones[Number(indice)];
+      const tipo = esRegistro(fila) ? fila["blockType"] : undefined;
+      const bloque = BLOQUES.find((candidato) => candidato.slug === tipo);
+      lugar = etiquetaDe(tipo);
+      etiqueta = etiquetaEnElCamino(bloque?.fields ?? [], enLaSeccion, campo);
+    } else {
+      const parte = parteDelCampo(primero);
+      lugar = parte ? ETIQUETAS_DE_LAS_PARTES[parte] : etiquetaEnElCamino(CAMPOS_DE_AJUSTES, [primero], primero);
+      etiqueta = etiquetaEnElCamino(CAMPOS_DE_AJUSTES, [primero, ...resto], campo);
+    }
+    return { ruta, mensaje: `«${lugar}» todavía tiene el texto de ejemplo en «${etiqueta}».` };
+  });
+}
+
+/**
  * Los incumplimientos de publicación de un documento. `datos` es el documento entero (lo guardado con el
  * cambio encima), `molde`, el de su sitio, y `contexto`, lo que no está en el documento y arma quien llama (los
- * lugares del plan).
+ * lugares del plan, la plantilla del molde y la generación del sitio).
  */
 export function incumplimientosDePublicacion(
   datos: Record<string, unknown>,
@@ -284,6 +341,7 @@ export function incumplimientosDePublicacion(
     ...reglaDeLaMismaFamilia(visibles),
     ...reglaDelDestacado(visibles),
     ...reglaDeLasListasVacias(visibles),
+    ...reglaDelTextoDeEjemplo(datos, contexto),
     ...reglaDeLaFotoFaltante(visibles),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),

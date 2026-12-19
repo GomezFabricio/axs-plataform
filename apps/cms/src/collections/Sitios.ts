@@ -1,6 +1,6 @@
 import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
 import { CLAVES_DE_MOLDE, type ClaveMolde } from "@axs/cms-client";
-import { ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR, type ParteDelEditor } from "../panel/editorDelSitio";
+import { CAMPOS_DE_CADA_PARTE, ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR } from "../panel/editorDelSitio";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
 import { ocultarSinPermiso, regla, reglaConPermisoExtra, reglaDeCampo } from "../permisos/acceso";
@@ -10,6 +10,7 @@ import { idDeRelacion, resolverPersona } from "../permisos/persona";
 import { CAMPOS_DE_AJUSTES } from "../secciones/ajustes";
 import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
 import { tiposDelMolde } from "../secciones/bloques/comunes";
+import { llenarConLaPlantilla } from "../secciones/plantilla";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
 import { restaurarVersionDelSitio } from "../secciones/restaurarVersion";
 import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
@@ -96,19 +97,6 @@ export const conservarDuenoAlRestaurar: CollectionBeforeChangeHook = ({ data, or
     if (data[campo] === undefined || data[campo] === null) data[campo] = originalDoc[campo];
   }
   return data;
-};
-
-/**
- * Las pestañas del editor (DP28): qué campos van en cada parte, en el orden de `PARTES_DEL_EDITOR`. `clienta`, `molde`
- * y `nombre` quedan arriba, fuera de las pestañas, y `generacion` al final, oculto. Los textos de los precios van debajo
- * de la lista de secciones (D40).
- */
-const CAMPOS_DE_CADA_PARTE: Record<ParteDelEditor, readonly string[]> = {
-  secciones: ["secciones", "textosDePrecios"],
-  contacto: ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
-  colores: ["paleta", "estiloDeAnimacion"],
-  bandera: ["bandera"],
-  buscadores: ["seo"],
 };
 
 const AJUSTES_DE_ARRIBA = ["nombre"];
@@ -323,6 +311,9 @@ export const Sitios: CollectionConfig = {
     // el error de sus archivos (que ya no son de ese cliente) en lugar del 403, y un cambio de cliente
     // en un borrador, el error de los archivos en lugar del suyo.
     //
+    // Un sitio nuevo sin secciones se llena con la plantilla de su molde (`llenarConLaPlantilla`, solo al crearlo) antes de
+    // las reglas de cada guardado, así lo que juzgan es el sitio ya lleno.
+    //
     // `reglasDePublicacion` va justo después de las que protegen el dato: es una función pura y el hook de
     // archivos lee la base. Solo corre cuando la operación publica.
     beforeChange: [
@@ -330,6 +321,7 @@ export const Sitios: CollectionConfig = {
       rechazarDespublicarSinPedirlo,
       conservarDuenoAlRestaurar,
       soloAxsCambiaMoldeYClienta,
+      llenarConLaPlantilla,
       reglasDeCadaGuardado,
       reglasDePublicacion,
       archivosDeLaClientaDelSitio,

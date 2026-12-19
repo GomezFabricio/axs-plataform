@@ -155,7 +155,11 @@ function ponerEn(datos: Record<string, unknown>, ruta: string, valor: unknown): 
 describe("generacion", () => {
   it("generacion no la escribe una persona del cliente", async () => {
     const generacion = { nombre: "Rocío Villalba", marca: "Rocío por el Norte" };
-    const { sitio, titular } = await sitioDeMarcaPersonal({ generacion });
+    // En borrador: con `generacion`, la regla del texto de ejemplo compara con la plantilla, y el contenido mínimo repite
+    // dos textos suyos (una marca y el WhatsApp de ejemplo). Este test mira solo quién escribe `generacion`.
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta, { publicado: false, datos: { ...contenidoMinimoDeMarcaPersonal(), generacion } });
+    const titular = await crearDuena(clienta);
 
     const respuesta = await guardarBorrador(titular, sitio, { nombre: "Otro nombre", generacion: { nombre: "Otra persona", marca: "Otra marca" } });
 

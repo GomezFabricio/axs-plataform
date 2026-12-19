@@ -4,7 +4,7 @@ import { SOLO_SI_LA_SECCION_SE_VE } from "../bloques/comunes";
 import { etiquetaDe, type Incumplimiento } from "../reglas/cadaGuardado";
 import type { ContextoDePublicacion } from "../reglas/contexto";
 import { incumplimientosDePublicacion } from "../reglas/publicacion";
-import { camposDeArriba, recorrerCampos } from "../reglas/recorrer";
+import { camposDeArriba, etiquetaDelCampo, recorrerCampos } from "../reglas/recorrer";
 
 /**
  * Lo que la vista previa le avisa a quien la mira (DP21, sección 6 del diseño): la vista previa muestra el
@@ -23,16 +23,8 @@ function esRegistro(valor: unknown): valor is Registro {
   return typeof valor === "object" && valor !== null && !Array.isArray(valor);
 }
 
-/** El nombre de un campo como lo ve la persona; sin etiqueta de texto, el nombre del campo. */
-export function etiquetaDelCampo(campo: Field): string {
-  const etiqueta = "label" in campo ? campo.label : undefined;
-  if (typeof etiqueta === "string" && etiqueta !== "") return etiqueta;
-  if (esRegistro(etiqueta)) {
-    const texto = etiqueta["es"] ?? Object.values(etiqueta).find((valor) => typeof valor === "string");
-    if (typeof texto === "string" && texto !== "") return texto;
-  }
-  return "name" in campo && campo.name ? campo.name : "campo";
-}
+// Vive con el recorrido de los campos: también la usa la regla del texto de ejemplo, que esta vista importa.
+export { etiquetaDelCampo };
 
 /** ¿Falta el valor de un campo obligatorio? Una casilla sin tildar y un número en cero son valores. */
 function estaVacio(campo: Field, valor: unknown): boolean {

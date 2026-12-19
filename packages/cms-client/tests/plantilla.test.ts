@@ -1,0 +1,303 @@
+import { describe, expect, it } from "vitest";
+import {
+  MOLDES,
+  PLANTILLAS,
+  PLANTILLA_MARCA_PERSONAL,
+  SeccionSchema,
+  ContenidoDeSitioSchema,
+  aplicarPlantilla,
+  reemplazar,
+  rutasAReemplazar,
+  textosQueSiguenDeEjemplo,
+  type ClaveMolde,
+  type DatosDeSitioNuevo,
+  type Plantilla,
+} from "../src";
+
+/**
+ * La plantilla de un molde y la comparación que decide si un texto sigue siendo de ejemplo (diseño, sección 7). La
+ * comparación mira el documento en la forma en que lo guarda Payload: el tipo en `blockType`, cada lista de textos
+ * sueltos como filas `{ texto }` y sin los `null`. Los mensajes los arma el CMS (`textoDeEjemplo.test.ts`).
+ */
+
+const GENERACION = { nombre: "Ana Benítez", marca: "Ana en Movimiento" };
+
+function esRegistro(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+/** Un valor del contrato en la forma de Payload: cada texto suelto de una lista como `{ texto }`, sin los `null`. */
+function enFormaDePayload(valor: unknown): unknown {
+  if (Array.isArray(valor)) return valor.map((elemento) => (typeof elemento === "string" ? { texto: elemento } : enFormaDePayload(elemento)));
+  if (!esRegistro(valor)) return valor;
+  return Object.fromEntries(Object.entries(valor).filter(([, hijo]) => hijo !== null).map(([clave, hijo]) => [clave, enFormaDePayload(hijo)]));
+}
+
+/** El documento de `sitios` de un sitio recién generado con la plantilla, como lo guarda Payload. */
+function documentoDe(aplicada: DatosDeSitioNuevo): Record<string, unknown> {
+  return {
+    molde: "marcaPersonal",
+    nombre: GENERACION.nombre,
+    ...(enFormaDePayload(aplicada.ajustes) as Record<string, unknown>),
+    secciones: aplicada.secciones.map(({ tipo, ...resto }) => ({ blockType: tipo, ...(enFormaDePayload(resto) as Record<string, unknown>) })),
+  };
+}
+
+function documentoNuevo(): Record<string, unknown> {
+  return documentoDe(aplicarPlantilla(PLANTILLA_MARCA_PERSONAL, GENERACION));
+}
+
+function seccionDe(documento: Record<string, unknown>, tipo: string): { indice: number; seccion: Record<string, unknown> } {
+  const secciones = documento["secciones"] as Array<Record<string, unknown>>;
+  const indice = secciones.findIndex((seccion) => seccion["blockType"] === tipo);
+  if (indice === -1) throw new Error(`La plantilla no tiene «${tipo}»`);
+  return { indice, seccion: secciones[indice]! };
+}
+
+function rutasDeEjemplo(documento: Record<string, unknown>): string[] {
+  return textosQueSiguenDeEjemplo(documento, PLANTILLA_MARCA_PERSONAL, GENERACION).map(({ ruta }) => ruta);
+}
+
+/** Cada texto de un valor (libre o marcado), con la ruta en la forma de `rutasAReemplazar`. */
+function textosDe(valor: unknown, ruta: string, salida: Array<{ ruta: string; texto: string }> = []): Array<{ ruta: string; texto: string }> {
+  if (typeof valor === "string") salida.push({ ruta, texto: valor });
+  else if (Array.isArray(valor)) valor.forEach((elemento) => textosDe(elemento, `${ruta}[]`, salida));
+  else if (esRegistro(valor) && typeof valor["aReemplazar"] === "string") salida.push({ ruta, texto: valor["aReemplazar"] });
+  else if (esRegistro(valor)) for (const [clave, hijo] of Object.entries(valor)) textosDe(hijo, ruta ? `${ruta}.${clave}` : clave, salida);
+  return salida;
+}
+
+const CAMPOS_FIJOS = ["tipo", "variante", "visible", "icono"];
+
+/** Los textos de una sección de la plantilla, sin su tipo, su variante ni sus íconos (no son texto que se escribe). */
+function textosDeLaSeccion(plantilla: Plantilla, tipo: string): Array<{ ruta: string; texto: string }> {
+  const seccion = plantilla.secciones.find((candidata) => candidata.tipo === tipo);
+  if (!seccion) return [];
+  return Object.entries(seccion)
+    .filter(([clave]) => !CAMPOS_FIJOS.includes(clave))
+    .flatMap(([clave, hijo]) => textosDe(hijo, `secciones[${tipo}].${clave}`))
+    .filter(({ ruta }) => !ruta.endsWith(".icono"));
+}
+
+describe("la plantilla de cada molde", () => {
+  it("la plantilla tiene una sección por tipo del molde y cumple el contrato después de aplicarla", () => {
+    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal"]);
+    for (const [clave, plantilla] of Object.entries(PLANTILLAS) as Array<[ClaveMolde, Plantilla]>) {
+      const molde = MOLDES[clave];
+      expect(plantilla.molde).toBe(clave);
+      expect(plantilla.secciones.map((seccion) => seccion.tipo).sort()).toEqual(Object.keys(molde.tipos).sort());
+      for (const seccion of plantilla.secciones) {
+        expect(molde.tipos[seccion.tipo] as readonly string[]).toContain(seccion.variante);
+      }
+      expect(molde.paletas).toContain(plantilla.ajustes.paleta);
+      expect(molde.estilos).toContain(plantilla.ajustes.estiloDeAnimacion);
+
+      const aplicada = aplicarPlantilla(plantilla, GENERACION);
+      for (const seccion of aplicada.secciones) {
+        expect(SeccionSchema.safeParse({ id: seccion.tipo, ...seccion }).success, seccion.tipo).toBe(true);
+      }
+      const visibles = aplicada.secciones.filter((seccion) => seccion.visible);
+      expect(visibles.length).toBeGreaterThanOrEqual(molde.minimoDeVisibles);
+      const contenido = ContenidoDeSitioSchema.safeParse({
+        slug: "ana-benitez",
+        ajustes: { ...aplicada.ajustes, nombre: GENERACION.nombre, molde: clave, urlDelSitio: null, bandera: null },
+        secciones: visibles.map(({ visible: _visible, ...seccion }) => ({ id: seccion.tipo, ...seccion })),
+      });
+      expect(contenido.error?.issues ?? []).toEqual([]);
+    }
+  });
+
+  it("nacen visibles sobre mí, testimonios y contacto, y las demás ocultas (D15, hasta la tarea 12)", () => {
+    const visibles = PLANTILLA_MARCA_PERSONAL.secciones.filter((seccion) => seccion.visible).map((seccion) => seccion.tipo);
+    expect(visibles).toEqual(["sobreMi", "testimonios", "contacto"]);
+  });
+
+  it("nace con la primera paleta del molde, el estilo suave y ninguna foto", () => {
+    expect(PLANTILLA_MARCA_PERSONAL.ajustes.paleta).toBe(MOLDES.marcaPersonal.paletas[0]);
+    expect(PLANTILLA_MARCA_PERSONAL.ajustes.estiloDeAnimacion).toBe("suave");
+    const aplicada = aplicarPlantilla(PLANTILLA_MARCA_PERSONAL, GENERACION);
+    expect(aplicada.ajustes.seo.imagen).toBeNull();
+    expect(aplicada.ajustes.cabecera.logo).toBeNull();
+    const fotos = aplicada.secciones.flatMap((seccion) => ("imagen" in seccion ? [seccion.imagen] : []));
+    expect(fotos).toEqual([null]);
+  });
+
+  it("el pie de la plantilla nace sin enlaces", () => {
+    expect(PLANTILLA_MARCA_PERSONAL.ajustes.pie.enlaces).toEqual([]);
+  });
+
+  it("aplicar reemplaza nombre y marca", () => {
+    const aplicada = aplicarPlantilla(PLANTILLA_MARCA_PERSONAL, GENERACION);
+    const sobreMi = aplicada.secciones.find((seccion) => seccion.tipo === "sobreMi");
+    expect(sobreMi && "titulo" in sobreMi ? sobreMi.titulo : undefined).toContain("Ana Benítez");
+    expect(aplicada.ajustes.seo.titulo).toBe("Ana en Movimiento · Fotos y videos en Formosa");
+    expect(aplicada.ajustes.pie.nombre).toBe("Ana Benítez");
+  });
+
+  it("no deja marcas", () => {
+    const aplicada = aplicarPlantilla(PLANTILLA_MARCA_PERSONAL, GENERACION);
+    const json = JSON.stringify(aplicada);
+    expect(json).not.toContain("{nombre}");
+    expect(json).not.toContain("{marca}");
+    expect(json).not.toContain("aReemplazar");
+    // La plantilla sí las tiene: si no, la prueba de arriba no prueba nada.
+    expect(JSON.stringify(PLANTILLA_MARCA_PERSONAL)).toContain("{nombre}");
+    expect(JSON.stringify(PLANTILLA_MARCA_PERSONAL)).toContain("{marca}");
+  });
+
+  it("un nombre con la marca escrita no se reemplaza dos veces", () => {
+    const aplicada = aplicarPlantilla(PLANTILLA_MARCA_PERSONAL, { nombre: "Ana {marca}", marca: "Movimiento" });
+    expect(aplicada.ajustes.pie.nombre).toBe("Ana {marca}");
+  });
+
+  it("ningún texto de la plantilla tiene em-dash ni verbos de relleno", () => {
+    const textos = textosDe(PLANTILLA_MARCA_PERSONAL, "").map(({ texto }) => texto);
+    expect(textos.length).toBeGreaterThan(40);
+    const relleno = ["elevá", "potenciá", "revolucioná", "impulsá", "transformá", "sin fricción"];
+    for (const texto of textos) {
+      expect(texto, texto).not.toContain("—");
+      for (const verbo of relleno) expect(texto.toLowerCase(), texto).not.toContain(verbo);
+    }
+  });
+
+  it("los testimonios, cifras y propuestas son a reemplazar", () => {
+    const rutas = rutasAReemplazar(PLANTILLA_MARCA_PERSONAL);
+    // `cifras` y `propuestas` entran a la plantilla con su sección (tareas 13 y 14); los testimonios ya están.
+    const textos = ["testimonios", "cifras", "propuestas"].flatMap((tipo) => textosDeLaSeccion(PLANTILLA_MARCA_PERSONAL, tipo));
+    expect(textos.map(({ ruta }) => ruta)).toContain("secciones[testimonios].testimonios[].cita");
+    for (const { ruta } of textos) expect(rutas).toContain(ruta);
+  });
+
+  it("los rótulos que sirven tal cual quedan aceptables y lo que habla del cliente en los ajustes, a reemplazar (D39)", () => {
+    const rutas = rutasAReemplazar(PLANTILLA_MARCA_PERSONAL);
+    expect(rutas).toContain("secciones[sobreMi].titulo");
+    expect(rutas).toContain("secciones[sobreMi].parrafos[]");
+    for (const aceptable of [
+      "secciones[sobreMi].copete",
+      "secciones[contacto].formulario.etiquetaNombre",
+      "secciones[contacto].confirmacion.titulo",
+      "cabecera.boton.texto",
+      "cabecera.boton.accion.mensaje",
+      "botonFlotante.accion.mensaje",
+      "textosDePrecios.desde",
+      "textosDePrecios.aConsultar",
+      "pie.nombre",
+    ]) {
+      expect(rutas).not.toContain(aceptable);
+    }
+    // Los rótulos del formulario de contacto y de su confirmación, todos.
+    expect(rutas.filter((ruta) => /^secciones\[contacto\]\.(formulario|confirmacion)\./.test(ruta))).toEqual([]);
+    expect(rutas.filter((ruta) => !ruta.startsWith("secciones[")).sort()).toEqual(
+      ["datosDeContacto.localidad", "datosDeContacto.ubicacion", "datosDeContacto.whatsapp", "pie.descripcion", "seo.descripcion", "seo.titulo"],
+    );
+  });
+});
+
+describe("reemplazar", () => {
+  it("marca un texto sin cambiarlo", () => {
+    expect(reemplazar("Hola, soy {nombre}.")).toEqual({ aReemplazar: "Hola, soy {nombre}." });
+  });
+});
+
+describe("textosQueSiguenDeEjemplo", () => {
+  it("un sitio recién generado tiene de ejemplo cada texto a reemplazar de lo que se ve, con la ruta de Payload", () => {
+    const documento = documentoNuevo();
+    const { indice: testimonios } = seccionDe(documento, "testimonios");
+    const { indice: sobreMi } = seccionDe(documento, "sobreMi");
+
+    const encontrados = textosQueSiguenDeEjemplo(documento, PLANTILLA_MARCA_PERSONAL, GENERACION);
+
+    expect(encontrados).toContainEqual({ ruta: `secciones.${testimonios}.testimonios.0.cita`, campo: "cita" });
+    expect(encontrados).toContainEqual({ ruta: `secciones.${testimonios}.testimonios.2.rol`, campo: "rol" });
+    expect(encontrados).toContainEqual({ ruta: `secciones.${sobreMi}.parrafos.1.texto`, campo: "parrafos" });
+    expect(encontrados).toContainEqual({ ruta: "seo.titulo", campo: "titulo" });
+    expect(encontrados).toContainEqual({ ruta: "datosDeContacto.whatsapp", campo: "whatsapp" });
+  });
+
+  it("un texto con el nombre puesto sigue siendo de ejemplo", () => {
+    const documento = documentoNuevo();
+    const { indice, seccion } = seccionDe(documento, "sobreMi");
+    expect(seccion["titulo"]).toContain(GENERACION.nombre);
+
+    expect(rutasDeEjemplo(documento)).toContain(`secciones.${indice}.titulo`);
+  });
+
+  it("un texto cambiado deja de ser de ejemplo, también con espacios de más el que no cambió sigue", () => {
+    const documento = documentoNuevo();
+    const { indice, seccion } = seccionDe(documento, "sobreMi");
+    seccion["titulo"] = "Soy Ana y grabo las ferias del barrio San Miguel";
+    const parrafos = seccion["parrafos"] as Array<{ texto: string }>;
+    parrafos[0]!.texto = `  ${parrafos[0]!.texto} `;
+    (documento["seo"] as Record<string, unknown>)["titulo"] = "Ana en Movimiento";
+
+    const rutas = rutasDeEjemplo(documento);
+
+    expect(rutas).not.toContain(`secciones.${indice}.titulo`);
+    expect(rutas).not.toContain("seo.titulo");
+    expect(rutas).toContain(`secciones.${indice}.parrafos.0.texto`);
+  });
+
+  it("un elemento de una lista de ejemplo cuenta igual aunque cambie de lugar o se borre otro", () => {
+    const documento = documentoNuevo();
+    const { indice, seccion } = seccionDe(documento, "testimonios");
+    const testimonios = seccion["testimonios"] as unknown[];
+    seccion["testimonios"] = [testimonios[2], testimonios[1]];
+
+    const rutas = rutasDeEjemplo(documento);
+
+    for (const fila of [0, 1]) {
+      for (const campo of ["cita", "nombre", "rol"]) expect(rutas).toContain(`secciones.${indice}.testimonios.${fila}.${campo}`);
+    }
+    expect(rutas.filter((ruta) => ruta.startsWith(`secciones.${indice}.testimonios.2.`))).toEqual([]);
+  });
+
+  it("una sección oculta no se revisa", () => {
+    const documento = documentoNuevo();
+    const { indice, seccion } = seccionDe(documento, "testimonios");
+    const { indice: oculta } = seccionDe(documento, "faq");
+    expect(rutasDeEjemplo(documento).some((ruta) => ruta.startsWith(`secciones.${indice}.`))).toBe(true);
+    seccion["visible"] = false;
+
+    const rutas = rutasDeEjemplo(documento);
+
+    expect(rutas.filter((ruta) => ruta.startsWith(`secciones.${indice}.`))).toEqual([]);
+    expect(rutas.filter((ruta) => ruta.startsWith(`secciones.${oculta}.`))).toEqual([]);
+  });
+
+  it("los rótulos aceptables no son de ejemplo", () => {
+    const documento = documentoNuevo();
+    const { indice: contacto } = seccionDe(documento, "contacto");
+    const { indice: sobreMi } = seccionDe(documento, "sobreMi");
+
+    const rutas = rutasDeEjemplo(documento);
+
+    for (const aceptable of [
+      `secciones.${contacto}.formulario.etiquetaNombre`,
+      `secciones.${contacto}.confirmacion.texto`,
+      `secciones.${sobreMi}.copete`,
+      "cabecera.boton.texto",
+      "botonFlotante.accion.mensaje",
+      "textosDePrecios.desde",
+      "pie.nombre",
+      "pie.nota",
+    ]) {
+      expect(rutas).not.toContain(aceptable);
+    }
+  });
+
+  it("los ajustes se revisan: los textos que hablan del cliente", () => {
+    expect(rutasDeEjemplo(documentoNuevo()).filter((ruta) => !ruta.startsWith("secciones.")).sort()).toEqual(
+      ["datosDeContacto.localidad", "datosDeContacto.ubicacion", "datosDeContacto.whatsapp", "pie.descripcion", "seo.descripcion", "seo.titulo"],
+    );
+  });
+
+  it("compara con los marcadores puestos con la generación del sitio, no con otros", () => {
+    const documento = documentoNuevo();
+    const { indice } = seccionDe(documento, "sobreMi");
+
+    const conOtroNombre = textosQueSiguenDeEjemplo(documento, PLANTILLA_MARCA_PERSONAL, { nombre: "Otra Persona", marca: "Otra Marca" });
+
+    expect(conOtroNombre.map(({ ruta }) => ruta)).not.toContain(`secciones.${indice}.titulo`);
+    expect(conOtroNombre.map(({ ruta }) => ruta)).not.toContain("seo.titulo");
+  });
+});

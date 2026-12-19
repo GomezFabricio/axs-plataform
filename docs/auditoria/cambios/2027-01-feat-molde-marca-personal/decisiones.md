@@ -669,3 +669,51 @@ oculta no impida publicar, y quien oculta una galería a medio cargar tiene que 
   aviso del obligatorio vacío la lee. Para las demás ocultas no cambia nada (Payload sigue exigiéndolas).
 - **Validado rompiendo:** `validate` siempre `upload` (4 tests de ocultas), siempre `true` (la barrera de Payload aislada y
   `al publicar, Payload también exige la foto`), y el aviso sin la excepción de ocultas.
+
+## D59: Lo que la tarea 6 resolvió al sumar la plantilla y la regla del texto de ejemplo (2026-12-19)
+
+- **La plantilla se escribe en la forma del contrato** (sin `id`, con `visible`), y `aplicarPlantilla` devuelve esa forma: así
+  un test la valida con `SeccionSchema` y `ContenidoDeSitioSchema`. Lo que guarda Payload se diferencia en tres cosas
+  (`blockType`, cada texto suelto de una lista como la fila `{ texto }`, sin los `null`); las conocen
+  `textosQueSiguenDeEjemplo` (que lee el documento de Payload) y `datosDeLaPlantilla` del CMS (que lo escribe, sin fotos).
+  No se adelantan `enFormaDePayload` ni `asegurarMedio` de la carga de Sabrina (H10, tarea 8).
+- **`reemplazar` vive en `catalogo/reemplazar.ts`** y `plantillas.ts` lo reexporta: la plantilla de cada molde lo importa
+  sin cerrar un ciclo con `plantillas.ts`, que importa las plantillas para armar `PLANTILLAS`. El valor marcado es
+  `{ aReemplazar: "<texto>" }`.
+- **Qué quedó a reemplazar y qué aceptable.** A reemplazar: lo que habla del cliente en las secciones (los títulos, los
+  párrafos de «Sobre mí», cada campo de los testimonios, las preguntas y respuestas, las marcas y su copete, el título y
+  los pasos de «Cómo trabajo», la frase del propósito, el título y la descripción del contacto) y en los ajustes los seis de
+  D39 (`seo.titulo`, `seo.descripcion`, `pie.descripcion`, `datosDeContacto.whatsapp`, `.ubicacion` y `.localidad`).
+  Aceptables: el copete «Sobre mí» y «Cómo trabajo», los números de los pasos, los rótulos del formulario de contacto y de
+  su confirmación, `cabecera.boton.texto` («Escribime»), los mensajes de WhatsApp de la cabecera y del botón flotante,
+  `textosDePrecios`, `codigoDePais` («AR») y lo que es solo el nombre del sitio: `pie.nombre` («{nombre}») y `pie.nota`
+  («Fotos y textos de {nombre}.»). **Por qué:** un rótulo sirve igual para cualquier cliente; obligarlo a reescribirlo
+  solo traba la publicación. Un texto que es solo el nombre del sitio ya es dato del cliente.
+- **Los marcadores entran en su tope.** `{nombre}` llega a 30 caracteres y `{marca}` a 60; `pie.nombre` (tope 30) usa
+  `{nombre}` y `seo.titulo` (tope 100) es «{marca} · Fotos y videos en Formosa». Un test crea el sitio con los dos en su
+  largo máximo y pasa las reglas de cada guardado.
+- **Los ejemplos de los datos de contacto** son un WhatsApp que no existe (`5493704000000`) y un pueblo chico (Villa Dos
+  Trece). Un cliente que de verdad viva ahí tiene que escribirlo distinto («Villa Dos Trece, Formosa, Argentina»): es el
+  precio de comparar por igualdad. [A confirmar por Fabricio]
+- **La comparación.** Una sección se compara con la de su tipo en la plantilla; solo las visibles (`visible === true`, como las
+  reglas de publicación). En una lista, cada fila se compara con todos los elementos de la lista de la plantilla: un
+  testimonio de ejemplo cuenta aunque se haya movido o se haya borrado otro. Los espacios de las puntas no cuentan. Los
+  marcadores se ponen con la generación guardada del sitio, nunca con su nombre actual.
+- **Los mensajes.** La etiqueta del campo sale de la configuración por la ruta (`etiquetaDelCampo`, que pasó de
+  `vistaPrevia/avisos.ts` a `reglas/recorrer.ts`, y `avisos.ts` la reexporta); un texto suelto de una lista se nombra por
+  su lista («Párrafos»). La parte del editor de un ajuste sale de `CAMPOS_DE_CADA_PARTE`, que pasó de `collections/Sitios.ts`
+  a `panel/editorDelSitio.ts` (con `parteDelCampo`) para que la regla la lea sin importar la colección. La regla va en
+  `incumplimientosDePublicacion` antes que la de la foto faltante.
+- **El hook.** Solo en `create`, con `secciones` ausente, `null` o vacía, y un molde con plantilla. Los ajustes de la
+  plantilla pisan los que llegaron, salvo la paleta y el estilo de animación, que se respetan si el molde los ofrece
+  (quien crea el sitio desde el panel puede elegirlos y la plantilla no los cambia en silencio). La marca es la de
+  `generacion.marca` si viene con texto; si no, el nombre del sitio. Guarda `generacion` con los dos. No toca `_status` (D38).
+- **El contexto** lee `plantilla` de `PLANTILLAS[molde]` y `generacion` del documento (los dos textos, o `null`: un sitio
+  creado con secciones la tiene con los dos vacíos y la regla no le pide nada).
+- **Un test de la tarea 1 pasa a borrador.** `generacion no la escribe una persona del cliente` creaba publicado un sitio con
+  `generacion` y el contenido mínimo, que repite dos textos de la plantilla (la marca «Dulces del Oeste» y el WhatsApp de
+  ejemplo): ahora la regla lo rechaza, que es lo correcto. El test solo mira quién escribe `generacion`.
+- **Comparación de Sabrina:** «Pasa» a 1440 y a 390 (la tarea toca `packages/cms-client`).
+
+**Por qué:** son los detalles que el plan dejaba abiertos al escribir la plantilla, el hook y la regla. [Propuesta, decidida
+por el implementador]
