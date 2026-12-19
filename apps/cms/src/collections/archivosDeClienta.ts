@@ -35,9 +35,24 @@ import { BLOQUES } from "../secciones/bloques";
  *   dentro de su alcance. Quien trabaja para una sola no la elige: el archivo queda en la suya.
  */
 
-const MENSAJE_FALTA_CLIENTA = "Hay que elegir de qué cliente es este archivo.";
 const MENSAJE_FUERA_DEL_ALCANCE = "Ese cliente no está entre los asignados.";
 const MENSAJE_CLIENTA_INEXISTENTE = "Ese cliente no existe.";
+
+/**
+ * Lo que dicen los hooks del cliente de un documento cuando nombran qué se guarda: los archivos de las bibliotecas y,
+ * con las mismas reglas, los productos (`Productos.ts`).
+ */
+export interface MensajesDelCliente {
+  /** Quien opera no tiene ningún cliente al que asignarle el documento. */
+  sinCliente: string;
+  /** Quien elige cliente no eligió ninguno. */
+  faltaCliente: string;
+}
+
+const MENSAJES_DE_ARCHIVO: MensajesDelCliente = {
+  sinCliente: "Esta persona no tiene un cliente al que subirle archivos.",
+  faltaCliente: "Hay que elegir de qué cliente es este archivo.",
+};
 
 /** Las dos bibliotecas, que dan nombre a sus permisos (`fotos.ver`, `videos.subir`). */
 export type RecursoDeArchivos = "fotos" | "videos";
@@ -95,9 +110,9 @@ async function exigirQueExiste(req: PayloadRequest, id: number): Promise<void> {
  * La clienta elegida tiene que ser una de las que la persona puede elegir (quien administra todas
  * puede elegir cualquiera) y tiene que existir.
  */
-async function exigirClientaDelAlcance(req: PayloadRequest, persona: Persona, valor: unknown): Promise<number> {
+async function exigirClientaDelAlcance(req: PayloadRequest, persona: Persona, valor: unknown, faltaCliente: string): Promise<number> {
   const elegida = idDeClienta(valor);
-  if (elegida === undefined) throw errorDeClienta(req, MENSAJE_FALTA_CLIENTA);
+  if (elegida === undefined) throw errorDeClienta(req, faltaCliente);
   const filtro = filtroDeClientas(persona);
   if (!filtro.todas && !filtro.ids.includes(elegida)) throw errorDeClienta(req, MENSAJE_FUERA_DEL_ALCANCE);
   await exigirQueExiste(req, elegida);
@@ -111,17 +126,19 @@ async function exigirClientaDelAlcance(req: PayloadRequest, persona: Persona, va
  * llega la del espacio (el `defaultValue` del campo, DP15) y se valida igual. Solo mira el alta: al
  * crear, Payload escribe el archivo después de `beforeChange`, y el rechazo no deja rastros.
  */
-export const asignarClientaDelArchivo: CollectionBeforeChangeHook = async ({ req, data, operation }) => {
-  if (operation !== "create") return data;
-  if (!req.user || esActorDeSistema(req.user)) return data;
-  const persona = await resolverPersona(req);
-  if (!persona || !estaActiva(persona)) {
-    throw new PermisoDenegado("Esta persona no tiene un cliente al que subirle archivos.");
-  }
-  const filtro = filtroDeClientas(persona);
-  if (!filtro.todas && filtro.ids.length === 1) return { ...data, clienta: filtro.ids[0] };
-  return { ...data, clienta: await exigirClientaDelAlcance(req, persona, data["clienta"]) };
-};
+export function asignarClientaAlCrear(mensajes: MensajesDelCliente): CollectionBeforeChangeHook {
+  return async ({ req, data, operation }) => {
+    if (operation !== "create") return data;
+    if (!req.user || esActorDeSistema(req.user)) return data;
+    const persona = await resolverPersona(req);
+    if (!persona || !estaActiva(persona)) throw new PermisoDenegado(mensajes.sinCliente);
+    const filtro = filtroDeClientas(persona);
+    if (!filtro.todas && filtro.ids.length === 1) return { ...data, clienta: filtro.ids[0] };
+    return { ...data, clienta: await exigirClientaDelAlcance(req, persona, data["clienta"], mensajes.faltaCliente) };
+  };
+}
+
+export const asignarClientaDelArchivo = asignarClientaAlCrear(MENSAJES_DE_ARCHIVO);
 
 /**
  * Regla 12 al editar: quien puede elegir clienta no se la puede cambiar a una que no tiene. Va en
@@ -140,27 +157,26 @@ export const asignarClientaDelArchivo: CollectionBeforeChangeHook = async ({ req
  * (buildBeforeOperation.js:11-17); una petición HTTP no lo pasa (endpoints/update.js y
  * updateByID.js) y la API local lo pasa en `true` por defecto (operations/local/update.js).
  */
-export const rechazarClientaFueraDelAlcance: CollectionBeforeOperationHook = async ({
-  args,
-  operation,
-  overrideAccess,
-  req,
-}) => {
-  if (operation !== "update") return;
-  const { data } = args as { data?: Record<string, unknown> };
-  if (!data || data["clienta"] === undefined) return;
-  const persona = req.user && !esActorDeSistema(req.user) ? await resolverPersona(req) : null;
-  if (puedeElegirClienta(persona) && persona) {
-    await exigirClientaDelAlcance(req, persona, data["clienta"]);
-    return;
-  }
-  // Quien no puede elegir clienta y opera con el acceso activo (toda petición HTTP) no llega a
-  // cambiarla: el acceso de campo descarta el valor, y rechazarlo por inexistente le diría, antes
-  // de la regla de acceso, qué ids de clienta existen. Solo la operación con `overrideAccess`
-  // (el actor de sistema y las llamadas sin usuario) conserva el valor hasta la validación.
-  const id = idDeClienta(data["clienta"]);
-  if (overrideAccess === true && id !== undefined) await exigirQueExiste(req, id);
-};
+export function rechazarClienteAjenoAlEditar(mensajes: MensajesDelCliente): CollectionBeforeOperationHook {
+  return async ({ args, operation, overrideAccess, req }) => {
+    if (operation !== "update") return;
+    const { data } = args as { data?: Record<string, unknown> };
+    if (!data || data["clienta"] === undefined) return;
+    const persona = req.user && !esActorDeSistema(req.user) ? await resolverPersona(req) : null;
+    if (puedeElegirClienta(persona) && persona) {
+      await exigirClientaDelAlcance(req, persona, data["clienta"], mensajes.faltaCliente);
+      return;
+    }
+    // Quien no puede elegir clienta y opera con el acceso activo (toda petición HTTP) no llega a
+    // cambiarla: el acceso de campo descarta el valor, y rechazarlo por inexistente le diría, antes
+    // de la regla de acceso, qué ids de clienta existen. Solo la operación con `overrideAccess`
+    // (el actor de sistema y las llamadas sin usuario) conserva el valor hasta la validación.
+    const id = idDeClienta(data["clienta"]);
+    if (overrideAccess === true && id !== undefined) await exigirQueExiste(req, id);
+  };
+}
+
+export const rechazarClientaFueraDelAlcance = rechazarClienteAjenoAlEditar(MENSAJES_DE_ARCHIVO);
 
 /**
  * Al reemplazar el archivo, un texto obligatorio (`textoAlternativo` en las fotos, `nombre` en los
@@ -238,6 +254,13 @@ export function impedirBorrarArchivoEnUso(biblioteca: Biblioteca, mensaje: strin
         req,
       });
       enUso = docs.some((sitio) => sitioUsaArchivo(sitio, campos, BLOQUES, biblioteca, id));
+    }
+    // Una foto también puede ser la de un producto (D48 del molde de perfumerías). `sitioUsaArchivo` mira solo un
+    // documento de sitio, así que los productos se cuentan aparte, activos o no: si la foto se borrara, la base dejaría
+    // el producto sin foto y uno activo quedaría con la silueta en el sitio.
+    if (!enUso && biblioteca === "medios") {
+      const { totalDocs } = await payload.count({ collection: "productos", where: { imagen: { equals: id } }, overrideAccess: true, req });
+      enUso = totalDocs > 0;
     }
     if (enUso) throw new APIError(mensaje, 400, undefined, true);
   };

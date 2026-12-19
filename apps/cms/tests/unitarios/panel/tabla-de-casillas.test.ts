@@ -56,6 +56,7 @@ describe("TablaDeCasillas", () => {
     expect(columnas).toEqual(["Módulo", "Ver", "Crear", "Editar", "Publicar", "Borrar", "Asignar"]);
     expect(filas).toEqual([
       "Contenido del sitio",
+      "Productos",
       "Fotos",
       "Videos",
       "Personas",

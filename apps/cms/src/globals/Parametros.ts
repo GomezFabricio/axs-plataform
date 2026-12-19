@@ -32,6 +32,27 @@ const validarCantidadDeHoras: NumberFieldValidation = (valor, opciones) => {
 };
 
 /**
+ * Cuántos productos puede tener un cliente cuando nace el global (diseño del molde de perfumerías, sección 13). Es el valor
+ * inicial del parámetro `maximoDeProductos`, que después edita Axs. Protege el peso de la página del catálogo y la base.
+ */
+export const MAXIMO_DE_PRODUCTOS_INICIAL = 300;
+
+/** Los topes del parámetro: un cliente puede tener al menos un producto y nunca más de 2000. */
+const TOPES_DEL_MAXIMO_DE_PRODUCTOS = { minimo: 1, maximo: 2000 } as const;
+
+/**
+ * Es una cantidad de productos: un entero entre los dos topes. El mensaje va antes que el de Payload, que también mira
+ * `min` y `max` pero responde en inglés.
+ */
+const validarMaximoDeProductos: NumberFieldValidation = (valor, opciones) => {
+  const { minimo, maximo } = TOPES_DEL_MAXIMO_DE_PRODUCTOS;
+  if (typeof valor === "number" && (valor < minimo || valor > maximo || !Number.isInteger(valor))) {
+    return `El máximo de productos va de ${minimo} a ${maximo}.`;
+  }
+  return number(valor, opciones);
+};
+
+/**
  * Los lugares que tiene un sitio de cada molde genérico cuando nace el global: cuántas secciones puede mostrar a la
  * vez (diseño, sección 4). Es el valor inicial del parámetro `lugaresPorMolde.<molde>`, que después edita Axs.
  */
@@ -112,6 +133,20 @@ export const Parametros: GlobalConfig = {
       validate: validarCantidadDeHoras,
     },
     {
+      name: "maximoDeProductos",
+      type: "number",
+      label: "Máximo de productos de un cliente",
+      required: true,
+      defaultValue: MAXIMO_DE_PRODUCTOS_INICIAL,
+      min: TOPES_DEL_MAXIMO_DE_PRODUCTOS.minimo,
+      max: TOPES_DEL_MAXIMO_DE_PRODUCTOS.maximo,
+      validate: validarMaximoDeProductos,
+      admin: {
+        step: 1,
+        description: "Cuántos productos puede cargar cada cliente, activos o no. Al llegar, el panel no deja crear otro.",
+      },
+    },
+    {
       name: "lugaresPorMolde",
       type: "group",
       label: "Lugares por molde",
@@ -138,4 +173,13 @@ export async function horasDeClaveProvisoria(req: PayloadRequest): Promise<numbe
 export async function lugaresDeMolde(payload: Payload, molde: ClaveMoldeGenerico, req?: PayloadRequest): Promise<number> {
   const parametros = await payload.findGlobal({ slug: "parametros", overrideAccess: true, ...(req ? { req } : {}) });
   return parametros.lugaresPorMolde[molde];
+}
+
+/**
+ * Cuántos productos puede tener un cliente. Lee el global como sistema, con la petición de quien llama (así comparte su
+ * transacción). Si todavía no se guardó ningún valor, Payload devuelve el `defaultValue` del campo, que es el inicial.
+ */
+export async function maximoDeProductos(req: PayloadRequest): Promise<number> {
+  const parametros = await req.payload.findGlobal({ slug: "parametros", overrideAccess: true, req });
+  return parametros.maximoDeProductos;
 }

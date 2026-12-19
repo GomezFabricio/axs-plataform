@@ -93,6 +93,7 @@ export interface Config {
     medios: Medio;
     videos: Video;
     sitios: Sitio;
+    productos: Producto;
     'payload-kv': PayloadKv;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -106,6 +107,7 @@ export interface Config {
     medios: MediosSelect<false> | MediosSelect<true>;
     videos: VideosSelect<false> | VideosSelect<true>;
     sitios: SitiosSelect<false> | SitiosSelect<true>;
+    productos: ProductosSelect<false> | ProductosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -1305,6 +1307,8 @@ export interface Perfil {
         | 'sitio.ver'
         | 'sitio.editar'
         | 'sitio.publicar'
+        | 'productos.ver'
+        | 'productos.editar'
         | 'registro.ver'
         | 'parametros.ver'
         | 'parametros.editar'
@@ -1621,6 +1625,65 @@ export interface Sitio {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productos".
+ */
+export interface Producto {
+  id: number;
+  _order?: string | null;
+  nombre: string;
+  /**
+   * La marca del perfume.
+   */
+  casa: string;
+  descripcion?: string | null;
+  genero: 'femenino' | 'masculino' | 'unisex';
+  familia:
+    | 'floral'
+    | 'frutal'
+    | 'citrica'
+    | 'amaderada'
+    | 'oriental'
+    | 'gourmand'
+    | 'aromatica'
+    | 'acuatica'
+    | 'chipre';
+  notas?: {
+    salida?: string | null;
+    corazon?: string | null;
+    fondo?: string | null;
+  };
+  presentaciones: {
+    /**
+     * Por ejemplo, «100 ml» o «Decant 10 ml».
+     */
+    etiqueta: string;
+    precio?: {
+      /**
+       * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
+       */
+      monto?: number | null;
+      desde?: boolean | null;
+    };
+    id?: string | null;
+  }[];
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  /**
+   * Desmarcalo para sacarlo del sitio sin borrarlo.
+   */
+  activo?: boolean | null;
+  deEjemplo?: boolean | null;
+  /**
+   * Cliente al que pertenece este producto.
+   */
+  clienta?: (number | null) | Clienta;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -1888,6 +1951,43 @@ export interface SitiosSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productos_select".
+ */
+export interface ProductosSelect<T extends boolean = true> {
+  _order?: T;
+  nombre?: T;
+  casa?: T;
+  descripcion?: T;
+  genero?: T;
+  familia?: T;
+  notas?:
+    | T
+    | {
+        salida?: T;
+        corazon?: T;
+        fondo?: T;
+      };
+  presentaciones?:
+    | T
+    | {
+        etiqueta?: T;
+        precio?:
+          | T
+          | {
+              monto?: T;
+              desde?: T;
+            };
+        id?: T;
+      };
+  imagen?: T;
+  activo?: T;
+  deEjemplo?: T;
+  clienta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1922,6 +2022,10 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
 export interface Parametro {
   id: number;
   horasDeClaveProvisoria: number;
+  /**
+   * Cuántos productos puede cargar cada cliente, activos o no. Al llegar, el panel no deja crear otro.
+   */
+  maximoDeProductos: number;
   lugaresPorMolde: {
     /**
      * Cuántas secciones puede mostrar a la vez. Un cliente suma más con sus lugares adicionales.
@@ -1941,6 +2045,7 @@ export interface Parametro {
  */
 export interface ParametrosSelect<T extends boolean = true> {
   horasDeClaveProvisoria?: T;
+  maximoDeProductos?: T;
   lugaresPorMolde?:
     | T
     | {

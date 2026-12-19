@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
-import type { Clienta, Medio, Perfil, Sitio, Usuario, Video } from "@/payload-types";
+import type { Clienta, Medio, Perfil, Producto, Sitio, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
@@ -277,6 +277,8 @@ export const PERFILES_INICIALES_ESPERADOS: ReadonlyArray<{
       "fotos.editar",
       "fotos.subir",
       "fotos.ver",
+      "productos.editar",
+      "productos.ver",
       "sitio.editar",
       "sitio.publicar",
       "sitio.ver",
@@ -431,6 +433,34 @@ export async function subirMedio(clienta: Clienta, textoAlternativo?: string): P
       size: imagen.contenido.length,
     },
     overrideAccess: true,
+  });
+}
+
+/**
+ * Un producto de la clienta, creado como el sistema (la carga inicial). Por defecto, activo, con una presentación y una foto
+ * propia de la clienta, subida para él; `datos` pisa cualquier campo (`imagen: null` lo deja sin foto). Sale con `depth: 0`:
+ * sus relaciones son ids.
+ */
+export async function crearProducto(clienta: Clienta, datos?: Partial<Producto>): Promise<Producto> {
+  const payload = await obtenerPayloadDeTest();
+  const n = siguiente();
+  const imagen = datos && "imagen" in datos ? datos.imagen : (await subirMedio(clienta, `Frasco de prueba ${n}`)).id;
+  return payload.create({
+    collection: "productos",
+    data: {
+      nombre: `Producto de prueba ${n}`,
+      casa: "Casa de prueba",
+      genero: "unisex",
+      familia: "floral",
+      presentaciones: [{ etiqueta: "100 ml", precio: { monto: 52000, desde: false } }],
+      activo: true,
+      ...datos,
+      imagen,
+      clienta: clienta.id,
+    },
+    depth: 0,
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
   });
 }
 

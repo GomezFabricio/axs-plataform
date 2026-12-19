@@ -2,7 +2,7 @@ import { estaActiva, puede } from "../permisos/motor";
 import type { ClavePermiso } from "../permisos/catalogo";
 import type { Persona } from "../permisos/tipos";
 import type { Espacio } from "./eleccionDelEspacio";
-import { RUTA_DE_CLIENTAS, RUTA_DE_EQUIPO, RUTA_DE_FOTOS_Y_VIDEOS, RUTA_DE_PERSONAS, rutaDelPanel } from "./rutas";
+import { RUTA_DE_CLIENTAS, RUTA_DE_EQUIPO, RUTA_DE_FOTOS_Y_VIDEOS, RUTA_DE_PERSONAS, RUTA_DE_PRODUCTOS, rutaDelPanel } from "./rutas";
 
 /**
  * El menú lateral como datos: qué ítems ve cada persona en cada espacio. Es presentación: el menú no
@@ -18,6 +18,7 @@ export type IdDeItem =
   | "registro"
   | "parametros"
   | "sitio"
+  | "productos"
   | "archivos"
   | "equipo"
   | "verSitio";
@@ -91,6 +92,10 @@ function itemsDeUnaClienta(persona: Persona, contexto: ContextoDelMenu): ItemDel
   if (contexto.rutaDelSitio !== null && puede(persona, "sitio.ver")) {
     items.push(item("sitio", propia ? "Mi sitio" : "Sitio", "browser", contexto.rutaDelSitio));
   }
+  // Los productos no dependen de que el cliente ya tenga sitio: se cargan antes de armarlo.
+  if (puede(persona, "productos.ver")) {
+    items.push(item("productos", "Productos", "package", rutaDelPanel(contexto.rutaDelAdmin, RUTA_DE_PRODUCTOS)));
+  }
   if (puede(persona, "fotos.ver") || puede(persona, "videos.ver")) {
     items.push(item("archivos", "Fotos y videos", "images-square", rutaDelPanel(contexto.rutaDelAdmin, RUTA_DE_FOTOS_Y_VIDEOS)));
   }
@@ -118,7 +123,8 @@ export function itemsDelMenu(persona: Persona | null, contexto: ContextoDelMenu)
 /**
  * Las páginas de Payload que pertenecen a un ítem sin estar bajo su ruta: la página de un archivo es de
  * Fotos y videos; la ficha de una persona, de Personas o del equipo; la de una clienta, de Clientas. Van sin
- * la ruta del panel por delante.
+ * la ruta del panel por delante. Productos y Perfiles no están: su ruta ya es la de la colección, y la ficha y el alta
+ * cuelgan de ella.
  */
 const RUTAS_ASOCIADAS: Partial<Record<IdDeItem, readonly string[]>> = {
   archivos: ["/collections/medios", "/collections/videos"],

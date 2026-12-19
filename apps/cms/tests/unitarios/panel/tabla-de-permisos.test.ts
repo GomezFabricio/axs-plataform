@@ -29,6 +29,19 @@ describe("tabla de permisos de un perfil", () => {
     expect([...enLaTabla].sort()).toEqual(CATALOGO.claves().sort());
   });
 
+  it("el editor de perfiles muestra la fila Productos con sus dos permisos", () => {
+    for (const tipo of ["clienta", "axs"] as const) {
+      const filas = tablaDePermisos(tipo);
+      const productos = filas.find((fila) => fila.modulo === "productos");
+      expect(productos?.nombre, tipo).toBe("Productos");
+      expect(productos?.celdas.ver?.clave, tipo).toBe("productos.ver");
+      expect(productos?.celdas.editar?.clave, tipo).toBe("productos.editar");
+      expect(Object.keys(productos?.celdas ?? {}).sort(), tipo).toEqual(["editar", "ver"]);
+      // Junto al contenido del sitio, que es lo que los muestra.
+      expect(filas.map((fila) => fila.modulo).indexOf("productos"), tipo).toBe(filas.map((fila) => fila.modulo).indexOf("sitio") + 1);
+    }
+  });
+
   it("un perfil de tipo clienta no muestra claves de plataforma", () => {
     const filas = tablaDePermisos("clienta");
     expect([...clavesDeLaTabla(filas)].sort()).toEqual(CATALOGO.delNivel("clienta").sort());

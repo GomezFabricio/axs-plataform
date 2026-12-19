@@ -508,3 +508,48 @@ antes de guardar, entran en el mismo sitio y en la misma transacción, y si el a
   de una variante).
 
 **Por qué:** son los detalles que la tarea 1 dejaba abiertos. [Propuesta, decidida por el implementador]
+
+## D52: Lo que la tarea 2 resolvió al sumar la colección de productos y sus permisos (2026-12-19)
+
+- **Tres migraciones en un lote propio** (D39): `20261219_202150_productos_permisos_valores` (los dos `ADD VALUE` de
+  `enum_perfiles_permisos`, antes de `registro.ver`), `20261219_202151_productos_permisos_datos` (`productos.ver` y
+  `productos.editar` a todo perfil con `sitio.editar`, renumerado en orden alfabético, como `datos_sitio_publicar`) y
+  `20261219_202152_productos` (las tablas, los tipos `enum_productos_genero` y `enum_productos_familia`, y
+  `parametros.maximo_de_productos`, `NOT NULL DEFAULT 300`). El CLI generó una sola; se partió a mano. Bajan en orden inverso:
+  la de tablas suelta las tablas con sus productos, como las de bloques de marca personal; la de datos borra todas las filas
+  `productos.*`, como `datos_sitio_publicar` (sin eso la de valores no podría bajar nunca); la de valores sigue el patrón de
+  D55 del proyecto 4: `comprobarQueNingunaFilaUsaLosValoresNuevos` con su `COLUMNAS_CON_VALORES_NUEVOS`
+  (`perfiles_permisos.value`) y su test contra la base, y lanza `No se puede revertir la colección de productos: la tabla
+  «perfiles_permisos» usa el valor «productos.ver» en «value», que agregó esta tanda. Cambiá esas filas a mano antes de
+  revertir: la migración no borra nada.` si se la revierte sola con un perfil que los guarda.
+- **Los tests de migraciones:** `migracion-del-panel.test.ts` y `migracion-sitio-publicar.test.ts` revierten antes las dos de
+  permisos de productos y las vuelven a aplicar al final (H1); el test del orden de `sitio.publicar` lee las filas antes de que
+  vuelvan, porque la de datos de productos les suma las suyas. `migracion-de-perfiles.test.ts` descuenta `productos.*` de lo
+  que espera de la Editora, como ya hacía con `sitio.publicar`. `mudanza-de-contenido.test.ts` (`MIGRACIONES_DE_PERFUMES`) y
+  `migracion-marca-personal.test.ts` (`POSTERIORES_DE_LOS_TIPOS`) no cambian: estas migraciones no tocan `sitios` ni sus tipos,
+  y los dos siguen en verde.
+- **El cliente del producto** usa los mismos hooks que las fotos, que pasan a recibir sus textos:
+  `asignarClientaAlCrear(mensajes)` y `rechazarClienteAjenoAlEditar(mensajes)` en `archivosDeClienta.ts`; las fotos y los
+  videos siguen con los suyos (`asignarClientaDelArchivo` y `rechazarClientaFueraDelAlcance`, sin cambios), y los productos
+  dicen `Esta persona no tiene un cliente al que cargarle productos.` y `Hay que elegir de qué cliente es este producto.`
+  El campo es `campoClientaDelArchivo`, no obligatorio, con la clave foránea en `set null`: **borrar un cliente deja sus
+  productos sin cliente, como hoy deja sus fotos** (`medios_clienta_id_clientas_id_fk ... ON DELETE set null`, en la base
+  inicial). Nadie de un cliente los alcanza y Axs los ve sin cliente.
+- **La foto del producto** es `campoImagen("imagen", false)` (su `filterOptions` ofrece las fotos del cliente del documento) y
+  un hook, `fotoDelClienteDelProducto`, la juzga en cada guardado y para todos, sobre el producto resultante: una foto de otro
+  cliente y una que no existe dan `Esa foto no es del cliente de este producto.` (mensaje nuevo, en `imagen`). Al ser sobre el
+  resultado, también impide que Axs pase un producto a otro cliente con la foto del primero.
+- **El máximo** cuenta todos los productos del cliente (activos o no, de ejemplo incluidos) y solo al crear, con
+  `ReglaIncumplida` (400). No cubre dos altas a la vez ni que Axs mude productos a un cliente que ya está en su tope.
+- **`deEjemplo`** tiene un acceso de campo que da `false` siempre y va oculto en el panel; lo escriben la carga y los hooks
+  con `overrideAccess`.
+- **El menú:** el ítem «Productos» (ícono `package`, `/collections/productos`) va después del sitio en el espacio de un cliente,
+  con `productos.ver`, aunque el cliente todavía no tenga sitio. No va en `RUTAS_ASOCIADAS`: su ruta ya es la de la colección y
+  la ficha y el alta cuelgan de ella, como Perfiles; un test lo fija. Lo ve todo cliente cuyo perfil tenga el permiso, también
+  Sabrina y los de marca personal, que todavía no muestran productos. [A confirmar por Fabricio]
+- **El editor de perfiles** muestra la fila «Productos» después de «Contenido del sitio», con Ver y Editar. Los conteos de
+  `catalogo.test.ts` y `motor.test.ts` salen de la tabla del diseño y de `CATALOGO` (D40).
+- **La descripción guardada de la Editora no cambia** («Edita el contenido del sitio, las fotos y los videos.»): la escribe la
+  migración de datos de perfiles y `permisos:adoptar` tiene que crearla igual.
+
+**Por qué:** son los detalles que la tarea 2 dejaba abiertos. [Propuesta, decidida por el implementador, salvo lo marcado]

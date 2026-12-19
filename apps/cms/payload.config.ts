@@ -9,6 +9,7 @@ import { Clientas } from "./src/collections/Clientas";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
 import { Perfiles } from "./src/collections/Perfiles";
+import { Productos } from "./src/collections/Productos";
 import { Sitios } from "./src/collections/Sitios";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
@@ -107,7 +108,7 @@ export default buildConfig({
     fallbackLanguage: "es",
     translations: { es: TEXTOS_DEL_PANEL },
   },
-  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios],
+  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios, Productos],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,
   globals: [Parametros],

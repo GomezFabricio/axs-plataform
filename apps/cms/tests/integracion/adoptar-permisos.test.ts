@@ -239,6 +239,17 @@ describe("adoptarPermisos", () => {
     expect(comoEsperados(await perfilesGuardados())).toEqual(INICIALES_ORDENADOS);
   });
 
+  it("adoptar permisos le da productos.* al perfil que edita el sitio", async () => {
+    const persona = await crearPersona({ tipo: "axs", alcance: "todas" });
+    await borrarPerfilesPorSql();
+
+    await adoptarPermisos(payload, persona.email);
+
+    const queEditaElSitio = (await perfilesGuardados()).filter((perfil) => perfil.permisos?.includes("sitio.editar"));
+    expect(queEditaElSitio).toHaveLength(1);
+    expect(queEditaElSitio[0]?.permisos).toEqual(expect.arrayContaining(["productos.ver", "productos.editar"]));
+  });
+
   it("si ya hay un perfil sin proteger, no crea Editora", async () => {
     const persona = await crearPersona({ tipo: "axs", alcance: "todas" });
     await borrarPerfilesPorSql();

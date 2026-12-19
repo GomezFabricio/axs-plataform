@@ -419,7 +419,7 @@ las dos migraciones aplicadas, revertidas y aplicadas en un lote propio, y la co
 **Confirmar en el código:** cómo se borran hoy las fotos al borrar un cliente, para seguir el mismo
 criterio con sus productos.
 
-- [ ] **Step 1: Tests, en rojo** (cada rechazo comprueba que nada cambió):
+- [x] **Step 1: Tests, en rojo** (cada rechazo comprueba que nada cambió):
   - Foco 1, entero, por REST y por API local.
   - `nadie sin sesión lee productos por la API de Payload` (403).
   - `un producto no usa una foto de otro cliente`.
@@ -432,14 +432,14 @@ criterio con sus productos.
   - `la colección de productos filtra por el espacio y no tiene edición ni borrado en masa`.
   - En el arnés: el par de cada permiso nuevo; `la migración suma productos.ver y productos.editar a
     todo perfil con sitio.editar`; `adoptar permisos le da productos.* al perfil que edita el sitio`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migraciones contra una base `axs_verif_productos`; aplicar, revertir,
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migraciones contra una base `axs_verif_productos`; aplicar, revertir,
   aplicar; nombres de hasta 63 caracteres.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** quitar `campoClienta` de cada regla (una por vez), aceptar una
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** quitar `campoClienta` de cada regla (una por vez), aceptar una
   foto ajena, dejar que una persona del cliente marque `deEjemplo`, la guardia sin la consulta a `productos`, la
   migración de datos sin sumar los permisos, la fila «Productos» fuera de `MODULOS`, `baseFilter` quitado.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): colección de productos por cliente con sus permisos`
 
 ---
