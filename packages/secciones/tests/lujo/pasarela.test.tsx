@@ -10,7 +10,8 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeMovimiento, Renderizador } from "../../src";
-import { crearRegistroDeLujo, type ManifiestoDeLujo } from "../../src/lujo";
+import { crearRegistroDeLujo, LIMITE_DEL_MOVIMIENTO_SOLO, type ManifiestoDeLujo } from "../../src/lujo";
+import { FUNDIDO_AL_DETENERSE } from "../../src/lujo/pasarela/medidas";
 import { instalarDispositivo } from "../soporte/dispositivo";
 import { archivosDe } from "../soporte/guardias";
 import { DIAPOSITIVAS_DE_PRUEBA, MANIFIESTO_DE_PRUEBA, seccionDePasarela } from "../soporte/pasarela";
@@ -70,6 +71,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const raiz of raices.splice(0)) act(() => raiz.unmount());
   document.body.innerHTML = "";
+  for (const enlace of document.head.querySelectorAll('link[rel="preload"]')) enlace.remove();
   observadores.length = 0;
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -188,7 +190,7 @@ describe("la pasarela de productos", () => {
     expect(html).not.toMatch(/opacity:\s*0[;"]/);
   });
 
-  it("con movimiento, material y la sección en pantalla, pasa al video: la entrada del primero y después el giro en bucle", async () => {
+  it("con movimiento, material y la sección en pantalla, pasa al video: la entrada del primero y después el giro, una sola vez", async () => {
     const contenedor = await hidratar();
     expect(contenedor.querySelector("video")).toBeNull();
 
@@ -205,7 +207,7 @@ describe("la pasarela de productos", () => {
     await disparar(entrada, "ended");
 
     expect(seccionDe(contenedor).dataset["tramo"]).toBe("girando");
-    expect(video(contenedor, 0, "giro")!.loop).toBe(true);
+    expect(video(contenedor, 0, "giro")!.loop).toBe(false);
   });
 
   it("siguiente no hace nada mientras corre una transición", async () => {
@@ -356,6 +358,99 @@ describe("la pasarela de productos", () => {
     await act(async () => vi.advanceTimersByTime(10_000));
 
     expect(escenarioDe(contenedor).dataset["modo"]).toBe("video");
+  });
+
+  it("lo que arranca solo se detiene a los 5 segundos: nada queda moviéndose y se ve el póster", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const contenedor = await hidratar();
+    await verse(true);
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+    await disparar(video(contenedor, 0, "entrada")!, "ended");
+    const giro = video(contenedor, 0, "giro")!;
+    expect(giro.paused).toBe(false);
+
+    // Corre hasta que empieza el fundido al póster, que termina justo en el límite.
+    await act(async () => vi.advanceTimersByTime(LIMITE_DEL_MOVIMIENTO_SOLO - FUNDIDO_AL_DETENERSE - 1));
+    expect(giro.paused).toBe(false);
+    expect(giro.style.opacity).toBe("1");
+    await act(async () => vi.advanceTimersByTime(FUNDIDO_AL_DETENERSE + 1));
+
+    // Ningún video corre ni se ve: queda el póster, que está debajo.
+    expect([...contenedor.querySelectorAll("video")].filter((elemento) => !elemento.paused)).toEqual([]);
+    expect([...contenedor.querySelectorAll("video")].filter((elemento) => elemento.style.opacity !== "0")).toEqual([]);
+    expect(escenarioDe(contenedor).querySelector("img")!.getAttribute("src")).toBe("/lujo/prueba/poster-720.webp");
+    // Y nada vuelve a arrancar solo: ni con el tiempo ni al salir y volver a la pantalla.
+    const reproducir = vi.spyOn(HTMLMediaElement.prototype, "play");
+    await act(async () => vi.advanceTimersByTime(60_000));
+    await verse(false);
+    await verse(true);
+    expect(reproducir).not.toHaveBeenCalled();
+    // Los controles siguen andando.
+    expect(control(contenedor, "siguiente").hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("si la entrada tarda, el límite cuenta igual desde que el primer video pudo correr: corta en medio de la entrada", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const contenedor = await hidratar();
+    await verse(true);
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+
+    await act(async () => vi.advanceTimersByTime(LIMITE_DEL_MOVIMIENTO_SOLO));
+
+    expect([...contenedor.querySelectorAll("video")].filter((elemento) => !elemento.paused)).toEqual([]);
+  });
+
+  it("un «siguiente» vuelve a reproducir, y lo que pidió la persona corre entero, sin el límite", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const contenedor = await girando();
+    await act(async () => vi.advanceTimersByTime(LIMITE_DEL_MOVIMIENTO_SOLO));
+    expect(video(contenedor, 0, "giro")!.paused).toBe(true);
+
+    await tocar(control(contenedor, "siguiente"));
+    const salida = video(contenedor, 0, "salida")!;
+    expect(salida.paused).toBe(false);
+    expect(salida.style.opacity).toBe("1");
+
+    // La salida, la entrada y el giro del siguiente corren enteros aunque pasen los 5 segundos.
+    await act(async () => vi.advanceTimersByTime(10_000));
+    expect(salida.paused).toBe(false);
+    await disparar(salida, "ended");
+    await disparar(video(contenedor, 1, "entrada")!, "ended");
+    const giro = video(contenedor, 1, "giro")!;
+    await act(async () => vi.advanceTimersByTime(10_000));
+    expect(giro.paused).toBe(false);
+    expect(giro.style.opacity).toBe("1");
+
+    // Al terminar el giro, la pasarela queda quieta en el póster: el giro no va en bucle.
+    await disparar(giro, "ended");
+    expect(giro.style.opacity).toBe("0");
+    expect(seccionDe(contenedor).dataset["tramo"]).toBe("girando");
+    expect(control(contenedor, "siguiente").hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("los pósters y las fotos de la versión estática cargan cuando se acercan, no de entrada", async () => {
+    for (const manifiesto of [MANIFIESTO_DE_PRUEBA, {}]) {
+      const plantilla = document.createElement("div");
+      plantilla.innerHTML = renderToStaticMarkup(elementoDe(seccionDePasarela(), manifiesto, "suave"));
+
+      expect(escenarioDe(plantilla).querySelector("img")!.getAttribute("loading")).toBe("lazy");
+    }
+
+    const contenedor = await girando();
+    expect(escenarioDe(contenedor).querySelector("img")!.getAttribute("loading")).toBe("lazy");
+  });
+
+  it("la versión estática pide la foto del siguiente solo con la sección en pantalla", async () => {
+    // Una foto que ningún otro test pidió: React recuerda lo que ya precargó en el documento y no lo vuelve a pedir.
+    const siguiente = "/muestrario/solo-para-este-test.png";
+    const diapositivas = structuredClone(DIAPOSITIVAS_DE_PRUEBA);
+    diapositivas[1]!.producto.imagen = { url: siguiente, textoAlternativo: "Frasco de prueba" };
+    const precargadas = () => [...document.head.querySelectorAll('link[rel="preload"]')].map((enlace) => enlace.getAttribute("href"));
+    await hidratar({ seccion: seccionDePasarela({ diapositivas }), manifiesto: {} });
+
+    expect(precargadas()).not.toContain(siguiente);
+    await verse(true);
+    expect(precargadas()).toContain(siguiente);
   });
 
   it("un video que no carga deja la versión estática", async () => {

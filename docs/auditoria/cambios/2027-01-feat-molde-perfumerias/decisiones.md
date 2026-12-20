@@ -1017,3 +1017,38 @@ probar el Foco 5. [Propuesta, decidida por el implementador, salvo lo marcado]
 **Por qué:** son los detalles que la tarea 11 dejaba abiertos y lo que pidió la revisión de la tarea 6 (`sinLujo.test.ts`, la
 pasarela con menos de dos diapositivas). [Propuesta, decidida por el implementador, salvo lo marcado]
 
+## D64: La pasarela no gira sin fin: lo que arranca solo dura 5 segundos o menos (2026-12-20)
+
+- **Se aparta del «giro en bucle» del diseño (sección 8.1) por WCAG 2.2.2** (Pausar, detener, ocultar; nivel A), que pidió la revisión
+  de la tarea 11. El giro sin fin arrancaba solo, no terminaba nunca, corría al lado de otro contenido y no había cómo pararlo. Que
+  con menos movimiento quede estático no alcanza, porque la pauta pide un mecanismo dentro de la página.
+- **Lo que arranca solo dura 5 segundos o menos en total** (`LIMITE_DEL_MOVIMIENTO_SOLO`, en `lujo/estatica.ts`), contados desde que el
+  primer video pudo correr (`canplay`). Al llegar, los videos se pausan y se funden al póster en 400 ms (`FUNDIDO_AL_DETENERSE`), y el
+  fundido termina justo en el límite. Si la entrada tarda, el corte cae en medio de la entrada. Nada vuelve a arrancar solo: ni con
+  el tiempo, ni al salir y volver a la pantalla.
+- **Se detiene en el póster y no en el último cuadro que se vio.** El póster es el primer cuadro del giro, es decir, el frasco de
+  frente con la etiqueta derecha. Un cuadro donde cae el corte, a mitad del giro, puede mostrar el dorso o la etiqueta torcida. Como
+  el giro se produce como bucle sin salto, su último cuadro también es el póster, así que terminar un giro y cortarlo dejan la misma
+  imagen.
+- **El giro no va en bucle:** corre una vez y la pasarela queda quieta en el póster, en el mismo tramo (`girando`), con los controles
+  activos.
+- **Lo que pide la persona no cuenta para el límite.** Un «anterior» o «siguiente», con un control o con las flechas, saca a la pasarela
+  de su quietud y apaga el límite para siempre. La salida, la entrada y un giro entero corren completos y terminan en el póster.
+- **Con menos movimiento, `sin-animacion`, ahorro de datos o una conexión lenta,** sigue la versión estática, como en D63.
+- **Lo prueban tests con tiempo falso:** a los 5 s no queda ningún video corriendo ni visible, y no vuelve a arrancar en 60 s ni al
+  volver a la pantalla. Un «siguiente» vuelve a reproducir y lo que pidió corre aunque pasen 10 s. El giro termina sin bucle.
+- **La alternativa** es un botón de pausa y reproducción con sus textos en el contrato (`pausar` y `reproducir`, D50), que deje el
+  giro sin fin del diseño. Pide cambiar el CMS y cms-client. [A confirmar por Fabricio]
+
+Además, de la misma revisión:
+
+- **El póster y la foto de la versión estática son perezosos** (`loading="lazy"`, también el póster que va debajo del video). El
+  `preload()` del siguiente corre solo con la sección en pantalla. La caja del escenario ya tiene su tamaño, así que una imagen
+  perezosa no mueve nada al llegar. Con «Slow 3G» sigue quedando la estática.
+- **`PaginaGenerica` deja rastro de la sección de lujo que saltea.** En el servidor (no en la vista al costado, que corre en el
+  navegador) escribe un `console.error` con el tipo salteado y nada más: ni el nombre del sitio ni sus datos de contacto ni el `id`
+  de la sección. Un test lo espía.
+
+**Por qué:** el Important y dos Minor de la revisión de la tarea 11. El camino lo eligió el coordinador. [Propuesta, decidida por el
+coordinador; el apartamiento del giro sin fin, a confirmar por Fabricio]
+

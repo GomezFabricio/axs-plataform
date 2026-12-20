@@ -17,7 +17,7 @@ export interface PosterDeLujo {
   readonly chico: string;
 }
 
-/** El material de una diapositiva de la pasarela: el póster y los tres tramos (la entrada, el giro en bucle y la salida). */
+/** El material de una diapositiva de la pasarela: el póster y los tres tramos (la entrada, el giro y la salida). El giro se produce como bucle sin salto (su último cuadro es el primero, el póster), aunque la pasarela lo corre una sola vez (D64). */
 export interface MaterialDePasarela {
   readonly tipo: "pasarela";
   readonly poster: PosterDeLujo;

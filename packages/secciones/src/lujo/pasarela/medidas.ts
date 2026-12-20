@@ -14,3 +14,6 @@ export const EASE_DE_LA_PASARELA = [0.16, 1, 0.3, 1] as const;
 
 /** Una capa que llena el escenario: el póster, la foto o un tramo del video, uno encima del otro. */
 export const CAPA: CSSProperties = { position: "absolute", inset: 0 };
+
+/** Lo que tarda el fundido al póster cuando la pasarela queda quieta; termina justo en el límite del movimiento que arranca solo. */
+export const FUNDIDO_AL_DETENERSE = 400;

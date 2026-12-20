@@ -13,7 +13,8 @@ import { REGISTRO_GENERICO } from "@/lib/registro";
  *
  * Una sección de lujo no se dibuja nunca, aunque llegue en el contenido: el CMS no deja sumarla a un molde genérico (regla 1),
  * así que solo puede venir de un dato corrupto, y el registro genérico no la tiene (D46). Se deja afuera antes de dibujar, así el
- * resto del sitio se ve en lugar de caerse entero.
+ * resto del sitio se ve en lugar de caerse entero, y en el servidor queda un error en el registro con el tipo salteado (sin datos
+ * del cliente), para que alguien se entere del dato roto. En el navegador (la vista al costado) no se repite.
  */
 export function PaginaGenerica({ sitio }: { sitio: ContenidoDeSitio }) {
   const { ajustes } = sitio;
@@ -33,5 +34,9 @@ export function PaginaGenerica({ sitio }: { sitio: ContenidoDeSitio }) {
 }
 
 function noEsDeLujo(seccion: Seccion): boolean {
-  return !(TIPOS_DE_LUJO as readonly string[]).includes(seccion.tipo);
+  if (!(TIPOS_DE_LUJO as readonly string[]).includes(seccion.tipo)) return true;
+  if (typeof window === "undefined") {
+    console.error(`Sitio genérico: se salteó una sección de lujo («${seccion.tipo}») que llegó en el contenido; un molde genérico no la puede dibujar.`);
+  }
+  return false;
 }

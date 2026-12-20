@@ -22,6 +22,12 @@ export const CONEXIONES_LENTAS: readonly string[] = ["slow-2g", "2g", "3g"];
 export const ESPERA_DEL_PRIMER_VIDEO = 4000;
 
 /**
+ * Lo más que dura el movimiento que arranca solo, sin que nadie lo pida (WCAG 2.2.2, D64): pasado eso, la pasarela queda quieta en
+ * el póster. Lo que dispara la persona con los controles no cuenta.
+ */
+export const LIMITE_DEL_MOVIMIENTO_SOLO = 5000;
+
+/**
  * Sí con menos movimiento, con ahorro de datos, con una conexión lenta o sin material. Sin saber la conexión, no: decide la espera
  * del primer video.
  */

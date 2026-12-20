@@ -8,7 +8,7 @@ import { materialDePasarela, type ManifiestoDeLujo, type MaterialDePasarela } fr
  * El estado de la pasarela (diseño del molde de perfumerías, sección 8.1): qué diapositiva se ve y en qué tramo de su video está.
  *
  * - `entrando`: corre la entrada del producto. Con el video, la pasarela arranca así y vuelve a esto después de cada cambio.
- * - `girando`: el giro en bucle. Es el único tramo en el que «anterior» y «siguiente» hacen algo.
+ * - `girando`: el giro, que corre una vez y deja la pasarela quieta en el póster (D64). Es el único tramo en el que «anterior» y «siguiente» hacen algo.
  * - `saliendo`: corre la salida del actual; cuando termina, entra el de destino.
  *
  * Mientras corre una transición los controles quedan bloqueados (`ocupado`): un segundo «siguiente» no saltea ningún producto.
@@ -63,7 +63,7 @@ export interface TramosDeLaPasarela {
   ocupado: boolean;
   siguiente: () => void;
   anterior: () => void;
-  /** Lo llama el video del tramo activo cuando termina (`ended`). El giro, en bucle, no termina. */
+  /** Lo llama el video del tramo activo cuando termina (`ended`). Del giro no: cuando termina, la pasarela queda quieta en el mismo tramo. */
   terminoElTramo: () => void;
   /** El material que conviene ir bajando: el del siguiente producto mientras gira el actual (su póster y su entrada). */
   precargar: { indice: number; material: MaterialDePasarela } | null;

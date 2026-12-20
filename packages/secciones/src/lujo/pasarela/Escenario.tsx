@@ -11,9 +11,9 @@ import { Icono } from "../../basicos/Icono";
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { useSeMueve } from "../../movimiento/seMueve";
-import { debeSerEstatica, ESPERA_DEL_PRIMER_VIDEO } from "../estatica";
+import { debeSerEstatica, ESPERA_DEL_PRIMER_VIDEO, LIMITE_DEL_MOVIMIENTO_SOLO } from "../estatica";
 import { materialDePasarela, rutaDelMaterial, type ManifiestoDeLujo, type MaterialDePasarela, type VideoDeLujo } from "../tipos";
-import { CAPA, CONSULTA_DE_ESCRITORIO, EASE_DE_LA_PASARELA, TAMANOS_DEL_POSTER } from "./medidas";
+import { CAPA, CONSULTA_DE_ESCRITORIO, EASE_DE_LA_PASARELA, FUNDIDO_AL_DETENERSE, TAMANOS_DEL_POSTER } from "./medidas";
 import { PasarelaEstatica, srcSetDelPoster } from "./PasarelaEstatica";
 import { usarTramos, type TramosDeLaPasarela, type Tramo } from "./usarTramos";
 
@@ -28,6 +28,10 @@ import { usarTramos, type TramosDeLaPasarela, type Tramo } from "./usarTramos";
  * sección entró en pantalla, se mueve (`useSeMueve`), la conexión lo permite y hay material para todas las diapositivas
  * (`debeSerEstatica`). Si el primer video no puede reproducirse en 4 segundos, o un video falla, vuelve a la estática y no lo
  * intenta más. Con menos de dos diapositivas no dibuja nada (una pasarela de uno no es una pasarela; lo publicado ya lo impide).
+ *
+ * Lo que se mueve solo dura 5 segundos o menos (WCAG 2.2.2, D64): la entrada del primero y el giro hasta ese límite, y después
+ * el póster, quieto. Lo que pide la persona con los controles (la salida, la entrada y un giro entero) corre completo y termina
+ * en el póster. Nada queda en bucle.
  *
  * Los controles son dos íconos con el `aria-label` de los textos de la sección (D50); las flechas del teclado hacen lo mismo
  * cuando el foco está en la sección. Nunca escucha el scroll: lo que ve la pantalla lo dice un `IntersectionObserver`.
@@ -80,7 +84,14 @@ export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion
       </style>
       <div className="pasarela-escenario" data-escenario="" data-modo={estatica ? "estatica" : "video"}>
         {estatica ? (
-          <PasarelaEstatica diapositivas={diapositivas} materiales={materiales} indice={tramos.indice} seMueve={seMueve} ahorroDeDatos={navegador?.ahorroDeDatos ?? false} />
+          <PasarelaEstatica
+            diapositivas={diapositivas}
+            materiales={materiales}
+            indice={tramos.indice}
+            seMueve={seMueve}
+            ahorroDeDatos={navegador?.ahorroDeDatos ?? false}
+            enPantalla={enPantalla}
+          />
         ) : (
           <VideoDelEscenario
             diapositivas={diapositivas}
@@ -195,7 +206,13 @@ interface VideoAMontar {
  * El escenario con video. Monta los tres tramos de la diapositiva que se ve y la entrada de la que viene (la siguiente mientras
  * gira, o la de destino mientras sale): así nunca baja más de dos productos antes de que la persona toque un control (sección
  * 12). Cada video es una capa; se ve solo la del tramo activo, sin fundido, porque los tramos empalman cuadro a cuadro. Debajo,
- * el póster del producto: es lo que se ve mientras el video todavía no llegó.
+ * el póster del producto: es lo que se ve mientras el video todavía no llegó y cuando la pasarela queda quieta.
+ *
+ * Quieta (D64): el giro no va en bucle. Corre una vez y, al terminar, se ve el póster, que es su primer cuadro y por eso también el
+ * último. Lo que arrancó solo, además, se detiene a los `LIMITE_DEL_MOVIMIENTO_SOLO` desde que el primer video pudo correr: los
+ * videos se pausan y se funden al póster, y el fundido termina justo en el límite. Se detiene en el póster y no en el cuadro donde
+ * cae el corte: el póster es el frasco de frente con la etiqueta derecha, y un cuadro a mitad del giro puede ser el dorso o la
+ * etiqueta torcida. Un «anterior» o «siguiente» saca a la pasarela de su quietud y lo que pidió corre entero, sin límite.
  */
 function VideoDelEscenario({
   diapositivas,
@@ -217,6 +234,19 @@ function VideoDelEscenario({
   const listo = useRef(false);
   const enPantallaAhora = useRef(enPantalla);
   enPantallaAhora.current = enPantalla;
+  const [quieta, setQuieta] = useState(false);
+  /** Si todavía corre lo que arrancó solo: hasta que la persona toca un control. */
+  const automatico = useRef(true);
+  const parada = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Solo un control lleva a una salida: lo que viene lo pidió la persona y corre entero. Se corrige en el mismo render, así los
+  // efectos de abajo ya ven la pasarela en movimiento.
+  if (tramo === "saliendo" && (quieta || automatico.current)) {
+    automatico.current = false;
+    clearTimeout(parada.current);
+    if (quieta) setQuieta(false);
+  }
+  const quietaAhora = useRef(quieta);
+  quietaAhora.current = quieta && tramo !== "saliendo";
   const activa = `${indice}-${ARCHIVO_DEL_TRAMO[tramo]}`;
   const material = materiales[indice]!;
 
@@ -236,15 +266,24 @@ function VideoDelEscenario({
     const espera = setTimeout(() => {
       if (!listo.current) alFallar();
     }, ESPERA_DEL_PRIMER_VIDEO);
-    return () => clearTimeout(espera);
+    return () => {
+      clearTimeout(espera);
+      clearTimeout(parada.current);
+    };
   }, [alFallar]);
+
+  /** Lo que arrancó solo llega a su límite: todo se pausa y se funde al póster. */
+  const detener = useCallback(() => {
+    for (const elemento of elementos.current.values()) elemento.pause();
+    setQuieta(true);
+  }, []);
 
   // Cambia el tramo: el nuevo arranca de su primer cuadro y los demás se detienen.
   useEffect(() => {
     for (const [clave, elemento] of elementos.current) {
       if (clave === activa) {
         elemento.currentTime = 0;
-        if (enPantallaAhora.current) reproducir(elemento);
+        if (enPantallaAhora.current && !quietaAhora.current) reproducir(elemento);
       } else if (!elemento.paused) {
         elemento.pause();
       }
@@ -254,7 +293,7 @@ function VideoDelEscenario({
   // Fuera de pantalla se pausa; al volver, sigue desde donde estaba.
   useEffect(() => {
     const elemento = elementos.current.get(activa);
-    if (elemento === undefined) return;
+    if (elemento === undefined || quietaAhora.current) return;
     if (enPantalla) reproducir(elemento);
     else elemento.pause();
     // Solo cuando entra o sale de pantalla: el cambio de tramo lo atiende el efecto de arriba.
@@ -285,6 +324,7 @@ function VideoDelEscenario({
         srcSet={srcSetDelPoster(material)}
         sizes={TAMANOS_DEL_POSTER}
         alt={diapositivas[indice]!.producto.imagen?.textoAlternativo ?? ""}
+        loading="lazy"
         style={{ ...CAPA, display: "block", width: "100%", height: "100%", objectFit: "cover" }}
       />
       {aMontar.map(({ clave, diapositiva, tramo: archivo, video, precarga }) => (
@@ -297,7 +337,7 @@ function VideoDelEscenario({
             }
             elementos.current.set(clave, elemento);
             // El primer cuadro con el tramo activo ya montado arranca acá: el efecto de cambio de tramo corrió antes de que existiera.
-            if (clave === activa && elemento.paused && enPantallaAhora.current) reproducir(elemento);
+            if (clave === activa && elemento.paused && enPantallaAhora.current && !quietaAhora.current) reproducir(elemento);
           }}
           data-diapositiva={diapositiva}
           data-tramo={archivo}
@@ -305,16 +345,29 @@ function VideoDelEscenario({
           muted
           playsInline
           preload={precarga}
-          loop={archivo === "giro"}
           disablePictureInPicture
           aria-hidden="true"
           tabIndex={-1}
-          style={{ ...CAPA, width: "100%", height: "100%", objectFit: "cover", opacity: clave === activa ? 1 : 0 }}
+          style={{
+            ...CAPA,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: clave === activa && !quieta ? 1 : 0,
+            // Solo el paso a la quietud se funde; entre tramos el cambio es seco, porque empalman.
+            transition: quieta ? `opacity ${FUNDIDO_AL_DETENERSE}ms cubic-bezier(${EASE_DE_LA_PASARELA.join(", ")})` : undefined,
+          }}
           onCanPlay={() => {
-            if (clave === activa) listo.current = true;
+            if (clave !== activa || listo.current) return;
+            listo.current = true;
+            // Desde que el primer video puede correr, lo que se mueve solo tiene su límite; el fundido termina justo ahí.
+            if (automatico.current) parada.current = setTimeout(detener, LIMITE_DEL_MOVIMIENTO_SOLO - FUNDIDO_AL_DETENERSE);
           }}
           onEnded={() => {
-            if (clave === activa) terminoElTramo();
+            if (clave !== activa) return;
+            // El giro corre una vez y la pasarela queda quieta en el póster; los otros tramos llevan al siguiente.
+            if (archivo === "giro") setQuieta(true);
+            else terminoElTramo();
           }}
           onError={alFallar}
         />

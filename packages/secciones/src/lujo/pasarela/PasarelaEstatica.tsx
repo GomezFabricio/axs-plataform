@@ -15,7 +15,9 @@ import { CAPA, EASE_DE_LA_PASARELA, TAMANOS_DEL_POSTER } from "./medidas";
  *
  * Al cambiar de diapositiva, la nueva aparece con un fundido de opacidad; con menos movimiento, de una vez. La primera no tiene
  * fundido: se ve sin JavaScript. Mientras se mira una, se pide el póster o la foto de la siguiente, así el fundido no espera la
- * red (salvo con ahorro de datos). Nada de texto adentro: la información va al costado o debajo, nunca encima de la imagen.
+ * red: solo con la sección en pantalla y sin ahorro de datos. El póster y la foto son perezosos (`loading="lazy"`): la sección no va
+ * arriba de todo y la caja del escenario ya tiene su tamaño, así que no mueven nada al llegar. Nada de texto adentro: la información
+ * va al costado o debajo, nunca encima de la imagen.
  */
 export function PasarelaEstatica({
   diapositivas,
@@ -23,12 +25,14 @@ export function PasarelaEstatica({
   indice,
   seMueve,
   ahorroDeDatos,
+  enPantalla,
 }: {
   diapositivas: readonly Diapositiva[];
   materiales: ReadonlyArray<MaterialDePasarela | null>;
   indice: number;
   seMueve: boolean;
   ahorroDeDatos: boolean;
+  enPantalla: boolean;
 }): ReactNode {
   const primera = useRef(indice);
   const diapositiva = diapositivas[indice]!;
@@ -36,7 +40,7 @@ export function PasarelaEstatica({
   const proximo = (indice + 1) % diapositivas.length;
 
   useEffect(() => {
-    if (ahorroDeDatos) return;
+    if (ahorroDeDatos || !enPantalla) return;
     const siguiente = materiales[proximo] ?? null;
     if (siguiente !== null) {
       preload(rutaDelMaterial(siguiente.poster.chico), { as: "image", imageSrcSet: srcSetDelPoster(siguiente), imageSizes: TAMANOS_DEL_POSTER });
@@ -44,11 +48,11 @@ export function PasarelaEstatica({
     }
     const foto = diapositivas[proximo]?.producto.imagen;
     if (foto?.url) preload(foto.url, { as: "image" });
-  }, [ahorroDeDatos, diapositivas, materiales, proximo]);
+  }, [ahorroDeDatos, enPantalla, diapositivas, materiales, proximo]);
 
   const imagen =
     material === null ? (
-      <ImagenOSilueta medio={diapositiva.producto.imagen} forma="retrato" motivo="producto" recorte tono="acento" />
+      <ImagenOSilueta medio={diapositiva.producto.imagen} forma="retrato" motivo="producto" recorte carga="lazy" tono="acento" />
     ) : (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -56,6 +60,7 @@ export function PasarelaEstatica({
         srcSet={srcSetDelPoster(material)}
         sizes={TAMANOS_DEL_POSTER}
         alt={diapositiva.producto.imagen?.textoAlternativo ?? ""}
+        loading="lazy"
         style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }}
       />
     );

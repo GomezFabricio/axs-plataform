@@ -8,7 +8,7 @@ import { alcanzadosDesde, archivosDe, fuenteDe, resolutorLocal } from "@axs/secc
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PaginaGenerica } from "@/components/PaginaGenerica";
 import { REGISTRO_GENERICO } from "@/lib/registro";
 
@@ -70,6 +70,10 @@ function pasarela(): SeccionDePasarelaDeProductos {
     textos: { consultar: "Consultar", anterior: "Ver el anterior", siguiente: "Ver el siguiente" },
   };
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("la aplicación genérica no importa el lujo", () => {
   const archivos = archivosDeLaAplicacion();
@@ -136,5 +140,26 @@ describe("la aplicación genérica no importa el lujo", () => {
     expect(html).not.toContain(corrupta.textos.siguiente);
     expect(html).not.toContain("<video");
     for (const seccion of contenidoDeAcosta.secciones) expect(html, seccion.tipo).toContain(`id="${anclaDe(seccion.tipo)}"`);
+  });
+
+  it("la sección salteada queda en el registro del servidor con su tipo, sin datos del cliente", () => {
+    const errores = vi.spyOn(console, "error").mockImplementation(() => {});
+    const corrupta = pasarela();
+    renderToStaticMarkup(createElement(PaginaGenerica, { sitio: { ...contenidoDeAcosta, secciones: [...contenidoDeAcosta.secciones, corrupta] } }));
+
+    expect(errores).toHaveBeenCalledTimes(1);
+    const mensaje = errores.mock.calls[0]!.map(String).join(" ");
+    expect(mensaje).toContain("pasarelaDeProductos");
+    const { ajustes } = contenidoDeAcosta;
+    for (const dato of [ajustes.nombre, ajustes.datosDeContacto.whatsapp, ajustes.datosDeContacto.ubicacion, corrupta.id, corrupta.titulo!]) {
+      expect(mensaje).not.toContain(dato);
+    }
+  });
+
+  it("sin secciones de lujo no escribe nada en el registro", () => {
+    const errores = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderToStaticMarkup(createElement(PaginaGenerica, { sitio: contenidoDeAcosta }));
+
+    expect(errores).not.toHaveBeenCalled();
   });
 });
