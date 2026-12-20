@@ -414,3 +414,14 @@ el material real.
 **Por qué:** el límite de D64 del 4b vale para todo lo que arranca solo, y acelerar no esconde nada; un corte sí (D31).
 **Costo si está mal:** si el video acelerado se ve apurado, se suma el botón de pausa en un cambio aparte.
 **Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D42: La marca es «foto ilustrativa», no «generada con IA» (corrige D39) (2026-12-20)
+
+**Qué:** la casilla de las fotos pasa de `esGenerada` («Generada con IA») a `esIlustrativa` («Foto ilustrativa
+(generada con IA o de un tercero)»). Cubre las dos clases de foto que no son propias: las generadas y las del
+fabricante. Las reglas no cambian: se muestra la leyenda «Imagen ilustrativa», nunca sirve como foto de prueba y
+no se publica en la portada.
+**Por qué:** D39 marcaba las fotos del fabricante como «Generada con IA», y no lo son: el panel diría algo falso
+sobre una foto.
+**Costo si está mal:** ninguno en datos: la casilla todavía no existe.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]

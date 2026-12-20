@@ -285,6 +285,10 @@ Los de la sección 21 del diseño, exactos. Además:
 
 ### Task 2: La marca «Generada con IA» en las fotos
 
+> **Corrección (D42):** la casilla se llama `esIlustrativa`, con el rótulo «Foto ilustrativa (generada con IA o de
+> un tercero)», y la línea bajo la miniatura dice «Ilustrativa». Donde esta tarea y las siguientes dicen `esGenerada`
+> o «Generada con IA», se lee así. Lo que la regla hace no cambia.
+
 **Juicio:** integración, de riesgo alto (una regla de permiso sobre datos de todos los clientes). Depende de: la 1 de este plan.
 
 **Files:**
