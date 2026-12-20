@@ -1,14 +1,13 @@
 # Sitio a medida de un negocio de decants
 
 **Tipo:** feat
-**Estado:** diseño (2026-12-20), sin plan de tareas y sin implementar
+**Estado:** diseño (2026-12-20) y plan de tareas en `tareas.md`, sin implementar
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma campos a la colección compartida `productos` y a `medios`, vuelve opcionales el
 género y la familia, extiende la sección compartida `catalogo`, suma un molde a medida con tres secciones
 exclusivas y una aplicación nueva)
-**Rama:** a definir al escribir el plan. El código depende del molde de perfumerías (proyecto 4b), que hoy
-vive en `feat/molde-marca-personal` sin fusionar: la rama de este cambio sale de esa línea cuando el 4b
-cierre, no de `develop`.
+**Rama:** la que fija `tareas.md` (encabezado y «Orden con los proyectos 4 y 4b»): la misma línea de commits que los
+proyectos 4 y 4b, de los que depende el código.
 **Áreas afectadas:**
 - `packages/cms-client/src/catalogo/` (vocabulario de producto, claves, molde `decants` y sus exclusivas,
   plantilla) y `src/contrato.ts`;
@@ -87,7 +86,7 @@ sitio no se publica hasta tener los que piden las reglas de publicación.
 
 - `diseño.md`: el diseño.
 - `decisiones.md`: quién decidió qué y por qué.
-- `tareas.md`: se escribe con el plan, después de que Fabricio responda las preguntas de cierre del diseño.
+- `tareas.md`: el plan de implementación, 19 tareas, con el orden respecto de los proyectos 4 y 4b.
 
 ## Parámetros
 

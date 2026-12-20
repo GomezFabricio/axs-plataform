@@ -373,3 +373,44 @@ D28). La regla de que todo sitio tenga una paleta oscura quedó en el modelo de 
 de marca personal.
 **Por qué:** Fabricio: «Si quiero la sunga paleta osucra, todos los sitios deberian tenerlo.»
 **Quién:** [Decidido por Fabricio el 2026-12-20]
+
+## D38: La vista previa local usa los diez perfumes del brief, desde un archivo fuera de git (2026-12-20)
+
+**Qué:** la carga del sitio de decants (`cms:seed`) mira la carpeta de las fotos provisorias (D35). Si tiene un `catalogo.json`
+(nombre, casa, notas simples, para cuándo y precio de 5 ml de los diez perfumes del brief, escrito a mano desde su sección 8), carga
+esos diez con sus fotos; si no, carga los perfumes inventados de los datos de prueba (D33). El archivo vive al lado de las fotos,
+fuera de git. Los tests nunca miran la carpeta. Ningún perfume lleva foto de prueba ni número de botella.
+**Por qué:** D35 pide las fotos de los perfumes reales en la vista previa local, y D33 deja el catálogo real fuera del repo; un
+archivo fuera de git cumple las dos.
+**Costo si está mal:** si Fabricio prefiere ver los inventados, se borra el archivo y la carga vuelve a ellos sin tocar código.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D39: Las fotos del fabricante se cargan marcadas como ilustrativas (2026-12-20)
+
+**Qué:** en la vista previa local, la carga sube las fotos provisorias con la marca «Generada con IA» encendida, aunque no son
+generadas sino del fabricante. Así el sitio les pone «Imagen ilustrativa» debajo y las reglas las dejan fuera de la prueba y de toda
+sección que no sea la foto del producto.
+**Por qué:** la marca es lo que el sistema usa para decir «esta foto no es nuestra»; la leyenda («Todavía no tenemos la foto de esta
+botella...») es exacta para una foto del fabricante, y D35 pide que nunca vayan como prueba ni junto al número. El rótulo del panel
+queda impreciso solo para estas fotos, que nunca salen de la máquina local.
+**Costo si está mal:** si se quiere distinguir «generada» de «de terceros», hace falta un segundo valor en el campo, con su migración.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D40: Las fotos generadas de Acosta y Casa Benítez se marcan (2026-12-20)
+
+**Qué:** responde la duda de la sección 25 del diseño. Las cargas de muestra marcan como generadas las fotos de producto que salen de
+`sites/genericos/public/muestrario/perfumes/` (las que produce con IA la tarea 14 del 4b); los degradés de respaldo no se marcan. Va
+en una tarea propia, después de la que prueba que Acosta y Casa Benítez no cambian.
+**Por qué:** la regla de D9 es que la plataforma nunca muestra una foto generada sin marcar, en ningún sitio; una demo que dice ser
+demo no es excepción. Hoy esa carpeta está vacía, así que nada visible cambia hasta que lleguen las fotos.
+**Costo si está mal:** Acosta y Casa Benítez muestran «Imagen ilustrativa» debajo de cada producto; sacarlo es volver la carga atrás.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D41: El límite de 5 segundos de la pasarela se mantiene con el video filmado (2026-12-20)
+
+**Qué:** responde el riesgo 6 del diseño. Si el fraccionado no entra en 3,6 s, se acelera más, en la misma toma y sin cortes; el
+botón de pausa que dejaría correr el video entero (la alternativa de D64 del 4b) no se construye en este cambio. Se vuelve a mirar con
+el material real.
+**Por qué:** el límite de D64 del 4b vale para todo lo que arranca solo, y acelerar no esconde nada; un corte sí (D31).
+**Costo si está mal:** si el video acelerado se ve apurado, se suma el botón de pausa en un cambio aparte.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
