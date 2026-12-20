@@ -19,7 +19,7 @@ const PROPORCIONES: Record<FormaDeFoto, string> = {
   paisaje: "3/2",
   panoramica: "16/9",
 };
-const ICONOS: Record<MotivoDeSilueta, string> = { persona: "ph-user", foto: "ph-image", video: "ph-play", producto: "ph-drop" };
+const ICONOS: Record<MotivoDeSilueta, string> = { persona: "ph-user", foto: "ph-image", video: "ph-play", producto: "ph-drop", lugar: "ph-storefront" };
 
 /** El marcado sin los espacios que React no escribe de todos modos: `aspect-ratio:4/5` y `aspect-ratio: 4 / 5` son lo mismo. */
 function sinEspacios(html: string): string {
@@ -188,7 +188,8 @@ describe("la silueta en las secciones de catálogo", () => {
     expect(hallados).toEqual([]);
     // Las secciones con foto: «Sobre mí»; desde la tarea 12 del molde de marca personal, las dos portadas y las dos galerías; y
     // desde la tarea 8 del molde de perfumerías, el catálogo en sus dos variantes, su ficha y la tarjeta de producto que comparten la
-    // grilla y la tira de destacados; y desde la tarea 9, los destacados con protagonista y las promociones en sus dos variantes.
+    // grilla y la tira de destacados; y desde la tarea 9, los destacados con protagonista y las promociones en sus dos variantes; la tarea 10 suma la foto del local
+    // (`fotoYDatos`: la variante `datos` no dibuja foto, y por eso no figura).
     expect(dibujan.sort()).toEqual([
       "src/catalogo/catalogo/FichaDeProducto.tsx",
       "src/catalogo/catalogo/Lista.tsx",
@@ -196,6 +197,7 @@ describe("la silueta en las secciones de catálogo", () => {
       "src/catalogo/destacados/Protagonista.tsx",
       "src/catalogo/galeria/Mosaico.tsx",
       "src/catalogo/galeria/Tira.tsx",
+      "src/catalogo/local/FotoYDatos.tsx",
       "src/catalogo/portada/FotoCompleta.tsx",
       "src/catalogo/portada/RetratoAlCostado.tsx",
       "src/catalogo/promociones/Precios.tsx",

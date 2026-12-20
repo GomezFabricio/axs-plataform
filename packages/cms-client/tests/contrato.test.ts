@@ -581,7 +581,7 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(contenidoDeAcosta.ajustes.nombre).toBe("Perfumería Acosta");
     expect(contenidoDeAcosta.ajustes.molde).toBe("perfumes");
     expect(contenidoDeAcosta.ajustes.paleta).toBe("azahar");
-    expect(contenidoDeAcosta.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "sobreMi", "destacados", "catalogo", "promociones", "contacto"]);
+    expect(contenidoDeAcosta.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "destacados", "catalogo", "promociones", "local", "contacto"]);
     // Dice que es una muestra (D22): la nota del pie, ningún enlace a una red y una dirección sin número.
     expect(contenidoDeAcosta.ajustes.pie.nota).toBe("Sitio de muestra de Axs. Perfumería Acosta es una perfumería inventada.");
     expect(contenidoDeAcosta.ajustes.pie.enlaces).toEqual([]);

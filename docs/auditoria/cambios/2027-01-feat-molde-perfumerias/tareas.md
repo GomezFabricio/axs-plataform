@@ -803,13 +803,13 @@ después de su `build`. Se abre `http://perfumeria-acosta.localhost:3102/` y se 
 - Modify: `packages/secciones/tests/silueta.test.tsx` y `catalogo.test.tsx` (H10), `sites/genericos/tests/iconos.test.ts`
   (`ICONOS_FIJOS` suma `storefront`)
 
-- [ ] **Step 1: Tests, en rojo:** `el botón abre el mapa en otra pestaña`, `sin referencia no deja un
+- [x] **Step 1: Tests, en rojo:** `el botón abre el mapa en otra pestaña`, `sin referencia no deja un
   hueco`, `los horarios van en una tabla con encabezados accesibles`, `no hay ningún iframe`, `la foto de fotoYDatos llena su caja
   3:2`, `el sitio de muestra muestra las seis secciones de D10 y no necesita lugares adicionales`.
-- [ ] **Step 2: Verlos fallar. Step 3: Diseñar e implementar** (diseño, 6.4).
-- [ ] **Step 4: Verde, suite, capturas, el sitio de muestra mirado y comparación de Sabrina.**
+- [x] **Step 2: Verlos fallar. Step 3: Diseñar e implementar** (diseño, 6.4).
+- [x] **Step 4: Verde, suite, capturas, el sitio de muestra mirado y comparación de Sabrina.**
   **Hito 2.**
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): local con dirección y horarios`
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): local con dirección y horarios`
 
 ---
 

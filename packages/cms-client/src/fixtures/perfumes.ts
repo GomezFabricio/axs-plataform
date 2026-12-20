@@ -625,9 +625,11 @@ export const seccionesSinFotosDePerfumes: SeccionesDePerfumes = {
 /**
  * El sitio de muestra del molde de perfumes: Perfumería Acosta, una perfumería inventada del centro de Formosa (diseño del molde
  * de perfumerías, sección 7, y D34). Sus textos están escritos a mano, no son los de la plantilla: la carga lo publica con su
- * `generacion` y la regla del texto de ejemplo lo mira (D42 y D64 del proyecto 4). Crece con las tareas de diseño: con la tarea 8
- * muestra la portada, la presentación, el catálogo y el contacto; la 9 suma destacados y promociones (seis visibles, el lugar inicial
- * del molde) y la 10 suma el local y oculta la presentación. Dice
+ * `generacion` y la regla del texto de ejemplo lo mira (D42 y D64 del proyecto 4). Muestra las seis secciones de D10, en este orden:
+ * portada, destacados, catálogo, promociones, local y contacto (seis visibles, el lugar inicial del molde, sin lugares adicionales).
+ * Creció con las tareas de diseño: la 8 le dio la portada, la presentación, el catálogo y el contacto; la 9 sumó destacados y
+ * promociones; la 10 sumó el local y sacó la presentación (el contrato solo trae lo visible: oculta, no está acá, y sigue siendo un
+ * tipo del molde que el cliente puede mostrar desde el panel). Dice
  * que es una muestra (D22): la nota del pie, un WhatsApp que no es de nadie (a confirmar el de Axs) y una dirección sin número. El
  * pie no lleva enlaces. Los productos del catálogo son los 18 de demostración: la carga los crea en la colección y el endpoint
  * los arma.
@@ -661,10 +663,10 @@ export const contenidoDeAcosta: ContenidoDeSitio = {
   },
   secciones: [
     seccionesDeMuestraDePerfumes.portada,
-    seccionesDeMuestraDePerfumes.sobreMi,
     seccionesDeMuestraDePerfumes.destacados,
     seccionesDeMuestraDePerfumes.catalogo,
     seccionesDeMuestraDePerfumes.promociones,
+    seccionesDeMuestraDePerfumes.local,
     seccionesDeMuestraDePerfumes.contacto,
   ],
 };

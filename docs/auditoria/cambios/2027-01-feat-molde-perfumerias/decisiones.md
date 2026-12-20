@@ -857,3 +857,37 @@ Precisa D58, después de la revisión de la tarea 8.
 - **El muestrario ya tiene las cuatro variantes nuevas** con los cuatro contenidos (`muestra`, `minimo`, `maximo`, `sinFotos`):
   `/muestrario?molde=perfumes&tipo=destacados|promociones&variante=protagonista|tira|precios|vitrina&contenido=...`. No hizo falta
   tocar `lib/muestrario.ts`: lee el molde, que ahora las lista.
+
+## D61: Lo que la tarea 10 resolvió al sumar el local y cerrar el hito 2 (2026-12-19)
+
+- **Las dos variantes del local** (`packages/secciones/src/catalogo/local/`): `fotoYDatos` pone la foto del local en una caja 3:2 (con
+  `recorte`, `carga="lazy"` y el radio `--radio-lg` con su respaldo) y al lado la dirección en la tipografía de los títulos, la
+  referencia, los horarios y el botón; `datos` no tiene foto: la dirección grande (hasta 72 px) y debajo, en una columna de 640 px
+  como mucho, los horarios y el botón. Las dos van sobre `--superficie`, la banda que separa al local de las promociones (que van sobre
+  `--fondo`) y del contacto (que va sobre un velo del acento), y el diseño de las paletas pide AA de `--texto-secundario` y `--acento-texto` sobre `--superficie` (sección 5).
+  Sin tarjeta, sombra, raya lateral ni pill sobre la foto. Lo común vive en `local/partes.tsx` (`Direccion`, `Referencia`,
+  `TablaDeHorarios` y la hoja de estilos). Los dos son componentes de servidor; solo el título entra con `Reveal` (D47).
+- **Sin mapa incrustado:** el botón es el `BotonDeAccion` `principal` de siempre con la acción `enlace` al mapa, que abre en otra
+  pestaña con `rel="noopener"` y lleva la flecha. Un test impide `iframe`, `embed`, `object` y `script`.
+- **Los horarios son una tabla con encabezado de fila:** el día es un `<th scope="row">` y las horas su `<td>`. No hay encabezados de
+  columna (`Días`, `Horas`) porque ningún componente escribe un texto (D50), y con el día como encabezado de su fila un lector de
+  pantalla lee cada renglón completo. La tabla se nombra con el título de la sección (`aria-labelledby` con un `useId`). La dirección
+  es una `<address>`.
+- **`datos` nunca dibuja una foto ni una silueta,** venga lo que venga en `imagen`: lo publicado trae `imagen: null` (D56) y
+  dibujar la silueta por eso sería mostrar al público un lugar que espera una foto; una foto que llegara igual también se ignora.
+  Dos tests lo atan. En `fotoYDatos`, `imagen: null` (solo la vista previa) dibuja la silueta de un local, y un archivo ausente (D74)
+  saca la caja entera y los datos quedan en una columna.
+- **Silueta nueva:** `MotivoDeSilueta` suma `lugar`, que dibuja `storefront` (ya estaba en `ICONOS_FIJOS` desde la tarea 8; M10).
+- **La foto del local por variante (M6)** ya estaba hecha en la tarea 4 (D44 y D56: `campoFotoDeLaVariante`, la marca
+  `soloEnLaVariante` y la regla de la foto faltante, que conserva «oculta, sí»). Esta tarea no tocó el CMS: sus tests siguen verdes
+  (`fotoYDatos` visible sin foto no publica, oculta sí, `datos` sin foto sí, y el aviso no se duplica).
+- **Perfumería Acosta queda con las seis secciones de D10 y sin la presentación,** en este orden: portada, destacados, catálogo,
+  promociones, local y contacto (el local en `fotoYDatos`). «Ocultar» la presentación es sacarla del fixture: el contrato solo trae
+  lo visible y la carga solo guarda lo visible, así que no hubo que tocar `seed/muestra.ts`. Las seis son los seis lugares del molde,
+  sin lugares adicionales, y el test de los textos de la plantilla sigue verde (el local no repite ninguno). La presentación sigue
+  siendo un tipo del molde: el cliente puede mostrarla desde el panel.
+- **`MOLDE_PERFUMES` llega a 13 tipos** (con `local`); le falta `enlaces` (tarea 7).
+- **El muestrario ya tiene el local:** `/muestrario?molde=perfumes&tipo=local&variante=fotoYDatos|datos&contenido=muestra|minimo|maximo|sinFotos`.
+- **Hito 2:** Acosta con las seis secciones de D10 en `http://perfumeria-acosta.localhost:3102/`.
+
+**Por qué:** son los detalles que el plan dejaba abiertos para el local. [Propuesta, decidida por el implementador]

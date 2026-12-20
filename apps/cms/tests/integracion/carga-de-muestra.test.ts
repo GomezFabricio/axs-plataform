@@ -201,10 +201,10 @@ describe("la carga del sitio de muestra de perfumes", () => {
     expect(publicado!.generacion).toEqual({ nombre: "Perfumería Acosta", marca: "Perfumería Acosta" });
     expect((publicado!.secciones ?? []).map((seccion) => [seccion.blockType, seccion.visible])).toEqual([
       ["portada", true],
-      ["sobreMi", true],
       ["destacados", true],
       ["catalogo", true],
       ["promociones", true],
+      ["local", true],
       ["contacto", true],
     ]);
 
@@ -213,7 +213,7 @@ describe("la carga del sitio de muestra de perfumes", () => {
     expect(respuesta.status).toBe(200);
     const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
     expect(contenido.ajustes.molde).toBe("perfumes");
-    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "sobreMi", "destacados", "catalogo", "promociones", "contacto"]);
+    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "destacados", "catalogo", "promociones", "local", "contacto"]);
     const catalogo = contenido.secciones.find((seccion) => seccion.tipo === "catalogo");
     const productos = catalogo?.tipo === "catalogo" ? catalogo.productos : [];
     expect(productos.map((producto) => producto.nombre)).toEqual(PRODUCTOS_DE_DEMOSTRACION.map((producto) => producto.nombre));
@@ -225,6 +225,26 @@ describe("la carga del sitio de muestra de perfumes", () => {
     const dias = enPromocion.flatMap(({ precio }) => (precio.promocionHasta === null ? [] : [precio.promocionHasta]));
     expect(dias).toHaveLength(2);
     for (const dia of dias) expect(dia > hoy, dia).toBe(true);
+  });
+
+  it("el sitio de muestra muestra las seis secciones de D10 y no necesita lugares adicionales", async () => {
+    await cargarSitiosDeMuestra(payload);
+
+    // Portada, destacados, catálogo, promociones, local y contacto: las seis visibles son los seis lugares del molde, y la
+    // presentación (que el fixture ya no trae) no ocupa ninguno.
+    const respuesta = await pedir("GET", "/api/sitios/perfumeria-acosta/contenido");
+    expect(respuesta.status).toBe(200);
+    const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
+    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "destacados", "catalogo", "promociones", "local", "contacto"]);
+    expect(contenido.secciones).toHaveLength(LUGARES_INICIALES.perfumes);
+    expect((await clientaDe("perfumeria-acosta")).lugaresAdicionales ?? 0).toBe(0);
+    // El local sale con lo que guardó la carga: dirección, horarios, el mapa y la foto del local (el diseño `fotoYDatos`).
+    const deLocal = contenido.secciones.find((seccion) => seccion.tipo === "local");
+    expect(deLocal?.tipo === "local" ? deLocal.direccion : null).toBe(seccionesDeMuestraDePerfumes.local.direccion);
+    expect(deLocal?.tipo === "local" ? deLocal.horarios : []).toEqual(seccionesDeMuestraDePerfumes.local.horarios);
+    expect(deLocal?.tipo === "local" ? deLocal.boton.accion : null).toEqual(seccionesDeMuestraDePerfumes.local.boton.accion);
+    expect(deLocal?.tipo === "local" ? deLocal.variante : null).toBe("fotoYDatos");
+    expect(deLocal?.tipo === "local" ? deLocal.imagen?.url : null).toBeTruthy();
   });
 
   it("el sitio de muestra se publica con destacados y promociones", async () => {

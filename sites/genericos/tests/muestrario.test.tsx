@@ -114,6 +114,12 @@ describe("el muestrario", () => {
     expect(presentacion).toContain(seccionesDeMuestraDePerfumes.sobreMi.titulo);
     expect(presentacion).not.toContain(seccionesDeMuestra.sobreMi.titulo);
     expect(await pagina({ molde: "perfumes", tipo: "catalogo", variante: "lista", contenido: "minimo" })).toContain(seccionesMinimasDePerfumes.catalogo.titulo);
+    // El local, en sus dos variantes, con los textos de su fixture.
+    for (const variante of ["fotoYDatos", "datos"]) {
+      const local = await pagina({ molde: "perfumes", tipo: "local", variante });
+      expect(local, variante).toContain(seccionesDeMuestraDePerfumes.local.direccion);
+      expect(local, variante).toContain(seccionesDeMuestraDePerfumes.local.boton.texto);
+    }
   });
 
   it("sin molde es el de marca personal, con su tipografía", async () => {

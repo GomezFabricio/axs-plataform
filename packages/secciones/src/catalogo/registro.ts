@@ -3,6 +3,8 @@ import { Grilla } from "./catalogo/Grilla";
 import { Lista } from "./catalogo/Lista";
 import { Protagonista } from "./destacados/Protagonista";
 import { Tira as TiraDeDestacados } from "./destacados/Tira";
+import { Datos } from "./local/Datos";
+import { FotoYDatos } from "./local/FotoYDatos";
 import { Precios } from "./promociones/Precios";
 import { Vitrina } from "./promociones/Vitrina";
 import { Formulario } from "./contacto/Formulario";
@@ -36,4 +38,5 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   catalogo: { grilla: Grilla, lista: Lista },
   destacados: { protagonista: Protagonista, tira: TiraDeDestacados },
   promociones: { precios: Precios, vitrina: Vitrina },
+  local: { fotoYDatos: FotoYDatos, datos: Datos },
 };

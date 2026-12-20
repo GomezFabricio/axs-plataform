@@ -103,6 +103,15 @@ const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]?: (seccion: SeccionDe<T>) => st
   // protagonista y los de la tira; todas las promociones).
   destacados: (s) => [s.titulo, ...(s.bajada === null ? [] : [s.bajada]), ...s.productos.flatMap((producto) => [producto.casa, producto.nombre])],
   promociones: (s) => [s.titulo, ...(s.bajada === null ? [] : [s.bajada]), ...s.productos.flatMap((producto) => [producto.casa, producto.nombre])],
+  // El local: el título, la dirección y la referencia si hay, cada día con sus horas y el botón. La foto de `fotoYDatos` está en
+  // `local.test.tsx`: en `datos` no hay foto, y esta lista sirve a las dos variantes.
+  local: (s) => [
+    s.titulo,
+    s.direccion,
+    ...(s.referencia === null ? [] : [s.referencia]),
+    ...s.horarios.flatMap((horario) => [horario.dias, horario.horas]),
+    s.boton.texto,
+  ],
   galeria: (s) => [
     ...(s.titulo === null ? [] : [s.titulo]),
     ...s.fotos.flatMap((foto) => [...(foto.leyenda === null ? [] : [foto.leyenda]), ...(foto.imagen === null ? [] : [foto.imagen.textoAlternativo])]),
