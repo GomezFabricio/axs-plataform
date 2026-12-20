@@ -167,7 +167,7 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     titulo: "Hola, soy Rocío.",
     bajada: "Cuento lo que pasa en el interior de Formosa con fotos, videos y muchas ganas de probar cosas nuevas.",
     botonPrincipal: { texto: "Escribime", accion: WHATSAPP },
-    botonSecundario: { texto: "Conocé mi trabajo", accion: { tipo: "seccion", destino: "sobreMi" } },
+    botonSecundario: { texto: "Conocé mi trabajo", accion: { tipo: "seccion", destino: "propuestas" } },
     imagen: foto(2, "Rocío sonriendo frente a la Laguna Oca"),
   },
   galeria: {
@@ -504,7 +504,7 @@ export const seccionesSinFotos: SeccionesDelMolde = {
  * El sitio de muestra: Rocío Villalba, creadora de contenido de viajes por el interior de Formosa, con su marca «Rocío
  * por el Norte» (diseño, sección 13). Sus textos están escritos a mano (no son la plantilla). Muestra cada sección de
  * catálogo que tiene componente, todas visibles, con la portada primera (es obligatoria); cada tarea de diseño le suma la
- * suya. El botón secundario de la portada lleva a «Sobre mí» hasta la tarea 14, que lo pasa a las propuestas (D51). El pie no
+ * suya. Con la tarea 14 muestra las trece, y el botón secundario de la portada lleva a las propuestas (D51). El pie no
  * lleva enlaces: una red inventada se leería como de alguien real.
  */
 export const contenidoDeRocio: ContenidoDeSitio = {
@@ -538,7 +538,9 @@ export const contenidoDeRocio: ContenidoDeSitio = {
     seccionesDeMuestra.portada,
     seccionesDeMuestra.sobreMi,
     seccionesDeMuestra.cifras,
+    seccionesDeMuestra.propuestas,
     seccionesDeMuestra.galeria,
+    seccionesDeMuestra.contenidos,
     seccionesDeMuestra.proposito,
     seccionesDeMuestra.comoTrabajo,
     seccionesDeMuestra.testimonios,

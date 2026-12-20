@@ -13,9 +13,13 @@ import { Franja as FranjaDeCifras } from "./cifras/Franja";
 import { Columnas } from "./enlaces/Columnas";
 import { Lista as ListaDeEnlaces } from "./enlaces/Lista";
 import { Pasos } from "./comoTrabajo/Pasos";
+import { Cuadricula } from "./contenidos/Cuadricula";
+import { Tira as TiraDeContenidos } from "./contenidos/Tira";
 import { Abierta } from "./faq/Abierta";
 import { Acordeon } from "./faq/Acordeon";
 import { Franja } from "./marcas/Franja";
+import { DestacadaYLista as PropuestaDestacadaYLista } from "./propuestas/DestacadaYLista";
+import { Filas } from "./propuestas/Filas";
 import { Mosaico } from "./galeria/Mosaico";
 import { Tira } from "./galeria/Tira";
 import { FotoCompleta } from "./portada/FotoCompleta";
@@ -41,6 +45,8 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   galeria: { mosaico: Mosaico, tira: Tira },
   enlaces: { lista: ListaDeEnlaces, columnas: Columnas },
   cifras: { franja: FranjaDeCifras, destacada: Destacada },
+  propuestas: { destacadaYLista: PropuestaDestacadaYLista, filas: Filas },
+  contenidos: { tira: TiraDeContenidos, cuadricula: Cuadricula },
   catalogo: { grilla: Grilla, lista: Lista },
   destacados: { protagonista: Protagonista, tira: TiraDeDestacados },
   promociones: { precios: Precios, vitrina: Vitrina },

@@ -217,14 +217,18 @@ describe("los textos de los precios y el contrato", () => {
 
   it("los textos de precios se piden en un molde que ofrece propuestas y no en uno de Sabrina", async () => {
     const conPropuestas = await crearClienta();
-    const sitio = await crearSitio(conPropuestas, { datos: await contenidoMinimoDeMarcaPersonal(conPropuestas) });
+    // Un borrador sin los textos (la fábrica los trae): se guarda, y publicarlo los pide.
+    const sitio = await crearSitio(conPropuestas, {
+      publicado: false,
+      datos: { ...(await contenidoMinimoDeMarcaPersonal(conPropuestas)), textosDePrecios: { desde: "", aConsultar: "", promocionHasta: "" } },
+    });
     const titularConPropuestas = await crearDuena(conPropuestas);
     const deSabrina = await crearClienta();
     const sitioDeSabrina = await crearSitio(deSabrina);
     const titularDeSabrina = await crearDuena(deSabrina);
 
-    const sinTextos = await conLosTiposEnElMolde("marcaPersonal", CON_PROPUESTAS, () => publicar(titularConPropuestas, sitio));
-    const conTextos = await conLosTiposEnElMolde("marcaPersonal", CON_PROPUESTAS, () => publicar(titularConPropuestas, sitio, { textosDePrecios: TEXTOS_DE_PRECIOS }));
+    const sinTextos = await publicar(titularConPropuestas, sitio);
+    const conTextos = await publicar(titularConPropuestas, sitio, { textosDePrecios: TEXTOS_DE_PRECIOS });
     const sabrina = await publicar(titularDeSabrina, sitioDeSabrina, { nombre: "Sin textos de precios" });
 
     expect(sinTextos.status).toBe(400);

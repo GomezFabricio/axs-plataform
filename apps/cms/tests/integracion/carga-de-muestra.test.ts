@@ -112,6 +112,26 @@ describe("la carga de los sitios de muestra", () => {
     expect(enlaces?.tipo === "enlaces" ? enlaces.enlaces.filter((enlace) => enlace.destacado).length : 0).toBe(1);
   });
 
+  it("el sitio de muestra se publica con las propuestas y los contenidos que muestra, con el precio y la portada de cada pieza", async () => {
+    await cargarSitiosDeMuestra(payload);
+
+    const respuesta = await pedir("GET", "/api/sitios/rocio-villalba/contenido");
+    const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
+    const propuestas = contenido.secciones.find((seccion) => seccion.tipo === "propuestas");
+    const contenidos = contenido.secciones.find((seccion) => seccion.tipo === "contenidos");
+
+    const delSitio = propuestas?.tipo === "propuestas" ? propuestas.propuestas : [];
+    expect(delSitio.map((propuesta) => propuesta.precio?.monto ?? null)).toEqual([85000, 40000, null]);
+    expect(delSitio.filter((propuesta) => propuesta.destacada).length).toBe(1);
+    // El botón secundario de la portada lleva a las propuestas, que se ven.
+    const portada = contenido.secciones[0]!;
+    expect(portada.tipo === "portada" ? portada.botonSecundario?.accion : null).toEqual({ tipo: "seccion", destino: "propuestas" });
+    const piezas = contenidos?.tipo === "contenidos" ? contenidos.piezas : [];
+    expect(piezas.map((pieza) => pieza.red)).toEqual(["instagram", "tiktok", "youtube", "otra"]);
+    for (const pieza of piezas) expect(pieza.portada?.url).toMatch(/\/foto-\d/);
+    expect(contenido.ajustes.textosDePrecios.aConsultar).not.toBe("");
+  });
+
   it("el cliente de muestra tiene los lugares que su sitio muestra", async () => {
     await cargarSitiosDeMuestra(payload);
 

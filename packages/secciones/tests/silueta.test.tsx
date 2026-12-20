@@ -191,11 +191,13 @@ describe("la silueta en las secciones de catálogo", () => {
     // grilla y la tira de destacados; y desde la tarea 9, los destacados con protagonista y las promociones en sus dos variantes; la tarea 10 suma la foto del local
     // (`fotoYDatos`: la variante `datos` no dibuja foto, y por eso no figura). La tarea 11 suma la versión estática de la pasarela de
     // productos, que sin póster dibuja la foto del producto del CMS (H10 del escaneo). La tarea 12 suma la versión estática del
-    // producto estrella, que hace lo mismo.
+    // producto estrella, que hace lo mismo. La tarea 14 suma la portada de cada pieza de los contenidos (`PiezaDeContenido`, que
+    // comparten la tira y la cuadrícula).
     expect(dibujan.sort()).toEqual([
       "src/catalogo/catalogo/FichaDeProducto.tsx",
       "src/catalogo/catalogo/Lista.tsx",
       "src/catalogo/catalogo/TarjetaDeProducto.tsx",
+      "src/catalogo/contenidos/partes.tsx",
       "src/catalogo/destacados/Protagonista.tsx",
       "src/catalogo/galeria/Mosaico.tsx",
       "src/catalogo/galeria/Tira.tsx",

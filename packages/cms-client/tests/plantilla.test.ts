@@ -13,6 +13,8 @@ import {
   type DatosDeSitioNuevo,
   type Plantilla,
 } from "../src";
+import { FAMILIAS } from "../src/catalogo/claves";
+import { esTextoAReemplazar } from "../src/catalogo/reemplazar";
 import { contenidoDeRocio } from "../src/fixtures";
 
 /**
@@ -108,15 +110,59 @@ describe("la plantilla de cada molde", () => {
     }
   });
 
-  it("nacen visibles la portada, sobre mí, testimonios y contacto, y las demás ocultas (D15, hasta la tarea 14)", () => {
-    const visibles = PLANTILLA_MARCA_PERSONAL.secciones.filter((seccion) => seccion.visible).map((seccion) => seccion.tipo);
-    expect(visibles).toEqual(["portada", "sobreMi", "testimonios", "contacto"]);
-    expect(PLANTILLA_MARCA_PERSONAL.secciones.find((seccion) => seccion.tipo === "galeria")?.visible).toBe(false);
+  it("la plantilla completa nace con portada, sobre mí, propuestas, testimonios y contacto visibles y pasa la regla de familias", () => {
+    const secciones = PLANTILLA_MARCA_PERSONAL.secciones;
+    const visibles = secciones.filter((seccion) => seccion.visible);
+    expect(visibles.map((seccion) => seccion.tipo)).toEqual(["portada", "sobreMi", "propuestas", "testimonios", "contacto"]);
+    // Las ocho que quedan nacen ocultas, con su texto de ejemplo, y entre todas son los trece tipos del molde.
+    expect(secciones.filter((seccion) => !seccion.visible).map((seccion) => seccion.tipo).sort()).toEqual(
+      ["cifras", "comoTrabajo", "contenidos", "enlaces", "faq", "galeria", "marcas", "proposito"].sort(),
+    );
+    expect(secciones.length).toBe(13);
+    // La regla 5 del panel: nunca más de dos visibles seguidas con la misma familia (se mira con la variante de cada una).
+    const familias = visibles.map((seccion) => (FAMILIAS[seccion.tipo] as Record<string, string>)[seccion.variante]);
+    for (let i = 2; i < familias.length; i++) expect(familias[i - 2] === familias[i - 1] && familias[i - 1] === familias[i], `de la ${i - 1} a la ${i + 1}`).toBe(false);
+    expect(new Set(familias).size).toBe(familias.length);
   });
 
-  it("el botón secundario de la portada de ejemplo lleva a una sección visible", () => {
-    // Hasta la tarea 14 la portada lleva a «Sobre mí»: `propuestas` todavía no está en el molde, y la regla de las acciones
-    // hacia secciones no deja publicar un botón que lleva a una sección que no se ve (interfaces de la tarea 12, D51).
+  it("las propuestas y los contenidos nacen con su texto a reemplazar, sin precios ni cuentas inventadas", () => {
+    const secciones = PLANTILLA_MARCA_PERSONAL.secciones;
+    const propuestas = secciones.find((seccion) => seccion.tipo === "propuestas");
+    const contenidos = secciones.find((seccion) => seccion.tipo === "contenidos");
+    expect(propuestas && "propuestas" in propuestas ? propuestas.propuestas.length : 0).toBeGreaterThanOrEqual(1);
+    expect(contenidos && "piezas" in contenidos ? contenidos.piezas.length : 0).toBeGreaterThanOrEqual(2);
+
+    // Un precio inventado se publicaría como del cliente (D51): ninguna propuesta trae monto ni promoción. Las piezas, ninguna dirección.
+    for (const propuesta of propuestas && "propuestas" in propuestas ? propuestas.propuestas : []) {
+      expect(propuesta.precio, "sin precio").toBeNull();
+      expect(propuesta.boton?.accion.tipo ?? "whatsapp", "el botón lleva al WhatsApp del sitio").toBe("whatsapp");
+    }
+    // Las piezas llevan una dirección de ejemplo que el cliente cambia: `example.com` es un dominio reservado y la regla de los textos de
+    // ejemplo no deja publicar la sección mientras siga igual.
+    const piezas = contenidos && "piezas" in contenidos ? contenidos.piezas : [];
+    for (const pieza of piezas) {
+      expect(esTextoAReemplazar(pieza.accion.url), "la dirección es a reemplazar").toBe(true);
+      expect(aplicarPlantilla(PLANTILLA_MARCA_PERSONAL, GENERACION).secciones.flatMap((seccion) => (seccion.tipo === "contenidos" ? seccion.piezas.map((p) => p.accion.url) : []))).toEqual(
+        piezas.map(() => expect.stringMatching(/^https:\/\/example\.com\//)),
+      );
+    }
+
+    const rutas = rutasAReemplazar(PLANTILLA_MARCA_PERSONAL);
+    for (const ruta of [
+      "secciones[propuestas].titulo",
+      "secciones[propuestas].propuestas[].nombre",
+      "secciones[propuestas].propuestas[].descripcion",
+      "secciones[propuestas].propuestas[].incluye[]",
+      "secciones[contenidos].titulo",
+      "secciones[contenidos].piezas[].titulo",
+    ]) {
+      expect(rutas, ruta).toContain(ruta);
+    }
+  });
+
+  it("el botón secundario de la portada de ejemplo lleva a propuestas", () => {
+    // La regla de las acciones hacia secciones no deja publicar un botón que lleva a una sección que no se ve (interfaces de la
+    // tarea 12, D51): `propuestas` es de las visibles de la plantilla y está en el sitio de muestra.
     const ejemplos = [
       { nombre: "la plantilla", secciones: PLANTILLA_MARCA_PERSONAL.secciones.filter((seccion) => seccion.visible) },
       { nombre: "el sitio de muestra", secciones: contenidoDeRocio.secciones },
@@ -127,7 +173,7 @@ describe("la plantilla de cada molde", () => {
       const accion = portada && "botonSecundario" in portada ? portada.botonSecundario?.accion : undefined;
       expect(accion?.tipo, nombre).toBe("seccion");
       const destino = accion?.tipo === "seccion" ? accion.destino : undefined;
-      expect(destino, nombre).not.toBe("portada");
+      expect(destino, nombre).toBe("propuestas");
       expect(secciones.map((seccion) => seccion.tipo), nombre).toContain(destino);
     }
   });
@@ -154,10 +200,10 @@ describe("la plantilla de cada molde", () => {
     expect(cifras && "cifras" in cifras ? cifras.cifras.length : 0).toBeGreaterThanOrEqual(2);
   });
 
-  it("el sitio de muestra tiene enlaces y cifras, y no repite ningún texto a reemplazar de la plantilla", () => {
+  it("el sitio de muestra tiene las trece secciones del molde, y no repite ningún texto a reemplazar de la plantilla", () => {
     const tipos = contenidoDeRocio.secciones.map((seccion) => seccion.tipo);
-    expect(tipos).toEqual(expect.arrayContaining(["enlaces", "cifras"]));
-    for (const tipo of ["enlaces", "cifras"]) {
+    expect(tipos.slice().sort()).toEqual(Object.keys(MOLDES.marcaPersonal.tipos).sort());
+    for (const tipo of ["enlaces", "cifras", "propuestas", "contenidos"]) {
       const delSitio = new Set(textosDe(contenidoDeRocio.secciones.find((seccion) => seccion.tipo === tipo), "").map(({ texto }) => texto));
       const rutas = rutasAReemplazar(PLANTILLA_MARCA_PERSONAL);
       const aReemplazar = textosDeLaSeccion(PLANTILLA_MARCA_PERSONAL, tipo).filter(({ ruta }) => rutas.includes(ruta)).map(({ texto }) => texto.replaceAll("{nombre}", "Rocío Villalba").replaceAll("{marca}", "Rocío por el Norte"));
@@ -220,8 +266,12 @@ describe("la plantilla de cada molde", () => {
 
   it("los testimonios, cifras y propuestas son a reemplazar", () => {
     const rutas = rutasAReemplazar(PLANTILLA_MARCA_PERSONAL);
-    // `cifras` y `propuestas` entran a la plantilla con su sección (tareas 13 y 14); los testimonios ya están.
-    const textos = ["testimonios", "cifras", "propuestas"].flatMap((tipo) => textosDeLaSeccion(PLANTILLA_MARCA_PERSONAL, tipo));
+    // `cifras` y `propuestas` entran a la plantilla con su sección (tareas 13 y 14); los testimonios ya están. El rótulo de un botón
+    // y lo que dice su acción (el WhatsApp del sitio y su mensaje) sirven igual para cualquiera («Quiero este», «Consultar»), como los de la portada: quedan aceptables (D39).
+    const textos = ["testimonios", "cifras", "propuestas"]
+      .flatMap((tipo) => textosDeLaSeccion(PLANTILLA_MARCA_PERSONAL, tipo))
+      .filter(({ ruta }) => !/\.boton\./.test(ruta));
+    expect(textos.map(({ ruta }) => ruta)).toContain("secciones[propuestas].propuestas[].nombre");
     expect(textos.map(({ ruta }) => ruta)).toContain("secciones[testimonios].testimonios[].cita");
     for (const { ruta } of textos) expect(rutas).toContain(ruta);
   });

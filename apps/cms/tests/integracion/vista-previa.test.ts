@@ -563,7 +563,7 @@ describe("el endpoint con un token de vista previa", () => {
       expect(cuerpo.avisos ?? []).not.toContain("«Presentación» está incompleta y no se muestra todavía.");
     });
 
-    it("un borrador con la cabecera a medias sigue dando el molde del sitio, el logo nulo y los textos de precios vacíos", async () => {
+    it("un borrador con la cabecera a medias sigue dando el molde del sitio, el logo nulo y los textos de precios que tiene guardados", async () => {
       const clienta = await crearClienta();
       const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
       const titular = await crearDuena(clienta);
@@ -573,7 +573,8 @@ describe("el endpoint con un token de vista previa", () => {
 
       expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
       expect(cuerpo.ajustes.cabecera).toEqual({ boton: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: null } }, logo: null });
-      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
+      // Los de la fábrica: el molde ofrece las propuestas y los pide (en el de Sabrina el contrato los trae vacíos).
+      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" });
       expect(cuerpo.avisos).toContain("Hay algo sin completar en «Cabecera»: se muestra con valores de reemplazo.");
     });
 

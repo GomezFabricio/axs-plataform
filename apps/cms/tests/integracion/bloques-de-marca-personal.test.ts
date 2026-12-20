@@ -204,10 +204,11 @@ describe("el logo de la cabecera y los textos de precios", () => {
 
   it("los textos de precios se ofrecen solo si el molde ofrece propuestas", async () => {
     expect(seMuestraCon("textosDePrecios", "sabrina")).toBe(false);
-    expect(seMuestraCon("textosDePrecios", "marcaPersonal")).toBe(false);
-    await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () => {
-      expect(seMuestraCon("textosDePrecios", "marcaPersonal")).toBe(true);
-    });
+    // El molde de marca personal ofrece las propuestas desde la tarea 14: sin ellas, vuelven a no ofrecerse.
+    expect(seMuestraCon("textosDePrecios", "marcaPersonal")).toBe(true);
+    await conElTipoFueraDelMolde("propuestas", () => {
+      expect(seMuestraCon("textosDePrecios", "marcaPersonal")).toBe(false);
+    }, "marcaPersonal");
   });
 
   it("el logo y los textos de precios no se piden en un sitio de Sabrina", async () => {
@@ -220,17 +221,18 @@ describe("el logo de la cabecera y los textos de precios", () => {
     expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
   });
 
-  it("con un molde que ofrece propuestas, los textos de precios se piden al publicar", async () => {
-    const { sitio, titular } = await sitioDeMarcaPersonal();
+  it("el molde de marca personal ofrece las propuestas, así que los textos de precios se piden al publicar", async () => {
+    // Un borrador sin los textos (la fábrica los trae): se guarda, y publicarlo los pide.
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta, { publicado: false, datos: { ...(await contenidoMinimoDeMarcaPersonal(clienta)), textosDePrecios: { desde: "", aConsultar: "", promocionHasta: "" } } });
+    const titular = await crearDuena(clienta);
 
-    const respuesta = await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () => publicar(titular, sitio));
+    const respuesta = await publicar(titular, sitio);
 
     expect(respuesta.status).toBe(400);
     expect((await erroresDe(respuesta)).map((error) => error.path).sort()).toEqual(["textosDePrecios.aConsultar", "textosDePrecios.desde", "textosDePrecios.promocionHasta"]);
 
-    const conTextos = await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () =>
-      publicar(titular, sitio, { textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" } }),
-    );
+    const conTextos = await publicar(titular, sitio, { textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" } });
     expect(conTextos.status, JSON.stringify(await conTextos.clone().json())).toBe(200);
   });
 
@@ -292,7 +294,7 @@ describe("adónde puede llevar una acción", () => {
       "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
       "sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels",
     ]);
-    expect(ofrecidosA("marcaPersonal")).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito", "portada", "galeria", "enlaces", "cifras"]);
+    expect(ofrecidosA("marcaPersonal")).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito", "portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"]);
     expect(ofrecidosA(undefined)).toEqual([]);
     expect(ofrecidosA("otro")).toEqual([]);
     // Cada molde ve cada etiqueta una sola vez.

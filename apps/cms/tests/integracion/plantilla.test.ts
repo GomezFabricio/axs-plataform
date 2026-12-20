@@ -88,6 +88,13 @@ async function cambiosDelCliente(clienta: Clienta, sitio: Sitio): Promise<Regist
   const testimonios = seccionDe(secciones, "testimonios");
   testimonios["titulo"] = "Lo que cuentan las ferias";
   testimonios["testimonios"] = [{ cita: "Con su video la feria del sábado tuvo 340 visitas más.", nombre: "Rosa M.", rol: "Feria Paseo Sur", destacado: true }];
+  // Las propuestas nacen visibles y sin precio: el cliente escribe las suyas (una sola, con su botón al WhatsApp del sitio).
+  const propuestas = seccionDe(secciones, "propuestas");
+  propuestas["titulo"] = "Qué grabo en una feria";
+  propuestas["bajada"] = "Una forma de empezar.";
+  propuestas["propuestas"] = [
+    { nombre: "Un sábado de feria", descripcion: "Voy a la feria y la cuento en un video corto.", incluye: [{ texto: "Una jornada de grabación" }], destacada: true, boton: { texto: "Quiero este", accion: { tipo: "whatsapp", mensaje: "Hola Ana" } } },
+  ];
   const contacto = seccionDe(secciones, "contacto");
   contacto["titulo"] = "Escribime por tu feria";
   contacto["descripcion"] = "Contame cuándo es y dónde.";
@@ -247,7 +254,7 @@ describe("nada de ejemplo llega al público", () => {
     expect(errores).toContainEqual({ path: "secciones.0.imagen", message: "Falta la foto en «Portada»." });
     expect(errores).toContainEqual({ path: "secciones.0.titulo", message: "«Portada» todavía tiene el texto de ejemplo en «Título»." });
     expect(errores).toContainEqual({ path: "secciones.1.imagen", message: "Falta la foto en «Presentación»." });
-    expect(errores).toContainEqual({ path: "secciones.6.testimonios.0.cita", message: "«Opiniones» todavía tiene el texto de ejemplo en «Cita»." });
+    expect(errores).toContainEqual({ path: "secciones.8.testimonios.0.cita", message: "«Opiniones» todavía tiene el texto de ejemplo en «Cita»." });
     expect(errores.filter(({ message }) => !/todavía tiene el texto de ejemplo|^Falta la foto/.test(message))).toEqual([]);
     expect(await publicadoDe(sitio)).toBeNull();
   });
@@ -259,7 +266,7 @@ describe("nada de ejemplo llega al público", () => {
     const respuesta = await pedir("GET", `/api/sitios/${clienta.slug}/contenido`);
     expect(respuesta.status).toBe(200);
     const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
-    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "sobreMi", "testimonios", "contacto"]);
+    expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(["portada", "sobreMi", "propuestas", "testimonios", "contacto"]);
   });
 
   it("un sitio sin generación no revisa textos de ejemplo (como Sabrina)", async () => {

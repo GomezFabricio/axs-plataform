@@ -38,12 +38,13 @@ describe("lo que el sitio le pone al paquete", () => {
     expect(desconocidas).toEqual([]);
   });
 
-  it("todo token del catálogo lo pide alguna sección o algún básico, salvo sombraCard", () => {
+  it("todo token del catálogo lo pide alguna sección o algún básico", () => {
     // DP10: la lista es lo que piden las secciones y los básicos, más `acentoSuave` (una de las muestras del selector de
-    // paletas del panel, y desde la tarea 11 también la silueta) y `sombraCard`, que hoy no pide ninguna sección.
+    // paletas del panel, y desde la tarea 11 también la silueta). `sombraCard`, que hasta la tarea 14 no pedía ninguna sección,
+    // es la sombra tintada del panel de las propuestas.
     const usadas = new Set(usos.map(({ variable }) => variable));
 
-    expect([...DEL_CATALOGO].filter((variable) => !usadas.has(variable))).toEqual(["--sombra-card"]);
+    expect([...DEL_CATALOGO].filter((variable) => !usadas.has(variable))).toEqual([]);
   });
 
   it("todo token de la lista se usa (la lista no guarda lo que ya no hace falta) y ninguno es de la paleta", () => {

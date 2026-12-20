@@ -66,9 +66,9 @@ function escapar(texto: string): string {
 }
 
 /**
- * Los tipos de catálogo que ya tienen componente en el registro. Un tipo de catálogo puede existir antes que su componente
- * (las claves y el contrato de las seis secciones del molde de marca personal nacen juntos en la tarea 1, D48); un molde
- * lo ofrece recién cuando está acá, y la tarea 14 vuelve a exigir que todos lo tengan.
+ * Los tipos de catálogo que tienen componente en el registro. Un tipo puede existir antes que su componente (las claves y el
+ * contrato de las seis secciones del molde de marca personal nacieron juntos en la tarea 1, D48) y un molde lo ofrece recién cuando
+ * está acá; desde la tarea 14 los tiene todos, y el primer test de abajo lo exige.
  */
 const TIPOS_CON_COMPONENTE = TIPOS_DE_CATALOGO.filter((tipo) => Object.hasOwn(REGISTRO_DE_CATALOGO, tipo));
 
@@ -116,12 +116,29 @@ const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]?: (seccion: SeccionDe<T>) => st
     ...(s.titulo === null ? [] : [s.titulo]),
     ...s.fotos.flatMap((foto) => [...(foto.leyenda === null ? [] : [foto.leyenda]), ...(foto.imagen === null ? [] : [foto.imagen.textoAlternativo])]),
   ],
+  // Las propuestas y los contenidos (tarea 14). De las propuestas, lo que ven las dos variantes: el nombre y la descripción de cada
+  // una, y lo que incluye la destacada (las demás son filas con nombre, descripción y precio). De los contenidos, el título de
+  // cada pieza y el texto alternativo de cada portada.
+  propuestas: (s) => [
+    s.titulo,
+    ...(s.bajada === null ? [] : [s.bajada]),
+    ...s.propuestas.flatMap((propuesta) => [propuesta.nombre, propuesta.descripcion, ...(propuesta.destacada ? propuesta.incluye : []), ...(propuesta.boton === null ? [] : [propuesta.boton.texto])]),
+  ],
+  contenidos: (s) => [s.titulo, ...(s.bajada === null ? [] : [s.bajada]), ...s.piezas.flatMap((pieza) => [pieza.titulo, ...(pieza.portada === null ? [] : [pieza.portada.textoAlternativo])])],
   // Los enlaces y las cifras (tarea 13): el título, la bajada y el texto de cada enlace; el título, cada valor con su etiqueta y la nota.
   enlaces: (s) => [...(s.titulo === null ? [] : [s.titulo]), ...(s.bajada === null ? [] : [s.bajada]), ...s.enlaces.map((enlace) => enlace.texto)],
   cifras: (s) => [...(s.titulo === null ? [] : [s.titulo]), ...s.cifras.flatMap((cifra) => [cifra.valor, cifra.etiqueta]), ...(s.nota === null ? [] : [s.nota])],
 };
 
 describe("el registro de catálogo", () => {
+  it("todo tipo de catálogo tiene componente, con todas sus variantes", () => {
+    expect(TIPOS_DE_CATALOGO.filter((tipo) => !Object.hasOwn(REGISTRO_DE_CATALOGO, tipo))).toEqual([]);
+    for (const tipo of TIPOS_DE_CATALOGO) {
+      for (const variante of VARIANTES[tipo]) expect(typeof (REGISTRO_DE_CATALOGO[tipo] as Record<string, unknown>)[variante], `${tipo}.${variante}`).toBe("function");
+    }
+    expect(TIPOS_CON_COMPONENTE).toEqual([...TIPOS_DE_CATALOGO]);
+  });
+
   it("no tiene ninguna sección de lujo: la aplicación genérica dibuja este registro y el lujo es solo del plan a medida", () => {
     // CLAUDE.md y `docs/anti-ia-principios.md`, sección 5: el video por tramos y la secuencia nunca van en un molde genérico.
     // Las de lujo salen por su propia entrada del paquete (D46, tarea 11), nunca por este registro.

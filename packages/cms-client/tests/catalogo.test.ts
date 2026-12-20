@@ -451,7 +451,7 @@ describe("moldes", () => {
     for (const otro of [undefined, null, "", "otro", "toString", 3]) expect(esMoldeGenerico(otro), String(otro)).toBe(false);
   });
 
-  it("el molde de marca personal tiene la portada obligatoria y primera, la galería, los enlaces, las cifras, los siete de catálogo, sus cuatro paletas y mínimo 3", () => {
+  it("el molde de marca personal queda con los 13 tipos, el parámetro de lugares admite hasta 13, y tiene la portada obligatoria y primera, sus cuatro paletas y mínimo 3", () => {
     expect(MOLDE_MARCA_PERSONAL.clave).toBe("marcaPersonal");
     expect(MOLDE_MARCA_PERSONAL.tipos).toEqual({
       portada: ["retratoAlCostado", "fotoCompleta"],
@@ -465,8 +465,13 @@ describe("moldes", () => {
       comoTrabajo: ["pasos"],
       proposito: ["frase"],
       enlaces: ["lista", "columnas"],
+      propuestas: ["destacadaYLista", "filas"],
+      contenidos: ["tira", "cuadricula"],
     });
-    for (const tipo of ["enlaces", "cifras"] as const) expect(MOLDE_MARCA_PERSONAL.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+    // Los trece tipos del diseño (sección 3), cada uno con todas sus variantes: el tope del parámetro de lugares es esa cantidad
+    // (`topesDeLugares`, `globals/Parametros.ts`).
+    expect(Object.keys(MOLDE_MARCA_PERSONAL.tipos)).toHaveLength(13);
+    for (const tipo of Object.keys(MOLDE_MARCA_PERSONAL.tipos) as TipoDeSeccion[]) expect(MOLDE_MARCA_PERSONAL.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
     expect(MOLDE_MARCA_PERSONAL.paletas).toEqual(["lapacho", "banado", "laguna", "noche"]);
     expect(MOLDE_MARCA_PERSONAL.estilos).toEqual(["suave", "sin-animacion"]);
     expect(MOLDE_MARCA_PERSONAL.obligatorias).toEqual(["portada"]);

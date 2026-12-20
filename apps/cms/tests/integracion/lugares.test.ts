@@ -126,6 +126,22 @@ describe("el parámetro lugaresPorMolde", () => {
     await fijarElParametro(5);
   });
 
+  it("el parámetro de lugares admite hasta 13, los trece tipos del molde", async () => {
+    // Un lugar es una sección visible y un tipo no se repite: con los trece tipos el sitio puede mostrarlas todas.
+    expect(TIPOS_DEL_MOLDE).toHaveLength(13);
+    const respuesta = await fijarElParametro(13);
+    expect(respuesta.status, JSON.stringify(await respuesta.clone().json())).toBe(200);
+    expect(await lugaresDeMolde(payload, "marcaPersonal")).toBe(13);
+
+    const fuera = await fijarElParametro(14);
+    expect(fuera.status).toBe(400);
+    expect(await erroresDe(fuera)).toEqual([
+      expect.objectContaining({ path: "lugaresPorMolde.marcaPersonal", message: `Un sitio de este molde necesita entre ${MOLDES.marcaPersonal.minimoDeVisibles} y 13 lugares.` }),
+    ]);
+    expect(await lugaresDeMolde(payload, "marcaPersonal")).toBe(13);
+    await fijarElParametro(5);
+  });
+
   it("acepta solo lugares enteros", async () => {
     const respuesta = await fijarElParametro(4.5);
 

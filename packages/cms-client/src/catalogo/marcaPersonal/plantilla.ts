@@ -4,13 +4,14 @@ import { MOLDE_MARCA_PERSONAL } from "./molde";
 
 /**
  * La plantilla del molde de marca personal (diseño, sección 7): con lo que nace un sitio nuevo. Una sección por tipo del
- * molde, en el orden en que se ve; visibles las que una marca le pide primero a un creador (D15). Desde la tarea 12 abre la
- * portada, visible y primera (es obligatoria), y la galería nace oculta; la 13 suma las cifras y los enlaces, también ocultos:
- * hasta la 14 son cuatro visibles (portada, sobre mí, testimonios y contacto; las propuestas entran con su sección). Cada
- * tarea de diseño le suma su sección. Los enlaces de la plantilla llevan al WhatsApp del sitio y a una sección que se ve, nunca a
- * una red inventada (D51); sus textos son rótulos que sirven para cualquiera. En las cifras, todo es a reemplazar. El botón
- * secundario de la portada lleva a «Sobre mí» hasta la tarea 14, que lo pasa a las propuestas: tiene que llevar a una
- * sección que se ve, o la regla de las acciones no deja publicar (D51).
+ * molde, en el orden en que se ve; visibles las que una marca le pide primero a un creador (D15): la portada, sobre mí, las
+ * propuestas, los testimonios y el contacto. Las ocho restantes nacen ocultas, con su texto de ejemplo, para que el cliente
+ * las active cambiando una por otra. Los enlaces de la plantilla llevan al WhatsApp del sitio y a una sección que se ve, nunca a
+ * una red inventada (D51); sus textos son rótulos que sirven para cualquiera. En las cifras, todo es a reemplazar. Las
+ * propuestas no traen ningún precio (uno inventado se publicaría como del cliente) y sus botones llevan al WhatsApp del sitio; las
+ * piezas de los contenidos traen una dirección de `example.com`, que es a reemplazar como cualquier otro texto, así que la sección
+ * no se publica con ella. El botón secundario de la portada lleva a las propuestas: tiene que llevar a una sección que se ve, o la
+ * regla de las acciones no deja publicar (D51).
  *
  * Lo que habla del cliente va con `reemplazar` (títulos, copetes y bajadas que dicen qué hace o dónde, párrafos, leyendas,
  * testimonios, preguntas, marcas, su WhatsApp y dónde está, lo que dice de él en los buscadores y el pie): no se publica tal
@@ -63,7 +64,7 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
       titulo: reemplazar("Hola, soy {nombre}."),
       bajada: reemplazar("Cuento lo que pasa en Formosa con fotos, videos y muchas ganas de probar cosas nuevas."),
       botonPrincipal: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola, vi tu sitio y quiero contarte una idea." } },
-      botonSecundario: { texto: "Conocé mi trabajo", accion: { tipo: "seccion", destino: "sobreMi" } },
+      botonSecundario: { texto: "Conocé mi trabajo", accion: { tipo: "seccion", destino: "propuestas" } },
       imagen: null,
     },
     {
@@ -79,6 +80,39 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
         reemplazar("Si tenés un local, un emprendimiento o un evento y querés que se conozca más allá de tu cuadra, escribime y lo pensamos juntos."),
       ],
       imagen: null,
+    },
+    {
+      tipo: "propuestas",
+      variante: "destacadaYLista",
+      visible: true,
+      titulo: reemplazar("Cómo podemos trabajar juntos"),
+      bajada: reemplazar("Tres formas de empezar. Si tenés otra idea, la armamos."),
+      propuestas: [
+        {
+          nombre: reemplazar("Un video de tu local"),
+          descripcion: reemplazar("Voy a tu local, grabo cómo trabajan y te entrego un video de un minuto para tus redes y las mías."),
+          incluye: [reemplazar("Una visita para grabar"), reemplazar("Un video de hasta un minuto"), reemplazar("Una revisión antes de publicar")],
+          precio: null,
+          destacada: true,
+          boton: { texto: "Quiero este", accion: { tipo: "whatsapp", mensaje: "Hola, me interesa el video para mi local." } },
+        },
+        {
+          nombre: reemplazar("Fotos para tu catálogo"),
+          descripcion: reemplazar("Una tarde sacando fotos de lo que vendés, listas para tus redes y tu tienda."),
+          incluye: [],
+          precio: null,
+          destacada: false,
+          boton: null,
+        },
+        {
+          nombre: reemplazar("Un día de feria completo"),
+          descripcion: reemplazar("Te acompaño en una feria o una apertura y la cuento con fotos y videos cortos."),
+          incluye: [],
+          precio: null,
+          destacada: false,
+          boton: { texto: "Consultar", accion: { tipo: "whatsapp", mensaje: "Hola, quiero consultar por la cobertura de una feria." } },
+        },
+      ],
     },
     {
       tipo: "cifras",
@@ -101,6 +135,17 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
         { imagen: null, leyenda: reemplazar("La feria del barrio, un sábado a la mañana") },
         { imagen: null, leyenda: reemplazar("Grabando en un local del centro") },
         { imagen: null, leyenda: null },
+      ],
+    },
+    {
+      tipo: "contenidos",
+      variante: "tira",
+      visible: false,
+      titulo: reemplazar("Mis videos más vistos"),
+      bajada: null,
+      piezas: [
+        { portada: null, titulo: reemplazar("Mi primer video del mes"), red: "instagram", accion: { tipo: "enlace", url: reemplazar("https://example.com/mi-primer-video") } },
+        { portada: null, titulo: reemplazar("El que más se compartió"), red: "tiktok", accion: { tipo: "enlace", url: reemplazar("https://example.com/el-mas-compartido") } },
       ],
     },
     {

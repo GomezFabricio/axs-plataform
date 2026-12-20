@@ -99,10 +99,14 @@ function idDeFoto(valor: unknown): number | null {
   return null;
 }
 
+/** Los campos que guardan una foto: `imagen` en casi todo y `portada` en cada publicación de los contenidos (`campoFotoDeCatalogo`). */
+const CAMPOS_DE_FOTO: readonly string[] = ["imagen", "portada"];
+
 /**
- * La primera foto (un campo `imagen`) que hay en un trozo del sitio, en el orden en que viene, o `null`. Todas las
- * fotos de las secciones y de los ajustes se llaman `imagen` (`campoImagen`). La usan la fila de cada sección del
- * editor y la tarjeta del resumen (`primeraFotoDelSitio`).
+ * La primera foto (un campo `imagen`, o la `portada` de una pieza de contenidos) que hay en un trozo del sitio, en el orden en
+ * que viene, o `null`. Las fotos de las secciones y de los ajustes se llaman `imagen` (`campoImagen`); la de cada publicación
+ * de los contenidos, `portada`, así que sin ella la fila de esa sección y la tarjeta del resumen no tendrían miniatura. La usan
+ * la fila de cada sección del editor y la tarjeta del resumen (`primeraFotoDelSitio`).
  */
 export function primeraFotoEn(contenido: unknown): number | null {
   if (Array.isArray(contenido)) {
@@ -114,7 +118,7 @@ export function primeraFotoEn(contenido: unknown): number | null {
   }
   if (!esRegistro(contenido)) return null;
   for (const [clave, hijo] of Object.entries(contenido)) {
-    const id = clave === "imagen" ? idDeFoto(hijo) : primeraFotoEn(hijo);
+    const id = CAMPOS_DE_FOTO.includes(clave) ? idDeFoto(hijo) : primeraFotoEn(hijo);
     if (id !== null) return id;
   }
   return null;

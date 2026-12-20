@@ -3,7 +3,7 @@ import { MOLDES, armarMolde, type ClaveEstilo, type ClaveMolde, type ClavePaleta
 /**
  * Corre `accion` con el molde (por omisión, el de Sabrina) sin ese tipo de sección y lo deja como estaba, aunque la
  * acción falle. Sirve para tener una sección que el molde no ofrece sin depender de lo que el molde lista hoy (el de
- * marca personal suma tipos en las tareas 12 a 14). Solo para tests, y de a uno por archivo (el molde es un objeto
+ * marca personal sumó tipos en las tareas 12 a 14). Solo para tests, y de a uno por archivo (el molde es un objeto
  * compartido).
  */
 export async function conElTipoFueraDelMolde<T>(
@@ -23,8 +23,8 @@ export async function conElTipoFueraDelMolde<T>(
 
 /**
  * Corre `accion` con el molde ofreciendo además esos tipos, con esas variantes (un molde de prueba validado con
- * `armarMolde`), y lo deja como estaba. Sirve para guardar las secciones de catálogo que el molde todavía no lista
- * (las seis de marca personal entran al molde en las tareas 12 a 14).
+ * `armarMolde`), y lo deja como estaba. Sirve para guardar las secciones de catálogo que el molde no lista (el catálogo de
+ * productos en uno de marca personal, por ejemplo).
  */
 export async function conLosTiposEnElMolde<T>(molde: ClaveMolde, tipos: Molde["tipos"], accion: () => Promise<T> | T): Promise<T> {
   return conOtroMolde((original) => ({ tipos: { ...original.tipos, ...tipos } }), accion, molde);

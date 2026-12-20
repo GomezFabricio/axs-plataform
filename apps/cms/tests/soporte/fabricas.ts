@@ -613,6 +613,8 @@ export async function contenidoMinimoDeMarcaPersonal(clienta: Clienta): Promise<
   return {
     molde: "marcaPersonal",
     paleta: "lapacho",
+    // El molde ofrece las propuestas desde la tarea 14: con ellas, los textos de los precios son obligatorios en cualquier sitio.
+    textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
     secciones: [
       {
         blockType: "portada",

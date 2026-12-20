@@ -132,6 +132,18 @@ describe("la fila de cada sección", () => {
     expect(primeraFotoEn({ blockType: "faq", items: [{ pregunta: "a" }] })).toBeNull();
     expect(primeraFotoEn(undefined)).toBeNull();
   });
+
+  it("la portada de una pieza de contenidos da la miniatura de la fila", () => {
+    // Las fotos de una sección se llaman `imagen` salvo la de una pieza de contenidos, que es su `portada`: sin esto la fila del editor
+    // y la tarjeta del resumen mostrarían el ícono aunque todas las piezas tengan foto.
+    const piezas = [{ titulo: "a", red: "tiktok" }, { titulo: "b", portada: 12 }, { titulo: "c", portada: 7 }];
+    expect(primeraFotoEn({ blockType: "contenidos", titulo: "Lo último", piezas })).toBe(12);
+    expect(primeraFotoEn({ blockType: "contenidos", piezas: [{ portada: { id: 5, url: "/x" } }] })).toBe(5);
+    expect(primeraFotoEn({ blockType: "contenidos", piezas: [{ titulo: "a" }] })).toBeNull();
+    // El tipo `portada` (la sección) no es una foto: es un texto, y una sección sin foto sigue sin tenerla.
+    expect(primeraFotoEn({ blockType: "portada", titulo: "Hola", imagen: null })).toBeNull();
+    expect(primeraFotoEn({ blockType: "portada", imagen: 3 })).toBe(3);
+  });
 });
 
 describe("los íconos de las secciones de productos", () => {

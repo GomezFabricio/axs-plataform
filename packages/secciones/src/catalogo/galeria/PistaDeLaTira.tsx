@@ -56,7 +56,14 @@ const ESTILO = `.galeria-tira-pista {
   opacity: 0.38;
   cursor: default;
 }
+.galeria-tira-pista[data-formato="vertical"] > a {
+  flex: 0 0 clamp(180px, 17vw, 240px);
+  scroll-snap-align: start;
+}
 @media (max-width: 719px) {
+  .galeria-tira-pista[data-formato="vertical"] > a {
+    flex-basis: 56vw;
+  }
   .galeria-tira-pista {
     margin: 0 calc(-1 * clamp(20px, 5vw, 64px));
     padding: 0 clamp(20px, 5vw, 64px) 4px;
@@ -78,11 +85,17 @@ export function PistaDeLaTira({
   encabezado,
   idDelTitulo,
   nombre,
+  formato = "retrato",
   children,
 }: {
   encabezado: ReactNode;
   idDelTitulo: string | undefined;
   nombre: string;
+  /**
+   * La forma de lo que lleva la pista: fotos 4:5 en `figure` (la galería) o portadas 9:16 en enlaces (los contenidos), más angostas.
+   * Solo la segunda lo escribe en el HTML: el de la galería no cambia.
+   */
+  formato?: "retrato" | "vertical";
   children: ReactNode;
 }) {
   const pista = useRef<HTMLDivElement>(null);
@@ -153,6 +166,7 @@ export function PistaDeLaTira({
         className="galeria-tira-pista"
         tabIndex={0}
         role="region"
+        {...(formato === "vertical" ? { "data-formato": "vertical" } : {})}
         {...(idDelTitulo === undefined ? { "aria-label": nombre } : { "aria-labelledby": idDelTitulo })}
       >
         {children}
