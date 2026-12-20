@@ -348,3 +348,20 @@ sitio, no para publicarlo sin permiso, y tampoco prueban «la botella a la vista
 **Costo si está mal:** si se quisiera publicar con ellas, hay que pedir permiso a cada marca o
 reemplazarlas por fotos propias, que es lo que ya está previsto.
 **Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D36: Tres respuestas a la lectura del constructor (2026-12-20)
+
+**Qué:** la lectura del diseño como quien lo va a construir dejó cinco dudas; estas tres se resuelven así:
+- **Género y familia (precisa D14):** pasan a opcionales solo en los productos del sitio de decants. En los
+  moldes genéricos siguen obligatorios, y una regla al guardar lo hace cumplir.
+- **El umbral de los filtros (precisa D20):** baja a 6 solo en el sitio de decants. Los genéricos siguen
+  con 9.
+- **La vista previa:** lo que el sitio comparte con Sabrina, los genéricos y Casa Benítez para la vista
+  previa se copia otra vez, como ya dice la sección del diseño que habla de la cuarta copia.
+**Por qué:** con el umbral en 6 para todos, cada perfumería genérica nueva mostraría filtros con sus seis
+productos de ejemplo; con género opcional para todos, los sitios genéricos que ya existen podrían recibir
+un producto sin género. Pasar la vista previa a un paquete compartido toca tres sitios que no son parte de
+este cambio.
+**Costo si está mal:** la copia de la vista previa se paga al arreglar un error en cuatro lugares; queda
+como seguimiento.
+**Quién:** [Propuesta]
