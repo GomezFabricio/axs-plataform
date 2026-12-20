@@ -6,6 +6,7 @@ import {
   ETIQUETAS_DE_LOS_FILTROS,
   FAMILIAS_OLFATIVAS,
   GENEROS,
+  esNombreDeEjemplo,
 } from "@axs/cms-client";
 import { maximoDeProductos } from "../globals/Parametros";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
@@ -117,6 +118,20 @@ export const fotoDelClienteDelProducto: CollectionBeforeChangeHook = async ({ da
 };
 
 /**
+ * Un producto de ejemplo deja de serlo cuando tiene foto y un nombre que no es el de ningún producto de ejemplo (diseño del molde
+ * de perfumerías, sección 7): el cliente lo cambió por uno suyo. Lo apaga el sistema, en cada guardado y para todos, sobre el
+ * resultado: el acceso de campo de `deEjemplo` (nadie lo escribe por la API) ya se resolvió antes de este hook. Solo lo apaga:
+ * un producto que no nació de ejemplo nunca pasa a serlo.
+ */
+export const dejarDeSerDeEjemplo: CollectionBeforeChangeHook = ({ data, operation, originalDoc }) => {
+  if (operation !== "update" || originalDoc?.["deEjemplo"] !== true) return data;
+  const producto = productoResultante(data, originalDoc);
+  const conFoto = producto["imagen"] !== null && producto["imagen"] !== undefined;
+  if (conFoto && !esNombreDeEjemplo(producto["nombre"])) return { ...data, deEjemplo: false };
+  return data;
+};
+
+/**
  * Un producto activo necesita foto, salvo los de ejemplo (diseño, sección 3): así la silueta nunca llega al público por un
  * producto. Se juzga sobre el resultado, en cada guardado y para todos.
  */
@@ -142,7 +157,10 @@ export const promocionesDelProducto: CollectionBeforeChangeHook = ({ collection,
   return data;
 };
 
-/** Nadie lo escribe por la API con el acceso activo: lo escriben la carga y los hooks de la plantilla, con `overrideAccess`. */
+/**
+ * Nadie lo escribe por la API con el acceso activo: lo escribe el hook de la plantilla, con `overrideAccess`, y lo apaga
+ * `dejarDeSerDeEjemplo`.
+ */
 const soloElSistema: FieldAccess = () => false;
 
 export const Productos: CollectionConfig = {
@@ -175,11 +193,13 @@ export const Productos: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [rechazarClienteAjenoAlEditar(MENSAJES_DE_PRODUCTO)],
-    // El cliente primero: el máximo y la foto se juzgan contra el cliente que va a tener el producto.
+    // El cliente primero: el máximo y la foto se juzgan contra el cliente que va a tener el producto. Después, si sigue siendo
+    // de ejemplo, que decide si puede seguir sin foto.
     beforeChange: [
       asignarClientaAlCrear(MENSAJES_DE_PRODUCTO),
       respetarElMaximoDeProductos,
       fotoDelClienteDelProducto,
+      dejarDeSerDeEjemplo,
       productoVisibleConFoto,
       promocionesDelProducto,
     ],

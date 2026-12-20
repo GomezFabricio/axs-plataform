@@ -1,9 +1,12 @@
 import type { Ajustes, SeccionDe } from "../tipos";
 import type { ClaveMolde, TipoDeCatalogo } from "./claves";
 import { PLANTILLA_MARCA_PERSONAL } from "./marcaPersonal/plantilla";
+import { PLANTILLA_PERFUMES } from "./perfumes/plantilla";
+import type { ProductoDeEjemplo } from "./perfumes/productosDeEjemplo";
 import { esTextoAReemplazar, type TextoAReemplazar } from "./reemplazar";
 
 export { reemplazar, type TextoAReemplazar } from "./reemplazar";
+export { PRODUCTOS_DE_EJEMPLO_PERFUMES, type ProductoDeEjemplo } from "./perfumes/productosDeEjemplo";
 
 /**
  * La plantilla de un molde (diseño, sección 7): las secciones y los ajustes con que nace un sitio, con sus textos de
@@ -53,6 +56,12 @@ export interface Plantilla {
   ajustes: PlantillaDeAjustes;
   /** Una por tipo del molde, en el orden en que nace el sitio. */
   secciones: readonly PlantillaDeSeccion[];
+  /**
+   * Los productos con que nace el sitio, si el molde muestra productos (el de perfumes, D49 del molde de perfumerías): el CMS los
+   * crea al crear el sitio, solo si el cliente no tiene ninguno, y destaca los tres primeros. Sin foto y de ejemplo: no llegan
+   * al público y no dejan publicar mientras estén activos.
+   */
+  productosDeEjemplo?: readonly ProductoDeEjemplo[];
 }
 
 /** Lo que sale de aplicar una plantilla: sus textos con los marcadores puestos y sin marcas. */
@@ -180,4 +189,14 @@ export function textosQueSiguenDeEjemplo(
 /** La plantilla de cada molde que tiene una. Un molde sin plantilla (el de Sabrina, a medida) nace vacío. */
 export const PLANTILLAS: Readonly<Partial<Record<ClaveMolde, Plantilla>>> = {
   marcaPersonal: PLANTILLA_MARCA_PERSONAL,
+  perfumes: PLANTILLA_PERFUMES,
 };
+
+/**
+ * ¿Ese nombre es el de un producto de ejemplo de alguna plantilla? Los espacios de las puntas no cuentan, como en los textos de
+ * ejemplo. Un producto de ejemplo deja de serlo cuando tiene foto y un nombre que no es ninguno de estos.
+ */
+export function esNombreDeEjemplo(nombre: unknown): boolean {
+  if (typeof nombre !== "string") return false;
+  return Object.values(PLANTILLAS).some((plantilla) => plantilla?.productosDeEjemplo?.some((producto) => producto.nombre.trim() === nombre.trim()));
+}

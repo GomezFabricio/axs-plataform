@@ -864,7 +864,7 @@ cambian con capturas), `packages/secciones/tests/paletas.test.ts`, `catalogo.tes
 - Un producto deja de ser de ejemplo cuando tiene foto y un nombre distinto del de ejemplo (hook de
   `productos`, como actor de sistema).
 
-- [ ] **Step 1: Tests, en rojo:** `crear un sitio de perfumes crea seis productos de ejemplo del
+- [x] **Step 1: Tests, en rojo:** `crear un sitio de perfumes crea seis productos de ejemplo del
   cliente y destaca tres` (con `?draft=true`, D38 del proyecto 4); `un cliente que ya tiene productos no recibe los
   de ejemplo y sus destacados nacen ocultos`; `si crear el sitio falla, no queda ningún producto`; `no se publica con productos de
   ejemplo activos` (mensaje con el nombre); `cambiando nombre y foto, el producto deja de ser de ejemplo`; Foco 4; `la vista previa
@@ -872,16 +872,18 @@ cambian con capturas), `packages/secciones/tests/paletas.test.ts`, `catalogo.tes
   plantilla de perfumes no repite ningún texto visible de contenidoDeAcosta` y `la carga del sitio de muestra sigue pasando con su
   generación` (D64 del 4); `un sitio recién creado no se publica` con los mensajes de texto de ejemplo, foto faltante y productos de
   ejemplo.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Escribir la plantilla y los productos de ejemplo** con las reglas anti-IA (sección
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Escribir la plantilla y los productos de ejemplo** con las reglas anti-IA (sección
   6) e implementar.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Probar a mano:** crear un sitio de perfumes desde el panel con «Guardar borrador» y
-  abrir su vista previa (tarea 9 del 4) con las siluetas.
-- [ ] **Step 6: Validar rompiendo:** entregar ejemplos en lo público, que cambiar solo el nombre los
-  saque de ejemplo, crear los productos sin el actor de sistema.
-- [ ] **Step 7: Comparación de Sabrina:** «Pasa».
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Probar a mano:** crear un sitio de perfumes desde el panel con «Guardar borrador» y
+  abrir su vista previa (tarea 9 del 4) con las siluetas. Con el pedido que manda el panel (`POST /api/sitios?draft=true` como
+  Axs) y el botón de la vista previa (`abrir-vista-previa`); capturas en `.superpowers/sdd/capturas/perfumerias/tarea-5/`.
+- [x] **Step 6: Validar rompiendo:** entregar ejemplos en lo público, que cambiar solo el nombre los
+  saque de ejemplo, crear los productos sin el actor de sistema. Las dos primeras roturas las nota la suite; la tercera no
+  (con `overrideAccess`, los hooks de `productos` aceptan igual a la persona de Axs que crea el sitio: D71, a decidir).
+- [x] **Step 7: Comparación de Sabrina:** «Pasa».
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): plantilla y productos de ejemplo del molde de perfumes`
 
 ---

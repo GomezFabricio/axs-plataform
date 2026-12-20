@@ -8,5 +8,6 @@ export { MATERIAL_DE_LUJO_CASA_BENITEZ } from "./casaBenitez/material";
 export * from "./productos";
 export * from "./plantillas";
 export { PLANTILLA_MARCA_PERSONAL } from "./marcaPersonal/plantilla";
+export { PLANTILLA_PERFUMES } from "./perfumes/plantilla";
 export * from "./esquemas";
 export * from "./sabrina/esquemas";

@@ -190,11 +190,12 @@ describe("el catálogo", () => {
     const clienta = await crearClienta();
     const titular = await crearDuena(clienta);
     await crearProducto(clienta, { nombre: "Con foto" });
+    // El de ejemplo y el sin foto llegan después de publicar: con uno de ejemplo activo el sitio no se publica (D71).
+    const sitio = await sitioDePerfumes(clienta, [catalogo()]);
     await crearProducto(clienta, { nombre: "De ejemplo", deEjemplo: true, imagen: null });
     const sinFoto = await crearProducto(clienta, { nombre: "Sin foto" });
     // Un producto activo sin foto no se puede guardar: se arma en la base, como un dato de antes de la regla.
     await payload.db.drizzle.execute(sql`UPDATE productos SET imagen_id = NULL WHERE id = ${sinFoto.id}`);
-    const sitio = await sitioDePerfumes(clienta, [catalogo()]);
 
     expect(nombres(await publicado(clienta), "catalogo")).toEqual(["Con foto"]);
     const previa = seccion(await vistaPrevia(clienta, sitio, titular), "catalogo")?.productos ?? [];
@@ -245,8 +246,10 @@ describe("el catálogo", () => {
     const respuesta = await enElMolde(() => publicar(titular, sitio));
 
     expect(respuesta.status).toBe(400);
+    // El de ejemplo no cuenta para el catálogo, y además frena la publicación con su propia regla (D71).
     expect(await erroresDe(respuesta)).toEqual([
       expect.objectContaining({ path: `secciones.${await lugarDe(sitio, "catalogo")}`, message: "El catálogo necesita al menos un producto activo." }),
+      { path: "secciones", message: "Hay productos de ejemplo activos: «De ejemplo». Cambialos por los tuyos o borralos." },
     ]);
     expect(await estadoDe(sitio)).toEqual(antes);
   });

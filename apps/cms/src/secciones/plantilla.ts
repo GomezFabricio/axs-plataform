@@ -1,5 +1,7 @@
-import type { CollectionBeforeChangeHook } from "payload";
-import { PLANTILLAS, aplicarPlantilla, type ClaveMolde, type GeneracionDelSitio, type Plantilla } from "@axs/cms-client";
+import type { CollectionBeforeChangeHook, PayloadRequest } from "payload";
+import { PLANTILLAS, aplicarPlantilla, type ClaveMolde, type GeneracionDelSitio, type Plantilla, type ProductoDeEjemplo } from "@axs/cms-client";
+import { peticionDelSistema } from "../permisos/actorDeSistema";
+import { idDeRelacion } from "../permisos/persona";
 import { enFormaDePayload, esRegistro } from "./formaDePayload";
 
 /**
@@ -38,6 +40,64 @@ function completar(llego: unknown, plantilla: unknown): unknown {
   return estaVacio(llego) ? plantilla : llego;
 }
 
+/** Cuántos productos tiene el cliente, activos o no, leído en la transacción del alta. */
+async function cuantosProductosTiene(req: PayloadRequest, clienta: number): Promise<number> {
+  return (await req.payload.count({ collection: "productos", where: { clienta: { equals: clienta } }, overrideAccess: true, req })).totalDocs;
+}
+
+/** Cuántos productos de ejemplo nacen destacados (diseño del molde de perfumerías, sección 7). */
+const DESTACADOS_DE_EJEMPLO = 3;
+
+/** Un producto de ejemplo en la forma de la colección de productos: del cliente, activo, sin foto y de ejemplo. */
+function productoEnFormaDePayload(producto: ProductoDeEjemplo, clienta: number): Registro {
+  return {
+    nombre: producto.nombre,
+    casa: producto.casa,
+    descripcion: producto.descripcion,
+    genero: producto.genero,
+    familia: producto.familia,
+    notas: { ...producto.notas },
+    presentaciones: producto.presentaciones.map(({ etiqueta, precio }) => ({ etiqueta, precio: { ...precio } })),
+    imagen: null,
+    activo: true,
+    deEjemplo: true,
+    clienta,
+  };
+}
+
+/**
+ * Los productos de ejemplo de un sitio nuevo (D49 del molde de perfumerías): si el cliente todavía no tiene ninguno, los crea y
+ * pone los tres primeros en los destacados; si ya tiene, no crea nada y los destacados nacen ocultos (elegir entre los suyos es
+ * trabajo del cliente). Un sitio sin cliente tampoco recibe productos.
+ *
+ * Los crea con la petición del alta, así comparten la transacción: si después falla el guardado del sitio (una regla, la
+ * validación), Payload la deshace entera y no queda ningún producto. Como actor de sistema y sin acceso, con una petición derivada
+ * (`peticionDelSistema`): los hooks de `productos` ven al sistema y el `user` de la petición del alta sigue siendo la persona. Los
+ * hooks de `productos` corren igual: el cliente, el máximo (los de ejemplo cuentan, y si no entran el alta entera falla) y la
+ * foto. Un error en uno de ellos deshace la transacción del alta: se deja subir, nunca se ataja.
+ */
+async function ponerLosProductosDeEjemplo(req: PayloadRequest, datos: Registro, productos: readonly ProductoDeEjemplo[]): Promise<void> {
+  const secciones = Array.isArray(datos["secciones"]) ? (datos["secciones"] as Registro[]) : [];
+  const destacados = secciones.find((seccion) => seccion["blockType"] === "destacados");
+  const clienta = idDeRelacion(datos["clienta"]);
+  if (clienta === undefined || (await cuantosProductosTiene(req, clienta)) > 0) {
+    if (destacados) destacados["visible"] = false;
+    return;
+  }
+  const delSistema = peticionDelSistema(req);
+  const ids: number[] = [];
+  for (const producto of productos) {
+    const creado = await req.payload.create({
+      collection: "productos",
+      data: productoEnFormaDePayload(producto, clienta) as never,
+      overrideAccess: true,
+      req: delSistema,
+    });
+    ids.push(creado.id);
+  }
+  if (destacados) destacados["productos"] = ids.slice(0, DESTACADOS_DE_EJEMPLO);
+}
+
 /**
  * Al crear un sitio sin secciones con un molde que tiene plantilla, lo llena con ella: las secciones de la plantilla y, en
  * los ajustes, cada campo que llegó vacío (lo que llegó con valor se respeta: el WhatsApp real del cliente, su logo, la
@@ -50,8 +110,11 @@ function completar(llego: unknown, plantilla: unknown): unknown {
  * las fotos que faltan. Va después de `soloAxsCambiaMoldeYClienta` y antes de `reglasDeCadaGuardado`, así las reglas de cada
  * guardado juzgan el sitio ya lleno. Corre después del acceso de campo (que Payload resuelve antes de los hooks de la
  * colección), así que escribe `generacion` también cuando quien crea no podría.
+ *
+ * Si la plantilla trae productos de ejemplo (la de perfumes), los crea acá, antes de que corran las reglas de cada guardado, en
+ * la misma transacción (`ponerLosProductosDeEjemplo`).
  */
-export const llenarConLaPlantilla: CollectionBeforeChangeHook = async ({ data, operation }) => {
+export const llenarConLaPlantilla: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
   if (operation !== "create") return data;
   const secciones = data["secciones"];
   if (secciones !== undefined && secciones !== null && !(Array.isArray(secciones) && secciones.length === 0)) return data;
@@ -63,5 +126,7 @@ export const llenarConLaPlantilla: CollectionBeforeChangeHook = async ({ data, o
   const marcaQueLlego = esRegistro(data["generacion"]) ? data["generacion"]["marca"] : undefined;
   const marca = typeof marcaQueLlego === "string" && !estaVacio(marcaQueLlego) ? marcaQueLlego : nombre;
   const { secciones: deLaPlantilla, ...ajustes } = await datosDeLaPlantilla(plantilla, { nombre, marca });
-  return { ...(completar(data, ajustes) as Registro), secciones: deLaPlantilla, generacion: { nombre, marca } };
+  const lleno: Registro = { ...(completar(data, ajustes) as Registro), secciones: deLaPlantilla, generacion: { nombre, marca } };
+  if (plantilla.productosDeEjemplo?.length) await ponerLosProductosDeEjemplo(req, lleno, plantilla.productosDeEjemplo);
+  return lleno;
 };

@@ -1330,3 +1330,63 @@ marcado]
   Decidido por el implementador, a confirmar por Fabricio]
 
 **Por qué:** el Important y dos Minor de la revisión de la tarea 7. [Decidido por el coordinador, a confirmar por Fabricio]
+
+## D71: Lo que la tarea 5 resolvió al sumar la plantilla de perfumes y sus productos de ejemplo (2026-12-20)
+
+- **La plantilla** (`PLANTILLA_PERFUMES`, `catalogo/perfumes/plantilla.ts`) trae las 14 secciones del molde. Nacen visibles las seis
+  de D10, en su orden: portada (`fotoCompleta`), destacados (`protagonista`), catálogo (`grilla`), promociones (`precios`), local
+  (`fotoYDatos`) y contacto; son los seis lugares con que empieza el molde y no hay tres seguidas de la misma familia. Las otras
+  ocho nacen ocultas. Ajustes: Azahar, `suave`, el pie sin enlaces, ninguna foto. El catálogo, las promociones y los destacados
+  traen `productos: []`: Payload descarta el campo en el catálogo y las promociones, que no lo tienen (se comprobó rompiéndolo: no
+  hace falta quitarlo a mano), y en los destacados lo llena el hook.
+- **Qué es a reemplazar:** lo que habla del cliente, como en la de marca personal (D59 y D60 del proyecto 4): títulos, bajadas,
+  la dirección, la referencia, las horas, la dirección del mapa del botón del local, testimonios, preguntas, casas, el WhatsApp y
+  dónde está, lo que dice de él en los buscadores y el pie. Aceptables: los textos de los botones y de la ficha, los mensajes de
+  consulta (`Hola, quiero consultar por {producto} ({presentacion}).`, el del diseño, sección 3) y de WhatsApp, los días de los
+  horarios, los números de los pasos, los rótulos del formulario y de su confirmación, los textos de los precios
+  (`promocionHasta` es `Hasta el {fecha}`, P11 del escaneo) y lo que es solo el nombre del sitio.
+- **Datos inventados, comprobados en la web el 2026-12-20.** El WhatsApp `5493704000000` y el paraje «Paraje Laguna Mbiguá» son
+  los de la plantilla de marca personal (D60 del proyecto 4). La dirección es «Paraje Laguna Mbiguá, local 3» y la referencia
+  «Frente a la cancha del paraje». Las horas van con minutos poco comunes («8:45 a 12:15 y 16:45 a 20:15», «9:15 a 12:45»), así las
+  de un cliente de verdad no coinciden por casualidad; los días («Lunes a viernes», «Sábados») son aceptables por lo mismo. Las dos
+  casas (Taller Ñandutí, Destilería Pindó) y los seis perfumes se buscaron uno por uno con «"<nombre>" perfume»: ninguno apareció
+  como marca o producto. Se descartaron «Patio Mojado» (Patio es una casa de perfumes española) y «Siesta Blanca» (Siesta es un
+  perfume de Ramón Monegal). «Durazno al Sol» y «Brasa Lenta» no existen, aunque hay un «Durazno» de Fueguia 1833 y un «A Fuego
+  Lento» de Frassaï. Las búsquedas no prueban que no existan. [Decidido por el implementador, a confirmar por Fabricio]
+- **Un test ata la plantilla y Acosta** (M9): ningún texto a reemplazar, con los marcadores puestos con la generación de Acosta,
+  repite un texto de `contenidoDeAcosta`. Otro carga el sitio de muestra y comprueba que la regla del texto de ejemplo lo sigue
+  mirando con la plantilla de perfumes.
+- **Los productos de ejemplo** (`PRODUCTOS_DE_EJEMPLO_PERFUMES`, `catalogo/perfumes/productosDeEjemplo.ts`) son seis, sin foto, con
+  dos promociones sin fecha (Noche de Riacho y Lluvia en el Alero). Los tres primeros nacen destacados. Ninguno repite un nombre o
+  una casa de los 18 de demostración. Viajan en la plantilla (`Plantilla.productosDeEjemplo`, opcional), así el hook no sabe de
+  perfumes: crea los de la plantilla que los tenga.
+- **La transacción es la del alta, comprobado en las fuentes de Payload 3.93.0** (`collections/operations/create.js`): `createOperation`
+  abre la transacción con `initTransaction(args.req)` (línea 30), corre los `beforeChange` de la colección con ese mismo `req`
+  (198) y guarda con `payload.db.create({ req })` (291); confirma al final (421) y, ante cualquier error, `killTransaction` (435).
+  `initTransaction` no abre otra si el `req` ya tiene `transactionID`, y el adaptador (`@payloadcms/drizzle`, `getTransaction`)
+  elige la sesión por `req.transactionID`. Los productos se crean con `peticionDelSistema(req)`, que aísla solo `user`
+  (`isolateObjectProperty`) y comparte `transactionID`: comparten la transacción del sitio y `req.user` sigue siendo la persona
+  (regla de los implementadores: nunca `user` con la petición compartida). Si después falla el guardado del sitio (una regla de
+  publicación, una validación), no queda ningún producto: lo prueba un test que crea publicando. Un error en la creación de un
+  producto deshace también la transacción del alta (`killTransaction` sobre la derivada): el hook no lo ataja, lo deja subir.
+- **Crearlos con la persona en lugar del sistema no lo nota ningún test.** Con `overrideAccess`, el único hook de `productos` que mira
+  al usuario es `asignarClientaAlCrear`, y acepta a cualquier persona que puede crear el sitio (Axs elige cliente). Se crean como
+  sistema por la regla de los implementadores y por el alta futura (proyecto 6), no por una conducta que hoy cambie. Crearlos con
+  otra petición (sin la del alta) sí lo nota: dos tests ven productos que quedaron de un alta fallida.
+- **El máximo de productos cuenta los de ejemplo** (los hooks de `productos` corren igual, como sistema). Si el máximo del cliente
+  es menor que seis, el sexto no entra y el alta entera falla con el mensaje del máximo, sin dejar nada. [Decidido por el
+  implementador, a confirmar por Fabricio: la alternativa es crear solo los que entran]
+- **Si el cliente ya tiene productos, o el sitio no tiene cliente,** no se crea ninguno y los destacados nacen ocultos (D49).
+- **Regla de publicación** (`reglaDeLosProductosDeEjemplo`): un sitio no se publica mientras su cliente tenga un producto de ejemplo
+  activo, se muestre o no en una sección. Mensaje en `secciones`, con todos los nombres en el orden del panel: `Hay productos de
+  ejemplo activos: «Rocío de Monte», «Noche de Riacho». Cambialos por los tuyos o borralos.` Uno desactivado no cuenta.
+  `ContextoDePublicacion.productosDeEjemplo` es opcional y sin el dato no pide nada: la barrera que no falla es la del endpoint, que
+  nunca entrega un producto de ejemplo (Foco 4). Dos tests de `secciones-de-perfumes.test.ts` publicaban un sitio con un producto de
+  ejemplo activo: uno lo crea ahora después de publicar y el otro espera también este mensaje.
+- **Un producto deja de ser de ejemplo** (`dejarDeSerDeEjemplo`, hook de `productos`) cuando, en un cambio, queda con foto y con un
+  nombre que no es el de ningún producto de ejemplo de ninguna plantilla (`esNombreDeEjemplo`, en `cms-client`, sin mirar los
+  espacios de las puntas, como los textos de ejemplo). Solo apaga la marca, nunca la enciende, y vale para todos. Cambiar solo el
+  nombre, solo la foto, o pasar al nombre de otro de ejemplo no alcanza.
+
+**Por qué:** la tarea 5 del plan, D49 y M9 del escaneo previo. [Decidido por el implementador salvo lo marcado, a confirmar por
+Fabricio]

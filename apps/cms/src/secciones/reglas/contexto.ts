@@ -22,6 +22,11 @@ export interface ContextoDePublicacion {
    * que mostraría un catálogo. Sin el dato, ninguno: la regla del catálogo falla cerrada.
    */
   productosActivos?: number;
+  /**
+   * Los nombres de los productos de ejemplo activos del cliente del sitio, en el orden del panel (D49 del molde de perfumerías).
+   * Sin el dato, ninguno: la barrera que no falla es la del endpoint, que nunca entrega un producto de ejemplo.
+   */
+  productosDeEjemplo?: readonly string[];
 }
 
 function plantillaDe(molde: unknown): Plantilla | null {
@@ -50,7 +55,25 @@ export async function armarContextoDePublicacion(
     plantilla: plantillaDe(datos["molde"]),
     generacion: generacionDe(datos["generacion"]),
     productosActivos: await contarProductosActivos(payload, datos["clienta"], req),
+    productosDeEjemplo: await nombresDeLosProductosDeEjemplo(payload, datos["clienta"], req),
   };
+}
+
+/** Los nombres de los productos de ejemplo activos del cliente, en el orden del panel. Sin cliente, ninguno. */
+async function nombresDeLosProductosDeEjemplo(payload: Payload, clienta: unknown, req?: PayloadRequest): Promise<string[]> {
+  const id = idDeRelacion(clienta);
+  if (id === undefined) return [];
+  const { docs } = await payload.find({
+    collection: "productos",
+    where: { and: [condicionesDeLosProductos(id, false), { deEjemplo: { equals: true } }] },
+    sort: "_order",
+    depth: 0,
+    pagination: false,
+    select: { nombre: true },
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  });
+  return docs.map((producto) => producto.nombre);
 }
 
 /** Los productos que vería el público del cliente, con las mismas condiciones que la búsqueda del armado. Sin cliente, ninguno. */

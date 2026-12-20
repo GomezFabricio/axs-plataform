@@ -19,8 +19,8 @@ import { camposDeArriba, etiquetaDelCampo, recorrerCampos } from "./recorrer";
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
  * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8), los lugares del plan, el
- * texto de ejemplo (sección 7 del diseño del molde de marca personal) y la foto que falta en una sección de catálogo
- * (sección 14). Un borrador
+ * texto de ejemplo (sección 7 del diseño del molde de marca personal), la foto que falta en una sección de catálogo
+ * (sección 14), el catálogo sin productos y los productos de ejemplo (diseño del molde de perfumerías). Un borrador
  * puede quedar a mitad de camino; lo publicado, nunca. (La regla del botón del pack de DP7 se quitó en la
  * tarea 18, cuando se diseñó su aspecto.)
  *
@@ -255,6 +255,18 @@ function reglaDelCatalogo(visibles: Seccion[], contexto: ContextoDePublicacion):
     .map((seccion) => ({ ruta: `secciones.${seccion.indice}`, mensaje: "El catálogo necesita al menos un producto activo." }));
 }
 
+/**
+ * Regla de los productos de ejemplo (diseño del molde de perfumerías, secciones 7 y 10): un sitio no se publica mientras su
+ * cliente tenga un producto de ejemplo activo, se vea o no en una sección. Cuáles son lo dice quien arma el contexto
+ * (`productosDeEjemplo`); sin el dato, ninguno.
+ */
+function reglaDeLosProductosDeEjemplo(contexto: ContextoDePublicacion): Incumplimiento[] {
+  const nombres = contexto.productosDeEjemplo ?? [];
+  if (nombres.length === 0) return [];
+  const lista = nombres.map((nombre) => `«${nombre}»`).join(", ");
+  return [{ ruta: "secciones", mensaje: `Hay productos de ejemplo activos: ${lista}. Cambialos por los tuyos o borralos.` }];
+}
+
 /** Cada acción `seccion` que hay en `valor` y la ruta de su grupo. Un destino guardado en una acción de otro tipo no cuenta. */
 function accionesHacia(valor: unknown, ruta: string, salida: Array<{ ruta: string; destino: string }>): void {
   if (Array.isArray(valor)) {
@@ -369,6 +381,7 @@ export function incumplimientosDePublicacion(
     ...reglaDelTextoDeEjemplo(datos, contexto),
     ...reglaDeLaFotoFaltante(visibles),
     ...reglaDelCatalogo(visibles, contexto),
+    ...reglaDeLosProductosDeEjemplo(contexto),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),
   ];

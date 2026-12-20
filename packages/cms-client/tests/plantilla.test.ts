@@ -82,7 +82,7 @@ function textosDeLaSeccion(plantilla: Plantilla, tipo: string): Array<{ ruta: st
 
 describe("la plantilla de cada molde", () => {
   it("la plantilla tiene una sección por tipo del molde y cumple el contrato después de aplicarla", () => {
-    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal"]);
+    expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes"]);
     for (const [clave, plantilla] of Object.entries(PLANTILLAS) as Array<[ClaveMolde, Plantilla]>) {
       const molde = MOLDES[clave];
       expect(plantilla.molde).toBe(clave);
