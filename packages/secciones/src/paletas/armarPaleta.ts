@@ -97,11 +97,26 @@ function conAlfa(nombre: string, hex: string | undefined, alfa: string, espaciad
 
 const DERIVACIONES: Readonly<Partial<Record<TokenDePaleta, Derivacion>>> = DERIVACIONES_DE_PALETA;
 
-/** Los `tokens` de una paleta, en ese orden: los de la base tal cual y los derivados con `DERIVACIONES_DE_PALETA`. */
-function armarCon<T extends TokenDePaleta>(tokens: readonly T[], base: Readonly<Record<string, string>>): Record<T, string> {
+/**
+ * Las de una paleta del catálogo: las mismas, salvo la sombra de los botones, que sale del tinte de las sombras (el tono del
+ * fondo, oscurecido) y no del acento. Del acento, un acento claro sobre un fondo oscuro (Oud, Noche) o uno violeta (Iris) dejaba
+ * un halo de luz bajo cada botón lleno, el «glow» que prohíbe `docs/anti-ia-principios.md` (sección 3). La geometría es la de
+ * siempre; el alfa baja a 0.35 porque el tinte es oscuro y el acento no (D70). Sabrina sigue con la suya (`armarPaleta`).
+ */
+const DERIVACIONES_DEL_CATALOGO: Readonly<Partial<Record<TokenDePaleta, Derivacion>>> = {
+  ...DERIVACIONES_DE_PALETA,
+  sombraAcento: { de: "tinteDeSombra", alfa: "0.35", geometria: "0 16px 34px -14px", espaciado: true },
+};
+
+/** Los `tokens` de una paleta, en ese orden: los de la base tal cual y los derivados con `derivaciones`. */
+function armarCon<T extends TokenDePaleta>(
+  tokens: readonly T[],
+  base: Readonly<Record<string, string>>,
+  derivaciones: Readonly<Partial<Record<TokenDePaleta, Derivacion>>>,
+): Record<T, string> {
   const paleta = {} as Record<T, string>;
   for (const token of tokens) {
-    const derivacion = DERIVACIONES[token];
+    const derivacion = derivaciones[token];
     if (!derivacion) {
       paleta[token] = base[token]!;
       continue;
@@ -114,7 +129,7 @@ function armarCon<T extends TokenDePaleta>(tokens: readonly T[], base: Readonly<
 
 /** La paleta completa (los 76 tokens) a partir de su base. */
 export function armarPaleta(base: BaseDePaleta): Paleta {
-  return armarCon(TOKENS_DE_PALETA, base);
+  return armarCon(TOKENS_DE_PALETA, base, DERIVACIONES);
 }
 
 /** Los tokens del catálogo que escribe quien arma la paleta de un molde genérico: los 23 que no se derivan. */
@@ -128,8 +143,9 @@ export type TokenBaseDelCatalogo = Exclude<TokenDelCatalogo, TokenDerivado>;
 export type BaseDelCatalogo = Readonly<Record<TokenBaseDelCatalogo | "tinteDeSombra", string>>;
 
 /**
- * La paleta de un molde genérico (los 32 tokens del catálogo) a partir de su base, con las mismas derivaciones que
- * `armarPaleta`: los 9 derivados del catálogo salen de `tinteDeSombra`, `acento` y `superficie`, que están en la base.
+ * La paleta de un molde genérico (los 32 tokens del catálogo) a partir de su base, con las derivaciones de `armarPaleta` salvo
+ * la sombra de los botones (`DERIVACIONES_DEL_CATALOGO`): los 9 derivados del catálogo salen de `tinteDeSombra`, `acento` y
+ * `superficie`, que están en la base.
  */
 export function armarPaletaDelCatalogo(base: BaseDelCatalogo): PaletaDelCatalogo {
   // Un token base que falta saldría vacío sin que nada lo note (los que no se derivan no pasan por `conAlfa`): falla acá.
@@ -137,5 +153,5 @@ export function armarPaletaDelCatalogo(base: BaseDelCatalogo): PaletaDelCatalogo
   const valores: Readonly<Record<string, string | undefined>> = base;
   const falta = requeridos.find((token) => !Object.hasOwn(valores, token) || valores[token] === undefined);
   if (falta !== undefined) throw new Error(`La base de la paleta no tiene el token "${falta}".`);
-  return armarCon(TOKENS_DEL_CATALOGO, base);
+  return armarCon(TOKENS_DEL_CATALOGO, base, DERIVACIONES_DEL_CATALOGO);
 }

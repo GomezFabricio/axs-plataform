@@ -156,10 +156,12 @@ describe("armarPaletaDelCatalogo", () => {
     const paleta = armarPaletaDelCatalogo(base);
 
     expect(Object.keys(paleta)).toEqual([...TOKENS_DEL_CATALOGO]);
-    for (const token of TOKENS_DEL_CATALOGO) expect(paleta[token], token).toBe(PALETA_SABRINA_ROSA[token]);
+    // Todo igual que en la Rosa salvo la sombra de los botones, que en el catálogo sale del tinte de las sombras (D70).
+    for (const token of TOKENS_DEL_CATALOGO.filter((token) => token !== "sombraAcento")) expect(paleta[token], token).toBe(PALETA_SABRINA_ROSA[token]);
+    expect(paleta.sombraAcento).not.toBe(PALETA_SABRINA_ROSA.sombraAcento);
   });
 
-  it("deriva los mismos 9 tokens que armarPaleta, de la misma base", () => {
+  it("deriva los mismos 9 tokens que armarPaleta, de la misma base; la sombra de los botones, del tinte de las sombras", () => {
     const derivados = TOKENS_DEL_CATALOGO.filter((token) => token in DERIVACIONES_DE_PALETA);
     expect(derivados).toEqual([
       "sombraCard",
@@ -175,8 +177,14 @@ describe("armarPaletaDelCatalogo", () => {
 
     const paleta = armarPaletaDelCatalogo({ ...baseDelCatalogoDeLaRosa(), tinteDeSombra: "#102030", acento: "#010203" });
     expect(paleta.sombraCard).toBe("0 24px 56px -34px rgba(16, 32, 48, 0.4)");
-    expect(paleta.sombraAcento).toBe("0 16px 34px -14px rgba(1, 2, 3, 0.85)");
+    // La geometría de siempre, con el tinte de las sombras y no con el acento: un acento claro sobre un fondo oscuro, o uno
+    // violeta, dejaba un halo de luz bajo cada botón (D70). El aro de la foto sigue siendo del acento.
+    expect(paleta.sombraAcento).toBe("0 16px 34px -14px rgba(16, 32, 48, 0.35)");
     expect(paleta.aroSobreMi).toBe("rgba(1,2,3,.5)");
+    // El armado de Sabrina no cambia: sus botones siguen con la sombra del acento.
+    expect(armarPaleta({ ...PALETA_SABRINA_ROSA, tinteDeSombra: "#102030", acento: "#010203" } as BaseDePaleta).sombraAcento).toBe(
+      "0 16px 34px -14px rgba(1, 2, 3, 0.85)",
+    );
   });
 
   it("rechaza una base que no está en hexadecimal de 6 dígitos", () => {

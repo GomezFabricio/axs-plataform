@@ -1101,8 +1101,12 @@ material, fuera de git.
 - [ ] **Step 3: Aislamiento a mano:** con una segunda perfumería, comprobar en el panel que ninguna ve
   los productos de la otra.
 - [ ] **Step 4: Peso:** Lighthouse en modo celular sobre la demo con material y sobre el genérico con
-  100 productos; anotar LCP, peso total, lo transferido por la pasarela antes de tocar "siguiente" y lo que pesan las fuentes de
-  los dos moldes que precarga todo sitio genérico (tarea 1).
+  100 productos; anotar LCP, peso total y lo transferido por la pasarela antes de tocar "siguiente". **Las fuentes** (D69, D70): todo
+  sitio genérico precarga las cuatro familias de los dos moldes (nueve `.woff2`). Medir el LCP de Acosta y de Rocío en modo
+  celular, tres corridas, la mediana. Si las dos dan 2,5 s o menos, se deja como está y se anotan los números. Si alguna pasa de
+  2,5 s, se pone `preload: false` en las cuatro familias (`lib/tipografias.ts`: cada sitio baja solo las suyas, sin precarga) y se
+  vuelve a medir; queda la opción con el LCP más bajo. Si con las dos opciones sigue arriba de 2,5 s, se separan las rutas por
+  molde (el proxy reescribe a `/s/<molde>/<slug>`, cada grupo con su layout y sus fuentes) en una tarea propia.
 - [ ] **Step 5: La tanda de capturas** del muestrario completa de perfumes (14 tipos, cada variante,
   cada paleta, los cuatro contenidos, 1440 y 390), cada campo en su tope.
 - [ ] **Step 6: Romper las reglas a propósito** sobre una copia del código (un `git worktree` temporal

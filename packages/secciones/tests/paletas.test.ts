@@ -227,7 +227,8 @@ describe("paletas", () => {
     // La medida reconoce la familia: los tres de referencia, un oro, un cobre, un caramelo y un terracota caen; el rosa de
     // Lapacho y de Oud, los verdes, el azul de Laguna y el violeta de Iris, no. El rosa empolvado de Oud es el caso a mirar: un
     // perfume de oud se suele vestir de dorado.
-    for (const prohibido of [...ACENTOS_PROHIBIDOS, "#D4AF37", "#8C5A3C", "#C08552", "#C0503A"]) expect(esDeLaFamiliaDelBronce(prohibido), prohibido).toBe(true);
+    // El rojo puro (`#FF0000`, 29°) también cae, a propósito: un rojo ladrillo es una arcilla (D70).
+    for (const prohibido of [...ACENTOS_PROHIBIDOS, "#D4AF37", "#8C5A3C", "#C08552", "#C0503A", "#FF0000"]) expect(esDeLaFamiliaDelBronce(prohibido), prohibido).toBe(true);
     for (const permitido of ["#B0306A", "#D9B8C4", "#E9A3B8", "#3E5B2E", "#2F6B4F", "#1E5F74", "#5B4A8B", "#8A817C"]) {
       expect(esDeLaFamiliaDelBronce(permitido), permitido).toBe(false);
     }
@@ -238,6 +239,30 @@ describe("paletas", () => {
       ACENTOS_DE_UNA_PALETA.filter((acento) => esDeLaFamiliaDelBronce(PALETAS[clave]![acento])).map((acento) => `${clave}.${acento}: ${PALETAS[clave]![acento]}`),
     );
     expect(enLaFamilia).toEqual([]);
+  });
+
+  it("en las paletas del catálogo la sombra de los botones sale del tinte de las sombras, no del acento", () => {
+    // `--sombra-acento` la ponen los botones llenos, el enlace destacado, el botón del formulario y el botón flotante. Del acento,
+    // un acento claro sobre un fondo oscuro (Oud, Noche) o uno violeta (Iris) dejaba un halo de luz debajo de cada uno: el «glow»
+    // de `docs/anti-ia-principios.md`, sección 3. Sale del mismo tinte que las otras sombras (el tono del fondo, oscurecido), nunca
+    // negro puro (D70). Las de Sabrina no entran: su armado no cambia.
+    const deUnaSombra = (sombra: string) => /rgba\((\d+),\s*(\d+),\s*(\d+),/.exec(sombra)!.slice(1, 4).map(Number);
+    const rgbDe = (hex: string) => [1, 3, 5].map((inicio) => parseInt(hex.slice(inicio, inicio + 2), 16));
+    const hexDe = ([r, g, b]: number[]) => `#${[r, g, b].map((canal) => canal!.toString(16).padStart(2, "0").toUpperCase()).join("")}`;
+    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining(["oud", "iris", "noche", "casaBenitezNoche"]));
+    const malas: string[] = [];
+    for (const clave of PALETAS_DEL_CATALOGO) {
+      const paleta = PALETAS[clave]!;
+      const color = deUnaSombra(paleta.sombraAcento);
+      const tinte = deUnaSombra(paleta.sombraCard);
+      if (color.join() !== tinte.join()) malas.push(`${clave}: la sombra de los botones no es del tinte de las sombras`);
+      for (const acento of ["acento", "acentoTexto"] as const) {
+        if (color.join() === rgbDe(paleta[acento]).join()) malas.push(`${clave}: la sombra de los botones es ${acento}`);
+      }
+      if (color.every((canal) => canal === 0)) malas.push(`${clave}: la sombra de los botones es negro puro`);
+      if (oklchDe(hexDe(color)).l >= 0.4) malas.push(`${clave}: la sombra de los botones no es oscura (${hexDe(color)})`);
+    }
+    expect(malas).toEqual([]);
   });
 
   it("TOKENS_DEL_CATALOGO es la lista de DP10 y cada uno está en TOKENS_DE_PALETA", () => {

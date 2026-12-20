@@ -1306,3 +1306,27 @@ decidida por el coordinador, salvo lo marcado]
 **Por qué:** es la tarea 7 y los pendientes de las tareas 1, 8 y 10 de este plan (Azahar cerrada, las cuatro fuentes, la banda del
 local) y de la 10 del proyecto 4 (la familia prohibida solo miraba fondos). [Propuesta, decidida por el implementador, salvo lo
 marcado]
+
+## D70: La sombra de los botones del catálogo sale del tinte de las sombras, y la decisión de las fuentes tiene umbral (2026-12-20)
+
+- **La sombra de los botones no sale del acento** en las paletas del catálogo (las que arma `armarPaletaDelCatalogo`: marca
+  personal, perfumes y Casa Benítez). `--sombra-acento` (los botones llenos, el enlace destacado, el botón del formulario de contacto
+  y el botón flotante) salía del acento con alfa 0,85: en Oud y en Noche, un rosa claro sobre casi negro, se veía como luz bajo cada
+  botón, y en Iris era violeta intenso, el «glow violeta» de `docs/anti-ia-principios.md` (sección 3). Ahora sale de
+  `tinteDeSombra`, el tono del fondo oscurecido que ya tiñe las demás sombras, con la misma geometría (`0 16px 34px -14px`) y alfa
+  0,35. `DERIVACIONES_DEL_CATALOGO` (`paletas/armarPaleta.ts`) cambia solo ese token; `armarPaleta`, el armado de Sabrina, no cambia
+  (el test de sus 76 valores sigue igual y la comparación con `5beace3` da «Pasa»). `sombraBotonFlotante` no es token del catálogo:
+  el botón flotante del paquete pinta con `--sombra-acento`. Un test exige, en cada paleta del catálogo, que la sombra de los botones
+  tenga el color de las otras sombras, no el del acento ni el de `acentoTexto`, que no sea negro puro y que sea oscura (claridad
+  OKLCH menor que 0,4). **Cambia lo que ya se veía** en Rocío, Acosta y Casa Benítez: con cualquier paleta, la sombra de sus botones
+  llenos y del flotante pasa de un halo del color del acento a una sombra oscura y suave del tono del fondo. [A confirmar por Fabricio
+  con las capturas de `tarea-7/ronda-1/`]
+- **El rojo puro cae en la familia del bronce** (`#FF0000`, 29°): queda escrito en el test. Un rojo ladrillo es una arcilla.
+- **Las fuentes, con umbral** (paso 4 de la tarea 15): se mide el LCP de Acosta y de Rocío en modo celular, tres corridas, la
+  mediana. Con 2,5 s o menos en las dos (el umbral «bueno» de Core Web Vitals) se deja como está. Si alguna pasa de 2,5 s, se pone
+  `preload: false` en las cuatro familias y se vuelve a medir; queda la opción con el LCP más bajo. Si las dos opciones siguen
+  arriba de 2,5 s, se separan las rutas por molde en una tarea propia. **Por qué:** `preload: false` es un cambio de una línea por
+  familia y se revierte igual; separar las rutas toca el proxy y los layouts, y solo vale si lo barato no alcanza. [Umbral y acción:
+  Decidido por el implementador, a confirmar por Fabricio]
+
+**Por qué:** el Important y dos Minor de la revisión de la tarea 7. [Decidido por el coordinador, a confirmar por Fabricio]
