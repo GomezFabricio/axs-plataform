@@ -5,6 +5,7 @@ import {
   textosQueSiguenDeEjemplo,
   type Molde,
   type TipoDeCatalogo,
+  type TextoDeUnProducto,
   type TipoDeSeccion,
 } from "@axs/cms-client";
 import { ETIQUETAS_DE_LAS_PARTES, parteDelCampo } from "../../panel/editorDelSitio";
@@ -267,6 +268,27 @@ function reglaDeLosProductosDeEjemplo(contexto: ContextoDePublicacion): Incumpli
   return [{ ruta: "secciones", mensaje: `Hay productos de ejemplo activos: ${lista}. Cambialos por los tuyos o borralos.` }];
 }
 
+/** Cómo se llama cada texto de un producto en los mensajes. */
+const ETIQUETAS_DE_LOS_TEXTOS_DEL_PRODUCTO: Readonly<Record<TextoDeUnProducto, string>> = {
+  casa: "Casa",
+  descripcion: "Descripción",
+  salida: "Notas de salida",
+  corazon: "Notas de corazón",
+  fondo: "Notas de fondo",
+};
+
+/**
+ * Regla de los textos de ejemplo de un producto (D72): un producto que dejó de ser de ejemplo (el cliente le cambió el nombre y le
+ * puso foto) no se publica con la casa, la descripción o una nota de uno de ejemplo. Un mensaje por producto y texto. Los que
+ * siguen siendo de ejemplo ya los frena `reglaDeLosProductosDeEjemplo`. Sin el dato, ninguno.
+ */
+function reglaDeLosTextosDeEjemploDeLosProductos(contexto: ContextoDePublicacion): Incumplimiento[] {
+  return (contexto.productosConTextoDeEjemplo ?? []).map(({ nombre, texto }) => ({
+    ruta: "secciones",
+    mensaje: `El producto «${nombre}» todavía tiene el texto de ejemplo en «${ETIQUETAS_DE_LOS_TEXTOS_DEL_PRODUCTO[texto]}».`,
+  }));
+}
+
 /** Cada acción `seccion` que hay en `valor` y la ruta de su grupo. Un destino guardado en una acción de otro tipo no cuenta. */
 function accionesHacia(valor: unknown, ruta: string, salida: Array<{ ruta: string; destino: string }>): void {
   if (Array.isArray(valor)) {
@@ -382,6 +404,7 @@ export function incumplimientosDePublicacion(
     ...reglaDeLaFotoFaltante(visibles),
     ...reglaDelCatalogo(visibles, contexto),
     ...reglaDeLosProductosDeEjemplo(contexto),
+    ...reglaDeLosTextosDeEjemploDeLosProductos(contexto),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),
   ];

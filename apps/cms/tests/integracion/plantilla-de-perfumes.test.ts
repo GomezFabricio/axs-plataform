@@ -1,5 +1,6 @@
+import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   CABECERA_DE_VISTA_PREVIA,
   ContenidoDeSitioSchema,
@@ -12,6 +13,7 @@ import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { BLOQUES } from "@/secciones/bloques";
 import { incumplimientosDeCadaGuardado } from "@/secciones/reglas/cadaGuardado";
+import { llenarConLaPlantilla } from "@/secciones/plantilla";
 import { reglasDePublicacion } from "@/secciones/reglas/hooks";
 import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
 import { cargarSitiosDeMuestra } from "@/seed/muestra";
@@ -21,6 +23,7 @@ import {
   crearDuena,
   crearProducto,
   obtenerPayloadDeTest,
+  peticionDe,
   publicadoDe,
   subirMedio,
   ultimaVersionDe,
@@ -180,7 +183,7 @@ describe("un sitio de perfumes nace con productos de ejemplo", () => {
     expect((await payload.count({ collection: "sitios", where: { clienta: { equals: clienta.id } }, overrideAccess: true })).totalDocs).toBe(0);
   });
 
-  it("los productos de ejemplo cuentan para el máximo del cliente; si no entran, el sitio no se crea y no queda ninguno", async () => {
+  it("los productos de ejemplo cuentan para el máximo del cliente", async () => {
     await payload.updateGlobal({ slug: "parametros", data: { maximoDeProductos: 7 }, overrideAccess: true });
     try {
       const { clienta, titular } = await sitioRecienCreado();
@@ -197,18 +200,63 @@ describe("un sitio de perfumes nace con productos de ejemplo", () => {
       const octavo = await pedir("POST", "/api/productos", { como: titular, json: datos("El octavo", (await subirMedio(clienta)).id) });
       expect(octavo.status).toBe(400);
       expect(JSON.stringify(await octavo.json())).toContain("Llegaste al máximo de 7 productos. Desactivá o borrá alguno, o escribinos.");
-
-      // Con un máximo menor que seis, el sexto de ejemplo no entra: el alta entera se deshace.
-      await payload.updateGlobal({ slug: "parametros", data: { maximoDeProductos: 4 }, overrideAccess: true });
-      const otra = await crearClienta();
-      const respuesta = await crearPorElPanel(otra);
-      expect(respuesta.status).toBe(400);
-      expect(JSON.stringify(await respuesta.json())).toContain("Llegaste al máximo de 4 productos.");
-      expect(await productosDe(otra)).toEqual([]);
-      expect((await payload.count({ collection: "sitios", where: { clienta: { equals: otra.id } }, overrideAccess: true })).totalDocs).toBe(0);
     } finally {
       await payload.updateGlobal({ slug: "parametros", data: { maximoDeProductos: MAXIMO_INICIAL }, overrideAccess: true });
     }
+  });
+
+  it("con un máximo menor que seis se crean los que entran y se destacan los que haya", async () => {
+    try {
+      for (const [maximo, destacados] of [[4, 3], [2, 2]] as const) {
+        await payload.updateGlobal({ slug: "parametros", data: { maximoDeProductos: maximo }, overrideAccess: true });
+        const { clienta, sitio } = await sitioRecienCreado();
+        const productos = await productosDe(clienta);
+        expect(productos.map((producto) => producto.nombre), `máximo ${maximo}`).toEqual(NOMBRES_DE_EJEMPLO.slice(0, maximo));
+        const secciones = ((await ultimaVersionDe(sitio)).secciones ?? []) as unknown as Registro[];
+        expect(seccionDe(secciones, "destacados"), `máximo ${maximo}`).toMatchObject({ visible: true, productos: productos.slice(0, destacados).map((producto) => producto.id) });
+      }
+    } finally {
+      await payload.updateGlobal({ slug: "parametros", data: { maximoDeProductos: MAXIMO_INICIAL }, overrideAccess: true });
+    }
+  });
+
+  it("si no entra ninguno, el sitio se crea sin productos de ejemplo y Axs recibe un aviso propio, no el mensaje del cliente", async () => {
+    // El panel no deja guardar un máximo menor que 1: el caso es un parámetro roto, guardado en la base.
+    await payload.db.drizzle.execute(sql`UPDATE parametros SET maximo_de_productos = 0`);
+    const aviso = vi.spyOn(payload.logger, "warn");
+    try {
+      const { clienta, sitio } = await sitioRecienCreado();
+      expect(await productosDe(clienta)).toEqual([]);
+      const secciones = ((await ultimaVersionDe(sitio)).secciones ?? []) as unknown as Registro[];
+      expect(seccionDe(secciones, "destacados")).toMatchObject({ visible: false, productos: [] });
+      const mensajes = aviso.mock.calls.map((llamada) => JSON.stringify(llamada));
+      expect(mensajes.some((mensaje) => mensaje.includes("sin productos de ejemplo") && mensaje.includes(clienta.slug))).toBe(true);
+      expect(mensajes.some((mensaje) => mensaje.includes("Llegaste al máximo"))).toBe(false);
+    } finally {
+      aviso.mockRestore();
+      await payload.updateGlobal({ slug: "parametros", data: { maximoDeProductos: MAXIMO_INICIAL }, overrideAccess: true });
+    }
+  });
+
+  it("los productos de ejemplo son del cliente del sitio aunque quien dispara el alta trabaje para otro cliente", async () => {
+    // Con la petición de la persona, `asignarClientaAlCrear` pasaría los productos a su propio cliente: por eso se crean como
+    // sistema (regla de los implementadores). Se llama al hook directo, como lo haría el alta del proyecto 6.
+    const deLaTitular = await crearClienta();
+    const delSitio = await crearClienta();
+    const req = await peticionDe(await crearDuena(deLaTitular));
+
+    const datos = (await llenarConLaPlantilla({
+      collection: payload.collections["sitios"].config,
+      context: {},
+      data: { clienta: delSitio.id, molde: "perfumes", nombre: NOMBRE },
+      operation: "create",
+      req,
+    } as never)) as Registro;
+
+    expect((await productosDe(delSitio)).map((producto) => producto.nombre)).toEqual(NOMBRES_DE_EJEMPLO);
+    expect(await productosDe(deLaTitular)).toEqual([]);
+    expect(seccionDe(datos["secciones"] as Registro[], "destacados")["productos"]).toHaveLength(3);
+    expect(req.user?.id).not.toBe(ACTOR_DE_SISTEMA.id);
   });
 
   it("la plantilla pasa las reglas de cada guardado, también con el nombre y la marca más largos", async () => {
@@ -319,6 +367,54 @@ describe("nada de ejemplo llega al público", () => {
     const sinEjemplos = await publicar(titular, sitio);
     expect(await erroresDe(sinEjemplos.clone())).toEqual([]);
     expect(sinEjemplos.status).toBe(200);
+  });
+
+  it("cambiando solo la foto y el nombre, el sitio no se publica: dice qué producto y qué texto sigue siendo de ejemplo", async () => {
+    const { clienta, titular, sitio } = await sitioRecienCreado();
+    expect((await guardarBorrador(titular, sitio, await cambiosDelCliente(clienta, sitio))).status).toBe(200);
+    const [renombrado, ...resto] = await productosDe(clienta);
+    for (const producto of resto) {
+      expect((await pedir("PATCH", `/api/productos/${producto.id}`, { como: titular, json: { activo: false } })).status).toBe(200);
+    }
+    const cambio = { nombre: "Agua de Tilo", imagen: (await subirMedio(clienta, "Frasco de Agua de Tilo")).id };
+    expect((await pedir("PATCH", `/api/productos/${renombrado!.id}`, { como: titular, json: cambio })).status).toBe(200);
+
+    const respuesta = await publicar(titular, sitio);
+
+    expect(respuesta.status).toBe(400);
+    expect(await erroresDe(respuesta)).toEqual(
+      ["Casa", "Descripción", "Notas de salida", "Notas de corazón", "Notas de fondo"].map((etiqueta) => ({
+        path: "secciones",
+        message: `El producto «Agua de Tilo» todavía tiene el texto de ejemplo en «${etiqueta}».`,
+      })),
+    );
+    expect(await publicadoDe(sitio)).toBeNull();
+  });
+
+  it("un sitio publicado no entrega ningún texto de ningún producto de ejemplo", async () => {
+    const { clienta, titular, sitio } = await sitioRecienCreado();
+    expect((await guardarBorrador(titular, sitio, await cambiosDelCliente(clienta, sitio))).status).toBe(200);
+    const productos = await productosDe(clienta);
+    for (const [posicion, producto] of productos.entries()) {
+      const propio = {
+        nombre: `Perfume propio ${posicion + 1}`,
+        casa: "Casa Gómez",
+        descripcion: `El ${posicion + 1} de la casa.`,
+        notas: { salida: "Lima", corazon: "Rosa", fondo: "Musgo" },
+        imagen: (await subirMedio(clienta)).id,
+      };
+      expect((await pedir("PATCH", `/api/productos/${producto.id}`, { como: titular, json: propio })).status).toBe(200);
+    }
+    const respuesta = await publicar(titular, sitio);
+    expect(await erroresDe(respuesta.clone())).toEqual([]);
+    expect(respuesta.status).toBe(200);
+
+    const contenido = await contenidoDe(await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": ipNueva() } }));
+    expect(nombresEn(contenido, "catalogo")).toHaveLength(6);
+    const json = JSON.stringify(contenido);
+    const deEjemplo = PRODUCTOS_DE_EJEMPLO_PERFUMES.flatMap((producto) => [producto.nombre, producto.casa, producto.descripcion, ...Object.values(producto.notas)]);
+    expect(deEjemplo.length).toBe(36);
+    for (const texto of deEjemplo) expect(json, texto).not.toContain(texto);
   });
 
   it("Foco 4: un sitio publicado por el actor de sistema saltando la regla igual no entrega los de ejemplo", async () => {

@@ -9,6 +9,7 @@ import {
   aplicarPlantilla,
   esNombreDeEjemplo,
   rutasAReemplazar,
+  textosDeEjemploDelProducto,
   type TipoDeSeccion,
 } from "../src";
 import { PRODUCTOS_DE_DEMOSTRACION, contenidoDeAcosta } from "../src/fixtures";
@@ -117,6 +118,15 @@ describe("la plantilla de perfumes", () => {
     for (const texto of aReemplazar) expect(deAcosta.has(texto.trim()), `«${texto}» está en el sitio de muestra`).toBe(false);
   });
 
+  it("las preguntas y los títulos de los pasos quedan aceptables; las respuestas, las citas y los nombres de las personas, a reemplazar", () => {
+    // Un cliente que muestra las preguntas tiene que poder conservar «¿Cómo se paga?» o un paso «Probalo» tal cual (D72).
+    const rutas = rutasAReemplazar(PLANTILLA_PERFUMES);
+    for (const aceptable of ["secciones[faq].items[].pregunta", "secciones[comoTrabajo].pasos[].titulo"]) expect(rutas, aceptable).not.toContain(aceptable);
+    for (const delCliente of ["secciones[faq].items[].respuesta", "secciones[comoTrabajo].pasos[].descripcion", "secciones[testimonios].testimonios[].cita", "secciones[testimonios].testimonios[].nombre"]) {
+      expect(rutas, delCliente).toContain(delCliente);
+    }
+  });
+
   it("ningún texto tiene em-dash ni verbos de relleno", () => {
     const textos = [...textosDe(PLANTILLA_PERFUMES), ...textosDe(PRODUCTOS_DE_EJEMPLO_PERFUMES)].map(({ texto }) => texto);
     const relleno = ["elevá", "potenciá", "revolucioná", "impulsá", "transformá", "sin fricción"];
@@ -151,6 +161,23 @@ describe("los productos de ejemplo de perfumes", () => {
       expect(deDemostracion.has(producto.nombre), producto.nombre).toBe(false);
       expect(deDemostracion.has(producto.casa), producto.casa).toBe(false);
     }
+  });
+
+  it("ninguna descripción le habla al cliente: lo que se ve en la vista previa es un producto, no una instrucción", () => {
+    for (const producto of PRODUCTOS_DE_EJEMPLO_PERFUMES) expect(producto.descripcion, producto.nombre).not.toMatch(/cambi/i);
+  });
+
+  it("textosDeEjemploDelProducto dice qué textos de un producto siguen siendo los de algún producto de ejemplo", () => {
+    const [uno, otro] = PRODUCTOS_DE_EJEMPLO_PERFUMES;
+    expect(
+      textosDeEjemploDelProducto({
+        casa: uno!.casa,
+        descripcion: ` ${otro!.descripcion} `,
+        notas: { salida: "Lima y sal", corazon: otro!.notas.fondo, fondo: uno!.notas.fondo },
+      }),
+    ).toEqual(["casa", "descripcion", "corazon", "fondo"]);
+    expect(textosDeEjemploDelProducto({ casa: "Casa propia", descripcion: "Mi perfume.", notas: { salida: "Lima", corazon: null, fondo: "" } })).toEqual([]);
+    expect(textosDeEjemploDelProducto({ casa: null, descripcion: null, notas: null })).toEqual([]);
   });
 
   it("esNombreDeEjemplo reconoce el nombre de un producto de ejemplo, sin mirar los espacios de las puntas", () => {

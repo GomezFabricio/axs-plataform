@@ -198,5 +198,42 @@ export const PLANTILLAS: Readonly<Partial<Record<ClaveMolde, Plantilla>>> = {
  */
 export function esNombreDeEjemplo(nombre: unknown): boolean {
   if (typeof nombre !== "string") return false;
-  return Object.values(PLANTILLAS).some((plantilla) => plantilla?.productosDeEjemplo?.some((producto) => producto.nombre.trim() === nombre.trim()));
+  return todosLosProductosDeEjemplo().some((producto) => producto.nombre.trim() === nombre.trim());
+}
+
+function todosLosProductosDeEjemplo(): ProductoDeEjemplo[] {
+  return Object.values(PLANTILLAS).flatMap((plantilla) => plantilla?.productosDeEjemplo ?? []);
+}
+
+/** Los textos de un producto que se comparan con los de los productos de ejemplo, en el orden en que se nombran. */
+export const TEXTOS_DE_UN_PRODUCTO = ["casa", "descripcion", "salida", "corazon", "fondo"] as const;
+export type TextoDeUnProducto = (typeof TEXTOS_DE_UN_PRODUCTO)[number];
+
+/** Lo que se compara de un producto guardado: puede faltar cualquier texto. */
+export interface TextosDeUnProducto {
+  casa?: string | null;
+  descripcion?: string | null;
+  notas?: { salida?: string | null; corazon?: string | null; fondo?: string | null } | null;
+}
+
+/**
+ * Los textos de un producto que siguen siendo, por igualdad y sin los espacios de las puntas, los de algún producto de ejemplo
+ * de alguna plantilla (D72): la casa con las casas, la descripción con las descripciones y cada nota con cualquier nota de
+ * ejemplo. Un texto vacío no cuenta. Sirve para que un producto que dejó de ser de ejemplo (cambió el nombre y la foto) no
+ * publique la casa, la descripción o las notas inventadas.
+ */
+export function textosDeEjemploDelProducto(producto: TextosDeUnProducto): TextoDeUnProducto[] {
+  const ejemplos = todosLosProductosDeEjemplo();
+  const casas = new Set(ejemplos.map((ejemplo) => ejemplo.casa.trim()));
+  const descripciones = new Set(ejemplos.map((ejemplo) => ejemplo.descripcion.trim()));
+  const notas = new Set(ejemplos.flatMap((ejemplo) => Object.values(ejemplo.notas).map((nota) => nota.trim())));
+  const de = (texto: string | null | undefined, conjunto: Set<string>) => typeof texto === "string" && texto.trim() !== "" && conjunto.has(texto.trim());
+  const valores: Record<TextoDeUnProducto, boolean> = {
+    casa: de(producto.casa, casas),
+    descripcion: de(producto.descripcion, descripciones),
+    salida: de(producto.notas?.salida, notas),
+    corazon: de(producto.notas?.corazon, notas),
+    fondo: de(producto.notas?.fondo, notas),
+  };
+  return TEXTOS_DE_UN_PRODUCTO.filter((campo) => valores[campo]);
 }

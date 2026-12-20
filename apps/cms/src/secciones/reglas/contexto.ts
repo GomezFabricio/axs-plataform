@@ -1,5 +1,12 @@
 import type { Payload, PayloadRequest } from "payload";
-import { PLANTILLAS, type ClaveMolde, type GeneracionDelSitio, type Plantilla } from "@axs/cms-client";
+import {
+  PLANTILLAS,
+  textosDeEjemploDelProducto,
+  type ClaveMolde,
+  type GeneracionDelSitio,
+  type Plantilla,
+  type TextoDeUnProducto,
+} from "@axs/cms-client";
 import { idDeRelacion } from "../../permisos/persona";
 import { lugaresDelSitio } from "../lugares";
 import { condicionesDeLosProductos } from "../productosDelSitio";
@@ -27,6 +34,11 @@ export interface ContextoDePublicacion {
    * Sin el dato, ninguno: la barrera que no falla es la del endpoint, que nunca entrega un producto de ejemplo.
    */
   productosDeEjemplo?: readonly string[];
+  /**
+   * Los productos activos del cliente que ya no son de ejemplo pero conservan la casa, la descripción o una nota de uno de
+   * ejemplo (D72): el nombre de cada uno y qué texto. Sin el dato, ninguno.
+   */
+  productosConTextoDeEjemplo?: ReadonlyArray<{ nombre: string; texto: TextoDeUnProducto }>;
 }
 
 function plantillaDe(molde: unknown): Plantilla | null {
@@ -56,7 +68,33 @@ export async function armarContextoDePublicacion(
     generacion: generacionDe(datos["generacion"]),
     productosActivos: await contarProductosActivos(payload, datos["clienta"], req),
     productosDeEjemplo: await nombresDeLosProductosDeEjemplo(payload, datos["clienta"], req),
+    productosConTextoDeEjemplo: await productosConTextoDeEjemplo(payload, datos["clienta"], req),
   };
+}
+
+/**
+ * Los productos activos del cliente que no son de ejemplo y conservan un texto de uno de ejemplo, en el orden del panel. Se
+ * leen todos los activos (como mucho, el máximo de productos) con sus textos: la comparación no distingue espacios en las puntas,
+ * y eso no lo hace una consulta por igualdad.
+ */
+async function productosConTextoDeEjemplo(
+  payload: Payload,
+  clienta: unknown,
+  req?: PayloadRequest,
+): Promise<Array<{ nombre: string; texto: TextoDeUnProducto }>> {
+  const id = idDeRelacion(clienta);
+  if (id === undefined) return [];
+  const { docs } = await payload.find({
+    collection: "productos",
+    where: { and: [condicionesDeLosProductos(id, false), { or: [{ deEjemplo: { equals: false } }, { deEjemplo: { exists: false } }] }] },
+    sort: "_order",
+    depth: 0,
+    pagination: false,
+    select: { nombre: true, casa: true, descripcion: true, notas: true },
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  });
+  return docs.flatMap((producto) => textosDeEjemploDelProducto(producto).map((texto) => ({ nombre: producto.nombre, texto })));
 }
 
 /** Los nombres de los productos de ejemplo activos del cliente, en el orden del panel. Sin cliente, ninguno. */

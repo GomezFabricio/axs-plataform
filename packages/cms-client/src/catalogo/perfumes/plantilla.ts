@@ -13,9 +13,10 @@ import { PRODUCTOS_DE_EJEMPLO_PERFUMES } from "./productosDeEjemplo";
  * recién ahí los destaca (D49). Si el cliente ya tiene productos, no se crea ninguno y los destacados nacen ocultos.
  *
  * Como en la de marca personal, lo que habla del cliente va con `reemplazar` (títulos, bajadas, la dirección, las horas, el mapa,
- * testimonios, preguntas, casas, su WhatsApp y dónde está, lo que dice de él en los buscadores y el pie) y no se publica tal cual.
+ * testimonios, respuestas, casas, su WhatsApp y dónde está, lo que dice de él en los buscadores y el pie) y no se publica tal cual.
  * Quedan aceptables los rótulos que sirven igual para cualquier perfumería: los textos de los botones y de la ficha, los
- * mensajes de consulta y de WhatsApp, los días de los horarios, los números de los pasos, los rótulos del formulario y de su
+ * mensajes de consulta y de WhatsApp, los días de los horarios, los números y los títulos de los pasos, las preguntas frecuentes
+ * (un cliente tiene que poder conservar «¿Cómo se paga?» tal cual, D72; las respuestas sí son suyas), los rótulos del formulario y de su
  * confirmación, los textos de los precios (`promocionHasta` con su `{fecha}`) y lo que es solo el nombre del sitio. Ninguna foto
  * y ningún enlace del pie (D51 del proyecto 4).
  *
@@ -199,9 +200,9 @@ export const PLANTILLA_PERFUMES: Plantilla = {
       copete: "Cómo comprar",
       titulo: reemplazar("Probar, elegir y llevar"),
       pasos: [
-        { numero: "01", titulo: reemplazar("Probalo"), descripcion: reemplazar("Pasá por el local o pedí un decant para usarlo unos días.") },
-        { numero: "02", titulo: reemplazar("Elegí el tamaño"), descripcion: reemplazar("Frasco entero o decant, según cuánto lo vayas a usar.") },
-        { numero: "03", titulo: reemplazar("Retiralo o te lo mandamos"), descripcion: reemplazar("Lo retirás en el local o te lo enviamos dentro de la provincia.") },
+        { numero: "01", titulo: "Probalo", descripcion: reemplazar("Pasá por el local o pedí un decant para usarlo unos días.") },
+        { numero: "02", titulo: "Elegí el tamaño", descripcion: reemplazar("Frasco entero o decant, según cuánto lo vayas a usar.") },
+        { numero: "03", titulo: "Retiralo o te lo mandamos", descripcion: reemplazar("Lo retirás en el local o te lo enviamos dentro de la provincia.") },
       ],
     },
     {
@@ -225,15 +226,15 @@ export const PLANTILLA_PERFUMES: Plantilla = {
       titulo: reemplazar("Preguntas de antes de comprar"),
       items: [
         {
-          pregunta: reemplazar("¿Puedo probar un perfume antes de comprarlo?"),
+          pregunta: "¿Puedo probar un perfume antes de comprarlo?",
           respuesta: reemplazar("Sí. En el local tenés probadores de todos, y de muchos vendemos decants de 5 y 10 ml."),
         },
         {
-          pregunta: reemplazar("¿Mandan a otras localidades de la provincia?"),
+          pregunta: "¿Mandan a otras localidades de la provincia?",
           respuesta: reemplazar("Sí, dentro de la provincia. El costo depende de la localidad."),
         },
         {
-          pregunta: reemplazar("¿Cómo se paga?"),
+          pregunta: "¿Cómo se paga?",
           respuesta: reemplazar("En efectivo, por transferencia o con tarjeta en el local."),
         },
       ],

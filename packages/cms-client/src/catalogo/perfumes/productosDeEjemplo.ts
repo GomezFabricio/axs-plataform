@@ -27,15 +27,19 @@ function precio(monto: number, promocional: number | null = null): Precio {
  * Las casas y los perfumes son inventados y se buscaron en la web antes de escribirlos (D71): un producto deja de ser de ejemplo
  * cuando tiene foto y un nombre distinto de estos, así que ningún cliente puede vender de verdad uno que se llame así. No repiten
  * ninguno de los 18 de demostración (`PRODUCTOS_DE_DEMOSTRACION`), que son productos de verdad del sitio de muestra.
+ *
+ * La casa, la descripción y las notas tampoco se publican tal cual en un producto que dejó de ser de ejemplo (D72): se comparan
+ * por igualdad, así que las notas son combinaciones poco probables («Cedro, cuero y hoja de mburucuyá»), nunca una nota suelta que
+ * un perfume de verdad lleve («Cedro»).
  */
 export const PRODUCTOS_DE_EJEMPLO_PERFUMES: readonly ProductoDeEjemplo[] = [
   {
     nombre: "Rocío de Monte",
     casa: "Taller Ñandutí",
-    descripcion: "Floral verde y liviano, para usar de día. Cambialo por uno de tus perfumes.",
+    descripcion: "Floral verde y liviano, para usar de día.",
     genero: "femenino",
     familia: "floral",
-    notas: { salida: "Hojas verdes y pera", corazon: "Jazmín y azucena", fondo: "Almizcle blanco" },
+    notas: { salida: "Pera verde, hoja de tilo y rocío", corazon: "Jazmín, azucena y flor de ceibo", fondo: "Almizcle blanco y palo santo claro" },
     presentaciones: [
       { etiqueta: "50 ml", precio: precio(47200) },
       { etiqueta: "100 ml", precio: precio(69400) },
@@ -44,19 +48,19 @@ export const PRODUCTOS_DE_EJEMPLO_PERFUMES: readonly ProductoDeEjemplo[] = [
   {
     nombre: "Noche de Riacho",
     casa: "Destilería Pindó",
-    descripcion: "Amaderado seco, para la noche. Cambialo por uno de tus perfumes.",
+    descripcion: "Amaderado seco, para la noche.",
     genero: "masculino",
     familia: "amaderada",
-    notas: { salida: "Pimienta y lima", corazon: "Cedro y cuero", fondo: "Vetiver y musgo" },
+    notas: { salida: "Pimienta negra, lima y junco", corazon: "Cedro, cuero y hoja de mburucuyá", fondo: "Vetiver, musgo y tierra de riacho" },
     presentaciones: [{ etiqueta: "100 ml", precio: precio(73900, 63700) }],
   },
   {
     nombre: "Lluvia en el Alero",
     casa: "Taller Ñandutí",
-    descripcion: "Acuático y limpio, de todos los días. Cambialo por uno de tus perfumes.",
+    descripcion: "Acuático y limpio, de todos los días.",
     genero: "unisex",
     familia: "acuatica",
-    notas: { salida: "Notas marinas y limón", corazon: "Lavanda y menta", fondo: "Ámbar y maderas claras" },
+    notas: { salida: "Lluvia de verano, limón y camalote", corazon: "Lavanda, menta y teja mojada", fondo: "Ámbar, maderas claras y barro" },
     presentaciones: [
       { etiqueta: "100 ml", precio: precio(58300, 49800) },
       { etiqueta: "Decant 10 ml", precio: precio(7900) },
@@ -65,19 +69,19 @@ export const PRODUCTOS_DE_EJEMPLO_PERFUMES: readonly ProductoDeEjemplo[] = [
   {
     nombre: "Hoja de Pomelo",
     casa: "Taller Ñandutí",
-    descripcion: "Cítrico fresco para el calor. Cambialo por uno de tus perfumes.",
+    descripcion: "Cítrico fresco para el calor.",
     genero: "unisex",
     familia: "citrica",
-    notas: { salida: "Pomelo y bergamota", corazon: "Hoja de naranjo", fondo: "Cedro" },
+    notas: { salida: "Pomelo rosado, bergamota y sal", corazon: "Hoja de naranjo y hoja de pomelo", fondo: "Cedro blanco y palo borracho" },
     presentaciones: [{ etiqueta: "100 ml", precio: precio(54600) }],
   },
   {
     nombre: "Brasa Lenta",
     casa: "Destilería Pindó",
-    descripcion: "Ámbar y especias, de invierno. Cambialo por uno de tus perfumes.",
+    descripcion: "Ámbar y especias, de invierno.",
     genero: "masculino",
     familia: "oriental",
-    notas: { salida: "Cardamomo y canela", corazon: "Ámbar y tabaco", fondo: "Vainilla y benjuí" },
+    notas: { salida: "Cardamomo, canela y brasa", corazon: "Ámbar, tabaco y quebracho", fondo: "Vainilla, benjuí y humo de leña" },
     presentaciones: [
       { etiqueta: "100 ml", precio: precio(81300) },
       { etiqueta: "Decant 5 ml", precio: precio(4600) },
@@ -86,10 +90,10 @@ export const PRODUCTOS_DE_EJEMPLO_PERFUMES: readonly ProductoDeEjemplo[] = [
   {
     nombre: "Durazno al Sol",
     casa: "Destilería Pindó",
-    descripcion: "Frutal y dulce, para regalar. Cambialo por uno de tus perfumes.",
+    descripcion: "Frutal y dulce, para regalar.",
     genero: "femenino",
     familia: "frutal",
-    notas: { salida: "Durazno y mandarina", corazon: "Flor de azahar", fondo: "Almizcle y vainilla" },
+    notas: { salida: "Durazno al sol, mandarina y lima", corazon: "Flor de azahar y flor de durazno", fondo: "Almizcle, vainilla y siesta de enero" },
     presentaciones: [{ etiqueta: "100 ml", precio: precio(52800) }],
   },
 ];

@@ -1,5 +1,6 @@
 import type { CollectionBeforeChangeHook, PayloadRequest } from "payload";
 import { PLANTILLAS, aplicarPlantilla, type ClaveMolde, type GeneracionDelSitio, type Plantilla, type ProductoDeEjemplo } from "@axs/cms-client";
+import { maximoDeProductos } from "../globals/Parametros";
 import { peticionDelSistema } from "../permisos/actorDeSistema";
 import { idDeRelacion } from "../permisos/persona";
 import { enFormaDePayload, esRegistro } from "./formaDePayload";
@@ -66,27 +67,43 @@ function productoEnFormaDePayload(producto: ProductoDeEjemplo, clienta: number):
 }
 
 /**
- * Los productos de ejemplo de un sitio nuevo (D49 del molde de perfumerías): si el cliente todavía no tiene ninguno, los crea y
- * pone los tres primeros en los destacados; si ya tiene, no crea nada y los destacados nacen ocultos (elegir entre los suyos es
- * trabajo del cliente). Un sitio sin cliente tampoco recibe productos.
+ * Los productos de ejemplo de un sitio nuevo (D49 del molde de perfumerías): si el cliente todavía no tiene ninguno, crea los que
+ * entran en su máximo de productos y pone los tres primeros en los destacados; si ya tiene, no crea nada y los destacados nacen
+ * ocultos (elegir entre los suyos es trabajo del cliente). Un sitio sin cliente tampoco recibe productos. Si no entra ninguno,
+ * los destacados nacen ocultos y el registro del servidor le avisa a Axs (D72).
  *
  * Los crea con la petición del alta, así comparten la transacción: si después falla el guardado del sitio (una regla, la
  * validación), Payload la deshace entera y no queda ningún producto. Como actor de sistema y sin acceso, con una petición derivada
  * (`peticionDelSistema`): los hooks de `productos` ven al sistema y el `user` de la petición del alta sigue siendo la persona. Los
- * hooks de `productos` corren igual: el cliente, el máximo (los de ejemplo cuentan, y si no entran el alta entera falla) y la
- * foto. Un error en uno de ellos deshace la transacción del alta: se deja subir, nunca se ataja.
+ * hooks de `productos` corren igual: el cliente, el máximo y la foto. Un error en uno de ellos deshace la transacción del alta: se deja subir, nunca se ataja.
  */
 async function ponerLosProductosDeEjemplo(req: PayloadRequest, datos: Registro, productos: readonly ProductoDeEjemplo[]): Promise<void> {
   const secciones = Array.isArray(datos["secciones"]) ? (datos["secciones"] as Registro[]) : [];
   const destacados = secciones.find((seccion) => seccion["blockType"] === "destacados");
   const clienta = idDeRelacion(datos["clienta"]);
-  if (clienta === undefined || (await cuantosProductosTiene(req, clienta)) > 0) {
+  const tiene = clienta === undefined ? 0 : await cuantosProductosTiene(req, clienta);
+  if (clienta === undefined || tiene > 0) {
+    if (destacados) destacados["visible"] = false;
+    return;
+  }
+  // Los de ejemplo cuentan para el máximo del cliente: se crean los que entran. El aviso es para Axs, que crea el sitio: el
+  // mensaje del máximo de la colección le habla al cliente.
+  const entran = Math.max(0, Math.min(productos.length, (await maximoDeProductos(req)) - tiene));
+  if (entran < productos.length) {
+    const { slug } = await req.payload.findByID({ collection: "clientas", id: clienta, depth: 0, select: { slug: true }, overrideAccess: true, req });
+    req.payload.logger.warn(
+      entran === 0
+        ? `El sitio del cliente ${slug} nace sin productos de ejemplo: su máximo de productos no deja crear ninguno.`
+        : `El sitio del cliente ${slug} nace con ${entran} de ${productos.length} productos de ejemplo: no entran más en su máximo de productos.`,
+    );
+  }
+  if (entran === 0) {
     if (destacados) destacados["visible"] = false;
     return;
   }
   const delSistema = peticionDelSistema(req);
   const ids: number[] = [];
-  for (const producto of productos) {
+  for (const producto of productos.slice(0, entran)) {
     const creado = await req.payload.create({
       collection: "productos",
       data: productoEnFormaDePayload(producto, clienta) as never,

@@ -1390,3 +1390,36 @@ marcado]
 
 **Por qué:** la tarea 5 del plan, D49 y M9 del escaneo previo. [Decidido por el implementador salvo lo marcado, a confirmar por
 Fabricio]
+
+## D72: Ningún texto de un producto de ejemplo llega al público, el máximo crea los que entran y las preguntas son aceptables (2026-12-20)
+
+Corrige D71 en tres puntos, por la revisión de la tarea 5.
+
+- **Los textos de un producto de ejemplo tampoco se publican en un producto que dejó de serlo.** Con foto y otro nombre, un producto
+  deja de ser de ejemplo (D71), pero conservaba la casa, la descripción y las notas inventadas, que llegaban al público. Ahora la
+  regla de publicación del sitio (`reglaDeLosTextosDeEjemploDeLosProductos`) frena todo producto activo del cliente que ya no es
+  de ejemplo y conserva la casa, la descripción o una nota de cualquier producto de ejemplo de cualquier plantilla
+  (`textosDeEjemploDelProducto`, en `cms-client`). Compara por igualdad y sin los espacios de las puntas, como los textos del
+  sitio. Las casas se comparan con las casas, las descripciones con las descripciones y cada nota con cualquier nota de ejemplo.
+  Hay un mensaje por producto y texto, en `secciones`: `El producto «Agua de Tilo» todavía tiene el texto de ejemplo en «Casa».`
+  (también «Descripción», «Notas de salida», «Notas de corazón» y «Notas de fondo»). Los que siguen siendo de ejemplo ya los frena
+  la regla de D71, así que no se repiten. Los precios y las etiquetas de las presentaciones («100 ml») no se comparan: son números
+  y rótulos que cualquier producto puede tener.
+- **Las notas de ejemplo son combinaciones poco probables** («Cedro, cuero y hoja de mburucuyá»), nunca una nota suelta que lleva un
+  perfume de verdad («Cedro»), por el mismo precio de la igualdad (D59 y D60 del proyecto 4). Las descripciones ya no dicen
+  «Cambialo por uno de tus perfumes.»: eran una instrucción dentro de un producto.
+- **Con un máximo de productos menor que seis se crean los que entran** (los primeros, hasta el máximo menos los que ya tiene el
+  cliente) y se destacan los que haya, hasta tres. Si no entra ninguno, el sitio se crea igual, sin productos de ejemplo y con los
+  destacados ocultos. Hoy eso pasa solo con el parámetro roto en la base, porque el panel no deja un máximo menor que 1 y el hook
+  crea solo si el cliente no tiene productos. Cuando faltan productos, el aviso es para Axs y va al registro del servidor
+  (`logger.warn`, con el slug del cliente). El mensaje de la colección («Llegaste al máximo…») le habla al cliente y no se usa. El
+  panel no tiene dónde mostrar un aviso al crear. [Decidido por el coordinador; el canal del aviso, por el implementador, a confirmar
+  por Fabricio]
+- **Las preguntas frecuentes y los títulos de los pasos son aceptables** («¿Cómo se paga?», «Probalo»): un cliente tiene que poder
+  conservarlos tal cual. Las respuestas, las descripciones de los pasos, las citas y los nombres de las personas de los
+  testimonios («Marta L.») siguen siendo a reemplazar.
+- **Un test ata el actor de sistema:** llama al hook con la petición de la Titular de un cliente y un sitio de otro, y los seis
+  productos quedan del cliente del sitio. Con la petición de la persona, `asignarClientaAlCrear` los pasa al cliente de ella. Así
+  deja de valer lo que decía D71 («crearlos con la persona no lo nota ningún test»).
+
+**Por qué:** el Important y los tres Minor de la revisión de la tarea 5. [Decidido por el coordinador, a confirmar por Fabricio]
