@@ -1107,7 +1107,7 @@ Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anot
   las fuentes de `marcaPersonal` y la paleta `lapacho`. `no-disponible` dibuja los textos de DP13, con
   `noindex`.
 
-- [ ] **Step 1: Tests, en rojo** (handlers llamados directo, `obtenerSitio` reemplazado):
+- [x] **Step 1: Tests, en rojo** (handlers llamados directo, `obtenerSitio` reemplazado):
   - `un token aceptado enciende el modo borrador para ese slug`.
   - Foco 2: `un token de otro sitio no enciende nada` (el CMS responde 401) y `lleva a la página de la
     vista previa que no está, no a lo publicado`.
@@ -1115,16 +1115,16 @@ Si algo no es así, se elige la alternativa más chica que cumpla DP14 y se anot
   - `en modo borrador sin cookie lleva a cerrar`.
   - `el layout de la vista previa no importa lib/contenido, @axs/cms-client ni next/headers` (como el
     de Sabrina, D108).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Probar a mano** con la base de capturas, el CMS con `PAYLOAD_SERVER_URL=http://localhost:3101
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Probar a mano** con la base de capturas, el CMS con `PAYLOAD_SERVER_URL=http://localhost:3101
   URL_BASE_DE_VISTA_PREVIA_GENERICOS=http://{slug}.localhost:3102 DOMINIO_DE_SITIOS=localhost` en la
   línea: crear un sitio nuevo de marca personal desde el panel con «Guardar borrador» (nace de la
   plantilla), abrir su vista previa con el botón y capturar la página con siluetas y avisos a 1440 y 390.
-- [ ] **Step 6: Validar rompiendo:** la cookie con `Domain=localhost`, pedir el borrador sin token, una
+- [x] **Step 6: Validar rompiendo:** la cookie con `Domain=localhost`, pedir el borrador sin token, una
   redirección a `/s/<slug>/`, un 401 que cae a lo publicado.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(genericos): vista previa del borrador por subdominio`
 
 ---

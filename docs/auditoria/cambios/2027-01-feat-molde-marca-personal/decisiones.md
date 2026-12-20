@@ -1013,3 +1013,48 @@ tarea 12:** la portada pasa `prioridad`, y la galería decide si usa `carga="laz
   panel (`ETIQUETAS_DE_TIPO.galeria`, «Galería»), que es un texto del catálogo y no del componente.
 
 **Por qué:** la revisión de la tarea 12 (I1, I2, M2, M5 y M6). [Propuesta, salvo lo marcado]
+
+## D70: La vista previa en una pestaña de la aplicación genérica es una copia de la de Sabrina, con el slug del host (2026-12-19)
+
+**Qué:** `lib/vistaPrevia.ts`, `lib/contenido.ts` (`contenidoParaMostrar(slug)`), los handlers de `/vista-previa` y
+`/vista-previa/cerrar`, la página «no disponible» y `PaginaConAvisos` se copian de Sabrina (DP16, D50), cada uno con un comentario
+que dice de dónde. Las rutas internas son `app/(vista-previa)/s/[slug]/vista-previa/...` (un layout raíz propio, D108 del proyecto
+3: fuentes de marca personal y paleta `lapacho`, sin pedirle nada al CMS) y el proxy reescribe `/vista-previa` al slug del host.
+Toda redirección va a `/`, `/vista-previa/cerrar` o `/vista-previa/no-disponible`, nunca a `/s/<slug>/...`. La cookie `vista-previa`
+no lleva `Domain`. `PaginaConAvisos` no baja la franja con `paddingTop`: la cabecera genérica va en el flujo. Los textos de la
+página vencida son los de `TEXTOS_DE_LA_APLICACION` (DP13).
+
+**Dos cosas que Sabrina no necesita:**
+- `/vista-previa` solo enciende el modo borrador si el sitio que el CMS devuelve es de un molde genérico (`sitioGenericoConToken`):
+  un token de Sabrina, que el CMS acepta para `sabrina`, no abre nada en `sabrina.<dominio>`.
+- `robots.txt` y el mapa del sitio leen siempre lo publicado (`sitioGenericoPublicado`), aunque el navegador tenga el modo borrador:
+  no deben cambiar por una vista previa abierta ni mandar a cerrarla.
+
+**Consecuencia conocida:** como Sabrina, todo pedido llama a `draftMode()`, así que las páginas de un sitio se arman al pedirse
+(lo que trae el CMS sigue con la caché de 60 segundos por slug). **Por qué:** foco 2 del plan: un host nunca ve el borrador de otro.
+[Propuesta]
+
+## D71: Quién puede enmarcar la vista previa y qué se guarda de ella (2026-12-19)
+
+**Qué:** el proxy pone `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Cache-Control: private, no-store` y
+`Referrer-Policy: no-referrer` a todo pedido de un host con sitio que empiece con `/vista-previa` (también `/vista-previa/cerrar`) o
+que traiga la cookie `vista-previa` o `__prerender_bypass` (la portada con el borrador). Se decide en el proxy y no en
+`next.config.ts` porque `headers()` se calcula al construir. La vista al costado del editor (tarea 9b) será la excepción: solo la
+enmarca el panel. Comprobado con el servidor real: la respuesta de `/vista-previa?token=` y la de `/` con el borrador llevan los
+cuatro; la portada pública no. **Por qué:** la vista previa muestra un borrador y su dirección lleva el token. [Propuesta]
+
+## D72: El token no se escribe en el registro de pedidos (2026-12-19)
+
+**Qué:** `next.config.ts` ignora `/^\/vista-previa(?:[/?#]|$)/` en `logging.incomingRequests`. Comprobado con `next dev`:
+`/vista-previa?token=...` no aparece en la terminal y el resto de los pedidos sí. `next start` no registra pedidos. **Lo que no se
+puede cerrar desde la aplicación:** el proxy inverso del despliegue (Caddy, Traefik, nginx) y cualquier registro de acceso del
+servidor ven la dirección con el token; hay que configurarlos para que no escriban el query string de `/vista-previa` (el token vive
+10 minutos y el CMS lo vuelve a juzgar en cada uso, pero conviene no dejarlo). Queda para el proyecto de despliegue. [A confirmar
+por Fabricio]
+
+## D73: El optimizador de imágenes de la aplicación genérica queda apagado (2026-12-19)
+
+**Qué:** `images.unoptimized: true` (con su test) en lugar de `localPatterns`. Ningún componente usa `next/image`, las fotos del CMS
+llegan con su dirección completa y las del muestrario se sirven tal cual, así que `/_next/image` no hace falta y, encendido,
+respondía en todos los hosts (tarea 8, revisión, hallazgo 7). Con el apagado, `/_next/image` da 404. **Por qué:** antes de servir
+borradores no debe quedar un camino que pida imágenes de cualquier lado desde el host de un cliente. [Propuesta]
