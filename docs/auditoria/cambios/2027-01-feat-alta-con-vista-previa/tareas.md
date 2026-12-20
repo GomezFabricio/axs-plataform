@@ -11,7 +11,8 @@ anota en `decisiones.md`.
 > `docs/anti-ia-principios.md`, y los expedientes `2027-01-feat-suscripciones-y-cobros` (sección 19 de su diseño),
 > `2027-01-feat-molde-marca-personal` (secciones 7, 10 y 11) y `2026-12-feat-panel-espacios` (la contraseña provisoria).
 > Para ejecutarlo con agentes: superpowers:subagent-driven-development, tarea por tarea, con una revisión después de cada una.
-> Numeración: D1 a D42 son decisiones de este expediente; DP1 a DP10, del plan (abajo).
+> Numeración: D1 a D59 son decisiones de este expediente (D43 a D59, las correcciones de la revisión del diseño del
+> 2026-12-20); DP1 a DP10, del plan (abajo).
 
 **Objetivo:** que una persona arme su sitio genérico con cuatro preguntas, lo vea con siluetas, lo pague ahí mismo y reciba sus
 accesos, que Axs dé de alta clientes con el mismo mecanismo y que el a medida deje su consulta.
@@ -38,9 +39,10 @@ Motion 12.40.0. Ninguna dependencia nueva (D39).
 Son 21 tareas, ninguna hecha. Cada una dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de riesgo
 alto**.
 
-**Tiempo** (de 1 a 1,5 horas por tarea, con su revisión): de 21 a 31,5 horas. Lo realista está cerca del techo: la 6, la 8, la 10,
-la 11, la 12 y la 16 (transacción, aislamiento de la vista, dinero, cuentas, borrado y la pantalla más cargada) valen cerca de dos
-cada una. Unas 30 horas.
+**Tiempo** (de 1 a 1,5 horas por tarea, con su revisión): de 21 a 31,5 horas. Lo realista está cerca del techo: la 6, la 7, la 8,
+la 10, la 11, la 12, la 16 y la 18 (transacción y candado del tope, dirección de confianza, aislamiento de la vista, dinero y
+cambios de medio, accesos con su reintento, borrado bajo dos candados, la pantalla más cargada, las guardas del panel) valen cerca
+de dos cada una; la 9, que quedó en una guarda del 5 (D47), vale media. Unas 32 horas.
 
 ## Lo que este plan supone del código (comprobado en `11cc591`; lo del 5, en su diseño)
 
@@ -66,11 +68,19 @@ cada una. Unas 30 horas.
 - `sites/genericos/`: `proxy.ts` (reescribe a `/s/<slug>/...` y pone `frame-ancestors` a la vista al costado), el grupo
   `(vista-previa)/s/[slug]/vista-previa/` con `no-disponible`, `lib/tipografias.ts` (`TIPOGRAFIAS`), `lib/textosDeLaAplicacion.ts`,
   `next.config.ts` (`logging.incomingRequests.ignore`, `transpilePackages`), el test de textos en los `.tsx`.
-- Del proyecto 5 (sección 19 de su diseño y su plan): `cotizar`, `obtenerPrecios`, `iniciarSuscripcion(req, pedido)`,
-  `SuscripcionIniciada`, `consultarEstadoDelPago`, `alSuceder` y `SucesoDeCobro`, `servicioDisponible(payload, clientaId)`,
-  `conCandado(req, referencia, fn)`, `nuevaReferencia()`, `dependenciasDeCobros(payload)` con el puerto `Correo` y
-  `CorreoDePayload`, `informarTransferencia`, `ProveedorFalso` y `tests/soporte/cobros.ts`, los parámetros `datosDeTransferencia`,
-  `correoDeAvisosDeAxs` y `horasDeUnLinkDePago`, y el registro `cambios-de-parametros`.
+- Del proyecto 5 (sección 19 de su diseño y su plan, en `0893767`): `cotizar`, `obtenerPrecios`, `iniciarSuscripcion(req,
+  pedido)` (en `cobros/servicios/iniciarSuscripcion.ts`, con `urlDeRetorno` de `URLS_DE_RETORNO_PERMITIDAS`, su D60),
+  `SuscripcionIniciada` (la de transferencia con `cobroId`, B2), `descartarSuscripcionPendiente(req, suscripcionId, deps)` (B3),
+  `informarTransferencia(req, cobroId, datos)` (también el actor de sistema, B1) y `rechazarTransferencia`, `consultarEstadoDelPago`,
+  `alSuceder` y `SucesoDeCobro` con la bandeja `sucesos-pendientes` (su D53: al menos una vez), `servicioDisponible(payload,
+  clientaId)`, `conCandado(payload, referencia, fn: (req) => Promise<T>)` (su DP6, abre su propia transacción),
+  `direccionDeConfianza(cabeceras, entorno)` con `PROXIES_DE_CONFIANZA` (`cobros/servicios/direccion.ts`, su D54), el contador de
+  cupones fallidos de `cotizar` (200 por hora), `suscripciones.debitos[]` (su D47), `clientas.anonimizadaEn` (su D42),
+  `nuevaReferencia()`, `dependenciasDeCobros(payload)` con el puerto `Correo` y `CorreoDePayload`, `ProveedorFalso` y
+  `tests/soporte/cobros.ts`, los parámetros `datosDeTransferencia`, `correoDeAvisosDeAxs` y `horasDeUnLinkDePago`, y el registro
+  `cambios-de-parametros`.
+- `apps/cms/src/claves/endpoints.ts`: `puedeRestablecer(actor, objetivo)` (`personas.editar` y `puedeAdministrar`);
+  `collections/registroDeCambios.ts`: `anotarCambio`; `permisos/modulos/clientas.ts`: `clientas.borrar` (reservado).
 
 ## Restricciones globales
 
@@ -80,20 +90,26 @@ cada una. Unas 30 horas.
 - **Ningún rastreador de terceros** en el sitio de Axs ni en la vista del alta: sin análisis, CAPTCHA, píxeles ni fuentes de otro
   servidor en el navegador (`next/font` las sirve desde el sitio).
 - **Ninguna ruta pública acepta del navegador** un monto, un cliente, un sitio, un molde ni una persona, y ninguna mira `req.user`.
-- **La clave del alta** no se guarda (solo su huella), no se escribe en ningún log y no viaja como referente. La provisoria tampoco.
+- **La clave del alta** no se guarda (solo su huella), no se escribe en ningún log, no viaja como referente y hacia el CMS va
+  solo en la cabecera `X-Clave-Del-Alta` (D54). La provisoria tampoco se guarda ni se registra.
+- **La dirección de la persona** es siempre `direccionDeConfianza` del 5, nunca el primer valor de `x-forwarded-for` (D45).
+- **Candados:** las rutas de la clave y `vencerAlta` dentro de `conCandado(payload, alta.referencia, ...)`; primero el del alta,
+  después el de la suscripción, nunca al revés (D49).
 - **Datos personales:** los logs y la salida de los comandos no llevan nombre, marca, correo, WhatsApp, dirección IP ni clave.
 - **Aislamiento:** `altas` es de plataforma, clasificada en `reglas-de-aislamiento.test.ts`, con `lockDocuments: false`,
   `disableBulkEdit` y `disableBulkDelete`; ninguna persona de cliente la lee.
 - **Permisos, no roles:** ninguna comprobación pregunta por un perfil; los nombres de perfil solo en `tests/soporte/fabricas.ts`.
-- **Migraciones** (D39 del proyecto 4b y D55 del 4): un valor nuevo de un enumerado en una migración y su uso en otra; todo `down()`
-  que quita valores comprueba que ninguna fila los usa; cada migración se aplica, revierte y vuelve a aplicar sobre una base
-  `axs_verif_*`, y `grep -oE '"[a-z0-9_]{64,}"' <archivo>` no da nada.
+- **Migraciones** (D39 del proyecto 4b, D55 del 4 y D52 del 5): un valor nuevo de un enumerado en una migración y su uso en otra;
+  todo `down()` que quita valores comprueba que ninguna fila los usa; todo `down()` que borra una tabla o un grupo de parámetros
+  se niega si hay filas o valores que no puso la migración (D55); cada migración se aplica, revierte y vuelve a aplicar sobre una
+  base `axs_verif_*`, y `grep -oE '"[a-z0-9_]{64,}"' <archivo>` no da nada.
 - **Bases:** solo `axs_verif_*`, borradas al terminar. **Puertos:** 3101 el CMS, 3102 la aplicación genérica, 3106 el sitio de Axs.
 - **Textos:** sin em-dash; voseo; «cliente» y «Titular» en el panel; todo texto visible sale de los parámetros, de
   `TEXTOS_DEL_PANEL`, de `sites/axs/lib/textos.ts` o del catálogo, nunca de un `.tsx`. Íconos de Phosphor. Motion solo en el cambio
   de paso (opacidad y 8 px, 180 ms, ease-out), apagado con `prefers-reduced-motion`.
-- **Tests:** test primero; cada test nuevo se valida rompiendo a mano la regla que nombra; los tests que editan crean sus datos.
-  Antes de cerrar una tarea de riesgo alto, «Validar rompiendo» rompe cada regla en una copia y la suite lo nota.
+- **Tests:** test primero; cada test nuevo se valida rompiendo a mano la regla que nombra; los tests que editan o borran crean sus
+  datos con las fábricas, sobre una base `axs_verif_*` nueva, nunca una copia de la de desarrollo. Antes de cerrar una tarea de
+  riesgo alto, «Validar rompiendo» rompe cada regla en una copia y la suite lo nota.
 - Commits convencionales en español, sin firmas ni co-autoría. Sin `git push`. Sin documentos `odd/` (D41). Se commitea por ruta:
   `git add -- <rutas> && git commit -m "<mensaje>" -- <rutas>`.
 
@@ -110,9 +126,28 @@ cada una. Unas 30 horas.
 4. **Borrar lo pagado:** una vencida cuyo pago entra mientras corre la limpieza; una con la transferencia informada; una del
    origen `axs`; la limpieza de un alta no toca el sitio ni los archivos de otro cliente. Tarea 12.
 5. **El contrato de `/alta`:** `plan=AMEDIDA`, `rubro=perfumes&rubro=marcaPersonal`, `rubro=restaurantes`, `rubro` cerrado por el
-   parámetro, `plan=aMedida&rubro=perfumes`, `cupon=<script>`: 307 a la dirección canónica, nunca 404 ni 500. Tarea 14.
+   parámetro, `plan=aMedida&rubro=perfumes`, `cupon=<script>`, `cupon=ABC12` (5 caracteres, D59): 307 a la dirección canónica,
+   nunca 404 ni 500. Tarea 14.
 6. **Lo que dice la vuelta:** `GET /api/altas/estado/<referencia>` no trae nada más que `estado` y `correoOculto`, y una referencia
-   que no existe responde como una vencida. Tarea 10.
+   que no existe responde como una vencida; un alta pagada sin el correo enviado a los 10 minutos dice `accesosDemorados`. Tareas 10
+   y 17.
+7. **El correo de accesos que se pierde** (D44): el proceso muere entre la confirmación y el envío (un `Correo` que lanza después de
+   confirmar) y corre `altas:avanzar`: un correo con una provisoria que funciona y la primera ya no vale; con la persona que ya
+   eligió su contraseña, nada. Tarea 11.
+8. **La dirección inventada** (D45, D46): un `x-forwarded-for` distinto en cada pedido no reinicia el diario; sin
+   `PROXIES_DE_CONFIANZA` el diario no se aplica y el minuto es 30 para todos; al 50 % y al 80 % del tope la dificultad sube; una
+   vista previa que nadie volvió a abrir vence a las 24 horas y una reabierta a los 7 días. Tareas 6 y 7.
+9. **El pago que entra a mitad de la limpieza** (D48, D49, D50): el falso aprueba después de la relectura y antes de B3; una
+   transferencia informada y sin rechazar; una cortesía que Axs le dio al cliente; el sitio publicado una vez: nada borrado y el alta
+   no `vencida`. Con una transferencia rechazada, sí vence después del plazo extendido. Tareas 9 y 12.
+10. **Cambiar de idea en el pago** (D52): tarjeta y después transferencia (una suscripción viva, un débito cancelando); transferencia
+    rechazada y después tarjeta; el cuarto intento; seis «Pagar» en una hora; un cupón inventado por «Pagar» que cuenta como fallido.
+    Tarea 10.
+11. **Una cuenta tomada desde el panel** (D53): «Reenviar accesos» de una persona que ya eligió su contraseña, «Cambiar el correo»
+    después de entregar sin `personas.editar`, «Descartar» con una persona del cliente sin `clientas.borrar`: 403 y nada cambia.
+    Tarea 18.
+12. **Revertir con datos** (D55): bajar la migración de `altas` con una fila, o la de los parámetros con un texto cambiado: se niega
+    y nada cambia. Tareas 4 y 5.
 
 ## Decisiones del plan
 
@@ -124,17 +159,24 @@ cada una. Unas 30 horas.
   "descartada", "consulta", "contactada"]`; `ENVIOS_DE_ACCESOS = ["pendiente", "enviado", "fallido", "correoEnUso"]`.
 - **DP3. Formas:** clave = 32 bytes de `randomBytes` en base64url (43 caracteres, `/^[A-Za-z0-9_-]{43}$/`); referencia =
   `nuevaReferencia()` del 5 (24, `/^[a-z2-7]{24}$/`); huellas con HMAC-SHA256 y una clave derivada del secreto por etiqueta
-  (`alta-clave`, `alta-direccion`, `alta-desafio`, `alta-vista-previa`), como `token.ts`.
-- **DP4. Constantes de seguridad** (en `altas/dominio/desafio.ts` y `tokenDeVista.ts`): `DIFICULTAD_DEL_DESAFIO = 16`,
+  (`alta-clave`, `alta-direccion`, `alta-desafio`, `alta-vista-previa`), como `token.ts`. La clave viaja al CMS en la cabecera
+  `X-Clave-Del-Alta`; las rutas de la clave son `GET /api/altas/actual`, `POST /api/altas/actual/paleta`, `/actual/pagar` y
+  `/actual/transferencia` (D54). El token de la vista lleva `clave`: los primeros 8 caracteres de `huellaDeLaClave` (D59).
+- **DP4. Constantes de seguridad** (en `altas/dominio/desafio.ts` y `tokenDeVista.ts`): `DIFICULTADES_DEL_DESAFIO = [{ hasta: 0.5,
+  bits: 16 }, { hasta: 0.8, bits: 18 }, { hasta: Infinity, bits: 20 }]` según la ocupación del tope (D46),
   `MINIMO_DEL_DESAFIO_MS = 3_000`, `MAXIMO_DEL_DESAFIO_MS = 2 * 60 * 60_000`, `VIDA_DEL_TOKEN_DEL_ALTA_EN_MINUTOS = 30`,
-  `LARGO_MAXIMO_DEL_DESAFIO = 600`.
+  `LARGO_MAXIMO_DEL_DESAFIO = 600`, `MINUTOS_PARA_CONTAR_COMO_REABIERTA = 10`, `MINUTOS_DE_UN_ENVIO_COLGADO = 10`,
+  `INTENTOS_DE_PAGO_MAXIMOS = 3`.
 - **DP5. Variables de entorno:** `URL_DEL_SITIO_DE_AXS` en el CMS (CORS, vuelta, correos) y en la aplicación genérica
-  (`frame-ancestors`); `URL_DEL_CMS` y `NEXT_PUBLIC_URL_DEL_CMS` en el sitio de Axs; la base de la vista sigue en
-  `URL_BASE_DE_VISTA_PREVIA_GENERICOS`. Sin `URL_DEL_SITIO_DE_AXS`, el CMS rechaza todo CORS y la ruta de la vista del alta pone
+  (`frame-ancestors`); esa misma dirección tiene que estar en `URLS_DE_RETORNO_PERMITIDAS` del 5 (D59); `PROXIES_DE_CONFIANZA` del
+  5 decide la dirección de la persona (D45); `URL_DEL_CMS` y `NEXT_PUBLIC_URL_DEL_CMS` en el sitio de Axs; la base de la vista sigue
+  en `URL_BASE_DE_VISTA_PREVIA_GENERICOS`. Sin `URL_DEL_SITIO_DE_AXS`, el CMS rechaza todo CORS y la ruta de la vista del alta pone
   `frame-ancestors 'none'`.
 - **DP6. La cookie:** `axs_alta`, `HttpOnly`, `SameSite=Lax`, `Secure` fuera de desarrollo, `Path=/alta`, que vence con el alta.
-- **DP7. Límites:** claves del límite en memoria con prefijo por ruta (`alta:crear:<ip>`, `alta:clave:<huella>`); el diario y el
-  total cuentan en `altas`.
+- **DP7. Límites:** claves del límite en memoria con prefijo por ruta (`alta:crear:<direccion>`, `alta:clave:<huella>`,
+  `alta:pagar:<huella>` con ventana de una hora), con la dirección de `direccionParaElAlta(cabeceras, entorno): string | null`
+  (`direccionDeConfianza` del 5 y la IPv6 recortada a su /64; `null` sin `PROXIES_DE_CONFIANZA`); el diario y el total cuentan en
+  `altas`, el total dentro de un `pg_advisory_xact_lock(hashtext('altas:tope'))`.
 - **DP8. El sitio de Axs:** `sites/axs/` con `app/layout.tsx`, `app/not-found.tsx`, `app/alta/` (`page.tsx`, `abrir/[clave]/route.ts`,
   `[clave]/page.tsx`, `listo/[referencia]/page.tsx`, `condiciones/page.tsx`, `layout.tsx` con `noindex` salvo `/alta`),
   `components/` (`CabeceraDeAxs`, `PieDeAxs`) y `components/alta/`, `lib/` (`textos.ts`, `paleta.ts`, `cms.ts`, `alta/direccion.ts`,
@@ -162,6 +204,13 @@ cada una. Unas 30 horas.
 | Segunda transferencia informada | `Ya nos avisaste de esta transferencia.` |
 | Enlace mostrado en el panel | `Copiá el enlace ahora: no se vuelve a mostrar.` |
 | Marca desconocida en un correo | `La marca {<marca>} no existe. Se pueden usar <lista>.` |
+| Un pago en curso al cambiar de medio | `Ya hay un pago en curso. Esperá a que se confirme.` |
+| Cuarto intento de pago | `Ya probaste varias veces. Escribinos y lo resolvemos.` |
+| El 5 rechaza la dirección de vuelta | `No pudimos iniciar el pago. Escribinos.` |
+| La vuelta con los accesos demorados | `Hubo una demora con tus accesos. Axs te escribe en el día.` |
+| Confirmar el correo al pagar | `¿Está bien escrito? Te mandamos los accesos a <correo>.` |
+| Reenviar accesos a quien ya eligió su contraseña | `Esta persona ya eligió su contraseña. Que use «¿Olvidaste tu contraseña?».` |
+| Revertir una migración con datos | `Hay altas guardadas: esta migración no se revierte.` / `Los parámetros del alta cambiaron: esta migración no se revierte.` |
 
 ---
 
@@ -190,7 +239,8 @@ cada una. Unas 30 horas.
     primera clara`; `con fondo oscuro y sin colores, la primera oscura`; `en perfumes, violeta da iris y oscuro da oud`; `cada molde
     genérico tiene al menos una paleta oscura` (si no, `paletaMasCercana` no tiene a dónde ir).
   - `leerParametrosDelAlta` con los casos del Foco 5 (`habiaInvalidos` verdadero y solo lo válido en `parametros`); `sin plan y con
-    rubro, el plan es generico`; `un nombre de parámetro desconocido no cuenta como inválido`.
+    rubro, el plan es generico`; `un nombre de parámetro desconocido no cuenta como inválido`; `un cupón de 5 caracteres es
+    inválido y uno de 6 vale` (D59).
   - `leerParametrosDelAlta(direccionDelAlta(x))` devuelve `x` para cada combinación de claves.
 - [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client test -- tests/alta.test.ts`
 - [ ] **Step 3: Implementar.** Funciones puras; sin Zod en lo que va por `claves` (el navegador del panel lo importa).
@@ -211,17 +261,23 @@ cada una. Unas 30 horas.
 - Test: `apps/cms/tests/unitarios/altas/direccion.test.ts`, `generacion.test.ts`, `desafio.test.ts`; `packages/cms-client/tests/alta.test.ts`
 
 **Interfaces:**
-- Produces: `direccionDesdeMarca(marca: string, tomada: (slug: string) => Promise<boolean>): Promise<string>` (diseño, sección 5).
+- Produces: `direccionDesdeMarca(marca: string, nombre: string, tomada: (slug: string) => Promise<boolean>): Promise<string>`
+  (diseño, sección 5; `nombre` es la persona, para la marca sin letras ni números); `siguienteDireccion(slug: string): string`
+  (el sufijo siguiente, para el reintento de la tarea 6).
+- Produces: `dificultadPara(ocupacion: number): number` (DP4, D46).
 - Produces: `generacionPara: Record<ClaveMoldeGenerico, (r: { nombre: string; marca: string }) => { nombreDelSitio: string;
   generacion: GeneracionDelSitio }>` (D4).
-- Produces: `emitirDesafio(secreto: string, ahora: Date, azar?): string`; `verificarSolucion(desafio: string, solucion: string,
-  secreto: string, ahora: Date): { ok: true; huella: string } | { ok: false }` (DP4; la huella es el SHA-256 del desafío).
+- Produces: `emitirDesafio(secreto: string, dificultad: number, ahora: Date, azar?): string` (la dificultad va firmada adentro);
+  `verificarSolucion(desafio: string, solucion: string, secreto: string, ahora: Date): { ok: true; huella: string } | { ok: false }`
+  (DP4; la huella es el SHA-256 del desafío; exige los bits que dice el desafío).
 - Produces (cms-client): `resolverDesafio(desafio: string, dificultad: number): Promise<string>`.
 
 - [ ] **Step 1: Tests, en rojo:**
   - `«Perfumería Acosta» da perfumeria-acosta`; `«Ñandú & Co.» da nandu-co`; `una marca de 80 letras da 40 sin guion al final`;
     `«Admin» da admin-sitio`; `tomada da -2 y después -3`; `con -2 a -50 tomadas, cuatro letras al azar`; `toda salida cumple la
-    regla de etiqueta DNS del proyecto 4`.
+    regla de etiqueta DNS del proyecto 4`; `«✨💄» toma el nombre de la persona` y `con nombre y marca sin letras da sitio- y
+    cuatro al azar` (D59).
+  - `dificultadPara da 16 por debajo de 0,5, 18 hasta 0,8 y 20 arriba`; `una solución de 16 bits no pasa un desafío de 18`.
   - `en marca personal el nombre del sitio es la persona`; `en perfumes es la marca`; `la marca vacía toma el nombre`.
   - `una solución de resolverDesafio pasa verificarSolucion`; `a los 2 segundos no vale y a las 2 horas y 1 segundo tampoco`; `con
     otro secreto no vale`; `un desafío firmado con la etiqueta de la vista previa no vale`; `una solución con 15 bits en cero no
@@ -269,7 +325,8 @@ cada una. Unas 30 horas.
 
 **Files:**
 - Modify: `apps/cms/src/globals/Parametros.ts` (grupo `altas`, sección 17 del diseño; lecturas como sistema `parametrosDeAltas(req)`)
-- Create: `apps/cms/src/altas/textos.ts` (valores iniciales de los cinco correos y de las condiciones), `apps/cms/src/altas/dominio/marcas.ts`
+- Create: `apps/cms/src/altas/textos.ts` (valores iniciales de los siete correos de la sección 18 del diseño, con
+  `{arrepentimiento}` al pie de `accesos` y de `transferenciaRechazadaDelAlta`, y de las condiciones), `apps/cms/src/altas/dominio/marcas.ts`
 - Create: migración `<fecha>_parametros_altas`
 - Test: `apps/cms/tests/integracion/altas/parametros.test.ts`, `apps/cms/tests/unitarios/altas/marcas.test.ts`
 
@@ -281,9 +338,11 @@ cada una. Unas 30 horas.
 - [ ] **Step 1: Tests, en rojo:** `cada parámetro nace con su valor inicial`; `fuera de rango responde con su mensaje en castellano`
   (uno por campo numérico); `rubrosAbiertos no queda vacío`; `una marca que no existe en el correo accesos no se guarda`; `cambiar un
   parámetro de altas deja su entrada en cambios-de-parametros`; `ningún texto inicial tiene em-dash`; `la versión cambia si cambia
-  una coma del texto`; `una persona sin parametros.editar no los cambia`.
+  una coma del texto`; `una persona sin parametros.editar no los cambia`; `el texto inicial de accesos lleva {arrepentimiento}`
+  (D56); Foco 12: `revertir con un parámetro del alta cambiado se niega sin cambiar nada` (D55).
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración sobre `axs_verif_parametros_altas`: aplicar, revertir, aplicar.
+- [ ] **Step 3: Implementar.** El `down()` compara cada campo del grupo con su valor inicial y lanza su mensaje si alguno difiere.
+  Migración sobre `axs_verif_parametros_altas`: aplicar, revertir, aplicar.
 - [ ] **Step 4: Verde y suite completa.**
 - [ ] **Step 5: Validar rompiendo:** aceptar `{clave}` en `consultaRecibida`; un máximo de horas de 169.
 - [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): parámetros del alta`
@@ -297,8 +356,9 @@ cada una. Unas 30 horas.
 **Files:**
 - Create: `apps/cms/src/collections/Altas.ts` (sección 6 del diseño), `apps/cms/src/altas/dominio/transiciones.ts`
 - Create: migración `<fecha>_altas` (tabla, índices únicos de `referencia`, `huellaDeLaClave` y `huellaDelDesafio`, índice por
-  `huellaDeLaDireccion` y `createdAt`)
-- Modify: `payload.config.ts`, `payload-types.ts`, `tests/integracion/reglas-de-aislamiento.test.ts` (de plataforma)
+  `huellaDeLaDireccion` y `createdAt`; la columna `en_alta` de `clientas`)
+- Modify: `apps/cms/src/collections/Clientas.ts` (`enAlta`, casilla que escribe solo el sistema, D59), `payload.config.ts`,
+  `payload-types.ts`, `tests/integracion/reglas-de-aislamiento.test.ts` (de plataforma)
 - Test: `apps/cms/tests/integracion/altas/coleccion.test.ts`, `apps/cms/tests/unitarios/altas/transiciones.test.ts`
 
 **Interfaces:**
@@ -308,9 +368,11 @@ cada una. Unas 30 horas.
 - [ ] **Step 1: Tests, en rojo:** `solo altas.ver la lee` (la Titular, la Editora y sin sesión: 403 o vacío, por REST y por API
   local con `overrideAccess: false`); `nadie la crea, la cambia ni la borra por REST, tampoco el Dueño de Axs`; `el historial no se
   reescribe`; `dos altas con la misma huella de desafío no se guardan`; `de pagada no se vuelve a vistaPrevia`; `de consulta no se
-  pasa a pagando`.
+  pasa a pagando`; `el Dueño de Axs no lee huellaDeLaClave, huellaDelDesafio ni huellaDeLaDireccion por REST` (D59); `ninguna
+  persona escribe clientas.enAlta`; Foco 12: `revertir con una fila en altas se niega sin cambiar nada` (D55).
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración sobre `axs_verif_altas`.
+- [ ] **Step 3: Implementar.** El `down()` cuenta las filas de `altas` y lanza su mensaje si hay alguna; quita `en_alta` solo
+  si ninguna clienta la tiene en verdadero. Migración sobre `axs_verif_altas`.
 - [ ] **Step 4: Verde y suite completa.**
 - [ ] **Step 5: Validar rompiendo:** `read` con `altas.ver` de nivel cliente; quitar el índice único del desafío; una transición
   `vencida → vistaPrevia`.
@@ -330,9 +392,12 @@ cada una. Unas 30 horas.
 - Consumes: `generacionPara`, `direccionDesdeMarca` (tarea 2), `paletaMasCercana` (1), `parametrosDeAltas` (4), `llenarConLaPlantilla`
   (por el `create` de `sitios`), `nuevaReferencia` (5).
 - Produces: `DatosDelAlta { rubro; nombre; marca; colores; prefiereOscuro; correo?; whatsapp? }`; `crearAlta(req, datos, origen:
-  { origen: "sola"; desafio: string; huellaDeLaDireccion: string } | { origen: "axs" }): Promise<{ altaId; clave; referencia; slug }>`;
-  `capacidadDelAltaSola(req, huellaDeLaDireccion, ahora): Promise<"abierta" | "cerrada" | "topeTotal" | "topeDeLaDireccion">`;
-  `nuevaClave(): { clave; huella }`; `huellaDeLaClave(clave, secreto)`.
+  { origen: "sola"; desafio: string; huellaDeLaDireccion: string | null } | { origen: "axs" }): Promise<{ altaId; clave;
+  referencia; slug }>` (`null` sin `PROXIES_DE_CONFIANZA`: no se cuenta el diario, D45);
+  `capacidadDelAltaSola(req, huellaDeLaDireccion: string | null, ahora): Promise<{ estado: "abierta" | "cerrada" | "topeTotal" |
+  "topeDeLaDireccion"; ocupacion: number }>` (`ocupacion` = vistas previas `sola` vivas sobre el tope; la usa `dificultadPara`);
+  `nuevaClave(): { clave; huella }`; `huellaDeLaClave(clave, secreto)`. Un alta `sola` nace con `venceEl` a
+  `horasDeUnaVistaPreviaNoReabierta` (D46).
 
 - [ ] **Step 1: Tests, en rojo:**
   - `crea el cliente, el sitio en borrador con la plantilla y el alta` (marca personal: el título de la portada dice «Hola, soy
@@ -343,12 +408,18 @@ cada una. Unas 30 horas.
   - `dos altas con la misma marca dan dos direcciones`.
   - `con el alta sola cerrada, un rubro cerrado, el tope total o el de la dirección, no crea nada` (cuatro casos, conteo de las
     cuatro colecciones).
-  - `el origen axs no mira los topes ni vence` (`venceEl` nulo) y `guarda creadaPor`.
-  - `la clave no se guarda: solo su huella`.
+  - `el origen axs no mira los topes ni vence` (`venceEl` nulo), `no cuenta para el tope total` y `guarda creadaPor` (D59).
+  - `la clave no se guarda: solo su huella`; `el cliente nace con enAlta`.
+  - `un alta sola nace con venceEl a las 24 horas` (D46).
+  - `con 299 abiertas y tope 300, dos crear a la vez dejan 300 y uno recibe el tope` (dos promesas en paralelo, D59).
+  - `dos crear a la vez con la misma marca dan dos direcciones` (el que pierde el índice único reintenta con el sufijo siguiente).
+  - `sin huella de la dirección (sin PROXIES_DE_CONFIANZA) no mira el diario y sí el tope total` (D45).
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Todo en una transacción, como sistema; los topes se cuentan dentro de ella.
+- [ ] **Step 3: Implementar.** Todo en una transacción, como sistema; los topes se cuentan dentro de ella y bajo el
+  `pg_advisory_xact_lock` de DP7.
 - [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** crear el cliente fuera de la transacción; contar el tope antes de abrirla; guardar la clave.
+- [ ] **Step 5: Validar rompiendo:** crear el cliente fuera de la transacción; contar el tope sin el candado (falla el test de los
+  dos a la vez); guardar la clave; contar las del origen `axs` en el tope.
 - [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): crear un alta con su sitio generado`
 
 ---
@@ -368,21 +439,31 @@ cada una. Unas 30 horas.
 
 **Interfaces:**
 - Consumes: `crearAlta`, `capacidadDelAltaSola` (6), `verificarSolucion` (2).
-- Produces: las cuatro rutas de la sección 15 del diseño; `conCors(respuesta, origen)` y `opcionesDeCors(req)`;
+- Consumes: `direccionDeConfianza(cabeceras, entorno)` (5, su D54), `dificultadPara` (2).
+- Produces: las cuatro rutas de la sección 15 del diseño; `conCors(respuesta, origen)` y `opcionesDeCors(req)` (permiten
+  `X-Clave-Del-Alta`, nunca `Access-Control-Allow-Credentials`); `direccionParaElAlta(cabeceras, entorno): string | null` (DP7);
   `guardarConsulta(req, datos, huellaDelDesafio, huellaDeLaDireccion)`.
 
 - [ ] **Step 1: Tests, en rojo:**
   - Foco 2 entero sobre `POST /api/altas` y sobre `consultas`.
+  - Foco 8: `seis crear con un x-forwarded-for distinto cada uno y PROXIES_DE_CONFIANZA=1, desde la misma dirección de confianza,
+    dan cinco altas y un 429`; `dos IPv6 del mismo /64 cuentan juntas`; `sin PROXIES_DE_CONFIANZA no hay diario y el minuto es 30
+    para todos`; `el desafío lleva 18 bits con el 60 % del tope ocupado y 20 con el 85 %` (D45, D46).
   - `opciones lista solo los rubros abiertos y dice si hay transferencia`.
-  - `CORS: con el origen del sitio de Axs, lo permite; con otro, sin la cabecera`; `OPTIONS contesta`.
+  - `CORS: con el origen del sitio de Axs, lo permite; con otro, sin la cabecera`; `OPTIONS contesta y permite X-Clave-Del-Alta`;
+    `ninguna respuesta lleva Access-Control-Allow-Credentials` y `cms-client llama con credentials omit` (D59).
   - `con una cookie de sesión de una persona de Axs, crear sigue siendo del origen sola` (pasa por los topes).
   - `al tope total, crear responde 429 con su mensaje y Axs recibe un correo topeDeVistasPrevias por día`.
-  - `una consulta guarda la fila y manda consultaRecibida a correoDeAvisosDeAxs; sin ese parámetro, la guarda igual`.
+  - `una consulta guarda la fila y manda consultaRecibida a correoDeAvisosDeAxs; sin ese parámetro, la guarda igual`; `la undécima
+    del día no manda consultaRecibida y queda para consultasDelDia` (D59).
   - `cms-client valida cada respuesta con Zod`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Zod con `.strict()`; la dirección se lee como en `app/api/sitios/[slug]/contenido/route.ts`.
+- [ ] **Step 3: Implementar.** Zod con `.strict()`; la dirección, con `direccionParaElAlta`, nunca la lectura de
+  `app/api/sitios/[slug]/contenido/route.ts` (toma el primer `x-forwarded-for`). Sin `PROXIES_DE_CONFIANZA` y con
+  `NODE_ENV=production`, una línea en el log al arrancar.
 - [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** decir en el mensaje cuál barrera falló; mirar `req.user`; CORS con `*`.
+- [ ] **Step 5: Validar rompiendo:** decir en el mensaje cuál barrera falló; mirar `req.user`; CORS con `*`; leer el primer
+  `x-forwarded-for` (falla el Foco 8); la dificultad fija en 16.
 - [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): rutas públicas del formulario`
 
 ---
@@ -393,20 +474,28 @@ cada una. Unas 30 horas.
 
 **Files:**
 - Create: `apps/cms/src/altas/dominio/tokenDeVista.ts`, `apps/cms/src/altas/servicios/vistaPrevia.ts`,
-  `apps/cms/src/app/api/altas/[clave]/route.ts`, `[clave]/paleta/route.ts`, `vista-previa/route.ts`
+  `apps/cms/src/app/api/altas/actual/route.ts`, `actual/paleta/route.ts`, `vista-previa/route.ts`
 - Modify: `apps/cms/src/secciones/vistaPrevia/leerBorrador.ts` (exporta `leerVistaPreviaDelAlta`, que usa `armarVistaPrevia` como
-  sistema y con `avisos: []`), `packages/cms-client/src/alta.ts` (`ResumenDelAltaSchema`, `obtenerResumenDelAlta`,
-  `cambiarPaletaDelAlta`, `obtenerVistaPreviaDelAlta`)
+  sistema y con `avisos: []`), `apps/cms/next.config.ts` (`logging.incomingRequests.ignore` para `/api/altas/`, D54),
+  `packages/cms-client/src/alta.ts` (`ResumenDelAltaSchema`, `obtenerResumenDelAlta`, `cambiarPaletaDelAlta`,
+  `obtenerVistaPreviaDelAlta`, todas con la clave en `X-Clave-Del-Alta`)
 - Test: `apps/cms/tests/integracion/altas/vista-previa.test.ts`, `apps/cms/tests/unitarios/altas/token-de-vista.test.ts`
 
 **Interfaces:**
-- Produces: `firmarTokenDelAlta({ alta, sitio }, secreto, ahora): string`; `leerTokenDelAlta(token, secreto, ahora): { alta; sitio;
-  vence } | null`.
-- Produces: `altaPorClave(req, clave, ahora): Promise<Alta | null>` (vigente, en `vistaPrevia` o `pagando`);
-  `resumenDelAlta(req, alta, ahora): Promise<ResumenDelAlta>` (con `direccionDeLaVista`); `cambiarPaleta(req, alta, paleta)`.
+- Produces: `firmarTokenDelAlta({ alta, sitio, clave }, secreto, ahora): string` (`clave` = los primeros 8 caracteres de
+  `huellaDeLaClave`, D59); `leerTokenDelAlta(token, secreto, ahora): { alta; sitio; clave; vence } | null`.
+- Produces: `claveDeLaPeticion(req): string | null` (lee `X-Clave-Del-Alta` con la forma de DP3); `altaPorClave(req, clave, ahora):
+  Promise<Alta | null>` (vigente, en `vistaPrevia` o `pagando`); `conElAlta(payload, clave, ahora, fn: (req, alta) => Promise<T>)`
+  (busca el alta, toma `conCandado(payload, alta.referencia, ...)` y la vuelve a leer y mirar adentro: lo usan las cuatro rutas de
+  la clave, D49); `resumenDelAlta(req, alta, ahora): Promise<ResumenDelAlta>` (con `direccionDeLaVista`; anota `reabiertaEn` y pasa
+  `venceEl` a `diasDeLaVistaPrevia` desde la creación si pasaron más de 10 minutos, D46); `cambiarPaleta(req, alta, paleta)`.
 
 - [ ] **Step 1: Tests, en rojo:**
-  - Foco 1 entero (REST, con el mismo cuerpo de 404).
+  - Foco 1 entero (REST, con el mismo cuerpo de 404). Las altas vencidas y pagadas del Foco se arman escribiendo como sistema en
+    `altas`, sin las tareas 10 a 12 (D59).
+  - `una clave en la dirección (/api/altas/<clave>) da 404`: solo vale la cabecera (D54).
+  - `después de Enlace nuevo, un token sacado con la clave anterior no vale` (se simula cambiando `huellaDeLaClave` como sistema).
+  - `el resumen pedido a los 11 minutos anota reabiertaEn y pasa venceEl a 7 días`; `a los 5 minutos, no` (D46).
   - `la vista trae el borrador con siluetas y sin avisos`; `después de cambiar la paleta, la trae con la nueva`.
   - `una paleta de otro molde responde su mensaje y no cambia nada`.
   - `el resumen no trae el correo en el origen sola antes de pagar` y `trae el que cargó Axs en el origen axs`.
@@ -416,36 +505,38 @@ cada una. Unas 30 horas.
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde y suite completa.**
 - [ ] **Step 5: Validar rompiendo:** no comprobar el slug del host; firmar con la etiqueta de la vista previa del panel; devolver
-  los avisos.
+  los avisos; no comparar la `clave` del token; aceptar la clave en la dirección.
 - [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): vista previa del alta`
 
 ---
 
-### Task 9: Lo que le falta al proyecto 5
+### Task 9: Lo que falta del proyecto 5: la guarda de B3 y el contador de cupones
 
-**Juicio:** integración, de riesgo alto (dinero).
+**Juicio:** integración, de riesgo alto (dinero). Media hora: B1 a B3 ya son del 5 (su D62, D47 de este expediente).
 
 **Files:**
-- Modify: `apps/cms/src/cobros/servicios/transferencias.ts` (B1), `iniciarSuscripcion.ts` (B2)
-- Create: `apps/cms/src/cobros/servicios/descartarPendiente.ts` (B3)
-- Modify: `docs/auditoria/cambios/2027-01-feat-suscripciones-y-cobros/decisiones.md` (una entrada que nombra D33 a D35 de este
-  expediente)
-- Test: `apps/cms/tests/integracion/cobros/transferencias.test.ts`, `iniciar-suscripcion.test.ts`, `descartar-pendiente.test.ts`
+- Modify: `apps/cms/src/cobros/servicios/iniciarSuscripcion.ts` (la guarda de `descartarSuscripcionPendiente`), y solo si el
+  contador de cupones fallidos de `cotizar` vive dentro de su ruta, `apps/cms/src/app/api/cobros/cotizar/route.ts` y
+  `apps/cms/src/cobros/servicios/cupones.ts` (lo saca a una función)
+- Test: `apps/cms/tests/integracion/cobros/iniciar-suscripcion.test.ts`, `cotizar.test.ts` (los del 5)
 
 **Interfaces:**
-- Produces: `informarTransferencia` acepta el actor de sistema; `SuscripcionIniciada` por transferencia con `cobroId: number`;
-  `descartarSuscripcionPendiente(req, suscripcionId, motivo: string, deps): Promise<void>` (diseño, sección 19).
+- Consumes (comprobar que existen con esta forma; si no, se anota en `decisiones.md` y se usa la que haya):
+  `informarTransferencia(req, cobroId, datos)` con el actor de sistema (B1); `cobroId` en la variante de transferencia de
+  `SuscripcionIniciada` (B2); `descartarSuscripcionPendiente(req, suscripcionId, deps)` (B3); `conCandado(payload, referencia, fn)`.
+- Produces: `descartarSuscripcionPendiente` también se niega con un cobro de transferencia informado y sin rechazar (D48), con el
+  mensaje `Hay una transferencia informada esperando la confirmación.`; `probarCupon(req, pedido, ahora): Promise<{ ok: true } | {
+  ok: false; mensaje }>` (el mismo control de `cotizar`, que suma al contador de 200 fallidos por hora, D52).
 
-- [ ] **Step 1: Tests, en rojo:** `el sistema informa una transferencia pendiente`; `una persona sin cobros.pagar sigue sin poder`;
-  `iniciar por transferencia devuelve el cobro pendiente`; `descartar cancela el débito pendiente en el falso y deja dadaDeBaja con
-  el motivo en el historial`; `descartar con un cobro aprobado o una transferencia informada se rechaza sin cambiar nada`; `una
-  persona de cliente no descarta`; `después de descartar, un pago que entra abre una revisión y no activa nada` (lo que ya hace el 5
-  con un pago sin suscripción viva).
+- [ ] **Step 1: Tests, en rojo:** `descartar con una transferencia informada y sin rechazar se niega sin cambiar nada` (ni el débito
+  ni el cobro); `descartar con la transferencia rechazada, sí`; `descartar con la transferencia pendiente sin informar, sí` (lo que
+  el 5 ya hace); `un cupón fallido por probarCupon cuenta para el tope de cotizar` (el fallido 201 de la hora, por cualquiera de los
+  dos caminos, responde el mensaje del tope).
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Con `conCandado` sobre la referencia de la suscripción.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** descartar sin mirar los cobros aprobados; dejar informar a cualquiera.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): lo que el alta necesita del cobro`
+- [ ] **Step 3: Implementar.** Una condición en la guarda de B3, dentro del candado de la suscripción que ya toma.
+- [ ] **Step 4: Verde y suite completa** (con los tests del 5).
+- [ ] **Step 5: Validar rompiendo:** mirar solo los cobros aprobados (falla el primero); contar los fallidos de `probarCupon` aparte.
+- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `fix(cobros): no descartar una transferencia informada`
 
 ---
 
@@ -454,33 +545,46 @@ cada una. Unas 30 horas.
 **Juicio:** integración, de riesgo alto (dinero).
 
 **Files:**
-- Create: `apps/cms/src/altas/servicios/pagar.ts`, `apps/cms/src/app/api/altas/[clave]/pagar/route.ts`,
-  `[clave]/transferencia/route.ts`, `estado/[referencia]/route.ts`
+- Create: `apps/cms/src/altas/servicios/pagar.ts`, `apps/cms/src/app/api/altas/actual/pagar/route.ts`,
+  `actual/transferencia/route.ts`, `estado/[referencia]/route.ts`
 - Modify: `packages/cms-client/src/alta.ts` (`PedidoDePagoSchema`, `PagoIniciadoSchema`, `EstadoDelAltaSchema` y sus funciones)
 - Test: `apps/cms/tests/integracion/altas/pagar.test.ts`, `estado.test.ts`
 
 **Interfaces:**
-- Consumes: `iniciarSuscripcion`, `informarTransferencia`, `servicioDisponible` (5 y tarea 9); `altaPorClave` (8).
-- Produces: `pagarAlta(req, alta, pedido, deps): Promise<PagoIniciado>`; `informarTransferenciaDelAlta(req, alta, datos, deps)`;
-  `estadoDelAlta(req, referencia, ahora): Promise<EstadoDelAlta>`; `ocultarCorreo(correo): string`.
+- Consumes: `iniciarSuscripcion`, `descartarSuscripcionPendiente`, `informarTransferencia`, `servicioDisponible` (5); `probarCupon`
+  (9); `conElAlta` (8).
+- Produces: `pagarAlta(req, alta, pedido, deps): Promise<PagoIniciado>` (los pasos 1 a 8 de la sección 9 del diseño);
+  `informarTransferenciaDelAlta(req, alta, datos, deps)`; `estadoDelAlta(req, referencia, ahora): Promise<EstadoDelAlta>`;
+  `ocultarCorreo(correo): string`.
 
 - [ ] **Step 1: Tests, en rojo:**
   - `pagar inicia una suscripción genérica con el correo y la vuelta a /alta/listo/<referencia>` (en la llamada del falso).
-  - `dos pagar iguales dan el mismo link`; `con un cupón del 15 % el débito es 25415`; `un monto en el cuerpo se rechaza` (`strict`).
+  - `dos pagar iguales dan el mismo link y no suman intentos`; `con un cupón del 15 % el débito es 25415`; `un monto en el cuerpo se
+    rechaza` (`strict`).
   - `sin aceptar las condiciones, o con otra versión, su mensaje y nada cambia`.
-  - `pagar pasa a pagando y extiende venceEl a 72 horas`; `pagar un alta pagada responde su mensaje`.
+  - `pagar pasa a pagando y extiende venceEl a 72 horas`; `en el origen axs no le pone venceEl` (D59); `pagar un alta pagada responde
+    su mensaje`.
+  - Foco 10 entero: `tarjeta y después transferencia dan una suscripción viva y la anterior dadaDeBaja con su débito cancelando`;
+    `transferencia rechazada y después tarjeta`; `con una transferencia informada sin rechazar, cambiar de medio responde Ya hay un
+    pago en curso`; `el cuarto intento responde su mensaje`; `el sexto pagar de la hora responde 429`; `un cupón inventado responde
+    el mensaje de cotizar y cuenta como fallido`.
+  - `pagar y vencerAlta a la vez sobre un alta sin suscripción: o se paga o se vence, nunca una suscripción de un cliente borrado`
+    (dos promesas en paralelo, D49).
+  - `sin la dirección del sitio de Axs en URLS_DE_RETORNO_PERMITIDAS responde No pudimos iniciar el pago` (D59).
   - `la transferencia se informa una vez` y `la segunda responde su mensaje`.
-  - Foco 6 entero; `el estado dice pagado cuando servicioDisponible es verdadero y accesosEnviados con el envío hecho`;
-    `ocultarCorreo de ana.gomez@gmail.com da a***@gmail.com`.
+  - Foco 6 entero; `el estado dice pagado cuando servicioDisponible es verdadero, accesosEnviados con el envío hecho y
+    accesosDemorados a los 11 minutos con fallido, correoEnUso o pendiente` (D59); `ocultarCorreo de ana.gomez@gmail.com da
+    a***@gmail.com`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Como actor de sistema, con la clave comprobada antes.
+- [ ] **Step 3: Implementar.** Como actor de sistema, dentro de `conElAlta`, con la clave comprobada antes.
 - [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** tomar el plan del cuerpo; no extender `venceEl`; devolver el correo entero en el estado.
+- [ ] **Step 5: Validar rompiendo:** tomar el plan del cuerpo; no extender `venceEl`; devolver el correo entero en el estado;
+  cambiar de medio sin descartar (falla el Foco 10); pagar fuera del candado (falla el de las dos promesas).
 - [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): pagar desde la vista previa`
 
 ---
 
-### Task 11: Entregar los accesos
+### Task 11: Entregar los accesos y reintentarlos
 
 **Juicio:** integración, de riesgo alto (crea cuentas).
 
@@ -492,30 +596,37 @@ cada una. Unas 30 horas.
 - Test: `apps/cms/tests/integracion/altas/accesos.test.ts`, `apps/cms/tests/integracion/clave-provisoria.test.ts`
 
 **Interfaces:**
-- Produces: `entregarAccesos(req, altaId, deps): Promise<"entregados" | "yaEntregados" | "correoEnUso" | "fallido">`;
-  `reenviarAccesos(req, altaId, deps)` (una provisoria nueva); `alActivarseLaSuscripcion(suceso, req)`.
+- Produces: `entregarAccesos(payload, altaId, deps): Promise<"entregados" | "yaEntregados" | "correoEnUso" | "fallido">` (pasos 1
+  a 6 de la sección 10 del diseño, dentro de `conCandado(payload, alta.referencia, ...)`); `reintentarAccesos(payload, altaId,
+  deps, quien?: Persona): Promise<"reenviados" | "yaEligioSuClave" | "fallido">` (como sistema o con la persona del panel, D44);
+  `alActivarseLaSuscripcion(suceso, req)` (idempotente: el 5 entrega al menos una vez).
 
 - [ ] **Step 1: Tests, en rojo:**
   - `al activarse la suscripción, nace la Titular del cliente con la marca de la provisoria y le llega el correo accesos con la
-    clave, el panel y Primeros pasos` (correo en memoria del 5).
+    clave, el panel, Primeros pasos y el enlace de arrepentimiento` (correo en memoria del 5, D56); `el cliente deja de estar
+    enAlta`.
   - `con esa clave entra y tiene que elegir otra` (el endpoint de siempre); `la provisoria vence a las 72 horas`.
-  - Foco 3: `el oyente y entregarAccesos a la vez dan una persona, una provisoria y un correo` (dos promesas en paralelo).
+  - Foco 3: `el oyente y entregarAccesos a la vez dan una persona, una provisoria y un correo` (dos promesas en paralelo); `el mismo
+    suceso entregado dos veces por la bandeja del 5 da un correo`.
+  - Foco 7: `un Correo que lanza después de confirmar deja envio pendiente; a los 11 minutos reintentarAccesos manda un correo con
+    una provisoria que entra y la primera ya no entra`; `con la persona que ya eligió su contraseña, reintentar no hace nada`.
   - `con el correo de una persona que ya existe, no la toca y queda correoEnUso`, y `altaPagada lo dice`.
-  - `si el envío falla, la persona queda creada y el envío en fallido`; `reenviar genera otra clave y la anterior deja de valer`.
+  - `si el envío falla, la persona queda creada y el envío en fallido`.
+  - `con NODE_ENV production y sin adaptador de correo, accesos no se manda, queda fallido y la clave no sale por la consola` (D59).
   - `una suscripción activada sin alta no hace nada`; `la segunda activación (primeraVez falso) tampoco`.
   - `aplicarClaveProvisoria sin opciones sigue usando horasDeClaveProvisoria` (el panel no cambia).
   - `ningún log lleva la clave`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.** El oyente arma su propia petición de sistema con `createLocalReq` (la del 5 ya confirmó); persona,
-  provisoria y alta en una transacción con `conCandado`; el correo, después de confirmar.
+  provisoria y alta en la transacción de `conCandado`; el correo, después de confirmar.
 - [ ] **Step 4: Verde y suite completa.**
 - [ ] **Step 5: Validar rompiendo:** mandar el correo antes de confirmar; sumar el cliente a la persona que ya existe; entregar sin
-  el candado.
+  el candado; que el reintento llame a `entregarAccesos` (falla el Foco 7).
 - [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): accesos por correo al pagar`
 
 ---
 
-### Task 12: `altas:avanzar`: vencer, reintentar y olvidar
+### Task 12: `altas:avanzar`: vencer, avisar, reintentar y olvidar
 
 **Juicio:** integración, de riesgo alto (borra datos).
 
@@ -524,24 +635,34 @@ cada una. Unas 30 horas.
 - Test: `apps/cms/tests/integracion/altas/avanzar.test.ts`
 
 **Interfaces:**
-- Consumes: `descartarSuscripcionPendiente` (9), `entregarAccesos` (11).
-- Produces: `vencerAlta(req, altaId, deps, ahora): Promise<"vencida" | "salteada">`; `avanzarAltas(payload, deps, ahora):
-  Promise<ResumenDeAvanzar>`.
+- Consumes: `descartarSuscripcionPendiente` (5, con la guarda de la tarea 9), `entregarAccesos` y `reintentarAccesos` (11),
+  `conCandado` (5).
+- Produces: `vencerAlta(payload, altaId, deps, ahora): Promise<"vencida" | { salteada: "pagoEnCurso" | "transferenciaInformada" |
+  "tocadaPorAxs" }>` (la sección 13 del diseño, paso 1, en ese orden: candado del alta, releer, tocada por Axs, B3, borrar);
+  `avisarTransferenciasRechazadas(payload, deps, ahora)`; `avanzarAltas(payload, deps, ahora): Promise<ResumenDeAvanzar>`.
 
 - [ ] **Step 1: Tests, en rojo:**
   - `una vencida sin suscripción borra el cliente, el sitio, sus versiones, los productos y los archivos`.
-  - `una vencida con suscripción pendiente la descarta, borra el sitio y deja el cliente sin datos y con la dirección libre`
-    (`crearAlta` con la misma marca vuelve a dar esa dirección).
-  - Foco 4 entero, con el pago que entra durante la corrida (el falso aprueba entre la lectura y el candado).
-  - `el alta vencida pierde nombre, marca, correo, colores y huella de la dirección`.
-  - `una pagada sin accesos los recibe`; `una consulta de 181 días se borra y una de 179 no`.
+  - `una vencida con suscripción pendiente la descarta con B3, borra el sitio y deja el cliente con anonimizadaEn y la dirección
+    libre` (`crearAlta` con la misma marca vuelve a dar esa dirección).
+  - Foco 9 entero: `el falso aprueba un pago desde un gancho que corre después de la relectura y antes de B3: nada borrado y el alta
+    no vencida`; `con una transferencia informada sin rechazar, salteada`; `con una cortesía del cliente, una persona o el sitio
+    publicado una vez, tocadaPorAxs` (tres casos); `con la transferencia rechazada, vence después del plazo extendido`.
+  - Foco 4 entero.
+  - `una transferencia rechazada manda transferenciaRechazadaDelAlta al correo del alta una vez y extiende venceEl 72 horas`.
+  - `el alta vencida pierde nombre, marca, colores y huella; el correo queda mientras algún débito siga cancelando y se borra en la
+    corrida siguiente a que todos estén cancelado` (D59).
+  - `una huella de la dirección de 25 horas se borra, en altas y en consultas; una de 23, no` (D59).
+  - `una pagada sin accesos los recibe`; `una con envio fallido los reintenta`; `una consulta de 181 días se borra y una de 179 no`;
+    `pasadas 10 consultas del día sale un solo consultasDelDia`.
   - `dos corridas a la vez no se pisan` (candado); `correrlo dos veces el mismo día no cambia nada la segunda`.
   - `la salida no lleva ningún dato personal`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Sobre una copia de la base de desarrollo en `axs_verif_altas_avanzar` para el borrado de archivos.
+- [ ] **Step 3: Implementar.** Sobre una base `axs_verif_altas_avanzar` nueva, con los datos armados por las fábricas y
+  `crearAlta` (D59), borrada al terminar.
 - [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** borrar sin leer de nuevo dentro del candado; borrar el cliente con suscripción; vencer las del
-  origen `axs`.
+- [ ] **Step 5: Validar rompiendo:** borrar sin leer de nuevo dentro del candado; borrar antes de llamar a B3 (falla el Foco 9);
+  borrar el cliente con suscripción; vencer las del origen `axs`; no mirar las suscripciones del cliente fuera del alta.
 - [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): vencer las vistas previas sin pagar`
 
 ---
@@ -560,12 +681,15 @@ cada una. Unas 30 horas.
 - Test: `sites/axs/tests/marco.test.tsx`, `textos.test.ts`, `paleta.test.ts`
 
 **Interfaces:**
-- Produces: `PALETA_DE_AXS` (con `armarPaletaDelCatalogo`, D30); `CabeceraDeAxs({ children? })`, `PieDeAxs({ children? })`;
-  `TEXTOS_DEL_SITIO` (con su parte `alta`); `opcionesDelCms(): OpcionesCliente`.
+- Produces: `PALETA_DE_AXS` (con `armarPaletaDelCatalogo`, D30); `CabeceraDeAxs({ children? })`, `PieDeAxs({ children? })` (con
+  los enlaces fijos a `/alta/condiciones` y a `/legales/arrepentimiento`, fuera del hueco, D56); `TEXTOS_DEL_SITIO` (con su parte
+  `alta`); `opcionesDelCms(): OpcionesCliente` (con `credentials: "omit"`).
 
 - [ ] **Step 1: Tests, en rojo:** `la paleta pasa AA en los pares de los moldes genéricos`; `el layout pone las dos variables de
   fuente y las de la paleta en html`; `ningún .tsx escribe texto` (el test de la aplicación genérica, copiado); `ninguna fuente
-  prohibida`; `la cabecera dibuja lo que recibe en children`; `el pie enlaza /alta/condiciones`; `el 404 responde con su frase`.
+  prohibida`; `la cabecera dibuja lo que recibe en children`; `el pie enlaza /alta/condiciones y el botón de arrepentimiento aunque
+  no reciba children` (D56); `las respuestas de /alta/** llevan frame-ancestors 'none' y Referrer-Policy no-referrer` (D59); `el 404
+  responde con su frase`.
 - [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs test`
 - [ ] **Step 3: Implementar.** `pnpm install` para enlazar el paquete: el lockfile solo suma el importador `sites/axs`, sin
   ninguna versión nueva (se revisa el diff); `pnpm audit` sin avisos nuevos.
@@ -601,8 +725,8 @@ cada una. Unas 30 horas.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.** Los textos de `TEXTOS_DEL_SITIO.alta`; los planes de `obtenerPrecios`; motion de la restricción global.
 - [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Medición:** cuánto tarda el desafío en el Chromium de Playwright con la CPU 4 veces más lenta; si pasa de 5 segundos,
-  se anota en `decisiones.md` y se baja la dificultad.
+- [ ] **Step 5: Medición:** cuánto tarda el desafío en el Chromium de Playwright con la CPU 4 veces más lenta, con 16 y con 20 bits;
+  si 16 pasa de 5 segundos o 20 pasa de 30, se anota en `decisiones.md` y se baja el escalón (DP4).
 - [ ] **Step 6: Capturas** de cada paso a 390 y a 1440, para Fabricio.
 - [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): preguntas del alta`
 
@@ -648,13 +772,17 @@ cada una. Unas 30 horas.
 
 - [ ] **Step 1: Tests, en rojo:**
   - `abrir guarda la cookie (DP6) y redirige con 303 conservando periodicidad y cupon`; `una clave con otra forma da el enlace
-    vencido sin preguntar al CMS`.
-  - `el marco apunta a la dirección de la vista del resumen`; `cambiar de paleta recarga el marco`.
+    vencido sin preguntar al CMS`; `la página manda la clave al CMS en X-Clave-Del-Alta y nunca en la dirección` (D54).
+  - `el marco apunta a la dirección de la vista del resumen y lleva sandbox allow-scripts allow-same-origin`; `cambiar de paleta pide
+    un resumen nuevo y recarga el marco con su token` (D59).
   - `el total sale de cotizar y cambia con el cupón`; `un cupón que no vale muestra el mensaje del 5`; `con cupon en la dirección
     viene escrito`.
-  - `sin transferenciaDisponible no ofrece transferencia`; `Pagar sin condiciones muestra su mensaje`.
+  - `sin transferenciaDisponible no ofrece transferencia`; `Pagar sin condiciones muestra su mensaje`; `Pagar muestra el correo
+    entero y pide confirmarlo antes de seguir` (D59).
   - `automático lleva a urlDePago sin referente`; `transferencia muestra datos, monto y Ya transferí, y después de informar, el
-    texto de espera`.
+    texto de espera`; `con la transferencia rechazada muestra el motivo y Probar de nuevo con transferencia o tarjeta` (D51);
+    `Ya hay un pago en curso y el cuarto intento muestran sus mensajes` (D52).
+  - `el pie de /alta/<clave> enlaza el arrepentimiento` (D56).
   - `en 390 la vista ocupa la pantalla y el pago abre desde la franja`.
   - `condiciones muestra el texto del parámetro`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
@@ -679,7 +807,8 @@ cada una. Unas 30 horas.
 - [ ] **Step 1: Tests, en rojo:** `pregunta cada 3 segundos durante dos minutos y después cada 15` (relojes falsos); `con pagado dice
   que los accesos están saliendo y con accesosEnviados dice a qué correo`; `con rechazado ofrece volver con la clave de la cookie, y
   sin cookie, empezar de nuevo`; `con vencido o una referencia que no existe, el enlace vencido`; `nunca dice pagado por lo que
-  trae la dirección`; `deja de preguntar al llegar a accesosEnviados`.
+  trae la dirección`; `deja de preguntar al llegar a accesosEnviados`; `con accesosDemorados dice que Axs escribe en el día y deja
+  de preguntar` (D59).
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde y suite completa.**
@@ -691,24 +820,32 @@ cada una. Unas 30 horas.
 
 ### Task 18: «Altas» en el panel de Axs y el alta hecha por Axs
 
-**Juicio:** integración.
+**Juicio:** integración, de riesgo alto (acciones sobre cuentas y clientes).
 
 **Files:**
 - Create: `apps/cms/src/panel/vistas/Altas.tsx`, `FichaDelAlta.tsx`, `NuevaAlta.tsx`, `apps/cms/src/altas/servicios/panel.ts`,
   `apps/cms/src/app/api/altas/panel/route.ts` y `panel/[id]/[accion]/route.ts`
-- Modify: `apps/cms/src/panel/menu.ts` (ítem «Altas» del espacio Axs), `textos.ts` (`TEXTOS_DEL_PANEL.axs.altas`), `payload.config.ts`
+- Modify: `apps/cms/src/panel/menu.ts` (ítem «Altas» del espacio Axs), `textos.ts` (`TEXTOS_DEL_PANEL.axs.altas`),
+  `payload.config.ts`; `panel/datos/personasYClientas.ts` (`clientasDeLaLista` deja afuera `enAlta`) y el conteo «Sin suscripción»
+  del inicio de Axs del 5 (lo mismo, D59)
 - Test: `apps/cms/tests/integracion/altas/panel.test.ts`
 
 **Interfaces:**
-- Consumes: `crearAlta` (6), `reenviarAccesos` (11), `vencerAlta` (12).
-- Produces: `nuevaAltaDeAxs`, `enlaceNuevo`, `extender`, `descartar`, `cambiarCorreo`, `mandarEnlace`, `marcarConsulta`, cada una
-  `(req, id, datos?, deps)` con `exigir(req, "altas.administrar")`; `embudo(req, ahora): { creadas; pagadas; vencidas }` (30 días).
+- Consumes: `crearAlta` (6), `reintentarAccesos` (11), `vencerAlta` (12), `puedeRestablecer` y `anotarCambio`.
+- Produces: `nuevaAltaDeAxs`, `enlaceNuevo`, `extender`, `descartar`, `cambiarCorreo`, `mandarEnlace`, `reenviarAccesos`,
+  `marcarConsulta`, cada una `(req, id, datos?, deps)` con `exigir(req, "altas.administrar")` y, según D53: `descartar` con
+  suscripción o persona del cliente exige además `clientas.borrar`; `reenviarAccesos` exige `personas.editar` y
+  `puedeRestablecer(actor, persona)`, y la persona con `debeCambiarClave`; `cambiarCorreo` después de entregar exige lo mismo,
+  cambia el correo de la persona y lo anota con `anotarCambio`. `embudo(req, ahora): { creadas; pagadas; vencidas }` (30 días).
 
 - [ ] **Step 1: Tests, en rojo:** `sin altas.ver la vista responde no encontrada`; `nueva alta crea el cliente y el sitio y muestra el
   enlace una vez`; `enlace nuevo invalida el anterior`; `extender suma diasDeLaVistaPrevia`; `descartar hace lo mismo que vencer y
   no toca una pagada`; `mandar el enlace manda enlaceDeAlta`; `cada acción sin altas.administrar da 403 sin cambiar nada`; `cada
-  acción deja su entrada en el historial con quién`; `el embudo cuenta los últimos 30 días`; `las pagadas con fallido o correoEnUso
-  van primero`.
+  acción deja su entrada en el historial con quién`; `el embudo cuenta los últimos 30 días`; `las pagadas con pendiente de más de
+  10 minutos, fallido o correoEnUso van primero` (D44); Foco 11 entero (D53): `reenviar a quien ya eligió su contraseña responde su
+  mensaje`, `cambiar el correo después de entregar sin personas.editar da 403`, `con personas.editar cambia el de la persona y deja
+  su entrada en cambios-de-acceso`, `descartar con una persona del cliente sin clientas.borrar da 403`; `un cliente enAlta no
+  aparece en Clientes ni en Sin suscripción`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.** Rutas con Zod y `exigir`; vistas con `exigirVista`.
 - [ ] **Step 4: Verde y suite completa.**
@@ -762,7 +899,10 @@ cada una. Unas 30 horas.
   reducción de movimiento.
 - [ ] **Step 4: Validar rompiendo**, una por vez sobre una copia, y ver que la suite lo note: el token del alta sin comprobar el
   host; el desafío de un solo uso sin índice; la trampa sin mirar; `entregarAccesos` sin candado; la limpieza sin leer de nuevo;
-  `pagar` con el plan del cuerpo; el estado con el correo entero; las rutas públicas mirando `req.user`.
+  `pagar` con el plan del cuerpo; el estado con el correo entero; las rutas públicas mirando `req.user`; y lo que sumó la revisión:
+  el reintento de accesos que llama a `entregarAccesos`; el primer `x-forwarded-for` como dirección; la dificultad fija; borrar antes
+  de B3; la guarda de B3 sin la transferencia informada; cambiar de medio sin descartar; «Reenviar accesos» sin `debeCambiarClave`;
+  el `down()` de `altas` sin contar filas; el pie del alta sin el enlace de arrepentimiento.
 - [ ] **Step 5: Commit.** `test(alta): de punta a punta y reglas rotas a propósito`
 
 ---
@@ -778,6 +918,8 @@ cada una. Unas 30 horas.
 - Modify: `docs/auditoria/cambios/2027-01-feat-alta-con-vista-previa/README.md` (`## Cierre`: lo verificado, lo diferido, las capturas
   aprobadas o pendientes) y `tareas.md` (casillas)
 
-- [ ] **Step 1: Escribir** cada documento; ningún em-dash (`grep -n "—"` sin resultados en lo nuevo).
+- [ ] **Step 1: Escribir** cada documento; ningún em-dash (`grep -n "—"` sin resultados en lo nuevo). En el cierre, lo que queda
+  para el proyecto 8 (D54: el proxy no registra `/alta/` ni `/vista-previa/`; `PROXIES_DE_CONFIANZA` y `URLS_DE_RETORNO_PERMITIDAS`
+  en el entorno; la programación de `altas:avanzar`) y la revisión legal de D58.
 - [ ] **Step 2: Suite completa, `pnpm typecheck`, `pnpm lint`, `pnpm audit`** y los tres builds (CMS, genérica, Axs).
 - [ ] **Step 3: Commit.** `docs(alta-con-vista-previa): cierre`

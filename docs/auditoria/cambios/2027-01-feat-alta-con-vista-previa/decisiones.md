@@ -289,3 +289,173 @@ despliegue es del 8. [Propuesta]
 `conCandado`, el puerto `Correo` y el tope de `consultarRateLimit`, y toca `Parametros.ts`, el catálogo de permisos, el menú y la
 aplicación genérica, que los proyectos 4, 4b y 5 también cambian. Los PR se cortan después en tramos (skill `chained-pr`); subirlos
 lo decide Fabricio. [Propuesta]
+
+---
+
+## Correcciones de la revisión del diseño (2026-12-20)
+
+La revisión independiente (`.superpowers/sdd/revision-diseno-alta.md`: 2 críticos, 10 importantes, 16 menores) y el proyecto 5
+de `0893767` (sus D39 a D62). Todos los hallazgos se corrigen; ninguno queda sin hacer. Cada corrección que cambia una conducta
+tiene su test en la tarea dueña y su falla en el «Foco de revisión» de `tareas.md`.
+
+## D43: Qué cambió con la revisión (2026-12-20)
+
+**Qué:** hallazgos 1 a 28 de la revisión, en D44 a D59; las cinco preguntas para Fabricio, decididas en D46, D51, D53, D57 y D58.
+El proyecto 5 ya hace B1 a B3 (su D62): la tarea 9 se reduce (D47). **Por qué:** dejar el diseño en línea con lo que el 5 tiene
+ahora y cerrar los dos críticos antes de construir. [Propuesta]
+
+## D44: Reintentar los accesos es otro camino, con una provisoria nueva (2026-12-20)
+
+Hallazgo 1 (crítico). **Qué:** `entregarAccesos` corre una vez por alta (`entregadosEn`); `reintentarAccesos` corre con `envio`
+`fallido` o `pendiente` de más de 10 minutos, solo si la persona todavía tiene `debeCambiarClave`, le pone otra provisoria como
+actor de sistema y manda el correo de nuevo. «Pagadas» muestra arriba también las `pendiente`. **Por qué:** la provisoria no se
+guarda; si el proceso moría entre la confirmación y el correo, el reintento encontraba `entregadosEn` y no hacía nada, y la persona
+pagaba sin poder entrar. Corrige D22. [Propuesta]
+
+## D45: La dirección es la de confianza del 5, por /64 en IPv6, y sin la variable no hay diario por dirección (2026-12-20)
+
+Hallazgo 2 (crítico). **Qué:** `direccionDeConfianza` con `PROXIES_DE_CONFIANZA` (D54 del 5); una IPv6 cuenta por su /64. Sin la
+variable, el diario por dirección no se aplica, el límite por minuto es 30 para todos y el CMS lo anota al arrancar en producción.
+Un test fija que un `x-forwarded-for` inventado no reinicia el diario. **Por qué:** el primer valor de `x-forwarded-for` lo manda el
+cliente; y sin la variable la dirección del 5 es una sola clave, con lo que «5 por día» sería 5 altas por día para todo el sitio.
+**Distinto de la revisión** en lo que pasa sin la variable: la revisión daba un ejemplo; se elige este porque cerrar el alta por
+una variable que falta es peor que perder un límite que el tope total y D46 cubren. [Propuesta]
+
+## D46: Lo que nadie vuelve a abrir vence a las 24 horas y la dificultad sube con la ocupación (2026-12-20)
+
+Hallazgo 2 y pregunta 1 de la revisión. **Qué:** una vista previa del alta sola nace con 24 horas
+(`horasDeUnaVistaPreviaNoReabierta`); si alguien vuelve a pedir su resumen más de 10 minutos después de crearla, pasa a
+`diasDeLaVistaPrevia`. La dificultad es 16 bits con menos de la mitad del tope ocupado, 18 hasta el 80 % y 20 arriba. Al llegar al
+tope, el formulario sigue pasando a consulta (D27). **Por qué:** una prueba de 16 bits cuesta milisegundos en código nativo, así que
+un script podía llenar el tope en minutos y cerrar el alta 7 días; con esto, un ataque lo cierra menos de un día y le cuesta cada
+vez más, y una persona real que vuelve tiene su semana. Se eligieron las dos opciones de la revisión juntas. **Si está mal:** si
+Fabricio prefiere no cerrar nunca el alta, el tope pasa a solo subir la dificultad (una condición); si 24 horas es poco para quien
+lo piensa, es el parámetro. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D47: B1 a B3 son del proyecto 5; la tarea 9 queda en lo que falta (2026-12-20)
+
+Hallazgo 3. **Qué:** se usan `informarTransferencia` con el actor de sistema, `cobroId` en `SuscripcionIniciada` y
+`descartarSuscripcionPendiente(req, suscripcionId, deps)` del 5 (su D62), con sus firmas y su `motivoDeBaja: "descartada"`; y
+`conCandado(payload, referencia, fn)`, `direccionDeConfianza`, `sucesos-pendientes`, `debitos[]` y `URLS_DE_RETORNO_PERMITIDAS`.
+La tarea 9 ya no crea servicios en el 5 ni escribe en su `decisiones.md`: comprueba las firmas y suma la guarda de D48 y, si hace
+falta, saca el contador de cupones fallidos a una función (D52). Reemplaza D33 a D35 en dónde viven esas piezas. [Propuesta]
+
+## D48: Una transferencia informada y sin rechazar gana al descarte y a la limpieza (2026-12-20)
+
+Pedido del coordinador: qué pasa cuando el B3 del 5 encuentra una transferencia que la persona ya informó. **Qué:** B3 se niega
+(«ni una transferencia informada sin rechazar» se suma a su guarda en la tarea 9, con su test); la limpieza no toca el alta
+(`transferenciaInformada`) y `pagar` no la reemplaza por otra. La espera la cierra Axs: si confirma, llegan los accesos; si
+rechaza, D51. **Por qué:** la persona pagó y espera que Axs mire la cuenta; borrarle el sitio por eso sería culpa de Axs, como dice
+el 5 en su D39 para la gracia. **Si está mal:** una transferencia informada falsa retiene un sitio en borrador hasta que Axs la
+rechace; «Cobros» del 5 muestra arriba las que esperan, y el costo es un borrador más en la base. [Decidido por Axs el 2026-12-20,
+a confirmar por Fabricio]
+
+## D49: Un candado por alta en todas las rutas de la clave, y el del alta antes que el de la suscripción (2026-12-20)
+
+Hallazgo 4. **Qué:** `actual`, `actual/paleta`, `actual/pagar` y `actual/transferencia` corren dentro de `conCandado(payload,
+alta.referencia, ...)` y miran la vigencia adentro. `vencerAlta` llama primero a B3 (que toma el candado de la suscripción) y borra
+solo si B3 descartó. Orden en todo el proyecto: alta, después suscripción. Si la transacción del borrado falla después de un B3 que
+ya confirmó, la corrida siguiente encuentra la suscripción `dadaDeBaja` y borra. **Por qué:** el 5 aplica pagos y transferencias
+bajo el candado de la suscripción; releer bajo el del alta no cerraba esa ventana, y un `pagar` podía cruzarse con un borrado.
+[Propuesta]
+
+## D50: La limpieza no borra un cliente que Axs tocó (2026-12-20)
+
+Hallazgo 5. **Qué:** antes de borrar se busca cualquier suscripción del cliente además de la del alta, cualquier persona y si el
+sitio se publicó alguna vez; con alguna, `saltadaPorque: tocadaPorAxs` y queda en el panel. Un test por caso. **Por qué:** Axs puede
+darle a ese cliente una cortesía o una suscripción desde «Cobros» sin pasar por el alta, y la guarda del 5 (no borrar con cobros) no
+frena a una cortesía. [Propuesta]
+
+## D51: Una transferencia rechazada se avisa al correo del pago y se puede probar de nuevo (2026-12-20)
+
+Hallazgo 6 y pregunta 2. **Qué:** `altas:avanzar` manda `transferenciaRechazadaDelAlta` al correo que la persona dio al pagar, con
+el motivo, y extiende `venceEl` en `horasDeUnLinkDePago`; la pantalla ofrece «Probar de nuevo» con transferencia o tarjeta. Los
+accesos siguen esperando la confirmación (D19). **Por qué:** el correo del 5 va a una Titular que todavía no existe, y la pantalla
+decía «Ya nos avisaste» para siempre; ese correo es el único canal con la persona, y lo dio para pagar (D10 no aplica). **Si está
+mal:** dar los accesos al informar es D19; avisar también por WhatsApp pide pedirlo en el pago. [Decidido por Axs el 2026-12-20, a
+confirmar por Fabricio]
+
+## D52: Cambiar de medio descarta y empieza de nuevo; «Pagar» tiene tope de intentos y de pedidos (2026-12-20)
+
+Hallazgos 7 y 8. **Qué:** con otro medio, o después de una transferencia rechazada, y sin cobro aprobado ni transferencia
+informada sin rechazar, `pagar` descarta la suscripción pendiente con B3 y crea otra; periodicidad y cupón los resuelve el 5 en la
+misma (su D47). Hasta 3 intentos por alta (cada uno, una suscripción o un débito nuevos), 5 pedidos por hora por clave además del
+límite de la dirección, y un cupón que no vale cuenta en el contador de 200 fallidos por hora del 5. Tests: tarjeta y después
+transferencia dan una suscripción viva y un débito cancelando; el cuarto intento responde su mensaje; un cupón probado por «Pagar»
+cuenta. **Por qué:** sin esto, quien probaba la tarjeta y volvía a transferencia recibía un error, cada vista previa de un bot podía
+generar miles de llamadas a Mercado Pago, y `pagar` servía para adivinar cupones salteando el tope de `cotizar`. [Propuesta]
+
+## D53: Las acciones del panel que tocan una cuenta o borran un cliente llevan las guardas de siempre (2026-12-20)
+
+Hallazgo 9 y pregunta 3. **Qué:** «Descartar» con suscripción o persona pide `clientas.borrar` (reservado); «Reenviar accesos» solo
+mientras la persona tiene `debeCambiarClave`, con `personas.editar` y `puedeAdministrar`; «Cambiar el correo» después de entregar,
+con esos dos, cambia también el de la persona y lo anota con `anotarCambio`. **No se reservan al Dueño** las acciones enteras: con
+estas guardas, quien solo tiene `altas.administrar` no borra un cliente con algo adentro ni toma una cuenta que ya se usó, y Axs
+puede tener una persona que atienda altas sin ser dueña. **Si está mal:** reservar `altas.administrar` es una línea del módulo
+de permisos y una migración de valores. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D54: La clave va en una cabecera hacia el CMS, y nada registra las direcciones del alta (2026-12-20)
+
+Hallazgo 10. **Qué:** `X-Clave-Del-Alta` sobre rutas fijas (`/api/altas/actual`, `/actual/paleta`, `/actual/pagar`,
+`/actual/transferencia`); `apps/cms/next.config.ts` no registra `/api/altas/`. Para el proyecto 8: su proxy inverso no registra
+`/alta/` del sitio de Axs ni `/vista-previa/` de la aplicación genérica (los dos llevan una clave o un token en la dirección).
+**Por qué:** el CMS no tenía la exclusión del registro y el proxy registra direcciones enteras por omisión; una clave en un log
+abre la vista y el pago por días. [Propuesta]
+
+## D55: Las migraciones del alta se niegan a revertir con datos (2026-12-20)
+
+Hallazgo 11. **Qué:** el `down()` de la tabla `altas` lanza si tiene alguna fila; el del grupo `altas` de parámetros, si algún valor
+difiere del inicial. Cada uno con el test «revertir con una fila real se niega sin cambiar nada». **Por qué:** la regla global solo
+cubría los valores de un enumerado; revertir se llevaba las altas y los textos y condiciones que Axs editó. Sigue D52 del 5.
+[Propuesta]
+
+## D56: El arrepentimiento en el pie del marco y en el correo de accesos (2026-12-20)
+
+Hallazgo 12. **Qué:** `PieDeAxs` del layout raíz dibuja siempre «Botón de arrepentimiento» hacia `/legales/arrepentimiento` (la
+página del proyecto 7, que usa `pedirArrepentimiento` del 5), fuera del hueco del 7; el correo `accesos` y el de la transferencia
+rechazada llevan la marca `{arrepentimiento}`, puesta en su texto inicial. Tests: «el pie de /alta/<clave> enlaza el
+arrepentimiento» y «accesos lo lleva». **Por qué:** las páginas donde se paga no pasan por el layout `(vidriera)` del 7, y el 5
+pide el enlace al pie de todo correo a la clienta (su D55, Resolución 424/2020). **Cambia lo que recibe el 7:** el enlace ya está
+en `PieDeAxs`; el 7 no lo repite en su hueco. [Propuesta]
+
+## D57: Los textos del recorrido del alta siguen en el código (2026-12-20)
+
+Pregunta 4. **Qué:** se mantiene D29: preguntas, ayudas y botones en `sites/axs/lib/textos.ts`. **Por qué:** el proyecto 7 dice que
+el alta no tiene que depender del contenido publicado de la vidriera (su sección 2), y estos textos cambian con el formulario, no
+con el negocio; los que sí son negocio (correos, condiciones, precios, rubros) ya son parámetros. **Si está mal:** pasarlos a un
+global del CMS con la misma forma del archivo es una tarea; el alta tendría que tener valores por omisión por si el CMS no
+responde. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D58: La revisión legal antes de publicar cubre las condiciones y el arrepentimiento del alta (2026-12-20)
+
+Pregunta 5. **Qué:** antes de publicar, el abogado o el contador revisa juntos las condiciones (D18), el enlace de arrepentimiento
+del pie del alta y del correo de accesos (D56) y la página de arrepentimiento del 7. Queda en el `README.md`. **Por qué:** la
+Resolución 424/2020 pide el botón desde la primera pantalla y sin registrarse; que las tres piezas las mire la misma persona evita
+que digan cosas distintas. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D59: Los menores de la revisión, todos corregidos (2026-12-20)
+
+**Qué**, por hallazgo, con su test en la tarea que se nombra:
+
+| Hallazgo | Corrección | Tarea |
+|---|---|---|
+| 13 | la dirección del sitio de Axs va en `URLS_DE_RETORNO_PERMITIDAS` del 5; sin ella, `No pudimos iniciar el pago. Escribinos.` | 10 |
+| 14 | `cupon` de 6 a 20 caracteres, como los códigos del 5 | 1 |
+| 15 | pagar extiende `venceEl` solo si existe; el tope total cuenta solo el origen `sola` | 6, 10 |
+| 16 | `pg_advisory_xact_lock` de clave fija alrededor del conteo y la fila; un reintento con el sufijo siguiente si el slug choca | 6 |
+| 17 | marca sin letras ni números: el nombre de la persona y, si no, `sitio-<cuatro al azar>` | 2 |
+| 18 | el correo de un alta vencida se borra recién cuando todos sus débitos están `cancelado` | 12 |
+| 19 | el token de la vista lleva 8 caracteres de la huella de la clave; cambiar la paleta pide un resumen nuevo | 8, 16 |
+| 20 | `frame-ancestors 'none'` en `/alta/**`; el marco con `sandbox="allow-scripts allow-same-origin"` | 13, 16 |
+| 21 | la huella de la dirección se borra a las 24 horas, en altas y consultas | 12 |
+| 22 | `clientas.enAlta`, fuera de «Clientes» y del conteo «Sin suscripción» del 5 hasta que se entregan los accesos | 5, 11, 18 |
+| 23 | pasadas 10 consultas en el día, un solo correo diario `consultasDelDia` | 7, 12 |
+| 24 | las tres huellas con lectura `() => false` | 5 |
+| 25 | la tarea 12 usa una base `axs_verif_*` nueva con datos de las fábricas, no una copia de la de desarrollo | 12 |
+| 26 | la tarea 8 arma las altas vencidas y pagadas escribiendo como sistema | 8 |
+| 27 | estado `accesosDemorados` a los 10 minutos sin `enviado` | 10, 17 |
+| 28 | §10 nombra la bandeja del 5; el pago muestra el correo entero para confirmarlo; sin adaptador, `accesos` sale por la consola solo en desarrollo; CORS sin credenciales y `cms-client` con `credentials: "omit"` | 7, 11, 16 |
+
+**Por qué:** cada uno es barato y cierra una falla concreta. **Cambia lo que recibe el 7** en el hallazgo 14 (`direccionDelAlta` y
+`leerParametrosDelAlta` aceptan cupones de 6 a 20) y en el 20 (`frame-ancestors 'none'` en `/alta/**`, que el 7 no tiene que
+enmarcar). [Propuesta]

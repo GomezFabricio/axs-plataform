@@ -1,6 +1,7 @@
 # Diseño: alta con vista previa
 
-**Estado:** diseño y plan escritos el 2026-12-20, sin implementar.
+**Estado:** diseño y plan escritos el 2026-12-20 y corregidos el mismo día con la revisión del diseño
+(`.superpowers/sdd/revision-diseno-alta.md`, D43 a D59) y con el proyecto 5 de `0893767` (sus D39 a D62), sin implementar.
 **Proyecto:** 6 del orden de `docs/modelo-de-negocio.md` (sección 9): "Formulario, sitio generado, pago, accesos por correo,
 primeros pasos, alta hecha por Axs."
 **Parte de:** los moldes de los proyectos 4 y 4b (`2027-01-feat-molde-marca-personal/` y `2027-01-feat-molde-perfumerias/`: la
@@ -35,7 +36,9 @@ tiene un formulario breve, sin vista previa ni pago (sección 6.3).
 - Entra al panel y «Primeros pasos» le dice qué le falta para publicar (textos de ejemplo, fotos, productos de ejemplo, lugares),
   con un enlace a cada parte del editor.
 - Axs da de alta a un cliente desde su panel con el mismo mecanismo, carga fotos y logo, y le manda el enlace.
-- Un bot que llena el formulario no deja ningún sitio en la base; las vistas previas que nadie paga desaparecen solas.
+- Un bot que no resuelve el desafío no deja nada en la base; uno que lo resuelve paga su costo por cada intento, queda en los
+  límites por dirección y su vista previa, que nadie vuelve a abrir, vence sola a las 24 horas (D46). Las vistas previas que
+  nadie paga desaparecen solas.
 
 **Qué sería un fracaso aunque funcione:** que alguien vea la vista previa de otro; que un pago no termine en accesos; que se cree
 dos veces la cuenta o el débito de la misma persona; que la limpieza borre un sitio pagado; que un bot llene el servidor de
@@ -91,7 +94,7 @@ código, con mayúsculas y minúsculas exactas:
 | `plan` | `generico`, `aMedida` (`CLAVES_DE_PLAN` del proyecto 5) | qué formulario se muestra |
 | `rubro` | una clave de `CLAVES_DE_MOLDE_GENERICO` (`marcaPersonal`, `perfumes`) que además esté en el parámetro `altas.rubrosAbiertos` | salta la pregunta del rubro; solo con el plan genérico |
 | `periodicidad` | `mensual`, `anual` (`PERIODICIDADES` del 5) | la deja elegida en la pantalla de pago |
-| `cupon` | de 4 a 20 letras o números | lo deja escrito en la pantalla de pago, donde se valida con `cotizar` |
+| `cupon` | de 6 a 20 letras o números (los códigos del 5, su D54) | lo deja escrito en la pantalla de pago, donde se valida con `cotizar` |
 
 **Validación** (`leerParametrosDelAlta(consulta, rubrosAbiertos)`, pura, en `cms-client`):
 
@@ -129,6 +132,10 @@ venció o no existe.» con 404 sin preguntarle al CMS. Una clave que el CMS no r
 (el mismo texto, sin decir cuál). Todo `/alta/**` salvo `/alta` lleva `noindex` y `Referrer-Policy: no-referrer`, y el servidor no
 escribe esas direcciones en su registro (como `/vista-previa` en la aplicación genérica). [Propuesta] (D9)
 
+Todo `/alta/**` lleva además `frame-ancestors 'none'`: ninguna otra página puede enmarcar «Pagar» ni «Ya transferí». Hacia el CMS
+la clave nunca viaja en la dirección: va en la cabecera `X-Clave-Del-Alta` (sección 15). El proxy inverso del proyecto 8 no
+tiene que registrar las direcciones `/alta/` del sitio de Axs ni `/vista-previa/` de la aplicación genérica (D54).
+
 Con la cookie `axs_alta` viva, `/alta` muestra arriba «Tenés una vista previa sin terminar.» con el enlace para seguir.
 
 ## 5. Las preguntas y el sitio generado
@@ -165,8 +172,13 @@ proyecto 4, sin cambiarlo:
 - **La dirección del sitio** (`direccionDesdeMarca(marca, tomada)`): la marca sin tildes, en minúsculas, con guiones en lugar de
   lo que no es letra o número, de hasta 40 caracteres; si es un slug reservado (`esSlugReservado`) se le suma `-sitio`; si ya
   existe, `-2`, `-3`, hasta `-50`, y después cuatro caracteres al azar. Cumple la regla de etiqueta DNS del proyecto 4. La persona
-  la ve en la vista previa y no la elige. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D7)
-- **En una transacción, como actor de sistema** (`crearAlta`): crea el cliente (`nombre` = marca, `slug`, `estaActiva: true`), el
+  la ve en la vista previa y no la elige. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D7) Una marca sin ninguna
+  letra ni número («✨💄») toma el nombre de la persona y, si tampoco da nada, `sitio-<cuatro al azar>`. Si al guardar el cliente
+  otro pedido ganó la misma dirección (índice único), se reintenta una vez con el sufijo siguiente (D59).
+- **En una transacción, como actor de sistema** (`crearAlta`): toma un `pg_advisory_xact_lock` de clave fija para el alta sola
+  (así el conteo del tope y la fila nueva no se cruzan con otro pedido, D59), crea el cliente (`nombre` = marca, `slug`,
+  `estaActiva: true`, `enAlta: true`: mientras no pague, la lista «Clientes» y el conteo «Sin suscripción» del proyecto 5 lo
+  dejan afuera; `entregarAccesos` lo apaga), el
   sitio en borrador (`draft: true`, `molde`, `clienta`, el nombre del sitio, `paleta`, `generacion`; el hook
   `llenarConLaPlantilla` lo llena y, en perfumes, crea los productos de ejemplo) y la fila de `altas`. Si algo falla, no queda
   nada. Con la plantilla, el sitio no se puede publicar mientras tenga ejemplo (proyecto 4), y sin suscripción no sale al público
@@ -175,8 +187,8 @@ proyecto 4, sin cambiarlo:
 ### En la vista previa se puede cambiar la paleta
 
 Las paletas del molde aparecen como muestras al costado de la vista; tocar una cambia la `paleta` del borrador (`POST
-/api/altas/<clave>/paleta`, solo claves del molde) y recarga la vista. Nada más se edita antes de pagar: textos, secciones y fotos
-se cambian desde el panel. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D6)
+/api/altas/actual/paleta` con la clave en su cabecera, solo claves del molde) y recarga la vista con un token nuevo. Nada más se
+edita antes de pagar: textos, secciones y fotos se cambian desde el panel. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D6)
 
 ## 6. La colección `altas`
 
@@ -199,20 +211,27 @@ huella de la dirección) se borra cuando vence sin tocar al cliente. [Propuesta]
 | `venceEl` | hasta cuándo vale la vista previa; nula en las de Axs |
 | `condiciones` | grupo: `aceptadasEn`, `version` |
 | `accesos` | grupo: `envio` (`pendiente`, `enviado`, `fallido`, `correoEnUso`), `entregadosEn`, `persona`, `intentos` |
-| `huellaDeLaDireccion` | HMAC de la dirección IP (etiqueta `alta-direccion`), para el límite diario; se borra al vencer |
+| `huellaDeLaDireccion` | HMAC de la dirección de confianza (etiqueta `alta-direccion`), para el límite diario; `altas:avanzar` la borra a las 24 horas, en altas y en consultas (D59) |
+| `reabiertaEn` | la primera vez que alguien pidió el resumen más de 10 minutos después de crearla (D46) |
+| `intentosDePago` | cuántas veces «Pagar» pidió un débito o una suscripción nuevos; hasta 3 (D52) |
+| `transferenciaRechazada` | grupo: `avisadaEn` (el correo de la sección 18 ya salió para ese cobro), `cobro` |
 | `creadaPor` | la persona de Axs, en el origen `axs` |
 | `historial` | lista de solo agregar: `{ en, de, a, porque, quien }` |
+| `saltadaPorque` | la última razón por la que la limpieza no la venció (`pagoEnCurso`, `transferenciaInformada`, `tocadaPorAxs`) |
 
 - La leen solo las personas con `altas.ver`, que es de plataforma: ningún cliente la ve, tampoco la suya (lo que necesita lo ve en
   su panel). Nadie la escribe por REST: solo los servicios, como sistema, y las acciones del panel, que pasan por ellos y dejan su
   entrada en el historial. Nadie la borra salvo `altas:avanzar` (consultas viejas). `lockDocuments: false`, `disableBulkEdit`,
-  `disableBulkDelete`, y su clasificación en `reglas-de-aislamiento.test.ts` como colección de plataforma. [Propuesta]
+  `disableBulkDelete`, y su clasificación en `reglas-de-aislamiento.test.ts` como colección de plataforma. Los campos
+  `huellaDeLaClave`, `huellaDelDesafio` y `huellaDeLaDireccion` tienen acceso de lectura `() => false`: ni `altas.ver` los ve
+  por REST (D59). [Propuesta]
+- `clientas` suma `enAlta` (casilla, la escribe solo el sistema): verdadera desde `crearAlta` hasta que se entregan los accesos.
 - Las transiciones válidas viven en `TRANSICIONES_DEL_ALTA` (dominio puro); un servicio que pide otra lanza.
 
 ## 7. Contra los bots y el abuso
 
 El modelo pide que "el formulario tiene un control anti-bots, para que nadie llene el servidor de sitios" [Propuesta del modelo]
-y este pedido, que sea sin rastreadores de terceros. Ningún CAPTCHA externo ni dependencia nueva: cinco barreras propias, todas
+y este pedido, que sea sin rastreadores de terceros. Ningún CAPTCHA externo ni dependencia nueva: seis barreras propias, todas
 en el servidor. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio: sin terceros; Propuesta: el mecanismo] (D11, D12)
 
 1. **Prueba de trabajo.** `GET /api/altas/desafio` da un desafío firmado (`base64url({ sal, emitido })` y su HMAC con la etiqueta
@@ -223,9 +242,19 @@ en el servidor. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio: sin t
 3. **Un solo uso.** La huella del desafío se guarda en el alta con índice único: reusar una solución da el rechazo.
 4. **Trampa.** Un campo `sitioWeb` oculto a la vista y a los lectores de pantalla (`aria-hidden`, fuera del orden del teclado);
    con algo escrito, rechazo.
-5. **Límites.** Por dirección: 5 pedidos por minuto (`consultarRateLimit` con tope, del 5) y `altas.altasPorDireccionPorDia`
-   (5) altas en 24 horas, contadas por la huella. En total: `altas.vistasPreviasAbiertasMaximas` (300) vistas previas sin pagar
-   vivas; al llegar, el formulario pasa a consulta y Axs recibe un correo una vez por día.
+5. **Límites.** La dirección es la de confianza del 5 (`direccionDeConfianza(cabeceras, entorno)` con `PROXIES_DE_CONFIANZA`,
+   su D54), nunca el primer valor de `x-forwarded-for`, que manda el cliente; una IPv6 cuenta por su /64. Por dirección: 5
+   pedidos por minuto (`consultarRateLimit` con tope, del 5) y `altas.altasPorDireccionPorDia` (5) altas en 24 horas, contadas
+   por la huella. **Sin `PROXIES_DE_CONFIANZA`** (la dirección del 5 es una clave global), el diario por dirección no se aplica
+   (sería 5 altas por día para todo el sitio), el límite por minuto pasa a 30 para todos y el CMS lo escribe en el log al
+   arrancar en producción; quedan el tope total y el vencimiento corto (D45). En total: `altas.vistasPreviasAbiertasMaximas`
+   (300) vistas previas sin pagar vivas del origen `sola` (las de Axs no cuentan); al llegar, el formulario pasa a consulta y
+   Axs recibe un correo una vez por día.
+6. **El costo sube con la ocupación y lo que no se vuelve a abrir vence pronto.** Con menos de la mitad del tope ocupado la
+   dificultad es 16 bits; hasta el 80 %, 18; arriba, 20 (va firmada en el desafío). Una vista previa del alta sola nace con
+   `venceEl` a `altas.horasDeUnaVistaPreviaNoReabierta` (24); si alguien la vuelve a abrir (`reabiertaEn`), pasa a
+   `diasDeLaVistaPrevia` desde su creación. Así un ataque no sostiene el tope más de un día y una persona real que vuelve tiene
+   su semana. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D46)
 
 Cualquier rechazo de 1 a 4 responde 400 con el mismo mensaje, `No pudimos crear tu vista previa. Probá de nuevo en un rato.`, y no
 escribe nada; el límite responde 429 con `Retry-After`. Las constantes de la prueba de trabajo (dificultad, ventana) son seguridad
@@ -233,7 +262,8 @@ y viven en el código; los topes son negocio y son parámetros. El alta hecha po
 persona con sesión y permiso.
 
 Las consultas (a medida o con el alta cerrada) tienen las mismas barreras 1 a 4, 3 por minuto y
-`altas.consultasPorDireccionPorDia` (5).
+`altas.consultasPorDireccionPorDia` (5). Pasadas `altas.consultasPorDiaSinAgrupar` (10) en el día, las siguientes no mandan
+`consultaRecibida` una por una: van juntas en `consultasDelDia`, una vez por día (D59).
 
 ## 8. La vista previa del alta
 
@@ -243,7 +273,10 @@ alta. Así se ve con la tipografía, la paleta, la cabecera y el pie del molde s
 - **Un token propio.** El de la vista previa del panel lleva una persona y se decide con sus permisos; la persona del alta todavía
   no existe. `firmarTokenDelAlta({ alta, sitio }, secreto, ahora)` firma `{ alta, sitio, vence }` con la etiqueta
   `alta-vista-previa`, por 30 minutos, con la misma forma que `secciones/vistaPrevia/token.ts`. Un token de la vista previa del
-  panel no vale como del alta ni al revés (las etiquetas son distintas); un test lo fija.
+  panel no vale como del alta ni al revés (las etiquetas son distintas); un test lo fija. El token lleva además `clave`, los
+  primeros 8 caracteres de `huellaDeLaClave`, y el CMS los compara: después de «Enlace nuevo», un token sacado con la clave
+  anterior deja de valer en el momento (D59). Cambiar de paleta pide un resumen nuevo (con un token nuevo) antes de recargar el
+  marco, así una página abierta más de 30 minutos no cae en «no disponible».
 - **La dirección** la arma el CMS en el resumen del alta: `<base de la vista previa de los genéricos>/vista-previa/alta?token=...`,
   con la misma variable `URL_BASE_DE_VISTA_PREVIA_GENERICOS` y su `{slug}` (proyecto 4, sección 11).
 - **En la aplicación genérica**, `/vista-previa/alta` (reescrita a `/s/<slug>/vista-previa/alta` por el proxy, en el grupo de la
@@ -259,7 +292,9 @@ alta. Así se ve con la tipografía, la paleta, la cabecera y el pie del molde s
   foto"; la pantalla de pago le explica que las fotos van después.
 - **Los enlaces de la vista no salen de la página.** El botón de WhatsApp de ejemplo lleva a un número que no existe y un enlace
   externo dentro del marco no carga. Un componente de la ruta, `SinSalir`, cancela el clic de todo enlace que no sea un ancla de la
-  misma página. No cambia ninguna sección de la biblioteca. [Propuesta] (D15)
+  misma página. No cambia ninguna sección de la biblioteca. [Propuesta] (D15) La barrera no depende solo de JavaScript: el marco
+  lleva `sandbox="allow-scripts allow-same-origin"` (sin navegar la página de arriba ni abrir ventanas); `SinSalir` queda para que
+  un clic no deje el marco en blanco (D59).
 
 ## 9. El pago
 
@@ -274,52 +309,82 @@ queda una franja con el precio y «Pagar», que abre el pago encima. Lo que tien
 - **Cupón:** un campo que llama a `cotizar` del 5 al salir del campo; muestra el total del primer período y el de los siguientes, o
   el mensaje de un cupón que no vale.
 - **Medio:** «Tarjeta o Mercado Pago» (débito automático) y, si hay `datosDeTransferencia`, «Transferencia».
-- **Correo:** «Te mandamos los accesos acá». En el alta de Axs viene escrito y se puede cambiar.
+- **Correo:** «Te mandamos los accesos acá». En el alta de Axs viene escrito y se puede cambiar. Al tocar «Pagar», la pantalla
+  muestra el correo entero y pregunta «¿Está bien escrito?» antes de seguir: es la única revisión de una dirección que nadie
+  verificó (D59).
 - **Condiciones:** «Leí y acepto las condiciones» con el enlace a `/alta/condiciones`. Sin aceptarlas no se paga.
 - El monto que se ve sale siempre de `cotizar`; el que se cobra, de `iniciarSuscripcion`. El navegador nunca manda un monto.
 
-### `POST /api/altas/<clave>/pagar`
+### `POST /api/altas/actual/pagar`
 
-Cuerpo `{ periodicidad, medio, codigoDeCupon?, correo, aceptaLasCondiciones: true, versionDeLasCondiciones }`, con Zod:
+Con la clave en la cabecera `X-Clave-Del-Alta` (sección 15). Cuerpo `{ periodicidad, medio, codigoDeCupon?, correo,
+aceptaLasCondiciones: true, versionDeLasCondiciones }`, con Zod. Límite: 5 por hora por clave, además del de la dirección (D52).
+Todo corre dentro de `conCandado(payload, alta.referencia, ...)` del 5, y la vigencia se vuelve a mirar adentro: una limpieza que
+corre a la vez espera o encuentra el alta ya `pagando` (D49).
 
 1. El alta en `vistaPrevia` o `pagando` y vigente; si no, 404 con el cuerpo de siempre. Una ya pagada responde `Esta vista previa
    ya está pagada. Te mandamos los accesos por correo.`
 2. La versión de las condiciones es la de hoy (`version` = los primeros 12 caracteres hexadecimales del SHA-256 del texto); si no,
    `Las condiciones cambiaron. Leelas de nuevo antes de pagar.`
-3. Guarda el correo y las condiciones, y llama, como actor de sistema, `iniciarSuscripcion(req, { clientaId, plan: "generico",
+3. Con `codigoDeCupon`, lo prueba primero con el mismo control del 5 que cuenta los cupones fallidos (los 200 por hora de su
+   D54): un cupón que no vale responde el mensaje de `cotizar` y cuenta como fallido, así «Pagar» no sirve para adivinar cupones.
+4. Si ya hay una suscripción pendiente del alta y el pedido cambia de **medio**, o su transferencia fue rechazada: sin ningún cobro
+   aprobado ni una transferencia informada sin rechazar, la descarta con `descartarSuscripcionPendiente` del 5 y sigue con una
+   nueva; si no, `Ya hay un pago en curso. Esperá a que se confirme.` Un cambio de periodicidad o de cupón sin cambio de medio lo
+   resuelve el 5 en la misma suscripción (otro débito vigente, su D47). (D52)
+5. Cada pedido que crea una suscripción o un débito nuevos suma `intentosDePago`; con 3, responde `Ya probaste varias veces.
+   Escribinos y lo resolvemos.` (pedirlo de nuevo igual no suma: el 5 devuelve el mismo link). (D52)
+6. Guarda el correo y las condiciones, y llama, como actor de sistema, `iniciarSuscripcion(req, { clientaId, plan: "generico",
    periodicidad, medio, codigoDeCupon, correoDelPagador: correo, urlDeRetorno: "<URL_DEL_SITIO_DE_AXS>/alta/listo/<referencia>" })`.
-   Es idempotente (proyecto 5, sección 8.1): pedirlo dos veces devuelve el mismo link.
-4. Pasa el alta a `pagando`, guarda la `suscripcion` y extiende `venceEl` hasta al menos `horasDeUnLinkDePago` (parámetro del 5)
-   desde ahora, así la vista previa no vence antes que su link. [Propuesta] (D37)
-5. Devuelve `{ medio: "automatico", urlDePago }` (la pantalla lleva a Mercado Pago) o `{ medio: "transferencia",
+   Es idempotente (proyecto 5, sección 8.1): pedirlo dos veces devuelve el mismo link. La dirección del sitio de Axs tiene que estar
+   en `URLS_DE_RETORNO_PERMITIDAS` del 5 (su D60); si no, el error del 5 llega como `No pudimos iniciar el pago. Escribinos.` y
+   el registro dice cuál variable falta (D59).
+7. Pasa el alta a `pagando`, guarda la `suscripcion` y, **si tiene `venceEl`** (las de Axs no tienen), lo extiende hasta al menos
+   `horasDeUnLinkDePago` (parámetro del 5) desde ahora, así la vista previa no vence antes que su link. [Propuesta] (D37, D59)
+8. Devuelve `{ medio: "automatico", urlDePago }` (la pantalla lleva a Mercado Pago) o `{ medio: "transferencia",
    datosDeTransferencia, monto, venceEl }` (la pantalla los muestra con «Ya transferí»).
+
+Las otras rutas de la clave (`GET actual`, `POST actual/paleta`, `POST actual/transferencia`) también corren dentro de
+`conCandado` sobre la referencia del alta y vuelven a mirar la vigencia adentro. Orden de los candados en todo el proyecto: primero
+el del alta, después el de la suscripción (el que toma el 5 por dentro); nunca al revés (D49).
 
 ### Transferencia
 
 Los datos de Axs, el monto y hasta cuándo; «Ya transferí» abre un campo de hasta 300 caracteres («desde qué banco y a qué hora») y
-manda `POST /api/altas/<clave>/transferencia`, que llama `informarTransferencia` del 5 como sistema (brecha B1, sección 19). Una
-sola vez por cobro: después la pantalla dice «Ya nos avisaste. Axs la confirma en el día hábil y te llegan los accesos por
-correo.» Los accesos llegan cuando Axs confirma, no cuando la persona informa: "solo una persona de Axs mueve dinero" (5, 8.3).
-[Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D19)
+manda `POST /api/altas/actual/transferencia`, que llama `informarTransferencia` del 5 como sistema (su B1, D62) con el `cobroId`
+que devolvió `iniciarSuscripcion` (su B2). Una sola vez por cobro: después la pantalla dice «Ya nos avisaste. Axs la confirma en
+el día hábil y te llegan los accesos por correo.» Los accesos llegan cuando Axs confirma, no cuando la persona informa: "solo una
+persona de Axs mueve dinero" (5, 8.3). [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D19)
+
+**Si Axs la rechaza** (`rechazarTransferencia` del 5), el correo `transferenciaRechazada` del 5 va a una Titular que todavía no
+existe. Por eso `altas:avanzar` busca cada alta `pagando` cuyo cobro de transferencia pasó a `rechazado` sin
+`transferenciaRechazada.avisadaEn`, manda al `correo` del alta el correo `transferenciaRechazadaDelAlta` (con el motivo de Axs y
+el enlace de siempre, que la persona ya tiene) y extiende `venceEl` en `horasDeUnLinkDePago`. Después de pagar, D10 no aplica: la
+persona dio su correo para esto. La pantalla del alta, con el cobro rechazado, dice el motivo y ofrece «Probar de nuevo» con
+transferencia o con tarjeta (el paso 4 de arriba). Para la limpieza, una transferencia cuenta como pago en curso solo si está
+**informada y sin rechazar**. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D48, D51)
 
 ### La vuelta: `/alta/listo/<referencia>`
 
 Mercado Pago vuelve acá. La página pregunta `GET /api/altas/estado/<referencia>` cada 3 segundos durante dos minutos y después
 cada 15, y nunca da por pagado lo que dice la dirección de vuelta (como el 5, sección 11). Respuesta, sin otro dato:
 
-`{ estado: "esperandoPago" | "esperandoTransferencia" | "rechazado" | "pagado" | "accesosEnviados" | "vencido", correoOculto:
-string | null }`
+`{ estado: "esperandoPago" | "esperandoTransferencia" | "rechazado" | "pagado" | "accesosDemorados" | "accesosEnviados" |
+"vencido", correoOculto: string | null }`
 
-`pagado` sale de `servicioDisponible` del 5; `accesosEnviados`, de `accesos.envio`. `correoOculto` es la primera letra, asteriscos
+`pagado` sale de `servicioDisponible` del 5; `accesosEnviados`, de `accesos.envio`; `accesosDemorados`, de un alta pagada hace más
+de 10 minutos con `envio` distinto de `enviado` (`fallido`, `correoEnUso` o `pendiente`): la página dice «Hubo una demora con tus
+accesos. Axs te escribe en el día.» en lugar de esperar para siempre (D59). `correoOculto` es la primera letra, asteriscos
 y el dominio (`a***@gmail.com`), para que la persona vea a dónde van los accesos sin que la referencia revele el correo. Con
 `rechazado`, la página ofrece volver a la vista previa con la clave que guardó la cookie.
 
 ## 10. Los accesos por correo
 
-Lo escucha el alta: `alSuceder` del 5 con `suscripcionActivada` y `primeraVez: true`. El oyente busca el alta de esa
-suscripción; sin alta (un cliente que Axs dio de alta de otra forma), no hace nada.
+Lo escucha el alta: `alSuceder` del 5 con `suscripcionActivada` y `primeraVez: true`. El 5 entrega sus sucesos por la bandeja
+`sucesos-pendientes` al menos una vez (su D53): el oyente puede recibir el mismo suceso dos veces y es idempotente por
+`entregadosEn`. El oyente busca el alta de esa suscripción; sin alta (un cliente que Axs dio de alta de otra forma), no hace nada.
 
-`entregarAccesos(req, altaId, deps)`, idempotente, con el candado del 5 sobre la referencia del alta (`conCandado`):
+`entregarAccesos(payload, altaId, deps)`, idempotente, dentro de `conCandado(payload, alta.referencia, ...)` del 5:
 
 1. Con `accesos.entregadosEn` escrito, no hace nada.
 2. Pasa el alta a `pagada`.
@@ -331,16 +396,29 @@ suscripción; sin alta (un cliente que Axs dio de alta de otra forma), no hace n
    argumento opcional de horas para usar `altas.horasDeLaClaveDeLosAccesos` (72) en lugar de `horasDeClaveProvisoria` (24): un
    correo se lee más tarde que una provisoria dictada por teléfono. Guarda `persona`, `entregadosEn` y `envio: pendiente`. Confirma.
 5. Fuera de la transacción, manda el correo `accesos` (parámetro) por el puerto `Correo` del 5: el panel, el usuario, la
-   provisoria, hasta cuándo vale y el enlace a «Primeros pasos». `envio` pasa a `enviado` o `fallido`. La provisoria no se guarda
-   en ningún lado.
+   provisoria, hasta cuándo vale, el enlace a «Primeros pasos» y, al pie, el enlace al arrepentimiento (`{arrepentimiento}`,
+   puesto por omisión en el texto inicial, como todo correo a la clienta del 5, su D55). `envio` pasa a `enviado` o `fallido`. La
+   provisoria no se guarda en ningún lado. Apaga `clientas.enAlta`.
 6. Manda a `correoDeAvisosDeAxs` (parámetro del 5) el correo `altaPagada`.
+
+**Sin adaptador de correo** (hasta el proyecto 8 Payload escribe los correos en la consola): en desarrollo, `accesos` sale por la
+consola como cualquier otro; con `NODE_ENV=production` y sin adaptador, no se manda, `envio` queda `fallido` y la provisoria nunca
+llega a un registro (D59).
 
 La persona entra, el panel le pide su contraseña nueva (el mecanismo de siempre) y su inicio le muestra «Primeros pasos». Si la
 provisoria venció, «¿Olvidaste tu contraseña?» o Axs con «Reenviar accesos», que genera otra (la anterior deja de valer) y la
 manda. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D20)
 
-**Nada se pierde:** si el oyente falla (queda en el log, regla del 5), `altas:avanzar` reintenta cada alta `pagada` sin
-`entregadosEn`, y el panel de Axs la muestra con «Reenviar accesos». [Propuesta] (D22)
+**Nada se pierde** (D44, que corrige D22): la entrega y el reintento son dos caminos distintos, porque la provisoria no se guarda
+y una entrega que murió entre la confirmación y el correo no se puede repetir con la misma clave.
+
+- **Entregar** (pasos 1 a 6) corre una vez por alta: lo cuida `entregadosEn`.
+- **Reintentar** (`reintentarAccesos(payload, altaId, deps)`) corre cuando `envio` es `fallido`, o `pendiente` desde hace más de
+  10 minutos (el proceso murió antes del correo), y la persona creada **todavía tiene `debeCambiarClave`** (nunca eligió la suya):
+  como actor de sistema, le pone otra provisoria con `aplicarClaveProvisoria` (la anterior deja de valer) y manda `accesos` de
+  nuevo, con su propio `intentos`. Lo llama `altas:avanzar` y, desde el panel, «Reenviar accesos» (sección 12). Si la persona ya
+  eligió su contraseña, no se toca: sigue el «¿Olvidaste tu contraseña?» de siempre.
+- «Pagadas» del panel muestra arriba las altas con `envio` `pendiente` (de más de 10 minutos), `fallido` o `correoEnUso`.
 
 ## 11. Primeros pasos
 
@@ -378,13 +456,22 @@ confirmar por Fabricio] (D23)
 - Después Axs edita el sitio en el panel de siempre (fotos, logo, textos), como cualquier cliente. La vista previa del enlace
   muestra lo que Axs cargó.
 - **«Altas»** (`/admin/altas`, con `altas.ver`): tres pestañas. «Vistas previas» (sin pagar, con vencimiento y origen), «Pagadas»
-  (las de 30 días; arriba, las que tienen los accesos en `fallido` o `correoEnUso`) y «Consultas». Arriba, cuántas vistas previas
+  (las de 30 días; arriba, las que tienen los accesos en `pendiente` de más de 10 minutos, `fallido` o `correoEnUso`) y
+  «Consultas». Arriba, cuántas vistas previas
   se crearon, cuántas se pagaron y cuántas vencieron en los últimos 30 días: el embudo se mide en la base, sin rastreadores.
   [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D32)
 - **La ficha** (`/admin/altas/<id>`): los datos, el historial, los enlaces al cliente, al sitio y a la suscripción, y las acciones
   (con `altas.administrar`, cada una un endpoint con Zod que pasa por un servicio): «Enlace nuevo» (otra clave; la anterior deja de
   valer), «Extender» (`diasDeLaVistaPrevia` más), «Descartar» (como al vencer, sección 13), «Cambiar el correo», «Reenviar
   accesos», «Mandar el enlace por correo», y en una consulta «Marcar como contactada» o «Descartar».
+- **Las acciones que tocan una cuenta o borran un cliente tienen las guardas de siempre** (D53):
+  - «Descartar» sin suscripción ni persona del cliente pide `altas.administrar`; con alguna de las dos, además `clientas.borrar`
+    (reservado), como borrar un cliente en cualquier otro lado.
+  - «Reenviar accesos» solo mientras la persona del alta todavía tiene `debeCambiarClave` (nunca eligió su contraseña), y pide
+    además `personas.editar` y `puedeAdministrar(actor, persona)`, las mismas que «Restablecer» del panel
+    (`claves/endpoints.ts`). Después, la persona usa «¿Olvidaste tu contraseña?».
+  - «Cambiar el correo» antes de entregar los accesos cambia solo el del alta; después, pide `personas.editar` y
+    `puedeAdministrar`, cambia también el correo de la persona y lo anota con `anotarCambio` en el registro de cambios de acceso.
 - **El a medida** no tiene alta en este proyecto: la consulta llega a «Consultas» y por correo, Axs conversa, y después crea el
   cliente y el cobro del diseño como dice el 5 (sección 8.2). [Decidido, modelo 6.3]
 
@@ -397,21 +484,33 @@ Axs adentro); Axs las descarta a mano. [Decidido por Axs el 2026-12-20, a confir
 `pnpm --filter @axs/cms altas:avanzar` (`payload run`, con un candado de Postgres de toda la corrida, como los comandos del 5; lo
 programa el proyecto 8 cada hora):
 
-1. **Vencidas.** Cada alta `sola` en `vistaPrevia` o `pagando` con `venceEl` pasado, dentro de `conCandado` sobre su referencia y
-   leída de nuevo:
-   - Si su suscripción está activa o en gracia, tiene un cobro aprobado o una transferencia informada, no se toca (y si estaba
-     activa sin accesos, se entregan): un pago que entró mientras tanto gana siempre.
-   - Si no tiene suscripción: borra el sitio (con sus versiones), los productos, los archivos y el cliente.
-   - Si tiene una suscripción pendiente: la descarta con el servicio del 5 (brecha B3), borra el sitio, los productos y los
-     archivos, y deja el cliente sin datos (`nombre` «Vista previa vencida», `slug` `vencida-<referencia>`, `estaActiva: false`):
-     la suscripción del 5 no se borra nunca y necesita su cliente. La dirección queda libre. [Propuesta] (D38)
-   - El alta pasa a `vencida` y se le borran `nombre`, `marca`, `correo`, `colores` y `huellaDeLaDireccion`; quedan el rubro, el
-     origen y las fechas, que cuenta el embudo.
-2. **Accesos pendientes.** Cada alta `pagada` sin `entregadosEn`, o con `envio: pendiente` de hace más de 10 minutos (una corrida
-   que murió), vuelve a `entregarAccesos`.
-3. **Consultas viejas.** Las de más de `altas.diasDeConservacionDeConsultas` (180) días se borran.
-4. **Resumen** en la salida: cuántas vencieron, cuántas se saltearon y por qué, cuántos accesos se reintentaron. Sin datos de
-   nadie.
+1. **Vencidas.** Cada alta `sola` en `vistaPrevia` o `pagando` con `venceEl` pasado, dentro de `conCandado(payload,
+   alta.referencia, ...)` y leída de nuevo adentro (`vencerAlta`). Como `pagar` y las otras rutas de la clave toman el mismo
+   candado, mientras dura nadie inicia un pago nuevo sobre el alta (D49):
+   - **Tocada por Axs** (D50): si el cliente tiene alguna suscripción además de la del alta (una cortesía, una que creó Axs desde
+     «Cobros»), alguna persona, o el sitio se publicó alguna vez, no se toca: `saltadaPorque: tocadaPorAxs`, y queda en «Vistas
+     previas» para que Axs decida.
+   - **Con suscripción:** primero se llama `descartarSuscripcionPendiente(req, suscripcionId, deps)` del 5 (su B3, que toma su
+     propio candado sobre la referencia de la suscripción). Si se niega (hay un cobro aprobado o una transferencia informada sin
+     rechazar, D48), el alta no se toca (`pagoEnCurso` o `transferenciaInformada`; si la suscripción estaba activa sin accesos, se
+     entregan). Si descarta, ningún pago posterior la revive (D43 del 5): un pago tardío abre `reembolsoPedido`. Entonces borra el
+     sitio (con sus versiones), los productos y los archivos, y deja el cliente sin datos con `anonimizadaEn` del 5 (`nombre`
+     «Vista previa vencida», `slug` `vencida-<referencia>`, `estaActiva: false`): la suscripción no se borra nunca y necesita su
+     cliente. La dirección queda libre. [Propuesta] (D38)
+   - **Sin suscripción:** borra el sitio (con sus versiones), los productos, los archivos y el cliente.
+   - El alta pasa a `vencida` y se le borran `nombre`, `marca`, `colores` y `huellaDeLaDireccion`. **El `correo` se borra solo
+     cuando todos los débitos de su suscripción están `cancelado`** (o no hay suscripción): mientras alguno siga `cancelando`, un
+     pago tardío puede abrir un reembolso y Axs necesita a quién devolverle; la corrida siguiente lo borra (D59). Quedan el rubro,
+     el origen y las fechas, que cuenta el embudo.
+2. **Transferencias rechazadas** (sección 9): el correo `transferenciaRechazadaDelAlta` y la extensión de `venceEl`, una vez por
+   cobro.
+3. **Accesos pendientes.** Cada alta `pagada` sin `entregadosEn` vuelve a `entregarAccesos`; cada una con `envio` `fallido`, o
+   `pendiente` de hace más de 10 minutos, va a `reintentarAccesos` (sección 10).
+4. **Huellas de la dirección** de más de 24 horas, en altas y consultas, se borran: el límite diario no necesita más (D59).
+5. **Consultas viejas.** Las de más de `altas.diasDeConservacionDeConsultas` (180) días se borran. Las agrupadas del día salen en
+   `consultasDelDia`.
+6. **Resumen** en la salida: cuántas vencieron, cuántas se saltearon y por qué, cuántos accesos se entregaron y reintentaron. Sin
+   datos de nadie.
 
 ## 14. El sitio de Axs: lo que deja este proyecto y lo que hace el 7
 
@@ -431,13 +530,16 @@ el lockfile, así que no suma ninguna dependencia nueva. [Propuesta] (D39)
   crema con bronce). Pasa el test AA de los moldes genéricos. La tarea de diseño los ajusta con capturas. (D30)
 - `components/CabeceraDeAxs.tsx` (la marca, con un hueco `children` para la navegación del 7) y `components/PieDeAxs.tsx` (con un
   hueco para los enlaces del 7 y, desde el 6, el de `/alta/condiciones`). Mínimas: sin navegación propia. [Propuesta] (D31)
+- **El pie del layout raíz lleva siempre el enlace de arrepentimiento** («Botón de arrepentimiento», a `/legales/arrepentimiento`,
+  la página del 7 que usa `pedirArrepentimiento` del 5), fuera del hueco: así lo tienen también las páginas del alta, donde la
+  persona paga, que no pasan por el layout `(vidriera)` del 7. El 7 no lo vuelve a poner en su hueco (D56).
 - `app/not-found.tsx` con una frase.
 - `lib/textos.ts`: todo texto de la aplicación, con el test de que ningún `.tsx` escribe texto (el mismo de la aplicación
   genérica). Los textos del recorrido del alta son del código; los de los correos y las condiciones, parámetros. [Decidido por Axs
   el 2026-12-20, a confirmar por Fabricio] (D29)
 - `lib/cms.ts`: las opciones de `cms-client` (dirección del CMS en el servidor y en el navegador).
-- `next.config.ts`: `transpilePackages`, `Referrer-Policy` en `/alta/**`, `frame-src` para el dominio de los sitios y el registro
-  que no escribe `/alta/`.
+- `next.config.ts`: `transpilePackages`, `Referrer-Policy` y `frame-ancestors 'none'` en `/alta/**`, `frame-src` para el dominio
+  de los sitios y el registro que no escribe `/alta/`.
 
 **Lo que el 7 recibe:** el marco de arriba, `direccionDelAlta()` y `obtenerOpcionesDelAlta()`, y la regla de que `/alta/**` es del
 6. **Lo que hace el 7:** toda otra página (inicio, planes, rubros, ejemplos, preguntas), la navegación de la cabecera, los enlaces
@@ -454,19 +556,24 @@ Todas en `apps/cms/src/app/api/altas/` (rutas de Next, como las del 5). Las púb
 | `GET desafio` | público | 20/min | `{ desafio, dificultad }` |
 | `POST /api/altas` | público | 5/min y diario | crea un alta sola: `{ clave, referencia }` |
 | `POST consultas` | público | 3/min y diario | guarda una consulta y avisa a Axs: `{ ok: true }` |
-| `GET [clave]` | quien tiene la clave | 30/min por clave | el resumen de la sección 9 |
-| `POST [clave]/paleta` | quien tiene la clave | 10/min por clave | cambia la paleta del borrador |
-| `POST [clave]/pagar` | quien tiene la clave | 10/min por clave | inicia la suscripción |
-| `POST [clave]/transferencia` | quien tiene la clave | una por cobro | informa la transferencia |
+| `GET actual` | quien tiene la clave (`X-Clave-Del-Alta`) | 30/min por clave | el resumen de la sección 9 |
+| `POST actual/paleta` | quien tiene la clave | 10/min por clave | cambia la paleta del borrador |
+| `POST actual/pagar` | quien tiene la clave | 5/hora por clave y el de la dirección | inicia la suscripción |
+| `POST actual/transferencia` | quien tiene la clave | una por cobro | informa la transferencia |
 | `GET vista-previa` | la aplicación genérica, con el token | 120/min por alta | el contenido del borrador |
 | `GET estado/[referencia]` | público | 60/min | el estado de la sección 9 |
-| `POST panel` y `panel/[id]/...` | `altas.administrar` | | las acciones de la sección 12 |
+| `POST panel` y `panel/[id]/...` | `altas.administrar` (y lo que pide cada acción, sección 12) | | las acciones de la sección 12 |
 
-**CORS:** las rutas que llama el navegador (`opciones`, `desafio`, `/api/altas`, `consultas`, `estado`, `paleta`, `pagar`,
-`transferencia`) contestan `OPTIONS` y llevan `Access-Control-Allow-Origin` solo con `URL_DEL_SITIO_DE_AXS`. El navegador llama
-directo al CMS, así el límite por dirección ve la dirección de la persona y no la del servidor del sitio de Axs (el problema que
-la aplicación genérica ya tiene con el cupo, D45 del proyecto 4). Las que lee el servidor del sitio de Axs (`[clave]`) limitan por
-clave. [Propuesta] (D16)
+**La clave viaja en una cabecera** (`X-Clave-Del-Alta`, como `X-Token-Del-Alta`) sobre rutas fijas, nunca en la dirección del
+CMS: así no queda en ningún registro de pedidos. Además, `apps/cms/next.config.ts` suma `logging.incomingRequests.ignore` para
+`/api/altas/`. (D54)
+
+**CORS:** las rutas que llama el navegador (`opciones`, `desafio`, `/api/altas`, `consultas`, `estado`, `actual/paleta`,
+`actual/pagar`, `actual/transferencia`) contestan `OPTIONS`, llevan `Access-Control-Allow-Origin` solo con
+`URL_DEL_SITIO_DE_AXS`, permiten la cabecera `X-Clave-Del-Alta` y nunca `Access-Control-Allow-Credentials`; `cms-client` llama con
+`credentials: "omit"`. El navegador llama directo al CMS, así el límite por dirección ve la dirección de la persona y no la del
+servidor del sitio de Axs (el problema que la aplicación genérica ya tiene con el cupo, D45 del proyecto 4). La que lee el
+servidor del sitio de Axs (`actual`) limita por clave. [Propuesta] (D16, D59)
 
 **En `cms-client`** (`src/alta.ts`): `OpcionesDelAltaSchema`, `PedidoDeAltaSchema`, `AltaCreadaSchema`, `PedidoDeConsultaSchema`,
 `ResumenDelAltaSchema`, `PedidoDePagoSchema`, `PagoIniciadoSchema`, `EstadoDelAltaSchema`, sus tipos y las funciones
@@ -484,7 +591,9 @@ Módulo `PERMISOS_ALTAS`. [Propuesta] (D28)
 | `altas.ver` | plataforma | `clientas.ver` | ver «Altas», sus fichas y las consultas |
 | `altas.administrar` | plataforma | `altas.ver` y `clientas.crear` | nueva alta, enlace nuevo, extender, descartar, cambiar el correo, reenviar accesos, mandar el enlace, marcar consultas |
 
-Normales, no reservados: no mueven dinero (el cobro lo inicia la persona que paga, y lo de plata ya es reservado en el 5). El Dueño
+Normales, no reservados: no mueven dinero (el cobro lo inicia la persona que paga, y lo de plata ya es reservado en el 5). Las
+acciones que borran un cliente o tocan una cuenta piden además los permisos de siempre (`clientas.borrar`, `personas.editar` con
+`puedeAdministrar`), sección 12 (D53). El Dueño
 de Axs los tiene por ser dueño. Ningún perfil cambia en la base. El aislamiento: `altas` es de plataforma y ninguna persona de
 cliente la lee; las acciones sobre el cliente y el sitio pasan por el acceso de siempre.
 
@@ -498,6 +607,8 @@ Grupo `altas` del global `parametros`, con su `min`, su `max` y su mensaje en ca
 | `altaSolaAbierta` | sí | | apaga el alta sola sin tocar el código |
 | `rubrosAbiertos` | todos los moldes genéricos | al menos uno | qué rubros acepta el alta sola |
 | `diasDeLaVistaPrevia` | 7 | 1 a 30 | D13 |
+| `horasDeUnaVistaPreviaNoReabierta` | 24 | 1 a 168 | D46 (una del alta sola que nadie volvió a abrir) |
+| `consultasPorDiaSinAgrupar` | 10 | 1 a 100 | D59 (después, una por día en `consultasDelDia`) |
 | `altasPorDireccionPorDia` | 5 | 1 a 50 | D12 |
 | `consultasPorDireccionPorDia` | 5 | 1 a 50 | D12 |
 | `vistasPreviasAbiertasMaximas` | 300 | 10 a 5000 | D12 |
@@ -513,7 +624,9 @@ la consola). Cada texto es un parámetro con un valor inicial escrito con las re
 
 | Tipo | A quién | Marcas | Cuándo |
 |---|---|---|---|
-| `accesos` | la persona | `{nombre}`, `{marca}`, `{correo}`, `{clave}`, `{vence}`, `{panel}`, `{primerosPasos}`, `{sitio}` | al entregar los accesos y al reenviarlos |
+| `accesos` | la persona | `{nombre}`, `{marca}`, `{correo}`, `{clave}`, `{vence}`, `{panel}`, `{primerosPasos}`, `{sitio}`, `{arrepentimiento}` (en el texto inicial, al pie, D56) | al entregar los accesos y al reenviarlos |
+| `transferenciaRechazadaDelAlta` | el correo del alta | `{nombre}`, `{monto}`, `{motivo}`, `{arrepentimiento}` | cuando Axs rechaza la transferencia (D51) |
+| `consultasDelDia` | `correoDeAvisosDeAxs` | `{cantidad}`, `{lista}` | una vez por día, con las consultas que pasaron de `consultasPorDiaSinAgrupar` |
 | `enlaceDeAlta` | la persona | `{nombre}`, `{marca}`, `{enlace}`, `{vence}` | Axs toca «Mandar el enlace por correo» |
 | `altaPagada` | `correoDeAvisosDeAxs` | `{marca}`, `{rubro}`, `{origen}`, `{ficha}`, `{aviso}` | al pagarse un alta (`{aviso}` dice si el correo ya tenía cuenta) |
 | `consultaRecibida` | `correoDeAvisosDeAxs` | `{nombre}`, `{marca}`, `{rubro}`, `{correo}`, `{whatsapp}`, `{mensaje}`, `{ficha}` | al llegar una consulta |
@@ -523,42 +636,53 @@ Antes de pagar no se le manda ningún correo a la persona del alta sola: el form
 direcciones de otros, y la persona tiene su enlace en la cookie y en la pantalla. [Decidido por Axs el 2026-12-20, a confirmar por
 Fabricio] (D10)
 
-## 19. Lo que le falta al proyecto 5
+## 19. Lo que se usa del proyecto 5
 
-Sus interfaces se usan como están diseñadas (sección 19 de su diseño). Tres cosas no alcanzan; se suman en la tarea 9, la más
-chica de cada una (D33 a D35):
+Las tres piezas que este diseño le pidió al 5 ya son suyas (su D62, en sus tareas 14 y 16; D47 de este expediente) y se usan
+con sus firmas:
 
-- **B1. Informar una transferencia sin sesión.** `informarTransferencia(req, cobroId, datos)` exige `cobros.pagar` del cliente,
-  y antes de pagar la persona no tiene cuenta. Se suma que también la pueda llamar el actor de sistema (el alta comprobó la clave
-  antes), con las mismas reglas del cobro (pendiente, una vez, hasta 300 caracteres).
-- **B2. El cobro de la transferencia.** `SuscripcionIniciada` de una transferencia no dice qué cobro informar. Se suma `cobroId` a
-  esa variante.
-- **B3. Descartar una suscripción que nunca se pagó.** El 5 no borra suscripciones y no tiene cómo cerrar una `pendiente` cuyo
-  enlace nadie usó. Se suma `descartarSuscripcionPendiente(req, suscripcionId, motivo)`: solo el actor de sistema o
-  `cobros.administrar`, solo sin ningún cobro aprobado ni transferencia informada; cancela el débito pendiente en el proveedor (o
-  anula el cobro pendiente), deja `bajaPedidaEn`, el motivo y su entrada en el historial, y la suscripción pasa a `dadaDeBaja`.
+- **B1.** `informarTransferencia(req, cobroId, datos)` acepta el actor de sistema.
+- **B2.** La variante de transferencia de `SuscripcionIniciada` devuelve `cobroId`.
+- **B3.** `descartarSuscripcionPendiente(req, suscripcionId, deps)`, en `iniciarSuscripcion.ts`: con `cobros.administrar` o el
+  actor de sistema, solo una suscripción `pendiente` sin cobro aprobado; pasa cada débito de `debitos[]` a `cancelando` (la
+  conciliación repite la cancelación hasta que entre, su D47), anula el cobro de transferencia pendiente y escribe
+  `terminadaEn` y `motivoDeBaja: "descartada"` (sin un motivo libre).
+
+Y lo demás, con sus nombres del 5: `conCandado(payload, referencia, fn: (req) => Promise<T>)` (su DP6), que abre su propia
+transacción; `direccionDeConfianza(cabeceras, entorno)` con `PROXIES_DE_CONFIANZA` (su D54); la bandeja `sucesos-pendientes`
+(su D53); `URLS_DE_RETORNO_PERMITIDAS` (su D60); `anonimizadaEn` de `clientas` (su D42).
+
+**Lo único que falta** (tarea 9 de este plan, D48): el B3 del 5 anula el cobro de transferencia pendiente **aunque la persona ya
+la haya informado**. Para el alta, una transferencia informada y sin rechazar es un pago en curso: descartarla borraría el sitio de
+alguien que pagó y espera la confirmación (y el 5, con su D39, la cuenta como gracia). La guarda de B3 suma «ni una transferencia
+informada sin rechazar», con su test, como una línea en el servicio del 5. Si el 5 ya la sumó cuando se ejecute este plan, la tarea
+solo comprueba las firmas. La tarea 9 saca además, si hace falta, el contador de cupones fallidos de `cotizar` a una función que
+`pagar` también usa (D52).
 
 Y dos cosas que se usan sin cambiarlas, con su riesgo:
 
 - **El correo del pagador.** El alta pasa a `correoDelPagador` el correo de los accesos. Si Mercado Pago exige que el débito lo
   autorice la cuenta de ese mismo correo, una persona que paga con otra cuenta no podría. Se comprueba en la prueba manual del 5
   (su tarea 23); si pasa, el pago suma un segundo campo, «Correo de tu cuenta de Mercado Pago». [Propuesta] (D36)
-- **La dirección de vuelta.** El 5 acepta `urlDeRetorno` "del sitio de Axs o del panel": los dos proyectos leen la misma variable,
-  `URL_DEL_SITIO_DE_AXS`. (D36)
+- **La dirección de vuelta.** El 5 acepta solo una `urlDeRetorno` que empiece con una de `URLS_DE_RETORNO_PERMITIDAS` (su D60):
+  esa variable tiene que incluir `URL_DEL_SITIO_DE_AXS`. Un test fija el mensaje si falta (D36, corregido por D59).
 
 ## 20. Seguridad y privacidad
 
-- **La clave es una capacidad:** 32 bytes de `randomBytes` en base64url, en la dirección, guardada solo como huella. Quien la
-  tiene ve la vista previa y paga, nada más: no entra al panel ni ve datos de nadie. No se escribe en el registro del servidor, no
-  viaja como referente (`no-referrer`) y la dirección de vuelta de Mercado Pago lleva la referencia, no la clave. Un enlace nuevo
-  invalida el anterior.
+- **La clave es una capacidad:** 32 bytes de `randomBytes` en base64url, en la dirección del sitio de Axs, guardada solo como
+  huella. Quien la tiene ve la vista previa y paga, nada más: no entra al panel ni ve datos de nadie. Hacia el CMS viaja en una
+  cabecera, no se escribe en el registro de ningún servidor, no viaja como referente (`no-referrer`) y la dirección de vuelta de
+  Mercado Pago lleva la referencia, no la clave. Un enlace nuevo invalida el anterior y los tokens de la vista sacados con él.
+- **Nadie enmarca las páginas del alta** (`frame-ancestors 'none'`) y el marco de la vista va con `sandbox`.
 - **Ninguna ruta pública acepta un monto, un cliente, un sitio ni un molde del navegador:** salen del alta guardada.
 - **La vista previa del alta** solo dibuja el sitio de esa alta en el host de ese sitio, y solo dentro del sitio de Axs.
 - **La cuenta nace al pagar**, no al llenar el formulario: un formulario público no crea personas. Su contraseña provisoria viaja
   por correo (no hay otro canal con la persona) y vence en 72 horas; la primera entrada obliga a elegir otra.
-- **Datos personales mínimos:** nombre, marca, colores y correo. La dirección IP no se guarda, solo su huella, y se borra al
-  vencer. Una vista previa vencida pierde sus datos; una consulta se borra a los 180 días. Ningún log lleva la clave, la
-  provisoria, el correo ni el nombre.
+- **Datos personales mínimos:** nombre, marca, colores y correo. La dirección IP se guarda como un HMAC con el secreto del
+  servidor (quien tiene el secreto podría probar todas las IPv4, así que es un dato personal y se trata como tal), solo para el
+  límite diario, y se borra a las 24 horas. Una vista previa vencida pierde sus datos (el correo, cuando no queda ningún débito
+  por cancelar); una consulta se borra a los 180 días. Ningún log lleva la clave, la provisoria, el correo ni el nombre, tampoco
+  la consola de producción sin adaptador de correo.
 - **Sin rastreadores de terceros** en el sitio de Axs: ni análisis, ni CAPTCHA, ni píxeles (D11, D32).
 
 ## 21. Tests
@@ -571,6 +695,11 @@ Y dos cosas que se usan sin cambiarlas, con su riesgo:
   nueva en ninguna colección; la vista previa con cada token que no vale; pagar dos veces; la transferencia una vez; el estado sin
   datos; entregar accesos dos veces y con el oyente y el comando a la vez; correo en uso; la limpieza con cada caso de la sección
   13; las acciones del panel con y sin permiso; `altas` fuera del alcance de toda persona de cliente; los parámetros con sus topes.
+  Además, lo que sumó la revisión: el correo de accesos que se pierde entre la confirmación y el envío; un `x-forwarded-for`
+  inventado que no reinicia el diario; la dificultad que sube con la ocupación y el vencimiento a las 24 horas; un pago que entra
+  entre la relectura y el descarte; un cliente tocado por Axs; la transferencia rechazada; tarjeta y después transferencia; el
+  tope de intentos y el cupón probado por «Pagar»; las guardas de las acciones del panel; los `down()` que se niegan con datos;
+  el enlace de arrepentimiento en el pie del alta y en el correo.
 - **Aplicación genérica:** la ruta de la vista del alta con token de otro host, sin token y vencido; `frame-ancestors`; `SinSalir`.
 - **Sitio de Axs:** el contrato de `/alta` con redirecciones; los pasos con teclado y con lector de pantalla (`fieldset`, `legend`,
   foco al cambiar de paso, errores con `aria-live`); ningún texto en los `.tsx`; contraste AA de la paleta; las páginas de enlace
@@ -584,15 +713,19 @@ De más a menos dañino, con lo que lo detecta.
 
 1. **Alguien ve la vista previa de otro.** El token del alta atado a sitio y host, la clave solo como huella, el mismo 404 para
    todo. Tests de la tarea 8 y de la 15.
-2. **Un pago no termina en accesos.** Oyente, comando que reintenta, «Reenviar accesos», y el estado de la vuelta que lo muestra.
-   Tests de la tarea 11 y el de punta a punta.
-3. **La limpieza borra algo pagado.** Candado, lectura de nuevo dentro del candado, y la regla de que un pago o una transferencia
-   informada ganan. Tests de la tarea 12 con un pago que entra durante la corrida.
-4. **Bots.** Las cinco barreras y el tope total; romper cada una a propósito en la tarea 20. Un atacante con muchas direcciones y
-   paciencia llega al tope: el tope protege el servidor y el formulario pasa a consulta.
+2. **Un pago no termina en accesos.** La bandeja del 5, el oyente idempotente, un reintento con provisoria nueva cuando el correo no
+   salió, «Reenviar accesos», y el estado `accesosDemorados` de la vuelta. Tests de la tarea 11 y el de punta a punta.
+3. **La limpieza borra algo pagado.** El candado del alta en todas las rutas de la clave, B3 del 5 llamado antes de borrar (que se
+   niega con un cobro aprobado o una transferencia informada sin rechazar), y la regla de no tocar un cliente que Axs tocó. Tests
+   de la tarea 12 con un pago que entra entre la relectura y el descarte.
+4. **Bots.** Las seis barreras, la dirección de confianza del 5 y el tope total; romper cada una a propósito en la tarea 20. Un
+   atacante con muchas direcciones y paciencia sube la dificultad y llena el tope por menos de un día (lo que no se vuelve a abrir
+   vence a las 24 horas); mientras tanto, el formulario pasa a consulta. Sin `PROXIES_DE_CONFIANZA`, no hay diario por dirección.
 5. **Cuentas duplicadas o tomadas.** La cuenta nace al pagar y un correo existente no se toca.
 6. **La prueba de trabajo es lenta en un celular viejo.** Corre mientras la persona contesta; si alguien espera más de 5 segundos
-   después de la última pregunta, se baja la dificultad (una constante). Se mide en la tarea 14.
+   después de la última pregunta, se baja la dificultad (una constante). Se mide en la tarea 14. Con 20 bits (solo con el tope casi
+   lleno, D46) son 16 veces más cuentas: un celular viejo puede tardar cerca de un minuto. La tarea 14 lo mide también y, si pasa
+   de 30 segundos, el escalón de arriba baja a 18.
 7. **El límite en memoria no resiste varias instancias** (la deuda del límite de siempre); el diario y el total cuentan en la base,
    así que valen igual.
 
