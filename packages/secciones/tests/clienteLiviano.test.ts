@@ -12,8 +12,8 @@ import { alcanzadosDesde, archivosDe, archivosDeCliente, fuenteDe, importaciones
  * propio paquete (su entrada principal, el renderizador y las paletas): usa `@axs/cms-client/claves`, los
  * archivos livianos (`acciones`, `archivos`, `basicos`, `vistaPrevia`) y los tipos con `import type`, que se borran al compilar.
  *
- * Las entradas livianas que los sitios importan desde fuera (`./acciones`, `./basicos`, `./vista-previa`, `./panel` y `./json-para-un-script` del
- * `package.json`) también
+ * Las entradas livianas que los sitios importan desde fuera (`./acciones`, `./basicos`, `./vista-previa`, `./panel`, `./json-para-un-script` y
+ * `./lujo` del `package.json`) también
  * son semillas: un componente de cliente de un sitio las trae al navegador aunque ningún archivo del paquete lo haga.
  */
 
@@ -22,7 +22,15 @@ const MODULOS_PESADOS = new Set(["@axs/cms-client", "@axs/secciones", "zod"]);
 /** Archivos y carpetas del paquete que un componente de cliente no puede traer. */
 const LOCALES_PESADOS = ["src/index.ts", "src/renderizador/", "src/paletas/", "src/catalogo/registro.ts"];
 /** Las rutas del paquete pensadas para componentes de cliente (`exports` de su `package.json`, sin las pesadas). */
-const ENTRADAS_LIVIANAS = ["src/acciones.ts", "src/basicos/index.ts", "src/vistaPrevia/index.ts", "src/vistaPrevia/panel.ts", "src/jsonParaUnScript.ts"];
+const ENTRADAS_LIVIANAS = [
+  "src/acciones.ts",
+  "src/basicos/index.ts",
+  "src/vistaPrevia/index.ts",
+  "src/vistaPrevia/panel.ts",
+  "src/jsonParaUnScript.ts",
+  // Las secciones de lujo (D46): el registro de un sitio a medida la importa y sus componentes son de cliente.
+  "src/lujo/index.ts",
+];
 
 /** Las demás rutas: la entrada principal y las paletas (de servidor) y las guardias y el dispositivo de mentira (de tests). */
 const RUTAS_QUE_NO_VAN_AL_NAVEGADOR = ["src/index.ts", "src/paletas/index.ts", "tests/soporte/guardias.ts", "tests/soporte/dispositivo.ts"];
@@ -134,5 +142,24 @@ describe("la entrada liviana del panel (DP15)", () => {
     const barril = modulosImportadosPor(leer(join(RAIZ, "src/vistaPrevia/index.ts")));
 
     expect(barril).not.toContain("./panel");
+  });
+});
+
+describe("la entrada de lujo (D46)", () => {
+  it("`./lujo` está en los exports del paquete, apuntando a su archivo", () => {
+    const { exports } = JSON.parse(readFileSync(join(RAIZ, "package.json"), "utf8")) as { exports: Record<string, string> };
+
+    expect(exports["./lujo"]).toBe("./src/lujo/index.ts");
+  });
+
+  it("ninguna otra entrada del paquete alcanza el lujo: un sitio genérico no lo trae aunque importe todo lo demás", () => {
+    const { exports } = JSON.parse(readFileSync(join(RAIZ, "package.json"), "utf8")) as { exports: Record<string, string> };
+    const otras = Object.entries(exports)
+      .filter(([ruta]) => ruta !== "./lujo")
+      .map(([, archivo]) => archivo.replace(/^\.\//, ""));
+    const alcanzados = alcanzadosDesde(RAIZ, otras, resolver);
+
+    expect(alcanzados.has("src/index.ts")).toBe(true);
+    expect([...alcanzados.keys()].filter((archivo) => archivo.startsWith("src/lujo/"))).toEqual([]);
   });
 });

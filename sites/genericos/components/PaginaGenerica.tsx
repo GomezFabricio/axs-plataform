@@ -1,4 +1,5 @@
-import type { ContenidoDeSitio } from "@axs/cms-client";
+import type { ContenidoDeSitio, Seccion } from "@axs/cms-client";
+import { TIPOS_DE_LUJO } from "@axs/cms-client/claves";
 import { Renderizador } from "@axs/secciones";
 import { Bandera, BotonFlotante, CabeceraGenerica, hayBandera, PieGenerico } from "@axs/secciones/basicos";
 import { datosEstructuradosParaElScript } from "@/lib/metadatos";
@@ -9,9 +10,14 @@ import { REGISTRO_GENERICO } from "@/lib/registro";
  * flujo y arriba de todo), la cabecera genérica, las secciones que el contrato manda en su orden, el pie y el botón de
  * WhatsApp, más los datos estructurados de la persona. Nada de lo que se ve está escrito acá. Es la misma página en lo
  * publicado y en el muestrario (y, desde las tareas 9 y 9b, en las dos vistas previas).
+ *
+ * Una sección de lujo no se dibuja nunca, aunque llegue en el contenido: el CMS no deja sumarla a un molde genérico (regla 1),
+ * así que solo puede venir de un dato corrupto, y el registro genérico no la tiene (D46). Se deja afuera antes de dibujar, así el
+ * resto del sitio se ve en lugar de caerse entero.
  */
 export function PaginaGenerica({ sitio }: { sitio: ContenidoDeSitio }) {
-  const { ajustes, secciones } = sitio;
+  const { ajustes } = sitio;
+  const secciones = sitio.secciones.filter(noEsDeLujo);
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: datosEstructuradosParaElScript(ajustes) }} />
@@ -24,4 +30,8 @@ export function PaginaGenerica({ sitio }: { sitio: ContenidoDeSitio }) {
       <BotonFlotante ajustes={ajustes} />
     </div>
   );
+}
+
+function noEsDeLujo(seccion: Seccion): boolean {
+  return !(TIPOS_DE_LUJO as readonly string[]).includes(seccion.tipo);
 }

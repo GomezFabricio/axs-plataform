@@ -913,7 +913,7 @@ cambian con capturas), `packages/secciones/tests/paletas.test.ts`, `catalogo.tes
 - Los controles usan `arrow-left` y `arrow-right`, con los `aria-label` de `textos.anterior` y `textos.siguiente` (D50); el botón de
   consulta es `BotonDeAccion` `principal`; sin póster, la versión estática usa la foto del producto con `ImagenOSilueta` y `recorte`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `debeSerEstatica`: con menos movimiento, con ahorro de datos, con `2g` y `3g`, sin material: sí;
     con `4g` y movimiento: no.
   - `la pasarela sin material dibuja la versión estática con las fotos del CMS`.
@@ -922,17 +922,19 @@ cambian con capturas), `packages/secciones/tests/paletas.test.ts`, `catalogo.tes
   - `los controles tienen el aria-label de sus textos y responden a las flechas`.
   - `el componente no escucha el evento de scroll`.
   - En `sites/genericos`: `la aplicación genérica no importa el lujo` (`sinLujo.test.ts`).
-- [ ] **Step 2: Verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (diseño, 8.1).
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Probar a mano** con el material de prueba en una página de prueba del paquete o en la
+- [x] **Step 2: Verlos fallar.**
+- [x] **Step 3: Diseñar e implementar** (diseño, 8.1).
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.**
+- [x] **Step 5: Probar a mano** con el material de prueba en una página de prueba del paquete o en la
   demo, en Chrome de escritorio con la red limitada a "Fast 4G" y a "Slow 3G" (esta última tiene que
   caer a la estática): encadenar diez "siguiente" seguidos sin trabas. **Safari de macOS y un iPhone
   real los prueba Fabricio** (la máquina de verificación solo tiene el Chromium de Playwright, cierre
   del proyecto 3): se dejan anotados como pendientes en el informe, con lo que hay que mirar.
-- [ ] **Step 6: Validar rompiendo:** que `debeSerEstatica` ignore el ahorro de datos; quitar el
+  Hecho en Chromium con la página de prueba del paquete (`pruebas/lujo/`): Fast 4G corre el video y encadena diez «siguiente»
+  sin saltos; Slow 3G queda estática (D63). Safari de macOS y el iPhone, pendientes de Fabricio.
+- [x] **Step 6: Validar rompiendo:** que `debeSerEstatica` ignore el ahorro de datos; quitar el
   bloqueo de transición; importar `@axs/secciones/lujo` desde `sites/genericos/lib/registro.ts`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): pasarela de productos`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): pasarela de productos`
 
 ---
 

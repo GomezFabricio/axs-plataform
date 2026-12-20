@@ -969,3 +969,51 @@ Precisa D58, después de la revisión de la tarea 8.
 
 **Por qué:** son los detalles que la tarea 6 dejaba abiertos (H2, H7 y H8 del escaneo previo, ya en el plan) y lo que apareció al
 probar el Foco 5. [Propuesta, decidida por el implementador, salvo lo marcado]
+
+## D63: Lo que la tarea 11 resolvió al sumar la pasarela de productos (2026-12-20)
+
+- **La entrada `@axs/secciones/lujo` es liviana** (`clienteLiviano.test.ts` la vigila como las demás): su registro y sus componentes
+  no traen Zod, el cliente del CMS ni el renderizador. Un test nuevo del paquete fija que ninguna otra entrada (`.`, `./basicos`,
+  `./paletas`...) alcanza un archivo de `src/lujo/`, y `sinLujo.test.ts` de la aplicación genérica mira lo mismo desde las entradas que
+  la aplicación importa, además de que ningún archivo suyo nombra `./lujo` (también con `import type`, `import()` o `require()`).
+- **Una sección de lujo en el contenido de un sitio genérico no se dibuja:** `PaginaGenerica` la deja afuera antes del
+  `Renderizador` y el resto del sitio se ve. Solo puede venir de un dato corrupto (la regla 1 del CMS no la deja sumar); sin el
+  filtro, el `Renderizador` lanzaba `Sin componente para pasarelaDeProductos.escenario` y se caía la página entera. El `Renderizador`
+  sigue lanzando ante un tipo de catálogo sin componente (eso es un defecto del registro). [A confirmar por Fabricio]
+- **El manifiesto (DP7):** `MaterialDePasarela` lleva `tipo: "pasarela"`, el póster (1440 y 720) y la entrada, el giro y la salida (1080
+  y 720), con rutas relativas a `/lujo/` (`rutaDelMaterial`). `ManifiestoDeLujo` es por ahora un `Record` de material de pasarela: la
+  tarea 12 suma `MaterialDeSecuencia` a la unión, y el `tipo` los separa. `materialDePasarela` devuelve nulo para una clave que no está.
+- **`usarTramos(diapositivas, manifiesto, conVideo)`:** el plan lo nombraba con dos parámetros; el tercero dice si corre el video o la
+  versión estática, que puede cambiar con la página abierta. Sin video no hay tramos: «siguiente» cambia la diapositiva de una vez.
+  Con video, solo se sale de un giro (el bloqueo de la transición), y el estado se corrige en el mismo render al empezar o dejar el
+  video. Devuelve también `destino` y `ocupado`.
+- **Cuándo corre el video:** lo del servidor y la primera pasada del cliente son siempre la versión estática (la hidratación
+  coincide y todo se ve sin JavaScript). Pasa al video cuando la sección entra en pantalla (`IntersectionObserver` con 200 px de
+  margen), se mueve, la conexión no es `slow-2g`, `2g` ni `3g`, no hay ahorro de datos y el manifiesto tiene el material de **todas**
+  las diapositivas: si falta el de una, toda la pasarela queda estática y esa diapositiva usa la foto del CMS (una pasarela que
+  mezcla video y fotos no empalma). La espera de 4 segundos cuenta desde que se monta el video; un `error` de un video o un `play()`
+  que el navegador no deja (`NotAllowedError`, el iPhone en ahorro de energía) también dejan la estática, y no se vuelve a intentar.
+- **Lo que baja:** los tres tramos del producto que se ve y la entrada del siguiente mientras gira (o la del destino mientras sale),
+  con `preload="auto"`; la salida pide solo los metadatos mientras corre la entrada. El póster del siguiente se pide con `preload` de
+  React. El tamaño del video sale de `(min-width: 768px)` en el cliente (1080 o 720); el del póster lo elige el navegador
+  (`srcset` y `sizes`). Debajo de los videos queda el póster: es lo que se ve mientras el video no llegó.
+- **Cómo se ve:** dos columnas 3:2 que llenan la pantalla; el escenario de borde a borde y sin radio (es una imagen grande); la
+  información con el título de la sección arriba (en la fuente de títulos, chico y en `--texto-secundario`), el producto al medio
+  (la casa, el nombre grande, la familia y el género, la descripción y el precio de la primera presentación con su etiqueta) y abajo,
+  sobre un filete fino, el botón de consulta y los controles. Una tira de rayas finas, `aria-hidden`, dice cuál de todas se ve (no se
+  muestra en el celular). En el celular, el escenario arriba con el 70 % del alto y la información debajo, también el título.
+  El título no entra con `Reveal`: el movimiento de la sección es el video. [A confirmar por Fabricio]
+- **Accesibilidad:** los controles quedan `aria-disabled` durante la transición (no `disabled`, que les quitaría el foco); las flechas
+  del teclado responden con el foco en cualquier parte de la sección; el bloque del producto es una región `aria-live="polite"`. Los
+  videos son `aria-hidden` y sin controles: el póster y el texto dicen lo mismo.
+- **La página de prueba** (`packages/secciones/pruebas/lujo/`): `servir.mjs` la levanta con el Vite que trae vitest (sin dependencia
+  nueva), con `?paleta=noche`, `?material=no` y `?estilo=sin-animacion`; `--construida` la arma con `vite build`, porque con «Slow 3G» el
+  servidor de desarrollo (un pedido por módulo) no llega a cargarla. El material de prueba son tres clips de 1 s hechos con `ffmpeg`
+  (un frasco de rectángulos que sube, gira y se va) en 1080 y 720 y el póster en 1440 y 720, de menos de 7 KB cada uno: entran a git.
+- **Probado en Chromium:** con «Fast 4G» corre el video, diez «siguiente» seguidos pasan de uno en uno (unos 2 s cada uno con los clips
+  de 1 s) y diez toques sin esperar avanzan uno solo; con «Slow 3G» Chromium dice `2g` y la pasarela queda estática y responde a los
+  controles. Sin errores en la consola.
+
+**Por qué:** son los detalles que la tarea 11 dejaba abiertos y lo que pidió la revisión de la tarea 6 (`sinLujo.test.ts`, la
+pasarela con menos de dos diapositivas). [Propuesta, decidida por el implementador, salvo lo marcado]
+
