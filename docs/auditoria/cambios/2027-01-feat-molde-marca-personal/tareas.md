@@ -1364,18 +1364,18 @@ capturas para que Fabricio las apruebe.
 - `ICONO_DE_RED` (en `catalogo/contenidos/`): `instagram` `instagram-logo`, `tiktok` `tiktok-logo`,
   `youtube` `youtube-logo`, `otra` `link`.
 
-- [ ] **Step 1: Tests, en rojo:** `sin destacada todas las propuestas son filas`, `una propuesta sola
+- [x] **Step 1: Tests, en rojo:** `sin destacada todas las propuestas son filas`, `una propuesta sola
   es un panel centrado`, `el ícono de la red va debajo de la portada, no encima`, `la plantilla
   completa nace con portada, sobre mí, propuestas, testimonios y contacto visibles y pasa la regla de
   familias`, `el parámetro de lugares admite hasta 13`, `todo tipo de catálogo tiene componente`, `la
   portada de una pieza de contenidos da la miniatura de la fila` (`primeraFotoEn`), `el botón secundario
   de la portada de ejemplo lleva a propuestas`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (diseño, 8.5 y 8.6).
-- [ ] **Step 4: Verde, suite completa, capturas y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** "A consultar" escrito en el componente (falla el test de textos
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar** (diseño, 8.5 y 8.6).
+- [x] **Step 4: Verde, suite completa, capturas y comparación de Sabrina.**
+- [x] **Step 5: Validar rompiendo:** "A consultar" escrito en el componente (falla el test de textos
   escritos), el ícono encima de la portada.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): propuestas y contenidos del catálogo`
 
 ---

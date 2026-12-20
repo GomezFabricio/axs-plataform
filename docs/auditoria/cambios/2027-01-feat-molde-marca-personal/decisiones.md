@@ -1365,3 +1365,57 @@ sitios deberian tenerlo.»
 **Costo si está mal:** una paleta más que mantener por molde y que pasar por la matriz de contraste.
 **Quién:** la regla, [Decidido por Fabricio el 2026-12-20]; el umbral de luminancia (0,05) y los colores
 de Sabrina, [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D87: Las propuestas y los contenidos del molde de marca personal; el molde queda en sus trece tipos (2026-12-20)
+
+**Qué:**
+- **El molde lista `propuestas` (`destacadaYLista` y `filas`) y `contenidos` (`tira` y `cuadricula`)**: trece de trece tipos, el parámetro de
+  lugares admite hasta 13 (el tope sale de la cantidad de tipos) y `TIPOS_DE_CATALOGO` tiene componente en cada tipo. Un test lo exige.
+- **La plantilla queda completa**: visibles, en este orden, portada, sobre mí, propuestas, testimonios y contacto (D15); las otras ocho
+  ocultas. Las propuestas se insertan después de «Sobre mí» y los contenidos después de la galería. El botón secundario de la portada, en
+  la plantilla y en Rocío, lleva a `propuestas`. Rocío muestra las trece: portada, sobre mí, cifras, propuestas, galería, contenidos,
+  propósito, cómo trabajo, testimonios, marcas, preguntas, enlaces y contacto (ninguna familia repetida seguida). Su cliente sube a 8 lugares
+  adicionales sola, por la cuenta de D51.
+- **La plantilla no inventa plata ni cuentas**: las tres propuestas nacen sin precio (uno inventado se publicaría como del cliente) y con
+  botones al WhatsApp del sitio; sus nombres, descripciones y cada «incluye» son a reemplazar y el rótulo del botón queda aceptable, como
+  «Escribime». Las dos piezas de contenidos llevan una dirección `https://example.com/...` marcada a reemplazar: la sección nace oculta y no se
+  publica con ella. Un test de la plantilla que pedía «todo texto de propuestas a reemplazar» ahora exceptúa el rótulo del botón y lo que dice
+  su acción.
+- **Propuestas.**
+  - `destacadaYLista`: la destacada en un panel de `--superficie` con la sombra tintada `--sombra-card` y sin borde (un borde más una sombra
+    ancha es la tarjeta de plantilla); las demás son filas con nombre, descripción y precio a la derecha, separadas por una línea de
+    `--borde-tenue`, sin fondo ni sombra. Escritorio 7fr/5fr; debajo de 900 px una columna y las filas bajo el panel. Sin destacada, todas
+    filas (columna de 880 px). Una propuesta sola, destacada o no, es un panel centrado de 640 px con el botón principal. **Las filas no
+    muestran «incluye»**: el panel es el lugar de lo largo (lo dice el diseño); lo que un cliente carga en una propuesta no destacada se
+    guarda pero esa variante no lo dibuja. Hay que decírselo en el panel o dibujarlo (ver dudas).
+  - `filas`: una fila por propuesta, en tres columnas (nombre y descripción, «incluye», precio y botón a la derecha), con línea de `--borde`
+    entre filas; en el celular, una columna. La destacada se distingue por el fondo `--superficie` (que sale hacia los costados lo que mide
+    su aire, así su texto queda alineado con el de las demás) y por su botón principal; las demás llevan el secundario.
+  - El precio lo dibuja `Precio` (D31 de perfumerías) con los textos del sitio; una propuesta sin precio no dice nada de plata. «A consultar»
+    sale de `ajustes.textosDePrecios`, nunca del componente.
+  - La tilde de cada «incluye» es `check` de Phosphor (fijo, fuera de `ICONOS`, se suma a los íconos fijos que verifica la aplicación genérica).
+  - `--sombra-card`, que ninguna sección pedía, pasa a usarla el panel: el test de tokens del catálogo ya no exceptúa nada.
+- **Contenidos.**
+  - Cada pieza es entera un enlace (`a > figure`: portada y, debajo, título e ícono de la red) a la publicación, con
+    `rel="noopener noreferrer"` y en otra pestaña. No se reproduce ningún video ni se embebe nada. El nombre del enlace es el título (más el
+    texto alternativo de la portada); el ícono de la red no se lee. Una pieza cuya portada ya no existe (dirección vacía, D74) se saca.
+  - `tira`: la misma pista de la galería (`PistaDeLaTira`, que gana el parámetro `formato="vertical"`: solo en ese caso escribe
+    `data-formato` en el HTML, el de la galería no cambia) con portadas 9:16 de 180 a 240 px, 56 vw en el celular.
+  - `cuadricula`: dos filas; la primera pieza ocupa 2 columnas y las 2 filas, las demás una celda apiladas de a dos. **Si las demás son
+    impares, la última también ocupa el doble**: así no queda un hueco con ninguna cantidad de 2 a 8 (con 2, dos grandes lado a lado; con
+    3, una grande y dos apiladas). Portadas 4:5, la grande llena su alto; la grilla va a la izquierda, como el título, con 260 px por columna
+    como máximo. En el celular, dos columnas con la primera a lo ancho y, si la última queda sola, también.
+  - El título de la pieza se subraya al pasar el puntero: es lo único que cambia; la portada no se mueve ni se oscurece.
+- **El editor** toma la `portada` de una pieza como foto de la fila y de la tarjeta del resumen (`primeraFotoEn`).
+- **Los tests de los sitios de marca personal con textos de precios**: como el molde ofrece las propuestas, `contenidoMinimoDeMarcaPersonal`
+  trae `textosDePrecios`; los tests que prueban que se piden crean el sitio en borrador con los textos vacíos.
+- **Contraste.** Todo texto usa uno de los seis colores de la matriz de D83; ninguno usa `--acento` (dos tests lo fijan). Las cuatro paletas, la
+  oscura incluida, en las capturas.
+- **Sabrina** no lista estas secciones y ningún archivo que dibuja cambió su HTML; contra `5beace3` (D83) la comparación de D80 da «Pasa.» a 1440 y a 390 (ruido 0, las dos capturas de la rama idénticas a las del punto de partida, `.woff2` iguales).
+
+**Por qué:** el diseño (8.5 y 8.6), el plan de la tarea 14 y las capturas. Lo que se aparta o completa: «incluye» solo en el panel (el diseño dice
+que las filas llevan nombre, descripción y precio); la última pieza grande de la cuadrícula; el panel sin borde. [Propuesta, salvo lo marcado]
+
+**A confirmar por Fabricio:** que las filas de `destacadaYLista` no muestren «incluye»; la segunda pieza grande de la cuadrícula con una
+cantidad impar de piezas; el orden de la plantilla (propuestas después de «Sobre mí», contenidos después de la galería); que la plantilla traiga tres
+propuestas sin precio; que el enlace de una pieza lleve el título y el texto alternativo de la portada como nombre.
