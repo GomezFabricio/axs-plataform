@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import type { CambiosDeAcceso as Entrada, Perfil, Usuario } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
@@ -467,21 +467,14 @@ describe("el comando permisos:adoptar", () => {
 
   /**
    * Quién maneja la base, antes de arrancar Payload (que fuera de producción hace `push`): bases propias
-   * de cada test, clonadas de la plantilla migrada.
+   * de cada test, clonadas de la plantilla migrada. Las borra el cierre de la corrida.
    */
   describe("según quién maneja la base", () => {
-    const bases: BaseDeTest[] = [];
-    afterAll(async () => {
-      for (const base of bases) await base.borrar();
-    });
-
     async function baseDeHoy(
       manejo: "migraciones" | "push" | "sin registro" | "vacía",
       correo: string,
     ): Promise<BaseDeTest> {
-      const base = await crearBaseConElEsquemaDeHoy({ manejo, correo });
-      bases.push(base);
-      return base;
+      return crearBaseConElEsquemaDeHoy({ manejo, correo });
     }
 
     async function filasDev(base: BaseDeTest): Promise<number> {

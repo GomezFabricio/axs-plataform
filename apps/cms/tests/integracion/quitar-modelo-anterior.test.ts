@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { quitarModeloAnterior } from "@/scripts/quitarModeloAnterior";
 import { crearBaseConElEsquemaAnterior, rolAnterior } from "../soporte/fabricas";
 import type { BaseDeTest } from "../soporte/fabricas";
@@ -11,14 +11,8 @@ import type { BaseDeTest } from "../soporte/fabricas";
  * `permisos:quitar-modelo-anterior`: en una base que maneja `push`, quita las columnas y el tipo del
  * modelo anterior antes de que arranque el código nuevo, para que `push` no tenga nada que emparejar
  * y no pregunte. Habla con la base directo, sin Payload. Cada test arma su base con el esquema
- * anterior (nunca `axs_cms`) y la borra al terminar.
+ * anterior (nunca `axs_cms`); las borra el cierre de la corrida.
  */
-
-const bases: BaseDeTest[] = [];
-
-afterAll(async () => {
-  for (const base of bases) await base.borrar();
-});
 
 const PERSONAS = [
   { email: "dueno@anterior.test", administra: true, clienta: null },
@@ -27,9 +21,7 @@ const PERSONAS = [
 ];
 
 async function basePush(): Promise<BaseDeTest> {
-  const base = await crearBaseConElEsquemaAnterior({ manejo: "push", clientas: ["Sabrina"], personas: PERSONAS });
-  bases.push(base);
-  return base;
+  return crearBaseConElEsquemaAnterior({ manejo: "push", clientas: ["Sabrina"], personas: PERSONAS });
 }
 
 /**
@@ -153,7 +145,6 @@ describe("quitarModeloAnterior", () => {
 
   it("se niega en una base que manejan las migraciones, dice por qué y no cambia nada", async () => {
     const base = await crearBaseConElEsquemaAnterior({ manejo: "migraciones", personas: PERSONAS });
-    bases.push(base);
 
     await expect(quitarModeloAnterior(base.url, { confirmar: true })).rejects.toThrow(
       "Esta base la manejan las migraciones (tiene 1 aplicada): ahí quita rol y clienta la migración 20261214_053036_quitar_rol_y_clienta, y las tablas de los bloqueos la 20261215_010620_sin_bloqueo_de_documentos, con `pnpm --filter @axs/cms migrate`. No se cambió nada.",
@@ -163,7 +154,6 @@ describe("quitarModeloAnterior", () => {
 
   it("se niega si la base no tiene registro de migraciones, dice por qué y no cambia nada", async () => {
     const base = await crearBaseConElEsquemaAnterior({ manejo: "ninguno", personas: PERSONAS });
-    bases.push(base);
 
     await expect(quitarModeloAnterior(base.url, { confirmar: true })).rejects.toThrow(
       "Esta base no tiene la tabla payload_migrations: no se sabe si la maneja push o las migraciones. No se cambió nada.",
@@ -249,7 +239,6 @@ describe("el comando permisos:quitar-modelo-anterior", () => {
 
   it("en una base de migraciones se niega y sale con 1", async () => {
     const base = await crearBaseConElEsquemaAnterior({ manejo: "migraciones", personas: PERSONAS });
-    bases.push(base);
 
     const { codigo, salida } = await comando(base, ["--", "--confirmar"]);
 

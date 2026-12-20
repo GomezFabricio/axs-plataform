@@ -12,7 +12,7 @@ import type { ClavePermiso } from "@/permisos/catalogo";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import type { Alcance, TipoDePersona } from "@/permisos/tipos";
-import { borrarBase, cerrarPayload, ejecutarEnServidor, urlDeBase } from "./entorno";
+import { cerrarPayload, ejecutarEnServidor, urlDeBase } from "./entorno";
 
 /**
  * Fábricas de datos de test. Es el único archivo de los tests que conoce los roles y los nombres
@@ -745,11 +745,13 @@ export async function esquemaDelGlobalAnterior(): Promise<{ tablas: number; tipo
   return { tablas: Number(fila["tablas"]), tipoEnumerado: fila["tipo"] === true, columnaTheme: fila["theme"] === true };
 }
 
-/** Una base propia de un test, sin Payload: su URL, una consulta en SQL crudo y cómo borrarla. */
+/**
+ * Una base propia de un test, sin Payload: su URL y una consulta en SQL crudo. Lleva el prefijo de
+ * la corrida y la borra el cierre de la corrida, no el test (ver preparacionArchivo.ts, D74).
+ */
 export interface BaseDeTest {
   url: string;
   consultar(sentencia: string): Promise<pg.QueryResultRow[]>;
-  borrar(): Promise<void>;
 }
 
 let basesSueltas = 0;
@@ -761,7 +763,7 @@ let basesSueltas = 0;
  * la primera persona) y `payload_migrations`. Solo lo que mira `permisos:quitar-modelo-anterior`, en SQL crudo; nunca
  * pasa por Payload. `manejo` dice qué hay en `payload_migrations`: la fila `dev` de `push`, una
  * migración aplicada, o la tabla sin crear. Las clientas se crean por nombre; cada persona nombra la
- * suya. Lleva el prefijo de la corrida, así que si el test no la borra la borra el cierre.
+ * suya. Lleva el prefijo de la corrida: la borra el cierre de la corrida.
  */
 export async function crearBaseConElEsquemaAnterior(opciones: {
   manejo: "push" | "migraciones" | "ninguno";
@@ -826,7 +828,7 @@ export async function crearBaseConElEsquemaAnterior(opciones: {
       INSERT INTO "payload_locked_documents_rels" ("parent_id", "path", "usuarios_id")
         SELECT (SELECT max("id") FROM "payload_locked_documents"), 'user', min("id") FROM "usuarios";`);
   }
-  return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
+  return { url, consultar: (sentencia) => consultar(sentencia) };
 }
 
 /** El rol del modelo anterior tal como lo guarda la base, para comparar con lo que lista el comando. */
@@ -838,7 +840,8 @@ export function rolAnterior(administra: boolean): string {
  * Una base nueva con el esquema de hoy (un clon de la plantilla migrada de la corrida) y una persona
  * sin perfiles, de tipo `clienta`, en SQL crudo. `manejo` dice cómo queda `payload_migrations`: con las
  * migraciones aplicadas (como la plantilla), con solo la fila `dev` de `push` (como la base del
- * desarrollador después de `push`), vacía, o sin la tabla. Lleva el prefijo de la corrida.
+ * desarrollador después de `push`), vacía, o sin la tabla. Lleva el prefijo de la corrida: la borra
+ * el cierre de la corrida.
  */
 export async function crearBaseConElEsquemaDeHoy(opciones: {
   manejo: "migraciones" | "push" | "sin registro" | "vacía";
@@ -865,5 +868,5 @@ export async function crearBaseConElEsquemaDeHoy(opciones: {
     await consultar(`DELETE FROM "payload_migrations"`);
   }
   await consultar(`INSERT INTO "usuarios" ("email", "hash", "salt") VALUES ($1, 'sin-clave', 'sin-clave')`, [opciones.correo]);
-  return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
+  return { url, consultar: (sentencia) => consultar(sentencia) };
 }
