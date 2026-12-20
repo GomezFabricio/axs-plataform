@@ -5,7 +5,7 @@ decisiones de producto que Fabricio delegó el 2026-12-20 llevan la marca **[Dec
 por Fabricio]**; las técnicas de este diseño, **[Propuesta]**. Las cinco que más conviene que mire están en el `README.md`,
 sección «Para Fabricio».
 
-Numeración: D1 a D47 son de este expediente (D32 a D47, de la revisión del diseño del 2026-12-20); la tarea 1 suma las diferencias con el 6 terminado desde la siguiente libre. Las de otro se citan con su carpeta («D36 del 4b»).
+Numeración: D1 a D53 son de este expediente (D32 a D53, de las dos lecturas de la revisión del diseño del 2026-12-20); la tarea 1 suma las diferencias con el 6 terminado desde la siguiente libre. Las de otro se citan con su carpeta («D36 del 4b»).
 
 ---
 
@@ -425,3 +425,58 @@ un test comprueba que `/alta/x` sigue con `frame-ancestors 'none'` después de s
 **Ningún menor queda sin corregir.** **Distinto de la revisión** solo en el 2: la revisión pedía que `SitioNoDisponible`
 «no se deje subir»; se atrapa una vez, en `leerVidriera`, y lo dibuja el layout, no cada página. **Con esto, el plan pasa
 de 16 a 17 tareas** (la 12b) y de unas 22 a unas 24 horas. [Propuesta]
+
+---
+
+Las entradas D48 a D53 salen de la segunda lectura de la revisión, sobre `779738c`. Es la última ronda de correcciones del
+diseño.
+
+## D48: El formulario de arrepentimiento anda sin JavaScript (2026-12-20)
+
+**Qué:** `AxsFormularioDeArrepentimiento` es un `<form method="post">` común hacia `POST /api/cobros/arrepentimiento` del
+CMS, que con un formulario responde una página HTML con el mensaje y un enlace de vuelta (D65 del 5, pedido por este
+proyecto); con JavaScript, el mismo formulario llama `pedirArrepentimiento` con CORS (D64 del 5) y muestra el mensaje sin
+salir de la página. Un `<noscript>` muestra además el correo y el WhatsApp de Axs, que van en `TEXTOS_DEL_SITIO` porque la
+página se dibuja sin el CMS. **Por qué:** sin JavaScript, D32 mandaba al panel, que pide iniciar sesión, y la Resolución
+424/2020 pide el botón sin registrarse; un formulario común no necesita CORS y el límite sigue viendo a la persona. Precisa
+D32 en el camino sin JavaScript. **Costo:** el correo y el WhatsApp de Axs quedan escritos en el código además del CMS; si
+cambian, son dos lugares. [Propuesta]
+
+## D49: La base del presupuesto de JavaScript se mide en `/alta` (2026-12-20)
+
+**Qué:** la base de D41 se mide en `/alta`, comprobando que carga Framer Motion y Lenis; si no, en una página de la
+vidriera sin secciones armada solo en una copia de prueba. El presupuesto del inicio es esa cifra más 15 KB. **Por qué:**
+el 404 es `global-not-found` y no carga ninguna de las dos: medirlo daba una base baja y un presupuesto que no se cumple.
+Precisa D41. [Propuesta]
+
+## D50: Indexar pide una señal propia de producción (2026-12-20)
+
+**Qué:** `INDEXAR_SITIO_DE_AXS=1`, que solo pone producción, apagada por omisión. Sin ella, `robots` no deja indexar nada,
+el `sitemap` está vacío y cada página dice `noindex`; con ella y con `URL_DEL_SITIO_DE_AXS`, se indexa. Tests de los dos
+estados en las tareas 7 y 12. **Por qué:** `URL_DEL_SITIO_DE_AXS` también está en desarrollo y en la copia de prueba (la
+usan el 5 y el 6 para los correos y el pago), así que «sin la variable, no indexar» nunca se cumplía y una copia de prueba
+se indexaba con canónicas hacia sí misma. Precisa D30 y D44. **Costo:** quien despliega producción tiene que poner la
+señal; olvidarla deja el sitio fuera de los buscadores, y la lista de despliegue del proyecto 8 la nombra. [Propuesta]
+
+## D51: Con el sitio `noDisponible`, cada página devuelve `noindex` en su `generateMetadata` (2026-12-20)
+
+**Qué:** `metadatosDe` recibe el estado de `leerVidriera`, y con `noDisponible` devuelve `robots: { index: false, follow:
+false }` aunque se pueda indexar; cada página de la vidriera lo usa en su `generateMetadata`, con un test por página.
+**Por qué:** un layout no puede cambiar los metadatos de una página, y el `metadatosDe` de Casa Benítez pone siempre
+`index: true`: con el sitio pausado, el layout dibujaba la página neutra pero la página seguía diciendo «indexar». Precisa
+D47 (hallazgo 2). [Propuesta]
+
+## D52: La imagen de la portada con `getImageProps` y `fetchPriority="high"`, sin `preload` (2026-12-20)
+
+**Qué:** las dos fuentes del `<picture>` salen de `getImageProps` y la `<img>` lleva `fetchPriority="high"`; no hay
+`preload`. **Por qué:** la portada sirve una imagen distinta según el ancho (D36), y la documentación de Next desaconseja
+`preload` cuando la imagen del LCP depende del ancho: haría bajar la del otro ancho también. Precisa D42. [Propuesta]
+
+## D53: La tarea 5 exporta `reglaDeLaMismaFamilia`, y el plan del 6 nombra sus rutas nuevas (2026-12-20)
+
+**Qué:** la tarea 5 exporta `reglaDeLaMismaFamilia` de `reglas/publicacion.ts`, que hoy no se exporta, sin cambiar su
+cuerpo, para que la regla del inicio (D40) la reuse. Y el 6 alinea su DP8 y los archivos de sus tareas 14, 16 y 17 con su
+D61 (`app/(marco)/layout.tsx`, `app/global-not-found.tsx`, `app/(marco)/alta/**`), en su D62. **Por qué:** sin el export la
+tarea 5 tenía que copiar la regla, y el plan del 6 todavía nombraba `app/layout.tsx`, `app/not-found.tsx` y `app/alta/**`.
+[Propuesta]
+

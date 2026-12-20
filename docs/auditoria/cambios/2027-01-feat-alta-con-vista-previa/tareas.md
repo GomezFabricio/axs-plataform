@@ -177,7 +177,7 @@ de dos cada una; la 9, que quedó en una guarda del 5 (D47), vale media. Unas 32
   `alta:pagar:<huella>` con ventana de una hora), con la dirección de `direccionParaElAlta(cabeceras, entorno): string | null`
   (`direccionDeConfianza` del 5 y la IPv6 recortada a su /64; `null` sin `PROXIES_DE_CONFIANZA`); el diario y el total cuentan en
   `altas`, el total dentro de un `pg_advisory_xact_lock(hashtext('altas:tope'))`.
-- **DP8. El sitio de Axs:** `sites/axs/` con `app/layout.tsx`, `app/not-found.tsx`, `app/alta/` (`page.tsx`, `abrir/[clave]/route.ts`,
+- **DP8. El sitio de Axs:** `sites/axs/` con `app/(marco)/layout.tsx`, `app/global-not-found.tsx` (D61), `app/(marco)/alta/` (`page.tsx`, `abrir/[clave]/route.ts`,
   `[clave]/page.tsx`, `listo/[referencia]/page.tsx`, `condiciones/page.tsx`, `layout.tsx` con `noindex` salvo `/alta`),
   `components/` (`CabeceraDeAxs`, `PieDeAxs`) y `components/alta/`, `lib/` (`textos.ts`, `paleta.ts`, `cms.ts`, `alta/direccion.ts`,
   `alta/desafio.worker.ts`), `tests/`.
@@ -711,7 +711,7 @@ de dos cada una; la 9, que quedó en una guarda del 5 (D47), vale media. Unas 32
 **Juicio:** diseño.
 
 **Files:**
-- Create: `sites/axs/app/alta/page.tsx`, `app/alta/layout.tsx`, `components/alta/Preguntas.tsx` (cliente), `PasoRubro.tsx`,
+- Create: `sites/axs/app/(marco)/alta/page.tsx`, `app/(marco)/alta/layout.tsx`, `components/alta/Preguntas.tsx` (cliente), `PasoRubro.tsx`,
   `PasoNombre.tsx`, `PasoMarca.tsx`, `PasoColores.tsx`, `FormularioDeConsulta.tsx`, `lib/alta/direccion.ts`,
   `lib/alta/desafio.worker.ts`
 - Test: `sites/axs/tests/alta/contrato.test.ts`, `preguntas.test.tsx`, `consulta.test.tsx`
@@ -769,7 +769,7 @@ de dos cada una; la 9, que quedó en una guarda del 5 (D47), vale media. Unas 32
 **Juicio:** diseño, de riesgo alto (dinero).
 
 **Files:**
-- Create: `sites/axs/app/alta/abrir/[clave]/route.ts`, `app/alta/[clave]/page.tsx`, `app/alta/condiciones/page.tsx`,
+- Create: `sites/axs/app/(marco)/alta/abrir/[clave]/route.ts`, `app/(marco)/alta/[clave]/page.tsx`, `app/(marco)/alta/condiciones/page.tsx`,
   `components/alta/VistaYPago.tsx`, `Pago.tsx` (cliente), `Paletas.tsx`, `Transferencia.tsx`, `EnlaceVencido.tsx`
 - Test: `sites/axs/tests/alta/abrir.test.ts`, `pago.test.tsx`, `condiciones.test.tsx`
 
@@ -805,7 +805,7 @@ de dos cada una; la 9, que quedó en una guarda del 5 (D47), vale media. Unas 32
 **Juicio:** integración.
 
 **Files:**
-- Create: `sites/axs/app/alta/listo/[referencia]/page.tsx`, `components/alta/Esperando.tsx` (cliente)
+- Create: `sites/axs/app/(marco)/alta/listo/[referencia]/page.tsx`, `components/alta/Esperando.tsx` (cliente)
 - Test: `sites/axs/tests/alta/listo.test.tsx`
 
 **Interfaces:**

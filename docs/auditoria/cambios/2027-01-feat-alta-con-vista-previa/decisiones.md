@@ -484,3 +484,9 @@ Benítez es un layout raíz; la cabecera es lo que está en la primera pantalla,
 **Nota para el 6, sin cambio acá:** `headers()` de `next.config.ts` se calcula al construir; el `frame-src` hacia el dominio
 de los sitios, si sale de una variable de entorno, queda fijo en el build. [Propuesta]
 
+## D62: Las rutas del plan, alineadas con D61 (2026-12-20)
+
+Lo pidió la segunda lectura de la revisión del proyecto 7 (`docs/auditoria/cambios/2027-01-feat-sitio-de-axs/`, su D53).
+**Qué:** DP8 y los archivos de las tareas 14, 16 y 17 nombran `app/(marco)/layout.tsx`, `app/global-not-found.tsx` y
+`app/(marco)/alta/**`, en lugar de `app/layout.tsx`, `app/not-found.tsx` y `app/alta/**`. **Por qué:** D61 ya lo decía,
+pero esas listas seguían con los nombres anteriores. No cambia ninguna conducta. [Propuesta]

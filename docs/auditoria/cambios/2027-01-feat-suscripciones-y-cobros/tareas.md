@@ -1177,7 +1177,9 @@ confirma con un abogado antes de publicar.
   y manda `arrepentimientoPedido` a ese correo); `confirmarArrepentimiento(payload, token, deps)` (un solo uso, 24 horas;
   llama `arrepentirse(..., "sinSesion")`).
 - Las rutas: `POST /api/cobros/arrepentimiento` con Zod y 5 por hora por dirección de confianza, y su `OPTIONS`, con CORS
-  solo para el origen de `URL_DEL_SITIO_DE_AXS` y sin credenciales (D64); `GET /api/cobros/
+  solo para el origen de `URL_DEL_SITIO_DE_AXS` y sin credenciales (D64); el `POST` acepta también un formulario común
+  (`application/x-www-form-urlencoded`, sin CORS) y entonces responde una página HTML mínima con el mismo mensaje y un
+  enlace de vuelta al sitio de Axs (D65); `GET /api/cobros/
   arrepentimiento/<token>` devuelve una página mínima con «Confirmar el arrepentimiento» (textos de los parámetros) y su
   `POST` lo hace. Sin sesión, sin cookies.
 
@@ -1192,6 +1194,9 @@ confirma con un abogado antes de publicar.
   - `todo correo de cobros a la clienta lleva al pie el enlace al botón` (con `RUTA_DEL_ARREPENTIMIENTO`).
   - `OPTIONS y POST desde el origen de URL_DEL_SITIO_DE_AXS responden Access-Control-Allow-Origin con ese origen y sin
     Allow-Credentials`; `desde otro origen no llevan la cabecera`; `OPTIONS no cuenta para el límite de 5 por hora` (D64).
+  - `un formulario común responde una página HTML con el mismo mensaje y el enlace de vuelta, coincida o no`; `cuenta para
+    el mismo límite por dirección que el JSON`; `un formulario sin correo responde la página con el error del campo, sin
+    detalle interno`; `con JSON sigue respondiendo JSON` (D65).
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde y suite completa.**

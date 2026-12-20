@@ -87,7 +87,7 @@ Si el 6 terminado difiere de ese borrador, vale el 6: la tarea 1 lo compara y an
 ## Documentos
 
 - `diseño.md`: el diseño.
-- `decisiones.md`: D1 a D47 (D32 a D47, de la revisión del diseño del 2026-12-20).
+- `decisiones.md`: D1 a D53 (D32 a D53, de las dos lecturas de la revisión del diseño del 2026-12-20).
 - `tareas.md`: el plan de implementación, 17 tareas en tres fases (la 12b es el formulario de arrepentimiento). De 17 a
   25,5 horas; unas 24 realistas.
 

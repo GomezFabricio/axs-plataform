@@ -718,6 +718,10 @@ Las vistas propias comprueban su permiso con `exigirVista`, como las del panel p
     sin credenciales); otro origen no recibe la cabecera. Así el límite por dirección de confianza ve a la persona, no al
     servidor del sitio. `OPTIONS` no cuenta para el límite. La dirección del botón es `RUTA_DEL_ARREPENTIMIENTO`
     (`/legales/arrepentimiento`, sección 19), la misma que usan los correos y el sitio.
+  - **Y sin JavaScript** (D65): el formulario de esa página es un `<form method="post">` común hacia esta ruta, que no
+    necesita CORS. Con `application/x-www-form-urlencoded` la ruta valida lo mismo, cuenta el mismo límite por dirección
+    y responde una página HTML mínima con el mismo mensaje y un enlace de vuelta a `URL_DEL_SITIO_DE_AXS`, como la del
+    enlace de confirmación; con JSON responde JSON como hasta ahora.
   - **Con sesión:** el botón «Arrepentirme de la contratación» de la vista «Suscripción», con `cobros.darDeBaja`, que no
     pide confirmación por correo.
   Que la confirmación por correo y el alcance sobre el diseño cumplan la norma hay que **confirmarlo con un abogado** antes

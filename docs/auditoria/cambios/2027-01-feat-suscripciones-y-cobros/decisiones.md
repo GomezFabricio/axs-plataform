@@ -508,5 +508,15 @@ credenciales (`pedirArrepentimiento` con `credentials: "omit"`); `OPTIONS` no cu
 el navegador no podía llamar la ruta desde otro origen, y llamarla desde el servidor del sitio de Axs haría que el límite de
 5 por hora viera una sola dirección para todo el mundo (un tercero bloquearía el botón para todos). Una sola constante evita
 que tres proyectos escriban la misma dirección. **Cambia:** la sección 14 (el camino sin sesión), la 19
-(`pedirArrepentimiento` y la constante) y la tarea 21b (archivos y tres tests). [Propuesta]
+(`pedirArrepentimiento` y la constante) y la tarea 21b (archivos y tres tests). [Propuesta] Lo amplía D65 (el formulario
+sin JavaScript).
 
+## D65: La ruta del arrepentimiento acepta también un formulario común (2026-12-20)
+
+Lo pidió la segunda lectura de la revisión del proyecto 7 (`docs/auditoria/cambios/2027-01-feat-sitio-de-axs/`, su D48).
+**Qué:** `POST /api/cobros/arrepentimiento` acepta `application/x-www-form-urlencoded` además de JSON: valida igual, cuenta
+el mismo límite por dirección de confianza y responde una página HTML mínima con el mismo mensaje y un enlace de vuelta a
+`URL_DEL_SITIO_DE_AXS`, como la del enlace de confirmación. **Por qué:** sin JavaScript, el botón del sitio de Axs
+mandaba al panel, que pide iniciar sesión, y la Resolución 424/2020 lo pide sin registrarse; un formulario común no
+necesita CORS y el límite sigue viendo a la persona. Amplía D64, que queda para la llamada desde el navegador con
+JavaScript. Cambia la sección 14 y la tarea 21b (una línea de las rutas y cuatro tests). [Propuesta]

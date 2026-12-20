@@ -11,7 +11,7 @@
 > 6.1), `docs/anti-ia-principios.md`, la sección 19 del diseño del proyecto 5 y el diseño del proyecto 6.
 > Para ejecutarlo con agentes: superpowers:subagent-driven-development, tarea por tarea, con una revisión después de cada
 > una.
-> Numeración: D1 a D47 son decisiones de este expediente (D32 a D47, de la revisión del diseño del 2026-12-20; la tarea 1
+> Numeración: D1 a D53 son decisiones de este expediente (D32 a D53, de las dos lecturas de la revisión del 2026-12-20; la tarea 1
 > suma las suyas desde la siguiente libre); DP1 a DP9, del plan (abajo).
 
 **Objetivo:** que una persona llegue a la vidriera de Axs, vea los planes con los precios vigentes y ejemplos reales de su
@@ -160,6 +160,13 @@ valen cerca de dos cada una. Unas 24 horas.
    `frame-ancestors 'none'`. Tarea 13.
 10. **Una imagen para compartir rota:** `seo.imagen` con dirección relativa o sin tamaño. Se espera: no sale en
     `og:image`; si sale, es `https://` absoluta del CMS con ancho y alto. Tarea 7.
+11. **Una copia de prueba indexada:** `URL_DEL_SITIO_DE_AXS` está puesta en desarrollo y en la copia de prueba. Se espera:
+    sin `INDEXAR_SITIO_DE_AXS=1`, `robots` no deja indexar nada, el `sitemap` está vacío y cada página dice `noindex`.
+    Tareas 7 y 12.
+12. **Un sitio pausado indexado:** con el sitio `noDisponible`, cada página devuelve `noindex` en su propio
+    `generateMetadata`, no solo el layout. Tareas 7 a 12.
+13. **Arrepentirse sin JavaScript:** con JavaScript apagado, el formulario se manda igual al CMS y la persona recibe su
+    página con el mensaje; nada la manda al panel. Tarea 12b.
 
 ## Decisiones del plan
 
@@ -187,7 +194,9 @@ valen cerca de dos cada una. Unas 24 horas.
   @axs/cms-client test`, `pnpm --filter @axs/secciones test`, `pnpm test`, `pnpm typecheck`, `pnpm lint`.
 - **DP9. La dirección del sitio:** `direccionDelSitio(): URL | null` en `sites/axs/lib/sitio.ts` lee `URL_DEL_SITIO_DE_AXS`
   (la de los proyectos 5 y 6; `https://`, sin camino; otra forma da `null` con un aviso en el registro). Es la única fuente
-  de `metadataBase`, canónicas, `sitemap` y `robots` (D44).
+  de `metadataBase`, canónicas y del `sitemap` (D44). `sePuedeIndexar(): boolean` lee además `INDEXAR_SITIO_DE_AXS`
+  (`"1"` solo en producción; apagada por omisión) y vale solo con las dos: decide `robots`, el `sitemap` y el `robots` de
+  los metadatos de cada página (D50).
 
 ---
 
@@ -317,12 +326,13 @@ valen cerca de dos cada una. Unas 24 horas.
 
 **Files:**
 - Create: `apps/cms/src/secciones/reglas/axs.ts`
-- Modify: el hook de cada guardado de `sitios` y `reglas/publicacion.ts` (las llaman)
+- Modify: el hook de cada guardado de `sitios` y `reglas/publicacion.ts` (las llaman, y exporta `reglaDeLaMismaFamilia`)
 - Test: `apps/cms/tests/unitarios/secciones/reglas-de-axs.test.ts`, `apps/cms/tests/integracion/publicar-sitio-de-axs.test.ts`
 
 **Interfaces:**
 - Consumes: `MARCAS_DE_AXS`, `VAN_AL_INICIO` (tareas 2 y 4); `reglaDeLaMismaFamilia` (`publicacion.ts:400`), reusada
-  sobre la subsecuencia del inicio, no copiada.
+  sobre la subsecuencia del inicio, no copiada. Hoy no se exporta: esta tarea la exporta de `publicacion.ts` sin cambiar
+  su cuerpo (D53).
 - Produces: `reglasDeAxsAlGuardar(datos): Incumplimiento[]`, `reglasDeAxsAlPublicar(visibles): Incumplimiento[]`, con
   los mensajes de la sección 13 del diseño, palabra por palabra.
 
@@ -465,7 +475,10 @@ valen cerca de dos cada una. Unas 24 horas.
   - `la cabecera tiene el nombre, el menú y el botón al alta con el texto de la portada`; `en la cabecera y en el pie hay
     exactamente un enlace a RUTA_DEL_ARREPENTIMIENTO cada uno, los del 6`; `el pie suma contacto y privacidad y no repite
     /alta/condiciones` (D47).
-  - `metadatosDe sin URL_DEL_SITIO_DE_AXS no pone canónica`; `og:image es https:// absoluta del CMS con ancho y alto`;
+  - `metadatosDe sin URL_DEL_SITIO_DE_AXS no pone canónica`; `sePuedeIndexar es falso sin INDEXAR_SITIO_DE_AXS aunque
+    URL_DEL_SITIO_DE_AXS exista, y verdadero con las dos` y `metadatosDe pone noindex en el primer caso e index en el
+    segundo` (Foco 11, D50); `metadatosDe con el sitio noDisponible pone noindex aunque se pueda indexar` (D51);
+    `og:image es https:// absoluta del CMS con ancho y alto`;
     `una imagen con dirección relativa no sale en og:image` (Foco 10).
   - `next.config.ts tiene remotePatterns con el origen del CMS de producción y el de desarrollo`.
   - Los detectores: ningún texto ni color escritos en `components/` y `app/` (copiados de Casa Benítez); `ningún monto
@@ -475,7 +488,9 @@ valen cerca de dos cada una. Unas 24 horas.
 - [ ] **Step 3: Implementar.** Comprobar en la documentación de Next 16 si `next/image` bloquea en desarrollo las
   direcciones locales del CMS y, si es así, sumar el permiso solo en desarrollo; anotarlo. Cada página de las tareas 8 a
   12 exporta `generateMetadata` con `metadatosDe` y el `seo` de su sección (diseño, sección 16), con su test de título,
-  descripción, imagen para compartir y canónica con y sin la variable.
+  descripción, imagen para compartir y canónica con y sin la variable, **y su test de que con el sitio `noDisponible` su
+  `generateMetadata` devuelve `noindex`** (Foco 12, D51): inicio, planes, rubro, a medida, contacto y privacidad, uno por
+  página.
 - [ ] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): layouts y base de las páginas de la vidriera`
 
 ---
@@ -503,8 +518,8 @@ valen cerca de dos cada una. Unas 24 horas.
 - [ ] **Step 1: Tests, en rojo:** `el inicio dibuja las secciones del inicio en el orden del documento`; `la portada tiene
   un h1, el texto, el botón al alta del genérico y el enlace secundario a /planes` y `no tiene más de cuatro elementos de
   texto`; `la portada no usa Reveal ni opacidad inicial 0, y su imagen y su título están en el HTML del servidor` (D36);
-  `la portada es un <picture> con la imagen del celular hasta 767 px y el abanico desde 768`; `la imagen de la portada es
-  la única con preload`; `con el alta sola cerrada, los botones del genérico dicen textoDelBotonSinAlta` (Foco 8); `el
+  `la portada es un <picture> con la imagen del celular hasta 767 px y el abanico desde 768, las dos fuentes salidas de
+  getImageProps`; `la <img> de la portada es la única con fetchPriority="high" y no hay preload de imagen` (D52); `con el alta sola cerrada, los botones del genérico dicen textoDelBotonSinAlta` (Foco 8); `el
   resumen de planes muestra el mensual de cada plan con formatearPesos` y `sin precios muestra textos.sinPrecios y ningún
   número`; `el resumen de rubros enlaza a /rubros/marca-personal y /rubros/perfumerias` y `sin rubros abiertos los
   muestra sin botón ni enlace` (D45); `el cierre va sobre --superficie, lleva al genérico y su secundario a aMedida`
@@ -621,9 +636,10 @@ valen cerca de dos cada una. Unas 24 horas.
 - [ ] **Step 1: Tests, en rojo:** `contacto dibuja la sección del catálogo`; `el documento de privacidad tiene su título,
   la fecha de actualización y un párrafo por bloque de texto, sin HTML` (un `<script>` en el texto sale como texto);
   `/legales/otro y /legales/terminos dan 404`; `el mapa del sitio, con URL_DEL_SITIO_DE_AXS, tiene el inicio, planes, a
-  medida, contacto, un rubro por cada uno con página, privacidad, arrepentimiento y /alta, con direcciones completas` y
-  `sin la variable está vacío`; `robots sin la variable no deja indexar nada` y `con ella no bloquea /alta/ y bloquea solo
-  la vista previa, con el mapa` (D44).
+  medida, contacto, un rubro por cada uno con página, privacidad, arrepentimiento y /alta, con direcciones completas`
+  (con `INDEXAR_SITIO_DE_AXS=1`) y `sin la señal o sin la dirección está vacío`; `robots sin INDEXAR_SITIO_DE_AXS no deja
+  indexar nada aunque URL_DEL_SITIO_DE_AXS exista` (Foco 11, D50) y `con las dos no bloquea /alta/ y bloquea solo la vista
+  previa, con el mapa` (D44).
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): contacto, privacidad, mapa del sitio y robots`
@@ -638,12 +654,14 @@ valen cerca de dos cada una. Unas 24 horas.
 - Create: `sites/axs/app/(marco)/legales/arrepentimiento/page.tsx` (en el grupo del 6, que no lee la vidriera),
   `sites/axs/components/vidriera/AxsFormularioDeArrepentimiento.tsx` (de cliente)
 - Modify: `sites/axs/lib/textos.ts` del 6 (`TEXTOS_DEL_SITIO.arrepentimiento`: título, descripción para los buscadores,
-  etiquetas, ayuda del campo `sitio`, botón, enviando, error de red, aviso sin JavaScript)
+  etiquetas, ayuda del campo `sitio`, botón, enviando, error de red, y el correo y el WhatsApp de Axs del `<noscript>`;
+  van en el código porque la página se tiene que dibujar sin el CMS, D48)
 - Test: `sites/axs/tests/arrepentimiento.test.tsx`
 
 **Interfaces:**
-- Consumes: `pedirArrepentimiento({ correo, sitio }, opciones)` y `RUTA_DEL_ARREPENTIMIENTO` (5, D64);
-  `opcionesDelCms()` del 6 (con `credentials: "omit"`); `leerVidriera` y `AxsDocumentoLegal` (tareas 7 y 12) solo para el
+- Consumes: `POST /api/cobros/arrepentimiento` como formulario común (5, D65), `pedirArrepentimiento({ correo, sitio },
+  opciones)` y `RUTA_DEL_ARREPENTIMIENTO` (5, D64); `opcionesDelCms()` del 6 (con `credentials: "omit"`, y la dirección
+  del CMS en el navegador para el `action` del formulario); `leerVidriera` y `AxsDocumentoLegal` (tareas 7 y 12) solo para el
   documento opcional de abajo.
 - Produces: la página en `RUTA_DEL_ARREPENTIMIENTO`, con `metadata` de `TEXTOS_DEL_SITIO.arrepentimiento` (no del CMS).
 
@@ -652,18 +670,25 @@ valen cerca de dos cada una. Unas 24 horas.
   - `el formulario se dibuja con el CMS caído` (`obtenerSitio` lanza), `con el sitio noDisponible` y `con axsLegales sin
     el documento arrepentimiento`, y en los tres casos `no hay texto que venga del CMS`.
   - `con el documento, se dibuja debajo del formulario`.
-  - `enviar llama pedirArrepentimiento con el correo y el sitio tal como se escribieron` y `muestra el mensaje que devuelve
-    el CMS en una región aria-live`; `si pedirArrepentimiento lanza, muestra el error de red de TEXTOS_DEL_SITIO`.
+  - `el HTML del servidor tiene un <form method="post"> con action en POST /api/cobros/arrepentimiento del CMS y los
+    campos correo y sitio con esos name`, sin depender de JavaScript (Foco 13, D48).
+  - Con JavaScript: `enviar llama pedirArrepentimiento con el correo y el sitio tal como se escribieron, sin mandar el
+    formulario` y `muestra el mensaje que devuelve el CMS en una región aria-live`; `si pedirArrepentimiento lanza,
+    muestra el error de red de TEXTOS_DEL_SITIO`.
   - `cada campo tiene su etiqueta y su error unido por aria-describedby`; `un correo vacío o sin @ no se manda`.
-  - `sin JavaScript, el aviso de noscript dice que también se puede desde el panel`.
+  - `el <noscript> muestra el correo y el WhatsApp de Axs de TEXTOS_DEL_SITIO` y `no manda al panel como camino sin
+    JavaScript` (D48).
   - `ningún texto escrito en el .tsx` (el detector del 6).
   - `la página está en el grupo (marco): tiene la cabecera y el pie del 6 con su enlace fijo`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El formulario manda desde el navegador, no con una acción de servidor (D32).
+- [ ] **Step 3: Implementar.** El formulario manda desde el navegador, nunca con una acción de servidor (D32): sin
+  JavaScript, el `<form>` común; con JavaScript, `pedirArrepentimiento` (D48).
 - [ ] **Step 4: Probar a mano** con el CMS en 3101 y la vidriera en 3106: mandar un pedido que coincide con una
-  suscripción de prueba y ver el correo del 5 en la consola; apagar el CMS y ver que la página sigue con el formulario.
+  suscripción de prueba y ver el correo del 5 en la consola, una vez con JavaScript y otra con JavaScript apagado (la
+  página HTML del CMS con el mensaje y el enlace de vuelta); apagar el CMS y ver que la página sigue con el formulario.
 - [ ] **Step 5: Validar rompiendo:** leer el título del CMS (falla el test del CMS caído); llamar la ruta desde una acción
-  de servidor (falla el test de la llamada desde el navegador).
+  de servidor (falla el test de la llamada desde el navegador); quitar `method="post"` o el `action` (falla el test sin
+  JavaScript).
 - [ ] **Step 6: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): formulario de arrepentimiento sin sesión`
 
 ---
@@ -737,8 +762,10 @@ valen cerca de dos cada una. Unas 24 horas.
 - [ ] **Step 3: Implementar `medirLcp.mjs`:** `playwright-core` 1.59.1 de fuera de las dependencias, 390 px, CDP con red de
   1,6 Mbps y 150 ms y CPU por 4, cinco cargas por ruta, la mediana de LCP y CLS; sale con 0 si las rutas pasan los
   presupuestos de la sección 17 del diseño y con 1 si alguna no, diciendo cuál y por cuánto.
-- [ ] **Step 4: Medir la base:** `pesoDeLaPagina.mjs` sobre el 404 del 6 y anotar la cifra en `decisiones.md`; el
-  presupuesto del inicio es esa cifra más 15 KB comprimidos (D41).
+- [ ] **Step 4: Medir la base:** `pesoDeLaPagina.mjs` sobre `/alta` (no sobre el 404: `global-not-found` no carga Framer
+  Motion ni Lenis) y comprobar en su lista de archivos que los dos están; si no, armar en una copia de prueba (`mktemp -d`,
+  nunca en el repositorio) una página de la vidriera sin secciones y medir esa. Anotar la cifra y de qué página salió en
+  `decisiones.md`; el presupuesto del inicio es esa cifra más 15 KB comprimidos (D41, D49).
 - [ ] **Step 5: Medir** `/`, `/planes`, `/rubros/perfumerias` y `/legales/arrepentimiento` en `next start` con el CMS y la
   carga inicial; correr `pesoDeLaPagina.mjs`. Corregir lo que sea de la vidriera hasta que pasen; si lo que no entra es
   la base del 6 (Lenis, Framer Motion), se anota y no se toca. Los números van al `## Cierre` del README.

@@ -527,16 +527,20 @@ un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el ar
   del 6 (sus D56 y D61) con `RUTA_DEL_ARREPENTIMIENTO`. La cabecera es la primera pantalla. La vidriera no lo repite en sus
   huecos. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D33)
 - **La página `/legales/arrepentimiento`** vive en el grupo `(marco)` del 6, no en `(vidriera)`: no lee el contenido de la
-  vidriera para dibujarse. Arriba, el formulario `AxsFormularioDeArrepentimiento`, un componente de cliente con dos campos
-  (`correo`, `sitio`: el nombre o la dirección del sitio), que llama `pedirArrepentimiento` desde el navegador y muestra el
-  `mensaje` que devuelve el CMS en una región `aria-live="polite"`; los errores de cada campo, unidos con
-  `aria-describedby`. Sus textos (título, etiquetas, ayuda, botón, error de red, aviso sin JavaScript) van en
+  vidriera para dibujarse. Arriba, el formulario `AxsFormularioDeArrepentimiento`: un `<form method="post">` común hacia
+  `POST /api/cobros/arrepentimiento` del CMS (la dirección del CMS en el navegador, de `lib/cms.ts` del 6), con dos campos
+  (`correo`, `sitio`: el nombre o la dirección del sitio). **Sin JavaScript anda igual:** el CMS recibe el formulario y
+  responde una página HTML con el mensaje y un enlace de vuelta (D65 del 5), sin CORS y con el límite por persona. **Con
+  JavaScript**, el mismo formulario se mejora: llama `pedirArrepentimiento` desde el navegador (CORS, D64 del 5) y muestra
+  el `mensaje` en una región `aria-live="polite"` sin salir de la página; los errores de cada campo, unidos con
+  `aria-describedby`. En un `<noscript>`, además, el correo y el WhatsApp de Axs. Sus textos (título, etiquetas, ayuda,
+  botón, error de red, el correo y el WhatsApp de Axs para el `<noscript>`) van en
   `TEXTOS_DEL_SITIO.arrepentimiento` de `lib/textos.ts`, no en el CMS. Debajo, si llega, el documento `arrepentimiento` de
   `axsLegales`; si el CMS falla, si el documento falta o si el sitio está `noDisponible`, la página queda con el formulario.
-- **El navegador llama al CMS directo**, con CORS para el origen de `URL_DEL_SITIO_DE_AXS` (D64 del 5), así el límite de 5
-  por hora ve a la persona. No es una acción de servidor: desde el servidor del sitio, el límite vería una sola dirección
-  para todo el mundo y cualquiera podría dejar el botón sin servicio (D32). Sin JavaScript, la página dice que el botón lo
-  necesita y que también se puede arrepentir desde el panel, en «Suscripción».
+- **El navegador llama al CMS directo,** con el formulario común o con `fetch`, así el límite de 5 por hora ve a la
+  persona. No es una acción de servidor: desde el servidor del sitio, el límite vería una sola dirección para todo el mundo
+  y cualquiera podría dejar el botón sin servicio (D32, D48). El panel no es el camino sin JavaScript: pide iniciar
+  sesión, y la norma pide el botón sin registrarse.
 - **A confirmar con un abogado:** que la cabecera cuente como primera pantalla y que pedir la confirmación por correo
   cumpla la norma (D55 del 5, D58 del 6). Queda en los riesgos.
 
@@ -546,6 +550,11 @@ un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el ar
   inicio usa `ajustes.seo`; contacto, el título de su sección y la descripción de `ajustes.seo`; legales, el título del
   documento). `metadataBase` y la dirección canónica de cada página salen de `URL_DEL_SITIO_DE_AXS`, la misma variable de
   entorno que usan el 5 y el 6 para los correos, CORS y las vueltas del pago (D44); sin ella no hay canónica.
+  **Indexar es una señal aparte** (D50): `INDEXAR_SITIO_DE_AXS=1` solo en producción, apagada por omisión. Sin ella, cada
+  página dice `noindex`, `robots` no deja indexar nada y el `sitemap` está vacío, aunque `URL_DEL_SITIO_DE_AXS` exista (en
+  desarrollo y en la copia de prueba también existe). **Con el sitio `noDisponible`**, el `generateMetadata` de cada página
+  devuelve `noindex` (un layout no puede cambiar los metadatos de una página, y el `metadatosDe` de Casa Benítez pone
+  siempre `index: true`, D51).
   `ajustes.urlDelSitio` no se usa en la vidriera: lo ve solo el panel («Ver sitio»), y la lista de despliegue pide que el
   dominio del cliente `sitio-de-axs` sea el de la variable. `title.template` con el nombre del sitio. `lang="es-AR"`, `locale: "es_AR"`.
 - **Open Graph y la tarjeta grande de X:** la imagen del `seo` de la página o, sin ella, la de `ajustes.seo.imagen`, de
@@ -554,8 +563,8 @@ un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el ar
   imágenes por código. [Propuesta] (D27, D42)
 - **`sitemap.ts`:** el inicio, `/planes`, `/a-medida` y `/contacto` si sus secciones están, una entrada por rubro
   abierto, las dos legales y `/alta` (la puerta del alta; sus páginas internas no), todas con `URL_DEL_SITIO_DE_AXS`.
-  Sin la variable, vacío.
-- **`robots.ts`:** sin `URL_DEL_SITIO_DE_AXS`, no indexar nada (como decants); con ella, todo menos la vista previa, con el
+  Sin `INDEXAR_SITIO_DE_AXS` o sin la dirección, vacío.
+- **`robots.ts`:** sin `INDEXAR_SITIO_DE_AXS` o sin la dirección, no indexar nada (como decants); con las dos, todo menos la vista previa, con el
   mapa del sitio. `/alta/**` no se bloquea: un `Disallow` impediría que los buscadores lean el `noindex` del 6 y
   `/alta/condiciones`, enlazada desde todas las páginas, podría quedar indexada sin contenido. [Propuesta] (D30, D44)
 - **Datos estructurados:** en el inicio, una `Organization` con el nombre, el área (`datosDeContacto.localidad`) y las
@@ -574,12 +583,12 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
 |---|---|---|
 | LCP del inicio, `/planes` y un rubro | 2,5 s o menos, celular de 390 px, red lenta simulada (1,6 Mbps, 150 ms) y CPU 4 veces más lenta | `sites/axs/pruebas/medirLcp.mjs` (nuevo, `playwright-core` con CDP y un `PerformanceObserver` de `largest-contentful-paint`), la mediana de cinco cargas |
 | CLS | 0,1 o menos | el mismo script (`layout-shift`) |
-| JavaScript de la primera carga del inicio | el de la base del 6 más 15 KB comprimidos o menos, sin Zod. La base se mide primero en el 404 del 6 y la cifra se anota (la portada de Sabrina, con el mismo stack, mide 228 a 229 KB; D41) | `pesoDeLaPagina.mjs` de Sabrina, adaptado a cada ruta |
-| Imagen de la portada | 150 KB o menos a 390 px | `next/image` con AVIF y WebP, `preload` (en Next 16 reemplaza a `priority`), `sizes` correctos |
+| JavaScript de la primera carga del inicio | el de la base más 15 KB comprimidos o menos, sin Zod. La base se mide primero en `/alta` (la base del 6, con Framer Motion y Lenis cargados), no en el 404 (`global-not-found` no carga ninguno de los dos); si `/alta` no los carga, en una página de la vidriera sin secciones armada solo en una copia de prueba. La cifra se anota (D41, D49) | `pesoDeLaPagina.mjs` de Sabrina, adaptado a cada ruta |
+| Imagen de la portada | 150 KB o menos a 390 px | `getImageProps` de `next/image` para las dos fuentes del `<picture>` (AVIF y WebP, `sizes` correctos) y `fetchPriority="high"` en la `<img>`; sin `preload`, que Next desaconseja cuando la imagen del LCP cambia con el ancho (D52) |
 
 - Las páginas son componentes de servidor; solo son de cliente la entrada con movimiento (`Reveal` del paquete, nunca en la
   portada), el video y el formulario de arrepentimiento.
-- La imagen de la portada es la única con `preload`; el resto, diferidas con su tamaño reservado.
+- La imagen de la portada es la única con `fetchPriority="high"`; el resto, diferidas con su tamaño reservado.
 - **`next/image` hacia el CMS** (D42): las fotos llegan con la dirección de `serverURL` de Payload, de otro origen.
   `next.config.ts` suma `images.remotePatterns` con el origen del CMS de producción y el de desarrollo, leídos al construir.
   La tarea 7 comprueba en la documentación de Next 16 si en desarrollo bloquea las direcciones locales y, si es así,
