@@ -4,6 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { contenidoDeRocio } from "@axs/cms-client/fixtures";
 import type { ContenidoDeSitio } from "@axs/cms-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+// Import fijo, no dentro de un test: cargar el componente arrastra todas las secciones, y bajo la carga de `pnpm -r test` eso
+// tardaba más que los 5 s del primer test que lo importaba (D75). Los `vi.mock` de abajo se aplican igual: Vitest los sube antes.
+import { VistaEnVivoGenerica } from "@/components/VistaEnVivoGenerica";
 
 /**
  * La vista al costado de la aplicación genérica con un DOM (tarea 9b, foco 6): lo que decide el navegador del panel. El panel
@@ -60,7 +63,6 @@ afterEach(async () => {
 });
 
 async function montar(): Promise<void> {
-  const { VistaEnVivoGenerica } = await import("@/components/VistaEnVivoGenerica");
   const raiz = createRoot(contenedor);
   raices.push(raiz);
   await act(async () => raiz.render(<VistaEnVivoGenerica inicial={conNombre("Guardado")} token={TOKEN} origenDelPanel={PANEL} />));
