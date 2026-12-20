@@ -1052,3 +1052,17 @@ Además, de la misma revisión:
 **Por qué:** el Important y dos Minor de la revisión de la tarea 11. El camino lo eligió el coordinador. [Propuesta, decidida por el
 coordinador; el apartamiento del giro sin fin, a confirmar por Fabricio]
 
+**Agregado (2026-12-20, re-revisión de la tarea 11):**
+
+- **Si el corte cae en plena entrada, el tramo pasa a `girando`** (la acción `reposar` de `usarTramos`). Antes la entrada quedaba
+  pausada, un video pausado no dispara `ended`, y como los controles solo andan en un giro, quedaban con `aria-disabled` para
+  siempre. Una salida no se toca: solo la dispara la persona, y desde ahí el límite ya no corre, así que termina sola y la pasarela
+  queda quieta sin bloquear nada.
+- **El límite cuenta solo con la sección en pantalla.** El temporizador se corta al salir de pantalla y guarda lo que le queda
+  (`restante`), y al volver sigue desde ahí. **Por qué:** fuera de pantalla los videos ya están pausados y nadie ve nada moverse, así
+  que ese tiempo no es movimiento que la pauta tenga que contar. Además, con el temporizador corriendo afuera, quien pasaba de largo
+  la sección y volvía la encontraba ya quieta, a veces en medio de la entrada. Lo que se ve moverse solo sigue sumando 5 segundos o
+  menos.
+- **Queda abierto un Minor de la re-revisión:** si cambian el estilo de movimiento, el ahorro de datos o la conexión, y la pasarela pasa
+  a estática y vuelve, el video se monta de nuevo y empieza otra ventana de 5 segundos. Lo dispara la persona, no el tiempo.
+

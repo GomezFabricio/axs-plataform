@@ -209,9 +209,11 @@ interface VideoAMontar {
  * el póster del producto: es lo que se ve mientras el video todavía no llegó y cuando la pasarela queda quieta.
  *
  * Quieta (D64): el giro no va en bucle. Corre una vez y, al terminar, se ve el póster, que es su primer cuadro y por eso también el
- * último. Lo que arrancó solo, además, se detiene a los `LIMITE_DEL_MOVIMIENTO_SOLO` desde que el primer video pudo correr: los
- * videos se pausan y se funden al póster, y el fundido termina justo en el límite. Se detiene en el póster y no en el cuadro donde
- * cae el corte: el póster es el frasco de frente con la etiqueta derecha, y un cuadro a mitad del giro puede ser el dorso o la
+ * último. Lo que arrancó solo, además, se detiene cuando lleva `LIMITE_DEL_MOVIMIENTO_SOLO` en pantalla desde que el primer video
+ * pudo correr (el tiempo fuera de pantalla no cuenta: ahí los videos están pausados y nadie los ve): los videos se pausan y se
+ * funden al póster, y el fundido termina justo en el límite. Si el corte cae en plena entrada, el tramo pasa a `girando` (`reposar`):
+ * sin eso los controles, que solo andan en un giro, quedaban bloqueados para siempre. Se detiene en el póster y no en el cuadro
+ * donde cae el corte: el póster es el frasco de frente con la etiqueta derecha, y un cuadro a mitad del giro puede ser el dorso o la
  * etiqueta torcida. Un «anterior» o «siguiente» saca a la pasarela de su quietud y lo que pidió corre entero, sin límite.
  */
 function VideoDelEscenario({
@@ -229,20 +231,22 @@ function VideoDelEscenario({
   medida: keyof VideoDeLujo;
   alFallar: () => void;
 }): ReactNode {
-  const { indice, tramo, precargar, destino, terminoElTramo } = tramos;
+  const { indice, tramo, precargar, destino, terminoElTramo, reposar } = tramos;
   const elementos = useRef(new Map<string, HTMLVideoElement>());
   const listo = useRef(false);
   const enPantallaAhora = useRef(enPantalla);
   enPantallaAhora.current = enPantalla;
   const [quieta, setQuieta] = useState(false);
-  /** Si todavía corre lo que arrancó solo: hasta que la persona toca un control. */
-  const automatico = useRef(true);
-  const parada = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Si el primer video ya pudo correr: desde ahí cuenta el límite de lo que se mueve solo. */
+  const [empezo, setEmpezo] = useState(false);
+  /** Si la persona ya tocó un control: desde ahí no hay límite. */
+  const [pidio, setPidio] = useState(false);
+  /** Lo que le queda de pantalla a lo que se mueve solo antes de empezar el fundido. */
+  const restante = useRef(LIMITE_DEL_MOVIMIENTO_SOLO - FUNDIDO_AL_DETENERSE);
   // Solo un control lleva a una salida: lo que viene lo pidió la persona y corre entero. Se corrige en el mismo render, así los
   // efectos de abajo ya ven la pasarela en movimiento.
-  if (tramo === "saliendo" && (quieta || automatico.current)) {
-    automatico.current = false;
-    clearTimeout(parada.current);
+  if (tramo === "saliendo" && (quieta || !pidio)) {
+    if (!pidio) setPidio(true);
     if (quieta) setQuieta(false);
   }
   const quietaAhora = useRef(quieta);
@@ -266,17 +270,24 @@ function VideoDelEscenario({
     const espera = setTimeout(() => {
       if (!listo.current) alFallar();
     }, ESPERA_DEL_PRIMER_VIDEO);
-    return () => {
-      clearTimeout(espera);
-      clearTimeout(parada.current);
-    };
+    return () => clearTimeout(espera);
   }, [alFallar]);
 
-  /** Lo que arrancó solo llega a su límite: todo se pausa y se funde al póster. */
-  const detener = useCallback(() => {
-    for (const elemento of elementos.current.values()) elemento.pause();
-    setQuieta(true);
-  }, []);
+  // El límite de lo que se mueve solo cuenta solo con la sección en pantalla. Al llegar, todo se pausa, el tramo queda en un giro
+  // (si el corte cayó en la entrada) y se funde al póster.
+  useEffect(() => {
+    if (!empezo || pidio || quieta || !enPantalla) return;
+    const desde = Date.now();
+    const parada = setTimeout(() => {
+      for (const elemento of elementos.current.values()) elemento.pause();
+      reposar();
+      setQuieta(true);
+    }, restante.current);
+    return () => {
+      clearTimeout(parada);
+      restante.current = Math.max(0, restante.current - (Date.now() - desde));
+    };
+  }, [empezo, pidio, quieta, enPantalla, reposar]);
 
   // Cambia el tramo: el nuevo arranca de su primer cuadro y los demás se detienen.
   useEffect(() => {
@@ -361,7 +372,7 @@ function VideoDelEscenario({
             if (clave !== activa || listo.current) return;
             listo.current = true;
             // Desde que el primer video puede correr, lo que se mueve solo tiene su límite; el fundido termina justo ahí.
-            if (automatico.current) parada.current = setTimeout(detener, LIMITE_DEL_MOVIMIENTO_SOLO - FUNDIDO_AL_DETENERSE);
+            setEmpezo(true);
           }}
           onEnded={() => {
             if (clave !== activa) return;

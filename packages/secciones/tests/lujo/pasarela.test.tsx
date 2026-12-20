@@ -400,12 +400,63 @@ describe("la pasarela de productos", () => {
     expect([...contenedor.querySelectorAll("video")].filter((elemento) => !elemento.paused)).toEqual([]);
   });
 
+  it("si el corte de los 5 segundos cae en plena entrada, los controles no quedan bloqueados y «siguiente» pasa al siguiente", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const contenedor = await hidratar();
+    await verse(true);
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+    expect(seccionDe(contenedor).dataset["tramo"]).toBe("entrando");
+
+    // La entrada no termina antes del corte: un video pausado no dispara `ended`.
+    await act(async () => vi.advanceTimersByTime(LIMITE_DEL_MOVIMIENTO_SOLO));
+
+    expect([...contenedor.querySelectorAll("video")].filter((elemento) => !elemento.paused)).toEqual([]);
+    expect(seccionDe(contenedor).dataset["tramo"]).toBe("girando");
+    expect(control(contenedor, "siguiente").hasAttribute("aria-disabled")).toBe(false);
+    expect(control(contenedor, "anterior").hasAttribute("aria-disabled")).toBe(false);
+
+    await tocar(control(contenedor, "siguiente"));
+    const salida = video(contenedor, 0, "salida")!;
+    expect(seccionDe(contenedor).dataset["tramo"]).toBe("saliendo");
+    expect(salida.paused).toBe(false);
+    await disparar(salida, "ended");
+
+    expect(seccionDe(contenedor).dataset["indice"]).toBe("1");
+    expect(nombreVisible(contenedor)).toBe(NOMBRES[1]);
+  });
+
+  it("el límite cuenta solo con la sección en pantalla: el tiempo afuera no lo gasta", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    const contenedor = await hidratar();
+    await verse(true);
+    const entrada = video(contenedor, 0, "entrada")!;
+    await disparar(entrada, "canplay");
+
+    await act(async () => vi.advanceTimersByTime(2000));
+    await verse(false);
+    await act(async () => vi.advanceTimersByTime(60_000));
+    // Afuera se pausó, pero no se quedó quieta: al volver sigue.
+    expect(entrada.style.opacity).toBe("1");
+    const reproducir = vi.spyOn(HTMLMediaElement.prototype, "play");
+    await verse(true);
+    expect(reproducir.mock.contexts).toContain(entrada);
+
+    // Le quedan los 3 segundos que no gastó en pantalla.
+    await act(async () => vi.advanceTimersByTime(LIMITE_DEL_MOVIMIENTO_SOLO - FUNDIDO_AL_DETENERSE - 2000 - 1));
+    expect(entrada.paused).toBe(false);
+    expect(entrada.style.opacity).toBe("1");
+    await act(async () => vi.advanceTimersByTime(FUNDIDO_AL_DETENERSE + 1));
+    expect([...contenedor.querySelectorAll("video")].filter((elemento) => !elemento.paused)).toEqual([]);
+    expect(control(contenedor, "siguiente").hasAttribute("aria-disabled")).toBe(false);
+  });
+
   it("un «siguiente» vuelve a reproducir, y lo que pidió la persona corre entero, sin el límite", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const contenedor = await girando();
     await act(async () => vi.advanceTimersByTime(LIMITE_DEL_MOVIMIENTO_SOLO));
     expect(video(contenedor, 0, "giro")!.paused).toBe(true);
 
+    const pausar = vi.spyOn(HTMLMediaElement.prototype, "pause");
     await tocar(control(contenedor, "siguiente"));
     const salida = video(contenedor, 0, "salida")!;
     expect(salida.paused).toBe(false);
@@ -414,12 +465,16 @@ describe("la pasarela de productos", () => {
     // La salida, la entrada y el giro del siguiente corren enteros aunque pasen los 5 segundos.
     await act(async () => vi.advanceTimersByTime(10_000));
     expect(salida.paused).toBe(false);
+    // Ni una pausa en el medio: nada la cortó, aunque algo la haya vuelto a arrancar enseguida.
+    expect(pausar.mock.contexts).not.toContain(salida);
     await disparar(salida, "ended");
     await disparar(video(contenedor, 1, "entrada")!, "ended");
     const giro = video(contenedor, 1, "giro")!;
+    pausar.mockClear();
     await act(async () => vi.advanceTimersByTime(10_000));
     expect(giro.paused).toBe(false);
     expect(giro.style.opacity).toBe("1");
+    expect(pausar.mock.contexts).not.toContain(giro);
 
     // Al terminar el giro, la pasarela queda quieta en el póster: el giro no va en bucle.
     await disparar(giro, "ended");

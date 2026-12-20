@@ -29,6 +29,7 @@ interface EstadoDeLosTramos {
 type Accion =
   | { tipo: "mover"; paso: 1 | -1; cantidad: number; conVideo: boolean }
   | { tipo: "terminoElTramo" }
+  | { tipo: "reposar" }
   | { tipo: "empezarElVideo" }
   | { tipo: "dejarElVideo" };
 
@@ -47,6 +48,10 @@ function avanzar(estado: EstadoDeLosTramos, accion: Accion): EstadoDeLosTramos {
       if (estado.tramo === "entrando") return { ...estado, tramo: "girando" };
       if (estado.tramo === "saliendo" && estado.destino !== null) return { ...estado, indice: estado.destino, tramo: "entrando", destino: null };
       return estado;
+    case "reposar":
+      // La pasarela se queda quieta antes de terminar la entrada: pasa al giro, así los controles vuelven a andar. Una salida la
+      // pidió la persona y termina sola.
+      return estado.tramo === "entrando" ? { ...estado, tramo: "girando" } : estado;
     case "empezarElVideo":
       return { indice: estado.indice, tramo: "entrando", destino: null, conVideo: true };
     case "dejarElVideo":
@@ -65,6 +70,8 @@ export interface TramosDeLaPasarela {
   anterior: () => void;
   /** Lo llama el video del tramo activo cuando termina (`ended`). Del giro no: cuando termina, la pasarela queda quieta en el mismo tramo. */
   terminoElTramo: () => void;
+  /** La pasarela queda quieta antes de que termine la entrada (el límite de lo que se mueve solo, D64): pasa al giro. */
+  reposar: () => void;
   /** El material que conviene ir bajando: el del siguiente producto mientras gira el actual (su póster y su entrada). */
   precargar: { indice: number; material: MaterialDePasarela } | null;
 }
@@ -84,6 +91,7 @@ export function usarTramos(diapositivas: readonly Diapositiva[], manifiesto: Man
   const siguiente = useCallback(() => despachar({ tipo: "mover", paso: 1, cantidad, conVideo }), [cantidad, conVideo]);
   const anterior = useCallback(() => despachar({ tipo: "mover", paso: -1, cantidad, conVideo }), [cantidad, conVideo]);
   const terminoElTramo = useCallback(() => despachar({ tipo: "terminoElTramo" }), []);
+  const reposar = useCallback(() => despachar({ tipo: "reposar" }), []);
 
   const indice = Math.min(estado.indice, cantidad - 1);
   const proximo = (indice + 1) % cantidad;
@@ -97,6 +105,7 @@ export function usarTramos(diapositivas: readonly Diapositiva[], manifiesto: Man
     siguiente,
     anterior,
     terminoElTramo,
+    reposar,
     precargar: materialProximo === null ? null : { indice: proximo, material: materialProximo },
   };
 }
