@@ -1498,3 +1498,23 @@ Corrige D71 en tres puntos, por la revisión de la tarea 5.
   margen: el más lento bajo carga fue de 2,7 s. No se tocan en esta tarea. [Decidido por el implementador, a confirmar por Fabricio]
 
 **Por qué:** la tarea de estabilización antes de la verificación final y del CI.
+
+## D76: `pnpm test` corre los paquetes de a uno (2026-12-20)
+
+- **Qué apareció.** La corrida de CI simulada (un `git worktree` limpio, `pnpm install --frozen-lockfile` y un Postgres 17.5 propio,
+  sin cachés de Vitest, como en CI) cayó en `sites/genericos` con otros dos tests cortados a los 5 s:
+  `muestrario.test.tsx > sin MUESTRARIO el muestrario da 404` y `vistaEnVivo.test.tsx > sin URL_DEL_PANEL la página no existe, y
+  ni se le pregunta al CMS`. Corrige lo que D75 dejaba como «con más margen»: sin la caché de transformación, ese margen no alcanza.
+- **La causa, la misma de D75.** `pnpm -r test` corría hasta cuatro paquetes a la vez, y cada Vitest arranca un proceso por núcleo
+  menos uno (nueve en esta Mac): la suite del CMS, que levanta Payload en cada proceso, y los tres sitios competían por la CPU. Los
+  tests de los sitios que importan páginas de Next dentro del test pagan esa competencia dentro de sus 5 s. Medido sin cachés y de a
+  un paquete, sin el CMS al lado: el test más lento de los sitios tardó 1,7 s.
+- **Qué cambia.** El script `test` de la raíz pasa a `pnpm -r --workspace-concurrency=1 test`: un paquete por vez, en el mismo orden
+  topológico, y cada uno con todos los núcleos. Se para en el primer paquete que falla, igual que antes. Cuesta unos segundos: los
+  paquetes chicos tardan entre 0,5 y 9 s y el CMS ya era la mayor parte de la corrida.
+- **Alternativas descartadas.** Pasar a import fijo cada import dentro de un test: son 15 archivos y algunos importan por una ruta
+  que arma el test, así que no se puede en todos. Subir el `testTimeout` de los sitios: el tiempo es real (transformar y cargar
+  páginas enteras), pero depende de lo que corra al lado y no tiene techo. El cambio de D75 queda: saca la carga del presupuesto del
+  test más justo. [Decidido por el implementador, a confirmar por Fabricio]
+
+**Por qué:** la tarea de estabilización antes de la verificación final y del CI.
