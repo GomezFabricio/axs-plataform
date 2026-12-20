@@ -1190,3 +1190,72 @@ arriba del sitio. [Propuesta]
 
 **Por qué:** son los valores y los detalles que la tarea 10 dejaba abiertos, y los pendientes de las tareas 0, 11 y 12. [Valores:
 decididos por el implementador, a confirmar por Fabricio con las capturas]
+
+## D83: La franja de marcas pasa AA en el celular, el test de contraste mira todo texto sobre todo fondo, y una tipografía alternativa (2026-12-20)
+
+- **Corrige D82.** D82 decía que los nombres de la franja de marcas eran texto grande y que con 3,22:1 a 4,22:1 alcanzaba. No es
+  así: `clamp(22px,2.6vw,30px)` con peso 400 llega a 24 px (el texto grande de WCAG) recién a 923 px de ancho. En el celular miden
+  22 px, son texto normal y piden 4,5:1. Con `--texto-tenue` al 75 %, en las tres paletas claras daban 3,2:1.
+  - Además, «el par más justo es `textoTenue` sobre `fondoTenidoIntenso`, el placeholder del formulario» estaba mal: el formulario no
+    tiene `placeholder`, sus etiquetas van sobre la tarjeta (`--superficie`) y el degradé tenido queda detrás del título y la
+    descripción.
+  - El par más justo de la matriz es `textoTenue` sobre `acentoSuave`, de 4,91:1 a 5,27:1, que hoy ninguna sección dibuja. El más
+    justo que sí se ve es `textoTenue` sobre `fondoAlterno` (el pie), de 5,36:1 a 6,43:1.
+- **Arreglo.** Los nombres de `marcas.franja` (`catalogo/marcas/Franja.tsx`) pasan a `--texto-secundario`, sin transparencia:
+  - Lapacho da 7,46:1, Bañado 7,32:1, Laguna 7,32:1 y Noche 9,04:1.
+  - Azahar da 6,94:1, Piedra 7,13:1 y la Noche de Casa Benítez 9,31:1.
+  - En Sabrina, la Rosa da 7,08:1 y Frambuesa 7,47:1.
+  - `--texto-tenue` sin transparencia no alcanzaba: la Rosa de Sabrina daba 4,49:1.
+  - Los nombres quedan del mismo tono que el copete de arriba, que ya estaba en `--texto-secundario`. Siguen distinguiéndose por el
+    tamaño y por la fuente de títulos.
+  - Cambia en los cuatro moldes que listan la franja: Sabrina, marca personal, perfumes y Casa Benítez. La comparación de Sabrina
+    contra `e0a53ed` se hizo en la tarea 10, ronda 1; su informe dice dónde cambió. [Aceptado por el controlador por accesibilidad]
+- **El test de contraste** (`paletas.test.ts`) mira ahora todo texto sobre todo fondo:
+  - Los textos son los cinco colores con que se escribe texto normal: `texto`, `textoSecundario`, `textoTenue`, `acentoTexto` y
+    `textoDeTarjeta`.
+  - Los fondos son los diez que pintan detrás de un texto: `fondo`, `fondoAlterno`, `superficie`, `fondoTenido`,
+    `fondoTenidoIntenso`, `fondoProposito`, `destacadoInicio`, `destacadoFin`, `campoFondo` y `acentoSuave`.
+  - A todos les pide 4,5:1, y también a `textoSobreAcento` sobre el acento y sobre `acentoTexto`.
+  - Solo los pares de `PARES_DE_TEXTO_GRANDE` piden 3:1, cada uno con su motivo. Hoy hay uno: el acento sobre el fondo, el alterno y
+    la superficie, por los números de «Cómo trabajo» (`clamp(34px,4vw,52px)`).
+  - Recorre toda paleta armada con la base del catálogo: las cuatro de marca personal, Azahar y las dos de Casa Benítez. Las siete
+    pasan sin cambiar ningún valor.
+  - Las de Sabrina no entran porque se arman con los 76 tokens (`armarPaleta`). Con esta matriz no pasarían:
+    - la Rosa da 3,66:1 en `textoTenue` sobre `acentoSuave`, de 4,11:1 a 4,49:1 en `textoTenue` sobre los tenidos, el destacado y
+      el fondo alterno, y 4,21:1 en `acentoTexto` sobre `acentoSuave`;
+    - Frambuesa da 4,17:1 en `textoTenue` sobre `acentoSuave`.
+    - Se informa y no se cambia, con D95 del proyecto 3. [A decidir por Fabricio]
+- **Los tests de la aplicación genérica que piden una paleta sin valores** la eligen así: `CLAVES_DE_PALETA.find((clave) =>
+  !Object.hasOwn(PALETAS, clave))`.
+  - Si no queda ninguna, fallan diciendo que el caso ya no se puede probar con una clave real.
+  - El del muestrario arma un molde de prueba (suma esa clave a las paletas de marca personal mientras corre): así prueba el camino
+    «del molde, pero sin valores», que antes quedaba tapado por «fuera del molde».
+- **Tipografía: una pareja alternativa para comparar, a decidir por Fabricio.** Newsreader está en la lista de reflejos de la skill de
+  diseño (`reference/brand.md`). Esa lista vale para decisiones nuevas, y la del molde no está publicada. Corrí el procedimiento de la
+  skill:
+  1. **Tres palabras de la marca, como objetos:** «cercana» es una charla en la vereda; «clara», un cartel de feria que se lee de
+     lejos; «con oficio», un cuaderno de campo de alguien que cuenta lo que ve. La personalidad de `PRODUCT.md` es «cercana, clara,
+     con oficio».
+  2. **Las tres del reflejo:** Newsreader (la elegida), Fraunces y Playfair Display. Las tres están en la lista de rechazo; con ellas
+     quedan descartadas Lora, Crimson y DM Serif.
+  3. **Del catálogo de Google Fonts**, que es lo que carga `next/font/google` (viene con Next: ninguna dependencia nueva):
+     - Descarté las que ya usan Sabrina (Cormorant Garamond y Mulish), perfumes (Bodoni Moda y Jost) y Casa Benítez (Libre Caslon
+       Display y Hanken Grotesk).
+     - Miré Young Serif, Gloock, Petrona, Besley, Literata, Familjen Grotesk y Bricolage Grotesque.
+     - Young Serif y Gloock tienen un solo peso, y las secciones piden 500 y 600.
+  4. **La pareja:** Bricolage Grotesque para los títulos y Literata para el texto.
+     - Bricolage es una grotesca de cartel impreso, variable de 200 a 800, con eje óptico: a tamaño de título cierra las tintas y gana
+       carácter.
+     - Literata es una serif hecha para leer en pantalla, variable de 200 a 900, con eje óptico e itálica real.
+     - Invierte el reflejo de «serif elegante arriba, grotesca abajo» y sale del carril editorial de serif con itálica.
+     - Contraste de pareja: grotesca contra serif.
+     - Lo que se pierde: Bricolage no tiene itálica. Hoy ninguna sección enfatiza con itálica en un título, pero `PRODUCT.md` lo
+       prevé; con esta pareja se enfatizaría con peso.
+  - **Cómo verla:** `&tipografia=alternativa` en el muestrario (`lib/tipografiaAlternativa.ts`, que solo importa la página del
+    muestrario). Ningún sitio la carga ni la precarga. La fuente por omisión del molde no cambia.
+    - Capturas de la portada (las dos variantes), «Sobre mí» y las preguntas con las dos parejas, a 1440 y a 390, en
+      `.superpowers/sdd/capturas/marca-personal/tarea-10/tipografia/`.
+  - **Costo de cambiarla:** las dos llamadas de `tipografias.ts`, y los mocks de `next/font/google` de cinco tests de la aplicación.
+    Todo sitio genérico precarga igual las fuentes de los dos moldes (D82). [A decidir por Fabricio]
+
+**Por qué:** la revisión de la tarea 10 (I1, I2, M2 y M3). [Propuesta, salvo lo marcado]

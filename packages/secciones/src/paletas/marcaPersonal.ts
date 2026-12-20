@@ -9,8 +9,9 @@ import { armarPaletaDelCatalogo, type BaseDelCatalogo } from "./armarPaleta";
  * Las cuatro salen de la misma estructura (D82): un fondo casi blanco tintado hacia el tono del acento (o, en Noche, un azul
  * tinta), la superficie un paso más arriba, un solo acento con su `acentoTexto` un paso más hondo para el texto chico y los
  * botones llenos, y sombras tintadas del tono de la paleta. Las tres claras tienen casi la misma claridad en cada token, así que
- * el cliente elige un color y no otro contraste. Todo texto pasa AA (4,5:1) sobre cada fondo de la paleta; el par más justo
- * es `textoTenue` sobre `fondoTenidoIntenso` (el fondo del formulario de contacto, de 4,97:1 a 6,05:1).
+ * el cliente elige un color y no otro contraste. Los cinco colores de texto pasan 4,5:1 sobre cada fondo de la paleta, el
+ * acento suave incluido, y el test lo fija (D83). El par más justo es `textoTenue` sobre `acentoSuave` (de 4,91:1 a 5,27:1), que
+ * hoy ninguna sección dibuja; de los que se ven, `textoTenue` sobre `fondoAlterno` (el pie), de 5,36:1 a 6,43:1.
  */
 
 /**

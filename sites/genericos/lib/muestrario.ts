@@ -19,7 +19,7 @@ import { PALETAS } from "@axs/secciones/paletas";
  * paleta, un estilo de animación y uno de los cuatro contenidos de los fixtures de ese molde, sin pedir nada al CMS. Es para las
  * capturas de diseño: solo existe con `MUESTRARIO=1` y en el host sin slug (`proxy.ts`).
  *
- *   /muestrario?molde=<molde>&tipo=<tipo>&variante=<variante>&paleta=<paleta>&contenido=<muestra|minimo|maximo|sinFotos>&estilo=<estilo>
+ *   /muestrario?molde=<molde>&tipo=<tipo>&variante=<variante>&paleta=<paleta>&contenido=<muestra|minimo|maximo|sinFotos>&estilo=<estilo>&tipografia=alternativa
  *
  * `tipo` y `variante` son obligatorios; sin `molde` va el de marca personal (así las líneas de captura del proyecto 4 siguen
  * valiendo) y sin `paleta`, `estilo` o `contenido`, la primera paleta y el primer estilo del molde y la muestra. Un molde que no
@@ -102,4 +102,15 @@ export function sitioDelMuestrario(parametros: Parametros): ContenidoDeSitio | n
   if (elegida === undefined) return null;
   const seccion = { ...elegida, variante } as Seccion;
   return { slug, ajustes: { ...ajustes, molde: clave, paleta, estiloDeAnimacion: estilo }, secciones: [seccion] };
+}
+
+/**
+ * Qué tipografía dibuja el muestrario: la del molde, o con `tipografia=alternativa` la pareja que se propone para comparar
+ * (`lib/tipografiaAlternativa.ts`, D83). `null` si el valor no es ese, viene repetido o el molde no tiene alternativa: el
+ * muestrario responde 404, como con cualquier otro parámetro que el molde no ofrece.
+ */
+export function tipografiaDelMuestrario(parametros: Parametros, molde: ClaveMoldeGenerico, conAlternativa: readonly ClaveMoldeGenerico[]): "delMolde" | "alternativa" | null {
+  const pedida = parametro(parametros, "tipografia");
+  if (pedida === undefined) return "delMolde";
+  return pedida === "alternativa" && conAlternativa.includes(molde) ? "alternativa" : null;
 }

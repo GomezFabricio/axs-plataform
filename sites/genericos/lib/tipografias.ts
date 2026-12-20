@@ -8,7 +8,9 @@ import type { ClaveMoldeGenerico } from "@axs/cms-client/moldes";
  */
 
 // Marca personal: una serif de texto con cortes ópticos e itálica real para los títulos, y una grotesca para el texto. Ninguna
-// de la lista prohibida (Inter, Fraunces, Instrument Serif) y distintas de las de Sabrina (Cormorant Garamond y Mulish).
+// de la lista prohibida del proyecto (Inter, Fraunces, Instrument Serif) y distintas de las de Sabrina (Cormorant Garamond y
+// Mulish). Newsreader sí está en la lista de reflejos de la skill de diseño: la pareja alternativa para comparar está en
+// `tipografiaAlternativa.ts` y la decisión, en D83, es de Fabricio.
 const newsreader = Newsreader({
   subsets: ["latin"],
   style: ["normal", "italic"],

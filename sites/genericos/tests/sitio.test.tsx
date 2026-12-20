@@ -1,9 +1,9 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ErrorCms } from "@axs/cms-client";
-import { anclaDe } from "@axs/cms-client/claves";
+import { CLAVES_DE_PALETA, anclaDe } from "@axs/cms-client/claves";
 import { contenidoDeRocio, contenidoDeSabrina } from "@axs/cms-client/fixtures";
-import { PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETAS, PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
 
@@ -120,9 +120,12 @@ describe("el layout del sitio", () => {
   });
 
   it("una paleta sin valores no se dibuja", async () => {
-    cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, paleta: "iris" } });
+    // Una clave del catálogo que todavía no tiene valores, la que sea.
+    const sinValores = CLAVES_DE_PALETA.find((clave) => !Object.hasOwn(PALETAS, clave));
+    expect(sinValores, "todas las paletas del catálogo tienen valores: este caso ya no se puede probar con una clave real").toBeDefined();
+    cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, paleta: sinValores } });
 
-    await expect(layout("rocio-villalba")).rejects.toThrow("La paleta iris todavía no tiene valores.");
+    await expect(layout("rocio-villalba")).rejects.toThrow(`La paleta ${sinValores} todavía no tiene valores.`);
   });
 });
 

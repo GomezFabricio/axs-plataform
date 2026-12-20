@@ -224,6 +224,22 @@ describe("cada sección de cada molde se arma con cada paleta de su molde", () =
   }
 });
 
+describe("la franja de marcas", () => {
+  it("los nombres van en texto secundario y sin transparencia: a 390 px miden 22 px, texto normal, y piden 4,5:1", () => {
+    // `clamp(22px,2.6vw,30px)` llega a 24 px (texto grande para WCAG) recién a 923 px. Con `textoTenue` al 75 % daba
+    // 3,2:1 en las paletas claras (D83).
+    const documento = documentoDe(dibujar("marcas"));
+    const nombres = [...documento.querySelectorAll("section span")];
+
+    expect(nombres.length).toBe(seccionDe("marcas").marcas.length);
+    for (const nombre of nombres) {
+      const estilo = nombre.getAttribute("style") ?? "";
+      expect(estilo).toContain("color:var(--texto-secundario)");
+      expect(estilo).not.toMatch(/opacity/);
+    }
+  });
+});
+
 describe("Sobre mí", () => {
   const AUSENTE = { url: "", textoAlternativo: "" };
   const FotoAlCostado = REGISTRO_DE_CATALOGO.sobreMi!.fotoAlCostado!;

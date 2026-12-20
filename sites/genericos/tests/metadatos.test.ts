@@ -1,6 +1,7 @@
 import type { Ajustes } from "@axs/cms-client";
+import { CLAVES_DE_PALETA } from "@axs/cms-client/claves";
 import { contenidoDeAcosta, contenidoDeRocio } from "@axs/cms-client/fixtures";
-import { PALETA_LAPACHO } from "@axs/secciones/paletas";
+import { PALETAS, PALETA_LAPACHO } from "@axs/secciones/paletas";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -47,8 +48,10 @@ describe("metadatos desde los ajustes", () => {
   });
 
   it("una paleta sin valores no se dibuja", () => {
-    // `iris` es del catálogo y todavía no tiene valores (hasta la tarea 7 del molde de perfumerías); `toString` no es una clave.
-    expect(() => paletaDe({ paleta: "iris" })).toThrow("La paleta iris todavía no tiene valores.");
+    // Una clave del catálogo que todavía no tiene valores, la que sea; `toString` no es una clave.
+    const sinValores = CLAVES_DE_PALETA.find((clave) => !Object.hasOwn(PALETAS, clave));
+    expect(sinValores, "todas las paletas del catálogo tienen valores: este caso ya no se puede probar con una clave real").toBeDefined();
+    expect(() => paletaDe({ paleta: sinValores! })).toThrow(`La paleta ${sinValores} todavía no tiene valores.`);
     expect(() => paletaDe({ paleta: "toString" as Ajustes["paleta"] })).toThrow("La paleta toString todavía no tiene valores.");
   });
 });

@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { contenidoDeAcosta, seccionesDeMuestra, seccionesDeMuestraDePerfumes, seccionesMaximas, seccionesMinimas, seccionesMinimasDePerfumes } from "@axs/cms-client/fixtures";
-import { PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
+import { CLAVES_DE_PALETA, type ClavePaleta } from "@axs/cms-client/claves";
+import { MOLDES } from "@axs/cms-client/moldes";
+import { PALETAS, PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
 
@@ -19,6 +21,8 @@ vi.mock("next/font/google", () => ({
   Schibsted_Grotesk: () => ({ variable: "fuente-de-texto" }),
   Bodoni_Moda: () => ({ variable: "fuente-de-titulos-de-perfumes" }),
   Jost: () => ({ variable: "fuente-de-texto-de-perfumes" }),
+  Bricolage_Grotesque: () => ({ variable: "fuente-de-titulos-alternativa" }),
+  Literata: () => ({ variable: "fuente-de-texto-alternativa" }),
 }));
 
 afterEach(() => {
@@ -131,12 +135,43 @@ describe("el muestrario", () => {
     expect(await pagina({ ...FAQ, molde: "marcaPersonal" })).toBe(html);
   });
 
+  it("una paleta del molde sin valores da 404", async () => {
+    vi.stubEnv("MUESTRARIO", "1");
+    // Toda paleta de un molde tiene valores (un test del paquete lo exige): para probar este camino, un molde de prueba que
+    // lista una paleta del catálogo que todavía no los tiene.
+    const sinValores = CLAVES_DE_PALETA.find((clave) => !Object.hasOwn(PALETAS, clave));
+    expect(sinValores, "todas las paletas del catálogo tienen valores: este caso ya no se puede probar con una clave real").toBeDefined();
+    const molde = MOLDES.marcaPersonal as { paletas: readonly ClavePaleta[] };
+    const original = molde.paletas;
+    molde.paletas = [...original, sinValores!];
+    try {
+      expect(await esNoEncontrado(pagina({ ...FAQ, paleta: sinValores! }))).toBe(true);
+    } finally {
+      molde.paletas = original;
+    }
+  });
+
+  it("con tipografia=alternativa dibuja la pareja alternativa del molde, para compararla; sin el parámetro, la del molde", async () => {
+    vi.stubEnv("MUESTRARIO", "1");
+
+    const delMolde = await pagina(FAQ);
+    const alternativa = await pagina({ ...FAQ, tipografia: "alternativa" });
+
+    expect(delMolde).toMatch(/<div class="fuente-de-titulos fuente-de-texto"/);
+    expect(alternativa).toMatch(/<div class="fuente-de-titulos-alternativa fuente-de-texto-alternativa"/);
+    expect(alternativa).not.toContain("fuente-de-titulos fuente-de-texto");
+    expect(alternativa).toContain(seccionesDeMuestra.faq.items[0]!.pregunta);
+  });
+
   it.each([
     ["un molde inexistente", { ...FAQ, molde: "otro" }],
     ["un molde a medida", { ...FAQ, molde: "sabrina" }],
     ["un molde repetido", { ...FAQ, molde: ["perfumes", "perfumes"] }],
     ["un tipo que el molde de perfumes no ofrece", { ...FAQ, molde: "perfumes", tipo: "propuestas", variante: "destacadaYLista" }],
     ["una paleta de otro molde", { ...FAQ, molde: "perfumes", paleta: "lapacho" }],
+    ["una tipografía que no existe", { ...FAQ, tipografia: "otra" }],
+    ["una tipografía repetida", { ...FAQ, tipografia: ["alternativa", "alternativa"] }],
+    ["la tipografía alternativa de un molde que no la tiene", { ...FAQ, molde: "perfumes", tipo: "catalogo", variante: "grilla", paleta: "azahar", tipografia: "alternativa" }],
   ])("%s da 404", async (_caso, parametros) => {
     vi.stubEnv("MUESTRARIO", "1");
 
@@ -149,8 +184,6 @@ describe("el muestrario", () => {
     ["sin tipo", { ...FAQ, tipo: undefined }],
     ["una variante de otro tipo", { ...FAQ, variante: "franja" }],
     ["una paleta que el molde no ofrece", { ...FAQ, paleta: "sabrinaRosa" }],
-    // Desde la tarea 10 toda paleta de marca personal tiene valores: una sin valores ya es también de fuera del molde.
-    ["una paleta sin valores", { ...FAQ, paleta: "iris" }],
     ["un contenido que no existe", { ...FAQ, contenido: "otro" }],
     ["un estilo que no existe", { ...FAQ, estilo: "rapido" }],
     ["un parámetro repetido", { ...FAQ, tipo: ["faq", "faq"] }],

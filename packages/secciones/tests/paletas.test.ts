@@ -80,23 +80,42 @@ function esSombraValida(valor: string): boolean {
 }
 
 /**
- * Las paletas de los moldes genéricos, cada una una vez. Las de Sabrina no entran: su Rosa da 2,58:1 en los botones (D95 del
- * proyecto 3) y es un seguimiento aparte.
+ * Las paletas armadas con la base del catálogo (`armarPaletaDelCatalogo`): las de los moldes genéricos y las de Casa Benítez.
+ * Las de Sabrina no entran: se arman con los 76 tokens (`armarPaleta`) y su Rosa da 2,58:1 en los botones (D95 del
+ * proyecto 3), un seguimiento aparte.
  */
+const PALETAS_DEL_CATALOGO = CLAVES_DE_PALETA.filter((clave) => Object.hasOwn(PALETAS, clave) && !Object.hasOwn(PALETAS_DE_SABRINA, clave));
+
+/** Las paletas de los moldes genéricos, cada una una vez. */
 const PALETAS_DE_LOS_GENERICOS = [...new Set(CLAVES_DE_MOLDE_GENERICO.flatMap((molde) => MOLDES[molde].paletas))];
 
-/** Los pares de texto y fondo que pasan AA en toda paleta de un molde genérico (diseño, sección 5; D31). */
-const PARES_DE_LOS_GENERICOS = [
-  ["acentoTexto", "fondo"],
-  ["acentoTexto", "superficie"],
-  ["textoSecundario", "fondo"],
-  ["textoSecundario", "superficie"],
-  ["textoTenue", "fondo"],
-  ["textoTenue", "superficie"],
-  ["texto", "fondoAlterno"],
-  // El botón del formulario de contacto va sobre el acento; `BotonDeAccion` y la bandera, sobre `acentoTexto`.
-  ["textoSobreAcento", "acento"],
-  ["textoSobreAcento", "acentoTexto"],
+/** Los colores con que las secciones y los básicos escriben texto de tamaño normal. */
+const TEXTOS = ["texto", "textoSecundario", "textoTenue", "acentoTexto", "textoDeTarjeta"] as const;
+
+/** Todo lo que pinta el fondo detrás de un texto: la página, las bandas, las tarjetas, los tenidos, el campo y la selección. */
+const FONDOS_CON_TEXTO = [
+  "fondo",
+  "fondoAlterno",
+  "superficie",
+  "fondoTenido",
+  "fondoTenidoIntenso",
+  "fondoProposito",
+  "destacadoInicio",
+  "destacadoFin",
+  "campoFondo",
+  "acentoSuave",
+] as const;
+
+/**
+ * Los pares que el diseño dibuja siempre como texto grande (desde 24 px, WCAG 2.1), a los que alcanza 3:1, cada uno con su
+ * motivo. Un par que no está acá pide 4,5:1.
+ */
+const PARES_DE_TEXTO_GRANDE = [
+  {
+    texto: "acento",
+    fondos: ["fondo", "fondoAlterno", "superficie"],
+    motivo: "los números de «Cómo trabajo» van en el acento a clamp(34px,4vw,52px) (comoTrabajo/Pasos.tsx)",
+  },
 ] as const;
 
 /** Los fondos del cliché «cálido» de IA (`docs/anti-ia-principios.md`, sección 1). */
@@ -137,17 +156,22 @@ describe("paletas", () => {
     for (const clave of MOLDES.marcaPersonal.paletas) expect(PALETAS[clave], `${clave} no tiene valores`).toBeDefined();
   });
 
-  it("el contraste pasa AA en cada paleta de un molde genérico", () => {
-    // WCAG 2.1 AA para texto de tamaño normal: 4,5:1.
+  it("el contraste pasa AA en cada paleta de un molde genérico (y en las de Casa Benítez): todo texto sobre todo fondo", () => {
+    // WCAG 2.1 AA: 4,5:1 para texto de tamaño normal y 3:1 para el grande. El texto sobre el acento va aparte: el botón del
+    // formulario de contacto va sobre el acento; `BotonDeAccion` y la bandera, sobre `acentoTexto`.
+    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining([...PALETAS_DE_LOS_GENERICOS, ...MOLDES.casaBenitez.paletas]));
     expect(PALETAS_DE_LOS_GENERICOS).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna", "noche"]));
     const insuficientes: string[] = [];
-    for (const clave of PALETAS_DE_LOS_GENERICOS) {
-      const paleta = PALETAS[clave];
-      expect(paleta, `${clave} no tiene valores`).toBeDefined();
-      for (const [texto, fondo] of PARES_DE_LOS_GENERICOS) {
-        const razon = contraste(paleta![texto], paleta![fondo]);
-        if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
-      }
+    function exigir(clave: ClavePaleta, texto: TokenDePaleta, fondo: TokenDePaleta, minimo: number): void {
+      const paleta: Readonly<Partial<Record<TokenDePaleta, string>>> = PALETAS[clave]!;
+      const razon = contraste(paleta[texto]!, paleta[fondo]!);
+      if (razon < minimo) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1 (pide ${minimo}:1)`);
+    }
+    for (const clave of PALETAS_DEL_CATALOGO) {
+      for (const texto of TEXTOS) for (const fondo of FONDOS_CON_TEXTO) exigir(clave, texto, fondo, 4.5);
+      exigir(clave, "textoSobreAcento", "acento", 4.5);
+      exigir(clave, "textoSobreAcento", "acentoTexto", 4.5);
+      for (const { texto, fondos } of PARES_DE_TEXTO_GRANDE) for (const fondo of fondos) exigir(clave, texto, fondo, 3);
     }
     expect(insuficientes).toEqual([]);
   });

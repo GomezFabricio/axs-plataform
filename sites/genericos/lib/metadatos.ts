@@ -12,8 +12,8 @@ import { TEXTOS_DE_LA_APLICACION } from "./textosDeLaAplicacion";
  */
 
 /**
- * Los valores de la paleta del sitio. Una clave del catálogo puede no tener valores todavía (hasta la tarea 10 solo los tiene
- * `lapacho`): no se dibuja con otra en su lugar, como `paletaDe` de Sabrina (D49).
+ * Los valores de la paleta del sitio. Una clave del catálogo puede no tener valores todavía (una paleta reservada para un molde
+ * que aún no la diseñó): no se dibuja con otra en su lugar, como `paletaDe` de Sabrina (D49).
  */
 export function paletaDe(ajustes: Pick<Ajustes, "paleta">): PaletaDelCatalogo {
   const clave = ajustes.paleta;
