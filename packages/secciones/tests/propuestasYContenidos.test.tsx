@@ -217,6 +217,27 @@ describe("las propuestas", () => {
     expect(hoja).toMatch(/border-top:\s*1px solid var\(--borde\)/);
   });
 
+  it("con el rótulo más largo, el botón puede achicarse y partir su texto: nunca ensancha la página en el celular", () => {
+    // Con todo en su tope el rótulo mide 40 caracteres y el ícono suma 19 px: «flex: none» lo dejaba en su ancho natural (unos 430 px)
+    // y se salía del panel y de la pantalla de 390 px.
+    for (const variante of VARIANTES.propuestas) {
+      const seccion = conVariante(seccionesMaximas.propuestas, variante);
+      const botones = [...documentoDe(dibujar(seccion)).querySelectorAll("a[data-boton-de-accion]")];
+
+      expect(botones.length, variante).toBe(seccion.propuestas.length);
+      expect(seccion.propuestas.every((propuesta) => (propuesta.boton?.texto.length ?? 0) >= 36)).toBe(true);
+      for (const boton of botones) {
+        const estilo = boton.getAttribute("style")!;
+        expect(estilo, variante).toContain("flex:0 1 auto");
+        expect(estilo, variante).toContain("max-width:100%");
+        expect(estilo, variante).toContain("min-width:0");
+        // Una palabra sin espacios más larga que el botón también se parte, en vez de salirse.
+        expect(estilo, variante).toContain("overflow-wrap:anywhere");
+        expect(estilo, variante).not.toMatch(/white-space:\s*nowrap/);
+      }
+    }
+  });
+
   it("entran con Reveal escalonado, y sin animación o con menos movimiento no hay nada que se mueva", () => {
     const suave = dibujar(seccionesDeMuestra.propuestas, "suave");
     const quieta = dibujar(seccionesDeMuestra.propuestas, "sin-animacion");

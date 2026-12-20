@@ -170,9 +170,10 @@ export function PrecioDeLaPropuesta({ propuesta, ajustes, tamano }: { propuesta:
 
 /**
  * El botón de una propuesta, si lo tiene: el principal para la destacada y el secundario para las demás. `principal` lo fuerza
- * para la que ocupa un panel ella sola, que es el foco de la sección aunque no esté marcada.
+ * para la que ocupa un panel ella sola, que es el foco de la sección aunque no esté marcada. El botón puede achicarse y partir su
+ * rótulo (hasta 40 caracteres, con el ícono): sin eso, en el celular se sale de su lugar y ensancha la página.
  */
 export function BotonDeLaPropuesta({ propuesta, ajustes, principal = propuesta.destacada }: { propuesta: PropuestaDeLaSeccion; ajustes: Ajustes; principal?: boolean }): ReactNode {
   if (propuesta.boton === null) return null;
-  return <BotonDeAccion boton={propuesta.boton} ajustes={ajustes} variante={principal ? "principal" : "secundario"} estilo={{ flex: "none" }} />;
+  return <BotonDeAccion boton={propuesta.boton} ajustes={ajustes} variante={principal ? "principal" : "secundario"} estilo={{ flex: "0 1 auto", minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" }} />;
 }
