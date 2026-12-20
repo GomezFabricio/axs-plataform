@@ -5,7 +5,8 @@ decisiones de producto que Fabricio delegó el 2026-12-20 llevan la marca **[Dec
 por Fabricio]**; las técnicas de este diseño, **[Propuesta]**. Las cinco que más conviene que mire están en el
 `README.md`, sección «Para Fabricio».
 
-Numeración: D1 a D38 son de este expediente. Las de otro se citan con su carpeta («D55 del proyecto 4»).
+Numeración: D1 a D62 son de este expediente (D39 a D61, de la revisión del diseño del 2026-12-20; D62, de lo que pidió el
+diseño del proyecto 6). Las de otro se citan con su carpeta («D55 del proyecto 4»).
 
 ---
 
@@ -275,3 +276,216 @@ globales. [Propuesta]
 `Parametros.ts`, `CATALOGO`, el menú, el endpoint de contenido y los tres sitios, que esos proyectos también cambian;
 una sola línea evita fusiones cruzadas. Los PR se cortan después en tramos (skill `chained-pr`) y subirlos lo decide
 Fabricio. [Propuesta]
+
+---
+
+## Correcciones de la revisión independiente del diseño (2026-12-20)
+
+La revisión (`.superpowers/sdd/revision-diseno-cobros.md`) encontró 22 problemas (1 crítico, 14 importantes, 7 menores) y
+dejó cinco preguntas para Fabricio. El coordinador respondió las cinco con libertad de decisión; van en D39 a D43 y D44.
+Las demás entradas son la corrección de cada hallazgo. Ninguna entrada anterior se reescribe: donde una nueva cambia lo
+dicho antes, lo nombra.
+
+## D39: Una transferencia informada sostiene la gracia; el período corre desde `informadaEn` (2026-12-20)
+
+Responde la pregunta 1 de la revisión (hallazgo 8). **Qué:** mientras una transferencia informada espera que Axs la
+confirme o la rechace, la suscripción sigue `enGracia` aunque la gracia haya pasado; al confirmarla, la fecha del pago es
+`informadaEn`, no la de la confirmación. **Por qué:** la clienta pagó; que su sitio caiga a la página neutra porque Axs
+tardó en mirar la cuenta sería culpa de Axs. **Si está mal:** una clienta podría informar una transferencia falsa para
+ganar días; el costo es esos días, y «Cobros» muestra arriba las que esperan con cuántos días llevan. Ponerle un tope es un
+parámetro más. Cambia D15 en lo que hace a la transferencia. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D40: `terminadaEn` en `calcularEstado`; el arrepentimiento baja el sitio en el momento (2026-12-20)
+
+Hallazgo 2. **Qué:** la suscripción tiene `terminadaEn`; `calcularEstado` da `dadaDeBaja` desde ese instante. El
+arrepentimiento lo escribe con la hora del pedido; la baja, con `pagadoHasta`; el borrado, con la hora del borrado. Con
+`terminadaEn` escrito, ningún pago extiende el período. **Por qué:** con la regla de antes (`dadaDeBaja` recién después de
+`pagadoHasta`), un sitio cuyo dinero se devuelve seguía en el aire todo el período, y un pago tardío lo reactivaba.
+[Propuesta]
+
+## D41: Un pago automático tardío no rehace el débito; se anota lo que la clienta paga por adelantado (2026-12-20)
+
+Responde la pregunta 3 (sobre D15). **Qué:** se acepta la fecha de cobro de Mercado Pago. El cobro tardío extiende como dice
+D15 (desde la fecha del pago si fue después de la gracia), el débito no se cancela ni se crea otro, y el cobro siguiente de
+Mercado Pago, que llega en su fecha de siempre, extiende desde el `pagadoHasta` que haya. Los días que eso adelanta quedan
+en `cobros.diasAdelantados` y la clienta los ve en su panel. **Por qué:** rehacer el débito para mover la fecha es otro
+débito vivo (el riesgo de D47) y otra autorización de la clienta en el checkout. **Si está mal:** si Fabricio prefiere no
+cobrar ese adelanto, se rehace el débito con `start_date = pagadoHasta` después de un pago tardío, con la mecánica de
+cambiar el medio de pago. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D42: «Borrar el contenido» borra el sitio y sus archivos y deja la clienta anonimizada (2026-12-20)
+
+Responde la pregunta 4 (hallazgo 12). **Qué:** la acción, con `clientas.borrar`, borra el sitio con sus versiones, fotos,
+videos y productos, borra las personas cuya única clienta es esa, deja la fila de `clientas` anonimizada (`anonimizadaEn`)
+para que el libro de cobros siga teniendo dueño, y pasa la suscripción a `borrada`. La colección `clientas` deja de borrar
+una clienta que tiene cobros. Tiene su test. **Por qué:** borrar la fila de la clienta rompía la clave foránea de `cobros`
+(el borrado fallaba o el libro quedaba sin dueño), y nada pasaba nunca una suscripción a `borrada`. **Si está mal:** borrar
+también la fila exigiría pasar el libro a un dueño genérico, con una migración. Completa D10. [Decidido por Axs el
+2026-12-20, a confirmar por Fabricio]
+
+## D43: Un cobro después de la baja nunca extiende, el sitio sigue sin servicio y se devuelve a mano (2026-12-20)
+
+Responde la pregunta 5. **Qué:** un pago que llega sobre una suscripción terminada, o con la baja pedida y el período pasado
+(un reintento tardío del débito, un link viejo), no extiende, no reactiva y abre `reembolsoPedido`; el reembolso lo hace
+siempre una persona. **Por qué:** la clienta pidió irse; reactivar su sitio y cobrarle sin que lo pida es peor que
+devolverle el dinero. **Si está mal:** para ofrecerle volver, la revisión puede terminar en «reactivar» en lugar de
+devolver, una acción más de la ficha. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D44: No se cobra de verdad antes de que el proyecto 8 programe los dos comandos (2026-12-20)
+
+Responde la pregunta 2 (hallazgo 10). **Qué:** queda como condición en el `README.md`, «Antes de cobrar en producción».
+El proyecto 5 no suma un programador propio. **Por qué:** sin `cobros:avanzar` y `cobros:conciliar` corriendo, un cupón de
+un período quedaría para siempre, los aumentos no se aplicarían, no habría renovaciones por transferencia y un aviso
+perdido no se recuperaría. Nada se publica antes del proyecto 8 igual (modelo, sección 9). Completa D25. [Decidido por Axs
+el 2026-12-20, a confirmar por Fabricio]
+
+## D45: El `ts` de la firma no se usa para rechazar (2026-12-20)
+
+Hallazgo 3; sigue lo que sugiere la revisión. **Qué:** el aviso se valida con el HMAC; el `ts` se lee en segundos o en
+milisegundos y, si se aleja más de 10 minutos del reloj, solo se anota en el log. La tarea 23 mide qué `ts` traen los
+reintentos. **Por qué:** la documentación dice que la tolerancia es opcional, no aclara la unidad ni si un reintento trae
+un `ts` nuevo; con una ventana, cada reintento con el `ts` original recibiría 401. Un aviso viejo repetido no hace daño:
+el estado se consulta a Mercado Pago y el procesamiento es idempotente. Cambia DP10 del plan. [Propuesta]
+
+## D46: Ningún cobro único lleva `notification_url` (2026-12-20)
+
+Hallazgo 4. **Qué:** los avisos de Checkout Pro llegan por la URL de «Tus integraciones», con el tópico `payment`. La tarea
+23 lo confirma. **Por qué:** una URL puesta en el pago pisa la de la aplicación, y la firma está documentada para la de la
+aplicación; los avisos del diseño y de los extras podrían llegar sin firma y perderse con un 401. [Propuesta]
+
+## D47: Una lista de débitos con uno solo vigente; las cancelaciones se repiten hasta que entran (2026-12-20)
+
+Hallazgo 1 (crítico). **Qué:** `suscripciones.debitos` guarda cada débito pedido con su estado; uno solo es `vigente`. Pedir
+otro (condiciones nuevas, cambio de medio de pago, deshacer la baja) pasa el anterior a `cancelando` y pide su
+cancelación, que la conciliación repite hasta que Mercado Pago diga `cancelled` (con cinco intentos, una revisión). La
+conciliación consulta cada débito no cancelado. Un cobro de un débito no vigente nunca extiende y abre `cobroDuplicado`.
+**Por qué:** con un solo `debito.id`, un débito viejo que no se canceló (corte, o la clienta autorizó el link viejo en otra
+pestaña) seguía cobrando cada mes, cada cobro extendía otra vez y nadie lo veía. Completa D34. [Propuesta]
+
+## D48: Un período automático es un cobro del débito, no un pago (2026-12-20)
+
+Hallazgo 6. **Qué:** la fila de `cobros` de un período automático se identifica por el id del `authorized_payment`
+(`idDelCobroDelDebito`, único); `idDelPago` es el último intento, y los anteriores quedan en el historial. **Por qué:**
+Mercado Pago reintenta un mismo cobro con varios pagos; con la clave en el pago, un mes tenía un renglón «No entró» y otro
+«Pagado», y «dos pagos del mismo período» no tenía definición. Ahora un duplicado es un cobro aprobado de un débito no
+vigente, o dos cobros aprobados con el mismo `periodoDesde`. Cambia DP3 en lo que hace a la clave. [Propuesta]
+
+## D49: Se consulta a Mercado Pago fuera de la transacción y el candado se toma después (2026-12-20)
+
+Hallazgo 5. **Qué:** procesar un aviso consulta el recurso sin transacción, identifica la referencia de la suscripción o del
+cobro, y recién entonces abre la transacción, toma el candado sobre esa referencia, relee y aplica. **Por qué:** el candado
+necesitaba una referencia que solo se conoce después de consultar, y los dos avisos de un mismo pago llegan con distinto
+`data.id`; además, una transacción abierta durante una llamada de hasta 10 segundos retiene conexiones y candados. Cambia
+D29 y DP6 en el orden, no en el mecanismo. [Propuesta]
+
+## D50: Los días y los meses se cuentan en el calendario de Argentina (2026-12-20)
+
+Hallazgo 7. **Qué:** `finDelDiaArgentino(instante)` (corre −3 horas, toma el día y devuelve su último instante en Argentina)
+para todo lo que es un instante (`pagadoHasta`, el arrepentimiento); `sumarPeriodo` suma meses en la fecha y hora de
+Argentina. `finDelDia` sigue para los campos de solo fecha (cupones, listas). Tests a las 21:30 de Argentina. **Por qué:**
+`finDelDia` lee el día UTC; con un instante, un pago entre las 21:00 y las 24:00 de Argentina ganaba un día de gracia, y el
+30 de abril a las 22:00 más un mes daba el 31 de mayo. Argentina no tiene horario de verano, así que −3 horas vale todo el
+año. [Propuesta]
+
+## D51: Una lista de precios avisada no se cambia y el aumento se aplica solo con su aviso viejo (2026-12-20)
+
+Hallazgo 9. **Qué:** con `primerAvisoEn` escrito, la lista no se edita ni se borra; el monto nuevo se aplica a una
+suscripción solo si su correo `aumento` de esa lista tiene al menos `diasDeAvisoDeAumento` días; si no, pasa al primer
+período que cumpla el plazo. **Por qué:** antes se podía cambiar una lista después de avisar, y si el comando no corría, el
+precio nuevo entraba sin aviso. Completa D2. [Propuesta]
+
+## D52: Todo `down()` se niega si hay filas reales (2026-12-20)
+
+Hallazgo 11. **Qué:** cada migración que crea tablas lanza en su `down()` si sus tablas tienen filas que no cargó ella; la de
+cortesía quita solo las suscripciones con `motivoDeCortesia` «Clienta anterior a los cobros» y sin cobros, y se niega si
+alguna tiene; `suscripciones` suma el campo `motivoDeCortesia`. Un test por migración. **Por qué:** revertir no puede llevarse
+el libro de cobros, los avisos o el registro de parámetros, y la migración de cortesía buscaba por un campo que no existía.
+[Propuesta]
+
+## D53: Los sucesos de cobro pasan por una bandeja de salida (2026-12-20)
+
+Hallazgo 17. **Qué:** `sucesos-pendientes`, escrita en la misma transacción que el cambio, entregada después de confirmar y
+vaciada por la conciliación; entrega al menos una vez y oyentes idempotentes. **Por qué:** si el proceso moría entre la
+confirmación y el oyente, la clienta pagaba y no recibía sus accesos. [Propuesta]
+
+## D54: Límites por dirección de confianza, códigos de seis y el límite de avisos solo a las firmas que fallan (2026-12-20)
+
+Hallazgo 19. **Qué:** `direccionDeConfianza` con `PROXIES_DE_CONFIANZA` (sin la variable, una clave global); cupones de 6 a
+20 caracteres; `cotizar` con 20 por minuto por dirección y 200 fallidos por hora en total; la ruta de avisos limita solo las
+firmas inválidas. **Por qué:** `x-forwarded-for` lo manda el cliente y se puede inventar, así probar cupones era barato; y
+limitar la ruta de avisos antes de la firma podía contestarle 429 a Mercado Pago. La configuración real de los proxies es
+del proyecto 8. Cambia DP11. [Propuesta]
+
+## D55: El botón de arrepentimiento, sin sesión y en la primera pantalla del sitio de Axs (2026-12-20)
+
+Hallazgo 22. **Qué:** además del botón del panel, `POST /api/cobros/arrepentimiento` público con correo y sitio, que
+responde siempre lo mismo y manda al correo con que se pagó un código de trámite y un enlace de confirmación de un solo uso
+(24 horas). El botón que lo llama va en la primera pantalla del sitio de Axs (lo dibuja el proyecto 7 con
+`pedirArrepentimiento`) y en el pie de cada correo de cobros. **Por qué:** la Resolución 424/2020 pide el botón accesible
+desde la primera pantalla, sin registrarse; el diseño lo había puesto detrás del ingreso al panel y de un permiso. La
+confirmación por correo evita que un tercero dé de baja un sitio ajeno. **A confirmar con un abogado:** si pedir esa
+confirmación cumple la norma, y el alcance sobre el diseño (D14). **Si está mal:** sacar la confirmación es una línea del
+servicio; el riesgo que vuelve es el de las bajas ajenas. Cambia D14 en dónde está el botón. [Decidido por Axs el
+2026-12-20, a confirmar por Fabricio]
+
+## D56: Checkout Pro sin efectivo y con la vigencia de la preferencia (2026-12-20)
+
+Hallazgo 14. **Qué:** las preferencias del diseño y de los extras excluyen `ticket` y `atm` y usan `expires: true` con
+`expiration_date_from` y `expiration_date_to` (de `horasDeUnLinkDePago`); no se usa `date_of_expiration`. **Por qué:**
+`date_of_expiration` es el plazo de un pago en efectivo, no la vigencia del link (documentación «Definir vigencia de
+preferencia» y «Cambiar fecha de vencimiento»), y un pago en Rapipago o Pago Fácil entra días después, con el link ya
+vencido y el cobro dado por perdido. **Si está mal:** ofrecer efectivo es quitar la exclusión y tratar el pago tardío como
+D43 (o aceptarlo si el cobro sigue pendiente); se pierde la clienta que no tiene tarjeta ni cuenta y no quiere transferir.
+[Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D57: Aviso de cliente sin suscripción (2026-12-20)
+
+Hallazgo 15. **Qué:** publicar el sitio de un cliente sin suscripción viva muestra un aviso (no lo impide); la vista Clientas
+marca «Sin suscripción» y el inicio de Axs las cuenta. **Por qué:** con D33, un cliente que Axs creó a mano después del
+despliegue quedaba con su sitio fuera del aire sin que nadie lo notara. [Propuesta]
+
+## D58: La fila se confirma antes de llamar al proveedor (2026-12-20)
+
+Hallazgo 16. **Qué:** iniciar una suscripción o un cobro único confirma primero la fila `pendiente` con su referencia, su
+intento y el débito o link `pedido`; después llama a Mercado Pago con la clave de idempotencia; al volver, completa la
+fila. Un corte deja la fila y el reintento usa la misma clave. **Por qué:** con la fila dentro de la misma transacción que la
+llamada, un tiempo agotado la deshacía y el reintento nacía con otra referencia y otra clave: la idempotencia fallaba justo
+en el caso para el que existe. Cambia DP5 y el paso 3 de la tarea 14. [Propuesta]
+
+## D59: `cobros.administrar` requiere `cobros.ver` (2026-12-20)
+
+Hallazgo 18. **Qué:** la lectura de suscripciones y cobros sigue siendo `cobros.ver` por el alcance; `cobros.administrar` lo
+requiere, así quien administra lee. Una persona de Axs con `cobros.ver` y alcance `todas` lee todas sin administrar, lo que
+es coherente con su alcance y solo lo da el Dueño de Axs (es reservado). Tests de los dos casos. **Por qué:** antes, quien
+tenía solo `cobros.administrar` no podía leer lo que administraba. [Propuesta]
+
+## D60: El manifiesto sin las partes que faltan y las direcciones de retorno permitidas (2026-12-20)
+
+Hallazgo 20. **Qué:** sin `data.id` o sin `x-request-id`, esa parte sale del manifiesto, como dice Mercado Pago, y la fila usa
+de `idDeLaPeticion` un SHA-256 de tópico, `data.id` y cuerpo; `urlDeRetorno` tiene que empezar con una de
+`URLS_DE_RETORNO_PERMITIDAS`, con su test; el fin de un cupón lo hace solo `cobros:avanzar` (el diseño también lo asignaba a
+la conciliación). **Por qué:** rechazar lo que Mercado Pago firma igual perdía avisos; una URL de retorno libre convertía el
+checkout en una redirección abierta. [Propuesta]
+
+## D61: La página neutra viaja en un 200 y el sitio la muestra con 200 y `noindex` (2026-12-20)
+
+Hallazgo 13. **Distinto de lo que sugiere la revisión**, que proponía fijar el 503 en el `proxy.ts` de cada sitio o aceptar
+200 con `noindex`. **Qué:** el endpoint de contenido responde **200** con `{ estado: "noDisponible", mensaje }` (no 503) y el
+sitio dibuja la página neutra con 200 y `noindex`. **Por qué:** una página del App Router no puede fijar su estado HTTP;
+hacerlo en el `proxy.ts` obliga a consultar el CMS en cada petición de cada visitante. Y que la señal viaje en un 200 del
+CMS, no en un 503, es lo que hace que reemplace la respuesta guardada en la caché de datos de Next en la revalidación
+siguiente; con un 503 la duda de la revisión (el sitio sirviendo el contenido viejo) seguía abierta. Se prueba con
+`next build && next start`. Cambia D12 en el estado HTTP. **Costo:** un buscador ve 200 en vez de 503 durante la pausa;
+`noindex` lo saca del índice y al volver a pagar se reindexa. [Propuesta]
+
+## D62: Tres piezas que pidió el diseño del proyecto 6 (2026-12-20)
+
+El diseño del alta con vista previa (`docs/auditoria/cambios/2027-01-feat-alta-con-vista-previa/`) encontró tres faltas en las
+interfaces de este proyecto. **Qué:** B1, `informarTransferencia` acepta también el actor de sistema (quien contrata en el
+alta sola todavía no tiene cuenta); B2, la variante de transferencia de `SuscripcionIniciada` devuelve `cobroId`; B3,
+`descartarSuscripcionPendiente` cierra una suscripción pendiente que nadie autorizó, cancela sus débitos en Mercado Pago con
+la mecánica de D47, anula su cobro de transferencia y la deja `dadaDeBaja` con `motivoDeBaja: "descartada"`. Las tres con su
+test en las tareas 14 y 16. **Por qué:** sin B1 y B2 el alta sola no puede ofrecer transferencia; sin B3, cada vista previa
+abandonada dejaba un débito pendiente vivo en Mercado Pago, que la persona podía autorizar días después, y bloqueaba otra
+suscripción para la misma clienta por el índice parcial. Abrir `informarTransferencia` al actor de sistema no abre nada por
+HTTP: el actor no se puede activar desde una petición (`permisos/actorDeSistema.ts`). [Propuesta]
