@@ -183,13 +183,16 @@ describe("paletas", () => {
     }
   });
 
-  it("las de Casa Benítez pasan AA en los pares de D29, el más justo con el margen medido", () => {
-    // Los pares de D29 del molde de perfumerías: el texto chico sobre el fondo, la superficie y el fondo alterno, y el texto sobre
-    // el acento y sobre `acentoTexto` (los botones llenos). El más justo es `textoTenue` sobre `fondoAlterno` (D45).
+  it("las de Casa Benítez, ya cerradas, pasan AA en los pares de D29 y del diseño, el más justo con el margen medido", () => {
+    // Los pares de D29 del molde de perfumerías y los de la sección 5 del diseño: el texto chico sobre el fondo, la superficie y el
+    // fondo alterno, el texto sobre todos ellos, y el texto sobre el acento y sobre `acentoTexto` (los botones llenos). El más justo
+    // es `textoTenue` sobre `fondoAlterno`: 5,40:1 en Piedra (la tarea 13 la cerró con un fondo de piedra más hondo, D67) y 6,61:1
+    // en Noche (sin cambios desde D45).
     const PARES = [
-      ["acentoTexto", "fondo"], ["acentoTexto", "superficie"],
+      ["acentoTexto", "fondo"], ["acentoTexto", "superficie"], ["acentoTexto", "fondoAlterno"],
       ["textoSecundario", "fondo"], ["textoSecundario", "superficie"], ["textoSecundario", "fondoAlterno"],
       ["textoTenue", "fondo"], ["textoTenue", "superficie"], ["textoTenue", "fondoAlterno"],
+      ["texto", "fondo"], ["texto", "superficie"], ["texto", "fondoAlterno"],
       ["textoSobreAcento", "acento"], ["textoSobreAcento", "acentoTexto"],
     ] as const;
     const insuficientes: string[] = [];
@@ -201,7 +204,7 @@ describe("paletas", () => {
       }
     }
     expect(insuficientes).toEqual([]);
-    expect(contraste(PALETAS.casaBenitezPiedra!.textoTenue, PALETAS.casaBenitezPiedra!.fondoAlterno)).toBeCloseTo(5.51, 1);
+    expect(contraste(PALETAS.casaBenitezPiedra!.textoTenue, PALETAS.casaBenitezPiedra!.fondoAlterno)).toBeCloseTo(5.4, 1);
     expect(contraste(PALETAS.casaBenitezNoche!.textoTenue, PALETAS.casaBenitezNoche!.fondoAlterno)).toBeCloseTo(6.61, 1);
   });
 

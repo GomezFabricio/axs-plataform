@@ -1175,3 +1175,68 @@ salvo lo marcado]
 **Por qué:** el Important (I1) y los Minor 1, 2, 3, 5, 6 y 7 de la revisión de la tarea 12. El tope y la regla de los cuadros grandes
 los propuso el revisor y los eligió el coordinador. [Propuesta, decidida por el coordinador; la regla del iPad en horizontal, a
 confirmar por Fabricio]
+
+## D67: Lo que la tarea 13 resolvió al sumar el sitio de Casa Benítez y cerrar sus paletas (2026-12-20)
+
+- **La aplicación** (`sites/perfumerias/casa-benitez/`, `@axs/casa-benitez`) tiene la estructura de Sabrina: dos grupos de rutas con
+  su layout raíz, el proxy con `frame-ancestors` solo para `/vista-previa/en-vivo`, `robots.ts` y `sitemap.ts` en la raíz. Lo copiado
+  lleva el comentario de dónde salió (D36). Tres diferencias con Sabrina:
+  - `origenDelPanel` se importa directo de `@axs/secciones/panel`, sin el `lib/panel.ts` que Sabrina conserva por compatibilidad.
+  - `LenisProvider` y `PaginaConAvisos` son los de la aplicación genérica: la cabecera genérica va en el flujo y no tapa nada.
+  - `next.config.ts` suma, como la aplicación genérica, que el servidor no escriba en la terminal la dirección de la vista previa
+    (lleva el token), y la caché del material (más abajo).
+  - `paletaDe` dibuja solo las dos paletas del molde (`casaBenitezPiedra` y `casaBenitezNoche`): una de otro molde, aunque tenga
+    valores, lanza. El JSON-LD es una tienda (`Store`, como los sitios de perfumes de la aplicación genérica, D59) con la ciudad.
+  - `public/.gitkeep`: el `Dockerfile` copia `public/`, y sin material la carpeta no existiría.
+- **El contenido** vive en `@axs/cms-client/fixtures` (`contenidoDeCasaBenitez`), como el de Acosta: lo carga el CMS y lo dibujan los
+  tests del sitio. Muestra los once tipos del molde, una vez y en su orden, con la paleta Piedra. El WhatsApp es `5493704000003`, un
+  número que no es de nadie y distinto de los de las otras muestras. La historia de la casa (Teresa Benítez, 1987) es inventada,
+  como los nombres de los testimonios. [Textos y número: Decidido por Axs el 2026-12-20, a confirmar por Fabricio; el número, a
+  cambiar por el de Axs]
+- **La carga** (`seed/casaBenitez.ts`, última de `cms:seed`) sigue el orden de Acosta (D42): el cliente, los 18 productos y el sitio
+  publicado, con las secciones de lujo y sus productos pasados a ids. Reusa las ayudas de `seed/muestra.ts`, que ahora las exporta.
+  **Las fotos de los productos llevan el slug del cliente delante** (`casa-benitez-lapacho.png`): `asegurarProductos` suma el
+  parámetro `prefijo`. Sin él, Payload renombraba las fotos de Casa Benítez (ya existía `lapacho.png`, de Acosta), la búsqueda por
+  nombre no las encontraba y cada carga subía 18 medios más (el test lo mostró en rojo: 65 medios donde había 47). Acosta sigue sin
+  prefijo: sus fotos ya se cargaron con ese nombre y cambiarlo las volvería a subir en las bases que ya las tienen. Las fotos de las
+  secciones llevan `casa-benitez-<tipo>` delante, como las de Acosta. Reusar las fotos de Acosta no se puede: un medio es de un solo
+  cliente.
+- **El arranque del producto estrella** (`MARGEN_DEL_ARRANQUE = 40`, en `estrella/Secuencia.tsx`): la sección pasa a la secuencia si
+  su `top` está a 40 px o menos por encima del borde de abajo de la pantalla, no solo si está entera abajo. Pegada a una portada que
+  mide la pantalla, `top` vale justo `innerHeight` con la página arriba, y un píxel de scroll antes de hidratar la dejaba estática para
+  siempre. En esos 40 px las dos versiones muestran lo mismo: el aire de arriba del texto (al menos 44 px en escritorio, un test lo
+  ata) y el póster (en el celular va arriba de todo). Además, en el contenido de la demo el producto estrella no va pegado a la
+  portada: entre los dos van la pasarela y el catálogo. Con la sección más adentro de la pantalla sigue quedando estática (D65).
+- **El sticky:** ningún contenedor, desde la sección hasta `<html>`, tiene un `overflow` que haga scroll. El sitio usa
+  `overflow-x: clip` en `body` (recorta sin volverse una caja de scroll), no el `hidden` de Sabrina y de la aplicación genérica.
+  `tests/sticky.test.tsx` mira las hojas del sitio, sus componentes, los ancestros de la sección en la página dibujada y el layout.
+- **La caché del material** (D66): `next.config.ts` sirve `/lujo/:ruta*` con `Cache-Control: public, max-age=31536000, immutable`,
+  comprobado con `next start` (`curl -I` de un archivo de `public/lujo/`; la página sigue con `s-maxage=60`). Para que un año no sirva
+  un archivo viejo, cada ruta del manifiesto lleva los primeros 12 caracteres de su suma (`lapacho/giro-1080.mp4?v=3f2a...`): un
+  archivo rehecho tiene otra dirección.
+- **El material y sus scripts** (`pruebas/lujo/`): `material.mjs` lee la carpeta del material sin dependencias (los encabezados de
+  WebP y de MP4 a mano). Una subcarpeta por clave: la pasarela con `poster-1440.webp`, `poster-720.webp` y `entrada`, `giro` y
+  `salida` en `-1080.mp4` y `-720.mp4`; la secuencia con los dos pósters, `grande/001.webp` a `grande/120.webp` y `chico/001.webp` a
+  `chico/090.webp`. Comprueba nombres (lo que falta y lo que sobra), cantidad de cuadros, tamaño en píxeles, duración de cada tramo,
+  H.264 (`avc1`), sin audio, el índice adelante (`+faststart`), los Mb/s de cada video, el peso de cada póster y cada cuadro y el total
+  de la secuencia en el celular, con 1 KB = 1000 bytes. No comprueba `yuv420p`, la calidad del WebP ni que el giro empalme: los mira
+  Axs en la tarea 14. `armarManifiesto.mjs` escribe el manifiesto y `material.sha256` solo si todo cumple; `traer.mjs` verifica todas
+  las sumas antes de copiar y, con una que no coincide, no copia nada. Los dos leen una ruta relativa desde donde se escribió el
+  comando (`INIT_CWD` de pnpm). Que cada clave del manifiesto sea del molde y del tipo de su sección lo prueba
+  `tests/manifiesto.test.ts`. El manifiesto y las sumas nacen vacíos.
+- **Las paletas, cerradas con capturas:** Piedra baja el fondo a una piedra más honda (`fondo` `#E6E9E7`, `fondoAlterno` `#DCE1DE`,
+  `superficie` `#F3F5F4`, `textoTenue` `#505A57`, y los bordes, tintes y campos que los acompañan): con el fondo casi blanco del plan,
+  el fondo y la superficie se leían como un solo blanco. Noche queda como nació. El test de AA suma los pares de la sección 5 del
+  diseño (`texto` sobre el fondo, la superficie y el fondo alterno, y `acentoTexto` sobre el fondo alterno); el más justo sigue siendo
+  `textoTenue` sobre `fondoAlterno`: 5,40:1 en Piedra y 6,61:1 en Noche. [A confirmar por Fabricio con las capturas]
+- **La tipografía:** Libre Caslon Display (un solo peso, 400) para los títulos y Hanken Grotesk para el texto. Las secciones del
+  paquete piden 500 y 600 en algunos títulos: `font-synthesis: none` en `<html>` evita la negrita y la itálica que inventaría el
+  navegador con una fuente de un solo peso.
+- **Los radios:** 2 px en `--radio-sm`, `--radio-lg` y `--radio-pill`, también en los botones: esquinas secas que acompañan al
+  Caslon y a la etiqueta impresa. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+- **La accesibilidad de la pasarela** («2 de 5» para lectores de pantalla y `aria-roledescription`) pide textos nuevos en el contrato
+  y una migración; esta tarea no toca el contrato de la pasarela, así que queda para el cierre.
+
+**Por qué:** son los detalles que la tarea 13 dejaba abiertos y los pendientes de las tareas 8 (los medios sin prefijo), 11 (la
+accesibilidad de la pasarela) y 12 (el sticky, el arranque y la caché de los cuadros). [Propuesta, decidida por el implementador,
+salvo lo marcado]

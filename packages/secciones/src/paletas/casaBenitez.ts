@@ -5,34 +5,36 @@ import { armarPaletaDelCatalogo, type BaseDelCatalogo } from "./armarPaleta";
  * frío con un acento verde botella, y su versión oscura, elegidas para convivir con el fondo de estudio del material de lujo
  * (gris carbón verdoso, sección 12). Solo los tokens del catálogo: la demo no tiene exclusivas.
  *
- * Son los valores de partida del plan, medidos (D45): todos los pares de D29 pasan AA y el más justo, `textoTenue` sobre
- * `fondoAlterno`, da 5,51:1 en Piedra y 6,61:1 en Noche. La tarea 13 los cierra con capturas.
+ * Cerradas en la tarea 13 con capturas del sitio de la demo (D67). Piedra parte de los valores del plan (D45) con un fondo de piedra
+ * más hondo: con el fondo casi blanco, la superficie y el fondo se leían como un solo blanco y el sitio no tenía la piedra que
+ * nombra. Noche queda como nació. Todos los pares de D29 y de la sección 5 del diseño pasan AA; el más justo, `textoTenue` sobre
+ * `fondoAlterno`, da 5,40:1 en Piedra y 6,61:1 en Noche.
  */
 
 export const BASE_CASA_BENITEZ_PIEDRA: BaseDelCatalogo = {
-  fondo: "#EEF0EF",
-  fondoAlterno: "#E4E8E6",
-  superficie: "#F8F9F8",
+  fondo: "#E6E9E7",
+  fondoAlterno: "#DCE1DE",
+  superficie: "#F3F5F4",
   acento: "#1F4D3A",
-  acentoSuave: "#D3E0D9",
+  acentoSuave: "#CFDDD5",
   acentoTexto: "#1F4D3A",
   texto: "#1B2120",
   textoSecundario: "#3F4846",
-  textoTenue: "#535D5A",
-  borde: "#D2D8D5",
-  bordeTenue: "#E2E6E4",
+  textoTenue: "#505A57",
+  borde: "#CBD2CE",
+  bordeTenue: "#D8DDDA",
   textoSobreAcento: "#FFFFFF",
   textoDeTarjeta: "#1B2120",
-  fondoTenido: "#E6ECE9",
-  fondoTenidoIntenso: "#D9E3DE",
-  fondoProposito: "#E6ECE9",
-  botonSecundarioBorde: "#BCC7C2",
-  marcoFotoFin: "#D3E0D9",
-  destacadoInicio: "#F8F9F8",
-  destacadoFin: "#EBF0ED",
-  franjaBorde: "#D7DEDA",
-  campoFondo: "#F8F9F8",
-  campoBorde: "#CAD3CF",
+  fondoTenido: "#DDE4E0",
+  fondoTenidoIntenso: "#D0DBD5",
+  fondoProposito: "#DDE4E0",
+  botonSecundarioBorde: "#B5C0BB",
+  marcoFotoFin: "#CFDDD5",
+  destacadoInicio: "#F3F5F4",
+  destacadoFin: "#E8EEEA",
+  franjaBorde: "#D0D7D3",
+  campoFondo: "#F3F5F4",
+  campoBorde: "#C3CCC8",
   tinteDeSombra: "#16302A",
 };
 

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeMovimiento, Renderizador } from "../../src";
 import { crearRegistroDeLujo, ESPERA_DEL_PRIMER_VIDEO, materialDePasarela, materialDeSecuencia, type ManifiestoDeLujo, type MaterialDeSecuencia } from "../../src/lujo";
 import { cuadroParaAvance, primeraPasada, TOPE_DE_CUADROS_DECODIFICADOS } from "../../src/lujo/estrella/cargarCuadros";
+import { MARGEN_DEL_ARRANQUE } from "../../src/lujo/estrella/Secuencia";
 import { instalarDispositivo } from "../soporte/dispositivo";
 import { archivosDe } from "../soporte/guardias";
 import { CUADROS_CHICOS, CUADROS_GRANDES, MANIFIESTO_DE_LA_ESTRELLA, PRODUCTO_ESTRELLA, SECUENCIA_DE_PRUEBA, seccionDeEstrella } from "../soporte/estrella";
@@ -520,6 +521,39 @@ describe("el producto estrella", () => {
 
     expect(modo(contenedor)).toBe("estatica");
     expect(pedidas).toEqual([]);
+  });
+
+  describe("pegada a una portada que mide la pantalla (D67)", () => {
+    // La sección arranca justo donde termina la pantalla: con la página arriba, `top` vale `innerHeight`. Unos pocos píxeles de
+    // scroll antes de hidratar (la persona empezó a bajar) no pueden dejarla estática para siempre.
+    it("con 1 px de scroll antes de hidratar, igual pasa a la secuencia", async () => {
+      arribaDeLaSeccion = window.innerHeight - 1;
+      const contenedor = await hidratar();
+
+      expect(modo(contenedor)).toBe("secuencia");
+    });
+
+    it("con lo que asoma dentro del margen del arranque, también: ahí las dos versiones muestran solo el fondo y el póster", async () => {
+      arribaDeLaSeccion = window.innerHeight - MARGEN_DEL_ARRANQUE;
+      const contenedor = await hidratar();
+
+      expect(modo(contenedor)).toBe("secuencia");
+    });
+
+    it("un píxel más allá del margen, queda estática", async () => {
+      arribaDeLaSeccion = window.innerHeight - MARGEN_DEL_ARRANQUE - 1;
+      const contenedor = await hidratar();
+
+      expect(modo(contenedor)).toBe("estatica");
+    });
+
+    it("el margen es más chico que el aire de arriba de la versión estática, en el celular y en escritorio", () => {
+      // Lo que asoma en ese margen es el aire de arriba del texto (en escritorio) o el póster (en el celular, arriba de todo): el
+      // cambio de versión no mueve ningún texto que la persona ya esté viendo.
+      const estilos = readFileSync(join(RAIZ, "src/lujo/estrella/Secuencia.tsx"), "utf8");
+      const aireDeEscritorio = /\.estrella-texto \{[^}]*padding-block: clamp\((\d+)px/.exec(estilos)?.[1];
+      expect(Number(aireDeEscritorio)).toBeGreaterThanOrEqual(MARGEN_DEL_ARRANQUE);
+    });
   });
 
   it("si el primer cuadro no llega en 4 segundos con la sección todavía abajo, queda la versión estática y no pide más", async () => {

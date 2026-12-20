@@ -20,3 +20,4 @@ export {
   type ProductoDeDemostracion,
   type SeccionesDePerfumes,
 } from "./perfumes";
+export { contenidoDeCasaBenitez } from "./casaBenitez";

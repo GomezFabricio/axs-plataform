@@ -30,7 +30,7 @@ import { subirArchivosA, type DestinoDeLaCarga } from "./contenidoDeSabrina";
  */
 
 /** La carpeta `public/` de la aplicación genérica: las fotos del muestrario (`/muestrario/foto-<n>.png`, DP8) son relativas a ella. */
-const DIR_PUBLIC_GENERICOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../sites/genericos/public");
+export const DIR_PUBLIC_GENERICOS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../sites/genericos/public");
 
 /**
  * La foto de un producto de un sitio de muestra: `/muestrario/perfumes/<slug>.webp` si Fabricio ya la dejó en la carpeta y, si
@@ -42,10 +42,10 @@ export function fotoDeProducto(slug: string, respaldo: string, carpeta: string =
   return esSlugDeSubdominio(slug) && existsSync(path.join(carpeta, ruta)) ? ruta : respaldo;
 }
 
-const OPCIONES_DEL_SISTEMA = { depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA } as const;
+export const OPCIONES_DEL_SISTEMA = { depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA } as const;
 
 /** El cliente de un sitio de muestra: lo crea si no existe y deja sus lugares adicionales como la carga los pide. */
-async function asegurarCliente(payload: Payload, datos: { slug: string; nombre: string; lugaresAdicionales: number }): Promise<Clienta> {
+export async function asegurarCliente(payload: Payload, datos: { slug: string; nombre: string; lugaresAdicionales: number }): Promise<Clienta> {
   const { docs } = await payload.find({ collection: "clientas", where: { slug: { equals: datos.slug } }, limit: 1, depth: 0, overrideAccess: true });
   const existente = docs[0];
   if (!existente) {
@@ -60,7 +60,7 @@ async function asegurarCliente(payload: Payload, datos: { slug: string; nombre: 
 }
 
 /** El sitio del cliente con su último borrador (es lo que Payload toma como lo guardado al escribir encima), o nada. */
-async function sitioDe(payload: Payload, clienta: Clienta): Promise<Sitio | undefined> {
+export async function sitioDe(payload: Payload, clienta: Clienta): Promise<Sitio | undefined> {
   const { docs } = await payload.find({ collection: "sitios", where: { clienta: { equals: clienta.id } }, limit: 1, depth: 0, draft: true, overrideAccess: true });
   return docs[0];
 }
@@ -135,7 +135,7 @@ const TIPOS_DE_FOTO: Readonly<Record<string, string>> = { ".png": "image/png", "
  * misma foto de prueba, y la muestra de perfumes no comparte nombre con la de Rocío: Payload le cambia el nombre a un archivo
  * que ya existe en la colección (de cualquier cliente) y `asegurarMedio`, que busca por nombre, no lo volvería a encontrar.
  */
-async function asegurarFotoConNombre(destino: DestinoDeLaCarga, ruta: string, nombre: string, textoAlternativo: string): Promise<number> {
+export async function asegurarFotoConNombre(destino: DestinoDeLaCarga, ruta: string, nombre: string, textoAlternativo: string): Promise<number> {
   const { payload, clientaId, carpeta } = destino;
   const extension = path.extname(ruta).toLowerCase();
   const archivo = `${nombre}${extension}`;
@@ -187,7 +187,7 @@ export function diaDePromocionDesde(ahora: Date, dia: string): string {
 }
 
 /** Cómo identifica la carga a un producto de un cliente: por su nombre y su casa. */
-function claveDeProducto(nombre: string, casa: string): string {
+export function claveDeProducto(nombre: string, casa: string): string {
   return `${nombre}|${casa}`;
 }
 
@@ -216,13 +216,18 @@ function productoEnFormaDePayload(producto: ProductoDeDemostracion, imagen: numb
  * ya está (`fotoDeProducto`) o una de las seis de prueba, subida con el slug del producto como nombre y el texto alternativo
  * `Frasco de {nombre}, de {casa}` (D42). `carpeta` es la `public/` de donde salen las fotos (la de la aplicación genérica;
  * otra solo en los tests).
+ *
+ * `prefijo` va delante del nombre de cada foto (`casa-benitez-lapacho.png`). Lo pide un segundo cliente con los mismos productos
+ * (Casa Benítez, D67): Payload le cambia el nombre a un archivo que ya existe en la colección, de cualquier cliente, y la búsqueda
+ * por nombre de `asegurarFotoConNombre` no lo volvería a encontrar, así que cada carga subiría las 18 otra vez. Perfumería Acosta
+ * sigue sin prefijo: sus fotos ya se cargaron con ese nombre.
  */
-async function asegurarProductos(payload: Payload, clienta: Clienta, ahora: Date, carpeta: string): Promise<Map<string, number>> {
+export async function asegurarProductos(payload: Payload, clienta: Clienta, ahora: Date, carpeta: string, prefijo = ""): Promise<Map<string, number>> {
   const destino = { payload, clientaId: clienta.id, carpeta };
   const ids = new Map<string, number>();
   for (const [posicion, producto] of PRODUCTOS_DE_DEMOSTRACION.entries()) {
     const ruta = fotoDeProducto(producto.slug, `/muestrario/foto-${(posicion % 6) + 1}.png`, carpeta);
-    const imagen = await asegurarFotoConNombre(destino, ruta, producto.slug, `Frasco de ${producto.nombre}, de ${producto.casa}`);
+    const imagen = await asegurarFotoConNombre(destino, ruta, `${prefijo}${producto.slug}`, `Frasco de ${producto.nombre}, de ${producto.casa}`);
     const datos = productoEnFormaDePayload(producto, imagen, clienta.id, ahora);
     const { docs } = await payload.find({
       collection: "productos",
@@ -263,7 +268,7 @@ export function seccionParaPayload(seccion: Seccion, productos: ReadonlyMap<stri
  * Cómo sube la muestra de perfumes las fotos de sus secciones: cada una con el nombre del sitio y de la sección delante
  * (`perfumeria-acosta-portada-foto-2.png`), por lo mismo que las de los productos (`asegurarFotoConNombre`).
  */
-function subirFotosDeLaSeccion(destino: DestinoDeLaCarga, prefijo: string): (archivo: ArchivoDelContrato) => Promise<number> {
+export function subirFotosDeLaSeccion(destino: DestinoDeLaCarga, prefijo: string): (archivo: ArchivoDelContrato) => Promise<number> {
   return (archivo) => {
     if (!esFoto(archivo)) throw new Error(`La muestra de perfumes no sube videos (${archivo.url}).`);
     return asegurarFotoConNombre(destino, archivo.url, `${prefijo}-${path.basename(archivo.url, path.extname(archivo.url))}`, archivo.textoAlternativo);

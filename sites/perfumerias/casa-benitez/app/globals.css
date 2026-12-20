@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@import "@phosphor-icons/web/light";
+@import "@phosphor-icons/web/regular";
+@import "@phosphor-icons/web/fill";
+
+/*
+  Copiado de `sites/genericos/app/globals.css` (D36), con los valores de la demo.
+
+  Lo que el sitio le pone al paquete (`TOKENS_QUE_PONE_EL_SITIO`, packages/secciones/README.md): los radios y el alto de la
+  cabecera. Las fuentes las deja next/font (`lib/fuentes.ts`) en <html>. Los colores y las sombras no viven acá: son la paleta del
+  sitio (`@axs/secciones/paletas`), que el layout pone en <html> con variables por función.
+
+  Esquinas secas en todo, también en los botones (D67): acompañan al Caslon de los títulos y a la etiqueta impresa de los frascos,
+  y separan la demo de los moldes genéricos (6, 14 y 999 px) y de Sabrina (12, 20 y 999 px).
+*/
+:root {
+  --radio-sm: 2px;
+  --radio-lg: 2px;
+  --radio-pill: 2px;
+
+  /* La cabecera genérica va en el flujo de la página, no fija: arriba no tapa nada, solo queda el aire. */
+  --alto-de-cabecera: 2rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--fondo);
+}
+
+/*
+  El Caslon de los títulos tiene un solo peso y no tiene itálica: el navegador no inventa una negrita ni una itálica torcida cuando
+  una sección pide 500, 600 o itálica.
+*/
+html {
+  font-synthesis: none;
+}
+
+/*
+  Nada se sale de costado, con `clip` y no con `hidden`: `hidden` vuelve al contenedor una caja de scroll y el lienzo `sticky` del
+  producto estrella se iría con la página (D67; lo vigila `tests/sticky.test.tsx`).
+*/
+body {
+  font-family: var(--fuente-texto), system-ui, sans-serif;
+  color: var(--texto);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--acento-suave);
+  color: var(--texto);
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+}
+
+/* Los saltos a una sección dejan un poco de aire arriba: no hay cabecera fija que tapar. */
+:where(section[id]) {
+  scroll-margin-top: 1.5rem;
+}
+
+/* prefers-reduced-motion: todo el movimiento colapsa a estático. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+  El estilo de animación `sin-animacion` (lo elige el cliente) se comporta como quien pidió menos movimiento: cada regla de arriba
+  vale también bajo [data-movimiento="sin-animacion"], que pone ProveedorDeMovimiento (`@axs/secciones/basicos`) en un contenedor que
+  envuelve el sitio. Es el mismo selector que el del sitio de Sabrina (D93 del proyecto 3): gana el proveedor más cercano, así la
+  vista al costado del editor puede encender adentro lo que el de afuera apaga. Si se suma una regla bajo `prefers-reduced-motion`, se
+  suma acá su par.
+*/
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *),
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::before,
+[data-movimiento="sin-animacion"] *:not([data-movimiento="sin-animacion"] [data-movimiento]:not([data-movimiento="sin-animacion"]) *)::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

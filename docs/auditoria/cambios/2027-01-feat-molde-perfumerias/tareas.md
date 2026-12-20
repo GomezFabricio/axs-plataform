@@ -1017,23 +1017,25 @@ cambian con capturas), `packages/secciones/tests/paletas.test.ts`, `catalogo.tes
 - Para la vista previa en desarrollo, el CMS corre con `URL_BASE_DE_VISTA_PREVIA=http://localhost:3104`
   y el sitio con `URL_DEL_PANEL=http://localhost:3101` (una sola base para los a medida, D36).
 
-- [ ] **Step 1: Tests, en rojo:** `cada clave de material del molde tiene entrada en el manifiesto o
+- [x] **Step 1: Tests, en rojo:** `cada clave de material del molde tiene entrada en el manifiesto o
   el sitio cae a la estática` (con el manifiesto vacío, todas caen); `traer rechaza un archivo con
   otra suma`; `armarManifiesto rechaza un cuadro de más peso que el presupuesto`; `cada tipo y
   variante del molde casaBenitez tiene componente`; `ningún texto ni color escrito`; `el pie dice
   que es una demo` (en el contenido cargado); los de las copias, iguales a los de Sabrina.
-- [ ] **Step 2: Verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (diseño, sección 11): paletas, tipografía y contenido.
-- [ ] **Step 4: Verde, suite completa, `pnpm install --frozen-lockfile --offline`, `pnpm --filter @axs/casa-benitez build` y
+- [x] **Step 2: Verlos fallar.**
+- [x] **Step 3: Diseñar e implementar** (diseño, sección 11): paletas, tipografía y contenido.
+- [x] **Step 4: Verde, suite completa, `pnpm install --frozen-lockfile --offline`, `pnpm --filter @axs/casa-benitez build` y
   comparación de Sabrina.**
-- [ ] **Step 5: Capturas** de la página entera con
+- [x] **Step 5: Capturas** de la página entera con
   `CMS_URL=http://localhost:3101 pnpm --filter @axs/casa-benitez exec next start --port 3104` y
   `capturar.mjs --url http://localhost:3104/`, con las dos paletas, a 1440 y 390, con y sin menos
   movimiento (sin material: todo en su versión estática). La vista previa y la vista al costado
-  abiertas desde el panel.
-- [ ] **Step 6: Validar rompiendo:** `frame-ancestors *`, la cookie de la vista previa con `Domain`, un
+  abiertas desde el panel. Además, cada variante de cada sección con Piedra y con Noche a 1440 y 390
+  (`.superpowers/sdd/capturas/perfumerias/tarea-13/`, D67). Quedan para Fabricio: aprobarlas, y la prueba con el material real
+  (tarea 14).
+- [x] **Step 6: Validar rompiendo:** `frame-ancestors *`, la cookie de la vista previa con `Domain`, un
   texto escrito en un componente.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(casa-benitez): sitio de demostración de una perfumería`
 
 ---

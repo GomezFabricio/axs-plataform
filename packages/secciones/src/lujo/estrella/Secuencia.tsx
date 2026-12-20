@@ -90,9 +90,17 @@ export function Secuencia({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion
   );
 }
 
-/** Si la sección empieza abajo de lo que se ve: cambiarle el alto no mueve nada de lo que la persona está mirando. */
+/**
+ * Cuánto puede asomar la sección por abajo de la pantalla y todavía pasar a la secuencia, en píxeles (D67). Pegada a una portada que
+ * mide la pantalla, su `top` vale justo `innerHeight` con la página arriba: sin margen, un píxel de scroll antes de hidratar la dejaba
+ * estática para siempre. En esos 40 px las dos versiones muestran lo mismo: el aire de arriba del texto (al menos 44 px en escritorio)
+ * y el póster (en el celular va arriba de todo), así que el cambio no mueve ningún texto que la persona esté viendo.
+ */
+export const MARGEN_DEL_ARRANQUE = 40;
+
+/** Si la sección empieza abajo de lo que se ve (con el margen del arranque): cambiarle el alto no mueve nada de lo que la persona está mirando. */
 function abajoDeLaPantalla(elemento: HTMLElement | null): boolean {
-  return elemento !== null && elemento.getBoundingClientRect().top >= window.innerHeight;
+  return elemento !== null && elemento.getBoundingClientRect().top >= window.innerHeight - MARGEN_DEL_ARRANQUE;
 }
 
 /** Cuánto antes de entrar en pantalla se empiezan a pedir los cuadros: una pantalla. */
