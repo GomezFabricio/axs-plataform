@@ -10,8 +10,8 @@ import { useSeMueve } from "../../movimiento/seMueve";
 import { debeSerEstatica, ESPERA_DEL_PRIMER_VIDEO } from "../estatica";
 import { useEnPantalla, useNavegador } from "../navegador";
 import { materialDeSecuencia, rutaDelMaterial, type ManifiestoDeLujo, type MaterialDeSecuencia } from "../tipos";
-import { cargarCuadros, cuadroMasCercano, cuadroParaAvance } from "./cargarCuadros";
-import { dibujarCuadro } from "./dibujarCuadro";
+import { crearCargaDeCuadros, cuadroMasCercano, cuadroParaAvance, type CargaDeCuadros } from "./cargarCuadros";
+import { dibujarCuadro, type CajaDelLienzo } from "./dibujarCuadro";
 import { CierreDelProducto, PosterDelProducto, SecuenciaEstatica, TextoDelMomento } from "./SecuenciaEstatica";
 
 /**
@@ -78,7 +78,7 @@ export function Secuencia({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion
           producto={producto}
           ajustes={ajustes}
           material={material}
-          escritorio={navegador?.escritorio ?? false}
+          cuadrosGrandes={navegador?.cuadrosGrandes ?? false}
           referencia={referencia}
           idDelTitulo={idDelTitulo}
           alFallar={alFallar}
@@ -102,17 +102,19 @@ const MARGEN_DE_CARGA = "100% 0px";
  * La secuencia: el lienzo fijo, con el póster debajo (es lo que se ve hasta que llega el primer cuadro), y el recorrido con el
  * título, los momentos y el cierre.
  *
- * Los cuadros se piden cuando la sección está a una pantalla y el póster ya llegó: el póster primero, después uno de cada ocho,
- * después el resto (`cargarCuadros`). Los de escritorio desde 768 px; debajo, los del celular. Cada avance del scroll pide un
- * dibujo para el siguiente cuadro de animación, y varios avances en el mismo cuadro dejan uno solo. Se dibuja el cuadro del avance
- * o, si no llegó, el más cercano que haya; cuando llega uno más cerca, se vuelve a dibujar.
+ * Los cuadros se piden cuando la sección está a una pantalla y el póster ya llegó (`crearCargaDeCuadros`): primero la primera pasada
+ * (el 0 y uno de cada ocho) y después una ventana alrededor del cuadro que se ve, con un tope de memoria (D66). Con la sección fuera
+ * de pantalla se suelta todo salvo la primera pasada, y al volver se rearma la ventana. Los grandes desde 1024 px o con un puntero
+ * fino; si no, los del celular. Cada avance del scroll pide un dibujo para el siguiente cuadro de animación, y varios avances en el
+ * mismo cuadro dejan uno solo. Se dibuja el cuadro del avance o, si no llegó, el más cercano que haya; cuando llega uno más cerca,
+ * se vuelve a dibujar. El tamaño de la caja lo da un `ResizeObserver`, no se mide en cada dibujo.
  */
 function SecuenciaEnMovimiento({
   seccion,
   producto,
   ajustes,
   material,
-  escritorio,
+  cuadrosGrandes,
   referencia,
   idDelTitulo,
   alFallar,
@@ -121,45 +123,61 @@ function SecuenciaEnMovimiento({
   producto: Producto;
   ajustes: Ajustes;
   material: MaterialDeSecuencia;
-  escritorio: boolean;
+  cuadrosGrandes: boolean;
   referencia: RefObject<HTMLElement | null>;
   idDelTitulo: string;
   alFallar: () => void;
 }): ReactNode {
-  const rutas = useMemo(() => (escritorio ? material.cuadros.grande : material.cuadros.chico).map(rutaDelMaterial), [escritorio, material]);
+  const rutas = useMemo(() => (cuadrosGrandes ? material.cuadros.grande : material.cuadros.chico).map(rutaDelMaterial), [cuadrosGrandes, material]);
   const { scrollYProgress } = useScroll({ target: referencia, offset: ["start start", "end end"] });
   const { enPantalla } = useEnPantalla(referencia, MARGEN_DE_CARGA);
+  const enPantallaAhora = useRef(enPantalla);
+  enPantallaAhora.current = enPantalla;
   const lienzo = useRef<HTMLCanvasElement>(null);
-  const imagenes = useRef(new Map<number, HTMLImageElement>());
-  const listos = useRef(new Set<number>());
+  const carga = useRef<CargaDeCuadros<HTMLImageElement> | null>(null);
+  const caja = useRef<CajaDelLienzo>({ ancho: 0, alto: 0 });
   const dibujado = useRef<{ cuadro: number; ancho: number; alto: number } | null>(null);
   const animacion = useRef<number | null>(null);
   const [posterListo, setPosterListo] = useState(false);
   const alLlegarElPoster = useCallback(() => setPosterListo(true), []);
   const poster = useRef<HTMLDivElement>(null);
-  // Se empiezan a pedir una sola vez, y siguen aunque la sección salga de la pantalla.
-  const [pedir, setPedir] = useState(false);
-  if (!pedir && enPantalla && posterListo) setPedir(true);
+  // La sección ya estuvo cerca una vez: desde ahí corre la espera de 4 segundos, haya llegado o no el póster.
+  const [cerca, setCerca] = useState(false);
+  if (!cerca && enPantalla) setCerca(true);
+  const [detenida, setDetenida] = useState(false);
+  const pedir = cerca && posterListo && !detenida;
+
+  const cuadroDelAvance = useCallback(() => cuadroParaAvance(scrollYProgress.get(), rutas.length), [scrollYProgress, rutas]);
 
   const dibujar = useCallback(() => {
     animacion.current = null;
     const elemento = lienzo.current;
-    const cuadro = cuadroMasCercano(cuadroParaAvance(scrollYProgress.get(), rutas.length), listos.current);
-    if (elemento === null || cuadro === null) return;
-    const { width: ancho, height: alto } = elemento.getBoundingClientRect();
+    const cargados = carga.current;
+    if (elemento === null || cargados === null) return;
+    const pedido = cuadroDelAvance();
+    if (enPantallaAhora.current) cargados.centrar(pedido);
+    const cuadro = cuadroMasCercano(pedido, cargados.listos);
+    const imagen = cuadro === null ? undefined : cargados.imagen(cuadro);
+    if (cuadro === null || imagen === undefined) return;
+    const { ancho, alto } = caja.current;
     const antes = dibujado.current;
     if (antes !== null && antes.cuadro === cuadro && antes.ancho === ancho && antes.alto === alto) return;
     const contexto = elemento.getContext("2d");
     if (contexto === null) return;
-    dibujarCuadro(contexto, imagenes.current.get(cuadro)!, { ancho, alto }, window.devicePixelRatio);
+    dibujarCuadro(contexto, imagen, { ancho, alto }, window.devicePixelRatio);
     dibujado.current = { cuadro, ancho, alto };
     elemento.dataset["cuadro"] = String(cuadro);
-  }, [rutas, scrollYProgress]);
+  }, [cuadroDelAvance]);
 
   const pedirDibujo = useCallback(() => {
     animacion.current ??= requestAnimationFrame(dibujar);
   }, [dibujar]);
   useMotionValueEvent(scrollYProgress, "change", pedirDibujo);
+
+  const detener = useCallback(() => {
+    setDetenida(true);
+    alFallar();
+  }, [alFallar]);
 
   // El póster pudo llegar antes de hidratar: entonces no avisa.
   useEffect(() => {
@@ -167,38 +185,57 @@ function SecuenciaEnMovimiento({
     if (imagen?.complete && imagen.naturalWidth > 0) setPosterListo(true);
   }, []);
 
-  // Los cuadros, de a unos pocos. Si en 4 segundos no llegó ninguno, o falla el primero, no se piden más (DP6).
+  // Si en 4 segundos desde que la sección se acercó no llegó ningún cuadro, no se piden más (DP6 y D66).
+  useEffect(() => {
+    if (!cerca) return;
+    const espera = setTimeout(() => {
+      if ((carga.current?.listos.size ?? 0) === 0) detener();
+    }, ESPERA_DEL_PRIMER_VIDEO);
+    return () => clearTimeout(espera);
+  }, [cerca, detener]);
+
+  // Los cuadros, con su tope. Si falla el primero y todavía no llegó ninguno, tampoco se piden más; si ya llegaron otros, se
+  // dibuja el más cercano que haya.
   useEffect(() => {
     if (!pedir) return;
-    const detener = () => {
-      cancelar();
-      clearTimeout(espera);
-      alFallar();
-    };
-    const cancelar = cargarCuadros(rutas, {
-      alCargar: (indice, imagen) => {
-        imagenes.current.set(indice, imagen);
-        listos.current.add(indice);
-        pedirDibujo();
-      },
+    const nueva = crearCargaDeCuadros(rutas, {
+      alCargar: () => pedirDibujo(),
       alFallar: (indice) => {
-        if (indice === 0) detener();
+        if (indice === 0 && nueva.listos.size === 0) detener();
       },
     });
-    const espera = setTimeout(() => {
-      if (listos.current.size === 0) detener();
-    }, ESPERA_DEL_PRIMER_VIDEO);
+    carga.current = nueva;
+    nueva.centrar(cuadroDelAvance());
     return () => {
-      cancelar();
-      clearTimeout(espera);
+      nueva.cancelar();
+      carga.current = null;
     };
-  }, [pedir, rutas, pedirDibujo, alFallar]);
+  }, [pedir, rutas, pedirDibujo, detener, cuadroDelAvance]);
 
-  // Si la caja del lienzo cambia de tamaño (la ventana, el celular que gira), el cuadro se vuelve a dibujar a su medida.
+  // Fuera de pantalla se suelta todo salvo la primera pasada; al volver, la ventana se rearma donde está el avance.
+  useEffect(() => {
+    const cargados = carga.current;
+    if (cargados === null) return;
+    if (enPantalla) {
+      cargados.centrar(cuadroDelAvance());
+      pedirDibujo();
+    } else {
+      cargados.soltar();
+    }
+  }, [enPantalla, cuadroDelAvance, pedirDibujo]);
+
+  // El tamaño de la caja: se mide una vez al montar y después lo avisa el `ResizeObserver` (la ventana, el celular que gira).
   useEffect(() => {
     const elemento = lienzo.current;
-    if (elemento === null || typeof ResizeObserver === "undefined") return;
-    const observador = new ResizeObserver(() => pedirDibujo());
+    if (elemento === null) return;
+    const { width, height } = elemento.getBoundingClientRect();
+    caja.current = { ancho: width, alto: height };
+    if (typeof ResizeObserver === "undefined") return;
+    const observador = new ResizeObserver(([entrada]) => {
+      if (entrada === undefined) return;
+      caja.current = { ancho: entrada.contentRect.width, alto: entrada.contentRect.height };
+      pedirDibujo();
+    });
     observador.observe(elemento);
     return () => observador.disconnect();
   }, [pedirDibujo]);
@@ -246,8 +283,9 @@ function SecuenciaEnMovimiento({
  *
  * La estática: la foto del alto del texto (en el celular, cuadrada, como el material) y los momentos separados por un filete
  * fino. La secuencia: el lienzo fijo del alto de la pantalla y cada paso del recorrido con su pantalla, así la sección mide unas
- * cuatro. En el celular, el lienzo ocupa el 62 % de arriba y el recorrido pasa por debajo de él, cada paso del alto de la franja
- * que queda, así en ella se lee un momento por vez.
+ * cuatro. En el celular, el lienzo ocupa el 62 % de arriba y el recorrido pasa por debajo de él, cada paso un poco más alto que la
+ * franja que queda (38 %), así en ella se lee un momento por vez. Lo que recibe el foco en el recorrido lleva el alto del lienzo
+ * como `scroll-margin-top`: al llegar con el teclado, el navegador lo deja debajo del lienzo y no tapado (WCAG 2.4.11).
  */
 const ESTILO_DEL_PRODUCTO_ESTRELLA = `.estrella {
   position: relative;
@@ -403,11 +441,15 @@ const ESTILO_DEL_PRODUCTO_ESTRELLA = `.estrella {
     padding: 32px 20px 48px;
   }
   .estrella-secuencia {
+    --alto-del-lienzo: 62svh;
     display: block;
   }
   .estrella-lienzo {
     z-index: 1;
-    height: 62svh;
+    height: var(--alto-del-lienzo);
+  }
+  .estrella-recorrido :is(a, button, input, select, textarea, [tabindex]) {
+    scroll-margin-top: var(--alto-del-lienzo);
   }
   .estrella-recorrido {
     padding-inline: 20px;

@@ -48,8 +48,11 @@ function carpeta(prefijo, raiz) {
   };
 }
 
-/** Cuántos cuadros tiene la secuencia de prueba en cada tamaño: los mismos que `tests/soporte/estrella.ts`. */
-const CUADROS = { grande: { cantidad: 24, lado: 1080 }, chico: { cantidad: 18, lado: 720 } };
+/**
+ * Cuántos cuadros tiene la secuencia de prueba en cada tamaño: los mismos que `tests/soporte/estrella.ts`. La larga (`larga-*`, para
+ * `?cuadros=120`) tiene 120 en los dos tamaños, como la real, y sirve para ver la ventana del tope de memoria (D66).
+ */
+const CUADROS = { grande: { cantidad: 24, lado: 1080 }, chico: { cantidad: 18, lado: 720 }, "larga-grande": { cantidad: 120, lado: 1080 }, "larga-chico": { cantidad: 120, lado: 720 } };
 
 /**
  * Un cuadro de la secuencia de prueba, en SVG: un fondo de un color que cambia de a poco de un cuadro al otro y un frasco de
@@ -58,7 +61,7 @@ const CUADROS = { grande: { cantidad: 24, lado: 1080 }, chico: { cantidad: 18, l
  */
 function cuadroDePrueba(nombre) {
   const poster = /^poster-(1440|720)\.svg$/.exec(nombre);
-  const cuadro = /^(grande|chico)-(\d{2})\.svg$/.exec(nombre);
+  const cuadro = /^((?:larga-)?(?:grande|chico))-(\d{2,3})\.svg$/.exec(nombre);
   if (!poster && !cuadro) return null;
   const lado = poster ? Number(poster[1]) : CUADROS[cuadro[1]].lado;
   const avance = poster ? 0 : Number(cuadro[2]) / (CUADROS[cuadro[1]].cantidad - 1);

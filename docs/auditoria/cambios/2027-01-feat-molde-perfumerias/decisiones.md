@@ -1125,3 +1125,53 @@ coordinador; el apartamiento del giro sin fin, a confirmar por Fabricio]
 **Por qué:** son los detalles que la tarea 12 dejaba abiertos, lo que pidieron las revisiones de las tareas 6 y 11 (el producto nulo,
 el test del `tipo` del material, nada de callbacks de `ref` con efectos) y la pauta 2.2.2. [Propuesta, decidida por el implementador,
 salvo lo marcado]
+
+## D66: El producto estrella tiene un tope de memoria y suelta los cuadros que no usa (2026-12-20)
+
+- **El tope: 40 cuadros decodificados a la vez por secuencia** (`TOPE_DE_CUADROS_DECODIFICADOS`, `estrella/cargarCuadros.ts`). Un
+  cuadro decodificado ocupa ancho × alto × 4 B.
+
+  | Cuadros | Uno | La secuencia entera (antes) | Con el tope de 40 |
+  |---|---|---|---|
+  | 1080 × 1080 (120) | unos 4,7 MB | 120 × 4,7 MB, unos 560 MB | unos 187 MB |
+  | 720 × 720 (90) | unos 2,1 MB | 90 × 2,1 MB, unos 187 MB | unos 83 MB |
+
+  Lo que se descarga no cambia: unos 7,2 MB con los grandes y unos 2,25 MB con los chicos. Cuenta lo que está decodificado o bajando,
+  así nunca se pasa del tope.
+- **Qué entra en el tope.** La primera pasada (el 0 y uno de cada ocho: 15 de 120 y 12 de 90) se pide primero y queda siempre: así hay
+  un cuadro cerca de cualquier avance. El resto del tope (25 o 28) es una ventana con los cuadros más cercanos al que se ve, que se
+  piden del más cercano al más lejano (a la misma distancia, el de antes). Al empezar, la ventana está en el 0: si entra la secuencia
+  entera (la de prueba, de 24), el orden es el de `ordenDeCarga`.
+- **Lo que sale de la ventana se suelta:** `src = ""` y sin referencias, también si estaba bajando. Si vuelve a hacer falta se pide
+  otra vez, y llega de la caché del navegador. Mientras tanto se dibuja el más cercano que haya, como antes. Un cuadro que falla no se
+  vuelve a pedir.
+- **Con la sección fuera de pantalla** (más de una pantalla lejos) se suelta todo salvo la primera pasada. Al volver, la ventana se
+  rearma alrededor del avance.
+- **Cancelar corta las descargas en curso:** pone `src = ""` a las que están bajando.
+- **Los cuadros grandes, solo desde 1024 px de ancho o con un puntero fino** (`CONSULTA_DE_CUADROS_GRANDES`, en `navegador.ts`:
+  `(min-width: 1024px), (pointer: fine)`). Con el dedo y menos de 1024 px (un celular, un iPad en vertical) van los chicos. El corte
+  de 768 px sigue siendo el de las columnas y el del video de la pasarela. Un iPad en horizontal (1024 px o más) toma los grandes,
+  que con el tope son unos 187 MB. [A confirmar por Fabricio]
+- **La espera de 4 segundos corre desde que la sección se acerca** (entra al margen de carga), haya llegado o no el póster. Antes
+  empezaba con el póster, y con un póster lento el corte caía con la sección ya a la vista. Los cuadros se siguen pidiendo después
+  del póster.
+- **Si falla el cuadro 0 y ya llegaron otros, la carga sigue** y se dibuja el más cercano que llegó. Solo se corta si falla el 0 sin
+  ningún cuadro llegado, igual que la espera.
+- **El tamaño del lienzo lo da el `ResizeObserver`:** se mide una vez al montar y después lo avisa el observador, que pide el
+  redibujo. Ya no se lee `getBoundingClientRect()` en cada cuadro de animación.
+- **WCAG 2.4.11 (foco no tapado) en el celular.** El alto del lienzo fijo es una variable (`--alto-del-lienzo: 62svh`). Lo que recibe
+  el foco dentro del recorrido (el botón del cierre, y cualquier enlace o control) lleva ese alto como `scroll-margin-top`: al llegar
+  con Shift+Tab desde la sección siguiente, el navegador lo deja debajo del lienzo y no tapado.
+- **Corrección de D65:** con el lienzo en el 62 % de arriba, la franja que queda es el **38 %**, no el 42 %. El CSS pone cada paso en
+  `min-height: 42svh`, un poco más alto que la franja, así dos momentos no se tocan dentro de ella. El título y el cierre miden el
+  38 %.
+- **Probado en Chromium** con la página armada y Fast 4G, bajando y subiendo con la rueda, con y sin Lenis:
+  - Con la secuencia de prueba (24 cuadros), el lienzo no salta más de un cuadro, como antes.
+  - Con una secuencia de 120 (`?cuadros=120`), en la primera bajada rápida el salto mayor es de 8 cuadros (16 en el celular) mientras
+    los cuadros llegan. El código de `bdea5c0`, con la misma página, saltaba lo mismo (8, y 15 en el celular), y dibujaba más veces
+    un cuadro lejos del pedido (248 contra 145 muestras en escritorio): la ventana pide primero los cercanos.
+  - Con Slow 3G queda la estática. La memoria con el material real la mide la tarea 14.
+
+**Por qué:** el Important (I1) y los Minor 1, 2, 3, 5, 6 y 7 de la revisión de la tarea 12. El tope y la regla de los cuadros grandes
+los propuso el revisor y los eligió el coordinador. [Propuesta, decidida por el coordinador; la regla del iPad en horizontal, a
+confirmar por Fabricio]

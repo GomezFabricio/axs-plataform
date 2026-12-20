@@ -10,8 +10,8 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeMovimiento, Renderizador } from "../../src";
-import { crearRegistroDeLujo, ESPERA_DEL_PRIMER_VIDEO, materialDePasarela, materialDeSecuencia, type ManifiestoDeLujo } from "../../src/lujo";
-import { cuadroParaAvance } from "../../src/lujo/estrella/cargarCuadros";
+import { crearRegistroDeLujo, ESPERA_DEL_PRIMER_VIDEO, materialDePasarela, materialDeSecuencia, type ManifiestoDeLujo, type MaterialDeSecuencia } from "../../src/lujo";
+import { cuadroParaAvance, primeraPasada, TOPE_DE_CUADROS_DECODIFICADOS } from "../../src/lujo/estrella/cargarCuadros";
 import { instalarDispositivo } from "../soporte/dispositivo";
 import { archivosDe } from "../soporte/guardias";
 import { CUADROS_CHICOS, CUADROS_GRANDES, MANIFIESTO_DE_LA_ESTRELLA, PRODUCTO_ESTRELLA, SECUENCIA_DE_PRUEBA, seccionDeEstrella } from "../soporte/estrella";
@@ -70,25 +70,38 @@ async function verse(seVe: boolean): Promise<void> {
 }
 
 /** Los cuadros que se pidieron, en orden: el test termina de bajar cada uno cuando quiere. */
-let pedidas: Array<{ src: string; terminar: () => void; fallar: () => void }> = [];
+let pedidas: Array<{ imagen: ImagenDePrueba; src: string; terminar: () => void; fallar: () => void }> = [];
 class ImagenDePrueba {
   src = "";
   decoding = "auto";
+  decodificada = false;
   readonly naturalWidth = 1080;
   readonly naturalHeight = 1080;
   readonly width = 1080;
   readonly height = 1080;
   decode(): Promise<void> {
     return new Promise((terminar, rechazar) => {
-      pedidas.push({ src: this.src, terminar, fallar: () => rechazar(new Error("no llegó")) });
+      pedidas.push({
+        imagen: this,
+        src: this.src,
+        terminar: () => {
+          this.decodificada = true;
+          terminar();
+        },
+        fallar: () => rechazar(new Error("no llegó")),
+      });
     });
   }
 }
 
+/** Los cuadros decodificados que la sección no soltó (lo que ocupa memoria), por su número. */
+const decodificados = () =>
+  pedidas.filter(({ imagen }) => imagen.decodificada && imagen.src !== "").map(({ imagen }) => Number(/-(\d+)\.svg$/.exec(imagen.src)![1]));
+
 async function llegan(...indices: number[]): Promise<void> {
   await act(async () => {
     for (const indice of indices) {
-      const pedida = pedidas.find(({ src }) => src === `/lujo/${SECUENCIA_DE_PRUEBA.cuadros.chico[indice]}` || src === `/lujo/${SECUENCIA_DE_PRUEBA.cuadros.grande[indice]}`);
+      const pedida = [...pedidas].reverse().find(({ src }) => src === `/lujo/${SECUENCIA_DE_PRUEBA.cuadros.chico[indice]}` || src === `/lujo/${SECUENCIA_DE_PRUEBA.cuadros.grande[indice]}`);
       if (pedida === undefined) throw new Error(`El cuadro ${indice} no se pidió`);
       pedida.terminar();
     }
@@ -122,6 +135,25 @@ async function pintar(): Promise<void> {
 /** Dónde queda la parte de arriba de la sección: por omisión, abajo de la pantalla (la persona todavía no llegó). */
 let arribaDeLaSeccion = 5000;
 let anchoDeLaPantalla = 390;
+let punteroFino = false;
+
+/** Un `ResizeObserver` que el test maneja: `redimensionar` avisa el tamaño nuevo de la caja. */
+const observadoresDeTamano: Array<(entradas: Array<{ contentRect: { width: number; height: number } }>) => void> = [];
+class ObservadorDeTamanoDePrueba {
+  constructor(private readonly aviso: (typeof observadoresDeTamano)[number]) {}
+  observe() {
+    observadoresDeTamano.push(this.aviso);
+  }
+  unobserve() {}
+  disconnect() {
+    observadoresDeTamano.splice(observadoresDeTamano.indexOf(this.aviso), 1);
+  }
+}
+async function redimensionar(width: number, height: number): Promise<void> {
+  await act(async () => {
+    for (const aviso of observadoresDeTamano) aviso([{ contentRect: { width, height } }]);
+  });
+}
 
 const dispositivo = instalarDispositivo();
 const matchMediaDelDispositivo = window.matchMedia;
@@ -130,16 +162,19 @@ const raices: Root[] = [];
 beforeEach(() => {
   vi.stubGlobal("IntersectionObserver", ObservadorDePrueba);
   vi.stubGlobal("Image", ImagenDePrueba);
+  vi.stubGlobal("ResizeObserver", ObservadorDeTamanoDePrueba);
   vi.stubGlobal("requestAnimationFrame", (animacion: FrameRequestCallback) => {
     animaciones.set(proximaAnimacion, animacion);
     return proximaAnimacion++;
   });
   vi.stubGlobal("cancelAnimationFrame", (id: number) => void animaciones.delete(id));
-  // El ancho de la pantalla lo dice la consulta de escritorio; la de menos movimiento sigue siendo la del dispositivo de mentira.
-  window.matchMedia = ((consulta: string) =>
-    consulta.includes("min-width")
-      ? ({ matches: anchoDeLaPantalla >= 768, media: consulta, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList)
-      : matchMediaDelDispositivo(consulta)) as typeof window.matchMedia;
+  // El ancho de la pantalla y el puntero los dicen sus consultas; la de menos movimiento sigue siendo la del dispositivo de mentira.
+  const lista = (matches: boolean, media: string) => ({ matches, media, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList;
+  window.matchMedia = ((consulta: string) => {
+    if (consulta.includes("pointer: fine")) return lista(anchoDeLaPantalla >= 1024 || punteroFino, consulta);
+    if (consulta.includes("min-width")) return lista(anchoDeLaPantalla >= 768, consulta);
+    return matchMediaDelDispositivo(consulta);
+  }) as typeof window.matchMedia;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     () => ({ top: arribaDeLaSeccion, left: 0, right: 800, bottom: arribaDeLaSeccion + 600, width: 800, height: 600, x: 0, y: arribaDeLaSeccion, toJSON() {} }) as DOMRect,
   );
@@ -149,6 +184,8 @@ beforeEach(() => {
   dispositivo.fijar(false);
   arribaDeLaSeccion = 5000;
   anchoDeLaPantalla = 390;
+  punteroFino = false;
+  observadoresDeTamano.length = 0;
   pedidas = [];
   dibujados = [];
   animaciones = new Map();
@@ -430,21 +467,29 @@ describe("el producto estrella", () => {
     expect(dibujados).toHaveLength(antes);
   });
 
-  it("en pantallas de menos de 768 px pide los cuadros de celular; desde 768, los grandes", async () => {
+  it("en pantallas de menos de 768 px pide los cuadros de celular", async () => {
     anchoDeLaPantalla = 767;
     await cargando();
-    expect(pedidas[0]!.src).toBe(rutaDe("chico", 0));
-    expect(pedidas.every(({ src }) => src.includes("/chico-"))).toBe(true);
-    for (const raiz of raices.splice(0)) act(() => raiz.unmount());
-    observadores.length = 0;
-    pedidas = [];
 
-    anchoDeLaPantalla = 768;
-    await cargando();
-    expect(pedidas[0]!.src).toBe(rutaDe("grande", 0));
-    expect(pedidas.every(({ src }) => src.includes("/grande-"))).toBe(true);
+    expect(pedidas[0]!.src).toBe(rutaDe("chico", 0));
     await lleganTodos();
-    expect(pedidas).toHaveLength(CUADROS_GRANDES);
+    expect(pedidas.every(({ src }) => src.includes("/chico-"))).toBe(true);
+  });
+
+  it.each([
+    ["un iPad en vertical (820 px, con el dedo)", 820, false, "chico"],
+    ["una ventana de 820 px con mouse", 820, true, "grande"],
+    ["una pantalla de 1024 px, con el dedo", 1024, false, "grande"],
+    ["una pantalla de 1440 px", 1440, true, "grande"],
+  ] as const)("los grandes solo desde 1024 px o con un puntero fino: %s (%i px, puntero fino: %s) pide los %s", async (_caso, ancho, fino, medida) => {
+    anchoDeLaPantalla = ancho;
+    punteroFino = fino;
+    await cargando();
+    await lleganTodos();
+
+    expect(pedidas[0]!.src).toBe(rutaDe(medida, 0));
+    expect(pedidas.every(({ src }) => src.includes(`/${medida}-`))).toBe(true);
+    expect(new Set(pedidas.map(({ src }) => src)).size).toBe(medida === "grande" ? CUADROS_GRANDES : CUADROS_CHICOS);
   });
 
   it.each([
@@ -519,6 +564,119 @@ describe("el producto estrella", () => {
     await act(async () => pedidas[0]!.fallar());
 
     expect(modo(contenedor)).toBe("estatica");
+  });
+
+  describe("con una secuencia de 120 cuadros, como la real", () => {
+    const LARGA: MaterialDeSecuencia = {
+      ...SECUENCIA_DE_PRUEBA,
+      cuadros: {
+        grande: Array.from({ length: 120 }, (_, indice) => `prueba/secuencia/grande-${indice}.svg`),
+        chico: Array.from({ length: 120 }, (_, indice) => `prueba/secuencia/chico-${indice}.svg`),
+      },
+    };
+    const MANIFIESTO_LARGO: ManifiestoDeLujo = { "lapacho-secuencia": LARGA };
+    const PRIMERA = primeraPasada(120);
+
+    async function cargandoLarga(): Promise<HTMLElement> {
+      const contenedor = await hidratar({ manifiesto: MANIFIESTO_LARGO });
+      await verse(true);
+      await disparar(poster(contenedor), "load");
+      await lleganTodos();
+      await pintar();
+      return contenedor;
+    }
+
+    it(`recorrida entera de ida y de vuelta, nunca tiene más de ${TOPE_DE_CUADROS_DECODIFICADOS} cuadros decodificados, y el lienzo dibuja el de cada avance`, async () => {
+      const contenedor = await cargandoLarga();
+      let mayor = 0;
+
+      for (const cuadro of [...Array.from({ length: 120 }, (_, indice) => indice), ...Array.from({ length: 120 }, (_, indice) => 119 - indice)]) {
+        await avanzar(cuadro / 119);
+        await pintar();
+        await lleganTodos();
+        await pintar();
+        mayor = Math.max(mayor, decodificados().length);
+        expect(decodificados().length, `en el cuadro ${cuadro}`).toBeLessThanOrEqual(TOPE_DE_CUADROS_DECODIFICADOS);
+        expect(PRIMERA.every((indice) => decodificados().includes(indice)), `la primera pasada, en el cuadro ${cuadro}`).toBe(true);
+        expect(lienzo(contenedor)!.dataset["cuadro"]).toBe(String(cuadro));
+      }
+      expect(mayor).toBe(TOPE_DE_CUADROS_DECODIFICADOS);
+    });
+
+    it("al salir de pantalla quedan solo los de la primera pasada, y al volver se rearma la ventana donde está el avance", async () => {
+      const contenedor = await cargandoLarga();
+      await avanzar(0.5);
+      await pintar();
+      await lleganTodos();
+      expect(decodificados().length).toBe(TOPE_DE_CUADROS_DECODIFICADOS);
+
+      await verse(false);
+      expect(decodificados().sort((a, b) => a - b)).toEqual(PRIMERA);
+
+      await verse(true);
+      await lleganTodos();
+      await pintar();
+      expect(decodificados()).toContain(60);
+      expect(decodificados().length).toBe(TOPE_DE_CUADROS_DECODIFICADOS);
+      expect(lienzo(contenedor)!.dataset["cuadro"]).toBe("60");
+    });
+  });
+
+  it("la espera de 4 segundos corre desde que la sección se acerca, aunque el póster no llegue", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const contenedor = await hidratar();
+    await verse(true);
+    expect(pedidas).toEqual([]);
+
+    await act(async () => vi.advanceTimersByTime(ESPERA_DEL_PRIMER_VIDEO));
+
+    expect(modo(contenedor)).toBe("estatica");
+    expect(pedidas).toEqual([]);
+  });
+
+  it("si falla el primer cuadro cuando ya llegaron otros, la carga sigue y se dibuja el más cercano que llegó", async () => {
+    const contenedor = await cargando();
+    await llegan(8, 16);
+
+    await act(async () => pedidas.find(({ src }) => src === rutaDe("chico", 0))!.fallar());
+    await pintar();
+
+    expect(modo(contenedor)).toBe("secuencia");
+    expect(dibujados.at(-1)).toBe(rutaDe("chico", 8));
+    await lleganTodos();
+    expect(new Set(pedidas.map(({ src }) => src)).size).toBe(CUADROS_CHICOS);
+  });
+
+  it("el tamaño del lienzo lo da el ResizeObserver: no se mide en cada dibujo, y al cambiar se vuelve a dibujar a la medida nueva", async () => {
+    const contenedor = await cargando();
+    await lleganTodos();
+    await pintar();
+    const medir = vi.mocked(Element.prototype.getBoundingClientRect);
+    medir.mockClear();
+
+    for (const avance of [0.2, 0.4, 0.6, 0.8]) {
+      await avanzar(avance);
+      await pintar();
+    }
+    expect(medir.mock.contexts).not.toContain(lienzo(contenedor));
+
+    const antes = dibujados.length;
+    await redimensionar(400, 300);
+    await pintar();
+    expect(dibujados.length).toBe(antes + 1);
+    expect([lienzo(contenedor)!.width, lienzo(contenedor)!.height]).toEqual([400, 300]);
+  });
+
+  it("en el celular, lo que recibe el foco en el recorrido queda debajo del lienzo fijo y no tapado (WCAG 2.4.11)", async () => {
+    const contenedor = await cargando();
+    // El estilo de la sección, donde React lo haya puesto (en el `head` o en el lugar del componente).
+    const estilo = document.documentElement.innerHTML;
+    const celular = estilo.slice(estilo.indexOf("@media (max-width: 767px)"));
+
+    expect(celular).toMatch(/--alto-del-lienzo:\s*62svh/);
+    expect(celular).toMatch(/\.estrella-lienzo \{[^}]*height: var\(--alto-del-lienzo\)/);
+    expect(celular).toMatch(/\.estrella-recorrido :is\(a, button[^)]*\) \{\s*scroll-margin-top: var\(--alto-del-lienzo\);/);
+    expect(contenedor.querySelector(".estrella-recorrido [data-cierre] a[data-boton-de-accion]")).not.toBeNull();
   });
 
   it("hidrata sin diferencias con lo del servidor", async () => {

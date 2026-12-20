@@ -11,11 +11,19 @@ import { useEffect, useState, type RefObject } from "react";
 export const ANCHO_DE_ESCRITORIO = 768;
 export const CONSULTA_DE_ESCRITORIO = `(min-width: ${ANCHO_DE_ESCRITORIO}px)`;
 
+/**
+ * Cuándo el producto estrella usa los cuadros grandes (D66): desde 1024 px de ancho o con un puntero fino (un mouse). Debajo de eso y
+ * con el dedo (un celular, un iPad en vertical) usa los chicos, que ocupan la mitad de memoria.
+ */
+export const CONSULTA_DE_CUADROS_GRANDES = "(min-width: 1024px), (pointer: fine)";
+
 /** Lo que el navegador dice de sí mismo. Nulo en el servidor y en la primera pasada del cliente, así la hidratación coincide. */
 export interface DatosDelNavegador {
   ahorroDeDatos: boolean;
   tipoDeConexion: string | null;
   escritorio: boolean;
+  /** Si el producto estrella pide los cuadros grandes (`CONSULTA_DE_CUADROS_GRANDES`). */
+  cuadrosGrandes: boolean;
 }
 
 /** `navigator.connection` (Network Information API): Chrome y Android la tienen; Safari y Firefox, no. */
@@ -32,6 +40,7 @@ export function useNavegador(): DatosDelNavegador | null {
       ahorroDeDatos: conexion?.saveData === true,
       tipoDeConexion: conexion?.effectiveType ?? null,
       escritorio: window.matchMedia(CONSULTA_DE_ESCRITORIO).matches,
+      cuadrosGrandes: window.matchMedia(CONSULTA_DE_CUADROS_GRANDES).matches,
     });
   }, []);
   return datos;

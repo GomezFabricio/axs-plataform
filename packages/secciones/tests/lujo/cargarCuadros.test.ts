@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { cargarCuadros, cuadroMasCercano, cuadroParaAvance, ordenDeCarga, type ImagenQueCarga } from "../../src/lujo/estrella/cargarCuadros";
+import {
+  crearCargaDeCuadros,
+  cuadroMasCercano,
+  cuadroParaAvance,
+  ordenDeCarga,
+  primeraPasada,
+  TOPE_DE_CUADROS_DECODIFICADOS,
+  type ImagenQueCarga,
+} from "../../src/lujo/estrella/cargarCuadros";
 import { dibujarCuadro } from "../../src/lujo/estrella/dibujarCuadro";
 
 /**
@@ -140,31 +148,51 @@ describe("dibujarCuadro", () => {
   });
 });
 
-describe("cargarCuadros", () => {
+describe("crearCargaDeCuadros", () => {
   /** Imágenes de mentira: el test decide cuándo termina de bajar y decodificarse cada una. */
   function imagenesDePrueba() {
-    const pedidas: Array<{ src: string; terminar: () => void; fallar: () => void }> = [];
+    const pedidas: Array<{ imagen: { src: string; decodificada: boolean }; src: string; terminar: () => void; fallar: () => void }> = [];
     const crearImagen = (): ImagenQueCarga => {
       const imagen = {
         src: "",
         decoding: "auto",
+        decodificada: false,
         decode: () =>
           new Promise<void>((resolver, rechazar) => {
-            pedidas.push({ src: imagen.src, terminar: resolver, fallar: () => rechazar(new Error("no llegó")) });
+            pedidas.push({
+              imagen,
+              src: imagen.src,
+              terminar: () => {
+                imagen.decodificada = true;
+                resolver();
+              },
+              fallar: () => rechazar(new Error("no llegó")),
+            });
           }),
       };
       return imagen as unknown as ImagenQueCarga;
     };
-    return { pedidas, crearImagen };
+    /** Las imágenes decodificadas que la carga no soltó: lo que ocupa memoria. */
+    const decodificadas = () => pedidas.filter(({ imagen }) => imagen.decodificada && imagen.src !== "").map(({ imagen }) => Number(imagen.src.slice(1)));
+    const lleganTodas = async () => {
+      for (let vuelta = 0; vuelta < 400; vuelta++) {
+        const antes = pedidas.length;
+        for (const pedida of pedidas) pedida.terminar();
+        await esperar();
+        if (pedidas.length === antes) return;
+      }
+    };
+    return { pedidas, crearImagen, decodificadas, lleganTodas };
   }
   const rutas = Array.from({ length: 24 }, (_, indice) => `c${indice}`);
   const esperar = () => new Promise((resolver) => setTimeout(resolver, 0));
+  const nada = () => {};
 
   it("pide los cuadros en el orden de carga, unos pocos a la vez, y avisa cada uno que llega", async () => {
     const { pedidas, crearImagen } = imagenesDePrueba();
     const llegados: number[] = [];
 
-    cargarCuadros(rutas, { alCargar: (indice) => llegados.push(indice), alFallar: () => {}, simultaneos: 3, crearImagen });
+    crearCargaDeCuadros(rutas, { alCargar: (indice) => llegados.push(indice), alFallar: nada, simultaneos: 3, crearImagen });
 
     expect(pedidas.map(({ src }) => src)).toEqual(["c0", "c8", "c16"]);
     pedidas[1]!.terminar();
@@ -177,29 +205,92 @@ describe("cargarCuadros", () => {
     expect(pedidas).toHaveLength(5);
   });
 
-  it("un cuadro que no llega se avisa y la carga sigue con los demás", async () => {
-    const { pedidas, crearImagen } = imagenesDePrueba();
+  it("un cuadro que no llega se avisa, no se vuelve a pedir y la carga sigue con los demás", async () => {
+    const { pedidas, crearImagen, lleganTodas } = imagenesDePrueba();
     const fallados: number[] = [];
 
-    cargarCuadros(rutas, { alCargar: () => {}, alFallar: (indice) => fallados.push(indice), simultaneos: 1, crearImagen });
+    const carga = crearCargaDeCuadros(rutas, { alCargar: nada, alFallar: (indice) => fallados.push(indice), simultaneos: 1, crearImagen });
     pedidas[0]!.fallar();
     await esperar();
 
     expect(fallados).toEqual([0]);
     expect(pedidas.map(({ src }) => src)).toEqual(["c0", "c8"]);
+    await lleganTodas();
+    carga.centrar(12);
+    carga.centrar(0);
+    await lleganTodas();
+    expect(pedidas.filter(({ src }) => src === "c0")).toHaveLength(1);
+    expect(carga.listos.has(0)).toBe(false);
   });
 
-  it("al cancelar no pide más y no avisa lo que llega después", async () => {
+  it("al cancelar no pide más, corta lo que está bajando y no avisa lo que llega después", async () => {
     const { pedidas, crearImagen } = imagenesDePrueba();
     const llegados: number[] = [];
 
-    const cancelar = cargarCuadros(rutas, { alCargar: (indice) => llegados.push(indice), alFallar: () => {}, simultaneos: 2, crearImagen });
-    cancelar();
+    const carga = crearCargaDeCuadros(rutas, { alCargar: (indice) => llegados.push(indice), alFallar: nada, simultaneos: 2, crearImagen });
+    carga.cancelar();
+    expect(pedidas.map(({ imagen }) => imagen.src)).toEqual(["", ""]);
     pedidas[0]!.terminar();
     pedidas[1]!.terminar();
     await esperar();
 
     expect(llegados).toEqual([]);
     expect(pedidas).toHaveLength(2);
+    expect(carga.listos.size).toBe(0);
+  });
+
+  it(`con 120 cuadros, de ida y de vuelta, nunca hay más de ${TOPE_DE_CUADROS_DECODIFICADOS} decodificados y la primera pasada queda siempre`, async () => {
+    const largas = Array.from({ length: 120 }, (_, indice) => `c${indice}`);
+    const { crearImagen, decodificadas, lleganTodas } = imagenesDePrueba();
+    const carga = crearCargaDeCuadros(largas, { alCargar: nada, alFallar: nada, crearImagen });
+    const primera = primeraPasada(120);
+    expect(primera).toHaveLength(15);
+    let mayor = 0;
+
+    for (const cuadro of [...Array.from({ length: 120 }, (_, indice) => indice), ...Array.from({ length: 120 }, (_, indice) => 119 - indice)]) {
+      carga.centrar(cuadro);
+      await lleganTodas();
+      mayor = Math.max(mayor, decodificadas().length);
+      expect(carga.listos.size).toBeLessThanOrEqual(TOPE_DE_CUADROS_DECODIFICADOS);
+      expect(carga.listos.has(cuadro)).toBe(true);
+      expect(primera.every((indice) => carga.listos.has(indice))).toBe(true);
+    }
+
+    expect(mayor).toBe(TOPE_DE_CUADROS_DECODIFICADOS);
+    // Lo que la carga dice tener es lo que de verdad queda decodificado.
+    expect(new Set(decodificadas())).toEqual(new Set(carga.listos));
+  });
+
+  it("la ventana se pide del más cercano al más lejano, y lo que sale de ella se suelta", async () => {
+    const largas = Array.from({ length: 120 }, (_, indice) => `c${indice}`);
+    const { pedidas, crearImagen, decodificadas, lleganTodas } = imagenesDePrueba();
+    const carga = crearCargaDeCuadros(largas, { alCargar: nada, alFallar: nada, crearImagen });
+    await lleganTodas();
+    const antes = pedidas.length;
+
+    carga.centrar(60);
+    expect(pedidas.slice(antes, antes + 4).map(({ src }) => src)).toEqual(["c60", "c59", "c61", "c58"]);
+    await lleganTodas();
+
+    expect(decodificadas()).not.toContain(1);
+    expect(decodificadas()).toContain(60);
+  });
+
+  it("al soltar quedan solo los de la primera pasada; al volver a centrar, la ventana se vuelve a pedir", async () => {
+    const largas = Array.from({ length: 120 }, (_, indice) => `c${indice}`);
+    const { crearImagen, decodificadas, lleganTodas } = imagenesDePrueba();
+    const carga = crearCargaDeCuadros(largas, { alCargar: nada, alFallar: nada, crearImagen });
+    carga.centrar(60);
+    await lleganTodas();
+
+    carga.soltar();
+    await lleganTodas();
+    expect([...carga.listos].sort((a, b) => a - b)).toEqual(primeraPasada(120));
+    expect(decodificadas().sort((a, b) => a - b)).toEqual(primeraPasada(120));
+
+    carga.centrar(60);
+    await lleganTodas();
+    expect(carga.listos.has(61)).toBe(true);
+    expect(carga.listos.size).toBe(TOPE_DE_CUADROS_DECODIFICADOS);
   });
 });
