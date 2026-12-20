@@ -1,6 +1,6 @@
 import type { ClavePaleta } from "@axs/cms-client";
 import { PALETA_CASA_BENITEZ_NOCHE, PALETA_CASA_BENITEZ_PIEDRA } from "./casaBenitez";
-import { PALETA_LAPACHO } from "./marcaPersonal";
+import { PALETA_BANADO, PALETA_LAGUNA, PALETA_LAPACHO, PALETA_NOCHE } from "./marcaPersonal";
 import { PALETA_AZAHAR } from "./perfumes";
 import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
 import { TOKENS_DE_PALETA, type Paleta, type PaletaDelCatalogo } from "./tipos";
@@ -24,7 +24,16 @@ export {
   type TokenDerivado,
 } from "./armarPaleta";
 export { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
-export { BASE_LAPACHO, PALETA_LAPACHO } from "./marcaPersonal";
+export {
+  BASE_BANADO,
+  BASE_LAGUNA,
+  BASE_LAPACHO,
+  BASE_NOCHE,
+  PALETA_BANADO,
+  PALETA_LAGUNA,
+  PALETA_LAPACHO,
+  PALETA_NOCHE,
+} from "./marcaPersonal";
 export { BASE_AZAHAR, PALETA_AZAHAR } from "./perfumes";
 export {
   BASE_CASA_BENITEZ_NOCHE,
@@ -53,6 +62,9 @@ export const PALETAS_DE_SABRINA: Readonly<Record<"sabrinaRosa" | "sabrinaAlterna
 export const PALETAS: Readonly<Partial<Record<ClavePaleta, PaletaDelCatalogo>>> = {
   ...PALETAS_DE_SABRINA,
   lapacho: PALETA_LAPACHO,
+  banado: PALETA_BANADO,
+  laguna: PALETA_LAGUNA,
+  noche: PALETA_NOCHE,
   azahar: PALETA_AZAHAR,
   casaBenitezPiedra: PALETA_CASA_BENITEZ_PIEDRA,
   casaBenitezNoche: PALETA_CASA_BENITEZ_NOCHE,

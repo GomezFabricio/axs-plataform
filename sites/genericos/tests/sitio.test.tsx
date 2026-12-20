@@ -120,9 +120,9 @@ describe("el layout del sitio", () => {
   });
 
   it("una paleta sin valores no se dibuja", async () => {
-    cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, paleta: "banado" } });
+    cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, paleta: "iris" } });
 
-    await expect(layout("rocio-villalba")).rejects.toThrow("La paleta banado todavía no tiene valores.");
+    await expect(layout("rocio-villalba")).rejects.toThrow("La paleta iris todavía no tiene valores.");
   });
 });
 

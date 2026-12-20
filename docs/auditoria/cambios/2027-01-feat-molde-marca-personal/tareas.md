@@ -1214,7 +1214,7 @@ capturas para que Fabricio las apruebe.
 - Modify: `sites/genericos/lib/tipografias.ts`, `sites/genericos/app/globals.css` (si cambian los
   radios); `packages/secciones/tests/paletas.test.ts`
 
-- [ ] **Step 1: Tests, en rojo:** `el molde de marca personal ofrece exactamente lapacho, banado,
+- [x] **Step 1: Tests, en rojo:** `el molde de marca personal ofrece exactamente lapacho, banado,
   laguna y noche, y las cuatro tienen valores` (falla hasta sumar las tres nuevas; que cada paleta tenga
   los tokens del catálogo ya lo prueba la tarea 0 y no se repite), `el contraste pasa AA en cada paleta de un molde genérico` (`acentoTexto`, `textoSecundario` y
   `textoTenue` sobre `fondo` y `superficie`; `texto` sobre `fondoAlterno`; `textoSobreAcento` sobre
@@ -1222,15 +1222,15 @@ capturas para que Fabricio las apruebe.
   paleta clara usa un fondo de la familia prohibida` (`#F5F1EA`, `#FAF7F1`, `#EFEAE0` y vecinos:
   diferencia de tono y saturación medida, con el umbral anotado en el test). Las paletas de Sabrina no
   entran al test de los genéricos (la Rosa da 2,58:1 en sus botones, D95: es un seguimiento aparte).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar** dentro de la dirección del diseño (sección 5), con las 7 secciones de
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar** dentro de la dirección del diseño (sección 5), con las 7 secciones de
   catálogo del muestrario. En `noche`, `textoSobreAcento` es oscuro (el acento es claro). Ninguna
   paleta de Sabrina cambia.
-- [ ] **Step 4: Verde, suite completa, capturas** (todas las secciones del molde con las cuatro
+- [x] **Step 4: Verde, suite completa, capturas** (todas las secciones del molde con las cuatro
   paletas) **y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** un token que falta, un acento sin contraste, `textoSobreAcento`
+- [x] **Step 5: Validar rompiendo:** un token que falta, un acento sin contraste, `textoSobreAcento`
   claro en `noche`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): paletas Lapacho, Bañado, Laguna y Noche`
 
 ---

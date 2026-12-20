@@ -1,4 +1,4 @@
-import { CLAVES_DE_MOLDE, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
+import { CLAVES_DE_MOLDE, CLAVES_DE_MOLDE_GENERICO, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
 import {
   PALETAS,
@@ -11,7 +11,7 @@ import {
   type PaletaDelCatalogo,
   type TokenDePaleta,
 } from "../src/paletas";
-import { contraste } from "./soporte/contraste";
+import { contraste, oklchDe } from "./soporte/contraste";
 
 const PALETAS_DEFINIDAS = CLAVES_DE_PALETA.flatMap((clave): [ClavePaleta, PaletaDelCatalogo][] => {
   const paleta = PALETAS[clave];
@@ -79,7 +79,94 @@ function esSombraValida(valor: string): boolean {
   return sombra?.[2] !== undefined && esColorValido(sombra[2]);
 }
 
+/**
+ * Las paletas de los moldes genéricos, cada una una vez. Las de Sabrina no entran: su Rosa da 2,58:1 en los botones (D95 del
+ * proyecto 3) y es un seguimiento aparte.
+ */
+const PALETAS_DE_LOS_GENERICOS = [...new Set(CLAVES_DE_MOLDE_GENERICO.flatMap((molde) => MOLDES[molde].paletas))];
+
+/** Los pares de texto y fondo que pasan AA en toda paleta de un molde genérico (diseño, sección 5; D31). */
+const PARES_DE_LOS_GENERICOS = [
+  ["acentoTexto", "fondo"],
+  ["acentoTexto", "superficie"],
+  ["textoSecundario", "fondo"],
+  ["textoSecundario", "superficie"],
+  ["textoTenue", "fondo"],
+  ["textoTenue", "superficie"],
+  ["texto", "fondoAlterno"],
+  // El botón del formulario de contacto va sobre el acento; `BotonDeAccion` y la bandera, sobre `acentoTexto`.
+  ["textoSobreAcento", "acento"],
+  ["textoSobreAcento", "acentoTexto"],
+] as const;
+
+/** Los fondos del cliché «cálido» de IA (`docs/anti-ia-principios.md`, sección 1). */
+const FONDOS_PROHIBIDOS = ["#F5F1EA", "#FAF7F1", "#EFEAE0"] as const;
+
+/** Los fondos de una paleta: lo que pinta una página o una sección entera. */
+const FONDOS_DE_UNA_PALETA = ["fondo", "fondoAlterno", "superficie", "fondoTenido", "fondoTenidoIntenso", "fondoProposito"] as const;
+
+/**
+ * Cuándo un color es vecino de un fondo prohibido, medido en OKLCH. Los tres de referencia tienen tono de 82° a 85° y croma
+ * de 0,009 a 0,014:
+ * - **tono a 30° o menos** de uno de ellos: toma la banda entera de crema, arena y hueso (de 52° a 115°). El verde de
+ *   Azahar (124°) queda afuera por 39° y el de Bañado (138°), por 53°.
+ * - **croma a 0,03 o menos** del suyo: un crema con el doble o el triple de tinte sigue siendo crema; con más ya es un
+ *   color (un durazno, un amarillo), no el blanco cálido de siempre.
+ * - **claridad desde 0,84:** más abajo ya no es un fondo casi blanco.
+ * - **croma desde 0,003:** un gris sin tinte, o el blanco, no tiene tono; es el blanco neutro que la regla permite.
+ */
+const VECINO = { tono: 30, croma: 0.03, claridadMinima: 0.84, cromaDeUnGris: 0.003 } as const;
+
+function diferenciaDeTono(uno: number, otro: number): number {
+  const diferencia = Math.abs(uno - otro) % 360;
+  return diferencia > 180 ? 360 - diferencia : diferencia;
+}
+
+function esDeLaFamiliaProhibida(hex: string): boolean {
+  const color = oklchDe(hex);
+  if (color.l < VECINO.claridadMinima || color.c < VECINO.cromaDeUnGris) return false;
+  return FONDOS_PROHIBIDOS.some((prohibido) => {
+    const referencia = oklchDe(prohibido);
+    return diferenciaDeTono(color.h, referencia.h) <= VECINO.tono && Math.abs(color.c - referencia.c) <= VECINO.croma;
+  });
+}
+
 describe("paletas", () => {
+  it("el molde de marca personal ofrece exactamente lapacho, banado, laguna y noche, y las cuatro tienen valores", () => {
+    expect(MOLDES.marcaPersonal.paletas).toEqual(["lapacho", "banado", "laguna", "noche"]);
+    for (const clave of MOLDES.marcaPersonal.paletas) expect(PALETAS[clave], `${clave} no tiene valores`).toBeDefined();
+  });
+
+  it("el contraste pasa AA en cada paleta de un molde genérico", () => {
+    // WCAG 2.1 AA para texto de tamaño normal: 4,5:1.
+    expect(PALETAS_DE_LOS_GENERICOS).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna", "noche"]));
+    const insuficientes: string[] = [];
+    for (const clave of PALETAS_DE_LOS_GENERICOS) {
+      const paleta = PALETAS[clave];
+      expect(paleta, `${clave} no tiene valores`).toBeDefined();
+      for (const [texto, fondo] of PARES_DE_LOS_GENERICOS) {
+        const razon = contraste(paleta![texto], paleta![fondo]);
+        if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
+      }
+    }
+    expect(insuficientes).toEqual([]);
+  });
+
+  it("ninguna paleta clara usa un fondo de la familia prohibida", () => {
+    // La medida reconoce la familia: los tres de referencia y un crema y una arena vecinos caen; el blanco, un gris sin tinte
+    // y un verde o un rosa casi blancos, no.
+    for (const prohibido of [...FONDOS_PROHIBIDOS, "#F7F2E8", "#F2EBDD"]) expect(esDeLaFamiliaProhibida(prohibido), prohibido).toBe(true);
+    for (const permitido of ["#FFFFFF", "#F4F4F4", "#F5F7F2", "#FBF6F8"]) expect(esDeLaFamiliaProhibida(permitido), permitido).toBe(false);
+
+    const claras = PALETAS_DE_LOS_GENERICOS.filter((clave) => oklchDe(PALETAS[clave]!.fondo).l > 0.5);
+    expect(claras).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna"]));
+    expect(claras).not.toContain("noche");
+    const enLaFamilia = claras.flatMap((clave) =>
+      FONDOS_DE_UNA_PALETA.filter((fondo) => esDeLaFamiliaProhibida(PALETAS[clave]![fondo])).map((fondo) => `${clave}.${fondo}: ${PALETAS[clave]![fondo]}`),
+    );
+    expect(enLaFamilia).toEqual([]);
+  });
+
   it("TOKENS_DEL_CATALOGO es la lista de DP10 y cada uno está en TOKENS_DE_PALETA", () => {
     expect([...TOKENS_DEL_CATALOGO]).toEqual(LOS_TOKENS_DE_DP10);
     // En el mismo orden que la lista entera: las variables de una paleta salen siempre en ese orden.

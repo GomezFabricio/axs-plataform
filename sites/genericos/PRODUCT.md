@@ -43,8 +43,8 @@ lo contacte **(inferido** del cierre de cada sitio, que es el contacto y el bot�
   el estilo `suave` o `sin-animacion` que elige el cliente) y densidad baja. Regla base: cuando haya duda, quitar.
 - **Paletas.** Cuatro, con nombres de paisajes de Formosa y un solo acento cada una (diseño, sección 5): `lapacho` (fucsia
   profundo sobre un blanco rosado frío), `banado` (verde de bañado sobre gris verdoso), `laguna` (azul petróleo sobre gris
-  azulado) y `noche` (rosa claro sobre azul tinta, la única oscura). Hoy solo `lapacho` tiene valores; las otras llegan con la
-  tarea 10. Los valores viven en `packages/secciones/src/paletas/marcaPersonal.ts` y la aplicación los pone en `<html>`.
+  azulado) y `noche` (rosa claro sobre azul tinta, la única oscura). Las cuatro tienen valores desde la tarea 10 (D82); en las
+  cuatro, todo texto pasa AA sobre cada fondo de la paleta. Los valores viven en `packages/secciones/src/paletas/marcaPersonal.ts` y la aplicación los pone en `<html>`.
 - **La trampa de estas paletas.** Ninguna puede deslizarse hacia el fondo crema con acento bronce, ocre o arcilla: es la
   paleta de todas las webs «cálidas» de IA (anti-IA, sección 1). La oscura obliga a que nada asuma un fondo claro.
 - **Tipografía: Newsreader y Schibsted Grotesk.** Una serif de texto con cortes ópticos e itálica real para los títulos y una

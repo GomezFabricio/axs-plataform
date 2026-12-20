@@ -47,8 +47,8 @@ describe("metadatos desde los ajustes", () => {
   });
 
   it("una paleta sin valores no se dibuja", () => {
-    // `banado` es del catálogo y todavía no tiene valores (hasta la tarea 10); `toString` no es una clave.
-    expect(() => paletaDe({ paleta: "banado" })).toThrow("La paleta banado todavía no tiene valores.");
+    // `iris` es del catálogo y todavía no tiene valores (hasta la tarea 7 del molde de perfumerías); `toString` no es una clave.
+    expect(() => paletaDe({ paleta: "iris" })).toThrow("La paleta iris todavía no tiene valores.");
     expect(() => paletaDe({ paleta: "toString" as Ajustes["paleta"] })).toThrow("La paleta toString todavía no tiene valores.");
   });
 });

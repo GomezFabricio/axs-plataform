@@ -1144,3 +1144,49 @@ cualquier lista vacía, también en Sabrina; con un sitio genérico recién crea
 `blocks` y que llega como número pasa a `[]`, sobre una copia, antes de aplicar la oferta del molde y de poblar los archivos. Los tests
 no lo veían porque mandaban `[]`. **Por qué:** sin esto la vista al costado de todo sitio genérico muestra una franja de avisos falsos
 arriba del sitio. [Propuesta]
+
+## D82: Las paletas Bañado, Laguna y Noche, y lo que la tarea 10 cerró del detector de colores (2026-12-20)
+
+- **Las tres paletas nuevas** (`packages/secciones/src/paletas/marcaPersonal.ts`) escriben la base del catálogo (24 valores) con
+  `armarPaletaDelCatalogo`, como Lapacho. El fondo, el acento, el acento suave y el texto son los valores de partida del diseño
+  (sección 5); el resto sale de la estructura de Lapacho llevada al tono de cada acento en OKLCH, con la misma claridad por token y
+  un poco menos de croma, así las tres claras se diferencian por el color y no por el contraste. **Lapacho no cambia**: las capturas
+  no pidieron tocarla, y así Rocío (el sitio de muestra) se ve igual.
+- **Noche**, la oscura: superficie (`#1D2530`) un paso más clara que el fondo (`#151B24`), acento rosa claro (`#E9A3B8`) con
+  `acentoTexto` un poco más claro (`#F0B6C7`) y `textoSobreAcento` oscuro (`#1A1219`, un tinta ciruela). El acento suave es un ciruela
+  apagado (`#3A2A36`), no un rosa pálido: la silueta, el marco de la foto de «Sobre mí» y la selección quedan oscuros, sin un
+  rectángulo claro en la página (pendiente de las tareas 11 y 12). Las sombras salen de `#06090E`: un tinta casi negro, no negro puro.
+- **Contraste medido.** Los pares del test (`acentoTexto`, `textoSecundario` y `textoTenue` sobre el fondo y la superficie; `texto`
+  sobre el fondo alterno; `textoSobreAcento` sobre el acento y sobre `acentoTexto`) dan de 5,69:1 (`textoTenue` sobre el fondo de
+  Laguna) a 14,35:1. Además se midió todo texto (`texto`, `textoSecundario`, `textoTenue`, `acentoTexto`) sobre cada fondo de la
+  paleta (también los tenidos, el destacado y el campo del formulario): el par más justo es `textoTenue` sobre
+  `fondoTenidoIntenso`, el placeholder del formulario de contacto, con 5,05:1 en Lapacho, 4,99:1 en Bañado, 4,97:1 en Laguna y
+  6,05:1 en Noche. Los nombres de la franja de marcas (texto grande, `textoTenue` al 75 %) dan de 3,22:1 a 4,22:1 (piden 3:1).
+- **La silueta** (pendiente de la tarea 11): el velo (`--acento-suave` al 55 % sobre `--superficie`) da 1,13:1 contra la superficie
+  en Bañado y Laguna, 1,14:1 en Lapacho y 1,08:1 en Noche; contra el fondo de la página, de 1,04:1 a 1,20:1. Se ve como un lugar
+  más que como un objeto, con el borde de `--borde-tenue` y el ícono (de 2,29:1 a 3,24:1 sobre el velo). Es decorativa
+  (`aria-hidden`) y solo sale en la vista previa, así que no se cambió; en las capturas `sinFotos` se distingue en las cuatro.
+- **El test de la familia prohibida** mide en OKLCH contra `#F5F1EA`, `#FAF7F1` y `#EFEAE0` (tono de 82° a 85°, croma de 0,009 a
+  0,014): un fondo es vecino si está a 30° de tono o menos y a 0,03 de croma o menos de uno de ellos, con claridad desde 0,84 y croma
+  desde 0,003 (un gris sin tinte o el blanco no tienen tono). Mira el fondo, el alterno, la superficie y los tres tenidos de cada
+  paleta clara de un molde genérico. Azahar (124°) queda afuera por 39° y Bañado (138°), por 53°.
+- **El test de contraste de los genéricos** recorre las paletas de `CLAVES_DE_MOLDE_GENERICO` (las de Sabrina no entran, D95 del
+  proyecto 3) y exige además que estén las cuatro de marca personal, para no pasar vacío. Azahar, del molde de perfumes, ya entra
+  (es la base de la tarea 7 del molde de perfumerías).
+- **El detector de colores** (`tests/soporte/guardias.ts`, pendiente M2 y M3 de la revisión de la tarea 0) busca en el código entero,
+  no línea por línea: un `color-mix(` partido en varias líneas se ve, en la línea donde empieza. Y `white` y `black` cuentan también
+  como valor de una declaración de CSS (`color: white;`), dentro de un degradé o un `drop-shadow(`, y en un borde o una sombra
+  (`1px solid white`, `0 0 0 1px black`, `black 0 1px 2px`). Siguen sin contar `whiteSpace`, `text-white` y una frase con «white».
+  Los cuatro detectores (el paquete, la aplicación genérica, Sabrina y Casa Benítez) pasan sin cambios en el código.
+- **La tipografía y los radios no cambian.** Newsreader está en la lista de reflejos de la skill de diseño, pero es la pareja del
+  diseño (sección 5) y las capturas no mostraron un problema que pida cambiarla; la decisión de producto queda para Fabricio. Como
+  no cambia, todo sitio genérico sigue precargando las cuatro fuentes (pendiente de la tarea 1 del molde de perfumerías, que se mide
+  en su tarea 15).
+- **En Noche, la sombra de los botones llenos es un resplandor rosa:** `sombraAcento` sale del acento en toda paleta (es una
+  derivación compartida) y sobre lo oscuro se lee como luz. Se ve suave en las capturas y no se cambió; cambiarla pide una derivación
+  por paleta.
+- Los tests de la aplicación genérica que usaban `banado` como una paleta sin valores pasan a `iris` (sin valores hasta la tarea 7
+  del molde de perfumerías). `sombraCard` sigue sin pedirla ninguna sección.
+
+**Por qué:** son los valores y los detalles que la tarea 10 dejaba abiertos, y los pendientes de las tareas 0, 11 y 12. [Valores:
+decididos por el implementador, a confirmar por Fabricio con las capturas]

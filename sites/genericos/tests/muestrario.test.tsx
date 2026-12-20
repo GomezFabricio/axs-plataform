@@ -149,7 +149,8 @@ describe("el muestrario", () => {
     ["sin tipo", { ...FAQ, tipo: undefined }],
     ["una variante de otro tipo", { ...FAQ, variante: "franja" }],
     ["una paleta que el molde no ofrece", { ...FAQ, paleta: "sabrinaRosa" }],
-    ["una paleta sin valores", { ...FAQ, paleta: "banado" }],
+    // Desde la tarea 10 toda paleta de marca personal tiene valores: una sin valores ya es también de fuera del molde.
+    ["una paleta sin valores", { ...FAQ, paleta: "iris" }],
     ["un contenido que no existe", { ...FAQ, contenido: "otro" }],
     ["un estilo que no existe", { ...FAQ, estilo: "rapido" }],
     ["un parámetro repetido", { ...FAQ, tipo: ["faq", "faq"] }],
