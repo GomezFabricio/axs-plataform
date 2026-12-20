@@ -116,6 +116,9 @@ const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]?: (seccion: SeccionDe<T>) => st
     ...(s.titulo === null ? [] : [s.titulo]),
     ...s.fotos.flatMap((foto) => [...(foto.leyenda === null ? [] : [foto.leyenda]), ...(foto.imagen === null ? [] : [foto.imagen.textoAlternativo])]),
   ],
+  // Los enlaces y las cifras (tarea 13): el título, la bajada y el texto de cada enlace; el título, cada valor con su etiqueta y la nota.
+  enlaces: (s) => [...(s.titulo === null ? [] : [s.titulo]), ...(s.bajada === null ? [] : [s.bajada]), ...s.enlaces.map((enlace) => enlace.texto)],
+  cifras: (s) => [...(s.titulo === null ? [] : [s.titulo]), ...s.cifras.flatMap((cifra) => [cifra.valor, cifra.etiqueta]), ...(s.nota === null ? [] : [s.nota])],
 };
 
 describe("el registro de catálogo", () => {

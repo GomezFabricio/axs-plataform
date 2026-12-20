@@ -8,6 +8,10 @@ import { FotoYDatos } from "./local/FotoYDatos";
 import { Precios } from "./promociones/Precios";
 import { Vitrina } from "./promociones/Vitrina";
 import { Formulario } from "./contacto/Formulario";
+import { Destacada } from "./cifras/Destacada";
+import { Franja as FranjaDeCifras } from "./cifras/Franja";
+import { Columnas } from "./enlaces/Columnas";
+import { Lista as ListaDeEnlaces } from "./enlaces/Lista";
 import { Pasos } from "./comoTrabajo/Pasos";
 import { Abierta } from "./faq/Abierta";
 import { Acordeon } from "./faq/Acordeon";
@@ -35,6 +39,8 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   proposito: { frase: Frase },
   portada: { retratoAlCostado: RetratoAlCostado, fotoCompleta: FotoCompleta },
   galeria: { mosaico: Mosaico, tira: Tira },
+  enlaces: { lista: ListaDeEnlaces, columnas: Columnas },
+  cifras: { franja: FranjaDeCifras, destacada: Destacada },
   catalogo: { grilla: Grilla, lista: Lista },
   destacados: { protagonista: Protagonista, tira: TiraDeDestacados },
   promociones: { precios: Precios, vitrina: Vitrina },

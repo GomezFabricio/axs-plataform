@@ -132,6 +132,40 @@ describe("la plantilla de cada molde", () => {
     }
   });
 
+  it("los enlaces y las cifras nacen ocultos, con cifras a reemplazar y enlaces que no inventan ninguna cuenta ni dirección", () => {
+    const secciones = PLANTILLA_MARCA_PERSONAL.secciones;
+    const enlaces = secciones.find((seccion) => seccion.tipo === "enlaces");
+    const cifras = secciones.find((seccion) => seccion.tipo === "cifras");
+    expect(enlaces?.visible).toBe(false);
+    expect(cifras?.visible).toBe(false);
+
+    // Una red inventada se publicaría como del cliente (D51): los enlaces de la plantilla llevan a su WhatsApp o a una sección, nunca a una dirección.
+    const acciones = enlaces && "enlaces" in enlaces ? enlaces.enlaces.map((enlace) => enlace.accion) : [];
+    expect(acciones.length).toBeGreaterThanOrEqual(1);
+    expect(acciones.map((accion) => accion.tipo).filter((tipo) => tipo === "enlace")).toEqual([]);
+    const destinos = acciones.flatMap((accion) => (accion.tipo === "seccion" ? [accion.destino] : []));
+    for (const destino of destinos) expect(secciones.find((seccion) => seccion.tipo === destino)?.visible, `«${destino}» se ve`).toBe(true);
+    expect(enlaces && "enlaces" in enlaces ? enlaces.enlaces.filter((enlace) => enlace.destacado).length : 0).toBeLessThanOrEqual(1);
+
+    const rutas = rutasAReemplazar(PLANTILLA_MARCA_PERSONAL);
+    for (const ruta of ["secciones[cifras].titulo", "secciones[cifras].cifras[].valor", "secciones[cifras].cifras[].etiqueta", "secciones[cifras].nota", "secciones[enlaces].titulo"]) {
+      expect(rutas, ruta).toContain(ruta);
+    }
+    expect(cifras && "cifras" in cifras ? cifras.cifras.length : 0).toBeGreaterThanOrEqual(2);
+  });
+
+  it("el sitio de muestra tiene enlaces y cifras, y no repite ningún texto a reemplazar de la plantilla", () => {
+    const tipos = contenidoDeRocio.secciones.map((seccion) => seccion.tipo);
+    expect(tipos).toEqual(expect.arrayContaining(["enlaces", "cifras"]));
+    for (const tipo of ["enlaces", "cifras"]) {
+      const delSitio = new Set(textosDe(contenidoDeRocio.secciones.find((seccion) => seccion.tipo === tipo), "").map(({ texto }) => texto));
+      const rutas = rutasAReemplazar(PLANTILLA_MARCA_PERSONAL);
+      const aReemplazar = textosDeLaSeccion(PLANTILLA_MARCA_PERSONAL, tipo).filter(({ ruta }) => rutas.includes(ruta)).map(({ texto }) => texto.replaceAll("{nombre}", "Rocío Villalba").replaceAll("{marca}", "Rocío por el Norte"));
+      expect(aReemplazar.length, tipo).toBeGreaterThan(0);
+      for (const texto of aReemplazar) expect(delSitio.has(texto), `«${texto}» está en el sitio de muestra`).toBe(false);
+    }
+  });
+
   it("nace con la primera paleta del molde, el estilo suave y ninguna foto", () => {
     expect(PLANTILLA_MARCA_PERSONAL.ajustes.paleta).toBe(MOLDES.marcaPersonal.paletas[0]);
     expect(PLANTILLA_MARCA_PERSONAL.ajustes.estiloDeAnimacion).toBe("suave");

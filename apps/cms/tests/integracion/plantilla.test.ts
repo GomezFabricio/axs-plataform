@@ -247,7 +247,7 @@ describe("nada de ejemplo llega al público", () => {
     expect(errores).toContainEqual({ path: "secciones.0.imagen", message: "Falta la foto en «Portada»." });
     expect(errores).toContainEqual({ path: "secciones.0.titulo", message: "«Portada» todavía tiene el texto de ejemplo en «Título»." });
     expect(errores).toContainEqual({ path: "secciones.1.imagen", message: "Falta la foto en «Presentación»." });
-    expect(errores).toContainEqual({ path: "secciones.5.testimonios.0.cita", message: "«Opiniones» todavía tiene el texto de ejemplo en «Cita»." });
+    expect(errores).toContainEqual({ path: "secciones.6.testimonios.0.cita", message: "«Opiniones» todavía tiene el texto de ejemplo en «Cita»." });
     expect(errores.filter(({ message }) => !/todavía tiene el texto de ejemplo|^Falta la foto/.test(message))).toEqual([]);
     expect(await publicadoDe(sitio)).toBeNull();
   });

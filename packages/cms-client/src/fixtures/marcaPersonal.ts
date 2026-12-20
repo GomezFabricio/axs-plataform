@@ -537,12 +537,14 @@ export const contenidoDeRocio: ContenidoDeSitio = {
   secciones: [
     seccionesDeMuestra.portada,
     seccionesDeMuestra.sobreMi,
+    seccionesDeMuestra.cifras,
     seccionesDeMuestra.galeria,
     seccionesDeMuestra.proposito,
     seccionesDeMuestra.comoTrabajo,
     seccionesDeMuestra.testimonios,
     seccionesDeMuestra.marcas,
     seccionesDeMuestra.faq,
+    seccionesDeMuestra.enlaces,
     seccionesDeMuestra.contacto,
   ],
 };

@@ -292,7 +292,7 @@ describe("adónde puede llevar una acción", () => {
       "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
       "sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels",
     ]);
-    expect(ofrecidosA("marcaPersonal")).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito", "portada", "galeria"]);
+    expect(ofrecidosA("marcaPersonal")).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito", "portada", "galeria", "enlaces", "cifras"]);
     expect(ofrecidosA(undefined)).toEqual([]);
     expect(ofrecidosA("otro")).toEqual([]);
     // Cada molde ve cada etiqueta una sola vez.
@@ -303,10 +303,10 @@ describe("adónde puede llevar una acción", () => {
   });
 
   it("cuando el molde suma una sección, «Lleva a» también la ofrece", async () => {
-    // Una que el molde todavía no lista (los enlaces entran en la tarea 13).
-    expect(ofrecidosA("marcaPersonal")).not.toContain("enlaces");
-    await conLosTiposEnElMolde("marcaPersonal", { enlaces: ["lista"] }, () => {
-      expect(ofrecidosA("marcaPersonal")).toContain("enlaces");
+    // Una que el molde todavía no lista (las propuestas entran en la tarea 14).
+    expect(ofrecidosA("marcaPersonal")).not.toContain("propuestas");
+    await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () => {
+      expect(ofrecidosA("marcaPersonal")).toContain("propuestas");
     });
   });
 

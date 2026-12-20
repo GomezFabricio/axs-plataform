@@ -5,8 +5,10 @@ import { MOLDE_MARCA_PERSONAL } from "./molde";
 /**
  * La plantilla del molde de marca personal (diseño, sección 7): con lo que nace un sitio nuevo. Una sección por tipo del
  * molde, en el orden en que se ve; visibles las que una marca le pide primero a un creador (D15). Desde la tarea 12 abre la
- * portada, visible y primera (es obligatoria), y la galería nace oculta; hasta la 14 son cuatro visibles: portada, sobre
- * mí, testimonios y contacto (las propuestas entran con su sección). Cada tarea de diseño le suma su sección. El botón
+ * portada, visible y primera (es obligatoria), y la galería nace oculta; la 13 suma las cifras y los enlaces, también ocultos:
+ * hasta la 14 son cuatro visibles (portada, sobre mí, testimonios y contacto; las propuestas entran con su sección). Cada
+ * tarea de diseño le suma su sección. Los enlaces de la plantilla llevan al WhatsApp del sitio y a una sección que se ve, nunca a
+ * una red inventada (D51); sus textos son rótulos que sirven para cualquiera. En las cifras, todo es a reemplazar. El botón
  * secundario de la portada lleva a «Sobre mí» hasta la tarea 14, que lo pasa a las propuestas: tiene que llevar a una
  * sección que se ve, o la regla de las acciones no deja publicar (D51).
  *
@@ -77,6 +79,18 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
         reemplazar("Si tenés un local, un emprendimiento o un evento y querés que se conozca más allá de tu cuadra, escribime y lo pensamos juntos."),
       ],
       imagen: null,
+    },
+    {
+      tipo: "cifras",
+      variante: "franja",
+      visible: false,
+      titulo: reemplazar("Mi trabajo en números"),
+      cifras: [
+        { valor: reemplazar("3,2 mil"), etiqueta: reemplazar("personas me siguen en Instagram"), icono: "instagram-logo" },
+        { valor: reemplazar("850"), etiqueta: reemplazar("reproducciones por reel, en promedio"), icono: "play" },
+        { valor: reemplazar("9"), etiqueta: reemplazar("localidades que ya recorrí"), icono: "map-pin" },
+      ],
+      nota: reemplazar("Datos del último mes"),
     },
     {
       tipo: "galeria",
@@ -159,6 +173,17 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
           pregunta: reemplazar("¿El video queda para mis redes?"),
           respuesta: reemplazar("Sí. Lo publicamos en las dos cuentas y después lo usás como quieras."),
         },
+      ],
+    },
+    {
+      tipo: "enlaces",
+      variante: "lista",
+      visible: false,
+      titulo: reemplazar("Mis redes y cómo escribirme"),
+      bajada: null,
+      enlaces: [
+        { texto: "Escribime por WhatsApp", icono: "whatsapp-logo", accion: { tipo: "whatsapp", mensaje: "Hola, vi tu sitio y quiero hacerte una consulta." }, destacado: true },
+        { texto: "Conocé mi trabajo", icono: "camera", accion: { tipo: "seccion", destino: "sobreMi" }, destacado: false },
       ],
     },
     {

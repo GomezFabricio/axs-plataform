@@ -99,6 +99,19 @@ describe("la carga de los sitios de muestra", () => {
     for (const foto of fotos) expect(foto.imagen?.url).toMatch(/\/foto-\d/);
   });
 
+  it("el sitio de muestra se publica con las cifras y los enlaces que muestra, en el orden de la muestra", async () => {
+    await cargarSitiosDeMuestra(payload);
+
+    const respuesta = await pedir("GET", "/api/sitios/rocio-villalba/contenido");
+    const contenido = ContenidoDeSitioSchema.parse(await respuesta.json());
+    const tipos = contenido.secciones.map((seccion) => seccion.tipo);
+    expect(tipos).toEqual(contenidoDeRocio.secciones.map((seccion) => seccion.tipo));
+    const cifras = contenido.secciones.find((seccion) => seccion.tipo === "cifras");
+    const enlaces = contenido.secciones.find((seccion) => seccion.tipo === "enlaces");
+    expect(cifras?.tipo === "cifras" ? cifras.cifras.map((cifra) => cifra.valor) : []).toEqual(["12,8 mil", "4.300", "17"]);
+    expect(enlaces?.tipo === "enlaces" ? enlaces.enlaces.filter((enlace) => enlace.destacado).length : 0).toBe(1);
+  });
+
   it("el cliente de muestra tiene los lugares que su sitio muestra", async () => {
     await cargarSitiosDeMuestra(payload);
 
