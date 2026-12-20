@@ -2,6 +2,7 @@ import {
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
   ProductoSchema,
+  textosDeEjemploDelProducto,
   type FamiliaOlfativa,
   type Genero,
   type Producto as ProductoDelContrato,
@@ -18,6 +19,11 @@ import { aMedioOpcional, aPrecio, type ContextoDeArmado } from "./comunes";
  * El armado no da por sentado lo que filtró la búsqueda: un producto que no es del cliente del sitio, uno inactivo y, en lo
  * publicado, uno de ejemplo o sin una foto del cliente no salen nunca. Es la misma regla dos veces a propósito: si una de las
  * dos barreras fallara, la otra sigue en pie (cada una tiene su test).
+ *
+ * En lo publicado tampoco sale un producto que conserva la casa, la descripción o una nota de uno de ejemplo (D73): los productos
+ * no pasan por el borrador del sitio, así que uno renombrado o reactivado después de publicar llegaría al público sin que la regla
+ * de publicación lo vea. Esta barrera va solo en el armado, porque la comparación no distingue los espacios de las puntas y una
+ * consulta por igualdad sí. La vista previa lo muestra y lo avisa.
  */
 
 /** Cuántas promociones muestra la sección como mucho (diseño, sección 6.3). */
@@ -42,7 +48,7 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
   if (idDeRelacion(producto.clienta) !== contexto.clientaId) return null;
   if (producto.activo === false) return null;
   const imagen = aMedioOpcional(producto.imagen, contexto.clientaId);
-  if (!contexto.vistaPrevia && (producto.deEjemplo === true || imagen === null)) return null;
+  if (!contexto.vistaPrevia && (producto.deEjemplo === true || imagen === null || textosDeEjemploDelProducto(producto).length > 0)) return null;
   const armado = ProductoSchema.safeParse({
     id: producto.id,
     nombre: producto.nombre,

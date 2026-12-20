@@ -205,6 +205,21 @@ function todosLosProductosDeEjemplo(): ProductoDeEjemplo[] {
   return Object.values(PLANTILLAS).flatMap((plantilla) => plantilla?.productosDeEjemplo ?? []);
 }
 
+let textosDeLosEjemplosArmados: { casas: Set<string>; descripciones: Set<string>; notas: Set<string> } | undefined;
+
+/** Los textos de todos los productos de ejemplo, sin los espacios de las puntas. Se arman una vez: las plantillas no cambian. */
+function textosDeLosEjemplos(): { casas: Set<string>; descripciones: Set<string>; notas: Set<string> } {
+  if (!textosDeLosEjemplosArmados) {
+    const ejemplos = todosLosProductosDeEjemplo();
+    textosDeLosEjemplosArmados = {
+      casas: new Set(ejemplos.map((ejemplo) => ejemplo.casa.trim())),
+      descripciones: new Set(ejemplos.map((ejemplo) => ejemplo.descripcion.trim())),
+      notas: new Set(ejemplos.flatMap((ejemplo) => Object.values(ejemplo.notas).map((nota) => nota.trim()))),
+    };
+  }
+  return textosDeLosEjemplosArmados;
+}
+
 /** Los textos de un producto que se comparan con los de los productos de ejemplo, en el orden en que se nombran. */
 export const TEXTOS_DE_UN_PRODUCTO = ["casa", "descripcion", "salida", "corazon", "fondo"] as const;
 export type TextoDeUnProducto = (typeof TEXTOS_DE_UN_PRODUCTO)[number];
@@ -223,10 +238,7 @@ export interface TextosDeUnProducto {
  * publique la casa, la descripción o las notas inventadas.
  */
 export function textosDeEjemploDelProducto(producto: TextosDeUnProducto): TextoDeUnProducto[] {
-  const ejemplos = todosLosProductosDeEjemplo();
-  const casas = new Set(ejemplos.map((ejemplo) => ejemplo.casa.trim()));
-  const descripciones = new Set(ejemplos.map((ejemplo) => ejemplo.descripcion.trim()));
-  const notas = new Set(ejemplos.flatMap((ejemplo) => Object.values(ejemplo.notas).map((nota) => nota.trim())));
+  const { casas, descripciones, notas } = textosDeLosEjemplos();
   const de = (texto: string | null | undefined, conjunto: Set<string>) => typeof texto === "string" && texto.trim() !== "" && conjunto.has(texto.trim());
   const valores: Record<TextoDeUnProducto, boolean> = {
     casa: de(producto.casa, casas),

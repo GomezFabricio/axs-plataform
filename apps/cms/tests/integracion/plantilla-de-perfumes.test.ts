@@ -391,7 +391,7 @@ describe("nada de ejemplo llega al público", () => {
     expect(await publicadoDe(sitio)).toBeNull();
   });
 
-  it("un sitio publicado no entrega ningún texto de ningún producto de ejemplo", async () => {
+  it("un sitio publicado con los productos ya cambiados no entrega ningún texto de ningún producto de ejemplo", async () => {
     const { clienta, titular, sitio } = await sitioRecienCreado();
     expect((await guardarBorrador(titular, sitio, await cambiosDelCliente(clienta, sitio))).status).toBe(200);
     const productos = await productosDe(clienta);
@@ -415,6 +415,39 @@ describe("nada de ejemplo llega al público", () => {
     const deEjemplo = PRODUCTOS_DE_EJEMPLO_PERFUMES.flatMap((producto) => [producto.nombre, producto.casa, producto.descripcion, ...Object.values(producto.notas)]);
     expect(deEjemplo.length).toBe(36);
     for (const texto of deEjemplo) expect(json, texto).not.toContain(texto);
+  });
+
+  it("en vivo: un ejemplo renombrado con foto o reactivado después de publicar no saca sus textos al público; la vista previa sí, con su aviso", async () => {
+    // Los productos no pasan por el borrador del sitio: lo que se guarda se ve al momento, sin volver a publicar (diseño, sección
+    // 3). Por eso el armado público vuelve a mirar los textos de ejemplo (D73).
+    const { clienta, titular, sitio } = await sitioRecienCreado();
+    expect((await guardarBorrador(titular, sitio, await cambiosDelCliente(clienta, sitio))).status).toBe(200);
+    const [renombrado, reactivado, ...resto] = await productosDe(clienta);
+    for (const producto of [renombrado!, reactivado!, ...resto]) {
+      expect((await pedir("PATCH", `/api/productos/${producto.id}`, { como: titular, json: { activo: false } })).status).toBe(200);
+    }
+    await crearProducto(clienta, { nombre: "Agua de Tilo" });
+    const respuesta = await publicar(titular, sitio);
+    expect(await erroresDe(respuesta.clone())).toEqual([]);
+    expect(respuesta.status).toBe(200);
+
+    // Con el sitio ya publicado: uno cambia nombre y foto (deja de ser de ejemplo) y vuelve a estar activo; otro solo se reactiva.
+    const cambio = { nombre: "Perfume renombrado", imagen: (await subirMedio(clienta)).id, activo: true };
+    expect((await pedir("PATCH", `/api/productos/${renombrado!.id}`, { como: titular, json: cambio })).status).toBe(200);
+    expect((await pedir("PATCH", `/api/productos/${reactivado!.id}`, { como: titular, json: { activo: true } })).status).toBe(200);
+
+    const contenido = await contenidoDe(await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": ipNueva() } }));
+    expect(nombresEn(contenido, "catalogo")).toEqual(["Agua de Tilo"]);
+    const json = JSON.stringify(contenido);
+    const deEjemplo = PRODUCTOS_DE_EJEMPLO_PERFUMES.flatMap((producto) => [producto.nombre, producto.casa, producto.descripcion, ...Object.values(producto.notas)]);
+    for (const texto of deEjemplo) expect(json, texto).not.toContain(texto);
+
+    const token = firmarTokenDeVistaPrevia({ sitio: sitio.id, persona: titular.id }, payload.secret, new Date());
+    const previa = await contenidoDe(
+      await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": ipNueva(), [CABECERA_DE_VISTA_PREVIA]: token } }),
+    );
+    expect(nombresEn(previa, "catalogo")).toEqual(expect.arrayContaining(["Perfume renombrado", reactivado!.nombre, "Agua de Tilo"]));
+    expect(previa.avisos).toEqual(expect.arrayContaining(["El producto «Perfume renombrado» todavía tiene el texto de ejemplo en «Casa»."]));
   });
 
   it("Foco 4: un sitio publicado por el actor de sistema saltando la regla igual no entrega los de ejemplo", async () => {

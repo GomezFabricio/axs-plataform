@@ -75,20 +75,20 @@ function productoEnFormaDePayload(producto: ProductoDeEjemplo, clienta: number):
  * Los crea con la petición del alta, así comparten la transacción: si después falla el guardado del sitio (una regla, la
  * validación), Payload la deshace entera y no queda ningún producto. Como actor de sistema y sin acceso, con una petición derivada
  * (`peticionDelSistema`): los hooks de `productos` ven al sistema y el `user` de la petición del alta sigue siendo la persona. Los
- * hooks de `productos` corren igual: el cliente, el máximo y la foto. Un error en uno de ellos deshace la transacción del alta: se deja subir, nunca se ataja.
+ * hooks de `productos` corren igual: el cliente, el máximo y la foto. Un error en uno de ellos deshace la transacción del alta:
+ * se deja subir, nunca se ataja.
  */
 async function ponerLosProductosDeEjemplo(req: PayloadRequest, datos: Registro, productos: readonly ProductoDeEjemplo[]): Promise<void> {
   const secciones = Array.isArray(datos["secciones"]) ? (datos["secciones"] as Registro[]) : [];
   const destacados = secciones.find((seccion) => seccion["blockType"] === "destacados");
   const clienta = idDeRelacion(datos["clienta"]);
-  const tiene = clienta === undefined ? 0 : await cuantosProductosTiene(req, clienta);
-  if (clienta === undefined || tiene > 0) {
+  if (clienta === undefined || (await cuantosProductosTiene(req, clienta)) > 0) {
     if (destacados) destacados["visible"] = false;
     return;
   }
-  // Los de ejemplo cuentan para el máximo del cliente: se crean los que entran. El aviso es para Axs, que crea el sitio: el
-  // mensaje del máximo de la colección le habla al cliente.
-  const entran = Math.max(0, Math.min(productos.length, (await maximoDeProductos(req)) - tiene));
+  // Los de ejemplo cuentan para el máximo del cliente, que todavía no tiene ninguno: se crean los que entran. El aviso es para
+  // Axs, que crea el sitio: el mensaje del máximo de la colección le habla al cliente.
+  const entran = Math.max(0, Math.min(productos.length, await maximoDeProductos(req)));
   if (entran < productos.length) {
     const { slug } = await req.payload.findByID({ collection: "clientas", id: clienta, depth: 0, select: { slug: true }, overrideAccess: true, req });
     req.payload.logger.warn(

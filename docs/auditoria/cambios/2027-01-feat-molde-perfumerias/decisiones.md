@@ -1423,3 +1423,30 @@ Corrige D71 en tres puntos, por la revisión de la tarea 5.
   deja de valer lo que decía D71 («crearlos con la persona no lo nota ningún test»).
 
 **Por qué:** el Important y los tres Minor de la revisión de la tarea 5. [Decidido por el coordinador, a confirmar por Fabricio]
+
+## D73: El armado público vuelve a mirar los textos de ejemplo, y lo que queda anotado de D72 (2026-12-20)
+
+- **Una barrera en vivo.** Los productos no pasan por el borrador del sitio: lo que se guarda se ve al momento (diseño, sección 3).
+  La regla de publicación de D72 solo frena al publicar el sitio. Con el sitio ya publicado, un ejemplo desactivado que el cliente
+  renombra con foto (deja de ser de ejemplo) o reactiva salía al público con la casa, la descripción y las notas de ejemplo, sin
+  que nadie volviera a publicar. Ahora el armado (`aProducto`, `contrato/productos.ts`) descarta en lo publicado todo producto con
+  `textosDeEjemploDelProducto` no vacío, como ya hacía con los de ejemplo y los sin foto. Va en el armado y no en la consulta
+  (`condicionesDeLosProductos`) porque la comparación no distingue los espacios de las puntas y una consulta por igualdad sí. La
+  vista previa lo sigue mostrando, con el aviso de la regla de D72. Lo ata un test que publica, después renombra un ejemplo y
+  reactiva otro, y recorre el JSON público.
+- **Riesgo conocido:** la cuenta de la regla del catálogo (`productosActivos`) no mira los textos. Un catálogo cuyos únicos
+  productos activos quedaron con textos de ejemplo después de publicar se ve vacío, igual que si se desactivaran.
+- **Los precios y las etiquetas de las presentaciones de ejemplo no se comparan.** Un número no se puede declarar «de ejemplo» sin
+  frenar precios reales del cliente, y el cliente los tiene a la vista en el mismo formulario donde cambió el nombre. El peor caso
+  es una oferta inventada: dos de los seis traen `promocional`. La salida, si se quiere cerrar más adelante, es frenar solo cuando
+  **todas** las presentaciones de un producto son idénticas (etiqueta, monto y promocional) a las de un ejemplo. Con montos como
+  47200 o 63700, la coincidencia legítima es muy improbable. [Anotado por el implementador, a confirmar por Fabricio]
+- **El aviso a Axs por `logger.warn`** (cuando faltan productos de ejemplo por el máximo, D72) queda aceptado hasta que el panel
+  tenga dónde mostrar avisos. [A confirmar por Fabricio]
+- **Corrección de D72:** dice «Corrige D71 en tres puntos» y enumera cinco viñetas. Corrige D71 en cuatro: los textos de un
+  producto que dejó de ser de ejemplo, el máximo, las preguntas aceptables y el test del actor de sistema. La viñeta de las notas
+  poco probables es parte de la primera.
+- De paso, `ponerLosProductosDeEjemplo` ya no resta los productos que tiene el cliente al calcular cuántos entran: en esa rama son
+  siempre cero.
+
+**Por qué:** el camino que encontró la re-revisión de la tarea 5. [Decidido por el coordinador, a confirmar por Fabricio]
