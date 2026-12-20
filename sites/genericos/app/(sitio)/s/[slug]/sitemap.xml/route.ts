@@ -1,4 +1,4 @@
-import { sitioGenerico } from "@/lib/contenido";
+import { sitioGenericoPublicado } from "@/lib/contenido";
 
 // Se arma al pedirlo, con el slug del host. Sin esto Next intenta construirlo con un slug de relleno (`/s/-/...`) y le pide
 // el sitio al CMS en `next build` (D64). Lo que trae del CMS igual queda en caché 60 segundos por slug (`obtenerSitio`).
@@ -14,7 +14,7 @@ function paraElXml(texto: string): string {
 }
 
 export async function GET(_pedido: Request, { params }: { params: Promise<{ slug: string }> }): Promise<Response> {
-  const sitio = await sitioGenerico((await params).slug);
+  const sitio = await sitioGenericoPublicado((await params).slug);
   if (sitio === null) return new Response(null, { status: 404 });
   const { urlDelSitio } = sitio.ajustes;
   const direcciones = urlDelSitio === null ? "" : `<url>\n<loc>${paraElXml(urlDelSitio)}</loc>\n<changefreq>monthly</changefreq>\n<priority>1</priority>\n</url>\n`;

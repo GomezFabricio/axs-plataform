@@ -117,3 +117,63 @@ describe("el proxy de la aplicación genérica", () => {
     expect(unstable_doesMiddlewareMatch({ config, url: "/favicon.ico" })).toBe(true);
   });
 });
+
+/**
+ * La vista previa (tarea 9, foco 2): nunca se enmarca desde otro origen, no se guarda en ningún intermediario y no cuenta de dónde
+ * viene el pedido que sigue. Va para lo que empieza con `/vista-previa` y para todo pedido que ya trae la cookie de una vista
+ * previa abierta (la portada que muestra el borrador). Es el proxy y no `next.config.ts`: este se calcula al construir.
+ */
+describe("la vista previa en una pestaña", () => {
+  async function respuestaA(direccion: string, cookies = "") {
+    const { proxy } = await proxyCon();
+    const url = new URL(direccion);
+    return proxy(new NextRequest(url, { headers: { host: url.host, ...(cookies === "" ? {} : { cookie: cookies }) } }));
+  }
+
+  it("las páginas y rutas de /vista-previa no las enmarca nadie", async () => {
+    for (const direccion of ["http://ana.localhost:3102/vista-previa?token=t", "http://ana.localhost:3102/vista-previa/cerrar", "http://ana.localhost:3102/vista-previa/no-disponible"]) {
+      const respuesta = await respuestaA(direccion);
+
+      expect(respuesta.headers.get("content-security-policy"), direccion).toBe("frame-ancestors 'none'");
+      expect(respuesta.headers.get("x-frame-options"), direccion).toBe("DENY");
+    }
+  });
+
+  it("la portada con el borrador abierto (con la cookie de la vista previa o la del modo borrador de Next) tampoco", async () => {
+    for (const cookies of ["vista-previa=el-token", "__prerender_bypass=abc", "otra=1; vista-previa=el-token"]) {
+      const respuesta = await respuestaA("http://ana.localhost:3102/", cookies);
+
+      expect(respuesta.headers.get("content-security-policy"), cookies).toBe("frame-ancestors 'none'");
+      expect(respuesta.headers.get("x-frame-options"), cookies).toBe("DENY");
+    }
+  });
+
+  it("no se guarda en ninguna caché ni cuenta de dónde viene el pedido que sigue", async () => {
+    const respuesta = await respuestaA("http://ana.localhost:3102/vista-previa?token=t");
+
+    expect(respuesta.headers.get("cache-control")).toBe("private, no-store");
+    expect(respuesta.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("sigue siendo la ruta del slug del host, con su token", async () => {
+    expect(isRewrite(await respuestaA("http://ana.localhost:3102/vista-previa?token=t"))).toBe(true);
+    expect(await destino("http://ana.localhost:3102/vista-previa?token=t")).toBe("/s/ana/vista-previa?token=t");
+  });
+
+  it("la portada pública y las demás rutas no llevan esos encabezados", async () => {
+    for (const direccion of ["http://ana.localhost:3102/", "http://ana.localhost:3102/robots.txt", "http://ana.localhost:3102/vista-previa-falsa"]) {
+      const respuesta = await respuestaA(direccion, "analitica=1");
+
+      expect(respuesta.headers.get("content-security-policy"), direccion).toBeNull();
+      expect(respuesta.headers.get("x-frame-options"), direccion).toBeNull();
+      expect(respuesta.headers.get("cache-control"), direccion).toBeNull();
+    }
+  });
+
+  it("un pedido sin sitio (el 404) no cambia: ni encabezados ni otra ruta", async () => {
+    const respuesta = await respuestaA("http://localhost:3102/vista-previa?token=t");
+
+    expect(respuesta.headers.get("content-security-policy")).toBeNull();
+    expect(await destino("http://localhost:3102/vista-previa?token=t")).toBe(await rutaSinSitio());
+  });
+});

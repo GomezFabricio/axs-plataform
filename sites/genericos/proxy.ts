@@ -19,6 +19,28 @@ export const RUTA_SIN_SITIO = "/_sin-sitio";
 
 const RUTA_DEL_MUESTRARIO = "/muestrario";
 
+/** Las cookies de una vista previa abierta: la del token (`lib/vistaPrevia.ts`, que no se importa acá: trae `next/headers`) y la del modo borrador de Next. */
+const COOKIES_DE_LA_VISTA_PREVIA = ["vista-previa", "__prerender_bypass"];
+
+/** Si el pedido es de la vista previa: una ruta de `/vista-previa` o cualquier página pedida con una vista previa abierta (la portada con el borrador). */
+function esDeLaVistaPrevia(pedido: NextRequest): boolean {
+  const ruta = pedido.nextUrl.pathname;
+  return ruta === "/vista-previa" || ruta.startsWith("/vista-previa/") || COOKIES_DE_LA_VISTA_PREVIA.some((nombre) => pedido.cookies.has(nombre));
+}
+
+/**
+ * Lo que la vista previa pide de la respuesta (tarea 9, foco 2): que no la enmarque nadie (`frame-ancestors`, y `X-Frame-Options`
+ * para los navegadores viejos), que no se guarde en ninguna caché y que el pedido que sigue no cuente de dónde viene (la dirección
+ * de `/vista-previa` lleva el token). Se decide acá, y no en `next.config.ts`, porque `headers()` de la configuración se calcula al
+ * construir. La vista al costado del editor (la tarea 9b) será la excepción: solo la enmarca el panel.
+ */
+const ENCABEZADOS_DE_LA_VISTA_PREVIA: Readonly<Record<string, string>> = {
+  "Content-Security-Policy": "frame-ancestors 'none'",
+  "X-Frame-Options": "DENY",
+  "Cache-Control": "private, no-store",
+  "Referrer-Policy": "no-referrer",
+};
+
 function reescribirA(pedido: NextRequest, camino: string, conConsulta = true): NextResponse {
   const destino = new URL(camino, pedido.url);
   if (conConsulta) destino.search = pedido.nextUrl.search;
@@ -30,7 +52,11 @@ export function proxy(pedido: NextRequest): NextResponse {
   if (ruta.startsWith("/s/")) return reescribirA(pedido, RUTA_SIN_SITIO, false);
 
   const slug = resolverSlug(pedido.headers.get("host"), DOMINIO_DE_SITIOS);
-  if (slug !== null) return reescribirA(pedido, ruta === "/" ? `/s/${slug}` : `/s/${slug}${ruta}`);
+  if (slug !== null) {
+    const respuesta = reescribirA(pedido, ruta === "/" ? `/s/${slug}` : `/s/${slug}${ruta}`);
+    if (esDeLaVistaPrevia(pedido)) for (const [nombre, valor] of Object.entries(ENCABEZADOS_DE_LA_VISTA_PREVIA)) respuesta.headers.set(nombre, valor);
+    return respuesta;
+  }
 
   if (CON_MUESTRARIO && ruta === RUTA_DEL_MUESTRARIO) return NextResponse.next();
   return reescribirA(pedido, RUTA_SIN_SITIO, false);

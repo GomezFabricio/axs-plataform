@@ -1,4 +1,4 @@
-import { sitioGenerico } from "@/lib/contenido";
+import { sitioGenericoPublicado } from "@/lib/contenido";
 
 // Se arma al pedirlo, con el slug del host. Sin esto Next intenta construirlo con un slug de relleno (`/s/-/...`) y le pide
 // el sitio al CMS en `next build` (D64). Lo que trae del CMS igual queda en caché 60 segundos por slug (`obtenerSitio`).
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
  * sitio (el CMS no la sabe) no hay un mapa al que apuntar.
  */
 export async function GET(_pedido: Request, { params }: { params: Promise<{ slug: string }> }): Promise<Response> {
-  const sitio = await sitioGenerico((await params).slug);
+  const sitio = await sitioGenericoPublicado((await params).slug);
   if (sitio === null) return new Response(null, { status: 404 });
   const { urlDelSitio } = sitio.ajustes;
   const mapa = urlDelSitio === null ? "" : `\nSitemap: ${urlDelSitio}/sitemap.xml\n`;

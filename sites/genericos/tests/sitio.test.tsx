@@ -18,6 +18,8 @@ const cms = vi.hoisted(() => ({ obtenerSitio: vi.fn() }));
 
 vi.mock("@axs/cms-client", async (importOriginal) => ({ ...(await importOriginal<typeof import("@axs/cms-client")>()), obtenerSitio: cms.obtenerSitio }));
 vi.mock("@/app/globals.css", () => ({}));
+// Sin modo borrador: el sitio público pide lo publicado y no mira la cookie de la vista previa (la tarea 9 prueba el borrador).
+vi.mock("next/headers", () => ({ draftMode: async () => ({ isEnabled: false }), cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/font/google", () => ({
   Newsreader: () => ({ variable: "fuente-de-titulos" }),
   Schibsted_Grotesk: () => ({ variable: "fuente-de-texto" }),
