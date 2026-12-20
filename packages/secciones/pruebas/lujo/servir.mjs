@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Sirve la página de prueba de la pasarela con Vite (el de vitest: no es una dependencia nueva).
+ * Sirve la página de prueba de las secciones de lujo con Vite (el de vitest: no es una dependencia nueva).
  *
  *   node packages/secciones/pruebas/lujo/servir.mjs [--puerto 3102] [--construida]
  *
@@ -8,7 +8,8 @@
  * red limitada a «Slow 3G», donde el servidor de desarrollo, con un pedido por módulo, no llega a cargarla.
  *
  * `/lujo/` sale de esta carpeta (el material de prueba está en `prueba/`) y `/muestrario/` de las fotos del sitio de muestra de la
- * aplicación genérica, las que nombran los productos de los fixtures.
+ * aplicación genérica, las que nombran los productos de los fixtures. La secuencia de prueba del producto estrella
+ * (`/lujo/prueba/secuencia/`) no está en disco: cada cuadro se genera al pedirlo (`cuadroDePrueba`).
  */
 import { createReadStream, existsSync, mkdtempSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -47,13 +48,50 @@ function carpeta(prefijo, raiz) {
   };
 }
 
+/** Cuántos cuadros tiene la secuencia de prueba en cada tamaño: los mismos que `tests/soporte/estrella.ts`. */
+const CUADROS = { grande: { cantidad: 24, lado: 1080 }, chico: { cantidad: 18, lado: 720 } };
+
+/**
+ * Un cuadro de la secuencia de prueba, en SVG: un fondo de un color que cambia de a poco de un cuadro al otro y un frasco de
+ * rectángulos que gira (se angosta y se ensancha), así en el navegador se ve si el lienzo salta o recorta mal. El póster es el
+ * primer cuadro grande, en 1440 y en 720.
+ */
+function cuadroDePrueba(nombre) {
+  const poster = /^poster-(1440|720)\.svg$/.exec(nombre);
+  const cuadro = /^(grande|chico)-(\d{2})\.svg$/.exec(nombre);
+  if (!poster && !cuadro) return null;
+  const lado = poster ? Number(poster[1]) : CUADROS[cuadro[1]].lado;
+  const avance = poster ? 0 : Number(cuadro[2]) / (CUADROS[cuadro[1]].cantidad - 1);
+  if (avance > 1) return null;
+  const tono = 150 - avance * 120;
+  const ancho = 0.16 + 0.12 * Math.abs(Math.cos(avance * Math.PI * 2));
+  const x = (0.5 - ancho / 2) * lado;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 ${lado} ${lado}">
+<rect width="${lado}" height="${lado}" fill="hsl(${tono} 14% ${22 + avance * 10}%)"/>
+<rect x="${x}" y="${lado * 0.34}" width="${ancho * lado}" height="${lado * 0.4}" rx="${lado * 0.02}" fill="hsl(${tono} 30% 70% / 0.85)"/>
+<rect x="${lado * 0.46}" y="${lado * 0.27}" width="${lado * 0.08}" height="${lado * 0.07}" fill="hsl(40 30% 60%)"/>
+</svg>`;
+}
+
+/** Sirve los cuadros de la secuencia de prueba. */
+function secuenciaDePrueba(pedido, respuesta, siguiente) {
+  const prefijo = "/lujo/prueba/secuencia/";
+  if (!pedido.url?.startsWith(prefijo)) return siguiente();
+  const svg = cuadroDePrueba(pedido.url.slice(prefijo.length).split("?")[0]);
+  if (svg === null) return siguiente();
+  respuesta.writeHead(200, { "Content-Type": "image/svg+xml", "Content-Length": Buffer.byteLength(svg), "Cache-Control": "max-age=3600" });
+  respuesta.end(svg);
+}
+
 const material = {
   name: "material-de-prueba",
   configureServer(servidor) {
+    servidor.middlewares.use(secuenciaDePrueba);
     servidor.middlewares.use(carpeta("/lujo/", AQUI));
     servidor.middlewares.use(carpeta("/muestrario/", MUESTRARIO));
   },
   configurePreviewServer(servidor) {
+    servidor.middlewares.use(secuenciaDePrueba);
     servidor.middlewares.use(carpeta("/lujo/", AQUI));
     servidor.middlewares.use(carpeta("/muestrario/", MUESTRARIO));
   },
@@ -63,13 +101,19 @@ const configuracion = {
   configFile: false,
   publicDir: false,
   oxc: { jsx: { runtime: "automatic" } },
-  resolve: { alias: { "@phosphor-icons/web": join(PAQUETE, "..", "..", "sites", "genericos", "node_modules", "@phosphor-icons", "web", "src") } },
+  resolve: {
+    alias: {
+      "@phosphor-icons/web": join(PAQUETE, "..", "..", "sites", "genericos", "node_modules", "@phosphor-icons", "web", "src"),
+      // Lenis, el de la aplicación genérica (la misma versión exacta que el resto de los sitios), para `?lenis=si`.
+      lenis: join(PAQUETE, "..", "..", "sites", "genericos", "node_modules", "lenis"),
+    },
+  },
   plugins: [material],
 };
 const puerto = { port: Number(values.puerto), strictPort: true, host: "127.0.0.1" };
 
 if (values.construida) {
-  const salida = mkdtempSync(join(tmpdir(), "pasarela-"));
+  const salida = mkdtempSync(join(tmpdir(), "lujo-"));
   // `"use client"` no significa nada fuera de Next: el aviso de cada archivo que lo lleva no se muestra.
   const sinDirectivas = (aviso, seguir) => (aviso.code === "MODULE_LEVEL_DIRECTIVE" ? undefined : seguir(aviso));
   await build({ ...configuracion, logLevel: "warn", build: { outDir: salida, emptyOutDir: true, rollupOptions: { onwarn: sinDirectivas } } });

@@ -1,10 +1,7 @@
 import type { CSSProperties } from "react";
+import { CONSULTA_DE_ESCRITORIO } from "../navegador";
 
-/** Lo que comparten el escenario estático y el de video: el corte de pantalla, la curva y cómo una capa llena el escenario. */
-
-/** Desde este ancho, el escenario va a la izquierda (60 % del ancho) y se usa el material grande; debajo, arriba y el chico. */
-export const ANCHO_DE_ESCRITORIO = 768;
-export const CONSULTA_DE_ESCRITORIO = `(min-width: ${ANCHO_DE_ESCRITORIO}px)`;
+/** Lo que comparten el escenario estático y el de video: el tamaño del póster, la curva y cómo una capa llena el escenario. El corte de pantalla está en `../navegador`. */
 
 /** El ancho que ocupa el escenario, para que el navegador elija el tamaño del póster. */
 export const TAMANOS_DEL_POSTER = `${CONSULTA_DE_ESCRITORIO} 60vw, 100vw`;

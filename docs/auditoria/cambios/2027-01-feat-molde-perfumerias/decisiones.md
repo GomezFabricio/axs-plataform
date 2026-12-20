@@ -1066,3 +1066,62 @@ coordinador; el apartamiento del giro sin fin, a confirmar por Fabricio]
 - **Queda abierto un Minor de la re-revisión:** si cambian el estilo de movimiento, el ahorro de datos o la conexión, y la pasarela pasa
   a estática y vuelve, el video se monta de nuevo y empieza otra ventana de 5 segundos. Lo dispara la persona, no el tiempo.
 
+
+## D65: Lo que la tarea 12 resolvió al sumar el producto estrella (2026-12-20)
+
+- **El manifiesto (DP7):** `MaterialDeSecuencia` lleva `tipo: "secuencia"`, el póster (1440 y 720, el primer cuadro) y los cuadros en
+  orden, `cuadros.grande` (1080, unos 120) y `cuadros.chico` (720, unos 90), con rutas relativas a `/lujo/`. Las dos listas cubren el
+  mismo recorrido y pueden tener distinta cantidad: el cuadro de un avance sale de la lista que se usa. `ManifiestoDeLujo` es la unión
+  de los dos materiales; `materialDeSecuencia` y `materialDePasarela` miran el `tipo`, así una clave con el material de la otra sección
+  cuenta como una clave sin material (un test lo pincha desde los dos lados). `srcSetDelPoster` pasó a `lujo/tipos.ts` y recibe el
+  póster: lo usan las dos secciones.
+- **`useNavegador` y `useEnPantalla` pasaron de `Escenario.tsx` a `lujo/navegador.ts`,** con el corte de 768 px. `useEnPantalla` suma
+  el margen como parámetro (200 px por omisión, el de la pasarela).
+- **Producto nulo:** si el producto llega en `null` (desactivado, de otro cliente o, en lo publicado, sin foto o de ejemplo), la sección
+  no se dibuja, ni en el servidor ni al hidratar, y no pide nada.
+- **La carga (`cargarCuadros`):** cuatro cuadros a la vez, en el orden de `ordenDeCarga`, cada uno avisado recién decodificado
+  (`decode()`), así dibujarlo no traba el scroll. Se empieza cuando la sección está a una pantalla (`IntersectionObserver` con
+  `100% 0px`) y el póster ya llegó, y sigue aunque la sección salga de la pantalla. A la misma distancia de dos cuadros cargados se
+  dibuja el de antes.
+- **El dibujo:** el avance es `useScroll` sobre la sección con `offset: ["start start", "end end"]` (0 cuando la sección llega arriba,
+  1 cuando su final llega abajo); cada cambio pide un `requestAnimationFrame`, y varios cambios en el mismo cuadro dejan un solo
+  dibujo. Se dibuja el cuadro del avance o el más cercano que llegó, y se vuelve a dibujar solo si cambia el cuadro o el tamaño de la
+  caja (`ResizeObserver`). El lienzo lleva `data-cuadro` con el que dibujó (lo miran los tests y la prueba en Chromium). Sin callbacks de
+  `ref` con efectos: todo va en efectos y refs, por lo que se vio en la tarea 11.
+- **Cuándo pasa a la secuencia.** Lo del servidor y la primera pasada son la estática. Pasa a la secuencia con las condiciones de
+  `debeSerEstatica` (movimiento, sin ahorro de datos, sin conexión lenta, con material) **y solo si la sección está todavía abajo de la
+  pantalla.** La secuencia mide unas cuatro pantallas y la estática lo que su contenido: el cambio cambia el alto de la sección, y
+  arriba o a la vista movería lo que la persona está mirando (Safari no tiene anclaje del scroll). Si la página abre con la sección
+  ya a la vista o pasada (un enlace a una sección de más abajo, o el navegador que vuelve a la posición de antes), queda estática.
+  [A confirmar por Fabricio]
+- **La espera de 4 segundos (DP6), adaptada:** si en 4 s desde que se empiezan a pedir no llegó ningún cuadro, o falla el primero, no
+  se piden más y no se vuelve a intentar. Con la sección todavía abajo, vuelve a la estática. **Si ya está a la vista, se queda en el
+  póster, con el lienzo vacío y el mismo alto**, en vez de achicarse delante de la persona; los momentos siguen pasando al costado. Se
+  aparta de DP6 («la versión estática») solo en ese caso. [A confirmar por Fabricio]
+- **WCAG 2.2.2 no aplica a la secuencia:** no arranca sola. El cuadro lo elige el scroll de la persona; cuando deja de bajar, nada se
+  mueve (con Lenis, la inercia del scroll que ella empezó dura menos de un segundo). Las entradas de los momentos (`Reveal`,
+  `whileInView`) duran 0,9 s, menos que los 5 s de la pauta.
+- **Cómo se ve.** Las columnas son las de la pasarela al revés: el texto a la izquierda (dos quintos) y la imagen a la derecha (tres
+  quintos), así las dos secciones de lujo no se repiten. La imagen va de borde a borde y sin radio.
+  - **La secuencia:** el lienzo fijo del alto de la pantalla. El recorrido tiene el título (más grande que en la estática, solo en su
+    pantalla), cada momento en la suya, con su entrada por `Reveal`, y el cierre: la casa, el nombre, la primera presentación con su
+    precio y el botón principal con la acción del CMS. Con tres momentos, la sección mide 4,5 pantallas.
+  - **En el celular,** el lienzo ocupa el 62 % de arriba y el recorrido pasa por debajo de él. Cada paso mide la franja que queda (42 %),
+    así en ella se lee un momento por vez.
+  - **La estática:** el póster, o sin material la foto del CMS con `ImagenOSilueta` y `recorte`, del alto del texto (en el celular,
+    cuadrado), y el título, los momentos en una lista (`ol`) con un filete fino entre uno y otro, y el cierre. Nada se anima.
+  - Ningún texto escrito, un solo acento (el botón), sin `color-mix`, sin radio y sin aviso de bajar. [A confirmar por Fabricio con
+    las capturas]
+- **La página de prueba** (`pruebas/lujo/`) suma `?seccion=estrella` y `?lenis=si`. Pone el producto estrella entre dos espacios del alto
+  de la pantalla. La secuencia de prueba la genera `servir.mjs` al pedirla, en SVG: 24 cuadros grandes y 18 chicos, cada uno de un color
+  que cambia de a poco, con un frasco de rectángulos que gira. No hay archivos nuevos en git.
+- **Probado en Chromium:**
+  - Con Fast 4G pasa a la secuencia y pide los cuadros en el orden de carga.
+  - Con la rueda, con y sin Lenis, el lienzo sigue al scroll. En escritorio no salta más de un cuadro entre dos cuadros de animación
+    seguidos. En el celular, mientras llegaban los cuadros, el dibujado quedó a lo sumo a 2 del pedido.
+  - Con Slow 3G Chromium dice `2g`: queda la estática y no pide ningún cuadro.
+  - El dedo en un iPhone y Safari de macOS (que no tiene `navigator.connection`, así que decide la espera), pendientes de Fabricio.
+
+**Por qué:** son los detalles que la tarea 12 dejaba abiertos, lo que pidieron las revisiones de las tareas 6 y 11 (el producto nulo,
+el test del `tipo` del material, nada de callbacks de `ref` con efectos) y la pauta 2.2.2. [Propuesta, decidida por el implementador,
+salvo lo marcado]

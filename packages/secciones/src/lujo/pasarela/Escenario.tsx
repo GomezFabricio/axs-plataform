@@ -3,7 +3,7 @@
 import { anclaDe } from "@axs/cms-client/claves";
 import type { Ajustes, Diapositiva, SeccionDePasarelaDeProductos } from "@axs/cms-client";
 import { motion } from "framer-motion";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { preload } from "react-dom";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
@@ -12,9 +12,10 @@ import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { useSeMueve } from "../../movimiento/seMueve";
 import { debeSerEstatica, ESPERA_DEL_PRIMER_VIDEO, LIMITE_DEL_MOVIMIENTO_SOLO } from "../estatica";
-import { materialDePasarela, rutaDelMaterial, type ManifiestoDeLujo, type MaterialDePasarela, type VideoDeLujo } from "../tipos";
-import { CAPA, CONSULTA_DE_ESCRITORIO, EASE_DE_LA_PASARELA, FUNDIDO_AL_DETENERSE, TAMANOS_DEL_POSTER } from "./medidas";
-import { PasarelaEstatica, srcSetDelPoster } from "./PasarelaEstatica";
+import { useEnPantalla, useNavegador } from "../navegador";
+import { materialDePasarela, rutaDelMaterial, srcSetDelPoster, type ManifiestoDeLujo, type MaterialDePasarela, type VideoDeLujo } from "../tipos";
+import { CAPA, EASE_DE_LA_PASARELA, FUNDIDO_AL_DETENERSE, TAMANOS_DEL_POSTER } from "./medidas";
+import { PasarelaEstatica } from "./PasarelaEstatica";
 import { usarTramos, type TramosDeLaPasarela, type Tramo } from "./usarTramos";
 
 /**
@@ -314,7 +315,7 @@ function VideoDelEscenario({
   // Mientras gira, el póster del que viene (la entrada se monta abajo, con `preload="auto"`).
   useEffect(() => {
     if (precargar === null) return;
-    preload(rutaDelMaterial(precargar.material.poster.chico), { as: "image", imageSrcSet: srcSetDelPoster(precargar.material), imageSizes: TAMANOS_DEL_POSTER });
+    preload(rutaDelMaterial(precargar.material.poster.chico), { as: "image", imageSrcSet: srcSetDelPoster(precargar.material.poster), imageSizes: TAMANOS_DEL_POSTER });
   }, [precargar]);
 
   const aMontar: VideoAMontar[] = [
@@ -332,7 +333,7 @@ function VideoDelEscenario({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={rutaDelMaterial(material.poster.chico)}
-        srcSet={srcSetDelPoster(material)}
+        srcSet={srcSetDelPoster(material.poster)}
         sizes={TAMANOS_DEL_POSTER}
         alt={diapositivas[indice]!.producto.imagen?.textoAlternativo ?? ""}
         loading="lazy"
@@ -385,58 +386,6 @@ function VideoDelEscenario({
       ))}
     </>
   );
-}
-
-/** Lo que el navegador dice de sí mismo. Nulo en el servidor y en la primera pasada del cliente, así la hidratación coincide. */
-interface DatosDelNavegador {
-  ahorroDeDatos: boolean;
-  tipoDeConexion: string | null;
-  escritorio: boolean;
-}
-
-/** `navigator.connection` (Network Information API): Chrome y Android la tienen; Safari y Firefox, no. */
-interface ConexionDelNavegador {
-  saveData?: boolean;
-  effectiveType?: string;
-}
-
-function useNavegador(): DatosDelNavegador | null {
-  const [datos, setDatos] = useState<DatosDelNavegador | null>(null);
-  useEffect(() => {
-    const conexion = (navigator as Navigator & { connection?: ConexionDelNavegador }).connection;
-    setDatos({
-      ahorroDeDatos: conexion?.saveData === true,
-      tipoDeConexion: conexion?.effectiveType ?? null,
-      escritorio: window.matchMedia(CONSULTA_DE_ESCRITORIO).matches,
-    });
-  }, []);
-  return datos;
-}
-
-/**
- * Si la sección está en pantalla (`enPantalla`) y si ya entró alguna vez (`vista`), con un `IntersectionObserver` que mira un poco
- * más allá de la pantalla, así el video empieza a bajar justo antes de que se vea. Sin `IntersectionObserver`, siempre en pantalla.
- */
-function useEnPantalla(referencia: RefObject<HTMLElement | null>): { vista: boolean; enPantalla: boolean } {
-  const [estado, setEstado] = useState({ vista: false, enPantalla: false });
-  useEffect(() => {
-    const elemento = referencia.current;
-    if (elemento === null) return;
-    if (typeof IntersectionObserver === "undefined") {
-      setEstado({ vista: true, enPantalla: true });
-      return;
-    }
-    const observador = new IntersectionObserver(
-      ([entrada]) => {
-        if (entrada === undefined) return;
-        setEstado((antes) => ({ vista: antes.vista || entrada.isIntersecting, enPantalla: entrada.isIntersecting }));
-      },
-      { rootMargin: "200px 0px" },
-    );
-    observador.observe(elemento);
-    return () => observador.disconnect();
-  }, [referencia]);
-  return estado;
 }
 
 /*

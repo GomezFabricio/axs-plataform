@@ -27,11 +27,22 @@ export interface MaterialDePasarela {
 }
 
 /**
- * El manifiesto de un sitio a medida: cada clave de material con lo que tiene. Lo escribe `armarManifiesto.mjs` del sitio a partir
- * de la carpeta del material (tarea 13). `tipo` separa el de la pasarela del de la secuencia del producto estrella, que suma la
- * tarea 12 a esta misma unión.
+ * El material del producto estrella: el póster y los cuadros de la secuencia, en orden, en sus dos tamaños. Los grandes (1080, unos
+ * 120) son para escritorio; los chicos (720, unos 90: tres de cada cuatro) para pantallas de menos de 768 px. Las dos listas cubren
+ * el mismo recorrido, así que pueden tener distinta cantidad. El póster es el primer cuadro.
  */
-export type ManifiestoDeLujo = Readonly<Record<string, MaterialDePasarela>>;
+export interface MaterialDeSecuencia {
+  readonly tipo: "secuencia";
+  readonly poster: PosterDeLujo;
+  readonly cuadros: { readonly grande: readonly string[]; readonly chico: readonly string[] };
+}
+
+/**
+ * El manifiesto de un sitio a medida: cada clave de material con lo que tiene. Lo escribe `armarManifiesto.mjs` del sitio a partir
+ * de la carpeta del material (tarea 13). `tipo` separa el de la pasarela del de la secuencia del producto estrella: una clave con
+ * el material de la otra sección cuenta como una clave sin material.
+ */
+export type ManifiestoDeLujo = Readonly<Record<string, MaterialDePasarela | MaterialDeSecuencia>>;
 
 /** La carpeta donde el sitio sirve el material. */
 export const CARPETA_DEL_MATERIAL = "/lujo/";
@@ -41,8 +52,23 @@ export function rutaDelMaterial(ruta: string): string {
   return CARPETA_DEL_MATERIAL + ruta.replace(/^\/+/, "");
 }
 
+function materialDeLaClave(manifiesto: ManifiestoDeLujo, clave: string): MaterialDePasarela | MaterialDeSecuencia | undefined {
+  return Object.hasOwn(manifiesto, clave) ? manifiesto[clave] : undefined;
+}
+
 /** El material de la pasarela que corresponde a una clave, o nulo si el manifiesto no lo tiene (todavía no se produjo). */
 export function materialDePasarela(manifiesto: ManifiestoDeLujo, clave: string): MaterialDePasarela | null {
-  const material = Object.hasOwn(manifiesto, clave) ? manifiesto[clave] : undefined;
+  const material = materialDeLaClave(manifiesto, clave);
   return material?.tipo === "pasarela" ? material : null;
+}
+
+/** La secuencia del producto estrella que corresponde a una clave, o nulo si el manifiesto no la tiene. */
+export function materialDeSecuencia(manifiesto: ManifiestoDeLujo, clave: string): MaterialDeSecuencia | null {
+  const material = materialDeLaClave(manifiesto, clave);
+  return material?.tipo === "secuencia" ? material : null;
+}
+
+/** El póster en sus dos tamaños, para que el navegador elija según el ancho de la caja donde va. */
+export function srcSetDelPoster(poster: PosterDeLujo): string {
+  return `${rutaDelMaterial(poster.chico)} 720w, ${rutaDelMaterial(poster.grande)} 1440w`;
 }

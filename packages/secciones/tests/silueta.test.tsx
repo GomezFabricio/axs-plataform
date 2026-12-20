@@ -190,7 +190,8 @@ describe("la silueta en las secciones de catálogo", () => {
     // desde la tarea 8 del molde de perfumerías, el catálogo en sus dos variantes, su ficha y la tarjeta de producto que comparten la
     // grilla y la tira de destacados; y desde la tarea 9, los destacados con protagonista y las promociones en sus dos variantes; la tarea 10 suma la foto del local
     // (`fotoYDatos`: la variante `datos` no dibuja foto, y por eso no figura). La tarea 11 suma la versión estática de la pasarela de
-    // productos, que sin póster dibuja la foto del producto del CMS (H10 del escaneo).
+    // productos, que sin póster dibuja la foto del producto del CMS (H10 del escaneo). La tarea 12 suma la versión estática del
+    // producto estrella, que hace lo mismo.
     expect(dibujan.sort()).toEqual([
       "src/catalogo/catalogo/FichaDeProducto.tsx",
       "src/catalogo/catalogo/Lista.tsx",
@@ -204,6 +205,7 @@ describe("la silueta en las secciones de catálogo", () => {
       "src/catalogo/promociones/Precios.tsx",
       "src/catalogo/promociones/Vitrina.tsx",
       "src/catalogo/sobreMi/FotoAlCostado.tsx",
+      "src/lujo/estrella/SecuenciaEstatica.tsx",
       "src/lujo/pasarela/PasarelaEstatica.tsx",
     ]);
   });

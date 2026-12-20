@@ -1,28 +1,51 @@
 import "@phosphor-icons/web/light/style.css";
 import "@phosphor-icons/web/regular/style.css";
 import { contenidoDeAcosta } from "@axs/cms-client/fixtures";
-import type { ClaveEstilo } from "@axs/cms-client";
+import type { ClaveEstilo, Seccion } from "@axs/cms-client";
 import { createRoot } from "react-dom/client";
 import { ProveedorDeMovimiento, Renderizador } from "../../src";
 import { crearRegistroDeLujo } from "../../src/lujo";
 import { PALETA_CASA_BENITEZ_NOCHE, PALETA_CASA_BENITEZ_PIEDRA, variablesDePaleta } from "../../src/paletas";
+import { MANIFIESTO_DE_LA_ESTRELLA, seccionDeEstrella } from "../../tests/soporte/estrella";
 import { MANIFIESTO_DE_PRUEBA, seccionDePasarela } from "../../tests/soporte/pasarela";
 
 /**
- * La página de prueba de la pasarela (paso 5 de la tarea 11 del molde de perfumerías): la sección sola, con la paleta, el
- * material y el estilo que dice la consulta. `?paleta=noche`, `?material=no` (la versión estática con las fotos del CMS) y
- * `?estilo=sin-animacion`. La sirve `servir.mjs`; no es parte de ningún sitio.
+ * La página de prueba de las secciones de lujo (paso 5 de las tareas 11 y 12 del molde de perfumerías): una sección sola, con la
+ * paleta, el material y el estilo que dice la consulta. `?seccion=estrella` (el producto estrella; sin eso, la pasarela),
+ * `?paleta=noche`, `?material=no` (la versión estática con las fotos del CMS), `?estilo=sin-animacion` y `?lenis=si` (el scroll
+ * suave de los sitios). El producto estrella va entre dos espacios del alto de la pantalla, para que haya scroll antes y después.
+ * La sirve `servir.mjs`; no es parte de ningún sitio.
  */
 const consulta = new URLSearchParams(location.search);
 const paleta = consulta.get("paleta") === "noche" ? PALETA_CASA_BENITEZ_NOCHE : PALETA_CASA_BENITEZ_PIEDRA;
-const manifiesto = consulta.get("material") === "no" ? {} : MANIFIESTO_DE_PRUEBA;
+const sinMaterial = consulta.get("material") === "no";
+const estrella = consulta.get("seccion") === "estrella";
 const estilo: ClaveEstilo = consulta.get("estilo") === "sin-animacion" ? "sin-animacion" : "suave";
+const seccion: Seccion = estrella ? seccionDeEstrella() : seccionDePasarela();
+const manifiesto = sinMaterial ? {} : estrella ? MANIFIESTO_DE_LA_ESTRELLA : MANIFIESTO_DE_PRUEBA;
 
 for (const [variable, valor] of Object.entries(variablesDePaleta(paleta))) document.documentElement.style.setProperty(variable, valor);
 document.body.style.background = "var(--fondo)";
 
+// Lenis como lo monta un sitio (`LenisProvider`), solo si el dispositivo no pide menos movimiento.
+if (consulta.get("lenis") === "si" && estilo === "suave" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  void import("lenis").then(({ default: Lenis }) => {
+    const lenis = new Lenis({ duration: 1.1, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    const paso = (tiempo: number) => {
+      lenis.raf(tiempo);
+      requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+    document.documentElement.dataset["lenis"] = "";
+  });
+}
+
+const espacio = <div data-espacio="" style={{ height: "100svh", background: "var(--fondo)", borderBottom: "1px solid var(--borde-tenue)" }} />;
+
 createRoot(document.getElementById("raiz")!).render(
   <ProveedorDeMovimiento estilo={estilo}>
-    <Renderizador secciones={[seccionDePasarela()]} ajustes={contenidoDeAcosta.ajustes} registro={crearRegistroDeLujo(manifiesto)} />
+    {estrella ? espacio : null}
+    <Renderizador secciones={[seccion]} ajustes={contenidoDeAcosta.ajustes} registro={crearRegistroDeLujo(manifiesto)} />
+    {estrella ? <div data-espacio="" style={{ height: "100svh", background: "var(--fondo)", borderTop: "1px solid var(--borde-tenue)" }} /> : null}
   </ProveedorDeMovimiento>,
 );

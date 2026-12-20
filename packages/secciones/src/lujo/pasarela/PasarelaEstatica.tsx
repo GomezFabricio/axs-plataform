@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
 import { preload } from "react-dom";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
-import { rutaDelMaterial, type MaterialDePasarela } from "../tipos";
+import { rutaDelMaterial, srcSetDelPoster, type MaterialDePasarela } from "../tipos";
 import { CAPA, EASE_DE_LA_PASARELA, TAMANOS_DEL_POSTER } from "./medidas";
 
 /**
@@ -43,7 +43,7 @@ export function PasarelaEstatica({
     if (ahorroDeDatos || !enPantalla) return;
     const siguiente = materiales[proximo] ?? null;
     if (siguiente !== null) {
-      preload(rutaDelMaterial(siguiente.poster.chico), { as: "image", imageSrcSet: srcSetDelPoster(siguiente), imageSizes: TAMANOS_DEL_POSTER });
+      preload(rutaDelMaterial(siguiente.poster.chico), { as: "image", imageSrcSet: srcSetDelPoster(siguiente.poster), imageSizes: TAMANOS_DEL_POSTER });
       return;
     }
     const foto = diapositivas[proximo]?.producto.imagen;
@@ -57,7 +57,7 @@ export function PasarelaEstatica({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={rutaDelMaterial(material.poster.chico)}
-        srcSet={srcSetDelPoster(material)}
+        srcSet={srcSetDelPoster(material.poster)}
         sizes={TAMANOS_DEL_POSTER}
         alt={diapositiva.producto.imagen?.textoAlternativo ?? ""}
         loading="lazy"
@@ -79,9 +79,4 @@ export function PasarelaEstatica({
       {imagen}
     </motion.div>
   );
-}
-
-/** El póster en sus dos tamaños, para que el navegador elija según el ancho del escenario. */
-export function srcSetDelPoster(material: MaterialDePasarela): string {
-  return `${rutaDelMaterial(material.poster.chico)} 720w, ${rutaDelMaterial(material.poster.grande)} 1440w`;
 }

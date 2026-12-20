@@ -955,16 +955,19 @@ cambian con capturas), `packages/secciones/tests/paletas.test.ts`, `catalogo.tes
 - `cuadroParaAvance(avance: number, cantidad: number): number` (0 a 1 da 0 a `cantidad - 1`).
 - `dibujarCuadro(contexto, imagen, caja, densidad)`: cubre la caja, densidad hasta 2.
 
-- [ ] **Step 1: Tests, en rojo:** las tres funciones puras con sus bordes (avance 0, 1 y fuera de
+- [x] **Step 1: Tests, en rojo:** las tres funciones puras con sus bordes (avance 0, 1 y fuera de
   rango; sin cuadros cargados); `en pantallas de menos de 768 px pide los cuadros de celular`; `la
   versión estática muestra el póster y los momentos en lista`; `no hay aviso de bajar`; `el avance se
   lee con useScroll, no con el evento de scroll`; `el registro de lujo tiene la secuencia del producto estrella`.
-- [ ] **Step 2: Verlos fallar. Step 3: Diseñar e implementar** (diseño, 8.2), con una secuencia de
+- [x] **Step 2: Verlos fallar. Step 3: Diseñar e implementar** (diseño, 8.2), con una secuencia de
   prueba de 24 cuadros de un color generados en la prueba.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Probar a mano** en Chrome: scroll con rueda y con Lenis, sin saltos visibles con los
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.**
+- [x] **Step 5: Probar a mano** en Chrome: scroll con rueda y con Lenis, sin saltos visibles con los
   cuadros cargados de a poco. El dedo en un iPhone, Fabricio (como en la tarea 11).
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): producto estrella`
+  Hecho en Chromium con la página de prueba del paquete (`pruebas/lujo/?seccion=estrella`): con Fast 4G, la rueda con y sin Lenis
+  sigue al scroll sin saltar más de dos cuadros entre dos cuadros de animación; con Slow 3G queda la estática (D65). El iPhone y Safari
+  de macOS, pendientes de Fabricio.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): producto estrella`
 
 ---
 
