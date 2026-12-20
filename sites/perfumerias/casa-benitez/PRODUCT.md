@@ -49,7 +49,9 @@ productos inventados (diseño, sección 11).
 - **Tipografía: Libre Caslon Display y Hanken Grotesk** (`lib/fuentes.ts`). Un Caslon de cartel, de un solo peso, para los
   títulos (el contraste de la tinta de una etiqueta) y una grotesca de cortes abiertos para el texto, los precios y las notas. La
   negrita y la itálica inventadas están apagadas (`font-synthesis: none`).
-- **Radios.** Secos en todo, también en los botones: 2 px (`app/globals.css`, D67).
+- **Radios.** Secos, también en los botones: 2 px (`app/globals.css`, D67). Hoy no llegan a todo (D68): las tarjetas de las
+  opiniones y del contacto tienen su radio escrito en el paquete (20 y 22 px) y el botón flotante es redondo. Corregirlo es de la
+  revisión final, porque cambia también los sitios genéricos.
 - **Cabecera.** La genérica del paquete, en el flujo de la página.
 
 ## Anti-references

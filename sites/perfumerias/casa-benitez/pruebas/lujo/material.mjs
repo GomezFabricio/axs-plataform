@@ -282,4 +282,18 @@ export function leerSumas(texto) {
   return { sumas, malas };
 }
 
+/**
+ * Compara `public/lujo/` con las sumas: cada archivo de `material.sha256` tiene que estar y tener su suma. Devuelve las faltas y
+ * cuántos archivos miró. La usan `verificar.mjs` (antes de cada build) y, con otra carpeta de origen, `traer.mjs`.
+ */
+export function compararConLasSumas(carpeta, sumas, dondeFalta) {
+  const faltas = [];
+  for (const { suma, ruta } of sumas) {
+    const archivo = join(carpeta, ruta);
+    if (!existsSync(archivo)) faltas.push(`${ruta}: falta en ${dondeFalta}`);
+    else if (sumaDe(readFileSync(archivo)) !== suma) faltas.push(`${ruta}: tiene otra suma que la del manifiesto`);
+  }
+  return faltas;
+}
+
 export { sumaDe };

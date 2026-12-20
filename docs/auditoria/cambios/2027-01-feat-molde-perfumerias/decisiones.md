@@ -1240,3 +1240,31 @@ confirmar por Fabricio]
 **Por qué:** son los detalles que la tarea 13 dejaba abiertos y los pendientes de las tareas 8 (los medios sin prefijo), 11 (la
 accesibilidad de la pasarela) y 12 (el sticky, el arranque y la caché de los cuadros). [Propuesta, decidida por el implementador,
 salvo lo marcado]
+
+## D68: El build verifica el material, la caché va archivo por archivo y la demo tiene su 404 (2026-12-20)
+
+- **Antes de cada build, `public/lujo/` tiene que ser el material del manifiesto.** `pruebas/lujo/verificar.mjs` corre como
+  `prebuild` del sitio (pnpm lo corre también con `--filter`, que es lo que hace el `Dockerfile`): cada archivo de
+  `lib/lujo/material.sha256` tiene que estar en `public/lujo/` con su suma. Si falta uno o tiene otra suma, sale con 1, lista las faltas,
+  dice que se corra `lujo:traer` y el build no sigue. **Por qué:** el manifiesto le da a cada dirección la versión de su contenido y la
+  caché dura un año; un build hecho después de `armarManifiesto` y antes de `traer` serviría los bytes viejos con la dirección nueva, y
+  esa dirección quedaría envenenada en cada navegador. Sin material en el manifiesto (hasta la tarea 14) pasa sin comprobar nada.
+  `traer.mjs` usa la misma comparación (`compararConLasSumas`, en `material.mjs`).
+- **La caché del material va archivo por archivo** (`lib/lujo/cache.ts`): `headers()` de `next.config.ts` lleva una regla por cada
+  archivo que nombra el manifiesto, sin comodines, en lugar de una para toda la carpeta `/lujo/:ruta*` (D67). Con `next start` en
+  `4a774c5`, `curl -I /lujo/no-existe.webp?v=abc` respondió 404 con `Cache-Control: private, no-cache, no-store, max-age=0,
+  must-revalidate`: Next no le pone al 404 la cabecera de la regla. Igual se pasó a la regla por archivo, para no depender de esa
+  conducta de Next en una actualización: ahora la dirección de un archivo que el manifiesto no nombra no tiene ninguna regla, y la de
+  uno que sí lo nombra está comprobada antes del build. Con el manifiesto vacío, `headers()` no devuelve ninguna regla.
+- **El 404 propio de la demo** (`app/global-not-found.tsx`, con `experimental.globalNotFound`, como la aplicación genérica, DP14 y
+  D65 del proyecto 4): en español, con la paleta Piedra y las fuentes del sitio, sin pedirle nada al CMS. Antes, con dos layouts raíz y
+  ninguno común, se veía la página de Next («This page could not be found.»). Su frase, «No encontramos esta página.», vive en
+  `lib/textosDelSitio.ts`, como `TEXTOS_DE_LA_APLICACION` de la genérica (D24 del proyecto 4); no usa «No encontramos este sitio.»,
+  la de la genérica, porque acá el sitio existe y lo que falta es la página. [La frase: Decidido por Axs el 2026-12-20, a confirmar
+  por Fabricio]
+- **Corrige D67 («Los radios»):** los 2 px no llegan a todo. Las tarjetas de las opiniones y del contacto tienen el radio escrito en
+  el paquete (20 y 22 px) y el botón flotante es redondo. Corregirlo cambia también Acosta y Rocío, así que queda para la revisión
+  final; `PRODUCT.md` y `globals.css` lo dicen.
+
+**Por qué:** el Important y dos Minor de la revisión de la tarea 13, y lo que el coordinador pidió comprobar del 404. [Propuesta,
+decidida por el coordinador, salvo lo marcado]

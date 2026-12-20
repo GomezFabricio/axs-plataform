@@ -8,11 +8,11 @@
  * (fuera de git). Si uno falta o tiene otra suma, sale con 1, los lista y no copia nada: el sitio nunca sirve un material que no es
  * el del manifiesto. Sin sumas (el manifiesto todavía vacío, hasta la tarea 14) no hay nada que traer. `--sitio` es para los tests.
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { leerSumas, sumaDe } from "./material.mjs";
+import { compararConLasSumas, leerSumas } from "./material.mjs";
 
 const SITIO_POR_OMISION = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -21,11 +21,7 @@ export function traer(carpeta, sitio = SITIO_POR_OMISION) {
   const origen = resolve(process.env["INIT_CWD"] ?? process.cwd(), carpeta);
   const { sumas, malas } = leerSumas(readFileSync(join(sitio, "lib", "lujo", "material.sha256"), "utf8"));
   const faltas = malas.map((linea) => `material.sha256: una línea no tiene la forma «<suma>  <ruta>»: ${linea}`);
-  for (const { suma, ruta } of sumas) {
-    const archivo = join(origen, ruta);
-    if (!existsSync(archivo)) faltas.push(`${ruta}: falta en ${origen}`);
-    else if (sumaDe(readFileSync(archivo)) !== suma) faltas.push(`${ruta}: tiene otra suma que la del manifiesto`);
-  }
+  faltas.push(...compararConLasSumas(origen, sumas, origen));
   if (faltas.length > 0) return { faltas, copiados: 0 };
   const destino = join(sitio, "public", "lujo");
   for (const { ruta } of sumas) {

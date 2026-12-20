@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * Lo que el sitio le pone a `@axs/secciones` (`packages/secciones/README.md`): cada variable de `TOKENS_QUE_PONE_EL_SITIO` está
  * definida acá. Las fuentes las deja `next/font` en `lib/fuentes.ts` (su `variable`), que usan los dos layouts; los radios y el alto
  * de la cabecera, `globals.css` en `:root`. Como en la aplicación genérica, los valores no son los del respaldo de las secciones: la
- * demo tiene esquinas secas, que acompañan al didone de los títulos (D67).
+ * demo tiene esquinas secas, que acompañan al Caslon de los títulos (D67).
  */
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));

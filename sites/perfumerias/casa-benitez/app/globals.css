@@ -10,8 +10,9 @@
   cabecera. Las fuentes las deja next/font (`lib/fuentes.ts`) en <html>. Los colores y las sombras no viven acá: son la paleta del
   sitio (`@axs/secciones/paletas`), que el layout pone en <html> con variables por función.
 
-  Esquinas secas en todo, también en los botones (D67): acompañan al Caslon de los títulos y a la etiqueta impresa de los frascos,
-  y separan la demo de los moldes genéricos (6, 14 y 999 px) y de Sabrina (12, 20 y 999 px).
+  Esquinas secas, también en los botones (D67): acompañan al Caslon de los títulos y a la etiqueta impresa de los frascos, y
+  separan la demo de los moldes genéricos (6, 14 y 999 px) y de Sabrina (12, 20 y 999 px). No llegan a todo (D68): las tarjetas de
+  las opiniones y del contacto del paquete tienen su radio escrito (20 y 22 px) y el botón flotante es redondo.
 */
 :root {
   --radio-sm: 2px;
