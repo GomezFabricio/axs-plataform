@@ -1450,3 +1450,51 @@ Corrige D71 en tres puntos, por la revisión de la tarea 5.
   siempre cero.
 
 **Por qué:** el camino que encontró la re-revisión de la tarea 5. [Decidido por el coordinador, a confirmar por Fabricio]
+
+## D74: Las bases de los tests del CMS se borran al cerrar la corrida, no al terminar cada archivo (2026-12-20)
+
+- **Qué fallaba.** Con `pnpm --filter @axs/cms exec vitest run`, dos de dos corridas cayeron en el `afterAll` de
+  `quitar-modelo-anterior.test.ts` («Hook timed out in 30000ms»), que borraba en fila las doce bases que arman sus tests. Desde
+  la raíz pasó una de una, con el mismo patrón a 14 s por borrado.
+- **La causa.** Postgres 17, en `dropdb`, pide un checkpoint inmediato y espera a que termine (`RequestCheckpoint(CHECKPOINT_IMMEDIATE
+  | CHECKPOINT_FORCE | CHECKPOINT_WAIT)`, `src/backend/commands/dbcommands.c`). Ese checkpoint escribe y sincroniza todo lo que
+  los otros nueve procesos de la suite tienen sin escribir, y en el Postgres de Docker de una Mac sincronizar es lento. En una
+  corrida se pidieron unos 100 checkpoints que pasaron 136 s sincronizando; un solo `DROP DATABASE` esperó 19 s. Sin la suite
+  corriendo, el mismo borrado tarda 10 ms. No era falta de conexiones: el pico fue de 26 de 100.
+- **Qué cambia.** Ni los archivos ni los tests borran bases durante la corrida: el cierre de la corrida
+  (`preparacionGlobal.ts`) ya encontraba todas las de la corrida por su prefijo y ahora es quien las borra, con la suite parada.
+  Cada archivo sigue cerrando su Payload y borrando su carpeta de medios. `BaseDeTest` deja de tener `borrar()`, y los tres
+  archivos que lo llamaban (`quitar-modelo-anterior`, `comando-clave-provisoria`, `adoptar-permisos`) dejan de juntar bases.
+  Medido con la suite entera: cero checkpoints pedidos durante la corrida, la misma duración total, y el cierre tarda unos 18 s
+  (el primer borrado escribe lo pendiente de toda la corrida; los demás, milisegundos). Vitest espera al cierre de la corrida
+  sin límite de tiempo en `vitest run` (`startVitest` espera a `close()` antes de `exit()`).
+- **Lo que cuesta.** Mientras corre la suite quedan todas sus bases a la vez en vez de unas pocas: medido, un pico de 159 bases
+  y 2,3 GB en el disco del Postgres de los tests, que se liberan al cerrar. Si la corrida muere sin limpiar, quedan las mismas que antes: las
+  borra el comando de limpieza manual de `preparacionGlobal.ts`.
+- **Alternativas descartadas.** Subir el `hookTimeout`: el tiempo es real, pero depende de cuánto escriben los otros archivos en
+  ese momento y no tiene techo. Borrar cada base al terminar su test: deja un checkpoint completo por hook. Clonar con
+  `STRATEGY FILE_COPY`: suma dos checkpoints por cada base creada.
+- **Los cuelgues de unos 238 s y 900 s** que se vieron con el CMS corrido solo no los causa el código: coinciden con la Mac
+  dormida con la tapa cerrada (`pmset -g log`: «Clamshell Sleep» de 239 s a las 09:56 y de 901 s a las 05:00 del 2026-12-20,
+  durante las corridas de la tarea 7). Al despertar, los tests en curso salen con esa duración; el «Connection terminated
+  unexpectedly» de esas corridas es, con toda probabilidad, la conexión al Postgres de Docker cortada por el sueño (no se pudo
+  reproducir sin dormir la Mac). No se arregla en el código: las corridas largas van con la tapa
+  abierta o con `caffeinate -s` enchufada. [Decidido por el implementador, a confirmar por Fabricio]
+
+**Por qué:** la tarea de estabilización antes de la verificación final y del CI.
+
+## D75: El test de la vista en vivo de genéricos importa el componente fuera de los tests (2026-12-20)
+
+- **Qué fallaba.** `vistaEnVivoEnElNavegador.test.tsx > al montarse avisa al panel, y solo a su origen, que está lista` se cortaba a
+  los 5 s cuando corría junto a la suite del CMS (`pnpm -r test` corre los paquetes en paralelo), y así frenaba la corrida.
+- **La causa.** El componente se importaba dentro de `montar()`, así que el primer test pagaba la carga entera de su árbol (todas
+  las secciones, framer-motion, Lenis) dentro de sus 5 s. Sin carga ese primer test tarda 250 ms y los otros 30 a 50 ms; con el
+  CMS corriendo al lado, 1,4 a 3,6 s y los otros 0,2 a 1 s. Con los otros sitios corriendo también, pasa los 5 s. No hay espera
+  real: con temporizadores falsos, el test no avanza ningún reloj.
+- **Qué cambia.** Un import fijo arriba del archivo. La carga pasa a la etapa de importación del archivo, que no tiene el límite de
+  5 s de cada test. Los `vi.mock` siguen aplicándose porque Vitest los sube antes de los imports. Ningún test cambia lo que mira:
+  con el aviso mandado a `"*"` en vez del origen del panel, el primero sigue fallando.
+- **Lo que queda.** Otros tests de los sitios importan dentro del test (`muestrario`, `sitio`, `vistaEnVivo`, `proxy`), con más
+  margen: el más lento bajo carga fue de 2,7 s. No se tocan en esta tarea. [Decidido por el implementador, a confirmar por Fabricio]
+
+**Por qué:** la tarea de estabilización antes de la verificación final y del CI.
