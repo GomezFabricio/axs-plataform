@@ -4,6 +4,7 @@ import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema } from "@axs/cms-clien
 import { Sitios } from "@/collections/Sitios";
 import type { Clienta, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { MENSAJE_DEL_ARCHIVO_AJENO } from "@/secciones/reglas/referencias";
 import { CAMPOS_QUE_LLEGAN_EN_VIVO, TOPE_DEL_CUERPO_EN_VIVO } from "@/secciones/vistaPrevia/enVivo";
 import { VIDA_DEL_TOKEN_EN_VIVO_EN_MINUTOS, firmarTokenDeVistaPrevia, leerTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
 import {
@@ -21,7 +22,7 @@ import {
   subirVideo,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
-import { estadoDe, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
+import { erroresDe, estadoDe, publicar, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
 import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde, conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../soporte/moldeSinTipo";
 import { elegirEspacioDe, pedir } from "../soporte/http";
 
@@ -156,7 +157,7 @@ describe("Foco 6: lo que manda el navegador no es de fiar", () => {
     const texto = JSON.stringify(cuerpo);
     expect(texto).not.toContain(ajena.url ?? "sin-url");
     expect(texto).not.toContain("Foto de otro cliente");
-    expect(cuerpo.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+    expect(cuerpo.avisos).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Portada».`);
   });
 
   it("un video de otro cliente tampoco", async () => {
@@ -166,7 +167,7 @@ describe("Foco 6: lo que manda el navegador no es de fiar", () => {
     const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conUnReel(sitio, ajeno.id) }));
 
     expect(JSON.stringify(cuerpo)).not.toContain(ajeno.url ?? "sin-url");
-    expect(cuerpo.avisos).toContain("Un archivo de «Reels» no es de este cliente y no se muestra.");
+    expect(cuerpo.avisos).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Reels».`);
   });
 
   it("un id que no existe tampoco, y no se distingue de uno ajeno", async () => {
@@ -178,7 +179,7 @@ describe("Foco 6: lo que manda el navegador no es de fiar", () => {
     const sinFormaDeId = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conLaFotoDeLaPortada(sitio, "no es un id") }));
 
     for (const cuerpo of [inexistente, sinFormaDeId]) {
-      expect(cuerpo.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+      expect(cuerpo.avisos).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Portada».`);
       expect(cuerpo.avisos).toEqual(deAjena.avisos);
     }
   });
@@ -196,9 +197,9 @@ describe("Foco 6: lo que manda el navegador no es de fiar", () => {
     const conVideo = await contenidoDe(await enviar(clienta, firmarPara(axs, sitio), { secciones: await conUnReel(sitio, ajeno.id) }));
 
     expect(JSON.stringify(conFoto)).not.toContain("Foto de otro cliente vista desde Axs");
-    expect(conFoto.avisos ?? []).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+    expect(conFoto.avisos ?? []).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Portada».`);
     expect(JSON.stringify(conVideo)).not.toContain(ajeno.url ?? "sin-url");
-    expect(conVideo.avisos ?? []).toContain("Un archivo de «Reels» no es de este cliente y no se muestra.");
+    expect(conVideo.avisos ?? []).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Reels».`);
   });
 
   it("una foto del cliente sí se muestra (control de que el filtro no saca todo)", async () => {
@@ -218,7 +219,7 @@ describe("Foco 6: lo que manda el navegador no es de fiar", () => {
     const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conUnReel(sitio, propio.id) }));
 
     expect(JSON.stringify(cuerpo)).toContain(propio.url ?? "sin-url");
-    expect(cuerpo.avisos).not.toContain("Un archivo de «Reels» no es de este cliente y no se muestra.");
+    expect(cuerpo.avisos).not.toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Reels».`);
   });
 
   it("mandar otro cliente u otro molde no cambia nada: la respuesta sale del sitio del token", async () => {
@@ -397,7 +398,7 @@ describe("lo que el molde del sitio no ofrece no llega al sitio (regla 1)", () =
 
     const cuerpo = await conLaVarianteFueraDelMolde("faq", "abierta", async () => contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones })));
 
-    expect(cuerpo.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+    expect(cuerpo.avisos).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Portada».`);
   });
 });
 
@@ -417,7 +418,7 @@ describe("los archivos siguen el acceso de la persona (barrera aparte de la del 
 
     expect(JSON.stringify(conLaFoto)).not.toContain("Foto que no puede leer");
     expect(JSON.stringify(conLaFoto)).not.toContain(propia.url ?? "sin-url");
-    expect(conLaFoto.avisos).toContain("Un archivo de «Portada» no es de este cliente y no se muestra.");
+    expect(conLaFoto.avisos).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Portada».`);
     expect(conLaFoto.avisos).toEqual(desconocido.avisos);
   });
 
@@ -429,7 +430,7 @@ describe("los archivos siguen el acceso de la persona (barrera aparte de la del 
     const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(sinVideos, sitio), { secciones: await conUnReel(sitio, propio.id) }));
 
     expect(JSON.stringify(cuerpo)).not.toContain(propio.url ?? "sin-url");
-    expect(cuerpo.avisos).toContain("Un archivo de «Reels» no es de este cliente y no se muestra.");
+    expect(cuerpo.avisos).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Reels».`);
   });
 
   it("con fotos.ver sí la recibe (control de que el acceso de la persona no saca todo)", async () => {
@@ -755,5 +756,80 @@ describe("los campos que llegan en vivo son todos los de la colección", () => {
 
     expect(sinDecidir).toEqual([]);
     expect(CAMPOS_QUE_LLEGAN_EN_VIVO.filter((nombre) => !todos.includes(nombre))).toEqual([]);
+  });
+});
+
+describe("un sitio genérico: lo que manda el navegador tampoco es de fiar (tarea 9b, 16b.3 y 16b.4 del proyecto 3)", () => {
+  let n = 0;
+
+  async function genericoConSitio(): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
+    n += 1;
+    const clienta = await crearClienta({ slug: `lola-ibarra-${n}` });
+    return { clienta, sitio: await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) }), titular: await crearDuena(clienta) };
+  }
+
+  /** La portada del sitio con la foto indicada (en la forma de Payload: un id). */
+  async function conLaFotoDeLaPortadaGenerica(sitio: Sitio, imagen: unknown): Promise<Seccion[]> {
+    const secciones = await seccionesDe(sitio);
+    secciones.find((seccion) => seccion["blockType"] === "portada")!["imagen"] = imagen;
+    return secciones;
+  }
+
+  it("una foto de otro cliente en una sección de catálogo no llega, y el aviso es el del rechazo al publicar, no «Falta la foto»", async () => {
+    const { clienta, sitio, titular } = await genericoConSitio();
+    const ajena = await subirMedio(await crearClienta(), "Foto de otro cliente en un sitio genérico");
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conLaFotoDeLaPortadaGenerica(sitio, ajena.id) }));
+
+    expect(JSON.stringify(cuerpo)).not.toContain("Foto de otro cliente en un sitio genérico");
+    expect(JSON.stringify(cuerpo)).not.toContain(ajena.url ?? "sin-url");
+    expect(cuerpo.avisos).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Portada».`);
+    expect(cuerpo.avisos?.filter((aviso) => aviso.includes("Falta la foto")) ?? []).toEqual([]);
+  });
+
+  it("lo que dice al guardar, al publicar, es lo mismo que dice la vista al costado", async () => {
+    const { clienta, sitio, titular } = await genericoConSitio();
+    const ajena = await subirMedio(await crearClienta(), "Foto de otra");
+    const secciones = await conLaFotoDeLaPortadaGenerica(sitio, ajena.id);
+
+    const alPublicar = await erroresDe(await publicar(titular, sitio, { secciones }));
+    const enVivo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones }));
+
+    expect(alPublicar.map(({ message }) => message)).toContain(MENSAJE_DEL_ARCHIVO_AJENO);
+    expect(enVivo.avisos).toContain(`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Portada».`);
+  });
+
+  it("una foto que falta de verdad, sin archivo ajeno de por medio, sigue siendo «Falta la foto»", async () => {
+    const { clienta, sitio, titular } = await genericoConSitio();
+
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { secciones: await conLaFotoDeLaPortadaGenerica(sitio, null) }));
+
+    expect(cuerpo.avisos).toContain("Falta la foto en «Portada».");
+    expect(cuerpo.avisos?.some((aviso) => aviso.includes(MENSAJE_DEL_ARCHIVO_AJENO)) ?? false).toBe(false);
+  });
+
+  it("mandar otro cliente, otro molde o otro slug no cambia nada: el sitio es el del token y el molde, el guardado", async () => {
+    const { clienta, sitio, titular } = await genericoConSitio();
+    const otra = await genericoConSitio();
+
+    const cuerpo = await contenidoDe(
+      await enviar(clienta, firmarPara(titular, sitio), { id: otra.sitio.id, clienta: otra.clienta.id, slug: otra.clienta.slug, molde: "sabrina", paleta: "sabrinaRosa", nombre: "Mi nombre" }),
+    );
+
+    expect(cuerpo.slug).toBe(clienta.slug);
+    expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
+    // La paleta de Sabrina no es de un sitio de marca personal: queda la guardada.
+    expect(cuerpo.ajustes.paleta).toBe("lapacho");
+    expect(cuerpo.ajustes.nombre).toBe("Mi nombre");
+    expect(cuerpo.avisos?.some((aviso) => aviso.includes("paleta")) ?? false).toBe(true);
+    // Y el sitio del otro cliente ni se tocó.
+    expect((await payload.findByID({ collection: "sitios", id: otra.sitio.id, depth: 0, overrideAccess: true })).clienta).toBe(otra.clienta.id);
+  });
+
+  it("el token de un sitio no abre el de otro: pedido al slug de otro cliente, da 401 sin contenido", async () => {
+    const { sitio, titular } = await genericoConSitio();
+    const otra = await genericoConSitio();
+
+    await esperarRechazo(await enviar(otra.clienta, firmarPara(titular, sitio), { nombre: "Quiero ver el otro" }));
   });
 });

@@ -7,7 +7,7 @@ import { incumplimientosDeCadaGuardado, moldeDe, type Incumplimiento } from "./c
 import { incumplimientosDeForma } from "./forma";
 import { armarContextoDePublicacion } from "./contexto";
 import { incumplimientosDePublicacion } from "./publicacion";
-import { BIBLIOTECAS, productosQueNombra, referenciasDe, type Biblioteca } from "./referencias";
+import { BIBLIOTECAS, MENSAJE_DEL_ARCHIVO_AJENO, productosQueNombra, referenciasDe, type Biblioteca } from "./referencias";
 
 /**
  * Los hooks de `sitios` que protegen el dato en cada guardado, borradores incluidos. Payload no valida
@@ -16,7 +16,6 @@ import { BIBLIOTECAS, productosQueNombra, referenciasDe, type Biblioteca } from 
  * para el actor de sistema y con `overrideAccess: true`.
  */
 
-const MENSAJE_ARCHIVO_AJENO = "Ese archivo no es del cliente de este sitio.";
 const MENSAJE_PRODUCTO_AJENO = "Ese producto no es del cliente de este sitio.";
 
 function rechazar(req: PayloadRequest, incumplimientos: Incumplimiento[]): ValidationError {
@@ -123,7 +122,7 @@ export const archivosDeLaClientaDelSitio: CollectionBeforeChangeHook = async ({ 
     return clientaDelSitio === undefined || clienta === undefined || clienta !== clientaDelSitio;
   });
   if (ajenos.length > 0) {
-    throw rechazar(req, ajenos.map((referencia) => ({ ruta: referencia.ruta, mensaje: MENSAJE_ARCHIVO_AJENO })));
+    throw rechazar(req, ajenos.map((referencia) => ({ ruta: referencia.ruta, mensaje: MENSAJE_DEL_ARCHIVO_AJENO })));
   }
   return data;
 };

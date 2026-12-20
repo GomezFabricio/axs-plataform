@@ -41,23 +41,12 @@ afterEach(() => {
 });
 
 describe("origenDelPanel", () => {
-  it("es el origen de URL_DEL_PANEL, sin ruta ni barra final", async () => {
+  it("el sitio sigue importándolo de `@/lib/panel`, que es el del paquete (DP15): sus casos viven en `packages/secciones/tests/panel.test.ts`", async () => {
     const { origenDelPanel } = await import("@/lib/panel");
+    const delPaquete = await import("@axs/secciones/panel");
 
+    expect(origenDelPanel).toBe(delPaquete.origenDelPanel);
     expect(origenDelPanel()).toBe(PANEL);
-    vi.stubEnv("URL_DEL_PANEL", "https://panel.prueba.test/admin/");
-    expect(origenDelPanel()).toBe(PANEL);
-    vi.stubEnv("URL_DEL_PANEL", "http://localhost:3101");
-    expect(origenDelPanel()).toBe("http://localhost:3101");
-  });
-
-  it("no hay panel si la variable falta o no sirve: ni `*`, ni http fuera de localhost, ni usuario", async () => {
-    const { origenDelPanel } = await import("@/lib/panel");
-
-    for (const valor of ["", "   ", "*", "no es una dirección", "http://panel.prueba.test", "http://localhost.otro.test", "https://usuario:clave@panel.prueba.test", "javascript:alert(1)", "ftp://panel.prueba.test"]) {
-      vi.stubEnv("URL_DEL_PANEL", valor);
-      expect(origenDelPanel(), valor).toBeUndefined();
-    }
   });
 });
 

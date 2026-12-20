@@ -4,6 +4,7 @@ import { SOLO_SI_LA_SECCION_SE_VE } from "../bloques/comunes";
 import { etiquetaDe, type Incumplimiento } from "../reglas/cadaGuardado";
 import type { ContextoDePublicacion } from "../reglas/contexto";
 import { incumplimientosDePublicacion } from "../reglas/publicacion";
+import { MENSAJE_DEL_ARCHIVO_AJENO } from "../reglas/referencias";
 import { camposDeArriba, etiquetaDelCampo, recorrerCampos } from "../reglas/recorrer";
 
 /**
@@ -97,11 +98,24 @@ function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]
   });
 }
 
+/** Un aviso por cada archivo ajeno: lo que diría el rechazo al publicar y, si se sabe, dónde está. */
+export function avisosDeArchivosAjenos(datos: Record<string, unknown>, campos: Field[], rutas: readonly string[]): string[] {
+  return rutas.map((ruta) => {
+    const lugar = lugarDe(ruta, datos, campos);
+    return lugar === undefined ? MENSAJE_DEL_ARCHIVO_AJENO : `${MENSAJE_DEL_ARCHIVO_AJENO} Está en «${lugar}».`;
+  });
+}
+
 /**
  * Los avisos de un borrador, sin repetir. `datos` es el documento tal como está guardado (con la forma de
  * Payload: `blockType`, `variante`, `visible`), `molde` el de su sitio, `campos` y `bloques` la configuración
  * de la colección, de donde salen las etiquetas y qué campos son obligatorios, y `contexto` lo que las reglas
  * necesitan y no está en el documento (los lugares del plan).
+ *
+ * `archivosAjenos` son las rutas de los archivos que la vista al costado dejó en `null` porque no existen, no son del cliente
+ * del sitio o la persona no puede leerlos. Al publicar, ese id lo rechaza la regla de los archivos
+ * (`MENSAJE_DEL_ARCHIVO_AJENO`) y no la de la foto: el aviso dice lo mismo, con el lugar, y la regla de la foto no avisa «Falta
+ * la foto» de un campo que no está vacío sino ajeno. Vale se vea la sección o no: publicar lo rechaza igual.
  */
 export function avisosDeVistaPrevia(
   datos: Record<string, unknown>,
@@ -109,13 +123,16 @@ export function avisosDeVistaPrevia(
   campos: Field[],
   bloques: Block[],
   contexto: ContextoDePublicacion,
+  archivosAjenos: readonly string[] = [],
 ): string[] {
-  const deLasReglas = incumplimientosDePublicacion(datos, molde, contexto);
+  const ajenos = new Set(archivosAjenos);
+  const deLasReglas = incumplimientosDePublicacion(datos, molde, contexto).filter(({ ruta }) => !ajenos.has(ruta));
   // Un campo, un aviso: si una regla ya dice lo que falta en un campo (la foto de una sección de catálogo), el aviso
-  // genérico del campo obligatorio vacío no se repite.
-  const yaDichas = new Set(deLasReglas.map(({ ruta }) => ruta));
+  // genérico del campo obligatorio vacío no se repite. Un archivo ajeno es un campo que ya tiene su aviso.
+  const yaDichas = new Set([...deLasReglas.map(({ ruta }) => ruta), ...ajenos]);
   const avisos = [
     ...deLasReglas.map(({ mensaje }) => mensaje),
+    ...avisosDeArchivosAjenos(datos, campos, archivosAjenos),
     ...avisosDeObligatorios(datos, campos, bloques)
       .filter(({ ruta }) => !yaDichas.has(ruta))
       .map(({ mensaje }) => mensaje),

@@ -149,6 +149,63 @@ describe("GET /vista-previa", () => {
     expect(next.ponerCookie).not.toHaveBeenCalled();
   });
 
+  describe("lo que no se pudo preguntar queda en el registro, sin el token ni datos del cliente (M8 de la tarea 9)", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("una falla que no es del token (el CMS caído, un 500, un contrato que no cumple) se registra con su tipo y su estado", async () => {
+      const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const token = tokenQueVence(AHORA.getTime() + 600_000);
+
+      cms.obtenerSitio.mockRejectedValue(new ErrorCms(500, "No se pudo obtener el sitio"));
+      expect(await entrarCon(token)).toBe("/vista-previa/no-disponible");
+      cms.obtenerSitio.mockRejectedValue(new TypeError("fetch failed"));
+      expect(await entrarCon(token)).toBe("/vista-previa/no-disponible");
+
+      expect(registro).toHaveBeenCalledTimes(2);
+      expect(String(registro.mock.calls[0]![0])).toMatch(/ErrorCms.*500/);
+      expect(String(registro.mock.calls[1]![0])).toContain("TypeError");
+    });
+
+    it("lo registrado no lleva el token ni el mensaje del error, que puede traer lo que el cliente escribió", async () => {
+      const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const token = tokenQueVence(AHORA.getTime() + 600_000);
+      cms.obtenerSitio.mockRejectedValue(new Error(`Falló con ${token} y el nombre «Rocío Villalba»`));
+
+      await entrarCon(token);
+
+      const registrado = registro.mock.calls.flat().map(String).join("\n");
+      expect(registrado).not.toContain(token);
+      expect(registrado).not.toContain(token.split(".")[0]!);
+      expect(registrado).not.toContain("Rocío");
+      expect(registrado).not.toContain("Falló");
+    });
+
+    it("un token que el CMS no acepta (401), un sitio que no existe (404) o uno a medida son lo esperable: no se registra", async () => {
+      const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const token = tokenQueVence(AHORA.getTime() + 600_000);
+
+      for (const estado of [401, 404]) {
+        cms.obtenerSitio.mockRejectedValue(new ErrorCms(estado, "No se pudo obtener el sitio"));
+        expect(await entrarCon(token)).toBe("/vista-previa/no-disponible");
+      }
+      cms.obtenerSitio.mockResolvedValue(contenidoDeSabrina);
+      expect(await entrarCon(token, "sabrina")).toBe("/vista-previa/no-disponible");
+      expect(await entrarCon(null)).toBe("/vista-previa/no-disponible");
+
+      expect(registro).not.toHaveBeenCalled();
+    });
+
+    it("un token que sí vale no registra nada", async () => {
+      const registro = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      expect(await entrarCon(tokenQueVence(AHORA.getTime() + 600_000))).toBe("/");
+
+      expect(registro).not.toHaveBeenCalled();
+    });
+  });
+
   it("sin token, con uno vacío o enorme no le pregunta al CMS ni enciende nada: la misma página", async () => {
     for (const token of [null, "", "x".repeat(2000)]) {
       expect(await entrarCon(token)).toBe("/vista-previa/no-disponible");

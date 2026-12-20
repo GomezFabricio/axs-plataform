@@ -10,6 +10,7 @@
     "./acciones": "./src/acciones.ts",
     "./basicos": "./src/basicos/index.ts",
     "./vista-previa": "./src/vistaPrevia/index.ts",
+    "./panel": "./src/vistaPrevia/panel.ts",
     "./json-para-un-script": "./src/jsonParaUnScript.ts",
     "./guardias": "./tests/soporte/guardias.ts",
     "./dispositivo": "./tests/soporte/dispositivo.ts"

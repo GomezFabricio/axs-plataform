@@ -1,5 +1,6 @@
 import { cookies, draftMode } from "next/headers";
 import { redirect } from "next/navigation";
+import { ErrorCms } from "@axs/cms-client";
 import { sitioGenericoConToken } from "@/lib/contenido";
 import { apagarLaVistaPrevia, COOKIE_DE_VISTA_PREVIA, RUTA_DE_LA_VISTA_PREVIA_QUE_NO_ESTA } from "@/lib/vistaPrevia";
 
@@ -43,6 +44,12 @@ function segundosQueLeQuedanA(token: string): number {
   }
 }
 
+/** Lo que de un error se puede escribir en el registro: su tipo y, si es del CMS, su estado. Nunca su mensaje. */
+function descripcionDelError(error: unknown): string {
+  if (error instanceof ErrorCms) return `${error.name} ${error.estado}`;
+  return error instanceof Error ? error.name : "error desconocido";
+}
+
 /**
  * La vista previa no se pudo abrir (sin token, un token que el CMS no acepta o un CMS que no responde): se sale de
  * cualquier vista previa que hubiera quedado abierta y se lleva a la página que explica qué pasó y cómo se abre de
@@ -61,8 +68,12 @@ export async function GET(pedido: Request, { params }: { params: Promise<{ slug:
   let acepta = false;
   try {
     acepta = (await sitioGenericoConToken(slug, token)) !== null;
-  } catch {
-    // Un token que no vale y un CMS que no responde dan lo mismo: no se enciende nada.
+  } catch (error) {
+    // Un token que no vale y un CMS que no responde dan lo mismo: no se enciende nada. Pero una falla que no es del token (el CMS
+    // caído, un 500, un contrato que ya no se cumple) deja rastro: sin él, «la vista previa venció» tapa un defecto. Solo el tipo y el
+    // estado: ni el token ni el mensaje, que puede traer lo que el cliente escribió. Que el token no valga (401) o que el sitio no
+    // exista (404) es lo esperable y no se registra.
+    if (!(error instanceof ErrorCms && (error.estado === 401 || error.estado === 404))) console.error(`[vista previa] no se pudo preguntarle al CMS por el token: ${descripcionDelError(error)}`);
   }
 
   // `redirect` lanza: la redirección va fuera del `try` y no la atrapa su `catch`.

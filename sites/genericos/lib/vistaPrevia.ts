@@ -1,10 +1,11 @@
 import { cookies, draftMode } from "next/headers";
+import { COOKIE_DE_VISTA_PREVIA } from "./cookiesDeLaVistaPrevia";
 
 // Copiado de `sites/influencers/sabrina/lib/vistaPrevia.ts` (DP16, D50). Las rutas son públicas (`/vista-previa/...`): el proxy las
 // reescribe al slug del host, y una redirección nunca lleva a `/s/<slug>/...`, que el proxy rechaza.
 
-/** La cookie donde `/vista-previa` guarda el token de vista previa que el CMS aceptó. Sin `Domain`: es solo de ese host. */
-export const COOKIE_DE_VISTA_PREVIA = "vista-previa";
+// El nombre de la cookie vive en `./cookiesDeLaVistaPrevia` (sin `next/headers`, así el proxy lo importa); se reexporta acá para quien ya lo pide de este módulo.
+export { COOKIE_DE_VISTA_PREVIA };
 
 /** Donde se cierra una vista previa que ya no vale (apaga el modo borrador): una página no puede apagarlo, una ruta sí. */
 export const RUTA_PARA_CERRAR_LA_VISTA_PREVIA = "/vista-previa/cerrar";

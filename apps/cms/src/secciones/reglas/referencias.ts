@@ -11,6 +11,13 @@ import { recorrerCampos } from "./recorrer";
 
 export type Biblioteca = "medios" | "videos";
 
+/**
+ * Lo que dice el rechazo al guardar un archivo que no existe o que es de otro cliente (`hooks.ts`). La vista al costado
+ * (`vistaPrevia/avisos.ts`) avisa lo mismo para el archivo que deja afuera: un aviso de lo que impediría publicar tiene que
+ * decir lo que diría el rechazo, no otra cosa («Falta la foto»).
+ */
+export const MENSAJE_DEL_ARCHIVO_AJENO = "Ese archivo no es del cliente de este sitio.";
+
 /** El id más alto que guarda la base (`serial`, 4 bytes). */
 export const ID_MAXIMO = 2_147_483_647;
 

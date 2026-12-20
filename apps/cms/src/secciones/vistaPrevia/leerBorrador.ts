@@ -10,7 +10,7 @@ import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
 import { armarContextoDePublicacion } from "../reglas/contexto";
 import { puedeVerElSitioDe } from "./acceso";
 import { camposDeArriba } from "../reglas/recorrer";
-import { avisosDeVistaPrevia, etiquetaDelCampo, lugarDe } from "./avisos";
+import { avisosDeArchivosAjenos, avisosDeVistaPrevia, etiquetaDelCampo } from "./avisos";
 import { aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo, poblarArchivosDeLaClienta } from "./enVivo";
 import { leerTokenDeVistaPrevia, type DatosDelToken } from "./token";
 
@@ -123,10 +123,9 @@ export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVi
   const { req, clienta, sitio } = acceso;
   const { datos: delMolde, avisos: avisosDelMolde } = aplicarLaOfertaDelMolde(datosParaLaVistaEnVivo(sitio, enviados), sitio);
   const { datos, afuera } = await poblarArchivosDeLaClienta(delMolde, clienta.id, req);
-  const campos = payload.collections["sitios"].config.fields;
-  const avisosDeArchivos = afuera.map((ruta) => `Un archivo de «${lugarDe(ruta, delMolde, campos) ?? "este sitio"}» no es de este cliente y no se muestra.`);
   const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(datos), { publico: false });
-  return armarVistaPrevia(payload, req, datos, clienta, ahora, productos, [...avisosDelMolde, ...avisosDeArchivos]);
+  // Los archivos que quedaron afuera se avisan junto con lo que impediría publicar, con lo que diría el rechazo (D79 del expediente del molde de marca personal).
+  return armarVistaPrevia(payload, req, datos, clienta, ahora, productos, avisosDelMolde, afuera);
 }
 
 /** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
@@ -206,18 +205,20 @@ function armarAjustes(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: D
 
 /**
  * Los avisos de lo que impediría publicar, con los lugares del plan del sitio. Un borrador puede estar a mitad de camino:
- * si no se pueden calcular, no hay avisos y no se cae la vista previa.
+ * si no se pueden calcular, no hay avisos de las reglas (los de los archivos ajenos salen igual) y no se cae la vista previa.
  */
-async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequest, sitio: Sitio): Promise<string[]> {
+async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequest, sitio: Sitio, archivosAjenos: readonly string[]): Promise<string[]> {
+  const campos = payload.collections["sitios"].config.fields;
   const molde = moldeDe(sitio.molde);
-  if (!molde) return [];
+  const datos = sitio as unknown as Record<string, unknown>;
+  // Los archivos que la vista dejó afuera se avisan igual si lo demás no se puede calcular: antes no dependían de eso.
+  if (!molde) return avisosDeArchivosAjenos(datos, campos, archivosAjenos);
   try {
-    const datos = sitio as unknown as Record<string, unknown>;
     const contexto = await armarContextoDePublicacion(payload, datos, req);
-    return avisosDeVistaPrevia(datos, molde, payload.collections["sitios"].config.fields, BLOQUES, contexto);
+    return avisosDeVistaPrevia(datos, molde, campos, BLOQUES, contexto, archivosAjenos);
   } catch (error) {
     console.error(`[vista previa] no se pudieron calcular los avisos: ${tipoDelError(error)}`);
-    return [];
+    return avisosDeArchivosAjenos(datos, campos, archivosAjenos);
   }
 }
 
@@ -233,8 +234,9 @@ function avisosDeLoArmado(secciones: readonly Seccion[]): string[] {
 
 /**
  * El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos
- * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo un archivo que no es del cliente). `productos` son
- * los que buscó quien llama, con el cliente del sitio.
+ * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo una paleta que el molde no ofrece). `productos` son
+ * los que buscó quien llama, con el cliente del sitio. `archivosAjenos` son las rutas de los archivos que la vista dejó afuera:
+ * se avisan con lo que diría el rechazo al publicar (`avisosDeVistaPrevia`).
  */
 async function armarVistaPrevia(
   payload: Payload,
@@ -244,8 +246,9 @@ async function armarVistaPrevia(
   ahora: Date,
   productos: ContextoDeArmado["productos"],
   avisosAdicionales: string[] = [],
+  archivosAjenos: readonly string[] = [],
 ): Promise<ContenidoDeSitio> {
-  const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio);
+  const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio, archivosAjenos);
 
   const contexto: ContextoDeArmado = { ahora, vistaPrevia: true, clientaId: clienta.id, productos };
   const secciones: Seccion[] = [];

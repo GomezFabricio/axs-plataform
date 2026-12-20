@@ -4,6 +4,7 @@ import { conLosTiposEnElMolde } from "../../soporte/moldeSinTipo";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
 import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
+import { MENSAJE_DEL_ARCHIVO_AJENO } from "@/secciones/reglas/referencias";
 import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { documentoDeSabrina, indiceDe, type DocumentoDeSabrina } from "../../soporte/documentoDeSabrina";
 
@@ -209,5 +210,57 @@ describe("los avisos del local del molde de perfumes", () => {
   it("oculto, o en datos, no avisa nada de la foto", () => {
     expect(avisosDelLocal("fotoYDatos", false)).toEqual([]);
     expect(avisosDelLocal("datos")).toEqual([]);
+  });
+});
+
+describe("un archivo que no es del cliente del sitio (vista al costado, pendiente de la tarea 5)", () => {
+  /** La vista al costado deja en `null` el archivo que no es del cliente y le pasa a los avisos la ruta de cada uno. */
+  function conAjenos(datos: Record<string, unknown>, ajenos: string[]): string[] {
+    return avisosDeVistaPrevia(datos, MOLDE, Sitios.fields, BLOQUES, SIN_LIMITE, ajenos);
+  }
+
+  it("avisa lo mismo que diría el rechazo al publicar, no «Falta la foto»", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null };
+
+    const avisos = conAjenos(datos, [`secciones.${lugar}.imagen`]);
+
+    expect(MENSAJE_DEL_ARCHIVO_AJENO).toBe("Ese archivo no es del cliente de este sitio.");
+    expect(avisos).toEqual([`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Presentación».`]);
+    expect(avisos.join(" ")).not.toContain("Falta");
+  });
+
+  it("también en una foto dentro de una lista (la galería), una sola vez por foto", () => {
+    const datos = documento();
+    const lugar = datos.secciones.length;
+    datos.secciones.push({ blockType: "galeria", variante: "mosaico", visible: true, fotos: [{ imagen: 1 }, { imagen: null }, { imagen: null }] });
+
+    expect(conAjenos(datos, [`secciones.${lugar}.fotos.1.imagen`])).toEqual([
+      // La otra foto vacía no es ajena: esa sí falta.
+      "Falta la foto en «Galería».",
+      `${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Galería».`,
+    ]);
+  });
+
+  it("en una sección oculta se avisa igual: publicar rechaza el archivo ajeno se vea la sección o no", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null, visible: false };
+
+    expect(conAjenos(datos, [`secciones.${lugar}.imagen`])).toEqual([`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Presentación».`]);
+  });
+
+  it("sin archivos ajenos todo sigue igual: la foto vacía es «Falta la foto»", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null };
+
+    expect(conAjenos(datos, [])).toEqual(["Falta la foto en «Presentación»."]);
+    expect(avisosDe(datos)).toEqual(["Falta la foto en «Presentación»."]);
+  });
+
+  it("uno que no es de una sección ni de un grupo con nombre se avisa sin lugar", () => {
+    expect(conAjenos(documento(), ["imagenSuelta"])).toEqual([MENSAJE_DEL_ARCHIVO_AJENO]);
   });
 });
