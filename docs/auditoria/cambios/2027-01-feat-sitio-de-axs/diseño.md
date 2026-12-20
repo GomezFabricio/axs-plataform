@@ -49,18 +49,22 @@ Fijado antes de este diseño:
   del catálogo.
 - El 7 no diseña el alta.
 
-**Lo que este diseño espera de la base del 6** (si no está, la tarea 1 del plan lo agrega y lo anota):
+**Lo que este diseño espera de la base del 6.** Se alineó el 2026-12-20 con el borrador del 6
+(`docs/auditoria/cambios/2027-01-feat-alta-con-vista-previa/diseño.md`, sección 14, y sus D29 a D31 y D39), sin
+construir todavía (D31 de este expediente). Si el 6 terminado difiere, vale el 6 y la tarea 1 anota la diferencia.
 
-| Pieza | Qué se espera | Si el 6 la hizo distinta |
+| Pieza | Lo que pone el 6 (su borrador) | Lo que hace el 7 con eso |
 |---|---|---|
-| Fuentes | `next/font` en el layout raíz, expuestas como `--fuente-titulos` y `--fuente-texto` | vale la del 6; la sección 5 queda como propuesta |
-| Paleta | los tokens de `TOKENS_DEL_CATALOGO` como variables CSS, así las secciones de catálogo se dibujan | este proyecto los pasa a las paletas `axsDia` y `axsNoche` del molde (sección 7), con los valores del 6 en la clara si pasan el contraste |
-| Cabecera y pie | componentes que reciben nombre, enlaces y botón por propiedades | se envuelven; ningún texto queda escrito |
-| `/alta` | lee `plan` (`CLAVES_DE_PLAN` del 5) y `rubro` (`CLAVES_DE_MOLDE_GENERICO`); sin `rubro`, lo pregunta; ignora otros parámetros | se adapta `rutaDelAlta` (sección 9) |
-| Dirección del alta | una función `rutaDelAlta` en `sites/axs/lib/alta.ts` | la crea la tarea 1 |
-| Rubros que acepta el alta | una lista o una función que los diga | sin ella, la vidriera ofrece los rubros que su contenido nombra (D21) |
-| `robots` del alta | `/alta` no se indexa | la tarea 13 lo suma al `robots.ts` |
-| Puerto de verificación | el que fije el 6 (este plan usa 3106) | se usa el del 6 |
+| Aplicación | `sites/axs/`, paquete `@axs/sitio-axs`, puerto 3106, las versiones de la aplicación genérica (con Lenis) | suma `app/(vidriera)/` y lo de la vidriera |
+| Fuentes | Bricolage Grotesque en varios pesos, `--fuente-titulos` y `--fuente-texto` (su D30) | la usa (sección 5) |
+| Paleta | `PALETA_DE_AXS` en `lib/paleta.ts`, con `armarPaletaDelCatalogo` (fondo `#F4F5F7`, superficie `#FFFFFF`, texto `#151A22`, acento `#2346B8`) | la sube al paquete como `axsDia` del molde y suma `axsNoche` (sección 7); `lib/paleta.ts` la reexporta y el alta no cambia |
+| Cabecera y pie | `CabeceraDeAxs` con un hueco para la navegación y `PieDeAxs` con un hueco para los enlaces, más el de `/alta/condiciones` (su D31) | llena los huecos con el menú, el botón al alta y los enlaces (sección 6) |
+| Textos de la aplicación | `lib/textos.ts` y el test de que ningún `.tsx` escribe texto (su D29) | suma ahí «Saltar al contenido»; todo lo demás viene del CMS |
+| Dirección del alta | `direccionDelAlta({ plan?, rubro?, periodicidad?, cupon? })` por `@axs/cms-client/claves`; el rubro vale solo con el genérico | la usa en todo botón de contratar (sección 9) |
+| Rubros abiertos | `obtenerOpcionesDelAlta()` con `rubros` abiertos (parámetro `altas.rubrosAbiertos`) | ofrece solo esos (D21) |
+| Condiciones | `/alta/condiciones`, del parámetro `altas.condiciones`, aceptadas al pagar | son las condiciones de contratación de la vidriera: no hay otra página de términos (D14) |
+| Lo que deja para el 7 | la navegación, los enlaces del pie, `robots.txt`, `sitemap.xml` y el `Dockerfile` si va antes que el 8 (su D40) | tareas 7, 12 y 16 |
+| `/alta/**` | sin indexar, `Referrer-Policy: no-referrer` | `robots.ts` lo excluye |
 
 Las páginas de la vidriera van en un grupo de rutas propio, `app/(vidriera)/`, con su layout anidado debajo del layout
 raíz del 6. Así el alta no depende del contenido publicado de la vidriera: si el CMS no entrega el sitio de Axs, el alta
@@ -134,28 +138,29 @@ modernas». Si una pantalla se puede describir así, se rehace. La de Axs: «Ele
 diseñadas, y lo cambiás vos desde el celular».
 
 **Carril:** producto a la vista, utilitario y cálido por la gente y las fotos, no por el fondo. No editorial (sin serif
-itálica, sin columnas con filetes, sin etiquetas en mono), no el SaaS azul con gradiente.
+itálica, sin columnas con filetes, sin etiquetas en mono). El azul del 6 corre el riesgo del SaaS azul: lo que lo aleja es
+que nunca va en gradiente ni con brillo, que va en superficies grandes y que la página la llevan las capturas.
 
-**Color.** Estrategia comprometida: un solo acento saturado, usado en superficies grandes (el botón, la franja del
-precio, el fondo del cierre), no como detalle tímido.
+**Color.** La paleta del 6 (su D30), con estrategia comprometida: un solo acento saturado en superficies grandes (el
+botón, la franja del precio, el fondo del cierre), no como detalle tímido.
 
 | Paleta | Fondo | Superficie | Texto | Acento | Texto sobre el acento | Acento como texto |
 |---|---|---|---|---|---|---|
-| `axsDia` (clara, la de partida) | `#F3F4F6` gris frío | `#FFFFFF` | `#15171C` tinta | `#F5C21B` amarillo de señal | `#15171C` | `#15171C` (el enlace lleva el subrayado en el acento) |
-| `axsNoche` (oscura) | `#111216` | `#1A1C21` | `#ECEEF2` | `#F5C21B` | `#15171C` | `#F5C21B` |
+| `axsDia` (clara, la `PALETA_DE_AXS` del 6) | `#F4F5F7` gris frío | `#FFFFFF` | `#151A22` | `#2346B8` azul cobalto | `#FFFFFF` | `#2346B8` |
+| `axsNoche` (oscura, nueva) | `#111318` | `#1A1D24` | `#ECEEF2` | `#8FA6FF` cobalto claro | `#111318` | `#8FA6FF` |
 
-- Valores de partida: la tarea de diseño los cierra con capturas y con el test de contraste (AA en los pares del
-  proyecto 4). Ningún crema ni ocre (reglas anti-IA, sección 1); el amarillo es limón, no dorado.
-- El amarillo no se usa nunca como color de texto sobre la paleta clara (no llega a 4,5:1).
-- Se distingue de todas las paletas de las clientas (rosa, fucsia, verdes, azul petróleo, piedra): la vidriera muestra
-  esas paletas en sus capturas y su propio color no tiene que competir con ellas.
+- `axsNoche` es de partida: la tarea de diseño la cierra con capturas y con el test de contraste (AA en los pares del
+  proyecto 4). Ningún crema ni ocre (reglas anti-IA, sección 1).
+- El cobalto se distingue de las paletas de las clientas que la vidriera muestra (rosa, fucsia, verdes, azul petróleo,
+  piedra) y no compite con ellas en las capturas.
+- **Alternativa para Fabricio** (D16): un amarillo de señal `#F5C21B` con tinta `#15171C` sobre el mismo gris, que se lee
+  más propio y menos «tecnológico»; cambiarla son los valores de las dos paletas y sus capturas.
 
-**Tipografía** (recomendación para la base del 6; si el 6 ya eligió, vale la del 6): **Archivo**, de Omnibus-Type, una
-fundidora argentina, como **una sola familia elegida a propósito**: títulos en Archivo con el eje de ancho angosto
-(alrededor de 75) y peso 800, como un cartel de comercio; texto en Archivo de ancho normal, 400 y 600. Distinta de todas
-las de los sitios (Cormorant y Mulish, Newsreader y Schibsted Grotesk, Bodoni Moda y Jost, Libre Caslon y Hanken Grotesk,
-DM Serif y Hanken Grotesk) y fuera de la lista prohibida. La tarea de diseño comprueba en la documentación de
-`next/font` cómo se pide el eje de ancho (`axes`) y, si no se puede, usa Archivo en pesos contrastados.
+**Tipografía:** Bricolage Grotesque, la del 6, como una sola familia en varios pesos: títulos en 700 u 800 con
+interletra apretada, texto en 400 y 500. La alternativa de D16 es Archivo, de Omnibus-Type (una fundidora argentina), con
+el eje de ancho angosto en los títulos como un cartel de comercio. Ninguna de las dos está en la lista prohibida ni la usa
+otro sitio (Cormorant y Mulish, Newsreader y Schibsted Grotesk, Bodoni Moda y Jost, Libre Caslon y Hanken Grotesk, DM
+Serif y Hanken Grotesk).
 
 **Composición por página:**
 
@@ -175,8 +180,8 @@ generada con IA en la vidriera: Axs vende sitios y lo que muestra tiene que ser 
 
 **Movimiento:** bajo. El estilo `suave` del paquete (entradas con `whileInView`, ease-out, solo `transform` y
 `opacity`) y `sin-animacion` como alternativa. Una sola coreografía en la carga del inicio: las capturas del abanico se
-abren una vez (menos de 600 ms en total); con menos movimiento, quedan abiertas. Sin Lenis en la vidriera salvo que la
-base del 6 ya lo tenga (D22).
+abren una vez (menos de 600 ms en total); con menos movimiento, quedan abiertas. Lenis viene con la base del 6: la
+vidriera no lo suma a nada más y queda apagado con menos movimiento (D22).
 
 **Anti-referencias:** el constructor de sitios con «en minutos»; tres tarjetas iguales de planes con «Más popular» en una
 pastilla; la cuadrícula de íconos redondeados sobre cada título; el gradiente violeta; la maqueta de una laptop hecha con
@@ -194,14 +199,17 @@ proyecto 3).
 | `/rubros/marca-personal`, `/rubros/perfumerias` | el ítem de ese rubro de `axsRubros` | interés y decisión |
 | `/a-medida` | `axsAMedida` completa y `axsLujo` | interés y decisión del plan caro |
 | `/contacto` | `contacto` | quien prefiere hablar |
-| `/legales/terminos`, `/legales/privacidad`, `/legales/arrepentimiento` | el documento de `axsLegales` | confianza |
+| `/legales/privacidad`, `/legales/arrepentimiento` | el documento de `axsLegales` | confianza |
+
+Las condiciones de contratación no son una página de la vidriera: son `/alta/condiciones`, del 6, y el pie enlaza ahí.
 
 - **Una sección oculta o ausente quita su página** (404) y su entrada del menú. Un rubro sin ítem no tiene página.
 - **El menú** sale de las secciones: «Rubros» (al ancla `#rubros` del inicio), «Planes» y «A medida», cada uno con la
   `etiquetaDelMenu` de su sección. Contacto y legales van en el pie, con el título de su sección o documento.
 - **Los botones de contratar** (sección 9): el principal de la portada, de la cabecera y del cierre lleva al plan
   genérico sin rubro (el alta lo pregunta); el de cada rubro, al genérico con ese rubro; el del a medida, a
-  `plan=aMedida` (con el rubro, en la página de un rubro). [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D29)
+  `plan=aMedida` sin rubro (el alta del 6 usa el rubro solo con el genérico). [Decidido por Axs el 2026-12-20, a
+  confirmar por Fabricio] (D29)
 - **Las preguntas frecuentes van en `/planes`**, junto al precio, donde aparecen las dudas. [Decidido por Axs el
   2026-12-20, a confirmar por Fabricio] (D18)
 - **Las razones del embudo, sin trucos:** sin contadores de tiempo, sin «últimos lugares», sin precios tachados
@@ -266,7 +274,7 @@ Campo `seo` de una sección dueña de página: `{ titulo (60), descripcion (160)
 | `titulo` | texto | 60 | dos líneas como máximo a 390 px |
 | `texto` | texto | 140 | 20 palabras o menos |
 | `imagen` | foto | | obligatoria: el abanico de capturas (sección 14) |
-| `textoDelBoton` | texto | 30 | lleva a `rutaDelAlta({ plan: "generico" })`; la cabecera repite este botón (D20) |
+| `textoDelBoton` | texto | 30 | lleva a `direccionDelAlta({ plan: "generico" })`; la cabecera repite este botón (D20) |
 | `enlaceSecundario` | `{ texto (40), destino: "planes" \| "aMedida" }` | | destino de una lista cerrada |
 
 Textos de partida (plantilla): título «Elegís cómo se ve. Ya está diseñado.»; texto «Sitios para marcas personales y
@@ -285,7 +293,7 @@ y precios». [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D19)
 | `rubros.textoDeLugares` | texto | 80 | con `{lugares}`, por ejemplo «Hasta {lugares} secciones a la vez, y sumás más cuando quieras.» |
 | `rubros.loQueTrae` | lista de textos | de 3 a 8, 80 cada uno | |
 | `rubros.ejemplos` | lista | de 1 a 3 | sección 14 |
-| `rubros.textoDelBoton`, `rubros.textoDelBotonAMedida` | texto | 30, 40 | genérico con el rubro y a medida con el rubro |
+| `rubros.textoDelBoton`, `rubros.textoDelBotonAMedida` | texto | 30, 40 | el genérico con el rubro y el a medida |
 | `rubros.textoDelEnlace` | texto | 30 | el enlace del resumen a la página del rubro |
 | `rubros.seo` | grupo `seo` | | la página del rubro |
 
@@ -344,23 +352,27 @@ el acento lleno.
 
 ### 8.8 `axsLegales`, variante `documento` (familia `documento`, nueva)
 
-`documentos`: de 3 a 3 (una por clave), cada uno `{ documento: "terminos" | "privacidad" | "arrepentimiento", titulo (80),
+`documentos`: exactamente 2 (uno por clave), cada uno `{ documento: "privacidad" | "arrepentimiento", titulo (80),
 actualizadoEl (fecha), apartados: de 1 a 30 { titulo (80, opcional), texto (3000) } }`. Texto plano: cada línea en blanco
 separa un párrafo; ningún HTML. Se dibuja solo en `/legales/<documento>`, con la fecha de actualización arriba.
 
 ## 9. Los botones al alta
 
+La dirección la arma `direccionDelAlta` del proyecto 6 (por `@axs/cms-client/claves`, pura, con ida y vuelta probada
+contra su `leerParametrosDelAlta`). La vidriera la usa con dos formas:
+
 ```ts
-// sites/axs/lib/alta.ts (si el 6 no la dejó)
-export function rutaDelAlta(pedido: { plan: ClaveDePlan; rubro?: ClaveMoldeGenerico | null }): string;
-// rutaDelAlta({ plan: "generico" })                       → "/alta?plan=generico"
-// rutaDelAlta({ plan: "generico", rubro: "perfumes" })    → "/alta?plan=generico&rubro=perfumes"
-// rutaDelAlta({ plan: "aMedida", rubro: "marcaPersonal" }) → "/alta?plan=aMedida&rubro=marcaPersonal"
+direccionDelAlta({ plan: "generico" })                    // "/alta?plan=generico"
+direccionDelAlta({ plan: "generico", rubro: "perfumes" }) // "/alta?plan=generico&rubro=perfumes"
+direccionDelAlta({ plan: "aMedida" })                     // "/alta?plan=aMedida"
 ```
 
-`BotonAlAlta` (`sites/axs/components/vidriera/BotonAlAlta.tsx`) es un `<a>` (un `Link` de Next) con el aspecto de
-`BotonDeAccion` `principal` o secundario, que recibe `texto` y `pedido`. Ningún componente escribe `/alta` fuera de
-`rutaDelAlta`; un test lo busca. [Propuesta]
+La vidriera no pasa `periodicidad` ni `cupon`: el alta los pregunta. Si el 6 terminado no exporta la función, la tarea 1
+la escribe en `sites/axs/lib/alta.ts` con esa firma y el mismo orden de parámetros.
+
+`BotonAlAlta` (`sites/axs/components/vidriera/BotonAlAlta.tsx`) es un `Link` de Next con el aspecto de `BotonDeAccion`
+`principal` o secundario, que recibe `texto` y `pedido`. Ningún archivo de la vidriera escribe `/alta`: un test lo busca.
+[Propuesta]
 
 ## 10. Precios
 
@@ -419,7 +431,7 @@ cambia. [Propuesta]
 | Un plan una vez | cada guardado | `Cada plan va una sola vez.` |
 | Un documento legal una vez | cada guardado | `Ese documento ya está en la lista.` |
 | Los dos planes | al publicar | `Faltan planes: tienen que estar el genérico y el a medida.` |
-| Los tres documentos legales | al publicar | `Faltan documentos legales: <lista de títulos de partida>.` |
+| Los dos documentos legales | al publicar | `Faltan documentos legales: <lista de títulos de partida>.` |
 | Un ejemplo inventado lleva su aclaración | al publicar | `Un ejemplo inventado necesita su aclaración.` |
 | Textos de ejemplo | al publicar (la regla de siempre, `textosQueSiguenDeEjemplo`) | la de siempre |
 | Enlaces `https://` | cada guardado (regla 8) | la de siempre |
@@ -462,9 +474,12 @@ El modelo dice que la contratación online de una suscripción «tiene obligacio
 online y arrepentirse de la compra dentro de un plazo)» y que la facturación y las obligaciones legales se confirman «con
 un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el arrepentimiento en el panel (su sección 14).
 
-- **Tres páginas:** términos y condiciones, política de privacidad (Ley 25.326 de protección de datos personales: qué datos
-  pide el alta, para qué y cómo pedir que se borren) y arrepentimiento (cómo se arrepiente y cómo se da de baja, con el
-  plazo de `diasDeArrepentimiento`). [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D14)
+- **Dos páginas propias:** política de privacidad (Ley 25.326 de protección de datos personales: qué datos pide el alta,
+  para qué y cómo pedir que se borren) y arrepentimiento (cómo se arrepiente y cómo se da de baja, con el plazo de
+  `diasDeArrepentimiento`). [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D14)
+- **Las condiciones de contratación son las del alta** (`/alta/condiciones`, parámetro `altas.condiciones` del 6, con su
+  versión aceptada al pagar). La vidriera no tiene otra página de términos: dos textos de condiciones podrían decir cosas
+  distintas. El pie enlaza a la del 6.
 - **Nacen con texto de ejemplo** (`reemplazar(...)` de la plantilla): la regla de siempre no deja publicar el sitio hasta
   que se carguen los textos revisados por un abogado. Ningún texto legal de este diseño se publica como definitivo.
 - **El enlace de arrepentimiento** va en el pie de todas las páginas, con el título del documento («Botón de
@@ -483,8 +498,10 @@ un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el ar
 - **Open Graph y la tarjeta grande de X:** la imagen del `seo` de la página o, sin ella, la de `ajustes.seo.imagen`. No se
   generan imágenes por código. [Propuesta] (D27)
 - **`sitemap.ts`:** el inicio, `/planes`, `/a-medida` y `/contacto` si sus secciones están, una entrada por rubro
-  publicado y las tres legales, todas con `ajustes.urlDelSitio`. Sin dominio, vacío.
-- **`robots.ts`:** sin dominio, no indexar nada (como decants); con dominio, todo menos `/alta` y la vista previa, con el
+  publicado, las dos legales y `/alta` (la puerta del alta; sus páginas internas no), todas con `ajustes.urlDelSitio`.
+  Sin dominio, vacío.
+- **`robots.ts`:** sin dominio, no indexar nada (como decants); con dominio, todo menos `/alta/` (las páginas internas del
+  alta, que el 6 ya marca `noindex`) y la vista previa, con el
   mapa del sitio. [Propuesta] (D30)
 - **Datos estructurados:** en el inicio, una `Organization` con el nombre, el área (`datosDeContacto.localidad`) y las
   redes del pie; en `/planes`, el `Service` de la sección 10. Escapados con `jsonParaUnScript`.
@@ -514,8 +531,8 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
 
 - Contraste: el test de la matriz del proyecto 4 recorre `axsDia` y `axsNoche` (texto, texto secundario y tenue sobre
   fondo y superficie; texto sobre el acento).
-- Un enlace «Saltar al contenido» y `<main>`, `<nav>`, `<header>`, `<footer>`. Su texto vive en `TEXTOS_DEL_SITIO`, como
-  el del 404 (D24 del proyecto 4): es parte de la página, no de una sección, y se tiene que dibujar aunque el CMS no
+- Un enlace «Saltar al contenido» y `<main>`, `<nav>`, `<header>`, `<footer>`. Su texto vive en `lib/textos.ts` del 6,
+  como el del 404 (D24 del proyecto 4, D29 del 6): es parte de la página, no de una sección, y se tiene que dibujar aunque el CMS no
   responda. [Propuesta]
 - Un solo `h1` por página (el título de la sección dueña) y niveles sin saltos.
 - Foco visible con el anillo de la paleta en todo control; objetivos de toque de 44 px.
@@ -572,7 +589,7 @@ Con test primero (CLAUDE.md, `docs/auditoria/config.yaml`). Cada test nuevo se v
   otro sitio lee el global (un espía en `findGlobal`); el contenido publicado de los sitios de hoy es igual antes y
   después; las migraciones suben, bajan y vuelven a subir; la carga inicial deja al cliente con cortesía y un sitio que no
   se publica por los textos legales de ejemplo, y que se publica al reemplazarlos.
-- **sites/axs:** `rutaDelAlta` con y sin rubro; ningún `/alta` escrito fuera de `lib/alta.ts`; `seccionesDelInicio` y
+- **sites/axs:** cada botón de contratar con su `direccionDelAlta`; ningún `/alta` escrito en la vidriera; `seccionesDelInicio` y
   `menuDe` con secciones ocultas y ausentes; una ruta de rubro por cada molde genérico; `completarMarcas`; cada componente
   con y sin precios; ningún monto escrito en el código del sitio (busca `$`, `29.900`, `29900`, `49.900`, `300.000` y
   cualquier número de cinco o más cifras en `.ts` y `.tsx` fuera de los tests); ningún color, texto ni fuente escritos
@@ -592,8 +609,8 @@ Con test primero (CLAUDE.md, `docs/auditoria/config.yaml`). Cada test nuevo se v
    antes de publicar las mira.
 5. **La norma exige arrepentirse sin iniciar sesión o el enlace en la primera pantalla.** Mitiga: el WhatsApp y el correo
    de la página de arrepentimiento mientras tanto; confirmar con un abogado antes de publicar (D14).
-6. **El amarillo se lee como advertencia u obra en construcción.** Detecta: las capturas lado a lado con las fotos reales.
-   Mitiga: el amarillo en superficies grandes y pocas, la tinta como protagonista; la alternativa es la paleta del 6.
+6. **El cobalto se lee como el SaaS azul de siempre.** Detecta: la prueba de la frase del competidor sobre las capturas.
+   Mitiga: sin gradiente ni brillo, las capturas como protagonistas; la alternativa de D16 (amarillo y tinta).
 7. **El campo del botón de la cabecera confunde a quien edita** (D20). Mitiga: su descripción en el panel lo dice.
 
 ## 24. Fuera de alcance
@@ -610,4 +627,4 @@ la medición de visitas; un blog o novedades; testimonios y cifras inventados; u
 - **El `PRODUCT.md` de `sites/axs`**: diales (variación media, motion bajo, densidad baja), voz, anti-referencias y la
   regla de las capturas reales.
 - **Pedir a Sabrina su permiso escrito** si Fabricio quiere su sitio como ejemplo.
-- **La revisión legal** de las tres páginas antes de publicar.
+- **La revisión legal** de las dos páginas antes de publicar, junto con las condiciones del alta del 6.

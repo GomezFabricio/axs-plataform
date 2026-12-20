@@ -11,7 +11,7 @@
 > 6.1), `docs/anti-ia-principios.md`, la sección 19 del diseño del proyecto 5 y el diseño del proyecto 6.
 > Para ejecutarlo con agentes: superpowers:subagent-driven-development, tarea por tarea, con una revisión después de cada
 > una.
-> Numeración: D1 a D30 son decisiones de este expediente; DP1 a DP8, del plan (abajo).
+> Numeración: D1 a D31 son decisiones de este expediente (la tarea 1 suma desde D32); DP1 a DP8, del plan (abajo).
 
 **Objetivo:** que una persona llegue a la vidriera de Axs, vea los planes con los precios vigentes y ejemplos reales de su
 rubro, y entre al alta con su plan y su rubro elegidos; y que Axs edite todo eso desde su panel.
@@ -79,19 +79,21 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
   `PreciosPublicos`, `obtenerPrecios(opciones?)` desde `@axs/cms-client`; las claves también por `@axs/cms-client/claves`;
   el servicio de cortesía en `apps/cms/src/cobros/servicios/cortesia.ts` y la cortesía que la carga inicial da a cada
   cliente que crea.
-- **Del 6** (diseño de este expediente, sección 2): la aplicación `sites/axs/` con su paquete (en este plan
-  `@axs/sitio-de-axs`; si el 6 lo llamó distinto, se usa ese en cada comando), su layout raíz, sus fuentes y tokens, su
-  cabecera y su pie mínimos, `/alta`, `vitest` con `happy-dom`, `proxy.ts` y `Dockerfile`. Puerto de verificación: 3106 o
-  el que fije el 6.
+- **Del 6** (su borrador del 2026-12-20, sección 14 y D29 a D31, D39 y D40; la tabla de la sección 2 del diseño de este
+  expediente): la aplicación `sites/axs/`, paquete `@axs/sitio-axs`, puerto 3106; `app/layout.tsx` con Bricolage
+  Grotesque y `PALETA_DE_AXS` de `lib/paleta.ts`; `CabeceraDeAxs` y `PieDeAxs` con sus huecos; `app/not-found.tsx`;
+  `lib/textos.ts` y su test de que ningún `.tsx` escribe texto; `lib/cms.ts`; `vitest` con `happy-dom`; `/alta/**`; y en
+  `@axs/cms-client`, `direccionDelAlta`, `leerParametrosDelAlta` y `obtenerOpcionesDelAlta`. Si el 6 terminado se llama
+  distinto, se usa su nombre en cada comando y se anota.
 
 ## Restricciones globales
 
 - **Ninguna dependencia nueva.** Las mediciones usan el `playwright-core` de fuera de las dependencias (D24).
 - **Ningún precio escrito:** todo monto sale de `obtenerPrecios()`. Un test lo busca (tarea 7).
 - **Ningún texto, color ni fuente escritos** en un componente de `sites/axs` ni en una exclusiva: textos del CMS, colores
-  de la paleta, fuentes por `--fuente-titulos` y `--fuente-texto`. Lo único que el sitio escribe vive en `TEXTOS_DEL_SITIO`
-  (el 404 y «Saltar al contenido»).
-- **Ninguna dirección del alta escrita** fuera de `sites/axs/lib/alta.ts`.
+  de la paleta, fuentes por `--fuente-titulos` y `--fuente-texto`. Lo único que la vidriera escribe vive en `lib/textos.ts`
+  del 6 («Saltar al contenido»).
+- **Ninguna dirección del alta escrita** en la vidriera: toda sale de `direccionDelAlta`.
 - **Nada de terceros:** ningún script, fuente, píxel ni iframe de otro origen (D13).
 - **No tocar `/alta`** ni lo que el 6 puso para el alta.
 - **Copy:** sin raya (em-dash) en ningún texto visible ni de partida; voseo; nombres de Formosa; sin verbos de relleno;
@@ -116,7 +118,7 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
 2. **Una fecha que se corre:** `vigenteDesde: "2027-04-01"` con el servidor en UTC se dibuja «1 de abril de 2027», no «31
    de marzo». Tarea 9.
 3. **Rutas que no existen:** `/rubros/perfumes` (la clave interna), `/rubros/Perfumerias`, `/rubros/%2e%2e`,
-   `/legales/otro`, y `/a-medida` con su sección oculta: 404 con la página de siempre, sin error del servidor. Tareas 10,
+   `/legales/otro`, `/legales/terminos` (las condiciones son del alta), y `/a-medida` con su sección oculta: 404 con la página de siempre, sin error del servidor. Tareas 10,
    11 y 12.
 4. **Secciones ocultas:** con `axsAMedida` oculta, el menú no la nombra, el inicio no la dibuja, la página da 404 y el plan
    a medida de `/planes` sigue llevando al alta. Con un rubro quitado, su resumen no está y su página da 404. Tareas 7 y 10.
@@ -134,43 +136,46 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
   imagenYTexto, `celulares` imagenYTexto, `dosPlanes` ofertas, `encargo` imagenYTexto, `grabacion` video, `llamado` frase,
   `documento` documento). `Familia` suma `"documento"`.
 - **DP3. Etiquetas del panel:** «Portada», «Rubros», «El panel», «Planes», «A medida», «Lujo», «Cierre», «Legales».
-- **DP4. Paletas:** claves `axsDia` y `axsNoche`, etiquetas «Día» y «Noche», valores de partida de la sección 5 del diseño.
+- **DP4. Paletas:** claves `axsDia` y `axsNoche`, etiquetas «Día» y «Noche». `axsDia` tiene los valores de
+  `PALETA_DE_AXS` del 6; `axsNoche`, los de partida de la sección 5 del diseño.
 - **DP5. Marcas permitidas por campo:** `axsRubros.rubros.textoDeLugares`: `{lugares}`; `axsPlanes.textos.ahorroAnual`:
   `{porcentaje}`; `conPagoInicial`: `{monto}`, `{cuotas}`; `pagoInicialDeContado`: `{monto}`; `cambioDePrecios`: `{fecha}`;
   `axsLujo.textoDelPrecio`: `{monto}`. Viven en `MARCAS_DE_AXS` de `catalogo/axs/claves.ts` (sin Zod, también las lee el
   panel).
 - **DP6. El sitio:** `SLUG_DEL_SITIO = "sitio-de-axs"` en `sites/axs/lib/sitio.ts`; `RUTAS` y `VAN_AL_INICIO` en
-  `lib/paginas.ts`; `RUTA_DE_RUBRO` y `RUTA_DE_DOCUMENTO` (`terminos`, `privacidad`, `arrepentimiento`) en `lib/rubros.ts` y
+  `lib/paginas.ts`; `RUTA_DE_RUBRO` y `RUTA_DE_DOCUMENTO` (`privacidad`, `arrepentimiento`) en `lib/rubros.ts` y
   `lib/legales.ts`.
 - **DP7. Revalidación:** cada página exporta `revalidate = 60`; `obtenerPrecios` guarda 300 por su cuenta.
-- **DP8. Comandos:** `pnpm --filter @axs/sitio-de-axs test`, `pnpm --filter @axs/cms test -- <ruta>`, `pnpm --filter
+- **DP8. Comandos:** `pnpm --filter @axs/sitio-axs test`, `pnpm --filter @axs/cms test -- <ruta>`, `pnpm --filter
   @axs/cms-client test`, `pnpm --filter @axs/secciones test`, `pnpm test`, `pnpm typecheck`, `pnpm lint`.
 
 ---
 
 ## Fase 1: el CMS
 
-### Task 1: Comparar la base del 6 y la dirección del alta
+### Task 1: Comparar la base del 6 y fijar los botones al alta
 
 **Juicio:** mecánico.
 
 **Files:**
-- Create (si el 6 no la dejó): `sites/axs/lib/alta.ts`
-- Create: `sites/axs/tests/alta.test.ts`
-- Modify: `docs/auditoria/cambios/2027-01-feat-sitio-de-axs/decisiones.md` (una entrada con cada diferencia de la base)
+- Create: `sites/axs/tests/botonesAlAlta.test.ts`
+- Create (solo si el 6 terminado no exporta `direccionDelAlta`): `sites/axs/lib/alta.ts` con esa firma
+- Modify: `docs/auditoria/cambios/2027-01-feat-sitio-de-axs/decisiones.md` (una entrada por cada diferencia, desde D32)
 
 **Interfaces:**
-- Produces: `rutaDelAlta(pedido: { plan: ClaveDePlan; rubro?: ClaveMoldeGenerico | null }): string` (diseño, sección 9).
+- Consumes: `direccionDelAlta({ plan?, rubro?, periodicidad?, cupon? }): string` y `leerParametrosDelAlta(consulta,
+  rubrosAbiertos)` del 6 (diseño, sección 9).
+- Produces: `PEDIDOS_DE_LA_VIDRIERA` en `sites/axs/lib/paginas.ts`: los tres pedidos que usa la vidriera (`{ plan:
+  "generico" }`, `{ plan: "generico", rubro }` por cada clave de `CLAVES_DE_MOLDE_GENERICO`, `{ plan: "aMedida" }`).
 
-- [ ] **Step 1: Recorrer la tabla de la sección 2 del diseño** contra `sites/axs/` y anotar en `decisiones.md` (D31 en
-  adelante) qué está, qué está distinto y qué falta. Si falta la aplicación o `/alta`, detenerse e informarlo.
-- [ ] **Step 2: Tests, en rojo:** `rutaDelAlta del genérico sin rubro es /alta?plan=generico`; `con rubro suma
-  &rubro=perfumes`; `el a medida con rubro es /alta?plan=aMedida&rubro=marcaPersonal`; `rubro null es como sin rubro`;
-  `cada clave de CLAVES_DE_PLAN y de CLAVES_DE_MOLDE_GENERICO da una dirección que /alta acepta` (si el 6 exporta su
-  lector de parámetros, el test lo usa; si no, compara con la forma de arriba).
-- [ ] **Step 3: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-de-axs test -- tests/alta.test.ts`
-- [ ] **Step 4: Implementar** con `URLSearchParams`, `plan` primero.
-- [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): dirección del alta con plan y rubro`
+- [ ] **Step 1: Recorrer la tabla de la sección 2 del diseño** contra `sites/axs/` y anotar en `decisiones.md` cada
+  diferencia con el borrador del 6. Si falta la aplicación o `/alta`, detenerse e informarlo.
+- [ ] **Step 2: Tests, en rojo:** `cada pedido de la vidriera vuelve igual con leerParametrosDelAlta` (ida y vuelta, con
+  todos los rubros abiertos); `el genérico sin rubro es /alta?plan=generico`; `el genérico con perfumes es
+  /alta?plan=generico&rubro=perfumes`; `el a medida no lleva rubro`.
+- [ ] **Step 3: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs test -- tests/botonesAlAlta.test.ts`
+- [ ] **Step 4: Implementar** `PEDIDOS_DE_LA_VIDRIERA`.
+- [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): los botones de la vidriera al alta`
 
 ---
 
@@ -183,23 +188,27 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
 - Modify: `packages/cms-client/src/catalogo/claves.ts` (`TIPOS_DE_SECCION`, `VARIANTES`, `FAMILIAS`, `Familia`,
   `CLAVES_DE_PALETA`, `CLAVES_DE_MOLDE`), `moldes.ts` (`MOLDES.axs`)
 - Create: `packages/secciones/src/paletas/axs.ts`; Modify: `paletas/index.ts`
+- Modify: `sites/axs/lib/paleta.ts` (del 6: `PALETA_DE_AXS` pasa a reexportar `PALETA_AXS_DIA`, con los mismos valores)
 - Modify: `packages/secciones/src/basicos/Precio.tsx` (exporta `formatearPesos`)
-- Create: migración `<fecha>_molde_axs_valores` (los valores nuevos de los enumerados de molde, paleta y tipo de bloque)
+- Create: migración `<fecha>_molde_axs_valores` (los valores nuevos de los enumerados de molde y de paleta)
 - Test: `packages/cms-client/tests/catalogo.test.ts`, `packages/secciones/tests/paletas.test.ts` (o el de contraste de
-  hoy), `packages/secciones/tests/precio.test.tsx`, el test de migraciones del CMS que cubre los enumerados
+  hoy), `packages/secciones/tests/precio.test.tsx`, el test de migraciones del CMS que cubre los enumerados, el de la paleta
+  del alta del 6 (sin cambios)
 
 **Interfaces:**
-- Produces: `TIPOS_DE_AXS`, `VARIANTES_DE_AXS`, `FAMILIAS_DE_AXS`, `ETIQUETAS_DE_AXS`, `MARCAS_DE_AXS` (DP2, DP3, DP5);
-  `MOLDE_AXS` (diseño, sección 7); `PALETA_AXS_DIA`, `PALETA_AXS_NOCHE` (`PaletaDelCatalogo`);
-  `formatearPesos(monto: number): string`.
+- Produces: `TIPOS_DE_AXS`, `VARIANTES_DE_AXS`, `FAMILIAS_DE_AXS`, `ETIQUETAS_DE_AXS`, `MARCAS_DE_AXS` (DP2, DP3, DP5), todavía
+  fuera de `TIPOS_DE_SECCION`; `MOLDE_AXS` con solo sus cinco tipos de catálogo (`proposito`, `comoTrabajo`, `testimonios`,
+  `faq`, `contacto`), sin obligatorias y con `minimoDeVisibles: 3`; `PALETA_AXS_DIA`, `PALETA_AXS_NOCHE`
+  (`PaletaDelCatalogo`); `formatearPesos(monto: number): string`.
 
 - [ ] **Step 1: Tests, en rojo:** `armarMolde acepta el molde axs`; `el molde axs es a medida y no está entre los
   genéricos`; `axs ofrece una paleta oscura` (el test de la regla del 2026-12-20 lo recorre solo); `cada paleta de axs
-  pasa AA en los pares del proyecto 4`; `formatearPesos(29900) da «$ 29.900»` y `Precio dibuja igual que antes` (el test
-  de hoy sin cambios); `las marcas de MARCAS_DE_AXS son de la lista de DP5`; `la migración sube, baja y vuelve a subir`.
+  pasa AA en los pares del proyecto 4`; `PALETA_DE_AXS del alta es la misma que antes` (valores comparados uno por uno);
+  `formatearPesos(29900) da «$ 29.900»` y `Precio dibuja igual que antes` (el test de hoy sin cambios); `las marcas de
+  MARCAS_DE_AXS son de la lista de DP5`; `la migración sube, baja y vuelve a subir`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Los tipos de Axs entran en `TIPOS_DE_SECCION` después de las exclusivas que existan y antes
-  del lujo. El molde todavía no tiene bloques: la tarea lista los tipos y el test de `armarMolde` usa las claves.
+- [ ] **Step 3: Implementar.** Las exclusivas entran en `TIPOS_DE_SECCION` (después de las que existan, antes del lujo)
+  recién con su bloque, en las tareas 3 y 4, que también las suman al molde.
 - [ ] **Step 4: Verde y suite completa.** Run: `pnpm test`
 - [ ] **Step 5: Validar rompiendo:** quitar `axsNoche` del molde (falla la regla de la paleta oscura); bajar el texto de
   `axsDia` a `#6B6F78` (falla el contraste).
@@ -213,7 +222,9 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
 
 **Files:**
 - Create: `packages/cms-client/src/catalogo/axs/esquemas.ts` (`EjemploSchema` y los cinco esquemas)
-- Modify: `packages/cms-client/src/contrato.ts` (`SeccionSchema`)
+- Modify: `packages/cms-client/src/contrato.ts` (`SeccionSchema`), `catalogo/claves.ts` (los cinco tipos entran en
+  `TIPOS_DE_SECCION`, `VARIANTES` y `FAMILIAS`), `catalogo/axs/molde.ts` (suma los cinco, `axsPortada` obligatoria y al
+  principio)
 - Create: `apps/cms/src/secciones/bloques/axs/{comunes,portada,panel,aMedida,lujo,cierre}.ts`
 - Modify: `apps/cms/src/secciones/bloques/index.ts` (`BLOQUE_POR_TIPO`, `MAPEADORES`)
 - Create: migración `<fecha>_bloques_de_axs_1` (generada con `payload migrate:create`)
@@ -243,7 +254,9 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
 **Juicio:** integración, de riesgo alto (toca el armado de todo sitio).
 
 **Files:**
-- Modify: `packages/cms-client/src/catalogo/axs/esquemas.ts` (los tres esquemas), `contrato.ts`
+- Modify: `packages/cms-client/src/catalogo/axs/esquemas.ts` (los tres esquemas), `contrato.ts`, `catalogo/claves.ts` (los
+  tres tipos), `catalogo/axs/molde.ts` (queda como la sección 7 del diseño: los trece tipos, sus cuatro obligatorias y
+  `minimoDeVisibles: 6`)
 - Create: `apps/cms/src/secciones/bloques/axs/{planes,rubros,legales}.ts`; Modify: `bloques/index.ts`
 - Modify: `apps/cms/src/secciones/contrato/comunes.ts` (`ContextoDeArmado.lugaresPorMolde`),
   `contrato/contenidoPublicado.ts`, y los dos llamadores de la vista previa (`secciones/vistaPrevia/leerBorrador.ts` y la
@@ -261,7 +274,7 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
 
 - [ ] **Step 1: Tests, en rojo:**
   - `planes tiene exactamente dos, uno por clave`, `rubros acepta solo claves de CLAVES_DE_MOLDE_GENERICO`, `legales tiene
-    los tres documentos` (topes de Payload); `un apartado legal pasa de 3000 y se rechaza`.
+    los dos documentos` (topes de Payload); `el molde axs queda igual a la tabla de la sección 7 del diseño`; `un apartado legal pasa de 3000 y se rechaza`.
   - `el contenido publicado del sitio de Axs trae en cada rubro los lugares del parámetro` y `después de cambiar el
     parámetro a 7, trae 7` (en lo publicado, en la vista previa de la pestaña y en la vista al costado).
   - `un sitio sin axsRubros no lee el global de parámetros` (espía en `payload.findGlobal` con el slug `parametros`, en
@@ -325,7 +338,7 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
   `salida/portada-muestrario.jpg`, `salida/<rubro>.jpg` y `salida/casa-benitez.jpg` (1440 y 390 en dos archivos cada uno).
 
 - [ ] **Step 1: Escribir la plantilla** con los textos de partida (diseño, secciones 8.1 y 25), con las reglas del copy y
-  sin raya. Los tres documentos legales con `reemplazar(...)`.
+  sin raya. Los dos documentos legales con `reemplazar(...)`.
 - [ ] **Step 2: Tests, en rojo:** `la carga crea el cliente sitio-de-axs con nombre Axs, su cortesía y su sitio con el
   molde axs`; `repetirla no duplica nada`; `el sitio nace con las visibles y ocultas de la sección 7, en ese orden`;
   `publicarlo se rechaza por los textos legales de ejemplo` y `al reemplazarlos, se publica`; `las capturas quedan en la
@@ -347,16 +360,19 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
 **Juicio:** diseño.
 
 **Files:**
-- Create: `sites/axs/lib/{sitio,contenido,precios,paginas,rubros,legales,marcas,registro,metadatos,textosDelSitio}.ts`
-- Create: `sites/axs/app/(vidriera)/layout.tsx`, `sites/axs/app/(vidriera)/not-found.tsx`
-- Create: `sites/axs/components/vidriera/{CabeceraDeLaVidriera,PieDeLaVidriera,BotonAlAlta}.tsx`
+- Create: `sites/axs/lib/{sitio,contenido,precios,paginas,rubros,legales,marcas,registro,metadatos}.ts`; Modify: `lib/textos.ts` del 6 («Saltar al contenido»)
+- Create: `sites/axs/app/(vidriera)/layout.tsx` (el 404 es el `app/not-found.tsx` del 6)
+- Create: `sites/axs/components/vidriera/{MenuDeLaVidriera,EnlacesDelPie,BotonAlAlta}.tsx` (van en los huecos de
+  `CabeceraDeAxs` y `PieDeAxs` del 6)
 - Test: `sites/axs/tests/{paginas,rubros,marcas,precios,sinTextosEscritos,sinColoresEscritos,sinPreciosEscritos,sinAltaEscrita,cabeceraYPie}.test.ts(x)`
 
 **Interfaces:**
-- Consumes: `rutaDelAlta` (tarea 1); `obtenerSitio`, `obtenerPrecios`, `PreciosPublicos`; `formatearPesos` (tarea 2).
+- Consumes: `direccionDelAlta`, `obtenerOpcionesDelAlta` (6) y `PEDIDOS_DE_LA_VIDRIERA` (tarea 1); `obtenerSitio`, `obtenerPrecios`, `PreciosPublicos`; `formatearPesos` (tarea 2).
 - Produces:
   - `leerVidriera(): Promise<ContenidoDeSitio>` (con `cache` de React; `SitioNoDisponible` del 5 se deja subir).
   - `leerPrecios(): Promise<PreciosPublicos | null>` (con `cache`; un error da `null` y un `console.error` sin detalle).
+  - `leerRubrosAbiertos(): Promise<readonly ClaveMoldeGenerico[] | null>` (de `obtenerOpcionesDelAlta`, con `cache`; un
+    error da `null`, y con `null` valen los rubros del contenido, D21).
   - `RUTAS`, `VAN_AL_INICIO`, `seccionesDelInicio`, `seccionDe`, `menuDe` (diseño, sección 6).
   - `RUTA_DE_RUBRO: Readonly<Record<ClaveMoldeGenerico, string>>`, `rubroDeLaRuta(ruta: string): ClaveMoldeGenerico | null`;
     `RUTA_DE_DOCUMENTO`, `documentoDeLaRuta(ruta: string)`.
@@ -375,14 +391,14 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
   - `completarMarcas reemplaza cada marca y deja el resto igual`.
   - `fechaLarga("2027-04-01") es «1 de abril de 2027» con TZ=UTC y con TZ=America/Argentina/Buenos_Aires`.
   - `leerPrecios da null si obtenerPrecios lanza` y `si la forma no es la del esquema`.
-  - `la cabecera tiene el nombre, el menú y el botón al alta con el texto de la portada`; `el pie tiene las legales y el
-    enlace de arrepentimiento con el título de su documento`; `el layout pone la paleta del sitio y «Saltar al
+  - `la cabecera tiene el nombre, el menú y el botón al alta con el texto de la portada`; `el pie tiene contacto, las
+    legales, el enlace de arrepentimiento con el título de su documento y el de las condiciones del 6`; `el layout pone la paleta del sitio y «Saltar al
     contenido»`.
   - Los detectores: ningún texto ni color escritos en `components/` y `app/` (copiados de Casa Benítez); `ningún monto
-    escrito` (sección 22 del diseño); `ningún /alta fuera de lib/alta.ts`.
+    escrito` (sección 22 del diseño); `ningún /alta escrito en la vidriera` (todo sale de `direccionDelAlta`).
 - [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El layout de `(vidriera)` envuelve la cabecera y el pie del 6 (o los reemplaza si no
-  reciben propiedades, anotándolo), pone las variables de la paleta del sitio en su contenedor y el estilo de animación.
+- [ ] **Step 3: Implementar.** El layout de `(vidriera)` pone el menú y el botón en el hueco de `CabeceraDeAxs` y los
+  enlaces en el de `PieDeAxs`, las variables de la paleta elegida en el panel en su contenedor y el estilo de animación.
   Cada página de las tareas 8 a 12 exporta `generateMetadata` con `metadatosDe` y el `seo` de su sección (diseño,
   sección 16), con su test de título, descripción, imagen para compartir y canónica con y sin dominio.
 - [ ] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): base de las páginas de la vidriera`
@@ -460,11 +476,11 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
 - Produces: `generateStaticParams()` (uno por rubro del contenido publicado), `generateMetadata` con el `seo` del rubro.
 
 - [ ] **Step 1: Tests, en rojo** (Foco 3 y 4): `la página del rubro muestra su captura, lo que trae, el texto de lugares
-  con el número del contrato y sus ejemplos`; `el botón lleva al genérico con ese rubro y el secundario al a medida con
-  ese rubro`; `un ejemplo inventado muestra su aclaración debajo de la captura, fuera de la imagen`; `un ejemplo sin
+  con el número del contrato y sus ejemplos`; `el botón lleva al genérico con ese rubro y el secundario al a medida, sin
+  rubro`; `un ejemplo inventado muestra su aclaración debajo de la captura, fuera de la imagen`; `un ejemplo sin
   enlace no dibuja un enlace vacío`; `/rubros/perfumes, /rubros/Perfumerias, /rubros/%2e%2e y un rubro quitado del
-  documento dan 404`; `los parámetros estáticos son los rubros del contenido`; `si el 6 publica los rubros del alta, uno
-  que no está no tiene página` (D21; si el 6 no los publica, el test se anota como no aplicable).
+  documento dan 404`; `los parámetros estáticos son los rubros del contenido`; `un rubro cerrado en las opciones del alta
+  no tiene página ni resumen` y `si las opciones no llegan, valen los del contenido` (D21).
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): páginas de los rubros`
@@ -499,14 +515,15 @@ armado compartido), la 7 (la base de las páginas) y la 13 (la vista previa) val
 **Files:**
 - Create: `sites/axs/components/vidriera/AxsDocumentoLegal.tsx`; `sites/axs/app/(vidriera)/contacto/page.tsx`,
   `legales/[documento]/page.tsx`
-- Create o Modify (si el 6 los dejó): `sites/axs/app/sitemap.ts`, `sites/axs/app/robots.ts`
+- Create: `sites/axs/app/sitemap.ts`, `sites/axs/app/robots.ts` (los deja al 7 el 6, su D40)
+- Create (si el 6 no lo dejó y el 8 no empezó): `sites/axs/Dockerfile`, copiado de Casa Benítez, con su `dockerfile.test.ts`
 - Test: `sites/axs/tests/{contacto,legales,sitemap,robots}.test.ts(x)`
 
 - [ ] **Step 1: Tests, en rojo:** `contacto dibuja la sección del catálogo`; `cada documento legal tiene su título, la
   fecha de actualización y un párrafo por bloque de texto, sin HTML` (un `<script>` en el texto sale como texto);
-  `/legales/otro da 404`; `el mapa del sitio, con dominio, tiene el inicio, planes, a medida, contacto, un rubro por ítem
-  y las tres legales, con direcciones completas` y `sin dominio está vacío`; `robots sin dominio no deja indexar nada` y
-  `con dominio deja todo menos /alta y la vista previa, con el mapa`.
+  `/legales/otro y /legales/terminos dan 404`; `el mapa del sitio, con dominio, tiene el inicio, planes, a medida,
+  contacto, un rubro por ítem abierto, las dos legales y /alta, con direcciones completas` y `sin dominio está vacío`;
+  `robots sin dominio no deja indexar nada` y `con dominio deja todo menos /alta/ y la vista previa, con el mapa`.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): contacto, legales, mapa del sitio y robots`

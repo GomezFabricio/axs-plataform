@@ -28,8 +28,9 @@ marketing (embudo) y permite contratar ahí mismo», y «se construye con la mis
 prueba del sistema».
 
 - **Las páginas de la vidriera** en `sites/axs/`: el inicio, planes y precios, una página por rubro con sus ejemplos, el
-  plan a medida con las secciones de lujo, contacto y tres páginas legales. Todo botón de contratar lleva a
-  `/alta?plan=…&rubro=…`, el alta del proyecto 6.
+  plan a medida con las secciones de lujo, contacto, privacidad y arrepentimiento (las condiciones de contratación son
+  las del alta, `/alta/condiciones`, del proyecto 6). Todo botón de contratar lleva a `/alta?plan=…&rubro=…`, armado con
+  `direccionDelAlta()` del proyecto 6.
 - **El contenido vive en el CMS**, como el de cualquier sitio: Axs es un cliente más (`sitio-de-axs`) con un molde a
   medida (`axs`) y lo edita desde su panel, con borrador, vista previa y publicación.
 - **Los precios nunca se escriben:** llegan de `obtenerPrecios()` (proyecto 5). Si no llegan, la página no muestra
@@ -59,22 +60,23 @@ textos legales (la revisa un abogado), medir visitas (decisión D13), un blog, t
 ## Lo que se espera del proyecto 6
 
 El 6 crea la aplicación y su base; este proyecto la llena. Detalle en `diseño.md`, sección 2, y en `tareas.md`,
-«Lo que este plan supone del proyecto 6». Lo esencial:
+«Lo que este plan supone del proyecto 6». Este diseño se alineó el 2026-12-20 con el borrador del 6 que estaba en
+`docs/auditoria/cambios/2027-01-feat-alta-con-vista-previa/` (D31). Lo esencial:
 
-1. `sites/axs/` con Next App Router, TypeScript estricto y Tailwind, `lang="es-AR"`, las fuentes con `next/font`
-   expuestas como `--fuente-titulos` y `--fuente-texto`, y los tokens de paleta con los nombres de `TOKENS_DEL_CATALOGO`.
-2. Una cabecera y un pie mínimos que reciben sus textos y enlaces por propiedades (no los escriben).
-3. `/alta` que lee `plan` (de `CLAVES_DE_PLAN`) y `rubro` (de `CLAVES_DE_MOLDE_GENERICO`), acepta que falte `rubro` e
-   ignora parámetros que no conoce.
-4. Si el 6 publica qué rubros acepta el alta, la vidriera solo ofrece esos (D21).
+1. `sites/axs/` (paquete `@axs/sitio-axs`, puerto 3106) con `lang="es-AR"`, Bricolage Grotesque como `--fuente-titulos`
+   y `--fuente-texto`, y `PALETA_DE_AXS` (azul cobalto sobre gris frío) con los tokens del catálogo.
+2. `CabeceraDeAxs` y `PieDeAxs` con un hueco para la navegación y los enlaces del 7, y `lib/textos.ts` con el test de que
+   ningún `.tsx` escribe texto.
+3. `direccionDelAlta({ plan?, rubro?, periodicidad?, cupon? })` y `obtenerOpcionesDelAlta()` (los rubros abiertos) desde
+   `@axs/cms-client`; `/alta` acepta el rubro solo con el plan genérico.
+4. `/alta/condiciones` con las condiciones de contratación (parámetro del 6) y `/alta/**` sin indexar.
 
-Lo que el 6 ya haya fijado (fuentes, valores de la paleta, nombre del paquete, puerto) vale: este plan lo usa y anota la
-diferencia en `decisiones.md`.
+Si el 6 terminado difiere de ese borrador, vale el 6: la tarea 1 lo compara y anota cada diferencia.
 
 ## Documentos
 
 - `diseño.md`: el diseño.
-- `decisiones.md`: D1 a D30.
+- `decisiones.md`: D1 a D31.
 - `tareas.md`: el plan de implementación, 16 tareas en tres fases. De 16 a 24 horas; unas 22 realistas.
 
 ## Parámetros
@@ -100,12 +102,13 @@ conducta del sistema dependa de él.
 
 Las cinco decisiones que más conviene que mires (todas en `decisiones.md`):
 
-1. **D16:** la dirección de diseño, «el muestrario»: el producto a la vista como un abanico de capturas reales, un
-   amarillo de señal con tinta sobre gris frío, y una sola familia tipográfica argentina (Archivo) en dos anchos.
+1. **D16:** la dirección de diseño, «el muestrario»: el producto a la vista, con la portada como un abanico de capturas
+   reales del mismo sitio en cuatro paletas. Usa la paleta y la tipografía que fijó el 6 (azul cobalto sobre gris frío,
+   Bricolage Grotesque); queda como alternativa un amarillo de señal con tinta y Archivo, una grotesca argentina.
 2. **D5 y D18:** las páginas (inicio, planes, una por rubro, a medida, contacto, legales) y las preguntas frecuentes en
    la página de planes, no en el inicio.
 3. **D11:** el lujo se muestra con una grabación de Casa Benítez que se reproduce al tocarla, y la sección nace oculta
    hasta que pase la prueba del material del 4b.
 4. **D13:** sin medición de visitas en el lanzamiento; la conversión se mira en las altas.
-5. **D14:** tres páginas legales que no se pueden publicar sin la revisión de un abogado, y el enlace de arrepentimiento
-   en el pie de todas las páginas. Falta confirmar si la ley pide poder arrepentirse sin entrar al panel.
+5. **D14:** privacidad y arrepentimiento, que no se pueden publicar sin la revisión de un abogado, y el enlace de
+   arrepentimiento en el pie de todas las páginas. Falta confirmar si la ley pide poder arrepentirse sin entrar al panel.
