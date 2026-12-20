@@ -1353,3 +1353,15 @@ enlaces con WhatsApp y «Sobre mí» y las cifras con 3,2 mil, 850 y 9 (los núm
   lleve un `aria-label`, pero ese sería otro texto escrito en un componente. [Pendiente, sin decidir]
 
 **Por qué:** la revisión de la tarea 13 (I1, M1, M2, M4, M5 y M7). [Propuesta]
+
+## D86: Todo sitio ofrece una paleta oscura; Sabrina suma la suya (2026-12-20)
+
+**Qué:** cada molde genérico y cada sitio a medida ofrecen al menos una paleta oscura, y un test lo hace
+cumplir sobre todos los moldes del catálogo. Hoy ya la tienen marca personal, perfumes y Casa Benítez; la
+única que falta es la de Sabrina, que entra como tarea 15b. El sitio de decants suma la suya (`decantsNoche`,
+D37 de ese expediente).
+**Por qué:** Fabricio, sobre la paleta oscura de decants: «Si quiero la sunga paleta osucra, todos los
+sitios deberian tenerlo.»
+**Costo si está mal:** una paleta más que mantener por molde y que pasar por la matriz de contraste.
+**Quién:** la regla, [Decidido por Fabricio el 2026-12-20]; el umbral de luminancia (0,05) y los colores
+de Sabrina, [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]

@@ -1405,6 +1405,37 @@ capturas para que Fabricio las apruebe.
 
 ---
 
+### Task 15b: Una paleta oscura para Sabrina, y la regla para todos los sitios
+
+**Juicio:** diseño. Lo pidió Fabricio el 2026-12-20: «todos los sitios deberian tenerlo» (D86). El
+público de Sabrina no ve ningún cambio: su paleta publicada sigue siendo la misma.
+
+**Files:**
+- Modify: `packages/secciones/src/paletas/sabrina.ts` (una tercera paleta, oscura)
+- Modify: `packages/cms-client/src/catalogo/sabrina/molde.ts` (el molde la ofrece)
+- Modify: lo que la tarea 17 del proyecto 3 dejó para elegir paletas en el panel (la muestra de color),
+  si la lista de paletas de Sabrina está escrita a mano en algún lado
+- Test: donde viven hoy los tests de la matriz de contraste de las paletas, y el de la regla nueva
+
+- [ ] **Step 1: Tests, en rojo:**
+  - `cada molde ofrece al menos una paleta oscura`: recorre todos los moldes del catálogo (genéricos y a
+    medida, incluidos los que se sumen después sin tocar el test) y exige al menos una paleta cuyo fondo
+    tenga luminancia relativa menor que 0,05.
+  - `la paleta oscura de Sabrina pasa la matriz de contraste completa` (D83): todos los textos sobre todos
+    los fondos, AA.
+- [ ] **Step 2: Correrlos y verlos fallar** (hoy solo Sabrina no tiene una oscura).
+- [ ] **Step 3: Diseñar e implementar.** Fondo marrón muy oscuro de su propia familia y el acento en su
+  rosa llevado a claro, para que siga siendo su marca. Sombras desde el tinte del fondo, nunca del acento
+  (sin resplandor). Nombre en el idioma de sus otras paletas. Capturar su portada y cada sección de su
+  molde con la paleta nueva, a 1440 y 390, y anotar el nombre y los colores en `decisiones.md` como
+  «a confirmar por Fabricio».
+- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** contra la base de D83 («Pasa»: su
+  contenido publicado no cambió de paleta).
+- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
+  `feat(sabrina): una paleta oscura, y todo molde ofrece al menos una`
+
+---
+
 ### Task 16: Documentos y verificación de punta a punta
 
 **Juicio:** integración.

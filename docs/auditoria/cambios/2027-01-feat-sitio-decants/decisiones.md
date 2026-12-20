@@ -365,3 +365,11 @@ este cambio.
 **Costo si está mal:** la copia de la vista previa se paga al arreglar un error en cuatro lugares; queda
 como seguimiento.
 **Quién:** [Propuesta]
+
+## D37: `decantsNoche` entra (resuelve D28) (2026-12-20)
+
+**Qué:** el sitio nace con dos paletas, `decantsBotella` (clara) y `decantsNoche` (oscura, como la propone
+D28). La regla de que todo sitio tenga una paleta oscura quedó en el modelo de negocio y en D86 del molde
+de marca personal.
+**Por qué:** Fabricio: «Si quiero la sunga paleta osucra, todos los sitios deberian tenerlo.»
+**Quién:** [Decidido por Fabricio el 2026-12-20]
