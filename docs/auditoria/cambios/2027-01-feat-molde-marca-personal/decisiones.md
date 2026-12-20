@@ -1319,3 +1319,37 @@ marcado]
 **A confirmar por Fabricio:** el relleno del destacado con radio `--radio-lg` (en las paletas del molde, 14 px); la franja de cifras
 sobre `--fondo-alterno`; `rel="noopener noreferrer"` en los enlaces y `noopener` en los botones; que la plantilla traiga los
 enlaces con WhatsApp y «Sobre mí» y las cifras con 3,2 mil, 850 y 9 (los números son inventados y son a reemplazar).
+
+## D85: La ronda de arreglos 1 de la tarea 13: la franja con muchas cifras no achica el valor bajo su etiqueta (2026-12-20)
+
+**Qué:**
+- **La franja con 4 o 5 cifras pasa a dos columnas con 1024 px o menos** (con 2 o 3 sigue en 640 px). Con cinco celdas de 12
+  caracteres, el valor medía 14,5 px a 768 px y unos 12 a 641 px, bajo los 15 a 17 px de su etiqueta (revisión, I1). La cuenta:
+  un valor de 12 dígitos a 20 px mide 137 px, y cinco celdas dan menos que eso hasta unos 1000 px de pantalla (cuatro, hasta unos
+  780). Se lee en `data-cantidad`, que la franja pone ahora en su `dl`.
+- **El valor nunca baja de 20 px**: `max(20px, min(tope, N cqw))`. Una etiqueta llega a 17 px, así que el valor, que es el dato, queda
+  siempre más grande. Con el piso un valor puede no caber en una celda más angosta que 137 px; por eso el corte de columnas.
+  Medido en Chromium a 1440, 1025, 1024, 960, 768, 641, 640 y 390 px, con `muestra` y `maximo`: el valor sale de 24,5 px (cinco
+  cifras a 1025 px) a 96 px, siempre mayor que la etiqueta, y ningún valor ni la página desbordan.
+- **El ancho por carácter se midió** (M1): con Newsreader 500, un dígito mide 0,57 em (12 dígitos, 6,87 em), «1,2 millones» 5,15 em
+  (0,43 por carácter) y «12,8 mil» 3,53 em. En vez de 0,62 em para todo, `anchoDelValorEnEm` cuenta 0,6 por dígito, 0,3 por
+  espacio, coma o punto y 0,5 por letra (de 5 a 15 % de margen sobre lo medido). Con «1,2 millones» a 1440 px el valor pasa de 22 a
+  28 px. Una tira de «M» no entra en ninguna cuenta razonable y se parte en dos líneas (`overflow-wrap`) sin salirse de su celda.
+- **El test del tamaño prueba el resultado** (M2): arma las cifras con los valores que se midieron, calcula el tamaño que sale en
+  cada ancho de celda real (de 143 px a 458 px) y exige que no baje de 20 px, no pase del tope (60 o 96 px) y que el valor, con su
+  ancho medido en em, entre en la celda. Cambiar 0,6 por 0,3 lo hace fallar.
+- **Las listas de enlaces llevan `role="list"`** (M5): `list-style: none` les quita la lista a Safari y VoiceOver.
+- **Los tests que necesitan «un tipo que el molde no ofrece»** usan `catalogo` y no `propuestas` (M7): el catálogo de productos es del
+  molde de perfumes y ninguna tarea de marca personal lo va a listar. Son «Lleva a» (`bloques-de-marca-personal`) y el 404 del
+  muestrario. Quedan con `propuestas` los dos tests de los textos de precios, que son sobre las propuestas mismas y la tarea 14 los
+  cambia a propósito.
+- **Pendiente de toda la biblioteca: avisar que un enlace abre en otra pestaña** (M4). Ninguna acción de ninguna sección lo dice
+  a quien usa un lector de pantalla: `BotonDeAccion`, `BotonFlotante`, la bandera y los enlaces de las secciones abren con
+  `target="_blank"` desde `atributosDeEnlace`. WCAG 2.2 no lo exige en AA: la técnica G201 («avisar de antemano que un enlace abre
+  una ventana nueva») es recomendada, y el criterio que lo pide, 3.2.5 (Cambio por solicitud), es AAA. Resolverlo bien cuesta una
+  tarea aparte: un texto editable en los ajustes del sitio, escrito por el cliente en su idioma (los componentes no escriben textos),
+  que lean todas las acciones, con su campo en el panel, su valor en la plantilla y su regla de publicación; además cambia el HTML de
+  Sabrina, así que pide la comparación de D80 con una diferencia aceptada. Lo alternativo, sin texto, es que el ícono de la flecha
+  lleve un `aria-label`, pero ese sería otro texto escrito en un componente. [Pendiente, sin decidir]
+
+**Por qué:** la revisión de la tarea 13 (I1, M1, M2, M4, M5 y M7). [Propuesta]

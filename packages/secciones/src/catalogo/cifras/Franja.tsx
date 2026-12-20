@@ -1,7 +1,7 @@
 import { anclaDe } from "@axs/cms-client/claves";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { Reveal } from "../../basicos/Reveal";
-import { CELDA, ETIQUETA, HojaDeLasCifras, IconoDeLaCifra, NotaDeLaSeccion, TituloDeLaSeccion, VALOR, idDelTitulo, largoMaximo, tamanoDelValor, type SeccionDeCifras } from "./partes";
+import { CELDA, ETIQUETA, HojaDeLasCifras, IconoDeLaCifra, NotaDeLaSeccion, TituloDeLaSeccion, VALOR, idDelTitulo, tamanoDelValor, type SeccionDeCifras } from "./partes";
 
 /** Cuánto ocupa cada cifra de la franja como mucho: con pocas, no se estiran por todo el ancho de la página. */
 const ANCHO_POR_CIFRA = 300;
@@ -18,7 +18,7 @@ const TOPE_DEL_VALOR = 60;
 export function Franja({ seccion }: PropiedadesDeSeccion<SeccionDeCifras>) {
   const ancla = anclaDe(seccion.tipo);
   const cantidad = seccion.cifras.length;
-  const tamano = tamanoDelValor(TOPE_DEL_VALOR, largoMaximo(seccion.cifras));
+  const tamano = tamanoDelValor(TOPE_DEL_VALOR, seccion.cifras.map((cifra) => cifra.valor));
   return (
     <section
       id={ancla}
@@ -36,6 +36,7 @@ export function Franja({ seccion }: PropiedadesDeSeccion<SeccionDeCifras>) {
         <TituloDeLaSeccion seccion={seccion} alineacion="center" />
         <dl
           data-cifras=""
+          data-cantidad={cantidad}
           className="axs-cifras-franja"
           style={{
             display: "grid",

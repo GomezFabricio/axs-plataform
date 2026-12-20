@@ -179,7 +179,7 @@ describe("el muestrario", () => {
   });
 
   it.each([
-    ["un tipo que el molde no ofrece todavía", { ...FAQ, tipo: "propuestas", variante: "destacadaYLista" }],
+    ["un tipo que el molde no ofrece (el catálogo de productos es de perfumes)", { ...FAQ, tipo: "catalogo", variante: "grilla" }],
     ["un tipo que no existe", { ...FAQ, tipo: "toString" }],
     ["sin tipo", { ...FAQ, tipo: undefined }],
     ["una variante de otro tipo", { ...FAQ, variante: "franja" }],

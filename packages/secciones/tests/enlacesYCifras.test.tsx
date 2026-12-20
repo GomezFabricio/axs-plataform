@@ -161,6 +161,8 @@ describe("los enlaces", () => {
         const lista = documento.querySelector("ul")!;
 
         expect(lista.querySelectorAll(":scope > li").length).toBe(1);
+        // `list-style: none` le quita la lista a Safari y VoiceOver: el rol se la devuelve.
+        expect(lista.getAttribute("role")).toBe("list");
         expect(lista.getAttribute("style")).toContain("max-width:560px");
         expect(lista.getAttribute("style")).toContain("margin:0 auto");
       });
@@ -230,19 +232,41 @@ describe("las cifras", () => {
         expect(sinIconos.querySelectorAll("i").length).toBe(0);
       });
 
-      it("el valor se ajusta al ancho de su celda y nunca pasa de 96 px", () => {
-        const documento = documentoDe(dibujar(conVariante(seccionesMaximas.cifras, variante)));
-        // En la destacada, los renglones de la lista tienen un tamaño fijo: se ajusta la cifra grande, que es la que se agranda.
-        const valores = [...documento.querySelectorAll(variante === "franja" ? "dd" : "[data-grande] dd")];
+      it("el valor se ajusta al ancho de su celda: ni menos de 20 px, ni más de su tope, ni se sale de la celda", () => {
+        // Lo que miden en Chromium, con la fuente de títulos del molde (Newsreader 500), 100 px de cada valor, en em.
+        const MEDIDOS: Array<[string, number]> = [
+          ["000000000000", 6.87],
+          ["888888888888", 6.87],
+          ["1.234.567,89", 5.83],
+          ["1,2 millones", 5.15],
+          ["12,8 mil", 3.53],
+          ["4.300", 2.51],
+        ];
+        // El contenido de una celda en los anchos que dibuja la sección: de 143 px (cinco cifras a 1025 px) a lo que ocupa la grande.
+        const ANCHOS_DE_CELDA = [143, 151, 166, 200, 300, 458];
+        const TOPE = variante === "franja" ? 60 : 96;
+        for (const [valor, enEm] of MEDIDOS) {
+          const cifras = conVariante({ ...seccionesMaximas.cifras, cifras: seccionesMaximas.cifras.cifras.map((cifra) => ({ ...cifra, valor })) }, variante);
+          const documento = documentoDe(dibujar(cifras));
+          // En la destacada, los renglones de la lista tienen un tamaño fijo: se ajusta la cifra grande, que es la que se agranda.
+          const valores = [...documento.querySelectorAll(variante === "franja" ? "dd" : "[data-grande] dd")];
+          expect(valores.length).toBe(variante === "franja" ? cifras.cifras.length : 1);
 
-        expect(valores.length).toBe(variante === "franja" ? seccionesMaximas.cifras.cifras.length : 1);
-        for (const valor of valores) {
-          const tamano = /font-size:min\((\d+)px,([\d.]+)cqw\)/.exec(valor.getAttribute("style")!);
-          expect(tamano, valor.getAttribute("style")!).not.toBeNull();
-          expect(Number(tamano![1])).toBeLessThanOrEqual(96);
-          // Con 12 caracteres, a ese ancho por carácter entra en su celda.
-          expect(Number(tamano![2]) * 12).toBeLessThanOrEqual(100 / 0.55);
-          expect(valor.closest("[style*='container-type:inline-size']"), "una celda que mide su propio ancho").not.toBeNull();
+          for (const dd of valores) {
+            const estilo = dd.getAttribute("style")!;
+            const tamano = /font-size:max\((\d+)px,min\((\d+)px,([\d.]+)cqw\)\)/.exec(estilo);
+            expect(tamano, estilo).not.toBeNull();
+            const [piso, tope, cqw] = [Number(tamano![1]), Number(tamano![2]), Number(tamano![3])];
+            expect(piso).toBe(20);
+            expect(tope).toBe(TOPE);
+            for (const celda of ANCHOS_DE_CELDA) {
+              const px = Math.max(piso, Math.min(tope, (cqw / 100) * celda));
+              expect(px, `${valor} en ${celda} px`).toBeGreaterThanOrEqual(20);
+              expect(px, `${valor} en ${celda} px`).toBeLessThanOrEqual(TOPE);
+              expect(px * enEm, `«${valor}» en una celda de ${celda} px mide ${Math.round(px * enEm)} px`).toBeLessThanOrEqual(celda);
+            }
+            expect(dd.closest("[style*='container-type:inline-size']"), "una celda que mide su propio ancho").not.toBeNull();
+          }
         }
       });
 
@@ -282,6 +306,21 @@ describe("las cifras", () => {
     for (const celda of documentoDe(html).querySelectorAll("dl > div")) expect(celda.getAttribute("style")).not.toMatch(/box-shadow|background|border-radius/);
   });
 
+  it("con 4 o 5 cifras la franja pasa a dos columnas hasta 1024 px: en una fila, el valor de 12 caracteres no entra en su celda", () => {
+    const hoja = hojasDe(dibujar(conVariante(seccionesMaximas.cifras, "franja")));
+    const bloque = /@media \(max-width: 1024px\)\s*\{([\s\S]*?\n\})\n/.exec(hoja)?.[1] ?? "";
+
+    expect(bloque).toContain('.axs-cifras-franja[data-cantidad="4"]');
+    expect(bloque).toContain('.axs-cifras-franja[data-cantidad="5"]');
+    expect(bloque).toContain("repeat(2, minmax(0, 1fr))");
+    // Con 2 o 3 cifras, esa regla no corre: siguen en una fila hasta 640 px.
+    expect(bloque).not.toMatch(/\.axs-cifras-franja\s*[,{]/);
+    for (const cantidad of [2, 3, 4, 5]) {
+      const cifras = conVariante({ ...seccionesMaximas.cifras, cifras: seccionesMaximas.cifras.cifras.slice(0, cantidad) }, "franja");
+      expect(documentoDe(dibujar(cifras)).querySelector("dl")!.getAttribute("data-cantidad")).toBe(String(cantidad));
+    }
+  });
+
   it("la destacada muestra la primera cifra muy grande, en el acento del texto, y las demás en una lista a la derecha", () => {
     const documento = documentoDe(dibujar(conVariante(seccionesMaximas.cifras, "destacada")));
     const grande = documento.querySelector("[data-grande]")!;
@@ -290,7 +329,7 @@ describe("las cifras", () => {
 
     expect(grande.querySelector("dd")!.textContent).toBe(primera!.valor);
     expect(grande.querySelector("dd")!.getAttribute("style")).toContain("color:var(--acento-texto)");
-    expect(grande.querySelector("dd")!.getAttribute("style")).toMatch(/font-size:min\(96px,/);
+    expect(grande.querySelector("dd")!.getAttribute("style")).toMatch(/font-size:max\(20px,min\(96px,/);
     const filas = [...lista.querySelectorAll("dl > div")];
     expect(filas.map((fila) => fila.querySelector("dd")!.textContent)).toEqual(otras.map((cifra) => cifra.valor));
     // Las de la lista van en el color del texto: el acento es de la grande.

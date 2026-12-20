@@ -15,7 +15,7 @@ export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDe<"enla
       <div style={{ maxWidth: 560, margin: "0 auto" }}>
         <Encabezado seccion={seccion} alineacion="center" />
       </div>
-      <ul className="axs-enlaces-lista" style={{ maxWidth: 560, margin: "0 auto", padding: 0, listStyle: "none" }}>
+      <ul role="list" className="axs-enlaces-lista" style={{ maxWidth: 560, margin: "0 auto", padding: 0, listStyle: "none" }}>
         {seccion.enlaces.map((enlace, posicion) => (
           <FilaDeEnlace key={posicion} enlace={enlace} ajustes={ajustes} posicion={posicion} />
         ))}

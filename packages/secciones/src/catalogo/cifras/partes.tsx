@@ -17,30 +17,49 @@ export type SeccionDeCifras = SeccionDe<"cifras">;
 export type CifraDeLaSeccion = SeccionDeCifras["cifras"][number];
 
 /**
+ * Las reglas de la franja en dos columnas, para cada selector que la pasa a dos: una línea sobre cada fila desde la segunda
+ * y, si la última queda sola, a lo ancho con el contenido del ancho de una columna y centrado (si no, su valor mediría más que
+ * los otros).
+ */
+function dosColumnas(selectores: readonly string[]): string {
+  const con = (resto: string) => selectores.map((selector) => `${selector}${resto}`).join(",\n  ");
+  return `  ${con("")} {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  ${con(" > div:nth-child(odd)")} {
+    border-left: 0;
+  }
+  ${con(" > div:nth-child(n+3)")} {
+    border-top: 1px solid var(--borde);
+  }
+  ${con(" > div:last-child:nth-child(odd)")} {
+    grid-column: 1 / -1;
+    padding-inline: calc(25% + clamp(12px, 2vw, 28px)) !important;
+  }`;
+}
+
+/** Hasta qué ancho de pantalla la franja va en dos columnas: 640 px con 2 o 3 cifras y 1024 px con 4 o 5, que no entran en una fila antes. */
+const CORTE_DE_LA_FRANJA = 640;
+const CORTE_CON_MUCHAS_CIFRAS = 1024;
+
+
+/**
  * La hoja de las cifras. Va acá porque el paquete no importa CSS: React 19 sube este `<style>` al `<head>` una sola vez por
  * página (`href` + `precedence`).
- * - La franja: líneas verticales finas entre las cifras (`--borde`); en el celular, dos columnas, con una línea arriba de la
- *   segunda fila y la última, si queda sola, a lo ancho, con el contenido del ancho de una columna y centrado (así su valor mide lo mismo que los demás).
+ * - La franja: líneas verticales finas entre las cifras (`--borde`). Pasa a dos columnas con 640 px o menos, y con 4 o 5 cifras
+ *   con 1024 px o menos: con 12 caracteres por valor, cinco columnas no dan 137 px de contenido (lo que pide un valor de 12
+ *   dígitos a 20 px) hasta unos 1000 px, y cuatro hasta unos 780.
  * - La destacada: la grande a la izquierda y las demás a la derecha, como renglones (la etiqueta a la izquierda, el valor a la
  *   derecha); debajo de 860 px una columna, y debajo de 560 px el valor sobre la etiqueta.
  */
 const HOJA = `.axs-cifras-franja > div + div {
   border-left: 1px solid var(--borde);
 }
-@media (max-width: 640px) {
-  .axs-cifras-franja {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-  .axs-cifras-franja > div:nth-child(odd) {
-    border-left: 0;
-  }
-  .axs-cifras-franja > div:nth-child(n+3) {
-    border-top: 1px solid var(--borde);
-  }
-  .axs-cifras-franja > div:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-    padding-inline: calc(25% + clamp(12px, 2vw, 28px)) !important;
-  }
+@media (max-width: ${CORTE_DE_LA_FRANJA}px) {
+${dosColumnas([".axs-cifras-franja"])}
+}
+@media (max-width: ${CORTE_CON_MUCHAS_CIFRAS}px) {
+${dosColumnas(['.axs-cifras-franja[data-cantidad="4"]', '.axs-cifras-franja[data-cantidad="5"]'])}
 }
 .axs-cifras-destacada {
   display: grid;
@@ -133,14 +152,39 @@ export const VALOR: CSSProperties = {
   overflowWrap: "anywhere",
 };
 
+/** Lo que mide cada carácter de un valor, en em, en la fuente de títulos del molde (Newsreader 500) con un margen. */
+const ANCHO_DE_UN_DIGITO = 0.6;
+const ANCHO_DE_UNA_PUNTUACION = 0.3;
+const ANCHO_DE_UNA_LETRA = 0.5;
+
 /**
- * El tamaño de un valor para que entre en su celda: `tope` px como mucho y, si no cabe, el ancho de la celda dividido por lo
- * que ocupan `largo` caracteres (0,62 em cada uno, más que un número y más ancho que una letra de la fuente de títulos). La
- * celda mide su propio ancho (`container-type: inline-size`), así «12,8 mil» y «1,2 millones» entran a 1440 y a 390 sin que el
- * componente conozca el ancho de la pantalla.
+ * Cuánto ocupa un valor de largo, en em. Medido en Chromium con la fuente de títulos del molde (Newsreader 500, a -0,015 em):
+ * un dígito mide 0,57 em (12 dígitos, 6,87 em), una coma o un punto, menos de 0,3, y una letra, de 0,35 a 0,5 («1,2 millones»
+ * mide 5,15 em y «12,8 mil», 3,53). Cada clase lleva de 5 a 15 % de margen. Una tira de «M» ancha de verdad no entra, y ahí el
+ * valor se parte en dos líneas (`overflow-wrap`) sin salirse de su celda.
  */
-export function tamanoDelValor(tope: number, largo: number): string {
-  return `min(${tope}px,${(100 / (Math.max(largo, 1) * 0.62)).toFixed(1)}cqw)`;
+export function anchoDelValorEnEm(valor: string): number {
+  let ancho = 0;
+  for (const caracter of valor) {
+    if (/\d/.test(caracter)) ancho += ANCHO_DE_UN_DIGITO;
+    else if (/[\s,.:;]/.test(caracter)) ancho += ANCHO_DE_UNA_PUNTUACION;
+    else ancho += ANCHO_DE_UNA_LETRA;
+  }
+  return Math.max(ancho, 1);
+}
+
+/** Por debajo de esto un valor deja de ser el dato de la sección: ya es del tamaño de una etiqueta (que llega a 17 px). */
+export const PISO_DEL_VALOR = 20;
+
+/**
+ * El tamaño de un valor para que entre en su celda: `tope` px como mucho, nunca menos de `PISO_DEL_VALOR` y, entre los dos, el
+ * ancho de la celda dividido por lo que ocupa el más largo de los `valores`. La celda mide su propio ancho
+ * (`container-type: inline-size`), así «12,8 mil» y «1,2 millones» entran a 1440 y a 390 sin que el componente conozca el ancho de
+ * la pantalla. Con el piso, el valor puede no caber en una celda muy angosta: la franja cambia de columnas antes de que pase.
+ */
+export function tamanoDelValor(tope: number, valores: string | readonly string[]): string {
+  const mas = Math.max(...(typeof valores === "string" ? [valores] : valores).map(anchoDelValorEnEm));
+  return `max(${PISO_DEL_VALOR}px,min(${tope}px,${(100 / mas).toFixed(1)}cqw))`;
 }
 
 /** La celda de una cifra: mide su propio ancho para que el valor se ajuste a él (ver `tamanoDelValor`). */
@@ -171,9 +215,4 @@ export function NotaDeLaSeccion({ seccion, alineacion }: { seccion: SeccionDeCif
       <p style={{ margin: "clamp(20px,3vw,32px) 0 0", fontSize: 14, lineHeight: 1.5, color: "var(--texto-secundario)", textAlign: alineacion }}>{seccion.nota}</p>
     </Reveal>
   );
-}
-
-/** Lo que dibujan las dos formas por cada cifra que no es la grande: el largo del valor más largo, para ajustar el tamaño de todos. */
-export function largoMaximo(cifras: readonly CifraDeLaSeccion[]): number {
-  return Math.max(...cifras.map((cifra) => cifra.valor.length));
 }

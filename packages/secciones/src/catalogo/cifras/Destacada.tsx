@@ -30,7 +30,7 @@ export function Destacada({ seccion }: PropiedadesDeSeccion<SeccionDeCifras>) {
             <Reveal desplazamiento={14} duracion={0.7} style={{ ...CELDA, alignItems: "flex-start", justifyContent: "flex-end" }}>
               <dt style={{ ...ETIQUETA, fontSize: "clamp(17px,1.6vw,20px)", maxWidth: "26ch" }}>{grande.etiqueta}</dt>
               <dd
-                style={{ ...VALOR, fontSize: tamanoDelValor(TOPE_DE_LA_GRANDE, grande.valor.length), letterSpacing: "-.025em", color: "var(--acento-texto)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 14 }}
+                style={{ ...VALOR, fontSize: tamanoDelValor(TOPE_DE_LA_GRANDE, grande.valor), letterSpacing: "-.025em", color: "var(--acento-texto)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 14 }}
               >
                 <IconoDeLaCifra cifra={grande} tamano={30} />
                 {grande.valor}

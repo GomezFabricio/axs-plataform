@@ -18,7 +18,7 @@ export function Columnas({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDe<"e
       <div style={{ maxWidth: ancho, margin: "0 auto" }}>
         <Encabezado seccion={seccion} alineacion={columnas === 2 ? "left" : "center"} />
       </div>
-      <ul className="axs-enlaces-lista" data-columnas={columnas} style={{ maxWidth: ancho, margin: "0 auto", padding: 0, listStyle: "none" }}>
+      <ul role="list" className="axs-enlaces-lista" data-columnas={columnas} style={{ maxWidth: ancho, margin: "0 auto", padding: 0, listStyle: "none" }}>
         {seccion.enlaces.map((enlace, posicion) => (
           <FilaDeEnlace key={posicion} enlace={enlace} ajustes={ajustes} posicion={posicion} />
         ))}

@@ -303,10 +303,11 @@ describe("adónde puede llevar una acción", () => {
   });
 
   it("cuando el molde suma una sección, «Lleva a» también la ofrece", async () => {
-    // Una que el molde todavía no lista (las propuestas entran en la tarea 14).
-    expect(ofrecidosA("marcaPersonal")).not.toContain("propuestas");
-    await conLosTiposEnElMolde("marcaPersonal", { propuestas: ["destacadaYLista"] }, () => {
-      expect(ofrecidosA("marcaPersonal")).toContain("propuestas");
+    // Una que el molde de marca personal no ofrece nunca (el catálogo de productos es del molde de perfumes): así el test no
+    // cambia cuando una tarea suma al molde la sección que le faltaba.
+    expect(ofrecidosA("marcaPersonal")).not.toContain("catalogo");
+    await conLosTiposEnElMolde("marcaPersonal", { catalogo: ["grilla"] }, () => {
+      expect(ofrecidosA("marcaPersonal")).toContain("catalogo");
     });
   });
 
