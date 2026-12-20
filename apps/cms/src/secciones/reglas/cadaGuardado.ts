@@ -1,11 +1,12 @@
 import type { Block, Field } from "payload";
 import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
 import { ENUM_DE_ICONO, validarEnlace } from "../bloques/comunes";
+import { reglaDelMaterial } from "./lujo";
 import { recorrerCampos } from "./recorrer";
 
 /**
  * Las reglas que protegen el dato y corren en cada guardado, también en un borrador (reglas 1, 7, 8 y
- * 9 de la sección 6 del diseño). Payload no valida los campos de un borrador, así que estas funciones
+ * 9 de la sección 6 del diseño, y la del material de las secciones de lujo del molde de perfumerías). Payload no valida los campos de un borrador, así que estas funciones
  * son la única barrera de un borrador; al publicar, Payload valida otra vez con sus propios mensajes.
  * No usan Payload más que sus tipos.
  */
@@ -169,5 +170,7 @@ export function incumplimientosDeCadaGuardado(
   // se repite el error del mismo campo.
   const yaDichas = new Set(delMolde.map((incumplimiento) => incumplimiento.ruta));
   const deLosCampos = reglasDeLosCampos(datos, campos, bloques).filter((incumplimiento) => !yaDichas.has(incumplimiento.ruta));
-  return [...delMolde, ...deLosCampos, ...deLasPromociones];
+  // La clave de material de una sección de lujo, contra el material del molde del sitio (`reglas/lujo.ts`).
+  const delMaterial = reglaDelMaterial(datos, campos, bloques);
+  return [...delMolde, ...deLosCampos, ...deLasPromociones, ...delMaterial];
 }

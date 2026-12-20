@@ -31,6 +31,14 @@ export async function conLosTiposEnElMolde<T>(molde: ClaveMolde, tipos: Molde["t
 }
 
 /**
+ * Corre `accion` con el molde cambiado así (un molde de prueba validado con `armarMolde`: por ejemplo, solo unos tipos y su
+ * material) y lo deja como estaba. Sirve para probar una regla con un solo tipo del molde, sin los demás que la cumplirían igual.
+ */
+export async function conElMoldeCambiado<T>(molde: ClaveMolde, cambio: Partial<Molde>, accion: () => Promise<T> | T): Promise<T> {
+  return conOtroMolde(() => cambio, accion, molde);
+}
+
+/**
  * Corre `accion` con el molde de Sabrina sin ese estilo de animación (un molde de prueba armado con `armarMolde`
  * que ofrece los demás) y lo deja como estaba, aunque la acción falle. El molde de Sabrina ofrece todos los
  * estilos: sin esto no existe un estilo que el molde no tenga. Solo para tests, y de a uno por archivo.

@@ -13,13 +13,16 @@ import {
   FAMILIAS_OLFATIVAS,
   GENEROS,
   ICONOS,
+  MATERIAL_DE_LUJO_CASA_BENITEZ,
   MOLDES,
+  MOLDE_CASA_BENITEZ,
   MOLDE_MARCA_PERSONAL,
   MOLDE_PERFUMES,
   MOLDE_SABRINA,
   REDES,
   SLUGS_RESERVADOS,
   TIPOS_DE_CATALOGO,
+  TIPOS_DE_LUJO,
   TIPOS_DE_SABRINA,
   TIPOS_DE_SECCION,
   VARIANTES,
@@ -27,6 +30,7 @@ import {
   armarMolde,
   esMoldeGenerico,
   esSlugReservado,
+  esTipoDeLujo,
   esTipoExclusivo,
   esVarianteDe,
   type Molde,
@@ -75,8 +79,9 @@ describe("catálogo de claves", () => {
     }
   });
 
-  it("los tipos son los de catálogo y después las exclusivas de Sabrina, sin repetir", () => {
-    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA]);
+  it("los tipos son los de catálogo, después las exclusivas de Sabrina y al final las de lujo, sin repetir", () => {
+    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_LUJO]);
+    expect(TIPOS_DE_LUJO).toEqual(["pasarelaDeProductos", "productoEstrella"]);
     expect(new Set(TIPOS_DE_SECCION).size).toBe(TIPOS_DE_SECCION.length);
     expect(TIPOS_DE_CATALOGO).toEqual([
       "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
@@ -110,6 +115,8 @@ describe("catálogo de claves", () => {
       sabrinaExperiencias: ["galeria"],
       sabrinaPack: ["destacado"],
       sabrinaReels: ["pasarela"],
+      pasarelaDeProductos: ["escenario"],
+      productoEstrella: ["secuencia"],
     });
   });
 
@@ -137,6 +144,8 @@ describe("catálogo de claves", () => {
       sabrinaExperiencias: { galeria: "galeria" },
       sabrinaPack: { destacado: "imagenYTexto" },
       sabrinaReels: { pasarela: "video" },
+      pasarelaDeProductos: { escenario: "escenario" },
+      productoEstrella: { secuencia: "escenario" },
     });
   });
 
@@ -174,6 +183,22 @@ describe("catálogo de claves", () => {
   it("esTipoExclusivo distingue las de catálogo de las de un sitio", () => {
     for (const tipo of TIPOS_DE_CATALOGO) expect(esTipoExclusivo(tipo), tipo).toBe(false);
     for (const tipo of TIPOS_DE_SABRINA) expect(esTipoExclusivo(tipo), tipo).toBe(true);
+  });
+
+  it("las dos de lujo tienen su etiqueta, su variante y la familia escenario, y no son de catálogo (diseño del molde de perfumerías, sección 8)", () => {
+    expect(ETIQUETAS_DE_TIPO.pasarelaDeProductos).toBe("Pasarela de productos");
+    expect(ETIQUETAS_DE_TIPO.productoEstrella).toBe("Producto estrella");
+    for (const tipo of TIPOS_DE_LUJO) {
+      expect(TIPOS_DE_CATALOGO as readonly string[], tipo).not.toContain(tipo);
+      expect(esTipoExclusivo(tipo), tipo).toBe(true);
+      expect(ETIQUETAS_DE_TIPO[tipo], tipo).not.toContain(RAYA_LARGA);
+    }
+  });
+
+  it("esTipoDeLujo reconoce solo las dos de lujo", () => {
+    for (const tipo of TIPOS_DE_LUJO) expect(esTipoDeLujo(tipo), tipo).toBe(true);
+    for (const tipo of [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA]) expect(esTipoDeLujo(tipo), tipo).toBe(false);
+    for (const otro of [undefined, null, "", "pasarela", "toString", 3]) expect(esTipoDeLujo(otro), String(otro)).toBe(false);
   });
 
   it("esVarianteDe distingue las variantes de un tipo", () => {
@@ -243,7 +268,10 @@ describe("catálogo de claves", () => {
   });
 
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
-    expect(CLAVES_DE_PALETA).toEqual(["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"]);
+    expect(CLAVES_DE_PALETA).toEqual([
+      "sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche",
+    ]);
+    expect([ETIQUETAS_DE_PALETA.casaBenitezPiedra, ETIQUETAS_DE_PALETA.casaBenitezNoche]).toEqual(["Piedra", "Noche"]);
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -384,10 +412,11 @@ describe("moldes", () => {
   });
 
   it("los moldes se buscan por clave", () => {
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez"]);
     expect(MOLDES.sabrina).toBe(MOLDE_SABRINA);
     expect(MOLDES.marcaPersonal).toBe(MOLDE_MARCA_PERSONAL);
     expect(MOLDES.perfumes).toBe(MOLDE_PERFUMES);
+    expect(MOLDES.casaBenitez).toBe(MOLDE_CASA_BENITEZ);
   });
 
   it("un molde genérico no puede listar una exclusiva", () => {
@@ -477,6 +506,74 @@ describe("moldes", () => {
     expect(MOLDE_PERFUMES.alPrincipio).toEqual(["portada"]);
     expect(MOLDE_PERFUMES.minimoDeVisibles).toBe(3);
     expect(armarMolde(MOLDE_PERFUMES)).toBe(MOLDE_PERFUMES);
+  });
+
+  it("un molde genérico no puede usar una sección de lujo", () => {
+    // Las secciones de lujo son solo del plan a medida (CLAUDE.md; `docs/anti-ia-principios.md`, sección 5). El mensaje dice
+    // «de lujo» y no «exclusiva»: `armarMolde` mira el lujo antes que las exclusivas.
+    for (const tipo of TIPOS_DE_LUJO) {
+      const variantes = { pasarelaDeProductos: ["escenario"], productoEstrella: ["secuencia"] }[tipo];
+      const conLujo = {
+        ...MOLDE_PERFUMES,
+        tipos: { ...MOLDE_PERFUMES.tipos, [tipo]: variantes },
+        material: MATERIAL_DE_LUJO_CASA_BENITEZ,
+      } as Molde;
+      expect(() => armarMolde(conLujo), tipo).toThrow(`Molde «perfumes»: un molde genérico no puede usar la sección de lujo «${tipo}».`);
+    }
+  });
+
+  it("uno a medida sí", () => {
+    expect(MOLDE_CASA_BENITEZ.plan).toBe("aMedida");
+    expect(MOLDE_CASA_BENITEZ.tipos.pasarelaDeProductos).toEqual(["escenario"]);
+    expect(MOLDE_CASA_BENITEZ.tipos.productoEstrella).toEqual(["secuencia"]);
+    expect(armarMolde(MOLDE_CASA_BENITEZ)).toBe(MOLDE_CASA_BENITEZ);
+  });
+
+  it("ningún molde genérico lista una sección de lujo ni trae material", () => {
+    for (const clave of CLAVES_DE_MOLDE_GENERICO) {
+      expect(Object.keys(MOLDES[clave].tipos).filter((tipo) => esTipoDeLujo(tipo)), clave).toEqual([]);
+      expect(MOLDES[clave].material, clave).toBeUndefined();
+    }
+  });
+
+  it("un molde que lista una sección de lujo sin su material no se arma", () => {
+    const { material: _material, ...sinMaterial } = MOLDE_CASA_BENITEZ;
+    expect(() => armarMolde(sinMaterial)).toThrow("Molde «casaBenitez»: la sección de lujo «pasarelaDeProductos» no tiene material.");
+    const sinElDeLaEstrella = { ...MOLDE_CASA_BENITEZ, material: { pasarelaDeProductos: MATERIAL_DE_LUJO_CASA_BENITEZ.pasarelaDeProductos } };
+    expect(() => armarMolde(sinElDeLaEstrella)).toThrow("Molde «casaBenitez»: la sección de lujo «productoEstrella» no tiene material.");
+    const conListaVacia = { ...MOLDE_CASA_BENITEZ, material: { ...MATERIAL_DE_LUJO_CASA_BENITEZ, productoEstrella: [] } };
+    expect(() => armarMolde(conListaVacia)).toThrow("Molde «casaBenitez»: la sección de lujo «productoEstrella» no tiene material.");
+  });
+
+  it("el material es de las secciones de lujo que el molde lista, sin repetir claves", () => {
+    const deMas = { ...MOLDE_SABRINA, material: { pasarelaDeProductos: ["ambar-zarqa"] } };
+    expect(() => armarMolde(deMas)).toThrow("Molde «sabrina»: tiene material de «pasarelaDeProductos», que no lista.");
+    const repetida = { ...MOLDE_CASA_BENITEZ, material: { ...MATERIAL_DE_LUJO_CASA_BENITEZ, productoEstrella: ["lapacho"] } };
+    expect(() => armarMolde(repetida)).toThrow("Molde «casaBenitez»: la clave de material «lapacho» está repetida.");
+  });
+
+  it("el molde de Casa Benítez es el de la sección 11 del diseño: a medida, sin exclusivas, con sus dos paletas y su material", () => {
+    expect(MOLDE_CASA_BENITEZ.clave).toBe("casaBenitez");
+    expect(Object.keys(MOLDE_CASA_BENITEZ.tipos)).toEqual([
+      "portada", "pasarelaDeProductos", "catalogo", "productoEstrella", "promociones", "local",
+      "sobreMi", "testimonios", "marcas", "faq", "contacto",
+    ]);
+    for (const tipo of Object.keys(MOLDE_CASA_BENITEZ.tipos) as TipoDeSeccion[]) {
+      expect(MOLDE_CASA_BENITEZ.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+      expect(TIPOS_DE_SABRINA as readonly string[], tipo).not.toContain(tipo);
+    }
+    expect(MOLDE_CASA_BENITEZ.paletas).toEqual(["casaBenitezPiedra", "casaBenitezNoche"]);
+    expect(MOLDE_CASA_BENITEZ.estilos).toEqual(["suave", "sin-animacion"]);
+    expect(MOLDE_CASA_BENITEZ.obligatorias).toEqual(["portada"]);
+    expect(MOLDE_CASA_BENITEZ.alPrincipio).toEqual(["portada"]);
+    expect(MOLDE_CASA_BENITEZ.material).toBe(MATERIAL_DE_LUJO_CASA_BENITEZ);
+  });
+
+  it("el material de la demo: la pasarela con los cinco de la sección 11 y el producto estrella con Lapacho", () => {
+    expect(MATERIAL_DE_LUJO_CASA_BENITEZ).toEqual({
+      pasarelaDeProductos: ["ambar-zarqa", "midad-noir", "patio-de-azahar", "lapacho", "monte-adentro"],
+      productoEstrella: ["lapacho-secuencia"],
+    });
   });
 
   it("el orden de hoy de Sabrina no junta tres secciones de la misma familia", () => {

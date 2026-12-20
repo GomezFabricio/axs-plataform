@@ -6,11 +6,13 @@ import {
   ICONOS,
   MENSAJE_ENLACE_INVALIDO,
   SeccionSchema,
+  TIPOS_DE_LUJO,
   TIPOS_DE_SECCION,
   VARIANTES,
 } from "@axs/cms-client";
 import { BLOQUES, SLUGS_DE_BLOQUE } from "@/secciones/bloques";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoVariante, validarEnlace } from "@/secciones/bloques/comunes";
+import { ACCESO_DE_AXS, CAMPOS_QUE_ARMA_AXS, ES_MATERIAL_DE_LUJO } from "@/secciones/bloques/lujo/comunes";
 import { MAXIMO_DE_REELS } from "@/secciones/bloques/sabrina/reels";
 
 /**
@@ -120,6 +122,44 @@ describe("los bloques de las secciones", () => {
       maxRows: 4,
       maxDepth: 0,
     });
+  });
+
+  it.each(TIPOS_DE_LUJO)("%s: solo lo que arma Axs tiene acceso de campo, y es el de Axs (D18)", (tipo) => {
+    const conAcceso: string[] = [];
+    const recorrer = (campos: Field[], prefijo: string) => {
+      for (const campo of campos) {
+        const nombre = "name" in campo && campo.name ? `${prefijo}${campo.name}` : prefijo;
+        if ("access" in campo && campo.access) {
+          conAcceso.push(nombre);
+          expect(campo.access, nombre).toBe(ACCESO_DE_AXS);
+        }
+        if ("fields" in campo && Array.isArray(campo.fields)) recorrer(campo.fields, `${nombre}.`);
+      }
+    };
+    recorrer(bloqueDe(tipo).fields, "");
+
+    expect(conAcceso).toEqual([...CAMPOS_QUE_ARMA_AXS[tipo]]);
+  });
+
+  it("la pasarela: de 2 a 6 diapositivas, cada una con un producto (solo su id) y la clave de su material", () => {
+    const diapositivas = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "diapositivas");
+    if (diapositivas.type !== "array") throw new Error("diapositivas no es una lista");
+
+    expect(diapositivas.maxRows).toBe(6);
+    expect(campoNombrado(diapositivas.fields, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: true });
+    expect(campoNombrado(diapositivas.fields, "material")).toMatchObject({ type: "text", required: true, custom: { [ES_MATERIAL_DE_LUJO]: true } });
+    // Los `aria-label` de los controles vienen de la sección (D50).
+    const textos = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "textos");
+    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["consultar", "anterior", "siguiente"]);
+  });
+
+  it("el producto estrella: un producto (solo su id), su material y de 2 a 4 momentos", () => {
+    const campos = bloqueDe("productoEstrella").fields;
+    const momentos = campoNombrado(campos, "momentos");
+
+    expect(campoNombrado(campos, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: true });
+    expect(campoNombrado(campos, "material")).toMatchObject({ type: "text", required: true, custom: { [ES_MATERIAL_DE_LUJO]: true } });
+    expect(momentos.type === "array" && momentos.maxRows).toBe(4);
   });
 
   it("los reels tienen el máximo de ocho", () => {

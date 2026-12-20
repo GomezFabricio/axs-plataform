@@ -1,4 +1,4 @@
-import { ETIQUETAS_DE_TIPO, MOLDES, TIPOS_DE_CATALOGO, VARIANTES, type Ajustes, type Seccion, type SeccionDe, type SeccionDeGaleria, type SeccionDePortada, type TipoDeSeccion } from "@axs/cms-client";
+import { ETIQUETAS_DE_TIPO, MOLDES, TIPOS_DE_CATALOGO, TIPOS_DE_LUJO, VARIANTES, type Ajustes, type Seccion, type SeccionDe, type SeccionDeGaleria, type SeccionDePortada, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeSabrina, seccionesDeMuestra, seccionesDeMuestraDePerfumes, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
 import { Window } from "happy-dom";
 import { readdirSync, readFileSync } from "node:fs";
@@ -119,6 +119,13 @@ const TEXTOS_A_LA_VISTA: { [T in TipoDeCatalogo]?: (seccion: SeccionDe<T>) => st
 };
 
 describe("el registro de catálogo", () => {
+  it("no tiene ninguna sección de lujo: la aplicación genérica dibuja este registro y el lujo es solo del plan a medida", () => {
+    // CLAUDE.md y `docs/anti-ia-principios.md`, sección 5: el video por tramos y la secuencia nunca van en un molde genérico.
+    // Las de lujo salen por su propia entrada del paquete (D46, tarea 11), nunca por este registro.
+    expect(TIPOS_DE_LUJO.filter((tipo) => Object.hasOwn(REGISTRO_DE_CATALOGO, tipo))).toEqual([]);
+    for (const tipo of Object.keys(REGISTRO_DE_CATALOGO)) expect(TIPOS_DE_CATALOGO as readonly string[], tipo).toContain(tipo);
+  });
+
   it("cada tipo y variante de cada molde tiene componente", () => {
     const sinComponente: string[] = [];
     for (const molde of Object.values(MOLDES)) {

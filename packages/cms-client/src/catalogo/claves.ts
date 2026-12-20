@@ -43,8 +43,18 @@ export const TIPOS_DE_CATALOGO = [
 
 export type TipoDeCatalogo = (typeof TIPOS_DE_CATALOGO)[number];
 
-/** Catálogo y después exclusivas, en ese orden. */
-export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA] as const;
+/**
+ * Las secciones de lujo (diseño del molde de perfumerías, sección 8): video por tramos y secuencia de imágenes, solo para los
+ * moldes a medida (CLAUDE.md; `docs/anti-ia-principios.md`, sección 5). No son de catálogo, así que para `armarMolde` un molde
+ * genérico no las puede usar, y no las dibuja la aplicación genérica. Las arma Axs (`clientas.editar`): el cliente las muestra,
+ * las oculta, las mueve y edita sus textos.
+ */
+export const TIPOS_DE_LUJO = ["pasarelaDeProductos", "productoEstrella"] as const;
+
+export type TipoDeLujo = (typeof TIPOS_DE_LUJO)[number];
+
+/** Catálogo, después las exclusivas de Sabrina y al final las de lujo, en ese orden. */
+export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_LUJO] as const;
 
 export type TipoDeSeccion = (typeof TIPOS_DE_SECCION)[number];
 
@@ -67,6 +77,8 @@ export const VARIANTES = {
   promociones: ["precios", "vitrina"],
   local: ["fotoYDatos", "datos"],
   ...VARIANTES_DE_SABRINA,
+  pasarelaDeProductos: ["escenario"],
+  productoEstrella: ["secuencia"],
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
 
 export type VarianteDe<T extends TipoDeSeccion> = (typeof VARIANTES)[T][number];
@@ -94,7 +106,8 @@ export type Familia =
   | "ofertas"
   | "productos"
   | "listaDePrecios"
-  | "datos";
+  | "datos"
+  | "escenario";
 
 export const FAMILIAS = {
   faq: { acordeon: "preguntas", abierta: "preguntas" },
@@ -115,20 +128,34 @@ export const FAMILIAS = {
   promociones: { precios: "listaDePrecios", vitrina: "galeria" },
   local: { fotoYDatos: "imagenYTexto", datos: "datos" },
   ...FAMILIAS_DE_SABRINA,
+  pasarelaDeProductos: { escenario: "escenario" },
+  productoEstrella: { secuencia: "escenario" },
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
 /**
- * Las de Sabrina, las cuatro del molde de marca personal y las tres del de perfumes; una paleta sin valores todavía no la
- * lista ningún molde.
+ * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes y las dos de Casa Benítez; una paleta sin
+ * valores todavía no la lista ningún molde.
  */
-export const CLAVES_DE_PALETA = ["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"] as const;
+export const CLAVES_DE_PALETA = [
+  "sabrinaRosa",
+  "sabrinaAlternativa",
+  "lapacho",
+  "banado",
+  "laguna",
+  "noche",
+  "azahar",
+  "iris",
+  "oud",
+  "casaBenitezPiedra",
+  "casaBenitezNoche",
+] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
 export const CLAVES_DE_ESTILO = ["suave", "sin-animacion"] as const;
 export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
 
 /** Los moldes que existen. Cada exclusiva lleva como prefijo la clave de su molde (`anclaDe`). */
-export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 
 /**
@@ -228,6 +255,8 @@ export const ETIQUETAS_DE_TIPO = {
   promociones: "Promociones",
   local: "Local",
   ...ETIQUETAS_DE_SABRINA,
+  pasarelaDeProductos: "Pasarela de productos",
+  productoEstrella: "Producto estrella",
 } as const satisfies Record<TipoDeSeccion, string>;
 
 /**
@@ -244,6 +273,9 @@ export const ETIQUETAS_DE_PALETA = {
   azahar: "Azahar",
   iris: "Iris",
   oud: "Oud",
+  // Se leen dentro del panel de su sitio, que solo ofrece las suyas: «Noche» no choca con la de marca personal.
+  casaBenitezPiedra: "Piedra",
+  casaBenitezNoche: "Noche",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

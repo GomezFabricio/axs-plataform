@@ -549,10 +549,15 @@ describe("incumplimientosDePublicacion", () => {
       const PUBLICOS = Object.entries(LISTAS_CON_MINIMO).filter(([tipo]) => ["galeria", "enlaces", "cifras", "propuestas", "contenidos"].includes(tipo));
 
       it("las cinco listas nuevas piden lo que dice el diseño y las de antes, un elemento", () => {
-        // Las nueve del proyecto 3 y las dos de perfumes (los destacados y los horarios del local).
-        expect(Object.entries(LISTAS_CON_MINIMO).filter(([tipo]) => !PUBLICOS.some(([nuevo]) => nuevo === tipo)).map(([, { minimo }]) => minimo)).toEqual(
-          Array(11).fill(1),
-        );
+        // Las nueve del proyecto 3 y las dos de perfumes (los destacados y los horarios del local) piden uno; las dos de lujo,
+        // dos (las diapositivas de la pasarela y los momentos del producto estrella; H7 del molde de perfumerías).
+        const deLujo = ["pasarelaDeProductos", "productoEstrella"];
+        const otras = Object.entries(LISTAS_CON_MINIMO).filter(([tipo]) => !PUBLICOS.some(([nuevo]) => nuevo === tipo) && !deLujo.includes(tipo));
+        expect(otras.map(([, { minimo }]) => minimo)).toEqual(Array(11).fill(1));
+        expect(Object.fromEntries(deLujo.map((tipo) => [tipo, LISTAS_CON_MINIMO[tipo as TipoDeSeccion]]))).toEqual({
+          pasarelaDeProductos: { campo: "diapositivas", minimo: 2 },
+          productoEstrella: { campo: "momentos", minimo: 2 },
+        });
         expect(Object.fromEntries(PUBLICOS.map(([tipo, { minimo }]) => [tipo, minimo]))).toEqual({
           galeria: 3,
           enlaces: 1,

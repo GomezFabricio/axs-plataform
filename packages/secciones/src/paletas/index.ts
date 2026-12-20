@@ -1,4 +1,5 @@
 import type { ClavePaleta } from "@axs/cms-client";
+import { PALETA_CASA_BENITEZ_NOCHE, PALETA_CASA_BENITEZ_PIEDRA } from "./casaBenitez";
 import { PALETA_LAPACHO } from "./marcaPersonal";
 import { PALETA_AZAHAR } from "./perfumes";
 import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
@@ -25,6 +26,12 @@ export {
 export { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
 export { BASE_LAPACHO, PALETA_LAPACHO } from "./marcaPersonal";
 export { BASE_AZAHAR, PALETA_AZAHAR } from "./perfumes";
+export {
+  BASE_CASA_BENITEZ_NOCHE,
+  BASE_CASA_BENITEZ_PIEDRA,
+  PALETA_CASA_BENITEZ_NOCHE,
+  PALETA_CASA_BENITEZ_PIEDRA,
+} from "./casaBenitez";
 
 /**
  * Las paletas de Sabrina, enteras (los 76 tokens): las que lee su sitio, porque sus exclusivas pintan con tokens que
@@ -47,6 +54,8 @@ export const PALETAS: Readonly<Partial<Record<ClavePaleta, PaletaDelCatalogo>>> 
   ...PALETAS_DE_SABRINA,
   lapacho: PALETA_LAPACHO,
   azahar: PALETA_AZAHAR,
+  casaBenitezPiedra: PALETA_CASA_BENITEZ_PIEDRA,
+  casaBenitezNoche: PALETA_CASA_BENITEZ_NOCHE,
 };
 
 /** `textoSecundario` -> `--texto-secundario`. */

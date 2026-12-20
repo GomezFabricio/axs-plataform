@@ -4,7 +4,7 @@ import { campoAccion, campoTexto } from "./comunes";
 
 /**
  * Lo que comparten los bloques de las secciones de productos (catálogo, destacados y promociones; diseño del molde de
- * perfumerías, sección 6): la acción de consulta con su mensaje y los textos de sus botones y rótulos. Ningún componente
+ * perfumerías, sección 6) y la pasarela de lujo (sección 8.1): la acción de consulta con su mensaje y los textos de sus botones y rótulos. Ningún componente
  * escribe un texto, tampoco un `aria-label`: todos vienen de acá (D50).
  */
 
@@ -20,6 +20,8 @@ const ETIQUETAS_DE_LOS_TEXTOS = {
   corazon: "Notas de corazón",
   fondo: "Notas de fondo",
   cerrar: "Cerrar la ficha",
+  anterior: "Control anterior",
+  siguiente: "Control siguiente",
 } as const;
 
 export type TextoDeProductos = keyof typeof ETIQUETAS_DE_LOS_TEXTOS;

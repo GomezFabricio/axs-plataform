@@ -58,6 +58,10 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: 
   // arma el endpoint, y el catálogo tiene su propia regla (`reglaDelCatalogo`).
   destacados: { campo: "productos", minimo: 1 },
   local: { campo: "horarios", minimo: 1 },
+  // Las de lujo (diseño del molde de perfumerías, secciones 8.1 y 8.2): una pasarela con una sola diapositiva no tiene a dónde
+  // pasar, y la secuencia del producto estrella cuenta de 2 a 4 momentos.
+  pasarelaDeProductos: { campo: "diapositivas", minimo: 2 },
+  productoEstrella: { campo: "momentos", minimo: 2 },
 };
 
 /**

@@ -12,7 +12,9 @@ import type {
   Galeria,
   Local,
   Marcas,
+  PasarelaDeProductos,
   Portada,
+  ProductoEstrella,
   Promociones,
   Proposito,
   Propuestas,
@@ -35,6 +37,8 @@ import { BLOQUE_ENLACES, aContratoEnlaces } from "./enlaces";
 import { BLOQUE_FAQ, aContratoFaq } from "./faq";
 import { BLOQUE_GALERIA, aContratoGaleria } from "./galeria";
 import { BLOQUE_LOCAL, aContratoLocal } from "./local";
+import { BLOQUE_PASARELA_DE_PRODUCTOS, aContratoPasarelaDeProductos } from "./lujo/pasarelaDeProductos";
+import { BLOQUE_PRODUCTO_ESTRELLA, aContratoProductoEstrella } from "./lujo/productoEstrella";
 import { BLOQUE_MARCAS, aContratoMarcas } from "./marcas";
 import { BLOQUE_PORTADA, aContratoPortada } from "./portada";
 import { BLOQUE_PROMOCIONES, aContratoPromociones } from "./promociones";
@@ -71,10 +75,12 @@ const BLOQUE_POR_TIPO: Record<TipoDeSeccion, Block> = {
   sabrinaExperiencias: BLOQUE_SABRINA_EXPERIENCIAS,
   sabrinaPack: BLOQUE_SABRINA_PACK,
   sabrinaReels: BLOQUE_SABRINA_REELS,
+  pasarelaDeProductos: BLOQUE_PASARELA_DE_PRODUCTOS,
+  productoEstrella: BLOQUE_PRODUCTO_ESTRELLA,
 };
 
 /**
- * Los 22 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
+ * Los 24 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
  * de `sitios` los nombra con `blockReferences`: todos están definidos, pero el panel le ofrece a cada
  * sitio solo los de su molde. Sumar una exclusiva de un molde nuevo es sumar su bloque acá.
  */
@@ -113,4 +119,6 @@ export const MAPEADORES: {
   sabrinaExperiencias: (bloque, contexto) => aContratoSabrinaExperiencias(bloque as SabrinaExperiencias, contexto),
   sabrinaPack: (bloque, contexto) => aContratoSabrinaPack(bloque as SabrinaPack, contexto),
   sabrinaReels: (bloque, contexto) => aContratoSabrinaReels(bloque as SabrinaReels, contexto),
+  pasarelaDeProductos: (bloque, contexto) => aContratoPasarelaDeProductos(bloque as PasarelaDeProductos, contexto),
+  productoEstrella: (bloque, contexto) => aContratoProductoEstrella(bloque as ProductoEstrella, contexto),
 };

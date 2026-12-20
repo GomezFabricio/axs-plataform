@@ -66,11 +66,25 @@ export function productosDelContexto(contexto: ContextoDeArmado): ProductoDelCon
 }
 
 /**
+ * Los productos que el armado puede mostrar, por id: de donde eligen las secciones que nombran productos (los destacados y las
+ * dos de lujo). Un id que no está acá (desactivado, de otro cliente, inexistente o algo que no es un id) no se muestra.
+ */
+export function productosDisponibles(contexto: ContextoDeArmado): ReadonlyMap<number, ProductoDelContrato> {
+  return new Map(productosDelContexto(contexto).map((producto) => [producto.id, producto]));
+}
+
+/** El producto que nombra un campo de una sección, si el armado lo puede mostrar; si no, `null`. */
+export function productoElegido(elegido: unknown, disponibles: ReadonlyMap<number, ProductoDelContrato>): ProductoDelContrato | null {
+  const id = idDeRelacion(elegido);
+  return id === undefined ? null : (disponibles.get(id) ?? null);
+}
+
+/**
  * Los productos que eligió una sección (los destacados), en el orden elegido y sin repetir. Un id que no está entre los del
  * contexto (desactivado, de otro cliente, inexistente o algo que no es un id) simplemente no está: no se muestra.
  */
 export function productosElegidos(elegidos: unknown, contexto: ContextoDeArmado, maximo: number): ProductoDelContrato[] {
-  const disponibles = new Map(productosDelContexto(contexto).map((producto) => [producto.id, producto]));
+  const disponibles = productosDisponibles(contexto);
   const ids = [...new Set((Array.isArray(elegidos) ? elegidos : []).map((elegido) => idDeRelacion(elegido)))];
   return ids.flatMap((id) => (id === undefined ? [] : (disponibles.get(id) ?? []))).slice(0, maximo);
 }

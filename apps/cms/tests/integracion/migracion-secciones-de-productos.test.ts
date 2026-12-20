@@ -26,6 +26,14 @@ const BLOQUES = migracionDelTramo(TRAMO, "_perfumes_secciones_bloques");
 /** Las tablas que crea la de bloques: las cuatro secciones, sus listas, sus versiones y las relaciones. */
 const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|local)|rels)/;
 
+/**
+ * Las dos de las secciones de lujo (tarea 6 del molde de perfumerías) vinieron después: sus tablas tienen columnas del destino de
+ * una acción, así que la de valores de esta tanda no puede rearmar el tipo con ellas puestas. Bajan antes y suben después, y sus
+ * tablas tampoco son «de antes» (la pasarela lleva `dbName`: `sitios_pasarela` y `_sitios_pasarela_v`).
+ */
+const POSTERIORES = migracionesEntre("_lujo_valores", "_lujo_bloques");
+const TABLAS_POSTERIORES = /^_?sitios(_v)?_blocks_producto_estrella|^_?sitios_pasarela/;
+
 let payload: Payload;
 
 beforeAll(async () => {
@@ -61,7 +69,7 @@ describe("las migraciones de las secciones de productos", () => {
       SELECT table_name, column_name FROM information_schema.columns
       WHERE table_schema = 'public' AND udt_name = 'enum_accion_destino'`);
     const enLaBase = rows
-      .filter((fila) => !TABLAS_NUEVAS.test(String(fila["table_name"])))
+      .filter((fila) => !TABLAS_NUEVAS.test(String(fila["table_name"])) && !TABLAS_POSTERIORES.test(String(fila["table_name"])))
       .map((fila) => `${String(fila["table_name"])}.${String(fila["column_name"])}`)
       .sort();
 
@@ -80,12 +88,14 @@ describe("las migraciones de las secciones de productos", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    for (const posterior of [...POSTERIORES].reverse()) await posterior.down(argumentos);
     await BLOQUES.down(argumentos);
     await VALORES.down(argumentos);
     const destinosRevertidos = await destinos();
     const tablasRevertidas = (await tablas()).filter((tabla) => TABLAS_NUEVAS.test(tabla));
     await VALORES.up(argumentos);
     await BLOQUES.up(argumentos);
+    for (const posterior of POSTERIORES) await posterior.up(argumentos);
 
     expect(destinosRevertidos).not.toContain("catalogo");
     expect(destinosRevertidos).not.toContain("local");
@@ -146,7 +156,7 @@ describe("las migraciones de las secciones de productos", () => {
     expect(Number(rows[0]?.["total"])).toBeGreaterThan(0);
   });
 
-  it("las del molde de perfumes están registradas en este orden y la de bloques de las secciones es la última, la primera que baja", () => {
+  it("las del molde de perfumes están registradas en este orden y la de bloques de las secciones de lujo es la última, la primera que baja", () => {
     const desde = migrations.findIndex((migracion) => migracion.name.endsWith("_perfumes_valores"));
 
     expect(migrations.slice(desde).map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -158,19 +168,26 @@ describe("las migraciones de las secciones de productos", () => {
       "precio_promocional",
       "perfumes_secciones_valores",
       "perfumes_secciones_bloques",
+      "lujo_valores",
+      "lujo_bloques",
     ]);
-    expect(migrations.at(-1)?.name).toBe(BLOQUES.name);
+    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 6
+    // es la de bloques de lujo; la de las secciones de productos conserva su comprobación por si las del 4b quedaron en dos lotes.
+    expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
+    expect(migrations.at(-1)?.name.endsWith("_lujo_bloques")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {
     const producto = await crearProducto(await crearClienta(), { nombre: "Nordeste Rosé" });
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
+    const MENSAJE =
+      "No se puede revertir la colección de productos: la tabla «productos» tiene 1 producto. Pasalo a mano a otro lado o borralo antes de revertir: la migración no borra productos.";
 
     try {
-      await expect(migrations.at(-1)!.down(argumentos)).rejects.toThrow(
-        "No se puede revertir la colección de productos: la tabla «productos» tiene 1 producto. Pasalo a mano a otro lado o borralo antes de revertir: la migración no borra productos.",
-      );
+      await expect(migrations.at(-1)!.down(argumentos)).rejects.toThrow(MENSAJE);
+      // Y si las del 4b quedaron en dos lotes, la de bloques de esta tanda, la primera del lote más viejo, también se niega.
+      await expect(BLOQUES.down(argumentos)).rejects.toThrow(MENSAJE);
 
       expect(await esquema()).toEqual(antes);
     } finally {

@@ -27,6 +27,8 @@ import * as migration_20261219_202152_productos from './20261219_202152_producto
 import * as migration_20261219_210146_precio_promocional from './20261219_210146_precio_promocional';
 import * as migration_20261219_214626_perfumes_secciones_valores from './20261219_214626_perfumes_secciones_valores';
 import * as migration_20261219_214627_perfumes_secciones_bloques from './20261219_214627_perfumes_secciones_bloques';
+import * as migration_20261220_014226_lujo_valores from './20261220_014226_lujo_valores';
+import * as migration_20261220_014227_lujo_bloques from './20261220_014227_lujo_bloques';
 
 export const migrations = [
   {
@@ -173,5 +175,15 @@ export const migrations = [
     up: migration_20261219_214627_perfumes_secciones_bloques.up,
     down: migration_20261219_214627_perfumes_secciones_bloques.down,
     name: '20261219_214627_perfumes_secciones_bloques',
+  },
+  {
+    up: migration_20261220_014226_lujo_valores.up,
+    down: migration_20261220_014226_lujo_valores.down,
+    name: '20261220_014226_lujo_valores',
+  },
+  {
+    up: migration_20261220_014227_lujo_bloques.up,
+    down: migration_20261220_014227_lujo_bloques.down,
+    name: '20261220_014227_lujo_bloques',
   },
 ];

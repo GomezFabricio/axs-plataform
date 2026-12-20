@@ -88,6 +88,8 @@ export interface Config {
     sabrinaExperiencias: SabrinaExperiencias;
     sabrinaPack: SabrinaPack;
     sabrinaReels: SabrinaReels;
+    pasarelaDeProductos: PasarelaDeProductos;
+    productoEstrella: ProductoEstrella;
   };
   collections: {
     clientas: Clienta;
@@ -449,6 +451,8 @@ export interface Portada {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -492,6 +496,8 @@ export interface Portada {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -639,6 +645,8 @@ export interface Enlaces {
                 | 'sabrinaExperiencias'
                 | 'sabrinaPack'
                 | 'sabrinaReels'
+                | 'pasarelaDeProductos'
+                | 'productoEstrella'
               )
             | null;
         };
@@ -817,6 +825,8 @@ export interface Propuestas {
                   | 'sabrinaExperiencias'
                   | 'sabrinaPack'
                   | 'sabrinaReels'
+                  | 'pasarelaDeProductos'
+                  | 'productoEstrella'
                 )
               | null;
           };
@@ -912,6 +922,8 @@ export interface Catalogo {
           | 'sabrinaExperiencias'
           | 'sabrinaPack'
           | 'sabrinaReels'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
         )
       | null;
   };
@@ -986,6 +998,8 @@ export interface Destacados {
           | 'sabrinaExperiencias'
           | 'sabrinaPack'
           | 'sabrinaReels'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
         )
       | null;
   };
@@ -1120,6 +1134,8 @@ export interface Promociones {
           | 'sabrinaExperiencias'
           | 'sabrinaPack'
           | 'sabrinaReels'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
         )
       | null;
   };
@@ -1199,6 +1215,8 @@ export interface Local {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -1257,6 +1275,8 @@ export interface SabrinaHero {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -1300,6 +1320,8 @@ export interface SabrinaHero {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -1547,6 +1569,8 @@ export interface SabrinaPack {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };
@@ -1620,6 +1644,157 @@ export interface Video {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pasarelaDeProductos".
+ */
+export interface PasarelaDeProductos {
+  variante: 'escenario';
+  visible?: boolean | null;
+  titulo?: string | null;
+  /**
+   * De 2 a 6, en el orden en que se ven. Las arma Axs: cada una es un producto con su material.
+   */
+  diapositivas?:
+    | {
+        producto: number | Producto;
+        /**
+         * La clave del material de lujo de este producto. La elige Axs.
+         */
+        material: string;
+        id?: string | null;
+      }[]
+    | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    consultar: string;
+    anterior: string;
+    siguiente: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'pasarelaDeProductos';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productoEstrella".
+ */
+export interface ProductoEstrella {
+  variante: 'secuencia';
+  visible?: boolean | null;
+  titulo: string;
+  producto: number | Producto;
+  /**
+   * La clave del material de lujo de este producto. La elige Axs.
+   */
+  material: string;
+  /**
+   * De 2 a 4. Pasan al costado de la secuencia mientras se baja.
+   */
+  momentos?:
+    | {
+        titulo: string;
+        texto: string;
+        id?: string | null;
+      }[]
+    | null;
+  boton: {
+    texto: string;
+    accion: {
+      tipo: 'whatsapp' | 'enlace' | 'seccion';
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
+          )
+        | null;
+    };
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'productoEstrella';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1771,7 +1946,7 @@ export interface Sitio {
   /**
    * Qué secciones, diseños y colores puede usar este sitio. Lo fija Axs.
    */
-  molde: 'sabrina' | 'marcaPersonal' | 'perfumes';
+  molde: 'sabrina' | 'marcaPersonal' | 'perfumes' | 'casaBenitez';
   nombre: string;
   secciones?:
     | (
@@ -1797,6 +1972,8 @@ export interface Sitio {
         | SabrinaExperiencias
         | SabrinaPack
         | SabrinaReels
+        | PasarelaDeProductos
+        | ProductoEstrella
       )[]
     | null;
   /**
@@ -1868,6 +2045,8 @@ export interface Sitio {
               | 'sabrinaExperiencias'
               | 'sabrinaPack'
               | 'sabrinaReels'
+              | 'pasarelaDeProductos'
+              | 'productoEstrella'
             )
           | null;
       };
@@ -1959,7 +2138,18 @@ export interface Sitio {
       mensaje?: string | null;
     };
   };
-  paleta: 'sabrinaRosa' | 'sabrinaAlternativa' | 'lapacho' | 'banado' | 'laguna' | 'noche' | 'azahar' | 'iris' | 'oud';
+  paleta:
+    | 'sabrinaRosa'
+    | 'sabrinaAlternativa'
+    | 'lapacho'
+    | 'banado'
+    | 'laguna'
+    | 'noche'
+    | 'azahar'
+    | 'iris'
+    | 'oud'
+    | 'casaBenitezPiedra'
+    | 'casaBenitezNoche';
   estiloDeAnimacion: 'suave' | 'sin-animacion';
   bandera?: {
     texto?: string | null;
@@ -2000,6 +2190,8 @@ export interface Sitio {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
           )
         | null;
     };

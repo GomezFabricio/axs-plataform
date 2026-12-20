@@ -12,6 +12,7 @@ import { SLUGS_DE_BLOQUE } from "../secciones/bloques";
 import { tiposDelMolde } from "../secciones/bloques/comunes";
 import { llenarConLaPlantilla } from "../secciones/plantilla";
 import { anotarEfecto, exigirPermisoDePublicar, rechazarDespublicarSinPedirlo } from "../secciones/publicacion";
+import { conservarElLujoAlRestaurar, soloAxsSumaOQuitaElLujo } from "../secciones/reglas/lujo";
 import { restaurarVersionDelSitio } from "../secciones/restaurarVersion";
 import { direccionDeLaVistaEnVivo, direccionDeLaVistaPrevia } from "../secciones/vistaPrevia/direccion";
 import {
@@ -39,7 +40,12 @@ import {
  *   regla no distingue de un borrador. Bajar el sitio pide `clientas.editar` y solo se hace pidiéndolo.
  */
 
-const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = { sabrina: "Sabrina", marcaPersonal: "Marca personal", perfumes: "Perfumería" };
+const ETIQUETAS_DE_MOLDE: Record<ClaveMolde, string> = {
+  sabrina: "Sabrina",
+  marcaPersonal: "Marca personal",
+  perfumes: "Perfumería",
+  casaBenitez: "Casa Benítez",
+};
 
 const MENSAJE_SOLO_AXS_CAMBIA_EL_MOLDE = "Solo Axs cambia el molde o el cliente de un sitio.";
 
@@ -312,7 +318,9 @@ export const Sitios: CollectionConfig = {
     // única barrera del `PATCH` sin `draft=true`.
     //
     // Después, al restaurar, el cliente y el molde que el acceso de campo quitó vuelven a ser los guardados
-    // (`conservarDuenoAlRestaurar`). Después, quién puede cambiar el cliente y el molde, y recién después lo que protege el dato (tarea 6:
+    // (`conservarDuenoAlRestaurar`), y lo que arma Axs en una sección de lujo, el de la misma sección guardada
+    // (`conservarElLujoAlRestaurar`). Después, quién puede cambiar el cliente y el molde, y quién puede sumar, quitar o armar una
+    // sección de lujo (`soloAxsSumaOQuitaElLujo`: un 403 antes que el error de un campo), y recién después lo que protege el dato (tarea 6:
     // vale para todos y también en un borrador). Al revés, quien no puede cambiar el cliente recibiría
     // el error de sus archivos (que ya no son de ese cliente) en lugar del 403, y un cambio de cliente
     // en un borrador, el error de los archivos en lugar del suyo.
@@ -327,7 +335,9 @@ export const Sitios: CollectionConfig = {
       exigirPermisoDePublicar,
       rechazarDespublicarSinPedirlo,
       conservarDuenoAlRestaurar,
+      conservarElLujoAlRestaurar,
       soloAxsCambiaMoldeYClienta,
+      soloAxsSumaOQuitaElLujo,
       llenarConLaPlantilla,
       reglasDeCadaGuardado,
       reglasDePublicacion,

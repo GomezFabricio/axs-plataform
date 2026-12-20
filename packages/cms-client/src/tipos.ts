@@ -22,9 +22,11 @@ import type {
   AjustesSchema,
   CifraSchema,
   ContenidoDeSitioSchema,
+  DiapositivaSchema,
   EnlaceDeEnlacesSchema,
   FotoDeGaleriaSchema,
   HorarioSchema,
+  MomentoSchema,
   PiezaDeContenidoSchema,
   ProductoSchema,
   PropuestaSchema,
@@ -39,7 +41,9 @@ import type {
   SeccionDeGaleriaSchema,
   SeccionDeLocalSchema,
   SeccionDeMarcasSchema,
+  SeccionDePasarelaDeProductosSchema,
   SeccionDePortadaSchema,
+  SeccionDeProductoEstrellaSchema,
   SeccionDePromocionesSchema,
   SeccionDePropositoSchema,
   SeccionDePropuestasSchema,
@@ -110,6 +114,10 @@ export type SeccionDeDestacados = z.infer<typeof SeccionDeDestacadosSchema>;
 export type SeccionDePromociones = z.infer<typeof SeccionDePromocionesSchema>;
 export type Horario = z.infer<typeof HorarioSchema>;
 export type SeccionDeLocal = z.infer<typeof SeccionDeLocalSchema>;
+export type Diapositiva = z.infer<typeof DiapositivaSchema>;
+export type SeccionDePasarelaDeProductos = z.infer<typeof SeccionDePasarelaDeProductosSchema>;
+export type Momento = z.infer<typeof MomentoSchema>;
+export type SeccionDeProductoEstrella = z.infer<typeof SeccionDeProductoEstrellaSchema>;
 export type SeccionDeSabrinaHero = z.infer<typeof SeccionDeSabrinaHeroSchema>;
 export type PilarDeSabrina = z.infer<typeof PilarDeSabrinaSchema>;
 export type SeccionDeSabrinaPilares = z.infer<typeof SeccionDeSabrinaPilaresSchema>;

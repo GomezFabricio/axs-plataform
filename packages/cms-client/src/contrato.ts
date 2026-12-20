@@ -285,7 +285,47 @@ export const SeccionDeLocalSchema = z.object({
   imagen: MedioOSiluetaSchema,
 });
 
-/** Las de catálogo primero y después las exclusivas, como `TIPOS_DE_SECCION`. */
+/*
+ * Las dos secciones de lujo (diseño del molde de perfumerías, secciones 8 y 9), solo de los moldes a medida. Axs elige cada
+ * producto y su clave de material; el producto llega armado como en el catálogo (solo si es un producto activo del cliente del
+ * sitio, y en lo publicado con foto y no de ejemplo) y la clave la busca el sitio en su manifiesto. Ningún componente escribe un
+ * texto: los `aria-label` de los controles vienen en `textos` (D50).
+ */
+
+/** Una diapositiva de la pasarela: el producto y la clave de su material (video). */
+export const DiapositivaSchema = z.object({ producto: ProductoSchema, material: z.string() });
+
+/** Video por tramos de un grupo chico de productos. Una diapositiva cuyo producto no puede salir no llega. */
+export const SeccionDePasarelaDeProductosSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("pasarelaDeProductos"),
+  variante: z.enum(VARIANTES.pasarelaDeProductos),
+  titulo: z.string().nullable(),
+  diapositivas: z.array(DiapositivaSchema),
+  accion: AccionSchema,
+  mensajeDeConsulta: z.string(),
+  textos: z.object({ consultar: z.string(), anterior: z.string(), siguiente: z.string() }),
+});
+
+/** Un momento del producto estrella: lo que pasa al costado de la secuencia mientras se baja. */
+export const MomentoSchema = z.object({ titulo: z.string(), texto: z.string() });
+
+/**
+ * Una secuencia de imágenes que avanza con el scroll. El producto llega nulo si no puede salir (desactivado, de otro cliente, o
+ * en lo publicado sin foto o de ejemplo): la sección no se dibuja, como unas promociones sin vigentes.
+ */
+export const SeccionDeProductoEstrellaSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("productoEstrella"),
+  variante: z.enum(VARIANTES.productoEstrella),
+  titulo: z.string(),
+  producto: ProductoSchema.nullable(),
+  material: z.string(),
+  momentos: z.array(MomentoSchema),
+  boton: BotonSchema,
+});
+
+/** Las de catálogo primero, después las exclusivas de Sabrina y al final las de lujo, como `TIPOS_DE_SECCION`. */
 export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeFaqSchema,
   SeccionDeTestimoniosSchema,
@@ -309,6 +349,8 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaPackSchema,
   SeccionDeSabrinaReelsSchema,
+  SeccionDePasarelaDeProductosSchema,
+  SeccionDeProductoEstrellaSchema,
 ]);
 
 export const AjustesSchema = z.object({

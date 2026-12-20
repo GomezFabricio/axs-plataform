@@ -172,6 +172,39 @@ describe("paletas", () => {
     expect(insuficientes).toEqual([]);
   });
 
+  it("cada paleta del molde casaBenitez tiene valores", () => {
+    // Nacen con el molde que las lista, con valores de partida medidos (D45 y H8 del molde de perfumerías): ningún molde lista
+    // una paleta sin valores. La tarea 13 los cierra con capturas.
+    expect(MOLDES.casaBenitez.paletas).toEqual(["casaBenitezPiedra", "casaBenitezNoche"]);
+    for (const clave of MOLDES.casaBenitez.paletas) {
+      const paleta = PALETAS[clave];
+      expect(paleta, `${clave} no tiene valores`).toBeDefined();
+      expect(Object.keys(paleta!).sort(), clave).toEqual([...TOKENS_DEL_CATALOGO].sort());
+    }
+  });
+
+  it("las de Casa Benítez pasan AA en los pares de D29, el más justo con el margen medido", () => {
+    // Los pares de D29 del molde de perfumerías: el texto chico sobre el fondo, la superficie y el fondo alterno, y el texto sobre
+    // el acento y sobre `acentoTexto` (los botones llenos). El más justo es `textoTenue` sobre `fondoAlterno` (D45).
+    const PARES = [
+      ["acentoTexto", "fondo"], ["acentoTexto", "superficie"],
+      ["textoSecundario", "fondo"], ["textoSecundario", "superficie"], ["textoSecundario", "fondoAlterno"],
+      ["textoTenue", "fondo"], ["textoTenue", "superficie"], ["textoTenue", "fondoAlterno"],
+      ["textoSobreAcento", "acento"], ["textoSobreAcento", "acentoTexto"],
+    ] as const;
+    const insuficientes: string[] = [];
+    for (const clave of ["casaBenitezPiedra", "casaBenitezNoche"] as const) {
+      const paleta = PALETAS[clave]!;
+      for (const [texto, fondo] of PARES) {
+        const razon = contraste(paleta[texto], paleta[fondo]);
+        if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
+      }
+    }
+    expect(insuficientes).toEqual([]);
+    expect(contraste(PALETAS.casaBenitezPiedra!.textoTenue, PALETAS.casaBenitezPiedra!.fondoAlterno)).toBeCloseTo(5.51, 1);
+    expect(contraste(PALETAS.casaBenitezNoche!.textoTenue, PALETAS.casaBenitezNoche!.fondoAlterno)).toBeCloseTo(6.61, 1);
+  });
+
   it("el cálculo de contraste da los valores de referencia de WCAG", () => {
     expect(contraste("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
     expect(contraste("#FFFFFF", "#FFFFFF")).toBeCloseTo(1, 5);

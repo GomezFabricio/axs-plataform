@@ -18,6 +18,12 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
 const TRAMO = migracionesEntre("_perfumes_valores", "_perfumes_lugares");
 const VALORES = migracionDelTramo(TRAMO, "_perfumes_valores");
 const LUGARES = migracionDelTramo(TRAMO, "_perfumes_lugares");
+/**
+ * Las dos de las secciones de lujo (tarea 6 del proyecto 4b) suman el molde `casaBenitez` y sus paletas a los mismos tipos: la de
+ * valores de esta tanda los rearma sin ellos. En una reversión de verdad bajan antes (la de valores de lujo necesita antes la de
+ * sus bloques) y suben después, en orden inverso antes y directo después.
+ */
+const POSTERIORES_DE_LOS_TIPOS = migracionesEntre("_lujo_valores", "_lujo_bloques");
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */
 const TIPOS_CON_VALORES_NUEVOS = ["enum_sitios_molde", "enum__sitios_v_version_molde", "enum_sitios_paleta", "enum__sitios_v_version_paleta"];
@@ -68,6 +74,7 @@ describe("las migraciones del molde de perfumes", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    for (const posterior of [...POSTERIORES_DE_LOS_TIPOS].reverse()) await posterior.down(argumentos);
     await LUGARES.down(argumentos);
     await VALORES.down(argumentos);
     const moldesRevertidos = await valoresDe("enum_sitios_molde");
@@ -75,6 +82,7 @@ describe("las migraciones del molde de perfumes", () => {
     const columnaTrasRevertir = await existeLaColumnaDeLugares();
     await VALORES.up(argumentos);
     await LUGARES.up(argumentos);
+    for (const posterior of POSTERIORES_DE_LOS_TIPOS) await posterior.up(argumentos);
 
     expect(moldesRevertidos).toEqual(["sabrina", "marcaPersonal"]);
     expect(paletasRevertidas).toEqual(["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche"]);

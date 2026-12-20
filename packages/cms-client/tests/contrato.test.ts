@@ -614,3 +614,60 @@ describe("las secciones de productos del molde de perfumes", () => {
     for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
   });
 });
+
+describe("las secciones de lujo (diseño del molde de perfumerías, secciones 8 y 9)", () => {
+  const producto = seccionesDeMuestraDePerfumes.catalogo.productos[0]!;
+  const CONSULTA = { accion: { tipo: "whatsapp" as const, mensaje: null }, mensajeDeConsulta: "Hola, ¿tienen {producto} en {presentacion}?" };
+
+  function pasarela(): Record<string, unknown> {
+    return {
+      id: "pasarela",
+      tipo: "pasarelaDeProductos",
+      variante: "escenario",
+      titulo: "Los cinco que más se llevan",
+      diapositivas: [
+        { producto, material: "ambar-zarqa" },
+        { producto, material: "lapacho" },
+      ],
+      ...CONSULTA,
+      textos: { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" },
+    };
+  }
+
+  function estrella(): Record<string, unknown> {
+    return {
+      id: "estrella",
+      tipo: "productoEstrella",
+      variante: "secuencia",
+      titulo: "Lapacho, de Atelier Pirané",
+      producto,
+      material: "lapacho-secuencia",
+      momentos: [
+        { titulo: "Salida de pimienta rosa", texto: "Lo primero que se siente al abrir el frasco." },
+        { titulo: "Corazón de flor de lapacho", texto: "La flor rosada de agosto, con peonía." },
+      ],
+      boton: { texto: "Consultar", accion: { tipo: "whatsapp", mensaje: null } },
+    };
+  }
+
+  it("una pasarela trae cada diapositiva con su producto armado y su clave de material, y los textos de sus controles", () => {
+    const resultado = SeccionSchema.safeParse(pasarela());
+    expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+    // El título es opcional (diseño, sección 8.1).
+    expect(SeccionSchema.safeParse({ ...pasarela(), titulo: null }).success).toBe(true);
+    // Los `aria-label` de anterior y siguiente vienen de `textos` (D50): sin ellos no pasa.
+    expect(SeccionSchema.safeParse({ ...pasarela(), textos: { consultar: "Consultar" } }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...pasarela(), diapositivas: [{ producto, material: 3 }] }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...pasarela(), diapositivas: [{ producto: { id: 1 }, material: "lapacho" }] }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...pasarela(), variante: "secuencia" }).success).toBe(false);
+  });
+
+  it("un producto estrella trae su producto, su material, sus momentos y su botón; sin producto que mostrar, el producto llega nulo", () => {
+    const resultado = SeccionSchema.safeParse(estrella());
+    expect(resultado.success, JSON.stringify(resultado.error?.issues)).toBe(true);
+    expect(SeccionSchema.safeParse({ ...estrella(), producto: null }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...estrella(), momentos: [{ titulo: "Salida" }] }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...estrella(), boton: null }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...estrella(), variante: "escenario" }).success).toBe(false);
+  });
+});

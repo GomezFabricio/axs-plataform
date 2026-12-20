@@ -14,14 +14,32 @@ import { ID_MAXIMO } from "./reglas/referencias";
  * entregaría los huérfanos de otros.
  */
 
-type Bloque = { blockType: string; visible?: boolean | null; productos?: unknown };
+type Bloque = { blockType: string; visible?: boolean | null; productos?: unknown; producto?: unknown; diapositivas?: unknown };
 
 /** Cuántos ids de una sección se buscan como mucho: un sitio elige unos pocos; más no es una persona editando. */
 const MAXIMO_DE_IDS = 50;
 
-/** Las secciones que muestran todos los productos del cliente, y la que muestra solo los que eligió. */
+/** Las secciones que muestran todos los productos del cliente. */
 const CON_TODOS_LOS_PRODUCTOS = ["catalogo", "promociones"];
-const CON_LOS_ELEGIDOS = ["destacados"];
+
+/**
+ * Los productos que eligió una sección que nombra productos: los destacados, las diapositivas de la pasarela y el producto
+ * estrella (los dos de lujo, tarea 6 del molde de perfumerías). Cualquier otra, ninguno.
+ */
+function elegidosPor(bloque: Bloque): unknown[] {
+  switch (bloque.blockType) {
+    case "destacados":
+      return Array.isArray(bloque.productos) ? bloque.productos : [];
+    case "pasarelaDeProductos":
+      return Array.isArray(bloque.diapositivas)
+        ? bloque.diapositivas.map((diapositiva: unknown) => (typeof diapositiva === "object" && diapositiva !== null ? (diapositiva as { producto?: unknown }).producto : undefined))
+        : [];
+    case "productoEstrella":
+      return [bloque.producto];
+    default:
+      return [];
+  }
+}
 
 /** Un id que puede existir en la base: un entero que entra en la columna. Otro (un texto, `1.5`, uno enorme) no existe. */
 function idPosible(valor: unknown): number | undefined {
@@ -94,8 +112,8 @@ export async function productosDelSitio(
 }
 
 /**
- * Los productos que necesitan las secciones que se van a mostrar: todos si hay un catálogo o unas promociones; si solo hay
- * destacados, los que eligieron; si no hay ninguna sección de productos, ninguno (sin pedir nada a la base).
+ * Los productos que necesitan las secciones que se van a mostrar: todos si hay un catálogo o unas promociones; si no, los que
+ * eligieron los destacados y las de lujo; si no hay ninguna sección con productos, ninguno (sin pedir nada a la base).
  */
 export async function productosParaLasSecciones(
   req: PayloadRequest,
@@ -104,7 +122,7 @@ export async function productosParaLasSecciones(
   opciones: { publico: boolean },
 ): Promise<Producto[]> {
   if (bloques.some((bloque) => CON_TODOS_LOS_PRODUCTOS.includes(bloque.blockType))) return productosDelSitio(req, sitio, opciones);
-  const elegidos = bloques.filter((bloque) => CON_LOS_ELEGIDOS.includes(bloque.blockType)).flatMap((bloque) => (Array.isArray(bloque.productos) ? bloque.productos : []));
+  const elegidos = bloques.flatMap(elegidosPor).filter((elegido) => elegido !== undefined && elegido !== null);
   if (elegidos.length === 0) return [];
   return productosDelSitio(req, sitio, { ...opciones, ids: elegidos });
 }

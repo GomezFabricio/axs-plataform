@@ -23,7 +23,7 @@ import {
   textoDeLaFila,
 } from "@/panel/editorDelSitio";
 import { BLOQUES } from "@/secciones/bloques";
-import { TIPOS_DE_SECCION } from "@axs/cms-client";
+import { MOLDES, TIPOS_DE_LUJO, TIPOS_DE_SECCION } from "@axs/cms-client";
 
 /**
  * El editor del sitio en pestañas (DP28) y sus atajos. Lee la configuración de `Sitios` tal como está en el código
@@ -145,6 +145,17 @@ describe("los íconos de las secciones de productos", () => {
     expect(NUEVAS.map((tipo) => iconoDeLaFila(tipo))).toEqual(["squares-four", "medal", "seal-percent", "map-pin"]);
     for (const tipo of NUEVAS) expect(hoja.includes(`.ph.ph-${iconoDeLaFila(tipo)}:before`), tipo).toBe(true);
     const iconos = delMolde.map((tipo) => iconoDeLaFila(tipo));
+    expect(new Set(iconos).size).toBe(iconos.length);
+  });
+});
+
+describe("los íconos de las secciones de lujo", () => {
+  it("la pasarela y el producto estrella tienen el suyo, existe en @phosphor-icons/web y ninguno repite otro del molde de Casa Benítez", () => {
+    const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../node_modules/@phosphor-icons/web/src/regular/style.css"), "utf8");
+
+    expect([iconoDeLaFila("pasarelaDeProductos"), iconoDeLaFila("productoEstrella")]).toEqual(["film-strip", "star-four"]);
+    for (const tipo of TIPOS_DE_LUJO) expect(hoja.includes(`.ph.ph-${iconoDeLaFila(tipo)}:before`), tipo).toBe(true);
+    const iconos = Object.keys(MOLDES.casaBenitez.tipos).map((tipo) => iconoDeLaFila(tipo));
     expect(new Set(iconos).size).toBe(iconos.length);
   });
 });

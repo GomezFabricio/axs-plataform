@@ -891,3 +891,81 @@ Precisa D58, después de la revisión de la tarea 8.
 - **Hito 2:** Acosta con las seis secciones de D10 en `http://perfumeria-acosta.localhost:3102/`.
 
 **Por qué:** son los detalles que el plan dejaba abiertos para el local. [Propuesta, decidida por el implementador]
+
+## D62: Lo que la tarea 6 resolvió al sumar las secciones de lujo y el molde de Casa Benítez (2026-12-19)
+
+- **Dónde van las claves:** `TIPOS_DE_LUJO = ["pasarelaDeProductos", "productoEstrella"]` en `catalogo/claves.ts`, al final de
+  `TIPOS_DE_SECCION` (después de las exclusivas de Sabrina), no en `TIPOS_DE_CATALOGO`: los bloques, el contrato y el destino de una
+  acción (`enum_accion_destino`) suman las dos al final, sin mover nada de lo que había. Variantes `escenario` y `secuencia` (DP1),
+  familia `escenario` para las dos (DP2), etiquetas «Pasarela de productos» y «Producto estrella»; `esTipoDeLujo` acepta cualquier valor
+  (el `blockType` de un documento llega sin tipar).
+- **El material del molde es por sección de lujo:** `Molde.material?: MaterialDeLujo`, con una lista de claves para la pasarela y otra
+  para el producto estrella. Un video de la pasarela y una secuencia del producto estrella son materiales distintos, así que una clave de
+  una lista no sirve en la otra; y las claves no se repiten entre las dos, porque el manifiesto del sitio es un solo registro por clave
+  (DP7). `armarMolde` mira, en este orden, el lujo en un molde genérico (`Molde «<clave>»: un molde genérico no puede usar la sección de
+  lujo «<tipo>».`), una sección de lujo sin material (`la sección de lujo «<tipo>» no tiene material.`), material de una sección que el
+  molde no lista y una clave repetida.
+- **`MATERIAL_DE_LUJO_CASA_BENITEZ`:** la pasarela con `ambar-zarqa`, `midad-noir`, `patio-de-azahar`, `lapacho` y `monte-adentro` (el
+  `slug` de cada producto de demostración, sección 11) y el producto estrella con `lapacho-secuencia` (`lapacho` ya es la clave del
+  video de la pasarela). La tarea 13 arma el manifiesto con estas claves. [Propuesta, decidida por el implementador]
+- **`MOLDE_CASA_BENITEZ`:** los once tipos de la sección 11, en ese orden, cada uno con todas sus variantes como los otros moldes; la
+  portada obligatoria y primera; `minimoDeVisibles: 4`, como Sabrina; las dos paletas (`casaBenitezPiedra`, `casaBenitezNoche`, con los
+  valores de partida del plan, D45, y las etiquetas «Piedra» y «Noche»); `suave` y `sin-animacion`. El mínimo y que se ofrezcan todas
+  las variantes son del implementador. [A confirmar por Fabricio]
+- **El contrato:** la pasarela trae `titulo` (o nulo), `diapositivas` (`{ producto, material }`, con el producto armado como en el
+  catálogo), la acción de consulta con su mensaje y `textos` con `consultar`, `anterior` y `siguiente` (los `aria-label` de los
+  controles, D50; el diseño dice «como en el catálogo», pero la pasarela no tiene filtros ni ficha: los mismos criterios que las
+  promociones en D56). El producto estrella trae `titulo`, `producto` (o nulo), `material`, `momentos` (`{ titulo, texto }`) y `boton`.
+  Una diapositiva cuyo producto no puede salir (desactivado, de otro cliente y, en lo publicado, sin foto o de ejemplo) no llega; un
+  producto estrella así llega con `producto: null` y el sitio no dibuja la sección, como unas promociones sin vigentes: un producto
+  desactivado no puede tirar abajo el contrato del sitio entero. [Propuesta, decidida por el implementador]
+- **Los productos del lujo se buscan como los destacados:** `productosParaLasSecciones` junta los ids que nombran los destacados, las
+  diapositivas y el producto estrella, y los busca con el cliente del sitio leído de la base (DP9). La regla de los productos de cada
+  guardado (`productosQueNombra`) ya cubría las relaciones nuevas: mira todo campo `relationship` con `productos`.
+- **Los bloques:** la pasarela lleva `dbName: "sitios_pasarela"`: con el nombre del tipo, cuatro identificadores pasaban de 63
+  caracteres (las claves foráneas de las diapositivas hacia `productos`). El producto estrella entra sin `dbName`. Las dos guardan solo el
+  id de cada producto (`maxDepth: 0`) y el `filterOptions` del cliente del sitio; el material es un texto de hasta 60 marcado con
+  `custom.esMaterialDeLujo`. De 2 a 6 diapositivas y de 2 a 4 momentos (`maxRows`; el mínimo lo pide `LISTAS_CON_MINIMO`, H7).
+- **Quién arma qué:** `diapositivas` (la lista entera) y `producto` y `material` del producto estrella llevan `ACCESO_DE_AXS`
+  (`create`/`update` con `reglaDeCampo("clientas.editar")`); `CAMPOS_QUE_ARMA_AXS` los nombra y un test ata la lista a la configuración.
+  Comprobado en Payload 3.93.0: el acceso de campo corre en cada nivel, también dentro de un bloque y de una lista
+  (`fields/hooks/beforeValidate/promise.js:219-246`); sin acceso, Payload borra lo que llegó y pone lo guardado de la misma fila, que
+  busca por su `id` (`beforeValidate/promise.js:238-245` y `:275`/`:289` con `beforeChange/getExistingRowDoc.js`). Por eso mover la
+  pasarela a otro lugar la conserva, y un `PATCH` de una persona del cliente que reordena, cambia o suma diapositivas responde 200 y
+  las deja como estaban: la lista es un solo campo y vuelve entera.
+- **La regla `soloAxsSumaOQuitaElLujo`** (`secciones/reglas/lujo.ts`, en `beforeChange` de `sitios`, justo después de
+  `soloAxsCambiaMoldeYClienta`) compara lo guardado (`originalDoc`) con el resultado: qué secciones de lujo hay (tipo e `id`: la misma
+  pasarela sin su `id` es otra sección para Payload y nacería sin lo que armó Axs) y lo que arma Axs en cada una. Si cambia y la
+  persona no tiene `clientas.editar`, `PermisoDenegado` (403): `Solo Axs suma o quita una sección de lujo.` y, si solo cambia lo que
+  arma Axs, `Solo Axs cambia los productos y el material de una sección de lujo.` (este segundo mensaje no está en el diseño: por la API
+  nunca se ve, porque el acceso de campo ya deja lo guardado; es la barrera de la API local con `overrideAccess: true`, donde el acceso
+  de campo no corre). Corre siempre, también con `overrideAccess`; el actor de sistema pasa porque el motor lo resuelve como una
+  persona de Axs. [El segundo mensaje, a confirmar por Fabricio]
+- **Restaurar una versión no borra lo que armó Axs** (`conservarElLujoAlRestaurar`, antes de la regla): al restaurar, el acceso de campo
+  quita las diapositivas de lo que se restaura y Payload no las vuelve a completar (`beforeValidate/promise.js:183` y `:238`, por
+  `req.context.isRestoringVersion`), así que una Titular que restauraba una versión dejaba la pasarela vacía. Se completan con las de la
+  misma sección guardada, como `conservarDuenoAlRestaurar` hace con el cliente y el molde. Lo encontró el test: el plan no lo preveía.
+- **La regla del material** (`reglaDelMaterial`, pura, llamada desde `incumplimientosDeCadaGuardado`): en cada guardado, también en un
+  borrador, una clave que no está en el material del molde del sitio para ese tipo da `Ese material no existe para este sitio.` en la
+  ruta del campo (400). Vacía no incumple (al publicar la pide Payload).
+- **`TIPOS_CON_PRECIO`** suma las dos (D32): una pasarela o un producto estrella muestran precios, y un molde a medida con una sola de
+  ellas pide los textos de los precios.
+- **Íconos del editor:** `film-strip` y `star-four`; existen en Phosphor 2.1.2 y no repiten otro del molde de Casa Benítez (test).
+- **Migraciones (D39, H2):** `20261220_014226_lujo_valores` (el molde, las dos paletas, en la tabla y en las versiones, y los dos
+  destinos) y `20261220_014227_lujo_bloques` (las tablas). El CLI generó una sola; se partió a mano, como en D56. Las dos siguen el
+  patrón de D55 del proyecto 4: la de valores con `comprobarQueNingunaFilaUsaLosValoresNuevos` y sus 30 columnas; la de bloques, la
+  primera que baja, con `comprobarQueNoHayProductos`, la misma comprobación de valores y `comprobarQueNoHaySeccionesDeLujo`, sin borrar
+  filas. Como la de bloques de lujo es la última registrada, la comprobación de productos pasa a ella (el test del orden lo fija); la de
+  bloques de las secciones de productos la conserva, porque si las del 4b quedaron en dos lotes la primera del lote más viejo también
+  tiene que negarse. Los tests de migraciones que revierten lo de antes las suman a sus listas: `mudanza-de-contenido`
+  (`MIGRACIONES_DE_PERFUMES`; el test de los valores de los tipos pasa de la lista entera a `toContain`), `migracion-marca-personal`
+  (`POSTERIORES_DE_LOS_TIPOS` y `TABLAS_DE_LOS_BLOQUES`), `migracion-productos` (las diapositivas y el producto estrella tienen su clave
+  foránea hacia `productos`), `migracion-secciones-de-productos` y `migracion-perfumes` (sus `down()` rearman tipos que la de valores de
+  lujo amplía). Un ayudante nuevo de los tests, `conElMoldeCambiado`, pone un molde de prueba con solo unos tipos y su material.
+- **El lujo nunca llega a un molde genérico, por tres lados:** `armarMolde` lo rechaza (y un test recorre los moldes genéricos), la
+  regla 1 de cada guardado no deja sumar una pasarela a un sitio de perfumes (ni a Axs), y un test del paquete fija que
+  `REGISTRO_DE_CATALOGO` no tiene ninguna sección de lujo. La entrada `@axs/secciones/lujo` y `sinLujo.test.ts` de la aplicación
+  genérica (D46) son de la tarea 11.
+
+**Por qué:** son los detalles que la tarea 6 dejaba abiertos (H2, H7 y H8 del escaneo previo, ya en el plan) y lo que apareció al
+probar el Foco 5. [Propuesta, decidida por el implementador, salvo lo marcado]

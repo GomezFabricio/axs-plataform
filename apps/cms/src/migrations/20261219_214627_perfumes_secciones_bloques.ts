@@ -22,8 +22,9 @@ import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261219_214626_pe
  *
  * Además, antes que todo, se niega si hay algún producto cargado (`comprobarQueNoHayProductos`, la de
  * `20261219_202152_productos`): en producción todas las migraciones del molde de perfumes pueden caer en un solo lote, y
- * `migrate:down` las bajaría una por una hasta negarse recién en la de productos, con el lote a medio revertir. Como esta es la
- * última registrada (lo fija `migracion-secciones-de-productos.test.ts`), es la primera que baja (D57).
+ * `migrate:down` las bajaría una por una hasta negarse recién en la de productos, con el lote a medio revertir (D57). Desde la tarea
+ * 6 la última registrada es `20261220_014227_lujo_bloques`, que hace la misma comprobación; esta la conserva por si las del molde
+ * quedaron en dos lotes: la primera que baja del lote más viejo también se niega (D62).
  */
 
 /** Las tablas de las secciones de productos, con sus versiones. Las de las listas de adentro y las relaciones cuelgan de ellas. */

@@ -163,11 +163,13 @@ const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores"
 // los ajustes. Se revierten antes que las de marca personal, la última primero, y se aplican después, en su orden. No es un
 // tramo seguido: entre las dos están las de los lugares y los productos, que no tocan `sitios`.
 // Las dos de las secciones de productos (tarea 4) suman un valor a `enum_accion_destino` y las tablas de sus bloques, que cuelgan
-// de `sitios`: van al final de la lista, en su orden.
+// de `sitios`: van al final de la lista, en su orden. Las dos de las secciones de lujo (tarea 6) suman el molde `casaBenitez`, sus
+// paletas y dos destinos, y las tablas de sus bloques: van después, en su orden.
 const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_perfumes_valores", "_perfumes_valores"),
   ...migracionesEntre("_precio_promocional", "_precio_promocional"),
   ...migracionesEntre("_perfumes_secciones_valores", "_perfumes_secciones_bloques"),
+  ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */
@@ -213,9 +215,13 @@ describe("la migración que suma la colección de sitios (paso 1)", () => {
       JOIN pg_type t ON t.oid = e.enumtypid WHERE t.typname IN ('enum_sitios_molde', 'enum__sitios_v_version_paleta')
       GROUP BY t.typname ORDER BY t.typname`);
 
-    expect(rows).toEqual([
-      { typname: "enum__sitios_v_version_paleta", valores: "sabrinaRosa,sabrinaAlternativa,lapacho,banado,laguna,noche,azahar,iris,oud" },
-      { typname: "enum_sitios_molde", valores: "sabrina,marcaPersonal,perfumes" },
-    ]);
+    // Cada tanda posterior suma los suyos al final: el test mira que estén los de marca personal y los del molde de perfumes, no
+    // la lista entera, así una tanda nueva no lo cambia.
+    const valoresDe = (tipo: string) => String(rows.find((fila) => fila["typname"] === tipo)?.["valores"] ?? "").split(",");
+    expect(rows.map((fila) => fila["typname"])).toEqual(["enum__sitios_v_version_paleta", "enum_sitios_molde"]);
+    for (const paleta of ["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"]) {
+      expect(valoresDe("enum__sitios_v_version_paleta")).toContain(paleta);
+    }
+    for (const molde of ["sabrina", "marcaPersonal", "perfumes"]) expect(valoresDe("enum_sitios_molde")).toContain(molde);
   });
 });

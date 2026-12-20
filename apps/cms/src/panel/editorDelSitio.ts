@@ -82,6 +82,9 @@ export const ICONOS_DE_TIPO: Readonly<Record<TipoDeSeccion, string>> = {
   sabrinaExperiencias: "calendar-heart",
   sabrinaPack: "package",
   sabrinaReels: "video-camera",
+  // Las de lujo (tarea 6 del molde de perfumerías).
+  pasarelaDeProductos: "film-strip",
+  productoEstrella: "star-four",
 };
 
 /** El ícono de la fila de una sección; uno genérico para un tipo que el catálogo no conoce. */

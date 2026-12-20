@@ -50,6 +50,8 @@ const ETIQUETAS_DE_VARIANTE: Record<string, string> = {
   vitrina: "Vitrina",
   fotoYDatos: "Foto y datos",
   datos: "Datos",
+  escenario: "Escenario",
+  secuencia: "Secuencia",
 };
 
 const ETIQUETAS_DE_ACCION: Record<Accion["tipo"], string> = {

@@ -656,17 +656,17 @@ claves de lujo no compilan sin sus esquemas y sus bloques (DP3).
 una lista de un bloque, y qué hace un `PATCH` de una persona del cliente que reordena `diapositivas`
 (tiene que quedar sin cambio).
 
-- [ ] **Step 1: Tests, en rojo:** Foco 5 entero; `un molde genérico no puede usar una sección de lujo`
+- [x] **Step 1: Tests, en rojo:** Foco 5 entero; `un molde genérico no puede usar una sección de lujo`
   (con el mensaje) y `uno a medida sí`; `un material de otro sitio no se guarda`; `una pasarela con una
   diapositiva no se publica`; `un producto estrella con un momento no se publica`; `Axs arma las diapositivas`; `la regla corre con
   overrideAccess` (API local con una persona del cliente como `user`); `cada paleta del molde casaBenitez tiene valores`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migraciones, aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** quitar cada acceso de campo, quitar la regla, aceptar cualquier
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migraciones, aplicar, revertir, aplicar.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** quitar cada acceso de campo, quitar la regla, aceptar cualquier
   material, quitar el rechazo del lujo en `armarMolde`, quitar `momentos` de `LISTAS_CON_MINIMO`.
-- [ ] **Step 6: Comparación de Sabrina:** «Pasa».
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 6: Comparación de Sabrina:** «Pasa».
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(cms): secciones de lujo que arma Axs y muestra el cliente`
 
 ---
