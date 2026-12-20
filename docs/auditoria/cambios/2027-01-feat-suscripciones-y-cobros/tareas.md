@@ -161,7 +161,8 @@ una. Unas 38 horas.
     anonimizada, todos sus cobros siguen y la suscripción queda `borrada`; borrar la clienta desde `clientas` con cobros se
     rechaza. Tarea 22b.
 14. **Lo que entra sin sesión:** el arrepentimiento público responde lo mismo exista o no la suscripción y no da de baja nada
-    sin el enlace del correo; `urlDeRetorno` fuera de la lista se rechaza; una `x-forwarded-for` inventada no esquiva el
+    sin el enlace del correo, y solo el origen del sitio de Axs lo llama desde un navegador (D64); `urlDeRetorno` fuera de
+    la lista se rechaza; una `x-forwarded-for` inventada no esquiva el
     límite de `cotizar`. Tareas 13, 14 y 21b.
 15. **Lo que pide el alta del proyecto 6** (B1 a B3, D62): el actor de sistema informa una transferencia con el `cobroId`
     que le devolvió `iniciarSuscripcion`; una suscripción pendiente que nadie autorizó se descarta y su débito queda
@@ -1162,8 +1163,10 @@ confirma con un abogado antes de publicar.
   `cobros.administrar`; no se borra), `apps/cms/src/cobros/servicios/arrepentimientoSinSesion.ts`,
   `apps/cms/src/app/api/cobros/arrepentimiento/route.ts`, `apps/cms/src/app/api/cobros/arrepentimiento/[token]/route.ts`
 - Create: migración `<fecha>_pedidos_de_arrepentimiento` (su `down()` se niega con filas, D52)
-- Modify: `packages/cms-client/src/cobros.ts` (`pedirArrepentimiento`), `apps/cms/src/cobros/textos.ts` (el correo
-  `arrepentimientoPedido` y el enlace al botón en el pie de todo correo a la clienta, con `URL_DEL_SITIO_DE_AXS`),
+- Modify: `packages/cms-client/src/cobros.ts` (`pedirArrepentimiento` con `credentials: "omit"` y
+  `RUTA_DEL_ARREPENTIMIENTO`, también por `@axs/cms-client/claves`, D64), `apps/cms/src/cobros/textos.ts` (el correo
+  `arrepentimientoPedido` y el enlace al botón en el pie de todo correo a la clienta, con `URL_DEL_SITIO_DE_AXS` y
+  `RUTA_DEL_ARREPENTIMIENTO`),
   `reglas-de-aislamiento.test.ts`, `apps/cms/src/migrations/index.ts`, `apps/cms/src/payload-types.ts`
 - Test: `apps/cms/tests/integracion/cobros/arrepentimiento-sin-sesion.test.ts`
 
@@ -1173,7 +1176,8 @@ confirma con un abogado antes de publicar.
   su dirección, guarda el pedido, genera un código de trámite de 8 caracteres y un token de 32 bytes, guarda solo su huella
   y manda `arrepentimientoPedido` a ese correo); `confirmarArrepentimiento(payload, token, deps)` (un solo uso, 24 horas;
   llama `arrepentirse(..., "sinSesion")`).
-- Las rutas: `POST /api/cobros/arrepentimiento` con Zod y 5 por hora por dirección de confianza; `GET /api/cobros/
+- Las rutas: `POST /api/cobros/arrepentimiento` con Zod y 5 por hora por dirección de confianza, y su `OPTIONS`, con CORS
+  solo para el origen de `URL_DEL_SITIO_DE_AXS` y sin credenciales (D64); `GET /api/cobros/
   arrepentimiento/<token>` devuelve una página mínima con «Confirmar el arrepentimiento» (textos de los parámetros) y su
   `POST` lo hace. Sin sesión, sin cookies.
 
@@ -1185,7 +1189,9 @@ confirma con un abogado antes de publicar.
   - `fuera del plazo de arrepentimiento, pedir responde el mismo mensaje y el correo explica que el plazo terminó`.
   - `la base guarda la huella del token, nunca el token`.
   - `pasado el límite de 5 por hora responde 429`.
-  - `todo correo de cobros a la clienta lleva al pie el enlace al botón`.
+  - `todo correo de cobros a la clienta lleva al pie el enlace al botón` (con `RUTA_DEL_ARREPENTIMIENTO`).
+  - `OPTIONS y POST desde el origen de URL_DEL_SITIO_DE_AXS responden Access-Control-Allow-Origin con ese origen y sin
+    Allow-Credentials`; `desde otro origen no llevan la cabecera`; `OPTIONS no cuenta para el límite de 5 por hora` (D64).
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde y suite completa.**

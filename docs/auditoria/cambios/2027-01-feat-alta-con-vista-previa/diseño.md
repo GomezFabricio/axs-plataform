@@ -520,7 +520,12 @@ el lockfile, así que no suma ninguna dependencia nueva. [Propuesta] (D39)
 
 **El marco común, que el 7 llena:**
 
-- `app/layout.tsx`: el layout raíz, con `lang="es-AR"`, la tipografía y las variables de la paleta.
+- **Sin layout raíz común, un layout raíz por grupo** (D61): `app/(marco)/layout.tsx`, del 6, con `<html lang="es-AR">`, la
+  tipografía, `PALETA_DE_AXS` en `<html>`, `CabeceraDeAxs` y `PieDeAxs`; ahí viven `/alta/**` (las rutas `app/alta/**` de las
+  tareas 14, 16 y 17 van en `app/(marco)/alta/**`) y la página `/legales/arrepentimiento` del 7, que así se dibuja aunque el
+  CMS no responda. El 7 suma sus propios layouts raíz, `(vidriera)` y `(vista-previa)`. El 404 es `app/global-not-found.tsx`
+  con `experimental.globalNotFound`, como Casa Benítez. Las fuentes y la paleta salen de `lib/fuentes.ts` y `lib/paleta.ts`, que
+  usan todos los layouts.
 - **Tipografía:** **Bricolage Grotesque** en varios pesos para títulos y texto (una sola familia, permitida por las reglas
   anti-IA), con `next/font/google`, como `--fuente-titulos` y `--fuente-texto`. No es ninguna de las prohibidas y no se parece a
   la de ningún molde. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D30)
@@ -530,10 +535,11 @@ el lockfile, así que no suma ninguna dependencia nueva. [Propuesta] (D39)
   crema con bronce). Pasa el test AA de los moldes genéricos. La tarea de diseño los ajusta con capturas. (D30)
 - `components/CabeceraDeAxs.tsx` (la marca, con un hueco `children` para la navegación del 7) y `components/PieDeAxs.tsx` (con un
   hueco para los enlaces del 7 y, desde el 6, el de `/alta/condiciones`). Mínimas: sin navegación propia. [Propuesta] (D31)
-- **El pie del layout raíz lleva siempre el enlace de arrepentimiento** («Botón de arrepentimiento», a `/legales/arrepentimiento`,
+- **La cabecera y el pie del marco llevan siempre el enlace de arrepentimiento** (la cabecera, para que esté en la primera
+  pantalla de cada página, D61; los dos con `RUTA_DEL_ARREPENTIMIENTO` de `@axs/cms-client/claves`, D64 del 5). El del pie («Botón de arrepentimiento», a `/legales/arrepentimiento`,
   la página del 7 que usa `pedirArrepentimiento` del 5), fuera del hueco: así lo tienen también las páginas del alta, donde la
   persona paga, que no pasan por el layout `(vidriera)` del 7. El 7 no lo vuelve a poner en su hueco (D56).
-- `app/not-found.tsx` con una frase.
+- `app/global-not-found.tsx` con una frase (D61).
 - `lib/textos.ts`: todo texto de la aplicación, con el test de que ningún `.tsx` escribe texto (el mismo de la aplicación
   genérica). Los textos del recorrido del alta son del código; los de los correos y las condiciones, parámetros. [Decidido por Axs
   el 2026-12-20, a confirmar por Fabricio] (D29)

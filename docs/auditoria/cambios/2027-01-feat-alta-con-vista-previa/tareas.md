@@ -677,20 +677,25 @@ de dos cada una; la 9, que quedó en una guarda del 5 (D47), vale media. Unas 32
 
 **Files:**
 - Create: `sites/axs/` (`package.json` con las versiones de D39, `next.config.ts`, `tsconfig.json`, `postcss.config.mjs`,
-  `eslint.config.mjs`, `vitest.config.ts`, `PRODUCT.md` con sus diales de calibración), `app/layout.tsx`, `app/globals.css`,
-  `app/not-found.tsx`, `components/CabeceraDeAxs.tsx`, `components/PieDeAxs.tsx`, `lib/textos.ts`, `lib/paleta.ts`, `lib/cms.ts`
+  `eslint.config.mjs`, `vitest.config.ts`, `PRODUCT.md` con sus diales de calibración), `app/(marco)/layout.tsx` (un layout
+  raíz por grupo, sin `app/layout.tsx` común, D61), `app/globals.css`, `app/global-not-found.tsx` (con
+  `experimental.globalNotFound` en `next.config.ts`), `components/CabeceraDeAxs.tsx`, `components/PieDeAxs.tsx`, `lib/textos.ts`,
+  `lib/paleta.ts`, `lib/fuentes.ts`, `lib/cms.ts`
 - Modify: `pnpm-lock.yaml` (solo el paquete nuevo del espacio de trabajo)
 - Test: `sites/axs/tests/marco.test.tsx`, `textos.test.ts`, `paleta.test.ts`
 
 **Interfaces:**
-- Produces: `PALETA_DE_AXS` (con `armarPaletaDelCatalogo`, D30); `CabeceraDeAxs({ children? })`, `PieDeAxs({ children? })` (con
-  los enlaces fijos a `/alta/condiciones` y a `/legales/arrepentimiento`, fuera del hueco, D56); `TEXTOS_DEL_SITIO` (con su parte
+- Produces: `PALETA_DE_AXS` (con `armarPaletaDelCatalogo`, D30); `FUENTES_DE_AXS` (`lib/fuentes.ts`, las variables de las dos
+  fuentes para el `<html>` de cada layout raíz); `CabeceraDeAxs({ children? })` (con el enlace fijo a
+  `RUTA_DEL_ARREPENTIMIENTO`, fuera del hueco, D61), `PieDeAxs({ children? })` (con los enlaces fijos a `/alta/condiciones` y a
+  `RUTA_DEL_ARREPENTIMIENTO`, fuera del hueco, D56); `TEXTOS_DEL_SITIO` (con su parte
   `alta`); `opcionesDelCms(): OpcionesCliente` (con `credentials: "omit"`).
 
 - [ ] **Step 1: Tests, en rojo:** `la paleta pasa AA en los pares de los moldes genéricos`; `el layout pone las dos variables de
   fuente y las de la paleta en html`; `ningún .tsx escribe texto` (el test de la aplicación genérica, copiado); `ninguna fuente
   prohibida`; `la cabecera dibuja lo que recibe en children`; `el pie enlaza /alta/condiciones y el botón de arrepentimiento aunque
-  no reciba children` (D56); `las respuestas de /alta/** llevan frame-ancestors 'none' y Referrer-Policy no-referrer` (D59); `el 404
+  no reciba children` (D56); `la cabecera enlaza el botón de arrepentimiento aunque no reciba children` (D61); `no hay
+  app/layout.tsx y el 404 sale de global-not-found` (D61); `las respuestas de /alta/** llevan frame-ancestors 'none' y Referrer-Policy no-referrer` (D59); `el 404
   responde con su frase`.
 - [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs test`
 - [ ] **Step 3: Implementar.** `pnpm install` para enlazar el paquete: el lockfile solo suma el importador `sites/axs`, sin

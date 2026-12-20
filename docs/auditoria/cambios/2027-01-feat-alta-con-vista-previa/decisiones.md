@@ -470,3 +470,17 @@ una vez más por vista previa vuelve a tener 7 días y sostiene el tope de 300 i
 **Costo si está mal:** una persona real que vuelve a mirar su vista previa paga otra prueba de trabajo, de
 milisegundos a un par de segundos según qué tan lleno esté el tope.
 **Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D61: Un layout raíz por grupo y el enlace de arrepentimiento también en la cabecera (2026-12-20)
+
+Lo pidió la revisión del diseño del proyecto 7 (`docs/auditoria/cambios/2027-01-feat-sitio-de-axs/`, sus D33 y D34).
+**Qué:** no hay `app/layout.tsx` común; el 6 hace `app/(marco)/layout.tsx` (raíz, con `PALETA_DE_AXS`, las fuentes,
+`CabeceraDeAxs` y `PieDeAxs`), donde viven `/alta/**` y la página `/legales/arrepentimiento` del 7; el 7 hace sus layouts
+raíz `(vidriera)` y `(vista-previa)`; el 404 es `app/global-not-found.tsx`. `CabeceraDeAxs` dibuja siempre el enlace al
+botón de arrepentimiento, como ya lo hacía `PieDeAxs` (D56), y los dos usan `RUTA_DEL_ARREPENTIMIENTO` (D64 del 5). Cambia
+la sección 14 y la tarea 13. **Por qué:** un layout anidado no puede llenar el hueco de una cabecera que dibuja el raíz, la
+paleta del raíz en `<html>` dejaría la cabecera clara alrededor de una vidriera oscura, y la vista previa copiada de Casa
+Benítez es un layout raíz; la cabecera es lo que está en la primera pantalla, que pide la Resolución 424/2020 (D55 del 5).
+**Nota para el 6, sin cambio acá:** `headers()` de `next.config.ts` se calcula al construir; el `frame-src` hacia el dominio
+de los sitios, si sale de una variable de entorno, queda fijo en el build. [Propuesta]
+

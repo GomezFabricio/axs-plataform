@@ -713,6 +713,11 @@ Las vistas propias comprueban su permiso con `exigirVista`, como las del panel p
     del trámite es lo que la norma pide entregar. El botón que llama a esta ruta va en la **primera pantalla del sitio de
     Axs** (lo dibuja el proyecto 7, que recibe la función `pedirArrepentimiento` de `cms-client`, sección 19) y en el pie
     de cada correo de cobros. Hasta que el proyecto 7 exista no se vende nada (modelo, sección 9).
+  - **El navegador del sitio de Axs llama la ruta directo** (D64): `POST` y `OPTIONS` responden CORS solo al origen de
+    `URL_DEL_SITIO_DE_AXS` (`Access-Control-Allow-Origin` con ese origen exacto, métodos `POST`, cabecera `Content-Type`,
+    sin credenciales); otro origen no recibe la cabecera. Así el límite por dirección de confianza ve a la persona, no al
+    servidor del sitio. `OPTIONS` no cuenta para el límite. La dirección del botón es `RUTA_DEL_ARREPENTIMIENTO`
+    (`/legales/arrepentimiento`, sección 19), la misma que usan los correos y el sitio.
   - **Con sesión:** el botón «Arrepentirme de la contratación» de la vista «Suscripción», con `cobros.darDeBaja`, que no
     pide confirmación por correo.
   Que la confirmación por correo y el alcance sobre el diseño cumplan la norma hay que **confirmarlo con un abogado** antes
@@ -864,7 +869,8 @@ El sitio de Axs no escribe ningún precio ni nombre de plan: los lee de acá.
 
 ```ts
 export function pedirArrepentimiento(pedido: { correo: string; sitio: string }, opciones?: OpcionesCliente):
-  Promise<{ mensaje: string }>;   // POST /api/cobros/arrepentimiento; siempre el mismo mensaje
+  Promise<{ mensaje: string }>;   // POST /api/cobros/arrepentimiento; siempre el mismo mensaje; credentials: "omit"
+export const RUTA_DEL_ARREPENTIMIENTO = "/legales/arrepentimiento";  // también por @axs/cms-client/claves (D64)
 ```
 
 ### Lo que llama el alta (proyecto 6)

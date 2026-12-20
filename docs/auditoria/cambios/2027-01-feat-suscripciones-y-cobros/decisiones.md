@@ -497,3 +497,16 @@ una suscripción pendiente mientras tenga una transferencia informada que Axs no
 decía que solo se negaba con un cobro aprobado.
 **Por qué:** descartarla dejaría sin registro una transferencia que el cliente dice haber hecho.
 **Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D64: El botón de arrepentimiento del sitio de Axs llama la ruta desde el navegador, con CORS (2026-12-20)
+
+Lo pidió la revisión del diseño del proyecto 7 (`docs/auditoria/cambios/2027-01-feat-sitio-de-axs/`, su D32). **Qué:**
+`POST /api/cobros/arrepentimiento` y su `OPTIONS` responden CORS solo al origen de `URL_DEL_SITIO_DE_AXS`, sin
+credenciales (`pedirArrepentimiento` con `credentials: "omit"`); `OPTIONS` no cuenta para el límite. Y
+`RUTA_DEL_ARREPENTIMIENTO = "/legales/arrepentimiento"` en `cms-client/src/cobros.ts`, también por
+`@axs/cms-client/claves`, que usan los correos de este proyecto, el pie y la cabecera del 6 y la página del 7. **Por qué:**
+el navegador no podía llamar la ruta desde otro origen, y llamarla desde el servidor del sitio de Axs haría que el límite de
+5 por hora viera una sola dirección para todo el mundo (un tercero bloquearía el botón para todos). Una sola constante evita
+que tres proyectos escriban la misma dirección. **Cambia:** la sección 14 (el camino sin sesión), la 19
+(`pedirArrepentimiento` y la constante) y la tarea 21b (archivos y tres tests). [Propuesta]
+

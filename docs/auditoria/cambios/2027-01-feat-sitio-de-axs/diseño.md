@@ -1,6 +1,7 @@
 # Diseño: sitio de Axs
 
-**Estado:** diseño escrito el 2026-12-20, sin implementar.
+**Estado:** diseño escrito el 2026-12-20 y corregido el mismo día con la revisión del diseño
+(`.superpowers/sdd/revision-diseno-sitio-axs.md`, D32 a D47), sin implementar.
 **Proyecto:** 7 del orden de `docs/modelo-de-negocio.md` (sección 9): «Vidriera con planes y embudo».
 **Parte de:** el diseño de la biblioteca de secciones (`docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/`,
 «el proyecto 3»), el del molde de marca personal (`2027-01-feat-molde-marca-personal/`, «el proyecto 4»), el del molde de
@@ -34,6 +35,8 @@ El modelo pide un sitio que «presenta los servicios, muestra los planes con sus
 - Fabricio cambia un texto, una captura o el orden del inicio desde el panel, lo mira en la vista previa y lo publica,
   sin tocar el código.
 - La página principal pinta su elemento más grande en 2,5 segundos o menos en un celular con conexión lenta y pasa AA.
+- Quien quiere arrepentirse encuentra el botón en la primera pantalla de cualquier página, lo usa sin entrar al panel y
+  recibe su código de trámite (D55 del 5), aunque el CMS no entregue el contenido de la vidriera.
 
 **Qué sería un fracaso aunque funcione:** que la vidriera parezca hecha con IA (es la vidriera de quien vende diseño);
 que un ejemplo inventado pase por un negocio real; que un precio de la página no sea el que se cobra; que la página
@@ -55,20 +58,25 @@ construir todavía (D31 de este expediente). Si el 6 terminado difiere, vale el 
 
 | Pieza | Lo que pone el 6 (su borrador) | Lo que hace el 7 con eso |
 |---|---|---|
-| Aplicación | `sites/axs/`, paquete `@axs/sitio-axs`, puerto 3106, las versiones de la aplicación genérica (con Lenis) | suma `app/(vidriera)/` y lo de la vidriera |
+| Aplicación | `sites/axs/`, paquete `@axs/sitio-axs`, puerto 3106, las versiones de la aplicación genérica (con Lenis) | suma sus layouts raíz `(vidriera)` y `(vista-previa)` y lo de la vidriera |
+| Layouts | un layout raíz por grupo, sin `app/layout.tsx` común: `app/(marco)/layout.tsx` con `PALETA_DE_AXS`, `CabeceraDeAxs` y `PieDeAxs`, donde viven `/alta/**` y `/legales/arrepentimiento`; 404 en `app/global-not-found.tsx` (su D61, pedido por este proyecto, D34) | `(vidriera)/layout.tsx` raíz con la paleta del panel en `<html>`, el salto al contenido primero, `CabeceraDeAxs` y `PieDeAxs` con sus huecos llenos; `(vista-previa)/layout.tsx` raíz sin marco; el formulario de arrepentimiento en el grupo `(marco)` |
 | Fuentes | Bricolage Grotesque en varios pesos, `--fuente-titulos` y `--fuente-texto` (su D30) | la usa (sección 5) |
 | Paleta | `PALETA_DE_AXS` en `lib/paleta.ts`, con `armarPaletaDelCatalogo` (fondo `#F4F5F7`, superficie `#FFFFFF`, texto `#151A22`, acento `#2346B8`) | la sube al paquete como `axsDia` del molde y suma `axsNoche` (sección 7); `lib/paleta.ts` la reexporta y el alta no cambia |
-| Cabecera y pie | `CabeceraDeAxs` con un hueco para la navegación y `PieDeAxs` con un hueco para los enlaces, más el de `/alta/condiciones` (su D31) | llena los huecos con el menú, el botón al alta y los enlaces (sección 6) |
+| Cabecera y pie | `CabeceraDeAxs` con un hueco para la navegación y el enlace fijo al botón de arrepentimiento (su D61); `PieDeAxs` con un hueco y los enlaces fijos a `/alta/condiciones` y al botón de arrepentimiento (sus D31 y D56) | llena los huecos con el menú, el botón al alta, contacto y privacidad; no repite ni el enlace de arrepentimiento ni el de las condiciones (D47) |
 | Textos de la aplicación | `lib/textos.ts` y el test de que ningún `.tsx` escribe texto (su D29) | suma ahí «Saltar al contenido»; todo lo demás viene del CMS |
-| Dirección del alta | `direccionDelAlta({ plan?, rubro?, periodicidad?, cupon? })` por `@axs/cms-client/claves`; el rubro vale solo con el genérico | la usa en todo botón de contratar (sección 9) |
+| Dirección del alta | `direccionDelAlta({ plan?, rubro?, periodicidad?, cupon? })` en `cms-client` (su tarea 1), reexportada desde `sites/axs/lib/alta/direccion.ts` (su tarea 14); el rubro vale solo con el genérico; el cupón, de 6 a 20 caracteres (su D59) | la usa en todo botón de contratar, sin cupón (sección 9) |
+| Ruta del arrepentimiento | `RUTA_DEL_ARREPENTIMIENTO` por `@axs/cms-client/claves` (D64 del 5), en la cabecera y el pie del marco | la página que la sirve es de este proyecto (sección 15) |
 | Rubros abiertos | `obtenerOpcionesDelAlta()` con `rubros` abiertos (parámetro `altas.rubrosAbiertos`) | ofrece solo esos (D21) |
 | Condiciones | `/alta/condiciones`, del parámetro `altas.condiciones`, aceptadas al pagar | son las condiciones de contratación de la vidriera: no hay otra página de términos (D14) |
-| Lo que deja para el 7 | la navegación, los enlaces del pie, `robots.txt`, `sitemap.xml` y el `Dockerfile` si va antes que el 8 (su D40) | tareas 7, 12 y 16 |
-| `/alta/**` | sin indexar, `Referrer-Policy: no-referrer` | `robots.ts` lo excluye |
+| Lo que deja para el 7 | la navegación, los enlaces del pie, `robots.txt` y `sitemap.xml` (su sección 14) y el `Dockerfile` si va antes que el 8 (su D40) | tareas 7 y 12 |
+| `/alta/**` | sin indexar, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'` (su D59) | `robots.ts` no lo bloquea, para que los buscadores lean ese `noindex` (D44); el `proxy.ts` de la vista previa no toca esas rutas (D46) |
+| `PRODUCT.md` | lo crea el 6 (su tarea 13) | la tarea 14 le suma la calibración de la vidriera: una sola para el alta y la vidriera |
 
-Las páginas de la vidriera van en un grupo de rutas propio, `app/(vidriera)/`, con su layout anidado debajo del layout
-raíz del 6. Así el alta no depende del contenido publicado de la vidriera: si el CMS no entrega el sitio de Axs, el alta
-sigue andando. [Propuesta]
+Las páginas de la vidriera van en su grupo `app/(vidriera)/`, con su propio layout raíz: un layout anidado no podría llenar
+el hueco de una cabecera que dibuja el raíz, ni poner la paleta del panel en `<html>`. El alta y la página de
+arrepentimiento viven en el grupo `(marco)` del 6, que no lee el contenido de la vidriera: si el CMS no lo entrega, el
+alta y el botón de arrepentimiento siguen andando. Pasar de un grupo a otro es una navegación completa, que acá no se
+nota porque cambia de tarea (de mirar a contratar). [Propuesta] (D34)
 
 ## 3. Enfoques
 
@@ -114,7 +122,8 @@ tipo va una sola vez (regla 2 del proyecto 3).
 | Reglas | marcas, únicos, legales, aclaraciones | `apps/cms/src/secciones/reglas/` |
 | Cliente y sitio | `sitio-de-axs` con cortesía | `apps/cms/src/seed/sitioDeAxs.ts` |
 | Capturas de ejemplos | un script que las saca de los sitios de muestra | `sites/axs/pruebas/capturas/ejemplos.mjs`, salida fuera de git |
-| Páginas | inicio, planes, rubros, a medida, contacto, legales | `sites/axs/app/(vidriera)/` |
+| Páginas | inicio, planes, rubros, a medida, contacto, privacidad | `sites/axs/app/(vidriera)/`, con su layout raíz |
+| Arrepentimiento | el formulario sin sesión y su página | `sites/axs/app/(marco)/legales/arrepentimiento/page.tsx` y `components/vidriera/AxsFormularioDeArrepentimiento.tsx` |
 | Componentes | las exclusivas y la cabecera y el pie de la vidriera | `sites/axs/components/vidriera/` |
 | Lo que decide qué va dónde | páginas, menú, rutas de rubros, alta, marcas | `sites/axs/lib/` |
 | Calibración | diales, voz, anti-referencias | `sites/axs/PRODUCT.md` |
@@ -129,8 +138,9 @@ del centro, el abanico de tarjetas que se abre sobre el mostrador para elegir. E
 clienta elige entre opciones ya diseñadas (modelo, sección 1).
 
 **Lo que hace distinta a esta vidriera:** el producto está a la vista. La portada no tiene un dibujo ni un bloque de
-color: tiene **el mismo sitio de muestra en cuatro paletas, abierto en abanico** (capturas reales de Rocío Villalba en
-Lapacho, Bañado, Laguna y Noche, compuestas en una sola imagen). Cada rubro muestra su sitio. El panel se muestra con
+color: tiene **sitios de muestra en varias paletas, abiertos en abanico** (capturas reales de Rocío Villalba en Lapacho y
+Noche y de Perfumería Acosta en dos de las suyas, compuestas en una sola imagen quieta; en el celular, una sola captura
+grande en su lugar, D36). Cada rubro muestra su sitio. El panel se muestra con
 capturas del panel. Nada se finge con `<div>`.
 
 **La frase del competidor** (prueba inversa de `brand.md`): «Creá tu web profesional en minutos con plantillas
@@ -141,8 +151,10 @@ diseñadas, y lo cambiás vos desde el celular».
 itálica, sin columnas con filetes, sin etiquetas en mono). El azul del 6 corre el riesgo del SaaS azul: lo que lo aleja es
 que nunca va en gradiente ni con brillo, que va en superficies grandes y que la página la llevan las capturas.
 
-**Color.** La paleta del 6 (su D30), con estrategia comprometida: un solo acento saturado en superficies grandes (el
-botón, la franja del precio, el fondo del cierre), no como detalle tímido.
+**Color.** La paleta del 6 (su D30), con un solo acento saturado y comprometido: el botón lleno, los enlaces, el
+subrayado del precio y el foco. Ninguna sección pinta su fondo con el acento (anti-IA §3, «no invertir secciones a media
+página»): el cierre va sobre `--superficie` (D38). La paleta la elige Axs en el panel y vale para toda la vidriera;
+el grupo `(marco)` sigue en `axsDia` (D35).
 
 | Paleta | Fondo | Superficie | Texto | Acento | Texto sobre el acento | Acento como texto |
 |---|---|---|---|---|---|---|
@@ -168,7 +180,7 @@ Serif y Hanken Grotesk).
   máximo, subtexto de 20 palabras o menos, el botón y un enlace secundario (cuatro elementos, sin etiqueta arriba). Después
   una frase grande, los tres pasos, los rubros en filas alternadas (captura grande y texto), el panel en una fila de
   capturas de celular, los dos planes (asimétricos: el genérico protagonista, el a medida al costado y más callado), el a
-  medida en una fila de imagen y texto, y el cierre sobre el acento lleno.
+  medida en una fila de imagen y texto, y el cierre sobre la superficie, con el botón lleno de siempre.
 - **Planes:** los dos planes con todo lo que incluyen, los dos precios (mensual y anual) a la vista, la lista de extras
   como una lista de precios con filetes finos (no tarjetas), las preguntas frecuentes.
 - **Rubro:** la captura del sitio del rubro grande, lo que trae, cuántas secciones, los ejemplos y el botón con el rubro
@@ -176,11 +188,13 @@ Serif y Hanken Grotesk).
 - **A medida:** cómo es el encargo, el ejemplo de Casa Benítez y la grabación del lujo.
 
 **Imágenes:** capturas reales (sección 14) y fotos del panel en un celular real o capturas del panel. Ninguna imagen
-generada con IA en la vidriera: Axs vende sitios y lo que muestra tiene que ser lo que se obtiene.
+generada con IA en la vidriera: Axs vende sitios y lo que muestra tiene que ser lo que se obtiene. Las del panel muestran
+solo sitios de muestra, nunca datos de un cliente real.
 
 **Movimiento:** bajo. El estilo `suave` del paquete (entradas con `whileInView`, ease-out, solo `transform` y
-`opacity`) y `sin-animacion` como alternativa. Una sola coreografía en la carga del inicio: las capturas del abanico se
-abren una vez (menos de 600 ms en total); con menos movimiento, quedan abiertas. Lenis viene con la base del 6: la
+`opacity`) y `sin-animacion` como alternativa. **La portada no se mueve al entrar:** su imagen y su título están en el
+HTML y se ven sin JavaScript (D69 del proyecto 4), sin `Reveal` ni opacidad inicial 0, porque cualquier entrada atrasaría
+el LCP (D36). Lenis viene con la base del 6: la
 vidriera no lo suma a nada más y queda apagado con menos movimiento (D22).
 
 **Anti-referencias:** el constructor de sitios con «en minutos»; tres tarjetas iguales de planes con «Más popular» en una
@@ -199,17 +213,23 @@ proyecto 3).
 | `/rubros/marca-personal`, `/rubros/perfumerias` | el ítem de ese rubro de `axsRubros` | interés y decisión |
 | `/a-medida` | `axsAMedida` completa y `axsLujo` | interés y decisión del plan caro |
 | `/contacto` | `contacto` | quien prefiere hablar |
-| `/legales/privacidad`, `/legales/arrepentimiento` | el documento de `axsLegales` | confianza |
+| `/legales/privacidad` | el documento de `axsLegales` | confianza |
+| `/legales/arrepentimiento` | el formulario sin sesión y, debajo, el documento de `axsLegales` si llega; en el grupo `(marco)` del 6 (sección 15) | confianza y obligación legal |
 
 Las condiciones de contratación no son una página de la vidriera: son `/alta/condiciones`, del 6, y el pie enlaza ahí.
 
 - **Una sección oculta o ausente quita su página** (404) y su entrada del menú. Un rubro sin ítem no tiene página.
-- **El menú** sale de las secciones: «Rubros» (al ancla `#rubros` del inicio), «Planes» y «A medida», cada uno con la
-  `etiquetaDelMenu` de su sección. Contacto y legales van en el pie, con el título de su sección o documento.
+- **El menú** sale de las secciones: «Rubros» (a `/#<ancla>` desde cualquier página, con el ancla de `anclaDe`, nunca
+  escrita), «Planes» y «A medida», cada uno con la `etiquetaDelMenu` de su sección. Sin ningún rubro abierto, «Rubros» no
+  está (D45). Contacto y legales van en el pie, con el título de su sección o documento.
 - **Los botones de contratar** (sección 9): el principal de la portada, de la cabecera y del cierre lleva al plan
   genérico sin rubro (el alta lo pregunta); el de cada rubro, al genérico con ese rubro; el del a medida, a
   `plan=aMedida` sin rubro (el alta del 6 usa el rubro solo con el genérico). [Decidido por Axs el 2026-12-20, a
   confirmar por Fabricio] (D29)
+- **Con el alta sola cerrada** (`altaSolaAbierta` falso, o ningún rubro abierto), los botones del genérico siguen yendo a
+  `/alta` (el 6 muestra la consulta, su D27) pero dicen `axsPortada.textoDelBotonSinAlta` («Escribinos y lo armamos»), no
+  «Armá tu sitio». Si las opciones no llegan, se toma el alta como abierta. [Decidido por Axs el 2026-12-20, a confirmar
+  por Fabricio] (D37)
 - **Las preguntas frecuentes van en `/planes`**, junto al precio, donde aparecen las dudas. [Decidido por Axs el
   2026-12-20, a confirmar por Fabricio] (D18)
 - **Las razones del embudo, sin trucos:** sin contadores de tiempo, sin «últimos lugares», sin precios tachados
@@ -220,7 +240,7 @@ Las condiciones de contratación no son una página de la vidriera: son `/alta/c
 
 ```ts
 export const RUTAS = { inicio: "/", planes: "/planes", aMedida: "/a-medida", contacto: "/contacto" } as const;
-export const VAN_AL_INICIO: readonly TipoDeSeccion[];      // los de la tabla, sin faq, axsLujo, contacto ni axsLegales
+// VAN_AL_INICIO vive en packages/cms-client/src/catalogo/axs/claves.ts: lo lee también la regla del CMS (D40)
 export function seccionesDelInicio(secciones: readonly Seccion[]): Seccion[];
 export function seccionDe<T extends TipoDeSeccion>(contenido: ContenidoDeSitio, tipo: T): SeccionDe<T> | null;
 export function menuDe(contenido: ContenidoDeSitio): Array<{ etiqueta: string; ruta: string }>;
@@ -247,11 +267,13 @@ genérico nuevo sin ruta no compila el test).
   vidriera no vive en un subdominio: vive en el dominio propio de Axs (`clientas.dominio`, proyecto 8). [Decidido por Axs
   el 2026-12-20, a confirmar por Fabricio] (D3)
 - **Cortesía:** la carga inicial le da la suscripción de cortesía del proyecto 5 (sección 8.6 de su diseño), con el
-  motivo «Sitio propio de Axs». Sin ella, el endpoint respondería 503.
+  motivo «Sitio propio de Axs». Sin ella, el endpoint respondería `{ estado: "noDisponible" }` (200, D61 del 5) y la
+  vidriera dibujaría la página neutra con `noindex`.
 - **Cómo nace** (la plantilla): visibles, en este orden, `axsPortada`, `proposito`, `comoTrabajo`, `axsRubros`,
   `axsPanel`, `axsPlanes`, `axsAMedida`, `axsCierre`, `faq`, `contacto`, `axsLegales`; ocultas `testimonios` y `axsLujo`.
   Las familias seguidas quedan `portada`, `frase`, `pasos`, `imagenYTexto`, `imagenYTexto`, `ofertas`, `imagenYTexto`,
-  `frase`, `preguntas`, `formulario`, `documento`: ninguna tres veces.
+  `frase`, `preguntas`, `formulario`, `documento`: ninguna tres veces. Como el inicio dibuja solo una parte, una regla
+  propia corre la de las familias sobre lo que dibuja el inicio (sección 13, D40).
 - **Testimonios nace oculta** y no se muestra hasta tener opiniones reales con permiso. [Decidido por Axs el 2026-12-20, a
   confirmar por Fabricio] (D15)
 - **El registro:** `crearRegistroDeLaVidriera(precios)` combina `REGISTRO_DE_CATALOGO` con las exclusivas
@@ -273,8 +295,10 @@ Campo `seo` de una sección dueña de página: `{ titulo (60), descripcion (160)
 |---|---|---|---|
 | `titulo` | texto | 60 | dos líneas como máximo a 390 px |
 | `texto` | texto | 140 | 20 palabras o menos |
-| `imagen` | foto | | obligatoria: el abanico de capturas (sección 14) |
+| `imagen` | foto | | obligatoria: el abanico de capturas, desde 768 px (sección 14) |
+| `imagenCelular` | foto | | obligatoria: una sola captura, hasta 767 px (`<picture>` con dirección de arte, D36) |
 | `textoDelBoton` | texto | 30 | lleva a `direccionDelAlta({ plan: "generico" })`; la cabecera repite este botón (D20) |
+| `textoDelBotonSinAlta` | texto | 30 | el de todo botón del genérico con el alta sola cerrada (D37) |
 | `enlaceSecundario` | `{ texto (40), destino: "planes" \| "aMedida" }` | | destino de una lista cerrada |
 
 Textos de partida (plantilla): título «Elegís cómo se ve. Ya está diseñado.»; texto «Sitios para marcas personales y
@@ -301,7 +325,9 @@ El contrato suma, en cada rubro, `lugares: number`, que pone el armado (sección
 
 ### 8.3 `axsPanel`, variante `celulares` (familia `imagenYTexto`)
 
-`titulo` (60), `texto` (200), `capturas`: de 2 a 4, cada una `{ imagen (foto), titulo (60), texto (160) }`. Lo que la
+`titulo` (60), `texto` (200), `capturas`: de 2 a 4, cada una `{ imagen (foto), titulo (60), texto (160) }`. No van
+como celulares iguales en fila: la primera grande y las otras más chicas y corridas, para no caer en «tres tarjetas
+iguales» (anti-IA §4). Lo que la
 clienta hace sola (modelo, sección 3): cambiar un texto o una foto, elegir la paleta, reordenar, publicar.
 
 ### 8.4 `axsPlanes`, variante `dosPlanes` (familia `ofertas`)
@@ -314,7 +340,7 @@ clienta hace sola (modelo, sección 3): cambiar un texto o una foto, elegir la p
 | `planes.incluye` | lista de textos | de 3 a 6, 80 cada uno | |
 | `planes.textoDelBoton` | texto | 30 | |
 | `extras` | `{ titulo (60), texto (200) }` | | la lista de extras sale de los precios |
-| `textos.porMes`, `textos.porAno`, `textos.desde` | texto | 20 | «por mes», «por año», «Desde» |
+| `textos.porMes`, `textos.porAno`, `textos.desde` | texto | 20 | «por mes», «por año», «Desde»; `textos` es la fuente de los textos de precio de toda la vidriera (sección 10, D39) |
 | `textos.ahorroAnual` | texto | 80 | con `{porcentaje}` |
 | `textos.conPagoInicial` | texto | 120 | con `{monto}` y `{cuotas}`; se usa con dos cuotas o más |
 | `textos.pagoInicialDeContado` | texto | 120 | con `{monto}`; se usa si las cuotas del diseño son 1 |
@@ -348,13 +374,15 @@ url https }`), `nota` (120: «Se cotizan aparte del diseño.», modelo 2.4).
 ### 8.7 `axsCierre`, variante `llamado` (familia `frase`)
 
 `titulo` (80), `texto` (160), `textoDelBoton` (30, genérico), `textoDelSecundario` (40, a `plan=aMedida`). Se dibuja sobre
-el acento lleno.
+`--superficie`, con el botón lleno de siempre (D38).
 
 ### 8.8 `axsLegales`, variante `documento` (familia `documento`, nueva)
 
 `documentos`: exactamente 2 (uno por clave), cada uno `{ documento: "privacidad" | "arrepentimiento", titulo (80),
 actualizadoEl (fecha), apartados: de 1 a 30 { titulo (80, opcional), texto (3000) } }`. Texto plano: cada línea en blanco
-separa un párrafo; ningún HTML. Se dibuja solo en `/legales/<documento>`, con la fecha de actualización arriba.
+separa un párrafo; ningún HTML. Se dibuja solo en `/legales/<documento>`, con la fecha de actualización arriba. El de
+`arrepentimiento` va debajo del formulario y es opcional para la página: si no llega, el formulario se dibuja igual
+(sección 15).
 
 ## 9. Los botones al alta
 
@@ -368,7 +396,8 @@ direccionDelAlta({ plan: "aMedida" })                     // "/alta?plan=aMedida
 ```
 
 La vidriera no pasa `periodicidad` ni `cupon`: el alta los pregunta. Si el 6 terminado no exporta la función, la tarea 1
-la escribe en `sites/axs/lib/alta.ts` con esa firma y el mismo orden de parámetros.
+la escribe en `sites/axs/lib/alta/direccion.ts` (la ruta del 6, no `lib/alta.ts`, que haría sombra a esa carpeta) con
+esa firma y el mismo orden de parámetros.
 
 `BotonAlAlta` (`sites/axs/components/vidriera/BotonAlAlta.tsx`) es un `Link` de Next con el aspecto de `BotonDeAccion`
 `principal` o secundario, que recibe `texto` y `pedido`. Ningún archivo de la vidriera escribe `/alta`: un test lo busca.
@@ -379,8 +408,11 @@ la escribe en `sites/axs/lib/alta.ts` con esa firma y el mismo orden de parámet
 - **Fuente única:** `obtenerPrecios()` de `@axs/cms-client` (proyecto 5, tarea 13), que guarda la respuesta 300 segundos.
   `sites/axs/lib/precios.ts` la envuelve en `leerPrecios(): Promise<PreciosPublicos | null>` con `cache` de React: un
   error del CMS o una forma inválida da `null` y queda en el registro del servidor. [Propuesta]
-- **Los componentes que muestran precios** (`axsPlanes`, `axsAMedida`, `axsLujo`, `axsRubros` en su página) los reciben
-  por propiedad: `crearRegistroDeLaVidriera(precios)` arma el registro con los precios atados. Son componentes síncronos,
+- **Los componentes que muestran precios** (`axsPlanes`, `axsAMedida`, `axsLujo`) los reciben por propiedad con los textos
+  de precio: `crearRegistroDeLaVidriera({ precios, textosDePrecio, opciones })` arma el registro con los tres atados.
+  `textosDePrecio` es `axsPlanes.textos` (obligatoria, así que siempre está), así `/a-medida` y el lujo usan «Desde»,
+  `sinPrecios` y los del pago inicial aunque `axsPlanes` no se dibuje en esa página (D39). `opciones` son las del alta del 6
+  (D37). Un plan de `axsPlanes` que la lista no trae se dibuja con `sinPrecios`. Son componentes síncronos,
   así la vista al costado (que dibuja en el navegador) usa los mismos (sección 20).
 - **Formato:** `EN_PESOS` de `packages/secciones/src/basicos/Precio.tsx`, que hoy no se exporta: la tarea 2 lo exporta
   como `formatearPesos(monto: number): string`, sin cambiar lo que dibuja `Precio`.
@@ -398,7 +430,9 @@ la escribe en `sites/axs/lib/alta.ts` con esa firma y el mismo orden de parámet
   calendario, así el servidor en UTC no lo corre al 31 de marzo.
 - **Con descuento anual en 0** no se dibuja la línea del ahorro (nunca «0 % menos»).
 - **Datos estructurados** en `/planes`: un `Service` con un `Offer` por plan (`priceCurrency: "ARS"`, el mensual como
-  `price`, `priceSpecification` con la unidad «mes»), armado desde los precios; sin precios, el `Service` sin ofertas.
+  `price`, `priceSpecification` como `UnitPriceSpecification` con `unitCode: "MON"`), armado desde los precios; sin
+  precios, el `Service` sin ofertas. Google no muestra fichas de `Service`: es para que el dato sea legible, no para un
+  resultado visible.
 
 ## 11. Lugares por rubro en el armado
 
@@ -433,6 +467,7 @@ cambia. [Propuesta]
 | Los dos planes | al publicar | `Faltan planes: tienen que estar el genérico y el a medida.` |
 | Los dos documentos legales | al publicar | `Faltan documentos legales: <lista de títulos de partida>.` |
 | Un ejemplo inventado lleva su aclaración | al publicar | `Un ejemplo inventado necesita su aclaración.` |
+| Las familias del inicio | al publicar: la regla 5 corrida sobre las visibles que van al inicio (`VAN_AL_INICIO`), sin las de otras páginas (D40) | `En el inicio no pueden ir más de dos secciones seguidas con el mismo diseño: <a>, <b> y <c>.` |
 | Textos de ejemplo | al publicar (la regla de siempre, `textosQueSiguenDeEjemplo`) | la de siempre |
 | Enlaces `https://` | cada guardado (regla 8) | la de siempre |
 
@@ -462,11 +497,15 @@ por Fabricio] (D10)
 
 **Las capturas** las saca `sites/axs/pruebas/capturas/ejemplos.mjs`, con el mismo `playwright-core` fuera de las
 dependencias que usa `capturar.mjs` de Sabrina (versión fijada, Chromium instalado aparte): a 1440 y a 390, con menos
-movimiento, la primera pantalla, en JPEG de calidad 82. El abanico de la portada lo arma el mismo script: Rocío Villalba
-en sus cuatro paletas (el muestrario de la aplicación genérica cambia la paleta por parámetro), compuestas con
+movimiento, la primera pantalla, en JPEG de calidad 82. El abanico de la portada lo arma el mismo script: la portada de
+Rocío Villalba y la de Perfumería Acosta en dos paletas cada una, del muestrario de la aplicación genérica (`MUESTRARIO=1`,
+el host sin slug, `/muestrario?tipo=portada&variante=<v>&paleta=<p>&contenido=muestra`; `tipo` y `variante` son
+obligatorios, `sites/genericos/lib/muestrario.ts`), compuestas con
 `page.setContent` sobre un lienzo y capturadas como una sola imagen. La salida va a `sites/axs/pruebas/capturas/salida/`,
 fuera de git (`.gitignore`); la carga inicial las sube a la biblioteca de fotos del cliente `sitio-de-axs` con su texto
-alternativo. Se regeneran cuando cambia un sitio de muestra. [Propuesta] (D26)
+alternativo. Se regeneran cuando cambia un sitio de muestra. Sin la carpeta (un entorno nuevo), la carga usa las fotos de
+prueba de la aplicación genérica (`sites/genericos/pruebas/fotos.mjs`) en su lugar, así la vidriera arranca; las reales se
+suben desde el panel antes de publicar, y es lo que hace el proyecto 8 en producción. [Propuesta] (D26, D47)
 
 ## 15. Legales y obligaciones hacia el consumidor
 
@@ -482,32 +521,50 @@ un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el ar
   distintas. El pie enlaza a la del 6.
 - **Nacen con texto de ejemplo** (`reemplazar(...)` de la plantilla): la regla de siempre no deja publicar el sitio hasta
   que se carguen los textos revisados por un abogado. Ningún texto legal de este diseño se publica como definitivo.
-- **El enlace de arrepentimiento** va en el pie de todas las páginas, con el título del documento («Botón de
-  arrepentimiento»), y lleva a `/legales/arrepentimiento`, que explica los dos caminos: el botón «Arrepentirme» del panel
-  (proyecto 5) y, para quien no puede entrar, un WhatsApp y un correo de Axs con el mensaje armado.
-- **A confirmar con un abogado:** si la norma exige que el enlace esté en la primera pantalla del inicio (en ese caso
-  pasa a la cabecera: un cambio chico) y si exige poder arrepentirse sin iniciar sesión (en ese caso hace falta un
-  formulario público con su endpoint, del proyecto 5). Queda en los riesgos.
+- **El botón de arrepentimiento sin sesión ya está decidido** (D55 del 5): el 5 hace la ruta, el pedido, el correo con el
+  código de trámite y la confirmación; este proyecto dibuja el formulario que la llama (tarea 12b, D32).
+- **Dónde está el enlace:** en la cabecera y en el pie de todas las páginas, los dos fijos en `CabeceraDeAxs` y `PieDeAxs`
+  del 6 (sus D56 y D61) con `RUTA_DEL_ARREPENTIMIENTO`. La cabecera es la primera pantalla. La vidriera no lo repite en sus
+  huecos. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D33)
+- **La página `/legales/arrepentimiento`** vive en el grupo `(marco)` del 6, no en `(vidriera)`: no lee el contenido de la
+  vidriera para dibujarse. Arriba, el formulario `AxsFormularioDeArrepentimiento`, un componente de cliente con dos campos
+  (`correo`, `sitio`: el nombre o la dirección del sitio), que llama `pedirArrepentimiento` desde el navegador y muestra el
+  `mensaje` que devuelve el CMS en una región `aria-live="polite"`; los errores de cada campo, unidos con
+  `aria-describedby`. Sus textos (título, etiquetas, ayuda, botón, error de red, aviso sin JavaScript) van en
+  `TEXTOS_DEL_SITIO.arrepentimiento` de `lib/textos.ts`, no en el CMS. Debajo, si llega, el documento `arrepentimiento` de
+  `axsLegales`; si el CMS falla, si el documento falta o si el sitio está `noDisponible`, la página queda con el formulario.
+- **El navegador llama al CMS directo**, con CORS para el origen de `URL_DEL_SITIO_DE_AXS` (D64 del 5), así el límite de 5
+  por hora ve a la persona. No es una acción de servidor: desde el servidor del sitio, el límite vería una sola dirección
+  para todo el mundo y cualquiera podría dejar el botón sin servicio (D32). Sin JavaScript, la página dice que el botón lo
+  necesita y que también se puede arrepentir desde el panel, en «Suscripción».
+- **A confirmar con un abogado:** que la cabecera cuente como primera pantalla y que pedir la confirmación por correo
+  cumpla la norma (D55 del 5, D58 del 6). Queda en los riesgos.
 
 ## 16. Buscadores y redes
 
 - **Metadatos por página** con `generateMetadata`: título y descripción del `seo` de la sección dueña de la página (el
   inicio usa `ajustes.seo`; contacto, el título de su sección y la descripción de `ajustes.seo`; legales, el título del
-  documento). `metadataBase` y la dirección canónica de cada página salen de `ajustes.urlDelSitio`; sin dominio no hay
-  canónica. `title.template` con el nombre del sitio. `lang="es-AR"`, `locale: "es_AR"`.
-- **Open Graph y la tarjeta grande de X:** la imagen del `seo` de la página o, sin ella, la de `ajustes.seo.imagen`. No se
-  generan imágenes por código. [Propuesta] (D27)
+  documento). `metadataBase` y la dirección canónica de cada página salen de `URL_DEL_SITIO_DE_AXS`, la misma variable de
+  entorno que usan el 5 y el 6 para los correos, CORS y las vueltas del pago (D44); sin ella no hay canónica.
+  `ajustes.urlDelSitio` no se usa en la vidriera: lo ve solo el panel («Ver sitio»), y la lista de despliegue pide que el
+  dominio del cliente `sitio-de-axs` sea el de la variable. `title.template` con el nombre del sitio. `lang="es-AR"`, `locale: "es_AR"`.
+- **Open Graph y la tarjeta grande de X:** la imagen del `seo` de la página o, sin ella, la de `ajustes.seo.imagen`, de
+  1200 por 630 (la descripción del campo en el panel lo dice), como dirección `https://` absoluta del CMS con su ancho y su
+  alto; una dirección relativa no se publica en `og:image` (se resolvería contra el dominio de la vidriera). No se generan
+  imágenes por código. [Propuesta] (D27, D42)
 - **`sitemap.ts`:** el inicio, `/planes`, `/a-medida` y `/contacto` si sus secciones están, una entrada por rubro
-  publicado, las dos legales y `/alta` (la puerta del alta; sus páginas internas no), todas con `ajustes.urlDelSitio`.
-  Sin dominio, vacío.
-- **`robots.ts`:** sin dominio, no indexar nada (como decants); con dominio, todo menos `/alta/` (las páginas internas del
-  alta, que el 6 ya marca `noindex`) y la vista previa, con el
-  mapa del sitio. [Propuesta] (D30)
+  abierto, las dos legales y `/alta` (la puerta del alta; sus páginas internas no), todas con `URL_DEL_SITIO_DE_AXS`.
+  Sin la variable, vacío.
+- **`robots.ts`:** sin `URL_DEL_SITIO_DE_AXS`, no indexar nada (como decants); con ella, todo menos la vista previa, con el
+  mapa del sitio. `/alta/**` no se bloquea: un `Disallow` impediría que los buscadores lean el `noindex` del 6 y
+  `/alta/condiciones`, enlazada desde todas las páginas, podría quedar indexada sin contenido. [Propuesta] (D30, D44)
 - **Datos estructurados:** en el inicio, una `Organization` con el nombre, el área (`datosDeContacto.localidad`) y las
   redes del pie; en `/planes`, el `Service` de la sección 10. Escapados con `jsonParaUnScript`.
 - **Rutas estáticas con revalidación:** las páginas se generan en el build y se revalidan como `obtenerSitio` (60
-  segundos) y `obtenerPrecios` (300). `generateStaticParams` en rubros y legales, con `dynamicParams` para que un rubro
-  nuevo aparezca sin compilar.
+  segundos) y `obtenerPrecios` (300); `obtenerOpcionesDelAlta`, que es pública con 60 por minuto por dirección, se pide
+  desde el servidor con `next: { revalidate: 60 }` para que no se gaste el límite (la dirección del servidor es una sola).
+  `generateStaticParams` en rubros y legales, con `dynamicParams` para que un rubro nuevo aparezca sin compilar. **El build
+  necesita el CMS** (como Casa Benítez): lo dice el `Dockerfile` de la tarea 12 y queda para el proyecto 8.
 
 ## 17. Rendimiento
 
@@ -517,12 +574,16 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
 |---|---|---|
 | LCP del inicio, `/planes` y un rubro | 2,5 s o menos, celular de 390 px, red lenta simulada (1,6 Mbps, 150 ms) y CPU 4 veces más lenta | `sites/axs/pruebas/medirLcp.mjs` (nuevo, `playwright-core` con CDP y un `PerformanceObserver` de `largest-contentful-paint`), la mediana de cinco cargas |
 | CLS | 0,1 o menos | el mismo script (`layout-shift`) |
-| JavaScript de la primera carga del inicio | 130 KB comprimidos o menos, sin Zod | `pesoDeLaPagina.mjs` de Sabrina, adaptado a cada ruta |
-| Imagen de la portada | 150 KB o menos a 390 px | `next/image` con AVIF y WebP, `priority`, `sizes` correctos |
+| JavaScript de la primera carga del inicio | el de la base del 6 más 15 KB comprimidos o menos, sin Zod. La base se mide primero en el 404 del 6 y la cifra se anota (la portada de Sabrina, con el mismo stack, mide 228 a 229 KB; D41) | `pesoDeLaPagina.mjs` de Sabrina, adaptado a cada ruta |
+| Imagen de la portada | 150 KB o menos a 390 px | `next/image` con AVIF y WebP, `preload` (en Next 16 reemplaza a `priority`), `sizes` correctos |
 
-- Las páginas son componentes de servidor; solo son de cliente la entrada con movimiento (`Reveal` del paquete) y el
-  video.
-- La imagen de la portada es la única con `priority`; el resto, diferidas con su tamaño reservado.
+- Las páginas son componentes de servidor; solo son de cliente la entrada con movimiento (`Reveal` del paquete, nunca en la
+  portada), el video y el formulario de arrepentimiento.
+- La imagen de la portada es la única con `preload`; el resto, diferidas con su tamaño reservado.
+- **`next/image` hacia el CMS** (D42): las fotos llegan con la dirección de `serverURL` de Payload, de otro origen.
+  `next.config.ts` suma `images.remotePatterns` con el origen del CMS de producción y el de desarrollo, leídos al construir.
+  La tarea 7 comprueba en la documentación de Next 16 si en desarrollo bloquea las direcciones locales y, si es así,
+  suma el permiso solo en desarrollo. Las secciones de catálogo siguen con su `<img>`.
 - El video del lujo con `preload="none"`: no pesa hasta que se toca.
 - Las fuentes con `next/font` (servidas desde el sitio, con `display: swap`, solo latín).
 - Nada de terceros (sección 19).
@@ -531,9 +592,12 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
 
 - Contraste: el test de la matriz del proyecto 4 recorre `axsDia` y `axsNoche` (texto, texto secundario y tenue sobre
   fondo y superficie; texto sobre el acento).
-- Un enlace «Saltar al contenido» y `<main>`, `<nav>`, `<header>`, `<footer>`. Su texto vive en `lib/textos.ts` del 6,
-  como el del 404 (D24 del proyecto 4, D29 del 6): es parte de la página, no de una sección, y se tiene que dibujar aunque el CMS no
-  responda. [Propuesta]
+- Un enlace «Saltar al contenido», **lo primero que se puede enfocar** (antes de la cabecera, en el layout raíz de la
+  vidriera), y `<main>`, `<nav>`, `<header>`, `<footer>`. Su texto vive en `lib/textos.ts` del 6, como el del 404 (D24 del
+  proyecto 4, D29 del 6): es parte de la página, no de una sección, y se tiene que dibujar aunque el CMS no responda.
+  [Propuesta]
+- **Ningún botón sobre el acento:** como ninguna sección pinta su fondo con el acento (D38), el botón lleno y su anillo de
+  foco siempre quedan sobre `--fondo` o `--superficie`, con 3:1 o más contra ellos (un test lo mide en las dos paletas).
 - Un solo `h1` por página (el título de la sección dueña) y niveles sin saltos.
 - Foco visible con el anillo de la paleta en todo control; objetivos de toque de 44 px.
 - Los precios se leen enteros («$ 29.900 por mes») porque el número y su unidad están en el mismo párrafo.
@@ -550,15 +614,18 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
 - **La conversión se mira en las altas:** el proyecto 6 guarda el plan y el rubro de cada alta, y eso dice qué rubro y qué
   plan convierten. Medir visitas queda para el proyecto 8, con una herramienta propia sin cookies y una decisión
   registrada.
-- **Sin cookies** en la vidriera (la vista previa usa las suyas, solo en el grupo de la vista previa).
+- **Sin cookies** en la vidriera (la vista previa usa las suyas, solo en el grupo de la vista previa). El formulario de
+  arrepentimiento llama al CMS con `credentials: "omit"`.
 
 ## 20. La edición desde el panel y la vista previa
 
 - Axs edita su sitio en el espacio del cliente «Axs», con las pestañas de siempre. Las ocho exclusivas aparecen con su
   etiqueta («Portada», «Rubros», «El panel», «Planes», «A medida», «Lujo», «Cierre», «Legales»). No hace falta ningún
   permiso nuevo: el Dueño de Axs tiene todos.
-- **Vista previa en una pestaña y vista al costado,** como Casa Benítez: el grupo `(vista-previa)` y los handlers que hoy
-  copian todos los sitios a medida (D36 del 4b). Si la mudanza de esas piezas al paquete (D18 de decants) ya se hizo, se
+- **Vista previa en una pestaña y vista al costado,** como Casa Benítez: el grupo `(vista-previa)`, con su propio layout
+  raíz sin cabecera ni pie (D34), y los handlers que hoy copian todos los sitios a medida (D36 del 4b). El `proxy.ts` (nuevo:
+  el 6 no lo crea) pone `frame-ancestors` del panel solo con `matcher: "/vista-previa/en-vivo"`, así nunca pisa el
+  `frame-ancestors 'none'` de `/alta/**` (D46). Si la mudanza de esas piezas al paquete (D18 de decants) ya se hizo, se
   usa el paquete; si no, se copian otra vez con el comentario de dónde salen. [Propuesta] (D23)
 - **La vista previa dibuja todas las secciones visibles** en el orden del documento, cada una con su componente de página
   (la de planes completa, los rubros con su detalle, los legales), una debajo de otra: quien edita ve lo que cambia
@@ -582,20 +649,23 @@ Con test primero (CLAUDE.md, `docs/auditoria/config.yaml`). Cada test nuevo se v
 
 - **cms-client:** `armarMolde` acepta el molde `axs`; la regla de la paleta oscura lo incluye; los esquemas rechazan una
   variante desconocida y aceptan el contenido de referencia del sitio de Axs.
-- **secciones:** el contraste de `axsDia` y `axsNoche`; `formatearPesos(29900)` da `$ 29.900` y `Precio` dibuja igual que
-  antes.
+- **secciones:** el contraste de `axsDia` y `axsNoche`; `formatearPesos(29900)` da `"$\u00a029.900"` (con el espacio duro
+  de `Intl`) y `Precio` dibuja igual que antes.
 - **CMS:** los bloques guardan y leen por REST y API local; cada regla de la sección 13 con su mensaje; el armado pone
   `lugares` igual al parámetro, y cambia cuando cambia el parámetro, en lo publicado y en las dos vistas previas; ningún
   otro sitio lee el global (un espía en `findGlobal`); el contenido publicado de los sitios de hoy es igual antes y
-  después; las migraciones suben, bajan y vuelven a subir; la carga inicial deja al cliente con cortesía y un sitio que no
+  después; las migraciones suben, bajan y vuelven a subir, y revertir con una fila real se niega sin cambiar nada (D43);
+  la regla de las familias del inicio (D40); la carga inicial deja al cliente con cortesía y un sitio que no
   se publica por los textos legales de ejemplo, y que se publica al reemplazarlos.
 - **sites/axs:** cada botón de contratar con su `direccionDelAlta`; ningún `/alta` escrito en la vidriera; `seccionesDelInicio` y
   `menuDe` con secciones ocultas y ausentes; una ruta de rubro por cada molde genérico; `completarMarcas`; cada componente
-  con y sin precios; ningún monto escrito en el código del sitio (busca `$`, `29.900`, `29900`, `49.900`, `300.000` y
-  cualquier número de cinco o más cifras en `.ts` y `.tsx` fuera de los tests); ningún color, texto ni fuente escritos
+  con y sin precios; ningún monto escrito en el código del sitio (busca `/\$\s?\d/`, `29.900`, `29900`, `49.900`,
+  `300.000` y cualquier número de cinco o más cifras en `.ts` y `.tsx` fuera de los tests; no `$` a secas, que encuentra
+  cada `${` de una plantilla); ningún color, texto ni fuente escritos
   (los detectores de siempre, copiados de Casa Benítez); metadatos, `sitemap` y `robots` con y sin dominio; datos
   estructurados escapados; el 404 de un rubro oculto y de un documento que no existe; ningún origen de terceros en el
-  HTML del build.
+  HTML del build; el formulario de arrepentimiento con el CMS caído; `og:image` absoluta; `/alta/x` con `frame-ancestors
+  'none'` después del proxy; la portada sin `Reveal`; cero rubros abiertos y el alta cerrada.
 
 ## 23. Riesgos
 
@@ -607,11 +677,13 @@ Con test primero (CLAUDE.md, `docs/auditoria/config.yaml`). Cada test nuevo se v
 3. **El dato de lugares rompe el armado de otro sitio.** Detecta: el test de antes y después y el espía del global.
 4. **Las capturas quedan viejas** cuando cambia un sitio de muestra. Mitiga: el script las regenera; la lista de chequeo
    antes de publicar las mira.
-5. **La norma exige arrepentirse sin iniciar sesión o el enlace en la primera pantalla.** Mitiga: el WhatsApp y el correo
-   de la página de arrepentimiento mientras tanto; confirmar con un abogado antes de publicar (D14).
+5. **El abogado no acepta la cabecera como primera pantalla o la confirmación por correo.** Mitiga: el enlace es una pieza
+   del marco del 6 y se mueve en un solo lugar; la confirmación es una línea del servicio del 5 (su D55).
 6. **El cobalto se lee como el SaaS azul de siempre.** Detecta: la prueba de la frase del competidor sobre las capturas.
    Mitiga: sin gradiente ni brillo, las capturas como protagonistas; la alternativa de D16 (amarillo y tinta).
 7. **El campo del botón de la cabecera confunde a quien edita** (D20). Mitiga: su descripción en el panel lo dice.
+8. **El CMS no responde y alguien quiere arrepentirse.** La página está en el grupo `(marco)` y sus textos en el código: el
+   formulario se dibuja igual; si la ruta del 5 tampoco responde, muestra el error de red con el aviso del panel.
 
 ## 24. Fuera de alcance
 
