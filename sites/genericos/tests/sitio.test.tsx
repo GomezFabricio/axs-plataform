@@ -1,11 +1,12 @@
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ErrorCms } from "@axs/cms-client";
-import { CLAVES_DE_PALETA, anclaDe } from "@axs/cms-client/claves";
+import { anclaDe } from "@axs/cms-client/claves";
 import { contenidoDeRocio, contenidoDeSabrina } from "@axs/cms-client/fixtures";
-import { PALETAS, PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
+import { PALETA_SIN_VALORES, conLaPaletaSinValores } from "./soporte/paletaSinValores";
 
 /**
  * Lo que la aplicación genérica sirve por cada slug (diseño, sección 10): el layout raíz del sitio pide lo publicado y solo
@@ -120,12 +121,12 @@ describe("el layout del sitio", () => {
   });
 
   it("una paleta sin valores no se dibuja", async () => {
-    // Una clave del catálogo que todavía no tiene valores, la que sea.
-    const sinValores = CLAVES_DE_PALETA.find((clave) => !Object.hasOwn(PALETAS, clave));
-    expect(sinValores, "todas las paletas del catálogo tienen valores: este caso ya no se puede probar con una clave real").toBeDefined();
-    cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, paleta: sinValores } });
+    // Una clave del catálogo sin valores: la de prueba (`soporte/paletaSinValores.ts`).
+    cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, paleta: PALETA_SIN_VALORES } });
 
-    await expect(layout("rocio-villalba")).rejects.toThrow(`La paleta ${sinValores} todavía no tiene valores.`);
+    await conLaPaletaSinValores(async () => {
+      await expect(layout("rocio-villalba")).rejects.toThrow(`La paleta ${PALETA_SIN_VALORES} todavía no tiene valores.`);
+    });
   });
 });
 

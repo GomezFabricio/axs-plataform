@@ -7,8 +7,8 @@ import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
  * Los fixtures del molde de perfumes (DP10 del molde de perfumerías): una sección de cada tipo en cuatro estados, como los de
  * marca personal, y los 18 productos de demostración de la sección 11 del diseño, que comparten el sitio de muestra
  * (Perfumería Acosta, tarea 8) y Casa Benítez. Los nombres llevan el sufijo `DePerfumes`: el barril ya exporta los de marca
- * personal con el nombre corto (D43). Crecen tarea a tarea: la tarea 4 escribió las cuatro secciones de productos; la 8, las nueve
- * de catálogo que el molde ya ofrece y `contenidoDeAcosta`; la 7 suma `enlaces`.
+ * personal con el nombre corto (D43). Crecieron tarea a tarea: la tarea 4 escribió las cuatro secciones de productos; la 8, las
+ * nueve de catálogo que el molde ya ofrecía y `contenidoDeAcosta`; la 7, `enlaces`. Son los 14 tipos del molde.
  *
  * - `seccionesDeMuestraDePerfumes`: lo que escribiría una perfumería del centro de Formosa, con sus fotos.
  * - `seccionesMinimasDePerfumes`: lo mínimo que cada sección necesita para publicarse y ningún campo opcional.
@@ -22,8 +22,8 @@ import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
  */
 
 /**
- * Los tipos con fixture de perfumes: las cuatro secciones de productos y las nueve de catálogo que el molde ya ofrece, escritas
- * con voz de perfumería (D43). La tarea 7 suma `enlaces`.
+ * Los tipos con fixture de perfumes: las cuatro secciones de productos, las nueve de catálogo que el molde ofrecía antes y los
+ * enlaces de la tarea 7, escritos con voz de perfumería (D43).
  */
 export const TIPOS_CON_FIXTURE_DE_PERFUMES = [
   "catalogo",
@@ -39,6 +39,7 @@ export const TIPOS_CON_FIXTURE_DE_PERFUMES = [
   "proposito",
   "faq",
   "contacto",
+  "enlaces",
 ] as const satisfies readonly TipoDeCatalogo[];
 
 export type SeccionesDePerfumes = SeccionesDe<(typeof TIPOS_CON_FIXTURE_DE_PERFUMES)[number]>;
@@ -149,6 +150,11 @@ const EN_PROMOCION = PRODUCTOS_DE_DEMOSTRACION.filter((producto) => producto.pre
 const WHATSAPP = { tipo: "whatsapp", mensaje: null } as const;
 const MENSAJE_DE_CONSULTA = "Hola, ¿tienen {producto} en {presentacion}?";
 const MAPA = "https://www.google.com/maps/search/?api=1&query=Plaza+San+Martin+Formosa";
+
+/** Un enlace de ejemplo: nunca la cuenta de alguien. */
+function enlace(camino: string): { tipo: "enlace"; url: string } {
+  return { tipo: "enlace", url: `https://example.com/perfumeria-acosta/${camino}` };
+}
 
 /** Una de las seis fotos del muestrario. */
 function foto(numero: number, textoAlternativo: string): Medio {
@@ -315,6 +321,19 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
       textoDelEnlace: "Seguir por WhatsApp",
     },
   },
+  enlaces: {
+    id: "enlaces",
+    tipo: "enlaces",
+    variante: "lista",
+    titulo: "Dónde seguirnos",
+    bajada: "Los perfumes que van entrando, el local y la forma más rápida de preguntarnos por uno.",
+    enlaces: [
+      { texto: "Preguntanos por un perfume", icono: "whatsapp-logo", accion: WHATSAPP, destacado: true },
+      { texto: "Instagram", icono: "instagram-logo", accion: enlace("instagram"), destacado: false },
+      { texto: "Los decants de esta semana", icono: "sparkle", accion: enlace("decants"), destacado: false },
+      { texto: "Cómo llegar al local", icono: "map-pin", accion: { tipo: "enlace", url: MAPA }, destacado: false },
+    ],
+  },
 };
 
 export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
@@ -420,6 +439,14 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     descripcion: "Te contestamos en el día.",
     formulario: { etiquetaNombre: "Nombre", etiquetaContacto: "Contacto", etiquetaMensaje: "Mensaje", textoDelBoton: "Enviar" },
     confirmacion: { titulo: "Gracias", texto: "Ya nos llegó.", textoDelEnlace: "Ir a WhatsApp" },
+  },
+  enlaces: {
+    id: "enlaces",
+    tipo: "enlaces",
+    variante: "lista",
+    titulo: null,
+    bajada: null,
+    enlaces: [{ texto: "Instagram", icono: "instagram-logo", accion: enlace("instagram"), destacado: false }],
   },
 };
 
@@ -603,6 +630,14 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
       texto: aLargo("Te respondemos hoy mismo, en el horario del local", 90),
       textoDelEnlace: aLargo("Seguir la consulta por WhatsApp", 60),
     },
+  },
+  enlaces: {
+    id: "enlaces",
+    tipo: "enlaces",
+    variante: "lista",
+    titulo: aLargo("Dónde seguirnos y cómo preguntarnos por un perfume", 60),
+    bajada: aLargo("Los perfumes que van entrando, el local y la forma más rápida de preguntarnos por uno", 140),
+    enlaces: varios(10, (n) => ({ texto: aLargo(`Enlace ${n} a los decants de la semana`, 40), icono: "link", accion: enlace(`enlace-${n}`), destacado: n === 1 })),
   },
 };
 

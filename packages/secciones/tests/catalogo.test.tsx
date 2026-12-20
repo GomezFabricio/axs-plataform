@@ -178,6 +178,32 @@ describe("cada sección de catálogo se arma con el contenido de referencia", ()
   }
 });
 
+describe("cada sección del molde de perfumes se arma con su muestra de perfumes", () => {
+  // La sección de referencia de un tipo que también es de marca personal (los enlaces, la presentación) es la de Rocío: esta
+  // tanda dibuja la de la perfumería, con la que se ven el muestrario con `molde=perfumes` y el panel (H10 del escaneo).
+  const TIPOS_DEL_MOLDE = (Object.keys(MOLDES.perfumes.tipos) as TipoDeSeccion[]).filter((tipo): tipo is TipoDeCatalogo => (TIPOS_DE_CATALOGO as readonly string[]).includes(tipo));
+
+  it("cada tipo del molde tiene su muestra de perfumes", () => {
+    expect(TIPOS_DEL_MOLDE).toContain("enlaces");
+    expect(TIPOS_DEL_MOLDE.filter((tipo) => !Object.hasOwn(seccionesDeMuestraDePerfumes, tipo))).toEqual([]);
+  });
+
+  for (const tipo of TIPOS_DEL_MOLDE) {
+    for (const variante of MOLDES.perfumes.tipos[tipo] ?? []) {
+      it(`${tipo}.${variante} muestra los textos de la perfumería`, () => {
+        const muestra = (seccionesDeMuestraDePerfumes as Readonly<Partial<Record<TipoDeCatalogo, Seccion>>>)[tipo];
+        expect(muestra, `${tipo} no tiene muestra de perfumes`).toBeDefined();
+        const seccion = { ...structuredClone(muestra!), variante } as Seccion;
+        const html = dibujarSeccion(seccion);
+        const textos = (TEXTOS_A_LA_VISTA[tipo] as (seccion: Seccion) => string[])(seccion);
+
+        expect(textos.length).toBeGreaterThan(0);
+        for (const texto of textos) expect(html).toContain(escapar(texto));
+      });
+    }
+  }
+});
+
 describe("las preguntas", () => {
   const faq = seccionDe("faq");
 

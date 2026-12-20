@@ -462,6 +462,7 @@ describe("las secciones de productos del molde de perfumes", () => {
       "proposito",
       "faq",
       "contacto",
+      "enlaces",
     ]);
     for (const [nombre, coleccion] of Object.entries(COLECCIONES)) {
       expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_CON_FIXTURE_DE_PERFUMES].sort());

@@ -1,7 +1,7 @@
 import type { ClavePaleta } from "@axs/cms-client";
 import { PALETA_CASA_BENITEZ_NOCHE, PALETA_CASA_BENITEZ_PIEDRA } from "./casaBenitez";
 import { PALETA_BANADO, PALETA_LAGUNA, PALETA_LAPACHO, PALETA_NOCHE } from "./marcaPersonal";
-import { PALETA_AZAHAR } from "./perfumes";
+import { PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
 import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
 import { TOKENS_DE_PALETA, type Paleta, type PaletaDelCatalogo } from "./tipos";
 
@@ -34,7 +34,7 @@ export {
   PALETA_LAPACHO,
   PALETA_NOCHE,
 } from "./marcaPersonal";
-export { BASE_AZAHAR, PALETA_AZAHAR } from "./perfumes";
+export { BASE_AZAHAR, BASE_IRIS, BASE_OUD, PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
 export {
   BASE_CASA_BENITEZ_NOCHE,
   BASE_CASA_BENITEZ_PIEDRA,
@@ -66,6 +66,8 @@ export const PALETAS: Readonly<Partial<Record<ClavePaleta, PaletaDelCatalogo>>> 
   laguna: PALETA_LAGUNA,
   noche: PALETA_NOCHE,
   azahar: PALETA_AZAHAR,
+  iris: PALETA_IRIS,
+  oud: PALETA_OUD,
   casaBenitezPiedra: PALETA_CASA_BENITEZ_PIEDRA,
   casaBenitezNoche: PALETA_CASA_BENITEZ_NOCHE,
 };

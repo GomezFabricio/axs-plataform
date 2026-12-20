@@ -1,5 +1,4 @@
 import type { Ajustes } from "@axs/cms-client";
-import { CLAVES_DE_PALETA } from "@axs/cms-client/claves";
 import { contenidoDeAcosta, contenidoDeRocio } from "@axs/cms-client/fixtures";
 import { PALETAS, PALETA_LAPACHO } from "@axs/secciones/paletas";
 import { createElement } from "react";
@@ -7,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PaginaGenerica } from "@/components/PaginaGenerica";
 import { datosEstructuradosDe, metadatosDe, paletaDe, viewportDe } from "@/lib/metadatos";
+import { PALETA_SIN_VALORES, conLaPaletaSinValores } from "./soporte/paletaSinValores";
 
 /**
  * Lo que un sitio genérico dice de sí mismo al navegador y a los buscadores: todo desde los ajustes que manda el CMS, como
@@ -47,12 +47,15 @@ describe("metadatos desde los ajustes", () => {
     expect(viewportDe(AJUSTES).themeColor).toBe(PALETA_LAPACHO.fondo);
   });
 
-  it("una paleta sin valores no se dibuja", () => {
-    // Una clave del catálogo que todavía no tiene valores, la que sea; `toString` no es una clave.
-    const sinValores = CLAVES_DE_PALETA.find((clave) => !Object.hasOwn(PALETAS, clave));
-    expect(sinValores, "todas las paletas del catálogo tienen valores: este caso ya no se puede probar con una clave real").toBeDefined();
-    expect(() => paletaDe({ paleta: sinValores! })).toThrow(`La paleta ${sinValores} todavía no tiene valores.`);
+  it("una paleta sin valores no se dibuja", async () => {
+    // Una clave del catálogo sin valores (la de prueba, `soporte/paletaSinValores.ts`); `toString` no es una clave.
+    await conLaPaletaSinValores(() => {
+      expect(Object.hasOwn(PALETAS, PALETA_SIN_VALORES)).toBe(false);
+      expect(() => paletaDe({ paleta: PALETA_SIN_VALORES })).toThrow(`La paleta ${PALETA_SIN_VALORES} todavía no tiene valores.`);
+    });
     expect(() => paletaDe({ paleta: "toString" as Ajustes["paleta"] })).toThrow("La paleta toString todavía no tiene valores.");
+    // Al terminar la prueba, la paleta vuelve a tener sus valores.
+    expect(paletaDe({ paleta: PALETA_SIN_VALORES })).toBe(PALETAS[PALETA_SIN_VALORES]);
   });
 });
 

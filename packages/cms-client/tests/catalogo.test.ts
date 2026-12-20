@@ -481,9 +481,10 @@ describe("moldes", () => {
     expect(() => armarMolde({ ...MOLDE_PERFUMES, plan: "aMedida" })).toThrow("Molde «perfumes»: el plan no coincide con CLAVES_DE_MOLDE_GENERICO.");
   });
 
-  it("el molde de perfumes nace con trece tipos, suma el catálogo, los destacados, las promociones y el local, y lleva azahar, portada primera y mínimo 3", () => {
-    // Los nueve del catálogo que le sirven a una perfumería y ya tenían componente (D10), el catálogo de la tarea 8 y los
-    // destacados y las promociones de la 9 y el local de la 10; `enlaces` entra con su tarea.
+  it("el molde de perfumes queda con 14 tipos y el parámetro admite hasta 14: suma los enlaces y lleva azahar, iris y oud, portada primera y mínimo 3", () => {
+    // Los nueve del catálogo que le sirven a una perfumería y ya tenían componente (D10), el catálogo de la tarea 8, los
+    // destacados y las promociones de la 9, el local de la 10 y los enlaces de la 7. El tope del parámetro de lugares es la
+    // cantidad de tipos del molde (`topesDeLugares`, `globals/Parametros.ts`): 14.
     expect(MOLDE_PERFUMES.clave).toBe("perfumes");
     expect(MOLDE_PERFUMES.tipos).toEqual({
       portada: ["retratoAlCostado", "fotoCompleta"],
@@ -499,11 +500,13 @@ describe("moldes", () => {
       destacados: ["protagonista", "tira"],
       promociones: ["precios", "vitrina"],
       local: ["fotoYDatos", "datos"],
+      enlaces: ["lista", "columnas"],
     });
+    expect(Object.keys(MOLDE_PERFUMES.tipos)).toHaveLength(14);
     for (const tipo of Object.keys(MOLDE_PERFUMES.tipos) as TipoDeSeccion[]) {
       expect(MOLDE_PERFUMES.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
     }
-    expect(MOLDE_PERFUMES.paletas).toEqual(["azahar"]);
+    expect(MOLDE_PERFUMES.paletas).toEqual(["azahar", "iris", "oud"]);
     expect(MOLDE_PERFUMES.estilos).toEqual(["suave", "sin-animacion"]);
     expect(MOLDE_PERFUMES.obligatorias).toEqual(["portada"]);
     expect(MOLDE_PERFUMES.alPrincipio).toEqual(["portada"]);

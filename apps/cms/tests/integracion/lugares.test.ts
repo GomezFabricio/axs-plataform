@@ -136,9 +136,11 @@ describe("el parámetro lugaresPorMolde", () => {
     expect(await lugaresDeMolde(payload, "marcaPersonal")).toBe(5);
   });
 
-  it("el parámetro de perfumes nace en 6 y sus topes salen del molde", async () => {
+  it("el parámetro de perfumes nace en 6, sus topes salen del molde y admite hasta 14", async () => {
     const minimo = MOLDES.perfumes.minimoDeVisibles;
     const maximo = Object.keys(MOLDES.perfumes.tipos).length;
+    // Los 14 tipos del molde de perfumes, con los enlaces (tarea 7 del molde de perfumerías).
+    expect([minimo, maximo]).toEqual([3, 14]);
     const mensaje = `Un sitio de este molde necesita entre ${minimo} y ${maximo} lugares.`;
     const administradora = await crearAdministradorAxs();
     const fijar = (cantidad: number) =>

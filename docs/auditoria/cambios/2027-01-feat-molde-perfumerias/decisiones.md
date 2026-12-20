@@ -1268,3 +1268,41 @@ salvo lo marcado]
 
 **Por qué:** el Important y dos Minor de la revisión de la tarea 13, y lo que el coordinador pidió comprobar del 404. [Propuesta,
 decidida por el coordinador, salvo lo marcado]
+
+## D69: Lo que la tarea 7 resolvió al cerrar las paletas y completar el molde de perfumes (2026-12-20)
+
+- **Las tres paletas, con capturas.** Azahar queda como nació (D29): con las capturas de cada sección no pidió cambios. Iris y Oud
+  escriben su base de 24 valores sobre los de partida del diseño (sección 5), sin moverlos: Iris, un violeta tinta (`#5B4A8B`)
+  sobre un gris lila de croma 0,005 (`#F5F4F8`), la superficie blanca y las sombras de un violeta hondo; Oud, un rosa empolvado de
+  croma 0,04 (`#D9B8C4`) sobre un negro azulado (`#121316`), la superficie un paso más clara, `textoSobreAcento` oscuro (`#1A1418`,
+  10,03:1 sobre el acento y 11,29:1 sobre `acentoTexto`) y el acento suave un ciruela apagado (`#352A31`), como Noche. Las dos entran
+  en la matriz de contraste de la tarea 10 del proyecto 4 (todo texto sobre todo fondo, 4,5:1; los números de «Cómo trabajo», 3:1):
+  el par más justo es `textoTenue` sobre `acentoSuave`, 4,72:1 en Azahar, 5,14:1 en Iris y 4,80:1 en Oud. No hay test aparte.
+  [Valores: Decidido por Axs el 2026-12-20, a confirmar por Fabricio con las capturas]
+- **La familia prohibida mira también los acentos.** `ningún acento es dorado sobre un fondo crema` mide `acento` y `acentoTexto` de
+  cada paleta del catálogo, las oscuras incluidas, contra los tres acentos de la sección 1 de `docs/anti-ia-principios.md`
+  (`#B08947`, `#B6553A`, `#9C6E2A`) en OKLCH: cae si el tono está a 25° o menos de uno de ellos (la banda de 11° a 104°: cobre,
+  terracota, oro viejo, amarillo dorado) y el croma pasa de 0,04 (con menos es un gris cálido). Sin límite de claridad: un dorado
+  claro sobre negro es el mismo cliché. El rosa de Oud (354°) y el de Lapacho (357°) quedan a 38° o más de la arcilla. La regla del
+  fondo crema suma `acentoSuave`, que llena la silueta, el marco de la foto y la selección. Los umbrales están anotados en el test.
+- **El molde queda completo:** 14 tipos con `enlaces` (`lista` y `columnas`) y las tres paletas; el parámetro de lugares de perfumes
+  admite de 3 a 14 (sus topes salen del molde, `topesDeLugares`). Los enlaces de la perfumería tienen sus cuatro contenidos (muestra,
+  mínimo, máximo y sin fotos, que es la muestra). Acosta no los muestra: sigue con las seis secciones de D10 y sus seis lugares.
+- **Los tests de la paleta sin valores** (`sites/genericos`: el layout del sitio, `paletaDe` y el muestrario) buscaban una clave sin
+  valores con `CLAVES_DE_PALETA.find(...)`; con Iris y Oud ya no queda ninguna y fallaron con su mensaje. Ahora usan una paleta de
+  prueba sin valores (`tests/soporte/paletaSinValores.ts`): la clave `oud` fuera de `PALETAS` mientras corre la prueba, y de vuelta
+  al terminar. El del muestrario, además, la suma a un molde de prueba.
+- **Lo que se precarga queda para la tarea 15.** Next decide qué fuentes precarga por cada archivo de ruta al construir (el
+  manifiesto `next-font-manifest.json` tiene una lista por entrada), no por pedido. Las rutas de los sitios son las mismas para todos
+  los moldes y el molde se sabe recién al leer el sitio del CMS, así que con `next/font` no se puede precargar solo las del molde sin
+  separar las rutas por molde. Comprobado con `next start`: la portada de Acosta manda en `Link` nueve archivos `.woff2` con
+  `rel=preload`, los de las cuatro familias. La otra salida, `preload: false` en las cuatro, deja que cada navegador baje solo las
+  fuentes que usa la página, pero sin precarga; cuál conviene lo dice la medida del LCP de la tarea 15.
+- **Sin migraciones:** `iris` y `oud` ya estaban en los enumerados desde `20261219_195242_perfumes_valores`, y `enlaces` es un tipo
+  del catálogo que ya tenía su bloque. Las listas de migraciones posteriores no cambian.
+- **La banda del local** va sobre `--superficie`: en Iris es blanca contra el gris lila de las vecinas y en Oud un paso más clara que
+  el negro; las dos se leen como una banda, como en Azahar (capturas de Acosta entera con cada paleta).
+
+**Por qué:** es la tarea 7 y los pendientes de las tareas 1, 8 y 10 de este plan (Azahar cerrada, las cuatro fuentes, la banda del
+local) y de la 10 del proyecto 4 (la familia prohibida solo miraba fondos). [Propuesta, decidida por el implementador, salvo lo
+marcado]

@@ -1,10 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { contenidoDeAcosta, seccionesDeMuestra, seccionesDeMuestraDePerfumes, seccionesMaximas, seccionesMinimas, seccionesMinimasDePerfumes } from "@axs/cms-client/fixtures";
-import { CLAVES_DE_PALETA, type ClavePaleta } from "@axs/cms-client/claves";
+import type { ClavePaleta } from "@axs/cms-client/claves";
 import { MOLDES } from "@axs/cms-client/moldes";
-import { PALETAS, PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETA_AZAHAR, PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
+import { PALETA_SIN_VALORES, conLaPaletaSinValores } from "./soporte/paletaSinValores";
 
 /**
  * El muestrario (plan, «Cómo se capturan los sitios genéricos»): una ruta de la aplicación que dibuja una sola sección con
@@ -138,14 +139,14 @@ describe("el muestrario", () => {
   it("una paleta del molde sin valores da 404", async () => {
     vi.stubEnv("MUESTRARIO", "1");
     // Toda paleta de un molde tiene valores (un test del paquete lo exige): para probar este camino, un molde de prueba que
-    // lista una paleta del catálogo que todavía no los tiene.
-    const sinValores = CLAVES_DE_PALETA.find((clave) => !Object.hasOwn(PALETAS, clave));
-    expect(sinValores, "todas las paletas del catálogo tienen valores: este caso ya no se puede probar con una clave real").toBeDefined();
+    // lista la paleta de prueba sin valores (`soporte/paletaSinValores.ts`).
     const molde = MOLDES.marcaPersonal as { paletas: readonly ClavePaleta[] };
     const original = molde.paletas;
-    molde.paletas = [...original, sinValores!];
+    molde.paletas = [...original, PALETA_SIN_VALORES];
     try {
-      expect(await esNoEncontrado(pagina({ ...FAQ, paleta: sinValores! }))).toBe(true);
+      await conLaPaletaSinValores(async () => {
+        expect(await esNoEncontrado(pagina({ ...FAQ, paleta: PALETA_SIN_VALORES }))).toBe(true);
+      });
     } finally {
       molde.paletas = original;
     }

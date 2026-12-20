@@ -121,8 +121,28 @@ const PARES_DE_TEXTO_GRANDE = [
 /** Los fondos del cliché «cálido» de IA (`docs/anti-ia-principios.md`, sección 1). */
 const FONDOS_PROHIBIDOS = ["#F5F1EA", "#FAF7F1", "#EFEAE0"] as const;
 
-/** Los fondos de una paleta: lo que pinta una página o una sección entera. */
-const FONDOS_DE_UNA_PALETA = ["fondo", "fondoAlterno", "superficie", "fondoTenido", "fondoTenidoIntenso", "fondoProposito"] as const;
+/**
+ * Los fondos de una paleta: lo que pinta una página o una sección entera, y el acento suave, que llena la silueta, el marco de
+ * la foto y la selección (un acento suave crema es el mismo fondo crema en otro lugar).
+ */
+const FONDOS_DE_UNA_PALETA = ["fondo", "fondoAlterno", "superficie", "fondoTenido", "fondoTenidoIntenso", "fondoProposito", "acentoSuave"] as const;
+
+/** Los acentos del cliché «cálido» de IA: bronce, arcilla y ocre (`docs/anti-ia-principios.md`, sección 1). */
+const ACENTOS_PROHIBIDOS = ["#B08947", "#B6553A", "#9C6E2A"] as const;
+
+/** Los acentos de una paleta: el que pinta los números grandes y el botón del formulario, y el de los enlaces y los botones llenos. */
+const ACENTOS_DE_UNA_PALETA = ["acento", "acentoTexto"] as const;
+
+/**
+ * Cuándo un acento es de la familia del bronce, la arcilla y el ocre (el dorado de las perfumerías hechas con IA), medido en
+ * OKLCH. Los tres de referencia tienen tono de 36° (la arcilla) a 79° (el bronce) y croma de 0,10 a 0,13:
+ * - **tono a 25° o menos** de uno de ellos: toma la banda entera de los metales y las tierras, de 11° a 104° (el cobre, el
+ *   terracota, el oro viejo y el amarillo dorado). El rosa de Lapacho y de Oud (354° a 358°) queda afuera por 38° o más del de
+ *   la arcilla; un rojo puro (29°) cae, y está bien: un rojo ladrillo es una arcilla.
+ * - **croma desde 0,04:** con menos tinte es un gris cálido (un topo, un piedra), no un metal; ese lo mira la regla del fondo.
+ * Sin límite de claridad: un dorado claro sobre un fondo oscuro es el mismo cliché que uno oscuro sobre un crema.
+ */
+const VECINO_DE_ACENTO = { tono: 25, cromaMinima: 0.04 } as const;
 
 /**
  * Cuándo un color es vecino de un fondo prohibido, medido en OKLCH. Los tres de referencia tienen tono de 82° a 85° y croma
@@ -150,17 +170,28 @@ function esDeLaFamiliaProhibida(hex: string): boolean {
   });
 }
 
+function esDeLaFamiliaDelBronce(hex: string): boolean {
+  const color = oklchDe(hex);
+  if (color.c < VECINO_DE_ACENTO.cromaMinima) return false;
+  return ACENTOS_PROHIBIDOS.some((prohibido) => diferenciaDeTono(color.h, oklchDe(prohibido).h) <= VECINO_DE_ACENTO.tono);
+}
+
 describe("paletas", () => {
   it("el molde de marca personal ofrece exactamente lapacho, banado, laguna y noche, y las cuatro tienen valores", () => {
     expect(MOLDES.marcaPersonal.paletas).toEqual(["lapacho", "banado", "laguna", "noche"]);
     for (const clave of MOLDES.marcaPersonal.paletas) expect(PALETAS[clave], `${clave} no tiene valores`).toBeDefined();
   });
 
+  it("el molde de perfumes ofrece exactamente azahar, iris y oud, y las tres tienen valores", () => {
+    expect(MOLDES.perfumes.paletas).toEqual(["azahar", "iris", "oud"]);
+    for (const clave of MOLDES.perfumes.paletas) expect(PALETAS[clave], `${clave} no tiene valores`).toBeDefined();
+  });
+
   it("el contraste pasa AA en cada paleta de un molde genérico (y en las de Casa Benítez): todo texto sobre todo fondo", () => {
     // WCAG 2.1 AA: 4,5:1 para texto de tamaño normal y 3:1 para el grande. El texto sobre el acento va aparte: el botón del
     // formulario de contacto va sobre el acento; `BotonDeAccion` y la bandera, sobre `acentoTexto`.
     expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining([...PALETAS_DE_LOS_GENERICOS, ...MOLDES.casaBenitez.paletas]));
-    expect(PALETAS_DE_LOS_GENERICOS).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna", "noche"]));
+    expect(PALETAS_DE_LOS_GENERICOS).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud"]));
     const insuficientes: string[] = [];
     function exigir(clave: ClavePaleta, texto: TokenDePaleta, fondo: TokenDePaleta, minimo: number): void {
       const paleta: Readonly<Partial<Record<TokenDePaleta, string>>> = PALETAS[clave]!;
@@ -183,10 +214,28 @@ describe("paletas", () => {
     for (const permitido of ["#FFFFFF", "#F4F4F4", "#F5F7F2", "#FBF6F8"]) expect(esDeLaFamiliaProhibida(permitido), permitido).toBe(false);
 
     const claras = PALETAS_DE_LOS_GENERICOS.filter((clave) => oklchDe(PALETAS[clave]!.fondo).l > 0.5);
-    expect(claras).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna"]));
+    expect(claras).toEqual(expect.arrayContaining(["lapacho", "banado", "laguna", "azahar", "iris"]));
     expect(claras).not.toContain("noche");
+    expect(claras).not.toContain("oud");
     const enLaFamilia = claras.flatMap((clave) =>
       FONDOS_DE_UNA_PALETA.filter((fondo) => esDeLaFamiliaProhibida(PALETAS[clave]![fondo])).map((fondo) => `${clave}.${fondo}: ${PALETAS[clave]![fondo]}`),
+    );
+    expect(enLaFamilia).toEqual([]);
+  });
+
+  it("ningún acento es dorado sobre un fondo crema: ninguna paleta usa un acento de la familia del bronce, la arcilla o el ocre", () => {
+    // La medida reconoce la familia: los tres de referencia, un oro, un cobre, un caramelo y un terracota caen; el rosa de
+    // Lapacho y de Oud, los verdes, el azul de Laguna y el violeta de Iris, no. El rosa empolvado de Oud es el caso a mirar: un
+    // perfume de oud se suele vestir de dorado.
+    for (const prohibido of [...ACENTOS_PROHIBIDOS, "#D4AF37", "#8C5A3C", "#C08552", "#C0503A"]) expect(esDeLaFamiliaDelBronce(prohibido), prohibido).toBe(true);
+    for (const permitido of ["#B0306A", "#D9B8C4", "#E9A3B8", "#3E5B2E", "#2F6B4F", "#1E5F74", "#5B4A8B", "#8A817C"]) {
+      expect(esDeLaFamiliaDelBronce(permitido), permitido).toBe(false);
+    }
+
+    // Todas las paletas del catálogo, las oscuras también: un dorado sobre negro es el mismo cliché que uno sobre crema.
+    expect(PALETAS_DEL_CATALOGO).toEqual(expect.arrayContaining(["oud", "noche", "azahar", "iris"]));
+    const enLaFamilia = PALETAS_DEL_CATALOGO.flatMap((clave) =>
+      ACENTOS_DE_UNA_PALETA.filter((acento) => esDeLaFamiliaDelBronce(PALETAS[clave]![acento])).map((acento) => `${clave}.${acento}: ${PALETAS[clave]![acento]}`),
     );
     expect(enLaFamilia).toEqual([]);
   });

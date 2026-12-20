@@ -823,17 +823,17 @@ cerrada), `paletas/index.ts`, `MOLDE_PERFUMES` (`paletas`: las tres; suma `enlac
 `sites/genericos/lib/tipografias.ts` y `app/globals.css` (si la tipografía o los radios del molde
 cambian con capturas), `packages/secciones/tests/paletas.test.ts`, `catalogo.test.tsx` (H10)
 
-- [ ] **Step 1: Tests, en rojo:** `el molde de perfumes ofrece exactamente azahar, iris y oud, y las
+- [x] **Step 1: Tests, en rojo:** `el molde de perfumes ofrece exactamente azahar, iris y oud, y las
   tres tienen valores`, `ningún acento es dorado sobre un fondo crema` (tono y saturación medidos,
   umbral anotado), `el molde de perfumes queda con 14 tipos y el parámetro admite hasta 14`. El
   contraste de cada paleta lo prueba el test de los moldes genéricos de la tarea 10 del 4 (los pares de
   D29), que ahora también recorre `iris` y `oud`: no se repite.
-- [ ] **Step 2: Verlos fallar. Step 3: Diseñar** con las secciones del molde en el muestrario. En
+- [x] **Step 2: Verlos fallar. Step 3: Diseñar** con las secciones del molde en el muestrario. En
   `oud`, `textoSobreAcento` es oscuro.
-- [ ] **Step 4: Verde, suite, capturas** (todas las secciones con las tres paletas) **y comparación de
+- [x] **Step 4: Verde, suite, capturas** (todas las secciones con las tres paletas) **y comparación de
   Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** un token que falta, `textoSobreAcento` claro en `oud`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): paletas Azahar, Iris y Oud`
+- [x] **Step 5: Validar rompiendo:** un token que falta, `textoSobreAcento` claro en `oud`.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): paletas Azahar, Iris y Oud`
 
 ---
 
