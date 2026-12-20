@@ -11,7 +11,7 @@ import { armarContextoDePublicacion } from "../reglas/contexto";
 import { puedeVerElSitioDe } from "./acceso";
 import { camposDeArriba } from "../reglas/recorrer";
 import { avisosDeArchivosAjenos, avisosDeVistaPrevia, etiquetaDelCampo } from "./avisos";
-import { aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo, poblarArchivosDeLaClienta } from "./enVivo";
+import { aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo, listasVaciasComoListas, poblarArchivosDeLaClienta } from "./enVivo";
 import { leerTokenDeVistaPrevia, type DatosDelToken } from "./token";
 
 /**
@@ -121,7 +121,8 @@ export async function leerContenidoDeVistaPrevia(
  */
 export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVistaPrevia, enviados: unknown, ahora: Date): Promise<ContenidoDeSitio> {
   const { req, clienta, sitio } = acceso;
-  const { datos: delMolde, avisos: avisosDelMolde } = aplicarLaOfertaDelMolde(datosParaLaVistaEnVivo(sitio, enviados), sitio);
+  const enviadosComoListas = listasVaciasComoListas(datosParaLaVistaEnVivo(sitio, enviados), payload.collections["sitios"].config.fields, BLOQUES);
+  const { datos: delMolde, avisos: avisosDelMolde } = aplicarLaOfertaDelMolde(enviadosComoListas, sitio);
   const { datos, afuera } = await poblarArchivosDeLaClienta(delMolde, clienta.id, req);
   const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(datos), { publico: false });
   // Los archivos que quedaron afuera se avisan junto con lo que impediría publicar, con lo que diría el rechazo (D79 del expediente del molde de marca personal).

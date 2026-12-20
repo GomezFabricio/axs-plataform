@@ -1,9 +1,10 @@
 import { Forbidden } from "payload";
-import type { PayloadRequest } from "payload";
+import type { Block, Field, PayloadRequest } from "payload";
 import { TOPE_DEL_CUERPO_EN_VIVO } from "@axs/cms-client";
 import type { Sitio } from "../../payload-types";
 import { CAMPOS_DE_AJUSTES } from "../ajustes";
 import { reglaDelMolde } from "../reglas/cadaGuardado";
+import { recorrerCampos } from "../reglas/recorrer";
 import { BIBLIOTECAS, referenciasDe, type Biblioteca } from "../reglas/referencias";
 
 /**
@@ -76,6 +77,20 @@ export function datosParaLaVistaEnVivo(
   datos["clienta"] = guardado.clienta;
   datos["molde"] = guardado.molde;
   return datos;
+}
+
+/**
+ * El formulario del panel manda una lista vacía como el número `0` (la cantidad de filas) y no como `[]`. Con eso, el armado de
+ * los ajustes fallaba en cada grupo (`pie.enlaces.map`) y la vista al costado avisaba «Hay algo sin completar» de todos. Cada
+ * campo que la configuración declara como lista (`array` o `blocks`) y llega como número vuelve a ser una lista vacía. Trabaja
+ * sobre una copia: `datos` no cambia.
+ */
+export function listasVaciasComoListas(datos: Record<string, unknown>, campos: Field[], bloques: Block[]): Record<string, unknown> {
+  const copia = structuredClone(datos);
+  for (const { ruta, campo, valor } of recorrerCampos(campos, bloques, copia, { contenedores: true })) {
+    if ((campo.type === "array" || campo.type === "blocks") && typeof valor === "number") ponerEnLaRuta(copia, ruta, []);
+  }
+  return copia;
 }
 
 /**

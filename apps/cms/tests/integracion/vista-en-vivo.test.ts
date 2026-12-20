@@ -826,6 +826,17 @@ describe("un sitio genérico: lo que manda el navegador tampoco es de fiar (tare
     expect((await payload.findByID({ collection: "sitios", id: otra.sitio.id, depth: 0, overrideAccess: true })).clienta).toBe(otra.clienta.id);
   });
 
+  it("una lista vacía que el formulario manda como 0 no hace fallar los ajustes: sin avisos de «algo sin completar»", async () => {
+    const { clienta, sitio, titular } = await genericoConSitio();
+    const guardado = await payload.findByID({ collection: "sitios", id: sitio.id, depth: 0, overrideAccess: true });
+
+    // Lo que manda el editor de un sitio recién publicado: el pie sin redes sale con `enlaces: 0`.
+    const cuerpo = await contenidoDe(await enviar(clienta, firmarPara(titular, sitio), { pie: { ...guardado.pie, enlaces: 0 } }));
+
+    expect(cuerpo.avisos?.filter((aviso) => aviso.includes("Hay algo sin completar")) ?? []).toEqual([]);
+    expect(cuerpo.ajustes.pie.enlaces).toEqual([]);
+  });
+
   it("el token de un sitio no abre el de otro: pedido al slug de otro cliente, da 401 sin contenido", async () => {
     const { sitio, titular } = await genericoConSitio();
     const otra = await genericoConSitio();
