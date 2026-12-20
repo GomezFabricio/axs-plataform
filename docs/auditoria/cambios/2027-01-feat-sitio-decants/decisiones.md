@@ -333,3 +333,18 @@ tiene por qué guardarlos ni seguirlos.
 **Por qué:** no hay decisiones de negocio que cambien sin cambiar el producto; 3102, 3103 y 3104 ya los
 usan la aplicación genérica, la comparación de Sabrina y Casa Benítez.
 **Quién:** [Propuesta]
+
+## D35: Las fotos provisorias son del fabricante, solo en la vista previa local (2026-12-20)
+
+**Qué:** hasta que existan fotos propias, cada perfume usa una foto del fabricante o de una tienda
+grande, descargada a una carpeta que git ignora (`.superpowers/sdd/decants/fotos-provisorias/`, con
+sus fuentes en `fuentes.md`). Se usan solo en la vista previa local, en la tarjeta y la ficha. Nunca
+como foto de prueba (decant junto a su botella) y nunca junto al número de botella. No entran al repo
+ni se publican.
+**Por qué:** Fabricio pidió «Genera tus imagenes, yo luego las cambio por reales. Si no puedes generar
+imagenes, busca esos perfumes en internet y descarga las imagenes para usarlas». No hay herramienta
+para generar imágenes en esta sesión. Las fotos del fabricante son de terceros: sirven para ver el
+sitio, no para publicarlo sin permiso, y tampoco prueban «la botella a la vista».
+**Costo si está mal:** si se quisiera publicar con ellas, hay que pedir permiso a cada marca o
+reemplazarlas por fotos propias, que es lo que ya está previsto.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
