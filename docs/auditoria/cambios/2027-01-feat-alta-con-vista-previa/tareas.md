@@ -495,7 +495,9 @@ de dos cada una; la 9, que quedó en una guarda del 5 (D47), vale media. Unas 32
     `altas`, sin las tareas 10 a 12 (D59).
   - `una clave en la dirección (/api/altas/<clave>) da 404`: solo vale la cabecera (D54).
   - `después de Enlace nuevo, un token sacado con la clave anterior no vale` (se simula cambiando `huellaDeLaClave` como sistema).
-  - `el resumen pedido a los 11 minutos anota reabiertaEn y pasa venceEl a 7 días`; `a los 5 minutos, no` (D46).
+  - `el resumen pedido a los 11 minutos con una prueba de trabajo nueva anota reabiertaEn y pasa venceEl a 7 días`;
+    `a los 11 minutos sin prueba nueva, no`; `cambiar la paleta o tocar «Pagar» a los 11 minutos, sí`; `a los 5 minutos, no`
+    (D46, D60).
   - `la vista trae el borrador con siluetas y sin avisos`; `después de cambiar la paleta, la trae con la nueva`.
   - `una paleta de otro molde responde su mensaje y no cambia nada`.
   - `el resumen no trae el correo en el origen sola antes de pagar` y `trae el que cargó Axs en el origen axs`.

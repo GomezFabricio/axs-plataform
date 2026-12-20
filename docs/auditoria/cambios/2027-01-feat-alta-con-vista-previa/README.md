@@ -76,7 +76,7 @@ Detalle exacto en `diseño.md`, secciones 4 y 14.
 
 Grupo `altas` del global `parametros` (`diseño.md`, sección 17): `altaSolaAbierta`, `rubrosAbiertos`, `diasDeLaVistaPrevia` (7),
 `horasDeUnaVistaPreviaNoReabierta` (24), `altasPorDireccionPorDia` (5), `consultasPorDiaSinAgrupar` (10), `consultasPorDireccionPorDia` (5), `vistasPreviasAbiertasMaximas` (300),
-`horasDeLaClaveDeLosAccesos` (72), `diasDeConservacionDeConsultas` (180), `condiciones` y el asunto y cuerpo de cinco correos. Usa
+`horasDeLaClaveDeLosAccesos` (72), `diasDeConservacionDeConsultas` (180), `condiciones` y el asunto y cuerpo de siete correos. Usa
 del 5 `datosDeTransferencia`, `correoDeAvisosDeAxs` y `horasDeUnLinkDePago`. Todo cambio queda en `cambios-de-parametros`.
 
 ## Lo que usa del proyecto 5

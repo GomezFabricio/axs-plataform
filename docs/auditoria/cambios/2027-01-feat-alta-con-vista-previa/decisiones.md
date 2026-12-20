@@ -459,3 +459,14 @@ que digan cosas distintas. [Decidido por Axs el 2026-12-20, a confirmar por Fabr
 **Por qué:** cada uno es barato y cierra una falla concreta. **Cambia lo que recibe el 7** en el hallazgo 14 (`direccionDelAlta` y
 `leerParametrosDelAlta` aceptan cupones de 6 a 20) y en el 20 (`frame-ancestors 'none'` en `/alta/**`, que el 7 no tiene que
 enmarcar). [Propuesta]
+
+## D60: Volver a abrir la vista previa le cuesta algo al que la abre (precisa D46) (2026-12-20)
+
+**Qué:** una vista previa del alta propia pasa de 24 horas a 7 días solo si, después de los 10 minutos, alguien
+la reabre con una prueba de trabajo nueva, cambia la paleta o toca «Pagar». Un pedido del resumen sin prueba
+nueva no extiende nada.
+**Por qué:** la segunda lectura de la revisión mostró que, con D46 tal como estaba, un bot que pide el resumen
+una vez más por vista previa vuelve a tener 7 días y sostiene el tope de 300 igual que antes.
+**Costo si está mal:** una persona real que vuelve a mirar su vista previa paga otra prueba de trabajo, de
+milisegundos a un par de segundos según qué tan lleno esté el tope.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]

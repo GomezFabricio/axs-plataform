@@ -489,3 +489,11 @@ test en las tareas 14 y 16. **Por qué:** sin B1 y B2 el alta sola no puede ofre
 abandonada dejaba un débito pendiente vivo en Mercado Pago, que la persona podía autorizar días después, y bloqueaba otra
 suscripción para la misma clienta por el índice parcial. Abrir `informarTransferencia` al actor de sistema no abre nada por
 HTTP: el actor no se puede activar desde una petición (`permisos/actorDeSistema.ts`). [Propuesta]
+
+## D63: `descartarSuscripcionPendiente` se niega con una transferencia informada (2026-12-20)
+
+**Qué:** el proyecto 6 (D48 y D51 de su expediente, tarea 9) agrega una guarda a este servicio: no descarta
+una suscripción pendiente mientras tenga una transferencia informada que Axs no rechazó. Hasta ahora, D62
+decía que solo se negaba con un cobro aprobado.
+**Por qué:** descartarla dejaría sin registro una transferencia que el cliente dice haber hecho.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
