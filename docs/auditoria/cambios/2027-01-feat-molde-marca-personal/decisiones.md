@@ -1058,3 +1058,89 @@ por Fabricio]
 llegan con su dirección completa y las del muestrario se sirven tal cual, así que `/_next/image` no hace falta y, encendido,
 respondía en todos los hosts (tarea 8, revisión, hallazgo 7). Con el apagado, `/_next/image` da 404. **Por qué:** antes de servir
 borradores no debe quedar un camino que pida imágenes de cualquier lado desde el host de un cliente. [Propuesta]
+
+## D74: La vista al costado del editor de la aplicación genérica es una copia de la de Sabrina, con el slug del host (2026-12-19)
+
+**Qué:** `lib/vistaEnVivo.ts`, `POST /vista-previa/en-vivo/contenido`, `GET /vista-previa/en-vivo` y `VistaEnVivoGenerica` se copian de Sabrina
+(DP16, D50), cada uno con un comentario que dice de dónde. Viven bajo el layout raíz de la vista previa (D70), que no le pide nada al CMS.
+Lo que difiere de Sabrina:
+- **El slug sale de la ruta interna** (el host, por el proxy) y de nada del cuerpo: la ruta de contenido llama `armarVistaEnVivo(slug, ...)`
+  con el de `params`; un `slug`, un `clienta` o un `molde` dentro del mensaje viajan como datos y el CMS los reasigna a lo guardado
+  (16b.3 y 16b.4 del proyecto 3; test del CMS con un sitio de marca personal).
+- **La página usa `sitioGenericoConToken`** (D70): un token que el CMS acepta para `sabrina` no dibuja nada en `sabrina.<dominio>`. Un 401
+  y también un 404 (el subdominio de nadie) dan `notFound()`; cualquier otro error del CMS no se disfraza.
+- **`VistaDelBorrador` trae además las fuentes del molde del borrador** (`TIPOGRAFIAS[molde].clases` como clases del contenedor) y vuelve a
+  pedir `font-family: var(--fuente-texto)`: el `<body>` ya tomó la de la paleta y el molde de la vista previa (marca personal), y una
+  propiedad heredada no se recalcula en los hijos. Con un sitio de perfumes, sin eso el texto del marco saldría con la fuente de marca
+  personal. Un molde que la aplicación no dibuja o una paleta sin valores lanza: `VistaEnVivo` deja lo último que dibujó bien.
+- `lib/vistaPrevia.ts` sigue exportando `COOKIE_DE_VISTA_PREVIA` (ver D77).
+
+**Por qué:** es lo que pide el brief de la tarea 9b; el editor abre la vista al costado por defecto (D97 del proyecto 3) y, sin esto, el
+marco daría 404. [Propuesta]
+
+## D75: El proxy deja que el panel, y solo el panel, enmarque `/vista-previa/en-vivo` (2026-12-19)
+
+**Qué:** en la ruta pública exacta `/vista-previa/en-vivo` (antes de reescribir al slug) el proxy pone `Content-Security-Policy:
+frame-ancestors <origenDelPanel()>`, `Cache-Control: private, no-store` y `Referrer-Policy: no-referrer`, **sin** `X-Frame-Options`
+(`DENY` le ganaría a `frame-ancestors` en los navegadores que lo respetan y el panel tampoco podría enmarcarla). Sin un panel que valga
+(`URL_DEL_PANEL` ausente, `*`, `http://` fuera de localhost, con usuario) pone los cuatro de D71: nadie la enmarca. Es una comparación
+exacta: `/vista-previa/en-vivo/contenido` (la ruta que llama la página, que no es una página), `/vista-previa/en-vivo/` y cualquier
+otra de `/vista-previa` siguen en `frame-ancestors 'none'` y `DENY`, también cuando el pedido trae las cookies de otra vista previa abierta.
+`URL_DEL_PANEL` se lee en cada pedido, no al arrancar, como en Sabrina. **Por qué:** foco 6 del plan. [Propuesta]
+
+## D76: `origenDelPanel` vive en el paquete, por una entrada liviana propia (2026-12-19)
+
+**Qué:** `packages/secciones/src/vistaPrevia/panel.ts` (`origenDelPanel` y `VARIABLE_DEL_PANEL`), exportado como
+`@axs/secciones/panel` y **no** reexportado por `@axs/secciones/vista-previa` (que trae `VistaEnVivo`, de cliente): el `proxy.ts` de cada
+sitio lo importa sin traer React (DP15, D49). `sites/influencers/sabrina/lib/panel.ts` lo reexporta y lo que hace no cambia; sus
+casos de prueba se mudaron a `packages/secciones/tests/panel.test.ts` y `clienteLiviano.test.ts` del paquete vigila que la entrada
+no alcance nada más (ni `VistaEnVivo` ni los mensajes ni React). [Propuesta]
+
+## D77: El nombre de las cookies de la vista previa está en un solo lugar (2026-12-19)
+
+**Qué:** `lib/cookiesDeLaVistaPrevia.ts` (sin imports, así el proxy lo trae sin `next/headers`) define `COOKIE_DE_VISTA_PREVIA`
+(`vista-previa`) y `COOKIE_DEL_MODO_BORRADOR` (`__prerender_bypass`, la que pone Next). `lib/vistaPrevia.ts` la reexporta, el proxy la
+importa, y un test falla si cualquier otro archivo de `app/`, `lib/`, `components/` o el proxy escribe uno de los dos nombres entre
+comillas. **Por qué:** pendiente M2 de la revisión de la tarea 9: cambiar el nombre en un solo lugar dejaba la portada con el borrador
+cubierta solo por `__prerender_bypass` sin que ningún test lo notara. [Propuesta]
+
+## D78: `/vista-previa` registra lo que no pudo preguntar, sin el token ni datos del cliente (2026-12-19)
+
+**Qué:** cuando la pregunta al CMS por el token falla por algo que no es esperable (el CMS caído, un 500, un contrato que ya no se
+cumple), el handler escribe `[vista previa] no se pudo preguntarle al CMS por el token: <tipo> [estado]` y sigue llevando a la
+página de «venció». Solo el tipo del error y, si es del CMS, su estado: nunca el mensaje (puede traer lo que el cliente escribió) ni el
+token. Un 401 (el token no vale), un 404 (el subdominio de nadie) y un sitio a medida son lo esperable y no se registran. **Por qué:**
+pendiente M8 de la revisión de la tarea 9: «la vista previa venció» tapaba cualquier defecto. Sabrina tiene lo mismo y no cambia.
+[Propuesta]
+
+## D79: Un archivo ajeno en la vista al costado se avisa con lo que diría el rechazo al publicar (2026-12-19)
+
+**Qué:** `poblarArchivosDeLaClienta` deja en `null` el archivo que no existe, no es del cliente del sitio o la persona no puede leer, y
+nombra su ruta. Antes, esa ruta pasaba por la regla de la foto («Falta la foto en «Galería».», porque la vio vacía) además de un aviso
+propio; al publicar, en cambio, ese id lo rechaza la regla de los archivos con `Ese archivo no es del cliente de este sitio.`
+(pendiente M5 de la revisión de la tarea 5). Ahora `avisosDeVistaPrevia` recibe esas rutas (sexto parámetro): para cada una avisa
+`Ese archivo no es del cliente de este sitio.` y, si se sabe, ` Está en «<lugar>».`, y ni la regla de la foto ni el aviso del campo
+obligatorio vuelven a avisar ese campo. El texto sale de `MENSAJE_DEL_ARCHIVO_AJENO` (`reglas/referencias.ts`), que usa también el
+hook del rechazo: no pueden diferir. Vale se vea la sección o no (publicar lo rechaza igual). Si el contexto de las reglas no se
+puede calcular, estos avisos salen igual (antes no dependían de eso). Uno que no existe y uno ajeno siguen sin distinguirse.
+**Reemplaza** el texto `Un archivo de «<lugar>» no es de este cliente y no se muestra.` del proyecto 3. **A confirmar por Fabricio**,
+porque cambia un mensaje ya escrito: la alternativa era dejar ese texto y solo dejar de avisar «Falta la foto» (cuesta «no se
+muestra», que ya se ve); pero el pedido fue que coincida con lo que diría la regla de publicación. [Propuesta]
+
+## D80: Una guardia para el host: `X-Forwarded-Host` no elige el sitio (2026-12-19)
+
+**Qué:** un test del proxy fija que el sitio es el del `Host` aunque lleguen `X-Forwarded-Host`, `Forwarded`, `X-Original-Host` o
+`X-Forwarded-Server` con otro, y que uno reenviado tampoco le da sitio a un host que no lo tiene. No hay código nuevo: hoy el proxy
+lee solo `host`. **Por qué:** pendiente M1 de la revisión de la tarea 9 (y de la 8): si alguien lo cambiara para el proxy inverso del
+despliegue, ningún test fallaría y un cliente podría pedir el sitio de otro con un encabezado. [Propuesta]
+
+## D81: La vista al costado vuelve lista la lista vacía que el formulario manda como `0` (2026-12-19)
+
+**Qué:** probando a mano el editor de Rocío se vio que cada grupo de ajustes salía con «Hay algo sin completar en «…»: se muestra con
+valores de reemplazo» (12 avisos). El formulario de Payload manda una lista vacía como el número `0` (la cantidad de filas), no como
+`[]`: `pie.enlaces: 0` hacía fallar `armarContenidoDeSitio` con un `TypeError` (`pie.enlaces.map`) y con él los once grupos. Pasa con
+cualquier lista vacía, también en Sabrina; con un sitio genérico recién creado se ve siempre, porque nace sin redes. Nuevo
+`listasVaciasComoListas(datos, campos, bloques)` (`vistaPrevia/enVivo.ts`): cada campo que la configuración de `sitios` declara `array` o
+`blocks` y que llega como número pasa a `[]`, sobre una copia, antes de aplicar la oferta del molde y de poblar los archivos. Los tests
+no lo veían porque mandaban `[]`. **Por qué:** sin esto la vista al costado de todo sitio genérico muestra una franja de avisos falsos
+arriba del sitio. [Propuesta]

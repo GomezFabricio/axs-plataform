@@ -1169,24 +1169,29 @@ El editor del sitio abre la vista al costado por defecto (`livePreview.openByDef
   `VistaEnVivoGenerica` trae el renderizador y el registro; ni el layout, ni la página, ni
   `no-disponible` la importan.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - Foco 6: `la vista al costado solo la enmarca el panel` (la cabecera con `URL_DEL_PANEL` y `'none'`
     sin ella), `un mensaje de otro origen no cambia la vista`, `el slug sale del host y no del mensaje`.
   - `el contenido en vivo no pasa del tope` y `un 401 del CMS da 401`.
   - `el contenedor lleva la paleta, las fuentes y el estilo del borrador`.
   - `origenDelPanel` con sus casos de hoy, ya en el paquete, y `@axs/secciones/panel` no alcanza
     `VistaEnVivo` ni React (`clienteLiviano.test.ts`).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Probar a mano** (CMS en 3101 con las variables de la tarea 9, la aplicación con
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Probar a mano** (CMS en 3101 con las variables de la tarea 9, la aplicación con
   `URL_DEL_PANEL=http://localhost:3101`): abrir el editor del sitio de Rocío como Axs, escribir el
   nombre sin guardar y ver la cabecera del marco cambiar; elegir «Sin animación»; el marco a 390. Capturas.
-- [ ] **Step 6: Comparación de Sabrina:** «Pasa» (`origenDelPanel` no cambia lo que hace).
-- [ ] **Step 7: Validar rompiendo:** `frame-ancestors *`, aceptar mensajes de cualquier origen, tomar
+- [x] **Step 6: Comparación de Sabrina:** «Pasa» (`origenDelPanel` no cambia lo que hace).
+- [x] **Step 7: Validar rompiendo:** `frame-ancestors *`, aceptar mensajes de cualquier origen, tomar
   el slug del cuerpo del pedido, sin tope del cuerpo.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(genericos): la vista al costado del editor por subdominio`
+
+**Cierre de la tarea 9b** (commits `da857e9` y `e35da82`; D74 a D81): lo que se probó a mano fue el editor de Rocío y el de Perfumería
+Acosta en el panel (3101) con la aplicación en 3102, en una base `axs_verif_*` ya borrada; la vista cambia al escribir sin guardar, el
+estilo «Sin animación» llega al marco, y las capturas a 1280 y a 390 están en `.superpowers/sdd/capturas/marca-personal/tarea-9b/`. De la
+prueba a mano salió el defecto de D81. La comparación de Sabrina dio «Pasa» a 1440 y a 390 contra `e0a53ed`.
 
 ---
 
