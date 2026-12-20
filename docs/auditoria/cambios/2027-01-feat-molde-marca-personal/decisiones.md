@@ -1259,3 +1259,63 @@ decididos por el implementador, a confirmar por Fabricio con las capturas]
     Todo sitio genérico precarga igual las fuentes de los dos moldes (D82). [A decidir por Fabricio]
 
 **Por qué:** la revisión de la tarea 10 (I1, I2, M2 y M3). [Propuesta, salvo lo marcado]
+
+## D84: Los enlaces y las cifras del molde de marca personal (2026-12-20)
+
+**Qué:**
+- **El molde lista `enlaces` (`lista` y `columnas`) y `cifras` (`franja` y `destacada`)**, ya con componente: once de sus trece tipos. Faltan
+  `propuestas` y `contenidos` (tarea 14). «Lleva a» las ofrece. El muestrario ya no usa `enlaces` como «tipo que el molde no ofrece
+  todavía»: pasa a `propuestas`.
+- **La plantilla** suma las dos secciones, ocultas (las visibles siguen siendo portada, sobre mí, testimonios y contacto).
+  - Cifras: la plantilla pone `cifras` después de «Sobre mí». Título, cada valor, cada etiqueta y la nota son a reemplazar, y ninguno
+    repite un texto del sitio de muestra (un test lo mira): si lo repitiera, Rocío no se publicaría.
+  - Enlaces: va antes del contacto. El título es a reemplazar. Los dos enlaces llevan al WhatsApp del sitio y a «Sobre mí» (visible):
+    ninguna dirección ni red inventada, que se publicaría como del cliente (D51). Sus rótulos («Escribime por WhatsApp», «Conocé mi
+    trabajo») quedan aceptables.
+- **Rocío muestra las dos**: las cifras después de «Sobre mí» y los enlaces antes del contacto, once secciones visibles. La carga le
+  sube a su cliente los lugares adicionales a 6 sola, por la cuenta de D51.
+- **Enlaces.**
+  - Cada enlace es una fila (`li > a`): ícono, texto y `arrow-up-right`. El nombre del enlace es su texto; el ícono y la flecha son
+    `aria-hidden`. No se escribe «se abre en otra pestaña»: ningún componente escribe un texto visible. Está en las dudas.
+  - Los que abren en otra pestaña (WhatsApp y las direcciones) llevan `rel="noopener noreferrer"`. Lo pone la fila, no
+    `atributosDeEnlace`: ese lo usan los botones de todos los sitios y cambiaría el HTML de Sabrina (que lleva `noopener`). El
+    `https://` ya lo valida el CMS (`campoEnlace`, regla 8) y el contrato (`UrlHttpsSchema`).
+  - El destacado va relleno de `--acento-texto` con `--texto-sobre-acento` (el ícono y la flecha también), radio `--radio-lg` y la
+    sombra del acento, como el botón principal (D94 del proyecto 3). Los demás, una línea de `--borde-tenue` debajo y nada más. Un
+    destacado no lleva línea y tiene 12 px de aire arriba y abajo.
+  - `lista`: columna de 560 px centrada, con el título centrado. `columnas`: título a la izquierda y dos columnas desde 720 px
+    con `column-count`, así se leen de arriba abajo; con un solo enlace queda una fila centrada de 560 px.
+  - **La flecha es lo único de cliente** (`FlechaDeEnlace`): pregunta a `useSeMueve` y, solo si la página se mueve, lleva
+    `data-mueve`. La hoja la corre `translate(2px, -2px)` con `transition: transform 150ms` solo con `data-mueve` y con un puntero
+    que pasa (`@media (hover: hover)`). Con `sin-animacion` o con menos movimiento pedido queda quieta. Es el único efecto.
+- **Cifras.**
+  - Cada cifra es un `dl > div > dt (etiqueta) + dd (valor)`: se lee «seguidores en Instagram: 12,8 mil». El valor va arriba por
+    `flex-direction: column-reverse`.
+  - **Sin contador.** El valor llega tal cual lo escribió el cliente y se dibuja entero en el HTML. Ningún archivo de `cifras/` usa
+    `animate`, `useMotionValue`, `useSpring`, intervalos ni efectos (un test lo mira). Entran con `Reveal` (14 px, 0,7 s, 70 ms entre
+    cifras).
+  - **El tamaño del valor sale del ancho de su celda.** Cada celda es un contenedor (`container-type: inline-size`) y el valor mide
+    `min(tope, 100 / (largo * 0,62) cqw)`: con «1,2 millones» (12 caracteres) entra en 5 columnas a 1440 y en 2 a 390, sin conocer el
+    ancho de la pantalla. Tope de 60 px en la franja y de 96 px en la cifra grande (el techo de la skill de diseño). En la franja el
+    largo es el del valor más largo, así todos miden lo mismo.
+  - `franja`: una fila de `repeat(n, 1fr)` con un ancho de 300 px por cifra (hasta 1100), así con dos cifras queda una fila centrada
+    de 600 px y no estirada. Líneas verticales de 1 px en `--borde`, sin tarjetas, sobre `--fondo-alterno` con las líneas de la franja
+    de marcas. En el celular, dos columnas, una línea sobre la segunda fila y la última, si queda sola, a lo ancho con el contenido
+    del ancho de una columna (si no, su valor mediría más que los otros). El valor va en `--texto`.
+  - `destacada`: la primera, grande a la izquierda en `--acento-texto`; las demás como renglones a la derecha (etiqueta a la izquierda,
+    valor a la derecha, líneas de `--borde`), y en el celular el valor sobre su etiqueta. Con dos, una grande y un renglón.
+  - El ícono, si lo trae, va en `--acento-texto`: arriba del valor en la franja y la grande, y antes de la etiqueta en los renglones.
+- **Contraste.** Todo texto de las dos secciones usa uno de los seis colores de la matriz de D83 (`--texto`, `--texto-secundario`,
+  `--texto-tenue`, `--acento-texto`, `--texto-de-tarjeta` y `--texto-sobre-acento`). **Ningún texto usa `--acento`**, así que no hay
+  nada que sumar a `PARES_DE_TEXTO_GRANDE`: el valor grande va en `--acento-texto`, que pasa 4,5:1 en las cuatro paletas, y no en el
+  acento con la excepción de 24 px. Dos tests lo fijan: uno recorre los colores de texto de las cuatro variantes con los cuatro
+  contenidos y otro busca `--acento` como color en el código.
+
+**Por qué:** el diseño (8.3 y 8.4) y las capturas. Lo que se aparta del texto del diseño: el valor de la franja va en `--texto` y no
+en el acento (el acento queda para el ícono y la cifra grande, así la página no se llena de números de color); el tamaño por
+contenedor, que el diseño no dice y que hace falta porque «12 caracteres» entra o no según la cantidad de cifras. [Propuesta, salvo lo
+marcado]
+
+**A confirmar por Fabricio:** el relleno del destacado con radio `--radio-lg` (en las paletas del molde, 14 px); la franja de cifras
+sobre `--fondo-alterno`; `rel="noopener noreferrer"` en los enlaces y `noopener` en los botones; que la plantilla traiga los
+enlaces con WhatsApp y «Sobre mí» y las cifras con 3,2 mil, 850 y 9 (los números son inventados y son a reemplazar).

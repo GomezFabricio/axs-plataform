@@ -1328,15 +1328,15 @@ capturas para que Fabricio las apruebe.
   `catalogo/cifras/Franja.tsx`, `cifras/Destacada.tsx`
 - Modify: registro, molde, plantilla, `contenidoDeRocio`, `muestra.ts`, tests del catálogo
 
-- [ ] **Step 1: Tests, en rojo:** `el enlace destacado va sobre --acento-texto con --texto-sobre-acento`
+- [x] **Step 1: Tests, en rojo:** `el enlace destacado va sobre --acento-texto con --texto-sobre-acento`
   (como `BotonDeAccion`, D31), `cada enlace abre según su acción` (con `atributosDeAccion`), `la flecha
   de cada enlace es arrow-up-right`, `las cifras no tienen contador animado` (el HTML con `suave`
   muestra el valor final; el componente no anima números), `con dos cifras la franja las centra`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (diseño, 8.3 y 8.4).
-- [ ] **Step 4: Verde, suite completa, capturas y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** un número animado, el destacado sobre `--acento` con un texto claro.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar** (diseño, 8.3 y 8.4).
+- [x] **Step 4: Verde, suite completa, capturas y comparación de Sabrina.**
+- [x] **Step 5: Validar rompiendo:** un número animado, el destacado sobre `--acento` con un texto claro.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(secciones): enlaces y cifras del catálogo`
 
 ---
