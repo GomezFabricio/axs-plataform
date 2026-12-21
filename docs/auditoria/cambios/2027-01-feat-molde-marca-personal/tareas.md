@@ -1431,7 +1431,7 @@ público de Sabrina no ve ningún cambio: su paleta publicada sigue siendo la mi
   «a confirmar por Fabricio».
 - [ ] **Step 4: Verde, suite completa y comparación de Sabrina** contra la base de D83 («Pasa»: su
   contenido publicado no cambió de paleta).
-- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
+- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(sabrina): una paleta oscura, y todo molde ofrece al menos una`
 
 ---
