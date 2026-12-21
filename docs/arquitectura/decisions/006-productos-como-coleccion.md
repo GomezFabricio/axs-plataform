@@ -87,11 +87,16 @@ publicar. No sirve para trescientos precios que cambian cada mes.
 - La guardia de archivos en uso cuenta también los productos: una foto de un producto no se borra.
 - Borrar un cliente deja sus productos sin cliente, como hoy deja sus fotos (la clave foránea es `set null`). Nadie de
   un cliente los alcanza y Axs los ve sin cliente.
-- Borrar un producto lo saca también de las versiones guardadas del sitio (`ON DELETE cascade` en `sitios_rels` y
-  `_sitios_v_rels`): restaurar una versión vieja no lo trae de vuelta.
-- Toda migración del 4b que baja primero se niega si hay productos (`comprobarQueNoHayProductos`), así un
-  `migrate:down` no deja la tanda a medio revertir. Hoy esa comprobación la lleva la última migración registrada,
-  `20261221_161718_paleta_oscura_de_sabrina`.
+- Borrar un producto lo saca de los destacados del sitio también en sus versiones guardadas (`ON DELETE cascade` en
+  `sitios_rels` y `_sitios_v_rels`): restaurar una versión vieja no lo trae de vuelta. En las secciones de lujo es
+  distinto: la diapositiva de la pasarela y el producto estrella guardan el producto con `ON DELETE set null`
+  (`20261220_014227_lujo_bloques`, también en sus tablas de versiones), así que la fila queda sin producto: esa
+  diapositiva no llega al contrato y el producto estrella llega con `producto: null` (el sitio no dibuja la sección).
+- Las migraciones del 4b que pueden bajar primero se niegan si hay productos (`comprobarQueNoHayProductos`), así un
+  `migrate:down` no deja la tanda a medio revertir. La llaman `20261219_202152_productos` (la de las tablas),
+  `20261219_214627_perfumes_secciones_bloques`, `20261220_014227_lujo_bloques` y la última registrada,
+  `20261221_161718_paleta_oscura_de_sabrina`: si las del 4b quedaron en lotes distintos, la primera de cada lote
+  también se niega.
 - El público ve un cambio de precio sin que nadie lo apruebe. Es lo que se quiere para los precios; si un cliente
   necesitara aprobar sus productos antes de mostrarlos, sería otra decisión.
 
