@@ -1583,3 +1583,62 @@ enlace compartido por WhatsApp salía sin foto.
 que sugería la revisión no se hizo: cambia el tipo y el nombre del archivo guardado, y el ruling del lote no la pide.
 
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (el ancho de 2000)
+
+## D93: El build de la aplicación genérica no entra al CI en esta rama (S11) (2026-12-21)
+
+**Qué:** `.github/workflows/ci.yml` sigue sin construir `sites/genericos` (líneas 89-90), como no construye el sitio de Sabrina (D8).
+**Por qué:** es un cambio del CI, un riesgo de entrega que decide Fabricio, no el lote de arreglos de la revisión final.
+**Dónde va:** una decisión de Fabricio, junto con la de sumar el build de Sabrina.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+## D94: El canónico y el mapa de un cliente genérico con dominio propio quedan para el proyecto 8 (S12) (2026-12-21)
+
+**Qué:** un cliente genérico con su propio `dominio` recibe un canónico y un mapa del sitio en un dominio que la aplicación genérica
+no sirve (`armarContenido.ts:57-60`). No se cambia ahora.
+**Por qué:** servir dominios propios es parte del proyecto 8 (despliegue y dominios), con la revalidación por etiquetas (D79 del molde
+de perfumerías).
+**Dónde va:** proyecto 8.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+## D95: Los sitios inventados de demostración y de muestra son indexables (S13) (2026-12-21)
+
+**Qué:** Casa Benítez, Rocío y Acosta se publican con `robots: index` y con datos estructurados de Person y de Store.
+**Por qué:** si un sitio de demostración debe esconderse de los buscadores es una decisión comercial.
+**Dónde va:** una decisión de Fabricio, antes de publicar cualquiera de ellos en un dominio real.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+## D96: El cupo de pedidos del CMS se puede gastar con una cabecera falsa (S14) (2026-12-21)
+
+**Qué:** el CMS cuenta los pedidos por el primer `x-forwarded-for` (`contenido/route.ts:41-46`): un cliente de afuera puede
+inventarlo y gastar el cupo que comparte toda la aplicación genérica (D45).
+**Por qué:** cómo se identifica a quien pide depende del proxy del despliegue.
+**Dónde va:** proyecto 5.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+## D97: Las fotos de los sitios sin `imageSizes` ni `srcset` (2026-12-21)
+
+**Qué:** el CMS guarda una sola medida de cada foto (desde D92, hasta 2000 de ancho) y los sitios la piden entera en todos los anchos.
+**Por qué:** generar medidas pide una migración de los medios y cambiar cómo dibujan las fotos los tres sitios; no entra en el lote.
+**Dónde va:** un proyecto de rendimiento de los sitios, después del despliegue.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+## D98: Los íconos de Phosphor sin recortar al subconjunto que se usa (2026-12-21)
+
+**Qué:** los sitios cargan los íconos de Phosphor sin limitarlos a los del catálogo (`ICONOS`).
+**Por qué:** es rendimiento, sin efecto en lo que se ve; necesita medir el peso antes y después.
+**Dónde va:** el mismo proyecto de rendimiento que D97.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+## D99: La aplicación genérica sigue sin favicon (D90.4) (2026-12-21)
+
+**Qué:** `sites/genericos` responde 404 a `/favicon.ico`.
+**Por qué:** pide una decisión de diseño (el ícono de cada sitio o uno de Axs).
+**Dónde va:** una decisión de Fabricio; si es el de cada sitio, un campo nuevo en los ajustes (migración) en el proyecto que lo tome.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+## D100: «Productos» sigue en el menú de un cliente de marca personal (D90.3) (2026-12-21)
+
+**Qué:** el menú del panel muestra «Productos» a quien tiene `productos.ver`, sin mirar el molde del sitio.
+**Por qué:** es como está diseñado el motor de permisos; cambiarlo es una decisión de producto.
+**Dónde va:** una decisión de Fabricio; si el menú tiene que mirar el molde, va con el proyecto del panel que siga.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)

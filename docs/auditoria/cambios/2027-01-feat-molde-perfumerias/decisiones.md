@@ -1633,3 +1633,10 @@ se publica), que es la solución entera de S1.
 
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (la zona de Argentina para el «hoy» y sacar el producto de la
 sección de promociones)
+
+## D80: El precio sin monto sigue sin una casilla propia (D54) (2026-12-21)
+
+**Qué:** no hay una casilla «precio sin precio» en `campoPrecio`: un precio vacío se publica como «A consultar», como dice D54.
+**Por qué:** sumar la casilla cambia el bloque y el contrato (migración); no entra en el lote de arreglos de la revisión final.
+**Dónde va:** una decisión de Fabricio; si se suma, con el proyecto que retome el catálogo.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
