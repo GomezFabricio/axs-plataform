@@ -54,7 +54,7 @@ La aplicación `sites/genericos/` dibuja todos los sitios de los moldes genéric
 mismo que la lista de arriba, una vez para todos:
 
 - **Las fuentes del molde.** `lib/tipografias.ts` declara con `next/font/google` una pareja por molde genérico
-  (marca personal: Newsreader y Schibsted Grotesk) y el layout pone sus clases en `<html>`. El cliente no la elige y un
+  (marca personal: Newsreader y Schibsted Grotesk; perfumes: Bodoni Moda y Jost) y el layout pone sus clases en `<html>`. El cliente no la elige y un
   molde genérico nuevo sin su tipografía no compila.
 - **Los radios y el alto de la cabecera,** en `app/globals.css` (6px, 14px y 999px; la cabecera va en el flujo de la
   página, así que `--alto-de-cabecera` es solo el aire: 2rem). El margen de los saltos es de 1.5rem.
@@ -69,6 +69,30 @@ mismo que la lista de arriba, una vez para todos:
 
 `tests/tokensDelPaquete.test.ts` de la aplicación comprueba que define los tokens de `TOKENS_QUE_PONE_EL_SITIO`.
 
+La aplicación genérica **no importa las secciones de lujo**: `tests/sinLujo.test.ts` falla si un archivo suyo importa
+`@axs/secciones/lujo` o si `REGISTRO_GENERICO` tiene un tipo de lujo.
+
+## Las secciones de lujo
+
+La pasarela de productos (`pasarelaDeProductos`, variante `escenario`: video por tramos, entrada, giro y salida de cada
+producto) y el producto estrella (`productoEstrella`, variante `secuencia`: cuadros que avanzan con el scroll) viven en
+`src/lujo/` y son solo del plan a medida. **Salen por su propia entrada, `@axs/secciones/lujo`**, fuera de la entrada
+principal y de `REGISTRO_DE_CATALOGO`: un molde genérico no las puede usar (`armarMolde`) y la aplicación genérica no las
+puede importar. Un sitio a medida que las muestra pone, además de la lista de arriba:
+
+- **El registro,** con `crearRegistroDeLujo(manifiesto)` sumado al del catálogo con `combinarRegistros` (en Casa Benítez,
+  `lib/registro.ts`).
+- **El manifiesto del material** (`ManifiestoDeLujo`, una entrada por clave de material, `MaterialDePasarela` o
+  `MaterialDeSecuencia`, con rutas relativas a `/lujo/`) y el material en `public/lujo/`, fuera de git. El CMS guarda
+  solo la clave; el manifiesto dice dónde está cada archivo (ADR-007 y `sites/perfumerias/casa-benitez/pruebas/lujo/`).
+- **Nada para la versión estática:** `debeSerEstatica` decide sola, con `useSeMueve`, el ahorro de datos, el tipo de
+  conexión (`CONEXIONES_LENTAS`) y si la clave tiene material, y el componente le suma la espera de
+  `ESPERA_DEL_PRIMER_VIDEO` (4 segundos). Lo que arranca solo dura `LIMITE_DEL_MOVIMIENTO_SOLO` (5 segundos) o menos.
+- **Un sticky que funcione** para el producto estrella: ningún contenedor de la sección hasta `<html>` puede tener un
+  `overflow` que haga scroll (Casa Benítez usa `overflow-x: clip` en `body`).
+- **Los textos de los controles** llegan en los `textos` de la sección (`consultar`, `anterior`, `siguiente`); el sitio
+  no escribe ninguno.
+
 ## Qué ruta importar
 
 - `@axs/secciones/acciones` y `@axs/secciones/basicos`: las rutas **livianas**, para componentes `"use client"`
@@ -76,6 +100,7 @@ mismo que la lista de arriba, una vez para todos:
   `useSeMueve`). No arrastran Zod ni el renderizador.
 - `@axs/secciones`: la entrada completa (renderizador, registro de catálogo, paletas), solo en el servidor.
 - `@axs/secciones/paletas`: las paletas, sin React.
+- `@axs/secciones/lujo`: las secciones de lujo, su registro y los tipos del manifiesto. Solo un sitio a medida.
 - `@axs/secciones/guardias`: los detectores de los tests de cada sitio (texto escrito, color escrito, lo que llega
   al navegador). Un sitio nuevo escribe su `describe` con ellos y no copia ninguno.
 - `@axs/secciones/dispositivo`: un `matchMedia` de mentira para los tests con DOM (`happy-dom`) de un sitio: el test

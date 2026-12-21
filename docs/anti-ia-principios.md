@@ -19,6 +19,8 @@ El panel y el servidor hacen cumplir algunas de estas reglas por construcción: 
 | Largos de título y de texto que el diseño soporta | El servidor, en cada guardado (regla 9). |
 | Motion sutil, un estilo para todo el sitio, `prefers-reduced-motion` obligatorio | El estilo de animación del sitio (`suave` o `sin-animacion`) y `useSeMueve`, la única función que pregunta si algo se mueve. |
 | Todo enlace es `https://` o una acción | El servidor (regla 8). |
+| Frame-sequence, canvas y video por tramos solo en las secciones de lujo del plan a medida | `armarMolde` rechaza el lujo en un molde genérico, la regla 1 no deja sumarlo a un sitio genérico y las secciones salen por su propia entrada (`@axs/secciones/lujo`), que la aplicación genérica no puede importar (un test lo vigila). |
+| Un precio en promoción no lleva porcentaje | La sección: el contrato trae el precio y la promoción vigente, nunca un porcentaje, y `Precio` dibuja el tachado. |
 | Una sección de catálogo no nombra una fuente, un color ni un texto visible | Los tests de `packages/secciones` y de cada sitio. |
 
 Lo que no hace cumplir ningún panel (copy, fotos, hero, eyebrows, tells) depende de quien arma el sitio y del criterio del skill de diseño.
@@ -68,7 +70,9 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 - **Eyebrow con moderación:** la etiqueta en mayúsculas espaciadas arriba de CADA sección es un tell clásico. Máximo una cada tres secciones. En general, alcanza con el título.
 - **Nada de numeritos de sección** (01 / 02 / 03) como decoración.
 - **Nada de tres tarjetas iguales** en fila. Las cards, con moderación: agrupar con espacio en blanco o líneas finas, nunca tarjeta dentro de tarjeta.
-- **No más de dos secciones visibles seguidas de la misma familia de layout.** Cada variante de sección declara su familia por cómo se ve (`imagenYTexto`, `citas`, `pasos`, `frase`, `portada`, ...). El molde de marca personal suma cuatro: `tira` (una fila de fotos o de contenidos que se desliza), `enlaces`, `cifras` y `ofertas` (las propuestas); la grilla de contenidos es de la familia `galeria`, como el mosaico de fotos. Dos "imagen y texto" seguidas se permiten; la tercera no. Con el orden de las secciones en manos de la clienta, esta regla la comprueba el servidor al publicar.
+- **No más de dos secciones visibles seguidas de la misma familia de layout.** Cada variante de sección declara su familia por cómo se ve (`imagenYTexto`, `citas`, `pasos`, `frase`, `portada`, ...). El molde de marca personal suma cuatro: `tira` (una fila de fotos o de contenidos que se desliza), `enlaces`, `cifras` y `ofertas` (las propuestas); la grilla de contenidos es de la familia `galeria`, como el mosaico de fotos. El molde de perfumes suma tres: `productos` (la grilla del catálogo), `listaDePrecios` (la lista del catálogo y los precios de las promociones) y `datos` (el local sin foto); las secciones de lujo son de la familia `escenario`. Dos "imagen y texto" seguidas se permiten; la tercera no. Con el orden de las secciones en manos de la clienta, esta regla la comprueba el servidor al publicar.
+- **Productos sin marco de tarjeta.** En una grilla de productos, la foto va sobre `--superficie` y el texto debajo, agrupados por espacio: sin borde ni sombra por producto, así la grilla no cae en "tres tarjetas iguales en fila". Lo mismo en los destacados y las promociones.
+- **Promociones sin porcentaje.** El precio anterior tachado en `--texto-tenue` y el de promoción en `--acento-texto`, debajo de la foto, con la fecha en que vence. Nada de "-20 %" en un círculo ni de etiqueta sobre la foto: es la pill que prohíbe la sección 7, y el tachado ya dice lo mismo.
 - **Fotos grandes y reales** como protagonistas. El hero necesita una imagen real, no un bloque de color con texto.
 - Contener el ancho (máximo de unos 1400px) y centrar. Nav en una sola línea y baja (80px o menos).
 
@@ -84,6 +88,8 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 - Animar solo `transform` y `opacity`.
 - La clienta elige un estilo general para todo el sitio, no una animación por sección: así toda combinación respeta estas reglas.
 - Frame-sequence, canvas scrubbing y video por tramos son solo de las secciones de lujo del plan a medida, que arma Axs. Nunca de los moldes genéricos.
+- **El escenario es material, no decoración.** El video o la secuencia de una sección de lujo lleva el fondo del estudio horneado y se trata como una foto de borde a borde: el texto va siempre afuera, nunca encima del material, y no hay transparencias. Todo el material de una sección sale del mismo estudio (fondo, luz y movimiento), porque los productos van uno detrás del otro.
+- **Lo que arranca solo dura poco.** El movimiento que empieza sin que nadie lo pida dura 5 segundos o menos y se queda quieto en el póster; lo que dispara la persona (siguiente, anterior, el scroll del producto estrella) no tiene ese límite. Con menos movimiento, `sin-animacion`, ahorro de datos, conexión lenta o sin material, la sección de lujo se dibuja en su versión estática con las fotos de los productos.
 
 ---
 
@@ -104,7 +110,7 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 - Tiras de ciudad, hora o clima ("Formosa 14:23 · 24°C").
 - Contadores que suben de 0 a la cifra al entrar en pantalla.
 - Puntitos de estado de color decorativos en cada ítem o nav.
-- Pills o etiquetas encima de las fotos (la leyenda va debajo, fuera de la imagen).
+- Pills o etiquetas encima de las fotos (la leyenda va debajo, fuera de la imagen). Tampoco el porcentaje de descuento sobre un producto.
 - Labels de versión (V0.6, BETA) fuera de un lanzamiento real.
 - Falsos screenshots hechos con `<div>`.
 - SVG decorativos dibujados a mano (usar íconos de librería: Phosphor).
