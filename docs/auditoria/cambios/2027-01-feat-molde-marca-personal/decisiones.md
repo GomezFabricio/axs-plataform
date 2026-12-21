@@ -1492,3 +1492,31 @@ nuevo.
 pide otra migración.
 
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (el nombre, los colores y el pie)
+
+## D90: Lo que dejó abierto la verificación de punta a punta de la tarea 16 (2026-12-21)
+
+**Qué:** el camino completo por el panel y la aplicación genérica (cliente `ana-gauna`, sitio de marca personal, una persona
+Titular que publica) no encontró ningún defecto que pidiera un arreglo ahora, pero dejó cuatro cosas para la revisión final de la
+rama. Ninguna se cambia en esta tarea.
+
+1. **El nombre de un testimonio admite 10 caracteres** (`apps/cms/src/secciones/bloques/testimonios.ts`, `campoTexto("nombre",
+   "Nombre", 10)`, del proyecto 3). Un nombre realista con su inicial, como «Graciela M.» (11), no se guarda ni como borrador, y las
+   reglas anti-IA piden nombre y rol. Se propone subirlo a 20. Pide capturas de la sección de testimonios con el nombre en su tope
+   nuevo (cada variante que lo dibuja, con las paletas de cada molde, a 1440 y a 390) y la comparación de Sabrina (D80), porque su
+   sitio usa la sección. [a confirmar por Fabricio]
+2. **El selector de espacio dice «Sitio a medida»** bajo el nombre de todo cliente, también de uno del plan genérico
+   (`apps/cms/src/panel/datos/menu.ts:29`: «el esquema no tiene plan todavía»). Desde el proyecto 4 el plan se sabe por el molde del
+   sitio del cliente (`MOLDES[molde].plan`), así que el texto puede salir de ahí. [a confirmar por Fabricio]
+3. **La Titular de un sitio de marca personal ve «Productos» en el menú.** Sale del permiso `productos.ver` del perfil Titular
+   (`apps/cms/src/panel/menu.ts:96`), no del molde: es así por diseño. Si Fabricio prefiere que un cliente sin un molde con productos
+   no lo vea, el menú tendría que mirar también el molde. [a confirmar por Fabricio]
+4. **La aplicación genérica no tiene favicon** (`sites/genericos`): toda pestaña de un sitio genérico da un `GET /favicon.ico 404` en la
+   consola (ya visto en la tarea 9b). Es de diseño: el ícono de cada sitio o uno de Axs. [a confirmar por Fabricio]
+
+**Por qué no ahora:** ninguna es una regla que la verificación vio romperse. La 1 cambia lo que dibuja una sección compartida con
+Sabrina; la 2 y la 3 son del panel; la 4 pide una decisión de diseño. Las decide la revisión final de la rama.
+
+**Costo si está mal:** ninguno en datos. Mientras tanto, un cliente escribe el nombre de su testimonio en 10 caracteres, lee «Sitio a
+medida» y ve un menú de productos vacío.
+
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlas para la revisión final)
