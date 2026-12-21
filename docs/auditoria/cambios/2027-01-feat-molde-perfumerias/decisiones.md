@@ -1518,3 +1518,23 @@ Corrige D71 en tres puntos, por la revisión de la tarea 5.
   test más justo. [Decidido por el implementador, a confirmar por Fabricio]
 
 **Por qué:** la tarea de estabilización antes de la verificación final y del CI.
+
+## D77: Lo que midió y comprobó la verificación de punta a punta de la tarea 15 (2026-12-21)
+
+- **Lighthouse sin material.** La tarea 14 está en pausa (faltan los frascos, los clips y las fotos de los 13 productos), así que «la
+  demo con material» se midió sobre Casa Benítez en su versión estática y se anota así: **sin material (tarea 14 pendiente)**.
+  Lighthouse 13.7.0, modo celular, con el estrangulamiento simulado de siempre, sobre los builds de producción del entorno de
+  verificación (puertos 3101 a 3104). Casa Benítez: LCP 1,30 s, peso total 808 KiB, 0 bytes de `/lujo/` (no hay material; la
+  pasarela dibuja las fotos de los productos, de unos 5 KiB cada una). El genérico con 100 productos (un cliente de prueba con 100
+  productos, cada uno con su foto): LCP 1,43 s y 1300 KiB con una portada liviana como la de Acosta. Con una portada PNG de 447 KiB
+  subida tal cual, el LCP fue de 6,91 s: la aplicación sirve la foto original del CMS, sin tamaños.
+- **Las fuentes se dejan como están.** Tres corridas de cada sitio de muestra, la mediana: Perfumería Acosta 1,44 s (1,45, 1,44 y
+  1,43) y Rocío Villalba 2,19 s (4,99, 1,43 y 2,19). Las dos dan 2,5 s o menos, así que no se pasa a `preload: false` (D69, D70). Cada
+  sitio genérico baja 12 `.woff2` (968 KiB): las nueve de las dos parejas tipográficas y las tres hojas de Phosphor (425 KiB). La
+  corrida de 4,99 s de Rocío fue una sola, sin repetirse en las otras dos.
+- **Las reglas rotas a propósito** (36 roturas, cada barrera sola donde hay dos) las notó la suite. Una prueba no estaba en la lista
+  que se corría la primera vez (la de la vista al costado con el cliente del navegador vive en `secciones-de-perfumes.test.ts`, no en
+  `vista-en-vivo.test.ts`); con ese archivo, las dos roturas fallan.
+
+**Por qué:** el paso 4 de la tarea 15 pide anotar los números y decidir las fuentes con el umbral de D70. [Medido por el
+implementador; la medición con material queda para cuando la tarea 14 lo produzca]

@@ -1089,9 +1089,9 @@ material, fuera de git.
   porcentaje, el escenario como material), `CLAUDE.md` (la estructura suma `sites/perfumerias/`),
   `packages/secciones/README.md` (las secciones de lujo y su entrada propia)
 
-- [ ] **Step 1: Documentos.** Sin em-dash. Commit: `docs: ADR de productos y de material de lujo, y
+- [x] **Step 1: Documentos.** Sin em-dash. Commit: `docs: ADR de productos y de material de lujo, y
   overview`.
-- [ ] **Step 2: El camino del genérico,** sobre una base de capturas, con el CMS con
+- [x] **Step 2: El camino del genérico,** sobre una base de capturas, con el CMS con
   `PAYLOAD_SERVER_URL=http://localhost:3101 URL_BASE_DE_VISTA_PREVIA_GENERICOS=http://{slug}.localhost:3102 DOMINIO_DE_SITIOS=localhost`
   y la aplicación con `URL_DEL_PANEL=http://localhost:3101`: como Axs, crear el cliente
   `perfumeria-yolanda` y su sitio de perfumes con «Guardar borrador»; ver la vista previa en una
@@ -1100,24 +1100,25 @@ material, fuera de git.
   borrar los de ejemplo, publicar; abrir `http://perfumeria-yolanda.localhost:3102/`; cambiar un precio
   y verlo en el sitio en menos de un minuto sin publicar. Capturas y consola sin errores nuevos (el
   #418 del panel es previo).
-- [ ] **Step 3: Aislamiento a mano:** con una segunda perfumería, comprobar en el panel que ninguna ve
+- [x] **Step 3: Aislamiento a mano:** con una segunda perfumería, comprobar en el panel que ninguna ve
   los productos de la otra.
-- [ ] **Step 4: Peso:** Lighthouse en modo celular sobre la demo con material y sobre el genérico con
-  100 productos; anotar LCP, peso total y lo transferido por la pasarela antes de tocar "siguiente". **Las fuentes** (D69, D70): todo
+- [x] **Step 4: Peso:** Lighthouse en modo celular sobre la demo con material y sobre el genérico con
+  100 productos; anotar LCP, peso total y lo transferido por la pasarela antes de tocar "siguiente". Medido sin material (tarea 14
+  pendiente), sobre la demo en su versión estática (D77). **Las fuentes** (D69, D70): todo
   sitio genérico precarga las cuatro familias de los dos moldes (nueve `.woff2`). Medir el LCP de Acosta y de Rocío en modo
   celular, tres corridas, la mediana. Si las dos dan 2,5 s o menos, se deja como está y se anotan los números. Si alguna pasa de
   2,5 s, se pone `preload: false` en las cuatro familias (`lib/tipografias.ts`: cada sitio baja solo las suyas, sin precarga) y se
   vuelve a medir; queda la opción con el LCP más bajo. Si con las dos opciones sigue arriba de 2,5 s, se separan las rutas por
   molde (el proxy reescribe a `/s/<molde>/<slug>`, cada grupo con su layout y sus fuentes) en una tarea propia.
-- [ ] **Step 5: La tanda de capturas** del muestrario completa de perfumes (14 tipos, cada variante,
+- [x] **Step 5: La tanda de capturas** del muestrario completa de perfumes (14 tipos, cada variante,
   cada paleta, los cuatro contenidos, 1440 y 390), cada campo en su tope.
-- [ ] **Step 6: Romper las reglas a propósito** sobre una copia del código (un `git worktree` temporal
+- [x] **Step 6: Romper las reglas a propósito** sobre una copia del código (un `git worktree` temporal
   fuera del repo), una por una: cada regla de acceso de `productos`, la regla de relaciones, el filtro
   del endpoint (también el de la vista al costado), las de promoción, la fecha de la promoción en otra zona, la de productos de
   ejemplo, el lujo solo de Axs, el material del sitio, el lujo en un molde genérico, la aplicación genérica importando el lujo, la
   foto del local por variante, el `down()` sin la comprobación de valores en uso, `debeSerEstatica`. La suite nota cada una. Anotar
   la tabla.
-- [ ] **Step 7: Desmontar** bases, worktrees y procesos, y comprobar que el entorno quedó como estaba.
+- [x] **Step 7: Desmontar** bases, worktrees y procesos, y comprobar que el entorno quedó como estaba.
 
 ---
 
