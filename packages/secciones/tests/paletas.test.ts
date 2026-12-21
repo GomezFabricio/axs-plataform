@@ -4,6 +4,7 @@ import {
   PALETAS,
   PALETAS_DE_SABRINA,
   PALETA_SABRINA_ALTERNATIVA,
+  PALETA_SABRINA_CACAO,
   PALETA_SABRINA_ROSA,
   TOKENS_DEL_CATALOGO,
   TOKENS_DE_PALETA,
@@ -11,7 +12,7 @@ import {
   type PaletaDelCatalogo,
   type TokenDePaleta,
 } from "../src/paletas";
-import { contraste, oklchDe } from "./soporte/contraste";
+import { contraste, luminancia, oklchDe } from "./soporte/contraste";
 
 const PALETAS_DEFINIDAS = CLAVES_DE_PALETA.flatMap((clave): [ClavePaleta, PaletaDelCatalogo][] => {
   const paleta = PALETAS[clave];
@@ -156,6 +157,40 @@ const VECINO_DE_ACENTO = { tono: 25, cromaMinima: 0.04 } as const;
  */
 const VECINO = { tono: 30, croma: 0.03, claridadMinima: 0.84, cromaDeUnGris: 0.003 } as const;
 
+/** Una paleta es oscura cuando la luminancia relativa de su fondo es menor que 0,05 (D86). */
+const LUMINANCIA_DE_UN_FONDO_OSCURO = 0.05;
+
+function esOscura(clave: ClavePaleta): boolean {
+  const paleta = PALETAS[clave];
+  return paleta !== undefined && luminancia(paleta.fondo) < LUMINANCIA_DE_UN_FONDO_OSCURO;
+}
+
+/** Las paletas oscuras que ofrece el molde de Sabrina, enteras (los 76 tokens). */
+const OSCURAS_DE_SABRINA = MOLDES.sabrina.paletas.filter(esOscura);
+
+/**
+ * Los colores con que las exclusivas de Sabrina escriben texto de tamaño normal, además de los del catálogo: el acento, que
+ * escribe en itálica a `clamp(20px,2.2vw,26px)` la frase de cada pilar sobre la tarjeta (`Pilares.tsx`). A 20 px no es texto
+ * grande: pide 4,5:1.
+ */
+const TEXTOS_DE_SABRINA = [...TEXTOS, "acento"] as const;
+
+/**
+ * Los fondos de Sabrina detrás de un texto, además de los del catálogo: el degradé de la portada (su brillo y su orilla,
+ * `Hero.tsx`) y el de los reels (`Reels.tsx`).
+ */
+const FONDOS_DE_SABRINA = [...FONDOS_CON_TEXTO, "fondoReels", "portadaBrillo", "portadaOrilla"] as const;
+
+/**
+ * Los pares de las exclusivas de Sabrina que tienen fondo propio: la banda de los pilares (título, texto e ícono sobre las dos
+ * puntas de su degradé, `Pilares.tsx`) y el pie (título, texto, el texto tenue y los enlaces, que van en `bandaAcento`,
+ * `Footer.tsx`).
+ */
+const PARES_PROPIOS_DE_SABRINA = [
+  ...(["bandaTitulo", "bandaTexto", "bandaAcento"] as const).flatMap((texto) => (["bandaInicio", "bandaFin"] as const).map((fondo) => [texto, fondo] as const)),
+  ...(["pieTitulo", "pieTexto", "pieTextoTenue", "bandaAcento"] as const).map((texto) => [texto, "pieFondo"] as const),
+] as const;
+
 function diferenciaDeTono(uno: number, otro: number): number {
   const diferencia = Math.abs(uno - otro) % 360;
   return diferencia > 180 ? 360 - diferencia : diferencia;
@@ -205,6 +240,57 @@ describe("paletas", () => {
       for (const { texto, fondos } of PARES_DE_TEXTO_GRANDE) for (const fondo of fondos) exigir(clave, texto, fondo, 3);
     }
     expect(insuficientes).toEqual([]);
+  });
+
+  it("cada molde ofrece al menos una paleta oscura", () => {
+    // La medida: Noche, Oud y la Noche de Casa Benítez son oscuras; Lapacho, Azahar y la Rosa de Sabrina, no.
+    for (const oscura of ["noche", "oud", "casaBenitezNoche"] as const) expect(esOscura(oscura), oscura).toBe(true);
+    for (const clara of ["lapacho", "azahar", "sabrinaRosa", "sabrinaAlternativa"] as const) expect(esOscura(clara), clara).toBe(false);
+
+    // Recorre todo molde del catálogo, genérico o a medida: uno que se sume después entra sin tocar el test (D86).
+    expect(CLAVES_DE_MOLDE).toEqual(expect.arrayContaining(["sabrina", "marcaPersonal", "perfumes", "casaBenitez"]));
+    const sinOscura = CLAVES_DE_MOLDE.filter((molde) => !MOLDES[molde].paletas.some(esOscura));
+    expect(sinOscura).toEqual([]);
+  });
+
+  it("la paleta oscura de Sabrina pasa la matriz de contraste completa", () => {
+    // D83, con lo que pintan sus exclusivas: todo texto sobre todo fondo, la banda de los pilares y el pie. Todos piden 4,5:1;
+    // los números de «Cómo trabajo» también (el acento entra como texto normal). Sus paletas claras no entran (D83, D95).
+    expect(OSCURAS_DE_SABRINA).not.toEqual([]);
+    const insuficientes: string[] = [];
+    for (const clave of OSCURAS_DE_SABRINA) {
+      const paleta: Readonly<Partial<Record<TokenDePaleta, string>>> = PALETAS[clave]!;
+      const exigir = (texto: TokenDePaleta, fondo: TokenDePaleta) => {
+        const razon = contraste(paleta[texto]!, paleta[fondo]!);
+        if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
+      };
+      expect(Object.keys(paleta).sort(), clave).toEqual([...TOKENS_DE_PALETA].sort());
+      for (const texto of TEXTOS_DE_SABRINA) for (const fondo of FONDOS_DE_SABRINA) exigir(texto, fondo);
+      exigir("textoSobreAcento", "acento");
+      exigir("textoSobreAcento", "acentoTexto");
+      for (const [texto, fondo] of PARES_PROPIOS_DE_SABRINA) exigir(texto, fondo);
+    }
+    expect(insuficientes).toEqual([]);
+  });
+
+  it("en la paleta oscura de Sabrina toda sombra sale del tinte de las sombras, ninguna del acento", () => {
+    // Sobre lo oscuro, una sombra del acento (los botones llenos, el botón de WhatsApp) se lee como luz: el resplandor que
+    // prohíbe `docs/anti-ia-principios.md`, sección 3. Toda sombra es del tinte: el tono del fondo, oscurecido, nunca negro puro.
+    expect(OSCURAS_DE_SABRINA).not.toEqual([]);
+    /** El color de una sombra, en hexadecimal: `0 6px 8px rgba(9,4,3,.28)` da `#090403`. */
+    const colorDeUnaSombra = (sombra: string) =>
+      `#${/rgba\((\d+),\s*(\d+),\s*(\d+),/.exec(sombra)!.slice(1, 4).map((canal) => Number(canal).toString(16).padStart(2, "0").toUpperCase()).join("")}`;
+    const malas: string[] = [];
+    for (const clave of OSCURAS_DE_SABRINA) {
+      const paleta: Readonly<Partial<Record<TokenDePaleta, string>>> = PALETAS[clave]!;
+      const tinte = colorDeUnaSombra(paleta.sombraCard!);
+      if (tinte === "#000000") malas.push(`${clave}: el tinte de las sombras es negro puro`);
+      if (luminancia(tinte) >= luminancia(paleta.fondo!)) malas.push(`${clave}: el tinte de las sombras no es más oscuro que el fondo`);
+      for (const token of TOKENS_DE_PALETA.filter((nombre) => nombre.startsWith("sombra"))) {
+        if (colorDeUnaSombra(paleta[token]!) !== tinte) malas.push(`${clave}: ${token} no sale del tinte de las sombras`);
+      }
+    }
+    expect(malas).toEqual([]);
   });
 
   it("ninguna paleta clara usa un fondo de la familia prohibida", () => {
@@ -281,7 +367,7 @@ describe("paletas", () => {
   });
 
   it("las paletas de Sabrina son las de PALETAS, con los 76 tokens", () => {
-    expect(PALETAS_DE_SABRINA).toEqual({ sabrinaRosa: PALETA_SABRINA_ROSA, sabrinaAlternativa: PALETA_SABRINA_ALTERNATIVA });
+    expect(PALETAS_DE_SABRINA).toEqual({ sabrinaRosa: PALETA_SABRINA_ROSA, sabrinaAlternativa: PALETA_SABRINA_ALTERNATIVA, sabrinaCacao: PALETA_SABRINA_CACAO });
     for (const [clave, paleta] of Object.entries(PALETAS_DE_SABRINA)) {
       expect(PALETAS[clave as ClavePaleta], clave).toBe(paleta);
       expect(Object.keys(paleta).sort(), clave).toEqual([...TOKENS_DE_PALETA].sort());

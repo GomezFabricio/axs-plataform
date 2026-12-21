@@ -2149,7 +2149,8 @@ export interface Sitio {
     | 'iris'
     | 'oud'
     | 'casaBenitezPiedra'
-    | 'casaBenitezNoche';
+    | 'casaBenitezNoche'
+    | 'sabrinaCacao';
   estiloDeAnimacion: 'suave' | 'sin-animacion';
   bandera?: {
     texto?: string | null;

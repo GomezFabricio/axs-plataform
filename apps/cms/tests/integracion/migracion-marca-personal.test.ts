@@ -33,6 +33,8 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // Las secciones de lujo (tarea 6 del molde de perfumerías): la de valores suma el molde, las paletas y dos destinos, que el
   // `down()` de la de valores de este molde rearma, y la de bloques crea columnas del destino de una acción.
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
+  // La paleta oscura de Sabrina (tarea 15b): suma un valor a la paleta, que el `down()` de la de valores de este molde rearma.
+  ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

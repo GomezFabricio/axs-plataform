@@ -134,7 +134,8 @@ export const FAMILIAS = {
 
 /**
  * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes y las dos de Casa Benítez; una paleta sin
- * valores todavía no la lista ningún molde.
+ * valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), va al final: es el orden de los valores en
+ * la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
  */
 export const CLAVES_DE_PALETA = [
   "sabrinaRosa",
@@ -148,6 +149,7 @@ export const CLAVES_DE_PALETA = [
   "oud",
   "casaBenitezPiedra",
   "casaBenitezNoche",
+  "sabrinaCacao",
 ] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
@@ -276,6 +278,8 @@ export const ETIQUETAS_DE_PALETA = {
   // Se leen dentro del panel de su sitio, que solo ofrece las suyas: «Noche» no choca con la de marca personal.
   casaBenitezPiedra: "Piedra",
   casaBenitezNoche: "Noche",
+  // La oscura de Sabrina, por su color, como Rosa y Frambuesa (D89, a confirmar por Fabricio).
+  sabrinaCacao: "Cacao",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

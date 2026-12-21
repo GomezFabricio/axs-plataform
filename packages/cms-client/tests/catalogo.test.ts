@@ -271,8 +271,10 @@ describe("catálogo de claves", () => {
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
     expect(CLAVES_DE_PALETA).toEqual([
       "sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche",
+      "sabrinaCacao",
     ]);
     expect([ETIQUETAS_DE_PALETA.casaBenitezPiedra, ETIQUETAS_DE_PALETA.casaBenitezNoche]).toEqual(["Piedra", "Noche"]);
+    expect(ETIQUETAS_DE_PALETA.sabrinaCacao).toBe("Cacao");
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -400,7 +402,8 @@ describe("moldes", () => {
     expect(MOLDE_SABRINA.obligatorias).toEqual(["sabrinaHero"]);
     expect(MOLDE_SABRINA.alPrincipio).toEqual(["sabrinaHero"]);
     expect(MOLDE_SABRINA.minimoDeVisibles).toBe(4);
-    expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa", "sabrinaAlternativa"]);
+    // La Rosa sigue primera: es la de su sitio publicado. Cacao es la oscura (D86).
+    expect(MOLDE_SABRINA.paletas).toEqual(["sabrinaRosa", "sabrinaAlternativa", "sabrinaCacao"]);
     expect(MOLDE_SABRINA.estilos).toEqual(["suave", "sin-animacion"]);
     expect(Object.keys(MOLDE_SABRINA.tipos).sort()).toEqual([...TIPOS_DE_SABRINA_HOY].sort());
     // Ofrece todas las variantes del catálogo de sus tipos (desde la tarea 17, también las preguntas abiertas), y la

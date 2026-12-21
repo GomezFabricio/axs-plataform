@@ -164,12 +164,14 @@ const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores"
 // tramo seguido: entre las dos están las de los lugares y los productos, que no tocan `sitios`.
 // Las dos de las secciones de productos (tarea 4) suman un valor a `enum_accion_destino` y las tablas de sus bloques, que cuelgan
 // de `sitios`: van al final de la lista, en su orden. Las dos de las secciones de lujo (tarea 6) suman el molde `casaBenitez`, sus
-// paletas y dos destinos, y las tablas de sus bloques: van después, en su orden.
+// paletas y dos destinos, y las tablas de sus bloques: van después, en su orden. La de la paleta oscura de Sabrina (tarea 15b del
+// molde de marca personal) suma un valor a la paleta: va al final.
 const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_perfumes_valores", "_perfumes_valores"),
   ...migracionesEntre("_precio_promocional", "_precio_promocional"),
   ...migracionesEntre("_perfumes_secciones_valores", "_perfumes_secciones_bloques"),
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
+  ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */

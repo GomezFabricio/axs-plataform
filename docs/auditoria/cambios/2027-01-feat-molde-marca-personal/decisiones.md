@@ -1441,3 +1441,54 @@ nuevo.
 **Costo si está mal:** una sección más en el panel de Sabrina que, si no gusta, se saca del molde sin tocar lo ya publicado (nadie la usa todavía).
 
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio]
+
+## D89: La paleta oscura de Sabrina se llama Cacao, y los enlaces del pie pasan al acento de las bandas (2026-12-21)
+
+**Qué:**
+- **El nombre:** `sabrinaCacao`, «Cacao» en el panel. Sus otras dos se llaman por su color (Rosa, Frambuesa); el cacao ya era el marrón de
+  Frambuesa. Va al final de `CLAVES_DE_PALETA`, que es el orden de los valores en la base (Postgres suma un valor nuevo de un tipo
+  enumerado al final). El molde de Sabrina la ofrece tercera: la Rosa sigue primera porque es la de su sitio publicado.
+- **Los colores** (`packages/secciones/src/paletas/sabrina.ts`, `PALETA_SABRINA_CACAO`), elegidos en OKLCH y escritos en hexadecimal:
+  - Fondo `#1F1411`, un marrón muy oscuro de su familia (matiz 32, entre el marrón de la Rosa, 45, y el cacao de Frambuesa, 19; luminancia
+    0,0083, el umbral de una oscura es 0,05). Fondo alterno `#261917`, superficie `#2F201F`; los tenidos suben hacia el rosa: `#2B191B`,
+    `#331C20`, `#2E1A1D`, reels `#281819`, destacado `#381E24` a `#2A1A1B`, campo `#251917` con borde `#7F6465` (3,18:1 sobre el campo).
+  - Acento `#EFA6B9`, su rosa llevado a claro (matiz 2, el de su marca; la Rosa es `#D98BA0`), el único acento de la página; `acentoTexto`
+    `#F5B9C8`; `textoSobreAcento` `#271216` (texto oscuro sobre los botones llenos).
+  - Acento suave `#472D2F`, un palo de rosa hondo: pinta la selección, el halo detrás de su foto en la portada y el marco de los reels, que en
+    una página oscura no pueden ser una mancha clara.
+  - Textos: `#F6E9E9`, secundario `#E1C9C6`, tenue `#CBAEAB`, de tarjeta `#EEDFDE`: claros con un poco de su rosa, nunca un blanco crema.
+  - La banda de los pilares: un vino cacao `#3C1C24` a `#4F2732` con título `#F9ECEE`, texto `#E9CED0` y acento `#F4B7C7`.
+  - El pie: `#120A08`, lo más hondo de la página (como en la Rosa, donde es el marrón del texto); título `#F8EBEC`, texto `#D1B7B5`, tenue
+    `#B29795`.
+  - Las sombras salen de `#090403`, un cacao casi negro: tintadas, nunca negro puro. Las dos que en la Rosa salen del acento (la de los botones
+    llenos y la del botón de WhatsApp) salen acá del tinte (`armarPaletaOscura`): sobre lo oscuro, del acento claro serían un resplandor
+    (`docs/anti-ia-principios.md`, sección 3). Un test lo exige para toda paleta oscura de Sabrina.
+- **Contraste:** pasa la matriz de D83 con lo que pintan las exclusivas de Sabrina: los cinco textos de D83 más el acento (la frase de cada
+  pilar va en el acento, en itálica de 20 a 26 px: texto normal), sobre los diez fondos de D83 más el brillo y la orilla de la portada y el
+  fondo de los reels; el texto sobre el acento y sobre `acentoTexto`; la banda de los pilares y el pie. Todo pide 4,5:1. El par más justo es
+  `textoTenue` sobre el acento suave (la selección), 6,05:1.
+- **Los enlaces del pie pasan de `--acento-suave` a `--banda-acento`** (`sites/influencers/sabrina/components/Footer.tsx`), y sus bordes
+  (`pieBordeEnlace`, `pieDivisor`) salen de `bandaAcento`. El pie escribía sus enlaces en el acento suave, que es también el fondo de la
+  selección: en una paleta oscura no hay un color que se lea sobre el pie oscuro y que deje leer el texto claro encima (con el pie claro se
+  podía, pero el botón de WhatsApp, rosa, desaparecía sobre un pie rosa, y la página dejaba de tener una sola modalidad). `bandaAcento` es el
+  rosa claro de lo que va sobre un fondo oscuro, igual que en la banda de los pilares. En la Rosa y en Frambuesa vale lo mismo que el acento
+  suave, así que su pie no cambia: un test lo fija y la comparación de D80 contra `5beace3` da «Pasa.» a 1440 y a 390.
+- **La regla de D86** la hace cumplir `cada molde ofrece al menos una paleta oscura` (`packages/secciones/tests/paletas.test.ts`): recorre
+  `CLAVES_DE_MOLDE` (un molde que se sume después entra sin tocar el test) y pide una paleta cuyo fondo tenga luminancia relativa menor que
+  0,05.
+- **Una migración** (`20261221_161718_paleta_oscura_de_sabrina`): el valor nuevo de la paleta en `enum_sitios_paleta` y
+  `enum__sitios_v_version_paleta`. Su `down()` se niega, sin tocar nada, si un sitio o una versión usa Cacao (el patrón de D55 del proyecto 4),
+  y antes, si hay productos cargados: es la última registrada y la primera que baja (D57 y D62 del molde de perfumerías; la de bloques de lujo
+  conserva su comprobación). Toda migración posterior que rearme esos tipos (la de valores de decants) tiene que incluir `sabrinaCacao`.
+- **Capturas** de cada sección de su sitio con Cacao, a 1440 y a 390, en `.superpowers/sdd/capturas/marca-personal/tarea-15b/`: `cacao/` (sus
+  doce secciones y el pie) y `cacao-visibles-A/` y `cacao-visibles-B/` (más galería, contenidos, cifras y enlaces con las dos variantes de cada
+  una). Ninguna desborda el ancho.
+- **Queda para después:** el sitio no declara `color-scheme: dark` con una paleta oscura (los controles nativos del formulario y la barra de
+  desplazamiento siguen claros), lo mismo que Noche en los genéricos (pendiente de la tarea 10).
+
+**Por qué:** D86 pide una paleta oscura en todo molde, y la de Sabrina tiene que seguir siendo su marca: su marrón y su rosa.
+
+**Costo si está mal:** cambiar valores en `sabrina.ts` (ningún sitio la usa todavía); el nombre vive en la clave y en la base, y cambiarlo
+pide otra migración.
+
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (el nombre, los colores y el pie)

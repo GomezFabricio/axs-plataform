@@ -1417,22 +1417,26 @@ público de Sabrina no ve ningún cambio: su paleta publicada sigue siendo la mi
   si la lista de paletas de Sabrina está escrita a mano en algún lado
 - Test: donde viven hoy los tests de la matriz de contraste de las paletas, y el de la regla nueva
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `cada molde ofrece al menos una paleta oscura`: recorre todos los moldes del catálogo (genéricos y a
     medida, incluidos los que se sumen después sin tocar el test) y exige al menos una paleta cuyo fondo
     tenga luminancia relativa menor que 0,05.
   - `la paleta oscura de Sabrina pasa la matriz de contraste completa` (D83): todos los textos sobre todos
     los fondos, AA.
-- [ ] **Step 2: Correrlos y verlos fallar** (hoy solo Sabrina no tiene una oscura).
-- [ ] **Step 3: Diseñar e implementar.** Fondo marrón muy oscuro de su propia familia y el acento en su
+- [x] **Step 2: Correrlos y verlos fallar** (hoy solo Sabrina no tiene una oscura).
+- [x] **Step 3: Diseñar e implementar.** Fondo marrón muy oscuro de su propia familia y el acento en su
   rosa llevado a claro, para que siga siendo su marca. Sombras desde el tinte del fondo, nunca del acento
   (sin resplandor). Nombre en el idioma de sus otras paletas. Capturar su portada y cada sección de su
   molde con la paleta nueva, a 1440 y 390, y anotar el nombre y los colores en `decisiones.md` como
   «a confirmar por Fabricio».
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** contra la base de D83 («Pasa»: su
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** contra la base de D83 («Pasa»: su
   contenido publicado no cambió de paleta).
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(sabrina): una paleta oscura, y todo molde ofrece al menos una`
+
+Lo que el plan no listaba (D89): la paleta es un valor nuevo de la paleta en la base y pide una migración
+(`20261221_161718_paleta_oscura_de_sabrina`, que pasa a ser la última y se niega a bajar con productos o con la paleta en uso), y
+los enlaces del pie de Sabrina pasan al acento de las bandas para que el pie oscuro se lea (su Rosa y Frambuesa no cambian).
 
 ---
 

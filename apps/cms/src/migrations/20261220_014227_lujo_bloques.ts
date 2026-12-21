@@ -23,9 +23,10 @@ import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261220_014226_lu
  *
  * Además, antes que todo, se niega si hay algún producto cargado (`comprobarQueNoHayProductos`, la de `20261219_202152_productos`):
  * en producción todas las migraciones del molde de perfumes pueden caer en un solo lote, y `migrate:down` las bajaría una por una
- * hasta negarse recién en la de productos, con el lote a medio revertir. Como esta es la última registrada (lo fija
- * `migracion-secciones-de-productos.test.ts`), es la primera que baja. La de bloques de las secciones de productos conserva la
- * misma comprobación: si las del 4b quedaron en dos lotes, el más viejo también baja entero o no baja (D57, D62).
+ * hasta negarse recién en la de productos, con el lote a medio revertir. Fue la última registrada hasta la paleta oscura de
+ * Sabrina (`20261221_161718_paleta_oscura_de_sabrina`, tarea 15b del molde de marca personal), que ahora es la primera que baja y
+ * hace la misma comprobación (lo fija `migracion-secciones-de-productos.test.ts`). Esta la conserva, como la de bloques de las
+ * secciones de productos: si quedaron en lotes distintos, cada lote baja entero o no baja (D57, D62).
  */
 
 /** Las tablas de las secciones de lujo, con sus versiones. Las de las listas de adentro cuelgan de ellas. */

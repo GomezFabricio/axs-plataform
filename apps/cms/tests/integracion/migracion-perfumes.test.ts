@@ -23,7 +23,11 @@ const LUGARES = migracionDelTramo(TRAMO, "_perfumes_lugares");
  * valores de esta tanda los rearma sin ellos. En una reversión de verdad bajan antes (la de valores de lujo necesita antes la de
  * sus bloques) y suben después, en orden inverso antes y directo después.
  */
-const POSTERIORES_DE_LOS_TIPOS = migracionesEntre("_lujo_valores", "_lujo_bloques");
+const POSTERIORES_DE_LOS_TIPOS = [
+  ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
+  // La paleta oscura de Sabrina (tarea 15b del molde de marca personal): suma un valor a la paleta, que la de valores rearma.
+  ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
+];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */
 const TIPOS_CON_VALORES_NUEVOS = ["enum_sitios_molde", "enum__sitios_v_version_molde", "enum_sitios_paleta", "enum__sitios_v_version_paleta"];

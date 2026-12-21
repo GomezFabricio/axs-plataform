@@ -67,7 +67,7 @@ export const TOKENS_DE_PALETA = [
   "marcoFotoFin",
   "aroSobreMi",
   "sombraFotoSobreMi",
-  // Pilares: la banda oscura
+  // Pilares: la banda oscura (su acento también escribe los enlaces del pie)
   "bandaInicio",
   "bandaFin",
   "bandaTitulo",

@@ -29,9 +29,13 @@ const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|l
 /**
  * Las dos de las secciones de lujo (tarea 6 del molde de perfumerías) vinieron después: sus tablas tienen columnas del destino de
  * una acción, así que la de valores de esta tanda no puede rearmar el tipo con ellas puestas. Bajan antes y suben después, y sus
- * tablas tampoco son «de antes» (la pasarela lleva `dbName`: `sitios_pasarela` y `_sitios_pasarela_v`).
+ * tablas tampoco son «de antes» (la pasarela lleva `dbName`: `sitios_pasarela` y `_sitios_pasarela_v`). La de la paleta oscura de
+ * Sabrina (tarea 15b del molde de marca personal) vino después de ellas: no toca estas tablas, pero la de valores de lujo rearma la
+ * paleta sin su valor, así que baja antes y sube después.
  */
-const POSTERIORES = migracionesEntre("_lujo_valores", "_lujo_bloques");
+const POSTERIORES = [...migracionesEntre("_lujo_valores", "_lujo_bloques"), ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina")];
+/** La de bloques de las secciones de lujo, la primera que baja de su tanda. */
+const BLOQUES_DE_LUJO = migracionDelTramo(POSTERIORES, "_lujo_bloques");
 const TABLAS_POSTERIORES = /^_?sitios(_v)?_blocks_producto_estrella|^_?sitios_pasarela/;
 
 let payload: Payload;
@@ -156,7 +160,7 @@ describe("las migraciones de las secciones de productos", () => {
     expect(Number(rows[0]?.["total"])).toBeGreaterThan(0);
   });
 
-  it("las del molde de perfumes están registradas en este orden y la de bloques de las secciones de lujo es la última, la primera que baja", () => {
+  it("las del molde de perfumes están registradas en este orden y la de la paleta oscura de Sabrina es la última, la primera que baja", () => {
     const desde = migrations.findIndex((migracion) => migracion.name.endsWith("_perfumes_valores"));
 
     expect(migrations.slice(desde).map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -170,11 +174,13 @@ describe("las migraciones de las secciones de productos", () => {
       "perfumes_secciones_bloques",
       "lujo_valores",
       "lujo_bloques",
+      "paleta_oscura_de_sabrina",
     ]);
-    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 6
-    // es la de bloques de lujo; la de las secciones de productos conserva su comprobación por si las del 4b quedaron en dos lotes.
+    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea
+    // 15b del molde de marca personal es la de la paleta oscura de Sabrina; la de bloques de lujo y la de las secciones de productos
+    // conservan su comprobación por si quedaron en lotes distintos.
     expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
-    expect(migrations.at(-1)?.name.endsWith("_lujo_bloques")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_paleta_oscura_de_sabrina")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {
@@ -186,7 +192,9 @@ describe("las migraciones de las secciones de productos", () => {
 
     try {
       await expect(migrations.at(-1)!.down(argumentos)).rejects.toThrow(MENSAJE);
-      // Y si las del 4b quedaron en dos lotes, la de bloques de esta tanda, la primera del lote más viejo, también se niega.
+      // Y si quedaron en lotes distintos, la primera que baja de cada uno también se niega: la de bloques de lujo y la de bloques
+      // de esta tanda.
+      await expect(BLOQUES_DE_LUJO.down(argumentos)).rejects.toThrow(MENSAJE);
       await expect(BLOQUES.down(argumentos)).rejects.toThrow(MENSAJE);
 
       expect(await esquema()).toEqual(antes);

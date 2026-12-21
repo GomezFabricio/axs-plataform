@@ -13,8 +13,8 @@ import { conElMoldeCambiado } from "../soporte/moldeSinTipo";
  * los destinos `pasarelaDeProductos` y `productoEstrella` de una acción, y la de bloques crea las tablas de las dos secciones.
  * Revertir la tanda baja primero la de bloques, cada una en su transacción. Las dos se niegan antes de tocar nada si una fila usa un
  * valor nuevo, y la de bloques también si hay alguna sección de lujo guardada: así la tanda no queda a medio revertir y no se borra
- * lo que armó Axs para un cliente (el patrón de D55 del proyecto 4). Que la de bloques, la última registrada, se niegue con un
- * producto cargado lo prueba `migracion-secciones-de-productos.test.ts`.
+ * lo que armó Axs para un cliente (el patrón de D55 del proyecto 4). Que la de bloques, la última registrada hasta la paleta oscura
+ * de Sabrina, se niegue con un producto cargado lo prueba `migracion-secciones-de-productos.test.ts`.
  *
  * Los tests corren en orden sobre la base de este archivo: primero la tanda sin filas que la traben, después con ellas.
  */
@@ -22,6 +22,11 @@ import { conElMoldeCambiado } from "../soporte/moldeSinTipo";
 const TRAMO = migracionesEntre("_lujo_valores", "_lujo_bloques");
 const VALORES = migracionDelTramo(TRAMO, "_lujo_valores");
 const BLOQUES = migracionDelTramo(TRAMO, "_lujo_bloques");
+/**
+ * La paleta oscura de Sabrina (tarea 15b del molde de marca personal) vino después y suma un valor a la paleta: la de valores de
+ * esta tanda rearma el tipo sin él. En una reversión de verdad baja antes y sube después.
+ */
+const POSTERIORES = migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina");
 
 /** Los tipos enumerados a los que la de valores les suma valores. */
 const TIPOS_CON_VALORES_NUEVOS = ["enum_accion_destino", "enum_sitios_molde", "enum__sitios_v_version_molde", "enum_sitios_paleta", "enum__sitios_v_version_paleta"];
@@ -83,6 +88,7 @@ describe("las migraciones de las secciones de lujo", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    for (const posterior of [...POSTERIORES].reverse()) await posterior.down(argumentos);
     await BLOQUES.down(argumentos);
     await VALORES.down(argumentos);
     const revertido = {
@@ -93,6 +99,7 @@ describe("las migraciones de las secciones de lujo", () => {
     };
     await VALORES.up(argumentos);
     await BLOQUES.up(argumentos);
+    for (const posterior of POSTERIORES) await posterior.up(argumentos);
 
     expect(revertido.destinos).not.toContain("pasarelaDeProductos");
     expect(revertido.destinos).not.toContain("productoEstrella");

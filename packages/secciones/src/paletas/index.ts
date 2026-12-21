@@ -2,7 +2,7 @@ import type { ClavePaleta } from "@axs/cms-client";
 import { PALETA_CASA_BENITEZ_NOCHE, PALETA_CASA_BENITEZ_PIEDRA } from "./casaBenitez";
 import { PALETA_BANADO, PALETA_LAGUNA, PALETA_LAPACHO, PALETA_NOCHE } from "./marcaPersonal";
 import { PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
-import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
+import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_CACAO, PALETA_SABRINA_ROSA } from "./sabrina";
 import { TOKENS_DE_PALETA, type Paleta, type PaletaDelCatalogo } from "./tipos";
 
 export {
@@ -17,13 +17,14 @@ export {
   DERIVACIONES_DE_PALETA,
   armarPaleta,
   armarPaletaDelCatalogo,
+  armarPaletaOscura,
   type BaseDePaleta,
   type BaseDelCatalogo,
   type TokenBase,
   type TokenBaseDelCatalogo,
   type TokenDerivado,
 } from "./armarPaleta";
-export { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_ROSA } from "./sabrina";
+export { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_CACAO, PALETA_SABRINA_ROSA } from "./sabrina";
 export {
   BASE_BANADO,
   BASE_LAGUNA,
@@ -44,11 +45,12 @@ export {
 
 /**
  * Las paletas de Sabrina, enteras (los 76 tokens): las que lee su sitio, porque sus exclusivas pintan con tokens que
- * una paleta de un molde genérico no tiene.
+ * una paleta de un molde genérico no tiene. Cacao es la oscura (D86).
  */
-export const PALETAS_DE_SABRINA: Readonly<Record<"sabrinaRosa" | "sabrinaAlternativa", Paleta>> = {
+export const PALETAS_DE_SABRINA: Readonly<Record<"sabrinaRosa" | "sabrinaAlternativa" | "sabrinaCacao", Paleta>> = {
   sabrinaRosa: PALETA_SABRINA_ROSA,
   sabrinaAlternativa: PALETA_SABRINA_ALTERNATIVA,
+  sabrinaCacao: PALETA_SABRINA_CACAO,
 };
 
 /**
