@@ -41,8 +41,10 @@ axs-platform/                        (pnpm workspaces)
 │   │   ├── app/(vista-previa)/      Vista previa en una pestana y vista al costado del editor, por slug del host
 │   │   ├── app/(muestrario)/        Una seccion con los fixtures, para las capturas de diseno (solo con MUESTRARIO=1)
 │   │   └── lib/tipografias.ts       La pareja tipografica de cada molde generico
+│   ├── perfumerias/
+│   │   └── casa-benitez/            Sitio a medida de demostracion de una perfumeria, la vidriera de las secciones de lujo (molde de perfumerias, en construccion)
 │   └── influencers/
-│       └── sabrina/                 Primer sitio a medida (Next 16 App Router)
+│       └── sabrina/                 Primer sitio a medida (Next 16 App Router). Su molde ofrece tambien galeria, contenidos, cifras y enlaces del catalogo, que su sitio publicado no usa, y tres paletas: Rosa, Frambuesa y Cacao, la oscura (migracion `20261221_161718_paleta_oscura_de_sabrina`)
 │           ├── app/page.tsx         Consume obtenerSitio("sabrina") y dibuja con el Renderizador; no cambia cuando cambia el CMS
 │           ├── app/vista-previa/    Vista previa del borrador en una pestana y vista al costado del editor
 │           ├── components/          Las exclusivas de Sabrina (portada, pilares, experiencias, pack, reels), la cabecera y el boton flotante
@@ -103,7 +105,7 @@ Colecciones activas en Payload sobre PostgreSQL:
 | `medios` | Upload collection | `textoAlternativo`, relacion a `clientas`. La clienta sube sus fotos desde el panel (JPG, PNG, WebP o AVIF, hasta 10 MB; SVG no). Archivos publicos en `/api/medios/file/<archivo>`; en el panel cada editora ve solo los suyos. Una foto en uso en el sitio no se puede borrar. Desde 2026-11-23. |
 | `videos` | Upload collection | `nombre`, relacion a `clientas`, `miniatura` (un cuadro del video tomado por el navegador al elegirlo, guardado como texto `data:image/jpeg;base64,...` de hasta 60000 caracteres; solo se lee con sesion). Videos MP4 de hasta 10 MB, en una biblioteca separada de la de fotos y con las mismas reglas de aislamiento. Se guardan en `media/videos` y son publicos en `/api/videos/file/<archivo>`, con entrega por partes. |
 | `sitios` | Contenido de cada sitio | Un documento por cliente (`clienta`), con `molde` (lo fija Axs), `paleta`, `estiloDeAnimacion`, `bandera` (texto, accion y fecha en que vence), `seo`, `cabecera`, `pie` (con enlaces libres), `datosDeContacto`, `botonFlotante` y `secciones`: una lista ordenada de bloques, uno por tipo de seccion, cada uno con su `variante` y si es `visible`. Drafts y versiones de Payload, sin guardado automatico. Un sitio de un molde generico nace de su plantilla (textos marcados a reemplazar y fotos vacias, que se ven como siluetas) y no se publica mientras le quede algo de ejemplo. Las fotos y los videos de los bloques son relaciones con `medios` y `videos`. En el panel se edita en pestanas (Secciones, Contacto y enlaces, Colores y movimiento, Bandera y Buscadores) con el sitio al costado. |
-| Global `parametros` | Parametros de Axs | Decisiones de negocio editables desde el panel: `horasDeClaveProvisoria` (24, entre 1 y 168) y `lugaresPorMolde` (cuantas secciones puede mostrar a la vez un sitio de cada molde generico; marca personal 5, entre su minimo de visibles, 3, y sus 13 tipos). Lo ven y editan quienes tienen `parametros.ver` y `parametros.editar`. |
+| Global `parametros` | Parametros de Axs | Decisiones de negocio editables desde el panel: `horasDeClaveProvisoria` (24, entre 1 y 168), `maximoDeProductos` (cuantos productos puede cargar cada cliente, activos o no; 300, entre 1 y 2000) y `lugaresPorMolde` (cuantas secciones puede mostrar a la vez un sitio de cada molde generico, entre su minimo de visibles y su cantidad de tipos: marca personal 5, entre 3 y 13; perfumes 6, entre 3 y 14). Lo ven y editan quienes tienen `parametros.ver` y `parametros.editar`. |
 
 `medios`, `videos`, `usuarios` y `sitios` no tienen edicion ni borrado en lote (`disableBulkEdit` y `disableBulkDelete`): `PATCH` y `DELETE` con `where` responden 403, tambien por la API local sin `overrideAccess`. Se edita y se borra de a uno; la subida en lote sigue.
 
