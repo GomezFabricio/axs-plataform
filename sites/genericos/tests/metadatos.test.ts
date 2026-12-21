@@ -118,3 +118,22 @@ describe("los datos estructurados en la página", () => {
     expect(scriptDe(AJUSTES).script).toBe(JSON.stringify(datosEstructuradosDe(AJUSTES)));
   });
 });
+
+describe("la imagen al compartir", () => {
+  const IMAGEN = { url: "https://cms.axs.test/api/medios/file/portada.jpg", textoAlternativo: "La portada del sitio", ancho: 2000, alto: 1050 };
+
+  it("la imagen del SEO va en Open Graph y en Twitter, con su texto alternativo y su tamaño", () => {
+    const metadatos = metadatosDe({ ...AJUSTES, seo: { ...AJUSTES.seo, imagen: IMAGEN } });
+    const esperada = [{ url: IMAGEN.url, alt: IMAGEN.textoAlternativo, width: 2000, height: 1050 }];
+
+    expect(metadatos.openGraph).toMatchObject({ images: esperada });
+    expect(metadatos.twitter).toMatchObject({ card: "summary_large_image", images: esperada });
+  });
+
+  it("sin imagen del SEO no se inventa ninguna", () => {
+    const metadatos = metadatosDe({ ...AJUSTES, seo: { ...AJUSTES.seo, imagen: null } });
+
+    expect(metadatos.openGraph).not.toHaveProperty("images");
+    expect(metadatos.twitter).not.toHaveProperty("images");
+  });
+});

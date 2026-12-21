@@ -1563,3 +1563,23 @@ el mismo esquema y los mismos permisos.
 borra datos de un cliente. Se eligió negarse de más.
 
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (la negativa por los permisos de productos y la de los lugares)
+
+## D92: Las fotos se guardan achicadas y sin metadatos, y la imagen del SEO se ve al compartir (2026-12-21)
+
+**Qué:**
+
+1. `buildConfig` recibe `sharp` (ya era dependencia del CMS, 0.35.5; no se sumó ni se actualizó nada) y `Medios` lleva
+   `resizeOptions: { width: 2000, withoutEnlargement: true }`. Cada foto que sube un cliente pasa por sharp: se gira según su EXIF,
+   se achica a 2000 píxeles de ancho como mucho (nunca se agranda) y se guarda sin metadatos (`withMetadata` apagado, el valor de
+   Payload). Sin migración: es configuración de la subida. Las fotos ya subidas quedan como estaban.
+2. Los `metadatosDe` de los tres sitios (genéricos, Casa Benítez y Sabrina) mandan `seo.imagen` en `openGraph.images` y en
+   `twitter.images`, con su texto alternativo y, si los tiene, su ancho y su alto. Sin imagen del SEO no se manda ninguna.
+
+**Por qué:** S3 de la revisión final: las fotos se servían como se subieron, con el EXIF del teléfono, que puede traer el lugar
+donde se sacaron (GPS), y con el peso de la cámara. S4: la tarjeta es `summary_large_image` pero nadie mandaba la imagen, y un
+enlace compartido por WhatsApp salía sin foto.
+
+**Costo si está mal:** una foto de más de 2000 píxeles pierde resolución que ningún diseño de los moldes usa. La conversión a webp
+que sugería la revisión no se hizo: cambia el tipo y el nombre del archivo guardado, y el ruling del lote no la pide.
+
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (el ancho de 2000)

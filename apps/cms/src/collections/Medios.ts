@@ -24,6 +24,9 @@ import {
 /** Formatos aceptados. SVG queda afuera: puede llevar scripts y se sirve desde el origen del CMS. */
 export const TIPOS_IMAGEN_PERMITIDOS = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 
+/** El ancho más grande con el que se guarda una foto, en píxeles. */
+export const ANCHO_MAXIMO_DE_UNA_FOTO = 2000;
+
 export const Medios: CollectionConfig = {
   slug: "medios",
   // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
@@ -41,6 +44,10 @@ export const Medios: CollectionConfig = {
     // la variable vacía (como la deja un compose o un .env sin valor), se usa "media".
     staticDir: process.env["MEDIA_DIR"] || "media",
     mimeTypes: TIPOS_IMAGEN_PERMITIDOS,
+    // Cada foto pasa por sharp al subirla (necesita `sharp` en `buildConfig`): se achica a 2000 píxeles de ancho como mucho,
+    // nunca se agranda, y se guarda sin sus metadatos (sharp los descarta y `withMetadata` queda apagado), así el lugar donde
+    // la sacó el teléfono no llega al sitio (S3 de la revisión final de los proyectos 4 y 4b). Gira la foto según su EXIF antes.
+    resizeOptions: { width: ANCHO_MAXIMO_DE_UNA_FOTO, withoutEnlargement: true },
     // La miniatura al elegir una foto ya subida (ver `defaultColumns`).
     displayPreview: true,
   },

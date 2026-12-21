@@ -21,6 +21,20 @@ export function paletaDe(ajustes: Pick<Ajustes, "paleta">): Paleta {
 export function metadatosDe(ajustes: Ajustes): Metadata {
   const { seo, nombre, urlDelSitio } = ajustes;
   const descripcionAlCompartir = seo.descripcionAlCompartir ?? seo.descripcion;
+  // La imagen del SEO es la que muestran WhatsApp y las redes al compartir el enlace; sin ella no se inventa ninguna.
+  const imagenes =
+    seo.imagen === null
+      ? {}
+      : {
+          images: [
+            {
+              url: seo.imagen.url,
+              alt: seo.imagen.textoAlternativo,
+              ...(seo.imagen.ancho === undefined ? {} : { width: seo.imagen.ancho }),
+              ...(seo.imagen.alto === undefined ? {} : { height: seo.imagen.alto }),
+            },
+          ],
+        };
   return {
     ...(urlDelSitio === null ? {} : { metadataBase: new URL(urlDelSitio), alternates: { canonical: "/" } }),
     title: { default: seo.titulo, template: `%s · ${nombre}` },
@@ -33,8 +47,9 @@ export function metadatosDe(ajustes: Ajustes): Metadata {
       siteName: nombre,
       title: seo.titulo,
       description: descripcionAlCompartir,
+      ...imagenes,
     },
-    twitter: { card: "summary_large_image", title: seo.titulo, description: descripcionAlCompartir },
+    twitter: { card: "summary_large_image", title: seo.titulo, description: descripcionAlCompartir, ...imagenes },
     robots: { index: true, follow: true },
   };
 }
