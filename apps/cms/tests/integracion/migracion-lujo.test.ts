@@ -5,7 +5,7 @@ import { MATERIAL_DE_LUJO_CASA_BENITEZ, MOLDES, VARIANTES, type Molde } from "@a
 import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261220_014226_lujo_valores";
 import { TABLAS_DE_LAS_SECCIONES_DE_LUJO } from "@/migrations/20261220_014227_lujo_bloques";
 import { contenidoMinimoDeMarcaPersonal, contenidoMinimoDeSitio, crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
-import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+import { argumentosDeMigracion, migracionDelTramo, migracionesEntre, limpiarSinTaparElFallo } from "../soporte/migraciones";
 import { conElMoldeCambiado } from "../soporte/moldeSinTipo";
 
 /**
@@ -135,7 +135,7 @@ describe("las migraciones de las secciones de lujo", () => {
       const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM _sitios_pasarela_v`);
       expect(Number(rows[0]?.["total"])).toBe(1);
     } finally {
-      await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true }));
     }
   });
 
@@ -161,7 +161,7 @@ describe("las migraciones de las secciones de lujo", () => {
       expect(rows[0]).toEqual({ molde: "casaBenitez", paleta: "casaBenitezPiedra" });
     } finally {
       // Deja de trabar la tanda para el test que sigue.
-      await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true }));
     }
   });
 

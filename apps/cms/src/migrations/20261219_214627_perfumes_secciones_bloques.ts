@@ -1,7 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
-import { comprobarQueNoHayProductos } from './20261219_202152_productos'
-import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261219_214626_perfumes_secciones_valores'
+import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
 
 /**
  * Las tablas de las cuatro secciones de productos del molde de perfumes (tarea 4 del proyecto 4b): catálogo, destacados,
@@ -327,9 +326,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await comprobarQueNoHayProductos(db)
-  await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
-  await comprobarQueNoHaySeccionesDeProductos(db)
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
   DROP TABLE "sitios_blocks_catalogo" CASCADE;
   DROP TABLE "sitios_blocks_destacados" CASCADE;

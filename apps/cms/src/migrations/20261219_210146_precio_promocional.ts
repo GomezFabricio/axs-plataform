@@ -1,5 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
+import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
 
 /**
  * El precio promocional (tarea 3 del proyecto 4b): el monto de la promoción (`precio_promocional`) y el día en que vence
@@ -16,8 +17,12 @@ import { sql } from '@payloadcms/db-postgres'
  * propia transacción, y borrar las promociones de un cliente no es algo que una vuelta atrás tenga que hacer a escondidas. La
  * promoción hay que quitarla a mano antes de revertir. El texto de la fecha de los ajustes tampoco se borra a escondidas:
  * si algún sitio (o una versión suya) lo tiene distinto del que pone la plantilla, es que el cliente lo escribió, y `down()`
- * lanza diciendo cuántos sitios (D55 del molde de perfumerías). Vacío, o igual al de la plantilla, no frena: se pierde sin
- * daño, porque la plantilla lo vuelve a poner.
+ * lanza diciendo cuántos sitios (D55 del molde de perfumerías). Vacío, o igual al de la plantilla, no frena, pero no vuelve solo:
+ * la plantilla lo pone al crear un sitio, y al subir de nuevo la columna queda vacía en los sitios que ya existían. Hay que volver
+ * a escribirlo en el panel (D91 del molde de marca personal).
+ *
+ * Desde D91 del molde de marca personal, antes que todo llama a `comprobarQueLaTandaPuedeBajar`, que corre las negativas de toda la
+ * tanda de los dos moldes.
  */
 
 /** El texto de la fecha que pone la plantilla de marca personal (`packages/cms-client/src/catalogo/marcaPersonal/plantilla.ts`). */
@@ -87,8 +92,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await comprobarQueNingunPrecioTengaPromocion(db)
-  await comprobarQueNingunTextoDeLaFechaEsteCambiado(db)
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
    ALTER TABLE "sitios_blocks_propuestas_propuestas" DROP COLUMN "precio_promocional";
   ALTER TABLE "sitios_blocks_propuestas_propuestas" DROP COLUMN "precio_promocion_hasta";

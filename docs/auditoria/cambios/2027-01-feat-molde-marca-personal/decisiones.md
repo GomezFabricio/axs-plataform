@@ -1520,3 +1520,46 @@ Sabrina; la 2 y la 3 son del panel; la 4 pide una decisión de diseño. Las deci
 medida» y ve un menú de productos vacío.
 
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlas para la revisión final)
+
+## D91: La tanda de migraciones de los dos moldes baja entera o no baja (2026-12-21)
+
+**Qué:** cada `down()` de las catorce migraciones de los proyectos 4 y 4b (de `20261218_072932_marca_personal_valores` a
+`20261221_161718_paleta_oscura_de_sabrina`) empieza llamando a `comprobarQueLaTandaPuedeBajar`
+(`apps/cms/src/lib/tandaDeMigraciones.ts`). Corre todas las negativas de la tanda, en el orden en que la tanda las encontraría al
+bajar, y lanza con la primera que frena, sin tocar nada. Suma tres negativas que no estaban:
+
+1. **Las secciones de marca personal** (`comprobarQueNoHaySeccionesDeMarcaPersonal`): las doce tablas de los seis bloques (portada,
+   galería, enlaces, cifras, propuestas y contenidos, publicadas y en `_sitios_v`). Desde D88 el molde de Sabrina ofrece la galería,
+   los contenidos, las cifras y los enlaces, y la de bloques las soltaba mirando solo los valores de los tipos enumerados: una
+   vuelta atrás borraba sin aviso las secciones de Sabrina (hallazgo C1 de la revisión final).
+2. **Los lugares adicionales** (`comprobarQueNingunClienteTieneLugaresAdicionales`): `20261218_204428_lugares` suelta
+   `clientas.lugares_adicionales`; con algún cliente distinto de 0 se niega.
+3. **Los permisos de productos** (`comprobarQueLosPermisosDeProductosSonLosDeLaMigracion`): `productos_permisos_datos.down` borra las
+   filas `productos.*` y su `up()` se las vuelve a dar a todo perfil con `sitio.editar`. Se niega si los guardados no son esos (a un
+   perfil que edita le sacaron uno, o a uno que no edita se lo dieron), así bajar y subir no cambia los permisos de nadie. Esto
+   reemplaza la nota que pedía M2 sobre D57 del molde de perfumerías. Sin ninguna fila `productos.*` no frena: si alguien sacó los
+   permisos de productos a todos los perfiles, subir de nuevo se los devuelve a quien edita (caso que se acepta).
+
+Las de valores saltean la tabla que ya no está, y las de filas corren solo mientras su tabla o su columna siguen: así la misma
+comprobación sirve al principio y a la mitad de la tanda. Está fuera de `src/migrations` porque el CLI de Payload toma como
+migración todo `.ts` de esa carpeta. Ningún `up()` cambió.
+
+Además se corrigió el comentario de `20261219_210146_precio_promocional` (M1): el texto de la fecha igual al de la plantilla no
+vuelve solo al subir de nuevo; la plantilla lo pone al crear un sitio, y en los que ya existían queda vacío.
+
+**Por qué:** Payload revierte el último lote de la más nueva a la más vieja, una transacción por migración, y corta en la primera
+que falla. La revisión final mostró que con un sitio de marca personal y 2 lugares adicionales bajaban doce migraciones antes de
+que una se negara (I1): `lugares` ya había soltado la columna y `productos_permisos_datos` ya había borrado los permisos. Con la
+comprobación al principio de cada una, la primera que baja ya se niega.
+
+**Cómo se comprobó:** `apps/cms/tests/integracion/migracion-tanda-de-los-moldes.test.ts` (Sabrina con cifras, Sabrina con una
+galería, marca personal con 2 lugares, un perfil que edita sin permisos de productos: cada una de las catorce se niega y el esquema
+queda igual; sin nada que la trabe, la tanda baja entera y vuelve a subir con el mismo esquema). Y por el CLI, con las catorce en un
+lote propio sobre bases `axs_verif_tanda_*`: con cifras de Sabrina y con 2 lugares, `payload migrate:down` sale con 1 en la primera
+(la de la paleta oscura) y el esquema queda igual; sin datos de clientes baja las catorce y `payload migrate` las vuelve a subir con
+el mismo esquema y los mismos permisos.
+
+**Costo si está mal:** una vuelta atrás que se niega de más obliga a limpiar a mano lo que la frena; una que se niega de menos
+borra datos de un cliente. Se eligió negarse de más.
+
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (la negativa por los permisos de productos y la de los lugares)

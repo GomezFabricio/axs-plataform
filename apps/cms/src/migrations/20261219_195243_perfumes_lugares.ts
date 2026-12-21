@@ -1,6 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
-import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261219_195242_perfumes_valores'
+import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
 
 /**
  * El parámetro de lugares del molde de perfumes (tarea 1 del proyecto 4b): `parametros.lugares_por_molde_perfumes`
@@ -23,7 +23,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
    ALTER TABLE "parametros" DROP COLUMN "lugares_por_molde_perfumes";`)
 }

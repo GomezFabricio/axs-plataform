@@ -1,7 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
-import { comprobarQueNoHayProductos } from './20261219_202152_productos'
-import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261220_014226_lujo_valores'
+import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
 
 /**
  * Las tablas de las dos secciones de lujo (tarea 6 del proyecto 4b): la pasarela de productos (`sitios_pasarela`, con su lista de
@@ -198,9 +197,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await comprobarQueNoHayProductos(db)
-  await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
-  await comprobarQueNoHaySeccionesDeLujo(db)
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
   DROP TABLE "sitios_pasarela_diapositivas" CASCADE;
   DROP TABLE "sitios_pasarela" CASCADE;

@@ -1,5 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
+import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigraciones'
 
 /**
  * Los valores nuevos de los tipos enumerados que ya existían, para el molde de marca personal (tarea 1 del proyecto 4):
@@ -65,6 +66,8 @@ export const COLUMNAS_CON_VALORES_NUEVOS: ReadonlyArray<{ tabla: string; columna
  */
 export async function comprobarQueNingunaFilaUsaLosValoresNuevos(db: MigrateDownArgs['db']): Promise<void> {
   for (const { tabla, columna, valores } of COLUMNAS_CON_VALORES_NUEVOS) {
+    // La tabla de una migración que ya bajó no tiene filas que mirar (D91 del molde de marca personal).
+    if (!(await existeLaTabla(db, tabla))) continue
     const lista = sql.join(
       valores.map((valor) => sql`${valor}`),
       sql`, `,
@@ -107,7 +110,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
   ALTER TABLE "sitios_blocks_proposito" ALTER COLUMN "icono" SET DATA TYPE text;
   ALTER TABLE "sitios_blocks_sabrina_pilares_pilares" ALTER COLUMN "icono" SET DATA TYPE text;

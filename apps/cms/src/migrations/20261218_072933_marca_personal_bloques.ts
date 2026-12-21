@@ -1,6 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
-import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261218_072932_marca_personal_valores'
+import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
 
 /**
  * Las tablas del molde de marca personal (tarea 1 del proyecto 4): los seis bloques de catálogo nuevos (portada,
@@ -20,6 +20,10 @@ import { comprobarQueNingunaFilaUsaLosValoresNuevos } from './20261218_072932_ma
  * `down()` empieza comprobando que ninguna fila use un valor que agregó la de valores (agregado a mano, D55): esta baja
  * primero, en su propia transacción, y si soltara sus tablas y después la de valores no pudiera bajar, la tanda quedaría a
  * medio revertir y lo de los bloques ya perdido. Con un valor nuevo en uso lanza antes de tocar nada.
+ *
+ * Desde D91 la comprobación es la de toda la tanda (`comprobarQueLaTandaPuedeBajar`), que además se niega si alguno de los seis
+ * bloques tiene una sección guardada (`comprobarQueNoHaySeccionesDeMarcaPersonal`): desde la tarea 15 el molde de Sabrina ofrece
+ * la galería, los contenidos, las cifras y los enlaces, y soltar esas tablas borraría sus secciones.
  */
 
 export async function up({ db }: MigrateUpArgs): Promise<void> {
@@ -457,7 +461,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
    ALTER TABLE "sitios_blocks_portada" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "sitios_blocks_galeria_fotos" DISABLE ROW LEVEL SECURITY;

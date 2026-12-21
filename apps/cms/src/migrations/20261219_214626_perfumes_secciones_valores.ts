@@ -1,5 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
+import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigraciones'
 
 /**
  * Los valores nuevos del destino de una acción (`enum_accion_destino`) para las cuatro secciones de productos del molde de
@@ -53,6 +54,8 @@ export const COLUMNAS_CON_VALORES_NUEVOS: ReadonlyArray<{ tabla: string; columna
  */
 export async function comprobarQueNingunaFilaUsaLosValoresNuevos(db: MigrateDownArgs['db']): Promise<void> {
   for (const { tabla, columna, valores } of COLUMNAS_CON_VALORES_NUEVOS) {
+    // La tabla de una migración que ya bajó no tiene filas que mirar (D91 del molde de marca personal).
+    if (!(await existeLaTabla(db, tabla))) continue
     const lista = sql.join(
       valores.map((valor) => sql`${valor}`),
       sql`, `,
@@ -78,7 +81,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
   ALTER TABLE "sitios_blocks_portada" ALTER COLUMN "boton_principal_accion_destino" SET DATA TYPE text;
   ALTER TABLE "sitios_blocks_portada" ALTER COLUMN "boton_secundario_accion_destino" SET DATA TYPE text;

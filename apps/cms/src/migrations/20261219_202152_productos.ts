@@ -1,5 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
+import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
 
 /**
  * Las tablas de la colección de productos (tarea 2 del proyecto 4b): `productos` y sus presentaciones, con los tipos
@@ -81,7 +82,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
-  await comprobarQueNoHayProductos(db)
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
    DROP TABLE "productos_presentaciones" CASCADE;
   DROP TABLE "productos" CASCADE;

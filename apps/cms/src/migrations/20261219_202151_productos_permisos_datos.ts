@@ -1,5 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
+import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
 
 /**
  * Le da `productos.ver` y `productos.editar` a todo perfil que ya tenía `sitio.editar` (diseño del molde de perfumerías,
@@ -13,9 +14,11 @@ import { sql } from '@payloadcms/db-postgres'
  * perfiles al guardar (alfabético, sin mirar mayúsculas ni idioma: `COLLATE "C"`). Un perfil sin `sitio.editar` no recibe
  * nada. `productos.editar` requiere `fotos.ver`, que todo perfil con `sitio.editar` ya tiene.
  *
- * `down()` borra todas las filas `productos.*`, también las que alguien haya marcado a mano después: sin los permisos en el
- * tipo no pueden quedar, y la de valores, que baja después, se negaría. No renumera lo que queda: el orden de
- * `perfiles_permisos` solo importa para leerlas.
+ * `down()` borra todas las filas `productos.*`: sin los permisos en el tipo no pueden quedar, y la de valores, que baja después,
+ * se negaría. No renumera lo que queda: el orden de `perfiles_permisos` solo importa para leerlas. Al subir de nuevo, `up()` se
+ * los vuelve a dar a todo perfil con `sitio.editar`; por eso, antes de borrar, `comprobarQueLaTandaPuedeBajar` se niega si los
+ * guardados no son esos (alguien se los sacó a un perfil que edita, o se los dio a uno que no): bajar y subir no puede cambiar
+ * los permisos de nadie (D91 del molde de marca personal).
  *
  * Creada con `payload migrate:create` (migración en blanco), con el cuerpo escrito a mano, como `datos_sitio_publicar`. Su
  * `.json` es el de la de valores: no cambia el esquema.
@@ -58,6 +61,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await comprobarQueLaTandaPuedeBajar(db)
   await db.execute(sql`
     DELETE FROM "perfiles_permisos" WHERE "value"::text IN ('productos.ver', 'productos.editar');`)
 }

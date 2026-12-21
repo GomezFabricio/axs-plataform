@@ -6,7 +6,7 @@ import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261219_214626_perfum
 import { TABLAS_DE_LAS_SECCIONES } from "@/migrations/20261219_214627_perfumes_secciones_bloques";
 import { migrations } from "@/migrations";
 import { contenidoMinimoDeMarcaPersonal, crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
-import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
 /**
@@ -142,7 +142,7 @@ describe("las migraciones de las secciones de productos", () => {
       horarios: [{ dias: "Lunes a viernes", horas: "9 a 21" }],
       boton: { texto: "Cómo llegar", accion: { tipo: "enlace", url: "https://example.com/mapa" } },
     };
-    await conLosTiposEnElMolde("perfumes", { local: VARIANTES.local } as Molde["tipos"], () =>
+    const sitio = await conLosTiposEnElMolde("perfumes", { local: VARIANTES.local } as Molde["tipos"], () =>
       crearSitio(clienta, {
         publicado: false,
         datos: { ...base, molde: "perfumes", paleta: "azahar", secciones: [...(base["secciones"] as unknown[]), local] },
@@ -151,13 +151,18 @@ describe("las migraciones de las secciones de productos", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
-    await expect(BLOQUES.down(argumentos)).rejects.toThrow(
-      "No se pueden revertir las secciones de productos: la tabla «sitios_blocks_local» tiene 1 sección guardada. Quitala a mano de los sitios y de sus versiones antes de revertir: la migración no borra secciones.",
-    );
+    try {
+      await expect(BLOQUES.down(argumentos)).rejects.toThrow(
+        "No se pueden revertir las secciones de productos: la tabla «sitios_blocks_local» tiene 1 sección guardada. Quitala a mano de los sitios y de sus versiones antes de revertir: la migración no borra secciones.",
+      );
 
-    expect(await esquema()).toEqual(antes);
-    const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM _sitios_v_blocks_local`);
-    expect(Number(rows[0]?.["total"])).toBeGreaterThan(0);
+      expect(await esquema()).toEqual(antes);
+      const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM _sitios_v_blocks_local`);
+      expect(Number(rows[0]?.["total"])).toBeGreaterThan(0);
+    } finally {
+      // Deja de trabar la tanda para el test que sigue: desde D91 del molde de marca personal cada una corre todas las negativas.
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true }));
+    }
   });
 
   it("las del molde de perfumes están registradas en este orden y la de la paleta oscura de Sabrina es la última, la primera que baja", () => {

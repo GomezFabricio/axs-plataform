@@ -1,0 +1,159 @@
+import { sql } from "@payloadcms/db-postgres";
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { migrations } from "@/migrations";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import {
+  contenidoMinimoDeMarcaPersonal,
+  contenidoMinimoDeSitio,
+  crearClienta,
+  crearPerfil,
+  crearSitio,
+  obtenerPayloadDeTest,
+} from "../soporte/fabricas";
+import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionesEntre } from "../soporte/migraciones";
+
+/**
+ * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) baja entera o no baja (D91 del molde de marca
+ * personal). Payload revierte el último lote de la más nueva a la más vieja, una transacción por migración, y corta en la
+ * primera que falla: si cualquiera de la tanda se va a negar, la primera que baja ya se niega, y también cada una de las demás, sin
+ * tocar el esquema.
+ */
+
+const TANDA = migracionesEntre("_marca_personal_valores", "_paleta_oscura_de_sabrina");
+/** Como las baja Payload: de la más nueva a la más vieja. */
+const AL_BAJAR = [...TANDA].reverse();
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+/** El esquema entero: cada columna con su tipo y cada valor de cada tipo enumerado. */
+async function esquema(): Promise<string> {
+  const db = payload.db.drizzle;
+  const { rows: columnas } = await db.execute(sql`
+    SELECT table_name, column_name, udt_name, column_default, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' ORDER BY table_name, column_name`);
+  const { rows: valores } = await db.execute(sql`
+    SELECT t.typname, e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+    ORDER BY t.typname, e.enumsortorder`);
+  return JSON.stringify({ columnas, valores });
+}
+
+/** Cada migración de la tanda, en el orden en que bajan, se niega con ese mensaje; el esquema queda igual. */
+async function cadaUnaSeNiega(mensaje: string): Promise<void> {
+  const argumentos = await argumentosDeMigracion(payload);
+  const antes = await esquema();
+  for (const migracion of AL_BAJAR) {
+    await expect(migracion.down(argumentos), migracion.name).rejects.toThrow(mensaje);
+    expect(await esquema(), migracion.name).toEqual(antes);
+  }
+}
+
+describe("la tanda de los moldes al bajar", () => {
+  it("son las catorce de los dos moldes y la última registrada es la de la paleta oscura de Sabrina", () => {
+    expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
+      "marca_personal_valores",
+      "marca_personal_bloques",
+      "lugares",
+      "perfumes_valores",
+      "perfumes_lugares",
+      "productos_permisos_valores",
+      "productos_permisos_datos",
+      "productos",
+      "precio_promocional",
+      "perfumes_secciones_valores",
+      "perfumes_secciones_bloques",
+      "lujo_valores",
+      "lujo_bloques",
+      "paleta_oscura_de_sabrina",
+    ]);
+    expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
+  });
+
+  it("Sabrina con una sección de cifras: cada una se niega antes de soltar nada y el esquema queda igual", async () => {
+    const clienta = await crearClienta();
+    const base = await contenidoMinimoDeSitio(clienta);
+    const cifras = { blockType: "cifras", variante: "franja", visible: false, cifras: [] };
+    const sitio = await crearSitio(clienta, { publicado: false, datos: { secciones: [...(base["secciones"] as unknown[]), cifras] } });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se pueden revertir las secciones de marca personal: la tabla «sitios_blocks_cifras» tiene 1 sección guardada. Quitala a mano de los sitios y de sus versiones antes de revertir: la migración no borra secciones.",
+      );
+      const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM _sitios_v_blocks_cifras`);
+      expect(Number(rows[0]?.["total"])).toBeGreaterThan(0);
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true }));
+    }
+  });
+
+  it("Sabrina con una galería: la de bloques de marca personal se niega aunque esté sola en su lote", async () => {
+    const clienta = await crearClienta();
+    const base = await contenidoMinimoDeSitio(clienta);
+    const galeria = { blockType: "galeria", variante: "mosaico", visible: false, fotos: [] };
+    const sitio = await crearSitio(clienta, { publicado: false, datos: { secciones: [...(base["secciones"] as unknown[]), galeria] } });
+    const bloques = TANDA.find((migracion) => migracion.name.endsWith("_marca_personal_bloques"))!;
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    try {
+      await expect(bloques.down(argumentos)).rejects.toThrow("la tabla «sitios_blocks_galeria» tiene 1 sección guardada");
+      expect(await esquema()).toEqual(antes);
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true }));
+    }
+  });
+
+  it("un sitio de marca personal con 2 lugares adicionales: cada una se niega y los lugares quedan", async () => {
+    const clienta = await crearClienta();
+    await payload.update({ collection: "clientas", id: clienta.id, data: { lugaresAdicionales: 2 }, overrideAccess: true });
+    const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se pueden revertir los lugares de un sitio: 1 cliente tiene lugares adicionales (la columna «lugares_adicionales» de la tabla «clientas»). Dejalos en 0 a mano antes de revertir: la migración no borra lo que fijó Axs.",
+      );
+      const { rows } = await payload.db.drizzle.execute(sql`SELECT lugares_adicionales::int AS lugares FROM clientas WHERE id = ${clienta.id}`);
+      expect(rows).toEqual([{ lugares: 2 }]);
+    } finally {
+      await limpiarSinTaparElFallo(async () => {
+        await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+        await payload.update({ collection: "clientas", id: clienta.id, data: { lugaresAdicionales: 0 }, overrideAccess: true });
+      });
+    }
+  });
+
+  it("un perfil con «sitio.editar» sin los permisos de productos: cada una se niega y los permisos quedan", async () => {
+    const perfil = await crearPerfil({ tipo: "clienta", nombre: "Edita sin productos", permisos: ["sitio.ver", "sitio.editar", "fotos.ver"] });
+    const permisos = async () => {
+      const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM perfiles_permisos WHERE value::text LIKE 'productos.%'`);
+      return Number(rows[0]?.["total"]);
+    };
+    const antes = await permisos();
+
+    try {
+      await cadaUnaSeNiega(
+        "No se pueden revertir los permisos de productos: 1 perfil tiene los permisos de productos distintos de los que da la migración (los dos a quien tiene «sitio.editar», ninguno a quien no). Al subir de nuevo quedarían cambiados. Igualalos a mano antes de revertir: la migración no decide permisos.",
+      );
+      expect(antes).toBeGreaterThan(0);
+      expect(await permisos()).toBe(antes);
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
+    }
+  });
+
+  it("sin nada que la trabe, la tanda entera baja de la más nueva a la más vieja y vuelve a subir con el mismo esquema", async () => {
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    for (const migracion of AL_BAJAR) await migracion.down(argumentos);
+    const { rows } = await payload.db.drizzle.execute(sql`SELECT to_regclass('public.sitios_blocks_galeria') IS NULL AS sin_galeria`);
+    expect(rows).toEqual([{ sin_galeria: true }]);
+    for (const migracion of TANDA) await migracion.up(argumentos);
+
+    expect(await esquema()).toEqual(antes);
+  });
+});

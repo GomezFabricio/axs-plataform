@@ -1,5 +1,6 @@
 import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
 import { sql } from '@payloadcms/db-postgres'
+import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
 
 /**
  * Los permisos de la colección de productos (tarea 2 del proyecto 4b): suma `productos.ver` y `productos.editar` al tipo
@@ -61,6 +62,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 }
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await comprobarQueLaTandaPuedeBajar(db)
   await comprobarQueNingunaFilaUsaLosValoresNuevos(db)
   await db.execute(sql`
    ALTER TABLE "perfiles_permisos" ALTER COLUMN "value" SET DATA TYPE text;

@@ -5,7 +5,7 @@ import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261219_202150_produc
 import { puede } from "@/permisos/motor";
 import { resolverPersona } from "@/permisos/persona";
 import { crearClienta, crearDuena, crearProducto, obtenerPayloadDeTest, perfilEditora, peticionDe } from "../soporte/fabricas";
-import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+import { argumentosDeMigracion, migracionDelTramo, migracionesEntre, limpiarSinTaparElFallo } from "../soporte/migraciones";
 
 /**
  * Las tres migraciones de la colección de productos (tarea 2 del proyecto 4b, D39): la de valores suma `productos.ver` y
@@ -214,7 +214,7 @@ describe("las migraciones de la colección de productos", () => {
       const { rows } = await payload.db.drizzle.execute(sql`SELECT nombre FROM productos WHERE id = ${producto.id}`);
       expect(rows).toEqual([{ nombre: "Lo que no se pierde" }]);
     } finally {
-      await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "productos", id: producto.id, overrideAccess: true }));
     }
   });
 
@@ -226,7 +226,9 @@ describe("las migraciones de la colección de productos", () => {
         "la tabla «productos» tiene 3 productos. Pasalos a mano a otro lado o borralos antes de revertir: la migración no borra productos.",
       );
     } finally {
-      for (const producto of productos) await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+      await limpiarSinTaparElFallo(async () => {
+        for (const producto of productos) await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+      });
     }
   });
 
