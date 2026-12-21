@@ -1453,26 +1453,26 @@ los enlaces del pie de Sabrina pasan al acento de las bandas para que el pie osc
 - Sin otros archivos del repo, salvo arreglos que la verificación destape (cada uno con su test y su
   commit).
 
-- [ ] **Step 1: Documentos.** Sin em-dash. Commit: `docs: molde de marca personal en el overview y
+- [x] **Step 1: Documentos.** Sin em-dash. Commit: `docs: molde de marca personal en el overview y
   las reglas anti-IA`.
-- [ ] **Step 2: El camino completo, sobre la base de capturas:** como Axs, crear el cliente
+- [x] **Step 2: El camino completo, sobre la base de capturas:** como Axs, crear el cliente
   `ana-gauna` y su sitio de marca personal desde el panel con «Guardar borrador»; abrir la vista previa
   en una pestaña (siluetas y avisos) y la vista al costado; como una persona del cliente con el perfil
   Titular, intentar publicar (rechazado con los mensajes de ejemplo, fotos y, si corresponde, lugares);
   cambiar textos, subir fotos, mostrar una sexta sección (rechazado por lugares), ocultar otra,
   publicar; abrir `http://ana-gauna.localhost:3102/`. Capturas y consola sin errores nuevos (el #418 del
   panel es previo, D106).
-- [ ] **Step 3: La tanda de capturas** del muestrario, completa: 13 tipos, cada variante, cada
+- [x] **Step 3: La tanda de capturas** del muestrario, completa: 13 tipos, cada variante, cada
   paleta, los cuatro contenidos, a 1440 y 390. Cada campo en su tope (`maximo`): si algo se rompe, se
   baja el tope con su test. En `.superpowers/sdd/capturas/marca-personal/tarea-16/`.
-- [ ] **Step 4: Romper las reglas a propósito sobre una copia del código** (un `git worktree`
+- [x] **Step 4: Romper las reglas a propósito sobre una copia del código** (un `git worktree`
   temporal fuera del repo), una por una: lugares, foto faltante, texto de ejemplo (secciones y
   ajustes), mínimos, destacados, slugs reservados, exclusivas en un molde genérico, `armarMolde`
   estricto, tokens del catálogo, el slug como etiqueta DNS, `resolverSlug`, el proxy con `/s/` y con
   `robots.txt`, la cookie con `Domain`, el molde tomado del navegador en la vista al costado,
   `frame-ancestors`, la foto nula en lo publicado, el JSON-LD sin escapar. La suite nota cada una.
   Anotar la tabla.
-- [ ] **Step 5: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno
+- [x] **Step 5: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno
   quedó como estaba.
 
 ---
