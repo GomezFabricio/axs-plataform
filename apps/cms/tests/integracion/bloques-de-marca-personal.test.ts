@@ -292,6 +292,7 @@ describe("adónde puede llevar una acción", () => {
     const deSabrina = ofrecidosA("sabrina");
     expect(deSabrina).toEqual([
       "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
+      "galeria", "enlaces", "cifras", "contenidos",
       "sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels",
     ]);
     expect(ofrecidosA("marcaPersonal")).toEqual(["faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito", "portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"]);

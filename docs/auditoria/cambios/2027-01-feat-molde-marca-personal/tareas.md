@@ -1391,16 +1391,16 @@ capturas para que Fabricio las apruebe.
   explícita de sus tipos, que fijó la tarea 1, suma los cuatro); `sites/influencers/sabrina/tests/registro.test.ts`
   (el test relajado en la tarea 12 sigue igual)
 
-- [ ] **Step 1: Tests, en rojo:** `el molde de Sabrina ofrece galería, contenidos, cifras y enlaces`,
+- [x] **Step 1: Tests, en rojo:** `el molde de Sabrina ofrece galería, contenidos, cifras y enlaces`,
   `cada una tiene componente en el registro de Sabrina` (`REGISTRO_DE_SABRINA` combina el de catálogo),
   `cada una se arma con las dos paletas de Sabrina` (Rosa y Frambuesa).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar y mirar.** En la base de capturas, sumar cada sección (oculta y después
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar y mirar.** En la base de capturas, sumar cada sección (oculta y después
   visible) a un sitio de prueba del molde `sabrina` y capturar con sus dos paletas y su tipografía.
   La que no se vea bien con su diseño no se suma; se anota por qué en `decisiones.md`.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** (su contenido publicado no se tocó:
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** (su contenido publicado no se tocó:
   «Pasa»).
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(sabrina): el molde suma secciones del catálogo de marca personal`
 
 ---
@@ -1431,7 +1431,7 @@ público de Sabrina no ve ningún cambio: su paleta publicada sigue siendo la mi
   «a confirmar por Fabricio».
 - [ ] **Step 4: Verde, suite completa y comparación de Sabrina** contra la base de D83 («Pasa»: su
   contenido publicado no cambió de paleta).
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.**
   `feat(sabrina): una paleta oscura, y todo molde ofrece al menos una`
 
 ---

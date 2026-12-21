@@ -3,8 +3,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MOLDE_SABRINA, TIPOS_DE_CATALOGO, TIPOS_DE_SABRINA, anclaDe, esVarianteDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
-import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { MOLDE_SABRINA, TIPOS_DE_CATALOGO, TIPOS_DE_SABRINA, VARIANTES, anclaDe, esVarianteDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
+import { contenidoDeSabrina, seccionesDeMuestra } from "@axs/cms-client/fixtures";
 import { TOKENS_QUE_PONE_EL_SITIO, type ComponenteDeSeccion } from "@axs/secciones";
 import { variablesDePaleta } from "@axs/secciones/paletas";
 import { describe, expect, it } from "vitest";
@@ -32,6 +32,17 @@ describe("registro de Sabrina", () => {
     }
 
     expect(sinComponente).toEqual([]);
+  });
+
+  it("el molde de Sabrina ofrece galería, contenidos, cifras y enlaces, y cada variante tiene componente en su registro", () => {
+    for (const tipo of ["galeria", "contenidos", "cifras", "enlaces"] as const) {
+      expect(Object.keys(MOLDE_SABRINA.tipos), tipo).toContain(tipo);
+      expect(MOLDE_SABRINA.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+      for (const variante of VARIANTES[tipo]) {
+        const componente = (REGISTRO_DE_SABRINA as Record<string, Record<string, unknown> | undefined>)[tipo]?.[variante];
+        expect(typeof componente, `${tipo}.${variante}`).toBe("function");
+      }
+    }
   });
 
   it("el registro no trae ningún componente de una exclusiva de otro molde", () => {
@@ -69,7 +80,10 @@ describe("cada sección del molde de Sabrina se arma con cada paleta de su molde
 
       const sinValor: string[] = [];
       for (const [tipo, variantes] of Object.entries(MOLDE_SABRINA.tipos)) {
-        const deReferencia = contenidoDeSabrina.secciones.find((seccion) => seccion.tipo === tipo);
+        // Sus exclusivas y las siete de siempre salen de su contenido; las que suma después (galería, contenidos, cifras y
+        // enlaces) no están en él: salen de la muestra del catálogo.
+        const deReferencia =
+          contenidoDeSabrina.secciones.find((seccion) => seccion.tipo === tipo) ?? (seccionesDeMuestra as Record<string, Seccion>)[tipo];
         expect(deReferencia, tipo).toBeDefined();
         for (const variante of variantes) {
           const componente = (REGISTRO_DE_SABRINA as Record<string, Record<string, ComponenteDeSeccion<Seccion> | undefined> | undefined>)[tipo]?.[variante];

@@ -40,9 +40,10 @@ import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
-/** Los 12 tipos que ofrece hoy el molde de Sabrina: no ofrece `portada` ni `propuestas` (diseño, sección 12). */
+/** Los 16 tipos que ofrece hoy el molde de Sabrina: no ofrece `portada` ni `propuestas` (diseño, sección 12). */
 const TIPOS_DE_SABRINA_HOY: readonly TipoDeSeccion[] = [
   "faq", "testimonios", "sobreMi", "contacto", "marcas", "comoTrabajo", "proposito",
+  "galeria", "contenidos", "cifras", "enlaces",
   "sabrinaHero", "sabrinaPilares", "sabrinaExperiencias", "sabrinaPack", "sabrinaReels",
 ];
 
@@ -411,6 +412,13 @@ describe("moldes", () => {
     expect(MOLDE_SABRINA.tipos.faq).toEqual(["acordeon", "abierta"]);
   });
 
+  it("el molde de Sabrina ofrece galería, contenidos, cifras y enlaces, con todas sus variantes", () => {
+    expect(MOLDE_SABRINA.tipos.galeria).toEqual(["mosaico", "tira"]);
+    expect(MOLDE_SABRINA.tipos.contenidos).toEqual(["tira", "cuadricula"]);
+    expect(MOLDE_SABRINA.tipos.cifras).toEqual(["franja", "destacada"]);
+    expect(MOLDE_SABRINA.tipos.enlaces).toEqual(["lista", "columnas"]);
+  });
+
   it("los moldes se buscan por clave", () => {
     expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez"]);
     expect(MOLDES.sabrina).toBe(MOLDE_SABRINA);
@@ -592,7 +600,9 @@ describe("moldes", () => {
       "sabrinaHero", "sobreMi", "proposito", "sabrinaPilares", "sabrinaReels", "sabrinaPack",
       "comoTrabajo", "sabrinaExperiencias", "testimonios", "marcas", "faq", "contacto",
     ];
-    expect([...orden].sort()).toEqual([...TIPOS_DE_SABRINA_HOY].sort());
+    // Su sitio publicado no usa las cuatro secciones de catálogo que su molde sumó después: el orden es el de las doce de hoy.
+    const sumadas: readonly TipoDeSeccion[] = ["galeria", "contenidos", "cifras", "enlaces"];
+    expect([...orden].sort()).toEqual(TIPOS_DE_SABRINA_HOY.filter((tipo) => !sumadas.includes(tipo)).sort());
     const familias = orden.map((tipo) => {
       const variantes = MOLDE_SABRINA.tipos[tipo] as readonly string[];
       return (FAMILIAS[tipo] as Record<string, string>)[variantes[0] as string];

@@ -1419,3 +1419,25 @@ que las filas llevan nombre, descripción y precio); la última pieza grande de 
 **A confirmar por Fabricio:** que las filas de `destacadaYLista` no muestren «incluye»; la segunda pieza grande de la cuadrícula con una
 cantidad impar de piezas; el orden de la plantilla (propuestas después de «Sobre mí», contenidos después de la galería); que la plantilla traiga tres
 propuestas sin precio; que el enlace de una pieza lleve el título y el texto alternativo de la portada como nombre.
+
+## D88: El molde de Sabrina ofrece galería, contenidos, cifras y enlaces (2026-12-21)
+
+**Qué:**
+- **`MOLDE_SABRINA` suma `galeria` (`mosaico`, `tira`), `contenidos` (`tira`, `cuadricula`), `cifras` (`franja`, `destacada`) y `enlaces`
+  (`lista`, `columnas`)**, con todas las variantes del catálogo: dieciséis tipos. Su sitio publicado no los usa y no cambia. No hizo falta
+  una migración: los bloques ya existían para todo molde.
+- **Las cuatro se ven bien con su diseño y no se dejó ninguna afuera.** Capturadas en la base `axs_verif_t15` sobre el sitio de Sabrina (el único
+  del molde `sabrina` que dibuja su aplicación), primero ocultas y después visibles, con `sabrinaRosa` y `sabrinaAlternativa`, con Cormorant Garamond
+  y Mulish (la tipografía computada de títulos y textos de cada sección lo confirma), a 1440 y a 390. Ninguna desborda el ancho. Ocultas, la
+  página es idéntica píxel a píxel a la de `5beace3`. Una regla del panel (cada sección va una sola vez por sitio) obligó a capturar las dos
+  variantes de cada tipo en dos tandas.
+- **Queda a la vista, sin tocarse**, la diferencia ya conocida de la tarea 14: contenidos y la tira de la galería usan un ancho de contenido de 1240
+  con x=100, y las demás secciones de Sabrina 1160 con x=140. Es chica y se dejó diferida.
+- **La paleta oscura de Sabrina no entra acá** (tarea 15b): el molde sigue con `sabrinaRosa` y `sabrinaAlternativa`.
+
+**Por qué:** el plan de la tarea 15 y las capturas. Una clienta de Sabrina puede sumar galería, contenidos, cifras o enlaces sin que Axs diseñe nada
+nuevo.
+
+**Costo si está mal:** una sección más en el panel de Sabrina que, si no gusta, se saca del molde sin tocar lo ya publicado (nadie la usa todavía).
+
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio]
