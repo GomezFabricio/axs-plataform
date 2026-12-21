@@ -1606,3 +1606,30 @@ del 4b» son `migracion-perfumes`, `migracion-productos`, `migracion-secciones-d
 - «El material del sitio» se rompió en la regla del CMS (21): el manifiesto de Casa Benítez está vacío hasta la tarea 14.
 
 **Por qué:** la revisión de la tarea 15 pidió la tabla en el expediente y cada barrera rota sola. [Medido por el implementador]
+
+## D79: La fecha de la promoción se escribe día/mes/año, y el sitio saca las promociones vencidas al dibujar (2026-12-21)
+
+**Qué:**
+
+1. Las dos fechas que carga el cliente (el vencimiento de una promoción, en `campoPrecio`, y el de la bandera, en los ajustes)
+   llevan `admin.date.displayFormat: "dd/MM/yyyy"`. Sin eso, Payload 3.93 muestra `dayOnly` como «MMM dd» y lee lo que se escribe
+   con ese formato (P5 y el ítem barato del CMS de la revisión final). Lo fija `apps/cms/tests/unitarios/secciones/fechas.test.ts`,
+   que recorre todos los bloques, los ajustes y los productos.
+2. `obtenerSitio` (`packages/cms-client`) pasa el contenido por `sinPromocionesVencidas` con el día de hoy en
+   `America/Argentina/Buenos_Aires`, en cada lectura: un precio cuya promoción venció antes de hoy queda con su monto de siempre,
+   y la sección de promociones pierde los productos que ya no tienen ninguna vigente. El último día la promoción vale.
+3. Se corrigieron el ADR-006 (punto 2) y la sección «Se publican al guardar» de este `diseño.md`: decían que un producto se ve
+   «al minuto» por la caché de 60 segundos del endpoint, y no es así.
+
+**Por qué:** el sitio pide el contenido con `revalidate: 60` y Next sirve la copia vencida al primero que entra después de un rato
+sin visitas, sin tope (S1). Una promoción que el CMS mandó vigente podía verse tachada después de su último día. Es un arreglo
+parcial: lo demás que cambia con la hora (la bandera, un producto desmarcado, un precio nuevo) sigue con esa demora, y en las
+páginas que Next arma por adelantado la guarda corre cuando la página se vuelve a armar.
+
+**Queda para el proyecto 8:** la revalidación por etiquetas desde el CMS (que el CMS avise al sitio cuando cambia un producto o
+se publica), que es la solución entera de S1.
+
+**Costo si está mal:** una promoción que vence se sigue viendo hasta que se renueve la caché o la página; ningún dato se pierde.
+
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (la zona de Argentina para el «hoy» y sacar el producto de la
+sección de promociones)

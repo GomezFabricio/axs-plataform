@@ -102,7 +102,7 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
         label: "Vence el",
         admin: {
           description: "Se ve hasta el final de ese día. Sin fecha, no vence.",
-          date: { pickerAppearance: "dayOnly" },
+          date: { pickerAppearance: "dayOnly", displayFormat: "dd/MM/yyyy" },
         },
       },
     ],

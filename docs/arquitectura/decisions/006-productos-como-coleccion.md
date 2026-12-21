@@ -28,8 +28,12 @@ publicar. No sirve para trescientos precios que cambian cada mes.
    biblioteca del mismo cliente), `activo` y `deEjemplo` (oculto, solo lo escribe el sistema). Es ordenable en el
    panel (`orderable: true`). Un producto activo necesita foto, salvo los de ejemplo.
 
-2. **Un producto se ve al guardarlo, sin pasar por publicar.** El sitio lo muestra en el minuto siguiente (la caché de
-   60 segundos del endpoint). Para sacarlo sin borrarlo se desmarca `activo`. El diseño de la página (qué secciones, en
+2. **Un producto se ve al guardarlo, sin pasar por publicar.** El sitio lo muestra en cuanto renueva su caché del
+   contenido, sin un tope fijo: el sitio pide el contenido con `revalidate: 60` y Next sirve la copia vencida al primero que
+   entra después de un minuto sin visitas, mientras la renueva por detrás. Con pocas visitas, un precio nuevo o un producto
+   desmarcado puede verse viejo más de un minuto. La revalidación por etiquetas desde el CMS queda para el proyecto 8 (D79 del
+   molde de perfumerías); mientras tanto, el sitio saca al dibujar las promociones que ya vencieron, con el día de hoy en
+   Argentina (`sinPromocionesVencidas`, `packages/cms-client`). Para sacarlo sin borrarlo se desmarca `activo`. El diseño de la página (qué secciones, en
    qué orden, con qué variante) sigue pasando por borrador, vista previa y publicación.
 
 3. **Acceso y aislamiento por el motor de permisos.** Dos permisos nuevos, normales y de nivel cliente:

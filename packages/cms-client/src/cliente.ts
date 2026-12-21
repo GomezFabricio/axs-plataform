@@ -1,4 +1,5 @@
 import { ContenidoDeSitioSchema } from "./contrato";
+import { diaDeHoyEnArgentina, sinPromocionesVencidas } from "./promocionesVencidas";
 import type { ContenidoDeSitio } from "./tipos";
 
 /**
@@ -33,7 +34,7 @@ export interface OpcionesDeObtenerSitio extends OpcionesCliente {
 /**
  * El contenido de un sitio, validado contra el contrato. Sin token lo publicado, con la caché de
  * 60 segundos de siempre; con token el borrador, sin caché (cada vista previa es de una persona y
- * un momento).
+ * un momento). En los dos, sin las promociones que vencieron antes de hoy (`sinPromocionesVencidas`).
  */
 export async function obtenerSitio(slug: string, opciones: OpcionesDeObtenerSitio = {}): Promise<ContenidoDeSitio> {
   const url = `${baseUrlDe(opciones)}/api/sitios/${encodeURIComponent(slug)}/contenido`;
@@ -51,7 +52,8 @@ export async function obtenerSitio(slug: string, opciones: OpcionesDeObtenerSiti
     throw new ErrorCms(res.status, "No se pudo obtener el sitio");
   }
 
-  return ContenidoDeSitioSchema.parse(await res.json());
+  // La respuesta puede venir de la caché, vencida: las promociones se juzgan con el día de hoy, en cada lectura.
+  return sinPromocionesVencidas(ContenidoDeSitioSchema.parse(await res.json()), diaDeHoyEnArgentina());
 }
 
 /**

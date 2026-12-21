@@ -76,9 +76,11 @@ y una tienda futura necesita exactamente esto.
 
 ### Se publican al guardar
 
-Un producto no pasa por el borrador del sitio: lo que se guarda se ve en el sitio publicado al
-minuto (la caché de 60 segundos del endpoint). Para sacarlo del sitio sin borrarlo, se desmarca
-`activo`. [Decidido por Axs el 2026-12-17, a confirmar por Fabricio] Razón: con precios que cambian
+Un producto no pasa por el borrador del sitio: lo que se guarda se ve en el sitio publicado cuando
+el sitio renueva su caché del contenido. No es «al minuto»: el sitio pide con `revalidate: 60` y Next
+sirve la copia vencida al primero que entra después de un rato sin visitas, sin tope, mientras la
+renueva por detrás (D79). Las promociones vencidas el sitio las saca al dibujar, con el día de hoy en
+Argentina. Para sacarlo del sitio sin borrarlo, se desmarca `activo`. [Decidido por Axs el 2026-12-17, a confirmar por Fabricio] Razón: con precios que cambian
 cada mes, tener que publicar el sitio para cada precio sería un trámite; el diseño de la página (qué
 secciones, en qué orden) sí sigue pasando por borrador, vista previa y publicación.
 

@@ -424,7 +424,7 @@ export function campoPrecio(nombre = "precio"): GroupField {
         label: "La promoción vence el",
         admin: {
           description: "Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.",
-          date: { pickerAppearance: "dayOnly" },
+          date: { pickerAppearance: "dayOnly", displayFormat: "dd/MM/yyyy" },
         },
       },
     ],
