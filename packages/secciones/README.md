@@ -16,7 +16,9 @@ lo pone el sitio. Los tests lo hacen cumplir.
    molde genérico toma la paleta de `PALETAS[ajustes.paleta]`: trae solo los tokens del catálogo
    (`TOKENS_DEL_CATALOGO`, los que piden las secciones de catálogo y los básicos) y sale de una base de 24 valores con
    `armarPaletaDelCatalogo`; si la clave no tiene valores, no dibuja. El sitio de Sabrina toma la suya de
-   `PALETAS_DE_SABRINA`, con los 76 tokens, porque sus exclusivas pintan con el resto.
+   `PALETAS_DE_SABRINA`, con los 76 tokens, porque sus exclusivas pintan con el resto. Todo molde ofrece al menos una
+   paleta oscura (en marca personal, `noche`; en Sabrina, `sabrinaCacao`) y un test lo exige: ninguna sección puede
+   suponer un fondo claro.
 4. **Los íconos.** `Icono` solo escribe las clases `ph-<peso> ph-<nombre>`: el sitio instala `@phosphor-icons/web`
    (no `@phosphor-icons/react`) y carga la hoja de cada peso que use: `@phosphor-icons/web/light`, `/regular` y
    `/fill` (`Icono` acepta los tres).
@@ -45,6 +47,27 @@ lo pone el sitio. Los tests lo hacen cumplir.
 `TOKENS_QUE_PONE_EL_SITIO` lista las variables de los puntos 1, 2 y 6. El test `tokensDelSitio.test.ts` exige que
 todo `var(--x)` de las secciones de catálogo y los básicos sea un token del catálogo o esté en esa lista; cada sitio comprueba que define las suyas
 (el de Sabrina: `tests/tokensDelPaquete.test.ts`).
+
+## Lo que pone un sitio genérico
+
+La aplicación `sites/genericos/` dibuja todos los sitios de los moldes genéricos con una sola instalación. Pone lo
+mismo que la lista de arriba, una vez para todos:
+
+- **Las fuentes del molde.** `lib/tipografias.ts` declara con `next/font/google` una pareja por molde genérico
+  (marca personal: Newsreader y Schibsted Grotesk) y el layout pone sus clases en `<html>`. El cliente no la elige y un
+  molde genérico nuevo sin su tipografía no compila.
+- **Los radios y el alto de la cabecera,** en `app/globals.css` (6px, 14px y 999px; la cabecera va en el flujo de la
+  página, así que `--alto-de-cabecera` es solo el aire: 2rem). El margen de los saltos es de 1.5rem.
+- **La paleta del sitio,** `PALETAS[ajustes.paleta]` en el `style` de `<html>`, también en la vista previa y en el
+  contenedor de la vista al costado. Solo trae los tokens del catálogo.
+- **Los íconos** con las tres hojas de `@phosphor-icons/web`, en `app/globals.css`.
+- **El movimiento:** `ProveedorDeMovimiento` con `ajustes.estiloDeAnimacion`, y Lenis solo si algo se mueve.
+- **La página entera** con los básicos del paquete, sin nada propio: `Bandera` (si viene), `CabeceraGenerica`, las
+  secciones con el `Renderizador`, `PieGenerico` y `BotonFlotante` (`components/PaginaGenerica.tsx`). Las fotos que
+  faltan las dibuja `ImagenOSilueta` con la silueta, que pinta con la paleta; el sitio no pone nada para eso.
+- **`transpilePackages`** con los dos paquetes, como cualquier sitio.
+
+`tests/tokensDelPaquete.test.ts` de la aplicación comprueba que define los tokens de `TOKENS_QUE_PONE_EL_SITIO`.
 
 ## Qué ruta importar
 

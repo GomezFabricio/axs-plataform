@@ -12,6 +12,8 @@ El panel y el servidor hacen cumplir algunas de estas reglas por construcción: 
 |---|---|
 | Un solo acento de color, igual en toda la página | La paleta. Cada paleta define un acento y sus neutros; la clienta elige una paleta del molde y nunca un color. Un test mide el contraste del texto chico de cada paleta (4,5:1); los botones de la paleta rosa de hoy dan 2,58:1 y su seguimiento está pendiente (D95 del cambio origen). |
 | Sombras tintadas, nunca negras | La paleta (`tinteDeSombra`). |
+| Una paleta de un molde genérico pinta solo lo que piden las secciones | La paleta escribe solo los tokens del catálogo (`TOKENS_DEL_CATALOGO`, que salen de una base de 24 valores con `armarPaletaDelCatalogo`), nunca los de las exclusivas de un sitio a medida. Un test de `packages/secciones` falla si una sección de catálogo o un básico pide otro token. |
+| Todo sitio ofrece al menos una paleta oscura | El molde (o el sitio a medida) la lista entre sus paletas; un test falla si un molde no tiene ninguna (`docs/modelo-de-negocio.md`). |
 | No más de dos secciones visibles seguidas de la misma familia de diseño | El servidor, al publicar (regla 5). Cada variante declara su familia por cómo se ve. |
 | Íconos de una librería, no dibujados a mano | El servidor: el ícono es de una lista cerrada de Phosphor (regla 7). |
 | Largos de título y de texto que el diseño soporta | El servidor, en cada guardado (regla 9). |
@@ -56,7 +58,7 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 - Nada de **gradiente en el texto** ni de glow violeta o azul de IA.
 - Sombras **tintadas al tono del fondo**, muy difusas y suaves. Nunca negro puro (`#000`) ni sombras duras.
 - Un solo sistema de bordes redondeados para toda la página (todo suave, con un radio coherente).
-- Una sola modalidad de tema por página: no invertir secciones a media página.
+- Una sola modalidad de tema por página: no invertir secciones a media página. Una paleta oscura oscurece la página entera, nunca una sección suelta. Cada molde genérico y cada sitio a medida ofrecen al menos una paleta oscura, y con ella ninguna sección asume un fondo claro: sombras, bordes y siluetas salen de los tokens.
 
 ---
 
@@ -66,7 +68,7 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 - **Eyebrow con moderación:** la etiqueta en mayúsculas espaciadas arriba de CADA sección es un tell clásico. Máximo una cada tres secciones. En general, alcanza con el título.
 - **Nada de numeritos de sección** (01 / 02 / 03) como decoración.
 - **Nada de tres tarjetas iguales** en fila. Las cards, con moderación: agrupar con espacio en blanco o líneas finas, nunca tarjeta dentro de tarjeta.
-- **No más de dos secciones visibles seguidas de la misma familia de layout.** Cada variante de sección declara su familia por cómo se ve (`imagenYTexto`, `citas`, `pasos`, `frase`, `portada`, ...). Dos "imagen y texto" seguidas se permiten; la tercera no. Con el orden de las secciones en manos de la clienta, esta regla la comprueba el servidor al publicar.
+- **No más de dos secciones visibles seguidas de la misma familia de layout.** Cada variante de sección declara su familia por cómo se ve (`imagenYTexto`, `citas`, `pasos`, `frase`, `portada`, ...). El molde de marca personal suma cuatro: `tira` (una fila de fotos o de contenidos que se desliza), `enlaces`, `cifras` y `ofertas` (las propuestas); la grilla de contenidos es de la familia `galeria`, como el mosaico de fotos. Dos "imagen y texto" seguidas se permiten; la tercera no. Con el orden de las secciones en manos de la clienta, esta regla la comprueba el servidor al publicar.
 - **Fotos grandes y reales** como protagonistas. El hero necesita una imagen real, no un bloque de color con texto.
 - Contener el ancho (máximo de unos 1400px) y centrar. Nav en una sola línea y baja (80px o menos).
 
@@ -90,6 +92,7 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 - Nombres **realistas y locales** del lugar de la clienta (Formosa, para los primeros sitios), nunca "Juan Pérez" ni marcas tipo "Acme" o "Nexus". Inventar marcas creíbles del rubro.
 - Testimonios: máximo 3 líneas, con **nombre y rol** (nunca solo el nombre). Que suenen humanos.
 - Números **orgánicos**, no perfectos (no "50%" ni "10.000"; sí "esa semana sumó 1.200 visitas").
+- **Las cifras** (seguidores, alcance, reproducciones) se escriben como texto, tal como las dice la persona ("12,8 mil"), no como un número que el sitio redondea. Se muestran quietas: **nada de contador animado** que sube de 0 al valor, que es un tell y no comunica nada.
 - **Sin verbos de relleno** ("Elevá", "Potenciá", "Revolucioná", "Sin fricción").
 - **CERO em-dash (la raya larga) en toda la página.** Es el tell más violado. Usar punto, coma, paréntesis o dos puntos. Ni en títulos, ni en textos, ni en testimonios.
 
@@ -99,6 +102,7 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 
 - Cues de scroll ("Deslizá", flechita de mouse animada): el usuario ya sabe scrollear.
 - Tiras de ciudad, hora o clima ("Formosa 14:23 · 24°C").
+- Contadores que suben de 0 a la cifra al entrar en pantalla.
 - Puntitos de estado de color decorativos en cada ítem o nav.
 - Pills o etiquetas encima de las fotos (la leyenda va debajo, fuera de la imagen).
 - Labels de versión (V0.6, BETA) fuera de un lanzamiento real.

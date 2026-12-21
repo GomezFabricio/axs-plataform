@@ -4,7 +4,7 @@
 
 Axs vende sitios web por suscripcion a clientas independientes (influencers, restaurantes, etc.), en dos planes: generico (molde por rubro) y a medida (diseno propio). El problema central es que cada clienta necesita poder editar su propio contenido (textos, precios, fotos) y elegir entre opciones ya disenadas (variantes de seccion, orden, paleta) sin depender de Axs para cada cambio. Disenar esas opciones es trabajo de Axs. El modelo de negocio esta en `docs/modelo-de-negocio.md`.
 
-La solucion es un **CMS headless compartido** que gestiona el contenido de todas las clientas en una sola base de datos y lo sirve por API con DTOs tipados. Cada clienta tiene su **sitio a medida** que consume esa API y renderiza el contenido con su diseno propio.
+La solucion es un **CMS headless compartido** que gestiona el contenido de todas las clientas en una sola base de datos y lo sirve por API con DTOs tipados. Una clienta del plan a medida tiene su **sitio a medida**, que consume esa API y renderiza el contenido con su diseno propio. Los sitios del plan generico los dibuja **una sola aplicacion** (`sites/genericos/`), que elige el sitio por el subdominio y lo arma con las secciones de catalogo de su molde.
 
 ## Usuarios
 
@@ -35,6 +35,12 @@ axs-platform/                        (pnpm workspaces)
 │           ├── integracion/         Aislamiento, permisos por clave, personas, perfiles, registro, migraciones, comandos, medios, endpoint publico, carga inicial
 │           └── unitarios/           Motor de permisos y limite de peticiones
 ├── sites/
+│   ├── genericos/                   La aplicacion de los sitios del plan generico (Next 16 App Router), una para todos los moldes genericos
+│   │   ├── proxy.ts                 Lee el slug del subdominio (resolverSlug) y reescribe el pedido a /s/<slug>/...; una ruta pedida que ya empieza con /s/ da 404
+│   │   ├── app/(sitio)/s/[slug]/    Lo publicado de ese slug, con robots.txt y sitemap.xml por sitio
+│   │   ├── app/(vista-previa)/      Vista previa en una pestana y vista al costado del editor, por slug del host
+│   │   ├── app/(muestrario)/        Una seccion con los fixtures, para las capturas de diseno (solo con MUESTRARIO=1)
+│   │   └── lib/tipografias.ts       La pareja tipografica de cada molde generico
 │   └── influencers/
 │       └── sabrina/                 Primer sitio a medida (Next 16 App Router)
 │           ├── app/page.tsx         Consume obtenerSitio("sabrina") y dibuja con el Renderizador; no cambia cuando cambia el CMS
@@ -45,11 +51,11 @@ axs-platform/                        (pnpm workspaces)
 │   ├── cms-client/                  Capa fina compartida: fetch + contrato + catalogo de claves (sin diseno, sin React)
 │   │   ├── src/cliente.ts           obtenerSitio(slug): fetch al endpoint + parse Zod
 │   │   ├── src/contrato.ts          ContenidoDeSitio: fuente unica de verdad del DTO
-│   │   ├── src/catalogo/            Claves (tipos, variantes, familias, paletas, estilos, iconos), moldes y, por molde, sus exclusivas (catalogo/sabrina/)
+│   │   ├── src/catalogo/            Claves (tipos, variantes, familias, paletas, estilos, iconos), slugs reservados, moldes y, por molde, sus exclusivas (catalogo/sabrina/) o su plantilla (catalogo/marcaPersonal/)
 │   │   └── src/fixtures/            Contenido de referencia (fuente del seed; no se usa en runtime)
 │   └── secciones/                   La biblioteca de secciones: componentes por tipo y variante, renderizador, paletas como variables CSS, estilos de animacion
-│       ├── src/catalogo/            Secciones que comparte todo sitio (preguntas, testimonios, sobre mi, contacto, marcas, como trabajo, proposito)
-│       ├── src/basicos/             Icono, Reveal, Bandera, BotonDeAccion
+│       ├── src/catalogo/            Secciones que comparte todo sitio (preguntas, testimonios, sobre mi, contacto, marcas, como trabajo, proposito; y las del molde de marca personal: portada, galeria, enlaces, cifras, propuestas, contenidos)
+│       ├── src/basicos/             Icono, Reveal, Bandera, BotonDeAccion, la silueta (ImagenOSilueta) y la cabecera, el pie y el boton flotante genericos
 │       ├── src/movimiento/          Proveedor de movimiento y useSeMueve (el estilo de animacion)
 │       ├── src/paletas/             Valores de las paletas (sin React)
 │       └── README.md                Que tiene que poner un sitio que use el paquete
@@ -69,6 +75,17 @@ sites/influencers/sabrina/app/page.tsx
   └── <Renderizador secciones={...} registro={REGISTRO_DE_SABRINA} />   [packages/secciones]
 ```
 
+Un sitio generico hace el mismo camino desde `sites/genericos/`:
+
+```
+http://<slug>.<DOMINIO_DE_SITIOS>/
+  └── proxy.ts: resolverSlug(host) -> reescribe a /s/<slug>/    [sites/genericos]
+        └── app/(sitio)/s/[slug]/: await obtenerSitio(slug)    [packages/cms-client]
+              └── <PaginaGenerica>: Bandera, CabeceraGenerica, Renderizador (registro generico), PieGenerico, BotonFlotante
+```
+
+Sin `DOMINIO_DE_SITIOS`, ningun host resuelve un slug. Un slug reservado, un host sin slug, otro dominio y un sitio a medida dan 404: la aplicacion solo dibuja moldes genericos.
+
 El sitio nunca conoce el modelo del CMS: solo recibe el contrato `ContenidoDeSitio` ya ensamblado (`ajustes` y las secciones visibles, en orden). `cms-client` valida la respuesta con Zod en el borde; si el CMS devuelve una forma invalida, falla antes de que el dato llegue al renderizado. El `Renderizador` lleva de `tipo` y `variante` a un componente: las secciones de catalogo vienen de `packages/secciones` y un sitio a medida le suma sus exclusivas. Ver ADR-005.
 
 Hay otros dos caminos que leen el mismo documento. La **vista previa en una pestana** firma un token propio (sitio, persona, pocos minutos) cuando la persona hace clic en el boton, y el sitio pide el borrador con ese token en una cabecera. La **vista al costado del editor** manda al sitio los datos sin guardar (`POST /api/sitios/<slug>/vista-previa`) y el sitio dibuja el contrato armado con ellos; no usa el paquete de live preview de Payload. Ninguno de los dos usa la sesion de Payload.
@@ -79,14 +96,14 @@ Colecciones activas en Payload sobre PostgreSQL:
 
 | Coleccion / Global | Rol | Notas |
 |---|---|---|
-| `clientas` | Tenants del sistema | `slug` unique, `dominio?`, `estaActiva`, `maximoDePersonas` (tope de personas de la clienta, valor inicial 1, lo edita Axs). |
+| `clientas` | Tenants del sistema | `slug` unique, `dominio?`, `estaActiva`, `maximoDePersonas` (tope de personas de la clienta, valor inicial 1, lo edita Axs), `lugaresAdicionales` (lugares que suma a los de su molde, desde 0, lo edita solo Axs). El `slug` es la direccion de un sitio generico: tiene que servir de etiqueta DNS (minusculas sin tildes, digitos y guion, hasta 63 caracteres) y no puede ser uno de `SLUGS_RESERVADOS` (`www`, `api`, `panel`, `s`, `muestrario`, ...). |
 | `usuarios` | Auth del panel (las personas) | `nombre` (opcional), `tipo` (`axs` o `clienta`, no cambia), `perfiles` (varios), `alcance` (`todas` o `asignadas`) y `clientas` (la lista, cuando el alcance es `asignadas`). Ya no hay `rol` ni `clienta`. Tres campos de la contrasena provisoria que solo escribe el sistema: `debeCambiarClave`, `vencimientoDeClaveProvisoria` y `huellaDeClaveProvisoria` (oculta, nunca sale en la API). |
 | `perfiles` | Grupos de permisos | `nombre`, `descripcion`, `tipo` (`axs` o `clienta`), `permisos` (claves del catalogo), `protegido` y `clave` (los dos perfiles dueño: "Dueño de Axs" y "Titular"). Los inicia la migracion; el panel los edita. |
 | `cambios-de-acceso` | Registro de cambios de acceso | Solo lo escribe el sistema, nadie lo edita ni lo borra. Cada entrada guarda `accion`, `autor`, `persona`, `perfil`, `antes` y `despues`, y ademas como texto el correo del autor, el de la persona y el nombre del perfil. Lo ve quien tiene `registro.ver`. |
 | `medios` | Upload collection | `textoAlternativo`, relacion a `clientas`. La clienta sube sus fotos desde el panel (JPG, PNG, WebP o AVIF, hasta 10 MB; SVG no). Archivos publicos en `/api/medios/file/<archivo>`; en el panel cada editora ve solo los suyos. Una foto en uso en el sitio no se puede borrar. Desde 2026-11-23. |
 | `videos` | Upload collection | `nombre`, relacion a `clientas`, `miniatura` (un cuadro del video tomado por el navegador al elegirlo, guardado como texto `data:image/jpeg;base64,...` de hasta 60000 caracteres; solo se lee con sesion). Videos MP4 de hasta 10 MB, en una biblioteca separada de la de fotos y con las mismas reglas de aislamiento. Se guardan en `media/videos` y son publicos en `/api/videos/file/<archivo>`, con entrega por partes. |
-| `sitios` | Contenido de cada sitio | Un documento por cliente (`clienta`), con `molde` (lo fija Axs), `paleta`, `estiloDeAnimacion`, `bandera` (texto, accion y fecha en que vence), `seo`, `cabecera`, `pie` (con enlaces libres), `datosDeContacto`, `botonFlotante` y `secciones`: una lista ordenada de bloques, uno por tipo de seccion, cada uno con su `variante` y si es `visible`. Drafts y versiones de Payload, sin guardado automatico. Las fotos y los videos de los bloques son relaciones con `medios` y `videos`. En el panel se edita en pestanas (Secciones, Contacto y enlaces, Colores y movimiento, Bandera y Buscadores) con el sitio al costado. |
-| Global `parametros` | Parametros de Axs | Decisiones de negocio editables desde el panel. Hoy uno: `horasDeClaveProvisoria` (24, entre 1 y 168). Lo ven y editan quienes tienen `parametros.ver` y `parametros.editar`. |
+| `sitios` | Contenido de cada sitio | Un documento por cliente (`clienta`), con `molde` (lo fija Axs), `paleta`, `estiloDeAnimacion`, `bandera` (texto, accion y fecha en que vence), `seo`, `cabecera`, `pie` (con enlaces libres), `datosDeContacto`, `botonFlotante` y `secciones`: una lista ordenada de bloques, uno por tipo de seccion, cada uno con su `variante` y si es `visible`. Drafts y versiones de Payload, sin guardado automatico. Un sitio de un molde generico nace de su plantilla (textos marcados a reemplazar y fotos vacias, que se ven como siluetas) y no se publica mientras le quede algo de ejemplo. Las fotos y los videos de los bloques son relaciones con `medios` y `videos`. En el panel se edita en pestanas (Secciones, Contacto y enlaces, Colores y movimiento, Bandera y Buscadores) con el sitio al costado. |
+| Global `parametros` | Parametros de Axs | Decisiones de negocio editables desde el panel: `horasDeClaveProvisoria` (24, entre 1 y 168) y `lugaresPorMolde` (cuantas secciones puede mostrar a la vez un sitio de cada molde generico; marca personal 5, entre su minimo de visibles, 3, y sus 13 tipos). Lo ven y editan quienes tienen `parametros.ver` y `parametros.editar`. |
 
 `medios`, `videos`, `usuarios` y `sitios` no tienen edicion ni borrado en lote (`disableBulkEdit` y `disableBulkDelete`): `PATCH` y `DELETE` con `where` responden 403, tambien por la API local sin `overrideAccess`. Se edita y se borra de a uno; la subida en lote sigue.
 
@@ -128,17 +145,17 @@ Los endpoints, todos por `slug` del cliente:
 - `GET /api/sitios/<slug>/abrir-vista-previa`: la ruta a la que apunta el boton «Vista previa» del panel. Mira la sesion, firma un token propio de vida corta y redirige al sitio.
 - `POST /api/sitios/<slug>/vista-previa`: la vista al costado. Recibe los datos sin guardar (hasta 512 KB), toma `clienta` y `molde` de lo guardado, nunca usa un archivo de otro cliente y responde el contrato armado y los avisos de lo que impediria publicar. Limite por persona.
 
-Un borrador puede quedar incompleto; las reglas de contenido corren en hooks de la coleccion y valen tambien por la API: en cada guardado las que protegen el dato (solo lo que ofrece el molde, iconos de la lista, enlaces `https://`, largos maximos, archivos del cliente) y, solo al publicar, las que piden algo completo (obligatorias, un tipo una vez, lo que va primero, no mas de dos secciones visibles seguidas de la misma familia de diseno). Detalle en ADR-005.
+Un borrador puede quedar incompleto; las reglas de contenido corren en hooks de la coleccion y valen tambien por la API: en cada guardado las que protegen el dato (solo lo que ofrece el molde, iconos de la lista, enlaces `https://`, largos maximos, archivos del cliente) y, solo al publicar, las que piden algo completo (obligatorias, un tipo una vez, lo que va primero, no mas de dos secciones visibles seguidas de la misma familia de diseno, el minimo de cada lista, una sola propuesta o un solo enlace destacado). Los moldes genericos suman tres al publicar: no mostrar mas secciones que sus lugares (los del parametro mas los adicionales del cliente), ninguna foto faltante y ningun texto de ejemplo de la plantilla, en las secciones visibles y en los ajustes. Las tres valen por todo camino que publica (crear publicando, guardar con `_status: "published"`, un `PATCH` sin `draft=true`). En lo publicado una foto nunca sale nula; solo la vista previa la deja nula y el sitio dibuja la silueta. Detalle en ADR-005 y en `docs/auditoria/cambios/2027-01-feat-molde-marca-personal/`.
 
 ## Tests y CI
 
-La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son 2173 tests en 106 archivos, mas los de los paquetes `cms-client` (74), `secciones` (130) y el sitio de Sabrina (146). Detalle y razones en ADR-004.
+La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son 2691 tests en 135 archivos, mas los de los paquetes `cms-client` (174) y `secciones` (555), la aplicacion generica (198), el sitio de Sabrina (159) y el de Casa Benitez (119), contados el 2026-12-21. Detalle y razones en ADR-004.
 
 - **Contra un Postgres real.** Al empezar la corrida se crea una base plantilla y se le corren las migraciones reales; cada archivo de test clona su propia base y tiene su propia carpeta de medios. Nunca se toca la base de desarrollo ni `apps/cms/media`.
 - **Dos capas.** La API local de Payload con el control de acceso encendido, y los handlers reales de las rutas llamados sin levantar servidor, para lo que solo vive en HTTP (tope de tamano, formatos, alta de usuarios).
 - **Que cubre.** Aislamiento entre clientas, un par de tests por cada permiso del catalogo, personas, perfiles y registro de cambios, las migraciones de perfiles con usuarios cargados (subir, bajar y volver a subir), los dos comandos de servidor, escrituras sin sesion, medios, videos, alta de usuarios e inicio de sesion, el contenido de `sitios` (reglas de cada guardado y de publicacion, efecto de cada operacion, versiones, endpoints y vista previa) comparado contra el contenido de referencia, la mudanza desde el global (migracion) y la carga inicial.
 - **Que cubre del panel.** Las decisiones del panel que no necesitan navegador (menu, buscador, tabla de permisos, frases del registro, espacio y filtro) son funciones puras o del servidor con su test, y las vistas propias se llaman en los tests con `next/navigation` simulado.
-- **Que cubre de los sitios.** Los tests de `packages/secciones` y del sitio de Sabrina (sin navegador, algunos con `happy-dom`): que ninguna seccion escriba un color, un texto visible o una fuente, que el cliente liviano no arrastre Zod, el contraste de cada paleta y el movimiento. Que se vea igual se comprueba con capturas comparadas pixel a pixel (`sites/influencers/sabrina/pruebas/capturas/`), a mano, no en el CI.
+- **Que cubre de los sitios.** Los tests de `packages/secciones`, de la aplicacion generica y del sitio de Sabrina (sin navegador, algunos con `happy-dom`): que ninguna seccion escriba un color, un texto visible o una fuente, que el cliente liviano no arrastre Zod, el contraste de cada paleta y el movimiento. Que se vea igual se comprueba con capturas comparadas pixel a pixel (`sites/influencers/sabrina/pruebas/capturas/`), a mano, no en el CI.
 - **Que no cubre.** El panel en el navegador y el aspecto del sitio en el CI. El panel se probo a mano en un navegador el 2026-12-13, el 2026-12-14, el 2026-12-15 y, para el editor del sitio, la vista al costado, los selectores y las miniaturas, el 2026-12-17 (`docs/auditoria/cambios/2026-11-chore-actualizar-dependencias/`, `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/`, `docs/auditoria/cambios/2026-12-feat-panel-espacios/` y `docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/`).
 - **CI.** `.github/workflows/ci.yml` corre typecheck, lint, tests y build del CMS en cada pull request y en cada push a `develop` y `main`. La auditoria de dependencias corre en un job aparte que tambien bloquea; los avisos aceptados se declaran uno por uno en el `package.json` de la raiz.
 
@@ -148,7 +165,10 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 - **Firma de `obtenerSitio(slug)` estable:** el sitio no cambia cuando cambia el CMS. El contrato Zod (`ContenidoDeSitio`) es el punto de desacoplamiento.
 - **Ningun componente escribe un color, un texto visible ni el orden de las secciones.** Los colores son variables de una paleta, los textos llegan del CMS y el orden es el de la lista. Una seccion de catalogo nunca nombra una fuente: usa `var(--fuente-titulos)` y `var(--fuente-texto)`. Tests de cada paquete lo hacen cumplir.
 - **Lo que el diseno no puede mostrar, el servidor no lo guarda.** El panel muestra solo lo que ofrece el molde, pero la regla es del servidor y vale tambien por la API.
-- **Un sitio que usa `packages/secciones` pone las fuentes, los radios, la paleta, los iconos y el margen de los anclas.** La lista esta en el `README.md` del paquete y un test la vigila.
+- **Un sitio que usa `packages/secciones` pone las fuentes, los radios, la paleta, los iconos y el margen de los anclas.** La lista esta en el `README.md` del paquete y un test la vigila. La aplicacion generica lo pone una vez para todos sus sitios.
+- **Tokens del catalogo.** Una paleta de un molde generico escribe solo los tokens que piden las secciones de catalogo y los basicos (`TOKENS_DEL_CATALOGO`, 32, que salen de una base de 24 valores); los otros de `TOKENS_DE_PALETA` son de las exclusivas de Sabrina. Un test falla si una seccion de catalogo pide un token que no esta en la lista.
+- **Una paleta oscura en todo sitio.** Cada molde generico y cada sitio a medida ofrecen al menos una (en marca personal, Noche; en Sabrina, Cacao). Un test lo hace cumplir.
+- **Un molde generico no usa exclusivas.** `armarMolde` falla al cargar si un molde generico lista una seccion exclusiva o de lujo, un tipo sin variantes, una obligatoria repetida o un minimo imposible.
 - **Multi-tenant con aislamiento por access control de Payload** (Fase 1). Row-Level Security a nivel PostgreSQL esta diferida (opcional en `docs/esquema.sql`).
 - **Sin modelo generico en runtime:** el panel usa una coleccion con bloques tipados, no JSON crudo ni `tipos_seccion`. Ver ADR-005 (reemplaza al ADR-002).
 - **Test primero.** Desde 2026-11-25 todo cambio del CMS se hace con test primero. Los tests describen comportamiento y no nombran roles: los nombres de rol aparecen solo en `apps/cms/tests/soporte/fabricas.ts`.
@@ -176,7 +196,7 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 | 2 | Perfiles y permisos | Completado (2026-12-14), rama `feat/perfiles-y-permisos`, sin subir (falta el visto bueno para subirla). Expediente: `docs/auditoria/cambios/2026-12-feat-perfiles-y-permisos/` | Motor de permisos (permiso, perfil, varios perfiles por usuario) en lugar de los roles fijos `super_admin` y `tenant_editor`: catalogo en el codigo, perfiles en la base, alcance en la persona, registro de cambios y dos comandos de servidor. Los permisos reservados los reparte solo un dueno. El aislamiento por clienta se mantiene aparte. 746 tests, revision de la rama completa y reglas rotas a proposito. |
 | 2b | Panel por espacios | Parte 1 cerrada (2026-12-15); parte 2 construida con el proyecto 3 (2026-12-17) y en verificacion igual que el proyecto 3, rama `feat/biblioteca-de-secciones`, sin subir. Expediente: `docs/auditoria/cambios/2026-12-feat-panel-espacios/` y `docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/` | El panel se organiza por espacios (uno de Axs y uno por cliente), en espanol y con la marca de Axs, con biblioteca unica de fotos y videos, perfiles como tabla de casillas y contrasena provisoria con cambio obligatorio. La parte 2 es el editor del sitio en pestanas con la vista al costado, la paleta y los iconos que se eligen viendolos, las miniaturas de los videos y el minimo de 10 caracteres de la contrasena por todos los caminos. |
 | 3 | Biblioteca de secciones | Construido y revisado; falta el visto bueno de Fabricio a las capturas (codigo terminado el 2026-12-17, verificado de punta a punta y revisado el 2026-12-18), rama `feat/biblioteca-de-secciones` sobre `feat/panel-espacios`, sin subir. Tambien falta su respuesta a las decisiones delegadas (lista al final del ADR-005 y en el `## Cierre` del expediente); recien con eso pasa a completado. Expediente: `docs/auditoria/cambios/2026-12-feat-biblioteca-de-secciones/` | La coleccion `sitios` con secciones en bloques tipados, catalogo y moldes en codigo, reglas de cada guardado y de publicacion, el permiso `sitio.publicar`, borrador, vista previa, publicacion y versiones; `packages/secciones` con las secciones compartidas, las paletas como variables y los estilos de animacion; y el sitio de Sabrina rehecho encima, que el publico ve igual. Se quitaron el global `sitio-sabrina`, `/api/sitios/sabrina`, el contrato viejo y `clientas.theme`. ADR-005 reemplaza al ADR-002. |
-| 4 | Molde de marca personal | Pendiente | Catalogo de secciones del rubro, siluetas, limite de lugares. |
+| 4 | Molde de marca personal | Construido (2026-12-21) y verificado de punta a punta; falta la revision de la rama completa y el visto bueno de Fabricio a las capturas y a las decisiones delegadas. Rama `feat/molde-marca-personal`, sin subir. Expediente: `docs/auditoria/cambios/2027-01-feat-molde-marca-personal/` | El molde `marcaPersonal` (13 tipos, 4 paletas con una oscura, una pareja tipografica), seis secciones de catalogo nuevas (portada, galeria, enlaces, cifras, propuestas, contenidos), siluetas para las fotos que faltan, plantilla con textos a reemplazar, lugares por molde (parametro) y adicionales por cliente, los tokens del catalogo y la aplicacion generica por subdominio con su vista previa y su muestrario. |
 | 4b | Molde de perfumerias | Pendiente | Catalogo, destacados y promociones, y el sitio de demostracion que necesitan las secciones de lujo. Entra en el lanzamiento (2026-12-13). |
 | 5 | Suscripciones y cobros | Pendiente | Planes, extras, cupones, cobro automatico y por transferencia, secuencia de impago, reportes. Las tablas `suscripciones`, `mantenimientos` y `pagos` de `docs/esquema.sql` se revisan. |
 | 6 | Alta con vista previa | Pendiente | Formulario, sitio generado, pago, accesos por correo, primeros pasos. |
