@@ -685,7 +685,7 @@ frasco de una marca real (Lattafa, Armaf…) puede deformar su etiqueta o sugeri
 4. **Cada foto tiene en el CMS un campo que dice si es generada** (`medios.esGenerada`), y las reglas lo
    hacen cumplir:
    - **al publicar el sitio:** ninguna sección, ni la imagen para compartir de los buscadores, usa una foto
-     marcada. Mensaje: `«<sección>» usa una foto generada con IA. Las generadas van solo como foto de un
+     marcada. Mensaje: `«<sección>» usa una foto ilustrativa. Las ilustrativas van solo como foto de un
      producto.` La vista al costado lo avisa antes;
    - **en cada guardado de un producto:** la foto de prueba no es generada (los productos no pasan por
      publicar, sección 6.2);
@@ -830,11 +830,11 @@ publicar al público sin él.
 |---|---|---|
 | Número de botella con formato | cada guardado de `productos` | `El número de botella va como en la etiqueta: letras y después números, por ejemplo B07.` |
 | Notas simples sin repetir | cada guardado de `productos` | `Esa nota ya está en la lista.` |
-| Foto de prueba real | cada guardado de `productos` | `La foto de prueba tiene que ser real. Esa está marcada como generada con IA.` |
+| Foto de prueba real | cada guardado de `productos` | `La foto de prueba tiene que ser real. Esa está marcada como ilustrativa.` |
 | Cambiar de botella pide nueva foto de prueba | cada guardado de `productos` | `Cambiaste el número de botella: subí la foto de prueba de la botella nueva o quitá la anterior.` |
-| Solo Axs desmarca una foto generada | cada guardado de `medios` | `Solo Axs puede desmarcar «Generada con IA».` |
-| No se marca una foto en uso fuera de un producto | cada guardado de `medios` | `Esta foto se usa en «<lugar>». Sacala de ahí antes de marcarla como generada.` |
-| Ninguna sección usa una foto generada | al publicar `sitios` | `«<sección>» usa una foto generada con IA. Las generadas van solo como foto de un producto.` |
+| Solo Axs desmarca una foto ilustrativa | cada guardado de `medios` | `Solo Axs puede desmarcar «Foto ilustrativa».` |
+| No se marca una foto en uso fuera de un producto | cada guardado de `medios` | `Esta foto se usa en «<lugar>». Sacala de ahí antes de marcarla como ilustrativa.` |
+| Ninguna sección usa una foto ilustrativa | al publicar `sitios` | `«<sección>» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto.` |
 | El texto de la botella lleva el número | cada guardado de `sitios` | `Tiene que incluir {numero}, el lugar donde va el número de la botella. Por ejemplo: Botella {numero}` |
 | Un combo tiene tres perfumes del cliente | cada guardado de `sitios` | `Un combo lleva tres perfumes.` y la de los destacados: `Ese producto no es del cliente de este sitio.` |
 | Combos visibles con al menos uno | al publicar | `Esta lista necesita al menos 1 elemento.` (la de mínimos) |

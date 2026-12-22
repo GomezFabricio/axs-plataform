@@ -330,33 +330,33 @@ Los de la sección 21 del diseño, exactos. Además:
 
 ---
 
-### Task 3: Ninguna foto generada fuera de la foto de un producto, al publicar
+### Task 3: Ninguna foto ilustrativa fuera de la foto de un producto, al publicar
 
 **Juicio:** integración. Vale para todo molde (D9). Depende de: la 2 de este plan.
 
 **Files:**
-- Modify: `apps/cms/src/secciones/reglas/contexto.ts` (`ContextoDePublicacion` suma `fotosGeneradas?: ReadonlySet<number>`, que
+- Modify: `apps/cms/src/secciones/reglas/contexto.ts` (`ContextoDePublicacion` suma `fotosIlustrativas?: ReadonlySet<number>`, que
   `armarContextoDePublicacion` llena con las fotos marcadas que nombra el sitio, en una sola consulta)
-- Modify: `apps/cms/src/secciones/reglas/publicacion.ts` (`reglaDeLasFotosGeneradas`, en `incumplimientosDePublicacion`)
+- Modify: `apps/cms/src/secciones/reglas/publicacion.ts` (`reglaDeLasFotosIlustrativas`, en `incumplimientosDePublicacion`)
 - Modify: `apps/cms/src/secciones/vistaPrevia/avisos.ts` (el mismo texto como aviso de la vista al costado, antes de publicar)
 - Modify: `apps/cms/tests/unitarios/secciones/reglasDePublicacion.test.ts`, `avisos.test.ts`
-- Create: `apps/cms/tests/integracion/publicar-sin-fotos-generadas.test.ts`
+- Create: `apps/cms/tests/integracion/publicar-sin-fotos-ilustrativas.test.ts`
 
 **Interfaces:**
-- `reglaDeLasFotosGeneradas(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[]`: recorre las rutas
-  de `rutasDeArchivo(campos, bloques, "medios")` del sitio (secciones visibles y ocultas, y ajustes) y por cada id en
-  `contexto.fotosGeneradas` da `«<sección>» usa una foto generada con IA. Las generadas van solo como foto de un producto.`, con
+- `reglaDeLasFotosIlustrativas(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[]`: recorre los
+  campos de foto del sitio (`referenciasDe` sobre `CAMPOS_DEL_SITIO`, D45: secciones visibles y ocultas, y ajustes) y por cada id en
+  `contexto.fotosIlustrativas` da `«<sección>» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto.`, con
   `<sección>` de `lugarDe`. Sin el dato, ninguna (la barrera que no falla es la del endpoint para la foto de prueba).
 
-- [ ] **Step 1: Tests, en rojo:** `un sitio con una foto generada en una sección no se publica`, en un molde de marca personal, en
+- [x] **Step 1: Tests, en rojo:** `un sitio con una foto ilustrativa en una sección no se publica`, en un molde de marca personal, en
   uno de perfumes y en `casaBenitez` (`conLosTiposEnElMolde` donde haga falta); `con una sección oculta que la usa, tampoco`; `con
-  la imagen al compartir generada, tampoco`; `la vista al costado lo avisa antes de publicar`; `un sitio sin fotos marcadas se publica
+  la imagen al compartir ilustrativa, tampoco`; `la vista al costado lo avisa antes de publicar`; `un sitio sin fotos marcadas se publica
   como hoy`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** saltear las secciones ocultas; no mirar los ajustes.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): ningún sitio se publica con una foto generada en una sección`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** saltear las secciones ocultas; no mirar los ajustes.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): ningún sitio se publica con una foto ilustrativa en una sección`
 
 ---
 

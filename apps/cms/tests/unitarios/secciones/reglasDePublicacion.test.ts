@@ -2,6 +2,7 @@ import type { Field } from "payload";
 import { describe, expect, it } from "vitest";
 import { armarMolde, MOLDES, VARIANTES, type TipoDeSeccion } from "@axs/cms-client";
 import { Sitios } from "@/collections/Sitios";
+import { rutasDeArchivo } from "@/secciones/archivosEnUso";
 import { BLOQUES } from "@/secciones/bloques";
 import { calcularEfecto, pideBajarElSitio } from "@/secciones/publicacion";
 import {
@@ -10,6 +11,7 @@ import {
   LISTAS_SIN_MINIMO,
 } from "@/secciones/reglas/publicacion";
 import type { Incumplimiento } from "@/secciones/reglas/cadaGuardado";
+import { CAMPOS_DEL_SITIO } from "@/secciones/reglas/referencias";
 import { documentoDeSabrina, indiceDe, type DocumentoDeSabrina } from "../../soporte/documentoDeSabrina";
 
 /**
@@ -777,6 +779,80 @@ describe("incumplimientosDePublicacion", () => {
     expect(incumplimientos(datos).map((incumplimiento) => incumplimiento.ruta).sort()).toEqual(
       [`secciones.${indiceDe(datos, "faq")}.items`, "secciones.0.botonSecundario.accion", "secciones.12"].sort(),
     );
+  });
+});
+
+/**
+ * La regla de las fotos ilustrativas (sección 16 del diseño del sitio de decants): ningún sitio se publica con una foto marcada
+ * como ilustrativa en una sección o en los ajustes. Quién sabe cuáles están marcadas es el contexto (`fotosIlustrativas`).
+ */
+describe("la regla de las fotos ilustrativas", () => {
+  const MARCADA = 99;
+  const MENSAJE = (lugar: string) => `«${lugar}» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto.`;
+
+  function conMarcadas(...ids: number[]) {
+    return { lugares: null, plantilla: null, generacion: null, fotosIlustrativas: new Set(ids) };
+  }
+
+  function incumplimientos(datos: Record<string, unknown>, contexto: Parameters<typeof incumplimientosDePublicacion>[2]) {
+    return incumplimientosDePublicacion(datos, MOLDES.sabrina, contexto);
+  }
+
+  it("una foto marcada en una sección visible no se publica, con el lugar de la sección", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: MARCADA };
+
+    expect(incumplimientos(datos, conMarcadas(MARCADA))).toEqual([{ ruta: `secciones.${lugar}.imagen`, mensaje: MENSAJE("Presentación") }]);
+  });
+
+  it("una sección oculta que la usa tampoco se publica: lo oculto sigue en el documento", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: MARCADA, visible: false };
+
+    expect(incumplimientos(datos, conMarcadas(MARCADA))).toEqual([{ ruta: `secciones.${lugar}.imagen`, mensaje: MENSAJE("Presentación") }]);
+  });
+
+  it("la imagen al compartir marcada tampoco, con el nombre del grupo de los ajustes", () => {
+    const datos = documentoDeSabrina();
+    datos["seo"] = { ...(datos["seo"] as Record<string, unknown>), imagen: MARCADA };
+
+    expect(incumplimientos(datos, conMarcadas(MARCADA))).toEqual([{ ruta: "seo.imagen", mensaje: MENSAJE("Buscadores") }]);
+  });
+
+  it("una foto de una lista de la sección se nombra con su ruta, una por foto", () => {
+    const datos = documentoDeSabrina();
+    const lugar = datos.secciones.length;
+    datos.secciones.push({ blockType: "galeria", variante: "mosaico", visible: true, fotos: [{ imagen: 1 }, { imagen: MARCADA }, { imagen: MARCADA }] });
+
+    expect(incumplimientos(datos, conMarcadas(MARCADA)).map(({ ruta }) => ruta)).toEqual([
+      `secciones.${lugar}.fotos.1.imagen`,
+      `secciones.${lugar}.fotos.2.imagen`,
+    ]);
+  });
+
+  it("una foto que no está marcada se publica como hoy", () => {
+    const datos = documentoDeSabrina();
+
+    expect(incumplimientos(datos, conMarcadas(MARCADA))).toEqual([]);
+    expect(incumplimientos(datos, conMarcadas())).toEqual([]);
+  });
+
+  it("sin el dato del contexto no juzga: la barrera que no falla es la del endpoint", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: MARCADA };
+
+    expect(incumplimientos(datos, { lugares: null, plantilla: null, generacion: null })).toEqual([]);
+  });
+
+  it("lee los mismos campos de foto que la guardia de borrado: los de los ajustes y los de todas las secciones", () => {
+    const deLaRegla = rutasDeArchivo(CAMPOS_DEL_SITIO, BLOQUES, "medios").sort();
+    const deLaColeccion = rutasDeArchivo(Sitios.fields, BLOQUES, "medios").sort();
+
+    expect(deLaRegla.length).toBeGreaterThan(0);
+    expect(deLaRegla).toEqual(deLaColeccion);
   });
 });
 

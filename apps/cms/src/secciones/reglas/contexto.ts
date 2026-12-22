@@ -10,6 +10,7 @@ import {
 import { idDeRelacion } from "../../permisos/persona";
 import { lugaresDelSitio } from "../lugares";
 import { condicionesDeLosProductos } from "../productosDelSitio";
+import { CAMPOS_DEL_SITIO, referenciasDe } from "./referencias";
 
 /**
  * Lo que las reglas de publicación necesitan saber y no está en el documento (DP4): los lugares del plan del sitio,
@@ -39,6 +40,11 @@ export interface ContextoDePublicacion {
    * ejemplo (D72): el nombre de cada uno y qué texto. Sin el dato, ninguno.
    */
   productosConTextoDeEjemplo?: ReadonlyArray<{ nombre: string; texto: TextoDeUnProducto }>;
+  /**
+   * Los ids de las fotos que el sitio nombra (en una sección o en los ajustes) y están marcadas como ilustrativas. Sin el dato,
+   * ninguna: la barrera que no falla es la del endpoint, que nunca entrega una foto de prueba marcada.
+   */
+  fotosIlustrativas?: ReadonlySet<number>;
 }
 
 function plantillaDe(molde: unknown): Plantilla | null {
@@ -69,7 +75,30 @@ export async function armarContextoDePublicacion(
     productosActivos: await contarProductosActivos(payload, datos["clienta"], req),
     productosDeEjemplo: await nombresDeLosProductosDeEjemplo(payload, datos["clienta"], req),
     productosConTextoDeEjemplo: await productosConTextoDeEjemplo(payload, datos["clienta"], req),
+    fotosIlustrativas: await fotosIlustrativasDelSitio(payload, datos, req),
   };
+}
+
+/**
+ * Las fotos marcadas como ilustrativas entre las que nombra el sitio, en una sola consulta. Un valor que no es un id posible
+ * (`NaN`) no existe y no se pregunta: lo rechaza la regla de los archivos. Sin fotos nombradas no se consulta nada.
+ */
+async function fotosIlustrativasDelSitio(payload: Payload, datos: Record<string, unknown>, req?: PayloadRequest): Promise<Set<number>> {
+  const ids = [...new Set(referenciasDe(datos, CAMPOS_DEL_SITIO).filter(({ biblioteca }) => biblioteca === "medios").map(({ id }) => id))].filter(
+    (id) => !Number.isNaN(id),
+  );
+  if (ids.length === 0) return new Set();
+  const { docs } = await payload.find({
+    collection: "medios",
+    where: { and: [{ id: { in: ids } }, { esIlustrativa: { equals: true } }] },
+    depth: 0,
+    limit: ids.length,
+    pagination: false,
+    select: { esIlustrativa: true },
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  });
+  return new Set(docs.map((doc) => doc.id));
 }
 
 /**

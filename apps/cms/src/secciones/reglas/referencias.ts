@@ -1,7 +1,8 @@
 import type { Field } from "payload";
 import { idDeRelacion } from "../../permisos/persona";
-import { BLOQUES } from "../bloques";
-import { recorrerCampos } from "./recorrer";
+import { CAMPOS_DE_AJUSTES } from "../ajustes";
+import { BLOQUES, SLUGS_DE_BLOQUE } from "../bloques";
+import { etiquetaDelCampo, recorrerCampos } from "./recorrer";
 
 /**
  * Los archivos de la biblioteca que usa un documento de `sitios`, leídos de la configuración. Los usan la regla de
@@ -23,9 +24,21 @@ export const ID_MAXIMO = 2_147_483_647;
 
 export const BIBLIOTECAS: readonly Biblioteca[] = ["medios", "videos"];
 
+/**
+ * Los campos de un documento de `sitios` donde la persona guarda contenido: los ajustes y la lista de secciones. Es lo que
+ * `collections/Sitios.ts` ofrece, sin la identidad del documento (cliente, molde y generación, que no guardan archivos), y
+ * sirve a las reglas puras, que no tienen la colección a mano. Un test fija que sus campos de foto son los de la colección.
+ */
+export const CAMPOS_DEL_SITIO: Field[] = [
+  ...CAMPOS_DE_AJUSTES,
+  { name: "secciones", type: "blocks", blocks: [], blockReferences: [...SLUGS_DE_BLOQUE] },
+];
+
 /** Un archivo que el documento usa, y el campo donde lo usa. Un valor que no es un id da `NaN`: no existe. */
 export interface Referencia {
   ruta: string;
+  /** Cómo se llama el campo en el panel: con qué nombrar el lugar cuando la ruta no dice en qué grupo está. */
+  etiqueta: string;
   biblioteca: Biblioteca;
   id: number;
 }
@@ -46,7 +59,7 @@ export function referenciasDe(datos: Record<string, unknown>, campos: Field[]): 
     const id = idDeRelacion(registro ? registro["value"] : valor);
     // Solo un entero que cabe en la columna es un id posible: otro (1.5, un número enorme) no existe, y
     // preguntarle a la base por él rompe con un 500.
-    referencias.push({ ruta, biblioteca, id: id !== undefined && Number.isInteger(id) && id > 0 && id <= ID_MAXIMO ? id : Number.NaN });
+    referencias.push({ ruta, etiqueta: etiquetaDelCampo(campo), biblioteca, id: id !== undefined && Number.isInteger(id) && id > 0 && id <= ID_MAXIMO ? id : Number.NaN });
   }
   return referencias;
 }

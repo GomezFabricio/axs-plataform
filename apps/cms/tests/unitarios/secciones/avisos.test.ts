@@ -213,6 +213,22 @@ describe("los avisos del local del molde de perfumes", () => {
   });
 });
 
+describe("una foto ilustrativa en una sección (vista al costado)", () => {
+  it("la vista al costado lo avisa antes de publicar, con el mismo texto que el rechazo", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: 99 };
+
+    expect(avisosDe(datos, { ...SIN_LIMITE, fotosIlustrativas: new Set([99]) })).toEqual([
+      "«Presentación» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto.",
+    ]);
+  });
+
+  it("un sitio sin fotos marcadas no trae el aviso", () => {
+    expect(avisosDe(documento(), { ...SIN_LIMITE, fotosIlustrativas: new Set() })).toEqual([]);
+  });
+});
+
 describe("un archivo que no es del cliente del sitio (vista al costado, pendiente de la tarea 5)", () => {
   /** La vista al costado deja en `null` el archivo que no es del cliente y le pasa a los avisos la ruta de cada uno. */
   function conAjenos(datos: Record<string, unknown>, ajenos: string[]): string[] {

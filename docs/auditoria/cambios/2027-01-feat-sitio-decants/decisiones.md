@@ -466,3 +466,25 @@ campos de decants de `productos`) fijó, además de lo que dice el plan:
   puede ser la foto de un producto. Solo Axs puede sacarle la marca.»
 **Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
 **Quién:** [Propuesta]
+
+## D45: Lo que decidió la tarea 3, ninguna foto ilustrativa en una sección al publicar (2026-12-22)
+
+**Qué:** además de lo que dicen el plan, D42 y los rulings M1, M5 y el par T3 con T11 del preflight, la tarea 3 fijó:
+- La regla (`reglaDeLasFotosIlustrativas`, en `reglas/publicacion.ts`) no recorre `rutasDeArchivo`: usa `referenciasDe` sobre
+  `CAMPOS_DEL_SITIO` (los ajustes y la lista de secciones, en `reglas/referencias.ts`), porque la regla es una función pura sin la
+  colección a mano y `lugarDe` necesita la ruta con el índice de la sección (`secciones.2.imagen`), que las de `rutasDeArchivo` no
+  llevan. `Referencia` suma `etiqueta` (el nombre del campo en el panel) para nombrar el lugar de un campo suelto, como pide M5. Un
+  test fija que los campos de foto de `CAMPOS_DEL_SITIO` son los mismos que los de la colección `sitios`.
+- Mira todo el documento, también las secciones ocultas y los ajustes: no filtra por `visible`. Un mensaje por foto (una galería con
+  dos fotos marcadas da dos, cada uno con su ruta); la vista al costado los junta con `new Set`.
+- `armarContextoDePublicacion` llena `fotosIlustrativas` con una sola consulta a `medios` (`id in <las que nombra el sitio>` y
+  `esIlustrativa = true`), con `overrideAccess: true` y la petición de la operación; sin fotos nombradas no consulta. Una foto
+  marcada por SQL después de usarla frena igual la próxima publicación.
+- La vista al costado no suma código: `avisosDeVistaPrevia` ya llama a `incumplimientosDePublicacion`, así que el contexto basta.
+- La foto 1 de un producto marcada no cuenta (los productos no son del documento del sitio) y un borrador con la foto marcada se
+  guarda: la regla vale solo al publicar.
+- Un sitio de Casa Benítez de prueba con tres secciones visibles baja el mínimo del molde a tres mientras corre el test
+  (`conElMoldeCambiado`), para no armar una cuarta sección que el test no necesita.
+- La sección 21 y la sección 16 del diseño pasan a «ilustrativa» en los mensajes que faltaban (M1).
+**Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
+**Quién:** [Propuesta]

@@ -15,14 +15,17 @@ import { SOLO_EN_LA_VARIANTE } from "../bloques/comunes";
 import { contarLugaresUsados } from "../lugares";
 import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
 import type { ContextoDePublicacion } from "./contexto";
+import { lugarDe } from "./lugarDe";
 import { camposDeArriba, etiquetaDelCampo, recorrerCampos } from "./recorrer";
+import { CAMPOS_DEL_SITIO, referenciasDe } from "./referencias";
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
  * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8), los lugares del plan, el
  * texto de ejemplo (sección 7 del diseño del molde de marca personal), la foto que falta en una sección de catálogo
  * (sección 14), el catálogo sin productos y los productos de ejemplo (diseño del molde de perfumerías). Un borrador
- * puede quedar a mitad de camino; lo publicado, nunca. (La regla del botón del pack de DP7 se quitó en la
+ * puede quedar a mitad de camino; lo publicado, nunca. La de las fotos ilustrativas (diseño del sitio de decants, sección 16)
+ * mira todo el documento, también lo oculto. (La regla del botón del pack de DP7 se quitó en la
  * tarea 18, cuando se diseñó su aspecto.)
  *
  * Trabajan sobre el documento entero, con la forma que guarda Payload (`blockType`, `variante`,
@@ -268,6 +271,24 @@ function reglaDeLosProductosDeEjemplo(contexto: ContextoDePublicacion): Incumpli
   return [{ ruta: "secciones", mensaje: `Hay productos de ejemplo activos: ${lista}. Cambialos por los tuyos o borralos.` }];
 }
 
+/**
+ * Regla de las fotos ilustrativas (diseño del sitio de decants, sección 16): una foto marcada como ilustrativa va solo como la
+ * foto de un producto, así que ningún sitio se publica con una en una sección o en los ajustes (la imagen al compartir). Se
+ * miran todas las secciones, también las ocultas: el documento publicado las guarda y bastaría con mostrarlas. Qué fotos están
+ * marcadas lo dice quien arma el contexto (`fotosIlustrativas`); sin el dato, ninguna. La foto de prueba de un producto la
+ * frena el guardado del producto y el endpoint.
+ */
+function reglaDeLasFotosIlustrativas(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[] {
+  const marcadas = contexto.fotosIlustrativas;
+  if (marcadas === undefined || marcadas.size === 0) return [];
+  return referenciasDe(datos, CAMPOS_DEL_SITIO)
+    .filter(({ biblioteca, id }) => biblioteca === "medios" && marcadas.has(id))
+    .map(({ ruta, etiqueta }) => ({
+      ruta,
+      mensaje: `«${lugarDe(ruta, datos, CAMPOS_DEL_SITIO) ?? etiqueta}» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto.`,
+    }));
+}
+
 /** Cómo se llama cada texto de un producto en los mensajes. */
 const ETIQUETAS_DE_LOS_TEXTOS_DEL_PRODUCTO: Readonly<Record<TextoDeUnProducto, string>> = {
   casa: "Casa",
@@ -405,6 +426,7 @@ export function incumplimientosDePublicacion(
     ...reglaDelCatalogo(visibles, contexto),
     ...reglaDeLosProductosDeEjemplo(contexto),
     ...reglaDeLosTextosDeEjemploDeLosProductos(contexto),
+    ...reglaDeLasFotosIlustrativas(datos, contexto),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),
   ];
