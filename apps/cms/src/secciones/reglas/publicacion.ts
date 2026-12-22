@@ -1,9 +1,27 @@
-import { FAMILIAS, type Molde, type TipoDeSeccion } from "@axs/cms-client";
+import type { Field } from "payload";
+import {
+  FAMILIAS,
+  TIPOS_DE_CATALOGO,
+  textosQueSiguenDeEjemplo,
+  type Molde,
+  type TipoDeCatalogo,
+  type TextoDeUnProducto,
+  type TipoDeSeccion,
+} from "@axs/cms-client";
+import { ETIQUETAS_DE_LAS_PARTES, parteDelCampo } from "../../panel/editorDelSitio";
+import { CAMPOS_DE_AJUSTES } from "../ajustes";
+import { BLOQUES } from "../bloques";
+import { SOLO_EN_LA_VARIANTE } from "../bloques/comunes";
+import { contarLugaresUsados } from "../lugares";
 import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
+import type { ContextoDePublicacion } from "./contexto";
+import { camposDeArriba, etiquetaDelCampo, recorrerCampos } from "./recorrer";
 
 /**
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
- * (obligatorias y mínimo), 4, 5, 6 y 10 y la validez de las acciones `seccion` (sección 8). Un borrador
+ * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8), los lugares del plan, el
+ * texto de ejemplo (sección 7 del diseño del molde de marca personal), la foto que falta en una sección de catálogo
+ * (sección 14), el catálogo sin productos y los productos de ejemplo (diseño del molde de perfumerías). Un borrador
  * puede quedar a mitad de camino; lo publicado, nunca. (La regla del botón del pack de DP7 se quitó en la
  * tarea 18, cuando se diseñó su aspecto.)
  *
@@ -14,20 +32,37 @@ import { etiquetaDe, type Incumplimiento } from "./cadaGuardado";
  */
 
 /**
- * Las listas que piden al menos un elemento (regla 10), por tipo de sección: el campo de esa sección. La
- * sección se dibuja con un título y un cuerpo vacío si la lista no tiene nada; la de reels, sin reels, no se
- * dibuja (DP23: queda oculta, y una visible necesita al menos uno).
+ * Las listas que piden un mínimo de elementos (regla 10), por tipo de sección: el campo de esa sección y cuántos
+ * elementos necesita. La sección se dibuja con un título y un cuerpo vacío si la lista no tiene nada; la de reels,
+ * sin reels, no se dibuja (DP23: queda oculta, y una visible necesita al menos uno). Las del molde de marca
+ * personal piden lo que su diseño necesita para verse bien (diseño, sección 8): tres fotos, dos cifras, dos
+ * publicaciones.
  */
-export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, string>>> = {
-  faq: "items",
-  testimonios: "testimonios",
-  sobreMi: "parrafos",
-  marcas: "marcas",
-  comoTrabajo: "pasos",
-  sabrinaPilares: "pilares",
-  sabrinaExperiencias: "experiencias",
-  sabrinaPack: "incluye",
-  sabrinaReels: "reels",
+export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: string; minimo: number }>>> = {
+  faq: { campo: "items", minimo: 1 },
+  testimonios: { campo: "testimonios", minimo: 1 },
+  sobreMi: { campo: "parrafos", minimo: 1 },
+  marcas: { campo: "marcas", minimo: 1 },
+  comoTrabajo: { campo: "pasos", minimo: 1 },
+  sabrinaPilares: { campo: "pilares", minimo: 1 },
+  sabrinaExperiencias: { campo: "experiencias", minimo: 1 },
+  sabrinaPack: { campo: "incluye", minimo: 1 },
+  sabrinaReels: { campo: "reels", minimo: 1 },
+  // `portada` no tiene listas y `propuestas[].incluye`, que está dentro de otra lista, puede quedar vacía.
+  galeria: { campo: "fotos", minimo: 3 },
+  enlaces: { campo: "enlaces", minimo: 1 },
+  cifras: { campo: "cifras", minimo: 2 },
+  propuestas: { campo: "propuestas", minimo: 1 },
+  contenidos: { campo: "piezas", minimo: 2 },
+  // Las del molde de perfumes (diseño del molde de perfumerías, sección 6): los destacados son una relación con productos, que
+  // cuenta como lista (D44), y el local necesita al menos un horario. El catálogo y las promociones no guardan productos: los
+  // arma el endpoint, y el catálogo tiene su propia regla (`reglaDelCatalogo`).
+  destacados: { campo: "productos", minimo: 1 },
+  local: { campo: "horarios", minimo: 1 },
+  // Las de lujo (diseño del molde de perfumerías, secciones 8.1 y 8.2): una pasarela con una sola diapositiva no tiene a dónde
+  // pasar, y la secuencia del producto estrella cuenta de 2 a 4 momentos.
+  pasarelaDeProductos: { campo: "diapositivas", minimo: 2 },
+  productoEstrella: { campo: "momentos", minimo: 2 },
 };
 
 /**
@@ -148,6 +183,14 @@ function reglaDelDestacado(visibles: Seccion[]): Incumplimiento[] {
       if (lista(seccion, "testimonios").filter((testimonio) => testimonio["destacado"] === true).length > 1) {
         incumplimientos.push({ ruta: `secciones.${seccion.indice}.testimonios`, mensaje: "Solo un testimonio puede ir destacado." });
       }
+    } else if (seccion.tipo === "propuestas") {
+      if (lista(seccion, "propuestas").filter((propuesta) => propuesta["destacada"] === true).length > 1) {
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.propuestas`, mensaje: "Solo una propuesta puede ir destacada." });
+      }
+    } else if (seccion.tipo === "enlaces") {
+      if (lista(seccion, "enlaces").filter((enlace) => enlace["destacado"] === true).length > 1) {
+        incumplimientos.push({ ruta: `secciones.${seccion.indice}.enlaces`, mensaje: "Solo un enlace puede ir destacado." });
+      }
     } else if (seccion.tipo === "sabrinaPilares") {
       const pilares = lista(seccion, "pilares");
       if (pilares.filter((pilar) => pilar["lugar"] === "grande").length > 1) {
@@ -161,18 +204,89 @@ function reglaDelDestacado(visibles: Seccion[]): Incumplimiento[] {
   return incumplimientos;
 }
 
-/** Regla 10: las listas de `LISTAS_CON_MINIMO` necesitan al menos un elemento. Una que ni viaja cuenta como vacía. */
+/** Regla 10: las listas de `LISTAS_CON_MINIMO` necesitan sus elementos. Una que ni viaja cuenta como vacía. */
 function reglaDeLasListasVacias(visibles: Seccion[]): Incumplimiento[] {
   return visibles.flatMap((seccion): Incumplimiento[] => {
-    const campo = typeof seccion.tipo === "string" && Object.hasOwn(LISTAS_CON_MINIMO, seccion.tipo)
+    const lista = typeof seccion.tipo === "string" && Object.hasOwn(LISTAS_CON_MINIMO, seccion.tipo)
       ? LISTAS_CON_MINIMO[seccion.tipo as TipoDeSeccion]
       : undefined;
-    if (campo === undefined) return [];
-    const valor = seccion.datos[campo];
-    return Array.isArray(valor) && valor.length > 0
-      ? []
-      : [{ ruta: `secciones.${seccion.indice}.${campo}`, mensaje: "Esta lista necesita al menos un elemento." }];
+    if (lista === undefined) return [];
+    const valor = seccion.datos[lista.campo];
+    if (Array.isArray(valor) && valor.length >= lista.minimo) return [];
+    const mensaje = lista.minimo === 1 ? "Esta lista necesita al menos un elemento." : `Esta lista necesita al menos ${lista.minimo} elementos.`;
+    return [{ ruta: `secciones.${seccion.indice}.${lista.campo}`, mensaje }];
   });
+}
+
+/**
+ * Un campo de foto que la sección no puede publicar sin: un archivo de la biblioteca de fotos, obligatorio o marcado para la
+ * variante con la que se ve la sección (`SOLO_EN_LA_VARIANTE`: la foto del local, solo en `fotoYDatos`).
+ */
+function esFotoObligatoria(campo: Field, variante: unknown): boolean {
+  if (campo.type !== "upload" || campo.relationTo !== "medios") return false;
+  return campo.required === true || (typeof variante === "string" && campo.custom?.[SOLO_EN_LA_VARIANTE] === variante);
+}
+
+/**
+ * Regla de la foto faltante (diseño, sección 14): una sección visible de catálogo no se publica sin las fotos que
+ * su bloque pide. Se mira cada campo de foto obligatorio, también el de cada elemento de una lista. Lo que publica
+ * el contrato nunca trae una foto nula (DP11): esta regla frena antes de guardar lo que no la tiene. Las secciones
+ * exclusivas de un molde a medida siguen con lo que pide Payload.
+ */
+function reglaDeLaFotoFaltante(visibles: Seccion[]): Incumplimiento[] {
+  return visibles.flatMap((seccion): Incumplimiento[] => {
+    const bloque = (TIPOS_DE_CATALOGO as readonly unknown[]).includes(seccion.tipo as TipoDeCatalogo)
+      ? BLOQUES.find((candidato) => candidato.slug === seccion.tipo)
+      : undefined;
+    if (!bloque) return [];
+    return recorrerCampos(bloque.fields, BLOQUES, seccion.datos, { ausentes: true })
+      .filter(({ campo, valor }) => esFotoObligatoria(campo, seccion.variante) && (valor === undefined || valor === null || valor === ""))
+      .map(({ ruta }) => ({ ruta: `secciones.${seccion.indice}.${ruta}`, mensaje: `Falta la foto en «${etiquetaDe(seccion.tipo)}».` }));
+  });
+}
+
+/**
+ * Regla del catálogo (diseño del molde de perfumerías, sección 6.1): un catálogo visible sin ningún producto que el público
+ * pueda ver no se publica. Cuántos hay lo cuenta quien arma el contexto (`productosActivos`); sin el dato, ninguno.
+ */
+function reglaDelCatalogo(visibles: Seccion[], contexto: ContextoDePublicacion): Incumplimiento[] {
+  if ((contexto.productosActivos ?? 0) > 0) return [];
+  return visibles
+    .filter((seccion) => seccion.tipo === "catalogo")
+    .map((seccion) => ({ ruta: `secciones.${seccion.indice}`, mensaje: "El catálogo necesita al menos un producto activo." }));
+}
+
+/**
+ * Regla de los productos de ejemplo (diseño del molde de perfumerías, secciones 7 y 10): un sitio no se publica mientras su
+ * cliente tenga un producto de ejemplo activo, se vea o no en una sección. Cuáles son lo dice quien arma el contexto
+ * (`productosDeEjemplo`); sin el dato, ninguno.
+ */
+function reglaDeLosProductosDeEjemplo(contexto: ContextoDePublicacion): Incumplimiento[] {
+  const nombres = contexto.productosDeEjemplo ?? [];
+  if (nombres.length === 0) return [];
+  const lista = nombres.map((nombre) => `«${nombre}»`).join(", ");
+  return [{ ruta: "secciones", mensaje: `Hay productos de ejemplo activos: ${lista}. Cambialos por los tuyos o borralos.` }];
+}
+
+/** Cómo se llama cada texto de un producto en los mensajes. */
+const ETIQUETAS_DE_LOS_TEXTOS_DEL_PRODUCTO: Readonly<Record<TextoDeUnProducto, string>> = {
+  casa: "Casa",
+  descripcion: "Descripción",
+  salida: "Notas de salida",
+  corazon: "Notas de corazón",
+  fondo: "Notas de fondo",
+};
+
+/**
+ * Regla de los textos de ejemplo de un producto (D72): un producto que dejó de ser de ejemplo (el cliente le cambió el nombre y le
+ * puso foto) no se publica con la casa, la descripción o una nota de uno de ejemplo. Un mensaje por producto y texto. Los que
+ * siguen siendo de ejemplo ya los frena `reglaDeLosProductosDeEjemplo`. Sin el dato, ninguno.
+ */
+function reglaDeLosTextosDeEjemploDeLosProductos(contexto: ContextoDePublicacion): Incumplimiento[] {
+  return (contexto.productosConTextoDeEjemplo ?? []).map(({ nombre, texto }) => ({
+    ruta: "secciones",
+    mensaje: `El producto «${nombre}» todavía tiene el texto de ejemplo en «${ETIQUETAS_DE_LOS_TEXTOS_DEL_PRODUCTO[texto]}».`,
+  }));
 }
 
 /** Cada acción `seccion` que hay en `valor` y la ruta de su grupo. Un destino guardado en una acción de otro tipo no cuenta. */
@@ -205,10 +319,78 @@ function reglaDeLasAccionesHaciaSecciones(datos: Record<string, unknown>, visibl
 }
 
 /**
- * Los incumplimientos de publicación de un documento. `datos` es el documento entero (lo guardado con el
- * cambio encima) y `molde`, el de su sitio.
+ * Regla de los lugares (diseño, sección 4): el sitio no muestra más secciones que los lugares de su plan. Un lugar es
+ * una sección visible, la portada incluida; las ocultas no ocupan lugar. Sin límite (`null`, un sitio a medida) no hay nada que juzgar.
  */
-export function incumplimientosDePublicacion(datos: Record<string, unknown>, molde: Molde): Incumplimiento[] {
+function reglaDeLosLugares(secciones: Seccion[], lugares: number | null): Incumplimiento[] {
+  if (lugares === null) return [];
+  const usados = contarLugaresUsados(secciones);
+  if (usados <= lugares) return [];
+  return [
+    {
+      ruta: "secciones",
+      mensaje: `Tu plan incluye ${lugares} lugares y el sitio muestra ${usados} secciones. Ocultá ${usados - lugares} para publicar.`,
+    },
+  ];
+}
+
+/**
+ * La etiqueta del campo `nombre` que está en el camino de `ruta` (sin los números de las filas), buscada en `campos`. Para
+ * un texto suelto de una lista (`parrafos.0.texto`, con `nombre` `parrafos`) es la de la lista. Sin un campo con ese nombre
+ * en el camino, el nombre tal cual.
+ */
+function etiquetaEnElCamino(campos: Field[], ruta: string[], nombre: string): string {
+  let etiqueta = nombre;
+  let actuales = campos;
+  for (const segmento of ruta.filter((parte) => !/^\d+$/.test(parte))) {
+    const campo = camposDeArriba(actuales).find((candidato) => "name" in candidato && candidato.name === segmento);
+    if (!campo) break;
+    if (segmento === nombre) etiqueta = etiquetaDelCampo(campo);
+    actuales = "fields" in campo ? campo.fields : [];
+  }
+  return etiqueta;
+}
+
+/**
+ * Regla del texto de ejemplo (diseño, sección 7): una sección visible o un ajuste no se publica con un texto a reemplazar
+ * igual al de la plantilla de su molde, con los marcadores puestos con la generación del sitio. Qué sigue de ejemplo lo
+ * decide `textosQueSiguenDeEjemplo`; acá se arma cada mensaje con la etiqueta de la sección (o el nombre de la parte del
+ * editor donde está el ajuste) y la del campo. Sin plantilla o sin generación (Sabrina, un sitio creado a mano) no pide
+ * nada: no hay con qué comparar.
+ */
+export function reglaDelTextoDeEjemplo(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[] {
+  if (!contexto.plantilla || !contexto.generacion) return [];
+  const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
+  return textosQueSiguenDeEjemplo(datos, contexto.plantilla, contexto.generacion).map(({ ruta, campo }): Incumplimiento => {
+    const [primero = "", ...resto] = ruta.split(".");
+    let lugar: string;
+    let etiqueta: string;
+    if (primero === "secciones") {
+      const [indice, ...enLaSeccion] = resto;
+      const fila: unknown = secciones[Number(indice)];
+      const tipo = esRegistro(fila) ? fila["blockType"] : undefined;
+      const bloque = BLOQUES.find((candidato) => candidato.slug === tipo);
+      lugar = etiquetaDe(tipo);
+      etiqueta = etiquetaEnElCamino(bloque?.fields ?? [], enLaSeccion, campo);
+    } else {
+      const parte = parteDelCampo(primero);
+      lugar = parte ? ETIQUETAS_DE_LAS_PARTES[parte] : etiquetaEnElCamino(CAMPOS_DE_AJUSTES, [primero], primero);
+      etiqueta = etiquetaEnElCamino(CAMPOS_DE_AJUSTES, [primero, ...resto], campo);
+    }
+    return { ruta, mensaje: `«${lugar}» todavía tiene el texto de ejemplo en «${etiqueta}».` };
+  });
+}
+
+/**
+ * Los incumplimientos de publicación de un documento. `datos` es el documento entero (lo guardado con el
+ * cambio encima), `molde`, el de su sitio, y `contexto`, lo que no está en el documento y arma quien llama (los
+ * lugares del plan, la plantilla del molde y la generación del sitio).
+ */
+export function incumplimientosDePublicacion(
+  datos: Record<string, unknown>,
+  molde: Molde,
+  contexto: ContextoDePublicacion,
+): Incumplimiento[] {
   const secciones = seccionesDe(datos);
   const visibles = secciones.filter((seccion) => seccion.visible);
   return [
@@ -218,6 +400,12 @@ export function incumplimientosDePublicacion(datos: Record<string, unknown>, mol
     ...reglaDeLaMismaFamilia(visibles),
     ...reglaDelDestacado(visibles),
     ...reglaDeLasListasVacias(visibles),
+    ...reglaDelTextoDeEjemplo(datos, contexto),
+    ...reglaDeLaFotoFaltante(visibles),
+    ...reglaDelCatalogo(visibles, contexto),
+    ...reglaDeLosProductosDeEjemplo(contexto),
+    ...reglaDeLosTextosDeEjemploDeLosProductos(contexto),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
+    ...reglaDeLosLugares(secciones, contexto.lugares),
   ];
 }

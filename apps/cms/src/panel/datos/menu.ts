@@ -1,16 +1,18 @@
+import { MOLDES, type ClaveMolde } from "@axs/cms-client";
 import type { PayloadRequest } from "payload";
 import { formatAdminURL } from "payload/shared";
 import { puede } from "../../permisos/motor";
 import { resolverPersona } from "../../permisos/persona";
 import type { Persona } from "../../permisos/tipos";
-import { direccionPublicaDelSitio } from "../../secciones/contrato/armarContenido";
+import { direccionDelSitioParaElPanel } from "../../secciones/contrato/armarContenido";
 import { SIN_ACCIONES, accionesDelBuscador, comandosDelBuscador, type Comando } from "../buscador";
 import { mismoEspacio, type Espacio } from "../eleccionDelEspacio";
 import { espacioDeLaPeticion, espaciosDeLaPeticion, preferenciaGuardada, type OpcionDeEspacio } from "../espacio";
 import { itemsDelMenu, type ItemDelMenu } from "../menu";
 import { nombreVisible } from "../personas";
 import { CLAVE_DE_PREFERENCIA_DEL_MENU, leerMenuAchicado } from "../preferencias";
-import { idDelSitioDeLaClienta, rutaDelEditorDelSitio } from "../sitio";
+import { idYMoldeDeLosSitiosDeLasClientas, rutaDelEditorDelSitio } from "../sitio";
+import type { Sitio } from "../../payload-types";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 /**
@@ -26,8 +28,11 @@ const TEXTOS = TEXTOS_DEL_PANEL.axs.menu;
 export interface EspacioDelMenu {
   espacio: Espacio;
   nombre: string;
-  /** «Plataforma» para Axs; «Sitio a medida» para una clienta (el esquema no tiene plan todavía). */
-  detalle: string;
+  /**
+   * «Plataforma» para Axs; para una clienta, el plan del molde de su sitio («Sitio a medida» o «Sitio genérico»), o nada si no
+   * tiene sitio o quien mira no puede verlo.
+   */
+  detalle: string | null;
   inicial: string;
 }
 
@@ -61,29 +66,35 @@ function inicialDe(texto: string): string {
   return texto.charAt(0).toLocaleUpperCase("es");
 }
 
-function espacioDelMenu(opcion: OpcionDeEspacio): EspacioDelMenu {
+/** Lo que dice debajo del nombre de una clienta: el plan del molde de su sitio (`MOLDES[molde].plan`), o nada sin molde. */
+function detalleDelPlan(molde: string | undefined): string | null {
+  if (molde === undefined || !Object.hasOwn(MOLDES, molde)) return null;
+  return MOLDES[molde as ClaveMolde].plan === "generico" ? TEXTOS.sitioGenerico : TEXTOS.sitioAMedida;
+}
+
+function espacioDelMenu(opcion: OpcionDeEspacio, sitios: ReadonlyMap<number, Pick<Sitio, "molde">>): EspacioDelMenu {
   if (opcion.espacio.tipo === "axs") {
     return { espacio: opcion.espacio, nombre: opcion.nombre, detalle: TEXTOS.plataforma, inicial: TEXTOS_DEL_PANEL.axs.inicial };
   }
-  return { espacio: opcion.espacio, nombre: opcion.nombre, detalle: TEXTOS.sitioAMedida, inicial: inicialDe(opcion.nombre) };
+  return { espacio: opcion.espacio, nombre: opcion.nombre, detalle: detalleDelPlan(sitios.get(opcion.espacio.clienta)?.molde ?? undefined), inicial: inicialDe(opcion.nombre) };
 }
 
 /**
  * Las rutas del sitio de la clienta del espacio: su editor (el documento de `sitios`, si tiene y quien mira
- * puede verlo) y su dirección pública (si tiene dominio). Quien no tiene `sitio.ver` no lee el sitio, y el
- * menú solo le pide el id.
+ * puede verlo) y su dirección pública (su dominio o, en un sitio genérico, su subdominio). Quien no tiene `sitio.ver` no lee el sitio, y el
+ * menú solo le pide el id y el molde.
  */
-async function rutasDelSitio(
-  req: PayloadRequest,
-  persona: Persona | null,
+function rutasDelSitio(
   rutaDelAdmin: string,
   opcion: OpcionDeEspacio | undefined,
-): Promise<{ rutaDelSitio: string | null; urlDelSitio: string | null }> {
+  sitios: ReadonlyMap<number, Pick<Sitio, "id" | "molde">>,
+): { rutaDelSitio: string | null; urlDelSitio: string | null } {
   if (!opcion || opcion.espacio.tipo !== "clienta") return { rutaDelSitio: null, urlDelSitio: null };
-  const id = persona !== null && puede(persona, "sitio.ver") ? await idDelSitioDeLaClienta(req, opcion.espacio.clienta) : null;
+  const sitio = sitios.get(opcion.espacio.clienta) ?? null;
   return {
-    rutaDelSitio: id === null ? null : rutaDelEditorDelSitio(rutaDelAdmin, { id }),
-    urlDelSitio: direccionPublicaDelSitio(opcion.dominio),
+    rutaDelSitio: sitio === null ? null : rutaDelEditorDelSitio(rutaDelAdmin, sitio),
+    // Sin `sitio.ver` no se lee el sitio y no hay molde: queda el dominio propio, como antes de los genéricos.
+    urlDelSitio: direccionDelSitioParaElPanel(opcion, sitio?.molde ?? null),
   };
 }
 
@@ -107,23 +118,28 @@ export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
   const [persona, espacio, opciones] = await Promise.all([resolverPersona(req), espacioDeLaPeticion(req), espaciosDeLaPeticion(req)]);
   const opcionActual = espacio === null ? undefined : opciones.find((opcion) => mismoEspacio(opcion.espacio, espacio));
 
+  const conSelector = opciones.length > 1;
+  // Los sitios de las clientas que el menú nombra (la actual y, con selector, las demás), en una sola lectura. Sin `sitio.ver` no
+  // se lee ninguno: no hay ítem del sitio, «Ver el sitio» queda con el dominio propio y debajo del nombre no va el plan.
+  const nombradas = (conSelector ? opciones : opcionActual ? [opcionActual] : []).flatMap((opcion) => (opcion.espacio.tipo === "clienta" ? [opcion.espacio.clienta] : []));
+  const sitios = persona !== null && puede(persona, "sitio.ver") ? await idYMoldeDeLosSitiosDeLasClientas(req, nombradas) : new Map<number, Pick<Sitio, "id" | "molde">>();
+
   const rutaDelAdmin = formatAdminURL({ adminRoute, path: "" });
-  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...(await rutasDelSitio(req, persona, rutaDelAdmin, opcionActual)) });
+  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...rutasDelSitio(rutaDelAdmin, opcionActual, sitios) });
   const comandos = comandosDelBuscador(
     items,
     opciones.map(({ espacio: suyo, nombre }) => ({ espacio: suyo, nombre })),
     espacio,
     persona ? accionesDelBuscador(persona) : SIN_ACCIONES,
   );
-  const conSelector = opciones.length > 1;
   const achicado = req.user ? leerMenuAchicado(await preferenciaGuardada(req, Number(req.user.id), CLAVE_DE_PREFERENCIA_DEL_MENU)) : false;
 
   return {
     rutaDelAdmin,
     rutaDeLaApi: apiRoute,
-    actual: opcionActual ? espacioDelMenu(opcionActual) : null,
+    actual: opcionActual ? espacioDelMenu(opcionActual, sitios) : null,
     opciones: conSelector
-      ? opciones.map((opcion) => ({ ...espacioDelMenu(opcion), actual: opcion === opcionActual }))
+      ? opciones.map((opcion) => ({ ...espacioDelMenu(opcion, sitios), actual: opcion === opcionActual }))
       : [],
     rutaDeNuevaClienta:
       conSelector && persona && puede(persona, "clientas.crear")

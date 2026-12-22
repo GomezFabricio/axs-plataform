@@ -10,6 +10,7 @@ import {
   crearClienta,
   crearPerfil,
   crearPersona,
+  crearProducto,
   crearSitio,
   imagenDePrueba,
   obtenerPayloadDeTest,
@@ -214,6 +215,34 @@ const CASOS_DEL_SITIO: Partial<Record<ClavePermiso, CasoDePermiso>> = {
       // Un `PATCH` sin modo borrador escribe lo que ve el público: solo lo distingue de un borrador el hook.
       const respuesta = await pedir("PATCH", `/api/sitios/${sitio.id}`, { como: persona, json: { nombre } });
       return resultadoDe(`PATCH /api/sitios/${sitio.id}`, respuesta.status, 200, (await publicadoDe(sitio))?.nombre === nombre);
+    },
+  },
+};
+
+/** El producto tal como está guardado, leído como sistema. */
+async function productoGuardado(id: number) {
+  const payload = await obtenerPayloadDeTest();
+  const { docs } = await payload.find({ collection: "productos", where: { id: { equals: id } }, depth: 0, overrideAccess: true });
+  return docs[0];
+}
+
+const CASOS_DE_PRODUCTOS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "productos.ver": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const producto = await crearProducto(clienta);
+      const respuesta = await pedir("GET", "/api/productos", { como: persona });
+      const ids = respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];
+      return resultadoDe("GET /api/productos", respuesta.status, 200, ids.includes(producto.id));
+    },
+  },
+  "productos.editar": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const producto = await crearProducto(clienta);
+      const nombre = `Editado ${Math.random().toString(36).slice(2, 10)}`;
+      const respuesta = await pedir("PATCH", `/api/productos/${producto.id}`, { como: persona, json: { nombre } });
+      return resultadoDe("PATCH /api/productos/:id", respuesta.status, 200, (await productoGuardado(producto.id))?.nombre === nombre);
     },
   },
 };
@@ -431,6 +460,7 @@ const CASOS = {
   ...casosDeArchivos("medios", "fotos", "textoAlternativo"),
   ...casosDeArchivos("videos", "videos", "nombre"),
   ...CASOS_DEL_SITIO,
+  ...CASOS_DE_PRODUCTOS,
   ...CASOS_DEL_REGISTRO,
   ...CASOS_DE_PARAMETROS,
 } as Record<ClavePermiso, CasoDePermiso>;

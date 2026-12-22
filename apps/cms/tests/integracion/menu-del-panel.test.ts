@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Payload } from "payload";
 import { createLocalReq } from "payload";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { datosDelMenu, type DatosDelMenu } from "@/panel/datos/menu";
 import { ICONO_DE_LA_PESTANA } from "@/panel/iconoDeLaPestana";
 import { CLAVE_DE_PREFERENCIA_DEL_MENU } from "@/panel/preferencias";
@@ -11,12 +11,14 @@ import { seedSabrina } from "@/seed/sabrina";
 import type { Clienta } from "@/payload-types";
 import {
   comoUsuarioDeTest,
+  contenidoMinimoDeMarcaPersonal,
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
   crearEditora,
   crearPerfil,
   crearPersona,
+  crearSitio,
   obtenerPayloadDeTest,
   peticionDe,
   type UsuarioDeTest,
@@ -75,14 +77,69 @@ function comandos(datos: DatosDelMenu): string[] {
   return datos.comandos.map((comando) => comando.etiqueta);
 }
 
+describe("«Ver el sitio» de un sitio genérico sin dominio propio", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  let n = 0;
+  async function generico(dominio?: string): Promise<{ clienta: Clienta; titular: UsuarioDeTest }> {
+    n += 1;
+    const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
+    await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+    return { clienta, titular: await crearDuena(clienta) };
+  }
+
+  const verSitio = (datos: DatosDelMenu): string | undefined => datos.items.find((item) => item.id === "verSitio")?.ruta;
+
+  it("lleva a su subdominio", async () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+    const { clienta, titular } = await generico();
+
+    expect(verSitio(await datosDe(titular))).toBe(`https://${clienta.slug}.sitios.axs.test`);
+  });
+
+  it("con dominio propio lleva al dominio", async () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+    const { titular } = await generico("anagauna.com.ar");
+
+    expect(verSitio(await datosDe(titular))).toBe("https://anagauna.com.ar");
+  });
+
+  it("sin DOMINIO_DE_SITIOS no hay enlace", async () => {
+    const { titular } = await generico();
+
+    expect(verSitio(await datosDe(titular))).toBeUndefined();
+  });
+
+  it("un sitio a medida sin dominio sigue sin enlace, aunque haya DOMINIO_DE_SITIOS", async () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+    const aMedida = await crearClienta();
+    await crearSitio(aMedida);
+    const titular = await crearDuena(aMedida);
+
+    expect(verSitio(await datosDe(titular))).toBeUndefined();
+  });
+
+  it("quien no tiene sitio.ver no lee el sitio y queda como antes: sin molde, solo el dominio propio", async () => {
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+    const sinDominio = await generico();
+    const conDominio = await generico("anagauna.com.ar");
+    const soloFotos = async (clienta: Clienta) => crearPersona({ tipo: "clienta", clientas: [clienta], perfiles: [await crearPerfil({ tipo: "clienta", permisos: ["fotos.ver"] })] });
+
+    expect(verSitio(await datosDe(await soloFotos(sinDominio.clienta)))).toBeUndefined();
+    expect(verSitio(await datosDe(await soloFotos(conDominio.clienta)))).toBe("https://anagauna.com.ar");
+  });
+});
+
 describe("el menú de una persona de la clienta", () => {
-  it("la Dueña ve su espacio, sin selector, con Inicio, Mi sitio, Fotos y videos, Mi equipo y Ver el sitio", async () => {
+  it("la Dueña ve su espacio, sin selector, con Inicio, Mi sitio, Productos, Fotos y videos, Mi equipo y Ver el sitio", async () => {
     const datos = await datosDe(duena);
 
     expect(datos.actual).toEqual({ espacio: { tipo: "clienta", clienta: sabrina.id }, nombre: "Sabrina Báez", detalle: "Sitio a medida", inicial: "S" });
     expect(datos.opciones).toEqual([]);
     expect(datos.rutaDeNuevaClienta).toBeNull();
-    expect(etiquetas(datos)).toEqual(["Inicio", "Mi sitio", "Fotos y videos", "Mi equipo", "Ver el sitio"]);
+    expect(etiquetas(datos)).toEqual(["Inicio", "Mi sitio", "Productos", "Fotos y videos", "Mi equipo", "Ver el sitio"]);
     expect(datos.items.find((item) => item.id === "sitio")?.ruta).toBe(`/admin/collections/sitios/${await idDelSitioDe(sabrina)}`);
     expect(datos.items.find((item) => item.id === "verSitio")?.ruta).toBe("https://sabrinabaez.com");
     expect(datos.clientaVisitada).toBeNull();
@@ -137,7 +194,7 @@ describe("el menú de una persona de la clienta", () => {
   it("la Editora no ve Mi equipo, y el buscador no le ofrece restablecer", async () => {
     const datos = await datosDe(editora);
 
-    expect(etiquetas(datos)).toEqual(["Inicio", "Mi sitio", "Fotos y videos", "Ver el sitio"]);
+    expect(etiquetas(datos)).toEqual(["Inicio", "Mi sitio", "Productos", "Fotos y videos", "Ver el sitio"]);
     expect(comandos(datos)).toContain("Subir fotos o videos");
     expect(comandos(datos)).not.toContain("Restablecer una contraseña");
   });
@@ -188,13 +245,29 @@ describe("el menú de una persona de Axs", () => {
     expect(datos.clientaVisitada).toBeNull();
   });
 
+  it("debajo del nombre de cada clienta va su plan, según el molde de su sitio: a medida, genérico, o nada si no tiene sitio", async () => {
+    // Revisión final de los moldes: decía «Sitio a medida» de toda clienta, también de las de un molde genérico.
+    await elegirEspacioDe(dueno, { tipo: "axs" });
+    const generica = await crearClienta();
+    await crearSitio(generica, { datos: await contenidoMinimoDeMarcaPersonal(generica) });
+    const sinSitio = await crearClienta();
+
+    const datos = await datosDe(dueno);
+    const detalle = (clienta: Clienta) => datos.opciones.find((opcion) => opcion.espacio.tipo === "clienta" && opcion.espacio.clienta === clienta.id)?.detalle;
+    expect(detalle(sabrina)).toBe("Sitio a medida");
+    expect(detalle(generica)).toBe("Sitio genérico");
+    expect(detalle(sinSitio)).toBeNull();
+    // La Dueña de la genérica lo ve en su propio espacio.
+    expect((await datosDe(await crearDuena(generica))).actual?.detalle).toBe("Sitio genérico");
+  });
+
   it("en el espacio de Sabrina: su menú de Axs, el aviso con su nombre y el buscador con «Volver a Axs»", async () => {
     await elegirEspacioDe(dueno, { tipo: "clienta", clienta: sabrina.id });
 
     const datos = await datosDe(dueno);
 
     expect(datos.actual?.nombre).toBe("Sabrina Báez");
-    expect(etiquetas(datos)).toEqual(["Resumen", "Sitio", "Fotos y videos", "Equipo", "Ver el sitio"]);
+    expect(etiquetas(datos)).toEqual(["Resumen", "Sitio", "Productos", "Fotos y videos", "Equipo", "Ver el sitio"]);
     expect(datos.clientaVisitada).toBe("Sabrina Báez");
     expect(comandos(datos)).toContain("Volver a Axs");
     expect(datos.opciones.find((opcion) => opcion.actual)?.nombre).toBe("Sabrina Báez");

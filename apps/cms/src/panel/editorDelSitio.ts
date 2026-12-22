@@ -23,6 +23,25 @@ function esRegistro(valor: unknown): valor is Record<string, unknown> {
 /** «Secciones», «Contacto y enlaces», «Colores y movimiento», «Bandera», «Buscadores». */
 export const ETIQUETAS_DE_LAS_PARTES: Readonly<Record<ParteDelEditor, string>> = TEXTOS.partes;
 
+/**
+ * Qué campos de `sitios` van en cada parte, en el orden de `PARTES_DEL_EDITOR` (DP28). `clienta`, `molde` y `nombre` quedan
+ * arriba, fuera de las pestañas, y `generacion` al final, oculto. Los textos de los precios van debajo de la lista de
+ * secciones (D40). Lo usan la configuración de `sitios` (cada pestaña) y la regla del texto de ejemplo (el nombre de la
+ * parte donde está un ajuste).
+ */
+export const CAMPOS_DE_CADA_PARTE: Readonly<Record<ParteDelEditor, readonly string[]>> = {
+  secciones: ["secciones", "textosDePrecios"],
+  contacto: ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
+  colores: ["paleta", "estiloDeAnimacion"],
+  bandera: ["bandera"],
+  buscadores: ["seo"],
+};
+
+/** La parte del editor donde está un campo del primer nivel de `sitios`; ninguna si va fuera de las pestañas. */
+export function parteDelCampo(nombre: string): ParteDelEditor | undefined {
+  return PARTES_DEL_EDITOR.find((parte) => CAMPOS_DE_CADA_PARTE[parte].includes(nombre));
+}
+
 /** El nombre de la consulta que dice qué parte abrir: `<editor>?parte=colores`. */
 export const CONSULTA_DE_LA_PARTE = "parte";
 
@@ -47,11 +66,25 @@ export const ICONOS_DE_TIPO: Readonly<Record<TipoDeSeccion, string>> = {
   marcas: "storefront",
   comoTrabajo: "path",
   proposito: "sparkle",
+  portada: "identification-card",
+  galeria: "images",
+  enlaces: "link",
+  cifras: "chart-bar",
+  propuestas: "tag",
+  contenidos: "play-circle",
+  // Las de productos del molde de perfumes: ninguno repite el de otra sección del mismo molde (D48 del molde de perfumerías).
+  catalogo: "squares-four",
+  destacados: "medal",
+  promociones: "seal-percent",
+  local: "map-pin",
   sabrinaHero: "image-square",
   sabrinaPilares: "squares-four",
   sabrinaExperiencias: "calendar-heart",
   sabrinaPack: "package",
   sabrinaReels: "video-camera",
+  // Las de lujo (tarea 6 del molde de perfumerías).
+  pasarelaDeProductos: "film-strip",
+  productoEstrella: "star-four",
 };
 
 /** El ícono de la fila de una sección; uno genérico para un tipo que el catálogo no conoce. */
@@ -66,10 +99,14 @@ function idDeFoto(valor: unknown): number | null {
   return null;
 }
 
+/** Los campos que guardan una foto: `imagen` en casi todo y `portada` en cada publicación de los contenidos (`campoFotoDeCatalogo`). */
+const CAMPOS_DE_FOTO: readonly string[] = ["imagen", "portada"];
+
 /**
- * La primera foto (un campo `imagen`) que hay en un trozo del sitio, en el orden en que viene, o `null`. Todas las
- * fotos de las secciones y de los ajustes se llaman `imagen` (`campoImagen`). La usan la fila de cada sección del
- * editor y la tarjeta del resumen (`primeraFotoDelSitio`).
+ * La primera foto (un campo `imagen`, o la `portada` de una pieza de contenidos) que hay en un trozo del sitio, en el orden en
+ * que viene, o `null`. Las fotos de las secciones y de los ajustes se llaman `imagen` (`campoImagen`); la de cada publicación
+ * de los contenidos, `portada`, así que sin ella la fila de esa sección y la tarjeta del resumen no tendrían miniatura. La usan
+ * la fila de cada sección del editor y la tarjeta del resumen (`primeraFotoDelSitio`).
  */
 export function primeraFotoEn(contenido: unknown): number | null {
   if (Array.isArray(contenido)) {
@@ -81,7 +118,7 @@ export function primeraFotoEn(contenido: unknown): number | null {
   }
   if (!esRegistro(contenido)) return null;
   for (const [clave, hijo] of Object.entries(contenido)) {
-    const id = clave === "imagen" ? idDeFoto(hijo) : primeraFotoEn(hijo);
+    const id = CAMPOS_DE_FOTO.includes(clave) ? idDeFoto(hijo) : primeraFotoEn(hijo);
     if (id !== null) return id;
   }
   return null;

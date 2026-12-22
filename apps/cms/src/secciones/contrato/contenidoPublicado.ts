@@ -1,6 +1,8 @@
+import { createLocalReq } from "payload";
 import type { Payload } from "payload";
 import { ContenidoDeSitioSchema, type ContenidoDeSitio } from "@axs/cms-client";
-import { armarContenidoDeSitio } from "./armarContenido";
+import { productosParaLasSecciones } from "../productosDelSitio";
+import { armarContenidoDeSitio, bloquesQueSeMuestran } from "./armarContenido";
 
 /**
  * Lo que da leer el contenido publicado de un sitio por el slug de su cliente: el sitio, que no hay nada
@@ -20,6 +22,9 @@ export type LecturaDelContenidoPublicado =
  * posterior vive en las versiones y no la toca. Profundidad 1 para que las fotos y los videos lleguen
  * poblados; el contenido se arma campo por campo, así lo que traen esos archivos (el cliente, las fechas) no
  * sale. Se sirve lo que el contrato acepta, no lo que se armó: lo que el esquema no nombra no sale nunca.
+ *
+ * Los productos de las secciones se buscan antes de armar, con el cliente del sitio y como lo ve el público: activos, sin los
+ * de ejemplo y con foto (`productosParaLasSecciones`).
  */
 export async function leerContenidoPublicado(payload: Payload, slug: string): Promise<LecturaDelContenidoPublicado> {
   const clientas = await payload.find({
@@ -42,7 +47,8 @@ export async function leerContenidoPublicado(payload: Payload, slug: string): Pr
   const sitio = sitios.docs[0];
   if (!sitio) return { estado: "noEncontrado" };
 
-  const validado = ContenidoDeSitioSchema.safeParse(armarContenidoDeSitio(sitio, clienta, { ahora: new Date(), vistaPrevia: false }));
+  const productos = await productosParaLasSecciones(await createLocalReq({}, payload), sitio, bloquesQueSeMuestran(sitio), { publico: true });
+  const validado = ContenidoDeSitioSchema.safeParse(armarContenidoDeSitio(sitio, clienta, { ahora: new Date(), vistaPrevia: false, productos }));
   if (!validado.success) {
     return { estado: "invalido", rutas: validado.error.issues.map((problema) => problema.path.join(".")) };
   }

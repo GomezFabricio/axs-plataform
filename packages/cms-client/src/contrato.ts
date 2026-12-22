@@ -1,21 +1,27 @@
 import { z } from "zod";
 import {
   ItemFaqSchema,
+  MedioOSiluetaSchema,
   MedioSchema,
   PasoTrabajoSchema,
   TestimonioSchema,
 } from "./esquemas";
 import {
+  AccionEnlaceSchema,
   AccionSchema,
   AccionWhatsappSchema,
   BotonSchema,
   ClaveEstiloSchema,
+  ClaveMoldeSchema,
   ClavePaletaSchema,
   EnlaceSchema,
   IconoSchema,
+  PrecioSchema,
+  RedSchema,
   UrlHttpsSchema,
 } from "./catalogo/esquemas";
 import { VARIANTES } from "./catalogo/claves";
+import { FAMILIAS_OLFATIVAS, GENEROS } from "./catalogo/productos";
 import {
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaHeroSchema,
@@ -54,7 +60,7 @@ export const SeccionDeSobreMiSchema = z.object({
   copete: z.string(),
   titulo: z.string(),
   parrafos: z.array(z.string()),
-  imagen: MedioSchema,
+  imagen: MedioOSiluetaSchema,
 });
 
 /** El formulario siempre abre el WhatsApp del sitio (DP5): por eso no lleva acción propia. */
@@ -102,7 +108,224 @@ export const SeccionDePropositoSchema = z.object({
   texto: z.string(),
 });
 
-/** Las de catálogo primero y después las exclusivas, como `TIPOS_DE_SECCION`. */
+/*
+ * Las seis secciones de catálogo del molde de marca personal (diseño, sección 8). Sus fotos son `MedioOSiluetaSchema`:
+ * en la vista previa, una foto que falta llega nula y el sitio dibuja su silueta.
+ */
+
+/** La portada genérica: quién es y qué hace, con un botón. La de Sabrina sigue siendo `sabrinaHero`. */
+export const SeccionDePortadaSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("portada"),
+  variante: z.enum(VARIANTES.portada),
+  copete: z.string().nullable(),
+  titulo: z.string(),
+  bajada: z.string(),
+  botonPrincipal: BotonSchema,
+  botonSecundario: BotonSchema.nullable(),
+  imagen: MedioOSiluetaSchema,
+});
+
+export const FotoDeGaleriaSchema = z.object({ imagen: MedioOSiluetaSchema, leyenda: z.string().nullable() });
+
+/** Su mundo en fotos, con una leyenda opcional debajo de cada una. */
+export const SeccionDeGaleriaSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("galeria"),
+  variante: z.enum(VARIANTES.galeria),
+  titulo: z.string().nullable(),
+  fotos: z.array(FotoDeGaleriaSchema),
+});
+
+export const EnlaceDeEnlacesSchema = z.object({ texto: z.string(), icono: IconoSchema, accion: AccionSchema, destacado: z.boolean() });
+
+/** El destino del «link en la bio»: sus redes, su tienda, su último video. A lo sumo uno destacado. */
+export const SeccionDeEnlacesSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("enlaces"),
+  variante: z.enum(VARIANTES.enlaces),
+  titulo: z.string().nullable(),
+  bajada: z.string().nullable(),
+  enlaces: z.array(EnlaceDeEnlacesSchema),
+});
+
+/** Una cifra se escribe como la dice el creador («12,8 mil»): es texto, no número. */
+export const CifraSchema = z.object({ valor: z.string(), etiqueta: z.string(), icono: IconoSchema.nullable() });
+
+/** Los números que una marca pregunta antes de contratar. */
+export const SeccionDeCifrasSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("cifras"),
+  variante: z.enum(VARIANTES.cifras),
+  titulo: z.string().nullable(),
+  cifras: z.array(CifraSchema),
+  nota: z.string().nullable(),
+});
+
+export const PropuestaSchema = z.object({
+  nombre: z.string(),
+  descripcion: z.string(),
+  incluye: z.array(z.string()),
+  precio: PrecioSchema.nullable(),
+  destacada: z.boolean(),
+  boton: BotonSchema.nullable(),
+});
+
+/** Qué le ofrece a una marca y, si quiere, cuánto cuesta. El pack de Sabrina sigue siendo su exclusiva. */
+export const SeccionDePropuestasSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("propuestas"),
+  variante: z.enum(VARIANTES.propuestas),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  propuestas: z.array(PropuestaSchema),
+});
+
+/** Una publicación destacada: su portada, su título y la red donde se ve. Lleva a la publicación, no la reproduce. */
+export const PiezaDeContenidoSchema = z.object({ portada: MedioOSiluetaSchema, titulo: z.string(), red: RedSchema, accion: AccionEnlaceSchema });
+
+export const SeccionDeContenidosSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("contenidos"),
+  variante: z.enum(VARIANTES.contenidos),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  piezas: z.array(PiezaDeContenidoSchema),
+});
+
+/*
+ * Las cuatro secciones de productos del molde de perfumes (diseño del molde de perfumerías, secciones 6 y 9). Los productos
+ * llegan ya armados por el CMS: solo los activos del cliente del sitio, en el orden del panel, y en lo publicado sin los de
+ * ejemplo ni los que no tienen foto. Cada precio trae la promoción solo si está vigente. Ningún componente escribe un texto:
+ * los de los controles vienen en `textos` (D50).
+ */
+
+/** Una clave de una lista cerrada con la etiqueta que lee el visitante: el componente no la escribe. */
+function claveConEtiqueta<const T extends readonly [string, ...string[]]>(claves: T) {
+  return z.object({ clave: z.enum(claves), etiqueta: z.string() });
+}
+
+/** Un producto armado para el sitio. Su foto es nula solo en la vista previa (silueta), como toda foto de catálogo. */
+export const ProductoSchema = z.object({
+  id: z.number().int().positive(),
+  nombre: z.string(),
+  casa: z.string(),
+  descripcion: z.string().nullable(),
+  genero: claveConEtiqueta(GENEROS),
+  familia: claveConEtiqueta(FAMILIAS_OLFATIVAS),
+  notas: z.object({ salida: z.string().nullable(), corazon: z.string().nullable(), fondo: z.string().nullable() }),
+  presentaciones: z.array(z.object({ etiqueta: z.string(), precio: PrecioSchema })).min(1).max(6),
+  imagen: MedioOSiluetaSchema,
+});
+
+/** Los textos de la ficha de un producto: el botón de consulta, los rótulos de las notas y el de cerrarla. */
+const TEXTOS_DE_LA_FICHA = {
+  consultar: z.string(),
+  salida: z.string(),
+  corazon: z.string(),
+  fondo: z.string(),
+  cerrar: z.string(),
+};
+
+/**
+ * Todos los productos activos del cliente. `mensajeDeConsulta` lleva `{producto}` y `{presentacion}`: con la acción de
+ * WhatsApp, es el mensaje que abre el chat de cada presentación.
+ */
+export const SeccionDeCatalogoSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("catalogo"),
+  variante: z.enum(VARIANTES.catalogo),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  mostrarFiltros: z.boolean(),
+  accion: AccionSchema,
+  mensajeDeConsulta: z.string(),
+  textos: z.object({ todos: z.string(), verMas: z.string(), sinResultados: z.string(), ...TEXTOS_DE_LA_FICHA }),
+  productos: z.array(ProductoSchema),
+});
+
+/** Los que el cliente elige, en su orden: uno desactivado después de elegirlo no llega. */
+export const SeccionDeDestacadosSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("destacados"),
+  variante: z.enum(VARIANTES.destacados),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  accion: AccionSchema,
+  mensajeDeConsulta: z.string(),
+  textos: z.object(TEXTOS_DE_LA_FICHA),
+  productos: z.array(ProductoSchema),
+});
+
+/** Se llena sola con los que tienen una promoción vigente, hasta 8. Sin ninguno, la lista llega vacía y la sección no se dibuja. */
+export const SeccionDePromocionesSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("promociones"),
+  variante: z.enum(VARIANTES.promociones),
+  titulo: z.string(),
+  bajada: z.string().nullable(),
+  accion: AccionSchema,
+  mensajeDeConsulta: z.string(),
+  textos: z.object({ consultar: z.string() }),
+  productos: z.array(ProductoSchema),
+});
+
+export const HorarioSchema = z.object({ dias: z.string(), horas: z.string() });
+
+/** Dónde queda y cuándo abre. La foto se dibuja solo en `fotoYDatos`; en `datos` llega nula. */
+export const SeccionDeLocalSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("local"),
+  variante: z.enum(VARIANTES.local),
+  titulo: z.string(),
+  direccion: z.string(),
+  referencia: z.string().nullable(),
+  horarios: z.array(HorarioSchema),
+  boton: BotonSchema,
+  imagen: MedioOSiluetaSchema,
+});
+
+/*
+ * Las dos secciones de lujo (diseño del molde de perfumerías, secciones 8 y 9), solo de los moldes a medida. Axs elige cada
+ * producto y su clave de material; el producto llega armado como en el catálogo (solo si es un producto activo del cliente del
+ * sitio, y en lo publicado con foto y no de ejemplo) y la clave la busca el sitio en su manifiesto. Ningún componente escribe un
+ * texto: los `aria-label` de los controles vienen en `textos` (D50).
+ */
+
+/** Una diapositiva de la pasarela: el producto y la clave de su material (video). */
+export const DiapositivaSchema = z.object({ producto: ProductoSchema, material: z.string() });
+
+/** Video por tramos de un grupo chico de productos. Una diapositiva cuyo producto no puede salir no llega. */
+export const SeccionDePasarelaDeProductosSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("pasarelaDeProductos"),
+  variante: z.enum(VARIANTES.pasarelaDeProductos),
+  titulo: z.string().nullable(),
+  diapositivas: z.array(DiapositivaSchema),
+  accion: AccionSchema,
+  mensajeDeConsulta: z.string(),
+  textos: z.object({ consultar: z.string(), anterior: z.string(), siguiente: z.string() }),
+});
+
+/** Un momento del producto estrella: lo que pasa al costado de la secuencia mientras se baja. */
+export const MomentoSchema = z.object({ titulo: z.string(), texto: z.string() });
+
+/**
+ * Una secuencia de imágenes que avanza con el scroll. El producto llega nulo si no puede salir (desactivado, de otro cliente, o
+ * en lo publicado sin foto o de ejemplo): la sección no se dibuja, como unas promociones sin vigentes.
+ */
+export const SeccionDeProductoEstrellaSchema = z.object({
+  id: z.string(),
+  tipo: z.literal("productoEstrella"),
+  variante: z.enum(VARIANTES.productoEstrella),
+  titulo: z.string(),
+  producto: ProductoSchema.nullable(),
+  material: z.string(),
+  momentos: z.array(MomentoSchema),
+  boton: BotonSchema,
+});
+
+/** Las de catálogo primero, después las exclusivas de Sabrina y al final las de lujo, como `TIPOS_DE_SECCION`. */
 export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeFaqSchema,
   SeccionDeTestimoniosSchema,
@@ -111,15 +334,29 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeMarcasSchema,
   SeccionDeComoTrabajoSchema,
   SeccionDePropositoSchema,
+  SeccionDePortadaSchema,
+  SeccionDeGaleriaSchema,
+  SeccionDeEnlacesSchema,
+  SeccionDeCifrasSchema,
+  SeccionDePropuestasSchema,
+  SeccionDeContenidosSchema,
+  SeccionDeCatalogoSchema,
+  SeccionDeDestacadosSchema,
+  SeccionDePromocionesSchema,
+  SeccionDeLocalSchema,
   SeccionDeSabrinaHeroSchema,
   SeccionDeSabrinaPilaresSchema,
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaPackSchema,
   SeccionDeSabrinaReelsSchema,
+  SeccionDePasarelaDeProductosSchema,
+  SeccionDeProductoEstrellaSchema,
 ]);
 
 export const AjustesSchema = z.object({
   nombre: z.string(),
+  /** El molde del sitio: el que fija Axs al crearlo. Con él el sitio sabe qué tipografía y qué cabecera usar. */
+  molde: ClaveMoldeSchema,
   paleta: ClavePaletaSchema,
   estiloDeAnimacion: ClaveEstiloSchema,
   /**
@@ -141,7 +378,11 @@ export const AjustesSchema = z.object({
   }),
   /** Nula si no hay bandera o ya venció. */
   bandera: z.object({ texto: z.string(), accion: AccionSchema.nullable() }).nullable(),
-  cabecera: z.object({ boton: BotonSchema }),
+  /**
+   * El logo solo lo dibujan los moldes genéricos; sin logo, la cabecera escribe el nombre (diseño, sección 6). Sin el campo (un
+   * contenido en caché de antes de los moldes) vale nulo: así no responde 500 (P12 de la revisión final).
+   */
+  cabecera: z.object({ boton: BotonSchema, logo: MedioSchema.nullable().default(null) }),
   pie: z.object({
     nombre: z.string(),
     descripcion: z.string(),
@@ -150,6 +391,12 @@ export const AjustesSchema = z.object({
   }),
   /** Solo WhatsApp: el sitio nunca pierde la forma de contacto (DP6). */
   botonFlotante: z.object({ accion: AccionWhatsappSchema }),
+  /**
+   * Lo que el sitio escribe junto a un precio: «Desde», «A consultar» (D19) y «Hasta el {fecha}». Vacíos en un sitio que no muestra
+   * precios, y también sin el campo (un contenido en caché de antes de los moldes, P12 de la revisión final). El molde, en cambio, no
+   * tiene uno que valga por omisión: por eso el CMS se despliega antes que los sitios.
+   */
+  textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string(), promocionHasta: z.string() }).default({ desde: "", aConsultar: "", promocionHasta: "" }),
 });
 
 export const ContenidoDeSitioSchema = z.object({

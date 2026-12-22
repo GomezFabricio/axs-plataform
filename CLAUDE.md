@@ -79,8 +79,12 @@ aislamiento entre clientas va aparte y ningún perfil lo saltea.
 
 ```
 apps/cms/                       el motor: Payload + Postgres (compartido por todas las clientas)
-sites/<rubro>/<clienta>/        un sitio por clienta (diseño propio, deploy y dominio propios)
+sites/genericos/                la aplicación de los sitios del plan genérico: dibuja cada sitio por su subdominio
+sites/<rubro>/<clienta>/        un sitio a medida por clienta (diseño propio, deploy y dominio propios):
+                                sites/influencers/sabrina/ y la demo sites/perfumerias/casa-benitez/
+                                (su material de lujo va en public/lujo/, fuera de git: ADR-007)
 packages/cms-client/            capa fina compartida: fetch a la API + tipos de DTO (sin diseño)
+packages/secciones/             las secciones, el renderizador y las paletas; el lujo sale aparte (@axs/secciones/lujo)
 packages/ui/                    (opcional) primitivas comunes, sin diseño
 ```
 

@@ -3,13 +3,15 @@ import type { Payload, PayloadRequest } from "payload";
 import { AjustesSchema, CLAVES_DE_ESTILO, CLAVES_DE_PALETA, SeccionSchema, type Ajustes, type ContenidoDeSitio, type Seccion } from "@axs/cms-client";
 import type { Sitio } from "../../payload-types";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
+import { productosParaLasSecciones } from "../productosDelSitio";
 import { BLOQUES, MAPEADORES } from "../bloques";
-import { armarContenidoDeSitio, bloquesQueSeMuestran } from "../contrato/armarContenido";
+import { armarContenidoDeSitio, bloquesQueSeMuestran, type ContextoDeArmado } from "../contrato/armarContenido";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
+import { armarContextoDePublicacion } from "../reglas/contexto";
 import { puedeVerElSitioDe } from "./acceso";
 import { camposDeArriba } from "../reglas/recorrer";
-import { avisosDeVistaPrevia, etiquetaDelCampo, lugarDe } from "./avisos";
-import { aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo, poblarArchivosDeLaClienta } from "./enVivo";
+import { avisosDeArchivosAjenos, avisosDeVistaPrevia, etiquetaDelCampo } from "./avisos";
+import { aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo, listasVaciasComoListas, poblarArchivosDeLaClienta } from "./enVivo";
 import { leerTokenDeVistaPrevia, type DatosDelToken } from "./token";
 
 /**
@@ -105,7 +107,8 @@ export async function leerContenidoDeVistaPrevia(
   if (datos === null) return NO_VALIDA;
   const acceso = await sitioDeLaVistaPrevia(payload, slug, datos, 1);
   if (acceso === null) return NO_VALIDA;
-  return { estado: "encontrado", contenido: armarVistaPrevia(payload, acceso.sitio, acceso.clienta, ahora) };
+  const productos = await productosParaLasSecciones(acceso.req, { clienta: acceso.clienta.id }, bloquesQueSeMuestran(acceso.sitio), { publico: false });
+  return { estado: "encontrado", contenido: await armarVistaPrevia(payload, acceso.req, acceso.sitio, acceso.clienta, ahora, productos) };
 }
 
 /**
@@ -113,15 +116,17 @@ export async function leerContenidoDeVistaPrevia(
  * (`enviados`, tal como lo manda el formulario del panel). El navegador no es de fiar (Foco 6): de lo enviado entran
  * solo ajustes y secciones, el cliente y el molde son los guardados, lo que el molde no ofrece (paleta, estilo, tipo o
  * variante) no llega al sitio y los archivos son solo los del cliente del sitio que la persona puede leer; cada cosa que
- * queda afuera se nombra en `avisos`. No escribe nada.
+ * queda afuera se nombra en `avisos`. Los productos son los del cliente del sitio leído de la base: los ids que manda el
+ * navegador (los destacados) solo eligen entre ellos. No escribe nada.
  */
 export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVistaPrevia, enviados: unknown, ahora: Date): Promise<ContenidoDeSitio> {
   const { req, clienta, sitio } = acceso;
-  const { datos: delMolde, avisos: avisosDelMolde } = aplicarLaOfertaDelMolde(datosParaLaVistaEnVivo(sitio, enviados), sitio);
+  const enviadosComoListas = listasVaciasComoListas(datosParaLaVistaEnVivo(sitio, enviados), payload.collections["sitios"].config.fields, BLOQUES);
+  const { datos: delMolde, avisos: avisosDelMolde } = aplicarLaOfertaDelMolde(enviadosComoListas, sitio);
   const { datos, afuera } = await poblarArchivosDeLaClienta(delMolde, clienta.id, req);
-  const campos = payload.collections["sitios"].config.fields;
-  const avisosDeArchivos = afuera.map((ruta) => `Un archivo de «${lugarDe(ruta, delMolde, campos) ?? "este sitio"}» no es de este cliente y no se muestra.`);
-  return armarVistaPrevia(payload, datos, clienta, ahora, [...avisosDelMolde, ...avisosDeArchivos]);
+  const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(datos), { publico: false });
+  // Los archivos que quedaron afuera se avisan junto con lo que impediría publicar, con lo que diría el rechazo (D79 del expediente del molde de marca personal).
+  return armarVistaPrevia(payload, req, datos, clienta, ahora, productos, avisosDelMolde, afuera);
 }
 
 /** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
@@ -147,8 +152,11 @@ const ACCION_DE_REEMPLAZO = { tipo: "whatsapp", mensaje: null } as const;
  */
 const REEMPLAZOS: { [G in keyof Ajustes]: (armado: unknown, sitio: Sitio) => Ajustes[G] } = {
   nombre: (_armado, sitio) => textoDe(sitio.nombre),
-  paleta: () => CLAVES_DE_PALETA[0],
-  estiloDeAnimacion: () => CLAVES_DE_ESTILO[0],
+  // El molde es siempre el del sitio, nunca uno inventado: con él el sitio elige su tipografía y su cabecera.
+  molde: (_armado, sitio) => sitio.molde,
+  // La paleta y el estilo, los primeros del molde del sitio: la Rosa de Sabrina no es de un sitio de marca personal.
+  paleta: (_armado, sitio) => moldeDe(sitio.molde)?.paletas[0] ?? CLAVES_DE_PALETA[0],
+  estiloDeAnimacion: (_armado, sitio) => moldeDe(sitio.molde)?.estilos[0] ?? CLAVES_DE_ESTILO[0],
   urlDelSitio: () => null,
   datosDeContacto: (armado) => {
     const datos = registroDe(armado);
@@ -159,12 +167,13 @@ const REEMPLAZOS: { [G in keyof Ajustes]: (armado: unknown, sitio: Sitio) => Aju
     return { titulo: textoDe(datos["titulo"]), descripcion: textoDe(datos["descripcion"]), descripcionAlCompartir: null, imagen: null };
   },
   bandera: () => null,
-  cabecera: (armado) => ({ boton: { texto: textoDe(registroDe(registroDe(armado)["boton"])["texto"]), accion: ACCION_DE_REEMPLAZO } }),
+  cabecera: (armado) => ({ boton: { texto: textoDe(registroDe(registroDe(armado)["boton"])["texto"]), accion: ACCION_DE_REEMPLAZO }, logo: null }),
   pie: (armado) => {
     const datos = registroDe(armado);
     return { nombre: textoDe(datos["nombre"]), descripcion: textoDe(datos["descripcion"]), enlaces: [], nota: textoDe(datos["nota"]) };
   },
   botonFlotante: () => ({ accion: ACCION_DE_REEMPLAZO }),
+  textosDePrecios: () => ({ desde: "", aConsultar: "", promocionHasta: "" }),
 };
 
 /**
@@ -195,26 +204,54 @@ function armarAjustes(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: D
   return { ajustes: AjustesSchema.parse(ajustes), avisos };
 }
 
-/** Los avisos de lo que impediría publicar. Un borrador puede estar a mitad de camino: si no se pueden calcular, no hay avisos y no se cae la vista previa. */
-function avisosDeLoQueImpediriaPublicar(payload: Payload, sitio: Sitio): string[] {
+/**
+ * Los avisos de lo que impediría publicar, con los lugares del plan del sitio. Un borrador puede estar a mitad de camino:
+ * si no se pueden calcular, no hay avisos de las reglas (los de los archivos ajenos salen igual) y no se cae la vista previa.
+ */
+async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequest, sitio: Sitio, archivosAjenos: readonly string[]): Promise<string[]> {
+  const campos = payload.collections["sitios"].config.fields;
   const molde = moldeDe(sitio.molde);
-  if (!molde) return [];
+  const datos = sitio as unknown as Record<string, unknown>;
+  // Los archivos que la vista dejó afuera se avisan igual si lo demás no se puede calcular: antes no dependían de eso.
+  if (!molde) return avisosDeArchivosAjenos(datos, campos, archivosAjenos);
   try {
-    return avisosDeVistaPrevia(sitio as unknown as Record<string, unknown>, molde, payload.collections["sitios"].config.fields, BLOQUES);
+    const contexto = await armarContextoDePublicacion(payload, datos, req);
+    return avisosDeVistaPrevia(datos, molde, campos, BLOQUES, contexto, archivosAjenos);
   } catch (error) {
     console.error(`[vista previa] no se pudieron calcular los avisos: ${tipoDelError(error)}`);
-    return [];
+    return avisosDeArchivosAjenos(datos, campos, archivosAjenos);
   }
 }
 
 /**
- * El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos
- * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo un archivo que no es del cliente).
+ * Los avisos que solo se saben con el contenido ya armado: una sección de promociones visible que no trae ningún producto no
+ * muestra nada (ninguno tiene una promoción vigente hoy). No impide publicar (las promociones van y vienen), y por eso no es una
+ * regla de publicación: `avisosDeVistaPrevia` es pura y trabaja sobre el documento, sin los productos (D48).
  */
-function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahora: Date, avisosAdicionales: string[] = []): ContenidoDeSitio {
-  const avisos = avisosDeLoQueImpediriaPublicar(payload, sitio);
+function avisosDeLoArmado(secciones: readonly Seccion[]): string[] {
+  const sinNada = secciones.some((seccion) => seccion.tipo === "promociones" && seccion.productos.length === 0);
+  return sinNada ? [`«${etiquetaDe("promociones")}» no muestra nada: ningún producto tiene una promoción vigente.`] : [];
+}
 
-  const contexto = { ahora, vistaPrevia: true, clientaId: clienta.id };
+/**
+ * El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos
+ * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo una paleta que el molde no ofrece). `productos` son
+ * los que buscó quien llama, con el cliente del sitio. `archivosAjenos` son las rutas de los archivos que la vista dejó afuera:
+ * se avisan con lo que diría el rechazo al publicar (`avisosDeVistaPrevia`).
+ */
+async function armarVistaPrevia(
+  payload: Payload,
+  req: PayloadRequest,
+  sitio: Sitio,
+  clienta: Clienta,
+  ahora: Date,
+  productos: ContextoDeArmado["productos"],
+  avisosAdicionales: string[] = [],
+  archivosAjenos: readonly string[] = [],
+): Promise<ContenidoDeSitio> {
+  const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio, archivosAjenos);
+
+  const contexto: ContextoDeArmado = { ahora, vistaPrevia: true, clientaId: clienta.id, productos };
   const secciones: Seccion[] = [];
   const fuera: string[] = [];
   for (const bloque of bloquesQueSeMuestran(sitio)) {
@@ -232,6 +269,6 @@ function armarVistaPrevia(payload: Payload, sitio: Sitio, clienta: Clienta, ahor
   }
 
   const { ajustes, avisos: deLosAjustes } = armarAjustes(payload, sitio, clienta, ahora);
-  const todos = [...new Set([...fuera, ...avisos, ...deLosAjustes, ...avisosAdicionales])];
+  const todos = [...new Set([...fuera, ...avisos, ...avisosDeLoArmado(secciones), ...deLosAjustes, ...avisosAdicionales])];
   return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) };
 }

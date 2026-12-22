@@ -3,18 +3,20 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema } from "@axs/cms-client";
 import { Sitios } from "@/collections/Sitios";
 import { MAPEADORES } from "@/secciones/bloques";
-import type { Clienta, Sitio } from "@/payload-types";
+import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import {
   VIDA_DEL_TOKEN_DE_VISTA_PREVIA_EN_MINUTOS,
   firmarTokenDeVistaPrevia,
 } from "@/secciones/vistaPrevia/token";
 import {
+  contenidoMinimoDeMarcaPersonal,
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
   crearPerfil,
   crearPersona,
+  crearProducto,
   crearSitio,
   marcarParaCambiarLaClave,
   obtenerPayloadDeTest,
@@ -32,6 +34,22 @@ import { seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
  * rechazo trae contenido.
  */
 
+/**
+ * Para romper a propósito el armado entero de los ajustes (un defecto, no un dato): mientras `armado.falla` es `true`,
+ * `armarContenidoDeSitio` lanza. Con `false`, el de siempre.
+ */
+const armado = vi.hoisted(() => ({ falla: false }));
+vi.mock("@/secciones/contrato/armarContenido", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/secciones/contrato/armarContenido")>();
+  return {
+    ...original,
+    armarContenidoDeSitio: (...argumentos: Parameters<typeof original.armarContenidoDeSitio>) => {
+      if (armado.falla) throw new TypeError("el armado se rompió");
+      return original.armarContenidoDeSitio(...argumentos);
+    },
+  };
+});
+
 const MENSAJE_NO_VALIDA = { error: "Vista previa no válida" };
 const MINUTO = 60_000;
 
@@ -44,6 +62,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  armado.falla = false;
 });
 
 /** Una IP de documentación (RFC 5737) distinta en cada llamada: cada pedido tiene su propio contador del límite. */
@@ -372,6 +391,116 @@ describe("el endpoint con un token de vista previa", () => {
     });
   });
 
+  describe("promociones sin ninguna vigente", () => {
+    const AVISO = "«Promociones» no muestra nada: ningún producto tiene una promoción vigente.";
+    const VIGENTE = "2099-01-31T00:00:00.000Z";
+    const VENCIDA = "2020-01-31T00:00:00.000Z";
+
+    /** Un sitio de perfumes con la sección de promociones (visible o no) después de las del contenido mínimo. */
+    async function sitioConPromociones(clienta: Clienta, visible = true): Promise<Sitio> {
+      const base = await contenidoMinimoDeMarcaPersonal(clienta);
+      const [portada, proposito, , faq] = base["secciones"] as Seccion[];
+      const promociones = {
+        blockType: "promociones",
+        variante: "precios",
+        visible,
+        titulo: "En promoción",
+        accion: { tipo: "whatsapp", mensaje: null },
+        mensajeDeConsulta: "Hola, ¿tienen {producto} en {presentacion}?",
+        textos: { consultar: "Consultar" },
+      };
+      return crearSitio(clienta, {
+        datos: {
+          ...base,
+          molde: "perfumes",
+          paleta: "azahar",
+          textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+          secciones: [portada, proposito, faq, promociones],
+        },
+      });
+    }
+
+    /** Un producto con una presentación en promoción hasta ese día. */
+    function conPromocion(promocionHasta: string): Partial<Producto> {
+      return { presentaciones: [{ etiqueta: "100 ml", precio: { monto: 89900, desde: false, promocional: 76400, promocionHasta } }] };
+    }
+
+    async function avisosDeLaVistaPrevia(clienta: Clienta, sitio: Sitio, titular: UsuarioDeTest) {
+      const cuerpo = ContenidoDeSitioSchema.parse(await (await pedirConToken(clienta.slug, firmarPara(titular, sitio))).json());
+      return { cuerpo, avisos: cuerpo.avisos ?? [] };
+    }
+
+    it("la vista previa avisa que promociones no muestra nada", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      const sitio = await sitioConPromociones(clienta);
+
+      const { cuerpo, avisos } = await avisosDeLaVistaPrevia(clienta, sitio, titular);
+
+      expect(avisos).toContain(AVISO);
+      // La sección llega vacía y no impide nada: el aviso es lo único que la nombra.
+      expect(cuerpo.secciones.find((seccion) => seccion.tipo === "promociones")).toMatchObject({ productos: [] });
+    });
+
+    it("una promoción vencida tampoco cuenta como vigente", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      await crearProducto(clienta, { nombre: "Vencida", ...conPromocion(VENCIDA) });
+      const sitio = await sitioConPromociones(clienta);
+
+      expect((await avisosDeLaVistaPrevia(clienta, sitio, titular)).avisos).toContain(AVISO);
+    });
+
+    it("con un producto en promoción vigente no avisa nada", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      await crearProducto(clienta, { nombre: "Vigente", ...conPromocion(VIGENTE) });
+      const sitio = await sitioConPromociones(clienta);
+
+      const { cuerpo, avisos } = await avisosDeLaVistaPrevia(clienta, sitio, titular);
+
+      expect(avisos).not.toContain(AVISO);
+      expect(cuerpo.secciones.find((seccion) => seccion.tipo === "promociones")).toMatchObject({ productos: [expect.objectContaining({ nombre: "Vigente" })] });
+    });
+
+    it("una sección de promociones oculta no avisa: no se muestra", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      const sitio = await sitioConPromociones(clienta, false);
+
+      expect((await avisosDeLaVistaPrevia(clienta, sitio, titular)).avisos).not.toContain(AVISO);
+    });
+
+    it("la vista al costado del editor avisa lo mismo, y deja de avisar al mostrarla con un producto en promoción", async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      const sitio = await sitioConPromociones(clienta);
+      const enVivo = async () =>
+        ContenidoDeSitioSchema.parse(
+          await (
+            await pedir("POST", `/api/sitios/${clienta.slug}/vista-previa`, {
+              cabeceras: { [CABECERA_DE_VISTA_PREVIA]: firmarPara(titular, sitio) },
+              json: { datos: { secciones: await seccionesDe(sitio) } },
+            })
+          ).json(),
+        );
+
+      expect((await enVivo()).avisos).toContain(AVISO);
+
+      await crearProducto(clienta, { nombre: "Vigente", ...conPromocion(VIGENTE) });
+      expect((await enVivo()).avisos ?? []).not.toContain(AVISO);
+    });
+
+    it("lo publicado no lleva el aviso: es de la vista previa", async () => {
+      const clienta = await crearClienta();
+      await sitioConPromociones(clienta);
+
+      const publicado = await (await pedirPublicado(clienta.slug)).json();
+
+      expect(publicado).not.toHaveProperty("avisos");
+    });
+  });
+
   describe("un borrador con ajustes que el contrato no admite", () => {
     it("se muestra igual: los ajustes que no sirven salen con valores de reemplazo y los avisos lo dicen", async () => {
       const { clienta, sitio, titular } = await clienteConBorrador();
@@ -404,6 +533,68 @@ describe("el endpoint con un token de vista previa", () => {
       expect(cuerpo.avisos?.filter((aviso) => aviso.startsWith("Hay algo sin completar en"))).toEqual([
         "Hay algo sin completar en «Cabecera»: se muestra con valores de reemplazo.",
       ]);
+    });
+  });
+
+  describe("los ajustes del molde de marca personal", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("la vista previa de un sobre mí sin foto trae null", async () => {
+      // Antes la foto ausente salía con la dirección vacía; desde DP11 la vista previa la arma nula, para dibujar la silueta.
+      const { clienta, sitio, titular } = await clienteConBorrador();
+      const secciones = await seccionesDe(sitio);
+      secciones.push({
+        blockType: "sobreMi",
+        variante: "fotoAlCostado",
+        visible: true,
+        copete: "Sobre mí",
+        titulo: "Hola, soy Ana",
+        parrafos: [{ texto: "Cuento lo que pasa en Formosa." }],
+      });
+      await guardarBorrador(sitio, { secciones });
+
+      const cuerpo = ContenidoDeSitioSchema.parse(await (await pedirConToken(clienta.slug, firmarPara(titular, sitio))).json());
+
+      const sobreMi = cuerpo.secciones.find((seccion) => seccion.tipo === "sobreMi");
+      expect(sobreMi).toBeDefined();
+      expect(sobreMi?.tipo === "sobreMi" ? sobreMi.imagen : "no hay sobre mí").toBeNull();
+      expect(cuerpo.avisos ?? []).not.toContain("«Presentación» está incompleta y no se muestra todavía.");
+    });
+
+    it("un borrador con la cabecera a medias sigue dando el molde del sitio, el logo nulo y los textos de precios que tiene guardados", async () => {
+      const clienta = await crearClienta();
+      const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+      const titular = await crearDuena(clienta);
+      await guardarBorrador(sitio, { cabecera: { boton: { texto: "Escribime", accion: { tipo: null } } } });
+
+      const cuerpo = ContenidoDeSitioSchema.parse(await (await pedirConToken(clienta.slug, firmarPara(titular, sitio))).json());
+
+      expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
+      expect(cuerpo.ajustes.cabecera).toEqual({ boton: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: null } }, logo: null });
+      // Los de la fábrica: el molde ofrece las propuestas y los pide (en el de Sabrina el contrato los trae vacíos).
+      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" });
+      expect(cuerpo.avisos).toContain("Hay algo sin completar en «Cabecera»: se muestra con valores de reemplazo.");
+    });
+
+    it("si el armado de los ajustes falla entero, el molde de reemplazo es el del sitio, no uno inventado", async () => {
+      const clienta = await crearClienta();
+      const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+      const titular = await crearDuena(clienta);
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      armado.falla = true;
+
+      const respuesta = await pedirConToken(clienta.slug, firmarPara(titular, sitio));
+
+      expect(respuesta.status).toBe(200);
+      const cuerpo = ContenidoDeSitioSchema.parse(await respuesta.json());
+      expect(cuerpo.ajustes.molde).toBe("marcaPersonal");
+      expect(cuerpo.ajustes.cabecera.logo).toBeNull();
+      expect(cuerpo.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
+      // La paleta y el estilo de reemplazo son los del molde del sitio, no la Rosa de Sabrina.
+      expect(cuerpo.ajustes.paleta).toBe("lapacho");
+      expect(cuerpo.ajustes.estiloDeAnimacion).toBe("suave");
     });
   });
 
@@ -551,6 +742,73 @@ describe("admin.preview de sitios", () => {
 
     expect(await direccionPara(sinDominio.titular, sinDominio.sitio)).toBeNull();
     expect(await direccionPara(conDominio.titular, conDominio.sitio)).toBe(abrirDe(conDominio.clienta));
+  });
+
+  describe("un sitio genérico", () => {
+    const GENERICOS = "URL_BASE_DE_VISTA_PREVIA_GENERICOS";
+    let n = 0;
+
+    /** Sin ninguna variable: lo que hay en la máquina de quien corre los tests no cuenta. */
+    function sinVariables(): void {
+      vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "");
+      vi.stubEnv(GENERICOS, "");
+      vi.stubEnv("DOMINIO_DE_SITIOS", "");
+    }
+
+    async function genericoConBorrador(dominio?: string): Promise<{ clienta: Clienta; sitio: Sitio; titular: UsuarioDeTest }> {
+      n += 1;
+      const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
+      const sitio = await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+      return { clienta, sitio, titular: await crearDuena(clienta) };
+    }
+
+    it("tiene botón con la base de los genéricos, sin dominio propio", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      const { clienta, sitio, titular } = await genericoConBorrador();
+
+      expect(await direccionPara(titular, sitio)).toBe(abrirDe(clienta));
+    });
+
+    it("tiene botón con DOMINIO_DE_SITIOS, sin dominio propio", async () => {
+      sinVariables();
+      vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+      const { clienta, sitio, titular } = await genericoConBorrador();
+
+      expect(await direccionPara(titular, sitio)).toBe(abrirDe(clienta));
+    });
+
+    it("sin las variables de entorno ni dominio no hay botón, y la de los sitios a medida no cuenta", async () => {
+      sinVariables();
+      vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "https://vista.prueba.test");
+      const { sitio, titular } = await genericoConBorrador();
+
+      expect(await direccionPara(titular, sitio)).toBeNull();
+    });
+
+    it("el id de un sitio de otro cliente dentro de un documento del cliente propio no da botón", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      const propio = await genericoConBorrador();
+      const ajeno = await genericoConBorrador();
+
+      // El documento dice ser del cliente propio, pero su `id` es el del sitio de otro: el sitio guardado manda.
+      expect(await direccionPara(propio.titular, { ...propio.sitio, id: ajeno.sitio.id })).toBeNull();
+      // Control: con su propio id sí hay botón.
+      expect(await direccionPara(propio.titular, propio.sitio)).toBe(abrirDe(propio.clienta));
+    });
+
+    it("el molde sale del sitio guardado: un documento que dice otro no cambia lo que se decide", async () => {
+      sinVariables();
+      vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+      const generico = await genericoConBorrador();
+      const aMedida = await clienteConBorrador();
+
+      // El genérico que se hace pasar por Sabrina: sigue teniendo botón (la variable de los genéricos vale).
+      expect(await direccionPara(generico.titular, { ...generico.sitio, molde: "sabrina" })).toBe(abrirDe(generico.clienta));
+      // Sabrina que se hace pasar por genérico: no se le abre un subdominio que no tiene.
+      expect(await direccionPara(aMedida.titular, { ...aMedida.sitio, molde: "marcaPersonal" })).toBeNull();
+    });
   });
 
   it("un sitio que todavía no se guardó no tiene vista previa", async () => {

@@ -5,6 +5,7 @@ import type { Payload } from "payload";
 import type { Clienta, Sitio } from "@/payload-types";
 import { leerTokenDeVistaPrevia, VIDA_DEL_TOKEN_DE_VISTA_PREVIA_EN_MINUTOS } from "@/secciones/vistaPrevia/token";
 import {
+  contenidoMinimoDeMarcaPersonal,
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
@@ -230,6 +231,86 @@ describe("GET /api/sitios/<slug>/abrir-vista-previa", () => {
         await esperarRechazo(await abrir(sinDominio.clienta, { como: sinDominio.titular }));
       }
     });
+  });
+});
+
+describe("la vista previa de un sitio genérico se abre en su subdominio", () => {
+  const GENERICOS = "URL_BASE_DE_VISTA_PREVIA_GENERICOS";
+  let n = 0;
+
+  /** Sin ninguna variable: lo que hay en la máquina de quien corre los tests no cuenta. */
+  function sinVariables(): void {
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", "");
+    vi.stubEnv(GENERICOS, "");
+    vi.stubEnv("DOMINIO_DE_SITIOS", "");
+  }
+
+  async function genericoConSitio(dominio?: string): Promise<{ clienta: Clienta; titular: UsuarioDeTest }> {
+    n += 1;
+    const clienta = await crearClienta({ slug: `ana-gauna-${n}`, ...(dominio === undefined ? {} : { dominio }) });
+    await crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+    return { clienta, titular: await crearDuena(clienta) };
+  }
+
+  it("con la base de los genéricos, redirige al subdominio del cliente", async () => {
+    sinVariables();
+    vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+    const { clienta, titular } = await genericoConSitio();
+
+    const respuesta = await abrir(clienta, { como: titular });
+
+    expect(respuesta.status).toBe(307);
+    expect(respuesta.headers.get("location")).toMatch(new RegExp(`^http://${clienta.slug}\\.localhost:3102/vista-previa\\?token=[^&]+$`));
+  });
+
+  it("sin la base de los genéricos, redirige a https://<slug>.<DOMINIO_DE_SITIOS>", async () => {
+    sinVariables();
+    vi.stubEnv("DOMINIO_DE_SITIOS", "sitios.axs.test");
+    const { clienta, titular } = await genericoConSitio();
+
+    const respuesta = await abrir(clienta, { como: titular });
+
+    expect(respuesta.status).toBe(307);
+    expect(respuesta.headers.get("location")).toMatch(new RegExp(`^https://${clienta.slug}\\.sitios\\.axs\\.test/vista-previa\\?token=[^&]+$`));
+  });
+
+  it("URL_BASE_DE_VISTA_PREVIA no es de los genéricos: con dominio propio abre en su dominio", async () => {
+    sinVariables();
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    const { clienta, titular } = await genericoConSitio("anagauna.com.ar");
+
+    const respuesta = await abrir(clienta, { como: titular });
+
+    expect(respuesta.headers.get("location")).toMatch(/^https:\/\/anagauna\.com\.ar\/vista-previa\?token=/);
+  });
+
+  it("sin ninguna variable ni dominio, no hay adónde mandarla", async () => {
+    sinVariables();
+    vi.stubEnv("URL_BASE_DE_VISTA_PREVIA", BASE);
+    const { clienta, titular } = await genericoConSitio();
+
+    await esperarRechazo(await abrir(clienta, { como: titular }));
+  });
+
+  it("el token que firma es de ese sitio y de esa persona", async () => {
+    sinVariables();
+    vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+    const { clienta, titular } = await genericoConSitio();
+
+    const datos = leerTokenDeVistaPrevia(tokenDe(await abrir(clienta, { como: titular })), payload.secret, new Date());
+
+    expect(datos).toMatchObject({ persona: titular.id });
+    expect((await payload.findByID({ collection: "sitios", id: datos!.sitio, depth: 0, overrideAccess: true })).clienta).toBe(clienta.id);
+  });
+
+  it("la variable de los genéricos no cambia la vista previa de un sitio a medida", async () => {
+    sinVariables();
+    vi.stubEnv(GENERICOS, "http://{slug}.localhost:3102");
+    const { clienta, titular } = await clienteConSitio("marca-de-prueba.com.ar");
+    const sinDominio = await clienteConSitio();
+
+    expect((await abrir(clienta, { como: titular })).headers.get("location")).toMatch(/^https:\/\/marca-de-prueba\.com\.ar\/vista-previa\?token=/);
+    await esperarRechazo(await abrir(sinDominio.clienta, { como: sinDominio.titular }));
   });
 });
 

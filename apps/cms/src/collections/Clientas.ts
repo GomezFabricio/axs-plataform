@@ -1,7 +1,9 @@
 import type { CollectionConfig } from "payload";
-import { number } from "payload/shared";
-import type { NumberFieldValidation } from "payload/shared";
+import { number, text } from "payload/shared";
+import type { NumberFieldValidation, TextFieldValidation } from "payload/shared";
+import { esSlugReservado } from "@axs/cms-client";
 import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
+import { esSlugDeSubdominio, MENSAJE_DEL_SLUG_QUE_NO_SIRVE_DE_SUBDOMINIO } from "../secciones/contrato/subdominio";
 import {
   abrirElRegistro,
   comprobarQueSeAnoto,
@@ -24,6 +26,30 @@ const validarCantidadDePersonas: NumberFieldValidation = (valor, opciones) => {
   return typeof valor === "number" && !Number.isInteger(valor)
     ? "Tiene que ser un número entero de personas."
     : true;
+};
+
+/**
+ * Es una cantidad de lugares: un entero desde 0. Sin valor, Payload usa el `defaultValue`. Responde en español para
+ * todo lo que no sirve (un decimal, un negativo, un texto) y no en el inglés de `min` y `number`.
+ */
+const validarLugaresAdicionales: NumberFieldValidation = (valor) => {
+  if (valor === undefined || valor === null) return true;
+  return typeof valor === "number" && Number.isInteger(valor) && valor >= 0 ? true : "Tiene que ser un número entero, desde 0.";
+};
+
+/**
+ * El slug de un cliente es el nombre de su sitio (`<slug>.<dominio de sitios>`, DP17): tiene que ser una etiqueta de
+ * nombre de dominio y no puede ser uno de los que el sistema usa para otra cosa (`www`, `panel`, ...). La forma se juzga
+ * primero y sin recortar ni cambiar mayúsculas: lo que parece un reservado pero no es ASCII (`" www"`, `"ｗｗｗ"`, una `а`
+ * cirílica) se rechaza por su forma y nunca llega al chequeo de reservados, que así mira un valor ya validado. Lo demás
+ * (obligatorio, único) lo valida Payload.
+ */
+const validarSlug: TextFieldValidation = (valor, opciones) => {
+  const resultado = text(valor, opciones);
+  if (resultado !== true) return resultado;
+  if (typeof valor !== "string") return true;
+  if (!esSlugDeSubdominio(valor)) return MENSAJE_DEL_SLUG_QUE_NO_SIRVE_DE_SUBDOMINIO;
+  return esSlugReservado(valor) ? "Ese nombre está reservado. Elegí otro." : true;
 };
 
 /**
@@ -72,6 +98,7 @@ export const Clientas: CollectionConfig = {
       type: "text",
       required: true,
       unique: true,
+      validate: validarSlug,
       admin: {
         description: "Identificador único del cliente. Ej: sabrina. No cambiar después del setup inicial.",
       },
@@ -101,6 +128,22 @@ export const Clientas: CollectionConfig = {
       },
       access: {
         // Segunda barrera, además de la regla de la colección: el parámetro es de Axs.
+        create: reglaDeCampo("clientas.crear"),
+        update: reglaDeCampo("clientas.editar"),
+      },
+    },
+    {
+      name: "lugaresAdicionales",
+      type: "number",
+      label: "Secciones adicionales del plan",
+      defaultValue: 0,
+      min: 0,
+      validate: validarLugaresAdicionales,
+      admin: {
+        description: "Lugares que suma este cliente a los de su molde. Lo edita Axs.",
+      },
+      access: {
+        // Segunda barrera, además de la regla de la colección: los lugares son un dato comercial de Axs.
         create: reglaDeCampo("clientas.crear"),
         update: reglaDeCampo("clientas.editar"),
       },

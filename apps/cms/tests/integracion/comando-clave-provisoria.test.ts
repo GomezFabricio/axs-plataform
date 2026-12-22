@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { CambiosDeAcceso as Entrada, Usuario } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { claveProvisoriaPorCorreo } from "@/scripts/claveProvisoriaPorCorreo";
@@ -17,7 +17,7 @@ import {
   crearPersona,
   obtenerPayloadDeTest,
 } from "../soporte/fabricas";
-import type { BaseDeTest, UsuarioDeTest } from "../soporte/fabricas";
+import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
 /**
@@ -215,15 +215,9 @@ describe("el comando permisos:clave-provisoria", () => {
   }, 120_000);
 
   describe("según quién maneja la base", () => {
-    const bases: BaseDeTest[] = [];
-    afterAll(async () => {
-      for (const base of bases) await base.borrar();
-    });
-
     it("una base de migraciones sin NODE_ENV=production se rechaza con la línea de este comando, sin tocarla", async () => {
       const correo = "migrada@clave.test";
       const base = await crearBaseConElEsquemaDeHoy({ manejo: "migraciones", correo });
-      bases.push(base);
 
       const { codigo, salida } = await comando(["--", "--correo", correo], {
         NODE_ENV: "development",

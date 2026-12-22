@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Field } from "payload";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -20,6 +23,7 @@ import {
   textoDeLaFila,
 } from "@/panel/editorDelSitio";
 import { BLOQUES } from "@/secciones/bloques";
+import { MOLDES, TIPOS_DE_LUJO, TIPOS_DE_SECCION } from "@axs/cms-client";
 
 /**
  * El editor del sitio en pestañas (DP28) y sus atajos. Lee la configuración de `Sitios` tal como está en el código
@@ -46,7 +50,7 @@ describe("las pestañas del editor", () => {
 
     expect(tabs.map(etiquetaDe)).toEqual(["Secciones", "Contacto y enlaces", "Colores y movimiento", "Bandera", "Buscadores"]);
     expect(tabs.map((pestana) => nombresDe(pestana.fields))).toEqual([
-      ["secciones"],
+      ["secciones", "textosDePrecios"],
       ["datosDeContacto", "cabecera", "pie", "botonFlotante"],
       ["paleta", "estiloDeAnimacion"],
       ["bandera"],
@@ -56,10 +60,12 @@ describe("las pestañas del editor", () => {
     expect(tabs.every((pestana) => !("name" in pestana) || pestana.name === undefined)).toBe(true);
   });
 
-  it("ningún campo de nivel superior quedó afuera de una pestaña salvo clienta, molde y nombre", () => {
+  it("ningún campo de nivel superior quedó afuera de una pestaña salvo clienta, molde, nombre y generacion", () => {
     const afuera = Sitios.fields.filter((campo) => campo.type !== "tabs" && campo.type !== "ui");
 
-    expect(nombresDe(afuera)).toEqual(["clienta", "molde", "nombre"]);
+    // `generacion` va al final, después de las pestañas, así el índice de las pestañas no cambia (DP9).
+    expect(nombresDe(afuera)).toEqual(["clienta", "molde", "nombre", "generacion"]);
+    expect(Sitios.fields.at(-1)).toMatchObject({ name: "generacion", type: "group", admin: { hidden: true } });
   });
 
   it("las etiquetas de las partes son las de las pestañas", () => {
@@ -125,6 +131,44 @@ describe("la fila de cada sección", () => {
     expect(primeraFotoEn({ blockType: "sobreMi", imagen: { id: 3, url: "/x" } })).toBe(3);
     expect(primeraFotoEn({ blockType: "faq", items: [{ pregunta: "a" }] })).toBeNull();
     expect(primeraFotoEn(undefined)).toBeNull();
+  });
+
+  it("la portada de una pieza de contenidos da la miniatura de la fila", () => {
+    // Las fotos de una sección se llaman `imagen` salvo la de una pieza de contenidos, que es su `portada`: sin esto la fila del editor
+    // y la tarjeta del resumen mostrarían el ícono aunque todas las piezas tengan foto.
+    const piezas = [{ titulo: "a", red: "tiktok" }, { titulo: "b", portada: 12 }, { titulo: "c", portada: 7 }];
+    expect(primeraFotoEn({ blockType: "contenidos", titulo: "Lo último", piezas })).toBe(12);
+    expect(primeraFotoEn({ blockType: "contenidos", piezas: [{ portada: { id: 5, url: "/x" } }] })).toBe(5);
+    expect(primeraFotoEn({ blockType: "contenidos", piezas: [{ titulo: "a" }] })).toBeNull();
+    // El tipo `portada` (la sección) no es una foto: es un texto, y una sección sin foto sigue sin tenerla.
+    expect(primeraFotoEn({ blockType: "portada", titulo: "Hola", imagen: null })).toBeNull();
+    expect(primeraFotoEn({ blockType: "portada", imagen: 3 })).toBe(3);
+  });
+});
+
+describe("los íconos de las secciones de productos", () => {
+  const NUEVAS = ["catalogo", "destacados", "promociones", "local"] as const;
+
+  it("cada una tiene el suyo, existe en @phosphor-icons/web y ninguno repite el de otra sección del molde de perfumes", () => {
+    const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../node_modules/@phosphor-icons/web/src/regular/style.css"), "utf8");
+    // Las que el molde de perfumes ofrece hoy y las cuatro que va a sumar (D48 del molde de perfumerías).
+    const delMolde = TIPOS_DE_SECCION.filter((tipo) => ["portada", "sobreMi", "galeria", "testimonios", "comoTrabajo", "marcas", "proposito", "faq", "enlaces", "contacto", ...NUEVAS].includes(tipo));
+
+    expect(NUEVAS.map((tipo) => iconoDeLaFila(tipo))).toEqual(["squares-four", "medal", "seal-percent", "map-pin"]);
+    for (const tipo of NUEVAS) expect(hoja.includes(`.ph.ph-${iconoDeLaFila(tipo)}:before`), tipo).toBe(true);
+    const iconos = delMolde.map((tipo) => iconoDeLaFila(tipo));
+    expect(new Set(iconos).size).toBe(iconos.length);
+  });
+});
+
+describe("los íconos de las secciones de lujo", () => {
+  it("la pasarela y el producto estrella tienen el suyo, existe en @phosphor-icons/web y ninguno repite otro del molde de Casa Benítez", () => {
+    const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../node_modules/@phosphor-icons/web/src/regular/style.css"), "utf8");
+
+    expect([iconoDeLaFila("pasarelaDeProductos"), iconoDeLaFila("productoEstrella")]).toEqual(["film-strip", "star-four"]);
+    for (const tipo of TIPOS_DE_LUJO) expect(hoja.includes(`.ph.ph-${iconoDeLaFila(tipo)}:before`), tipo).toBe(true);
+    const iconos = Object.keys(MOLDES.casaBenitez.tipos).map((tipo) => iconoDeLaFila(tipo));
+    expect(new Set(iconos).size).toBe(iconos.length);
   });
 });
 

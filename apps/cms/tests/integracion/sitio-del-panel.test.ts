@@ -158,7 +158,7 @@ describe("etiquetaDelUso", () => {
   it("una sección dice la etiqueta de su tipo", () => {
     expect(etiquetaDelUso("secciones[sabrinaHero].escenas[].imagen")).toBe("Portada");
     expect(etiquetaDelUso("secciones[sabrinaReels].reels[].video")).toBe("Reels");
-    expect(etiquetaDelUso("secciones[sobreMi].imagen")).toBe("Sobre mí");
+    expect(etiquetaDelUso("secciones[sobreMi].imagen")).toBe("Presentación");
   });
 
   it("la imagen de los buscadores dice Buscadores", () => {

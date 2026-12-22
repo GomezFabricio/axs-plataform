@@ -17,11 +17,15 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
 const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_panel_personas", "_parametros");
 
 /**
- * Las dos migraciones del permiso `sitio.publicar`, que vinieron después. Revertir `parametros` rearma el tipo de
- * los permisos sin los valores de después, y falla si algún perfil guarda uno: en una reversión de verdad se
- * deshacen primero las más nuevas, y este test lo hace igual.
+ * Las migraciones que vinieron después y tocan el tipo de los permisos: las dos de `sitio.publicar` y las dos de
+ * `productos.*` (tarea 2 del molde de perfumerías). Revertir `parametros` rearma el tipo de los permisos sin los valores
+ * de después, y falla si algún perfil guarda uno: en una reversión de verdad se deshacen primero las más nuevas, y este
+ * test lo hace igual.
  */
-const MIGRACIONES_POSTERIORES_DEL_TIPO = migracionesEntre("_permiso_sitio_publicar", "_datos_sitio_publicar");
+const MIGRACIONES_POSTERIORES_DEL_TIPO = [
+  ...migracionesEntre("_permiso_sitio_publicar", "_datos_sitio_publicar"),
+  ...migracionesEntre("_productos_permisos_valores", "_productos_permisos_datos"),
+];
 
 /** Una migración de este cambio, por el final de su nombre. */
 function migracionDelCambio(sufijo: string) {

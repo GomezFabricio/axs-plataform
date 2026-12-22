@@ -6,3 +6,4 @@ export type { OpcionesCliente, OpcionesDeObtenerSitio, OpcionesDeArmarVistaEnViv
 export * from "./catalogo";
 export { leerCuerpoConTope } from "./cuerpo";
 export type { CuerpoLeido } from "./cuerpo";
+export { diaDeHoyEnArgentina, sinPromocionesVencidas, ZONA_DE_LAS_PROMOCIONES } from "./promocionesVencidas";

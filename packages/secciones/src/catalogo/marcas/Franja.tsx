@@ -3,6 +3,10 @@ import type { SeccionDeMarcas } from "@axs/cms-client";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { Reveal } from "../../basicos/Reveal";
 
+/**
+ * Los nombres de las marcas van en `--texto-secundario`, sin transparencia: en el celular miden 22 px (texto normal para WCAG,
+ * que llama grande desde 24 px) y piden 4,5:1 sobre el fondo alterno. Con `--texto-tenue` al 75 % daban 3,2:1 (D83).
+ */
 export function Franja({ seccion }: PropiedadesDeSeccion<SeccionDeMarcas>) {
   return (
     <section
@@ -24,7 +28,7 @@ export function Franja({ seccion }: PropiedadesDeSeccion<SeccionDeMarcas>) {
           {seccion.marcas.map((marca, i) => (
             <span
               key={i}
-              style={{ fontFamily: "var(--fuente-titulos)", fontSize: "clamp(22px,2.6vw,30px)", color: "var(--texto-tenue)", opacity: 0.75 }}
+              style={{ fontFamily: "var(--fuente-titulos)", fontSize: "clamp(22px,2.6vw,30px)", color: "var(--texto-secundario)" }}
             >
               {marca}
             </span>

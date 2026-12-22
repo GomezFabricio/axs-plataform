@@ -16,6 +16,8 @@ services:
     environment:
       DATABASE_URI: postgres://axs:axsdev@host.docker.internal:5432/axs_cms
       PAYLOAD_SERVER_URL: http://localhost:3001
+      # Dónde se abre la vista previa de un sitio genérico (la aplicación genérica, en el puerto 3102).
+      URL_BASE_DE_VISTA_PREVIA_GENERICOS: "http://{slug}.localhost:3102"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

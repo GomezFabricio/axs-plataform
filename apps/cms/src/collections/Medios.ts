@@ -1,4 +1,4 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionBeforeOperationHook, CollectionConfig } from "payload";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { ocultarSinPermiso } from "../permisos/acceso";
 import {
@@ -24,6 +24,30 @@ import {
 /** Formatos aceptados. SVG queda afuera: puede llevar scripts y se sirve desde el origen del CMS. */
 export const TIPOS_IMAGEN_PERMITIDOS = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 
+/** El ancho más grande con el que se guarda una foto, en píxeles. */
+export const ANCHO_MAXIMO_DE_UNA_FOTO = 2000;
+
+/**
+ * El cajón «Editar imagen» del panel manda, al guardar, el recorte, el tamaño en píxeles y el punto de enfoque en la consulta
+ * de la petición (`uploadEdits`), y manda el recorte aunque no se haya tocado (por defecto, la foto entera). Cuando hay recorte,
+ * Payload guarda lo que sale de recortar en lugar de lo que sale del procesado de arriba: sin recorte cambiado deja los bytes
+ * originales (con el GPS y el tamaño completo), con uno de verdad se salta el tope de 2000 píxeles, y el recorte corre sobre los
+ * píxeles sin girar, así que una foto de teléfono en vertical sale de costado o falla. Acá se descartan el recorte y el tamaño
+ * y queda el punto de enfoque, que Payload aplica sobre el procesado. `crop: false` solo esconde la herramienta del cajón
+ * (el cajón igual manda el recorte entero), así que no alcanza por sí solo.
+ */
+export const descartarRecorteDeLaFoto: CollectionBeforeOperationHook = ({ args, operation }) => {
+  if (operation !== "create" && operation !== "update") return args;
+  const ediciones: unknown = args.req?.query?.["uploadEdits"];
+  if (ediciones && typeof ediciones === "object") {
+    const e = ediciones as Record<string, unknown>;
+    delete e["crop"];
+    delete e["widthInPixels"];
+    delete e["heightInPixels"];
+  }
+  return args;
+};
+
 export const Medios: CollectionConfig = {
   slug: "medios",
   // Sin bloqueo de documentos en ninguna colección ni global: así Payload no registra
@@ -41,6 +65,13 @@ export const Medios: CollectionConfig = {
     // la variable vacía (como la deja un compose o un .env sin valor), se usa "media".
     staticDir: process.env["MEDIA_DIR"] || "media",
     mimeTypes: TIPOS_IMAGEN_PERMITIDOS,
+    // Cada foto pasa por sharp al subirla (necesita `sharp` en `buildConfig`): se achica a 2000 píxeles de ancho como mucho,
+    // nunca se agranda, y se guarda sin sus metadatos (sharp los descarta y `withMetadata` queda apagado), así el lugar donde
+    // la sacó el teléfono no llega al sitio (S3 de la revisión final de los proyectos 4 y 4b). Gira la foto según su EXIF antes.
+    resizeOptions: { width: ANCHO_MAXIMO_DE_UNA_FOTO, withoutEnlargement: true },
+    // Sin la herramienta de recortar en el cajón «Editar imagen»: queda el punto de enfoque (sus columnas ya existen). Ver
+    // `descartarRecorteDeLaFoto`, que es la que garantiza que el recorte no llegue al guardado.
+    crop: false,
     // La miniatura al elegir una foto ya subida (ver `defaultColumns`).
     displayPreview: true,
   },
@@ -56,6 +87,7 @@ export const Medios: CollectionConfig = {
   access: accesoArchivosDeClienta("fotos"),
   hooks: {
     beforeOperation: [
+      descartarRecorteDeLaFoto,
       rechazarClientaFueraDelAlcance,
       rechazarTextoVacioAlReemplazar("textoAlternativo", "El texto alternativo no puede quedar vacío."),
     ],

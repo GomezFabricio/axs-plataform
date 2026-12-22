@@ -7,12 +7,12 @@ import sharp from "sharp";
 import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
-import type { Clienta, Medio, Perfil, Sitio, Usuario, Video } from "@/payload-types";
+import type { Clienta, Medio, Perfil, Producto, Sitio, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import type { Alcance, TipoDePersona } from "@/permisos/tipos";
-import { borrarBase, cerrarPayload, ejecutarEnServidor, urlDeBase } from "./entorno";
+import { cerrarPayload, ejecutarEnServidor, urlDeBase } from "./entorno";
 
 /**
  * Fábricas de datos de test. Es el único archivo de los tests que conoce los roles y los nombres
@@ -277,6 +277,8 @@ export const PERFILES_INICIALES_ESPERADOS: ReadonlyArray<{
       "fotos.editar",
       "fotos.subir",
       "fotos.ver",
+      "productos.editar",
+      "productos.ver",
       "sitio.editar",
       "sitio.publicar",
       "sitio.ver",
@@ -434,6 +436,34 @@ export async function subirMedio(clienta: Clienta, textoAlternativo?: string): P
   });
 }
 
+/**
+ * Un producto de la clienta, creado como el sistema (la carga inicial). Por defecto, activo, con una presentación y una foto
+ * propia de la clienta, subida para él; `datos` pisa cualquier campo (`imagen: null` lo deja sin foto). Sale con `depth: 0`:
+ * sus relaciones son ids.
+ */
+export async function crearProducto(clienta: Clienta, datos?: Partial<Producto>): Promise<Producto> {
+  const payload = await obtenerPayloadDeTest();
+  const n = siguiente();
+  const imagen = datos && "imagen" in datos ? datos.imagen : (await subirMedio(clienta, `Frasco de prueba ${n}`)).id;
+  return payload.create({
+    collection: "productos",
+    data: {
+      nombre: `Producto de prueba ${n}`,
+      casa: "Casa de prueba",
+      genero: "unisex",
+      familia: "floral",
+      presentaciones: [{ etiqueta: "100 ml", precio: { monto: 52000, desde: false } }],
+      activo: true,
+      ...datos,
+      imagen,
+      clienta: clienta.id,
+    },
+    depth: 0,
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
 export function imagenDePrueba(opciones?: {
   tipo?: TipoImagen;
   bytes?: number; // rellena hasta ese tamaño
@@ -574,6 +604,47 @@ export async function contenidoMinimoDeSitio(clienta: Clienta): Promise<Record<s
 }
 
 /**
+ * Lo que cambia para que un sitio sea del molde `marcaPersonal`, para pasarlo como `datos` a `crearSitio`: el molde, su
+ * paleta, la portada (obligatoria y primera desde la tarea 12) con una foto nueva del cliente, y tres secciones de catálogo
+ * visibles más que pasan todas las reglas de publicación.
+ */
+export async function contenidoMinimoDeMarcaPersonal(clienta: Clienta): Promise<Record<string, unknown>> {
+  const foto = await subirMedio(clienta, "Foto de la portada");
+  return {
+    molde: "marcaPersonal",
+    paleta: "lapacho",
+    // El molde ofrece las propuestas desde la tarea 14: con ellas, los textos de los precios son obligatorios en cualquier sitio.
+    textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+    secciones: [
+      {
+        blockType: "portada",
+        variante: "retratoAlCostado",
+        visible: true,
+        titulo: "Hola, soy de Formosa.",
+        bajada: "Cuento lo que pasa en la provincia con fotos y videos.",
+        botonPrincipal: { texto: "Escribime", accion: { tipo: "whatsapp", mensaje: "Hola" } },
+        imagen: foto.id,
+      },
+      { blockType: "proposito", variante: "frase", visible: true, icono: "heart", texto: "Contar lo que pasa en Formosa." },
+      {
+        blockType: "marcas",
+        variante: "franja",
+        visible: true,
+        copete: "Marcas con las que trabajé",
+        marcas: [{ texto: "Dulces del Oeste" }, { texto: "Hotel Casa Grande" }],
+      },
+      {
+        blockType: "faq",
+        variante: "acordeon",
+        visible: true,
+        titulo: "Preguntas frecuentes",
+        items: [{ pregunta: "¿Viajás al interior?", respuesta: "Sí, a toda la provincia." }],
+      },
+    ],
+  };
+}
+
+/**
  * Un sitio de la clienta, creado como el sistema. Por defecto publicado y con
  * `contenidoMinimoDeSitio`; `datos` pisa cualquier campo. Con `publicado: false` queda en borrador.
  */
@@ -676,11 +747,13 @@ export async function esquemaDelGlobalAnterior(): Promise<{ tablas: number; tipo
   return { tablas: Number(fila["tablas"]), tipoEnumerado: fila["tipo"] === true, columnaTheme: fila["theme"] === true };
 }
 
-/** Una base propia de un test, sin Payload: su URL, una consulta en SQL crudo y cómo borrarla. */
+/**
+ * Una base propia de un test, sin Payload: su URL y una consulta en SQL crudo. Lleva el prefijo de
+ * la corrida y la borra el cierre de la corrida, no el test (ver preparacionArchivo.ts, D74).
+ */
 export interface BaseDeTest {
   url: string;
   consultar(sentencia: string): Promise<pg.QueryResultRow[]>;
-  borrar(): Promise<void>;
 }
 
 let basesSueltas = 0;
@@ -692,7 +765,7 @@ let basesSueltas = 0;
  * la primera persona) y `payload_migrations`. Solo lo que mira `permisos:quitar-modelo-anterior`, en SQL crudo; nunca
  * pasa por Payload. `manejo` dice qué hay en `payload_migrations`: la fila `dev` de `push`, una
  * migración aplicada, o la tabla sin crear. Las clientas se crean por nombre; cada persona nombra la
- * suya. Lleva el prefijo de la corrida, así que si el test no la borra la borra el cierre.
+ * suya. Lleva el prefijo de la corrida: la borra el cierre de la corrida.
  */
 export async function crearBaseConElEsquemaAnterior(opciones: {
   manejo: "push" | "migraciones" | "ninguno";
@@ -757,7 +830,7 @@ export async function crearBaseConElEsquemaAnterior(opciones: {
       INSERT INTO "payload_locked_documents_rels" ("parent_id", "path", "usuarios_id")
         SELECT (SELECT max("id") FROM "payload_locked_documents"), 'user', min("id") FROM "usuarios";`);
   }
-  return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
+  return { url, consultar: (sentencia) => consultar(sentencia) };
 }
 
 /** El rol del modelo anterior tal como lo guarda la base, para comparar con lo que lista el comando. */
@@ -769,7 +842,8 @@ export function rolAnterior(administra: boolean): string {
  * Una base nueva con el esquema de hoy (un clon de la plantilla migrada de la corrida) y una persona
  * sin perfiles, de tipo `clienta`, en SQL crudo. `manejo` dice cómo queda `payload_migrations`: con las
  * migraciones aplicadas (como la plantilla), con solo la fila `dev` de `push` (como la base del
- * desarrollador después de `push`), vacía, o sin la tabla. Lleva el prefijo de la corrida.
+ * desarrollador después de `push`), vacía, o sin la tabla. Lleva el prefijo de la corrida: la borra
+ * el cierre de la corrida.
  */
 export async function crearBaseConElEsquemaDeHoy(opciones: {
   manejo: "migraciones" | "push" | "sin registro" | "vacía";
@@ -796,5 +870,5 @@ export async function crearBaseConElEsquemaDeHoy(opciones: {
     await consultar(`DELETE FROM "payload_migrations"`);
   }
   await consultar(`INSERT INTO "usuarios" ("email", "hash", "salt") VALUES ($1, 'sin-clave', 'sin-clave')`, [opciones.correo]);
-  return { url, consultar: (sentencia) => consultar(sentencia), borrar: () => borrarBase(nombre) };
+  return { url, consultar: (sentencia) => consultar(sentencia) };
 }

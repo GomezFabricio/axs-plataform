@@ -181,14 +181,17 @@ export const TEXTOS_DEL_PANEL = {
       nombresDeIconos: {
         "arrow-right": "Flecha a la derecha",
         briefcase: "Maletín",
+        "calendar-blank": "Calendario",
         "calendar-check": "Calendario con tilde",
         camera: "Cámara de fotos",
         "chalkboard-simple": "Pizarrón",
+        "chart-line-up": "Gráfico que sube",
         "chat-circle-text": "Mensaje",
         "check-circle": "Tilde en un círculo",
         coffee: "Café",
         confetti: "Papel picado",
         "envelope-simple": "Correo",
+        eye: "Ojo",
         "facebook-logo": "Facebook",
         flower: "Flor",
         "flower-lotus": "Flor de loto",
@@ -211,9 +214,11 @@ export const TEXTOS_DEL_PANEL = {
         palette: "Paleta de pintor",
         phone: "Teléfono",
         "pinterest-logo": "Pinterest",
+        play: "Reproducir",
         "presentation-chart": "Presentación",
         quotes: "Comillas",
         rocket: "Cohete",
+        "shopping-bag": "Bolsa de compras",
         smiley: "Carita feliz",
         sparkle: "Brillo",
         "spotify-logo": "Spotify",
@@ -454,9 +459,10 @@ export const TEXTOS_DEL_PANEL = {
     menu: {
       /** El nombre de la navegación del panel, para un lector de pantalla. */
       etiqueta: "Panel",
-      /** Bajo el nombre del espacio: el de Axs y el de una clienta. */
+      /** Bajo el nombre del espacio: el de Axs y el de una clienta, según el plan del molde de su sitio. */
       plataforma: "Plataforma",
       sitioAMedida: "Sitio a medida",
+      sitioGenerico: "Sitio genérico",
       /** El botón del espacio, para un lector de pantalla. `{{espacio}}` es el nombre del actual. */
       espacioActual: "Cambiar de espacio. Estás en {{espacio}}",
       cambiarDeEspacio: "Cambiar de espacio",

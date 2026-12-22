@@ -1,11 +1,12 @@
 import type { Block, Field } from "payload";
 import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
 import { ENUM_DE_ICONO, validarEnlace } from "../bloques/comunes";
+import { reglaDelMaterial } from "./lujo";
 import { recorrerCampos } from "./recorrer";
 
 /**
  * Las reglas que protegen el dato y corren en cada guardado, también en un borrador (reglas 1, 7, 8 y
- * 9 de la sección 6 del diseño). Payload no valida los campos de un borrador, así que estas funciones
+ * 9 de la sección 6 del diseño, y la del material de las secciones de lujo del molde de perfumerías). Payload no valida los campos de un borrador, así que estas funciones
  * son la única barrera de un borrador; al publicar, Payload valida otra vez con sus propios mensajes.
  * No usan Payload más que sus tipos.
  */
@@ -90,6 +91,35 @@ function valoresDe(opciones: ReadonlyArray<string | { value: string }>): string[
   return opciones.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
 }
 
+const MENSAJE_PROMOCION_MAYOR = "El precio de promoción tiene que ser menor que el precio.";
+const MENSAJE_PROMOCION_SIN_PRECIO = "Una promoción necesita un precio.";
+
+/**
+ * La regla de la promoción de un precio (`campoPrecio`, marcado con `custom.esPrecio`): el monto de promoción tiene que
+ * ser menor que el precio y no hay promoción sin precio. Mira el grupo entero, así que sirve igual en una propuesta (en
+ * borrador también) y en la presentación de un producto. Lo que no es un número no se juzga acá: de eso se ocupa la
+ * validación del campo.
+ */
+function incumplimientoDeLaPromocion(campo: Extract<Field, { type: "group" }>, valor: unknown, ruta: string): Incumplimiento | null {
+  if (campo.custom?.["esPrecio"] !== true || !esRegistro(valor)) return null;
+  const { monto, promocional } = valor;
+  if (typeof promocional !== "number") return null;
+  const lugar = `${ruta}.promocional`;
+  if (typeof monto !== "number") return { ruta: lugar, mensaje: MENSAJE_PROMOCION_SIN_PRECIO };
+  return promocional < monto ? null : { ruta: lugar, mensaje: MENSAJE_PROMOCION_MAYOR };
+}
+
+/**
+ * Las promociones de un documento (de `sitios` o de otra colección con `campoPrecio`) que incumplen la regla: la usa
+ * `incumplimientosDeCadaGuardado` para las propuestas y la colección de productos para sus presentaciones.
+ */
+export function incumplimientosDeLasPromociones(datos: Record<string, unknown>, campos: Field[], bloques: Block[]): Incumplimiento[] {
+  return recorrerCampos(campos, bloques, datos, { contenedores: true }).flatMap(({ ruta, campo, valor }) => {
+    const incumplimiento = campo.type === "group" ? incumplimientoDeLaPromocion(campo, valor, ruta) : null;
+    return incumplimiento === null ? [] : [incumplimiento];
+  });
+}
+
 /**
  * Reglas 7, 8 y 9, campo por campo (la 8 también pide la dirección de una acción de enlace). La regla 7 mira todo `select`, no solo los de íconos: Payload no
  * valida un borrador y cada `select` es un tipo enumerado de la base, así que un valor que no es una
@@ -135,9 +165,12 @@ export function incumplimientosDeCadaGuardado(
   bloques: Block[],
 ): Incumplimiento[] {
   const delMolde = reglaDelMolde(datos);
+  const deLasPromociones = incumplimientosDeLasPromociones(datos, campos, bloques);
   // La variante, la paleta y el estilo también son `select`: si el molde ya los rechazó, con su mensaje, no
   // se repite el error del mismo campo.
   const yaDichas = new Set(delMolde.map((incumplimiento) => incumplimiento.ruta));
   const deLosCampos = reglasDeLosCampos(datos, campos, bloques).filter((incumplimiento) => !yaDichas.has(incumplimiento.ruta));
-  return [...delMolde, ...deLosCampos];
+  // La clave de material de una sección de lujo, contra el material del molde del sitio (`reglas/lujo.ts`).
+  const delMaterial = reglaDelMaterial(datos, campos, bloques);
+  return [...delMolde, ...deLosCampos, ...deLasPromociones, ...delMaterial];
 }

@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { MOLDES } from "@axs/cms-client";
+import { MOLDES, VARIANTES, armarMolde } from "@axs/cms-client";
+import { conLosTiposEnElMolde } from "../../soporte/moldeSinTipo";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
 import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
+import { MENSAJE_DEL_ARCHIVO_AJENO } from "@/secciones/reglas/referencias";
+import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { documentoDeSabrina, indiceDe, type DocumentoDeSabrina } from "../../soporte/documentoDeSabrina";
 
 /**
@@ -17,8 +20,16 @@ function documento(): DocumentoDeSabrina {
   return { ...documentoDeSabrina(), clienta: 1 };
 }
 
-function avisosDe(datos: Record<string, unknown>): string[] {
-  return avisosDeVistaPrevia(datos, MOLDE, Sitios.fields, BLOQUES);
+/** Un sitio sin límite de lugares (el de Sabrina, que es a medida). */
+const SIN_LIMITE: ContextoDePublicacion = { lugares: null, plantilla: null, generacion: null };
+
+function avisosDe(datos: Record<string, unknown>, contexto: ContextoDePublicacion = SIN_LIMITE): string[] {
+  return avisosDeVistaPrevia(datos, MOLDE, Sitios.fields, BLOQUES, contexto);
+}
+
+/** Los avisos con el molde de Sabrina ofreciendo además la galería (sus reglas no miran el molde). */
+function conLaGaleria(datos: Record<string, unknown>): string[] {
+  return avisosDe(datos);
 }
 
 describe("avisosDeVistaPrevia", () => {
@@ -42,6 +53,38 @@ describe("avisosDeVistaPrevia", () => {
     });
 
     expect(avisosDe(datos)).toContain("Solo un testimonio puede ir destacado.");
+  });
+
+  it("avisa los lugares con el mismo mensaje que el rechazo al publicar", () => {
+    // Las 12 secciones de Sabrina están visibles; con 10 lugares, dos de más.
+    expect(avisosDe(documento(), { ...SIN_LIMITE, lugares: 10 })).toEqual([
+      "Tu plan incluye 10 lugares y el sitio muestra 12 secciones. Ocultá 2 para publicar.",
+    ]);
+    expect(avisosDe(documento(), { ...SIN_LIMITE, lugares: 12 })).toEqual([]);
+  });
+
+  it("una foto que falta en una sección visible de catálogo se avisa una sola vez, con el mensaje de la regla", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null };
+
+    expect(avisosDe(datos)).toEqual(["Falta la foto en «Presentación»."]);
+  });
+
+  it("la foto que falta dentro de una lista (la galería) también se avisa una sola vez", () => {
+    const datos = documento();
+    datos.secciones.push({ blockType: "galeria", variante: "mosaico", visible: true, fotos: [{ imagen: 1 }, { imagen: null }, { imagen: 1 }] });
+
+    expect(conLaGaleria(datos)).toEqual(["Falta la foto en «Galería»."]);
+  });
+
+  it("la foto que falta en una sección oculta no se avisa: publicar no la pide", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null, visible: false };
+    datos.secciones.push({ blockType: "galeria", variante: "mosaico", visible: false, fotos: [{ imagen: 1 }, { imagen: null }, { imagen: 1 }] });
+
+    expect(conLaGaleria(datos)).toEqual([]);
   });
 
   it("trae un aviso por cada campo obligatorio vacío, con la sección donde falta", () => {
@@ -112,6 +155,21 @@ describe("avisosDeVistaPrevia", () => {
     expect(avisosDe(datos)).toEqual(["Falta completar «Dirección» en «Cabecera»."]);
   });
 
+  it("un obligatorio de un grupo que el panel no muestra no se avisa; si se muestra, sí", async () => {
+    // Los textos de los precios se ven y se piden solo si el molde ofrece una sección con precio (D40, D32 del molde de perfumerías): Sabrina no las ofrece.
+    const datos = { ...documento(), textosDePrecios: { desde: "", aConsultar: "", promocionHasta: "" } };
+    expect(avisosDe(datos)).toEqual([]);
+
+    const conPropuestas = await conLosTiposEnElMolde("sabrina", { propuestas: ["destacadaYLista"] }, () =>
+      avisosDeVistaPrevia(datos, MOLDES.sabrina, Sitios.fields, BLOQUES, SIN_LIMITE),
+    );
+    expect(conPropuestas).toEqual([
+      "Falta completar «Desde» en «Textos de los precios».",
+      "Falta completar «A consultar» en «Textos de los precios».",
+      "Falta completar «Fecha de la promoción» en «Textos de los precios».",
+    ]);
+  });
+
   it("no repite el mismo aviso", () => {
     const datos = documento();
     const faq = datos.secciones[indiceDe(datos, "faq")]!;
@@ -121,5 +179,88 @@ describe("avisosDeVistaPrevia", () => {
     ];
 
     expect(avisosDe(datos).filter((aviso) => aviso === "Falta completar «Pregunta» en «Preguntas frecuentes».")).toHaveLength(1);
+  });
+});
+
+describe("los avisos del local del molde de perfumes", () => {
+  const delMolde = armarMolde({ ...MOLDES.perfumes, tipos: { ...MOLDES.perfumes.tipos, local: VARIANTES.local } });
+
+  function local(variante: string, visible = true): Record<string, unknown> {
+    return {
+      blockType: "local",
+      variante,
+      visible,
+      titulo: "Dónde estamos",
+      direccion: "Centro de Formosa",
+      horarios: [{ dias: "Lunes a viernes", horas: "9 a 21" }],
+      boton: { texto: "Cómo llegar", accion: { tipo: "enlace", url: "https://example.com/mapa" } },
+    };
+  }
+
+  function avisosDelLocal(variante: string, visible = true): string[] {
+    const datos = { ...documento(), molde: "perfumes", paleta: "azahar" };
+    datos.secciones = [local(variante, visible)];
+    return avisosDeVistaPrevia(datos, delMolde, Sitios.fields, BLOQUES, SIN_LIMITE).filter((aviso) => aviso.includes("«Local»") || aviso.includes("Foto"));
+  }
+
+  it("en fotoYDatos sin foto, el aviso de la foto va una sola vez y no se suma el del campo obligatorio", () => {
+    expect(avisosDelLocal("fotoYDatos")).toEqual(["Falta la foto en «Local»."]);
+  });
+
+  it("oculto, o en datos, no avisa nada de la foto", () => {
+    expect(avisosDelLocal("fotoYDatos", false)).toEqual([]);
+    expect(avisosDelLocal("datos")).toEqual([]);
+  });
+});
+
+describe("un archivo que no es del cliente del sitio (vista al costado, pendiente de la tarea 5)", () => {
+  /** La vista al costado deja en `null` el archivo que no es del cliente y le pasa a los avisos la ruta de cada uno. */
+  function conAjenos(datos: Record<string, unknown>, ajenos: string[]): string[] {
+    return avisosDeVistaPrevia(datos, MOLDE, Sitios.fields, BLOQUES, SIN_LIMITE, ajenos);
+  }
+
+  it("avisa lo mismo que diría el rechazo al publicar, no «Falta la foto»", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null };
+
+    const avisos = conAjenos(datos, [`secciones.${lugar}.imagen`]);
+
+    expect(MENSAJE_DEL_ARCHIVO_AJENO).toBe("Ese archivo no es del cliente de este sitio.");
+    expect(avisos).toEqual([`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Presentación».`]);
+    expect(avisos.join(" ")).not.toContain("Falta");
+  });
+
+  it("también en una foto dentro de una lista (la galería), una sola vez por foto", () => {
+    const datos = documento();
+    const lugar = datos.secciones.length;
+    datos.secciones.push({ blockType: "galeria", variante: "mosaico", visible: true, fotos: [{ imagen: 1 }, { imagen: null }, { imagen: null }] });
+
+    expect(conAjenos(datos, [`secciones.${lugar}.fotos.1.imagen`])).toEqual([
+      // La otra foto vacía no es ajena: esa sí falta.
+      "Falta la foto en «Galería».",
+      `${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Galería».`,
+    ]);
+  });
+
+  it("en una sección oculta se avisa igual: publicar rechaza el archivo ajeno se vea la sección o no", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null, visible: false };
+
+    expect(conAjenos(datos, [`secciones.${lugar}.imagen`])).toEqual([`${MENSAJE_DEL_ARCHIVO_AJENO} Está en «Presentación».`]);
+  });
+
+  it("sin archivos ajenos todo sigue igual: la foto vacía es «Falta la foto»", () => {
+    const datos = documento();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: null };
+
+    expect(conAjenos(datos, [])).toEqual(["Falta la foto en «Presentación»."]);
+    expect(avisosDe(datos)).toEqual(["Falta la foto en «Presentación»."]);
+  });
+
+  it("uno que no es de una sección ni de un grupo con nombre se avisa sin lugar", () => {
+    expect(conAjenos(documento(), ["imagenSuelta"])).toEqual([MENSAJE_DEL_ARCHIVO_AJENO]);
   });
 });

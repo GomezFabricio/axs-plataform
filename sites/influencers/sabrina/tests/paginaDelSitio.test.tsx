@@ -71,7 +71,7 @@ describe("la página no escribe textos propios", () => {
   it("el botón de la cabecera dice lo que dicen los ajustes", () => {
     const html = paginaCon({
       ...contenidoDeSabrina,
-      ajustes: { ...contenidoDeSabrina.ajustes, cabecera: { boton: { texto: "Hablemos", accion: { tipo: "whatsapp", mensaje: null } } } },
+      ajustes: { ...contenidoDeSabrina.ajustes, cabecera: { boton: { texto: "Hablemos", accion: { tipo: "whatsapp", mensaje: null } }, logo: null } },
     });
 
     expect(html).toContain("Hablemos");

@@ -17,6 +17,7 @@ export const contenidoDeSabrina: ContenidoDeSitio = {
 
   ajustes: {
     nombre: "Sabrina Báez",
+    molde: "sabrina",
     paleta: "sabrinaRosa",
     estiloDeAnimacion: "suave",
     urlDelSitio: "https://sabrinabaez.com.ar",
@@ -36,6 +37,7 @@ export const contenidoDeSabrina: ContenidoDeSitio = {
     bandera: null,
     cabecera: {
       boton: { texto: "Charlemos", accion: { tipo: "whatsapp", mensaje: null } },
+      logo: null,
     },
     pie: {
       nombre: "Sabrina Báez",
@@ -48,6 +50,8 @@ export const contenidoDeSabrina: ContenidoDeSitio = {
       nota: "Una marca que recién empieza, hecha para crecer.",
     },
     botonFlotante: { accion: { tipo: "whatsapp", mensaje: null } },
+    // Su sitio no muestra precios: no escribe ninguno de los tres.
+    textosDePrecios: { desde: "", aConsultar: "", promocionHasta: "" },
   },
 
   secciones: [

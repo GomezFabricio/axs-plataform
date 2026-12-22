@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Sitio } from "@/payload-types";
-import { CAMPOS_QUE_LLEGAN_EN_VIVO, MAXIMO_DE_SECCIONES_EN_VIVO, TOPE_DEL_CUERPO_EN_VIVO, aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo } from "@/secciones/vistaPrevia/enVivo";
+import { Sitios } from "@/collections/Sitios";
+import { BLOQUES } from "@/secciones/bloques";
+import { CAMPOS_QUE_LLEGAN_EN_VIVO, MAXIMO_DE_SECCIONES_EN_VIVO, TOPE_DEL_CUERPO_EN_VIVO, aplicarLaOfertaDelMolde, datosParaLaVistaEnVivo, listasVaciasComoListas } from "@/secciones/vistaPrevia/enVivo";
 import { conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../../soporte/moldeSinTipo";
 
 /**
@@ -180,5 +182,37 @@ describe("aplicarLaOfertaDelMolde", () => {
     const { avisos } = aplicarLaOfertaDelMolde(enviado({ paleta: null }), guardado());
 
     expect(avisos).toEqual([]);
+  });
+});
+
+/**
+ * El formulario del panel manda una lista vacía como el número `0` (la cantidad de filas) y no como `[]`: se vio en el editor de un
+ * sitio de marca personal, donde `pie.enlaces` vacío hacía fallar el armado de todos los grupos de ajustes («Hay algo sin completar
+ * en…» en cada uno). Las listas vuelven a ser listas antes de armar, según la configuración de la colección.
+ */
+describe("listasVaciasComoListas", () => {
+  const campos = Sitios.fields;
+
+  it("una lista de un grupo que llega como 0 pasa a ser una lista vacía, sin tocar el resto", () => {
+    const datos = { nombre: "Ana", pie: { nombre: "Ana", descripcion: "D", nota: "N", enlaces: 0 } };
+
+    const resultado = listasVaciasComoListas(datos, campos, BLOQUES);
+
+    expect(resultado["pie"]).toEqual({ nombre: "Ana", descripcion: "D", nota: "N", enlaces: [] });
+    expect(resultado["nombre"]).toBe("Ana");
+    // No modifica lo que recibe.
+    expect((datos.pie as { enlaces: unknown }).enlaces).toBe(0);
+  });
+
+  it("también dentro de una sección", () => {
+    const resultado = listasVaciasComoListas({ secciones: [{ blockType: "faq", variante: "acordeon", visible: true, titulo: "T", items: 0 }] }, campos, BLOQUES);
+
+    expect((resultado["secciones"] as Array<Record<string, unknown>>)[0]!["items"]).toEqual([]);
+  });
+
+  it("una lista con filas, y un campo que no es una lista, quedan como están", () => {
+    const datos = { pie: { enlaces: [{ texto: "IG", url: "https://instagram.com/x", icono: "instagram-logo" }] }, estiloDeAnimacion: 0 };
+
+    expect(listasVaciasComoListas(datos, campos, BLOQUES)).toEqual(datos);
   });
 });

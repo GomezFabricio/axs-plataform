@@ -1,0 +1,74 @@
+/**
+ * El material de las secciones de lujo (diseño del molde de perfumerías, sección 12, y DP7). El CMS manda, por cada diapositiva,
+ * una clave de material (`lapacho`, `midad-noir`); el sitio a medida busca esa clave en su manifiesto, que dice dónde están los
+ * archivos. Las rutas son relativas a `/lujo/` (la carpeta `public/lujo/` del sitio, fuera de git): el manifiesto no sabe en qué
+ * dominio vive el sitio.
+ */
+
+/** Un tramo de video en sus dos tamaños: 1080 (escritorio) y 720 (celular), los dos cuadrados. */
+export interface VideoDeLujo {
+  readonly grande: string;
+  readonly chico: string;
+}
+
+/** El póster en sus dos tamaños: 1440 y 720. Es el primer cuadro del giro. */
+export interface PosterDeLujo {
+  readonly grande: string;
+  readonly chico: string;
+}
+
+/** El material de una diapositiva de la pasarela: el póster y los tres tramos (la entrada, el giro y la salida). El giro se produce como bucle sin salto (su último cuadro es el primero, el póster), aunque la pasarela lo corre una sola vez (D64). */
+export interface MaterialDePasarela {
+  readonly tipo: "pasarela";
+  readonly poster: PosterDeLujo;
+  readonly entrada: VideoDeLujo;
+  readonly giro: VideoDeLujo;
+  readonly salida: VideoDeLujo;
+}
+
+/**
+ * El material del producto estrella: el póster y los cuadros de la secuencia, en orden, en sus dos tamaños. Los grandes (1080, unos
+ * 120) son para escritorio; los chicos (720, unos 90: tres de cada cuatro) para pantallas de menos de 768 px. Las dos listas cubren
+ * el mismo recorrido, así que pueden tener distinta cantidad. El póster es el primer cuadro.
+ */
+export interface MaterialDeSecuencia {
+  readonly tipo: "secuencia";
+  readonly poster: PosterDeLujo;
+  readonly cuadros: { readonly grande: readonly string[]; readonly chico: readonly string[] };
+}
+
+/**
+ * El manifiesto de un sitio a medida: cada clave de material con lo que tiene. Lo escribe `armarManifiesto.mjs` del sitio a partir
+ * de la carpeta del material (tarea 13). `tipo` separa el de la pasarela del de la secuencia del producto estrella: una clave con
+ * el material de la otra sección cuenta como una clave sin material.
+ */
+export type ManifiestoDeLujo = Readonly<Record<string, MaterialDePasarela | MaterialDeSecuencia>>;
+
+/** La carpeta donde el sitio sirve el material. */
+export const CARPETA_DEL_MATERIAL = "/lujo/";
+
+/** La dirección de un archivo del material a partir de su ruta en el manifiesto. */
+export function rutaDelMaterial(ruta: string): string {
+  return CARPETA_DEL_MATERIAL + ruta.replace(/^\/+/, "");
+}
+
+function materialDeLaClave(manifiesto: ManifiestoDeLujo, clave: string): MaterialDePasarela | MaterialDeSecuencia | undefined {
+  return Object.hasOwn(manifiesto, clave) ? manifiesto[clave] : undefined;
+}
+
+/** El material de la pasarela que corresponde a una clave, o nulo si el manifiesto no lo tiene (todavía no se produjo). */
+export function materialDePasarela(manifiesto: ManifiestoDeLujo, clave: string): MaterialDePasarela | null {
+  const material = materialDeLaClave(manifiesto, clave);
+  return material?.tipo === "pasarela" ? material : null;
+}
+
+/** La secuencia del producto estrella que corresponde a una clave, o nulo si el manifiesto no la tiene. */
+export function materialDeSecuencia(manifiesto: ManifiestoDeLujo, clave: string): MaterialDeSecuencia | null {
+  const material = materialDeLaClave(manifiesto, clave);
+  return material?.tipo === "secuencia" ? material : null;
+}
+
+/** El póster en sus dos tamaños, para que el navegador elija según el ancho de la caja donde va. */
+export function srcSetDelPoster(poster: PosterDeLujo): string {
+  return `${rutaDelMaterial(poster.chico)} 720w, ${rutaDelMaterial(poster.grande)} 1440w`;
+}

@@ -28,6 +28,8 @@ const TABLA: ReadonlyArray<readonly [string, "clienta" | "plataforma", readonly 
   ["sitio.ver", "clienta", [], false],
   ["sitio.editar", "clienta", ["fotos.ver", "sitio.ver", "videos.ver"], false],
   ["sitio.publicar", "clienta", ["sitio.editar"], false],
+  ["productos.ver", "clienta", [], false],
+  ["productos.editar", "clienta", ["fotos.ver", "productos.ver"], false],
   ["registro.ver", "plataforma", [], false],
   ["parametros.ver", "plataforma", [], false],
   ["parametros.editar", "plataforma", ["parametros.ver"], false],
@@ -46,9 +48,9 @@ function permiso(clave: string, sobre: Partial<Permiso> = {}): Permiso {
 }
 
 describe("CATALOGO", () => {
-  it("tiene exactamente las 27 claves del diseño", () => {
+  it("tiene exactamente las claves de la tabla del diseño", () => {
     expect(CATALOGO.claves().sort()).toEqual(TABLA.map(([clave]) => clave).sort());
-    expect(CATALOGO.claves()).toHaveLength(27);
+    expect(CATALOGO.claves()).toHaveLength(TABLA.length);
   });
 
   it("cada clave tiene el nivel del diseño", () => {
@@ -70,7 +72,7 @@ describe("CATALOGO", () => {
         .map(([clave]) => clave)
         .sort(),
     );
-    expect(CATALOGO.delNivel("clienta")).toHaveLength(18);
+    expect(CATALOGO.delNivel("clienta")).toHaveLength(TABLA.filter(([, nivel]) => nivel === "clienta").length);
   });
 
   it("cada permiso requiere lo que dice la tabla", () => {
@@ -88,7 +90,7 @@ describe("CATALOGO", () => {
       "personas.asignarPerfiles",
     ]);
     const noReservados = TABLA.filter(([, , , reservado]) => !reservado);
-    expect(noReservados).toHaveLength(22);
+    expect(noReservados).toHaveLength(TABLA.length - CATALOGO.reservados().length);
     for (const [clave] of noReservados) {
       expect(CATALOGO.permisos.get(clave)?.reservado, clave).toBe(false);
     }

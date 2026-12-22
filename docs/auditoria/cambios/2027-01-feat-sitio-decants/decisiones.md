@@ -1,0 +1,427 @@
+# Decisiones: sitio a medida de un negocio de decants
+
+Registro append-only. Cada entrada dice qué se decidió, por qué y quién lo decidió. Marcas:
+**[Decidido por Fabricio el 2026-12-20]**; **[Decidido por Axs el 2026-12-20, a confirmar por Fabricio]**
+para las decisiones de producto de este diseño; **[Propuesta]** para las técnicas. Las secciones citadas
+son las de `diseño.md`; las decisiones de otros expedientes dicen de cuál son («el 4b» es el molde de
+perfumerías, «el proyecto 4» el de marca personal).
+
+---
+
+## D1: El enfoque es un sitio a medida con su aplicación propia (2026-12-20)
+
+**Qué:** la aplicación vive en `sites/perfumerias/decants`, una carpeta neutral porque el nombre del
+negocio está pendiente. Reusa `packages/secciones` y la colección `productos`, como Casa Benítez. El
+nombre y el logo se cargan desde el panel, así cambiarlos no pide rediseño. Se descartaron el molde
+genérico `perfumes` con ajustes y extender la aplicación de Casa Benítez (sección 4).
+**Por qué:** el cliente contrató el plan a medida, que es el único que admite secciones exclusivas,
+tipografía y paletas propias y el lujo; Casa Benítez es la demo de Axs y una aplicación a medida sirve un
+solo cliente.
+**Quién:** [Decidido por Fabricio el 2026-12-20]
+
+## D2: Lo que se suma al producto compartido (2026-12-20)
+
+**Qué:** en la colección compartida `productos`, para que lo aprovechen los otros sitios del rubro:
+«para cuándo» con momento (día, noche) y estación; el número de botella (por ejemplo B07); una segunda
+foto (el decant junto a la botella); notas simples (2 o 3) aparte de las notas completas.
+**Por qué:** son los datos de la prueba y de la guía por clima y ocasión del brief, y cualquier
+perfumería de decants los va a necesitar.
+**Quién:** [Decidido por Fabricio el 2026-12-20]
+
+## D3: Secciones propias, catálogo, ficha y opiniones (2026-12-20)
+
+**Qué:** tres secciones propias: «Qué es un decant», «Cómo pedir» (tres pasos) y «Combos», que nace
+oculta. Catálogo con filtros por casa, momento y estación. Ficha con las dos fotos, las notas, para
+cuándo, «Botella B07», las presentaciones con precio (decant de 5 ml, decant de 10 ml, frasco cerrado) y
+WhatsApp con «vi el sitio…». Opiniones ocultas hasta tener opiniones reales.
+**Por qué:** es la estructura del brief (sección 9) con su ángulo, y las reglas del brief prohíben
+opiniones inventadas.
+**Quién:** [Decidido por Fabricio el 2026-12-20]
+
+## D4: Los choques del brief con las reglas de Axs (2026-12-20)
+
+**Qué:** Hanken Grotesk en lugar de Inter; DM Serif Display para los títulos; fondo casi blanco con un
+leve tinte verde en lugar del hueso; verde botella `#1E3B34` como único acento, con el ámbar solo en el
+líquido de las fotos.
+**Por qué:** Inter está prohibida, el hueso cae en la familia de color prohibida y dos acentos rompen la
+regla de un solo acento (`docs/anti-ia-principios.md`, secciones 1 a 3).
+**Quién:** [Decidido por Fabricio el 2026-12-20]
+
+## D5: Fotos de producto generadas con IA, provisorias (2026-12-20)
+
+**Qué:** cambio sobre el brief («el producto siempre es real en foto o video propio»): mientras no haya
+fotos reales, las fotos de producto se generan con IA de forma provisoria.
+**Por qué:** las fotos reales llegan en diciembre (celular) y enero (cámara), y el sitio se construye
+antes.
+**Quién:** [Decidido por Fabricio el 2026-12-20]
+
+## D6: El lujo, opcional, con video filmado en la pasarela (2026-12-20)
+
+**Qué:** la sección de lujo del sitio es la pasarela de productos con el video filmado de la apertura y el
+fraccionado de una botella. Es opcional.
+**Por qué:** es la prueba número 2 del brief, y un video real es lo único que la prueba.
+**Quién:** [Decidido por Fabricio el 2026-12-20]
+
+## D7: La regla de las fotos con IA (2026-12-20)
+
+**Qué:** las fotos generadas se usan solo como foto 1 de un producto (la ficha y la tarjeta) y van marcadas
+como ilustrativas en el panel y en el sitio, con un texto que sale del CMS. Nunca en la foto de prueba ni
+junto al número de botella: sin foto real de prueba, esa parte no se muestra. El sitio no se publica con
+fotos generadas sin marcar. Cada foto tiene en el CMS un campo que dice si es generada, y una regla de
+publicación (más las de cada guardado de productos y de fotos, y el filtro del endpoint) lo hace cumplir
+(sección 16).
+**Por qué:** el ángulo del negocio es la prueba, y una foto generada no prueba nada. Generar el frasco de
+una marca real (Lattafa, Armaf…) puede deformar su etiqueta o sugerir algo que no es.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D8: La foto generada es un frasco sin etiqueta ni marca (2026-12-20)
+
+**Qué:** la imagen provisoria muestra un frasco de perfume sin etiqueta, sin logo y sin texto legible, con
+el color del líquido de ese perfume, en el mismo estudio para los diez.
+**Por qué:** es la consecuencia del motivo de D7: una imagen que reproduce la etiqueta de una marca ajena
+inventa una foto del producto y usa una marca que el negocio no puede usar (el brief prohíbe sus logos).
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D9: La regla de las fotos generadas vale para toda la plataforma (2026-12-20)
+
+**Qué:** las reglas de D7 corren para todo molde, y toda sección que dibuja la foto de un producto
+(catálogo, destacados, promociones, la versión estática del lujo) muestra la leyenda cuando la foto está
+marcada. Ninguna foto de hoy está marcada: nada cambia para Sabrina, Acosta ni Casa Benítez.
+**Por qué:** la marca es de la foto y no del sitio; una regla solo para este molde dejaría que otro sitio
+muestre la misma foto sin marcar.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D10: La marca vive en `medios` y solo Axs la apaga (2026-12-20)
+
+**Qué:** `medios.esGenerada`, casilla apagada por defecto, rótulo «Generada con IA». La enciende quien
+puede editar la foto; la apaga solo quien tiene `clientas.editar`. No se marca una foto que ya está en uso
+fuera de la foto 1 de un producto. Las generadas las sube Axs.
+**Por qué:** la misma foto puede usarse en varios lugares y la marca tiene que acompañarla; si el cliente
+pudiera apagarla, la regla dependería de que no lo haga. La comprobación pregunta por un permiso, no por
+un rol (CLAUDE.md).
+**Quién:** [Propuesta]
+
+## D11: El catálogo compartido se extiende, no se copia (2026-12-20)
+
+**Qué:** la sección compartida `catalogo` suma grupos de filtros configurables (`gruposDeFiltros`, por
+defecto género y familia), el ocultado de presentaciones sin precio (`presentacionesSinPrecio`, por
+defecto «a consultar») y una ficha que muestra los campos nuevos cuando el producto los tiene. No se crea
+una exclusiva `decantsCatalogo`.
+**Por qué:** cualquier perfumería de decants del plan genérico va a pedir lo mismo, y una exclusiva
+copiaría la grilla, el «ver más», la ficha, los filtros y sus tests. Con los valores por defecto iguales al
+comportamiento de hoy, Acosta y Casa Benítez no cambian.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D12: Tipos y validaciones de los campos nuevos (2026-12-20)
+
+**Qué:** `notasSimples` es una lista de 0 a 3 notas de hasta 24 caracteres, sin repetirse;
+`paraCuando` tiene `momentos` (`dia`, `noche`) y `estaciones` (las cuatro) como selecciones múltiples y
+una `frase` opcional de 60; «todo el año» se carga con las cuatro estaciones; `numeroDeBotella` es texto
+de hasta 8, en mayúsculas, con la forma `^[A-Z]{1,3}[0-9]{1,4}$`; `imagenDePrueba` es una foto del mismo
+cliente, nunca generada. Las etiquetas de momento y estación viven en `cms-client` y viajan en el
+contrato (sección 6.1).
+**Por qué:** los filtros necesitan valores fijos (como D4 del 4b para género y familia); la frase deja
+que los socios lo digan con sus palabras («Día · oficina»); el formato del número es el de la etiqueta.
+**Quién:** [Propuesta]
+
+## D13: Cambiar de botella pide cambiar la foto de prueba (2026-12-20)
+
+**Qué:** si cambia `numeroDeBotella` y la foto de prueba sigue siendo la misma, el guardado se rechaza:
+hay que subir la foto de la botella nueva o quitar la anterior.
+**Por qué:** una foto de prueba de una botella que ya no está en uso es justo lo que el negocio promete
+que no pasa.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D14: Género y familia pasan a opcionales (2026-12-20)
+
+**Qué:** dejan de ser obligatorios en la colección y llegan nulos en el contrato. Sin ellos, la tarjeta
+no muestra la familia y el producto solo aparece con «Todos» de ese grupo de filtros.
+**Por qué:** el brief los deja pendientes, el diseño tiene que funcionar sin ellos, y cargar un valor
+inventado para cumplir con un obligatorio es lo que el negocio no hace. La alternativa (obligatorios, con
+un mapeo que propone Axs y confirma el cliente) no toca el contrato compartido pero frena la carga del
+catálogo.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D15: La migración se parte y su vuelta atrás no pierde datos (2026-12-20)
+
+**Qué:** una migración por tabla (productos, medios, bloques del catálogo con sus versiones), todo nulo o
+con el valor de hoy por defecto. La bajada se niega si hay datos en los campos nuevos, género o familia
+nulos, o fotos marcadas, y dice cuántos. Un test compara el contenido publicado de Acosta y Casa Benítez
+antes y después, sin las claves nuevas. Primero se despliega el CMS y después los sitios.
+**Por qué:** el patrón de D39, D53 y D55 del 4b, y la prueba de que lo compartido no cambia para quien ya
+lo usa.
+**Quién:** [Propuesta]
+
+## D16: Clave de molde y slug neutros: `decants` (2026-12-20)
+
+**Qué:** el molde se llama `decants` y el cliente en el CMS tiene el slug `decants`. Las exclusivas llevan
+el prefijo del molde (`decantsQueEs`, `decantsComoPedir`, `decantsCombos`) y sus anclas son `queEs`,
+`comoPedir` y `combos`.
+**Por qué:** el nombre visible es contenido y está pendiente; el slug es un identificador (y mañana el
+subdominio) que no debería cambiar cuando el negocio elija «Posta», «Testigo» o «Vidriera».
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D17: «Qué es un decant» es obligatoria y va segunda (2026-12-20)
+
+**Qué:** el molde la lista en `obligatorias` y en `alPrincipio`, detrás de la portada. La portada no dice
+«decant». La sección tiene dos variantes: con foto y sin foto (`definicion`), la de partida mientras no
+haya fotos reales.
+**Por qué:** el brief pide explicar «decant» la primera vez que aparece; con el orden en manos del cliente,
+la única forma de asegurarlo es que la explicación vaya siempre antes del catálogo.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D18: La vista previa se copia por cuarta vez; conviene mudarla antes (2026-12-20)
+
+**Qué:** el sitio copia de Casa Benítez `LenisProvider`, `lib/vistaPrevia.ts`, `lib/vistaEnVivo.ts` y los
+handlers de la vista previa, como hizo Casa Benítez con Sabrina (D36 del 4b). Se recomienda hacer antes, como
+cambio aparte, la mudanza que D36 dejó anotada.
+**Por qué:** cuatro copias del mismo código de seguridad de la vista previa (Sabrina, la aplicación
+genérica, Casa Benítez y este sitio) multiplican lo que hay que corregir en cada arreglo.
+**Quién:** [Propuesta]
+
+## D19: Qué secciones del catálogo entran al molde (2026-12-20)
+
+**Qué:** el molde lista `portada`, las tres exclusivas, `catalogo`, `promociones` (oculta), `faq`,
+`testimonios` (oculta), `enlaces` y `pasarelaDeProductos`. No lista `marcas`, `destacados`, `local`,
+`productoEstrella` ni `contacto`. Nace con seis visibles: portada, qué es un decant, catálogo, cómo pedir,
+preguntas y contacto (`enlaces`).
+**Por qué:** una franja de «casas que trabajamos» con Lattafa o Armaf se lee como distribución oficial;
+con diez perfumes el catálogo ya es la vidriera; no hay local; el lujo pedido es la pasarela; un
+formulario de contacto es un paso de más para quien ya iba a escribir por WhatsApp.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D20: Los filtros y su umbral (2026-12-20)
+
+**Qué:** el catálogo de este sitio filtra por casa, momento y estación (D3). La casa se agrupa sin
+mayúsculas, tildes ni espacios. Los grupos se combinan, con un valor por grupo. El umbral de los filtros
+baja de 9 a 6 productos activos para todo catálogo.
+**Por qué:** con diez perfumes que se desactivan cuando se termina una botella, el umbral de 9 haría
+aparecer y desaparecer los filtros según el stock, y la guía por clima y ocasión es lo que la competencia
+no tiene. Acosta y Casa Benítez tienen 18 productos y no cambian.
+**Quién:** filtros, [Decidido por Fabricio el 2026-12-20]; el umbral, [Decidido por Axs el 2026-12-20, a
+confirmar por Fabricio]
+
+## D21: Las palabras prohibidas van en el `PRODUCT.md`, no en el panel (2026-12-20)
+
+**Qué:** la lista del brief («100 % originales», «garantizado», «dupe», «imperdible», etc.) y las del
+proyecto quedan en el `PRODUCT.md` del sitio y en la lista de chequeo antes de publicar. El panel no las
+rechaza.
+**Por qué:** varias dependen del contexto («últimas unidades» vale si el stock lo respalda) y un filtro de
+palabras en el panel rechazaría textos legítimos. Si el cliente las usa seguido, se reconsidera.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D22: Una presentación sin precio no se ve en este sitio (2026-12-20)
+
+**Qué:** el catálogo de este sitio usa `presentacionesSinPrecio: "ocultar"`, que aplica el endpoint: una
+presentación sin monto no llega y un producto sin ninguna con precio no llega a la sección. Las etiquetas
+se cargan en minúscula («decant de 10 ml») y la ficha las muestra con mayúscula inicial por CSS.
+**Por qué:** «el producto sin precio de 10 ml no muestra esa presentación», y el sitio no decide qué se ve
+(como la vigencia de una promoción, D41 del 4b). La minúscula deja que el mensaje de WhatsApp se lea como
+el del brief.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]; cómo se aplica, [Propuesta]
+
+## D23: Sin foto real de prueba, no se muestra el número de botella (2026-12-20)
+
+**Qué:** el número de botella se dibuja solo en la leyenda de la foto de prueba («Botella B07»). Sin foto
+de prueba no hay bloque de prueba, tampoco el número.
+**Por qué:** la regla de D7 dice que una foto generada nunca va junto al número de botella; el número
+suelto al lado de una foto ilustrativa se leería como si esa fuera la botella.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D24: La ficha no tiene dirección propia (2026-12-20)
+
+**Qué:** la ficha sigue siendo el diálogo del catálogo, sin una dirección por perfume para compartir desde
+Instagram. Queda como pregunta abierta para Fabricio.
+**Por qué:** una dirección por perfume pide un campo de slug en el producto, rutas, metadatos y sitemap,
+y no está en lo aprobado. Es probable que el negocio la quiera para sus historias.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D25: El mensaje de WhatsApp y el marcador `{casa}` (2026-12-20)
+
+**Qué:** todo WhatsApp del sitio empieza con «Hola, vi el sitio». La consulta de una presentación dice
+«Hola, vi el sitio y quiero consultar por el {producto} de {casa}, {presentacion}.»; el marcador `{casa}`
+se suma al armado compartido del mensaje y uno sin `{casa}` sigue igual. Los combos usan `{combo}`.
+**Por qué:** «vi el sitio» es lo que los socios anotan como origen (el brief, sección 10), y el ejemplo
+del brief nombra la casa («el 9pm de Afnan»).
+**Quién:** «vi el sitio» y el mensaje, [Decidido por Fabricio el 2026-12-20]; el marcador, [Propuesta]
+
+## D26: Los combos son un bloque del sitio y nacen ocultos (2026-12-20)
+
+**Qué:** cada combo tiene nombre, ocasión, exactamente tres perfumes del cliente, precio y foto opcional
+(nunca generada). El endpoint no entrega un combo con un perfume inactivo; sin ninguno, la sección no se
+dibuja. Su precio pasa por publicar.
+**Por qué:** los combos son pocos y cambian poco; una colección propia sería más de lo que piden. Que
+nazcan ocultos es de D3.
+**Quién:** que nazcan ocultos, [Decidido por Fabricio el 2026-12-20]; su forma, [Decidido por Axs el
+2026-12-20, a confirmar por Fabricio]
+
+## D27: La paleta `decantsBotella`, sin secciones invertidas (2026-12-20)
+
+**Qué:** una paleta clara con los colores de D4, medida con la matriz de D83 del proyecto 4: todos los
+pares pasan, el más justo es `textoTenue` sobre `fondoTenidoIntenso` con 4,95:1 (sección 12.1). El fondo
+tiene tono 157° en OKLCH, lejos de los cremas prohibidos (82° a 85°). El ámbar no es un token. El «verde
+botella en secciones fuertes» del brief se resuelve con los botones, el logotipo, el título de la portada
+y el fondo de las fotos de prueba, no con secciones de fondo verde.
+**Por qué:** una sección verde botella en una página clara es una sección invertida, y las reglas anti-IA
+piden una sola modalidad de tema por página (sección 3).
+**Quién:** los colores, [Decidido por Fabricio el 2026-12-20]; los valores y las secciones sin invertir,
+[Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D28: Una segunda paleta oscura, a decidir por Fabricio (2026-12-20)
+
+**Qué:** se propone `decantsNoche`, una página entera oscura de verde (fondo `#14231F`), con el acento en
+el mismo verde llevado a claro (`#A8CDBE`), medida: pasa la matriz, el par más justo da 4,96:1 (sección
+12.2). Sin el sí de Fabricio, el molde nace con una sola paleta.
+**Por qué:** el modelo de negocio pide dos o tres paletas pensadas para un sitio a medida (sección 2.2),
+pero el acento fijado (`#1E3B34`) sobre un fondo oscuro da 1,34:1, así que la oscura cambia la claridad
+del acento, y eso lo decide Fabricio.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D29: La tipografía se carga como en Casa Benítez (2026-12-20)
+
+**Qué:** DM Serif Display y Hanken Grotesk con `next/font/google`. DM Serif tiene un solo peso:
+`font-synthesis: none` apaga la negrita inventada, y la fuente se usa en títulos de 28 px o más y en el
+nombre del perfume de la ficha.
+**Por qué:** las secciones piden 500 y 600 en los títulos, y un corte de cartel se empasta en tamaños
+chicos. Casa Benítez resolvió lo mismo con Libre Caslon Display.
+**Quién:** las fuentes, [Decidido por Fabricio el 2026-12-20]; cómo se cargan y usan, [Propuesta]
+
+## D30: El logotipo se dibuja con el nombre y la gota va en verde (2026-12-20)
+
+**Qué:** sin logo cargado, la cabecera propia del sitio dibuja el nombre en DM Serif Display con la gota
+final como un círculo de CSS en el acento, y debajo el descriptor del pie («Decants · Formosa»). Con logo
+cargado, dibuja la imagen. El panel ofrece el logo a los moldes que lo declaran (`Molde.ofreceLogo`), no
+solo a los genéricos. El ícono de la pestaña es la gota sola.
+**Por qué:** así cambiar el nombre es cambiar un texto, sin rediseño (D1). La gota va en verde porque el
+ámbar queda solo en el líquido de las fotos (D4).
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]; `ofreceLogo`, [Propuesta]
+
+## D31: El video filmado entra en la pasarela con cuatro ajustes (2026-12-20)
+
+**Qué:** cada diapositiva es una botella: entrada (la botella sellada), tramo central (la apertura y el
+fraccionado) y salida. Entrada y tramo central suman 4,6 s o menos para entrar en el límite de 5 s de
+D64 del 4b, así que el fraccionado se acelera, en una sola toma y sin cortes, con una nota del CMS que lo
+dice. El póster es el último cuadro del tramo central (el decant junto a la botella), y el manifiesto suma
+un cuadro de inicio opcional para no saltar del final al principio al arrancar. La pasarela no muestra el
+número de botella.
+**Por qué:** un corte entre la botella sellada y el decant lleno es lo único que haría dudar de la prueba;
+acelerar no esconde nada. El póster tiene que ser la prueba porque la pasarela se detiene en él. El video
+es de una apertura y la botella en uso cambia con el tiempo.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]; el cuadro de inicio, [Propuesta]
+
+## D32: La portada pide una foto real para publicar (2026-12-20)
+
+**Qué:** como la portada es obligatoria, necesita foto y no puede usar una generada (D7), el sitio no se
+publica hasta tener al menos una foto real para la portada. «Qué es un decant» usa la variante sin foto
+mientras tanto.
+**Por qué:** es lo que se sigue de la regla de las fotos; una foto de celular alcanza, y llegan en
+diciembre.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D33: El catálogo real se carga en el panel, no en el repo (2026-12-20)
+
+**Qué:** los diez perfumes con sus precios los cargan los socios con Axs desde el panel. Los tests y los
+datos de desarrollo usan productos inventados, como Casa Benítez.
+**Por qué:** los precios y el catálogo son datos del cliente que cambian todos los meses; el repo no
+tiene por qué guardarlos ni seguirlos.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D34: Ningún parámetro ni permiso nuevo, y el puerto 3105 (2026-12-20)
+
+**Qué:** el cambio no declara parámetros (el umbral de los filtros es una regla del diseño) ni permisos
+(desmarcar una foto generada usa `clientas.editar`). El sitio se verifica en el puerto 3105.
+**Por qué:** no hay decisiones de negocio que cambien sin cambiar el producto; 3102, 3103 y 3104 ya los
+usan la aplicación genérica, la comparación de Sabrina y Casa Benítez.
+**Quién:** [Propuesta]
+
+## D35: Las fotos provisorias son del fabricante, solo en la vista previa local (2026-12-20)
+
+**Qué:** hasta que existan fotos propias, cada perfume usa una foto del fabricante o de una tienda
+grande, descargada a una carpeta que git ignora (`.superpowers/sdd/decants/fotos-provisorias/`, con
+sus fuentes en `fuentes.md`). Se usan solo en la vista previa local, en la tarjeta y la ficha. Nunca
+como foto de prueba (decant junto a su botella) y nunca junto al número de botella. No entran al repo
+ni se publican.
+**Por qué:** Fabricio pidió «Genera tus imagenes, yo luego las cambio por reales. Si no puedes generar
+imagenes, busca esos perfumes en internet y descarga las imagenes para usarlas». No hay herramienta
+para generar imágenes en esta sesión. Las fotos del fabricante son de terceros: sirven para ver el
+sitio, no para publicarlo sin permiso, y tampoco prueban «la botella a la vista».
+**Costo si está mal:** si se quisiera publicar con ellas, hay que pedir permiso a cada marca o
+reemplazarlas por fotos propias, que es lo que ya está previsto.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D36: Tres respuestas a la lectura del constructor (2026-12-20)
+
+**Qué:** la lectura del diseño como quien lo va a construir dejó cinco dudas; estas tres se resuelven así:
+- **Género y familia (precisa D14):** pasan a opcionales solo en los productos del sitio de decants. En los
+  moldes genéricos siguen obligatorios, y una regla al guardar lo hace cumplir.
+- **El umbral de los filtros (precisa D20):** baja a 6 solo en el sitio de decants. Los genéricos siguen
+  con 9.
+- **La vista previa:** lo que el sitio comparte con Sabrina, los genéricos y Casa Benítez para la vista
+  previa se copia otra vez, como ya dice la sección del diseño que habla de la cuarta copia.
+**Por qué:** con el umbral en 6 para todos, cada perfumería genérica nueva mostraría filtros con sus seis
+productos de ejemplo; con género opcional para todos, los sitios genéricos que ya existen podrían recibir
+un producto sin género. Pasar la vista previa a un paquete compartido toca tres sitios que no son parte de
+este cambio.
+**Costo si está mal:** la copia de la vista previa se paga al arreglar un error en cuatro lugares; queda
+como seguimiento.
+**Quién:** [Propuesta]
+
+## D37: `decantsNoche` entra (resuelve D28) (2026-12-20)
+
+**Qué:** el sitio nace con dos paletas, `decantsBotella` (clara) y `decantsNoche` (oscura, como la propone
+D28). La regla de que todo sitio tenga una paleta oscura quedó en el modelo de negocio y en D86 del molde
+de marca personal.
+**Por qué:** Fabricio: «Si quiero la sunga paleta osucra, todos los sitios deberian tenerlo.»
+**Quién:** [Decidido por Fabricio el 2026-12-20]
+
+## D38: La vista previa local usa los diez perfumes del brief, desde un archivo fuera de git (2026-12-20)
+
+**Qué:** la carga del sitio de decants (`cms:seed`) mira la carpeta de las fotos provisorias (D35). Si tiene un `catalogo.json`
+(nombre, casa, notas simples, para cuándo y precio de 5 ml de los diez perfumes del brief, escrito a mano desde su sección 8), carga
+esos diez con sus fotos; si no, carga los perfumes inventados de los datos de prueba (D33). El archivo vive al lado de las fotos,
+fuera de git. Los tests nunca miran la carpeta. Ningún perfume lleva foto de prueba ni número de botella.
+**Por qué:** D35 pide las fotos de los perfumes reales en la vista previa local, y D33 deja el catálogo real fuera del repo; un
+archivo fuera de git cumple las dos.
+**Costo si está mal:** si Fabricio prefiere ver los inventados, se borra el archivo y la carga vuelve a ellos sin tocar código.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D39: Las fotos del fabricante se cargan marcadas como ilustrativas (2026-12-20)
+
+**Qué:** en la vista previa local, la carga sube las fotos provisorias con la marca «Generada con IA» encendida, aunque no son
+generadas sino del fabricante. Así el sitio les pone «Imagen ilustrativa» debajo y las reglas las dejan fuera de la prueba y de toda
+sección que no sea la foto del producto.
+**Por qué:** la marca es lo que el sistema usa para decir «esta foto no es nuestra»; la leyenda («Todavía no tenemos la foto de esta
+botella...») es exacta para una foto del fabricante, y D35 pide que nunca vayan como prueba ni junto al número. El rótulo del panel
+queda impreciso solo para estas fotos, que nunca salen de la máquina local.
+**Costo si está mal:** si se quiere distinguir «generada» de «de terceros», hace falta un segundo valor en el campo, con su migración.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D40: Las fotos generadas de Acosta y Casa Benítez se marcan (2026-12-20)
+
+**Qué:** responde la duda de la sección 25 del diseño. Las cargas de muestra marcan como generadas las fotos de producto que salen de
+`sites/genericos/public/muestrario/perfumes/` (las que produce con IA la tarea 14 del 4b); los degradés de respaldo no se marcan. Va
+en una tarea propia, después de la que prueba que Acosta y Casa Benítez no cambian.
+**Por qué:** la regla de D9 es que la plataforma nunca muestra una foto generada sin marcar, en ningún sitio; una demo que dice ser
+demo no es excepción. Hoy esa carpeta está vacía, así que nada visible cambia hasta que lleguen las fotos.
+**Costo si está mal:** Acosta y Casa Benítez muestran «Imagen ilustrativa» debajo de cada producto; sacarlo es volver la carga atrás.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D41: El límite de 5 segundos de la pasarela se mantiene con el video filmado (2026-12-20)
+
+**Qué:** responde el riesgo 6 del diseño. Si el fraccionado no entra en 3,6 s, se acelera más, en la misma toma y sin cortes; el
+botón de pausa que dejaría correr el video entero (la alternativa de D64 del 4b) no se construye en este cambio. Se vuelve a mirar con
+el material real.
+**Por qué:** el límite de D64 del 4b vale para todo lo que arranca solo, y acelerar no esconde nada; un corte sí (D31).
+**Costo si está mal:** si el video acelerado se ve apurado, se suma el botón de pausa en un cambio aparte.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D42: La marca es «foto ilustrativa», no «generada con IA» (corrige D39) (2026-12-20)
+
+**Qué:** la casilla de las fotos pasa de `esGenerada` («Generada con IA») a `esIlustrativa` («Foto ilustrativa
+(generada con IA o de un tercero)»). Cubre las dos clases de foto que no son propias: las generadas y las del
+fabricante. Las reglas no cambian: se muestra la leyenda «Imagen ilustrativa», nunca sirve como foto de prueba y
+no se publica en la portada.
+**Por qué:** D39 marcaba las fotos del fabricante como «Generada con IA», y no lo son: el panel diría algo falso
+sobre una foto.
+**Costo si está mal:** ninguno en datos: la casilla todavía no existe.
+**Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]

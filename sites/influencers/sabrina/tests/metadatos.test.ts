@@ -54,9 +54,11 @@ describe("metadatos desde los ajustes", () => {
     expect(viewportDe(AJUSTES).themeColor).toBe(PALETA_SABRINA_ROSA.fondo);
   });
 
-  it("una paleta sin valores no se dibuja", () => {
-    // Toda paleta del catálogo de hoy tiene valores: se prueba con una clave inventada.
-    expect(() => paletaDe({ ...AJUSTES, paleta: "paletaSinValores" as Ajustes["paleta"] })).toThrow("paletaSinValores");
+  it("una paleta que no es de Sabrina no se dibuja", () => {
+    // Sus exclusivas piden los 76 tokens y una paleta de otro molde trae solo los del catálogo. Hoy toda paleta del
+    // catálogo es de Sabrina: se prueba con una clave inventada.
+    expect(() => paletaDe({ ...AJUSTES, paleta: "paletaDeOtroMolde" as Ajustes["paleta"] })).toThrow("La paleta paletaDeOtroMolde no es de este sitio.");
+    expect(() => paletaDe({ ...AJUSTES, paleta: "toString" as Ajustes["paleta"] })).toThrow("La paleta toString no es de este sitio.");
   });
 
   it("la paleta alternativa se dibuja con sus valores, y su fondo es el color de la barra", () => {
@@ -105,5 +107,24 @@ describe("los datos estructurados en la página", () => {
 
   it("sin esos caracteres el script es el JSON de siempre", () => {
     expect(scriptDe(AJUSTES).script).toBe(JSON.stringify(datosEstructuradosDe(AJUSTES)));
+  });
+});
+
+describe("la imagen al compartir", () => {
+  const IMAGEN = { url: "https://cms.axs.test/api/medios/file/portada.jpg", textoAlternativo: "La portada del sitio", ancho: 2000, alto: 1050 };
+
+  it("la imagen del SEO va en Open Graph y en Twitter, con su texto alternativo y su tamaño", () => {
+    const metadatos = metadatosDe({ ...AJUSTES, seo: { ...AJUSTES.seo, imagen: IMAGEN } });
+    const esperada = [{ url: IMAGEN.url, alt: IMAGEN.textoAlternativo, width: 2000, height: 1050 }];
+
+    expect(metadatos.openGraph).toMatchObject({ images: esperada });
+    expect(metadatos.twitter).toMatchObject({ card: "summary_large_image", images: esperada });
+  });
+
+  it("sin imagen del SEO no se inventa ninguna", () => {
+    const metadatos = metadatosDe({ ...AJUSTES, seo: { ...AJUSTES.seo, imagen: null } });
+
+    expect(metadatos.openGraph).not.toHaveProperty("images");
+    expect(metadatos.twitter).not.toHaveProperty("images");
   });
 });
