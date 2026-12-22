@@ -259,8 +259,8 @@ Los de la sección 21 del diseño, exactos. Además:
   si `normalizarNumeroDeBotella` del nuevo difiere del original y `imagenDePrueba` sigue siendo el mismo id no nulo, rechaza).
 - La guardia: además de lo de hoy, `payload.count({ collection: "productos", where: { imagenDePrueba: { equals: id } } })`.
 
-- [ ] **Step 1: Confirmar los nombres** de «Lo que este plan supone del código» y anotar el commit base en `decisiones.md`.
-- [ ] **Step 2: Tests, en rojo** (cada rechazo comprueba que nada cambió):
+- [x] **Step 1: Confirmar los nombres** de «Lo que este plan supone del código» y anotar el commit base en `decisiones.md`.
+- [x] **Step 2: Tests, en rojo** (cada rechazo comprueba que nada cambió):
   - `los campos nuevos se guardan y se leen por REST y por la API local`.
   - Foco 3, entero: `el número de botella se guarda en mayúsculas y sin espacios`, `vacío se guarda nulo`, `con otra forma se rechaza
     con el mensaje de la etiqueta`, `pasar de B07 a b07 no cuenta como cambio de botella`.
@@ -274,12 +274,12 @@ Los de la sección 21 del diseño, exactos. Además:
     nuevos revierte y vuelve a poner NOT NULL`.
   - En `cms-client`: `claveDeComparacion iguala mayúsculas, tildes y espacios pero no la ñ ni los guiones`, `cada momento y estación
     tiene etiqueta sin raya`.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Migración contra `axs_verif_decants_productos`: aplicar, revertir, aplicar.
-- [ ] **Step 5: Verde y suite completa** (`pnpm test`).
-- [ ] **Step 6: Validar rompiendo:** comparar notas sin `claveDeComparacion`; no normalizar el número antes de comparar (falla «B07 a
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Migración contra `axs_verif_decants_productos`: aplicar, revertir, aplicar.
+- [x] **Step 5: Verde y suite completa** (`pnpm test`).
+- [x] **Step 6: Validar rompiendo:** comparar notas sin `claveDeComparacion`; no normalizar el número antes de comparar (falla «B07 a
   b07»); la guardia sin la consulta de `imagenDePrueba`; el `down()` sin la comprobación.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): los campos de decants en productos`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): los campos de decants en productos`
 
 ---
 

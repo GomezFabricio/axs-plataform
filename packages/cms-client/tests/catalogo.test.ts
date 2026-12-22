@@ -4,21 +4,30 @@ import {
   CLAVES_DE_MOLDE,
   CLAVES_DE_MOLDE_GENERICO,
   CLAVES_DE_PALETA,
+  ESTACIONES,
+  ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_ESTILO,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
+  ETIQUETAS_DE_LOS_FILTROS,
+  ETIQUETAS_DE_MOMENTO,
   ETIQUETAS_DE_PALETA,
   ETIQUETAS_DE_TIPO,
   FAMILIAS,
   FAMILIAS_OLFATIVAS,
+  FORMATO_DE_NUMERO_DE_BOTELLA,
   GENEROS,
+  GRUPOS_DE_FILTROS,
   ICONOS,
   MATERIAL_DE_LUJO_CASA_BENITEZ,
+  MAXIMO_DE_NOTAS_SIMPLES,
+  MINIMO_PARA_FILTROS,
   MOLDES,
   MOLDE_CASA_BENITEZ,
   MOLDE_MARCA_PERSONAL,
   MOLDE_PERFUMES,
   MOLDE_SABRINA,
+  MOMENTOS,
   REDES,
   SLUGS_RESERVADOS,
   TIPOS_DE_CATALOGO,
@@ -28,11 +37,13 @@ import {
   VARIANTES,
   anclaDe,
   armarMolde,
+  claveDeComparacion,
   esMoldeGenerico,
   esSlugReservado,
   esTipoDeLujo,
   esTipoExclusivo,
   esVarianteDe,
+  normalizarNumeroDeBotella,
   type Molde,
   type TipoDeSeccion,
 } from "../src/catalogo";
@@ -645,5 +656,54 @@ describe("vocabulario de producto", () => {
       expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
       expect(etiqueta, etiqueta).not.toMatch(/clienta/i);
     }
+  });
+
+  it("los momentos y las estaciones del diseño, cada uno con su etiqueta sin raya", () => {
+    expect(MOMENTOS).toEqual(["dia", "noche"]);
+    expect(ESTACIONES).toEqual(["primavera", "verano", "otono", "invierno"]);
+    expect(ETIQUETAS_DE_MOMENTO).toEqual({ dia: "Día", noche: "Noche" });
+    expect(ETIQUETAS_DE_ESTACION).toEqual({ primavera: "Primavera", verano: "Verano", otono: "Otoño", invierno: "Invierno" });
+    for (const etiqueta of [...Object.values(ETIQUETAS_DE_MOMENTO), ...Object.values(ETIQUETAS_DE_ESTACION)]) {
+      expect(etiqueta, etiqueta).not.toContain(RAYA_LARGA);
+    }
+  });
+
+  it("los grupos de filtros son cinco y cada uno tiene su rótulo", () => {
+    expect(GRUPOS_DE_FILTROS).toEqual(["genero", "familia", "casa", "momento", "estacion"]);
+    expect(ETIQUETAS_DE_LOS_FILTROS).toEqual({
+      genero: "Género",
+      familia: "Familia olfativa",
+      casa: "Casa",
+      momento: "Momento",
+      estacion: "Estación",
+    });
+    expect(Object.keys(ETIQUETAS_DE_LOS_FILTROS)).toEqual([...GRUPOS_DE_FILTROS]);
+  });
+
+  it("los topes y el formato del número de botella son los del diseño", () => {
+    expect(MAXIMO_DE_NOTAS_SIMPLES).toBe(3);
+    expect(MINIMO_PARA_FILTROS).toBe(9);
+    for (const valido of ["B07", "AB1", "XYZ1234", "A0"]) expect(FORMATO_DE_NUMERO_DE_BOTELLA.test(valido), valido).toBe(true);
+    for (const invalido of ["b07", "B007A", "B", "07", "ABCD1", "B12345", "B 07", ""]) {
+      expect(FORMATO_DE_NUMERO_DE_BOTELLA.test(invalido), invalido).toBe(false);
+    }
+  });
+
+  it("claveDeComparacion iguala mayúsculas, tildes y espacios pero no la ñ ni los guiones", () => {
+    const lattafa = ["Lattafa", "lattafa ", " LATTAFA", "Láttafa"].map(claveDeComparacion);
+    expect(new Set(lattafa)).toEqual(new Set(["lattafa"]));
+    expect(claveDeComparacion("Al Haramain")).not.toBe(claveDeComparacion("Al-Haramain"));
+    expect(claveDeComparacion("Año")).not.toBe(claveDeComparacion("Ano"));
+    expect(claveDeComparacion("Año")).toBe("año");
+    expect(claveDeComparacion("An\u0303o"), "la ñ escrita con la tilde suelta").toBe("año");
+    expect(claveDeComparacion("  Vainilla  ")).toBe(claveDeComparacion("vainilla"));
+  });
+
+  it("normalizarNumeroDeBotella pasa a mayúsculas y quita todo espacio, y vacío da null", () => {
+    expect(normalizarNumeroDeBotella("b 07")).toBe("B07");
+    expect(normalizarNumeroDeBotella("  ab 1 2 ")).toBe("AB12");
+    expect(normalizarNumeroDeBotella("B07")).toBe("B07");
+    expect(normalizarNumeroDeBotella("")).toBeNull();
+    expect(normalizarNumeroDeBotella("   ")).toBeNull();
   });
 });

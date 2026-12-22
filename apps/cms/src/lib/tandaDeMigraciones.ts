@@ -12,10 +12,11 @@ import { comprobarQueNoHaySeccionesDeProductos } from '../migrations/20261219_21
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLujo } from '../migrations/20261220_014226_lujo_valores'
 import { comprobarQueNoHaySeccionesDeLujo } from '../migrations/20261220_014227_lujo_bloques'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLaPaletaOscura } from '../migrations/20261221_161718_paleta_oscura_de_sabrina'
+import { comprobarQueNingunProductoTengaDatosDeDecants } from '../migrations/20261222_132643_decants_productos'
 
 /**
- * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b), de
- * `20261218_072932_marca_personal_valores` a `20261221_161718_paleta_oscura_de_sabrina`, baja entera o no baja.
+ * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
+ * decants), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
  *
  * Payload revierte el último lote de la más nueva a la más vieja, cada una en su propia transacción, y corta en la primera que
  * falla: lo que ya bajó queda bajado. Por eso cada `down()` de la tanda empieza llamando a `comprobarQueLaTandaPuedeBajar`, que
@@ -56,7 +57,8 @@ export async function existeLaTabla(db: Db, tabla: string): Promise<boolean> {
   return (rows[0] as { existe?: unknown } | undefined)?.existe === true
 }
 
-async function existeLaColumna(db: Db, tabla: string, columna: string): Promise<boolean> {
+/** Si la columna sigue en la base. */
+export async function existeLaColumna(db: Db, tabla: string, columna: string): Promise<boolean> {
   const { rows } = await db.execute(sql`
     SELECT count(*)::int AS total FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = ${tabla} AND column_name = ${columna}`)
@@ -132,6 +134,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: siempre, comprobar: comprobarQueNingunProductoTengaDatosDeDecants },
   { sigue: siempre, comprobar: valoresDeLaPaletaOscura },
   { sigue: siempre, comprobar: valoresDeLujo },
   { sigue: (db) => existeLaTabla(db, 'sitios_pasarela'), comprobar: comprobarQueNoHaySeccionesDeLujo },

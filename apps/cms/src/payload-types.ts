@@ -1034,21 +1034,30 @@ export interface Producto {
    */
   casa: string;
   descripcion?: string | null;
-  genero: 'femenino' | 'masculino' | 'unisex';
-  familia:
-    | 'floral'
-    | 'frutal'
-    | 'citrica'
-    | 'amaderada'
-    | 'oriental'
-    | 'gourmand'
-    | 'aromatica'
-    | 'acuatica'
-    | 'chipre';
+  /**
+   * Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha.
+   */
+  notasSimples?:
+    | {
+        nota: string;
+        id?: string | null;
+      }[]
+    | null;
   notas?: {
     salida?: string | null;
     corazon?: string | null;
     fondo?: string | null;
+  };
+  paraCuando?: {
+    momentos?: ('dia' | 'noche')[] | null;
+    /**
+     * Para «todo el año», marcá las cuatro.
+     */
+    estaciones?: ('primavera' | 'verano' | 'otono' | 'invierno')[] | null;
+    /**
+     * Cómo lo dicen ustedes, por ejemplo «Día · oficina». Si está, la ficha la muestra en lugar de la frase armada.
+     */
+    frase?: string | null;
   };
   presentaciones: {
     /**
@@ -1076,6 +1085,25 @@ export interface Producto {
    * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen?: (number | null) | Medio;
+  /**
+   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
+   */
+  imagenDePrueba?: (number | null) | Medio;
+  /**
+   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
+   */
+  numeroDeBotella?: string | null;
+  genero: 'femenino' | 'masculino' | 'unisex';
+  familia:
+    | 'floral'
+    | 'frutal'
+    | 'citrica'
+    | 'amaderada'
+    | 'oriental'
+    | 'gourmand'
+    | 'aromatica'
+    | 'acuatica'
+    | 'chipre';
   /**
    * Desmarcalo para sacarlo del sitio sin borrarlo.
    */
@@ -2498,14 +2526,25 @@ export interface ProductosSelect<T extends boolean = true> {
   nombre?: T;
   casa?: T;
   descripcion?: T;
-  genero?: T;
-  familia?: T;
+  notasSimples?:
+    | T
+    | {
+        nota?: T;
+        id?: T;
+      };
   notas?:
     | T
     | {
         salida?: T;
         corazon?: T;
         fondo?: T;
+      };
+  paraCuando?:
+    | T
+    | {
+        momentos?: T;
+        estaciones?: T;
+        frase?: T;
       };
   presentaciones?:
     | T
@@ -2522,6 +2561,10 @@ export interface ProductosSelect<T extends boolean = true> {
         id?: T;
       };
   imagen?: T;
+  imagenDePrueba?: T;
+  numeroDeBotella?: T;
+  genero?: T;
+  familia?: T;
   activo?: T;
   deEjemplo?: T;
   clienta?: T;

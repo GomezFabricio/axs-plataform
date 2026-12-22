@@ -8,19 +8,20 @@ import {
   contenidoMinimoDeSitio,
   crearClienta,
   crearPerfil,
+  crearProducto,
   crearSitio,
   obtenerPayloadDeTest,
 } from "../soporte/fabricas";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionesEntre } from "../soporte/migraciones";
 
 /**
- * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) baja entera o no baja (D91 del molde de marca
- * personal). Payload revierte el último lote de la más nueva a la más vieja, una transacción por migración, y corta en la
- * primera que falla: si cualquiera de la tanda se va a negar, la primera que baja ya se niega, y también cada una de las demás, sin
- * tocar el esquema.
+ * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos de
+ * decants) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
+ * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_paleta_oscura_de_sabrina");
+const TANDA = migracionesEntre("_marca_personal_valores", "_decants_productos");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -53,7 +54,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes y la última registrada es la de la paleta oscura de Sabrina", () => {
+  it("son las catorce de los dos moldes y la de los productos de decants, que es la última registrada", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -69,6 +70,7 @@ describe("la tanda de los moldes al bajar", () => {
       "lujo_valores",
       "lujo_bloques",
       "paleta_oscura_de_sabrina",
+      "decants_productos",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -142,6 +144,18 @@ describe("la tanda de los moldes al bajar", () => {
       expect(await permisos()).toBe(antes);
     } finally {
       await limpiarSinTaparElFallo(() => payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
+    }
+  });
+
+  it("un producto con notas simples: cada una se niega por esos datos y no por el producto, y el esquema queda igual", async () => {
+    const producto = await crearProducto(await crearClienta(), { notasSimples: [{ nota: "ciruela" }] });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se puede revertir «20261222_132643_decants_productos»: 1 producto tiene datos que se perderían (notas simples). Cambialos a mano antes de revertir: la migración no borra nada.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "productos", id: producto.id, overrideAccess: true }));
     }
   });
 

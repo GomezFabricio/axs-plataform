@@ -1,3 +1,4 @@
+import { MINIMO_PARA_FILTROS } from "@axs/cms-client/claves";
 import type { Producto, SeccionDeCatalogo } from "@axs/cms-client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
@@ -10,9 +11,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 /** Cuántos productos dibuja el servidor y cuántos suma «Ver más». */
 export const TANDA = 12;
-
-/** Desde cuántos productos se ofrecen los filtros (D14 del molde de perfumerías). */
-export const MINIMO_PARA_FILTROS = 9;
 
 /** Hasta cuántos productos la grilla es una sola fila, centrada y con fotos más grandes. */
 export const HASTA_UNA_FILA = 4;

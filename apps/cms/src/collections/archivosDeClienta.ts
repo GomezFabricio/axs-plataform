@@ -255,11 +255,16 @@ export function impedirBorrarArchivoEnUso(biblioteca: Biblioteca, mensaje: strin
       });
       enUso = docs.some((sitio) => sitioUsaArchivo(sitio, campos, BLOQUES, biblioteca, id));
     }
-    // Una foto también puede ser la de un producto (D48 del molde de perfumerías). `sitioUsaArchivo` mira solo un
-    // documento de sitio, así que los productos se cuentan aparte, activos o no: si la foto se borrara, la base dejaría
-    // el producto sin foto y uno activo quedaría con la silueta en el sitio.
+    // Una foto también puede ser la de un producto (D48 del molde de perfumerías) o su foto de prueba (decants).
+    // `sitioUsaArchivo` mira solo un documento de sitio, así que los productos se cuentan aparte, activos o no: si la
+    // foto se borrara, la base dejaría el producto sin foto y uno activo quedaría con la silueta en el sitio.
     if (!enUso && biblioteca === "medios") {
-      const { totalDocs } = await payload.count({ collection: "productos", where: { imagen: { equals: id } }, overrideAccess: true, req });
+      const { totalDocs } = await payload.count({
+        collection: "productos",
+        where: { or: [{ imagen: { equals: id } }, { imagenDePrueba: { equals: id } }] },
+        overrideAccess: true,
+        req,
+      });
       enUso = totalDocs > 0;
     }
     if (enUso) throw new APIError(mensaje, 400, undefined, true);

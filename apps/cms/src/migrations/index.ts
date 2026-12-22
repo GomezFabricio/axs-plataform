@@ -30,6 +30,7 @@ import * as migration_20261219_214627_perfumes_secciones_bloques from './2026121
 import * as migration_20261220_014226_lujo_valores from './20261220_014226_lujo_valores';
 import * as migration_20261220_014227_lujo_bloques from './20261220_014227_lujo_bloques';
 import * as migration_20261221_161718_paleta_oscura_de_sabrina from './20261221_161718_paleta_oscura_de_sabrina';
+import * as migration_20261222_132643_decants_productos from './20261222_132643_decants_productos';
 
 export const migrations = [
   {
@@ -191,5 +192,10 @@ export const migrations = [
     up: migration_20261221_161718_paleta_oscura_de_sabrina.up,
     down: migration_20261221_161718_paleta_oscura_de_sabrina.down,
     name: '20261221_161718_paleta_oscura_de_sabrina',
+  },
+  {
+    up: migration_20261222_132643_decants_productos.up,
+    down: migration_20261222_132643_decants_productos.down,
+    name: '20261222_132643_decants_productos',
   },
 ];

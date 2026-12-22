@@ -31,6 +31,9 @@ const SECCIONES_DE_PRODUCTOS = migracionDelTramo(migracionesEntre("_perfumes_sec
 // Las diapositivas de la pasarela y el producto estrella también apuntan a `productos` (tarea 6 del molde de perfumerías): bajan
 // antes que las secciones de productos y vuelven a subir después de ellas.
 const SECCIONES_DE_LUJO = migracionDelTramo(migracionesEntre("_lujo_bloques", "_lujo_bloques"), "_lujo_bloques");
+// Las columnas y las tablas de las listas de decants cuelgan de `productos` (tarea 1 del sitio de decants): soltar la tabla con
+// `CASCADE` se llevaría sus claves foráneas y sus columnas. Baja antes que todas las anteriores y vuelve a subir después.
+const DECANTS = migracionDelTramo(migracionesEntre("_decants_productos", "_decants_productos"), "_decants_productos");
 
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
@@ -237,6 +240,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await DECANTS.down(argumentos);
     await SECCIONES_DE_LUJO.down(argumentos);
     await SECCIONES_DE_PRODUCTOS.down(argumentos);
     await PRECIO_PROMOCIONAL.down(argumentos);
@@ -256,6 +260,7 @@ describe("las migraciones de la colección de productos", () => {
     await PRECIO_PROMOCIONAL.up(argumentos);
     await SECCIONES_DE_PRODUCTOS.up(argumentos);
     await SECCIONES_DE_LUJO.up(argumentos);
+    await DECANTS.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

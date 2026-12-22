@@ -425,3 +425,21 @@ no se publica en la portada.
 sobre una foto.
 **Costo si está mal:** ninguno en datos: la casilla todavía no existe.
 **Quién:** [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+## D43: La base de las comparaciones y lo que decidió la tarea 1 (2026-12-22)
+
+**Qué:** la base de las comparaciones de Acosta y Casa Benítez es `5772c41`, el commit anterior a la tarea 1. La tarea 1 (los
+campos de decants de `productos`) fijó, además de lo que dice el plan:
+- Su migración es `20261222_132643_decants_productos`. Deja `genero` y `familia` con `NOT NULL`: soltarlo va en la tarea 4, con
+  el `required` de la colección (H3 del preflight).
+- Como las otras de la tanda, su `down()` empieza con `comprobarQueLaTandaPuedeBajar`, y su negativa propia
+  (`comprobarQueNingunProductoTengaDatosDeDecants`: dice cuántos productos y qué datos) entró primera a `NEGATIVAS`, así el mensaje
+  de sus datos sale antes que el de «hay productos». Pasa a ser la primera que baja, la que mueve la comprobación de D57 del 4b
+  (H2 del preflight).
+- La frase de «para cuándo» con raya larga se rechaza con `La frase no puede llevar raya larga. Usá un punto, una coma o dos
+  puntos.` (el diseño no daba el texto).
+- Cambiar de botella se juzga contra lo guardado: poner el número por primera vez con una foto de prueba ya puesta cuenta como
+  cambio y pide la foto de esa botella (lo dice la letra de D13: «si cambia `numeroDeBotella`»).
+- Los tipos de DP2 se llaman `MomentoDelDia` y `EstacionDelAnio`: `Momento` ya es un tipo del contrato (un momento del producto estrella).
+**Por qué:** el plan pide anotar la base al empezar; las demás son lo que el código obligó a elegir sin que el diseño lo dijera.
+**Quién:** [Propuesta]
