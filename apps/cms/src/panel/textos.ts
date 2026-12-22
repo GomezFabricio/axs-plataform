@@ -459,9 +459,10 @@ export const TEXTOS_DEL_PANEL = {
     menu: {
       /** El nombre de la navegación del panel, para un lector de pantalla. */
       etiqueta: "Panel",
-      /** Bajo el nombre del espacio: el de Axs y el de una clienta. */
+      /** Bajo el nombre del espacio: el de Axs y el de una clienta, según el plan del molde de su sitio. */
       plataforma: "Plataforma",
       sitioAMedida: "Sitio a medida",
+      sitioGenerico: "Sitio genérico",
       /** El botón del espacio, para un lector de pantalla. `{{espacio}}` es el nombre del actual. */
       espacioActual: "Cambiar de espacio. Estás en {{espacio}}",
       cambiarDeEspacio: "Cambiar de espacio",

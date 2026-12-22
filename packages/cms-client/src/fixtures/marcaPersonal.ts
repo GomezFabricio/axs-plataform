@@ -370,7 +370,7 @@ export const seccionesMaximas: SeccionesDelMolde = {
     titulo: aLargo("Lo que dicen los negocios de Formosa", 40),
     testimonios: varios(6, (n) => ({
       cita: aLargo("Con el video de la feria de La Paz vendimos los alfajores de toda la semana en dos días", 260),
-      nombre: aLargo("Mirta Ríos", 10),
+      nombre: aLargo("Mirta Inés Ríos Bado", 20),
       rol: aLargo("Dulces del Oeste de Laguna Blanca", 30),
       destacado: n === 1,
     })),

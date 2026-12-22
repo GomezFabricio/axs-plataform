@@ -245,6 +245,22 @@ describe("el menú de una persona de Axs", () => {
     expect(datos.clientaVisitada).toBeNull();
   });
 
+  it("debajo del nombre de cada clienta va su plan, según el molde de su sitio: a medida, genérico, o nada si no tiene sitio", async () => {
+    // Revisión final de los moldes: decía «Sitio a medida» de toda clienta, también de las de un molde genérico.
+    await elegirEspacioDe(dueno, { tipo: "axs" });
+    const generica = await crearClienta();
+    await crearSitio(generica, { datos: await contenidoMinimoDeMarcaPersonal(generica) });
+    const sinSitio = await crearClienta();
+
+    const datos = await datosDe(dueno);
+    const detalle = (clienta: Clienta) => datos.opciones.find((opcion) => opcion.espacio.tipo === "clienta" && opcion.espacio.clienta === clienta.id)?.detalle;
+    expect(detalle(sabrina)).toBe("Sitio a medida");
+    expect(detalle(generica)).toBe("Sitio genérico");
+    expect(detalle(sinSitio)).toBeNull();
+    // La Dueña de la genérica lo ve en su propio espacio.
+    expect((await datosDe(await crearDuena(generica))).actual?.detalle).toBe("Sitio genérico");
+  });
+
   it("en el espacio de Sabrina: su menú de Axs, el aviso con su nombre y el buscador con «Volver a Axs»", async () => {
     await elegirEspacioDe(dueno, { tipo: "clienta", clienta: sabrina.id });
 

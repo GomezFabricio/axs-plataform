@@ -39,9 +39,7 @@ export interface SitioDelPanel {
  * error `Forbidden`: el panel lo trata como "no hay sitio", no como una falla. Cualquier otro error se
  * propaga. Se busca por la clienta y no por el id: un cliente tiene un solo sitio.
  */
-async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean): Promise<Sitio | null>;
-async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean, soloElId: true): Promise<Pick<Sitio, "id" | "molde"> | null>;
-async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean, soloElId = false): Promise<Pick<Sitio, "id" | "molde"> | null> {
+async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolean): Promise<Sitio | null> {
   try {
     const { docs } = await req.payload.find({
       collection: "sitios",
@@ -51,8 +49,6 @@ async function buscarSitio(req: PayloadRequest, idClienta: number, draft: boolea
       limit: 1,
       pagination: false,
       overrideAccess: false,
-      // El `id` va siempre en la respuesta; el tipo de `select` de Payload no lo nombra, pero la API lo acepta.
-      ...(soloElId ? { select: { id: true, molde: true } as unknown as SitiosSelect } : {}),
       req,
     });
     return docs[0] ?? null;
@@ -73,11 +69,33 @@ export async function sitioDeLaClienta(req: PayloadRequest, idClienta: number): 
 }
 
 /**
- * El id y el molde del documento de `sitios` de la clienta, para el ítem del menú y su «Ver el sitio»: no lee el contenido
- * del sitio. Con el acceso de quien mira, como `sitioDeLaClienta`.
+ * El id y el molde del sitio de cada una de estas clientas, para el menú: el ítem del sitio y «Ver el sitio» de la actual, y lo que
+ * dice debajo del nombre de cada una. Una sola lectura, del último borrador como `sitioDeLaClienta` y con el acceso de quien
+ * mira. Pide solo el id, la clienta y el molde: el menú no necesita el contenido (el `id` va siempre en la respuesta; el tipo de
+ * `select` de Payload no lo nombra, pero la API lo acepta). Una clienta sin sitio, o cuyo sitio quien mira no puede ver, no está
+ * en el resultado.
  */
-export async function idYMoldeDelSitioDeLaClienta(req: PayloadRequest, idClienta: number): Promise<Pick<Sitio, "id" | "molde"> | null> {
-  return buscarSitio(req, idClienta, true, true);
+export async function idYMoldeDeLosSitiosDeLasClientas(
+  req: PayloadRequest,
+  idsDeClientas: readonly number[],
+): Promise<ReadonlyMap<number, Pick<Sitio, "id" | "molde">>> {
+  if (idsDeClientas.length === 0) return new Map();
+  try {
+    const { docs } = await req.payload.find({
+      collection: "sitios",
+      where: { clienta: { in: [...idsDeClientas] } },
+      draft: true,
+      depth: 0,
+      pagination: false,
+      overrideAccess: false,
+      select: { id: true, clienta: true, molde: true } as unknown as SitiosSelect,
+      req,
+    });
+    return new Map(docs.map((sitio) => [typeof sitio.clienta === "number" ? sitio.clienta : sitio.clienta.id, { id: sitio.id, molde: sitio.molde }]));
+  } catch (error) {
+    if (error instanceof Forbidden) return new Map();
+    throw error;
+  }
 }
 
 /** El editor del sitio en el panel: el documento de `sitios`, bajo la ruta del panel. */

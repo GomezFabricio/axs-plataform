@@ -575,7 +575,7 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
     titulo: aLargo("Lo que cuentan los que ya compraron acá", 40),
     testimonios: varios(6, (n) => ({
       cita: aLargo("Usé el decant de Lapacho un mes entero y después volví por el frasco, que me envolvieron para regalo sin pedirlo", 260),
-      nombre: aLargo("Graciela M", 10),
+      nombre: aLargo("Graciela Montiel Paz", 20),
       rol: aLargo("Docente del barrio San Miguel", 30),
       destacado: n === 1,
     })),

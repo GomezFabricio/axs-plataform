@@ -1663,3 +1663,11 @@ inventarlo y gastar el cupo que comparte toda la aplicación genérica (D45).
 9. Arreglos chicos: el botón flotante no parpadea al hidratar (lo esconde una hoja con `@media (scripting: enabled)` hasta que la portada dice si se ve); la tabla de horarios pone el día encima de las horas debajo de 480 px; el precio anterior va en `<del>` y el de promoción en `<ins>`; cada pieza de contenidos anuncia su red con `ETIQUETAS_DE_RED` (en las claves, que el panel también usa; `otra` dice «Otra red»); `whatsapp-logo` está en los íconos fijos; las filas al costado de la destacada ponen el precio debajo del nombre debajo de 900 px; la JSDoc de la cabecera volvió a su función.
 **Por qué:** son los hallazgos de la revisión final de los moldes. Lo que solo se ve en un navegador (P1, P2, P3 y la tabla de horarios) lo comprueba `sites/genericos/pruebas/enChromium.mjs` sobre el muestrario armado.
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (el tono de los bordes nuevos, el velo de la ficha y las tres líneas del nombre en el celular)
+
+## D103: Lo que dice el menú debajo de cada clienta sale del plan de su molde, y el nombre de un testimonio acepta 20 caracteres (2026-12-21)
+
+**Qué:**
+1. Debajo del nombre de una clienta, el menú del panel dice el plan del molde de su sitio (`MOLDES[molde].plan`): «Sitio a medida» o «Sitio genérico» (texto nuevo, `axs.menu.sitioGenerico`). Sin sitio, o si quien mira no tiene `sitio.ver`, no dice nada. Los sitios de las clientas que nombra el menú (la actual y, con selector, todas) se leen en una sola lectura con el acceso de quien mira (`idYMoldeDeLosSitiosDeLasClientas`), que también da el ítem del sitio y «Ver el sitio»; `idYMoldeDelSitioDeLaClienta` dejó de usarse y se quitó.
+2. El nombre de un testimonio pasa de 10 a 20 caracteres. La columna es `varchar` sin largo: no hay migración. Los fixtures máximos de los dos moldes llevan nombres de 20 («Mirta Inés Ríos Bado», «Graciela Montiel Paz»).
+**Por qué:** decía «Sitio a medida» de toda clienta, también de las de un molde genérico; y 10 caracteres no alcanzaban para un nombre y un apellido. Las capturas de los testimonios al tope nuevo están en `.superpowers/sdd/capturas/revision-final/grupo-e/`.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (el texto «Sitio genérico» y que sin sitio no se diga nada)
