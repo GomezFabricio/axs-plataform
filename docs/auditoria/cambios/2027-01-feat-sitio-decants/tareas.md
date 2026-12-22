@@ -392,7 +392,7 @@ plan.
 - `generoYFamiliaSegunElMolde`: busca el sitio del cliente del producto (`sitios` con `clienta` igual, `limit: 1`) y su molde en
   `MOLDES`; con `generoYFamiliaOpcionales`, deja pasar nulos.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `un producto de un cliente con sitio genérico no se guarda sin género` (y sin familia), `uno de un cliente cuyo molde lo declara
     opcional, sí` (`conElMoldeCambiado("casaBenitez", { generoYFamiliaOpcionales: true }, ...)`), `uno de un cliente sin sitio, no`.
   - `el contrato trae las claves nuevas aunque el producto no tenga datos` (Acosta).
@@ -403,12 +403,12 @@ plan.
   - En el paquete: `el mensaje con {casa} dice la casa: Hola, vi el sitio y quiero consultar por el 9pm de Afnan, decant de 10 ml.`,
     `un mensaje sin {casa} da el mismo texto que antes`; `un producto sin género no aparece al elegir un género y sí con Todos`; `la
     tarjeta sin familia no deja un hueco`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
-- [ ] **Step 5: Validar rompiendo:** `aMedioDePrueba` sin mirar la marca; sin mirar el cliente; la regla de género sin el molde
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
+- [x] **Step 5: Validar rompiendo:** `aMedioDePrueba` sin mirar la marca; sin mirar el cliente; la regla de género sin el molde
   (pide siempre o nunca); `{casa}` reemplazado solo la primera vez.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: el producto suma notas simples, para cuándo y la foto de prueba en el contrato`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: el producto suma notas simples, para cuándo y la foto de prueba en el contrato`
 
 ---
 

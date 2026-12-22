@@ -1,6 +1,10 @@
 import {
+  ESTACIONES,
+  ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
+  ETIQUETAS_DE_MOMENTO,
+  MOMENTOS,
   ProductoSchema,
   textosDeEjemploDelProducto,
   type FamiliaOlfativa,
@@ -9,7 +13,7 @@ import {
 } from "@axs/cms-client";
 import type { Producto } from "../../payload-types";
 import { idDeRelacion } from "../../permisos/persona";
-import { aMedioOpcional, aPrecio, type ContextoDeArmado } from "./comunes";
+import { aMedioDePrueba, aMedioOpcional, aPrecio, esFotoIlustrativa, type ContextoDeArmado } from "./comunes";
 
 /**
  * Los productos de las secciones de catálogo, destacados y promociones, en la forma del contrato (diseño del molde de
@@ -37,6 +41,20 @@ function etiquetaDeFamilia(clave: string): string | undefined {
   return Object.hasOwn(ETIQUETAS_DE_FAMILIA_OLFATIVA, clave) ? ETIQUETAS_DE_FAMILIA_OLFATIVA[clave as FamiliaOlfativa] : undefined;
 }
 
+/** El género o la familia en la forma del contrato: nulo si el producto no lo tiene (sección 6.3 del diseño del sitio de decants). */
+function claveConEtiqueta(clave: string | null | undefined, etiqueta: (clave: string) => string | undefined): { clave: string; etiqueta: string | undefined } | null {
+  return clave === null || clave === undefined || clave === "" ? null : { clave, etiqueta: etiqueta(clave) };
+}
+
+/**
+ * Lo elegido de una lista cerrada, en el orden del vocabulario y no en el de carga, con su etiqueta. Lo que no es de la lista
+ * (un dato guardado saltando las reglas) no sale, y lo repetido sale una vez.
+ */
+function enElOrdenDelVocabulario<T extends string>(elegidas: readonly string[] | null | undefined, vocabulario: readonly T[], etiquetas: Record<T, string>): Array<{ clave: T; etiqueta: string }> {
+  const conjunto = new Set(elegidas ?? []);
+  return vocabulario.filter((clave) => conjunto.has(clave)).map((clave) => ({ clave, etiqueta: etiquetas[clave] }));
+}
+
 /**
  * Un producto guardado en la forma del contrato, o `null` si no puede salir: no es del cliente del sitio, está inactivo, o en lo
  * publicado es de ejemplo o no tiene una foto del cliente (la foto de un producto que se mudó a otro cliente no se sirve, y sin
@@ -54,14 +72,23 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
     nombre: producto.nombre,
     casa: producto.casa,
     descripcion: producto.descripcion || null,
-    genero: { clave: producto.genero, etiqueta: etiquetaDeGenero(producto.genero) },
-    familia: { clave: producto.familia, etiqueta: etiquetaDeFamilia(producto.familia) },
+    genero: claveConEtiqueta(producto.genero, etiquetaDeGenero),
+    familia: claveConEtiqueta(producto.familia, etiquetaDeFamilia),
+    notasSimples: (producto.notasSimples ?? []).map((fila) => fila.nota),
     notas: { salida: producto.notas?.salida || null, corazon: producto.notas?.corazon || null, fondo: producto.notas?.fondo || null },
+    paraCuando: {
+      momentos: enElOrdenDelVocabulario(producto.paraCuando?.momentos, MOMENTOS, ETIQUETAS_DE_MOMENTO),
+      estaciones: enElOrdenDelVocabulario(producto.paraCuando?.estaciones, ESTACIONES, ETIQUETAS_DE_ESTACION),
+      frase: producto.paraCuando?.frase || null,
+    },
     presentaciones: (producto.presentaciones ?? []).map((presentacion) => ({
       etiqueta: presentacion.etiqueta,
       precio: aPrecio(presentacion.precio, contexto.ahora),
     })),
+    numeroDeBotella: producto.numeroDeBotella || null,
     imagen,
+    imagenIlustrativa: esFotoIlustrativa(producto.imagen, contexto.clientaId),
+    imagenDePrueba: aMedioDePrueba(producto.imagenDePrueba, contexto),
   });
   return armado.success ? armado.data : null;
 }

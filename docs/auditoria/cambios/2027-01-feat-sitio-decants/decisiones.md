@@ -488,3 +488,39 @@ campos de decants de `productos`) fijó, además de lo que dice el plan:
 - La sección 21 y la sección 16 del diseño pasan a «ilustrativa» en los mensajes que faltaban (M1).
 **Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
 **Quién:** [Propuesta]
+
+## D46: Lo que decidió la tarea 4, el producto extendido en el contrato (2026-12-22)
+
+**Qué:** además de lo que dicen el plan, D42 y los rulings H1, H3 y M2 del preflight, la tarea 4 fijó:
+- Su migración es `20261222_144416_decants_genero_y_familia`, la última registrada. Suelta el `NOT NULL` de `genero` y `familia` junto
+  con el `required` de la colección (H3). Su `down()` empieza con `comprobarQueLaTandaPuedeBajar`, y su negativa propia
+  (`comprobarQueNingunProductoTengaGeneroOFamiliaSinElegir`) entró primera en `NEGATIVAS`: se niega si algún producto tiene el
+  género o la familia sin elegir, y dice cuántos productos. El mensaje no es el de «datos que se perderían» de la tabla del plan:
+  acá no se pierde nada, lo que falla es volver a hacer obligatorio un campo vacío, así que dice `el género o la familia sin
+  elegir (volverían a ser obligatorios). Elegilos a mano antes de revertir: la migración no inventa ningún valor.`
+- La regla `generoYFamiliaSegunElMolde` busca el sitio del cliente del producto (el que tenga, publicado o en borrador: `limit: 1`)
+  y lo deja pasar sin género o sin familia solo si el molde declara `generoYFamiliaOpcionales`. Se juzga sobre el producto
+  resultante, así que cambiar cualquier otro campo de un producto que quedó sin género en un molde que ya no lo permite también se
+  rechaza. Con los dos elegidos no consulta nada. Dos mensajes, cada uno con su `path`: `Elegí el género del perfume.` y `Elegí la
+  familia olfativa del perfume.`. La descripción de los dos campos en el panel es `Sin este dato, el perfume no aparece al filtrar
+  por género.` (y «por familia»), sin el «Opcional.» del diseño (DP4).
+- `Molde` suma `ofreceLogo?: true`, `generoYFamiliaOpcionales?: true` y `minimoParaFiltros?: number` (DP3), y `armarMolde` rechaza
+  un `minimoParaFiltros` que no sea entero de 2 o más. Ningún molde de hoy los declara: sirven recién al molde de decants (tarea
+  12). `ofreceLogo` y `minimoParaFiltros` todavía no los lee nadie.
+- El contrato (`ProductoSchema`): `genero` y `familia` nulos; `notasSimples`, `paraCuando`, `numeroDeBotella`, `imagenIlustrativa` e
+  `imagenDePrueba` llegan siempre. Los momentos y las estaciones salen en el orden del vocabulario y sin repetir, con la etiqueta
+  del contrato. `imagenIlustrativa` es verdadero solo con la foto 1 poblada, del cliente y marcada.
+- `aMedioDePrueba` (DP8) es nula si la foto no está poblada, es de otro cliente o está marcada, también en la vista previa y en la
+  vista al costado, y nunca una silueta. Es la segunda barrera del endpoint (la primera son los hooks de la colección).
+- El mensaje de consulta (DP6): `mensajeDeConsultaPara(plantilla, { producto, casa, presentacion })` y `accionDeConsulta(accion,
+  plantilla, valores)`. Un mensaje sin `{casa}` da el mismo texto que antes, y la descripción del campo en el panel nombra el
+  marcador nuevo. `mensajeDeConsultaDeCombo` es de la tarea 11.
+- Los consumidores que dibujan género o familia aceptan nulos (M2): la línea «familia, género» de la ficha, del protagonista de
+  los destacados y de la pasarela sale de `lineaDelPerfume` (con uno solo, dice ese; con ninguno, no hay línea ni coma suelta), la
+  tarjeta no dibuja la caja de la familia si es nula, y en los filtros un producto sin el dato no aporta ningún valor y solo pasa
+  con «Todos» de ese grupo. La carga de demostración (`ProductoDeDemostracion`) conserva género y familia no nulos: la carga los
+  guarda tal cual.
+- Los fixtures de perfumes traen las claves nuevas vacías (`notasSimples: []`, `paraCuando` vacío, sin número, sin foto de prueba,
+  `imagenIlustrativa: false`) en los 18 productos y en el producto de topes.
+**Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
+**Quién:** [Propuesta]

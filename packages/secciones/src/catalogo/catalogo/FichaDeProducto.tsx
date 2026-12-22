@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "re
 import { useSeMueve } from "../../movimiento/seMueve";
 import { Icono } from "../../basicos/Icono";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import { lineaDelPerfume } from "../../basicos/lineaDelPerfume";
 import { NotasDelProducto, PresentacionesConConsulta, type SeccionConFicha } from "./DatosDelProducto";
 
 /**
@@ -45,6 +46,7 @@ export function FichaDeProducto({
 
   const { textos } = seccion;
   const titulo = useId();
+  const linea = lineaDelPerfume(producto);
 
   return (
     <dialog
@@ -78,9 +80,7 @@ export function FichaDeProducto({
           <h2 id={titulo} style={NOMBRE}>
             {producto.nombre}
           </h2>
-          <p style={{ margin: "10px 0 0", fontSize: 14, color: "var(--texto-tenue)" }}>
-            {producto.familia.etiqueta}, {producto.genero.etiqueta}
-          </p>
+          {linea === null ? null : <p style={{ margin: "10px 0 0", fontSize: 14, color: "var(--texto-tenue)" }}>{linea}</p>}
           {producto.descripcion === null ? null : <p style={DESCRIPCION}>{producto.descripcion}</p>}
           <NotasDelProducto producto={producto} textos={textos} />
           <PresentacionesConConsulta producto={producto} seccion={seccion} ajustes={ajustes} />

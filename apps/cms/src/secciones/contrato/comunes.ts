@@ -74,6 +74,21 @@ export function aMedioOpcional(imagen: unknown, clientaId: number): Medio | null
   return archivoDelCliente(imagen, clientaId) === undefined ? null : aMedioDto(imagen, clientaId);
 }
 
+/** ¿El archivo poblado está marcado como foto ilustrativa (generada con IA o de un tercero)? Sin poblar, o de otro cliente, no. */
+export function esFotoIlustrativa(imagen: unknown, clientaId: number): boolean {
+  return archivoDelCliente(imagen, clientaId)?.["esIlustrativa"] === true;
+}
+
+/**
+ * La foto de prueba de un producto (DP8): el decant junto a la botella de la que sale. Nula si no está poblada, si es de otro
+ * cliente o si está marcada como ilustrativa, y nunca una silueta: sin foto de prueba real no hay prueba, ni en la vista previa
+ * (el sitio no dibuja un lugar para la prueba, tampoco el número de botella: D23). Es una segunda barrera a propósito: la
+ * colección ya rechaza la foto de prueba ajena o marcada, pero un dato guardado saltando las reglas no puede llegar al público.
+ */
+export function aMedioDePrueba(imagen: unknown, contexto: ContextoDeArmado): Medio | null {
+  return archivoDelCliente(imagen, contexto.clientaId)?.["esIlustrativa"] === true ? null : aMedioOpcional(imagen, contexto.clientaId);
+}
+
 /**
  * La foto de una sección de catálogo (DP11). En la vista previa, una foto que falta sale nula y el sitio dibuja su
  * silueta; en lo publicado, como siempre (`aMedioDto`): un archivo que cambió de dueño después de publicar sale con la

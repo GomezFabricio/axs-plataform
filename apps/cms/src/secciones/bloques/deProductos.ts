@@ -56,7 +56,7 @@ export function camposDeLaConsulta(): Field[] {
   return [
     campoAccion("accion"),
     campoTexto("mensajeDeConsulta", "Mensaje de consulta", LARGO_DEL_MENSAJE_DE_CONSULTA, {
-      descripcion: "El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.",
+      descripcion: "El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.",
     }),
   ];
 }

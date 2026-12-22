@@ -63,7 +63,9 @@ export function TarjetaDeProducto({
         >
           {producto.nombre}
         </span>
-        <span style={{ display: "block", marginTop: 6, fontSize: 13, color: "var(--texto-tenue)" }}>{producto.familia.etiqueta}</span>
+        {producto.familia === null ? null : (
+          <span style={{ display: "block", marginTop: 6, fontSize: 13, color: "var(--texto-tenue)" }}>{producto.familia.etiqueta}</span>
+        )}
       </button>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", marginTop: 12, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>
         <Precio precio={primera.precio} textos={textosDePrecios} />

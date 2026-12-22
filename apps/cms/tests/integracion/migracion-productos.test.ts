@@ -34,6 +34,9 @@ const SECCIONES_DE_LUJO = migracionDelTramo(migracionesEntre("_lujo_bloques", "_
 // Las columnas y las tablas de las listas de decants cuelgan de `productos` (tarea 1 del sitio de decants): soltar la tabla con
 // `CASCADE` se llevaría sus claves foráneas y sus columnas. Baja antes que todas las anteriores y vuelve a subir después.
 const DECANTS = migracionDelTramo(migracionesEntre("_decants_productos", "_decants_productos"), "_decants_productos");
+// Suelta el `NOT NULL` del género y la familia de `productos` (tarea 4 del sitio de decants): si la tabla se suelta y vuelve a subir
+// sin ella, las columnas quedarían obligatorias. Es la última registrada: baja primero de todas y vuelve a subir al final.
+const GENERO_Y_FAMILIA = migracionDelTramo(migracionesEntre("_decants_genero_y_familia", "_decants_genero_y_familia"), "_decants_genero_y_familia");
 
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
@@ -240,6 +243,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await GENERO_Y_FAMILIA.down(argumentos);
     await DECANTS.down(argumentos);
     await SECCIONES_DE_LUJO.down(argumentos);
     await SECCIONES_DE_PRODUCTOS.down(argumentos);
@@ -261,6 +265,7 @@ describe("las migraciones de la colección de productos", () => {
     await SECCIONES_DE_PRODUCTOS.up(argumentos);
     await SECCIONES_DE_LUJO.up(argumentos);
     await DECANTS.up(argumentos);
+    await GENERO_Y_FAMILIA.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

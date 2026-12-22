@@ -59,7 +59,7 @@ describe("el catálogo en grilla, desde el servidor", () => {
     expect(botones[0]!.getAttribute("aria-pressed")).toBe("true");
     // Los géneros y las familias de esos nueve, con su etiqueta del contrato, sin repetir.
     const productos = productosDeMuestra(9);
-    const etiquetas = new Set([...productos.map((p) => p.genero.etiqueta), ...productos.map((p) => p.familia.etiqueta)]);
+    const etiquetas = new Set([...productos.map((p) => p.genero!.etiqueta), ...productos.map((p) => p.familia!.etiqueta)]);
     expect(new Set(botones.slice(1).map((boton) => boton.textContent))).toEqual(etiquetas);
     expect(botones.slice(1).every((boton) => boton.getAttribute("aria-pressed") === "false")).toBe(true);
   });
@@ -144,12 +144,25 @@ describe("el catálogo en grilla, desde el servidor", () => {
     expect(productos[0]!.textContent).toContain("82.400");
   });
 
+  it("la tarjeta sin familia no deja un hueco: ni la línea, ni un texto suelto", () => {
+    const conFamilia = productosDeMuestra(1)[0]!;
+    const sinFamilia = { ...conFamilia, familia: null, genero: null };
+    const botonDe = (producto: typeof conFamilia) => grilla(catalogo({ productos: [producto] })).querySelector("[data-producto] button[aria-haspopup='dialog']")!;
+
+    // Con familia hay cuatro cajas en el botón (foto, casa, nombre y familia); sin ella, tres, y ningún texto de más.
+    expect(botonDe(conFamilia).querySelectorAll(":scope > span").length).toBe(4);
+    const boton = botonDe(sinFamilia);
+    expect(boton.querySelectorAll(":scope > span").length).toBe(3);
+    expect(boton.textContent).not.toContain(conFamilia.familia!.etiqueta);
+    expect(boton.textContent).not.toMatch(/null|undefined/);
+  });
+
   it("cada producto muestra la casa, el nombre, la familia y la presentación de su precio", () => {
     const documento = grilla(catalogo());
     const primero = documento.querySelector("[data-producto]")!;
     const producto = MUESTRA.productos[0]!;
 
-    for (const texto of [producto.casa, producto.nombre, producto.familia.etiqueta, producto.presentaciones[0]!.etiqueta]) {
+    for (const texto of [producto.casa, producto.nombre, producto.familia!.etiqueta, producto.presentaciones[0]!.etiqueta]) {
       expect(primero.textContent).toContain(texto);
     }
     // Lo que abre la ficha es un botón del producto: con el nombre y la casa.

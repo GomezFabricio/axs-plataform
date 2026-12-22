@@ -75,7 +75,7 @@ export function PresentacionesConConsulta({
             </span>
           </div>
           <BotonDeAccion
-            boton={{ texto: seccion.textos.consultar, accion: accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, producto.nombre, etiqueta) }}
+            boton={{ texto: seccion.textos.consultar, accion: accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, { producto: producto.nombre, casa: producto.casa, presentacion: etiqueta }) }}
             ajustes={ajustes}
             variante="principal"
           />

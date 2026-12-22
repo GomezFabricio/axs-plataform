@@ -49,9 +49,22 @@ export type SeccionesDePerfumes = SeccionesDe<(typeof TIPOS_CON_FIXTURE_DE_PERFU
  * explícito (en minúsculas, sin tildes, con guiones), con el que la carga busca su foto fija (D42). Sin id ni foto: los pone
  * quien lo carga.
  */
-export interface ProductoDeDemostracion extends Omit<Producto, "id" | "imagen"> {
+export interface ProductoDeDemostracion
+  extends Omit<Producto, "id" | "imagen" | "genero" | "familia" | "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba"> {
   slug: string;
+  /** Los 18 de demostración tienen género y familia: la carga los guarda tal cual. */
+  genero: NonNullable<Producto["genero"]>;
+  familia: NonNullable<Producto["familia"]>;
 }
+
+/** Lo que un producto de perfumería sin nada de decants trae en el contrato: las claves llegan siempre, nulas o vacías. */
+const SIN_DATOS_DE_DECANTS: Pick<Producto, "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba"> = {
+  notasSimples: [],
+  paraCuando: { momentos: [], estaciones: [], frase: null },
+  numeroDeBotella: null,
+  imagenIlustrativa: false,
+  imagenDePrueba: null,
+};
 
 /** Un precio sin promoción, o con la promoción y el día en que vence (`AAAA-MM-DD`, o `null` si no vence). */
 function precio(monto: number, promocion?: { monto: number; hasta: string | null }): Precio {
@@ -135,7 +148,7 @@ function fotoDe(producto: ProductoDeDemostracion, posicion: number): Medio {
 function armado(producto: ProductoDeDemostracion): Producto {
   const posicion = PRODUCTOS_DE_DEMOSTRACION.indexOf(producto);
   const { slug: _slug, ...resto } = producto;
-  return { ...resto, id: posicion + 1, imagen: fotoDe(producto, posicion) };
+  return { ...resto, ...structuredClone(SIN_DATOS_DE_DECANTS), id: posicion + 1, imagen: fotoDe(producto, posicion) };
 }
 
 function porNombre(nombre: string): ProductoDeDemostracion {
@@ -477,6 +490,7 @@ function productoMaximo(id: number): Producto {
       etiqueta: aLargo(`Decant ${n * 5} ml para viaje`, 20),
       precio: precio(118900 + n * 1000, { monto: 99900 + n * 1000, hasta: "2027-01-31" }),
     })),
+    ...structuredClone(SIN_DATOS_DE_DECANTS),
     imagen: { url: `/muestrario/foto-${(id % 6) + 1}.png`, textoAlternativo: aLargo("Frasco de Flor de Mburucuyá, de Atelier Pirané", 120) },
   };
 }

@@ -338,6 +338,28 @@ describe("catálogo de claves", () => {
 });
 
 describe("moldes", () => {
+  it("armarMolde acepta los tres campos nuevos: ofreceLogo, generoYFamiliaOpcionales y un mínimo de filtros entero de 2 o más", () => {
+    const molde = armarMolde(moldeCon({ ofreceLogo: true, generoYFamiliaOpcionales: true, minimoParaFiltros: 6 }));
+    expect(molde.ofreceLogo).toBe(true);
+    expect(molde.generoYFamiliaOpcionales).toBe(true);
+    expect(molde.minimoParaFiltros).toBe(6);
+    expect(armarMolde(moldeCon({ minimoParaFiltros: 2 })).minimoParaFiltros).toBe(2);
+  });
+
+  it("armarMolde rechaza un mínimo de filtros que no es entero de 2 o más", () => {
+    for (const invalido of [1, 0, -3, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => armarMolde(moldeCon({ minimoParaFiltros: invalido })), String(invalido)).toThrow(/minimoParaFiltros/);
+    }
+  });
+
+  it("ningún molde de hoy declara los tres campos nuevos: Acosta, Casa Benítez y Sabrina siguen como estaban", () => {
+    for (const molde of Object.values(MOLDES)) {
+      expect(molde.ofreceLogo, molde.clave).toBeUndefined();
+      expect(molde.generoYFamiliaOpcionales, molde.clave).toBeUndefined();
+      expect(molde.minimoParaFiltros, molde.clave).toBeUndefined();
+    }
+  });
+
   it("armarMolde falla con una obligatoria que no está entre sus tipos", () => {
     const sinPack = { ...MOLDE_SABRINA.tipos };
     delete sinPack.sabrinaPack;

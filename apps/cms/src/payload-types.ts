@@ -932,7 +932,7 @@ export interface Catalogo {
       | null;
   };
   /**
-   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   * El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.
    */
   mensajeDeConsulta: string;
   /**
@@ -1008,7 +1008,7 @@ export interface Destacados {
       | null;
   };
   /**
-   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   * El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.
    */
   mensajeDeConsulta: string;
   /**
@@ -1097,17 +1097,16 @@ export interface Producto {
    * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
    */
   numeroDeBotella?: string | null;
-  genero: 'femenino' | 'masculino' | 'unisex';
-  familia:
-    | 'floral'
-    | 'frutal'
-    | 'citrica'
-    | 'amaderada'
-    | 'oriental'
-    | 'gourmand'
-    | 'aromatica'
-    | 'acuatica'
-    | 'chipre';
+  /**
+   * Sin este dato, el perfume no aparece al filtrar por género.
+   */
+  genero?: ('femenino' | 'masculino' | 'unisex') | null;
+  /**
+   * Sin este dato, el perfume no aparece al filtrar por familia.
+   */
+  familia?:
+    | ('floral' | 'frutal' | 'citrica' | 'amaderada' | 'oriental' | 'gourmand' | 'aromatica' | 'acuatica' | 'chipre')
+    | null;
   /**
    * Desmarcalo para sacarlo del sitio sin borrarlo.
    */
@@ -1172,7 +1171,7 @@ export interface Promociones {
       | null;
   };
   /**
-   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   * El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.
    */
   mensajeDeConsulta: string;
   /**
@@ -1741,7 +1740,7 @@ export interface PasarelaDeProductos {
       | null;
   };
   /**
-   * El mensaje que abre el chat de cada producto. {producto} y {presentacion} se cambian por el nombre y la presentación.
+   * El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.
    */
   mensajeDeConsulta: string;
   /**

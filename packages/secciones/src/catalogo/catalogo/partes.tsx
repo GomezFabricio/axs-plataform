@@ -32,7 +32,11 @@ export const SIN_FILTRO: Filtro = { genero: null, familia: null };
 /** Los valores distintos de `campo` entre los productos, en el orden en que aparecen. */
 function valoresDe(productos: readonly Producto[], campo: "genero" | "familia"): OpcionDeFiltro[] {
   const vistos = new Map<string, OpcionDeFiltro>();
-  for (const producto of productos) if (!vistos.has(producto[campo].clave)) vistos.set(producto[campo].clave, producto[campo]);
+  for (const producto of productos) {
+    // Un producto sin el dato (género o familia nulos) no aporta ningún valor: solo aparece con «Todos».
+    const valor = producto[campo];
+    if (valor !== null && !vistos.has(valor.clave)) vistos.set(valor.clave, valor);
+  }
   return [...vistos.values()];
 }
 
@@ -48,10 +52,10 @@ export function filtrosDe(seccion: Pick<SeccionDeCatalogo, "mostrarFiltros" | "p
   return { generos: generos.length < 2 ? [] : generos, familias: familias.length < 2 ? [] : familias };
 }
 
-/** Los productos que pasan el filtro: el género y la familia elegidos se combinan. */
+/** Los productos que pasan el filtro: el género y la familia elegidos se combinan. Uno sin el dato solo pasa con «Todos» de ese grupo. */
 export function filtrar(productos: readonly Producto[], filtro: Filtro): Producto[] {
   return productos.filter(
-    (producto) => (filtro.genero === null || producto.genero.clave === filtro.genero) && (filtro.familia === null || producto.familia.clave === filtro.familia),
+    (producto) => (filtro.genero === null || producto.genero?.clave === filtro.genero) && (filtro.familia === null || producto.familia?.clave === filtro.familia),
   );
 }
 

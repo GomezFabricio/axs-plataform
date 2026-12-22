@@ -137,6 +137,18 @@ async function girando(): Promise<HTMLElement> {
 }
 
 describe("la pasarela de productos", () => {
+  it("una diapositiva sin género ni familia no dibuja la línea de la familia", async () => {
+    const diapositivas = DIAPOSITIVAS_DE_PRUEBA.map((diapositiva, i) =>
+      i === 0 ? { ...diapositiva, producto: { ...diapositiva.producto, genero: null, familia: null } } : diapositiva,
+    );
+    const contenedor = await hidratar({ seccion: seccionDePasarela({ diapositivas }) });
+    const informacion = contenedor.querySelector("[data-informacion]")!;
+
+    expect(informacion.textContent).toContain(NOMBRES[0]);
+    expect(informacion.querySelector(".pasarela-familia")).toBeNull();
+    expect(informacion.textContent).not.toMatch(/(^|\s),(\s|$)/);
+  });
+
   it("con menos de dos diapositivas no se dibuja", () => {
     const seccion = seccionDePasarela({ diapositivas: DIAPOSITIVAS_DE_PRUEBA.slice(0, 1) });
 

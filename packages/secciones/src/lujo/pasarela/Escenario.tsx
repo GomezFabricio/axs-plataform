@@ -8,6 +8,7 @@ import { preload } from "react-dom";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { Icono } from "../../basicos/Icono";
+import { lineaDelPerfume } from "../../basicos/lineaDelPerfume";
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { useSeMueve } from "../../movimiento/seMueve";
@@ -127,6 +128,7 @@ function Informacion({
   const primera = useRef(indice);
   const { producto } = seccion.diapositivas[indice]!;
   const presentacion = producto.presentaciones[0]!;
+  const linea = lineaDelPerfume(producto);
   // El cambio de producto es un fundido: se va con la salida del video y llega con la entrada. La primera vez, nada: se ve sin
   // JavaScript. Con menos movimiento, de una vez.
   const conFundido = seMueve && indice !== primera.current;
@@ -149,9 +151,7 @@ function Informacion({
           <h3 data-nombre="" className="pasarela-nombre">
             {producto.nombre}
           </h3>
-          <p className="pasarela-familia">
-            {producto.familia.etiqueta}, {producto.genero.etiqueta}
-          </p>
+          {linea === null ? null : <p className="pasarela-familia">{linea}</p>}
           {producto.descripcion === null ? null : <p className="pasarela-descripcion">{producto.descripcion}</p>}
           <p className="pasarela-precio">
             <span className="pasarela-presentacion">{presentacion.etiqueta}</span>
@@ -161,7 +161,7 @@ function Informacion({
       </div>
       <div className="pasarela-acciones">
         <BotonDeAccion
-          boton={{ texto: seccion.textos.consultar, accion: accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, producto.nombre, presentacion.etiqueta) }}
+          boton={{ texto: seccion.textos.consultar, accion: accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, { producto: producto.nombre, casa: producto.casa, presentacion: presentacion.etiqueta }) }}
           ajustes={ajustes}
           variante="principal"
         />

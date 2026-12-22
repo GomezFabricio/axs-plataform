@@ -49,7 +49,7 @@ export function Precios({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeProm
                       <Precio precio={precio} textos={ajustes.textosDePrecios} />
                     </span>
                     <EnlaceDeConsulta
-                      accion={accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, producto.nombre, etiqueta)}
+                      accion={accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, { producto: producto.nombre, casa: producto.casa, presentacion: etiqueta })}
                       ajustes={ajustes}
                       consultar={seccion.textos.consultar}
                       producto={producto.nombre}

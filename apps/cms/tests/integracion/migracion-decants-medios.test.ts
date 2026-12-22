@@ -9,8 +9,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 /**
  * La migración de la marca «Foto ilustrativa» de las fotos (tarea 2 del sitio de decants): una columna booleana en `medios`,
  * apagada por defecto, así que toda foto de antes queda sin marcar. `down()` la suelta con lo que tenga, así que se niega antes
- * de tocar nada si alguna foto está marcada y dice cuántas (el patrón de D53 y D55 del molde de perfumerías). Como es la última
- * registrada, también corre toda la tanda: con un producto cargado, que sea el único motivo, se niega la de productos.
+ * de tocar nada si alguna foto está marcada y dice cuántas (el patrón de D53 y D55 del molde de perfumerías). Como corre toda la
+ * tanda al bajar, con un producto cargado, que sea el único motivo, se niega la de productos.
  *
  * Los tests corren en orden sobre la base de este archivo: primero sin fotos marcadas, después con ellas.
  */
@@ -44,8 +44,11 @@ function mensajeDeFotos(quienes: string): string {
 }
 
 describe("la migración de la marca de foto ilustrativa", () => {
-  it("es la última registrada: es la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
+  it("está registrada antes de la del género y la familia, que es la que ahora baja primero", () => {
+    const nombres = migrations.map((migracion) => migracion.name);
+
+    expect(nombres.indexOf(NOMBRE)).toBeGreaterThan(-1);
+    expect(nombres.indexOf(NOMBRE)).toBeLessThan(nombres.findIndex((nombre) => nombre.endsWith("_decants_genero_y_familia")));
   });
 
   it("la columna es un booleano que arranca apagado", async () => {

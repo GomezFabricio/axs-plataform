@@ -57,10 +57,11 @@ function mensajeDeDatos(quienes: string, queHay: string): string {
 }
 
 describe("la migración de los campos de decants de productos", () => {
-  it("está registrada antes de la de las fotos de decants, que es la que ahora baja primero", () => {
+  it("está registrada antes de la de las fotos y de la del género y la familia de decants, que bajan antes que ella", () => {
     const nombres = migrations.map((migracion) => migracion.name);
     expect(nombres.indexOf(NOMBRE)).toBeGreaterThan(-1);
     expect(nombres.indexOf(NOMBRE)).toBeLessThan(nombres.findIndex((nombre) => nombre.endsWith("_decants_medios")));
+    expect(nombres.indexOf(NOMBRE)).toBeLessThan(nombres.findIndex((nombre) => nombre.endsWith("_decants_genero_y_familia")));
   });
 
   it("sin productos, baja y vuelve a subir con el mismo esquema, y sin las columnas nuevas queda el de antes", async () => {
@@ -77,7 +78,7 @@ describe("la migración de los campos de decants de productos", () => {
       frase: await existe("productos", "para_cuando_frase"),
       numero: await existe("productos", "numero_de_botella"),
       prueba: await existe("productos", "imagen_de_prueba_id"),
-      // `genero` y `familia` no los toca esta migración: siguen `NOT NULL` (H3 del preflight).
+      // `genero` y `familia` no los toca esta migración: siguen como los dejó la del género y la familia (tarea 4, H3 del preflight).
       generoNulable: await esNulable("productos", "genero"),
       familiaNulable: await esNulable("productos", "familia"),
     };
@@ -90,8 +91,8 @@ describe("la migración de los campos de decants de productos", () => {
       frase: false,
       numero: false,
       prueba: false,
-      generoNulable: false,
-      familiaNulable: false,
+      generoNulable: true,
+      familiaNulable: true,
     });
     expect(await esquema()).toEqual(antes);
   });

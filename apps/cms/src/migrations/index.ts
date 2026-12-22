@@ -32,6 +32,7 @@ import * as migration_20261220_014227_lujo_bloques from './20261220_014227_lujo_
 import * as migration_20261221_161718_paleta_oscura_de_sabrina from './20261221_161718_paleta_oscura_de_sabrina';
 import * as migration_20261222_132643_decants_productos from './20261222_132643_decants_productos';
 import * as migration_20261222_135847_decants_medios from './20261222_135847_decants_medios';
+import * as migration_20261222_144416_decants_genero_y_familia from './20261222_144416_decants_genero_y_familia';
 
 export const migrations = [
   {
@@ -203,5 +204,10 @@ export const migrations = [
     up: migration_20261222_135847_decants_medios.up,
     down: migration_20261222_135847_decants_medios.down,
     name: '20261222_135847_decants_medios',
+  },
+  {
+    up: migration_20261222_144416_decants_genero_y_familia.up,
+    down: migration_20261222_144416_decants_genero_y_familia.down,
+    name: '20261222_144416_decants_genero_y_familia',
   },
 ];

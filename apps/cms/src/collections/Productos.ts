@@ -23,7 +23,7 @@ import { ocultarSinPermiso, regla } from "../permisos/acceso";
 import { ReglaIncumplida } from "../permisos/errores";
 import { idDeRelacion } from "../permisos/persona";
 import { campoImagen, campoPrecio } from "../secciones/bloques/comunes";
-import { incumplimientosDeLasPromociones } from "../secciones/reglas/cadaGuardado";
+import { incumplimientosDeLasPromociones, moldeDe } from "../secciones/reglas/cadaGuardado";
 import {
   asignarClientaAlCrear,
   campoClientaDelArchivo,
@@ -60,6 +60,8 @@ const MENSAJE_NUMERO_DE_BOTELLA = "El número de botella va como en la etiqueta:
 const MENSAJE_NOTA_REPETIDA = "Esa nota ya está en la lista.";
 const MENSAJE_CAMBIO_DE_BOTELLA = "Cambiaste el número de botella: subí la foto de prueba de la botella nueva o quitá la anterior.";
 const MENSAJE_PRUEBA_ILUSTRATIVA = "La foto de prueba tiene que ser real. Esa está marcada como ilustrativa.";
+const MENSAJE_GENERO = "Elegí el género del perfume.";
+const MENSAJE_FAMILIA = "Elegí la familia olfativa del perfume.";
 const MENSAJE_FRASE_CON_RAYA = "La frase no puede llevar raya larga. Usá un punto, una coma o dos puntos.";
 const DESCRIPCION_DE_LA_FOTO_DE_PRUEBA =
   "La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.";
@@ -201,6 +203,46 @@ export const cambiarDeBotellaPideOtraFoto: CollectionBeforeChangeHook = ({ data,
   return data;
 };
 
+/** Un género o una familia que no se eligió: sin valor, nulo o vacío. */
+function sinElegir(valor: unknown): boolean {
+  return valor === undefined || valor === null || valor === "";
+}
+
+/**
+ * El género y la familia olfativa no son obligatorios en la colección: lo son para los clientes cuyo molde no declara
+ * `generoYFamiliaOpcionales` (D36, DP4), y un cliente sin sitio los necesita también. Así ningún sitio que ya existe recibe un
+ * producto sin género, y el sitio de decants, cuyo negocio todavía no los define, puede cargarlos sin inventar un valor. Se juzga
+ * sobre el producto resultante, en cada guardado y para todos (también con `overrideAccess` y para el actor de sistema): el
+ * molde sale del sitio del cliente del producto, leído de la base, nunca de lo que llega. Con los dos elegidos no consulta nada.
+ */
+export const generoYFamiliaSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const producto = productoResultante(data, originalDoc);
+  const faltaElGenero = sinElegir(producto["genero"]);
+  const faltaLaFamilia = sinElegir(producto["familia"]);
+  if (!faltaElGenero && !faltaLaFamilia) return data;
+
+  const clienta = idDeRelacion(producto["clienta"]);
+  if (clienta !== undefined) {
+    const { docs } = await req.payload.find({
+      collection: "sitios",
+      where: { clienta: { equals: clienta } },
+      select: { molde: true },
+      depth: 0,
+      limit: 1,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    });
+    if (moldeDe(docs[0]?.molde)?.generoYFamiliaOpcionales === true) return data;
+  }
+  const errors = [
+    ...(faltaElGenero ? [{ message: MENSAJE_GENERO, path: "genero" }] : []),
+    ...(faltaLaFamilia ? [{ message: MENSAJE_FAMILIA, path: "familia" }] : []),
+  ];
+  throw new ValidationError({ errors, req }, req.t);
+};
+
 /** El tope de largo de Payload y, además, que la frase no lleve raya larga (—). */
 const validarLaFrase: TextFieldSingleValidation = (valor, opciones) => {
   const delTexto = text(valor, opciones);
@@ -299,6 +341,7 @@ export const Productos: CollectionConfig = {
       fotoDelClienteDelProducto,
       fotoDePruebaReal,
       cambiarDeBotellaPideOtraFoto,
+      generoYFamiliaSegunElMolde,
       notasSimplesSinRepetir,
       dejarDeSerDeEjemplo,
       productoVisibleConFoto,
@@ -418,14 +461,15 @@ export const Productos: CollectionConfig = {
       name: "genero",
       type: "select",
       label: ETIQUETAS_DE_LOS_FILTROS.genero,
-      required: true,
+      // Obligatorio salvo en un molde que lo declara opcional: lo juzga `generoYFamiliaSegunElMolde`, no la colección.
+      admin: { description: "Sin este dato, el perfume no aparece al filtrar por género." },
       options: GENEROS.map((genero) => ({ value: genero, label: ETIQUETAS_DE_GENERO[genero] })),
     },
     {
       name: "familia",
       type: "select",
       label: ETIQUETAS_DE_LOS_FILTROS.familia,
-      required: true,
+      admin: { description: "Sin este dato, el perfume no aparece al filtrar por familia." },
       options: FAMILIAS_OLFATIVAS.map((familia) => ({ value: familia, label: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] })),
     },
     {

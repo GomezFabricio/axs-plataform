@@ -70,6 +70,15 @@ export interface Molde {
   minimoDeVisibles: number;
   /** El material de lujo, por sección de lujo que el molde lista. Solo lo tiene un molde a medida con secciones de lujo. */
   material?: MaterialDeLujo;
+  /** Ofrece un logo propio en la cabecera del sitio (el panel lo pide y el contrato lo entrega). Sin esto, el logo no se ofrece. */
+  ofreceLogo?: true;
+  /**
+   * El género y la familia olfativa de un producto son opcionales para los clientes de este molde (D36): sin esto, una regla de
+   * cada guardado los pide, como siempre. Solo lo declara un molde cuyo negocio todavía no los tiene definidos.
+   */
+  generoYFamiliaOpcionales?: true;
+  /** Desde cuántos productos el catálogo ofrece filtros. Sin esto vale `MINIMO_PARA_FILTROS`. Entero de 2 o más. */
+  minimoParaFiltros?: number;
 }
 
 /** Valida un molde y lo devuelve. Un molde mal armado es un error del código: lanza al cargarse. */
@@ -116,6 +125,9 @@ export function armarMolde(molde: Molde): Molde {
       if (claves.includes(clave)) fallo(`la clave de material «${clave}» está repetida.`);
       claves.push(clave);
     }
+  }
+  if (molde.minimoParaFiltros !== undefined && (!Number.isInteger(molde.minimoParaFiltros) || molde.minimoParaFiltros < 2)) {
+    fallo(`minimoParaFiltros (${molde.minimoParaFiltros}) tiene que ser un entero de 2 o más.`);
   }
   if (molde.paletas.length === 0) fallo("necesita al menos una paleta.");
   if (molde.estilos.length === 0) fallo("necesita al menos un estilo de animación.");

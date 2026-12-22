@@ -16,13 +16,13 @@ import {
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionesEntre } from "../soporte/migraciones";
 
 /**
- * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos y las
- * fotos de decants) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
+ * fotos y el género y la familia de decants) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
  * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_decants_medios");
+const TANDA = migracionesEntre("_marca_personal_valores", "_decants_genero_y_familia");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -55,7 +55,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes y las dos de decants, y la última registrada es la de las fotos", () => {
+  it("son las catorce de los dos moldes y las tres de decants, y la última registrada es la del género y la familia", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -73,6 +73,7 @@ describe("la tanda de los moldes al bajar", () => {
       "paleta_oscura_de_sabrina",
       "decants_productos",
       "decants_medios",
+      "decants_genero_y_familia",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -155,6 +156,21 @@ describe("la tanda de los moldes al bajar", () => {
     try {
       await cadaUnaSeNiega(
         "No se puede revertir «20261222_132643_decants_productos»: 1 producto tiene datos que se perderían (notas simples). Cambialos a mano antes de revertir: la migración no borra nada.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "productos", id: producto.id, overrideAccess: true }));
+    }
+  });
+
+  it("un producto con el género sin elegir: cada una se niega por ese producto, antes que por cualquier otra cosa, y el esquema queda igual", async () => {
+    const producto = await crearProducto(await crearClienta(), { notasSimples: [{ nota: "ciruela" }] });
+    // Un producto sin género solo existe en un molde que lo declara opcional: acá se arma en la base, como en ese sitio.
+    await payload.db.drizzle.execute(sql`UPDATE productos SET genero = NULL WHERE id = ${producto.id}`);
+
+    try {
+      // Tiene además notas simples (la negativa de la tarea 1) y es un producto (la de la colección): la que habla es la del género.
+      await cadaUnaSeNiega(
+        "No se puede revertir «20261222_144416_decants_genero_y_familia»: 1 producto tiene el género o la familia sin elegir (volverían a ser obligatorios). Elegilos a mano antes de revertir: la migración no inventa ningún valor.",
       );
     } finally {
       await limpiarSinTaparElFallo(() => payload.delete({ collection: "productos", id: producto.id, overrideAccess: true }));

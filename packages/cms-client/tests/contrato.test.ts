@@ -517,6 +517,41 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(ProductoSchema.safeParse({ ...producto, imagen: null }).success).toBe(true);
   });
 
+  it("un producto trae siempre las claves de decants, y el género y la familia pueden ser nulos", () => {
+    const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
+    expect(producto.notasSimples).toEqual([]);
+    expect(producto.paraCuando).toEqual({ momentos: [], estaciones: [], frase: null });
+    expect(producto.numeroDeBotella).toBeNull();
+    expect(producto.imagenIlustrativa).toBe(false);
+    expect(producto.imagenDePrueba).toBeNull();
+
+    expect(ProductoSchema.safeParse({ ...producto, genero: null, familia: null }).success).toBe(true);
+    // Siempre presentes: sin la clave, el contrato la rechaza.
+    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba"] as const) {
+      const sinLaClave: Record<string, unknown> = { ...producto };
+      delete sinLaClave[clave];
+      expect(ProductoSchema.safeParse(sinLaClave).success, clave).toBe(false);
+    }
+  });
+
+  it("las notas simples son hasta tres, las claves de para cuándo son las del vocabulario y la foto de prueba es un medio o nada", () => {
+    const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
+    expect(ProductoSchema.safeParse({ ...producto, notasSimples: ["ciruela", "cacao", "vainilla"] }).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, notasSimples: ["ciruela", "cacao", "vainilla", "ámbar"] }).success).toBe(false);
+    const paraCuando = {
+      momentos: [{ clave: "dia", etiqueta: "Día" }],
+      estaciones: [{ clave: "otono", etiqueta: "Otoño" }],
+      frase: "Día · oficina",
+    };
+    expect(ProductoSchema.safeParse({ ...producto, paraCuando }).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, paraCuando: { ...paraCuando, momentos: [{ clave: "tarde", etiqueta: "Tarde" }] } }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, paraCuando: { ...paraCuando, estaciones: [{ clave: "otoño", etiqueta: "Otoño" }] } }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, numeroDeBotella: "B07" }).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDePrueba: { url: "/p.webp", textoAlternativo: "El decant junto a la botella" } }).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDePrueba: "/p.webp" }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, imagenIlustrativa: "si" }).success).toBe(false);
+  });
+
   it("unas promociones sin productos cumplen el contrato: la sección no se dibuja, no se cae", () => {
     expect(SeccionSchema.safeParse({ ...structuredClone(seccionesDeMuestraDePerfumes.promociones), productos: [] }).success).toBe(true);
   });

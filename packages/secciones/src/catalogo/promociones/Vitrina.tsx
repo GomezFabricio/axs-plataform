@@ -77,7 +77,7 @@ function PromocionChica({ producto, seccion, ajustes, tono }: { producto: Produc
               </span>
             </span>
             <EnlaceDeConsulta
-              accion={accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, producto.nombre, etiqueta)}
+              accion={accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, { producto: producto.nombre, casa: producto.casa, presentacion: etiqueta })}
               ajustes={ajustes}
               consultar={seccion.textos.consultar}
               producto={producto.nombre}

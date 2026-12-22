@@ -5,6 +5,7 @@ import type { Producto, SeccionDeDestacados } from "@axs/cms-client";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import { lineaDelPerfume } from "../../basicos/lineaDelPerfume";
 import { Precio } from "../../basicos/Precio";
 import { NotasDelProducto, PresentacionesConConsulta } from "../catalogo/DatosDelProducto";
 import { FichaDeProducto } from "../catalogo/FichaDeProducto";
@@ -26,6 +27,7 @@ export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
   const prefijo = useId();
   const [principal, ...otros] = seccion.productos;
   if (principal === undefined) return null;
+  const linea = lineaDelPerfume(principal);
 
   return (
     <section id={anclaDe(seccion.tipo)} style={SECCION}>
@@ -44,9 +46,7 @@ export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
             <h3 data-nombre="" style={NOMBRE}>
               {principal.nombre}
             </h3>
-            <p style={{ margin: "10px 0 0", fontSize: 14, color: "var(--texto-tenue)" }}>
-              {principal.familia.etiqueta}, {principal.genero.etiqueta}
-            </p>
+            {linea === null ? null : <p style={{ margin: "10px 0 0", fontSize: 14, color: "var(--texto-tenue)" }}>{linea}</p>}
             {principal.descripcion === null ? null : <p style={DESCRIPCION}>{principal.descripcion}</p>}
             <NotasDelProducto producto={principal} textos={seccion.textos} />
             <PresentacionesConConsulta producto={principal} seccion={seccion} ajustes={ajustes} />

@@ -79,7 +79,7 @@ function FilaDeProducto({ producto, seccion, ajustes, lejos }: { producto: Produ
       </div>
       <ul className="catalogo-lista-presentaciones">
         {producto.presentaciones.map(({ etiqueta, precio }, posicion) => {
-          const accion = accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, producto.nombre, etiqueta);
+          const accion = accionDeConsulta(seccion.accion, seccion.mensajeDeConsulta, { producto: producto.nombre, casa: producto.casa, presentacion: etiqueta });
           return (
             // El contrato no pide etiquetas distintas: la posición es la clave.
             <li key={posicion} data-presentacion="" className="catalogo-lista-presentacion">

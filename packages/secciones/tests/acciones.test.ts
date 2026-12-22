@@ -53,21 +53,45 @@ describe("atributos de un enlace", () => {
   });
 });
 
-describe("la consulta por un producto (DP5)", () => {
+describe("la consulta por un producto (DP5 y DP6)", () => {
   it("el mensaje lleva el producto y la presentación donde dicen sus marcadores", () => {
-    expect(mensajeDeConsultaPara("Hola, ¿tienen {producto} en {presentacion}?", "Lapacho", "50 ml")).toBe("Hola, ¿tienen Lapacho en 50 ml?");
+    expect(mensajeDeConsultaPara("Hola, ¿tienen {producto} en {presentacion}?", { producto: "Lapacho", casa: "Atelier Pirané", presentacion: "50 ml" })).toBe(
+      "Hola, ¿tienen Lapacho en 50 ml?",
+    );
     // Cada marcador, todas las veces que aparece; sin marcadores, el texto tal cual.
-    expect(mensajeDeConsultaPara("{producto}, {producto} ({presentacion})", "Estero", "Decant 10 ml")).toBe("Estero, Estero (Decant 10 ml)");
-    expect(mensajeDeConsultaPara("Hola, quiero consultar.", "Estero", "50 ml")).toBe("Hola, quiero consultar.");
+    expect(mensajeDeConsultaPara("{producto}, {producto} ({presentacion})", { producto: "Estero", casa: "Atelier Pirané", presentacion: "Decant 10 ml" })).toBe(
+      "Estero, Estero (Decant 10 ml)",
+    );
+    expect(mensajeDeConsultaPara("Hola, quiero consultar.", { producto: "Estero", casa: "Atelier Pirané", presentacion: "50 ml" })).toBe("Hola, quiero consultar.");
+  });
+
+  it("el mensaje con {casa} dice la casa: Hola, vi el sitio y quiero consultar por el 9pm de Afnan, decant de 10 ml.", () => {
+    expect(
+      mensajeDeConsultaPara("Hola, vi el sitio y quiero consultar por el {producto} de {casa}, {presentacion}.", {
+        producto: "9pm",
+        casa: "Afnan",
+        presentacion: "decant de 10 ml",
+      }),
+    ).toBe("Hola, vi el sitio y quiero consultar por el 9pm de Afnan, decant de 10 ml.");
+    // Cada vez que aparece, no solo la primera.
+    expect(mensajeDeConsultaPara("{casa} y {casa}", { producto: "9pm", casa: "Afnan", presentacion: "10 ml" })).toBe("Afnan y Afnan");
+  });
+
+  it("un mensaje sin {casa} da el mismo texto que antes de que existiera el marcador", () => {
+    const plantilla = "Hola, ¿tienen {producto} en {presentacion}?";
+    expect(mensajeDeConsultaPara(plantilla, { producto: "Nordeste Rosé", casa: "Nordeste", presentacion: "100 ml" })).toBe("Hola, ¿tienen Nordeste Rosé en 100 ml?");
   });
 
   it("con WhatsApp, la acción abre el chat con ese mensaje; un enlace o una sección quedan como están", () => {
-    const whatsapp = accionDeConsulta({ tipo: "whatsapp", mensaje: null }, "Hola, ¿tienen {producto} en {presentacion}?", "Nordeste Rosé", "100 ml");
+    const valores = { producto: "Nordeste Rosé", casa: "Nordeste", presentacion: "100 ml" };
+    const whatsapp = accionDeConsulta({ tipo: "whatsapp", mensaje: null }, "Hola, ¿tienen {producto} en {presentacion}?", valores);
     expect(enlaceDeAccion(whatsapp, AJUSTES).href).toBe(`https://wa.me/5493704000000?text=${encodeURIComponent("Hola, ¿tienen Nordeste Rosé en 100 ml?")}`);
+    const conCasa = accionDeConsulta({ tipo: "whatsapp", mensaje: null }, "{producto} de {casa}", valores);
+    expect(enlaceDeAccion(conCasa, AJUSTES).href).toBe(`https://wa.me/5493704000000?text=${encodeURIComponent("Nordeste Rosé de Nordeste")}`);
 
     const enlace = { tipo: "enlace", url: "https://ejemplo.com/tienda" } as const;
-    expect(accionDeConsulta(enlace, "{producto}", "Estero", "50 ml")).toEqual(enlace);
+    expect(accionDeConsulta(enlace, "{producto}", { producto: "Estero", casa: "Atelier Pirané", presentacion: "50 ml" })).toEqual(enlace);
     const seccion = { tipo: "seccion", destino: "contacto" } as const;
-    expect(accionDeConsulta(seccion, "{producto}", "Estero", "50 ml")).toEqual(seccion);
+    expect(accionDeConsulta(seccion, "{producto}", { producto: "Estero", casa: "Atelier Pirané", presentacion: "50 ml" })).toEqual(seccion);
   });
 });
