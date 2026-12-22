@@ -1,4 +1,5 @@
-import type { Field, GroupField, RelationshipField, Where } from "payload";
+import type { Field, GroupField, RelationshipField, TextField, Where } from "payload";
+import { MARCADOR_DEL_NUMERO_DE_BOTELLA, TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "@axs/cms-client";
 import { idDeRelacion } from "../../permisos/persona";
 import { campoAccion, campoTexto } from "./comunes";
 
@@ -22,6 +23,9 @@ const ETIQUETAS_DE_LOS_TEXTOS = {
   cerrar: "Cerrar la ficha",
   anterior: "Control anterior",
   siguiente: "Control siguiente",
+  paraCuando: "Línea de «para cuándo»",
+  botella: "Texto de la botella",
+  prueba: "Leyenda de la foto de prueba",
 } as const;
 
 export type TextoDeProductos = keyof typeof ETIQUETAS_DE_LOS_TEXTOS;
@@ -29,14 +33,49 @@ export type TextoDeProductos = keyof typeof ETIQUETAS_DE_LOS_TEXTOS;
 /** Los textos de la ficha de un producto: los tienen el catálogo y los destacados, que la abren. */
 export const TEXTOS_DE_LA_FICHA = ["consultar", "salida", "corazon", "fondo", "cerrar"] as const satisfies readonly TextoDeProductos[];
 
-/** El grupo `textos` con esos textos, cada uno obligatorio y de hasta `LARGO_DE_UN_TEXTO` caracteres. */
+/** El mensaje cuando el texto de la botella no lleva `{numero}` (sección 21 del diseño del sitio de decants). */
+export const MENSAJE_DEL_MARCADOR_DE_LA_BOTELLA = `Tiene que incluir ${MARCADOR_DEL_NUMERO_DE_BOTELLA}, el lugar donde va el número de la botella. Por ejemplo: Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`;
+
+/** Los tres textos nuevos del catálogo (sitio de decants): se ven en la ficha de un perfume con esos datos. */
+export const TEXTOS_DE_DECANTS = ["paraCuando", "botella", "prueba"] as const satisfies readonly TextoDeProductos[];
+
+/** La leyenda de la foto de prueba es una frase, no el rótulo de un botón: admite más. */
+const LARGO_DE_LA_LEYENDA_DE_LA_PRUEBA = 80;
+
+/** Lo que cada texto nuevo explica en el panel. */
+const DESCRIPCION_DE_LOS_TEXTOS: Partial<Record<TextoDeProductos, string>> = {
+  paraCuando: "Encabeza la línea de momentos y estaciones de la ficha. Ej: Para cuándo",
+  botella: `Va junto a la foto de prueba. ${MARCADOR_DEL_NUMERO_DE_BOTELLA} se cambia por el número de la botella. Ej: Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`,
+  prueba: "Va debajo de la foto de prueba. Ej: El decant junto a la botella de la que sale.",
+};
+
+/**
+ * El campo de un texto de la sección. Los tres de decants llevan su texto de partida (así un catálogo que no los trae, y los que
+ * ya existían, los tienen) y el de la botella tiene que llevar el marcador del número: sin él no diría de qué botella sale el
+ * decant. Lo hace cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`), que también corre en un borrador.
+ */
+function campoDeUnTexto(nombre: TextoDeProductos): TextField {
+  const esDeDecants = (TEXTOS_DE_DECANTS as readonly string[]).includes(nombre);
+  const largo = nombre === "prueba" ? LARGO_DE_LA_LEYENDA_DE_LA_PRUEBA : LARGO_DE_UN_TEXTO;
+  const campo = campoTexto(nombre, ETIQUETAS_DE_LOS_TEXTOS[nombre], largo, { descripcion: DESCRIPCION_DE_LOS_TEXTOS[nombre] });
+  return {
+    ...campo,
+    ...(esDeDecants ? { defaultValue: TEXTOS_DE_PARTIDA_DEL_CATALOGO[nombre as (typeof TEXTOS_DE_DECANTS)[number]] } : {}),
+    ...(nombre === "botella" ? { custom: { marcadorObligatorio: MARCADOR_DEL_NUMERO_DE_BOTELLA, mensajeDelMarcador: MENSAJE_DEL_MARCADOR_DE_LA_BOTELLA } } : {}),
+  };
+}
+
+/**
+ * El grupo `textos` con esos textos, cada uno obligatorio y de hasta `LARGO_DE_UN_TEXTO` caracteres (80 el de la leyenda de la
+ * prueba).
+ */
 export function campoTextos(nombres: readonly TextoDeProductos[]): GroupField {
   return {
     name: "textos",
     type: "group",
     label: "Textos de la sección",
     admin: { description: "Lo que dicen los botones y los rótulos de la sección." },
-    fields: nombres.map((nombre) => campoTexto(nombre, ETIQUETAS_DE_LOS_TEXTOS[nombre], LARGO_DE_UN_TEXTO)),
+    fields: nombres.map(campoDeUnTexto),
   };
 }
 

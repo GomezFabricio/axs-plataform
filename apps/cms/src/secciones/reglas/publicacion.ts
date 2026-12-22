@@ -250,12 +250,15 @@ function reglaDeLaFotoFaltante(visibles: Seccion[]): Incumplimiento[] {
 
 /**
  * Regla del catálogo (diseño del molde de perfumerías, sección 6.1): un catálogo visible sin ningún producto que el público
- * pueda ver no se publica. Cuántos hay lo cuenta quien arma el contexto (`productosActivos`); sin el dato, ninguno.
+ * pueda ver no se publica. Cuántos hay lo cuenta quien arma el contexto, y sin el dato, ninguno. Lo que el público vería depende
+ * de la opción del catálogo (diseño del sitio de decants, sección 8.4): con «no mostrar la presentación sin precio» (`ocultar`)
+ * solo cuentan los productos con alguna presentación con monto (`productosConPrecio`), y no los diez activos que no tienen
+ * ninguno; con «a consultar», todos los activos (`productosActivos`).
  */
 function reglaDelCatalogo(visibles: Seccion[], contexto: ContextoDePublicacion): Incumplimiento[] {
-  if ((contexto.productosActivos ?? 0) > 0) return [];
   return visibles
     .filter((seccion) => seccion.tipo === "catalogo")
+    .filter((seccion) => (seccion.datos["presentacionesSinPrecio"] === "ocultar" ? (contexto.productosConPrecio ?? 0) : (contexto.productosActivos ?? 0)) === 0)
     .map((seccion) => ({ ruta: `secciones.${seccion.indice}`, mensaje: "El catálogo necesita al menos un producto activo." }));
 }
 

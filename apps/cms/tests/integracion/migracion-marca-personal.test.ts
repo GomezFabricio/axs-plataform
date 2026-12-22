@@ -35,6 +35,10 @@ const POSTERIORES_DE_LOS_TIPOS = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   // La paleta oscura de Sabrina (tarea 15b): suma un valor a la paleta, que el `down()` de la de valores de este molde rearma.
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
+  // El catálogo extendido de decants (tarea 5 del sitio de decants): sus tablas de grupos de filtros cuelgan de las del bloque de
+  // catálogo que la de bloques de perfumes crea, y esa se suelta con `CASCADE`: baja antes y vuelve a subir después. Las de productos,
+  // fotos y género de decants (tareas 1, 2 y 4) no tocan estas tablas ni estos tipos y no hace falta bajarlas.
+  ...migracionesEntre("_decants_catalogo", "_decants_catalogo"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

@@ -533,6 +533,8 @@ export const contenidoDeRocio: ContenidoDeSitio = {
     },
     botonFlotante: { accion: WHATSAPP },
     textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+    // Su molde no muestra productos, así que no tiene fotos ilustrativas que explicar.
+    textosDeFotos: { ilustrativa: "", ilustrativaDetalle: "" },
   },
   secciones: [
     seccionesDeMuestra.portada,

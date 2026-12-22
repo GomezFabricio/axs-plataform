@@ -174,6 +174,7 @@ const REEMPLAZOS: { [G in keyof Ajustes]: (armado: unknown, sitio: Sitio) => Aju
   },
   botonFlotante: () => ({ accion: ACCION_DE_REEMPLAZO }),
   textosDePrecios: () => ({ desde: "", aConsultar: "", promocionHasta: "" }),
+  textosDeFotos: () => ({ ilustrativa: "", ilustrativaDetalle: "" }),
 };
 
 /**
@@ -251,7 +252,7 @@ async function armarVistaPrevia(
 ): Promise<ContenidoDeSitio> {
   const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio, archivosAjenos);
 
-  const contexto: ContextoDeArmado = { ahora, vistaPrevia: true, clientaId: clienta.id, productos };
+  const contexto: ContextoDeArmado = { ahora, vistaPrevia: true, clientaId: clienta.id, productos, molde: sitio.molde };
   const secciones: Seccion[] = [];
   const fuera: string[] = [];
   for (const bloque of bloquesQueSeMuestran(sitio)) {

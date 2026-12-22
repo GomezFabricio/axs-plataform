@@ -1,4 +1,5 @@
 import type { Plantilla } from "../plantillas";
+import { GRUPOS_DE_FILTROS_DE_PARTIDA, MINIMO_PARA_FILTROS, TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "../productos";
 import { reemplazar } from "../reemplazar";
 import { MOLDE_PERFUMES } from "./molde";
 import { PRODUCTOS_DE_EJEMPLO_PERFUMES } from "./productosDeEjemplo";
@@ -93,8 +94,10 @@ export const PLANTILLA_PERFUMES: Plantilla = {
       titulo: reemplazar("Todos los perfumes del local"),
       bajada: reemplazar("Frascos enteros y decants de 5 y 10 ml, con el precio de cada uno."),
       mostrarFiltros: true,
+      gruposDeFiltros: [...GRUPOS_DE_FILTROS_DE_PARTIDA],
+      minimoParaFiltros: MINIMO_PARA_FILTROS,
       ...CONSULTA,
-      textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Ninguno con ese filtro.", ...TEXTOS_DE_LA_FICHA },
+      textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Ninguno con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
       productos: [],
     },
     {

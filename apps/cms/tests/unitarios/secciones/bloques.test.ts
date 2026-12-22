@@ -74,10 +74,15 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
 }
 
 /**
- * Lo que el contrato trae y el bloque no guarda, por tipo: los productos del catálogo y de las promociones los busca y los arma
- * el endpoint con el cliente del sitio (DP9 del molde de perfumerías).
+ * Lo que el contrato trae y el bloque no guarda, o el bloque guarda y el contrato no trae, por tipo: los productos del catálogo y
+ * de las promociones los busca y los arma el endpoint con el cliente del sitio (DP9 del molde de perfumerías). Del catálogo,
+ * además, el mínimo de los filtros lo decide el molde del sitio (`minimoParaFiltros`), y la opción de las presentaciones sin
+ * precio la aplica el endpoint y no viaja (`presentacionesSinPrecio`, sitio de decants, sección 8.4).
  */
-const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = { catalogo: ["productos"], promociones: ["productos"] };
+const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = {
+  catalogo: ["productos", "minimoParaFiltros", "presentacionesSinPrecio"],
+  promociones: ["productos"],
+};
 
 describe("los bloques de las secciones", () => {
   it("hay uno por tipo del catálogo, en el orden de TIPOS_DE_SECCION, y sus claves son las mismas", () => {

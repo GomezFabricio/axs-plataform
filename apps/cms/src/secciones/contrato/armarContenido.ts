@@ -1,5 +1,6 @@
 import { UrlHttpsSchema, esMoldeGenerico, type Ajustes, type ClaveMolde, type ContenidoDeSitio, type Seccion } from "@axs/cms-client";
 import type { Clienta, Sitio } from "../../payload-types";
+import { elMoldeMuestraProductos } from "../ajustes";
 import { MAPEADORES } from "../bloques";
 import { banderaVigente } from "./bandera";
 import { aBotonObligatorio, aMedioOpcional, type ContextoDeArmado } from "./comunes";
@@ -79,7 +80,7 @@ export function direccionDelSitioParaElPanel(clienta: { dominio: string | null; 
  * (el cliente, las fechas, el estado) llega al contrato por accidente.
  */
 function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado): Ajustes {
-  const { seo, pie, datosDeContacto, botonFlotante, cabecera, textosDePrecios } = sitio;
+  const { seo, pie, datosDeContacto, botonFlotante, cabecera, textosDePrecios, textosDeFotos } = sitio;
   return {
     nombre: sitio.nombre,
     molde: sitio.molde,
@@ -114,6 +115,11 @@ function armarAjustes(sitio: Sitio, clienta: Clienta, contexto: ContextoDeArmado
       aConsultar: textosDePrecios?.aConsultar ?? "",
       promocionHasta: textosDePrecios?.promocionHasta ?? "",
     },
+    // Un sitio cuyo molde no muestra productos no tiene fotos ilustrativas que explicar (Sabrina): salen vacíos, aunque la base
+    // guarde los de partida.
+    textosDeFotos: elMoldeMuestraProductos(sitio.molde)
+      ? { ilustrativa: textosDeFotos?.ilustrativa ?? "", ilustrativaDetalle: textosDeFotos?.ilustrativaDetalle ?? "" }
+      : { ilustrativa: "", ilustrativaDetalle: "" },
   };
 }
 
@@ -145,8 +151,8 @@ export function armarContenidoDeSitio(
   entrada: Omit<ContextoDeArmado, "clientaId">,
 ): ContenidoDeSitio {
   // El cliente del sitio es el que se pasa, no uno que traiga el documento: a quien le pertenece cada archivo se
-  // compara con él.
-  const contexto: ContextoDeArmado = { ...entrada, clientaId: clienta.id };
+  // compara con él. El molde es el del documento: de él sale lo que el sitio no decide (el mínimo de los filtros).
+  const contexto: ContextoDeArmado = { molde: sitio.molde, ...entrada, clientaId: clienta.id };
   const secciones = bloquesQueSeMuestran(sitio).map((bloque) => MAPEADORES[bloque.blockType](bloque, contexto) as Seccion);
   return {
     slug: clienta.slug,

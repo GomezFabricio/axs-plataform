@@ -279,8 +279,8 @@ describe("contrato de sitios", () => {
     expect(ContenidoDeSitioSchema.safeParse({ ...contenido, avisos: [1] }).success).toBe(false);
   });
 
-  it("los ajustes exigen todos sus campos, menos los textos de precios, que sin el campo quedan vacíos (P12)", () => {
-    for (const campo of Object.keys(contenidoDeSabrina.ajustes).filter((campo) => campo !== "textosDePrecios")) {
+  it("los ajustes exigen todos sus campos, menos los textos de precios y de fotos, que sin el campo quedan vacíos (P12)", () => {
+    for (const campo of Object.keys(contenidoDeSabrina.ajustes).filter((campo) => campo !== "textosDePrecios" && campo !== "textosDeFotos")) {
       const ajustes = { ...contenidoDeSabrina.ajustes } as Record<string, unknown>;
       delete ajustes[campo];
       expect(AjustesSchema.safeParse(ajustes).success, campo).toBe(false);
@@ -552,13 +552,55 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(ProductoSchema.safeParse({ ...producto, imagenIlustrativa: "si" }).success).toBe(false);
   });
 
+  it("el catálogo trae siempre los grupos de sus filtros y el mínimo, y de uno a tres grupos de los cinco", () => {
+    const catalogo = structuredClone(seccionesDeMuestraDePerfumes.catalogo);
+    expect(catalogo.gruposDeFiltros).toEqual(["genero", "familia"]);
+    expect(catalogo.minimoParaFiltros).toBe(9);
+
+    for (const grupos of [["casa"], ["momento", "estacion", "casa"], ["genero", "familia", "casa"]]) {
+      expect(SeccionSchema.safeParse({ ...catalogo, gruposDeFiltros: grupos }).success, grupos.join()).toBe(true);
+    }
+    for (const grupos of [[], ["genero", "familia", "casa", "momento"], ["color"]]) {
+      expect(SeccionSchema.safeParse({ ...catalogo, gruposDeFiltros: grupos }).success, grupos.join()).toBe(false);
+    }
+    for (const clave of ["gruposDeFiltros", "minimoParaFiltros"] as const) {
+      const sinLaClave: Record<string, unknown> = { ...catalogo };
+      delete sinLaClave[clave];
+      expect(SeccionSchema.safeParse(sinLaClave).success, clave).toBe(false);
+    }
+    expect(SeccionSchema.safeParse({ ...catalogo, minimoParaFiltros: 1 }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...catalogo, minimoParaFiltros: 6 }).success).toBe(true);
+  });
+
+  it("el catálogo trae los tres textos nuevos, y el de las fotos ilustrativas está en los ajustes y sin el campo queda vacío", () => {
+    const catalogo = structuredClone(seccionesDeMuestraDePerfumes.catalogo);
+    expect(catalogo.textos.paraCuando).toBe("Para cuándo");
+    expect(catalogo.textos.botella).toBe("Botella {numero}");
+    expect(catalogo.textos.prueba).toBe("El decant junto a la botella de la que sale.");
+    for (const clave of ["paraCuando", "botella", "prueba"] as const) {
+      const textos: Record<string, unknown> = { ...catalogo.textos };
+      delete textos[clave];
+      expect(SeccionSchema.safeParse({ ...catalogo, textos }).success, clave).toBe(false);
+    }
+
+    expect(contenidoDeSabrina.ajustes.textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
+    expect(contenidoDeAcosta.ajustes.textosDeFotos).toEqual({
+      ilustrativa: "Imagen ilustrativa",
+      ilustrativaDetalle: "Todavía no tenemos la foto de esta botella. Si querés verla, pedila por WhatsApp.",
+    });
+    const sinElCampo: Record<string, unknown> = { ...contenidoDeAcosta.ajustes };
+    delete sinElCampo["textosDeFotos"];
+    expect(AjustesSchema.parse(sinElCampo).textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
+    expect(AjustesSchema.safeParse({ ...contenidoDeAcosta.ajustes, textosDeFotos: { ilustrativa: "Ilustrativa" } }).success).toBe(false);
+  });
+
   it("unas promociones sin productos cumplen el contrato: la sección no se dibuja, no se cae", () => {
     expect(SeccionSchema.safeParse({ ...structuredClone(seccionesDeMuestraDePerfumes.promociones), productos: [] }).success).toBe(true);
   });
 
-  it("los textos del catálogo y de los destacados traen el de cerrar la ficha; los de las promociones, el de consultar", () => {
+  it("los textos del catálogo (con los tres de decants) y de los destacados traen el de cerrar la ficha; los de las promociones, el de consultar", () => {
     expect(Object.keys(seccionesDeMuestraDePerfumes.catalogo.textos).sort()).toEqual(
-      ["cerrar", "consultar", "corazon", "fondo", "salida", "sinResultados", "todos", "verMas"],
+      ["botella", "cerrar", "consultar", "corazon", "fondo", "paraCuando", "prueba", "salida", "sinResultados", "todos", "verMas"],
     );
     expect(Object.keys(seccionesDeMuestraDePerfumes.destacados.textos).sort()).toEqual(["cerrar", "consultar", "corazon", "fondo", "salida"]);
     expect(Object.keys(seccionesDeMuestraDePerfumes.promociones.textos)).toEqual(["consultar"]);

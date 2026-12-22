@@ -72,8 +72,10 @@ function catalogo(extra: Seccion = {}): Seccion {
     visible: true,
     titulo: "Nuestros perfumes",
     mostrarFiltros: true,
+    // Lo que el formulario del panel manda de un catálogo: con sus valores por defecto puestos (los textos nuevos y los grupos).
+    gruposDeFiltros: ["genero", "familia"],
     ...CONSULTA,
-    textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA },
+    textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA, paraCuando: "Para cuándo", botella: "Botella {numero}", prueba: "El decant junto a la botella de la que sale." },
     ...extra,
   };
 }

@@ -1,4 +1,4 @@
-import { TIPOS_DE_SECCION, type Accion, type Boton, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
+import { TIPOS_DE_SECCION, type Accion, type Boton, type ClaveMolde, type Medio, type Precio, type TipoDeSeccion } from "@axs/cms-client";
 import type { Producto } from "../../payload-types";
 import { idDeRelacion } from "../../permisos/persona";
 import { diaDeCalendario, promocionVigente } from "./promocion";
@@ -23,6 +23,11 @@ export interface ContextoDeArmado {
   vistaPrevia: boolean;
   clientaId: number;
   productos?: readonly Producto[];
+  /**
+   * El molde del sitio: de él salen las decisiones que el sitio no toma (hoy, desde cuántos productos filtra el catálogo). Sin
+   * él valen las de siempre.
+   */
+  molde?: ClaveMolde;
 }
 
 /** Forma del medio poblado por Payload en un campo `upload` (solo lo que el contrato necesita). */

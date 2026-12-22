@@ -9,6 +9,7 @@ import {
 } from "@axs/cms-client";
 import { idDeRelacion } from "../../permisos/persona";
 import { lugaresDelSitio } from "../lugares";
+import { presentacionConMonto } from "../contrato/productos";
 import { condicionesDeLosProductos } from "../productosDelSitio";
 import { CAMPOS_DEL_SITIO, referenciasDe } from "./referencias";
 
@@ -30,6 +31,11 @@ export interface ContextoDePublicacion {
    * que mostraría un catálogo. Sin el dato, ninguno: la regla del catálogo falla cerrada.
    */
   productosActivos?: number;
+  /**
+   * Cuántos de esos productos tienen al menos una presentación con monto: los que vería el público en un catálogo que oculta lo que
+   * no tiene precio (`presentacionesSinPrecio: "ocultar"`). Sin el dato, ninguno: la regla de ese catálogo falla cerrada.
+   */
+  productosConPrecio?: number;
   /**
    * Los nombres de los productos de ejemplo activos del cliente del sitio, en el orden del panel (D49 del molde de perfumerías).
    * Sin el dato, ninguno: la barrera que no falla es la del endpoint, que nunca entrega un producto de ejemplo.
@@ -73,6 +79,7 @@ export async function armarContextoDePublicacion(
     plantilla: plantillaDe(datos["molde"]),
     generacion: generacionDe(datos["generacion"]),
     productosActivos: await contarProductosActivos(payload, datos["clienta"], req),
+    productosConPrecio: await contarProductosConPrecio(payload, datos, req),
     productosDeEjemplo: await nombresDeLosProductosDeEjemplo(payload, datos["clienta"], req),
     productosConTextoDeEjemplo: await productosConTextoDeEjemplo(payload, datos["clienta"], req),
     fotosIlustrativas: await fotosIlustrativasDelSitio(payload, datos, req),
@@ -141,6 +148,30 @@ async function nombresDeLosProductosDeEjemplo(payload: Payload, clienta: unknown
     ...(req ? { req } : {}),
   });
   return docs.map((producto) => producto.nombre);
+}
+
+/**
+ * Los productos que vería el público con una presentación con monto, solo si algún catálogo del sitio oculta lo que no tiene precio
+ * (si no, nadie pregunta por el dato y no se lee nada). Cuenta con las mismas condiciones que la búsqueda del armado y con la
+ * misma pregunta por el monto (`presentacionConMonto`), así la regla deja publicar un catálogo que no sale vacío.
+ */
+async function contarProductosConPrecio(payload: Payload, datos: Record<string, unknown>, req?: PayloadRequest): Promise<number> {
+  const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
+  const hayUnoQueOculta = secciones.some(
+    (seccion) => typeof seccion === "object" && seccion !== null && (seccion as Record<string, unknown>)["blockType"] === "catalogo" && (seccion as Record<string, unknown>)["presentacionesSinPrecio"] === "ocultar",
+  );
+  const id = idDeRelacion(datos["clienta"]);
+  if (!hayUnoQueOculta || id === undefined) return 0;
+  const { docs } = await payload.find({
+    collection: "productos",
+    where: condicionesDeLosProductos(id, true),
+    depth: 0,
+    pagination: false,
+    select: { presentaciones: true },
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  });
+  return docs.filter((producto) => (producto.presentaciones ?? []).some(presentacionConMonto)).length;
 }
 
 /** Los productos que vería el público del cliente, con las mismas condiciones que la búsqueda del armado. Sin cliente, ninguno. */

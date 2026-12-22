@@ -33,6 +33,7 @@ import * as migration_20261221_161718_paleta_oscura_de_sabrina from './20261221_
 import * as migration_20261222_132643_decants_productos from './20261222_132643_decants_productos';
 import * as migration_20261222_135847_decants_medios from './20261222_135847_decants_medios';
 import * as migration_20261222_144416_decants_genero_y_familia from './20261222_144416_decants_genero_y_familia';
+import * as migration_20261222_152154_decants_catalogo from './20261222_152154_decants_catalogo';
 
 export const migrations = [
   {
@@ -209,5 +210,10 @@ export const migrations = [
     up: migration_20261222_144416_decants_genero_y_familia.up,
     down: migration_20261222_144416_decants_genero_y_familia.down,
     name: '20261222_144416_decants_genero_y_familia',
+  },
+  {
+    up: migration_20261222_152154_decants_catalogo.up,
+    down: migration_20261222_152154_decants_catalogo.down,
+    name: '20261222_152154_decants_catalogo',
   },
 ];

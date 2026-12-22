@@ -4,6 +4,7 @@ import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { armarContenidoDeSitio, direccionPublicaDelSitio, urlDelSitioDe, urlDelSitioDeLaClienta } from "@/secciones/contrato/armarContenido";
 import { aAccion, aBotonOpcional, aMedioDePrueba, aMedioDto, aMedioOpcional, aVideoDto } from "@/secciones/contrato/comunes";
+import { aContratoCatalogo } from "@/secciones/bloques/catalogo";
 import { aProducto, productosDelContexto, productosElegidos, productosEnPromocion } from "@/secciones/contrato/productos";
 import { documentoDeSabrinaPoblado } from "../../soporte/documentoDeSabrina";
 
@@ -635,5 +636,91 @@ describe("los productos del armado", () => {
     const productos = [producto(1), enPromocion(2), enPromocion(3, "2026-12-16T00:00:00.000Z"), ...[4, 5, 6, 7, 8, 9, 10, 11, 12].map((id) => enPromocion(id))];
 
     expect(ids(productosEnPromocion(contexto(productos)))).toEqual([2, 4, 5, 6, 7, 8, 9, 10]);
+  });
+});
+
+describe("el catálogo extendido del armado (tarea 5 del sitio de decants)", () => {
+  const SIN_MONTO = { etiqueta: "decant de 10 ml", precio: { monto: null, desde: false, promocional: null, promocionHasta: null } };
+  const CON_MONTO = { etiqueta: "decant de 5 ml", precio: { monto: 6500, desde: false, promocional: null, promocionHasta: null } };
+
+  function producto(id: number, presentaciones: Producto["presentaciones"]): Producto {
+    return {
+      id,
+      nombre: `Perfume ${id}`,
+      casa: "Velarde",
+      genero: "unisex",
+      familia: "citrica",
+      presentaciones,
+      imagen: { id: 1000 + id, url: `/api/medios/file/${id}.png`, textoAlternativo: `Frasco ${id}`, clienta: ID_DE_LA_CLIENTA },
+      activo: true,
+      deEjemplo: false,
+      clienta: ID_DE_LA_CLIENTA,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    } as Producto;
+  }
+
+  const TEXTOS = { todos: "Todos", verMas: "Ver más", sinResultados: "Nada.", consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar", paraCuando: "Para cuándo", botella: "Botella {numero}", prueba: "El decant junto a la botella." };
+
+  function bloque(cambio: Record<string, unknown> = {}) {
+    return {
+      id: "c1",
+      blockType: "catalogo",
+      variante: "grilla",
+      titulo: "Los perfumes",
+      mostrarFiltros: true,
+      accion: { tipo: "whatsapp", mensaje: null },
+      mensajeDeConsulta: "Hola, quiero {producto}.",
+      gruposDeFiltros: ["genero", "familia"],
+      presentacionesSinPrecio: "aConsultar",
+      textos: TEXTOS,
+      ...cambio,
+    } as unknown as Parameters<typeof aContratoCatalogo>[0];
+  }
+
+  const productos = [producto(1, [CON_MONTO, SIN_MONTO]), producto(2, [SIN_MONTO]), producto(3, [CON_MONTO])];
+
+  it("con a consultar llegan todos los productos y todas las presentaciones, la que no tiene monto con el monto nulo", () => {
+    const seccion = aContratoCatalogo(bloque(), { ...CONTEXTO_DE_ARMADO, productos });
+
+    expect(seccion.productos.map((p) => p.id)).toEqual([1, 2, 3]);
+    expect(seccion.productos[0]?.presentaciones.map((p) => p.precio.monto)).toEqual([6500, null]);
+    expect(seccion.productos[1]?.presentaciones.map((p) => p.precio.monto)).toEqual([null]);
+  });
+
+  it("con ocultar, la presentación sin monto no llega y el producto sin ninguna con monto tampoco", () => {
+    const seccion = aContratoCatalogo(bloque({ presentacionesSinPrecio: "ocultar" }), { ...CONTEXTO_DE_ARMADO, productos });
+
+    expect(seccion.productos.map((p) => p.id)).toEqual([1, 3]);
+    expect(seccion.productos[0]?.presentaciones.map((p) => p.etiqueta)).toEqual(["decant de 5 ml"]);
+  });
+
+  it("sin la opción guardada, llega como a consultar: es lo de siempre", () => {
+    const seccion = aContratoCatalogo(bloque({ presentacionesSinPrecio: undefined }), { ...CONTEXTO_DE_ARMADO, productos });
+
+    expect(seccion.productos.map((p) => p.id)).toEqual([1, 2, 3]);
+  });
+
+  it("los grupos llegan como se guardaron, en su orden, y la opción de presentaciones no viaja", () => {
+    const seccion = aContratoCatalogo(bloque({ gruposDeFiltros: ["momento", "casa", "familia"] }), { ...CONTEXTO_DE_ARMADO, productos });
+
+    expect(seccion.gruposDeFiltros).toEqual(["momento", "casa", "familia"]);
+    expect(seccion).not.toHaveProperty("presentacionesSinPrecio");
+  });
+
+  it("sin grupos guardados o con uno que no existe, llegan género y familia como siempre", () => {
+    expect(aContratoCatalogo(bloque({ gruposDeFiltros: [] }), CONTEXTO_DE_ARMADO).gruposDeFiltros).toEqual(["genero", "familia"]);
+    expect(aContratoCatalogo(bloque({ gruposDeFiltros: ["casa", "color", "casa"] }), CONTEXTO_DE_ARMADO).gruposDeFiltros).toEqual(["casa"]);
+  });
+
+  it("el mínimo de los filtros es el de siempre sin molde y el del molde cuando lo declara", () => {
+    expect(aContratoCatalogo(bloque(), CONTEXTO_DE_ARMADO).minimoParaFiltros).toBe(9);
+    expect(aContratoCatalogo(bloque(), { ...CONTEXTO_DE_ARMADO, molde: "perfumes" }).minimoParaFiltros).toBe(9);
+  });
+
+  it("los tres textos nuevos llegan", () => {
+    const { paraCuando, botella, prueba } = aContratoCatalogo(bloque(), CONTEXTO_DE_ARMADO).textos;
+
+    expect({ paraCuando, botella, prueba }).toEqual({ paraCuando: "Para cuándo", botella: "Botella {numero}", prueba: "El decant junto a la botella." });
   });
 });

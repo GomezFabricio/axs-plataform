@@ -534,3 +534,43 @@ campos de decants de `productos`) fijó, además de lo que dice el plan:
   `imagenIlustrativa: false`) en los 18 productos y en el producto de topes.
 **Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
 **Quién:** [Propuesta]
+
+## D47: Lo que decidió la tarea 5, el catálogo extendido y los textos de las fotos (2026-12-22)
+
+**Qué:** además de lo que dicen el plan, D42 y los rulings H1, H2 (b), L1 y los pares T4 con T5 y T5 con T7, T9, T11 y T12 del
+preflight, la tarea 5 fijó:
+- Su migración es `20261222_152154_decants_catalogo`, la última registrada. Su negativa propia
+  (`comprobarQueNingunCatalogoTengaDatosDeDecants`) entró primera en `NEGATIVAS`. Se niega, y dice cuántos **sitios** (no cuántas
+  filas: es lo que la persona tiene que ir a arreglar), si alguno tiene, publicado o en una versión, un catálogo con otros grupos que
+  género y familia en ese orden, con `ocultar`, o con alguno de los tres textos cargado y distinto del de partida, o unos textos de
+  las fotos distintos de los de partida. Vacío y nulo no cuentan (como el texto de la fecha de la promoción). Mensaje:
+  `No se puede revertir «<migración>»: <n> sitio(s) tiene(n) datos que se perderían (<qué>). Cambialos a mano antes de revertir: la
+  migración no borra nada.`
+- Lo que ya existe no cambia sin un `UPDATE` por columna: cada columna nueva nace con el valor por defecto de la colección
+  (`presentacionesSinPrecio: aConsultar`, los tres textos de partida y los dos de las fotos), que es lo que Postgres le pone a las
+  filas que estaban. Los grupos son filas de una lista y no tienen valor por defecto en la base: `up()` inserta género y familia para
+  cada catálogo guardado, publicado y de versiones. El test «su contenido no cambia» compara lo guardado antes de bajar con lo que
+  queda después de volver a subir.
+- Los textos de las fotos nacen con su texto de partida en todo sitio (valor por defecto del campo), y el armado los entrega vacíos si
+  el molde del sitio no ofrece ninguna sección con productos (`elMoldeMuestraProductos`, `TIPOS_CON_PRODUCTOS` en `ajustes.ts`): Sabrina
+  y marca personal siguen entregando vacíos, como los textos de los precios. Con la condición del campo, Payload no los pide en esos
+  moldes; en perfumes y Casa Benítez se piden al publicar. `AjustesSchema.textosDeFotos` tiene valor por defecto vacío, como
+  `textosDePrecios`, para un contenido en caché de antes. Los textos de partida y el resto de los valores (`GRUPOS_DE_FILTROS_DE_PARTIDA`,
+  `TEXTOS_DE_PARTIDA_DEL_CATALOGO`, `TEXTOS_DE_LAS_FOTOS_DE_PARTIDA`, `MARCADOR_DEL_NUMERO_DE_BOTELLA`) viven en `catalogo/productos.ts`.
+- Un `select` de varias opciones no tiene `maxRows` en Payload 3.93: el tope de tres grupos va en `custom.maximoDeOpciones` y lo
+  hace cumplir la regla de cada guardado, que también corre en un borrador. La regla 7 ampliada ahora entiende un `select` de varias
+  opciones: cada valor tiene que ser una opción (`Esa opción no está disponible.`), sin repetirse (`Esa opción ya está elegida.`) y no más
+  del tope (`Elegí hasta 3 opciones.`). Una lista vacía en un borrador no incumple; al publicar la pide Payload (`required`).
+- El texto de la botella lleva `custom.marcadorObligatorio` y la regla de cada guardado lo rechaza sin `{numero}` con el mensaje de la
+  sección 21, en un borrador también; vacío no incumple.
+- `ContextoDeArmado.molde` lo llena `armarContenidoDeSitio` desde el documento (y `armarVistaPrevia` en la vista previa y en la vista
+  al costado), así ningún llamador puede olvidarlo; el mínimo de los filtros es `MOLDES[molde].minimoParaFiltros ?? 9`. Sin grupos
+  guardados (un dato guardado saltando las reglas) el catálogo ofrece género y familia.
+- La regla de publicación del catálogo cuenta, por sección, `productosConPrecio` si la sección tiene `ocultar` y `productosActivos`
+  si no. `productosConPrecio` lo calcula `armarContextoDePublicacion` (una consulta con las mismas condiciones del armado, solo si algún
+  catálogo del sitio oculta) con la misma pregunta por el monto que el endpoint (`presentacionConMonto`). Sin el dato, ninguno.
+- Las plantillas de perfumes pasan el catálogo con género y familia, el mínimo de siempre y los tres textos de partida; la opción de
+  presentaciones sin precio no está en la plantilla (es de la tarea 12).
+- La pestaña «Secciones» del editor suma `textosDeFotos` debajo de los textos de los precios.
+**Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
+**Quién:** [Propuesta]

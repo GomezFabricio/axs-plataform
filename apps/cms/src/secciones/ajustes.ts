@@ -5,6 +5,7 @@ import {
   ETIQUETAS_DE_ESTILO,
   ETIQUETAS_DE_PALETA,
   MOLDES,
+  TEXTOS_DE_LAS_FOTOS_DE_PARTIDA,
   esMoldeGenerico,
   type ClaveMolde,
   type TipoDeSeccion,
@@ -33,6 +34,18 @@ const soloEnUnMoldeGenerico: Condition = (datos) => esMoldeGenerico(moldeDelDocu
  */
 export const TIPOS_CON_PRECIO: readonly TipoDeSeccion[] = ["propuestas", "catalogo", "destacados", "promociones", "pasarelaDeProductos", "productoEstrella"];
 
+/**
+ * Los tipos de sección que muestran productos (tarea 5 del sitio de decants): si el molde del sitio ofrece alguno, el sitio puede
+ * mostrar la foto ilustrativa de un producto y sus textos se ven y se piden. Las exclusivas con productos se suman a esta lista
+ * cuando nacen.
+ */
+export const TIPOS_CON_PRODUCTOS: readonly TipoDeSeccion[] = ["catalogo", "destacados", "promociones", "pasarelaDeProductos", "productoEstrella"];
+
+/** Si el molde ofrece alguna sección con productos. Acepta cualquier valor: el molde de un documento llega sin tipar. */
+export function elMoldeMuestraProductos(molde: unknown): boolean {
+  return typeof molde === "string" && Object.hasOwn(MOLDES, molde) && TIPOS_CON_PRODUCTOS.some((tipo) => Object.hasOwn(MOLDES[molde as ClaveMolde].tipos, tipo));
+}
+
 const MARCADOR_DE_LA_FECHA = "{fecha}";
 
 /**
@@ -60,6 +73,12 @@ const soloSiElMoldeMuestraPrecios: Condition = (datos) => {
     TIPOS_CON_PRECIO.some((tipo) => Object.hasOwn(MOLDES[molde as ClaveMolde].tipos, tipo))
   );
 };
+
+/**
+ * Los textos de las fotos ilustrativas se ven y se piden solo si el molde ofrece una sección con productos: Payload no valida un
+ * campo cuya condición no se cumple, así que un sitio cuyo molde no la ofrece (Sabrina) publica sin ellos.
+ */
+const soloSiElMoldeMuestraProductos: Condition = (datos) => elMoldeMuestraProductos(moldeDelDocumento(datos));
 
 /**
  * Los ajustes del sitio: todo lo que no es una sección ni la identidad del documento (`clienta`,
@@ -190,6 +209,27 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
           descripcion: "Va debajo de un precio en promoción. «{fecha}» se cambia por el día en que vence. Ej: Hasta el {fecha}",
         }),
         validate: validarTextoDeLaFecha,
+      } as TextField,
+    ],
+  },
+  {
+    // Lo que el sitio escribe junto a una foto ilustrativa (sección 16 del diseño del sitio de decants): ningún componente lo
+    // escribe. Nacen con su texto de partida: un sitio que no los trae, y los que ya existían, los tienen.
+    name: "textosDeFotos",
+    type: "group",
+    label: "Textos de las fotos ilustrativas",
+    admin: {
+      description: "Lo que el sitio escribe junto a la foto de un producto que no es la foto real.",
+      condition: soloSiElMoldeMuestraProductos,
+    },
+    fields: [
+      {
+        ...campoTexto("ilustrativa", "Leyenda", 24, { descripcion: "Va debajo de la foto. Ej: Imagen ilustrativa" }),
+        defaultValue: TEXTOS_DE_LAS_FOTOS_DE_PARTIDA.ilustrativa,
+      } as TextField,
+      {
+        ...campoTexto("ilustrativaDetalle", "Detalle", 120, { descripcion: "Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa." }),
+        defaultValue: TEXTOS_DE_LAS_FOTOS_DE_PARTIDA.ilustrativaDetalle,
       } as TextField,
     ],
   },

@@ -17,12 +17,12 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionesEntre } from 
 
 /**
  * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
- * fotos y el género y la familia de decants) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * fotos, el género y la familia y el catálogo extendido de decants) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
  * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_decants_genero_y_familia");
+const TANDA = migracionesEntre("_marca_personal_valores", "_decants_catalogo");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -55,7 +55,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes y las tres de decants, y la última registrada es la del género y la familia", () => {
+  it("son las catorce de los dos moldes y las cuatro de decants, y la última registrada es la del catálogo extendido", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -74,6 +74,7 @@ describe("la tanda de los moldes al bajar", () => {
       "decants_productos",
       "decants_medios",
       "decants_genero_y_familia",
+      "decants_catalogo",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -186,6 +187,37 @@ describe("la tanda de los moldes al bajar", () => {
       );
     } finally {
       await limpiarSinTaparElFallo(() => payload.update({ collection: "medios", id: foto.id, data: { esIlustrativa: false }, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
+    }
+  });
+
+  it("un catálogo que oculta las presentaciones sin precio: cada una se niega por esos datos, antes que por cualquier otra cosa, y el esquema queda igual", async () => {
+    const clienta = await crearClienta();
+    const base = await contenidoMinimoDeMarcaPersonal(clienta);
+    const [portada, proposito, , faq] = base["secciones"] as unknown[];
+    const catalogo = {
+      blockType: "catalogo",
+      variante: "grilla",
+      visible: false,
+      titulo: "Los perfumes",
+      mostrarFiltros: true,
+      accion: { tipo: "whatsapp", mensaje: null },
+      mensajeDeConsulta: "Hola, quiero {producto}.",
+      textos: { todos: "Todos", verMas: "Más", sinResultados: "Nada.", consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" },
+    };
+    const sitio = await crearSitio(clienta, { publicado: false, datos: { ...base, molde: "perfumes", paleta: "azahar", secciones: [portada, proposito, faq, catalogo] } });
+    const producto = await crearProducto(clienta, { notasSimples: [{ nota: "ciruela" }] });
+    await payload.db.drizzle.execute(sql`UPDATE sitios_blocks_catalogo SET presentaciones_sin_precio = 'ocultar' WHERE _parent_id = ${sitio.id}`);
+
+    try {
+      // Tiene además un producto con notas simples (la negativa de la tarea 1) y el producto de la colección: habla la del catálogo.
+      await cadaUnaSeNiega(
+        "No se puede revertir «20261222_152154_decants_catalogo»: 1 sitio tiene datos que se perderían (presentaciones sin precio ocultas). Cambialos a mano antes de revertir: la migración no borra nada.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(async () => {
+        await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+        await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+      });
     }
   });
 

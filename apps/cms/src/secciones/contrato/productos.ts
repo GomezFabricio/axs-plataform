@@ -93,6 +93,25 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
   return armado.success ? armado.data : null;
 }
 
+/**
+ * Si la presentación tiene un monto. Una sin monto es «a consultar» (D19): la opción de ocultarlas del catálogo (sitio de decants,
+ * sección 8.4) y la cuenta de la regla de publicación preguntan por esto, así las dos dicen lo mismo.
+ */
+export function presentacionConMonto(presentacion: { precio?: { monto?: number | null } | null }): boolean {
+  return typeof presentacion.precio?.monto === "number";
+}
+
+/**
+ * Los productos con solo las presentaciones que tienen monto, sin los que no tienen ninguna: lo que muestra un catálogo que
+ * oculta lo que no tiene precio.
+ */
+export function soloLoQueTienePrecio(productos: readonly ProductoDelContrato[]): ProductoDelContrato[] {
+  return productos.flatMap((producto) => {
+    const presentaciones = producto.presentaciones.filter(presentacionConMonto);
+    return presentaciones.length === 0 ? [] : [{ ...producto, presentaciones }];
+  });
+}
+
 /** Todos los productos que el armado puede mostrar, en el orden en que llegaron (el del panel). */
 export function productosDelContexto(contexto: ContextoDeArmado): ProductoDelContrato[] {
   return (contexto.productos ?? []).flatMap((producto) => aProducto(producto, contexto) ?? []);

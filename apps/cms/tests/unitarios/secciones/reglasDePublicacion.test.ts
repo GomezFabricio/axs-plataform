@@ -723,6 +723,35 @@ describe("incumplimientosDePublicacion", () => {
       expect(incumplimientosCon(sitioCon("catalogo", "grilla"), { lugares: null, plantilla: null, generacion: null })).toEqual([SIN_PRODUCTOS]);
     });
 
+    describe("un catálogo que oculta lo que no tiene precio (tarea 5 del sitio de decants)", () => {
+      const OCULTA = { presentacionesSinPrecio: "ocultar" };
+
+      it("cuenta los productos que el público vería con esa opción: con diez activos y ninguno con precio, no se publica", () => {
+        const sinPrecio = { ...CON_PRODUCTOS, productosActivos: 10, productosConPrecio: 0 };
+
+        expect(incumplimientosCon(sitioCon("catalogo", "grilla", OCULTA), sinPrecio)).toEqual([SIN_PRODUCTOS]);
+      });
+
+      it("con uno que tiene precio, se publica", () => {
+        expect(incumplimientosCon(sitioCon("catalogo", "grilla", OCULTA), { ...CON_PRODUCTOS, productosActivos: 10, productosConPrecio: 1 })).toEqual([]);
+      });
+
+      it("sin saber cuántos tienen precio, no se publica: falla cerrada", () => {
+        expect(incumplimientosCon(sitioCon("catalogo", "grilla", OCULTA), { ...CON_PRODUCTOS, productosActivos: 10 })).toEqual([SIN_PRODUCTOS]);
+      });
+
+      it("con a consultar siguen contando todos los activos, tengan precio o no", () => {
+        const aConsultar = { presentacionesSinPrecio: "aConsultar" };
+
+        expect(incumplimientosCon(sitioCon("catalogo", "grilla", aConsultar), { ...CON_PRODUCTOS, productosActivos: 10, productosConPrecio: 0 })).toEqual([]);
+        expect(incumplimientosCon(sitioCon("catalogo", "grilla"), { ...CON_PRODUCTOS, productosActivos: 10, productosConPrecio: 0 })).toEqual([]);
+      });
+
+      it("un catálogo oculto no se juzga, tampoco con ocultar", () => {
+        expect(incumplimientosCon(sitioCon("catalogo", "grilla", OCULTA, false), { ...CON_PRODUCTOS, productosActivos: 10, productosConPrecio: 0 })).toEqual([]);
+      });
+    });
+
     it("un catálogo oculto sin productos no se juzga", () => {
       expect(incumplimientosCon(sitioCon("catalogo", "grilla", {}, false), { ...CON_PRODUCTOS, productosActivos: 0 })).toEqual([]);
     });

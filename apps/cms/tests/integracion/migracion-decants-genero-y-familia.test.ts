@@ -9,8 +9,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * La migración que suelta el `NOT NULL` del género y la familia de `productos` (tarea 4 del sitio de decants, H3 del preflight): va
  * junto con el `required` de la colección, que ahora lo reemplaza una regla de cada guardado según el molde del sitio. Ninguna fila
  * de antes cambia. `down()` vuelve a poner `NOT NULL`, y se niega antes de tocar nada si algún producto tiene el género o la
- * familia sin elegir, y dice cuántos productos (el patrón de D53 y D55 del molde de perfumerías). Como es la última registrada, es
- * la primera que baja y corre toda la tanda: con un producto cargado, que sea el único motivo, se niega la de productos.
+ * familia sin elegir, y dice cuántos productos (el patrón de D53 y D55 del molde de perfumerías). Como todas las de la tanda, corre
+ * toda la tanda al bajar: con un producto cargado, que sea el único motivo, se niega la de productos.
  *
  * Los tests corren en orden sobre la base de este archivo: primero sin productos, después con ellos.
  */
@@ -45,8 +45,11 @@ function mensaje(quienes: string): string {
 }
 
 describe("la migración del género y la familia opcionales", () => {
-  it("es la última registrada: es la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
+  it("está registrada antes de la del catálogo extendido, que es la última y la primera que baja", () => {
+    const nombres = migrations.map((migracion) => migracion.name);
+
+    expect(nombres.indexOf(NOMBRE)).toBeGreaterThan(-1);
+    expect(nombres.indexOf(NOMBRE)).toBeLessThan(nombres.findIndex((nombre) => nombre.endsWith("_decants_catalogo")));
   });
 
   it("las dos columnas admiten nulo, y el género y la familia de un producto de antes siguen como estaban", async () => {

@@ -444,7 +444,7 @@ plan.
   (`MOLDES[contexto.molde]?.minimoParaFiltros ?? MINIMO_PARA_FILTROS`) y los textos.
 - `presentacionesSinPrecio` no viaja.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `un catálogo de antes queda con género y familia y a consultar` (después de la migración), `y su contenido no cambia salvo las
     claves nuevas`.
   - `con ocultar, la presentación sin monto no llega y el producto sin ninguna con monto tampoco`, `con a consultar llega con A
@@ -455,13 +455,14 @@ plan.
   - `minimoParaFiltros llega 9 en Acosta y el del molde cuando lo declara` (`conElMoldeCambiado`).
   - `los textos de las fotos se piden en un molde con productos y no en uno de Sabrina`.
   - `revertir con un catálogo en ocultar se niega y dice cuántos`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_decants_catalogo`, con Acosta y Casa Benítez cargados antes de migrar:
+- [x] **Step 2: Correrlos y verlos fallar.** (RED observado solo en los tests de `cms-client`, con sus fuentes guardadas aparte: 2 en rojo; los del
+  CMS se escribieron antes del código pero no se corrieron en rojo, y cada regla se validó rompiéndola, paso 5.)
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_decants_catalogo`, con Acosta y Casa Benítez cargados antes de migrar:
   aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
-- [ ] **Step 5: Validar rompiendo:** aplicar `ocultar` en el sitio en lugar del endpoint (falla el test del endpoint); contar en la
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
+- [x] **Step 5: Validar rompiendo:** aplicar `ocultar` en el sitio en lugar del endpoint (falla el test del endpoint); contar en la
   regla de publicación los productos sin precio; la migración sin los grupos de los catálogos existentes.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): el catálogo elige sus filtros y oculta lo que no tiene precio`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): el catálogo elige sus filtros y oculta lo que no tiene precio`
 
 ---
 

@@ -1,4 +1,13 @@
-import { ETIQUETAS_DE_FAMILIA_OLFATIVA, ETIQUETAS_DE_GENERO, type FamiliaOlfativa, type Genero } from "../catalogo/productos";
+import {
+  ETIQUETAS_DE_FAMILIA_OLFATIVA,
+  ETIQUETAS_DE_GENERO,
+  GRUPOS_DE_FILTROS_DE_PARTIDA,
+  MINIMO_PARA_FILTROS,
+  TEXTOS_DE_LAS_FOTOS_DE_PARTIDA,
+  TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+  type FamiliaOlfativa,
+  type Genero,
+} from "../catalogo/productos";
 import type { TipoDeCatalogo } from "../catalogo/claves";
 import type { ContenidoDeSitio, Medio, Precio, Producto } from "../tipos";
 import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
@@ -186,9 +195,11 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     titulo: "Todos nuestros perfumes",
     bajada: "Árabes, de autor y nacionales, en frasco o en decant.",
     mostrarFiltros: true,
+    gruposDeFiltros: [...GRUPOS_DE_FILTROS_DE_PARTIDA],
+    minimoParaFiltros: MINIMO_PARA_FILTROS,
     accion: WHATSAPP,
     mensajeDeConsulta: MENSAJE_DE_CONSULTA,
-    textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA },
+    textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
     productos: TODOS,
   },
   destacados: {
@@ -357,9 +368,11 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     titulo: "Perfumes",
     bajada: null,
     mostrarFiltros: false,
+    gruposDeFiltros: ["genero"],
+    minimoParaFiltros: 2,
     accion: WHATSAPP,
     mensajeDeConsulta: "Hola, quiero {producto}.",
-    textos: { todos: "Todos", verMas: "Más", sinResultados: "Nada.", ...TEXTOS_DE_LA_FICHA },
+    textos: { todos: "Todos", verMas: "Más", sinResultados: "Nada.", ...TEXTOS_DE_LA_FICHA, paraCuando: "Cuándo", botella: "{numero}", prueba: "Prueba." },
     productos: [armado(porNombre("Nordeste Fresh"))],
   },
   destacados: {
@@ -512,6 +525,8 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
     titulo: aLargo("Todos nuestros perfumes, árabes, de autor y nacionales", 60),
     bajada: aLargo("Árabes, de autor y nacionales, en frasco o en decant, con envío a toda la provincia", 140),
     mostrarFiltros: true,
+    gruposDeFiltros: ["familia", "genero", "casa"],
+    minimoParaFiltros: MINIMO_PARA_FILTROS,
     accion: WHATSAPP,
     mensajeDeConsulta: aLargo("Hola, ¿tienen {producto} en {presentacion}? Lo quiero retirar por el local", 160),
     textos: {
@@ -519,6 +534,9 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
       verMas: aLargo("Ver más perfumes", 24),
       sinResultados: aLargo("Nada con ese filtro", 24),
       ...TEXTOS_DE_LA_FICHA_MAXIMOS,
+      paraCuando: aLargo("Para cuándo lo usás", 24),
+      botella: aLargo("Botella {numero}", 24),
+      prueba: aLargo("El decant junto a la botella de la que sale.", 80),
     },
     productos: [productoMaximo(101), ...TODOS],
   },
@@ -709,6 +727,7 @@ export const contenidoDeAcosta: ContenidoDeSitio = {
     },
     botonFlotante: { accion: WHATSAPP },
     textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+    textosDeFotos: { ...TEXTOS_DE_LAS_FOTOS_DE_PARTIDA },
   },
   secciones: [
     seccionesDeMuestraDePerfumes.portada,

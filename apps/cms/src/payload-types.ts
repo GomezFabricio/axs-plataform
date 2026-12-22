@@ -886,9 +886,17 @@ export interface Catalogo {
   titulo: string;
   bajada?: string | null;
   /**
-   * Los filtros de género y de familia se ven con 9 productos o más.
+   * Los filtros se ven cuando el catálogo tiene productos suficientes para que sirvan.
    */
   mostrarFiltros?: boolean | null;
+  /**
+   * De uno a tres, en el orden en que se ven. Un grupo con un solo valor distinto no se muestra.
+   */
+  gruposDeFiltros: ('genero' | 'familia' | 'casa' | 'momento' | 'estacion')[];
+  /**
+   * Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve.
+   */
+  presentacionesSinPrecio?: ('aConsultar' | 'ocultar') | null;
   accion: {
     tipo: 'whatsapp' | 'enlace' | 'seccion';
     /**
@@ -947,6 +955,18 @@ export interface Catalogo {
     corazon: string;
     fondo: string;
     cerrar: string;
+    /**
+     * Encabeza la línea de momentos y estaciones de la ficha. Ej: Para cuándo
+     */
+    paraCuando: string;
+    /**
+     * Va junto a la foto de prueba. {numero} se cambia por el número de la botella. Ej: Botella {numero}
+     */
+    botella: string;
+    /**
+     * Va debajo de la foto de prueba. Ej: El decant junto a la botella de la que sale.
+     */
+    prueba: string;
   };
   id?: string | null;
   blockName?: string | null;
@@ -2024,6 +2044,19 @@ export interface Sitio {
      */
     promocionHasta: string;
   };
+  /**
+   * Lo que el sitio escribe junto a la foto de un producto que no es la foto real.
+   */
+  textosDeFotos?: {
+    /**
+     * Va debajo de la foto. Ej: Imagen ilustrativa
+     */
+    ilustrativa: string;
+    /**
+     * Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa.
+     */
+    ilustrativaDetalle: string;
+  };
   datosDeContacto: {
     /**
      * Número completo sin + ni espacios. Ej: 5493704000000
@@ -2435,6 +2468,12 @@ export interface SitiosSelect<T extends boolean = true> {
         desde?: T;
         aConsultar?: T;
         promocionHasta?: T;
+      };
+  textosDeFotos?:
+    | T
+    | {
+        ilustrativa?: T;
+        ilustrativaDetalle?: T;
       };
   datosDeContacto?:
     | T

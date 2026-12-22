@@ -284,6 +284,52 @@ describe("incumplimientosDeCadaGuardado", () => {
     });
   });
 
+  describe("el catálogo extendido (tarea 5 del sitio de decants)", () => {
+    /** Un sitio de perfumes con solo un catálogo: lo que se mira es su ruta, no las demás reglas. */
+    function conCatalogo(cambio: Record<string, unknown>): Record<string, unknown> {
+      return { molde: "perfumes", secciones: [{ blockType: "catalogo", variante: "grilla", visible: true, ...cambio }] };
+    }
+
+    const delCatalogo = (datos: Record<string, unknown>) => incumplimientos(datos).filter((incumplimiento) => incumplimiento.ruta.startsWith("secciones.0."));
+
+    it("de uno a tres grupos de filtros, en el orden que se quiera, no incumplen", () => {
+      expect(delCatalogo(conCatalogo({ gruposDeFiltros: ["momento"] }))).toEqual([]);
+      expect(delCatalogo(conCatalogo({ gruposDeFiltros: ["estacion", "casa", "genero"] }))).toEqual([]);
+    });
+
+    it("cuatro grupos no se guardan, tampoco en un borrador", () => {
+      expect(delCatalogo(conCatalogo({ gruposDeFiltros: ["genero", "familia", "casa", "momento"] }))).toEqual([
+        { ruta: "secciones.0.gruposDeFiltros", mensaje: "Elegí hasta 3 opciones." },
+      ]);
+    });
+
+    it("un grupo repetido no se guarda", () => {
+      expect(delCatalogo(conCatalogo({ gruposDeFiltros: ["casa", "familia", "casa"] }))).toEqual([
+        { ruta: "secciones.0.gruposDeFiltros", mensaje: "Esa opción ya está elegida." },
+      ]);
+    });
+
+    it("un grupo que no existe se rechaza con el mensaje de las opciones, y una lista vacía en un borrador no incumple", () => {
+      expect(delCatalogo(conCatalogo({ gruposDeFiltros: ["genero", "color"] }))).toEqual([
+        { ruta: "secciones.0.gruposDeFiltros", mensaje: "Esa opción no está disponible." },
+      ]);
+      expect(delCatalogo(conCatalogo({ gruposDeFiltros: [] }))).toEqual([]);
+    });
+
+    it("el texto de la botella sin {numero} se rechaza con su mensaje, y con el marcador pasa", () => {
+      const MENSAJE = "Tiene que incluir {numero}, el lugar donde va el número de la botella. Por ejemplo: Botella {numero}";
+
+      expect(delCatalogo(conCatalogo({ textos: { botella: "Botella" } }))).toEqual([{ ruta: "secciones.0.textos.botella", mensaje: MENSAJE }]);
+      expect(delCatalogo(conCatalogo({ textos: { botella: "Botella {numero}" } }))).toEqual([]);
+      expect(delCatalogo(conCatalogo({ textos: { botella: "Frasco {numero} del lote" } }))).toEqual([]);
+    });
+
+    it("un texto de la botella que todavía no se escribió no incumple: un borrador puede quedar a medias", () => {
+      expect(delCatalogo(conCatalogo({ textos: { botella: "" } }))).toEqual([]);
+      expect(delCatalogo(conCatalogo({ textos: {} }))).toEqual([]);
+    });
+  });
+
   describe("regla 8: todo enlace es https:// válido", () => {
     const MENSAJE = "El enlace tiene que empezar con https://";
 

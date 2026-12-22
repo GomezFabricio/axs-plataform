@@ -21,7 +21,15 @@ import {
   UrlHttpsSchema,
 } from "./catalogo/esquemas";
 import { VARIANTES } from "./catalogo/claves";
-import { ESTACIONES, FAMILIAS_OLFATIVAS, GENEROS, MAXIMO_DE_NOTAS_SIMPLES, MOMENTOS } from "./catalogo/productos";
+import {
+  ESTACIONES,
+  FAMILIAS_OLFATIVAS,
+  GENEROS,
+  GRUPOS_DE_FILTROS,
+  MAXIMO_DE_GRUPOS_DE_FILTROS,
+  MAXIMO_DE_NOTAS_SIMPLES,
+  MOMENTOS,
+} from "./catalogo/productos";
 import {
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaHeroSchema,
@@ -247,8 +255,10 @@ const TEXTOS_DE_LA_FICHA = {
 };
 
 /**
- * Todos los productos activos del cliente. `mensajeDeConsulta` lleva `{producto}` y `{presentacion}`: con la acción de
- * WhatsApp, es el mensaje que abre el chat de cada presentación.
+ * Todos los productos activos del cliente. `mensajeDeConsulta` lleva `{producto}`, `{casa}` y `{presentacion}`: con la acción de
+ * WhatsApp, es el mensaje que abre el chat de cada presentación. `gruposDeFiltros` son los filtros que ofrece, en el orden en que
+ * se ven (de uno a tres), y `minimoParaFiltros`, desde cuántos productos los ofrece: lo decide el molde del sitio, y el componente
+ * no lo conoce. La opción de ocultar las presentaciones sin precio no viaja: la aplica el CMS (`presentacionesSinPrecio`).
  */
 export const SeccionDeCatalogoSchema = z.object({
   id: z.string(),
@@ -257,9 +267,19 @@ export const SeccionDeCatalogoSchema = z.object({
   titulo: z.string(),
   bajada: z.string().nullable(),
   mostrarFiltros: z.boolean(),
+  gruposDeFiltros: z.array(z.enum(GRUPOS_DE_FILTROS)).min(1).max(MAXIMO_DE_GRUPOS_DE_FILTROS),
+  minimoParaFiltros: z.number().int().min(2),
   accion: AccionSchema,
   mensajeDeConsulta: z.string(),
-  textos: z.object({ todos: z.string(), verMas: z.string(), sinResultados: z.string(), ...TEXTOS_DE_LA_FICHA }),
+  textos: z.object({
+    todos: z.string(),
+    verMas: z.string(),
+    sinResultados: z.string(),
+    ...TEXTOS_DE_LA_FICHA,
+    paraCuando: z.string(),
+    botella: z.string(),
+    prueba: z.string(),
+  }),
   productos: z.array(ProductoSchema),
 });
 
@@ -416,6 +436,12 @@ export const AjustesSchema = z.object({
    * tiene uno que valga por omisión: por eso el CMS se despliega antes que los sitios.
    */
   textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string(), promocionHasta: z.string() }).default({ desde: "", aConsultar: "", promocionHasta: "" }),
+  /**
+   * Lo que el sitio escribe junto a una foto ilustrativa: la leyenda y el detalle (diseño del sitio de decants, sección 16).
+   * Vacíos en un sitio cuyo molde no muestra productos, y también sin el campo (un contenido en caché de antes), como los textos
+   * de los precios.
+   */
+  textosDeFotos: z.object({ ilustrativa: z.string(), ilustrativaDetalle: z.string() }).default({ ilustrativa: "", ilustrativaDetalle: "" }),
 });
 
 export const ContenidoDeSitioSchema = z.object({

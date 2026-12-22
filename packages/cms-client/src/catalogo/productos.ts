@@ -72,6 +72,50 @@ export const ETIQUETAS_DE_LOS_FILTROS = {
   estacion: "Estación",
 } as const satisfies Record<GrupoDeFiltro, string>;
 
+/** Cuántos grupos de filtros elige un catálogo como mucho, y cuáles trae por defecto (los de siempre: género y familia). */
+export const MAXIMO_DE_GRUPOS_DE_FILTROS = 3;
+export const GRUPOS_DE_FILTROS_DE_PARTIDA = ["genero", "familia"] as const satisfies readonly GrupoDeFiltro[];
+
+/**
+ * Qué hace un catálogo con la presentación de un producto que no tiene monto (diseño del sitio de decants, sección 8.4): la
+ * muestra «a consultar» (lo de siempre) o no la muestra, y el producto sin ninguna con monto tampoco. Lo aplica el CMS: el sitio
+ * no decide qué presentación ver, por eso la opción no viaja en el contrato.
+ */
+export const PRESENTACIONES_SIN_PRECIO = ["aConsultar", "ocultar"] as const;
+export type PresentacionSinPrecio = (typeof PRESENTACIONES_SIN_PRECIO)[number];
+
+/** Lo que dice la opción en el panel. */
+export const ETIQUETAS_DE_LAS_PRESENTACIONES_SIN_PRECIO = {
+  aConsultar: "Mostrarla «a consultar»",
+  ocultar: "No mostrarla",
+} as const satisfies Record<PresentacionSinPrecio, string>;
+
+/**
+ * El lugar, dentro del texto de la botella, donde el sitio escribe el número («Botella {numero}»). Sin él, el texto no diría
+ * de qué botella sale el decant.
+ */
+export const MARCADOR_DEL_NUMERO_DE_BOTELLA = "{numero}";
+
+/**
+ * Los tres textos nuevos del catálogo con el texto con que nacen (diseño del sitio de decants, sección 15): «Para cuándo» (la
+ * línea de la ficha), el de la botella (lleva `{numero}`) y la leyenda de la foto de prueba. Los catálogos que ya existían los
+ * reciben con la migración.
+ */
+export const TEXTOS_DE_PARTIDA_DEL_CATALOGO = {
+  paraCuando: "Para cuándo",
+  botella: `Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`,
+  prueba: "El decant junto a la botella de la que sale.",
+} as const;
+
+/**
+ * Los textos de las fotos ilustrativas de los ajustes con el texto con que nacen un sitio (sección 15): la leyenda corta y el
+ * detalle para quien lo pide. Los sitios que ya existían los reciben con la migración.
+ */
+export const TEXTOS_DE_LAS_FOTOS_DE_PARTIDA = {
+  ilustrativa: "Imagen ilustrativa",
+  ilustrativaDetalle: "Todavía no tenemos la foto de esta botella. Si querés verla, pedila por WhatsApp.",
+} as const;
+
 /** Cuántas notas simples («ciruela», «cacao») se cargan por producto. */
 export const MAXIMO_DE_NOTAS_SIMPLES = 3;
 
