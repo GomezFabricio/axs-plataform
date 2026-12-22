@@ -161,6 +161,11 @@ MUESTRARIO=1 CMS_URL=http://localhost:3101 pnpm --filter @axs/genericos build
 CMS_URL=http://localhost:3101 DOMINIO_DE_SITIOS=localhost MUESTRARIO=1 pnpm --filter @axs/genericos exec next start --port 3102
 ```
 
+y abrir, por ejemplo, `http://localhost:3102/muestrario?tipo=faq&variante=acordeon&paleta=lapacho&contenido=muestra&estilo=suave`.
+El muestrario no le pide nada al CMS. Las fotos de prueba se regeneran con `node sites/genericos/pruebas/fotos.mjs`. Para
+ver un sitio entero (`http://rocio-villalba.localhost:3102/`) hace falta además el CMS en 3101 con la carga inicial, y su
+`next start` lleva `PAYLOAD_SERVER_URL=http://localhost:3101`: sin ella las fotos apuntan a `localhost:3001` (D65).
+
 ## Despliegue: el proxy inverso, la caché y el orden
 
 Lo que la aplicación no puede cerrar sola (D71 y D72), para quien arma el despliegue:
@@ -178,11 +183,6 @@ Lo que la aplicación no puede cerrar sola (D71 y D72), para quien arma el despl
   clienta suma una sección nueva (galería, contenidos, cifras, enlaces) mientras su sitio sigue siendo el viejo, su página no se
   dibuja, porque el sitio viejo no conoce el tipo. Por eso se despliega el CMS y, enseguida y en la misma ventana, los tres sitios
   (Sabrina, Casa Benítez y la aplicación genérica), antes de que nadie edite.
-
-y abrir, por ejemplo, `http://localhost:3102/muestrario?tipo=faq&variante=acordeon&paleta=lapacho&contenido=muestra&estilo=suave`.
-El muestrario no le pide nada al CMS. Las fotos de prueba se regeneran con `node sites/genericos/pruebas/fotos.mjs`. Para
-ver un sitio entero (`http://rocio-villalba.localhost:3102/`) hace falta además el CMS en 3101 con la carga inicial, y su
-`next start` lleva `PAYLOAD_SERVER_URL=http://localhost:3101`: sin ella las fotos apuntan a `localhost:3001` (D65).
 
 ## Riesgos
 
