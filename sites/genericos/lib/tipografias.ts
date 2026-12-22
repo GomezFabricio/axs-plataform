@@ -16,29 +16,34 @@ const newsreader = Newsreader({
   style: ["normal", "italic"],
   variable: "--fuente-titulos",
   display: "swap",
+  preload: false,
 });
 
 const schibstedGrotesk = Schibsted_Grotesk({
   subsets: ["latin"],
   variable: "--fuente-texto",
   display: "swap",
+  preload: false,
 });
 
 // Perfumes: un didone de contraste alto para los títulos, el lenguaje de la perfumería, y una geométrica limpia para el
 // texto, los precios y las notas. Ninguna de la lista prohibida y distintas de las de marca personal. Las cuatro fuentes
-// quedan declaradas juntas y todo sitio genérico las precarga: el costo en el LCP se mide en la tarea 15 del molde de
-// perfumerías.
+// quedan declaradas juntas y cada página usa dos: ninguna se precarga (S5 de la revisión final, D104). Con la precarga, toda
+// página bajaba también las dos del otro molde; sin ella, la LCP mediana en modo celular quedó igual (1,81 s en Rocío y en
+// Acosta) y cada página baja cuatro archivos de fuentes menos (de 145 a 197 KiB).
 const bodoniModa = Bodoni_Moda({
   subsets: ["latin"],
   style: ["normal", "italic"],
   variable: "--fuente-titulos",
   display: "swap",
+  preload: false,
 });
 
 const jost = Jost({
   subsets: ["latin"],
   variable: "--fuente-texto",
   display: "swap",
+  preload: false,
 });
 
 export const TIPOGRAFIAS: Readonly<Record<ClaveMoldeGenerico, { clases: string }>> = {

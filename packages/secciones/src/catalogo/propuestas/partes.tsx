@@ -11,7 +11,7 @@ import { Reveal } from "../../basicos/Reveal";
  * precio y su botón, y la hoja con lo que los estilos en línea no pueden decir.
  *
  * Qué le ofrece a una marca y, si quiere, cuánto cuesta. El precio lo dibuja `Precio` con los textos del sitio («Desde», «A consultar»):
- * una propuesta sin precio no dice nada de plata. La que va destacada lleva el botón principal y las demás, el secundario. Nada va
+ * una propuesta con el precio vacío dice «A consultar», porque el CMS no manda `precio: null` (D54 del molde de perfumerías, D80). La que va destacada lleva el botón principal y las demás, el secundario. Nada va
  * encima de nada: sin tarjetas iguales en fila, sin etiquetas, sin sombra en las filas.
  */
 
@@ -165,7 +165,7 @@ export function Incluye({ propuesta }: { propuesta: PropuestaDeLaSeccion }): Rea
   );
 }
 
-/** El precio de una propuesta en el tamaño que pide su lugar; sin precio no dibuja nada. */
+/** El precio de una propuesta en el tamaño que pide su lugar; con `null` (que el CMS hoy no manda, D54) no dibuja nada. */
 export function PrecioDeLaPropuesta({ propuesta, ajustes, tamano }: { propuesta: PropuestaDeLaSeccion; ajustes: Ajustes; tamano: string }): ReactNode {
   if (propuesta.precio === null) return null;
   return (

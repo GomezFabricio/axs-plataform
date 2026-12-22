@@ -126,3 +126,38 @@ describe("Lenis y el estilo de animación", () => {
     expect(contenedor.textContent).toBe("La página");
   });
 });
+
+describe("un salto a una sección", () => {
+  it("le pasa el foco sin volver a mover la página y deja el ancla en la dirección (S7 de la revisión final)", async () => {
+    await montar("suave");
+    const seccion = document.createElement("section");
+    seccion.id = "contacto";
+    const enlace = document.createElement("a");
+    enlace.href = "#contacto";
+    document.body.append(seccion, enlace);
+    const enfocar = vi.spyOn(seccion, "focus");
+
+    enlace.click();
+
+    const lenis = Lenis.mock.results.at(-1)!.value as { scrollTo: ReturnType<typeof vi.fn> };
+    expect(lenis.scrollTo).toHaveBeenCalledWith(seccion, expect.anything());
+    expect(seccion.getAttribute("tabindex")).toBe("-1");
+    expect(enfocar).toHaveBeenCalledWith({ preventScroll: true });
+    expect(window.location.hash).toBe("#contacto");
+  });
+
+  it("una sección que ya es enfocable conserva su tabindex", async () => {
+    await montar("suave");
+    const seccion = document.createElement("section");
+    seccion.id = "faq";
+    seccion.setAttribute("tabindex", "0");
+    const enlace = document.createElement("a");
+    enlace.href = "#faq";
+    document.body.append(seccion, enlace);
+
+    enlace.click();
+
+    expect(seccion.getAttribute("tabindex")).toBe("0");
+    expect(document.activeElement).toBe(seccion);
+  });
+});

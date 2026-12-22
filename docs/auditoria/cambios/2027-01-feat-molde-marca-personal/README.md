@@ -143,9 +143,12 @@ desarrollo como ejemplo; ningún `.env` se toca.
 ## Despliegue: variables de la aplicación genérica
 
 La aplicación genérica (`sites/genericos`, paquete `@axs/genericos`) sirve todos los sitios de molde genérico, cada uno por su
-subdominio. Lee tres variables al arrancar:
+subdominio. Lee cuatro variables al arrancar:
 
 - **`CMS_URL`**: la dirección del CMS. Sin ella el cliente usa `http://localhost:3001`.
+- **`URL_DEL_PANEL`**: el origen del panel (`https://panel.ejemplo.com.ar`), el único que puede enmarcar la vista al costado del
+  editor (`/vista-previa/en-vivo`). Sin ella, o con un valor que no es un origen `https://`, no la enmarca nadie y la vista al
+  costado no se ve. La leen igual el sitio de Sabrina y el de Casa Benítez.
 - **`DOMINIO_DE_SITIOS`**: el mismo dominio que en el CMS. `<slug>.<DOMINIO_DE_SITIOS>` da el sitio de ese slug; sin la variable,
   ningún host llega a un sitio. En desarrollo, `localhost` (`rocio-villalba.localhost:3102` resuelve a la máquina).
 - **`MUESTRARIO`**: con `1`, el host sin slug sirve `/muestrario` (plan, «Cómo se capturan los sitios genéricos»). En producción no
@@ -157,6 +160,24 @@ Para ver el muestrario en desarrollo, desde la raíz:
 MUESTRARIO=1 CMS_URL=http://localhost:3101 pnpm --filter @axs/genericos build
 CMS_URL=http://localhost:3101 DOMINIO_DE_SITIOS=localhost MUESTRARIO=1 pnpm --filter @axs/genericos exec next start --port 3102
 ```
+
+## Despliegue: el proxy inverso, la caché y el orden
+
+Lo que la aplicación no puede cerrar sola (D71 y D72), para quien arma el despliegue:
+
+- **El proxy inverso conserva `Host`.** La aplicación genérica decide el sitio por el host del pedido: un `proxy_pass` de nginx sin
+  `proxy_set_header Host $host;` manda el host de adentro y ningún sitio resuelve (todo da 404).
+- **Nadie escribe la dirección de `/vista-previa?token=`.** El token va en la dirección: el registro de acceso del proxy inverso y de
+  cualquier intermediario no tiene que guardar el query string de `/vista-previa` (en nginx, un `log_format` sin `$request_uri` para
+  esa ruta, o `access_log off`).
+- **Una CDN respeta `Cache-Control`.** Las respuestas de la vista previa salen con `private, no-store` y, en la aplicación genérica y
+  en Casa Benítez, la portada con el borrador también (en el sitio de Sabrina, solo la vista al costado): una CDN que guarde por su
+  cuenta serviría un borrador al público.
+- **Orden: el CMS primero, y después los sitios, juntos.** El contrato de los sitios nuevos pide lo que el CMS viejo no manda (el
+  molde; el logo de la cabecera y los textos de precios tienen valores por omisión desde P12, el molde no). Y al revés: si una
+  clienta suma una sección nueva (galería, contenidos, cifras, enlaces) mientras su sitio sigue siendo el viejo, su página no se
+  dibuja, porque el sitio viejo no conoce el tipo. Por eso se despliega el CMS y, enseguida y en la misma ventana, los tres sitios
+  (Sabrina, Casa Benítez y la aplicación genérica), antes de que nadie edite.
 
 y abrir, por ejemplo, `http://localhost:3102/muestrario?tipo=faq&variante=acordeon&paleta=lapacho&contenido=muestra&estilo=suave`.
 El muestrario no le pide nada al CMS. Las fotos de prueba se regeneran con `node sites/genericos/pruebas/fotos.mjs`. Para

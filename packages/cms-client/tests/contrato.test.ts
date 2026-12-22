@@ -83,6 +83,20 @@ describe("contrato de sitios", () => {
     expect(AjustesSchema.safeParse(sinUrl).success).toBe(false);
   });
 
+  it("un contenido de antes de los moldes (sin el logo de la cabecera ni los textos de precios) se lee con sus valores vacíos", () => {
+    // P12 de la revisión final: un sitio con contenido en caché de antes del despliegue respondía 500. El molde sí es obligatorio:
+    // no hay uno que valga por omisión, y por eso el CMS se despliega primero (README de la aplicación genérica, «Despliegue»).
+    const contenido = copia() as unknown as { ajustes: Record<string, unknown> & { cabecera: Record<string, unknown> } };
+    delete contenido.ajustes["textosDePrecios"];
+    delete contenido.ajustes.cabecera["logo"];
+
+    const leido = ContenidoDeSitioSchema.parse(contenido);
+    expect(leido.ajustes.cabecera.logo).toBeNull();
+    expect(leido.ajustes.textosDePrecios).toEqual({ desde: "", aConsultar: "", promocionHasta: "" });
+    const { molde: _molde, ...sinMolde } = copia().ajustes;
+    expect(AjustesSchema.safeParse(sinMolde).success).toBe(false);
+  });
+
   it("la URL del sitio es una dirección https:// que new URL puede leer, o nula", () => {
     for (const url of ["http://sabrinabaez.com.ar", "javascript:alert(1)", "sabrinabaez.com.ar", "https://", "https://mi sitio.com", ""]) {
       const contenido = copia();
@@ -265,8 +279,8 @@ describe("contrato de sitios", () => {
     expect(ContenidoDeSitioSchema.safeParse({ ...contenido, avisos: [1] }).success).toBe(false);
   });
 
-  it("los ajustes exigen todos sus campos", () => {
-    for (const campo of Object.keys(contenidoDeSabrina.ajustes)) {
+  it("los ajustes exigen todos sus campos, menos los textos de precios, que sin el campo quedan vacíos (P12)", () => {
+    for (const campo of Object.keys(contenidoDeSabrina.ajustes).filter((campo) => campo !== "textosDePrecios")) {
       const ajustes = { ...contenidoDeSabrina.ajustes } as Record<string, unknown>;
       delete ajustes[campo];
       expect(AjustesSchema.safeParse(ajustes).success, campo).toBe(false);

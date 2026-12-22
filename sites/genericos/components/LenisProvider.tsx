@@ -53,6 +53,11 @@ export function LenisProvider({ children }: { children: React.ReactNode }) {
       if (!destino) return; // anchor sin destino: dejar comportamiento nativo
       evento.preventDefault();
       lenis.scrollTo(destino, { offset: -aireDeArriba() });
+      // El foco va a la sección (WCAG 2.4.3, S7 de la revisión final): sin esto, el siguiente Tab seguía desde el enlace. Sin volver a
+      // mover la página (eso lo hace Lenis), y el ancla queda en la dirección, como en un salto nativo.
+      if (!destino.hasAttribute("tabindex")) destino.setAttribute("tabindex", "-1");
+      destino.focus({ preventScroll: true });
+      history.pushState(null, "", href);
     }
     document.addEventListener("click", onClick);
 

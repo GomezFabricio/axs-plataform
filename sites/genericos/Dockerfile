@@ -25,7 +25,8 @@ RUN pnpm --filter @axs/genericos build
 
 FROM node:26.12.0-slim AS runtime
 WORKDIR /app
-# CMS_URL y DOMINIO_DE_SITIOS se pasan al arrancar el contenedor: el proxy lee el dominio al arrancar.
+# CMS_URL, DOMINIO_DE_SITIOS y URL_DEL_PANEL se pasan al arrancar el contenedor: el proxy lee el dominio al arrancar y el panel en
+# cada pedido. El proxy inverso de adelante conserva Host y no registra /vista-previa?token= (README del expediente, «Despliegue»).
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \

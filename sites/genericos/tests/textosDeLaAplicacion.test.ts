@@ -8,8 +8,8 @@ import { TEXTOS_DE_LA_APLICACION } from "@/lib/textosDeLaAplicacion";
  */
 
 describe("los textos de la aplicación genérica", () => {
-  it("son solo el 404 y los dos de la vista previa que venció", () => {
-    expect(Object.keys(TEXTOS_DE_LA_APLICACION).sort()).toEqual(["explicacionDeLaVistaPrevia", "noEncontrado", "tituloDeLaVistaPrevia"]);
+  it("son solo el 404, los dos de la vista previa que venció y los dos del error de todo el sitio (D104)", () => {
+    expect(Object.keys(TEXTOS_DE_LA_APLICACION).sort()).toEqual(["errorGlobal", "explicacionDeLaVistaPrevia", "noEncontrado", "tituloDeLaVistaPrevia", "volverAIntentar"]);
   });
 
   it("el 404 dice que no encontramos el sitio", () => {

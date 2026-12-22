@@ -69,3 +69,10 @@ describe("la caché del material de lujo", () => {
     expect(ignorados.some((patron) => patron.test("/"))).toBe(false);
   });
 });
+
+describe("el optimizador de imágenes", () => {
+  it("está apagado, como en la aplicación genérica (D73, S10 de la revisión final): ningún componente usa next/image", () => {
+    // Encendido, `/_next/image` pide una imagen de cualquier lado desde el host del sitio, también con un borrador abierto.
+    expect(configuracion.images?.unoptimized).toBe(true);
+  });
+});

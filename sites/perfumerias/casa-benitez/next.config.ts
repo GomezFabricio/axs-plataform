@@ -13,8 +13,10 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(process.cwd(), "../../.."),
   // Los paquetes compartidos se distribuyen como TS fuente; Next los transpila.
   transpilePackages: ["@axs/cms-client", "@axs/secciones"],
+  // Ningún componente usa `next/image`: las fotos del CMS llegan con su dirección completa. Sin esto, `/_next/image` respondería en
+  // el host del sitio, también con un borrador abierto (D73, S10 de la revisión final; como la aplicación genérica).
   images: {
-    formats: ["image/avif", "image/webp"],
+    unoptimized: true,
   },
   logging: {
     // El token de la vista previa viaja en la dirección de `/vista-previa?token=`: el servidor de desarrollo no la escribe en la

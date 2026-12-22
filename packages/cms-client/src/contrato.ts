@@ -378,8 +378,11 @@ export const AjustesSchema = z.object({
   }),
   /** Nula si no hay bandera o ya venció. */
   bandera: z.object({ texto: z.string(), accion: AccionSchema.nullable() }).nullable(),
-  /** El logo solo lo dibujan los moldes genéricos; sin logo, la cabecera escribe el nombre (diseño, sección 6). */
-  cabecera: z.object({ boton: BotonSchema, logo: MedioSchema.nullable() }),
+  /**
+   * El logo solo lo dibujan los moldes genéricos; sin logo, la cabecera escribe el nombre (diseño, sección 6). Sin el campo (un
+   * contenido en caché de antes de los moldes) vale nulo: así no responde 500 (P12 de la revisión final).
+   */
+  cabecera: z.object({ boton: BotonSchema, logo: MedioSchema.nullable().default(null) }),
   pie: z.object({
     nombre: z.string(),
     descripcion: z.string(),
@@ -388,8 +391,12 @@ export const AjustesSchema = z.object({
   }),
   /** Solo WhatsApp: el sitio nunca pierde la forma de contacto (DP6). */
   botonFlotante: z.object({ accion: AccionWhatsappSchema }),
-  /** Lo que el sitio escribe junto a un precio: «Desde», «A consultar» (D19) y «Hasta el {fecha}». Vacíos en un sitio que no muestra precios. */
-  textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string(), promocionHasta: z.string() }),
+  /**
+   * Lo que el sitio escribe junto a un precio: «Desde», «A consultar» (D19) y «Hasta el {fecha}». Vacíos en un sitio que no muestra
+   * precios, y también sin el campo (un contenido en caché de antes de los moldes, P12 de la revisión final). El molde, en cambio, no
+   * tiene uno que valga por omisión: por eso el CMS se despliega antes que los sitios.
+   */
+  textosDePrecios: z.object({ desde: z.string(), aConsultar: z.string(), promocionHasta: z.string() }).default({ desde: "", aConsultar: "", promocionHasta: "" }),
 });
 
 export const ContenidoDeSitioSchema = z.object({

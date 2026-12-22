@@ -1,9 +1,10 @@
 import { cookies, draftMode } from "next/headers";
+import { COOKIE_DE_VISTA_PREVIA } from "./cookiesDeLaVistaPrevia";
 
 // Copiado de `sites/influencers/sabrina/lib/vistaPrevia.ts` (D36).
 
-/** La cookie donde `/vista-previa` guarda el token de vista previa que el CMS aceptó. */
-export const COOKIE_DE_VISTA_PREVIA = "vista-previa";
+/** La cookie donde `/vista-previa` guarda el token de vista previa que el CMS aceptó (su nombre vive en `cookiesDeLaVistaPrevia.ts`). */
+export { COOKIE_DE_VISTA_PREVIA };
 
 /** Donde se cierra una vista previa que ya no vale (apaga el modo borrador): una página no puede apagarlo, una ruta sí. */
 export const RUTA_PARA_CERRAR_LA_VISTA_PREVIA = "/vista-previa/cerrar";

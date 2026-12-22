@@ -135,10 +135,23 @@ describe("quién puede enmarcar la página (el proxy)", () => {
     expect(respuesta.headers.get("Referrer-Policy")).toBe("no-referrer");
   });
 
-  it("solo corre para la página de la vista al costado", async () => {
+  it("toda otra página de la vista previa, y la portada con el borrador, no la enmarca nadie (D71, S9 de la revisión final)", async () => {
+    const NADIE = { "Content-Security-Policy": "frame-ancestors 'none'", "X-Frame-Options": "DENY", "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
+    const conCookie = (nombre: string) => new NextRequest("http://sitio.test/", { headers: { cookie: `${nombre}=x` } });
+    const { proxy } = await import("@/proxy");
+    for (const pedido of [new NextRequest("http://sitio.test/vista-previa?token=a.b"), new NextRequest("http://sitio.test/vista-previa/cerrar"), conCookie("vista-previa"), conCookie("__prerender_bypass")]) {
+      const encabezados = proxy(pedido).headers;
+      for (const [nombre, valor] of Object.entries(NADIE)) expect(encabezados.get(nombre), `${pedido.url} ${nombre}`).toBe(valor);
+    }
+    // La portada pública no lleva ninguno: se puede guardar en una caché.
+    const publica = proxy(new NextRequest("http://sitio.test/")).headers;
+    for (const nombre of Object.keys(NADIE)) expect(publica.get(nombre), nombre).toBeNull();
+  });
+
+  it("corre en toda página, menos lo que Next sirve por su cuenta", async () => {
     const { config } = await import("@/proxy");
 
-    expect(config.matcher).toBe("/vista-previa/en-vivo");
+    expect(config.matcher).toBe("/((?!_next/).*)");
   });
 });
 

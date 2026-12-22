@@ -5,4 +5,7 @@
  */
 export const TEXTOS_DEL_SITIO = {
   noEncontrado: "No encontramos esta página.",
+  /** Los dos de `app/global-error.tsx`, si falla el layout raíz: la excepción de D104 de marca personal, iguales en los tres sitios. */
+  errorGlobal: "No pudimos mostrar esta página.",
+  volverAIntentar: "Volver a intentar",
 } as const;

@@ -25,8 +25,9 @@ function textoDeLaFecha(plantilla: string, dia: string): string | null {
  * el «A consultar» que escribe el sitio (`ajustes.textosDePrecios`, ningún componente escribe un texto) y, si el contrato
  * trae una promoción, el precio anterior tachado en el tono tenue (`<del>`) y el de promoción en el acento del texto (`<ins>`, sin
  * subrayar), así el cambio también se anuncia y no solo se ve, y, debajo, el día
- * en que vence. Sin precio (`null`) no dibuja nada: una propuesta puede ir sin ninguna línea de precio. Nunca un porcentaje
- * de descuento: el tachado ya lo dice.
+ * en que vence. Con `null` no dibuja nada, pero el CMS hoy no lo manda: un precio que se deja vacío llega con `monto: null` y se lee
+ * «A consultar» (D54 del molde de perfumerías; la casilla de «sin precio» quedó para después, D80). Nunca un porcentaje de
+ * descuento: el tachado ya lo dice.
  *
  * Quien lo usa se ocupa de dónde va y de su tamaño; acá solo se decide qué se lee.
  */

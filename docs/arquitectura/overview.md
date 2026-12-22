@@ -187,6 +187,7 @@ La suite vive en `apps/cms/tests/` y se corre con `pnpm test` desde la raiz. Son
 - **Dependencias.** Versiones exactas y con al menos dos semanas de publicadas. La auditoria se revisa cada dos semanas.
 - **Permisos, no roles.** Ninguna comprobacion nueva pregunta por un rol fijo: pregunta por un permiso (`puede(persona, clave)`). Las operaciones internas dicen quien opera: una persona o el actor de sistema; sin ninguna de las dos, un cambio en `usuarios` se rechaza.
 - **Operaciones internas.** Desde Payload 3.90, guardar el contenido de un sitio por la API interna valida los filtros de sus campos con el control de acceso encendido. Toda operacion interna que guarde contenido tiene que indicar quien opera (hoy, la carga inicial). El alta automatica de sitios va a necesitar lo mismo. Las reglas de datos de `sitios` no tienen exentos: valen tambien para el actor de sistema.
+- **El despliegue de los sitios.** El proxy inverso conserva `Host` (la aplicacion generica decide el sitio por el host), ningun registro guarda la direccion de `/vista-previa?token=` y una CDN respeta `Cache-Control`. El CMS se despliega primero y los tres sitios enseguida, juntos (D71, D72 y el README del molde de marca personal, «Despliegue»).
 - **El panel carga codigo externo.** El editor de JSON del panel se descarga de jsDelivr al abrirse. Importa para la politica de contenido al publicar.
 
 ## Estado actual y roadmap
