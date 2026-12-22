@@ -1124,14 +1124,14 @@ material, fuera de git.
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
+- [x] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
 - [ ] Fabricio aprueba las capturas de las tareas 7 a 13 y mira la demo con material (si la tarea 14
   lo produjo) antes de fusionar; prueba la pasarela y el producto estrella en Safari y en un iPhone;
   revisa las decisiones marcadas.
 - [ ] `decisiones.md` con las decisiones del plan usadas (DP1 a DP12), la tabla de la tarea 14 y lo
   que la ejecución haya cambiado.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, si las
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, si las
   secciones de lujo quedan para el lanzamiento según la prueba, y los pasos para el entorno local
   (migraciones, permisos nuevos en los perfiles, la carga del sitio de muestra y de Casa Benítez con
   `-- --forzar` si corre con `NODE_ENV=production`, `lujo:traer`, el puerto 3104, y que el CMS sale antes que los sitios).

@@ -1479,13 +1479,13 @@ los enlaces del pie de Sabrina pasan al acento de las bandas para que el pie osc
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
+- [x] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
 - [ ] Fabricio aprueba las capturas de las tareas 8 a 15 antes de fusionar, y revisa las decisiones
   marcadas en `decisiones.md` (o las de `.superpowers/sdd/preguntas-4-y-4b.md`).
 - [ ] `decisiones.md` con las decisiones del plan usadas (DP1 a DP17) y lo que la ejecución haya
   cambiado.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, y los
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido, y los
   pasos para el entorno local (migraciones, el parámetro nace en 5, el sitio de muestra en la carga
   inicial, `DOMINIO_DE_SITIOS=localhost`, `URL_BASE_DE_VISTA_PREVIA_GENERICOS=http://{slug}.localhost:3102`
   y `URL_DEL_PANEL` en la aplicación, y el puerto de la aplicación genérica).

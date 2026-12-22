@@ -1,8 +1,8 @@
 # Molde de marca personal
 
 **Tipo:** feat
-**Estado:** diseño y plan escritos (2026-12-17) y puestos al día con el cierre del proyecto 3
-(2026-12-18), sin implementar
+**Estado:** cerrado (2026-12-21): implementado, verificado de punta a punta y con la revisión de la
+rama completa cerrada. Falta el visto bueno de Fabricio antes de fusionar (ver `## Cierre`). Sin subir.
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma la aplicación de sitios genéricos, un molde nuevo, seis secciones de
 catálogo, los tokens del catálogo, un parámetro y dos reglas de publicación)
@@ -201,3 +201,145 @@ Lo que la aplicación no puede cerrar sola (D71 y D72), para quien arma el despl
   cubre con los tests de `frame-ancestors` y de los mensajes, como en Sabrina.
 - **El cupo de pedidos del CMS** (60 por minuto por IP) lo comparte toda la aplicación genérica. Con
   los sitios de muestra no se nota; queda para el proyecto 5.
+
+## Cierre
+
+Cerrado del lado de Axs el 2026-12-21, en `4184303` de `feat/molde-marca-personal`, sin subir. El molde de perfumerías
+(`2027-01-feat-molde-perfumerias`) comparte la rama y la revisión final, y tiene su propio cierre. El detalle de cada punto está
+en la decisión que se cita.
+
+### Lo verificado
+
+**Las suites.** Con la tanda de arreglos de la revisión final y la ronda residual ya commiteadas, `pnpm test` desde la raíz pasa
+en los seis paquetes, sin «Errors» ni «Unhandled»:
+
+| Paquete | Tests |
+|---|---|
+| `@axs/cms-client` | 181 |
+| `@axs/secciones` | 580 |
+| `@axs/cms` | 2710 |
+| `@axs/genericos` | 212 |
+| Sabrina | 166 |
+| Casa Benítez | 128 |
+
+La cifra del CMS es la de después de N1 (D105); las otras cinco son las de `2fa54f9`, porque N1 solo tocó el CMS. En
+`4184303`, `pnpm typecheck` (seis paquetes) y `pnpm lint` (cuatro) salen con 0, sin errores ni avisos.
+
+**Sabrina no cambia.** La comparación de capturas contra `5beace3` (el punto de partida desde D83, que ya incluye el único cambio
+aceptado: la franja de marcas) da «Pasa» a 1440 y a 390, con 0 píxeles de ruido. Se corrió en la tarea 16, en la tarea 15 del
+molde de perfumerías y otra vez después de los arreglos de la revisión final (grupos D, E y F).
+
+**El camino completo** (tarea 16, D90), con el CMS, la aplicación genérica y la carga inicial en builds de producción, por el
+panel y con Playwright:
+
+- Axs crea la clienta `ana-gauna` y su sitio de marca personal. Nace de la plantilla, en borrador, con cinco secciones visibles,
+  y la vista al costado se abre sola con los avisos de texto de ejemplo y de fotos que faltan.
+- La vista previa en una pestaña abre `ana-gauna.localhost:3102` con las siluetas.
+- La Titular no puede publicar con textos de ejemplo (37 campos), ni sin las fotos, ni con una sexta sección visible («Tu plan
+  incluye 5 lugares y el sitio muestra 6 secciones»). Con cinco, publica.
+- El sitio publicado responde 200 y, abierto en un navegador limpio, la consola da 0 errores y 0 avisos.
+
+**Capturas y desbordes.** 640 capturas del muestrario: los 13 tipos, sus 20 variantes, las 4 paletas y los 4 contenidos, a 1440
+y a 390. Una sonda recorrió las 320 combinaciones buscando algo fuera de la ventana o un texto cortado y no encontró ninguno (se
+validó inyectando un desborde). La revisión final sumó 264 capturas de las secciones que arregló (a 1440, 768 y 390) y 42 de los
+testimonios con el nombre en su tope nuevo. Están en `.superpowers/sdd/capturas/`, fuera de git.
+
+**Las reglas rotas a propósito.** En la tarea 16, sobre un `git worktree` temporal fuera del repo, 26 roturas de a una (las que
+lista su paso 4: lugares, foto faltante, texto de ejemplo, mínimos, destacados, slugs reservados, `armarMolde`, tokens del
+catálogo, slug como etiqueta DNS, `resolverSlug`, el proxy, la cookie, la vista al costado, `frame-ancestors`, la foto nula y el
+JSON-LD), y en su ronda de arreglos la barrera de la lista de la vista al costado, sola. La suite notó cada una. En la tanda de
+arreglos, cada regla nueva se vio fallar antes de escribirla y después se rompió a mano (D91, D102 a D105).
+
+**La revisión de la rama completa** (`e0a53ed..d750092`, junto con el molde de perfumerías): tres revisores por área (CMS,
+paquetes y sitios), los tres «con arreglos». Después, una sola tanda de arreglos, hecha en dos partes por un corte de red (grupos
+A a C y D a F), y una segunda revisión limitada a esa tanda. Esa segunda revisión encontró un problema que la tanda misma había
+introducido (N1: el cajón «Editar imagen» del panel salteaba el procesado de las fotos y dejaba el GPS), así que hubo una ronda
+residual chica, N1 y N2, con su propia revisión, que pasó (D105).
+
+**Lo que arregló la revisión final, con su evidencia:**
+
+- Las catorce migraciones de los dos moldes bajan enteras o no bajan (D91). Además del test, por el CLI sobre bases de
+  verificación: con cifras en Sabrina o con lugares adicionales, `migrate:down` se niega en la primera y el esquema queda igual;
+  sin datos de clientes, bajan las catorce y vuelven a subir con el mismo esquema y los mismos permisos.
+- Las fotos se guardan a 2000 píxeles de ancho como mucho y sin metadatos, también desde el cajón de edición, y la imagen del SEO
+  se ve al compartir (D92, D105).
+- Las secciones (D102). Lo que solo se ve en un navegador lo comprueba `sites/genericos/pruebas/enChromium.mjs` sobre el
+  muestrario: 8 fallas contra el código anterior y 11 de 11 después.
+- El panel y los testimonios (D103) y el endurecimiento de los sitios (D104). Lighthouse en modo celular, sin la precarga de
+  fuentes: Rocío Villalba y Perfumería Acosta dan 1,81 s de LCP de mediana, lo mismo que con precarga, con cuatro archivos de
+  fuentes menos.
+
+### Lo que no se verificó
+
+- **El visto bueno de Fabricio.** Las capturas de las tareas 8 a 15 y las decisiones marcadas «a confirmar por Fabricio» (las más
+  importantes están abajo). La rama no se fusiona sin eso. Esa casilla de `tareas.md` queda sin tachar.
+- **Las decisiones del plan en `decisiones.md`.** DP1 a DP17 están en `tareas.md` («Decisiones del plan») y `decisiones.md`
+  recoge lo que cambiaron la puesta al día (D29 a D52) y la ejecución (D53 a D106). Nadie cotejó cada DP contra una entrada, así
+  que esa casilla también queda sin tachar.
+- **Una corrida real del CI** con esta rama. Conviene mirar la primera: el job `verificacion` tiene un tope de 20 minutos.
+- **Las fechas escritas a mano en formatos raros** (`5/3/27`, `05-03-2027`, `2027-03-05`) se simularon con la librería del
+  selector, no en un navegador (D106).
+
+### Lo diferido y adónde va
+
+- La revalidación por etiquetas desde el CMS (la solución entera del contenido viejo en caché): proyecto 8 (D79 del molde de
+  perfumerías).
+- El canónico y el mapa de un cliente genérico con dominio propio: proyecto 8 (D94).
+- El cupo de pedidos que se gasta con un `x-forwarded-for` inventado: proyecto 5 (D96). Comprar un lugar adicional, también.
+- El contador de lugares en el editor: un cambio del panel aparte (D42).
+- `imageSizes` y `srcset`, y recortar Phosphor a los íconos que se usan: un proyecto de rendimiento después del despliegue, sin
+  número todavía (D97, D98).
+- A confirmar por Fabricio: el build de la aplicación genérica en el CI (D93), si los sitios de muestra se indexan (D95), el
+  favicon (D99), «Productos» en el menú de una clienta de marca personal (D100), los bordes izquierdos que siguen desparejos en las
+  páginas genéricas (la portada en 1240 y las tres secciones que comparten con Sabrina; unificarlos cambia su página, D101) y las
+  fechas en formatos raros (D106).
+- Las paletas Rosa y Frambuesa de Sabrina tienen pares bajo AA en la matriz nueva: van al seguimiento de contraste de D95 del
+  proyecto 3 (D83).
+
+Menores de la segunda revisión, sin proyecto asignado (a confirmar por Fabricio; ninguno toca el aislamiento ni lo publicado):
+
+- el botón flotante queda oculto si la página no llega a hidratarse;
+- el salto a una sección con Lenis hace `pushState` en cada clic, también en el ancla actual, y el foco dibuja el anillo
+  alrededor de la sección entera;
+- la caché de los slugs sin sitio (S2) borra lo vencido solo cuando se vuelve a pedir ese slug;
+- el proxy de Sabrina cubre solo la vista al costado: su portada con el borrador sale sin los encabezados de D71 (el mismo hueco
+  que se cerró en Casa Benítez, D104);
+- `cropToolDescription` en `apps/cms/src/panel/textos.ts` ya no describe nada visible (D105).
+
+Los del molde de perfumerías (la tabla de horarios, la vista al costado con promociones vencidas y los fixtures que vencen el
+2027-01-31) están en su cierre.
+
+### Para el entorno local
+
+Con el Postgres local levantado (`docker compose -f apps/cms/docker-compose.yml up -d`). Las variables van en la línea del
+comando o en el entorno de quien lo corre; ningún `.env` se toca.
+
+1. **El CMS primero.** `pnpm --filter @axs/cms migrate` suma las catorce migraciones de los dos moldes (de
+   `20261218_072932_marca_personal_valores` a `20261221_161718_paleta_oscura_de_sabrina`). El parámetro
+   `lugaresPorMolde.marcaPersonal` nace en 5.
+2. **La carga inicial:** `pnpm --filter @axs/cms cms:seed`. Vuelve a publicar Sabrina con su contenido de referencia (pisa lo que
+   se haya cambiado a mano) y carga el sitio de muestra Rocío Villalba, además de lo del molde de perfumerías. Con
+   `NODE_ENV=production` se niega, salvo con `-- --forzar`.
+3. **El CMS en marcha** (`pnpm --filter @axs/cms dev`, puerto 3001) con
+   `URL_BASE_DE_VISTA_PREVIA_GENERICOS=http://{slug}.localhost:3102`. `DOMINIO_DE_SITIOS` es opcional en el CMS: con `localhost` da
+   direcciones `https://<slug>.localhost` que no abren en local (ver «Despliegue: variables de entorno del CMS»).
+4. **La aplicación genérica, en el puerto 3102**, el que nombra la base de la vista previa:
+   `CMS_URL=http://localhost:3001 DOMINIO_DE_SITIOS=localhost URL_DEL_PANEL=http://localhost:3001 pnpm --filter @axs/genericos exec next dev --port 3102`.
+   `URL_DEL_PANEL` acepta `http://` solo con un servidor local. El sitio de muestra queda en `http://rocio-villalba.localhost:3102/`.
+   Si el CMS corre en otro puerto, la aplicación necesita también `PAYLOAD_SERVER_URL` (D65).
+
+El CMS va antes que los sitios: el contrato de los sitios nuevos pide el molde, que el CMS sin migrar no manda.
+
+### Decisiones a confirmar por Fabricio
+
+Todas llevan la marca en `decisiones.md`; las que más conviene mirar primero:
+
+- D105: el panel ya no deja recortar una foto, solo mover el punto de enfoque.
+- D91: la vuelta atrás de las migraciones se niega de más (con lugares adicionales o con permisos de productos cambiados a mano).
+- D52 y D62: el slug de un cliente tiene que ser una etiqueta DNS.
+- D69: la portada arranca visible, sin la entrada animada que pedía el diseño.
+- D83 (marcada «a decidir por Fabricio»): la franja de marcas de Sabrina cambió de color para pasar AA, la tipografía
+  alternativa que se ve en el muestrario y los pares de sus paletas bajo AA.
+- D101: los bordes izquierdos desparejos; D92: el tope de 2000 píxeles; D104: el texto del error de todo el sitio, los 60 segundos
+  y los 1000 slugs de la caché.
+- D6, D9 y D10: los cinco lugares, las cuatro paletas y la pareja tipográfica del molde.
