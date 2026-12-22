@@ -13,6 +13,7 @@ import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLujo } from '../
 import { comprobarQueNoHaySeccionesDeLujo } from '../migrations/20261220_014227_lujo_bloques'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLaPaletaOscura } from '../migrations/20261221_161718_paleta_oscura_de_sabrina'
 import { comprobarQueNingunProductoTengaDatosDeDecants } from '../migrations/20261222_132643_decants_productos'
+import { comprobarQueNingunaFotoEsteMarcada } from '../migrations/20261222_135847_decants_medios'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -134,6 +135,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaColumna(db, 'medios', 'es_ilustrativa'), comprobar: comprobarQueNingunaFotoEsteMarcada },
   { sigue: siempre, comprobar: comprobarQueNingunProductoTengaDatosDeDecants },
   { sigue: siempre, comprobar: valoresDeLaPaletaOscura },
   { sigue: siempre, comprobar: valoresDeLujo },

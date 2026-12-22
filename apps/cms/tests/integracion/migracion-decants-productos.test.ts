@@ -9,8 +9,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * La migración de los campos de decants de `productos` (tarea 1 del sitio de decants): las tablas de las notas simples, de los
  * momentos y de las estaciones, y las columnas de la frase, el número de botella y la foto de prueba. `down()` las suelta con lo
  * que tengan, así que se niega antes de tocar nada si algún producto tiene un dato y dice cuántos productos y qué datos (el
- * patrón de D53 y D55 del molde de perfumerías). Como es la última registrada, también corre toda la tanda: con un producto
- * cargado, que sea el único motivo, se niega la de productos.
+ * patrón de D53 y D55 del molde de perfumerías). También corre toda la tanda: con un producto cargado, que sea el único motivo,
+ * se niega la de productos.
  *
  * Los tests corren en orden sobre la base de este archivo: primero sin productos, después con ellos.
  */
@@ -57,8 +57,10 @@ function mensajeDeDatos(quienes: string, queHay: string): string {
 }
 
 describe("la migración de los campos de decants de productos", () => {
-  it("es la última registrada: es la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
+  it("está registrada antes de la de las fotos de decants, que es la que ahora baja primero", () => {
+    const nombres = migrations.map((migracion) => migracion.name);
+    expect(nombres.indexOf(NOMBRE)).toBeGreaterThan(-1);
+    expect(nombres.indexOf(NOMBRE)).toBeLessThan(nombres.findIndex((nombre) => nombre.endsWith("_decants_medios")));
   });
 
   it("sin productos, baja y vuelve a subir con el mismo esquema, y sin las columnas nuevas queda el de antes", async () => {

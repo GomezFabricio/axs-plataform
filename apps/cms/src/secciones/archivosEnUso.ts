@@ -1,12 +1,14 @@
-import type { Block, Field } from "payload";
-import { bloquesDelCampo } from "./reglas/recorrer";
+import type { Block, Field, PayloadRequest } from "payload";
+import { BLOQUES } from "./bloques";
+import { lugarDe } from "./reglas/lugarDe";
+import { bloquesDelCampo, etiquetaDelCampo, recorrerCampos } from "./reglas/recorrer";
 
 /**
  * Qué archivos de la biblioteca usa un sitio. Se busca por la configuración (los campos `upload` que
  * apuntan a la biblioteca, dentro de grupos, listas y bloques) y no por el nombre del campo: así
  * cuenta también la imagen del SEO, y un campo que se llame `imagen` sin ser un archivo no cuenta.
- * No usa Payload más que sus tipos: la guardia de `archivosDeClienta.ts` le pasa los campos y los
- * bloques.
+ * Salvo `lugaresDondeSeUsaLaFoto`, que lee con la petición que recibe, no usa Payload más que sus tipos: la guardia de
+ * `archivosDeClienta.ts` le pasa los campos y los bloques.
  */
 
 export type Biblioteca = "medios" | "videos";
@@ -119,4 +121,42 @@ export function sitioUsaArchivo(
   idArchivo: number | string,
 ): boolean {
   return rutasQueUsan(datos, campos, bloques, biblioteca, idArchivo).length > 0;
+}
+
+/**
+ * Los lugares donde se usa una foto, dichos como los ve la persona, sin repetir y en este orden: las secciones del sitio (por su
+ * etiqueta, «Portada»), después los ajustes («Buscadores») y al final los productos que la tienen de foto de prueba («<nombre>,
+ * foto de prueba»). La foto 1 de un producto no cuenta: es la única que puede llevar la marca de ilustrativa.
+ *
+ * Mira todos los sitios, lo publicado y el último borrador de cada uno (como la guardia de borrado), y lee con `overrideAccess`:
+ * es una comprobación del dato, y el resultado no depende de lo que la persona que guarda puede ver del sitio (sin `sitio.ver`,
+ * la biblioteca no dice dónde se usa una foto, pero marcarla en uso sigue sin pasar). Recorre los documentos por sus datos y no
+ * por las rutas de `rutasDeArchivo`: el lugar sale del índice de cada sección y de cada ajuste (`lugarDe`), que esas rutas no
+ * llevan. Cuenta los mismos campos que la guardia (los de archivo que apuntan a `medios`).
+ */
+export async function lugaresDondeSeUsaLaFoto(req: PayloadRequest, id: number): Promise<string[]> {
+  const { payload } = req;
+  const campos = payload.collections["sitios"].config.fields;
+  const deLasSecciones: string[] = [];
+  const deLosAjustes: string[] = [];
+  for (const draft of [false, true]) {
+    const { docs } = await payload.find({ collection: "sitios", draft, depth: 0, pagination: false, overrideAccess: true, req });
+    for (const sitio of docs) {
+      for (const { ruta, campo, valor } of recorrerCampos(campos, BLOQUES, sitio)) {
+        if (campo.type !== "upload" || !apuntaA(campo.relationTo, "medios") || !apunta(valor, id)) continue;
+        const lugar = lugarDe(ruta, sitio as unknown as Record<string, unknown>, campos) ?? etiquetaDelCampo(campo);
+        (ruta.startsWith("secciones.") ? deLasSecciones : deLosAjustes).push(lugar);
+      }
+    }
+  }
+  const { docs: productos } = await payload.find({
+    collection: "productos",
+    where: { imagenDePrueba: { equals: id } },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  });
+  const dePrueba = productos.map((producto) => `${producto.nombre}, foto de prueba`);
+  return [...new Set([...deLasSecciones, ...deLosAjustes, ...dePrueba])];
 }

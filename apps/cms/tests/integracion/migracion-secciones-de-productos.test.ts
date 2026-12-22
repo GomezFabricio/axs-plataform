@@ -32,12 +32,13 @@ const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|l
  * tablas tampoco son «de antes» (la pasarela lleva `dbName`: `sitios_pasarela` y `_sitios_pasarela_v`). La de la paleta oscura de
  * Sabrina (tarea 15b del molde de marca personal) vino después de ellas: no toca estas tablas, pero la de valores de lujo rearma la
  * paleta sin su valor, así que baja antes y sube después. La de los campos de decants de los productos (tarea 1 del sitio de decants)
- * es la última: la primera que baja, pues corre la comprobación de toda la tanda.
+ * baja antes que las de perfumes. La de la marca de las fotos (tarea 2 del sitio de decants) es la última: la primera que baja, pues
+ * corre la comprobación de toda la tanda.
  */
 const POSTERIORES = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
-  ...migracionesEntre("_decants_productos", "_decants_productos"),
+  ...migracionesEntre("_decants_productos", "_decants_medios"),
 ];
 /** La de bloques de las secciones de lujo, la primera que baja de su tanda. */
 const BLOQUES_DE_LUJO = migracionDelTramo(POSTERIORES, "_lujo_bloques");
@@ -170,7 +171,7 @@ describe("las migraciones de las secciones de productos", () => {
     }
   });
 
-  it("las del molde de perfumes están registradas en este orden y la de los productos de decants es la última, la primera que baja", () => {
+  it("las del molde de perfumes están registradas en este orden y la de las fotos de decants es la última, la primera que baja", () => {
     const desde = migrations.findIndex((migracion) => migracion.name.endsWith("_perfumes_valores"));
 
     expect(migrations.slice(desde).map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -186,12 +187,13 @@ describe("las migraciones de las secciones de productos", () => {
       "lujo_bloques",
       "paleta_oscura_de_sabrina",
       "decants_productos",
+      "decants_medios",
     ]);
-    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 1
-    // del sitio de decants es la de los campos de decants de los productos; la de la paleta oscura de Sabrina, la de bloques de
-    // lujo y la de las secciones de productos conservan su comprobación por si quedaron en lotes distintos.
+    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 2
+    // del sitio de decants es la de la marca de las fotos; la de los campos de decants de los productos, la de la paleta oscura de
+    // Sabrina, la de bloques de lujo y la de las secciones de productos conservan su comprobación por si quedaron en lotes distintos.
     expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
-    expect(migrations.at(-1)?.name.endsWith("_decants_productos")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_decants_medios")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {

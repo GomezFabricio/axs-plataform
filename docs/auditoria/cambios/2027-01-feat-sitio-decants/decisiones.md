@@ -443,3 +443,26 @@ campos de decants de `productos`) fijó, además de lo que dice el plan:
 - Los tipos de DP2 se llaman `MomentoDelDia` y `EstacionDelAnio`: `Momento` ya es un tipo del contrato (un momento del producto estrella).
 **Por qué:** el plan pide anotar la base al empezar; las demás son lo que el código obligó a elegir sin que el diseño lo dijera.
 **Quién:** [Propuesta]
+
+## D44: Lo que decidió la tarea 2, la marca de las fotos (2026-12-22)
+
+**Qué:** además de lo que dicen el plan, D42 y los rulings M1, M4, M5 y L4 del preflight, la tarea 2 fijó:
+- La migración es `20261222_135847_decants_medios`. La columna es `es_ilustrativa boolean DEFAULT false`, sin `NOT NULL`: es la
+  sentencia que genera Payload para una casilla (no es `required`), y con ella `migrate:create` dice que no hay cambios. Toda foto
+  de antes queda en `false` y todo lector pregunta por `true`. Es la última registrada: su negativa
+  (`comprobarQueNingunaFotoEsteMarcada`) entró primera en `NEGATIVAS`, y la de la tarea 1 conserva su comprobación de la tanda.
+- `lugaresDondeSeUsaLaFoto` recorre los documentos con `recorrerCampos` y no con `rutasDeArchivo`: `lugarDe` necesita la ruta con
+  el índice de la sección (`secciones.2.imagen`) y las de `rutasDeArchivo` no lo llevan. Cuenta los mismos campos que la guardia de
+  borrado (los de archivo que apuntan a `medios`). `lugarDe` pasó a `secciones/reglas/lugarDe.ts` y `avisos.ts` la reexporta.
+- La línea «Ilustrativa» del selector de fotos no sale de `CeldaDeMiniatura` (es la de la miniatura de un video): es una celda
+  nueva, `CeldaDeFoto`, sobre la columna `filename` de `medios`, que dibuja la celda de Payload y debajo la línea. Se registra
+  declarando `filename` en los campos de `medios` (Payload lo fusiona con el suyo y no cambia el esquema) y regenerando el mapa de
+  importación.
+- Payload escribe el archivo nuevo y borra el anterior antes de correr `beforeChange`: un pedido que reemplaza el archivo y marca
+  una foto en uso, o que la desmarca sin poder, se rechazaría con el sitio ya sin su archivo. Por eso las dos reglas también corren
+  en `beforeOperation` cuando el pedido trae un archivo (`juzgarLaMarcaAntesDeReemplazarElArchivo`), y solo responden a quien podría
+  editar esa foto.
+- El texto de ayuda de la casilla dice: «Marcala si no es una foto real del producto. El sitio la muestra con una leyenda y solo
+  puede ser la foto de un producto. Solo Axs puede sacarle la marca.»
+**Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
+**Quién:** [Propuesta]

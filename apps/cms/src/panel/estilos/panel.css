@@ -689,6 +689,19 @@ body {
   background: var(--suave);
 }
 
+/* La foto que no es una foto real del producto: una línea de texto debajo de la miniatura, nunca encima de la foto. */
+.axs-archivo__marca {
+  display: block;
+  padding-top: 0.375em;
+  font-size: 0.8125em;
+  font-weight: 500;
+  color: var(--apagado);
+}
+
+.axs-archivo__marca + .axs-archivo__titulo {
+  padding-top: 0.125em;
+}
+
 .axs-archivo__titulo {
   display: block;
   padding-top: 0.5em;
@@ -2567,6 +2580,19 @@ body {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
   border-radius: 8px;
+}
+
+/* La celda de una foto (`CeldaDeFoto`): lo de Payload y, debajo, la línea de la foto ilustrativa. */
+.axs-celda-de-foto {
+  display: grid;
+  justify-items: start;
+  gap: 0.25em;
+}
+
+.axs-celda-de-foto__marca {
+  font-size: 0.8125em;
+  font-weight: 500;
+  color: var(--apagado);
 }
 
 .axs-miniatura-celda__imagen,

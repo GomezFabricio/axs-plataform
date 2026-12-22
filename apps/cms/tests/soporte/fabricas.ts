@@ -420,12 +420,16 @@ export async function intentarVolverseAdministradora(usuaria: UsuarioDeTest): Pr
   }
 }
 
-export async function subirMedio(clienta: Clienta, textoAlternativo?: string): Promise<Medio> {
+export async function subirMedio(clienta: Clienta, textoAlternativo?: string, opciones?: { esIlustrativa?: boolean }): Promise<Medio> {
   const payload = await obtenerPayloadDeTest();
   const imagen = imagenDePrueba();
   return payload.create({
     collection: "medios",
-    data: { textoAlternativo: textoAlternativo ?? "Foto de prueba", clienta: clienta.id },
+    data: {
+      textoAlternativo: textoAlternativo ?? "Foto de prueba",
+      clienta: clienta.id,
+      ...(opciones?.esIlustrativa === undefined ? {} : { esIlustrativa: opciones.esIlustrativa }),
+    },
     file: {
       data: imagen.contenido,
       mimetype: imagen.tipo,

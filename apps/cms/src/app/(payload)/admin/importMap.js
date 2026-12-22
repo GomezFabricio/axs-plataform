@@ -1,6 +1,7 @@
 import { RelacionLegible as RelacionLegible_6f1f38c2172901617e8cf4fcdc7ffa56 } from '../../../../src/panel/campos/RelacionLegible'
 import { AccesoDeLaPersona as AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019 } from '../../../../src/panel/campos/AccesoDeLaPersona'
 import { CampoPermisos as CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57 } from '../../../../src/panel/campos/CampoPermisos'
+import { CeldaDeFoto as CeldaDeFoto_ecd17caa0eb5220197dda2b374907a92 } from '../../../../src/panel/campos/CeldaDeFoto'
 import { CeldaDeMiniatura as CeldaDeMiniatura_8476d5dbf5b525025a09f111223bd326 } from '../../../../src/panel/campos/CeldaDeMiniatura'
 import { MiniaturaDelVideo as MiniaturaDelVideo_5b713b6a696adbcc44239b0cea39a993 } from '../../../../src/panel/campos/MiniaturaDelVideo'
 import { ArribaDeLasPestanas as ArribaDeLasPestanas_67d21ce44af823cd9ed7ea2e8edcb590 } from '../../../../src/panel/campos/AvisoDelEspacioDelSitio'
@@ -27,6 +28,7 @@ export const importMap = {
   "/src/panel/campos/RelacionLegible#RelacionLegible": RelacionLegible_6f1f38c2172901617e8cf4fcdc7ffa56,
   "/src/panel/campos/AccesoDeLaPersona#AccesoDeLaPersona": AccesoDeLaPersona_b8039200910ded1f3e3163d8603d6019,
   "/src/panel/campos/CampoPermisos#CampoPermisos": CampoPermisos_b5ab7e6ff82c102ce0b547756db4ab57,
+  "/src/panel/campos/CeldaDeFoto#CeldaDeFoto": CeldaDeFoto_ecd17caa0eb5220197dda2b374907a92,
   "/src/panel/campos/CeldaDeMiniatura#CeldaDeMiniatura": CeldaDeMiniatura_8476d5dbf5b525025a09f111223bd326,
   "/src/panel/campos/MiniaturaDelVideo#MiniaturaDelVideo": MiniaturaDelVideo_5b713b6a696adbcc44239b0cea39a993,
   "/src/panel/campos/AvisoDelEspacioDelSitio#ArribaDeLasPestanas": ArribaDeLasPestanas_67d21ce44af823cd9ed7ea2e8edcb590,

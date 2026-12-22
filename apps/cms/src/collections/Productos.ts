@@ -59,6 +59,7 @@ const MENSAJE_FOTO_AJENA = "Esa foto no es del cliente de este producto.";
 const MENSAJE_NUMERO_DE_BOTELLA = "El número de botella va como en la etiqueta: letras y después números, por ejemplo B07.";
 const MENSAJE_NOTA_REPETIDA = "Esa nota ya está en la lista.";
 const MENSAJE_CAMBIO_DE_BOTELLA = "Cambiaste el número de botella: subí la foto de prueba de la botella nueva o quitá la anterior.";
+const MENSAJE_PRUEBA_ILUSTRATIVA = "La foto de prueba tiene que ser real. Esa está marcada como ilustrativa.";
 const MENSAJE_FRASE_CON_RAYA = "La frase no puede llevar raya larga. Usá un punto, una coma o dos puntos.";
 const DESCRIPCION_DE_LA_FOTO_DE_PRUEBA =
   "La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.";
@@ -138,6 +139,29 @@ export const fotoDelClienteDelProducto: CollectionBeforeChangeHook = async ({ da
     const deLaFoto = idDeRelacion(docs[0]?.clienta);
     if (clienta === undefined || deLaFoto === undefined || deLaFoto !== clienta) throw errorEnElCampo(req, MENSAJE_FOTO_AJENA, campo);
   }
+  return data;
+};
+
+/**
+ * La foto de prueba es real: una foto marcada como ilustrativa (generada con IA o de un tercero) no prueba nada, y la regla de las
+ * fotos (sección 16 del diseño) la deja solo como foto 1 de un producto. Se juzga sobre el resultado, en cada guardado y para
+ * todos, y va después de `fotoDelClienteDelProducto`, que ya rechazó la foto ajena o inexistente. Una foto marcada después de
+ * quedar como prueba no pasa por acá: `medios` no deja marcar una foto que es la prueba de un producto.
+ */
+export const fotoDePruebaReal: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+  if (operation !== "create" && operation !== "update") return data;
+  const prueba = idDeRelacion(productoResultante(data, originalDoc)["imagenDePrueba"]);
+  if (prueba === undefined) return data;
+  const { docs } = await req.payload.find({
+    collection: "medios",
+    where: { id: { equals: prueba } },
+    depth: 0,
+    limit: 1,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  });
+  if (docs[0]?.esIlustrativa === true) throw errorEnElCampo(req, MENSAJE_PRUEBA_ILUSTRATIVA, "imagenDePrueba");
   return data;
 };
 
@@ -273,6 +297,7 @@ export const Productos: CollectionConfig = {
       asignarClientaAlCrear(MENSAJES_DE_PRODUCTO),
       respetarElMaximoDeProductos,
       fotoDelClienteDelProducto,
+      fotoDePruebaReal,
       cambiarDeBotellaPideOtraFoto,
       notasSimplesSinRepetir,
       dejarDeSerDeEjemplo,

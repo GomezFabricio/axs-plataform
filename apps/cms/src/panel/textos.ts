@@ -300,6 +300,8 @@ export const TEXTOS_DEL_PANEL = {
       sinPermisoParaVideos: "No tenés permiso para subir videos.",
       foto: "Foto",
       video: "Video",
+      /** La línea debajo de la miniatura de una foto marcada como ilustrativa, en la biblioteca y al elegir una foto. */
+      ilustrativa: "Ilustrativa",
       /** `{{secciones}}` son las secciones del sitio que lo usan, unidas con comas y «y». */
       enUso: "en uso en {{secciones}}",
       /** Cómo se llama en esa línea cada grupo de ajustes del sitio que guarda un archivo (el resto dice su clave). */

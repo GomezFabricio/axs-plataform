@@ -27,6 +27,8 @@ export interface ArchivoDeLaBiblioteca {
    * video sin él (la grilla dibuja su ficha neutra). Nunca llega un valor que no sea un JPEG válido.
    */
   miniatura: string | null;
+  /** Una foto marcada como ilustrativa (generada con IA o de un tercero): la grilla dice «Ilustrativa» debajo. Un video nunca. */
+  esIlustrativa: boolean;
 }
 
 /** Las dos bibliotecas, con el permiso que hace falta para verlas. */
@@ -46,6 +48,7 @@ interface DocumentoDeArchivo {
   textoAlternativo?: string;
   nombre?: string;
   miniatura?: string | null;
+  esIlustrativa?: boolean | null;
 }
 
 /**
@@ -69,6 +72,7 @@ function aArchivo(coleccion: Coleccion, documento: DocumentoDeArchivo, usos: Uso
     creado: documento.createdAt,
     // Se guarda validada, pero lo que se entrega al navegador para dibujar como imagen se vuelve a mirar.
     miniatura: coleccion === "videos" && documento.miniatura && esMiniaturaValida(documento.miniatura) ? documento.miniatura : null,
+    esIlustrativa: coleccion === "medios" && documento.esIlustrativa === true,
   };
 }
 

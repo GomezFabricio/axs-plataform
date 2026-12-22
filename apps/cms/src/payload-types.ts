@@ -227,6 +227,10 @@ export interface Medio {
   id: number;
   textoAlternativo: string;
   /**
+   * Marcala si no es una foto real del producto. El sitio la muestra con una leyenda y solo puede ser la foto de un producto. Solo Axs puede sacarle la marca.
+   */
+  esIlustrativa?: boolean | null;
+  /**
    * Cliente al que pertenece esta foto.
    */
   clienta?: (number | null) | Clienta;
@@ -2383,6 +2387,7 @@ export interface CambiosDeAccesoSelect<T extends boolean = true> {
  */
 export interface MediosSelect<T extends boolean = true> {
   textoAlternativo?: T;
+  esIlustrativa?: T;
   clienta?: T;
   updatedAt?: T;
   createdAt?: T;

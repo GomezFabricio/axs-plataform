@@ -1,11 +1,12 @@
 import type { Block, Field } from "payload";
 import type { Molde } from "@axs/cms-client";
 import { SOLO_SI_LA_SECCION_SE_VE } from "../bloques/comunes";
-import { etiquetaDe, type Incumplimiento } from "../reglas/cadaGuardado";
+import type { Incumplimiento } from "../reglas/cadaGuardado";
 import type { ContextoDePublicacion } from "../reglas/contexto";
 import { incumplimientosDePublicacion } from "../reglas/publicacion";
+import { lugarDe } from "../reglas/lugarDe";
 import { MENSAJE_DEL_ARCHIVO_AJENO } from "../reglas/referencias";
-import { camposDeArriba, etiquetaDelCampo, recorrerCampos } from "../reglas/recorrer";
+import { etiquetaDelCampo, recorrerCampos } from "../reglas/recorrer";
 
 /**
  * Lo que la vista previa le avisa a quien la mira (DP21, sección 6 del diseño): la vista previa muestra el
@@ -26,6 +27,8 @@ function esRegistro(valor: unknown): valor is Registro {
 
 // Vive con el recorrido de los campos: también la usa la regla del texto de ejemplo, que esta vista importa.
 export { etiquetaDelCampo };
+// Vive en una hoja (`reglas/lugarDe.ts`) para que la regla de publicación y la guardia de las fotos no importen esta vista.
+export { lugarDe };
 
 /** ¿Falta el valor de un campo obligatorio? Una casilla sin tildar y un número en cero son valores. */
 function estaVacio(campo: Field, valor: unknown): boolean {
@@ -51,22 +54,6 @@ function seMuestra(campo: Field, documento: Registro, hermanos: Registro): boole
   } catch {
     return false;
   }
-}
-
-/**
- * Dónde falta algo: la sección (por su etiqueta) o el grupo de los ajustes (por la suya). Un campo suelto de
- * los ajustes no lleva lugar.
- */
-export function lugarDe(ruta: string, datos: Registro, campos: Field[]): string | undefined {
-  const [primero, indice] = ruta.split(".");
-  if (primero === "secciones" && indice !== undefined) {
-    const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
-    const fila: unknown = secciones[Number(indice)];
-    return esRegistro(fila) ? etiquetaDe(fila["blockType"]) : undefined;
-  }
-  if (!ruta.includes(".")) return undefined;
-  const contenedor = camposDeArriba(campos).find((campo) => "name" in campo && campo.name === primero);
-  return contenedor ? etiquetaDelCampo(contenedor) : undefined;
 }
 
 /** ¿La ruta es la de un campo de una sección que el sitio no muestra? */

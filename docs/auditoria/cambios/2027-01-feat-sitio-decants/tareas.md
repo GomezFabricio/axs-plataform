@@ -311,7 +311,7 @@ Los de la sección 21 del diseño, exactos. Además:
   Sacala de ahí antes de marcarla como generada.`, con el primero). En `productos`: `fotoDePruebaReal` (`La foto de prueba tiene
   que ser real. Esa está marcada como generada con IA.`).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `una persona del cliente enciende la marca y no la apaga` (sin cambio en la base), `Axs la apaga`.
   - `marcar una foto que usa una sección se rechaza y nombra la sección`, `marcar una foto de prueba se rechaza y nombra el producto`,
     `marcar la foto 1 de un producto pasa`, `marcar la imagen al compartir se rechaza`.
@@ -319,14 +319,14 @@ Los de la sección 21 del diseño, exactos. Además:
   - `toda foto de antes queda sin marcar` (después de la migración).
   - `la biblioteca y el selector dicen Generada con IA debajo de la miniatura de una foto marcada, y nada en una sin marcar`.
   - `revertir con una foto marcada se niega y dice cuántas`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_decants_medios`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** preguntar por un rol en lugar del permiso (falla el test de Axs con un perfil propio que tenga
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_decants_medios`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** preguntar por un rol en lugar del permiso (falla el test de Axs con un perfil propio que tenga
   `clientas.editar`); contar la foto 1 como lugar; omitir la imagen al compartir en DP7.
-- [ ] **Step 6: Mirar en el panel** (CMS en 3101 sobre `axs_verif_decants_medios` con la carga): la línea en la biblioteca y en el
+- [x] **Step 6: Mirar en el panel** (CMS en 3101 sobre `axs_verif_decants_medios` con la carga): la línea en la biblioteca y en el
   selector de la foto de un producto. Capturas en `.superpowers/sdd/capturas/decants/tarea-2/`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): la marca de foto generada con IA y quién la cambia`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): la marca de foto generada con IA y quién la cambia`
 
 ---
 

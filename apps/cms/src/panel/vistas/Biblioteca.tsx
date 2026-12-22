@@ -185,6 +185,7 @@ export function Biblioteca({
                     <i className="ph ph-play-circle" />
                   </span>
                 )}
+                {archivo.esIlustrativa ? <span className="axs-archivo__marca">{TEXTOS.ilustrativa}</span> : null}
                 <span className="axs-archivo__titulo">{archivo.titulo}</span>
                 <span className="axs-archivo__detalle">{lineaDelArchivo(archivo, mostrarUsos)}</span>
               </a>

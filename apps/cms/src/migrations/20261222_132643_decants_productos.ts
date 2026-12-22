@@ -15,10 +15,11 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna, existeLaTabla } from '.
  *
  * `down()` suelta las tablas de las listas y las columnas, y con ellas lo que tengan: no lo hace si algún producto tiene un dato
  * de decants (`comprobarQueNingunProductoTengaDatosDeDecants`), y dice cuántos. No borra nada: hay que vaciarlos a mano (el
- * patrón de D53 y D55 del molde de perfumerías). Además, como esta es la última registrada y por lo tanto la primera que baja,
- * corre la comprobación de toda la tanda (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca personal, que incluye la de
- * esta migración en primer lugar): con un producto cargado se niega antes de tocar nada, así un lote con todo el molde no queda
- * a medio revertir. Toda migración posterior suma sus negativas a esa tanda.
+ * patrón de D53 y D55 del molde de perfumerías). Además corre la comprobación de toda la tanda
+ * (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca personal): con un producto cargado se niega antes de tocar nada, así un
+ * lote con todo el molde no queda a medio revertir. Cuando se escribió era la última registrada y la primera que bajaba; hoy lo es
+ * la de `medios` (`20261222_135847_decants_medios`), y esta conserva la comprobación por si quedaron en lotes distintos. Toda
+ * migración posterior suma sus negativas a esa tanda.
  */
 
 const NOMBRE = '20261222_132643_decants_productos'
