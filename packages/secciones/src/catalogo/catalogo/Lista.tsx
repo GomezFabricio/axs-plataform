@@ -1,6 +1,6 @@
 "use client";
 
-import { anclaDe } from "@axs/cms-client/claves";
+import { anclaDe, claveDeComparacion } from "@axs/cms-client/claves";
 import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
 import type { ReactNode, RefObject } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
@@ -17,7 +17,7 @@ import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from 
  * usan las perfumerías de decants en sus historias. Agrupada por casa, en el orden en que aparece cada una; cada producto en una
  * fila con su miniatura de 48 px, el nombre, las notas en una línea y cada presentación con su precio alineado a la derecha y su
  * consulta. Filetes finos en lugar de tarjetas. Como la grilla, el servidor dibuja los primeros 12, «Ver más» suma de a 12 y
- * los filtros aparecen con 9 o más.
+ * los filtros aparecen desde el mínimo que trae la sección (9 salvo que el molde decida otro).
  *
  * La consulta de cada presentación es un enlace con el ícono de la acción (el de WhatsApp, casi siempre): su nombre se arma
  * con el texto `consultar` de la sección, el producto y la presentación, sin ningún texto del componente (D50).
@@ -26,9 +26,9 @@ import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from 
  * fuera de la caja de la foto.
  */
 export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalogo>): ReactNode {
-  const catalogo = useCatalogo(seccion.productos);
-  if (seccion.productos.length === 0) return null;
   const filtros = filtrosDe(seccion);
+  const catalogo = useCatalogo(seccion.productos, filtros?.map(({ grupo }) => grupo) ?? []);
+  if (seccion.productos.length === 0) return null;
 
   return (
     <section id={anclaDe(seccion.tipo)} style={SECCION}>
@@ -38,7 +38,7 @@ export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalo
       </style>
       <div style={ANCHO}>
         <Encabezado seccion={seccion} />
-        {filtros === null ? null : <Filtros {...filtros} filtro={catalogo.filtro} todos={seccion.textos.todos} alElegir={catalogo.elegir} />}
+        {filtros === null ? null : <Filtros grupos={filtros} filtro={catalogo.filtro} todos={seccion.textos.todos} alElegir={catalogo.elegir} alSoltar={catalogo.soltar} />}
         <div ref={catalogo.lista as RefObject<HTMLDivElement>}>
           {porCasa(catalogo.visibles).map(([casa, productos]) => (
             <div key={casa} data-casa={casa} className="catalogo-lista-casa">
@@ -59,11 +59,19 @@ export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalo
   );
 }
 
-/** Los productos agrupados por casa, cada casa una vez y en el orden en que aparece. */
+/**
+ * Los productos agrupados por casa, cada casa una vez y en el orden en que aparece. La casa escrita de varias formas («Lattafa»,
+ * «lattafa », «LATTAFA») es una sola, como en el filtro, y se lee con la escritura del primero.
+ */
 function porCasa(productos: readonly Producto[]): Array<[string, Producto[]]> {
-  const grupos = new Map<string, Producto[]>();
-  for (const producto of productos) grupos.set(producto.casa, [...(grupos.get(producto.casa) ?? []), producto]);
-  return [...grupos.entries()];
+  const grupos = new Map<string, [string, Producto[]]>();
+  for (const producto of productos) {
+    const clave = claveDeComparacion(producto.casa);
+    const grupo = grupos.get(clave) ?? [producto.casa.trim(), []];
+    grupo[1].push(producto);
+    grupos.set(clave, grupo);
+  }
+  return [...grupos.values()];
 }
 
 function FilaDeProducto({ producto, seccion, ajustes, lejos }: { producto: Producto; seccion: SeccionDeCatalogo; ajustes: Ajustes; lejos: boolean }): ReactNode {

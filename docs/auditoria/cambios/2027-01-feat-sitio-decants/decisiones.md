@@ -599,3 +599,37 @@ preflight, la tarea 5 fijó:
   con una captura marcada y otra sin marcar de cada uno.
 **Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
 **Quién:** [Propuesta]
+
+## D49: Lo que decidió la tarea 7, los filtros por grupo y la tarjeta con notas simples (2026-12-22)
+
+**Qué:** además de lo que dicen el plan (DP11), la sección 9 del diseño y el preflight (M3: `Lista.tsx` entra en la tarea), la tarea 7 fijó:
+- `Filtro` es un `Partial<Record<GrupoDeFiltro, string>>` (sin clave es «Todos» de ese grupo). `useCatalogo(productos, grupos)` recibe los
+  grupos que la sección ofrece en ese momento y solo filtra por ellos: si el panel cambia `gruposDeFiltros` con la vista al costado abierta,
+  lo elegido en un grupo que ya no se ve no sigue ocultando productos. Tocar «Todos» llama a `soltar()`; elegir y soltar un valor, a
+  `elegir(grupo, clave)`.
+- El orden de los valores de un grupo es el de aparición (género, familia, casa, como hoy), salvo momento y estación, que salen en el orden
+  de su vocabulario («Día» antes de «Noche»; primavera, verano, otoño, invierno), porque el orden de aparición dependería de qué perfume
+  se cargó primero.
+- Una casa en blanco (o sin letras tras `claveDeComparacion`) no es un valor; un género o una familia nulos tampoco. Nunca hay un botón vacío.
+- **La lista agrupa por casa con la misma clave que el filtro** (`claveDeComparacion`, título con la escritura del primero). No estaba en el
+  plan: sin eso, «Lattafa», «lattafa » y «LATTAFA» serían tres títulos en la lista y un solo botón en el filtro. Con las casas escritas igual
+  (Acosta y Casa Benítez) el HTML no cambia.
+- La tarjeta: notas simples en una línea con `Intl.ListFormat("es-AR", { type: "conjunction" })` (`basicos/unirLista.ts`, que usará la ficha de la
+  tarea 8); sin notas, la familia; sin las dos, nada. Las notas se guardan en minúscula y la primera letra se lee en mayúscula por CSS
+  (`.catalogo-notas::first-letter`). En Node 26 da «ciruela, cacao y vainilla» y «cacao e incienso»; el Chromium de Playwright se comprueba
+  en el paso 1 de la tarea 8.
+- **«Desde» no se tocó:** el plan dice «el precio de la primera presentación con "Desde" si hay varias», que es lo que ya hace `Precio` con la
+  marca `desde` de ese precio (la elige quien carga el producto). Decidir el «Desde» por la cantidad de presentaciones cambiaría la tarjeta
+  de Acosta y de Casa Benítez, que tienen productos con varias. [Propuesta] Si Fabricio quiere el «Desde» automático, es otra tarea.
+- **El diseño de los filtros:** con uno o dos grupos no cambia nada (una línea con filete, que en el celular se recorre de costado). Con tres
+  (`data-grupos="3"`) ya no entran en una línea: hasta 1023 px, «Todos» y el primer grupo van juntos en la primera fila y cada otro grupo es
+  una fila con su filete, que se recorre de costado sin barra; hasta 719 px las filas llegan al borde de la pantalla, como la línea de hoy.
+  El corte de 1023 px es el de la grilla (de 4 a 3 columnas). En 1440 px la línea única entra con los diez perfumes del sitio; con más
+  casas se recorre de costado, como hoy con género y familia.
+- La leyenda ilustrativa de la lista (`Lista.tsx`, junto a las notas completas) **no se movió**: la tarea no suma notas simples a la lista,
+  así que no hay nada nuevo que la separe de las notas de salida, corazón y fondo.
+- Comparaciones: Sabrina, Casa Benítez y el muestrario de Acosta (catálogo en grilla y lista, tira y protagonista de destacados) contra
+  `5772c41`. El `maximo` de Acosta ya no es comparable tal cual: desde la tarea 5 su fixture pide tres grupos (`familia`, `genero`, `casa`) y
+  la base los ignora. Se comparó con el mismo contenido y `gruposDeFiltros` de antes (parche solo del worktree, no está en el repo).
+**Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
+**Quién:** [Propuesta]

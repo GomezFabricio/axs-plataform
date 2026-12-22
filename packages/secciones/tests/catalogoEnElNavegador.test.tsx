@@ -256,6 +256,12 @@ describe("el catálogo en el navegador", () => {
     expect(grupos.map((grupo) => grupo.getAttribute("aria-label"))).toEqual([ETIQUETAS_DE_LOS_FILTROS.genero, ETIQUETAS_DE_LOS_FILTROS.familia]);
   });
 
+  it("género y familia siguen siendo dos grupos en una sola línea: el apilado del celular es de tres grupos", async () => {
+    const contenedor = await hidratar({ productos: productosDeMuestra(18) });
+
+    expect(contenedor.querySelector("[data-filtros]")?.getAttribute("data-grupos")).toBe("2");
+  });
+
   it("dos presentaciones con la misma etiqueta no repiten la clave", async () => {
     const errores: unknown[] = [];
     const original = console.error;

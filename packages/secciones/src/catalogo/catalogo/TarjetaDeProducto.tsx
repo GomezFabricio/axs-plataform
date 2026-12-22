@@ -6,13 +6,18 @@ import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
 import type { TonoDeSilueta } from "../../basicos";
 import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { Precio } from "../../basicos/Precio";
+import { unirLista } from "../../basicos/unirLista";
 import { useSeMueve } from "../../movimiento/seMueve";
+
+/** La línea bajo el nombre (las notas simples o la familia): en tono tenue, una sola. */
+const LINEA_DE_APOYO = { display: "block", marginTop: 6, fontSize: 13, color: "var(--texto-tenue)" } as const;
 
 /**
  * Un producto como lo muestran la grilla del catálogo y la tira de destacados (diseño del molde de perfumerías, secciones 6.1 y
  * 6.2): su foto en una caja con proporción (1:1 en la grilla, 4:5 en la tira) sobre la superficie y, debajo, la casa, el nombre
- * en la tipografía de títulos, la familia y el precio de su primera presentación con su etiqueta. Sin borde ni sombra de
- * tarjeta: los agrupa el espacio (D13). Tocarlo abre su ficha (`alAbrir`), y el nombre del botón lo arman la casa y el nombre,
+ * en la tipografía de títulos, sus notas simples en una línea («Ciruela, cacao y vainilla»; sin ellas, la familia si la tiene; sin
+ * las dos, nada) y el precio de su primera presentación con su etiqueta. Sin borde ni sombra de tarjeta: los agrupa el espacio
+ * (D13). Tocarlo abre su ficha (`alAbrir`), y el nombre del botón lo arman la casa y el nombre,
  * así que no hay ningún texto del componente.
  *
  * Con la foto marcada como ilustrativa, la leyenda va debajo de la caja de la foto y fuera de ella. Es un `span` dentro del botón (un
@@ -48,6 +53,7 @@ export function TarjetaDeProducto({
   const leyenda = `${prefijo}-${producto.id}-leyenda`;
   const conLeyenda = hayLeyendaIlustrativa(producto, textosDeFotos);
   const primera = producto.presentaciones[0]!;
+  const notas = unirLista(producto.notasSimples);
   return (
     <>
       <button
@@ -73,8 +79,12 @@ export function TarjetaDeProducto({
         >
           {producto.nombre}
         </span>
-        {producto.familia === null ? null : (
-          <span style={{ display: "block", marginTop: 6, fontSize: 13, color: "var(--texto-tenue)" }}>{producto.familia.etiqueta}</span>
+        {notas === "" ? (
+          producto.familia === null ? null : <span style={LINEA_DE_APOYO}>{producto.familia.etiqueta}</span>
+        ) : (
+          <span data-notas-simples="" className="catalogo-notas" style={LINEA_DE_APOYO}>
+            {notas}
+          </span>
         )}
       </button>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 10px", marginTop: 12, fontSize: 15, fontVariantNumeric: "tabular-nums" }}>

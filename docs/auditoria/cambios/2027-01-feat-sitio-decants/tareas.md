@@ -508,7 +508,7 @@ plan.
   claves.
 - La etiqueta de una casa es la escritura (sin espacios a los lados) del primer producto con esa clave en el orden del panel.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - Foco 2, entero.
   - `casa, momento y estación se combinan, un valor por grupo`; `tocar el elegido lo suelta y Todos suelta todo`.
   - `un producto de día y de noche aparece con los dos`; `uno sin momento solo con Todos de ese grupo`.
@@ -518,14 +518,15 @@ plan.
   - `la tarjeta muestra las notas simples; sin notas, la familia; sin las dos, nada`.
   - `los productos y los filtros se ven sin JavaScript` (el HTML del servidor).
   - Los de hoy de género y familia, sin cambio.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (sección 9): los mismos botones de texto con `aria-pressed` de hoy, un grupo detrás del otro
+- [x] **Step 2: Correrlos y verlos fallar.** (RED observado en `filtrosPorGrupo.test.tsx`: 17 de 18 en rojo sin el código. Los de la tarjeta se escribieron
+  después del código y se validaron rompiendo la regla a mano, como pide el paso 5.)
+- [x] **Step 3: Diseñar e implementar** (sección 9): los mismos botones de texto con `aria-pressed` de hoy, un grupo detrás del otro
   en la línea con filete; a 390, cada grupo se recorre de costado.
-- [ ] **Step 4: Verde, suite completa, capturas** del muestrario de perfumes (los fixtures de Acosta sin cambio y uno con tres grupos,
+- [x] **Step 4: Verde, suite completa, capturas** del muestrario de perfumes (los fixtures de Acosta sin cambio y uno con tres grupos,
   1440 y 390) **y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** agrupar casas sin `claveDeComparacion`; tomar la etiqueta del último; leer el mínimo de la
+- [x] **Step 5: Validar rompiendo:** agrupar casas sin `claveDeComparacion`; tomar la etiqueta del último; leer el mínimo de la
   constante.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): filtros por casa, momento y estación`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): filtros por casa, momento y estación`
 
 ---
 

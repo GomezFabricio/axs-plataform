@@ -157,6 +157,48 @@ describe("el catálogo en grilla, desde el servidor", () => {
     expect(boton.textContent).not.toMatch(/null|undefined/);
   });
 
+  describe("la línea bajo el nombre", () => {
+    const base = productosDeMuestra(1)[0]!;
+    const cajasDe = (producto: typeof base) => grilla(catalogo({ productos: [producto] })).querySelector("[data-producto] button[aria-haspopup='dialog']")!;
+    const notas = (producto: typeof base) => cajasDe(producto).querySelector("[data-notas-simples]");
+
+    it("la tarjeta muestra las notas simples en una línea", () => {
+      const boton = cajasDe({ ...base, notasSimples: ["ciruela", "cacao", "vainilla"] });
+
+      expect(boton.querySelector("[data-notas-simples]")?.textContent).toBe("ciruela, cacao y vainilla");
+      // Una sola línea más: foto, casa, nombre y notas.
+      expect(boton.querySelectorAll(":scope > span").length).toBe(4);
+    });
+
+    it("con notas simples la familia no se repite, y sin notas la tarjeta muestra la familia", () => {
+      expect(cajasDe({ ...base, notasSimples: ["ciruela", "cacao"] }).textContent).not.toContain(base.familia!.etiqueta);
+
+      const sinNotas = cajasDe({ ...base, notasSimples: [] });
+      expect(sinNotas.querySelector("[data-notas-simples]")).toBeNull();
+      expect(sinNotas.textContent).toContain(base.familia!.etiqueta);
+    });
+
+    it("sin notas simples ni familia no dibuja nada más, ni un texto suelto", () => {
+      const boton = cajasDe({ ...base, notasSimples: [], familia: null });
+
+      expect(notas({ ...base, notasSimples: [], familia: null })).toBeNull();
+      expect(boton.querySelectorAll(":scope > span").length).toBe(3);
+      expect(boton.textContent).not.toMatch(/null|undefined/);
+    });
+
+    it("la unión de las notas la escribe el idioma: «e» delante de una «i», y una sola nota va sola", () => {
+      expect(notas({ ...base, notasSimples: ["cacao", "incienso"] })?.textContent).toBe("cacao e incienso");
+      expect(notas({ ...base, notasSimples: ["ciruela"] })?.textContent).toBe("ciruela");
+    });
+
+    it("las notas se guardan en minúscula y se leen con la primera letra en mayúscula, por CSS", () => {
+      const hoja = renderToStaticMarkup(<Grilla seccion={catalogo({ productos: [{ ...base, notasSimples: ["ciruela"] }] })} ajustes={AJUSTES} />);
+
+      expect(notas({ ...base, notasSimples: ["ciruela"] })?.className).toBe("catalogo-notas");
+      expect(/\.catalogo-notas::first-letter\s*\{[^}]*text-transform:\s*uppercase/.test(hoja)).toBe(true);
+    });
+  });
+
   it("cada producto muestra la casa, el nombre, la familia y la presentación de su precio", () => {
     const documento = grilla(catalogo());
     const primero = documento.querySelector("[data-producto]")!;

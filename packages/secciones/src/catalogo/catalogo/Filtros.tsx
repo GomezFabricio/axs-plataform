@@ -1,50 +1,45 @@
-import { ETIQUETAS_DE_LOS_FILTROS } from "@axs/cms-client/claves";
+import { ETIQUETAS_DE_LOS_FILTROS, type GrupoDeFiltro } from "@axs/cms-client/claves";
 import type { ReactNode } from "react";
-import type { Filtro, OpcionDeFiltro } from "./partes";
+import type { Filtro, GrupoConOpciones } from "./partes";
 
 /**
- * Los filtros del catálogo (diseño del molde de perfumerías, sección 6.1): «Todos», los géneros y las familias de los productos,
- * en una sola línea con un filete arriba y otro abajo, que en el celular se recorre de costado. Son botones de texto: el elegido
- * se subraya en el acento del texto y lo dice `aria-pressed`. Un género y una familia se combinan; tocar el elegido lo suelta y
- * «Todos» suelta los dos, por eso va antes de los grupos y fuera de ellos (P9 de la revisión final). Filtran en el navegador, sin
- * pedir nada. Los nombres vienen del contrato (las etiquetas de cada clave) y «Todos», de los textos de la sección; cada grupo
- * lleva el nombre de su campo en el catálogo (`ETIQUETAS_DE_LOS_FILTROS`), que es lo que anuncia un lector de pantalla.
+ * Los filtros del catálogo (diseño del molde de perfumerías, sección 6.1, y del sitio de decants, sección 9): «Todos» y, uno
+ * detrás del otro, los grupos que la sección ofrece (género, familia, casa, momento, estación), en una sola línea con un filete
+ * arriba y otro abajo, que en el celular se recorre de costado. Con tres grupos ya no entran en una línea: en el celular cada grupo
+ * es una fila que se recorre de costado (`data-grupos`). Son botones de texto: el elegido se subraya en el acento del texto y lo
+ * dice `aria-pressed`. Se combina un valor por grupo; tocar el elegido lo suelta y «Todos» suelta todo, por eso va antes de los
+ * grupos y fuera de ellos (P9 de la revisión final). Filtran en el navegador, sin pedir nada, y los botones se ven sin JavaScript.
+ * Los nombres vienen del contrato (las etiquetas de cada clave) y «Todos», de los textos de la sección; cada grupo lleva el nombre
+ * de su campo en el catálogo (`ETIQUETAS_DE_LOS_FILTROS`), que es lo que anuncia un lector de pantalla.
  */
 export function Filtros({
-  generos,
-  familias,
+  grupos,
   filtro,
   todos,
   alElegir,
+  alSoltar,
 }: {
-  generos: readonly OpcionDeFiltro[];
-  familias: readonly OpcionDeFiltro[];
+  grupos: readonly GrupoConOpciones[];
   filtro: Filtro;
   todos: string;
-  alElegir: (campo: keyof Filtro, clave: string | null) => void;
+  alElegir: (grupo: GrupoDeFiltro, clave: string) => void;
+  alSoltar: () => void;
 }): ReactNode {
-  const sinFiltro = filtro.genero === null && filtro.familia === null;
+  const sinFiltro = grupos.every(({ grupo }) => filtro[grupo] === undefined);
   return (
-    <div data-filtros="" className="catalogo-filtros">
-      <Boton elegido={sinFiltro} alTocar={() => alElegir("genero", null)}>
+    <div data-filtros="" data-grupos={grupos.length} className="catalogo-filtros">
+      <Boton elegido={sinFiltro} alTocar={alSoltar}>
         {todos}
       </Boton>
-      <div role="group" aria-label={ETIQUETAS_DE_LOS_FILTROS.genero}>
-        {generos.map((genero) => (
-          <Boton key={genero.clave} elegido={filtro.genero === genero.clave} alTocar={() => alElegir("genero", genero.clave)}>
-            {genero.etiqueta}
-          </Boton>
-        ))}
-      </div>
-      {familias.length === 0 ? null : (
-        <div role="group" aria-label={ETIQUETAS_DE_LOS_FILTROS.familia}>
-          {familias.map((familia) => (
-            <Boton key={familia.clave} elegido={filtro.familia === familia.clave} alTocar={() => alElegir("familia", familia.clave)}>
-              {familia.etiqueta}
+      {grupos.map(({ grupo, opciones }) => (
+        <div key={grupo} role="group" aria-label={ETIQUETAS_DE_LOS_FILTROS[grupo]}>
+          {opciones.map((opcion) => (
+            <Boton key={opcion.clave} elegido={filtro[grupo] === opcion.clave} alTocar={() => alElegir(grupo, opcion.clave)}>
+              {opcion.etiqueta}
             </Boton>
           ))}
         </div>
-      )}
+      ))}
     </div>
   );
 }
