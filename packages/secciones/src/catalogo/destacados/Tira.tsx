@@ -45,6 +45,7 @@ export function Tira({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeDestaca
                 carga={indice === 0 ? undefined : "lazy"}
                 tono={indice % 2 === 0 ? "acento" : "superficie"}
                 textosDePrecios={ajustes.textosDePrecios}
+                textosDeFotos={ajustes.textosDeFotos}
                 alAbrir={(boton) => ficha.abrir(producto, boton)}
               />
             </figure>

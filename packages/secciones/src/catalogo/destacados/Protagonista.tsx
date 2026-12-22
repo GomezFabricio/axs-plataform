@@ -5,6 +5,7 @@ import type { Producto, SeccionDeDestacados } from "@axs/cms-client";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { lineaDelPerfume } from "../../basicos/lineaDelPerfume";
 import { Precio } from "../../basicos/Precio";
 import { NotasDelProducto, PresentacionesConConsulta } from "../catalogo/DatosDelProducto";
@@ -21,6 +22,10 @@ import { ANCHO, Encabezado, EstiloDelCatalogo, SECCION } from "../catalogo/pieza
  * El protagonista ya dice todo del producto y no abre ninguna ficha; los de la fila sí, la misma del catálogo, con los textos de
  * la sección. Un solo destacado es el protagonista sin fila. Lo que busca el visitante se ve sin JavaScript (D47): solo el título
  * entra con `Reveal`. La foto del protagonista pide ya; las de la fila, cuando se acercan.
+ *
+ * La leyenda de una foto ilustrativa va debajo de la caja de la foto, fuera de ella. La foto y su leyenda comparten una columna de
+ * la grilla solo cuando hay leyenda: sin ella la caja de la foto es el elemento de la grilla de siempre (un contenedor de más movía
+ * un texto por menos de un píxel en el celular).
  */
 export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeDestacados>): ReactNode {
   const ficha = useFicha();
@@ -28,6 +33,11 @@ export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
   const [principal, ...otros] = seccion.productos;
   if (principal === undefined) return null;
   const linea = lineaDelPerfume(principal);
+  const foto = (
+    <div data-foto="" style={{ aspectRatio: "4 / 5", overflow: "hidden", borderRadius: "var(--radio-lg, 20px)", background: "var(--superficie)" }}>
+      <ImagenOSilueta medio={principal.imagen} forma="retrato" motivo="producto" recorte tono="acento" />
+    </div>
+  );
 
   return (
     <section id={anclaDe(seccion.tipo)} style={SECCION}>
@@ -38,9 +48,14 @@ export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
       <div style={ANCHO}>
         <Encabezado seccion={seccion} />
         <article data-protagonista="" className="destacados-protagonista">
-          <div data-foto="" style={{ aspectRatio: "4 / 5", overflow: "hidden", borderRadius: "var(--radio-lg, 20px)", background: "var(--superficie)" }}>
-            <ImagenOSilueta medio={principal.imagen} forma="retrato" motivo="producto" recorte tono="acento" />
-          </div>
+          {hayLeyendaIlustrativa(principal, ajustes.textosDeFotos) ? (
+            <div>
+              {foto}
+              <LeyendaIlustrativa textos={ajustes.textosDeFotos} />
+            </div>
+          ) : (
+            foto
+          )}
           <div className="destacados-datos">
             <p style={{ margin: 0, fontSize: 15, color: "var(--texto-secundario)" }}>{principal.casa}</p>
             <h3 data-nombre="" style={NOMBRE}>
@@ -56,7 +71,7 @@ export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
           <ul data-fila-compacta="" className="destacados-fila">
             {otros.map((producto, posicion) => (
               <li key={producto.id} data-producto={producto.id}>
-                <ProductoCompacto producto={producto} prefijo={prefijo} tono={posicion % 2 === 0 ? "superficie" : "acento"} textosDePrecios={ajustes.textosDePrecios} alAbrir={(boton) => ficha.abrir(producto, boton)} />
+                <ProductoCompacto producto={producto} prefijo={prefijo} tono={posicion % 2 === 0 ? "superficie" : "acento"} textosDePrecios={ajustes.textosDePrecios} textosDeFotos={ajustes.textosDeFotos} alAbrir={(boton) => ficha.abrir(producto, boton)} />
               </li>
             ))}
           </ul>
@@ -67,22 +82,30 @@ export function Protagonista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionD
   );
 }
 
-/** Un destacado de la fila: su foto 4:5 chica a la izquierda y, al lado, la casa, el nombre y el precio de su primera presentación. */
+/**
+ * Un destacado de la fila: su foto 4:5 chica a la izquierda y, al lado, la casa, el nombre y el precio de su primera presentación.
+ * La foto chica mide unos 80 px y la leyenda de una foto ilustrativa no entra debajo: va al costado, al final de los datos, fuera
+ * de la caja de la foto y como descripción del botón.
+ */
 function ProductoCompacto({
   producto,
   prefijo,
   tono,
   textosDePrecios,
+  textosDeFotos,
   alAbrir,
 }: {
   producto: Producto;
   prefijo: string;
   tono: "acento" | "superficie";
   textosDePrecios: PropiedadesDeSeccion<SeccionDeDestacados>["ajustes"]["textosDePrecios"];
+  textosDeFotos: PropiedadesDeSeccion<SeccionDeDestacados>["ajustes"]["textosDeFotos"];
   alAbrir: (boton: HTMLButtonElement) => void;
 }): ReactNode {
   const casa = `${prefijo}-${producto.id}-casa`;
   const nombre = `${prefijo}-${producto.id}-nombre`;
+  const leyenda = `${prefijo}-${producto.id}-leyenda`;
+  const conLeyenda = hayLeyendaIlustrativa(producto, textosDeFotos);
   const primera = producto.presentaciones[0]!;
   return (
     <button
@@ -90,6 +113,7 @@ function ProductoCompacto({
       className="catalogo-control catalogo-producto destacados-compacto"
       aria-haspopup="dialog"
       aria-labelledby={`${casa} ${nombre}`}
+      aria-describedby={conLeyenda ? leyenda : undefined}
       onClick={(evento) => alAbrir(evento.currentTarget)}
     >
       <span data-foto="" style={{ display: "block", aspectRatio: "4 / 5", overflow: "hidden", borderRadius: "var(--radio-sm, 12px)", background: "var(--superficie)" }}>
@@ -106,6 +130,7 @@ function ProductoCompacto({
           <Precio precio={primera.precio} textos={textosDePrecios} />
           <span style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{primera.etiqueta}</span>
         </span>
+        {conLeyenda ? <LeyendaIlustrativa textos={textosDeFotos} como="span" id={leyenda} /> : null}
       </span>
     </button>
   );

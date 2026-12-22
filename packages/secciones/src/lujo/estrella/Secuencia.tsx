@@ -313,6 +313,19 @@ const ESTILO_DEL_PRODUCTO_ESTRELLA = `.estrella {
   overflow: hidden;
   background: var(--superficie);
 }
+.estrella-foto-con-leyenda {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.estrella-foto-con-leyenda > .estrella-foto {
+  flex: 1 1 auto;
+}
+.estrella-foto-con-leyenda > [data-leyenda-ilustrativa] {
+  padding: 0 clamp(16px, 2vw, 28px) 12px;
+}
 .estrella-lienzo {
   grid-column: 2;
   grid-row: 1;
@@ -441,6 +454,16 @@ const ESTILO_DEL_PRODUCTO_ESTRELLA = `.estrella {
     grid-column: 1;
     grid-row: 1;
     aspect-ratio: 1 / 1;
+  }
+  .estrella-foto-con-leyenda {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .estrella-foto-con-leyenda > .estrella-foto {
+    flex: none;
+  }
+  .estrella-foto-con-leyenda > [data-leyenda-ilustrativa] {
+    padding-inline: 20px;
   }
   .estrella-texto {
     grid-column: 1;

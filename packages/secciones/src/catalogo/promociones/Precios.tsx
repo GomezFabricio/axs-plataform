@@ -3,6 +3,7 @@ import type { SeccionDePromociones } from "@axs/cms-client";
 import type { ReactNode } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { presentacionesEnPromocion } from "../catalogo/DatosDelProducto";
@@ -12,7 +13,8 @@ import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from 
  * Las promociones como lista de precios (diseño del molde de perfumerías, sección 6.3, familia `listaDePrecios`): una fila por
  * producto con su miniatura cuadrada, el nombre y la casa y, a la derecha, cada presentación en promoción con el precio de antes
  * tachado, el de ahora y el día en que vence (todo eso es `Precio`) y su consulta. Nunca un porcentaje de descuento ni nada
- * encima de la foto: el tachado ya dice cuánto bajó, y la miniatura está sola en su caja.
+ * encima de la foto: el tachado ya dice cuánto bajó, y la miniatura está sola en su caja. La leyenda de una foto ilustrativa no entra
+ * debajo de una miniatura de 64 px: va en la columna del nombre, bajo la casa.
  *
  * Solo se ven las presentaciones que tienen la promoción, no el frasco que sigue a su precio de siempre. Sin productos no
  * dibuja nada: la vista previa avisa (el aviso lo suma el CMS), y lo publicado no llega con una sección vacía. Todo se ve sin
@@ -39,6 +41,7 @@ export function Precios({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeProm
                   {producto.nombre}
                 </p>
                 <p style={{ margin: "4px 0 0", fontSize: 14, lineHeight: 1.4, color: "var(--texto-secundario)" }}>{producto.casa}</p>
+                {hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
               </div>
               <ul className="promociones-presentaciones">
                 {presentacionesEnPromocion(producto).map(({ etiqueta, precio }, posicion) => (

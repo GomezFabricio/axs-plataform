@@ -480,14 +480,14 @@ plan.
 - Create: `packages/secciones/tests/leyendaIlustrativa.test.tsx`; Modify: `tests/sinTextosEscritos.test.ts` si hace falta sumar el
   archivo
 
-- [ ] **Step 1: Tests, en rojo:** `una foto marcada lleva la leyenda debajo y fuera de la caja de la foto`, en cada sección de la
+- [x] **Step 1: Tests, en rojo:** `una foto marcada lleva la leyenda debajo y fuera de la caja de la foto`, en cada sección de la
   lista; `una foto sin marcar no lleva nada`; `una silueta no lleva nada`; `el texto sale de los ajustes`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar:** `--texto-tenue`, tamaño de leyenda, sin pill ni fondo encima de la foto (reglas anti-IA).
-- [ ] **Step 4: Verde, suite completa, capturas** del muestrario de perfumes con un producto marcado (catálogo, destacados,
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Diseñar e implementar:** `--texto-tenue`, tamaño de leyenda, sin pill ni fondo encima de la foto (reglas anti-IA).
+- [x] **Step 4: Verde, suite completa, capturas** del muestrario de perfumes con un producto marcado (catálogo, destacados,
   promociones, 1440 y 390) **y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** la leyenda dentro de la caja de la foto; el texto escrito en el componente.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la leyenda de foto ilustrativa`
+- [x] **Step 5: Validar rompiendo:** la leyenda dentro de la caja de la foto; el texto escrito en el componente.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la leyenda de foto ilustrativa`
 
 ---
 

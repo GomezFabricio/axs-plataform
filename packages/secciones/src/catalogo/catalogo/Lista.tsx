@@ -5,6 +5,7 @@ import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
 import type { ReactNode, RefObject } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
 import { Filtros } from "./Filtros";
@@ -20,6 +21,9 @@ import { ANCHO, Encabezado, EnlaceDeConsulta, EstiloDelCatalogo, SECCION } from 
  *
  * La consulta de cada presentación es un enlace con el ícono de la acción (el de WhatsApp, casi siempre): su nombre se arma
  * con el texto `consultar` de la sección, el producto y la presentación, sin ningún texto del componente (D50).
+ *
+ * La miniatura mide 48 px y la leyenda de una foto ilustrativa no entra debajo de ella: va en la columna del nombre, bajo las notas,
+ * fuera de la caja de la foto.
  */
 export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalogo>): ReactNode {
   const catalogo = useCatalogo(seccion.productos);
@@ -76,6 +80,7 @@ function FilaDeProducto({ producto, seccion, ajustes, lejos }: { producto: Produ
         {notas.length === 0 ? null : (
           <p style={{ margin: "4px 0 0", fontSize: 14, lineHeight: 1.45, color: "var(--texto-tenue)" }}>{notas.join(" · ")}</p>
         )}
+        {hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
       </div>
       <ul className="catalogo-lista-presentaciones">
         {producto.presentaciones.map(({ etiqueta, precio }, posicion) => {

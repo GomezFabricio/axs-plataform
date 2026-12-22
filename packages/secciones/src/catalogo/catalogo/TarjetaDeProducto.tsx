@@ -4,6 +4,7 @@ import type { Ajustes, Producto } from "@axs/cms-client";
 import type { ReactNode } from "react";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
 import type { TonoDeSilueta } from "../../basicos";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { Precio } from "../../basicos/Precio";
 import { useSeMueve } from "../../movimiento/seMueve";
 
@@ -13,6 +14,9 @@ import { useSeMueve } from "../../movimiento/seMueve";
  * en la tipografía de títulos, la familia y el precio de su primera presentación con su etiqueta. Sin borde ni sombra de
  * tarjeta: los agrupa el espacio (D13). Tocarlo abre su ficha (`alAbrir`), y el nombre del botón lo arman la casa y el nombre,
  * así que no hay ningún texto del componente.
+ *
+ * Con la foto marcada como ilustrativa, la leyenda va debajo de la caja de la foto y fuera de ella. Es un `span` dentro del botón (un
+ * párrafo no cabe ahí) y el botón la lleva como descripción: su nombre sigue siendo la casa y el nombre.
  *
  * Es el contenido de un `<li>` o de un `<figure>`: quien lo usa pone el elemento y su `data-producto`. `prefijo` hace únicos
  * los ids del nombre cuando una página repite un producto (el catálogo y los destacados lo comparten).
@@ -24,6 +28,7 @@ export function TarjetaDeProducto({
   carga,
   tono,
   textosDePrecios,
+  textosDeFotos,
   alAbrir,
 }: {
   producto: Producto;
@@ -34,11 +39,14 @@ export function TarjetaDeProducto({
   carga?: "lazy";
   tono: TonoDeSilueta;
   textosDePrecios: Ajustes["textosDePrecios"];
+  textosDeFotos: Ajustes["textosDeFotos"];
   alAbrir: (boton: HTMLButtonElement) => void;
 }): ReactNode {
   const seMueve = useSeMueve();
   const casa = `${prefijo}-${producto.id}-casa`;
   const nombre = `${prefijo}-${producto.id}-nombre`;
+  const leyenda = `${prefijo}-${producto.id}-leyenda`;
+  const conLeyenda = hayLeyendaIlustrativa(producto, textosDeFotos);
   const primera = producto.presentaciones[0]!;
   return (
     <>
@@ -47,12 +55,14 @@ export function TarjetaDeProducto({
         className="catalogo-control catalogo-producto"
         aria-haspopup="dialog"
         aria-labelledby={`${casa} ${nombre}`}
+        aria-describedby={conLeyenda ? leyenda : undefined}
         {...(seMueve ? { "data-zoom": "" } : {})}
         onClick={(evento) => alAbrir(evento.currentTarget)}
       >
         <span data-foto="" style={{ display: "block", aspectRatio: proporcion, overflow: "hidden", borderRadius: "var(--radio-sm, 12px)", background: "var(--superficie)" }}>
           <ImagenOSilueta medio={producto.imagen} forma={proporcion === "1 / 1" ? "cuadrada" : "retrato"} motivo="producto" recorte carga={carga} tono={tono} />
         </span>
+        {conLeyenda ? <LeyendaIlustrativa textos={textosDeFotos} como="span" id={leyenda} /> : null}
         <span id={casa} style={{ display: "block", marginTop: 16, fontSize: 13, lineHeight: 1.4, color: "var(--texto-secundario)" }}>
           {producto.casa}
         </span>

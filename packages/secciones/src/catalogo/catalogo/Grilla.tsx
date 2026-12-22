@@ -45,6 +45,7 @@ export function Grilla({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatal
                 carga={indice >= TANDA ? "lazy" : undefined}
                 tono={indice % 2 === 0 ? "acento" : "superficie"}
                 textosDePrecios={ajustes.textosDePrecios}
+                textosDeFotos={ajustes.textosDeFotos}
                 alAbrir={(boton) => ficha.abrir(producto, boton)}
               />
             </li>

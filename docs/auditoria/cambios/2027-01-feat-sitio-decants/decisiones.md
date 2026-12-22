@@ -574,3 +574,28 @@ preflight, la tarea 5 fijó:
 - La pestaña «Secciones» del editor suma `textosDeFotos` debajo de los textos de los precios.
 **Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
 **Quién:** [Propuesta]
+
+## D48: Lo que decidió la tarea 6, la leyenda «Imagen ilustrativa» (2026-12-22)
+
+**Qué:** además de lo que dicen el plan (DP9 y DP10) y el par T4 con T6, la tarea 6 fijó:
+- `LeyendaIlustrativa` (`basicos/`) es un `<p>` con el texto corto de `ajustes.textosDeFotos`, en `--texto-tenue`, 13 px, sin fondo ni
+  posición; suma `conDetalle` (la segunda línea, para la ficha de la tarea 8), `como` (`p` o `span`) e `id`. Quién decide si se dibuja es
+  `hayLeyendaIlustrativa(producto, textos)`: foto marcada, foto que se ve (no silueta ni archivo ausente) y texto no vacío. Ninguna sección
+  repite la condición.
+- Dentro de un botón un `<p>` no es válido y lo que un botón tiene adentro no se lee aparte de su nombre. La tarjeta del catálogo y la
+  fila compacta del protagonista la dibujan como `span` y el botón la lleva en `aria-describedby`; su nombre sigue siendo casa y nombre.
+- Dónde va en cada sección: debajo de la caja de la foto en la tarjeta (grilla y tira), el protagonista (su foto grande, en una columna
+  con ella solo cuando hay leyenda), la vitrina (grande y chicas) y el producto estrella estático (idem). En las miniaturas de 48 y 64 px
+  (las dos listas de precios) y en la foto compacta del protagonista no entra debajo: va en la columna del nombre. En la pasarela va con la
+  información del producto, al costado, porque el escenario mide la pantalla.
+- La pasarela y el producto estrella la escriben solo cuando el escenario dibuja la foto del CMS (diapositiva sin material, versión
+  estática). Con el póster o el video del material, que se produce con el frasco real, no hay foto del CMS que ilustrar. La leyenda de la
+  pasarela sigue a la diapositiva que se ve.
+- `FichaDeProducto` no se toca: es de la tarea 8.
+- Una foto marcada junto a otra sin marcar en la misma fila de la grilla desplaza hacia abajo el texto de la marcada por lo que mide la
+  leyenda (unos 26 px). Es la consecuencia de que la leyenda vaya en el flujo, debajo de la foto; cuando los diez productos del sitio de
+  decants estén marcados, todos se desplazan igual. [Propuesta] Si molesta con filas mezcladas, la salida es una grilla con subgrilla.
+- Comparaciones: Sabrina contra `5772c41` (ruling del orquestador), Acosta (muestrario de perfumes) y Casa Benítez contra la misma base,
+  con una captura marcada y otra sin marcar de cada uno.
+**Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
+**Quién:** [Propuesta]

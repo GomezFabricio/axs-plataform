@@ -191,6 +191,22 @@ describe("la pasarela de productos", () => {
     expect(escenarioDe(contenedor).querySelector("img")!.getAttribute("src")).toBe("/lujo/prueba/poster-720.webp");
   });
 
+  it("la leyenda ilustrativa va solo con la diapositiva cuyo escenario dibuja la foto del CMS, y cambia con ella", async () => {
+    const { "ambar-zarqa": _sinMaterial, ...resto } = MANIFIESTO_DE_PRUEBA;
+    // Las dos primeras marcadas: la primera no tiene material (foto del CMS), la segunda sí (póster).
+    const diapositivas = DIAPOSITIVAS_DE_PRUEBA.map((diapositiva, posicion) => ({ ...diapositiva, producto: { ...diapositiva.producto, imagenIlustrativa: posicion < 2 } }));
+    const contenedor = await hidratar({ seccion: seccionDePasarela({ diapositivas }), manifiesto: resto });
+    await verse(true);
+    const leyendas = () => [...contenedor.querySelectorAll("[data-leyenda-ilustrativa]")].map((leyenda) => leyenda.textContent);
+
+    expect(leyendas()).toEqual([AJUSTES.textosDeFotos.ilustrativa]);
+    expect(escenarioDe(contenedor).querySelector("[data-leyenda-ilustrativa]")).toBeNull();
+
+    await tocar(control(contenedor, "siguiente"));
+    expect(escenarioDe(contenedor).querySelector("img")!.getAttribute("src")).toBe("/lujo/prueba/poster-720.webp");
+    expect(leyendas()).toEqual([]);
+  });
+
   it("lo del servidor, con material, es la versión estática con el póster: se ve sin JavaScript", () => {
     const html = renderToStaticMarkup(elementoDe(seccionDePasarela(), MANIFIESTO_DE_PRUEBA, "suave"));
 

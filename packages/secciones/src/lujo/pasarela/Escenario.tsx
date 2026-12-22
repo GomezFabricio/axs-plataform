@@ -8,6 +8,7 @@ import { preload } from "react-dom";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { Icono } from "../../basicos/Icono";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { lineaDelPerfume } from "../../basicos/lineaDelPerfume";
 import { Precio } from "../../basicos/Precio";
 import { accionDeConsulta } from "../../enlaces";
@@ -25,6 +26,10 @@ import { usarTramos, type TramosDeLaPasarela, type Tramo } from "./usarTramos";
  * fondo de la paleta, la casa, el nombre, la familia, la descripción, el precio de la primera presentación, el botón de consulta y
  * los controles; en el celular, el escenario arriba (70 % del alto) y la información debajo. El texto nunca va encima del video:
  * el escenario es material (el fondo de estudio viene en el video, como una foto de borde a borde), no un tema oscuro.
+ *
+ * Si la diapositiva que se ve no tiene material y el escenario dibuja la foto del producto del CMS, y esa foto está marcada como
+ * ilustrativa, la leyenda va con la información del producto (nunca en el escenario). Con el póster o el video del material, que se
+ * produce con el frasco real, no hay foto del CMS que ilustrar.
  *
  * Lo del servidor es la versión estática (`PasarelaEstatica`): todo se ve sin JavaScript. Al hidratar pasa al video solo si la
  * sección entró en pantalla, se mueve (`useSeMueve`), la conexión lo permite y hay material para todas las diapositivas
@@ -105,7 +110,14 @@ export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion
           />
         )}
       </div>
-      <Informacion seccion={seccion} ajustes={ajustes} tramos={tramos} seMueve={seMueve} idDelTitulo={idDelTitulo} />
+      <Informacion
+        seccion={seccion}
+        ajustes={ajustes}
+        tramos={tramos}
+        seMueve={seMueve}
+        idDelTitulo={idDelTitulo}
+        conFotoDelCms={estatica && materiales[tramos.indice] === null}
+      />
     </section>
   );
 }
@@ -117,12 +129,15 @@ function Informacion({
   tramos,
   seMueve,
   idDelTitulo,
+  conFotoDelCms,
 }: {
   seccion: SeccionDePasarelaDeProductos;
   ajustes: Ajustes;
   tramos: TramosDeLaPasarela;
   seMueve: boolean;
   idDelTitulo: string;
+  /** El escenario dibuja la foto del producto del CMS (la versión estática de una diapositiva sin material). */
+  conFotoDelCms: boolean;
 }): ReactNode {
   const { indice, tramo, ocupado } = tramos;
   const primera = useRef(indice);
@@ -157,6 +172,7 @@ function Informacion({
             <span className="pasarela-presentacion">{presentacion.etiqueta}</span>
             <Precio precio={presentacion.precio} textos={ajustes.textosDePrecios} />
           </p>
+          {conFotoDelCms && hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
         </motion.div>
       </div>
       <div className="pasarela-acciones">
