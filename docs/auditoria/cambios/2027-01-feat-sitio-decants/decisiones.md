@@ -497,13 +497,23 @@ campos de decants de `productos`) fijó, además de lo que dice el plan:
   (`comprobarQueNingunProductoTengaGeneroOFamiliaSinElegir`) entró primera en `NEGATIVAS`: se niega si algún producto tiene el
   género o la familia sin elegir, y dice cuántos productos. El mensaje no es el de «datos que se perderían» de la tabla del plan:
   acá no se pierde nada, lo que falla es volver a hacer obligatorio un campo vacío, así que dice `el género o la familia sin
-  elegir (volverían a ser obligatorios). Elegilos a mano antes de revertir: la migración no inventa ningún valor.`
+  elegir (volverían a ser obligatorios). Elegilos a mano antes de revertir: la migración no inventa ningún valor.` [Decidido por Axs
+  el 2026-12-22, a confirmar por Fabricio]
 - La regla `generoYFamiliaSegunElMolde` busca el sitio del cliente del producto (el que tenga, publicado o en borrador: `limit: 1`)
   y lo deja pasar sin género o sin familia solo si el molde declara `generoYFamiliaOpcionales`. Se juzga sobre el producto
   resultante, así que cambiar cualquier otro campo de un producto que quedó sin género en un molde que ya no lo permite también se
   rechaza. Con los dos elegidos no consulta nada. Dos mensajes, cada uno con su `path`: `Elegí el género del perfume.` y `Elegí la
   familia olfativa del perfume.`. La descripción de los dos campos en el panel es `Sin este dato, el perfume no aparece al filtrar
   por género.` (y «por familia»), sin el «Opcional.» del diseño (DP4).
+- Segunda barrera de la regla (ronda 1 de la revisión): el molde de un sitio puede cambiar después de guardar los productos (Axs
+  lo cambia con `clientas.editar`), y desde que la tabla perdió el `NOT NULL` nada más frenaba un género nulo en un molde genérico.
+  El hook `productosSinGeneroSegunElMolde` de `sitios` (`beforeChange`, después de los permisos de molde y cliente) rechaza, al crear el
+  sitio o al cambiarle el molde, que quede en un molde sin `generoYFamiliaOpcionales` si su cliente tiene algún producto con género o
+  familia nulos; corre también con `overrideAccess` y para el actor de sistema, con `path` `molde`, y dice cuántos productos faltan:
+  `Este molde pide el género y la familia de cada perfume, y <n> producto(s) del cliente no tiene(n) el género o la familia. Elegí los dos
+  en cada uno antes de cambiar el molde.` Guardar un sitio sin cambiar el molde no cuenta nada. El criterio de los moldes que lo permiten
+  es uno solo (`elMoldePermiteProductosSinGenero`, `secciones/generoYFamilia.ts`) y lo usan las dos reglas. [Decidido por el orquestador el
+  2026-12-22]
 - `Molde` suma `ofreceLogo?: true`, `generoYFamiliaOpcionales?: true` y `minimoParaFiltros?: number` (DP3), y `armarMolde` rechaza
   un `minimoParaFiltros` que no sea entero de 2 o más. Ningún molde de hoy los declara: sirven recién al molde de decants (tarea
   12). `ofreceLogo` y `minimoParaFiltros` todavía no los lee nadie.

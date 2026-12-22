@@ -5,11 +5,13 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema, VARIANTES, type ContenidoDeSitio, type Molde, type Producto as ProductoDelContrato, type SeccionDe } from "@axs/cms-client";
 import type { Clienta, Medio, Producto, Sitio } from "@/payload-types";
 import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { contenidoMinimoDeMarcaPersonal, crearClienta, crearDuena, crearProducto, crearSitio, obtenerPayloadDeTest, subirMedio } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import type { Seccion } from "../soporte/guardadoDeSitios";
 import { pedir } from "../soporte/http";
 import { conElMoldeCambiado, conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
+import { estadoDe } from "../soporte/guardadoDeSitios";
 
 /**
  * El producto extendido en el contrato (tarea 4 del sitio de decants, secciones 6.3 y 11 del diseño): las claves nuevas llegan
@@ -348,5 +350,93 @@ describe("la foto de prueba en el contrato", () => {
 
     expect(producto.imagenIlustrativa).toBe(true);
     expect(producto.imagenDePrueba?.url).toBe(prueba.url);
+  });
+});
+
+describe("el molde de un sitio no deja pasar productos sin género ni familia a un molde que los pide", () => {
+  /** Los datos que arman el sitio de un cliente en marca personal (el contenido mínimo: portada, propósito, marcas y preguntas). */
+  async function sitioDeMarcaPersonal(clienta: Clienta): Promise<Sitio> {
+    return crearSitio(clienta, { datos: await contenidoMinimoDeMarcaPersonal(clienta) });
+  }
+
+  /** El cambio de molde de Axs: pasa el sitio a perfumería, con su paleta (la de marca personal no es de ese molde). */
+  function pasarAPerfumes(sitio: Sitio) {
+    return payload.update({ collection: "sitios", id: sitio.id, data: { molde: "perfumes", paleta: "azahar" }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+  }
+
+  it("un cliente con un producto sin género no pasa a un molde que lo pide, y el sitio queda como estaba", async () => {
+    const clienta = await crearClienta();
+    const sitio = await sitioDeMarcaPersonal(clienta);
+    await conElMoldeCambiado("marcaPersonal", { generoYFamiliaOpcionales: true }, () => crearSinGenero(clienta));
+    const antes = await estadoDe(sitio);
+
+    const errores = await rechazo(pasarAPerfumes(sitio));
+
+    expect(errores).toEqual([
+      {
+        message: "Este molde pide el género y la familia de cada perfume, y 1 producto del cliente no tiene el género o la familia. Elegí los dos en cada uno antes de cambiar el molde.",
+        path: "molde",
+      },
+    ]);
+    expect(await estadoDe(sitio)).toEqual(antes);
+  });
+
+  it("dice cuántos productos faltan, sin contar los completos ni los de otro cliente, y también si falta solo la familia", async () => {
+    const clienta = await crearClienta();
+    const sitio = await sitioDeMarcaPersonal(clienta);
+    await crearProducto(clienta);
+    await conElMoldeCambiado("marcaPersonal", { generoYFamiliaOpcionales: true }, async () => {
+      await crearSinGenero(clienta);
+      await crearSinGenero(clienta, { genero: "unisex" });
+    });
+    // El de otro cliente, también sin género, no cuenta: el otro cliente tiene su propio sitio.
+    const otra = await crearClienta();
+    await sitioDeMarcaPersonal(otra);
+    await conElMoldeCambiado("marcaPersonal", { generoYFamiliaOpcionales: true }, () => crearSinGenero(otra));
+
+    const errores = await rechazo(pasarAPerfumes(sitio));
+
+    expect(errores[0]?.message).toContain("2 productos del cliente no tienen el género o la familia");
+  });
+
+  it("con un molde que sí lo permite pasa, aunque falte el género", async () => {
+    const clienta = await crearClienta();
+    const sitio = await sitioDeMarcaPersonal(clienta);
+    await conElMoldeCambiado("marcaPersonal", { generoYFamiliaOpcionales: true }, () => crearSinGenero(clienta));
+
+    const cambiado = await conElMoldeCambiado("perfumes", { generoYFamiliaOpcionales: true }, () => pasarAPerfumes(sitio));
+
+    expect(cambiado.molde).toBe("perfumes");
+  });
+
+  it("con todos los productos completos pasa a un molde que los pide", async () => {
+    const clienta = await crearClienta();
+    const sitio = await sitioDeMarcaPersonal(clienta);
+    await crearProducto(clienta);
+
+    expect((await pasarAPerfumes(sitio)).molde).toBe("perfumes");
+  });
+
+  it("crear el sitio de un cliente con un producto sin género, en un molde que los pide, se rechaza; en uno que los permite, no", async () => {
+    const clienta = await crearClienta();
+    // Un cliente sin sitio no puede guardar un producto sin género: se arma en la base, como el de un sitio que ya no existe.
+    const producto = await crearProducto(clienta);
+    await payload.db.drizzle.execute(sql`UPDATE productos SET genero = NULL WHERE id = ${producto.id}`);
+
+    const errores = await rechazo(sitioDeMarcaPersonal(clienta));
+    expect(errores.map((error) => error.path)).toEqual(["molde"]);
+
+    const sitio = await conElMoldeCambiado("marcaPersonal", { generoYFamiliaOpcionales: true }, () => sitioDeMarcaPersonal(clienta));
+    expect(sitio.molde).toBe("marcaPersonal");
+  });
+
+  it("guardar el sitio sin cambiar el molde no cuenta los productos: el cliente sigue editando lo suyo", async () => {
+    const clienta = await crearClienta();
+    const sitio = await sitioDeMarcaPersonal(clienta);
+    await conElMoldeCambiado("marcaPersonal", { generoYFamiliaOpcionales: true }, () => crearSinGenero(clienta));
+
+    const guardado = await payload.update({ collection: "sitios", id: sitio.id, data: { molde: "marcaPersonal", nombre: "El mismo molde" }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+
+    expect(guardado.molde).toBe("marcaPersonal");
   });
 });

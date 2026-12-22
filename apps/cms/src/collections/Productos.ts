@@ -23,7 +23,8 @@ import { ocultarSinPermiso, regla } from "../permisos/acceso";
 import { ReglaIncumplida } from "../permisos/errores";
 import { idDeRelacion } from "../permisos/persona";
 import { campoImagen, campoPrecio } from "../secciones/bloques/comunes";
-import { incumplimientosDeLasPromociones, moldeDe } from "../secciones/reglas/cadaGuardado";
+import { elMoldePermiteProductosSinGenero } from "../secciones/generoYFamilia";
+import { incumplimientosDeLasPromociones } from "../secciones/reglas/cadaGuardado";
 import {
   asignarClientaAlCrear,
   campoClientaDelArchivo,
@@ -214,6 +215,10 @@ function sinElegir(valor: unknown): boolean {
  * producto sin género, y el sitio de decants, cuyo negocio todavía no los define, puede cargarlos sin inventar un valor. Se juzga
  * sobre el producto resultante, en cada guardado y para todos (también con `overrideAccess` y para el actor de sistema): el
  * molde sale del sitio del cliente del producto, leído de la base, nunca de lo que llega. Con los dos elegidos no consulta nada.
+ *
+ * Son dos barreras, porque el molde de un sitio puede cambiar después de guardar los productos: esta, al guardar un producto, y
+ * `productosSinGeneroSegunElMolde` (`collections/Sitios.ts`), al guardar un sitio, que no deja pasar a un molde que los pide si
+ * el cliente ya tiene un producto sin ellos. La lista de moldes que lo permiten es una sola (`elMoldePermiteProductosSinGenero`).
  */
 export const generoYFamiliaSegunElMolde: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "create" && operation !== "update") return data;
@@ -234,7 +239,7 @@ export const generoYFamiliaSegunElMolde: CollectionBeforeChangeHook = async ({ d
       overrideAccess: true,
       req,
     });
-    if (moldeDe(docs[0]?.molde)?.generoYFamiliaOpcionales === true) return data;
+    if (elMoldePermiteProductosSinGenero(docs[0]?.molde)) return data;
   }
   const errors = [
     ...(faltaElGenero ? [{ message: MENSAJE_GENERO, path: "genero" }] : []),

@@ -209,8 +209,9 @@ function claveConEtiqueta<const T extends readonly [string, ...string[]]>(claves
  * Un producto armado para el sitio. Su foto es nula solo en la vista previa (silueta), como toda foto de catálogo.
  *
  * Las claves de decants llegan siempre (nulas o vacías), así el sitio no pregunta si existen (sección 11 del diseño del sitio de
- * decants). El género y la familia son nulos solo en los productos de un molde que los declara opcionales: un sitio de otro molde
- * nunca recibe uno nulo, pero el tipo lo contempla y todo lo que los dibuja tiene que aceptarlo.
+ * decants). El género y la familia son nulos solo en los productos de un molde que los declara opcionales: el CMS lo hace cumplir
+ * con dos reglas (al guardar un producto y al guardar el molde de un sitio), pero el contrato no lo garantiza, así que el tipo lo
+ * contempla y todo lo que los dibuja tiene que aceptarlo.
  * - `imagenIlustrativa`: la foto 1 es una foto marcada «ilustrativa» (generada con IA o de un tercero).
  * - `imagenDePrueba`: el decant junto a la botella de la que sale. Nunca silueta: sin foto de prueba real, no hay prueba, y una
  *   foto marcada o de otro cliente no llega aunque se haya guardado saltando las reglas.
