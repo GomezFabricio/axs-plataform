@@ -1642,3 +1642,24 @@ inventarlo y gastar el cupo que comparte toda la aplicación genérica (D45).
 **Por qué:** es como está diseñado el motor de permisos; cambiarlo es una decisión de producto.
 **Dónde va:** una decisión de Fabricio; si el menú tiene que mirar el molde, va con el proyecto del panel que siga.
 **Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (dejarlo fuera del lote de arreglos de la revisión final)
+
+## D101: Solo la galería, los contenidos y el catálogo pasan a 1160; los bordes izquierdos siguen desparejos en las páginas genéricas (P7) (2026-12-21)
+
+**Qué:** la galería (mosaico y tira), los contenidos (tira y cuadrícula) y las secciones del catálogo de productos (el catálogo en grilla y en lista, los destacados, las promociones y el local, que comparten `ANCHO` en `catalogo/piezas.tsx`) miden 1160 px, con el borde izquierdo en x=140 a 1440 px, como las propuestas, «Sobre mí» y los testimonios. Las que dibuja la página publicada de Sabrina quedan como estaban: «Cómo trabajo» (980), el propósito (980), las marcas (1100), las preguntas (820 en acordeón y 1160 abiertas), los testimonios (1160), el contacto (760) y «Sobre mí» (1160). Las angostas y centradas a propósito (los enlaces y las cifras) tampoco cambian.
+**Por qué:** P7 pedía un solo ancho para toda sección alineada a la izquierda, pero esos componentes son los mismos que dibuja la página de Sabrina y cambiarlos cambiaría su página, que contra 5beace3 tiene que dar «Pasa». Por eso, en una página genérica con «Cómo trabajo», el propósito o las marcas, los bordes izquierdos siguen sin coincidir (980 y 1100 contra 1160). `tests/anchos.test.tsx` fija los dos lados: lo que pasó a 1160 y lo que dibuja Sabrina. Unificar el resto pide decidir si la página de Sabrina cambia.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio]
+
+## D102: Lo que cambió en las secciones con la revisión final (P1 a P4, P6, P8, P9, P11 y los arreglos chicos) (2026-12-21)
+
+**Qué:**
+1. P1: en la cuadrícula de contenidos, sin piezas chicas (2, el mínimo para publicar, o 1 en la vista previa) las grandes llevan su 4:5. A 1440 px las portadas medían 510×0.
+2. P2: con más de 4 columnas (de 4 a 8 piezas), entre 720 y 1023 px la cuadrícula usa las dos columnas del celular (`data-ancha`). A 768 px, con 8 piezas, la celda más angosta medía 88 px y un título ocupaba 10 líneas; ahora, 340 px y 2 líneas.
+3. P3: en la cabecera genérica, debajo de 480 px el botón se achica hasta la mitad de la fila y parte su texto, con menos aire, y el nombre puede ir en tres líneas. Con los dos topes (30 y 20) el nombre entra entero en las dos tipografías, a 390 y a 360 px; la cabecera mide 79 px.
+4. P4: `campoBorde` de las nueve paletas del catálogo, más oscuro (o más claro en las oscuras) en su mismo tono, hasta pasar 3:1 contra `campoFondo` (WCAG 1.4.11). El par está en la matriz de contraste. Las de Sabrina no cambian (la Rosa es la que publica).
+5. P6: la ficha del producto vela la página con su `--fondo` al 84 %, no con `--texto`, que en Noche y Oud la dejaba gris.
+6. P8: con una paleta oscura (la luminancia del fondo menor que 0,05), la raíz pide `color-scheme: dark` (`estiloDeLaRaiz`, en los tres sitios, sus vistas previas y el muestrario). Con una clara no cambia nada: la página de Sabrina con la Rosa queda igual.
+7. P9: «Todos» va antes de los grupos de filtros y fuera de ellos, porque suelta los dos.
+8. P11: la franja de cifras sin cifras no se dibuja, como la destacada.
+9. Arreglos chicos: el botón flotante no parpadea al hidratar (lo esconde una hoja con `@media (scripting: enabled)` hasta que la portada dice si se ve); la tabla de horarios pone el día encima de las horas debajo de 480 px; el precio anterior va en `<del>` y el de promoción en `<ins>`; cada pieza de contenidos anuncia su red con `ETIQUETAS_DE_RED` (en las claves, que el panel también usa; `otra` dice «Otra red»); `whatsapp-logo` está en los íconos fijos; las filas al costado de la destacada ponen el precio debajo del nombre debajo de 900 px; la JSDoc de la cabecera volvió a su función.
+**Por qué:** son los hallazgos de la revisión final de los moldes. Lo que solo se ve en un navegador (P1, P2, P3 y la tabla de horarios) lo comprueba `sites/genericos/pruebas/enChromium.mjs` sobre el muestrario armado.
+**Quién:** [Decidido por Axs el 2026-12-21, a confirmar por Fabricio] (el tono de los bordes nuevos, el velo de la ficha y las tres líneas del nombre en el celular)

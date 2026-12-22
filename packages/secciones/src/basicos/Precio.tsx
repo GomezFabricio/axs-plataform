@@ -23,7 +23,8 @@ function textoDeLaFecha(plantilla: string, dia: string): string | null {
 /**
  * El precio de todo lo que se vende (diseño del molde de perfumerías, sección 4, y D31): pesos sin decimales, el «Desde» y
  * el «A consultar» que escribe el sitio (`ajustes.textosDePrecios`, ningún componente escribe un texto) y, si el contrato
- * trae una promoción, el precio anterior tachado en el tono tenue, el de promoción en el acento del texto y, debajo, el día
+ * trae una promoción, el precio anterior tachado en el tono tenue (`<del>`) y el de promoción en el acento del texto (`<ins>`, sin
+ * subrayar), así el cambio también se anuncia y no solo se ve, y, debajo, el día
  * en que vence. Sin precio (`null`) no dibuja nada: una propuesta puede ir sin ninguna línea de precio. Nunca un porcentaje
  * de descuento: el tachado ya lo dice.
  *
@@ -52,12 +53,12 @@ export function Precio({ precio, textos }: { precio: PrecioDelContrato | null; t
             ) : null}
             {enPromocion ? (
               <>
-                <s data-precio-anterior="" style={{ color: "var(--texto-tenue)", textDecorationThickness: "1px" }}>
+                <del data-precio-anterior="" style={{ color: "var(--texto-tenue)", textDecorationThickness: "1px" }}>
                   {EN_PESOS.format(monto)}
-                </s>
-                <span data-precio-promocional="" style={{ color: "var(--acento-texto)", fontWeight: 600 }}>
+                </del>
+                <ins data-precio-promocional="" style={{ color: "var(--acento-texto)", fontWeight: 600, textDecoration: "none" }}>
                   {EN_PESOS.format(promocional)}
-                </span>
+                </ins>
               </>
             ) : (
               <span data-precio-monto="">{EN_PESOS.format(monto)}</span>

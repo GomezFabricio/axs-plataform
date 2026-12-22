@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { ProveedorDeMovimiento } from "@axs/secciones/basicos";
-import { variablesDePaleta } from "@axs/secciones/paletas";
+import { estiloDeLaRaiz } from "@axs/secciones/paletas";
 import { LenisProvider } from "@/components/LenisProvider";
 import { contenidoParaMostrar } from "@/lib/contenido";
 import { CLASES_DE_LAS_FUENTES } from "@/lib/fuentes";
@@ -28,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { ajustes } = await contenidoParaMostrar();
   // La paleta del sitio. Sus variables van en <html> para que `body` y `::selection` también las vean.
   return (
-    <html lang="es" className={CLASES_DE_LAS_FUENTES} style={variablesDePaleta(paletaDe(ajustes)) as CSSProperties}>
+    <html lang="es" className={CLASES_DE_LAS_FUENTES} style={estiloDeLaRaiz(paletaDe(ajustes)) as CSSProperties}>
       <body>
         <ProveedorDeMovimiento estilo={ajustes.estiloDeAnimacion}>
           <LenisProvider>{children}</LenisProvider>

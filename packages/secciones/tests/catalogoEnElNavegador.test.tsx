@@ -2,6 +2,8 @@
 import { ETIQUETAS_DE_LOS_FILTROS } from "@axs/cms-client/claves";
 import type { SeccionDeCatalogo } from "@axs/cms-client";
 import { contenidoDeAcosta, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
@@ -196,6 +198,28 @@ describe("el catálogo en el navegador", () => {
 
     expect(document.activeElement?.closest("[data-producto]")?.getAttribute("data-producto")).toBe(String(deRimal[5]!.id));
     expect(contenedor.querySelectorAll("[data-producto]")[12]?.getAttribute("data-producto")).not.toBe(String(deRimal[5]!.id));
+  });
+
+  it("«Todos» no está en ningún grupo: suelta los dos filtros, así no se lee como una opción del género", async () => {
+    // P9 de la revisión final: estaba dentro del grupo «Género» y soltaba también la familia.
+    const contenedor = await hidratar({ productos: productosDeMuestra(18) });
+    const todos = filtro(contenedor, MUESTRA.textos.todos);
+
+    expect(todos.closest("[role='group']")).toBeNull();
+    expect(todos.closest("[data-filtros]")).not.toBeNull();
+    const grupos = [...contenedor.querySelectorAll("[data-filtros] [role='group']")];
+    for (const grupo of grupos) expect(grupo.textContent).not.toContain(MUESTRA.textos.todos);
+  });
+
+  it("la ficha vela la página con su fondo, no con el color del texto: en una paleta oscura no la lava a gris", () => {
+    // P6 de la revisión final: el velo era 46 % de `--texto`, que en Noche y Oud (texto claro) dejaba la página gris. La hoja se lee
+    // del archivo: React sube la de la ficha al abrirla una sola vez por documento, y otro test pudo haberla subido antes.
+    const hoja = readFileSync(join(process.cwd(), "src/catalogo/catalogo/FichaDeProducto.tsx"), "utf8");
+    const velo = /\.catalogo-ficha::backdrop\s*\{([^}]*)\}/.exec(hoja);
+
+    expect(velo).not.toBeNull();
+    expect(velo![1]).toContain("var(--fondo)");
+    expect(velo![1]).not.toContain("var(--texto)");
   });
 
   it("los dos grupos de filtros se llaman como los campos del producto en el catálogo: género y familia", async () => {

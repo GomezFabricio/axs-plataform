@@ -18,6 +18,8 @@ const TOPE_DEL_VALOR = 60;
 export function Franja({ seccion }: PropiedadesDeSeccion<SeccionDeCifras>) {
   const ancla = anclaDe(seccion.tipo);
   const cantidad = seccion.cifras.length;
+  // Sin cifras (solo en la vista previa: publicar pide al menos una) no hay franja, como en la destacada.
+  if (cantidad === 0) return null;
   const tamano = tamanoDelValor(TOPE_DEL_VALOR, seccion.cifras.map((cifra) => cifra.valor));
   return (
     <section

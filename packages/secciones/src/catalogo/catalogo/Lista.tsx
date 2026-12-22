@@ -32,7 +32,7 @@ export function Lista({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalo
       <style href="axs-catalogo-lista" precedence="default">
         {ESTILO_DE_LA_LISTA}
       </style>
-      <div style={{ ...ANCHO, maxWidth: 1080 }}>
+      <div style={ANCHO}>
         <Encabezado seccion={seccion} />
         {filtros === null ? null : <Filtros {...filtros} filtro={catalogo.filtro} todos={seccion.textos.todos} alElegir={catalogo.elegir} />}
         <div ref={catalogo.lista as RefObject<HTMLDivElement>}>

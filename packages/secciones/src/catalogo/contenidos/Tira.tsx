@@ -18,7 +18,7 @@ export function Tira({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeConteni
   return (
     <section id={ancla} style={SECCION}>
       <HojaDeLasPiezas />
-      <Reveal desplazamiento={14} duracion={0.7} style={{ maxWidth: 1240, margin: "0 auto" }}>
+      <Reveal desplazamiento={14} duracion={0.7} style={{ maxWidth: 1160, margin: "0 auto" }}>
         <PistaDeLaTira idDelTitulo={idDelTitulo(ancla)} nombre={ETIQUETAS_DE_TIPO[seccion.tipo]} formato="vertical" encabezado={<TituloYBajada seccion={seccion} />}>
           {piezas.map((pieza, posicion) => (
             <PiezaDeContenido key={posicion} pieza={pieza} ajustes={ajustes} posicion={posicion} proporcion="9 / 16" />

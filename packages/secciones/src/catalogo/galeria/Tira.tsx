@@ -17,7 +17,7 @@ export function Tira({ seccion }: PropiedadesDeSeccion<SeccionDeGaleria>) {
   const titulo = seccion.titulo === null ? undefined : idDelTitulo(ancla);
   return (
     <section id={ancla} style={SECCION}>
-      <Reveal desplazamiento={14} duracion={0.7} style={{ maxWidth: 1240, margin: "0 auto" }}>
+      <Reveal desplazamiento={14} duracion={0.7} style={{ maxWidth: 1160, margin: "0 auto" }}>
         <PistaDeLaTira
           idDelTitulo={titulo}
           // Sin título, la pista se llama como la sección en el panel («Galería»): un texto del catálogo, no del componente.

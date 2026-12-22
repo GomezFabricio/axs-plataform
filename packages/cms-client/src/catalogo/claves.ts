@@ -236,6 +236,12 @@ export type Icono = (typeof ICONOS)[number];
 export const REDES = ["instagram", "tiktok", "youtube", "otra"] as const;
 export type Red = (typeof REDES)[number];
 
+/**
+ * El nombre de cada red: el que muestra el panel al elegirla y el que el sitio anuncia, oculto a la vista, en cada pieza (el ícono
+ * no se lee). `otra` dice «Otra red» y no solo «Otra», que leído suelto no dice de qué.
+ */
+export const ETIQUETAS_DE_RED = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", otra: "Otra red" } as const satisfies Record<Red, string>;
+
 export const ETIQUETAS_DE_TIPO = {
   faq: "Preguntas frecuentes",
   testimonios: "Opiniones",

@@ -71,7 +71,7 @@ export function Mosaico({ seccion }: PropiedadesDeSeccion<SeccionDeGaleria>) {
       <style href="axs-galeria-mosaico" precedence="default">
         {ESTILO}
       </style>
-      <div style={{ maxWidth: 1240, margin: "0 auto" }}>
+      <div style={{ maxWidth: 1160, margin: "0 auto" }}>
         {seccion.titulo === null ? null : (
           <Reveal desplazamiento={14} duracion={0.7} style={{ marginBottom: "clamp(28px,4vw,48px)" }}>
             <h2 style={TITULO}>{seccion.titulo}</h2>

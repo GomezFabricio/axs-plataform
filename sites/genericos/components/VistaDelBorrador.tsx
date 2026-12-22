@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { ContenidoDeSitio } from "@axs/cms-client";
 import { esMoldeGenerico } from "@axs/cms-client/moldes";
 import { ProveedorDeMovimiento } from "@axs/secciones/basicos";
-import { variablesDePaleta } from "@axs/secciones/paletas";
+import { estiloDeLaRaiz } from "@axs/secciones/paletas";
 import { paletaDe } from "@/lib/metadatos";
 import { TIPOGRAFIAS } from "@/lib/tipografias";
 import { LenisProvider } from "./LenisProvider";
@@ -29,7 +29,7 @@ export function VistaDelBorrador({ contenido }: { contenido: ContenidoDeSitio })
   const { molde } = contenido.ajustes;
   if (!esMoldeGenerico(molde)) throw new Error(`El molde ${molde} no se dibuja en la aplicación genérica.`);
   const estilo: CSSProperties = {
-    ...(variablesDePaleta(paletaDe(contenido.ajustes)) as CSSProperties),
+    ...(estiloDeLaRaiz(paletaDe(contenido.ajustes)) as CSSProperties),
     background: "var(--fondo)",
     color: "var(--texto)",
     fontFamily: "var(--fuente-texto), system-ui, sans-serif",

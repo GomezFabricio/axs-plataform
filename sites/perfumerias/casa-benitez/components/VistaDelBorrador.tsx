@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import type { ContenidoDeSitio } from "@axs/cms-client";
 import { ProveedorDeMovimiento } from "@axs/secciones/basicos";
-import { variablesDePaleta } from "@axs/secciones/paletas";
+import { estiloDeLaRaiz } from "@axs/secciones/paletas";
 import { paletaDe } from "@/lib/metadatos";
 import { LenisProvider } from "./LenisProvider";
 import { PaginaConAvisos } from "./PaginaConAvisos";
@@ -17,7 +17,7 @@ import { PaginaConAvisos } from "./PaginaConAvisos";
  */
 export function VistaDelBorrador({ contenido }: { contenido: ContenidoDeSitio }) {
   const estilo: CSSProperties = {
-    ...(variablesDePaleta(paletaDe(contenido.ajustes)) as CSSProperties),
+    ...(estiloDeLaRaiz(paletaDe(contenido.ajustes)) as CSSProperties),
     background: "var(--fondo)",
     color: "var(--texto)",
     minHeight: "100svh",

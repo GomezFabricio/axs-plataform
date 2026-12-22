@@ -93,3 +93,32 @@ export function variablesDePaleta(paleta: PaletaDelCatalogo): Readonly<Record<`-
     }),
   );
 }
+
+/** La luminancia relativa de un color hexadecimal de 6 dígitos (WCAG 2.1). */
+function luminanciaRelativa(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((inicio) => {
+    const canal = parseInt(hex.slice(inicio, inicio + 2), 16) / 255;
+    return canal <= 0.04045 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Una paleta es oscura cuando la luminancia relativa de su fondo es menor que 0,05 (D86), la misma medida de los tests. */
+const LUMINANCIA_DE_UN_FONDO_OSCURO = 0.05;
+
+/**
+ * `"dark"` si la paleta es oscura, para el `color-scheme` de la raíz: así las barras de scroll, los controles y el fondo del
+ * navegador también son oscuros (P8 de la revisión final). Una clara no pide nada: queda como estaba.
+ */
+export function esquemaDeColorDe(paleta: PaletaDelCatalogo): "dark" | null {
+  return luminanciaRelativa(paleta.fondo) < LUMINANCIA_DE_UN_FONDO_OSCURO ? "dark" : null;
+}
+
+/**
+ * El `style` de la raíz de un sitio (`<html>`, o el contenedor de una vista previa): las variables de la paleta y, si es oscura,
+ * `color-scheme: dark`. Con una clara son exactamente sus variables.
+ */
+export function estiloDeLaRaiz(paleta: PaletaDelCatalogo): Readonly<Record<string, string>> {
+  const esquema = esquemaDeColorDe(paleta);
+  return esquema === null ? variablesDePaleta(paleta) : { ...variablesDePaleta(paleta), colorScheme: esquema };
+}

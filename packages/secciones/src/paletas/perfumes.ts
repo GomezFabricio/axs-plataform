@@ -34,7 +34,7 @@ export const BASE_AZAHAR: BaseDelCatalogo = {
   destacadoFin: "#F3F7EE",
   franjaBorde: "#DDE5D5",
   campoFondo: "#FFFFFF",
-  campoBorde: "#D3DCCB",
+  campoBorde: "#8B9384",
   tinteDeSombra: "#2E3F24",
 };
 
@@ -70,7 +70,7 @@ export const BASE_IRIS: BaseDelCatalogo = {
   destacadoFin: "#F4F1F8",
   franjaBorde: "#DFDAE8",
   campoFondo: "#FFFFFF",
-  campoBorde: "#D5CFE0",
+  campoBorde: "#948E9E",
   tinteDeSombra: "#2A2340",
 };
 
@@ -108,7 +108,7 @@ export const BASE_OUD: BaseDelCatalogo = {
   destacadoFin: "#201E25",
   franjaBorde: "#26272D",
   campoFondo: "#16171B",
-  campoBorde: "#34353D",
+  campoBorde: "#666770",
   tinteDeSombra: "#050507",
 };
 

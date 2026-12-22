@@ -12,6 +12,11 @@ import { BotonFlotante, CabeceraGenerica, PieGenerico } from "../src/basicos";
  */
 
 const AJUSTES: Ajustes = contenidoDeRocio.ajustes;
+
+/** El CSS de las hojas que dibuja un HTML (`<style>`), todas juntas. */
+function hojasDe(html: string): string {
+  return [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((hoja) => hoja[1]!).join("\n");
+}
 const LOGO = { url: "https://cms.test/media/logo-rocio.png", textoAlternativo: "Rocío por el Norte" };
 
 describe("la cabecera genérica", () => {
@@ -47,12 +52,28 @@ describe("la cabecera genérica", () => {
 
     expect(html).toContain(`>${nombre}<`);
     expect(html).not.toMatch(/text-overflow:ellipsis|white-space:nowrap/);
-    expect(html).toContain("-webkit-line-clamp:2");
+    expect(hojasDe(html)).toMatch(/\[data-cabecera-generica\] > \[data-nombre\]\s*\{\s*-webkit-line-clamp:\s*2;/);
     // Un nombre largo baja hasta 16 px en el celular; uno corto, como el de Rocío, sigue con el tamaño de siempre.
     expect(html).toContain("font-size:clamp(16px,2.2vw,26px)");
     expect(renderToStaticMarkup(<CabeceraGenerica ajustes={AJUSTES} />)).toContain("font-size:clamp(20px,2.2vw,26px)");
-    // El botón no se achica: el nombre toma lo que queda.
-    expect(html).toMatch(/<a[^>]*data-boton-de-accion[^>]*style="[^"]*flex-shrink:0/);
+  });
+
+  it("en escritorio el botón no se achica; debajo de 480 px se achica y parte su texto, así el nombre no pierde su segunda línea", () => {
+    // P3 de la revisión final: a 390 px, «Estudio de Fotografía Lucía M.» con «Pedí tu presupuesto» escondía el final del nombre.
+    const nombre = "Estudio de Fotografía Lucía M.";
+    const texto = "Pedí tu presupuesto.";
+    expect([nombre.length, texto.length]).toEqual([30, 20]);
+    const html = renderToStaticMarkup(<CabeceraGenerica ajustes={{ ...AJUSTES, nombre, cabecera: { ...AJUSTES.cabecera, boton: { ...AJUSTES.cabecera.boton, texto } } }} />);
+
+    // El estilo en línea no dice si el botón se achica: si lo dijera, la hoja del celular no podría cambiarlo.
+    expect(html).not.toMatch(/<a[^>]*data-boton-de-accion[^>]*style="[^"]*flex-shrink/);
+    const hoja = hojasDe(html);
+    expect(hoja).toMatch(/\[data-cabecera-generica\] > \[data-boton-de-accion\]\s*\{[^}]*flex-shrink:\s*0/);
+    expect(hoja).toMatch(/@media \(max-width: 479px\)\s*\{[^@]*\[data-cabecera-generica\] > \[data-boton-de-accion\]\s*\{[^}]*flex-shrink:\s*1;[^}]*max-width:\s*50%/);
+    expect(hoja).not.toMatch(/white-space:\s*nowrap/);
+    // La Bodoni de perfumes es más ancha: a 390 px, en dos líneas el nombre más largo no entraba; en el celular puede ir en tres.
+    expect(hoja).toMatch(/@media \(max-width: 479px\)\s*\{[^@]*\[data-cabecera-generica\] > \[data-nombre\]\s*\{\s*-webkit-line-clamp:\s*3;/);
+    expect(html).not.toMatch(/<span[^>]*data-nombre[^>]*style="[^"]*line-clamp/);
   });
 
   it("va en el flujo de la página, sin posición fija, y no pasa de 80 px de alto", () => {

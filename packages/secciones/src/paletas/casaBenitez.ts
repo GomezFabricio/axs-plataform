@@ -34,7 +34,7 @@ export const BASE_CASA_BENITEZ_PIEDRA: BaseDelCatalogo = {
   destacadoFin: "#E8EEEA",
   franjaBorde: "#D0D7D3",
   campoFondo: "#F3F5F4",
-  campoBorde: "#C3CCC8",
+  campoBorde: "#838C88",
   tinteDeSombra: "#16302A",
 };
 
@@ -61,7 +61,7 @@ export const BASE_CASA_BENITEZ_NOCHE: BaseDelCatalogo = {
   destacadoFin: "#1C2624",
   franjaBorde: "#2B3336",
   campoFondo: "#1A1F21",
-  campoBorde: "#3A4447",
+  campoBorde: "#636E71",
   tinteDeSombra: "#050A08",
 };
 

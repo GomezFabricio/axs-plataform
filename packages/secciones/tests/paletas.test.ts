@@ -8,6 +8,8 @@ import {
   PALETA_SABRINA_ROSA,
   TOKENS_DEL_CATALOGO,
   TOKENS_DE_PALETA,
+  esquemaDeColorDe,
+  estiloDeLaRaiz,
   variablesDePaleta,
   type PaletaDelCatalogo,
   type TokenDePaleta,
@@ -238,6 +240,8 @@ describe("paletas", () => {
       exigir(clave, "textoSobreAcento", "acento", 4.5);
       exigir(clave, "textoSobreAcento", "acentoTexto", 4.5);
       for (const { texto, fondos } of PARES_DE_TEXTO_GRANDE) for (const fondo of fondos) exigir(clave, texto, fondo, 3);
+      // WCAG 1.4.11: el borde de un campo del formulario se distingue de su fondo (P4 de la revisión final).
+      exigir(clave, "campoBorde", "campoFondo", 3);
     }
     expect(insuficientes).toEqual([]);
   });
@@ -396,6 +400,18 @@ describe("paletas", () => {
         expect(valido, `${clave}.${token}: ${valor}`).toBe(true);
       }
     }
+  });
+
+  it("una paleta oscura pide color-scheme dark (la luminancia de su fondo es menor que 0,05); una clara no pide nada", () => {
+    // P8 de la revisión final: sin eso, en Noche, Oud, la Noche de Casa Benítez y Cacao, las barras de scroll y los controles del
+    // navegador seguían claros.
+    for (const [clave, paleta] of PALETAS_DEFINIDAS) expect(esquemaDeColorDe(paleta), clave).toBe(esOscura(clave) ? "dark" : null);
+    for (const oscura of ["noche", "oud", "casaBenitezNoche", "sabrinaCacao"] as const) expect(esquemaDeColorDe(PALETAS[oscura]!), oscura).toBe("dark");
+
+    expect(estiloDeLaRaiz(PALETAS.noche!)).toEqual({ ...variablesDePaleta(PALETAS.noche!), colorScheme: "dark" });
+    // Una clara, como la Rosa que publica Sabrina, da exactamente sus variables: su página no cambia.
+    expect(estiloDeLaRaiz(PALETA_SABRINA_ROSA)).toEqual(variablesDePaleta(PALETA_SABRINA_ROSA));
+    expect(estiloDeLaRaiz(PALETAS.lapacho!)).toEqual(variablesDePaleta(PALETAS.lapacho!));
   });
 
   it("variablesDePaleta pasa los nombres a variables CSS", () => {

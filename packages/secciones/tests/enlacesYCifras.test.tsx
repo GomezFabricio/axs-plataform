@@ -202,6 +202,14 @@ describe("los enlaces", () => {
 });
 
 describe("las cifras", () => {
+  it("sin ninguna cifra (solo en la vista previa) ninguna variante dibuja la sección: la franja no escribe repeat(0,…)", () => {
+    for (const variante of VARIANTES.cifras) {
+      const html = dibujar({ ...seccionesDeMuestra.cifras, variante, cifras: [] } as Seccion);
+      expect(documentoDe(html).querySelector("section"), variante).toBeNull();
+      expect(html, variante).not.toContain("repeat(0");
+    }
+  });
+
   for (const variante of VARIANTES.cifras) {
     describe(variante, () => {
       const seccion = conVariante(seccionesDeMuestra.cifras, variante);

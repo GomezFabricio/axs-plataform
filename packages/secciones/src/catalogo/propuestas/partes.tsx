@@ -24,6 +24,7 @@ export type PropuestaDeLaSeccion = SeccionDePropuestas["propuestas"][number];
  * - La destacada y la lista: el panel a la izquierda y las filas al costado; debajo de 900 px una columna y las filas bajo el panel.
  * - Las filas de la tabla editorial: una línea fina entre ellas y, en escritorio, tres columnas (nombre y descripción, lo que
  *   incluye, precio y botón); debajo de 900 px todo en una columna.
+ * - Las filas al costado de la destacada: el precio a la derecha y, debajo de 900 px, debajo del nombre.
  */
 const HOJA = `.propuestas-destacada {
   display: grid;
@@ -50,6 +51,9 @@ const HOJA = `.propuestas-destacada {
   gap: 20px clamp(24px, 4vw, 56px);
   align-items: start;
 }
+.propuestas-fila-corta {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 .propuestas-lugar-del-precio {
   display: flex;
   flex-direction: column;
@@ -62,6 +66,9 @@ const HOJA = `.propuestas-destacada {
     grid-template-columns: minmax(0, 1fr);
   }
   .propuestas-fila-completa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .propuestas-fila-corta {
     grid-template-columns: minmax(0, 1fr);
   }
   .propuestas-lugar-del-precio {

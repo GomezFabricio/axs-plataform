@@ -42,7 +42,7 @@ export const BASE_LAPACHO: BaseDelCatalogo = {
   destacadoFin: "#FBF1F5",
   franjaBorde: "#EADBE2",
   campoFondo: "#FFFFFF",
-  campoBorde: "#E0CCD6",
+  campoBorde: "#9F8C96",
   tinteDeSombra: "#5A2A40",
 };
 
@@ -76,7 +76,7 @@ export const BASE_BANADO: BaseDelCatalogo = {
   destacadoFin: "#EFF6F2",
   franjaBorde: "#D8E3DD",
   campoFondo: "#FFFFFF",
-  campoBorde: "#C8D7CE",
+  campoBorde: "#86948C",
   tinteDeSombra: "#1D4633",
 };
 
@@ -110,7 +110,7 @@ export const BASE_LAGUNA: BaseDelCatalogo = {
   destacadoFin: "#EEF6F9",
   franjaBorde: "#D6E2E7",
   campoFondo: "#FFFFFF",
-  campoBorde: "#C6D6DC",
+  campoBorde: "#849399",
   tinteDeSombra: "#124352",
 };
 
@@ -146,7 +146,7 @@ export const BASE_NOCHE: BaseDelCatalogo = {
   destacadoFin: "#221F2C",
   franjaBorde: "#29323F",
   campoFondo: "#19202A",
-  campoBorde: "#36414F",
+  campoBorde: "#626E7D",
   tinteDeSombra: "#06090E",
 };
 

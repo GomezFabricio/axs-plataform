@@ -66,7 +66,10 @@ export function TablaDeHorarios({ horarios, idDelTitulo }: { horarios: readonly 
   );
 }
 
-/** Las reglas que los estilos en línea no pueden escribir: la tabla, las columnas y lo que cambia en el celular. */
+/**
+ * Las reglas que los estilos en línea no pueden escribir: la tabla, las columnas y lo que cambia en el celular. Debajo de 480 px
+ * cada horario pone el día encima de las horas: en dos columnas, el máximo se salía de un celular de 390 px.
+ */
 export const ESTILO_DEL_LOCAL = `.local-horarios {
   width: 100%;
   margin: 0;
@@ -115,5 +118,27 @@ export const ESTILO_DEL_LOCAL = `.local-horarios {
 @media (max-width: 859px) {
   .local-foto-y-datos {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 479px) {
+  .local-horarios,
+  .local-horarios tbody {
+    display: block;
+  }
+  .local-horarios tr,
+  .local-horarios th,
+  .local-horarios td {
+    display: block;
+  }
+  .local-horarios th {
+    padding: 14px 0 2px;
+  }
+  .local-horarios td {
+    padding: 0 0 14px;
+    border-top: 0;
+    text-align: left;
+  }
+  .local-horarios tr:last-child th {
+    border-bottom: 0;
   }
 }`;

@@ -1,4 +1,5 @@
 import { VARIANTES, type Ajustes, type Seccion, type SeccionDe } from "@axs/cms-client";
+import { ETIQUETAS_DE_RED } from "@axs/cms-client/claves";
 import { contenidoDeSabrina, seccionesDeMuestra, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
 import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
@@ -199,6 +200,18 @@ describe("las propuestas", () => {
     expect(hoja).toMatch(/@media \(max-width: \d+px\)\s*\{[^@]*\.propuestas-destacada\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
   });
 
+  it("debajo de 900 px las filas de la lista ponen el precio debajo del nombre: un precio largo no aplasta el nombre", () => {
+    const html = dibujar(propuestasCon(3, true, "destacadaYLista"));
+    const filas = [...documentoDe(html).querySelectorAll("[data-fila] .propuestas-fila-corta")];
+
+    expect(filas.length).toBe(2);
+    // El estilo en línea no fija las columnas: si lo hiciera, la hoja del celular no podría cambiarlas.
+    for (const fila of filas) expect(fila.getAttribute("style") ?? "").not.toContain("grid-template-columns");
+    const hoja = hojasDe(html);
+    expect(hoja).toMatch(/\.propuestas-fila-corta\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) auto/);
+    expect(hoja).toMatch(/@media \(max-width: 899px\)\s*\{[^@]*\.propuestas-fila-corta\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  });
+
   it("en filas, cada propuesta es una fila con lo que incluye al medio y el precio a la derecha, y la destacada se distingue por su fondo", () => {
     const seccion = propuestasCon(4, true, "filas");
     const documento = documentoDe(dibujar(seccion));
@@ -297,6 +310,20 @@ describe("los contenidos", () => {
         expect(iconos).toEqual(redes.map((red) => `ph ph-${ICONO_ESPERADO[red]}`));
       });
 
+      it("la red de cada pieza se anuncia: su nombre va en el enlace, oculto a la vista, como lo escriben las claves", () => {
+        const seccion = conVariante(seccionesDeMuestra.contenidos, variante);
+        const enlaces = [...documentoDe(dibujar(seccion)).querySelectorAll("a")];
+
+        seccion.piezas.forEach((pieza, i) => {
+          const red = enlaces[i]!.querySelector("[data-red]");
+          expect(textoDe(red), `pieza ${i + 1}`).toBe(ETIQUETAS_DE_RED[pieza.red]);
+          // Oculto a la vista y no a un lector de pantalla: recortado, nunca `display:none` ni `aria-hidden`.
+          expect(red!.getAttribute("style")).toMatch(/clip-path:inset\(50%\)/);
+          expect(red!.getAttribute("style")).not.toMatch(/display:none|visibility:hidden/);
+          expect(red!.hasAttribute("aria-hidden")).toBe(false);
+        });
+      });
+
       it("sin fotos, cada portada es la silueta vertical con su play, sin ninguna foto", () => {
         const documento = documentoDe(dibujar(conVariante(seccionesSinFotos.contenidos, variante)));
         const siluetas = [...documento.querySelectorAll("[data-portada] [aria-hidden]")].filter((elemento) => elemento.tagName === "DIV");
@@ -366,6 +393,31 @@ describe("los contenidos", () => {
     expect([...tres.children].map((celda) => celda.hasAttribute("data-grande"))).toEqual([true, false, false]);
     expect(dos.getAttribute("style")).toContain("repeat(4,minmax(0,1fr))");
     expect(dos.getAttribute("style")).toContain("repeat(2,auto)");
+  });
+
+  it("sin piezas chicas (2, el mínimo para publicar, o 1 en la vista previa) cada grande lleva su proporción 4:5: nada más le da alto", () => {
+    // P1 de la revisión final: con 2 piezas las portadas medían 510×0 a 1440 px, porque las dos filas no tenían quién las llenara.
+    for (const cantidad of [1, 2]) {
+      const portadas = [...documentoDe(dibujar(contenidosCon(cantidad, "cuadricula"))).querySelectorAll("[data-portada]")];
+      expect(portadas.length).toBe(cantidad);
+      for (const portada of portadas) expect(portada.getAttribute("style"), `${cantidad} piezas`).toContain("aspect-ratio:4 / 5");
+    }
+    // Con chicas, la grande no lleva proporción: toma el alto de las dos filas que llenan las chicas.
+    const grande = documentoDe(dibujar(contenidosCon(3, "cuadricula"))).querySelector("[data-grande] [data-portada]")!;
+    expect(grande.getAttribute("style")).not.toContain("aspect-ratio");
+  });
+
+  it("con más de 4 columnas (de 4 a 8 piezas), entre 720 y 1023 px la cuadrícula usa las dos columnas del celular", () => {
+    // P2 de la revisión final: a 768 px, con 8 piezas, cada celda medía 88 px y un título de 60 caracteres ocupaba 8 líneas.
+    for (let cantidad = 2; cantidad <= 8; cantidad++) {
+      const grilla = documentoDe(dibujar(contenidosCon(cantidad, "cuadricula"))).querySelector("[data-grilla]")!;
+      expect(grilla.hasAttribute("data-ancha"), `${cantidad} piezas`).toBe(Number(grilla.getAttribute("data-columnas")) > 4);
+    }
+    const hoja = hojasDe(dibujar(contenidosCon(8, "cuadricula")));
+    expect(hoja).toMatch(
+      /@media \(min-width: 720px\) and \(max-width: 1023px\)\s*\{[\s\S]*\.contenidos-grilla\[data-ancha\]\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)\s*!important/,
+    );
+    expect(hoja).toMatch(/\.contenidos-grilla\[data-ancha\] > li:first-child[^{]*\{[^}]*grid-column:\s*1 \/ -1/);
   });
 
   it("en el celular la cuadrícula tiene dos columnas, con la primera a lo ancho y, si la última queda sola, también", () => {

@@ -107,6 +107,16 @@ describe("las dos variantes del local", () => {
     for (const largo of documento.querySelectorAll("address, [data-referencia]")) expect(estiloDe(largo), largo.tagName).toContain("overflow-wrap:anywhere");
   });
 
+  it("debajo de 480 px cada horario pone el día encima de las horas: el máximo no se sale de un celular de 390 px", () => {
+    // Revisión final de los moldes: a 390 px, con los textos en su tope, la tabla de dos columnas se salía de la pantalla.
+    const hoja = [...htmlDe({ ...seccionesMaximasDePerfumes.local, variante: "datos" }).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]!).join("\n");
+    const celular = /@media \(max-width: 479px\)\s*\{([\s\S]*?)\n\}/.exec(hoja);
+
+    expect(celular).not.toBeNull();
+    expect(celular![1]).toMatch(/\.local-horarios tr,\s*\.local-horarios th,\s*\.local-horarios td\s*\{[^}]*display:\s*block/);
+    expect(celular![1]).toMatch(/\.local-horarios td\s*\{[^}]*text-align:\s*left/);
+  });
+
   it.each(VARIANTES)("%s: el mínimo y sin fotos se dibujan completos", (variante) => {
     for (const contenido of [seccionesMinimasDePerfumes.local, seccionesSinFotosDePerfumes.local]) {
       const documento = documentoDe(htmlDe({ ...contenido, variante }));

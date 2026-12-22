@@ -84,6 +84,14 @@ describe("el layout del sitio", () => {
     expect(html).toContain('data-movimiento="suave"');
   });
 
+  it("con una paleta oscura <html> pide color-scheme dark; con una clara, no (P8 de la revisión final)", async () => {
+    cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, paleta: "noche" } });
+    expect(renderToStaticMarkup(await layout("rocio-villalba"))).toMatch(/^<html [^>]*style="[^"]*color-scheme:dark/);
+
+    cms.obtenerSitio.mockResolvedValue(ROCIO);
+    expect(renderToStaticMarkup(await layout("rocio-villalba"))).not.toContain("color-scheme");
+  });
+
   it("un sitio de perfumes lleva la tipografía y la paleta de su molde", async () => {
     cms.obtenerSitio.mockResolvedValue({ ...ROCIO, ajustes: { ...ROCIO.ajustes, molde: "perfumes", paleta: "azahar" } });
 

@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata, Viewport } from "next";
 import { esMoldeGenerico } from "@axs/cms-client/moldes";
 import { ProveedorDeMovimiento } from "@axs/secciones/basicos";
-import { PALETA_LAPACHO, variablesDePaleta } from "@axs/secciones/paletas";
+import { PALETA_LAPACHO, estiloDeLaRaiz, variablesDePaleta } from "@axs/secciones/paletas";
 import { LenisProvider } from "@/components/LenisProvider";
 import { sitioGenerico } from "@/lib/contenido";
 import { METADATOS_DEL_404, VIEWPORT_DEL_404, metadatosDe, paletaDe, viewportDe } from "@/lib/metadatos";
@@ -48,7 +48,7 @@ export default async function LayoutDelSitio({ params, children }: Parametros & 
   }
   const { ajustes } = sitio;
   return (
-    <html lang="es" className={TIPOGRAFIAS[sitio.ajustes.molde].clases} style={variablesDePaleta(paletaDe(ajustes)) as CSSProperties}>
+    <html lang="es" className={TIPOGRAFIAS[sitio.ajustes.molde].clases} style={estiloDeLaRaiz(paletaDe(ajustes)) as CSSProperties}>
       <body>
         <ProveedorDeMovimiento estilo={ajustes.estiloDeAnimacion}>
           <LenisProvider>{children}</LenisProvider>

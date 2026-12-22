@@ -55,8 +55,12 @@ describe("Precio", () => {
     const html = dibujar({ monto: 85000, promocional: 68000, promocionHasta: "2027-01-31" });
 
     // El anterior, tachado y en el tono tenue; el de promoción, en el acento del texto; la fecha, debajo de los dos.
-    expect(html).toMatch(/<s\s[^>]*var\(--texto-tenue\)[^>]*>\$\s85\.000<\/s>/);
-    expect(html).toMatch(/var\(--acento-texto\)[^>]*>\$\s68\.000</);
+    // `<del>` y `<ins>`: el tachado también se anuncia, no solo se ve.
+    expect(html).toMatch(/<del\s[^>]*var\(--texto-tenue\)[^>]*>\$\s85\.000<\/del>/);
+    expect(html).toMatch(/<ins\s[^>]*var\(--acento-texto\)[^>]*>\$\s68\.000<\/ins>/);
+    // El de promoción no se subraya: `<ins>` lo subraya por omisión.
+    expect(html).toMatch(/<ins\s[^>]*text-decoration:none/);
+    expect(html).not.toMatch(/<s[\s>]/);
     expect(html.indexOf("68.000")).toBeGreaterThan(html.indexOf("85.000"));
     expect(html.indexOf("Hasta el 31 de enero")).toBeGreaterThan(html.indexOf("68.000"));
     expect(leido(html)).toBe("$ 85.000 $ 68.000 Hasta el 31 de enero");

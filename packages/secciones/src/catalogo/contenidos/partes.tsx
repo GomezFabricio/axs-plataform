@@ -1,4 +1,4 @@
-import { anclaDe, type Red } from "@axs/cms-client/claves";
+import { ETIQUETAS_DE_RED, anclaDe, type Red } from "@axs/cms-client/claves";
 import type { Ajustes, SeccionDe } from "@axs/cms-client";
 import type { CSSProperties, ReactNode } from "react";
 import { hayArchivo } from "../../archivos";
@@ -118,10 +118,20 @@ export function HojaDeLasPiezas() {
   );
 }
 
+/** Oculto a la vista y no a un lector de pantalla: recortado a nada, sin `display:none`. */
+const SOLO_PARA_LECTORES: CSSProperties = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+};
+
 /**
  * Una pieza: un enlace a su publicación con la portada y, debajo, el título y el ícono de la red. `forma` es la proporción de la
- * portada (la tira la quiere 9:16; en la cuadrícula la pone la grilla). El nombre del enlace es el título; el ícono de la red no
- * se lee. La portada sin foto es la silueta vertical con su play.
+ * portada (la tira la quiere 9:16; en la cuadrícula la pone la grilla). El nombre del enlace es el título y, después, el nombre de
+ * la red (`ETIQUETAS_DE_RED`), oculto a la vista: el ícono no se lee. La portada sin foto es la silueta vertical con su play.
  */
 export function PiezaDeContenido({
   pieza,
@@ -155,12 +165,15 @@ export function PiezaDeContenido({
             <ImagenOSilueta medio={pieza.portada} forma="vertical" motivo="video" recorte carga="lazy" tono={tonoDeLaSilueta(posicion)} />
           </div>
         </div>
-        <figcaption style={{ display: "flex", alignItems: "flex-start", gap: 10, paddingTop: 12 }}>
+        <figcaption style={{ position: "relative", display: "flex", alignItems: "flex-start", gap: 10, paddingTop: 12 }}>
           <span style={{ flex: "none", display: "inline-flex", marginTop: 3 }}>
             <Icono nombre={ICONO_DE_RED[pieza.red]} peso="regular" size={18} color="var(--acento-texto)" />
           </span>
           <span data-titulo="" style={{ minWidth: 0, fontSize: 15, fontWeight: 500, lineHeight: 1.4, color: "var(--texto)", overflowWrap: "anywhere" }}>
             {pieza.titulo}
+          </span>{" "}
+          <span data-red="" style={SOLO_PARA_LECTORES}>
+            {ETIQUETAS_DE_RED[pieza.red]}
           </span>
         </figcaption>
       </figure>

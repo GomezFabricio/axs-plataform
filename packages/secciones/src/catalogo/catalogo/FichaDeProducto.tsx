@@ -110,9 +110,9 @@ const DESCRIPCION: CSSProperties = {
 };
 
 /*
- * La ficha encima de todo, con el fondo de la página velado por el color del texto (tintado, nunca negro) y una entrada corta
- * de opacidad y `transform` (`data-entra`, solo si `useSeMueve` dice que se mueve). En el celular, la foto arriba y los datos
- * debajo; en escritorio, lado a lado.
+ * La ficha encima de todo, con la página velada por su propio fondo y separada de él por su sombra tintada (P6 de la revisión
+ * final: velada con `--texto`, una paleta oscura quedaba gris), y una entrada corta de opacidad y `transform` (`data-entra`, solo
+ * si `useSeMueve` dice que se mueve). En el celular, la foto arriba y los datos debajo; en escritorio, lado a lado.
  */
 const ESTILO_DE_LA_FICHA = `.catalogo-ficha {
   width: min(980px, calc(100vw - 32px));
@@ -132,7 +132,7 @@ const ESTILO_DE_LA_FICHA = `.catalogo-ficha {
   animation: catalogo-ficha-entra 0.28s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 .catalogo-ficha::backdrop {
-  background: color-mix(in srgb, var(--texto) 46%, transparent);
+  background: color-mix(in srgb, var(--fondo) 84%, transparent);
 }
 html:has(.catalogo-ficha[open]) {
   overflow: hidden;

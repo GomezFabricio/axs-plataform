@@ -1,13 +1,11 @@
 import type { Block } from "payload";
-import { REDES, type Red, type SeccionDeContenidos } from "@axs/cms-client";
+import { ETIQUETAS_DE_RED, REDES, type SeccionDeContenidos } from "@axs/cms-client";
 import type { Contenidos } from "../../payload-types";
 import { aAccion, aMedioOSilueta, type ContextoDeArmado } from "../contrato/comunes";
 import { bloqueDe, campoAccion, campoFotoDeCatalogo, campoTexto } from "./comunes";
 
 /** Cuántas piezas entran en la sección (diseño, sección 8.6). */
 export const MAXIMO_DE_PIEZAS = 8;
-
-const ETIQUETAS_DE_RED: Readonly<Record<Red, string>> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", otra: "Otra" };
 
 /**
  * Sus mejores publicaciones (diseño, sección 8.6): la portada, el título y la red de cada una, con un enlace a la

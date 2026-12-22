@@ -74,6 +74,13 @@ describe("el muestrario", () => {
     expect(cms.obtenerSitio).not.toHaveBeenCalled();
   });
 
+  it("con una paleta oscura, :root pide color-scheme dark; con una clara, no (P8 de la revisión final)", async () => {
+    vi.stubEnv("MUESTRARIO", "1");
+
+    expect(await pagina({ ...FAQ, paleta: "noche" })).toMatch(/:root\{[^}]*;color-scheme:dark\}/);
+    expect(await pagina(FAQ)).not.toContain("color-scheme");
+  });
+
   it("cada contenido es su fixture: mínimo y máximo", async () => {
     vi.stubEnv("MUESTRARIO", "1");
 

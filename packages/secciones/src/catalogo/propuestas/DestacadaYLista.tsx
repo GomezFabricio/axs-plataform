@@ -91,7 +91,10 @@ function Panel({ propuesta, ajustes }: { propuesta: PropuestaDeLaSeccion; ajuste
   );
 }
 
-/** Las demás propuestas: filas separadas por una línea fina, con el nombre y la descripción a la izquierda y el precio a la derecha. */
+/**
+ * Las demás propuestas: filas separadas por una línea fina, con el nombre y la descripción a la izquierda y el precio a la derecha;
+ * debajo de 900 px, el precio va debajo del nombre (`propuestas-fila-corta`), así un precio largo no aplasta el nombre.
+ */
 function ListaDeFilas({ filas, ajustes, style }: { filas: readonly PropuestaDeLaSeccion[]; ajustes: Ajustes; style?: CSSProperties }): ReactNode {
   return (
     <ul role="list" style={{ margin: 0, padding: 0, listStyle: "none", ...style }}>
@@ -102,7 +105,7 @@ function ListaDeFilas({ filas, ajustes, style }: { filas: readonly PropuestaDeLa
           style={{ margin: 0, padding: 0, borderTop: "1px solid var(--borde-tenue)", ...(posicion === filas.length - 1 ? { borderBottom: "1px solid var(--borde-tenue)" } : {}) }}
         >
           <Reveal desplazamiento={14} duracion={0.7} delay={Math.min(posicion, 5) * 0.07}>
-            <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", gap: "12px 24px", alignItems: "baseline", padding: "clamp(20px,2.4vw,28px) 0" }}>
+            <div className="propuestas-fila-corta" style={{ display: "grid", gap: "12px 24px", alignItems: "baseline", padding: "clamp(20px,2.4vw,28px) 0" }}>
               <div style={{ minWidth: 0 }}>
                 <Nombre propuesta={propuesta} tamano="clamp(20px,2vw,24px)" />
                 <Descripcion propuesta={propuesta} />

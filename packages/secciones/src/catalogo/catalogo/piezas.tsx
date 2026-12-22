@@ -19,7 +19,7 @@ export const SECCION: CSSProperties = {
   padding: "clamp(72px,10vw,128px) clamp(20px,5vw,64px)",
 };
 
-export const ANCHO: CSSProperties = { maxWidth: 1240, margin: "0 auto" };
+export const ANCHO: CSSProperties = { maxWidth: 1160, margin: "0 auto" };
 
 const TITULO: CSSProperties = {
   margin: 0,
