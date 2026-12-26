@@ -30,7 +30,7 @@ export interface ContextoDeArmado {
   molde?: ClaveMolde;
   /**
    * El sitio no muestra una presentación sin precio, en ninguna de sus secciones (D22 del sitio de decants): lo decide su catálogo
-   * (`presentacionesSinPrecio: "ocultar"`) y vale para todo el sitio, no solo para el catálogo. Sin él, o en falso, valen las de
+   * (`presentacionesSinPrecio: "ocultar"`) en un molde que lo declara (`ocultaSinPrecioEnTodoElSitio`), y vale para todo el sitio. Sin él, o en falso, valen las de
    * siempre: la presentación sin monto llega y el sitio dice «A consultar».
    */
   ocultarSinPrecio?: boolean;

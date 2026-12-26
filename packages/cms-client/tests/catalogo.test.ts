@@ -373,14 +373,20 @@ describe("moldes", () => {
     expect(armarMolde(moldeCon({ minimoParaFiltros: 2 })).minimoParaFiltros).toBe(2);
   });
 
+  it("armarMolde acepta ocultaSinPrecioEnTodoElSitio (D22 para todo el sitio) y lo deja como está", () => {
+    expect(armarMolde(moldeCon({ ocultaSinPrecioEnTodoElSitio: true })).ocultaSinPrecioEnTodoElSitio).toBe(true);
+    expect(armarMolde(moldeCon({})).ocultaSinPrecioEnTodoElSitio).toBeUndefined();
+  });
+
   it("armarMolde rechaza un mínimo de filtros que no es entero de 2 o más", () => {
     for (const invalido of [1, 0, -3, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() => armarMolde(moldeCon({ minimoParaFiltros: invalido })), String(invalido)).toThrow(/minimoParaFiltros/);
     }
   });
 
-  it("ningún molde de hoy declara los tres campos nuevos: Acosta, Casa Benítez y Sabrina siguen como estaban", () => {
+  it("ningún molde de hoy declara los campos nuevos: Acosta, Casa Benítez y Sabrina siguen como estaban", () => {
     for (const molde of Object.values(MOLDES)) {
+      expect(molde.ocultaSinPrecioEnTodoElSitio, molde.clave).toBeUndefined();
       expect(molde.ofreceLogo, molde.clave).toBeUndefined();
       expect(molde.generoYFamiliaOpcionales, molde.clave).toBeUndefined();
       expect(molde.minimoParaFiltros, molde.clave).toBeUndefined();

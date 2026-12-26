@@ -155,7 +155,7 @@ export function armarContenidoDeSitio(
   // compara con él. El molde es el del documento: de él sale lo que el sitio no decide (el mínimo de los filtros).
   const contexto: ContextoDeArmado = {
     molde: sitio.molde,
-    ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio(sitio.secciones),
+    ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio(sitio.molde, sitio.secciones),
     ...entrada,
     clientaId: clienta.id,
   };

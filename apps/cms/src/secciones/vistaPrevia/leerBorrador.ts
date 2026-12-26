@@ -264,7 +264,7 @@ async function armarVistaPrevia(
     clientaId: clienta.id,
     productos,
     molde: sitio.molde,
-    ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio(sitio.secciones),
+    ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio(sitio.molde, sitio.secciones),
   };
   const secciones: Seccion[] = [];
   const fuera: string[] = [];

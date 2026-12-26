@@ -44,9 +44,30 @@ const DE_DECANTS = {
   decantsCombos: VARIANTES.decantsCombos,
 };
 
+/** Si el molde de prueba declara D22 para todo el sitio, como lo hará el molde de decants (tarea 12). Lo enciende `conD22EnTodoElSitio`. */
+let d22EnTodoElSitio = false;
+
+/** Corre la acción con el molde declarando que lo que el catálogo oculta por no tener precio se oculta en todo el sitio. */
+async function conD22EnTodoElSitio<T>(accion: () => Promise<T>): Promise<T> {
+  d22EnTodoElSitio = true;
+  try {
+    return await accion();
+  } finally {
+    d22EnTodoElSitio = false;
+  }
+}
+
 /** El molde de Casa Benítez con las tres exclusivas y tres secciones visibles como mínimo (el sitio de prueba no lleva más). */
 function enElMolde<T>(accion: () => Promise<T>): Promise<T> {
-  return conElMoldeCambiado("casaBenitez", { minimoDeVisibles: 3, tipos: { ...MOLDES.casaBenitez.tipos, ...DE_DECANTS } as Molde["tipos"] }, accion);
+  return conElMoldeCambiado(
+    "casaBenitez",
+    {
+      minimoDeVisibles: 3,
+      tipos: { ...MOLDES.casaBenitez.tipos, ...DE_DECANTS } as Molde["tipos"],
+      ...(d22EnTodoElSitio ? { ocultaSinPrecioEnTodoElSitio: true as const } : {}),
+    },
+    accion,
+  );
 }
 
 const AJENO = "Ese producto no es del cliente de este sitio.";
@@ -383,12 +404,12 @@ describe("D22 en todo el sitio: si el catálogo oculta lo que no tiene precio, l
     ]);
   }
 
-  it("con ocultar, las promociones y los combos no muestran la presentación sin precio ni el perfume que no tiene ninguna con precio", async () => {
+  it("con ocultar, en un molde que lo declara, las promociones y los combos no muestran la presentación sin precio ni el perfume que no tiene ninguna con precio", async () => {
     const clienta = await crearClienta();
     const perfumes = await perfumesParaD22(clienta);
     await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar" }), promociones(), combos([combo(perfumes, { nombre: "Con uno sin precio" })])], { publicado: true });
 
-    const contenido = await publicado(clienta);
+    const contenido = await conD22EnTodoElSitio(() => publicado(clienta));
 
     expect(seccion(contenido, "promociones")?.productos.map((producto) => [producto.id, producto.presentaciones.map((p) => p.etiqueta)])).toEqual([
       [perfumes[0], ["frasco de 100 ml"]],
@@ -402,7 +423,7 @@ describe("D22 en todo el sitio: si el catálogo oculta lo que no tiene precio, l
     const perfumes = await tresPerfumes(clienta, [{ presentaciones: [SIN_PRECIO, CON_PRECIO] }, { presentaciones: [CON_PRECIO] }, { presentaciones: [CON_PRECIO, SIN_PRECIO] }]);
     await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar" }), combos([combo(perfumes)])], { publicado: true });
 
-    const entregado = seccion(await publicado(clienta), "decantsCombos");
+    const entregado = seccion(await conD22EnTodoElSitio(() => publicado(clienta)), "decantsCombos");
 
     expect(entregado?.combos[0]?.productos.map((producto) => producto.presentaciones.map((p) => p.etiqueta))).toEqual([["decant de 5 ml"], ["decant de 5 ml"], ["decant de 5 ml"]]);
   });
@@ -432,10 +453,92 @@ describe("D22 en todo el sitio: si el catálogo oculta lo que no tiene precio, l
     const perfumes = await perfumesParaD22(clienta);
     const sitio = await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar" }), promociones(), combos([combo(perfumes)])], { publicado: true });
 
-    const previa = await vistaPrevia(clienta, sitio, titular);
+    const previa = await conD22EnTodoElSitio(() => vistaPrevia(clienta, sitio, titular));
 
     expect(seccion(previa, "promociones")?.productos.map((producto) => producto.presentaciones.map((p) => p.etiqueta))).toEqual([["frasco de 100 ml"]]);
     expect(seccion(previa, "decantsCombos")?.combos).toEqual([]);
+  });
+
+  it("el catálogo oculto con ocultar decide igual: es lo que el sitio guardó", async () => {
+    const clienta = await crearClienta();
+    const perfumes = await perfumesParaD22(clienta);
+    await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar", visible: false }), promociones(), combos([combo(perfumes)])], { publicado: true });
+
+    const contenido = await conD22EnTodoElSitio(() => publicado(clienta));
+
+    expect(seccion(contenido, "promociones")?.productos.map((producto) => producto.presentaciones.map((p) => p.etiqueta))).toEqual([["frasco de 100 ml"]]);
+    expect(seccion(contenido, "decantsCombos")?.combos).toEqual([]);
+  });
+
+  it("un molde que no declara D22 (como Casa Benítez hoy) deja a ocultar solo en el catálogo: las promociones y los combos traen todo", async () => {
+    const clienta = await crearClienta();
+    const perfumes = await perfumesParaD22(clienta);
+    await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar" }), promociones(), combos([combo(perfumes, { nombre: "Con uno sin precio" })])], { publicado: true });
+
+    const contenido = await publicado(clienta);
+
+    expect(seccion(contenido, "promociones")?.productos[0]?.presentaciones.map((p) => p.etiqueta)).toEqual(["decant de 10 ml", "frasco de 100 ml"]);
+    expect(seccion(contenido, "decantsCombos")?.combos.map((c) => c.nombre)).toEqual(["Con uno sin precio"]);
+  });
+
+  it("en un sitio de perfumes con ocultar, los destacados y las promociones siguen entregando las presentaciones sin precio; el catálogo, no", async () => {
+    const clienta = await crearClienta();
+    const [conPromocion, sinPrecio, conPrecio] = await perfumesParaD22(clienta);
+    const delMolde = { catalogo: VARIANTES.catalogo, destacados: VARIANTES.destacados, promociones: VARIANTES.promociones } as Molde["tipos"];
+    const base = await contenidoMinimoDeMarcaPersonal(clienta);
+    const [portada, proposito, , faq] = base["secciones"] as Seccion[];
+    await conLosTiposEnElMolde("perfumes", delMolde, () =>
+      crearSitio(clienta, {
+        publicado: true,
+        datos: {
+          ...base,
+          molde: "perfumes",
+          paleta: "azahar",
+          secciones: [
+            portada,
+            proposito,
+            faq,
+            catalogo({ presentacionesSinPrecio: "ocultar" }),
+            { blockType: "destacados", variante: "tira", visible: true, titulo: "Los más pedidos", productos: [conPromocion, sinPrecio, conPrecio], ...CONSULTA, mensajeDeConsulta: "Hola, quiero {producto}.", textos: { consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" } },
+            promociones(),
+          ],
+        },
+      }),
+    );
+
+    const contenido = ContenidoDeSitioSchema.parse(
+      await (await conLosTiposEnElMolde("perfumes", delMolde, () => pedir("GET", `/api/sitios/${clienta.slug}/contenido`, { cabeceras: { "x-forwarded-for": ipNueva() } }))).json(),
+    );
+    const destacados = contenido.secciones.find((candidata): candidata is SeccionDe<"destacados"> => candidata.tipo === "destacados");
+    const delCatalogo = contenido.secciones.find((candidata): candidata is SeccionDe<"catalogo"> => candidata.tipo === "catalogo");
+
+    expect(destacados?.productos.map((producto) => producto.id)).toEqual([conPromocion, sinPrecio, conPrecio]);
+    expect(destacados?.productos[0]?.presentaciones.map((p) => p.etiqueta)).toEqual(["decant de 10 ml", "frasco de 100 ml"]);
+    expect(seccion(contenido, "promociones")?.productos[0]?.presentaciones.map((p) => p.etiqueta)).toEqual(["decant de 10 ml", "frasco de 100 ml"]);
+    // El catálogo sigue con su opción: sin el perfume que no tiene ninguna presentación con precio.
+    expect(delCatalogo?.productos.map((producto) => producto.id).sort()).toEqual([conPromocion, conPrecio].sort());
+  });
+
+  it("el producto estrella del lujo también: en un molde que lo declara, el producto sin precio llega nulo; en uno que no, llega", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const [, sinPrecio] = await perfumesParaD22(clienta);
+    const material = MOLDES.casaBenitez.material?.productoEstrella?.[0];
+    const estrella = {
+      blockType: "productoEstrella",
+      variante: "secuencia",
+      visible: true,
+      titulo: "El perfume del mes",
+      producto: sinPrecio,
+      material,
+      momentos: [{ titulo: "Salida", texto: "Lo primero que se siente." }, { titulo: "Fondo", texto: "Lo que queda." }],
+      boton: { texto: "Consultar", accion: { tipo: "whatsapp", mensaje: "Hola" } },
+    };
+    const sitio = await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar" }), estrella]);
+    const delEstrella = (contenido: ContenidoDeSitio) => contenido.secciones.find((candidata): candidata is SeccionDe<"productoEstrella"> => candidata.tipo === "productoEstrella");
+
+    expect(delEstrella(await vistaPrevia(clienta, sitio, titular))?.producto?.id).toBe(sinPrecio);
+    expect(delEstrella(await conD22EnTodoElSitio(() => vistaPrevia(clienta, sitio, titular)))?.producto).toBeNull();
   });
 });
 

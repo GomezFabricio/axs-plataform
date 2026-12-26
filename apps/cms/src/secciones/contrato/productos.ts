@@ -1,5 +1,6 @@
 import {
   ESTACIONES,
+  MOLDES,
   ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
@@ -7,6 +8,7 @@ import {
   MOMENTOS,
   ProductoSchema,
   textosDeEjemploDelProducto,
+  type ClaveMolde,
   type FamiliaOlfativa,
   type Genero,
   type Producto as ProductoDelContrato,
@@ -113,12 +115,17 @@ export function soloLoQueTienePrecio(productos: readonly ProductoDelContrato[]):
 }
 
 /**
- * Si el catálogo del sitio oculta las presentaciones sin precio (`presentacionesSinPrecio: "ocultar"`): entonces el sitio entero no
- * las muestra (D22 del sitio de decants, decidido por Axs el 2026-12-26). Mira todo catálogo guardado, esté visible o no: es lo que
- * el sitio decidió. Un sitio sin catálogo, o con uno que las deja «a consultar», no oculta nada: Acosta, Rocío y Casa Benítez no
- * cambian. Quien arma el contexto (`armarContenidoDeSitio` y la vista previa) lo pone en `ocultarSinPrecio`.
+ * Si el sitio entero oculta las presentaciones sin precio (D22 del sitio de decants, decidido por Axs el 2026-12-26): solo si el
+ * molde lo declara (`ocultaSinPrecioEnTodoElSitio`) y su catálogo guarda `presentacionesSinPrecio: "ocultar"`. Mira todo catálogo
+ * guardado, esté visible o no: es lo que el sitio decidió. En un molde que no lo declara (perfumes, Casa Benítez), o en un sitio sin
+ * catálogo o con uno «a consultar», la opción del catálogo vale solo para el catálogo: Acosta, Rocío y Casa Benítez no cambian. Quien
+ * arma el contexto (`armarContenidoDeSitio` y la vista previa) lo pone en `ocultarSinPrecio`.
  */
-export function elSitioOcultaLoQueNoTienePrecio(secciones: ReadonlyArray<{ blockType: string; presentacionesSinPrecio?: string | null }> | null | undefined): boolean {
+export function elSitioOcultaLoQueNoTienePrecio(
+  molde: unknown,
+  secciones: ReadonlyArray<{ blockType: string; presentacionesSinPrecio?: string | null }> | null | undefined,
+): boolean {
+  if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde) || MOLDES[molde as ClaveMolde].ocultaSinPrecioEnTodoElSitio !== true) return false;
   return (secciones ?? []).some((seccion) => seccion.blockType === "catalogo" && seccion.presentacionesSinPrecio === "ocultar");
 }
 
@@ -129,7 +136,7 @@ export function productosDelContexto(contexto: ContextoDeArmado): ProductoDelCon
 
 /**
  * Los productos que muestran las secciones que no son el catálogo (destacados, promociones, los combos y las dos de lujo): los
- * del armado, y si el sitio oculta lo que no tiene precio (D22), con solo las presentaciones con monto y sin los que no tienen
+ * del armado, y si el sitio oculta lo que no tiene precio (D22, solo en un molde que lo declara), con solo las presentaciones con monto y sin los que no tienen
  * ninguna. Es la misma función que usa el catálogo con `ocultar`.
  */
 export function productosParaMostrar(contexto: ContextoDeArmado): ProductoDelContrato[] {

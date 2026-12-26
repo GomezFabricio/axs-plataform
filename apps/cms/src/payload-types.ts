@@ -909,7 +909,7 @@ export interface Catalogo {
    */
   gruposDeFiltros: ('genero' | 'familia' | 'casa' | 'momento' | 'estacion')[];
   /**
-   * Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve.
+   * Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve. En el sitio de decants vale para todo el sitio (promociones, combos y demás); en los otros sitios, solo para el catálogo.
    */
   presentacionesSinPrecio?: ('aConsultar' | 'ocultar') | null;
   accion: {

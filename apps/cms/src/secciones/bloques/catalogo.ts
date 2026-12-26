@@ -43,7 +43,9 @@ const CAMPO_GRUPOS_DE_FILTROS: SelectField = {
 
 /**
  * Qué hace el catálogo con una presentación que no tiene monto. «A consultar» es lo de siempre; «No mostrarla» la saca, y saca
- * el producto que no tiene ninguna con monto: lo aplica el endpoint, el sitio no decide qué presentación ver.
+ * el producto que no tiene ninguna con monto: lo aplica el endpoint, el sitio no decide qué presentación ver. En un molde que lo
+ * declara (`ocultaSinPrecioEnTodoElSitio`, el de decants, D22) vale para todo el sitio: las promociones, los destacados, los combos
+ * y el lujo tampoco la muestran. En los demás, solo para el catálogo.
  */
 const CAMPO_PRESENTACIONES_SIN_PRECIO: SelectField = {
   name: "presentacionesSinPrecio",
@@ -51,7 +53,10 @@ const CAMPO_PRESENTACIONES_SIN_PRECIO: SelectField = {
   label: "Una presentación sin precio",
   defaultValue: "aConsultar",
   options: PRESENTACIONES_SIN_PRECIO.map((opcion) => ({ label: ETIQUETAS_DE_LAS_PRESENTACIONES_SIN_PRECIO[opcion], value: opcion })),
-  admin: { description: "Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve." },
+  admin: {
+    description:
+      "Si no la mostrás, un perfume que no tiene ninguna presentación con precio tampoco se ve. En el sitio de decants vale para todo el sitio (promociones, combos y demás); en los otros sitios, solo para el catálogo.",
+  },
 };
 
 /**

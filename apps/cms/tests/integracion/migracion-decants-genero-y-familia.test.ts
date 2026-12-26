@@ -45,7 +45,7 @@ function mensaje(quienes: string): string {
 }
 
 describe("la migración del género y la familia opcionales", () => {
-  it("está registrada antes de la del catálogo extendido, que es la última y la primera que baja", () => {
+  it("está registrada antes de la del catálogo extendido, que baja antes que ella", () => {
     const nombres = migrations.map((migracion) => migracion.name);
 
     expect(nombres.indexOf(NOMBRE)).toBeGreaterThan(-1);

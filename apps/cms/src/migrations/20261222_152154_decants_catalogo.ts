@@ -27,7 +27,7 @@ import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
  * fecha de la promoción. Además corre la comprobación de toda la tanda (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca
  * personal, que incluye la de esta migración en primer lugar y es la que dice cuántos productos hay): con un producto cargado se
  * niega antes de tocar nada, así un lote con todo el molde no queda a medio revertir (D57 del molde de perfumerías, H2 del
- * preflight). Es la última registrada, la primera que baja. Toda migración posterior suma sus negativas a esa tanda.
+ * preflight). Cuando se escribió era la última registrada; hoy le siguen las dos de las secciones exclusivas de decants (tarea 11), que bajan antes. Toda migración posterior suma sus negativas a esa tanda.
  */
 
 const NOMBRE = '20261222_152154_decants_catalogo'

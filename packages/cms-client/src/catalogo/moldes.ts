@@ -77,6 +77,12 @@ export interface Molde {
    * cada guardado los pide, como siempre. Solo lo declara un molde cuyo negocio todavía no los tiene definidos.
    */
   generoYFamiliaOpcionales?: true;
+  /**
+   * Lo que el catálogo oculta por no tener precio (`presentacionesSinPrecio: "ocultar"`) no se ve en ninguna sección del sitio
+   * (D22 del sitio de decants): ni las promociones, ni los destacados, ni los combos, ni el lujo. Sin esto, la opción del catálogo
+   * vale solo para el catálogo, como siempre. Lo declara el molde y no lo apaga el cliente.
+   */
+  ocultaSinPrecioEnTodoElSitio?: true;
   /** Desde cuántos productos el catálogo ofrece filtros. Sin esto vale `MINIMO_PARA_FILTROS`. Entero de 2 o más. */
   minimoParaFiltros?: number;
 }

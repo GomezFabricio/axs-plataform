@@ -762,14 +762,18 @@ preflight, la tarea 5 fijó:
 ## D54: Lo que decidió la tarea 11, las tres exclusivas en el contrato y en el CMS (2026-12-26)
 
 **Qué:**
-- **D22 vale para todo el sitio, no solo para el catálogo** [Decidido por Axs el 2026-12-26, a confirmar por Fabricio]. Si el catálogo del sitio guarda
-  `presentacionesSinPrecio: "ocultar"`, las promociones, los destacados, los combos y la pasarela y el producto estrella de lujo tampoco muestran una
-  presentación sin monto, ni un producto que no tiene ninguna con monto (en un combo, un perfume así saca al combo entero). Se resuelve en el armado
-  del CMS con la misma función que usa el catálogo (`soloLoQueTienePrecio`): `ContextoDeArmado.ocultarSinPrecio`, que ponen el endpoint y la vista
-  previa con `elSitioOcultaLoQueNoTienePrecio(sitio.secciones)` (un catálogo guardado con `ocultar`, visible o no: es lo que el sitio decidió).
-  `productosParaMostrar` la aplica; `productosDisponibles` (destacados, combos, lujo) y `productosEnPromocion` parten de ella. El catálogo sigue con su
-  propia opción: `productosDelContexto` no filtra. Un sitio sin catálogo, o con uno «a consultar» (Acosta, Rocío y Casa Benítez), no cambia.
-  **Costo si está mal:** si Fabricio quiere que la pasarela muestre «a consultar», se saca `productosParaMostrar` de `productosDisponibles`.
+- **D22 vale para todo el sitio en los moldes que lo declaran, no solo para el catálogo** [Decidido por Axs el 2026-12-26, a confirmar por Fabricio; acotado por
+  molde en la ronda de arreglos 1, decisión del orquestador]. El molde declara `ocultaSinPrecioEnTodoElSitio?: true` (patrón de DP3; `armarMolde` lo deja
+  pasar). Si el molde lo declara y el catálogo del sitio guarda `presentacionesSinPrecio: "ocultar"`, las promociones, los destacados, los combos y la pasarela y
+  el producto estrella de lujo tampoco muestran una presentación sin monto, ni un producto que no tiene ninguna con monto (en un combo, un perfume así saca al
+  combo entero). Se resuelve en el armado del CMS con la misma función que usa el catálogo (`soloLoQueTienePrecio`): `ContextoDeArmado.ocultarSinPrecio`, que
+  ponen el endpoint y la vista previa con `elSitioOcultaLoQueNoTienePrecio(sitio.molde, sitio.secciones)` (un catálogo guardado con `ocultar`, visible o no: es lo
+  que el sitio decidió). `productosParaMostrar` la aplica; `productosDisponibles` (destacados, combos, lujo) y `productosEnPromocion` parten de ella. El catálogo
+  sigue con su propia opción en todo molde: `productosDelContexto` no filtra, y la regla de publicación del catálogo (`reglas/contexto.ts`) cuenta con la opción de
+  cada catálogo y no cambia. En los demás moldes (perfumes, Casa Benítez), `ocultar` se comporta como en la tarea 5: solo el catálogo. **Ningún molde lo declara
+  todavía: `MOLDE_DECANTS` (tarea 12) tiene que declararlo.** El panel lo dice en la descripción de «Una presentación sin precio».
+  **Costo si está mal:** si Fabricio quiere que la pasarela muestre «a consultar», se saca `productosParaMostrar` de `productosDisponibles`; si quiere que lo decida
+  el catálogo y no el molde, se saca la condición del molde de `elSitioOcultaLoQueNoTienePrecio`.
 - **Las tres exclusivas:** claves, esquemas del contrato, bloques, íconos (`flask`, `list-numbers` y `gift`, comprobados en `@phosphor-icons/web` 2.1.2 y
   distintos de los de todo otro tipo), etiquetas de las variantes, el mensaje `mensajeDeConsultaDeCombo`, los fixtures y las dos migraciones, con los
   topes y los textos de la sección 8. `ProductoSchema` pasó a `catalogo/producto.ts` (se vuelve a exportar desde `contrato.ts`): el esquema del combo lo

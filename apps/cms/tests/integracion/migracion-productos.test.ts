@@ -39,8 +39,8 @@ const DECANTS = migracionDelTramo(migracionesEntre("_decants_productos", "_decan
 const GENERO_Y_FAMILIA = migracionDelTramo(migracionesEntre("_decants_genero_y_familia", "_decants_genero_y_familia"), "_decants_genero_y_familia");
 
 // Los grupos de filtros cuelgan de las tablas del bloque de catálogo que crea la de las secciones de productos (tarea 5 del sitio de
-// decants): soltar esas tablas con `CASCADE` se llevaría sus claves foráneas. Es la última registrada: baja primero de todas y vuelve a
-// subir al final.
+// decants): soltar esas tablas con `CASCADE` se llevaría sus claves foráneas. Cuando se escribió era la última registrada; las dos de las
+// secciones exclusivas de decants (tarea 11) le siguen y no tocan estas tablas: baja primero de las de su tramo y vuelve a subir al final.
 const CATALOGO_EXTENDIDO = migracionDelTramo(migracionesEntre("_decants_catalogo", "_decants_catalogo"), "_decants_catalogo");
 
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
