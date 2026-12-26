@@ -415,7 +415,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
       tipo: "portada",
       variante: "retratoAlCostado",
       copete: "Perfumes árabes en Formosa",
-      titulo: "Oleé el perfume en tu piel antes de elegir el frasco",
+      titulo: "Olé el perfume en tu piel antes de elegir el frasco",
       bajada: "Un poco de cada botella, pasado a un frasquito de 5 o 10 ml. Lo ves y lo olés antes de pagar.",
       botonPrincipal: boton("Ver los perfumes", "catalogo"),
       botonSecundario: { texto: "Escribinos", accion: WHATSAPP },

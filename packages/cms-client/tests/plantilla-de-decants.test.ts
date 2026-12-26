@@ -4,6 +4,7 @@ import {
   FAMILIAS,
   MOLDES,
   PLANTILLAS,
+  NOMBRE_PROVISORIO_DE_DECANTS,
   PLANTILLA_DECANTS,
   SeccionSchema,
   aplicarPlantilla,
@@ -18,7 +19,7 @@ import { contenidoDeDecants } from "../src/fixtures";
  * sección por tipo, el contrato, los marcadores) lo prueba `plantilla.test.ts`; acá, lo de decants.
  */
 
-const GENERACION = { nombre: "Posta", marca: "Posta Decants" };
+const GENERACION = { nombre: "Negocio de prueba", marca: "Negocio de prueba decants" };
 const DE_BOTELLA_ABIERTA = { nombre: contenidoDeDecants.ajustes.nombre, marca: contenidoDeDecants.ajustes.pie.nombre };
 
 function esRegistro(valor: unknown): valor is Record<string, unknown> {
@@ -67,22 +68,27 @@ describe("la plantilla de decants", () => {
   });
 
   it("no se publica sin cambiar el nombre, el WhatsApp, el título y la descripción para buscadores", () => {
+    // Tres textos a reemplazar en los ajustes: el WhatsApp y los dos de los buscadores, que llevan el nombre con sus marcadores.
     const rutas = rutasAReemplazar(PLANTILLA_DECANTS);
-    // Solo estos tres de los ajustes: el resto de lo que dice el sitio sirve igual para el negocio que sea.
     expect(rutas.filter((ruta) => !ruta.startsWith("secciones[")).sort()).toEqual(["datosDeContacto.whatsapp", "seo.descripcion", "seo.titulo"]);
-
-    // El nombre del negocio entra en los dos textos de los buscadores, con sus marcadores: un sitio recién nacido los tiene de
-    // ejemplo y la regla del texto de ejemplo no lo deja publicar hasta que se escriban de verdad.
     const aplicada = aplicarPlantilla(PLANTILLA_DECANTS, GENERACION);
     expect(aplicada.ajustes.seo.titulo).toContain(GENERACION.marca);
     expect(aplicada.ajustes.seo.descripcion).toContain(GENERACION.nombre);
-    expect(aplicada.ajustes.pie.nombre).toBe(GENERACION.nombre);
     const documento = { molde: "decants", nombre: GENERACION.nombre, ...aplicada.ajustes, secciones: [] };
     expect(textosQueSiguenDeEjemplo(documento, PLANTILLA_DECANTS, GENERACION).map(({ ruta }) => ruta).sort()).toEqual([
       "datosDeContacto.whatsapp",
       "seo.descripcion",
       "seo.titulo",
     ]);
+
+    // El nombre no es un texto a reemplazar (chocaría con el nombre de cualquier sitio de muestra): la plantilla deja un nombre
+    // provisorio, fijo y que cabe en el tope del campo, y la regla de publicación del CMS (`nombreProvisorio.test.ts`) no deja publicar
+    // un sitio de este molde mientras se llame así. Solo la plantilla de decants lo tiene.
+    expect(aplicada.ajustes.pie.nombre).toBe(GENERACION.nombre);
+    expect(PLANTILLA_DECANTS.nombreProvisorio).toBe(NOMBRE_PROVISORIO_DE_DECANTS);
+    expect(NOMBRE_PROVISORIO_DE_DECANTS.length).toBeLessThanOrEqual(30);
+    expect(NOMBRE_PROVISORIO_DE_DECANTS).not.toBe(contenidoDeDecants.ajustes.nombre);
+    expect(Object.entries(PLANTILLAS).filter(([, plantilla]) => plantilla?.nombreProvisorio !== undefined).map(([clave]) => clave)).toEqual(["decants"]);
   });
 
   it("los combos, las promociones y las opiniones nacen con sus textos a reemplazar y ninguna persona ni combo inventados", () => {

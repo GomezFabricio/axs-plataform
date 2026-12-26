@@ -877,10 +877,18 @@ entero lo cumpla; las dos barreras de los combos siguen el patrón de los destac
 - **A reemplazar** (bloquean la publicación): el WhatsApp, el título y la descripción para buscadores, y lo que solo el cliente sabe: la bajada de los combos, el título y la
   bajada de las promociones, y las opiniones (títulos, citas, nombres y referencias, sin una sola persona inventada: «Nombre de la persona», «Otra persona»). Lo demás es la voz
   del brief y queda aceptable.
-- **El nombre del negocio NO es un texto a reemplazar de la plantilla**, aunque la sección 15 lo diga. El nombre es `ajustes.nombre`, que Axs fija al crear el sitio; el pie lo toma
-  con `{nombre}`, como las otras plantillas, y el nombre entra en los dos textos de los buscadores (`{marca}` y `{nombre}`), que sí bloquean. Marcar `pie.nombre` como a reemplazar
-  lo hace coincidir con el nombre de cualquier sitio que se publique con su generación (`contrato.test.ts`, «ningún texto de Acosta repite un texto a reemplazar de una plantilla»,
-  lo detectó: «Perfumería Acosta»). Si Fabricio quiere que el nombre bloquee por sí mismo, hace falta una regla propia.
+- **El nombre del negocio bloquea la publicación con una regla propia, no con un texto a reemplazar** (ronda de arreglos 1, secciones 15 y 20 del diseño). El nombre es `ajustes.nombre`, que Axs
+  fija al crear el sitio; el pie lo toma con `{nombre}`, como en las otras plantillas. Marcar `pie.nombre` como a reemplazar lo hace coincidir con el nombre de cualquier sitio que se publique con
+  su generación (`contrato.test.ts`, «ningún texto de Acosta repite un texto a reemplazar de una plantilla», lo detectó), así que:
+  - `Plantilla.nombreProvisorio` (opcional) es un valor fijo de la plantilla; la de decants lo declara: «Nombre del negocio» (`NOMBRE_PROVISORIO_DE_DECANTS`, 18 de los 30 caracteres del campo). Un sitio
+    que se crea sin nombre nace con él (`llenarConLaPlantilla`, que también lo usa para `{nombre}` y `generacion`).
+  - **Regla de publicación `reglaDelNombreProvisorio`**, dentro de `incumplimientosDePublicacion`, así sale también en el aviso de la vista al costado: un sitio cuya plantilla declara un nombre provisorio
+    no se publica mientras su nombre sea ese (sin espacios de las puntas ni mayúsculas). Mensaje, con `path` `nombre`: `Falta el nombre del negocio: el sitio todavía se llama «Nombre del negocio». Cambialo en
+    «Nombre del sitio» antes de publicar.`
+  - **Acotada por molde** como `ocultaSinPrecioEnTodoElSitio`: solo la plantilla de decants lo declara; sin plantilla o con otra, la regla no pide nada (Acosta, Rocío y Casa Benítez no cambian, y un sitio
+    de otro molde que se llame «Nombre del negocio» se publica). Un sitio que Axs creó con un nombre propio no tiene un nombre provisorio, así que no se toma por provisorio.
+  - Tests: `nombreProvisorio.test.ts` (unitario: bloquea, no bloquea con un nombre propio ni con otra plantilla, sale en las reglas y en el aviso), `plantilla-de-decants.test.ts` del CMS (nace con el
+    provisorio, no se publica, con el nombre cambiado se publica) y el de `cms-client` que lleva el nombre del plan.
 - **Los combos nacen sin ningún combo.** Un combo nombra tres perfumes del cliente y la plantilla no conoce ninguno, así que no hay con qué armar uno ni qué marcar como a
   reemplazar; publicar la sección visible pide al menos uno (`LISTAS_CON_MINIMO`), y la bajada a reemplazar obliga a pasar por ella.
 - **El catálogo** filtra por casa, momento y estación y guarda `presentacionesSinPrecio: "ocultar"`. **No escribe `minimoParaFiltros`** (ruling (c)): lo decide el molde (6) y lo arma
@@ -923,6 +931,6 @@ el endpoint entregaría con D22 en todo el sitio: los perfumes con precio, cada 
 
 **Por qué:** la tarea arma lo que las once anteriores dejaron listo; cada desvío del plan (el sitio primero, el nombre, los combos vacíos, los inactivos) sale de una regla que
 la colección ya hace cumplir o de un test que lo detectó.
-**Costo si está mal:** el nombre como texto a reemplazar pide una regla nueva; los combos vacíos se cambian por una lista de muestra con perfumes del cliente cuando haya; los
+**Costo si está mal:** los combos vacíos se cambian por una lista de muestra con perfumes del cliente cuando haya; los
 inactivos se cambian por un borrado si se prefiere (con el riesgo de las relaciones de los combos).
-**Quién:** [Propuesta]; el nombre del negocio, los combos sin combos, el sitio antes que los perfumes y los inactivos son de este implementador, a confirmar por Fabricio.
+**Quién:** [Propuesta]; los combos sin combos, el sitio antes que los perfumes, los inactivos y el valor «Nombre del negocio» (la regla es del orquestador) son de este implementador, a confirmar por Fabricio.

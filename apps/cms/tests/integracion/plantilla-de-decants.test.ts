@@ -1,6 +1,6 @@
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ContenidoDeSitioSchema, MOLDES, PLANTILLA_DECANTS } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, MOLDES, NOMBRE_PROVISORIO_DE_DECANTS, PLANTILLA_DECANTS } from "@axs/cms-client";
 import type { Clienta, Sitio } from "@/payload-types";
 import { BLOQUES } from "@/secciones/bloques";
 import { incumplimientosDeCadaGuardado } from "@/secciones/reglas/cadaGuardado";
@@ -48,9 +48,9 @@ function crearPorElPanel(clienta: Clienta, datos: Registro = {}): Promise<Respon
   });
 }
 
-async function sitioRecienCreado(): Promise<{ clienta: Clienta; titular: UsuarioDeTest; sitio: Sitio }> {
+async function sitioRecienCreado(datos: Registro = {}): Promise<{ clienta: Clienta; titular: UsuarioDeTest; sitio: Sitio }> {
   const clienta = await crearClienta();
-  const respuesta = await crearPorElPanel(clienta);
+  const respuesta = await crearPorElPanel(clienta, datos);
   expect(await erroresDe(respuesta.clone())).toEqual([]);
   expect(respuesta.status).toBe(201);
   const { doc } = (await respuesta.json()) as { doc: Sitio };
@@ -150,6 +150,43 @@ describe("un sitio de decants nace de su plantilla", () => {
     expect(publicado.ajustes.molde).toBe("decants");
     const delCatalogo = publicado.secciones.find((seccion) => seccion.tipo === "catalogo");
     expect(delCatalogo?.tipo === "catalogo" ? delCatalogo.minimoParaFiltros : 0).toBe(MOLDES.decants.minimoParaFiltros);
+  });
+
+  it("un sitio creado sin nombre nace con el provisorio y no se publica mientras lo conserve; creado con un nombre propio, no", async () => {
+    const sinNombre = await sitioRecienCreado({ nombre: undefined });
+    expect((await ultimaVersionDe(sinNombre.sitio)).nombre).toBe(NOMBRE_PROVISORIO_DE_DECANTS);
+    expect((await ultimaVersionDe(sinNombre.sitio)).generacion).toMatchObject({ nombre: NOMBRE_PROVISORIO_DE_DECANTS });
+    const mensaje = `Falta el nombre del negocio: el sitio todavía se llama «${NOMBRE_PROVISORIO_DE_DECANTS}». Cambialo en «Nombre del sitio» antes de publicar.`;
+
+    const rechazo = await erroresDe(await publicar(sinNombre.titular, sinNombre.sitio));
+    expect(rechazo).toContainEqual({ path: "nombre", message: mensaje });
+    expect(await publicadoDe(sinNombre.sitio)).toBeNull();
+
+    // Con un nombre propio al crearlo (el de cualquier otro test de este archivo) ese nombre no se toma por provisorio.
+    const conNombre = await sitioRecienCreado();
+    expect((await erroresDe(await publicar(conNombre.titular, conNombre.sitio))).some(({ path }) => path === "nombre")).toBe(false);
+  });
+
+  it("con el nombre cambiado y todo lo demás en orden, el sitio que nació sin nombre se publica", async () => {
+    const { clienta, titular, sitio } = await sitioRecienCreado({ nombre: undefined });
+    await crearProducto(clienta, { nombre: "Perfume con precio", presentaciones: [{ etiqueta: "decant de 5 ml", precio: { monto: 6500, desde: false } }] });
+    const guardado = await ultimaVersionDe(sitio);
+    const secciones = structuredClone(guardado.secciones ?? []) as unknown as Registro[];
+    seccionDe(secciones, "portada")["imagen"] = (await subirMedio(clienta, "El decant junto a la botella")).id;
+    const todoMenosElNombre = {
+      secciones,
+      seo: { ...guardado.seo, titulo: "Botella Abierta · Perfumes árabes en Formosa", descripcion: "Decants de 5 y 10 ml con entrega en mano." },
+      datosDeContacto: { ...guardado.datosDeContacto, whatsapp: "5493704551234" },
+    };
+    expect((await guardarBorrador(titular, sitio, todoMenosElNombre)).status).toBe(200);
+
+    // Solo falta el nombre.
+    expect(await erroresDe(await publicar(titular, sitio))).toEqual([{ path: "nombre", message: expect.stringContaining("Falta el nombre del negocio") }]);
+
+    expect((await guardarBorrador(titular, sitio, { ...todoMenosElNombre, nombre: "Botella Abierta" })).status).toBe(200);
+    const respuesta = await publicar(titular, sitio);
+    expect(await erroresDe(respuesta.clone())).toEqual([]);
+    expect(await publicadoDe(sitio)).not.toBeNull();
   });
 
   it("la carga del sitio de prueba sigue publicándose con su generación: ningún texto de la plantilla coincide con los suyos", async () => {

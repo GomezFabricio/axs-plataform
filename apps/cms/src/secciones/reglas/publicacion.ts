@@ -413,6 +413,21 @@ export function reglaDelTextoDeEjemplo(datos: Record<string, unknown>, contexto:
 }
 
 /**
+ * Regla del nombre provisorio (sitio de decants, secciones 15 y 20 del diseño): el negocio todavía puede no haber elegido su nombre, y
+ * un sitio que nace con el nombre provisorio de su plantilla (`Plantilla.nombreProvisorio`) no se publica mientras lo conserve. La
+ * plantilla de su molde es la que lo declara: sin plantilla, o con una que no tiene nombre provisorio (todas menos la de decants), no
+ * pide nada. Un sitio que Axs creó con un nombre propio no lo tiene, así que no se toma por provisorio. Se comparan sin los espacios de
+ * las puntas ni las mayúsculas.
+ */
+export function reglaDelNombreProvisorio(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[] {
+  const provisorio = contexto.plantilla?.nombreProvisorio;
+  const nombre = datos["nombre"];
+  if (provisorio === undefined || typeof nombre !== "string") return [];
+  if (nombre.trim().toLocaleLowerCase("es-AR") !== provisorio.trim().toLocaleLowerCase("es-AR")) return [];
+  return [{ ruta: "nombre", mensaje: `Falta el nombre del negocio: el sitio todavía se llama «${provisorio}». Cambialo en «Nombre del sitio» antes de publicar.` }];
+}
+
+/**
  * Los incumplimientos de publicación de un documento. `datos` es el documento entero (lo guardado con el
  * cambio encima), `molde`, el de su sitio, y `contexto`, lo que no está en el documento y arma quien llama (los
  * lugares del plan, la plantilla del molde y la generación del sitio).
@@ -431,6 +446,7 @@ export function incumplimientosDePublicacion(
     ...reglaDeLaMismaFamilia(visibles),
     ...reglaDelDestacado(visibles),
     ...reglaDeLasListasVacias(visibles),
+    ...reglaDelNombreProvisorio(datos, contexto),
     ...reglaDelTextoDeEjemplo(datos, contexto),
     ...reglaDeLaFotoFaltante(visibles),
     ...reglaDelCatalogo(visibles, contexto),

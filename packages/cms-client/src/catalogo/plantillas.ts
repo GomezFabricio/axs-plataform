@@ -76,6 +76,12 @@ export interface Plantilla {
   /** Una por tipo del molde, en el orden en que nace el sitio. */
   secciones: readonly PlantillaDeSeccion[];
   /**
+   * El nombre con que nace un sitio al que no se le puso uno, para un negocio que todavía no eligió el suyo (el de decants). Es un
+   * valor fijo: un sitio de este molde no se publica mientras su nombre sea este (regla de publicación del nombre provisorio). Un
+   * sitio que Axs creó con un nombre propio no lo tiene, así que no se toma por provisorio. Sin esto, el nombre no bloquea nada.
+   */
+  nombreProvisorio?: string;
+  /**
    * Los productos con que nace el sitio, si el molde muestra productos (el de perfumes, D49 del molde de perfumerías): el CMS los
    * crea al crear el sitio, solo si el cliente no tiene ninguno, y destaca los tres primeros. Sin foto y de ejemplo: no llegan
    * al público y no dejan publicar mientras estén activos.

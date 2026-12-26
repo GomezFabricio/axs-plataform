@@ -12,9 +12,10 @@ import { MOLDE_DECANTS } from "./molde";
  * Como en las otras plantillas, lo que habla del cliente va con `reemplazar` y no se publica tal cual: el WhatsApp, el título y la
  * descripción para buscadores (los dos llevan el nombre del negocio con `{marca}` y `{nombre}`), y lo que solo el cliente sabe (los
  * combos, las promociones y las opiniones). El resto es la voz del brief y queda aceptable: la explicación del decant, los pasos
- * para pedir, las respuestas de las preguntas. El nombre en sí no es un texto de la plantilla sino el del sitio (`ajustes.nombre`,
- * que se fija al crearlo), y el pie lo toma con `{nombre}` como en las otras: marcarlo como a reemplazar lo haría coincidir con
- * el nombre de cualquier sitio de muestra (lo ata `contrato.test.ts`, «ningún texto de Acosta repite…»).
+ * para pedir, las respuestas de las preguntas. El nombre del negocio no es un texto a reemplazar: es el del sitio (`ajustes.nombre`) y
+ * el pie lo toma con `{nombre}` como en las otras plantillas (marcarlo como a reemplazar lo haría coincidir con el nombre de cualquier
+ * sitio de muestra, lo ata `contrato.test.ts`). Bloquea la publicación otra regla: el sitio nace con el nombre provisorio
+ * (`nombreProvisorio`) y no se publica mientras lo conserve.
  *
  * Lo que tiene de propio:
  * - **Nada dice «decant» antes de explicarlo.** La portada no lo nombra y «Qué es un decant» va segunda (sección 15).
@@ -36,8 +37,12 @@ const WHATSAPP = { tipo: "whatsapp", mensaje: MENSAJE_DE_LA_CONSULTA } as const;
 const CONSULTA_DE_UN_PERFUME = { accion: { tipo: "whatsapp", mensaje: null }, mensajeDeConsulta: MENSAJE_DE_CONSULTA_DE_UN_PERFUME } as const;
 const TEXTOS_DE_LA_FICHA = { consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" } as const;
 
+/** El nombre con que nace un sitio de decants al que nadie le puso uno: el nombre del negocio todavía no está decidido. */
+export const NOMBRE_PROVISORIO_DE_DECANTS = "Nombre del negocio";
+
 export const PLANTILLA_DECANTS: Plantilla = {
   molde: "decants",
+  nombreProvisorio: NOMBRE_PROVISORIO_DE_DECANTS,
   ajustes: {
     paleta: MOLDE_DECANTS.paletas[0]!,
     estiloDeAnimacion: "suave",
