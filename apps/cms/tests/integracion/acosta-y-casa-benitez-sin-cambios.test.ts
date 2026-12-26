@@ -7,7 +7,7 @@ import { contenidoDeCasaBenitez } from "@axs/cms-client/fixtures";
 import { soltarElCatalogoExtendido } from "@/migrations/20261222_152154_decants_catalogo";
 import { cargarElSitioDeCasaBenitez } from "@/seed/casaBenitez";
 import { cargarSitiosDeMuestra, OPCIONES_DEL_SISTEMA } from "@/seed/muestra";
-import { armarCarpetaDeFotosDeProductos } from "../soporte/carpetaDeFotosDeProductos";
+import { armarCarpetaDeFotosDeProductos, olvidarLasFotos } from "../soporte/carpetaDeFotosDeProductos";
 import { sinLasClavesNuevas } from "../soporte/clavesNuevasDeDecants";
 import { obtenerPayloadDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
@@ -161,6 +161,7 @@ describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
     try {
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
       await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
+      await olvidarLasFotos(payload, [...slugs.flatMap((slug) => [`${slug}.webp`, `casa-benitez-${slug}.webp`])]);
       const antes = await publicados();
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: conFotos });
       await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: conFotos });

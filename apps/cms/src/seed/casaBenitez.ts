@@ -19,7 +19,8 @@ import {
  * de muestra en `cms:seed`: el cliente, los 18 productos de demostración y el sitio, publicado con `contenidoDeCasaBenitez` y el
  * molde `casaBenitez`. Va en el mismo orden que Perfumería Acosta (D42): primero los productos y después las secciones, que nombran
  * los productos por su id. Las fotos de los productos salen de la carpeta del muestrario de la aplicación genérica, como las de
- * Acosta (`fotoDeProducto`) y suben marcadas como ilustrativas cuando salen de ahí (D40: son las que genera Axs; `asegurarProductos` lo resuelve), y las fechas de promoción se corren desde el día de la carga.
+ * Acosta (`fotoDeProducto`) y suben marcadas como ilustrativas, solo al crearse, cuando salen de ahí (D40; lo resuelve
+ * `asegurarProductos`), y las fechas de promoción se corren desde el día de la carga.
  *
  * Corre como el actor de sistema y pasa por las mismas reglas que cualquier guardado: el actor de sistema es de Axs, así que puede
  * sumar las secciones de lujo. Idempotente: repetirla no duplica el cliente, los productos, las fotos ni el sitio, y vuelve el sitio

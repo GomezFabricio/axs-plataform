@@ -138,8 +138,8 @@ const TIPOS_DE_FOTO: Readonly<Record<string, string>> = { ".png": "image/png", "
  * misma foto de prueba, y la muestra de perfumes no comparte nombre con la de Rocío: Payload le cambia el nombre a un archivo
  * que ya existe en la colección (de cualquier cliente) y `asegurarMedio`, que busca por nombre, no lo volvería a encontrar.
  *
- * `esIlustrativa` sube la foto marcada como ilustrativa (D40). Una foto que ya estaba sin la marca se marca; una que ya la tiene
- * no se desmarca nunca, aunque la carga la pida sin marca: desmarcar es decisión de Axs en el panel.
+ * `esIlustrativa` sube la foto marcada como ilustrativa (D40), y solo cuando la carga la crea. Una foto que ya existía con ese nombre
+ * (puede ser una real que el cliente subió) no cambia su marca, ni para arriba ni para abajo: marcar o desmarcar es decisión de Axs.
  */
 export async function asegurarFotoConNombre(
   destino: DestinoDeLaCarga,
@@ -160,9 +160,8 @@ export async function asegurarFotoConNombre(
   });
   const existente = docs[0];
   if (existente) {
-    const datos = { ...(existente.textoAlternativo === textoAlternativo ? {} : { textoAlternativo }), ...(esIlustrativa && existente.esIlustrativa !== true ? { esIlustrativa } : {}) };
-    if (Object.keys(datos).length === 0) return existente.id;
-    await payload.update({ collection: "medios", id: existente.id, data: datos, ...OPCIONES_DEL_SISTEMA });
+    if (existente.textoAlternativo === textoAlternativo) return existente.id;
+    await payload.update({ collection: "medios", id: existente.id, data: { textoAlternativo }, ...OPCIONES_DEL_SISTEMA });
     return existente.id;
   }
   const contenido = readFileSync(path.join(carpeta, ruta));

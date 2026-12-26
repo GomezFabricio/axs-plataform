@@ -6,8 +6,8 @@ import { contenidoDeCasaBenitez, PRODUCTOS_DE_DEMOSTRACION } from "@axs/cms-clie
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { idDeRelacion } from "@/permisos/persona";
 import { cargarElSitioDeCasaBenitez, seccionDeCasaBenitezParaPayload } from "@/seed/casaBenitez";
-import { cargarSitiosDeMuestra } from "@/seed/muestra";
-import { armarCarpetaDeFotosDeProductos } from "../soporte/carpetaDeFotosDeProductos";
+import { cargarSitiosDeMuestra, OPCIONES_DEL_SISTEMA } from "@/seed/muestra";
+import { armarCarpetaDeFotosDeProductos, olvidarLasFotos } from "../soporte/carpetaDeFotosDeProductos";
 import { obtenerPayloadDeTest, publicadoDe } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
 
@@ -145,6 +145,10 @@ describe("la carga de Casa Benítez", () => {
   it("una foto del muestrario de perfumes se carga marcada; la de respaldo, no", async () => {
     const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
     try {
+      // Otro test pudo dejar la foto cargada: se vuelve a la de respaldo y se la olvida, para que esta carga la cree.
+      await cargarSitiosDeMuestra(payload);
+      await cargarElSitioDeCasaBenitez(payload);
+      await olvidarLasFotos(payload, ["lapacho.webp", "casa-benitez-lapacho.webp"]);
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
       await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
 
@@ -180,6 +184,24 @@ describe("la carga de Casa Benítez", () => {
       expect(await fotosDeCasaBenitez()).toEqual(antes);
       expect(antes.get("Lapacho")?.esIlustrativa).toBe(true);
       expect(antes.get("Estero")?.esIlustrativa).toBe(false);
+    } finally {
+      await cargarSitiosDeMuestra(payload);
+      await cargarElSitioDeCasaBenitez(payload);
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  it("una foto ya cargada sin marca, con el mismo nombre, sigue sin marca después de la carga", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+      const { id } = (await fotosDeCasaBenitez()).get("Lapacho")!;
+      await payload.update({ collection: "medios", id, data: { esIlustrativa: false }, ...OPCIONES_DEL_SISTEMA });
+
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+
+      expect((await fotosDeCasaBenitez()).get("Lapacho")).toMatchObject({ id, esIlustrativa: false });
     } finally {
       await cargarSitiosDeMuestra(payload);
       await cargarElSitioDeCasaBenitez(payload);

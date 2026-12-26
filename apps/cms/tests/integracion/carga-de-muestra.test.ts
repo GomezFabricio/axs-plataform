@@ -12,7 +12,7 @@ import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { idDeRelacion } from "@/permisos/persona";
 import { cargarSitiosDeMuestra, OPCIONES_DEL_SISTEMA, seccionParaPayload } from "@/seed/muestra";
 import { imagenDePrueba, obtenerPayloadDeTest, publicadoDe, ultimaVersionDe } from "../soporte/fabricas";
-import { armarCarpetaDeFotosDeProductos } from "../soporte/carpetaDeFotosDeProductos";
+import { armarCarpetaDeFotosDeProductos, olvidarLasFotos } from "../soporte/carpetaDeFotosDeProductos";
 import { pedir } from "../soporte/http";
 
 /**
@@ -409,6 +409,9 @@ describe("la carga del sitio de muestra de perfumes", () => {
   it("una foto del muestrario de perfumes se carga marcada; la de respaldo, no", async () => {
     const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
     try {
+      // Otro test pudo dejar `lapacho.webp` cargada: se vuelve a la foto de respaldo y se la olvida, para que esta carga la cree.
+      await cargarSitiosDeMuestra(payload);
+      await olvidarLasFotos(payload, ["lapacho.webp"]);
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
 
       const fotos = await fotosDeAcosta();
@@ -446,19 +449,22 @@ describe("la carga del sitio de muestra de perfumes", () => {
     }
   });
 
-  it("una foto del muestrario que ya estaba cargada sin marca queda marcada, y la carga no desmarca la que la persona marcó", async () => {
+  it("una foto ya cargada sin marca, con el mismo nombre, sigue sin marca después de la carga; una marcada sigue marcada", async () => {
     const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
     try {
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
       const { id: lapacho } = (await fotosDeAcosta()).get("Lapacho")!;
       const { id: estero } = (await fotosDeAcosta()).get("Estero")!;
+      // Lapacho: una foto real que el cliente ya tenía con ese nombre. Estero: una de respaldo que una persona de Axs marcó.
       await payload.update({ collection: "medios", id: lapacho, data: { esIlustrativa: false }, ...OPCIONES_DEL_SISTEMA });
       await payload.update({ collection: "medios", id: estero, data: { esIlustrativa: true }, ...OPCIONES_DEL_SISTEMA });
+      const medios = (await contar()).medios;
 
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
 
+      expect((await contar()).medios).toBe(medios);
       const fotos = await fotosDeAcosta();
-      expect(fotos.get("Lapacho")).toMatchObject({ id: lapacho, esIlustrativa: true });
+      expect(fotos.get("Lapacho")).toMatchObject({ id: lapacho, esIlustrativa: false });
       expect(fotos.get("Estero")).toMatchObject({ id: estero, esIlustrativa: true });
     } finally {
       await payload.update({ collection: "medios", id: (await fotosDeAcosta()).get("Estero")!.id, data: { esIlustrativa: false }, ...OPCIONES_DEL_SISTEMA });
