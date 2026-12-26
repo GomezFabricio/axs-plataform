@@ -32,14 +32,14 @@ const soloEnUnMoldeGenerico: Condition = (datos) => esMoldeGenerico(moldeDelDocu
  * Los tipos de sección que muestran precios (DP11 del molde de perfumerías): si el molde del sitio ofrece alguno, el sitio
  * muestra precios y sus textos se ven y se piden. Las secciones de productos y de lujo se suman a esta lista cuando nacen.
  */
-export const TIPOS_CON_PRECIO: readonly TipoDeSeccion[] = ["propuestas", "catalogo", "destacados", "promociones", "pasarelaDeProductos", "productoEstrella"];
+export const TIPOS_CON_PRECIO: readonly TipoDeSeccion[] = ["propuestas", "catalogo", "destacados", "promociones", "decantsCombos", "pasarelaDeProductos", "productoEstrella"];
 
 /**
  * Los tipos de sección que muestran productos (tarea 5 del sitio de decants): si el molde del sitio ofrece alguno, el sitio puede
  * mostrar la foto ilustrativa de un producto y sus textos se ven y se piden. Las exclusivas con productos se suman a esta lista
  * cuando nacen.
  */
-export const TIPOS_CON_PRODUCTOS: readonly TipoDeSeccion[] = ["catalogo", "destacados", "promociones", "pasarelaDeProductos", "productoEstrella"];
+export const TIPOS_CON_PRODUCTOS: readonly TipoDeSeccion[] = ["catalogo", "destacados", "promociones", "decantsCombos", "pasarelaDeProductos", "productoEstrella"];
 
 /** Si el molde ofrece alguna sección con productos. Acepta cualquier valor: el molde de un documento llega sin tipar. */
 export function elMoldeMuestraProductos(molde: unknown): boolean {

@@ -88,6 +88,9 @@ export interface Config {
     sabrinaExperiencias: SabrinaExperiencias;
     sabrinaPack: SabrinaPack;
     sabrinaReels: SabrinaReels;
+    decantsQueEs: DecantsQueEs;
+    decantsComoPedir: DecantsComoPedir;
+    decantsCombos: DecantsCombos;
     pasarelaDeProductos: PasarelaDeProductos;
     productoEstrella: ProductoEstrella;
   };
@@ -455,6 +458,9 @@ export interface Portada {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -500,6 +506,9 @@ export interface Portada {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -649,6 +658,9 @@ export interface Enlaces {
                 | 'sabrinaExperiencias'
                 | 'sabrinaPack'
                 | 'sabrinaReels'
+                | 'decantsQueEs'
+                | 'decantsComoPedir'
+                | 'decantsCombos'
                 | 'pasarelaDeProductos'
                 | 'productoEstrella'
               )
@@ -829,6 +841,9 @@ export interface Propuestas {
                   | 'sabrinaExperiencias'
                   | 'sabrinaPack'
                   | 'sabrinaReels'
+                  | 'decantsQueEs'
+                  | 'decantsComoPedir'
+                  | 'decantsCombos'
                   | 'pasarelaDeProductos'
                   | 'productoEstrella'
                 )
@@ -934,6 +949,9 @@ export interface Catalogo {
           | 'sabrinaExperiencias'
           | 'sabrinaPack'
           | 'sabrinaReels'
+          | 'decantsQueEs'
+          | 'decantsComoPedir'
+          | 'decantsCombos'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1022,6 +1040,9 @@ export interface Destacados {
           | 'sabrinaExperiencias'
           | 'sabrinaPack'
           | 'sabrinaReels'
+          | 'decantsQueEs'
+          | 'decantsComoPedir'
+          | 'decantsCombos'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1185,6 +1206,9 @@ export interface Promociones {
           | 'sabrinaExperiencias'
           | 'sabrinaPack'
           | 'sabrinaReels'
+          | 'decantsQueEs'
+          | 'decantsComoPedir'
+          | 'decantsCombos'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1266,6 +1290,9 @@ export interface Local {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1326,6 +1353,9 @@ export interface SabrinaHero {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1371,6 +1401,9 @@ export interface SabrinaHero {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1620,6 +1653,9 @@ export interface SabrinaPack {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1698,6 +1734,266 @@ export interface Video {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "decantsQueEs".
+ */
+export interface DecantsQueEs {
+  variante: 'fotoYExplicacion' | 'definicion';
+  visible?: boolean | null;
+  titulo: string;
+  explicacion: string;
+  /**
+   * Una línea para decir que también vendés el frasco cerrado. Puede quedar vacía.
+   */
+  frasco?: string | null;
+  /**
+   * Se ve en el diseño «Foto y explicación». Tiene que ser una foto real, no una ilustrativa. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  /**
+   * Va debajo de la foto. Puede quedar vacía.
+   */
+  leyenda?: string | null;
+  boton?: {
+    texto?: string | null;
+    accion?: {
+      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
+          )
+        | null;
+    };
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'decantsQueEs';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "decantsComoPedir".
+ */
+export interface DecantsComoPedir {
+  variante: 'pasos';
+  visible?: boolean | null;
+  titulo: string;
+  /**
+   * Son 3, en el orden en que se ven.
+   */
+  pasos: {
+    titulo: string;
+    texto: string;
+    id?: string | null;
+  }[];
+  /**
+   * Si lo dejás vacío, esa fila no se ve.
+   */
+  mediosDePago?: string | null;
+  /**
+   * Si lo dejás vacía, esa fila no se ve.
+   */
+  zonaDeEntrega?: string | null;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    mediosDePago: string;
+    zonaDeEntrega: string;
+  };
+  boton?: {
+    texto?: string | null;
+    accion?: {
+      tipo?: ('whatsapp' | 'enlace' | 'seccion') | null;
+      /**
+       * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+       */
+      mensaje?: string | null;
+      /**
+       * Empieza con https://
+       */
+      url?: string | null;
+      /**
+       * La sección tiene que estar visible en el sitio.
+       */
+      destino?:
+        | (
+            | 'faq'
+            | 'testimonios'
+            | 'sobreMi'
+            | 'contacto'
+            | 'marcas'
+            | 'comoTrabajo'
+            | 'proposito'
+            | 'portada'
+            | 'galeria'
+            | 'enlaces'
+            | 'cifras'
+            | 'propuestas'
+            | 'contenidos'
+            | 'catalogo'
+            | 'destacados'
+            | 'promociones'
+            | 'local'
+            | 'sabrinaHero'
+            | 'sabrinaPilares'
+            | 'sabrinaExperiencias'
+            | 'sabrinaPack'
+            | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
+            | 'pasarelaDeProductos'
+            | 'productoEstrella'
+          )
+        | null;
+    };
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'decantsComoPedir';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "decantsCombos".
+ */
+export interface DecantsCombos {
+  variante: 'porOcasion';
+  visible?: boolean | null;
+  titulo: string;
+  bajada?: string | null;
+  /**
+   * De 1 a 4 combos, en el orden en que se ven. El primero se ve más grande.
+   */
+  combos?:
+    | {
+        nombre: string;
+        /**
+         * Para quién o para qué es. Por ejemplo: «Para alguien que no sabe por dónde empezar».
+         */
+        ocasion: string;
+        /**
+         * Elegí 3 perfumes. Si alguno se desactiva, el combo deja de mostrarse.
+         */
+        productos?: (number | Producto)[] | null;
+        precio?: {
+          /**
+           * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
+           */
+          monto?: number | null;
+          desde?: boolean | null;
+          /**
+           * Opcional. Sin centavos. Tiene que ser menor que el precio.
+           */
+          promocional?: number | null;
+          /**
+           * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
+           */
+          promocionHasta?: string | null;
+        };
+        /**
+         * Opcional. Tiene que ser una foto real, no una ilustrativa. Formatos: JPG, PNG, WebP o AVIF.
+         */
+        imagen?: (number | null) | Medio;
+        id?: string | null;
+      }[]
+    | null;
+  accion: {
+    tipo: 'whatsapp' | 'enlace' | 'seccion';
+    /**
+     * Lo que aparece escrito al abrir el chat. Puede quedar vacío.
+     */
+    mensaje?: string | null;
+    /**
+     * Empieza con https://
+     */
+    url?: string | null;
+    /**
+     * La sección tiene que estar visible en el sitio.
+     */
+    destino?:
+      | (
+          | 'faq'
+          | 'testimonios'
+          | 'sobreMi'
+          | 'contacto'
+          | 'marcas'
+          | 'comoTrabajo'
+          | 'proposito'
+          | 'portada'
+          | 'galeria'
+          | 'enlaces'
+          | 'cifras'
+          | 'propuestas'
+          | 'contenidos'
+          | 'catalogo'
+          | 'destacados'
+          | 'promociones'
+          | 'local'
+          | 'sabrinaHero'
+          | 'sabrinaPilares'
+          | 'sabrinaExperiencias'
+          | 'sabrinaPack'
+          | 'sabrinaReels'
+          | 'decantsQueEs'
+          | 'decantsComoPedir'
+          | 'decantsCombos'
+          | 'pasarelaDeProductos'
+          | 'productoEstrella'
+        )
+      | null;
+  };
+  /**
+   * El mensaje que abre el chat de cada combo. {combo} se cambia por el nombre del combo.
+   */
+  mensajeDeConsulta: string;
+  /**
+   * Lo que dicen los botones y los rótulos de la sección.
+   */
+  textos: {
+    consultar: string;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'decantsCombos';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pasarelaDeProductos".
  */
 export interface PasarelaDeProductos {
@@ -1754,6 +2050,9 @@ export interface PasarelaDeProductos {
           | 'sabrinaExperiencias'
           | 'sabrinaPack'
           | 'sabrinaReels'
+          | 'decantsQueEs'
+          | 'decantsComoPedir'
+          | 'decantsCombos'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1837,6 +2136,9 @@ export interface ProductoEstrella {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -2023,6 +2325,9 @@ export interface Sitio {
         | SabrinaExperiencias
         | SabrinaPack
         | SabrinaReels
+        | DecantsQueEs
+        | DecantsComoPedir
+        | DecantsCombos
         | PasarelaDeProductos
         | ProductoEstrella
       )[]
@@ -2109,6 +2414,9 @@ export interface Sitio {
               | 'sabrinaExperiencias'
               | 'sabrinaPack'
               | 'sabrinaReels'
+              | 'decantsQueEs'
+              | 'decantsComoPedir'
+              | 'decantsCombos'
               | 'pasarelaDeProductos'
               | 'productoEstrella'
             )
@@ -2255,6 +2563,9 @@ export interface Sitio {
             | 'sabrinaExperiencias'
             | 'sabrinaPack'
             | 'sabrinaReels'
+            | 'decantsQueEs'
+            | 'decantsComoPedir'
+            | 'decantsCombos'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )

@@ -57,6 +57,14 @@ export function mensajeDeConsultaPara(plantilla: string, valores: ValoresDeLaCon
 }
 
 /**
+ * El mensaje de consulta por un combo (DP6 del sitio de decants): el que escribe la sección (`mensajeDeConsulta`), con `{combo}`
+ * cambiado por el nombre del combo, todas las veces que aparezca. Los marcadores de un perfume no valen acá: un combo lleva tres.
+ */
+export function mensajeDeConsultaDeCombo(plantilla: string, combo: string): string {
+  return plantilla.replaceAll("{combo}", combo);
+}
+
+/**
  * La acción de consultar una presentación: con WhatsApp, el chat se abre con el mensaje de consulta armado (la acción de la
  * sección no guarda uno propio para cada producto); un enlace o una sección no llevan mensaje y quedan como están. Cuando exista
  * la tienda, la sección pasa a otra acción y los productos no cambian (diseño, sección 3).

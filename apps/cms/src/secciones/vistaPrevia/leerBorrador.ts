@@ -6,6 +6,7 @@ import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { productosParaLasSecciones } from "../productosDelSitio";
 import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran, type ContextoDeArmado } from "../contrato/armarContenido";
+import { elSitioOcultaLoQueNoTienePrecio } from "../contrato/productos";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
 import { armarContextoDePublicacion } from "../reglas/contexto";
 import { puedeVerElSitioDe } from "./acceso";
@@ -230,8 +231,13 @@ async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequ
  * regla de publicación: `avisosDeVistaPrevia` es pura y trabaja sobre el documento, sin los productos (D48).
  */
 function avisosDeLoArmado(secciones: readonly Seccion[]): string[] {
-  const sinNada = secciones.some((seccion) => seccion.tipo === "promociones" && seccion.productos.length === 0);
-  return sinNada ? [`«${etiquetaDe("promociones")}» no muestra nada: ningún producto tiene una promoción vigente.`] : [];
+  const sinPromociones = secciones.some((seccion) => seccion.tipo === "promociones" && seccion.productos.length === 0);
+  // Unos combos visibles que no entregan ninguno: todos tienen algún perfume que no puede salir (inactivo o de otro cliente).
+  const sinCombos = secciones.some((seccion) => seccion.tipo === "decantsCombos" && seccion.combos.length === 0);
+  return [
+    ...(sinPromociones ? [`«${etiquetaDe("promociones")}» no muestra nada: ningún producto tiene una promoción vigente.`] : []),
+    ...(sinCombos ? [`«${etiquetaDe("decantsCombos")}» no muestra nada: todos tienen algún perfume inactivo.`] : []),
+  ];
 }
 
 /**
@@ -252,7 +258,14 @@ async function armarVistaPrevia(
 ): Promise<ContenidoDeSitio> {
   const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio, archivosAjenos);
 
-  const contexto: ContextoDeArmado = { ahora, vistaPrevia: true, clientaId: clienta.id, productos, molde: sitio.molde };
+  const contexto: ContextoDeArmado = {
+    ahora,
+    vistaPrevia: true,
+    clientaId: clienta.id,
+    productos,
+    molde: sitio.molde,
+    ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio(sitio.secciones),
+  };
   const secciones: Seccion[] = [];
   const fuera: string[] = [];
   for (const bloque of bloquesQueSeMuestran(sitio)) {

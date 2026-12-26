@@ -31,6 +31,7 @@ import {
   REDES,
   SLUGS_RESERVADOS,
   TIPOS_DE_CATALOGO,
+  TIPOS_DE_DECANTS,
   TIPOS_DE_LUJO,
   TIPOS_DE_SABRINA,
   TIPOS_DE_SECCION,
@@ -91,8 +92,9 @@ describe("catálogo de claves", () => {
     }
   });
 
-  it("los tipos son los de catálogo, después las exclusivas de Sabrina y al final las de lujo, sin repetir", () => {
-    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_LUJO]);
+  it("los tipos son los de catálogo, después las exclusivas de Sabrina, las de decants y al final las de lujo, sin repetir", () => {
+    expect(TIPOS_DE_SECCION).toEqual([...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO]);
+    expect(TIPOS_DE_DECANTS).toEqual(["decantsQueEs", "decantsComoPedir", "decantsCombos"]);
     expect(TIPOS_DE_LUJO).toEqual(["pasarelaDeProductos", "productoEstrella"]);
     expect(new Set(TIPOS_DE_SECCION).size).toBe(TIPOS_DE_SECCION.length);
     expect(TIPOS_DE_CATALOGO).toEqual([
@@ -127,6 +129,9 @@ describe("catálogo de claves", () => {
       sabrinaExperiencias: ["galeria"],
       sabrinaPack: ["destacado"],
       sabrinaReels: ["pasarela"],
+      decantsQueEs: ["fotoYExplicacion", "definicion"],
+      decantsComoPedir: ["pasos"],
+      decantsCombos: ["porOcasion"],
       pasarelaDeProductos: ["escenario"],
       productoEstrella: ["secuencia"],
     });
@@ -156,6 +161,9 @@ describe("catálogo de claves", () => {
       sabrinaExperiencias: { galeria: "galeria" },
       sabrinaPack: { destacado: "imagenYTexto" },
       sabrinaReels: { pasarela: "video" },
+      decantsQueEs: { fotoYExplicacion: "imagenYTexto", definicion: "frase" },
+      decantsComoPedir: { pasos: "pasos" },
+      decantsCombos: { porOcasion: "ofertas" },
       pasarelaDeProductos: { escenario: "escenario" },
       productoEstrella: { secuencia: "escenario" },
     });
@@ -195,6 +203,25 @@ describe("catálogo de claves", () => {
   it("esTipoExclusivo distingue las de catálogo de las de un sitio", () => {
     for (const tipo of TIPOS_DE_CATALOGO) expect(esTipoExclusivo(tipo), tipo).toBe(false);
     for (const tipo of TIPOS_DE_SABRINA) expect(esTipoExclusivo(tipo), tipo).toBe(true);
+    for (const tipo of TIPOS_DE_DECANTS) expect(esTipoExclusivo(tipo), tipo).toBe(true);
+  });
+
+  it("las tres exclusivas de decants tienen su etiqueta, su variante y su familia, y ningún molde genérico las puede listar (DP1 del sitio de decants)", () => {
+    expect(Object.fromEntries(TIPOS_DE_DECANTS.map((tipo) => [tipo, ETIQUETAS_DE_TIPO[tipo]]))).toEqual({
+      decantsQueEs: "Qué es un decant",
+      decantsComoPedir: "Cómo pedir",
+      decantsCombos: "Combos",
+    });
+    expect(VARIANTES.decantsQueEs).toEqual(["fotoYExplicacion", "definicion"]);
+    expect([FAMILIAS.decantsQueEs.fotoYExplicacion, FAMILIAS.decantsQueEs.definicion]).toEqual(["imagenYTexto", "frase"]);
+    expect(FAMILIAS.decantsComoPedir.pasos).toBe("pasos");
+    expect(FAMILIAS.decantsCombos.porOcasion).toBe("ofertas");
+    // Un molde genérico no puede listar ninguna: son exclusivas del sitio de decants.
+    for (const tipo of TIPOS_DE_DECANTS) {
+      expect(() => armarMolde({ ...MOLDE_MARCA_PERSONAL, tipos: { ...MOLDE_MARCA_PERSONAL.tipos, [tipo]: VARIANTES[tipo] } as Molde["tipos"] })).toThrow(
+        /molde genérico no puede usar la sección exclusiva/,
+      );
+    }
   });
 
   it("las dos de lujo tienen su etiqueta, su variante y la familia escenario, y no son de catálogo (diseño del molde de perfumerías, sección 8)", () => {

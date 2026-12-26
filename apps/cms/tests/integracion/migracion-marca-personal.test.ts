@@ -39,6 +39,9 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // catálogo que la de bloques de perfumes crea, y esa se suelta con `CASCADE`: baja antes y vuelve a subir después. Las de productos,
   // fotos y género de decants (tareas 1, 2 y 4) no tocan estas tablas ni estos tipos y no hace falta bajarlas.
   ...migracionesEntre("_decants_catalogo", "_decants_catalogo"),
+  // Las secciones exclusivas de decants (tarea 11 del sitio de decants): la de valores suma tres destinos a `enum_accion_destino`,
+  // que el `down()` de la de valores de este molde rearma, y la de bloques crea columnas de ese tipo.
+  ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */
@@ -54,10 +57,11 @@ const TIPOS_CON_VALORES_NUEVOS = [
 /**
  * Las tablas que crea la migración de bloques (sus filas se van con ellas al revertir) y las de los bloques que vinieron después
  * con columnas de los mismos tipos (las secciones de productos y las de lujo del molde de perfumerías), que tampoco son «de antes».
- * La pasarela de productos lleva `dbName`: sus tablas son `sitios_pasarela` y `_sitios_pasarela_v`.
+ * La pasarela de productos lleva `dbName`: sus tablas son `sitios_pasarela` y `_sitios_pasarela_v`. Los tres bloques exclusivos de
+ * decants (tarea 11 del sitio de decants) también vinieron después.
  */
 const TABLAS_DE_LOS_BLOQUES =
-  /blocks_(portada|galeria|enlaces|cifras|propuestas|contenidos|catalogo|destacados|promociones|local|producto_estrella)|^_?sitios_pasarela/;
+  /blocks_(portada|galeria|enlaces|cifras|propuestas|contenidos|catalogo|destacados|promociones|local|producto_estrella|decants_que_es|decants_como_pedir|decants_combos)|^_?sitios_pasarela/;
 
 let payload: Payload;
 

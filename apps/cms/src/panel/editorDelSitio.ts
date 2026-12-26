@@ -82,6 +82,10 @@ export const ICONOS_DE_TIPO: Readonly<Record<TipoDeSeccion, string>> = {
   sabrinaExperiencias: "calendar-heart",
   sabrinaPack: "package",
   sabrinaReels: "video-camera",
+  // Las de decants (tarea 11 del sitio de decants): ninguna repite el de otra sección de su molde ni de otro.
+  decantsQueEs: "flask",
+  decantsComoPedir: "list-numbers",
+  decantsCombos: "gift",
   // Las de lujo (tarea 6 del molde de perfumerías).
   pasarelaDeProductos: "film-strip",
   productoEstrella: "star-four",

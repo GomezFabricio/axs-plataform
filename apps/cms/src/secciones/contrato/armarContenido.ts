@@ -4,6 +4,7 @@ import { elMoldeMuestraProductos } from "../ajustes";
 import { MAPEADORES } from "../bloques";
 import { banderaVigente } from "./bandera";
 import { aBotonObligatorio, aMedioOpcional, type ContextoDeArmado } from "./comunes";
+import { elSitioOcultaLoQueNoTienePrecio } from "./productos";
 import { esSlugDeSubdominio } from "./subdominio";
 
 export type { ContextoDeArmado } from "./comunes";
@@ -152,7 +153,12 @@ export function armarContenidoDeSitio(
 ): ContenidoDeSitio {
   // El cliente del sitio es el que se pasa, no uno que traiga el documento: a quien le pertenece cada archivo se
   // compara con él. El molde es el del documento: de él sale lo que el sitio no decide (el mínimo de los filtros).
-  const contexto: ContextoDeArmado = { molde: sitio.molde, ...entrada, clientaId: clienta.id };
+  const contexto: ContextoDeArmado = {
+    molde: sitio.molde,
+    ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio(sitio.secciones),
+    ...entrada,
+    clientaId: clienta.id,
+  };
   const secciones = bloquesQueSeMuestran(sitio).map((bloque) => MAPEADORES[bloque.blockType](bloque, contexto) as Seccion);
   return {
     slug: clienta.slug,

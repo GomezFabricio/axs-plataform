@@ -16,6 +16,8 @@ import { comprobarQueNingunProductoTengaDatosDeDecants } from '../migrations/202
 import { comprobarQueNingunaFotoEsteMarcada } from '../migrations/20261222_135847_decants_medios'
 import { comprobarQueNingunProductoTengaGeneroOFamiliaSinElegir } from '../migrations/20261222_144416_decants_genero_y_familia'
 import { comprobarQueNingunCatalogoTengaDatosDeDecants } from '../migrations/20261222_152154_decants_catalogo'
+import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLasSeccionesDeDecants } from '../migrations/20261226_185037_decants_secciones_valores'
+import { comprobarQueNoHaySeccionesDeDecants } from '../migrations/20261226_185038_decants_secciones_bloques'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -137,6 +139,8 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaTabla(db, 'sitios_blocks_decants_que_es'), comprobar: comprobarQueNoHaySeccionesDeDecants },
+  { sigue: siempre, comprobar: valoresDeLasSeccionesDeDecants },
   { sigue: (db) => existeLaTabla(db, 'sitios_blocks_catalogo_grupos_de_filtros'), comprobar: comprobarQueNingunCatalogoTengaDatosDeDecants },
   { sigue: (db) => existeLaColumna(db, 'productos', 'genero'), comprobar: comprobarQueNingunProductoTengaGeneroOFamiliaSinElegir },
   { sigue: (db) => existeLaColumna(db, 'medios', 'es_ilustrativa'), comprobar: comprobarQueNingunaFotoEsteMarcada },

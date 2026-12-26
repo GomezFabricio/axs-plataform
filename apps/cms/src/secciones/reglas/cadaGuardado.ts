@@ -162,6 +162,12 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
     } else if (campo.type === "text" && campo.custom?.["esEnlace"] === true) {
       if (validarEnlace(valor) !== true) incumplimientos.push({ ruta, mensaje: MENSAJE_ENLACE_INVALIDO });
     }
+    // Una lista con una cantidad exacta (los tres perfumes de un combo): una con más o menos se rechaza; la que todavía no se
+    // completó (vacía o sin elegir) no incumple, y al publicar la pide la validación del campo.
+    const exacta = campo.custom?.["cantidadExacta"];
+    if (typeof exacta === "number" && Array.isArray(valor) && valor.length > 0 && valor.length !== exacta) {
+      incumplimientos.push({ ruta, mensaje: String(campo.custom?.["mensajeDeLaCantidad"] ?? `Esta lista lleva ${exacta} elementos.`) });
+    }
     // Un texto que tiene que llevar un marcador (`{numero}`): el que escribió algo sin él se rechaza; lo que todavía no se escribió
     // no incumple (un borrador puede quedar a medias, y al publicar lo pide Payload).
     if (campo.type === "text" && typeof campo.custom?.["marcadorObligatorio"] === "string" && hayTexto(valor) && !(valor as string).includes(campo.custom["marcadorObligatorio"])) {

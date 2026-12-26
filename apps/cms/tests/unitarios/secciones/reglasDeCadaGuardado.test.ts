@@ -330,6 +330,38 @@ describe("incumplimientosDeCadaGuardado", () => {
     });
   });
 
+  describe("los tres perfumes de un combo (tarea 11 del sitio de decants)", () => {
+    const MENSAJE = "Un combo lleva tres perfumes.";
+
+    /** Un sitio con solo unos combos: lo que se mira es la ruta de sus perfumes, no las demás reglas. */
+    function conCombos(...combos: Array<Record<string, unknown>>): Record<string, unknown> {
+      return { molde: "casaBenitez", secciones: [{ blockType: "decantsCombos", variante: "porOcasion", visible: true, combos }] };
+    }
+
+    const delCombo = (datos: Record<string, unknown>) => incumplimientos(datos).filter((incumplimiento) => incumplimiento.ruta.startsWith("secciones.0."));
+
+    it("con tres perfumes no incumple", () => {
+      expect(delCombo(conCombos({ nombre: "Uno", productos: [1, 2, 3] }))).toEqual([]);
+    });
+
+    it("con uno, dos o cuatro se rechaza con su mensaje, tampoco en un borrador, y dice cuál combo", () => {
+      expect(delCombo(conCombos({ productos: [1, 2, 3] }, { productos: [1, 2] }))).toEqual([{ ruta: "secciones.0.combos.1.productos", mensaje: MENSAJE }]);
+      expect(delCombo(conCombos({ productos: [1] }))).toEqual([{ ruta: "secciones.0.combos.0.productos", mensaje: MENSAJE }]);
+      expect(delCombo(conCombos({ productos: [1, 2, 3, 4] }))).toEqual([{ ruta: "secciones.0.combos.0.productos", mensaje: MENSAJE }]);
+    });
+
+    it("un combo que todavía no tiene perfumes no incumple: un borrador puede quedar a medias, y al publicar lo pide el campo", () => {
+      expect(delCombo(conCombos({ productos: [] }))).toEqual([]);
+      expect(delCombo(conCombos({ nombre: "Sin elegir" }))).toEqual([]);
+    });
+
+    it("la regla es del campo marcado, no del nombre: los destacados siguen sin una cantidad exacta", () => {
+      const destacados = { molde: "perfumes", secciones: [{ blockType: "destacados", variante: "tira", visible: true, productos: [1, 2] }] };
+
+      expect(delCombo(destacados)).toEqual([]);
+    });
+  });
+
   describe("regla 8: todo enlace es https:// válido", () => {
     const MENSAJE = "El enlace tiene que empezar con https://";
 

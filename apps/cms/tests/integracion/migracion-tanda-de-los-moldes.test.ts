@@ -1,6 +1,7 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
+import { VARIANTES, type Molde } from "@axs/cms-client";
 import { migrations } from "@/migrations";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import {
@@ -14,15 +15,16 @@ import {
   subirMedio,
 } from "../soporte/fabricas";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionesEntre } from "../soporte/migraciones";
+import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
 /**
  * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
- * fotos, el género y la familia y el catálogo extendido de decants) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * fotos, el género y la familia, el catálogo extendido y las secciones exclusivas de decants) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
  * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_decants_catalogo");
+const TANDA = migracionesEntre("_marca_personal_valores", "_decants_secciones_bloques");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -55,7 +57,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes y las cuatro de decants, y la última registrada es la del catálogo extendido", () => {
+  it("son las catorce de los dos moldes y las seis de decants, y la última registrada es la de los bloques de las secciones exclusivas", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -75,6 +77,8 @@ describe("la tanda de los moldes al bajar", () => {
       "decants_medios",
       "decants_genero_y_familia",
       "decants_catalogo",
+      "decants_secciones_valores",
+      "decants_secciones_bloques",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -212,6 +216,48 @@ describe("la tanda de los moldes al bajar", () => {
       // Tiene además un producto con notas simples (la negativa de la tarea 1) y el producto de la colección: habla la del catálogo.
       await cadaUnaSeNiega(
         "No se puede revertir «20261222_152154_decants_catalogo»: 1 sitio tiene datos que se perderían (presentaciones sin precio ocultas). Cambialos a mano antes de revertir: la migración no borra nada.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(async () => {
+        await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+        await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+      });
+    }
+  });
+
+  it("un botón que lleva a «Cómo pedir»: cada una se niega por ese valor, antes que por cualquier otra cosa, y el esquema queda igual", async () => {
+    const clienta = await crearClienta();
+    const sitio = await crearSitio(clienta, {
+      publicado: false,
+      datos: { cabecera: { boton: { texto: "Cómo pedir", accion: { tipo: "seccion", destino: "decantsComoPedir" } } } },
+    });
+    const producto = await crearProducto(clienta, { notasSimples: [{ nota: "ciruela" }] });
+
+    try {
+      // Tiene además un producto con notas simples (la negativa de la tarea 1) y es un producto (la de la colección): habla la de los valores.
+      await cadaUnaSeNiega(
+        "No se pueden revertir las secciones de decants: la tabla «sitios» usa el valor «decantsComoPedir» en «cabecera_boton_accion_destino», que agregó esta migración. Cambiá esas filas a mano antes de revertir: la migración no borra nada.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(async () => {
+        await payload.delete({ collection: "sitios", id: sitio.id, overrideAccess: true });
+        await payload.delete({ collection: "productos", id: producto.id, overrideAccess: true });
+      });
+    }
+  });
+
+  it("una sección de «Qué es un decant» guardada: cada una se niega por esa sección, antes que por cualquier otra cosa, y el esquema queda igual", async () => {
+    const clienta = await crearClienta();
+    const base = await contenidoMinimoDeSitio(clienta);
+    const queEs = { blockType: "decantsQueEs", variante: "definicion", visible: false, titulo: "Qué es un decant", explicacion: "Un poco de perfume en un frasquito." };
+    const sitio = await conLosTiposEnElMolde("sabrina", { decantsQueEs: VARIANTES.decantsQueEs } as Molde["tipos"], () =>
+      crearSitio(clienta, { publicado: false, datos: { secciones: [...(base["secciones"] as unknown[]), queEs] } }),
+    );
+    const producto = await crearProducto(clienta, { notasSimples: [{ nota: "ciruela" }] });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se pueden revertir las secciones de decants: la tabla «sitios_blocks_decants_que_es» tiene 1 sección guardada. Quitala a mano de los sitios y de sus versiones antes de revertir: la migración no borra secciones.",
       );
     } finally {
       await limpiarSinTaparElFallo(async () => {

@@ -24,15 +24,24 @@ const VALORES = migracionDelTramo(TRAMO, "_lujo_valores");
 const BLOQUES = migracionDelTramo(TRAMO, "_lujo_bloques");
 /**
  * La paleta oscura de Sabrina (tarea 15b del molde de marca personal) vino después y suma un valor a la paleta: la de valores de
- * esta tanda rearma el tipo sin él. En una reversión de verdad baja antes y sube después.
+ * esta tanda rearma el tipo sin él. En una reversión de verdad baja antes y sube después. Las dos de las secciones exclusivas de
+ * decants (tarea 11 del sitio de decants) suman tres valores al destino de una acción y tres bloques con una columna de ese tipo: la
+ * de valores de esta tanda rearma el tipo sin ellos y soltaría un tipo del que cuelgan sus columnas, así que bajan antes. Las demás
+ * de decants no tocan estos tipos ni estas tablas.
  */
-const POSTERIORES = migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina");
+const POSTERIORES = [
+  ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
+  ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
+];
 
 /** Los tipos enumerados a los que la de valores les suma valores. */
 const TIPOS_CON_VALORES_NUEVOS = ["enum_accion_destino", "enum_sitios_molde", "enum__sitios_v_version_molde", "enum_sitios_paleta", "enum__sitios_v_version_paleta"];
 
 /** Las tablas que crea la de bloques: las dos secciones, sus listas y sus versiones (la pasarela lleva `dbName`). */
 const TABLAS_NUEVAS = /^_?sitios(_v)?_blocks_producto_estrella|^_?sitios_pasarela/;
+
+/** Las de los bloques de decants, que nacen después y también tienen una columna del destino de una acción. */
+const TABLAS_DE_DECANTS = /^_?sitios(_v)?_blocks_decants/;
 
 let payload: Payload;
 
@@ -69,7 +78,7 @@ describe("las migraciones de las secciones de lujo", () => {
       SELECT table_name, column_name FROM information_schema.columns
       WHERE table_schema = 'public' AND udt_name IN (${sql.join(TIPOS_CON_VALORES_NUEVOS.map((tipo) => sql`${tipo}`), sql`, `)})`);
     const enLaBase = rows
-      .filter((fila) => !TABLAS_NUEVAS.test(String(fila["table_name"])))
+      .filter((fila) => !TABLAS_NUEVAS.test(String(fila["table_name"])) && !TABLAS_DE_DECANTS.test(String(fila["table_name"])))
       .map((fila) => `${String(fila["table_name"])}.${String(fila["column_name"])}`)
       .sort();
 

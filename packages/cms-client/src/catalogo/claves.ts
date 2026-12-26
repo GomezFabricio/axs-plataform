@@ -1,4 +1,10 @@
 import {
+  ETIQUETAS_DE_DECANTS,
+  FAMILIAS_DE_DECANTS,
+  TIPOS_DE_DECANTS,
+  VARIANTES_DE_DECANTS,
+} from "./decants/claves";
+import {
   ETIQUETAS_DE_SABRINA,
   FAMILIAS_DE_SABRINA,
   TIPOS_DE_SABRINA,
@@ -6,6 +12,7 @@ import {
 } from "./sabrina/claves";
 
 export { TIPOS_DE_SABRINA } from "./sabrina/claves";
+export { TIPOS_DE_DECANTS } from "./decants/claves";
 export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
 export * from "./productos";
 
@@ -53,8 +60,8 @@ export const TIPOS_DE_LUJO = ["pasarelaDeProductos", "productoEstrella"] as cons
 
 export type TipoDeLujo = (typeof TIPOS_DE_LUJO)[number];
 
-/** Catálogo, después las exclusivas de Sabrina y al final las de lujo, en ese orden. */
-export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_LUJO] as const;
+/** Catálogo, después las exclusivas de Sabrina, las de decants y al final las de lujo, en ese orden. */
+export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO] as const;
 
 export type TipoDeSeccion = (typeof TIPOS_DE_SECCION)[number];
 
@@ -77,6 +84,7 @@ export const VARIANTES = {
   promociones: ["precios", "vitrina"],
   local: ["fotoYDatos", "datos"],
   ...VARIANTES_DE_SABRINA,
+  ...VARIANTES_DE_DECANTS,
   pasarelaDeProductos: ["escenario"],
   productoEstrella: ["secuencia"],
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
@@ -128,6 +136,7 @@ export const FAMILIAS = {
   promociones: { precios: "listaDePrecios", vitrina: "galeria" },
   local: { fotoYDatos: "imagenYTexto", datos: "datos" },
   ...FAMILIAS_DE_SABRINA,
+  ...FAMILIAS_DE_DECANTS,
   pasarelaDeProductos: { escenario: "escenario" },
   productoEstrella: { secuencia: "escenario" },
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
@@ -263,6 +272,7 @@ export const ETIQUETAS_DE_TIPO = {
   promociones: "Promociones",
   local: "Local",
   ...ETIQUETAS_DE_SABRINA,
+  ...ETIQUETAS_DE_DECANTS,
   pasarelaDeProductos: "Pasarela de productos",
   productoEstrella: "Producto estrella",
 } as const satisfies Record<TipoDeSeccion, string>;

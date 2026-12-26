@@ -653,7 +653,7 @@ esquemas y sus bloques (DP3 del 4b). Depende de: la 5 de este plan.
 - Ninguna foto de las tres secciones admite una marcada: la regla de la tarea 3 ya las cubre (recorre todo bloque); un test lo fija.
 - `MOLDE_DECANTS` no existe todavía: los tests guardan las exclusivas con `conLosTiposEnElMolde("casaBenitez", ...)`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `cada sección cumple su esquema con muestra, mínimo, máximo y sin fotos` (en `cms-client`).
   - `un combo con un perfume de otro cliente no se guarda`, `con dos perfumes tampoco`.
   - `un combo con un perfume inactivo no llega; sin ninguno la sección llega vacía y la vista previa avisa`.
@@ -663,12 +663,14 @@ esquemas y sus bloques (DP3 del 4b). Depende de: la 5 de este plan.
   - `una foto generada en cualquiera de las tres no se publica`.
   - `el mensaje de un combo dice su nombre en {combo}`.
   - `revertir la tanda con una acción que lleva a decantsComoPedir se niega sin cambiar nada`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migraciones contra `axs_verif_decants_secciones`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
-- [ ] **Step 5: Validar rompiendo:** armar un combo con productos buscados por id sin el cliente del sitio; entregar un combo con un
-  inactivo; pedir la foto de «Qué es un decant» en `definicion`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y un solo commit.** `feat(cms): las secciones propias del sitio de decants`
+- [x] **Step 2: Correrlos y verlos fallar.** (RED observado solo en `cms-client`, con sus fuentes guardadas aparte: 5 en rojo; los del CMS se escribieron junto
+  al código y se validaron rompiendo cada regla, ver el paso 5.)
+- [x] **Step 3: Implementar.** Migraciones contra `axs_verif_decants_secciones`: aplicar, revertir, aplicar (huella del esquema igual antes y después;
+  `migrate:create` dice «No schema changes detected»). D54.
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»). Contra `5772c41`, en 1440 y en 390.
+- [x] **Step 5: Validar rompiendo:** armar un combo con productos buscados por id sin el cliente del sitio; entregar un combo con un
+  inactivo; pedir la foto de «Qué es un decant» en `definicion`. (Hecho con 22 roturas, ver `task-11-report.md`.)
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y un solo commit.** `feat(cms): las secciones propias del sitio de decants`
 
 ---
 

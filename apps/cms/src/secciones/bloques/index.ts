@@ -6,6 +6,9 @@ import type {
   ComoTrabajo,
   Contacto,
   Contenidos,
+  DecantsComoPedir,
+  DecantsCombos,
+  DecantsQueEs,
   Destacados,
   Enlaces,
   Faq,
@@ -32,6 +35,9 @@ import { BLOQUE_CIFRAS, aContratoCifras } from "./cifras";
 import { BLOQUE_COMO_TRABAJO, aContratoComoTrabajo } from "./comoTrabajo";
 import { BLOQUE_CONTACTO, aContratoContacto } from "./contacto";
 import { BLOQUE_CONTENIDOS, aContratoContenidos } from "./contenidos";
+import { BLOQUE_DECANTS_COMO_PEDIR, aContratoDecantsComoPedir } from "./decants/comoPedir";
+import { BLOQUE_DECANTS_COMBOS, aContratoDecantsCombos } from "./decants/combos";
+import { BLOQUE_DECANTS_QUE_ES, aContratoDecantsQueEs } from "./decants/queEs";
 import { BLOQUE_DESTACADOS, aContratoDestacados } from "./destacados";
 import { BLOQUE_ENLACES, aContratoEnlaces } from "./enlaces";
 import { BLOQUE_FAQ, aContratoFaq } from "./faq";
@@ -75,12 +81,15 @@ const BLOQUE_POR_TIPO: Record<TipoDeSeccion, Block> = {
   sabrinaExperiencias: BLOQUE_SABRINA_EXPERIENCIAS,
   sabrinaPack: BLOQUE_SABRINA_PACK,
   sabrinaReels: BLOQUE_SABRINA_REELS,
+  decantsQueEs: BLOQUE_DECANTS_QUE_ES,
+  decantsComoPedir: BLOQUE_DECANTS_COMO_PEDIR,
+  decantsCombos: BLOQUE_DECANTS_COMBOS,
   pasarelaDeProductos: BLOQUE_PASARELA_DE_PRODUCTOS,
   productoEstrella: BLOQUE_PRODUCTO_ESTRELLA,
 };
 
 /**
- * Los 24 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
+ * Los 27 bloques, en el orden de `TIPOS_DE_SECCION`. Van en `config.blocks` y el campo `secciones`
  * de `sitios` los nombra con `blockReferences`: todos están definidos, pero el panel le ofrece a cada
  * sitio solo los de su molde. Sumar una exclusiva de un molde nuevo es sumar su bloque acá.
  */
@@ -119,6 +128,9 @@ export const MAPEADORES: {
   sabrinaExperiencias: (bloque, contexto) => aContratoSabrinaExperiencias(bloque as SabrinaExperiencias, contexto),
   sabrinaPack: (bloque, contexto) => aContratoSabrinaPack(bloque as SabrinaPack, contexto),
   sabrinaReels: (bloque, contexto) => aContratoSabrinaReels(bloque as SabrinaReels, contexto),
+  decantsQueEs: (bloque, contexto) => aContratoDecantsQueEs(bloque as DecantsQueEs, contexto),
+  decantsComoPedir: (bloque, contexto) => aContratoDecantsComoPedir(bloque as DecantsComoPedir, contexto),
+  decantsCombos: (bloque, contexto) => aContratoDecantsCombos(bloque as DecantsCombos, contexto),
   pasarelaDeProductos: (bloque, contexto) => aContratoPasarelaDeProductos(bloque as PasarelaDeProductos, contexto),
   productoEstrella: (bloque, contexto) => aContratoProductoEstrella(bloque as ProductoEstrella, contexto),
 };

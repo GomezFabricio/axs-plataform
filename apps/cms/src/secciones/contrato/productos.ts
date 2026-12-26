@@ -112,17 +112,38 @@ export function soloLoQueTienePrecio(productos: readonly ProductoDelContrato[]):
   });
 }
 
-/** Todos los productos que el armado puede mostrar, en el orden en que llegaron (el del panel). */
+/**
+ * Si el catálogo del sitio oculta las presentaciones sin precio (`presentacionesSinPrecio: "ocultar"`): entonces el sitio entero no
+ * las muestra (D22 del sitio de decants, decidido por Axs el 2026-12-26). Mira todo catálogo guardado, esté visible o no: es lo que
+ * el sitio decidió. Un sitio sin catálogo, o con uno que las deja «a consultar», no oculta nada: Acosta, Rocío y Casa Benítez no
+ * cambian. Quien arma el contexto (`armarContenidoDeSitio` y la vista previa) lo pone en `ocultarSinPrecio`.
+ */
+export function elSitioOcultaLoQueNoTienePrecio(secciones: ReadonlyArray<{ blockType: string; presentacionesSinPrecio?: string | null }> | null | undefined): boolean {
+  return (secciones ?? []).some((seccion) => seccion.blockType === "catalogo" && seccion.presentacionesSinPrecio === "ocultar");
+}
+
+/** Todos los productos que el armado puede mostrar, en el orden en que llegaron (el del panel). El catálogo aplica su propia opción. */
 export function productosDelContexto(contexto: ContextoDeArmado): ProductoDelContrato[] {
   return (contexto.productos ?? []).flatMap((producto) => aProducto(producto, contexto) ?? []);
 }
 
 /**
- * Los productos que el armado puede mostrar, por id: de donde eligen las secciones que nombran productos (los destacados y las
- * dos de lujo). Un id que no está acá (desactivado, de otro cliente, inexistente o algo que no es un id) no se muestra.
+ * Los productos que muestran las secciones que no son el catálogo (destacados, promociones, los combos y las dos de lujo): los
+ * del armado, y si el sitio oculta lo que no tiene precio (D22), con solo las presentaciones con monto y sin los que no tienen
+ * ninguna. Es la misma función que usa el catálogo con `ocultar`.
+ */
+export function productosParaMostrar(contexto: ContextoDeArmado): ProductoDelContrato[] {
+  const productos = productosDelContexto(contexto);
+  return contexto.ocultarSinPrecio === true ? soloLoQueTienePrecio(productos) : productos;
+}
+
+/**
+ * Los productos que el armado puede mostrar, por id: de donde eligen las secciones que nombran productos (los destacados, los
+ * combos y las dos de lujo). Un id que no está acá (desactivado, de otro cliente, inexistente o algo que no es un id) no se
+ * muestra, ni uno que el sitio oculta por no tener precio (D22).
  */
 export function productosDisponibles(contexto: ContextoDeArmado): ReadonlyMap<number, ProductoDelContrato> {
-  return new Map(productosDelContexto(contexto).map((producto) => [producto.id, producto]));
+  return new Map(productosParaMostrar(contexto).map((producto) => [producto.id, producto]));
 }
 
 /** El producto que nombra un campo de una sección, si el armado lo puede mostrar; si no, `null`. */
@@ -143,7 +164,7 @@ export function productosElegidos(elegidos: unknown, contexto: ContextoDeArmado,
 
 /** Los productos con alguna presentación en promoción vigente en el instante del armado, en el orden del panel, hasta `maximo`. */
 export function productosEnPromocion(contexto: ContextoDeArmado, maximo: number = MAXIMO_DE_PROMOCIONES): ProductoDelContrato[] {
-  return productosDelContexto(contexto)
+  return productosParaMostrar(contexto)
     .filter((producto) => producto.presentaciones.some(({ precio }) => precio.promocional !== null))
     .slice(0, maximo);
 }

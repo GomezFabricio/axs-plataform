@@ -2,9 +2,9 @@ import type { Field } from "payload";
 import {
   FAMILIAS,
   TIPOS_DE_CATALOGO,
+  TIPOS_DE_DECANTS,
   textosQueSiguenDeEjemplo,
   type Molde,
-  type TipoDeCatalogo,
   type TextoDeUnProducto,
   type TipoDeSeccion,
 } from "@axs/cms-client";
@@ -65,6 +65,9 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: 
   // Las de lujo (diseño del molde de perfumerías, secciones 8.1 y 8.2): una pasarela con una sola diapositiva no tiene a dónde
   // pasar, y la secuencia del producto estrella cuenta de 2 a 4 momentos.
   pasarelaDeProductos: { campo: "diapositivas", minimo: 2 },
+  // Las de decants (sección 8 del diseño del sitio de decants): unos combos visibles sin ningún combo no se publican. «Cómo
+  // pedir» no está acá: sus tres pasos los pide Payload (`required` y `minRows`, ver `LISTAS_SIN_MINIMO`).
+  decantsCombos: { campo: "combos", minimo: 1 },
   productoEstrella: { campo: "momentos", minimo: 2 },
 };
 
@@ -74,11 +77,13 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: 
  * - `sabrinaHero.escenas`: la pide Payload (`required` y `minRows: 1`), con su propio mensaje.
  * - `sabrinaExperiencias.tambienOrganizo`: la etiqueta de al lado sigue siendo un título válido, y el
  *   contrato de hoy admite la lista vacía.
+ * - `decantsComoPedir.pasos`: son exactamente tres y los pide Payload (`required`, `minRows` y `maxRows` de 3), con su propio mensaje.
  * - `ajustes.pie.enlaces`: el pie se dibuja sin enlaces, y quien no tiene redes tiene que poder publicar.
  */
 export const LISTAS_SIN_MINIMO: readonly string[] = [
   "sabrinaHero.escenas",
   "sabrinaExperiencias.tambienOrganizo",
+  "decantsComoPedir.pasos",
   "ajustes.pie.enlaces",
 ];
 
@@ -230,17 +235,19 @@ function esFotoObligatoria(campo: Field, variante: unknown): boolean {
   return campo.required === true || (typeof variante === "string" && campo.custom?.[SOLO_EN_LA_VARIANTE] === variante);
 }
 
+/** Las secciones a las que se les pide su foto al publicar: las de catálogo y las tres de decants. */
+const CON_LA_REGLA_DE_LA_FOTO: readonly unknown[] = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_DECANTS];
+
 /**
  * Regla de la foto faltante (diseño, sección 14): una sección visible de catálogo no se publica sin las fotos que
  * su bloque pide. Se mira cada campo de foto obligatorio, también el de cada elemento de una lista. Lo que publica
- * el contrato nunca trae una foto nula (DP11): esta regla frena antes de guardar lo que no la tiene. Las secciones
- * exclusivas de un molde a medida siguen con lo que pide Payload.
+ * el contrato nunca trae una foto nula (DP11): esta regla frena antes de guardar lo que no la tiene. Las exclusivas de Sabrina
+ * y de lujo siguen con lo que pide Payload; las tres de decants (`TIPOS_DE_DECANTS`) también la cumplen, porque la foto de «Qué
+ * es un decant» se pide solo en una variante y Payload no sabe de variantes.
  */
 function reglaDeLaFotoFaltante(visibles: Seccion[]): Incumplimiento[] {
   return visibles.flatMap((seccion): Incumplimiento[] => {
-    const bloque = (TIPOS_DE_CATALOGO as readonly unknown[]).includes(seccion.tipo as TipoDeCatalogo)
-      ? BLOQUES.find((candidato) => candidato.slug === seccion.tipo)
-      : undefined;
+    const bloque = CON_LA_REGLA_DE_LA_FOTO.includes(seccion.tipo) ? BLOQUES.find((candidato) => candidato.slug === seccion.tipo) : undefined;
     if (!bloque) return [];
     return recorrerCampos(bloque.fields, BLOQUES, seccion.datos, { ausentes: true })
       .filter(({ campo, valor }) => esFotoObligatoria(campo, seccion.variante) && (valor === undefined || valor === null || valor === ""))

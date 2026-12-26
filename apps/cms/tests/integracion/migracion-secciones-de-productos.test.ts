@@ -33,17 +33,18 @@ const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|l
  * Sabrina (tarea 15b del molde de marca personal) vino después de ellas: no toca estas tablas, pero la de valores de lujo rearma la
  * paleta sin su valor, así que baja antes y sube después. La de los campos de decants de los productos (tarea 1 del sitio de decants)
  * baja antes que las de perfumes, y la de la marca de las fotos (tarea 2), también, y la del género y la familia (tarea 4). La del
- * catálogo extendido (tarea 5) es la última: la primera que baja, pues corre la comprobación de toda la tanda, y suma tablas y
- * columnas al bloque de catálogo que la de bloques de esta tanda crea.
+ * catálogo extendido (tarea 5) suma tablas y columnas al bloque de catálogo que la de bloques de esta tanda crea. Las dos de las
+ * secciones exclusivas de decants (tarea 11) suman tres destinos y tres bloques con una columna del destino de una acción: la última,
+ * la de sus bloques, es la última registrada, la primera que baja, pues corre la comprobación de toda la tanda.
  */
 const POSTERIORES = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
-  ...migracionesEntre("_decants_productos", "_decants_catalogo"),
+  ...migracionesEntre("_decants_productos", "_decants_secciones_bloques"),
 ];
 /** La de bloques de las secciones de lujo, la primera que baja de su tanda. */
 const BLOQUES_DE_LUJO = migracionDelTramo(POSTERIORES, "_lujo_bloques");
-const TABLAS_POSTERIORES = /^_?sitios(_v)?_blocks_producto_estrella|^_?sitios_pasarela/;
+const TABLAS_POSTERIORES = /^_?sitios(_v)?_blocks_(producto_estrella|decants_)|^_?sitios_pasarela/;
 
 let payload: Payload;
 
@@ -172,7 +173,7 @@ describe("las migraciones de las secciones de productos", () => {
     }
   });
 
-  it("las del molde de perfumes están registradas en este orden y la del catálogo extendido de decants es la última, la primera que baja", () => {
+  it("las del molde de perfumes están registradas en este orden y la de los bloques de las secciones de decants es la última, la primera que baja", () => {
     const desde = migrations.findIndex((migracion) => migracion.name.endsWith("_perfumes_valores"));
 
     expect(migrations.slice(desde).map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -191,13 +192,15 @@ describe("las migraciones de las secciones de productos", () => {
       "decants_medios",
       "decants_genero_y_familia",
       "decants_catalogo",
+      "decants_secciones_valores",
+      "decants_secciones_bloques",
     ]);
-    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 5
-    // del sitio de decants es la del catálogo extendido; la del género y la familia, la de la marca de las fotos, la de los campos de decants de los productos,
-    // la de la paleta oscura de Sabrina, la de bloques de lujo y la de las secciones de productos conservan su comprobación por si
-    // quedaron en lotes distintos.
+    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 11
+    // del sitio de decants es la de los bloques de las secciones exclusivas; la de sus valores, la del catálogo extendido, la del género
+    // y la familia, la de la marca de las fotos, la de los campos de decants de los productos, la de la paleta oscura de Sabrina, la de
+    // bloques de lujo y la de las secciones de productos conservan su comprobación por si quedaron en lotes distintos.
     expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
-    expect(migrations.at(-1)?.name.endsWith("_decants_catalogo")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_decants_secciones_bloques")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {

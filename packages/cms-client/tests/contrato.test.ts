@@ -31,6 +31,14 @@ import {
   seccionesMinimasDePerfumes,
   seccionesSinFotosDePerfumes,
 } from "../src/fixtures/perfumes";
+import {
+  PRODUCTOS_DE_DECANTS,
+  TIPOS_CON_FIXTURE_DE_DECANTS,
+  seccionesDeMuestraDeDecants,
+  seccionesMaximasDeDecants,
+  seccionesMinimasDeDecants,
+  seccionesSinFotosDeDecants,
+} from "../src/fixtures/decants";
 import * as fixtures from "../src/fixtures";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
@@ -761,5 +769,122 @@ describe("las secciones de lujo (diseño del molde de perfumerías, secciones 8 
     expect(SeccionSchema.safeParse({ ...estrella(), momentos: [{ titulo: "Salida" }] }).success).toBe(false);
     expect(SeccionSchema.safeParse({ ...estrella(), boton: null }).success).toBe(false);
     expect(SeccionSchema.safeParse({ ...estrella(), variante: "escenario" }).success).toBe(false);
+  });
+});
+
+describe("las tres exclusivas del sitio de decants (sección 8 del diseño)", () => {
+  const COLECCIONES = {
+    seccionesDeMuestraDeDecants,
+    seccionesMinimasDeDecants,
+    seccionesMaximasDeDecants,
+    seccionesSinFotosDeDecants,
+  };
+
+  function validar(seccion: unknown) {
+    const resultado = SeccionSchema.safeParse(seccion);
+    return { ok: resultado.success, detalle: JSON.stringify(resultado.error?.issues) };
+  }
+
+  /** La sección de muestra de ese tipo, copiada, para romper una regla por vez. */
+  function copiaDe<T extends (typeof TIPOS_CON_FIXTURE_DE_DECANTS)[number]>(tipo: T): Record<string, unknown> {
+    return structuredClone(seccionesDeMuestraDeDecants[tipo]) as unknown as Record<string, unknown>;
+  }
+
+  it("cada sección cumple su esquema con muestra, mínimo, máximo y sin fotos", () => {
+    expect([...TIPOS_CON_FIXTURE_DE_DECANTS]).toEqual(["decantsQueEs", "decantsComoPedir", "decantsCombos"]);
+    for (const [nombre, coleccion] of Object.entries(COLECCIONES)) {
+      expect(Object.keys(coleccion).sort(), nombre).toEqual([...TIPOS_CON_FIXTURE_DE_DECANTS].sort());
+      for (const tipo of TIPOS_CON_FIXTURE_DE_DECANTS) {
+        const seccion = coleccion[tipo];
+        expect(seccion.tipo, `${nombre}.${tipo}`).toBe(tipo);
+        const { ok, detalle } = validar(seccion);
+        expect(ok, `${nombre}.${tipo}: ${detalle}`).toBe(true);
+      }
+    }
+  });
+
+  it("los fixtures de decants salen del barril sin pisar los de los otros moldes", () => {
+    expect(fixtures.seccionesDeMuestraDeDecants).toBe(seccionesDeMuestraDeDecants);
+    expect(fixtures.seccionesMinimasDeDecants).toBe(seccionesMinimasDeDecants);
+    expect(fixtures.seccionesMaximasDeDecants).toBe(seccionesMaximasDeDecants);
+    expect(fixtures.seccionesSinFotosDeDecants).toBe(seccionesSinFotosDeDecants);
+    expect(fixtures.PRODUCTOS_DE_DECANTS).toBe(PRODUCTOS_DE_DECANTS);
+    expect(fixtures.seccionesDeMuestraDePerfumes).toBe(seccionesDeMuestraDePerfumes);
+  });
+
+  it("«Qué es un decant» lleva foto en fotoYExplicacion y llega sin ella en definicion; la foto puede faltar (silueta) y el botón es opcional", () => {
+    const seccion = copiaDe("decantsQueEs");
+    expect(validar(seccion).ok).toBe(true);
+    expect(validar({ ...seccion, imagen: null }).ok).toBe(true);
+    expect(validar({ ...seccion, variante: "definicion", imagen: null, leyenda: null, boton: null, frasco: null }).ok).toBe(true);
+    expect(validar({ ...seccion, boton: null }).ok).toBe(true);
+    expect(validar({ ...seccion, variante: "pasos" }).ok).toBe(false);
+    // La explicación y el título no pueden faltar.
+    const { explicacion: _explicacion, ...sinExplicacion } = seccion;
+    expect(validar(sinExplicacion).ok).toBe(false);
+  });
+
+  it("«Cómo pedir» lleva exactamente tres pasos, los rótulos de sus dos filas en textos y los datos de pago y zona opcionales", () => {
+    const seccion = copiaDe("decantsComoPedir");
+    const pasos = seccion["pasos"] as Array<Record<string, string>>;
+    expect(validar(seccion).ok).toBe(true);
+    expect(validar({ ...seccion, pasos: pasos.slice(0, 2) }).ok).toBe(false);
+    expect(validar({ ...seccion, pasos: [...pasos, pasos[0]] }).ok).toBe(false);
+    expect(validar({ ...seccion, mediosDePago: null, zonaDeEntrega: null }).ok).toBe(true);
+    // Ningún texto escrito en el componente: los rótulos viajan en `textos`.
+    expect(validar({ ...seccion, textos: { mediosDePago: "Cómo se paga" } }).ok).toBe(false);
+    expect(validar({ ...seccion, boton: null }).ok).toBe(true);
+  });
+
+  it("«Combos» lleva de uno a cuatro combos de exactamente tres perfumes armados, y la lista puede llegar vacía", () => {
+    const seccion = copiaDe("decantsCombos");
+    const combos = seccion["combos"] as Array<Record<string, unknown>>;
+    const perfumes = combos[0]!["productos"] as unknown[];
+    expect(validar(seccion).ok).toBe(true);
+    // Sin ningún combo que entregar la sección llega vacía y no se dibuja: no se cae.
+    expect(validar({ ...seccion, combos: [] }).ok).toBe(true);
+    expect(validar({ ...seccion, combos: [{ ...combos[0], productos: perfumes.slice(0, 2) }] }).ok).toBe(false);
+    expect(validar({ ...seccion, combos: [{ ...combos[0], productos: [...perfumes, perfumes[0]] }] }).ok).toBe(false);
+    expect(validar({ ...seccion, combos: [1, 2, 3, 4, 5].map(() => combos[0]) }).ok).toBe(false);
+    // Un perfume del combo es un producto armado como el del catálogo.
+    expect(validar({ ...seccion, combos: [{ ...combos[0], productos: [{ id: 1 }, perfumes[1], perfumes[2]] }] }).ok).toBe(false);
+    // El precio puede ser «a consultar» y la foto del combo, ninguna.
+    expect(validar({ ...seccion, combos: [{ ...combos[0], precio: { monto: null, desde: false, promocional: null, promocionHasta: null }, imagen: null }] }).ok).toBe(true);
+    // El mensaje y los textos de la consulta viajan con la sección.
+    const { mensajeDeConsulta: _mensaje, ...sinMensaje } = seccion;
+    expect(validar(sinMensaje).ok).toBe(false);
+    expect(validar({ ...seccion, textos: {} }).ok).toBe(false);
+  });
+
+  it("sin fotos, ninguna foto de las exclusivas ni de los perfumes de un combo existe", () => {
+    expect(seccionesSinFotosDeDecants.decantsQueEs.imagen).toBeNull();
+    for (const combo of seccionesSinFotosDeDecants.decantsCombos.combos) {
+      expect(combo.imagen).toBeNull();
+      for (const perfume of combo.productos) expect(perfume.imagen).toBeNull();
+    }
+  });
+
+  it("los diez perfumes de prueba son inventados, con slug único, y llevan notas simples, para cuándo y presentaciones con y sin monto", () => {
+    expect(PRODUCTOS_DE_DECANTS).toHaveLength(10);
+    expect(new Set(PRODUCTOS_DE_DECANTS.map((producto) => producto.slug)).size).toBe(10);
+    for (const producto of PRODUCTOS_DE_DECANTS) {
+      expect(producto.slug, producto.nombre).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(producto.notasSimples.length, producto.nombre).toBeGreaterThan(0);
+      expect(producto.paraCuando.momentos.length, producto.nombre).toBeGreaterThan(0);
+      expect(producto.presentaciones.map((presentacion) => presentacion.etiqueta).slice(0, 2), producto.nombre).toEqual(["decant de 5 ml", "decant de 10 ml"]);
+    }
+    const montos = PRODUCTOS_DE_DECANTS.flatMap((producto) => producto.presentaciones.map((presentacion) => presentacion.precio.monto));
+    expect(montos.some((monto) => monto === null)).toBe(true);
+    expect(montos.some((monto) => monto !== null)).toBe(true);
+    expect(PRODUCTOS_DE_DECANTS.filter((producto) => producto.numeroDeBotella !== null).length).toBeGreaterThan(0);
+    expect(PRODUCTOS_DE_DECANTS.some((producto) => producto.presentaciones.some((presentacion) => presentacion.etiqueta === "frasco de 100 ml"))).toBe(true);
+    // Casas inventadas: ninguna de las que existen y que Fabricio nombró en el brief.
+    for (const producto of PRODUCTOS_DE_DECANTS) expect(producto.casa, producto.nombre).not.toMatch(/lattafa|armaf|afnan|haramain|rasasi/i);
+  });
+
+  it("los fixtures de decants no tienen em-dash", () => {
+    const textos = textosDe([COLECCIONES, PRODUCTOS_DE_DECANTS]);
+    expect(textos.length).toBeGreaterThan(100);
+    for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import type { Block } from "payload";
 import { describe, expect, it } from "vitest";
-import { TIPOS_DE_CATALOGO, type Seccion } from "@axs/cms-client";
-import { seccionesMaximas, seccionesMaximasDePerfumes } from "@axs/cms-client/fixtures";
+import { TIPOS_DE_CATALOGO, TIPOS_DE_DECANTS, type Seccion } from "@axs/cms-client";
+import { seccionesMaximas, seccionesMaximasDeDecants, seccionesMaximasDePerfumes } from "@axs/cms-client/fixtures";
 import { Productos } from "@/collections/Productos";
 import { BLOQUES } from "@/secciones/bloques";
 import { aFormaDePayload, conTopes, type ConTope } from "../../soporte/formaDePayload";
@@ -17,7 +17,7 @@ import { aFormaDePayload, conTopes, type ConTope } from "../../soporte/formaDePa
 const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos", "catalogo", "destacados", "promociones", "local"] as const;
 
 /** La sección máxima de un tipo de catálogo, del molde que tiene su fixture. */
-const MAXIMAS: Readonly<Record<string, Seccion>> = { ...seccionesMaximas, ...seccionesMaximasDePerfumes };
+const MAXIMAS: Readonly<Record<string, Seccion>> = { ...seccionesMaximas, ...seccionesMaximasDePerfumes, ...seccionesMaximasDeDecants };
 
 function bloqueDe(tipo: string): Block {
   const bloque = BLOQUES.find((candidato) => candidato.slug === tipo);
@@ -25,7 +25,7 @@ function bloqueDe(tipo: string): Block {
   return bloque;
 }
 
-async function topesDe(tipo: (typeof TIPOS_DE_CATALOGO)[number]): Promise<ConTope[]> {
+async function topesDe(tipo: (typeof TIPOS_DE_CATALOGO)[number] | (typeof TIPOS_DE_DECANTS)[number]): Promise<ConTope[]> {
   const seccion = MAXIMAS[tipo];
   if (!seccion) throw new Error(`Ningún fixture máximo tiene ${tipo}`);
   const { id: _id, tipo: _tipo, ...datos } = seccion;
@@ -82,6 +82,42 @@ describe("los fixtures máximos y los topes de los bloques", () => {
     expect(topes.map((tope) => tope.ruta)).toContain("producto.notas.fondo");
     expect(topes.map((tope) => tope.ruta)).toContain("producto.presentaciones.5.etiqueta");
     expect(distintos).toEqual([]);
+  });
+
+  it("las tres exclusivas de decants: cada texto de su fixture máximo está en su tope y cada lista en su maxRows", async () => {
+    const distintos: string[] = [];
+    const sinTope: string[] = [];
+    for (const tipo of TIPOS_DE_DECANTS) {
+      for (const tope of await topesDe(tipo)) {
+        if (tope.clase === "texto") {
+          if (tope.maximo === undefined) distintos.push(`${tope.ruta}: sin maxLength`);
+          else if (tope.valor !== undefined && (typeof tope.valor !== "string" || tope.valor.length !== tope.maximo)) distintos.push(`${tope.ruta}: ${String(tope.valor).length} en lugar de ${tope.maximo}`);
+          // Un texto opcional que el fixture máximo no trae no es un tope sin probar, pero ninguno de estas tres lo omite.
+          else if (tope.valor === undefined) distintos.push(`${tope.ruta}: falta en el fixture máximo`);
+        } else if (tope.maximo === undefined) {
+          sinTope.push(tope.ruta);
+        } else {
+          const filas = Array.isArray(tope.filas) ? tope.filas.length : "nada";
+          if (filas !== tope.maximo) distintos.push(`${tope.ruta}: ${filas} filas en lugar de ${tope.maximo}`);
+        }
+      }
+    }
+
+    expect(distintos).toEqual([]);
+    // Los tres pasos de «Cómo pedir» tienen su tope (3), y los perfumes de un combo también.
+    expect(sinTope).toEqual([]);
+  });
+
+  it("los combos del fixture máximo llevan cuatro combos de tres perfumes", async () => {
+    const rutas = (await topesDe("decantsCombos")).filter((tope) => tope.clase === "lista").map((tope) => [tope.ruta, tope.maximo]);
+
+    expect(rutas).toEqual([
+      ["decantsCombos.combos", 4],
+      ["decantsCombos.combos.0.productos", 3],
+      ["decantsCombos.combos.1.productos", 3],
+      ["decantsCombos.combos.2.productos", 3],
+      ["decantsCombos.combos.3.productos", 3],
+    ]);
   });
 
   it("los destacados elegidos cuentan como una lista con su tope", async () => {

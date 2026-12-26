@@ -758,3 +758,54 @@ preflight, la tarea 5 fijó:
 **Por qué:** D40 pide que una demo que lleva fotos generadas lo diga como cualquier sitio; la carga era el único camino por el que esas fotos entraban sin marca.
 **Costo si está mal:** si se quisiera marcar también lo ya cargado, se suma a la rama `existente` de `asegurarFotoConNombre` (con el riesgo de arriba).
 **Quién:** [Propuesta]; el uso de una carpeta propia en los tests es de este implementador, a confirmar; la marca solo al crear es del orquestador.
+
+## D54: Lo que decidió la tarea 11, las tres exclusivas en el contrato y en el CMS (2026-12-26)
+
+**Qué:**
+- **D22 vale para todo el sitio, no solo para el catálogo** [Decidido por Axs el 2026-12-26, a confirmar por Fabricio]. Si el catálogo del sitio guarda
+  `presentacionesSinPrecio: "ocultar"`, las promociones, los destacados, los combos y la pasarela y el producto estrella de lujo tampoco muestran una
+  presentación sin monto, ni un producto que no tiene ninguna con monto (en un combo, un perfume así saca al combo entero). Se resuelve en el armado
+  del CMS con la misma función que usa el catálogo (`soloLoQueTienePrecio`): `ContextoDeArmado.ocultarSinPrecio`, que ponen el endpoint y la vista
+  previa con `elSitioOcultaLoQueNoTienePrecio(sitio.secciones)` (un catálogo guardado con `ocultar`, visible o no: es lo que el sitio decidió).
+  `productosParaMostrar` la aplica; `productosDisponibles` (destacados, combos, lujo) y `productosEnPromocion` parten de ella. El catálogo sigue con su
+  propia opción: `productosDelContexto` no filtra. Un sitio sin catálogo, o con uno «a consultar» (Acosta, Rocío y Casa Benítez), no cambia.
+  **Costo si está mal:** si Fabricio quiere que la pasarela muestre «a consultar», se saca `productosParaMostrar` de `productosDisponibles`.
+- **Las tres exclusivas:** claves, esquemas del contrato, bloques, íconos (`flask`, `list-numbers` y `gift`, comprobados en `@phosphor-icons/web` 2.1.2 y
+  distintos de los de todo otro tipo), etiquetas de las variantes, el mensaje `mensajeDeConsultaDeCombo`, los fixtures y las dos migraciones, con los
+  topes y los textos de la sección 8. `ProductoSchema` pasó a `catalogo/producto.ts` (se vuelve a exportar desde `contrato.ts`): el esquema del combo lo
+  necesita y `contrato.ts` ya importa los esquemas de las exclusivas, así que dejarlo adentro formaba un ciclo.
+- **«Cómo pedir»: exactamente tres pasos** con `required`, `minRows` y `maxRows` de 3 (la validación de lista de Payload), que corre al publicar y solo si la
+  sección se ve. Un borrador con dos pasos se guarda, como toda lista que pide Payload; no se publica. `decantsComoPedir.pasos` va en `LISTAS_SIN_MINIMO`
+  (la pide Payload, como las escenas de Sabrina).
+- **«Combos»: tres perfumes, dos barreras.** Al publicar, `validate` del campo pide tres si la sección se ve (una oculta puede quedar a medias). En cada
+  guardado, también en un borrador, la regla `custom.cantidadExacta` rechaza un combo con uno, dos o cuatro perfumes con `Un combo lleva tres perfumes.`;
+  un combo sin perfumes todavía no incumple (un borrador queda a medias). Que sean del cliente del sitio lo hace cumplir la regla de los productos de siempre
+  (`productosQueNombra` lee la configuración y recorre `combos[].productos`: `hooks.ts` no cambió).
+- **El armado de un combo:** llega solo si sus tres perfumes pueden salir (activos, del cliente del sitio y, en lo publicado, con foto y sin ser de ejemplo);
+  sin ninguno la lista llega vacía y la vista previa avisa `«Combos» no muestra nada: todos tienen algún perfume inactivo.` El aviso va en `leerBorrador.ts`,
+  donde ya estaba el de las promociones, y no en `avisos.ts`: ese módulo es puro sobre el documento y este aviso necesita lo ya armado. Un precio que no viajó
+  llega «a consultar», y la foto del combo marcada como ilustrativa llega nula (segunda barrera; la primera es la regla de publicación).
+- **La foto de «Qué es un decant»** se pide solo en `fotoYExplicacion` (`campoFotoDeLaVariante`), así que `reglaDeLaFotoFaltante` mira ahora también las tres
+  de decants (antes, solo las de catálogo). En `definicion` la foto guardada llega nula.
+- **La regla de las fotos ilustrativas de la tarea 3 cubre las tres:** un test recorre los campos de foto de los tres bloques y los fija (la foto de «Qué es un
+  decant» y la de cada combo), así que quien sume otra foto suma su caso. «Cómo pedir» no tiene fotos.
+- **`TIPOS_CON_PRECIO` y `TIPOS_CON_PRODUCTOS` suman `decantsCombos`:** un molde que ofrece combos pide los textos de los precios y de las fotos ilustrativas.
+- **`LISTAS_DE_OPCIONES`** (`formaDePayload.ts`): ninguna exclusiva suma un `select` de varias opciones, así que no se declara nada. Los ids de los perfumes de un
+  combo pasan sin cambios por `enFormaDePayload` (un número no es un registro).
+- **Migraciones** `20261226_185037_decants_secciones_valores` (los tres destinos de `enum_accion_destino`, antes de `pasarelaDeProductos`: el
+  `ADD VALUE … BEFORE` del generador, ruling I2) y `20261226_185038_decants_secciones_bloques` (las tablas de los tres bloques y sus versiones; los perfumes
+  de un combo viven en `sitios_rels`, que ya existe). Las dos son las últimas registradas: `down()` de cada una empieza con `comprobarQueLaTandaPuedeBajar`,
+  sus dos negativas entran primeras en `NEGATIVAS` (primero la de los bloques, después la de los valores) y la de los productos corre antes de tocar nada.
+  El generador hizo una sola; se partió en dos a mano y los `.json` son el del generador (bloques) y el anterior con el enumerado al día (valores).
+- **Tests de migración tocados (H1):** `migracion-lujo`, `migracion-marca-personal`, `migracion-perfumes`, `migracion-secciones-de-productos`,
+  `migracion-tanda-de-los-moldes`, `mudanza-de-contenido` (las dos nuevas suben y bajan alrededor de las que rearman `enum_accion_destino`),
+  `migracion-precio-promocional` (la tabla de los combos también tiene las columnas de la promoción y no las suelta esa migración), `migracion-decants-catalogo`
+  (ya no es la última). Nuevo: `migracion-decants-secciones`.
+- **La etiqueta del frasco entero es «frasco de 100 ml» en los fixtures**, no «frasco cerrado de 100 ml» (la del plan, DP13): la colección admite 20
+  caracteres por etiqueta y esa tiene 24, así que la carga de la tarea 13 la habría rechazado. **Pendiente para la 12 y la 13:** acortar la etiqueta o subir el
+  tope de `etiqueta` en `Productos.ts`; esta tarea no toca esa colección.
+- **Ancla** (ruling I1): hasta que `decants` entre a `CLAVES_DE_MOLDE` (tarea 12), `anclaDe("decantsComoPedir")` da `decantsComoPedir`. Ningún test de esta tarea
+  afirma un ancla.
+**Por qué:** la tarea pide las tres exclusivas listas para el molde; D22 pide que «el producto sin precio de 10 ml no muestra esa presentación» y el sitio
+entero lo cumpla; las dos barreras de los combos siguen el patrón de los destacados.
+**Quién:** [Propuesta]; lo de D22 es del orquestador; el aviso en `leerBorrador.ts` y la etiqueta del frasco son de este implementador, a confirmar.

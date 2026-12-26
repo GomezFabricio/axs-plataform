@@ -21,3 +21,13 @@ export {
   type SeccionesDePerfumes,
 } from "./perfumes";
 export { contenidoDeCasaBenitez } from "./casaBenitez";
+export {
+  PRODUCTOS_DE_DECANTS,
+  seccionesDeMuestraDeDecants,
+  seccionesMaximasDeDecants,
+  seccionesMinimasDeDecants,
+  seccionesSinFotosDeDecants,
+  TIPOS_CON_FIXTURE_DE_DECANTS,
+  type ProductoDeDecants,
+  type SeccionesDeDecants,
+} from "./decants";

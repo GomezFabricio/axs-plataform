@@ -21,15 +21,16 @@ import {
   UrlHttpsSchema,
 } from "./catalogo/esquemas";
 import { VARIANTES } from "./catalogo/claves";
+import { GRUPOS_DE_FILTROS, MAXIMO_DE_GRUPOS_DE_FILTROS } from "./catalogo/productos";
+import { ProductoSchema } from "./catalogo/producto";
 import {
-  ESTACIONES,
-  FAMILIAS_OLFATIVAS,
-  GENEROS,
-  GRUPOS_DE_FILTROS,
-  MAXIMO_DE_GRUPOS_DE_FILTROS,
-  MAXIMO_DE_NOTAS_SIMPLES,
-  MOMENTOS,
-} from "./catalogo/productos";
+  SeccionDeDecantsComoPedirSchema,
+  SeccionDeDecantsCombosSchema,
+  SeccionDeDecantsQueEsSchema,
+} from "./catalogo/decants/esquemas";
+
+/** El producto armado vive en su módulo (lo usan las exclusivas de decants); acá se vuelve a exportar. */
+export { ProductoSchema };
 import {
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaHeroSchema,
@@ -208,43 +209,6 @@ export const SeccionDeContenidosSchema = z.object({
  * los de los controles vienen en `textos` (D50).
  */
 
-/** Una clave de una lista cerrada con la etiqueta que lee el visitante: el componente no la escribe. */
-function claveConEtiqueta<const T extends readonly [string, ...string[]]>(claves: T) {
-  return z.object({ clave: z.enum(claves), etiqueta: z.string() });
-}
-
-/**
- * Un producto armado para el sitio. Su foto es nula solo en la vista previa (silueta), como toda foto de catálogo.
- *
- * Las claves de decants llegan siempre (nulas o vacías), así el sitio no pregunta si existen (sección 11 del diseño del sitio de
- * decants). El género y la familia son nulos solo en los productos de un molde que los declara opcionales: el CMS lo hace cumplir
- * con dos reglas (al guardar un producto y al guardar el molde de un sitio), pero el contrato no lo garantiza, así que el tipo lo
- * contempla y todo lo que los dibuja tiene que aceptarlo.
- * - `imagenIlustrativa`: la foto 1 es una foto marcada «ilustrativa» (generada con IA o de un tercero).
- * - `imagenDePrueba`: el decant junto a la botella de la que sale. Nunca silueta: sin foto de prueba real, no hay prueba, y una
- *   foto marcada o de otro cliente no llega aunque se haya guardado saltando las reglas.
- */
-export const ProductoSchema = z.object({
-  id: z.number().int().positive(),
-  nombre: z.string(),
-  casa: z.string(),
-  descripcion: z.string().nullable(),
-  genero: claveConEtiqueta(GENEROS).nullable(),
-  familia: claveConEtiqueta(FAMILIAS_OLFATIVAS).nullable(),
-  notasSimples: z.array(z.string()).max(MAXIMO_DE_NOTAS_SIMPLES),
-  notas: z.object({ salida: z.string().nullable(), corazon: z.string().nullable(), fondo: z.string().nullable() }),
-  paraCuando: z.object({
-    momentos: z.array(claveConEtiqueta(MOMENTOS)),
-    estaciones: z.array(claveConEtiqueta(ESTACIONES)),
-    frase: z.string().nullable(),
-  }),
-  presentaciones: z.array(z.object({ etiqueta: z.string(), precio: PrecioSchema })).min(1).max(6),
-  numeroDeBotella: z.string().nullable(),
-  imagen: MedioOSiluetaSchema,
-  imagenIlustrativa: z.boolean(),
-  imagenDePrueba: MedioSchema.nullable(),
-});
-
 /** Los textos de la ficha de un producto: el botón de consulta, los rótulos de las notas y el de cerrarla. */
 const TEXTOS_DE_LA_FICHA = {
   consultar: z.string(),
@@ -364,7 +328,7 @@ export const SeccionDeProductoEstrellaSchema = z.object({
   boton: BotonSchema,
 });
 
-/** Las de catálogo primero, después las exclusivas de Sabrina y al final las de lujo, como `TIPOS_DE_SECCION`. */
+/** Las de catálogo primero, después las exclusivas de Sabrina, las de decants y al final las de lujo, como `TIPOS_DE_SECCION`. */
 export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeFaqSchema,
   SeccionDeTestimoniosSchema,
@@ -388,6 +352,9 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeSabrinaExperienciasSchema,
   SeccionDeSabrinaPackSchema,
   SeccionDeSabrinaReelsSchema,
+  SeccionDeDecantsQueEsSchema,
+  SeccionDeDecantsComoPedirSchema,
+  SeccionDeDecantsCombosSchema,
   SeccionDePasarelaDeProductosSchema,
   SeccionDeProductoEstrellaSchema,
 ]);

@@ -28,6 +28,12 @@ export interface ContextoDeArmado {
    * él valen las de siempre.
    */
   molde?: ClaveMolde;
+  /**
+   * El sitio no muestra una presentación sin precio, en ninguna de sus secciones (D22 del sitio de decants): lo decide su catálogo
+   * (`presentacionesSinPrecio: "ocultar"`) y vale para todo el sitio, no solo para el catálogo. Sin él, o en falso, valen las de
+   * siempre: la presentación sin monto llega y el sitio dice «A consultar».
+   */
+  ocultarSinPrecio?: boolean;
 }
 
 /** Forma del medio poblado por Payload en un campo `upload` (solo lo que el contrato necesita). */

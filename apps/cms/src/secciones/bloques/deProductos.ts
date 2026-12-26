@@ -26,6 +26,8 @@ const ETIQUETAS_DE_LOS_TEXTOS = {
   paraCuando: "Línea de «para cuándo»",
   botella: "Texto de la botella",
   prueba: "Leyenda de la foto de prueba",
+  mediosDePago: "Rótulo de los medios de pago",
+  zonaDeEntrega: "Rótulo de la zona de entrega",
 } as const;
 
 export type TextoDeProductos = keyof typeof ETIQUETAS_DE_LOS_TEXTOS;
@@ -91,13 +93,10 @@ const LARGO_DEL_MENSAJE_DE_CONSULTA = 160;
  * La acción de consulta de la sección (al nacer, WhatsApp) y el mensaje con el que se abre el chat de cada producto. El
  * producto no guarda una acción: la lleva la sección (diseño, sección 3, «Acción de consulta»).
  */
-export function camposDeLaConsulta(): Field[] {
-  return [
-    campoAccion("accion"),
-    campoTexto("mensajeDeConsulta", "Mensaje de consulta", LARGO_DEL_MENSAJE_DE_CONSULTA, {
-      descripcion: "El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.",
-    }),
-  ];
+export function camposDeLaConsulta(
+  descripcionDelMensaje = "El mensaje que abre el chat de cada producto. {producto}, {casa} y {presentacion} se cambian por el nombre, la casa y la presentación.",
+): Field[] {
+  return [campoAccion("accion"), campoTexto("mensajeDeConsulta", "Mensaje de consulta", LARGO_DEL_MENSAJE_DE_CONSULTA, { descripcion: descripcionDelMensaje })];
 }
 
 /**

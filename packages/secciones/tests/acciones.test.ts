@@ -1,6 +1,6 @@
 import type { Ajustes } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
-import { accionDeConsulta, atributosDeAccion, enlaceDeAccion, iconoDeAccion, mensajeDeConsultaPara } from "../src/acciones";
+import { accionDeConsulta, atributosDeAccion, enlaceDeAccion, iconoDeAccion, mensajeDeConsultaDeCombo, mensajeDeConsultaPara } from "../src/acciones";
 
 const AJUSTES: Pick<Ajustes, "datosDeContacto"> = {
   datosDeContacto: { whatsapp: "+54 9 370 400-0000", ubicacion: "Formosa, Argentina", localidad: "Formosa", codigoDePais: "AR" },
@@ -93,5 +93,19 @@ describe("la consulta por un producto (DP5 y DP6)", () => {
     expect(accionDeConsulta(enlace, "{producto}", { producto: "Estero", casa: "Atelier Pirané", presentacion: "50 ml" })).toEqual(enlace);
     const seccion = { tipo: "seccion", destino: "contacto" } as const;
     expect(accionDeConsulta(seccion, "{producto}", { producto: "Estero", casa: "Atelier Pirané", presentacion: "50 ml" })).toEqual(seccion);
+  });
+});
+
+describe("la consulta por un combo (DP6 del sitio de decants)", () => {
+  it("el mensaje dice el nombre del combo en {combo}, todas las veces que aparece", () => {
+    expect(mensajeDeConsultaDeCombo("Hola, vi el sitio y quiero consultar por el combo {combo}.", "Primer perfume árabe")).toBe(
+      "Hola, vi el sitio y quiero consultar por el combo Primer perfume árabe.",
+    );
+    expect(mensajeDeConsultaDeCombo("{combo}, {combo}", "Noches de invierno")).toBe("Noches de invierno, Noches de invierno");
+  });
+
+  it("un mensaje sin {combo} queda como está y no toca los marcadores de un perfume", () => {
+    expect(mensajeDeConsultaDeCombo("Hola, quiero consultar.", "Noches de invierno")).toBe("Hola, quiero consultar.");
+    expect(mensajeDeConsultaDeCombo("{producto} en {presentacion} ({combo})", "Regalo")).toBe("{producto} en {presentacion} (Regalo)");
   });
 });

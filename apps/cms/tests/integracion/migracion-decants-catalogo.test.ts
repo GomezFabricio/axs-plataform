@@ -91,8 +91,14 @@ function mensaje(quienes: string, queHay: string): string {
 }
 
 describe("la migración del catálogo extendido", () => {
-  it("es la última registrada: la primera que baja de la tanda", () => {
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
+  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11), que bajan antes", () => {
+    const nombres = migrations.map((migracion) => migracion.name);
+
+    expect(nombres.slice(nombres.indexOf(NOMBRE)).map((nombre) => nombre.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
+      "decants_catalogo",
+      "decants_secciones_valores",
+      "decants_secciones_bloques",
+    ]);
   });
 
   it("un catálogo de antes queda con género y familia, en ese orden, a consultar y con los textos de partida", async () => {

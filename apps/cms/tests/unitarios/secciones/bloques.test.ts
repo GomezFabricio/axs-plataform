@@ -12,7 +12,9 @@ import {
 } from "@axs/cms-client";
 import { BLOQUES, SLUGS_DE_BLOQUE } from "@/secciones/bloques";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoVariante, validarEnlace } from "@/secciones/bloques/comunes";
+import { MENSAJE_DE_TRES_PERFUMES } from "@/secciones/bloques/decants/combos";
 import { ACCESO_DE_AXS, CAMPOS_QUE_ARMA_AXS, ES_MATERIAL_DE_LUJO } from "@/secciones/bloques/lujo/comunes";
+import { SOLO_EN_LA_VARIANTE } from "@/secciones/bloques/comunes";
 import { MAXIMO_DE_REELS } from "@/secciones/bloques/sabrina/reels";
 
 /**
@@ -165,6 +167,53 @@ describe("los bloques de las secciones", () => {
     expect(campoNombrado(campos, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: true });
     expect(campoNombrado(campos, "material")).toMatchObject({ type: "text", required: true, custom: { [ES_MATERIAL_DE_LUJO]: true } });
     expect(momentos.type === "array" && momentos.maxRows).toBe(4);
+  });
+
+  it("«Qué es un decant»: la foto se pide solo en fotoYExplicacion, no es obligatoria para Payload y el botón es opcional", () => {
+    const campos = bloqueDe("decantsQueEs").fields;
+
+    expect(campoNombrado(campos, "imagen")).toMatchObject({ type: "upload", relationTo: "medios", required: false, custom: { [SOLO_EN_LA_VARIANTE]: "fotoYExplicacion" } });
+    expect(campoNombrado(campos, "frasco")).toMatchObject({ required: false, maxLength: 140 });
+    expect(campoNombrado(campos, "leyenda")).toMatchObject({ required: false, maxLength: 80 });
+    expect(campoNombrado(campos, "explicacion")).toMatchObject({ required: true, maxLength: 200 });
+    const boton = campoNombrado(campos, "boton");
+    expect(boton.type === "group" && campoNombrado(boton.fields, "texto")).toMatchObject({ required: false, maxLength: 28 });
+  });
+
+  it("«Cómo pedir»: exactamente tres pasos pedidos por Payload, los dos datos opcionales y los rótulos de sus filas en textos", () => {
+    const campos = bloqueDe("decantsComoPedir").fields;
+    const pasos = campoNombrado(campos, "pasos");
+
+    expect(pasos).toMatchObject({ type: "array", required: true, minRows: 3, maxRows: 3 });
+    expect(pasos.type === "array" && [campoNombrado(pasos.fields, "titulo"), campoNombrado(pasos.fields, "texto")]).toMatchObject([{ maxLength: 40 }, { maxLength: 140 }]);
+    expect(campoNombrado(campos, "mediosDePago")).toMatchObject({ required: false, maxLength: 120 });
+    expect(campoNombrado(campos, "zonaDeEntrega")).toMatchObject({ required: false, maxLength: 120 });
+    const textos = campoNombrado(campos, "textos");
+    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["mediosDePago", "zonaDeEntrega"]);
+    expect(textos.type === "group" && textos.fields.map((campo) => ("maxLength" in campo ? campo.maxLength : undefined))).toEqual([24, 24]);
+  });
+
+  it("«Combos»: hasta cuatro, cada uno con tres perfumes (solo sus ids, con la regla de la cantidad), su precio y una foto opcional", () => {
+    const campos = bloqueDe("decantsCombos").fields;
+    const combos = campoNombrado(campos, "combos");
+    if (combos.type !== "array") throw new Error("combos no es una lista");
+
+    expect(combos.maxRows).toBe(4);
+    expect(campoNombrado(combos.fields, "nombre")).toMatchObject({ required: true, maxLength: 40 });
+    expect(campoNombrado(combos.fields, "ocasion")).toMatchObject({ required: true, maxLength: 80 });
+    expect(campoNombrado(combos.fields, "productos")).toMatchObject({
+      type: "relationship",
+      relationTo: "productos",
+      hasMany: true,
+      maxRows: 3,
+      maxDepth: 0,
+      custom: { cantidadExacta: 3, mensajeDeLaCantidad: MENSAJE_DE_TRES_PERFUMES },
+    });
+    expect(campoNombrado(combos.fields, "precio")).toMatchObject({ type: "group", custom: { esPrecio: true } });
+    expect(campoNombrado(combos.fields, "imagen")).toMatchObject({ type: "upload", required: false });
+    const textos = campoNombrado(campos, "textos");
+    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["consultar"]);
+    expect(MENSAJE_DE_TRES_PERFUMES).toBe("Un combo lleva tres perfumes.");
   });
 
   it("los reels tienen el máximo de ocho", () => {
