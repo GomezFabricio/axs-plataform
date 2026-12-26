@@ -683,3 +683,45 @@ preflight, la tarea 5 fijó:
   separador es `display: inline` (los espacios ponen el aire).
 **Por qué:** la revisión de la tarea 8 (Important 1 y 2).
 **Quién:** [Propuesta]
+
+## D52: Lo que decidió la tarea 9, Acosta y Casa Benítez no cambian (2026-12-26)
+
+**Qué:**
+- **La base de todas las comparaciones es `5772c41`** (D43), también la de Sabrina. El brief decía `e0a53ed`: la franja de marcas de Sabrina
+  cambió a propósito en el proyecto 4 (D83) y desde `5772c41` nada debía cambiar. [Decidido por el orquestador]
+- **`lineaDelPerfume` dibuja el mismo DOM de antes cuando hay familia y género.** La tarea 4 (commit `ca68923`) pasó «Oriental, Unisex» de
+  tres nodos de texto (`{familia}, {género}`) a uno solo. El texto es el mismo pero el navegador lo suaviza distinto, y por eso el
+  protagonista de Acosta a 390 y la ficha de la tira daban 22 píxeles distintos contra `5772c41` (D50). Ahora la función devuelve un
+  fragmento con los tres nodos cuando hay los dos datos; con uno solo devuelve ese texto y con ninguno `null`, como en la tarea 4 (solo los
+  moldes que los declaran opcionales tienen nulos, D14). Pasó a `lineaDelPerfume.tsx`; los tres que la usan (protagonista, ficha y
+  escenario de la pasarela) no cambiaron. El test `lineaDelPerfume.test.tsx` fija el DOM del caso completo (con los comentarios que React deja
+  entre los nodos) y que es el mismo HTML que escribía cada componente antes. Con el arreglo, el protagonista y la ficha de la tira
+  pasan en 1440 y en 390. [Decidido por el orquestador]
+- **El test de «no cambia» usa el contenido de Acosta y de Casa Benítez tal como se carga** (grupos `genero` y `familia`, que es lo
+  que se publica), no el fixture `maximo` de perfumes: desde la tarea 5 ese pide tres grupos y contra `5772c41` siempre da diferencia.
+  El `maximo` solo se compara en las capturas, con un parche del worktree que deja los grupos de antes (`["genero", "familia"]`).
+- **La tanda de decants no se revierte entera en el test.** El punto H2 (c) del preflight pedía, sobre una base sin productos, revertir
+  la tanda, cargar Acosta y Casa Benítez, leer, volver a aplicar y leer. No se puede: con la tanda revertida, la carga (la API local
+  de Payload) falla en la primera consulta porque ya no existe `es_ilustrativa` de `medios` (`Failed query: select ... "es_ilustrativa" ...`,
+  comprobado en un test descartable). Y con los sitios cargados, la tanda no baja (D57, la negativa de los productos). El test carga los
+  dos sitios, deja un producto sin precio, lee lo publicado, suelta lo de la migración del catálogo (`soltarElCatalogoExtendido`, la que usa
+  su `down()`), vuelve a aplicar su `up()` y lee de nuevo: es la migración que escribe valores por defecto sobre lo ya guardado. Las
+  otras tres solo suman campos vacíos. El antes y después de la tanda entera es el del paso 3.
+- **Un producto «a consultar» en cada sitio.** Todos los productos cargados tienen precio, y el valor por defecto de la opción de ocultar
+  presentaciones sin precio (`aConsultar`) no se nota con ninguno: con el valor roto a `ocultar` el test seguía en verde. Dejar sin precio
+  el primer producto de cada cliente hace que ese valor roto saque el producto de la lista y el test falle.
+- **Rojos validados rompiendo a mano la migración del catálogo:** `DEFAULT 'ocultar'` en las dos tablas del bloque hace fallar los dos
+  primeros tests (el producto «a consultar» desaparece); `['familia', 'genero']` en `GRUPOS_DE_SIEMPRE` hace fallar el segundo (el orden de los
+  grupos no entra en la comparación sin las claves nuevas, por eso hay un segundo test con todo). La tercera, `sinLasClavesNuevas`, falla
+  si se le saca una clave de la lista.
+- **Antes y después de verdad (paso 3).** Base `axs_verif_decants_antes`: un `git worktree` de `5772c41` migró y cargó con `cms:seed -- --forzar`
+  (con `NODE_ENV=production`, así Payload no empuja el esquema por su cuenta), se leyó lo publicado de Acosta, Casa Benítez y Sabrina con
+  `leerContenidoPublicado` (la función que usa el endpoint); un worktree de la rama aplicó sus cuatro migraciones de decants sobre la misma base y se
+  leyó otra vez. Con `sinLasClavesNuevas` los tres dan **IGUAL** (Acosta: 6 secciones y 25 productos; Casa Benítez: 11 y 27; Sabrina: 12). Sin
+  quitar nada dan distintos (trae las claves nuevas) y un precio cambiado a mano en el segundo da distinto: la comparación mide.
+- **Capturas contra `5772c41`** (cada sitio servido desde su worktree, con el mismo CMS en 3101, 1440 y 390, dos capturas de cada lado, ruido 0):
+  Sabrina, Casa Benítez y el sitio real de Acosta (`perfumeria-acosta.localhost:3102`), **Pasa**; las 12 del muestrario de Acosta (grilla, lista,
+  tira, protagonista y el `maximo` con dos grupos en grilla y en lista), **Pasa**; las fichas abiertas de grilla, tira y protagonista, 9 capturas,
+  idénticas. La ficha de la lista no tiene botón de ficha en el muestrario y no se capturó.
+**Por qué:** la tarea pide que Acosta y Casa Benítez no cambien, y el comparador mide píxeles: el DOM de la línea tenía que ser el de antes.
+**Quién:** [Propuesta]; lo marcado es del orquestador.

@@ -575,19 +575,20 @@ plan.
   `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella`, `prueba`; de los ajustes `textosDeFotos`)
 - Create: `apps/cms/tests/integracion/acosta-y-casa-benitez-sin-cambios.test.ts`
 
-- [ ] **Step 1: Test, en rojo:** `el contenido publicado de Acosta y de Casa Benítez, sin las claves nuevas, es igual antes y
+- [x] **Step 1: Test, en rojo:** `el contenido publicado de Acosta y de Casa Benítez, sin las claves nuevas, es igual antes y
   después de revertir y volver a aplicar las migraciones de decants`, con la carga de los dos (rojo: rompiendo a mano un valor por
-  defecto de la migración del catálogo).
-- [ ] **Step 2: Verde.**
-- [ ] **Step 3: Antes y después de verdad,** sobre la base `axs_verif_decants_antes`: en un `git worktree` del commit base (fuera
+  defecto de la migración del catálogo). Como la tanda no baja con productos y la carga falla con ella revertida, el test suelta y vuelve a aplicar
+  solo la migración del catálogo (D52).
+- [x] **Step 2: Verde.**
+- [x] **Step 3: Antes y después de verdad,** sobre la base `axs_verif_decants_antes`: en un `git worktree` del commit base (fuera
   del repo, en `mktemp -d`), cargar con `cms:seed` y bajar el JSON de lo publicado de Acosta y de Casa Benítez; en la rama, aplicar
   las migraciones sobre esa misma base y bajarlo otra vez; compararlos con `sinLasClavesNuevas` en un script de la carpeta temporal.
   Tienen que ser iguales. Anotar el resultado en `decisiones.md`.
-- [ ] **Step 4: Las capturas:** Acosta en 3102 y Casa Benítez en 3104, cada uno servido desde el worktree base y desde la rama
+- [x] **Step 4: Las capturas:** Acosta en 3102 y Casa Benítez en 3104, cada uno servido desde el worktree base y desde la rama
   sobre su base (las dos con la misma carpeta de fotos del muestrario), con `compararCapturas.mjs --veredicto`, a 1440 y 390: «Pasa».
-  Comparación de Sabrina: «Pasa».
-- [ ] **Step 5: Desmontar** worktree, bases y procesos.
-- [ ] **Step 6: Commit.** `test(cms): Acosta y Casa Benítez no cambian con los campos de decants`
+  Comparación de Sabrina: «Pasa». Contra `5772c41` (no `e0a53ed`) y con `lineaDelPerfume` de vuelta a tres nodos (commit aparte, D52).
+- [x] **Step 5: Desmontar** worktree, bases y procesos.
+- [x] **Step 6: Commit.** `test(cms): Acosta y Casa Benítez no cambian con los campos de decants`
 
 ---
 
