@@ -633,3 +633,38 @@ preflight, la tarea 5 fijó:
   la base los ignora. Se comparó con el mismo contenido y `gruposDeFiltros` de antes (parche solo del worktree, no está en el repo).
 **Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
 **Quién:** [Propuesta]
+
+## D50: Lo que decidió la tarea 8, la ficha con la prueba, las notas y para cuándo (2026-12-26)
+
+**Qué:** además de lo que dicen la sección 10 del diseño y el foco 4 del plan, la tarea 8 fijó:
+- **`Intl.ListFormat("es-AR", { type: "conjunction" })` da «otoño e invierno» y «cacao e incienso» en Node 26.12 y en el Chromium 147 de
+  Playwright 1.59.1** (comprobado con `["otoño","invierno"]`, `["ciruela","cacao","vainilla"]` y `["cacao","incienso"]`): no hace falta la función de
+  `cms-client` ni la frase armada en el contrato. Las etiquetas de momentos y estaciones se pasan a minúscula antes de unirlas
+  (`toLocaleLowerCase("es-AR")`, no escribe ningún texto) y la primera letra de la línea se lee en mayúscula por CSS (`::first-letter`): «Noche ·
+  otoño e invierno». El punto medio es un `<span data-separador aria-hidden>` con `::before { content: "·" }`.
+- **El orden de la ficha** es: casa, nombre, notas simples, familia y género, para cuándo, descripción, notas completas y presentaciones. La sección 10
+  numera las notas completas (5) antes que la descripción (6), pero la ficha de hoy pone la descripción primero y moverla cambiaría la ficha de Acosta y
+  de Casa Benítez (la ficha de grilla de Acosta y la de Casa Benítez dan hoy píxeles idénticos a `5772c41`). Se dejó el orden de hoy. [Decidido por Axs
+  el 2026-12-26, a confirmar por Fabricio]
+- **La prueba:** solo con foto de prueba que se ve (`hayArchivo`) y con los textos `prueba` y `botella` de la sección. La leyenda tiene dos líneas
+  en un `<figcaption>` fuera de la caja de la foto: la frase `prueba` y, debajo y más fuerte, `botella` con `{numero}` reemplazado. Sin número, solo la
+  frase; sin frase en blanco, solo el número; sin foto, nada (tampoco el número). Una foto de prueba con la dirección vacía (archivo que ya no está) cuenta
+  como sin foto.
+- **Los destacados abren la misma ficha y su contrato no trae `paraCuando`, `botella` ni `prueba`:** la ficha acepta esos tres textos como opcionales
+  (`SeccionConFicha`) y, sin el texto, esa parte no se dibuja. El molde de decants no ofrece destacados (sección 7 del diseño); si un día los ofrece, sus
+  textos tienen que viajar en el contrato.
+- **La composición de las fotos** [Propuesta]: con prueba, en escritorio (desde 1024 px) las dos fotos van lado a lado en la columna de la izquierda
+  (la foto 1 cuadrada, la prueba 4:5, cada una con su leyenda debajo y las esquinas redondeadas), así la prueba se ve sin recorrer la ficha; de 760 a 1023
+  px las fotos van arriba y el texto debajo; en el celular, de arriba abajo a todo el ancho, con la foto 1 recortada a 40 % de la altura de la pantalla
+  para que el nombre no quede tan abajo. Sin prueba la columna de la foto es la de siempre (una foto que llena la columna); con la foto 1 marcada, la
+  leyenda y su detalle (`LeyendaIlustrativa` con `conDetalle`, la regla `hayLeyendaIlustrativa`) van debajo de la foto, fuera de ella.
+- **La etiqueta de una presentación cargada en minúscula** («decant de 5 ml») se muestra con la inicial en mayúscula por CSS, con la clase
+  `catalogo-etiqueta` solo cuando empieza en minúscula. Con la clase en todas, las comparaciones de Acosta mostraron 110 píxeles distintos en la ficha
+  (el pseudoelemento `::first-letter` cambia el suavizado del glifo aunque la letra ya sea mayúscula); con la condición, idéntico.
+- **La tira de destacados de Acosta, abierta la ficha, da 22 píxeles distintos contra `5772c41`** (11 en el recorte de la ficha): es la tarea 4
+  (`lineaDelPerfume` arma «Oriental, Unisex» en un solo texto, en la base eran tres). Con la base parchada solo en esa línea, idéntico.
+- Capturas contra `5772c41`: Sabrina y Casa Benítez enteros, «Pasa.» en 1440 y en 390 (ruido 0); la ficha de la grilla de Acosta y la de Casa
+  Benítez, idénticas; la ficha de la tira de Acosta, la diferencia de la tarea 4. La paleta del muestrario es la de perfumes: `decantsBotella` llega en
+  la tarea 12.
+**Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
+**Quién:** [Propuesta]

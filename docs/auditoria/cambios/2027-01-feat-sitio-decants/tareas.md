@@ -544,10 +544,10 @@ plan.
   y estaciones es un elemento con el punto medio dibujado por CSS; la mayúscula inicial, por CSS (`::first-letter`).
 - «Botella {numero}» se arma con `replaceAll("{numero}", numeroDeBotella)` solo si hay foto de prueba y número.
 
-- [ ] **Step 1: Comprobar `Intl.ListFormat`** en Node y en el Chromium de Playwright: `["otoño", "invierno"]` da «otoño e
+- [x] **Step 1: Comprobar `Intl.ListFormat`** (Node 26.12 y Chromium 147 de Playwright 1.59.1: «otoño e invierno», «cacao e incienso»; la tarea sigue, D50) en Node y en el Chromium de Playwright: `["otoño", "invierno"]` da «otoño e
   invierno». Si da «otoño y invierno», se detiene la tarea y se anota: la unión pasa a una función de `cms-client` y el contrato trae
   la frase armada (sección 10).
-- [ ] **Step 2: Tests, en rojo:**
+- [x] **Step 2: Tests, en rojo:**
   - Foco 4, entero.
   - `con foto de prueba, la ficha la muestra 4:5 con su leyenda y Botella B07`; `sin foto de prueba no hay prueba ni número`.
   - `con frase, para cuándo dice la frase; sin frase, Noche · otoño e invierno; sin datos no se dibuja`.
@@ -555,13 +555,13 @@ plan.
   - `la foto 1 generada lleva la leyenda y el detalle debajo, nunca encima`.
   - `las presentaciones van en el orden del panel con su precio y su consulta`.
   - `Escape cierra la ficha y devuelve el foco` (D47 del 4b), con las dos fotos.
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Diseñar e implementar** (sección 10): en escritorio las fotos a la izquierda y el texto a la derecha; en el celular,
+- [x] **Step 3: Correrlos y verlos fallar.** (`16 failed | 9 passed (25)`; los 9 que pasan son los negativos)
+- [x] **Step 4: Diseñar e implementar** (sección 10): en escritorio las fotos a la izquierda y el texto a la derecha; en el celular,
   de arriba abajo. El nombre en la fuente de títulos (DM Serif lo toma en este sitio).
-- [ ] **Step 5: Verde, suite completa, capturas** de la ficha con y sin prueba, con y sin frase, con foto marcada, 1440 y 390, **y
+- [x] **Step 5: Verde, suite completa, capturas** de la ficha con y sin prueba, con y sin frase, con foto marcada, 1440 y 390, **y
   comparación de Sabrina.**
-- [ ] **Step 6: Validar rompiendo:** dibujar el número sin foto de prueba; unir con un « y » escrito.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la ficha con la botella de la que sale el decant`
+- [x] **Step 6: Validar rompiendo:** dibujar el número sin foto de prueba; unir con un « y » escrito.
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la ficha con la botella de la que sale el decant`
 
 ---
 

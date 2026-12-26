@@ -116,6 +116,9 @@ export const ESTILO_DEL_CATALOGO = `.catalogo-control {
 .catalogo-notas::first-letter {
   text-transform: uppercase;
 }
+.catalogo-etiqueta::first-letter {
+  text-transform: uppercase;
+}
 .catalogo-producto:hover [data-nombre] {
   text-decoration: underline;
   text-decoration-thickness: 1px;

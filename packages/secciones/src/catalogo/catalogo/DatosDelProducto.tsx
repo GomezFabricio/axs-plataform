@@ -1,7 +1,9 @@
 import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
+import { hayArchivo } from "../../archivos";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { Precio } from "../../basicos/Precio";
+import { unirLista } from "../../basicos/unirLista";
 import { accionDeConsulta } from "../../enlaces";
 
 /*
@@ -13,8 +15,14 @@ import { accionDeConsulta } from "../../enlaces";
 /** Los textos de la ficha de un producto: los cinco que comparten el catálogo y los destacados. */
 export type TextosDeLaFicha = Pick<SeccionDeCatalogo["textos"], "consultar" | "salida" | "corazon" | "fondo" | "cerrar">;
 
+/**
+ * Los tres textos que suma la ficha del sitio de decants (diseño, sección 10): el rótulo de «para cuándo», «Botella {numero}» y la
+ * frase de la prueba. Solo el catálogo los trae; los destacados abren la misma ficha sin ellos y, sin el texto, esa parte no se dibuja.
+ */
+export type TextosDeLaPrueba = Pick<SeccionDeCatalogo["textos"], "paraCuando" | "botella" | "prueba">;
+
 /** Lo que una sección con ficha le pide al contrato: la acción de consulta, su mensaje y los textos. */
-export type SeccionConFicha = Pick<SeccionDeCatalogo, "accion" | "mensajeDeConsulta"> & { textos: TextosDeLaFicha };
+export type SeccionConFicha = Pick<SeccionDeCatalogo, "accion" | "mensajeDeConsulta"> & { textos: TextosDeLaFicha & Partial<TextosDeLaPrueba> };
 
 const FILA_DE_NOTA: CSSProperties = {
   display: "grid",
@@ -24,6 +32,71 @@ const FILA_DE_NOTA: CSSProperties = {
   padding: "12px 0",
   borderTop: "1px solid var(--borde-tenue)",
 };
+
+/** Las notas simples en una línea («Ciruela, cacao y vainilla»): la primera letra se lee en mayúscula por CSS, como en la tarjeta. */
+export function NotasSimplesDelProducto({ producto }: { producto: Producto }): ReactNode {
+  const notas = unirLista(producto.notasSimples);
+  if (notas === "") return null;
+  return (
+    <p data-notas-simples="" className="catalogo-notas" style={{ margin: "12px 0 0", fontSize: 16, lineHeight: 1.4, color: "var(--texto-secundario)" }}>
+      {notas}
+    </p>
+  );
+}
+
+/**
+ * Para cuándo (diseño, sección 10): el rótulo de la sección y, o bien la frase de los socios, o bien los momentos y las estaciones
+ * unidos con la conjunción del idioma, separados por un punto medio que dibuja la hoja («Noche · otoño e invierno»). Se guardan
+ * en minúscula y la primera letra se lee en mayúscula por CSS. Sin ningún dato, o sin el rótulo de la sección, no se dibuja.
+ */
+export function ParaCuandoDelProducto({ producto, rotulo }: { producto: Producto; rotulo: string | undefined }): ReactNode {
+  if (rotulo === undefined) return null;
+  const { momentos, estaciones, frase } = producto.paraCuando;
+  const propia = frase?.trim() ?? "";
+  const partes = [momentos, estaciones].map((lista) => unirLista(lista.map(({ etiqueta }) => etiqueta.toLocaleLowerCase("es-AR")))).filter((parte) => parte !== "");
+  if (propia === "" && partes.length === 0) return null;
+  return (
+    <dl data-para-cuando="" style={{ margin: "24px 0 0", padding: 0 }}>
+      <div style={FILA_DE_NOTA}>
+        <dt style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{rotulo}</dt>
+        <dd data-valor="" style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--texto)" }}>
+          {propia !== ""
+            ? propia
+            : partes.map((parte, i) => (
+                <Fragment key={parte}>
+                  {i === 0 ? null : <span data-separador="" aria-hidden="true" />}
+                  <span data-parte="">{parte}</span>
+                </Fragment>
+              ))}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+/** Lo que se dibuja de la prueba: la foto del decant junto a la botella, su frase y el número de esa botella. */
+export interface DatosDeLaPrueba {
+  foto: NonNullable<Producto["imagenDePrueba"]>;
+  frase: string | null;
+  botella: string | null;
+}
+
+/**
+ * La prueba de la ficha (diseño, secciones 10 y 16, y el foco 4 del plan): solo con una foto de prueba que se ve y con los textos de
+ * la sección. El número se arma con el texto `botella` y el número del producto, y solo si hay las dos cosas: sin foto de prueba no
+ * hay número («Botella B07» suelto, junto a una foto ilustrativa, se leería como la foto de esa botella), y sin número la leyenda
+ * dice solo la frase, nunca «Botella null» ni «Botella {numero}».
+ */
+export function datosDeLaPrueba(producto: Producto, textos: Partial<TextosDeLaPrueba>): DatosDeLaPrueba | null {
+  const foto = producto.imagenDePrueba;
+  if (foto === null || !hayArchivo(foto) || textos.prueba === undefined || textos.botella === undefined) return null;
+  const numero = producto.numeroDeBotella?.trim() ?? "";
+  return {
+    foto,
+    frase: textos.prueba.trim() === "" ? null : textos.prueba,
+    botella: numero === "" || textos.botella.trim() === "" ? null : textos.botella.replaceAll("{numero}", numero),
+  };
+}
 
 /** Las notas que el producto tiene, cada una con su rótulo; nada si no tiene ninguna. */
 export function NotasDelProducto({ producto, textos, separacion = 28 }: { producto: Producto; textos: TextosDeLaFicha; separacion?: number }): ReactNode {
@@ -69,7 +142,9 @@ export function PresentacionesConConsulta({
         // El contrato no pide etiquetas distintas: la posición es la clave.
         <li key={posicion} className="catalogo-presentacion">
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 14, color: "var(--texto-secundario)" }}>{etiqueta}</span>
+            <span className={empiezaEnMinuscula(etiqueta) ? "catalogo-etiqueta" : undefined} style={{ fontSize: 14, color: "var(--texto-secundario)" }}>
+              {etiqueta}
+            </span>
             <span style={{ fontSize: 18, fontVariantNumeric: "tabular-nums" }}>
               <Precio precio={precio} textos={ajustes.textosDePrecios} />
             </span>
@@ -83,6 +158,16 @@ export function PresentacionesConConsulta({
       ))}
     </ul>
   );
+}
+
+/**
+ * Una etiqueta cargada en minúscula («decant de 5 ml», para que el mensaje de WhatsApp se lea bien) se muestra con la inicial en
+ * mayúscula por CSS. Solo las que empiezan en minúscula llevan la clase: una que ya empieza en mayúscula o con un número se dibuja
+ * como siempre, sin el pseudoelemento `::first-letter`, que no es gratis para el texto.
+ */
+function empiezaEnMinuscula(etiqueta: string): boolean {
+  const inicial = etiqueta.charAt(0);
+  return inicial !== inicial.toLocaleUpperCase("es-AR");
 }
 
 /**
