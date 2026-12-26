@@ -22,6 +22,8 @@ export {
 } from "./perfumes";
 export { contenidoDeCasaBenitez } from "./casaBenitez";
 export {
+  contenidoDeDecants,
+  PERFUMES_CON_PRECIO_DE_DECANTS,
   PRODUCTOS_DE_DECANTS,
   seccionesDeMuestraDeDecants,
   seccionesMaximasDeDecants,

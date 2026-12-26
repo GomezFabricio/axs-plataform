@@ -1,14 +1,25 @@
 import { TIPOS_DE_DECANTS, type TipoDeDecants } from "../catalogo/decants/claves";
 import { MAXIMO_DE_COMBOS } from "../catalogo/decants/esquemas";
-import { ETIQUETAS_DE_ESTACION, ETIQUETAS_DE_FAMILIA_OLFATIVA, ETIQUETAS_DE_GENERO, ETIQUETAS_DE_MOMENTO } from "../catalogo/productos";
+import { MOLDE_DECANTS } from "../catalogo/decants/molde";
+import {
+  ETIQUETAS_DE_ESTACION,
+  ETIQUETAS_DE_FAMILIA_OLFATIVA,
+  ETIQUETAS_DE_GENERO,
+  ETIQUETAS_DE_MOMENTO,
+  TEXTOS_DE_LAS_FOTOS_DE_PARTIDA,
+  TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+} from "../catalogo/productos";
 import type { EstacionDelAnio, FamiliaOlfativa, Genero, MomentoDelDia } from "../catalogo/productos";
-import type { Combo, Medio, Precio, Producto, SeccionDe } from "../tipos";
+import type { Combo, ContenidoDeSitio, Medio, Precio, Producto, SeccionDe } from "../tipos";
 import { aLargo, varios } from "./marcaPersonal";
 
 /**
  * Los fixtures de las secciones exclusivas del sitio de decants y los diez perfumes de prueba (DP13 del sitio de decants): una
- * sección de cada tipo en cuatro estados, como los de los otros moldes, para el muestrario y los tests. El contenido entero del
- * sitio de prueba (`contenidoDeDecants`) llega con la tarea 13.
+ * sección de cada tipo en cuatro estados, como los de los otros moldes, para el muestrario y los tests, y el contenido entero del
+ * sitio de prueba (`contenidoDeDecants`, «Botella Abierta»), que carga `apps/cms/src/seed/decants.ts`.
+ *
+ * Todo combo de muestra lleva solo perfumes con algún precio: el molde oculta en todo el sitio lo que no tiene monto (D22), y un
+ * combo con un perfume que desaparece no se entrega nunca (`perfumes` lo exige).
  *
  * - `seccionesDeMuestraDeDecants`: lo que escribiría el negocio, con sus fotos.
  * - `seccionesMinimasDeDecants`: lo mínimo que cada sección necesita para publicarse y ningún campo opcional.
@@ -146,11 +157,22 @@ function armado(producto: ProductoDeDecants): Producto {
   };
 }
 
+/**
+ * El perfume como lo entrega el CMS a un sitio que oculta lo que no tiene precio (D22): con solo las presentaciones que tienen
+ * monto, o nada si no tiene ninguna.
+ */
+function conSoloLoQueTienePrecio(producto: Producto): Producto | null {
+  const presentaciones = producto.presentaciones.filter(({ precio: { monto } }) => monto !== null);
+  return presentaciones.length === 0 ? null : { ...producto, presentaciones };
+}
+
 function perfumes(...nombres: string[]): [Producto, Producto, Producto] {
   const elegidos = nombres.map((nombre) => {
     const producto = PRODUCTOS_DE_DECANTS.find((candidato) => candidato.nombre === nombre);
     if (!producto) throw new Error(`No hay un perfume de prueba llamado ${nombre}`);
-    return armado(producto);
+    const conPrecio = conSoloLoQueTienePrecio(armado(producto));
+    if (!conPrecio) throw new Error(`El perfume de prueba ${nombre} no tiene ningún precio: un combo con él no se entregaría (D22)`);
+    return conPrecio;
   });
   return elegidos as [Producto, Producto, Producto];
 }
@@ -199,14 +221,14 @@ export const seccionesDeMuestraDeDecants: SeccionesDeDecants = {
       {
         nombre: "Primer perfume árabe",
         ocasion: "Para alguien que no sabe por dónde empezar",
-        productos: perfumes("Ámbar Wadi", "Cedrón 17", "Qamar Blanc"),
+        productos: perfumes("Cedrón 17", "Qamar Blanc", "Patio de Naranjos"),
         precio: precio(26500),
         imagen: foto(2, "Los tres decants del combo en una caja"),
       },
       {
         nombre: "Noches de invierno",
         ocasion: "Para regalar en una cena",
-        productos: perfumes("Zahir Noir", "Noche de Oud", "Dulce Sultán"),
+        productos: perfumes("Zahir Noir", "Noche de Oud", "Ámbar Wadi"),
         precio: { monto: 38900, desde: false, promocional: 34900, promocionHasta: "2027-02-28" },
         imagen: null,
       },
@@ -265,7 +287,7 @@ export const seccionesMinimasDeDecants: SeccionesDeDecants = {
 function combosAlTope(): Combo[] {
   const ternas = [
     ["Zahir Noir", "Ámbar Wadi", "Rosa Sahra"],
-    ["Noche de Oud", "Jazmín Layali", "Dulce Sultán"],
+    ["Noche de Oud", "Jazmín Layali", "Ámbar Wadi"],
     ["Cedrón 17", "Patio de Naranjos", "Qamar Blanc"],
     ["Marea Baja", "Ámbar Wadi", "Cedrón 17"],
   ] as const;
@@ -333,4 +355,107 @@ export const seccionesSinFotosDeDecants: SeccionesDeDecants = {
       imagen: null,
     })),
   },
+};
+
+/**
+ * Los perfumes que el catálogo del sitio de prueba entrega: los de la colección menos los que no tienen ningún precio, cada uno con
+ * solo las presentaciones con monto (el catálogo guarda `presentacionesSinPrecio: "ocultar"`, y el molde lo extiende a todo el
+ * sitio, D22). Sus ids son los del fixture; la carga los busca por nombre y casa.
+ */
+export const PERFUMES_CON_PRECIO_DE_DECANTS: readonly Producto[] = PRODUCTOS_DE_DECANTS.flatMap((producto) => conSoloLoQueTienePrecio(armado(producto)) ?? []);
+
+/**
+ * El contenido de «Botella Abierta», el sitio publicado de prueba del molde de decants (DP13): un negocio inventado de Formosa
+ * que no es ninguno de los nombres que baraja el cliente. Lo carga `apps/cms/src/seed/decants.ts` (primero los perfumes, después el
+ * sitio, como Casa Benítez) y lo dibujan los tests del sitio.
+ *
+ * - **Muestra lo que el negocio mostraría**: portada, «Qué es un decant» (con su foto), el catálogo, los combos, «Cómo pedir», las
+ *   preguntas y el contacto, en el orden del molde. No lleva opiniones (no se inventan personas, sección 15), promociones (ningún
+ *   perfume tiene una real) ni la pasarela (llega con su material, DP12).
+ * - **Dice que es una demo**: la nota del pie y un WhatsApp que no es de nadie, distinto al de las plantillas y al de los otros sitios.
+ * - **Sus textos no repiten los de la plantilla** (`plantilla-de-decants.test.ts` lo ata): la regla del texto de ejemplo mira los de
+ *   la plantilla, y este sitio se publica.
+ *
+ * Las fotos son las del muestrario de la aplicación genérica (`/muestrario/foto-<n>.png`) y ninguna está marcada como ilustrativa.
+ */
+const TEXTOS_DE_LA_FICHA = { consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" } as const;
+const CONSULTA_DE_UN_PERFUME = "Hola, vi el sitio y quiero consultar por el {producto} de {casa}, {presentacion}.";
+
+export const contenidoDeDecants: ContenidoDeSitio = {
+  slug: "decants",
+  ajustes: {
+    nombre: "Botella Abierta",
+    molde: "decants",
+    paleta: "decantsBotella",
+    estiloDeAnimacion: "suave",
+    urlDelSitio: null,
+    // Ni el de las plantillas ni el de los otros sitios de muestra: no es de nadie.
+    datosDeContacto: { whatsapp: "5493704000004", ubicacion: "Formosa", localidad: "Formosa", codigoDePais: "AR" },
+    seo: {
+      titulo: "Botella Abierta · Perfumes árabes en decants de 5 y 10 ml",
+      descripcion: "Perfumes árabes para probar en decants de 5 y 10 ml, con entrega en mano en Formosa. Algunos también en frasco.",
+      descripcionAlCompartir: null,
+      imagen: null,
+    },
+    bandera: null,
+    cabecera: { boton: { texto: "Escribinos", accion: WHATSAPP }, logo: null },
+    pie: {
+      nombre: "Botella Abierta",
+      descripcion: "Decants · Formosa",
+      enlaces: [],
+      nota: "Sitio de demostración de Axs. Botella Abierta es un negocio inventado.",
+    },
+    botonFlotante: { accion: WHATSAPP },
+    textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
+    textosDeFotos: { ...TEXTOS_DE_LAS_FOTOS_DE_PARTIDA },
+  },
+  secciones: [
+    {
+      id: "portada",
+      tipo: "portada",
+      variante: "retratoAlCostado",
+      copete: "Perfumes árabes en Formosa",
+      titulo: "Oleé el perfume en tu piel antes de elegir el frasco",
+      bajada: "Un poco de cada botella, pasado a un frasquito de 5 o 10 ml. Lo ves y lo olés antes de pagar.",
+      botonPrincipal: boton("Ver los perfumes", "catalogo"),
+      botonSecundario: { texto: "Escribinos", accion: WHATSAPP },
+      imagen: foto(2, "Dos frasquitos de perfume junto a la botella de la que salen, sobre una mesa de madera"),
+    },
+    seccionesDeMuestraDeDecants.decantsQueEs,
+    {
+      id: "catalogo",
+      tipo: "catalogo",
+      variante: "grilla",
+      titulo: "Los perfumes de la casa",
+      bajada: "Perfumes árabes en decants de 5 y 10 ml, y algunos en frasco entero.",
+      mostrarFiltros: true,
+      gruposDeFiltros: ["casa", "momento", "estacion"],
+      minimoParaFiltros: MOLDE_DECANTS.minimoParaFiltros!,
+      accion: WHATSAPP,
+      mensajeDeConsulta: CONSULTA_DE_UN_PERFUME,
+      textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
+      productos: [...PERFUMES_CON_PRECIO_DE_DECANTS],
+    },
+    seccionesDeMuestraDeDecants.decantsCombos,
+    seccionesDeMuestraDeDecants.decantsComoPedir,
+    {
+      id: "faq",
+      tipo: "faq",
+      variante: "acordeon",
+      titulo: "Lo que más nos preguntan",
+      items: [
+        { pregunta: "¿Cómo sé de qué botella sale mi decant?", respuesta: "La botella tiene un número y ese número va en la etiqueta del frasquito. Si querés, te mostramos la botella al entregártelo." },
+        { pregunta: "¿Puedo pedir uno solo?", respuesta: "Sí. Cada decant se pide por separado, en 5 o en 10 ml, sin mínimo." },
+        { pregunta: "¿Dónde entregan?", respuesta: "En mano, en Formosa. Coordinamos el lugar por WhatsApp." },
+      ],
+    },
+    {
+      id: "enlaces",
+      tipo: "enlaces",
+      variante: "lista",
+      titulo: "Dónde encontrarnos",
+      bajada: "Atendemos por WhatsApp y entregamos en Formosa.",
+      enlaces: [{ texto: "Escribinos por WhatsApp", icono: "whatsapp-logo", accion: WHATSAPP, destacado: true }],
+    },
+  ],
 };

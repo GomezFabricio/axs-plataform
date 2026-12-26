@@ -746,7 +746,7 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
   día y noche, primavera, verano y otoño; Asad con día y noche y sin estación; Odyssey Mandarin Sky con día y la frase «Día ·
   oficina»; Amber Oud Gold Edition sin para cuándo; el resto como dice el brief. Solo la presentación «decant de 5 ml» con su monto.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:** (los de la lista, más los del CMS de abajo: `plantilla-de-decants.test.ts` de `cms-client` y `plantilla-de-decants.test.ts` del CMS, `carga-de-decants.test.ts`, y el de combos de `contrato.test.ts`.)
   - `la plantilla de decants nace con portada, qué es un decant, catálogo, cómo pedir, preguntas y contacto visibles, y combos,
     promociones y opiniones ocultas`; `pasa la regla de familias`; `no se publica sin cambiar el nombre, el WhatsApp, el título y la
     descripción para buscadores`; `qué es un decant nace en definicion`; `la portada no dice decant`; `ningún texto de partida tiene
@@ -755,13 +755,16 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
   - `la carga sin carpeta provisoria crea el cliente, los productos de prueba y el sitio publicado, y repetirla no duplica nada`.
   - `con una carpeta provisoria de prueba (dos fotos y un catalogo.json en mktemp -d) carga esos productos con las fotos marcadas`.
   - `después de la carga git no ve archivos nuevos` (con `MEDIA_DIR` temporal).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar,** y escribir `catalogo.json` en la carpeta fuera de git.
-- [ ] **Step 4: Verde y suite completa.** La carga real sobre `axs_verif_decants_carga` con la carpeta: diez productos, fotos
-  marcadas, `git status --short` sin imágenes nuevas.
-- [ ] **Step 5: Validar rompiendo:** subir las provisorias sin marcar (falla el test de la carpeta); una plantilla con «decant» en la
-  portada.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: la plantilla y la carga del sitio de decants`
+- [x] **Step 2: Correrlos y verlos fallar.** (Sin la plantilla, el contenido ni la carga: `plantilla-de-decants.test.ts` no cargaba (`PLANTILLA_DECANTS` indefinida), `plantilla.test.ts` fallaba en la lista de moldes con plantilla y `carga-de-decants.test.ts` no encontraba `@/seed/decants`. Los de las reglas finas se escribieron junto al código y se validaron rompiendo, paso 5.)
+- [x] **Step 3: Implementar,** y escribir `catalogo.json` en la carpeta fuera de git. (Los diez del brief, a mano desde su sección 8, en `.superpowers/sdd/decants/fotos-provisorias/catalogo.json`.)
+- [x] **Step 4: Verde y suite completa.** La carga real sobre `axs_verif_decants_carga` con la carpeta: diez productos, fotos
+  marcadas, `git status --short` sin imágenes nuevas. (cms-client 9/227, secciones 40/712, cms 157/3033, genéricos 24/212, Sabrina 22/166, Casa Benítez 20/128. Carga real: 10 perfumes
+  (9 activos, Khamrah Waha inactivo), 10 fotos `.webp` marcadas y las dos de las secciones sin marca, ningún perfume con foto de prueba ni número, sitio publicado con el molde `decants`;
+  imágenes que git ve: 0 en el repositorio y en el worktree. Sabrina contra `5772c41`: «Pasa» en 1440 y 390.)
+- [x] **Step 5: Validar rompiendo:** subir las provisorias sin marcar (falla el test de la carpeta); una plantilla con «decant» en la
+  portada. (Las dos fallaron lo que nombran; además, sin `ocultar` en la plantilla y en la carga, el WhatsApp aceptable, el mínimo escrito en la plantilla, un combo con «Dulce Sultán»
+  y sin dejar inactivos los que sobran.)
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: la plantilla y la carga del sitio de decants`
 
 ---
 

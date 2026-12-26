@@ -1,0 +1,251 @@
+import { describe, expect, it } from "vitest";
+import {
+  ContenidoDeSitioSchema,
+  FAMILIAS,
+  MOLDES,
+  PLANTILLAS,
+  PLANTILLA_DECANTS,
+  SeccionSchema,
+  aplicarPlantilla,
+  rutasAReemplazar,
+  textosQueSiguenDeEjemplo,
+  type TipoDeSeccion,
+} from "../src";
+import { contenidoDeDecants } from "../src/fixtures";
+
+/**
+ * La plantilla del molde de decants (secciones 7, 15 y 17 del diseño del sitio de decants). Lo que valen para toda plantilla (una
+ * sección por tipo, el contrato, los marcadores) lo prueba `plantilla.test.ts`; acá, lo de decants.
+ */
+
+const GENERACION = { nombre: "Posta", marca: "Posta Decants" };
+const DE_BOTELLA_ABIERTA = { nombre: contenidoDeDecants.ajustes.nombre, marca: contenidoDeDecants.ajustes.pie.nombre };
+
+function esRegistro(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === "object" && valor !== null && !Array.isArray(valor);
+}
+
+/** Cada texto de un valor, también los marcados con `reemplazar`, con su ruta en la forma de `rutasAReemplazar`. */
+function textosDe(valor: unknown, ruta = "", salida: Array<{ ruta: string; texto: string }> = []): Array<{ ruta: string; texto: string }> {
+  if (typeof valor === "string") salida.push({ ruta, texto: valor });
+  else if (Array.isArray(valor)) valor.forEach((elemento) => textosDe(elemento, `${ruta}[]`, salida));
+  else if (esRegistro(valor) && typeof valor["aReemplazar"] === "string") salida.push({ ruta, texto: valor["aReemplazar"] });
+  else if (esRegistro(valor)) for (const [clave, hijo] of Object.entries(valor)) textosDe(hijo, ruta ? `${ruta}.${clave}` : clave, salida);
+  return salida;
+}
+
+/** Los textos de toda la plantilla con los marcadores puestos, sin su tipo ni su variante (no son texto que se lee). */
+function textosDeLaPlantilla(): string[] {
+  const aplicada = aplicarPlantilla(PLANTILLA_DECANTS, GENERACION);
+  return textosDe(aplicada.secciones.map(({ tipo: _tipo, variante: _variante, ...resto }) => resto)).map(({ texto }) => texto);
+}
+
+describe("la plantilla de decants", () => {
+  it("la plantilla de decants nace con portada, qué es un decant, catálogo, cómo pedir, preguntas y contacto visibles, y combos, promociones y opiniones ocultas", () => {
+    expect(PLANTILLAS.decants).toBe(PLANTILLA_DECANTS);
+    expect(PLANTILLA_DECANTS.secciones.map((seccion) => seccion.tipo).sort()).toEqual(Object.keys(MOLDES.decants.tipos).sort());
+    expect(PLANTILLA_DECANTS.secciones).toHaveLength(9);
+
+    const visibles = PLANTILLA_DECANTS.secciones.filter((seccion) => seccion.visible).map((seccion) => seccion.tipo);
+    expect(visibles).toEqual(["portada", "decantsQueEs", "catalogo", "decantsComoPedir", "faq", "enlaces"]);
+    const ocultas = PLANTILLA_DECANTS.secciones.filter((seccion) => !seccion.visible).map((seccion) => seccion.tipo);
+    expect(ocultas.sort()).toEqual(["decantsCombos", "promociones", "testimonios"]);
+    // Las dos obligatorias del molde nacen visibles y la pasarela no está: la suma Axs con su material (DP12).
+    for (const obligatoria of MOLDES.decants.obligatorias) expect(visibles).toContain(obligatoria);
+    expect(PLANTILLA_DECANTS.secciones.map((seccion) => seccion.tipo)).not.toContain("pasarelaDeProductos");
+  });
+
+  it("pasa la regla de familias", () => {
+    const visibles = PLANTILLA_DECANTS.secciones.filter((seccion) => seccion.visible);
+    const familias = visibles.map(({ tipo, variante }) => (FAMILIAS[tipo as TipoDeSeccion] as Record<string, string>)[variante]);
+    expect(familias.every((familia) => familia !== undefined)).toBe(true);
+    // Regla 5: no más de dos visibles seguidas de la misma familia de diseño. Acá ninguna se repite.
+    for (let i = 2; i < familias.length; i++) {
+      expect(familias[i - 2] === familias[i - 1] && familias[i - 1] === familias[i], `tres seguidas de «${familias[i]}»`).toBe(false);
+    }
+    expect(new Set(familias).size).toBe(familias.length);
+  });
+
+  it("no se publica sin cambiar el nombre, el WhatsApp, el título y la descripción para buscadores", () => {
+    const rutas = rutasAReemplazar(PLANTILLA_DECANTS);
+    // Solo estos tres de los ajustes: el resto de lo que dice el sitio sirve igual para el negocio que sea.
+    expect(rutas.filter((ruta) => !ruta.startsWith("secciones[")).sort()).toEqual(["datosDeContacto.whatsapp", "seo.descripcion", "seo.titulo"]);
+
+    // El nombre del negocio entra en los dos textos de los buscadores, con sus marcadores: un sitio recién nacido los tiene de
+    // ejemplo y la regla del texto de ejemplo no lo deja publicar hasta que se escriban de verdad.
+    const aplicada = aplicarPlantilla(PLANTILLA_DECANTS, GENERACION);
+    expect(aplicada.ajustes.seo.titulo).toContain(GENERACION.marca);
+    expect(aplicada.ajustes.seo.descripcion).toContain(GENERACION.nombre);
+    expect(aplicada.ajustes.pie.nombre).toBe(GENERACION.nombre);
+    const documento = { molde: "decants", nombre: GENERACION.nombre, ...aplicada.ajustes, secciones: [] };
+    expect(textosQueSiguenDeEjemplo(documento, PLANTILLA_DECANTS, GENERACION).map(({ ruta }) => ruta).sort()).toEqual([
+      "datosDeContacto.whatsapp",
+      "seo.descripcion",
+      "seo.titulo",
+    ]);
+  });
+
+  it("los combos, las promociones y las opiniones nacen con sus textos a reemplazar y ninguna persona ni combo inventados", () => {
+    const rutas = rutasAReemplazar(PLANTILLA_DECANTS);
+    for (const delCliente of [
+      "secciones[decantsCombos].bajada",
+      "secciones[promociones].titulo",
+      "secciones[promociones].bajada",
+      "secciones[testimonios].titulo",
+      "secciones[testimonios].testimonios[].cita",
+      "secciones[testimonios].testimonios[].nombre",
+      "secciones[testimonios].testimonios[].rol",
+    ]) {
+      expect(rutas, delCliente).toContain(delCliente);
+    }
+    // Un combo nombra tres perfumes del cliente: la plantilla no conoce ninguno, así que nace sin combos (publicar la sección pide uno).
+    const combos = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "decantsCombos");
+    expect(combos && "combos" in combos ? combos.combos : undefined).toEqual([]);
+    // Ningún nombre propio de persona: las opiniones se cargan reales y con permiso.
+    const opiniones = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "testimonios");
+    for (const { nombre } of opiniones && "testimonios" in opiniones ? opiniones.testimonios : []) expect(textosDe(nombre)[0]?.texto).toMatch(/persona$/);
+  });
+
+  it("qué es un decant nace en definicion, sin foto, y explica la palabra", () => {
+    const queEs = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "decantsQueEs");
+    expect(queEs?.variante).toBe("definicion");
+    expect(queEs && "imagen" in queEs ? queEs.imagen : undefined).toBeNull();
+    expect(queEs && "explicacion" in queEs ? queEs.explicacion : "").toBe(
+      "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
+    );
+    expect(queEs && "frasco" in queEs ? queEs.frasco : "").toBe("Si te gustó, también vendemos el frasco cerrado, cuando lo tenemos.");
+  });
+
+  it("la portada no dice decant", () => {
+    const aplicada = aplicarPlantilla(PLANTILLA_DECANTS, GENERACION);
+    const portada = aplicada.secciones.find((seccion) => seccion.tipo === "portada");
+    const textos = textosDe(portada && "titulo" in portada ? portada : {}).map(({ texto }) => texto);
+    expect(textos.length).toBeGreaterThan(3);
+    for (const texto of textos) expect(texto.toLowerCase(), texto).not.toContain("decant");
+    expect(portada && "titulo" in portada ? portada.titulo : "").toBe("Probá el perfume antes de comprar el frasco.");
+    // Ni el catálogo ni lo que se ve antes de «Qué es un decant» (la portada es la única que va antes) nombran la palabra.
+    expect(aplicada.secciones.slice(0, 1).flatMap((seccion) => textosDe(seccion).map(({ texto }) => texto)).join(" ").toLowerCase()).not.toContain("decant");
+  });
+
+  it("el catálogo nace con casa, momento y estación, oculta lo que no tiene precio y deja el mínimo de los filtros al molde", () => {
+    const catalogo = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "catalogo");
+    expect(catalogo && "gruposDeFiltros" in catalogo ? catalogo.gruposDeFiltros : []).toEqual(["casa", "momento", "estacion"]);
+    expect(catalogo && "presentacionesSinPrecio" in catalogo ? catalogo.presentacionesSinPrecio : undefined).toBe("ocultar");
+    // El mínimo lo decide el molde (6) y lo arma el endpoint: escribirlo acá es escribir donde Payload lo descarta.
+    expect(catalogo && "minimoParaFiltros" in catalogo ? catalogo.minimoParaFiltros : undefined).toBeUndefined();
+    expect(MOLDES.decants.minimoParaFiltros).toBe(6);
+    expect(catalogo && "productos" in catalogo ? catalogo.productos : undefined).toEqual([]);
+  });
+
+  it("nace con la paleta Botella, el estilo suave, los textos de las fotos ilustrativas y ninguna foto", () => {
+    expect(PLANTILLA_DECANTS.ajustes.paleta).toBe("decantsBotella");
+    expect(PLANTILLA_DECANTS.ajustes.estiloDeAnimacion).toBe("suave");
+    expect(PLANTILLA_DECANTS.ajustes.textosDeFotos).toEqual({
+      ilustrativa: "Imagen ilustrativa",
+      ilustrativaDetalle: "Todavía no tenemos la foto de esta botella. Si querés verla, pedila por WhatsApp.",
+    });
+    expect(PLANTILLA_DECANTS.ajustes.pie.enlaces).toEqual([]);
+    expect(PLANTILLA_DECANTS.ajustes.cabecera.logo).toBeNull();
+    const aplicada = aplicarPlantilla(PLANTILLA_DECANTS, GENERACION);
+    const fotos = aplicada.secciones.flatMap((seccion) => ("imagen" in seccion ? [seccion.imagen] : []));
+    expect(fotos.length).toBeGreaterThan(1);
+    expect(new Set(fotos)).toEqual(new Set([null]));
+  });
+
+  it("cada sección aplicada cumple el contrato y los botones que llevan a una sección llevan a una que nace visible", () => {
+    const aplicada = aplicarPlantilla(PLANTILLA_DECANTS, GENERACION);
+    for (const seccion of aplicada.secciones) {
+      const conElMinimo = seccion.tipo === "catalogo" ? { ...seccion, minimoParaFiltros: MOLDES.decants.minimoParaFiltros! } : seccion;
+      expect(SeccionSchema.safeParse({ id: seccion.tipo, ...conElMinimo }).error?.issues ?? [], seccion.tipo).toEqual([]);
+    }
+    const visibles = new Set<string>(PLANTILLA_DECANTS.secciones.filter((seccion) => seccion.visible).map((seccion) => seccion.tipo));
+    const destinos = textosDe(PLANTILLA_DECANTS).filter(({ ruta }) => ruta.endsWith(".destino"));
+    expect(destinos.length).toBeGreaterThan(0);
+    for (const { texto } of destinos) expect(visibles.has(texto), texto).toBe(true);
+  });
+
+  it("todo mensaje de WhatsApp de partida empieza con Hola, vi el sitio", () => {
+    const mensajes = textosDe(PLANTILLA_DECANTS).filter(({ ruta }) => /\.mensaje$|mensajeDeConsulta$/.test(ruta) || ruta.endsWith(".accion.mensaje"));
+    // La cabecera, el botón flotante, la portada, «Cómo pedir», el contacto, el catálogo, las promociones y los combos.
+    expect(mensajes.length).toBeGreaterThanOrEqual(8);
+    for (const { ruta, texto } of mensajes) expect(texto.startsWith("Hola, vi el sitio"), `${ruta}: «${texto}»`).toBe(true);
+    // La consulta de un perfume dice el producto, la casa y la presentación, y la de un combo, su nombre.
+    expect(mensajes.map(({ texto }) => texto)).toContain("Hola, vi el sitio y quiero consultar por el {producto} de {casa}, {presentacion}.");
+    expect(mensajes.map(({ texto }) => texto)).toContain("Hola, vi el sitio y quiero consultar por el combo {combo}.");
+  });
+
+  it("ningún texto de partida tiene raya ni las palabras prohibidas de la sección 15", () => {
+    const textos = textosDeLaPlantilla();
+    expect(textos.length).toBeGreaterThan(60);
+    const relleno = ["elevá", "potenciá", "revolucioná", "impulsá", "transformá", "sin fricción"];
+    const prohibidas = [
+      /100\s?%\s?original/i,
+      /aut[eé]ntic/i,
+      /garantizad/i,
+      /\bdupes?\b/i,
+      /\bclon/i,
+      /inspirad[oa] en/i,
+      /huele igual/i,
+      /imperdible/i,
+      /ofert[oó]n/i,
+      /[uú]ltimas unidades/i,
+      /ex[oó]tic/i,
+      /envolvente/i,
+      /sofisticad/i,
+    ];
+    for (const texto of textos) {
+      expect(texto, texto).not.toContain("—");
+      for (const verbo of relleno) expect(texto.toLowerCase(), texto).not.toContain(verbo);
+      for (const prohibida of prohibidas) expect(texto, texto).not.toMatch(prohibida);
+    }
+  });
+
+  it("la plantilla no repite ningún texto a reemplazar del sitio de muestra, que se publica con su generación", () => {
+    // Botella Abierta se carga con su `generacion` y la regla del texto de ejemplo lo mira: un texto a reemplazar que coincida
+    // con uno suyo frenaría la carga.
+    const deLaMuestra = new Set(textosDe(contenidoDeDecants).map(({ texto }) => texto.trim()));
+    const rutas = new Set(rutasAReemplazar(PLANTILLA_DECANTS));
+    const aReemplazar = [
+      ...PLANTILLA_DECANTS.secciones.flatMap(({ tipo, ...resto }) => textosDe(resto, `secciones[${tipo}]`)),
+      ...textosDe(PLANTILLA_DECANTS.ajustes),
+    ]
+      .filter(({ ruta }) => rutas.has(ruta))
+      .map(({ texto }) => texto.replaceAll("{nombre}", DE_BOTELLA_ABIERTA.nombre).replaceAll("{marca}", DE_BOTELLA_ABIERTA.marca).trim());
+    expect(aReemplazar.length).toBeGreaterThan(10);
+    for (const texto of aReemplazar) expect(deLaMuestra.has(texto), `«${texto}» está en el sitio de muestra`).toBe(false);
+  });
+
+  it("el sitio de muestra cumple el contrato, no repite el WhatsApp de nadie y no lleva ninguna foto ilustrativa ni opinión", () => {
+    const contenido = ContenidoDeSitioSchema.safeParse(contenidoDeDecants);
+    expect(contenido.error?.issues ?? []).toEqual([]);
+    expect(contenidoDeDecants.ajustes.molde).toBe("decants");
+    expect(contenidoDeDecants.ajustes.nombre).toBe("Botella Abierta");
+    expect(contenidoDeDecants.ajustes.datosDeContacto.whatsapp).not.toBe("5493704000000");
+    const tipos = contenidoDeDecants.secciones.map((seccion) => seccion.tipo);
+    expect(tipos).toEqual(["portada", "decantsQueEs", "catalogo", "decantsCombos", "decantsComoPedir", "faq", "enlaces"]);
+    for (const obligatoria of MOLDES.decants.obligatorias) expect(tipos).toContain(obligatoria);
+    // El catálogo entrega solo lo que tiene precio, con solo las presentaciones con monto.
+    const catalogo = contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "catalogo");
+    const productos = catalogo?.tipo === "catalogo" ? catalogo.productos : [];
+    expect(productos).toHaveLength(9);
+    expect(productos.map((producto) => producto.nombre)).not.toContain("Dulce Sultán");
+    for (const producto of productos) {
+      expect(producto.presentaciones.length, producto.nombre).toBeGreaterThan(0);
+      for (const { precio } of producto.presentaciones) expect(precio.monto, producto.nombre).not.toBeNull();
+      expect(producto.imagenIlustrativa, producto.nombre).toBe(false);
+    }
+    expect(catalogo?.tipo === "catalogo" ? catalogo.minimoParaFiltros : 0).toBe(MOLDES.decants.minimoParaFiltros);
+  });
+
+  it("los combos de muestra llevan solo perfumes con precio: el molde oculta en todo el sitio lo que no lo tiene (D22)", () => {
+    const combos = contenidoDeDecants.secciones.flatMap((seccion) => (seccion.tipo === "decantsCombos" ? seccion.combos : []));
+    expect(combos.length).toBeGreaterThanOrEqual(2);
+    for (const combo of combos) {
+      expect(combo.productos).toHaveLength(3);
+      for (const producto of combo.productos) {
+        expect(producto.presentaciones.length, `${combo.nombre}: ${producto.nombre}`).toBeGreaterThan(0);
+        for (const { precio } of producto.presentaciones) expect(precio.monto, `${combo.nombre}: ${producto.nombre}`).not.toBeNull();
+      }
+    }
+  });
+});

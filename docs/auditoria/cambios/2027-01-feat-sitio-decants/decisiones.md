@@ -863,3 +863,66 @@ entero lo cumpla; las dos barreras de los combos siguen el patrón de los destac
 **Por qué:** la tarea crea el molde que las 11 anteriores dejaron listo; el `campoBorde` es la única forma de que la matriz pase sin sacar a decants de ella;
 `sabrinaCacao` en el `down()` es lo que pide H4.
 **Quién:** [Propuesta]; `campoBorde` es de este implementador, a confirmar por Fabricio.
+
+## D56: Lo que decidió la tarea 13, la plantilla y la carga del sitio de decants (2026-12-26)
+
+**Qué:** además de lo que dicen el plan, D35, D38, D39, D42, D53 y los rulings M1 y L3 del preflight, la tarea 13 fijó:
+
+**La plantilla** (`PLANTILLA_DECANTS`, `catalogo/decants/plantilla.ts`, registrada en `PLANTILLAS.decants`):
+- **Las nueve secciones del molde, en el orden del molde.** Visibles, en el orden de la sección 7: portada, «Qué es un decant», catálogo, «Cómo pedir», preguntas y contacto.
+  Ocultas: combos (queda entre el catálogo y «Cómo pedir», su lugar cuando se muestre), promociones y opiniones. Los textos son los de la sección 15 al pie de la letra; los
+  mensajes de WhatsApp, los de la sección 17 (todos empiezan con «Hola, vi el sitio»).
+- **La portada es `retratoAlCostado`** (la foto 4:5 del decant junto a la botella cabe en el retrato) y no lleva copete: la sección 15 no da ninguno. **«Qué es un decant» nace en
+  `definicion` y sin botón**: el botón por defecto de la sección 8.1 («Ver los perfumes») repetiría el de la portada, dos pasos más arriba.
+- **A reemplazar** (bloquean la publicación): el WhatsApp, el título y la descripción para buscadores, y lo que solo el cliente sabe: la bajada de los combos, el título y la
+  bajada de las promociones, y las opiniones (títulos, citas, nombres y referencias, sin una sola persona inventada: «Nombre de la persona», «Otra persona»). Lo demás es la voz
+  del brief y queda aceptable.
+- **El nombre del negocio NO es un texto a reemplazar de la plantilla**, aunque la sección 15 lo diga. El nombre es `ajustes.nombre`, que Axs fija al crear el sitio; el pie lo toma
+  con `{nombre}`, como las otras plantillas, y el nombre entra en los dos textos de los buscadores (`{marca}` y `{nombre}`), que sí bloquean. Marcar `pie.nombre` como a reemplazar
+  lo hace coincidir con el nombre de cualquier sitio que se publique con su generación (`contrato.test.ts`, «ningún texto de Acosta repite un texto a reemplazar de una plantilla»,
+  lo detectó: «Perfumería Acosta»). Si Fabricio quiere que el nombre bloquee por sí mismo, hace falta una regla propia.
+- **Los combos nacen sin ningún combo.** Un combo nombra tres perfumes del cliente y la plantilla no conoce ninguno, así que no hay con qué armar uno ni qué marcar como a
+  reemplazar; publicar la sección visible pide al menos uno (`LISTAS_CON_MINIMO`), y la bajada a reemplazar obliga a pasar por ella.
+- **El catálogo** filtra por casa, momento y estación y guarda `presentacionesSinPrecio: "ocultar"`. **No escribe `minimoParaFiltros`** (ruling (c)): lo decide el molde (6) y lo arma
+  el endpoint; la plantilla de perfumes sí lo escribe, donde Payload lo descarta, y no se tocó. Para eso el tipo de la plantilla del catálogo lo deja opcional y suma
+  `presentacionesSinPrecio` (que el contrato no entrega); `plantilla.test.ts` completa el mínimo desde el molde antes de validar el contrato.
+- **Los textos de las fotos ilustrativas** (sección 15) viajan en la plantilla: `AjustesDeLaPlantilla` suma `textosDeFotos` opcional (las otras plantillas siguen sin él y toman el
+  de partida de la colección).
+- **Dos títulos que no entraban** (los encontró el test del CMS con el nombre y la marca más largos): las referencias de las opiniones (tope 30) y el título para buscadores
+  (`{marca} · Perfumes árabes en Formosa`, 100 con la marca de 60).
+
+**El contenido de prueba** (`contenidoDeDecants`, «Botella Abierta», slug `decants`): portada, «Qué es un decant» (con foto), catálogo, combos, «Cómo pedir», preguntas y contacto.
+Sin opiniones (no se inventan personas), sin promociones (ningún perfume tiene una real) y sin pasarela (DP12). WhatsApp `5493704000004`, que no es de nadie. El catálogo trae solo lo que
+el endpoint entregaría con D22 en todo el sitio: los perfumes con precio, cada uno con solo las presentaciones con monto (`PERFUMES_CON_PRECIO_DE_DECANTS`, nueve de diez).
+- **Ruling (d), los combos de muestra:** «Noches de invierno» llevaba a «Dulce Sultán», que no tiene ningún monto y con D22 no se entrega, y con él el combo entero. Ahora lleva «Zahir
+  Noir», «Noche de Oud» y «Ámbar Wadi» (los dos de invierno que ya estaban y un tercero de noche con precio); «Primer perfume árabe», que llevaba a «Ámbar Wadi», pasa a «Cedrón 17»,
+  «Qamar Blanc» y «Patio de Naranjos» para no repetir perfume entre los dos; la terna 2 de la muestra máxima cambia «Dulce Sultán» por «Ámbar Wadi». El fixture lanza si un combo
+  nombra un perfume sin ningún monto, y un test lo mira en las tres muestras. «Dulce Sultán» sigue sin precio a propósito: es el perfume que prueba D22.
+- **Etiqueta del frasco (ruling (a)):** «frasco de 100 ml». No se escribe «frasco cerrado de 100 ml» en ningún lado.
+
+**La carga** (`cargarElSitioDeDecants`, `seed/decants.ts`, después de Casa Benítez en `cms:seed`):
+- **Devuelve `Promise<Sitio>`** (L3), como `cargarElSitioDeCasaBenitez`; la opción se llama `carpetaProvisoria`.
+- **El sitio nace antes que los perfumes**, en borrador y con la plantilla, a diferencia de Casa Benítez: sin sitio del molde de decants la colección exige género y familia
+  (D36, DP4), y los perfumes del archivo no los tienen. Después se lo vuelve a guardar publicado con `contenidoDeDecants`. (El plan decía «productos primero».)
+- **`catalogo.json`** es una lista (Zod, estricto) de `{ slug, nombre, casa, notasSimples, paraCuando: { momentos, estaciones, frase }, activo, montoDeCincoMl }`. El `slug` es el nombre
+  de la foto (`<slug>.webp`) y solo admite minúsculas, números y guiones: no puede salir de la carpeta. Un archivo que no sirve frena la carga y dice el campo. Lo escribí a mano
+  desde la tabla de la sección 8 del brief, con los diez, en `.superpowers/sdd/decants/fotos-provisorias/` (fuera de git, como las fotos).
+- **Las fotos del fabricante suben marcadas como ilustrativas (D39, D42) y solo cuando la carga las crea (D53)**, con el nombre `decants-<slug>.webp`; la que falta en la carpeta es el
+  degradé del muestrario, sin marcar. Ninguna foto de una sección ni de los ajustes se marca (la regla de publicación de la tarea 3 lo rechazaría). Una foto que ya existía
+  con ese nombre no cambia su marca.
+- **Ningún perfume lleva foto de prueba ni número de botella**, tampoco los de prueba (la letra del plan dice «ninguno»), aunque el fixture de las secciones sí trae tres números.
+- **Los combos de muestra nombran perfumes inventados**; con los diez del archivo no hay con qué armarlos, así que la sección sube **oculta y sin ningún combo**.
+- **Pasar de una fuente a la otra no borra nada:** los perfumes del cliente que no son de la fuente elegida quedan inactivos. Sin eso, volver a los de prueba (D38: «se borra el
+  archivo y la carga vuelve a ellos») dejaría los diez del archivo a la vista junto a los de prueba.
+- **`LISTAS_DE_OPCIONES` (ruling (e)):** la carga no suma ningún `select` de varias opciones a una sección (`gruposDeFiltros` ya estaba declarado), así que no se tocó
+  `formaDePayload.ts`. Los momentos y las estaciones de un perfume se guardan directo, no por `enFormaDePayload`.
+- **Sin migración:** nada de la tarea toca el esquema.
+- **Carga real** (base `axs_verif_decants_carga`, con la carpeta de las fotos provisorias): diez perfumes (nueve activos; Khamrah Waha, inactivo), sus diez fotos `.webp` marcadas, las dos
+  de las secciones sin marca, ninguno con foto de prueba ni número de botella, y el sitio publicado con el molde `decants` y Botella; el endpoint entrega el catálogo con nueve
+  perfumes, `casa`, `momento` y `estacion` de filtros y mínimo 6, y la sección de combos no llega. Ninguna imagen nueva en git. Sabrina contra `5772c41`: «Pasa» en 1440 y 390.
+
+**Por qué:** la tarea arma lo que las once anteriores dejaron listo; cada desvío del plan (el sitio primero, el nombre, los combos vacíos, los inactivos) sale de una regla que
+la colección ya hace cumplir o de un test que lo detectó.
+**Costo si está mal:** el nombre como texto a reemplazar pide una regla nueva; los combos vacíos se cambian por una lista de muestra con perfumes del cliente cuando haya; los
+inactivos se cambian por un borrado si se prefiere (con el riesgo de las relaciones de los combos).
+**Quién:** [Propuesta]; el nombre del negocio, los combos sin combos, el sitio antes que los perfumes y los inactivos son de este implementador, a confirmar por Fabricio.

@@ -36,6 +36,7 @@ import {
   TIPOS_CON_FIXTURE_DE_DECANTS,
   seccionesDeMuestraDeDecants,
   seccionesMaximasDeDecants,
+  contenidoDeDecants,
   seccionesMinimasDeDecants,
   seccionesSinFotosDeDecants,
 } from "../src/fixtures/decants";
@@ -882,8 +883,19 @@ describe("las tres exclusivas del sitio de decants (sección 8 del diseño)", ()
     for (const producto of PRODUCTOS_DE_DECANTS) expect(producto.casa, producto.nombre).not.toMatch(/lattafa|armaf|afnan|haramain|rasasi/i);
   });
 
+  it("todo combo de muestra, mínimo y máximo lleva solo perfumes con precio: con D22 en todo el sitio, uno sin precio no se entregaría", () => {
+    for (const [nombre, coleccion] of Object.entries(COLECCIONES)) {
+      for (const combo of coleccion.decantsCombos.combos) {
+        for (const perfume of combo.productos) {
+          expect(perfume.presentaciones.length, `${nombre}: ${combo.nombre}: ${perfume.nombre}`).toBeGreaterThan(0);
+          for (const { precio } of perfume.presentaciones) expect(precio.monto, `${nombre}: ${combo.nombre}: ${perfume.nombre}`).not.toBeNull();
+        }
+      }
+    }
+  });
+
   it("los fixtures de decants no tienen em-dash", () => {
-    const textos = textosDe([COLECCIONES, PRODUCTOS_DE_DECANTS]);
+    const textos = textosDe([COLECCIONES, PRODUCTOS_DE_DECANTS, contenidoDeDecants]);
     expect(textos.length).toBeGreaterThan(100);
     for (const texto of textos) expect(texto.includes(RAYA_LARGA), texto).toBe(false);
   });

@@ -10,6 +10,7 @@ export * from "./productos";
 export * from "./plantillas";
 export { PLANTILLA_MARCA_PERSONAL } from "./marcaPersonal/plantilla";
 export { PLANTILLA_PERFUMES } from "./perfumes/plantilla";
+export { PLANTILLA_DECANTS } from "./decants/plantilla";
 export * from "./esquemas";
 export * from "./sabrina/esquemas";
 export * from "./decants/esquemas";
