@@ -24,6 +24,7 @@ import {
   MINIMO_PARA_FILTROS,
   MOLDES,
   MOLDE_CASA_BENITEZ,
+  MOLDE_DECANTS,
   MOLDE_MARCA_PERSONAL,
   MOLDE_PERFUMES,
   MOLDE_SABRINA,
@@ -309,10 +310,11 @@ describe("catálogo de claves", () => {
   it("las paletas y los estilos reservados están desde el principio, con su etiqueta", () => {
     expect(CLAVES_DE_PALETA).toEqual([
       "sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche",
-      "sabrinaCacao",
+      "sabrinaCacao", "decantsBotella", "decantsNoche",
     ]);
     expect([ETIQUETAS_DE_PALETA.casaBenitezPiedra, ETIQUETAS_DE_PALETA.casaBenitezNoche]).toEqual(["Piedra", "Noche"]);
     expect(ETIQUETAS_DE_PALETA.sabrinaCacao).toBe("Cacao");
+    expect([ETIQUETAS_DE_PALETA.decantsBotella, ETIQUETAS_DE_PALETA.decantsNoche]).toEqual(["Botella", "Noche"]);
     expect(CLAVES_DE_ESTILO).toEqual(["suave", "sin-animacion"]);
     for (const clave of CLAVES_DE_PALETA) expect(ETIQUETAS_DE_PALETA[clave], clave).toBeTruthy();
     for (const clave of CLAVES_DE_ESTILO) expect(ETIQUETAS_DE_ESTILO[clave], clave).toBeTruthy();
@@ -384,8 +386,8 @@ describe("moldes", () => {
     }
   });
 
-  it("ningún molde de hoy declara los campos nuevos: Acosta, Casa Benítez y Sabrina siguen como estaban", () => {
-    for (const molde of Object.values(MOLDES)) {
+  it("solo el molde de decants declara los campos nuevos: Acosta, Casa Benítez y Sabrina siguen como estaban", () => {
+    for (const molde of Object.values(MOLDES).filter((candidato) => candidato.clave !== "decants")) {
       expect(molde.ocultaSinPrecioEnTodoElSitio, molde.clave).toBeUndefined();
       expect(molde.ofreceLogo, molde.clave).toBeUndefined();
       expect(molde.generoYFamiliaOpcionales, molde.clave).toBeUndefined();
@@ -489,11 +491,12 @@ describe("moldes", () => {
   });
 
   it("los moldes se buscan por clave", () => {
-    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez"]);
+    expect(CLAVES_DE_MOLDE).toEqual(["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"]);
     expect(MOLDES.sabrina).toBe(MOLDE_SABRINA);
     expect(MOLDES.marcaPersonal).toBe(MOLDE_MARCA_PERSONAL);
     expect(MOLDES.perfumes).toBe(MOLDE_PERFUMES);
     expect(MOLDES.casaBenitez).toBe(MOLDE_CASA_BENITEZ);
+    expect(MOLDES.decants).toBe(MOLDE_DECANTS);
   });
 
   it("un molde genérico no puede listar una exclusiva", () => {
@@ -655,6 +658,67 @@ describe("moldes", () => {
     expect(MOLDE_CASA_BENITEZ.obligatorias).toEqual(["portada"]);
     expect(MOLDE_CASA_BENITEZ.alPrincipio).toEqual(["portada"]);
     expect(MOLDE_CASA_BENITEZ.material).toBe(MATERIAL_DE_LUJO_CASA_BENITEZ);
+  });
+
+  it("el molde decants es a medida, nace con sus tipos menos la pasarela, portada y qué es un decant primeras y obligatorias, y mínimo 4", () => {
+    expect(MOLDE_DECANTS.clave).toBe("decants");
+    expect(MOLDE_DECANTS.plan).toBe("aMedida");
+    expect(Object.keys(MOLDE_DECANTS.tipos)).toEqual([
+      "portada", "decantsQueEs", "catalogo", "decantsCombos", "decantsComoPedir", "promociones", "faq", "testimonios", "enlaces",
+    ]);
+    // Cada tipo con todas sus variantes, como los otros moldes.
+    for (const tipo of Object.keys(MOLDE_DECANTS.tipos) as TipoDeSeccion[]) expect(MOLDE_DECANTS.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
+    expect(MOLDE_DECANTS.paletas).toEqual(["decantsBotella", "decantsNoche"]);
+    expect(MOLDE_DECANTS.estilos).toEqual(["suave", "sin-animacion"]);
+    expect(MOLDE_DECANTS.obligatorias).toEqual(["portada", "decantsQueEs"]);
+    expect(MOLDE_DECANTS.alPrincipio).toEqual(["portada", "decantsQueEs"]);
+    expect(MOLDE_DECANTS.minimoDeVisibles).toBe(4);
+    // Sin material: la pasarela entra con el lujo, cuando Axs lo produzca (DP12).
+    expect(MOLDE_DECANTS.material).toBeUndefined();
+  });
+
+  it("el molde decants no lista marcas, destacados, local, producto estrella, contacto ni la pasarela", () => {
+    for (const tipo of ["marcas", "destacados", "local", "productoEstrella", "contacto", "pasarelaDeProductos", "sobreMi"] as const) {
+      expect(Object.keys(MOLDE_DECANTS.tipos), tipo).not.toContain(tipo);
+    }
+  });
+
+  it("el molde decants lista las tres exclusivas de decants y ninguna de Sabrina", () => {
+    for (const tipo of TIPOS_DE_DECANTS) expect(Object.keys(MOLDE_DECANTS.tipos), tipo).toContain(tipo);
+    for (const tipo of TIPOS_DE_SABRINA) expect(Object.keys(MOLDE_DECANTS.tipos), tipo).not.toContain(tipo);
+  });
+
+  it("el molde decants oculta lo que no tiene precio en todo el sitio (D22)", () => {
+    expect(MOLDE_DECANTS.ocultaSinPrecioEnTodoElSitio).toBe(true);
+  });
+
+  it("el molde decants ofrece el logo (sección 14)", () => {
+    expect(MOLDE_DECANTS.ofreceLogo).toBe(true);
+  });
+
+  it("el molde decants deja el género y la familia olfativa opcionales (D36)", () => {
+    expect(MOLDE_DECANTS.generoYFamiliaOpcionales).toBe(true);
+  });
+
+  it("el molde decants muestra los filtros desde 6 productos (D36)", () => {
+    expect(MOLDE_DECANTS.minimoParaFiltros).toBe(6);
+    expect(MOLDE_DECANTS.minimoParaFiltros).toBeLessThan(MINIMO_PARA_FILTROS);
+  });
+
+  it("el ancla de cada exclusiva de decants quita el prefijo del molde", () => {
+    expect([anclaDe("decantsQueEs"), anclaDe("decantsComoPedir"), anclaDe("decantsCombos")]).toEqual(["queEs", "comoPedir", "combos"]);
+  });
+
+  it("el orden de partida del molde decants no junta tres secciones de la misma familia", () => {
+    // Visibles, en este orden, al nacer (sección 7 del diseño): portada, qué es, catálogo, cómo pedir, preguntas y enlaces.
+    const orden: TipoDeSeccion[] = ["portada", "decantsQueEs", "catalogo", "decantsComoPedir", "faq", "enlaces"];
+    const familias = orden.map((tipo) => {
+      const variantes = MOLDE_DECANTS.tipos[tipo] as readonly string[];
+      return (FAMILIAS[tipo] as Record<string, string>)[variantes[0] as string];
+    });
+    for (let i = 2; i < familias.length; i += 1) {
+      expect(familias[i] === familias[i - 1] && familias[i] === familias[i - 2], `${orden[i - 2]}, ${orden[i - 1]}, ${orden[i]}`).toBe(false);
+    }
   });
 
   it("el material de la demo: la pasarela con los cinco de la sección 11 y el producto estrella con Lapacho", () => {

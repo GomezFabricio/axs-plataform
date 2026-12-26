@@ -14,8 +14,9 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
  * `decantsQueEs`, `decantsComoPedir` y `decantsCombos` al destino de una acción (`enum_accion_destino`), y la de bloques crea las
  * tablas de las tres secciones. Revertir la tanda baja primero la de bloques, cada una en su transacción. Las dos se niegan antes
  * de tocar nada si una fila usa un destino nuevo, y la de bloques también si hay alguna de las tres secciones guardada: así la
- * tanda no queda a medio revertir y no se borra lo que escribió el cliente (el patrón de D55 del proyecto 4). Como la de bloques es
- * la última registrada, es la primera que baja y corre la negativa de los productos (D57 del molde de perfumerías, ruling H2).
+ * tanda no queda a medio revertir y no se borra lo que escribió el cliente (el patrón de D55 del proyecto 4). La última registrada es
+ * la del molde y las paletas de decants (tarea 12): es la primera que baja y corre la negativa de los productos (D57 del molde de
+ * perfumerías, ruling H2). Estas dos conservan su propia comprobación por si quedaron en lotes distintos.
  *
  * Los tests corren en orden sobre la base de este archivo: primero la tanda sin filas que la traben, después con ellas.
  */
@@ -59,11 +60,11 @@ async function tablas(): Promise<string[]> {
 }
 
 describe("las migraciones de las secciones exclusivas de decants", () => {
-  it("son las dos últimas registradas, la de valores antes que la de bloques: la de bloques es la primera que baja", () => {
+  it("son las dos que anteceden a la última registrada (la del molde de decants), la de valores antes que la de bloques", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-2)).toEqual(["decants_secciones_valores", "decants_secciones_bloques"]);
-    expect(migrations.at(-1)?.name).toBe(BLOQUES.name);
+    expect(nombres.slice(-3)).toEqual(["decants_secciones_valores", "decants_secciones_bloques", "decants_valores"]);
+    expect(migrations.at(-2)?.name).toBe(BLOQUES.name);
   });
 
   it("la comprobación mira cada columna que usa el destino de una acción, también las de los tres bloques nuevos", async () => {
@@ -169,6 +170,7 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {
+    // La primera que baja es la última registrada (la del molde de decants); estas dos, que bajan después, también se niegan.
     const producto = await crearProducto(await crearClienta(), { nombre: "Ámbar Wadi" });
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
@@ -177,7 +179,8 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
 
     try {
       await expect(migrations.at(-1)!.down(argumentos)).rejects.toThrow(MENSAJE);
-      // Y si quedaron en lotes distintos, la de valores, que baja segunda, también se niega.
+      // Y si quedaron en lotes distintos, la de bloques y la de valores, que bajan después, también se niegan.
+      await expect(BLOQUES.down(argumentos)).rejects.toThrow(MENSAJE);
       await expect(VALORES.down(argumentos)).rejects.toThrow(MENSAJE);
 
       expect(await esquema()).toEqual(antes);

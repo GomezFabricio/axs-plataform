@@ -142,9 +142,9 @@ export const FAMILIAS = {
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 
 /**
- * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes y las dos de Casa Benítez; una paleta sin
- * valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), va al final: es el orden de los valores en
- * la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
+ * Las de Sabrina, las cuatro del molde de marca personal, las tres del de perfumes, las dos de Casa Benítez y las dos del sitio de
+ * decants; una paleta sin valores todavía no la lista ningún molde. `sabrinaCacao`, la oscura de Sabrina (D86), y las dos de decants
+ * van al final: es el orden de los valores en la base, donde Postgres suma cada valor nuevo de un tipo enumerado al final.
  */
 export const CLAVES_DE_PALETA = [
   "sabrinaRosa",
@@ -159,6 +159,8 @@ export const CLAVES_DE_PALETA = [
   "casaBenitezPiedra",
   "casaBenitezNoche",
   "sabrinaCacao",
+  "decantsBotella",
+  "decantsNoche",
 ] as const;
 export type ClavePaleta = (typeof CLAVES_DE_PALETA)[number];
 
@@ -166,7 +168,7 @@ export const CLAVES_DE_ESTILO = ["suave", "sin-animacion"] as const;
 export type ClaveEstilo = (typeof CLAVES_DE_ESTILO)[number];
 
 /** Los moldes que existen. Cada exclusiva lleva como prefijo la clave de su molde (`anclaDe`). */
-export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez"] as const;
+export const CLAVES_DE_MOLDE = ["sabrina", "marcaPersonal", "perfumes", "casaBenitez", "decants"] as const;
 export type ClaveMolde = (typeof CLAVES_DE_MOLDE)[number];
 
 /**
@@ -296,6 +298,9 @@ export const ETIQUETAS_DE_PALETA = {
   casaBenitezNoche: "Noche",
   // La oscura de Sabrina, por su color, como Rosa y Frambuesa (D89, a confirmar por Fabricio).
   sabrinaCacao: "Cacao",
+  // Las dos del sitio de decants, por su color: el verde de la botella y la noche de la misma botella (sección 12 del diseño).
+  decantsBotella: "Botella",
+  decantsNoche: "Noche",
 } as const satisfies Record<ClavePaleta, string>;
 
 export const ETIQUETAS_DE_ESTILO = {

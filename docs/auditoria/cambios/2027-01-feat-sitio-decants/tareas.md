@@ -694,7 +694,7 @@ esquemas y sus bloques (DP3 del 4b). Depende de: la 5 de este plan.
 - Modify: `packages/cms-client/tests/catalogo.test.ts`, `packages/secciones/tests/paletas.test.ts` (la matriz recorre también
   `MOLDES.decants.paletas`, como hoy suma las de Casa Benítez), el test de ajustes donde se prueba el logo
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `el molde decants es a medida, nace con sus diez tipos menos la pasarela, portada y qué es un decant primeras y obligatorias, y
     mínimo 4`; `no lista marcas, destacados, local, producto estrella ni contacto`.
   - `armarMolde rechaza un minimoParaFiltros de 1`.
@@ -704,11 +704,16 @@ esquemas y sus bloques (DP3 del 4b). Depende de: la 5 de este plan.
     luminancia del fondo de `decantsNoche` (tiene que ser menor que 0,05, D86 del 4) y se anota.
   - `el panel ofrece el logo a un molde genérico y a decants, y no a Sabrina ni a Casa Benítez`.
   - `revertir la tanda con un sitio de molde decants se niega sin cambiar nada`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_decants_valores`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»).
-- [ ] **Step 5: Validar rompiendo:** un `textoTenue` de `decantsBotella` más claro (falla la matriz); el logo con la condición de hoy.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: el molde de decants con sus paletas Botella y Noche`
+- [x] **Step 2: Correrlos y verlos fallar.** (RED observado en `cms-client`: 11 en rojo con `MOLDE_DECANTS` sin existir; en el logo: `decants` daba falso;
+  en la migración: el módulo no existía. Los tests de `paletas.test.ts` se escribieron junto al archivo de las paletas y se validaron rompiendo, paso 5.)
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_decants_valores`: aplicar, revertir, aplicar. (Huella `pg_dump --schema-only` `6258f2b0…` aplicada, `530a8004…`
+  revertida (igual que antes de aplicar) y `6258f2b0…` reaplicada; `migrate:create` dice «No schema changes detected».)
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina** («Pasa»). (cms-client 8/212, secciones 40/712, cms 155/3015, genéricos 24/212, Sabrina 22/166,
+  Casa Benítez 20/128; Sabrina contra `5772c41`: Pasa en 1440 y en 390.)
+- [x] **Step 5: Validar rompiendo:** un `textoTenue` de `decantsBotella` más claro (falla la matriz); el logo con la condición de hoy. (Y los cuatro campos del molde uno por uno,
+  el `campoBorde` del diseño, un fondo crema, un ámbar como token, un fondo de Noche claro, la negativa fuera de `NEGATIVAS`, el `down()` sin la comprobación de la tanda
+  y sin `sabrinaCacao`: cada rotura hizo fallar el test que nombra.)
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat: el molde de decants con sus paletas Botella y Noche`
 
 Los valores finales de las paletas los cierra la tarea 16 con capturas.
 

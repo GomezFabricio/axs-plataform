@@ -167,8 +167,9 @@ const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores"
 // paletas y dos destinos, y las tablas de sus bloques: van después, en su orden. La de la paleta oscura de Sabrina (tarea 15b del
 // molde de marca personal) suma un valor a la paleta: va después. La del catálogo extendido de decants (tarea 5 del sitio de decants)
 // suma columnas y tablas de lista al bloque de catálogo y a los ajustes de `sitios`: va después. Las dos de las secciones exclusivas
-// de decants (tarea 11) suman tres destinos a `enum_accion_destino` y las tablas de tres bloques, que cuelgan de `sitios`: van al
-// final, en su orden, y la de bloques es la primera que baja.
+// de decants (tarea 11) suman tres destinos a `enum_accion_destino` y las tablas de tres bloques, que cuelgan de `sitios`: van
+// después, en su orden. La del molde y las paletas de decants (tarea 12) suma el molde `decants` y dos paletas a los tipos de
+// `sitios`: va al final, es la última registrada y la primera que baja.
 const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_perfumes_valores", "_perfumes_valores"),
   ...migracionesEntre("_precio_promocional", "_precio_promocional"),
@@ -177,6 +178,7 @@ const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
   ...migracionesEntre("_decants_catalogo", "_decants_catalogo"),
   ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
+  ...migracionesEntre("_decants_valores", "_decants_valores"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */

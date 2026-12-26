@@ -13,6 +13,7 @@ import {
   type VarianteDe,
 } from "./claves";
 import { MOLDE_CASA_BENITEZ } from "./casaBenitez/molde";
+import { MOLDE_DECANTS } from "./decants/molde";
 import { MOLDE_MARCA_PERSONAL } from "./marcaPersonal/molde";
 import { MOLDE_PERFUMES } from "./perfumes/molde";
 import { MOLDE_SABRINA } from "./sabrina/molde";
@@ -145,4 +146,5 @@ export const MOLDES: Readonly<Record<ClaveMolde, Molde>> = {
   marcaPersonal: armarMolde(MOLDE_MARCA_PERSONAL),
   perfumes: armarMolde(MOLDE_PERFUMES),
   casaBenitez: armarMolde(MOLDE_CASA_BENITEZ),
+  decants: armarMolde(MOLDE_DECANTS),
 };

@@ -813,3 +813,53 @@ preflight, la tarea 5 fijó:
 **Por qué:** la tarea pide las tres exclusivas listas para el molde; D22 pide que «el producto sin precio de 10 ml no muestra esa presentación» y el sitio
 entero lo cumpla; las dos barreras de los combos siguen el patrón de los destacados.
 **Quién:** [Propuesta]; lo de D22 es del orquestador; el aviso en `leerBorrador.ts` y la etiqueta del frasco son de este implementador, a confirmar.
+
+## D55: Lo que decidió la tarea 12, el molde de decants, sus dos paletas y el logo en el panel (2026-12-26)
+
+**Qué:**
+- **El molde `decants`** (`MOLDE_DECANTS`, sección 7): a medida, con `portada`, `decantsQueEs`, `catalogo`, `decantsCombos`, `decantsComoPedir`,
+  `promociones`, `faq`, `testimonios` y `enlaces`, cada uno con todas sus variantes; sin `pasarelaDeProductos` (DP12), `marcas`, `destacados`, `local`,
+  `productoEstrella`, `contacto` ni `sobreMi`. `portada` y `decantsQueEs` obligatorias y primeras, mínimo de visibles 4, estilos `suave` y `sin-animacion`.
+  Declara los cuatro campos que decide un molde: `ofreceLogo`, `generoYFamiliaOpcionales`, `minimoParaFiltros: 6` y `ocultaSinPrecioEnTodoElSitio` (la
+  propiedad que la tarea 11 creó en D54 y que ningún molde declaraba). Cada una tiene su test en `cms-client`, y un test del CMS sobre el molde real
+  (`molde-decants.test.ts`, sin simular nada) que falla si se la quita: guarda y publica un sitio de ese molde, mide los filtros desde 6, D22 en las
+  promociones y el género y la familia opcionales.
+- **Las dos paletas** (`decantsBotella` y `decantsNoche`, sección 12): los 24 valores del diseño, con **una sola diferencia, `campoBorde`**. La matriz de
+  contraste de D83 del proyecto 4 recorre todas las paletas del catálogo y pide 3:1 de `campoBorde` sobre `campoFondo` (WCAG 1.4.11, P4 de la revisión final
+  de ese proyecto); con los valores del diseño daba 1,66:1 en Botella (`#BCC9C3`) y 1,77:1 en Noche (`#3D524B`). El diseño lo sabía («el molde no tiene
+  formulario, no se dibujan»), pero la matriz no distingue moldes con y sin formulario. Pasan a `#7E8E87` (3,34:1) y `#62796F` (3,16:1), del mismo tono
+  verde. Como el molde no dibuja formulario, no cambia nada de lo que se ve; si se suma `contacto`, ya están oscurecidos, como dice la sección 12.1.
+  [Decidido por Axs el 2026-12-26, a confirmar por Fabricio] Lo demás de la sección 12 se verificó con un cálculo aparte y con los tests: todos los pares
+  de la matriz pasan, el más justo es `textoTenue` sobre `fondoTenidoIntenso` en Botella (4,95:1) y sobre `acentoSuave` en Noche (4,96:1); el fondo de Botella
+  mide claridad 0,970, croma 0,004 y tono 157° (lejos de los 82° a 85° de los cremas); el de Noche, luminancia 0,0145 (menor que 0,05, D86); el ámbar del
+  líquido (`#A8581A`, `#E8B07A`) no es un token de ninguna. La tarea 16 cierra los valores con capturas del sitio.
+- **El logo en el panel:** `soloEnUnMoldeGenerico` pasa a `siElMoldeOfreceLogo` (genérico, o a medida con `Molde.ofreceLogo`). Sabrina y Casa Benítez no lo
+  declaran y no cambian. El contrato ya entregaba el logo en todo molde (`cabecera.logo` nulo si falta); lo que cambia es lo que el panel ofrece.
+- **La migración `20261226_195905_decants_valores`** (H4): `decants` en `enum_sitios_molde` y `enum__sitios_v_version_molde`, y `decantsBotella` y `decantsNoche`
+  en `enum_sitios_paleta` y `enum__sitios_v_version_paleta`. La paleta oscura de Sabrina (15b del proyecto 4, `20261221_161718_paleta_oscura_de_sabrina`) ya
+  estaba en la rama: esta corre segunda, y su `down()` rearma los dos tipos de la paleta **con `sabrinaCacao`** entre los valores de antes. Sin eso, volver
+  atrás habría perdido un valor que agregó otra migración. Es la última registrada, así que es la primera que baja: su `down()` empieza con
+  `comprobarQueLaTandaPuedeBajar` y su negativa (`comprobarQueNingunaFilaUsaLosValoresNuevos`: un sitio o una versión con el molde o con alguna de las
+  paletas) es la primera de `NEGATIVAS`. Sigue en `down()` la de los productos (D57 del molde de perfumerías), que ahora vive en esta y no en la de los
+  bloques de decants. `payload-types.ts` regenerado con el CLI.
+- **Tests de migración tocados (H1)**: `migracion-lujo`, `migracion-marca-personal`, `migracion-perfumes`, `migracion-secciones-de-productos` (también su
+  lista de nombres y el «es la última»), `migracion-tanda-de-los-moldes` (la tanda llega a esta y la lista de nombres suma una), `mudanza-de-contenido`,
+  `migracion-paleta-oscura-de-sabrina` (su `down()` rearma los tipos de la paleta: la de decants baja antes y sube después), `migracion-decants-catalogo` y
+  `migracion-decants-secciones` (ya no es la última). Nuevo: `migracion-decants-valores`.
+- **Anclas** (ruling I1): con `decants` en `CLAVES_DE_MOLDE`, `anclaDe` da `queEs`, `comoPedir` y `combos`. Un test lo fija; la 15 prueba las anclas de punta
+  a punta.
+- **Capturas:** el muestrario de la aplicación genérica solo dibuja moldes genéricos (404 para uno a medida) y la aplicación de decants no existe hasta la
+  tarea 14, así que no hay vía para ver las paletas en las secciones. Se tomó una muestra de las dos con los valores reales (portada, filtros, tarjetas,
+  campo), a 390 y 1440, en `.superpowers/sdd/capturas/decants/tarea-12/`. La mirada de diseño es de la tarea 16.
+- **Para la tarea 13:** la etiqueta de la presentación grande es «frasco de 100 ml», en minúscula; la mayúscula inicial va por CSS (D22). `etiqueta`
+  admite 20 caracteres, y «frasco cerrado de 100 ml» (24) no entra. Esta tarea no escribe esa etiqueta en ningún lado. `LISTAS_DE_OPCIONES`: el molde no suma
+  ningún `select` de varias opciones, no se declara nada.
+- **Para los proyectos 5, 6 y 7 (I3)**, lo que dejan los tipos al cerrar la tarea 12: `enum_sitios_molde` y `enum__sitios_v_version_molde` son `sabrina`,
+  `marcaPersonal`, `perfumes`, `casaBenitez`, `decants`; `enum_sitios_paleta` y `enum__sitios_v_version_paleta` son `sabrinaRosa`, `sabrinaAlternativa`,
+  `lapacho`, `banado`, `laguna`, `noche`, `azahar`, `iris`, `oud`, `casaBenitezPiedra`, `casaBenitezNoche`, `sabrinaCacao`, `decantsBotella`, `decantsNoche`;
+  `enum_accion_destino` son los 17 de catálogo, `sabrinaHero`, `sabrinaPilares`, `sabrinaExperiencias`, `sabrinaPack`, `sabrinaReels`, `decantsQueEs`,
+  `decantsComoPedir`, `decantsCombos`, `pasarelaDeProductos` y `productoEstrella`. La migración que lleva la comprobación de los productos (D57) es hoy
+  `20261226_195905_decants_valores`, pero **la tarea 17 suma una después**: pasa a ser ella la última.
+**Por qué:** la tarea crea el molde que las 11 anteriores dejaron listo; el `campoBorde` es la única forma de que la matriz pase sin sacar a decants de ella;
+`sabrinaCacao` en el `down()` es lo que pide H4.
+**Quién:** [Propuesta]; `campoBorde` es de este implementador, a confirmar por Fabricio.

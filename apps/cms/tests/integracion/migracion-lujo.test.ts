@@ -26,12 +26,14 @@ const BLOQUES = migracionDelTramo(TRAMO, "_lujo_bloques");
  * La paleta oscura de Sabrina (tarea 15b del molde de marca personal) vino después y suma un valor a la paleta: la de valores de
  * esta tanda rearma el tipo sin él. En una reversión de verdad baja antes y sube después. Las dos de las secciones exclusivas de
  * decants (tarea 11 del sitio de decants) suman tres valores al destino de una acción y tres bloques con una columna de ese tipo: la
- * de valores de esta tanda rearma el tipo sin ellos y soltaría un tipo del que cuelgan sus columnas, así que bajan antes. Las demás
- * de decants no tocan estos tipos ni estas tablas.
+ * de valores de esta tanda rearma el tipo sin ellos y soltaría un tipo del que cuelgan sus columnas, así que bajan antes. La del molde
+ * y las paletas de decants (tarea 12) suma el molde `decants` y dos paletas a los tipos que la de valores de esta tanda rearma: baja
+ * antes y sube después. Las demás de decants no tocan estos tipos ni estas tablas.
  */
 const POSTERIORES = [
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
   ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
+  ...migracionesEntre("_decants_valores", "_decants_valores"),
 ];
 
 /** Los tipos enumerados a los que la de valores les suma valores. */

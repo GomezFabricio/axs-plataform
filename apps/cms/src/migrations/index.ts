@@ -36,6 +36,7 @@ import * as migration_20261222_144416_decants_genero_y_familia from './20261222_
 import * as migration_20261222_152154_decants_catalogo from './20261222_152154_decants_catalogo';
 import * as migration_20261226_185037_decants_secciones_valores from './20261226_185037_decants_secciones_valores';
 import * as migration_20261226_185038_decants_secciones_bloques from './20261226_185038_decants_secciones_bloques';
+import * as migration_20261226_195905_decants_valores from './20261226_195905_decants_valores';
 
 export const migrations = [
   {
@@ -227,5 +228,10 @@ export const migrations = [
     up: migration_20261226_185038_decants_secciones_bloques.up,
     down: migration_20261226_185038_decants_secciones_bloques.down,
     name: '20261226_185038_decants_secciones_bloques',
+  },
+  {
+    up: migration_20261226_195905_decants_valores.up,
+    down: migration_20261226_195905_decants_valores.down,
+    name: '20261226_195905_decants_valores',
   },
 ];

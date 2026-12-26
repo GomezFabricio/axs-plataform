@@ -42,6 +42,9 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // Las secciones exclusivas de decants (tarea 11 del sitio de decants): la de valores suma tres destinos a `enum_accion_destino`,
   // que el `down()` de la de valores de este molde rearma, y la de bloques crea columnas de ese tipo.
   ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
+  // El molde y las paletas de decants (tarea 12 del sitio de decants): suman el molde `decants` y dos paletas a los mismos tipos,
+  // que el `down()` de la de valores de este molde rearma sin ellos. Es la última registrada: baja antes que todas y sube después.
+  ...migracionesEntre("_decants_valores", "_decants_valores"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

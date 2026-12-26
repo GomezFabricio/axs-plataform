@@ -18,7 +18,7 @@ import type { UsuarioDeTest } from "../soporte/fabricas";
 import { bloqueDesde, conTopes, esFoto } from "../soporte/formaDePayload";
 import { erroresDe, estadoDe, guardarBorrador, publicar, seccionesDe } from "../soporte/guardadoDeSitios";
 import { pedir } from "../soporte/http";
-import { conElTipoFueraDelMolde, conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
+import { conElMoldeCambiado, conElTipoFueraDelMolde, conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
 /**
  * Los seis bloques que suma el molde de marca personal (portada, galería, enlaces, cifras, propuestas y contenidos), los
@@ -196,10 +196,24 @@ describe("el logo de la cabecera y los textos de precios", () => {
     return Boolean(condicion({ molde }, {}, {} as never));
   }
 
-  it("el logo se ofrece solo en los moldes genéricos", () => {
+  it("el panel ofrece el logo a un molde genérico y a decants, y no a Sabrina ni a Casa Benítez", () => {
+    // Los genéricos lo ofrecen siempre (D40); un molde a medida, solo si declara `ofreceLogo` (sección 14 del sitio de decants).
     expect(seMuestraCon("cabecera.logo", "marcaPersonal")).toBe(true);
+    expect(seMuestraCon("cabecera.logo", "perfumes")).toBe(true);
+    expect(seMuestraCon("cabecera.logo", "decants")).toBe(true);
     expect(seMuestraCon("cabecera.logo", "sabrina")).toBe(false);
+    expect(seMuestraCon("cabecera.logo", "casaBenitez")).toBe(false);
     expect(seMuestraCon("cabecera.logo", "otro")).toBe(false);
+  });
+
+  it("el logo lo ofrece un molde a medida solo porque lo declara: no hay otra regla", async () => {
+    // Quitar `ofreceLogo` de un molde a medida le quita el logo; ponérselo a Sabrina se lo da. Lo que el panel ofrece sale del molde.
+    await conElMoldeCambiado("decants", { ofreceLogo: undefined }, () => {
+      expect(seMuestraCon("cabecera.logo", "decants")).toBe(false);
+    });
+    await conElMoldeCambiado("sabrina", { ofreceLogo: true }, () => {
+      expect(seMuestraCon("cabecera.logo", "sabrina")).toBe(true);
+    });
   });
 
   it("los textos de precios se ofrecen solo si el molde ofrece propuestas", async () => {

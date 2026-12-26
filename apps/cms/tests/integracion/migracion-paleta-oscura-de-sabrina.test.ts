@@ -16,6 +16,12 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  * Los tests corren en orden sobre la base de este archivo: primero la migración sin filas que la traben, después con ellas.
  */
 
+/**
+ * La del molde y las paletas de decants (tarea 12 del sitio de decants) vino después y suma el molde y dos paletas a los mismos
+ * tipos: la de esta migración los rearma sin ellos, así que en una reversión de verdad la de decants baja antes y sube después.
+ */
+const POSTERIORES = migracionesEntre("_decants_valores", "_decants_valores");
+
 const PALETA = migracionDelTramo(migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"), "_paleta_oscura_de_sabrina");
 
 const TIPOS_DE_LA_PALETA = ["enum_sitios_paleta", "enum__sitios_v_version_paleta"];
@@ -45,7 +51,7 @@ async function valoresDe(tipo: string): Promise<string[]> {
 }
 
 describe("la migración de la paleta oscura de Sabrina", () => {
-  it("está registrada antes de la de los productos de decants, que es la que ahora baja primero", () => {
+  it("está registrada antes de la de los productos de decants y de la del molde de decants, que es la que ahora baja primero", () => {
     const nombres = migrations.map((migracion) => migracion.name);
     expect(nombres.indexOf(PALETA.name)).toBeGreaterThan(-1);
     expect(nombres.indexOf(PALETA.name)).toBeLessThan(nombres.findIndex((nombre) => nombre.endsWith("_decants_productos")));
@@ -66,9 +72,11 @@ describe("la migración de la paleta oscura de Sabrina", () => {
     const antes = await esquema();
     expect(await valoresDe("enum_sitios_paleta")).toContain("sabrinaCacao");
 
+    for (const migracion of [...POSTERIORES].reverse()) await migracion.down(argumentos);
     await PALETA.down(argumentos);
     const revertido = { sitios: await valoresDe("enum_sitios_paleta"), versiones: await valoresDe("enum__sitios_v_version_paleta") };
     await PALETA.up(argumentos);
+    for (const migracion of POSTERIORES) await migracion.up(argumentos);
 
     const deAntes = ["sabrinaRosa", "sabrinaAlternativa", "lapacho", "banado", "laguna", "noche", "azahar", "iris", "oud", "casaBenitezPiedra", "casaBenitezNoche"];
     expect(revertido).toEqual({ sitios: deAntes, versiones: deAntes });

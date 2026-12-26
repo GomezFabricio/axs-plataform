@@ -23,10 +23,15 @@ function moldeDelDocumento(datos: unknown): unknown {
 }
 
 /**
- * El logo de la cabecera solo lo dibujan los sitios de un molde genérico (D40): el de Sabrina no lo ofrece. Es
- * presentación, y es opcional: sin logo, la cabecera genérica escribe el nombre del sitio.
+ * El logo de la cabecera lo dibujan los sitios de un molde genérico (D40) y los de un molde a medida que lo declara
+ * (`Molde.ofreceLogo`, sección 14 del sitio de decants): el de Sabrina y el de Casa Benítez no lo ofrecen. Es presentación, y es
+ * opcional: sin logo, la cabecera escribe el nombre del sitio.
  */
-const soloEnUnMoldeGenerico: Condition = (datos) => esMoldeGenerico(moldeDelDocumento(datos));
+const siElMoldeOfreceLogo: Condition = (datos) => {
+  const molde = moldeDelDocumento(datos);
+  if (esMoldeGenerico(molde)) return true;
+  return typeof molde === "string" && Object.hasOwn(MOLDES, molde) && MOLDES[molde as ClaveMolde].ofreceLogo === true;
+};
 
 /**
  * Los tipos de sección que muestran precios (DP11 del molde de perfumerías): si el molde del sitio ofrece alguno, el sitio
@@ -151,7 +156,7 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
         label: "Logo",
         admin: {
           description: "Opcional. Sin logo, la cabecera escribe el nombre del sitio. Formatos: JPG, PNG, WebP o AVIF.",
-          condition: soloEnUnMoldeGenerico,
+          condition: siElMoldeOfreceLogo,
         },
       },
     ],

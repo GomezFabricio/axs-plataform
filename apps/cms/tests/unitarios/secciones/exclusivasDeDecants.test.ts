@@ -150,7 +150,7 @@ describe("D22 en todo el sitio: lo que el catálogo oculta, las demás secciones
   const OCULTA = { ...CONTEXTO, productos, ocultarSinPrecio: true };
   const MUESTRA = { ...CONTEXTO, productos };
 
-  /** Un molde que declara D22 para todo el sitio, mientras corre `accion` (el molde de decants todavía no existe: tarea 12). */
+  /** Un molde que declara D22 para todo el sitio, mientras corre `accion` (para probar la regla sin depender de qué moldes la declaran). */
   function conUnMoldeQueLoDeclara<T>(accion: () => T): T {
     const molde = MOLDES.casaBenitez as { ocultaSinPrecioEnTodoElSitio?: true };
     molde.ocultaSinPrecioEnTodoElSitio = true;
@@ -179,8 +179,28 @@ describe("D22 en todo el sitio: lo que el catálogo oculta, las demás secciones
     conUnMoldeQueLoDeclara(() => expect(elSitioOcultaLoQueNoTienePrecio("casaBenitez", [{ blockType: "faq" }, OCULTAR])).toBe(true));
   });
 
-  it("en un molde que no lo declara, ninguno de hoy, o que no existe, el catálogo con ocultar no decide nada fuera de sí", () => {
-    for (const molde of Object.keys(MOLDES)) expect(elSitioOcultaLoQueNoTienePrecio(molde, [OCULTAR]), molde).toBe(false);
+  it("el molde real de decants lo declara: su catálogo con ocultar decide para todo el sitio, y con «a consultar» no decide nada", () => {
+    // Sin simular nada: el molde de `MOLDES`. Si `MOLDE_DECANTS` deja de declararlo, el sitio de decants muestra de nuevo en las
+    // promociones, los combos y el lujo lo que su catálogo oculta.
+    expect(MOLDES.decants.ocultaSinPrecioEnTodoElSitio).toBe(true);
+    expect(elSitioOcultaLoQueNoTienePrecio("decants", [{ blockType: "faq" }, OCULTAR])).toBe(true);
+    expect(elSitioOcultaLoQueNoTienePrecio("decants", [{ blockType: "catalogo", presentacionesSinPrecio: "aConsultar" }])).toBe(false);
+    expect(elSitioOcultaLoQueNoTienePrecio("decants", [])).toBe(false);
+  });
+
+  it("con el molde real de decants, las promociones de un sitio con el catálogo en «ocultar» salen sin las presentaciones sin monto", () => {
+    const bloque = { id: "p", blockType: "promociones", variante: "precios", visible: true, titulo: "Promos", bajada: null, ...CONSULTA, textos: { consultar: "Consultar" } } as unknown as Parameters<typeof aContratoPromociones>[0];
+    const ocultarSinPrecio = elSitioOcultaLoQueNoTienePrecio("decants", [OCULTAR]);
+
+    const conElMolde = aContratoPromociones(bloque, { ...CONTEXTO, productos, ocultarSinPrecio });
+    const sinElMolde = aContratoPromociones(bloque, { ...CONTEXTO, productos, ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio("casaBenitez", [OCULTAR]) });
+
+    expect(conElMolde.productos[0]!.presentaciones.map((p) => p.etiqueta)).toEqual(["frasco de 100 ml"]);
+    expect(sinElMolde.productos[0]!.presentaciones.map((p) => p.etiqueta)).toEqual(["decant de 10 ml", "frasco de 100 ml"]);
+  });
+
+  it("en un molde que no lo declara, ninguno de hoy salvo el de decants, o que no existe, el catálogo con ocultar no decide nada fuera de sí", () => {
+    for (const molde of Object.keys(MOLDES).filter((clave) => clave !== "decants")) expect(elSitioOcultaLoQueNoTienePrecio(molde, [OCULTAR]), molde).toBe(false);
     expect(elSitioOcultaLoQueNoTienePrecio("noExiste", [OCULTAR])).toBe(false);
     expect(elSitioOcultaLoQueNoTienePrecio(undefined, [OCULTAR])).toBe(false);
     expect(elSitioOcultaLoQueNoTienePrecio("toString", [OCULTAR])).toBe(false);
