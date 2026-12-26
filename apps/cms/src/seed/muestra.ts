@@ -36,10 +36,13 @@ export const DIR_PUBLIC_GENERICOS = path.resolve(path.dirname(fileURLToPath(impo
  * La foto de un producto de un sitio de muestra: `/muestrario/perfumes/<slug>.webp` si Fabricio ya la dejó en la carpeta y, si
  * no, la de prueba (`respaldo`). La usa la muestra de perfumes (`cargarElSitioDeAcosta`): así el sitio se carga igual antes y después de
  * que estén las fotos reales. Un slug que no es una etiqueta de subdominio no arma una ruta: no puede salir de la carpeta.
+ *
+ * `esIlustrativa` es verdadero para la del muestrario de perfumes (las genera Axs con IA, D40) y falso para la de prueba: la carga
+ * sube la foto con esa marca para que ningún sitio muestre una foto generada sin decirlo.
  */
-export function fotoDeProducto(slug: string, respaldo: string, carpeta: string = DIR_PUBLIC_GENERICOS): string {
+export function fotoDeProducto(slug: string, respaldo: string, carpeta: string = DIR_PUBLIC_GENERICOS): { ruta: string; esIlustrativa: boolean } {
   const ruta = `/muestrario/perfumes/${slug}.webp`;
-  return esSlugDeSubdominio(slug) && existsSync(path.join(carpeta, ruta)) ? ruta : respaldo;
+  return esSlugDeSubdominio(slug) && existsSync(path.join(carpeta, ruta)) ? { ruta, esIlustrativa: true } : { ruta: respaldo, esIlustrativa: false };
 }
 
 export const OPCIONES_DEL_SISTEMA = { depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA } as const;
@@ -134,8 +137,17 @@ const TIPOS_DE_FOTO: Readonly<Record<string, string>> = { ".png": "image/png", "
  * cliente todavía no tiene una con ese nombre. Así cada producto tiene su medio con su texto alternativo aunque varios usen la
  * misma foto de prueba, y la muestra de perfumes no comparte nombre con la de Rocío: Payload le cambia el nombre a un archivo
  * que ya existe en la colección (de cualquier cliente) y `asegurarMedio`, que busca por nombre, no lo volvería a encontrar.
+ *
+ * `esIlustrativa` sube la foto marcada como ilustrativa (D40). Una foto que ya estaba sin la marca se marca; una que ya la tiene
+ * no se desmarca nunca, aunque la carga la pida sin marca: desmarcar es decisión de Axs en el panel.
  */
-export async function asegurarFotoConNombre(destino: DestinoDeLaCarga, ruta: string, nombre: string, textoAlternativo: string): Promise<number> {
+export async function asegurarFotoConNombre(
+  destino: DestinoDeLaCarga,
+  ruta: string,
+  nombre: string,
+  textoAlternativo: string,
+  esIlustrativa = false,
+): Promise<number> {
   const { payload, clientaId, carpeta } = destino;
   const extension = path.extname(ruta).toLowerCase();
   const archivo = `${nombre}${extension}`;
@@ -148,14 +160,15 @@ export async function asegurarFotoConNombre(destino: DestinoDeLaCarga, ruta: str
   });
   const existente = docs[0];
   if (existente) {
-    if (existente.textoAlternativo === textoAlternativo) return existente.id;
-    await payload.update({ collection: "medios", id: existente.id, data: { textoAlternativo }, ...OPCIONES_DEL_SISTEMA });
+    const datos = { ...(existente.textoAlternativo === textoAlternativo ? {} : { textoAlternativo }), ...(esIlustrativa && existente.esIlustrativa !== true ? { esIlustrativa } : {}) };
+    if (Object.keys(datos).length === 0) return existente.id;
+    await payload.update({ collection: "medios", id: existente.id, data: datos, ...OPCIONES_DEL_SISTEMA });
     return existente.id;
   }
   const contenido = readFileSync(path.join(carpeta, ruta));
   const medio = await payload.create({
     collection: "medios",
-    data: { textoAlternativo, clienta: clientaId },
+    data: { textoAlternativo, clienta: clientaId, ...(esIlustrativa ? { esIlustrativa } : {}) },
     file: { data: contenido, mimetype: TIPOS_DE_FOTO[extension] ?? "application/octet-stream", name: archivo, size: contenido.length },
     ...OPCIONES_DEL_SISTEMA,
   });
@@ -214,7 +227,7 @@ function productoEnFormaDePayload(producto: ProductoDeDemostracion, imagen: numb
  * Crea o actualiza los 18 productos de demostración del cliente (idempotente por cliente, nombre y casa), en el orden del
  * fixture, y devuelve el id de cada uno por su nombre y su casa. La foto de cada uno es la fija de la carpeta del muestrario si
  * ya está (`fotoDeProducto`) o una de las seis de prueba, subida con el slug del producto como nombre y el texto alternativo
- * `Frasco de {nombre}, de {casa}` (D42). `carpeta` es la `public/` de donde salen las fotos (la de la aplicación genérica;
+ * `Frasco de {nombre}, de {casa}` (D42); la fija sube marcada como ilustrativa (D40). `carpeta` es la `public/` de donde salen las fotos (la de la aplicación genérica;
  * otra solo en los tests).
  *
  * `prefijo` va delante del nombre de cada foto (`casa-benitez-lapacho.png`). Lo pide un segundo cliente con los mismos productos
@@ -226,8 +239,8 @@ export async function asegurarProductos(payload: Payload, clienta: Clienta, ahor
   const destino = { payload, clientaId: clienta.id, carpeta };
   const ids = new Map<string, number>();
   for (const [posicion, producto] of PRODUCTOS_DE_DEMOSTRACION.entries()) {
-    const ruta = fotoDeProducto(producto.slug, `/muestrario/foto-${(posicion % 6) + 1}.png`, carpeta);
-    const imagen = await asegurarFotoConNombre(destino, ruta, `${prefijo}${producto.slug}`, `Frasco de ${producto.nombre}, de ${producto.casa}`);
+    const { ruta, esIlustrativa } = fotoDeProducto(producto.slug, `/muestrario/foto-${(posicion % 6) + 1}.png`, carpeta);
+    const imagen = await asegurarFotoConNombre(destino, ruta, `${prefijo}${producto.slug}`, `Frasco de ${producto.nombre}, de ${producto.casa}`, esIlustrativa);
     const datos = productoEnFormaDePayload(producto, imagen, clienta.id, ahora);
     const { docs } = await payload.find({
       collection: "productos",

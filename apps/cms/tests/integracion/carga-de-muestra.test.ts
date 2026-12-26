@@ -10,8 +10,9 @@ import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { LUGARES_INICIALES } from "@/globals/Parametros";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { idDeRelacion } from "@/permisos/persona";
-import { cargarSitiosDeMuestra, seccionParaPayload } from "@/seed/muestra";
+import { cargarSitiosDeMuestra, OPCIONES_DEL_SISTEMA, seccionParaPayload } from "@/seed/muestra";
 import { imagenDePrueba, obtenerPayloadDeTest, publicadoDe, ultimaVersionDe } from "../soporte/fabricas";
+import { armarCarpetaDeFotosDeProductos } from "../soporte/carpetaDeFotosDeProductos";
 import { pedir } from "../soporte/http";
 
 /**
@@ -388,6 +389,93 @@ describe("la carga del sitio de muestra de perfumes", () => {
       // Los demás siguen con la de prueba.
       const estero = (await productosDeAcosta()).find((producto) => producto.nombre === "Estero")!;
       expect((await payload.findByID({ collection: "medios", id: idDeRelacion(estero.imagen)!, depth: 0, overrideAccess: true })).filename).toBe("estero.png");
+    } finally {
+      await cargarSitiosDeMuestra(payload);
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  // Las fotos del muestrario de perfumes de la carga de Acosta (D40).
+  /** El medio de la foto 1 de cada producto de Acosta, por el nombre del producto. */
+  async function fotosDeAcosta(): Promise<Map<string, { filename: string | null | undefined; esIlustrativa: boolean | null | undefined; id: number }>> {
+    const fotos = new Map<string, { filename: string | null | undefined; esIlustrativa: boolean | null | undefined; id: number }>();
+    for (const producto of await productosDeAcosta()) {
+      const medio = await payload.findByID({ collection: "medios", id: idDeRelacion(producto.imagen)!, depth: 0, overrideAccess: true });
+      fotos.set(producto.nombre, { filename: medio.filename, esIlustrativa: medio.esIlustrativa, id: medio.id });
+    }
+    return fotos;
+  }
+
+  it("una foto del muestrario de perfumes se carga marcada; la de respaldo, no", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+
+      const fotos = await fotosDeAcosta();
+      expect(fotos.get("Lapacho")).toMatchObject({ filename: "lapacho.webp", esIlustrativa: true });
+      expect(fotos.get("Estero")).toMatchObject({ filename: "estero.png", esIlustrativa: false });
+      // El sitio se publicó con la foto marcada de un producto: la regla de las secciones solo mira las fotos de las secciones.
+      const respuesta = await pedir("GET", "/api/sitios/perfumeria-acosta/contenido");
+      expect(respuesta.status).toBe(200);
+      const catalogo = ContenidoDeSitioSchema.parse(await respuesta.json()).secciones.find((seccion) => seccion.tipo === "catalogo");
+      const productos = catalogo?.tipo === "catalogo" ? catalogo.productos : [];
+      expect(productos.find((producto) => producto.nombre === "Lapacho")?.imagenIlustrativa).toBe(true);
+      expect(productos.find((producto) => producto.nombre === "Estero")?.imagenIlustrativa).toBe(false);
+    } finally {
+      await cargarSitiosDeMuestra(payload);
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  it("cargar dos veces no duplica la foto ni le cambia la marca", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      const antes = await fotosDeAcosta();
+      const medios = (await contar()).medios;
+
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+
+      expect((await contar()).medios).toBe(medios);
+      expect(await fotosDeAcosta()).toEqual(antes);
+      expect(antes.get("Lapacho")?.esIlustrativa).toBe(true);
+      expect(antes.get("Estero")?.esIlustrativa).toBe(false);
+    } finally {
+      await cargarSitiosDeMuestra(payload);
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  it("una foto del muestrario que ya estaba cargada sin marca queda marcada, y la carga no desmarca la que la persona marcó", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      const { id: lapacho } = (await fotosDeAcosta()).get("Lapacho")!;
+      const { id: estero } = (await fotosDeAcosta()).get("Estero")!;
+      await payload.update({ collection: "medios", id: lapacho, data: { esIlustrativa: false }, ...OPCIONES_DEL_SISTEMA });
+      await payload.update({ collection: "medios", id: estero, data: { esIlustrativa: true }, ...OPCIONES_DEL_SISTEMA });
+
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+
+      const fotos = await fotosDeAcosta();
+      expect(fotos.get("Lapacho")).toMatchObject({ id: lapacho, esIlustrativa: true });
+      expect(fotos.get("Estero")).toMatchObject({ id: estero, esIlustrativa: true });
+    } finally {
+      await payload.update({ collection: "medios", id: (await fotosDeAcosta()).get("Estero")!.id, data: { esIlustrativa: false }, ...OPCIONES_DEL_SISTEMA });
+      await cargarSitiosDeMuestra(payload);
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  it("solo las fotos de los productos se marcan: ninguna foto de las secciones ni de los ajustes", async () => {
+    const carpeta = armarCarpetaDeFotosDeProductos(["lapacho", "estero"]);
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      const clienta = await clientaDe("perfumeria-acosta");
+      const { docs } = await payload.find({ collection: "medios", where: { clienta: { equals: clienta.id }, esIlustrativa: { equals: true } }, limit: 50, depth: 0, overrideAccess: true });
+      const deProductos = new Set((await productosDeAcosta()).map((producto) => idDeRelacion(producto.imagen)));
+      expect(docs.length).toBeGreaterThan(0);
+      expect(docs.filter((medio) => !deProductos.has(medio.id)).map((medio) => medio.filename)).toEqual([]);
     } finally {
       await cargarSitiosDeMuestra(payload);
       rmSync(carpeta, { recursive: true, force: true });

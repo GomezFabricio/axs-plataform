@@ -1,11 +1,13 @@
+import { rmSync } from "node:fs";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ContenidoDeSitioSchema } from "@axs/cms-client";
-import type { ContenidoDeSitio } from "@axs/cms-client";
+import type { ContenidoDeSitio, Producto } from "@axs/cms-client";
 import { contenidoDeCasaBenitez } from "@axs/cms-client/fixtures";
 import { soltarElCatalogoExtendido } from "@/migrations/20261222_152154_decants_catalogo";
 import { cargarElSitioDeCasaBenitez } from "@/seed/casaBenitez";
 import { cargarSitiosDeMuestra, OPCIONES_DEL_SISTEMA } from "@/seed/muestra";
+import { armarCarpetaDeFotosDeProductos } from "../soporte/carpetaDeFotosDeProductos";
 import { sinLasClavesNuevas } from "../soporte/clavesNuevasDeDecants";
 import { obtenerPayloadDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
@@ -28,6 +30,30 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
 const CATALOGO = migracionDelTramo(migracionesEntre("_decants_catalogo", "_decants_catalogo"), "_decants_catalogo");
 
 const SITIOS = ["perfumeria-acosta", "casa-benitez"] as const;
+
+/** Los productos de todas las secciones de un sitio (catálogo, destacados, promociones, pasarela y estrella). */
+function productosDe(contenido: ContenidoDeSitio): Producto[] {
+  return contenido.secciones.flatMap((seccion) => {
+    if (seccion.tipo === "catalogo" || seccion.tipo === "destacados" || seccion.tipo === "promociones") return seccion.productos;
+    if (seccion.tipo === "pasarelaDeProductos") return seccion.diapositivas.map((diapositiva) => diapositiva.producto);
+    if (seccion.tipo === "productoEstrella") return seccion.producto === null ? [] : [seccion.producto];
+    return [];
+  });
+}
+
+/** El contenido sin lo que Payload regenera en cada carga (los ids de las secciones). */
+function sinLosIdsDeFila(valor: unknown): unknown {
+  if (Array.isArray(valor)) return valor.map(sinLosIdsDeFila);
+  if (typeof valor !== "object" || valor === null) return valor;
+  return Object.fromEntries(Object.entries(valor).filter(([clave]) => clave !== "id").map(([clave, hijo]) => [clave, sinLosIdsDeFila(hijo)]));
+}
+
+/** El contenido sin la foto de cada producto (el archivo cambia a propósito cuando llega la fija del muestrario) y sin los ids de fila. */
+function sinLaFotoDeLosProductos(contenido: ContenidoDeSitio): unknown {
+  const copia = structuredClone(contenido);
+  for (const producto of productosDe(copia)) producto.imagen = null;
+  return sinLosIdsDeFila(copia);
+}
 
 let payload: Payload;
 
@@ -106,8 +132,14 @@ describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
   });
 
   it("las claves nuevas llegan, con su valor de siempre, en los productos de los dos sitios", async () => {
-    await cargarSitiosDeMuestra(payload);
-    await cargarElSitioDeCasaBenitez(payload);
+    // Sin fotos en el muestrario de perfumes: con ellas `imagenIlustrativa` es verdadero a propósito (D40, abajo).
+    const carpeta = armarCarpetaDeFotosDeProductos();
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
+    } finally {
+      rmSync(carpeta, { recursive: true, force: true });
+    }
 
     for (const [slug, contenido] of Object.entries(await publicados())) {
       const productos = contenido.secciones.flatMap((seccion) => (seccion.tipo === "catalogo" || seccion.tipo === "destacados" || seccion.tipo === "promociones" ? seccion.productos : []));
@@ -119,6 +151,32 @@ describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
         expect(producto.imagenIlustrativa, `${slug}: ${producto.nombre}`).toBe(false);
         expect(producto.imagenDePrueba, `${slug}: ${producto.nombre}`).toBeNull();
       }
+    }
+  });
+
+  it("con las fotos del muestrario de perfumes, lo publicado cambia solo en la foto y en su marca de ilustrativa (D40)", async () => {
+    const slugs = ["lapacho", "estero"];
+    const conFotos = armarCarpetaDeFotosDeProductos(slugs);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
+    try {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
+      const antes = await publicados();
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: conFotos });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: conFotos });
+      const despues = await publicados();
+
+      for (const slug of SITIOS) {
+        expect(sinLaFotoDeLosProductos(sinLasClavesNuevas(despues[slug])), slug).toEqual(sinLaFotoDeLosProductos(sinLasClavesNuevas(antes[slug])));
+        expect(productosDe(antes[slug]).filter((producto) => producto.imagenIlustrativa), slug).toEqual([]);
+        const marcados = new Set(productosDe(despues[slug]).filter((producto) => producto.imagenIlustrativa).map((producto) => producto.nombre));
+        expect([...marcados].sort(), slug).toEqual(["Estero", "Lapacho"]);
+      }
+    } finally {
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
+      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
+      rmSync(conFotos, { recursive: true, force: true });
+      rmSync(sinFotos, { recursive: true, force: true });
     }
   });
 

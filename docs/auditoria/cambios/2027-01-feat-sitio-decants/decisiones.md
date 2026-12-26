@@ -725,3 +725,32 @@ preflight, la tarea 5 fijó:
   idénticas. La ficha de la lista no tiene botón de ficha en el muestrario y no se capturó.
 **Por qué:** la tarea pide que Acosta y Casa Benítez no cambien, y el comparador mide píxeles: el DOM de la línea tenía que ser el de antes.
 **Quién:** [Propuesta]; lo marcado es del orquestador.
+
+## D53: Lo que decidió la tarea 10, las fotos del muestrario de Acosta y Casa Benítez van marcadas (2026-12-26)
+
+**Qué:** además de lo que dicen el plan, D40, D42 y el ruling M1 del preflight, la tarea 10 fijó:
+- `fotoDeProducto` devuelve `{ ruta, esIlustrativa }`: verdadero si la foto sale de `/muestrario/perfumes/` y falso con el respaldo. La marca se
+  llama `esIlustrativa` (no `esGenerada`: M1). `asegurarFotoConNombre` recibe `esIlustrativa` (falso por omisión) y `asegurarProductos` se lo pasa solo a
+  la foto 1 de cada producto; `subirFotosDeLaSeccion` no lo pasa, así que ninguna foto de una sección ni de los ajustes se marca (la regla de
+  publicación de la tarea 3 rechazaría el sitio, D45). `casaBenitez.ts` no cambió de código: usa `asegurarProductos`; solo se actualizó su comentario.
+- **Una foto que ya estaba cargada sin la marca se marca en la carga; una ya marcada no se desmarca nunca**, aunque la carga la pida sin marca. Una base
+  cargada antes de esta tarea con las fotos del muestrario ya puesto (los `.webp` suben desde la tarea 8 del 4b) las marca al volver a correr la carga; y
+  desmarcar sigue siendo decisión de Axs en el panel (D44). Comprobado de punta a punta: en una base cargada con el código de `5772c41` y diez `.webp`, la
+  carga de esta rama marcó las 20 fotos (diez por cliente) y ninguna que no fuera la foto 1 de un producto. La carga corre como sistema con `overrideAccess`: los
+  hooks de la tarea 2 corren igual y no se oponen, porque la foto 1 de un producto no cuenta como «en uso».
+- **Cada test arma su propia carpeta de fotos** (`apps/cms/tests/soporte/carpetaDeFotosDeProductos.ts`: el muestrario sin su `perfumes/` más los `.webp`
+  que se piden) en lugar de leer `sites/genericos/public/muestrario/perfumes/` real. Así los tests no cambian cuando Fabricio deja las fotos ahí. El test de la
+  tarea 9 que pedía `imagenIlustrativa` en falso en todos los productos usa esa carpeta vacía; sin ese ajuste se habría roto con las fotos reales. No se
+  debilitó ninguna comparación: se sumó un test (`con las fotos del muestrario de perfumes, lo publicado cambia solo en la foto y en su marca de
+  ilustrativa`) que carga los dos sitios sin fotos y con dos, y compara todo menos la foto de cada producto y los ids de fila; las únicas diferencias son
+  `imagenIlustrativa` en los dos productos con foto.
+- **Lo que cambia a la vista:** nada hasta que haya fotos en `muestrario/perfumes/` (hoy la carpeta solo tiene `.gitkeep`); con ellas, Acosta y Casa
+  Benítez dibujan «Imagen ilustrativa» bajo cada foto marcada y nada más. Las capturas contra `5772c41` con diez fotos puestas (ver abajo) lo muestran.
+- **Capturas contra `5772c41`** (1440 y 390, dos capturas de cada lado, ruido 0, base `axs_verif_decants_t10` cargada con el código de `5772c41` y
+  migrada y recargada con el de la rama): **Sabrina, «Pasa»**; el muestrario de Acosta (seis casos, sale de datos de prueba y no del CMS), «Pasa»;
+  el sitio real de Acosta y Casa Benítez entero **difieren** (otro tamaño: la leyenda suma una línea bajo cada foto marcada, 13 o 14 por página) y, con la
+  leyenda ocultada en la rama (`display: none` a todo texto «Imagen ilustrativa», con un `capturar.mjs` de trabajo), **«Pasa»** en 1440 y 390: lo
+  único que cambió es la leyenda.
+**Por qué:** D40 pide que una demo que lleva fotos generadas lo diga como cualquier sitio; la carga era el único camino por el que esas fotos entraban sin marca.
+**Costo si está mal:** si la carga no debe volver a marcar lo ya cargado, se quita la rama de `existente` en `asegurarFotoConNombre`.
+**Quién:** [Propuesta]; la marca de una foto ya cargada y el uso de una carpeta propia en los tests son de este implementador, a confirmar.

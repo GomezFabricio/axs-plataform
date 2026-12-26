@@ -603,10 +603,13 @@ la 9 de este plan (va después de la comparación, a propósito).
   `apps/cms/src/seed/casaBenitez.ts`
 - Modify: el test de la carga de muestra donde hoy se prueba `fotoDeProducto`
 
-- [ ] **Step 1: Tests, en rojo:** `una foto del muestrario de perfumes se carga marcada; la de respaldo, no`; `cargar dos veces no
-  duplica la foto ni le cambia la marca`.
-- [ ] **Step 2: Verlos fallar. Step 3: Implementar. Step 4: Verde y suite completa.**
-- [ ] **Step 5: Commit.** `feat(cms): las cargas de muestra marcan sus fotos generadas`
+- [x] **Step 1: Tests, en rojo:** `una foto del muestrario de perfumes se carga marcada; la de respaldo, no`; `cargar dos veces no
+  duplica la foto ni le cambia la marca` (con `esIlustrativa`, no `esGenerada`: M1 y D42). En Acosta y en Casa Benítez; 9 en rojo antes
+  del código (`task-10-report.md`).
+- [x] **Step 2: Verlos fallar. Step 3: Implementar. Step 4: Verde y suite completa.** Suite entera en verde (`pnpm test`, `pnpm typecheck`
+  y `pnpm lint`), cada regla rota a mano. Capturas contra `5772c41` en `.superpowers/sdd/capturas/decants/tarea-10/`: Sabrina «Pasa» en 1440 y
+  390; Acosta y Casa Benítez difieren solo en la leyenda (con la leyenda oculta en la rama, «Pasa»). D53.
+- [x] **Step 5: Commit.** `feat(cms): las cargas de muestra marcan sus fotos ilustrativas`
 
 ---
 
