@@ -668,3 +668,18 @@ preflight, la tarea 5 fijó:
   la tarea 12.
 **Por qué:** lo que el código obligó a elegir sin que el plan lo dijera.
 **Quién:** [Propuesta]
+
+## D51: Lo que corrigió la revisión de la tarea 8, la leyenda de la foto 1 con prueba y el separador de para cuándo (2026-12-26)
+
+**Qué:**
+- **Con foto de prueba, la foto 1 marcada como ilustrativa lleva solo «Imagen ilustrativa», sin el detalle.** La sección 10 pide el detalle («Todavía no tenemos la
+  foto de esta botella. Si querés verla, pedila por WhatsApp.») siempre que la foto 1 es ilustrativa; pero con una prueba la ficha mostraría ese texto al lado de la
+  foto real de esa botella con «Botella B07», y se contradiría a sí misma (D16, D23 y D35: nada ilustrativo se lee como la botella ni junto a ella). Precisión de la
+  sección 10: `conDetalle` solo cuando no hay prueba. Sin prueba, el detalle sigue. [Decidido por Axs el 2026-12-26, a confirmar por Fabricio]
+- **En el celular, con prueba, las dos fotos van separadas por 20 px** (antes `gap: 0`): la leyenda de la foto 1 no queda pegada arriba de la foto de prueba, donde
+  se leía como su pie.
+- **El separador de «para cuándo» lleva un espacio de texto a cada lado.** Con `aria-hidden` y sin espacios, `innerText` daba «Nocheotoño e invierno» (copiar, modo
+  lectura y texto sin hoja de estilos juntaban las dos partes). Ahora el texto que se lee es «noche otoño e invierno»; el punto medio sigue siendo del CSS y el
+  separador es `display: inline` (los espacios ponen el aire).
+**Por qué:** la revisión de la tarea 8 (Important 1 y 2).
+**Quién:** [Propuesta]

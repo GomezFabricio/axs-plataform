@@ -24,7 +24,7 @@ import {
  *
  * Con lo que suma el sitio de decants (diseño del sitio de decants, sección 10), cuando el producto lo tiene: las fotos van en una
  * columna (la foto 1, con su leyenda ilustrativa y el detalle debajo si está marcada, y la prueba 4:5 con su leyenda y el número de
- * botella) y el texto en la otra; las notas simples bajo el nombre y «para cuándo» antes de la descripción. Un producto sin nada de
+ * botella; con prueba, la foto 1 marcada lleva solo «Imagen ilustrativa», sin el detalle que niega la botella que se ve al lado) y el texto en la otra; las notas simples bajo el nombre y «para cuándo» antes de la descripción. Un producto sin nada de
  * eso dibuja lo de siempre.
  *
  * Se abre al montarse y la cierra quien la monta (`alCerrar`). Escape llega como el evento `cancel`, que la ficha cancela para
@@ -95,7 +95,7 @@ export function FichaDeProducto({
             </div>
             {conLeyenda ? (
               <div className="catalogo-ficha-pie">
-                <LeyendaIlustrativa textos={ajustes.textosDeFotos} conDetalle />
+                <LeyendaIlustrativa textos={ajustes.textosDeFotos} conDetalle={prueba === null} />
               </div>
             ) : null}
           </div>
@@ -262,11 +262,6 @@ html:has(.catalogo-ficha[open]) {
 [data-para-cuando] [data-valor]::first-letter {
   text-transform: uppercase;
 }
-[data-para-cuando] [data-separador] {
-  display: inline-block;
-  width: 1.4em;
-  text-align: center;
-}
 [data-para-cuando] [data-separador]::before {
   content: "·";
 }
@@ -310,7 +305,7 @@ html:has(.catalogo-ficha[open]) {
   }
   .catalogo-ficha-fotos[data-con-prueba] {
     grid-template-columns: 1fr;
-    gap: 0;
+    gap: 20px;
     padding: 0;
   }
   .catalogo-ficha-fotos[data-con-prueba] .catalogo-ficha-foto {

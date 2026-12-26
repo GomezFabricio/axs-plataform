@@ -168,7 +168,10 @@ describe("para cuándo", () => {
 
     const partes = [...valor.querySelectorAll("[data-parte]")];
     expect(partes.map((parte) => parte.textContent)).toEqual(["noche", "otoño e invierno"]);
-    // El separador es un elemento aparte, sin texto en el HTML (el punto lo pone la hoja) y fuera del árbol de accesibilidad.
+    // El separador es un elemento aparte, sin texto en el HTML (el punto lo pone la hoja) y fuera del árbol de accesibilidad; el texto
+    // que se lee (copiar, modo lectura, sin hoja de estilos) tiene un espacio entre las partes, no «nocheotoño».
+    expect(valor.textContent!.replace(/\s+/g, " ")).toBe("noche otoño e invierno");
+    expect(valor.textContent).toMatch(/noche\s+otoño/);
     const separador = valor.querySelector("[data-separador]")!;
     expect(separador.textContent).toBe("");
     expect(separador.getAttribute("aria-hidden")).toBe("true");
@@ -247,6 +250,24 @@ describe("la foto 1 ilustrativa", () => {
     expect(caja.compareDocumentPosition(leyenda) & 4).toBeTruthy();
     // Ni posicionada ni con fondo: no es una pastilla sobre la imagen.
     expect(leyenda.getAttribute("style") ?? "").not.toMatch(/position|background/);
+  });
+
+  it("con prueba, la foto 1 marcada lleva solo la leyenda corta: el detalle «no tenemos la foto» no convive con la foto real de la botella", () => {
+    const documento = ficha(producto({ imagenIlustrativa: true, imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: "B07" }));
+    const leyenda = documento.querySelector("[data-leyenda-ilustrativa]")!;
+
+    expect(leyenda.textContent).toBe("Imagen ilustrativa");
+    expect(documento.textContent).not.toContain("Todavía no tenemos la foto");
+    // Sin prueba, el detalle sigue.
+    expect(ficha(producto({ imagenIlustrativa: true })).textContent).toContain("Todavía no tenemos la foto");
+  });
+
+  it("en el celular las dos fotos van separadas, para que la leyenda de la foto 1 no se lea como pie de la prueba", () => {
+    const hoja = hojaDe("FichaDeProducto.tsx");
+    const celular = /@media \(max-width: 759px\) \{([\s\S]*)\}`;/.exec(hoja)![1]!;
+    const regla = /\.catalogo-ficha-fotos\[data-con-prueba\] \{([^}]*)\}/.exec(celular)![1]!;
+
+    expect(regla).toMatch(/gap:\s*(?!0\b)\d+px/);
   });
 
   it("una foto sin marcar no lleva leyenda", () => {

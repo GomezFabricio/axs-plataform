@@ -64,7 +64,13 @@ export function ParaCuandoDelProducto({ producto, rotulo }: { producto: Producto
             ? propia
             : partes.map((parte, i) => (
                 <Fragment key={parte}>
-                  {i === 0 ? null : <span data-separador="" aria-hidden="true" />}
+                  {/* Un espacio de texto a cada lado: sin él, copiar, leer sin hoja de estilos o con el modo lectura junta las dos partes. */}
+                  {i === 0 ? null : (
+                    <>
+                      {" "}
+                      <span data-separador="" aria-hidden="true" />{" "}
+                    </>
+                  )}
                   <span data-parte="">{parte}</span>
                 </Fragment>
               ))}
