@@ -252,7 +252,7 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
 
   it("la carpeta por omisión es la de las fotos provisorias fuera de git, que git ignora", () => {
     expect(relative(RAIZ_DEL_REPO, CARPETA_PROVISORIA_POR_OMISION)).toBe(join(".superpowers", "sdd", "decants", "fotos-provisorias"));
-    // Lo que se escriba ahí no entra al repo: lo ignora `.superpowers/sdd/.gitignore`.
+    // Lo que se escriba ahí no entra al repo: lo ignora el `.gitignore` de la raíz, también en el CI y en un worktree.
     const ignorado = execFileSync("git", ["check-ignore", "--", join(CARPETA_PROVISORIA_POR_OMISION, "perfume.webp")], { cwd: RAIZ_DEL_REPO, encoding: "utf8" });
     expect(ignorado.trim()).not.toBe("");
   });
