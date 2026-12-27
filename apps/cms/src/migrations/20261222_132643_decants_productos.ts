@@ -17,9 +17,10 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna, existeLaTabla } from '.
  * de decants (`comprobarQueNingunProductoTengaDatosDeDecants`), y dice cuántos. No borra nada: hay que vaciarlos a mano (el
  * patrón de D53 y D55 del molde de perfumerías). Además corre la comprobación de toda la tanda
  * (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca personal): con un producto cargado se niega antes de tocar nada, así un
- * lote con todo el molde no queda a medio revertir. Cuando se escribió era la última registrada y la primera que bajaba; hoy lo es
- * la de `medios` (`20261222_135847_decants_medios`), y esta conserva la comprobación por si quedaron en lotes distintos. Toda
- * migración posterior suma sus negativas a esa tanda.
+ * lote con todo el molde no queda a medio revertir. Cuando se escribió era la última registrada y la primera que bajaba; hoy le
+ * siguen las de `medios`, género y familia, el catálogo, las secciones, el molde y la nota de la pasarela
+ * (`20261227_174309_decants_pasarela_nota` es la última y baja primero), y esta conserva la comprobación por si quedaron en lotes
+ * distintos. Toda migración posterior suma sus negativas a esa tanda.
  */
 
 const NOMBRE = '20261222_132643_decants_productos'

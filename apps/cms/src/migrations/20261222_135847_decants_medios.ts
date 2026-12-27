@@ -13,10 +13,12 @@ import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
  *
  * `down()` suelta la columna y con ella la marca de cada foto: no lo hace si alguna foto está marcada
  * (`comprobarQueNingunaFotoEsteMarcada`), y dice cuántas. No borra nada: hay que desmarcarlas a mano (el patrón de D53 y D55 del
- * molde de perfumerías). Además, como esta es la última registrada y por lo tanto la primera que baja, corre la comprobación de
- * toda la tanda (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca personal, que incluye la de esta migración en primer
- * lugar): con un producto cargado se niega antes de tocar nada, así un lote con todo el molde no queda a medio revertir. Toda
- * migración posterior suma sus negativas a esa tanda.
+ * molde de perfumerías). Además corre la comprobación de toda la tanda (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca
+ * personal, que incluye la de esta migración entre las suyas): con un producto cargado se niega antes de tocar nada, así un lote
+ * con todo el molde no queda a medio revertir. Cuando se escribió era la última registrada y la primera que bajaba; hoy le siguen
+ * las de género y familia, el catálogo, las secciones, el molde y la nota de la pasarela (`20261227_174309_decants_pasarela_nota`
+ * es la última y baja primero), y esta conserva la comprobación por si quedaron en lotes distintos. Toda migración posterior
+ * suma sus negativas a esa tanda.
  */
 
 const NOMBRE = '20261222_135847_decants_medios'

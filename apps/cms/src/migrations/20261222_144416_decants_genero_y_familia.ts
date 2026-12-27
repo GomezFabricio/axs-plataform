@@ -14,10 +14,12 @@ import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
  *
  * `down()` vuelve a poner `NOT NULL`, y Postgres no lo hace con una fila sin valor: se niega antes de tocar nada si algún producto
  * tiene el género o la familia sin elegir (`comprobarQueNingunProductoTengaGeneroOFamiliaSinElegir`) y dice cuántos. No inventa un
- * valor ni borra nada: hay que elegirlos a mano (el patrón de D53 y D55 del molde de perfumerías). Además, como esta es la última
- * registrada y por lo tanto la primera que baja, corre la comprobación de toda la tanda (`comprobarQueLaTandaPuedeBajar`, D91 del
- * molde de marca personal, que incluye la de esta migración en primer lugar): con un producto cargado se niega antes de tocar nada,
- * así un lote con todo el molde no queda a medio revertir. Toda migración posterior suma sus negativas a esa tanda.
+ * valor ni borra nada: hay que elegirlos a mano (el patrón de D53 y D55 del molde de perfumerías). Además corre la comprobación de
+ * toda la tanda (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca personal, que incluye la de esta migración entre las
+ * suyas): con un producto cargado se niega antes de tocar nada, así un lote con todo el molde no queda a medio revertir. Cuando se
+ * escribió era la última registrada y la primera que bajaba; hoy le siguen el catálogo, las secciones, el molde y la nota de la
+ * pasarela (`20261227_174309_decants_pasarela_nota` es la última y baja primero), y esta conserva la comprobación por si quedaron
+ * en lotes distintos. Toda migración posterior suma sus negativas a esa tanda.
  */
 
 const NOMBRE = '20261222_144416_decants_genero_y_familia'

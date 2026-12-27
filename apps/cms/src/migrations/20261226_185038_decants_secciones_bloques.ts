@@ -15,12 +15,14 @@ import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
  * rearmado del tipo, se pasaron a `20261226_185037_decants_secciones_valores`, que corre antes (D39 del molde de perfumerías). Esta
  * migración no usa ninguno de esos valores. Sin identificadores de 64 caracteres o más.
  *
- * `down()` es la primera de la tanda en bajar y, antes de tocar nada (agregado a mano, el patrón de D55 del proyecto 4), se niega si
+ * `down()`, antes de tocar nada (agregado a mano, el patrón de D55 del proyecto 4), se niega si
  * alguna fila usa un valor que agregó la de valores (sin eso, soltaría sus tablas y después la de valores no podría bajar: la tanda
  * quedaría a medio revertir) y si hay alguna de las tres secciones guardada, publicada o en una versión
- * (`comprobarQueNoHaySeccionesDeDecants`): soltar sus tablas borraría lo que escribió el cliente. Como es la última registrada,
- * `comprobarQueLaTandaPuedeBajar` también corre la negativa de productos (D57 del molde de perfumerías): con productos cargados no
- * baja, y el lote no queda a medio revertir.
+ * (`comprobarQueNoHaySeccionesDeDecants`): soltar sus tablas borraría lo que escribió el cliente. `comprobarQueLaTandaPuedeBajar`
+ * también corre la negativa de productos (D57 del molde de perfumerías): con productos cargados no baja, y el lote no queda a
+ * medio revertir. Cuando se escribió era la última registrada y la primera de la tanda en bajar; hoy le siguen la del molde y las
+ * paletas (`20261226_195905_decants_valores`) y la de la nota de la pasarela (`20261227_174309_decants_pasarela_nota`), que bajan
+ * antes.
  */
 
 /** Las tablas de las secciones exclusivas de decants, con sus versiones. Las de las listas de adentro cuelgan de ellas. */
