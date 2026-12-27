@@ -42,6 +42,38 @@ describe("tabla de permisos de un perfil", () => {
     }
   });
 
+  it("el editor de perfiles muestra Cobros, Precios y Cupones con sus siete permisos", () => {
+    const filaDe = (filas: readonly FilaDePermisos[], modulo: string) => filas.find((fila) => fila.modulo === modulo);
+    const claves = (fila: FilaDePermisos | undefined) => Object.fromEntries(Object.entries(fila?.celdas ?? {}).map(([columna, celda]) => [columna, celda.clave]));
+
+    const deAxs = tablaDePermisos("axs");
+    expect(filaDe(deAxs, "cobros")?.nombre).toBe("Cobros");
+    expect(claves(filaDe(deAxs, "cobros"))).toEqual({
+      ver: "cobros.ver",
+      pagar: "cobros.pagar",
+      darDeBaja: "cobros.darDeBaja",
+      administrar: "cobros.administrar",
+      confirmarTransferencias: "cobros.confirmarTransferencias",
+    });
+    expect(filaDe(deAxs, "precios")?.nombre).toBe("Precios");
+    expect(claves(filaDe(deAxs, "precios"))).toEqual({ editar: "precios.editar" });
+    expect(filaDe(deAxs, "cupones")?.nombre).toBe("Cupones");
+    expect(claves(filaDe(deAxs, "cupones"))).toEqual({ editar: "cupones.editar" });
+
+    // Un perfil de cliente ve solo los tres de su nivel: Precios y Cupones no tienen nada que mostrarle.
+    const deClienta = tablaDePermisos("clienta");
+    expect(claves(filaDe(deClienta, "cobros"))).toEqual({ ver: "cobros.ver", pagar: "cobros.pagar", darDeBaja: "cobros.darDeBaja" });
+    expect(filaDe(deClienta, "precios")).toBeUndefined();
+    expect(filaDe(deClienta, "cupones")).toBeUndefined();
+  });
+
+  it("las columnas nuevas de cobros las usa solo la fila Cobros", () => {
+    const filas = tablaDePermisos("axs");
+    for (const columna of ["pagar", "darDeBaja", "administrar", "confirmarTransferencias"] as const) {
+      expect(filas.filter((fila) => fila.celdas[columna]).map((fila) => fila.modulo), columna).toEqual(["cobros"]);
+    }
+  });
+
   it("un perfil de tipo clienta no muestra claves de plataforma", () => {
     const filas = tablaDePermisos("clienta");
     expect([...clavesDeLaTabla(filas)].sort()).toEqual(CATALOGO.delNivel("clienta").sort());
@@ -64,7 +96,18 @@ describe("tabla de permisos de un perfil", () => {
     expect(fotos?.celdas.crear?.clave).toBe("fotos.subir");
     expect(fotos?.celdas.ver?.clave).toBe("fotos.ver");
     expect(personas?.celdas.asignar?.clave).toBe("personas.asignarPerfiles");
-    expect(COLUMNAS.map((columna) => columna.etiqueta)).toEqual(["Ver", "Crear", "Editar", "Publicar", "Borrar", "Asignar"]);
+    expect(COLUMNAS.map((columna) => columna.etiqueta)).toEqual([
+      "Ver",
+      "Crear",
+      "Editar",
+      "Publicar",
+      "Borrar",
+      "Asignar",
+      "Pagar",
+      "Dar de baja",
+      "Administrar",
+      "Confirmar transferencias",
+    ]);
   });
 
   it("publicar el sitio tiene su columna y aparece en la fila del contenido del sitio, y solo en esa", () => {

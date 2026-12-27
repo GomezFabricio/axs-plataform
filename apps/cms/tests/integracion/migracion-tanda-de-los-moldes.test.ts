@@ -19,12 +19,12 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
 /**
  * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
- * fotos, el género y la familia, el catálogo extendido y las secciones exclusivas de decants) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants y los permisos de cobros) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
  * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_decants_pasarela_nota");
+const TANDA = migracionesEntre("_marca_personal_valores", "_cobros_permisos_valores");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -57,7 +57,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes y las ocho de decants, y la última registrada es la de la nota de la pasarela", () => {
+  it("son las catorce de los dos moldes, las ocho de decants y la de los permisos de cobros, que es la última registrada", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -81,6 +81,7 @@ describe("la tanda de los moldes al bajar", () => {
       "decants_secciones_bloques",
       "decants_valores",
       "decants_pasarela_nota",
+      "cobros_permisos_valores",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -152,6 +153,23 @@ describe("la tanda de los moldes al bajar", () => {
       );
       expect(antes).toBeGreaterThan(0);
       expect(await permisos()).toBe(antes);
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
+    }
+  });
+
+  it("un perfil con «cobros.ver»: cada una se niega por ese permiso, antes que por cualquier otra cosa, y el esquema y los permisos quedan", async () => {
+    const perfil = await crearPerfil({ tipo: "clienta", nombre: "Mira los cobros", permisos: ["clientas.ver", "cobros.ver"] });
+    const permisos = async () => {
+      const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM perfiles_permisos WHERE value::text = 'cobros.ver'`);
+      return Number(rows[0]?.["total"]);
+    };
+
+    try {
+      await cadaUnaSeNiega(
+        "No se pueden revertir los permisos de cobros: la tabla «perfiles_permisos» usa el valor «cobros.ver» en «value», que agregó esta migración. Cambiá esas filas a mano antes de revertir: la migración no borra nada.",
+      );
+      expect(await permisos()).toBe(1);
     } finally {
       await limpiarSinTaparElFallo(() => payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
     }

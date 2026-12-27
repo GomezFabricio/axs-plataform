@@ -47,6 +47,10 @@ const CATALOGO_EXTENDIDO = migracionDelTramo(migracionesEntre("_decants_catalogo
 // suelta y, al subir, las crea sin la columna. Es la última registrada: baja antes que todas y vuelve a subir después de todas.
 const NOTA_DE_LA_PASARELA = migracionDelTramo(migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"), "_decants_pasarela_nota");
 
+// Los permisos de cobros (tarea 3 del proyecto de cobros) también son valores de `enum_perfiles_permisos`: `VALORES.down` rearma el
+// tipo con la lista de antes de ellos, así que esta baja antes que todas y vuelve a subir después de todas, `VALORES` incluida.
+const PERMISOS_DE_COBROS = migracionDelTramo(migracionesEntre("_cobros_permisos_valores", "_cobros_permisos_valores"), "_cobros_permisos_valores");
+
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
 let payload: Payload;
@@ -121,6 +125,7 @@ async function existe(tabla: string, columna?: string): Promise<boolean> {
 /** Revierte los datos y los valores, corre `durante` y los deja aplicados aunque falle. */
 async function conLosPermisosRevertidos(durante: () => Promise<void>): Promise<void> {
   const argumentos = await argumentosDeMigracion(payload);
+  await PERMISOS_DE_COBROS.down(argumentos);
   await DATOS.down(argumentos);
   await VALORES.down(argumentos);
   try {
@@ -128,6 +133,7 @@ async function conLosPermisosRevertidos(durante: () => Promise<void>): Promise<v
   } finally {
     if (!(await valoresDelTipo()).includes("productos.ver")) await VALORES.up(argumentos);
     await DATOS.up(argumentos);
+    await PERMISOS_DE_COBROS.up(argumentos);
   }
 }
 
@@ -252,6 +258,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await PERMISOS_DE_COBROS.down(argumentos);
     await NOTA_DE_LA_PASARELA.down(argumentos);
     await CATALOGO_EXTENDIDO.down(argumentos);
     await GENERO_Y_FAMILIA.down(argumentos);
@@ -279,6 +286,7 @@ describe("las migraciones de la colección de productos", () => {
     await GENERO_Y_FAMILIA.up(argumentos);
     await CATALOGO_EXTENDIDO.up(argumentos);
     await NOTA_DE_LA_PASARELA.up(argumentos);
+    await PERMISOS_DE_COBROS.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

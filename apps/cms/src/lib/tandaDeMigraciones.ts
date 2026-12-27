@@ -20,10 +20,11 @@ import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLasSeccionesDeDe
 import { comprobarQueNoHaySeccionesDeDecants } from '../migrations/20261226_185038_decants_secciones_bloques'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDelMoldeDeDecants } from '../migrations/20261226_195905_decants_valores'
 import { comprobarQueNingunaNotaTengaTexto } from '../migrations/20261227_174309_decants_pasarela_nota'
+import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLosPermisosDeCobros } from '../migrations/20261227_231500_cobros_permisos_valores'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
- * decants), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
+ * decants y los cobros), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
  *
  * Payload revierte el último lote de la más nueva a la más vieja, cada una en su propia transacción, y corta en la primera que
  * falla: lo que ya bajó queda bajado. Por eso cada `down()` de la tanda empieza llamando a `comprobarQueLaTandaPuedeBajar`, que
@@ -141,6 +142,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: siempre, comprobar: valoresDeLosPermisosDeCobros },
   { sigue: (db) => existeLaColumna(db, 'sitios_pasarela', 'nota'), comprobar: comprobarQueNingunaNotaTengaTexto },
   { sigue: siempre, comprobar: valoresDelMoldeDeDecants },
   { sigue: (db) => existeLaTabla(db, 'sitios_blocks_decants_que_es'), comprobar: comprobarQueNoHaySeccionesDeDecants },

@@ -2233,6 +2233,13 @@ export interface Perfil {
         | 'registro.ver'
         | 'parametros.ver'
         | 'parametros.editar'
+        | 'cobros.ver'
+        | 'cobros.pagar'
+        | 'cobros.darDeBaja'
+        | 'cobros.administrar'
+        | 'cobros.confirmarTransferencias'
+        | 'precios.editar'
+        | 'cupones.editar'
       )[]
     | null;
   /**

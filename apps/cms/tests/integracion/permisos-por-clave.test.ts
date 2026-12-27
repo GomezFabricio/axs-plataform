@@ -465,6 +465,22 @@ const CASOS = {
   ...CASOS_DE_PARAMETROS,
 } as Record<ClavePermiso, CasoDePermiso>;
 
+/**
+ * Los permisos de cobros que todavía no tienen su par de tests, cada uno con la tarea del proyecto de cobros que lo agrega: el
+ * permiso entra al catálogo en la tarea 3 y su regla aparece con la colección o el endpoint que lo usa. Cuando una tarea suma el
+ * caso, saca la clave de acá; la tarea 24 comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en
+ * `reglas-de-aislamiento.test.ts`).
+ */
+const CASOS_PENDIENTES: Readonly<Record<string, string>> = {
+  "precios.editar": "tarea 4",
+  "cupones.editar": "tarea 4",
+  "cobros.ver": "tarea 6",
+  "cobros.administrar": "tarea 6",
+  "cobros.pagar": "tarea 16",
+  "cobros.confirmarTransferencias": "tarea 16",
+  "cobros.darDeBaja": "tarea 21",
+};
+
 /** Las claves que puede tener un perfil de ese tipo, sin `permiso` ni las que lo requieren. */
 function todasSalvo(permiso: ClavePermiso, tipo: TipoDePersona): ClavePermiso[] {
   const delTipo = tipo === "axs" ? CATALOGO.claves() : CATALOGO.delNivel("clienta");
@@ -483,8 +499,12 @@ async function personaDelCaso(caso: CasoDePermiso, clienta: Clienta, permisos: C
 }
 
 describe("permisos por clave", () => {
-  it("cada permiso del catálogo tiene su par de tests", () => {
-    expect(Object.keys(CASOS).sort()).toEqual(CATALOGO.claves().sort());
+  it("cada permiso del catálogo tiene su par de tests, o está en la lista de los que esperan el suyo", () => {
+    expect([...Object.keys(CASOS), ...Object.keys(CASOS_PENDIENTES)].sort()).toEqual(CATALOGO.claves().sort());
+  });
+
+  it("un permiso no está a la vez con su par de tests y en la lista de los pendientes", () => {
+    expect(Object.keys(CASOS_PENDIENTES).filter((clave) => clave in CASOS)).toEqual([]);
   });
 
   for (const [clave, caso] of Object.entries(CASOS) as Array<[ClavePermiso, CasoDePermiso]>) {

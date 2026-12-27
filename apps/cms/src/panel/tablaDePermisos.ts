@@ -8,7 +8,17 @@ import type { TipoDePersona } from "../permisos/tipos";
  * la dibuja un componente de cliente.
  */
 
-export type ColumnaDePermiso = "ver" | "crear" | "editar" | "publicar" | "borrar" | "asignar";
+export type ColumnaDePermiso =
+  | "ver"
+  | "crear"
+  | "editar"
+  | "publicar"
+  | "borrar"
+  | "asignar"
+  | "pagar"
+  | "darDeBaja"
+  | "administrar"
+  | "confirmarTransferencias";
 
 export const COLUMNAS: readonly { columna: ColumnaDePermiso; etiqueta: string }[] = [
   { columna: "ver", etiqueta: "Ver" },
@@ -17,6 +27,11 @@ export const COLUMNAS: readonly { columna: ColumnaDePermiso; etiqueta: string }[
   { columna: "publicar", etiqueta: "Publicar" },
   { columna: "borrar", etiqueta: "Borrar" },
   { columna: "asignar", etiqueta: "Asignar" },
+  // Las cuatro de cobros: las usa solo la fila «Cobros» (proyecto de suscripciones y cobros, D66).
+  { columna: "pagar", etiqueta: "Pagar" },
+  { columna: "darDeBaja", etiqueta: "Dar de baja" },
+  { columna: "administrar", etiqueta: "Administrar" },
+  { columna: "confirmarTransferencias", etiqueta: "Confirmar transferencias" },
 ];
 
 export interface CeldaDePermiso {
@@ -43,6 +58,9 @@ const MODULOS: readonly { modulo: string; nombre: string }[] = [
   { modulo: "perfiles", nombre: "Perfiles" },
   { modulo: "registro", nombre: "Registro de cambios" },
   { modulo: "parametros", nombre: "Parámetros" },
+  { modulo: "cobros", nombre: "Cobros" },
+  { modulo: "precios", nombre: "Precios" },
+  { modulo: "cupones", nombre: "Cupones" },
 ];
 
 /** La columna de cada acción. Una acción que no está acá no aparece en la tabla: lo ata un test. */
@@ -54,6 +72,10 @@ const COLUMNA_DE_LA_ACCION: Readonly<Record<string, ColumnaDePermiso>> = {
   publicar: "publicar",
   borrar: "borrar",
   asignarPerfiles: "asignar",
+  pagar: "pagar",
+  darDeBaja: "darDeBaja",
+  administrar: "administrar",
+  confirmarTransferencias: "confirmarTransferencias",
 };
 
 /** Las filas que le tocan a un perfil de ese tipo: uno de clienta solo aporta claves de nivel clienta. */

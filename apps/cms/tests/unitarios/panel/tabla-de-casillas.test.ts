@@ -53,7 +53,19 @@ describe("TablaDeCasillas", () => {
 
     const columnas = (marcado.match(/<th scope="col">[^<]*<\/th>/g) ?? []).map((th) => th.replace(/<[^>]*>/g, ""));
     const filas = (marcado.match(/<th scope="row">[^<]*<\/th>/g) ?? []).map((th) => th.replace(/<[^>]*>/g, ""));
-    expect(columnas).toEqual(["Módulo", "Ver", "Crear", "Editar", "Publicar", "Borrar", "Asignar"]);
+    expect(columnas).toEqual([
+      "Módulo",
+      "Ver",
+      "Crear",
+      "Editar",
+      "Publicar",
+      "Borrar",
+      "Asignar",
+      "Pagar",
+      "Dar de baja",
+      "Administrar",
+      "Confirmar transferencias",
+    ]);
     expect(filas).toEqual([
       "Contenido del sitio",
       "Productos",
@@ -64,6 +76,9 @@ describe("TablaDeCasillas", () => {
       "Perfiles",
       "Registro de cambios",
       "Parámetros",
+      "Cobros",
+      "Precios",
+      "Cupones",
     ]);
   });
 
