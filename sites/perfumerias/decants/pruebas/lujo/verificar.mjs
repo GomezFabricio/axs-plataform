@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Corre antes de cada build del sitio (`prebuild`, también en el `Dockerfile`): comprueba que `public/lujo/` tenga cada archivo de
- * `lib/lujo/material.sha256` con su misma suma (D68).
+ * Corre antes de cada build del sitio: es el primer paso del script `build` (`node pruebas/lujo/verificar.mjs && next build`), así que
+ * también lo corre el `Dockerfile`. Va dentro de `build` y no en un `prebuild` para no depender de que pnpm corra los scripts `pre` y
+ * `post` (hoy lo hace, pero es el ajuste `enable-pre-post-scripts` y alguien puede apagarlo). Comprueba que `public/lujo/` tenga cada
+ * archivo de `lib/lujo/material.sha256` con su misma suma (D68).
  *
  *   node pruebas/lujo/verificar.mjs [--sitio <carpeta del sitio>]
  *

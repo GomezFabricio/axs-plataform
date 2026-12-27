@@ -192,7 +192,7 @@ la tarea 14 mida el material.
   Titular y las mismas reglas del servidor (el molde de marca personal sí los escribió en el formulario).
 - **Elegir la fecha en el calendario del panel**, y escribirla a mano después de D79: el arreglo se comprobó con la librería del
   selector, no tipeando en el panel.
-- **Que el `Dockerfile` de Casa Benítez corra el `prebuild`:** ADR-007 lo dice por D68; no se armó la imagen.
+- **Que el `Dockerfile` de Casa Benítez corra la verificación del material:** ADR-007 lo dice por D68 (hoy va dentro del script `build`); no se armó la imagen.
 - **La tabla de horarios desbordada:** no se pudo reproducir ni antes del arreglo; se apiló igual, como pidió la revisión.
 
 ### Lo diferido y adónde va
@@ -231,7 +231,7 @@ cierre), más:
    Para su vista previa, el CMS lleva `URL_BASE_DE_VISTA_PREVIA=http://localhost:3104` mientras se mira la demo: es una sola
    variable para los dos sitios a medida (D36).
 5. **El material de lujo:** cuando exista, `pnpm --filter @axs/casa-benitez lujo:traer <carpeta>` lo copia a `public/lujo/`, que
-   está fuera de git, y el `prebuild` frena el build si no coincide con las sumas (ADR-007). Hoy el manifiesto está vacío: el build
+   está fuera de git, y el script `build` frena si no coincide con las sumas (ADR-007). Hoy el manifiesto está vacío: el build
    pasa y las dos secciones se dibujan estáticas.
 
 El CMS sale antes que los sitios: migrado y cargado primero, y después la aplicación genérica, Sabrina y Casa Benítez.

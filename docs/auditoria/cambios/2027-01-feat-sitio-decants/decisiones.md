@@ -1191,3 +1191,14 @@ queda solo el póster. La prueba a mano se repitió con capturas y tiempos en `.
 **Costo si está mal:** los documentos son texto. La fila «4c» del roadmap y la frase de `docs/anti-ia-principios.md` se reescriben sin tocar el código. El peso del sitio es el de todos los sitios del paquete: bajarlo (fuentes de íconos con solo los glifos usados, estilos que no bloquean) es un
 cambio compartido aparte.
 **Quién:** [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]: el nombre «4c» del proyecto en el roadmap, la redacción de la regla de la leyenda en `docs/anti-ia-principios.md`, hacer el recorrido del titular por la API y no por cada formulario, y no tocar el peso del sitio aquí.
+
+## Corrección a D60 y a D68 de la 4b: la verificación del material va dentro de `build` (2026-12-27)
+
+**Qué:** D60 dice que `package.json` suma «el `prebuild` que verifica `public/lujo/`». Desde esta corrección, en los dos sitios a medida (decants y Casa Benítez) el script `build` es `node pruebas/lujo/verificar.mjs && next build` y no hay `prebuild`. El test de `verificar.test.ts` de cada sitio
+corre el script `build` tal como está en el `package.json`, con un `next` que solo deja una marca: con el material que no es el del manifiesto sale con 1 y `next` no corre; con el material bueno, `next` corre. Los comentarios de `verificar.mjs`, de los tests y de ADR-007 hablan de «el script `build`» y no de un `prebuild`.
+**Por qué:** la revisión final de la rama (`revision-final-sitios.md`, I1) dijo que pnpm 10.33.0 no corre los scripts `pre` y `post`, y que la verificación no guardaba ningún build. **Esa premisa no se pudo reproducir:** en este repo, con pnpm 10.33.0, `pnpm --filter @axs/decants build` con un manifiesto que no
+coincide mostró `@axs/decants@0.1.0 prebuild`, imprimió «el build no sigue» y salió con 1 (`ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL`); en un paquete de prueba fuera del repo, `pnpm run build` imprimió `PRE-RAN` y después `BUILD-RAN`; y la documentación de pnpm da `enablePrePostScripts` en `true` por omisión. Ningún `.npmrc` ni
+`pnpm-workspace.yaml` del repo lo toca. Es decir, D60 y D68 no estaban rotos. Se cambia igual, por una razón más chica: dentro de `build` la guardia no depende de un ajuste de pnpm (`enable-pre-post-scripts`) que cualquiera puede apagar en su configuración o en la imagen, y el test mide la conducta del script y no un texto. Costo
+cero: el mismo comando corre una sola vez.
+**Costo si está mal:** quien quiera volver al `prebuild` cambia dos líneas por sitio y el test. Nada más depende del nombre.
+**Quién:** [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]: mover la guardia de `prebuild` a `build` aunque la causa que dio la revisión no se reprodujo.

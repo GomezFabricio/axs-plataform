@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node pruebas/lujo/verificar.mjs",
-    "build": "next build",
+    "build": "node pruebas/lujo/verificar.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
