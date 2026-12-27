@@ -972,12 +972,12 @@ arreglos. La tarea 18 sigue diferida por falta de material filmado: el molde no 
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
-- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia. (Tres revisores por área, sus informes fuera de git; las 27 roturas de D61 y las 5 de D62.)
+- [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda. (La tanda está hecha, D62; falta la segunda revisión.)
 - [ ] Fabricio aprueba las capturas de las tareas 2, 6 a 8 y 14 a 17, mira la vista previa local con las fotos provisorias y revisa
-  las decisiones marcadas (D7 a D41).
-- [ ] `decisiones.md` con las decisiones del plan usadas (DP1 a DP13), la tabla de la tarea 19 y lo que la ejecución haya cambiado.
-- [ ] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido (la pasarela si no hubo video, la mudanza
+  las decisiones marcadas (D7 a D63).
+- [x] `decisiones.md` con las decisiones del plan usadas (DP1 a DP13), la tabla de la tarea 19 y lo que la ejecución haya cambiado. (D63, D61 y D62.)
+- [x] `README.md` con la sección `## Cierre`: lo verificado, lo no verificado, lo diferido (la pasarela si no hubo video, la mudanza
   de la vista previa de D18, la dirección propia por perfume de D24, la publicación del proyecto 8), y los pasos para el entorno local
   (migraciones, la carga con o sin la carpeta provisoria, `-- --forzar` con `NODE_ENV=production`, el puerto 3105, y que el CMS sale
   antes que los sitios).
