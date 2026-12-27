@@ -946,22 +946,27 @@ elegidas), `catalogo/decants/molde.ts` (suma `pasarelaDeProductos: ["escenario"]
   de filtros y el cuadro de inicio), `docs/anti-ia-principios.md` (la leyenda ilustrativa debajo de la foto, nunca encima)
 - Sin otros archivos, salvo arreglos que la verificación destape (cada uno con su test y su commit).
 
-- [ ] **Step 1: Documentos.** Sin raya. Commit: `docs: el sitio de decants en el overview`.
-- [ ] **Step 2: El camino completo,** sobre `axs_verif_decants_punta`: como Axs, crear el cliente `decants` y su sitio desde el panel
+- [x] **Step 1: Documentos.** Sin raya. Commit: `docs: el sitio de decants en el overview`.
+- [x] **Step 2: El camino completo,** sobre `axs_verif_decants_punta`: como Axs, crear el cliente `decants` y su sitio desde el panel
   con «Guardar borrador»; subir una foto marcada como generada y usarla de foto 1; como una persona del cliente con el perfil
   Titular: cargar tres perfumes con notas simples, para cuándo y presentaciones (una de 10 ml sin monto), intentar desmarcar la foto
   (rechazado), intentar usarla como prueba (rechazado), subir una foto real de prueba con su número, cambiar el número sin cambiar la
   foto (rechazado), intentar publicar (rechazado por los textos de ejemplo y la foto de portada), completar y publicar; abrir
   `http://localhost:3105/`, filtrar, abrir la ficha y la consulta de WhatsApp con «vi el sitio», la casa y la presentación.
   Capturas y consola sin errores nuevos (el #418 del panel es previo).
-- [ ] **Step 3: Romper las reglas a propósito** sobre una copia del código (un `git worktree` temporal fuera del repo), una por una:
+- [x] **Step 3: Romper las reglas a propósito** sobre una copia del código (un `git worktree` temporal fuera del repo), una por una:
   el formato del número, las notas sin repetir, la foto de prueba real, el cambio de botella, solo Axs desmarca, marcar una foto en
   uso, la regla de publicación de fotos generadas, el filtro del endpoint de la foto de prueba (lo publicado, la vista previa y la vista
   al costado), `ocultar` en el endpoint, la regla del catálogo con `ocultar`, género y familia por molde, los combos con perfumes
   ajenos o inactivos, la leyenda fuera de la foto, el número sin prueba, el `down()` de cada migración. La suite nota cada una.
   Anotar la tabla.
-- [ ] **Step 4: Peso:** Lighthouse en modo celular sobre el sitio con los diez productos; anotar LCP y peso total.
-- [ ] **Step 5: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno quedó como estaba.
+- [x] **Step 4: Peso:** Lighthouse en modo celular sobre el sitio con los diez productos; anotar LCP y peso total.
+- [x] **Step 5: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno quedó como estaba.
+
+Hecho el 2026-12-27 (D61): documentos en `56f4bfa`; el camino completo sobre `axs_verif_decants_punta`; 27 roturas a mano en un worktree
+temporal, todas notadas por la suite (la tabla, en D61); Lighthouse 13.7.0 en modo celular sobre el sitio con los diez perfumes (LCP 3,3 s con
+estrangulamiento real y 4,7 s simulado; 1.145 KiB); bases `axs_verif_decants_*`, worktrees y procesos desmontados. La verificación no destapó
+arreglos. La tarea 18 sigue diferida por falta de material filmado: el molde no ofrece la pasarela y los documentos lo dicen.
 
 ---
 
