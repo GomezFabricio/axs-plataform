@@ -1257,3 +1257,12 @@ cero: el mismo comando corre una sola vez.
 **Por qué:** el plan pide dejar asentadas en `decisiones.md` las decisiones del plan que se usaron, para que quien lea el expediente no tenga que cruzar `tareas.md` con las trece decisiones de las tareas.
 **Costo si está mal:** es una tabla de lectura; no cambia código.
 **Quién:** [Propuesta]
+
+## Notas de redacción a D55 y a D62 (2026-12-27)
+
+**Qué:** dos correcciones de texto, sin cambiar ninguna decisión, que la segunda revisión de la tanda final pidió dejar escritas.
+- **D55** dice que los valores de `campoBorde` quedaron «oscurecidos». Es cierto para `decantsBotella` (`#BCC9C3` pasó a `#7E8E87`) y falso para `decantsNoche`, cuyo `#3D524B` pasó a `#62796F`, que es más claro: se aclaró para llegar a 3:1 sobre un fondo oscuro. En los dos casos el cambio es solo para pasar la matriz de contraste, y el molde no dibuja formulario.
+- **D62** dice que el test `carga-de-decants` «la carpeta por omisión… que git ignora» cae «con R17 a R20». Cae en toda corrida hecha en un worktree, también en la de R16 y en la del worktree sin ninguna rotura, porque `git check-ignore` no encuentra `.superpowers/` ahí. El conteo de R16 (7 tests en 6 archivos) ya lo deja afuera; solo la redacción era incompleta.
+**Por qué:** `decisiones.md` es solo de agregado; una frase imprecisa se corrige con una nota al final.
+**Costo si está mal:** ninguno, es texto.
+**Quién:** [Propuesta]
