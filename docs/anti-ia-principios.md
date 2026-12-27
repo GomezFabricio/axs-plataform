@@ -110,7 +110,7 @@ Cómo evitarlo: que los colores de cada paleta sean **específicos e intencional
 - Tiras de ciudad, hora o clima ("Formosa 14:23 · 24°C").
 - Contadores que suben de 0 a la cifra al entrar en pantalla.
 - Puntitos de estado de color decorativos en cada ítem o nav.
-- Pills o etiquetas encima de las fotos (la leyenda va debajo, fuera de la imagen). Tampoco el porcentaje de descuento sobre un producto.
+- Pills o etiquetas encima de las fotos (la leyenda va debajo, fuera de la imagen). Tampoco el porcentaje de descuento sobre un producto. La **leyenda de una foto ilustrativa** («Imagen ilustrativa») es un texto tenue **debajo de la foto, fuera de su caja**, nunca encima de la imagen ni dentro de una pastilla; solo la ficha de un producto suma, en una segunda línea, el detalle de por qué la foto es ilustrativa.
 - Labels de versión (V0.6, BETA) fuera de un lanzamiento real.
 - Falsos screenshots hechos con `<div>`.
 - SVG decorativos dibujados a mano (usar íconos de librería: Phosphor).

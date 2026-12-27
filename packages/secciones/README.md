@@ -93,6 +93,29 @@ puede importar. Un sitio a medida que las muestra pone, además de la lista de a
 - **Los textos de los controles** llegan en los `textos` de la sección (`consultar`, `anterior`, `siguiente`); el sitio
   no escribe ninguno.
 
+## El catálogo de productos: filtros, ficha y leyenda ilustrativa
+
+La sección `catalogo` (y toda sección que dibuja un producto) suma tres cosas que un sitio no tiene que escribir:
+
+- **Los grupos de filtros.** `seccion.gruposDeFiltros` lista, en orden, hasta tres de `GRUPOS_DE_FILTROS` (`genero`, `familia`,
+  `casa`, `momento`, `estacion`); sin clave elegida un grupo es «Todos». Se ven desde `seccion.minimoParaFiltros` productos
+  (`MINIMO_PARA_FILTROS`, 9, salvo que el molde declare otro: decants usa 6). Filtran en el navegador, sin pedir nada, y los botones se ven sin JavaScript. La casa se compara con
+  `claveDeComparacion` (sin tildes, mayúsculas ni espacios a los lados): «Lattafa» y «lattafa » son una sola. `Filtros.tsx` pide las
+  etiquetas de los grupos a `ETIQUETAS_DE_LOS_FILTROS`, que sale de `@axs/cms-client/claves`.
+- **La ficha.** Abre las dos fotos (la del producto y, si la hay, la de prueba junto a su número de botella), las notas simples, «para
+  cuándo», las presentaciones y la consulta por WhatsApp. El mensaje de la consulta lleva `{producto}`, `{casa}` y `{presentacion}`;
+  sin `{casa}` el texto es el de siempre. La opción de ocultar las presentaciones sin monto no viaja al componente: la aplica el CMS antes de armar el contrato.
+- **La leyenda ilustrativa.** `LeyendaIlustrativa` (`@axs/secciones/basicos`) dibuja `ajustes.textosDeFotos.ilustrativa` en
+  tono tenue **debajo de la foto, como hermana de su caja y nunca adentro**, para toda foto que el contrato marca con
+  `imagenIlustrativa`. `conDetalle` suma el detalle (`ilustrativaDetalle`) en la ficha; dentro de una tarjeta que es un botón
+  se pide `como="span"` con un `id` y el botón la nombra con `aria-describedby`. Sin foto, o con el texto vacío, no se dibuja
+  nada. La dibujan el catálogo (grilla, lista y ficha), los destacados «protagonista», las promociones, la pasarela y el producto estrella; nunca va junto a la foto de prueba.
+
+La pasarela de lujo suma, opcional, el **cuadro de inicio** (`MaterialDePasarela.inicio`, dos tamaños): la botella antes de que
+arranque el video. Se ve solo mientras entra el producto, encima del póster, que sigue debajo; en el giro, la salida y al quedar quieta
+se ve el póster, y la versión estática muestra siempre el póster. Sin `inicio`, la pasarela es la de siempre. También suma la
+`nota` (una línea, `seccion.nota`, nula si no hay), en un `<p data-nota>` hermano del escenario, nunca encima del video.
+
 ## Qué ruta importar
 
 - `@axs/secciones/acciones` y `@axs/secciones/basicos`: las rutas **livianas**, para componentes `"use client"`
