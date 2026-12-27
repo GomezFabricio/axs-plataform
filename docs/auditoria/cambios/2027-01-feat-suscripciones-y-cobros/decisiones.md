@@ -520,3 +520,44 @@ el mismo límite por dirección de confianza y responde una página HTML mínima
 mandaba al panel, que pide iniciar sesión, y la Resolución 424/2020 lo pide sin registrarse; un formulario común no
 necesita CORS y el límite sigue viendo a la persona. Amplía D64, que queda para la llamada desde el navegador con
 JavaScript. Cambia la sección 14 y la tarea 21b (una línea de las rutas y cuatro tests). [Propuesta]
+
+## D66: Lo que cambia la revisión previa del plan contra el código de hoy (2026-12-27)
+
+**Qué:** el plan se escribió el 20/12, antes del código del sitio de decants. La revisión previa contra `9ade4d6`
+encontró 8 problemas graves, 13 medios y 16 menores; se aceptan sus resoluciones y cada tarea las recibe en su
+indicación, sin reescribir `tareas.md`. Las que cambian lo que se construye:
+
+- **Migraciones en la tanda.** Toda migración de cobros entra en la tanda de D91 del molde de marca personal: su
+  `down()` empieza con `comprobarQueLaTandaPuedeBajar`, su negativa va primera en `NEGATIVAS` y se suma a las listas
+  de los tests de migraciones que ya existen. [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]
+- **La negativa de cobros no cuenta las cortesías de la migración.** Las cortesías que crea
+  `_cortesia_de_las_clientas` («Clienta anterior a los cobros», sin cobros) no impiden volver atrás la tanda. Sin esto,
+  ninguna base con clientes podría bajar.
+- **El editor de perfiles muestra tres filas:** «Cobros», «Precios» y «Cupones», con cuatro columnas nuevas («Pagar»,
+  «Dar de baja», «Administrar» y «Confirmar transferencias»). La tabla de hoy tiene una fila por prefijo de clave y
+  seis columnas fijas, y no tiene lugar para los siete permisos. [Decidido por Axs el 2026-12-27, a confirmar por
+  Fabricio]
+- **Las fábricas de los tests crean cada cliente con cortesía,** con la misma marca de la migración, para que los
+  tests que leen el contenido publicado sigan funcionando cuando el sitio sin suscripción deje de mostrarse.
+  [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]
+- **«A medida» sale de la suscripción vigente del cliente,** y la regla del diseño pagado vale solo con `plan:
+  "aMedida"` y un medio que no sea cortesía. La cortesía cubre el diseño, toma el plan del molde del sitio del cliente
+  (genérico si no tiene sitio) y es mensual. Así Sabrina, Casa Benítez y decants se siguen publicando. [Decidido por Axs
+  el 2026-12-27, a confirmar por Fabricio]
+- **Avisos que no frenan la publicación:** se suma `advertenciasDePublicacion` junto a los incumplimientos, y la vista
+  al costado los muestra aparte. [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]
+- **Borrar un cliente borra también sus suscripciones sin cobros,** como la cortesía, para que el borrado no falle por
+  una relación. [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]
+- **El sitio no disponible se resuelve en el diseño de cada sitio,** no solo en la página, en los cuatro sitios
+  (Sabrina, genéricos, Casa Benítez y decants), con `robots.txt` cerrado y el mapa del sitio vacío, y con una paleta
+  neutra nueva en el paquete de secciones.
+- **El candado de los avisos se toma en la transacción de la petición,** no en la conexión común: en la común se
+  suelta en el acto.
+- **El llamado a Mercado Pago al publicar va después de confirmar el guardado,** no dentro de la transacción (D49).
+- **Corrección de la sección 6 de `diseño.md`:** el identificador del débito de cada fila de `debitos` se llama
+  `idDelDebito`; el `id` de la fila queda el de Payload.
+- **Un cambio de plan pedido se guarda** en un campo `cambioPendiente` de la suscripción.
+
+**Por qué:** el código cambió desde que se escribió el plan, y la especificación manda sobre el plan. **Si está mal:**
+las tareas afectadas se rehacen en una ronda. El detalle de cada punto está en la revisión previa, fuera de git; lo que
+cambia lo que se construye está acá.
