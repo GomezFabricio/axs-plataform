@@ -10,8 +10,9 @@ import {
   TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
   TIPOS_DE_CORREO,
 } from "@/cobros/textos";
-import { CAMPOS_ANOTADOS_DE_UNA_LISTA } from "@/collections/cobros/registrarParametros";
+import { CAMPOS_ANOTADOS_DE_UNA_LISTA, rechazarCambioDeParametrosSinTransaccion } from "@/collections/cobros/registrarParametros";
 import {
+  Parametros,
   PARAMETROS_NUMERICOS_DE_COBROS,
   correoDeAvisosDeAxs,
   datosDeTransferencia,
@@ -318,6 +319,38 @@ describe("los correos solo llevan las marcas que existen", () => {
     expect((await textosDeCobros(await peticionInterna())).correos.aumento).toEqual({ asunto: "Cambia {sitio}", cuerpo: conTodas });
 
     await guardar(dueno, { correos: { aumento: CORREOS_INICIALES.aumento } });
+  });
+
+  it("{codigo} se guarda en el correo del arrepentimiento pedido y en ningún otro", async () => {
+    const dueno = await crearAdministradorAxs();
+    const conCodigo = "Tu código de trámite es {codigo}. Confirmá acá: {enlace}";
+    const mensajeDelPedido = "La marca {otra} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha}, {enlace} y {codigo}.";
+
+    expect((await guardar(dueno, { correos: { arrepentimientoPedido: { asunto: "Tu código {codigo}", cuerpo: conCodigo } } })).status).toBe(200);
+    expect((await textosDeCobros(await peticionInterna())).correos.arrepentimientoPedido).toEqual({ asunto: "Tu código {codigo}", cuerpo: conCodigo });
+    // En el mismo correo, otra marca desconocida se rechaza y el mensaje nombra también {codigo}.
+    const otra = await guardar(dueno, { correos: { arrepentimientoPedido: { cuerpo: "Hola {otra}" } } });
+    expect(otra.status).toBe(400);
+    expect(await erroresPorCampo(otra)).toEqual([expect.objectContaining({ path: "cobros.correos.arrepentimientoPedido.cuerpo", message: mensajeDelPedido })]);
+
+    for (const tipo of TIPOS_DE_CORREO.filter((candidato) => candidato !== "arrepentimientoPedido")) {
+      for (const parte of ["asunto", "cuerpo"] as const) {
+        const respuesta = await guardar(dueno, { correos: { [tipo]: { [parte]: "Su código es {codigo}" } } });
+        expect(respuesta.status, `${tipo}.${parte}`).toBe(400);
+        expect(await erroresPorCampo(respuesta)).toEqual([
+          expect.objectContaining({ path: `cobros.correos.${tipo}.${parte}`, message: MENSAJE_DE_MARCA("codigo") }),
+        ]);
+      }
+    }
+    expect((await textosDeCobros(await peticionInterna())).correos.pagoRecibido).toEqual(CORREOS_INICIALES.pagoRecibido);
+    await guardar(dueno, { correos: { arrepentimientoPedido: CORREOS_INICIALES.arrepentimientoPedido } });
+  });
+
+  it("el correo del arrepentimiento pedido nace con el código del trámite y el enlace de confirmación", async () => {
+    const { arrepentimientoPedido } = (await textosDeCobros(await peticionInterna())).correos;
+
+    expect(arrepentimientoPedido.cuerpo).toContain("{codigo}");
+    expect(arrepentimientoPedido.cuerpo).toContain("{enlace}");
   });
 
   it("cambiar el asunto o el cuerpo de un correo deja el de los demás como estaba", async () => {
@@ -701,6 +734,59 @@ describe("el cambio y su entrada van juntos", () => {
 
     const { docs } = await payload.find({ collection: "listas-de-precios", where: { vigenteDesde: { in: [`${primera}T12:00:00.000Z`, `${segunda}T12:00:00.000Z`] } }, overrideAccess: true });
     expect(docs.map((encontrada) => encontrada.id)).toEqual([lista.id]);
+  });
+
+  it("un cambio de parámetros sin transacción no se hace: no habría cómo deshacerlo si la entrada falla", async () => {
+    // `payload.updateGlobal` no reenvía `disableTransaction` a la operación, así que la puerta se prueba con lo que recibe el hook
+    // (los `args` de la operación) y con que el global lo tenga puesto.
+    const mensaje = "Un cambio de parámetros no se hace sin transacción.";
+    const hook = Parametros.hooks?.beforeOperation?.[0];
+    const llamar = (args: unknown, operation = "update") =>
+      hook?.({ args, operation, req: undefined, context: {}, global: undefined } as never);
+
+    expect(Parametros.hooks?.beforeOperation).toEqual([rechazarCambioDeParametrosSinTransaccion]);
+    expect(() => llamar({ disableTransaction: true })).toThrow(mensaje);
+    expect(() => llamar({ disableTransaction: false })).not.toThrow();
+    expect(() => llamar({})).not.toThrow();
+    expect(() => llamar({ disableTransaction: true }, "read")).not.toThrow();
+  });
+
+  it("una lista de precios sola, creada o cambiada por id sin transacción, no se hace", async () => {
+    const dueno = await crearAdministradorAxs();
+    const lista = await crearLista(dueno, dentroDe(53));
+    const mensaje = "Un cambio de una lista de precios no se hace sin transacción.";
+    const desde = await idDelUltimoCambio();
+
+    await expect(
+      payload.create({ collection: "listas-de-precios", data: datosDeUnaLista(`${dentroDe(54)}T12:00:00.000Z`), disableTransaction: true, ...comoUsuario(dueno) }),
+    ).rejects.toThrow(mensaje);
+    await expect(
+      payload.update({ collection: "listas-de-precios", id: lista.id, data: { descuentoAnual: 30 }, disableTransaction: true, overrideAccess: true, user: ACTOR_DE_SISTEMA }),
+    ).rejects.toThrow(mensaje);
+
+    expect((await payload.findByID({ collection: "listas-de-precios", id: lista.id, depth: 0, overrideAccess: true })).descuentoAnual).toBe(25);
+    const { totalDocs } = await payload.find({ collection: "listas-de-precios", where: { vigenteDesde: { equals: `${dentroDe(54)}T12:00:00.000Z` } }, overrideAccess: true });
+    expect(totalDocs).toBe(0);
+    expect(await entradasDesde(desde)).toEqual([]);
+  });
+
+  it("el correo de quien cambia se lee una vez por cambio, no una vez por entrada", async () => {
+    const dueno = await crearAdministradorAxs();
+    const lecturasDePersonas = (espia: { mock: { calls: Array<[{ collection: string }]> } }) => espia.mock.calls.filter(([opciones]) => opciones.collection === "usuarios").length;
+
+    const espia = vi.spyOn(payload.db, "findOne");
+    await payload.updateGlobal({ slug: "parametros", data: { cobros: { diasDeGracia: 8, diasDeConservacion: 61, horasDeUnLinkDePago: 71 } }, ...comoUsuario(dueno) });
+    const delGlobal = lecturasDePersonas(espia as never);
+    espia.mockClear();
+    const lista = await crearLista(dueno, dentroDe(55));
+    const deLaLista = lecturasDePersonas(espia as never);
+    vi.restoreAllMocks();
+
+    expect(lista.id).toBeGreaterThan(0);
+    // Un cambio de tres campos y una lista de once: una lectura por cambio, más la de `abrirElRegistro` en la lista.
+    expect(delGlobal).toBe(1);
+    expect(deLaLista).toBe(2);
+    await volverAlInicial(dueno);
   });
 
   it("una edición en lote de listas cuya entrada no se pudo escribir se deshace entera", async () => {

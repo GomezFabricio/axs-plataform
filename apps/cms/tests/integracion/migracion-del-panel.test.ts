@@ -190,6 +190,14 @@ async function filasConClavesDeParametros(): Promise<number> {
   return Number(rows[0]?.["total"]);
 }
 
+/** Cuántas columnas del grupo `cobros` tiene hoy la tabla `parametros`. */
+async function columnasDeCobrosEnParametros(): Promise<number> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT count(*)::int AS total FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'parametros' AND column_name LIKE 'cobros\_%'`);
+  return Number(rows[0]?.["total"]);
+}
+
 /** Los permisos guardados de ese perfil, ordenados. */
 async function permisosGuardados(idDelPerfil: number): Promise<string[]> {
   const { rows } = await payload.db.drizzle.execute(
@@ -220,5 +228,11 @@ describe("global de parámetros", () => {
 
     expect(await existeLaTablaDeParametros()).toBe(true);
     expect(await clavesDeParametrosEnElTipo()).toEqual(CLAVES_DE_PARAMETROS);
+    // La de los parámetros de cobros tiene que haber vuelto a subir después de `_parametros`: sin eso la tabla queda sin sus columnas.
+    expect(await columnasDeCobrosEnParametros()).toBe(41);
+  });
+
+  it("la migración de los parámetros de cobros está entre las posteriores que este test baja y sube", () => {
+    expect(MIGRACIONES_POSTERIORES_DEL_TIPO.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toContain("parametros_de_cobros");
   });
 });

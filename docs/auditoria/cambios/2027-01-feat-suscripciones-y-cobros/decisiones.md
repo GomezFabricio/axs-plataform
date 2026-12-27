@@ -617,3 +617,12 @@ cambios de un archivo cada una (la colección, el menú o la negativa).
 
 **Por qué:** son nombres y formas que las tareas 6, 8, 9, 14, 16, 17 y 18 consumen y que el plan no fija del todo. **Si está
 mal:** son cambios de un archivo cada una (el lector, el campo o el hook).
+
+**Nota a D68 (2026-12-28, ronda 1 de la revisión de la tarea 5):** la sección 18 dice que el correo `arrepentimientoPedido` lleva «el
+código y el enlace de confirmación», y con las cinco marcas no podía llevar el código. Se suma la marca `{codigo}` (el código del
+trámite de la sección 14, D55), válida solo en el asunto y el cuerpo de `arrepentimientoPedido`: en cualquier otro correo se
+rechaza con el mensaje de marca desconocida. El mensaje de ese correo nombra las seis marcas. `MARCAS_DE_CORREO` sigue siendo las
+cinco de todos los correos; el tipo de correo decide las suyas (`marcasPermitidasDe(tipo)` en `cobros/textos.ts`), y su cuerpo
+inicial dice «Tu código de trámite es {codigo}.». La sección 18 no pide el código en `arrepentimientoRecibido`, así que ahí no
+vale. Además, un cambio de parámetros o de una lista sola (creada o cambiada por id) no se hace con `disableTransaction`: sin
+transacción no habría cómo deshacerlo si la entrada no se pudiera escribir. [Decidido por el controlador, a confirmar por Fabricio]

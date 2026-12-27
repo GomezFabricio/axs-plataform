@@ -1,6 +1,7 @@
-import type { CollectionAfterChangeHook, GlobalAfterChangeHook, PayloadRequest } from "payload";
+import type { CollectionAfterChangeHook, CollectionBeforeOperationHook, GlobalAfterChangeHook, GlobalBeforeOperationHook, PayloadRequest } from "payload";
+import { PermisoDenegado } from "../../permisos/errores";
 import { diaDeCalendario } from "../../secciones/contrato/promocion";
-import { quienOpera, sinPerderEntradas } from "../registroDeCambios";
+import { quienOpera, sinPerderEntradas, type Quien } from "../registroDeCambios";
 import type { ObjetoDelRegistroDeParametros } from "./CambiosDeParametros";
 
 /**
@@ -88,12 +89,31 @@ interface Cambio {
   despues: unknown;
 }
 
+/**
+ * Un cambio de parámetros o de una lista sin transacción no se hace, tampoco por el sistema: si la entrada no se pudiera escribir,
+ * no habría nada que deshacer y el cambio quedaría guardado sin ella. Solo la API local lo pide (`disableTransaction`); por REST no
+ * llega. Un global no tiene `afterOperation` donde apoyarse, así que la puerta se cierra antes de empezar.
+ */
+export const rechazarCambioDeParametrosSinTransaccion: GlobalBeforeOperationHook = ({ args, operation }) => {
+  if (operation === "update" && (args as { disableTransaction?: unknown } | undefined)?.disableTransaction === true) {
+    throw new PermisoDenegado("Un cambio de parámetros no se hace sin transacción.");
+  }
+};
+
+/** Lo mismo para una lista sola: creada, o cambiada por id. Los lotes los juzga `rechazarLoteSinTransaccion`. */
+export const rechazarCambioDeUnaListaSinTransaccion: CollectionBeforeOperationHook = ({ args, operation }) => {
+  const { id, disableTransaction } = args as { id?: unknown; disableTransaction?: unknown };
+  if (disableTransaction === true && (operation === "create" || (operation === "update" && id !== undefined))) {
+    throw new PermisoDenegado("Un cambio de una lista de precios no se hace sin transacción.");
+  }
+};
+
 /** Escribe una entrada con `db.create`, en la transacción de `req`, sin hooks de colección. */
 async function escribirEntrada(
   req: PayloadRequest,
+  quien: Quien,
   entrada: { objeto: ObjetoDelRegistroDeParametros; referencia: string | null } & Cambio,
 ): Promise<void> {
-  const quien = await quienOpera(req);
   const ahora = new Date().toISOString();
   await req.payload.db.create({
     collection: "cambios-de-parametros",
@@ -122,7 +142,10 @@ async function anotarLosCambios(
   referencia: string | null,
   cambios: Cambio[],
 ): Promise<void> {
-  for (const cambio of cambios) await escribirEntrada(req, { objeto, referencia, ...cambio });
+  if (cambios.length === 0) return;
+  // Quien opera se lee una vez por cambio: es el mismo para todas sus entradas.
+  const quien = await quienOpera(req);
+  for (const cambio of cambios) await escribirEntrada(req, quien, { objeto, referencia, ...cambio });
 }
 
 /** Los campos de `despues` cuyo valor no es el de `antes`, en el orden de `despues`, más los que se quitaron. */

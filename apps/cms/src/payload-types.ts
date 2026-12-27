@@ -3418,7 +3418,7 @@ export interface Parametro {
       arrepentimientoPedido: {
         asunto: string;
         /**
-         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha}, {enlace} y {codigo}.
          */
         cuerpo: string;
       };

@@ -10,6 +10,7 @@ import {
   completarMarcas,
   marcasDe,
   mensajeDeMarcaDesconocida,
+  marcasPermitidasDe,
   primeraMarcaDesconocida,
 } from "@/cobros/textos";
 
@@ -39,6 +40,35 @@ describe("las marcas de un correo", () => {
     expect(mensajeDeMarcaDesconocida("telefono")).toBe(
       "La marca {telefono} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.",
     );
+  });
+});
+
+describe("el código del trámite", () => {
+  it("{codigo} es una marca solo del correo del arrepentimiento pedido: las demás tienen las cinco de siempre", () => {
+    expect(marcasPermitidasDe("arrepentimientoPedido")).toEqual([...MARCAS_DE_CORREO, "codigo"]);
+    for (const tipo of TIPOS_DE_CORREO.filter((candidato) => candidato !== "arrepentimientoPedido")) {
+      expect(marcasPermitidasDe(tipo), tipo).toEqual(MARCAS_DE_CORREO);
+    }
+  });
+
+  it("primeraMarcaDesconocida y su mensaje respetan las marcas que se le pasan", () => {
+    const permitidas = marcasPermitidasDe("arrepentimientoPedido");
+
+    expect(primeraMarcaDesconocida("Código {codigo}", permitidas)).toBeNull();
+    expect(primeraMarcaDesconocida("Código {codigo}")).toBe("codigo");
+    expect(mensajeDeMarcaDesconocida("otra", permitidas)).toBe(
+      "La marca {otra} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha}, {enlace} y {codigo}.",
+    );
+    expect(mensajeDeMarcaDesconocida("otra")).toBe("La marca {otra} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.");
+  });
+
+  it("completarMarcas pone el código del trámite", () => {
+    expect(completarMarcas("Tu código es {codigo}.", { codigo: "AR-7K2M" })).toBe("Tu código es AR-7K2M.");
+  });
+
+  it("el cuerpo inicial del arrepentimiento pedido lleva el código y el enlace", () => {
+    expect(CORREOS_INICIALES.arrepentimientoPedido.cuerpo).toContain("{codigo}");
+    expect(CORREOS_INICIALES.arrepentimientoPedido.cuerpo).toContain("{enlace}");
   });
 });
 
@@ -89,8 +119,13 @@ describe("los textos iniciales", () => {
     }
   });
 
-  it("solo usan las cinco marcas que existen", () => {
-    for (const texto of TODOS) expect(primeraMarcaDesconocida(texto), texto).toBeNull();
+  it("solo usan las marcas que existen en su correo", () => {
+    expect(primeraMarcaDesconocida(TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE)).toBeNull();
+    for (const tipo of TIPOS_DE_CORREO) {
+      for (const texto of [CORREOS_INICIALES[tipo].asunto, CORREOS_INICIALES[tipo].cuerpo]) {
+        expect(primeraMarcaDesconocida(texto, marcasPermitidasDe(tipo)), texto).toBeNull();
+      }
+    }
   });
 
   it("caben en el largo que fija la sección 17", () => {

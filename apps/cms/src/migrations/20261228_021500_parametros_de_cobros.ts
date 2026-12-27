@@ -84,7 +84,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "parametros" ADD COLUMN "cobros_correos_baja_confirmada_asunto" varchar DEFAULT 'Confirmamos la baja de tu sitio' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "cobros_correos_baja_confirmada_cuerpo" varchar DEFAULT 'Hola {cliente}. Confirmamos la baja de {sitio}. El sitio sigue en el aire hasta el {fecha}. Podés descargar tu contenido desde tu panel: {enlace}' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "cobros_correos_arrepentimiento_pedido_asunto" varchar DEFAULT 'Confirmá tu arrepentimiento' NOT NULL;
-  ALTER TABLE "parametros" ADD COLUMN "cobros_correos_arrepentimiento_pedido_cuerpo" varchar DEFAULT 'Hola {cliente}. Pediste arrepentirte de la contratación de {sitio}. Para confirmarlo entrá a este enlace, que vale hasta el {fecha}: {enlace}' NOT NULL;
+  ALTER TABLE "parametros" ADD COLUMN "cobros_correos_arrepentimiento_pedido_cuerpo" varchar DEFAULT 'Hola {cliente}. Pediste arrepentirte de la contratación de {sitio}. Tu código de trámite es {codigo}. Para confirmarlo entrá a este enlace, que vale hasta el {fecha}: {enlace}' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "cobros_correos_arrepentimiento_recibido_asunto" varchar DEFAULT 'Recibimos tu arrepentimiento' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "cobros_correos_arrepentimiento_recibido_cuerpo" varchar DEFAULT 'Hola {cliente}. Recibimos tu arrepentimiento de la contratación de {sitio} y el sitio ya salió del aire. Te escribimos por la devolución de {monto}. El detalle está en tu panel: {enlace}' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "cobros_correos_resumen_mensual_asunto" varchar DEFAULT 'Tu resumen del mes' NOT NULL;

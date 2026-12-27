@@ -5,9 +5,12 @@
  * defecto. Todos se escriben con las reglas del copy: «cliente», voseo, sin raya larga y sin relleno.
  */
 
-/** Las marcas que un correo puede llevar entre llaves (sección 17). Una marca que no está acá no se guarda. */
+/** Las marcas que todo correo puede llevar entre llaves (sección 17). Una marca que no está acá ni en `MARCAS_POR_TIPO` no se guarda. */
 export const MARCAS_DE_CORREO = ["cliente", "sitio", "monto", "fecha", "enlace"] as const;
-export type MarcaDeCorreo = (typeof MARCAS_DE_CORREO)[number];
+
+/** El código del trámite de un arrepentimiento: lo entrega el correo del pedido, que la norma exige (sección 14, D55). */
+export const MARCA_DEL_CODIGO = "codigo";
+export type MarcaDeCorreo = (typeof MARCAS_DE_CORREO)[number] | typeof MARCA_DEL_CODIGO;
 
 /** Los tipos de correo de la sección 18: doce para la clienta y dos para Axs. */
 export const TIPOS_DE_CORREO = [
@@ -27,6 +30,14 @@ export const TIPOS_DE_CORREO = [
   "resumenSemanal",
 ] as const;
 export type TipoDeCorreo = (typeof TIPOS_DE_CORREO)[number];
+
+/** Las marcas de más que lleva un tipo de correo, además de `MARCAS_DE_CORREO`: el pedido de arrepentimiento lleva el código. */
+const MARCAS_DE_MAS: Readonly<Partial<Record<TipoDeCorreo, readonly string[]>>> = { arrepentimientoPedido: [MARCA_DEL_CODIGO] };
+
+/** Las marcas que ese tipo de correo puede llevar: las cinco de siempre y las suyas. */
+export function marcasPermitidasDe(tipo: TipoDeCorreo): readonly string[] {
+  return [...MARCAS_DE_CORREO, ...(MARCAS_DE_MAS[tipo] ?? [])];
+}
 
 /** Los estados de la suscripción que tienen franja en el panel (sección 11). */
 export const ESTADOS_CON_FRANJA = ["enGracia", "pausada", "vencida"] as const;
@@ -110,7 +121,7 @@ export const CORREOS_INICIALES: Readonly<Record<TipoDeCorreo, TextoDeCorreo>> = 
   arrepentimientoPedido: {
     asunto: "Confirmá tu arrepentimiento",
     cuerpo:
-      "Hola {cliente}. Pediste arrepentirte de la contratación de {sitio}. Para confirmarlo entrá a este enlace, que vale hasta el {fecha}: {enlace}",
+      "Hola {cliente}. Pediste arrepentirte de la contratación de {sitio}. Tu código de trámite es {codigo}. Para confirmarlo entrá a este enlace, que vale hasta el {fecha}: {enlace}",
   },
   arrepentimientoRecibido: {
     asunto: "Recibimos tu arrepentimiento",
@@ -137,13 +148,21 @@ export function marcasDe(texto: string): string[] {
   return [...texto.matchAll(/\{([^{}]*)\}/g)].map((coincidencia) => coincidencia[1] ?? "");
 }
 
-/** La primera marca de un texto que no está en `MARCAS_DE_CORREO`, o `null` si todas existen. */
-export function primeraMarcaDesconocida(texto: string): string | null {
-  return marcasDe(texto).find((marca) => !(MARCAS_DE_CORREO as readonly string[]).includes(marca)) ?? null;
+/** La primera marca de un texto que no está entre las permitidas (por omisión, `MARCAS_DE_CORREO`), o `null` si todas existen. */
+export function primeraMarcaDesconocida(texto: string, permitidas: readonly string[] = MARCAS_DE_CORREO): string | null {
+  return marcasDe(texto).find((marca) => !permitidas.includes(marca)) ?? null;
 }
 
-export function mensajeDeMarcaDesconocida(marca: string): string {
-  return `La marca {${marca}} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.`;
+/** Las marcas escritas entre llaves y en castellano: «{a}, {b} y {c}». */
+export function listaDeMarcas(permitidas: readonly string[]): string {
+  const nombradas = permitidas.map((permitida) => `{${permitida}}`);
+  const ultima = nombradas.pop();
+  return `${nombradas.join(", ")} y ${ultima}`;
+}
+
+/** «La marca {x} no existe. Se pueden usar {a}, {b} y {c}.» con las marcas permitidas. */
+export function mensajeDeMarcaDesconocida(marca: string, permitidas: readonly string[] = MARCAS_DE_CORREO): string {
+  return `La marca {${marca}} no existe. Se pueden usar ${listaDeMarcas(permitidas)}.`;
 }
 
 /**

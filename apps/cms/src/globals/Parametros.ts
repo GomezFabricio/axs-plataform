@@ -10,13 +10,15 @@ import {
   TEXTOS_INICIALES_DE_LA_FRANJA,
   TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
   TIPOS_DE_CORREO,
+  listaDeMarcas,
+  marcasPermitidasDe,
   mensajeDeMarcaDesconocida,
   primeraMarcaDesconocida,
   type EstadoConFranja,
   type TextosDeCobros,
   type TipoDeCorreo,
 } from "../cobros/textos";
-import { registrarCambioDeParametros } from "../collections/cobros/registrarParametros";
+import { registrarCambioDeParametros, rechazarCambioDeParametrosSinTransaccion } from "../collections/cobros/registrarParametros";
 import { ocultarSinPermiso, regla } from "../permisos/acceso";
 
 /**
@@ -203,20 +205,24 @@ const validarTextoDeLaFranja: TextFieldValidation = (valor, opciones) => {
 };
 
 /**
- * Lo que está mal en el asunto o el cuerpo de un correo: más largo que el máximo o con una marca que no existe (`{cliente}`,
- * `{sitio}`, `{monto}`, `{fecha}` y `{enlace}` sí). `null` si está bien.
+ * Lo que está mal en el asunto o el cuerpo de un correo: más largo que el máximo o con una marca que ese tipo de correo no tiene
+ * (`{cliente}`, `{sitio}`, `{monto}`, `{fecha}` y `{enlace}` valen en todos; `{codigo}`, solo en el pedido de arrepentimiento).
+ * `null` si está bien.
  */
-function problemaDelTextoDeCorreo(parte: "asunto" | "cuerpo", valor: unknown): string | null {
+function problemaDelTextoDeCorreo(tipo: TipoDeCorreo, parte: "asunto" | "cuerpo", valor: unknown): string | null {
   if (typeof valor !== "string") return null;
   const { maximo } = LARGOS_DE_TEXTO[parte];
   if (valor.length > maximo) return `El ${parte} de un correo tiene hasta ${maximo} caracteres.`;
-  const desconocida = primeraMarcaDesconocida(valor);
-  return desconocida === null ? null : mensajeDeMarcaDesconocida(desconocida);
+  const permitidas = marcasPermitidasDe(tipo);
+  const desconocida = primeraMarcaDesconocida(valor, permitidas);
+  return desconocida === null ? null : mensajeDeMarcaDesconocida(desconocida, permitidas);
 }
 
-const validarAsuntoDeCorreo: TextFieldValidation = (valor, opciones) => problemaDelTextoDeCorreo("asunto", valor) ?? text(valor, opciones);
+const validarAsuntoDeCorreo = (tipo: TipoDeCorreo): TextFieldValidation => (valor, opciones) =>
+  problemaDelTextoDeCorreo(tipo, "asunto", valor) ?? text(valor, opciones);
 
-const validarCuerpoDeCorreo: TextareaFieldValidation = (valor, opciones) => problemaDelTextoDeCorreo("cuerpo", valor) ?? textarea(valor, opciones);
+const validarCuerpoDeCorreo = (tipo: TipoDeCorreo): TextareaFieldValidation => (valor, opciones) =>
+  problemaDelTextoDeCorreo(tipo, "cuerpo", valor) ?? textarea(valor, opciones);
 
 /** Cómo se nombra cada tipo de correo en el panel. */
 const NOMBRES_DE_LOS_CORREOS: Readonly<Record<TipoDeCorreo, string>> = {
@@ -253,7 +259,7 @@ const campoDeCorreo = (tipo: TipoDeCorreo): Field => ({
       label: "Asunto",
       required: true,
       defaultValue: CORREOS_INICIALES[tipo].asunto,
-      validate: validarAsuntoDeCorreo,
+      validate: validarAsuntoDeCorreo(tipo),
     },
     {
       name: "cuerpo",
@@ -261,8 +267,10 @@ const campoDeCorreo = (tipo: TipoDeCorreo): Field => ({
       label: "Cuerpo",
       required: true,
       defaultValue: CORREOS_INICIALES[tipo].cuerpo,
-      validate: validarCuerpoDeCorreo,
-      admin: { description: "Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}." },
+      validate: validarCuerpoDeCorreo(tipo),
+      admin: {
+        description: `Se pueden usar ${listaDeMarcas(marcasPermitidasDe(tipo))}.`,
+      },
     },
   ],
 });
@@ -335,6 +343,7 @@ export const Parametros: GlobalConfig = {
     update: regla("parametros.editar"),
   },
   hooks: {
+    beforeOperation: [rechazarCambioDeParametrosSinTransaccion],
     // Una entrada por campo que cambió, en la misma transacción (registrarParametros.ts).
     afterChange: [registrarCambioDeParametros],
   },

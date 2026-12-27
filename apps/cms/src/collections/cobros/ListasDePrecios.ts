@@ -15,7 +15,7 @@ import { ocultarSinPermiso, regla } from "../../permisos/acceso";
 import { ReglaIncumplida } from "../../permisos/errores";
 import { diaDeCalendario } from "../../secciones/contrato/promocion";
 import { abrirElRegistro, comprobarQueSeAnoto, rechazarLoteSinTransaccion } from "../registroDeCambios";
-import { registrarCambioDeUnaLista } from "./registrarParametros";
+import { registrarCambioDeUnaLista, rechazarCambioDeUnaListaSinTransaccion } from "./registrarParametros";
 
 /**
  * Las listas de precios (diseño de suscripciones y cobros, secciones 5 y 13): una fila por lista con su `vigenteDesde`, un día
@@ -183,7 +183,7 @@ export const ListasDePrecios: CollectionConfig = {
     delete: regla("precios.editar"),
   },
   hooks: {
-    beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varias listas de precios")],
+    beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varias listas de precios"), rechazarCambioDeUnaListaSinTransaccion],
     beforeChange: [rechazarEditarUnaListaCerrada, pedirLosDiasDeAviso],
     beforeDelete: [rechazarBorrarUnaListaCerrada],
     // El registro de cambios se escribe dentro de la transacción de la operación (registrarParametros.ts).
