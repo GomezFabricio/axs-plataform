@@ -1029,3 +1029,54 @@ verificación con sesión de la 14 cerraba aquí, cuando el sitio ya puede dibuj
 **Costo si está mal:** los dos desvíos (sin leyenda ilustrativa, sin fotos en las filas de combos) son cada uno un cambio de un componente; la jerarquía del título chico de «Qué es un decant» es un
 cambio de dos estilos si Fabricio prefiere el título grande.
 **Quién:** [Propuesta]; el diseño de las tres secciones, el fondo alterno de «Cómo pedir» y los dos desvíos son de este implementador, a confirmar por Fabricio.
+
+## D59: Lo que decidió la tarea 16, el sitio entero, sus valores finales y la vista previa local (2026-12-27)
+
+**Qué:**
+- **Valores finales (Step 3).** Las dos paletas quedan como están: se miraron en las capturas de la página entera con `decantsBotella` y `decantsNoche` a 1440, 768 y 390 px, con y sin
+  movimiento reducido, y las secciones que el molde deja ocultas (promociones y opiniones) se vieron una por vez con las dos. Ningún valor cambió, así que la matriz de la tarea 12 no hubo que
+  correrla de nuevo más allá de la suite. Los radios (4, 12 y 6 px) quedan; la tipografía cambia solo en cómo se cumple la regla de la sección 13 (siguiente punto). Sin cambios en `packages/secciones/src/paletas/decants.ts`
+  salvo su comentario.
+- **El serif de cartel solo de 28 px para arriba (sección 13).** Se midió en el navegador cada texto en DM Serif Display. Fuera de la regla estaban el nombre de la tarjeta del catálogo (20 a 24 px), las preguntas frecuentes
+  (20 a 27 px), el nombre de cada fila de «Combos» (22 a 28 px), la explicación de «Qué es un decant» (26 px a 390 px), el título de la portada (25 px) y el nombre del negocio en la cabecera y el pie (24 y 26 px). Se arregló lo que es del
+  sitio: los combos en fila pasan a 28 px fijos y la explicación a 28 px de mínimo (`tests/hojaDelSitio.test.tsx` mide cada texto en serif de las tres secciones). Lo que dibuja el paquete se arregla desde la hoja del sitio sin tocar el
+  paquete: `[data-producto]` y `#faq button` redefinen `--fuente-titulos` como `--fuente-texto`, y el estilo en línea del componente se resuelve en Hanken Grotesk; el nombre de la tarjeta pide su peso (600) en la misma hoja. La ficha no está
+  dentro de la tarjeta y conserva el serif. **Dos excepciones que quedan, a confirmar por Fabricio:** (1) el logotipo (cabecera y pie), porque es la marca y no un título (D30); (2) el título de la portada cuando pasa de 40 caracteres
+  (el de muestra tiene 51): el paquete lo dibuja desde 25 px (`tamanoDelTitulo`) hasta 932 px de ancho. Subir ese piso a 28 px es un cambio de `packages/secciones` que toca a todos los sitios y no se hizo aquí.
+- **Lado a lado con Casa Benítez (Step 2).** Portada, catálogo y ficha de los dos con su paleta clara, a 1440 px (`lado-a-lado/`). Comparten por diseño (D36) la grilla de cuatro columnas, la línea de filtros y la ficha, y por eso el
+  catálogo se parece. Se distinguen a primera vista por la tipografía (DM Serif Display en negrita de cartel contra el serif fino de Casa Benítez), el fondo (blanco verdoso contra gris cálido), la portada (foto en caja con sombra a un
+  costado contra foto de lado a lado) y las secciones que el catálogo tiene alrededor («Qué es un decant», «Combos» y «Cómo pedir» sobre fondo alterno). No se ajustó la composición ni se tocó el acento. A confirmar por Fabricio.
+- **Punteros de las revisiones anteriores.**
+  - **T7, tres grupos de filtros entre 720 y 1023 px:** se vio a 800 px (`filtros-800/`). Los tres grupos van uno debajo del otro, cada uno con su filete, y se leen bien; no se cambió nada. Cuesta unos 135 px de alto antes de los perfumes.
+  - **T8, el corte entre la leyenda de la foto 1 y la foto de prueba a 390 px:** con las fotos provisorias (fondo blanco) y una prueba cargada con su número a mano (`ficha-con-prueba/`), el corte dependía de un cambio de tono leve entre
+    el fondo de la foto, el de la leyenda y el de la prueba. La hoja del sitio le pone a las fotos de la ficha un filete de 1 px (`outline` hacia adentro), así el corte no depende del tono.
+  - **T14, el descriptor de la cabecera a 390 px:** `textWrap: "balance"` parte «PERFUMES PARA» y «PROBAR · FORMOSA», sin el punto colgando. **`app/icon.tsx`:** si el CMS no responde, o manda una paleta que no es de este sitio, cae a la paleta Botella
+    (dos tests nuevos; en el test del ícono, `beforeEach` devolvía el mock y vitest lo llamaba como limpieza de cada prueba: ahora lleva llaves).
+  - **T15, la fecha de vigencia:** salía en seminegrita y casi del tamaño del precio porque heredaba el contenedor del monto; la hoja de «Combos» la deja en peso 400 y 15 px. **Los tres «Consultar» con el mismo nombre accesible:** el título (`<h3>`) de cada combo
+    lleva un `id` y su botón `aria-describedby` hacia él. Para eso `BotonDeAccion` (compartido) suma la propiedad opcional `descritoPor`: sin ella el HTML es el de siempre (test en `bandera.test.tsx`), y se comparó contra el sitio de antes (abajo).
+  - **T15, el botón flotante de WhatsApp tapa texto a 390 px: no se cambió, se anota.** Es un componente compartido de posición fija (`BotonFlotante`); en cualquier página tapa algo según dónde se pare el scroll, y quien lee lo desplaza. Cambiarlo toca a Sabrina y
+    a los demás sitios. Sí se vio que a 390 px puede quedar sobre el botón de la última fila de las promociones; si Fabricio quiere un margen al final de la página o que el botón se esconda sobre un control, es un cambio compartido aparte.
+- **Teclado (probado de punta a punta en `teclado/`, 1440 px, build de producción).** El orden del foco sigue el de la página (cabecera, portada, «Qué es un decant», los filtros, los perfumes, «Combos», «Cómo pedir», las preguntas, contacto y el botón flotante). El foco se ve
+  en todo menos en las preguntas frecuentes y el botón flotante, que mostraban el anillo del navegador: la hoja les da el de los botones del sitio (2 px en `--acento-texto`, separado 3 px). La ficha se abre con Enter, el foco cae en «Cerrar», el Tab no sale de ella
+  (pasa por el navegador y vuelve) y Escape la cierra devolviendo el foco a la tarjeta. Los filtros se eligen y se sueltan con Enter y con Espacio (3 de 9 perfumes con «Casa Zahir», 9 al soltarlo); cada pregunta abre y cierra con Enter.
+- **`prefers-reduced-motion`.** Con la preferencia, ninguna animación ni transición corre mientras se recorre la página (`document.getAnimations()` en 0, ningún elemento con transición, sin Lenis) y todo se ve de entrada; sin la preferencia, `Reveal` anima y Lenis está
+  encendido. Mismas capturas «quieto» y «movimiento» de las dos paletas.
+- **Consola.** Sin errores ni avisos en el build de producción a 1440, 768 y 390 px con las dos paletas, en el teclado y en la vista previa. Con `next dev` y las fotos del CMS, la única salida es el WebSocket de HMR bloqueado por `allowedDevOrigins` cuando el sitio
+  se abre en `127.0.0.1` (solo desarrollo).
+- **La vista previa en local (Step 4), con la receta que D58 dejó pendiente.** D58 encontró que con el CMS y el sitio en `localhost` con puertos distintos la cookie `__prerender_bypass` se pierde. Se probó la receta que lo resuelve y anda de punta a punta con una persona titular
+  del cliente (base `axs_verif_decants_local`, con la carga de las fotos provisorias): **el CMS en `http://localhost:3101` con `URL_BASE_DE_VISTA_PREVIA=http://127.0.0.1:3105` y el sitio, con `next start`, en `http://127.0.0.1:3105`** con `CMS_URL=http://localhost:3101` y
+  `URL_DEL_PANEL=http://localhost:3101`. Con los hosts distintos las cookies no se pisan y la `Secure` de `next start` se guarda en `127.0.0.1`. Resultados: el botón «Vista previa» abre el sitio con el borrador («Cómo pedir, borrador sin publicar») que lo publicado no tiene; recargar
+  mantiene el borrador; la vista al costado del editor se hidrata y cambia al escribir en el campo, sin guardar; `/vista-previa/cerrar` apaga el modo y la página vuelve a lo publicado; un visitante sin sesión ve lo publicado y no recibe cookie. Dos precisiones: sin `URL_DEL_PANEL` el
+  sitio responde `frame-ancestors 'none'` y la vista al costado queda en blanco; con `next dev` el borrador se ve pero la vista al costado no se hidrata (HMR bloqueado entre hosts), así que ahí no se prueba. Con `localhost` para los dos, `next dev` también pierde el borrador al
+  recargar. La receta está en `PRODUCT.md`. Las diez fotos del fabricante se ven con «Imagen ilustrativa» (9 en el catálogo, el décimo está inactivo) y ninguna aparece como prueba (`vista-local/`).
+- **Comparaciones** (`comparaciones/`, build de producción, dos capturas de cada lado a 1440 y 390 con `compararCapturas.mjs --veredicto`): Sabrina contra `5772c41`, **«Pasa»**; Casa Benítez contra `5772c41`, **«Pasa»**; Acosta contra `5772c41`, **«Pasa»**;
+  Acosta y Rocío contra `5cdd713` (el commit anterior a esta tarea), **«Pasa»**. En Casa Benítez y Acosta contra `5772c41` la rama se captura con la leyenda «Imagen ilustrativa» oculta, como en la tarea 10 (las tareas 6 a 10 la sumaron a las fotos marcadas); contra `5cdd713` no hace falta
+  ningún truco. Las capturas son idénticas píxel a píxel. Es la prueba de que `descritoPor` no cambia a nadie.
+- **Las secciones ocultas del molde** (promociones y opiniones; los combos ya van visibles en la carga) se vieron una por vez con las dos paletas a 1440 y 390 (`ocultas/`) con las secciones de muestra de perfumerías dibujadas por una ruta de verificación que solo existió en el
+  worktree, no en un borrador del panel; las fotos de esas secciones dan 404 porque son del muestrario (se ven rotas en la captura, no es un problema del sitio).
+- **Hallazgo menor:** `/vista-previa/cerrar` termina en `/vista-previa/no-disponible`, no en la portada. Es el comportamiento copiado de Casa Benítez; no se cambió.
+
+**Por qué:** la tarea cierra el sitio: lo que las capturas y la prueba a mano pedían arreglar se arregló con un test, y lo que es del paquete compartido se resolvió desde la hoja del sitio, salvo la propiedad opcional `descritoPor`, que es lo único compartido que se tocó.
+**Costo si está mal:** la regla de los 28 px y sus dos excepciones son una decisión de producto: si Fabricio prefiere el serif en el nombre de la tarjeta, se borra una regla de la hoja; si quiere el logotipo en Hanken, es un cambio de `Cabecera.tsx`. `descritoPor` se puede quitar sin
+efecto para los demás sitios (nadie más lo usa).
+**Quién:** [Propuesta]; las dos excepciones del serif, el filete de la ficha y la decisión de no tocar el botón flotante son de este implementador, a confirmar por Fabricio.

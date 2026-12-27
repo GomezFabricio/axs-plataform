@@ -34,6 +34,13 @@ const HOJA = `.combos-principal {
   gap: 16px clamp(24px, 4vw, 56px);
   align-items: start;
 }
+/* La fecha de vigencia de la promoción va en peso y tamaño de texto corrido: el seminegrita y el tamaño grande son del monto, no de la fecha que
+   lo acompaña. «Precio» le escribe su tamaño en línea (85 % del contenedor, que es el del monto): el «!important» es lo único que se lo gana. */
+.combos-precio [data-precio-hasta] {
+  font-weight: 400;
+  font-size: 15px !important;
+  line-height: 1.4;
+}
 .combos-lugar-del-precio {
   display: flex;
   flex-direction: column;
@@ -72,13 +79,31 @@ function accionDelCombo(accion: Accion, plantilla: string, combo: string): Accio
   return accion.tipo === "whatsapp" ? { ...accion, mensaje: mensajeDeConsultaDeCombo(plantilla, combo) } : accion;
 }
 
-function BotonDelCombo({ seccion, combo, ajustes, principal }: { seccion: SeccionDeCombos; combo: Combo; ajustes: Ajustes; principal: boolean }): ReactNode {
+/** El `id` del título (`<h3>`) del combo en esa posición: lo que describe a su botón «Consultar». */
+function idDelCombo(posicion: number): string {
+  return `${anclaDe("decantsCombos")}-combo-${posicion}`;
+}
+
+function BotonDelCombo({
+  seccion,
+  combo,
+  ajustes,
+  principal,
+  posicion,
+}: {
+  seccion: SeccionDeCombos;
+  combo: Combo;
+  ajustes: Ajustes;
+  principal: boolean;
+  posicion: number;
+}): ReactNode {
   return (
     <BotonDeAccion
       boton={{ texto: seccion.textos.consultar, accion: accionDelCombo(seccion.accion, seccion.mensajeDeConsulta, combo.nombre) }}
       ajustes={ajustes}
       variante={principal ? "principal" : "secundario"}
       estilo={BOTON_QUE_SE_ACHICA}
+      descritoPor={idDelCombo(posicion)}
     />
   );
 }
@@ -86,7 +111,7 @@ function BotonDelCombo({ seccion, combo, ajustes, principal }: { seccion: Seccio
 /** El precio del combo en el tamaño que pide su lugar: lo dibuja `Precio` (pesos sin decimales, el «A consultar» y la promoción del sitio). */
 function PrecioDelCombo({ combo, ajustes, tamano }: { combo: Combo; ajustes: Ajustes; tamano: string }): ReactNode {
   return (
-    <span style={{ fontSize: tamano, fontWeight: 600, lineHeight: 1.15, fontVariantNumeric: "lining-nums" }}>
+    <span className="combos-precio" style={{ fontSize: tamano, fontWeight: 600, lineHeight: 1.15, fontVariantNumeric: "lining-nums" }}>
       <Precio precio={combo.precio} textos={ajustes.textosDePrecios} />
     </span>
   );
@@ -166,7 +191,7 @@ function ComboGrande({ seccion, combo, ajustes }: { seccion: SeccionDeCombos; co
 
         <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: conFoto ? 12 : 18 }}>
-            <h3 style={conFoto ? NOMBRE_GRANDE : NOMBRE_CHICO}>{combo.nombre}</h3>
+            <h3 id={idDelCombo(0)} style={conFoto ? NOMBRE_GRANDE : NOMBRE_CHICO}>{combo.nombre}</h3>
             <p
               data-ocasion=""
               style={
@@ -181,7 +206,7 @@ function ComboGrande({ seccion, combo, ajustes }: { seccion: SeccionDeCombos; co
           <PerfumesDelCombo combo={combo} />
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "16px 24px" }}>
             <PrecioDelCombo combo={combo} ajustes={ajustes} tamano={TAMANO_DEL_PRECIO_GRANDE} />
-            <BotonDelCombo seccion={seccion} combo={combo} ajustes={ajustes} principal />
+            <BotonDelCombo seccion={seccion} combo={combo} ajustes={ajustes} principal posicion={0} />
           </div>
         </div>
       </article>
@@ -189,7 +214,7 @@ function ComboGrande({ seccion, combo, ajustes }: { seccion: SeccionDeCombos; co
   );
 }
 
-/** Un combo de los demás, en una fila: su nombre con la ocasión, los tres perfumes en una frase, y el precio con su botón. */
+/** Un combo de los demás, en una fila (`posicion` cuenta desde el segundo combo): su nombre con la ocasión, los tres perfumes en una frase, y el precio con su botón. */
 function FilaDeCombo({ seccion, combo, ajustes, posicion }: { seccion: SeccionDeCombos; combo: Combo; ajustes: Ajustes; posicion: number }): ReactNode {
   return (
     <li
@@ -199,7 +224,7 @@ function FilaDeCombo({ seccion, combo, ajustes, posicion }: { seccion: SeccionDe
       <Reveal desplazamiento={14} duracion={0.7} delay={Math.min(posicion, 5) * 0.07}>
         <div className="combos-fila" style={{ padding: "clamp(24px,3vw,36px) 0" }}>
           <div style={{ minWidth: 0 }}>
-            <h3 style={{ ...NOMBRE_GRANDE, fontSize: "clamp(22px,2.2vw,28px)", lineHeight: 1.15 }}>{combo.nombre}</h3>
+            <h3 id={idDelCombo(posicion + 1)} style={{ ...NOMBRE_GRANDE, fontSize: 28, lineHeight: 1.15 }}>{combo.nombre}</h3>
             <p data-ocasion="" style={{ margin: "8px 0 0", maxWidth: "46ch", fontSize: 16, lineHeight: 1.5, color: "var(--texto-secundario)", textWrap: "pretty" }}>
               {combo.ocasion}
             </p>
@@ -209,7 +234,7 @@ function FilaDeCombo({ seccion, combo, ajustes, posicion }: { seccion: SeccionDe
           </p>
           <div className="combos-lugar-del-precio" style={{ minWidth: 0 }}>
             <PrecioDelCombo combo={combo} ajustes={ajustes} tamano={TAMANO_DEL_PRECIO_CHICO} />
-            <BotonDelCombo seccion={seccion} combo={combo} ajustes={ajustes} principal={false} />
+            <BotonDelCombo seccion={seccion} combo={combo} ajustes={ajustes} principal={false} posicion={posicion + 1} />
           </div>
         </div>
       </Reveal>

@@ -55,17 +55,24 @@ export function BotonDeAccion({
   ajustes,
   variante,
   estilo,
+  descritoPor,
 }: {
   boton: Boton;
   ajustes: Ajustes;
   variante: "principal" | "secundario";
   /** Lo que pide el lugar donde va (por ejemplo, que no se achique en una fila): nunca su color ni su forma. */
   estilo?: CSSProperties;
+  /**
+   * El `id` de lo que describe a este botón (`aria-describedby`): para cuando varios botones dicen lo mismo («Consultar») y un lector
+   * de pantalla no los distingue. Sin él, el botón no lleva el atributo.
+   */
+  descritoPor?: string;
 }) {
   return (
     <a
       {...atributosDeAccion(boton.accion, ajustes)}
       data-boton-de-accion=""
+      {...(descritoPor === undefined ? {} : { "aria-describedby": descritoPor })}
       className="axs-boton-de-accion"
       style={{ ...BASE, ...VARIANTES[variante], ...estilo }}
     >

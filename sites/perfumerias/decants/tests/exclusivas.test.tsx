@@ -368,6 +368,34 @@ describe("«Combos»", () => {
   });
 });
 
+describe("«Combos»: precio y accesibilidad", () => {
+  it("la fecha de vigencia de la promoción no lleva el peso del precio", () => {
+    const { html, raiz } = dibujar(COMBOS);
+    const hasta = raiz.querySelector("[data-precio-hasta]");
+
+    expect(hasta?.textContent).toMatch(/28 de febrero/);
+    // La hoja de «Combos» la devuelve a peso normal; el monto sigue en seminegrita porque el peso va en su propio contenedor.
+    expect(html).toMatch(/\[data-precio-hasta\]\s*\{[^}]*font-weight:\s*400/);
+    // Y de 15 px: `Precio` le pone el 85 % del tamaño del monto en línea, y solo un `!important` le gana.
+    expect(html).toMatch(/\[data-precio-hasta\]\s*\{[^}]*font-size:\s*15px\s*!important/);
+  });
+
+  it("cada «Consultar» está descrito por el nombre de su combo, así los tres no suenan igual", () => {
+    const { raiz } = dibujar(COMBOS);
+    const botones = [...raiz.querySelectorAll<HTMLAnchorElement>("a[data-boton-de-accion]")];
+
+    expect(botones).toHaveLength(COMBOS.combos.length);
+    const ids = botones.map((boton) => boton.getAttribute("aria-describedby"));
+    expect(new Set(ids).size).toBe(botones.length);
+    ids.forEach((id, posicion) => {
+      expect(id).toBeTruthy();
+      const titulo = raiz.querySelector(`[id="${id}"]`);
+      expect(titulo?.tagName).toBe("H3");
+      expect(texto(titulo)).toBe(COMBOS.combos[posicion]!.nombre);
+    });
+  });
+});
+
 describe("las anclas y el registro", () => {
   it("cada sección tiene el ancla de D16 (`queEs`, `comoPedir` y `combos`)", () => {
     const casos: [Seccion, string][] = [

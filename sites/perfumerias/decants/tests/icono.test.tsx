@@ -25,7 +25,10 @@ const conPaleta = (paleta: "decantsBotella" | "decantsNoche", nombre = contenido
   ajustes: { ...contenidoDeDecants.ajustes, paleta, nombre },
 });
 
-beforeEach(() => cms.obtenerSitio.mockReset());
+// Con llaves: devolver el mock haría que vitest lo llame como limpieza al terminar cada prueba.
+beforeEach(() => {
+  cms.obtenerSitio.mockReset();
+});
 
 describe("el ícono del sitio", () => {
   it("es la gota en el acento sobre el fondo de la paleta, en PNG cuadrado", async () => {
@@ -59,5 +62,25 @@ describe("el ícono del sitio", () => {
     expect(json).not.toContain("Nombre Inconfundible");
     expect(json).not.toContain("N");
     expect(json).not.toMatch(/"children":"[^"]+"/);
+  });
+
+  it("si el CMS no responde, cae a la paleta Botella en vez de romper", async () => {
+    cms.obtenerSitio.mockImplementation(async () => {
+      throw new Error("el CMS no responde");
+    });
+    const icono = await import("@/app/icon");
+    await icono.default();
+    const json = JSON.stringify(dibujado.elemento);
+
+    expect(json).toContain(PALETA_DECANTS_BOTELLA.acento);
+    expect(json).toContain(PALETA_DECANTS_BOTELLA.fondo);
+  });
+
+  it("si el CMS manda una paleta que no es de este sitio, también cae a Botella", async () => {
+    cms.obtenerSitio.mockResolvedValue({ ...contenidoDeDecants, ajustes: { ...contenidoDeDecants.ajustes, paleta: "otraPaleta" } });
+    const icono = await import("@/app/icon");
+    await icono.default();
+
+    expect(JSON.stringify(dibujado.elemento)).toContain(PALETA_DECANTS_BOTELLA.fondo);
   });
 });

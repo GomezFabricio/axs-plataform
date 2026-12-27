@@ -88,7 +88,7 @@ export function FotoYExplicacion({ seccion, ajustes }: PropiedadesDeSeccion<Secc
             <h2 id={idDelTitulo(ancla)} style={TITULO_CHICO}>
               {seccion.titulo}
             </h2>
-            <p data-explicacion="" style={{ ...EXPLICACION, fontSize: "clamp(26px,3.2vw,40px)", lineHeight: 1.2 }}>
+            <p data-explicacion="" style={{ ...EXPLICACION, fontSize: "clamp(28px,3.2vw,40px)", lineHeight: 1.2 }}>
               {seccion.explicacion}
             </p>
             {hayTexto(seccion.frasco) ? (

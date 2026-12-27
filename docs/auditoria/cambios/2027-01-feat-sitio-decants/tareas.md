@@ -856,17 +856,21 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
 **Files:** `packages/secciones/src/paletas/decants.ts` (si cambia algún valor), `sites/perfumerias/decants/app/globals.css`,
 `PRODUCT.md`, y lo que las capturas pidan arreglar (cada arreglo con su test).
 
-- [ ] **Step 1: Capturas de la página entera** con las dos paletas, a 1440 y 390, con y sin menos movimiento, sobre
+- [x] **Step 1: Capturas de la página entera** con las dos paletas, a 1440 y 390, con y sin menos movimiento, sobre
   `axs_verif_decants_capturas` (carga sin carpeta provisoria). Las secciones ocultas, mostradas una por vez en un borrador.
-- [ ] **Step 2: Lado a lado con Casa Benítez** (riesgo 4): portada, catálogo y ficha de los dos con su paleta clara. Si se parecen,
+- [x] **Step 2: Lado a lado con Casa Benítez** (riesgo 4): portada, catálogo y ficha de los dos con su paleta clara. Si se parecen,
   se ajusta la composición, nunca el acento fijado por Fabricio.
-- [ ] **Step 3: Valores finales** de las paletas y la tipografía (DM Serif solo en 28 px o más y en el nombre de la ficha). Si cambia
+- [x] **Step 3: Valores finales** de las paletas y la tipografía (DM Serif solo en 28 px o más y en el nombre de la ficha). Si cambia
   un valor, la matriz de la 12 vuelve a pasar.
-- [ ] **Step 4: La vista previa local** (D38): carga con la carpeta provisoria sobre `axs_verif_decants_local`, vista previa desde el
+- [x] **Step 4: La vista previa local** (D38): carga con la carpeta provisoria sobre `axs_verif_decants_local`, vista previa desde el
   panel y el sitio en 3105: las diez fotos con la leyenda, ninguna como prueba. Capturas en
   `.superpowers/sdd/capturas/decants/tarea-16/vista-local/`, que no se versionan. `git status --short` sin imágenes nuevas.
-- [ ] **Step 5: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 6: Desmontar** bases y procesos. Commit si hubo cambios: `feat(decants): valores finales de paletas y tipografía`
+- [x] **Step 5: Verde, suite completa y comparación de Sabrina.**
+- [x] **Step 6: Desmontar** bases y procesos. Commit si hubo cambios: `feat(decants): valores finales de paletas y tipografía`
+
+Hecho (2026-12-27, D59): las capturas de la página entera (dos paletas, 1440, 768 y 390, con y sin movimiento reducido), las promociones y las opiniones ocultas una por vez, el lado a lado con Casa Benítez, los valores
+finales (sin cambios en las paletas; el serif de cartel por la regla de los 28 px, con dos excepciones a confirmar), la vista previa local probada de punta a punta con una persona titular (receta en D59 y en `PRODUCT.md`), el
+teclado, el movimiento reducido y la consola. Comparaciones: Sabrina, Casa Benítez y Acosta contra `5772c41` y Acosta y Rocío contra `5cdd713`, «Pasa» a 1440 y 390.
 
 Quedan para Fabricio: aprobar las capturas y los valores (D27 y D37), y mirar la vista previa local con su propia base.
 

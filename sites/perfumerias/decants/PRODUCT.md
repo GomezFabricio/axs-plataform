@@ -49,11 +49,14 @@ distribuidor oficial de una marca, o que parezca una tienda de remate o el negro
     botones llenos, el logotipo y el título de la portada, no el fondo de una sección.
 - **Tipografía: DM Serif Display y Hanken Grotesk** (`lib/fuentes.ts`). El serif tiene un solo peso (400) y su itálica; se usa en
   títulos de 28 px o más y en el nombre del perfume de la ficha. Todo lo demás (el nombre en la tarjeta, los precios, las notas, los
-  rótulos) va en Hanken Grotesk. `font-synthesis: none`: el navegador no inventa una negrita.
+  rótulos) va en Hanken Grotesk. `font-synthesis: none`: el navegador no inventa una negrita. El paquete escribe el serif en el nombre
+  de la tarjeta y en las preguntas frecuentes: la hoja del sitio (`app/globals.css`) pasa esos dos lugares a Hanken sin tocar el
+  paquete. **Excepciones medidas en la tarea 16:** el logotipo de la cabecera y del pie (24 y 26 px: es la marca, no un título) y el
+  título de la portada cuando tiene más de 40 caracteres (25 px hasta 932 px de ancho: lo decide `tamanoDelTitulo` del paquete).
 - **Logotipo.** Sin logo cargado, la cabecera dibuja el nombre del sitio en el serif y en `--acento-texto`, con la gota final como un
   círculo en `--acento`, y debajo el descriptor del pie en mayúsculas espaciadas. Cambiar el nombre es cambiar un texto del panel. El
   ícono de la pestaña es la gota sola, sin inicial.
-- **Radios.** Suaves, sin píldora (`app/globals.css`: 4, 12 y 6 px); los cierra la tarea 16 con capturas.
+- **Radios.** Suaves, sin píldora (`app/globals.css`: 4, 12 y 6 px); la tarea 16 los miró en las capturas de las dos paletas y los dejó.
 
 ## Palabras y frases que no se usan
 
@@ -107,3 +110,15 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
 - Cada paleta pasa AA (4,5:1) en el texto chico y en el texto sobre el acento (un test lo mide en `packages/secciones`).
 - Ningún contenedor tiene un `overflow` que suelte lo que queda quieto al bajar (`tests/sticky.test.tsx`).
 - Controles táctiles de 44 px como mínimo **(inferido** de los botones del paquete).
+
+## La vista previa en local
+
+El botón «Vista previa» del panel y la vista al costado del editor se prueban a mano así (D59 del expediente):
+
+- El CMS en `http://localhost:3101` con `URL_BASE_DE_VISTA_PREVIA=http://127.0.0.1:3105` y `PAYLOAD_SERVER_URL=http://localhost:3101`.
+- El sitio en **otro nombre de host**, `http://127.0.0.1:3105`, con `CMS_URL=http://localhost:3101` y `URL_DEL_PANEL=http://localhost:3101`
+  (sin esta, el sitio responde `frame-ancestors 'none'` y el editor deja la vista al costado en blanco).
+- Con el CMS y el sitio en `localhost` con puertos distintos las cookies son del mismo host: las fotos del CMS reescriben
+  `__prerender_bypass` y, al recargar, la vista previa vuelve a lo publicado. Con `127.0.0.1` para el sitio no pasa.
+- `next start` anda (la cookie `Secure` de la vista previa se guarda en `127.0.0.1`). `next dev` también muestra el borrador, pero la vista al
+  costado no se hidrata: el servidor de desarrollo bloquea sus recursos (`allowedDevOrigins`), así que ahí no se prueba.

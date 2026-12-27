@@ -13,7 +13,7 @@
   Esquinas suaves y botones apenas redondeados, no en píldora: acompañan al serif de cartel y al frasco de vidrio, y separan este
   sitio de Casa Benítez (2 px), de los moldes genéricos (6, 14 y 999 px) y de Sabrina (12, 20 y 999 px). No llegan a todo: las
   tarjetas de las opiniones y del contacto del paquete tienen su radio escrito (20 y 22 px) y el botón flotante es redondo. Los
-  valores los cierra la tarea 16 con capturas.
+  valores los cerró la tarea 16 con capturas de las dos paletas a 390, 768 y 1440: se quedaron en 4, 12 y 6 px.
 */
 :root {
   --radio-sm: 4px;
@@ -53,6 +53,43 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow-x: clip;
+}
+
+/*
+  El serif de cartel va de 28 px para arriba y en el nombre de la ficha (sección 13 del diseño); lo demás, en Hanken Grotesk. El paquete
+  escribe la fuente de los títulos en el nombre de la tarjeta del catálogo (20 a 24 px) y en las preguntas de las frecuentes (20 a 27 px):
+  en esos dos lugares la variable apunta a la fuente del texto, y el estilo en línea del componente se resuelve en Hanken sin tocar el
+  paquete (la ficha no está dentro de la tarjeta: conserva el serif). Sin la fuente de cartel, el nombre pide su propio peso.
+*/
+[data-producto],
+#faq button {
+  --fuente-titulos: var(--fuente-texto);
+}
+
+[data-producto] [data-nombre] {
+  font-weight: 600;
+}
+
+/*
+  El foco del teclado. Las preguntas frecuentes y el botón flotante, que son del paquete y no traen su propio foco, toman el mismo anillo que los botones del sitio: 2 px en el acento del
+  texto, separado 3 px. En vez del anillo azul del navegador, que sobre el verde no sale del mismo sistema.
+*/
+#faq button:focus-visible,
+.axs-boton-flotante:focus-visible {
+  outline: 2px solid var(--acento-texto);
+  outline-offset: 3px;
+}
+
+/*
+  Las fotos de la ficha (la del producto y la de prueba) llevan un filete de 1 px. Las fotos del fabricante tienen fondo blanco y la de
+  prueba puede tenerlo claro: sin el filete, el corte entre una foto, su leyenda y la foto que sigue (a 390 px van de arriba abajo, a todo
+  el ancho) depende de un cambio de tono leve y la leyenda parece de la foto de abajo. Con `outline` hacia adentro: el filete queda
+  encima de la imagen y no cambia el tamaño de nada.
+*/
+.catalogo-ficha-foto,
+[data-foto-de-prueba] {
+  outline: 1px solid var(--borde-tenue);
+  outline-offset: -1px;
 }
 
 ::selection {

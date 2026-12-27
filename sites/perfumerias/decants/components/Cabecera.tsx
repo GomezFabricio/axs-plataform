@@ -91,6 +91,8 @@ export function Cabecera({ ajustes }: { ajustes: Ajustes }) {
               lineHeight: 1.3,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
+              // Con dos líneas, las parte parejas: sin esto, a 390 px el punto medio queda colgando al final de la primera.
+              textWrap: "balance",
               color: "var(--texto-secundario)",
             }}
           >

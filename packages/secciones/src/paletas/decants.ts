@@ -8,8 +8,8 @@ import { armarPaletaDelCatalogo, type BaseDelCatalogo } from "./armarPaleta";
  *
  * Los valores son los de la sección 12 salvo `campoBorde`, que la matriz de contraste de D83 del proyecto 4 exige de 3:1 sobre
  * `campoFondo` (WCAG 1.4.11): con los del diseño daba 1,66:1 en Botella y 1,77:1 en Noche. El molde no tiene formulario y el
- * borde no se dibuja, pero la matriz recorre todas las paletas del catálogo (D58 del sitio de decants). La tarea 16 cierra el
- * resto con capturas.
+ * borde no se dibuja, pero la matriz recorre todas las paletas del catálogo (D58 del sitio de decants). La tarea 16 los miró en las
+ * capturas de las dos paletas (390, 768 y 1440) y no cambió ningún valor.
  *
  * Contraste de los pares que miden los tests: el más justo es `textoTenue` sobre `fondoTenidoIntenso` en Botella (4,95:1) y sobre
  * `acentoSuave` en Noche (4,96:1). El fondo de Botella mide en OKLCH claridad 0,970, croma 0,004 y tono 157°, lejos de la familia

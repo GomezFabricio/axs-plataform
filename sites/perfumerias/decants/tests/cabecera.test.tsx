@@ -42,6 +42,10 @@ describe("la cabecera del sitio de decants", () => {
     expect(html).toMatch(/data-descriptor=""[^>]*text-transform:uppercase/);
   });
 
+  it("el descriptor parte sus líneas balanceadas: a 390 px no deja el punto medio colgando al final de la primera línea", () => {
+    expect(dibujar(AJUSTES)).toMatch(/data-descriptor=""[^>]*text-wrap:balance/);
+  });
+
   it("con logo, dibuja la imagen con su texto alternativo y no el nombre ni la gota", () => {
     const html = dibujar(CON_LOGO);
 
