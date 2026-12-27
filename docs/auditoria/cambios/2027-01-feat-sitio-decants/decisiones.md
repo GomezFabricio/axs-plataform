@@ -1202,3 +1202,58 @@ coincide mostró `@axs/decants@0.1.0 prebuild`, imprimió «el build no sigue» 
 cero: el mismo comando corre una sola vez.
 **Costo si está mal:** quien quiera volver al `prebuild` cambia dos líneas por sitio y el test. Nada más depende del nombre.
 **Quién:** [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]: mover la guardia de `prebuild` a `build` aunque la causa que dio la revisión no se reprodujo.
+
+## D62: La revisión final de la rama, las cinco roturas que faltaban, el JSON contra `5772c41` y los arreglos de la tanda (2026-12-27)
+
+**Qué:** tres revisores leyeron la rama entera (`5772c41..9a5bf94`: el CMS, los paquetes y los sitios con los documentos; sus informes, fuera de git, en `.superpowers/sdd/tareas-2027-01-feat-sitio-decants/revision-final-*.md`). Ninguno encontró un defecto crítico. Esta entrada junta lo que se hizo con lo que dijeron.
+
+- **Cinco reglas que D61 no había roto** (CLAUDE.md pide romper a propósito las reglas de permisos y de contenido público antes de cerrar). Cada una se rompió sola, sobre un `git worktree` temporal fuera del repo (el árbol en `88a8006`, `pnpm test` completo en `apps/cms` por rotura: 159 archivos y 3.055 tests, unos 7 minutos cada una), y se restauró con `git checkout` antes de la siguiente; el worktree quedó limpio y se borró. **La suite notó las cinco; no hizo falta escribir ningún test.**
+
+| Id | Regla | Archivo y línea rotos | Cae (de) | Un test que cae |
+|---|---|---|---|---|
+| R16 | la bandera `imagenIlustrativa` que prende la leyenda (rota a `false`) | `apps/cms/src/secciones/contrato/productos.ts:92` | 7 (3.055) en 6 archivos | `armarContenido` los productos del armado: imagenIlustrativa es verdadero solo con la foto 1 poblada, del cliente y marcada |
+| R17 | la foto de prueba es de la biblioteca del cliente, al guardar un producto (se saca `imagenDePrueba` de `CAMPOS_DE_FOTO`) | `apps/cms/src/collections/Productos.ts:115` | 1 (3.055) | la foto de prueba de otro cliente se rechaza, al crear y al cambiar |
+| R18 | juzgar la marca antes de reemplazar el archivo (el hook sale sin hacer nada) | `apps/cms/src/collections/Medios.ts:107` | 2 (3.055) | reemplazar el archivo y cambiar la marca en el mismo pedido: una persona del cliente no desmarca una foto así, y el archivo anterior sigue en su lugar |
+| R19 | el nombre provisorio no se publica (la regla devuelve siempre vacío) | `apps/cms/src/secciones/reglas/publicacion.ts:425` | 4 (3.055) en 2 archivos | la regla del nombre provisorio: un sitio de decants que conserva el nombre provisorio no se publica, y dice qué falta |
+| R20 | la segunda barrera de la foto del combo (se saca la condición de la foto ilustrativa) | `apps/cms/src/secciones/bloques/decants/combos.ts:93` | 1 (3.055) | «Combos»: la foto del combo marcada como ilustrativa no llega, aunque una regla fallara; la de otro cliente tampoco |
+
+  Los tests que caen con R16 son siete: `armarContenido` (1), `producto-extendido-en-el-contrato` (2), `carga-de-muestra` (1), `carga-de-casa-benitez` (1), `acosta-y-casa-benitez-sin-cambios` (1) y `carga-de-decants` (1). Con R17 a R20 cae, además, siempre el mismo test de `carga-de-decants` («la carpeta por omisión es la de las fotos provisorias fuera de git, que git ignora»): **no es de ninguna rotura**, falla igual con el worktree sin tocar porque `git check-ignore` no encuentra `.superpowers/` en un worktree (esa carpeta está fuera de git), y no se cuenta en la tabla.
+- **El JSON publicado contra `5772c41`** (el paso 3 de la tarea 9, que nadie había repetido sobre la rama entera). Base `axs_verif_json_antes`: un worktree de `5772c41` con su propia instalación migró y cargó con `cms:seed -- --forzar` (con `NODE_ENV=production`); se leyó lo publicado de Acosta, Casa Benítez, Sabrina y Rocío Villalba con `leerContenidoPublicado` (la función del endpoint, `zz-dump.ts` con los cuatro slugs); un worktree de `88a8006` aplicó sus ocho migraciones de decants sobre la misma base y se leyó otra vez; se comparó con `herramientas/comparar.mjs` y `sinLasClavesNuevas`:
+
+  ```
+  perfumeria-acosta: IGUAL (secciones 6, productos 25, bytes 20572); después trae las claves nuevas: true
+  casa-benitez: IGUAL (secciones 11, productos 27, bytes 25131); después trae las claves nuevas: true
+  sabrina: IGUAL (secciones 12, productos 0, bytes 11511); después trae las claves nuevas: false
+  rocio-villalba: IGUAL (secciones 13, productos 0, bytes 9545); después trae las claves nuevas: false
+  ```
+  Sin quitar las claves, la lista completa de lo que cambia (rutas nuevas, ninguna quitada, ningún valor distinto en las rutas comunes) es solo esto. **Acosta:** de cada producto `notasSimples`, `paraCuando`, `numeroDeBotella`, `imagenIlustrativa` e `imagenDePrueba`; del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y `prueba`; de los ajustes `textosDeFotos` (`ilustrativa` e `ilustrativaDetalle`). **Casa Benítez:** lo mismo, más `nota` en la pasarela. **Sabrina y Rocío:** solo `textosDeFotos`. Control: con un monto cambiado a mano, Acosta da DISTINTO (la comparación mide). Los mensajes de WhatsApp, los textos alternativos y el resto de lo que no se ve no cambian.
+- **Los arreglos de la tanda** (cada uno en su commit, con su test): las cargas marcadas ya no dependen de las fotos reales del muestrario (`6ee812c`; se probó con un `lapacho.webp` de prueba en la copia de la carpeta dentro del worktree, nunca en la real: con el código viejo fallan los dos tests «se carga marcada», con el nuevo pasan); la verificación del material pasa a `build` (ver la corrección a D60 de arriba, `88a8006`); `Medios` sin duplicar (`d8bf6c5`); una nota de la pasarela de solo espacios es una nota ausente (`8a32278`); los encabezados de cuatro migraciones (`a6ec7d5`). [Decidido por el orquestador de la revisión el 2026-12-27, a confirmar por Fabricio]: `disableDuplicate` en `Medios` (la otra salida era que la copia heredara la marca) y que una nota con espacios no llegue al sitio ni como texto.
+- **Lo que no se arregló, a propósito:** los diferidos «fix later» de los tres informes (por ejemplo las claves nuevas del contrato sin valor por defecto para una respuesta en caché de antes de migrar, `unirLista` en el servidor, `lugaresDondeSeUsaLaFoto` sin acotar al cliente de la foto, el piso de 28 px en `packages/secciones`, las excepciones del serif de la cabecera y del 404). Están en los informes y en el cierre del README.
+
+**Por qué:** una suite en verde no prueba que las reglas frenen: prueba que las reglas que tiene un test hoy no se rompieron. Romper la regla y ver caer un test es la única forma de saber que el test la mide.
+**Costo si está mal:** son documentos, tests y dos arreglos chicos; `disableDuplicate` se saca en una línea si Fabricio prefiere que la copia herede la marca.
+**Quién:** [Propuesta]; los dos arreglos de arriba, como están dichos.
+
+## D63: Las decisiones del plan usadas, DP1 a DP13 (2026-12-27)
+
+**Qué:** las trece decisiones de «Decisiones del plan» de `tareas.md` se usaron así. Lo que cambió al ejecutarlas ya está en la decisión de cada tarea; acá se junta en un lugar.
+
+| DP | Qué decía | Tarea que la usó | Cómo quedó |
+|---|---|---|---|
+| DP1 | Claves de las tres exclusivas (`decantsQueEs`, `decantsComoPedir`, `decantsCombos`), sus variantes, familias y etiquetas en `catalogo/decants/claves.ts` | 11 (D54) | Como el plan. |
+| DP2 | Vocabulario de producto: momentos, estaciones, grupos de filtros, tope de notas, formato del número, `MINIMO_PARA_FILTROS = 9`, `claveDeComparacion` y `normalizarNumeroDeBotella` | 1, 4 y 5 (D43, D46, D47) | Los tipos se llaman `MomentoDelDia` y `EstacionDelAnio` (`Momento` ya era un tipo del contrato). Toda comparación de notas y de casas pasa por `claveDeComparacion`. |
+| DP3 | `Molde` suma `ofreceLogo`, `generoYFamiliaOpcionales` y `minimoParaFiltros`; `armarMolde` rechaza un mínimo que no sea entero de 2 o más | 4, 11 y 12 (D46, D54, D55) | Como el plan. La tarea 11 sumó `ocultaSinPrecioEnTodoElSitio` con el mismo patrón (D54), que declara solo `MOLDE_DECANTS`. |
+| DP4 | Género y familia sin `required`, con una regla de cada guardado según el molde del sitio del cliente | 4 (D46) | Como el plan, con los mensajes dichos; la descripción del panel quedó sin el «Opcional.» del diseño, porque para los moldes genéricos no lo es. El criterio es una sola función (`elMoldePermiteProductosSinGenero`). |
+| DP5 | `ContextoDeArmado.molde` y `SeccionDeCatalogoSchema.minimoParaFiltros`: el mínimo de los filtros viaja en el contrato | 5 (D47) | Como el plan. |
+| DP6 | `mensajeDeConsultaPara`, `accionDeConsulta` con el marcador `{casa}`; `mensajeDeConsultaDeCombo` | 4 y 11 (D46, D54) | Como el plan; un mensaje sin `{casa}` da el texto de siempre. |
+| DP7 | `lugaresDondeSeUsaLaFoto` en `archivosEnUso.ts` | 2 (D44) | Como el plan. La revisión final anotó que lee todos los sitios y todos los productos sin filtrar por el cliente de la foto: es una pérdida mínima si Axs cambia una foto de dueño y queda diferida. |
+| DP8 | `aMedioDePrueba`: nulo si no está poblada, es de otro cliente o está marcada; nunca silueta | 4 (D46) | Como el plan; es la segunda barrera del endpoint (la primera son los hooks de la colección). |
+| DP9 | `AjustesSchema.textosDeFotos` con topes 24 y 120 | 5 (D47) | Como el plan; llega siempre al contrato y con un valor por defecto. |
+| DP10 | `LeyendaIlustrativa`, un `<p>` hermano de la caja de la foto | 6 (D48) | Como el plan. Dónde va en cada sección lo fijó D48 (dentro de un botón es un `span` con `aria-describedby`; en la pasarela va con la información del producto, y esa ubicación queda a confirmar por Fabricio). |
+| DP11 | Los filtros por grupo en `partes.tsx` (`Filtro`, `valoresDelProducto`, `filtrosDe`, `filtrar`) | 7 (D49) | Como el plan. D49 sumó que la lista agrupa por casa con la misma clave que el filtro y que momento y estación salen en el orden de su vocabulario. |
+| DP12 | La pasarela entra al molde con su material (tarea 18) | 12, 13 y 17 (D55, D56, D60) | **Diferida:** no hay material filmado. `MOLDE_DECANTS` no la lista, la carga no la pone, y la tarea 17 dejó las herramientas, el registro, el cuadro de inicio y la nota listos. |
+| DP13 | Datos de prueba: `fixtures/decants.ts` con diez perfumes y el contenido de prueba | 11 y 13 (D54, D56) | La etiqueta del frasco entero es «frasco de 100 ml» y no «frasco cerrado de 100 ml» (la colección admite 20 caracteres por etiqueta y esa tiene 24). La carga arma el sitio antes que los perfumes, y no al revés como decía el plan, porque sin sitio del molde la colección exige género y familia. |
+
+**Por qué:** el plan pide dejar asentadas en `decisiones.md` las decisiones del plan que se usaron, para que quien lea el expediente no tenga que cruzar `tareas.md` con las trece decisiones de las tareas.
+**Costo si está mal:** es una tabla de lectura; no cambia código.
+**Quién:** [Propuesta]
