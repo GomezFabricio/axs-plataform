@@ -50,9 +50,10 @@ distribuidor oficial de una marca, o que parezca una tienda de remate o el negro
 - **Tipografía: DM Serif Display y Hanken Grotesk** (`lib/fuentes.ts`). El serif tiene un solo peso (400) y su itálica; se usa en
   títulos de 28 px o más y en el nombre del perfume de la ficha. Todo lo demás (el nombre en la tarjeta, los precios, las notas, los
   rótulos) va en Hanken Grotesk. `font-synthesis: none`: el navegador no inventa una negrita. El paquete escribe el serif en el nombre
-  de la tarjeta y en las preguntas frecuentes: la hoja del sitio (`app/globals.css`) pasa esos dos lugares a Hanken sin tocar el
-  paquete. **Excepciones medidas en la tarea 16:** el logotipo de la cabecera y del pie (24 y 26 px: es la marca, no un título) y el
-  título de la portada cuando tiene más de 40 caracteres (25 px hasta 932 px de ancho: lo decide `tamanoDelTitulo` del paquete).
+  de la tarjeta, en las preguntas frecuentes (las dos variantes) y en el título de la portada cuando pasa de 40 caracteres (25 px): la hoja
+  del sitio (`app/globals.css`) pasa los dos primeros a Hanken y le pone un piso de 28 px al tercero, sin tocar el paquete. El producto
+  grande de las promociones «vitrina» conserva el serif (es un título de 28 px o más). **Excepción medida:** el logotipo de la cabecera y del pie (24 y 26 px:
+  es la marca, no un título).
 - **Logotipo.** Sin logo cargado, la cabecera dibuja el nombre del sitio en el serif y en `--acento-texto`, con la gota final como un
   círculo en `--acento`, y debajo el descriptor del pie en mayúsculas espaciadas. Cambiar el nombre es cambiar un texto del panel. El
   ícono de la pestaña es la gota sola, sin inicial.

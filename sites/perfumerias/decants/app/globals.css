@@ -57,17 +57,40 @@ body {
 
 /*
   El serif de cartel va de 28 px para arriba y en el nombre de la ficha (sección 13 del diseño); lo demás, en Hanken Grotesk. El paquete
-  escribe la fuente de los títulos en el nombre de la tarjeta del catálogo (20 a 24 px) y en las preguntas de las frecuentes (20 a 27 px):
-  en esos dos lugares la variable apunta a la fuente del texto, y el estilo en línea del componente se resuelve en Hanken sin tocar el
-  paquete (la ficha no está dentro de la tarjeta: conserva el serif). Sin la fuente de cartel, el nombre pide su propio peso.
+  escribe la fuente de los títulos en lugares más chicos y acá se corrigen sin tocarlo:
+  - El nombre de la tarjeta de un producto (20 a 24 px) y las preguntas de las frecuentes, en sus dos variantes (el botón del acordeón y el
+    `<dt>` de «abierta», 20 a 27 px): la variable apunta a la fuente del texto y el estilo en línea del componente se resuelve en Hanken. La
+    ficha no está dentro de la tarjeta: conserva el serif. El producto grande de las promociones «vitrina» (`data-destacada`, 30 a 44 px)
+    tampoco entra: es un título grande y se queda en serif. Sin la fuente de cartel, el nombre pide su propio peso.
+  - El título de cada casa de la lista del catálogo (24 a 30 px) y la cita destacada de las opiniones (24 a 38 px): se les pone el piso de 28 px
+    con el mismo recurso, reconociendo la cita por el tamaño que trae en línea. El atributo `style` sale sin espacios del servidor y con espacios
+    cuando un componente de cliente lo vuelve a escribir (con menos movimiento), así que cada selector tiene las dos formas.
+  - El título de la portada: el paquete lo dibuja de 25 px hasta 932 px de ancho cuando pasa de 40 caracteres (`tamanoDelTitulo`). Se lo
+    reconoce por el tamaño que trae en línea y se le pone un piso de 28 px, sin cambiar los títulos cortos (`hojaDelSitio.test.tsx` ata el
+    selector al tamaño que el paquete escribe: si el paquete lo cambia, la prueba avisa).
 */
-[data-producto],
-#faq button {
+[data-producto]:not([data-destacada]),
+#faq button,
+#faq dt {
   --fuente-titulos: var(--fuente-texto);
 }
 
-[data-producto] [data-nombre] {
+[data-producto]:not([data-destacada]) [data-nombre] {
   font-weight: 600;
+}
+
+.catalogo-lista-casa > .catalogo-lista-titulo {
+  font-size: clamp(28px, 2.4vw, 30px);
+}
+
+blockquote > p[style*="clamp(24px,3vw,38px)"],
+blockquote > p[style*="clamp(24px, 3vw, 38px)"] {
+  font-size: clamp(28px, 3vw, 38px) !important;
+}
+
+#portada h1[style*="clamp(25px,3vw,44px)"],
+#portada h1[style*="clamp(25px, 3vw, 44px)"] {
+  font-size: clamp(28px, 3vw, 44px) !important;
 }
 
 /*
