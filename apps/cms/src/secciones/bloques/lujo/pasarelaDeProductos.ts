@@ -51,7 +51,8 @@ export function aContratoPasarelaDeProductos(bloque: PasarelaDeProductos, contex
     tipo: "pasarelaDeProductos",
     variante: bloque.variante,
     titulo: bloque.titulo || null,
-    nota: bloque.nota || null,
+    // Una nota de solo espacios es una nota ausente: no llega a la pasarela como un `<p>` vacío.
+    nota: bloque.nota?.trim() ? bloque.nota : null,
     diapositivas: (bloque.diapositivas ?? [])
       .flatMap((diapositiva) => {
         const producto = productoElegido(diapositiva.producto, disponibles);

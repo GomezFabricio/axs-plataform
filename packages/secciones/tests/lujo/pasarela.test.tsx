@@ -296,13 +296,16 @@ describe("la nota de la pasarela", () => {
     expect(contenedor.querySelector("[data-nota]")!.textContent).toBe(NOTA);
   });
 
-  it("sin nota (nula o vacía) la pasarela no dibuja nada de más", () => {
+  it("sin nota (nula, vacía o de solo espacios) la pasarela no dibuja nada de más", () => {
     const sinNada = renderToStaticMarkup(elementoDe(seccionDePasarela({ nota: null }), MANIFIESTO_DE_PRUEBA, "suave"));
     const vacia = renderToStaticMarkup(elementoDe(seccionDePasarela({ nota: "" }), MANIFIESTO_DE_PRUEBA, "suave"));
+    // Una respuesta guardada de antes de que el CMS recortara la nota todavía puede traer espacios: el componente no dibuja un `<p>` vacío.
+    const deEspacios = renderToStaticMarkup(elementoDe(seccionDePasarela({ nota: "  \u00a0 " }), MANIFIESTO_DE_PRUEBA, "suave"));
 
     expect(sinNada).not.toContain("data-nota");
     expect(sinNada).not.toMatch(/<section[^>]*data-con-nota/);
     expect(vacia).toBe(sinNada);
+    expect(deEspacios).toBe(sinNada);
   });
 
   it("la nota no cambia el resto de la página: sacada, queda el HTML de la pasarela sin nota", () => {

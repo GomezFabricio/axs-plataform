@@ -521,10 +521,11 @@ describe("la nota de la pasarela (tarea 17 del sitio de decants)", () => {
     return { clienta, sitio, titular: await crearDuena(clienta) };
   }
 
-  it("la pasarela guardada con nota la entrega, y sin nota o con una vacía la entrega nula", async () => {
+  it("la pasarela guardada con nota la entrega, y sin nota, con una vacía o de solo espacios la entrega nula", async () => {
     expect(seccion(await publicado((await conNota(NOTA)).clienta), "pasarelaDeProductos")?.nota).toBe(NOTA);
     expect(seccion(await publicado((await conNota(undefined)).clienta), "pasarelaDeProductos")?.nota).toBeNull();
     expect(seccion(await publicado((await conNota("")).clienta), "pasarelaDeProductos")?.nota).toBeNull();
+    expect(seccion(await publicado((await conNota("   ")).clienta), "pasarelaDeProductos")?.nota).toBeNull();
   });
 
   it("una Titular escribe, cambia y borra la nota: es texto del cliente, no material de Axs", async () => {

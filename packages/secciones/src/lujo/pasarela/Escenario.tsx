@@ -54,7 +54,8 @@ export const MINIMO_DE_DIAPOSITIVAS = 2;
 
 export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<SeccionDePasarelaDeProductos> & { manifiesto: ManifiestoDeLujo }): ReactNode {
   const { diapositivas } = seccion;
-  const nota = seccion.nota ? seccion.nota : null;
+  // Una nota de solo espacios es una nota ausente: sin esto dibujaría un `<p>` vacío con su relleno.
+  const nota = seccion.nota?.trim() ? seccion.nota : null;
   const seMueve = useSeMueve();
   const materiales = useMemo(() => diapositivas.map((diapositiva) => materialDePasarela(manifiesto, diapositiva.material)), [diapositivas, manifiesto]);
   const hayMaterial = materiales.length > 0 && materiales.every((material) => material !== null);
