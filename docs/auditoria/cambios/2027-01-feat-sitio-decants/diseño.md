@@ -604,7 +604,7 @@ El nombre y el logo se cargan desde el panel, así cambiarlos no pide rediseño.
 - **Sin logo cargado, el sitio dibuja el logotipo con el nombre** (`ajustes.nombre`): el nombre en DM Serif
   Display en `--acento-texto`, con la gota final como un círculo de CSS en `--acento`, y debajo, en
   mayúsculas espaciadas y en `--texto-secundario`, el descriptor del pie (`pie.descripcion`, por defecto
-  «Decants · Formosa»). Lo dibuja la cabecera propia del sitio (`components/Cabecera.tsx`), que copia el
+  «Perfumes para probar · Formosa»: va antes de «Qué es un decant», así que no dice «decant», D57). Lo dibuja la cabecera propia del sitio (`components/Cabecera.tsx`), que copia el
   comportamiento de la genérica. Así el logotipo de la marca v0 sale del nombre, y cambiar «Posta» por
   «Testigo» es cambiar un texto. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
 - **La gota va en verde, no en ámbar:** es la consecuencia directa de «verde botella como único acento,

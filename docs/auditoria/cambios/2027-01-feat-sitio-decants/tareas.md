@@ -799,18 +799,19 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
 - La cabecera sin logo: `ajustes.nombre` en la fuente de títulos y `--acento-texto`, la gota final como un círculo de CSS en
   `--acento`, y debajo `pie.descripcion` en mayúsculas espaciadas y `--texto-secundario`.
 
-- [ ] **Step 1: Tests, en rojo:** `sin logo, la cabecera escribe el nombre con la gota y el descriptor del pie`; `con logo, dibuja
+- [x] **Step 1: Tests, en rojo:** `sin logo, la cabecera escribe el nombre con la gota y el descriptor del pie`; `con logo, dibuja
   la imagen`; `cambiar el nombre en los ajustes cambia el logotipo`; `robots dice no indexar`; `el ícono no usa el nombre`; `cada tipo
   del registro tiene componente` (relajado a los que lo tienen; la 15 lo cierra); los de las copias, iguales a los de Casa Benítez.
-- [ ] **Step 2: Verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa, `pnpm install --frozen-lockfile --offline` y `pnpm --filter @axs/decants build`.** Sin red el
+- [x] **Step 2: Verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa, `pnpm install --frozen-lockfile --offline` y `pnpm --filter @axs/decants build`.** Sin red el
   build no baja las fuentes: se anota y alcanza con `pnpm typecheck`.
-- [ ] **Step 5: Mirarlo:** carga sobre `axs_verif_decants_sitio`, CMS en 3101 y
+- [x] **Step 5: Mirarlo:** carga sobre `axs_verif_decants_sitio`, CMS en 3101 y
   `CMS_URL=http://localhost:3101 pnpm --filter @axs/decants exec next start --port 3105`; la portada, el catálogo, la ficha y la
-  vista previa abierta desde el panel.
-- [ ] **Step 6: Validar rompiendo:** `frame-ancestors *`; la cookie de la vista previa con `Domain`; un texto escrito en la cabecera.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): la aplicación del sitio de decants`
+  vista previa abierta desde el panel. (Hecho en 3101 y 3104, con las tres exclusivas como marcadores solo en el worktree de verificación; la vista previa
+  con sesión del panel no se probó a mano: ver D57.)
+- [x] **Step 6: Validar rompiendo:** `frame-ancestors *`; la cookie de la vista previa con `Domain`; un texto escrito en la cabecera.
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): la aplicación del sitio de decants`
 
 ---
 

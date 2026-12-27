@@ -934,3 +934,50 @@ la colección ya hace cumplir o de un test que lo detectó.
 **Costo si está mal:** los combos vacíos se cambian por una lista de muestra con perfumes del cliente cuando haya; los
 inactivos se cambian por un borrado si se prefiere (con el riesgo de las relaciones de los combos).
 **Quién:** [Propuesta]; los combos sin combos, el sitio antes que los perfumes, los inactivos y el valor «Nombre del negocio» (la regla es del orquestador) son de este implementador, a confirmar por Fabricio.
+
+## D57: Lo que decidió la tarea 14, la aplicación del sitio de decants (2026-12-26)
+
+**Qué:**
+- **La aplicación** (`sites/perfumerias/decants/`, `@axs/decants`) es una copia de Casa Benítez (D18, D36): `proxy.ts`, las rutas de la vista previa, `global-error`,
+  `global-not-found`, `sitemap`, `lib/` y los componentes de la vista previa, cada una con el comentario de dónde sale. No trae nada del lujo (`lib/lujo/`,
+  `pruebas/lujo/`, el `prebuild` ni `lujo:traer`, la caché de `next.config.ts`): entra con la tarea 17, y `.gitignore` ya ignora `public/lujo/`. Las versiones de
+  `package.json` son las de Casa Benítez y el importador de `pnpm-lock.yaml` es el mismo bloque con otra ruta (`pnpm install --frozen-lockfile --offline` pasa).
+- **El encabezado de la portada (puntero de la revisión de la tarea 13).** La cabecera de D30 dibujaba «Decants · Formosa» antes que la portada, y la sección 15 pide que
+  la primera vez que aparece «decant» se explique (por eso «Qué es un decant» va segunda). Se resuelve en el contenido, no en el componente: el descriptor por defecto del pie
+  pasa a **«Perfumes para probar · Formosa»** (plantilla y sitio de muestra), así la cabecera sigue dibujando el descriptor de D30 y nada que se ve antes de la explicación
+  dice «decant». Dos tests lo atan: `plantilla-de-decants.test.ts` (descriptor y botón de la cabecera, plantilla y muestra) y `paginaDelSitio.test.tsx` (lo que va desde la
+  cabecera hasta el catálogo no contiene la palabra). El nombre lo pone el cliente y puede llevarla: no es de la plantilla. El pie, que va después de la explicación, repite
+  el mismo texto sin problema. La sección 14 del diseño queda corregida.
+- **La cabecera** (`components/Cabecera.tsx`) copia el comportamiento de `CabeceraGenerica`. Diferencias: el logotipo (nombre en la fuente de los títulos y `--acento-texto`,
+  la gota final como un círculo CSS en `--acento`, el descriptor del pie debajo en mayúsculas espaciadas y `--texto-secundario`); el nombre llega a 30 px en escritorio (el
+  serif de cartel se usa de 28 px, sección 13); **sin alto máximo ni `overflow`**: la genérica recorta el nombre a dos o tres líneas con `overflow: hidden`, y
+  `tests/sticky.test.tsx` prohíbe ese `overflow` en todo contenedor del sitio (rompería lo `sticky` del lujo de la tarea 17). El nombre más largo (30) baja de tamaño y se
+  parte en dos líneas.
+- **Ícono** (`app/icon.tsx`, nuevo): un círculo en `--acento` sobre `--fondo` de la paleta del sitio (los colores salen de `paletaDe`, la misma que dibuja la página), en
+  PNG de 64 px, sin letra ni nombre. Es el círculo de la gota del logotipo, no una gota dibujada: coincide con lo que se ve en la cabecera. A confirmar por Fabricio.
+- **`robots.ts` y `metadatos`:** sin dominio (`urlDelSitio` nulo) `robots.txt` dice `Disallow: /` y la página lleva `noindex, nofollow`; con dominio, como Casa Benítez
+  (`allow` y el mapa del sitio). Es lo que pide la sección 19.
+- **Radios:** el plan no los fijaba. `--radio-sm: 4px`, `--radio-lg: 12px` y `--radio-pill: 6px` (esquinas suaves y botones apenas redondeados, sin píldora: la píldora es un
+  reflejo de plantilla y Casa Benítez ya usa 2 px). Los cierra la tarea 16 con capturas. A confirmar por Fabricio.
+- **Registro:** `lib/registro.ts` = `combinarRegistros(REGISTRO_DE_CATALOGO, REGISTRO_DE_DECANTS_EXCLUSIVAS)`, con el segundo vacío hasta la 15. **Mientras esté vacío, un sitio
+  publicado con alguna de las tres exclusivas visibles no se puede dibujar** (el renderizador lanza: un tipo sin componente es un defecto del registro, no contenido). Los
+  tests usan `tests/soporte/contenido.ts` (`contenidoDibujable`: el sitio de muestra sin las secciones que el registro no dibuja), que con la 15 pasa a ser el mismo contenido;
+  `registro.test.ts` acepta ausentes exactamente las tres exclusivas y falla si falta cualquier otra o si sobra una ajena. La 15 quita esa excepción y `contenidoDibujable`.
+- **Anclas de las exclusivas:** `anclaDe` da `queEs`, `comoPedir` y `combos` (D55); un test del sitio lo fija. En la verificación, con las tres exclusivas dibujadas como
+  marcadores vacíos **solo en el worktree de verificación**, la página del sitio publicado tiene `id` `portada`, `queEs`, `catalogo`, `comoPedir`, `faq`, `enlaces`: los de `anclaDe`.
+  La 15 tiene que poner ese `id` en cada bloque.
+- **El nombre y el logo salen del panel:** la cabecera lee `ajustes.nombre` y `cabecera.logo`; ningún texto, color ni fuente está escrito en un componente
+  (`sinTextosEscritos`, `sinColoresEscritos`). El nombre provisorio «Nombre del negocio» no se publica (D56).
+- **Fotos del fabricante (D35):** la aplicación no trae nada en `public/` (solo `.gitkeep`) y no hace falta tocar `proxy.ts` ni `next.config.ts`: `images.unoptimized` ya hace que
+  las fotos lleguen con la dirección del CMS, y se verificó con la carga de la tarea 13 (las diez, marcadas, con «Imagen ilustrativa» debajo). Los componentes de cliente importan solo
+  de `@axs/cms-client/claves` y de tipos (`clienteLiviano.test.ts`).
+- **Verificación** (`axs_verif_decants_sitio`, CMS en 3101, sitio en 3104; los puertos de la sección «Restricciones globales» del plan dicen 3105, que esta ronda no usa): portada,
+  filtros por casa, momento y estación, ficha, 404 y `robots.txt` a 390 y 1440 en `.superpowers/sdd/capturas/decants/tarea-14/`; Sabrina contra `5772c41`: «Pasa» a 1440 y 390.
+  `next build --webpack` termina bien (con red). La vista previa abierta desde el panel no se probó a mano (no hay persona con sesión en la base de verificación): la cubren los
+  tests copiados de Casa Benítez (`vistaPrevia`, `vistaEnVivo`, `layoutDeLaVistaPrevia`) y se verificó que un token inválido lleva a `/vista-previa/no-disponible` y que
+  `/vista-previa/en-vivo` sin token válido responde 404 con `frame-ancestors 'none'`.
+**Por qué:** la tarea arma la aplicación sin tocar lo que las 13 anteriores dejaron cerrado; el descriptor cambia en el contenido porque es donde la sección 15 se cumple sin
+perder el logotipo de D30.
+**Costo si está mal:** si Fabricio prefiere «Decants · Formosa» en la cabecera, hay que mover la explicación a la primera aparición (la cabecera) o dejar de dibujar el descriptor
+sobre la portada; los radios y el ícono son un cambio de dos archivos.
+**Quién:** [Propuesta]; el descriptor, los radios y el ícono son de este implementador, a confirmar por Fabricio.

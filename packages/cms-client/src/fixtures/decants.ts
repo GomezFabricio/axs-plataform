@@ -401,7 +401,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
     cabecera: { boton: { texto: "Escribinos", accion: WHATSAPP }, logo: null },
     pie: {
       nombre: "Botella Abierta",
-      descripcion: "Decants · Formosa",
+      descripcion: "Perfumes para probar · Formosa",
       enlaces: [],
       nota: "Sitio de demostración de Axs. Botella Abierta es un negocio inventado.",
     },

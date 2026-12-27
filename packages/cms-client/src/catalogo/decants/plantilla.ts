@@ -57,7 +57,9 @@ export const PLANTILLA_DECANTS: Plantilla = {
     cabecera: { boton: { texto: "Escribinos", accion: WHATSAPP }, logo: null },
     pie: {
       nombre: "{nombre}",
-      descripcion: "Decants · Formosa",
+      // El descriptor que la cabecera dibuja debajo del logotipo, antes que la portada: no dice «decant», que se explica en la segunda
+      // sección (sección 15 del diseño, D57).
+      descripcion: "Perfumes para probar · Formosa",
       enlaces: [],
       nota: "Precios en pesos argentinos.",
     },

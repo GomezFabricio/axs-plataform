@@ -133,6 +133,19 @@ describe("la plantilla de decants", () => {
     expect(aplicada.secciones.slice(0, 1).flatMap((seccion) => textosDe(seccion).map(({ texto }) => texto)).join(" ").toLowerCase()).not.toContain("decant");
   });
 
+  it("la cabecera, que va antes de «Qué es un decant», tampoco dice decant (sección 15, D57)", () => {
+    // La cabecera del sitio dibuja el nombre, el descriptor del pie y el botón antes que la portada: la primera vez que aparece la
+    // palabra se explica, y eso pasa en la segunda sección. El nombre lo pone el cliente y puede llevarla: no es de la plantilla.
+    const aplicada = aplicarPlantilla(PLANTILLA_DECANTS, GENERACION);
+    for (const ajustes of [aplicada.ajustes, contenidoDeDecants.ajustes]) {
+      expect(ajustes.pie.descripcion.toLowerCase(), ajustes.pie.descripcion).not.toContain("decant");
+      expect(ajustes.cabecera.boton.texto.toLowerCase()).not.toContain("decant");
+    }
+    expect(aplicada.ajustes.pie.descripcion).toBe(contenidoDeDecants.ajustes.pie.descripcion);
+    const portada = contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "portada");
+    expect(textosDe(portada ?? {}).map(({ texto }) => texto).join(" ").toLowerCase()).not.toContain("decant");
+  });
+
   it("el catálogo nace con casa, momento y estación, oculta lo que no tiene precio y deja el mínimo de los filtros al molde", () => {
     const catalogo = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "catalogo");
     expect(catalogo && "gruposDeFiltros" in catalogo ? catalogo.gruposDeFiltros : []).toEqual(["casa", "momento", "estacion"]);
