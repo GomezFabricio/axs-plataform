@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { fileURLToPath } from "url";
 import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
 import { Clientas } from "./src/collections/Clientas";
+import { CambiosDeParametros } from "./src/collections/cobros/CambiosDeParametros";
 import { Cupones } from "./src/collections/cobros/Cupones";
 import { ListasDePrecios } from "./src/collections/cobros/ListasDePrecios";
 import { Usuarios } from "./src/collections/Usuarios";
@@ -111,7 +112,7 @@ export default buildConfig({
     fallbackLanguage: "es",
     translations: { es: TEXTOS_DEL_PANEL },
   },
-  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios, Productos, ListasDePrecios, Cupones],
+  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios, Productos, ListasDePrecios, Cupones, CambiosDeParametros],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,
   globals: [Parametros],

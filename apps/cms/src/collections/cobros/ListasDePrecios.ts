@@ -9,10 +9,13 @@ import type {
   PayloadRequest,
 } from "payload";
 import { diaArgentino, sumarDias } from "../../cobros/dominio/periodos";
+import { diasDeCobros } from "../../globals/Parametros";
 import type { ListaDePrecios } from "../../payload-types";
 import { ocultarSinPermiso, regla } from "../../permisos/acceso";
 import { ReglaIncumplida } from "../../permisos/errores";
 import { diaDeCalendario } from "../../secciones/contrato/promocion";
+import { abrirElRegistro, comprobarQueSeAnoto, rechazarLoteSinTransaccion } from "../registroDeCambios";
+import { registrarCambioDeUnaLista } from "./registrarParametros";
 
 /**
  * Las listas de precios (diseño de suscripciones y cobros, secciones 5 y 13): una fila por lista con su `vigenteDesde`, un día
@@ -24,15 +27,10 @@ import { diaDeCalendario } from "../../secciones/contrato/promocion";
  * - Una lista que ya empezó (D31) o que ya se avisó (`primerAvisoEn` escrito, D51) no se edita ni se borra. Lo juzgan los hooks
  *   `beforeChange` y `beforeDelete`, no el acceso: con `overrideAccess` el acceso no corre y lo mismo vale para el sistema.
  *   `cobros:avanzar` escribe `primerAvisoEn` directo en la base (`payload.db.update`), sin pasar por estos hooks.
- * - Una lista nueva empieza al menos `diasDeAvisoDeAumento` días después de hoy, para avisar a los clientes (sección 13). La
- *   primera de todas, no.
+ * - Una lista nueva empieza al menos `diasDeAvisoDeAumento` días después de hoy (el parámetro de `parametros`, sección 17), para
+ *   avisar a los clientes (sección 13). La primera de todas, no.
+ * - Cada monto que cambia deja una entrada en `cambios-de-parametros`, en la misma transacción (`registrarParametros.ts`).
  */
-
-/**
- * Los días de aviso de un aumento mientras no sea un parámetro. Es el valor inicial de `diasDeAvisoDeAumento` (diseño, sección 17),
- * que crea la tarea 5 y después edita Axs.
- */
-export const DIAS_DE_AVISO_DE_AUMENTO_INICIAL = 30;
 
 const MENSAJE_DE_LISTA_VIGENTE = "Una lista de precios que ya empezó no se cambia: creá una nueva.";
 const MENSAJE_DE_LISTA_AVISADA = "Una lista de precios que ya se avisó no se cambia: creá una nueva.";
@@ -151,7 +149,7 @@ export const pedirLosDiasDeAviso: CollectionBeforeChangeHook = async ({ data, op
   const dia = diaDeLaLista(data["vigenteDesde"]);
   if (operation === "update" && dia !== null && dia === diaDeLaLista((originalDoc as Record<string, unknown> | undefined)?.["vigenteDesde"])) return data;
   if (operation === "create" && (await hayOtrasListas(req)) === false) return data;
-  const dias = DIAS_DE_AVISO_DE_AUMENTO_INICIAL;
+  const { diasDeAvisoDeAumento: dias } = await diasDeCobros(req);
   const primerDiaPosible = diaArgentino(sumarDias(new Date(), dias));
   // Una fecha que falta o no se lee la rechaza la validación del campo, que corre después de este hook.
   if (dia === null || dia >= primerDiaPosible) return data;
@@ -185,8 +183,12 @@ export const ListasDePrecios: CollectionConfig = {
     delete: regla("precios.editar"),
   },
   hooks: {
+    beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varias listas de precios")],
     beforeChange: [rechazarEditarUnaListaCerrada, pedirLosDiasDeAviso],
     beforeDelete: [rechazarBorrarUnaListaCerrada],
+    // El registro de cambios se escribe dentro de la transacción de la operación (registrarParametros.ts).
+    afterChange: [registrarCambioDeUnaLista],
+    afterOperation: [comprobarQueSeAnoto],
   },
   fields: [
     {

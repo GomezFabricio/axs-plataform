@@ -585,3 +585,35 @@ cambia lo que se construye está acá.
 
 **Por qué:** son decisiones que las tareas 5, 6 y 18 tienen que respetar y que el plan no dice. **Si está mal:** son
 cambios de un archivo cada una (la colección, el menú o la negativa).
+
+## D68: Parámetros de cobros y su registro: lo que la tarea 5 fija para las que siguen (2026-12-28)
+
+**Qué:**
+
+- **Los parámetros viven en el grupo `cobros` del global `parametros`** (columnas `cobros_*`). Se leen con `diasDeCobros(req)`,
+  `textosDeCobros(req)`, `datosDeTransferencia(req)` y `correoDeAvisosDeAxs(req)` (vacío da `null`: sin datos no se ofrece la
+  transferencia y sin correo no se mandan los avisos para Axs), y con `textoDelSitioNoDisponible(payload, req?)`, que la tarea 8
+  lee sin petición. `TextosDeCobros` es `{ textoDelSitioNoDisponible, textosDeLaFranja: { enGracia, pausada, vencida }, correos:
+  Record<TipoDeCorreo, { asunto, cuerpo }> }`. `MARCAS_DE_CORREO`, `TIPOS_DE_CORREO` (los catorce de la sección 18) y
+  `completarMarcas` están en `cobros/textos.ts`; una marca sin valor se deja escrita, no se borra.
+- **`diasDeAvisoDeAumento` reemplaza a `DIAS_DE_AVISO_DE_AUMENTO_INICIAL`:** una lista de precios nueva empieza al menos esos días
+  después de hoy, y el mensaje dice el número del parámetro.
+- **Los valores por defecto de las columnas son los iniciales del código** (`cobros/textos.ts` y la tabla de `Parametros.ts`): la
+  fila que ya existía los toma al migrar. Un test compara las dos listas, y por eso ningún texto inicial lleva comillas simples.
+- **El registro `cambios-de-parametros`** guarda `objeto` (`parametros` o `listaDePrecios`), `referencia` (de una lista, el día
+  desde el que vale), `campo` (el camino con puntos: `cobros.diasDeGracia`), `antes`, `despues`, `autor`, `porSistema`,
+  `correoDelAutor` y `en`. Los tres que el plan no nombra (`referencia`, `porSistema`, `correoDelAutor`) existen por la misma razón
+  que en `cambios-de-acceso`: las relaciones quedan vacías si se borra a la persona.
+- **De una lista se anotan** los ocho montos, el descuento anual, las cuotas del diseño y `vigenteDesde`; no los nombres ni las
+  descripciones. Del global, todo campo que cambió. Borrar una lista que todavía no rige no deja entrada: el plan pide solo el
+  `afterChange`. [Propuesta, a confirmar por Fabricio: si el borrado de una lista futura debe anotarse]
+- **El `down()` de `20261228_021500_parametros_de_cobros` se niega si el registro tiene una entrada,** y no mira la fila de
+  `parametros`: todo valor que Axs cambió por la API dejó su entrada, y sin entradas las columnas solo tienen los valores
+  iniciales.
+- **`registroDeCambios.ts` suma tres fábricas** (`rechazarEdicionDeUnLibro`, `rechazarBorradoDeUnLibro` y
+  `soloElSistemaEscribeEnUnLibro`, cada una con su mensaje) y exporta `quienOpera` y `sinPerderEntradas`. Las tareas 6 y 9 las usan
+  para `cobros` y `avisos-de-pago` con los mensajes de la tabla del plan. Las constantes de siempre quedaron iguales.
+- **Los hooks toman la hora con `new Date()`:** el puerto `Reloj` nace en la tarea 9 y todavía no existe.
+
+**Por qué:** son nombres y formas que las tareas 6, 8, 9, 14, 16, 17 y 18 consumen y que el plan no fija del todo. **Si está
+mal:** son cambios de un archivo cada una (el lector, el campo o el hook).

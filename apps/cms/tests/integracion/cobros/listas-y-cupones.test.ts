@@ -31,7 +31,7 @@ const MENSAJE_DE_PORCENTAJE = "El descuento va de 1 a 90 por ciento.";
 const MENSAJE_DE_MONTO = "El descuento tiene que ser menor que el precio al que se aplica.";
 const MENSAJE_DE_MONTO_ENTERO = "El descuento es un monto entero en pesos, de 1 en adelante.";
 
-/** Los días de aviso de un aumento mientras no sea un parámetro (la tarea 5 lo crea, en 30). */
+/** Los días de aviso de un aumento: el valor inicial del parámetro `diasDeAvisoDeAumento` (los tests de `parametros.test.ts` lo cambian en su propio archivo). */
 const DIAS_DE_AVISO = 30;
 
 let payload: Payload;

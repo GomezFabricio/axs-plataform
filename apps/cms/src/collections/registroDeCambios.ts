@@ -117,7 +117,7 @@ async function textoGuardado(
   return typeof valor === "string" ? valor : null;
 }
 
-interface Quien {
+export interface Quien {
   autor: number | null;
   porSistema: boolean;
   correo: string | null;
@@ -139,7 +139,7 @@ const AUTORES_AL_EMPEZAR = new WeakMap<PayloadRequest, { id: number; correo: str
  * que la clave foránea dejaría después del borrado; si nunca estuvo, la clave foránea rechaza la
  * entrada y la operación no se hace.
  */
-async function quienOpera(req: PayloadRequest): Promise<Quien> {
+export async function quienOpera(req: PayloadRequest): Promise<Quien> {
   const usuario: unknown = req.user;
   if (esActorDeSistema(usuario)) return { autor: null, porSistema: true, correo: ACTOR_DE_SISTEMA.email };
   if (typeof usuario === "object" && usuario !== null) {
@@ -160,7 +160,7 @@ async function quienOpera(req: PayloadRequest): Promise<Quien> {
  * `comprobarQueSeAnoto` rechace la operación al terminar (en un lote, el error de un documento no
  * deshace la transacción), y relanza el error.
  */
-async function sinPerderEntradas<T>(req: PayloadRequest, paso: () => Promise<T>): Promise<T> {
+export async function sinPerderEntradas<T>(req: PayloadRequest, paso: () => Promise<T>): Promise<T> {
   try {
     return await paso();
   } catch (error) {
@@ -315,24 +315,40 @@ export const comprobarQueSeAnoto: CollectionAfterOperationHook = async ({ operat
  * El registro no se edita ni se borra, y solo lo escribe el sistema. Sin exentos para lo primero.
  * --------------------------------------------------------------------------------------------- */
 
-export const rechazarEdicionDelRegistro: CollectionBeforeChangeHook = ({ data, operation }) => {
-  if (operation === "update") throw new PermisoDenegado(MENSAJE_DEL_REGISTRO);
-  return data;
-};
+/**
+ * Las tres barreras de un libro de solo agregar, con el mensaje de cada uno: sin edición, sin borrado y sin más escritor que el
+ * sistema. El registro de cambios de acceso y el de parámetros las usan con su propio texto.
+ */
+export function rechazarEdicionDeUnLibro(mensaje: string): CollectionBeforeChangeHook {
+  return ({ data, operation }) => {
+    if (operation === "update") throw new PermisoDenegado(mensaje);
+    return data;
+  };
+}
+
+export function rechazarBorradoDeUnLibro(mensaje: string): CollectionBeforeDeleteHook {
+  return () => {
+    throw new PermisoDenegado(mensaje);
+  };
+}
+
+export function soloElSistemaEscribeEnUnLibro(mensaje: string): CollectionBeforeChangeHook {
+  return ({ data, operation, req }) => {
+    if (operation === "create" && !esActorDeSistema(req.user)) throw new PermisoDenegado(mensaje);
+    return data;
+  };
+}
+
+export const rechazarEdicionDelRegistro: CollectionBeforeChangeHook = rechazarEdicionDeUnLibro(MENSAJE_DEL_REGISTRO);
 
 /**
  * Una entrada la crea solo el actor de sistema, reconocido por referencia como en todos lados. Con
  * `overrideAccess` la regla de acceso no corre: sin este hook cualquiera podría escribir una entrada
  * con la API local. Las del código no pasan por acá: `anotarCambio` usa `db.create`.
  */
-export const soloElSistemaEscribe: CollectionBeforeChangeHook = ({ data, operation, req }) => {
-  if (operation === "create" && !esActorDeSistema(req.user)) throw new PermisoDenegado(MENSAJE_SOLO_EL_SISTEMA);
-  return data;
-};
+export const soloElSistemaEscribe: CollectionBeforeChangeHook = soloElSistemaEscribeEnUnLibro(MENSAJE_SOLO_EL_SISTEMA);
 
-export const rechazarBorradoDelRegistro: CollectionBeforeDeleteHook = () => {
-  throw new PermisoDenegado(MENSAJE_DEL_REGISTRO);
-};
+export const rechazarBorradoDelRegistro: CollectionBeforeDeleteHook = rechazarBorradoDeUnLibro(MENSAJE_DEL_REGISTRO);
 
 /* ------------------------------------------------------------------------------------------------
  * Perfiles.

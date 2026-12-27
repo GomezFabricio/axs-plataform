@@ -47,6 +47,8 @@ const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
     "Las listas de precios las lee solo quien tiene `parametros.ver` y las crea quien tiene `precios.editar`, los dos de nivel plataforma: quien tiene una lista de clientas no los tiene, así que las ve solo quien ve a todas. Son los precios de Axs, no datos de una clienta.",
   cupones:
     "Los cupones los lee solo quien tiene `cobros.administrar` y los escribe quien tiene `cupones.editar`, los dos de nivel plataforma: quien tiene una lista de clientas no los tiene, así que los ve solo quien ve a todas. Son de Axs, no datos de una clienta.",
+  "cambios-de-parametros":
+    "El registro de cambios de parámetros y de precios lo lee solo quien tiene `parametros.ver`, de nivel plataforma: quien tiene una lista de clientas no lo tiene, así que lo ve solo quien ve a todas. Nombra decisiones de Axs, no datos de una clienta.",
 };
 
 /** Colecciones que todavía no pasan por el motor y guardan datos de una clienta, con su tarea. */

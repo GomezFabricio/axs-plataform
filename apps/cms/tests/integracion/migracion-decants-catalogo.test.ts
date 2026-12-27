@@ -91,7 +91,7 @@ function mensaje(quienes: string, queHay: string): string {
 }
 
 describe("la migración del catálogo extendido", () => {
-  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11) la del molde (tarea 12), la de la nota de la pasarela (tarea 17), la de los permisos de cobros y la de las listas de precios y los cupones, que bajan antes", () => {
+  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11) la del molde (tarea 12), la de la nota de la pasarela (tarea 17), la de los permisos de cobros, la de las listas de precios y los cupones y la de los parámetros de cobros, que bajan antes", () => {
     const nombres = migrations.map((migracion) => migracion.name);
 
     expect(nombres.slice(nombres.indexOf(NOMBRE)).map((nombre) => nombre.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -102,6 +102,7 @@ describe("la migración del catálogo extendido", () => {
       "decants_pasarela_nota",
       "cobros_permisos_valores",
       "listas_y_cupones",
+      "parametros_de_cobros",
     ]);
   });
 

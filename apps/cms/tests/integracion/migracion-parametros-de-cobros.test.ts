@@ -1,0 +1,145 @@
+import { sql } from "@payloadcms/db-postgres";
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { comprobarQueNoHayCambiosDeParametros } from "@/migrations/20261228_021500_parametros_de_cobros";
+import { migrations } from "@/migrations";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { crearClienta, crearProducto, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+
+/**
+ * La migración de los parámetros de cobros (tarea 5 del proyecto de suscripciones y cobros): las columnas del grupo `cobros` del
+ * global `parametros` y la tabla `cambios_de_parametros`. Es la última registrada, la primera que baja: entra en la tanda de D91 del
+ * molde de marca personal, así que su `down()` empieza por las negativas de toda la tanda y después por la suya, y se niega, antes
+ * de tocar nada, si el registro tiene alguna entrada (D52): soltarlo borraría los cambios y los valores que Axs eligió. La negativa
+ * propia, sin la de la tanda, se prueba aparte en `migracion-parametros-de-cobros-sin-la-tanda.test.ts`.
+ */
+
+const PARAMETROS = migracionDelTramo(migracionesEntre("_parametros_de_cobros", "_parametros_de_cobros"), "_parametros_de_cobros");
+const MENSAJE =
+  "No se puede revertir el registro de cambios de parámetros: la tabla «cambios_de_parametros» tiene datos. Revertir borraría cobros o registros.";
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+/** El esquema entero: cada columna con su tipo y cada valor de cada tipo enumerado, en su orden, y los índices. */
+async function esquema(): Promise<string> {
+  const db = payload.db.drizzle;
+  const { rows: columnas } = await db.execute(sql`
+    SELECT table_name, column_name, udt_name, column_default, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' ORDER BY table_name, column_name`);
+  const { rows: valores } = await db.execute(sql`
+    SELECT t.typname, e.enumlabel FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid
+    ORDER BY t.typname, e.enumsortorder`);
+  const { rows: indices } = await db.execute(sql`
+    SELECT tablename, indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' ORDER BY tablename, indexname`);
+  return JSON.stringify({ columnas, valores, indices });
+}
+
+async function existeLaTabla(tabla: string): Promise<boolean> {
+  const { rows } = await payload.db.drizzle.execute(sql`SELECT to_regclass(${`public.${tabla}`}::text) IS NOT NULL AS existe`);
+  return rows[0]?.["existe"] === true;
+}
+
+async function columnasDeCobros(): Promise<number> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT count(*)::int AS total FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'parametros' AND column_name LIKE 'cobros\_%'`);
+  return Number(rows[0]?.["total"]);
+}
+
+async function entradas(): Promise<number> {
+  const { rows } = await payload.db.drizzle.execute(sql`SELECT count(*)::int AS total FROM cambios_de_parametros`);
+  return Number(rows[0]?.["total"]);
+}
+
+async function agregarUnaEntrada(): Promise<number> {
+  const creada = await payload.create({
+    collection: "cambios-de-parametros",
+    data: { objeto: "parametros", campo: "cobros.diasDeGracia", antes: 7, despues: 9, en: new Date().toISOString() },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+  return creada.id;
+}
+
+async function quitarEntrada(id: number): Promise<void> {
+  await payload.db.deleteOne({ collection: "cambios-de-parametros", where: { id: { equals: id } } });
+}
+
+describe("la migración de los parámetros de cobros", () => {
+  it("es la última registrada: la primera que baja", () => {
+    expect(migrations.at(-1)?.name).toBe(PARAMETROS.name);
+    expect(migrations.at(-2)?.name.endsWith("_listas_y_cupones")).toBe(true);
+  });
+
+  it("crea las 41 columnas del grupo cobros en `parametros` y la tabla del registro, vacía", async () => {
+    // 7 de días y horas, 2 que quedan vacías, la página neutra, 3 franjas y 28 textos de correo.
+    expect(await columnasDeCobros()).toBe(7 + 2 + 1 + 3 + 28);
+    expect(await existeLaTabla("cambios_de_parametros")).toBe(true);
+    expect(await entradas()).toBe(0);
+  });
+
+  it("revertir sin entradas suelta las columnas y la tabla, y volver a aplicar deja el esquema como estaba", async () => {
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await PARAMETROS.down(argumentos);
+    let sinNada: [boolean, number];
+    try {
+      sinNada = [await existeLaTabla("cambios_de_parametros"), await columnasDeCobros()];
+    } finally {
+      await PARAMETROS.up(argumentos);
+    }
+
+    expect(sinNada).toEqual([false, 0]);
+    expect(await esquema()).toEqual(antes);
+  });
+
+  it("revertir con entradas en el registro se niega sin cambiar nada", async () => {
+    const id = await agregarUnaEntrada();
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    try {
+      await expect(PARAMETROS.down(argumentos)).rejects.toThrow(MENSAJE);
+
+      expect(await esquema()).toEqual(antes);
+      expect(await entradas()).toBe(1);
+      expect(await columnasDeCobros()).toBe(41);
+    } finally {
+      await limpiarSinTaparElFallo(() => quitarEntrada(id));
+    }
+  });
+
+  it("la comprobación sola deja pasar el registro vacío y se niega con una entrada", async () => {
+    const { db } = await argumentosDeMigracion(payload);
+    await expect(comprobarQueNoHayCambiosDeParametros(db)).resolves.toBeUndefined();
+
+    const id = await agregarUnaEntrada();
+    try {
+      await expect(comprobarQueNoHayCambiosDeParametros(db)).rejects.toThrow(MENSAJE);
+    } finally {
+      await limpiarSinTaparElFallo(() => quitarEntrada(id));
+    }
+  });
+
+  it("empieza por las negativas de la tanda: con un producto cargado se niega por él, antes de soltar nada", async () => {
+    const producto = await crearProducto(await crearClienta(), { nombre: "Cedrón de Formosa" });
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    try {
+      // Sin entradas, sin la comprobación de la tanda el `down()` soltaría las columnas y la tabla.
+      expect(await entradas()).toBe(0);
+      await expect(PARAMETROS.down(argumentos)).rejects.toThrow("No se puede revertir la colección de productos");
+
+      expect(await esquema()).toEqual(antes);
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "productos", id: producto.id, overrideAccess: true }));
+    }
+  });
+});

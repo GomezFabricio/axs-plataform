@@ -22,12 +22,12 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
 /**
  * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
- * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants, los permisos de cobros y las listas de precios y los cupones) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants, los permisos de cobros, las listas de precios y los cupones y los parámetros de cobros) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
  * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_listas_y_cupones");
+const TANDA = migracionesEntre("_marca_personal_valores", "_parametros_de_cobros");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -60,7 +60,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros y la de las listas de precios y los cupones, que es la última registrada", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros, la de las listas de precios y los cupones y la de los parámetros de cobros, que es la última registrada", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -86,6 +86,7 @@ describe("la tanda de los moldes al bajar", () => {
       "decants_pasarela_nota",
       "cobros_permisos_valores",
       "listas_y_cupones",
+      "parametros_de_cobros",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -176,6 +177,25 @@ describe("la tanda de los moldes al bajar", () => {
       expect(await permisos()).toBe(1);
     } finally {
       await limpiarSinTaparElFallo(() => payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
+    }
+  });
+
+  it("una entrada del registro de parámetros: cada una se niega por ella, y es la primera negativa de la tanda: habla antes que un cupón", async () => {
+    const entrada = await payload.create({
+      collection: "cambios-de-parametros",
+      data: { objeto: "parametros", campo: "cobros.diasDeGracia", antes: 7, despues: 9, en: new Date().toISOString() },
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+    const cupon = await crearCupon({ codigo: "PARAMETROS27" });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se puede revertir el registro de cambios de parámetros: la tabla «cambios_de_parametros» tiene datos. Revertir borraría cobros o registros.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.db.deleteOne({ collection: "cupones", where: { id: { equals: cupon.id } } }));
+      await limpiarSinTaparElFallo(() => payload.db.deleteOne({ collection: "cambios-de-parametros", where: { id: { equals: entrada.id } } }));
     }
   });
 

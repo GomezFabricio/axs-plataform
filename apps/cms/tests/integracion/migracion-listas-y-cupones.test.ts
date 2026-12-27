@@ -8,7 +8,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 /**
  * La migración de las listas de precios y los cupones (tarea 4 del proyecto de suscripciones y cobros): las tablas de las dos
- * colecciones y la lista inicial de diciembre de 2026. Es la última registrada, la primera que baja: entra en la tanda de D91 del
+ * colecciones y la lista inicial de diciembre de 2026. Entra en la tanda de D91 del
  * molde de marca personal, así que su `down()` empieza por las negativas de toda la tanda y después por la suya, y se niega, antes
  * de tocar nada, si hay una lista que no es la inicial o algún cupón (D52). La lista inicial no cuenta: es lo único que cargó la
  * migración, y sin esa salvedad ninguna base con la tanda de cobros podría bajar (G2 del preflight). La negativa propia, sin la
@@ -61,9 +61,9 @@ async function quitarCupon(id: number): Promise<void> {
 }
 
 describe("la migración de las listas de precios y los cupones", () => {
-  it("es la última registrada: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(LISTAS.name);
-    expect(migrations.at(-2)?.name.endsWith("_cobros_permisos_valores")).toBe(true);
+  it("va después de la de los permisos de cobros y antes de la de los parámetros de cobros, que es la última registrada", () => {
+    expect(migrations.at(-2)?.name).toBe(LISTAS.name);
+    expect(migrations.at(-3)?.name.endsWith("_cobros_permisos_valores")).toBe(true);
   });
 
   it("crea las tablas de las listas y de los cupones, con las de planes y periodicidades de cada cupón, y carga una sola lista", async () => {

@@ -105,6 +105,7 @@ export interface Config {
     productos: Producto;
     'listas-de-precios': ListaDePrecios;
     cupones: Cupon;
+    'cambios-de-parametros': CambioDeParametro;
     'payload-kv': PayloadKv;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -121,6 +122,7 @@ export interface Config {
     productos: ProductosSelect<false> | ProductosSelect<true>;
     'listas-de-precios': ListasDePreciosSelect<false> | ListasDePreciosSelect<true>;
     cupones: CuponesSelect<false> | CuponesSelect<true>;
+    'cambios-de-parametros': CambiosDeParametrosSelect<false> | CambiosDeParametrosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -2777,6 +2779,46 @@ export interface Cupon {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cambios-de-parametros".
+ */
+export interface CambioDeParametro {
+  id: number;
+  objeto: 'parametros' | 'listaDePrecios';
+  /**
+   * De una lista de precios, el día desde el que vale. De los parámetros, vacío.
+   */
+  referencia?: string | null;
+  campo: string;
+  antes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  despues?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  autor?: (number | null) | Usuario;
+  /**
+   * El cambio lo hizo el sistema, no una persona.
+   */
+  porSistema?: boolean | null;
+  correoDelAutor?: string | null;
+  en: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -3195,6 +3237,23 @@ export interface CuponesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cambios-de-parametros_select".
+ */
+export interface CambiosDeParametrosSelect<T extends boolean = true> {
+  objeto?: T;
+  referencia?: T;
+  campo?: T;
+  antes?: T;
+  despues?: T;
+  autor?: T;
+  porSistema?: T;
+  correoDelAutor?: T;
+  en?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -3243,6 +3302,156 @@ export interface Parametro {
      */
     perfumes: number;
   };
+  cobros: {
+    /**
+     * Cuántos días sigue en el aire un sitio cuyo pago no entró.
+     */
+    diasDeGracia: number;
+    /**
+     * Cuántos días se guarda el contenido de un sitio que ya no está pagado, antes de poder borrarlo.
+     */
+    diasDeConservacion: number;
+    /**
+     * Con cuántos días de anticipación se avisa que se va a borrar el contenido.
+     */
+    diasDeAvisoAntesDeBorrar: number;
+    /**
+     * Con cuántos días de anticipación se avisa un cambio de precio. Una lista de precios nueva empieza al menos esos días después de hoy.
+     */
+    diasDeAvisoDeAumento: number;
+    /**
+     * Cuántos días corridos tiene un cliente para arrepentirse desde su primer pago. La ley fija 10 como mínimo.
+     */
+    diasDeArrepentimiento: number;
+    /**
+     * Con cuántos días de anticipación se avisa que hay que renovar por transferencia.
+     */
+    diasDeAvisoDeRenovacion: number;
+    /**
+     * Cuánto vale un link de pago de un cobro único o del primer pago por transferencia.
+     */
+    horasDeUnLinkDePago: number;
+    /**
+     * Alias, CBU y titular. Sin datos no se ofrece la transferencia.
+     */
+    datosDeTransferencia?: string | null;
+    /**
+     * A dónde van los avisos para Axs. Sin correo no se mandan.
+     */
+    correoDeAvisosDeAxs?: string | null;
+    /**
+     * Lo que ve quien visita un sitio que no está pagado.
+     */
+    textoDelSitioNoDisponible: string;
+    textosDeLaFranja: {
+      enGracia: string;
+      pausada: string;
+      vencida: string;
+    };
+    /**
+     * Asunto y cuerpo de cada correo. Una marca que no existe no se guarda.
+     */
+    correos: {
+      pagoRecibido: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      cobroFallido: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      sitioPausado: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      avisoDeBorrado: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      renovacionPorTransferencia: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      transferenciaRechazada: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      aumento: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      finDelDescuento: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      bajaConfirmada: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      arrepentimientoPedido: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      arrepentimientoRecibido: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      resumenMensual: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      transferenciaInformada: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+      resumenSemanal: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.
+         */
+        cuerpo: string;
+      };
+    };
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -3258,6 +3467,115 @@ export interface ParametrosSelect<T extends boolean = true> {
     | {
         marcaPersonal?: T;
         perfumes?: T;
+      };
+  cobros?:
+    | T
+    | {
+        diasDeGracia?: T;
+        diasDeConservacion?: T;
+        diasDeAvisoAntesDeBorrar?: T;
+        diasDeAvisoDeAumento?: T;
+        diasDeArrepentimiento?: T;
+        diasDeAvisoDeRenovacion?: T;
+        horasDeUnLinkDePago?: T;
+        datosDeTransferencia?: T;
+        correoDeAvisosDeAxs?: T;
+        textoDelSitioNoDisponible?: T;
+        textosDeLaFranja?:
+          | T
+          | {
+              enGracia?: T;
+              pausada?: T;
+              vencida?: T;
+            };
+        correos?:
+          | T
+          | {
+              pagoRecibido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              cobroFallido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              sitioPausado?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              avisoDeBorrado?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              renovacionPorTransferencia?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              transferenciaRechazada?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              aumento?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              finDelDescuento?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              bajaConfirmada?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              arrepentimientoPedido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              arrepentimientoRecibido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              resumenMensual?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              transferenciaInformada?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              resumenSemanal?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+            };
       };
   updatedAt?: T;
   createdAt?: T;

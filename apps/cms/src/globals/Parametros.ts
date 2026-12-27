@@ -1,7 +1,22 @@
-import type { GlobalConfig, NumberField, Payload, PayloadRequest } from "payload";
-import { number } from "payload/shared";
-import type { NumberFieldValidation } from "payload/shared";
+import type { Field, GlobalConfig, NumberField, Payload, PayloadRequest } from "payload";
+import { email, number, text, textarea } from "payload/shared";
+import type { EmailFieldValidation, NumberFieldValidation, TextFieldValidation, TextareaFieldValidation } from "payload/shared";
 import { CLAVES_DE_MOLDE_GENERICO, MOLDES, type ClaveMoldeGenerico } from "@axs/cms-client";
+import type { DiasDeCobro } from "../cobros/dominio/estados";
+import {
+  CORREOS_INICIALES,
+  ESTADOS_CON_FRANJA,
+  LARGOS_DE_TEXTO,
+  TEXTOS_INICIALES_DE_LA_FRANJA,
+  TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
+  TIPOS_DE_CORREO,
+  mensajeDeMarcaDesconocida,
+  primeraMarcaDesconocida,
+  type EstadoConFranja,
+  type TextosDeCobros,
+  type TipoDeCorreo,
+} from "../cobros/textos";
+import { registrarCambioDeParametros } from "../collections/cobros/registrarParametros";
 import { ocultarSinPermiso, regla } from "../permisos/acceso";
 
 /**
@@ -103,6 +118,204 @@ function campoDeLugares(molde: ClaveMoldeGenerico): NumberField {
   };
 }
 
+
+/* ------------------------------------------------------------------------------------------------
+ * Parámetros de cobros (diseño de suscripciones y cobros, sección 17).
+ * --------------------------------------------------------------------------------------------- */
+
+/** Un parámetro de días u horas: su valor inicial, sus topes, la unidad que dice el mensaje y cómo se nombra. */
+interface ParametroNumerico {
+  name: string;
+  label: string;
+  inicial: number;
+  minimo: number;
+  maximo: number;
+  unidad: "días" | "horas";
+  /** El principio del mensaje de rango, con su verbo: «Los días de gracia van» de 1 a 30. */
+  frase: string;
+  descripcion: string;
+}
+
+/** Los parámetros de días y de horas de los cobros, con los valores iniciales y los rangos de la sección 17. */
+export const PARAMETROS_NUMERICOS_DE_COBROS = [
+  { name: "diasDeGracia", label: "Días de gracia", inicial: 7, minimo: 1, maximo: 30, unidad: "días", frase: "Los días de gracia van", descripcion: "Cuántos días sigue en el aire un sitio cuyo pago no entró." },
+  { name: "diasDeConservacion", label: "Días de conservación", inicial: 60, minimo: 15, maximo: 365, unidad: "días", frase: "Los días de conservación van", descripcion: "Cuántos días se guarda el contenido de un sitio que ya no está pagado, antes de poder borrarlo." },
+  { name: "diasDeAvisoAntesDeBorrar", label: "Días de aviso antes de borrar", inicial: 7, minimo: 1, maximo: 30, unidad: "días", frase: "Los días de aviso antes de borrar van", descripcion: "Con cuántos días de anticipación se avisa que se va a borrar el contenido." },
+  { name: "diasDeAvisoDeAumento", label: "Días de aviso de un aumento", inicial: 30, minimo: 0, maximo: 90, unidad: "días", frase: "Los días de aviso de un aumento van", descripcion: "Con cuántos días de anticipación se avisa un cambio de precio. Una lista de precios nueva empieza al menos esos días después de hoy." },
+  { name: "diasDeArrepentimiento", label: "Días de arrepentimiento", inicial: 10, minimo: 10, maximo: 30, unidad: "días", frase: "El plazo de arrepentimiento va", descripcion: "Cuántos días corridos tiene un cliente para arrepentirse desde su primer pago. La ley fija 10 como mínimo." },
+  { name: "diasDeAvisoDeRenovacion", label: "Días de aviso de una renovación", inicial: 5, minimo: 1, maximo: 15, unidad: "días", frase: "Los días de aviso de una renovación van", descripcion: "Con cuántos días de anticipación se avisa que hay que renovar por transferencia." },
+  { name: "horasDeUnLinkDePago", label: "Horas que dura un link de pago", inicial: 72, minimo: 1, maximo: 720, unidad: "horas", frase: "Las horas de un link de pago van", descripcion: "Cuánto vale un link de pago de un cobro único o del primer pago por transferencia." },
+] as const satisfies readonly ParametroNumerico[];
+
+/** Un número entero entre dos topes. El mensaje va antes que el de Payload, que también mira `min` y `max` pero responde en inglés. */
+function validarParametroNumerico(parametro: ParametroNumerico): NumberFieldValidation {
+  return (valor, opciones) => {
+    if (typeof valor === "number" && (valor < parametro.minimo || valor > parametro.maximo)) {
+      return `${parametro.frase} de ${parametro.minimo} a ${parametro.maximo}.`;
+    }
+    const resultado = number(valor, opciones);
+    if (resultado !== true) return resultado;
+    return typeof valor === "number" && !Number.isInteger(valor) ? `Tiene que ser un número entero de ${parametro.unidad}.` : true;
+  };
+}
+
+function campoNumericoDeCobros(parametro: ParametroNumerico): NumberField {
+  return {
+    name: parametro.name,
+    type: "number",
+    label: parametro.label,
+    required: true,
+    defaultValue: parametro.inicial,
+    min: parametro.minimo,
+    max: parametro.maximo,
+    validate: validarParametroNumerico(parametro),
+    admin: { step: 1, description: parametro.descripcion },
+  };
+}
+
+const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validarCorreoDeAvisos: EmailFieldValidation = (valor, opciones) => {
+  if (typeof valor === "string" && valor.trim() !== "" && !CORREO_VALIDO.test(valor.trim())) {
+    return "El correo de los avisos para Axs no es una dirección válida.";
+  }
+  return typeof valor === "string" && valor.trim() === "" ? true : email(valor, opciones);
+};
+
+const validarDatosDeTransferencia: TextareaFieldValidation = (valor, opciones) => {
+  const { maximo } = LARGOS_DE_TEXTO.datosDeTransferencia;
+  if (typeof valor === "string" && valor.length > maximo) return `Los datos de la transferencia tienen hasta ${maximo} caracteres.`;
+  return textarea(valor, opciones);
+};
+
+const validarTextoDelSitioNoDisponible: TextFieldValidation = (valor, opciones) => {
+  const { minimo, maximo } = LARGOS_DE_TEXTO.sitioNoDisponible;
+  if (typeof valor === "string" && (valor.trim().length < minimo || valor.length > maximo)) {
+    return `El texto de la página neutra va de ${minimo} a ${maximo} caracteres.`;
+  }
+  return text(valor, opciones);
+};
+
+const validarTextoDeLaFranja: TextFieldValidation = (valor, opciones) => {
+  const { maximo } = LARGOS_DE_TEXTO.franja;
+  if (typeof valor === "string" && valor.length > maximo) return `El texto de la franja tiene hasta ${maximo} caracteres.`;
+  return text(valor, opciones);
+};
+
+/**
+ * Lo que está mal en el asunto o el cuerpo de un correo: más largo que el máximo o con una marca que no existe (`{cliente}`,
+ * `{sitio}`, `{monto}`, `{fecha}` y `{enlace}` sí). `null` si está bien.
+ */
+function problemaDelTextoDeCorreo(parte: "asunto" | "cuerpo", valor: unknown): string | null {
+  if (typeof valor !== "string") return null;
+  const { maximo } = LARGOS_DE_TEXTO[parte];
+  if (valor.length > maximo) return `El ${parte} de un correo tiene hasta ${maximo} caracteres.`;
+  const desconocida = primeraMarcaDesconocida(valor);
+  return desconocida === null ? null : mensajeDeMarcaDesconocida(desconocida);
+}
+
+const validarAsuntoDeCorreo: TextFieldValidation = (valor, opciones) => problemaDelTextoDeCorreo("asunto", valor) ?? text(valor, opciones);
+
+const validarCuerpoDeCorreo: TextareaFieldValidation = (valor, opciones) => problemaDelTextoDeCorreo("cuerpo", valor) ?? textarea(valor, opciones);
+
+/** Cómo se nombra cada tipo de correo en el panel. */
+const NOMBRES_DE_LOS_CORREOS: Readonly<Record<TipoDeCorreo, string>> = {
+  pagoRecibido: "Pago recibido",
+  cobroFallido: "Cobro que no entró",
+  sitioPausado: "Sitio pausado",
+  avisoDeBorrado: "Aviso de borrado del contenido",
+  renovacionPorTransferencia: "Renovación por transferencia",
+  transferenciaRechazada: "Transferencia rechazada",
+  aumento: "Aumento de precio",
+  finDelDescuento: "Fin de un descuento",
+  bajaConfirmada: "Baja confirmada",
+  arrepentimientoPedido: "Arrepentimiento pedido",
+  arrepentimientoRecibido: "Arrepentimiento recibido",
+  resumenMensual: "Resumen mensual",
+  transferenciaInformada: "Transferencia informada (para Axs)",
+  resumenSemanal: "Resumen semanal (para Axs)",
+};
+
+const NOMBRES_DE_LAS_FRANJAS: Readonly<Record<EstadoConFranja, string>> = {
+  enGracia: "Franja con el pago atrasado",
+  pausada: "Franja con el sitio pausado",
+  vencida: "Franja con la suscripción vencida",
+};
+
+const campoDeCorreo = (tipo: TipoDeCorreo): Field => ({
+  name: tipo,
+  type: "group",
+  label: NOMBRES_DE_LOS_CORREOS[tipo],
+  fields: [
+    {
+      name: "asunto",
+      type: "text",
+      label: "Asunto",
+      required: true,
+      defaultValue: CORREOS_INICIALES[tipo].asunto,
+      validate: validarAsuntoDeCorreo,
+    },
+    {
+      name: "cuerpo",
+      type: "textarea",
+      label: "Cuerpo",
+      required: true,
+      defaultValue: CORREOS_INICIALES[tipo].cuerpo,
+      validate: validarCuerpoDeCorreo,
+      admin: { description: "Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}." },
+    },
+  ],
+});
+
+const camposDeCobros: Field[] = [
+  ...PARAMETROS_NUMERICOS_DE_COBROS.map(campoNumericoDeCobros),
+  {
+    name: "datosDeTransferencia",
+    type: "textarea",
+    label: "Datos para transferir",
+    validate: validarDatosDeTransferencia,
+    admin: { description: "Alias, CBU y titular. Sin datos no se ofrece la transferencia." },
+  },
+  {
+    name: "correoDeAvisosDeAxs",
+    type: "email",
+    label: "Correo de los avisos para Axs",
+    validate: validarCorreoDeAvisos,
+    admin: { description: "A dónde van los avisos para Axs. Sin correo no se mandan." },
+  },
+  {
+    name: "textoDelSitioNoDisponible",
+    type: "text",
+    label: "Texto de la página neutra",
+    required: true,
+    defaultValue: TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
+    validate: validarTextoDelSitioNoDisponible,
+    admin: { description: "Lo que ve quien visita un sitio que no está pagado." },
+  },
+  {
+    name: "textosDeLaFranja",
+    type: "group",
+    label: "Textos de la franja del panel",
+    fields: ESTADOS_CON_FRANJA.map(
+      (estado): Field => ({
+        name: estado,
+        type: "text",
+        label: NOMBRES_DE_LAS_FRANJAS[estado],
+        required: true,
+        defaultValue: TEXTOS_INICIALES_DE_LA_FRANJA[estado],
+        validate: validarTextoDeLaFranja,
+      }),
+    ),
+  },
+  {
+    name: "correos",
+    type: "group",
+    label: "Correos de cobros",
+    admin: { description: "Asunto y cuerpo de cada correo. Una marca que no existe no se guarda." },
+    fields: TIPOS_DE_CORREO.map(campoDeCorreo),
+  },
+];
+
 /**
  * Los parámetros de la plataforma: decisiones de negocio que cambian sin que cambie el producto
  * (CLAUDE.md, "Parámetros"). Son de Axs: los permisos son de nivel plataforma, así que solo los
@@ -120,6 +333,10 @@ export const Parametros: GlobalConfig = {
   access: {
     read: regla("parametros.ver"),
     update: regla("parametros.editar"),
+  },
+  hooks: {
+    // Una entrada por campo que cambió, en la misma transacción (registrarParametros.ts).
+    afterChange: [registrarCambioDeParametros],
   },
   fields: [
     {
@@ -152,6 +369,7 @@ export const Parametros: GlobalConfig = {
       label: "Lugares por molde",
       fields: CLAVES_DE_MOLDE_GENERICO.map(campoDeLugares),
     },
+    { name: "cobros", type: "group", label: "Cobros", fields: camposDeCobros },
   ],
 };
 
@@ -182,4 +400,55 @@ export async function lugaresDeMolde(payload: Payload, molde: ClaveMoldeGenerico
 export async function maximoDeProductos(req: PayloadRequest): Promise<number> {
   const parametros = await req.payload.findGlobal({ slug: "parametros", overrideAccess: true, req });
   return parametros.maximoDeProductos;
+}
+
+/**
+ * Los días de los cobros. Lee el global como sistema, con la petición de quien llama (así comparte su transacción). Si todavía no
+ * se guardó ningún valor, Payload devuelve el `defaultValue` del campo, que es el inicial.
+ */
+export async function diasDeCobros(
+  req: PayloadRequest,
+): Promise<DiasDeCobro & { diasDeAvisoAntesDeBorrar: number; diasDeAvisoDeAumento: number; diasDeAvisoDeRenovacion: number; horasDeUnLinkDePago: number }> {
+  const { cobros } = await req.payload.findGlobal({ slug: "parametros", overrideAccess: true, req });
+  return {
+    diasDeGracia: cobros.diasDeGracia,
+    diasDeConservacion: cobros.diasDeConservacion,
+    diasDeArrepentimiento: cobros.diasDeArrepentimiento,
+    diasDeAvisoAntesDeBorrar: cobros.diasDeAvisoAntesDeBorrar,
+    diasDeAvisoDeAumento: cobros.diasDeAvisoDeAumento,
+    diasDeAvisoDeRenovacion: cobros.diasDeAvisoDeRenovacion,
+    horasDeUnLinkDePago: cobros.horasDeUnLinkDePago,
+  };
+}
+
+/** Los textos de los cobros: la página neutra, cada franja y el asunto y el cuerpo de cada correo. */
+export async function textosDeCobros(req: PayloadRequest): Promise<TextosDeCobros> {
+  const { cobros } = await req.payload.findGlobal({ slug: "parametros", overrideAccess: true, req });
+  const correos = Object.fromEntries(
+    TIPOS_DE_CORREO.map((tipo) => [tipo, { asunto: cobros.correos[tipo].asunto, cuerpo: cobros.correos[tipo].cuerpo }]),
+  ) as TextosDeCobros["correos"];
+  const textosDeLaFranja = Object.fromEntries(
+    ESTADOS_CON_FRANJA.map((estado) => [estado, cobros.textosDeLaFranja[estado]]),
+  ) as TextosDeCobros["textosDeLaFranja"];
+  return { textoDelSitioNoDisponible: cobros.textoDelSitioNoDisponible, textosDeLaFranja, correos };
+}
+
+/** Los datos para transferir (alias, CBU y titular), o `null` si Axs no cargó ninguno: sin datos no se ofrece la transferencia. */
+export async function datosDeTransferencia(req: PayloadRequest): Promise<string | null> {
+  const { cobros } = await req.payload.findGlobal({ slug: "parametros", overrideAccess: true, req });
+  const datos = cobros.datosDeTransferencia?.trim();
+  return datos ? datos : null;
+}
+
+/** A dónde van los avisos para Axs, o `null` si no hay correo cargado: sin él no se mandan. */
+export async function correoDeAvisosDeAxs(req: PayloadRequest): Promise<string | null> {
+  const { cobros } = await req.payload.findGlobal({ slug: "parametros", overrideAccess: true, req });
+  const correo = cobros.correoDeAvisosDeAxs?.trim();
+  return correo ? correo : null;
+}
+
+/** El texto de la página neutra de un sitio sin servicio (sección 18). Con la petición de quien llama si la hay. */
+export async function textoDelSitioNoDisponible(payload: Payload, req?: PayloadRequest): Promise<string> {
+  const { cobros } = await payload.findGlobal({ slug: "parametros", overrideAccess: true, ...(req ? { req } : {}) });
+  return cobros.textoDelSitioNoDisponible;
 }

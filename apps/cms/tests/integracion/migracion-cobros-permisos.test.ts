@@ -55,10 +55,11 @@ async function filasConClavesNuevas(): Promise<number> {
 }
 
 describe("la migración de los permisos de cobros", () => {
-  it("va después de la nota de la pasarela y antes de las listas de precios y los cupones, que es la última registrada", () => {
-    expect(migrations.at(-2)?.name).toBe(COBROS.name);
-    expect(migrations.at(-3)?.name.endsWith("_decants_pasarela_nota")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_listas_y_cupones")).toBe(true);
+  it("va después de la nota de la pasarela y antes de las listas de precios y los cupones y los parámetros de cobros, que es la última registrada", () => {
+    expect(migrations.at(-3)?.name).toBe(COBROS.name);
+    expect(migrations.at(-4)?.name.endsWith("_decants_pasarela_nota")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_listas_y_cupones")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_parametros_de_cobros")).toBe(true);
   });
 
   it("el tipo de los permisos tiene los siete valores nuevos, detrás de los que ya tenía", async () => {

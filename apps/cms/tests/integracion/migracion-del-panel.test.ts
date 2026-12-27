@@ -17,15 +17,18 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
 const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_panel_personas", "_parametros");
 
 /**
- * Las migraciones que vinieron después y tocan el tipo de los permisos: las dos de `sitio.publicar`, las dos de
- * `productos.*` (tarea 2 del molde de perfumerías) y la de los permisos de cobros (tarea 3 del proyecto de cobros). Revertir `parametros` rearma el tipo de los permisos sin los valores
- * de después, y falla si algún perfil guarda uno: en una reversión de verdad se deshacen primero las más nuevas, y este
- * test lo hace igual.
+ * Las migraciones que vinieron después y tocan el tipo de los permisos o la tabla `parametros`: las dos de `sitio.publicar`, las
+ * dos de `productos.*` (tarea 2 del molde de perfumerías), la de los permisos de cobros (tarea 3 del proyecto de cobros) y la de
+ * los parámetros de cobros (tarea 5), que suma columnas a `parametros`. Revertir `parametros` rearma el tipo de los permisos sin
+ * los valores de después y suelta la tabla entera, y falla si algún perfil guarda uno: en una reversión de verdad se deshacen
+ * primero las más nuevas, y este test lo hace igual. La de los parámetros de cobros baja antes que `parametros` y sube
+ * después, porque `parametros` suelta la tabla con sus columnas y solo las migraciones de permisos vuelven a subir solas.
  */
 const MIGRACIONES_POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_permiso_sitio_publicar", "_datos_sitio_publicar"),
   ...migracionesEntre("_productos_permisos_valores", "_productos_permisos_datos"),
   ...migracionesEntre("_cobros_permisos_valores", "_cobros_permisos_valores"),
+  ...migracionesEntre("_parametros_de_cobros", "_parametros_de_cobros"),
 ];
 
 /** Una migración de este cambio, por el final de su nombre. */

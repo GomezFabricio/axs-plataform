@@ -1,0 +1,157 @@
+/**
+ * Los textos de los cobros (diseño de suscripciones y cobros, secciones 17 y 18): los valores iniciales de los correos, de la
+ * franja del panel y de la página neutra, y las marcas que un correo puede llevar. Axs los edita desde los parámetros; lo que
+ * está acá es lo que valen antes de que alguien los cambie, y lo que la migración de los parámetros guarda como valor por
+ * defecto. Todos se escriben con las reglas del copy: «cliente», voseo, sin raya larga y sin relleno.
+ */
+
+/** Las marcas que un correo puede llevar entre llaves (sección 17). Una marca que no está acá no se guarda. */
+export const MARCAS_DE_CORREO = ["cliente", "sitio", "monto", "fecha", "enlace"] as const;
+export type MarcaDeCorreo = (typeof MARCAS_DE_CORREO)[number];
+
+/** Los tipos de correo de la sección 18: doce para la clienta y dos para Axs. */
+export const TIPOS_DE_CORREO = [
+  "pagoRecibido",
+  "cobroFallido",
+  "sitioPausado",
+  "avisoDeBorrado",
+  "renovacionPorTransferencia",
+  "transferenciaRechazada",
+  "aumento",
+  "finDelDescuento",
+  "bajaConfirmada",
+  "arrepentimientoPedido",
+  "arrepentimientoRecibido",
+  "resumenMensual",
+  "transferenciaInformada",
+  "resumenSemanal",
+] as const;
+export type TipoDeCorreo = (typeof TIPOS_DE_CORREO)[number];
+
+/** Los estados de la suscripción que tienen franja en el panel (sección 11). */
+export const ESTADOS_CON_FRANJA = ["enGracia", "pausada", "vencida"] as const;
+export type EstadoConFranja = (typeof ESTADOS_CON_FRANJA)[number];
+
+export interface TextoDeCorreo {
+  asunto: string;
+  cuerpo: string;
+}
+
+/** Lo que leen los servicios: el texto de la página neutra, el de cada franja y el asunto y el cuerpo de cada correo. */
+export interface TextosDeCobros {
+  textoDelSitioNoDisponible: string;
+  textosDeLaFranja: Record<EstadoConFranja, string>;
+  correos: Record<TipoDeCorreo, TextoDeCorreo>;
+}
+
+/** Cuánto puede medir cada texto (sección 17). */
+export const LARGOS_DE_TEXTO = {
+  sitioNoDisponible: { minimo: 10, maximo: 200 },
+  franja: { maximo: 200 },
+  asunto: { maximo: 120 },
+  cuerpo: { maximo: 2000 },
+  datosDeTransferencia: { maximo: 500 },
+} as const;
+
+export const TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE = "Este sitio no está disponible por ahora.";
+
+export const TEXTOS_INICIALES_DE_LA_FRANJA: Readonly<Record<EstadoConFranja, string>> = {
+  enGracia: "Tu pago no entró. Tu sitio sigue en el aire unos días: pagá desde acá para que no se pause.",
+  pausada: "Tu sitio está pausado y los visitantes ven una página neutra. Pagá desde acá y vuelve a estar en el aire al instante.",
+  vencida: "Tu suscripción venció. Pagá desde acá para recuperar tu sitio antes de que se borre su contenido.",
+};
+
+export const CORREOS_INICIALES: Readonly<Record<TipoDeCorreo, TextoDeCorreo>> = {
+  pagoRecibido: {
+    asunto: "Recibimos tu pago",
+    cuerpo:
+      "Hola {cliente}. Recibimos tu pago de {monto} por {sitio}. Tu sitio queda pagado hasta el {fecha}. Gracias por seguir con nosotros.",
+  },
+  cobroFallido: {
+    asunto: "No pudimos cobrar tu suscripción",
+    cuerpo:
+      "Hola {cliente}. No pudimos cobrar {monto} por {sitio}. Tu sitio sigue en el aire hasta el {fecha}. Revisá tu tarjeta o cambiá el medio de pago desde tu panel: {enlace}",
+  },
+  sitioPausado: {
+    asunto: "Pausamos tu sitio",
+    cuerpo:
+      "Hola {cliente}. Como el pago de {sitio} no entró, el sitio está pausado y quien lo visita ve una página neutra. En cuanto entre el pago vuelve a estar en el aire. Pagá desde tu panel: {enlace}",
+  },
+  avisoDeBorrado: {
+    asunto: "Vamos a borrar el contenido de tu sitio",
+    cuerpo:
+      "Hola {cliente}. El contenido de {sitio} se borra el {fecha} si no se regulariza el pago. Antes de esa fecha podés descargarlo desde tu panel: {enlace}",
+  },
+  renovacionPorTransferencia: {
+    asunto: "Se acerca tu próximo pago",
+    cuerpo:
+      "Hola {cliente}. {sitio} está pagado hasta el {fecha}. Para renovar, transferí {monto} y avisanos desde tu panel: {enlace}",
+  },
+  transferenciaRechazada: {
+    asunto: "No pudimos confirmar tu transferencia",
+    cuerpo:
+      "Hola {cliente}. No encontramos la transferencia de {monto} por {sitio}. Revisá los datos y volvé a informarla desde tu panel: {enlace}",
+  },
+  aumento: {
+    asunto: "Cambia el precio de tu suscripción",
+    cuerpo:
+      "Hola {cliente}. Desde el {fecha} la suscripción de {sitio} pasa a {monto} por período. El detalle está en tu panel: {enlace}",
+  },
+  finDelDescuento: {
+    asunto: "Termina el descuento de tu suscripción",
+    cuerpo:
+      "Hola {cliente}. El descuento de la suscripción de {sitio} termina el {fecha}. Desde ahí pagás {monto} por período. El detalle está en tu panel: {enlace}",
+  },
+  bajaConfirmada: {
+    asunto: "Confirmamos la baja de tu sitio",
+    cuerpo:
+      "Hola {cliente}. Confirmamos la baja de {sitio}. El sitio sigue en el aire hasta el {fecha}. Podés descargar tu contenido desde tu panel: {enlace}",
+  },
+  arrepentimientoPedido: {
+    asunto: "Confirmá tu arrepentimiento",
+    cuerpo:
+      "Hola {cliente}. Pediste arrepentirte de la contratación de {sitio}. Para confirmarlo entrá a este enlace, que vale hasta el {fecha}: {enlace}",
+  },
+  arrepentimientoRecibido: {
+    asunto: "Recibimos tu arrepentimiento",
+    cuerpo:
+      "Hola {cliente}. Recibimos tu arrepentimiento de la contratación de {sitio} y el sitio ya salió del aire. Te escribimos por la devolución de {monto}. El detalle está en tu panel: {enlace}",
+  },
+  resumenMensual: {
+    asunto: "Tu resumen del mes",
+    cuerpo:
+      "Hola {cliente}. Así quedó {sitio} este mes: está pagado hasta el {fecha} y el próximo cobro es de {monto}. El detalle está en tu panel: {enlace}",
+  },
+  transferenciaInformada: {
+    asunto: "Una transferencia para confirmar",
+    cuerpo: "{cliente} informó una transferencia de {monto} por {sitio} el {fecha}. Confirmala o rechazala desde el panel: {enlace}",
+  },
+  resumenSemanal: {
+    asunto: "Resumen semanal de cobros",
+    cuerpo: "Esta semana hay cobros para revisar y suscripciones que cambiaron de estado. Entrá a verlos: {enlace}",
+  },
+};
+
+/** Las marcas entre llaves de un texto, en el orden en que aparecen. Una llave sin cierre o con otra cosa adentro no es una marca. */
+export function marcasDe(texto: string): string[] {
+  return [...texto.matchAll(/\{([^{}]*)\}/g)].map((coincidencia) => coincidencia[1] ?? "");
+}
+
+/** La primera marca de un texto que no está en `MARCAS_DE_CORREO`, o `null` si todas existen. */
+export function primeraMarcaDesconocida(texto: string): string | null {
+  return marcasDe(texto).find((marca) => !(MARCAS_DE_CORREO as readonly string[]).includes(marca)) ?? null;
+}
+
+export function mensajeDeMarcaDesconocida(marca: string): string {
+  return `La marca {${marca}} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.`;
+}
+
+/**
+ * Reemplaza cada marca del texto por su valor, en una sola pasada: un valor que lleve una marca escrita (el nombre de un sitio
+ * con llaves, por ejemplo) no se vuelve a reemplazar. Una marca sin valor se deja como está.
+ */
+export function completarMarcas(texto: string, valores: Partial<Record<MarcaDeCorreo, string>>): string {
+  return texto.replace(/\{([^{}]*)\}/g, (marca, nombre: string) =>
+    Object.hasOwn(valores, nombre) && typeof valores[nombre as MarcaDeCorreo] === "string" ? (valores[nombre as MarcaDeCorreo] as string) : marca,
+  );
+}

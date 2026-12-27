@@ -10,7 +10,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * La migración de la nota de la pasarela (tarea 17 del sitio de decants): una columna de texto opcional, `nota`, en la tabla del
  * bloque de la pasarela y en la de sus versiones. `down()` las suelta con lo que tengan, así que se niega antes de tocar nada si
  * alguna pasarela tiene una nota con texto y dice cuántas (el patrón de D53 y D55 del molde de perfumerías); vacía o nula no cuenta.
- * Le siguen la de los permisos de cobros y la de las listas de precios y los cupones, que es la primera que baja: esta corre igual la comprobación de toda la tanda, y con un producto
+ * Le siguen la de los permisos de cobros, la de las listas de precios y los cupones y la de los parámetros de cobros, que es la primera que baja: esta corre igual la comprobación de toda la tanda, y con un producto
  * cargado, si la nota no es el motivo, se niega por el producto.
  *
  * Los tests corren en orden sobre la base de este archivo: primero sin notas, después con ellas.
@@ -68,11 +68,11 @@ async function borrarSitio(id: number): Promise<void> {
 }
 
 describe("la migración de la nota de la pasarela", () => {
-  it("va después de la del molde de decants y antes de las de los permisos de cobros y las listas de precios y los cupones, que es la última registrada", () => {
+  it("va después de la del molde de decants y antes de las de los permisos de cobros, las listas de precios y los cupones y los parámetros de cobros, que es la última registrada", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-4)).toEqual(["decants_valores", "decants_pasarela_nota", "cobros_permisos_valores", "listas_y_cupones"]);
-    expect(migrations.at(-3)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-5)).toEqual(["decants_valores", "decants_pasarela_nota", "cobros_permisos_valores", "listas_y_cupones", "parametros_de_cobros"]);
+    expect(migrations.at(-4)?.name).toBe(NOMBRE);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: lo que ya estaba guardado no cambia", async () => {
