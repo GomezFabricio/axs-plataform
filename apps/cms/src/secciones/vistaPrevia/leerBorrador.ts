@@ -230,13 +230,15 @@ async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequ
  * muestra nada (ninguno tiene una promoción vigente hoy). No impide publicar (las promociones van y vienen), y por eso no es una
  * regla de publicación: `avisosDeVistaPrevia` es pura y trabaja sobre el documento, sin los productos (D48).
  */
-function avisosDeLoArmado(secciones: readonly Seccion[]): string[] {
+function avisosDeLoArmado(secciones: readonly Seccion[], hayCombosSinPrecioOcultos: boolean): string[] {
   const sinPromociones = secciones.some((seccion) => seccion.tipo === "promociones" && seccion.productos.length === 0);
-  // Unos combos visibles que no entregan ninguno: todos tienen algún perfume que no puede salir (inactivo o de otro cliente).
+  // Unos combos visibles que no entregan ninguno: todos tienen algún perfume que no puede salir (inactivo o de otro cliente), o, si el
+  // sitio oculta lo que no tiene precio, alguno quedó afuera por no tener monto (ese aviso lo dice aparte).
   const sinCombos = secciones.some((seccion) => seccion.tipo === "decantsCombos" && seccion.combos.length === 0);
   return [
     ...(sinPromociones ? [`«${etiquetaDe("promociones")}» no muestra nada: ningún producto tiene una promoción vigente.`] : []),
-    ...(sinCombos ? [`«${etiquetaDe("decantsCombos")}» no muestra nada: todos tienen algún perfume inactivo.`] : []),
+    ...(hayCombosSinPrecioOcultos ? [`«${etiquetaDe("decantsCombos")}» no muestra los combos que todavía no tienen precio.`] : []),
+    ...(sinCombos && !hayCombosSinPrecioOcultos ? [`«${etiquetaDe("decantsCombos")}» no muestra nada: todos tienen algún perfume inactivo.`] : []),
   ];
 }
 
@@ -268,6 +270,9 @@ async function armarVistaPrevia(
   };
   const secciones: Seccion[] = [];
   const fuera: string[] = [];
+  const hayCombosSinPrecioOcultos =
+    contexto.ocultarSinPrecio === true &&
+    bloquesQueSeMuestran(sitio).some((bloque) => bloque.blockType === "decantsCombos" && (bloque.combos ?? []).some((combo) => (combo.precio?.monto ?? null) === null));
   for (const bloque of bloquesQueSeMuestran(sitio)) {
     // Un borrador puede estar a mitad de camino: un campo que falta hace fallar al armado de esa sección, no al sitio.
     let armada: unknown;
@@ -283,6 +288,6 @@ async function armarVistaPrevia(
   }
 
   const { ajustes, avisos: deLosAjustes } = armarAjustes(payload, sitio, clienta, ahora);
-  const todos = [...new Set([...fuera, ...avisos, ...avisosDeLoArmado(secciones), ...deLosAjustes, ...avisosAdicionales])];
+  const todos = [...new Set([...fuera, ...avisos, ...avisosDeLoArmado(secciones, hayCombosSinPrecioOcultos), ...deLosAjustes, ...avisosAdicionales])];
   return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) };
 }

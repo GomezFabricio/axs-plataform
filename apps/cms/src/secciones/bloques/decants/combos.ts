@@ -72,20 +72,24 @@ export const BLOQUE_DECANTS_COMBOS: Block = bloqueDe("decantsCombos", [
 
 /**
  * Los combos guardados que se pueden entregar: los que tienen sus tres perfumes entre los productos que el armado puede mostrar
- * (activos, del cliente del sitio y, en lo publicado, con foto y no de ejemplo). Si falta alguno, el combo no llega; sin ninguno,
- * la lista llega vacía y la sección no se dibuja. La foto del combo, si está marcada como ilustrativa, tampoco llega.
+ * (activos, del cliente del sitio y, en lo publicado, con foto y no de ejemplo). Si falta alguno, el combo no llega; con
+ * `ocultarSinPrecio`, tampoco el combo que no tiene monto. Sin ninguno, la lista llega vacía y la sección no se dibuja. La foto del combo, si está marcada como ilustrativa, tampoco llega.
  */
 export function aContratoDecantsCombos(bloque: DecantsCombos, contexto: ContextoDeArmado): SeccionDeDecantsCombos {
   const disponibles = productosDisponibles(contexto);
   const combos = (bloque.combos ?? []).flatMap((combo): Combo[] => {
     const productos = (combo.productos ?? []).map((elegido) => productoElegido(elegido, disponibles));
     if (productos.length !== PERFUMES_DE_UN_COMBO || productos.some((producto) => producto === null)) return [];
+    const precio = aPrecio(combo.precio, contexto.ahora) ?? { monto: null, desde: false, promocional: null, promocionHasta: null };
+    // Los combos quedan ocultos hasta tener precio (sección 8.3): en un molde que oculta en todo el sitio lo que no tiene precio (D22), un
+    // combo sin monto no llega, ni publicado ni en la vista previa. En los demás moldes llega como «A consultar», como siempre.
+    if (contexto.ocultarSinPrecio === true && precio.monto === null) return [];
     return [
       {
         nombre: combo.nombre,
         ocasion: combo.ocasion,
         productos: productos as Combo["productos"],
-        precio: aPrecio(combo.precio, contexto.ahora) ?? { monto: null, desde: false, promocional: null, promocionHasta: null },
+        precio,
         imagen: esFotoIlustrativa(combo.imagen, contexto.clientaId) ? null : aMedioOpcional(combo.imagen, contexto.clientaId),
       },
     ];

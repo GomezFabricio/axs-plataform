@@ -11,8 +11,11 @@ type SeccionDeQueEs = SeccionDe<"decantsQueEs">;
 /**
  * La hoja de «Qué es un decant». Va acá porque los estilos en línea no admiten consultas de medios, y el paquete de las secciones no
  * importa CSS: React 19 sube este `<style>` al `<head>` una sola vez por página (`href` + `precedence`).
- * - Con foto: dos columnas, la foto 4:5 a la izquierda y el texto a la derecha; debajo de 860 px una sola, con la foto arriba (va
- *   primero en el documento) y contenida, así no ocupa toda la pantalla del celular.
+ * - Con foto: dos columnas, la foto 4:5 a la izquierda y el texto a la derecha; debajo de 860 px una sola, con el texto arriba y la foto
+ *   debajo, contenida, así no ocupa toda la pantalla del celular. **En el documento va primero el texto**, también en escritorio: la
+ *   primera vez que aparece «decant» se explica (sección 15), y la leyenda y el `alt` de la foto, que lo nombran, no pueden leerse
+ *   antes que el título y la explicación. La foto pasa a la izquierda en escritorio con `order` (no es interactiva: el orden del
+ *   teclado, que sigue al documento, no cambia).
  * - Sin foto en esta variante (archivo que ya no está): el texto solo, en una columna de lectura.
  */
 const HOJA = `.que-es-con-foto {
@@ -23,6 +26,11 @@ const HOJA = `.que-es-con-foto {
 }
 .que-es-sin-foto {
   max-width: 680px;
+}
+@media (min-width: 860px) {
+  .que-es-foto {
+    order: -1;
+  }
 }
 @media (max-width: 859px) {
   .que-es-con-foto {
@@ -61,7 +69,7 @@ const FRASCO: CSSProperties = { margin: 0, fontSize: "clamp(16px,1.5vw,18px)", l
 
 /**
  * «Qué es un decant» con la foto de la botella y el decant (sección 8.1): la foto 4:5 a un lado y, del otro, el título, la explicación
- * en la fuente de títulos, la línea del frasco en `--texto-secundario` y el botón. En el celular, la foto arriba. La leyenda va debajo
+ * en la fuente de títulos, la línea del frasco en `--texto-secundario` y el botón. En el celular, el texto arriba y la foto debajo. La leyenda va debajo
  * de la foto, fuera de su caja. La foto nunca es una marcada como ilustrativa (la regla de publicación de la sección 16 la rechaza),
  * así que no lleva la leyenda de las ilustrativas.
  *
@@ -76,8 +84,27 @@ export function FotoYExplicacion({ seccion, ajustes }: PropiedadesDeSeccion<Secc
       <Hoja />
       <div style={ANCHO}>
         <div className={hayFigura ? "que-es-con-foto" : "que-es-sin-foto"}>
+          <Reveal desplazamiento={14} duracion={0.7} style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 22 }}>
+            <h2 id={idDelTitulo(ancla)} style={TITULO_CHICO}>
+              {seccion.titulo}
+            </h2>
+            <p data-explicacion="" style={{ ...EXPLICACION, fontSize: "clamp(26px,3.2vw,40px)", lineHeight: 1.2 }}>
+              {seccion.explicacion}
+            </p>
+            {hayTexto(seccion.frasco) ? (
+              <p data-frasco="" style={{ ...FRASCO, maxWidth: "46ch" }}>
+                {seccion.frasco}
+              </p>
+            ) : null}
+            {seccion.boton === null ? null : (
+              <div style={{ marginTop: 10 }}>
+                <BotonDeAccion boton={seccion.boton} ajustes={ajustes} variante="principal" estilo={BOTON_QUE_SE_ACHICA} />
+              </div>
+            )}
+          </Reveal>
+
           {hayFigura ? (
-            <Reveal as="figure" desplazamiento={14} duracion={0.7} className="que-es-foto" style={{ margin: 0, minWidth: 0 }}>
+            <Reveal as="figure" desplazamiento={14} duracion={0.7} delay={0.08} className="que-es-foto" style={{ margin: 0, minWidth: 0 }}>
               <div
                 data-foto=""
                 style={{
@@ -97,25 +124,6 @@ export function FotoYExplicacion({ seccion, ajustes }: PropiedadesDeSeccion<Secc
               ) : null}
             </Reveal>
           ) : null}
-
-          <Reveal desplazamiento={14} duracion={0.7} delay={0.08} style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 22 }}>
-            <h2 id={idDelTitulo(ancla)} style={TITULO_CHICO}>
-              {seccion.titulo}
-            </h2>
-            <p data-explicacion="" style={{ ...EXPLICACION, fontSize: "clamp(26px,3.2vw,40px)", lineHeight: 1.2 }}>
-              {seccion.explicacion}
-            </p>
-            {hayTexto(seccion.frasco) ? (
-              <p data-frasco="" style={{ ...FRASCO, maxWidth: "46ch" }}>
-                {seccion.frasco}
-              </p>
-            ) : null}
-            {seccion.boton === null ? null : (
-              <div style={{ marginTop: 10 }}>
-                <BotonDeAccion boton={seccion.boton} ajustes={ajustes} variante="principal" estilo={BOTON_QUE_SE_ACHICA} />
-              </div>
-            )}
-          </Reveal>
         </div>
       </div>
     </section>

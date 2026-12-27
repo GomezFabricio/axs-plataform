@@ -428,6 +428,53 @@ describe("D22 en todo el sitio: si el catálogo oculta lo que no tiene precio, l
     expect(entregado?.combos[0]?.productos.map((producto) => producto.presentaciones.map((p) => p.etiqueta))).toEqual([["decant de 5 ml"], ["decant de 5 ml"], ["decant de 5 ml"]]);
   });
 
+  it("con ocultar, un combo sin monto no llega, ni publicado ni en la vista previa; los demás sí, y la vista previa avisa", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const perfumes = await tresPerfumes(clienta);
+    const sitio = await sitioDeDecants(
+      clienta,
+      [catalogo({ presentacionesSinPrecio: "ocultar" }), combos([combo(perfumes, { nombre: "Sin monto", precio: { monto: null, desde: false } }), combo(perfumes, { nombre: "Con monto" })])],
+      { publicado: true },
+    );
+
+    expect(seccion(await conD22EnTodoElSitio(() => publicado(clienta)), "decantsCombos")?.combos.map((c) => c.nombre)).toEqual(["Con monto"]);
+    const previa = await conD22EnTodoElSitio(() => vistaPrevia(clienta, sitio, titular));
+    expect(seccion(previa, "decantsCombos")?.combos.map((c) => c.nombre)).toEqual(["Con monto"]);
+    expect(previa.avisos).toContain("«Combos» no muestra los combos que todavía no tienen precio.");
+  });
+
+  it("con ocultar y ningún combo con monto, la sección llega con la lista vacía y la vista previa avisa del precio, no de un perfume inactivo", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const perfumes = await tresPerfumes(clienta);
+    const sitio = await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar" }), combos([combo(perfumes, { precio: { monto: null, desde: false } })])], { publicado: true });
+
+    expect(seccion(await conD22EnTodoElSitio(() => publicado(clienta)), "decantsCombos")?.combos).toEqual([]);
+    const previa = await conD22EnTodoElSitio(() => vistaPrevia(clienta, sitio, titular));
+    expect(previa.avisos).toContain("«Combos» no muestra los combos que todavía no tienen precio.");
+    expect(previa.avisos).not.toContain("«Combos» no muestra nada: todos tienen algún perfume inactivo.");
+  });
+
+  it("con a consultar, un combo sin monto llega como siempre (monto nulo) y la vista previa no avisa del precio", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const perfumes = await tresPerfumes(clienta);
+    const sitio = await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "aConsultar" }), combos([combo(perfumes, { precio: { monto: null, desde: false } })])], { publicado: true });
+
+    const entregado = seccion(await conD22EnTodoElSitio(() => publicado(clienta)), "decantsCombos");
+    expect(entregado?.combos.map((c) => c.precio.monto)).toEqual([null]);
+    expect((await conD22EnTodoElSitio(() => vistaPrevia(clienta, sitio, titular))).avisos ?? []).not.toContain("«Combos» no muestra los combos que todavía no tienen precio.");
+  });
+
+  it("un molde que no declara D22 deja llegar un combo sin monto aunque el catálogo diga ocultar", async () => {
+    const clienta = await crearClienta();
+    const perfumes = await tresPerfumes(clienta);
+    await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar" }), combos([combo(perfumes, { precio: { monto: null, desde: false } })])], { publicado: true });
+
+    expect(seccion(await publicado(clienta), "decantsCombos")?.combos.map((c) => c.precio.monto)).toEqual([null]);
+  });
+
   it("con a consultar, igual que antes: todo llega, también lo que no tiene precio", async () => {
     const clienta = await crearClienta();
     const perfumes = await perfumesParaD22(clienta);

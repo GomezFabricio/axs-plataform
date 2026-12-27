@@ -992,16 +992,18 @@ sobre la portada; los radios y el ícono son un cambio de dos archivos.
   `combos`) y `aria-labelledby` hacia su título. Todo texto sale del contrato; las uniones de listas usan `Intl.ListFormat("es-AR")` y los precios, `Precio`. Ningún `overflow` que
   haga scroll (la foto se recorta con `overflow: clip`), para no romper lo `sticky` del lujo.
 - **«Qué es un decant».** El título va chico (Hanken 600, `--acento-texto`, sin mayúsculas ni espaciado) y la explicación grande en la fuente de títulos, como la entrada de un diccionario:
-  la explicación es lo que se lee. `definicion` no dibuja foto aunque el contrato la traiga (columna de 32 caracteres, centrada); `fotoYExplicacion` pone la foto 4:5 a la izquierda (arriba en
-  el celular, contenida a 420 px) con la leyenda en un `<figcaption>` debajo de su caja. La línea del frasco, la leyenda y el botón que llegan en blanco no dejan hueco.
+  la explicación es lo que se lee. `definicion` no dibuja foto aunque el contrato la traiga (columna de 32 caracteres, centrada); `fotoYExplicacion` pone la foto 4:5 a la izquierda en escritorio (con `order`) y, **en el documento, el texto primero**:
+  en el celular el texto va arriba y la foto debajo, contenida a 420 px, con la leyenda en un `<figcaption>` debajo de su caja (ronda 1 de la revisión: así ni la leyenda ni el `alt` de la foto, que dicen «decant», se leen antes que el título y la explicación). La línea del frasco, la leyenda y el botón que llegan en blanco no dejan hueco.
 - **«Cómo pedir»** sobre `--fondo-alterno` (rompe el ritmo del catálogo y de los combos, que van sobre `--fondo`). Los tres pasos son una lista ordenada (`role="list"`) sin tarjetas: un
   filete de 1 px arriba de cada paso en escritorio (las tres líneas se leen como una) y al costado en el celular. El número sale de la posición, en la fuente de títulos y `aria-hidden`
   (la lista ya dice «uno de tres»). Los medios de pago y la zona son una `<dl>` con el rótulo de `textos`; sin ninguno no hay fila, y con uno solo se dibuja solo ese.
-- **«Combos».** El primero es un panel grande sobre `--superficie` (con foto: nombre grande y ocasión en el texto corrido; **sin foto: la ocasión pasa a la fuente de títulos** y el nombre
-  queda como rótulo chico, siempre en el `<h3>`), con sus tres perfumes y la casa en una lista y el precio con el botón. Los demás son filas de una lista con una línea fina entre ellas (nombre
+- **«Combos».** El primero es un panel grande sobre `--superficie` (con foto, dos columnas: nombre grande y ocasión en el texto corrido; **sin foto, una sola columna** de hasta 760 px, con **la ocasión
+  en la fuente de títulos** y el nombre como rótulo chico, siempre en el `<h3>`; la primera versión dejaba vacía la mitad derecha), con sus tres perfumes y la casa en una lista y el precio con el botón. Los demás son filas de una lista con una línea fina entre ellas (nombre
   con su ocasión, los perfumes en una frase, precio con botón secundario): nunca tres tarjetas iguales en fila. Sin combos, el componente no dibuja nada (ni el título). El mensaje de cada
   botón reemplaza `{combo}` con el nombre (`mensajeDeConsultaDeCombo`, DP6); la acción con ese mensaje se arma en el componente porque solo este sitio la usa. Un combo sin monto se lee «A consultar»
-  (solo la vista previa: el endpoint no entrega un combo sin precio, D22 y `ocultaSinPrecioEnTodoElSitio`).
+  en el componente, pero **en un molde que oculta en todo el sitio lo que no tiene precio (`ocultaSinPrecioEnTodoElSitio`, D22) el CMS no lo entrega, ni publicado ni en la vista previa** (ronda 1:
+  `aContratoDecantsCombos` descarta el combo sin monto cuando `ocultarSinPrecio`); en los demás moldes llega como «A consultar», como siempre. La vista previa avisa «Combos» no muestra los combos
+  que todavía no tienen precio, y si por eso no llega ninguno no dice que haya un perfume inactivo. **Decisión del orquestador: los combos quedan ocultos hasta tener precio, como dice el diseño.**
 - **Dos desvíos del despacho, a confirmar por Fabricio.** (1) **Sin `LeyendaIlustrativa` en estas secciones:** el contrato no trae «ilustrativa» para la foto de «Qué es un decant» ni para la de un
   combo, y la regla de publicación de la sección 16 las rechaza si están marcadas: nunca llegan ilustrativas, así que no hay leyenda que dibujar. La leyenda de «Qué es un decant» es el campo
   `leyenda` del cliente, no la de las ilustrativas. (2) **Las fotos de los combos que no son el primero no se dibujan:** las filas son de texto (compactas, sección 8.3). Si el cliente carga fotos de

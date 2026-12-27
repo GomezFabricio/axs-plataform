@@ -49,6 +49,13 @@ describe("la página del sitio de decants", () => {
     expect(visible(antes)).not.toContain("decant");
     // La primera vez que aparece, se explica: la sección que sigue a la portada es la que lo define.
     expect(visible(laExplicacion)).toContain("decant");
+    // Y dentro de esa sección la primera aparición, contando el `alt` de la foto y su leyenda, es la del título (que va con la explicación):
+    // la foto no se lee antes.
+    const primera = laExplicacion.toLowerCase().indexOf("decant");
+    expect(primera).toBeGreaterThan(laExplicacion.indexOf("<h2"));
+    expect(primera).toBeLessThan(laExplicacion.indexOf("</h2>"));
+    expect(laExplicacion.indexOf("<h2")).toBeLessThan(laExplicacion.indexOf("<img"));
+    expect(laExplicacion.indexOf("<h2")).toBeLessThan(laExplicacion.indexOf("<figcaption"));
     expect(visible(laExplicacion)).toContain(contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "decantsQueEs")!.titulo.toLowerCase());
   });
 

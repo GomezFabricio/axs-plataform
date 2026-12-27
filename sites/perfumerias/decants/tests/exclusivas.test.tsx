@@ -66,21 +66,29 @@ describe("«Qué es un decant»", () => {
     expect(explicacion?.style.fontFamily).toBe("var(--fuente-titulos)");
   });
 
-  it("fotoYExplicacion pone la foto 4:5 a un lado y en el celular arriba", () => {
+  it("fotoYExplicacion pone la foto 4:5 a la izquierda en escritorio, y el texto va primero en el documento (en el celular, arriba)", () => {
     const { html, raiz } = dibujar(QUE_ES);
     const foto = raiz.querySelector("img");
     const caja = foto?.closest<HTMLElement>("[data-foto]");
-    const texto = raiz.querySelector("[data-explicacion]");
+    const titulo = raiz.querySelector("h2")!;
+    const explicacion = raiz.querySelector("[data-explicacion]")!;
+    const leyenda = raiz.querySelector("figcaption")!;
+    const despues = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
     expect(foto?.getAttribute("src")).toBe(QUE_ES.imagen?.url);
     expect(foto?.getAttribute("alt")).toBe(QUE_ES.imagen?.textoAlternativo);
     expect(caja?.style.aspectRatio.replace(/\s/g, "")).toBe("4/5");
-    // En el documento la foto va antes que el texto: en una columna (celular) queda arriba.
-    expect(foto!.compareDocumentPosition(texto!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // En escritorio son dos columnas, la foto a la izquierda; debajo de 860 px, una.
+    // «decant» se explica la primera vez que aparece: ni la foto, ni su `alt`, ni su leyenda se leen antes que el título y la explicación.
+    expect(despues(titulo, explicacion)).toBe(true);
+    expect(despues(explicacion, foto!)).toBe(true);
+    expect(despues(titulo, leyenda)).toBe(true);
+    expect(despues(explicacion, leyenda)).toBe(true);
+    // En escritorio son dos columnas y la foto pasa a la izquierda con `order`; debajo de 860 px, una sola, con el texto arriba.
     const hoja = /<style[^>]*>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? "";
     expect(hoja).toMatch(/grid-template-columns:\s*minmax\(0,\s*5fr\)\s*minmax\(0,\s*6fr\)/);
+    expect(hoja).toMatch(/@media \(min-width: 860px\)\s*\{\s*\.que-es-foto\s*\{\s*order:\s*-1/);
     expect(hoja).toMatch(/@media \(max-width: 859px\)[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(hoja).not.toMatch(/max-width: 859px\)[\s\S]*order:\s*-1/);
   });
 
   it("la leyenda va debajo de la foto, fuera de su caja, y sin leyenda no queda un epígrafe vacío", () => {
@@ -322,6 +330,23 @@ describe("«Combos»", () => {
     for (const boton of propios(raiz.querySelectorAll("[data-boton-de-accion]"))) expect(boton.getAttribute("href")).toBe(enlace.url);
   });
 
+  it("el combo grande sin foto es una sola columna con un solo hijo; con foto, dos columnas y dos hijos", () => {
+    const sinFoto = dibujar({ ...COMBOS, combos: [{ ...COMBOS.combos[0]!, imagen: null }] });
+    const articuloSinFoto = sinFoto.raiz.querySelector("[data-combo-principal]")!;
+    const hoja = /<style[^>]*>([\s\S]*?)<\/style>/.exec(sinFoto.html)?.[1] ?? "";
+
+    expect(articuloSinFoto.children).toHaveLength(1);
+    expect(articuloSinFoto.hasAttribute("data-con-foto")).toBe(false);
+    // Sin foto vale la regla base, de una columna; las dos columnas son solo de `[data-con-foto]`.
+    expect(hoja).toMatch(/\.combos-principal \{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    expect(hoja).toMatch(/\.combos-principal:not\(\[data-con-foto\]\) \{[^}]*max-width:\s*\d+px/);
+    expect(hoja).toMatch(/\.combos-principal\[data-con-foto\] \{[^}]*grid-template-columns:\s*minmax\(0,\s*5fr\)\s*minmax\(0,\s*6fr\)/);
+
+    const articuloConFoto = dibujar(COMBOS).raiz.querySelector("[data-combo-principal]")!;
+    expect(articuloConFoto.children).toHaveLength(2);
+    expect(articuloConFoto.hasAttribute("data-con-foto")).toBe(true);
+  });
+
   it("sin combos no se dibuja", () => {
     const { html } = dibujar({ ...COMBOS, combos: [] });
 
@@ -336,7 +361,7 @@ describe("«Combos»", () => {
     expect(sin.querySelector("[data-bajada]")).toBeNull();
   });
 
-  it("un combo sin monto se lee «A consultar» (la vista previa), con el texto del sitio", () => {
+  it("un combo sin monto que llega (el CMS lo entrega solo si el sitio no oculta lo que no tiene precio) se lee «A consultar», con el texto del sitio", () => {
     const { raiz } = dibujar(seccionesMinimasDeDecants.decantsCombos);
 
     expect(texto(raiz.querySelector("[data-precio-a-consultar]"))).toBe(AJUSTES.textosDePrecios.aConsultar);

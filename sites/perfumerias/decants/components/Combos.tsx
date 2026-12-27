@@ -10,16 +10,20 @@ type SeccionDeCombos = SeccionDe<"decantsCombos">;
 
 /**
  * La hoja de «Combos» (los estilos en línea no admiten consultas de medios; React 19 sube este `<style>` al `<head>` una sola vez):
- * - El combo grande: con foto, dos columnas (la foto 4:5 y el resto); sin foto, dos columnas también (la ocasión grande y los perfumes
- *   con el precio). Debajo de 860 px, una sola.
+ * - El combo grande: con foto, dos columnas (la foto 4:5 y el resto); sin foto, una sola, en un panel de ancho de lectura (la ocasión grande,
+ *   los perfumes y el precio, uno debajo del otro): con un solo hijo, una segunda columna quedaría vacía. Debajo de 860 px, una sola
+ *   también con foto.
  * - Las filas de los demás: una línea fina entre ellas y, en escritorio, tres columnas (el nombre con su ocasión, los perfumes, el
  *   precio con su botón); debajo de 860 px, una columna.
  */
 const HOJA = `.combos-principal {
   display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(28px, 5vw, 72px);
   align-items: center;
+}
+.combos-principal:not([data-con-foto]) {
+  max-width: 760px;
 }
 .combos-principal[data-con-foto] {
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
