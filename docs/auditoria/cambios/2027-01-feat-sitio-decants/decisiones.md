@@ -1126,3 +1126,7 @@ entrada y el póster en todo lo demás evita el salto sin esconder la prueba en 
 relajan, se cambian en `DURACION_DE_LOS_TRAMOS` de `material.mjs`. Quitar `nota` o `inicio` es borrar una columna (la migración) y un campo opcional.
 **Quién:** [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]: la nota la edita el cliente, la versión estática muestra siempre el póster, las duraciones de la sección 18 en las herramientas de decants (con el mínimo de 1,5 s del
 tramo central) y el prebuild. El cuadro de inicio mismo es [Propuesta] desde D31.
+
+**Corrección a D60 (ronda 1 de la revisión de la tarea 17, 2026-12-27).** El primer punto de «Qué» describe el enfoque que se abandonó después de la prueba con «Slow 3G» (el cuadro de inicio en la misma `<img>` que el póster, sin segunda capa). Lo que
+vale, y lo que hace el código, es lo que dice el punto «Cómo queda el póster mientras llega el cuadro de inicio»: una segunda `<img data-inicio>` encima del póster, que sigue debajo, solo con el tramo de entrada; en el giro, la salida y al quedar quieta
+queda solo el póster. La prueba a mano se repitió con capturas y tiempos en `.superpowers/sdd/capturas/decants/tarea-17/ronda-1/` (ver el informe de la tarea).
