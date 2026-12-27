@@ -1,5 +1,5 @@
 import { ErrorCms, type ContenidoDeSitio } from "@axs/cms-client";
-import { contenidoDibujable } from "@/tests/soporte/contenido";
+import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -43,7 +43,7 @@ beforeEach(() => {
   vi.setSystemTime(AHORA);
   next.modoBorrador.isEnabled = false;
   next.cookieDe.mockReturnValue(undefined);
-  cms.obtenerSitio.mockResolvedValue(contenidoDibujable);
+  cms.obtenerSitio.mockResolvedValue(contenidoDeDecants);
 });
 
 afterEach(() => {
@@ -179,7 +179,7 @@ describe("contenidoParaMostrar", () => {
 
     const contenido = await contenidoParaMostrar();
 
-    expect(contenido).toBe(contenidoDibujable);
+    expect(contenido).toBe(contenidoDeDecants);
     expect(cms.obtenerSitio).toHaveBeenCalledWith("decants");
     expect(next.cookieDe).not.toHaveBeenCalled();
   });
@@ -206,7 +206,7 @@ describe("contenidoParaMostrar", () => {
   it("si el CMS dice que el token ya no vale, no dibuja lo publicado en nombre del borrador: lleva a cerrar la vista previa", async () => {
     next.modoBorrador.isEnabled = true;
     next.cookieDe.mockReturnValue({ name: "vista-previa", value: "vencido" });
-    const publicado: ContenidoDeSitio = { ...contenidoDibujable, slug: "publicado" };
+    const publicado: ContenidoDeSitio = { ...contenidoDeDecants, slug: "publicado" };
     cms.obtenerSitio.mockImplementation(async (_slug: string, opciones?: { tokenDeVistaPrevia?: string }) => {
       if (opciones?.tokenDeVistaPrevia !== undefined) throw new ErrorCms(401, "No se pudo obtener el sitio");
       return publicado;
@@ -224,7 +224,7 @@ describe("contenidoParaMostrar", () => {
     // Falla solo el pedido del borrador: lo publicado responde, y aun así el error no se tapa con eso.
     cms.obtenerSitio.mockImplementation(async (_slug: string, opciones?: { tokenDeVistaPrevia?: string }) => {
       if (opciones?.tokenDeVistaPrevia !== undefined) throw new ErrorCms(500, "No se pudo obtener el sitio");
-      return contenidoDibujable;
+      return contenidoDeDecants;
     });
     const { contenidoParaMostrar } = await import("@/lib/contenido");
 

@@ -18,7 +18,7 @@ const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const CARPETAS = ["components", "app"];
 
 /** Los `.tsx` que tiene el sitio hoy (las secciones viven en el paquete): si baja, se quitó uno. */
-const COMPONENTES_DEL_SITIO = 14;
+const COMPONENTES_DEL_SITIO = 18;
 
 describe("textos escritos en el sitio", () => {
   const archivos = CARPETAS.flatMap((carpeta) => archivosDe(join(RAIZ, carpeta), [".tsx"]));

@@ -1,4 +1,4 @@
-import { contenidoDibujable } from "@/tests/soporte/contenido";
+import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -16,7 +16,7 @@ vi.mock("next/font/google", () => ({
 }));
 
 async function htmlDelLayout(paleta: string): Promise<string> {
-  contenido.actual = { ...contenidoDibujable, ajustes: { ...contenidoDibujable.ajustes, paleta } };
+  contenido.actual = { ...contenidoDeDecants, ajustes: { ...contenidoDeDecants.ajustes, paleta } };
   const { default: Layout } = await import("@/app/(sitio)/layout");
   return renderToStaticMarkup(await Layout({ children: null }));
 }

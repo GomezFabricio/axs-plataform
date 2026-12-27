@@ -11,16 +11,13 @@ import { describe, expect, it } from "vitest";
 import { paletaDe } from "@/lib/metadatos";
 import { REGISTRO_DE_DECANTS } from "@/lib/registro";
 
-// Copiado de `sites/perfumerias/casa-benitez/tests/registro.test.ts` (D18, D36), con el molde de decants: sus tres exclusivas (que
-// llegan con la tarea 15) y sin lujo (llega con la 17).
+// Copiado de `sites/perfumerias/casa-benitez/tests/registro.test.ts` (D18, D36), con el molde de decants: sus tres exclusivas y sin
+// lujo (llega con la tarea 17).
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const MOLDE = MOLDES.decants;
 type Variantes = Record<string, ComponenteDeSeccion<Seccion> | undefined>;
 const REGISTRO = REGISTRO_DE_DECANTS as Record<string, Variantes | undefined>;
-
-/** Las exclusivas que todavía no tienen componente: la tarea 15 las suma y este test deja de aceptarlas ausentes. */
-const PENDIENTES_DE_LA_TAREA_15: readonly string[] = TIPOS_DE_DECANTS;
 
 /** Las variables que pone el sitio y no la paleta: las de `TOKENS_QUE_PONE_EL_SITIO` y toda variable que declara `globals.css`. */
 const DEL_SITIO = new Set([
@@ -36,24 +33,23 @@ const DE_REFERENCIA: Record<string, Seccion> = {
 };
 
 describe("registro del sitio de decants", () => {
-  it("cada tipo y variante del molde decants tiene componente, salvo las tres exclusivas que llegan con la tarea 15", () => {
+  it("todo tipo y variante del molde decants tiene componente", () => {
     const sinComponente = Object.entries(MOLDE.tipos).flatMap(([tipo, variantes]) =>
-      (variantes ?? []).filter((variante) => typeof REGISTRO[tipo]?.[variante] !== "function").map((variante) => ({ tipo, variante })),
+      (variantes ?? []).filter((variante) => typeof REGISTRO[tipo]?.[variante] !== "function").map((variante) => `${tipo}.${variante}`),
     );
 
     expect(Object.keys(MOLDE.tipos).length).toBe(9);
-    expect(sinComponente.filter(({ tipo }) => !PENDIENTES_DE_LA_TAREA_15.includes(tipo))).toEqual([]);
-    // Todas las pendientes son exclusivas: ninguna otra falta, y la 15 cierra esta lista.
-    expect([...new Set(sinComponente.map(({ tipo }) => tipo))].sort()).toEqual([...PENDIENTES_DE_LA_TAREA_15].sort());
+    expect(sinComponente).toEqual([]);
   });
 
-  it("el registro tiene solo secciones de catálogo y, si acaso, las exclusivas de decants: ninguna de otro sitio ni de lujo todavía", () => {
-    const ajenas = Object.keys(REGISTRO).filter((tipo) => !(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo) && !PENDIENTES_DE_LA_TAREA_15.includes(tipo));
+  it("el registro tiene solo secciones de catálogo y las tres exclusivas de decants: ninguna de otro sitio ni de lujo todavía", () => {
+    const ajenas = Object.keys(REGISTRO).filter((tipo) => !(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo) && !(TIPOS_DE_DECANTS as readonly string[]).includes(tipo));
 
     expect(ajenas).toEqual([]);
+    expect(TIPOS_DE_DECANTS.filter((tipo) => REGISTRO[tipo] === undefined)).toEqual([]);
   });
 
-  it("las anclas de las tres exclusivas son las del molde: el `id` de cada bloque en la página tiene que coincidir con ellas (tarea 15)", () => {
+  it("las anclas de las tres exclusivas son las del molde: el `id` de cada bloque en la página coincide con ellas", () => {
     expect(TIPOS_DE_DECANTS.map((tipo) => anclaDe(tipo))).toEqual(["queEs", "comoPedir", "combos"]);
   });
 
@@ -69,8 +65,8 @@ describe("registro del sitio de decants", () => {
 });
 
 describe("cada sección del molde decants se arma con cada paleta de su molde", () => {
-  // Toda paleta del molde se ve bien en todas sus secciones: con cada variante que el molde ofrece y que ya tiene componente, piden
-  // solo variables que la paleta define o que pone el sitio.
+  // Toda paleta del molde se ve bien en todas sus secciones: con cada variante que el molde ofrece, piden solo variables que la paleta
+  // define o que pone el sitio.
   for (const clavePaleta of MOLDE.paletas) {
     it(`con la paleta ${clavePaleta}`, () => {
       const paleta = paletaDe({ paleta: clavePaleta });
@@ -84,19 +80,16 @@ describe("cada sección del molde decants se arma con cada paleta de su molde", 
         expect(deReferencia, tipo).toBeDefined();
         for (const variante of variantes ?? []) {
           const componente = REGISTRO[tipo]?.[variante];
-          if (componente === undefined) {
-            expect(PENDIENTES_DE_LA_TAREA_15, `${tipo}.${variante}`).toContain(tipo);
-            continue;
-          }
+          expect(componente, `${tipo}.${variante}`).toBeTypeOf("function");
           dibujadas += 1;
-          const html = renderToStaticMarkup(createElement(componente, { seccion: { ...deReferencia!, variante } as Seccion, ajustes }));
+          const html = renderToStaticMarkup(createElement(componente!, { seccion: { ...deReferencia!, variante } as Seccion, ajustes }));
           expect(html, `${tipo}.${variante}`).toContain(`id="${anclaDe(tipo as TipoDeSeccion)}"`);
           const propias = new Set([...html.matchAll(/(--[a-z0-9-]+):/g)].map((coincidencia) => coincidencia[1]!));
           for (const [, variable] of html.matchAll(/var\((--[a-z0-9-]+)/g)) if (!definidas.has(variable!) && !propias.has(variable!)) sinValor.push(`${tipo}.${variante}: ${variable}`);
         }
       }
 
-      expect(dibujadas).toBeGreaterThan(10);
+      expect(dibujadas).toBe(Object.values(MOLDE.tipos).flat().length);
       expect(sinValor).toEqual([]);
     });
   }

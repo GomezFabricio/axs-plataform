@@ -4,9 +4,9 @@ import { describe, expect, it, vi } from "vitest";
 import { TEXTOS_DEL_SITIO } from "@/lib/textosDelSitio";
 
 /**
- * El 404 de la demo (`app/global-not-found.tsx`, como la aplicación genérica, DP14 y D65 del proyecto 4): con dos layouts raíz y
+ * El 404 del sitio de decants (`app/global-not-found.tsx`, como la aplicación genérica, DP14 y D65 del proyecto 4): con dos layouts raíz y
  * ninguno común, una dirección que no existe mostraba la página de Next, en inglés y sin la paleta. Se dibuja sin el CMS (puede ser lo
- * que no responde), con la paleta Piedra y las fuentes del sitio, y su frase vive en `lib/textosDelSitio.ts` (D68).
+ * que no responde), con la paleta de partida (Botella) y las fuentes del sitio, y su frase vive en `lib/textosDelSitio.ts` (D68).
  */
 
 vi.mock("@/app/globals.css", () => ({}));
@@ -15,7 +15,7 @@ vi.mock("next/font/google", () => ({
   Hanken_Grotesk: () => ({ variable: "fuente-de-texto" }),
 }));
 
-describe("el 404 de Casa Benítez", () => {
+describe("el 404 del sitio de decants", () => {
   it("en español, con las fuentes y la paleta del sitio, y la frase de los textos del sitio", async () => {
     const { default: NoEncontrado } = await import("@/app/global-not-found");
     const html = renderToStaticMarkup(NoEncontrado());

@@ -44,8 +44,8 @@ html {
 }
 
 /*
-  Nada se sale de costado, con `clip` y no con `hidden`: `hidden` vuelve al contenedor una caja de scroll y el lienzo `sticky` del
-  producto estrella se iría con la página (D67; lo vigila `tests/sticky.test.tsx`).
+  Nada se sale de costado, con `clip` y no con `hidden`: `hidden` vuelve al contenedor una caja de scroll y el lienzo `sticky` de la
+  pasarela de productos se iría con la página (D67; lo vigila `tests/sticky.test.tsx`).
 */
 body {
   font-family: var(--fuente-texto), system-ui, sans-serif;

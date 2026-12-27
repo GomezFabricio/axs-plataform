@@ -275,18 +275,8 @@ Los de la sección 21 del diseño, exactos. Además:
   - En `cms-client`: `claveDeComparacion iguala mayúsculas, tildes y espacios pero no la ñ ni los guiones`, `cada momento y estación
     tiene etiqueta sin raya`.
 - [x] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Verde, suite completa, `pnpm install --frozen-lockfile --offline` y `pnpm --filter @axs/decants build`.** Sin red el
-  build no baja las fuentes: se anota y alcanza con `pnpm typecheck`. Hecho: suite completa, `pnpm install --frozen-lockfile --offline`,
-  `pnpm typecheck` y `pnpm lint`, y `next build --webpack` con los tres exclusivos dibujados como marcadores (solo en un worktree).
-  **Falla el comando del plan:** `CMS_URL=http://localhost:3101 pnpm --filter @axs/decants build` (con red, CMS de verificación en 3101
-  cargado con la carga de la tarea 13) compila y pasa TypeScript, y termina en `Error occurred prerendering page "/"` /
-  `Error: Sin componente para decantsQueEs.fotoYExplicacion` / `Export encountered an error on /(sitio)/page: /, exiting the build.`
-  (exit 1). Es esperado mientras `components/exclusivas.ts` esté vacío: lo cierra la tarea 15.
-- [ ] **Step 5: Mirarlo:** carga sobre `axs_verif_decants_sitio`, CMS en 3101 y
-  `CMS_URL=http://localhost:3101 pnpm --filter @axs/decants exec next start --port 3105`; la portada, el catálogo, la ficha y la
-  vista previa abierta desde el panel. Pendiente: la vista previa con sesión se prueba al cerrar la tarea 15, en el puerto 3105 con URL_BASE_DE_VISTA_PREVIA=http://localhost:3105.
-  (Vista parcial hecha en 3101 y 3104, con las tres exclusivas como marcadores solo en el worktree de verificación: portada, catálogo,
-  ficha y filtros a 390 y 1440; ver D57.)
+- [x] **Step 4: Implementar.** Migración contra `axs_verif_decants_productos`: aplicar, revertir, aplicar.
+- [x] **Step 5: Verde y suite completa** (`pnpm test`).
 - [x] **Step 6: Validar rompiendo:** comparar notas sin `claveDeComparacion`; no normalizar el número antes de comparar (falla «B07 a
   b07»); la guardia sin la consulta de `imagenDePrueba`; el `down()` sin la comprobación.
 - [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): los campos de decants en productos`
@@ -815,11 +805,17 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
 - [x] **Step 2: Verlos fallar.**
 - [x] **Step 3: Implementar.**
 - [x] **Step 4: Verde, suite completa, `pnpm install --frozen-lockfile --offline` y `pnpm --filter @axs/decants build`.** Sin red el
-  build no baja las fuentes: se anota y alcanza con `pnpm typecheck`.
-- [x] **Step 5: Mirarlo:** carga sobre `axs_verif_decants_sitio`, CMS en 3101 y
+  build no baja las fuentes: se anota y alcanza con `pnpm typecheck`. En la ronda de la tarea 14 el build del plan falló (las tres
+  exclusivas no tenían componente); **lo cerró la tarea 15:** `CMS_URL=http://localhost:3101 pnpm --filter @axs/decants build` con red,
+  contra el CMS de verificación cargado con la carga de la tarea 13 (más dos combos de muestra), termina en 0 (Turbopack, 11 páginas
+  estáticas, `/` con `revalidate` de 1 minuto). Ver D58.
+- [x] **Step 5: Mirarlo:** carga sobre `axs_verif_decants_t15`, CMS en 3101 y
   `CMS_URL=http://localhost:3101 pnpm --filter @axs/decants exec next start --port 3105`; la portada, el catálogo, la ficha y la
-  vista previa abierta desde el panel. (Hecho en 3101 y 3104, con las tres exclusivas como marcadores solo en el worktree de verificación; la vista previa
-  con sesión del panel no se probó a mano: ver D57.)
+  vista previa abierta desde el panel. **Lo cerró la tarea 15** con una persona titular del cliente `decants` y la sesión del panel:
+  el botón «Vista previa» abre el sitio en 3105 con el borrador (un título distinto sin publicar se ve en la vista previa y no en lo
+  público), un token inventado lleva a `/vista-previa/no-disponible`, `/vista-previa/cerrar` apaga el modo, y el panel dibuja la vista al
+  costado (`/vista-previa/en-vivo` enmarcada); la pestaña de la vista previa, sin errores de consola. Con `next start` sobre `http://localhost` el navegador no
+  conserva la cookie `__prerender_bypass`: ver D58.
 - [x] **Step 6: Validar rompiendo:** `frame-ancestors *`; la cookie de la vista previa con `Domain`; un texto escrito en la cabecera.
 - [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): la aplicación del sitio de decants`
 
@@ -835,7 +831,7 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
 - Create: `sites/perfumerias/decants/tests/exclusivas.test.tsx`; Modify: `tests/registro.test.ts` (todo tipo y variante del molde
   tiene componente)
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `definicion no tiene foto y centra la explicación en una columna angosta`; `fotoYExplicacion pone la foto 4:5 a un lado y en el
     celular arriba`; `sin la línea del frasco no deja hueco`.
   - `cómo pedir dibuja los tres pasos con su número; sin medios de pago ni zona no dibuja esa fila; con uno solo, solo ese`.
@@ -843,13 +839,13 @@ Los valores finales de las paletas los cierra la tarea 16 con capturas.
     títulos`; `cada combo consulta con su nombre`; `sin combos no se dibuja`.
   - `cada sección tiene el ancla de D16` (`queEs`, `comoPedir`, `combos`).
   - `todo tipo y variante del molde decants tiene componente`.
-- [ ] **Step 2: Verlos fallar.**
-- [ ] **Step 3: Diseñar e implementar** (sección 8): sin tarjetas en los pasos, filete fino, el número en la fuente de títulos
+- [x] **Step 2: Verlos fallar.** (27 de 27 en rojo: el registro de exclusivas estaba vacío.)
+- [x] **Step 3: Diseñar e implementar** (sección 8): sin tarjetas en los pasos, filete fino, el número en la fuente de títulos
   (contenido de la secuencia, no un numerito de sección).
-- [ ] **Step 4: Verde, suite completa y capturas** de cada variante con las dos paletas, con el contenido de muestra, mínimo y
-  máximo, 1440 y 390.
-- [ ] **Step 5: Validar rompiendo:** el número del paso escrito en el componente; los combos en una fila de tres iguales.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): qué es un decant, cómo pedir y combos`
+- [x] **Step 4: Verde, suite completa y capturas** de cada variante con las dos paletas, con el contenido de muestra, mínimo y
+  máximo, 1440 y 390. Capturas en `.superpowers/sdd/capturas/decants/tarea-15/` (`variantes/`: dos variantes de «Qué es un decant» × dos paletas × muestra, mínimo, máximo y sin fotos, a 1440 y 390; `sitio-entero/`; `vista-previa/`; `sabrina/`).
+- [x] **Step 5: Validar rompiendo:** el número del paso escrito en el componente; los combos en una fila de tres iguales (y siete roturas más: la foto en `definicion`, la línea del frasco siempre, la fila de datos siempre, el mensaje sin el nombre del combo, la ocasión fuera de la fuente de títulos sin foto, el título de los combos sin combos y el ancla). Cada una hizo fallar el test que la nombra.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): qué es un decant, cómo pedir y combos`
 
 ---
 

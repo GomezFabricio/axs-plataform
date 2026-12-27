@@ -961,8 +961,10 @@ inactivos se cambian por un borrado si se prefiere (con el riesgo de las relacio
   reflejo de plantilla y Casa Benítez ya usa 2 px). Los cierra la tarea 16 con capturas. A confirmar por Fabricio.
 - **Registro:** `lib/registro.ts` = `combinarRegistros(REGISTRO_DE_CATALOGO, REGISTRO_DE_DECANTS_EXCLUSIVAS)`, con el segundo vacío hasta la 15. **Mientras esté vacío, un sitio
   publicado con alguna de las tres exclusivas visibles no se puede dibujar** (el renderizador lanza: un tipo sin componente es un defecto del registro, no contenido). Los
-  tests usan `tests/soporte/contenido.ts` (`contenidoDibujable`: el sitio de muestra sin las secciones que el registro no dibuja), que con la 15 pasa a ser el mismo contenido;
+  tests usan `tests/soporte/contenido.ts` (`contenidoDibujable`: el sitio de muestra sin las secciones que el registro no dibuja);
   `registro.test.ts` acepta ausentes exactamente las tres exclusivas y falla si falta cualquier otra o si sobra una ajena. La 15 quita esa excepción y `contenidoDibujable`.
+  **Corrección (D58):** esto decía que con la 15 los tests pasaban a dibujar la página entera «sin cambiar una línea». No es cierto: `paginaDelSitio.test.tsx` busca la palabra
+  «decant» entre la cabecera y el catálogo, y «Qué es un decant» queda en el medio; la 15 lo cambia para que corte en `id="queEs"`.
 - **Anclas de las exclusivas:** `anclaDe` da `queEs`, `comoPedir` y `combos` (D55); un test del sitio lo fija. En la verificación, con las tres exclusivas dibujadas como
   marcadores vacíos **solo en el worktree de verificación**, la página del sitio publicado tiene `id` `portada`, `queEs`, `catalogo`, `comoPedir`, `faq`, `enlaces`: los de `anclaDe`.
   La 15 tiene que poner ese `id` en cada bloque.
@@ -981,3 +983,47 @@ perder el logotipo de D30.
 **Costo si está mal:** si Fabricio prefiere «Decants · Formosa» en la cabecera, hay que mover la explicación a la primera aparición (la cabecera) o dejar de dibujar el descriptor
 sobre la portada; los radios y el ícono son un cambio de dos archivos.
 **Quién:** [Propuesta]; el descriptor, los radios y el ícono son de este implementador, a confirmar por Fabricio.
+
+## D58: Lo que decidió la tarea 15, las tres secciones propias (2026-12-27)
+
+**Qué:**
+- **Los componentes** (`sites/perfumerias/decants/components/`): `QueEsUnDecant.tsx` (`FotoYExplicacion` y `Definicion`), `ComoPedir.tsx`, `Combos.tsx`, más `partesDeSeccion.tsx` (la
+  caja de la sección, el encabezado y `hayTexto`, lo que comparten) y el registro en `exclusivas.ts`. Cada sección es un `<section>` con el `id` de `anclaDe` (`queEs`, `comoPedir`,
+  `combos`) y `aria-labelledby` hacia su título. Todo texto sale del contrato; las uniones de listas usan `Intl.ListFormat("es-AR")` y los precios, `Precio`. Ningún `overflow` que
+  haga scroll (la foto se recorta con `overflow: clip`), para no romper lo `sticky` del lujo.
+- **«Qué es un decant».** El título va chico (Hanken 600, `--acento-texto`, sin mayúsculas ni espaciado) y la explicación grande en la fuente de títulos, como la entrada de un diccionario:
+  la explicación es lo que se lee. `definicion` no dibuja foto aunque el contrato la traiga (columna de 32 caracteres, centrada); `fotoYExplicacion` pone la foto 4:5 a la izquierda (arriba en
+  el celular, contenida a 420 px) con la leyenda en un `<figcaption>` debajo de su caja. La línea del frasco, la leyenda y el botón que llegan en blanco no dejan hueco.
+- **«Cómo pedir»** sobre `--fondo-alterno` (rompe el ritmo del catálogo y de los combos, que van sobre `--fondo`). Los tres pasos son una lista ordenada (`role="list"`) sin tarjetas: un
+  filete de 1 px arriba de cada paso en escritorio (las tres líneas se leen como una) y al costado en el celular. El número sale de la posición, en la fuente de títulos y `aria-hidden`
+  (la lista ya dice «uno de tres»). Los medios de pago y la zona son una `<dl>` con el rótulo de `textos`; sin ninguno no hay fila, y con uno solo se dibuja solo ese.
+- **«Combos».** El primero es un panel grande sobre `--superficie` (con foto: nombre grande y ocasión en el texto corrido; **sin foto: la ocasión pasa a la fuente de títulos** y el nombre
+  queda como rótulo chico, siempre en el `<h3>`), con sus tres perfumes y la casa en una lista y el precio con el botón. Los demás son filas de una lista con una línea fina entre ellas (nombre
+  con su ocasión, los perfumes en una frase, precio con botón secundario): nunca tres tarjetas iguales en fila. Sin combos, el componente no dibuja nada (ni el título). El mensaje de cada
+  botón reemplaza `{combo}` con el nombre (`mensajeDeConsultaDeCombo`, DP6); la acción con ese mensaje se arma en el componente porque solo este sitio la usa. Un combo sin monto se lee «A consultar»
+  (solo la vista previa: el endpoint no entrega un combo sin precio, D22 y `ocultaSinPrecioEnTodoElSitio`).
+- **Dos desvíos del despacho, a confirmar por Fabricio.** (1) **Sin `LeyendaIlustrativa` en estas secciones:** el contrato no trae «ilustrativa» para la foto de «Qué es un decant» ni para la de un
+  combo, y la regla de publicación de la sección 16 las rechaza si están marcadas: nunca llegan ilustrativas, así que no hay leyenda que dibujar. La leyenda de «Qué es un decant» es el campo
+  `leyenda` del cliente, no la de las ilustrativas. (2) **Las fotos de los combos que no son el primero no se dibujan:** las filas son de texto (compactas, sección 8.3). Si el cliente carga fotos de
+  los demás combos, no se ven; si hace falta, es una miniatura por fila.
+- **Punteros de la revisión de la tarea 14.** (1) `paginaDelSitio.test.tsx` corta ahora en `id="queEs"` (lo que va antes no dice «decant» y la sección siguiente sí lo explica) y fija que «Qué es
+  un decant» va segunda. D57 decía que los tests pasaban «sin cambiar una línea»: corregido arriba, en D57. (2) `contenidoDibujable` y `tests/soporte/contenido.ts` se quitaron: los tests usan
+  `contenidoDeDecants`. (3) Los restos de Casa Benítez de los tests y del CSS se adaptaron a decants (el 404, el pie de demostración que es un dato del contenido de muestra, el lienzo `sticky` de la
+  pasarela en lugar del producto estrella). `registro.test.ts` pasa a exigir componente para todo tipo y variante del molde. (4) Los Steps 4 y 5 de la tarea 14 se cerraron (abajo).
+- **Una corrección a la ronda de la tarea 14:** el commit `6d19751` destachó los Steps 4 y 5 de la **tarea 1** (los que dicen «Implementar» y «Verde») y puso ahí el texto de la tarea 14; los de la
+  tarea 14 seguían tachados. Se restituyeron los de la tarea 1 y se corrigieron los de la 14.
+- **Verificación** (`axs_verif_decants_t15`, CMS en 3101 con `PAYLOAD_SERVER_URL` y `URL_BASE_DE_VISTA_PREVIA=http://localhost:3105`, sitio en 3105): `pnpm --filter @axs/decants build` pasa;
+  con una persona titular del cliente `decants`, «Vista previa» del panel abre el sitio y muestra el borrador (no lo publicado); `/vista-previa/en-vivo` se enmarca en el editor del panel.
+  Capturas del sitio entero, de cada sección y de cada variante con las dos paletas y los cuatro contenidos (muestra, mínimo, máximo y sin fotos) a 1440 y 390 en
+  `.superpowers/sdd/capturas/decants/tarea-15/`; ninguna pasa de ancho (`scrollWidth` igual a `innerWidth`).
+- **Hallazgo de la vista previa en local, sin cambiar código:** con el CMS en `localhost:3101` y el sitio en `localhost:3105` las cookies son del mismo host (los puertos no las separan): las
+  respuestas de las fotos del CMS (`/api/medios/file/...`) reescriben `__prerender_bypass` y la **primera** carga de la vista previa muestra el borrador, pero al **recargar** vuelve a lo publicado.
+  Además, con `next start` sobre `http://` el navegador (Chromium y Chrome) descarta la `__prerender_bypass` que Next marca `SameSite=None; Secure`. Con `next dev` (cookie `Lax`) el recorrido
+  anda. No es de decants: lo comparten Casa Benítez y los demás sitios copiados, y con dominios distintos y `https://` (producción) no pasa. Para probar la vista previa a mano en local: `next dev`,
+  o dos nombres de host distintos.
+
+**Por qué:** la tarea es de diseño y de integración: el diseño pide cada pieza con una regla (sin tarjetas, el número como contenido de la secuencia, la ocasión como título cuando no hay foto) y la
+verificación con sesión de la 14 cerraba aquí, cuando el sitio ya puede dibujar el contenido que la carga publica.
+**Costo si está mal:** los dos desvíos (sin leyenda ilustrativa, sin fotos en las filas de combos) son cada uno un cambio de un componente; la jerarquía del título chico de «Qué es un decant» es un
+cambio de dos estilos si Fabricio prefiere el título grande.
+**Quién:** [Propuesta]; el diseño de las tres secciones, el fondo alterno de «Cómo pedir» y los dos desvíos son de este implementador, a confirmar por Fabricio.

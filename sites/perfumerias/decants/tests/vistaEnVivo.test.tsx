@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { ErrorCms, TOPE_DEL_CUERPO_EN_VIVO, type ContenidoDeSitio } from "@axs/cms-client";
-import { contenidoDibujable } from "@/tests/soporte/contenido";
+import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { PALETA_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, variablesDePaleta } from "@axs/secciones/paletas";
 import { paletaDe } from "@/lib/metadatos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,8 +33,8 @@ const TOKEN = "datos.firma";
 
 beforeEach(() => {
   vi.stubEnv("URL_DEL_PANEL", PANEL);
-  cms.obtenerSitio.mockResolvedValue(contenidoDibujable);
-  cms.armarVistaEnVivo.mockResolvedValue(contenidoDibujable);
+  cms.obtenerSitio.mockResolvedValue(contenidoDeDecants);
+  cms.armarVistaEnVivo.mockResolvedValue(contenidoDeDecants);
 });
 
 afterEach(() => {
@@ -93,7 +93,7 @@ describe("la página /vista-previa/en-vivo", () => {
 
     expect(cms.obtenerSitio).toHaveBeenCalledWith("decants", { tokenDeVistaPrevia: TOKEN });
     expect(pagina.type).toBe(VistaEnVivoDeDecants);
-    expect(pagina.props).toEqual({ inicial: contenidoDibujable, token: TOKEN, origenDelPanel: PANEL });
+    expect(pagina.props).toEqual({ inicial: contenidoDeDecants, token: TOKEN, origenDelPanel: PANEL });
   });
 
   it("no se indexa", async () => {
@@ -170,7 +170,7 @@ function pedirContenido(cuerpo: unknown, cabeceras: Record<string, string> = {})
 
 describe("POST /vista-previa/en-vivo/contenido", () => {
   it("la ruta de contenido pasa el token y los datos al CMS y devuelve lo que arma", async () => {
-    const armado: ContenidoDeSitio = { ...contenidoDibujable, avisos: ["Un aviso."] };
+    const armado: ContenidoDeSitio = { ...contenidoDeDecants, avisos: ["Un aviso."] };
     cms.armarVistaEnVivo.mockResolvedValue(armado);
 
     const respuesta = await pedirContenido({ token: TOKEN, datos: { nombre: "Lo que se escribe" } });
@@ -244,7 +244,7 @@ describe("el navegador le pide el contenido al sitio, nunca al CMS", () => {
   });
 
   it("manda el token y los datos por POST a la ruta del sitio, sin cookies ni caché", async () => {
-    const pedido = vi.fn(async (_direccion: string, _opciones?: RequestInit) => new Response(JSON.stringify(contenidoDibujable), { status: 200 }));
+    const pedido = vi.fn(async (_direccion: string, _opciones?: RequestInit) => new Response(JSON.stringify(contenidoDeDecants), { status: 200 }));
     vi.stubGlobal("fetch", pedido);
     const { pedirElContenidoEnVivo } = await import("@/lib/vistaEnVivo");
 
@@ -255,7 +255,7 @@ describe("el navegador le pide el contenido al sitio, nunca al CMS", () => {
     expect(opciones).toMatchObject({ method: "POST", cache: "no-store" });
     expect(opciones?.credentials).toBe("omit");
     expect(JSON.parse(opciones!.body as string)).toEqual({ token: TOKEN, datos: { nombre: "Escrito" } });
-    expect(contenido).toEqual(contenidoDibujable);
+    expect(contenido).toEqual(contenidoDeDecants);
   });
 
   it("un 429 lanza DemasiadosPedidos con los segundos de Retry-After, o con unos pocos si no vienen", async () => {
@@ -284,7 +284,7 @@ describe("el navegador le pide el contenido al sitio, nunca al CMS", () => {
 describe("lo que dibuja la vista al costado", () => {
   /** El contenido de referencia con otros ajustes de paleta y de movimiento: lo que se elige en el editor sin guardar. */
   function conAjustes(cambio: Partial<ContenidoDeSitio["ajustes"]>, extra: Partial<ContenidoDeSitio> = {}): ContenidoDeSitio {
-    return { ...contenidoDibujable, ajustes: { ...contenidoDibujable.ajustes, ...cambio }, ...extra };
+    return { ...contenidoDeDecants, ajustes: { ...contenidoDeDecants.ajustes, ...cambio }, ...extra };
   }
 
   async function dibujar(contenido: ContenidoDeSitio): Promise<string> {
@@ -293,9 +293,9 @@ describe("lo que dibuja la vista al costado", () => {
   }
 
   it("la vista en vivo pone en su contenedor las variables de la paleta del contenido que recibe", async () => {
-    const html = await dibujar(contenidoDibujable);
+    const html = await dibujar(contenidoDeDecants);
 
-    const variables = variablesDePaleta(paletaDe(contenidoDibujable.ajustes));
+    const variables = variablesDePaleta(paletaDe(contenidoDeDecants.ajustes));
     for (const [variable, valor] of Object.entries(variables)) expect(html, variable).toContain(`${variable}:${valor}`);
     // Y el contenedor pinta su fondo y su texto con ellas: el `<html>` tiene la paleta guardada, no esta.
     expect(html).toMatch(/<div style="[^"]*--fondo:[^"]*background:var\(--fondo\);color:var\(--texto\)/);
@@ -322,12 +322,12 @@ describe("lo que dibuja la vista al costado", () => {
     // React sube a la cabecera los `<link>` y `<style>` de las secciones: se compara desde donde empieza la página. Las secciones de
     // lujo nombran su título con `useId`, que depende de dónde está la página en el árbol: el id se compara sin su valor.
     const desdeLaPagina = (html: string) => html.slice(html.indexOf('<div><script type="application/ld+json">')).replace(/_R_[0-9a-z]+_/g, "_ID_");
-    const delPublico = desdeLaPagina(renderToStaticMarkup(<PaginaDelSitio sitio={contenidoDibujable} />));
-    const sinAvisos = await dibujar(contenidoDibujable);
+    const delPublico = desdeLaPagina(renderToStaticMarkup(<PaginaDelSitio sitio={contenidoDeDecants} />));
+    const sinAvisos = await dibujar(contenidoDeDecants);
     expect(desdeLaPagina(sinAvisos).startsWith(delPublico)).toBe(true);
     expect(sinAvisos).not.toContain('role="note"');
 
-    const conAvisos = await dibujar({ ...contenidoDibujable, avisos: ["Solo un testimonio puede ir destacado."] });
+    const conAvisos = await dibujar({ ...contenidoDeDecants, avisos: ["Solo un testimonio puede ir destacado."] });
     expect(conAvisos).toContain("Solo un testimonio puede ir destacado.");
     expect(conAvisos.indexOf('role="note"')).toBeLessThan(conAvisos.indexOf("<header"));
   });

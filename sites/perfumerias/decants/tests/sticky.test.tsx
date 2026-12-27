@@ -2,21 +2,21 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contenidoDibujable } from "@/tests/soporte/contenido";
+import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { archivosDe } from "@axs/secciones/guardias";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PaginaConAvisos } from "@/components/PaginaConAvisos";
 
 /**
- * Lo que queda fijo con `position: sticky` mientras se baja (el lienzo del producto estrella de las secciones de lujo, que entran en la
+ * Lo que queda fijo con `position: sticky` mientras se baja (el lienzo de la pasarela de productos, la sección de lujo que entra en la
  * tarea 17, y lo que las secciones del catálogo dejen quieto) se pega a la caja que hace scroll más cercana: un ancestro con
  * `overflow` `hidden`, `auto` o `scroll` pasa a ser esa caja y lo fijo deja de quedarse quieto (se va con la página). Ningún contenedor
  * del sitio, desde la sección hasta `<html>`, puede tener uno. Para que nada se salga de costado, el sitio usa `overflow-x: clip`, que
  * recorta sin hacer scroll (D67).
  */
 
-vi.mock("@/lib/contenido", () => ({ contenidoParaMostrar: async () => contenidoDibujable }));
+vi.mock("@/lib/contenido", () => ({ contenidoParaMostrar: async () => contenidoDeDecants }));
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
   DM_Serif_Display: () => ({ variable: "fuente-de-titulos" }),
@@ -27,7 +27,7 @@ const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Un `overflow` que crea una caja de scroll: rompe el `sticky` de adentro. `clip` y `visible` no la crean. */
 const OVERFLOW_QUE_ROMPE = /overflow(?:-[xy])?\s*:\s*(?:hidden|auto|scroll|overlay)/i;
 
-describe("nada rompe el sticky del producto estrella", () => {
+describe("nada rompe lo sticky de la pasarela de productos", () => {
   it("ninguna hoja de estilos del sitio pone un overflow que haga scroll", () => {
     const hojas = ["app", "components", "lib"].flatMap((carpeta) => archivosDe(join(RAIZ, carpeta), [".css"]));
     expect(hojas.length).toBeGreaterThan(0);
@@ -49,7 +49,7 @@ describe("nada rompe el sticky del producto estrella", () => {
   });
 
   it("de cada sección de la página hasta la raíz, ningún contenedor tiene un overflow que haga scroll", () => {
-    document.body.innerHTML = renderToStaticMarkup(<PaginaConAvisos sitio={{ ...contenidoDibujable, avisos: ["Un aviso de la vista previa."] }} />);
+    document.body.innerHTML = renderToStaticMarkup(<PaginaConAvisos sitio={{ ...contenidoDeDecants, avisos: ["Un aviso de la vista previa."] }} />);
     const secciones = [...document.querySelectorAll("main > section")];
     expect(secciones.length).toBeGreaterThan(0);
 

@@ -1,5 +1,5 @@
 import type { Ajustes } from "@axs/cms-client";
-import { contenidoDibujable } from "@/tests/soporte/contenido";
+import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE, PALETA_LAPACHO } from "@axs/secciones/paletas";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,7 +9,7 @@ import { datosEstructuradosDe, metadatosDe, paletaDe, viewportDe } from "@/lib/m
 
 // Copiado de `sites/perfumerias/casa-benitez/tests/metadatos.test.ts` (D18, D36), con las paletas del sitio de decants y el tipo de una tienda.
 
-const AJUSTES: Ajustes = contenidoDibujable.ajustes;
+const AJUSTES: Ajustes = contenidoDeDecants.ajustes;
 const CON_DIRECCION: Ajustes = { ...AJUSTES, urlDelSitio: "https://decants.axs.com.ar" };
 
 describe("metadatos desde los ajustes", () => {
@@ -82,7 +82,7 @@ describe("los datos estructurados en la página", () => {
   const APERTURA = '<script type="application/ld+json">';
 
   function scriptDe(ajustes: Ajustes): { html: string; script: string } {
-    const html = renderToStaticMarkup(createElement(PaginaDelSitio, { sitio: { ...contenidoDibujable, ajustes } }));
+    const html = renderToStaticMarkup(createElement(PaginaDelSitio, { sitio: { ...contenidoDeDecants, ajustes } }));
     const desde = html.indexOf(APERTURA) + APERTURA.length;
     return { html, script: html.slice(desde, html.indexOf("</script>", desde)) };
   }
