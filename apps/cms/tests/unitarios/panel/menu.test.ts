@@ -115,7 +115,7 @@ describe("el menú en el espacio de una clienta", () => {
 });
 
 describe("el menú en el espacio Axs", () => {
-  it("el dueño de Axs ve Inicio, Clientas, Personas, Perfiles, Registro de cambios y Parámetros, con su ruta, y los tres de en medio en el grupo Accesos", () => {
+  it("el dueño de Axs ve Inicio, Clientas, Personas, Perfiles, Registro de cambios, Parámetros, Precios y Cupones, con su ruta, y los tres de en medio en el grupo Accesos", () => {
     const dueno = deAxs([], { perfiles: [perfil("axs", [], CLAVE_DUENO_AXS)] });
     expect(itemsDelMenu(dueno, CONTEXTO_DE_AXS)).toEqual([
       { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
@@ -124,6 +124,8 @@ describe("el menú en el espacio Axs", () => {
       { id: "perfiles", etiqueta: "Perfiles", icono: "identification-badge", ruta: "/admin/collections/perfiles", grupo: "Accesos", externo: false },
       { id: "registro", etiqueta: "Registro de cambios", icono: "clock-counter-clockwise", ruta: "/admin/collections/cambios-de-acceso", grupo: "Accesos", externo: false },
       { id: "parametros", etiqueta: "Parámetros", icono: "sliders-horizontal", ruta: "/admin/globals/parametros", grupo: null, externo: false },
+      { id: "precios", etiqueta: "Precios", icono: "tag", ruta: "/admin/collections/listas-de-precios", grupo: null, externo: false },
+      { id: "cupones", etiqueta: "Cupones", icono: "ticket", ruta: "/admin/collections/cupones", grupo: null, externo: false },
     ]);
   });
 
@@ -143,6 +145,8 @@ describe("el menú en el espacio Axs", () => {
     ["perfiles", "perfiles.ver"],
     ["registro", "registro.ver"],
     ["parametros", "parametros.ver"],
+    ["precios", "parametros.ver"],
+    ["cupones", "cobros.administrar"],
   ])("el ítem %s exige %s", (id, permiso) => {
     const con = itemsDelMenu(deAxs([permiso]), CONTEXTO_DE_AXS);
     expect(ids(con)).toContain(id);
@@ -150,9 +154,22 @@ describe("el menú en el espacio Axs", () => {
     expect(ids(sin)).not.toContain(id);
   });
 
-  it("Registro de cambios exige registro.ver, y Parámetros parametros.ver", () => {
+  it("Registro de cambios exige registro.ver, y Parámetros y Precios parametros.ver", () => {
     expect(ids(itemsDelMenu(deAxs(["registro.ver"]), CONTEXTO_DE_AXS))).toEqual(["inicio", "registro"]);
-    expect(ids(itemsDelMenu(deAxs(["parametros.ver"]), CONTEXTO_DE_AXS))).toEqual(["inicio", "parametros"]);
+    expect(ids(itemsDelMenu(deAxs(["parametros.ver"]), CONTEXTO_DE_AXS))).toEqual(["inicio", "parametros", "precios"]);
+  });
+
+  it("Cupones exige cobros.administrar, no parametros.ver: es el permiso con que se leen los cupones", () => {
+    // `cobros.administrar` pide `clientas.ver` y `cobros.ver` (D59): la persona ve también Clientas, pero no Precios.
+    const conCobros = ids(itemsDelMenu(deAxs(["cobros.administrar"]), CONTEXTO_DE_AXS));
+    expect(conCobros).toContain("cupones");
+    expect(conCobros).not.toContain("precios");
+    expect(ids(itemsDelMenu(deAxs(["parametros.ver", "cupones.editar", "precios.editar"]), CONTEXTO_DE_AXS))).not.toContain("cupones");
+  });
+
+  it("una persona de clienta no ve Precios ni Cupones, tenga las claves que tenga", () => {
+    const persona = deClienta(["parametros.ver", "cobros.administrar"]);
+    expect(ids(itemsDelMenu(persona, CONTEXTO_DE_AXS))).toEqual(["inicio"]);
   });
 
   it("una persona de Axs con alcance asignadas no ve lo de plataforma", () => {
@@ -189,7 +206,7 @@ describe("el menú de quien no tiene espacio o no está activa", () => {
 describe("idDelItemActual", () => {
   const deLaClienta = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), CONTEXTO_DE_CLIENTA);
   const deAxsEnAxs = itemsDelMenu(
-    deAxs(["clientas.ver", "personas.ver", "perfiles.ver", "registro.ver", "parametros.ver"]),
+    deAxs(["clientas.ver", "personas.ver", "perfiles.ver", "registro.ver", "parametros.ver", "cobros.administrar"]),
     CONTEXTO_DE_AXS,
   );
 
@@ -206,6 +223,15 @@ describe("idDelItemActual", () => {
     expect(idDelItemActual(deAxsEnAxs, "/admin/collections/perfiles/3")).toBe("perfiles");
     expect(idDelItemActual(deAxsEnAxs, "/admin/collections/cambios-de-acceso")).toBe("registro");
     expect(idDelItemActual(deAxsEnAxs, "/admin/globals/parametros")).toBe("parametros");
+  });
+
+  it("la lista, el alta y la ficha de una lista de precios marcan Precios, y las de un cupón marcan Cupones", () => {
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/listas-de-precios")).toBe("precios");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/listas-de-precios/create")).toBe("precios");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/listas-de-precios/4")).toBe("precios");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/cupones")).toBe("cupones");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/cupones/9")).toBe("cupones");
+    expect(idDelItemActual(deAxsEnAxs, "/admin/collections/cupones-viejos")).toBeNull();
   });
 
   it("la página de un archivo marca Fotos y videos", () => {
@@ -252,7 +278,10 @@ describe("con otra ruta del panel", () => {
 
   it("todos los ítems del menú cuelgan de ella, en los dos espacios", () => {
     const deLaClienta = itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), EN_PANEL);
-    const deAxsEnAxs = itemsDelMenu(deAxs(["clientas.ver", "personas.ver", "perfiles.ver", "registro.ver", "parametros.ver"]), EN_PANEL_DE_AXS);
+    const deAxsEnAxs = itemsDelMenu(
+      deAxs(["clientas.ver", "personas.ver", "perfiles.ver", "registro.ver", "parametros.ver", "cobros.administrar"]),
+      EN_PANEL_DE_AXS,
+    );
     expect(deLaClienta.map((item) => item.ruta)).toEqual(["/panel", "/panel/collections/sitios/7", "/panel/fotos-y-videos", "/panel/equipo", "https://sabrina.example.com"]);
     expect(deAxsEnAxs.map((item) => item.ruta)).toEqual([
       "/panel",
@@ -261,6 +290,8 @@ describe("con otra ruta del panel", () => {
       "/panel/collections/perfiles",
       "/panel/collections/cambios-de-acceso",
       "/panel/globals/parametros",
+      "/panel/collections/listas-de-precios",
+      "/panel/collections/cupones",
     ]);
     expect(cuelgaDeLaRuta(deLaClienta) && cuelgaDeLaRuta(deAxsEnAxs)).toBe(true);
   });

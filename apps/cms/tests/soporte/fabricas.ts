@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
-import type { Clienta, Medio, Perfil, Producto, Sitio, Usuario, Video } from "@/payload-types";
+import type { Clienta, Cupon, ListaDePrecios, Medio, Perfil, Producto, Sitio, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
@@ -369,6 +369,63 @@ export async function marcarParaCambiarLaClave(usuario: Pick<Usuario, "id">, opc
     id: usuario.id,
     data: { debeCambiarClave: true, vencimientoDeClaveProvisoria: vence.toISOString() },
     returning: false,
+  });
+}
+
+/**
+ * Una lista de precios con los valores de la lista inicial (diseño, sección 5) y la fecha que se pida. Se escribe directo en la
+ * base, sin hooks: así un test arma una lista que ya empezó o que ya se avisó, que por la API no se podría crear (una lista
+ * nueva empieza al menos treinta días adelante, y `primerAvisoEn` lo escribe solo `cobros:avanzar`). `datos` pisa campos sueltos.
+ * Quien la crea la quita con `quitarListaDePrecios`.
+ */
+export async function crearListaDePrecios(datos: { vigenteDesde: string } & Partial<Omit<ListaDePrecios, "vigenteDesde">>): Promise<ListaDePrecios> {
+  const payload = await obtenerPayloadDeTest();
+  const extra = (nombre: string, monto: number, desde = false) => ({ nombre, descripcion: `${nombre} de prueba`, monto, desde });
+  const creada = await payload.db.create({
+    collection: "listas-de-precios",
+    data: {
+      generico: { nombre: "Plan genérico", descripcion: "El plan genérico de prueba.", mensual: 29900 },
+      aMedida: { nombre: "Plan a medida", descripcion: "El plan a medida de prueba.", mensual: 49900, diseno: 300000, cuotasDelDiseno: 3 },
+      descuentoAnual: 20,
+      extras: {
+        seccionAdicional: extra("Sección adicional", 25000),
+        seccionNueva: extra("Sección nueva a medida", 80000, true),
+        cargaDeContenido: extra("Carga del contenido", 40000),
+        dominio: extra("Configuración del dominio", 15000),
+        productoDeLujo: extra("Producto nuevo en una sección de lujo", 40000, true),
+      },
+      ...datos,
+    },
+  });
+  return creada as unknown as ListaDePrecios;
+}
+
+/** Quita una lista de prueba directo de la base: sin hooks, que no dejan borrar una lista que ya empezó o que ya se avisó. */
+export async function quitarListaDePrecios(lista: Pick<ListaDePrecios, "id">): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  await payload.db.deleteOne({ collection: "listas-de-precios", where: { id: { equals: lista.id } } });
+}
+
+/**
+ * Un cupón de prueba: por defecto, el diez por ciento de un período, para los dos planes y las dos periodicidades, con un código
+ * propio de cada llamada. Se crea con la API local, así que pasa por las reglas del código y de los topes. `datos` pisa cualquier campo.
+ */
+export async function crearCupon(datos?: Partial<Cupon>): Promise<Cupon> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "cupones",
+    data: {
+      codigo: `PRUEBA${siguiente()}${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      tipo: "porcentaje",
+      valor: 10,
+      planes: ["generico", "aMedida"],
+      periodicidades: ["mensual", "anual"],
+      duracion: "unPeriodo",
+      activo: true,
+      ...datos,
+    },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
   });
 }
 

@@ -17,6 +17,8 @@ export type IdDeItem =
   | "perfiles"
   | "registro"
   | "parametros"
+  | "precios"
+  | "cupones"
   | "sitio"
   | "productos"
   | "archivos"
@@ -74,6 +76,10 @@ function itemsPosiblesDeAxs(rutaDelAdmin: string): readonly { permiso: ClavePerm
       permiso: "parametros.ver",
       item: item("parametros", "Parámetros", "sliders-horizontal", en("/globals/parametros")),
     },
+    // Las listas de precios y los cupones son colecciones de Payload: su ruta es la de la colección, y la ficha y el alta
+    // cuelgan de ella, así que no necesitan `RUTAS_ASOCIADAS`. Cada ítem pide el permiso con que su colección se lee.
+    { permiso: "parametros.ver", item: item("precios", "Precios", "tag", en("/collections/listas-de-precios")) },
+    { permiso: "cobros.administrar", item: item("cupones", "Cupones", "ticket", en("/collections/cupones")) },
   ];
 }
 

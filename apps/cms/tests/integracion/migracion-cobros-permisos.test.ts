@@ -12,7 +12,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * de un perfil los siete valores `cobros.*`, `precios.editar` y `cupones.editar`, y nada más. Ningún perfil cambia en la base (diseño,
  * sección 16): la Titular y el Dueño de Axs los reciben por ser dueños.
  *
- * Es la primera de las migraciones de cobros y la última registrada: entra en la tanda de D91 del molde de marca personal, así que su
+ * Es la primera de las migraciones de cobros: entra en la tanda de D91 del molde de marca personal, así que su
  * `down()` empieza por las negativas de toda la tanda, y se niega, antes de tocar nada, si un perfil guarda uno de los valores nuevos.
  * Postgres no quita un valor de un tipo enumerado: `down()` rearma el tipo, y con una fila que use un valor nuevo fallaría a medias.
  */
@@ -55,9 +55,10 @@ async function filasConClavesNuevas(): Promise<number> {
 }
 
 describe("la migración de los permisos de cobros", () => {
-  it("es la última registrada: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(COBROS.name);
-    expect(migrations.at(-2)?.name.endsWith("_decants_pasarela_nota")).toBe(true);
+  it("va después de la nota de la pasarela y antes de las listas de precios y los cupones, que es la última registrada", () => {
+    expect(migrations.at(-2)?.name).toBe(COBROS.name);
+    expect(migrations.at(-3)?.name.endsWith("_decants_pasarela_nota")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_listas_y_cupones")).toBe(true);
   });
 
   it("el tipo de los permisos tiene los siete valores nuevos, detrás de los que ya tenía", async () => {

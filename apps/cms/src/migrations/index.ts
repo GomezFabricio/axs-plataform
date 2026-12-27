@@ -39,6 +39,7 @@ import * as migration_20261226_185038_decants_secciones_bloques from './20261226
 import * as migration_20261226_195905_decants_valores from './20261226_195905_decants_valores';
 import * as migration_20261227_174309_decants_pasarela_nota from './20261227_174309_decants_pasarela_nota';
 import * as migration_20261227_231500_cobros_permisos_valores from './20261227_231500_cobros_permisos_valores';
+import * as migration_20261228_001500_listas_y_cupones from './20261228_001500_listas_y_cupones';
 
 export const migrations = [
   {
@@ -245,5 +246,10 @@ export const migrations = [
     up: migration_20261227_231500_cobros_permisos_valores.up,
     down: migration_20261227_231500_cobros_permisos_valores.down,
     name: '20261227_231500_cobros_permisos_valores',
+  },
+  {
+    up: migration_20261228_001500_listas_y_cupones.up,
+    down: migration_20261228_001500_listas_y_cupones.down,
+    name: '20261228_001500_listas_y_cupones',
   },
 ];

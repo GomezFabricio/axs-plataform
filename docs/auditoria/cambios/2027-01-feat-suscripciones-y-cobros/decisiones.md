@@ -561,3 +561,27 @@ indicación, sin reescribir `tareas.md`. Las que cambian lo que se construye:
 **Por qué:** el código cambió desde que se escribió el plan, y la especificación manda sobre el plan. **Si está mal:**
 las tareas afectadas se rehacen en una ronda. El detalle de cada punto está en la revisión previa, fuera de git; lo que
 cambia lo que se construye está acá.
+
+## D67: Listas de precios y cupones: lo que la tarea 4 fija para las que siguen (2026-12-28)
+
+**Qué:**
+
+- **`primerAvisoEn` se escribe con `payload.db.update`,** no con la API local. Una lista que ya empezó o que ya se avisó no
+  se edita (D51), y eso lo juzga un hook que corre también con `overrideAccess`: el campo tiene el acceso cerrado y solo
+  `cobros:avanzar` lo escribe, directo en la base y sin pasar por los hooks (tarea 18).
+- **La lista inicial se reconoce por su día,** el 1 de diciembre de 2026 (fecha UTC del valor guardado). La negativa del
+  `down()` de `20261228_001500_listas_y_cupones` no la cuenta (G2(a) de la revisión previa, D66): cualquier otra lista y
+  cualquier cupón sí. Una lista con ese día no se puede crear por la API (una lista nueva empieza al menos
+  `diasDeAvisoDeAumento` días adelante).
+- **Los cupones se leen con `cobros.administrar` y se escriben con `cupones.editar`,** como dice el diseño. Quien tiene
+  solo `cupones.editar` (que pide `parametros.ver`) puede crear y editar por la API pero el panel no le lista los cupones.
+  [Propuesta, a confirmar por Fabricio: o la lectura pide también `cupones.editar`, o el permiso pide `cobros.administrar`.]
+- **El menú:** «Precios» aparece con `parametros.ver` (el permiso con que se leen las listas) y «Cupones» con
+  `cobros.administrar`. Los dos son colecciones de Payload, así que su ruta es la de la colección y no hacen falta
+  `RUTAS_ASOCIADAS`.
+- **Los días de aviso de un aumento** valen 30 (`DIAS_DE_AVISO_DE_AUMENTO_INICIAL`) hasta que la tarea 5 cree el
+  parámetro `diasDeAvisoDeAumento` y el hook lo lea.
+- **`buscarCupon` cuenta cero usos** hasta que la tarea 6 cree `suscripciones`.
+
+**Por qué:** son decisiones que las tareas 5, 6 y 18 tienen que respetar y que el plan no dice. **Si está mal:** son
+cambios de un archivo cada una (la colección, el menú o la negativa).

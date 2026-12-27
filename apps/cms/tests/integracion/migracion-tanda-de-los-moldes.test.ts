@@ -8,10 +8,13 @@ import {
   contenidoMinimoDeMarcaPersonal,
   contenidoMinimoDeSitio,
   crearClienta,
+  crearCupon,
+  crearListaDePrecios,
   crearPerfil,
   crearProducto,
   crearSitio,
   obtenerPayloadDeTest,
+  quitarListaDePrecios,
   subirMedio,
 } from "../soporte/fabricas";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionesEntre } from "../soporte/migraciones";
@@ -19,12 +22,12 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
 /**
  * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
- * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants y los permisos de cobros) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants, los permisos de cobros y las listas de precios y los cupones) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
  * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_cobros_permisos_valores");
+const TANDA = migracionesEntre("_marca_personal_valores", "_listas_y_cupones");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -57,7 +60,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants y la de los permisos de cobros, que es la última registrada", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros y la de las listas de precios y los cupones, que es la última registrada", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -82,6 +85,7 @@ describe("la tanda de los moldes al bajar", () => {
       "decants_valores",
       "decants_pasarela_nota",
       "cobros_permisos_valores",
+      "listas_y_cupones",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -172,6 +176,32 @@ describe("la tanda de los moldes al bajar", () => {
       expect(await permisos()).toBe(1);
     } finally {
       await limpiarSinTaparElFallo(() => payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
+    }
+  });
+
+  it("un cupón: cada una se niega por él, y es la primera negativa de la tanda: habla antes que un perfil con «cobros.ver»", async () => {
+    const cupon = await crearCupon({ codigo: "TANDA2027" });
+    const perfil = await crearPerfil({ tipo: "clienta", nombre: "Mira los cobros", permisos: ["clientas.ver", "cobros.ver"] });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se puede revertir las listas de precios y los cupones: la tabla «cupones» tiene datos. Revertir borraría cobros o registros.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
+      await limpiarSinTaparElFallo(() => payload.db.deleteOne({ collection: "cupones", where: { id: { equals: cupon.id } } }));
+    }
+  });
+
+  it("una lista de precios de una persona: cada una se niega por ella, y la lista inicial no cuenta", async () => {
+    const lista = await crearListaDePrecios({ vigenteDesde: "2027-03-01T12:00:00.000Z" });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se puede revertir las listas de precios y los cupones: la tabla «listas_de_precios» tiene datos. Revertir borraría cobros o registros.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(() => quitarListaDePrecios(lista));
     }
   });
 

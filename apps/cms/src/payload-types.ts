@@ -103,6 +103,8 @@ export interface Config {
     videos: Video;
     sitios: Sitio;
     productos: Producto;
+    'listas-de-precios': ListaDePrecios;
+    cupones: Cupon;
     'payload-kv': PayloadKv;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -117,6 +119,8 @@ export interface Config {
     videos: VideosSelect<false> | VideosSelect<true>;
     sitios: SitiosSelect<false> | SitiosSelect<true>;
     productos: ProductosSelect<false> | ProductosSelect<true>;
+    'listas-de-precios': ListasDePreciosSelect<false> | ListasDePreciosSelect<true>;
+    cupones: CuponesSelect<false> | CuponesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -2611,6 +2615,168 @@ export interface Sitio {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "listas-de-precios".
+ */
+export interface ListaDePrecios {
+  id: number;
+  /**
+   * El día en que empieza a valer, en hora de Argentina. Tiene que dar tiempo de avisar a los clientes.
+   */
+  vigenteDesde: string;
+  /**
+   * Cuándo se mandó el primer aviso a los clientes. Desde ahí la lista no se cambia.
+   */
+  primerAvisoEn?: string | null;
+  generico: {
+    /**
+     * Cómo se llama en el sitio de Axs.
+     */
+    nombre: string;
+    descripcion: string;
+    /**
+     * En pesos enteros, sin centavos.
+     */
+    mensual: number;
+  };
+  aMedida: {
+    /**
+     * Cómo se llama en el sitio de Axs.
+     */
+    nombre: string;
+    descripcion: string;
+    /**
+     * En pesos enteros, sin centavos.
+     */
+    mensual: number;
+    /**
+     * En pesos enteros, sin centavos.
+     */
+    diseno: number;
+    cuotasDelDiseno: number;
+  };
+  /**
+   * Lo que se descuenta de doce meses cuando el cliente paga por año.
+   */
+  descuentoAnual: number;
+  extras: {
+    seccionAdicional: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+    seccionNueva: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+    cargaDeContenido: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+    dominio: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+    productoDeLujo: {
+      /**
+       * Cómo se llama en el sitio de Axs.
+       */
+      nombre: string;
+      descripcion: string;
+      /**
+       * En pesos enteros, sin centavos.
+       */
+      monto: number;
+      /**
+       * El precio final depende del trabajo: el sitio muestra «desde» antes del monto.
+       */
+      desde?: boolean | null;
+    };
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cupones".
+ */
+export interface Cupon {
+  id: number;
+  /**
+   * De 6 a 20 letras o números, sin tildes ni espacios. Se guarda en mayúsculas.
+   */
+  codigo: string;
+  tipo: 'porcentaje' | 'monto';
+  /**
+   * El porcentaje (de 1 a 90) o los pesos que descuenta. Un monto es menor que el precio más bajo al que se aplica.
+   */
+  valor: number;
+  planes: ('generico' | 'aMedida')[];
+  periodicidades: ('mensual' | 'anual')[];
+  duracion: 'unPeriodo' | 'periodos' | 'siempre';
+  /**
+   * De 2 a 24.
+   */
+  cantidadDePeriodos?: number | null;
+  /**
+   * Hasta el final de ese día, en hora de Argentina. Después no se acepta en una suscripción nueva. Sin fecha, no vence.
+   */
+  venceEl?: string | null;
+  /**
+   * Cuántas suscripciones lo pueden usar y pagar. Sin tope, las que sean.
+   */
+  usosMaximos?: number | null;
+  /**
+   * Apagarlo no cambia las suscripciones que ya lo tienen: solo no se acepta en las nuevas.
+   */
+  activo?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -2935,6 +3101,95 @@ export interface ProductosSelect<T extends boolean = true> {
   activo?: T;
   deEjemplo?: T;
   clienta?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "listas-de-precios_select".
+ */
+export interface ListasDePreciosSelect<T extends boolean = true> {
+  vigenteDesde?: T;
+  primerAvisoEn?: T;
+  generico?:
+    | T
+    | {
+        nombre?: T;
+        descripcion?: T;
+        mensual?: T;
+      };
+  aMedida?:
+    | T
+    | {
+        nombre?: T;
+        descripcion?: T;
+        mensual?: T;
+        diseno?: T;
+        cuotasDelDiseno?: T;
+      };
+  descuentoAnual?: T;
+  extras?:
+    | T
+    | {
+        seccionAdicional?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+        seccionNueva?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+        cargaDeContenido?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+        dominio?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+        productoDeLujo?:
+          | T
+          | {
+              nombre?: T;
+              descripcion?: T;
+              monto?: T;
+              desde?: T;
+            };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cupones_select".
+ */
+export interface CuponesSelect<T extends boolean = true> {
+  codigo?: T;
+  tipo?: T;
+  valor?: T;
+  planes?: T;
+  periodicidades?: T;
+  duracion?: T;
+  cantidadDePeriodos?: T;
+  venceEl?: T;
+  usosMaximos?: T;
+  activo?: T;
   updatedAt?: T;
   createdAt?: T;
 }

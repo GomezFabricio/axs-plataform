@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
+import { diaArgentino, sumarDias } from "@/cobros/dominio/periodos";
 import { HORAS_DE_CLAVE_PROVISORIA_INICIAL } from "@/globals/Parametros";
 import type { Clienta } from "@/payload-types";
 import { CATALOGO } from "@/permisos/catalogo";
@@ -449,6 +450,61 @@ const CASOS_DE_PARAMETROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   },
 };
 
+/** Un día de Argentina `dias` días adelante, `AAAA-MM-DD`: una lista nueva tiene que empezar con tiempo para avisar. */
+function diaDentroDe(dias: number): string {
+  return diaArgentino(sumarDias(new Date(), dias));
+}
+
+/** Los datos de una lista de precios para crearla por la API, con una fecha que da tiempo de avisar. */
+function listaParaCrear(): Record<string, unknown> {
+  const extra = (nombre: string, monto: number) => ({ nombre, descripcion: `${nombre} de prueba`, monto, desde: false });
+  return {
+    vigenteDesde: `${diaDentroDe(60)}T12:00:00.000Z`,
+    generico: { nombre: "Plan genérico", descripcion: "El plan genérico.", mensual: 31900 },
+    aMedida: { nombre: "Plan a medida", descripcion: "El plan a medida.", mensual: 52900, diseno: 300000, cuotasDelDiseno: 3 },
+    descuentoAnual: 20,
+    extras: {
+      seccionAdicional: extra("Sección adicional", 25000),
+      seccionNueva: extra("Sección nueva a medida", 80000),
+      cargaDeContenido: extra("Carga del contenido", 40000),
+      dominio: extra("Configuración del dominio", 15000),
+      productoDeLujo: extra("Producto nuevo en una sección de lujo", 40000),
+    },
+  };
+}
+
+const CASOS_DE_PRECIOS_Y_CUPONES: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "precios.editar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const datos = listaParaCrear();
+      const respuesta = await pedir("POST", "/api/listas-de-precios", { como: persona, json: datos });
+      const payload = await obtenerPayloadDeTest();
+      const { totalDocs } = await payload.count({
+        collection: "listas-de-precios",
+        where: { vigenteDesde: { equals: datos["vigenteDesde"] as string } },
+        overrideAccess: true,
+      });
+      // La lista de prueba se quita directo de la base: no se borra por la API hasta que empieza, pero tampoco queda para los demás.
+      await payload.db.deleteMany({ collection: "listas-de-precios", where: { vigenteDesde: { equals: datos["vigenteDesde"] as string } } });
+      return resultadoDe("POST /api/listas-de-precios", respuesta.status, 201, totalDocs === 1);
+    },
+  },
+  "cupones.editar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const codigo = `CASO${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
+      const respuesta = await pedir("POST", "/api/cupones", {
+        como: persona,
+        json: { codigo, tipo: "porcentaje", valor: 10, planes: ["generico"], periodicidades: ["mensual"], duracion: "unPeriodo" },
+      });
+      const payload = await obtenerPayloadDeTest();
+      const { totalDocs } = await payload.count({ collection: "cupones", where: { codigo: { equals: codigo } }, overrideAccess: true });
+      return resultadoDe("POST /api/cupones", respuesta.status, 201, totalDocs === 1);
+    },
+  },
+};
+
 /**
  * Todos los casos. Los grupos de arriba son parciales; que juntos cubran el catálogo entero lo
  * comprueba el primer test.
@@ -463,6 +519,7 @@ const CASOS = {
   ...CASOS_DE_PRODUCTOS,
   ...CASOS_DEL_REGISTRO,
   ...CASOS_DE_PARAMETROS,
+  ...CASOS_DE_PRECIOS_Y_CUPONES,
 } as Record<ClavePermiso, CasoDePermiso>;
 
 /**
@@ -472,8 +529,6 @@ const CASOS = {
  * `reglas-de-aislamiento.test.ts`).
  */
 const CASOS_PENDIENTES: Readonly<Record<string, string>> = {
-  "precios.editar": "tarea 4",
-  "cupones.editar": "tarea 4",
   "cobros.ver": "tarea 6",
   "cobros.administrar": "tarea 6",
   "cobros.pagar": "tarea 16",
