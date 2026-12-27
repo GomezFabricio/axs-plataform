@@ -1,0 +1,106 @@
+import { finDelDiaArgentino, sumarDias } from "./periodos";
+
+/**
+ * Los estados de una suscripción y de un cobro, y cómo se calcula el de la suscripción (diseño, sección 7). Todo es puro: nada
+ * lee el reloj ni la base, el instante de «ahora» llega por parámetro. El estado no sale de lo que diga Mercado Pago de su
+ * débito: sale de hasta cuándo está pagado el servicio y de qué día es (en el calendario de Argentina, D50).
+ */
+
+export const ESTADOS_DE_SUSCRIPCION = ["pendiente", "activa", "enGracia", "pausada", "vencida", "dadaDeBaja", "borrada"] as const;
+export type EstadoDeSuscripcion = (typeof ESTADOS_DE_SUSCRIPCION)[number];
+
+export const ESTADOS_DE_COBRO = ["pendiente", "aprobado", "rechazado", "reembolsado", "contracargo", "enDisputa", "anulado"] as const;
+export type EstadoDeCobro = (typeof ESTADOS_DE_COBRO)[number];
+
+export type MedioDeSuscripcion = "automatico" | "transferencia" | "cortesia";
+
+/** De lo que dice Mercado Pago (`status`) a los estados de un cobro (DP3). */
+const ESTADO_DE_COBRO_DE_MERCADO_PAGO: Readonly<Record<string, EstadoDeCobro>> = Object.freeze({
+  approved: "aprobado",
+  pending: "pendiente",
+  in_process: "pendiente",
+  authorized: "pendiente",
+  rejected: "rechazado",
+  cancelled: "rechazado",
+  refunded: "reembolsado",
+  charged_back: "contracargo",
+  in_mediation: "enDisputa",
+});
+
+/** Un estado que no se conoce es `pendiente`: no extiende nada y la conciliación lo vuelve a mirar. */
+export function estadoDeMercadoPago(status: string): EstadoDeCobro {
+  // `hasOwn`: un `status` como «constructor» no debe leer una propiedad heredada del objeto.
+  return Object.hasOwn(ESTADO_DE_COBRO_DE_MERCADO_PAGO, status) ? ESTADO_DE_COBRO_DE_MERCADO_PAGO[status]! : "pendiente";
+}
+
+/** Los días de los parámetros de cobros que mueven los estados y los plazos. */
+export interface DiasDeCobro {
+  diasDeGracia: number;
+  diasDeConservacion: number;
+  diasDeArrepentimiento: number;
+}
+
+/** Lo que `calcularEstado` necesita de una suscripción. */
+export interface SuscripcionParaEstado {
+  medio: MedioDeSuscripcion;
+  /** Hasta cuándo está pagado el servicio (un instante); nulo hasta el primer pago. */
+  pagadoHasta: Date | null;
+  /** Primer pago (plan genérico) o primera publicación (a medida). */
+  inicioDelServicio: Date | null;
+  bajaPedidaEn: Date | null;
+  terminadaEn: Date | null;
+  borrada: boolean;
+  /** Hay un cobro con la transferencia informada y sin confirmar ni rechazar (D39). */
+  transferenciaEnEspera: boolean;
+}
+
+function comprobarAhora(ahora: Date): void {
+  if (Number.isNaN(ahora.getTime())) throw new RangeError("Ahora no es una fecha.");
+}
+
+/** Hay una baja pedida y ya no queda período pagado que servir (sin nada pagado, no queda ninguno). */
+function bajaCumplida(s: Pick<SuscripcionParaEstado, "bajaPedidaEn" | "pagadoHasta">, ahora: Date): boolean {
+  if (s.bajaPedidaEn === null) return false;
+  return s.pagadoHasta === null || ahora.getTime() > s.pagadoHasta.getTime();
+}
+
+/**
+ * El estado de la suscripción en `ahora`, con la tabla de la sección 7 del diseño y en ese orden. Los días son de Argentina:
+ * la gracia y la conservación terminan a las 23:59:59,999 de Argentina del día que cuentan (`finDelDiaArgentino`), así que un
+ * servicio pagado hasta las 21:30 no gana un día por caer en otro día en UTC.
+ */
+export function calcularEstado(s: SuscripcionParaEstado, ahora: Date, dias: DiasDeCobro): EstadoDeSuscripcion {
+  comprobarAhora(ahora);
+  const instante = ahora.getTime();
+
+  if (s.borrada) return "borrada";
+  if (s.terminadaEn !== null && instante >= s.terminadaEn.getTime()) return "dadaDeBaja";
+  if (bajaCumplida(s, ahora)) return "dadaDeBaja";
+  if (s.medio === "cortesia") return "activa";
+
+  // Si nunca pagó, la cuenta corre desde el inicio del servicio.
+  const hasta = s.pagadoHasta ?? s.inicioDelServicio;
+  if (hasta === null) return "pendiente";
+
+  if (instante <= hasta.getTime()) return "activa";
+  const finDeLaGracia = finDelDiaArgentino(sumarDias(hasta, dias.diasDeGracia));
+  if (instante <= finDeLaGracia.getTime()) return "enGracia";
+  if (s.transferenciaEnEspera) return "enGracia";
+  const finDeLaConservacion = finDelDiaArgentino(sumarDias(hasta, dias.diasDeGracia + dias.diasDeConservacion));
+  if (instante <= finDeLaConservacion.getTime()) return "pausada";
+  return "vencida";
+}
+
+/** El sitio sale al público en `activa` y en `enGracia`. */
+export function servicioDisponibleEn(estado: EstadoDeSuscripcion): boolean {
+  return estado === "activa" || estado === "enGracia";
+}
+
+/**
+ * La suscripción terminó: tiene `terminadaEn` escrito (aunque ese instante no haya llegado: ningún pago extiende, D40) o pidió
+ * la baja y su período pagado ya pasó. Una suscripción terminada no revive con un pago (D43).
+ */
+export function estaTerminada(s: Pick<SuscripcionParaEstado, "terminadaEn" | "bajaPedidaEn" | "pagadoHasta">, ahora: Date): boolean {
+  comprobarAhora(ahora);
+  return s.terminadaEn !== null || bajaCumplida(s, ahora);
+}
