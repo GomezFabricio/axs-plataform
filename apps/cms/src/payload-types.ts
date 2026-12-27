@@ -2001,6 +2001,10 @@ export interface PasarelaDeProductos {
   visible?: boolean | null;
   titulo?: string | null;
   /**
+   * Una línea corta que se lee debajo del video. Por ejemplo, si el video está acelerado. Vacía, no se muestra.
+   */
+  nota?: string | null;
+  /**
    * De 2 a 6, en el orden en que se ven. Las arma Axs: cada una es un producto con su material.
    */
   diapositivas?:

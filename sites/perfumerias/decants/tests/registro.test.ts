@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MOLDES, TIPOS_DE_CATALOGO, TIPOS_DE_DECANTS, anclaDe, esVarianteDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
+import { MOLDES, TIPOS_DE_CATALOGO, TIPOS_DE_DECANTS, TIPOS_DE_LUJO, anclaDe, esVarianteDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeDecants, seccionesDeMuestraDeDecants, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import { TOKENS_QUE_PONE_EL_SITIO, type ComponenteDeSeccion } from "@axs/secciones";
 import { variablesDePaleta } from "@axs/secciones/paletas";
@@ -11,8 +11,8 @@ import { describe, expect, it } from "vitest";
 import { paletaDe } from "@/lib/metadatos";
 import { REGISTRO_DE_DECANTS } from "@/lib/registro";
 
-// Copiado de `sites/perfumerias/casa-benitez/tests/registro.test.ts` (D18, D36), con el molde de decants: sus tres exclusivas y sin
-// lujo (llega con la tarea 17).
+// Copiado de `sites/perfumerias/casa-benitez/tests/registro.test.ts` (D18, D36), con el molde de decants: sus tres exclusivas y el
+// registro del lujo con el manifiesto del sitio (tarea 17), aunque el molde no lista todavía la pasarela (DP12).
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const MOLDE = MOLDES.decants;
@@ -42,11 +42,19 @@ describe("registro del sitio de decants", () => {
     expect(sinComponente).toEqual([]);
   });
 
-  it("el registro tiene solo secciones de catálogo y las tres exclusivas de decants: ninguna de otro sitio ni de lujo todavía", () => {
-    const ajenas = Object.keys(REGISTRO).filter((tipo) => !(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo) && !(TIPOS_DE_DECANTS as readonly string[]).includes(tipo));
+  it("el registro tiene las secciones de catálogo, las tres exclusivas de decants y las dos de lujo: ninguna de otro sitio", () => {
+    const propias = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_DECANTS, ...TIPOS_DE_LUJO] as readonly string[];
+    const ajenas = Object.keys(REGISTRO).filter((tipo) => !propias.includes(tipo));
 
     expect(ajenas).toEqual([]);
     expect(TIPOS_DE_DECANTS.filter((tipo) => REGISTRO[tipo] === undefined)).toEqual([]);
+    expect(TIPOS_DE_LUJO.filter((tipo) => REGISTRO[tipo] === undefined)).toEqual([]);
+  });
+
+  it("el molde decants todavía no lista la pasarela (DP12): tiene el componente y no la ofrece, hasta que la tarea 18 le sume su material", () => {
+    expect(Object.keys(MOLDE.tipos)).not.toContain("pasarelaDeProductos");
+    expect(Object.keys(MOLDE.tipos)).not.toContain("productoEstrella");
+    expect(MOLDE.material).toBeUndefined();
   });
 
   it("las anclas de las tres exclusivas son las del molde: el `id` de cada bloque en la página coincide con ellas", () => {

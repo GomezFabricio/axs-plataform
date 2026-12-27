@@ -33,6 +33,9 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // El molde y las paletas de decants (tarea 12 del sitio de decants): suman el molde `decants` y dos paletas a los tipos que la de
   // valores de este molde rearma, y quedarían perdidos al volver a subir: bajan antes y suben después.
   ...migracionesEntre("_decants_valores", "_decants_valores"),
+  // La nota de la pasarela (tarea 17 del sitio de decants): una columna de las tablas de la pasarela, que la de bloques de lujo suelta y
+  // vuelve a crear sin ella: baja antes y sube después.
+  ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

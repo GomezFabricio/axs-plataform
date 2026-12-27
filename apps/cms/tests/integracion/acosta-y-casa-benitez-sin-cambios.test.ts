@@ -5,6 +5,7 @@ import { ContenidoDeSitioSchema } from "@axs/cms-client";
 import type { ContenidoDeSitio, Producto } from "@axs/cms-client";
 import { contenidoDeCasaBenitez } from "@axs/cms-client/fixtures";
 import { soltarElCatalogoExtendido } from "@/migrations/20261222_152154_decants_catalogo";
+import { soltarLaNota } from "@/migrations/20261227_174309_decants_pasarela_nota";
 import { cargarElSitioDeCasaBenitez } from "@/seed/casaBenitez";
 import { cargarSitiosDeMuestra, OPCIONES_DEL_SISTEMA } from "@/seed/muestra";
 import { armarCarpetaDeFotosDeProductos, olvidarLasFotos } from "../soporte/carpetaDeFotosDeProductos";
@@ -28,6 +29,7 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  */
 
 const CATALOGO = migracionDelTramo(migracionesEntre("_decants_catalogo", "_decants_catalogo"), "_decants_catalogo");
+const NOTA = migracionDelTramo(migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"), "_decants_pasarela_nota");
 
 const SITIOS = ["perfumeria-acosta", "casa-benitez"] as const;
 
@@ -181,6 +183,22 @@ describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
     }
   });
 
+  it("la nota de la pasarela (tarea 17): Casa Benítez la entrega nula y su contenido es igual antes y después de soltar y volver a aplicar la migración de la nota", async () => {
+    await cargarElSitioDeCasaBenitez(payload);
+    const antes = (await publicados())["casa-benitez"];
+    const pasarelaDeAntes = antes.secciones.find((seccion) => seccion.tipo === "pasarelaDeProductos");
+    expect(pasarelaDeAntes?.tipo === "pasarelaDeProductos" ? pasarelaDeAntes.nota : "falta la pasarela").toBeNull();
+
+    const argumentos = await argumentosDeMigracion(payload);
+    await soltarLaNota(argumentos.db);
+    await NOTA.up(argumentos);
+    const despues = (await publicados())["casa-benitez"];
+
+    // Todo igual, también las claves nuevas: la nota vuelve nula, que es el valor de siempre.
+    expect(despues).toEqual(antes);
+    expect(sinLasClavesNuevas(despues)).toEqual(sinLasClavesNuevas(antes));
+  });
+
   it("sinLasClavesNuevas quita las claves nuevas de todos los productos, también los de la pasarela y la estrella, y nada más", () => {
     const original = structuredClone(contenidoDeCasaBenitez);
     const sin = sinLasClavesNuevas(contenidoDeCasaBenitez);
@@ -190,6 +208,9 @@ describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
     for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "gruposDeFiltros", "minimoParaFiltros", "textosDeFotos", "botella", "prueba"]) {
       expect(texto, clave).not.toContain(`"${clave}"`);
     }
+    // La `nota` de la pasarela sale solo de la pasarela: la del pie de página (`ajustes.pie.nota`) es otra cosa y se queda.
+    expect(sin.secciones.find((seccion) => seccion.tipo === "pasarelaDeProductos")).not.toHaveProperty("nota");
+    expect(sin.ajustes.pie.nota).toBe(original.ajustes.pie.nota);
     expect(sin.secciones.map((seccion) => seccion.tipo)).toEqual(original.secciones.map((seccion) => seccion.tipo));
     const catalogo = sin.secciones.find((seccion) => seccion.tipo === "catalogo");
     const delOriginal = original.secciones.find((seccion) => seccion.tipo === "catalogo");

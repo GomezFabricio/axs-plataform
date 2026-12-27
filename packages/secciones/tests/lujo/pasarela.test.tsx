@@ -14,7 +14,7 @@ import { crearRegistroDeLujo, LIMITE_DEL_MOVIMIENTO_SOLO, type ManifiestoDeLujo 
 import { FUNDIDO_AL_DETENERSE } from "../../src/lujo/pasarela/medidas";
 import { instalarDispositivo } from "../soporte/dispositivo";
 import { archivosDe } from "../soporte/guardias";
-import { DIAPOSITIVAS_DE_PRUEBA, MANIFIESTO_DE_PRUEBA, seccionDePasarela } from "../soporte/pasarela";
+import { DIAPOSITIVAS_DE_PRUEBA, MANIFIESTO_DE_PRUEBA, MANIFIESTO_DE_PRUEBA_CON_INICIO, MATERIAL_DE_PRUEBA, seccionDePasarela } from "../soporte/pasarela";
 
 /**
  * La pasarela de productos (diseño del molde de perfumerías, sección 8.1): video por tramos con su versión estática. Lo del
@@ -135,6 +135,184 @@ async function girando(): Promise<HTMLElement> {
   expect(seccionDe(contenedor).dataset["tramo"]).toBe("girando");
   return contenedor;
 }
+
+/**
+ * Las direcciones de las imágenes que el escenario dibuja ahora, de abajo hacia arriba (la última es la que se ve): el póster de la
+ * diapositiva que se ve y, encima, su cuadro de inicio mientras entra.
+ */
+const imagenesDelEscenario = (contenedor: HTMLElement) => [...escenarioDe(contenedor).querySelectorAll("img")].map((imagen) => imagen.getAttribute("src"));
+/** La que se ve: la de más arriba. */
+const imagenVisible = (contenedor: HTMLElement) => imagenesDelEscenario(contenedor).at(-1);
+
+const POSTER = "/lujo/prueba/poster-720.webp";
+const inicioDe = (clave: string) => `/lujo/${clave}/inicio-720.webp`;
+const CLAVES = DIAPOSITIVAS_DE_PRUEBA.map(({ material }) => material);
+
+describe("el cuadro de inicio de la pasarela", () => {
+  it("con cuadro de inicio, la pasarela lo muestra antes de arrancar y no salta al póster", async () => {
+    const contenedor = await hidratar({ manifiesto: MANIFIESTO_DE_PRUEBA_CON_INICIO });
+    // Lo que el servidor dibuja es la estática: el póster.
+    expect(imagenesDelEscenario(contenedor)).toEqual([POSTER]);
+
+    await verse(true);
+    // Pasó al video y todavía no arrancó: el cuadro que se ve es el primero de la entrada, no el póster.
+    expect(escenarioDe(contenedor).dataset["modo"]).toBe("video");
+    // El póster queda debajo, como lo que ya estaba en pantalla mientras el cuadro de inicio llega; lo que se ve es el cuadro de inicio.
+    expect(imagenesDelEscenario(contenedor)).toEqual([POSTER, inicioDe(CLAVES[0]!)]);
+    expect(imagenVisible(contenedor)).toBe(inicioDe(CLAVES[0]!));
+    expect(escenarioDe(contenedor).querySelector("img[data-inicio]")!.getAttribute("srcset")).toBe(`${inicioDe(CLAVES[0]!)} 720w, /lujo/${CLAVES[0]}/inicio-1440.webp 1440w`);
+
+    // Al poder correr la entrada y mientras corre, sigue siendo el cuadro de inicio lo que se ve.
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+    expect(imagenVisible(contenedor)).toBe(inicioDe(CLAVES[0]!));
+
+    // Pasada la entrada, solo el póster, que es lo que queda debajo del giro.
+    await disparar(video(contenedor, 0, "entrada")!, "ended");
+    expect(imagenesDelEscenario(contenedor)).toEqual([POSTER]);
+  });
+
+  it("cada diapositiva que entra muestra su propio cuadro de inicio, y la salida del que se va sigue sobre su póster", async () => {
+    const contenedor = await hidratar({ manifiesto: MANIFIESTO_DE_PRUEBA_CON_INICIO });
+    await verse(true);
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+    await disparar(video(contenedor, 0, "entrada")!, "ended");
+
+    await tocar(control(contenedor, "siguiente"));
+    expect(seccionDe(contenedor).dataset["tramo"]).toBe("saliendo");
+    expect(imagenesDelEscenario(contenedor)).toEqual([POSTER]);
+
+    await disparar(video(contenedor, 0, "salida")!, "ended");
+    expect(seccionDe(contenedor).dataset["tramo"]).toBe("entrando");
+    expect(nombreVisible(contenedor)).toBe(NOMBRES[1]);
+    expect(imagenVisible(contenedor)).toBe(inicioDe(CLAVES[1]!));
+  });
+
+  it("sin él, todo como hoy: el póster en la entrada y en todo lo demás, y nada de cuadros de inicio en la página", async () => {
+    const contenedor = await hidratar();
+    await verse(true);
+
+    expect(escenarioDe(contenedor).dataset["modo"]).toBe("video");
+    expect(imagenesDelEscenario(contenedor)).toEqual([POSTER]);
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+    expect(imagenesDelEscenario(contenedor)).toEqual([POSTER]);
+    await disparar(video(contenedor, 0, "entrada")!, "ended");
+    expect(imagenesDelEscenario(contenedor)).toEqual([POSTER]);
+    expect(contenedor.innerHTML).not.toContain("inicio");
+  });
+
+  it("lo que arranca solo sigue en 5 segundos o menos con el cuadro de inicio, y queda el póster, no el cuadro de inicio", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const contenedor = await hidratar({ manifiesto: MANIFIESTO_DE_PRUEBA_CON_INICIO });
+    await verse(true);
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+    expect(imagenVisible(contenedor)).toBe(inicioDe(CLAVES[0]!));
+
+    await act(async () => vi.advanceTimersByTime(LIMITE_DEL_MOVIMIENTO_SOLO - FUNDIDO_AL_DETENERSE - 1));
+    expect([...contenedor.querySelectorAll("video")].some((elemento) => !elemento.paused)).toBe(true);
+    await act(async () => vi.advanceTimersByTime(FUNDIDO_AL_DETENERSE + 1));
+
+    // Corte en plena entrada: ningún video corre ni se ve, y lo que queda es el póster (la prueba), no el primer cuadro de la entrada.
+    expect([...contenedor.querySelectorAll("video")].filter((elemento) => !elemento.paused)).toEqual([]);
+    expect([...contenedor.querySelectorAll("video")].filter((elemento) => elemento.style.opacity !== "0")).toEqual([]);
+    expect(imagenesDelEscenario(contenedor)).toEqual([POSTER]);
+    expect(control(contenedor, "siguiente").hasAttribute("aria-disabled")).toBe(false);
+  });
+
+  it("la versión estática muestra los pósters, también si el material trae cuadro de inicio", async () => {
+    const delServidor = renderToStaticMarkup(elementoDe(seccionDePasarela(), MANIFIESTO_DE_PRUEBA_CON_INICIO, "suave"));
+    expect(delServidor).toContain('data-modo="estatica"');
+    expect(delServidor).toContain("poster-720.webp");
+    expect(delServidor).not.toContain("inicio");
+
+    // Con ahorro de datos, con una conexión lenta y con menos movimiento, que el navegador también deja en la estática.
+    for (const [antes, estilo] of [
+      [() => vi.stubGlobal("navigator", { ...navigator, connection: { saveData: true } }), "suave"],
+      [() => vi.stubGlobal("navigator", { ...navigator, connection: { effectiveType: "3g" } }), "suave"],
+      [() => undefined, "sin-animacion"],
+    ] as const) {
+      antes();
+      const contenedor = await hidratar({ manifiesto: MANIFIESTO_DE_PRUEBA_CON_INICIO, estilo });
+      await verse(true);
+      expect(escenarioDe(contenedor).dataset["modo"]).toBe("estatica");
+      expect(imagenesDelEscenario(contenedor)).toEqual([POSTER]);
+      for (const raiz of raices.splice(0)) act(() => raiz.unmount());
+      vi.unstubAllGlobals();
+      vi.stubGlobal("IntersectionObserver", ObservadorDePrueba);
+      observadores.length = 0;
+    }
+  });
+
+  it("mientras gira uno, se precarga el cuadro de inicio del que viene, junto a su póster", async () => {
+    // Rutas que ningún otro test pidió: React recuerda lo que ya precargó en el documento y no lo vuelve a pedir.
+    const manifiesto = Object.fromEntries(
+      CLAVES.map((clave) => [
+        clave,
+        {
+          ...MATERIAL_DE_PRUEBA,
+          poster: { grande: `precarga/${clave}/poster-1440.webp`, chico: `precarga/${clave}/poster-720.webp` },
+          inicio: { grande: `precarga/${clave}/inicio-1440.webp`, chico: `precarga/${clave}/inicio-720.webp` },
+        },
+      ]),
+    );
+    const precargadas = () => [...document.head.querySelectorAll('link[rel="preload"][as="image"]')].map((enlace) => enlace.getAttribute("imagesrcset") ?? "");
+    const contenedor = await hidratar({ manifiesto });
+    await verse(true);
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+    // Mientras entra, nada del que viene.
+    expect(precargadas().filter((conjunto) => conjunto.includes(`precarga/${CLAVES[1]}/`))).toEqual([]);
+    await disparar(video(contenedor, 0, "entrada")!, "ended");
+
+    expect(precargadas().some((conjunto) => conjunto.includes(`precarga/${CLAVES[1]}/inicio-720.webp 720w`))).toBe(true);
+    expect(precargadas().some((conjunto) => conjunto.includes(`precarga/${CLAVES[1]}/poster-720.webp 720w`))).toBe(true);
+  });
+});
+
+describe("la nota de la pasarela", () => {
+  const NOTA = "Video real, acelerado.";
+
+  it("la nota va debajo del video, nunca dentro", async () => {
+    for (const manifiesto of [{}, MANIFIESTO_DE_PRUEBA]) {
+      const plantilla = document.createElement("div");
+      plantilla.innerHTML = renderToStaticMarkup(elementoDe(seccionDePasarela({ nota: NOTA }), manifiesto, "suave"));
+      const escenario = escenarioDe(plantilla);
+      const nota = plantilla.querySelector<HTMLElement>("[data-nota]")!;
+
+      expect(nota.textContent).toBe(NOTA);
+      expect(escenario.contains(nota)).toBe(false);
+      expect(escenario.textContent!.trim()).toBe("");
+      // Después del escenario en el documento, y antes de la información del producto.
+      expect(escenario.compareDocumentPosition(nota) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(nota.compareDocumentPosition(plantilla.querySelector("[data-informacion]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(seccionDe(plantilla).contains(nota)).toBe(true);
+    }
+
+    // Con el video corriendo sigue afuera del escenario, que no suma ningún texto.
+    const contenedor = await hidratar({ seccion: seccionDePasarela({ nota: NOTA }) });
+    await verse(true);
+    await disparar(video(contenedor, 0, "entrada")!, "canplay");
+    expect(escenarioDe(contenedor).dataset["modo"]).toBe("video");
+    expect(escenarioDe(contenedor).contains(contenedor.querySelector("[data-nota]"))).toBe(false);
+    expect(escenarioDe(contenedor).textContent!.trim()).toBe("");
+    expect(contenedor.querySelector("[data-nota]")!.textContent).toBe(NOTA);
+  });
+
+  it("sin nota (nula o vacía) la pasarela no dibuja nada de más", () => {
+    const sinNada = renderToStaticMarkup(elementoDe(seccionDePasarela({ nota: null }), MANIFIESTO_DE_PRUEBA, "suave"));
+    const vacia = renderToStaticMarkup(elementoDe(seccionDePasarela({ nota: "" }), MANIFIESTO_DE_PRUEBA, "suave"));
+
+    expect(sinNada).not.toContain("data-nota");
+    expect(sinNada).not.toMatch(/<section[^>]*data-con-nota/);
+    expect(vacia).toBe(sinNada);
+  });
+
+  it("la nota no cambia el resto de la página: sacada, queda el HTML de la pasarela sin nota", () => {
+    const con = renderToStaticMarkup(elementoDe(seccionDePasarela({ nota: NOTA }), MANIFIESTO_DE_PRUEBA, "suave"));
+    const sin = renderToStaticMarkup(elementoDe(seccionDePasarela({ nota: null }), MANIFIESTO_DE_PRUEBA, "suave"));
+    const quitada = con.replace(/<p class="pasarela-nota" data-nota="">[^<]*<\/p>/, "").replace(' data-con-nota=""', "");
+
+    expect(quitada).toBe(sin);
+  });
+});
 
 describe("la pasarela de productos", () => {
   it("una diapositiva sin género ni familia no dibuja la línea de la familia", async () => {

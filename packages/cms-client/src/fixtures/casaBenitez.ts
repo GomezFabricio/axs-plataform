@@ -82,6 +82,7 @@ export const contenidoDeCasaBenitez: ContenidoDeSitio = {
       tipo: "pasarelaDeProductos",
       variante: "escenario",
       titulo: "Cinco para oler en persona",
+      nota: null,
       diapositivas: [
         { producto: porNombre("Ámbar Zarqa"), material: "ambar-zarqa" },
         { producto: porNombre("Midad Noir"), material: "midad-noir" },

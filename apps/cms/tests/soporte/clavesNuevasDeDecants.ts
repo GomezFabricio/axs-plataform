@@ -27,7 +27,7 @@ function quitarDelProducto(producto: unknown): void {
 /**
  * El mismo contenido sin las claves que sumó el sitio de decants: de cada producto `notasSimples`, `paraCuando`, `numeroDeBotella`,
  * `imagenIlustrativa` e `imagenDePrueba`; del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y
- * `prueba`; de los ajustes `textosDeFotos`. No toca el original. Sirve también para el JSON que servía el CMS antes de decants (que
+ * `prueba`; de la pasarela `nota` (tarea 17); de los ajustes `textosDeFotos`. No toca el original. Sirve también para el JSON que servía el CMS antes de decants (que
  * no las traía), por eso no pasa por el esquema: recorre lo que hay.
  */
 export function sinLasClavesNuevas(contenido: ContenidoDeSitio): ContenidoDeSitio {
@@ -41,6 +41,7 @@ export function sinLasClavesNuevas(contenido: ContenidoDeSitio): ContenidoDeSiti
       quitar(seccion, CLAVES_NUEVAS_DEL_CATALOGO);
       if (esObjeto(seccion["textos"])) quitar(seccion["textos"], TEXTOS_NUEVOS_DEL_CATALOGO);
     }
+    if (seccion["tipo"] === "pasarelaDeProductos") delete seccion["nota"];
     if (Array.isArray(seccion["productos"])) seccion["productos"].forEach(quitarDelProducto);
     if (Array.isArray(seccion["diapositivas"])) for (const diapositiva of seccion["diapositivas"]) if (esObjeto(diapositiva)) quitarDelProducto(diapositiva["producto"]);
     quitarDelProducto(seccion["producto"]);

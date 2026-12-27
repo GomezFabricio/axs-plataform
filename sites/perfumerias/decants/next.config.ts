@@ -1,7 +1,9 @@
 import path from "path";
 import type { NextConfig } from "next";
+import { reglasDeLaCacheDelMaterial } from "./lib/lujo/cache";
+import { MANIFIESTO } from "./lib/lujo/manifiesto";
 
-// Copiado de `sites/perfumerias/casa-benitez/next.config.ts` (D18, D36), sin la caché del material de lujo (entra en la tarea 17).
+// Copiado de `sites/perfumerias/casa-benitez/next.config.ts` (D18, D36), con la caché del material de lujo (tarea 17).
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -25,6 +27,10 @@ const nextConfig: NextConfig = {
     // Sin layout común (cada grupo de rutas tiene su layout raíz), el 404 propio va en `app/global-not-found.tsx`, como en la
     // aplicación genérica (DP14).
     globalNotFound: true,
+  },
+  // El material de lujo (`public/lujo/`, fuera de git) se guarda un año, archivo por archivo del manifiesto (`lib/lujo/cache.ts`).
+  async headers() {
+    return reglasDeLaCacheDelMaterial(MANIFIESTO);
   },
 };
 

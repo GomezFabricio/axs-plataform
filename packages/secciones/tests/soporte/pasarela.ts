@@ -30,6 +30,7 @@ export function seccionDePasarela(cambios: Partial<SeccionDePasarelaDeProductos>
     tipo: "pasarelaDeProductos",
     variante: "escenario",
     titulo: "Cinco de la vitrina",
+    nota: null,
     diapositivas: structuredClone(DIAPOSITIVAS_DE_PRUEBA),
     accion: { tipo: "whatsapp", mensaje: null },
     mensajeDeConsulta: "Hola, ¿tienen {producto} en {presentacion}?",
@@ -48,3 +49,14 @@ export const MATERIAL_DE_PRUEBA: MaterialDePasarela = {
 };
 
 export const MANIFIESTO_DE_PRUEBA: ManifiestoDeLujo = Object.fromEntries(DIAPOSITIVAS_DE_PRUEBA.map(({ material }) => [material, MATERIAL_DE_PRUEBA]));
+
+/**
+ * El mismo material con el cuadro de inicio de cada diapositiva (el primer cuadro de la entrada): cada clave tiene el suyo, así se ve
+ * de qué diapositiva es el que se muestra. El póster, en cambio, es el mismo de todas (el de `MATERIAL_DE_PRUEBA`).
+ */
+export const MANIFIESTO_DE_PRUEBA_CON_INICIO: ManifiestoDeLujo = Object.fromEntries(
+  DIAPOSITIVAS_DE_PRUEBA.map(({ material }) => [
+    material,
+    { ...MATERIAL_DE_PRUEBA, inicio: { grande: `${material}/inicio-1440.webp`, chico: `${material}/inicio-720.webp` } } satisfies MaterialDePasarela,
+  ]),
+);

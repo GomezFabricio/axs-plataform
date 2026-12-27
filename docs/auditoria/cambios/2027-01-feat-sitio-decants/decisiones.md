@@ -1087,3 +1087,42 @@ efecto para los demás sitios (nadie más lo usa).
 - **`[data-producto]` se acota a `[data-producto]:not([data-destacada])`:** el producto grande de las promociones «vitrina» (30 a 44 px) conserva el serif.
 - **Otras dos variantes del molde que también rompían la regla** y se corrigen con el mismo recurso: el título de cada casa de la lista del catálogo (24 a 30 px, piso de 28 px) y la cita destacada de las opiniones (24 a 38 px, piso de 28 px). Con las 11 variantes de las secciones del paquete que el molde ofrece (portada, catálogo, promociones, preguntas, opiniones y enlaces) a 320, 390, 768 y 1440 px, ningún texto en DM Serif queda por debajo de 28 px, salvo el logotipo (cabecera y pie), que sigue como excepción por ser la marca.
 Queda sin efecto la excepción del título de la portada de D59 y de `PRODUCT.md`; la del logotipo se mantiene.
+
+## D60: Lo que decidió la tarea 17, la pasarela con cuadro de inicio y nota (2026-12-27)
+
+**Qué:**
+- **El cuadro de inicio (`inicio`).** `MaterialDePasarela` suma `inicio?: PosterDeLujo` (los dos tamaños, 1440 y 720). La pasarela lo muestra desde que pasa al video hasta que termina la entrada (`tramo === "entrando"`), en la misma `<img>` que
+  hoy dibuja el póster: no hay una segunda capa, así que nunca se ve el póster antes de arrancar. En el giro, la salida y al quedar quieta (a los 5 s, o si el corte cae en plena entrada) se ve el póster, que es el último cuadro del tramo central
+  y la prueba. La versión estática (lo del servidor, menos movimiento, ahorro de datos, conexión lenta, sin material, video que falla) muestra siempre el póster: el cuadro de inicio es la botella sellada y esconde la prueba. Mientras gira
+  una diapositiva se precargan el cuadro de inicio y el póster de la que viene. Sin `inicio`, el HTML y el comportamiento son los de siempre (tests). El comentario del póster en `tipos.ts` dice que en decants es el último cuadro del tramo central.
+- **La nota (`nota`).** `SeccionDePasarelaDeProductos.nota: string | null` llega siempre (nula si no hay o si está vacía). El bloque la guarda como texto opcional de 60, sin valor por defecto, y la edita el cliente (no está entre los campos
+  de Axs: es una línea de texto, como el título). El componente la dibuja en un `<p data-nota>` hermano del escenario, después de él y antes de la información: debajo del video en escritorio (columna del escenario, con el escenario achicado
+  lo que ocupa la nota para que la sección siga llenando la pantalla) y entre el escenario y la información en el celular; nunca dentro del escenario. Sin nota no se dibuja nada ni cambia el HTML de la sección (Casa Benítez no cambia).
+- **Migración `20261227_174309_decants_pasarela_nota`** (H1 y H2 del preflight): una columna `nota varchar` en `sitios_pasarela` y en `_sitios_pasarela_v`. Es la última registrada: su `down()` empieza con `comprobarQueLaTandaPuedeBajar`, su
+  negativa («down se niega si alguna nota tiene texto», nula o vacía no cuenta, con la cuenta de pasarelas de la publicada y de las versiones) es la primera de `NEGATIVAS` y saltea la tabla o la columna que ya no están (`existeLaColumna`). La
+  de bloques de lujo, al bajar, suelta las tablas y las crea sin la columna: los tests con «posteriores» la bajan antes y la suben después (`migracion-lujo`, `migracion-marca-personal`, `migracion-perfumes`, `migracion-productos`,
+  `migracion-secciones-de-productos`, `migracion-tanda-de-los-moldes`, `mudanza-de-contenido`), y las listas de nombres de `migracion-decants-catalogo`, `migracion-decants-secciones` y `migracion-decants-valores` incluyen la nueva. Contra
+  `axs_verif_decants_pasarela`: aplicada, revertida y reaplicada con la huella `pg_dump --schema-only` (`df1dd730d793320c` antes, `b5f4cee7d73e8048` aplicada, `df1dd730d793320c` revertida, `b5f4cee7d73e8048` reaplicada); `migrate:create`
+  dijo «No schema changes detected»; sin identificadores de 64 caracteres o más.
+- **Las herramientas del material de lujo de decants** (`sites/perfumerias/decants/pruebas/lujo/`, `lib/lujo/`): copias de las de Casa Benítez con tres diferencias. (1) Solo la pasarela: el molde no tiene producto estrella, y una carpeta
+  `grande/` o `chico/` es un archivo «de sobra». (2) **Las duraciones son las de la tabla de la sección 18 del diseño, no las de Casa Benítez** (entrada de 0,8 a 1 s, tramo central hasta 3,6 s, salida de 0,6 a 1 s): con las de Casa Benítez
+  (giro de 4 a 6 s) el material de decants, que dura 3,6 s a lo sumo, no pasaba. El mínimo del tramo central, 1,5 s, es de la herramienta para detectar un archivo cortado; los dos máximos garantizan solos que entrada y tramo central suman 4,6 s o
+  menos. (3) El cuadro de inicio opcional: `inicio-1440.webp` e `inicio-720.webp`, los dos juntos o ninguno, con el presupuesto y la medida de un póster; el manifiesto lo trae solo en las diapositivas que lo tienen, las sumas lo incluyen,
+  `traer.mjs` lo copia y `cache.ts` le pone la caché de un año. `manifiesto.ts` y `material.sha256` vacíos (el material filmado llega con la tarea 18; las fotos del fabricante nunca entran), `package.json` suma `lujo:traer` y también el `prebuild`
+  que verifica `public/lujo/` (el mismo de Casa Benítez, D68, que `verificar.mjs` dice que corre antes de cada build), `next.config.ts` suma `headers()` con la caché del material y `lib/registro.ts` suma `crearRegistroDeLujo(MANIFIESTO)`. El molde
+  de decants sigue sin listar la pasarela (DP12): el registro tiene el componente y ninguna página lo pide.
+- **Cómo queda el póster mientras llega el cuadro de inicio.** El cuadro de inicio se dibuja encima del póster (que sigue debajo) y solo en la entrada. Primero se hizo con una sola imagen que cambiaba de dirección; con la red limitada
+  (Chromium, `Network.emulateNetworkConditions`) la imagen nueva, un elemento nuevo en el modo video, quedaba en blanco hasta llegar. Con el póster debajo se ve el que ya estaba en pantalla.
+- **Probado a mano** (`.superpowers/sdd/capturas/decants/tarea-17/red/`, la página de prueba del paquete armada con `servir.mjs --construida`, material de prueba con cuadro de inicio y nota): con «Fast 4G» (9 Mb/s, 165 ms), a 1440 y a 390 px, la
+  pasarela pasa al video, el cuadro de inicio se ve en la entrada (llega en unos 150 a 300 ms), el giro corre una vez y queda el póster; sin cuadro de inicio, igual que antes. Con «Slow 3G» (400 kb/s, 2000 ms) Chromium informa `effectiveType`
+  `2g` y la pasarela se queda en la versión estática con el póster, sin pedir ningún video; sin la API de conexión (como Safari) pasa al video igual y el límite de 5 s se cumple (a los 6,9 s desde el primer cuadro queda en el póster, contando la
+  espera de la red). Los clips de prueba pesan 5 KB: no prueban que el primer video no llegue en 4 s, que cubre el test con tiempo falso. Safari y un iPhone quedan para Fabricio.
+- **La página de prueba del paquete** (`packages/secciones/pruebas/lujo/pagina.tsx`) suma `?inicio=si` y `?nota=si`, y el material de prueba suma `prueba/inicio-1440.webp` e `inicio-720.webp` (el primer cuadro de la entrada de prueba, hecho con
+  `ffmpeg` y `cwebp`, 3,8 KB y 1 KB).
+
+**Por qué:** el póster de decants es el último cuadro (la prueba) y la entrada empieza en la botella sellada: sin cuadro de inicio, al pasar al video la pasarela mostraba el póster y saltaba a la botella. Mostrar el cuadro de inicio solo en la
+entrada y el póster en todo lo demás evita el salto sin esconder la prueba en la versión estática ni en ningún momento en que la pasarela queda quieta (D31, D41).
+**Costo si está mal:** si Fabricio prefiere que la versión estática muestre el cuadro de inicio, es una línea en `PasarelaEstatica`; si prefiere la nota solo de Axs, el campo pasa a `ACCESO_DE_AXS`; si las duraciones de la sección 18 se
+relajan, se cambian en `DURACION_DE_LOS_TRAMOS` de `material.mjs`. Quitar `nota` o `inicio` es borrar una columna (la migración) y un campo opcional.
+**Quién:** [Decidido por Axs el 2026-12-27, a confirmar por Fabricio]: la nota la edita el cliente, la versión estática muestra siempre el póster, las duraciones de la sección 18 en las herramientas de decants (con el mínimo de 1,5 s del
+tramo central) y el prebuild. El cuadro de inicio mismo es [Propuesta] desde D31.

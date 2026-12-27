@@ -726,6 +726,7 @@ describe("las secciones de lujo (diseño del molde de perfumerías, secciones 8 
       tipo: "pasarelaDeProductos",
       variante: "escenario",
       titulo: "Los cinco que más se llevan",
+      nota: null,
       diapositivas: [
         { producto, material: "ambar-zarqa" },
         { producto, material: "lapacho" },
@@ -761,6 +762,14 @@ describe("las secciones de lujo (diseño del molde de perfumerías, secciones 8 
     expect(SeccionSchema.safeParse({ ...pasarela(), diapositivas: [{ producto, material: 3 }] }).success).toBe(false);
     expect(SeccionSchema.safeParse({ ...pasarela(), diapositivas: [{ producto: { id: 1 }, material: "lapacho" }] }).success).toBe(false);
     expect(SeccionSchema.safeParse({ ...pasarela(), variante: "secuencia" }).success).toBe(false);
+  });
+
+  it("la nota de la pasarela llega siempre, con texto o nula: una pasarela sin la clave no pasa (el sitio no pregunta si existe)", () => {
+    expect(SeccionSchema.safeParse({ ...pasarela(), nota: "Video real, acelerado." }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...pasarela(), nota: null }).success).toBe(true);
+    const { nota: _nota, ...sinLaClave } = pasarela();
+    expect(SeccionSchema.safeParse(sinLaClave).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...pasarela(), nota: 3 }).success).toBe(false);
   });
 
   it("un producto estrella trae su producto, su material, sus momentos y su botón; sin producto que mostrar, el producto llega nulo", () => {

@@ -11,16 +11,28 @@ export interface VideoDeLujo {
   readonly chico: string;
 }
 
-/** El póster en sus dos tamaños: 1440 y 720. Es el primer cuadro del giro. */
+/**
+ * Una imagen del material en sus dos tamaños: 1440 y 720. El póster es la imagen en la que la pasarela queda quieta. En el material de
+ * Casa Benítez es el primer cuadro del giro (y, como el giro es un bucle, también su último). En el de decants es el último cuadro del
+ * tramo central: el decant con su etiqueta junto a la botella, que es la prueba (sección 18 del diseño del sitio de decants). El
+ * cuadro de inicio de `MaterialDePasarela` tiene el mismo formato.
+ */
 export interface PosterDeLujo {
   readonly grande: string;
   readonly chico: string;
 }
 
-/** El material de una diapositiva de la pasarela: el póster y los tres tramos (la entrada, el giro y la salida). El giro se produce como bucle sin salto (su último cuadro es el primero, el póster), aunque la pasarela lo corre una sola vez (D64). */
+/** El material de una diapositiva de la pasarela: el póster y los tres tramos (la entrada, el giro y la salida), y, si el póster no es el primer cuadro, el cuadro de inicio. En Casa Benítez el giro se produce como bucle sin salto (su último cuadro es el primero, el póster), aunque la pasarela lo corre una sola vez (D64). */
 export interface MaterialDePasarela {
   readonly tipo: "pasarela";
   readonly poster: PosterDeLujo;
+  /**
+   * El primer cuadro de la entrada, opcional. Sirve cuando el póster no es el primer cuadro del video (el material de decants: el póster
+   * es el final, la botella sellada es el principio). La pasarela lo muestra desde que pasa al video hasta que termina la entrada, así no
+   * salta del póster a la botella sellada al arrancar. Sin él, todo sigue como siempre: lo que se ve antes de arrancar es el póster. La
+   * versión estática nunca lo muestra: es la prueba la que tiene que verse.
+   */
+  readonly inicio?: PosterDeLujo;
   readonly entrada: VideoDeLujo;
   readonly giro: VideoDeLujo;
   readonly salida: VideoDeLujo;

@@ -169,7 +169,8 @@ const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores"
 // suma columnas y tablas de lista al bloque de catálogo y a los ajustes de `sitios`: va después. Las dos de las secciones exclusivas
 // de decants (tarea 11) suman tres destinos a `enum_accion_destino` y las tablas de tres bloques, que cuelgan de `sitios`: van
 // después, en su orden. La del molde y las paletas de decants (tarea 12) suma el molde `decants` y dos paletas a los tipos de
-// `sitios`: va al final, es la última registrada y la primera que baja.
+// `sitios`: va después. La de la nota de la pasarela (tarea 17) suma una columna a las tablas de la pasarela que crea la de lujo, que al
+// bajar las suelta y al subir las crea sin ella: va al final, es la última registrada y la primera que baja.
 const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_perfumes_valores", "_perfumes_valores"),
   ...migracionesEntre("_precio_promocional", "_precio_promocional"),
@@ -179,6 +180,7 @@ const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_decants_catalogo", "_decants_catalogo"),
   ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
   ...migracionesEntre("_decants_valores", "_decants_valores"),
+  ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */

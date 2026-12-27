@@ -897,16 +897,22 @@ Quedan para Fabricio: aprobar las capturas y los valores (D27 y D37), y mirar la
 - Create: `sites/perfumerias/decants/tests/manifiesto.test.ts`, `traer.test.ts`, `verificar.test.ts`, `tests/soporte/material.ts`;
   Modify: `packages/secciones/tests/lujo/pasarela.test.tsx`
 
-- [ ] **Step 1: Tests, en rojo:** con tiempo falso, como los de D64 del 4b: `con cuadro de inicio, la pasarela lo muestra antes de
+- [x] **Step 1: Tests, en rojo:** con tiempo falso, como los de D64 del 4b: `con cuadro de inicio, la pasarela lo muestra antes de
   arrancar y no salta al póster`; `sin él, todo como hoy`; `lo que arranca solo sigue en 5 s o menos`; `la nota va debajo del video,
   nunca dentro`; `la versión estática muestra los pósters`; `armarManifiesto acepta el inicio y rechaza uno de más peso que el
   presupuesto`; `Casa Benítez no cambia` (su contenido sin `nota`, igual).
-- [ ] **Step 2: Verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_decants_pasarela`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa, comparación de Sabrina y capturas de Casa Benítez** («Pasa» contra la base de la tarea 9).
-- [ ] **Step 5: Probar a mano** con el material de prueba del paquete y un cuadro de inicio, en Chromium con «Fast 4G» y «Slow 3G».
+- [x] **Step 2: Verlos fallar.**
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_decants_pasarela`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde, suite completa, comparación de Sabrina y capturas de Casa Benítez** («Pasa» contra la base de la tarea 9).
+- [x] **Step 5: Probar a mano** con el material de prueba del paquete y un cuadro de inicio, en Chromium con «Fast 4G» y «Slow 3G».
   Safari y un iPhone quedan para Fabricio.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la pasarela con cuadro de inicio y nota`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(secciones): la pasarela con cuadro de inicio y nota`
+
+Hecho (2026-12-27, D60): el cuadro de inicio opcional (encima del póster, solo en la entrada; la versión estática muestra siempre el póster), la nota debajo del video, la migración `20261227_174309_decants_pasarela_nota`
+(aplicada, revertida y reaplicada sobre `axs_verif_decants_pasarela`; las listas de los tests de migración incluyen la nueva), las herramientas del material de lujo de decants (con las duraciones de la sección 18) y el registro del lujo.
+Comparaciones de Sabrina y de Casa Benítez contra `5772c41`, 1440 y 390: «Pasa». Probado a mano con «Fast 4G» y «Slow 3G» en Chromium.
+
+Quedan para Fabricio: probar en Safari y en un iPhone, y confirmar lo marcado «a confirmar» en D60 (la nota editable por el cliente, las duraciones de la sección 18 en las herramientas).
 
 ---
 

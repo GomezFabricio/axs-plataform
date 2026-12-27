@@ -10,7 +10,7 @@ import { PaginaConAvisos } from "@/components/PaginaConAvisos";
 
 /**
  * Lo que queda fijo con `position: sticky` mientras se baja (el lienzo de la pasarela de productos, la sección de lujo que entra en la
- * tarea 17, y lo que las secciones del catálogo dejen quieto) se pega a la caja que hace scroll más cercana: un ancestro con
+ * tarea 18, y lo que las secciones del catálogo dejen quieto) se pega a la caja que hace scroll más cercana: un ancestro con
  * `overflow` `hidden`, `auto` o `scroll` pasa a ser esa caja y lo fijo deja de quedarse quieto (se va con la página). Ningún contenedor
  * del sitio, desde la sección hasta `<html>`, puede tener uno. Para que nada se salga de costado, el sitio usa `overflow-x: clip`, que
  * recorta sin hacer scroll (D67).

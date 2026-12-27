@@ -19,6 +19,7 @@ import { comprobarQueNingunCatalogoTengaDatosDeDecants } from '../migrations/202
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLasSeccionesDeDecants } from '../migrations/20261226_185037_decants_secciones_valores'
 import { comprobarQueNoHaySeccionesDeDecants } from '../migrations/20261226_185038_decants_secciones_bloques'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDelMoldeDeDecants } from '../migrations/20261226_195905_decants_valores'
+import { comprobarQueNingunaNotaTengaTexto } from '../migrations/20261227_174309_decants_pasarela_nota'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -140,6 +141,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaColumna(db, 'sitios_pasarela', 'nota'), comprobar: comprobarQueNingunaNotaTengaTexto },
   { sigue: siempre, comprobar: valoresDelMoldeDeDecants },
   { sigue: (db) => existeLaTabla(db, 'sitios_blocks_decants_que_es'), comprobar: comprobarQueNoHaySeccionesDeDecants },
   { sigue: siempre, comprobar: valoresDeLasSeccionesDeDecants },

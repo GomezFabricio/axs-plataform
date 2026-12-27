@@ -31,7 +31,7 @@ describe("la página del sitio de decants", () => {
     expect(html.indexOf("data-cabecera-decants")).toBeLessThan(html.indexOf("<main"));
   });
 
-  it("no dibuja ninguna sección de lujo: el sitio todavía no tiene material (tarea 17)", () => {
+  it("no dibuja ninguna sección de lujo: el contenido no trae la pasarela y el sitio todavía no tiene material (tarea 18)", () => {
     expect(html).not.toContain("<video");
     expect(html).not.toContain("<canvas");
     expect(html).not.toContain("data-modo=");

@@ -36,6 +36,11 @@ import { usarTramos, type TramosDeLaPasarela, type Tramo } from "./usarTramos";
  * (`debeSerEstatica`). Si el primer video no puede reproducirse en 4 segundos, o un video falla, vuelve a la estática y no lo
  * intenta más. Con menos de dos diapositivas no dibuja nada (una pasarela de uno no es una pasarela; lo publicado ya lo impide).
  *
+ * Con el cuadro de inicio del material (`inicio`, opcional: el primer cuadro de la entrada, para el material cuyo póster es el último
+ * cuadro y no el primero), eso es lo que se ve entre que la pasarela pasa al video y que termina la entrada; sin él, el póster. La
+ * versión estática muestra siempre el póster. Si la sección trae una `nota`, va debajo del escenario (nunca dentro: el escenario es
+ * solo material), en la misma columna.
+ *
  * Lo que se mueve solo dura 5 segundos o menos (WCAG 2.2.2, D64): la entrada del primero y el giro hasta ese límite, y después
  * el póster, quieto. Lo que pide la persona con los controles (la salida, la entrada y un giro entero) corre completo y termina
  * en el póster. Nada queda en bucle.
@@ -49,6 +54,7 @@ export const MINIMO_DE_DIAPOSITIVAS = 2;
 
 export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<SeccionDePasarelaDeProductos> & { manifiesto: ManifiestoDeLujo }): ReactNode {
   const { diapositivas } = seccion;
+  const nota = seccion.nota ? seccion.nota : null;
   const seMueve = useSeMueve();
   const materiales = useMemo(() => diapositivas.map((diapositiva) => materialDePasarela(manifiesto, diapositiva.material)), [diapositivas, manifiesto]);
   const hayMaterial = materiales.length > 0 && materiales.every((material) => material !== null);
@@ -83,6 +89,7 @@ export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion
       data-pasarela=""
       data-indice={tramos.indice}
       data-tramo={tramos.tramo}
+      {...(nota === null ? {} : { "data-con-nota": "" })}
       aria-labelledby={seccion.titulo === null ? undefined : idDelTitulo}
       onKeyDown={alPresionar}
     >
@@ -110,6 +117,11 @@ export function Escenario({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion
           />
         )}
       </div>
+      {nota === null ? null : (
+        <p className="pasarela-nota" data-nota="">
+          {nota}
+        </p>
+      )}
       <Informacion
         seccion={seccion}
         ajustes={ajustes}
@@ -270,6 +282,10 @@ function VideoDelEscenario({
   quietaAhora.current = quieta && tramo !== "saliendo";
   const activa = `${indice}-${ARCHIVO_DEL_TRAMO[tramo]}`;
   const material = materiales[indice]!;
+  // Entre que la pasarela pasa al video y que termina la entrada se ve el cuadro de inicio, si el material lo trae, encima del póster;
+  // el resto del tiempo, el póster (lo que queda debajo del giro y de la salida, y lo único que queda al quedar quieta). El póster
+  // sigue debajo mientras el cuadro de inicio llega: en una conexión lenta se ve el que ya estaba en pantalla, no un hueco.
+  const inicio = tramo === "entrando" ? material.inicio : undefined;
 
   const reproducir = useCallback(
     (elemento: HTMLVideoElement) => {
@@ -328,10 +344,13 @@ function VideoDelEscenario({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enPantalla]);
 
-  // Mientras gira, el póster del que viene (la entrada se monta abajo, con `preload="auto"`).
+  // Mientras gira, el cuadro de inicio y el póster del que viene (la entrada se monta abajo, con `preload="auto"`).
   useEffect(() => {
     if (precargar === null) return;
-    preload(rutaDelMaterial(precargar.material.poster.chico), { as: "image", imageSrcSet: srcSetDelPoster(precargar.material.poster), imageSizes: TAMANOS_DEL_POSTER });
+    // El cuadro de inicio es lo primero que se ve de la que viene; el póster, lo último (y lo que queda quieto).
+    for (const imagen of [precargar.material.inicio, precargar.material.poster]) {
+      if (imagen !== undefined) preload(rutaDelMaterial(imagen.chico), { as: "image", imageSrcSet: srcSetDelPoster(imagen), imageSizes: TAMANOS_DEL_POSTER });
+    }
   }, [precargar]);
 
   const aMontar: VideoAMontar[] = [
@@ -355,6 +374,18 @@ function VideoDelEscenario({
         loading="lazy"
         style={{ ...CAPA, display: "block", width: "100%", height: "100%", objectFit: "cover" }}
       />
+      {inicio === undefined ? null : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={rutaDelMaterial(inicio.chico)}
+          srcSet={srcSetDelPoster(inicio)}
+          sizes={TAMANOS_DEL_POSTER}
+          alt=""
+          loading="eager"
+          data-inicio=""
+          style={{ ...CAPA, display: "block", width: "100%", height: "100%", objectFit: "cover" }}
+        />
+      )}
       {aMontar.map(({ clave, diapositiva, tramo: archivo, video, precarga }) => (
         <video
           key={clave}
@@ -543,9 +574,43 @@ const ESTILO_DE_LA_PASARELA = `.pasarela {
 .pasarela-control[aria-disabled="true"]:hover {
   background: none;
 }
+.pasarela[data-con-nota] {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.pasarela[data-con-nota] .pasarela-escenario {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 0;
+}
+.pasarela[data-con-nota] .pasarela-informacion {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.pasarela-nota {
+  grid-column: 1;
+  grid-row: 2;
+  margin: 0;
+  padding: 14px clamp(28px, 4.4vw, 80px) 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--texto-tenue);
+  text-wrap: pretty;
+}
 @media (max-width: 767px) {
   .pasarela {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .pasarela[data-con-nota] {
+    grid-template-rows: none;
+  }
+  .pasarela[data-con-nota] .pasarela-escenario,
+  .pasarela[data-con-nota] .pasarela-informacion,
+  .pasarela-nota {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .pasarela-nota {
+    padding: 12px 20px 0;
   }
   .pasarela-escenario {
     min-height: 0;

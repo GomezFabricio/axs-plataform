@@ -43,6 +43,10 @@ const GENERO_Y_FAMILIA = migracionDelTramo(migracionesEntre("_decants_genero_y_f
 // secciones exclusivas de decants (tarea 11) le siguen y no tocan estas tablas: baja primero de las de su tramo y vuelve a subir al final.
 const CATALOGO_EXTENDIDO = migracionDelTramo(migracionesEntre("_decants_catalogo", "_decants_catalogo"), "_decants_catalogo");
 
+// La nota de la pasarela (tarea 17 del sitio de decants) es una columna de las tablas que crea la de bloques de lujo: esa, al bajar, las
+// suelta y, al subir, las crea sin la columna. Es la última registrada: baja antes que todas y vuelve a subir después de todas.
+const NOTA_DE_LA_PASARELA = migracionDelTramo(migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"), "_decants_pasarela_nota");
+
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
 let payload: Payload;
@@ -248,6 +252,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await NOTA_DE_LA_PASARELA.down(argumentos);
     await CATALOGO_EXTENDIDO.down(argumentos);
     await GENERO_Y_FAMILIA.down(argumentos);
     await DECANTS.down(argumentos);
@@ -273,6 +278,7 @@ describe("las migraciones de la colección de productos", () => {
     await DECANTS.up(argumentos);
     await GENERO_Y_FAMILIA.up(argumentos);
     await CATALOGO_EXTENDIDO.up(argumentos);
+    await NOTA_DE_LA_PASARELA.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

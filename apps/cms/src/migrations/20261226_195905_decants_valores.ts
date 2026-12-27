@@ -20,9 +20,10 @@ import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigr
  * paletas nuevas: por eso `down()` primero lo comprueba (`comprobarQueNingunaFilaUsaLosValoresNuevos`) y, si alguna fila los usa,
  * lanza diciendo qué tabla y qué valor, sin tocar nada. No borra filas: hay que cambiarlas a mano (el patrón de D55 del proyecto 4).
  *
- * Es la última registrada, así que es la primera que baja: su `down()` empieza llamando a `comprobarQueLaTandaPuedeBajar`, que
- * corre las negativas de toda la tanda (la de los productos entre ellas, D57 del molde de perfumerías) antes de tocar nada. Así un
- * lote con todo el molde no queda a medio revertir, y esta migración tiene su negativa primera en `NEGATIVAS`.
+ * Cuando se escribió era la última registrada: su `down()` empieza llamando a `comprobarQueLaTandaPuedeBajar`, que corre las
+ * negativas de toda la tanda (la de los productos entre ellas, D57 del molde de perfumerías) antes de tocar nada. Así un lote con
+ * todo el molde no queda a medio revertir. Hoy le sigue la de la nota de la pasarela (tarea 17), que baja antes y tiene la negativa
+ * primera en `NEGATIVAS`; esta es la segunda.
  *
  * Toda migración posterior que rearme `enum_sitios_molde`, `enum__sitios_v_version_molde`, `enum_sitios_paleta` o
  * `enum__sitios_v_version_paleta` (en su `down()`) tiene que incluir `decants`, `decantsBotella` y `decantsNoche` entre los valores

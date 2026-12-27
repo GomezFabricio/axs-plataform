@@ -28,12 +28,15 @@ const BLOQUES = migracionDelTramo(TRAMO, "_lujo_bloques");
  * decants (tarea 11 del sitio de decants) suman tres valores al destino de una acción y tres bloques con una columna de ese tipo: la
  * de valores de esta tanda rearma el tipo sin ellos y soltaría un tipo del que cuelgan sus columnas, así que bajan antes. La del molde
  * y las paletas de decants (tarea 12) suma el molde `decants` y dos paletas a los tipos que la de valores de esta tanda rearma: baja
- * antes y sube después. Las demás de decants no tocan estos tipos ni estas tablas.
+ * antes y sube después. La de la nota de la pasarela (tarea 17) suma una columna a las tablas de la pasarela que crea la de bloques de
+ * esta tanda: al bajar, esa las suelta y al volver a subir las crea sin la columna, así que la de la nota baja antes y sube después.
+ * Las demás de decants no tocan estos tipos ni estas tablas.
  */
 const POSTERIORES = [
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
   ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
   ...migracionesEntre("_decants_valores", "_decants_valores"),
+  ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
 ];
 
 /** Los tipos enumerados a los que la de valores les suma valores. */

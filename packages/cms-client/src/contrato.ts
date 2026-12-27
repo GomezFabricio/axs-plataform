@@ -304,6 +304,8 @@ export const SeccionDePasarelaDeProductosSchema = z.object({
   tipo: z.literal("pasarelaDeProductos"),
   variante: z.enum(VARIANTES.pasarelaDeProductos),
   titulo: z.string().nullable(),
+  /** Una línea debajo del video (en decants, «Video real, acelerado.»). Llega siempre: nula si no hay. */
+  nota: z.string().nullable(),
   diapositivas: z.array(DiapositivaSchema),
   accion: AccionSchema,
   mensajeDeConsulta: z.string(),

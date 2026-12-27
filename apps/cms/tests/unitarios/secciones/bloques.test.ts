@@ -155,6 +155,11 @@ describe("los bloques de las secciones", () => {
     expect(diapositivas.maxRows).toBe(6);
     expect(campoNombrado(diapositivas.fields, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: true });
     expect(campoNombrado(diapositivas.fields, "material")).toMatchObject({ type: "text", required: true, custom: { [ES_MATERIAL_DE_LUJO]: true } });
+    // La nota de debajo del video: texto opcional de 60, sin valor por defecto, del cliente (no figura entre los campos de Axs).
+    const nota = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "nota");
+    expect(nota).toMatchObject({ type: "text", maxLength: 60, required: false });
+    expect("defaultValue" in nota).toBe(false);
+    expect("access" in nota).toBe(false);
     // Los `aria-label` de los controles vienen de la sección (D50).
     const textos = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "textos");
     expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["consultar", "anterior", "siguiente"]);
