@@ -150,6 +150,23 @@ describe("quién cambia la marca de una foto", () => {
     expect(await marcada(foto.id)).toBe(false);
   });
 
+  it("una foto marcada no se duplica: la copia nacería sin la marca y sin pasar por «Solo Axs desmarca»", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const foto = await subirMedio(clienta, "Frasco marcado", { esIlustrativa: true });
+    const cuantas = async () => (await payload.count({ collection: "medios", where: { clienta: { equals: clienta.id } }, overrideAccess: true })).totalDocs;
+    const antes = await cuantas();
+
+    const porHttp = await pedir("POST", `/api/medios/${foto.id}/duplicate`, { como: titular, json: { esIlustrativa: false } });
+    expect(porHttp.status).toBeGreaterThanOrEqual(400);
+    await expect(
+      payload.duplicate({ collection: "medios", id: foto.id, data: { esIlustrativa: false }, overrideAccess: true }),
+    ).rejects.toThrow("cannot be duplicated");
+
+    expect(await cuantas()).toBe(antes);
+    expect(await marcada(foto.id)).toBe(true);
+  });
+
   it("una persona con un perfil propio que tiene clientas.editar la apaga", async () => {
     const foto = await subirMedio(await crearClienta(), "Frasco marcado", { esIlustrativa: true });
 

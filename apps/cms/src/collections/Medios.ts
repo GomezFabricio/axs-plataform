@@ -132,6 +132,10 @@ export const Medios: CollectionConfig = {
   // por id sigue igual, y la subida en lote es una creación por archivo.
   disableBulkEdit: true,
   disableBulkDelete: true,
+  // Sin duplicar: la copia de una foto marcada nacería sin la marca (los hooks solo juzgan las ediciones), y así una persona del
+  // cliente le sacaría la leyenda a una foto del fabricante sin ser de Axs. Subir de nuevo el mismo archivo no es lo mismo: esa
+  // foto nace como cualquier foto nueva, y la marca la pone la carga o Axs.
+  disableDuplicate: true,
   upload: {
     // MEDIA_DIR permite que los tests guarden los archivos fuera del repo. Sin la variable, o con
     // la variable vacía (como la deja un compose o un .env sin valor), se usa "media".
