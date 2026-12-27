@@ -408,9 +408,10 @@ describe("la carga del sitio de muestra de perfumes", () => {
 
   it("una foto del muestrario de perfumes se carga marcada; la de respaldo, no", async () => {
     const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
     try {
       // Otro test pudo dejar `lapacho.webp` cargada: se vuelve a la foto de respaldo y se la olvida, para que esta carga la cree.
-      await cargarSitiosDeMuestra(payload);
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
       await olvidarLasFotos(payload, ["lapacho.webp"]);
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
 
@@ -425,13 +426,17 @@ describe("la carga del sitio de muestra de perfumes", () => {
       expect(productos.find((producto) => producto.nombre === "Lapacho")?.imagenIlustrativa).toBe(true);
       expect(productos.find((producto) => producto.nombre === "Estero")?.imagenIlustrativa).toBe(false);
     } finally {
-      await cargarSitiosDeMuestra(payload);
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
       rmSync(carpeta, { recursive: true, force: true });
+      // Ningún producto las usa ya: se sueltan para no dejar en la base compartida fotos que otro test creyera suyas.
+      await olvidarLasFotos(payload, ["lapacho.webp", "estero.webp"]);
+      rmSync(sinFotos, { recursive: true, force: true });
     }
   });
 
   it("cargar dos veces no duplica la foto ni le cambia la marca", async () => {
     const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
     try {
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
       const antes = await fotosDeAcosta();
@@ -444,13 +449,17 @@ describe("la carga del sitio de muestra de perfumes", () => {
       expect(antes.get("Lapacho")?.esIlustrativa).toBe(true);
       expect(antes.get("Estero")?.esIlustrativa).toBe(false);
     } finally {
-      await cargarSitiosDeMuestra(payload);
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
       rmSync(carpeta, { recursive: true, force: true });
+      // Ningún producto las usa ya: se sueltan para no dejar en la base compartida fotos que otro test creyera suyas.
+      await olvidarLasFotos(payload, ["lapacho.webp", "estero.webp"]);
+      rmSync(sinFotos, { recursive: true, force: true });
     }
   });
 
   it("una foto ya cargada sin marca, con el mismo nombre, sigue sin marca después de la carga; una marcada sigue marcada", async () => {
     const carpeta = armarCarpetaDeFotosDeProductos(["lapacho"]);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
     try {
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
       const { id: lapacho } = (await fotosDeAcosta()).get("Lapacho")!;
@@ -468,13 +477,17 @@ describe("la carga del sitio de muestra de perfumes", () => {
       expect(fotos.get("Estero")).toMatchObject({ id: estero, esIlustrativa: true });
     } finally {
       await payload.update({ collection: "medios", id: (await fotosDeAcosta()).get("Estero")!.id, data: { esIlustrativa: false }, ...OPCIONES_DEL_SISTEMA });
-      await cargarSitiosDeMuestra(payload);
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
       rmSync(carpeta, { recursive: true, force: true });
+      // Ningún producto las usa ya: se sueltan para no dejar en la base compartida fotos que otro test creyera suyas.
+      await olvidarLasFotos(payload, ["lapacho.webp", "estero.webp"]);
+      rmSync(sinFotos, { recursive: true, force: true });
     }
   });
 
   it("solo las fotos de los productos se marcan: ninguna foto de las secciones ni de los ajustes", async () => {
     const carpeta = armarCarpetaDeFotosDeProductos(["lapacho", "estero"]);
+    const sinFotos = armarCarpetaDeFotosDeProductos();
     try {
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
       const clienta = await clientaDe("perfumeria-acosta");
@@ -483,8 +496,11 @@ describe("la carga del sitio de muestra de perfumes", () => {
       expect(docs.length).toBeGreaterThan(0);
       expect(docs.filter((medio) => !deProductos.has(medio.id)).map((medio) => medio.filename)).toEqual([]);
     } finally {
-      await cargarSitiosDeMuestra(payload);
+      await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
       rmSync(carpeta, { recursive: true, force: true });
+      // Ningún producto las usa ya: se sueltan para no dejar en la base compartida fotos que otro test creyera suyas.
+      await olvidarLasFotos(payload, ["lapacho.webp", "estero.webp"]);
+      rmSync(sinFotos, { recursive: true, force: true });
     }
   });
 });
