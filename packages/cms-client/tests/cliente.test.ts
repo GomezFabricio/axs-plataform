@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as barril from "../src";
+import { baseUrlDe } from "../src/cliente";
 import { CABECERA_DE_VISTA_PREVIA, ErrorCms, TOPE_DEL_CUERPO_EN_VIVO, armarVistaEnVivo, obtenerSitio } from "../src";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 
@@ -135,5 +137,15 @@ describe("armarVistaEnVivo", () => {
 
   it("el tope del cuerpo es el mismo para el CMS y para quien lo reenvía: 512 KB", () => {
     expect(TOPE_DEL_CUERPO_EN_VIVO).toBe(512 * 1024);
+  });
+});
+
+describe("baseUrlDe", () => {
+  it("lleva la dirección de las opciones, para las funciones del contrato de cobros que llaman al CMS", () => {
+    expect(baseUrlDe({ baseUrl: BASE })).toBe(BASE);
+  });
+
+  it("no sale por la entrada principal: es de las funciones del paquete, no de los sitios", () => {
+    expect("baseUrlDe" in barril).toBe(false);
   });
 });

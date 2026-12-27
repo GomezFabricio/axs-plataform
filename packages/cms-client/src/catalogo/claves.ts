@@ -12,6 +12,8 @@ import {
 } from "./sabrina/claves";
 
 export { TIPOS_DE_SABRINA } from "./sabrina/claves";
+// Las claves de los cobros salen también por la entrada liviana (`@axs/cms-client/claves`), sin Zod (M9).
+export * from "../cobros/claves";
 export { TIPOS_DE_DECANTS } from "./decants/claves";
 export { SLUGS_RESERVADOS, esSlugDeSubdominio, esSlugReservado } from "./reservados";
 export * from "./productos";

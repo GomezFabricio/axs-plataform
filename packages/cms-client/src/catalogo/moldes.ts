@@ -1,3 +1,4 @@
+import type { ClaveDePlan } from "../cobros/claves";
 import {
   CLAVES_DE_MOLDE_GENERICO,
   TIPOS_DE_CATALOGO,
@@ -24,7 +25,7 @@ export { CLAVES_DE_MOLDE, CLAVES_DE_MOLDE_GENERICO, type ClaveMolde, type ClaveM
  * El plan del molde (`docs/modelo-de-negocio.md`, sección 2): uno genérico se arma con las secciones de catálogo de su
  * rubro y lo dibuja la aplicación genérica; uno a medida tiene además sus exclusivas y su propio sitio.
  */
-export type PlanDelMolde = "generico" | "aMedida";
+export type PlanDelMolde = ClaveDePlan;
 
 /** Si el tipo es una exclusiva de un sitio (no está en `TIPOS_DE_CATALOGO`): ningún molde genérico la puede listar. */
 export function esTipoExclusivo(tipo: TipoDeSeccion): boolean {

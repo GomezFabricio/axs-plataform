@@ -14,7 +14,8 @@ export interface OpcionesCliente {
   baseUrl?: string;
 }
 
-function baseUrlDe(opciones: OpcionesCliente): string {
+/** La base URL del CMS: la de las opciones, o la del entorno. Es para las funciones del contrato que llaman al CMS; no sale por la entrada principal. */
+export function baseUrlDe(opciones: OpcionesCliente): string {
   return (
     opciones.baseUrl ??
     process.env["CMS_URL"] ??
