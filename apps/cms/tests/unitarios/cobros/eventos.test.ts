@@ -1,0 +1,235 @@
+import { initTransaction, killTransaction } from "payload";
+import type { Payload } from "payload";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { alSuceder, anotarSuceso, entregarSucesos, olvidarOyentes } from "@/cobros/eventos";
+import type { SucesoDeCobro } from "@/cobros/eventos";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { dependenciasDePrueba } from "../../soporte/cobros";
+import { crearClienta, crearSuscripcion, obtenerPayloadDeTest, peticionDeSistema } from "../../soporte/fabricas";
+
+/**
+ * Los sucesos de cobro (diseño de suscripciones y cobros, sección 19, D53): se anotan en la misma transacción que el cambio y se
+ * entregan después, al menos una vez. Cada test crea su clienta y su suscripción y mira solo las filas de ella.
+ */
+
+async function clientaConSuscripcion() {
+  const clienta = await crearClienta({ sinSuscripcion: true });
+  const suscripcion = await crearSuscripcion(clienta);
+  return { clienta, suscripcion };
+}
+
+function activada(clientaId: number, suscripcionId: number): SucesoDeCobro {
+  return { tipo: "suscripcionActivada", clientaId, suscripcionId, primeraVez: true };
+}
+
+async function filasDe(payload: Payload, clientaId: number) {
+  const { docs } = await payload.find({
+    collection: "sucesos-pendientes",
+    where: { clienta: { equals: clientaId } },
+    sort: "id",
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+  return docs;
+}
+
+/**
+ * `entregarSucesos` entrega todo lo pendiente de la base: cada test parte de una bandeja vacía y sin oyentes. Las filas se quitan
+ * directo de la base, sin hooks: por la API un suceso no se borra.
+ */
+beforeEach(async () => {
+  olvidarOyentes();
+  const payload = await obtenerPayloadDeTest();
+  await payload.db.deleteMany({ collection: "sucesos-pendientes", where: { id: { exists: true } } });
+});
+afterEach(() => olvidarOyentes());
+
+describe("anotar un suceso", () => {
+  it("escribe la fila con su clienta, su suscripción, el suceso entero y sin entregar", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba({ ahora: "2027-03-10T21:30:00-03:00" });
+
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+
+    const [fila, ...otras] = await filasDe(payload, clienta.id);
+    expect(otras).toEqual([]);
+    expect(fila).toMatchObject({
+      tipo: "suscripcionActivada",
+      clienta: clienta.id,
+      suscripcion: suscripcion.id,
+      datos: { tipo: "suscripcionActivada", clientaId: clienta.id, suscripcionId: suscripcion.id, primeraVez: true },
+      intentos: 0,
+    });
+    expect(fila?.entregadoEn ?? null).toBeNull();
+    expect(fila?.creadoEn).toBe("2027-03-11T00:30:00.000Z");
+  });
+
+  it("un suceso no queda si la transacción se deshizo", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const req = await peticionDeSistema();
+    await initTransaction(req);
+    await anotarSuceso(req, activada(clienta.id, suscripcion.id));
+    await killTransaction(req);
+
+    expect(await filasDe(payload, clienta.id)).toEqual([]);
+  });
+
+  it("lo escribe como sistema aunque quien opera sea otro: la colección no deja que lo escriba una persona", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const req = await peticionDeSistema();
+    await anotarSuceso(req, { tipo: "suscripcionPausada", clientaId: clienta.id, suscripcionId: suscripcion.id });
+    expect((await filasDe(payload, clienta.id))[0]?.tipo).toBe("suscripcionPausada");
+  });
+});
+
+describe("entregar los sucesos", () => {
+  it("corre cada oyente con el suceso y una petición de sistema, y marca la fila entregada", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba({ ahora: "2027-03-10T21:30:00-03:00" });
+    const vistos: Array<{ suceso: SucesoDeCobro; usuario: unknown }> = [];
+    alSuceder(async (suceso, req) => {
+      vistos.push({ suceso, usuario: req.user });
+    });
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+
+    expect(await entregarSucesos(payload, deps)).toBe(1);
+
+    expect(vistos).toEqual([{ suceso: activada(clienta.id, suscripcion.id), usuario: ACTOR_DE_SISTEMA }]);
+    expect((await filasDe(payload, clienta.id))[0]?.entregadoEn).toBe("2027-03-11T00:30:00.000Z");
+  });
+
+  it("un suceso entregado no se entrega otra vez", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    let veces = 0;
+    alSuceder(async () => {
+      veces += 1;
+    });
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+
+    await entregarSucesos(payload, deps);
+    await entregarSucesos(payload, deps);
+
+    expect(veces).toBe(1);
+  });
+
+  it("un suceso anotado y no entregado (el proceso «muere»: la entrega no se llama) se entrega en la corrida siguiente", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    const vistos: string[] = [];
+    alSuceder(async (suceso) => {
+      vistos.push(suceso.tipo);
+    });
+
+    // Se confirma la anotación y el proceso muere antes de entregar.
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+    expect(vistos).toEqual([]);
+    expect((await filasDe(payload, clienta.id))[0]?.entregadoEn ?? null).toBeNull();
+
+    // La corrida siguiente (la conciliación) lo entrega.
+    await entregarSucesos(payload, deps);
+    expect(vistos).toEqual(["suscripcionActivada"]);
+  });
+
+  it("un oyente que falla no impide los otros: la fila queda sin entregar con un intento más y su error", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    const corrieron: string[] = [];
+    alSuceder(async () => {
+      corrieron.push("primero");
+      throw new Error("el primero se cayó");
+    });
+    alSuceder(async () => {
+      corrieron.push("segundo");
+    });
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+
+    await entregarSucesos(payload, deps);
+
+    expect(corrieron).toEqual(["primero", "segundo"]);
+    const fila = (await filasDe(payload, clienta.id))[0];
+    expect(fila?.entregadoEn ?? null).toBeNull();
+    expect(fila?.intentos).toBe(1);
+    expect(fila?.ultimoError).toBe("el primero se cayó");
+  });
+
+  it("una fila que falló se vuelve a entregar y, si entonces todos terminan, queda entregada", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    let falla = true;
+    alSuceder(async () => {
+      if (falla) throw new Error("todavía no");
+    });
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+
+    await entregarSucesos(payload, deps);
+    expect((await filasDe(payload, clienta.id))[0]?.intentos).toBe(1);
+
+    falla = false;
+    await entregarSucesos(payload, deps);
+    const fila = (await filasDe(payload, clienta.id))[0];
+    expect(fila?.entregadoEn).toBeTruthy();
+    expect(fila?.intentos).toBe(1);
+  });
+
+  it("sin ningún oyente registrado la fila queda pendiente: no se pierde un suceso por no haber quién lo escuche", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+
+    await entregarSucesos(payload, deps);
+    expect((await filasDe(payload, clienta.id))[0]?.entregadoEn ?? null).toBeNull();
+
+    let visto = false;
+    alSuceder(async () => {
+      visto = true;
+    });
+    await entregarSucesos(payload, deps);
+    expect(visto).toBe(true);
+  });
+
+  it("devuelve cuántas filas entregó", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    alSuceder(async () => undefined);
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+    await anotarSuceso(await peticionDeSistema(), { tipo: "suscripcionDadaDeBaja", clientaId: clienta.id, suscripcionId: suscripcion.id }, deps.reloj);
+    expect(await entregarSucesos(payload, deps)).toBe(2);
+  });
+
+  it("una fila cuyo contenido no se entiende no se entrega a nadie y anota su error", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    let visto = false;
+    alSuceder(async () => {
+      visto = true;
+    });
+    await payload.create({
+      collection: "sucesos-pendientes",
+      data: { tipo: "algoRaro", clienta: clienta.id, suscripcion: suscripcion.id, datos: { tipo: "algoRaro" }, creadoEn: new Date().toISOString() },
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+
+    await entregarSucesos(payload, deps);
+
+    expect(visto).toBe(false);
+    const fila = (await filasDe(payload, clienta.id))[0];
+    expect(fila?.entregadoEn ?? null).toBeNull();
+    expect(fila?.intentos).toBe(1);
+    expect(fila?.ultimoError).toBeTruthy();
+  });
+});

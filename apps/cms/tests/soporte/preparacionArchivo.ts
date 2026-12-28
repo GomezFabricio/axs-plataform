@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import { afterAll, inject } from "vitest";
-import { SECRETO_PAYLOAD_TEST, ejecutarEnServidor, urlDeBase } from "./entorno";
+import { SECRETO_DE_AVISOS_DE_PRUEBA, SECRETO_PAYLOAD_TEST, ejecutarEnServidor, urlDeBase } from "./entorno";
 
 /**
  * Corre antes de cargar cada archivo de test: le da una base propia, clonada de la plantilla
@@ -32,6 +32,11 @@ Object.assign(process.env, { NODE_ENV: "test" });
 // máquina de quien corre los tests no cuenta. Cada test que las necesita las pone con `vi.stubEnv`.
 process.env["DOMINIO_DE_SITIOS"] = "";
 process.env["URL_BASE_DE_VISTA_PREVIA_GENERICOS"] = "";
+// Ningún cobro real (restricción global del proyecto de cobros): la suite usa siempre el proveedor falso, con su clave de avisos de
+// prueba, y nunca ve el token de acceso de Mercado Pago aunque esté exportado en la máquina de quien corre los tests.
+process.env["PROVEEDOR_DE_PAGOS"] = "falso";
+process.env["MP_SECRETO_DE_AVISOS"] = SECRETO_DE_AVISOS_DE_PRUEBA;
+delete process.env["MP_ACCESS_TOKEN"];
 
 afterAll(async () => {
   // El test ya cargó las fábricas: este import devuelve el mismo módulo, con su instancia.
