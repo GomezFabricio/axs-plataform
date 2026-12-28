@@ -165,7 +165,7 @@ describe("la plantilla de decants", () => {
     });
     expect(catalogo && "ayuda" in catalogo ? catalogo.ayuda : undefined).toEqual({
       titulo: "¿No sabés por cuál empezar?",
-      texto: "Contanos para cuándo lo querés y qué perfumes te gustaron antes. Te pasamos dos o tres para probar.",
+      texto: "Si estás en Formosa, escribinos y te preparamos unas muestras para que pruebes antes de elegir.",
       boton: "Escribinos",
     });
     expect(catalogo && "bajada" in catalogo ? catalogo.bajada : undefined).toBe("Cada decant sale del frasco del perfume, pasado a un frasquito de 5 o 10 ml.");
@@ -226,7 +226,7 @@ describe("la plantilla de decants", () => {
     const portada = contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "portada");
     expect(portada).toMatchObject({
       titulo: "Probá el perfume antes de comprar el frasco.",
-      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para que lo uses unos días antes de decidir el frasco.",
+      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para disfrutarlo sin comprar el frasco entero.",
     });
     const queEs = contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "decantsQueEs");
     expect(queEs && "medidas" in queEs ? queEs.medidas : undefined).toEqual([
@@ -413,7 +413,7 @@ describe("sin número de botella ni frasco «a veces» (D29)", () => {
       expect(texto, ruta).not.toMatch(/\b[A-Z]{1,3}\d{1,4}\b(?!\s*ml)/);
       expect(texto, ruta).not.toMatch(/botella con número|número (de la botella|va)|en la etiqueta|a veces|cuando lo tenemos|cuando tenemos|si no está/i);
       // Cuando haya envíos a otros lugares, el decant no se ve ni se huele antes de pagar: la premisa ya no es esa (D29, nota).
-      expect(texto, ruta).not.toMatch(/antes de pagar|lo ves,? (y|lo) (lo )?olés|y pagás|recién (ahí|cuando lo tenés)|olés antes|oler antes/i);
+      expect(texto, ruta).not.toMatch(/antes de pagar|lo ves,? (y|lo) (lo )?olés|y pagás|recién (ahí|cuando lo tenés)|olés antes|oler antes|unos días/i);
     }
   });
 
@@ -433,12 +433,17 @@ describe("sin número de botella ni frasco «a veces» (D29)", () => {
     expect(respuesta).toBe("Sí. También vendemos el frasco cerrado: escribinos por WhatsApp y te pasamos el precio del perfume que quieras.");
   });
 
-  it("«Cómo pedir» termina en la entrega en mano, sin pagar al recibir, y la respuesta de «¿Es original?» promete el decant junto al frasco", () => {
+  it("«Cómo pedir» entrega y se disfruta sin comprar el frasco entero, y la respuesta de «¿Es original?» promete el decant junto al frasco", () => {
     const comoPedir = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "decantsComoPedir");
     const faq = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "faq");
     const original = faq && "items" in faq ? faq.items.find((item) => item.pregunta === "¿Es original?")?.respuesta : undefined;
+    const pasos = comoPedir && "pasos" in comoPedir ? comoPedir.pasos : [];
 
-    expect(comoPedir && "pasos" in comoPedir ? comoPedir.pasos[2]?.texto : undefined).toBe("Te lo entregamos en mano en Formosa.");
+    expect(pasos.map(({ titulo, texto }) => [titulo, texto])).toEqual([
+      ["Escribinos por WhatsApp", "Contanos qué perfume querés probar y en qué tamaño. Si no sabés cuál, te recomendamos."],
+      ["La entrega", "Coordinamos la entrega y te lo llevamos."],
+      ["Lo disfrutás", "Disfrutás el perfume sin comprar el frasco entero. Si te gustó, también te vendemos el frasco cerrado."],
+    ]);
     expect(original).toBe("Lo pasamos del frasco del perfume a tu frasquito. En la ficha de cada perfume ves el decant junto al frasco del que sale.");
   });
 

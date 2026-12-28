@@ -236,8 +236,8 @@ export const seccionesDeMuestraDeDecants: SeccionesDeDecants = {
     titulo: "Cómo pedir",
     pasos: [
       { titulo: "Escribinos por WhatsApp", texto: "Contanos qué perfume querés probar y en qué tamaño. Si no sabés cuál, te recomendamos." },
-      { titulo: "Coordinamos día y lugar", texto: "Te lo llevamos en mano, en Formosa." },
-      { titulo: "Lo recibís", texto: "Te lo entregamos en mano en Formosa." },
+      { titulo: "La entrega", texto: "Coordinamos la entrega y te lo llevamos." },
+      { titulo: "Lo disfrutás", texto: "Disfrutás el perfume sin comprar el frasco entero. Si te gustó, también te vendemos el frasco cerrado." },
     ],
     mediosDePago: "Efectivo, transferencia o Mercado Pago.",
     zonaDeEntrega: "En mano, en el centro de Formosa. Coordinamos el lugar.",
@@ -458,7 +458,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
       variante: "retratoAlCostado",
       copete: null,
       titulo: "Probá el perfume antes de comprar el frasco.",
-      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para que lo uses unos días antes de decidir el frasco.",
+      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para disfrutarlo sin comprar el frasco entero.",
       botonPrincipal: boton("Ver los perfumes", "catalogo"),
       botonSecundario: { texto: "Escribinos", accion: WHATSAPP },
       imagen: foto(2, "Dos frasquitos de perfume junto a la botella de la que salen, sobre una mesa de madera"),
@@ -489,7 +489,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
       },
       ayuda: {
         titulo: "¿No sabés por cuál empezar?",
-        texto: "Contanos para cuándo lo querés y qué perfumes te gustaron antes. Te pasamos dos o tres para probar.",
+        texto: "Si estás en Formosa, escribinos y te preparamos unas muestras para que pruebes antes de elegir.",
         boton: "Escribinos",
       },
       productos: [...PERFUMES_CON_PRECIO_DE_DECANTS],
