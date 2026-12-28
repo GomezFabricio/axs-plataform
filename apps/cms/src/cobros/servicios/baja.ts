@@ -17,7 +17,14 @@ import { abrirRevision } from "./aplicarPagoGuardado";
 import { nombreDelSitio, textoDeFecha, textoDePesos } from "./avisar";
 import { conCandado } from "./candado";
 import { DebitoPidiendose, cancelarDebitoAnterior, pasarDebitosACancelando } from "./debitos";
-import { completarDebitoCortado, esUnaNegativa, pedirDebito, quienOpera, suscripcionTerminada } from "./iniciarSuscripcion";
+import {
+  MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA,
+  completarDebitoCortado,
+  esUnaNegativa,
+  pedirDebito,
+  quienOpera,
+  suscripcionTerminada,
+} from "./iniciarSuscripcion";
 import { aSuscripcionParaEstado } from "./servicioDisponible";
 
 /**
@@ -55,7 +62,7 @@ export const LARGO_MAXIMO_DEL_MOTIVO = 300;
 export const MENSAJE_SIN_EL_NOMBRE_DEL_SITIO = "Para dar de baja, escribí el nombre del sitio tal como aparece.";
 export const MENSAJE_SIN_CLIENTE_ELEGIDO = "Elegí un cliente para ver su suscripción.";
 export const MENSAJE_SIN_SUSCRIPCION_VIVA = "Este cliente no tiene una suscripción para dar de baja.";
-export const MENSAJE_DE_UNA_SUSCRIPCION_QUE_TERMINO = "Esta suscripción ya terminó.";
+export const MENSAJE_DE_UNA_SUSCRIPCION_QUE_TERMINO = MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA;
 export const MENSAJE_DEL_MOTIVO = "El motivo de la baja va en hasta 300 caracteres.";
 export const MENSAJE_SIN_BAJA_PARA_DESHACER = "No hay una baja para deshacer.";
 export const MENSAJE_DE_LA_BAJA_CUMPLIDA = "La baja ya no se puede deshacer: el servicio terminó.";
@@ -309,8 +316,11 @@ const CONCEPTOS_DEL_DISENO = ["diseno", "mitadDelDiseno"] as const;
  * Hay dos tramos, cada uno contado desde su primer pago (el `aprobadoEn` más viejo, nunca desde que se creó nada) hasta las 23:59:59,999 de
  * Argentina del día `diasDeArrepentimiento` después:
  * - **el período:** los cobros de período de la suscripción;
- * - **el diseño a medida:** los cobros únicos del diseño del cliente (sin suscripción, D80), solo mientras Axs no empezó el trabajo
- *   (`disenoEmpezadoEn` vacío). En la fase del diseño todavía no hay ningún período pagado: este tramo es el único.
+ * - **el diseño a medida:** los cobros únicos del diseño del cliente (sin suscripción, D80) aprobados desde que se creó esta suscripción
+ *   (el de una suscripción anterior del mismo cliente, devuelto o no, no le fija el plazo), solo mientras Axs no empezó el trabajo:
+ *   `disenoEmpezadoEn` vacío y el sitio sin publicar por primera vez (`inicioDelServicio` vacío; publicado, el trabajo ya se hizo, y así
+ *   queda hasta que la tarea 22 sume el botón «diseño empezado»). En la fase del diseño todavía no hay ningún período pagado: este tramo es
+ *   el único.
  *
  * Vale si alguno de los dos sigue abierto, y se devuelve lo aprobado de los que siguen abiertos. Sin ningún pago no hay de qué
  * arrepentirse; con solo el diseño y su trabajo empezado, tampoco. Lee con la `req` de quien llama (la transacción del candado, o la vista de
@@ -354,16 +364,25 @@ function tramoDe(cobros: Cobro[], dias: Pick<DiasDeCobro, "diasDeArrepentimiento
 
 export async function plazoDelArrepentimiento(
   req: PayloadRequest,
-  s: Pick<Suscripcion, "id" | "clienta" | "plan" | "disenoEmpezadoEn">,
+  s: Pick<Suscripcion, "id" | "clienta" | "plan" | "disenoEmpezadoEn" | "inicioDelServicio" | "createdAt">,
   dias: Pick<DiasDeCobro, "diasDeArrepentimiento">,
   ahora: Date,
 ): Promise<PlazoDelArrepentimiento> {
   const delPeriodo = tramoDe(await aprobadosDondeSea(req, { and: [{ suscripcion: { equals: s.id } }, { concepto: { equals: "periodo" } }] }), dias);
   const delDiseno =
     s.plan === "aMedida"
-      ? tramoDe(await aprobadosDondeSea(req, { and: [{ clienta: { equals: idDeRelacion(s.clienta)! } }, { concepto: { in: [...CONCEPTOS_DEL_DISENO] } }] }), dias)
+      ? tramoDe(
+          await aprobadosDondeSea(req, {
+            and: [
+              { clienta: { equals: idDeRelacion(s.clienta)! } },
+              { concepto: { in: [...CONCEPTOS_DEL_DISENO] } },
+              { aprobadoEn: { greater_than_equal: s.createdAt } },
+            ],
+          }),
+          dias,
+        )
       : null;
-  const disenoEmpezado = s.disenoEmpezadoEn != null;
+  const disenoEmpezado = s.disenoEmpezadoEn != null || s.inicioDelServicio != null;
   const tramos = [delPeriodo, disenoEmpezado ? null : delDiseno].filter((tramo): tramo is Tramo => tramo !== null);
   if (tramos.length === 0) return { vale: false, motivo: delDiseno !== null ? MENSAJE_DEL_DISENO_EMPEZADO : MENSAJE_SIN_PAGO_PARA_ARREPENTIRSE };
 

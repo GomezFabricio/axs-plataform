@@ -13,7 +13,7 @@ import {
   marcarElDisenoEmpezado,
 } from "@/cobros/servicios/baja";
 import { abrirRevision } from "@/cobros/servicios/aplicarPagoGuardado";
-import { MENSAJE_CON_LA_BAJA_PEDIDA, pedirDebito } from "@/cobros/servicios/iniciarSuscripcion";
+import { MENSAJE_CON_LA_BAJA_PEDIDA, MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA, pedirDebito } from "@/cobros/servicios/iniciarSuscripcion";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
 import { servicioDisponible } from "@/cobros/servicios/servicioDisponible";
@@ -444,6 +444,19 @@ describe("ningún débito sigue vivo después del fin (ronda 1)", () => {
     expect((await guardada(caso.suscripcion)).debitos ?? []).toEqual(filasAntes);
   });
 
+  it("pedir un débito sobre una suscripción arrepentida con la baja pedida dice que terminó, no que se deshaga la baja", async () => {
+    const caso = await unCaso();
+    await darDeBaja(await peticionDe(caso.titular), { nombreDelSitio: caso.clienta.dominio! }, deps);
+    await arrepentirse(payload, caso.suscripcion.id, deps, "panel");
+    const filasAntes = (await guardada(caso.suscripcion)).debitos ?? [];
+
+    const intento = pedirDebito(payload, caso.suscripcion.id, deps, { inicio: new Date(caso.suscripcion.pagadoHasta!) });
+    await expect(intento).rejects.toBeInstanceOf(ReglaIncumplida);
+    await expect(intento).rejects.toThrow(MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA);
+    await expect(intento).rejects.toThrow("Esta suscripción ya terminó.");
+    expect((await guardada(caso.suscripcion)).debitos ?? []).toEqual(filasAntes);
+  });
+
   it("deshacer la baja y volver a darla mientras Mercado Pago contesta termina sin ningún débito vigente", async () => {
     const caso = await unCaso();
     const req = await peticionDe(caso.titular);
@@ -618,5 +631,74 @@ describe("el arrepentimiento del diseño a medida (ronda 1)", () => {
 
     const leida = await pedir("GET", `/api/suscripciones/${caso.suscripcion.id}`, { como: caso.titular });
     expect(((await leida.json()) as Suscripcion).disenoEmpezadoEn).toBe(iso(AHORA));
+  });
+});
+
+describe("el plazo del diseño, después de la re-revisión de la tarea 21", () => {
+  /** Un cliente a medida con su suscripción pendiente y los cobros del diseño que se le pasan, aprobados cuando dice cada uno. */
+  async function unCasoConDisenos(aprobados: string[], datos: Partial<Suscripcion> = {}) {
+    contador += 1;
+    const clienta = await crearClienta({ sinSuscripcion: true, nombre: `Taller Benítez ${contador}`, dominio: `taller-${contador}.ejemplo.invalid` });
+    const suscripcion = await crearSuscripcion(clienta, {
+      plan: "aMedida",
+      estado: "pendiente",
+      inicioDelServicio: null,
+      pagadoHasta: null,
+      correoDelPagador: "taller@ejemplo.invalid",
+      urlDeRetorno: RETORNO,
+      debitos: [],
+      ...datos,
+    });
+    const disenos = [];
+    for (const aprobadoEn of aprobados) disenos.push(await crearCobro(clienta, { concepto: "diseno", monto: 300000, estado: "aprobado", aprobadoEn }));
+    return { clienta, suscripcion, disenos };
+  }
+
+  async function devolucionesDe(cobroId: number): Promise<RevisionDeCobro[]> {
+    const { docs } = await payload.find({
+      collection: "revisiones-de-cobros",
+      where: { and: [{ cobro: { equals: cobroId } }, { tipo: { equals: "reembolsoPedido" } }] },
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    });
+    return docs;
+  }
+
+  it("cuenta solo el diseño pagado después de crear la suscripción: el de una suscripción anterior no le vence el plazo", async () => {
+    // El primero se pagó (y se devolvió) en una suscripción anterior, antes de que esta existiera; el segundo, hace cuatro días.
+    const caso = await unCasoConDisenos([iso("2026-06-01T12:00:00-03:00"), iso("2027-03-06T12:00:00-03:00")]);
+    const [anterior, deAhora] = caso.disenos;
+
+    await arrepentirse(payload, caso.suscripcion.id, deps, "sinSesion");
+
+    expect((await guardada(caso.suscripcion)).estado).toBe("dadaDeBaja");
+    expect(await devolucionesDe(deAhora!.id)).toHaveLength(1);
+    expect(await devolucionesDe(anterior!.id)).toEqual([]);
+  });
+
+  it("con el sitio ya publicado por primera vez, el diseño no se devuelve aunque nadie marcó el trabajo empezado", async () => {
+    const soloElDiseno = await unCasoConDisenos([iso("2027-03-06T12:00:00-03:00")], { inicioDelServicio: iso("2027-03-08T12:00:00-03:00") });
+    const intento = arrepentirse(payload, soloElDiseno.suscripcion.id, deps, "sinSesion");
+    await expect(intento).rejects.toBeInstanceOf(ReglaIncumplida);
+    await expect(intento).rejects.toThrow(MENSAJE_DEL_DISENO_EMPEZADO);
+    expect((await guardada(soloElDiseno.suscripcion)).estado).toBe("pendiente");
+    expect(await devolucionesDe(soloElDiseno.disenos[0]!.id)).toEqual([]);
+
+    const conPeriodo = await unCasoConDisenos([iso("2027-03-06T12:00:00-03:00")], {
+      estado: "activa",
+      inicioDelServicio: iso("2027-03-08T12:00:00-03:00"),
+      pagadoHasta: dias(28),
+    });
+    const periodo = await crearCobro(conPeriodo.clienta, {
+      suscripcion: conPeriodo.suscripcion.id,
+      concepto: "periodo",
+      estado: "aprobado",
+      aprobadoEn: iso("2027-03-08T12:00:00-03:00"),
+      monto: 45000,
+    });
+    await arrepentirse(payload, conPeriodo.suscripcion.id, deps, "panel");
+    expect(await devolucionesDe(periodo.id)).toHaveLength(1);
+    expect(await devolucionesDe(conPeriodo.disenos[0]!.id)).toEqual([]);
   });
 });
