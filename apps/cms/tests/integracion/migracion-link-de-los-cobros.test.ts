@@ -49,12 +49,13 @@ async function conDatos(datos: { idDelLink?: string | null; urlDePago?: string |
 }
 
 describe("la migración del link de los cobros", () => {
-  it("va después de los datos del pagador y antes de la resolución de las transferencias, los avisos que no salieron y los intentos de cancelar, que bajan antes", () => {
-    expect(migrations.at(-4)?.name).toBe(LINK.name);
-    expect(migrations.at(-5)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+  it("va después de los datos del pagador y antes de la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar y el diseño empezado, que bajan antes", () => {
+    expect(migrations.at(-5)?.name).toBe(LINK.name);
+    expect(migrations.at(-6)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_diseno_empezado")).toBe(true);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: los cobros que ya estaban no cambian", async () => {

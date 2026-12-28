@@ -4,12 +4,16 @@ import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { olvidarOyentes } from "@/cobros/eventos";
 import { avanzar } from "@/cobros/servicios/avanzar";
 import {
+  MENSAJE_DEL_DISENO_EMPEZADO,
   MENSAJE_SIN_EL_NOMBRE_DEL_SITIO,
   arrepentirse,
   arrepentirseDesdeElPanel,
   darDeBaja,
   deshacerLaBaja,
+  marcarElDisenoEmpezado,
 } from "@/cobros/servicios/baja";
+import { abrirRevision } from "@/cobros/servicios/aplicarPagoGuardado";
+import { MENSAJE_CON_LA_BAJA_PEDIDA, pedirDebito } from "@/cobros/servicios/iniciarSuscripcion";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
 import { servicioDisponible } from "@/cobros/servicios/servicioDisponible";
@@ -18,7 +22,17 @@ import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
 import { dependenciasDePrueba } from "../../soporte/cobros";
 import type { DependenciasDePrueba } from "../../soporte/cobros";
-import { crearClienta, crearCobro, crearDuena, crearEditora, crearSuscripcion, obtenerPayloadDeTest, peticionDe } from "../../soporte/fabricas";
+import {
+  crearAdministradorAxs,
+  crearClienta,
+  crearCobro,
+  crearDuena,
+  crearEditora,
+  crearSuscripcion,
+  obtenerPayloadDeTest,
+  peticionDe,
+  peticionDeSistema,
+} from "../../soporte/fabricas";
 import type { UsuarioDeTest } from "../../soporte/fabricas";
 import { pedir } from "../../soporte/http";
 
@@ -415,5 +429,194 @@ describe("el arrepentimiento", () => {
     const respuesta = await pedir("POST", "/api/cobros/panel/arrepentimiento", { como: caso.titular, json: {} });
     expect(respuesta.status).toBe(200);
     expect((await guardada(caso.suscripcion)).estado).toBe("dadaDeBaja");
+  });
+});
+
+describe("ningún débito sigue vivo después del fin (ronda 1)", () => {
+  it("pedir un débito con la baja pedida se rechaza con su mensaje y no agrega ninguno", async () => {
+    const caso = await unCaso();
+    await darDeBaja(await peticionDe(caso.titular), { nombreDelSitio: caso.clienta.dominio! }, deps);
+    const filasAntes = (await guardada(caso.suscripcion)).debitos ?? [];
+
+    const intento = pedirDebito(payload, caso.suscripcion.id, deps, { inicio: new Date(caso.suscripcion.pagadoHasta!) });
+    await expect(intento).rejects.toBeInstanceOf(ReglaIncumplida);
+    await expect(intento).rejects.toThrow(MENSAJE_CON_LA_BAJA_PEDIDA);
+    expect((await guardada(caso.suscripcion)).debitos ?? []).toEqual(filasAntes);
+  });
+
+  it("deshacer la baja y volver a darla mientras Mercado Pago contesta termina sin ningún débito vigente", async () => {
+    const caso = await unCaso();
+    const req = await peticionDe(caso.titular);
+    await darDeBaja(req, { nombreDelSitio: caso.clienta.dominio! }, deps);
+    deps.proveedor.demorar("crearSuscripcion", 300);
+    const pedidosAntes = deps.proveedor.llamadas.filter((llamada) => llamada.metodo === "crearSuscripcion").length;
+
+    // Deshacer reserva el débito nuevo y espera a Mercado Pago; en ese hueco, otra pestaña vuelve a dar de baja.
+    const deshacer = deshacerLaBaja(req, deps).catch((error: unknown) => error);
+    while (deps.proveedor.llamadas.filter((llamada) => llamada.metodo === "crearSuscripcion").length === pedidosAntes) {
+      await new Promise((resolver) => setTimeout(resolver, 10));
+    }
+    await darDeBaja(await peticionDe(caso.titular), { nombreDelSitio: caso.clienta.dominio! }, deps);
+    await deshacer;
+
+    const s = await guardada(caso.suscripcion);
+    expect(s).toMatchObject({ terminadaEn: caso.suscripcion.pagadoHasta });
+    expect(s.bajaPedidaEn).not.toBeNull();
+    const nuevo = (s.debitos ?? []).find((fila) => fila.intento === 2);
+    expect(nuevo?.idDelDebito).toBeTruthy();
+    for (const fila of s.debitos ?? []) expect(fila).toMatchObject({ vigente: false, estado: expect.stringMatching(/^cancela(ndo|do)$/) });
+    expect(cancelacionesPedidas()).toContain(nuevo?.idDelDebito);
+  });
+
+  it("cobros:avanzar cancela un débito que sigue vivo en una suscripción dada de baja, al llegar y después", async () => {
+    // Una que termina en esta corrida (la baja cumplida) y otra que ya estaba dada de baja, cada una con un débito que todavía cobra.
+    const alLlegar = await unCaso({ datos: { bajaPedidaEn: iso("2027-03-01T10:00:00-03:00"), terminadaEn: dias(20) } });
+    const yaTerminada = await unCaso({ datos: { estado: "dadaDeBaja", terminadaEn: dias(-1), seBorraDesde: dias(59) } });
+    deps.reloj.fijarEn(dias(21));
+
+    await avanzar(payload, deps);
+
+    for (const caso of [alLlegar, yaTerminada]) {
+      const s = await guardada(caso.suscripcion);
+      expect(s.estado).toBe("dadaDeBaja");
+      expect(s.debitos?.[0]).toMatchObject({ vigente: false, estado: "cancelado" });
+      expect(cancelacionesPedidas()).toContain(caso.debito.id);
+    }
+  });
+
+  it("una base que falla al pedir la cancelación después de confirmar no hace fallar la baja, que ya entró", async () => {
+    const caso = await unCaso();
+    const original = payload.findByID.bind(payload);
+    // La primera lectura de `cancelarDebitoAnterior` (sin `req` ni `select`): la base se cae justo después de confirmar la baja.
+    const espia = vi.spyOn(payload, "findByID").mockImplementation(((args: Parameters<Payload["findByID"]>[0]) => {
+      if (args.collection === "suscripciones" && !("req" in args) && !("select" in args)) return Promise.reject(new Error("la base se cayó"));
+      return original(args);
+    }) as Payload["findByID"]);
+    try {
+      const respuesta = await pedir("POST", "/api/cobros/panel/baja", { como: caso.titular, json: { nombreDelSitio: caso.clienta.dominio } });
+      expect(respuesta.status).toBe(200);
+    } finally {
+      espia.mockRestore();
+    }
+
+    // La ruta usa el reloj del sistema: `bajaPedidaEn` es la hora de la máquina.
+    const s = await guardada(caso.suscripcion);
+    expect(s.bajaPedidaEn).not.toBeNull();
+    expect(s.terminadaEn).toBe(caso.suscripcion.pagadoHasta);
+    // Queda `cancelando`: la conciliación repite la cancelación.
+    expect(s.debitos?.[0]).toMatchObject({ estado: "cancelando", vigente: false });
+  });
+});
+
+describe("el arrepentimiento del diseño a medida (ronda 1)", () => {
+  /**
+   * Un cliente a medida en la fase del diseño: su suscripción pendiente (sin período pagado ni publicación) y el diseño pagado en cobros
+   * únicos sin suscripción (D80), aprobados en `pagadoEl`. Con `empezado`, Axs ya empezó el trabajo.
+   */
+  async function unCasoAMedida(opciones: { pagadoEl?: string; mitades?: boolean; empezado?: string; periodo?: boolean } = {}) {
+    contador += 1;
+    const clienta = await crearClienta({ sinSuscripcion: true, nombre: `Estudio Benítez ${contador}`, dominio: `estudio-${contador}.ejemplo.invalid` });
+    const titular = await crearDuena(clienta);
+    const pagadoEl = opciones.pagadoEl ?? iso("2027-03-06T12:00:00-03:00");
+    const suscripcion = await crearSuscripcion(clienta, {
+      plan: "aMedida",
+      estado: opciones.periodo === true ? "activa" : "pendiente",
+      inicioDelServicio: opciones.periodo === true ? pagadoEl : null,
+      pagadoHasta: opciones.periodo === true ? dias(26) : null,
+      correoDelPagador: "estudio@ejemplo.invalid",
+      urlDeRetorno: RETORNO,
+      debitos: [],
+      ...(opciones.empezado === undefined ? {} : { disenoEmpezadoEn: opciones.empezado }),
+    });
+    const diseno = opciones.mitades === true
+      ? [
+          await crearCobro(clienta, { concepto: "mitadDelDiseno", monto: 150000, estado: "aprobado", aprobadoEn: pagadoEl }),
+          await crearCobro(clienta, { concepto: "mitadDelDiseno", monto: 150000, estado: "aprobado", aprobadoEn: pagadoEl }),
+        ]
+      : [await crearCobro(clienta, { concepto: "diseno", monto: 300000, estado: "aprobado", aprobadoEn: pagadoEl })];
+    const periodo =
+      opciones.periodo === true
+        ? await crearCobro(clienta, { suscripcion: suscripcion.id, concepto: "periodo", estado: "aprobado", aprobadoEn: pagadoEl, monto: 45000 })
+        : null;
+    return { clienta, titular, suscripcion, diseno, periodo };
+  }
+
+  async function revisionesDelCobro(cobroId: number): Promise<RevisionDeCobro[]> {
+    const { docs } = await payload.find({
+      collection: "revisiones-de-cobros",
+      where: { and: [{ cobro: { equals: cobroId } }, { tipo: { equals: "reembolsoPedido" } }] },
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    });
+    return docs;
+  }
+
+  it("antes de que Axs empiece el trabajo, arrepentirse devuelve el diseño, también desde el botón sin sesión", async () => {
+    const caso = await unCasoAMedida();
+    await arrepentirse(payload, caso.suscripcion.id, deps, "sinSesion");
+
+    const s = await guardada(caso.suscripcion);
+    expect(s).toMatchObject({ estado: "dadaDeBaja", terminadaEn: iso(AHORA) });
+    expect(s.historial?.at(-1)?.quien).toBe("cliente sin sesión");
+    const [revision, ...otras] = await revisionesDelCobro(caso.diseno[0]!.id);
+    expect(otras).toEqual([]);
+    expect(revision?.detalle).toContain("$300.000");
+  });
+
+  it("dos mitades del diseño: una devolución por cada una, y la que ya se pidió no se pide otra vez", async () => {
+    const caso = await unCasoAMedida({ mitades: true });
+    const [primera, segunda] = caso.diseno;
+    await abrirRevision(await peticionDeSistema(), "reembolsoPedido", { clienta: caso.clienta.id, cobro: primera!.id });
+
+    await arrepentirseDesdeElPanel(await peticionDe(caso.titular), deps);
+
+    expect(await revisionesDelCobro(primera!.id)).toHaveLength(1);
+    expect(await revisionesDelCobro(segunda!.id)).toHaveLength(1);
+  });
+
+  it("con el trabajo del diseño empezado, el diseño no se devuelve y el período sigue sus reglas", async () => {
+    const conPeriodo = await unCasoAMedida({ periodo: true, empezado: iso("2027-03-08T09:00:00-03:00") });
+    await arrepentirse(payload, conPeriodo.suscripcion.id, deps, "panel");
+    expect(await revisionesDelCobro(conPeriodo.diseno[0]!.id)).toEqual([]);
+    expect(await revisionesDelCobro(conPeriodo.periodo!.id)).toHaveLength(1);
+
+    const soloElDiseno = await unCasoAMedida({ empezado: iso("2027-03-08T09:00:00-03:00") });
+    const intento = arrepentirse(payload, soloElDiseno.suscripcion.id, deps, "panel");
+    await expect(intento).rejects.toBeInstanceOf(ReglaIncumplida);
+    await expect(intento).rejects.toThrow(MENSAJE_DEL_DISENO_EMPEZADO);
+    expect((await guardada(soloElDiseno.suscripcion)).estado).toBe("pendiente");
+    expect(await revisionesDelCobro(soloElDiseno.diseno[0]!.id)).toEqual([]);
+  });
+
+  it("el plazo del diseño se cuenta desde su pago: el día 10 vale y el 11 no", async () => {
+    const pagadoEl = iso("2027-03-01T12:00:00-03:00");
+    const aTiempo = await unCasoAMedida({ pagadoEl });
+    const tarde = await unCasoAMedida({ pagadoEl });
+
+    deps.reloj.fijarEn("2027-03-11T23:59:00-03:00");
+    await arrepentirse(payload, aTiempo.suscripcion.id, deps, "panel");
+    expect(await revisionesDelCobro(aTiempo.diseno[0]!.id)).toHaveLength(1);
+
+    deps.reloj.fijarEn("2027-03-12T00:00:00-03:00");
+    await expect(arrepentirse(payload, tarde.suscripcion.id, deps, "panel")).rejects.toThrow("El plazo para arrepentirse terminó el 11 de marzo de 2027.");
+    expect(await revisionesDelCobro(tarde.diseno[0]!.id)).toEqual([]);
+  });
+
+  it("el cliente no escribe disenoEmpezadoEn; lo marca solo quien administra los cobros, y el cliente lo lee", async () => {
+    const caso = await unCasoAMedida();
+    const ahoraEscrito = iso("2027-03-09T10:00:00-03:00");
+
+    const porRest = await pedir("PATCH", `/api/suscripciones/${caso.suscripcion.id}`, { como: caso.titular, json: { disenoEmpezadoEn: ahoraEscrito } });
+    expect(porRest.status).toBe(403);
+    await expect(marcarElDisenoEmpezado(await peticionDe(caso.titular), caso.suscripcion.id, deps)).rejects.toBeInstanceOf(PermisoDenegado);
+    expect((await guardada(caso.suscripcion)).disenoEmpezadoEn ?? null).toBeNull();
+
+    const deAxs = await crearAdministradorAxs();
+    await marcarElDisenoEmpezado(await peticionDe(deAxs), caso.suscripcion.id, deps);
+    expect((await guardada(caso.suscripcion)).disenoEmpezadoEn).toBe(iso(AHORA));
+
+    const leida = await pedir("GET", `/api/suscripciones/${caso.suscripcion.id}`, { como: caso.titular });
+    expect(((await leida.json()) as Suscripcion).disenoEmpezadoEn).toBe(iso(AHORA));
   });
 });

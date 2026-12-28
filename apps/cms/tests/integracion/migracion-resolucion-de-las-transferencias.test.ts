@@ -53,11 +53,12 @@ async function conDatos(datos: { correoDeQuienResolvio?: string | null; motivoDe
 }
 
 describe("la migración de la resolución de las transferencias", () => {
-  it("va después del link de los cobros y antes de los avisos que no salieron y los intentos de cancelar, que bajan antes", () => {
-    expect(migrations.at(-3)?.name).toBe(RESOLUCION.name);
-    expect(migrations.at(-4)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+  it("va después del link de los cobros y antes de los avisos que no salieron, los intentos de cancelar y el diseño empezado, que bajan antes", () => {
+    expect(migrations.at(-4)?.name).toBe(RESOLUCION.name);
+    expect(migrations.at(-5)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_diseno_empezado")).toBe(true);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: los cobros que ya estaban no cambian", async () => {

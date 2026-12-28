@@ -30,6 +30,7 @@ import { comprobarQueNingunCobroTengaLink } from '../migrations/20261228_101500_
 import { comprobarQueNingunaTransferenciaTengaResolucion } from '../migrations/20261228_121500_resolucion_de_las_transferencias'
 import { comprobarQueNingunAvisoQuedeSinSalir } from '../migrations/20261228_141500_avisos_que_no_salieron'
 import { comprobarQueNingunDebitoTengaCancelacionesQueNoEntraron } from '../migrations/20261228_161500_intentos_de_cancelar'
+import { comprobarQueNingunaSuscripcionTengaElDisenoEmpezado } from '../migrations/20261228_181500_diseno_empezado'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -151,6 +152,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaColumna(db, 'suscripciones', 'diseno_empezado_en'), comprobar: comprobarQueNingunaSuscripcionTengaElDisenoEmpezado },
   {
     sigue: (db) => existeLaColumna(db, 'suscripciones_debitos', 'intentos_de_cancelar'),
     comprobar: comprobarQueNingunDebitoTengaCancelacionesQueNoEntraron,

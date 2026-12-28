@@ -190,6 +190,20 @@ export async function pasarDebitosACancelando(req: PayloadRequest, suscripcionId
 }
 
 /**
+ * Los débitos con id que todavía pueden cobrar (ni `cancelando` ni `cancelado`) pasan a `cancelando` y dejan de ser vigentes; devuelve
+ * sus ids, para pedir la cancelación después de confirmar (`cancelarDebitoAnterior`). Es la red de seguridad de una suscripción dada de
+ * baja (ronda 1 de la tarea 21): ningún débito vivo queda cobrando después del fin. A diferencia de `pasarDebitosACancelando`, no lanza por
+ * uno sin id: no se puede cancelar en el proveedor, y frenar no lo arreglaría. Si no hay ninguno vivo no escribe nada.
+ */
+export async function pasarACancelandoLosQueCobran(req: PayloadRequest, suscripcionId: number): Promise<string[]> {
+  const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  const vivos = filas.filter((fila) => !sinId(fila) && !ESTADOS_QUE_NO_VUELVEN.includes(fila.estado));
+  if (vivos.length === 0) return [];
+  await escribirDebitos(req, suscripcionId, filas.map((fila) => (vivos.includes(fila) ? aCancelando(fila) : fila)));
+  return vivos.map((fila) => fila.idDelDebito!);
+}
+
+/**
  * Una cancelación que la conciliación repitió y no entró (sección 10, D47): suma uno a `intentosDeCancelar` del débito, si sigue
  * `cancelando`. Devuelve cuántos lleva, o nulo si ya no está `cancelando` (otro proceso la confirmó mientras tanto) y no hay nada que
  * contar. Corre con la `req` de quien tiene el candado de la suscripción.

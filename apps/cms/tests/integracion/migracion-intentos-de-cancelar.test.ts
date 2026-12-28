@@ -10,7 +10,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 /**
  * La migración de los intentos de cancelar (tarea 19 del proyecto de suscripciones y cobros, D47): una columna `intentos_de_cancelar` en
  * `suscripciones_debitos`, vacía por defecto, que cuenta cuántas veces la conciliación le pidió a Mercado Pago cancelar un débito sin que
- * entrara. Es la última registrada, la primera que baja: su `down()` corre las negativas de toda la tanda (que trae la suya primera) y
+ * entrara. Baja después de la del diseño empezado: su `down()` corre las negativas de toda la tanda y
  * después la propia, y se niega, sin tocar nada, si algún débito tiene alguna cancelación que no entró (D52). La negativa propia, sin la
  * de la tanda, se prueba en `migracion-intentos-de-cancelar-sin-la-tanda.test.ts`.
  */
@@ -53,9 +53,10 @@ async function conIntentos(intentosDeCancelar: number | null): Promise<() => Pro
 }
 
 describe("la migración de los intentos de cancelar", () => {
-  it("es la última registrada, después de los avisos que no salieron: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(INTENTOS.name);
-    expect(migrations.at(-2)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+  it("va después de los avisos que no salieron y antes del diseño empezado, que baja antes", () => {
+    expect(migrations.at(-2)?.name).toBe(INTENTOS.name);
+    expect(migrations.at(-3)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_diseno_empezado")).toBe(true);
   });
 
   it("la columna es un número que queda vacío: los débitos que ya estaban no llevan ningún intento", async () => {

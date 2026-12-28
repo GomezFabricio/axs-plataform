@@ -2893,6 +2893,10 @@ export interface Suscripcion {
    */
   terminadaEn?: string | null;
   /**
+   * Desde cuándo Axs trabaja en el diseño a medida. Con esto escrito, el arrepentimiento ya no devuelve el diseño (D14). Lo marca solo quien administra los cobros.
+   */
+  disenoEmpezadoEn?: string | null;
+  /**
    * Obligatorio cuando el medio es cortesía: de 5 a 200 caracteres.
    */
   motivoDeCortesia?: string | null;
@@ -3619,6 +3623,7 @@ export interface SuscripcionesSelect<T extends boolean = true> {
   bajaPedidaEn?: T;
   motivoDeBaja?: T;
   terminadaEn?: T;
+  disenoEmpezadoEn?: T;
   motivoDeCortesia?: T;
   seBorraDesde?: T;
   correoDelPagador?: T;

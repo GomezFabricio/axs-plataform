@@ -21,6 +21,7 @@ const DATOS_DEL_PAGADOR = migracionDelTramo(migracionesEntre("_datos_del_pagador
 const LINK_DE_LOS_COBROS = migracionDelTramo(migracionesEntre("_link_de_los_cobros", "_link_de_los_cobros"), "_link_de_los_cobros");
 const AVISOS_QUE_NO_SALIERON = migracionDelTramo(migracionesEntre("_avisos_que_no_salieron", "_avisos_que_no_salieron"), "_avisos_que_no_salieron");
 const INTENTOS_DE_CANCELAR = migracionDelTramo(migracionesEntre("_intentos_de_cancelar", "_intentos_de_cancelar"), "_intentos_de_cancelar");
+const DISENO_EMPEZADO = migracionDelTramo(migracionesEntre("_diseno_empezado", "_diseno_empezado"), "_diseno_empezado");
 const RESOLUCION = migracionDelTramo(
   migracionesEntre("_resolucion_de_las_transferencias", "_resolucion_de_las_transferencias"),
   "_resolucion_de_las_transferencias",
@@ -159,15 +160,16 @@ const FILA_REAL: Array<[string, () => Promise<() => Promise<unknown>>]> = [
 ];
 
 describe("la migración de las suscripciones y los cobros", () => {
-  it("es la séptima desde el final: la de los intentos de cancelar, la de los avisos que no salieron, la de la resolución de las transferencias, la del link de los cobros, la de los datos del pagador y la de la cortesía de las clientas bajan antes", () => {
-    expect(migrations.at(-7)?.name).toBe(COBROS.name);
-    expect(migrations.at(-8)?.name.endsWith("_parametros_de_cobros")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+  it("es la octava desde el final: la del diseño empezado, la de los intentos de cancelar, la de los avisos que no salieron, la de la resolución de las transferencias, la del link de los cobros, la de los datos del pagador y la de la cortesía de las clientas bajan antes", () => {
+    expect(migrations.at(-8)?.name).toBe(COBROS.name);
+    expect(migrations.at(-9)?.name.endsWith("_parametros_de_cobros")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_diseno_empezado")).toBe(true);
   });
 
   it("crea las nueve tablas y la columna de la anonimización, todas vacías", async () => {
@@ -186,8 +188,9 @@ describe("la migración de las suscripciones y los cobros", () => {
     const antes = await esquema();
 
     // La de los datos del pagador suma columnas a `suscripciones`, la del link y la de la resolución de las transferencias, a `cobros`, la
-    // de los avisos que no salieron, a `avisos_enviados`, y la de los intentos de cancelar, a `suscripciones_debitos`: bajan antes y suben
+    // de los avisos que no salieron, a `avisos_enviados`, la de los intentos de cancelar, a `suscripciones_debitos`, y la del diseño empezado, a `suscripciones`: bajan antes y suben
     // después (su `up()` las vuelve a crear).
+    await DISENO_EMPEZADO.down(argumentos);
     await INTENTOS_DE_CANCELAR.down(argumentos);
     await AVISOS_QUE_NO_SALIERON.down(argumentos);
     await RESOLUCION.down(argumentos);
@@ -204,6 +207,7 @@ describe("la migración de las suscripciones y los cobros", () => {
       await RESOLUCION.up(argumentos);
       await AVISOS_QUE_NO_SALIERON.up(argumentos);
       await INTENTOS_DE_CANCELAR.up(argumentos);
+      await DISENO_EMPEZADO.up(argumentos);
     }
 
     expect(sinNada).toEqual([[], false]);
@@ -234,6 +238,7 @@ describe("la migración de las suscripciones y los cobros", () => {
     const antes = await esquema();
 
     await expect(comprobarQueNoHayDatosDeCobros(argumentos.db)).resolves.toBeUndefined();
+    await DISENO_EMPEZADO.down(argumentos);
     await INTENTOS_DE_CANCELAR.down(argumentos);
     await AVISOS_QUE_NO_SALIERON.down(argumentos);
     await RESOLUCION.down(argumentos);
@@ -246,6 +251,7 @@ describe("la migración de las suscripciones y los cobros", () => {
     await RESOLUCION.up(argumentos);
     await AVISOS_QUE_NO_SALIERON.up(argumentos);
     await INTENTOS_DE_CANCELAR.up(argumentos);
+    await DISENO_EMPEZADO.up(argumentos);
 
     expect(await esquema()).toEqual(antes);
     expect(await filas("suscripciones")).toBe(0);

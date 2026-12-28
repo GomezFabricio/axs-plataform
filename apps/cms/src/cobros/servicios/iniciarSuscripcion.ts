@@ -79,6 +79,7 @@ export const MENSAJE_DE_LA_URL_DE_RETORNO = "Esa dirección de vuelta no está p
 export const MENSAJE_DEL_CORREO = "Ese correo no es válido.";
 export const MENSAJE_DEL_DESCARTE = "Solo se descarta una suscripción pendiente que nunca se pagó.";
 export const MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE = "Ese pedido de pago ya no vale: pedilo de nuevo.";
+export const MENSAJE_CON_LA_BAJA_PEDIDA = "Con la baja pedida no se pide un débito: deshacé la baja primero.";
 
 const MS_DE_UNA_HORA = 3_600_000;
 const LARGO_MAXIMO_DEL_CORREO = 254;
@@ -235,9 +236,14 @@ export function suscripcionTerminada(s: Suscripcion, ahora: Date): boolean {
   return (ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA as readonly string[]).includes(s.estado) || estaTerminada(aSuscripcionParaEstado(s, false), ahora);
 }
 
-/** Lanza si la suscripción no puede pedir un débito: no es automática o ya terminó. */
+/**
+ * Lanza si la suscripción no puede pedir un débito: no es automática, tiene la baja pedida o ya terminó. Corre bajo el candado de la
+ * suscripción, sobre lo que se releyó ahí: una baja que se confirmó entre que se deshizo otra y se pidió el débito nuevo (otra pestaña) no
+ * deja un débito vigente que cobre después del fin (ronda 1 de la tarea 21).
+ */
 function comprobarQuePideDebitos(s: Suscripcion, ahora: Date): void {
   if (s.medio !== "automatico") throw new RangeError("Solo una suscripción por débito automático pide un débito.");
+  if (s.bajaPedidaEn != null) throw new ReglaIncumplida(MENSAJE_CON_LA_BAJA_PEDIDA);
   if (suscripcionTerminada(s, ahora)) throw new RangeError("Una suscripción terminada no pide un débito.");
 }
 

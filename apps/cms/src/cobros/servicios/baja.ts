@@ -1,5 +1,5 @@
 import { createLocalReq } from "payload";
-import type { Payload, PayloadRequest } from "payload";
+import type { Payload, PayloadRequest, Where } from "payload";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
 import { diasDeCobros } from "../../globals/Parametros";
 import { clientaDelEspacio } from "../../panel/filtroDelEspacio";
@@ -32,9 +32,10 @@ import { aSuscripcionParaEstado } from "./servicioDisponible";
  * - **Deshacerla** (`deshacerLaBaja`): mientras no pasó `terminadaEn`, borra la baja y, en una suscripción por débito automático, pide un
  *   débito nuevo que empieza en `pagadoHasta` (`pedirDebito`, D47): el de antes ya se canceló y Mercado Pago pide autorizar el nuevo.
  * - **El arrepentimiento** (`arrepentirse`): dentro de `diasDeArrepentimiento` días corridos desde el primer pago, contados hasta el fin del
- *   día de Argentina (D50), escribe el estado `dadaDeBaja` y `terminadaEn = ahora` (el sitio sale del aire en ese momento, aunque el período
- *   pagado siga), cancela los débitos como la baja y abre un `reembolsoPedido` por cada pago del período que se devuelve, con su monto en el
- *   detalle: el dinero lo devuelve una persona desde Mercado Pago (D14). Anota `suscripcionDadaDeBaja` con la causa `arrepentimiento`, que
+ *   día de Argentina (D50), del período o del diseño a medida mientras Axs no empezó el trabajo (`plazoDelArrepentimiento`, D14), escribe el
+ *   estado `dadaDeBaja` y `terminadaEn = ahora` (el sitio sale del aire en ese momento, aunque el período pagado siga), cancela los débitos
+ *   como la baja y abre un `reembolsoPedido` por cada pago que se devuelve, con su monto en el detalle: el dinero lo devuelve una persona
+ *   desde Mercado Pago (D14). Anota `suscripcionDadaDeBaja` con la causa `arrepentimiento`, que
  *   manda `arrepentimientoRecibido`: si lo dejara para `cobros:avanzar`, saldría con la causa `baja` (D83). Lo llaman el panel
  *   (`arrepentirseDesdeElPanel`) y el botón sin sesión (tarea 21b), que confirmó antes el pedido por correo.
  *
@@ -59,6 +60,8 @@ export const MENSAJE_DEL_MOTIVO = "El motivo de la baja va en hasta 300 caracter
 export const MENSAJE_SIN_BAJA_PARA_DESHACER = "No hay una baja para deshacer.";
 export const MENSAJE_DE_LA_BAJA_CUMPLIDA = "La baja ya no se puede deshacer: el servicio terminó.";
 export const MENSAJE_SIN_PAGO_PARA_ARREPENTIRSE = "Todavía no hay un pago del que arrepentirse: para irte, usá «Dar de baja el sitio».";
+export const MENSAJE_DEL_DISENO_EMPEZADO = "Axs ya empezó el trabajo del diseño: el arrepentimiento no lo cubre.";
+export const MENSAJE_SOLO_A_MEDIDA = "Solo una suscripción a medida tiene un diseño.";
 
 /** `El plazo para arrepentirse terminó el <día>.`, con el día de Argentina como lo lee la clienta. */
 export function mensajeDelPlazoVencido(hasta: Date): string {
@@ -72,6 +75,7 @@ const PORQUE_DE_LA_BAJA = "Se pidió la baja: el servicio sigue hasta que termin
 const PORQUE_DE_LA_BAJA_EN_EL_MOMENTO = "Se pidió la baja y no quedaba período pagado.";
 const PORQUE_DE_DESHACER = "Se deshizo la baja.";
 const PORQUE_DEL_ARREPENTIMIENTO = "La clienta se arrepintió de la contratación.";
+const PORQUE_DEL_DISENO_EMPEZADO = "Axs empezó el trabajo del diseño.";
 
 /** Quién queda en el historial cuando el arrepentimiento no dice quién: el botón sin sesión no tiene una persona. */
 const QUIEN_SEGUN_EL_ORIGEN: Readonly<Record<OrigenDelArrepentimiento, string>> = { panel: "panel", sinSesion: "cliente sin sesión" };
@@ -173,8 +177,15 @@ async function cerrarConLosDebitos<T>(
       if (!(error instanceof DebitoPidiendose) || vuelta >= VUELTAS) throw error;
       continue;
     }
-    // Confirmado: la suscripción ya no cobra. Cada cancelación no lanza; si no entra, queda `cancelando` y la repite la conciliación.
-    for (const idDelDebito of resultado.paraCancelar) await cancelarDebitoAnterior(payload, s.id, idDelDebito, deps);
+    // Confirmado: la suscripción ya no cobra. Si una cancelación no entra (o la base falla al pedirla), queda `cancelando` y la repite la
+    // conciliación: la baja ya entró y no se responde como si no.
+    for (const idDelDebito of resultado.paraCancelar) {
+      try {
+        await cancelarDebitoAnterior(payload, s.id, idDelDebito, deps);
+      } catch (error) {
+        payload.logger.error({ error: error instanceof Error ? error.name : "error desconocido" }, "No se pudo pedir la cancelación de un débito: la repite la conciliación.");
+      }
+    }
     return resultado.valor;
   }
 }
@@ -289,44 +300,78 @@ export async function deshacerLaBaja(req: PayloadRequest, deps: Dependencias): P
   return { urlDePago };
 }
 
-/** El plazo del arrepentimiento de una suscripción y lo que se devuelve. */
-export interface PlazoDelArrepentimiento {
-  /** El primer pago: desde ahí se cuentan los días. */
-  primerPago: Date;
-  /** El último instante en que se puede arrepentir: el fin del día de Argentina, `diasDeArrepentimiento` días después del primer pago. */
-  hasta: Date;
-  /** Los cobros de período aprobados que se devuelven. */
-  cobros: Cobro[];
-  /** Lo que se devuelve, en pesos: la suma de esos cobros. */
-  monto: number;
-}
+/** Los conceptos de los cobros únicos del diseño a medida (D80): el diseño entero o sus dos mitades. */
+const CONCEPTOS_DEL_DISENO = ["diseno", "mitadDelDiseno"] as const;
 
 /**
- * El plazo del arrepentimiento (sección 14, D14, D50): se cuenta desde el primer pago de un período de la suscripción (el `aprobadoEn` más
- * viejo), nunca desde que se creó, y termina a las 23:59:59,999 de Argentina del día `diasDeArrepentimiento` después. Nulo si la
- * suscripción nunca pagó un período: no hay nada de qué arrepentirse ni que devolver (una cortesía, una pendiente). Lee con la `req` de
- * quien llama (la transacción del candado, o la vista de quien ya alcanzó esa suscripción).
+ * El arrepentimiento de una suscripción (sección 14, D14, D50): si vale ahora, hasta cuándo y qué se devuelve; si no, por qué.
+ *
+ * Hay dos tramos, cada uno contado desde su primer pago (el `aprobadoEn` más viejo, nunca desde que se creó nada) hasta las 23:59:59,999 de
+ * Argentina del día `diasDeArrepentimiento` después:
+ * - **el período:** los cobros de período de la suscripción;
+ * - **el diseño a medida:** los cobros únicos del diseño del cliente (sin suscripción, D80), solo mientras Axs no empezó el trabajo
+ *   (`disenoEmpezadoEn` vacío). En la fase del diseño todavía no hay ningún período pagado: este tramo es el único.
+ *
+ * Vale si alguno de los dos sigue abierto, y se devuelve lo aprobado de los que siguen abiertos. Sin ningún pago no hay de qué
+ * arrepentirse; con solo el diseño y su trabajo empezado, tampoco. Lee con la `req` de quien llama (la transacción del candado, o la vista de
+ * quien ya alcanzó esa suscripción).
  */
-export async function plazoDelArrepentimiento(req: PayloadRequest, s: Pick<Suscripcion, "id">, dias: Pick<DiasDeCobro, "diasDeArrepentimiento">): Promise<PlazoDelArrepentimiento | null> {
+export type PlazoDelArrepentimiento =
+  | {
+      vale: true;
+      /** El último instante del tramo abierto que más dura. */
+      hasta: Date;
+      /** Los cobros aprobados que se devuelven, de los tramos abiertos. */
+      cobros: Cobro[];
+      /** Lo que se devuelve, en pesos: la suma de esos cobros. */
+      monto: number;
+    }
+  | { vale: false; motivo: string };
+
+interface Tramo {
+  hasta: Date;
+  cobros: Cobro[];
+}
+
+async function aprobadosDondeSea(req: PayloadRequest, donde: Where): Promise<Cobro[]> {
   const { docs } = await req.payload.find({
     collection: "cobros",
-    where: { and: [{ suscripcion: { equals: s.id } }, { concepto: { equals: "periodo" } }, { aprobadoEn: { exists: true } }] },
+    where: { and: [donde, { aprobadoEn: { exists: true } }] },
     sort: "aprobadoEn",
     pagination: false,
     depth: 0,
     overrideAccess: true,
     req,
   });
-  const primero = docs[0];
+  return docs;
+}
+
+function tramoDe(cobros: Cobro[], dias: Pick<DiasDeCobro, "diasDeArrepentimiento">): Tramo | null {
+  const primero = cobros[0];
   if (primero?.aprobadoEn == null) return null;
-  const primerPago = new Date(primero.aprobadoEn);
-  const cobros = docs.filter((cobro) => cobro.estado === "aprobado");
-  return {
-    primerPago,
-    hasta: finDelDiaArgentino(sumarDias(primerPago, dias.diasDeArrepentimiento)),
-    cobros,
-    monto: cobros.reduce((suma, cobro) => suma + cobro.monto, 0),
-  };
+  return { hasta: finDelDiaArgentino(sumarDias(new Date(primero.aprobadoEn), dias.diasDeArrepentimiento)), cobros };
+}
+
+export async function plazoDelArrepentimiento(
+  req: PayloadRequest,
+  s: Pick<Suscripcion, "id" | "clienta" | "plan" | "disenoEmpezadoEn">,
+  dias: Pick<DiasDeCobro, "diasDeArrepentimiento">,
+  ahora: Date,
+): Promise<PlazoDelArrepentimiento> {
+  const delPeriodo = tramoDe(await aprobadosDondeSea(req, { and: [{ suscripcion: { equals: s.id } }, { concepto: { equals: "periodo" } }] }), dias);
+  const delDiseno =
+    s.plan === "aMedida"
+      ? tramoDe(await aprobadosDondeSea(req, { and: [{ clienta: { equals: idDeRelacion(s.clienta)! } }, { concepto: { in: [...CONCEPTOS_DEL_DISENO] } }] }), dias)
+      : null;
+  const disenoEmpezado = s.disenoEmpezadoEn != null;
+  const tramos = [delPeriodo, disenoEmpezado ? null : delDiseno].filter((tramo): tramo is Tramo => tramo !== null);
+  if (tramos.length === 0) return { vale: false, motivo: delDiseno !== null ? MENSAJE_DEL_DISENO_EMPEZADO : MENSAJE_SIN_PAGO_PARA_ARREPENTIRSE };
+
+  const ultimo = (lista: Tramo[]): Date => new Date(Math.max(...lista.map((tramo) => tramo.hasta.getTime())));
+  const abiertos = tramos.filter((tramo) => ahora.getTime() <= tramo.hasta.getTime());
+  if (abiertos.length === 0) return { vale: false, motivo: mensajeDelPlazoVencido(ultimo(tramos)) };
+  const cobros = abiertos.flatMap((tramo) => tramo.cobros.filter((cobro) => cobro.estado === "aprobado"));
+  return { vale: true, hasta: ultimo(abiertos), cobros, monto: cobros.reduce((suma, cobro) => suma + cobro.monto, 0) };
 }
 
 /** El estado con que se juzga si todavía se puede arrepentir: el calculado, así una baja cuyo período pasó ya terminó. */
@@ -334,14 +379,21 @@ function estadoDeAhora(s: Suscripcion, ahora: Date, dias: DiasDeCobro): EstadoDe
   return calcularEstado(aSuscripcionParaEstado(s, false), ahora, dias);
 }
 
-/** Lanza si la suscripción ya no se puede arrepentir; si no, devuelve su plazo. */
-async function comprobarElArrepentimiento(req: PayloadRequest, s: Suscripcion, ahora: Date, dias: DiasDeCobro): Promise<PlazoDelArrepentimiento> {
+/** Lanza si la suscripción ya no se puede arrepentir; si no, devuelve lo que se devuelve. */
+async function comprobarElArrepentimiento(req: PayloadRequest, s: Suscripcion, ahora: Date, dias: DiasDeCobro): Promise<Cobro[]> {
   const estado = estadoDeAhora(s, ahora, dias);
   if (terminoGuardada(s) || estado === "dadaDeBaja" || estado === "borrada") throw new ReglaIncumplida(MENSAJE_DE_UNA_SUSCRIPCION_QUE_TERMINO);
-  const plazo = await plazoDelArrepentimiento(req, s, dias);
-  if (plazo === null) throw new ReglaIncumplida(MENSAJE_SIN_PAGO_PARA_ARREPENTIRSE);
-  if (ahora.getTime() > plazo.hasta.getTime()) throw new ReglaIncumplida(mensajeDelPlazoVencido(plazo.hasta));
-  return plazo;
+  const plazo = await plazoDelArrepentimiento(req, s, dias, ahora);
+  if (!plazo.vale) throw new ReglaIncumplida(plazo.motivo);
+  return plazo.cobros;
+}
+
+/** Lo que Axs lee en la revisión: cuánto devolver y de qué pago. El diseño, además, porque se devuelve solo antes de empezar el trabajo. */
+function detalleDeLaDevolucion(cobro: Cobro): string {
+  const pago = `${textoDePesos(cobro.monto)} del pago del ${textoDeFecha(new Date(cobro.aprobadoEn!))}`;
+  return (CONCEPTOS_DEL_DISENO as readonly string[]).includes(cobro.concepto)
+    ? `Arrepentimiento: hay que devolver ${pago}, del diseño a medida (Axs no había empezado el trabajo).`
+    : `Arrepentimiento: hay que devolver ${pago}.`;
 }
 
 /**
@@ -366,7 +418,7 @@ export async function arrepentirse(
     const actual = await leerSuscripcion(r, suscripcionId);
     const ahora = deps.reloj.ahora();
     const dias = await diasDeCobros(r);
-    const plazo = await comprobarElArrepentimiento(r, actual, ahora, dias);
+    const aDevolver = await comprobarElArrepentimiento(r, actual, ahora, dias);
 
     const paraCancelar = await pasarDebitosACancelando(r, suscripcionId);
     await anularTransferenciasSinInformar(r, suscripcionId, ahora, quien);
@@ -385,14 +437,9 @@ export async function arrepentirse(
     });
 
     const clientaId = idDeRelacion(actual.clienta)!;
-    for (const cobro of plazo.cobros) {
-      const aprobadoEn = new Date(cobro.aprobadoEn!);
-      await abrirRevision(r, "reembolsoPedido", {
-        clienta: clientaId,
-        cobro: cobro.id,
-        suscripcion: suscripcionId,
-        detalle: `Arrepentimiento: hay que devolver ${textoDePesos(cobro.monto)} del pago del ${textoDeFecha(aprobadoEn)}.`,
-      });
+    // Una por cobro y nunca dos (`abrirRevision` no repite un `reembolsoPedido` de un cobro): la devolución la hace una persona (D14).
+    for (const cobro of aDevolver) {
+      await abrirRevision(r, "reembolsoPedido", { clienta: clientaId, cobro: cobro.id, suscripcion: suscripcionId, detalle: detalleDeLaDevolucion(cobro) });
     }
     await anotarSuceso(r, { tipo: "suscripcionDadaDeBaja", clientaId, suscripcionId, causa: "arrepentimiento" }, deps.reloj);
     return { paraCancelar, valor: undefined };
@@ -404,4 +451,33 @@ export async function arrepentirseDesdeElPanel(req: PayloadRequest, deps: Depend
   await exigir(req, "cobros.darDeBaja");
   const s = await suscripcionDelEspacio(req);
   await arrepentirse(req.payload, s.id, deps, "panel", quienOpera(req));
+}
+
+
+/**
+ * Axs empezó el trabajo del diseño a medida (D14, D87): desde ahora el arrepentimiento ya no lo devuelve. Opera solo una persona con
+ * `cobros.administrar` (el botón lo suma la tarea 22); nunca el cliente ni la ruta sin sesión: el campo no lo escribe nadie por la API, y
+ * esto lo escribe como sistema. Solo en una suscripción a medida. Marcarlo otra vez no cambia la fecha.
+ */
+export async function marcarElDisenoEmpezado(req: PayloadRequest, suscripcionId: number, deps: Pick<DependenciasDeCobros, "reloj">): Promise<void> {
+  await exigir(req, "cobros.administrar");
+  const quien = quienOpera(req);
+  const { referencia } = await leerSuscripcion(req, suscripcionId);
+  await conCandado(req.payload, referencia, async (r) => {
+    const actual = await leerSuscripcion(r, suscripcionId);
+    if (actual.plan !== "aMedida") throw new ReglaIncumplida(MENSAJE_SOLO_A_MEDIDA);
+    if (actual.disenoEmpezadoEn != null) return;
+    const ahora = deps.reloj.ahora();
+    await r.payload.update({
+      collection: "suscripciones",
+      id: suscripcionId,
+      data: {
+        disenoEmpezadoEn: ahora.toISOString(),
+        historial: [...(actual.historial ?? []), { en: ahora.toISOString(), de: actual.estado, a: actual.estado, porque: PORQUE_DEL_DISENO_EMPEZADO, quien }],
+      },
+      depth: 0,
+      overrideAccess: true,
+      req: r,
+    });
+  });
 }

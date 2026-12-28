@@ -503,6 +503,15 @@ describe("la baja y la descarga en la vista", () => {
     expect(textosDe(sinElPermiso)).toContain(TEXTOS.descarga.enlace);
   });
 
+  it("en la fase del diseño a medida, sin ningún período pagado, ofrece el arrepentimiento con lo que pagó del diseño", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true, nombre: "Estudio Benítez" });
+    const titular = await crearDuena(clienta);
+    await crearSuscripcion(clienta, { plan: "aMedida", estado: "pendiente", inicioDelServicio: null, pagadoHasta: null, debitos: [] });
+    await crearCobro(clienta, { concepto: "diseno", monto: 300000, estado: "aprobado", aprobadoEn: iso("2027-03-08T10:00:00-03:00") });
+
+    expect((await datosDe(titular, clienta)).baja.arrepentimiento).toEqual({ hasta: iso("2027-03-18T23:59:59.999-03:00"), monto: 300000 });
+  });
+
   it("con la baja pedida dice hasta cuándo sigue el sitio y ofrece deshacerla; terminada, hasta cuándo se guarda el contenido", async () => {
     const { clienta, titular } = await unCaso(dias(20));
     await darDeBaja(await peticionDe(titular), { nombreDelSitio: clienta.nombre }, deps);

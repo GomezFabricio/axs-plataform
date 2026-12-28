@@ -211,6 +211,18 @@ const campos: Field[] = [
     },
   },
   {
+    name: "disenoEmpezadoEn",
+    label: "Diseño empezado el",
+    type: "date",
+    // Lo lee quien ve los cobros (la colección ya lo pide). Nadie lo escribe por la API: lo marca `marcarElDisenoEmpezado`, con
+    // `cobros.administrar`, como el sistema (D87, ronda 1).
+    access: { read: reglaDeCampo("cobros.ver") },
+    admin: {
+      date: { pickerAppearance: "dayAndTime" },
+      description: "Desde cuándo Axs trabaja en el diseño a medida. Con esto escrito, el arrepentimiento ya no devuelve el diseño (D14). Lo marca solo quien administra los cobros.",
+    },
+  },
+  {
     name: "motivoDeCortesia",
     label: "Motivo de la cortesía",
     type: "text",

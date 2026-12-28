@@ -99,14 +99,15 @@ async function clientasSinSuscripcionViva(): Promise<number> {
 }
 
 describe("la migración de la cortesía de las clientas", () => {
-  it("va antes de las de los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron y los intentos de cancelar, que bajan antes", () => {
-    expect(migrations.at(-6)?.name).toBe(CORTESIA.name);
-    expect(migrations.at(-7)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+  it("va antes de las de los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar y el diseño empezado, que bajan antes", () => {
+    expect(migrations.at(-7)?.name).toBe(CORTESIA.name);
+    expect(migrations.at(-8)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_diseno_empezado")).toBe(true);
   });
 
   it("le da cortesía a cada clienta sin suscripción viva y a ninguna dos veces", async () => {

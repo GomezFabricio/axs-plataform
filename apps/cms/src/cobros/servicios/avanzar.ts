@@ -14,6 +14,7 @@ import { aplicarAumentos } from "./aumentos";
 import type { ResumenDeAumentos } from "./aumentos";
 import { abrirRevision } from "./aplicarPagoGuardado";
 import { conCandado } from "./candado";
+import { cancelarDebitoAnterior, pasarACancelandoLosQueCobran } from "./debitos";
 import { mandarResumenes } from "./reportes";
 import type { ResumenDeReportes } from "./reportes";
 import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "./servicioDisponible";
@@ -36,6 +37,9 @@ import { renovarConElCandado } from "./transferencias";
  * - `dadaDeBaja` (una baja cuyo período terminó): `suscripcionDadaDeBaja` con la causa `baja`, y si faltan, `terminadaEn` y
  *   `seBorraDesde` (`terminadaEn` más los días de conservación, sección 14). Al llegar a `seBorraDesde`, la revisión
  *   `contenidoParaBorrar`, una sola vez.
+ *
+ * Una suscripción dada de baja (al llegar o después) con un débito que todavía cobra lo pasa a `cancelando` y pide su cancelación después
+ * de confirmar: la red de seguridad de la ronda 1 de la tarea 21.
  *
  * Además, en esa misma transacción: `diasDeAvisoAntesDeBorrar` días antes de que termine la conservación de un impago, `borradoProximo`
  * (`avisoDeBorrado`), una vez por fecha; y en una suscripción por transferencia, el cobro del período siguiente
@@ -148,6 +152,8 @@ async function abrirElBorradoDeUnaBaja(r: PayloadRequest, s: Suscripcion, ahora:
 interface ResultadoDeUna {
   cambio: boolean;
   renovacion: boolean;
+  /** Los débitos que todavía cobraban sobre una suscripción dada de baja: su cancelación se pide después de confirmar. */
+  paraCancelar: string[];
 }
 
 /** Lo de una suscripción, con su candado: el estado, sus sucesos, sus revisiones y su renovación. */
@@ -155,7 +161,7 @@ async function avanzarUna(payload: Payload, suscripcion: Pick<Suscripcion, "id" 
   return conCandado(payload, suscripcion.referencia, async (r) => {
     const s = await r.payload.findByID({ collection: "suscripciones", id: suscripcion.id, depth: 0, overrideAccess: true, req: r });
     const ahora = deps.reloj.ahora();
-    if (s.estado === "borrada") return { cambio: false, renovacion: false };
+    if (s.estado === "borrada") return { cambio: false, renovacion: false, paraCancelar: [] };
 
     const enEspera = await hayUnaTransferenciaEnEspera(r.payload, s.id, r);
     const estado = calcularEstado(aSuscripcionParaEstado(s, enEspera), ahora, dias);
@@ -178,10 +184,16 @@ async function avanzarUna(payload: Payload, suscripcion: Pick<Suscripcion, "id" 
       if (estado === "vencida") await abrirRevision(r, "contenidoParaBorrar", { clienta: idDeRelacion(s.clienta) ?? null, suscripcion: s.id });
     }
 
+    // La red de seguridad: una suscripción dada de baja no tiene ningún débito que siga cobrando (ronda 1 de la tarea 21). Normalmente no
+    // queda ninguno (la baja, el arrepentimiento y el descarte los cancelan); si quedó, se pasa a `cancelando` y se pide su cancelación.
+    const paraCancelar = estado === "dadaDeBaja" ? await pasarACancelandoLosQueCobran(r, s.id) : [];
+    if (paraCancelar.length > 0) {
+      r.payload.logger.warn({ suscripcion: s.id, debitos: paraCancelar.length }, "cobros:avanzar encontró un débito vivo en una suscripción dada de baja: lo cancela.");
+    }
     await avisarElBorradoProximo(r, actual, estado, ahora, dias, deps);
     await abrirElBorradoDeUnaBaja(r, actual, ahora);
     const renovacion = await renovarConElCandado(r, actual, "sistema", deps);
-    return { cambio: estado !== s.estado, renovacion: renovacion?.creado === true };
+    return { cambio: estado !== s.estado, renovacion: renovacion?.creado === true, paraCancelar };
   });
 }
 
@@ -222,6 +234,14 @@ export async function avanzar(payload: Payload, deps: DependenciasDeCobros): Pro
       const resultado = await avanzarUna(payload, suscripcion, dias, deps);
       if (resultado.cambio) cambiosDeEstado += 1;
       if (resultado.renovacion) renovaciones += 1;
+      // Después de confirmar, fuera de la transacción (D49). Una cancelación que no entra queda `cancelando` y la repite la conciliación.
+      for (const idDelDebito of resultado.paraCancelar) {
+        try {
+          await cancelarDebitoAnterior(payload, suscripcion.id, idDelDebito, deps);
+        } catch (error) {
+          payload.logger.error({ error: error instanceof Error ? error.name : "error desconocido" }, "No se pudo pedir la cancelación de un débito: la repite la conciliación.");
+        }
+      }
     } catch (error) {
       fallidas += 1;
       payload.logger.error(

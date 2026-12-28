@@ -287,8 +287,8 @@ async function bajaDe(req: PayloadRequest, s: Suscripcion | null, puedeDarDeBaja
   if (!puedeDarDeBaja) return { ...SIN_BAJA, pedida };
   const hasta = finDeLaBaja(s, ahora);
   const ofrecer = pedida === null ? { nombreDelSitio: await nombreParaLaBaja(req, s), sigueHasta: hasta > ahora ? hasta.toISOString() : null } : null;
-  const plazo = await plazoDelArrepentimiento(req, s, dias);
-  const arrepentimiento = plazo !== null && ahora <= plazo.hasta && plazo.monto > 0 ? { hasta: plazo.hasta.toISOString(), monto: plazo.monto } : null;
+  const plazo = await plazoDelArrepentimiento(req, s, dias, ahora);
+  const arrepentimiento = plazo.vale && plazo.monto > 0 ? { hasta: plazo.hasta.toISOString(), monto: plazo.monto } : null;
   return { ofrecer, pedida, arrepentimiento, terminada: null };
 }
 
