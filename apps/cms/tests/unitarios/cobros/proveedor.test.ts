@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ProveedorFalso } from "@/cobros/adaptadores/falso";
+import { ProveedorMercadoPago } from "@/cobros/adaptadores/mercadoPago";
 import { correoAlLog, dependenciasDeCobros, elegirProveedor, relojDelSistema } from "@/cobros/proveedor";
 import type { ProveedorDePagos } from "@/cobros/puertos";
 import { obtenerPayloadDeTest } from "../../soporte/fabricas";
@@ -89,10 +90,11 @@ describe("la elección del proveedor", () => {
     expect(elegido).toBe(proveedor);
   });
 
-  it("sin la tarea 10, pedir Mercado Pago con los dos secretos lanza en lugar de caer al falso", () => {
-    expect(() => elegirProveedor({ PROVEEDOR_DE_PAGOS: "mercadoPago", MP_ACCESS_TOKEN: TOKEN, MP_SECRETO_DE_AVISOS: SECRETO })).toThrow(
-      /Mercado Pago/,
-    );
+  it("sin fábrica, pedir Mercado Pago con los dos secretos arma el adaptador de Mercado Pago, nunca el falso", () => {
+    // Armarlo no llama a nadie: el adaptador recién usa `fetch` en su primer método.
+    const elegido = elegirProveedor({ PROVEEDOR_DE_PAGOS: "mercadoPago", MP_ACCESS_TOKEN: TOKEN, MP_SECRETO_DE_AVISOS: SECRETO });
+    expect(elegido).toBeInstanceOf(ProveedorMercadoPago);
+    expect(elegido).not.toBeInstanceOf(ProveedorFalso);
   });
 
   it("la corrida de tests nunca ve PROVEEDOR_DE_PAGOS=mercadoPago ni el token de acceso", () => {

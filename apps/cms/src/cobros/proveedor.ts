@@ -1,5 +1,7 @@
 import type { Payload } from "payload";
 import { ProveedorFalso, SECRETO_DE_AVISOS_DEL_FALSO } from "./adaptadores/falso";
+import { ProveedorMercadoPago } from "./adaptadores/mercadoPago";
+import type { RegistroDelAdaptador } from "./adaptadores/mercadoPago/cliente";
 import type { Correo, DependenciasDeCobros, MensajeDeCorreo, ProveedorDePagos } from "./puertos";
 import { relojDelSistema } from "./reloj";
 
@@ -28,20 +30,29 @@ export interface ConfiguracionDeMercadoPago {
 
 export type FabricaDeMercadoPago = (configuracion: ConfiguracionDeMercadoPago) => ProveedorDePagos;
 
-/** Hasta que llegue el adaptador de Mercado Pago (tarea 10), pedirlo con sus secretos lanza en lugar de caer en silencio al falso. */
-const mercadoPagoTodaviaNoExiste: FabricaDeMercadoPago = () => {
-  throw new Error("El adaptador de Mercado Pago todavía no está disponible: llega con la tarea 10.");
-};
+/**
+ * La fábrica de producción: el adaptador de Mercado Pago con el `fetch` del proceso y los errores anotados en `registro` (por
+ * omisión, la consola), siempre por `sinSecretos()`. Armarlo no llama a nadie.
+ */
+export function fabricaDeMercadoPago(registro?: RegistroDelAdaptador): FabricaDeMercadoPago {
+  return ({ accessToken, secretoDeAvisos }) =>
+    new ProveedorMercadoPago({
+      token: accessToken,
+      secretoDeAvisos,
+      fetch: (entrada, init) => globalThis.fetch(entrada, init),
+      ...(registro === undefined ? {} : { registro }),
+    });
+}
 
 function hayTexto(valor: string | undefined): valor is string {
   return valor !== undefined && valor.trim() !== "";
 }
 
-export function elegirProveedor(entorno: EntornoDeCobros, fabricaDeMercadoPago: FabricaDeMercadoPago = mercadoPagoTodaviaNoExiste): ProveedorDePagos {
+export function elegirProveedor(entorno: EntornoDeCobros, fabrica: FabricaDeMercadoPago = fabricaDeMercadoPago()): ProveedorDePagos {
   const accessToken = entorno.MP_ACCESS_TOKEN;
   const secretoDeAvisos = entorno.MP_SECRETO_DE_AVISOS;
   if (entorno.PROVEEDOR_DE_PAGOS === "mercadoPago" && hayTexto(accessToken) && hayTexto(secretoDeAvisos)) {
-    return fabricaDeMercadoPago({ accessToken, secretoDeAvisos });
+    return fabrica({ accessToken, secretoDeAvisos });
   }
   if (entorno.NODE_ENV === "production") {
     throw new Error(
@@ -74,12 +85,12 @@ export function correoAlLog(registro: RegistroDeTexto): Correo {
  */
 const CLAVE_DEL_PROVEEDOR = Symbol.for("axs.cobros.proveedor");
 
-function proveedorDelProceso(): ProveedorDePagos {
+function proveedorDelProceso(registro: RegistroDelAdaptador): ProveedorDePagos {
   const global = globalThis as { [CLAVE_DEL_PROVEEDOR]?: ProveedorDePagos };
-  return (global[CLAVE_DEL_PROVEEDOR] ??= elegirProveedor(process.env));
+  return (global[CLAVE_DEL_PROVEEDOR] ??= elegirProveedor(process.env, fabricaDeMercadoPago(registro)));
 }
 
 /** Las dependencias que todo servicio de cobros recibe (DP9), armadas con el entorno del proceso. */
 export function dependenciasDeCobros(payload: Payload): DependenciasDeCobros {
-  return { proveedor: proveedorDelProceso(), correo: correoAlLog(payload.logger), reloj: relojDelSistema };
+  return { proveedor: proveedorDelProceso(payload.logger), correo: correoAlLog(payload.logger), reloj: relojDelSistema };
 }

@@ -1,0 +1,15 @@
+{
+  "id": "2c9380849a1b2c3d4e5f60718293a4b5",
+  "payer_id": 100200300,
+  "status": "cancelled",
+  "reason": "Suscripción mensual de Axs",
+  "external_reference": "abcdefghijklmnopqrstuvwx",
+  "date_created": "2027-01-10T15:00:00.000-03:00",
+  "last_modified": "2027-03-02T09:00:00.000-03:00",
+  "auto_recurring": {
+    "frequency": 1,
+    "frequency_type": "months",
+    "transaction_amount": 25000,
+    "currency_id": "ARS"
+  }
+}

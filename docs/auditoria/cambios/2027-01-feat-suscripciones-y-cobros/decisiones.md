@@ -786,3 +786,27 @@ porque no coincide con el manifiesto en minúsculas. Lo fija un test de la tarea
 **Por qué:** la sección 9 es la especificación y coincide con Mercado Pago; rechazar lo que Mercado Pago firma bien perdería avisos.
 **Si está mal:** si el arranque tiene que fallar ya, se engancha a `onInit` y se salta en la fase de build. [Propuesta, a confirmar por
 Fabricio]
+
+## D74: El adaptador de Mercado Pago: lo que la tarea 10 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Errores.** Un 4xx o un 5xx, una respuesta que no es JSON o que no tiene la forma esperada lanzan
+`ErrorDelProveedor` con el mensaje de la tabla, su `estadoHttp` (el que contestó, también 200 si la forma no sirve) y su
+`operacion` (el método del puerto). Un tiempo agotado o una conexión cortada lanzan `ProveedorNoRespondio` (subclase, sin
+`estadoHttp`): es el caso en que el pedido pudo haber entrado y el reintento va con la misma clave (D58). `operacion` entra como
+tercer parámetro opcional de `ErrorDelProveedor` y como parámetro opcional de `ProveedorNoRespondio`, para no cambiar las
+llamadas del falso; el plan decía `ErrorDelProveedor(operacion, estadoHttp)`. (2) **`X-Idempotency-Key` solo en los `POST`**; los
+`PUT` (cambiar el monto, cancelar) no la llevan: repetirlos deja lo mismo. (3) **`PedidoDeDebito.inicio?: Date`**, opcional, es el
+`start_date` del cambio de medio de pago (sección 8.5); sin él, el débito cobra desde que se autoriza. (4) **La preferencia lleva
+`payer.email`** (el `correoDelPagador` del pedido) e `items[0].id` con la referencia, además de lo que lista el plan; nunca
+`notification_url` (D46) ni `date_of_expiration` (D56). Las fechas van en ISO con `Z`. (5) **El débito de un pago** se lee de
+`point_of_interaction.transaction_data.subscription_id` o, si falta, de `metadata.preapproval_id`; la documentación consultada no
+lo fija. La fecha de un pago es `date_approved` o, sin aprobar, `date_created`; la de un cobro del débito, `debit_date` o
+`date_created`. Un monto con centavos o que no es número falla (pesos enteros, D23). (6) **Las búsquedas paginan** de a 50
+(`offset`, `limit`) hasta el `paging.total`. (7) **El log:** cada error deja una línea con la operación, el método, la URL, las
+cabeceras sin `Authorization` y, del error de Mercado Pago, solo `error` y `message`; nunca el cuerpo de la petición ni valores
+de la respuesta. Todo pasa por `sinSecretos()`, que además tapa el token y el secreto por su valor y los correos. El logger es
+`payload.logger` (lo pasa `dependenciasDeCobros`) o la consola. (8) **`verificarAviso` no anota la diferencia del `ts`:** el puerto
+devuelve `AvisoVerificado` sin `diferenciaDeTs`, como el falso; la línea de D45 la tiene que resolver la tarea 11.
+**Por qué:** son las partes de la llamada que la sección 4 y el plan no fijaban; quedan escritas para la 11, la 12, la 14 y la 19.
+**Si está mal:** la tarea 23 lo muestra con las cuentas de prueba: los puntos 4 y 5 se corrigen en `index.ts` y `esquemas.ts` sin
+tocar el puerto. [Propuesta, a confirmar en la tarea 23]

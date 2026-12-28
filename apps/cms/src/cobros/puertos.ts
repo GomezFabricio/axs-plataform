@@ -20,6 +20,8 @@ export interface PedidoDeDebito {
   urlDeRetorno: string;
   /** Lo que lee la clienta en el checkout del proveedor. */
   motivo: string;
+  /** Desde cuándo cobra (`start_date`): un cambio de medio de pago arranca en `pagadoHasta` (sección 8.5). Sin él, desde que se autoriza. */
+  inicio?: Date;
 }
 
 export interface DebitoCreado {
@@ -141,14 +143,19 @@ export interface DependenciasDeCobros {
   reloj: Reloj;
 }
 
-/** Un error de la llamada al proveedor. `estadoHttp` es el que contestó, si contestó. */
+/**
+ * Un error de la llamada al proveedor. `estadoHttp` es el que contestó, si contestó; `operacion`, el método del puerto que falló
+ * (lo pone el adaptador de Mercado Pago). Nunca lleva el token ni datos del pagador.
+ */
 export class ErrorDelProveedor extends Error {
   readonly estadoHttp: number | null;
+  readonly operacion: string | null;
 
-  constructor(mensaje: string, estadoHttp: number | null = null) {
+  constructor(mensaje: string, estadoHttp: number | null = null, operacion: string | null = null) {
     super(mensaje);
     this.name = "ErrorDelProveedor";
     this.estadoHttp = estadoHttp;
+    this.operacion = operacion;
   }
 }
 
@@ -156,8 +163,8 @@ export const MENSAJE_PROVEEDOR_NO_RESPONDIO = "Mercado Pago no respondió. Prob�
 
 /** El proveedor no contestó a tiempo o la conexión se cortó: quien llama deja la fila pendiente y reintenta con la misma clave (D58). */
 export class ProveedorNoRespondio extends ErrorDelProveedor {
-  constructor() {
-    super(MENSAJE_PROVEEDOR_NO_RESPONDIO);
+  constructor(operacion: string | null = null) {
+    super(MENSAJE_PROVEEDOR_NO_RESPONDIO, null, operacion);
     this.name = "ProveedorNoRespondio";
   }
 }
