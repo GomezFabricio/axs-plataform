@@ -3,25 +3,33 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MOLDES } from "@axs/cms-client";
-import { materialDePasarela, type ManifiestoDeLujo } from "@axs/secciones/lujo";
+import { materialDeGiro, materialDePasarela, type ManifiestoDeLujo } from "@axs/secciones/lujo";
 import { afterEach, describe, expect, it } from "vitest";
+import { reglasDeLaCacheDelMaterial } from "@/lib/lujo/cache";
 import { MANIFIESTO } from "@/lib/lujo/manifiesto";
 import { leerMp4, leerWebp } from "../pruebas/lujo/material.mjs";
-import { carpetaTemporal, escribirDiapositiva, mp4, webp } from "./soporte/material";
+import { carpetaTemporal, escribirDiapositiva, escribirGiro, mp4, webm, webp } from "./soporte/material";
 
 /**
  * El manifiesto del material de lujo (diseño del sitio de decants, sección 18, y DP12) y el script que lo escribe,
  * `pruebas/lujo/armarManifiesto.mjs`, copiado de Casa Benítez (D18, D36) con tres cambios: solo la pasarela (la secuencia del
  * producto estrella no la arma este script), los tramos con las duraciones de la tabla de la sección 18 y el cuadro de inicio
- * opcional. El material no está en git: hasta la tarea 18, que lo filma, el manifiesto está vacío y las dos secciones de lujo que el
- * molde ofrece (D4 del rediseño de los sitios) se dibujan en su versión estática.
+ * opcional; y con el material de giro (DP6 del rediseño de los sitios), que reconoce por los nombres de su subcarpeta. El material
+ * no está en git: hasta la tarea 18, que lo filma, el manifiesto está vacío y las dos secciones de lujo que el molde ofrece (D4 del
+ * rediseño) se dibujan en su versión estática.
  */
 
 const SITIO = fileURLToPath(new URL("..", import.meta.url));
 const SCRIPT = join(SITIO, "pruebas", "lujo", "armarManifiesto.mjs");
 const PRUEBA_DEL_PAQUETE = join(SITIO, "..", "..", "..", "packages", "secciones", "pruebas", "lujo", "prueba");
-// Las claves del molde son provisorias hasta la tarea 18 (DP12, D4 del rediseño): las botellas que el cliente elija las reemplazan.
-const CLAVES_DEL_MOLDE = MOLDES.decants.material?.pasarelaDeProductos ?? [];
+const MATERIAL_DEL_MOLDE = MOLDES.decants.material ?? {};
+/** Las listas del molde donde puede estar la clave de cada tipo de material (D9 del rediseño: la portada y la pasarela comparten giros). */
+const LISTAS_DEL_MOLDE = {
+  giro: [...(MATERIAL_DEL_MOLDE.portada ?? []), ...(MATERIAL_DEL_MOLDE.pasarelaDeProductos ?? [])],
+  pasarela: MATERIAL_DEL_MOLDE.pasarelaDeProductos ?? [],
+  // El script no arma la secuencia del producto estrella: ninguna clave del manifiesto la tiene.
+  secuencia: [],
+} as const;
 
 const temporales: string[] = [];
 function temporal(prefijo: string): string {
@@ -52,18 +60,29 @@ function leerManifiesto(sitio: string): ManifiestoDeLujo {
   return JSON.parse(escrito.slice(escrito.indexOf("= ") + 2, escrito.lastIndexOf(";"))) as ManifiestoDeLujo;
 }
 
-/** Las claves de un manifiesto que no son de la pasarela del molde, o que tienen el material de la otra sección. */
+/** Las claves de un manifiesto que no están en la lista del molde de su tipo de material (portada o pasarela de productos). */
 function clavesQueNoSonDelMolde(manifiesto: ManifiestoDeLujo): string[] {
-  return Object.keys(manifiesto).filter((clave) => !CLAVES_DEL_MOLDE.includes(clave) || materialDePasarela(manifiesto, clave) === null);
+  return Object.entries(manifiesto)
+    .filter(([clave, material]) => !(LISTAS_DEL_MOLDE[material.tipo] as readonly string[]).includes(clave))
+    .map(([clave]) => clave);
 }
 
 describe("el manifiesto del sitio", () => {
-  it("está vacío hasta la tarea 18, y toda clave que tenga es de la pasarela del molde", () => {
+  it("está vacío hasta la tarea 18, y toda clave del manifiesto está en la lista del molde de su tipo", () => {
     expect(MANIFIESTO).toEqual({});
     expect(clavesQueNoSonDelMolde(MANIFIESTO)).toEqual([]);
-    // El detector ve las dos: una clave que el molde no lista y la secuencia puesta en una clave de la pasarela.
+    // El detector ve las dos: una clave que el molde no lista y un material de un tipo que la lista de esa clave no admite.
     const secuencia = { tipo: "secuencia", poster: { grande: "a", chico: "b" }, cuadros: { grande: ["c"], chico: ["d"] } } as const;
     expect(clavesQueNoSonDelMolde({ inventada: secuencia })).toEqual(["inventada"]);
+    const claveDeLaPortada = MATERIAL_DEL_MOLDE.portada![0]!;
+    const claveSoloDeLaPasarela = MATERIAL_DEL_MOLDE.pasarelaDeProductos![0]!;
+    const cuadro = { grande: "a", chico: "b" };
+    const fuentes = { mp4: "c", webm: "d" };
+    const giro = { tipo: "giro", inicio: cuadro, final: cuadro, bucle: { grande: fuentes, chico: fuentes } } as const;
+    // La clave de la portada también es de la pasarela (G3): una sola carpeta de giro sirve a las dos secciones.
+    expect(MATERIAL_DEL_MOLDE.pasarelaDeProductos).toContain(claveDeLaPortada);
+    expect(clavesQueNoSonDelMolde({ [claveDeLaPortada]: giro, [claveSoloDeLaPasarela]: giro })).toEqual([]);
+    expect(clavesQueNoSonDelMolde({ [claveSoloDeLaPasarela]: secuencia })).toEqual([claveSoloDeLaPasarela]);
   });
 
   it("las sumas del material van con el manifiesto: vacías mientras el manifiesto esté vacío", () => {
@@ -205,5 +224,190 @@ describe("armarManifiesto.mjs", () => {
   it("una carpeta sin material, o que no existe, no arma nada", () => {
     expect(armar(temporal("vacia"), temporal("sitio")).estado).toBe(1);
     expect(armar(join(temporal("nada"), "no-existe"), temporal("sitio")).estado).toBe(1);
+  });
+});
+
+describe("armarManifiesto.mjs con material de giro (DP6 del rediseño)", () => {
+  const GIROS = ["afnan-9pm", "rasasi-hawas-ice"];
+
+  /** Dos giros que cumplen todo. */
+  function girosCompletos(): string {
+    const carpeta = temporal("giros");
+    for (const clave of GIROS) escribirGiro(carpeta, clave);
+    return carpeta;
+  }
+
+  /** Corre el script sobre los giros de `carpeta` y devuelve lo que dijo. */
+  function armarGiros(carpeta: string) {
+    const sitio = temporal("sitio");
+    return { ...armar(carpeta, sitio), sitio };
+  }
+
+  it("una carpeta de giro que cumple da un MaterialDeGiro con las ocho rutas versionadas", () => {
+    const { estado, errores, sitio } = armarGiros(girosCompletos());
+
+    expect(errores).toBe("");
+    expect(estado).toBe(0);
+    const manifiesto = leerManifiesto(sitio);
+    expect(Object.keys(manifiesto)).toEqual(GIROS);
+    const version = "\\?v=[0-9a-f]{12}$";
+    const ruta = (archivo: string) => expect.stringMatching(new RegExp(`^afnan-9pm/${archivo.replace(".", "\\.")}${version}`));
+    expect(materialDeGiro(manifiesto, "afnan-9pm")).toEqual({
+      tipo: "giro",
+      inicio: { grande: ruta("inicio-1080.webp"), chico: ruta("inicio-720.webp") },
+      final: { grande: ruta("final-1080.webp"), chico: ruta("final-720.webp") },
+      bucle: {
+        grande: { mp4: ruta("bucle-1080.mp4"), webm: ruta("bucle-1080.webm") },
+        chico: { mp4: ruta("bucle-720.mp4"), webm: ruta("bucle-720.webm") },
+      },
+    });
+    // Un giro no es una pasarela ni una secuencia: cada sección busca el suyo.
+    expect(materialDePasarela(manifiesto, "afnan-9pm")).toBeNull();
+    // Una suma por archivo: 8 por giro.
+    const sumas = readFileSync(join(sitio, "lib", "lujo", "material.sha256"), "utf8").trim().split("\n");
+    expect(sumas).toHaveLength(2 * 8);
+    expect(sumas[0]).toMatch(/^[0-9a-f]{64} {2}afnan-9pm\/bucle-1080\.mp4$/);
+  });
+
+  it("cada archivo del giro tiene su regla de caché de un año: las rutas de las reglas son las de las sumas", () => {
+    const { sitio } = armarGiros(girosCompletos());
+    const reglas = reglasDeLaCacheDelMaterial(leerManifiesto(sitio));
+    const rutasDeLasSumas = readFileSync(join(sitio, "lib", "lujo", "material.sha256"), "utf8")
+      .trim()
+      .split("\n")
+      .map((linea) => `/lujo/${linea.slice(66)}`)
+      .sort();
+
+    expect(reglas.map(({ source }) => source)).toEqual(rutasDeLasSumas);
+    for (const regla of reglas) expect(regla.headers).toEqual([{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]);
+  });
+
+  it("un MP4 de 9 s se rechaza con su duración, y uno de 11 s también; 9,5 y 10,5 s pasan", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 9, bytes: 400_000, alto: 1440 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { segundos: 11, bytes: 200_000, alto: 960 }));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/bucle-1080.mp4: dura 9.00 s y tiene que durar de 9.5 a 10.5 s");
+    expect(errores).toContain("afnan-9pm/bucle-720.mp4: dura 11.00 s y tiene que durar de 9.5 a 10.5 s");
+
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 9.5, bytes: 400_000, alto: 1440 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { segundos: 10.5, bytes: 200_000, alto: 960 }));
+    expect(armarGiros(carpeta).estado).toBe(0);
+  });
+
+  it("uno con audio se rechaza, y también el que no es H.264 o tiene el índice al final", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 10, bytes: 400_000, alto: 1440, audio: true }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { segundos: 10, bytes: 200_000, alto: 960, codec: "hvc1", indiceAdelante: false }));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/bucle-1080.mp4: tiene audio, y va sin audio");
+    expect(errores).toContain("afnan-9pm/bucle-720.mp4: el video tiene que ser H.264 (avc1), y es hvc1");
+    expect(errores).toContain("afnan-9pm/bucle-720.mp4: el índice va al final; codificalo con +faststart");
+  });
+
+  it("un WebM sin firma se rechaza, y uno que pasa el presupuesto, con su peso", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.webm"), webm(300_000, { firma: false }));
+    // 10,5 s a 1,2 Mb/s son 1.575.000 bytes; con uno más ya no entra.
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.webm"), webm(1_575_001));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/bucle-1080.webm: no es un WebM (le falta la firma EBML)");
+    expect(errores).toContain("afnan-9pm/bucle-720.webm: pesa 1576 KB y el presupuesto es de 1575 KB");
+  });
+
+  it("un cuadro de 1080×1080 se rechaza con sus medidas, y un video también", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "inicio-1080.webp"), webp(1080, 120_000));
+    writeFileSync(join(carpeta, "afnan-9pm", "final-720.webp"), webp(720, 45_000, 720));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 10, bytes: 400_000 }));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/inicio-1080.webp: mide 1080 × 1080 y tiene que medir 1080 × 1440");
+    expect(errores).toContain("afnan-9pm/final-720.webp: mide 720 × 720 y tiene que medir 720 × 960");
+    expect(errores).toContain("afnan-9pm/bucle-1080.mp4: mide 1080 × 1080 y tiene que medir 1080 × 1440");
+  });
+
+  it("uno que pasa el presupuesto se rechaza con su peso: los cuadros de 1080 son de 180 KB y los de 720, de 70 KB", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "inicio-1080.webp"), webp(1080, 181_000, 1440));
+    writeFileSync(join(carpeta, "afnan-9pm", "final-720.webp"), webp(720, 71_000, 960));
+    // 10 s a 2,5 Mb/s son 3.125.000 bytes; el de 720 a 1,2 Mb/s, 1.500.000.
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 10, bytes: 3_125_001, alto: 1440 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { segundos: 10, bytes: 1_500_001, alto: 960 }));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/inicio-1080.webp: pesa 181 KB y el presupuesto es de 180 KB");
+    expect(errores).toContain("afnan-9pm/final-720.webp: pesa 71 KB y el presupuesto es de 70 KB");
+    expect(errores).toContain("afnan-9pm/bucle-1080.mp4: va a 2.50 Mb/s y el presupuesto es de 2.5 Mb/s");
+    expect(errores).toContain("afnan-9pm/bucle-720.mp4: va a 1.20 Mb/s y el presupuesto es de 1.2 Mb/s");
+  });
+
+  it("los pesos justo en el presupuesto pasan", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "inicio-1080.webp"), webp(1080, 180_000, 1440));
+    writeFileSync(join(carpeta, "afnan-9pm", "final-720.webp"), webp(720, 70_000, 960));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 10, bytes: 3_125_000, alto: 1440 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { segundos: 10, bytes: 1_500_000, alto: 960 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.webm"), webm(3_281_250));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.webm"), webm(1_575_000));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(errores).toBe("");
+    expect(estado).toBe(0);
+  });
+
+  it("un archivo que falta o que sobra en la carpeta del giro se lista, y no se escribe nada", () => {
+    const carpeta = girosCompletos();
+    rmSync(join(carpeta, "afnan-9pm", "bucle-720.webm"));
+    writeFileSync(join(carpeta, "afnan-9pm", "final.png"), "");
+    // Los nombres de una diapositiva de la pasarela no son de un giro: sobran.
+    writeFileSync(join(carpeta, "afnan-9pm", "poster-1440.webp"), webp(1440));
+    const { estado, errores, sitio } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/bucle-720.webm: falta");
+    expect(errores).toContain("afnan-9pm/final.png: sobra");
+    expect(errores).toContain("afnan-9pm/poster-1440.webp: sobra");
+    expect(() => readFileSync(join(sitio, "lib", "lujo", "manifiesto.ts"))).toThrow();
+  });
+
+  it("una subcarpeta con los nombres de la pasarela sigue siendo una pasarela, también junto a un giro", () => {
+    const carpeta = girosCompletos();
+    escribirDiapositiva(carpeta, "botella-uno", { conInicio: true });
+
+    const { estado, errores, sitio } = armarGiros(carpeta);
+
+    expect(errores).toBe("");
+    expect(estado).toBe(0);
+    const manifiesto = leerManifiesto(sitio);
+    expect(materialDePasarela(manifiesto, "botella-uno")).toMatchObject({ tipo: "pasarela", inicio: expect.any(Object), giro: expect.any(Object) });
+    expect(materialDeGiro(manifiesto, "botella-uno")).toBeNull();
+    expect(materialDeGiro(manifiesto, "afnan-9pm")).not.toBeNull();
+    // 10 de la pasarela con inicio más 8 de cada giro.
+    expect(readFileSync(join(sitio, "lib", "lujo", "material.sha256"), "utf8").trim().split("\n")).toHaveLength(10 + 2 * 8);
+  });
+
+  it("las claves del giro son neutras: la carpeta de una clave con otro nombre que el de un material no se acepta", () => {
+    const carpeta = girosCompletos();
+    escribirGiro(carpeta, "Afnan 9PM");
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("Afnan 9PM: no es una clave de material");
   });
 });

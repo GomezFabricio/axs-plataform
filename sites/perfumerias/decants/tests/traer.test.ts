@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { carpetaTemporal, escribirDiapositiva, webp } from "./soporte/material";
+import { carpetaTemporal, escribirDiapositiva, escribirGiro, webm, webp } from "./soporte/material";
 
 /**
  * `pruebas/lujo/traer.mjs` (el script `lujo:traer`): copia el material de la carpeta compartida de Axs a `public/lujo/` y verifica
@@ -112,6 +112,36 @@ describe("traer.mjs", () => {
     expect(estado).toBe(0);
     expect(salida).toContain("no hay nada que traer");
     expect(existsSync(join(sitio, "public"))).toBe(false);
+  });
+
+  it("con un giro, copia sus ocho archivos y verifica cada suma", () => {
+    const material = temporal("material");
+    escribirGiro(material, "afnan-9pm");
+    const sitio = temporal("sitio");
+    expect(correr(ARMAR, material, sitio).estado).toBe(0);
+
+    const { estado, salida } = correr(TRAER, material, sitio);
+
+    expect(estado).toBe(0);
+    expect(salida).toContain("8 archivos");
+    for (const archivo of ["bucle-1080.mp4", "bucle-720.webm", "inicio-1080.webp", "final-720.webp"]) {
+      expect(readFileSync(join(sitio, "public", "lujo", "afnan-9pm", archivo))).toEqual(readFileSync(join(material, "afnan-9pm", archivo)));
+    }
+  });
+
+  it("traer no copia nada si una suma de un giro no coincide, tampoco los archivos que sí coinciden", () => {
+    const material = temporal("material");
+    escribirGiro(material, "afnan-9pm");
+    escribirGiro(material, "rasasi-hawas-ice");
+    const sitio = temporal("sitio");
+    expect(correr(ARMAR, material, sitio).estado).toBe(0);
+    writeFileSync(join(material, "rasasi-hawas-ice", "bucle-720.webm"), webm(150_001));
+
+    const { estado, errores } = correr(TRAER, material, sitio);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("rasasi-hawas-ice/bucle-720.webm: tiene otra suma que la del manifiesto");
+    expect(existsSync(join(sitio, "public", "lujo"))).toBe(false);
   });
 
   it("es el script lujo:traer del sitio", () => {
