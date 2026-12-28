@@ -1423,3 +1423,23 @@ caracteres.`, `No hay una baja para deshacer.`, `La baja ya no se puede deshacer
 `baja.ts`; (3) no anular las renovaciones es sacar `anularTransferenciasSinInformar` de la baja; (5) contar desde `inicioDelServicio`, o
 devolver también el diseño, es una línea de `plazoDelArrepentimiento`. [Propuesta, a confirmar por Fabricio: el nombre a escribir; anular las
 renovaciones al pedir la baja; el diseño fuera del arrepentimiento]
+
+**Nota a D87 (2026-12-28, ronda 1 de la revisión de la tarea 21):** reemplaza lo que (5) decía del diseño y suma dos cosas. (1) **El
+arrepentimiento cubre también el diseño a medida mientras Axs no empezó el trabajo**, como dicen la sección 14 y D14. `suscripciones` suma
+`disenoEmpezadoEn` (instante opcional; migración `20261228_181500_diseno_empezado`, cuyo `down()` se niega si alguna suscripción lo tiene,
+D52, con su negativa primera en la tanda). Lo lee quien tiene `cobros.ver`; nadie lo escribe por la API: lo marca
+`marcarElDisenoEmpezado(req, suscripcionId, deps)` en `baja.ts`, con `cobros.administrar` (nunca el cliente ni la ruta sin sesión), solo en
+una suscripción a medida y sin cambiar una fecha ya escrita (el botón lo suma la tarea 22). `plazoDelArrepentimiento(req, s, dias, ahora)`
+mira dos tramos, cada uno desde su primer pago (el `aprobadoEn` más viejo) hasta el fin del día de Argentina `diasDeArrepentimiento` días
+después: el período (los cobros de período de la suscripción) y el diseño (los cobros únicos `diseno` y `mitadDelDiseno` del cliente, D80),
+este solo con `disenoEmpezadoEn` vacío. Vale si alguno sigue abierto, y se abre un `reembolsoPedido` por cada cobro aprobado de los tramos
+abiertos (`abrirRevision` no repite el de un cobro). En la fase del diseño, sin ningún período pagado, el tramo del diseño es el único: el
+panel ofrece el arrepentimiento con lo pagado del diseño, y la 21b llama la misma `arrepentirse`. Con solo el diseño y el trabajo empezado
+se rechaza con `Axs ya empezó el trabajo del diseño: el arrepentimiento no lo cubre.`; marcar el diseño en una que no es a medida, con
+`Solo una suscripción a medida tiene un diseño.`. (2) **Ningún débito vivo después del fin.** `pedirDebito` (y todo lo que pide un débito)
+se niega bajo el candado de la suscripción con la baja pedida (`Con la baja pedida no se pide un débito: deshacé la baja primero.`), así una
+baja que se confirma mientras otra pestaña la deshace no deja un débito vigente. Y `cobros:avanzar`, dueño de las transiciones, pasa a
+`cancelando` todo débito con id que todavía cobra en una suscripción dada de baja (`pasarACancelandoLosQueCobran` en `debitos.ts`) y pide su
+cancelación después de confirmar, con una línea en el log. (3) **Las cancelaciones después de confirmar la baja o el arrepentimiento**
+atrapan un error de la base, como `aplicarPagoDelProveedor`: la baja ya entró, la ruta responde 200 y la conciliación repite lo que quedó
+`cancelando`. [Decidido por el controlador]
