@@ -109,6 +109,7 @@ describe("la migración del catálogo extendido", () => {
       "link_de_los_cobros",
       "resolucion_de_las_transferencias",
       "avisos_que_no_salieron",
+      "intentos_de_cancelar",
     ]);
   });
 

@@ -47,6 +47,7 @@ import * as migration_20261228_081500_datos_del_pagador from './20261228_081500_
 import * as migration_20261228_101500_link_de_los_cobros from './20261228_101500_link_de_los_cobros';
 import * as migration_20261228_121500_resolucion_de_las_transferencias from './20261228_121500_resolucion_de_las_transferencias';
 import * as migration_20261228_141500_avisos_que_no_salieron from './20261228_141500_avisos_que_no_salieron';
+import * as migration_20261228_161500_intentos_de_cancelar from './20261228_161500_intentos_de_cancelar';
 
 export const migrations = [
   {
@@ -293,5 +294,10 @@ export const migrations = [
     up: migration_20261228_141500_avisos_que_no_salieron.up,
     down: migration_20261228_141500_avisos_que_no_salieron.down,
     name: '20261228_141500_avisos_que_no_salieron',
+  },
+  {
+    up: migration_20261228_161500_intentos_de_cancelar.up,
+    down: migration_20261228_161500_intentos_de_cancelar.down,
+    name: '20261228_161500_intentos_de_cancelar',
   },
 ];

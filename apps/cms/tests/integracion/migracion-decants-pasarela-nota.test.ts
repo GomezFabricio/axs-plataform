@@ -68,10 +68,10 @@ async function borrarSitio(id: number): Promise<void> {
 }
 
 describe("la migración de la nota de la pasarela", () => {
-  it("va después de la del molde de decants y antes de las de los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias y los avisos que no salieron, que es la última registrada", () => {
+  it("va después de la del molde de decants y antes de las de los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron y los intentos de cancelar, que es la última registrada", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-11)).toEqual([
+    expect(nombres.slice(-12)).toEqual([
       "decants_valores",
       "decants_pasarela_nota",
       "cobros_permisos_valores",
@@ -83,8 +83,9 @@ describe("la migración de la nota de la pasarela", () => {
       "link_de_los_cobros",
       "resolucion_de_las_transferencias",
       "avisos_que_no_salieron",
+      "intentos_de_cancelar",
     ]);
-    expect(migrations.at(-10)?.name).toBe(NOMBRE);
+    expect(migrations.at(-11)?.name).toBe(NOMBRE);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: lo que ya estaba guardado no cambia", async () => {

@@ -10,7 +10,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 /**
  * La migración de los avisos que no salieron (tarea 18 del proyecto de suscripciones y cobros, ruling de la revisión de la tarea 17): una
  * columna `no_salio` en `avisos_enviados`, falsa por defecto, que marca un correo que no salió porque el CMS no tenía un adaptador de
- * correo. Es la última registrada, la primera que baja: su `down()` corre las negativas de toda la tanda (que trae la suya primera) y
+ * correo. Baja después de la de los intentos de cancelar: su `down()` corre las negativas de toda la tanda y
  * después la propia, y se niega, sin tocar nada, si algún aviso quedó sin salir (D52). La negativa propia, sin la de la tanda, se prueba en
  * `migracion-avisos-que-no-salieron-sin-la-tanda.test.ts`.
  */
@@ -55,9 +55,10 @@ async function unAviso(noSalio: boolean): Promise<() => Promise<void>> {
 }
 
 describe("la migración de los avisos que no salieron", () => {
-  it("es la última registrada, después de la resolución de las transferencias: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(AVISOS.name);
-    expect(migrations.at(-2)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+  it("va después de la resolución de las transferencias y antes de los intentos de cancelar, que baja antes", () => {
+    expect(migrations.at(-2)?.name).toBe(AVISOS.name);
+    expect(migrations.at(-3)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
   });
 
   it("la columna es un booleano falso por defecto: los avisos que ya estaban quedan como envíos intentados", async () => {

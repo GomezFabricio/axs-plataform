@@ -2879,6 +2879,10 @@ export interface Suscripcion {
         urlDePago?: string | null;
         inicio?: string | null;
         canceladoEn?: string | null;
+        /**
+         * Cuántas veces la conciliación pidió cancelar este débito sin que entrara. Con cinco abre una revisión.
+         */
+        intentosDeCancelar?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -3609,6 +3613,7 @@ export interface SuscripcionesSelect<T extends boolean = true> {
         urlDePago?: T;
         inicio?: T;
         canceladoEn?: T;
+        intentosDeCancelar?: T;
         id?: T;
       };
   bajaPedidaEn?: T;

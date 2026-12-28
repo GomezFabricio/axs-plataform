@@ -190,6 +190,13 @@ const campos: Field[] = [
       { name: "urlDePago", label: "Dirección de pago", type: "text" },
       { name: "inicio", label: "Inicio", type: "date", admin: { date: { pickerAppearance: "dayAndTime" } } },
       { name: "canceladoEn", label: "Cancelado el", type: "date", admin: { date: { pickerAppearance: "dayAndTime" } } },
+      {
+        name: "intentosDeCancelar",
+        label: "Cancelaciones que no entraron",
+        type: "number",
+        min: 0,
+        admin: { description: "Cuántas veces la conciliación pidió cancelar este débito sin que entrara. Con cinco abre una revisión." },
+      },
     ],
   },
   { name: "bajaPedidaEn", label: "Baja pedida el", type: "date", admin: { date: { pickerAppearance: "dayAndTime" } } },
