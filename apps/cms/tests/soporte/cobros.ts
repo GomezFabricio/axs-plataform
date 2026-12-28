@@ -85,3 +85,9 @@ export function dependenciasDePrueba(opciones?: { ahora?: string }): Dependencia
   const reloj = relojFijo(opciones?.ahora ?? INSTANTE_DE_PRUEBA);
   return { proveedor: proveedorFalso({ reloj }), correo: correoEnMemoria(), reloj };
 }
+
+/**
+ * Los sucesos que existen solo para mandar un correo (tarea 17): los tests de los cambios de estado los dejan afuera cuando miran qué
+ * sucesos de la sección 19 anotó un cambio. Los prueba `correos.test.ts`.
+ */
+export const SUCESOS_SOLO_DE_LOS_CORREOS = ["pagoAprobado", "cobroRechazado", "transferenciaInformada", "renovacionPedida"];

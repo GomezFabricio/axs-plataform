@@ -7,6 +7,7 @@ import { PermisoDenegado, ReglaIncumplida } from "../../permisos/errores";
 import { idDeRelacion } from "../../permisos/persona";
 import { nuevaReferencia } from "../dominio/dinero";
 import { sumarDias } from "../dominio/periodos";
+import { anotarSuceso } from "../eventos";
 import { dependenciasDeCobros } from "../proveedor";
 import type { DependenciasDeCobros } from "../puertos";
 import { aplicarTransferenciaConfirmada, aplicarTransferenciaRechazada } from "./aplicarPagoGuardado";
@@ -121,6 +122,9 @@ export async function informarTransferencia(
       overrideAccess: true,
       req: r,
     });
+    // El correo `transferenciaInformada` para Axs (tarea 17, D81): se manda después de confirmar.
+    const suscripcionId = idDeRelacion(cobro.suscripcion) ?? null;
+    await anotarSuceso(r, { tipo: "transferenciaInformada", clientaId: idDeRelacion(cobro.clienta)!, suscripcionId, cobroId }, deps.reloj);
   });
 }
 
@@ -193,7 +197,7 @@ export async function rechazarTransferencia(
  * Devuelve nulo si no corresponde: la suscripción no es por transferencia, nunca se pagó (el primer período lo crea el alta), pidió la
  * baja, terminó, o todavía no llegó el día del aviso. **No crea otro si ya hay uno para ese período:** un cobro de período por
  * transferencia `pendiente` (informado o no), o uno aprobado que vence en el mismo `pagadoHasta`; devuelve ese con `creado: false`. Uno
- * rechazado no cuenta: después de un rechazo la clienta tiene que poder pagar otra vez.
+ * rechazado no cuenta: después de un rechazo la clienta tiene que poder pagar otra vez. El cobro nuevo anota `renovacionPedida` (su correo).
  */
 export async function crearCobroDeRenovacion(
   req: PayloadRequest,
@@ -246,6 +250,8 @@ export async function crearCobroDeRenovacion(
       overrideAccess: true,
       req: r,
     });
+    // El correo `renovacionPorTransferencia` (tarea 17): solo con el cobro nuevo, así pedirlo otra vez no avisa de nuevo.
+    await anotarSuceso(r, { tipo: "renovacionPedida", clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id, cobroId: cobro.id }, deps.reloj);
     return { cobroId: cobro.id, venceEl, creado: true };
   });
 }

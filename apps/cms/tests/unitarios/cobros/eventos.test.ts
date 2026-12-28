@@ -242,6 +242,50 @@ describe("entregar los sucesos", () => {
     expect(fila?.entregadoEn).toBeTruthy();
   });
 
+  it("registrar el mismo oyente dos veces lo corre una vez por suceso", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    let vistos = 0;
+    const oyente = async (): Promise<void> => {
+      vistos += 1;
+    };
+    alSuceder(oyente);
+    alSuceder(oyente);
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+
+    await entregarSucesos(payload, deps);
+    expect(vistos).toBe(1);
+  });
+
+  it("los sucesos de los correos (tarea 17) se guardan y se entregan con todos sus campos", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    const base = { clientaId: clienta.id, suscripcionId: suscripcion.id };
+    const sucesos: SucesoDeCobro[] = [
+      { tipo: "pagoAprobado", ...base, cobroId: 11 },
+      { tipo: "cobroRechazado", ...base, cobroId: 12 },
+      { tipo: "transferenciaInformada", ...base, suscripcionId: null, cobroId: 13 },
+      { tipo: "renovacionPedida", ...base, cobroId: 14 },
+      { tipo: "suscripcionEnGracia", ...base },
+      { tipo: "borradoProximo", ...base, seBorraDesde: "2027-05-16T02:59:59.999Z" },
+    ];
+    const vistos: SucesoDeCobro[] = [];
+    alSuceder(async (suceso) => {
+      vistos.push(suceso);
+    });
+    for (const suceso of sucesos) await anotarSuceso(await peticionDeSistema(), suceso, deps.reloj);
+    // Uno al que le falta un campo de su tipo no se entiende: no se entrega.
+    await anotarSuceso(await peticionDeSistema(), { tipo: "borradoProximo", ...base } as unknown as SucesoDeCobro, deps.reloj);
+
+    expect(await entregarSucesos(payload, deps)).toBe(sucesos.length);
+    expect(vistos).toEqual(sucesos);
+    expect((await filasDe(payload, clienta.id)).filter((fila) => fila.entregadoEn == null).map((fila) => fila.ultimoError)).toEqual([
+      "El suceso guardado no se entiende.",
+    ]);
+  });
+
   it("devuelve cuántas filas entregó", async () => {
     const payload = await obtenerPayloadDeTest();
     const { clienta, suscripcion } = await clientaConSuscripcion();

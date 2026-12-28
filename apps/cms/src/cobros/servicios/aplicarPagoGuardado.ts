@@ -304,6 +304,8 @@ async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, cobroId: 
   const primeraVez = await esElPrimerPeriodoPagado(contexto, s, cobroId);
   const suceso = cambiaDeEstado || (primeraVez && estado === "activa") ? sucesoDelCambio(s, estado, primeraVez) : null;
   if (suceso !== null) await anotarSuceso(contexto.req, suceso, contexto.reloj);
+  // El correo `pagoRecibido` (tarea 17): todo pago que extiende el período, también el que no cambia el estado.
+  await anotarSuceso(contexto.req, { tipo: "pagoAprobado", clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id, cobroId }, contexto.reloj);
 }
 
 /** El cobro que se escribe: uno guardado que cambia, o uno nuevo de un período automático. */
@@ -393,6 +395,24 @@ async function aplicarAlPeriodo(
   const cobroId = await escribirCobro(contexto, cobro, efectos, { idDelPago: pago.id }, pago.monto);
   if (efectos.nuevoPagadoHasta !== null) await extenderSuscripcion(contexto, s, cobroId, efectos.nuevoPagadoHasta, efectos.aprobadoEn ?? pago.fecha);
   await abrirLasRevisiones(contexto, efectos.revisiones, estado, { clienta: idDeRelacion(s.clienta) ?? null, cobro: cobroId, suscripcion: s.id });
+  if (esUnCobroQueNoEntro(contexto, s, antes, efectos, origen)) {
+    await anotarSuceso(contexto.req, { tipo: "cobroRechazado", clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id, cobroId }, contexto.reloj);
+  }
+}
+
+/**
+ * ¿El débito vigente no pudo cobrar un período de una suscripción que ya empezó? Es el correo `cobroFallido` (tarea 17): la clienta no
+ * estaba delante, como sí lo está quien paga un link. Solo la primera vez que el cobro queda rechazado; uno de una suscripción terminada
+ * o que nunca empezó no avisa nada.
+ */
+function esUnCobroQueNoEntro(contexto: Contexto, s: Suscripcion, antes: Cobro | null, efectos: EfectosDeUnPago, origen: OrigenDelPago): boolean {
+  return (
+    origen === "debitoVigente" &&
+    efectos.estadoDelCobro === "rechazado" &&
+    antes?.estado !== "rechazado" &&
+    (s.pagadoHasta ?? s.inicioDelServicio) != null &&
+    !suscripcionTerminada(s, contexto.ahora)
+  );
 }
 
 /**

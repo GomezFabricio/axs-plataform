@@ -37,7 +37,7 @@ import {
 } from "../../soporte/fabricas";
 import type { UsuarioDeTest } from "../../soporte/fabricas";
 import { pedir } from "../../soporte/http";
-import { dependenciasDePrueba } from "../../soporte/cobros";
+import { SUCESOS_SOLO_DE_LOS_CORREOS, dependenciasDePrueba } from "../../soporte/cobros";
 import type { DependenciasDePrueba } from "../../soporte/cobros";
 
 /**
@@ -159,7 +159,14 @@ async function cobrosDe(suscripcion: Pick<Suscripcion, "id">): Promise<Cobro[]> 
 }
 
 async function sucesosDe(suscripcion: Pick<Suscripcion, "id">): Promise<SucesoPendiente[]> {
-  const { docs } = await payload.find({ collection: "sucesos-pendientes", where: { suscripcion: { equals: suscripcion.id } }, sort: "id", depth: 0, overrideAccess: true, pagination: false });
+  const { docs } = await payload.find({
+    collection: "sucesos-pendientes",
+    where: { and: [{ suscripcion: { equals: suscripcion.id } }, { tipo: { not_in: SUCESOS_SOLO_DE_LOS_CORREOS } }] },
+    sort: "id",
+    depth: 0,
+    overrideAccess: true,
+    pagination: false,
+  });
   return docs;
 }
 

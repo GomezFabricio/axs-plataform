@@ -17,7 +17,7 @@ import { procesarAviso, procesarAvisosPendientes } from "@/cobros/servicios/proc
 import type { AvisoDePago, Clienta, Cobro, RevisionDeCobro, SucesoPendiente, Suscripcion } from "@/payload-types";
 import { crearClienta, crearCobro, crearSuscripcion, obtenerPayloadDeTest, peticionDeSistema } from "../../soporte/fabricas";
 import { pedir } from "../../soporte/http";
-import { dependenciasDePrueba } from "../../soporte/cobros";
+import { SUCESOS_SOLO_DE_LOS_CORREOS, dependenciasDePrueba } from "../../soporte/cobros";
 import type { DependenciasDePrueba } from "../../soporte/cobros";
 
 /**
@@ -134,7 +134,7 @@ async function avisoGuardado(id: number): Promise<AvisoDePago> {
 async function sucesosDe(suscripcion: Pick<Suscripcion, "id">): Promise<SucesoPendiente[]> {
   const { docs } = await payload.find({
     collection: "sucesos-pendientes",
-    where: { suscripcion: { equals: suscripcion.id } },
+    where: { and: [{ suscripcion: { equals: suscripcion.id } }, { tipo: { not_in: SUCESOS_SOLO_DE_LOS_CORREOS } }] },
     depth: 0,
     overrideAccess: true,
     pagination: false,
@@ -288,8 +288,9 @@ describe("un pago aprobado", () => {
 
     await procesarAviso(payload, await guardarElAvisoDe(pago, "payment"), deps);
 
-    // Los sucesos que otros tests dejaron sin entregar (no tenían oyente) también se entregan: se miran solo los de esta suscripción.
-    expect(recibidos.filter(({ suscripcionId }) => suscripcionId === suscripcion.id)).toEqual([
+    // Los sucesos que otros tests dejaron sin entregar (no tenían oyente) también se entregan: se miran solo los de esta suscripción, y
+    // sin los que existen solo para los correos (tarea 17).
+    expect(recibidos.filter((suceso) => suceso.suscripcionId === suscripcion.id && !SUCESOS_SOLO_DE_LOS_CORREOS.includes(suceso.tipo))).toEqual([
       { tipo: "suscripcionActivada", clientaId: clienta.id, suscripcionId: suscripcion.id, primeraVez: true },
     ]);
     const sucesos = await sucesosDe(suscripcion);
@@ -313,7 +314,7 @@ describe("un pago aprobado", () => {
     await procesarAviso(payload, await guardarElAvisoDe(pago, "payment"), deps);
 
     expect((await suscripcionGuardada(suscripcion.id)).estado).toBe("activa");
-    expect(recibidos.filter(({ suscripcionId }) => suscripcionId === suscripcion.id)).toEqual([
+    expect(recibidos.filter((suceso) => suceso.suscripcionId === suscripcion.id && !SUCESOS_SOLO_DE_LOS_CORREOS.includes(suceso.tipo))).toEqual([
       expect.objectContaining({ tipo: "suscripcionActivada", primeraVez: false }),
     ]);
   });
