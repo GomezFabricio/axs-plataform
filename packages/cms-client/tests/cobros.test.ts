@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ZodError } from "zod";
+import * as barril from "../src";
+import { ErrorCms, CotizacionSchema, PedidoDeCotizacionSchema, PreciosPublicosSchema, cotizar, obtenerPrecios } from "../src";
+import type { PreciosPublicos } from "../src";
+
+const BASE = "http://cms.prueba";
+
+const PRECIOS: PreciosPublicos = {
+  moneda: "ARS",
+  vigenteDesde: "2026-12-01",
+  proximaLista: { vigenteDesde: "2027-04-01" },
+  descuentoAnual: 20,
+  planes: [
+    { clave: "generico", nombre: "Plan genérico", descripcion: "Para empezar.", pagoInicial: 0, cuotasDelPagoInicial: 1, mensual: 29900, anual: 287040 },
+    { clave: "aMedida", nombre: "Plan a medida", descripcion: "Diseño propio.", pagoInicial: 300000, cuotasDelPagoInicial: 3, mensual: 49900, anual: 479040 },
+  ],
+  extras: [{ clave: "seccionAdicional", nombre: "Sección adicional", descripcion: "Una más.", monto: 25000, desde: false }],
+};
+
+const COTIZACION = {
+  plan: "generico",
+  periodicidad: "mensual",
+  moneda: "ARS",
+  precioDeLista: 29900,
+  descuentoAnual: 20,
+  cupon: { codigo: "AMIGA10", descuento: 2990, periodos: 1 },
+  total: 26910,
+  totalSiguiente: 29900,
+} as const;
+
+function respuesta(cuerpo: unknown, estado = 200, cabeceras: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(cuerpo), { status: estado, headers: { "content-type": "application/json", ...cabeceras } });
+}
+
+function simularFetch(res: Response) {
+  const simulado = vi.fn(async (_url: string, _opciones?: RequestInit) => res);
+  vi.stubGlobal("fetch", simulado);
+  return simulado;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("obtenerPrecios", () => {
+  it("pide los precios con revalidate 300 y valida la respuesta con Zod", async () => {
+    const simulado = simularFetch(respuesta(PRECIOS));
+    await expect(obtenerPrecios({ baseUrl: BASE })).resolves.toEqual(PRECIOS);
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/cobros/precios`);
+    expect((simulado.mock.calls[0]![1] as unknown as Record<string, unknown>)["next"]).toEqual({ revalidate: 300 });
+  });
+
+  it("acepta que no haya próxima lista", async () => {
+    simularFetch(respuesta({ ...PRECIOS, proximaLista: null }));
+    await expect(obtenerPrecios({ baseUrl: BASE })).resolves.toMatchObject({ proximaLista: null });
+  });
+
+  it("rechaza una respuesta que no cumple el esquema", async () => {
+    simularFetch(respuesta({ ...PRECIOS, planes: [{ ...PRECIOS.planes[0], clave: "premium" }] }));
+    await expect(obtenerPrecios({ baseUrl: BASE })).rejects.toBeInstanceOf(ZodError);
+  });
+
+  it("un error del CMS lanza ErrorCms con el estado y lo que pide esperar un 429", async () => {
+    simularFetch(respuesta({ error: "Demasiadas solicitudes" }, 429, { "Retry-After": "17" }));
+    const error = await obtenerPrecios({ baseUrl: BASE }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ErrorCms);
+    expect(error).toMatchObject({ estado: 429, reintentarEnSegundos: 17 });
+  });
+});
+
+describe("cotizar", () => {
+  it("manda solo el plan, la periodicidad y el código, por POST y sin cookies ni caché", async () => {
+    const simulado = simularFetch(respuesta({ ok: true, cotizacion: COTIZACION }));
+    await cotizar({ plan: "generico", periodicidad: "mensual", codigoDeCupon: "AMIGA10" }, { baseUrl: BASE });
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/cobros/cotizar`);
+    const opciones = simulado.mock.calls[0]![1] as unknown as Record<string, unknown>;
+    expect(opciones["method"]).toBe("POST");
+    expect(opciones["credentials"]).toBe("omit");
+    expect(opciones["cache"]).toBe("no-store");
+    expect(JSON.parse(opciones["body"] as string)).toEqual({ plan: "generico", periodicidad: "mensual", codigoDeCupon: "AMIGA10" });
+  });
+
+  it("devuelve la cotización validada", async () => {
+    simularFetch(respuesta({ ok: true, cotizacion: COTIZACION }));
+    await expect(cotizar({ plan: "generico", periodicidad: "mensual" }, { baseUrl: BASE })).resolves.toEqual({ ok: true, cotizacion: COTIZACION });
+  });
+
+  it("devuelve el mensaje de un cupón que no vale, sin lanzar", async () => {
+    simularFetch(respuesta({ ok: false, mensaje: "Ese cupón no existe o ya no vale." }));
+    await expect(cotizar({ plan: "generico", periodicidad: "anual", codigoDeCupon: "NOEXISTE" }, { baseUrl: BASE })).resolves.toEqual({
+      ok: false,
+      mensaje: "Ese cupón no existe o ya no vale.",
+    });
+  });
+
+  it("rechaza una cotización que no cumple el esquema", async () => {
+    simularFetch(respuesta({ ok: true, cotizacion: { ...COTIZACION, total: 26910.5 } }));
+    await expect(cotizar({ plan: "generico", periodicidad: "mensual" }, { baseUrl: BASE })).rejects.toBeInstanceOf(ZodError);
+  });
+
+  it("un 429 lanza ErrorCms con los segundos que pide esperar", async () => {
+    simularFetch(respuesta({ error: "Demasiadas solicitudes" }, 429, { "Retry-After": "42" }));
+    const error = await cotizar({ plan: "generico", periodicidad: "mensual" }, { baseUrl: BASE }).catch((e: unknown) => e);
+    expect(error).toMatchObject({ estado: 429, reintentarEnSegundos: 42 });
+  });
+});
+
+describe("los esquemas", () => {
+  it("la cotización exige enteros y un plan y una periodicidad conocidos", () => {
+    expect(CotizacionSchema.safeParse(COTIZACION).success).toBe(true);
+    expect(CotizacionSchema.safeParse({ ...COTIZACION, plan: "otro" }).success).toBe(false);
+    expect(CotizacionSchema.safeParse({ ...COTIZACION, periodicidad: "semanal" }).success).toBe(false);
+    expect(CotizacionSchema.safeParse({ ...COTIZACION, precioDeLista: 1.5 }).success).toBe(false);
+  });
+
+  it("el pedido de cotización ignora lo que no es suyo, un monto incluido", () => {
+    const leido = PedidoDeCotizacionSchema.parse({ plan: "generico", periodicidad: "mensual", total: 1, monto: 1, codigoDeCupon: "AMIGA10" });
+    expect(leido).toEqual({ plan: "generico", periodicidad: "mensual", codigoDeCupon: "AMIGA10" });
+  });
+
+  it("los precios públicos exigen la moneda ARS", () => {
+    expect(PreciosPublicosSchema.safeParse(PRECIOS).success).toBe(true);
+    expect(PreciosPublicosSchema.safeParse({ ...PRECIOS, moneda: "USD" }).success).toBe(false);
+  });
+
+  it("salen por el barril las funciones y los esquemas", () => {
+    for (const nombre of ["obtenerPrecios", "cotizar", "PreciosPublicosSchema", "CotizacionSchema", "PedidoDeCotizacionSchema"] as const) {
+      expect(barril[nombre]).toBeDefined();
+    }
+  });
+});

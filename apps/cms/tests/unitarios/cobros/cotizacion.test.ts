@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pesos } from "@/cobros/dominio/dinero";
 import {
+  ErrorDeCotizacion,
   cotizar,
   cuponVale,
   precioDeLista,
@@ -167,6 +168,27 @@ describe("cotizar con cupón", () => {
       expect(() => cotizar(LISTA, { plan: "generico", periodicidad: "mensual", cupon: grande, ahora: AHORA })).toThrow(
         "El descuento tiene que ser menor que el precio al que se aplica.",
       );
+    }
+  });
+});
+
+describe("el error de cotizar", () => {
+  it("un cupón que no vale y uno que deja el precio en cero lanzan ErrorDeCotizacion, cada uno con su motivo", () => {
+    const sinValer = () => cotizar(LISTA, { plan: "generico", periodicidad: "mensual", cupon: cupon({ activo: false }), ahora: AHORA });
+    const enCero = () => cotizar(LISTA, { plan: "generico", periodicidad: "mensual", cupon: cupon({ tipo: "monto", valor: 29900 }), ahora: AHORA });
+    expect(sinValer).toThrow(expect.objectContaining({ name: "ErrorDeCotizacion", motivo: "cuponQueNoVale" }));
+    expect(enCero).toThrow(expect.objectContaining({ name: "ErrorDeCotizacion", motivo: "totalEnCero" }));
+    expect(sinValer).toThrow(ErrorDeCotizacion);
+  });
+
+  it("un defecto (un monto que no es entero) sigue siendo un Error común, no un ErrorDeCotizacion", () => {
+    const rota = { ...LISTA, generico: { mensual: 1.5 as never } };
+    try {
+      cotizar(rota, { plan: "generico", periodicidad: "anual", cupon: null, ahora: AHORA });
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(ErrorDeCotizacion);
     }
   });
 });

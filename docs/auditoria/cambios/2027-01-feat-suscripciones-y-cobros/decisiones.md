@@ -929,3 +929,23 @@ pago; cualquier otro pasa a vigente `autorizado`. Si el aviso de la pausa llega 
 pausa) hace lo mismo. (2) Sobre un cobro ya aprobado, un contracargo o una disputa de **otro** pago (el segundo de un doble cobro) abre
 `contracargo` sobre ese cobro, sin repetir una abierta y sin cambiar el cobro: así Axs no devuelve ese pago por `cobroDuplicado` y además
 pierde el contracargo. [Decidido por el controlador]
+
+## D78: Precios públicos y cotizar: lo que la tarea 13 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Un cupón que no vale y un total en cero dan lo mismo.** `cotizar` (dominio) lanza `ErrorDeCotizacion` (`motivo`:
+`cuponQueNoVale` o `totalEnCero`) en vez de un `Error` común, y `POST /api/cobros/cotizar` lo atrapa por tipo: responde **200** con
+`{ ok: false, mensaje: MENSAJE_DE_CUPON_QUE_NO_VALE }` para un cupón que no existe, vencido, agotado, apagado, de otro plan o
+periodicidad, **y también para el que una lista más barata deja en cero** (que pasó `cuponVale`): el mensaje propio del cero («El
+descuento tiene que ser menor...») le diría a quien prueba códigos que ese existe. Cualquier otro error sigue siendo un 500. (2) **Los
+fallidos:** la clave `cobros:cuponesFallidos` (una para todas las direcciones, 200 por hora) suma una por cada `{ ok: false }`; antes de
+mirar un código se pregunta sin contar. Un pedido sin código no entra en este límite y un cupón que vale no suma. El 429 de los dos
+límites lleva `Retry-After`. (3) **El pedido:** `PedidoDeCotizacionSchema` (en `cms-client`, la lee también el CMS) descarta todo lo que
+no sea `plan`, `periodicidad` y `codigoDeCupon` (un `total` del navegador no se lee); un código vacío o de espacios es no pedir cupón; un
+cuerpo que no es JSON o no cumple el esquema da 400 y uno de más de 4 KB da 413; el código no tiene tope de largo en el esquema (uno
+largo es un cupón que no existe: el mismo `ok: false`, no un 400 que lo distinga). (4) **Los precios:** `proximaLista` lleva solo la
+fecha (el día UTC del valor guardado, como el resto de las listas, D50), aun si la lista todavía no se avisó (`primerAvisoEn`): ningún
+precio de la próxima sale hasta que rige. Se arma campo por campo, así ningún `id` ni fecha de alta sale por accidente. Sin lista
+vigente, 500 con un mensaje que no dice por qué. (5) **Prefijos:** `cobros:precios:` (60 por minuto) y `cobros:cotizar:` (20 por minuto),
+con `direccionDeConfianza`. **Por qué:** son las formas que el plan no fijaba y que el alta (6) y el sitio de Axs (7) leen. **Si está
+mal:** (1) es una línea de `cotizarParaElPublico` (devolver el mensaje del cero en vez del único); (4), publicar la próxima solo desde
+que se avisó es filtrar por `primerAvisoEn`. [Propuesta, a confirmar por Fabricio]

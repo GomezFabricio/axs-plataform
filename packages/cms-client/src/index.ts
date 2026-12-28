@@ -5,6 +5,15 @@ export { obtenerSitio, armarVistaEnVivo, ErrorCms, SitioNoDisponible, CABECERA_D
 export type { OpcionesCliente, OpcionesDeObtenerSitio, OpcionesDeArmarVistaEnVivo } from "./cliente";
 export * from "./catalogo";
 export * from "./cobros/claves";
+export {
+  CotizacionSchema,
+  PedidoDeCotizacionSchema,
+  PreciosPublicosSchema,
+  RespuestaDeCotizacionSchema,
+  cotizar,
+  obtenerPrecios,
+} from "./cobros";
+export type { Cotizacion, PedidoDeCotizacion, PreciosPublicos, RespuestaDeCotizacion } from "./cobros";
 export { leerCuerpoConTope } from "./cuerpo";
 export type { CuerpoLeido } from "./cuerpo";
 export { diaDeHoyEnArgentina, sinPromocionesVencidas, ZONA_DE_LAS_PROMOCIONES } from "./promocionesVencidas";

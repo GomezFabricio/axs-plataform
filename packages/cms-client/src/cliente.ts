@@ -98,8 +98,8 @@ export async function armarVistaEnVivo(slug: string, datos: unknown, opciones: O
   return ContenidoDeSitioSchema.parse(await res.json());
 }
 
-/** Los segundos de `Retry-After` de una respuesta, si es un número entero mayor que cero; otra cosa, nada. */
-function segundosQuePideEsperar(res: Response): number | undefined {
+/** Los segundos de `Retry-After` de una respuesta, si es un número entero mayor que cero; otra cosa, nada. Es para las funciones del contrato; no sale por la entrada principal. */
+export function segundosQuePideEsperar(res: Response): number | undefined {
   const dicho = res.headers.get("Retry-After");
   const segundos = dicho !== null && /^\d+$/.test(dicho.trim()) ? Number(dicho) : 0;
   return segundos > 0 ? segundos : undefined;

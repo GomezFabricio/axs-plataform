@@ -55,6 +55,22 @@ export interface Cotizacion {
 export const MENSAJE_DE_CUPON_QUE_NO_VALE = "Ese cupón no existe o ya no vale.";
 const MENSAJE_DE_DESCUENTO_QUE_DEJA_EN_CERO = "El descuento tiene que ser menor que el precio al que se aplica.";
 
+/**
+ * Lo que `cotizar` lanza cuando el pedido no se puede cotizar por culpa del cupón: no vale (`cuponQueNoVale`) o dejaría el período en
+ * cero (`totalEnCero`, un cupón que pasó `cuponVale` y que una lista más barata deja sin precio). Es la única que lanza a propósito:
+ * quien responde al público la atrapa por tipo y contesta con el mensaje único, sin confundirla con un defecto (que sigue siendo un
+ * `Error` común y un 500).
+ */
+export class ErrorDeCotizacion extends Error {
+  constructor(
+    public readonly motivo: "cuponQueNoVale" | "totalEnCero",
+    mensaje: string,
+  ) {
+    super(mensaje);
+    this.name = "ErrorDeCotizacion";
+  }
+}
+
 /** El precio de la lista: el mensual, o el anual, que es doce meses con el descuento anual, redondeado hacia abajo. */
 export function precioDeLista(lista: ListaParaCotizar, plan: ClaveDePlan, periodicidad: Periodicidad): Pesos {
   const mensual = lista[plan].mensual;
@@ -90,7 +106,7 @@ function periodosDelDescuento(cupon: CuponParaCotizar): number | null {
 
 function aplicarCupon(precio: Pesos, cupon: CuponParaCotizar): Pesos {
   if (cupon.tipo === "porcentaje") return porcentajeHaciaAbajo(precio, 100 - cupon.valor);
-  if (cupon.valor >= precio) throw new Error(MENSAJE_DE_DESCUENTO_QUE_DEJA_EN_CERO);
+  if (cupon.valor >= precio) throw new ErrorDeCotizacion("totalEnCero", MENSAJE_DE_DESCUENTO_QUE_DEJA_EN_CERO);
   return pesos(precio - cupon.valor);
 }
 
@@ -111,9 +127,9 @@ export function cotizar(
   const base = { plan, periodicidad, moneda: "ARS" as const, precioDeLista: precio, descuentoAnual: lista.descuentoAnual };
   if (cupon === null) return { ...base, cupon: null, total: precio, totalSiguiente: precio };
 
-  if (!cuponVale(cupon, { plan, periodicidad, ahora })) throw new Error(MENSAJE_DE_CUPON_QUE_NO_VALE);
+  if (!cuponVale(cupon, { plan, periodicidad, ahora })) throw new ErrorDeCotizacion("cuponQueNoVale", MENSAJE_DE_CUPON_QUE_NO_VALE);
   const total = aplicarCupon(precio, cupon);
-  if (total < 1) throw new Error(MENSAJE_DE_DESCUENTO_QUE_DEJA_EN_CERO);
+  if (total < 1) throw new ErrorDeCotizacion("totalEnCero", MENSAJE_DE_DESCUENTO_QUE_DEJA_EN_CERO);
   const periodos = periodosDelDescuento(cupon);
   return {
     ...base,

@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
 import * as rutaAvisosDeMercadoPago from "@/app/api/cobros/avisos/mercado-pago/route";
+import * as rutaCotizar from "@/app/api/cobros/cotizar/route";
+import * as rutaPrecios from "@/app/api/cobros/precios/route";
 import * as rutaAbrirVistaPrevia from "@/app/api/sitios/[slug]/abrir-vista-previa/route";
 import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
 import * as rutaVistaEnVivo from "@/app/api/sitios/[slug]/vista-previa/route";
@@ -27,7 +29,7 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
 /**
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
  * `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y `/api/sitios/<slug>/vista-previa`
- * van a su handler, con su `slug`; `/api/cobros/avisos/mercado-pago`, al suyo; el resto de `/api/*` al de
+ * van a su handler, con su `slug`; `/api/cobros/avisos/mercado-pago`, `/api/cobros/precios` y `/api/cobros/cotizar`, al suyo; el resto de `/api/*` al de
  * `[...slug]` de Payload.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
@@ -98,6 +100,15 @@ export async function pedir(
   if (pathname === "/api/cobros/avisos/mercado-pago") {
     if (metodo !== "POST") throw new Error(`/api/cobros/avisos/mercado-pago solo atiende POST, no ${metodo}`);
     return rutaAvisosDeMercadoPago.POST(peticion);
+  }
+  // Los precios públicos y la cotización (sección 19): rutas fijas de Next, sin segmentos dinámicos.
+  if (pathname === "/api/cobros/precios") {
+    if (metodo !== "GET") throw new Error(`/api/cobros/precios solo atiende GET, no ${metodo}`);
+    return rutaPrecios.GET(peticion);
+  }
+  if (pathname === "/api/cobros/cotizar") {
+    if (metodo !== "POST") throw new Error(`/api/cobros/cotizar solo atiende POST, no ${metodo}`);
+    return rutaCotizar.POST(peticion);
   }
   if (!pathname.startsWith("/api/")) throw new Error(`Ruta fuera de la API: ${ruta}`);
 
