@@ -51,6 +51,10 @@ const NOTA_DE_LA_PASARELA = migracionDelTramo(migracionesEntre("_decants_pasarel
 // y su clave foránea, y al volver a subir la tabla queda sin ellas. Es la última registrada: baja antes que todas y vuelve a subir después.
 const FOTO_DEL_DECANT = migracionDelTramo(migracionesEntre("_rediseno_productos", "_rediseno_productos"), "_rediseno_productos");
 
+// Las variantes del rediseño (tarea 2 del rediseño de los sitios) suman valores a los tipos de la variante de las tablas de catálogo y de
+// la pasarela, que las de bloques de esta tanda sueltan y vuelven a crear sin ellos. Es la última registrada: baja antes que todas.
+const VARIANTES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_valores", "_rediseno_valores"), "_rediseno_valores");
+
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
 let payload: Payload;
@@ -256,6 +260,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await VARIANTES_DEL_REDISENO.down(argumentos);
     await FOTO_DEL_DECANT.down(argumentos);
     await NOTA_DE_LA_PASARELA.down(argumentos);
     await CATALOGO_EXTENDIDO.down(argumentos);
@@ -285,6 +290,7 @@ describe("las migraciones de la colección de productos", () => {
     await CATALOGO_EXTENDIDO.up(argumentos);
     await NOTA_DE_LA_PASARELA.up(argumentos);
     await FOTO_DEL_DECANT.up(argumentos);
+    await VARIANTES_DEL_REDISENO.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

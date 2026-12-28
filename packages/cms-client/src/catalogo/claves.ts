@@ -65,6 +65,12 @@ export const TIPOS_DE_SECCION = [...TIPOS_DE_CATALOGO, ...TIPOS_DE_SABRINA, ...T
 
 export type TipoDeSeccion = (typeof TIPOS_DE_SECCION)[number];
 
+/**
+ * Las variantes de cada tipo, la primera por defecto. Las cuatro que suma el rediseño de los sitios (DP1: `portada.giro`,
+ * `catalogo.vitrina`, `enlaces.conFoto` y `pasarelaDeProductos.giros`) van al final de su lista: Postgres suma un valor nuevo de un
+ * tipo enumerado al final, y la primera sigue siendo la de partida de las secciones que ya existen. Ningún molde las lista hasta que
+ * el suyo las pide (el de decants, en la tarea 5).
+ */
 export const VARIANTES = {
   faq: ["acordeon", "abierta"],
   testimonios: ["destacadoYLista"],
@@ -73,19 +79,19 @@ export const VARIANTES = {
   marcas: ["franja"],
   comoTrabajo: ["pasos"],
   proposito: ["frase"],
-  portada: ["retratoAlCostado", "fotoCompleta"],
+  portada: ["retratoAlCostado", "fotoCompleta", "giro"],
   galeria: ["mosaico", "tira"],
-  enlaces: ["lista", "columnas"],
+  enlaces: ["lista", "columnas", "conFoto"],
   cifras: ["franja", "destacada"],
   propuestas: ["destacadaYLista", "filas"],
   contenidos: ["tira", "cuadricula"],
-  catalogo: ["grilla", "lista"],
+  catalogo: ["grilla", "lista", "vitrina"],
   destacados: ["protagonista", "tira"],
   promociones: ["precios", "vitrina"],
   local: ["fotoYDatos", "datos"],
   ...VARIANTES_DE_SABRINA,
   ...VARIANTES_DE_DECANTS,
-  pasarelaDeProductos: ["escenario"],
+  pasarelaDeProductos: ["escenario", "giros"],
   productoEstrella: ["secuencia"],
 } as const satisfies Record<TipoDeSeccion, readonly string[]>;
 
@@ -125,19 +131,19 @@ export const FAMILIAS = {
   marcas: { franja: "franja" },
   comoTrabajo: { pasos: "pasos" },
   proposito: { frase: "frase" },
-  portada: { retratoAlCostado: "portada", fotoCompleta: "portada" },
+  portada: { retratoAlCostado: "portada", fotoCompleta: "portada", giro: "portada" },
   galeria: { mosaico: "galeria", tira: "tira" },
-  enlaces: { lista: "enlaces", columnas: "enlaces" },
+  enlaces: { lista: "enlaces", columnas: "enlaces", conFoto: "enlaces" },
   cifras: { franja: "cifras", destacada: "cifras" },
   propuestas: { destacadaYLista: "ofertas", filas: "ofertas" },
   contenidos: { tira: "tira", cuadricula: "galeria" },
-  catalogo: { grilla: "productos", lista: "listaDePrecios" },
+  catalogo: { grilla: "productos", lista: "listaDePrecios", vitrina: "productos" },
   destacados: { protagonista: "imagenYTexto", tira: "tira" },
   promociones: { precios: "listaDePrecios", vitrina: "galeria" },
   local: { fotoYDatos: "imagenYTexto", datos: "datos" },
   ...FAMILIAS_DE_SABRINA,
   ...FAMILIAS_DE_DECANTS,
-  pasarelaDeProductos: { escenario: "escenario" },
+  pasarelaDeProductos: { escenario: "escenario", giros: "escenario" },
   productoEstrella: { secuencia: "escenario" },
 } as const satisfies { readonly [T in TipoDeSeccion]: { readonly [V in VarianteDe<T>]: Familia } };
 

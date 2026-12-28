@@ -49,8 +49,12 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // vuelve a crear sin ella. Es la última registrada: baja antes que todas y sube después.
   ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
   // La foto del decant (tarea 1 del rediseño de los sitios): una columna de `productos`, que la de productos suelta con `CASCADE` y vuelve
-  // a crear sin ella. Es la última registrada: baja antes que todas y sube después.
+  // a crear sin ella. Baja antes que todas las anteriores y sube después.
   ...migracionesEntre("_rediseno_productos", "_rediseno_productos"),
+  // Las variantes del rediseño (tarea 2 del rediseño de los sitios): suman `giro` y `conFoto` a los tipos de la variante de la portada y
+  // de los enlaces, que la de bloques de este molde suelta y vuelve a crear sin ellos. Es la última registrada: baja antes que todas y
+  // sube después.
+  ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

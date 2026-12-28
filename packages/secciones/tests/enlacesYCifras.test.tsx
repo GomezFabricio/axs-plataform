@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProveedorDeMovimiento, REGISTRO_DE_CATALOGO, atributosDeAccion, type ComponenteDeSeccion } from "../src";
 import { archivosDe } from "./soporte/guardias";
+import { variantesDelRegistroComun } from "./soporte/variantesDelRediseno";
 
 /**
  * Los enlaces y las cifras del molde de marca personal (diseño, secciones 8.3 y 8.4). Lo que comparten las dos secciones con
@@ -48,7 +49,7 @@ const conVariante = <S extends Seccion>(seccion: S, variante: string): S => ({ .
 /** El contenido de cada estado de cada sección, con cada variante: todo lo que un cliente puede ver. */
 function todasLasCombinaciones(): Array<{ nombre: string; seccion: Enlaces | Cifras }> {
   return (["enlaces", "cifras"] as const).flatMap((tipo) =>
-    VARIANTES[tipo].flatMap((variante) =>
+    variantesDelRegistroComun(tipo).flatMap((variante) =>
       Object.entries(CONTENIDOS).map(([contenido, secciones]) => ({ nombre: `${tipo}.${variante} (${contenido})`, seccion: conVariante(secciones[tipo], variante) })),
     ),
   );
@@ -60,7 +61,8 @@ function hojasDe(html: string): string {
 }
 
 describe("los enlaces", () => {
-  for (const variante of VARIANTES.enlaces) {
+  // `enlaces.conFoto` llega con su componente en la tarea 12 del rediseño: ahí sale de la exclusión de `variantesDelRediseno.ts`.
+  for (const variante of variantesDelRegistroComun("enlaces")) {
     describe(variante, () => {
       const seccion = conVariante(seccionesDeMuestra.enlaces, variante);
 

@@ -1,9 +1,10 @@
-import { VARIANTES, type Ajustes, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
+import { type Ajustes, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeAcosta, contenidoDeRocio, contenidoDeSabrina, seccionesDeMuestra, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import { Window } from "happy-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { REGISTRO_DE_CATALOGO, type ComponenteDeSeccion } from "../src";
+import { variantesDelRegistroComun } from "./soporte/variantesDelRediseno";
 
 /**
  * El ancho de las secciones alineadas a la izquierda (P7 de la revisión final de los moldes, D101): la galería, los contenidos y las
@@ -57,7 +58,7 @@ function anchoDelContenedor(html: string): number | null {
 
 describe("el ancho de las secciones alineadas a la izquierda", () => {
   for (const { tipo, secciones, ajustes } of MOVIDOS) {
-    for (const variante of VARIANTES[tipo as keyof typeof VARIANTES]) {
+    for (const variante of variantesDelRegistroComun(tipo as TipoDeSeccion)) {
       it(`${tipo}.${variante} mide ${ANCHO_DE_LA_PAGINA} px, como las demás`, () => {
         const seccion = { ...secciones[tipo]!, variante } as Seccion;
         expect(anchoDelContenedor(dibujar(seccion, ajustes))).toBe(ANCHO_DE_LA_PAGINA);

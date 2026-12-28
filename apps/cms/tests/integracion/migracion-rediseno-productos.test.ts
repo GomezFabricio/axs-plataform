@@ -10,16 +10,16 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * La migración de la foto del decant (tarea 1 del rediseño de los sitios, DP5): una columna `imagen_del_decant_id` opcional en
  * `productos`, con su clave foránea a `medios` (`ON DELETE set null`) y su índice. `productos` no tiene tabla de versiones. `down()`
  * la suelta con lo que tenga, así que se niega antes de tocar nada si algún producto tiene una foto del decant y dice cuántos (el
- * patrón de D53 y D55 del molde de perfumerías). Es la última registrada, la primera que baja: la de los productos de la tanda (D57)
- * también corre, pero la de la foto del decant va primera, así que con una foto puesta el motivo que se dice es ese.
+ * patrón de D53 y D55 del molde de perfumerías). Le sigue la de las variantes del rediseño (tarea 2), que baja antes: la de los productos de la tanda (D57)
+ * también corre, pero la de la foto del decant va antes que ella, así que con una foto puesta el motivo que se dice es ese.
  *
  * Los tests corren en orden sobre la base de este archivo: primero sin productos, después con ellos.
  */
 
 const REDISENO = migracionDelTramo(migracionesEntre("_rediseno_productos", "_rediseno_productos"), "_rediseno_productos");
 const NOMBRE = REDISENO.name;
-/** La del molde de decants, la de la nota de la pasarela y esta: las últimas de la tanda, en el orden en que se aplican. */
-const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_productos");
+/** La del molde de decants, la de la nota de la pasarela, esta y la de las variantes: las últimas de la tanda, en el orden en que se aplican. */
+const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_valores");
 
 let payload: Payload;
 
@@ -57,11 +57,11 @@ async function borrarProductos(ids: readonly number[]): Promise<void> {
 }
 
 describe("la migración de la foto del decant", () => {
-  it("es la última registrada, la primera que baja, y va después de la de la nota de la pasarela", () => {
+  it("va después de la de la nota de la pasarela y antes de la de las variantes, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-2)).toEqual(["decants_pasarela_nota", "rediseno_productos"]);
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-3)).toEqual(["decants_pasarela_nota", "rediseno_productos", "rediseno_valores"]);
+    expect(migrations.at(-2)?.name).toBe(NOMBRE);
   });
 
   it("la columna es un entero que admite nulo y no tiene valor por defecto: los productos que ya estaban no cambian", async () => {
@@ -106,7 +106,7 @@ describe("la migración de la foto del decant", () => {
     }
   });
 
-  it("revertir con un producto que tiene foto del decant se niega, sin cambiar nada, y dice cuántos: va primera en la tanda", async () => {
+  it("revertir con un producto que tiene foto del decant se niega, sin cambiar nada, y dice cuántos: va antes que la de los productos en la tanda", async () => {
     const clienta = await crearClienta();
     const decant = await subirMedio(clienta, "Decant que se perdería");
     const uno = await crearProducto(clienta, { nombre: "Con foto del decant", imagenDelDecant: decant.id });

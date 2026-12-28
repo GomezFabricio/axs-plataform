@@ -304,6 +304,22 @@ describe("los campos que comparten los bloques", () => {
     expect(campo.defaultValue).toBe("acordeon");
   });
 
+  it("las variantes nuevas del rediseño se ofrecen con su etiqueta del panel, sin raya, y la de partida de cada tipo no cambia", () => {
+    const etiquetasDe = (tipo: "portada" | "catalogo" | "enlaces" | "pasarelaDeProductos") =>
+      Object.fromEntries(campoVariante(tipo).options.map((opcion) => (typeof opcion === "string" ? [opcion, opcion] : [opcion.value, opcion.label])));
+
+    // Cada variante nueva dice cómo se ve, no su clave suelta (`giro` o `conFoto` no le dicen nada a quien edita). `vitrina` ya se
+    // llamaba así en las promociones: la etiqueta se comparte porque se busca por el nombre de la variante.
+    expect(etiquetasDe("portada")).toEqual({ retratoAlCostado: "Retrato al costado", fotoCompleta: "Foto completa", giro: "Con giro" });
+    expect(etiquetasDe("catalogo")).toEqual({ grilla: "Grilla", lista: "Lista", vitrina: "Vitrina" });
+    expect(etiquetasDe("enlaces")).toEqual({ lista: "Lista", columnas: "Columnas", conFoto: "Con foto" });
+    expect(etiquetasDe("pasarelaDeProductos")).toEqual({ escenario: "Escenario", giros: "Giros" });
+    for (const tipo of ["portada", "catalogo", "enlaces", "pasarelaDeProductos"] as const) {
+      for (const etiqueta of Object.values(etiquetasDe(tipo))) expect(etiqueta, tipo).not.toContain("\u2014");
+      expect(campoVariante(tipo).defaultValue, tipo).toBe(VARIANTES[tipo][0]);
+    }
+  });
+
   it("campoAccion ofrece los tres tipos y pide los datos del que se elige", () => {
     const accion = campoAccion("accion");
 

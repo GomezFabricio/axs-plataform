@@ -36,6 +36,9 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // La nota de la pasarela (tarea 17 del sitio de decants): una columna de las tablas de la pasarela, que la de bloques de lujo suelta y
   // vuelve a crear sin ella: baja antes y sube después.
   ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
+  // Las variantes del rediseño (tarea 2 del rediseño de los sitios): suman valores a los tipos de la variante de la pasarela, que la de
+  // bloques de lujo crea y suelta: bajan antes y suben después.
+  ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

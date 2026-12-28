@@ -434,7 +434,7 @@ describe("las reglas de las secciones de lujo", () => {
       const base = await contenidoMinimoDeMarcaPersonal(clienta);
       const [portada, proposito, , faq] = base["secciones"] as Seccion[];
       // Solo esa sección de lujo, en un molde a medida sin catálogo ni promociones: tiene que alcanzar sola para pedir los textos.
-      const soloLaSeccion = { portada: VARIANTES.portada, proposito: VARIANTES.proposito, faq: VARIANTES.faq, [tipo]: VARIANTES[tipo] } as Molde["tipos"];
+      const soloLaSeccion = { portada: VARIANTES.portada.filter((variante) => variante !== "giro"), proposito: VARIANTES.proposito, faq: VARIANTES.faq, [tipo]: VARIANTES[tipo] } as Molde["tipos"];
       const cambio = { tipos: soloLaSeccion, obligatorias: ["portada"], alPrincipio: ["portada"], material: { [tipo]: MATERIAL_DE_LUJO_DECANTS[tipo] } } as Partial<Molde>;
       const conLaSeccion = <T>(accion: () => Promise<T>) => conElMoldeCambiado("decants", cambio, accion);
       const sitio = await conLaSeccion(() =>

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Icono, PALETAS, Reveal, REGISTRO_DE_CATALOGO, TOKENS_QUE_PONE_EL_SITIO, variablesDePaleta, type ComponenteDeSeccion } from "../src";
+import { variantesDelRegistroComun } from "./soporte/variantesDelRediseno";
 
 const AJUSTES: Ajustes = contenidoDeSabrina.ajustes;
 const RAIZ_DEL_PAQUETE = fileURLToPath(new URL("..", import.meta.url));
@@ -134,7 +135,8 @@ describe("el registro de catálogo", () => {
   it("todo tipo de catálogo tiene componente, con todas sus variantes", () => {
     expect(TIPOS_DE_CATALOGO.filter((tipo) => !Object.hasOwn(REGISTRO_DE_CATALOGO, tipo))).toEqual([]);
     for (const tipo of TIPOS_DE_CATALOGO) {
-      for (const variante of VARIANTES[tipo]) expect(typeof (REGISTRO_DE_CATALOGO[tipo] as Record<string, unknown>)[variante], `${tipo}.${variante}`).toBe("function");
+      // Todas las del registro común: no las de lujo (`portada.giro` sale por `@axs/secciones/lujo`) ni las que aún no tienen componente.
+      for (const variante of variantesDelRegistroComun(tipo)) expect(typeof (REGISTRO_DE_CATALOGO[tipo] as Record<string, unknown>)[variante], `${tipo}.${variante}`).toBe("function");
     }
     expect(TIPOS_CON_COMPONENTE).toEqual([...TIPOS_DE_CATALOGO]);
   });
@@ -182,7 +184,7 @@ describe("cada sección de catálogo se arma con el contenido de referencia", ()
   });
 
   for (const tipo of TIPOS_CON_COMPONENTE) {
-    for (const variante of VARIANTES[tipo]) {
+    for (const variante of variantesDelRegistroComun(tipo)) {
       it(`${tipo}.${variante} dibuja su ancla y muestra sus textos`, () => {
         const html = dibujar(tipo, variante);
         const textos = (TEXTOS_A_LA_VISTA[tipo] as (seccion: Seccion) => string[])(seccionDe(tipo));
@@ -339,7 +341,9 @@ describe("Sobre mí", () => {
 });
 
 describe("la portada", () => {
-  const VARIANTES_DE_PORTADA = VARIANTES.portada;
+  // `portada.giro` es de lujo y no está en el registro común: la regla del hero de la portada con giro (título, bajada, botones y el
+  // control de pausa) la prueba la tarea 8 del rediseño, con su propio componente.
+  const VARIANTES_DE_PORTADA = variantesDelRegistroComun("portada");
   const conVariante = (seccion: SeccionDePortada, variante: string): SeccionDePortada => ({ ...seccion, variante }) as SeccionDePortada;
 
   for (const variante of VARIANTES_DE_PORTADA) {

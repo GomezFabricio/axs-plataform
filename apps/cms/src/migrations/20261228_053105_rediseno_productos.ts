@@ -14,8 +14,9 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna } from '../lib/tandaDeMi
  *
  * `down()` suelta la columna y con ella la foto de cada producto: se niega, antes de tocar nada, si algún producto tiene una foto
  * del decant (`comprobarQueNingunProductoTengaFotoDelDecant`), y dice cuántos. No borra nada: hay que quitarlas a mano (el patrón
- * de D53 y D55 del molde de perfumerías). Es la última registrada, así que es la primera que baja: corre la comprobación de toda
- * la tanda (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca personal, que incluye la de esta migración en primer lugar y la
+ * de D53 y D55 del molde de perfumerías). Cuando se escribió era la última registrada, la primera que baja; hoy le sigue la de las
+ * variantes del rediseño (tarea 2), que baja antes y tiene su negativa primera. La primera que baja corre la comprobación de toda
+ * la tanda (`comprobarQueLaTandaPuedeBajar`, D91 del molde de marca personal, que incluye la de esta migración, antes de la
  * de los productos, D57), y con un producto cargado se niega antes de tocar nada: un lote con todo el molde no queda a medio
  * revertir. Toda migración posterior suma sus negativas a esa tanda.
  *

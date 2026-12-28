@@ -1,6 +1,6 @@
 import type { Field, Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ContenidoDeSitioSchema, ETIQUETAS_DE_TIPO, SeccionSchema, VARIANTES, type Medio, type Molde, type Seccion } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, ETIQUETAS_DE_TIPO, SeccionSchema, VARIANTES, VARIANTES_DE_LUJO, type Medio, type Molde, type Seccion } from "@axs/cms-client";
 import { seccionesDeMuestra, seccionesMaximas } from "@axs/cms-client/fixtures";
 import type { Clienta, Sitio } from "@/payload-types";
 import { CAMPOS_DE_AJUSTES } from "@/secciones/ajustes";
@@ -29,8 +29,13 @@ import { conElMoldeCambiado, conElTipoFueraDelMolde, conLosTiposEnElMolde } from
 
 const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos"] as const;
 
-/** Las seis secciones nuevas, con todas sus variantes: el molde que las ofrece mientras corre un test. */
-const CON_LAS_NUEVAS = Object.fromEntries(TIPOS_NUEVOS.map((tipo) => [tipo, VARIANTES[tipo]])) as Molde["tipos"];
+/**
+ * Las seis secciones nuevas, con todas sus variantes menos las de lujo (`portada.giro` es de un molde a medida con su material): el molde
+ * que las ofrece mientras corre un test.
+ */
+const CON_LAS_NUEVAS = Object.fromEntries(
+  TIPOS_NUEVOS.map((tipo) => [tipo, VARIANTES[tipo].filter((variante) => !(VARIANTES_DE_LUJO as Record<string, readonly string[]>)[tipo]?.includes(variante))]),
+) as Molde["tipos"];
 
 let payload: Payload;
 

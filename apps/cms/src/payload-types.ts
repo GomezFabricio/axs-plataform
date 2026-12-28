@@ -411,7 +411,7 @@ export interface Proposito {
  * via the `definition` "portada".
  */
 export interface Portada {
-  variante: 'retratoAlCostado' | 'fotoCompleta';
+  variante: 'retratoAlCostado' | 'fotoCompleta' | 'giro';
   visible?: boolean | null;
   /**
    * Una línea chica arriba del título. Puede quedar vacía.
@@ -556,7 +556,7 @@ export interface Galeria {
  * via the `definition` "enlaces".
  */
 export interface Enlaces {
-  variante: 'lista' | 'columnas';
+  variante: 'lista' | 'columnas' | 'conFoto';
   visible?: boolean | null;
   titulo?: string | null;
   bajada?: string | null;
@@ -896,7 +896,7 @@ export interface Contenidos {
  * via the `definition` "catalogo".
  */
 export interface Catalogo {
-  variante: 'grilla' | 'lista';
+  variante: 'grilla' | 'lista' | 'vitrina';
   visible?: boolean | null;
   titulo: string;
   bajada?: string | null;
@@ -2004,7 +2004,7 @@ export interface DecantsCombos {
  * via the `definition` "pasarelaDeProductos".
  */
 export interface PasarelaDeProductos {
-  variante: 'escenario';
+  variante: 'escenario' | 'giros';
   visible?: boolean | null;
   titulo?: string | null;
   /**

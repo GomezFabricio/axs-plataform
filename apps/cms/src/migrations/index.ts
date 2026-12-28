@@ -39,6 +39,7 @@ import * as migration_20261226_185038_decants_secciones_bloques from './20261226
 import * as migration_20261226_195905_decants_valores from './20261226_195905_decants_valores';
 import * as migration_20261227_174309_decants_pasarela_nota from './20261227_174309_decants_pasarela_nota';
 import * as migration_20261228_053105_rediseno_productos from './20261228_053105_rediseno_productos';
+import * as migration_20261228_055427_rediseno_valores from './20261228_055427_rediseno_valores';
 
 export const migrations = [
   {
@@ -245,5 +246,10 @@ export const migrations = [
     up: migration_20261228_053105_rediseno_productos.up,
     down: migration_20261228_053105_rediseno_productos.down,
     name: '20261228_053105_rediseno_productos',
+  },
+  {
+    up: migration_20261228_055427_rediseno_valores.up,
+    down: migration_20261228_055427_rediseno_valores.down,
+    name: '20261228_055427_rediseno_valores',
   },
 ];
