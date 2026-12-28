@@ -10,6 +10,7 @@ import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeMovimiento, Renderizador } from "../../src";
 import { crearRegistroDeLujo, type ManifiestoDeLujo } from "../../src/lujo";
+import { ESPERA_DE_LA_FUENTE_EN_LA_PISTA } from "../../src/lujo/estatica";
 import { TAMANOS_DEL_GIRO } from "../../src/lujo/giro/fuente";
 import { seguirLosGiros } from "../../src/lujo/giro/pausa";
 import { ESTILO_DE_LOS_GIROS } from "../../src/lujo/pasarela/giros.css";
@@ -41,6 +42,8 @@ beforeEach(() => {
   observadores = instalarObservadores();
   dispositivo.fijar(false);
   vi.stubGlobal("innerWidth", 390);
+  // El tramo activo recibe su fuente después de `ESPERA_DE_LA_FUENTE_EN_LA_PISTA`: el reloj lo maneja el test.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 });
 
 afterEach(() => {
@@ -50,6 +53,7 @@ afterEach(() => {
   act(() => seguirLosGiros());
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 interface Opciones {
@@ -98,11 +102,17 @@ async function giroEnPantalla(contenedor: HTMLElement): Promise<void> {
   for (const giro of contenedor.querySelectorAll("[data-giro]")) await observadores.poner("enPantalla", giro);
 }
 
-/** La persona baja hasta el tramo `indice`: su centinela cruza el medio de la pantalla y los demás no. */
-async function irAlTramo(contenedor: HTMLElement, indice: number): Promise<void> {
+/** La persona pasa por el tramo `indice`: su centinela cruza el medio de la pantalla y los demás no. */
+async function pasarPorElTramo(contenedor: HTMLElement, indice: number): Promise<void> {
   const centinelas = centinelasDe(contenedor);
   for (const [i, centinela] of centinelas.entries()) if (i !== indice) await observadores.poner("lejos", centinela);
   await observadores.poner("enPantalla", centinelas[indice]!);
+}
+
+/** La persona baja hasta el tramo `indice` y se queda ahí lo que el tramo espera antes de pedir su video. */
+async function irAlTramo(contenedor: HTMLElement, indice: number): Promise<void> {
+  await pasarPorElTramo(contenedor, indice);
+  await act(async () => vi.advanceTimersByTime(ESPERA_DE_LA_FUENTE_EN_LA_PISTA));
 }
 
 /**
@@ -207,6 +217,27 @@ describe("la pista", () => {
     expect(andando(contenedor)).toEqual([false, true, false, false, false]);
     // El que salió conserva su fuente (no la pide de nuevo al volver); los que todavía no fueron activos no tienen ninguna.
     expect(fuentes(contenedor)).toEqual(["/lujo/giro-uno/bucle-720.mp4", "/lujo/giro-dos/bucle-720.mp4", null, null, null]);
+  });
+
+  // M2 de la revisión de la tarea 9, visto en Chromium en la tarea 17: saltar del primero al quinto con el índice pedía los tres videos
+  // de en medio (cada tramo que pasa de largo queda activo de 65 a 200 ms).
+  it("al saltar con el índice, los tramos que pasan de largo no piden su video: lo pide el que queda activo, después de la espera", async () => {
+    const contenedor = await hidratar();
+    await giroEnPantalla(contenedor);
+    await irAlTramo(contenedor, 0);
+    expect(fuentes(contenedor)).toEqual(["/lujo/giro-uno/bucle-720.mp4", null, null, null, null]);
+
+    for (const tramo of [1, 2, 3]) {
+      await pasarPorElTramo(contenedor, tramo);
+      await act(async () => vi.advanceTimersByTime(200));
+    }
+    await pasarPorElTramo(contenedor, 4);
+    await act(async () => vi.advanceTimersByTime(ESPERA_DE_LA_FUENTE_EN_LA_PISTA - 1));
+    expect(fuentes(contenedor)).toEqual(["/lujo/giro-uno/bucle-720.mp4", null, null, null, null]);
+
+    await act(async () => vi.advanceTimersByTime(1));
+    expect(fuentes(contenedor)).toEqual(["/lujo/giro-uno/bucle-720.mp4", null, null, null, "/lujo/giro-cinco/bucle-720.mp4"]);
+    expect(andando(contenedor)).toEqual([false, false, false, false, true]);
   });
 
   it("en pausa, el tramo nuevo no arranca", async () => {
@@ -456,6 +487,36 @@ describe("la pista con el teclado y el lector", () => {
     await irAlTramo(contenedor, 4);
     expect(document.activeElement).toBe(document.body);
   });
+
+  // N1 de la revisión de la tarea 9, visto en Chromium en la tarea 17: con el foco en «Ver la ficha», un clic en un lugar que no se
+  // enfoca (el texto del tramo) lo suelta sin `relatedTarget`; bajar al tramo siguiente se lo devolvía.
+  it("si la persona soltó el foco de un tramo que se ve (un clic en un lugar que no se enfoca), bajar no se lo devuelve", async () => {
+    const contenedor = await hidratar();
+    await giroEnPantalla(contenedor);
+    await irAlTramo(contenedor, 0);
+    const ficha = pasosDe(contenedor)[0]!.querySelector<HTMLElement>("[data-ver-la-ficha]")!;
+
+    await act(async () => ficha.focus());
+    await act(async () => ficha.blur());
+    await irAlTramo(contenedor, 1);
+
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("si el navegador soltó el foco porque el tramo se tapó (`inert`), bajar sí lo pasa al tramo nuevo", async () => {
+    const contenedor = await hidratar();
+    await giroEnPantalla(contenedor);
+    await irAlTramo(contenedor, 0);
+    const ficha = (i: number) => pasosDe(contenedor)[i]!.querySelector<HTMLElement>("[data-ver-la-ficha]")!;
+
+    await act(async () => ficha(0).focus());
+    // Lo que haría un navegador que suelta el foco de lo tapado antes de que la pista lo mude.
+    pasosDe(contenedor)[0]!.setAttribute("inert", "");
+    await act(async () => ficha(0).blur());
+    await irAlTramo(contenedor, 1);
+
+    expect(document.activeElement).toBe(ficha(1));
+  });
 });
 
 describe("el texto y el índice", () => {
@@ -562,6 +623,70 @@ describe("la vista en vivo", () => {
 
     expect(pasosDe(contenedor).map((paso) => paso.dataset.estado)).toEqual(["antes", "antes", "antes", "activo"]);
     expect(contenedor.querySelector<HTMLElement>("[data-pista]")!.style.getPropertyValue("--avance")).toBe("1");
+  });
+});
+
+// M5 de la revisión de la tarea 9, visto en Chromium en la tarea 17: al entrar por `/#catalogo`, el navegador baja hasta el catálogo
+// con la fila quieta; al hidratar, la pista mide cinco pantallas más y el catálogo quedaba 4122 px más abajo (el anclaje del scroll no
+// lo corrige: las tarjetas de la vitrina se mueven con `view()`).
+describe("la dirección al entrar", () => {
+  /** Una sección de la página, con su lugar en la pantalla. */
+  function seccionDespues(id: string, arriba: number): HTMLElement {
+    const seccion = document.createElement("section");
+    seccion.id = id;
+    seccion.getBoundingClientRect = () => ({ top: arriba }) as DOMRect;
+    seccion.scrollIntoView = vi.fn();
+    document.body.append(seccion);
+    return seccion;
+  }
+  afterEach(() => history.replaceState(null, "", location.pathname));
+  /** La pasarela como la manda el servidor, hidratada en la página antes (o después) de la sección. */
+  async function hidratarJuntoA(seccion: HTMLElement, lugar: "antes" | "despues"): Promise<HTMLElement> {
+    const elemento = elementoDe(pasarelaDeGiros(), {});
+    const contenedor = document.createElement("div");
+    contenedor.innerHTML = renderToString(elemento);
+    if (lugar === "antes") seccion.before(contenedor);
+    else seccion.after(contenedor);
+    await act(async () => {
+      raices.push(hydrateRoot(contenedor, elemento));
+    });
+    return contenedor;
+  }
+
+  it("si el navegador ya bajó hasta la sección de la dirección, al pasar a la pista la vuelve a poner en su lugar", async () => {
+    history.replaceState(null, "", "#catalogo");
+    const catalogo = seccionDespues("catalogo", 0);
+    const contenedor = await hidratarJuntoA(catalogo, "antes");
+
+    expect(seccionDe(contenedor).dataset.modo).toBe("pista");
+    expect(catalogo.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(catalogo.scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "instant" });
+  });
+
+  it("si la persona ya se movió de la sección (no está en su lugar), no la mueve", async () => {
+    history.replaceState(null, "", "#catalogo");
+    const catalogo = seccionDespues("catalogo", 640);
+    await hidratarJuntoA(catalogo, "antes");
+
+    expect(catalogo.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("una dirección de ficha (`#perfume/<ancla>`) es de la vitrina: no la mueve", async () => {
+    history.replaceState(null, "", "#perfume/afnan-9pm");
+    const ficha = seccionDespues("perfume/afnan-9pm", 0);
+    await hidratarJuntoA(ficha, "antes");
+
+    expect(ficha.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it("una sección antes de la pasarela no cambia de lugar: no la mueve", async () => {
+    history.replaceState(null, "", "#portada");
+    const portada = seccionDespues("portada", 0);
+    const contenedor = await hidratarJuntoA(portada, "despues");
+
+    expect(seccionDe(contenedor).dataset.modo).toBe("pista");
+
+    expect(portada.scrollIntoView).not.toHaveBeenCalled();
   });
 });
 

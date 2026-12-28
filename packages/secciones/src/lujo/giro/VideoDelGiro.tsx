@@ -45,6 +45,7 @@ export function VideoDelGiro({
   pedido = false,
   tamanos = TAMANOS_DEL_GIRO,
   idDelGiro,
+  esperaDeLaFuente = 0,
   alFallar,
 }: {
   material: MaterialDeGiro;
@@ -58,6 +59,11 @@ export function VideoDelGiro({
   tamanos?: string;
   /** Su nombre en la pausa (`pausa.ts`), el mismo que su `ControlDelGiro`. */
   idDelGiro?: string;
+  /**
+   * Lo que tiene que poder andar antes de recibir la fuente, en ms (por omisión, nada). La pista de la pasarela de giros pide
+   * `ESPERA_DE_LA_FUENTE_EN_LA_PISTA`: así un tramo que pasa de largo al saltar con el índice no baja su video.
+   */
+  esperaDeLaFuente?: number;
   alFallar: () => void;
 }): ReactNode {
   const referencia = useRef<HTMLDivElement>(null);
@@ -86,11 +92,18 @@ export function VideoDelGiro({
   const puedeAndar = activo && (seMueve || pedido) && !conexionSinGiro(navegador) && !fallo;
   const debeAndar = puedeAndar && fuente !== null && seVe && pestanaVisible && !enPausa;
 
-  // La fuente, a una pantalla de distancia y solo si puede andar; elegida una vez, con el ancho y el formato de este navegador.
+  // La fuente, a una pantalla de distancia y solo si puede andar (desde hace `esperaDeLaFuente`); elegida una vez, con el ancho y el
+  // formato de este navegador.
   useEffect(() => {
     if (fuente !== null || !puedeAndar || !cerca) return;
-    setFuente(fuenteDelGiro(material, { ancho: window.innerWidth, puedeWebm: puedeReproducirWebm() }));
-  }, [fuente, puedeAndar, cerca, material]);
+    const elegir = () => setFuente(fuenteDelGiro(material, { ancho: window.innerWidth, puedeWebm: puedeReproducirWebm() }));
+    if (esperaDeLaFuente <= 0) {
+      elegir();
+      return;
+    }
+    const espera = setTimeout(elegir, esperaDeLaFuente);
+    return () => clearTimeout(espera);
+  }, [fuente, puedeAndar, cerca, material, esperaDeLaFuente]);
 
   // Anda o se pausa. Un `play()` que el navegador no deja (iPhone con ahorro de energía) es como un video que no llega; uno cortado por
   // un `pause()` no es un error.

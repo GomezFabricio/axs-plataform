@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeMovimiento, Renderizador } from "../../src";
 import { crearRegistroDeLujo } from "../../src/lujo";
+import { ESPERA_DE_LA_FUENTE_EN_LA_PISTA } from "../../src/lujo/estatica";
 import { seguirLosGiros } from "../../src/lujo/giro/pausa";
 import { instalarDispositivo } from "../soporte/dispositivo";
 import { instalarObservadores } from "../soporte/giro";
@@ -27,6 +28,8 @@ beforeEach(() => {
   observadores = instalarObservadores();
   dispositivo.fijar(false);
   vi.stubGlobal("innerWidth", 1440);
+  // El tramo activo recibe su fuente después de `ESPERA_DE_LA_FUENTE_EN_LA_PISTA`: el reloj lo maneja el test.
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 });
 
 afterEach(() => {
@@ -36,6 +39,7 @@ afterEach(() => {
   act(() => seguirLosGiros());
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 async function hidratar(): Promise<HTMLElement> {
@@ -57,11 +61,12 @@ const pasos = (contenedor: HTMLElement) => [...contenedor.querySelectorAll<HTMLE
 const centinelas = (contenedor: HTMLElement) => [...contenedor.querySelectorAll<HTMLElement>("[data-centinela]")];
 const conFuente = (contenedor: HTMLElement) => contenedor.querySelectorAll("video[src]").length;
 
-/** La persona baja: el centinela del tramo cruza el medio de la pantalla (el anterior ya lo dejó). */
+/** La persona baja: el centinela del tramo cruza el medio de la pantalla (el anterior ya lo dejó), y se queda ahí lo que espera la fuente. */
 async function bajarHasta(contenedor: HTMLElement, indice: number): Promise<void> {
   const todos = centinelas(contenedor);
   if (indice > 0) await observadores.poner("lejos", todos[indice - 1]!);
   await observadores.poner("enPantalla", todos[indice]!);
+  await act(async () => vi.advanceTimersByTime(ESPERA_DE_LA_FUENTE_EN_LA_PISTA));
 }
 
 describe("la pasarela de giros al bajar", () => {

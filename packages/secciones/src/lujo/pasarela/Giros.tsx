@@ -9,7 +9,9 @@ import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
 import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
 import { Precio } from "../../basicos/Precio";
 import { hayParaCuando, LoQueDiceElParaCuando } from "../../catalogo/catalogo/DatosDelProducto";
+import { PREFIJO_DE_LA_FICHA } from "../../catalogo/vitrina/direccion";
 import { useSeMueve } from "../../movimiento/seMueve";
+import { ESPERA_DE_LA_FUENTE_EN_LA_PISTA } from "../estatica";
 import { ControlDelGiro } from "../giro/ControlDelGiro";
 import { ANCHO_DEL_GIRO_GRANDE, conexionSinGiro, TAMANOS_DEL_GIRO } from "../giro/fuente";
 import { VideoDelGiro } from "../giro/VideoDelGiro";
@@ -55,6 +57,9 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
   const pasos = useRef<HTMLLIElement[]>([]);
   const escena = useRef<HTMLDivElement>(null);
   const refDelIndice = useRef<HTMLElement>(null);
+  const refDeLaSeccion = useRef<HTMLElement>(null);
+  /** La sección de la dirección con la que se entró, si va después de la pasarela y el navegador ya la puso en su lugar. */
+  const destinoDeLaDireccion = useRef<HTMLElement | null>(null);
   /** Dónde está el foco dentro de la lista: en qué tramo y si en «Ver la ficha» o en el control. */
   const enfocado = useRef<{ tramo: number; enElControl: boolean } | null>(null);
   const activoAntes = useRef(activo);
@@ -77,6 +82,19 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
     destino?.focus({ preventScroll: true });
   }, [activo, modo]);
 
+  // Al entrar por la dirección de una sección que va después (`/#catalogo`), el navegador ya bajó hasta ella con la fila; la pista
+  // mide varias pantallas más y la empujaría hacia abajo (el anclaje del scroll no lo corrige si lo de arriba se mueve con `view()`).
+  // Se mira al hidratar, todavía con la fila, y al pasar a la pista se la vuelve a poner en su lugar, antes de que se pinte.
+  useLayoutEffect(() => {
+    destinoDeLaDireccion.current = destinoEnSuLugar(refDeLaSeccion.current);
+  }, []);
+  useLayoutEffect(() => {
+    const destino = destinoDeLaDireccion.current;
+    if (modo !== "pista" || destino === null) return;
+    destinoDeLaDireccion.current = null;
+    destino.scrollIntoView({ block: "start", behavior: "instant" });
+  }, [modo]);
+
   // El alto del índice, para que el texto le deje su lugar (crece si los nombres van en dos filas).
   useEffect(() => {
     const elemento = refDelIndice.current;
@@ -98,10 +116,15 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
     const tramo = paso === null ? -1 : pasos.current.indexOf(paso);
     enfocado.current = tramo === -1 ? null : { tramo, enElControl: evento.target.closest("[data-control-giro]") !== null };
   };
-  // Se olvida dónde estaba solo si el foco se fue a otra parte; si se perdió (el tramo se tapó), se recuerda para devolverlo.
+  // Se olvida dónde estaba si el foco se fue a otra parte o si la persona lo soltó (un clic en un lugar que no se enfoca: sin
+  // `relatedTarget`, con el tramo a la vista); si se perdió porque el tramo se tapó (`inert`), se recuerda para devolverlo.
   const alDesenfocar = (evento: FocusEvent<HTMLOListElement>) => {
     const siguiente = evento.relatedTarget;
-    if (siguiente instanceof Node && !evento.currentTarget.contains(siguiente)) enfocado.current = null;
+    if (siguiente instanceof Node) {
+      if (!evento.currentTarget.contains(siguiente)) enfocado.current = null;
+      return;
+    }
+    if (evento.target.closest("[inert]") === null) enfocado.current = null;
   };
   const idDelTitulo = `${base}-titulo`;
   const cantidad = diapositivas.length;
@@ -109,6 +132,7 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
 
   return (
     <section
+      ref={refDeLaSeccion}
       id={anclaDe(seccion.tipo)}
       className="giros"
       data-giros=""
@@ -194,6 +218,19 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
   );
 }
 
+/**
+ * La sección que nombra la dirección (`#<id>`), si va después de la pasarela y está donde la deja el salto del navegador (arriba, con
+ * su `scroll-margin-top`). Una dirección de ficha es de la vitrina, y una sección de antes no cambia de lugar.
+ */
+function destinoEnSuLugar(pasarela: HTMLElement | null): HTMLElement | null {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (pasarela === null || id === "" || `#${id}`.startsWith(PREFIJO_DE_LA_FICHA)) return null;
+  const destino = document.getElementById(id);
+  if (destino === null || pasarela.contains(destino) || !(pasarela.compareDocumentPosition(destino) & Node.DOCUMENT_POSITION_FOLLOWING)) return null;
+  const margen = Number.parseFloat(getComputedStyle(destino).scrollMarginTop) || 0;
+  return Math.abs(destino.getBoundingClientRect().top - margen) <= 2 ? destino : null;
+}
+
 /** El ancho de un cuadro de la fila: una de cinco columnas en escritorio (un 20 % de la pantalla) y el 80 % del carrusel en el celular. */
 const TAMANOS_DE_LA_FILA = `(max-width: ${ANCHO_DEL_GIRO_GRANDE - 1}px) 80vw, 20vw`;
 
@@ -253,6 +290,7 @@ function Paso({
                 pedido={pedido}
                 tamanos={tamanos}
                 idDelGiro={idDelGiro}
+                esperaDeLaFuente={estado === null ? 0 : ESPERA_DE_LA_FUENTE_EN_LA_PISTA}
                 alFallar={alFallar}
               />
             )}
