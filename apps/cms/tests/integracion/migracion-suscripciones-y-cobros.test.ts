@@ -236,6 +236,25 @@ describe("la migración de las suscripciones y los cobros", () => {
     }
   });
 
+  it("una cortesía sin motivo (escrita directo en la base) no es la de la migración: frena", async () => {
+    const clienta = await crearClienta();
+    const sinMotivo = await payload.db.create({
+      collection: "suscripciones",
+      data: { clienta: clienta.id, plan: "generico", periodicidad: "mensual", medio: "cortesia", estado: "activa", monto: 0, montoSinCupon: 0, referencia: "cccccccccccccccccccccccc" },
+    });
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    try {
+      await expect(COBROS.down(argumentos)).rejects.toThrow(mensaje("suscripciones"));
+
+      expect(await esquema()).toEqual(antes);
+      expect(await filas("suscripciones")).toBe(1);
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.db.deleteOne({ collection: "suscripciones", where: { id: { equals: sinMotivo.id } } }));
+    }
+  });
+
   it("la comprobación sola deja pasar las tablas vacías y se niega con una fila", async () => {
     const { db } = await argumentosDeMigracion(payload);
     await expect(comprobarQueNoHayDatosDeCobros(db)).resolves.toBeUndefined();

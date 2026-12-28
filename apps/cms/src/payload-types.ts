@@ -3019,7 +3019,7 @@ export interface AvisoDePago {
   estado: 'recibido' | 'procesado' | 'ignorado' | 'fallido';
   intentos?: number | null;
   /**
-   * El error sin datos de la clienta ni del pago.
+   * El error sin datos del cliente ni del pago.
    */
   ultimoError?: string | null;
   /**

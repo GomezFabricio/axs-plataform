@@ -461,7 +461,7 @@ export async function crearSuscripcion(clienta: Pick<Clienta, "id">, datos?: Par
 
 /**
  * Un cobro de prueba, escrito como sistema: el cobro de un período de la clienta, pendiente y de 29900 pesos por Mercado Pago.
- * `datos` pisa cualquier campo. Un cobro no se borra por la API: el test que lo necesita lo quita con `quitarCobrosDe`.
+ * `datos` pisa cualquier campo. Un cobro no se borra por la API: el test que lo necesita lo quita con `quitarCobrosYSuscripcionesDe`.
  */
 export async function crearCobro(clienta: Pick<Clienta, "id">, datos?: Partial<Omit<Cobro, "clienta">>): Promise<Cobro> {
   const payload = await obtenerPayloadDeTest();

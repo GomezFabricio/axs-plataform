@@ -1,4 +1,4 @@
-import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig } from "payload";
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig, PayloadRequest } from "payload";
 import { number, text } from "payload/shared";
 import type { NumberFieldValidation, TextFieldValidation } from "payload/shared";
 import { esSlugReservado } from "@axs/cms-client";
@@ -56,18 +56,41 @@ const validarSlug: TextFieldValidation = (valor, opciones) => {
 
 /** Lo que dice un cliente con cobros que se intenta borrar: el borrado del contenido es otra acción (D42). */
 const MENSAJE_DE_CLIENTA_CON_COBROS = "Este cliente tiene cobros: usá «Borrar el contenido» desde su suscripción.";
+const MENSAJE_DE_CLIENTA_CON_UN_DEBITO_VIVO = "Este cliente tiene un débito que sigue vivo en Mercado Pago: cancelalo antes de borrarlo.";
+const MENSAJE_DE_CLIENTA_CON_SUCESOS_SIN_ENTREGAR = "Este cliente tiene sucesos de cobro sin entregar: esperá a que se entreguen antes de borrarlo.";
 const MENSAJE_DE_LA_ANONIMIZACION = "La anonimización de un cliente la fija solo el sistema.";
 
+/** ¿Alguna de sus suscripciones tiene un débito con id en Mercado Pago que no está cancelado? (D47: sigue cobrando hasta que entre la cancelación.) */
+async function tieneUnDebitoVivo(req: PayloadRequest, clienta: number): Promise<boolean> {
+  const { docs } = await req.payload.db.find<{ debitos?: Array<{ idDelDebito?: string | null; estado?: string }> | null }>({
+    collection: "suscripciones",
+    where: { clienta: { equals: clienta } },
+    pagination: false,
+    req,
+  });
+  return docs.some((suscripcion) => (suscripcion.debitos ?? []).some((debito) => Boolean(debito.idDelDebito) && debito.estado !== "cancelado"));
+}
+
 /**
- * Borrar una clienta (D42): se rechaza si tiene cobros, que son el libro del dinero y no se borran ni quedan sin dueño, tampoco por
- * el sistema. Sin cobros, se borran con ella sus suscripciones (una cortesía, o una pendiente que nadie pagó), en la misma
- * transacción y sin hooks: `suscripciones.clienta` es obligatoria y la clave foránea de la base haría fallar el borrado con un error
- * ajeno. Va después de `recordarTitularesDeLaClienta`, que solo lee.
+ * Borrar una clienta (D42): se rechaza, sin cambiar nada, si tiene cobros (el libro del dinero no se borra ni queda sin dueño), si
+ * alguna suscripción tiene un débito que sigue vivo en Mercado Pago (borrarla se llevaría la única fila desde la que la conciliación
+ * repite la cancelación, D47) o si tiene sucesos de cobro sin entregar (la clave foránea les vaciaría la clienta). Vale también para
+ * el sistema. Sin nada de eso, se borran con ella sus suscripciones (una cortesía, o una pendiente que nadie pagó), en la misma
+ * transacción y con `db.deleteMany`, que no corre hooks: ninguna persona ni servicio borra una suscripción directo, pero
+ * `suscripciones.clienta` es obligatoria y la clave foránea haría fallar el borrado con un error ajeno. Va después de
+ * `recordarTitularesDeLaClienta`, que solo lee.
  */
 const rechazarBorrarConCobrosYBorrarSusSuscripciones: CollectionBeforeDeleteHook = async ({ id, req }) => {
   const clienta = Number(id);
-  const { totalDocs } = await req.payload.db.count({ collection: "cobros", where: { clienta: { equals: clienta } }, req });
-  if (totalDocs > 0) throw new PermisoDenegado(MENSAJE_DE_CLIENTA_CON_COBROS);
+  const { totalDocs: cobros } = await req.payload.db.count({ collection: "cobros", where: { clienta: { equals: clienta } }, req });
+  if (cobros > 0) throw new PermisoDenegado(MENSAJE_DE_CLIENTA_CON_COBROS);
+  if (await tieneUnDebitoVivo(req, clienta)) throw new PermisoDenegado(MENSAJE_DE_CLIENTA_CON_UN_DEBITO_VIVO);
+  const { totalDocs: sucesos } = await req.payload.db.count({
+    collection: "sucesos-pendientes",
+    where: { and: [{ clienta: { equals: clienta } }, { entregadoEn: { exists: false } }] },
+    req,
+  });
+  if (sucesos > 0) throw new PermisoDenegado(MENSAJE_DE_CLIENTA_CON_SUCESOS_SIN_ENTREGAR);
   await req.payload.db.deleteMany({ collection: "suscripciones", where: { clienta: { equals: clienta } }, req });
 };
 

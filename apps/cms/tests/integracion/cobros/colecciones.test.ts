@@ -375,20 +375,23 @@ describe("los libros no se borran ni se reescriben", () => {
     );
   });
 
-  it("una suscripción con cobros no se borra, tampoco por el sistema; una sin cobros sí", async () => {
+  it("una suscripción no se borra directo, con o sin cobros, con o sin overrideAccess y tampoco por el sistema", async () => {
     const conCobros = await crearClienta();
     const suscripcion = await crearSuscripcion(conCobros);
     await crearCobro(conCobros, { suscripcion: suscripcion.id });
     const sinCobros = await crearClienta();
     const sola = await crearSuscripcion(sinCobros);
+    const dueno = await crearAdministradorAxs();
+    const mensaje = "Las suscripciones no se borran.";
 
-    expect(await mensajeDe(payload.delete({ collection: "suscripciones", id: suscripcion.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }))).toBe(
-      "Una suscripción con cobros no se borra.",
-    );
-    await payload.delete({ collection: "suscripciones", id: sola.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    expect(await mensajeDe(payload.delete({ collection: "suscripciones", id: suscripcion.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }))).toBe(mensaje);
+    expect(await mensajeDe(payload.delete({ collection: "suscripciones", id: sola.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }))).toBe(mensaje);
+    expect(await mensajeDe(payload.delete({ collection: "suscripciones", id: sola.id, overrideAccess: true, user: dueno }))).toBe(mensaje);
+    expect(await mensajeDe(payload.delete({ collection: "suscripciones", id: sola.id, overrideAccess: false, user: dueno }))).not.toBe("no se rechazó");
+    expect((await pedir("DELETE", `/api/suscripciones/${sola.id}`, { como: dueno })).status).toBe(403);
 
     expect(await suscripcionGuardada(suscripcion.id)).toMatchObject({ id: suscripcion.id });
-    expect((await payload.count({ collection: "suscripciones", where: { id: { equals: sola.id } }, overrideAccess: true })).totalDocs).toBe(0);
+    expect(await suscripcionGuardada(sola.id)).toMatchObject({ id: sola.id });
   });
 
   const entrada = <T extends { en: string; a: unknown }>(dia: number, a: T["a"], extra: Partial<T> = {}): T =>
@@ -746,18 +749,83 @@ describe("borrar un cliente", () => {
     expect((await payload.count({ collection: "suscripciones", where: { id: { equals: cortesia.id } }, overrideAccess: true })).totalDocs).toBe(0);
   });
 
-  it("una con una suscripción pendiente que nadie pagó también se borra, con sus débitos", async () => {
+  /** Todo lo que hay de un cliente en las tablas que un borrado tocaría, para comprobar que un rechazo no cambia nada. */
+  async function loQueTieneEl(clienta: Pick<Clienta, "id">): Promise<unknown> {
+    const suscripciones = await payload.find({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, depth: 0, overrideAccess: true, pagination: false });
+    const sucesos = await payload.find({ collection: "sucesos-pendientes", where: { clienta: { equals: clienta.id } }, depth: 0, overrideAccess: true, pagination: false });
+    const guardada = await payload.count({ collection: "clientas", where: { id: { equals: clienta.id } }, overrideAccess: true });
+    return { clientas: guardada.totalDocs, suscripciones: suscripciones.docs, sucesos: sucesos.docs };
+  }
+
+  const MENSAJE_DEL_DEBITO = "Este cliente tiene un débito que sigue vivo en Mercado Pago: cancelalo antes de borrarlo.";
+  const MENSAJE_DEL_SUCESO = "Este cliente tiene sucesos de cobro sin entregar: esperá a que se entreguen antes de borrarlo.";
+
+  it("una con una suscripción pendiente sin débito vivo se borra, con sus débitos ya cancelados", async () => {
     const clienta = await crearClienta();
     const pendiente = await crearSuscripcion(clienta, {
       estado: "pendiente",
       pagadoHasta: null,
       inicioDelServicio: null,
-      debitos: [{ idDelDebito: "deb-borrado-1", intento: 1, estado: "pendiente", vigente: true }],
+      debitos: [{ idDelDebito: "deb-borrado-1", intento: 1, estado: "cancelado", vigente: false }],
     });
 
     await payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
 
     expect((await payload.count({ collection: "suscripciones", where: { id: { equals: pendiente.id } }, overrideAccess: true })).totalDocs).toBe(0);
+  });
+
+  it("con un débito vivo en Mercado Pago se rechaza y no cambia nada, sea cual sea su estado salvo cancelado", async () => {
+    for (const estado of ["pendiente", "autorizado", "pausado", "cancelando"] as const) {
+      const clienta = await crearClienta();
+      await crearSuscripcion(clienta, {
+        estado: "pendiente",
+        pagadoHasta: null,
+        inicioDelServicio: null,
+        debitos: [
+          { idDelDebito: `deb-viejo-${estado}-${clienta.id}`, intento: 1, estado: "cancelado", vigente: false },
+          { idDelDebito: `deb-vivo-${estado}-${clienta.id}`, intento: 2, estado, vigente: estado !== "cancelando" },
+        ],
+      });
+      const antes = await loQueTieneEl(clienta);
+
+      expect(await mensajeDe(payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA })), estado).toBe(MENSAJE_DEL_DEBITO);
+
+      expect(await loQueTieneEl(clienta), estado).toEqual(antes);
+    }
+  });
+
+  it("un débito ya cancelado, con o sin id, no frena el borrado", async () => {
+    const clienta = await crearClienta();
+    await crearSuscripcion(clienta, {
+      estado: "pendiente",
+      pagadoHasta: null,
+      inicioDelServicio: null,
+      debitos: [{ idDelDebito: null, intento: 1, estado: "cancelado", vigente: false }],
+    });
+
+    await payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+
+    expect((await payload.count({ collection: "clientas", where: { id: { equals: clienta.id } }, overrideAccess: true })).totalDocs).toBe(0);
+  });
+
+  it("con un suceso de cobro sin entregar se rechaza y no cambia nada; entregado, se borra", async () => {
+    const clienta = await crearClienta();
+    await crearSuscripcion(clienta, { medio: "cortesia", monto: 0, montoSinCupon: 0, motivoDeCortesia: "Clienta anterior a los cobros" });
+    const suceso = await payload.create({
+      collection: "sucesos-pendientes",
+      data: { tipo: "suscripcionActivada", clienta: clienta.id, creadoEn: new Date().toISOString() },
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+    const antes = await loQueTieneEl(clienta);
+
+    expect(await mensajeDe(payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }))).toBe(MENSAJE_DEL_SUCESO);
+    expect(await loQueTieneEl(clienta)).toEqual(antes);
+
+    await payload.update({ collection: "sucesos-pendientes", id: suceso.id, data: { entregadoEn: new Date().toISOString() }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    await payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+
+    expect((await payload.count({ collection: "clientas", where: { id: { equals: clienta.id } }, overrideAccess: true })).totalDocs).toBe(0);
   });
 
   it("una clienta anonimizada la fija solo el sistema", async () => {

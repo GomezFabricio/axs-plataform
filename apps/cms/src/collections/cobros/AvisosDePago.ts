@@ -75,7 +75,7 @@ const campos: Field[] = [
     options: opcionesDe(ESTADOS_DE_UN_AVISO, { recibido: "Recibido", procesado: "Procesado", ignorado: "Ignorado", fallido: "Fallido" }),
   },
   { name: "intentos", label: "Intentos", type: "number", defaultValue: 0, min: 0 },
-  { name: "ultimoError", label: "Último error", type: "text", admin: { description: "El error sin datos de la clienta ni del pago." } },
+  { name: "ultimoError", label: "Último error", type: "text", admin: { description: "El error sin datos del cliente ni del pago." } },
   {
     name: "cuerpo",
     label: "Cuerpo",

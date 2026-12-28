@@ -669,3 +669,16 @@ transacción no habría cómo deshacerlo si la entrada no se pudiera escribir. [
 
 **Por qué:** son nombres, reglas y formas que las tareas 7 a 22b consumen y que el plan no fija del todo. **Si está mal:** son cambios
 de un archivo cada una (el hook, el campo o la migración); lo único caro de mover es el nombre de una columna.
+
+**Nota a D69 (2026-12-28, ronda 1 de la revisión de la tarea 6):** la decisión «borrar un cliente borra sus suscripciones sin cobros» se
+afina. Borrarlas se lleva en cascada sus filas de `debitos`, que son lo único desde lo que la conciliación repite la cancelación de un
+débito (D47): un débito con id en Mercado Pago y sin cancelar seguiría cobrando sin que nadie lo vea. Por eso el borrado de un cliente
+se rechaza, sin cambiar nada y también por el sistema, cuando alguna de sus suscripciones tiene un débito con `idDelDebito` y estado
+distinto de `cancelado` (`Este cliente tiene un débito que sigue vivo en Mercado Pago: cancelalo antes de borrarlo.`) o cuando tiene
+sucesos de cobro sin `entregadoEn` (`Este cliente tiene sucesos de cobro sin entregar: esperá a que se entreguen antes de borrarlo.`,
+porque la clave foránea les vaciaría la clienta). Un débito `pedido` sin id todavía no frena el borrado: queda a cargo de la tarea 14
+que un pedido sin respuesta no deje una suscripción sin cobros a la deriva. Además, **ninguna suscripción se borra directo**, con o sin
+cobros, con o sin `overrideAccess`, tampoco por el sistema (`Las suscripciones no se borran.`, «Nadie la borra», sección 6): el
+borrado del cliente usa `db.deleteMany`, que no corre hooks, y es la única forma de que una suscripción sin cobros desaparezca. La
+negativa de la migración compara el motivo de la cortesía con `IS NOT DISTINCT FROM`, así que una cortesía con motivo nulo cuenta como
+fila real. [Decidido por el controlador, a confirmar por Fabricio]

@@ -19,8 +19,9 @@ import { comprobarQueLaTandaPuedeBajar } from '../lib/tandaDeMigraciones'
  * aviso, una revisión, un suceso o un cliente anonimizado. Revertir se llevaría el libro del dinero. **No cuentan** las suscripciones
  * que la migración de cortesía (tarea 7) va a quitar por su cuenta: `medio = cortesia` con el motivo «Clienta anterior a los
  * cobros» (G2 del preflight, D66). Sin esa salvedad ninguna base con clientes podría bajar la tanda. Una cortesía con un cobro sí
- * cuenta, pero la frena la tabla `cobros`, que se mira antes. Es una migración de la tanda de D91 del molde de marca personal:
- * `down()` empieza por las negativas de toda la tanda (`comprobarQueLaTandaPuedeBajar`), que incluye esta en primer lugar.
+ * cuenta, pero la frena la tabla `cobros`, que se mira antes. La comparación del motivo no da nulo con un motivo vacío
+ * (`IS NOT DISTINCT FROM`): una cortesía sin motivo es una fila real y frena. Es una migración de la tanda de D91 del molde de marca
+ * personal: `down()` empieza por las negativas de toda la tanda (`comprobarQueLaTandaPuedeBajar`), que incluye esta en primer lugar.
  */
 
 /** El motivo con que la migración de cortesía (tarea 7) da una cortesía a cada cliente que ya existía. */
@@ -37,7 +38,7 @@ export async function comprobarQueNoHayDatosDeCobros(db: MigrateDownArgs['db']):
     avisos_de_pago: sql`SELECT count(*)::int AS total FROM "avisos_de_pago"`,
     suscripciones: sql`
       SELECT count(*)::int AS total FROM "suscripciones"
-      WHERE NOT ("medio" = 'cortesia' AND "motivo_de_cortesia" = ${MOTIVO_DE_LA_CORTESIA_DE_LA_MIGRACION})`,
+      WHERE NOT ("medio" = 'cortesia' AND "motivo_de_cortesia" IS NOT DISTINCT FROM ${MOTIVO_DE_LA_CORTESIA_DE_LA_MIGRACION}::text)`,
     revisiones_de_cobros: sql`SELECT count(*)::int AS total FROM "revisiones_de_cobros"`,
     avisos_enviados: sql`SELECT count(*)::int AS total FROM "avisos_enviados"`,
     sucesos_pendientes: sql`SELECT count(*)::int AS total FROM "sucesos_pendientes"`,

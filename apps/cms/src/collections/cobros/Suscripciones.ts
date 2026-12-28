@@ -1,13 +1,13 @@
 import { CLAVES_DE_PLAN, PERIODICIDADES } from "@axs/cms-client/claves";
 import { ValidationError } from "payload";
-import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig, Field } from "payload";
+import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
 import { ESTADOS_DE_DEBITO, ESTADOS_DE_SUSCRIPCION } from "../../cobros/dominio/estados";
 import { nuevaReferencia } from "../../cobros/dominio/dinero";
 import { filtroDelEspacio } from "../../panel/filtroDelEspacio";
 import { ocultarSinPermiso, regla } from "../../permisos/acceso";
-import { PermisoDenegado, ReglaIncumplida } from "../../permisos/errores";
+import { ReglaIncumplida } from "../../permisos/errores";
 import { idDeRelacion } from "../../permisos/persona";
-import { camposQueNingunaPersonaEscribe, camposQueNoCambian, elHistorialSoloCrece, opcionesDe, soloElSistemaCambia, validarPesosEnteros } from "./reglasDeLibros";
+import { camposQueNingunaPersonaEscribe, camposQueNoCambian, elHistorialSoloCrece, noSeBorra, opcionesDe, soloElSistemaCambia, validarPesosEnteros } from "./reglasDeLibros";
 
 /**
  * Las suscripciones (diseño de suscripciones y cobros, sección 6): qué paga cada cliente, cada cuánto, por qué medio y hasta
@@ -20,6 +20,8 @@ import { camposQueNingunaPersonaEscribe, camposQueNoCambian, elHistorialSoloCrec
  *   de cobros con `peticionDelSistema`, que es el actor de sistema. El acceso de campo cierra además cada campo, y el hook
  *   `soloElSistemaCambia` cierra la API local con `overrideAccess`, donde ni el acceso de la colección ni el de los campos corren.
  *   Axs cambia una suscripción por las acciones del panel, que pasan por esos mismos servicios y dejan su entrada en `historial`.
+ * - **Nadie la borra,** tampoco con `overrideAccess` ni el sistema: sin cobros, desaparece solo con su cliente, cuyo borrado usa
+ *   `db.deleteMany`, que no corre hooks (`Clientas.ts`).
  * - **Una sola viva por cliente.** Lo juzga el hook con el mensaje de siempre y lo garantiza la base con un índice único parcial
  *   (la migración), para dos pedidos que llegan a la vez.
  * - **Un solo débito vigente** (D47), con otro índice único parcial. Nadie escribe `debitos` salvo `cancelarDebitoAnterior`.
@@ -31,7 +33,7 @@ const MENSAJE_DE_VARIAS_VIVAS = "Este cliente ya tiene una suscripción.";
 const MENSAJE_DE_CORTESIA = "Una cortesía lleva su motivo, de 5 a 200 caracteres.";
 const MENSAJE_DEL_SISTEMA = "Las suscripciones las escribe solo el sistema.";
 const MENSAJE_DE_LO_QUE_NO_CAMBIA = "Una suscripción no cambia de cliente ni de referencia.";
-const MENSAJE_DEL_BORRADO_CON_COBROS = "Una suscripción con cobros no se borra.";
+const MENSAJE_DEL_BORRADO = "Las suscripciones no se borran.";
 
 /** Una suscripción en estos estados ya no cuenta como viva: la clienta puede tener otra. */
 export const ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA = ["dadaDeBaja", "borrada"] as const;
@@ -99,12 +101,6 @@ const unaSolaViva: CollectionBeforeChangeHook = async ({ data, originalDoc, req 
   });
   if (totalDocs > 0) throw new ReglaIncumplida(MENSAJE_DE_VARIAS_VIVAS);
   return data;
-};
-
-/** Una suscripción con cobros no se borra: el libro de cobros la nombra, y borrarla lo dejaría sin su suscripción. */
-const noBorrarConCobros: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  const { totalDocs } = await req.payload.db.count({ collection: "cobros", where: { suscripcion: { equals: Number(id) } }, req });
-  if (totalDocs > 0) throw new PermisoDenegado(MENSAJE_DEL_BORRADO_CON_COBROS);
 };
 
 const campos: Field[] = [
@@ -269,7 +265,7 @@ export const Suscripciones: CollectionConfig = {
       pedirElMotivoDeLaCortesia,
       unaSolaViva,
     ],
-    beforeDelete: [noBorrarConCobros],
+    beforeDelete: [noSeBorra(MENSAJE_DEL_BORRADO)],
   },
   fields: camposQueNingunaPersonaEscribe(campos),
 };
