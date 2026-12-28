@@ -95,3 +95,24 @@ export async function cotizar(pedido: PedidoDeCotizacion, opciones: OpcionesClie
   if (!res.ok) throw new ErrorCms(res.status, "No se pudo cotizar", segundosQuePideEsperar(res));
   return RespuestaDeCotizacionSchema.parse(await res.json());
 }
+
+/** Lo único que dice el estado de un pago (sección 19): ni el monto ni un dato del cliente. */
+export const ESTADOS_DEL_PAGO = ["esperandoPago", "pagado", "rechazado", "vencido"] as const;
+
+export const EstadoDelPagoSchema = z.object({ estado: z.enum(ESTADOS_DEL_PAGO) });
+export type EstadoDelPago = z.infer<typeof EstadoDelPagoSchema>;
+
+/**
+ * El estado de un pago por su referencia: lo consulta la pantalla de vuelta del checkout hasta que el aviso entra (sección 11). Nunca da
+ * por pagado lo que diga la dirección de vuelta: lo dice el CMS. Lanza `ErrorCms` ante cualquier otro estado (404 si la referencia no
+ * existe, 429 con los segundos que pide esperar). Sin caché y sin cookies; devuelve solo `{ estado }`.
+ */
+export async function consultarEstadoDelPago(referencia: string, opciones: OpcionesCliente = {}): Promise<EstadoDelPago> {
+  const res = await fetch(`${baseUrlDe(opciones)}/api/cobros/estado/${encodeURIComponent(referencia)}`, {
+    credentials: "omit",
+    cache: "no-store",
+  });
+  if (!res.ok) throw new ErrorCms(res.status, "No se pudo consultar el pago", segundosQuePideEsperar(res));
+  const { estado } = EstadoDelPagoSchema.parse(await res.json());
+  return { estado };
+}

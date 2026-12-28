@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
 import * as rutaAvisosDeMercadoPago from "@/app/api/cobros/avisos/mercado-pago/route";
 import * as rutaCotizar from "@/app/api/cobros/cotizar/route";
+import * as rutaEstadoDelPago from "@/app/api/cobros/estado/[referencia]/route";
 import * as rutaPrecios from "@/app/api/cobros/precios/route";
 import * as rutaAbrirVistaPrevia from "@/app/api/sitios/[slug]/abrir-vista-previa/route";
 import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
@@ -109,6 +110,12 @@ export async function pedir(
   if (pathname === "/api/cobros/cotizar") {
     if (metodo !== "POST") throw new Error(`/api/cobros/cotizar solo atiende POST, no ${metodo}`);
     return rutaCotizar.POST(peticion);
+  }
+  // El estado de un pago (sección 19): Next le da a la ruta la `referencia` del segmento dinámico; acá se la arma igual.
+  const delEstado = /^\/api\/cobros\/estado\/([^/]+)$/.exec(pathname);
+  if (delEstado) {
+    if (metodo !== "GET") throw new Error(`/api/cobros/estado/<referencia> solo atiende GET, no ${metodo}`);
+    return rutaEstadoDelPago.GET(peticion, { params: Promise.resolve({ referencia: decodeURIComponent(delEstado[1]!) }) });
   }
   if (!pathname.startsWith("/api/")) throw new Error(`Ruta fuera de la API: ${ruta}`);
 

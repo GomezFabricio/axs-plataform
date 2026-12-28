@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import * as barril from "../src";
-import { ErrorCms, CotizacionSchema, PedidoDeCotizacionSchema, PreciosPublicosSchema, cotizar, obtenerPrecios } from "../src";
+import { ErrorCms, CotizacionSchema, EstadoDelPagoSchema, PedidoDeCotizacionSchema, PreciosPublicosSchema, consultarEstadoDelPago, cotizar, obtenerPrecios } from "../src";
 import type { PreciosPublicos } from "../src";
 
 const BASE = "http://cms.prueba";
@@ -125,8 +125,47 @@ describe("los esquemas", () => {
   });
 
   it("salen por el barril las funciones y los esquemas", () => {
-    for (const nombre of ["obtenerPrecios", "cotizar", "PreciosPublicosSchema", "CotizacionSchema", "PedidoDeCotizacionSchema"] as const) {
+    for (const nombre of [
+      "obtenerPrecios",
+      "cotizar",
+      "consultarEstadoDelPago",
+      "PreciosPublicosSchema",
+      "CotizacionSchema",
+      "PedidoDeCotizacionSchema",
+      "EstadoDelPagoSchema",
+    ] as const) {
       expect(barril[nombre]).toBeDefined();
     }
+  });
+});
+
+describe("consultarEstadoDelPago", () => {
+  it("pide el estado de esa referencia sin caché ni cookies y devuelve solo el estado", async () => {
+    const simulado = simularFetch(respuesta({ estado: "pagado", monto: 29900 }));
+
+    await expect(consultarEstadoDelPago("abcdefghijklmnopqrstuvwx", { baseUrl: BASE })).resolves.toEqual({ estado: "pagado" });
+
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/cobros/estado/abcdefghijklmnopqrstuvwx`);
+    expect(simulado.mock.calls[0]![1]).toMatchObject({ credentials: "omit", cache: "no-store" });
+  });
+
+  it("escapa la referencia en la dirección", async () => {
+    const simulado = simularFetch(respuesta({ estado: "esperandoPago" }));
+    await consultarEstadoDelPago("a/b?c", { baseUrl: BASE });
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/cobros/estado/a%2Fb%3Fc`);
+  });
+
+  it("lanza ErrorCms con el estado ante un 404 o un 429, y los segundos que pide esperar", async () => {
+    simularFetch(respuesta({ error: "No se puede consultar ese pago ahora." }, 404));
+    await expect(consultarEstadoDelPago("x", { baseUrl: BASE })).rejects.toMatchObject({ estado: 404 });
+    simularFetch(respuesta({ error: "No se puede consultar ese pago ahora." }, 429, { "Retry-After": "30" }));
+    const error = await consultarEstadoDelPago("x", { baseUrl: BASE }).catch((motivo: unknown) => motivo);
+    expect(error).toBeInstanceOf(ErrorCms);
+    expect(error).toMatchObject({ estado: 429, reintentarEnSegundos: 30 });
+  });
+
+  it("el esquema acepta solo los cuatro estados", () => {
+    for (const estado of ["esperandoPago", "pagado", "rechazado", "vencido"]) expect(EstadoDelPagoSchema.safeParse({ estado }).success, estado).toBe(true);
+    expect(EstadoDelPagoSchema.safeParse({ estado: "aprobado" }).success).toBe(false);
   });
 });
