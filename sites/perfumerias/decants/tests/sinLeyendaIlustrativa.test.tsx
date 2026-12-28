@@ -1,6 +1,5 @@
 import { TEXTOS_DE_LAS_FOTOS_DE_PARTIDA, type ContenidoDeSitio } from "@axs/cms-client";
-import { seccionesDeMuestraDeDecants } from "@axs/cms-client/fixtures";
-import { contenidoDibujableDeDecants as contenidoDeDecants } from "./soporte/contenidoDibujable";
+import { contenidoDeDecants, seccionesDeMuestraDeDecants } from "@axs/cms-client/fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PaginaDelSitio } from "@/components/PaginaDelSitio";

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { contenidoDibujableDeDecants as contenidoDeDecants } from "./soporte/contenidoDibujable";
+import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { archivosDe } from "@axs/secciones/guardias";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";

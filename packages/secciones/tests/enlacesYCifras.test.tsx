@@ -1,5 +1,5 @@
 import { VARIANTES, type Ajustes, type Seccion, type SeccionDe } from "@axs/cms-client";
-import { contenidoDeSabrina, seccionesDeMuestra, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
+import { contenidoDeDecants, contenidoDeSabrina, seccionesDeMuestra, seccionesMaximas, seccionesMinimas, seccionesSinFotos } from "@axs/cms-client/fixtures";
 import { Window } from "happy-dom";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -61,8 +61,8 @@ function hojasDe(html: string): string {
 }
 
 describe("los enlaces", () => {
-  // `enlaces.conFoto` llega con su componente en la tarea 12 del rediseño: ahí sale de la exclusión de `variantesDelRediseno.ts`.
-  for (const variante of variantesDelRegistroComun("enlaces")) {
+  // Las dos formas de lista (las de filas con flecha). `conFoto` es otra sección (botones y una foto) y tiene su `describe` más abajo.
+  for (const variante of variantesDelRegistroComun("enlaces").filter((candidata) => candidata !== "conFoto")) {
     describe(variante, () => {
       const seccion = conVariante(seccionesDeMuestra.enlaces, variante);
 
@@ -200,6 +200,215 @@ describe("los enlaces", () => {
       else expect(estilo).toContain("border-bottom:1px solid var(--borde-tenue)");
       expect(estilo).not.toMatch(/box-shadow|background/);
     });
+  });
+});
+
+describe("los enlaces con foto", () => {
+  const FOTO = { url: "https://archivos.ejemplo.test/mano-con-viales.webp", textoAlternativo: "Una mano abierta con cuatro frasquitos de vidrio en la palma" };
+  const ACCION_DE_SECCION = { tipo: "seccion", destino: "faq" } as const;
+  const base: Enlaces = {
+    ...seccionesDeMuestra.enlaces,
+    variante: "conFoto",
+    titulo: "Escribinos.",
+    bajada: "Estamos en Formosa.",
+    imagen: FOTO,
+    enlaces: [
+      { texto: "WhatsApp", icono: "whatsapp-logo", accion: seccionesDeMuestra.enlaces.enlaces[0]!.accion, destacado: true },
+      { texto: "Instagram", icono: "instagram-logo", accion: seccionesDeMuestra.enlaces.enlaces[1]!.accion, destacado: false },
+      { texto: "Las preguntas", icono: "arrow-right", accion: ACCION_DE_SECCION, destacado: false },
+    ],
+  };
+  const conFoto = (cambios: Partial<Enlaces> = {}): Enlaces => ({ ...base, ...cambios });
+  const hoja = () => hojasDe(dibujar(base));
+
+  function dibujarCon(seccion: Seccion, ajustes: Ajustes, estilo: "suave" | "sin-animacion" = "suave"): string {
+    const Componente = REGISTRO_DE_CATALOGO.enlaces!["conFoto"] as ComponenteDeSeccion<Seccion>;
+    return renderToStaticMarkup(
+      <ProveedorDeMovimiento estilo={estilo}>
+        <Componente seccion={seccion} ajustes={ajustes} />
+      </ProveedorDeMovimiento>,
+    );
+  }
+
+  it("dibuja el título, la bajada, los enlaces y la foto", () => {
+    const documento = documentoDe(dibujar(base));
+    const seccion = documento.querySelector("section")!;
+    const titulo = seccion.querySelector("h2")!;
+
+    expect(seccion.getAttribute("id")).toBe("enlaces");
+    expect(titulo.textContent).toBe("Escribinos.");
+    expect(seccion.getAttribute("aria-labelledby")).toBe(titulo.getAttribute("id"));
+    expect(seccion.querySelector("p")!.textContent).toBe("Estamos en Formosa.");
+    const foto = seccion.querySelector("figure img")!;
+    expect(foto.getAttribute("src")).toBe(FOTO.url);
+    expect(foto.getAttribute("alt")).toBe(FOTO.textoAlternativo);
+    const enlaces = [...seccion.querySelectorAll("a")];
+    expect(enlaces.map((enlace) => enlace.textContent)).toEqual(["WhatsApp", "Instagram", "Las preguntas"]);
+    base.enlaces.forEach((enlace, i) => expect(enlaces[i]!.getAttribute("href")).toBe(atributosDeAccion(enlace.accion, AJUSTES).href));
+  });
+
+  it("el primer enlace es el lleno y los demás son de borde", () => {
+    const enlaces = [...documentoDe(dibujar(base)).querySelectorAll("a")];
+
+    expect(enlaces[0]!.getAttribute("style")).toContain("background:var(--acento-texto)");
+    expect(enlaces[0]!.getAttribute("style")).toContain("color:var(--texto-sobre-acento)");
+    for (const enlace of enlaces.slice(1)) {
+      expect(enlace.getAttribute("style")).toContain("border:1px solid var(--boton-secundario-borde)");
+      expect(enlace.getAttribute("style")).not.toContain("background:var(--acento-texto)");
+    }
+    // Grandes como los de la maqueta y sin la sombra del acento; los de borde se llenan al pasar el puntero, solo donde hay uno.
+    for (const enlace of enlaces) expect(enlace.getAttribute("style")).toContain("min-height:56px");
+    expect(hoja()).toMatch(/\.enlaces-foto-acciones\s*\{[^}]*--sombra-acento:\s*none/);
+    expect(hoja()).toMatch(/@media \(hover: hover\)\s*\{\s*\.enlaces-foto-secundario:hover\s*\{[^}]*--boton-secundario-fondo:\s*var\(--acento-texto\)/);
+    // Nada de `destacado` ni del orden de los otros: el primero que escribió el cliente es el lleno, aunque otro esté marcado.
+    const otroDestacado = [...documentoDe(dibujar(conFoto({ enlaces: [base.enlaces[1]!, { ...base.enlaces[0]!, destacado: true }] }))).querySelectorAll("a")];
+    expect(otroDestacado[0]!.getAttribute("style")).toContain("background:var(--acento-texto)");
+    expect(otroDestacado[1]!.getAttribute("style")).not.toContain("background:var(--acento-texto)");
+  });
+
+  it("el enlace a WhatsApp dibuja su logo, sea el lleno o el de borde; el que lleva a una sección o a otra página, ningún ícono", () => {
+    const whatsappDeBorde = base.enlaces[0]!;
+    const seccion = conFoto({ enlaces: [base.enlaces[1]!, whatsappDeBorde, base.enlaces[2]!] });
+    const enlaces = [...documentoDe(dibujar(seccion)).querySelectorAll("a")];
+    const conLogo = (enlace: Element) => enlace.querySelectorAll("i.ph-whatsapp-logo").length;
+
+    // El primero lleva a otra página: lleno y sin ícono. El segundo es WhatsApp, de borde, con su logo.
+    expect(enlaces.map((enlace) => enlace.querySelectorAll("i").length)).toEqual([0, 1, 0]);
+    expect(conLogo(enlaces[1]!)).toBe(1);
+    expect(enlaces[1]!.querySelector("i")!.getAttribute("aria-hidden")).toBe("true");
+    // Y WhatsApp como primero (lleno) también lo lleva.
+    expect(conLogo([...documentoDe(dibujar(base)).querySelectorAll("a")][0]!)).toBe(1);
+  });
+
+  it("cada enlace abre según su acción: WhatsApp y las direcciones en otra pestaña sin pasar quién los abre, una sección en la misma", () => {
+    const enlaces = [...documentoDe(dibujar(base)).querySelectorAll("a")];
+
+    base.enlaces.forEach((enlace, i) => {
+      const esperado = atributosDeAccion(enlace.accion, AJUSTES);
+      expect(enlaces[i]!.getAttribute("href"), enlace.texto).toBe(esperado.href);
+      expect(enlaces[i]!.getAttribute("target"), enlace.texto).toBe(esperado.target ?? null);
+      expect(enlaces[i]!.getAttribute("rel"), enlace.texto).toBe(esperado.target === undefined ? null : "noopener");
+    });
+    expect(enlaces.at(-1)!.getAttribute("href")).toBe("#faq");
+    expect(enlaces.at(-1)!.getAttribute("target")).toBeNull();
+  });
+
+  it("el nombre de cada enlace sale de su texto", () => {
+    for (const enlace of documentoDe(dibujar(base)).querySelectorAll("a")) expect(enlace.hasAttribute("aria-label")).toBe(false);
+  });
+
+  it("la foto va en diferido, con su proporción reservada y el ancho de su columna", () => {
+    const documento = documentoDe(dibujar(base));
+    const foto = documento.querySelector("figure img")!;
+
+    expect(foto.getAttribute("loading")).toBe("lazy");
+    expect(foto.getAttribute("decoding")).toBe("async");
+    expect(foto.hasAttribute("fetchpriority")).toBe(false);
+    // La caja tiene su proporción antes de que llegue la foto: no mueve lo que viene abajo.
+    expect(hoja()).toMatch(/\.enlaces-foto-figura\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*5/);
+    expect(hoja()).toMatch(/\.enlaces-foto-imagen\s*\{[^}]*object-fit:\s*cover/);
+    // Dos columnas desde 900 px (la foto ocupa el 40 %); debajo, una sola, a lo ancho menos los márgenes.
+    expect(foto.getAttribute("sizes")).toBe("(min-width: 900px) 40vw, 100vw");
+    expect(hoja()).toMatch(/grid-template-columns:\s*minmax\(0,\s*1\.2fr\)\s*minmax\(0,\s*0\.8fr\)/);
+    expect(hoja()).toMatch(/@media \(max-width: 899px\)\s*\{[^@]*grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+  });
+
+  it("la foto se acerca al entrar con la línea de tiempo de scroll, solo con movimiento y solo donde el navegador la tiene", () => {
+    const conMovimiento = /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*@supports \(\(animation-timeline: view\(\)\) and \(animation-range: entry\)\)\s*\{([\s\S]*?)\n  \}\n\}/.exec(hoja())?.[1] ?? "";
+
+    expect(conMovimiento).toMatch(/\.enlaces-foto-imagen\s*\{[^}]*animation:\s*enlaces-foto-acercar auto linear both/);
+    expect(conMovimiento).toContain("animation-timeline: view()");
+    expect(conMovimiento).toMatch(/animation-range:\s*entry 0% cover 45%/);
+    // Sin la regla (un navegador sin líneas de tiempo, o menos movimiento pedido), la foto queda quieta y entera: la base no anima nada.
+    const reglaBase = /^\.enlaces-foto-imagen\s*\{[^}]*\}/m.exec(hoja())?.[0] ?? "";
+    expect(reglaBase).not.toBe("");
+    expect(reglaBase).not.toMatch(/animation|scale:|transform:/);
+    // La caja recorta con `clip`: con `hidden` sería el scroller de la foto y `view()` no vería nunca el scroll de la página.
+    expect(hoja()).toMatch(/\.enlaces-foto-figura\s*\{[^}]*overflow:\s*clip/);
+    expect(hoja()).not.toMatch(/\.enlaces-foto-figura\s*\{[^}]*overflow:\s*(hidden|auto|scroll)/);
+    // Solo `scale` y `opacity` (nunca una propiedad de layout), con la curva de la maqueta.
+    const fotogramas = /@keyframes enlaces-foto-acercar\s*\{([\s\S]*?)\n\}/.exec(hoja())?.[1] ?? "";
+    expect(fotogramas).toMatch(/scale:\s*1\.12/);
+    expect([...fotogramas.matchAll(/([a-z-]+):\s*[^;]+;/g)].map((propiedad) => propiedad[1]).filter((propiedad) => propiedad !== "scale" && propiedad !== "opacity")).toEqual([]);
+  });
+
+  it("con menos movimiento pedido la foto no se acerca: queda quieta y entera", () => {
+    expect(hoja()).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.enlaces-foto-imagen\s*\{[^}]*animation:\s*none/);
+    // El estilo `sin-animacion` lo apaga la hoja del sitio, que es la que sabe qué proveedor de movimiento manda: acá no se repite.
+    expect(hoja()).not.toContain("data-movimiento");
+  });
+
+  it("sin foto (solo la vista previa) dibuja la silueta en su lugar, con la misma caja", () => {
+    const documento = documentoDe(dibujar(conFoto({ imagen: null })));
+
+    expect(documento.querySelector("figure")).not.toBeNull();
+    expect(documento.querySelector("figure img")).toBeNull();
+    expect(documento.querySelector("figure [aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("con un archivo que ya no está no queda figura ni hueco: el texto va solo, en una columna", () => {
+    const documento = documentoDe(dibujar(conFoto({ imagen: { ...FOTO, url: "" } })));
+
+    expect(documento.querySelector("figure")).toBeNull();
+    expect(documento.querySelector("img")).toBeNull();
+    expect(documento.querySelector("[data-sin-foto]")).not.toBeNull();
+    expect(documento.querySelectorAll("a").length).toBe(3);
+  });
+
+  it("el título y la bajada son opcionales: sin ellos no hay encabezado ni nombre para la sección", () => {
+    const documento = documentoDe(dibujar(conFoto({ titulo: null, bajada: null })));
+
+    expect(documento.querySelector("h2")).toBeNull();
+    expect(documento.querySelector("p")).toBeNull();
+    expect(documento.querySelector("section")!.hasAttribute("aria-labelledby")).toBe(false);
+    expect(documento.querySelector("figure img")).not.toBeNull();
+    expect(documento.querySelectorAll("a").length).toBe(3);
+  });
+
+  it("un título o una bajada largos bajan de tamaño en vez de desbordar; los cortos van grandes", () => {
+    const corto = documentoDe(dibujar(base)).querySelector("section")!;
+    const largo = documentoDe(
+      dibujar(conFoto({ titulo: "Dónde encontrarme y cómo escribirme sin vueltas", bajada: "Mis redes, el último video y la forma más rápida de escribirme cuando quieras." })),
+    ).querySelector("section")!;
+
+    expect(corto.hasAttribute("data-titulo-largo")).toBe(false);
+    expect(corto.hasAttribute("data-bajada-larga")).toBe(false);
+    expect(largo.hasAttribute("data-titulo-largo")).toBe(true);
+    expect(largo.hasAttribute("data-bajada-larga")).toBe(true);
+    expect(hoja()).toMatch(/\[data-titulo-largo\]\s+\.enlaces-foto-titulo\s*\{[^}]*font-size/);
+    expect(hoja()).toMatch(/\[data-bajada-larga\]\s+\.enlaces-foto-bajada\s*\{[^}]*font-size/);
+  });
+
+  it("sin la leyenda de las ilustrativas: ni en decants (sus dos textos vacíos) ni en un sitio que los escribió", () => {
+    const decants = contenidoDeDecants.ajustes;
+    const conLosTextos: Ajustes = { ...AJUSTES, textosDeFotos: { ilustrativa: "Imagen ilustrativa", ilustrativaDetalle: "Todavía no tenemos la foto de esta botella." } };
+
+    expect(decants.textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
+    for (const ajustes of [decants, conLosTextos]) {
+      const html = dibujarCon(base, ajustes);
+      // La foto de una sección no trae la marca de ilustrativa en el contrato (la regla de publicación decide dónde se acepta), así que
+      // el componente no tiene qué leyenda escribir: con o sin el texto del sitio, no hay leyenda ni su detalle.
+      expect(documentoDe(html).querySelector("[data-leyenda-ilustrativa]")).toBeNull();
+      expect(html).not.toContain(conLosTextos.textosDeFotos.ilustrativa);
+      expect(html).not.toContain(conLosTextos.textosDeFotos.ilustrativaDetalle);
+    }
+  });
+
+  it("el contenido es el de la clienta: el sitio de decants dibuja «Escribinos.» con su foto y su único enlace lleno", () => {
+    const seccion = contenidoDeDecants.secciones.find((candidata) => candidata.tipo === "enlaces")!;
+    const documento = documentoDe(dibujarCon(seccion, contenidoDeDecants.ajustes));
+
+    expect(seccion.variante).toBe("conFoto");
+    expect(documento.querySelector("h2")!.textContent).toBe("Escribinos.");
+    expect(documento.querySelector("figure img")!.getAttribute("src")).toBe((seccion as Enlaces).imagen!.url);
+    const enlaces = [...documento.querySelectorAll("a")];
+    expect(enlaces.length).toBe(1);
+    expect(enlaces[0]!.getAttribute("style")).toContain("background:var(--acento-texto)");
+    expect(enlaces[0]!.querySelectorAll("i.ph-whatsapp-logo").length).toBe(1);
+  });
+
+  it("mide 1232 px, como la cabecera y las demás secciones de la página de decants", () => {
+    expect(hoja()).toMatch(/\.enlaces-foto-contenido\s*\{[^}]*max-width:\s*1232px/);
   });
 });
 

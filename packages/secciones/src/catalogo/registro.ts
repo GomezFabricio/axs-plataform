@@ -12,6 +12,7 @@ import { Formulario } from "./contacto/Formulario";
 import { Destacada } from "./cifras/Destacada";
 import { Franja as FranjaDeCifras } from "./cifras/Franja";
 import { Columnas } from "./enlaces/Columnas";
+import { ConFoto as EnlacesConFoto } from "./enlaces/ConFoto";
 import { Lista as ListaDeEnlaces } from "./enlaces/Lista";
 import { Pasos } from "./comoTrabajo/Pasos";
 import { Cuadricula } from "./contenidos/Cuadricula";
@@ -44,7 +45,7 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   proposito: { frase: Frase },
   portada: { retratoAlCostado: RetratoAlCostado, fotoCompleta: FotoCompleta },
   galeria: { mosaico: Mosaico, tira: Tira },
-  enlaces: { lista: ListaDeEnlaces, columnas: Columnas },
+  enlaces: { lista: ListaDeEnlaces, columnas: Columnas, conFoto: EnlacesConFoto },
   cifras: { franja: FranjaDeCifras, destacada: Destacada },
   propuestas: { destacadaYLista: PropuestaDestacadaYLista, filas: Filas },
   contenidos: { tira: TiraDeContenidos, cuadricula: Cuadricula },
