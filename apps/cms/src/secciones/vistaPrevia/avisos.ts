@@ -44,16 +44,29 @@ function estaVacio(campo: Field, valor: unknown): boolean {
 /**
  * ¿El panel le muestra este campo a quien edita? Un campo con condición de visibilidad (la dirección de una
  * acción que no es un enlace) no se pide si la condición no se cumple, y Payload tampoco lo valida. Una condición
- * que no se puede evaluar no cuenta: es mejor callar que avisar de algo que el panel ni muestra.
+ * que no se puede evaluar no cuenta: es mejor callar que avisar de algo que el panel ni muestra. Las condiciones que miran la
+ * sección (`blockData`) la ven: la variante de la sección decide qué campos de sus listas se muestran.
  */
-function seMuestra(campo: Field, documento: Registro, hermanos: Registro): boolean {
+function seMuestra(campo: Field, documento: Registro, hermanos: Registro, bloque: Registro): boolean {
   const condicion = "admin" in campo ? campo.admin?.condition : undefined;
   if (condicion === undefined) return true;
   try {
-    return Boolean(condicion(documento, hermanos, { blockData: {}, operation: "update", path: [], user: null }));
+    return Boolean(condicion(documento, hermanos, { blockData: bloque, operation: "update", path: [], user: null }));
   } catch {
     return false;
   }
+}
+
+/**
+ * La sección donde está un campo: lo que Payload le da a una condición como `blockData`. Un campo dentro de una lista de la sección
+ * (el ícono de un enlace) no ve la variante en sus hermanos, solo en la sección. Fuera de las secciones, ninguna.
+ */
+function seccionDe(ruta: string, datos: Registro): Registro {
+  const [primero, indice] = ruta.split(".");
+  if (primero !== "secciones" || indice === undefined) return {};
+  const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
+  const fila: unknown = secciones[Number(indice)];
+  return esRegistro(fila) ? fila : {};
 }
 
 /** ¿La ruta es la de un campo de una sección que el sitio no muestra? */
@@ -73,7 +86,7 @@ function avisosDeObligatorios(datos: Registro, campos: Field[], bloques: Block[]
   const dentroDeUnOculto = (ruta: string) => ocultos.some((oculto) => ruta.startsWith(`${oculto}.`));
   return recorrerCampos(campos, bloques, datos, { ausentes: true, contenedores: true }).flatMap(({ ruta, campo, valor, hermanos }) => {
     if (dentroDeUnOculto(ruta)) return [];
-    if (!seMuestra(campo, datos, hermanos)) {
+    if (!seMuestra(campo, datos, hermanos, seccionDe(ruta, datos))) {
       ocultos.push(ruta);
       return [];
     }

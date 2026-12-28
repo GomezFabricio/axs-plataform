@@ -1,9 +1,10 @@
+import type { Condition, Field } from "payload";
 import { describe, expect, it } from "vitest";
-import { SeccionDeCatalogoSchema, SeccionDePasarelaDeProductosSchema, TEXTOS_DE_PARTIDA_DE_LA_PASARELA, TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "@axs/cms-client";
+import { SeccionDeCatalogoSchema, SeccionDeEnlacesSchema, SeccionDePasarelaDeProductosSchema, TEXTOS_DE_PARTIDA_DE_LA_PASARELA, TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "@axs/cms-client";
 import type { Catalogo, DecantsQueEs, Enlaces, PasarelaDeProductos } from "@/payload-types";
 import { aContratoCatalogo } from "@/secciones/bloques/catalogo";
 import { aContratoDecantsQueEs } from "@/secciones/bloques/decants/queEs";
-import { aContratoEnlaces } from "@/secciones/bloques/enlaces";
+import { BLOQUE_ENLACES, aContratoEnlaces } from "@/secciones/bloques/enlaces";
 import { aContratoPasarelaDeProductos } from "@/secciones/bloques/lujo/pasarelaDeProductos";
 import type { ContextoDeArmado } from "@/secciones/contrato/comunes";
 
@@ -132,5 +133,48 @@ describe("la foto de los enlaces", () => {
 
   it("en la vista previa, una conFoto sin foto llega nula (la silueta)", () => {
     expect(aContratoEnlaces(enlaces(), { ...CONTEXTO, vistaPrevia: true }).imagen).toBeNull();
+  });
+});
+
+describe("los enlaces con foto no piden lo que no dibujan (tarea 15)", () => {
+  /** Los campos de cada enlace de la lista (`destacado` e `icono`), con la condición que les puso la variante del bloque. */
+  const campoDeLaLista = (nombre: string): Field => {
+    const lista = BLOQUE_ENLACES.fields.find((campo): campo is Field & { fields: Field[] } => "name" in campo && campo.name === "enlaces");
+    const campo = lista?.fields.find((candidato) => "name" in candidato && candidato.name === nombre);
+    if (!campo) throw new Error(`No hay un campo ${nombre} en la lista de enlaces`);
+    return campo;
+  };
+  /** La condición como la evalúa Payload dentro de una lista de un bloque: la fila de hermanos y el bloque en `blockData`. */
+  const seVe = (nombre: string, variante: string | undefined): boolean => {
+    const condicion = (campoDeLaLista(nombre) as { admin?: { condition?: Condition } }).admin?.condition;
+    if (condicion === undefined) return true;
+    return Boolean(condicion({}, { texto: "WhatsApp" }, { blockData: { variante }, operation: "update", path: [], user: undefined } as never));
+  };
+
+  it("con la variante conFoto el panel no muestra «Destacado» ni «Ícono» de cada enlace; con las demás sí", () => {
+    for (const nombre of ["destacado", "icono"]) {
+      expect(seVe(nombre, "conFoto"), `${nombre} en conFoto`).toBe(false);
+      expect(seVe(nombre, "lista"), `${nombre} en lista`).toBe(true);
+      expect(seVe(nombre, "columnas"), `${nombre} en columnas`).toBe(true);
+    }
+  });
+
+  it("el texto y la acción de cada enlace se ven siempre", () => {
+    for (const nombre of ["texto", "accion"]) expect(seVe(nombre, "conFoto"), nombre).toBe(true);
+  });
+
+  it("un enlace de conFoto guardado sin ícono (el panel no lo pidió) llega al contrato igual, y no rompe su esquema", () => {
+    const enlace = { id: "x", texto: "WhatsApp", accion: { tipo: "whatsapp", mensaje: null } } as unknown as NonNullable<Enlaces["enlaces"]>[number];
+    const seccion = aContratoEnlaces({ id: "e1", blockType: "enlaces", variante: "conFoto", visible: true, enlaces: [enlace] } as Enlaces, CONTEXTO);
+
+    expect(SeccionDeEnlacesSchema.safeParse(seccion).success).toBe(true);
+    expect(seccion.enlaces[0]).toMatchObject({ texto: "WhatsApp", destacado: false });
+  });
+
+  it("el ícono que el cliente eligió en una lista llega tal cual", () => {
+    const enlace = { id: "x", texto: "Tienda", icono: "briefcase", accion: { tipo: "whatsapp", mensaje: null }, destacado: true } as unknown as NonNullable<Enlaces["enlaces"]>[number];
+    const seccion = aContratoEnlaces({ id: "e1", blockType: "enlaces", variante: "lista", visible: true, enlaces: [enlace] } as Enlaces, CONTEXTO);
+
+    expect(seccion.enlaces[0]).toMatchObject({ icono: "briefcase", destacado: true });
   });
 });

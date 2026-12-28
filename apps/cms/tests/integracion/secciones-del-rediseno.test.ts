@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   ContenidoDeSitioSchema,
   MOLDES,
+  SeccionDeEnlacesSchema,
   TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
   TEXTOS_DE_PARTIDA_DEL_CATALOGO,
   type ContenidoDeSitio,
@@ -613,6 +614,29 @@ describe("la foto de los enlaces «Con foto»", () => {
       await crearSitio(otra, { datos: { ...otraBase, secciones: [...(otraBase["secciones"] as Seccion[]), enlaces("lista", { imagen: otraFoto.id })] } });
       expect(seccionDe(await contenidoPublicado(otra), "enlaces").imagen).toBeNull();
     });
+  });
+
+  it("los enlaces conFoto se guardan y se publican sin ícono ni «Destacado» (el panel no los pide); en una lista, el ícono se sigue pidiendo", async () => {
+    await conLasVariantesNuevas(async () => {
+      const sinIcono = [{ texto: "Escribinos por WhatsApp", accion: { tipo: "whatsapp", mensaje: null } }];
+      const clienta = await crearClienta();
+      const foto = await subirMedio(clienta, "Las manos con los viales");
+      const base = await contenidoMinimoDeDecants(clienta);
+      const sitio = await crearSitio(clienta, { publicado: false, datos: { ...base, secciones: [...(base["secciones"] as Seccion[]), enlaces("conFoto", { imagen: foto.id, enlaces: sinIcono })] } });
+      const titular = await crearDuena(clienta);
+
+      const respuesta = await publicar(titular, sitio);
+      expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+      const contrato = seccionDe(await contenidoPublicado(clienta), "enlaces");
+      expect(SeccionDeEnlacesSchema.safeParse(contrato).success).toBe(true);
+      expect(contrato.enlaces).toMatchObject([{ texto: "Escribinos por WhatsApp", destacado: false }]);
+
+      const lista = await sitioConEnlaces(enlaces("lista", { enlaces: sinIcono }));
+      const lugar = await lugarDe(lista.sitio, "enlaces");
+      const rechazada = await publicar(lista.titular, lista.sitio);
+      expect(rechazada.status).toBe(400);
+      expect((await erroresDe(rechazada)).map((error) => error.path)).toContain(`secciones.${lugar}.enlaces.0.icono`);
+    }, { minimoDeVisibles: 4 });
   });
 
   it("la foto de otro cliente no se guarda en los enlaces", async () => {

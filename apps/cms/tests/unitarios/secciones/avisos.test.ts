@@ -170,6 +170,18 @@ describe("avisosDeVistaPrevia", () => {
     ]);
   });
 
+  it("un enlace de la variante con foto no pide el ícono (el panel no lo muestra); en una lista, sí", () => {
+    const enlaceSinIcono = { texto: "WhatsApp", accion: { tipo: "whatsapp", mensaje: null }, destacado: false };
+    const conVariante = (variante: string) => {
+      const datos = documento();
+      datos.secciones.push({ blockType: "enlaces", variante, visible: true, titulo: "Escribinos.", imagen: 1, enlaces: [enlaceSinIcono] });
+      return avisosDe(datos).filter((aviso) => aviso.includes("Ícono"));
+    };
+
+    expect(conVariante("conFoto")).toEqual([]);
+    expect(conVariante("lista")).toEqual(["Falta completar «Ícono» en «Enlaces»."]);
+  });
+
   it("no repite el mismo aviso", () => {
     const datos = documento();
     const faq = datos.secciones[indiceDe(datos, "faq")]!;
