@@ -17,6 +17,12 @@ export const MENSAJE_DE_PRECIOS_NO_DISPONIBLES = "Los precios no están disponib
  */
 export const MOTIVOS_DEL_DEBITO = { mensual: "Suscripción mensual a tu sitio de Axs", anual: "Suscripción anual a tu sitio de Axs" } as const;
 
+/**
+ * Lo que lee quien paga en el checkout de Mercado Pago al pagar el diseño (el `title` de la preferencia, sección 8.2). Un extra lleva el
+ * nombre que le da la lista de precios. Es fijo: un link que se vuelve a pedir después de un corte manda el mismo cuerpo (D58).
+ */
+export const TITULO_DEL_DISENO = "Diseño de tu sitio a medida";
+
 /** Las marcas que todo correo puede llevar entre llaves (sección 17). Una marca que no está acá ni en `MARCAS_POR_TIPO` no se guarda. */
 export const MARCAS_DE_CORREO = ["cliente", "sitio", "monto", "fecha", "enlace"] as const;
 

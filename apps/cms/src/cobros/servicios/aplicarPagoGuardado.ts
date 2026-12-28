@@ -525,6 +525,40 @@ async function aplicarCobroUnico(contexto: Contexto, cobroId: number, pago: Pago
     cobro: guardado.id,
     suscripcion: suscripcionId,
   });
+  // La primera vez que el cobro pasa a aprobado (`aprobadoEn` se escribe una sola vez): un pago repetido o una lectura vieja no llegan acá.
+  if (guardado.concepto === "extra" && guardado.aprobadoEn == null && efectos.aprobadoEn !== null) await alAprobarseUnExtra(contexto, guardado);
+}
+
+/**
+ * Lo que pasa al aprobarse un extra (sección 8.4, D19). La sección adicional suma un lugar al cliente, como sistema y en la misma
+ * transacción que el cobro; los demás son trabajo de Axs y abren `extraPagado`. Corre una sola vez por cobro: quien llama mira que sea
+ * la primera aprobación, con el candado del cobro tomado.
+ */
+async function alAprobarseUnExtra(contexto: Contexto, cobro: Cobro): Promise<void> {
+  const clientaId = idDeRelacion(cobro.clienta)!;
+  if (cobro.extra === "seccionAdicional") {
+    await sumarUnLugar(contexto.req, clientaId);
+    return;
+  }
+  await abrirRevision(contexto.req, "extraPagado", { clienta: clientaId, cobro: cobro.id });
+}
+
+/**
+ * Suma un lugar adicional al cliente (`clientas.lugaresAdicionales`), directo en la base con la petición del candado: la colección de
+ * clientes tiene hooks de su registro de cambios que no son de esto, y un lugar comprado lo escribe el sistema. Dos secciones del mismo
+ * cliente se aprueban con candados distintos (uno por cobro), así que antes de leer se toma el del cliente: sin él, las dos leerían el
+ * mismo número y una suma se perdería.
+ */
+async function sumarUnLugar(req: PayloadRequest, clientaId: number): Promise<void> {
+  await tomarOtroCandado(req, `lugares:${clientaId}`);
+  const clienta = (await req.payload.db.findOne({ collection: "clientas", where: { id: { equals: clientaId } }, req })) as { lugaresAdicionales?: number | null } | null;
+  if (clienta === null) throw new RangeError("El cliente del cobro no existe.");
+  await req.payload.db.updateOne({
+    collection: "clientas",
+    id: clientaId,
+    data: { lugaresAdicionales: (clienta.lugaresAdicionales ?? 0) + 1 },
+    req,
+  });
 }
 
 /**

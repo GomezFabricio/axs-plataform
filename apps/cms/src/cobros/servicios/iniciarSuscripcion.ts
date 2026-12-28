@@ -112,13 +112,13 @@ export function urlDeRetornoPermitida(url: string, entorno: EntornoDelRetorno): 
   });
 }
 
-/** Opera quien tiene `cobros.administrar` o el actor de sistema. */
-async function exigirQuienAdministra(req: PayloadRequest): Promise<void> {
+/** Opera quien tiene `cobros.administrar` o el actor de sistema. También lo usan los cobros únicos. */
+export async function exigirQuienAdministra(req: PayloadRequest): Promise<void> {
   if (!esActorDeSistema(req.user)) await exigir(req, "cobros.administrar");
 }
 
 /** Quién queda anotado en el historial: el sistema o la persona por su id (nunca su correo). */
-function quienOpera(req: PayloadRequest): string {
+export function quienOpera(req: PayloadRequest): string {
   return esActorDeSistema(req.user) ? "sistema" : `usuario ${(req.user as { id?: unknown } | null)?.id ?? "desconocido"}`;
 }
 
@@ -198,9 +198,9 @@ const CUATROCIENTOS_QUE_SE_REINTENTAN = [408, 409, 429];
 
 /**
  * Un 4xx de Mercado Pago que es una negativa: dijo que no y no creó nada (nota a D74). Un corte, un 5xx, un 2xx que no sirve, un 408, un
- * 409 o un 429 no lo son.
+ * 409 o un 429 no lo son. También la usan los cobros únicos, para el `POST` de su link.
  */
-function esUnaNegativa(error: unknown): boolean {
+export function esUnaNegativa(error: unknown): boolean {
   return (
     error instanceof ErrorDelProveedor &&
     error.estadoHttp !== null &&
