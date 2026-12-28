@@ -21,7 +21,8 @@ import { seedSabrina } from "./sabrina.js";
  * El sitio de decants se carga con la carpeta provisoria de `.superpowers/sdd/rediseno/decants-provisorio/` de esta copia; desde
  * otra copia del repositorio (que no tiene `.superpowers/`), se le pasa la de la copia principal con
  *   CARPETA_PROVISORIA_DE_DECANTS=<ruta> pnpm --filter @axs/cms cms:seed
- * (absoluta, o relativa a donde se escribe el comando; ver `seed/decants.ts`).
+ * (absoluta, o relativa a donde se escribe el comando; ver `seed/decants.ts`). Si esa carpeta no existe o no tiene `catalogo.json`, sale con
+ * 1 antes de conectarse a la base, sin cargar nada.
  */
 async function main(): Promise<void> {
   // Antes de arrancar Payload: negarse no se conecta a la base ni cambia nada.
@@ -30,6 +31,9 @@ async function main(): Promise<void> {
     console.error(motivo);
     process.exit(1);
   }
+
+  // La carpeta provisoria de decants se revisa antes de conectarse: una pedida que no sirve frena sin cargar nada.
+  const carpetaProvisoria = carpetaProvisoriaDelEntorno(process.env);
 
   const payload = await getPayload({ config: configPromise });
 
@@ -42,7 +46,7 @@ async function main(): Promise<void> {
   // `.superpowers/sdd/rediseno/decants-provisorio/`) si está en esta máquina (las fotos de Higgsfield, las pirámides, la portada con giro
   // y la pasarela), y si no con los perfumes de prueba (ver `seed/decants.ts`).
   payload.logger.info("Iniciando seed del sitio de decants...");
-  await cargarElSitioDeDecants(payload, { carpetaProvisoria: carpetaProvisoriaDelEntorno(process.env) });
+  await cargarElSitioDeDecants(payload, { carpetaProvisoria });
   payload.logger.info("Seed completado");
 
   process.exit(0);

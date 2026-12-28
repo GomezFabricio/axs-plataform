@@ -489,9 +489,27 @@ describe("el texto y el índice", () => {
     expect(texto).not.toMatch(/translate: 0 -50%/);
   });
 
-  it("cada nota empieza en mayúscula por CSS, como en la vitrina y la ficha, y la hoja no pasa ninguna a minúscula (M6 de la tarea 9)", () => {
-    // El CMS guarda las notas simples en minúscula: la primera letra de cada una se lee en mayúscula, como «Manzana, Canela» de la v5.
-    expect(ESTILO_DE_LOS_GIROS).toMatch(/\.giros-notas li::first-letter\s*\{[^}]*text-transform:\s*uppercase/);
+  it("las notas empiezan en mayúscula como en castellano: en la lista en línea solo la primera, en la lista vertical cada una (M6 de la tarea 9)", () => {
+    // El CMS guarda las notas simples en minúscula. `::first-letter` toma lo que pone `::before`: donde el separador es una coma (la fila
+    // quieta y el celular), la primera letra de la segunda nota en adelante es la coma y se lee «Manzana, canela, vainilla», como la
+    // tarjeta de la vitrina; donde la pista las pone una debajo de otra (escritorio), sin coma, cada línea empieza en mayúscula.
+    const reglas = (selector: string) =>
+      [...ESTILO_DE_LOS_GIROS.matchAll(new RegExp(`${selector.replace(/[.[\]"=+*]/g, "\\$&")}\\s*\\{([^}]*)\\}`, "g"))].map((regla) => regla[1]!.trim());
+    const pista = '.giros[data-modo="pista"]';
+    expect(reglas(".giros-notas li::first-letter")).toEqual(["text-transform: uppercase;"]);
+    // En línea: la fila quieta separa con coma; la pista también en una pantalla ancha y baja y en el celular (sus dos consultas, en ese orden).
+    expect(reglas(".giros-notas li + li::before")[0]).toMatch(/content: ",";/);
+    const notasDeLaPista = reglas(`${pista} .giros-notas`);
+    const separadoresDeLaPista = reglas(`${pista} .giros-notas li + li::before`);
+    expect(separadoresDeLaPista).toHaveLength(3);
+    for (const enLinea of [1, 2]) {
+      expect(notasDeLaPista[enLinea]).toMatch(/display: flex;/);
+      expect(separadoresDeLaPista[enLinea]).toMatch(/content: ",";/);
+    }
+    // Vertical: la pista de escritorio pone las notas en grilla, una por fila, y saca la coma.
+    expect(notasDeLaPista[0]).toMatch(/display: grid;/);
+    expect(separadoresDeLaPista[0]).toMatch(/content: none;/);
+    // Y ninguna regla de las notas las pasa a minúscula: lo que escribió el cliente no se cambia.
     expect(ESTILO_DE_LOS_GIROS).not.toMatch(/\.giros-notas[^{]*\{[^}]*text-transform:\s*lowercase/);
   });
 });

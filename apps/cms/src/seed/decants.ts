@@ -72,14 +72,18 @@ export const CARPETA_PROVISORIA_POR_OMISION = path.resolve(path.dirname(fileURLT
 export const VARIABLE_DE_LA_CARPETA_PROVISORIA = "CARPETA_PROVISORIA_DE_DECANTS";
 
 /**
- * La carpeta provisoria que pide el entorno de `cms:seed`, o `undefined` si no pide ninguna (y la carga usa la de por omisión). Una
- * ruta relativa se lee desde donde se escribió el comando (`INIT_CWD`, porque `pnpm --filter` corre en `apps/cms`), como los
- * scripts del material del sitio.
+ * La carpeta provisoria que pide el entorno de `cms:seed`, o `undefined` si no pide ninguna (y la carga usa la de por omisión, que puede
+ * faltar: entonces van los perfumes de prueba). Una ruta relativa se lee desde donde se escribió el comando (`INIT_CWD`, porque
+ * `pnpm --filter` corre en `apps/cms`), como los scripts del material del sitio. Una carpeta pedida que no existe o no tiene
+ * `catalogo.json` lanza: con una ruta mal escrita, la carga no cambia el catálogo real por los perfumes de prueba.
  */
 export function carpetaProvisoriaDelEntorno(entorno: Readonly<Record<string, string | undefined>>): string | undefined {
-  const carpeta = entorno[VARIABLE_DE_LA_CARPETA_PROVISORIA]?.trim();
-  if (!carpeta) return undefined;
-  return path.resolve(entorno["INIT_CWD"] ?? process.cwd(), carpeta);
+  const pedida = entorno[VARIABLE_DE_LA_CARPETA_PROVISORIA]?.trim();
+  if (!pedida) return undefined;
+  const carpeta = path.resolve(entorno["INIT_CWD"] ?? process.cwd(), pedida);
+  const falta = !existsSync(carpeta) ? "que no existe" : !existsSync(path.join(carpeta, ARCHIVO_DEL_CATALOGO)) ? `que no tiene ${ARCHIVO_DEL_CATALOGO}` : null;
+  if (falta) throw new Error(`${VARIABLE_DE_LA_CARPETA_PROVISORIA} pide ${carpeta}, ${falta}. Corregí la ruta, o sacá la variable para usar la carpeta por omisión.`);
+  return carpeta;
 }
 
 const ARCHIVO_DEL_CATALOGO = "catalogo.json";
