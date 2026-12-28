@@ -335,7 +335,7 @@ describe("incumplimientosDeCadaGuardado", () => {
 
     /** Un sitio con solo unos combos: lo que se mira es la ruta de sus perfumes, no las demás reglas. */
     function conCombos(...combos: Array<Record<string, unknown>>): Record<string, unknown> {
-      return { molde: "casaBenitez", secciones: [{ blockType: "decantsCombos", variante: "porOcasion", visible: true, combos }] };
+      return { molde: "decants", secciones: [{ blockType: "decantsCombos", variante: "porOcasion", visible: true, combos }] };
     }
 
     const delCombo = (datos: Record<string, unknown>) => incumplimientos(datos).filter((incumplimiento) => incumplimiento.ruta.startsWith("secciones.0."));

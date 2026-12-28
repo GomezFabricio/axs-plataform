@@ -34,8 +34,9 @@ import { sinElHook } from "../soporte/sinElHook";
 /**
  * Las tres secciones exclusivas del sitio de decants en el CMS (tarea 11 del sitio de decants): «Qué es un decant», «Cómo pedir» y
  * «Combos». Cómo se guardan, qué las deja publicar, qué llega al público y qué avisa la vista previa. Las reglas de lo que valen
- * sin base (el armado, los topes) están en `unitarios/secciones/`. El molde de decants todavía no existe (tarea 12): cada test
- * guarda las exclusivas en el molde de Casa Benítez, ofreciéndolas mientras corre.
+ * sin base (el armado, los topes) están en `unitarios/secciones/`. Se escribieron antes del molde de decants (tarea 12), sobre el de
+ * Casa Benítez, que se quitó (D1 del rediseño de los sitios): cada test guarda las exclusivas en el molde de decants vuelto, mientras
+ * corre, a lo que era el de Casa Benítez para estas reglas (las marcas, una sola obligatoria y nada de lo que solo declara decants).
  */
 
 const DE_DECANTS = {
@@ -57,14 +58,23 @@ async function conD22EnTodoElSitio<T>(accion: () => Promise<T>): Promise<T> {
   }
 }
 
-/** El molde de Casa Benítez con las tres exclusivas y tres secciones visibles como mínimo (el sitio de prueba no lleva más). */
+/**
+ * El molde de decants con las marcas, con la portada como única obligatoria y tres secciones visibles como mínimo (el sitio de prueba
+ * no lleva más), y sin lo que solo declara decants (D22 en todo el sitio, el género y la familia opcionales, el logo y su mínimo de
+ * filtros): así se prueba cada regla de las exclusivas sola. D22 lo enciende `conD22EnTodoElSitio`.
+ */
 function enElMolde<T>(accion: () => Promise<T>): Promise<T> {
   return conElMoldeCambiado(
-    "casaBenitez",
+    "decants",
     {
       minimoDeVisibles: 3,
-      tipos: { ...MOLDES.casaBenitez.tipos, ...DE_DECANTS } as Molde["tipos"],
-      ...(d22EnTodoElSitio ? { ocultaSinPrecioEnTodoElSitio: true as const } : {}),
+      obligatorias: ["portada"],
+      alPrincipio: ["portada"],
+      tipos: { ...MOLDES.decants.tipos, marcas: VARIANTES.marcas, ...DE_DECANTS } as Molde["tipos"],
+      ocultaSinPrecioEnTodoElSitio: d22EnTodoElSitio ? true : undefined,
+      generoYFamiliaOpcionales: undefined,
+      ofreceLogo: undefined,
+      minimoParaFiltros: undefined,
     },
     accion,
   );
@@ -139,7 +149,7 @@ function promociones(extra: Seccion = {}): Seccion {
   return { blockType: "promociones", variante: "precios", visible: true, titulo: "En promoción", ...CONSULTA, mensajeDeConsulta: "Hola, quiero {producto}.", textos: { consultar: "Consultar" }, ...extra };
 }
 
-/** Un sitio de Casa Benítez (con las exclusivas ofrecidas) con la portada, las marcas y las preguntas, y después las secciones del test. */
+/** Un sitio del molde de prueba (`enElMolde`) con la portada, las marcas y las preguntas, y después las secciones del test. */
 async function sitioDeDecants(clienta: Clienta, secciones: Seccion[], opciones: { publicado?: boolean; portada?: number } = {}): Promise<Sitio> {
   const base = await contenidoMinimoDeMarcaPersonal(clienta);
   const [portada, , marcas, faq] = base["secciones"] as Seccion[];
@@ -147,7 +157,7 @@ async function sitioDeDecants(clienta: Clienta, secciones: Seccion[], opciones: 
   return enElMolde(() =>
     crearSitio(clienta, {
       publicado: opciones.publicado ?? false,
-      datos: { ...base, molde: "casaBenitez", paleta: "casaBenitezPiedra", secciones: [conLaFoto, marcas, faq, ...secciones] },
+      datos: { ...base, molde: "decants", paleta: "decantsBotella", secciones: [conLaFoto, marcas, faq, ...secciones] },
     }),
   );
 }
@@ -517,7 +527,7 @@ describe("D22 en todo el sitio: si el catálogo oculta lo que no tiene precio, l
     expect(seccion(contenido, "decantsCombos")?.combos).toEqual([]);
   });
 
-  it("un molde que no declara D22 (como Casa Benítez hoy) deja a ocultar solo en el catálogo: las promociones y los combos traen todo", async () => {
+  it("un molde que no declara D22 (como el de prueba, sin encenderlo) deja a ocultar solo en el catálogo: las promociones y los combos traen todo", async () => {
     const clienta = await crearClienta();
     const perfumes = await perfumesParaD22(clienta);
     await sitioDeDecants(clienta, [catalogo({ presentacionesSinPrecio: "ocultar" }), promociones(), combos([combo(perfumes, { nombre: "Con uno sin precio" })])], { publicado: true });
@@ -570,7 +580,7 @@ describe("D22 en todo el sitio: si el catálogo oculta lo que no tiene precio, l
     const clienta = await crearClienta();
     const titular = await crearDuena(clienta);
     const [, sinPrecio] = await perfumesParaD22(clienta);
-    const material = MOLDES.casaBenitez.material?.productoEstrella?.[0];
+    const material = MOLDES.decants.material?.productoEstrella?.[0];
     const estrella = {
       blockType: "productoEstrella",
       variante: "secuencia",

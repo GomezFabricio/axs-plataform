@@ -1,10 +1,10 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { MATERIAL_DE_LUJO_CASA_BENITEZ, MOLDES, VARIANTES, type Molde } from "@axs/cms-client";
+import { MATERIAL_DE_LUJO_DECANTS, MOLDES, VARIANTES, type Molde } from "@axs/cms-client";
 import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261220_014226_lujo_valores";
 import { TABLAS_DE_LAS_SECCIONES_DE_LUJO } from "@/migrations/20261220_014227_lujo_bloques";
-import { contenidoMinimoDeMarcaPersonal, contenidoMinimoDeSitio, crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { contenidoMinimoDeSitio, crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { argumentosDeMigracion, migracionDelTramo, migracionesEntre, limpiarSinTaparElFallo } from "../soporte/migraciones";
 import { conElMoldeCambiado } from "../soporte/moldeSinTipo";
 
@@ -130,7 +130,7 @@ describe("las migraciones de las secciones de lujo", () => {
     const clienta = await crearClienta();
     const conLaPasarela = {
       tipos: { ...MOLDES.sabrina.tipos, pasarelaDeProductos: VARIANTES.pasarelaDeProductos } as Molde["tipos"],
-      material: { pasarelaDeProductos: MATERIAL_DE_LUJO_CASA_BENITEZ.pasarelaDeProductos },
+      material: { pasarelaDeProductos: MATERIAL_DE_LUJO_DECANTS.pasarelaDeProductos },
     };
     const base = await contenidoMinimoDeSitio(clienta);
     const pasarela = { blockType: "pasarelaDeProductos", variante: "escenario", visible: false, diapositivas: [] };
@@ -154,13 +154,12 @@ describe("las migraciones de las secciones de lujo", () => {
   });
 
   it("con un sitio de Casa Benítez, las dos se niegan y no cambian nada", async () => {
+    // El molde `casaBenitez` ya no existe en el código (D1 y D4 del rediseño de los sitios), pero su valor sigue en la base: una fila
+    // vieja que lo usa se arma a mano, con un sitio mínimo (de Sabrina, de antes de esta tanda) pasado a ese molde y a su paleta Piedra.
     const clienta = await crearClienta();
-    const base = await contenidoMinimoDeMarcaPersonal(clienta);
-    const [portada, , marcas, faq] = base["secciones"] as unknown[];
-    const sitio = await crearSitio(clienta, {
-      publicado: false,
-      datos: { ...base, molde: "casaBenitez", paleta: "casaBenitezPiedra", secciones: [portada, marcas, faq] },
-    });
+    const sitio = await crearSitio(clienta, { publicado: false });
+    await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'casaBenitez', paleta = 'casaBenitezPiedra' WHERE id = ${sitio.id}`);
+    await payload.db.drizzle.execute(sql`UPDATE _sitios_v SET version_molde = 'casaBenitez', version_paleta = 'casaBenitezPiedra' WHERE parent_id = ${sitio.id}`);
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 

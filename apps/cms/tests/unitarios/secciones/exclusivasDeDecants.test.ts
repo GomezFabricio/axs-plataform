@@ -152,7 +152,7 @@ describe("D22 en todo el sitio: lo que el catálogo oculta, las demás secciones
 
   /** Un molde que declara D22 para todo el sitio, mientras corre `accion` (para probar la regla sin depender de qué moldes la declaran). */
   function conUnMoldeQueLoDeclara<T>(accion: () => T): T {
-    const molde = MOLDES.casaBenitez as { ocultaSinPrecioEnTodoElSitio?: true };
+    const molde = MOLDES.perfumes as { ocultaSinPrecioEnTodoElSitio?: true };
     molde.ocultaSinPrecioEnTodoElSitio = true;
     try {
       return accion();
@@ -165,18 +165,18 @@ describe("D22 en todo el sitio: lo que el catálogo oculta, las demás secciones
 
   it("un sitio sin catálogo, o con uno que deja las presentaciones a consultar, no oculta nada, tampoco en un molde que lo declara", () => {
     conUnMoldeQueLoDeclara(() => {
-      expect(elSitioOcultaLoQueNoTienePrecio("casaBenitez", undefined)).toBe(false);
-      expect(elSitioOcultaLoQueNoTienePrecio("casaBenitez", null)).toBe(false);
-      expect(elSitioOcultaLoQueNoTienePrecio("casaBenitez", [])).toBe(false);
-      expect(elSitioOcultaLoQueNoTienePrecio("casaBenitez", [{ blockType: "catalogo" }])).toBe(false);
-      expect(elSitioOcultaLoQueNoTienePrecio("casaBenitez", [{ blockType: "catalogo", presentacionesSinPrecio: "aConsultar" }, { blockType: "promociones" }])).toBe(false);
+      expect(elSitioOcultaLoQueNoTienePrecio("perfumes", undefined)).toBe(false);
+      expect(elSitioOcultaLoQueNoTienePrecio("perfumes", null)).toBe(false);
+      expect(elSitioOcultaLoQueNoTienePrecio("perfumes", [])).toBe(false);
+      expect(elSitioOcultaLoQueNoTienePrecio("perfumes", [{ blockType: "catalogo" }])).toBe(false);
+      expect(elSitioOcultaLoQueNoTienePrecio("perfumes", [{ blockType: "catalogo", presentacionesSinPrecio: "aConsultar" }, { blockType: "promociones" }])).toBe(false);
       // La opción es del catálogo: la de otra sección con el mismo nombre no cuenta.
-      expect(elSitioOcultaLoQueNoTienePrecio("casaBenitez", [{ blockType: "promociones", presentacionesSinPrecio: "ocultar" }])).toBe(false);
+      expect(elSitioOcultaLoQueNoTienePrecio("perfumes", [{ blockType: "promociones", presentacionesSinPrecio: "ocultar" }])).toBe(false);
     });
   });
 
   it("un catálogo con ocultar lo decide para el sitio, esté visible o no, solo en un molde que lo declara", () => {
-    conUnMoldeQueLoDeclara(() => expect(elSitioOcultaLoQueNoTienePrecio("casaBenitez", [{ blockType: "faq" }, OCULTAR])).toBe(true));
+    conUnMoldeQueLoDeclara(() => expect(elSitioOcultaLoQueNoTienePrecio("perfumes", [{ blockType: "faq" }, OCULTAR])).toBe(true));
   });
 
   it("el molde real de decants lo declara: su catálogo con ocultar decide para todo el sitio, y con «a consultar» no decide nada", () => {
@@ -193,7 +193,7 @@ describe("D22 en todo el sitio: lo que el catálogo oculta, las demás secciones
     const ocultarSinPrecio = elSitioOcultaLoQueNoTienePrecio("decants", [OCULTAR]);
 
     const conElMolde = aContratoPromociones(bloque, { ...CONTEXTO, productos, ocultarSinPrecio });
-    const sinElMolde = aContratoPromociones(bloque, { ...CONTEXTO, productos, ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio("casaBenitez", [OCULTAR]) });
+    const sinElMolde = aContratoPromociones(bloque, { ...CONTEXTO, productos, ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio("perfumes", [OCULTAR]) });
 
     expect(conElMolde.productos[0]!.presentaciones.map((p) => p.etiqueta)).toEqual(["frasco de 100 ml"]);
     expect(sinElMolde.productos[0]!.presentaciones.map((p) => p.etiqueta)).toEqual(["decant de 10 ml", "frasco de 100 ml"]);

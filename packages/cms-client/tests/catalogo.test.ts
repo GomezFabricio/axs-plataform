@@ -608,17 +608,17 @@ describe("moldes", () => {
       const conLujo = {
         ...MOLDE_PERFUMES,
         tipos: { ...MOLDE_PERFUMES.tipos, [tipo]: variantes },
-        material: MATERIAL_DE_LUJO_CASA_BENITEZ,
+        material: MATERIAL_DE_LUJO_DECANTS,
       } as Molde;
       expect(() => armarMolde(conLujo), tipo).toThrow(`Molde «perfumes»: un molde genérico no puede usar la sección de lujo «${tipo}».`);
     }
   });
 
   it("uno a medida sí", () => {
-    expect(MOLDE_CASA_BENITEZ.plan).toBe("aMedida");
-    expect(MOLDE_CASA_BENITEZ.tipos.pasarelaDeProductos).toEqual(["escenario"]);
-    expect(MOLDE_CASA_BENITEZ.tipos.productoEstrella).toEqual(["secuencia"]);
-    expect(armarMolde(MOLDE_CASA_BENITEZ)).toBe(MOLDE_CASA_BENITEZ);
+    expect(MOLDE_DECANTS.plan).toBe("aMedida");
+    expect(MOLDE_DECANTS.tipos.pasarelaDeProductos).toEqual(["escenario"]);
+    expect(MOLDE_DECANTS.tipos.productoEstrella).toEqual(["secuencia"]);
+    expect(armarMolde(MOLDE_DECANTS)).toBe(MOLDE_DECANTS);
   });
 
   it("ningún molde genérico lista una sección de lujo ni trae material", () => {
@@ -629,19 +629,19 @@ describe("moldes", () => {
   });
 
   it("un molde que lista una sección de lujo sin su material no se arma", () => {
-    const { material: _material, ...sinMaterial } = MOLDE_CASA_BENITEZ;
-    expect(() => armarMolde(sinMaterial)).toThrow("Molde «casaBenitez»: la sección de lujo «pasarelaDeProductos» no tiene material.");
-    const sinElDeLaEstrella = { ...MOLDE_CASA_BENITEZ, material: { pasarelaDeProductos: MATERIAL_DE_LUJO_CASA_BENITEZ.pasarelaDeProductos } };
-    expect(() => armarMolde(sinElDeLaEstrella)).toThrow("Molde «casaBenitez»: la sección de lujo «productoEstrella» no tiene material.");
-    const conListaVacia = { ...MOLDE_CASA_BENITEZ, material: { ...MATERIAL_DE_LUJO_CASA_BENITEZ, productoEstrella: [] } };
-    expect(() => armarMolde(conListaVacia)).toThrow("Molde «casaBenitez»: la sección de lujo «productoEstrella» no tiene material.");
+    const { material: _material, ...sinMaterial } = MOLDE_DECANTS;
+    expect(() => armarMolde(sinMaterial)).toThrow("Molde «decants»: la sección de lujo «pasarelaDeProductos» no tiene material.");
+    const sinElDeLaEstrella = { ...MOLDE_DECANTS, material: { pasarelaDeProductos: MATERIAL_DE_LUJO_DECANTS.pasarelaDeProductos } };
+    expect(() => armarMolde(sinElDeLaEstrella)).toThrow("Molde «decants»: la sección de lujo «productoEstrella» no tiene material.");
+    const conListaVacia = { ...MOLDE_DECANTS, material: { ...MATERIAL_DE_LUJO_DECANTS, productoEstrella: [] } };
+    expect(() => armarMolde(conListaVacia)).toThrow("Molde «decants»: la sección de lujo «productoEstrella» no tiene material.");
   });
 
   it("el material es de las secciones de lujo que el molde lista, sin repetir claves", () => {
-    const deMas = { ...MOLDE_SABRINA, material: { pasarelaDeProductos: ["ambar-zarqa"] } };
+    const deMas = { ...MOLDE_SABRINA, material: { pasarelaDeProductos: ["zahir-noir"] } };
     expect(() => armarMolde(deMas)).toThrow("Molde «sabrina»: tiene material de «pasarelaDeProductos», que no lista.");
-    const repetida = { ...MOLDE_CASA_BENITEZ, material: { ...MATERIAL_DE_LUJO_CASA_BENITEZ, productoEstrella: ["lapacho"] } };
-    expect(() => armarMolde(repetida)).toThrow("Molde «casaBenitez»: la clave de material «lapacho» está repetida.");
+    const repetida = { ...MOLDE_DECANTS, material: { ...MATERIAL_DE_LUJO_DECANTS, productoEstrella: ["cedron-17"] } };
+    expect(() => armarMolde(repetida)).toThrow("Molde «decants»: la clave de material «cedron-17» está repetida.");
   });
 
   it("el molde de Casa Benítez es el de la sección 11 del diseño: a medida, sin exclusivas, con sus dos paletas y su material", () => {
