@@ -156,7 +156,27 @@ export function listaDeTextos(
   };
 }
 
-/** El diseño de la sección: las variantes del catálogo para ese tipo, la primera por defecto. */
+/**
+ * Las variantes de ese tipo que ofrece el molde del documento. Sin un molde que exista, o con un tipo que el molde no ofrece, no
+ * filtra: lo rechaza la regla de cada guardado (regla 1). Es lo que mantiene el panel igual al de antes de las variantes del
+ * rediseño (D13): el catálogo las trae todas, pero cada molde ve solo las suyas, y la portada con giro, que es de lujo, no se
+ * ofrece donde no hay material.
+ */
+export function soloLasVariantesDelMolde<T extends TipoDeSeccion>(tipo: T) {
+  return ({ data, options }: { data: unknown; options: SelectField["options"] }): SelectField["options"] => {
+    const molde = moldeDelDocumento(data);
+    if (typeof molde !== "string" || !Object.hasOwn(MOLDES, molde)) return options;
+    const ofrecidas = (MOLDES[molde as ClaveMoldeVigente].tipos as Record<string, readonly string[] | undefined>)[tipo];
+    if (ofrecidas === undefined) return options;
+    return options.filter((opcion) => ofrecidas.includes(typeof opcion === "string" ? opcion : opcion.value));
+  };
+}
+
+/**
+ * El diseño de la sección: las variantes del catálogo para ese tipo, la primera por defecto. El panel ofrece las del molde del
+ * documento (`soloLasVariantesDelMolde`, con el mismo patrón que `soloLasSeccionesDelMolde`): Payload 3.93.0 aplica
+ * `filterOptions` de un `select` en el panel y al validar lo que se publica.
+ */
 export function campoVariante<T extends TipoDeSeccion>(tipo: T): SelectField {
   const variantes: readonly string[] = VARIANTES[tipo];
   return {
@@ -166,6 +186,7 @@ export function campoVariante<T extends TipoDeSeccion>(tipo: T): SelectField {
     required: true,
     defaultValue: variantes[0],
     options: variantes.map((variante) => ({ label: ETIQUETAS_DE_VARIANTE[variante] ?? variante, value: variante })),
+    filterOptions: soloLasVariantesDelMolde(tipo),
   };
 }
 

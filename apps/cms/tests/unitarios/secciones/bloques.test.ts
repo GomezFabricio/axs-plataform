@@ -1,14 +1,16 @@
-import type { Block, Field } from "payload";
+import type { Block, Field, SelectField } from "payload";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   ETIQUETAS_DE_TIPO,
   ICONOS,
   MENSAJE_ENLACE_INVALIDO,
+  MOLDES,
   SeccionSchema,
   TIPOS_DE_LUJO,
   TIPOS_DE_SECCION,
   VARIANTES,
+  type TipoDeSeccion,
 } from "@axs/cms-client";
 import { BLOQUES, SLUGS_DE_BLOQUE } from "@/secciones/bloques";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoVariante, validarEnlace } from "@/secciones/bloques/comunes";
@@ -304,7 +306,7 @@ describe("los campos que comparten los bloques", () => {
     expect(campo.defaultValue).toBe("acordeon");
   });
 
-  it("las variantes nuevas del rediseño se ofrecen con su etiqueta del panel, sin raya, y la de partida de cada tipo no cambia", () => {
+  it("el campo del catálogo trae las variantes nuevas del rediseño con su etiqueta del panel, sin raya, y la de partida de cada tipo no cambia (cada molde ve solo las suyas: el filtro de abajo)", () => {
     const etiquetasDe = (tipo: "portada" | "catalogo" | "enlaces" | "pasarelaDeProductos") =>
       Object.fromEntries(campoVariante(tipo).options.map((opcion) => (typeof opcion === "string" ? [opcion, opcion] : [opcion.value, opcion.label])));
 
@@ -318,6 +320,47 @@ describe("los campos que comparten los bloques", () => {
       for (const etiqueta of Object.values(etiquetasDe(tipo))) expect(etiqueta, tipo).not.toContain("\u2014");
       expect(campoVariante(tipo).defaultValue, tipo).toBe(VARIANTES[tipo][0]);
     }
+  });
+
+  describe("el panel ofrece de cada tipo solo las variantes del molde del documento", () => {
+    /** Lo que Payload le pasa a `filterOptions`: el documento entero y las opciones del campo. */
+    const opcionesPara = (tipo: TipoDeSeccion, molde: unknown): string[] => {
+      const campo = campoVariante(tipo);
+      const filtradas = campo.filterOptions;
+      if (typeof filtradas !== "function") throw new Error(`campoVariante(${tipo}) no filtra por molde`);
+      const resultado = filtradas({ data: { molde }, options: campo.options } as never) as SelectField["options"];
+      return resultado.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
+    };
+
+    it.each(["sabrina", "marcaPersonal", "perfumes", "decants"] as const)("%s: cada tipo ofrece exactamente las variantes de su molde", (clave) => {
+      for (const [tipo, variantes] of Object.entries(MOLDES[clave].tipos)) {
+        expect(opcionesPara(tipo as TipoDeSeccion, clave), `${clave}.${tipo}`).toEqual([...variantes]);
+      }
+    });
+
+    it("Rocío y Acosta no ven «Con giro», Acosta no ve «Vitrina» y Sabrina, Rocío y Acosta no ven «Con foto»", () => {
+      expect(opcionesPara("portada", "marcaPersonal")).not.toContain("giro");
+      expect(opcionesPara("portada", "perfumes")).not.toContain("giro");
+      expect(opcionesPara("catalogo", "perfumes")).not.toEqual(expect.arrayContaining(["vitrina"]));
+      for (const clave of ["sabrina", "marcaPersonal", "perfumes"] as const) expect(opcionesPara("enlaces", clave), clave).not.toContain("conFoto");
+    });
+
+    it("un molde que lista la variante nueva la ofrece", () => {
+      const decants = MOLDES.decants as { tipos: Record<string, readonly string[]> };
+      const original = decants.tipos["enlaces"];
+      decants.tipos["enlaces"] = [...VARIANTES.enlaces];
+      try {
+        expect(opcionesPara("enlaces", "decants")).toContain("conFoto");
+      } finally {
+        decants.tipos["enlaces"] = original!;
+      }
+    });
+
+    it("sin un molde que exista, o con un tipo que el molde no ofrece, no filtra: lo rechaza la regla de cada guardado", () => {
+      expect(opcionesPara("faq", undefined)).toEqual([...VARIANTES.faq]);
+      expect(opcionesPara("faq", "casaBenitez")).toEqual([...VARIANTES.faq]);
+      expect(opcionesPara("local", "sabrina")).toEqual([...VARIANTES.local]);
+    });
   });
 
   it("campoAccion ofrece los tres tipos y pide los datos del que se elige", () => {
