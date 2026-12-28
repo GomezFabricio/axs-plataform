@@ -43,6 +43,9 @@ const POSTERIORES = [
   // Los campos de las secciones del rediseño (tarea 4): la bajada y los textos de los giros, columnas de las tablas de la pasarela que
   // la de bloques de esta tanda suelta y vuelve a crear sin ellas: baja antes y sube después, la última de todas.
   ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
+  // El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): dos columnas de las tablas del catálogo. Es la última registrada:
+  // baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_contador", "_rediseno_contador"),
 ];
 
 /** Los tipos enumerados a los que la de valores les suma valores. */

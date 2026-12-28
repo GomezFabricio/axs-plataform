@@ -97,6 +97,12 @@ export const ETIQUETAS_DE_LAS_PRESENTACIONES_SIN_PRECIO = {
 export const MARCADOR_DEL_NUMERO_DE_BOTELLA = "{numero}";
 
 /**
+ * El lugar, dentro del contador de la vitrina, donde el sitio escribe cuántos perfumes se ven («Se ven {n} perfumes»). Sin él, el
+ * contador no diría cuántos son.
+ */
+export const MARCADOR_DE_LA_CANTIDAD = "{n}";
+
+/**
  * Los tres textos nuevos del catálogo con el texto con que nacen (diseño del sitio de decants, sección 15): «Para cuándo» (la
  * línea de la ficha), el de la botella (lleva `{numero}`) y la leyenda de la foto de prueba. Los catálogos que ya existían los
  * reciben con la migración.
@@ -105,7 +111,7 @@ export const TEXTOS_DE_PARTIDA_DEL_CATALOGO = {
   paraCuando: "Para cuándo",
   botella: `Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`,
   prueba: "El decant junto a la botella de la que sale.",
-  // Los once de la vitrina (DP13 del rediseño de los sitios): se ven solo con la variante `vitrina`, pero todo catálogo los trae,
+  // Los once de la vitrina (DP13 del rediseño de los sitios) y los dos del contador: se ven solo con la variante `vitrina`, pero todo catálogo los trae,
   // así el sitio no pregunta si existen. `fuenteDeLaPiramide` y `etiquetaLeyenda` pueden quedar vacíos: vacíos no se ven.
   verLaFicha: "Ver la ficha",
   presentacion: "Presentación",
@@ -118,6 +124,10 @@ export const TEXTOS_DE_PARTIDA_DEL_CATALOGO = {
   botellaAyuda: "Ese número va impreso en la etiqueta de tu decant: así sabés de qué botella salió.",
   mensajeQueSeAbre: "Se abre WhatsApp con este mensaje:",
   etiquetaLeyenda: "Así va el número en la etiqueta de tu decant.",
+  // El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): cuántos perfumes deja ver el filtro. Con uno solo, el singular,
+  // que es otro texto porque el sitio no arma plurales; con ninguno, el texto de «Sin resultados».
+  contador: `Se ven ${MARCADOR_DE_LA_CANTIDAD} perfumes`,
+  contadorDeUno: "Se ve 1 perfume",
 } as const;
 
 /** Los textos de la vitrina que pueden quedar vacíos: vacíos, no se dibujan (la fuente de la pirámide y la leyenda de la etiqueta). */

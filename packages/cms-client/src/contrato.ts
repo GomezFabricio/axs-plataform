@@ -265,6 +265,9 @@ export const SeccionDeCatalogoSchema = z.object({
     botellaAyuda: z.string(),
     mensajeQueSeAbre: z.string(),
     etiquetaLeyenda: z.string(),
+    // El contador de la vitrina: `contador` lleva `{n}` (la cantidad) y `contadorDeUno` es el singular.
+    contador: z.string(),
+    contadorDeUno: z.string(),
   }),
   /** «¿No sabés por cuál empezar?»: un título, un texto y un botón de consulta. Nula si falta alguno de los tres. */
   ayuda: z.object({ titulo: z.string(), texto: z.string(), boton: z.string() }).nullable(),

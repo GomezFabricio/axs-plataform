@@ -24,6 +24,9 @@ const TEXTOS_NUEVOS_DEL_CATALOGO = [
   "botellaAyuda",
   "mensajeQueSeAbre",
   "etiquetaLeyenda",
+  // Los del contador de la vitrina (ronda 1 de la tarea 10 del rediseño).
+  "contador",
+  "contadorDeUno",
 ] as const;
 const CLAVES_NUEVAS_DE_LA_PASARELA = ["nota", "bajada"] as const;
 const TEXTOS_NUEVOS_DE_LA_PASARELA = ["pausar", "seguir", "verElGiro", "verLaFicha", "indice"] as const;

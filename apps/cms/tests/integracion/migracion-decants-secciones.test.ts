@@ -61,11 +61,11 @@ async function tablas(): Promise<string[]> {
 }
 
 describe("las migraciones de las secciones exclusivas de decants", () => {
-  it("son las dos que anteceden a las seis últimas registradas (la del molde, la de la nota de la pasarela, la de la foto del decant, la de las variantes, la de la portada y la de las secciones del rediseño), la de valores antes que la de bloques", () => {
+  it("son las dos que anteceden a las siete últimas registradas (la del molde, la de la nota de la pasarela, la de la foto del decant, la de las variantes, la de la portada, la de las secciones del rediseño y la del contador), la de valores antes que la de bloques", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-8)).toEqual(["decants_secciones_valores", "decants_secciones_bloques", "decants_valores", "decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones"]);
-    expect(migrations.at(-7)?.name).toBe(BLOQUES.name);
+    expect(nombres.slice(-9)).toEqual(["decants_secciones_valores", "decants_secciones_bloques", "decants_valores", "decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador"]);
+    expect(migrations.at(-8)?.name).toBe(BLOQUES.name);
   });
 
   it("la comprobación mira cada columna que usa el destino de una acción, también las de los tres bloques nuevos", async () => {

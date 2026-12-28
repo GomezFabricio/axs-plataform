@@ -400,6 +400,8 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
       botellaAyuda: "El número de la etiqueta.",
       mensajeQueSeAbre: "Mensaje:",
       etiquetaLeyenda: "",
+      contador: "{n}",
+      contadorDeUno: "Uno",
     },
     ayuda: null,
     productos: [armado(porNombre("Nordeste Fresh"))],
@@ -585,6 +587,8 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
       botellaAyuda: aLargo("Ese número va impreso en la etiqueta de tu decant: así sabés de qué botella salió el perfume que pediste", 120),
       mensajeQueSeAbre: aLargo("Se abre WhatsApp con este mensaje", 60),
       etiquetaLeyenda: aLargo("Así va el número en la etiqueta de tu decant, abajo a la derecha", 80),
+      contador: aLargo("Se ven {n} perfumes de los que tenemos", 40),
+      contadorDeUno: aLargo("Se ve un solo perfume de los que tenemos", 40),
     },
     ayuda: {
       titulo: aLargo("¿No sabés por cuál perfume empezar a probar?", 60),

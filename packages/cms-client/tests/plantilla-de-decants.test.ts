@@ -160,6 +160,8 @@ describe("la plantilla de decants", () => {
       botellaAyuda: "Ese número va impreso en la etiqueta de tu decant: así sabés de qué botella salió.",
       mensajeQueSeAbre: "Se abre WhatsApp con este mensaje:",
       etiquetaLeyenda: "Así va el número en la etiqueta de tu decant.",
+      contador: "Se ven {n} perfumes",
+      contadorDeUno: "Se ve 1 perfume",
     });
     expect(catalogo && "ayuda" in catalogo ? catalogo.ayuda : undefined).toEqual({
       titulo: "¿No sabés por cuál empezar?",

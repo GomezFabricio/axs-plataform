@@ -19,7 +19,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 const REDISENO = migracionDelTramo(migracionesEntre("_rediseno_productos", "_rediseno_productos"), "_rediseno_productos");
 const NOMBRE = REDISENO.name;
 /** La del molde de decants, la de la nota de la pasarela, esta, la de las variantes y la de la portada: las últimas de la tanda, en el orden en que se aplican. */
-const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_secciones");
+const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_contador");
 
 let payload: Payload;
 
@@ -60,8 +60,8 @@ describe("la migración de la foto del decant", () => {
   it("va después de la de la nota de la pasarela y antes de la de las variantes, la de la portada y la de las secciones, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-5)).toEqual(["decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones"]);
-    expect(migrations.at(-4)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-6)).toEqual(["decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador"]);
+    expect(migrations.at(-5)?.name).toBe(NOMBRE);
   });
 
   it("la columna es un entero que admite nulo y no tiene valor por defecto: los productos que ya estaban no cambian", async () => {

@@ -104,6 +104,7 @@ describe("la migración del catálogo extendido", () => {
       "rediseno_valores",
       "rediseno_portada",
       "rediseno_secciones",
+      "rediseno_contador",
     ]);
   });
 

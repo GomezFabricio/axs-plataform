@@ -7,7 +7,7 @@ import { CON_MOVIMIENTO } from "../../movimiento/seMueve";
  *
  * - **El encabezado**: el título y la bajada a la izquierda y la etiqueta del decant a la derecha, alineados abajo; en el celular, uno
  *   debajo del otro. La etiqueta va apenas girada (-2°) y se endereza al pasar el puntero.
- * - **Los filtros**: «Todos» a la izquierda y un grupo por fila con su nombre, entre dos filetes. Cada valor es una ficha con borde; la
+ * - **Los filtros**: «Todos» a la izquierda, un grupo por fila con su nombre y el contador abajo a la derecha, entre dos filetes. Cada valor es una ficha con borde; la
  *   elegida, llena en el acento. En el celular, «Todos» ocupa la fila entera y el nombre de cada grupo va arriba de sus fichas.
  * - **La grilla**: cinco columnas, cuatro desde 1100 px y dos en el celular. Cada tarjeta es la foto en su pozo (3:4), la casa, el
  *   nombre (el enlace, estirado sobre toda la tarjeta), las notas, el precio y «Ver la ficha». La celda de ayuda ocupa dos columnas
@@ -72,9 +72,6 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   box-shadow: var(--sombra-card);
   rotate: -2deg;
 }
-.vitrina-etiqueta:hover .vitrina-etiqueta-cuerpo {
-  rotate: 0deg;
-}
 .vitrina-etiqueta-numero {
   grid-row: span 3;
   font-size: 3.5rem;
@@ -112,7 +109,7 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
 }
 .vitrina-filtros {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.75rem 1.5rem;
   align-items: start;
   margin-top: clamp(40px, 5vw, 64px);
@@ -148,9 +145,6 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   color: var(--texto);
   cursor: pointer;
 }
-.vitrina-ficha:hover {
-  border-color: var(--acento);
-}
 .vitrina-ficha[aria-pressed="true"] {
   border-color: var(--acento);
   background: var(--acento);
@@ -160,6 +154,16 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
 .vitrina-ayuda-boton a:focus-visible {
   outline: 2px solid var(--acento-texto);
   outline-offset: 3px;
+}
+/* El contador: abajo a la derecha de los filtros; en el celular, debajo de ellos. */
+.vitrina-contador {
+  align-self: end;
+  justify-self: end;
+  margin: 0;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-secundario);
 }
 .vitrina-grilla {
   display: grid;
@@ -208,7 +212,10 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   color: inherit;
   text-decoration: none;
 }
-/* Toda la tarjeta abre la ficha: el enlace del nombre se estira sobre ella, y el foco se dibuja alrededor de la foto. */
+/*
+  Toda la tarjeta abre la ficha: el enlace del nombre se estira sobre ella. El foco va en el nombre y, donde hay «:has()», se muda
+  alrededor de la foto: sin «:has()», el nombre conserva su anillo (m1 de la revisión).
+*/
 .vitrina-enlace::after {
   content: "";
   position: absolute;
@@ -216,11 +223,17 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   z-index: 1;
 }
 .vitrina-enlace:focus-visible {
-  outline: none;
-}
-.vitrina-tarjeta:has(.vitrina-enlace:focus-visible) .vitrina-foto {
   outline: 2px solid var(--acento-texto);
   outline-offset: 3px;
+}
+@supports selector(:has(*)) {
+  .vitrina-enlace:focus-visible {
+    outline: none;
+  }
+  .vitrina-tarjeta:has(.vitrina-enlace:focus-visible) .vitrina-foto {
+    outline: 2px solid var(--acento-texto);
+    outline-offset: 3px;
+  }
 }
 .vitrina-notas {
   margin: 0.15rem 0 0;
@@ -286,11 +299,18 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   --boton-secundario-borde: var(--acento-texto);
   --texto-secundario: var(--acento-texto);
 }
-.vitrina-ayuda-boton:hover {
-  --boton-secundario-fondo: var(--acento-texto);
-  --texto-secundario: var(--texto-sobre-acento);
-}
+/* Lo que cambia al pasar el puntero, solo donde hay uno que pasa por encima: con el dedo no queda pegado (m2 de la revisión). */
 @media (hover: hover) {
+  .vitrina-etiqueta:hover .vitrina-etiqueta-cuerpo {
+    rotate: 0deg;
+  }
+  .vitrina-ficha:hover {
+    border-color: var(--acento);
+  }
+  .vitrina-ayuda-boton:hover {
+    --boton-secundario-fondo: var(--acento-texto);
+    --texto-secundario: var(--texto-sobre-acento);
+  }
   .vitrina-tarjeta:hover .vitrina-foto-decant[data-lista] {
     opacity: 1;
   }
@@ -317,6 +337,9 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   }
   .vitrina-grupo-nombre {
     width: 100%;
+  }
+  .vitrina-contador {
+    justify-self: start;
   }
   .vitrina-grilla {
     grid-template-columns: repeat(2, minmax(0, 1fr));

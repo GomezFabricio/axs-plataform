@@ -189,6 +189,9 @@ const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
   ...migracionesEntre("_rediseno_portada", "_rediseno_portada"),
   ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
+  // El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): dos columnas de las tablas del catálogo. Es la última registrada:
+  // baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_contador", "_rediseno_contador"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */

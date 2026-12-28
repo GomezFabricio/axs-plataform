@@ -70,8 +70,8 @@ describe("la migración de la nota de la pasarela", () => {
   it("va después de la del molde de decants, y le siguen la de la foto del decant, la de las variantes la de la portada y la de las secciones (rediseño), que es la última registrada y baja antes", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-6)).toEqual(["decants_valores", "decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones"]);
-    expect(migrations.at(-5)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-7)).toEqual(["decants_valores", "decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador"]);
+    expect(migrations.at(-6)?.name).toBe(NOMBRE);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: lo que ya estaba guardado no cambia", async () => {

@@ -42,6 +42,7 @@ import * as migration_20261228_053105_rediseno_productos from './20261228_053105
 import * as migration_20261228_055427_rediseno_valores from './20261228_055427_rediseno_valores';
 import * as migration_20261228_063647_rediseno_portada from './20261228_063647_rediseno_portada';
 import * as migration_20261228_071710_rediseno_secciones from './20261228_071710_rediseno_secciones';
+import * as migration_20261228_111654_rediseno_contador from './20261228_111654_rediseno_contador';
 
 export const migrations = [
   {
@@ -263,5 +264,10 @@ export const migrations = [
     up: migration_20261228_071710_rediseno_secciones.up,
     down: migration_20261228_071710_rediseno_secciones.down,
     name: '20261228_071710_rediseno_secciones',
+  },
+  {
+    up: migration_20261228_111654_rediseno_contador.up,
+    down: migration_20261228_111654_rediseno_contador.down,
+    name: '20261228_111654_rediseno_contador',
   },
 ];

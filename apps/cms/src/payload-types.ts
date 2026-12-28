@@ -1139,6 +1139,14 @@ export interface Catalogo {
      * Va junto a la imagen de la etiqueta con el número. Vacío, no se muestra.
      */
     etiquetaLeyenda?: string | null;
+    /**
+     * Va junto a los filtros y dice cuántos perfumes se ven. {n} se cambia por la cantidad. Ej: Se ven {n} perfumes
+     */
+    contador?: string | null;
+    /**
+     * El contador cuando se ve un solo perfume. Ej: Se ve 1 perfume
+     */
+    contadorDeUno?: string | null;
   };
   /**
    * Un mensaje para quien no sabe qué elegir, con un botón que le escribe al negocio. Si lo dejás vacío, no se muestra.

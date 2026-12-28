@@ -133,6 +133,8 @@ export function useCatalogo(productos: readonly Producto[], grupos: readonly Gru
     lista,
     visibles: filtrados.slice(0, cuantos),
     hayMas: filtrados.length > cuantos,
+    /** Cuántos pasan el filtro, se vean ya o lleguen con «Ver más»: lo que dice el contador de la vitrina. */
+    total: filtrados.length,
     sinResultados: filtrados.length === 0,
     /** Elige un valor de un grupo; tocar el que ya está elegido lo suelta. */
     elegir(grupo: GrupoDeFiltro, clave: string) {

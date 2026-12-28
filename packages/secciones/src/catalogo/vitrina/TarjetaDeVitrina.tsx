@@ -26,20 +26,20 @@ import { unirLista } from "../../basicos/unirLista";
  * Con la foto 1 marcada como ilustrativa y el texto de la leyenda escrito por el sitio, la leyenda va debajo de la caja de la foto y
  * fuera de ella (`LeyendaIlustrativa`); decants deja el texto vacío y no se ve (D8).
  *
+ * La foto 1 carga siempre en diferido (`loading="lazy"`, I1 de la revisión de la tarea 10): la vitrina nunca abre la página (en decants
+ * va debajo de la portada y de la pasarela de giros), y sus fotos no tienen que competir con el cuadro de la portada.
+ *
  * Es el contenido de un `<li>`: quien la usa pone el elemento y su `data-producto`. `prefijo` hace únicos los ids de la casa y el nombre.
  */
 export function TarjetaDeVitrina({
   producto,
   prefijo,
-  carga,
   verLaFicha,
   textosDePrecios,
   textosDeFotos,
 }: {
   producto: Producto;
   prefijo: string;
-  /** `lazy` para la foto que no se ve al abrir la página; sin él, el navegador decide. */
-  carga?: "lazy";
   verLaFicha: string;
   textosDePrecios: Ajustes["textosDePrecios"];
   textosDeFotos: Ajustes["textosDeFotos"];
@@ -59,7 +59,7 @@ export function TarjetaDeVitrina({
   return (
     <article className="vitrina-tarjeta" onPointerEnter={alEntrarElPuntero}>
       <span className="vitrina-foto" data-foto="">
-        <ImagenOSilueta medio={producto.imagen} forma="retrato" motivo="producto" recorte carga={carga} tono="acento" />
+        <ImagenOSilueta medio={producto.imagen} forma="retrato" motivo="producto" recorte carga="lazy" tono="acento" />
         {conElDecant && decant !== null ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

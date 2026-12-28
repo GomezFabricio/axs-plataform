@@ -63,6 +63,10 @@ const PORTADA_CON_GIRO = migracionDelTramo(migracionesEntre("_rediseno_portada",
 // enlaces apunta a `medios`; las de bloques de decants y de marca personal las sueltan. Es la última registrada: baja antes que todas y sube después.
 const SECCIONES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_secciones", "_rediseno_secciones"), "_rediseno_secciones");
 
+// El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): dos columnas de las tablas del catálogo, que suelta la de las secciones
+// de productos. Es la última registrada: baja antes que todas y sube después.
+const CONTADOR_DE_LA_VITRINA = migracionDelTramo(migracionesEntre("_rediseno_contador", "_rediseno_contador"), "_rediseno_contador");
+
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
 let payload: Payload;
@@ -268,6 +272,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await CONTADOR_DE_LA_VITRINA.down(argumentos);
     await SECCIONES_DEL_REDISENO.down(argumentos);
     await PORTADA_CON_GIRO.down(argumentos);
     await VARIANTES_DEL_REDISENO.down(argumentos);
@@ -303,6 +308,7 @@ describe("las migraciones de la colección de productos", () => {
     await VARIANTES_DEL_REDISENO.up(argumentos);
     await PORTADA_CON_GIRO.up(argumentos);
     await SECCIONES_DEL_REDISENO.up(argumentos);
+    await CONTADOR_DE_LA_VITRINA.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

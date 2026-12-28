@@ -7,6 +7,7 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { ProveedorDeMovimiento, REGISTRO_DE_CATALOGO } from "../src";
+import { ESTILO_DE_LA_VITRINA } from "../src/catalogo/vitrina/vitrina.css";
 
 /**
  * El catálogo en la variante «vitrina» (tarea 10 del rediseño de los sitios, la sección «Los perfumes» de la maqueta
@@ -244,8 +245,59 @@ describe("la vitrina, desde el servidor", () => {
     expect((contenedor?.getAttribute("style") ?? "").replace(/\s+/g, "")).toContain("max-width:1232px");
   });
 
+  it("toda foto de una tarjeta carga en diferido: la vitrina nunca abre la página (I1 de la revisión)", () => {
+    const fotos = [...servidor(vitrina()).querySelectorAll("[data-producto] [data-foto] img")];
+
+    expect(fotos.length).toBe(MUESTRA.productos.length);
+    for (const foto of fotos) expect(foto.getAttribute("loading")).toBe("lazy");
+  });
+
+  it("el contador es una región viva que ya está en el HTML del servidor, con la cantidad en el texto del CMS", () => {
+    const seccion = vitrina();
+    const region = servidor(seccion).querySelector("[data-filtros] [data-contador]")!;
+
+    expect(region).not.toBeNull();
+    expect(region.getAttribute("aria-live")).toBe("polite");
+    expect(region.getAttribute("role")).toBe("status");
+    expect(region.textContent).toBe(seccion.textos.contador.replace("{n}", String(seccion.productos.length)));
+    // Ningún texto del componente: la cantidad se pone donde el cliente escribió {n}.
+    const otra = servidor({ ...seccion, textos: { ...seccion.textos, contador: "Hay {n} para probar" } }).querySelector("[data-contador]");
+    expect(otra?.textContent).toBe(`Hay ${seccion.productos.length} para probar`);
+  });
+
   it("sin productos no se dibuja", () => {
     expect(renderToStaticMarkup(<Vitrina seccion={vitrina({ productos: [] })} ajustes={AJUSTES} />)).toBe("");
+  });
+});
+
+/** La hoja sin comentarios y sin los bloques que abren con `inicio` (con sus llaves balanceadas): lo que vale fuera de ellos. */
+function sinLosBloques(hoja: string, inicio: string): string {
+  let resto = hoja.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (let desde = resto.indexOf(inicio); desde !== -1; desde = resto.indexOf(inicio)) {
+    let profundidad = 0;
+    let fin = resto.indexOf("{", desde);
+    for (; fin < resto.length; fin++) {
+      if (resto[fin] === "{") profundidad++;
+      if (resto[fin] === "}" && --profundidad === 0) break;
+    }
+    resto = resto.slice(0, desde) + resto.slice(fin + 1);
+  }
+  return resto;
+}
+
+describe("la hoja de la vitrina (menores de la revisión)", () => {
+  it("todo «:hover» vive dentro de «@media (hover: hover)»: con el dedo no queda pegado", () => {
+    expect(ESTILO_DE_LA_VITRINA).toContain("@media (hover: hover)");
+    expect(sinLosBloques(ESTILO_DE_LA_VITRINA, "@media (hover: hover)")).not.toContain(":hover");
+  });
+
+  it("sin «:has()» el enlace conserva su anillo: lo quita solo la regla que lo muda a la foto, dentro de «@supports selector(:has(*))»", () => {
+    const fuera = sinLosBloques(ESTILO_DE_LA_VITRINA, "@supports selector(:has(*))");
+
+    expect(fuera).not.toContain(":has(");
+    expect(fuera).toMatch(/\.vitrina-enlace:focus-visible \{\s*outline: 2px solid var\(--acento-texto\);/);
+    expect(fuera).not.toMatch(/\.vitrina-enlace:focus-visible \{\s*outline: none/);
+    expect(ESTILO_DE_LA_VITRINA).toMatch(/@supports selector\(:has\(\*\)\) \{\s*\.vitrina-enlace:focus-visible \{\s*outline: none;/);
   });
 });
 
@@ -266,16 +318,61 @@ describe("la vitrina en el navegador", () => {
     const deCasaYVerano = seccion.productos.filter((producto) => producto.casa === casa && producto.paraCuando.estaciones.some(({ clave }) => clave === "verano"));
     expect(nombresVisibles(contenedor)).toEqual(deCasaYVerano.map((producto) => producto.nombre));
     expect(deCasaYVerano.length).toBe(0);
-    const vacio = contenedor.querySelector("[data-sin-resultados]");
-    expect(vacio?.textContent).toBe(seccion.textos.sinResultados);
-    // Va debajo de los filtros y antes de la grilla, donde queda la ayuda: no después de ella.
-    expect(vacio!.compareDocumentPosition(contenedor.querySelector("[data-grilla]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(contenedor.querySelectorAll("[data-sin-resultados]").length).toBe(1);
+    // Sin resultados lo dice la misma región viva del contador, debajo de los filtros y antes de la grilla, donde queda la ayuda.
+    const region = contenedor.querySelector("[data-contador]")!;
+    expect(region.textContent).toBe(seccion.textos.sinResultados);
+    expect(region.compareDocumentPosition(contenedor.querySelector("[data-grilla]")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await tocar(chip(contenedor, seccion.textos.todos));
     expect(nombresVisibles(contenedor)).toEqual(todos);
-    expect(contenedor.querySelector("[data-sin-resultados]")).toBeNull();
+    expect(contenedor.querySelector("[data-contador]")?.textContent).toBe(`Se ven ${todos.length} perfumes`);
     expect([...contenedor.querySelectorAll('[data-filtros] [role="group"] button')].every((boton) => boton.getAttribute("aria-pressed") === "false")).toBe(true);
+  });
+
+  it("el contador es una sola región que no cambia de nodo: dice la cantidad, el singular con uno y «Sin resultados» con ninguno", async () => {
+    const seccion = vitrina();
+    const contenedor = await hidratar(seccion);
+    const region = contenedor.querySelector("[data-contador]")!;
+    const zahir = seccion.productos.filter((producto) => producto.casa === "Casa Zahir");
+
+    await tocar(chip(contenedor, "Casa Zahir"));
+    expect(contenedor.querySelector("[data-contador]")).toBe(region);
+    expect(region.textContent).toBe(`Se ven ${zahir.length} perfumes`);
+
+    await tocar(chip(contenedor, "Primavera"));
+    expect(nombresVisibles(contenedor)).toHaveLength(1);
+    expect(contenedor.querySelector("[data-contador]")).toBe(region);
+    expect(region.textContent).toBe(seccion.textos.contadorDeUno);
+
+    await tocar(chip(contenedor, "Verano"));
+    expect(contenedor.querySelector("[data-contador]")).toBe(region);
+    expect(region.textContent).toBe(seccion.textos.sinResultados);
+    expect(contenedor.querySelectorAll('[aria-live], [role="status"]').length).toBe(1);
+  });
+
+  it("al hidratar, la región del contador no cambia: no anuncia nada al abrir la página", async () => {
+    const seccion = vitrina();
+    const elemento = (
+      <ProveedorDeMovimiento estilo="suave">
+        <Vitrina seccion={seccion} ajustes={AJUSTES} />
+      </ProveedorDeMovimiento>
+    );
+    const contenedor = document.createElement("div");
+    contenedor.innerHTML = renderToString(elemento);
+    document.body.append(contenedor);
+    const region = contenedor.querySelector("[data-contador]")!;
+    const cambios: MutationRecord[] = [];
+    const observador = new MutationObserver((registros) => cambios.push(...registros));
+    observador.observe(region, { childList: true, characterData: true, subtree: true, attributes: true });
+
+    await act(async () => {
+      raices.push(hydrateRoot(contenedor, elemento));
+    });
+    cambios.push(...observador.takeRecords());
+    observador.disconnect();
+
+    expect(contenedor.querySelector("[data-contador]")).toBe(region);
+    expect(cambios).toEqual([]);
   });
 
   it("la foto del decant se baja la primera vez que entra el puntero, una sola vez, y no con el dedo", async () => {

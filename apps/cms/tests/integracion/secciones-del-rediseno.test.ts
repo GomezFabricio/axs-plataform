@@ -143,11 +143,11 @@ function seVe(campo: Field, variante: string): boolean {
   return Boolean(condicion({}, { variante }, { blockData: { variante }, operation: "update", path: [], user: undefined } as never));
 }
 
-const TEXTOS_DE_LA_VITRINA = ["verLaFicha", "presentacion", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando", "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "mensajeQueSeAbre", "etiquetaLeyenda"] as const;
+const TEXTOS_DE_LA_VITRINA = ["verLaFicha", "presentacion", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando", "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "mensajeQueSeAbre", "etiquetaLeyenda", "contador", "contadorDeUno"] as const;
 const TEXTOS_DE_LOS_GIROS = ["pausar", "seguir", "verElGiro", "verLaFicha", "indice"] as const;
 
 describe("los campos del catálogo: se ven solo en la vitrina, con su texto de partida y sus topes", () => {
-  it("los once textos y la ayuda se ven con la vitrina y no en las demás variantes; los de siempre, en todas", () => {
+  it("los trece textos y la ayuda se ven con la vitrina y no en las demás variantes; los de siempre, en todas", () => {
     const textos = textosDe("catalogo");
     for (const nombre of TEXTOS_DE_LA_VITRINA) {
       const campo = campoDe(textos, nombre);
@@ -175,6 +175,8 @@ describe("los campos del catálogo: se ven solo en la vitrina, con su texto de p
       botellaAyuda: 120,
       mensajeQueSeAbre: 60,
       etiquetaLeyenda: 80,
+      contador: 40,
+      contadorDeUno: 40,
     };
     for (const nombre of TEXTOS_DE_LA_VITRINA) {
       const campo = campoDe(textosDe("catalogo"), nombre) as Field & { required?: boolean; maxLength?: number; defaultValue?: unknown };
@@ -311,6 +313,29 @@ describe("lo que llega del catálogo", () => {
       const largo = await publicar(titular, sitio, { secciones: await conTextos({ botellaAyuda: "a".repeat(121) }) });
       expect(largo.status).toBe(400);
       expect((await erroresDe(largo)).map((error) => error.path)).toContain(`secciones.${lugar}.textos.botellaAyuda`);
+    });
+  });
+
+  it("el contador tiene que llevar {n}, y llega con lo que escribió el cliente; el singular va sin marcador (ronda 1 de la tarea 10)", async () => {
+    await conLasVariantesNuevas(async () => {
+      const clienta = await crearClienta();
+      const titular = await crearDuena(clienta);
+      await crearProducto(clienta);
+      const sitio = await sitioDeDecants(clienta, [catalogo("vitrina")], false);
+      const lugar = await lugarDe(sitio, "catalogo");
+      const conTextos = async (textos: Seccion) =>
+        (await seccionesDe(sitio)).map((bloque) => (bloque["blockType"] === "catalogo" ? { ...bloque, textos: { ...(bloque["textos"] as Seccion), ...textos } } : bloque));
+
+      const sinMarcador = await publicar(titular, sitio, { secciones: await conTextos({ contador: "Se ven varios perfumes" }) });
+      expect(sinMarcador.status).toBe(400);
+      expect(await erroresDe(sinMarcador)).toContainEqual(
+        expect.objectContaining({ path: `secciones.${lugar}.textos.contador`, message: "Tiene que incluir {n}, el lugar donde va la cantidad de perfumes. Por ejemplo: Se ven {n} perfumes" }),
+      );
+
+      const bien = await publicar(titular, sitio, { secciones: await conTextos({ contador: "Hay {n} para probar", contadorDeUno: "Hay uno para probar" }) });
+      expect(bien.status, await bien.clone().text()).toBe(200);
+      const publicado = seccionDe(await contenidoPublicado(clienta), "catalogo");
+      expect([publicado.textos.contador, publicado.textos.contadorDeUno]).toEqual(["Hay {n} para probar", "Hay uno para probar"]);
     });
   });
 

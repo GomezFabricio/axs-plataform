@@ -1,5 +1,6 @@
 import type { Condition, Field, GroupField, RelationshipField, TextField, Where } from "payload";
 import {
+  MARCADOR_DE_LA_CANTIDAD,
   MARCADOR_DEL_NUMERO_DE_BOTELLA,
   TEXTOS_DE_LA_VITRINA_OPCIONALES,
   TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
@@ -44,6 +45,8 @@ const ETIQUETAS_DE_LOS_TEXTOS = {
   botellaAyuda: "Ayuda del número de botella",
   mensajeQueSeAbre: "Rótulo del mensaje de WhatsApp",
   etiquetaLeyenda: "Leyenda de la etiqueta",
+  contador: "Contador de perfumes",
+  contadorDeUno: "Contador con un solo perfume",
   pausar: "Para pausar el giro",
   seguir: "Para seguir el giro",
   verElGiro: "Para ver el giro",
@@ -58,12 +61,15 @@ export const TEXTOS_DE_LA_FICHA = ["consultar", "salida", "corazon", "fondo", "c
 /** El mensaje cuando el texto de la botella no lleva `{numero}` (sección 21 del diseño del sitio de decants). */
 export const MENSAJE_DEL_MARCADOR_DE_LA_BOTELLA = `Tiene que incluir ${MARCADOR_DEL_NUMERO_DE_BOTELLA}, el lugar donde va el número de la botella. Por ejemplo: Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`;
 
+/** El mensaje cuando el contador de la vitrina no lleva `{n}` (ronda 1 de la tarea 10 del rediseño). */
+export const MENSAJE_DEL_MARCADOR_DEL_CONTADOR = `Tiene que incluir ${MARCADOR_DE_LA_CANTIDAD}, el lugar donde va la cantidad de perfumes. Por ejemplo: Se ven ${MARCADOR_DE_LA_CANTIDAD} perfumes`;
+
 /** Los tres textos nuevos del catálogo (sitio de decants): se ven en la ficha de un perfume con esos datos. */
 export const TEXTOS_DE_DECANTS = ["paraCuando", "botella", "prueba"] as const satisfies readonly TextoDeProductos[];
 
 /**
- * Los once textos de la vitrina del catálogo (DP13 del rediseño de los sitios): los dibuja solo la variante `vitrina`, y en las demás
- * el panel no los muestra. Todo catálogo los guarda, con su texto de partida.
+ * Los trece textos de la vitrina del catálogo (DP13 del rediseño de los sitios, y los dos del contador de la ronda 1 de la tarea 10):
+ * los dibuja solo la variante `vitrina`, y en las demás el panel no los muestra. Todo catálogo los guarda, con su texto de partida.
  */
 export const TEXTOS_DE_LA_VITRINA = [
   "verLaFicha",
@@ -77,6 +83,8 @@ export const TEXTOS_DE_LA_VITRINA = [
   "botellaAyuda",
   "mensajeQueSeAbre",
   "etiquetaLeyenda",
+  "contador",
+  "contadorDeUno",
 ] as const satisfies readonly TextoDeProductos[];
 
 /** Los textos de la pasarela de giros: pausar, seguir, ver el giro, abrir la ficha y el nombre del índice. */
@@ -92,6 +100,8 @@ const LARGO_DE_LOS_TEXTOS_LARGOS: Partial<Record<TextoDeProductos, number>> = {
   botellaAyuda: 120,
   mensajeQueSeAbre: 60,
   etiquetaLeyenda: 80,
+  contador: 40,
+  contadorDeUno: 40,
   indice: 40,
 };
 
@@ -110,6 +120,8 @@ const DESCRIPCION_DE_LOS_TEXTOS: Partial<Record<TextoDeProductos, string>> = {
   botellaAyuda: "Explica el número de botella en la ficha. Ej: Ese número va impreso en la etiqueta de tu decant.",
   mensajeQueSeAbre: "Va antes del mensaje que se escribe al abrir WhatsApp. Ej: Se abre WhatsApp con este mensaje:",
   etiquetaLeyenda: "Va junto a la imagen de la etiqueta con el número. Vacío, no se muestra.",
+  contador: `Va junto a los filtros y dice cuántos perfumes se ven. ${MARCADOR_DE_LA_CANTIDAD} se cambia por la cantidad. Ej: Se ven ${MARCADOR_DE_LA_CANTIDAD} perfumes`,
+  contadorDeUno: "El contador cuando se ve un solo perfume. Ej: Se ve 1 perfume",
   indice: "Lo lee quien usa un lector de pantalla para nombrar la lista de perfumes.",
 };
 
@@ -127,6 +139,7 @@ function campoDeUnTexto(nombre: TextoDeProductos, condicion?: Condition): TextFi
     ...(Object.hasOwn(TEXTOS_DE_PARTIDA, nombre) ? { defaultValue: TEXTOS_DE_PARTIDA[nombre] } : {}),
     ...(condicion ? { admin: { ...campo.admin, condition: condicion } } : {}),
     ...(nombre === "botella" ? { custom: { marcadorObligatorio: MARCADOR_DEL_NUMERO_DE_BOTELLA, mensajeDelMarcador: MENSAJE_DEL_MARCADOR_DE_LA_BOTELLA } } : {}),
+    ...(nombre === "contador" ? { custom: { marcadorObligatorio: MARCADOR_DE_LA_CANTIDAD, mensajeDelMarcador: MENSAJE_DEL_MARCADOR_DEL_CONTADOR } } : {}),
   };
 }
 

@@ -1,13 +1,13 @@
 "use client";
 
-import { anclaDe, ETIQUETAS_DE_LOS_FILTROS, type GrupoDeFiltro } from "@axs/cms-client/claves";
+import { anclaDe, ETIQUETAS_DE_LOS_FILTROS, MARCADOR_DE_LA_CANTIDAD, type GrupoDeFiltro } from "@axs/cms-client/claves";
 import type { Ajustes, SeccionDeCatalogo } from "@axs/cms-client";
 import { useContext, useId, type ReactNode, type RefObject } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { ContextoDeMovimiento } from "../../movimiento/seMueve";
 import { seMueveSegun } from "../../movimiento/seMueveSegun";
-import { PieDelCatalogo, TANDA, filtrosDe, useCatalogo, type Filtro, type GrupoConOpciones } from "../catalogo/partes";
+import { PieDelCatalogo, filtrosDe, useCatalogo, type Filtro, type GrupoConOpciones } from "../catalogo/partes";
 import { EstiloDelCatalogo } from "../catalogo/piezas";
 import { EtiquetaDelDecant, perfumeDeLaEtiqueta } from "./EtiquetaDelDecant";
 import { TarjetaDeVitrina } from "./TarjetaDeVitrina";
@@ -21,8 +21,8 @@ import { ESTILO_DE_LA_VITRINA } from "./vitrina.css";
  *   etiqueta, la etiqueta del decant dibujada con ese perfume (`EtiquetaDelDecant`).
  * - **Los filtros**, como fichas: «Todos» y un grupo por fila con su nombre a la vista, que es también el que lo nombra para el lector
  *   (`ETIQUETAS_DE_LOS_FILTROS`, como en la grilla). Los grupos y sus valores son los de `filtrosDe`; se combinan como en la grilla
- *   (`useCatalogo`): un valor por grupo, tocar el elegido lo suelta y «Todos» suelta todo. Sin resultados, el texto de la sección
- *   (`PieDelCatalogo`) va debajo de los filtros, antes de la grilla, donde sigue la celda de ayuda.
+ *   (`useCatalogo`): un valor por grupo, tocar el elegido lo suelta y «Todos» suelta todo. El contador dice cuántos se ven
+ *   (`textoDelContador`) en una región viva que el lector anuncia al filtrar; sin resultados, dice el texto de «Sin resultados».
  * - **La grilla**, con una tarjeta por perfume (`TarjetaDeVitrina`): el servidor dibuja los primeros 12 con sus fotos, nombres, notas y
  *   precios, y «Ver más» suma de a 12, como la grilla. Cada tarjeta es el enlace a `#perfume/<ancla>`; la ficha la monta la tarea 11.
  * - **La celda de ayuda**, al final de la grilla, si la sección la trae: el título, el texto y el botón de la acción de la sección (el
@@ -31,7 +31,7 @@ import { ESTILO_DE_LA_VITRINA } from "./vitrina.css";
  * El contenido mide 1232 px, el contenedor de 1360 de la maqueta menos sus márgenes: así su borde cae donde caen la cabecera y las
  * secciones de lujo de la página (no en los 1160 de las demás secciones de catálogo). Nada de lo que se ve espera a JavaScript: la
  * entrada de las tarjetas es una línea de tiempo de scroll que solo corre con movimiento (`data-se-mueve`, que el servidor no pone con
- * `sin-animacion`). El contador de la maqueta («Se ven 9 perfumes») no se dibuja: el contrato no tiene su texto.
+ * `sin-animacion`).
  */
 export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCatalogo>): ReactNode {
   const filtros = filtrosDe(seccion);
@@ -58,17 +58,22 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
           {deLaEtiqueta === null ? null : <EtiquetaDelDecant producto={deLaEtiqueta} ajustes={ajustes} leyenda={seccion.textos.etiquetaLeyenda} />}
         </header>
         {filtros === null ? null : (
-          <FiltrosDeLaVitrina grupos={filtros} filtro={catalogo.filtro} todos={seccion.textos.todos} prefijo={prefijo} alElegir={catalogo.elegir} alSoltar={catalogo.soltar} />
+          <FiltrosDeLaVitrina
+            grupos={filtros}
+            filtro={catalogo.filtro}
+            todos={seccion.textos.todos}
+            contador={textoDelContador(seccion.textos, catalogo.total)}
+            prefijo={prefijo}
+            alElegir={catalogo.elegir}
+            alSoltar={catalogo.soltar}
+          />
         )}
-        {/* Sin resultados, el texto va antes de la grilla: debajo de los filtros que lo causaron y arriba de la ayuda, que queda. */}
-        {catalogo.sinResultados ? <PieDelCatalogo hayMas={false} sinResultados textos={seccion.textos} alVerMas={catalogo.verMas} /> : null}
         <ul ref={catalogo.lista as RefObject<HTMLUListElement>} className="vitrina-grilla" data-grilla="">
-          {catalogo.visibles.map((producto, indice) => (
+          {catalogo.visibles.map((producto) => (
             <li key={producto.id} data-producto={producto.id}>
               <TarjetaDeVitrina
                 producto={producto}
                 prefijo={prefijo}
-                carga={indice >= TANDA ? "lazy" : undefined}
                 verLaFicha={seccion.textos.verLaFicha}
                 textosDePrecios={ajustes.textosDePrecios}
                 textosDeFotos={ajustes.textosDeFotos}
@@ -77,6 +82,7 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
           ))}
           {seccion.ayuda === null ? null : <CeldaDeAyuda ayuda={seccion.ayuda} accion={seccion.accion} ajustes={ajustes} />}
         </ul>
+        {/* Sin resultados lo dice el contador; acá queda solo «Ver más». */}
         <PieDelCatalogo hayMas={catalogo.hayMas} sinResultados={false} textos={seccion.textos} alVerMas={catalogo.verMas} />
       </div>
     </section>
@@ -84,13 +90,29 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
 }
 
 /**
+ * Lo que dice el contador: cuántos pasan el filtro, en el texto del CMS con la cantidad en `{n}` («Se ven 9 perfumes»); con uno solo, el
+ * singular (`contadorDeUno`); con ninguno, el texto de «Sin resultados». Ningún texto lo escribe el componente: solo la cifra.
+ */
+export function textoDelContador(textos: Pick<SeccionDeCatalogo["textos"], "contador" | "contadorDeUno" | "sinResultados">, total: number): string {
+  if (total === 0) return textos.sinResultados;
+  if (total === 1) return textos.contadorDeUno;
+  return textos.contador.replaceAll(MARCADOR_DE_LA_CANTIDAD, String(total));
+}
+
+/**
  * Los filtros de la vitrina: «Todos» y, debajo uno del otro, los grupos que la sección ofrece, cada uno con su nombre y sus valores como
- * fichas. La elegida lo dice `aria-pressed`. Se ven sin JavaScript (filtran recién al hidratar).
+ * fichas, y abajo a la derecha el contador. La elegida lo dice `aria-pressed`. Se ven sin JavaScript (filtran recién al hidratar).
+ *
+ * El contador es una sola región viva (`role="status"`, `aria-live="polite"`), que está en el HTML del servidor con su texto y no se
+ * vuelve a montar: al filtrar cambia su texto y el lector lo anuncia (WCAG 4.1.3, I2 de la revisión); al abrir la página no anuncia nada,
+ * porque nada cambia al hidratar. Sin resultados dice el texto de «Sin resultados» en el mismo lugar. Sin filtros no hay contador: nada
+ * puede cambiar lo que se ve.
  */
 function FiltrosDeLaVitrina({
   grupos,
   filtro,
   todos,
+  contador,
   prefijo,
   alElegir,
   alSoltar,
@@ -98,6 +120,7 @@ function FiltrosDeLaVitrina({
   grupos: readonly GrupoConOpciones[];
   filtro: Filtro;
   todos: string;
+  contador: string;
   prefijo: string;
   alElegir: (grupo: GrupoDeFiltro, clave: string) => void;
   alSoltar: () => void;
@@ -125,6 +148,9 @@ function FiltrosDeLaVitrina({
           );
         })}
       </div>
+      <p className="vitrina-contador" data-contador="" role="status" aria-live="polite">
+        {contador}
+      </p>
     </div>
   );
 }

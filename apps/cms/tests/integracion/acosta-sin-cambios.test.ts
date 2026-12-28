@@ -215,6 +215,8 @@ describe("Acosta no cambia con los campos de decants", () => {
         botellaAyuda: "Ese número va impreso en la etiqueta de tu decant: así sabés de qué botella salió.",
         mensajeQueSeAbre: "Se abre WhatsApp con este mensaje:",
         etiquetaLeyenda: "Así va el número en la etiqueta de tu decant.",
+        contador: "Se ven {n} perfumes",
+        contadorDeUno: "Se ve 1 perfume",
       });
       expect(sinLasClavesNuevas(despues[slug]), slug).toEqual(sinLasClavesNuevas(antes[slug]));
     }

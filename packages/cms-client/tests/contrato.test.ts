@@ -672,9 +672,9 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(SeccionSchema.safeParse(sinLaClave).success, "sin la clave").toBe(false);
   });
 
-  it("el catálogo trae los once textos de la vitrina con el de partida, y sin alguno no pasa; la fuente y la leyenda pueden ir vacías (DP13)", () => {
+  it("el catálogo trae los trece textos de la vitrina con el de partida, y sin alguno no pasa; la fuente y la leyenda pueden ir vacías (DP13)", () => {
     const catalogo = structuredClone(seccionesDeMuestraDePerfumes.catalogo);
-    const nuevos = ["verLaFicha", "presentacion", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando", "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "mensajeQueSeAbre", "etiquetaLeyenda"] as const;
+    const nuevos = ["verLaFicha", "presentacion", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando", "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "mensajeQueSeAbre", "etiquetaLeyenda", "contador", "contadorDeUno"] as const;
     expect(nuevos.map((clave) => catalogo.textos[clave])).toEqual([
       "Ver la ficha",
       "Presentación",
@@ -687,6 +687,8 @@ describe("las secciones de productos del molde de perfumes", () => {
       "Ese número va impreso en la etiqueta de tu decant: así sabés de qué botella salió.",
       "Se abre WhatsApp con este mensaje:",
       "Así va el número en la etiqueta de tu decant.",
+      "Se ven {n} perfumes",
+      "Se ve 1 perfume",
     ]);
     for (const clave of nuevos) {
       const textos: Record<string, unknown> = { ...catalogo.textos };
@@ -703,7 +705,7 @@ describe("las secciones de productos del molde de perfumes", () => {
   it("los textos del catálogo (con los tres de decants) y de los destacados traen el de cerrar la ficha; los de las promociones, el de consultar", () => {
     expect(Object.keys(seccionesDeMuestraDePerfumes.catalogo.textos).sort()).toEqual(
       [
-        "botella", "botellaAyuda", "botellaEnUso", "cerrar", "consultar", "corazon", "corazonCuando", "etiquetaLeyenda", "fondo", "fondoCuando",
+        "botella", "botellaAyuda", "botellaEnUso", "cerrar", "consultar", "contador", "contadorDeUno", "corazon", "corazonCuando", "etiquetaLeyenda", "fondo", "fondoCuando",
         "fuenteDeLaPiramide", "mensajeQueSeAbre", "paraCuando", "piramide", "presentacion", "prueba", "salida", "salidaCuando",
         "sinResultados", "todos", "verLaFicha", "verMas",
       ],
