@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as barril from "../src";
 import { baseUrlDe } from "../src/cliente";
-import { CABECERA_DE_VISTA_PREVIA, ErrorCms, TOPE_DEL_CUERPO_EN_VIVO, armarVistaEnVivo, obtenerSitio } from "../src";
+import { CABECERA_DE_VISTA_PREVIA, ErrorCms, RespuestaDeContenidoSchema, SitioNoDisponible, TOPE_DEL_CUERPO_EN_VIVO, armarVistaEnVivo, obtenerSitio } from "../src";
 import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 
 const BASE = "http://cms.prueba";
@@ -70,6 +70,60 @@ describe("obtenerSitio", () => {
   it("devuelve el contenido validado", async () => {
     simularFetch(respuesta(contenidoDeSabrina));
     await expect(obtenerSitio("sabrina", { baseUrl: BASE })).resolves.toEqual(contenidoDeSabrina);
+  });
+});
+
+describe("obtenerSitio de un sitio sin servicio (sección 18 del diseño de cobros)", () => {
+  const MENSAJE = "Este sitio no está disponible por ahora.";
+
+  it("ante { estado: noDisponible, mensaje } lanza SitioNoDisponible con el mensaje, que es un ErrorCms", async () => {
+    simularFetch(respuesta({ estado: "noDisponible", mensaje: MENSAJE }));
+    const error = await obtenerSitio("sabrina", { baseUrl: BASE }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(SitioNoDisponible);
+    expect(error).toBeInstanceOf(ErrorCms);
+    expect((error as SitioNoDisponible).mensaje).toBe(MENSAJE);
+    expect((error as SitioNoDisponible).name).toBe("SitioNoDisponible");
+  });
+
+  it("su estado es el 200 con que llegó: ninguna rama que mira un 401 o un 404 lo toma por otra cosa", async () => {
+    simularFetch(respuesta({ estado: "noDisponible", mensaje: MENSAJE }));
+    const error = (await obtenerSitio("sabrina", { baseUrl: BASE }).catch((e: unknown) => e)) as ErrorCms;
+
+    expect(error.estado).toBe(200);
+  });
+
+  it("ante un 503 lanza ErrorCms, no SitioNoDisponible", async () => {
+    simularFetch(respuesta({ estado: "noDisponible", mensaje: MENSAJE }, 503));
+    const error = await obtenerSitio("sabrina", { baseUrl: BASE }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ErrorCms);
+    expect(error).not.toBeInstanceOf(SitioNoDisponible);
+    expect((error as ErrorCms).estado).toBe(503);
+  });
+
+  it("un cuerpo que dice noDisponible no se dibuja como contenido aunque traiga los campos del contenido", async () => {
+    simularFetch(respuesta({ ...contenidoDeSabrina, estado: "noDisponible", mensaje: MENSAJE }));
+
+    await expect(obtenerSitio("sabrina", { baseUrl: BASE })).rejects.toBeInstanceOf(SitioNoDisponible);
+  });
+
+  it("un noDisponible sin mensaje no cumple el contrato y no es SitioNoDisponible", async () => {
+    simularFetch(respuesta({ estado: "noDisponible" }));
+    const error = await obtenerSitio("sabrina", { baseUrl: BASE }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(SitioNoDisponible);
+  });
+
+  it("el esquema de la respuesta acepta el contenido de siempre y el sitio no disponible", () => {
+    expect(RespuestaDeContenidoSchema.parse(contenidoDeSabrina)).toEqual(contenidoDeSabrina);
+    expect(RespuestaDeContenidoSchema.parse({ estado: "noDisponible", mensaje: MENSAJE })).toEqual({ estado: "noDisponible", mensaje: MENSAJE });
+  });
+
+  it("SitioNoDisponible sale por la entrada principal", () => {
+    expect(typeof barril.SitioNoDisponible).toBe("function");
+    expect(barril.SitioNoDisponible).toBe(SitioNoDisponible);
   });
 });
 

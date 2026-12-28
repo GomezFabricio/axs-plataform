@@ -422,3 +422,15 @@ export const ContenidoDeSitioSchema = z.object({
   /** Lo que conviene saber y no impide publicar (M7 del preflight de cobros): solo en la vista previa, aparte de `avisos`. */
   advertencias: z.array(z.string()).optional(),
 });
+
+/**
+ * Lo que responde `GET /api/sitios/<slug>/contenido` de un cliente sin servicio disponible (diseño de suscripciones y cobros, sección
+ * 18, D61): un 200 con el texto de la página neutra y nunca un campo del contenido.
+ */
+export const SitioNoDisponibleSchema = z.object({ estado: z.literal("noDisponible"), mensaje: z.string() });
+
+/**
+ * La respuesta de `GET /api/sitios/<slug>/contenido`: el contenido de siempre o el sitio no disponible. El no disponible va primero:
+ * un cuerpo que dice `noDisponible` nunca se toma por contenido, traiga lo que traiga.
+ */
+export const RespuestaDeContenidoSchema = z.union([SitioNoDisponibleSchema, ContenidoDeSitioSchema]);
