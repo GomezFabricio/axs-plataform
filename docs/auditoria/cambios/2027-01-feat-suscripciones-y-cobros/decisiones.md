@@ -1023,3 +1023,42 @@ misma clave. Solo los demás 4xx pasan la fila sin id a `cancelado`. Y si una fi
 (otro pedido con la misma clave sí entró), `completarDebito` la pasa a `cancelando` con su id y `pedirAlProveedor` pide su cancelación:
 ningún débito creado queda vivo en Mercado Pago sin que nadie lo cancele. Esto afina la nota de la ronda 1 (b). Cómo contesta de verdad
 Mercado Pago a una clave repetida en curso se mide en la tarea 23. [Decidido por el controlador]
+
+## D80: Cobros únicos y la suscripción a medida al publicar: lo que la tarea 15 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **El link de un cobro único se guarda en el cobro.** `cobros` suma `idDelLink` (el id de la preferencia) y `urlDePago`
+(migración `20261228_101500_link_de_los_cobros`, cuyo `down()` se niega si algún cobro tiene alguno de los dos, D52, y su negativa va
+primera en la tanda). Un cobro por Mercado Pago `pendiente` sin `idDelLink` es un link pedido que no volvió: `completarLinkCortado(payload,
+cobroId, deps)` (en `cobroUnico.ts`) lo completa con la misma clave, y es lo que usa la conciliación (tarea 19) en el paso 2. (2) **El
+intento de un cobro único es siempre 1** (clave `<referencia>-1`): pedir otro link es otro cobro, con otra referencia; por eso no hay
+`cobro.intento` (DP5). Un 4xx que dice que no (no 408, 409 ni 429) deja el cobro `anulado`; un corte, un 5xx o un 2xx que no sirve lo
+dejan `pendiente` (nota a D74 y rondas de D79). (3) **El reintento manda el mismo cuerpo:** el monto y el plazo salen del cobro, el título
+y las cuotas de la lista que regía cuando se pidió (la primera entrada del historial), y el pagador de la suscripción. (4) **El pagador
+de un cobro único sale de la suscripción viva del cliente** (`correoDelPagador`, `urlDeRetorno`, D79): sin ellos el pedido por Mercado Pago
+se rechaza con `La suscripción de este cliente no tiene el correo de quien paga ni la dirección de vuelta.` antes de crear nada. La
+suscripción a medida que crea Axs (tarea 22) tiene que llevarlos. (5) **Un cobro único no se relaciona con la suscripción**
+(`suscripcion` vacía): el estado del pago de la suscripción y su descarte miran los cobros de la suscripción y no deben ver el diseño ni
+un extra. (6) **Montos:** el diseño y un extra de precio fijo rechazan un monto pedido (`El monto de este cobro sale de la lista de
+precios.`); un extra «desde» lo exige (`Este extra no tiene un precio fijo: falta el monto acordado.`) y no menor que el de la lista
+(`El monto de este extra no puede ser menor que <n> pesos.`). Las mitades del diseño se cobran solo juntas, con
+`cobrarElDisenoPorTransferencia` (que devuelve las dos y los datos de transferencia); `crearCobroUnico` con `mitadDelDiseno` lanza. Un
+cobro único por transferencia no tiene plazo (`venceEl` vacío): lo confirma Axs. (7) **La sección adicional** la compra quien tiene
+`cobros.pagar` para el cliente del espacio en que está (en el espacio Axs, `Elegí un cliente para comprar una sección adicional.`). Al
+aprobarse por primera vez suma un lugar a `clientas.lugaresAdicionales` directo en la base, con un candado del cliente (`lugares:<id>`)
+para que dos secciones aprobadas a la vez no pierdan una suma; los demás extras abren `extraPagado`. (8) **«Primera publicación» es la
+de una suscripción que todavía no empezó:** `empiezaAlPublicar` (en `dominio/estados.ts`) es verdadero con `plan: "aMedida"`, un medio que
+no es cortesía y sin `inicioDelServicio`. La usan la regla del diseño pagado (por el contexto, `primeraPublicacionAMedida` y
+`disenoPagado`) y `alPublicar`, así dicen lo mismo. Una publicación después de que empezó (aunque el sitio se haya bajado) no mira el diseño.
+(9) **`alPublicar`** corre en el `afterChange` de `sitios` solo si la operación publica y la fila guardada quedó publicada; toma el candado
+de la suscripción en la transacción del guardado, escribe `inicioDelServicio` y el estado que da el reloj (`activa`, con su entrada en el
+historial), agrega el débito `pedido` con `agregarDebito` (si no hay uno vivo) y anota `suscripcionActivada` con `primeraVez`. Por
+transferencia, en lugar del débito crea el cobro del primer período (`crearCobroDeTransferencia`, a las `horasDeUnLinkDePago`). Después de
+confirmar, con `after()` de `next/server`, `completarDebitoCortado` y `entregarSucesos`; fuera de una petición de Next (la carga inicial, un
+comando) queda todo para la conciliación. Las dependencias de cobros se arman solo cuando hacen falta: publicar a Sabrina en producción sin
+los secretos no lanza. (10) **Quién ve la regla en la vista previa:** el aviso `Para publicar el sitio por primera vez falta el pago del
+diseño.` sale solo a quien tiene `cobros.ver` (`contextoParaLaPersona`, como la advertencia de D57): la Editora no lo ve. Al publicar vale
+para todos, también para el actor de sistema.
+**Por qué:** son las formas que el plan no fijaba y que las tareas 19, 20 y 22 leen; D58 pide completar la fila al volver del proveedor, y la
+tarea 6 no había dejado dónde guardar el link. **Si está mal:** (1) se mueve a una lista de links si un cobro tiene que renovar el suyo
+(intento 2); (4) el pagador de la compra de la clienta podría ser la persona que compra; (7) la compra con varias clientas podría recibir
+el cliente en lugar de leerlo del espacio; (8) es una línea de `empiezaAlPublicar`. [Propuesta, a confirmar por Fabricio]
