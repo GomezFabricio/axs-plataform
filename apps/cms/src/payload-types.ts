@@ -2360,11 +2360,11 @@ export interface Sitio {
     /**
      * Va debajo de la foto. Vacía, no se muestra. Ej: Imagen ilustrativa
      */
-    ilustrativa?: string | null;
+    ilustrativa: string;
     /**
      * Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa. Vacío, no se muestra.
      */
-    ilustrativaDetalle?: string | null;
+    ilustrativaDetalle: string;
   };
   datosDeContacto: {
     /**

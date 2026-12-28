@@ -88,8 +88,9 @@ const soloSiElMoldeMuestraProductos: Condition = (datos) => elMoldeMuestraProduc
 /**
  * Un texto de las fotos ilustrativas se pide al publicar, salvo en un molde que acepta las ilustrativas en todo el sitio
  * (`fotosIlustrativasEnTodoElSitio`, el de decants por D8 del rediseño): ahí puede quedar vacío, y vacío el sitio no dibuja la
- * leyenda. Los demás moldes con productos (Perfumería Acosta) lo siguen pidiendo como siempre. El campo no es `required` para
- * Payload: lo pide esta validación, que sabe el molde del documento.
+ * leyenda. Los demás moldes con productos (Perfumería Acosta) lo siguen pidiendo como siempre. El campo sigue `required`, así el
+ * panel muestra su asterisco en todos los moldes, también en Acosta (D11); como `validate` reemplaza a la de Payload, quien decide
+ * si se pide es esta validación, que sabe el molde del documento. En decants el asterisco se ve aunque pueda quedar vacío.
  */
 const validarTextoDeLasFotos: TextFieldSingleValidation = (valor, opciones) => {
   const molde = moldeDelDocumento(opciones.data);
@@ -243,13 +244,12 @@ export const CAMPOS_DE_AJUSTES: Field[] = [
     },
     fields: [
       {
-        ...campoTexto("ilustrativa", "Leyenda", 24, { obligatorio: false, descripcion: "Va debajo de la foto. Vacía, no se muestra. Ej: Imagen ilustrativa" }),
+        ...campoTexto("ilustrativa", "Leyenda", 24, { descripcion: "Va debajo de la foto. Vacía, no se muestra. Ej: Imagen ilustrativa" }),
         defaultValue: TEXTOS_DE_LAS_FOTOS_DE_PARTIDA.ilustrativa,
         validate: validarTextoDeLasFotos,
       } as TextField,
       {
         ...campoTexto("ilustrativaDetalle", "Detalle", 120, {
-          obligatorio: false,
           descripcion: "Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa. Vacío, no se muestra.",
         }),
         defaultValue: TEXTOS_DE_LAS_FOTOS_DE_PARTIDA.ilustrativaDetalle,

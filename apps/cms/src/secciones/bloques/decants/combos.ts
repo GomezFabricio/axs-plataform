@@ -2,8 +2,9 @@ import type { Block, RelationshipField } from "payload";
 import { relationship, type RelationshipFieldManyValidation } from "payload/shared";
 import { MAXIMO_DE_COMBOS, PERFUMES_DE_UN_COMBO, type Accion, type Combo, type SeccionDeDecantsCombos } from "@axs/cms-client";
 import type { DecantsCombos } from "../../../payload-types";
-import { aAccion, aMedioOpcional, aPrecio, type ContextoDeArmado } from "../../contrato/comunes";
+import { aAccion, aMedioOpcional, aPrecio, esFotoIlustrativa, type ContextoDeArmado } from "../../contrato/comunes";
 import { productoElegido, productosDisponibles } from "../../contrato/productos";
+import { moldeDe } from "../../reglas/cadaGuardado";
 import { bloqueDe, campoImagen, campoPrecio, campoTexto } from "../comunes";
 import { aTextos, campoTextos, camposDeLaConsulta, soloProductosDeLaClientaDelSitio } from "../deProductos";
 
@@ -74,10 +75,12 @@ export const BLOQUE_DECANTS_COMBOS: Block = bloqueDe("decantsCombos", [
  * Los combos guardados que se pueden entregar: los que tienen sus tres perfumes entre los productos que el armado puede mostrar
  * (activos, del cliente del sitio y, en lo publicado, con foto y no de ejemplo). Si falta alguno, el combo no llega; con
  * `ocultarSinPrecio`, tampoco el combo que no tiene monto. Sin ninguno, la lista llega vacía y la sección no se dibuja. La foto del
- * combo llega aunque esté marcada como ilustrativa: el molde de decants las acepta en todo el sitio (D8 del rediseño).
+ * combo marcada como ilustrativa no llega, aunque una regla fallara, salvo en un molde que las acepta en todo el sitio
+ * (`fotosIlustrativasEnTodoElSitio`, el de decants por D8 del rediseño). Sin el dato del molde, no llega.
  */
 export function aContratoDecantsCombos(bloque: DecantsCombos, contexto: ContextoDeArmado): SeccionDeDecantsCombos {
   const disponibles = productosDisponibles(contexto);
+  const aceptaIlustrativas = moldeDe(contexto.molde)?.fotosIlustrativasEnTodoElSitio === true;
   const combos = (bloque.combos ?? []).flatMap((combo): Combo[] => {
     const productos = (combo.productos ?? []).map((elegido) => productoElegido(elegido, disponibles));
     if (productos.length !== PERFUMES_DE_UN_COMBO || productos.some((producto) => producto === null)) return [];
@@ -91,7 +94,7 @@ export function aContratoDecantsCombos(bloque: DecantsCombos, contexto: Contexto
         ocasion: combo.ocasion,
         productos: productos as Combo["productos"],
         precio,
-        imagen: aMedioOpcional(combo.imagen, contexto.clientaId),
+        imagen: esFotoIlustrativa(combo.imagen, contexto.clientaId) && !aceptaIlustrativas ? null : aMedioOpcional(combo.imagen, contexto.clientaId),
       },
     ];
   });

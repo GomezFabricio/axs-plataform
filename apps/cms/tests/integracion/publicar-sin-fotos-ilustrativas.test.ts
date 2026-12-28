@@ -1,7 +1,7 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema, ETIQUETAS_DE_TIPO } from "@axs/cms-client";
+import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema, ETIQUETAS_DE_TIPO, MOLDES as MOLDES_DEL_CATALOGO } from "@axs/cms-client";
 import type { Clienta, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
@@ -78,13 +78,31 @@ function galeriaOculta(fotos: [number, number, number]): Seccion {
   return { blockType: "galeria", variante: "mosaico", visible: false, fotos: fotos.map((imagen) => ({ imagen })) };
 }
 
-describe.each(["marcaPersonal", "perfumes"] as const)("el molde %s", (molde) => {
+/** Los moldes de la tabla que no aceptan las ilustrativas en todo el sitio: salen de la marca, así un molde nuevo entra solo. */
+const MOLDES_QUE_LAS_RECHAZAN = (Object.keys(MOLDES) as Array<keyof typeof MOLDES>).filter((molde) => MOLDES_DEL_CATALOGO[molde].fotosIlustrativasEnTodoElSitio !== true);
+
+describe.each(MOLDES_QUE_LAS_RECHAZAN)("el molde %s", (molde) => {
   it("un sitio con una foto ilustrativa en una sección no se publica", async () => {
     const clienta = await crearClienta();
     const titular = await crearDuena(clienta);
     const sitio = await sitioDe(molde, clienta, { portada: (await subirMedio(clienta, "Frasco generado", { esIlustrativa: true })).id });
 
     await esperarRechazo(sitio, () => conElMinimoDe(molde, () => publicar(titular, sitio)), [{ path: "secciones.0.imagen", message: mensajeDe(ETIQUETA_DE_LA_PORTADA) }]);
+  });
+});
+
+describe("el molde sabrina", () => {
+  it("un sitio con una foto ilustrativa en la portada no se publica, de punta a punta", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const sitio = await crearSitio(clienta, { publicado: false });
+    const secciones = await seccionesDe(sitio);
+    const lugar = secciones.findIndex((seccion) => seccion["blockType"] === "sabrinaHero");
+    const foto = ((secciones[lugar]!["escenas"] as Seccion[])[0]!["imagen"]) as number;
+    await payload.db.drizzle.execute(sql`UPDATE medios SET es_ilustrativa = true WHERE id = ${foto}`);
+
+    expect(sitio.molde).toBe("sabrina");
+    await esperarRechazo(sitio, () => publicar(titular, sitio), [{ path: `secciones.${lugar}.escenas.0.imagen`, message: mensajeDe(ETIQUETAS_DE_TIPO.sabrinaHero) }]);
   });
 });
 

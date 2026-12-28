@@ -118,12 +118,20 @@ describe("«Combos»", () => {
     expect(seccion.combos).toHaveLength(4);
   });
 
-  it("la foto del combo marcada como ilustrativa llega como cualquier foto (D8 del rediseño); la de otro cliente no", () => {
+  describe("la foto del combo marcada como ilustrativa", () => {
     const marcada = { id: 77, url: "/api/medios/file/m.png", textoAlternativo: "Generada", clienta: CLIENTA, esIlustrativa: true };
     const ajena = { id: 78, url: "/api/medios/file/a.png", textoAlternativo: "Ajena", clienta: OTRA_CLIENTA };
-    const seccion = aContratoDecantsCombos(bloqueDeCombos([combo([1, 2, 3], { imagen: marcada }), combo([1, 2, 3], { imagen: ajena })]), contexto(cuatro));
+    const imagenes = (extra: Record<string, unknown>) =>
+      aContratoDecantsCombos(bloqueDeCombos([combo([1, 2, 3], { imagen: marcada }), combo([1, 2, 3], { imagen: ajena })]), contexto(cuatro, extra)).combos.map((c) => c.imagen);
 
-    expect(seccion.combos.map((c) => c.imagen)).toEqual([{ url: "/api/medios/file/m.png", textoAlternativo: "Generada" }, null]);
+    it("en decants llega como cualquier foto (D8 del rediseño); la de otro cliente no", () => {
+      expect(imagenes({ molde: "decants" })).toEqual([{ url: "/api/medios/file/m.png", textoAlternativo: "Generada" }, null]);
+    });
+
+    it("en un molde que no las acepta en todo el sitio (perfumes) o sin el dato del molde no llega, aunque una regla fallara", () => {
+      expect(imagenes({ molde: "perfumes" })).toEqual([null, null]);
+      expect(imagenes({})).toEqual([null, null]);
+    });
   });
 
   it("un precio sin monto llega como a consultar, y uno que no viajó también", () => {
