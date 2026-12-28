@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ProveedorFalso } from "@/cobros/adaptadores/falso";
 import { ProveedorMercadoPago } from "@/cobros/adaptadores/mercadoPago";
-import { dependenciasDeCobros, elegirProveedor, relojDelSistema } from "@/cobros/proveedor";
+import { ProveedorSegunCredenciales, dependenciasDeCobros, elegirProveedor, elegirProveedorVigente, proveedorVigente, relojDelSistema } from "@/cobros/proveedor";
 import type { ProveedorDePagos } from "@/cobros/puertos";
 import { obtenerPayloadDeTest } from "../../soporte/fabricas";
 
@@ -97,6 +97,23 @@ describe("la elección del proveedor", () => {
     expect(elegido).not.toBeInstanceOf(ProveedorFalso);
   });
 
+  it("con las dos credenciales de la base, Mercado Pago con esas, sin importar PROVEEDOR_DE_PAGOS ni el entorno (D92)", () => {
+    const base = { origen: "base", accessToken: "token-de-la-base-que-no-es-real", secretoDeAvisos: "secreto-de-la-base-que-no-es-real" } as const;
+    for (const entorno of [{}, { PROVEEDOR_DE_PAGOS: "falso" }, { NODE_ENV: "production" }, { PROVEEDOR_DE_PAGOS: "mercadoPago", MP_ACCESS_TOKEN: TOKEN, MP_SECRETO_DE_AVISOS: SECRETO }]) {
+      const { armados, fabrica, proveedor } = fabricaDeMercadoPago();
+      expect(elegirProveedorVigente(base, entorno, fabrica), JSON.stringify(entorno)).toBe(proveedor);
+      expect(armados).toEqual([{ accessToken: base.accessToken, secretoDeAvisos: base.secretoDeAvisos }]);
+    }
+  });
+
+  it("sin las de la base, el entorno como hasta ahora, incluido que en producción el falso lanza", () => {
+    const { armados, fabrica, proveedor } = fabricaDeMercadoPago();
+    expect(elegirProveedorVigente({ origen: "entorno" }, { PROVEEDOR_DE_PAGOS: "mercadoPago", MP_ACCESS_TOKEN: TOKEN, MP_SECRETO_DE_AVISOS: SECRETO }, fabrica)).toBe(proveedor);
+    expect(armados).toEqual([{ accessToken: TOKEN, secretoDeAvisos: SECRETO }]);
+    expect(elegirProveedorVigente({ origen: "entorno" }, {}, fabrica)).toBeInstanceOf(ProveedorFalso);
+    expect(() => elegirProveedorVigente({ origen: "entorno" }, { NODE_ENV: "production" }, fabrica)).toThrow(/proveedor de pagos falso/);
+  });
+
   it("la corrida de tests nunca ve PROVEEDOR_DE_PAGOS=mercadoPago ni el token de acceso", () => {
     expect(process.env["PROVEEDOR_DE_PAGOS"]).toBe("falso");
     expect(process.env["MP_ACCESS_TOKEN"]).toBeUndefined();
@@ -106,13 +123,19 @@ describe("la elección del proveedor", () => {
 });
 
 describe("las dependencias de cobros", () => {
-  it("dependenciasDeCobros arma el proveedor falso en la corrida de tests, y siempre el mismo", async () => {
+  it("dependenciasDeCobros da el proveedor de las credenciales vigentes: en la corrida de tests, el falso, y siempre el mismo", async () => {
     const payload = await obtenerPayloadDeTest();
-    const uno = dependenciasDeCobros(payload);
-    const otro = dependenciasDeCobros(payload);
-    expect(uno.proveedor).toBeInstanceOf(ProveedorFalso);
+    expect(dependenciasDeCobros(payload).proveedor).toBeInstanceOf(ProveedorSegunCredenciales);
+    const uno = await proveedorVigente(payload);
+    const otro = await proveedorVigente(payload);
+    expect(uno).toBeInstanceOf(ProveedorFalso);
     // El falso guarda su estado en memoria: dos llamadas tienen que ver el mismo.
-    expect(otro.proveedor).toBe(uno.proveedor);
+    expect(otro).toBe(uno);
+  });
+
+  it("el proveedor de las dependencias no verifica firmas: eso se hace con el vigente", async () => {
+    const payload = await obtenerPayloadDeTest();
+    expect(() => dependenciasDeCobros(payload).proveedor.verificarAviso({ consulta: new URLSearchParams(), cabeceras: new Headers(), cuerpo: "" })).toThrow(/proveedorVigente/);
   });
 
   it("el reloj es el del sistema", async () => {

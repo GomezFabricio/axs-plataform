@@ -1,0 +1,288 @@
+import type { Payload, PayloadRequest } from "payload";
+import { anotarCambioDeCredencial } from "../../collections/cobros/registrarParametros";
+import { quienOpera } from "../../collections/registroDeCambios";
+import { SLUG_DE_LAS_CREDENCIALES } from "../../globals/CredencialesDeMercadoPago";
+import type { CredencialesDeMercadoPago } from "../../payload-types";
+import { exigir } from "../../permisos/acceso";
+import { ReglaIncumplida } from "../../permisos/errores";
+import { TIEMPO_DE_ESPERA_MS, URL_BASE_DE_MERCADO_PAGO } from "../adaptadores/mercadoPago/cliente";
+import type { Reloj } from "../puertos";
+import { conCandado } from "../servicios/candado";
+import { MENSAJE_SIN_CLAVE_DE_CIFRADO, claveDeCifrado, cifrar, descifrar } from "./cifrado";
+
+/**
+ * Las credenciales de la cuenta de Mercado Pago de Axs desde el panel (D92): leer las vigentes, guardarlas y borrarlas. Es lo único que
+ * lee o escribe el global `credenciales-de-mercado-pago`, como actor de sistema; nada de este módulo devuelve un valor ni un cifrado a
+ * quien lo llama desde una petición, ni lo escribe en un log o en un error.
+ *
+ * - **Guardar** (`guardarCredencial`): exige `cobros.configurarCredenciales`; sin la clave de cifrado del entorno se niega (regla 1); el
+ *   token se prueba antes con `GET /users/me` de Mercado Pago, **fuera de toda transacción**, con el `fetch` que recibe (regla 6); la
+ *   clave de los avisos no se puede probar y se guarda tal cual. Después, en una transacción con su candado, se escribe el cifrado y la
+ *   entrada del registro de parámetros (regla 5), que se confirman o se deshacen juntos.
+ * - **Leer** (`credencialesVigentes`): con las dos credenciales en la base, mandan esas; si no, el entorno (regla 7). Si están las dos y
+ *   no se pueden descifrar (sin la clave, o con otra): en producción, un error sin el valor; fuera de producción, una línea en el log y el
+ *   entorno (regla 8).
+ */
+
+export const CREDENCIALES = ["accessToken", "secretoDeAvisos"] as const;
+export type Credencial = (typeof CREDENCIALES)[number];
+
+export const MENSAJE_TOKEN_NO_ACEPTADO = "Mercado Pago no aceptó el token: revisá que esté completo y que sea de la cuenta de Axs.";
+export const MENSAJE_DE_UNA_CREDENCIAL_INCOMPLETA = "Pegá la credencial completa, sin espacios: tiene que tener al menos 12 caracteres.";
+export const MENSAJE_DE_CREDENCIALES_ILEGIBLES =
+  "Hay credenciales de Mercado Pago guardadas que no se pueden descifrar: revisá CLAVE_DE_CIFRADO_DE_CREDENCIALES en el entorno del servidor.";
+export const MENSAJE_SIN_NADA_QUE_BORRAR = "Esa credencial no está guardada.";
+
+/** Lo más corto que se acepta: con menos, los cuatro caracteres que muestra el panel dirían casi todo el valor. */
+export const LARGO_MINIMO_DE_UNA_CREDENCIAL = 12;
+export const LARGO_MAXIMO_DE_UNA_CREDENCIAL = 512;
+/** El token de prueba de Mercado Pago empieza así; el de producción, con `APP_USR-`. */
+export const PREFIJO_DEL_TOKEN_DE_PRUEBA = "TEST-";
+
+/** El candado de los cambios de credenciales: dos guardados a la vez no se pisan la terminación de antes en el registro. */
+const CLAVE_DEL_CANDADO = "credenciales:mercadoPago";
+
+export type EntornoDeLasCredenciales = Readonly<Record<string, string | undefined>>;
+
+/** Lo que guardar y borrar necesitan de afuera: el `fetch` de la prueba del token, el entorno (la clave de cifrado) y el reloj. */
+export interface DependenciasDeLasCredenciales {
+  fetch: typeof fetch;
+  entorno: EntornoDeLasCredenciales;
+  reloj: Reloj;
+}
+
+/** Con qué se arma el proveedor: las dos de la base, o el entorno como hasta ahora. */
+export type CredencialesVigentes = { origen: "base"; accessToken: string; secretoDeAvisos: string } | { origen: "entorno" };
+
+/** Lo que alcanza de un logger para la línea de la regla 8 (`payload.logger` lo cumple). */
+interface RegistroDeLasCredenciales {
+  warn(objeto: object, mensaje: string): void;
+}
+
+/** El global tal como está guardado, con los cifrados: solo para este módulo. */
+async function guardadas(payload: Payload, req?: PayloadRequest): Promise<CredencialesDeMercadoPago> {
+  return payload.findGlobal({
+    slug: SLUG_DE_LAS_CREDENCIALES,
+    overrideAccess: true,
+    showHiddenFields: true,
+    depth: 0,
+    ...(req === undefined ? {} : { req }),
+  });
+}
+
+function cifradoDe(guardada: CredencialesDeMercadoPago, credencial: Credencial): string | null {
+  const cifrado = guardada[credencial]?.cifrado;
+  return typeof cifrado === "string" && cifrado !== "" ? cifrado : null;
+}
+
+/**
+ * Las credenciales con que se arma el proveedor (reglas 7 y 8). Se leen en cada llamada: un cambio rige desde la siguiente, en este
+ * proceso y en cualquier otro (los comandos `cobros:avanzar` y `cobros:conciliar` leen las mismas).
+ */
+export async function credencialesVigentes(
+  payload: Payload,
+  entorno: EntornoDeLasCredenciales,
+  registro: RegistroDeLasCredenciales = payload.logger,
+): Promise<CredencialesVigentes> {
+  const guardada = await guardadas(payload);
+  const token = cifradoDe(guardada, "accessToken");
+  const secreto = cifradoDe(guardada, "secretoDeAvisos");
+  if (token === null || secreto === null) return { origen: "entorno" };
+  const clave = claveDeCifrado(entorno);
+  try {
+    if (clave === null) throw new Error("sin clave");
+    return { origen: "base", accessToken: descifrar(token, clave, "accessToken"), secretoDeAvisos: descifrar(secreto, clave, "secretoDeAvisos") };
+  } catch {
+    if (entorno["NODE_ENV"] === "production") throw new Error(MENSAJE_DE_CREDENCIALES_ILEGIBLES);
+    registro.warn(
+      { motivo: clave === null ? "falta la clave de cifrado" : "la clave de cifrado no las descifra" },
+      "Hay credenciales de Mercado Pago guardadas que no se pueden descifrar: se siguen usando las del entorno.",
+    );
+    return { origen: "entorno" };
+  }
+}
+
+/**
+ * Todo valor que ningún log puede llevar (regla 9): el token y la clave de los avisos del entorno y los guardados en la base que se
+ * puedan descifrar. Nunca lanza: si la base o el descifrado fallan, quedan los del entorno.
+ */
+export async function secretosVigentes(payload: Payload, entorno: EntornoDeLasCredenciales): Promise<string[]> {
+  const secretos = [entorno["MP_ACCESS_TOKEN"] ?? "", entorno["MP_SECRETO_DE_AVISOS"] ?? ""];
+  try {
+    const guardada = await guardadas(payload);
+    const clave = claveDeCifrado(entorno);
+    if (clave !== null) {
+      for (const credencial of CREDENCIALES) {
+        const cifrado = cifradoDe(guardada, credencial);
+        if (cifrado === null) continue;
+        try {
+          secretos.push(descifrar(cifrado, clave, credencial));
+        } catch {
+          // Una que no se descifra no la usa nadie: no hay valor que tapar.
+        }
+      }
+    }
+  } catch {
+    // Sin la base, los del entorno.
+  }
+  return secretos.filter((secreto) => secreto.trim() !== "");
+}
+
+/**
+ * Prueba el token contra Mercado Pago (regla 6): `GET /users/me` con `Authorization: Bearer <token>`, con el tiempo de espera del
+ * adaptador. Vale solo un 200; cualquier otro estado, un corte o un tiempo agotado no. No anota nada: ni el token ni la respuesta.
+ */
+export async function probarToken(token: string, pedir: typeof fetch): Promise<boolean> {
+  try {
+    const respuesta = await pedir(`${URL_BASE_DE_MERCADO_PAGO}/users/me`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(TIEMPO_DE_ESPERA_MS),
+    });
+    // El cuerpo trae datos de la cuenta: no se lee.
+    await respuesta.body?.cancel().catch(() => undefined);
+    return respuesta.status === 200;
+  } catch {
+    return false;
+  }
+}
+
+/** Los últimos cuatro caracteres, como los muestra el panel y los anota el registro. */
+export function terminacionDe(valor: string): string {
+  return valor.slice(-4);
+}
+
+function anotada(terminacion: string | null | undefined): string | null {
+  return typeof terminacion === "string" && terminacion !== "" ? `…${terminacion}` : null;
+}
+
+/** Lo que se escribe de una credencial: el documento entero de su grupo. */
+type GrupoGuardado = NonNullable<CredencialesDeMercadoPago["accessToken"]>;
+
+/** Los dos grupos tal como están, para escribir el documento entero: así reemplazar una nunca toca la otra. */
+function comoEstan(guardada: CredencialesDeMercadoPago): Record<Credencial, GrupoGuardado> {
+  const grupo = (credencial: Credencial): GrupoGuardado => {
+    const actual = guardada[credencial] ?? {};
+    return {
+      cifrado: actual.cifrado ?? null,
+      terminacion: actual.terminacion ?? null,
+      ...(credencial === "accessToken" ? { esDePrueba: (actual as GrupoGuardado).esDePrueba ?? null } : {}),
+      cambiadoPor: actual.cambiadoPor ?? null,
+      cambiadoEn: actual.cambiadoEn ?? null,
+    };
+  };
+  return { accessToken: grupo("accessToken"), secretoDeAvisos: grupo("secretoDeAvisos") };
+}
+
+/**
+ * Escribe `nuevo` para `credencial` y su entrada del registro en una transacción con su candado: se confirman o se deshacen juntas. Escribe
+ * el actor de sistema; la entrada y `cambiadoPor` nombran a la persona de `persona`.
+ */
+async function escribir(persona: PayloadRequest, credencial: Credencial, nuevo: GrupoGuardado, despues: string | null): Promise<void> {
+  const quien = await quienOpera(persona);
+  await conCandado(persona.payload, CLAVE_DEL_CANDADO, async (delSistema) => {
+    const antes = await guardadas(delSistema.payload, delSistema);
+    const datos = { ...comoEstan(antes), [credencial]: { ...nuevo, cambiadoPor: quien.correo } };
+    await delSistema.payload.updateGlobal({
+      slug: SLUG_DE_LAS_CREDENCIALES,
+      data: datos,
+      overrideAccess: true,
+      showHiddenFields: true,
+      depth: 0,
+      req: delSistema,
+    });
+    await anotarCambioDeCredencial(delSistema, quien, { campo: credencial, antes: anotada(antes[credencial]?.terminacion), despues });
+  });
+}
+
+/**
+ * Guarda una credencial desde el panel (reglas 1, 4, 5 y 6): la persona de `req` tiene que tener `cobros.configurarCredenciales`. Las dos
+ * se reemplazan por separado. No devuelve nada: ni el valor ni el cifrado salen de acá.
+ */
+export async function guardarCredencial(
+  req: PayloadRequest,
+  pedido: { credencial: Credencial; valor: string },
+  deps: DependenciasDeLasCredenciales,
+): Promise<void> {
+  await exigir(req, "cobros.configurarCredenciales");
+  const valor = pedido.valor.trim();
+  if (valor.length < LARGO_MINIMO_DE_UNA_CREDENCIAL || valor.length > LARGO_MAXIMO_DE_UNA_CREDENCIAL || /\s/.test(valor)) {
+    throw new ReglaIncumplida(MENSAJE_DE_UNA_CREDENCIAL_INCOMPLETA);
+  }
+  const clave = claveDeCifrado(deps.entorno);
+  if (clave === null) throw new ReglaIncumplida(MENSAJE_SIN_CLAVE_DE_CIFRADO);
+  // Antes de abrir ninguna transacción: la prueba es una llamada a Mercado Pago (D49).
+  if (pedido.credencial === "accessToken" && !(await probarToken(valor, deps.fetch))) throw new ReglaIncumplida(MENSAJE_TOKEN_NO_ACEPTADO);
+
+  const terminacion = terminacionDe(valor);
+  const nuevo: GrupoGuardado = {
+    cifrado: cifrar(valor, clave, pedido.credencial),
+    terminacion,
+    ...(pedido.credencial === "accessToken" ? { esDePrueba: valor.startsWith(PREFIJO_DEL_TOKEN_DE_PRUEBA) } : {}),
+    cambiadoEn: deps.reloj.ahora().toISOString(),
+  };
+  await escribir(req, pedido.credencial, nuevo, anotada(terminacion));
+}
+
+/**
+ * Borra una credencial guardada (con el mismo permiso): sin ella el CMS vuelve a las del entorno. Queda quién la borró y cuándo, en el
+ * global y en el registro, con la terminación que tenía y el después vacío.
+ */
+export async function borrarCredencial(req: PayloadRequest, credencial: Credencial, deps: Pick<DependenciasDeLasCredenciales, "reloj">): Promise<void> {
+  await exigir(req, "cobros.configurarCredenciales");
+  if (cifradoDe(await guardadas(req.payload), credencial) === null) throw new ReglaIncumplida(MENSAJE_SIN_NADA_QUE_BORRAR);
+  const vacio: GrupoGuardado = {
+    cifrado: null,
+    terminacion: null,
+    ...(credencial === "accessToken" ? { esDePrueba: null } : {}),
+    cambiadoEn: deps.reloj.ahora().toISOString(),
+  };
+  await escribir(req, credencial, vacio, null);
+}
+
+/** Lo que el panel muestra de una credencial: nunca el valor ni el cifrado. */
+export interface EstadoDeUnaCredencial {
+  configurada: boolean;
+  terminacion: string | null;
+  /** Solo del token: si empieza con `TEST-`. */
+  esDePrueba: boolean | null;
+  cambiadaPor: string | null;
+  cambiadaEn: string | null;
+}
+
+export interface EstadoDeLasCredenciales {
+  accessToken: EstadoDeUnaCredencial;
+  secretoDeAvisos: EstadoDeUnaCredencial;
+  /** Están las dos en la base: mandan esas. */
+  completasEnLaBase: boolean;
+  /** El entorno tiene `PROVEEDOR_DE_PAGOS=mercadoPago` y los dos secretos: sin las de la base, se usan esas. */
+  enElEntorno: boolean;
+  /** El servidor tiene `CLAVE_DE_CIFRADO_DE_CREDENCIALES`: sin ella no se puede guardar. */
+  hayClaveDeCifrado: boolean;
+}
+
+/** El estado para la vista «Cobros · Mercado Pago», armado como sistema y sin ningún cifrado. Quien lo pide ya pasó por `exigirVista`. */
+export async function estadoDeLasCredenciales(payload: Payload, entorno: EntornoDeLasCredenciales): Promise<EstadoDeLasCredenciales> {
+  const guardada = await guardadas(payload);
+  const estado = (credencial: Credencial): EstadoDeUnaCredencial => {
+    const grupo = guardada[credencial] ?? {};
+    const configurada = cifradoDe(guardada, credencial) !== null;
+    return {
+      configurada,
+      terminacion: configurada ? (grupo.terminacion ?? null) : null,
+      esDePrueba: credencial === "accessToken" && configurada ? ((grupo as GrupoGuardado).esDePrueba ?? false) : null,
+      cambiadaPor: grupo.cambiadoPor ?? null,
+      cambiadaEn: grupo.cambiadoEn ?? null,
+    };
+  };
+  const conTexto = (nombre: string): boolean => (entorno[nombre]?.trim() ?? "") !== "";
+  const accessToken = estado("accessToken");
+  const secretoDeAvisos = estado("secretoDeAvisos");
+  return {
+    accessToken,
+    secretoDeAvisos,
+    completasEnLaBase: accessToken.configurada && secretoDeAvisos.configurada,
+    enElEntorno: entorno["PROVEEDOR_DE_PAGOS"] === "mercadoPago" && conTexto("MP_ACCESS_TOKEN") && conTexto("MP_SECRETO_DE_AVISOS"),
+    hayClaveDeCifrado: claveDeCifrado(entorno) !== null,
+  };
+}

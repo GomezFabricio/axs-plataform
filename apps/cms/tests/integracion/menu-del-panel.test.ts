@@ -253,6 +253,7 @@ describe("el menú de una persona de Axs", () => {
       "Precios",
       "Cupones",
       "Avisos de pago",
+      "Mercado Pago",
     ]);
     expect(datos.clientaVisitada).toBeNull();
   });

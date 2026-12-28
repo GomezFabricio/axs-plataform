@@ -7,7 +7,7 @@ import { ProveedorFalso } from "@/cobros/adaptadores/falso";
 import { nuevaReferencia, pesos } from "@/cobros/dominio/dinero";
 import type { SucesoDeCobro } from "@/cobros/eventos";
 import { alSuceder, olvidarOyentes } from "@/cobros/eventos";
-import { dependenciasDeCobros } from "@/cobros/proveedor";
+import { proveedorVigente } from "@/cobros/proveedor";
 import type { AvisoCrudo, PagoDelProveedor } from "@/cobros/puertos";
 import { conCandado } from "@/cobros/servicios/candado";
 import { agregarDebito } from "@/cobros/servicios/debitos";
@@ -1055,7 +1055,7 @@ describe("los pendientes", () => {
 
 describe("la ruta (tarea 11) procesa después de contestar", () => {
   it("un aviso que entra por la ruta se procesa en el after, después del 200", async () => {
-    const { proveedor } = dependenciasDeCobros(payload);
+    const proveedor = await proveedorVigente(payload);
     if (!(proveedor instanceof ProveedorFalso)) throw new Error("La suite tiene que usar el proveedor falso.");
     const tareas: (() => unknown)[] = [];
     vi.mocked(after).mockImplementation((tarea) => {

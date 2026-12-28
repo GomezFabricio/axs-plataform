@@ -38,6 +38,7 @@ const TABLA: ReadonlyArray<readonly [string, "clienta" | "plataforma", readonly 
   ["cobros.darDeBaja", "clienta", ["cobros.ver"], true],
   ["cobros.administrar", "plataforma", ["clientas.ver", "cobros.ver"], true],
   ["cobros.confirmarTransferencias", "plataforma", ["cobros.administrar"], true],
+  ["cobros.configurarCredenciales", "plataforma", ["cobros.administrar"], true],
   ["precios.editar", "plataforma", ["parametros.ver"], true],
   ["cupones.editar", "plataforma", ["parametros.ver"], true],
 ];
@@ -74,6 +75,7 @@ describe("CATALOGO", () => {
         "parametros.editar",
         "cobros.administrar",
         "cobros.confirmarTransferencias",
+        "cobros.configurarCredenciales",
         "precios.editar",
         "cupones.editar",
       ].sort(),
@@ -96,6 +98,7 @@ describe("CATALOGO", () => {
     expect(CATALOGO.reservados().sort()).toEqual([
       "clientas.borrar",
       "cobros.administrar",
+      "cobros.configurarCredenciales",
       "cobros.confirmarTransferencias",
       "cobros.darDeBaja",
       "cobros.pagar",

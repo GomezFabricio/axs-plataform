@@ -19,7 +19,7 @@ import { rechazarBorradoDeUnLibro, rechazarEdicionDeUnLibro, soloElSistemaEscrib
 export const MENSAJE_DEL_REGISTRO_DE_PARAMETROS = "El registro de parámetros no se edita ni se borra.";
 const MENSAJE_SOLO_EL_SISTEMA = "El registro de parámetros lo escribe solo el sistema.";
 
-export const OBJETOS_DEL_REGISTRO_DE_PARAMETROS = ["parametros", "listaDePrecios"] as const;
+export const OBJETOS_DEL_REGISTRO_DE_PARAMETROS = ["parametros", "listaDePrecios", "credencialesDeMercadoPago"] as const;
 export type ObjetoDelRegistroDeParametros = (typeof OBJETOS_DEL_REGISTRO_DE_PARAMETROS)[number];
 
 export const CambiosDeParametros: CollectionConfig = {
@@ -55,6 +55,9 @@ export const CambiosDeParametros: CollectionConfig = {
       options: [
         { label: "Parámetros", value: "parametros" },
         { label: "Lista de precios", value: "listaDePrecios" },
+        // Un cambio de las credenciales de Mercado Pago de Axs (D92): la credencial en `campo` y la terminación de antes y la nueva,
+        // nunca el valor.
+        { label: "Credenciales de Mercado Pago", value: "credencialesDeMercadoPago" },
       ],
     },
     {

@@ -147,9 +147,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     parametros: Parametro;
+    'credenciales-de-mercado-pago': CredencialesDeMercadoPago;
   };
   globalsSelect: {
     parametros: ParametrosSelect<false> | ParametrosSelect<true>;
+    'credenciales-de-mercado-pago': CredencialesDeMercadoPagoSelect<false> | CredencialesDeMercadoPagoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -2262,6 +2264,7 @@ export interface Perfil {
         | 'cobros.darDeBaja'
         | 'cobros.administrar'
         | 'cobros.confirmarTransferencias'
+        | 'cobros.configurarCredenciales'
         | 'precios.editar'
         | 'cupones.editar'
       )[]
@@ -2802,7 +2805,7 @@ export interface Cupon {
  */
 export interface CambioDeParametro {
   id: number;
-  objeto: 'parametros' | 'listaDePrecios';
+  objeto: 'parametros' | 'listaDePrecios' | 'credencialesDeMercadoPago';
   /**
    * De una lista de precios, el día desde el que vale. De los parámetros, vacío.
    */
@@ -4033,6 +4036,28 @@ export interface Parametro {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credenciales-de-mercado-pago".
+ */
+export interface CredencialesDeMercadoPago {
+  id: number;
+  accessToken?: {
+    cifrado?: string | null;
+    terminacion?: string | null;
+    esDePrueba?: boolean | null;
+    cambiadoPor?: string | null;
+    cambiadoEn?: string | null;
+  };
+  secretoDeAvisos?: {
+    cifrado?: string | null;
+    terminacion?: string | null;
+    cambiadoPor?: string | null;
+    cambiadoEn?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "parametros_select".
  */
 export interface ParametrosSelect<T extends boolean = true> {
@@ -4166,6 +4191,32 @@ export interface ParametrosSelect<T extends boolean = true> {
                     cuerpo?: T;
                   };
             };
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "credenciales-de-mercado-pago_select".
+ */
+export interface CredencialesDeMercadoPagoSelect<T extends boolean = true> {
+  accessToken?:
+    | T
+    | {
+        cifrado?: T;
+        terminacion?: T;
+        esDePrueba?: T;
+        cambiadoPor?: T;
+        cambiadoEn?: T;
+      };
+  secretoDeAvisos?:
+    | T
+    | {
+        cifrado?: T;
+        terminacion?: T;
+        cambiadoPor?: T;
+        cambiadoEn?: T;
       };
   updatedAt?: T;
   createdAt?: T;

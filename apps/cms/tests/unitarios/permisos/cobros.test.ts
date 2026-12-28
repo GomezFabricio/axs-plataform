@@ -6,14 +6,14 @@ import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos"
 import type { PerfilDePersona, Persona, TipoDePersona } from "@/permisos/tipos";
 
 /**
- * Los siete permisos del proyecto de cobros (diseño de suscripciones y cobros, sección 16), todos reservados: «lo de plata
- * entra como reservado» (modelo de negocio, sección 3.1). Las pruebas con personas de verdad, armadas por las fábricas, están
+ * Los ocho permisos del proyecto de cobros (diseño de suscripciones y cobros, sección 16, y D92 para las credenciales de Mercado
+ * Pago), todos reservados: «lo de plata entra como reservado» (modelo de negocio, sección 3.1). Las pruebas con personas de verdad, armadas por las fábricas, están
  * en `tests/integracion/permisos-de-cobros.test.ts`.
  */
 
 const DE_NIVEL_CLIENTA = ["cobros.ver", "cobros.pagar", "cobros.darDeBaja"];
-const DE_NIVEL_PLATAFORMA = ["cobros.administrar", "cobros.confirmarTransferencias", "precios.editar", "cupones.editar"];
-const LOS_SIETE = [...DE_NIVEL_CLIENTA, ...DE_NIVEL_PLATAFORMA];
+const DE_NIVEL_PLATAFORMA = ["cobros.administrar", "cobros.confirmarTransferencias", "cobros.configurarCredenciales", "precios.editar", "cupones.editar"];
+const LOS_OCHO = [...DE_NIVEL_CLIENTA, ...DE_NIVEL_PLATAFORMA];
 
 function perfil(tipo: TipoDePersona, permisos: readonly string[], clave: string | null = null): PerfilDePersona {
   return { id: null, tipo, clave, permisos };
@@ -27,14 +27,14 @@ const dueno = () => persona({ id: 10, tipo: "axs", alcance: "todas", clientas: [
 const titular = () => persona({ id: 20, perfiles: [perfil("clienta", [], CLAVE_DUENA_CLIENTA)] });
 
 describe("los permisos de cobros", () => {
-  it("el módulo trae los siete, y el catálogo los tiene", () => {
-    expect(PERMISOS_COBROS.map((permiso) => permiso.clave).sort()).toEqual([...LOS_SIETE].sort());
-    for (const clave of LOS_SIETE) expect(CATALOGO.permisos.has(clave), clave).toBe(true);
+  it("el módulo trae los ocho, y el catálogo los tiene", () => {
+    expect(PERMISOS_COBROS.map((permiso) => permiso.clave).sort()).toEqual([...LOS_OCHO].sort());
+    for (const clave of LOS_OCHO) expect(CATALOGO.permisos.has(clave), clave).toBe(true);
   });
 
-  it("los siete permisos de cobros son reservados", () => {
-    for (const clave of LOS_SIETE) expect(CATALOGO.permisos.get(clave)?.reservado, clave).toBe(true);
-    for (const clave of LOS_SIETE) expect(CATALOGO.reservados(), clave).toContain(clave);
+  it("los ocho permisos de cobros son reservados", () => {
+    for (const clave of LOS_OCHO) expect(CATALOGO.permisos.get(clave)?.reservado, clave).toBe(true);
+    for (const clave of LOS_OCHO) expect(CATALOGO.reservados(), clave).toContain(clave);
   });
 
   it("cada uno tiene el nivel y lo requerido del diseño", () => {
@@ -44,6 +44,7 @@ describe("los permisos de cobros", () => {
       ["cobros.darDeBaja", "clienta", ["cobros.ver"]],
       ["cobros.administrar", "plataforma", ["clientas.ver", "cobros.ver"]],
       ["cobros.confirmarTransferencias", "plataforma", ["cobros.administrar"]],
+      ["cobros.configurarCredenciales", "plataforma", ["cobros.administrar"]],
       ["precios.editar", "plataforma", ["parametros.ver"]],
       ["cupones.editar", "plataforma", ["parametros.ver"]],
     ];
@@ -64,11 +65,11 @@ describe("los permisos de cobros", () => {
 
   it("la Editora no tiene ninguno", () => {
     const editora = persona({ perfiles: [perfil("clienta", ["clientas.ver", "fotos.ver", "sitio.ver", "sitio.editar", "videos.ver"])] });
-    for (const clave of LOS_SIETE) expect(puede(editora, clave as never), clave).toBe(false);
+    for (const clave of LOS_OCHO) expect(puede(editora, clave as never), clave).toBe(false);
   });
 
-  it("el Dueño de Axs tiene los siete", () => {
-    for (const clave of LOS_SIETE) expect(puede(dueno(), clave as never), clave).toBe(true);
+  it("el Dueño de Axs tiene los ocho", () => {
+    for (const clave of LOS_OCHO) expect(puede(dueno(), clave as never), clave).toBe(true);
   });
 
   it("una persona de cliente con un perfil que lista cobros.administrar no lo tiene", () => {
@@ -96,6 +97,13 @@ describe("los permisos de cobros", () => {
     expect(puede(quienAdministra, "cobros.ver")).toBe(true);
     expect(puede(quienAdministra, "clientas.ver")).toBe(true);
     expect(puede(quienAdministra, "cobros.confirmarTransferencias")).toBe(false);
+    // Las credenciales de Mercado Pago no vienen con administrar: hace falta el permiso propio (D92).
+    expect(puede(quienAdministra, "cobros.configurarCredenciales")).toBe(false);
+  });
+
+  it("configurar las credenciales de Mercado Pago trae administrar y, con él, ver; la etiqueta es la de D92", () => {
+    expect(completarPermisos(["cobros.configurarCredenciales"])).toEqual(["clientas.ver", "cobros.administrar", "cobros.configurarCredenciales", "cobros.ver"]);
+    expect(CATALOGO.permisos.get("cobros.configurarCredenciales")?.etiqueta).toBe("Configurar las credenciales de Mercado Pago (reservado)");
   });
 
   it("confirmar transferencias trae administrar y, con él, ver", () => {

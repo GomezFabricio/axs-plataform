@@ -33,6 +33,8 @@ const DATOS = migracionDelTramo(MIGRACIONES, "_datos_sitio_publicar");
 const POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_productos_permisos_valores", "_productos_permisos_datos"),
   ...migracionesEntre("_cobros_permisos_valores", "_cobros_permisos_valores"),
+  // La de las credenciales de Mercado Pago (tarea 25 del proyecto de cobros, D92) suma `cobros.configurarCredenciales` al mismo tipo.
+  ...migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"),
 ];
 
 let payload: Payload;

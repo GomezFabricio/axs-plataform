@@ -148,6 +148,19 @@ async function anotarLosCambios(
   for (const cambio of cambios) await escribirEntrada(req, quien, { objeto, referencia, ...cambio });
 }
 
+/**
+ * La entrada de un cambio de una credencial de Mercado Pago de Axs (D92, regla 5): quién (`quien`, la persona que lo pidió, no el actor
+ * de sistema que escribe), cuándo, qué credencial (`campo`) y la terminación de antes y la nueva, **nunca el valor**. Va con `db.create`
+ * en la transacción de `req`, como las de los parámetros: el cambio no ocurre sin su entrada.
+ */
+export async function anotarCambioDeCredencial(
+  req: PayloadRequest,
+  quien: Quien,
+  cambio: { campo: string; antes: string | null; despues: string | null },
+): Promise<void> {
+  await escribirEntrada(req, quien, { objeto: "credencialesDeMercadoPago", referencia: null, ...cambio });
+}
+
 /** Los campos de `despues` cuyo valor no es el de `antes`, en el orden de `despues`, más los que se quitaron. */
 function cambiosEntre(antes: Map<string, unknown>, despues: Map<string, unknown>): Cambio[] {
   const cambios: Cambio[] = [];

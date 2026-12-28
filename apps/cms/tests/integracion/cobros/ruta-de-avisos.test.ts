@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { Payload } from "payload";
 import { BYTES_MAXIMOS_DEL_CUERPO } from "@/collections/cobros/AvisosDePago";
 import { ProveedorFalso } from "@/cobros/adaptadores/falso";
-import { dependenciasDeCobros } from "@/cobros/proveedor";
+import { proveedorVigente } from "@/cobros/proveedor";
 import type { AvisoCrudo } from "@/cobros/puertos";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import type { AvisoDePago } from "@/payload-types";
@@ -41,7 +41,8 @@ let firmante: ProveedorFalso;
 
 beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
-  const { proveedor } = dependenciasDeCobros(payload);
+  // El que usa la ruta para verificar: el vigente, que sin credenciales en la base es el falso del entorno (D92).
+  const proveedor = await proveedorVigente(payload);
   if (!(proveedor instanceof ProveedorFalso)) throw new Error("La suite tiene que usar el proveedor falso.");
   proveedorDeLaRuta = proveedor;
   firmante = proveedorFalso({ reloj: { ahora: () => new Date() } });

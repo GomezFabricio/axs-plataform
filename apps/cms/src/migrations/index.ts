@@ -52,6 +52,7 @@ import * as migration_20261228_181500_diseno_empezado from './20261228_181500_di
 import * as migration_20261228_201500_pedidos_de_arrepentimiento from './20261228_201500_pedidos_de_arrepentimiento';
 import * as migration_20261228_221500_registro_contenido_borrado from './20261228_221500_registro_contenido_borrado';
 import * as migration_20261228_231500_franja_del_debito_sin_autorizar from './20261228_231500_franja_del_debito_sin_autorizar';
+import * as migration_20261228_235500_credenciales_de_mercado_pago from './20261228_235500_credenciales_de_mercado_pago';
 
 export const migrations = [
   {
@@ -323,5 +324,10 @@ export const migrations = [
     up: migration_20261228_231500_franja_del_debito_sin_autorizar.up,
     down: migration_20261228_231500_franja_del_debito_sin_autorizar.down,
     name: '20261228_231500_franja_del_debito_sin_autorizar',
+  },
+  {
+    up: migration_20261228_235500_credenciales_de_mercado_pago.up,
+    down: migration_20261228_235500_credenciales_de_mercado_pago.down,
+    name: '20261228_235500_credenciales_de_mercado_pago',
   },
 ];

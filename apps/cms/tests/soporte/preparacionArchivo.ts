@@ -43,6 +43,17 @@ process.env["PROXIES_DE_CONFIANZA"] = "1";
 process.env["URL_DEL_SITIO_DE_AXS"] = "https://axs.ejemplo.invalid";
 process.env["MP_SECRETO_DE_AVISOS"] = SECRETO_DE_AVISOS_DE_PRUEBA;
 delete process.env["MP_ACCESS_TOKEN"];
+// Las credenciales de Mercado Pago también se cargan desde el panel (D92) y la clave de cifrado sale del entorno: la de la máquina no cuenta.
+// Cada test que la necesita la pone con `vi.stubEnv`.
+delete process.env["CLAVE_DE_CIFRADO_DE_CREDENCIALES"];
+// Con credenciales guardadas en la base, el proveedor del proceso sería el de Mercado Pago con el `fetch` del proceso: ningún test llega a
+// Mercado Pago por ahí. Un test que lo necesite pone su `fetch` falso con `vi.stubGlobal`, que vuelve a este al terminar.
+const fetchDelProceso = globalThis.fetch;
+globalThis.fetch = ((entrada: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+  const url = typeof entrada === "string" ? entrada : entrada instanceof URL ? entrada.href : entrada.url;
+  if (/^https?:\/\/([^/]*\.)?mercadopago\.com(\/|:|$)/i.test(url)) return Promise.reject(new Error(`Un test intentó llamar a Mercado Pago: ${new URL(url).pathname}`));
+  return fetchDelProceso(entrada, init);
+}) as typeof fetch;
 
 afterAll(async () => {
   // El test ya cargó las fábricas: este import devuelve el mismo módulo, con su instancia.

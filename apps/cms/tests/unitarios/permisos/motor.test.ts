@@ -491,6 +491,7 @@ describe("reservadosDelPerfil", () => {
     expect(reservadosDelPerfil(PERFIL_DUENO_AXS)).toEqual([
       "clientas.borrar",
       "cobros.administrar",
+      "cobros.configurarCredenciales",
       "cobros.confirmarTransferencias",
       "cobros.darDeBaja",
       "cobros.pagar",

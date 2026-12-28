@@ -34,6 +34,10 @@ import { comprobarQueNingunaSuscripcionTengaElDisenoEmpezado } from '../migratio
 import { comprobarQueNoHayPedidosDeArrepentimiento } from '../migrations/20261228_201500_pedidos_de_arrepentimiento'
 import { comprobarQueNingunaEntradaEsDeContenidoBorrado } from '../migrations/20261228_221500_registro_contenido_borrado'
 import { comprobarQueLaFranjaDelDebitoSigueComoEmpezo } from '../migrations/20261228_231500_franja_del_debito_sin_autorizar'
+import {
+  comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLasCredencialesDeMercadoPago,
+  comprobarQueNoHayCredencialesGuardadas,
+} from '../migrations/20261228_235500_credenciales_de_mercado_pago'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -155,6 +159,8 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaTabla(db, 'credenciales_de_mercado_pago'), comprobar: comprobarQueNoHayCredencialesGuardadas },
+  { sigue: siempre, comprobar: valoresDeLasCredencialesDeMercadoPago },
   {
     sigue: (db) => existeLaColumna(db, 'parametros', 'cobros_textos_de_la_franja_debito_sin_autorizar'),
     comprobar: comprobarQueLaFranjaDelDebitoSigueComoEmpezo,

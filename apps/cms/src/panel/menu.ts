@@ -7,6 +7,7 @@ import {
   RUTA_DE_COBROS,
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
+  RUTA_DE_MERCADO_PAGO,
   RUTA_DE_PERSONAS,
   RUTA_DE_PRODUCTOS,
   RUTA_DE_SUSCRIPCION,
@@ -32,6 +33,7 @@ export type IdDeItem =
   | "precios"
   | "cupones"
   | "avisosDePago"
+  | "mercadoPago"
   | "sitio"
   | "productos"
   | "archivos"
@@ -105,6 +107,9 @@ function itemsPosiblesDeAxs(rutaDelAdmin: string, revisionesAbiertas: number): r
     { permiso: "cobros.administrar", item: item("cupones", "Cupones", "ticket", en("/collections/cupones")) },
     // El libro de avisos de Mercado Pago, solo lectura (sección 12): se lee con `cobros.administrar` (L6 del preflight).
     { permiso: "cobros.administrar", item: item("avisosDePago", "Avisos de pago", "bell-ringing", en("/collections/avisos-de-pago")) },
+    // Las credenciales de Mercado Pago de Axs (D92): solo con `cobros.configurarCredenciales`, el permiso que pide la vista. Su ruta está
+    // debajo de la de Cobros, y el ítem actual es el que cubre la parte más larga.
+    { permiso: "cobros.configurarCredenciales", item: item("mercadoPago", "Mercado Pago", "key", en(RUTA_DE_MERCADO_PAGO)) },
   ];
 }
 

@@ -133,7 +133,7 @@ describe("el menú en el espacio de una clienta", () => {
 });
 
 describe("el menú en el espacio Axs", () => {
-  it("el dueño de Axs ve Inicio, Clientes, Cobros, Para revisar, Personas, Perfiles, Registro de cambios, Parámetros, Precios, Cupones y Avisos de pago, con su ruta, y los tres de Accesos agrupados", () => {
+  it("el dueño de Axs ve Inicio, Clientes, Cobros, Para revisar, Personas, Perfiles, Registro de cambios, Parámetros, Precios, Cupones, Avisos de pago y Mercado Pago, con su ruta, y los tres de Accesos agrupados", () => {
     const dueno = deAxs([], { perfiles: [perfil("axs", [], CLAVE_DUENO_AXS)] });
     expect(itemsDelMenu(dueno, CONTEXTO_DE_AXS)).toEqual([
       { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
@@ -147,7 +147,16 @@ describe("el menú en el espacio Axs", () => {
       { id: "precios", etiqueta: "Precios", icono: "tag", ruta: "/admin/collections/listas-de-precios", grupo: null, externo: false },
       { id: "cupones", etiqueta: "Cupones", icono: "ticket", ruta: "/admin/collections/cupones", grupo: null, externo: false },
       { id: "avisosDePago", etiqueta: "Avisos de pago", icono: "bell-ringing", ruta: "/admin/collections/avisos-de-pago", grupo: null, externo: false },
+      { id: "mercadoPago", etiqueta: "Mercado Pago", icono: "key", ruta: "/admin/cobros/mercado-pago", grupo: null, externo: false },
     ]);
+  });
+
+  it("«Mercado Pago» pide cobros.configurarCredenciales: quien solo administra los cobros no lo ve, y en su página es el ítem actual", () => {
+    expect(itemsDelMenu(deAxs(["cobros.administrar"]), CONTEXTO_DE_AXS).map((item) => item.id)).not.toContain("mercadoPago");
+    const conElPermiso = itemsDelMenu(deAxs(["cobros.configurarCredenciales"]), CONTEXTO_DE_AXS);
+    expect(conElPermiso.map((item) => item.id)).toContain("mercadoPago");
+    expect(idDelItemActual(conElPermiso, "/admin/cobros/mercado-pago")).toBe("mercadoPago");
+    expect(idDelItemActual(conElPermiso, "/admin/cobros")).toBe("cobros");
   });
 
   it("«Para revisar» lleva cuántas revisiones hay abiertas, y ningún número si no hay ninguna", () => {

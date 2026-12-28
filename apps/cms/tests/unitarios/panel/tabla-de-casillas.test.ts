@@ -65,6 +65,7 @@ describe("TablaDeCasillas", () => {
       "Dar de baja",
       "Administrar",
       "Confirmar transferencias",
+      "Configurar credenciales",
     ]);
     expect(filas).toEqual([
       "Contenido del sitio",

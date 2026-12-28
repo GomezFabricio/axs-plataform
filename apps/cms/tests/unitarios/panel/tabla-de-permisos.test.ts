@@ -43,7 +43,7 @@ describe("tabla de permisos de un perfil", () => {
     }
   });
 
-  it("el editor de perfiles muestra Cobros, Precios y Cupones con sus siete permisos", () => {
+  it("el editor de perfiles muestra Cobros, Precios y Cupones con sus ocho permisos", () => {
     const filaDe = (filas: readonly FilaDePermisos[], modulo: string) => filas.find((fila) => fila.modulo === modulo);
     const claves = (fila: FilaDePermisos | undefined) => Object.fromEntries(Object.entries(fila?.celdas ?? {}).map(([columna, celda]) => [columna, celda.clave]));
 
@@ -55,6 +55,7 @@ describe("tabla de permisos de un perfil", () => {
       darDeBaja: "cobros.darDeBaja",
       administrar: "cobros.administrar",
       confirmarTransferencias: "cobros.confirmarTransferencias",
+      configurarCredenciales: "cobros.configurarCredenciales",
     });
     expect(filaDe(deAxs, "precios")?.nombre).toBe("Precios");
     expect(claves(filaDe(deAxs, "precios"))).toEqual({ editar: "precios.editar" });
@@ -70,7 +71,7 @@ describe("tabla de permisos de un perfil", () => {
 
   it("las columnas nuevas de cobros las usa solo la fila Cobros", () => {
     const filas = tablaDePermisos("axs");
-    for (const columna of ["pagar", "darDeBaja", "administrar", "confirmarTransferencias"] as const) {
+    for (const columna of ["pagar", "darDeBaja", "administrar", "confirmarTransferencias", "configurarCredenciales"] as const) {
       expect(filas.filter((fila) => fila.celdas[columna]).map((fila) => fila.modulo), columna).toEqual(["cobros"]);
     }
   });
@@ -118,6 +119,7 @@ describe("tabla de permisos de un perfil", () => {
       "Dar de baja",
       "Administrar",
       "Confirmar transferencias",
+      "Configurar credenciales",
     ]);
   });
 

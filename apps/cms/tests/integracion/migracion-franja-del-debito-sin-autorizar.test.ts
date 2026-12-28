@@ -9,8 +9,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 /**
  * La migración de la franja del débito sin autorizar (ola final de la revisión de la rama del proyecto de suscripciones y cobros, I2): una
- * columna de texto en `parametros` con su valor inicial. Es la última registrada, la primera que baja: su `down()` corre las negativas de
- * toda la tanda (que trae la suya primera) y después la propia, y se niega, sin tocar nada, si el texto ya no es el inicial (D52). La
+ * columna de texto en `parametros` con su valor inicial. Su `down()` corre las negativas de toda la tanda (desde la tarea 25 la primera que
+ * baja es la de las credenciales de Mercado Pago, que trae las suyas primeras) y después la propia, y se niega, sin tocar nada, si el texto ya no es el inicial (D52). La
  * negativa propia, sin la de la tanda, se prueba en `migracion-franja-del-debito-sin-autorizar-sin-la-tanda.test.ts`.
  */
 
@@ -53,9 +53,10 @@ async function conUnaFilaDelGlobal(cambio: (id: number) => Promise<void>, prueba
 }
 
 describe("la migración de la franja del débito sin autorizar", () => {
-  it("es la última registrada, después del registro del contenido borrado: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(FRANJA.name);
-    expect(migrations.at(-2)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+  it("va después del registro del contenido borrado y antes de las credenciales de Mercado Pago, la última registrada, que baja antes", () => {
+    expect(migrations.at(-2)?.name).toBe(FRANJA.name);
+    expect(migrations.at(-3)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
   });
 
   it("la columna es un texto obligatorio con el texto inicial, el mismo que el del global", async () => {

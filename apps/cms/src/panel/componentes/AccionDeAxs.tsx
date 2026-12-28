@@ -6,11 +6,14 @@ import { TEXTOS_DEL_PANEL } from "../textos";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.cobros;
 
-/** Un campo del formulario de una acción. `pesos` se manda como número entero; los demás, como texto. */
+/**
+ * Un campo del formulario de una acción. `pesos` se manda como número entero; los demás, como texto. `secreto` es una credencial (D92): se
+ * escribe sin verse, sin autocompletar, y se borra del formulario al mandarla o al cancelar.
+ */
 export interface CampoDeLaAccion {
   nombre: string;
   etiqueta: string;
-  tipo: "texto" | "correo" | "area" | "opciones" | "pesos";
+  tipo: "texto" | "correo" | "area" | "opciones" | "pesos" | "secreto";
   opciones?: readonly { valor: string; etiqueta: string }[];
   requerido?: boolean;
   largoMaximo?: number;
@@ -63,8 +66,8 @@ export function AccionDeAxs({
 }: {
   /** La ruta de la API (`/api/cobros/panel/...`). */
   ruta: string;
-  /** Lo que va siempre (el id del cliente, de la suscripción, del cobro o de la revisión). */
-  cuerpo: Record<string, number>;
+  /** Lo que va siempre (el id del cliente, de la suscripción, del cobro o de la revisión, o la credencial). */
+  cuerpo: Record<string, number | string>;
   campos?: readonly CampoDeLaAccion[];
   etiqueta: string;
   /** El botón que manda el formulario; sin campos ni pregunta no hace falta. */
@@ -95,6 +98,15 @@ export function AccionDeAxs({
 
   const conFormulario = campos.length !== 0 || pregunta !== undefined;
 
+  /** Un secreto no queda en el formulario: ni después de mandarlo ni al cancelar. */
+  function olvidarLosSecretos(): void {
+    setValores((antes) => {
+      const despues = { ...antes };
+      for (const campo of campos) if (campo.tipo === "secreto") despues[campo.nombre] = "";
+      return despues;
+    });
+  }
+
   function armarCuerpo(): Record<string, unknown> {
     const datos: Record<string, unknown> = { ...cuerpo };
     for (const campo of campos) {
@@ -109,6 +121,7 @@ export function AccionDeAxs({
     setEstado({ yendo: true, error: null });
     try {
       const respuesta = await fetch(ruta, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(armarCuerpo()) });
+      olvidarLosSecretos();
       const datos = (await respuesta.json().catch(() => ({}))) as { urlDePago?: unknown; datosDeTransferencia?: unknown; error?: unknown };
       if (respuesta.ok) {
         const link = typeof datos.urlDePago === "string" && datos.urlDePago.startsWith("https://") ? datos.urlDePago : null;
@@ -128,6 +141,7 @@ export function AccionDeAxs({
       const delServidor = (respuesta.status < 500 || respuesta.status === 503) && typeof datos.error === "string" ? datos.error : null;
       setEstado({ yendo: false, error: delServidor ?? error });
     } catch {
+      olvidarLosSecretos();
       setEstado({ yendo: false, error });
     }
   }
@@ -215,7 +229,8 @@ export function AccionDeAxs({
                   min={campo.tipo === "pesos" ? 1 : undefined}
                   onChange={cambiar}
                   step={campo.tipo === "pesos" ? 1 : undefined}
-                  type={campo.tipo === "correo" ? "email" : campo.tipo === "pesos" ? "number" : "text"}
+                  type={campo.tipo === "correo" ? "email" : campo.tipo === "pesos" ? "number" : campo.tipo === "secreto" ? "password" : "text"}
+                  {...(campo.tipo === "secreto" ? { autoComplete: "off", spellCheck: false, autoCapitalize: "off" } : {})}
                 />
               )}
             </div>
@@ -233,7 +248,15 @@ export function AccionDeAxs({
           >
             {estado.yendo ? enviando : (pregunta?.confirmar ?? enviar ?? etiqueta)}
           </button>
-          <button className="axs-boton axs-boton--simple" disabled={estado.yendo} onClick={() => setAbierto(false)} type="button">
+          <button
+            className="axs-boton axs-boton--simple"
+            disabled={estado.yendo}
+            onClick={() => {
+              olvidarLosSecretos();
+              setAbierto(false);
+            }}
+            type="button"
+          >
             {pregunta?.volver ?? TEXTOS.cancelar}
           </button>
         </div>

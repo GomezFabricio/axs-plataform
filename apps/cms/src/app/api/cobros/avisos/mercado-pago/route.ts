@@ -7,7 +7,8 @@ import { leerCuerpoConTope } from "@axs/cms-client";
 import { BYTES_MAXIMOS_DEL_CUERPO } from "@/collections/cobros/AvisosDePago";
 import { sinSecretos } from "@/cobros/adaptadores/mercadoPago/cliente";
 import { DIFERENCIA_QUE_SE_ANOTA_MS } from "@/cobros/adaptadores/mercadoPago/firma";
-import { dependenciasDeCobros } from "@/cobros/proveedor";
+import { secretosVigentes } from "@/cobros/credenciales/credenciales";
+import { dependenciasDeCobros, proveedorVigente } from "@/cobros/proveedor";
 import { direccionDeConfianza } from "@/cobros/servicios/direccion";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import { procesarAvisosPendientes } from "@/cobros/servicios/procesarAviso";
@@ -33,7 +34,8 @@ import { sumarAlRateLimit } from "@/lib/rateLimit";
  *    siguiente o la conciliación: Mercado Pago ya recibió su 200.
  *
  * Antes de contestar, la ruta nunca llama a Mercado Pago. Nada de la firma ni de los secretos llega a un log: todo pasa por
- * `sinSecretos()`.
+ * `sinSecretos()`, con los del entorno y los guardados desde el panel (D92, regla 9). La firma se verifica con el proveedor de las
+ * credenciales vigentes (`proveedorVigente`): con las de la base, la clave de los avisos es la guardada.
  */
 
 /** 30 firmas inválidas por minuto por dirección de confianza (DP11, D54). */
@@ -50,17 +52,21 @@ const DEMASIADO_GRANDE = { error: "El aviso es demasiado grande" };
 const DEMASIADAS = { error: "Demasiadas solicitudes" };
 const NO_SE_PUDO = { error: "No se pudo guardar el aviso" };
 
-/** Los valores que ningún log puede llevar, aunque aparezcan dentro de un mensaje de error. */
+/** Los valores del entorno que ningún log puede llevar, aunque aparezcan dentro de un mensaje de error: los que se sabe sin la base. */
 function secretosDelEntorno(): string[] {
   return [process.env["MP_ACCESS_TOKEN"] ?? "", process.env["MP_SECRETO_DE_AVISOS"] ?? ""];
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
   let payload: Payload | undefined;
+  // Hasta leer la base, los del entorno; después, también los guardados desde el panel.
+  let secretos = secretosDelEntorno();
   try {
     payload = await getPayload({ config: configPromise });
+    secretos = await secretosVigentes(payload, process.env);
     const deps = dependenciasDeCobros(payload);
-    const { proveedor, reloj } = deps;
+    const { reloj } = deps;
+    const proveedor = await proveedorVigente(payload);
     const ahora = reloj.ahora();
 
     const cuerpo = await leerCuerpoConTope(req, BYTES_MAXIMOS_DEL_CUERPO);
@@ -75,7 +81,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         return NextResponse.json(DEMASIADAS, { status: 429, headers: { ...SIN_CACHE, "Retry-After": String(retryAfterSecs) } });
       }
       payload.logger.warn(
-        sinSecretos({ restantes: cuenta.restantes }, secretosDelEntorno()) as object,
+        sinSecretos({ restantes: cuenta.restantes }, secretos) as object,
         "Aviso de Mercado Pago con la firma inválida: 401 y no se guarda.",
       );
       return NextResponse.json(NO_VALIDO, { status: 401, headers: SIN_CACHE });
@@ -84,7 +90,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const diferencia = aviso.diferenciaDeTs;
     if (diferencia !== undefined && diferencia !== null && diferencia > DIFERENCIA_QUE_SE_ANOTA_MS) {
       payload.logger.warn(
-        sinSecretos({ diferenciaDeTsMs: diferencia, topico: aviso.topico, idDeLaPeticion: aviso.idDeLaPeticion }, secretosDelEntorno()) as object,
+        sinSecretos({ diferenciaDeTsMs: diferencia, topico: aviso.topico, idDeLaPeticion: aviso.idDeLaPeticion }, secretos) as object,
         "Aviso de Mercado Pago con el ts lejos del reloj: pasa igual y se anota (D45).",
       );
     }
@@ -94,7 +100,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     after(() =>
       procesarAvisosPendientes(elPayload, deps).catch((error: unknown) => {
         elPayload.logger.error(
-          sinSecretos({ error: error instanceof Error ? error.name : "error desconocido" }, secretosDelEntorno()) as object,
+          sinSecretos({ error: error instanceof Error ? error.name : "error desconocido" }, secretos) as object,
           "[POST /api/cobros/avisos/mercado-pago] no se pudieron procesar los avisos: quedan para la conciliación.",
         );
       }),
@@ -102,7 +108,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json(RECIBIDO, { headers: SIN_CACHE });
   } catch (error: unknown) {
     // Nunca el mensaje: el de la base puede traer valores del aviso. Solo el nombre del error, y también por `sinSecretos()`.
-    const linea = sinSecretos({ error: error instanceof Error ? error.name : "error desconocido" }, secretosDelEntorno()) as object;
+    const linea = sinSecretos({ error: error instanceof Error ? error.name : "error desconocido" }, secretos) as object;
     const mensaje = "[POST /api/cobros/avisos/mercado-pago] no se pudo guardar el aviso.";
     if (payload === undefined) console.error(mensaje, linea);
     else payload.logger.error(linea, mensaje);

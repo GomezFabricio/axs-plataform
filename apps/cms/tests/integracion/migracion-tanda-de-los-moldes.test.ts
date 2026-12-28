@@ -35,7 +35,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_franja_del_debito_sin_autorizar");
+const TANDA = migracionesEntre("_marca_personal_valores", "_credenciales_de_mercado_pago");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -106,6 +106,7 @@ describe("la tanda de los moldes al bajar", () => {
       "pedidos_de_arrepentimiento",
       "registro_contenido_borrado",
       "franja_del_debito_sin_autorizar",
+      "credenciales_de_mercado_pago",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });

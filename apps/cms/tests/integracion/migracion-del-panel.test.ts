@@ -31,6 +31,8 @@ const MIGRACIONES_POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_parametros_de_cobros", "_parametros_de_cobros"),
   ...migracionesEntre("_pedidos_de_arrepentimiento", "_pedidos_de_arrepentimiento"),
   ...migracionesEntre("_franja_del_debito_sin_autorizar", "_franja_del_debito_sin_autorizar"),
+  // Suma `cobros.configurarCredenciales` al tipo de los permisos (tarea 25 del proyecto de cobros, D92).
+  ...migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"),
 ];
 
 /**
@@ -266,5 +268,6 @@ describe("global de parámetros", () => {
     expect(nombres).toContain("parametros_de_cobros");
     expect(nombres).toContain("pedidos_de_arrepentimiento");
     expect(nombres).toContain("franja_del_debito_sin_autorizar");
+    expect(nombres).toContain("credenciales_de_mercado_pago");
   });
 });

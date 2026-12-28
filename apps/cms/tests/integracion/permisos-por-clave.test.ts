@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+import { sql } from "@payloadcms/db-postgres";
 import { describe, expect, it, vi } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { diaArgentino, sumarDias } from "@/cobros/dominio/periodos";
@@ -520,6 +522,32 @@ const CASOS_DE_PRECIOS_Y_CUPONES: Partial<Record<ClavePermiso, CasoDePermiso>> =
  * informar y confirmar una transferencia por sus rutas del panel. El de `cobros.darDeBaja` (tarea 21): pedir la baja por la del panel.
  */
 const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  /**
+   * Tarea 25 (D92): guardar la clave de los avisos de la cuenta de Mercado Pago de Axs por la ruta del panel. Es la que no se prueba
+   * contra Mercado Pago, así que el caso no necesita ningún `fetch`. La clave de cifrado es una al azar, solo para el caso.
+   */
+  "cobros.configurarCredenciales": {
+    tipo: "axs",
+    async intentar(persona) {
+      const payload = await obtenerPayloadDeTest();
+      const variable = "CLAVE_DE_CIFRADO_DE_CREDENCIALES";
+      const antes = process.env[variable];
+      await payload.db.drizzle.execute(sql`DELETE FROM "credenciales_de_mercado_pago"`);
+      process.env[variable] = randomBytes(32).toString("base64");
+      try {
+        const respuesta = await pedir("POST", "/api/cobros/panel/axs/mercado-pago", {
+          como: persona,
+          json: { credencial: "secretoDeAvisos", valor: "secreto-de-avisos-del-caso-0001" },
+        });
+        const { secretoDeAvisos } = await payload.findGlobal({ slug: "credenciales-de-mercado-pago", overrideAccess: true });
+        return resultadoDe("POST /api/cobros/panel/axs/mercado-pago", respuesta.status, 200, secretoDeAvisos?.terminacion === "0001");
+      } finally {
+        if (antes === undefined) delete process.env[variable];
+        else process.env[variable] = antes;
+        await payload.db.drizzle.execute(sql`DELETE FROM "credenciales_de_mercado_pago"`);
+      }
+    },
+  },
   "cobros.ver": {
     tipo: "clienta",
     async intentar(persona, clienta) {

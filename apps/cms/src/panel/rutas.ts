@@ -27,6 +27,9 @@ export const RUTA_DE_COBROS = "/cobros";
 /** Las revisiones de cobros abiertas («Para revisar»), dentro de los cobros. */
 export const RUTA_PARA_REVISAR = "/cobros/revisar";
 
+/** Las credenciales de la cuenta de Mercado Pago de Axs («Cobros · Mercado Pago», D92), dentro de los cobros. */
+export const RUTA_DE_MERCADO_PAGO = "/cobros/mercado-pago";
+
 /** La ficha de una suscripción, dentro de los cobros. */
 export const RUTA_DE_LA_FICHA = "/cobros/:id";
 

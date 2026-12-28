@@ -23,6 +23,7 @@ import { Perfiles } from "./src/collections/Perfiles";
 import { Productos } from "./src/collections/Productos";
 import { Sitios } from "./src/collections/Sitios";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
+import { CredencialesDeMercadoPago } from "./src/globals/CredencialesDeMercadoPago";
 import { Parametros } from "./src/globals/Parametros";
 import { registrarLosCorreosDeCobros } from "./src/cobros/servicios/avisar";
 import { advertirSiNoHayAdaptadorDeCorreo } from "./src/cobros/adaptadores/correoDePayload";
@@ -35,6 +36,7 @@ import {
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
   RUTA_DE_LA_FICHA,
+  RUTA_DE_MERCADO_PAGO,
   RUTA_DE_PERSONAS,
   RUTA_DE_SUSCRIPCION,
   RUTA_PARA_REVISAR,
@@ -133,6 +135,14 @@ export default buildConfig({
           exact: true,
           meta: { title: TEXTOS_DEL_PANEL.axs.cobros.revisar.titulo },
         },
+        // Las credenciales de Mercado Pago de Axs (D92): pide `cobros.configurarCredenciales` con `exigirVista`. Va antes que la ficha, que
+        // también cubriría `/cobros/mercado-pago`.
+        mercadoPago: {
+          Component: "/src/panel/vistas/CobrosMercadoPago#CobrosMercadoPago",
+          path: RUTA_DE_MERCADO_PAGO,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.mercadoPago.titulo },
+        },
         fichaDeSuscripcion: {
           Component: "/src/panel/vistas/FichaDeSuscripcion#FichaDeSuscripcion",
           path: RUTA_DE_LA_FICHA,
@@ -181,7 +191,8 @@ export default buildConfig({
   ],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,
-  globals: [Parametros],
+  // Las credenciales de Mercado Pago de Axs, cifradas y de solo escritura para las personas (D92).
+  globals: [Parametros, CredencialesDeMercadoPago],
   // Sin GraphQL: el CMS solo sirve la API REST. La plantilla de Payload trae su ruta (`api/graphql`), y sumarla abriría un
   // camino que las reglas no esperan (restaurar como borrador por GraphQL pasa `draft` como argumento y
   // `soloAxsCambiaMoldeYClienta` lo lee de `req.query`, D66). Apagado, esa ruta responde 404 aunque alguien la sume.

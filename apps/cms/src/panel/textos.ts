@@ -857,6 +857,43 @@ export const TEXTOS_DEL_PANEL = {
       listo: "Listo",
       datosParaTransferir: "Datos para transferir que tenés que mandarle",
     },
+    /**
+     * «Cobros · Mercado Pago» (`/cobros/mercado-pago`, D92): las credenciales de la cuenta de Mercado Pago de Axs. Nunca se muestra el
+     * valor: solo cómo termina, si es de prueba, quién lo cambió y cuándo.
+     */
+    mercadoPago: {
+      titulo: "Cobros · Mercado Pago",
+      menu: "Mercado Pago",
+      descripcion: "La cuenta de Mercado Pago con que cobra Axs. Para cambiar de cuenta, pegá las credenciales nuevas acá: no hace falta tocar el servidor.",
+      etiqueta: "Credenciales de Mercado Pago",
+      credenciales: { accessToken: "Token de acceso", secretoDeAvisos: "Clave secreta de los avisos" },
+      ayudas: {
+        accessToken: "Antes de guardarlo, se prueba contra Mercado Pago.",
+        secretoDeAvisos: "Mercado Pago no deja probarla: revisá que sea la de los avisos de la misma cuenta.",
+      },
+      /** `{{terminacion}}` son los últimos cuatro caracteres. */
+      configurado: "Configurado, termina en …{{terminacion}}",
+      sinConfigurar: "Sin configurar",
+      dePrueba: "De prueba",
+      deProduccion: "De producción",
+      /** `{{quien}}` es el correo de quien la cambió y `{{fecha}}`, el día. */
+      cambiado: "Cambiado por {{quien}} el {{fecha}}",
+      seUsanLasDelServidor: "Se usan las del servidor",
+      seUsanLasDelServidorDetalle: "Mientras no estén las dos guardadas acá, Axs cobra con las credenciales del entorno del servidor.",
+      sinCredenciales: "No hay credenciales ni acá ni en el servidor: todavía no se cobra con Mercado Pago.",
+      incompletas: "Falta la otra credencial: hasta que estén las dos, no se usan las de acá.",
+      sinClave: "Falta configurar la clave de cifrado del servidor: sin ella no se pueden guardar las credenciales.",
+      cargar: "Cargar",
+      reemplazar: "Reemplazar",
+      guardar: "Guardar",
+      campo: "Pegá el valor completo",
+      borrar: "Borrar",
+      preguntaDelBorrado: "Sin esta credencial, Axs vuelve a cobrar con las del servidor. ¿La borrás?",
+      confirmarBorrado: "Sí, borrar",
+      volver: "No, volver",
+      enviando: "Guardando…",
+      error: "No se pudo guardar. Volvé a intentarlo.",
+    },
     /** La franja arriba del espacio de un cliente cuando el pago está atrasado, el sitio pausado o la suscripción vencida. */
     franja: {
       /** Para quien no puede ver los cobros: no se le dice nada del pago, solo a quién avisar. */
