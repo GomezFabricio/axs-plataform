@@ -11,6 +11,12 @@
  */
 export const MENSAJE_DE_PRECIOS_NO_DISPONIBLES = "Los precios no están disponibles por ahora. Probá de nuevo en unos minutos.";
 
+/**
+ * Lo que lee quien paga en el checkout de Mercado Pago al autorizar el débito (el `reason` del débito, sección 8.1). Es fijo para cada
+ * periodicidad: un débito que se vuelve a pedir después de un corte manda exactamente el mismo cuerpo (D58, D79).
+ */
+export const MOTIVOS_DEL_DEBITO = { mensual: "Suscripción mensual a tu sitio de Axs", anual: "Suscripción anual a tu sitio de Axs" } as const;
+
 /** Las marcas que todo correo puede llevar entre llaves (sección 17). Una marca que no está acá ni en `MARCAS_POR_TIPO` no se guarda. */
 export const MARCAS_DE_CORREO = ["cliente", "sitio", "monto", "fecha", "enlace"] as const;
 

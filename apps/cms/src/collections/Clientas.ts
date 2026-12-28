@@ -60,7 +60,11 @@ const MENSAJE_DE_CLIENTA_CON_UN_DEBITO_VIVO = "Este cliente tiene un débito que
 const MENSAJE_DE_CLIENTA_CON_SUCESOS_SIN_ENTREGAR = "Este cliente tiene sucesos de cobro sin entregar: esperá a que se entreguen antes de borrarlo.";
 const MENSAJE_DE_LA_ANONIMIZACION = "La anonimización de un cliente la fija solo el sistema.";
 
-/** ¿Alguna de sus suscripciones tiene un débito con id en Mercado Pago que no está cancelado? (D47: sigue cobrando hasta que entre la cancelación.) */
+/**
+ * ¿Alguna de sus suscripciones tiene un débito vivo en Mercado Pago? Uno con id que no está cancelado (D47: sigue cobrando hasta que
+ * entre la cancelación), o uno `pedido` sin id: el pedido pudo entrar y perderse la respuesta, y Mercado Pago tendría un débito que nadie
+ * cancela (D69, D79). Descartar la suscripción lo completa y lo cancela.
+ */
 async function tieneUnDebitoVivo(req: PayloadRequest, clienta: number): Promise<boolean> {
   const { docs } = await req.payload.db.find<{ debitos?: Array<{ idDelDebito?: string | null; estado?: string }> | null }>({
     collection: "suscripciones",
@@ -68,7 +72,9 @@ async function tieneUnDebitoVivo(req: PayloadRequest, clienta: number): Promise<
     pagination: false,
     req,
   });
-  return docs.some((suscripcion) => (suscripcion.debitos ?? []).some((debito) => Boolean(debito.idDelDebito) && debito.estado !== "cancelado"));
+  return docs.some((suscripcion) =>
+    (suscripcion.debitos ?? []).some((debito) => debito.estado !== "cancelado" && (Boolean(debito.idDelDebito) || debito.estado === "pedido")),
+  );
 }
 
 /**

@@ -794,6 +794,21 @@ describe("borrar un cliente", () => {
     }
   });
 
+  it("con un débito pedido sin id se rechaza y no cambia nada: Mercado Pago pudo haberlo creado y la respuesta perderse (D69, D79)", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    await crearSuscripcion(clienta, {
+      estado: "pendiente",
+      pagadoHasta: null,
+      inicioDelServicio: null,
+      debitos: [{ idDelDebito: null, intento: 1, estado: "pedido", vigente: true }],
+    });
+    const antes = await loQueTieneEl(clienta);
+
+    expect(await mensajeDe(payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }))).toBe(MENSAJE_DEL_DEBITO);
+
+    expect(await loQueTieneEl(clienta)).toEqual(antes);
+  });
+
   it("un débito ya cancelado, con o sin id, no frena el borrado", async () => {
     const clienta = await crearClienta({ sinSuscripcion: true });
     await crearSuscripcion(clienta, {

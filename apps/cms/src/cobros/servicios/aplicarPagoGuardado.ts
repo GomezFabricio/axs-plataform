@@ -63,6 +63,26 @@ export function claveDelAviso(id: number): string {
   return `aviso:${id}`;
 }
 
+/**
+ * Un cobro o un aviso de un débito que la suscripción todavía no conoce por su id, mientras tiene un débito pedido sin id que no está
+ * cancelado (D79): el pedido llegó a Mercado Pago y su respuesta se perdió. No se aplica como de otro débito (quedaría `cobroDuplicado`
+ * para siempre): el aviso queda `fallido` y se reintenta, y cuando `pedirDebito` (o la conciliación) completa el id, el reintento lo
+ * encuentra. Su mensaje no lleva datos del cliente ni del pago.
+ */
+export class DebitoTodaviaSinId extends Error {
+  constructor() {
+    super("El débito del cobro todavía no tiene su id en la suscripción: se reintenta.");
+    this.name = "DebitoTodaviaSinId";
+  }
+}
+
+/** ¿La suscripción viva espera el id de un débito pedido (un corte), y este no es ninguno de los que conoce? */
+function esperaElIdDeUnDebito(s: Suscripcion, idDelDebito: string, ahora: Date): boolean {
+  const filas = s.debitos ?? [];
+  if (filas.some((fila) => fila.idDelDebito === idDelDebito) || suscripcionTerminada(s, ahora)) return false;
+  return filas.some((fila) => (fila.idDelDebito == null || fila.idDelDebito === "") && fila.estado !== "cancelado");
+}
+
 /** Un débito así no cobra más: su cobro nunca lo hace vigente (D47). */
 const DEBITOS_QUE_NO_VUELVEN = ["cancelando", "cancelado"];
 
@@ -393,6 +413,7 @@ async function abrirLasRevisiones(
  */
 async function aplicarCobroDelDebito(contexto: Contexto, leida: Suscripcion, cobroDelDebito: CobroDelDebito, pago: PagoDelProveedor): Promise<void> {
   let s = leida;
+  if (esperaElIdDeUnDebito(s, cobroDelDebito.idDelDebito, contexto.ahora)) throw new DebitoTodaviaSinId();
   const fila = (s.debitos ?? []).find((una) => una.idDelDebito === cobroDelDebito.idDelDebito);
   const esperaSuAutorizacion = fila !== undefined && fila.vigente !== true && !DEBITOS_QUE_NO_VUELVEN.includes(fila.estado);
   if (esperaSuAutorizacion && !suscripcionTerminada(s, contexto.ahora)) {
@@ -439,6 +460,7 @@ async function aplicarCobroDelDebito(contexto: Contexto, leida: Suscripcion, cob
  * débito autorizado de una suscripción terminada no pasa a vigente: se cancela.
  */
 async function aplicarDebito(contexto: Contexto, s: Suscripcion, debito: EstadoDelDebito): Promise<void> {
+  if (esperaElIdDeUnDebito(s, debito.id, contexto.ahora)) throw new DebitoTodaviaSinId();
   const fila = (s.debitos ?? []).find((una) => una.idDelDebito === debito.id);
   if (fila === undefined || fila.estado === "cancelado") return;
 

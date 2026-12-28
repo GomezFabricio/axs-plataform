@@ -2,7 +2,7 @@ import type { Payload, PayloadRequest } from "payload";
 import { peticionDelSistema } from "../../permisos/actorDeSistema";
 import type { Suscripcion } from "../../payload-types";
 import type { EstadoDeDebito } from "../dominio/estados";
-import type { DependenciasDeCobros, EstadoDelDebitoEnElProveedor } from "../puertos";
+import type { DebitoCreado, DependenciasDeCobros, EstadoDelDebitoEnElProveedor } from "../puertos";
 import { conCandado } from "./candado";
 
 /**
@@ -112,6 +112,43 @@ export async function cambiarEstadoDelDebito(
       fila.idDelDebito === idDelDebito ? { ...fila, estado, ...(estado === "cancelado" ? { canceladoEn: ahora.toISOString() } : {}) } : fila,
     ),
   );
+}
+
+/**
+ * Completa el débito de ese intento con lo que contestó el proveedor (D58, D79): escribe su id y su link, y uno `pedido` pasa a
+ * `pendiente` (espera que la clienta lo autorice). Si mientras tanto pasó a otro estado (por ejemplo `cancelando`, porque otro pedido
+ * lo reemplazó), conserva ese estado pero gana su id: sin él no se puede pedir su cancelación, y un cobro suyo no se encuentra. Si ya
+ * tenía ese mismo id no cambia nada. Uno con otro id lanza: la misma clave de idempotencia no da dos débitos.
+ */
+export async function completarDebito(req: PayloadRequest, suscripcionId: number, intento: number, creado: DebitoCreado): Promise<FilaDeDebito> {
+  const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  const elegida = filas.find((fila) => fila.intento === intento);
+  if (elegida === undefined) throw new RangeError("La suscripción no tiene un débito con ese intento.");
+  if (elegida.idDelDebito != null && elegida.idDelDebito !== "") {
+    if (elegida.idDelDebito !== creado.id) throw new RangeError("Ese débito ya tiene otro id.");
+    return elegida;
+  }
+  const completa: FilaDeDebito = {
+    ...elegida,
+    idDelDebito: creado.id,
+    urlDePago: creado.urlDePago,
+    estado: elegida.estado === "pedido" ? "pendiente" : elegida.estado,
+  };
+  await escribirDebitos(req, suscripcionId, filas.map((fila) => (fila === elegida ? completa : fila)));
+  return completa;
+}
+
+/**
+ * Todos los débitos que no están cancelados pasan a `cancelando` y ninguno queda vigente: la suscripción ya no cobra (D62, descartar una
+ * pendiente). Devuelve los ids de los que hay que cancelar en el proveedor, para pedirlo después de confirmar (`cancelarDebitoAnterior`).
+ */
+export async function pasarDebitosACancelando(req: PayloadRequest, suscripcionId: number): Promise<string[]> {
+  const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  if (filas.length > 0) await escribirDebitos(req, suscripcionId, filas.map(aCancelando));
+  return filas
+    .filter((fila) => fila.estado !== "cancelado")
+    .map((fila) => fila.idDelDebito)
+    .filter((id): id is string => typeof id === "string" && id !== "");
 }
 
 /**
