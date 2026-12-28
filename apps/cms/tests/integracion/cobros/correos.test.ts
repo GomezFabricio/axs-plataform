@@ -379,6 +379,20 @@ describe("cada cambio deja su correo", () => {
     expect(recibidos(descartada.titular.email)).toEqual([]);
     expect(await sinEntregar()).toBe(0);
   });
+
+  it("el arrepentimiento entregado otra vez no manda otro correo aunque la suscripción haya cambiado después", async () => {
+    // Sin `terminadaEn`, la clave de antes era `updatedAt`, y cualquier escritura de la suscripción la cambiaba.
+    const caso = await clientaConEquipo({ estado: "dadaDeBaja", terminadaEn: null });
+    const suceso: SucesoDeCobro = { tipo: "suscripcionDadaDeBaja", clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id, causa: "arrepentimiento" };
+    await anotarSuceso(await peticionDeSistema(), suceso);
+    await entregarSucesos(payload, deps);
+    await new Promise((resolver) => setTimeout(resolver, 5));
+    await payload.update({ collection: "suscripciones", id: caso.suscripcion.id, data: { motivoDeBaja: "Otro motivo" }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    await anotarSuceso(await peticionDeSistema(), suceso);
+    await entregarSucesos(payload, deps);
+
+    expect(recibidos(caso.titular.email).map((mensaje) => mensaje.asunto)).toEqual([CORREOS_INICIALES.arrepentimientoRecibido.asunto]);
+  });
 });
 
 describe("una sola vez y después de confirmar", () => {

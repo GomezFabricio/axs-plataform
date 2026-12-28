@@ -10,6 +10,10 @@ import * as rutaRechazarTransferencia from "@/app/api/cobros/panel/transferencia
 import * as rutaPagarAhora from "@/app/api/cobros/panel/pagar/ahora/route";
 import * as rutaCambiarElMedio from "@/app/api/cobros/panel/pagar/medio/route";
 import * as rutaComprarUnaSeccion from "@/app/api/cobros/panel/pagar/seccion/route";
+import * as rutaDarDeBaja from "@/app/api/cobros/panel/baja/route";
+import * as rutaDeshacerLaBaja from "@/app/api/cobros/panel/baja/deshacer/route";
+import * as rutaArrepentimientoDelPanel from "@/app/api/cobros/panel/arrepentimiento/route";
+import * as rutaDescarga from "@/app/api/cobros/panel/descarga/route";
 import * as rutaAbrirVistaPrevia from "@/app/api/sitios/[slug]/abrir-vista-previa/route";
 import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
 import * as rutaVistaEnVivo from "@/app/api/sitios/[slug]/vista-previa/route";
@@ -37,7 +41,8 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
  * `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y `/api/sitios/<slug>/vista-previa`
  * van a su handler, con su `slug`; `/api/cobros/avisos/mercado-pago`, `/api/cobros/precios`, `/api/cobros/cotizar` y las tres de
- * `/api/cobros/panel/transferencias/` y las tres de `/api/cobros/panel/pagar/`, al suyo; el resto de `/api/*` al de
+ * `/api/cobros/panel/transferencias/`, las tres de `/api/cobros/panel/pagar/`, la baja, deshacerla, el arrepentimiento y la descarga del
+ * panel, al suyo; el resto de `/api/*` al de
  * `[...slug]` de Payload.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
@@ -131,6 +136,20 @@ export async function pedir(
   if (pago) {
     if (metodo !== "POST") throw new Error(`${pathname} solo atiende POST, no ${metodo}`);
     return deLosPagos[pago[1] as keyof typeof deLosPagos].POST(peticion);
+  }
+  // La baja, el arrepentimiento y la descarga del panel (sección 14): rutas fijas de Next, cada una con su acción.
+  const deLaBaja = {
+    "/api/cobros/panel/baja": rutaDarDeBaja,
+    "/api/cobros/panel/baja/deshacer": rutaDeshacerLaBaja,
+    "/api/cobros/panel/arrepentimiento": rutaArrepentimientoDelPanel,
+  };
+  if (Object.hasOwn(deLaBaja, pathname)) {
+    if (metodo !== "POST") throw new Error(`${pathname} solo atiende POST, no ${metodo}`);
+    return deLaBaja[pathname as keyof typeof deLaBaja].POST(peticion);
+  }
+  if (pathname === "/api/cobros/panel/descarga") {
+    if (metodo !== "GET") throw new Error(`/api/cobros/panel/descarga solo atiende GET, no ${metodo}`);
+    return rutaDescarga.GET(peticion);
   }
   // El estado de un pago (sección 19): Next le da a la ruta la `referencia` del segmento dinámico; acá se la arma igual.
   const delEstado = /^\/api\/cobros\/estado\/([^/]+)$/.exec(pathname);

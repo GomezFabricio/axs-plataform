@@ -9,7 +9,10 @@ import { cambiarMedioDePago, pagarAhora } from "@/cobros/servicios/pagarDesdeElP
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
 import { crearCobroDeRenovacion, informarTransferencia } from "@/cobros/servicios/transferencias";
 import { TEXTOS_INICIALES_DE_LA_FRANJA } from "@/cobros/textos";
+import { darDeBaja } from "@/cobros/servicios/baja";
+import { AccionConConfirmacion } from "@/panel/componentes/AccionConConfirmacion";
 import { AccionDePago } from "@/panel/componentes/AccionDePago";
+import { DarDeBaja } from "@/panel/componentes/DarDeBaja";
 import { franjaDelEspacio, datosDeLaSuscripcion } from "@/panel/datos/suscripcion";
 import { TEXTOS_DEL_PANEL } from "@/panel/textos";
 import { Suscripcion as VistaDeLaSuscripcion } from "@/panel/vistas/Suscripcion";
@@ -471,6 +474,48 @@ describe("la vista Suscripción", () => {
 
     expect(datos.suscripcion).toBeNull();
     expect(datos.cobros).toEqual([]);
+  });
+});
+
+describe("la baja y la descarga en la vista", () => {
+  it("con cobros.darDeBaja ofrece la baja con el nombre a escribir y, dentro del plazo, el arrepentimiento con lo que se devuelve", async () => {
+    const { clienta, suscripcion, titular } = await unCaso(dias(26));
+    await crearCobro(clienta, { suscripcion: suscripcion.id, concepto: "periodo", estado: "aprobado", aprobadoEn: iso("2027-03-08T10:00:00-03:00") });
+    const soloPaga = await personaDe(clienta, ["cobros.ver", "cobros.pagar"]);
+
+    const datos = await datosDe(titular, clienta);
+    expect(datos.baja).toEqual({
+      ofrecer: { nombreDelSitio: clienta.nombre, sigueHasta: dias(26) },
+      pedida: null,
+      arrepentimiento: { hasta: iso("2027-03-18T23:59:59.999-03:00"), monto: 29900 },
+      terminada: null,
+    });
+    const vista = await verLaVista(titular);
+    expect(elementos(vista).filter((elemento) => elemento.type === DarDeBaja).map((elemento) => elemento.props["nombreDelSitio"])).toEqual([clienta.nombre]);
+    expect(elementos(vista).filter((elemento) => elemento.type === AccionConConfirmacion).map((elemento) => elemento.props["ruta"])).toEqual([
+      "/api/cobros/panel/arrepentimiento",
+    ]);
+    expect(textosDe(vista)).toContain(TEXTOS.descarga.enlace);
+
+    expect((await datosDe(soloPaga, clienta)).baja).toEqual({ ofrecer: null, pedida: null, arrepentimiento: null, terminada: null });
+    const sinElPermiso = await verLaVista(soloPaga);
+    expect(elementos(sinElPermiso).filter((elemento) => elemento.type === DarDeBaja || elemento.type === AccionConConfirmacion)).toEqual([]);
+    expect(textosDe(sinElPermiso)).toContain(TEXTOS.descarga.enlace);
+  });
+
+  it("con la baja pedida dice hasta cuándo sigue el sitio y ofrece deshacerla; terminada, hasta cuándo se guarda el contenido", async () => {
+    const { clienta, titular } = await unCaso(dias(20));
+    await darDeBaja(await peticionDe(titular), { nombreDelSitio: clienta.nombre }, deps);
+
+    expect((await datosDe(titular, clienta)).baja).toMatchObject({ ofrecer: null, pedida: { terminaEn: dias(20), deshacer: true }, terminada: null });
+    const vista = await verLaVista(titular);
+    expect(textosDe(vista)).toContain(TEXTOS.baja.pedidaTitulo);
+    expect(elementos(vista).filter((elemento) => elemento.type === AccionConConfirmacion).map((elemento) => elemento.props["ruta"])).toEqual([
+      "/api/cobros/panel/baja/deshacer",
+    ]);
+
+    deps.reloj.fijarEn(dias(21));
+    expect((await datosDe(titular, clienta)).baja).toEqual({ ofrecer: null, pedida: null, arrepentimiento: null, terminada: { guardadoHasta: dias(80) } });
   });
 });
 

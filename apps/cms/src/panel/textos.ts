@@ -576,6 +576,50 @@ export const TEXTOS_DEL_PANEL = {
       yaTransferiCampo: "Desde qué cuenta y cuándo transferiste",
       yaTransferiEnviar: "Avisar a Axs",
       yaTransferiError: "No se pudo avisar. Revisá lo que escribiste y volvé a intentarlo.",
+      /** Dar de baja el sitio y deshacerlo (sección 14). */
+      baja: {
+        titulo: "Dar de baja el sitio",
+        /** `{{fecha}}` es el último día pagado. */
+        explicacion: "El sitio sigue en el aire hasta el {{fecha}}, que es hasta cuando está pagado, y no se cobra más. No se devuelve la parte del período que falta.",
+        explicacionEnElMomento: "No queda un período pagado: el sitio sale del aire en el momento.",
+        abrir: "Dar de baja el sitio",
+        /** Arriba del campo; abajo va el nombre que hay que escribir. */
+        campo: "Para confirmar, escribí el nombre del sitio:",
+        motivo: "Por qué te vas (si querés contarnos)",
+        confirmar: "Confirmar la baja",
+        volver: "No, volver",
+        enviando: "Dando de baja…",
+        error: "No se pudo dar de baja. Volvé a intentarlo en unos minutos.",
+        pedidaTitulo: "Pediste la baja",
+        /** `{{fecha}}` es el día en que el sitio sale del aire. */
+        pedida: "El sitio sigue en el aire hasta el {{fecha}} y no se cobra más. Hasta ese día podés deshacer la baja.",
+        pedidaSinDeshacer: "El sitio sigue en el aire hasta el {{fecha}} y no se cobra más.",
+        deshacer: "Deshacer la baja",
+        deshacerDetalle: "Si pagás con débito automático, Mercado Pago te pide autorizarlo de nuevo.",
+        deshaciendo: "Deshaciendo la baja…",
+        errorAlDeshacer: "No se pudo deshacer la baja. Volvé a intentarlo en unos minutos.",
+        terminadaTitulo: "El sitio está dado de baja",
+        /** `{{fecha}}` es el último día en que se guarda el contenido. */
+        terminada: "Tu contenido queda guardado hasta el {{fecha}}. Descargalo antes de esa fecha.",
+        terminadaSinFecha: "Descargá tu contenido mientras esté guardado.",
+      },
+      /** Arrepentirse de la contratación desde el panel (sección 14, D14). */
+      arrepentimiento: {
+        abrir: "Arrepentirme de la contratación",
+        /** `{{fecha}}` es el último día del plazo y `{{monto}}` lo que se devuelve, como «$29.900». */
+        detalle: "Podés arrepentirte hasta el {{fecha}}. El sitio sale del aire en el momento y Axs te devuelve {{monto}} por Mercado Pago.",
+        pregunta: "El sitio sale del aire ahora y la suscripción termina. ¿Seguís?",
+        confirmar: "Sí, me arrepiento",
+        volver: "No, volver",
+        enviando: "Enviando el pedido…",
+        error: "No se pudo hacer el pedido. Volvé a intentarlo en unos minutos.",
+      },
+      /** Descargar el contenido (sección 14, D13). */
+      descarga: {
+        titulo: "Tu contenido",
+        detalle: "Un archivo con los textos de tu sitio, la dirección de cada foto y video, y tus productos.",
+        enlace: "Descargar mi contenido",
+      },
     },
     /** La franja arriba del espacio de un cliente cuando el pago está atrasado, el sitio pausado o la suscripción vencida. */
     franja: {

@@ -517,7 +517,7 @@ const CASOS_DE_PRECIOS_Y_CUPONES: Partial<Record<ClavePermiso, CasoDePermiso>> =
 /**
  * Los casos de `cobros.ver` y `cobros.administrar` (tarea 6): el primero lee la suscripción de su cliente; el segundo, un aviso de
  * pago, que ni quien tiene `cobros.ver` y todas las clientas lee. Los de `cobros.pagar` y `cobros.confirmarTransferencias` (tarea 16):
- * informar y confirmar una transferencia por sus rutas del panel.
+ * informar y confirmar una transferencia por sus rutas del panel. El de `cobros.darDeBaja` (tarea 21): pedir la baja por la del panel.
  */
 const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   "cobros.ver": {
@@ -556,6 +556,16 @@ const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
       const payload = await obtenerPayloadDeTest();
       const guardado = await payload.findByID({ collection: "cobros", id: cobro.id, depth: 0, overrideAccess: true });
       return resultadoDe("POST /api/cobros/panel/transferencias/informar", respuesta.status, 200, guardado.transferencia?.informadaEn != null);
+    },
+  },
+  /** Tarea 21: dar de baja el sitio de su cliente por la ruta del panel (sección 14). La cortesía de la fábrica termina en el momento. */
+  "cobros.darDeBaja": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const respuesta = await pedir("POST", "/api/cobros/panel/baja", { como: persona, json: { nombreDelSitio: clienta.nombre } });
+      const payload = await obtenerPayloadDeTest();
+      const { docs } = await payload.find({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, limit: 1, depth: 0, overrideAccess: true });
+      return resultadoDe("POST /api/cobros/panel/baja", respuesta.status, 200, docs[0]?.bajaPedidaEn != null);
     },
   },
   /** Tarea 16: confirmar una transferencia informada (sección 8.3, paso 3). */
@@ -600,9 +610,7 @@ const CASOS = {
  * caso, saca la clave de acá; la tarea 24 comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en
  * `reglas-de-aislamiento.test.ts`).
  */
-const CASOS_PENDIENTES: Readonly<Record<string, string>> = {
-  "cobros.darDeBaja": "tarea 21",
-};
+const CASOS_PENDIENTES: Readonly<Record<string, string>> = {};
 
 /** Las claves que puede tener un perfil de ese tipo, sin `permiso` ni las que lo requieren. */
 function todasSalvo(permiso: ClavePermiso, tipo: TipoDePersona): ClavePermiso[] {

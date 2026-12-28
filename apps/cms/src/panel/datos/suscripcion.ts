@@ -1,8 +1,9 @@
 import type { PayloadRequest } from "payload";
 import { calcularEstado } from "../../cobros/dominio/estados";
 import type { EstadoDeSuscripcion } from "../../cobros/dominio/estados";
-import { sumarPeriodo } from "../../cobros/dominio/periodos";
+import { sumarDias, sumarPeriodo } from "../../cobros/dominio/periodos";
 import { aumentosSinAvisar, periodosPagados } from "../../cobros/servicios/aumentos";
+import { finDeLaBaja, nombreParaLaBaja, plazoDelArrepentimiento } from "../../cobros/servicios/baja";
 import type { AumentoSinAvisar } from "../../cobros/servicios/aumentos";
 import { textoDeFecha } from "../../cobros/servicios/avisar";
 import { estadoDelPago } from "../../cobros/servicios/estadoDelPago";
@@ -78,10 +79,23 @@ export interface AccionesDeLaSuscripcion {
   puedePagar: boolean;
 }
 
+/** La baja, deshacerla y el arrepentimiento (sección 14), como los ve quien mira: lo que ofrecen sale de `cobros.darDeBaja`. */
+export interface DatosDeLaBaja {
+  /** Se ofrece «Dar de baja el sitio»: el nombre que se escribe para confirmar y hasta cuándo seguiría el sitio (nulo: sale en el momento). */
+  ofrecer: { nombreDelSitio: string; sigueHasta: string | null } | null;
+  /** La baja ya pedida: hasta cuándo sigue el sitio y si se ofrece deshacerla. */
+  pedida: { terminaEn: string; deshacer: boolean } | null;
+  /** Se ofrece «Arrepentirme de la contratación»: el último instante del plazo y lo que se devuelve. */
+  arrepentimiento: { hasta: string; monto: number } | null;
+  /** La suscripción terminó: hasta cuándo se guarda el contenido para descargarlo (nulo si no se sabe). */
+  terminada: { guardadoHasta: string | null } | null;
+}
+
 export interface DatosDeSuscripcion {
   suscripcion: ResumenDeLaSuscripcion | null;
   cobros: RenglonDeCobro[];
   acciones: AccionesDeLaSuscripcion;
+  baja: DatosDeLaBaja;
   /** Volvió del checkout con una referencia de este cliente que todavía no tiene el pago confirmado. */
   esperandoConfirmacion: boolean;
   /** Los datos para transferir de Axs (parámetro `datosDeTransferencia`) cuando hay una transferencia que pagar; nulo si no. */
@@ -95,6 +109,7 @@ export interface OpcionesDeLosDatos {
 }
 
 const SIN_ACCIONES: AccionesDeLaSuscripcion = { pagarAhora: false, cambiarMedio: false, comprarSeccion: null, puedePagar: false };
+const SIN_BAJA: DatosDeLaBaja = { ofrecer: null, pedida: null, arrepentimiento: null, terminada: null };
 
 function fecha(valor: string | null | undefined): Date | null {
   return typeof valor === "string" ? new Date(valor) : null;
@@ -253,6 +268,30 @@ async function accionesDe(req: PayloadRequest, s: Suscripcion | null, resumen: R
   };
 }
 
+/**
+ * Lo de la baja (sección 14). Una suscripción terminada (guardada así, o con `terminadaEn` alcanzado aunque `cobros:avanzar` no haya
+ * corrido) solo dice hasta cuándo se guarda el contenido. Si no, con `cobros.darDeBaja`: la baja pedida con «Deshacer la baja», o «Dar de
+ * baja el sitio»; y dentro del plazo, el arrepentimiento con lo que se devuelve. Las reglas son las del servicio (`baja.ts`): la vista solo
+ * decide qué botón mostrar, y el servicio vuelve a juzgar.
+ */
+async function bajaDe(req: PayloadRequest, s: Suscripcion | null, puedeDarDeBaja: boolean, ahora: Date): Promise<DatosDeLaBaja> {
+  if (s === null) return SIN_BAJA;
+  const dias = await diasDeCobros(req);
+  const estado = calcularEstado(aSuscripcionParaEstado(s, false), ahora, dias);
+  if ((ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA as readonly string[]).includes(s.estado) || estado === "dadaDeBaja") {
+    const terminadaEn = fecha(s.terminadaEn);
+    const guardadoHasta = s.seBorraDesde ?? (terminadaEn === null ? null : sumarDias(terminadaEn, dias.diasDeConservacion).toISOString());
+    return { ...SIN_BAJA, terminada: { guardadoHasta } };
+  }
+  const pedida = s.bajaPedidaEn != null && s.terminadaEn != null ? { terminaEn: s.terminadaEn, deshacer: puedeDarDeBaja } : null;
+  if (!puedeDarDeBaja) return { ...SIN_BAJA, pedida };
+  const hasta = finDeLaBaja(s, ahora);
+  const ofrecer = pedida === null ? { nombreDelSitio: await nombreParaLaBaja(req, s), sigueHasta: hasta > ahora ? hasta.toISOString() : null } : null;
+  const plazo = await plazoDelArrepentimiento(req, s, dias);
+  const arrepentimiento = plazo !== null && ahora <= plazo.hasta && plazo.monto > 0 ? { hasta: plazo.hasta.toISOString(), monto: plazo.monto } : null;
+  return { ofrecer, pedida, arrepentimiento, terminada: null };
+}
+
 /** Los estados de un cobro que ya pagaron (el aviso entró): una disputa sigue pagada hasta que se resuelva. */
 const COBROS_PAGADOS: readonly Cobro["estado"][] = ["aprobado", "enDisputa"];
 
@@ -288,7 +327,9 @@ async function esperaLaConfirmacion(req: PayloadRequest, s: Suscripcion | null, 
 export async function datosDeLaSuscripcion(req: PayloadRequest, clientaId: number, opciones: OpcionesDeLosDatos = {}): Promise<DatosDeSuscripcion> {
   const ahora = opciones.ahora ?? new Date();
   const persona = await resolverPersona(req);
-  if (!puede(persona, "cobros.ver")) return { suscripcion: null, cobros: [], acciones: SIN_ACCIONES, esperandoConfirmacion: false, datosDeTransferencia: null };
+  if (!puede(persona, "cobros.ver")) {
+    return { suscripcion: null, cobros: [], acciones: SIN_ACCIONES, baja: SIN_BAJA, esperandoConfirmacion: false, datosDeTransferencia: null };
+  }
 
   const puedePagar = puede(persona, "cobros.pagar");
   const [s, cobros] = await Promise.all([suscripcionDe(req, clientaId), cobrosDe(req, clientaId)]);
@@ -299,6 +340,7 @@ export async function datosDeLaSuscripcion(req: PayloadRequest, clientaId: numbe
     suscripcion: resumen,
     cobros: renglones,
     acciones: await accionesDe(req, s, resumen, puedePagar, ahora),
+    baja: await bajaDe(req, s, puede(persona, "cobros.darDeBaja"), ahora),
     esperandoConfirmacion: referencia !== "" && (await esperaLaConfirmacion(req, s, cobros, referencia, ahora)),
     datosDeTransferencia: renglones.some((renglon) => renglon.yaTransferi) ? await datosDeTransferencia(req) : null,
   };

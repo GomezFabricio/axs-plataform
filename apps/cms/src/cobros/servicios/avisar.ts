@@ -302,9 +302,17 @@ async function suscripcionVivaDe(req: PayloadRequest, clientaId: number): Promis
   return docs[0] ?? null;
 }
 
+/**
+ * El nombre del sitio como lo lee la clienta: su dominio, o el nombre del cliente si no tiene uno. Es la marca `{sitio}` de los correos y lo
+ * que la clienta escribe para confirmar la baja (sección 14).
+ */
+export function nombreDelSitio(clienta: Pick<Clienta, "nombre" | "dominio">): string {
+  return clienta.dominio?.trim() || clienta.nombre;
+}
+
 /** `{cliente}`, `{sitio}` y `{enlace}`, que todo correo puede llevar. Los usan también los correos que manda `cobros:avanzar`. */
 export function valoresDeLaClienta(req: PayloadRequest, clienta: Clienta): Pick<Record<MarcaDeCorreo, string>, "cliente" | "sitio" | "enlace"> {
-  return { cliente: clienta.nombre, sitio: clienta.dominio?.trim() || clienta.nombre, enlace: enlaceDelPanel(req.payload) };
+  return { cliente: clienta.nombre, sitio: nombreDelSitio(clienta), enlace: enlaceDelPanel(req.payload) };
 }
 
 /**
@@ -390,9 +398,11 @@ async function correoDelSuceso(req: PayloadRequest, suceso: SucesoDeCobro): Prom
 
   // `suscripcionDadaDeBaja`: lo decide la causa que puso el servicio, nunca el motivo que escribió la clienta.
   if (suceso.causa !== "arrepentimiento") return null;
+  // Una suscripción se arrepiente una sola vez (queda terminada): la clave es la suscripción y nada que cambie después. La de antes caía en
+  // `updatedAt` sin `terminadaEn`, y cada escritura de la suscripción la cambiaba: el mismo suceso entregado otra vez mandaba otro correo.
   const termina = instante(s.terminadaEn) ?? new Date(s.updatedAt);
   const valores = { ...comunes, monto: montoDeLaSuscripcion, fecha: textoDeFecha(termina) };
-  return { aviso: { tipo: "arrepentimientoRecibido", objeto, momento: `arrepentimiento:${termina.toISOString()}`, valores }, suscripcion: s };
+  return { aviso: { tipo: "arrepentimientoRecibido", objeto, momento: "arrepentimiento", valores }, suscripcion: s };
 }
 
 /**

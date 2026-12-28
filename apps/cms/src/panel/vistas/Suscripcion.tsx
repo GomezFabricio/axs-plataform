@@ -4,10 +4,12 @@ import type { AdminViewServerProps } from "payload";
 import { formatAdminURL } from "payload/shared";
 import React from "react";
 import { textoDeFecha, textoDePesos } from "../../cobros/servicios/avisar";
+import { AccionConConfirmacion } from "../componentes/AccionConConfirmacion";
 import { AccionDePago } from "../componentes/AccionDePago";
+import { DarDeBaja } from "../componentes/DarDeBaja";
 import { YaTransferi } from "../componentes/YaTransferi";
 import { datosDeLaSuscripcion } from "../datos/suscripcion";
-import type { DatosDeSuscripcion, RenglonDeCobro, ResumenDeLaSuscripcion } from "../datos/suscripcion";
+import type { DatosDeLaBaja, DatosDeSuscripcion, RenglonDeCobro, ResumenDeLaSuscripcion } from "../datos/suscripcion";
 import { espacioDeLaPeticion } from "../espacio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 import { EncabezadoDeLaVista } from "./EncabezadoDeLaVista";
@@ -20,6 +22,10 @@ const TEXTOS = TEXTOS_DEL_PANEL.axs.suscripcion;
 const RUTA_DE_PAGAR_AHORA = "/api/cobros/panel/pagar/ahora";
 const RUTA_DE_CAMBIAR_EL_MEDIO = "/api/cobros/panel/pagar/medio";
 const RUTA_DE_COMPRAR_UNA_SECCION = "/api/cobros/panel/pagar/seccion";
+/** La baja y el arrepentimiento (sección 14): tampoco reciben un monto. La descarga es un `GET` que no cambia nada. */
+const RUTA_DE_DESHACER_LA_BAJA = "/api/cobros/panel/baja/deshacer";
+const RUTA_DEL_ARREPENTIMIENTO = "/api/cobros/panel/arrepentimiento";
+const RUTA_DE_LA_DESCARGA = "/api/cobros/panel/descarga";
 
 /** Los estados que piden atención: se marcan en el color de alerta, con su ícono (no solo con el color). */
 const ESTADOS_CON_ALERTA = new Set(["enGracia", "pausada", "vencida"]);
@@ -109,6 +115,93 @@ function acciones({ acciones: posibles }: DatosDeSuscripcion): React.ReactElemen
   );
 }
 
+/** El estado de la baja, arriba de todo lo demás: la baja pedida (con «Deshacer la baja») o la suscripción ya terminada. */
+function estadoDeLaBaja({ pedida, terminada }: DatosDeLaBaja): React.ReactElement | null {
+  const textos = TEXTOS.baja;
+  if (terminada !== null) {
+    const texto = terminada.guardadoHasta === null ? textos.terminadaSinFecha : textos.terminada.replace("{{fecha}}", textoDeFecha(new Date(terminada.guardadoHasta)));
+    return aviso("calendar-x", textos.terminadaTitulo, texto);
+  }
+  if (pedida === null) return null;
+  const fecha = textoDeFecha(new Date(pedida.terminaEn));
+  return (
+    <div className="axs-suscripcion__baja">
+      {aviso("calendar-x", textos.pedidaTitulo, (pedida.deshacer ? textos.pedida : textos.pedidaSinDeshacer).replace("{{fecha}}", fecha))}
+      {pedida.deshacer ? (
+        <div className="axs-suscripcion__accion">
+          <AccionConConfirmacion
+            enviando={textos.deshaciendo}
+            error={textos.errorAlDeshacer}
+            etiqueta={textos.deshacer}
+            icono="arrow-counter-clockwise"
+            ruta={RUTA_DE_DESHACER_LA_BAJA}
+            variante="principal"
+          />
+          <p className="axs-suscripcion__nota">{textos.deshacerDetalle}</p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Dar de baja el sitio y, dentro del plazo, arrepentirse: abajo de todo, con su confirmación. Nada si quien mira no tiene el permiso. */
+function seccionDeLaBaja({ ofrecer, arrepentimiento }: DatosDeLaBaja): React.ReactElement | null {
+  if (ofrecer === null && arrepentimiento === null) return null;
+  const textos = TEXTOS.baja;
+  return (
+    <section aria-labelledby="axs-baja" className="axs-seccion">
+      <h2 className="axs-seccion__titulo" id="axs-baja">
+        {textos.titulo}
+      </h2>
+      {ofrecer === null ? null : (
+        <div className="axs-suscripcion__accion">
+          <p className="axs-suscripcion__nota">
+            {ofrecer.sigueHasta === null ? textos.explicacionEnElMomento : textos.explicacion.replace("{{fecha}}", textoDeFecha(new Date(ofrecer.sigueHasta)))}
+          </p>
+          <DarDeBaja nombreDelSitio={ofrecer.nombreDelSitio} />
+        </div>
+      )}
+      {arrepentimiento === null ? null : (
+        <div className="axs-suscripcion__accion">
+          <p className="axs-suscripcion__nota">
+            {TEXTOS.arrepentimiento.detalle
+              .replace("{{fecha}}", textoDeFecha(new Date(arrepentimiento.hasta)))
+              .replace("{{monto}}", textoDePesos(arrepentimiento.monto))}
+          </p>
+          <AccionConConfirmacion
+            enviando={TEXTOS.arrepentimiento.enviando}
+            error={TEXTOS.arrepentimiento.error}
+            etiqueta={TEXTOS.arrepentimiento.abrir}
+            icono="arrow-u-up-left"
+            pregunta={{ texto: TEXTOS.arrepentimiento.pregunta, confirmar: TEXTOS.arrepentimiento.confirmar, volver: TEXTOS.arrepentimiento.volver }}
+            ruta={RUTA_DEL_ARREPENTIMIENTO}
+            variante="secundario"
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** «Descargar mi contenido»: un enlace común (anda sin JavaScript), para quien ve los cobros. */
+function seccionDeLaDescarga(): React.ReactElement {
+  const textos = TEXTOS.descarga;
+  return (
+    <section aria-labelledby="axs-descarga" className="axs-seccion">
+      <h2 className="axs-seccion__titulo" id="axs-descarga">
+        {textos.titulo}
+      </h2>
+      <div className="axs-suscripcion__accion">
+        <p className="axs-suscripcion__nota">{textos.detalle}</p>
+        <a className="axs-boton axs-boton--secundario" download href={RUTA_DE_LA_DESCARGA}>
+          <i aria-hidden="true" className="ph ph-download-simple" />
+          {textos.enlace}
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function renglon(cobro: RenglonDeCobro): React.ReactElement {
   return (
     <li className="axs-cobro" key={cobro.id}>
@@ -137,8 +230,9 @@ function renglon(cobro: RenglonDeCobro): React.ReactElement {
 
 /**
  * La suscripción del cliente del espacio (`/admin/suscripcion`, diseño de suscripciones y cobros, sección 11): el estado calculado, lo
- * contratado, hasta cuándo está pagado y el próximo cobro, un aumento que no se pudo avisar, las acciones que deja `cobros.pagar` y cada
- * cobro con su último estado en palabras. Pide `cobros.ver` con `exigirVista`; en el espacio Axs no hay suscripción y vuelve al inicio.
+ * contratado, hasta cuándo está pagado y el próximo cobro, un aumento que no se pudo avisar, las acciones que deja `cobros.pagar`, cada
+ * cobro con su último estado en palabras, «Descargar mi contenido» y, con `cobros.darDeBaja`, la baja, deshacerla y el arrepentimiento
+ * (sección 14). Pide `cobros.ver` con `exigirVista`; en el espacio Axs no hay suscripción y vuelve al inicio.
  *
  * Al volver del checkout, Mercado Pago agrega la referencia (`external_reference`) a la dirección de vuelta: si su pago todavía no se
  * confirmó, la pantalla dice que espera la confirmación. Nunca da por pagado lo que diga la dirección (`status`): lo da el aviso.
@@ -165,6 +259,7 @@ export async function Suscripcion({ initPageResult, params, searchParams }: Admi
       ) : (
         <>
           {resumen(suscripcion)}
+          {estadoDeLaBaja(datos.baja)}
           {suscripcion.aumentosSinAvisar.map((aumento) =>
             aviso(
               "tag",
@@ -196,6 +291,8 @@ export async function Suscripcion({ initPageResult, params, searchParams }: Admi
           </ul>
         )}
       </section>
+      {seccionDeLaDescarga()}
+      {seccionDeLaBaja(datos.baja)}
     </PlantillaDelPanel>
   );
 }
