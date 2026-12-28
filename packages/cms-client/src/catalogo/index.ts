@@ -6,6 +6,7 @@ export { MOLDE_PERFUMES } from "./perfumes/molde";
 export { MOLDE_CASA_BENITEZ } from "./casaBenitez/molde";
 export { MATERIAL_DE_LUJO_CASA_BENITEZ } from "./casaBenitez/material";
 export { MOLDE_DECANTS } from "./decants/molde";
+export { MATERIAL_DE_LUJO_DECANTS } from "./decants/material";
 export * from "./productos";
 export * from "./plantillas";
 export { PLANTILLA_MARCA_PERSONAL } from "./marcaPersonal/plantilla";

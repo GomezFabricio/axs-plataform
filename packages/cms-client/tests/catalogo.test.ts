@@ -23,6 +23,7 @@ import {
   MAXIMO_DE_NOTAS_SIMPLES,
   MINIMO_PARA_FILTROS,
   MOLDES,
+  MATERIAL_DE_LUJO_DECANTS,
   MOLDE_CASA_BENITEZ,
   MOLDE_DECANTS,
   MOLDE_MARCA_PERSONAL,
@@ -660,11 +661,12 @@ describe("moldes", () => {
     expect(MOLDE_CASA_BENITEZ.material).toBe(MATERIAL_DE_LUJO_CASA_BENITEZ);
   });
 
-  it("el molde decants es a medida, nace con sus tipos menos la pasarela, portada y qué es un decant primeras y obligatorias, y mínimo 4", () => {
+  it("el molde decants es a medida, con sus tipos y las dos de lujo, portada y qué es un decant primeras y obligatorias, y mínimo 4", () => {
     expect(MOLDE_DECANTS.clave).toBe("decants");
     expect(MOLDE_DECANTS.plan).toBe("aMedida");
     expect(Object.keys(MOLDE_DECANTS.tipos)).toEqual([
-      "portada", "decantsQueEs", "catalogo", "decantsCombos", "decantsComoPedir", "promociones", "faq", "testimonios", "enlaces",
+      "portada", "decantsQueEs", "pasarelaDeProductos", "catalogo", "productoEstrella", "decantsCombos", "decantsComoPedir", "promociones",
+      "faq", "testimonios", "enlaces",
     ]);
     // Cada tipo con todas sus variantes, como los otros moldes.
     for (const tipo of Object.keys(MOLDE_DECANTS.tipos) as TipoDeSeccion[]) expect(MOLDE_DECANTS.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
@@ -673,12 +675,21 @@ describe("moldes", () => {
     expect(MOLDE_DECANTS.obligatorias).toEqual(["portada", "decantsQueEs"]);
     expect(MOLDE_DECANTS.alPrincipio).toEqual(["portada", "decantsQueEs"]);
     expect(MOLDE_DECANTS.minimoDeVisibles).toBe(4);
-    // Sin material: la pasarela entra con el lujo, cuando Axs lo produzca (DP12).
-    expect(MOLDE_DECANTS.material).toBeUndefined();
+    expect(MOLDE_DECANTS.material).toBe(MATERIAL_DE_LUJO_DECANTS);
   });
 
-  it("el molde decants no lista marcas, destacados, local, producto estrella, contacto ni la pasarela", () => {
-    for (const tipo of ["marcas", "destacados", "local", "productoEstrella", "contacto", "pasarelaDeProductos", "sobreMi"] as const) {
+  it("el molde decants ofrece las dos secciones de lujo con su material (D4 del rediseño)", () => {
+    expect(MOLDE_DECANTS.tipos.pasarelaDeProductos).toEqual(["escenario"]);
+    expect(MOLDE_DECANTS.tipos.productoEstrella).toEqual(["secuencia"]);
+    expect(MATERIAL_DE_LUJO_DECANTS).toEqual({
+      pasarelaDeProductos: ["zahir-noir", "ambar-wadi", "noche-de-oud", "cedron-17"],
+      productoEstrella: ["zahir-noir-secuencia"],
+    });
+    expect(armarMolde(MOLDE_DECANTS)).toBe(MOLDE_DECANTS);
+  });
+
+  it("el molde decants no lista marcas, destacados, local, contacto ni sobre mí", () => {
+    for (const tipo of ["marcas", "destacados", "local", "contacto", "sobreMi"] as const) {
       expect(Object.keys(MOLDE_DECANTS.tipos), tipo).not.toContain(tipo);
     }
   });

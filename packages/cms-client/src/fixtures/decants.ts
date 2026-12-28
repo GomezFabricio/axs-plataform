@@ -371,7 +371,7 @@ export const PERFUMES_CON_PRECIO_DE_DECANTS: readonly Producto[] = PRODUCTOS_DE_
  *
  * - **Muestra lo que el negocio mostraría**: portada, «Qué es un decant» (con su foto), el catálogo, los combos, «Cómo pedir», las
  *   preguntas y el contacto, en el orden del molde. No lleva opiniones (no se inventan personas, sección 15), promociones (ningún
- *   perfume tiene una real) ni la pasarela (llega con su material, DP12).
+ *   perfume tiene una real) ni las secciones de lujo (las suma Axs cuando haya material, DP12).
  * - **Dice que es una demo**: la nota del pie y un WhatsApp que no es de nadie, distinto al de las plantillas y al de los otros sitios.
  * - **Sus textos no repiten los de la plantilla** (`plantilla-de-decants.test.ts` lo ata): la regla del texto de ejemplo mira los de
  *   la plantilla, y este sitio se publica.

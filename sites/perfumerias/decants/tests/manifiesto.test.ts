@@ -11,15 +11,16 @@ import { carpetaTemporal, escribirDiapositiva, mp4, webp } from "./soporte/mater
 
 /**
  * El manifiesto del material de lujo (diseño del sitio de decants, sección 18, y DP12) y el script que lo escribe,
- * `pruebas/lujo/armarManifiesto.mjs`, copiado de Casa Benítez (D18, D36) con tres cambios: solo la pasarela (el molde no tiene
- * producto estrella), los tramos con las duraciones de la tabla de la sección 18 y el cuadro de inicio opcional. El material no está en
- * git: hasta la tarea 18, que lo filma, el manifiesto está vacío y la pasarela, que el molde todavía no lista, no se dibuja.
+ * `pruebas/lujo/armarManifiesto.mjs`, copiado de Casa Benítez (D18, D36) con tres cambios: solo la pasarela (la secuencia del
+ * producto estrella no la arma este script), los tramos con las duraciones de la tabla de la sección 18 y el cuadro de inicio
+ * opcional. El material no está en git: hasta la tarea 18, que lo filma, el manifiesto está vacío y las dos secciones de lujo que el
+ * molde ofrece (D4 del rediseño de los sitios) se dibujan en su versión estática.
  */
 
 const SITIO = fileURLToPath(new URL("..", import.meta.url));
 const SCRIPT = join(SITIO, "pruebas", "lujo", "armarManifiesto.mjs");
 const PRUEBA_DEL_PAQUETE = join(SITIO, "..", "..", "..", "packages", "secciones", "pruebas", "lujo", "prueba");
-// Hasta la tarea 18 el molde no tiene material (DP12): sus claves son las botellas que el cliente todavía no eligió.
+// Las claves del molde son provisorias hasta la tarea 18 (DP12, D4 del rediseño): las botellas que el cliente elija las reemplazan.
 const CLAVES_DEL_MOLDE = MOLDES.decants.material?.pasarelaDeProductos ?? [];
 
 const temporales: string[] = [];

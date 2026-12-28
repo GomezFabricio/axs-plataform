@@ -7,6 +7,7 @@ import {
   SeccionSchema,
   ContenidoDeSitioSchema,
   aplicarPlantilla,
+  esTipoDeLujo,
   reemplazar,
   rutasAReemplazar,
   textosQueSiguenDeEjemplo,
@@ -84,12 +85,13 @@ function textosDeLaSeccion(plantilla: Plantilla, tipo: string): Array<{ ruta: st
 }
 
 describe("la plantilla de cada molde", () => {
-  it("la plantilla tiene una sección por tipo del molde y cumple el contrato después de aplicarla", () => {
+  it("la plantilla tiene una sección por tipo del molde, menos las de lujo, y cumple el contrato después de aplicarla", () => {
     expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes", "decants"]);
     for (const [clave, plantilla] of Object.entries(PLANTILLAS) as Array<[ClaveMolde, Plantilla]>) {
       const molde = MOLDES[clave];
       expect(plantilla.molde).toBe(clave);
-      expect(plantilla.secciones.map((seccion) => seccion.tipo).sort()).toEqual(Object.keys(molde.tipos).sort());
+      // Las de lujo no nacen de una plantilla: las suma Axs, con los productos y el material que elige (D18 del molde de perfumerías).
+      expect(plantilla.secciones.map((seccion) => seccion.tipo).sort()).toEqual(Object.keys(molde.tipos).filter((tipo) => !esTipoDeLujo(tipo)).sort());
       for (const seccion of plantilla.secciones) {
         expect(molde.tipos[seccion.tipo] as readonly string[]).toContain(seccion.variante);
       }

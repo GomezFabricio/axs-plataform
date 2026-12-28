@@ -156,7 +156,7 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     expect(contenido.ajustes.paleta).toBe("decantsBotella");
     expect(contenido.ajustes.nombre).toBe(contenidoDeDecants.ajustes.nombre);
     expect(contenido.secciones.map((seccion) => seccion.tipo)).toEqual(contenidoDeDecants.secciones.map((seccion) => seccion.tipo));
-    // El molde no lista la pasarela: la suma Axs con su material.
+    // La carga no pone ninguna sección de lujo: el molde las ofrece (D4 del rediseño), pero las suma Axs, con su material.
     expect(contenido.secciones.map((seccion) => seccion.tipo)).not.toContain("pasarelaDeProductos");
     expect(Object.keys(MOLDES.decants.tipos)).toEqual(expect.arrayContaining(contenido.secciones.map((seccion) => seccion.tipo)));
 

@@ -3,6 +3,7 @@ import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PaginaDelSitio } from "@/components/PaginaDelSitio";
+import { estrellaDeDecants, pasarelaDeDecants } from "./soporte/lujo";
 
 /**
  * La página entera del sitio de decants a partir del contenido de muestra: la cabecera propia, el pie y el botón flotante genéricos del
@@ -35,6 +36,20 @@ describe("la página del sitio de decants", () => {
     expect(html).not.toContain("<video");
     expect(html).not.toContain("<canvas");
     expect(html).not.toContain("data-modo=");
+  });
+
+  it("con la pasarela y el producto estrella que ofrece el molde, y el manifiesto vacío, las dos salen en su versión estática (D4 del rediseño)", () => {
+    const secciones = [...contenidoDeDecants.secciones];
+    secciones.splice(2, 0, pasarelaDeDecants());
+    secciones.splice(4, 0, estrellaDeDecants());
+    const conLujo = renderToStaticMarkup(<PaginaDelSitio sitio={{ ...contenidoDeDecants, secciones }} />);
+    const anclas = [...conLujo.matchAll(/<section[^>]* id="([^"]+)"/g)].map((coincidencia) => coincidencia[1]);
+
+    expect(anclas).toEqual(secciones.map((seccion) => anclaDe(seccion.tipo)));
+    expect([...conLujo.matchAll(/data-modo="([^"]+)"/g)].map((coincidencia) => coincidencia[1])).toEqual(["estatica", "estatica"]);
+    expect(conLujo).not.toContain("<video");
+    expect(conLujo).not.toContain("<canvas");
+    for (const { producto } of pasarelaDeDecants().diapositivas) expect(conLujo).toContain(producto.nombre);
   });
 
   it("antes de «Qué es un decant» no aparece la palabra: ni en la cabecera ni en la portada, y esa sección la explica", () => {
