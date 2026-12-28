@@ -921,3 +921,11 @@ candado de la suscripción abre `cobroDuplicado` sobre ese cobro (sin repetir un
 no extiende otra vez. Otro intento rechazado o pendiente sobre un cobro aprobado sigue sin abrir nada. Además, **una disputa vista antes
 que su aprobación** abre su revisión `contracargo` igual que un contracargo visto primero; un reembolso visto primero no abre nada.
 [Decidido por el controlador]
+
+**Nota a D77 y tercera nota a D48 (2026-12-28, ronda 3 de la revisión de la tarea 12):** (1) El débito que pasa a vigente por su cobro
+toma el estado que el proveedor ya había dicho de él: uno que el aviso de su débito dejó `pausado` pasa a vigente pausado y abre
+`debitoCanceladoPorMercadoPago`, como el aviso de un débito vigente que se pausa, así el cliente sabe que tiene que cambiar su medio de
+pago; cualquier otro pasa a vigente `autorizado`. Si el aviso de la pausa llega después, el camino de siempre (débito vigente que se
+pausa) hace lo mismo. (2) Sobre un cobro ya aprobado, un contracargo o una disputa de **otro** pago (el segundo de un doble cobro) abre
+`contracargo` sobre ese cobro, sin repetir una abierta y sin cambiar el cobro: así Axs no devuelve ese pago por `cobroDuplicado` y además
+pierde el contracargo. [Decidido por el controlador]

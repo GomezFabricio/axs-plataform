@@ -510,6 +510,31 @@ describe("lo que dice el proveedor manda", () => {
     expect((await cobrosDe(suscripcion))[0]!.idDelPago).toBe(pago.id);
   });
 
+  it.each(["contracargo", "enDisputa"] as const)(
+    "un %s sobre el segundo pago de un doble cobro abre contracargo sin tocar el cobro aprobado",
+    async (estado) => {
+      const { clienta, suscripcion, debito } = await suscripcionConDebito();
+      const { cobro, pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
+      await procesarAviso(payload, await guardarElAvisoDe(cobro, "subscription_authorized_payment"), deps);
+      const otro = deps.proveedor.reintentarCobro(cobro.id, "aprobado");
+      await procesarAviso(payload, await guardarElAvisoDe(otro.pago, "payment"), deps);
+
+      // La clienta desconoce el segundo cargo con su banco.
+      deps.proveedor.cambiarEstadoDelPago(otro.pago.id, estado);
+      expect(await procesarAviso(payload, await guardarElAvisoDe(otro.pago, "payment"), deps)).toBe("procesado");
+      expect(await procesarAviso(payload, await guardarElAvisoDe(otro.pago, "payment"), deps)).toBe("procesado");
+
+      const cobros = await cobrosDe(suscripcion);
+      expect(cobros).toEqual([expect.objectContaining({ estado: "aprobado", idDelPago: pago.id })]);
+      expect(cobros[0]!.historial).toHaveLength(1);
+      expect((await revisionesDe(clienta)).map(({ tipo, cobro: deCobro }) => [tipo, deCobro])).toEqual([
+        ["cobroDuplicado", cobros[0]!.id],
+        ["contracargo", cobros[0]!.id],
+      ]);
+      expect(instante((await suscripcionGuardada(suscripcion.id)).pagadoHasta)).toBe(new Date("2027-04-10T21:30:00-03:00").toISOString());
+    },
+  );
+
   it("otro intento rechazado sobre un cobro ya aprobado no abre ninguna revisión", async () => {
     const { clienta, suscripcion, debito } = await suscripcionConDebito();
     const { cobro, pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
@@ -728,6 +753,39 @@ describe("los débitos (D47)", () => {
     const { debitos } = await suscripcionGuardada(suscripcion.id);
     expect(debitos?.find((fila) => fila.idDelDebito === vigente.id)?.vigente).toBe(true);
     expect(debitos?.find((fila) => fila.idDelDebito === viejo.id)).toMatchObject({ estado: estadoDelViejo, vigente: false });
+  });
+
+  it("el cobro de un débito nuevo que Mercado Pago ya pausó lo pasa a vigente pausado y abre debitoCanceladoPorMercadoPago", async () => {
+    const { clienta, suscripcion, debito: viejo } = await suscripcionConDebito({
+      estado: "enGracia",
+      pagadoHasta: "2027-03-08T12:00:00-03:00",
+      inicioDelServicio: "2027-02-08T12:00:00-03:00",
+    });
+    const nuevo = await debitoAutorizado(suscripcion.referencia, 2);
+    // El aviso del débito nuevo ya se procesó y dijo `paused`: la fila quedó pausada y no vigente.
+    await payload.update({
+      collection: "suscripciones",
+      id: suscripcion.id,
+      data: {
+        debitos: [
+          { idDelDebito: viejo.id, intento: 1, estado: "autorizado", vigente: true },
+          { idDelDebito: nuevo.id, intento: 2, estado: "pausado", vigente: false },
+        ],
+      },
+      overrideAccess: true,
+      req: await peticionDeSistema(),
+    });
+    const { pago } = deps.proveedor.cobrarDebito(nuevo.id, "aprobado");
+
+    expect(await procesarAviso(payload, await guardarElAvisoDe(pago, "payment"), deps)).toBe("procesado");
+
+    const guardada = await suscripcionGuardada(suscripcion.id);
+    expect(guardada.debitos?.find((fila) => fila.idDelDebito === nuevo.id)).toMatchObject({ estado: "pausado", vigente: true });
+    expect(guardada.debitos?.find((fila) => fila.idDelDebito === viejo.id)).toMatchObject({ vigente: false });
+    expect(instante(guardada.pagadoHasta)).toBe(new Date("2027-04-08T12:00:00-03:00").toISOString());
+    expect(await revisionesDe(clienta)).toEqual([
+      expect.objectContaining({ tipo: "debitoCanceladoPorMercadoPago", suscripcion: suscripcion.id, resueltaEn: null }),
+    ]);
   });
 
   it("el cobro de un débito nuevo que llega antes que el aviso de su autorización lo pasa a vigente, extiende una vez y no abre revisión", async () => {

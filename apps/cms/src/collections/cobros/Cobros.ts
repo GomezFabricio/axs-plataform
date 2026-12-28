@@ -16,7 +16,8 @@ import { camposQueNingunaPersonaEscribe, camposQueNoCambian, elHistorialSoloCrec
  *   cobros, con `peticionDelSistema`). El hook `soloElSistemaCambia` cierra la API local con `overrideAccess`.
  * - **No se borra**, tampoco con `overrideAccess` ni por el sistema: ningún hook de la colección lo deja pasar.
  * - **El historial solo crece**; la clienta y la referencia de un cobro no cambian nunca.
- * - **Claves únicas.** `referencia`, `idDelCobroDelDebito` (un período automático, D48) e `idDelPago` (el último intento) no se repiten:
+ * - **Claves únicas.** `referencia`, `idDelCobroDelDebito` (un período automático, D48) e `idDelPago` (el último intento, o el pago
+ *   aprobado, que no se reemplaza: nota a D48) no se repiten:
  *   la base los rechaza y es la última barrera contra un pago procesado dos veces (D29). Los que todavía no tienen valor son nulos y
  *   conviven.
  */

@@ -82,6 +82,9 @@ const DETALLES: Readonly<Record<TipoDeRevision, string>> = Object.freeze({
 
 const DETALLE_DEL_REEMBOLSO = "Mercado Pago informa que un pago aprobado se devolvió.";
 
+const DETALLE_DEL_CONTRACARGO_DEL_DOBLE_COBRO =
+  "Mercado Pago informa un contracargo o una disputa sobre otro pago de un cobro que ya estaba pagado: no lo devuelvas dos veces.";
+
 const DETALLE_DEL_DOBLE_COBRO = "Entró otro pago aprobado para un cobro que ya estaba pagado: no extendió el servicio y hay que devolverlo.";
 
 /**
@@ -343,8 +346,10 @@ async function aplicarAlPeriodo(
 }
 
 /**
- * Otro pago aprobado sobre un cobro ya aprobado es un doble cobro (nota a D48, ronda 2): el id del pago aprobado no se reemplaza y no
- * se extiende otra vez, pero Axs tiene que devolver el segundo: abre `cobroDuplicado` (sin repetir una abierta). Devuelve si lo era.
+ * Otro pago sobre un cobro ya aprobado (nota a D48, rondas 2 y 3). El id del pago aprobado no se reemplaza, el cobro no cambia y no se
+ * extiende otra vez, pero Axs tiene que enterarse: otro pago aprobado es un doble cobro y abre `cobroDuplicado` (hay que devolverlo); un
+ * contracargo o una disputa de ese otro pago abren `contracargo`, así Axs no lo devuelve dos veces. Ninguna repite una abierta.
+ * Devuelve si era otro pago con dinero sobre un cobro aprobado (lo demás lo juzga `esUnaLecturaVieja`).
  */
 async function abrirSiEsUnDobleCobro(
   contexto: Contexto,
@@ -353,10 +358,17 @@ async function abrirSiEsUnDobleCobro(
   estado: EstadoDeCobro,
   objeto: { clienta: number | null; suscripcion: number | null },
 ): Promise<boolean> {
-  const otroAprobado = estado === "aprobado" && antes.aprobadoEn != null && antes.idDelPago != null && antes.idDelPago !== pago.id;
-  if (!otroAprobado) return false;
-  await abrirRevision(contexto.req, "cobroDuplicado", { ...objeto, cobro: antes.id, detalle: DETALLE_DEL_DOBLE_COBRO });
-  return true;
+  const otroPago = antes.aprobadoEn != null && antes.idDelPago != null && antes.idDelPago !== pago.id;
+  if (!otroPago) return false;
+  if (estado === "aprobado") {
+    await abrirRevision(contexto.req, "cobroDuplicado", { ...objeto, cobro: antes.id, detalle: DETALLE_DEL_DOBLE_COBRO });
+    return true;
+  }
+  if (estado === "contracargo" || estado === "enDisputa") {
+    await abrirRevision(contexto.req, "contracargo", { ...objeto, cobro: antes.id, detalle: DETALLE_DEL_CONTRACARGO_DEL_DOBLE_COBRO });
+    return true;
+  }
+  return false;
 }
 
 async function abrirLasRevisiones(
@@ -375,15 +387,21 @@ async function abrirLasRevisiones(
  * Un cobro de un débito (D47, D48): solo un cobro del débito vigente extiende; el de uno que se está cancelando o ya se canceló abre
  * `cobroDuplicado`. El de un débito nuevo que todavía espera su autorización (pedido, pendiente, autorizado o pausado y no vigente)
  * prueba que la clienta lo autorizó: el aviso de su pago llegó antes que el de su débito. Pasa a vigente como si hubiera llegado
- * aquel (`pasarAVigente`, y el anterior a cancelar después de confirmar) y el pago se aplica como de un débito vigente (D77).
+ * aquel (`pasarAVigente`, y el anterior a cancelar después de confirmar) y el pago se aplica como de un débito vigente (D77). Pasa a
+ * vigente con el estado que el proveedor ya dijo de él: uno pausado sigue pausado y abre `debitoCanceladoPorMercadoPago`, como cuando
+ * el aviso de un débito vigente dice que se pausó; cualquier otro, autorizado (el cobro prueba la autorización).
  */
 async function aplicarCobroDelDebito(contexto: Contexto, leida: Suscripcion, cobroDelDebito: CobroDelDebito, pago: PagoDelProveedor): Promise<void> {
   let s = leida;
   const fila = (s.debitos ?? []).find((una) => una.idDelDebito === cobroDelDebito.idDelDebito);
   const esperaSuAutorizacion = fila !== undefined && fila.vigente !== true && !DEBITOS_QUE_NO_VUELVEN.includes(fila.estado);
   if (esperaSuAutorizacion && !suscripcionTerminada(s, contexto.ahora)) {
-    const anterior = await pasarAVigente(contexto.req, s.id, cobroDelDebito.idDelDebito, "autorizado");
+    const pausado = fila.estado === "pausado";
+    const anterior = await pasarAVigente(contexto.req, s.id, cobroDelDebito.idDelDebito, pausado ? "pausado" : "autorizado");
     if (anterior?.idDelDebito) contexto.paraCancelar.push(anterior.idDelDebito);
+    if (pausado) {
+      await abrirRevision(contexto.req, "debitoCanceladoPorMercadoPago", { clienta: idDeRelacion(s.clienta) ?? null, suscripcion: s.id });
+    }
     s = await suscripcionDe(contexto, s.id);
   }
 
