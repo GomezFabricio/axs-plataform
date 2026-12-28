@@ -20762,6 +20762,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "access_token_cuenta": {
+          "name": "access_token_cuenta",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "access_token_cambiado_por": {
           "name": "access_token_cambiado_por",
           "type": "varchar",

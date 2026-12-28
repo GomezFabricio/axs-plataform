@@ -852,6 +852,8 @@ export const TEXTOS_DEL_PANEL = {
       },
       /** Lo que comparten los formularios de las acciones. */
       cancelar: "Cancelar",
+      /** El botón que confirma lo que el servidor preguntó antes de hacerlo (un cambio de cuenta de Mercado Pago, D95). */
+      guardarIgual: "Guardar igual",
       linkTitulo: "Link de pago para mandarle al cliente",
       linkAyuda: "Copialo y mandáselo: el cliente paga desde ahí. También queda en la ficha de su suscripción.",
       listo: "Listo",

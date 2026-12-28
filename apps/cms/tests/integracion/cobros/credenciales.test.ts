@@ -9,9 +9,11 @@ import { ProveedorMercadoPago } from "@/cobros/adaptadores/mercadoPago";
 import { sinSecretos } from "@/cobros/adaptadores/mercadoPago/cliente";
 import { MENSAJE_SIN_CLAVE_DE_CIFRADO, descifrar } from "@/cobros/credenciales/cifrado";
 import {
+  CambioDeCuentaSinConfirmar,
   CredencialesIlegibles,
   MENSAJE_DE_CREDENCIALES_ILEGIBLES,
   MENSAJE_DE_UNA_CREDENCIAL_INCOMPLETA,
+  mensajeDelCambioDeCuenta,
   sonCredencialesIlegibles,
   MENSAJE_TOKEN_NO_ACEPTADO,
   borrarCredencial,
@@ -30,7 +32,17 @@ import type { CambioDeParametro } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
 import { textoDeFecha } from "@/cobros/servicios/avisar";
-import { crearAdministradorAxs, crearClienta, crearDuena, crearPerfil, crearPersona, obtenerPayloadDeTest, peticionDe } from "../../soporte/fabricas";
+import {
+  crearAdministradorAxs,
+  crearClienta,
+  crearDuena,
+  crearPerfil,
+  crearPersona,
+  crearSuscripcion,
+  obtenerPayloadDeTest,
+  peticionDe,
+  quitarCobrosYSuscripcionesDe,
+} from "../../soporte/fabricas";
 import type { UsuarioDeTest } from "../../soporte/fabricas";
 import { elegirEspacioDe, pedir } from "../../soporte/http";
 import { proveedorFalso, relojFijo } from "../../soporte/cobros";
@@ -216,8 +228,9 @@ describe("guardar una credencial (reglas 1 y 6)", () => {
 
   it("si Mercado Pago contesta 401, otro estado o no contesta, no se guarda nada y el mensaje es el de D92", async () => {
     const antes = (await entradasDelRegistro()).length;
-    for (const estado of [401, 403, 500, 201, null]) {
-      const mercadoPago = mercadoPagoQueContesta(estado);
+    // Un 200 sin el id de la cuenta tampoco vale: sin él no se sabe de qué cuenta es el token.
+    for (const [estado, cuerpo] of [[401], [403], [500], [201], [null], [200, {}], [200, { id: "" }]] as const) {
+      const mercadoPago = mercadoPagoQueContesta(estado, cuerpo ?? { id: 1 });
       await expect(guardarCredencial(await peticionDe(duenoDeAxs), { credencial: "accessToken", valor: TOKEN_DE_PRUEBA }, deps(mercadoPago.fetch)), String(estado)).rejects.toThrow(
         new ReglaIncumplida(MENSAJE_TOKEN_NO_ACEPTADO),
       );
@@ -680,5 +693,161 @@ describe("la vista «Cobros · Mercado Pago» (regla 3)", () => {
     expect(textosDe(vista)).toContain(TEXTOS.sinClave);
     expect(TEXTOS.sinClave).toBe(MENSAJE_SIN_CLAVE_DE_CIFRADO);
     expect(accionesDe(vista)).toEqual([]);
+  });
+});
+
+describe("el aviso al cambiar de cuenta de Mercado Pago (regla 11)", () => {
+  const CUENTA_DE_HOY = 111222333;
+  const OTRA_CUENTA = 444555666;
+  const TOKEN_DEL_ENTORNO = "APP_USR-0000000000000000-031012-ffffffffffffffffffffffffffffffff-111222333";
+  let clientasConDebitos: { id: number }[] = [];
+
+  afterEach(async () => {
+    for (const clienta of clientasConDebitos) await quitarCobrosYSuscripcionesDe(clienta);
+    clientasConDebitos = [];
+  });
+
+  /** Un Mercado Pago de mentira que contesta `/users/me` con la cuenta de cada token, y 401 a uno que no conoce. */
+  function mercadoPagoConCuentas(cuentas: Record<string, number>): { fetch: typeof fetch; llamadas: LlamadaAMercadoPago[] } {
+    const llamadas: LlamadaAMercadoPago[] = [];
+    const falso = (async (entrada: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      const autorizacion = new Headers(init?.headers).get("authorization");
+      llamadas.push({ url: String(entrada), metodo: init?.method ?? "GET", autorizacion, sesiones: sesionesAbiertas() });
+      const cuenta = cuentas[(autorizacion ?? "").replace(/^Bearer /, "")];
+      return cuenta === undefined ? new Response("{}", { status: 401 }) : new Response(JSON.stringify({ id: cuenta, nickname: "AXS" }), { status: 200 });
+    }) as typeof fetch;
+    return { fetch: falso, llamadas };
+  }
+
+  /** `n` clientes con una suscripción automática con su débito autorizado (y uno ya cancelado, que no cuenta). */
+  async function debitosActivos(n: number): Promise<void> {
+    for (let i = 0; i < n; i += 1) {
+      const clienta = await crearClienta({ sinSuscripcion: true });
+      clientasConDebitos.push(clienta);
+      await crearSuscripcion(clienta, {
+        debitos: [
+          { idDelDebito: `pre-viejo-${clienta.id}`, intento: 1, estado: "cancelado", vigente: false },
+          { idDelDebito: `pre-${clienta.id}`, intento: 2, estado: "autorizado", vigente: true },
+        ],
+      });
+    }
+    // Uno cancelado y otro de una suscripción dada de baja no cuentan.
+    const otra = await crearClienta({ sinSuscripcion: true });
+    clientasConDebitos.push(otra);
+    await crearSuscripcion(otra, { estado: "dadaDeBaja", debitos: [{ idDelDebito: `pre-baja-${otra.id}`, intento: 1, estado: "autorizado", vigente: true }] });
+  }
+
+  async function guardarElToken(token: string, mercadoPago: { fetch: typeof fetch }, confirmar?: boolean): Promise<void> {
+    await guardarCredencial(
+      await peticionDe(duenoDeAxs),
+      { credencial: "accessToken", valor: token, ...(confirmar === undefined ? {} : { confirmarCambioDeCuenta: confirmar }) },
+      deps(mercadoPago.fetch),
+    );
+  }
+
+  it("guarda la cuenta del token, que no es un secreto, junto al token", async () => {
+    await guardarElToken(TOKEN_DE_PRUEBA, mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY }));
+    expect(await filaGuardada()).toMatchObject({ access_token_cuenta: String(CUENTA_DE_HOY) });
+  });
+
+  it("con la misma cuenta guarda directo, aunque haya débitos activos", async () => {
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY, [TOKEN_DE_PRODUCCION]: CUENTA_DE_HOY });
+    await guardarElToken(TOKEN_DE_PRUEBA, mercadoPago);
+    await debitosActivos(2);
+    const deCuenta = async (): Promise<number> => (await entradasDelRegistro()).filter((entrada) => entrada.campo === "cuenta").length;
+    const antes = await deCuenta();
+    await guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago);
+    expect((await filaGuardada())?.["access_token_terminacion"]).toBe("7390");
+    expect(await deCuenta()).toBe(antes);
+  });
+
+  it("con otra cuenta y ningún débito activo guarda directo y anota el cambio de cuenta", async () => {
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY, [TOKEN_DE_PRODUCCION]: OTRA_CUENTA });
+    await guardarElToken(TOKEN_DE_PRUEBA, mercadoPago);
+    await guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago);
+    expect(await filaGuardada()).toMatchObject({ access_token_terminacion: "7390", access_token_cuenta: String(OTRA_CUENTA) });
+    expect((await entradasDelRegistro())[0]).toMatchObject({ campo: "cuenta", antes: CUENTA_DE_HOY, despues: OTRA_CUENTA });
+  });
+
+  it("con otra cuenta y débitos activos, el primer guardado no guarda nada y avisa; con la confirmación guarda y anota", async () => {
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY, [TOKEN_DE_PRODUCCION]: OTRA_CUENTA });
+    await guardarElToken(TOKEN_DE_PRUEBA, mercadoPago);
+    await debitosActivos(2);
+    const fila = await filaGuardada();
+    const entradas = (await entradasDelRegistro()).length;
+
+    const sinConfirmar = await guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago).catch((e: unknown) => e);
+    expect(sinConfirmar).toBeInstanceOf(CambioDeCuentaSinConfirmar);
+    expect((sinConfirmar as Error).message).toBe(
+      "Esta cuenta de Mercado Pago es distinta de la que se usa ahora. Hay 2 débitos automáticos activos: esos clientes van a tener que volver a autorizar el débito con la cuenta nueva. ¿Guardar igual?",
+    );
+    expect(await filaGuardada()).toEqual(fila);
+    expect(await entradasDelRegistro()).toHaveLength(entradas);
+    await expect(guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago, false)).rejects.toThrow(CambioDeCuentaSinConfirmar);
+    expect(await filaGuardada()).toEqual(fila);
+
+    await guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago, true);
+    expect(await filaGuardada()).toMatchObject({ access_token_terminacion: "7390", access_token_cuenta: String(OTRA_CUENTA) });
+    const [cuenta, token] = await entradasDelRegistro();
+    expect(cuenta).toMatchObject({ objeto: "credencialesDeMercadoPago", campo: "cuenta", antes: CUENTA_DE_HOY, despues: OTRA_CUENTA, autor: duenoDeAxs.id });
+    expect(token).toMatchObject({ campo: "accessToken", antes: "…4821", despues: "…7390" });
+    expect(JSON.stringify([cuenta, token])).not.toContain(TOKEN_DE_PRODUCCION);
+  });
+
+  it("con un solo débito activo, el aviso va en singular", async () => {
+    expect(mensajeDelCambioDeCuenta(1)).toBe(
+      "Esta cuenta de Mercado Pago es distinta de la que se usa ahora. Hay 1 débito automático activo: ese cliente va a tener que volver a autorizar el débito con la cuenta nueva. ¿Guardar igual?",
+    );
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY, [TOKEN_DE_PRODUCCION]: OTRA_CUENTA });
+    await guardarElToken(TOKEN_DE_PRUEBA, mercadoPago);
+    await debitosActivos(1);
+    await expect(guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago)).rejects.toThrow(mensajeDelCambioDeCuenta(1));
+  });
+
+  it("sin nada guardado, la cuenta de hoy es la del token del entorno, probada igual y fuera de toda transacción", async () => {
+    vi.stubEnv("PROVEEDOR_DE_PAGOS", "mercadoPago");
+    vi.stubEnv("MP_ACCESS_TOKEN", TOKEN_DEL_ENTORNO);
+    await debitosActivos(1);
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DEL_ENTORNO]: CUENTA_DE_HOY, [TOKEN_DE_PRUEBA]: OTRA_CUENTA, [TOKEN_DE_PRODUCCION]: CUENTA_DE_HOY });
+
+    await expect(guardarElToken(TOKEN_DE_PRUEBA, mercadoPago)).rejects.toThrow(mensajeDelCambioDeCuenta(1));
+    expect(await filaGuardada()).toBeUndefined();
+    expect(mercadoPago.llamadas.map(({ autorizacion, sesiones }) => [autorizacion, sesiones])).toEqual([
+      [`Bearer ${TOKEN_DE_PRUEBA}`, 0],
+      [`Bearer ${TOKEN_DEL_ENTORNO}`, 0],
+    ]);
+
+    // Un token de la misma cuenta que el del entorno se guarda directo.
+    await guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago);
+    expect((await filaGuardada())?.["access_token_cuenta"]).toBe(String(CUENTA_DE_HOY));
+  });
+
+  it("sin ningún token en uso (ni guardado ni en el entorno) no hay con qué comparar: guarda directo", async () => {
+    await debitosActivos(1);
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: OTRA_CUENTA });
+    await guardarElToken(TOKEN_DE_PRUEBA, mercadoPago);
+    expect((await filaGuardada())?.["access_token_cuenta"]).toBe(String(OTRA_CUENTA));
+    expect(mercadoPago.llamadas).toHaveLength(1);
+  });
+
+  it("el endpoint contesta 409 con el aviso y confirmar: true, sin guardar; con confirmarCambioDeCuenta guarda", async () => {
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY, [TOKEN_DE_PRODUCCION]: OTRA_CUENTA });
+    await guardarElToken(TOKEN_DE_PRUEBA, mercadoPago);
+    await debitosActivos(1);
+    vi.stubGlobal("fetch", mercadoPago.fetch);
+    const pedido = { credencial: "accessToken", valor: TOKEN_DE_PRODUCCION };
+
+    const primero = await pedir("POST", RUTAS_DE_LAS_CREDENCIALES.guardar, { como: duenoDeAxs, json: pedido, cabeceras: cabeceras() });
+    expect(primero.status).toBe(409);
+    expect(await primero.json()).toEqual({ error: mensajeDelCambioDeCuenta(1), confirmar: true });
+    expect((await filaGuardada())?.["access_token_terminacion"]).toBe("4821");
+
+    const confirmado = await pedir("POST", RUTAS_DE_LAS_CREDENCIALES.guardar, {
+      como: duenoDeAxs,
+      json: { ...pedido, confirmarCambioDeCuenta: true },
+      cabeceras: cabeceras(),
+    });
+    expect(confirmado.status).toBe(200);
+    expect((await filaGuardada())?.["access_token_terminacion"]).toBe("7390");
   });
 });

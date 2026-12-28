@@ -155,21 +155,33 @@ export async function secretosVigentes(payload: Payload, entorno: EntornoDeLasCr
 
 /**
  * Prueba el token contra Mercado Pago (regla 6): `GET /users/me` con `Authorization: Bearer <token>`, con el tiempo de espera del
- * adaptador. Vale solo un 200; cualquier otro estado, un corte o un tiempo agotado no. No anota nada: ni el token ni la respuesta.
+ * adaptador. Vale solo un 200 que trae el id de la cuenta; devuelve ese id (no es un secreto), o `null` con cualquier otro estado, sin id,
+ * un corte o un tiempo agotado. Del cuerpo solo se mira el id. No anota nada: ni el token ni la respuesta.
  */
-export async function probarToken(token: string, pedir: typeof fetch): Promise<boolean> {
+export async function cuentaDelToken(token: string, pedir: typeof fetch): Promise<string | null> {
   try {
     const respuesta = await pedir(`${URL_BASE_DE_MERCADO_PAGO}/users/me`, {
       method: "GET",
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(TIEMPO_DE_ESPERA_MS),
     });
-    // El cuerpo trae datos de la cuenta: no se lee.
-    await respuesta.body?.cancel().catch(() => undefined);
-    return respuesta.status === 200;
+    if (respuesta.status !== 200) {
+      await respuesta.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    const cuerpo: unknown = await respuesta.json();
+    const id = typeof cuerpo === "object" && cuerpo !== null ? (cuerpo as { id?: unknown }).id : undefined;
+    if (typeof id === "number" && Number.isSafeInteger(id) && id > 0) return String(id);
+    if (typeof id === "string" && /^\d{1,16}$/.test(id) && Number.isSafeInteger(Number(id)) && Number(id) > 0) return String(Number(id));
+    return null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/** El token vale para Mercado Pago (regla 6): `cuentaDelToken` dio una cuenta. */
+export async function probarToken(token: string, pedir: typeof fetch): Promise<boolean> {
+  return (await cuentaDelToken(token, pedir)) !== null;
 }
 
 /** Los últimos cuatro caracteres, como los muestra el panel y los anota el registro. */
@@ -179,6 +191,74 @@ export function terminacionDe(valor: string): string {
 
 function anotada(terminacion: string | null | undefined): string | null {
   return typeof terminacion === "string" && terminacion !== "" ? `…${terminacion}` : null;
+}
+
+/**
+ * La marca de `CambioDeCuentaSinConfirmar`, la misma en todas las copias de este módulo (D86): la ruta del panel la reconoce para contestar
+ * 409 en vez de 400.
+ */
+const MARCA_DEL_CAMBIO_DE_CUENTA = Symbol.for("axs.cobros.cambioDeCuentaSinConfirmar");
+
+/**
+ * El aviso antes de cambiar de cuenta (D95, regla 11): los débitos automáticos activos quedan en la cuenta de antes, siguen cobrando ahí,
+ * sus avisos ya no pasan la firma y su cancelación sale con el token nuevo.
+ */
+export function mensajeDelCambioDeCuenta(debitos: number): string {
+  const cuantos =
+    debitos === 1
+      ? "Hay 1 débito automático activo: ese cliente va a tener que volver a autorizar el débito con la cuenta nueva."
+      : `Hay ${debitos} débitos automáticos activos: esos clientes van a tener que volver a autorizar el débito con la cuenta nueva.`;
+  return `Esta cuenta de Mercado Pago es distinta de la que se usa ahora. ${cuantos} ¿Guardar igual?`;
+}
+
+/** El token es de otra cuenta y hay débitos activos: no se guardó nada, y se guarda solo con la confirmación. Es una regla (400) con marca. */
+export class CambioDeCuentaSinConfirmar extends ReglaIncumplida {
+  readonly [MARCA_DEL_CAMBIO_DE_CUENTA] = true as const;
+
+  constructor(debitos: number) {
+    super(mensajeDelCambioDeCuenta(debitos));
+    this.name = "CambioDeCuentaSinConfirmar";
+  }
+}
+
+/** Es un `CambioDeCuentaSinConfirmar` de cualquier copia de este módulo. */
+export function esCambioDeCuentaSinConfirmar(error: unknown): error is CambioDeCuentaSinConfirmar {
+  return typeof error === "object" && error !== null && (error as Record<symbol, unknown>)[MARCA_DEL_CAMBIO_DE_CUENTA] === true;
+}
+
+/**
+ * La cuenta de Mercado Pago que se usa hoy (D95): con un token guardado, la de ese token (su id está al lado, no hace falta descifrarlo; uno
+ * guardado antes de D95 sin id se descifra y se prueba); si no, la del token del entorno cuando el entorno elige Mercado Pago (se prueba
+ * igual, con el mismo `fetch`). Sin ningún token, `null`: no hay con qué comparar. Nunca abre una transacción.
+ */
+async function cuentaEnUso(payload: Payload, deps: DependenciasDeLasCredenciales): Promise<string | null> {
+  const guardada = await guardadas(payload);
+  const token = cifradoDe(guardada, "accessToken");
+  if (token !== null) {
+    const anotadaAlLado = guardada.accessToken?.cuenta;
+    if (typeof anotadaAlLado === "string" && anotadaAlLado !== "") return anotadaAlLado;
+    const clave = claveDeCifrado(deps.entorno);
+    if (clave === null) return null;
+    try {
+      return await cuentaDelToken(descifrar(token, clave, "accessToken"), deps.fetch);
+    } catch {
+      return null;
+    }
+  }
+  const entorno = deps.entorno;
+  const delEntorno = entorno["MP_ACCESS_TOKEN"]?.trim() ?? "";
+  if (entorno["PROVEEDOR_DE_PAGOS"] !== "mercadoPago" || delEntorno === "" || (entorno["MP_SECRETO_DE_AVISOS"]?.trim() ?? "") === "") return null;
+  return cuentaDelToken(delEntorno, deps.fetch);
+}
+
+/** Los clientes con un débito automático activo (`autorizado`) en una suscripción que no terminó: los que un cambio de cuenta deja atrás. */
+export async function debitosAutomaticosActivos(payload: Payload): Promise<number> {
+  const { totalDocs } = await payload.count({
+    collection: "suscripciones",
+    where: { and: [{ "debitos.estado": { equals: "autorizado" } }, { estado: { not_in: ["dadaDeBaja", "borrada"] } }] },
+    overrideAccess: true,
+  });
+  return totalDocs;
 }
 
 /** Lo que se escribe de una credencial: el documento entero de su grupo. */
@@ -191,7 +271,9 @@ function comoEstan(guardada: CredencialesDeMercadoPago): Record<Credencial, Grup
     return {
       cifrado: actual.cifrado ?? null,
       terminacion: actual.terminacion ?? null,
-      ...(credencial === "accessToken" ? { esDePrueba: (actual as GrupoGuardado).esDePrueba ?? null } : {}),
+      ...(credencial === "accessToken"
+        ? { esDePrueba: (actual as GrupoGuardado).esDePrueba ?? null, cuenta: (actual as GrupoGuardado).cuenta ?? null }
+        : {}),
       cambiadoPor: actual.cambiadoPor ?? null,
       cambiadoEn: actual.cambiadoEn ?? null,
     };
@@ -201,9 +283,16 @@ function comoEstan(guardada: CredencialesDeMercadoPago): Record<Credencial, Grup
 
 /**
  * Escribe `nuevo` para `credencial` y su entrada del registro en una transacción con su candado: se confirman o se deshacen juntas. Escribe
- * el actor de sistema; la entrada y `cambiadoPor` nombran a la persona de `persona`.
+ * el actor de sistema; la entrada y `cambiadoPor` nombran a la persona de `persona`. Con `cambioDeCuenta`, una entrada más: la cuenta de
+ * antes y la nueva (sus ids, nunca un secreto).
  */
-async function escribir(persona: PayloadRequest, credencial: Credencial, nuevo: GrupoGuardado, despues: string | null): Promise<void> {
+async function escribir(
+  persona: PayloadRequest,
+  credencial: Credencial,
+  nuevo: GrupoGuardado,
+  despues: string | null,
+  cambioDeCuenta: { antes: string; despues: string } | null = null,
+): Promise<void> {
   const quien = await quienOpera(persona);
   await conCandado(persona.payload, CLAVE_DEL_CANDADO, async (delSistema) => {
     const antes = await guardadas(delSistema.payload, delSistema);
@@ -217,16 +306,21 @@ async function escribir(persona: PayloadRequest, credencial: Credencial, nuevo: 
       req: delSistema,
     });
     await anotarCambioDeCredencial(delSistema, quien, { campo: credencial, antes: anotada(antes[credencial]?.terminacion), despues });
+    // Los ids van como número: son enteros seguros (`cuentaDelToken`), y la columna JSON los guardaría así igual.
+    if (cambioDeCuenta !== null) {
+      await anotarCambioDeCredencial(delSistema, quien, { campo: "cuenta", antes: Number(cambioDeCuenta.antes), despues: Number(cambioDeCuenta.despues) });
+    }
   });
 }
 
 /**
- * Guarda una credencial desde el panel (reglas 1, 4, 5 y 6): la persona de `req` tiene que tener `cobros.configurarCredenciales`. Las dos
- * se reemplazan por separado. No devuelve nada: ni el valor ni el cifrado salen de acá.
+ * Guarda una credencial desde el panel (reglas 1, 4, 5, 6 y 11): la persona de `req` tiene que tener `cobros.configurarCredenciales`. Las
+ * dos se reemplazan por separado. Un token de otra cuenta que la que se usa hoy, con débitos automáticos activos, no se guarda sin
+ * `confirmarCambioDeCuenta`: lanza `CambioDeCuentaSinConfirmar` con el aviso. No devuelve nada: ni el valor ni el cifrado salen de acá.
  */
 export async function guardarCredencial(
   req: PayloadRequest,
-  pedido: { credencial: Credencial; valor: string },
+  pedido: { credencial: Credencial; valor: string; confirmarCambioDeCuenta?: boolean },
   deps: DependenciasDeLasCredenciales,
 ): Promise<void> {
   await exigir(req, "cobros.configurarCredenciales");
@@ -236,17 +330,29 @@ export async function guardarCredencial(
   }
   const clave = claveDeCifrado(deps.entorno);
   if (clave === null) throw new ReglaIncumplida(MENSAJE_SIN_CLAVE_DE_CIFRADO);
-  // Antes de abrir ninguna transacción: la prueba es una llamada a Mercado Pago (D49).
-  if (pedido.credencial === "accessToken" && !(await probarToken(valor, deps.fetch))) throw new ReglaIncumplida(MENSAJE_TOKEN_NO_ACEPTADO);
+
+  // Todo esto antes de abrir ninguna transacción: son llamadas a Mercado Pago (D49).
+  let cuenta: string | null = null;
+  let cambioDeCuenta: { antes: string; despues: string } | null = null;
+  if (pedido.credencial === "accessToken") {
+    cuenta = await cuentaDelToken(valor, deps.fetch);
+    if (cuenta === null) throw new ReglaIncumplida(MENSAJE_TOKEN_NO_ACEPTADO);
+    const deHoy = await cuentaEnUso(req.payload, deps);
+    if (deHoy !== null && deHoy !== cuenta) {
+      cambioDeCuenta = { antes: deHoy, despues: cuenta };
+      const debitos = await debitosAutomaticosActivos(req.payload);
+      if (debitos > 0 && pedido.confirmarCambioDeCuenta !== true) throw new CambioDeCuentaSinConfirmar(debitos);
+    }
+  }
 
   const terminacion = terminacionDe(valor);
   const nuevo: GrupoGuardado = {
     cifrado: cifrar(valor, clave, pedido.credencial),
     terminacion,
-    ...(pedido.credencial === "accessToken" ? { esDePrueba: valor.startsWith(PREFIJO_DEL_TOKEN_DE_PRUEBA) } : {}),
+    ...(pedido.credencial === "accessToken" ? { esDePrueba: valor.startsWith(PREFIJO_DEL_TOKEN_DE_PRUEBA), cuenta } : {}),
     cambiadoEn: deps.reloj.ahora().toISOString(),
   };
-  await escribir(req, pedido.credencial, nuevo, anotada(terminacion));
+  await escribir(req, pedido.credencial, nuevo, anotada(terminacion), cambioDeCuenta);
 }
 
 /**
@@ -259,7 +365,7 @@ export async function borrarCredencial(req: PayloadRequest, credencial: Credenci
   const vacio: GrupoGuardado = {
     cifrado: null,
     terminacion: null,
-    ...(credencial === "accessToken" ? { esDePrueba: null } : {}),
+    ...(credencial === "accessToken" ? { esDePrueba: null, cuenta: null } : {}),
     cambiadoEn: deps.reloj.ahora().toISOString(),
   };
   await escribir(req, credencial, vacio, null);

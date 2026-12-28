@@ -1740,3 +1740,24 @@ credenciales guardadas: la clave de cifrado del servidor no es la que se usó pa
 anterior aconsejaba borrarlas desde el panel, y eso nunca alcanza, porque el borrado deja su entrada en el registro (D93).
 
 **Por qué.** Con la clave cambiada o perdida, Axs deja de cobrar: quien mira el log y el panel tiene que poder saberlo sin leer el código.
+
+## D95: El aviso al cambiar de cuenta de Mercado Pago (tarea 25, 2026-12-28, a confirmar por Fabricio)
+
+**Qué.** Antes de guardar un token de **otra** cuenta de Mercado Pago que la que se usa, el panel avisa y pide confirmar. Los débitos
+automáticos de los clientes (los preapproval) viven en la cuenta de antes: siguen cobrando ahí, sus avisos ya no pasan la firma con la clave
+nueva y su cancelación sale con el token nuevo, así que esos clientes tienen que volver a autorizar. Fabricio aceptó la recomendación del
+coordinador; queda a confirmar por él.
+- **La cuenta:** la prueba del token (`GET /users/me`) da el id de la cuenta, que se guarda al lado del token (`accessToken.cuenta`; no es un
+  secreto). La cuenta en uso es la del token guardado o, sin uno, la del token del entorno cuando el entorno elige Mercado Pago (se prueba
+  igual, con el mismo `fetch` inyectable y fuera de toda transacción). Sin ningún token no hay con qué comparar y no hay aviso. Un 200 sin id
+  de cuenta no vale como token.
+- **Los débitos activos:** las suscripciones que no terminaron (ni dadas de baja ni borradas) con un débito `autorizado`.
+- **Con otra cuenta y N > 0:** el primer pedido no guarda nada; `CambioDeCuentaSinConfirmar` (marca de `Symbol.for`, D86) da el aviso, la
+  ruta contesta 409 con `{ error, confirmar: true }` y el formulario lo muestra con «Guardar igual», que manda lo mismo con
+  `confirmarCambioDeCuenta: true`. El valor no se borra del campo hasta entonces. Con N = 0 o la misma cuenta, guarda directo.
+- **El registro:** todo cambio de cuenta deja, además de la del token, una entrada `cuenta` con el id de antes y el nuevo.
+- La columna se sumó a `20261228_235500_credenciales_de_mercado_pago`, que todavía no se subió a ninguna rama compartida: una migración más
+  solo para una columna de una tabla recién creada habría sumado otra vuelta de tests de posiciones sin ganar nada.
+
+**Lo que queda.** La clave de los avisos no se compara: no se puede saber de qué cuenta es. Una cuenta guardada con solo el token (sin la
+clave de los avisos todavía) se toma como la cuenta en uso, aunque el proveedor siga con el entorno hasta que estén las dos.

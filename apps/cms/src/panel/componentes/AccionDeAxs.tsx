@@ -91,6 +91,8 @@ export function AccionDeAxs({
   const [valores, setValores] = useState(() => valoresIniciales(campos));
   const [estado, setEstado] = useState(SIN_PEDIDO);
   const [resultado, setResultado] = useState(null as Resultado | null);
+  /** El servidor pide confirmar antes de hacerlo (409 con `confirmar`, D95): su pregunta, y los campos quedan como estaban para reenviarlos. */
+  const [confirmacion, setConfirmacion] = useState(null as string | null);
 
   useEffect(() => {
     if (abierto) primero.current?.focus();
@@ -117,12 +119,20 @@ export function AccionDeAxs({
     return datos;
   }
 
-  async function pedir(): Promise<void> {
+  async function pedir(confirmado = false): Promise<void> {
     setEstado({ yendo: true, error: null });
     try {
-      const respuesta = await fetch(ruta, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(armarCuerpo()) });
+      const cuerpoDelPedido = confirmado ? { ...armarCuerpo(), confirmarCambioDeCuenta: true } : armarCuerpo();
+      const respuesta = await fetch(ruta, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpoDelPedido) });
+      const datos = (await respuesta.json().catch(() => ({}))) as { urlDePago?: unknown; datosDeTransferencia?: unknown; error?: unknown; confirmar?: unknown };
+      if (respuesta.status === 409 && datos.confirmar === true && typeof datos.error === "string" && !confirmado) {
+        // No se hizo nada: se pregunta, y si confirma se manda lo mismo con la confirmación. El secreto sigue en el campo hasta entonces.
+        setConfirmacion(datos.error);
+        setEstado({ yendo: false, error: null });
+        return;
+      }
       olvidarLosSecretos();
-      const datos = (await respuesta.json().catch(() => ({}))) as { urlDePago?: unknown; datosDeTransferencia?: unknown; error?: unknown };
+      setConfirmacion(null);
       if (respuesta.ok) {
         const link = typeof datos.urlDePago === "string" && datos.urlDePago.startsWith("https://") ? datos.urlDePago : null;
         const paraTransferir = typeof datos.datosDeTransferencia === "string" ? datos.datosDeTransferencia : null;
@@ -182,6 +192,41 @@ export function AccionDeAxs({
       </div>
     </div>
   ) : null;
+
+  if (conFormulario && abierto && confirmacion !== null) {
+    return (
+      <form
+        aria-label={etiqueta}
+        className="axs-accion__formulario"
+        onSubmit={(evento) => {
+          evento.preventDefault();
+          void pedir(true);
+        }}
+      >
+        <p className="axs-baja__pregunta" role="alert">
+          {confirmacion}
+        </p>
+        {mensajeDeError}
+        <div className="axs-baja__botones">
+          <button aria-busy={estado.yendo} className="axs-boton axs-boton--principal" disabled={estado.yendo} type="submit">
+            {estado.yendo ? enviando : TEXTOS.guardarIgual}
+          </button>
+          <button
+            className="axs-boton axs-boton--simple"
+            disabled={estado.yendo}
+            onClick={() => {
+              olvidarLosSecretos();
+              setConfirmacion(null);
+              setAbierto(false);
+            }}
+            type="button"
+          >
+            {TEXTOS.cancelar}
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   if (conFormulario && abierto) {
     return (

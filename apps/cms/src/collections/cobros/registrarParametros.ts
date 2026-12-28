@@ -150,13 +150,14 @@ async function anotarLosCambios(
 
 /**
  * La entrada de un cambio de una credencial de Mercado Pago de Axs (D92, regla 5): quién (`quien`, la persona que lo pidió, no el actor
- * de sistema que escribe), cuándo, qué credencial (`campo`) y la terminación de antes y la nueva, **nunca el valor**. Va con `db.create`
+ * de sistema que escribe), cuándo, qué credencial (`campo`) y la terminación de antes y la nueva, **nunca el valor**; o, con `campo`
+ * `cuenta`, el id de la cuenta de Mercado Pago de antes y el de la nueva (D95), que no son secretos. Va con `db.create`
  * en la transacción de `req`, como las de los parámetros: el cambio no ocurre sin su entrada.
  */
 export async function anotarCambioDeCredencial(
   req: PayloadRequest,
   quien: Quien,
-  cambio: { campo: string; antes: string | null; despues: string | null },
+  cambio: { campo: string; antes: string | number | null; despues: string | number | null },
 ): Promise<void> {
   await escribirEntrada(req, quien, { objeto: "credencialesDeMercadoPago", referencia: null, ...cambio });
 }

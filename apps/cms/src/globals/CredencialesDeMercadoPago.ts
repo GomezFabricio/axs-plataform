@@ -17,7 +17,7 @@ import { PermisoDenegado } from "../permisos/errores";
  *   misma, `cobros/credenciales/credenciales.ts`).
  *
  * Al lado de cada cifrado van, en claro, lo que el panel muestra: los últimos cuatro caracteres, si el token es de prueba, el correo de
- * quien lo cambió y cuándo.
+ * quien lo cambió y cuándo; y del token, el id de su cuenta de Mercado Pago, que no es un secreto.
  */
 
 export const SLUG_DE_LAS_CREDENCIALES = "credenciales-de-mercado-pago";
@@ -41,7 +41,13 @@ function camposDeUnaCredencial(conPrueba: boolean): Field[] {
   return [
     { name: "cifrado", type: "text", hidden: true },
     { name: "terminacion", label: "Termina en", type: "text", maxLength: 4 },
-    ...(conPrueba ? [{ name: "esDePrueba", label: "Es de prueba", type: "checkbox" } satisfies Field] : []),
+    ...(conPrueba
+      ? [
+          { name: "esDePrueba", label: "Es de prueba", type: "checkbox" } satisfies Field,
+          // El id de la cuenta de Mercado Pago del token, que da `GET /users/me` (no es un secreto): avisa antes de cambiar de cuenta (D95).
+          { name: "cuenta", label: "Cuenta de Mercado Pago", type: "text" } satisfies Field,
+        ]
+      : []),
     { name: "cambiadoPor", label: "Cambiado por", type: "text" },
     { name: "cambiadoEn", label: "Cambiado el", type: "date" },
   ];

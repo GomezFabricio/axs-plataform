@@ -4,14 +4,17 @@ import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigr
 
 /**
  * Las credenciales de Mercado Pago de Axs desde el panel (tarea 25 del proyecto de suscripciones y cobros, D92): la tabla del global
- * `credenciales-de-mercado-pago` (el token de acceso y la clave de los avisos, cifrados, con lo que muestra el panel al lado), el permiso
+ * `credenciales-de-mercado-pago` (el token de acceso y la clave de los avisos, cifrados, con lo que muestra el panel al lado y el id de la
+ * cuenta de Mercado Pago del token, D95), el permiso
  * `cobros.configurarCredenciales` en el tipo enumerado de los permisos de un perfil y el objeto `credencialesDeMercadoPago` en el del
  * registro de parámetros. Ningún perfil cambia: el Dueño de Axs recibe el permiso por ser dueño (`aportesDelPerfil`). Nada usa los
  * valores nuevos en esta migración: Postgres no deja usar un valor nuevo de un tipo enumerado en la misma transacción que lo agrega (D39
  * del molde de perfumerías).
  *
  * Las sentencias las generó `payload migrate:create` (Payload 3.93.0) contra la cadena anterior, y su `.json` es el del comando. Cambios a
- * mano: los tipos se importan con `import type`, se quitaron los parámetros sin uso y `down()` empieza con las comprobaciones. El nombre va
+ * mano: los tipos se importan con `import type`, se quitaron los parámetros sin uso y `down()` empieza con las comprobaciones. La columna
+ * `access_token_cuenta` (D95) se sumó a esta misma migración, que todavía no se había subido a ninguna rama compartida, con la forma que da
+ * el comando para un `text` sin valor por defecto, en su `.json` también. El nombre va
  * después de `20261228_231500_franja_del_debito_sin_autorizar`. Sin identificadores de 64 caracteres o más.
  *
  * `down()` se niega, antes de tocar nada:
@@ -84,6 +87,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   	"access_token_cifrado" varchar,
   	"access_token_terminacion" varchar,
   	"access_token_es_de_prueba" boolean,
+  	"access_token_cuenta" varchar,
   	"access_token_cambiado_por" varchar,
   	"access_token_cambiado_en" timestamp(3) with time zone,
   	"secreto_de_avisos_cifrado" varchar,

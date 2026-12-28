@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import type { z } from "zod";
 import { leerCuerpoConTope } from "@axs/cms-client";
 import { entregarSucesos } from "@/cobros/eventos";
+import { esCambioDeCuentaSinConfirmar } from "@/cobros/credenciales/credenciales";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import { ErrorDelProveedor, MENSAJE_PROVEEDOR_NO_RESPONDIO } from "@/cobros/puertos";
 import type { DependenciasDeCobros } from "@/cobros/puertos";
@@ -29,7 +30,8 @@ import { esPermisoDenegado, esReglaIncumplida } from "@/permisos/errores";
  *   descarta: ningún monto entra por el pedido.
  * - **Respuestas:** 200 con `{ ok: true }` y lo que devuelva el servicio (el link de pago); un permiso que falta, 403 con su mensaje; una regla del servicio, 400 con su mensaje; un cobro
  *   que no existe (solo lo ve quien alcanza todos), 404; Mercado Pago que no contesta o dice que no, 503 con
- *   `Mercado Pago no respondió. Probá de nuevo en unos minutos.`. Cualquier otra cosa, 500 sin el mensaje. Nada se guarda en caché.
+ *   `Mercado Pago no respondió. Probá de nuevo en unos minutos.`. Un token de otra cuenta de Mercado Pago que pide confirmación (D95),
+ *   409 con `{ error, confirmar: true }`. Cualquier otra cosa, 500 sin el mensaje. Nada se guarda en caché.
  * - Después de responder, con `after()` de Next, entrega los sucesos que el cambio anotó (`suscripcionActivada` o
  *   `transferenciaRechazada`); si falla, o fuera de una petición de Next, los entrega la conciliación.
  */
@@ -111,6 +113,8 @@ export async function atenderPedidoDelPanel<T>(
   } catch (error: unknown) {
     // Por la marca y no por `instanceof`: un error que lanza un hook es de otra copia del módulo (D86).
     if (esPermisoDenegado(error)) return responder({ error: error.message }, 403);
+    // Antes que la regla, de la que hereda: no es un error, es una pregunta que el panel le hace a quien guarda (D95).
+    if (esCambioDeCuentaSinConfirmar(error)) return responder({ error: error.message, confirmar: true }, 409);
     if (esReglaIncumplida(error)) return responder({ error: error.message }, 400);
     if (error instanceof NotFound) return responder({ error: "Ese cobro no existe." }, 404);
     // Mercado Pago no contestó o dijo que no: el pedido queda para reintentar con la misma clave (D58), y quien pide puede volver a probar.

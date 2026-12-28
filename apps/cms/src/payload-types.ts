@@ -4044,6 +4044,7 @@ export interface CredencialesDeMercadoPago {
     cifrado?: string | null;
     terminacion?: string | null;
     esDePrueba?: boolean | null;
+    cuenta?: string | null;
     cambiadoPor?: string | null;
     cambiadoEn?: string | null;
   };
@@ -4207,6 +4208,7 @@ export interface CredencialesDeMercadoPagoSelect<T extends boolean = true> {
         cifrado?: T;
         terminacion?: T;
         esDePrueba?: T;
+        cuenta?: T;
         cambiadoPor?: T;
         cambiadoEn?: T;
       };
