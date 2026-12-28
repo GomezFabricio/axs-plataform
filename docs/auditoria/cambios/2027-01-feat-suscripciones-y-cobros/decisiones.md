@@ -1076,3 +1076,44 @@ suscripción nunca se extendió (`pagadoHasta` vacío) y ningún otro cobro de p
 no corrió o la llamada se cortó) es de una suscripción **`activa`**, no `pendiente`: el paso 2 de la sección 10 tiene que completar los
 débitos `pedido` sin id de toda suscripción no terminada, con `completarDebitoCortado`. Si no, la clienta se pausa a los ocho días sin haber
 tenido nunca el link. [Decidido por el controlador]
+
+## D81: Transferencias: lo que la tarea 16 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Las rutas** son `POST /api/cobros/panel/transferencias/informar` (`{ cobroId, datos }`), `.../confirmar` (`{ cobroId }`) y
+`.../rechazar` (`{ cobroId, motivo }`), con Zod (lo que el esquema no nombra se descarta: ningún monto entra), un límite de 30 por minuto por
+dirección de confianza con el prefijo `cobros:transferencias:` (antes de mirar la sesión), 401 sin sesión, 413 con más de 4 KB, 403 y 400 con
+el mensaje del servicio. Después de responder, `after()` entrega los sucesos; fuera de Next, la conciliación. (2) **Quién:** informar lo hace
+una persona con `cobros.pagar` sobre un cobro que alcanza con su propio acceso (`cobros.ver` con el filtro por cliente), o el actor de
+sistema (B1); un cobro de otro cliente y uno que no existe dan el mismo 403 (`Ese cobro no es de un cliente tuyo.`). Confirmar y rechazar
+piden `cobros.confirmarTransferencias` (de plataforma, que requiere `cobros.administrar`), como dicen la sección 8.3 y la tabla de permisos,
+y **nunca el actor de sistema** (`Una transferencia la confirma o la rechaza una persona de Axs.`): solo una persona mueve dinero. (3) **La
+copia en texto de quién la resolvió** (arrastre de la tarea 6): `transferencia.confirmadaPor` es una clave foránea `ON DELETE set null`, así
+que `cobros` suma `transferencia.correoDeQuienResolvio` (el correo de quien confirmó o rechazó, leído de la base, como `correoDelAutor` de
+`cambios-de-acceso`) y `transferencia.motivoDelRechazo` (el motivo que le llega al cliente, de 1 a 300 caracteres). El correo es de alguien
+de Axs: lo lee solo quien tiene `cobros.administrar`. Migración `20261228_121500_resolucion_de_las_transferencias`, cuyo `down()` se niega si
+algún cobro tiene alguno de los dos (D52), con su negativa primera en la tanda. El historial del cobro (y el de la suscripción, si cambia de
+estado) dice `fuente: "panel"` y `quien: "usuario <id>"`. (4) **Idempotencia:** informar otra vez lo mismo no cambia nada (un reintento del
+alta); otra cosa se rechaza (`Esta transferencia ya se informó: Axs la está revisando.`) y vale la primera, cuyo `informadaEn` es la fecha del
+pago. Confirmar una confirmada o rechazar una rechazada no cambia nada; confirmar una rechazada (`Esta transferencia ya se rechazó.`) o
+rechazar una confirmada (`Esta transferencia ya se confirmó.`) se rechaza. Solo se confirma o rechaza una transferencia informada (`Esta
+transferencia todavía no se informó.`). (5) **El monto** es el del cobro, y es también el que se esperaba: un aumento aplicado entre el cobro y
+la confirmación no abre `montoDistinto`. (6) **Confirmar** pasa por `aplicarPago` con `origen: "transferencia"` y `informadaEn` como fecha
+(`aplicarTransferenciaConfirmada` en `aplicarPagoGuardado.ts`), extiende y recalcula como un pago del proveedor y anota `suscripcionActivada`
+con el `primeraVez` de la ronda 1 de la tarea 15. Las mitades del diseño, el diseño y los extras por transferencia solo quedan aprobados (un
+extra abre lo suyo). **Rechazar** deja el cobro `rechazado` y recalcula en el momento el estado guardado de la suscripción, con su entrada y
+su suceso (`suscripcionPausada`). **Informar no toca el estado guardado:** `servicioDisponible` ya calcula la gracia que sostiene, y el
+estado guardado lo pone al día `cobros:avanzar`. (7) **La transferencia que espera** (arrastre de la tarea 7) se cuenta en una sola función,
+`hayUnaTransferenciaEnEspera` de `servicioDisponible.ts`, que usan el sitio y los pagos, y **solo con un cobro de período**: el diseño y los
+extras no tienen suscripción (D80), y aunque otro concepto la tuviera, no paga el servicio. (8) **`crearCobroDeRenovacion`** devuelve
+`{ cobroId, venceEl, creado }` o nulo (otro medio, sin `pagadoHasta`, con la baja pedida, terminada, o antes de `diasDeAvisoDeRenovacion` días
+del vencimiento). «Ya hay uno para ese período» es un cobro de período por transferencia `pendiente`, o uno aprobado con el mismo `venceEl`;
+uno rechazado no cuenta, así después de un rechazo la corrida siguiente le da al cliente otro cobro que pagar. No manda el correo: eso es de
+las tareas 17 y 18. (9) **El candado** es el de la referencia de la suscripción del cobro, o la del cobro si no tiene una: la misma clave que
+`aplicarPagoDelProveedor` (G7). **Para la tarea 17:** el correo `transferenciaInformada` va en `informarTransferencia`, y
+`transferenciaRechazada` (con `motivoDelRechazo`) y el de la pausa, en `aplicarTransferenciaRechazada`; para la 18, el estado guardado que deja
+un rechazo ya es `pausada`, así que `avanzar` no ve ese cambio.
+**Por qué:** son las formas que el plan no fijaba y que las tareas 17, 18, 20 y 22 y el proyecto 6 leen. **Si está mal:** (2) dejar
+confirmar al sistema es una línea de `quienResuelve`; (4) dejar corregir lo informado es borrar la rama del rechazo; (6) que informar
+recalcule el estado guardado es llamar a lo mismo que el rechazo. Que Axs pueda confirmar una transferencia que el cliente no informó
+(la vio en la cuenta y el cliente no tocó «Ya transferí») necesita una fecha del pago que no sea `informadaEn`: hoy se rechaza. [Propuesta,
+a confirmar por Fabricio]
