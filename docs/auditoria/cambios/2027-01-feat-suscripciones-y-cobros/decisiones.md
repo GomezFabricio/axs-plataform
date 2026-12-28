@@ -949,3 +949,15 @@ vigente, 500 con un mensaje que no dice por qué. (5) **Prefijos:** `cobros:prec
 con `direccionDeConfianza`. **Por qué:** son las formas que el plan no fijaba y que el alta (6) y el sitio de Axs (7) leen. **Si está
 mal:** (1) es una línea de `cotizarParaElPublico` (devolver el mensaje del cero en vez del único); (4), publicar la próxima solo desde
 que se avisó es filtrar por `primerAvisoEn`. [Propuesta, a confirmar por Fabricio]
+
+**Nota a D78 (2026-12-28, ronda 1 de la revisión de la tarea 13):** (a) **El lugar de los cupones fallidos se reserva al llegar.** Preguntar
+sin contar y sumar después de esperar a la base dejaba pasar a todos los pedidos en paralelo que llegaban con el contador en 199. Ahora
+todo pedido con código suma su lugar (`sumarAlRateLimit`) antes de cualquier `await`; si ya se pasó el tope, lo devuelve y responde 429; si
+el cupón vale, o el pedido falla por otra cosa, lo devuelve con `restarAlRateLimit` (nueva en `lib/rateLimit.ts`, no baja de cero ni toca
+una ventana vencida). Solo un `ok: false` conserva el lugar. (b) **`proximaLista` solo anuncia una lista ya avisada** (`primerAvisoEn`
+escrito): una sin avisar todavía se puede editar o borrar (D51) y el público no se entera antes que las clientas. Es una opción
+(`soloAvisada`) de `proximaLista`: la usa solo `preciosPublicos`, porque `cobros:avanzar` necesita la próxima sin avisar para avisarla.
+(c) **Sin lista vigente:** `listaVigente` lanza `SinListaVigente` (mismo mensaje de siempre) y las dos rutas responden **503** con
+`MENSAJE_DE_PRECIOS_NO_DISPONIBLES` (`cobros/textos.ts`: «Los precios no están disponibles por ahora. Probá de nuevo en unos minutos.») y
+`no-store`; el log lleva el nombre `SinListaVigente`, no el de un 500 cualquiera. Un pedido con código que termina así devuelve su lugar.
+[Decidido por el controlador]

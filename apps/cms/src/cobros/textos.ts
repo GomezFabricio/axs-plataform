@@ -5,6 +5,12 @@
  * defecto. Todos se escriben con las reglas del copy: «cliente», voseo, sin raya larga y sin relleno.
  */
 
+/**
+ * Lo que contestan los precios y la cotización cuando todavía no hay una lista de precios vigente (503). Lo lee el visitante del sitio
+ * de Axs o de la pantalla de pago, así que no nombra a la lista ni dice por qué.
+ */
+export const MENSAJE_DE_PRECIOS_NO_DISPONIBLES = "Los precios no están disponibles por ahora. Probá de nuevo en unos minutos.";
+
 /** Las marcas que todo correo puede llevar entre llaves (sección 17). Una marca que no está acá ni en `MARCAS_POR_TIPO` no se guarda. */
 export const MARCAS_DE_CORREO = ["cliente", "sitio", "monto", "fecha", "enlace"] as const;
 

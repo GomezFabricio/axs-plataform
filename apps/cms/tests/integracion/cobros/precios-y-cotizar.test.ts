@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type { Payload } from "payload";
 import { CotizacionSchema, PreciosPublicosSchema } from "@axs/cms-client";
 import { MENSAJE_DE_CUPON_QUE_NO_VALE } from "@/cobros/dominio/cotizacion";
+import { MENSAJE_DE_PRECIOS_NO_DISPONIBLES } from "@/cobros/textos";
 import { diaArgentino, sumarDias } from "@/cobros/dominio/periodos";
 import type { ListaDePrecios } from "@/payload-types";
 import {
@@ -81,7 +82,10 @@ const GENERICO_MENSUAL = { plan: "generico", periodicidad: "mensual" } as const;
 describe("GET /api/cobros/precios", () => {
   it("los precios públicos son los de la lista vigente y avisan la próxima", async () => {
     await lista(dentroDe(-1), { generico: { nombre: "Plan genérico", descripcion: "El genérico.", mensual: 31000 } });
-    await lista(dentroDe(60), { generico: { nombre: "Plan genérico", descripcion: "El genérico.", mensual: 39000 } });
+    await lista(dentroDe(60), {
+      generico: { nombre: "Plan genérico", descripcion: "El genérico.", mensual: 39000 },
+      primerAvisoEn: new Date().toISOString(),
+    });
 
     const respuesta = await pedirPrecios();
     expect(respuesta.status).toBe(200);
@@ -98,6 +102,18 @@ describe("GET /api/cobros/precios", () => {
     await lista(dentroDe(-1));
     const precios = PreciosPublicosSchema.parse(await (await pedirPrecios()).json());
     expect(precios.proximaLista).toBeNull();
+  });
+
+  it("una lista que todavía no se avisó no se anuncia", async () => {
+    await lista(dentroDe(-1));
+    // Sin `primerAvisoEn` la lista se puede editar o borrar: lo público no se entera de su fecha.
+    await lista(dentroDe(60), { generico: { nombre: "Plan genérico", descripcion: "El genérico.", mensual: 39000 } });
+    const sinAvisar = PreciosPublicosSchema.parse(await (await pedirPrecios()).json());
+    expect(sinAvisar.proximaLista).toBeNull();
+    // Una avisada más adelante sí aparece, aunque haya una sin avisar antes.
+    await lista(dentroDe(90), { primerAvisoEn: new Date().toISOString() });
+    const avisada = PreciosPublicosSchema.parse(await (await pedirPrecios()).json());
+    expect(avisada.proximaLista).toEqual({ vigenteDesde: dentroDe(90) });
   });
 
   it("el plan a medida lleva el diseño aparte, en sus cuotas, y sin cupón de por medio", async () => {
@@ -350,5 +366,57 @@ describe("POST /api/cobros/cotizar", () => {
     expect((await pedirCotizacion({ ...GENERICO_MENSUAL, codigoDeCupon: bueno.codigo })).status).toBe(429);
     vi.setSystemTime(new Date(Date.now() + MS_DE_UNA_HORA / 2 + 1000));
     expect((await pedirCotizacion({ ...GENERICO_MENSUAL, codigoDeCupon: bueno.codigo })).status).toBe(200);
+  });
+
+  it("con el contador en 199, varios pedidos en paralelo con cupones que no valen: solo uno se contesta y el resto recibe 429", async () => {
+    await lista(dentroDe(-1));
+    // Seis horas adelante: ventana limpia (la del test anterior ya venció).
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(Date.now() + 6 * MS_DE_UNA_HORA));
+    for (let n = 0; n < 199; n += 1) expect((await pedirCotizacion({ ...GENERICO_MENSUAL, codigoDeCupon: `NOEXISTE${n}` })).status).toBe(200);
+
+    const rafaga = await Promise.all(
+      Array.from({ length: 8 }, (_, n) => pedirCotizacion({ ...GENERICO_MENSUAL, codigoDeCupon: `RAFAGA${n}` })),
+    );
+    const estados = rafaga.map((respuesta) => respuesta.status).sort();
+    expect(estados).toEqual([200, 429, 429, 429, 429, 429, 429, 429]);
+    // Cotizar sin código no entra en este límite: sigue.
+    expect((await pedirCotizacion(GENERICO_MENSUAL)).status).toBe(200);
+
+    // Pasada la hora, cualquier pedido purga esta ventana llena: el reloj vuelve a la hora de verdad y no la deja cerrando cupones.
+    vi.setSystemTime(new Date(Date.now() + MS_DE_UNA_HORA + 1000));
+    expect((await pedirCotizacion(GENERICO_MENSUAL)).status).toBe(200);
+  });
+
+  it("un cupón que vale devuelve el lugar que reservó: cientos de pedidos con un cupón bueno no cierran el límite", async () => {
+    await lista(dentroDe(-1));
+    const bueno = await crearCupon();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(Date.now() + 9 * MS_DE_UNA_HORA));
+    for (let n = 0; n < 210; n += 1) {
+      const respuesta = await pedirCotizacion({ ...GENERICO_MENSUAL, codigoDeCupon: bueno.codigo });
+      expect(respuesta.status).toBe(200);
+    }
+  });
+
+  it("sin lista de precios vigente, precios y cotizar responden 503 con su mensaje y no gastan un lugar de los fallidos", async () => {
+    // Antes de la primera lista que carga la migración (1 de diciembre de 2026) no hay ninguna vigente.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T15:00:00Z"));
+    const errores = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const precios = await pedirPrecios();
+    expect(precios.status).toBe(503);
+    expect(precios.headers.get("cache-control")).toBe("no-store");
+    expect(await precios.json()).toEqual({ error: MENSAJE_DE_PRECIOS_NO_DISPONIBLES });
+    const cotizacion = await pedirCotizacion(GENERICO_MENSUAL);
+    expect(cotizacion.status).toBe(503);
+    expect(await cotizacion.json()).toEqual({ error: MENSAJE_DE_PRECIOS_NO_DISPONIBLES });
+    // Un pedido con código que falla por otra cosa devuelve su lugar: más de 200 seguidos no cierran el límite de los fallidos.
+    for (let n = 0; n < 205; n += 1) expect((await pedirCotizacion({ ...GENERICO_MENSUAL, codigoDeCupon: `CUALQUIERA${n}` })).status).toBe(503);
+    // El log nombra el error.
+    expect(errores.mock.calls.flat().join(" ")).toContain("SinListaVigente");
+    errores.mockRestore();
+    expect(MENSAJE_DE_PRECIOS_NO_DISPONIBLES).not.toContain("—");
   });
 });

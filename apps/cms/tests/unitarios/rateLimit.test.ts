@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consultarRateLimit, sumarAlRateLimit } from "@/lib/rateLimit";
+import { consultarRateLimit, restarAlRateLimit, sumarAlRateLimit } from "@/lib/rateLimit";
 
 /** Cada test usa su propia clave: el estado del limitador es global al proceso. */
 describe("consultarRateLimit", () => {
@@ -69,5 +69,29 @@ describe("el tope y la ventana de cada llamada (M4 del preflight de cobros)", ()
     sumarAlRateLimit("sumado-que-vence", 1_000, opciones);
     expect(consultarRateLimit("sumado-que-vence", 10_999, { ...opciones, contar: false }).permitido).toBe(false);
     expect(consultarRateLimit("sumado-que-vence", 11_000, { ...opciones, contar: false })).toEqual({ permitido: true, restantes: 1, reiniciaEn: 21_000 });
+  });
+});
+
+describe("restarAlRateLimit (devolver un lugar reservado)", () => {
+  it("devuelve un lugar de la ventana vigente, sin bajar de cero", () => {
+    sumarAlRateLimit("resta-a", 1_000, { tope: 2, ventanaMs: 10_000 });
+    sumarAlRateLimit("resta-a", 1_000, { tope: 2, ventanaMs: 10_000 });
+    restarAlRateLimit("resta-a", 2_000);
+    expect(sumarAlRateLimit("resta-a", 2_000, { tope: 2, ventanaMs: 10_000 }).permitido).toBe(true);
+    expect(sumarAlRateLimit("resta-a", 2_000, { tope: 2, ventanaMs: 10_000 }).permitido).toBe(false);
+    restarAlRateLimit("resta-b", 1_000);
+    expect(consultarRateLimit("resta-b", 1_000, { tope: 1, contar: false })).toMatchObject({ permitido: true, restantes: 1 });
+    // Devolver de más no deja crédito: con una reservada y dos devueltas, el contador queda en cero y no en menos uno.
+    sumarAlRateLimit("resta-d", 1_000, { tope: 1, ventanaMs: 10_000 });
+    restarAlRateLimit("resta-d", 1_000);
+    restarAlRateLimit("resta-d", 1_000);
+    expect(sumarAlRateLimit("resta-d", 1_000, { tope: 1, ventanaMs: 10_000 }).permitido).toBe(true);
+    expect(sumarAlRateLimit("resta-d", 1_000, { tope: 1, ventanaMs: 10_000 }).permitido).toBe(false);
+  });
+
+  it("no toca una ventana que ya venció", () => {
+    sumarAlRateLimit("resta-c", 1_000, { tope: 1, ventanaMs: 5_000 });
+    restarAlRateLimit("resta-c", 7_000);
+    expect(sumarAlRateLimit("resta-c", 7_000, { tope: 1, ventanaMs: 5_000 })).toMatchObject({ permitido: true, restantes: 0 });
   });
 });

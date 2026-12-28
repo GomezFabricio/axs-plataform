@@ -26,7 +26,8 @@ function diaDeLaLista(valor: string): string {
 /** Los precios de la lista vigente en `ahora` y la fecha de la próxima, en la forma de `PreciosPublicosSchema`. */
 export async function preciosPublicos(req: PayloadRequest, ahora: Date): Promise<PreciosPublicos> {
   const lista = await listaVigente(req, ahora);
-  const siguiente = await proximaLista(req, ahora);
+  // Solo una lista ya avisada: una sin avisar todavía se puede editar o borrar, y el público no se entera antes que las clientas.
+  const siguiente = await proximaLista(req, ahora, { soloAvisada: true });
   const paraCotizar = aListaParaCotizar(lista);
   return {
     moneda: "ARS",

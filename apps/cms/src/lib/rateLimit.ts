@@ -134,3 +134,17 @@ export function sumarAlRateLimit(
   buckets.set(clave, estadoActual);
   return resultado(estadoActual, tope, estadoActual.contador <= tope);
 }
+
+/**
+ * Devuelve un lugar que se reservó con `sumarAlRateLimit`: baja en uno el contador de la ventana vigente de la clave, sin bajar de
+ * cero. Quien reserva antes de saber si el pedido cuenta (reservar y esperar a la base es la única forma de que pedidos en paralelo no
+ * pasen el tope juntos) devuelve el lugar cuando el pedido resulta no contar. No toca una ventana que ya venció.
+ *
+ * @param clave - La misma que se sumó.
+ * @param ahora - Timestamp epoch ms. Por defecto: Date.now(). Inyectable para tests.
+ */
+export function restarAlRateLimit(clave: string, ahora: number = Date.now()): void {
+  purgarExpirados(ahora);
+  const bucket = buckets.get(clave);
+  if (bucket && bucket.contador > 0) bucket.contador -= 1;
+}

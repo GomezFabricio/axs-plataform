@@ -20,9 +20,17 @@ function diaSiguiente(dia: string): string {
   return new Date(Date.parse(`${dia}T00:00:00.000Z`) + MS_DE_UN_DIA).toISOString().slice(0, 10);
 }
 
+/** No hay ninguna lista de precios que ya haya empezado: el dominio no cotiza sin precios. Las rutas públicas la atrapan por tipo (503). */
+export class SinListaVigente extends Error {
+  constructor() {
+    super("No hay lista de precios vigente.");
+    this.name = "SinListaVigente";
+  }
+}
+
 /**
  * La lista que rige en `ahora`: la última cuya fecha ya llegó en Argentina. Si dos tienen la misma fecha, la que se cargó después.
- * Sin ninguna, lanza `Error("No hay lista de precios vigente.")`: el dominio no cotiza sin precios.
+ * Sin ninguna, lanza `SinListaVigente` («No hay lista de precios vigente.»): el dominio no cotiza sin precios.
  */
 export async function listaVigente(req: PayloadRequest, ahora: Date): Promise<ListaDePrecios> {
   const { docs } = await req.payload.find({
@@ -35,15 +43,24 @@ export async function listaVigente(req: PayloadRequest, ahora: Date): Promise<Li
     req,
   });
   const lista = docs[0];
-  if (!lista) throw new Error("No hay lista de precios vigente.");
+  if (!lista) throw new SinListaVigente();
   return lista;
 }
 
-/** La primera lista que todavía no rige en `ahora` (la que se avisa y se aplica después), o `null` si no hay ninguna cargada. */
-export async function proximaLista(req: PayloadRequest, ahora: Date): Promise<ListaDePrecios | null> {
+/**
+ * La primera lista que todavía no rige en `ahora` (la que se avisa y se aplica después), o `null` si no hay ninguna cargada. Con
+ * `soloAvisada`, la primera de las que ya tienen su primer aviso (`primerAvisoEn`): desde ahí la lista no se edita ni se borra (D51), y
+ * es lo único que se puede anunciar al público sin que después se corrija.
+ */
+export async function proximaLista(req: PayloadRequest, ahora: Date, opciones: { soloAvisada?: boolean } = {}): Promise<ListaDePrecios | null> {
   const { docs } = await req.payload.find({
     collection: "listas-de-precios",
-    where: { vigenteDesde: { greater_than_equal: `${diaSiguiente(diaArgentino(ahora))}T00:00:00.000Z` } },
+    where: {
+      and: [
+        { vigenteDesde: { greater_than_equal: `${diaSiguiente(diaArgentino(ahora))}T00:00:00.000Z` } },
+        ...(opciones.soloAvisada === true ? [{ primerAvisoEn: { exists: true } }] : []),
+      ],
+    },
     sort: ["vigenteDesde", "id"],
     limit: 1,
     depth: 0,
