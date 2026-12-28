@@ -41,6 +41,7 @@ import * as migration_20261227_174309_decants_pasarela_nota from './20261227_174
 import * as migration_20261227_231500_cobros_permisos_valores from './20261227_231500_cobros_permisos_valores';
 import * as migration_20261228_001500_listas_y_cupones from './20261228_001500_listas_y_cupones';
 import * as migration_20261228_021500_parametros_de_cobros from './20261228_021500_parametros_de_cobros';
+import * as migration_20261228_041500_suscripciones_y_cobros from './20261228_041500_suscripciones_y_cobros';
 
 export const migrations = [
   {
@@ -257,5 +258,10 @@ export const migrations = [
     up: migration_20261228_021500_parametros_de_cobros.up,
     down: migration_20261228_021500_parametros_de_cobros.down,
     name: '20261228_021500_parametros_de_cobros',
+  },
+  {
+    up: migration_20261228_041500_suscripciones_y_cobros.up,
+    down: migration_20261228_041500_suscripciones_y_cobros.down,
+    name: '20261228_041500_suscripciones_y_cobros',
   },
 ];

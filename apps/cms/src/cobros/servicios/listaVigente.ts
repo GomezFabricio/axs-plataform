@@ -92,8 +92,8 @@ function aCuponParaCotizar(cupon: Cupon, usos: number): CuponParaCotizar {
  * El cupón de ese código, o `null` si no existe. Lo da aunque esté apagado o vencido: decidir si vale es de `cuponVale`, con su
  * mensaje único (`Ese cupón no existe o ya no vale.`), para que quien prueba códigos no distinga un caso de otro.
  *
- * `usos` son las suscripciones que lo tienen y ya empezaron su servicio (`inicioDelServicio`). La colección de suscripciones nace
- * en la tarea 6, que completa esta cuenta; hasta entonces ninguna lo usó y cuenta cero.
+ * `usos` son las suscripciones que lo tienen y pagaron al menos una vez (`pagadoHasta` escrito), en cualquier estado: una que lo
+ * reservó y todavía no pagó (`pendiente`) no gasta un uso, y una que pagó y después se dio de baja sí (diseño, sección 5).
  */
 export async function buscarCupon(req: PayloadRequest, codigo: string): Promise<CuponParaCotizar | null> {
   const { docs } = await req.payload.find({
@@ -105,5 +105,12 @@ export async function buscarCupon(req: PayloadRequest, codigo: string): Promise<
     req,
   });
   const cupon = docs[0];
-  return cupon ? aCuponParaCotizar(cupon, 0) : null;
+  if (!cupon) return null;
+  const { totalDocs: usos } = await req.payload.count({
+    collection: "suscripciones",
+    where: { and: [{ cupon: { equals: cupon.id } }, { pagadoHasta: { exists: true } }] },
+    overrideAccess: true,
+    req,
+  });
+  return aCuponParaCotizar(cupon, usos);
 }

@@ -7,9 +7,15 @@ import sharp from "sharp";
 import { fileURLToPath } from "url";
 import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
 import { Clientas } from "./src/collections/Clientas";
+import { AvisosDePago } from "./src/collections/cobros/AvisosDePago";
+import { AvisosEnviados } from "./src/collections/cobros/AvisosEnviados";
 import { CambiosDeParametros } from "./src/collections/cobros/CambiosDeParametros";
+import { Cobros } from "./src/collections/cobros/Cobros";
 import { Cupones } from "./src/collections/cobros/Cupones";
 import { ListasDePrecios } from "./src/collections/cobros/ListasDePrecios";
+import { RevisionesDeCobros } from "./src/collections/cobros/RevisionesDeCobros";
+import { SucesosPendientes } from "./src/collections/cobros/SucesosPendientes";
+import { Suscripciones } from "./src/collections/cobros/Suscripciones";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
 import { Perfiles } from "./src/collections/Perfiles";
@@ -112,7 +118,25 @@ export default buildConfig({
     fallbackLanguage: "es",
     translations: { es: TEXTOS_DEL_PANEL },
   },
-  collections: [Clientas, Usuarios, Perfiles, CambiosDeAcceso, Medios, Videos, Sitios, Productos, ListasDePrecios, Cupones, CambiosDeParametros],
+  collections: [
+    Clientas,
+    Usuarios,
+    Perfiles,
+    CambiosDeAcceso,
+    Medios,
+    Videos,
+    Sitios,
+    Productos,
+    ListasDePrecios,
+    Cupones,
+    CambiosDeParametros,
+    Suscripciones,
+    Cobros,
+    AvisosDePago,
+    RevisionesDeCobros,
+    AvisosEnviados,
+    SucesosPendientes,
+  ],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,
   globals: [Parametros],

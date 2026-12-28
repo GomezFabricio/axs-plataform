@@ -8,11 +8,13 @@ import type { ClavePermiso } from "@/permisos/catalogo";
 import { completarPermisos } from "@/permisos/motor";
 import type { TipoDePersona } from "@/permisos/tipos";
 import {
+  crearAvisoDePago,
   crearClienta,
   crearPerfil,
   crearPersona,
   crearProducto,
   crearSitio,
+  crearSuscripcion,
   imagenDePrueba,
   obtenerPayloadDeTest,
   publicadoDe,
@@ -506,6 +508,33 @@ const CASOS_DE_PRECIOS_Y_CUPONES: Partial<Record<ClavePermiso, CasoDePermiso>> =
 };
 
 /**
+ * Los casos de `cobros.ver` y `cobros.administrar` (tarea 6): el primero lee la suscripción de su cliente; el segundo, un aviso de
+ * pago, que ni quien tiene `cobros.ver` y todas las clientas lee.
+ */
+const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
+  "cobros.ver": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const suscripcion = await crearSuscripcion(clienta);
+      const respuesta = await pedir("GET", "/api/suscripciones", { como: persona });
+      const ids =
+        respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];
+      return resultadoDe("GET /api/suscripciones", respuesta.status, 200, ids.includes(suscripcion.id));
+    },
+  },
+  "cobros.administrar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const aviso = await crearAvisoDePago();
+      const respuesta = await pedir("GET", "/api/avisos-de-pago", { como: persona });
+      const ids =
+        respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];
+      return resultadoDe("GET /api/avisos-de-pago", respuesta.status, 200, ids.includes(aviso.id));
+    },
+  },
+};
+
+/**
  * Todos los casos. Los grupos de arriba son parciales; que juntos cubran el catálogo entero lo
  * comprueba el primer test.
  */
@@ -520,6 +549,7 @@ const CASOS = {
   ...CASOS_DEL_REGISTRO,
   ...CASOS_DE_PARAMETROS,
   ...CASOS_DE_PRECIOS_Y_CUPONES,
+  ...CASOS_DE_COBROS,
 } as Record<ClavePermiso, CasoDePermiso>;
 
 /**
@@ -529,8 +559,6 @@ const CASOS = {
  * `reglas-de-aislamiento.test.ts`).
  */
 const CASOS_PENDIENTES: Readonly<Record<string, string>> = {
-  "cobros.ver": "tarea 6",
-  "cobros.administrar": "tarea 6",
   "cobros.pagar": "tarea 16",
   "cobros.confirmarTransferencias": "tarea 16",
   "cobros.darDeBaja": "tarea 21",

@@ -1,8 +1,10 @@
-import type { CollectionConfig } from "payload";
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook, CollectionConfig } from "payload";
 import { number, text } from "payload/shared";
 import type { NumberFieldValidation, TextFieldValidation } from "payload/shared";
 import { esSlugReservado } from "@axs/cms-client";
 import { ocultarSinPermiso, regla, reglaDeCampo } from "../permisos/acceso";
+import { esActorDeSistema } from "../permisos/actorDeSistema";
+import { PermisoDenegado } from "../permisos/errores";
 import { esSlugDeSubdominio, MENSAJE_DEL_SLUG_QUE_NO_SIRVE_DE_SUBDOMINIO } from "../secciones/contrato/subdominio";
 import {
   abrirElRegistro,
@@ -52,6 +54,36 @@ const validarSlug: TextFieldValidation = (valor, opciones) => {
   return esSlugReservado(valor) ? "Ese nombre está reservado. Elegí otro." : true;
 };
 
+/** Lo que dice un cliente con cobros que se intenta borrar: el borrado del contenido es otra acción (D42). */
+const MENSAJE_DE_CLIENTA_CON_COBROS = "Este cliente tiene cobros: usá «Borrar el contenido» desde su suscripción.";
+const MENSAJE_DE_LA_ANONIMIZACION = "La anonimización de un cliente la fija solo el sistema.";
+
+/**
+ * Borrar una clienta (D42): se rechaza si tiene cobros, que son el libro del dinero y no se borran ni quedan sin dueño, tampoco por
+ * el sistema. Sin cobros, se borran con ella sus suscripciones (una cortesía, o una pendiente que nadie pagó), en la misma
+ * transacción y sin hooks: `suscripciones.clienta` es obligatoria y la clave foránea de la base haría fallar el borrado con un error
+ * ajeno. Va después de `recordarTitularesDeLaClienta`, que solo lee.
+ */
+const rechazarBorrarConCobrosYBorrarSusSuscripciones: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  const clienta = Number(id);
+  const { totalDocs } = await req.payload.db.count({ collection: "cobros", where: { clienta: { equals: clienta } }, req });
+  if (totalDocs > 0) throw new PermisoDenegado(MENSAJE_DE_CLIENTA_CON_COBROS);
+  await req.payload.db.deleteMany({ collection: "suscripciones", where: { clienta: { equals: clienta } }, req });
+};
+
+/**
+ * `anonimizadaEn` lo fija solo el sistema (el borrado del contenido). El acceso de campo cierra el REST, pero no corre con
+ * `overrideAccess`: sin este hook, cualquiera con la API local marcaría a una clienta como borrada. Se juzga contra lo guardado.
+ */
+const soloElSistemaFijaLaAnonimizacion: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+  const nueva = data["anonimizadaEn"];
+  if (nueva === undefined || esActorDeSistema(req.user)) return data;
+  const guardada = operation === "update" ? (originalDoc as { anonimizadaEn?: unknown } | undefined)?.anonimizadaEn : undefined;
+  const instante = (valor: unknown): number | null => (typeof valor === "string" && !Number.isNaN(Date.parse(valor)) ? Date.parse(valor) : null);
+  if (instante(nueva) !== instante(guardada)) throw new PermisoDenegado(MENSAJE_DE_LA_ANONIMIZACION);
+  return data;
+};
+
 /**
  * Colección de tenants (clientas). Cada registro representa una clienta de la plataforma.
  * Sabrina es el primer tenant (slug: "sabrina").
@@ -81,9 +113,10 @@ export const Clientas: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [abrirElRegistro, rechazarLoteSinTransaccion("varios clientes")],
+    beforeChange: [soloElSistemaFijaLaAnonimizacion],
     // Borrar una clienta le quita esa clienta a sus personas por la clave foránea, sin hooks de
     // `usuarios`: el registro de cambios lo anota acá, dentro de la misma transacción.
-    beforeDelete: [recordarTitularesDeLaClienta],
+    beforeDelete: [recordarTitularesDeLaClienta, rechazarBorrarConCobrosYBorrarSusSuscripciones],
     afterDelete: [registrarBorradoDeClienta],
     afterOperation: [comprobarQueSeAnoto],
   },
@@ -146,6 +179,21 @@ export const Clientas: CollectionConfig = {
         // Segunda barrera, además de la regla de la colección: los lugares son un dato comercial de Axs.
         create: reglaDeCampo("clientas.crear"),
         update: reglaDeCampo("clientas.editar"),
+      },
+    },
+    {
+      name: "anonimizadaEn",
+      type: "date",
+      label: "Anonimizada el",
+      admin: {
+        date: { pickerAppearance: "dayAndTime" },
+        description: "Cuándo se borró el contenido del cliente. Lo fija solo el sistema: la fila queda, anonimizada, para que los cobros sigan teniendo dueño.",
+        readOnly: true,
+      },
+      access: {
+        // Segunda barrera, además de `soloElSistemaFijaLaAnonimizacion`: ninguna persona lo escribe, tampoco Axs.
+        create: () => false,
+        update: () => false,
       },
     },
   ],

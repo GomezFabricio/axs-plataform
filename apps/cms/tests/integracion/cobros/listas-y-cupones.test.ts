@@ -11,6 +11,7 @@ import {
   crearListaDePrecios,
   crearPerfil,
   crearPersona,
+  crearSuscripcion,
   obtenerPayloadDeTest,
   peticionDeSistema,
   quitarListaDePrecios,
@@ -517,6 +518,21 @@ describe("buscarCupon", () => {
     await crearCupon({ codigo: "SINUSOS27", usosMaximos: 1 });
 
     expect((await buscarCupon(await peticionDeSistema(), "SINUSOS27"))?.usos).toBe(0);
+  });
+
+  it("buscarCupon cuenta las que pagaron y no las pendientes", async () => {
+    const cupon = await crearCupon({ codigo: "CUENTAUSOS27", usosMaximos: 3 });
+    const otro = await crearCupon({ codigo: "OTROCUPON27" });
+    // Pagó y sigue activa, pagó y se dio de baja, y una que lo reservó y todavía no pagó nada.
+    await crearSuscripcion(await crearClienta(), { cupon: cupon.id, descuento: 10, periodosConDescuento: 1 });
+    await crearSuscripcion(await crearClienta(), { cupon: cupon.id, estado: "dadaDeBaja", terminadaEn: "2027-01-01T00:00:00.000Z" });
+    await crearSuscripcion(await crearClienta(), { cupon: cupon.id, estado: "pendiente", pagadoHasta: null, inicioDelServicio: null });
+    // Una que paga con otro cupón y una sin cupón no suman.
+    await crearSuscripcion(await crearClienta(), { cupon: otro.id });
+    await crearSuscripcion(await crearClienta());
+
+    expect((await buscarCupon(await peticionDeSistema(), "CUENTAUSOS27"))?.usos).toBe(2);
+    expect((await buscarCupon(await peticionDeSistema(), "OTROCUPON27"))?.usos).toBe(1);
   });
 
   it("un cupón sin tope ni vencimiento los da en null, y sin cantidad de períodos, también", async () => {

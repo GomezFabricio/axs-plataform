@@ -29,7 +29,7 @@ import { pedir } from "../soporte/http";
  */
 
 /** Colecciones que guardan datos de una clienta: leer, editar y borrar se filtran por clienta. */
-const CON_DATOS_DE_CLIENTA = ["clientas", "medios", "usuarios", "videos", "sitios", "productos"];
+const CON_DATOS_DE_CLIENTA = ["clientas", "medios", "usuarios", "videos", "sitios", "productos", "suscripciones", "cobros", "revisiones-de-cobros"];
 
 /**
  * Colecciones con autenticación (las que tienen regla de desbloquear). Los tests se generan antes de
@@ -49,6 +49,12 @@ const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
     "Los cupones los lee solo quien tiene `cobros.administrar` y los escribe quien tiene `cupones.editar`, los dos de nivel plataforma: quien tiene una lista de clientas no los tiene, así que los ve solo quien ve a todas. Son de Axs, no datos de una clienta.",
   "cambios-de-parametros":
     "El registro de cambios de parámetros y de precios lo lee solo quien tiene `parametros.ver`, de nivel plataforma: quien tiene una lista de clientas no lo tiene, así que lo ve solo quien ve a todas. Nombra decisiones de Axs, no datos de una clienta.",
+  "avisos-de-pago":
+    "Los avisos de pago los lee solo quien tiene `cobros.administrar`, de nivel plataforma: quien tiene una lista de clientas no lo tiene (lo fija colecciones.test.ts), así que los ve solo quien ve a todas. Son avisos de Mercado Pago, sin cliente propio.",
+  "avisos-enviados":
+    "Los avisos enviados los lee solo quien tiene `cobros.administrar`, de nivel plataforma: quien tiene una lista de clientas no lo tiene, así que los ve solo quien ve a todas. Es la marca de un correo mandado, sin cliente propio.",
+  "sucesos-pendientes":
+    "Los sucesos pendientes los lee solo quien tiene `cobros.administrar`, de nivel plataforma: quien tiene una lista de clientas no lo tiene, así que los ve solo quien ve a todas. Guardan la clienta para entregar el suceso, pero ninguna persona de un cliente los ve.",
 };
 
 /** Colecciones que todavía no pasan por el motor y guardan datos de una clienta, con su tarea. */

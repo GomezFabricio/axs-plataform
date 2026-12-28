@@ -23,6 +23,7 @@ import { comprobarQueNingunaNotaTengaTexto } from '../migrations/20261227_174309
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLosPermisosDeCobros } from '../migrations/20261227_231500_cobros_permisos_valores'
 import { comprobarQueNoHayListasNiCuponesDePersonas } from '../migrations/20261228_001500_listas_y_cupones'
 import { comprobarQueNoHayCambiosDeParametros } from '../migrations/20261228_021500_parametros_de_cobros'
+import { comprobarQueNoHayDatosDeCobros } from '../migrations/20261228_041500_suscripciones_y_cobros'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -144,6 +145,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaTabla(db, 'suscripciones'), comprobar: comprobarQueNoHayDatosDeCobros },
   { sigue: (db) => existeLaTabla(db, 'cambios_de_parametros'), comprobar: comprobarQueNoHayCambiosDeParametros },
   { sigue: (db) => existeLaTabla(db, 'listas_de_precios'), comprobar: comprobarQueNoHayListasNiCuponesDePersonas },
   { sigue: siempre, comprobar: valoresDeLosPermisosDeCobros },

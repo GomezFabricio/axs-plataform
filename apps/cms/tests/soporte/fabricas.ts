@@ -7,8 +7,9 @@ import sharp from "sharp";
 import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
-import type { Clienta, Cupon, ListaDePrecios, Medio, Perfil, Producto, Sitio, Usuario, Video } from "@/payload-types";
+import type { AvisoDePago, Clienta, Cobro, Cupon, ListaDePrecios, Medio, Perfil, Producto, Sitio, Suscripcion, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
+import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA, CLAVE_DUENO_AXS } from "@/permisos/perfilesDuenos";
 import type { Alcance, TipoDePersona } from "@/permisos/tipos";
@@ -427,6 +428,76 @@ export async function crearCupon(datos?: Partial<Cupon>): Promise<Cupon> {
     overrideAccess: true,
     user: ACTOR_DE_SISTEMA,
   });
+}
+
+const MS_DE_UN_DIA_DE_TEST = 86_400_000;
+
+/**
+ * Una suscripción de prueba, escrita como sistema (ninguna persona escribe una: el acceso de la colección lo cierra). Por defecto,
+ * automática, activa y pagada por treinta días más. `datos` pisa cualquier campo; para una cortesía pasar `medio: "cortesia"` y su
+ * `motivoDeCortesia`.
+ */
+export async function crearSuscripcion(clienta: Pick<Clienta, "id">, datos?: Partial<Omit<Suscripcion, "clienta">>): Promise<Suscripcion> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "suscripciones",
+    data: {
+      clienta: clienta.id,
+      plan: "generico",
+      periodicidad: "mensual",
+      medio: "automatico",
+      estado: "activa",
+      monto: 29900,
+      montoSinCupon: 29900,
+      referencia: nuevaReferencia(),
+      inicioDelServicio: new Date().toISOString(),
+      pagadoHasta: new Date(Date.now() + 30 * MS_DE_UN_DIA_DE_TEST).toISOString(),
+      ...datos,
+    },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/**
+ * Un cobro de prueba, escrito como sistema: el cobro de un período de la clienta, pendiente y de 29900 pesos por Mercado Pago.
+ * `datos` pisa cualquier campo. Un cobro no se borra por la API: el test que lo necesita lo quita con `quitarCobrosDe`.
+ */
+export async function crearCobro(clienta: Pick<Clienta, "id">, datos?: Partial<Omit<Cobro, "clienta">>): Promise<Cobro> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "cobros",
+    data: { clienta: clienta.id, concepto: "periodo", monto: 29900, medio: "mercadoPago", estado: "pendiente", referencia: nuevaReferencia(), ...datos },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/**
+ * Un aviso de pago de prueba, escrito como sistema, con un `idDeLaPeticion` propio de cada llamada. `datos` pisa cualquier campo.
+ */
+export async function crearAvisoDePago(datos?: Partial<AvisoDePago>): Promise<AvisoDePago> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "avisos-de-pago",
+    data: {
+      topico: "payment",
+      idDelRecurso: `${siguiente()}`,
+      idDeLaPeticion: `peticion-${siguiente()}-${Math.random().toString(36).slice(2, 10)}`,
+      recibidoEn: new Date().toISOString(),
+      estado: "recibido",
+      ...datos,
+    },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/** Quita directo de la base los cobros y las suscripciones de una clienta, sin hooks: por la API un cobro no se borra. */
+export async function quitarCobrosYSuscripcionesDe(clienta: Pick<Clienta, "id">): Promise<void> {
+  const payload = await obtenerPayloadDeTest();
+  await payload.db.deleteMany({ collection: "cobros", where: { clienta: { equals: clienta.id } } });
+  await payload.db.deleteMany({ collection: "suscripciones", where: { clienta: { equals: clienta.id } } });
 }
 
 /** Una petición de la API local con esa persona como `user`, como la que arma Payload con su sesión. */

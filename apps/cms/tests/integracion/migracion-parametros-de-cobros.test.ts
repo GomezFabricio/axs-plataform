@@ -9,7 +9,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 /**
  * La migración de los parámetros de cobros (tarea 5 del proyecto de suscripciones y cobros): las columnas del grupo `cobros` del
- * global `parametros` y la tabla `cambios_de_parametros`. Es la última registrada, la primera que baja: entra en la tanda de D91 del
+ * global `parametros` y la tabla `cambios_de_parametros`. Entra en la tanda de D91 del
  * molde de marca personal, así que su `down()` empieza por las negativas de toda la tanda y después por la suya, y se niega, antes
  * de tocar nada, si el registro tiene alguna entrada (D52): soltarlo borraría los cambios y los valores que Axs eligió. La negativa
  * propia, sin la de la tanda, se prueba aparte en `migracion-parametros-de-cobros-sin-la-tanda.test.ts`.
@@ -71,9 +71,10 @@ async function quitarEntrada(id: number): Promise<void> {
 }
 
 describe("la migración de los parámetros de cobros", () => {
-  it("es la última registrada: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(PARAMETROS.name);
-    expect(migrations.at(-2)?.name.endsWith("_listas_y_cupones")).toBe(true);
+  it("va después de la de las listas de precios y los cupones y antes de la de las suscripciones y los cobros, que es la última registrada", () => {
+    expect(migrations.at(-2)?.name).toBe(PARAMETROS.name);
+    expect(migrations.at(-3)?.name.endsWith("_listas_y_cupones")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
   });
 
   it("crea las 41 columnas del grupo cobros en `parametros` y la tabla del registro, vacía", async () => {

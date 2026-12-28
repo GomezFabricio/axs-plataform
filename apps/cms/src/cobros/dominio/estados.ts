@@ -12,6 +12,13 @@ export type EstadoDeSuscripcion = (typeof ESTADOS_DE_SUSCRIPCION)[number];
 export const ESTADOS_DE_COBRO = ["pendiente", "aprobado", "rechazado", "reembolsado", "contracargo", "enDisputa", "anulado"] as const;
 export type EstadoDeCobro = (typeof ESTADOS_DE_COBRO)[number];
 
+/**
+ * Los estados de cada débito de una suscripción (DP3, D47). Solo uno es `vigente`; el que se reemplaza pasa a `cancelando` hasta que
+ * Mercado Pago contesta `cancelled`.
+ */
+export const ESTADOS_DE_DEBITO = ["pedido", "pendiente", "autorizado", "pausado", "cancelando", "cancelado"] as const;
+export type EstadoDeDebito = (typeof ESTADOS_DE_DEBITO)[number];
+
 export type MedioDeSuscripcion = "automatico" | "transferencia" | "cortesia";
 
 /** De lo que dice Mercado Pago (`status`) a los estados de un cobro (DP3). */

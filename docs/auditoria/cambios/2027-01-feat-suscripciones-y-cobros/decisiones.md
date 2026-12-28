@@ -626,3 +626,46 @@ cinco de todos los correos; el tipo de correo decide las suyas (`marcasPermitida
 inicial dice «Tu código de trámite es {codigo}.». La sección 18 no pide el código en `arrepentimientoRecibido`, así que ahí no
 vale. Además, un cambio de parámetros o de una lista sola (creada o cambiada por id) no se hace con `disableTransaction`: sin
 transacción no habría cómo deshacerlo si la entrada no se pudiera escribir. [Decidido por el controlador, a confirmar por Fabricio]
+
+## D69: Suscripciones, cobros y sus libros: lo que la tarea 6 fija para las que siguen (2026-12-28)
+
+**Qué:**
+
+- **Seis colecciones**, todas en `apps/cms/src/collections/cobros/`: `suscripciones`, `cobros`, `avisos-de-pago`, `revisiones-de-cobros`,
+  `avisos-enviados` y `sucesos-pendientes`, con `lockDocuments: false`, `disableBulkEdit` y `disableBulkDelete`. Las tres con cliente
+  (`suscripciones`, `cobros`, `revisiones-de-cobros`) pasan `campoClienta: "clienta"` y `admin.baseFilter`; las otras tres se leen con
+  `cobros.administrar`, de nivel plataforma, y están en `SIN_DATOS_DE_CLIENTA` con la razón de `cambios-de-acceso` (L5 del preflight).
+- **Solo el sistema las escribe.** Crear, editar y borrar son `false` para toda persona, y el hook `soloElSistemaCambia` cierra la API
+  local con `overrideAccess`: **un servicio escribe con `user: ACTOR_DE_SISTEMA` (o con `peticionDelSistema(req)`) y
+  `overrideAccess: true`**. Con `overrideAccess: true` y sin `user` se rechaza. Las excepciones son `revisiones-de-cobros`, que quien
+  tiene `cobros.administrar` resuelve (cambia solo `resueltaEn` y `nota`; `resueltaPor` lo pone el hook con quien opera, no quien lo
+  pida), y `clientas.anonimizadaEn`, que fija solo el sistema.
+- **Los libros no se borran,** tampoco con `overrideAccess` ni por el sistema: `cobros` (`Los cobros no se borran.`), `avisos-de-pago`,
+  `revisiones-de-cobros`, `avisos-enviados` y `sucesos-pendientes`. Una suscripción con cobros tampoco (`Una suscripción con cobros no se
+  borra.`): sin cobros, solo se borra con su cliente. **El historial de `suscripciones` y de `cobros` solo crece:** quien lo escribe pasa
+  la lista entera (Payload reemplaza el arreglo) con las entradas de antes, iguales y en su orden, y las nuevas al final; un cambio que
+  no menciona `historial` no lo toca. De un aviso de pago guardado no cambia nada de lo que llegó (`topico`, `idDelRecurso`,
+  `idDeLaPeticion`, `recibidoEn`, `cuerpo`); cambian el estado, los intentos y el error. La clienta y la referencia de una suscripción y
+  de un cobro no cambian nunca.
+- **M10:** el id del débito de cada fila de `suscripciones.debitos` se llama `idDelDebito` (índice único sobre `id_del_debito`, que deja
+  repetir el nulo); el `id` de la fila queda el de Payload. **M12:** `suscripciones.cambioPendiente` (`plan`, `periodicidad`,
+  `pedidoEn`, `pedidoPor`). `ESTADOS_DE_DEBITO` está en `cobros/dominio/estados.ts`.
+- **La migración `20261228_041500_suscripciones_y_cobros`** crea las nueve tablas (con las de `debitos` y `historial`) y
+  `clientas.anonimizada_en`, y a mano los dos índices únicos parciales: una suscripción viva por cliente (`estado` fuera de
+  `dadaDeBaja` y `borrada`) y un solo débito vigente por suscripción. Su negativa (primera de `NEGATIVAS`) mira las seis tablas más los
+  clientes anonimizados, y **no cuenta las suscripciones `medio = cortesia` con el motivo «Clienta anterior a los cobros»** (G2(a)). Con un
+  cobro en `cobros` se niega por esa tabla antes de llegar a la cortesía, así que «sin cobros» queda cubierto sin consultarlos de nuevo.
+  **La migración de cortesía (tarea 7) tiene que quitar exactamente esas filas** (`medio`, motivo y sin cobros) en su `down()`.
+- **`buscarCupon` cuenta como uso** a las suscripciones con ese cupón y `pagadoHasta` escrito, en cualquier estado: una pendiente que lo
+  reservó no gasta un uso, una que pagó y se dio de baja sí (L10). Es lo que dice la sección 5 («pagaron al menos una vez»); la tarea 4
+  lo había apuntado a `inicioDelServicio`, que en el plan a medida se escribe al publicar y no al pagar.
+- **Borrar un cliente (D42, M13(3))** rechaza si tiene cobros (`Este cliente tiene cobros: usá «Borrar el contenido» desde su
+  suscripción.`, también por el sistema) y, sin cobros, borra sus suscripciones en la misma transacción y sin hooks: la clave foránea de
+  `suscripciones.clienta_id` es obligatoria y la base fallaría con un error ajeno. [A confirmar por Fabricio: borrar un cliente borra sus
+  suscripciones sin cobros.]
+- **Por ahora no hay un índice que impida repetir una revisión abierta del mismo tipo y objeto:** el objeto de una revisión es un cobro,
+  una suscripción o una clienta según el tipo, y `avisoQueFalla` no tiene ninguno. Lo juzga el servicio que la abre (tareas 12 y 19).
+- **Los hooks toman la hora con `new Date()` donde hace falta:** el puerto `Reloj` nace en la tarea 9. Ninguno la necesita todavía.
+
+**Por qué:** son nombres, reglas y formas que las tareas 7 a 22b consumen y que el plan no fija del todo. **Si está mal:** son cambios
+de un archivo cada una (el hook, el campo o la migración); lo único caro de mover es el nombre de una columna.
