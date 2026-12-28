@@ -16,6 +16,7 @@
     "permisos:clave-provisoria": "payload run src/scripts/claveProvisoria.ts",
     "permisos:quitar-modelo-anterior": "payload run src/scripts/quitar.ts",
     "cobros:avanzar": "payload run src/scripts/cobros/avanzar.ts",
+    "cobros:conciliar": "payload run src/scripts/cobros/conciliar.ts",
     "migrate": "payload migrate",
     "migrate:create": "payload migrate:create",
     "migrate:status": "payload migrate:status",

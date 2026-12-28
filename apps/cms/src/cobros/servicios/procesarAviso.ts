@@ -134,7 +134,11 @@ async function marcarIgnorado(payload: Payload, id: number, deps: Dependencias):
   });
 }
 
-/** El aviso queda `fallido` con un intento más y el error; con cinco, abre `avisoQueFalla` en la misma transacción. */
+/**
+ * El aviso queda `fallido` con un intento más y el error; al quinto, abre `avisoQueFalla` en la misma transacción. Una sola vez por
+ * aviso: después del quinto lo sigue reprocesando la conciliación (tarea 19), y sus fallas no abren otra, tampoco con la de antes
+ * resuelta. Los intentos suben con el candado del aviso, así que una sola transacción ve el quinto.
+ */
 async function marcarFallido(payload: Payload, id: number, error: unknown, deps: Dependencias): Promise<void> {
   await conCandado(payload, claveDelAviso(id), async (req) => {
     const aviso = await req.payload.findByID({ collection: "avisos-de-pago", id, depth: 0, overrideAccess: true, req });
@@ -148,7 +152,7 @@ async function marcarFallido(payload: Payload, id: number, error: unknown, deps:
       overrideAccess: true,
       req,
     });
-    if (intentos >= INTENTOS_DE_UN_AVISO) {
+    if (intentos === INTENTOS_DE_UN_AVISO) {
       await abrirRevision(req, "avisoQueFalla", {
         detalle: `El aviso de pago ${id} falló ${INTENTOS_DE_UN_AVISO} veces: hay que revisarlo a mano.`,
       });

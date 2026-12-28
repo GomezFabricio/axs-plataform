@@ -190,6 +190,20 @@ export async function pasarDebitosACancelando(req: PayloadRequest, suscripcionId
 }
 
 /**
+ * Una cancelación que la conciliación repitió y no entró (sección 10, D47): suma uno a `intentosDeCancelar` del débito, si sigue
+ * `cancelando`. Devuelve cuántos lleva, o nulo si ya no está `cancelando` (otro proceso la confirmó mientras tanto) y no hay nada que
+ * contar. Corre con la `req` de quien tiene el candado de la suscripción.
+ */
+export async function anotarCancelacionQueNoEntro(req: PayloadRequest, suscripcionId: number, idDelDebito: string): Promise<number | null> {
+  const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  const fila = filas.find((una) => una.idDelDebito === idDelDebito);
+  if (fila === undefined || fila.estado !== "cancelando") return null;
+  const intentos = (fila.intentosDeCancelar ?? 0) + 1;
+  await escribirDebitos(req, suscripcionId, filas.map((una) => (una === fila ? { ...una, intentosDeCancelar: intentos } : una)));
+  return intentos;
+}
+
+/**
  * Cancela un débito que ya no tiene que cobrar (D47): lo pasa a `cancelando` (si no lo estaba) y deja de ser vigente, confirma, le
  * pide la cancelación al proveedor **fuera de la transacción** y, si el proveedor dice `cancelado`, lo anota con `canceladoEn`. Si la
  * llamada falla o se corta, el débito queda `cancelando` y la conciliación la repite (sección 10); no lanza por eso.
