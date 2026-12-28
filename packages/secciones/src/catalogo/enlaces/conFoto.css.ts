@@ -1,4 +1,4 @@
-import { CON_MOVIMIENTO, MENOS_MOVIMIENTO } from "../../movimiento/seMueve";
+import { CON_MOVIMIENTO, MENOS_MOVIMIENTO } from "../../movimiento/consultas";
 
 /*
  * La hoja de los enlaces con foto (tarea 12 del rediseño de los sitios, la sección «Escribinos.» de la maqueta `direccion-a-v5.html`),

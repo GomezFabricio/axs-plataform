@@ -1,4 +1,4 @@
-import { CON_MOVIMIENTO } from "../../movimiento/seMueve";
+import { CON_MOVIMIENTO } from "../../movimiento/consultas";
 
 /*
  * La hoja de la ficha de la vitrina (tarea 11 del rediseño de los sitios, la ficha de `direccion-a-v5.html`), como texto: el paquete no

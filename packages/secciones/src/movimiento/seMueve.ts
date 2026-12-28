@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ClaveEstilo } from "@axs/cms-client";
+import { MENOS_MOVIMIENTO } from "./consultas";
 import { ESTILO_POR_OMISION, seMueveSegun } from "./seMueveSegun";
 
 /**
@@ -9,20 +10,11 @@ import { ESTILO_POR_OMISION, seMueveSegun } from "./seMueveSegun";
  * el estilo de animación que eligió la clienta (`sin-animacion` se comporta como quien pidió menos movimiento) y lo
  * que le pide el dispositivo. Ninguna otra parte del paquete ni de un sitio le pregunta al dispositivo: toda
  * sección, y todo componente de un sitio, usa `useSeMueve`. La CSS hace lo mismo con
- * `@media (prefers-reduced-motion: reduce)` y `[data-movimiento="sin-animacion"]` (cada sitio dice sus reglas).
+ * `@media MENOS_MOVIMIENTO` y `[data-movimiento="sin-animacion"]` (cada sitio dice sus reglas).
  */
 
-/**
- * La consulta del pedido de menos movimiento. Se exporta para lo que la decide sin JavaScript (el `<source media>` del cuadro quieto
- * del giro): así la consulta se escribe en un solo lugar, y nadie más le pregunta al dispositivo desde JavaScript.
- */
-export const MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
-
-/**
- * La consulta de quien no pidió menos movimiento: la usa la CSS que solo anima entonces (la entrada de la portada con giro), así toda
- * animación vive dentro de ella y no hay nada que cancelar con menos movimiento. Se escribe acá por lo mismo que `MENOS_MOVIMIENTO`.
- */
-export const CON_MOVIMIENTO = "(prefers-reduced-motion: no-preference)";
+// Las consultas viven en `consultas.ts`, sin `"use client"`, para que una sección de servidor las pueda escribir en su hoja.
+export { CON_MOVIMIENTO, MENOS_MOVIMIENTO } from "./consultas";
 
 export const ContextoDeMovimiento = createContext<ClaveEstilo>(ESTILO_POR_OMISION);
 

@@ -1,21 +1,15 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
+import { CONSULTA_DE_CUADROS_GRANDES, CONSULTA_DE_ESCRITORIO } from "./consultas";
 
 /**
  * Lo que las dos secciones de lujo le preguntan al navegador: la conexión, el ancho de la pantalla y si la sección está en
  * pantalla. Lo usan la pasarela y el producto estrella; ninguna escucha el scroll.
  */
 
-/** Desde este ancho, el material grande y las columnas de escritorio; debajo, el chico y una columna. */
-export const ANCHO_DE_ESCRITORIO = 768;
-export const CONSULTA_DE_ESCRITORIO = `(min-width: ${ANCHO_DE_ESCRITORIO}px)`;
-
-/**
- * Cuándo el producto estrella usa los cuadros grandes (D66): desde 1024 px de ancho o con un puntero fino (un mouse). Debajo de eso y
- * con el dedo (un celular, un iPad en vertical) usa los chicos, que ocupan la mitad de memoria.
- */
-export const CONSULTA_DE_CUADROS_GRANDES = "(min-width: 1024px), (pointer: fine)";
+// Las consultas de pantalla viven en `consultas.ts`, sin `"use client"`, para que un archivo sin `"use client"` las pueda usar.
+export { ANCHO_DE_ESCRITORIO, CONSULTA_DE_CUADROS_GRANDES, CONSULTA_DE_ESCRITORIO } from "./consultas";
 
 /** Lo que el navegador dice de sí mismo. Nulo en el servidor y en la primera pasada del cliente, así la hidratación coincide. */
 export interface DatosDelNavegador {

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { CONSULTA_DE_ESCRITORIO } from "../navegador";
+import { CONSULTA_DE_ESCRITORIO } from "../consultas";
 
 /** Lo que comparten el escenario estático y el de video: el tamaño del póster, la curva y cómo una capa llena el escenario. El corte de pantalla está en `../navegador`. */
 

@@ -106,14 +106,14 @@ describe("useSeMueve", () => {
 });
 
 describe("nadie más pregunta al dispositivo", () => {
-  it("useReducedMotion y prefers-reduced-motion en JavaScript aparecen solo en movimiento/seMueve.ts", () => {
+  it("useReducedMotion y prefers-reduced-motion en JavaScript aparecen solo en movimiento/consultas.ts", () => {
     const archivos = archivosDe(join(RAIZ, "src"), [".ts", ".tsx"]);
     const hallados = archivos
       .map((archivo) => relative(RAIZ, archivo))
       .filter((archivo) => /useReducedMotion|prefers-reduced-motion/.test(readFileSync(join(RAIZ, archivo), "utf8")));
 
     expect(archivos.length).toBeGreaterThan(10);
-    expect(hallados).toEqual(["src/movimiento/seMueve.ts"]);
+    expect(hallados).toEqual(["src/movimiento/consultas.ts"]);
   });
 });
 
@@ -125,5 +125,31 @@ describe("la decisión se puede llamar desde un componente de servidor", () => {
     expect(empiezaConUseClient("src/movimiento/seMueve.ts")).toBe(true);
     const barril = readFileSync(join(RAIZ, "src/movimiento/index.ts"), "utf8");
     expect(barril).toMatch(/export \{ seMueveSegun \} from "\.\/seMueveSegun"/);
+  });
+
+  // Tarea 17: `conFoto.css.ts` (de un componente de servidor) tomaba `CON_MOVIMIENTO` de `seMueve.ts`; en el servidor, todo lo que
+  // exporta un archivo de cliente es una referencia que lanza al llamarla, y la hoja salía con `@media function(){throw …}`: la foto
+  // de «Escribinos.» no se acercaba y la regla de menos movimiento tampoco valía.
+  it("ningún archivo sin use client toma una constante de un archivo con use client: en un componente de servidor llegaría como una función", () => {
+    const fuentes = archivosDe(join(RAIZ, "src"), [".ts", ".tsx"]);
+    const resolver = (desde: string, especificador: string): string | undefined => {
+      if (!especificador.startsWith(".")) return undefined;
+      const base = join(desde, "..", especificador);
+      return [`${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")].find((ruta) => fuentes.includes(ruta));
+    };
+    const tomadas: string[] = [];
+    for (const archivo of fuentes) {
+      if (empiezaConUseClient(relative(RAIZ, archivo))) continue;
+      for (const [, tipo, nombres, especificador] of readFileSync(archivo, "utf8").matchAll(/import\s+(type\s+)?\{([^}]*)\}\s+from\s+"([^"]+)"/g)) {
+        const destino = resolver(archivo, especificador!);
+        if (tipo !== undefined || destino === undefined || !empiezaConUseClient(relative(RAIZ, destino))) continue;
+        for (const nombre of nombres!.split(",").map((parte) => parte.trim().split(/\s+as\s+/)[0]!)) {
+          if (/^[A-Z][A-Z0-9_]+$/.test(nombre)) tomadas.push(`${relative(RAIZ, archivo)}: ${nombre}`);
+        }
+      }
+    }
+
+    expect(fuentes.length).toBeGreaterThan(10);
+    expect(tomadas).toEqual([]);
   });
 });

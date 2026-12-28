@@ -1,4 +1,4 @@
-import { CON_MOVIMIENTO } from "../../movimiento/seMueve";
+import { CON_MOVIMIENTO } from "../../movimiento/consultas";
 import { ANCHO_DEL_GIRO_GRANDE } from "../giro/fuente";
 
 /*
