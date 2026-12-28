@@ -121,3 +121,34 @@ su molde ni `MATERIAL_DE_LUJO_CASA_BENITEZ`. Las decisiones valen igual, con est
   tiene todavía un script que la arme, así que el producto estrella de decants queda en su versión estática.
 - El molde `casaBenitez` y sus dos paletas siguen como valores en la base (las migraciones no se editan), sin molde y
   sin uso.
+
+## Nota del 2027-01: el tipo de material `giro`, la portada con giro y el bucle sin fin
+
+El rediseño de decants (`docs/auditoria/cambios/2027-01-feat-rediseno-de-sitios/`, D7, D13, D17, D18, D19, D26 y D27) suma
+una forma de material y dos secciones. Las decisiones de arriba siguen valiendo; esto se suma:
+
+- **Un tercer tipo de material.** `ManifiestoDeLujo` suma `MaterialDeGiro` (`tipo: "giro"`): los cuadros `inicio` y `final` y el
+  `bucle` en 1080 y 720, el bucle en MP4 y WebM, ocho archivos por clave, con sus sumas de control como el resto. Las herramientas
+  del sitio (`armarManifiesto.mjs`, `verificar.mjs`, `traer.mjs`) lo arman y lo verifican: H.264 sin audio y con `+faststart`,
+  1080×1440 y 720×960, de 9,5 a 10,5 segundos, dentro del presupuesto de bitrate (2,5 y 1,2 Mb/s), con pisos de peso para que un
+  archivo cortado no pase (300 KB a 1080, 150 KB a 720 y 50 KB el WebM, nota a D17). Una clave de la pasarela por tramos o de la
+  secuencia no es un giro, y al revés.
+- **La portada con giro.** `portada` suma la variante `giro` (solo de lujo, en un molde a medida que declare `material.portada`) y
+  la pasarela de productos suma `giros`. Una misma clave de material puede repetirse **solo** entre `portada` y
+  `pasarelaDeProductos`, para que el giro de la portada sea uno de los de la pasarela (D13). Quién las arma no cambia: sumar o
+  quitar el material y el producto de la portada pide `clientas.editar`, y una persona del cliente no puede quitar ni reemplazar
+  una portada armada por Axs (D14).
+- **D7: el giro anda en bucle sin fin.** Este ADR (y D64 del 4b) dice que lo que arranca solo dura 5 segundos o menos y se pausa en
+  el póster. Fabricio pidió que los giros no dejen de moverse y aprobó la v4 con la banda de estudio: cada giro anda en bucle de
+  ida y vuelta mientras se ve, con un control «Pausar el giro» / «Seguir el giro» que los pausa a todos a la vez (WCAG 2.2.2, un
+  movimiento de más de 5 segundos tiene que poder pausarse). La pausa no se guarda entre visitas. La regla de la pasarela por
+  tramos no cambia. Con menos movimiento o `sin-animacion` ningún giro arranca solo (queda el cuadro, y «Ver el giro» pone en
+  bucle solo ese), y con ahorro de datos o una conexión lenta no hay video y no hay control. Con la pestaña oculta el giro se
+  pausa y la espera de 4 segundos no cuenta (D18).
+- **El peso.** Los cinco giros de Higgsfield pesan cerca de 8 MB cada uno (el MP4 y el WebM de los dos tamaños y los cuatro cuadros),
+  unos 40 MB en total, fuera de git. En la portada se pide un solo video, el bucle de 720 en WebM (1,24 MB); el cuadro de inicio es
+  el elemento del LCP. Con Lighthouse en modo celular: LCP de 2,71 s simulado (3,05 s real), CLS de 0,014 y accesibilidad de 1,00
+  (D27). Es la medida que esta decisión pedía cuando existiera el material.
+- **Construir en local pide traer el material.** Con el manifiesto lleno, `pnpm build` se frena antes de `next build` si
+  `public/lujo/` no tiene los 40 archivos con su suma: primero `pnpm --filter @axs/decants lujo:traer <carpeta>`. `pnpm dev` y
+  `pnpm start` no verifican, y un archivo que falta da 404 sin aviso. El CI no construye decants.

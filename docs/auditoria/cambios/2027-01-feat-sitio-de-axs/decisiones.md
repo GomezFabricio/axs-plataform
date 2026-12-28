@@ -480,3 +480,18 @@ D61 (`app/(marco)/layout.tsx`, `app/global-not-found.tsx`, `app/(marco)/alta/**`
 tarea 5 tenía que copiar la regla, y el plan del 6 todavía nombraba `app/layout.tsx`, `app/not-found.tsx` y `app/alta/**`.
 [Propuesta]
 
+## D54: El ejemplo del plan a medida y de la lujo pasa de Casa Benítez a decants (2026-12-28)
+
+**Qué:** Casa Benítez se quitó (D1 y D4 de `docs/auditoria/cambios/2027-01-feat-rediseno-de-sitios/`) y D6 de ese expediente
+manda que este proyecto use decants como ejemplo del plan a medida y de la sección de lujo. El `README.md`, el `diseño.md` y el
+`tareas.md` de esta carpeta ahora nombran decants (`sites/perfumerias/decants/`, `apps/cms/src/seed/decants.ts`, puerto 3105,
+`salida/decants.jpg`) donde decían Casa Benítez, con el mismo sentido: el ejemplo del a medida, la grabación del lujo (de la
+portada con giro y la pasarela de giros, no de la pasarela por tramos y el producto estrella), los detectores y el `Dockerfile`
+copiados, el sitio que no cambia entre antes y después y la captura de la tarea 6. Las entradas anteriores de este archivo (D11,
+D23, D46, D47, D51 y otras) **no se reescriben**: nombran a Casa Benítez porque así se decidieron, y se leen con esta nota.
+**Lo que cambia además:** el diseño decía que decants, como cliente real a medida, no aparecía como ejemplo sin permiso escrito;
+ahora aparece con su nombre provisorio «Decants» y sus datos de prueba (D5 del rediseño), y el nombre real del negocio y sus
+fotos propias siguen pidiendo ese permiso. La grabación de la tarea 11 necesita el material de los giros en `public/lujo/` de
+decants (`lujo:traer`, ADR-007), que vive fuera de git. **Por qué:** sin esta nota, el plan de este proyecto apuntaba a un sitio y
+a una carga que ya no existen. **Si está mal:** se vuelve a nombrar otro sitio a medida; la carga y el sitio de la tarea 6 son
+los únicos puntos que dependen del nombre. [Decidido por Axs el 2026-12-28, a confirmar por Fabricio]

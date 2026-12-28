@@ -93,6 +93,41 @@ puede importar. Un sitio a medida que las muestra pone, además de la lista de a
 - **Los textos de los controles** llegan en los `textos` de la sección (`consultar`, `anterior`, `siguiente`); el sitio
   no escribe ninguno.
 
+## Las variantes del rediseño de decants
+
+Cuatro variantes nuevas, al final de la lista de su tipo (para que la de partida del panel no cambie) y ofrecidas hoy solo por el
+molde de decants (D13 y D16 del rediseño de los sitios). Ningún sitio genérico ni Sabrina las lista, y el panel solo le muestra a
+cada molde las de su lista:
+
+| Tipo y variante | Dónde está | Por qué entrada sale |
+|---|---|---|
+| `portada.giro` | `src/lujo/portada/PortadaConGiro.tsx` | `@axs/secciones/lujo` (es de lujo) |
+| `pasarelaDeProductos.giros` | `src/lujo/pasarela/Giros.tsx` y `giros.css.ts` | `@axs/secciones/lujo` |
+| `catalogo.vitrina` | `src/catalogo/vitrina/` (`Vitrina`, `TarjetaDeVitrina`, `EtiquetaDelDecant`, `FichaDeVitrina`, `PiramideOlfativa`) | el registro del catálogo |
+| `enlaces.conFoto` | `src/catalogo/enlaces/ConFoto.tsx` y `conFoto.css.ts` | el registro del catálogo |
+
+- **El giro** (`src/lujo/giro/`): `VideoDelGiro` anda en bucle de ida y vuelta mientras se ve y `ControlDelGiro` lo pausa; la pausa
+  vale para todos los giros de la página a la vez (`pausa.ts`, WCAG 2.2.2) y no se guarda entre visitas. Con menos movimiento no
+  arranca ninguno solo (queda el cuadro y «Ver el giro» pone en bucle ese), con ahorro de datos o una conexión lenta no hay video, y
+  con la pestaña oculta se pausa. Solo el giro activo tiene fuente. La portada y la pasarela comparten el mismo material (D17).
+- **La vitrina** filtra en el navegador, anuncia cuántos perfumes se ven en una región `aria-live` y abre la ficha en un `<dialog>`
+  por `#perfume/<ancla>`; el ancla la calcula el CMS (`producto.ancla`), nunca el sitio (D20 y D21). La pirámide usa los campos
+  `notas.salida`, `corazon` y `fondo` del producto. Dibuja la foto del producto y la del decant (`imagenDelDecant`), no la de prueba.
+- **Los enlaces con foto** no muestran ícono ni «Destacado» (el panel los oculta en esa variante); la foto se acerca al entrar y con
+  menos movimiento queda quieta (D22 y D25).
+- **La banda de estudio** (`src/paletas/estudio.ts`): seis tokens aparte de los 32 del catálogo (`estudio`, `estudioLuz`,
+  `textoSobreEstudio`, `textoSobreEstudioSecundario`, `textoSobreEstudioTenue` y `bordeSobreEstudio`, como variables
+  `--estudio`, `--estudio-luz`, `--texto-sobre-estudio`, etcétera). Solo una paleta de `PALETAS_DE_ESTUDIO` los tiene, y
+  `estiloDeLaRaiz(paleta, clave)` los suma solo con esa clave: sin ella el estilo de la raíz de Sabrina, Rocío y Acosta es el de
+  antes (un test lo fija). La sección que va sobre la banda lleva `data-estudio`. **El texto de lo que va lleno sobre el estudio es
+  `--estudio` sobre `--texto-sobre-estudio`, nunca `--acento`**: en la paleta oscura el acento es claro y daría 1,66:1. Los tres
+  textos miden 16,22, 11,17 y 8,55 sobre el estudio y el tenue 6,70 sobre la luz.
+- **`BotonDeAccion`** suma dos propiedades opcionales: `icono` (`segunLaVariante`, lo de siempre, o `soloWhatsApp`, el logo solo en el
+  botón que lleva a WhatsApp) y `tamano` (`normal` o `grande`).
+- **Una consulta de movimiento se escribe solo en `src/movimiento/consultas.ts`.** Un componente de servidor que importa una
+  constante de un archivo con `"use client"` recibe una referencia de cliente y no el valor (en `enlaces.conFoto` dejó la foto
+  sin acercarse); un test de `tests/movimiento.test.tsx` lo vigila (D27).
+
 ## El catálogo de productos: filtros, ficha y leyenda ilustrativa
 
 La sección `catalogo` (y toda sección que dibuja un producto) suma tres cosas que un sitio no tiene que escribir:

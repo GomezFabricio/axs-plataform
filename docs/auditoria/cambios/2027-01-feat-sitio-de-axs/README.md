@@ -36,8 +36,8 @@ prueba del sistema».
   medida (`axs`) y lo edita desde su panel, con borrador, vista previa y publicación.
 - **Los precios nunca se escriben:** llegan de `obtenerPrecios()` (proyecto 5). Si no llegan, la página no muestra
   ningún monto.
-- **Los ejemplos son reales:** capturas de los sitios de muestra (Rocío Villalba, Perfumería Acosta) y de la demo a
-  medida (Casa Benítez), cada una con su aclaración de que es inventada.
+- **Los ejemplos son reales:** capturas de los sitios de muestra (Rocío Villalba, Perfumería Acosta) y del sitio a
+  medida de decants, cada una con su aclaración de que es inventada.
 - **El botón de arrepentimiento sin sesión** (Resolución 424/2020): el formulario de `/legales/arrepentimiento` que
   llama `pedirArrepentimiento` del proyecto 5 y se dibuja aunque el CMS no entregue el contenido de la vidriera (D32).
 - **Sin rastreadores.** Ningún servicio de terceros carga en la página.
@@ -121,7 +121,7 @@ Las cinco decisiones que más conviene que mires (todas en `decisiones.md`):
    Bricolage Grotesque); queda como alternativa un amarillo de señal con tinta y Archivo, una grotesca argentina.
 2. **D5 y D18:** las páginas (inicio, planes, una por rubro, a medida, contacto, legales) y las preguntas frecuentes en
    la página de planes, no en el inicio.
-3. **D11:** el lujo se muestra con una grabación de Casa Benítez que se reproduce al tocarla, y la sección nace oculta
+3. **D11:** el lujo se muestra con una grabación del lujo de decants que se reproduce al tocarla, y la sección nace oculta
    hasta que pase la prueba del material del 4b.
 4. **D13:** sin medición de visitas en el lanzamiento; la conversión se mira en las altas.
 5. **D33 y D32:** el enlace al botón de arrepentimiento en la cabecera (la primera pantalla) y en el pie de todas las

@@ -32,8 +32,9 @@ documento (`lib/paginas.ts`); los precios llegan de `obtenerPrecios()` y se atan
 - **La fase 2 (desde la tarea 1) va después del proyecto 6 entero:** la aplicación `sites/axs/`, su marco y `/alta`
   tienen que existir; y del 5, su tarea 21b con D64 (`pedirArrepentimiento` con CORS y `RUTA_DEL_ARREPENTIMIENTO`) para la
   12b.
-- **De los proyectos 4 y 4b:** los sitios de muestra Rocío Villalba y Perfumería Acosta y la demo Casa Benítez, cargados
-  (las capturas de la tarea 6 salen de ellos); el lujo de Casa Benítez para la grabación de la tarea 11.
+- **De los proyectos 4 y 4b:** los sitios de muestra Rocío Villalba y Perfumería Acosta y el sitio de decants, cargados
+  (las capturas de la tarea 6 salen de ellos; decants con su carpeta provisoria, `CARPETA_PROVISORIA_DE_DECANTS`); el lujo de
+  decants (la portada con giro y la pasarela de giros, con su material traído con `lujo:traer`) para la grabación de la tarea 11.
 - **Del sitio de decants:** nada; si sus exclusivas ya están en `TIPOS_DE_SECCION`, las de Axs van después.
 
 ## Fases
@@ -71,15 +72,15 @@ valen cerca de dos cada una. Unas 24 horas.
 - `apps/cms/src/secciones/bloques/index.ts`: `BLOQUE_POR_TIPO`, `BLOQUES`, `MAPEADORES`; `bloques/sabrina/` (el patrón de las
   carpetas por molde); `reglas/publicacion.ts` (reglas 2 a 10 y `ContextoDePublicacion`).
 - `apps/cms/src/globals/Parametros.ts`: `lugaresDeMolde(payload, molde, req?)`.
-- `apps/cms/src/seed/casaBenitez.ts` (carga idempotente de un sitio a medida con fotos de una carpeta; pone `generacion`
-  en el sitio, línea 88) y `muestra.ts`; `packages/cms-client/src/catalogo/plantillas.ts` (`PLANTILLAS`: sin la plantilla
+- `apps/cms/src/seed/decants.ts` (carga idempotente de un sitio a medida con fotos de una carpeta; pone `generacion`
+  en el sitio, línea 471) y `muestra.ts`; `packages/cms-client/src/catalogo/plantillas.ts` (`PLANTILLAS`: sin la plantilla
   del molde, `reglaDelTextoDeEjemplo` no pide nada, `publicacion.ts:362`).
 - `apps/cms/src/secciones/vistaPrevia/leerBorrador.ts`: los dos llamadores del armado de la vista previa (líneas 110 y
   127); `reglas/publicacion.ts:400`: `reglaDeLaMismaFamilia(visibles)`.
 - `sites/genericos/lib/muestrario.ts`: `/muestrario` pide `MUESTRARIO=1`, el host sin slug, y `tipo` y `variante`.
 - `packages/secciones/src/basicos/BotonDeAccion.tsx`: el `principal` pinta su fondo y su contorno de foco con
   `--acento-texto` (líneas 11 y 37).
-- `sites/perfumerias/casa-benitez/`: `lib/{sitio,metadatos,textosDelSitio,vistaPrevia,vistaEnVivo,registro}.ts`, `app/
+- `sites/perfumerias/decants/`: `lib/{sitio,metadatos,textosDelSitio,vistaPrevia,vistaEnVivo,registro}.ts`, `app/
   {robots,sitemap}.ts`, los grupos `(sitio)` y `(vista-previa)`, y sus tests (`sinTextosEscritos`, `sinColoresEscritos`,
   `metadatos`, `vistaPrevia`, `vistaEnVivo`, `noEncontrado`).
 - `sites/influencers/sabrina/pruebas/capturas/{capturar,pesoDeLaPagina}.mjs` y su `playwright-core` 1.59.1 fuera de las
@@ -126,9 +127,9 @@ valen cerca de dos cada una. Unas 24 horas.
   migración se aplica, revierte y vuelve a aplicar sobre una base `axs_verif_*`, y se revisa con
   `grep -oE '"[a-z0-9_]{64,}"' <archivo>` sin resultados (`dbName` corto donde un nombre pase de 63 caracteres).
 - **Bases:** solo `axs_verif_*`, borradas al terminar; nunca `axs_cms` ni `axs_cms_baseline`. Puertos: 3101 el CMS, 3102
-  genéricos, 3104 Casa Benítez, 3106 la vidriera.
-- **Lo compartido no cambia para los sitios de hoy:** el contenido publicado de Sabrina, Acosta, Rocío Villalba y Casa
-  Benítez es igual antes y después de cada tarea de la fase 1.
+  genéricos, 3105 decants, 3106 la vidriera.
+- **Lo compartido no cambia para los sitios de hoy:** el contenido publicado de Sabrina, Acosta, Rocío Villalba y
+  decants es igual antes y después de cada tarea de la fase 1.
 - **Tests:** test primero; cada test nuevo se valida rompiendo a mano la regla que nombra; los que editan crean sus datos.
 - Commits convencionales en español, sin firmas ni co-autoría. Sin `git push`. Sin documentos `odd/`. Se commitea por
   ruta: `git add -- <rutas> && git commit -m "<mensaje>" -- <rutas>`. No se lee ningún `.env`.
@@ -145,7 +146,7 @@ valen cerca de dos cada una. Unas 24 horas.
    11 y 12.
 4. **Secciones ocultas:** con `axsAMedida` oculta, el menú no la nombra, el inicio no la dibuja, la página da 404 y el plan
    a medida de `/planes` sigue llevando al alta. Con un rubro quitado, su resumen no está y su página da 404. Tareas 7 y 10.
-5. **El armado de otro sitio:** el endpoint de Sabrina, Acosta y Casa Benítez no lee el global de parámetros y entrega
+5. **El armado de otro sitio:** el endpoint de Sabrina, Acosta y decants no lee el global de parámetros y entrega
    exactamente lo de antes. Tarea 4.
 6. **Arrepentirse con el CMS caído:** el endpoint de contenido responde 500, `noDisponible`, o el sitio no tiene el
    documento `arrepentimiento`. Se espera: `/legales/arrepentimiento` dibuja el formulario igual, con sus textos del
@@ -306,8 +307,8 @@ valen cerca de dos cada una. Unas 24 horas.
   - `el contenido publicado del sitio de Axs trae en cada rubro los lugares del parámetro` y `después de cambiar el
     parámetro a 7, trae 7` (en lo publicado y en los dos llamadores de `leerBorrador.ts`).
   - `un sitio sin axsRubros no lee el global de parámetros` (espía en `payload.findGlobal` con el slug `parametros`, en
-    Sabrina, Acosta y Casa Benítez).
-  - `el contenido publicado de Sabrina, Acosta, Rocío Villalba y Casa Benítez es igual antes y después` (el JSON entero).
+    Sabrina, Acosta y decants).
+  - `el contenido publicado de Sabrina, Acosta, Rocío Villalba y decants es igual antes y después` (el JSON entero).
   - `el mapeador de rubros sin lugares lanza`.
   - `la migración sube, baja y vuelve a subir`; `revertirla con una fila real se niega sin cambiar nada` (D43).
 - [ ] **Step 2: Correrlos y verlos fallar.**
@@ -367,7 +368,7 @@ valen cerca de dos cada una. Unas 24 horas.
 **Interfaces:**
 - Consumes: la cortesía del proyecto 5; las fotos de prueba de `sites/genericos/pruebas/fotos.mjs` como respaldo.
 - Produces: `cargarSitioDeAxs(payload, opciones: { capturas?: string }): Promise<void>`, idempotente; pone `generacion`
-  en el sitio, como `casaBenitez.ts:88` (sin ella, la regla del texto de ejemplo no pide nada).
+  en el sitio, como `decants.ts:471` (sin ella, la regla del texto de ejemplo no pide nada).
 
 - [ ] **Step 1: Escribir la plantilla** con los textos de partida (diseño, secciones 8.1 y 25), con las reglas del copy y
   sin raya. Los dos documentos legales con `reemplazar(...)`.
@@ -377,7 +378,7 @@ valen cerca de dos cada una. Unas 24 horas.
   quedan en la biblioteca del cliente con su texto alternativo`; `sin capturas, usa las fotos de prueba de la aplicación
   genérica y el sitio se lee igual` (D47); `ningún texto de partida tiene raya`.
 - [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar** con el patrón de `casaBenitez.ts`.
+- [ ] **Step 4: Implementar** con el patrón de `decants.ts`.
 - [ ] **Step 5: Verde, suite completa, `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): carga inicial del sitio de Axs`
 
 ---
@@ -454,7 +455,7 @@ valen cerca de dos cada una. Unas 24 horas.
     tareas 8 a 12; esta tarea deja el registro con el catálogo).
   - `direccionDelSitio(): URL | null` (DP9); `metadatosDe(ajustes, pagina: { titulo; descripcion; imagen; ruta }):
     Metadata` (canónica y `og:image` solo con `direccionDelSitio()`; la imagen solo si es `https://` absoluta con ancho
-    y alto, D42), `viewportDe(ajustes)`, `paletaDe(ajustes)` (el patrón de Casa Benítez, con `axsDia` y `axsNoche`).
+    y alto, D42), `viewportDe(ajustes)`, `paletaDe(ajustes)` (el patrón de decants, con `axsDia` y `axsNoche`).
 
 - [ ] **Step 1: Tests, en rojo:**
   - `seccionesDelInicio deja las de VAN_AL_INICIO en el orden del documento`.
@@ -481,7 +482,7 @@ valen cerca de dos cada una. Unas 24 horas.
     `og:image es https:// absoluta del CMS con ancho y alto`;
     `una imagen con dirección relativa no sale en og:image` (Foco 10).
   - `next.config.ts tiene remotePatterns con el origen del CMS de producción y el de desarrollo`.
-  - Los detectores: ningún texto ni color escritos en `components/` y `app/` (copiados de Casa Benítez); `ningún monto
+  - Los detectores: ningún texto ni color escritos en `components/` y `app/` (copiados de decants); `ningún monto
     escrito` (`/\$\s?\d/` y los números de los precios, no `$` a secas, D47); `ningún /alta escrito en la vidriera` (todo
     sale de `direccionDelAlta`); `ninguna sección pinta su fondo con --acento ni --acento-texto` (D38).
 - [ ] **Step 2: Correrlos y verlos fallar.**
@@ -512,7 +513,7 @@ valen cerca de dos cada una. Unas 24 horas.
 - Consumes: todo lo de la tarea 7; `Reveal` y `useSeMueve` del paquete (nunca en la portada).
 - Produces: `datosEstructuradosDelInicio(ajustes): object` y su versión para el script con `jsonParaUnScript`; el script
   escribe `salida/portada-abanico.jpg` (1440), `salida/portada-celular.jpg` (390), `salida/<rubro>.jpg` y
-  `salida/casa-benitez.jpg`, con las direcciones del muestrario de la sección 14 del diseño (`MUESTRARIO=1`, el host sin
+  `salida/decants.jpg`, con las direcciones del muestrario de la sección 14 del diseño (`MUESTRARIO=1`, el host sin
   slug, `tipo=portada&variante=<v>&paleta=<p>`).
 
 - [ ] **Step 1: Tests, en rojo:** `el inicio dibuja las secciones del inicio en el orden del documento`; `la portada tiene
@@ -528,7 +529,7 @@ valen cerca de dos cada una. Unas 24 horas.
 - [ ] **Step 3: Implementar** con la dirección de la sección 5 del diseño (impeccable, `reference/brand.md`); el script con
   el patrón de `capturar.mjs` (viewport exacto, `deviceScaleFactor` 1, menos movimiento, se detiene si el ancho no es el
   pedido).
-- [ ] **Step 4: Correr el script** contra la aplicación genérica (3102) y Casa Benítez (3104), volver a correr la carga con
+- [ ] **Step 4: Correr el script** contra la aplicación genérica (3102) y decants (3105), volver a correr la carga con
   `--capturas`, y mirar el inicio en `next start` (3106) con el CMS (3101) a 1440 y 390. **Captura del inicio para
   Fabricio** antes de seguir: es el lenguaje que repiten las tareas 9 a 12 (D47). Su respuesta va a `decisiones.md`.
 - [ ] **Step 5: Verde, `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-de-axs): el inicio`
@@ -606,7 +607,7 @@ valen cerca de dos cada una. Unas 24 horas.
 **Interfaces:**
 - Consumes: `textosDePrecioDelPlan` (tarea 9) y los `textosDePrecio` del registro (tarea 7, D39).
 
-- [ ] **Step 1: Grabar el video del lujo** de Casa Benítez (3104) a 1280 px, menos de 10 MB en MP4, con su póster, y
+- [ ] **Step 1: Grabar el video del lujo** de decants (3105, con el material de los giros traído con `lujo:traer`) a 1280 px, menos de 10 MB en MP4, con su póster, y
   subirlos desde el panel al cliente `sitio-de-axs` (no va a git). Si la prueba del material del 4b no salió todavía, se
   graba la versión estática y `axsLujo` sigue oculta.
 - [ ] **Step 2: Tests, en rojo** (Foco 3 y 4): `la página muestra los puntos, el plazo, los ejemplos y el pago del diseño
@@ -629,7 +630,7 @@ valen cerca de dos cada una. Unas 24 horas.
 - Create: `sites/axs/components/vidriera/AxsDocumentoLegal.tsx` (también lo usa la 12b); `sites/axs/app/(vidriera)/contacto/page.tsx`,
   `sites/axs/app/(vidriera)/legales/[documento]/page.tsx` (solo `privacidad`)
 - Create: `sites/axs/app/sitemap.ts`, `sites/axs/app/robots.ts` (los deja al 7 el 6, su sección 14)
-- Create (si el 6 no lo dejó y el 8 no empezó): `sites/axs/Dockerfile`, copiado de Casa Benítez, con su `dockerfile.test.ts`;
+- Create (si el 6 no lo dejó y el 8 no empezó): `sites/axs/Dockerfile`, copiado de decants, con su `dockerfile.test.ts`;
   su comentario dice que el build necesita el CMS (D47)
 - Test: `sites/axs/tests/{contacto,legales,sitemap,robots}.test.ts(x)`
 
@@ -698,13 +699,13 @@ valen cerca de dos cada una. Unas 24 horas.
 **Juicio:** integración, de riesgo alto (token y origen de la vista al costado).
 
 **Files:**
-- Create (copiados de Casa Benítez, o desde el paquete si la mudanza ya se hizo, D23): `sites/axs/lib/{vistaPrevia,vistaEnVivo,textosDeLaVistaPrevia}.ts`,
+- Create (copiados de decants, o desde el paquete si la mudanza ya se hizo, D23): `sites/axs/lib/{vistaPrevia,vistaEnVivo,textosDeLaVistaPrevia}.ts`,
   `sites/axs/app/(vista-previa)/` (con su layout raíz, sin cabecera ni pie, D34),
   `sites/axs/components/{VistaDelBorrador,VistaEnVivoDeLaVidriera}.tsx`
 - Create: `sites/axs/proxy.ts` (el 6 no lo crea), con `matcher: "/vista-previa/en-vivo"` y `frame-ancestors` del panel (D46)
 - Test: `sites/axs/tests/{vistaPrevia,vistaEnVivo,layoutDeLaVistaPrevia,proxy}.test.ts(x)` (copiados y adaptados)
 
-- [ ] **Step 1: Tests, en rojo:** los de Casa Benítez con el slug del sitio; además `la vista previa dibuja todas las
+- [ ] **Step 1: Tests, en rojo:** los de decants con el slug del sitio; además `la vista previa dibuja todas las
   secciones visibles una debajo de otra con su componente completo`; `no tiene la cabecera ni el pie del marco`; `los
   enlaces internos no navegan en la vista al costado`; `los precios llegan del servidor y sin ellos se ve
   textos.sinPrecios`; `la vista previa no indexa`; `el proxy solo corre en /vista-previa/en-vivo` y `una respuesta de

@@ -5,6 +5,9 @@ de Perfumería Acosta es el commit que suma este plan: quien empiece la tarea 1 
 
 **Cambio:** `2027-01-feat-rediseno-de-sitios`
 
+**Estado (2026-12-28):** las tareas 1 a 17 están hechas y revisadas (con la tarea 0 de D9, que este archivo no lista); la 18 espera su revisión. Qué
+se verificó, qué no y qué se difirió está en el `## Cierre` del `README.md`.
+
 > Plan de implementación. Una casilla se tacha solo cuando se observó su resultado. Quien lo ejecute lee antes `README.md` y
 > `decisiones.md` de esta carpeta (D1 a D7; D5 y D7 son las aprobadas para decants), la maqueta aprobada y sus notas
 > (`.superpowers/sdd/rediseno/maquetas/decants/direccion-a-v4.html` y `direcciones.md`, secciones v1 a v4, fuera de git, en la
@@ -320,8 +323,8 @@ Cada línea tiene su test en la tarea que la nombra.
 **Interfaces:**
 - Produces: `Producto.imagenDelDecant: Medio | null`, `Producto.imagenDelDecantIlustrativa: boolean` (DP5).
 
-- [ ] **Step 1: Confirmar los nombres** de «Lo que este plan supone del código» y anotar en `decisiones.md` el SHA base.
-- [ ] **Step 2: Tests, en rojo:**
+- [x] **Step 1: Confirmar los nombres** de «Lo que este plan supone del código» y anotar en `decisiones.md` el SHA base.
+- [x] **Step 2: Tests, en rojo:**
   - `la foto del decant se guarda y llega al contrato con su marca de ilustrativa`.
   - `una foto del decant de otro cliente se rechaza con el mensaje de la foto ajena`, sin cambio en la base.
   - `una foto usada como foto del decant no se borra`.
@@ -329,13 +332,13 @@ Cada línea tiene su test en la tarea que la nombra.
   - `un producto sin foto del decant llega con imagenDelDecant nula y sin silueta`.
   - En `acosta-sin-cambios`: `los productos de Acosta llegan con imagenDelDecant nula y lo demás igual`.
   - `revertir con un producto que tiene foto del decant se niega y dice cuántos`; `sin datos revierte y vuelve a aplicar`.
-- [ ] **Step 3: Correrlos y verlos fallar:** `pnpm --filter @axs/cms exec vitest run tests/integracion/productos-foto-del-decant.test.ts tests/integracion/migracion-rediseno-productos.test.ts tests/integracion/acosta-sin-cambios.test.ts`.
-- [ ] **Step 4: Implementar.** Migración con `migrate:create rediseno_productos` contra `axs_verif_rediseno_productos`: aplicar,
+- [x] **Step 3: Correrlos y verlos fallar:** `pnpm --filter @axs/cms exec vitest run tests/integracion/productos-foto-del-decant.test.ts tests/integracion/migracion-rediseno-productos.test.ts tests/integracion/acosta-sin-cambios.test.ts`.
+- [x] **Step 4: Implementar.** Migración con `migrate:create rediseno_productos` contra `axs_verif_rediseno_productos`: aplicar,
   revertir, aplicar; `migrate:create` dice «No schema changes detected».
-- [ ] **Step 5: Verde, suite completa (`pnpm test`) y comparación de Sabrina** («Pasa»).
-- [ ] **Step 6: Validar rompiendo:** la guardia sin `imagenDelDecant`; el contrato sin mirar el cliente de la foto; el `down()` sin
+- [x] **Step 5: Verde, suite completa (`pnpm test`) y comparación de Sabrina** («Pasa»). (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 6: Validar rompiendo:** la guardia sin `imagenDelDecant`; el contrato sin mirar el cliente de la foto; el `down()` sin
   la comprobación. La suite lo nota.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): la foto del decant en productos`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): la foto del decant en productos`
 
 ---
 
@@ -359,17 +362,17 @@ Cada línea tiene su test en la tarea que la nombra.
   `MaterialDeLujo.portada?: readonly string[]`.
 - Ningún molde lista todavía las variantes nuevas (la tarea 5): los genéricos no las ven.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `armarMolde rechaza un molde genérico con portada giro`; `rechaza un molde a medida con portada giro sin material de portada`;
     `rechaza un menuDeLaCabecera con un tipo que el molde no ofrece`.
   - `cada variante nueva tiene familia y etiqueta sin raya`.
   - `ningún molde de hoy cambia sus variantes` (los cuatro moldes vigentes, comparados con su lista anterior).
   - `revertir con una sección en una variante nueva se niega sin cambiar nada` (fila puesta a mano, como en la migración del lujo).
-- [ ] **Step 2: Correrlos y verlos fallar** (`pnpm --filter @axs/cms-client exec vitest run tests/catalogo.test.ts` y el de la migración).
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_rediseno_valores`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** quitar la regla del molde genérico; quitar un valor de la comprobación del `down()`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(catalogo): las variantes del rediseño de decants`
+- [x] **Step 2: Correrlos y verlos fallar** (`pnpm --filter @axs/cms-client exec vitest run tests/catalogo.test.ts` y el de la migración).
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_rediseno_valores`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: Validar rompiendo:** quitar la regla del molde genérico; quitar un valor de la comprobación del `down()`.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(catalogo): las variantes del rediseño de decants`
 
 ---
 
@@ -394,7 +397,7 @@ Cada línea tiene su test en la tarea que la nombra.
 - Consumes: `VARIANTES_DE_LUJO`, `MaterialDeLujo.portada` (tarea 2), `productoElegido` y `productosDisponibles` de `contrato/productos.ts`.
 - Produces: `SeccionDePortada["giro"]`, `["enfasis"]`, `["textos"]`, para la tarea 8.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `una persona del cliente cambia el título y la variante de la portada, pero no su material ni su producto` (200 y quedan como
     estaban); `con un perfil propio con clientas.editar sí` (por permiso, no por rol).
   - `un material que no está en el molde se rechaza: Ese material no existe para este sitio.`
@@ -402,12 +405,12 @@ Cada línea tiene su test en la tarea que la nombra.
   - `la portada giro con su producto inactivo llega con giro nulo`; `en retratoAlCostado llega con giro nulo aunque tenga material`.
   - `restaurar una versión no borra el material que armó Axs`.
   - `revertir con una portada con énfasis se niega y dice cuántas`; `sin datos revierte y vuelve a aplicar`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_rediseno_portada`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** preguntar por un rol en vez del permiso; sacar el material de `soloAxsSumaOQuitaElLujo`; no
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_rediseno_portada`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: Validar rompiendo:** preguntar por un rol en vez del permiso; sacar el material de `soloAxsSumaOQuitaElLujo`; no
   filtrar el producto por disponibles; el `down()` sin la comprobación.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): la portada con giro y sus campos de Axs`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): la portada con giro y sus campos de Axs`
 
 ---
 
@@ -438,7 +441,7 @@ Cada línea tiene su test en la tarea que la nombra.
   el mismo nombre dan dos anclas distintas); `SeccionDeCatalogo["textos"]` con las claves de DP13 y `["ayuda"]`; `SeccionDePasarelaDeProductos["bajada"]` y sus textos;
   `medidas: { cifra: string; rotulo: string }[]` en «Qué es»; `SeccionDeEnlaces["imagen"]`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `cada sección nueva cumple su esquema con muestra, mínimo, máximo y sin fotos` (en `cms-client`).
   - `un catálogo grilla llega con ayuda nula y los textos nuevos con su valor por defecto`, y `Acosta llega igual` (en
     `acosta-sin-cambios`).
@@ -447,12 +450,12 @@ Cada línea tiene su test en la tarea que la nombra.
   - `una foto ilustrativa en Qué es un decant se publica`; `en la portada, en los enlaces y en los combos no: <DP14>`.
   - `Qué es no guarda cuatro medidas`; `enlaces conFoto sin foto no se publica; lista sin foto, sí`.
   - `revertir con una medida guardada se niega y dice cuántas y en qué tabla`; `sin datos revierte y vuelve a aplicar`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración contra `axs_verif_rediseno_secciones`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** la regla de DP15 contando un catálogo oculto; la de DP14 aceptando cualquier sección; un texto
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración contra `axs_verif_rediseno_secciones`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.**
+- [x] **Step 5: Validar rompiendo:** la regla de DP15 contando un catálogo oculto; la de DP14 aceptando cualquier sección; un texto
   nuevo sin valor por defecto (falla `acosta-sin-cambios`).
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): textos de la vitrina, bajada de la pasarela, medidas y enlaces con foto`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cms): textos de la vitrina, bajada de la pasarela, medidas y enlaces con foto`
 
 ---
 
@@ -475,13 +478,13 @@ Cada línea tiene su test en la tarea que la nombra.
 - Produces: `MOLDE_DECANTS` con las variantes nuevas; `contenidoDeDecants` en el orden de la maqueta: portada, «Qué es», catálogo,
   «Cómo pedir», preguntas y enlaces `conFoto` (la pasarela y la portada con giro las suma la carga con el material, tarea 16).
 
-- [ ] **Step 1: Tests, en rojo:** `el molde de decants ofrece la portada con giro, la vitrina, los giros y los enlaces con foto`;
+- [x] **Step 1: Tests, en rojo:** `el molde de decants ofrece la portada con giro, la vitrina, los giros y los enlaces con foto`;
   `la plantilla arma el catálogo en vitrina con los textos de la maqueta`; `ninguna sección de la plantilla usa material` (la suma
   Axs); `el menú de la cabecera lleva a tres secciones del molde`; `ningún texto de los fixtures tiene raya`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): el molde y la plantilla del rediseño`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): el molde y la plantilla del rediseño`
 
 ---
 
@@ -502,14 +505,14 @@ Cada línea tiene su test en la tarea que la nombra.
 **Interfaces:**
 - Produces: `TOKENS_DEL_ESTUDIO`, `PaletaDeEstudio`, `PALETAS_DE_ESTUDIO`, `variablesDelEstudio`, las seis variables de DP10.
 
-- [ ] **Step 1: Tests, en rojo:** `la paleta Botella mide los contrastes de la maqueta` (texto 16,44 y secundario 8,69 sobre el
-  fondo, tenue al menos 5,5 sobre el pozo, acento 11,63; tolerancia 0,05); `el estudio mide 16,23, 11,15 y 8,55 para los tres textos y
+- [x] **Step 1: Tests, en rojo:** `la paleta Botella mide los contrastes de la maqueta` (texto 16,44 y secundario 8,69 sobre el
+  fondo, tenue al menos 5,5 sobre el pozo, acento 11,63; tolerancia 0,05); `el estudio mide 16,22, 11,17 y 8,55 para los tres textos y
   al menos 6,7 sobre la luz`; `las paletas sin estudio no ponen variables de estudio` (Sabrina, Rocío, Acosta: el estilo de la raíz es
   el de antes, clave por clave); `toda paleta de un molde que ofrece giros tiene estudio`.
-- [ ] **Step 2: Correrlos y verlos fallar:** `pnpm --filter @axs/secciones exec vitest run tests/paletas.test.ts`.
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(paletas): la paleta de decants de la v4 y la banda de estudio`
+- [x] **Step 2: Correrlos y verlos fallar:** `pnpm --filter @axs/secciones exec vitest run tests/paletas.test.ts`.
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(paletas): la paleta de decants de la v4 y la banda de estudio`
 
 ---
 
@@ -532,18 +535,18 @@ Cada línea tiene su test en la tarea que la nombra.
   `height`, que recibe su fuente cerca de la pantalla y anda solo si `activo`, se ve y no está en pausa);
   `ControlDelGiro(props: { textos: { pausar: string; seguir: string; verElGiro: string }; modo: "pausa" | "pedido"; alPedir?: () => void }): ReactNode`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `fuenteDelGiro elige 720 debajo de 900 y 1080 desde 900, WebM si se puede y MP4 si no`.
   - `materialDeGiro devuelve nulo para una clave de pasarela o de secuencia`.
   - `pausar pausa todos los giros montados y seguir los vuelve a andar` (foco 5, primera mitad).
   - `un video que no puede reproducirse en 4 segundos llama a alFallar y queda en el cuadro`.
   - En el navegador: `un giro fuera de la pantalla no tiene fuente`; `con menos movimiento ningún video tiene fuente`; `el control dice
     Pausar el giro y Seguir el giro según el estado, con los íconos pause y play`.
-- [ ] **Step 2: Correrlos y verlos fallar:** `pnpm --filter @axs/secciones exec vitest run tests/lujo/giro.test.tsx tests/lujo/giroEnElNavegador.test.tsx`.
-- [ ] **Step 3: Implementar.** Reusar `useNavegador`, `useEnPantalla`, `useSeMueve` y `ESPERA_DEL_PRIMER_VIDEO`; nada escucha el scroll.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** dejar andar un giro fuera de la pantalla; poner la fuente con menos movimiento.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(lujo): el giro en bucle con su pausa`
+- [x] **Step 2: Correrlos y verlos fallar:** `pnpm --filter @axs/secciones exec vitest run tests/lujo/giro.test.tsx tests/lujo/giroEnElNavegador.test.tsx`.
+- [x] **Step 3: Implementar.** Reusar `useNavegador`, `useEnPantalla`, `useSeMueve` y `ESPERA_DEL_PRIMER_VIDEO`; nada escucha el scroll.
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: Validar rompiendo:** dejar andar un giro fuera de la pantalla; poner la fuente con menos movimiento.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(lujo): el giro en bucle con su pausa`
 
 ---
 
@@ -568,7 +571,7 @@ media="(prefers-reduced-motion: reduce)">` pone el final; con el estilo `sin-ani
 de la v2: título, bajada y botones suben 18 px con la curva `cubic-bezier(.22,1,.36,1)` y el giro se asienta de 1,05 a 1. La portada
 se pausa al salir de la pantalla y vuelve al entrar si no está en pausa.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `sin material para la clave se dibuja como retratoAlCostado con la foto del CMS y sin pedir video` (foco 4, la portada).
   - `con material dibuja el cuadro de inicio con fetchpriority high y el final para menos movimiento`; `con sin-animacion, el final`.
   - `el énfasis va en em y el título se lee entero`; `sin énfasis no hay em`.
@@ -576,12 +579,12 @@ se pausa al salir de la pantalla y vuelve al entrar si no está en pausa.
     no hay leyenda`.
   - `la sección lleva data-estudio y el control de pausa`; `al volver a la pantalla en pausa no arranca` (foco 5, la portada).
   - `el registro de lujo trae portada giro y el de catálogo no` (punto 5 de ADR-007).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Capturas** de la portada a 1440 y 390 con el muestrario o con el sitio (tarea 14 si ya está), con movimiento y reducido,
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: Capturas** de la portada a 1440 y 390 con el muestrario o con el sitio (tarea 14 si ya está), con movimiento y reducido,
   junto a `direccion-a-v2-1440-portada-1.png` y `direccion-a-390-portada.png` de la maqueta.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(lujo): la portada con giro`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(lujo): la portada con giro`
 
 ---
 
@@ -606,7 +609,7 @@ con filete, para cuándo, la primera presentación con su precio (`data-cifra`),
 control y «Imagen ilustrativa». En el celular, giro arriba y la ficha corta abajo. En notebooks bajas (ancho de 900 o más y alto de 780
 o menos) el texto se aprieta, como la v4, sin pisar el índice.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `el servidor dibuja la fila quieta con el cuadro final de cada uno y Ver el giro`.
   - `al hidratar con movimiento y material pasa a la pista con un tramo por perfume` y `--pasos` vale la cantidad (foco 3: con cuatro
     disponibles, cuatro tramos y cuatro botones; con uno, la sección no se dibuja).
@@ -617,13 +620,13 @@ o menos) el texto se aprieta, como la v4, sin pisar el índice.
   - `Ver la ficha lleva a #perfume/<ancla> del producto`; `el índice tiene el nombre de la sección para el lector y un botón por perfume`.
   - En el navegador: `el tramo activo cambia al bajar, sin escuchar el scroll` (centinelas con `IntersectionObserver`); `con menos
     movimiento, cero videos con fuente al recorrer la sección`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** dos giros andando a la vez; un video con fuente en la fila quieta.
-- [ ] **Step 6: Capturas** de los cinco tramos y de la fila reducida a 1440 y 390, junto a `direccion-a-v4-*-lujo-9pm` y
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: Validar rompiendo:** dos giros andando a la vez; un video con fuente en la fila quieta.
+- [x] **Step 6: Capturas** de los cinco tramos y de la fila reducida a 1440 y 390, junto a `direccion-a-v4-*-lujo-9pm` y
   `direccion-a-v4-1440-lujo-reducido` de la maqueta, y a 1280×720 y 900×700 (el roce que dejó la v4).
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(lujo): la pasarela de giros por tramos de scroll`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(lujo): la pasarela de giros por tramos de scroll`
 
 ---
 
@@ -651,15 +654,15 @@ foto se acerca a 1,05 y aparece la foto del decant, que se baja recién la prime
 suben al entrar con `view()` dentro de `prefers-reduced-motion: no-preference`. Al final de la grilla, la celda de ayuda si `ayuda`
 no es nula.
 
-- [ ] **Step 1: Tests, en rojo:** `cada tarjeta es un solo enlace a la ficha de su perfume`; `la foto del decant no está en el HTML
+- [x] **Step 1: Tests, en rojo:** `cada tarjeta es un solo enlace a la ficha de su perfume`; `la foto del decant no está en el HTML
   hasta el primer puntero`; `una foto 1 ilustrativa lleva la leyenda fuera de la foto`; `sin números de botella no hay etiqueta`; `con
   la leyenda vacía tampoco`; `los filtros filtran y Todos suelta todo; sin resultados se ve el estado vacío`; `sin ayuda no hay celda`;
   `la vitrina se ve entera sin JavaScript` (render del servidor: nombres, notas y precios).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Capturas** a 1440 (con el puntero sobre una tarjeta) y 390, junto a `direccion-a-v4-*-catalogo`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(catalogo): la variante vitrina con su tarjeta y su etiqueta`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: Capturas** a 1440 (con el puntero sobre una tarjeta) y 390, junto a `direccion-a-v4-*-catalogo`.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(catalogo): la variante vitrina con su tarjeta y su etiqueta`
 
 ---
 
@@ -688,7 +691,7 @@ sube 48 px desde 0,97, las fotos con la cortina en escalera de 100 ms y el texto
 `data-cerrando` y esperando `getAnimations()` con un tope; Escape pasa por el mismo camino; con menos movimiento, un fundido corto. El
 foco vuelve a la tarjeta que la abrió; la rueda mueve la ficha (`data-lenis-prevent`).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - Foco 1 entero en `piramide.test.ts`: `notasDeLaCapa("Manzana,, canela ,")` da `["Manzana", "canela"]`; `"manzana, Manzana"` da
     `["manzana"]`; `null` y `""` dan `[]`. En la ficha: `una capa vacía no se dibuja`; `sin ninguna no hay rótulo ni fuente`.
   - `iconoDeLaNota da orange-slice para Bergamota y Limón italiano, flower para Azahar, nada para Ciruela`.
@@ -701,14 +704,14 @@ foco vuelve a la tarjeta que la abrió; la rueda mueve la ficha (`data-lenis-pre
   - `abrir escribe la dirección sin sumar al historial y cerrar la limpia`; `el foco vuelve a la tarjeta`.
   - `sin JavaScript cada ficha está en la página y se ve con :target`.
   - En el navegador: `Escape cierra después de la salida`; `entrar por la dirección abre la ficha`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Confirmar que los íconos de DP4 existen en `@phosphor-icons/web` 2.1.2; uno que falte se anota y se
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Confirmar que los íconos de DP4 existen en `@phosphor-icons/web` 2.1.2; uno que falte se anota y se
   queda sin ícono.
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Validar rompiendo:** `notasDeLaCapa` sin sacar repetidas; abrir con una dirección sin perfume; sumar al historial.
-- [ ] **Step 6: Capturas** de las fichas del 9pm, Amber Oud y Hawas Ice a 1440 y 390 (con la de 390 bajada hasta las notas y la botella),
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: Validar rompiendo:** `notasDeLaCapa` sin sacar repetidas; abrir con una dirección sin perfume; sumar al historial.
+- [x] **Step 6: Capturas** de las fichas del 9pm, Amber Oud y Hawas Ice a 1440 y 390 (con la de 390 bajada hasta las notas y la botella),
   junto a `direccion-a-v4-*-ficha-9pm`, `-1440-ficha-9pm-abajo` y `-390-ficha-9pm-botella`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(catalogo): la ficha de la vitrina con la pirámide olfativa`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(catalogo): la ficha de la vitrina con la pirámide olfativa`
 
 ---
 
@@ -723,12 +726,12 @@ foco vuelve a la tarjeta que la abrió; la rueda mueve la ficha (`data-lenis-pre
 Lo que dibuja: el título (`Escribinos.`) y la bajada a la izquierda con los enlaces como botones (`BotonDeAccion`, el primero lleno), y
 la foto a la derecha (debajo en el celular), que se acerca al entrar con `view()`. Reusa `partes.tsx` de enlaces.
 
-- [ ] **Step 1: Tests, en rojo:** `dibuja título, bajada, enlaces y la foto`; `el primer enlace es el lleno`; `una foto ilustrativa lleva
+- [x] **Step 1: Tests, en rojo:** `dibuja título, bajada, enlaces y la foto`; `el primer enlace es el lleno`; `una foto ilustrativa lleva
   la leyenda` (la regla no la deja publicar, pero el componente no la esconde).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(enlaces): la variante con foto`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.**
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(enlaces): la variante con foto`
 
 ---
 
@@ -746,14 +749,14 @@ la foto a la derecha (debajo en el celular), que se acerca al entrar con `view()
   `portada` o `pasarelaDeProductos`), `tests/verificar.test.ts`, `tests/traer.test.ts`, `tests/soporte/material.ts` (arma una carpeta de
   giro de prueba con archivos mínimos)
 
-- [ ] **Step 1: Tests, en rojo:** `una carpeta de giro que cumple da un MaterialDeGiro con las ocho rutas versionadas`; `un MP4 de 9 s se
+- [x] **Step 1: Tests, en rojo:** `una carpeta de giro que cumple da un MaterialDeGiro con las ocho rutas versionadas`; `un MP4 de 9 s se
   rechaza con su duración`; `uno con audio se rechaza`; `un WebM sin firma se rechaza`; `un cuadro de 1080×1080 se rechaza con sus
   medidas`; `uno que pasa el presupuesto se rechaza con su peso`; `cada archivo del giro tiene su regla de caché de un año`; `traer no
   copia nada si una suma no coincide`.
-- [ ] **Step 2: Correrlos y verlos fallar:** `pnpm --filter @axs/decants exec vitest run tests/manifiesto.test.ts tests/verificar.test.ts tests/traer.test.ts`.
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): el material de giro en el manifiesto`
+- [x] **Step 2: Correrlos y verlos fallar:** `pnpm --filter @axs/decants exec vitest run tests/manifiesto.test.ts tests/verificar.test.ts tests/traer.test.ts`.
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): el material de giro en el manifiesto`
 
 ---
 
@@ -773,15 +776,15 @@ la foto a la derecha (debajo en el celular), que se acerca al entrar con `view()
 - Modify: `sites/perfumerias/decants/tests/cabecera.test.tsx`, `hojaDelSitio.test.tsx`, `sticky.test.tsx`, `registro.test.ts`,
   `sinColoresEscritos.test.ts`, `sinTextosEscritos.test.ts`
 
-- [ ] **Step 1: Tests, en rojo:** `el menú lleva a catálogo, cómo pedir y preguntas con el título de cada una`; `una sección oculta no
+- [x] **Step 1: Tests, en rojo:** `el menú lleva a catálogo, cómo pedir y preguntas con el título de cada una`; `una sección oculta no
   está en el menú`; `sobre una sección con data-estudio la cabecera marca data-sobre-estudio`; `el registro dibuja cada variante del
   molde` (las nuevas incluidas); `ningún ancestro de la pista tiene overflow` (`sticky.test.tsx`, con la pasarela de giros).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde, suite completa y comparación de Sabrina.**
-- [ ] **Step 5: Capturas** del sitio entero con `contenidoDeDecants` (sin la carpeta) en `decantsBotella` y `decantsNoche`, a 1440 y
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde, suite completa y comparación de Sabrina.** (No se corrió en esta tarea: la comparación de Sabrina se hizo al cerrar las tareas 4 y 12 y en la tarea 17, D13 y D22.)
+- [x] **Step 5: Capturas** del sitio entero con `contenidoDeDecants` (sin la carpeta) en `decantsBotella` y `decantsNoche`, a 1440 y
   390, con `seccionesMaximasDeDecants` además: toda combinación del molde con las fuentes nuevas.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): fuentes, hoja y cabecera de la v4`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): fuentes, hoja y cabecera de la v4`
 
 ---
 
@@ -796,13 +799,13 @@ la foto a la derecha (debajo en el celular), que se acerca al entrar con `view()
   botón lleno)
 - Modify: `sites/perfumerias/decants/tests/exclusivas.test.tsx`
 
-- [ ] **Step 1: Tests, en rojo:** `las medidas se dibujan en su orden y sin medidas no hay lista`; `una foto ilustrativa lleva su leyenda
+- [x] **Step 1: Tests, en rojo:** `las medidas se dibujan en su orden y sin medidas no hay lista`; `una foto ilustrativa lleva su leyenda
   fuera de la foto`; `definicion sigue sin foto`; `cómo pedir dibuja los tres pasos numerados`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Capturas** a 1440 y 390 junto a `direccion-a-v3-*-que-es`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): qué es un decant y cómo pedir de la v4`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Capturas** a 1440 y 390 junto a `direccion-a-v3-*-que-es`.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(decants): qué es un decant y cómo pedir de la v4`
 
 ---
 
@@ -818,17 +821,17 @@ la foto a la derecha (debajo en el celular), que se acerca al entrar con `view()
 - Modify: `sites/perfumerias/decants/lib/lujo/manifiesto.ts` y `material.sha256` (los escribe `armarManifiesto.mjs`)
 - Modify: `apps/cms/tests/integracion/carga-de-muestra.test.ts` (o el de la carga de decants), con una carpeta de prueba armada por el test
 
-- [ ] **Step 1: Armar las dos carpetas fuera de git** con los `cp` de DP16 desde la maqueta. Comprobar con `ls` las 10 fotos, los 10
+- [x] **Step 1: Armar las dos carpetas fuera de git** con los `cp` de DP16 desde la maqueta. Comprobar con `ls` las 10 fotos, los 10
   decants, `que-es.webp`, `contacto.webp`, `piramides.json` y, en el material, cinco subcarpetas con ocho archivos cada una.
-- [ ] **Step 2: Tests, en rojo:** `con la carpeta, cada perfume tiene su pirámide unida con comas y su foto del decant ilustrativa`;
+- [x] **Step 2: Tests, en rojo:** `con la carpeta, cada perfume tiene su pirámide unida con comas y su foto del decant ilustrativa`;
   `la portada queda en giro con su producto y la pasarela con los cinco en orden`; `un piramides.json que no cumple frena la carga y dice
   por qué`; `un perfume sin pirámide en el archivo queda con las notas vacías`; `sin la carpeta, el sitio de la tarea 5 y ningún
   material`; `la carga no deja archivos de imagen ni de video en git` (el test de D35, con `.mp4` y `.webm`).
-- [ ] **Step 3: Correrlos y verlos fallar.**
-- [ ] **Step 4: Implementar.** Después: `node sites/perfumerias/decants/pruebas/lujo/armarManifiesto.mjs .superpowers/sdd/rediseno/material-decants`
+- [x] **Step 3: Correrlos y verlos fallar.**
+- [x] **Step 4: Implementar.** Después: `node sites/perfumerias/decants/pruebas/lujo/armarManifiesto.mjs .superpowers/sdd/rediseno/material-decants`
   (dice «Manifiesto escrito: …» con las cinco claves y 40 archivos) y `pnpm --filter @axs/decants lujo:traer .superpowers/sdd/rediseno/material-decants`.
-- [ ] **Step 5: Verde y suite completa.** `git status --short` sin imágenes ni videos.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit** de la carga, el manifiesto y las sumas. `feat(decants): la carga con el material de Higgsfield`
+- [x] **Step 5: Verde y suite completa.** `git status --short` sin imágenes ni videos.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit** de la carga, el manifiesto y las sumas. `feat(decants): la carga con el material de Higgsfield`
 
 ---
 
@@ -836,26 +839,26 @@ la foto a la derecha (debajo en el celular), que se acerca al entrar con `view()
 
 **Juicio:** verificación. Depende de: todas las anteriores.
 
-- [ ] **Step 1: Levantar** el CMS en 3101 sobre `axs_verif_rediseno_punta` con la carga y la carpeta, y el sitio en 3105
+- [x] **Step 1: Levantar** el CMS en 3101 sobre `axs_verif_rediseno_punta` con la carga y la carpeta, y el sitio en 3105
   (`pnpm --filter @axs/decants build` y `CMS_URL=http://localhost:3101 pnpm --filter @axs/decants exec next start --port 3105`).
-- [ ] **Step 2: Capturas contra la maqueta** con `capturar.mjs --url http://localhost:3105/` (reducido y `--movimiento`) en
+- [x] **Step 2: Capturas contra la maqueta** con `capturar.mjs --url http://localhost:3105/` (reducido y `--movimiento`) en
   `.superpowers/sdd/capturas/decants/rediseno/tarea-17/`, más los estados de la v4 con una sesión de `playwright-core` (portada a los 2,4 s,
   cada tramo del lujo, catálogo con el puntero sobre el 9pm, fichas del 9pm, Amber Oud y Hawas Ice, la del 9pm bajada hasta la botella),
   a 1440×900 y 390×844. Una tabla en `decisiones.md` con cada estado, su par de la maqueta y cada diferencia (aceptada con su porqué o
-  arreglada). Además: ningún desborde horizontal, detector de impeccable `[]`, ninguna raya larga, consola sin errores.
-- [ ] **Step 3: Sabrina y Acosta:** `compararCapturas.mjs --veredicto` de Sabrina contra la base a 1440 y 390 («Pasa»), y lo mismo con
+  arreglada). Además: ningún desborde horizontal, detector de impeccable `[]`, ninguna raya larga, consola sin errores. (Solo en Chromium: Safari no se pudo probar, ver el `## Cierre` del `README.md`.)
+- [x] **Step 3: Sabrina y Acosta:** `compararCapturas.mjs --veredicto` de Sabrina contra la base a 1440 y 390 («Pasa»), y lo mismo con
   Acosta en `http://acosta.localhost:3102/`; `acosta-sin-cambios.test.ts` en verde.
-- [ ] **Step 4: Lighthouse en modo celular** de la portada con su video: `npx -y lighthouse@13.7.0 http://localhost:3105/ --only-categories=performance,accessibility --output=json --output-path=<mktemp -d>/lh.json`.
+- [x] **Step 4: Lighthouse en modo celular** de la portada con su video: `npx -y lighthouse@13.7.0 http://localhost:3105/ --only-categories=performance,accessibility --output=json --output-path=<mktemp -d>/lh.json`.
   Pasa si el elemento del LCP es el cuadro de inicio (no el video), CLS menor a 0,1, un solo video pedido en la primera pantalla y el LCP
   no peor que el de D61 del sitio de decants (3,3 s con estrangulamiento real, 4,7 s simulado). Anotar LCP, TBT, CLS y peso.
-- [ ] **Step 5: Comportamientos:** con menos movimiento, cero pedidos de `.mp4` y `.webm` al recorrer la página entera; con
+- [x] **Step 5: Comportamientos:** con menos movimiento, cero pedidos de `.mp4` y `.webm` al recorrer la página entera; con
   `sin-animacion`, lo mismo; con 3g emulado o ahorro de datos, la pista sin video; sin JavaScript, la fila quieta, la vitrina y una ficha por
   `#perfume/<ancla>`; pausar en la portada y bajar al lujo: no arranca; la portada se pausa al salir; en la pasarela solo anda el tramo
   activo; Escape cierra la ficha y limpia la dirección; el WhatsApp de la ficha dice «vi el sitio», el perfume, la casa y la presentación.
-- [ ] **Step 6: Romper las reglas a propósito** sobre una copia (`git worktree` temporal fuera del repo): las de las tareas 1 a 4 (foto
+- [x] **Step 6: Romper las reglas a propósito** sobre una copia (`git worktree` temporal fuera del repo): las de las tareas 1 a 4 (foto
   ajena, guardia de borrar, material y producto de Axs, énfasis, DP14, DP15, cada `down()`), la pausa compartida, el giro fuera de la
   pantalla, la fuente con menos movimiento, la dirección sin perfume. La suite nota cada una; anotar la tabla.
-- [ ] **Step 7: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno quedó como estaba.
+- [x] **Step 7: Desmontar** bases `axs_verif_*`, worktrees y procesos, y comprobar que el entorno quedó como estaba.
 
 ---
 

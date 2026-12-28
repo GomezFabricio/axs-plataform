@@ -185,7 +185,7 @@ Serif y Hanken Grotesk).
   como una lista de precios con filetes finos (no tarjetas), las preguntas frecuentes.
 - **Rubro:** la captura del sitio del rubro grande, lo que trae, cuántas secciones, los ejemplos y el botón con el rubro
   elegido.
-- **A medida:** cómo es el encargo, el ejemplo de Casa Benítez y la grabación del lujo.
+- **A medida:** cómo es el encargo, el ejemplo de decants y la grabación del lujo.
 
 **Imágenes:** capturas reales (sección 14) y fotos del panel en un celular real o capturas del panel. Ninguna imagen
 generada con IA en la vidriera: Axs vende sitios y lo que muestra tiene que ser lo que se obtiene. Las del panel muestran
@@ -365,8 +365,8 @@ sus cuotas se muestran desde los precios con los textos de `axsPlanes`.
 `textoDelPrecio` (120, con `{monto}`: el extra «Producto nuevo en una sección de lujo»), `enlaceALaDemo` (`{ texto (40),
 url https }`), `nota` (120: «Se cotizan aparte del diseño.», modelo 2.4).
 
-- **Una grabación, no la sección de lujo en vivo:** el video muestra la pasarela y el producto estrella de Casa Benítez, y
-  el enlace lleva a la demo. Se reproduce cuando la persona lo toca (`preload="none"`, con controles y el póster); nunca
+- **Una grabación, no la sección de lujo en vivo:** el video muestra la portada con giro y la pasarela de giros de decants, y
+  el enlace lleva al sitio. Se reproduce cuando la persona lo toca (`preload="none"`, con controles y el póster); nunca
   solo. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D11)
 - **Nace oculta.** Se muestra cuando la prueba del material del 4b (su tarea 14) salga bien: el modelo deja abierto si el
   lujo entra en el lanzamiento (sección 2.4).
@@ -445,7 +445,7 @@ el CMS lo dejaría viejo cuando Axs cambie el parámetro. [Propuesta] (D9)
   los muestra. Ningún otro sitio lee el global de más.
 - El mapeador de `axsRubros` pone `lugares` en cada rubro. Sin el dato, el mapeador lanza: es un error del llamador, no
   del contenido.
-- El contenido publicado de Sabrina, Acosta, Rocío Villalba y Casa Benítez no cambia (test de antes y después).
+- El contenido publicado de Sabrina, Acosta, Rocío Villalba y decants no cambia (test de antes y después).
 
 ## 12. El contrato
 
@@ -487,13 +487,15 @@ por Fabricio] (D10)
 |---|---|
 | Marca personal | Rocío Villalba (sitio de muestra del proyecto 4) |
 | Perfumerías | Perfumería Acosta (muestra del 4b) |
-| A medida | Casa Benítez (demo del 4b, inventada) |
+| A medida | decants (sitio a medida del 4c, con su nombre provisorio «Decants» y datos de prueba) |
 
 - **Sabrina** es una clienta real: aparece como ejemplo del a medida solo con su permiso escrito, que Fabricio pide. Hasta
   entonces no está. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D10)
-- **El decants** (cliente real a medida) tampoco, por la misma razón.
+- **Decants** es el ejemplo del a medida con su nombre provisorio y sus datos de prueba (D54). El nombre real del negocio y sus
+  fotos propias, como cliente real a medida, solo con el permiso escrito de sus socios, por la misma razón. [Decidido por Axs
+  el 2026-12-28, a confirmar por Fabricio]
 - **El enlace a un sitio de muestra** necesita que ese sitio esté publicado con su dirección (proyecto 8). Hasta entonces el
-  ejemplo va sin enlace, salvo Casa Benítez si ya tiene dominio.
+  ejemplo va sin enlace, salvo decants si ya tiene dominio.
 
 **Las capturas** las saca `sites/axs/pruebas/capturas/ejemplos.mjs`, con el mismo `playwright-core` fuera de las
 dependencias que usa `capturar.mjs` de Sabrina (versión fijada, Chromium instalado aparte): a 1440 y a 390, con menos
@@ -553,7 +555,7 @@ un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el ar
   **Indexar es una señal aparte** (D50): `INDEXAR_SITIO_DE_AXS=1` solo en producción, apagada por omisión. Sin ella, cada
   página dice `noindex`, `robots` no deja indexar nada y el `sitemap` está vacío, aunque `URL_DEL_SITIO_DE_AXS` exista (en
   desarrollo y en la copia de prueba también existe). **Con el sitio `noDisponible`**, el `generateMetadata` de cada página
-  devuelve `noindex` (un layout no puede cambiar los metadatos de una página, y el `metadatosDe` de Casa Benítez pone
+  devuelve `noindex` (un layout no puede cambiar los metadatos de una página, y el `metadatosDe` de decants pone
   siempre `index: true`, D51).
   `ajustes.urlDelSitio` no se usa en la vidriera: lo ve solo el panel («Ver sitio»), y la lista de despliegue pide que el
   dominio del cliente `sitio-de-axs` sea el de la variable. `title.template` con el nombre del sitio. `lang="es-AR"`, `locale: "es_AR"`.
@@ -573,7 +575,7 @@ un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el ar
   segundos) y `obtenerPrecios` (300); `obtenerOpcionesDelAlta`, que es pública con 60 por minuto por dirección, se pide
   desde el servidor con `next: { revalidate: 60 }` para que no se gaste el límite (la dirección del servidor es una sola).
   `generateStaticParams` en rubros y legales, con `dynamicParams` para que un rubro nuevo aparezca sin compilar. **El build
-  necesita el CMS** (como Casa Benítez): lo dice el `Dockerfile` de la tarea 12 y queda para el proyecto 8.
+  necesita el CMS** (como decants): lo dice el `Dockerfile` de la tarea 12 y queda para el proyecto 8.
 
 ## 17. Rendimiento
 
@@ -631,7 +633,7 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
 - Axs edita su sitio en el espacio del cliente «Axs», con las pestañas de siempre. Las ocho exclusivas aparecen con su
   etiqueta («Portada», «Rubros», «El panel», «Planes», «A medida», «Lujo», «Cierre», «Legales»). No hace falta ningún
   permiso nuevo: el Dueño de Axs tiene todos.
-- **Vista previa en una pestaña y vista al costado,** como Casa Benítez: el grupo `(vista-previa)`, con su propio layout
+- **Vista previa en una pestaña y vista al costado,** como decants: el grupo `(vista-previa)`, con su propio layout
   raíz sin cabecera ni pie (D34), y los handlers que hoy copian todos los sitios a medida (D36 del 4b). El `proxy.ts` (nuevo:
   el 6 no lo crea) pone `frame-ancestors` del panel solo con `matcher: "/vista-previa/en-vivo"`, así nunca pisa el
   `frame-ancestors 'none'` de `/alta/**` (D46). Si la mudanza de esas piezas al paquete (D18 de decants) ya se hizo, se
@@ -671,7 +673,7 @@ Con test primero (CLAUDE.md, `docs/auditoria/config.yaml`). Cada test nuevo se v
   con y sin precios; ningún monto escrito en el código del sitio (busca `/\$\s?\d/`, `29.900`, `29900`, `49.900`,
   `300.000` y cualquier número de cinco o más cifras en `.ts` y `.tsx` fuera de los tests; no `$` a secas, que encuentra
   cada `${` de una plantilla); ningún color, texto ni fuente escritos
-  (los detectores de siempre, copiados de Casa Benítez); metadatos, `sitemap` y `robots` con y sin dominio; datos
+  (los detectores de siempre, copiados de decants); metadatos, `sitemap` y `robots` con y sin dominio; datos
   estructurados escapados; el 404 de un rubro oculto y de un documento que no existe; ningún origen de terceros en el
   HTML del build; el formulario de arrepentimiento con el CMS caído; `og:image` absoluta; `/alta/x` con `frame-ancestors
   'none'` después del proxy; la portada sin `Reveal`; cero rubros abiertos y el alta cerrada.
