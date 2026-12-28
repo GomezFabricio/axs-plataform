@@ -19,4 +19,4 @@ Decants, tal como quedó en el PR #10, reusa casi todas las secciones genéricas
 
 ## Alcance
 
-Sabrina conserva su diseño y sus fuentes (Cormorant Garamond y Mulish, de su marca); solo recibe lo que la pasada técnica encuentre. Cobros (proyecto 5) sigue en su propia rama.
+Sabrina conserva su diseño y sus fuentes (Cormorant Garamond y Mulish, de su marca); solo recibe lo que la pasada técnica encuentre. Cobros (proyecto 5) sigue en su propia rama, que todavía tiene Casa Benítez: al juntar las ramas hay que resolver lo que dice D6.
