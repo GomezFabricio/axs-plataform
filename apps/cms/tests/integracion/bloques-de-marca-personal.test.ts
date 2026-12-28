@@ -196,13 +196,12 @@ describe("el logo de la cabecera y los textos de precios", () => {
     return Boolean(condicion({ molde }, {}, {} as never));
   }
 
-  it("el panel ofrece el logo a un molde genérico y a decants, y no a Sabrina ni a Casa Benítez", () => {
+  it("el panel ofrece el logo a un molde genérico y a decants, y no a Sabrina", () => {
     // Los genéricos lo ofrecen siempre (D40); un molde a medida, solo si declara `ofreceLogo` (sección 14 del sitio de decants).
     expect(seMuestraCon("cabecera.logo", "marcaPersonal")).toBe(true);
     expect(seMuestraCon("cabecera.logo", "perfumes")).toBe(true);
     expect(seMuestraCon("cabecera.logo", "decants")).toBe(true);
     expect(seMuestraCon("cabecera.logo", "sabrina")).toBe(false);
-    expect(seMuestraCon("cabecera.logo", "casaBenitez")).toBe(false);
     expect(seMuestraCon("cabecera.logo", "otro")).toBe(false);
   });
 

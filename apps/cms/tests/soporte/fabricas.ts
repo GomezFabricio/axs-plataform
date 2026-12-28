@@ -802,6 +802,19 @@ export async function contenidoMinimoDeMarcaPersonal(clienta: Clienta): Promise<
 }
 
 /**
+ * Lo que cambia para que un sitio sea del molde `decants`, para pasarlo como `datos` a `crearSitio`: el molde, su paleta Botella y
+ * tres secciones visibles, la portada del contenido mínimo de marca personal (con una foto nueva del cliente), «Qué es un decant»
+ * (obligatoria y segunda) y las preguntas. El molde pide cuatro visibles para publicar: el test suma las suyas (una de lujo, por
+ * ejemplo; el molde ofrece las dos desde D4 del rediseño de los sitios) o baja el mínimo mientras corre.
+ */
+export async function contenidoMinimoDeDecants(clienta: Clienta): Promise<Record<string, unknown>> {
+  const base = await contenidoMinimoDeMarcaPersonal(clienta);
+  const [portada, , , faq] = base["secciones"] as unknown[];
+  const queEs = { blockType: "decantsQueEs", variante: "definicion", visible: true, titulo: "Qué es un decant", explicacion: "Un poco de perfume en un frasquito." };
+  return { ...base, molde: "decants", paleta: "decantsBotella", secciones: [portada, queEs, faq] };
+}
+
+/**
  * Un sitio de la clienta, creado como el sistema. Por defecto publicado y con
  * `contenidoMinimoDeSitio`; `datos` pisa cualquier campo. Con `publicado: false` queda en borrador.
  */

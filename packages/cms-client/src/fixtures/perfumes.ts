@@ -14,8 +14,8 @@ import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
 
 /**
  * Los fixtures del molde de perfumes (DP10 del molde de perfumerías): una sección de cada tipo en cuatro estados, como los de
- * marca personal, y los 18 productos de demostración de la sección 11 del diseño, que comparten el sitio de muestra
- * (Perfumería Acosta, tarea 8) y Casa Benítez. Los nombres llevan el sufijo `DePerfumes`: el barril ya exporta los de marca
+ * marca personal, y los 18 productos de demostración de la sección 11 del diseño, que usa el sitio de muestra (Perfumería Acosta,
+ * tarea 8; los compartía Casa Benítez, que se quitó). Los nombres llevan el sufijo `DePerfumes`: el barril ya exporta los de marca
  * personal con el nombre corto (D43). Crecieron tarea a tarea: la tarea 4 escribió las cuatro secciones de productos; la 8, las
  * nueve de catálogo que el molde ya ofrecía y `contenidoDeAcosta`; la 7, `enlaces`. Son los 14 tipos del molde.
  *

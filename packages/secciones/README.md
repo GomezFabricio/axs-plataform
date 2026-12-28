@@ -80,16 +80,16 @@ producto) y el producto estrella (`productoEstrella`, variante `secuencia`: cuad
 principal y de `REGISTRO_DE_CATALOGO`: un molde genérico no las puede usar (`armarMolde`) y la aplicación genérica no las
 puede importar. Un sitio a medida que las muestra pone, además de la lista de arriba:
 
-- **El registro,** con `crearRegistroDeLujo(manifiesto)` sumado al del catálogo con `combinarRegistros` (en Casa Benítez,
+- **El registro,** con `crearRegistroDeLujo(manifiesto)` sumado al del catálogo con `combinarRegistros` (en decants,
   `lib/registro.ts`).
 - **El manifiesto del material** (`ManifiestoDeLujo`, una entrada por clave de material, `MaterialDePasarela` o
   `MaterialDeSecuencia`, con rutas relativas a `/lujo/`) y el material en `public/lujo/`, fuera de git. El CMS guarda
-  solo la clave; el manifiesto dice dónde está cada archivo (ADR-007 y `sites/perfumerias/casa-benitez/pruebas/lujo/`).
+  solo la clave; el manifiesto dice dónde está cada archivo (ADR-007 y `sites/perfumerias/decants/pruebas/lujo/`).
 - **Nada para la versión estática:** `debeSerEstatica` decide sola, con `useSeMueve`, el ahorro de datos, el tipo de
   conexión (`CONEXIONES_LENTAS`) y si la clave tiene material, y el componente le suma la espera de
   `ESPERA_DEL_PRIMER_VIDEO` (4 segundos). Lo que arranca solo dura `LIMITE_DEL_MOVIMIENTO_SOLO` (5 segundos) o menos.
 - **Un sticky que funcione** para el producto estrella: ningún contenedor de la sección hasta `<html>` puede tener un
-  `overflow` que haga scroll (Casa Benítez usa `overflow-x: clip` en `body`).
+  `overflow` que haga scroll (decants usa `overflow-x: clip` en `body`).
 - **Los textos de los controles** llegan en los `textos` de la sección (`consultar`, `anterior`, `siguiente`); el sitio
   no escribe ninguno.
 

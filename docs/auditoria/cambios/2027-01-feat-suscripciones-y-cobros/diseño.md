@@ -826,7 +826,7 @@ neutra y `robots: { index: false }`. **La página responde 200, no 503**: una p�
 HTTP, y ponerlo en el `proxy.ts` de cada sitio obligaría a consultar el CMS en cada petición. `noindex` saca la página de
 los buscadores mientras dure la pausa. Que el sitio deje de mostrar el contenido dentro de los 60 segundos de la caché se
 prueba con `next build && next start`, no solo con tests unitarios (tarea 8). Vale para los tres sitios de hoy
-(`sites/genericos`, `sites/influencers/sabrina`, `sites/perfumerias/casa-benitez`) y los que vengan. [Decidido por Axs el
+(`sites/genericos`, `sites/influencers/sabrina`, `sites/perfumerias/decants`) y los que vengan. [Decidido por Axs el
 texto y la forma, a confirmar; el estado HTTP, Propuesta] (D12, D61)
 
 ## 19. Interfaces para los proyectos 6 y 7

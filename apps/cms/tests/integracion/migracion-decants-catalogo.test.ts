@@ -12,7 +12,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  * La migración del catálogo extendido y de los textos de las fotos (tarea 5 del sitio de decants): los grupos de filtros, la
  * opción de las presentaciones sin precio y los tres textos nuevos del bloque de catálogo, y los dos textos de las fotos
  * ilustrativas de los ajustes. Un catálogo de antes queda con género y familia, «a consultar» y los textos de partida, así que
- * Acosta y Casa Benítez no cambian. `down()` suelta las tablas y las columnas, así que se niega antes de tocar nada si algún sitio
+ * Acosta no cambia. `down()` suelta las tablas y las columnas, así que se niega antes de tocar nada si algún sitio
  * tiene datos que se perderían y dice cuántos sitios (el patrón de D53 y D55 del molde de perfumerías). Como corre toda la tanda al
  * bajar, con un producto cargado que sea el único motivo, se niega la de productos.
  *

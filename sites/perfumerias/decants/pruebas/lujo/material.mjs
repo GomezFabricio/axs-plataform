@@ -1,10 +1,10 @@
 /**
  * Lo que comparten `armarManifiesto.mjs`, `traer.mjs` y `verificar.mjs`: cómo se lee la carpeta del material de lujo (diseño del
  * sitio de decants, sección 18) y cómo se comprueba. Copiado de `sites/perfumerias/casa-benitez/pruebas/lujo/material.mjs` (D18,
- * D36), con tres cambios: solo la pasarela (el molde de decants no tiene producto estrella), las duraciones de los tramos de la
- * tabla de la sección 18 y el cuadro de inicio opcional. Sin dependencias: los encabezados de WebP y de MP4 se leen a mano, lo justo
- * para saber el tamaño en píxeles, la duración, el códec, si hay audio y si el índice va adelante (`+faststart`). `ffmpeg` y `cwebp`
- * son herramientas de la computadora de Axs para producir el material; ningún test ni build las pide.
+ * D36), con tres cambios: solo la pasarela (la secuencia del producto estrella no la arma este script), las duraciones de los
+ * tramos de la tabla de la sección 18 y el cuadro de inicio opcional. Sin dependencias: los encabezados de WebP y de MP4 se leen a
+ * mano, lo justo para saber el tamaño en píxeles, la duración, el códec, si hay audio y si el índice va adelante (`+faststart`).
+ * `ffmpeg` y `cwebp` son herramientas de la computadora de Axs para producir el material; ningún test ni build las pide.
  *
  * La carpeta tiene una subcarpeta por clave de material, una por botella, con los archivos de una diapositiva de la pasarela:
  *
@@ -214,7 +214,8 @@ function revisarPasarela(carpeta, clave, faltas, archivos) {
 
 /**
  * Revisa la carpeta del material y arma el manifiesto y las sumas. `faltas` lista todo lo que no cumple (vacía si todo está bien).
- * Toda clave es una diapositiva de la pasarela: el molde de decants no tiene producto estrella.
+ * Toda clave es una diapositiva de la pasarela: la secuencia del producto estrella no la arma este script, así que el producto estrella
+ * del sitio queda en su versión estática.
  */
 export function revisarCarpeta(carpeta) {
   const faltas = [];

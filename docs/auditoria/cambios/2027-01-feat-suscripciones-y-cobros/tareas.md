@@ -104,7 +104,7 @@ una. Unas 38 horas.
   `grep -oE '"[a-z0-9_]{64,}"' <archivo>` sin resultados. Toda tarea con migración nombra los tests de migraciones que toca
   y los deja en verde.
 - **Bases:** solo `axs_verif_*`, borradas al terminar; nunca `axs_cms` ni `axs_cms_baseline`. Puertos de verificación:
-  3101 el CMS, 3102 genéricos, 3100 Sabrina, 3104 Casa Benítez.
+  3101 el CMS, 3102 genéricos, 3100 Sabrina, 3105 decants.
 - **Textos:** en lo visible, «cliente» y «Titular»; sin em-dash; todo texto que ve una clienta o un visitante sale de los
   parámetros o de `TEXTOS_DEL_PANEL`, nunca de un componente.
 - **Tests:** test primero; cada test nuevo se valida rompiendo a mano la regla que nombra; los tests que editan crean sus
@@ -575,7 +575,7 @@ una. Unas 38 horas.
 - Create: `packages/secciones/src/basicos/SitioNoDisponible.tsx` (el mensaje en un `<main>` centrado, fondo y texto de la
   paleta neutra del paquete, sin cabecera ni pie, sin ningún texto propio), su exportación por `./basicos`
 - Modify: la página de cada sitio (`sites/genericos/app/...`, `sites/influencers/sabrina/app/page.tsx`,
-  `sites/perfumerias/casa-benitez/app/page.tsx`) y su `generateMetadata`: atrapan `SitioNoDisponible`, dibujan el componente
+  `sites/perfumerias/decants/app/(sitio)/page.tsx`) y su `generateMetadata`: atrapan `SitioNoDisponible`, dibujan el componente
   y ponen `robots: { index: false }`; responden 200 (una página del App Router no fija su estado, D61); `unstable_rethrow`
   para no tragar `notFound`
 - Test: `apps/cms/tests/integracion/cobros/sitio-no-disponible.test.ts`, `packages/cms-client/tests/cliente.test.ts`,

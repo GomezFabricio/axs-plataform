@@ -1,11 +1,10 @@
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { contenidoDeAcosta, contenidoDeCasaBenitez, contenidoDeDecants, contenidoDeRocio, contenidoDeSabrina } from "@axs/cms-client/fixtures";
+import { contenidoDeAcosta, contenidoDeDecants, contenidoDeRocio, contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { asegurarCortesia, darCortesia } from "@/cobros/servicios/cortesia";
 import { MOTIVO_DE_LA_CORTESIA_DE_LA_MIGRACION } from "@/migrations/20261228_041500_suscripciones_y_cobros";
 import type { Suscripcion } from "@/payload-types";
 import { seedSabrina } from "@/seed/sabrina";
-import { cargarElSitioDeCasaBenitez } from "@/seed/casaBenitez";
 import { cargarElSitioDeDecants } from "@/seed/decants";
 import { cargarSitiosDeMuestra } from "@/seed/muestra";
 import {
@@ -189,10 +188,9 @@ describe("crearClienta, la fábrica de los tests (G4)", () => {
 });
 
 describe("las cargas iniciales", () => {
-  it("la carga inicial deja a Sabrina, a cada sitio de muestra, a Casa Benítez y al sitio de decants con cortesía", async () => {
+  it("la carga inicial deja a Sabrina, a cada sitio de muestra y al sitio de decants con cortesía", async () => {
     await seedSabrina(payload);
     await cargarSitiosDeMuestra(payload);
-    await cargarElSitioDeCasaBenitez(payload);
     await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
 
     const cargas = [
@@ -200,7 +198,6 @@ describe("las cargas iniciales", () => {
       { slug: contenidoDeRocio.slug, plan: "generico" },
       { slug: "muestra-en-blanco", plan: "generico" },
       { slug: contenidoDeAcosta.slug, plan: "generico" },
-      { slug: contenidoDeCasaBenitez.slug, plan: "aMedida" },
       { slug: contenidoDeDecants.slug, plan: "aMedida" },
     ] as const;
     for (const { slug, plan } of cargas) {
@@ -219,7 +216,6 @@ describe("las cargas iniciales", () => {
 
     await seedSabrina(payload);
     await cargarSitiosDeMuestra(payload);
-    await cargarElSitioDeCasaBenitez(payload);
     await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
 
     expect((await payload.count({ collection: "suscripciones", overrideAccess: true })).totalDocs).toBe(antes);

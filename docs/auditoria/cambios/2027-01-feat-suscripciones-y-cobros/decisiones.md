@@ -750,3 +750,17 @@ se reemplaza por un `app/icon.ts` dinámico, como el de decants: con el servicio
 byte (con el acento y el fondo de la Rosa), y sin servicio sirve un cuadrado de la paleta neutra, sin la inicial. Tiene que ser un
 archivo, porque en Next el ícono por archivo le gana al de `metadata.icons`. Si el CMS no responde, se dibuja la marca, para que la
 pestaña no falle. [Decidido por la especificación]
+
+## D72: El rediseño de los sitios se junta en cobros, sin Casa Benítez (2026-12-28)
+
+**Qué:** la rama `feat/rediseno-de-sitios` se juntó en esta con un merge (sin rebase), como manda D6 del rediseño. La demo de
+Casa Benítez sale de esta rama: se quedan borrados `apps/cms/src/seed/casaBenitez.ts` y todo `sites/perfumerias/casa-benitez/`,
+también lo que las tareas 7 y 8 le habían sumado (la cortesía de su carga, y en el sitio `lib/sitioNoDisponible.ts`,
+`tests/sitioNoDisponible.test.tsx` y los cambios del layout, la página, `robots`, el mapa del sitio, `PaginaConAvisos` y los
+metadatos). En `seed/decants.ts` quedan las dos cosas: el comentario del rediseño y la cortesía `aMedida` de la carga.
+`cortesia.test.ts` ya no carga Casa Benítez: el test de las cargas iniciales cubre a Sabrina, las muestras y decants, y la
+cortesía `aMedida` pedida por la carga se sigue probando con decants. La página neutra no pierde cobertura: el test que tenía Casa
+Benítez era el mismo que ya tienen decants, Sabrina y genéricos (uno por sitio), así que no se movió nada. El plan (`tareas.md`,
+la página de cada sitio de la tarea 8 y el puerto de verificación) y la sección 18 del diseño nombran decants en lugar de Casa
+Benítez. D70 y D71 quedan como estaban: cuentan lo que se hizo entonces. **Por qué:** D1, D4 y D6 del rediseño. **Si está mal:**
+Casa Benítez se recupera de la historia de git (PR #9) y de esta rama antes del merge (7e7ddb5).

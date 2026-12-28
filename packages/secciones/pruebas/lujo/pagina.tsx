@@ -5,7 +5,7 @@ import type { ClaveEstilo, Seccion } from "@axs/cms-client";
 import { createRoot } from "react-dom/client";
 import { ProveedorDeMovimiento, Renderizador } from "../../src";
 import { crearRegistroDeLujo, type ManifiestoDeLujo } from "../../src/lujo";
-import { PALETA_CASA_BENITEZ_NOCHE, PALETA_CASA_BENITEZ_PIEDRA, variablesDePaleta } from "../../src/paletas";
+import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE, variablesDePaleta } from "../../src/paletas";
 import { MANIFIESTO_DE_LA_ESTRELLA, SECUENCIA_DE_PRUEBA, seccionDeEstrella } from "../../tests/soporte/estrella";
 import { DIAPOSITIVAS_DE_PRUEBA, MANIFIESTO_DE_PRUEBA, MATERIAL_DE_PRUEBA, seccionDePasarela } from "../../tests/soporte/pasarela";
 
@@ -18,7 +18,7 @@ import { DIAPOSITIVAS_DE_PRUEBA, MANIFIESTO_DE_PRUEBA, MATERIAL_DE_PRUEBA, secci
  * pantalla, para que haya scroll antes y después. La sirve `servir.mjs`; no es parte de ningún sitio.
  */
 const consulta = new URLSearchParams(location.search);
-const paleta = consulta.get("paleta") === "noche" ? PALETA_CASA_BENITEZ_NOCHE : PALETA_CASA_BENITEZ_PIEDRA;
+const paleta = consulta.get("paleta") === "noche" ? PALETA_DECANTS_NOCHE : PALETA_DECANTS_BOTELLA;
 const sinMaterial = consulta.get("material") === "no";
 const estrella = consulta.get("seccion") === "estrella";
 const estilo: ClaveEstilo = consulta.get("estilo") === "sin-animacion" ? "sin-animacion" : "suave";

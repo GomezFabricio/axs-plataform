@@ -3,10 +3,8 @@ import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ContenidoDeSitioSchema } from "@axs/cms-client";
 import type { ContenidoDeSitio, Producto } from "@axs/cms-client";
-import { contenidoDeCasaBenitez } from "@axs/cms-client/fixtures";
+import { contenidoDeAcosta } from "@axs/cms-client/fixtures";
 import { soltarElCatalogoExtendido } from "@/migrations/20261222_152154_decants_catalogo";
-import { soltarLaNota } from "@/migrations/20261227_174309_decants_pasarela_nota";
-import { cargarElSitioDeCasaBenitez } from "@/seed/casaBenitez";
 import { cargarSitiosDeMuestra, OPCIONES_DEL_SISTEMA } from "@/seed/muestra";
 import { armarCarpetaDeFotosDeProductos, olvidarLasFotos } from "../soporte/carpetaDeFotosDeProductos";
 import { sinLasClavesNuevas } from "../soporte/clavesNuevasDeDecants";
@@ -15,13 +13,15 @@ import { pedir } from "../soporte/http";
 import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 
 /**
- * Acosta y Casa Benítez no cambian con los campos de decants (diseño del sitio de decants, sección 3): lo compartido que sumó el
- * sitio de decants llega siempre al contrato, con el valor de siempre, así que lo que publican los dos sitios cargados es lo mismo
+ * Acosta no cambia con los campos de decants (diseño del sitio de decants, sección 3): lo compartido que sumó el sitio de decants
+ * llega siempre al contrato, con el valor de siempre, así que lo que publica el sitio cargado es lo mismo
  * antes y después de que la migración del catálogo (la que escribe los valores por defecto de lo que ya estaba guardado) vuelva a
- * correr sobre ellos. Las claves nuevas se quitan de los dos lados con `sinLasClavesNuevas`: lo que tiene que quedar igual es todo lo
+ * correr sobre él. Las claves nuevas se quitan de los dos lados con `sinLasClavesNuevas`: lo que tiene que quedar igual es todo lo
  * demás, incluido lo que dependería de esos valores (qué productos se ven, con qué textos y con qué precio).
  *
- * Cómo se vuelve a «antes»: cada sitio cargado tiene productos, y con un producto la tanda de decants no baja (D57 del molde de
+ * Hasta el rediseño de los sitios también miraba Casa Benítez, que se quitó (D1 y D4): la lista de sitios quedó con uno.
+ *
+ * Cómo se vuelve a «antes»: el sitio cargado tiene productos, y con un producto la tanda de decants no baja (D57 del molde de
  * perfumerías, H2 del preflight), así que no se revierten las cuatro migraciones. Se suelta lo de la migración del catálogo, que es
  * la que escribe valores por defecto sobre lo guardado (`soltarElCatalogoExtendido`, la misma que usa su `down()`), y se vuelve a
  * aplicar su `up()`. Las otras tres solo suman campos vacíos a los productos y a las fotos. La comparación entera, contra el commit
@@ -29,9 +29,8 @@ import { argumentosDeMigracion, migracionDelTramo, migracionesEntre } from "../s
  */
 
 const CATALOGO = migracionDelTramo(migracionesEntre("_decants_catalogo", "_decants_catalogo"), "_decants_catalogo");
-const NOTA = migracionDelTramo(migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"), "_decants_pasarela_nota");
 
-const SITIOS = ["perfumeria-acosta", "casa-benitez"] as const;
+const SITIOS = ["perfumeria-acosta"] as const;
 
 /** Los productos de todas las secciones de un sitio (catálogo, destacados, promociones, pasarela y estrella). */
 function productosDe(contenido: ContenidoDeSitio): Producto[] {
@@ -57,13 +56,51 @@ function sinLaFotoDeLosProductos(contenido: ContenidoDeSitio): unknown {
   return sinLosIdsDeFila(copia);
 }
 
+/**
+ * El contenido de Acosta con una pasarela y un producto estrella al final, armados con dos productos de su catálogo: así
+ * `sinLasClavesNuevas` tiene productos en las dos secciones de lujo, como los tenía Casa Benítez.
+ */
+function conLasDosDeLujo(contenido: ContenidoDeSitio): ContenidoDeSitio {
+  const catalogo = contenido.secciones.find((seccion) => seccion.tipo === "catalogo");
+  const [uno, dos] = catalogo?.tipo === "catalogo" ? catalogo.productos : [];
+  if (!uno || !dos) throw new Error("El catálogo de Acosta necesita dos productos");
+  const accion = { tipo: "whatsapp", mensaje: null } as const;
+  return {
+    ...contenido,
+    secciones: [
+      ...contenido.secciones,
+      {
+        id: "pasarela",
+        tipo: "pasarelaDeProductos",
+        variante: "escenario",
+        titulo: "Dos de la vitrina",
+        nota: "Video real, acelerado.",
+        diapositivas: [{ producto: uno, material: "uno" }, { producto: dos, material: "dos" }],
+        accion,
+        mensajeDeConsulta: "Hola, ¿tienen {producto}?",
+        textos: { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" },
+      },
+      {
+        id: "estrella",
+        tipo: "productoEstrella",
+        variante: "secuencia",
+        titulo: uno.nombre,
+        producto: uno,
+        material: "uno-secuencia",
+        momentos: [{ titulo: "Salida", texto: "Lo primero que se siente." }],
+        boton: { texto: "Consultar", accion },
+      },
+    ],
+  };
+}
+
 let payload: Payload;
 
 beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
 });
 
-/** Lo que el endpoint público entrega hoy de cada uno de los dos sitios. */
+/** Lo que el endpoint público entrega hoy de cada sitio. */
 async function publicados(): Promise<Record<(typeof SITIOS)[number], ContenidoDeSitio>> {
   const contenidos = {} as Record<(typeof SITIOS)[number], ContenidoDeSitio>;
   for (const slug of SITIOS) {
@@ -75,7 +112,7 @@ async function publicados(): Promise<Record<(typeof SITIOS)[number], ContenidoDe
 }
 
 /**
- * Deja sin precio la única presentación del primer producto de cada cliente. Los productos de los dos sitios cargados tienen todos
+ * Deja sin precio la única presentación del primer producto de cada cliente. Los productos del sitio cargado tienen todos
  * precio, y la opción nueva de ocultar las presentaciones sin precio (su valor por defecto es «a consultar») no se notaría en
  * ninguno: con uno «a consultar» sí, porque con la opción en `ocultar` ese producto saldría de la lista.
  */
@@ -95,10 +132,9 @@ async function dejarUnProductoSinPrecio(): Promise<void> {
   }
 }
 
-/** Los dos sitios cargados, lo publicado, la migración del catálogo soltada y vuelta a aplicar, y lo publicado otra vez. */
+/** El sitio cargado, lo publicado, la migración del catálogo soltada y vuelta a aplicar, y lo publicado otra vez. */
 async function antesYDespues(): Promise<{ antes: Record<(typeof SITIOS)[number], ContenidoDeSitio>; despues: Record<(typeof SITIOS)[number], ContenidoDeSitio> }> {
   await cargarSitiosDeMuestra(payload);
-  await cargarElSitioDeCasaBenitez(payload);
   await dejarUnProductoSinPrecio();
   const antes = await publicados();
 
@@ -109,8 +145,8 @@ async function antesYDespues(): Promise<{ antes: Record<(typeof SITIOS)[number],
   return { antes, despues: await publicados() };
 }
 
-describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
-  it("el contenido publicado de Acosta y de Casa Benítez, sin las claves nuevas, es igual antes y después de soltar y volver a aplicar la migración del catálogo", async () => {
+describe("Acosta no cambia con los campos de decants", () => {
+  it("el contenido publicado de Acosta, sin las claves nuevas, es igual antes y después de soltar y volver a aplicar la migración del catálogo", async () => {
     const { antes, despues } = await antesYDespues();
 
     for (const slug of SITIOS) {
@@ -133,12 +169,11 @@ describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
     }
   });
 
-  it("las claves nuevas llegan, con su valor de siempre, en los productos de los dos sitios", async () => {
+  it("las claves nuevas llegan, con su valor de siempre, en los productos del sitio", async () => {
     // Sin fotos en el muestrario de perfumes: con ellas `imagenIlustrativa` es verdadero a propósito (D40, abajo).
     const carpeta = armarCarpetaDeFotosDeProductos();
     try {
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: carpeta });
-      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: carpeta });
     } finally {
       rmSync(carpeta, { recursive: true, force: true });
     }
@@ -162,11 +197,9 @@ describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
     const sinFotos = armarCarpetaDeFotosDeProductos();
     try {
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
-      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
-      await olvidarLasFotos(payload, [...slugs.flatMap((slug) => [`${slug}.webp`, `casa-benitez-${slug}.webp`])]);
+      await olvidarLasFotos(payload, slugs.map((slug) => `${slug}.webp`));
       const antes = await publicados();
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: conFotos });
-      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: conFotos });
       const despues = await publicados();
 
       for (const slug of SITIOS) {
@@ -177,33 +210,17 @@ describe("Acosta y Casa Benítez no cambian con los campos de decants", () => {
       }
     } finally {
       await cargarSitiosDeMuestra(payload, { carpetaDeLosProductos: sinFotos });
-      await cargarElSitioDeCasaBenitez(payload, { carpetaDeLosProductos: sinFotos });
       rmSync(conFotos, { recursive: true, force: true });
       rmSync(sinFotos, { recursive: true, force: true });
     }
   });
 
-  it("la nota de la pasarela (tarea 17): Casa Benítez la entrega nula y su contenido es igual antes y después de soltar y volver a aplicar la migración de la nota", async () => {
-    await cargarElSitioDeCasaBenitez(payload);
-    const antes = (await publicados())["casa-benitez"];
-    const pasarelaDeAntes = antes.secciones.find((seccion) => seccion.tipo === "pasarelaDeProductos");
-    expect(pasarelaDeAntes?.tipo === "pasarelaDeProductos" ? pasarelaDeAntes.nota : "falta la pasarela").toBeNull();
-
-    const argumentos = await argumentosDeMigracion(payload);
-    await soltarLaNota(argumentos.db);
-    await NOTA.up(argumentos);
-    const despues = (await publicados())["casa-benitez"];
-
-    // Todo igual, también las claves nuevas: la nota vuelve nula, que es el valor de siempre.
-    expect(despues).toEqual(antes);
-    expect(sinLasClavesNuevas(despues)).toEqual(sinLasClavesNuevas(antes));
-  });
-
   it("sinLasClavesNuevas quita las claves nuevas de todos los productos, también los de la pasarela y la estrella, y nada más", () => {
-    const original = structuredClone(contenidoDeCasaBenitez);
-    const sin = sinLasClavesNuevas(contenidoDeCasaBenitez);
+    const conLujo = conLasDosDeLujo(contenidoDeAcosta);
+    const original = structuredClone(conLujo);
+    const sin = sinLasClavesNuevas(conLujo);
 
-    expect(contenidoDeCasaBenitez, "no toca el original").toEqual(original);
+    expect(conLujo, "no toca el original").toEqual(original);
     const texto = JSON.stringify(sin);
     for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "gruposDeFiltros", "minimoParaFiltros", "textosDeFotos", "botella", "prueba"]) {
       expect(texto, clave).not.toContain(`"${clave}"`);

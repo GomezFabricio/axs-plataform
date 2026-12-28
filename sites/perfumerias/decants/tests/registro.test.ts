@@ -10,9 +10,10 @@ import { variablesDePaleta } from "@axs/secciones/paletas";
 import { describe, expect, it } from "vitest";
 import { paletaDe } from "@/lib/metadatos";
 import { REGISTRO_DE_DECANTS } from "@/lib/registro";
+import { estrellaDeDecants, pasarelaDeDecants } from "./soporte/lujo";
 
 // Copiado de `sites/perfumerias/casa-benitez/tests/registro.test.ts` (D18, D36), con el molde de decants: sus tres exclusivas y el
-// registro del lujo con el manifiesto del sitio (tarea 17), aunque el molde no lista todavía la pasarela (DP12).
+// registro del lujo con el manifiesto del sitio (tarea 17), que el molde ofrece desde D4 del rediseño de los sitios.
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const MOLDE = MOLDES.decants;
@@ -25,10 +26,12 @@ const DEL_SITIO = new Set([
   ...[...readFileSync(join(RAIZ, "app", "globals.css"), "utf8").matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((coincidencia) => coincidencia[1]!),
 ]);
 
-/** Una sección de ejemplo por tipo: la del sitio de prueba y, para los tipos que no trae, la de la muestra de perfumes. */
+/** Una sección de ejemplo por tipo: la del sitio de prueba y, para los tipos que no trae, la de la muestra de perfumes y las de lujo. */
 const DE_REFERENCIA: Record<string, Seccion> = {
   ...(seccionesDeMuestraDePerfumes as unknown as Record<string, Seccion>),
   ...(seccionesDeMuestraDeDecants as unknown as Record<string, Seccion>),
+  pasarelaDeProductos: pasarelaDeDecants(),
+  productoEstrella: estrellaDeDecants(),
   ...Object.fromEntries(contenidoDeDecants.secciones.map((seccion) => [seccion.tipo, seccion])),
 };
 
@@ -38,7 +41,7 @@ describe("registro del sitio de decants", () => {
       (variantes ?? []).filter((variante) => typeof REGISTRO[tipo]?.[variante] !== "function").map((variante) => `${tipo}.${variante}`),
     );
 
-    expect(Object.keys(MOLDE.tipos).length).toBe(9);
+    expect(Object.keys(MOLDE.tipos).length).toBe(11);
     expect(sinComponente).toEqual([]);
   });
 
@@ -51,10 +54,9 @@ describe("registro del sitio de decants", () => {
     expect(TIPOS_DE_LUJO.filter((tipo) => REGISTRO[tipo] === undefined)).toEqual([]);
   });
 
-  it("el molde decants todavía no lista la pasarela (DP12): tiene el componente y no la ofrece, hasta que la tarea 18 le sume su material", () => {
-    expect(Object.keys(MOLDE.tipos)).not.toContain("pasarelaDeProductos");
-    expect(Object.keys(MOLDE.tipos)).not.toContain("productoEstrella");
-    expect(MOLDE.material).toBeUndefined();
+  it("el molde decants ofrece las dos de lujo con su material, y el registro las dibuja con el manifiesto del sitio (D4 del rediseño)", () => {
+    expect(Object.keys(MOLDE.tipos)).toEqual(expect.arrayContaining([...TIPOS_DE_LUJO]));
+    for (const tipo of TIPOS_DE_LUJO) expect(MOLDE.material?.[tipo]?.length, tipo).toBeGreaterThan(0);
   });
 
   it("las anclas de las tres exclusivas son las del molde: el `id` de cada bloque en la página coincide con ellas", () => {

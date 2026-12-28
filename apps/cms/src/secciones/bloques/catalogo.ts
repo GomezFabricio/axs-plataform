@@ -9,6 +9,7 @@ import {
   MOLDES,
   PRESENTACIONES_SIN_PRECIO,
   type Accion,
+  type ClaveMoldeVigente,
   type GrupoDeFiltro,
   type SeccionDeCatalogo,
 } from "@axs/cms-client";
@@ -91,7 +92,7 @@ function gruposDe(guardados: readonly unknown[] | null | undefined): GrupoDeFilt
 
 /** Desde cuántos productos filtra el catálogo: el mínimo que declara el molde del sitio o, sin molde o sin mínimo, el de siempre. */
 function minimoParaFiltrosDe(contexto: ContextoDeArmado): number {
-  return (contexto.molde !== undefined && Object.hasOwn(MOLDES, contexto.molde) ? MOLDES[contexto.molde].minimoParaFiltros : undefined) ?? MINIMO_PARA_FILTROS;
+  return (contexto.molde !== undefined && Object.hasOwn(MOLDES, contexto.molde) ? MOLDES[contexto.molde as ClaveMoldeVigente].minimoParaFiltros : undefined) ?? MINIMO_PARA_FILTROS;
 }
 
 /**

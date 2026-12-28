@@ -20,7 +20,6 @@ export {
   type ProductoDeDemostracion,
   type SeccionesDePerfumes,
 } from "./perfumes";
-export { contenidoDeCasaBenitez } from "./casaBenitez";
 export {
   contenidoDeDecants,
   PERFUMES_CON_PRECIO_DE_DECANTS,

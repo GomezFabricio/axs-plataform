@@ -8,6 +8,7 @@ import {
   PLANTILLA_DECANTS,
   SeccionSchema,
   aplicarPlantilla,
+  esTipoDeLujo,
   rutasAReemplazar,
   textosQueSiguenDeEjemplo,
   type TipoDeSeccion,
@@ -44,16 +45,17 @@ function textosDeLaPlantilla(): string[] {
 describe("la plantilla de decants", () => {
   it("la plantilla de decants nace con portada, qué es un decant, catálogo, cómo pedir, preguntas y contacto visibles, y combos, promociones y opiniones ocultas", () => {
     expect(PLANTILLAS.decants).toBe(PLANTILLA_DECANTS);
-    expect(PLANTILLA_DECANTS.secciones.map((seccion) => seccion.tipo).sort()).toEqual(Object.keys(MOLDES.decants.tipos).sort());
+    expect(PLANTILLA_DECANTS.secciones.map((seccion) => seccion.tipo).sort()).toEqual(Object.keys(MOLDES.decants.tipos).filter((tipo) => !esTipoDeLujo(tipo)).sort());
     expect(PLANTILLA_DECANTS.secciones).toHaveLength(9);
 
     const visibles = PLANTILLA_DECANTS.secciones.filter((seccion) => seccion.visible).map((seccion) => seccion.tipo);
     expect(visibles).toEqual(["portada", "decantsQueEs", "catalogo", "decantsComoPedir", "faq", "enlaces"]);
     const ocultas = PLANTILLA_DECANTS.secciones.filter((seccion) => !seccion.visible).map((seccion) => seccion.tipo);
     expect(ocultas.sort()).toEqual(["decantsCombos", "promociones", "testimonios"]);
-    // Las dos obligatorias del molde nacen visibles y la pasarela no está: la suma Axs con su material (DP12).
+    // Las dos obligatorias del molde nacen visibles y las dos de lujo no están: las suma Axs con su material (DP12, D4 del rediseño).
     for (const obligatoria of MOLDES.decants.obligatorias) expect(visibles).toContain(obligatoria);
     expect(PLANTILLA_DECANTS.secciones.map((seccion) => seccion.tipo)).not.toContain("pasarelaDeProductos");
+    expect(PLANTILLA_DECANTS.secciones.map((seccion) => seccion.tipo)).not.toContain("productoEstrella");
   });
 
   it("pasa la regla de familias", () => {
