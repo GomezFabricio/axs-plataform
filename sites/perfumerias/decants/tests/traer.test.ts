@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -100,10 +100,10 @@ describe("traer.mjs", () => {
     expect(existsSync(join(sitio, "public", "lujo"))).toBe(false);
   });
 
-  it("sin material en el manifiesto (hasta la tarea 18) no hay nada que traer", () => {
+  it("sin material en el manifiesto (un sitio que todavía no lo tiene) no hay nada que traer", () => {
     const sitio = temporal("sitio");
     mkdirSync(join(sitio, "lib", "lujo"), { recursive: true });
-    copyFileSync(join(SITIO, "lib", "lujo", "material.sha256"), join(sitio, "lib", "lujo", "material.sha256"));
+    writeFileSync(join(sitio, "lib", "lujo", "material.sha256"), "");
     const material = temporal("material");
     escribirDiapositiva(material, "botella-uno");
 

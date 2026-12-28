@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import type { ManifiestoDeLujo } from "@axs/secciones/lujo";
 import { describe, expect, it } from "vitest";
 import { reglasDeLaCacheDelMaterial } from "@/lib/lujo/cache";
+import { MANIFIESTO } from "@/lib/lujo/manifiesto";
 import configuracion from "../next.config";
 
 /**
@@ -91,9 +93,14 @@ describe("la configuración de Next", () => {
     expect(reglas.some((regla) => regla.source.includes(":") || regla.source.includes("*"))).toBe(false);
   });
 
-  it("la configuración usa las reglas del manifiesto del sitio: vacío hoy, ninguna", async () => {
+  it("la configuración usa las reglas del manifiesto del sitio: una por archivo del material", async () => {
     expect(configuracion.headers).toBeTypeOf("function");
-    expect(await configuracion.headers?.()).toEqual([]);
+    const reglas = await configuracion.headers?.();
+    expect(reglas).toEqual(reglasDeLaCacheDelMaterial(MANIFIESTO));
+    // Una por cada archivo de `material.sha256`: los cinco giros de la tarea 16 del rediseño, de ocho archivos cada uno.
+    const archivos = readFileSync(new URL("../lib/lujo/material.sha256", import.meta.url), "utf8").split("\n").filter(Boolean);
+    expect(archivos).toHaveLength(40);
+    expect(reglas).toHaveLength(archivos.length);
   });
 
   it("el 404 propio del sitio está encendido (dos layouts raíz y ninguno común)", () => {

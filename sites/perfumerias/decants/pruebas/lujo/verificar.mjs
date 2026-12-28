@@ -10,7 +10,7 @@
  * El manifiesto le pone a cada dirección la versión de su contenido (`?v=`) y el navegador la guarda un año (`immutable`). Si se
  * construye después de `armarManifiesto.mjs` y antes de `traer.mjs`, el sitio serviría los bytes viejos con la dirección nueva, y esa
  * dirección quedaría envenenada en cada navegador aunque después se traiga el material. Si algo falta o tiene otra suma, sale con 1 y
- * el build no sigue. Sin material en el manifiesto (hasta la tarea 18) no hay nada que comprobar. `--sitio` es para los tests.
+ * el build no sigue. Sin material en el manifiesto no hay nada que comprobar. `--sitio` es para los tests.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";

@@ -7,7 +7,7 @@ import { materialDeGiro, materialDePasarela, type ManifiestoDeLujo } from "@axs/
 import { afterEach, describe, expect, it } from "vitest";
 import { reglasDeLaCacheDelMaterial } from "@/lib/lujo/cache";
 import { MANIFIESTO } from "@/lib/lujo/manifiesto";
-import { leerMp4, leerWebp } from "../pruebas/lujo/material.mjs";
+import { leerMp4, leerSumas, leerWebp } from "../pruebas/lujo/material.mjs";
 import { carpetaTemporal, escribirDiapositiva, escribirGiro, mp4, webm, webp } from "./soporte/material";
 
 /**
@@ -15,8 +15,8 @@ import { carpetaTemporal, escribirDiapositiva, escribirGiro, mp4, webm, webp } f
  * `pruebas/lujo/armarManifiesto.mjs`, copiado de Casa Benítez (D18, D36) con tres cambios: solo la pasarela (la secuencia del
  * producto estrella no la arma este script), los tramos con las duraciones de la tabla de la sección 18 y el cuadro de inicio
  * opcional; y con el material de giro (DP6 del rediseño de los sitios), que reconoce por los nombres de su subcarpeta. El material
- * no está en git: hasta la tarea 18, que lo filma, el manifiesto está vacío y las dos secciones de lujo que el molde ofrece (D4 del
- * rediseño) se dibujan en su versión estática.
+ * no está en git: el manifiesto nombra los cinco giros de Higgsfield (tarea 16 del rediseño) y el sitio los trae con `lujo:traer`;
+ * la pasarela por tramos y el producto estrella todavía no tienen material y se dibujan en su versión estática.
  */
 
 const SITIO = fileURLToPath(new URL("..", import.meta.url));
@@ -60,6 +60,18 @@ function leerManifiesto(sitio: string): ManifiestoDeLujo {
   return JSON.parse(escrito.slice(escrito.indexOf("= ") + 2, escrito.lastIndexOf(";"))) as ManifiestoDeLujo;
 }
 
+/** Todas las direcciones de un manifiesto (cada texto de cada entrada, con su `?v=`), sin repetir. */
+function direccionesDe(manifiesto: ManifiestoDeLujo): string[] {
+  const textos = new Set<string>();
+  const recorrer = (valor: unknown): void => {
+    if (typeof valor === "string") textos.add(valor);
+    else if (Array.isArray(valor)) valor.forEach(recorrer);
+    else if (valor && typeof valor === "object") for (const [clave, hijo] of Object.entries(valor)) if (clave !== "tipo") recorrer(hijo);
+  };
+  recorrer(manifiesto);
+  return [...textos];
+}
+
 /** Las claves de un manifiesto que no están en la lista del molde de su tipo de material (portada o pasarela de productos). */
 function clavesQueNoSonDelMolde(manifiesto: ManifiestoDeLujo): string[] {
   return Object.entries(manifiesto)
@@ -68,8 +80,7 @@ function clavesQueNoSonDelMolde(manifiesto: ManifiestoDeLujo): string[] {
 }
 
 describe("el manifiesto del sitio", () => {
-  it("está vacío hasta la tarea 18, y toda clave del manifiesto está en la lista del molde de su tipo", () => {
-    expect(MANIFIESTO).toEqual({});
+  it("toda clave del manifiesto está en la lista del molde de su tipo", () => {
     expect(clavesQueNoSonDelMolde(MANIFIESTO)).toEqual([]);
     // El detector ve las dos: una clave que el molde no lista y un material de un tipo que la lista de esa clave no admite.
     const secuencia = { tipo: "secuencia", poster: { grande: "a", chico: "b" }, cuadros: { grande: ["c"], chico: ["d"] } } as const;
@@ -85,8 +96,20 @@ describe("el manifiesto del sitio", () => {
     expect(clavesQueNoSonDelMolde({ [claveSoloDeLaPasarela]: secuencia })).toEqual([claveSoloDeLaPasarela]);
   });
 
-  it("las sumas del material van con el manifiesto: vacías mientras el manifiesto esté vacío", () => {
-    expect(readFileSync(join(SITIO, "lib", "lujo", "material.sha256"), "utf8").trim()).toBe("");
+  it("las sumas cubren cada ruta del manifiesto, y la versión de cada dirección es el principio de su suma", () => {
+    const { sumas, malas } = leerSumas(readFileSync(join(SITIO, "lib", "lujo", "material.sha256"), "utf8"));
+    expect(malas).toEqual([]);
+    const direcciones = direccionesDe(MANIFIESTO);
+    // Una ruta por dirección y ninguna suma de más: lo que el build verifica (`verificar.mjs`) es exactamente lo que el sitio pide.
+    expect(direcciones.map((direccion) => direccion.split("?v=")[0]).sort()).toEqual(sumas.map(({ ruta }) => ruta).sort());
+    const sumaDe = new Map(sumas.map(({ ruta, suma }) => [ruta, suma]));
+    for (const direccion of direcciones) {
+      const [ruta, version] = direccion.split("?v=") as [string, string | undefined];
+      expect(version, direccion).toBe(sumaDe.get(ruta)?.slice(0, 12));
+    }
+    // El detector ve una ruta sin suma: el manifiesto con un archivo que `material.sha256` no nombra no pasa.
+    const conUnaDeMas = { ...MANIFIESTO, inventada: { tipo: "secuencia", poster: { grande: "x/p.webp?v=0", chico: "x/q.webp?v=0" }, cuadros: { grande: [], chico: [] } } } as const;
+    expect(direccionesDe(conUnaDeMas).length).toBe(direcciones.length + 2);
   });
 
   it("el material no entra a git: public/lujo/ va en el .gitignore del sitio", () => {

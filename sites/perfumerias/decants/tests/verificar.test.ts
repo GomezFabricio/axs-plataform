@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -87,10 +87,10 @@ describe("verificar.mjs, antes del build", () => {
     expect(errores).toContain("afnan-9pm/bucle-1080.webm: tiene otra suma que la del manifiesto");
   });
 
-  it("sin material en el manifiesto (como hoy, hasta la tarea 18) deja construir, haya o no public/lujo/", () => {
+  it("sin material en el manifiesto (un sitio que todavía no lo tiene) deja construir, haya o no public/lujo/", () => {
     const sitio = temporal("sitio");
     mkdirSync(join(sitio, "lib", "lujo"), { recursive: true });
-    copyFileSync(join(SITIO, "lib", "lujo", "material.sha256"), join(sitio, "lib", "lujo", "material.sha256"));
+    writeFileSync(join(sitio, "lib", "lujo", "material.sha256"), "");
 
     const { estado, salida } = correr(VERIFICAR, "--sitio", sitio);
 

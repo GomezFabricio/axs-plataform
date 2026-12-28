@@ -7,7 +7,7 @@
  *
  * Verifica cada archivo de `lib/lujo/material.sha256` contra su suma y, solo si todos coinciden, los copia a `public/lujo/`
  * (fuera de git). Si uno falta o tiene otra suma, sale con 1, los lista y no copia nada: el sitio nunca sirve un material que no es
- * el del manifiesto. Sin sumas (el manifiesto todavía vacío, hasta la tarea 18) no hay nada que traer. `--sitio` es para los tests.
+ * el del manifiesto. Sin sumas (un manifiesto todavía vacío) no hay nada que traer. `--sitio` es para los tests.
  */
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

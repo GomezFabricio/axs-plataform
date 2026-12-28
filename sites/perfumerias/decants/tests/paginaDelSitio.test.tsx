@@ -32,13 +32,13 @@ describe("la página del sitio de decants", () => {
     expect(html.indexOf("data-cabecera-decants")).toBeLessThan(html.indexOf("<main"));
   });
 
-  it("no dibuja ninguna sección de lujo: el contenido no trae la pasarela y el sitio todavía no tiene material (tarea 18)", () => {
+  it("no dibuja ninguna sección de lujo: el contenido de prueba no trae la pasarela ni la portada con giro (las suma la carga con el material)", () => {
     expect(html).not.toContain("<video");
     expect(html).not.toContain("<canvas");
     expect(html).not.toContain("data-modo=");
   });
 
-  it("con la pasarela y el producto estrella que ofrece el molde, y el manifiesto vacío, las dos salen en su versión estática (D4 del rediseño)", () => {
+  it("con la pasarela y el producto estrella que ofrece el molde, sin material para sus claves, las dos salen en su versión estática (D4 del rediseño)", () => {
     const secciones = [...contenidoDeDecants.secciones];
     secciones.splice(2, 0, pasarelaDeDecants());
     secciones.splice(4, 0, estrellaDeDecants());

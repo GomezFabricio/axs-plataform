@@ -34,8 +34,9 @@ async function main(): Promise<void> {
   // Después de Sabrina: los sitios de muestra de los moldes genéricos (`seed/muestra.ts`).
   payload.logger.info("Iniciando seed de los sitios de muestra...");
   await cargarSitiosDeMuestra(payload);
-  // Al final, el sitio a medida de decants: con las fotos provisorias de `.superpowers/sdd/decants/` si están en esta máquina, y si no con
-  // los perfumes de prueba (ver `seed/decants.ts`).
+  // Al final, el sitio a medida de decants: con la carpeta provisoria de `.superpowers/sdd/rediseno/decants-provisorio/` si está en esta
+  // máquina (las fotos de Higgsfield, las pirámides, la portada con giro y la pasarela), y si no con los perfumes de prueba (ver
+  // `seed/decants.ts`).
   payload.logger.info("Iniciando seed del sitio de decants...");
   await cargarElSitioDeDecants(payload);
   payload.logger.info("Seed completado");
