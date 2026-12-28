@@ -54,3 +54,15 @@ cargaba `cms:seed`, que no corre en producción) ya no se puede guardar: se borr
 ## D8: Decants no muestra la leyenda «Imagen ilustrativa» (2026-12-28)
 
 **Qué:** el sitio de decants deja de mostrar la leyenda «Imagen ilustrativa» y los avisos parecidos («Todavía no tenemos la foto de esta botella…»), en la portada, la sección de lujo, el catálogo, la ficha y «Qué es un decant». Las fotos y los giros generados con Higgsfield se pueden usar en cualquier sección del sitio, también en «Qué es un decant». La marca interna `esIlustrativa` de cada medio se mantiene: no se muestra, pero sirve para saber qué fotos reemplazar cuando lleguen las propias. Esto deja sin efecto, para decants, la regla de su brief de marcar el contenido realista hecho con IA y la regla de publicación que acepta las ilustrativas solo como foto de producto; Rocío y Acosta usan fotos de bancos y no cambian. **Por qué:** Fabricio, a la pregunta sobre la foto de «Qué es un decant»: «Quita las leyendas de imagen ilustrativas y cosas asi.». **Si está mal:** la leyenda vuelve a aparecer con solo cargar su texto en el panel.
+
+## D9: Lo que cambia la revisión previa del plan contra el código (2026-12-28)
+
+**Qué:** la revisión previa del plan del rediseño de decants encontró 7 problemas graves, 10 medios y 15 menores; se aceptan sus resoluciones y cada tarea las recibe en su indicación. Las que cambian lo que se construye:
+- **Una tarea nueva, la 0, hace D8 entera** antes que las demás: la leyenda se dibuja solo con texto cargado (`textosDeFotos.ilustrativa` y el aviso «Todavía no tenemos la foto…», `ilustrativaDetalle`, pasan a opcionales y decants los deja vacíos), `leyendaDelGiro` desaparece del plan, la regla de publicación acepta ilustrativas en cualquier sección del molde de decants, la guarda de `Medios.ts`, la plantilla, el fixture y `PRODUCT.md` se ajustan, y los tests que esperaban la leyenda en decants pasan a esperar que no esté.
+- **Una misma clave de material puede repetirse solo entre `portada` y `pasarelaDeProductos`**, para que el giro de la portada sea uno de los de la pasarela; `armarMolde` lo permite solo para ese par.
+- **El molde de decants conserva `escenario` junto a `giros`**: D4 queda como está. [Decidido por Axs el 2026-12-28, a confirmar por Fabricio: si el panel le ofrece «Escenario» a decants.]
+- **Las anclas de las fichas (`#perfume/<ancla>`) se arman con un slugificador propio**, no con `anclaDe`, que es para tipos de sección.
+- **Las variantes nuevas van al final de su lista**, y los tests de invariantes (cada molde lista todas las variantes de sus tipos; el registro dibuja cada variante) se ajustan para que `portada.giro`, que es de lujo, quede fuera del registro común.
+- **Las migraciones** suman a sus tests los once que la revisión lista, y las fechas se fijan al juntar con cobros.
+
+**Por qué:** el plan se escribió sin leer esos tests y antes de D8. **Si está mal:** las tareas afectadas se rehacen en una ronda.
