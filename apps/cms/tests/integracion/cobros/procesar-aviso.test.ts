@@ -1007,7 +1007,8 @@ describe("los cobros únicos", () => {
     expect(guardado).toMatchObject({ estado: "aprobado", idDelPago: pago.id });
     expect(instante(guardado.aprobadoEn)).toBe(new Date("2027-03-10T21:30:00-03:00").toISOString());
     expect(guardado.historial).toHaveLength(1);
-    expect(await revisionesDe(clienta)).toEqual([]);
+    // Un extra que no es la sección adicional deja una sola revisión para que Axs lo haga (sección 8.4, tarea 15), aunque el aviso se repita.
+    expect((await revisionesDe(clienta)).map(({ tipo, cobro: deLaRevision }) => [tipo, deLaRevision])).toEqual([["extraPagado", cobro.id]]);
   });
 
   it("un cobro único de un período extiende su suscripción como un pago", async () => {
