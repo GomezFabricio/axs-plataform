@@ -517,7 +517,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
         },
         {
           pregunta: "¿Hacen envíos?",
-          respuesta: "Por ahora no. Lo entregamos en mano en Formosa.",
+          respuesta: "Sí. A todo el país.",
         },
         {
           pregunta: "¿Qué me recomendás?",

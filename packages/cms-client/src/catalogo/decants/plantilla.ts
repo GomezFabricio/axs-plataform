@@ -183,7 +183,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
         },
         {
           pregunta: "¿Hacen envíos?",
-          respuesta: "Por ahora no. Lo entregamos en mano en Formosa.",
+          respuesta: "Sí. A todo el país.",
         },
         {
           pregunta: "¿Qué me recomendás?",

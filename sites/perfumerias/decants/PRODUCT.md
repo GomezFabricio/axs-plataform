@@ -19,9 +19,9 @@ brand
 
 ## Product Purpose
 
-Que **la prueba se vea antes que el adjetivo**: en la ficha de cada perfume se ve el decant junto al frasco del que sale, y la entrega
-es en mano en Formosa. El sitio no promete que se huela o se pague en la entrega, porque cuando el negocio ofrezca envíos a otros
-lugares eso ya no valdría; tampoco muestra ningún número de botella, porque una etiqueta no prueba nada (D29 del rediseño de los
+Que **la prueba se vea antes que el adjetivo**: en la ficha de cada perfume se ve el decant junto al frasco del que sale, y el negocio
+envía a todo el país. El sitio no promete que se huela o se pague en la entrega, porque con un envío eso no
+vale; tampoco muestra ningún número de botella, porque una etiqueta no prueba nada (D29 del rediseño de los
 sitios). Se vende el decant y también el frasco cerrado, y el sitio lo dice sin condiciones. «Qué es un decant» dice cuánto rinde cada
 medida: unas 60 atomizaciones el de 5 ml y unas 120 el de 10 ml. Si el visitante no sabe qué elegir, la ayuda del
 catálogo le ofrece unas muestras preparadas, solo si está en Formosa (el texto lo dice así: «Si estás en Formosa, escribinos…»). El sitio explica
