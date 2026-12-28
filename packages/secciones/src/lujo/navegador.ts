@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 
 /**
  * Lo que las dos secciones de lujo le preguntan al navegador: la conexión, el ancho de la pantalla y si la sección está en
@@ -71,4 +71,22 @@ export function useEnPantalla(referencia: RefObject<HTMLElement | null>, margen 
     return () => observador.disconnect();
   }, [referencia, margen]);
   return estado;
+}
+
+function suscribirseALaPestana(aviso: () => void): () => void {
+  document.addEventListener("visibilitychange", aviso);
+  return () => document.removeEventListener("visibilitychange", aviso);
+}
+
+/**
+ * Si la pestaña se ve (`document.visibilityState`, que cambia con `visibilitychange`). Un `IntersectionObserver` no avisa cuando la
+ * persona cambia de pestaña, y en una pestaña de fondo el navegador puede no dar el primer cuadro de un video: lo que corre solo se
+ * pausa mientras no se ve. En el servidor y al hidratar, sí se ve, así la hidratación coincide.
+ */
+export function usePestanaVisible(): boolean {
+  return useSyncExternalStore(
+    suscribirseALaPestana,
+    () => document.visibilityState !== "hidden",
+    () => true,
+  );
 }

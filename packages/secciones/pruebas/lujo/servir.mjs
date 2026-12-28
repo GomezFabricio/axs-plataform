@@ -2,28 +2,32 @@
 /**
  * Sirve la página de prueba de las secciones de lujo con Vite (el de vitest: no es una dependencia nueva).
  *
- *   node packages/secciones/pruebas/lujo/servir.mjs [--puerto 3102] [--construida]
+ *   node packages/secciones/pruebas/lujo/servir.mjs [--puerto 3102] [--construida] [--material <carpeta>]
  *
  * Con `--construida` arma la página con `vite build` (en una carpeta temporal) y la sirve armada: hace falta para probar con la
  * red limitada a «Slow 3G», donde el servidor de desarrollo, con un pedido por módulo, no llega a cargarla.
  *
  * `/lujo/` sale de esta carpeta (el material de prueba está en `prueba/`) y `/muestrario/` de las fotos del sitio de muestra de la
- * aplicación genérica, las que nombran los productos de los fixtures. La secuencia de prueba del producto estrella
- * (`/lujo/prueba/secuencia/`) no está en disco: cada cuadro se genera al pedirlo (`cuadroDePrueba`).
+ * aplicación genérica, las que nombran los productos de los fixtures. Con `--material`, `/lujo/material/` sale de esa carpeta (una
+ * subcarpeta por clave con los nombres de DP6 del rediseño, fuera de git): la portada con giro la usa con
+ * `?seccion=portada&giro=material`. La secuencia de prueba del producto estrella (`/lujo/prueba/secuencia/`) no está en disco: cada
+ * cuadro se genera al pedirlo (`cuadroDePrueba`).
  */
 import { createReadStream, existsSync, mkdtempSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
 const AQUI = fileURLToPath(new URL(".", import.meta.url));
 const PAQUETE = join(AQUI, "..", "..");
 const MUESTRARIO = join(PAQUETE, "..", "..", "sites", "genericos", "public", "muestrario");
-const TIPOS = { ".mp4": "video/mp4", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
+const TIPOS = { ".mp4": "video/mp4", ".webm": "video/webm", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
 
-const { values } = parseArgs({ options: { puerto: { type: "string", default: "3102" }, construida: { type: "boolean", default: false } } });
+const { values } = parseArgs({
+  options: { puerto: { type: "string", default: "3102" }, construida: { type: "boolean", default: false }, material: { type: "string" } },
+});
 // Vite viene con vitest: se lo busca desde ahí.
 const requerir = createRequire(createRequire(join(PAQUETE, "package.json")).resolve("vitest/package.json"));
 const { build, createServer, preview } = await import(requerir.resolve("vite"));
@@ -90,11 +94,13 @@ const material = {
   name: "material-de-prueba",
   configureServer(servidor) {
     servidor.middlewares.use(secuenciaDePrueba);
+    if (values.material) servidor.middlewares.use(carpeta("/lujo/material/", resolve(values.material)));
     servidor.middlewares.use(carpeta("/lujo/", AQUI));
     servidor.middlewares.use(carpeta("/muestrario/", MUESTRARIO));
   },
   configurePreviewServer(servidor) {
     servidor.middlewares.use(secuenciaDePrueba);
+    if (values.material) servidor.middlewares.use(carpeta("/lujo/material/", resolve(values.material)));
     servidor.middlewares.use(carpeta("/lujo/", AQUI));
     servidor.middlewares.use(carpeta("/muestrario/", MUESTRARIO));
   },

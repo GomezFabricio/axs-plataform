@@ -18,6 +18,12 @@ import { ESTILO_POR_OMISION, seMueveSegun } from "./seMueveSegun";
  */
 export const MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
 
+/**
+ * La consulta de quien no pidió menos movimiento: la usa la CSS que solo anima entonces (la entrada de la portada con giro), así toda
+ * animación vive dentro de ella y no hay nada que cancelar con menos movimiento. Se escribe acá por lo mismo que `MENOS_MOVIMIENTO`.
+ */
+export const CON_MOVIMIENTO = "(prefers-reduced-motion: no-preference)";
+
 export const ContextoDeMovimiento = createContext<ClaveEstilo>(ESTILO_POR_OMISION);
 
 /** La lista de la consulta, una sola para todos los que preguntan (se crea al primer uso: en el servidor no hay `window`). */

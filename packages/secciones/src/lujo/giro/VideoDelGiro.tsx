@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { MENOS_MOVIMIENTO, useSeMueve } from "../../movimiento/seMueve";
 import { ESPERA_DEL_PRIMER_VIDEO } from "../estatica";
-import { useEnPantalla, useNavegador } from "../navegador";
+import { useEnPantalla, useNavegador, usePestanaVisible } from "../navegador";
 import { rutaDelMaterial, srcSetDelCuadroDeGiro, type MaterialDeGiro } from "../tipos";
 import { conexionSinGiro, fuenteDelGiro, MARGEN_DE_LA_FUENTE, MEDIDAS_DEL_GIRO, puedeReproducirWebm, TAMANOS_DEL_GIRO } from "./fuente";
 import { useGirosEnPausa } from "./pausa";
@@ -18,7 +18,7 @@ import { useGirosEnPausa } from "./pausa";
  * - está `activo` (la portada, o el tramo de la pasarela que se ve; el que deja de estarlo se pausa),
  * - se mueve (`useSeMueve`): con menos movimiento o el estilo `sin-animacion`, solo si la persona lo `pedido` con «Ver el giro»,
  * - la conexión lo permite (sin ahorro de datos ni una conexión lenta: `conexionSinGiro`),
- * - se ve (un `IntersectionObserver` sin margen; nada escucha el scroll), y
+ * - se ve (un `IntersectionObserver` sin margen; nada escucha el scroll) y su pestaña también (`usePestanaVisible`), y
  * - no está en pausa.
  *
  * El video recibe su fuente recién a una pantalla de distancia (`MARGEN_DE_LA_FUENTE`) y solo si puede andar: con menos movimiento,
@@ -55,6 +55,7 @@ export function VideoDelGiro({
   const seMueve = useSeMueve();
   const navegador = useNavegador();
   const enPausa = useGirosEnPausa();
+  const pestanaVisible = usePestanaVisible();
   const { enPantalla: cerca } = useEnPantalla(referencia, MARGEN_DE_LA_FUENTE);
   const { enPantalla: seVe } = useEnPantalla(referencia, "0px");
   const [fuente, setFuente] = useState<string | null>(null);
@@ -73,7 +74,7 @@ export function VideoDelGiro({
   }, []);
 
   const puedeAndar = activo && (seMueve || pedido) && !conexionSinGiro(navegador) && !fallo;
-  const debeAndar = puedeAndar && fuente !== null && seVe && !enPausa;
+  const debeAndar = puedeAndar && fuente !== null && seVe && pestanaVisible && !enPausa;
 
   // La fuente, a una pantalla de distancia y solo si puede andar; elegida una vez, con el ancho y el formato de este navegador.
   useEffect(() => {

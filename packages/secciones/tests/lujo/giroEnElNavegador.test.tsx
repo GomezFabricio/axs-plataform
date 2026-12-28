@@ -9,6 +9,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeMovimiento } from "../../src";
 import { ControlDelGiro } from "../../src/lujo/giro/ControlDelGiro";
+import { ESPERA_DEL_PRIMER_VIDEO } from "../../src/lujo";
 import { MARGEN_DE_LA_FUENTE } from "../../src/lujo/giro/fuente";
 import { pausarLosGiros, seguirLosGiros } from "../../src/lujo/giro/pausa";
 import { VideoDelGiro } from "../../src/lujo/giro/VideoDelGiro";
@@ -164,6 +165,49 @@ describe("cuándo el giro recibe su fuente", () => {
       vi.unstubAllGlobals();
       observadores = instalarObservadores();
     }
+  });
+});
+
+describe("la pestaña oculta", () => {
+  /** La pestaña se oculta o vuelve: `document.visibilityState` cambia y llega `visibilitychange`, como en el navegador. */
+  async function pestana(estado: "hidden" | "visible"): Promise<void> {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(estado);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  }
+
+  it("con la pestaña oculta el giro se pausa y la espera del primer cuadro no cuenta; al volver, sigue", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    // Un video que no arranca todavía: `play()` no termina y no llega `playing`, así se ve la espera.
+    const reproducir = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => new Promise<void>(() => {}));
+    const pausar = vi.spyOn(HTMLMediaElement.prototype, "pause");
+    const alFallar = vi.fn();
+    const contenedor = await hidratar(unGiro({ alFallar }));
+    await observadores.poner("enPantalla");
+    expect(reproducir).toHaveBeenCalledTimes(1);
+
+    pausar.mockClear();
+    await pestana("hidden");
+    expect(pausar).toHaveBeenCalled();
+    // Oculta, el tiempo pasa sin que el giro falle: el navegador puede no dar el primer cuadro en una pestaña de fondo.
+    await act(async () => vi.advanceTimersByTime(ESPERA_DEL_PRIMER_VIDEO * 3));
+    expect(alFallar).not.toHaveBeenCalled();
+    expect(fuentes(contenedor)).toEqual(["/lujo/botella-uno/bucle-720.mp4?v=7"]);
+
+    await pestana("visible");
+    expect(reproducir).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("el servidor y la primera pasada creen que la pestaña se ve: hidrata sin diferencias", async () => {
+    const errores = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+    const contenedor = await hidratar(unGiro());
+    await observadores.poner("enPantalla");
+
+    expect(errores).not.toHaveBeenCalled();
+    expect(videoDe(giros(contenedor)[0]!).paused).toBe(true);
   });
 });
 

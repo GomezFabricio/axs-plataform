@@ -27,11 +27,10 @@ const DEL_SITIO = new Set([
 ]);
 
 /**
- * Las variantes del molde que todavía no tienen componente en el sitio (D13 del rediseño): la portada con giro, los giros de la
- * pasarela, la vitrina y los enlaces con foto llegan con las tareas 8, 9, 10 y 12, y cada una sale de esta lista al llegar.
+ * Las variantes del molde que todavía no tienen componente en el sitio (D13 del rediseño): los giros de la pasarela, la vitrina y los
+ * enlaces con foto llegan con las tareas 9, 10 y 12, y cada una sale de esta lista al llegar. La portada con giro llegó con la 8.
  */
 const AUN_SIN_COMPONENTE: Readonly<Record<string, readonly string[]>> = {
-  portada: ["giro"],
   pasarelaDeProductos: ["giros"],
   catalogo: ["vitrina"],
   enlaces: ["conFoto"],
