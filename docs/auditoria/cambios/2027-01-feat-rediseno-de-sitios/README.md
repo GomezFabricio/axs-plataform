@@ -92,8 +92,10 @@ que dice «se midió» o «pasa» está en el expediente: la tabla y las medidas
 Son los menores del registro que siguen abiertos, agrupados.
 
 - **Juntura con cobros (D6 y D12).** Las cinco migraciones llevan fecha provisoria: al juntar hay que fijar su fecha después de
-  `20261228_061500`, renombrar su fila en `payload_migrations` si una base ya las aplicó, listar los seis lugares que la migración de
-  la tarea 1 renombra, poner las negativas del rediseño primero en `NEGATIVAS`, regenerar `payload-types.ts` y sumar las listas de
+  la última migración de cobros en el árbol junto (el 2026-12-28 es `20261228_201500_pedidos_de_arrepentimiento`, y cobros sigue
+  sumando), renombrar cada una de las cinco (el `.ts`, el `.json`, `index.ts`, los imports de `tandaDeMigraciones.ts`, cada
+  constante `NOMBRE` y las listas de los tests de migraciones), renombrar su fila en `payload_migrations` de toda base que ya las
+  aplicó, listar los seis lugares que la migración de la tarea 1 renombra, poner las negativas del rediseño primero en `NEGATIVAS`, regenerar `payload-types.ts` y sumar las listas de
   los tests de migraciones de las dos ramas. Los comentarios de `mudanza-de-contenido` y `migracion-marca-personal` dan una razón
   falsa para listar la migración de productos (esas pruebas no revierten `_productos`), y la columna de la foto del decant se
   comprueba dos veces (`tandaDeMigraciones.ts:283`). El plan del proyecto 7 sigue nombrando rutas de cobros.

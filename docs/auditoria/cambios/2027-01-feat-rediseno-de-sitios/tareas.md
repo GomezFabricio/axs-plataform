@@ -5,7 +5,7 @@ de Perfumería Acosta es el commit que suma este plan: quien empiece la tarea 1 
 
 **Cambio:** `2027-01-feat-rediseno-de-sitios`
 
-**Estado (2026-12-28):** las tareas 1 a 17 están hechas y revisadas (con la tarea 0 de D9, que este archivo no lista); la 18 espera su revisión. Qué
+**Estado (2026-12-28):** las tareas 1 a 17 están hechas y revisadas (con la tarea 0 de D9, que este archivo no lista); la 18 la cubre la revisión de la rama completa (`review-final.md`). Qué
 se verificó, qué no y qué se difirió está en el `## Cierre` del `README.md`.
 
 > Plan de implementación. Una casilla se tacha solo cuando se observó su resultado. Quien lo ejecute lee antes `README.md` y
@@ -29,7 +29,7 @@ plan (D6). Desde `7b0448e` cobros tocó archivos que este plan también toca. Ca
 | Archivo | Cobros | Este plan | Cómo se junta |
 |---|---|---|---|
 | `apps/cms/src/lib/tandaDeMigraciones.ts` | 5 negativas arriba de `NEGATIVAS` | 4 negativas (tareas 1 a 4) | Las de este plan van primero: sus migraciones son más nuevas. |
-| `apps/cms/src/migrations/index.ts`, sus `.json` | 5 migraciones `20261227_231500` a `20261228_061500` | 4 migraciones | Las de este plan llevan fecha posterior a `20261228_061500` (DP17). En la juntura se regenera el `.json` de la más nueva sobre el árbol junto y `migrate:create` dice «No schema changes detected». |
+| `apps/cms/src/migrations/index.ts`, sus `.json` | 5 migraciones `20261227_231500` a `20261228_061500` | 4 migraciones | Las de este plan llevan fecha provisoria (DP17) y en la juntura se renombran después de la última migración de cobros en el árbol junto (hoy `20261228_201500_pedidos_de_arrepentimiento`). En la juntura se regenera el `.json` de la más nueva sobre el árbol junto y `migrate:create` dice «No schema changes detected». |
 | `apps/cms/src/payload-types.ts` | colecciones de cobros | productos y bloques | Se regenera en la juntura (`payload generate:types`). |
 | `apps/cms/tests/soporte/fabricas.ts` | fábricas de cobros | `crearProducto` con la foto del decant | Se suman las dos. |
 | Tests de migraciones (`migracion-tanda-de-los-moldes`, `migracion-decants-*`, `migracion-productos`, `mudanza-de-contenido`, `migracion-marca-personal`) | listas con las de cobros | listas con las de este plan | Las dos listas, en orden de fecha. |
@@ -117,8 +117,8 @@ detiene y lo informa.
   y se usa en otra. Toda tarea con migración la suma a las listas de `mudanza-de-contenido.test.ts`,
   `migracion-marca-personal.test.ts` y `migracion-tanda-de-los-moldes.test.ts` (revierten en orden inverso y vuelven a aplicar),
   revisa la migración con `grep -oE '"[a-z0-9_]{64,}"' <archivo>` sin resultados, la aplica, la revierte y la vuelve a aplicar sobre
-  una base `axs_verif_*`, y termina con `migrate:create` diciendo «No schema changes detected». Las fechas, posteriores a
-  `20261228_061500` (DP17).
+  una base `axs_verif_*`, y termina con `migrate:create` diciendo «No schema changes detected». Las fechas son provisorias
+  (DP17): en la juntura se fijan después de la última migración de cobros en el árbol junto (hoy `20261228_201500_pedidos_de_arrepentimiento`).
 - **Lo compartido no cambia para Sabrina, Rocío ni Acosta:** toda clave nueva del contrato llega siempre (nula o vacía) y sus valores
   por defecto son el comportamiento de hoy; `acosta-sin-cambios.test.ts` suma cada clave nueva. Toda tarea que toque `packages/secciones`
   o `packages/cms-client` corre la comparación de Sabrina (`compararCapturas.mjs --veredicto` contra la base, 1440 y 390): «Pasa».
@@ -278,8 +278,8 @@ Cada línea tiene su test en la tarea que la nombra.
   con los nombres de DP6, copiado de `maquetas/decants/video/<slug>-{bucle-720,bucle-1080}.{mp4,webm}` y `<slug>-{inicio,final}-{720,1080}.webp`.
   La pirámide se guarda unida con `, ` en los tres campos de texto, sin los nombres originales entre paréntesis (como la v3).
 - **DP17. Las cuatro migraciones:** `rediseno_productos` (tarea 1), `rediseno_valores` (tarea 2), `rediseno_portada` (tarea 3) y
-  `rediseno_secciones` (tarea 4), generadas con `migrate:create` en el día en que se hacen (todas posteriores a la última de cobros,
-  `20261228_061500`). Su `.json` es el de esta rama; en la juntura con cobros se regenera el de la más nueva (tabla de arriba).
+  `rediseno_secciones` (tarea 4), generadas con `migrate:create` en el día en que se hacen (todas posteriores a la última de cobros de
+  entonces, `20261228_061500`; la fecha definitiva se fija en la juntura, después de la última de cobros en el árbol junto). Su `.json` es el de esta rama; en la juntura con cobros se regenera el de la más nueva (tabla de arriba).
 - **DP18. Las claves del material:** `MATERIAL_DE_LUJO_DECANTS = { portada: ["al-haramain-amber-oud-gold-edition"],
   pasarelaDeProductos: ["afnan-9pm", "rasasi-hawas-ice", "armaf-club-de-nuit-intense-man", "lattafa-asad-bourbon", "al-haramain-amber-oud-gold-edition"],
   productoEstrella: ["zahir-noir-secuencia"] }`. Son identificadores, no contenido (D33 del sitio de decants pide que el catálogo real
@@ -876,14 +876,14 @@ la foto a la derecha (debajo en el celular), que se acerca al entrar con `view()
   de decants en la estructura: su lujo ya está en el molde, con los giros; y las fuentes de decants si se nombran),
   `sites/perfumerias/decants/PRODUCT.md` si la 14 dejó algo
 
-- [ ] **Step 1: Escribirlos.** Ninguna raya larga (`grep -nP '\x{2014}'` sin resultados en los archivos tocados).
-- [ ] **Step 2: Commit.** `docs(rediseno): cierre del sitio de decants con la v4`
+- [x] **Step 1: Escribirlos.** Ninguna raya larga (`grep -nP '\x{2014}'` sin resultados en los archivos tocados).
+- [x] **Step 2: Commit.** `docs(rediseno): cierre del sitio de decants con la v4`
 
 ---
 
 ## Cierre
 
-- [ ] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
+- [x] Revisión de la rama completa, con las reglas afectadas rotas a propósito sobre una copia.
 - [ ] Una sola tanda de arreglos y una segunda revisión limitada a esa tanda.
 - [ ] Fabricio aprueba las capturas de las tareas 8 a 12, 14, 15 y 17, y confirma DP14.
 - [ ] La juntura con cobros, cuando cobros termine su tarea en curso (tabla «Orden con cobros»).
