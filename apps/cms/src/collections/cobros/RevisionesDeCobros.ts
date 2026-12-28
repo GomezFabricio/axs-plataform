@@ -1,4 +1,6 @@
+import { tienePeriodicidadQueNoSeAplica } from "../../cobros/dominio/estados";
 import { TIPOS_DE_REVISION } from "../../cobros/dominio/pagos";
+import type { Suscripcion } from "../../payload-types";
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 import { filtroDelEspacio } from "../../panel/filtroDelEspacio";
 import { exigir, ocultarSinPermiso, regla } from "../../permisos/acceso";
@@ -17,11 +19,15 @@ import { noSeBorra, opcionesDe } from "./reglasDeLibros";
  *   campo se rechaza (el acceso de campo no corre con `overrideAccess`, por eso lo juzga el hook, contra lo guardado). El sistema sí
  *   cambia el resto.
  * - Resolver un `reembolsoPedido` pide además `cobros.confirmarTransferencias`: es el permiso que deja marcar un reembolso (sección 16).
+ * - Una `montoDistinto` de una periodicidad pedida que el débito automático no toma no se resuelve por acá: desde «Para revisar»
+ *   (`resolverRevision`, que escribe como sistema) se resuelve y se cancela el pedido a la vez.
  */
 
 const MENSAJE_DEL_BORRADO = "Las revisiones de cobros no se borran.";
 const MENSAJE_DEL_SISTEMA = "Las revisiones de cobros las escribe solo el sistema.";
 const MENSAJE_DE_LO_QUE_NO_CAMBIA = "De una revisión solo se cambia su resolución y su nota.";
+export const MENSAJE_DE_LA_PERIODICIDAD_PEDIDA =
+  "Esta revisión se resuelve desde «Para revisar»: ahí se cancela la periodicidad pedida, que si no vuelve a abrirla cada día.";
 
 /** Lo que una persona puede cambiar de una revisión. */
 const CAMPOS_DE_LA_RESOLUCION = new Set(["resueltaEn", "resueltaPor", "nota"]);
@@ -50,7 +56,18 @@ const resolverComoPersona: CollectionBeforeChangeHook = async ({ data, operation
   const resueltaEn = data["resueltaEn"] !== undefined ? data["resueltaEn"] : guardada["resueltaEn"];
   // Marcar hecho un reembolso pide `cobros.confirmarTransferencias` (sección 16), también por la API: con solo `cobros.administrar` se ve,
   // pero no se cierra (el panel lo hace con `marcarReembolso`).
-  if (guardada["tipo"] === "reembolsoPedido" && !mismoValor(resueltaEn, guardada["resueltaEn"])) await exigir(req, "cobros.confirmarTransferencias");
+  const laResuelve = !mismoValor(resueltaEn, guardada["resueltaEn"]);
+  if (guardada["tipo"] === "reembolsoPedido" && laResuelve) await exigir(req, "cobros.confirmarTransferencias");
+  // Una `montoDistinto` de una periodicidad pedida que el débito no toma tiene una sola puerta: «Para revisar», que la cancela en la misma
+  // transacción (D89 ronda 1). Cerrada por la API, la periodicidad seguiría pedida y `cobros:avanzar` abriría otra cada día.
+  if (guardada["tipo"] === "montoDistinto" && laResuelve && resueltaEn) {
+    const suscripcionId = idDeRelacion(guardada["suscripcion"]);
+    const s =
+      suscripcionId === undefined
+        ? null
+        : await req.payload.db.findOne<Suscripcion>({ collection: "suscripciones", where: { id: { equals: suscripcionId } }, req });
+    if (s !== null && tienePeriodicidadQueNoSeAplica(s)) throw new ReglaIncumplida(MENSAJE_DE_LA_PERIODICIDAD_PEDIDA);
+  }
   const resolvio = idDeRelacion(guardada["resueltaPor"]) ?? null;
   const quien = idDeRelacion(req.user) ?? null;
   data["resueltaPor"] = resueltaEn ? (resolvio ?? quien) : null;

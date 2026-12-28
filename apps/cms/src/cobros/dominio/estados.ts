@@ -128,3 +128,17 @@ export function estaTerminada(s: Pick<SuscripcionParaEstado, "terminadaEn" | "ba
 export function empiezaAlPublicar(s: { plan: string; medio: MedioDeSuscripcion; inicioDelServicio?: string | null }): boolean {
   return s.plan === "aMedida" && s.medio !== "cortesia" && s.inicioDelServicio == null;
 }
+
+/**
+ * Una periodicidad pedida que el débito automático no toma (D83): `cobros:avanzar` aplica el plan y deja la periodicidad pedida, con una
+ * revisión `montoDistinto` para Axs, y la vuelve a abrir cada día mientras siga pedida. La usan la resolución del panel (que la cancela)
+ * y la colección de revisiones (que por la API no deja resolverla, D89 ronda 1).
+ */
+export function tienePeriodicidadQueNoSeAplica(s: {
+  medio: MedioDeSuscripcion;
+  periodicidad: string;
+  cambioPendiente?: { periodicidad?: string | null } | null;
+}): boolean {
+  const pedida = s.cambioPendiente?.periodicidad;
+  return s.medio === "automatico" && pedida != null && pedida !== s.periodicidad;
+}

@@ -256,9 +256,14 @@ async function crearElCobro(
   await pagadorDe(req, pedido.clientaId);
   const { horasDeUnLinkDePago } = await diasDeCobros(req);
   const venceEl = new Date(ahora.getTime() + horasDeUnLinkDePago * MS_DE_UNA_HORA).toISOString();
-  const cobro = await conCandado(req.payload, datos.referencia, (r) =>
-    r.payload.create({ collection: "cobros", data: { ...datos, medio: "mercadoPago", venceEl }, depth: 0, overrideAccess: true, req: r }),
-  );
+  const crear = (r: PayloadRequest) =>
+    r.payload.create({ collection: "cobros", data: { ...datos, medio: "mercadoPago", venceEl }, depth: 0, overrideAccess: true, req: r });
+  // El diseño es uno por cliente (D89 ronda 1): bajo el candado del diseño de ese cliente, uno pendiente y dentro de su plazo se devuelve,
+  // así un reintento o una segunda pestaña no le dejan al cliente dos links que pagar.
+  const cobro =
+    pedido.concepto === "diseno"
+      ? await conCandado(req.payload, `diseno:${pedido.clientaId}`, async (r) => (await disenoPendiente(r, pedido.clientaId, ahora)) ?? (await crear(r)))
+      : await conCandado(req.payload, datos.referencia, crear);
   const creado = await pedirLink(req.payload, cobro.id, deps);
   if (creado === null) throw new RangeError("El cobro recién creado no pidió su link.");
   return creado;
@@ -364,6 +369,28 @@ async function tieneServicio(req: PayloadRequest, clientaId: number): Promise<bo
   });
   const s = docs[0];
   return s !== undefined && (s.pagadoHasta != null || s.inicioDelServicio != null);
+}
+
+/** El cobro del diseño por Mercado Pago del cliente que todavía se puede pagar (pendiente y dentro de su plazo), o nulo. */
+async function disenoPendiente(r: PayloadRequest, clientaId: number, ahora: Date): Promise<Cobro | null> {
+  const { docs } = await r.payload.find({
+    collection: "cobros",
+    where: {
+      and: [
+        { clienta: { equals: clientaId } },
+        { concepto: { equals: "diseno" } },
+        { medio: { equals: "mercadoPago" } },
+        { estado: { equals: "pendiente" } },
+        { venceEl: { greater_than: ahora.toISOString() } },
+      ],
+    },
+    sort: "-id",
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req: r,
+  });
+  return docs[0] ?? null;
 }
 
 /** El cobro de una sección adicional del cliente que todavía se puede pagar (pendiente y dentro de su plazo), o nulo. */

@@ -23,7 +23,7 @@ export const MOTIVO_MAXIMO_DE_LA_CORTESIA = 200;
 const MENSAJE_DEL_MOTIVO = `Una cortesía lleva su motivo, de ${MOTIVO_MINIMO_DE_LA_CORTESIA} a ${MOTIVO_MAXIMO_DE_LA_CORTESIA} caracteres.`;
 
 /** El plan de la cortesía cuando el sitio del cliente es genérico, o cuando todavía no tiene sitio (G6 del preflight, D66). */
-async function planDeLaClienta(req: PayloadRequest, clientaId: number): Promise<ClaveDePlan> {
+export async function planDeLaClienta(req: PayloadRequest, clientaId: number): Promise<ClaveDePlan> {
   const { docs } = await req.payload.find({
     collection: "sitios",
     where: { clienta: { equals: clientaId } },
@@ -66,24 +66,28 @@ export async function darCortesia(
   const limpio = motivoDeLaCortesia(motivo);
 
   const plan = opciones.plan ?? (await planDeLaClienta(req, clientaId));
-  const ahora = new Date().toISOString();
   return req.payload.create({
     collection: "suscripciones",
-    data: {
-      clienta: clientaId,
-      plan,
-      periodicidad: "mensual",
-      medio: "cortesia",
-      estado: "activa",
-      monto: 0,
-      montoSinCupon: 0,
-      referencia: nuevaReferencia(),
-      motivoDeCortesia: limpio,
-      historial: [{ en: ahora, a: "activa", porque: limpio, quien: quienDa(req) }],
-    },
+    data: datosDeUnaCortesia(clientaId, plan, limpio, quienDa(req), new Date()),
     overrideAccess: true,
     req: peticionDelSistema(req),
   });
+}
+
+/** La fila de una cortesía nueva: activa, mensual, sin cobro, con su motivo en el campo y en el historial. */
+export function datosDeUnaCortesia(clientaId: number, plan: ClaveDePlan, motivo: string, quien: string, ahora: Date) {
+  return {
+    clienta: clientaId,
+    plan,
+    periodicidad: "mensual" as const,
+    medio: "cortesia" as const,
+    estado: "activa" as const,
+    monto: 0,
+    montoSinCupon: 0,
+    referencia: nuevaReferencia(),
+    motivoDeCortesia: motivo,
+    historial: [{ en: ahora.toISOString(), a: "activa" as const, porque: motivo, quien }],
+  };
 }
 
 /**

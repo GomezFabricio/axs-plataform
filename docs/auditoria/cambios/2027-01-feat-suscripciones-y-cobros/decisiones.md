@@ -1551,3 +1551,17 @@ link se perdía. (2) **La ficha muestra el link que espera:** el del débito pen
 cambio de medio) arriba, y el de cada cobro por Mercado Pago pendiente y no vencido en su renglón, para mandárselo al cliente después. (3) Las
 cuentas de los estados usan clases propias (`axs-cuentas`, `axs-cuenta`): `axs-filtros` ya era de la biblioteca de fotos. (4) Un correo o una
 referencia largos parten dentro de su dato en lo contratado. [Decidido por el implementador]
+
+**Nota a D89 (2026-12-28, ronda 1 de la revisión de la tarea 22):** reemplaza lo que (4) y (6) decían de estos casos. (1) **Una revisión
+`montoDistinto` de una periodicidad pedida que el débito automático no toma tiene una sola puerta:** «Para revisar». La colección rechaza
+resolverla por la API (`Esta revisión se resuelve desde «Para revisar»: ahí se cancela la periodicidad pedida, que si no vuelve a abrirla
+cada día.`, 400); `resolverRevision` la resuelve y cancela el pedido en la misma transacción. Una `montoDistinto` sin periodicidad pedida
+se sigue resolviendo por la API. `tienePeriodicidadQueNoSeAplica` pasó a `cobros/dominio/estados.ts`. (2) **Pasar a cortesía anula el
+diseño y los extras pendientes del cliente** (los que no tienen suscripción, D80 (5)), en la misma transacción y con el candado de cada uno,
+tanto al convertir una suscripción como al darle la primera; la cortesía cubre el diseño. Uno por transferencia informada que espera se
+niega con el mismo mensaje que el período. Dar la primera cortesía corre ahora bajo el candado `alta:<clienta>`: dos a la vez dan `Este
+cliente ya tiene una suscripción.` y no un error de la base. La ficha de una cortesía no ofrece «Cobrar el diseño o un extra». (3) **Un pago
+que entra por el link de un cobro único anulado no se aplica:** el cobro queda como está (nada se aprueba, ningún extra suma un lugar ni
+abre `extraPagado`) y se abre `reembolsoPedido` con el cobro y el id del pago en el detalle, una sola vez. (4) **El diseño por Mercado Pago es
+uno por cliente:** bajo el candado `diseno:<clienta>`, uno pendiente y dentro de su plazo se devuelve en lugar de crear otro (un reintento o
+una segunda pestaña no dejan dos links). Las mitades por transferencia no tienen esa guarda todavía. [Decidido por el controlador]

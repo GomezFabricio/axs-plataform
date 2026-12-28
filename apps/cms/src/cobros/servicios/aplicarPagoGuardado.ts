@@ -107,6 +107,8 @@ const DETALLES: Readonly<Record<TipoDeRevision, string>> = Object.freeze({
 
 const DETALLE_DEL_REEMBOLSO = "Mercado Pago informa que un pago aprobado se devolvió.";
 
+const DETALLE_DE_UN_COBRO_ANULADO = "Entró un pago por el link de un cobro anulado: no se aplicó y hay que devolverlo.";
+
 const DETALLE_DEL_CONTRACARGO_DEL_DOBLE_COBRO =
   "Mercado Pago informa un contracargo o una disputa sobre otro pago de un cobro que ya estaba pagado: no lo devuelvas dos veces.";
 
@@ -575,6 +577,18 @@ async function aplicarCobroUnico(contexto: Contexto, cobroId: number, pago: Pago
   }
 
   const estado = estadoDeMercadoPago(pago.estado);
+  // Un cobro anulado (el diseño o un extra que cubrió una cortesía, D89 ronda 1) no se reabre con un pago que llegó tarde por su link: el
+  // cobro queda como está, nada se aprueba ni suma un lugar, y el dinero lo devuelve una persona.
+  if (guardado.estado === "anulado") {
+    if (estado === "aprobado") {
+      await abrirRevision(contexto.req, "reembolsoPedido", {
+        clienta: idDeRelacion(guardado.clienta) ?? null,
+        cobro: guardado.id,
+        detalle: `${DETALLE_DE_UN_COBRO_ANULADO} Pago ${pago.id}.`,
+      });
+    }
+    return;
+  }
   const objeto = { clienta: idDeRelacion(guardado.clienta) ?? null, suscripcion: suscripcionId };
   if (await abrirSiEsUnDobleCobro(contexto, guardado, pago, estado, objeto)) return;
   if (esUnaLecturaVieja(conocido(guardado), { id: pago.id, estado })) return;

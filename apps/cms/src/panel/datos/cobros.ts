@@ -1,13 +1,12 @@
 import type { ClaveDePlan, Periodicidad } from "@axs/cms-client/claves";
 import type { PayloadRequest, Where } from "payload";
-import { ESTADOS_DE_SUSCRIPCION, calcularEstado } from "../../cobros/dominio/estados";
+import { ESTADOS_DE_SUSCRIPCION, calcularEstado, tienePeriodicidadQueNoSeAplica } from "../../cobros/dominio/estados";
 import type { DiasDeCobro, EstadoDeSuscripcion } from "../../cobros/dominio/estados";
 import { diaArgentino } from "../../cobros/dominio/periodos";
 import { aumentosSinAvisar } from "../../cobros/servicios/aumentos";
 import type { AumentoSinAvisar } from "../../cobros/servicios/aumentos";
 import { textoDeFecha } from "../../cobros/servicios/avisar";
 import { suscripcionTerminada } from "../../cobros/servicios/iniciarSuscripcion";
-import { tienePeriodicidadQueNoSeAplica } from "../../cobros/servicios/panelDeAxs";
 import { aSuscripcionParaEstado } from "../../cobros/servicios/servicioDisponible";
 import type { TipoDeRevision } from "../../cobros/dominio/pagos";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
@@ -370,7 +369,7 @@ export interface FichaDeSuscripcion {
   acciones: {
     /** Pasar a cortesía: una suscripción viva que cobra. */
     cortesia: boolean;
-    /** Crear un cobro de diseño o de un extra para este cliente. */
+    /** Crear un cobro de diseño o de un extra para este cliente: no en una cortesía. */
     cobroUnico: boolean;
     cambioDePlan: boolean;
     cancelarCambio: boolean;
@@ -551,7 +550,8 @@ export async function fichaDeSuscripcion(req: PayloadRequest, id: number, opcion
     revisiones,
     acciones: {
       cortesia: viva && s.medio !== "cortesia" && s.bajaPedidaEn == null,
-      cobroUnico: true,
+      // Una cortesía cubre el diseño y no cobra extras (D89 ronda 1).
+      cobroUnico: s.medio !== "cortesia",
       cambioDePlan: viva && s.medio !== "cortesia" && s.bajaPedidaEn == null,
       cancelarCambio: hayCambio,
       disenoEmpezado: s.plan === "aMedida" && s.disenoEmpezadoEn == null && viva,

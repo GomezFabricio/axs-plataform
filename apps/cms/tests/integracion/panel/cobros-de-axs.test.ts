@@ -3,8 +3,10 @@ import path from "node:path";
 import type { AdminViewServerProps, Payload, PayloadRequest } from "payload";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { nuevaReferencia } from "@/cobros/dominio/dinero";
-import { abrirRevision } from "@/cobros/servicios/aplicarPagoGuardado";
+import { nuevaReferencia, pesos } from "@/cobros/dominio/dinero";
+import { abrirRevision, aplicarPagoDelProveedor } from "@/cobros/servicios/aplicarPagoGuardado";
+import { cobrarElDisenoPorTransferencia, crearCobroUnico } from "@/cobros/servicios/cobroUnico";
+import { datosDeLaSuscripcion } from "@/panel/datos/suscripcion";
 import { conCandado } from "@/cobros/servicios/candado";
 import {
   MENSAJE_DE_LA_PERIODICIDAD_DEL_DEBITO,
@@ -796,5 +798,117 @@ describe("la configuración del panel", () => {
 
     const mapa = readFileSync(path.resolve(import.meta.dirname, "../../../src/app/(payload)/admin/importMap.js"), "utf8");
     for (const [componente] of esperadas) expect(mapa).toContain(`"${componente}"`);
+  });
+});
+
+describe("ronda 1 de la revisión", () => {
+  it("una revisión de una periodicidad pedida no se resuelve por la API: se resuelve desde «Para revisar»", async () => {
+    const { clienta, suscripcion } = await unCliente(dias(20), { cambioPendiente: { plan: null, periodicidad: "anual", pedidoEn: dias(-5) } });
+    await conCandado(payload, suscripcion.referencia, (r) =>
+      abrirRevision(r, "montoDistinto", { clienta: clienta.id, suscripcion: suscripcion.id, detalle: "Se pidió pasar a la periodicidad anual." }),
+    );
+    const revision = (await listaAbierta()).find((una) => una.suscripcionId === suscripcion.id)!;
+
+    const porRest = await pedir("PATCH", `/api/revisiones-de-cobros/${revision.id}`, { como: duenoDeAxs, json: { resueltaEn: dias(0), nota: "Listo" } });
+    expect(porRest.status).toBe(400);
+    expect(JSON.stringify(await porRest.json())).toContain("Esta revisión se resuelve desde «Para revisar»");
+    const sigue = await payload.findByID({ collection: "revisiones-de-cobros", id: revision.id, depth: 0, overrideAccess: true });
+    expect(sigue.resueltaEn ?? null).toBeNull();
+    expect((await suscripcionGuardada(suscripcion.id)).cambioPendiente?.periodicidad).toBe("anual");
+
+    // Por el panel sí: cancela la periodicidad pedida en la misma transacción.
+    const respuesta = await pedir("POST", "/api/cobros/panel/axs/revision", { como: duenoDeAxs, json: { revisionId: revision.id, nota: "Sigue mensual." }, cabeceras: cabeceras() });
+    expect(respuesta.status).toBe(200);
+    expect((await suscripcionGuardada(suscripcion.id)).cambioPendiente?.periodicidad ?? null).toBeNull();
+  });
+
+  it("una revisión montoDistinto sin periodicidad pedida se sigue resolviendo por la API", async () => {
+    const { clienta, suscripcion } = await unCliente(dias(20));
+    await conCandado(payload, suscripcion.referencia, (r) => abrirRevision(r, "montoDistinto", { clienta: clienta.id, suscripcion: suscripcion.id, detalle: "Otro monto." }));
+    const revision = (await listaAbierta()).find((una) => una.suscripcionId === suscripcion.id)!;
+
+    const porRest = await pedir("PATCH", `/api/revisiones-de-cobros/${revision.id}`, { como: duenoDeAxs, json: { resueltaEn: dias(0), nota: "Visto" } });
+    expect(porRest.status).toBe(200);
+  });
+
+  it("pasar a cortesía anula el diseño y los extras pendientes del cliente, y su panel no ofrece nada que pagar", async () => {
+    const { clienta, suscripcion } = await unCliente(dias(20));
+    const titular = await crearDuena(clienta);
+    const req = await peticionDe(duenoDeAxs);
+    const diseno = await crearCobroUnico(req, { clientaId: clienta.id, concepto: "diseno", medio: "mercadoPago" }, deps);
+    const extra = await crearCobroUnico(req, { clientaId: clienta.id, concepto: "extra", extra: "dominio", medio: "mercadoPago" }, deps);
+    const vigente = deps.reloj.ahora();
+    expect((await datosDeLaSuscripcion(await peticionDe(titular), clienta.id, { ahora: vigente })).cobros.filter((cobro) => cobro.pagar)).toHaveLength(2);
+
+    await pasarACortesia(req, clienta.id, "Sitio de muestra para la feria", deps);
+
+    for (const { cobroId } of [diseno, extra]) {
+      const cobro = await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true });
+      expect(cobro.estado).toBe("anulado");
+      expect(cobro.historial?.at(-1)).toMatchObject({ de: "pendiente", a: "anulado", quien: `usuario ${duenoDeAxs.id}` });
+    }
+    const delPanel = await datosDeLaSuscripcion(await peticionDe(titular), clienta.id, { ahora: vigente });
+    expect(delPanel.cobros.some((cobro) => cobro.pagar || cobro.yaTransferi)).toBe(false);
+    // La ficha de una cortesía no ofrece cobrar el diseño ni un extra.
+    expect((await fichaDeSuscripcion(req, suscripcion.id, { ahora: vigente }))?.acciones.cobroUnico).toBe(false);
+  });
+
+  it("un pago que llega tarde por el link de un diseño anulado no cambia nada y abre un reembolso pedido", async () => {
+    const { clienta } = await unCliente(dias(20));
+    const req = await peticionDe(duenoDeAxs);
+    const { cobroId } = await crearCobroUnico(req, { clientaId: clienta.id, concepto: "diseno", medio: "mercadoPago" }, deps);
+    await pasarACortesia(req, clienta.id, "Sitio de muestra para la feria", deps);
+    const anulado = await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true });
+
+    const pago = deps.proveedor.simularPago(anulado.referencia, "aprobado", { monto: pesos(anulado.monto) });
+    await aplicarPagoDelProveedor(payload, { pago }, "aviso", deps);
+    await aplicarPagoDelProveedor(payload, { pago }, "conciliacion", deps);
+
+    const despues = await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true });
+    expect(despues).toMatchObject({ estado: "anulado", aprobadoEn: null });
+    expect(despues.historial).toEqual(anulado.historial);
+    const { docs } = await payload.find({ collection: "revisiones-de-cobros", where: { cobro: { equals: cobroId } }, depth: 0, overrideAccess: true });
+    expect(docs.map((revision) => revision.tipo)).toEqual(["reembolsoPedido"]);
+    expect(docs[0]?.detalle).toContain(pago.id);
+  });
+
+  it("pasar a cortesía se niega con una mitad del diseño informada que espera", async () => {
+    await cargarDatosDeTransferencia();
+    const { clienta } = await unCliente(dias(20));
+    const titular = await crearDuena(clienta);
+    const req = await peticionDe(duenoDeAxs);
+    const { primeraMitad } = await cobrarElDisenoPorTransferencia(req, clienta.id, deps);
+    await informarTransferencia(await peticionDe(titular), primeraMitad.cobroId, "Banco de Formosa", deps);
+
+    await expect(pasarACortesia(req, clienta.id, "Cliente de muestra", deps)).rejects.toThrow("Hay una transferencia informada sin confirmar: confirmala o rechazala antes.");
+    expect((await payload.findByID({ collection: "cobros", id: primeraMitad.cobroId, depth: 0, overrideAccess: true })).estado).toBe("pendiente");
+  });
+
+  it("dar una cortesía a un cliente sin suscripción también anula su diseño pendiente", async () => {
+    await cargarDatosDeTransferencia();
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await peticionDe(duenoDeAxs);
+    const { primeraMitad, segundaMitad } = await cobrarElDisenoPorTransferencia(req, clienta.id, deps);
+
+    await pasarACortesia(req, clienta.id, "Demo para la cámara de comercio", deps);
+
+    for (const { cobroId } of [primeraMitad, segundaMitad]) {
+      expect((await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true })).estado).toBe("anulado");
+    }
+  });
+
+  it("varios pedidos a la vez del link del diseño de un cliente dejan un solo cobro y el mismo link", async () => {
+    const { clienta } = await unCliente(dias(20));
+    // Seis a la vez, con las peticiones armadas antes: todos llegan juntos a buscar el diseño pendiente.
+    const peticiones = await Promise.all(Array.from({ length: 6 }, () => peticionDe(duenoDeAxs)));
+    const creados = await Promise.all(peticiones.map((req) => crearCobroUnico(req, { clientaId: clienta.id, concepto: "diseno", medio: "mercadoPago" }, deps)));
+    const [a] = creados as [(typeof creados)[number]];
+    expect(new Set(creados.map((creado) => creado.cobroId))).toEqual(new Set([a.cobroId]));
+    expect(new Set(creados.map((creado) => creado.urlDePago))).toEqual(new Set([a.urlDePago]));
+    const { totalDocs } = await payload.count({ collection: "cobros", where: { and: [{ clienta: { equals: clienta.id } }, { concepto: { equals: "diseno" } }] }, overrideAccess: true });
+    expect(totalDocs).toBe(1);
+    // Pedirlo otra vez después (un reintento, otra pestaña) devuelve el mismo mientras siga pendiente.
+    const otra = await crearCobroUnico(await peticionDe(duenoDeAxs), { clientaId: clienta.id, concepto: "diseno", medio: "mercadoPago" }, deps);
+    expect(otra.cobroId).toBe(a.cobroId);
   });
 });

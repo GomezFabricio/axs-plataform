@@ -7,16 +7,18 @@ import { esActorDeSistema } from "../../permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "../../permisos/errores";
 import { idDeRelacion } from "../../permisos/persona";
 import { RUTA_DE_SUSCRIPCION } from "../../panel/rutas";
+import { tienePeriodicidadQueNoSeAplica } from "../dominio/estados";
 import { dependenciasDeCobros } from "../proveedor";
 import type { DependenciasDeCobros } from "../puertos";
 import { anularTransferenciasSinInformar, cerrarConLosDebitos } from "./baja";
-import { conCandado } from "./candado";
-import { darCortesia, motivoDeLaCortesia } from "./cortesia";
+import { conCandado, tomarOtroCandado } from "./candado";
+import { datosDeUnaCortesia, motivoDeLaCortesia, planDeLaClienta } from "./cortesia";
 import { pasarDebitosACancelando } from "./debitos";
 import {
   exigirQuienAdministra,
   iniciarSuscripcion,
   iniciarSuscripcionAMedida,
+  MENSAJE_DE_OTRA_SUSCRIPCION,
   quienOpera,
   suscripcionTerminada,
   urlDeRetornoPermitida,
@@ -121,11 +123,80 @@ export async function crearSuscripcionDeAxs(
 
 const PORQUE_DE_LA_CORTESIA = "Pasó a cortesía: {{motivo}}";
 
+const CONCEPTOS_DE_UN_COBRO_UNICO = ["diseno", "mitadDelDiseno", "extra"] as const;
+
 /**
- * Pasa a cortesía al cliente (sección 8.6, D18): sin suscripción viva, le da una (`darCortesia`); con una que cobra, la convierte en el
+ * La cortesía cubre el diseño (sección 8.6, D66) y no cobra extras: anula, en la transacción de quien llama, los cobros del diseño y de los
+ * extras del cliente que siguen pendientes (no tienen suscripción, D80 (5), así que la conversión no los ve por ella). Toma el candado de
+ * cada uno antes de releerlo, como un pago que entra (G7). Uno por transferencia informada que espera la confirmación se niega: primero se
+ * confirma o se rechaza. Un pago que llegue después por el link de uno anulado no cambia nada y abre `reembolsoPedido`.
+ */
+async function anularLosCobrosUnicos(r: PayloadRequest, clientaId: number, ahora: Date, quien: string): Promise<void> {
+  const { docs } = await r.payload.find({
+    collection: "cobros",
+    where: {
+      and: [
+        { clienta: { equals: clientaId } },
+        { suscripcion: { exists: false } },
+        { concepto: { in: [...CONCEPTOS_DE_UN_COBRO_UNICO] } },
+        { estado: { equals: "pendiente" } },
+      ],
+    },
+    sort: "id",
+    pagination: false,
+    depth: 0,
+    select: { referencia: true },
+    overrideAccess: true,
+    req: r,
+  });
+  for (const { referencia } of docs) await tomarOtroCandado(r, referencia);
+  const pendientes = [];
+  for (const { id } of docs) {
+    const cobro = await r.payload.findByID({ collection: "cobros", id, depth: 0, overrideAccess: true, req: r });
+    if (cobro.estado !== "pendiente") continue;
+    if (cobro.medio === "transferencia" && cobro.transferencia?.informadaEn != null) throw new ReglaIncumplida(MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA);
+    pendientes.push(cobro);
+  }
+  for (const cobro of pendientes) {
+    await r.payload.update({
+      collection: "cobros",
+      id: cobro.id,
+      data: { estado: "anulado", historial: [...(cobro.historial ?? []), { en: ahora.toISOString(), de: "pendiente", a: "anulado", fuente: "panel", quien }] },
+      depth: 0,
+      overrideAccess: true,
+      req: r,
+    });
+  }
+}
+
+/**
+ * Le da una cortesía a un cliente sin suscripción viva, bajo el candado de su alta (el de `iniciarSuscripcion`): dos pedidos a la vez no
+ * chocan con el índice de una sola viva, y el diseño o los extras pendientes se anulan en la misma transacción.
+ */
+async function darLaCortesia(req: PayloadRequest, clientaId: number, motivo: string, quien: string, deps: Pick<DependenciasDeCobros, "reloj">): Promise<{ suscripcionId: number }> {
+  const plan = await planDeLaClienta(req, clientaId);
+  return conCandado(req.payload, `alta:${clientaId}`, async (r) => {
+    await r.payload.findByID({ collection: "clientas", id: clientaId, depth: 0, select: {}, overrideAccess: true, req: r });
+    if ((await suscripcionVivaDe(r, clientaId)) !== null) throw new ReglaIncumplida(MENSAJE_DE_OTRA_SUSCRIPCION);
+    const ahora = deps.reloj.ahora();
+    await anularLosCobrosUnicos(r, clientaId, ahora, quien);
+    const creada = await r.payload.create({
+      collection: "suscripciones",
+      data: datosDeUnaCortesia(clientaId, plan, motivo, quien, ahora),
+      depth: 0,
+      overrideAccess: true,
+      req: r,
+    });
+    return { suscripcionId: creada.id };
+  });
+}
+
+/**
+ * Pasa a cortesía al cliente (sección 8.6, D18): sin suscripción viva, le da una; con una que cobra, la convierte en el
  * lugar: el medio pasa a `cortesia` con su motivo, el monto a cero, el cupón y el cambio de plan pedido se van, y el estado a `activa`,
  * con su entrada en el historial. Antes, como la baja, completa el débito cortado, pasa cada débito a `cancelando` y pide su cancelación
- * después de confirmar (D47, D49); y anula los cobros por transferencia que nadie informó.
+ * después de confirmar (D47, D49); y anula los cobros por transferencia que nadie informó. En los dos casos anula el diseño y los extras
+ * pendientes del cliente (D89 ronda 1): la cortesía cubre el diseño.
  *
  * Se niega con una cortesía que ya lo es, con la baja pedida, con la suscripción terminada y con una transferencia informada que espera
  * la confirmación (primero se confirma o se rechaza). El motivo, de 5 a 200 caracteres, es obligatorio. Opera quien tiene
@@ -139,10 +210,10 @@ export async function pasarACortesia(
 ): Promise<{ suscripcionId: number }> {
   await exigirQuienAdministra(req);
   const limpio = motivoDeLaCortesia(motivo);
-  const viva = await suscripcionVivaDe(req, clientaId);
-  if (viva === null) return { suscripcionId: (await darCortesia(req, clientaId, limpio)).id };
-
   const quien = quienOpera(req);
+  const viva = await suscripcionVivaDe(req, clientaId);
+  if (viva === null) return darLaCortesia(req, clientaId, limpio, quien, deps);
+
   const comprobar = (s: Suscripcion, ahora: Date): void => {
     if (s.medio === "cortesia") throw new ReglaIncumplida(MENSAJE_DE_UNA_CORTESIA_QUE_YA_ES);
     if (s.bajaPedidaEn != null && !suscripcionTerminada(s, ahora)) throw new ReglaIncumplida(MENSAJE_DE_LA_CORTESIA_CON_LA_BAJA);
@@ -169,6 +240,7 @@ export async function pasarACortesia(
     });
     if (esperando > 0) throw new ReglaIncumplida(MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA);
 
+    await anularLosCobrosUnicos(r, clientaId, ahora, quien);
     const paraCancelar = await pasarDebitosACancelando(r, actual.id);
     await anularTransferenciasSinInformar(r, actual.id, ahora, quien);
     await r.payload.update({
@@ -248,14 +320,6 @@ function hayUnCambioPedido(s: Pick<Suscripcion, "cambioPendiente">): boolean {
   return s.cambioPendiente?.plan != null || s.cambioPendiente?.periodicidad != null;
 }
 
-/**
- * Una periodicidad pedida que el débito automático no toma (D83): `cobros:avanzar` aplica el plan y deja la periodicidad pedida, con una
- * revisión `montoDistinto` para Axs, y la vuelve a abrir cada día mientras siga pedida.
- */
-export function tienePeriodicidadQueNoSeAplica(s: Pick<Suscripcion, "medio" | "periodicidad" | "cambioPendiente">): boolean {
-  const pedida = s.cambioPendiente?.periodicidad;
-  return s.medio === "automatico" && pedida != null && pedida !== s.periodicidad;
-}
 
 /**
  * Cancela, bajo el candado y en la transacción de quien llama, el cambio pedido de la suscripción (o solo su periodicidad, si queda un
