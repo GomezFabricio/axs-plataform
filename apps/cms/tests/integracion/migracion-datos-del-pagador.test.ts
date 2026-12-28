@@ -1,0 +1,114 @@
+import { sql } from "@payloadcms/db-postgres";
+import type { Payload } from "payload";
+import { beforeAll, describe, expect, it } from "vitest";
+import { migrations } from "@/migrations";
+import { comprobarQueNingunaSuscripcionTengaDatosDelPagador } from "@/migrations/20261228_081500_datos_del_pagador";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
+import { crearClienta, crearSuscripcion, obtenerPayloadDeTest, quitarCobrosYSuscripcionesDe } from "../soporte/fabricas";
+import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
+
+/**
+ * La migración de los datos del pagador (tarea 14 del proyecto de suscripciones y cobros, D79): dos columnas de texto opcionales en
+ * `suscripciones`, `correo_del_pagador` y `url_de_retorno`. Es la última registrada, la primera que baja: su `down()` corre las negativas
+ * de toda la tanda (que trae la suya primera) y después la propia, y se niega, sin tocar nada, si alguna suscripción tiene alguno de los
+ * dos datos (D52). La negativa propia, sin la de la tanda, se prueba en `migracion-datos-del-pagador-sin-la-tanda.test.ts`.
+ */
+
+const DATOS = migracionDelTramo(migracionesEntre("_datos_del_pagador", "_datos_del_pagador"), "_datos_del_pagador");
+const MENSAJE = "No se puede revertir los datos del pagador: la tabla «suscripciones» tiene datos. Revertir borraría cobros o registros.";
+const COLUMNAS = ["correo_del_pagador", "url_de_retorno"] as const;
+
+let payload: Payload;
+
+beforeAll(async () => {
+  payload = await obtenerPayloadDeTest();
+});
+
+async function esquema(): Promise<string> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT table_name, column_name, udt_name, column_default, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' ORDER BY table_name, column_name`);
+  return JSON.stringify(rows);
+}
+
+async function laColumna(columna: string): Promise<{ udt_name: string; column_default: string | null; is_nullable: string } | undefined> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT udt_name, column_default, is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'suscripciones' AND column_name = ${columna}`);
+  return rows[0] as { udt_name: string; column_default: string | null; is_nullable: string } | undefined;
+}
+
+/** Una suscripción de pago con los datos del pagador que se pidan, escrita como sistema. Devuelve cómo quitarla. */
+async function conDatos(datos: { correoDelPagador?: string | null; urlDeRetorno?: string | null }): Promise<() => Promise<void>> {
+  const clienta = await crearClienta({ sinSuscripcion: true });
+  await crearSuscripcion(clienta, { estado: "pendiente", pagadoHasta: null, inicioDelServicio: null, ...datos });
+  return async () => {
+    await quitarCobrosYSuscripcionesDe(clienta);
+    await payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+  };
+}
+
+describe("la migración de los datos del pagador", () => {
+  it("es la última registrada, después de la cortesía de las clientas: la primera que baja", () => {
+    expect(migrations.at(-1)?.name).toBe(DATOS.name);
+    expect(migrations.at(-2)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+  });
+
+  it("las dos columnas son texto que admite nulo y no tienen valor por defecto: las suscripciones que ya estaban no cambian", async () => {
+    for (const columna of COLUMNAS) expect(await laColumna(columna), columna).toEqual({ udt_name: "varchar", column_default: null, is_nullable: "YES" });
+  });
+
+  it("revertir sin datos suelta las dos columnas, y volver a aplicar deja el esquema como estaba", async () => {
+    const argumentos = await argumentosDeMigracion(payload);
+    const antes = await esquema();
+
+    await DATOS.down(argumentos);
+    let sinColumnas: unknown[];
+    try {
+      sinColumnas = [await laColumna("correo_del_pagador"), await laColumna("url_de_retorno")];
+    } finally {
+      await DATOS.up(argumentos);
+    }
+
+    expect(sinColumnas).toEqual([undefined, undefined]);
+    expect(await esquema()).toEqual(antes);
+  });
+
+  for (const [cual, datos] of [
+    ["el correo", { correoDelPagador: "pagadora@ejemplo.invalid" }],
+    ["la dirección de vuelta", { urlDeRetorno: "https://axs.ejemplo.invalid/alta/listo" }],
+  ] as const) {
+    it(`revertir con ${cual} de una suscripción se niega sin cambiar nada (D52)`, async () => {
+      const quitar = await conDatos(datos);
+      const argumentos = await argumentosDeMigracion(payload);
+      const antes = await esquema();
+
+      try {
+        await expect(DATOS.down(argumentos)).rejects.toThrow(MENSAJE);
+        expect(await esquema()).toEqual(antes);
+      } finally {
+        await limpiarSinTaparElFallo(quitar);
+      }
+    });
+  }
+
+  it("la comprobación sola no cuenta un dato vacío o de espacios, y el mensaje no dice el correo", async () => {
+    const { db } = await argumentosDeMigracion(payload);
+    const vacia = await conDatos({ correoDelPagador: "", urlDeRetorno: "   " });
+    try {
+      await expect(comprobarQueNingunaSuscripcionTengaDatosDelPagador(db)).resolves.toBeUndefined();
+
+      const conCorreo = await conDatos({ correoDelPagador: "pagadora@ejemplo.invalid" });
+      try {
+        const error = await comprobarQueNingunaSuscripcionTengaDatosDelPagador(db).catch((motivo: unknown) => motivo);
+        expect(error).toBeInstanceOf(Error);
+        expect((error as Error).message).toBe(MENSAJE);
+        expect((error as Error).message).not.toContain("pagadora");
+      } finally {
+        await conCorreo();
+      }
+    } finally {
+      await vacia();
+    }
+  });
+});

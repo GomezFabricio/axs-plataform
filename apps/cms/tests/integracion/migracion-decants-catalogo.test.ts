@@ -91,7 +91,7 @@ function mensaje(quienes: string, queHay: string): string {
 }
 
 describe("la migración del catálogo extendido", () => {
-  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11) la del molde (tarea 12), la de la nota de la pasarela (tarea 17), la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros y la de la cortesía de las clientas, que bajan antes", () => {
+  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11) la del molde (tarea 12), la de la nota de la pasarela (tarea 17), la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas y la de los datos del pagador, que bajan antes", () => {
     const nombres = migrations.map((migracion) => migracion.name);
 
     expect(nombres.slice(nombres.indexOf(NOMBRE)).map((nombre) => nombre.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -105,6 +105,7 @@ describe("la migración del catálogo extendido", () => {
       "parametros_de_cobros",
       "suscripciones_y_cobros",
       "cortesia_de_las_clientas",
+      "datos_del_pagador",
     ]);
   });
 

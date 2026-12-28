@@ -2894,6 +2894,14 @@ export interface Suscripcion {
   motivoDeCortesia?: string | null;
   seBorraDesde?: string | null;
   /**
+   * El correo con que se pidió el débito. Con él se repite un pedido que se cortó (D79).
+   */
+  correoDelPagador?: string | null;
+  /**
+   * A dónde vuelve quien paga desde Mercado Pago. Es una de las direcciones permitidas (D60).
+   */
+  urlDeRetorno?: string | null;
+  /**
    * Vale desde el período siguiente (D21).
    */
   cambioPendiente?: {
@@ -3588,6 +3596,8 @@ export interface SuscripcionesSelect<T extends boolean = true> {
   terminadaEn?: T;
   motivoDeCortesia?: T;
   seBorraDesde?: T;
+  correoDelPagador?: T;
+  urlDeRetorno?: T;
   cambioPendiente?:
     | T
     | {

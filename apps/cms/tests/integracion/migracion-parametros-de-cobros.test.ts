@@ -71,11 +71,12 @@ async function quitarEntrada(id: number): Promise<void> {
 }
 
 describe("la migración de los parámetros de cobros", () => {
-  it("va después de la de las listas de precios y los cupones y antes de las de las suscripciones y los cobros y la cortesía de las clientas, que es la última registrada", () => {
-    expect(migrations.at(-3)?.name).toBe(PARAMETROS.name);
-    expect(migrations.at(-4)?.name.endsWith("_listas_y_cupones")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+  it("va después de la de las listas de precios y los cupones y antes de las de las suscripciones y los cobros, la cortesía de las clientas y los datos del pagador, que es la última registrada", () => {
+    expect(migrations.at(-4)?.name).toBe(PARAMETROS.name);
+    expect(migrations.at(-5)?.name.endsWith("_listas_y_cupones")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_datos_del_pagador")).toBe(true);
   });
 
   it("crea las 41 columnas del grupo cobros en `parametros` y la tabla del registro, vacía", async () => {

@@ -4,7 +4,7 @@ import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payloa
 import { ESTADOS_DE_DEBITO, ESTADOS_DE_SUSCRIPCION } from "../../cobros/dominio/estados";
 import { nuevaReferencia } from "../../cobros/dominio/dinero";
 import { filtroDelEspacio } from "../../panel/filtroDelEspacio";
-import { ocultarSinPermiso, regla } from "../../permisos/acceso";
+import { ocultarSinPermiso, regla, reglaDeCampo } from "../../permisos/acceso";
 import { ReglaIncumplida } from "../../permisos/errores";
 import { idDeRelacion } from "../../permisos/persona";
 import { camposQueNingunaPersonaEscribe, camposQueNoCambian, elHistorialSoloCrece, noSeBorra, opcionesDe, soloElSistemaCambia, validarPesosEnteros } from "./reglasDeLibros";
@@ -24,7 +24,8 @@ import { camposQueNingunaPersonaEscribe, camposQueNoCambian, elHistorialSoloCrec
  *   `db.deleteMany`, que no corre hooks (`Clientas.ts`).
  * - **Una sola viva por cliente.** Lo juzga el hook con el mensaje de siempre y lo garantiza la base con un índice único parcial
  *   (la migración), para dos pedidos que llegan a la vez.
- * - **Un solo débito vigente** (D47), con otro índice único parcial. Nadie escribe `debitos` salvo `cancelarDebitoAnterior`.
+ * - **Un solo débito vigente** (D47), con otro índice único parcial. Nadie escribe `debitos` salvo las funciones de
+ *   `cobros/servicios/debitos.ts`.
  * - **El historial solo crece.** Cada cambio de estado agrega su entrada; ninguna se quita ni se reescribe.
  * - **Una cortesía lleva su motivo.** Una suscripción sin cobro, que la crea quien administra los cobros.
  */
@@ -209,6 +210,21 @@ const campos: Field[] = [
     admin: { description: "Obligatorio cuando el medio es cortesía: de 5 a 200 caracteres." },
   },
   { name: "seBorraDesde", label: "El contenido se puede borrar desde", type: "date", admin: { date: { pickerAppearance: "dayAndTime" } } },
+  {
+    name: "correoDelPagador",
+    label: "Correo de quien paga",
+    type: "text",
+    // Un dato personal: lo lee solo quien tiene `cobros.ver` (y el sistema, que lee con `overrideAccess`). Nunca va a un log.
+    access: { read: reglaDeCampo("cobros.ver") },
+    admin: { description: "El correo con que se pidió el débito. Con él se repite un pedido que se cortó (D79)." },
+  },
+  {
+    name: "urlDeRetorno",
+    label: "Dirección de vuelta del pago",
+    type: "text",
+    access: { read: reglaDeCampo("cobros.ver") },
+    admin: { description: "A dónde vuelve quien paga desde Mercado Pago. Es una de las direcciones permitidas (D60)." },
+  },
   {
     name: "cambioPendiente",
     label: "Cambio de plan pedido",
