@@ -108,7 +108,7 @@ export function TarjetaDeVitrina({
           <span data-cifra="">
             <Precio precio={primera.precio} textos={textosDePrecios} />
           </span>
-          <span className="vitrina-presentacion">· {primera.etiqueta}</span>
+          <span className="vitrina-tarjeta-presentacion">· {primera.etiqueta}</span>
         </p>
       )}
       <p className="vitrina-ver" data-ver-la-ficha="" aria-hidden="true">

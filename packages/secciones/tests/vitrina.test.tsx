@@ -8,6 +8,7 @@ import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { ProveedorDeMovimiento, REGISTRO_DE_CATALOGO } from "../src";
 import { textoDelContador } from "../src/catalogo/vitrina/Vitrina";
+import { ESTILO_DE_LA_FICHA_DE_LA_VITRINA } from "../src/catalogo/vitrina/ficha.css";
 import { ESTILO_DE_LA_VITRINA } from "../src/catalogo/vitrina/vitrina.css";
 
 /**
@@ -296,6 +297,30 @@ function sinLosBloques(hoja: string, inicio: string): string {
   }
   return resto;
 }
+
+describe("la tarjeta y la ficha no comparten clases (tarea 17)", () => {
+  /** Las clases que tiene el HTML de un elemento y de todo lo que lleva adentro. */
+  function clasesDe(raiz: Element): Set<string> {
+    const clases = new Set<string>();
+    for (const elemento of [raiz, ...raiz.querySelectorAll("[class]")]) for (const clase of elemento.classList) clases.add(clase);
+    return clases;
+  }
+  const tieneReglas = (hoja: string, clase: string) => new RegExp(`\\.${clase}(?![-\\w])`).test(hoja);
+
+  it("ninguna clase de la tarjeta tiene reglas en la hoja de la ficha: la presentación de la tarjeta no sale con el borde de una opción", () => {
+    const tarjeta = servidor(vitrina()).querySelector(".vitrina-tarjeta")!;
+    const pisadas = [...clasesDe(tarjeta)].filter((clase) => tieneReglas(ESTILO_DE_LA_FICHA_DE_LA_VITRINA, clase));
+
+    expect(pisadas).toEqual([]);
+  });
+
+  it("ninguna clase de la ficha tiene reglas en la hoja de la tarjeta", () => {
+    const ficha = servidor(vitrina()).querySelector("article[id^='perfume/']")!;
+    const pisadas = [...clasesDe(ficha)].filter((clase) => tieneReglas(ESTILO_DE_LA_VITRINA, clase));
+
+    expect(pisadas).toEqual([]);
+  });
+});
 
 describe("la hoja de la vitrina (menores de la revisión)", () => {
   it("todo «:hover» vive dentro de «@media (hover: hover)»: con el dedo no queda pegado", () => {

@@ -1,4 +1,4 @@
-import { CON_MOVIMIENTO } from "../../movimiento/seMueve";
+import { CON_MOVIMIENTO } from "../../movimiento/consultas";
 
 /*
  * La hoja del catálogo «vitrina» (tarea 10 del rediseño de los sitios, la sección «Los perfumes» de la maqueta `direccion-a-v5.html`),
@@ -256,7 +256,7 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   color: var(--acento-texto);
 }
 .vitrina-precio [data-precio-desde],
-.vitrina-presentacion {
+.vitrina-tarjeta-presentacion {
   font-weight: 450;
   color: var(--texto-secundario);
 }
