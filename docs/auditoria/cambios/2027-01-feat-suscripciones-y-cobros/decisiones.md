@@ -718,3 +718,28 @@ cobros: la advertencia de D57 es para Axs, que dio de alta al cliente a mano. Po
 `secciones/reglas/contexto.ts`) la calcula y la devuelve solo si la persona de la petición tiene `cobros.ver`, juzgado con `puede` del
 motor y nunca por el nombre de un perfil; el editor del sitio y la vista previa (y la vista al costado) usan esa misma función. Sin el
 permiso no hay advertencias y no se lee `suscripciones`. [Decidido por la especificación]
+
+## D71: El sitio no disponible: lo que la tarea 8 fija para las que siguen (2026-12-28)
+
+- **El CMS pregunta el servicio después de encontrar lo publicado.** `leerContenidoPublicado` busca el cliente y su sitio publicado y
+  recién ahí llama a `servicioDisponible`: un cliente sin nada publicado sigue dando 404, así `noDisponible` no le dice a nadie que ese
+  cliente existe. El cuerpo es exactamente `{ estado: "noDisponible", mensaje }`, con las mismas cabeceras que lo publicado; la vista
+  previa con token no pasa por acá (D11).
+- **`cms-client`:** `RespuestaDeContenidoSchema` es la unión con el no disponible primero (un cuerpo que dice `noDisponible` nunca se
+  toma por contenido) y `SitioNoDisponible extends ErrorCms` lleva `estado` 200 y `mensaje`, así ninguna rama que mira un 401 o un 404
+  lo toma por otra cosa.
+- **Los cuatro sitios (G5):** cada uno atrapa `SitioNoDisponible` con `sitioNoDisponibleDe` (`lib/sitioNoDisponible.ts`, con
+  `unstable_rethrow`), usado como `.catch(...)` sobre la lectura de siempre, en el layout, sus metadatos, la página, `robots` y el mapa
+  del sitio. El layout dibuja `<html>` con la paleta neutra y `SitioNoDisponible` en lugar de la página; los metadatos son el mensaje
+  como título y `robots: { index: false }`; la barra del navegador, el fondo neutro; `robots` dice `Disallow: /` y el mapa sale vacío.
+  La página neutra usa la fuente de texto del sitio (`var(--fuente-texto)`, la regla de los básicos), no sus colores. La pestaña de
+  decants, que pinta la gota con la paleta del sitio, la pinta con la neutra.
+- **La paleta neutra** (`PALETA_NEUTRA`, `packages/secciones/src/paletas/neutra.ts`) es de grises (croma OKLCH hasta 0,02), con los
+  tokens del catálogo y la matriz AA; no está en `PALETAS` y ningún molde la ofrece.
+- **En la aplicación genérica,** un slug a medida sin servicio (Sabrina pedida como `sabrina.<dominio>`) muestra la página neutra y no
+  el 404: la respuesta del CMS no dice el molde. [Propuesta, a confirmar por Fabricio]
+- **Sabrina tiene un ícono fijo** (`app/icon.svg`): la pestaña de su página neutra lleva su ícono de siempre (Casa Benítez no tiene
+  ícono propio). Cambiarlo es hacer el ícono dinámico, como el de decants. [A confirmar por Fabricio]
+
+**Por qué:** son formas que leen las tareas que siguen (la 21 hace salir del aire al sitio al arrepentirse y la 22b lo borra) y que el
+plan no fijaba del todo. **Si está mal:** son cambios de un archivo cada uno.
