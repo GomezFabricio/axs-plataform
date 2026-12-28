@@ -46,6 +46,8 @@ export {
 
 export { BASE_DECANTS_BOTELLA, BASE_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
 
+export { BASE_NEUTRA, PALETA_NEUTRA } from "./neutra";
+
 /**
  * Las paletas de Sabrina, enteras (los 76 tokens): las que lee su sitio, porque sus exclusivas pintan con tokens que
  * una paleta de un molde genérico no tiene. Cacao es la oscura (D86).
