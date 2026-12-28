@@ -1,5 +1,5 @@
 import { anclaDe } from "@axs/cms-client";
-import { contenidoDeDecants } from "@axs/cms-client/fixtures";
+import { contenidoDibujableDeDecants as contenidoDeDecants } from "./soporte/contenidoDibujable";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PaginaDelSitio } from "@/components/PaginaDelSitio";
@@ -61,16 +61,16 @@ describe("la página del sitio de decants", () => {
 
     expect(comienzoDeLaExplicacion).toBeGreaterThan(0);
     expect(antes).toContain('id="portada"');
-    expect(visible(antes)).not.toContain("decant");
+    // El nombre del sitio lo pone el cliente y puede llevar la palabra (hoy es «Decants», D5 del rediseño): se descuenta.
+    expect(visible(antes).replaceAll(contenidoDeDecants.ajustes.nombre.toLowerCase(), "")).not.toContain("decant");
     // La primera vez que aparece, se explica: la sección que sigue a la portada es la que lo define.
     expect(visible(laExplicacion)).toContain("decant");
-    // Y dentro de esa sección la primera aparición, contando el `alt` de la foto y su leyenda, es la del título (que va con la explicación):
-    // la foto no se lee antes.
+    // Y dentro de esa sección la primera aparición, contando el `alt` de la foto, es la del título (que va con la explicación):
+    // la foto no se lee antes. El sitio de muestra no lleva leyenda (v5): el orden de la leyenda lo prueba `exclusivas.test.tsx`.
     const primera = laExplicacion.toLowerCase().indexOf("decant");
     expect(primera).toBeGreaterThan(laExplicacion.indexOf("<h2"));
     expect(primera).toBeLessThan(laExplicacion.indexOf("</h2>"));
     expect(laExplicacion.indexOf("<h2")).toBeLessThan(laExplicacion.indexOf("<img"));
-    expect(laExplicacion.indexOf("<h2")).toBeLessThan(laExplicacion.indexOf("<figcaption"));
     expect(visible(laExplicacion)).toContain(contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "decantsQueEs")!.titulo.toLowerCase());
   });
 

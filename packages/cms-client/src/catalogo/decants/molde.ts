@@ -6,14 +6,22 @@ import { MATERIAL_DE_LUJO_DECANTS } from "./material";
  * medida, con las secciones de catálogo que le sirven a un catálogo de perfumes, sus tres exclusivas (`decantsQueEs`,
  * `decantsComoPedir` y `decantsCombos`), las dos de lujo con su material (D4 del rediseño de los sitios), sus dos paletas
  * (`decantsBotella`, la clara de partida, y `decantsNoche`, la oscura) y los dos estilos de animación. Cada tipo con todas sus
- * variantes, como los otros moldes. La clave es neutral: no cambia cuando el negocio elija su nombre, que es contenido.
+ * variantes, las del rediseño incluidas (la portada con giro, la vitrina, los giros y los enlaces con foto). La clave es neutral: no
+ * cambia cuando el negocio elija su nombre, que es contenido.
+ *
+ * **El orden de las variantes es el del molde, no el de `VARIANTES`** (G2 del rediseño): la primera de cada tipo es la que usa un
+ * sitio nuevo, y decants arranca con el catálogo en `vitrina`. `VARIANTES` no se toca (el panel toma de ahí la variante por defecto de
+ * cada bloque y el catálogo de los demás moldes sigue en `grilla`). `pasarelaDeProductos` ofrece `giros` y también `escenario`
+ * (D10 del rediseño): el panel le da a decants las dos.
  *
  * Lo que no lista, a propósito: `marcas` (una franja de casas se lee como distribución oficial), `destacados` y `local` (con diez
  * perfumes el catálogo ya es la vidriera, y no hay local), `contacto` (el WhatsApp sale de los enlaces) y `sobreMi`.
  *
  * Las dos de lujo (la pasarela de productos y el producto estrella) eran del molde de Casa Benítez, que se quitó (D1 y D4 del
- * rediseño). Las suma Axs, no el cliente, y sus claves de material son provisorias (`material.ts`): el manifiesto del sitio está
- * vacío, así que hasta que se filme el material (DP12) se dibujan en su versión estática.
+ * rediseño). Las suma Axs, no el cliente, con el material de `material.ts` (DP18): hasta que el manifiesto del sitio tenga el de cada
+ * clave se dibujan en su versión estática, y la portada con giro, como una portada con su foto.
+ *
+ * `menuDeLaCabecera` es el de la maqueta: el catálogo, «Cómo pedir» y las preguntas. El texto de cada enlace es el título de la sección.
  *
  * «Qué es un decant» es obligatoria y va segunda: el catálogo nunca nombra la palabra antes de explicarla.
  *
@@ -32,22 +40,23 @@ export const MOLDE_DECANTS: Molde = {
   clave: "decants",
   plan: "aMedida",
   tipos: {
-    portada: ["retratoAlCostado", "fotoCompleta"],
+    portada: ["retratoAlCostado", "fotoCompleta", "giro"],
     decantsQueEs: ["fotoYExplicacion", "definicion"],
-    pasarelaDeProductos: ["escenario"],
-    catalogo: ["grilla", "lista"],
+    pasarelaDeProductos: ["giros", "escenario"],
+    catalogo: ["vitrina", "grilla", "lista"],
     productoEstrella: ["secuencia"],
     decantsCombos: ["porOcasion"],
     decantsComoPedir: ["pasos"],
     promociones: ["precios", "vitrina"],
     faq: ["acordeon", "abierta"],
     testimonios: ["destacadoYLista"],
-    enlaces: ["lista", "columnas"],
+    enlaces: ["lista", "columnas", "conFoto"],
   },
   paletas: ["decantsBotella", "decantsNoche"],
   estilos: ["suave", "sin-animacion"],
   obligatorias: ["portada", "decantsQueEs"],
   alPrincipio: ["portada", "decantsQueEs"],
+  menuDeLaCabecera: ["catalogo", "decantsComoPedir", "faq"],
   minimoDeVisibles: 4,
   ofreceLogo: true,
   generoYFamiliaOpcionales: true,

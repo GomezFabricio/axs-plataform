@@ -2,7 +2,7 @@ import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextRequest } from "next/server";
 import { ErrorCms, TOPE_DEL_CUERPO_EN_VIVO, type ContenidoDeSitio } from "@axs/cms-client";
-import { contenidoDeDecants } from "@axs/cms-client/fixtures";
+import { contenidoDibujableDeDecants as contenidoDeDecants } from "./soporte/contenidoDibujable";
 import { PALETA_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, variablesDePaleta } from "@axs/secciones/paletas";
 import { paletaDe } from "@/lib/metadatos";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

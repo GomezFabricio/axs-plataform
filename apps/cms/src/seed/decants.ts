@@ -228,7 +228,7 @@ function idDe(perfumes: ReadonlyMap<string, number>, perfume: { nombre: string; 
 }
 
 /**
- * Una sección de «Botella Abierta» lista para `enFormaDePayload`. Las de catálogo como en la muestra de perfumes
+ * Una sección del sitio de muestra lista para `enFormaDePayload`. Las de catálogo como en la muestra de perfumes
  * (`seccionParaPayload`), con lo que el contrato no entrega: el catálogo guarda `presentacionesSinPrecio: "ocultar"` (sección 8.4,
  * y el molde lo extiende a todo el sitio, D22). Los combos nombran sus perfumes por su id y llevan su promoción corrida desde el
  * día de la carga; sin los perfumes del fixture (la carga con las fotos provisorias) la sección nace oculta y sin ningún combo.

@@ -103,8 +103,8 @@ describe("un sitio de decants nace de su plantilla", () => {
   });
 
   it("la plantilla pasa las reglas de cada guardado, también con el nombre y la marca más largos", async () => {
-    const nombre = "Botella Abierta de Formosa Sí.";
-    const marca = "Botella Abierta, perfumes árabes en decants para probar bien";
+    const nombre = "Decants perfumes de Formosa Sí";
+    const marca = "Decants Formosa, perfumes árabes en decants para probar bien";
     expect([nombre.length, marca.length]).toEqual([30, 60]);
     const clienta = await crearClienta();
 
@@ -142,7 +142,7 @@ describe("un sitio de decants nace de su plantilla", () => {
 
     const cambios = await guardarBorrador(titular, sitio, {
       secciones,
-      seo: { ...guardado.seo, titulo: "Botella Abierta · Perfumes árabes en Formosa", descripcion: "Decants de 5 y 10 ml con entrega en mano." },
+      seo: { ...guardado.seo, titulo: "Perfumería Decants · Perfumes árabes en Formosa", descripcion: "Decants de 5 y 10 ml con entrega en mano." },
       datosDeContacto: { ...guardado.datosDeContacto, whatsapp: "5493704551234" },
     });
     expect(await erroresDe(cambios.clone())).toEqual([]);
@@ -182,7 +182,7 @@ describe("un sitio de decants nace de su plantilla", () => {
     seccionDe(secciones, "portada")["imagen"] = (await subirMedio(clienta, "El decant junto a la botella")).id;
     const todoMenosElNombre = {
       secciones,
-      seo: { ...guardado.seo, titulo: "Botella Abierta · Perfumes árabes en Formosa", descripcion: "Decants de 5 y 10 ml con entrega en mano." },
+      seo: { ...guardado.seo, titulo: "Perfumería Decants · Perfumes árabes en Formosa", descripcion: "Decants de 5 y 10 ml con entrega en mano." },
       datosDeContacto: { ...guardado.datosDeContacto, whatsapp: "5493704551234" },
     };
     expect((await guardarBorrador(titular, sitio, todoMenosElNombre)).status).toBe(200);
@@ -190,7 +190,7 @@ describe("un sitio de decants nace de su plantilla", () => {
     // Solo falta el nombre.
     expect(await erroresDe(await publicar(titular, sitio))).toEqual([{ path: "nombre", message: expect.stringContaining("Falta el nombre del negocio") }]);
 
-    expect((await guardarBorrador(titular, sitio, { ...todoMenosElNombre, nombre: "Botella Abierta" })).status).toBe(200);
+    expect((await guardarBorrador(titular, sitio, { ...todoMenosElNombre, nombre: "Perfumería Decants" })).status).toBe(200);
     const respuesta = await publicar(titular, sitio);
     expect(await erroresDe(respuesta.clone())).toEqual([]);
     expect(await publicadoDe(sitio)).not.toBeNull();

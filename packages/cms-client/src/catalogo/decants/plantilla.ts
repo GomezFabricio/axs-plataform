@@ -7,8 +7,10 @@ import { MOLDE_DECANTS } from "./molde";
 /**
  * La plantilla del molde de decants (secciones 7 y 15 del diseño del sitio de decants): con lo que nace el sitio de un negocio de
  * decants. Las nueve secciones del molde, en su orden. Nacen visibles, en este orden, la portada, «Qué es un decant», el catálogo,
- * «Cómo pedir», las preguntas y el contacto; ocultas, los combos, las promociones y las opiniones. La pasarela no está: la suma
- * Axs cuando haya material (DP12).
+ * «Cómo pedir», las preguntas y el contacto; ocultas, los combos, las promociones y las opiniones. **Ninguna usa material** (la
+ * portada nace en `retratoAlCostado`, sin giro): la portada con giro y las dos de lujo, la pasarela y el producto estrella, las suma
+ * Axs con el material de `material.ts` (DP12, DP18). El catálogo nace en la vitrina de la maqueta, con su ayuda y los textos de la
+ * pirámide y la ficha; los textos de las fotos ilustrativas nacen vacíos (D8).
  *
  * Como en las otras plantillas, lo que habla del cliente va con `reemplazar` y no se publica tal cual: el WhatsApp, el título y la
  * descripción para buscadores (los dos llevan el nombre del negocio con `{marca}` y `{nombre}`), y lo que solo el cliente sabe (los
@@ -103,7 +105,8 @@ export const PLANTILLA_DECANTS: Plantilla = {
     },
     {
       tipo: "catalogo",
-      variante: "grilla",
+      // La vitrina de la maqueta (DP1 del rediseño): decants arranca con ella y el cliente puede pasar a la grilla o a la lista.
+      variante: "vitrina",
       visible: true,
       titulo: "Los perfumes",
       bajada: "Cada decant sale de una botella con número. El número va en la etiqueta.",
@@ -112,7 +115,13 @@ export const PLANTILLA_DECANTS: Plantilla = {
       presentacionesSinPrecio: "ocultar",
       ...CONSULTA_DE_UN_PERFUME,
       textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Ninguno con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
-      ayuda: null,
+      // «¿No sabés por cuál empezar?» de la maqueta v5: un último cuadro del catálogo que lleva al WhatsApp del sitio (la acción de la
+      // sección). Si el cliente prefiere no tenerlo, deja los tres textos vacíos.
+      ayuda: {
+        titulo: "¿No sabés por cuál empezar?",
+        texto: "Contanos para cuándo lo querés y qué perfumes te gustaron antes. Te pasamos dos o tres para probar.",
+        boton: "Escribinos",
+      },
       productos: [],
     },
     {

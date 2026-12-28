@@ -154,7 +154,9 @@ describe("el registro de catálogo", () => {
       for (const [tipo, variantes] of Object.entries(molde.tipos)) {
         // Las exclusivas de un sitio (`sabrinaHero`, ...) las registra el sitio: acá, solo las de catálogo.
         if (!(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo)) continue;
-        for (const variante of variantes) {
+        // El molde de decants lista las variantes del rediseño: las de lujo salen por otra entrada y las que aún no tienen componente
+        // llegan en las tareas 10 y 12 (`variantesDelRegistroComun`).
+        for (const variante of variantes.filter((candidata) => variantesDelRegistroComun(tipo as TipoDeSeccion).includes(candidata))) {
           const componente = (REGISTRO_DE_CATALOGO as Record<string, Record<string, unknown> | undefined>)[tipo]?.[variante];
           if (typeof componente !== "function") sinComponente.push(`${molde.clave}: ${tipo}.${variante}`);
         }
@@ -259,7 +261,7 @@ describe("cada sección de cada molde se arma con cada paleta de su molde", () =
         const sinValor: string[] = [];
         for (const [tipo, variantes] of Object.entries(molde.tipos)) {
           if (!(TIPOS_DE_CATALOGO as readonly string[]).includes(tipo)) continue;
-          for (const variante of variantes) {
+          for (const variante of variantes.filter((candidata) => variantesDelRegistroComun(tipo as TipoDeSeccion).includes(candidata))) {
             const html = dibujar(tipo as TipoDeCatalogo, variante);
             expect(html, `${tipo}.${variante}`).toContain(`id="${tipo}"`);
             for (const variable of variablesPedidas(html)) if (!definidas.has(variable)) sinValor.push(`${tipo}.${variante}: ${variable}`);

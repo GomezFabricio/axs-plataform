@@ -106,7 +106,7 @@ async function sitioConTodo(): Promise<number> {
       blockType: "pasarelaDeProductos",
       variante: "escenario",
       visible: true,
-      diapositivas: productos.map((producto, i) => ({ producto: producto.id, material: ["zahir-noir", "ambar-wadi"][i] })),
+      diapositivas: productos.map((producto, i) => ({ producto: producto.id, material: ["afnan-9pm", "rasasi-hawas-ice"][i] })),
       ...consulta,
       textos: { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" },
     },

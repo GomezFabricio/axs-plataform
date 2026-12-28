@@ -40,7 +40,7 @@ const CONSULTA = { accion: { tipo: "whatsapp", mensaje: null }, mensajeDeConsult
 const TEXTOS_DE_LA_PASARELA = { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" };
 /** Los textos del catálogo que no traen un valor de partida: los que el panel pide siempre. Los de la vitrina nacen con el suyo. */
 const TEXTOS_DEL_CATALOGO = { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro", consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" };
-const MATERIALES = ["zahir-noir", "ambar-wadi"];
+const MATERIALES = ["afnan-9pm", "rasasi-hawas-ice"];
 
 let payload: Payload;
 let contador = 0;

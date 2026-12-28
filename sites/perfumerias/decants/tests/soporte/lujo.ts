@@ -5,6 +5,9 @@ import { PERFUMES_CON_PRECIO_DE_DECANTS } from "@axs/cms-client/fixtures";
  * Las dos secciones de lujo del molde de decants armadas como las entrega el CMS (D4 del rediseño de los sitios): cada diapositiva de
  * la pasarela con un perfume de prueba y una clave de material del molde, en su orden, y el producto estrella con la clave de su
  * secuencia. El manifiesto del sitio está vacío, así que se dibujan en su versión estática, con la foto del CMS.
+ *
+ * Las claves de la pasarela son los `slug` de los perfumes reales del cliente (DP18), que no están en el repositorio: cada una se
+ * asigna, en su orden, a uno de los perfumes de prueba con precio. La de la estrella sigue siendo la de un perfume de prueba.
  */
 
 const MATERIAL = MOLDES.decants.material!;
@@ -25,10 +28,10 @@ export function pasarelaDeDecants(): SeccionDe<"pasarelaDeProductos"> {
     id: "pasarela",
     tipo: "pasarelaDeProductos",
     variante: "escenario",
-    titulo: "Cuatro botellas de la casa",
+    titulo: "Cinco botellas de la casa",
     nota: null,
     bajada: null,
-    diapositivas: (MATERIAL.pasarelaDeProductos ?? []).map((material) => ({ producto: perfumeDe(material), material })),
+    diapositivas: (MATERIAL.pasarelaDeProductos ?? []).map((material, i) => ({ producto: structuredClone(PERFUMES_CON_PRECIO_DE_DECANTS[i]!), material })),
     accion: { tipo: "whatsapp", mensaje: null },
     mensajeDeConsulta: "Hola, quiero consultar por el {producto} en {presentacion}.",
     textos: { consultar: "Consultar", anterior: "Ver la anterior", siguiente: "Ver la siguiente", pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro", verLaFicha: "Ver la ficha", indice: "Perfumes" },

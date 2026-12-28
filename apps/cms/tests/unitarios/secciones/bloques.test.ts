@@ -385,9 +385,18 @@ describe("los campos que comparten los bloques", () => {
       return resultado.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
     };
 
-    it.each(["sabrina", "marcaPersonal", "perfumes", "decants"] as const)("%s: cada tipo ofrece exactamente las variantes de su molde", (clave) => {
+    it.each(["sabrina", "marcaPersonal", "perfumes"] as const)("%s: cada tipo ofrece exactamente las variantes de su molde", (clave) => {
       for (const [tipo, variantes] of Object.entries(MOLDES[clave].tipos)) {
         expect(opcionesPara(tipo as TipoDeSeccion, clave), `${clave}.${tipo}`).toEqual([...variantes]);
+      }
+    });
+
+    it("decants: cada tipo ofrece las mismas variantes de su molde, en el orden de `VARIANTES` y no en el del molde (G2 del rediseño)", () => {
+      for (const [tipo, variantes] of Object.entries(MOLDES.decants.tipos)) {
+        const ofrecidas = opcionesPara(tipo as TipoDeSeccion, "decants");
+        expect([...ofrecidas].sort(), `decants.${tipo}`).toEqual([...variantes].sort());
+        // El panel no reordena: la de partida de cada bloque nuevo sigue siendo la primera de `VARIANTES` (Acosta arranca en la grilla).
+        expect(ofrecidas, `decants.${tipo}`).toEqual(VARIANTES[tipo as TipoDeSeccion].filter((variante) => (variantes as readonly string[]).includes(variante)));
       }
     });
 
@@ -398,15 +407,11 @@ describe("los campos que comparten los bloques", () => {
       for (const clave of ["sabrina", "marcaPersonal", "perfumes"] as const) expect(opcionesPara("enlaces", clave), clave).not.toContain("conFoto");
     });
 
-    it("un molde que lista la variante nueva la ofrece", () => {
-      const decants = MOLDES.decants as { tipos: Record<string, readonly string[]> };
-      const original = decants.tipos["enlaces"];
-      decants.tipos["enlaces"] = [...VARIANTES.enlaces];
-      try {
-        expect(opcionesPara("enlaces", "decants")).toContain("conFoto");
-      } finally {
-        decants.tipos["enlaces"] = original!;
-      }
+    it("el molde de decants, que lista las variantes nuevas, las ofrece", () => {
+      expect(opcionesPara("portada", "decants")).toContain("giro");
+      expect(opcionesPara("catalogo", "decants")).toContain("vitrina");
+      expect(opcionesPara("pasarelaDeProductos", "decants")).toEqual(expect.arrayContaining(["giros", "escenario"]));
+      expect(opcionesPara("enlaces", "decants")).toContain("conFoto");
     });
 
     it("sin un molde que exista, o con un tipo que el molde no ofrece, no filtra: lo rechaza la regla de cada guardado", () => {

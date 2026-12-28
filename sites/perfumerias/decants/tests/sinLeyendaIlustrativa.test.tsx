@@ -1,5 +1,6 @@
 import { TEXTOS_DE_LAS_FOTOS_DE_PARTIDA, type ContenidoDeSitio } from "@axs/cms-client";
-import { contenidoDeDecants } from "@axs/cms-client/fixtures";
+import { seccionesDeMuestraDeDecants } from "@axs/cms-client/fixtures";
+import { contenidoDibujableDeDecants as contenidoDeDecants } from "./soporte/contenidoDibujable";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PaginaDelSitio } from "@/components/PaginaDelSitio";
@@ -27,6 +28,8 @@ function sitioMarcado(textosDeFotos: ContenidoDeSitio["ajustes"]["textosDeFotos"
   const secciones = [...contenidoDeDecants.secciones];
   secciones.splice(2, 0, pasarelaDeDecants());
   secciones.splice(4, 0, estrellaDeDecants());
+  // El sitio de muestra no lleva combos (la maqueta no los tiene): se suman para probar que su foto tampoco lleva leyenda.
+  secciones.push(seccionesDeMuestraDeDecants.decantsCombos);
   return conTodoMarcado({ ...contenidoDeDecants, ajustes: { ...contenidoDeDecants.ajustes, textosDeFotos }, secciones });
 }
 

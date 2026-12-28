@@ -146,7 +146,7 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
 
     const deDecants = await clienta();
-    expect(deDecants.nombre).toBe("Botella Abierta");
+    expect(deDecants.nombre).toBe("Decants");
     const guardados = await productos(deDecants);
     expect(guardados.map((producto) => producto.nombre)).toEqual(PRODUCTOS_DE_DECANTS.map((producto) => producto.nombre));
     expect(await publicadoDe(await sitio(deDecants))).not.toBeNull();
@@ -159,6 +159,17 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     // La carga no pone ninguna sección de lujo: el molde las ofrece (D4 del rediseño), pero las suma Axs, con su material.
     expect(contenido.secciones.map((seccion) => seccion.tipo)).not.toContain("pasarelaDeProductos");
     expect(Object.keys(MOLDES.decants.tipos)).toEqual(expect.arrayContaining(contenido.secciones.map((seccion) => seccion.tipo)));
+    // Las variantes nuevas del rediseño se guardan y llegan: el catálogo en la vitrina con su ayuda y el contacto con su foto.
+    const delCatalogo = contenido.secciones.find((seccion) => seccion.tipo === "catalogo");
+    expect(delCatalogo?.variante).toBe("vitrina");
+    expect(delCatalogo?.tipo === "catalogo" ? delCatalogo.ayuda : null).toEqual(
+      contenidoDeDecants.secciones.flatMap((seccion) => (seccion.tipo === "catalogo" ? [seccion.ayuda] : []))[0],
+    );
+    const deLosEnlaces = contenido.secciones.find((seccion) => seccion.tipo === "enlaces");
+    expect(deLosEnlaces?.variante).toBe("conFoto");
+    expect(deLosEnlaces?.tipo === "enlaces" ? deLosEnlaces.imagen?.url : null).toBeTruthy();
+    // Sin texto cargado no hay leyenda ni aviso (D8): los dos textos de las fotos llegan vacíos.
+    expect(contenido.ajustes.textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
 
     const antes = { clientas: await contar("clientas"), medios: await contar("medios"), productos: await contar("productos"), sitios: await contar("sitios") };
     await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
@@ -176,6 +187,8 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     expect(delCatalogo?.productos.map((producto) => producto.nombre)).toEqual(PERFUMES_CON_PRECIO_DE_DECANTS.map((producto) => producto.nombre));
     expect(delCatalogo?.productos.map((producto) => producto.nombre)).not.toContain("Dulce Sultán");
     expect(delCatalogo?.gruposDeFiltros).toEqual(["casa", "momento", "estacion"]);
+    // El ancla de cada perfume la calcula el CMS con todos los productos del cliente (D15): con casas y nombres distintos es la del fixture.
+    expect(delCatalogo?.productos.map((producto) => producto.ancla)).toEqual(PERFUMES_CON_PRECIO_DE_DECANTS.map((producto) => producto.ancla));
     expect(delCatalogo?.minimoParaFiltros).toBe(MOLDES.decants.minimoParaFiltros);
     // Una presentación sin monto no llega, y la que tiene precio, sí (D22).
     for (const producto of delCatalogo?.productos ?? []) {
@@ -186,17 +199,11 @@ describe("la carga del sitio de decants sin carpeta de fotos provisorias", () =>
     expect(rosa?.presentaciones.map((presentacion) => presentacion.etiqueta)).toEqual(["decant de 5 ml"]);
   });
 
-  it("los combos de muestra se entregan: cada uno lleva tres perfumes con precio (D22 en todo el sitio)", async () => {
+  it("el sitio de muestra no lleva combos: la maqueta no los tiene (D5 del rediseño)", async () => {
     await cargarElSitioDeDecants(payload, { carpetaProvisoria: null });
 
-    const combos = (await contenidoPublicado()).secciones.flatMap((seccion) => (seccion.tipo === "decantsCombos" ? seccion.combos : []));
-    const deLaMuestra = contenidoDeDecants.secciones.flatMap((seccion) => (seccion.tipo === "decantsCombos" ? seccion.combos : []));
-    expect(combos.map((combo) => combo.nombre)).toEqual(deLaMuestra.map((combo) => combo.nombre));
-    const ids = new Set((await productos(await clienta())).map((producto) => producto.id));
-    for (const combo of combos) {
-      expect(combo.productos, combo.nombre).toHaveLength(3);
-      for (const perfume of combo.productos) expect(ids.has(perfume.id), `${combo.nombre}: ${perfume.nombre}`).toBe(true);
-    }
+    expect(contenidoDeDecants.secciones.map((seccion) => seccion.tipo)).not.toContain("decantsCombos");
+    expect((await contenidoPublicado()).secciones.map((seccion) => seccion.tipo)).not.toContain("decantsCombos");
   });
 
   it("ningún perfume lleva foto de prueba ni número de botella, y ninguna foto de la carga sale marcada", async () => {

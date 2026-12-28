@@ -1,5 +1,5 @@
 import type { Ajustes } from "@axs/cms-client";
-import { contenidoDeDecants } from "@axs/cms-client/fixtures";
+import { contenidoDibujableDeDecants as contenidoDeDecants } from "./soporte/contenidoDibujable";
 import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE, PALETA_LAPACHO } from "@axs/secciones/paletas";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
