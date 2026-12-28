@@ -1385,3 +1385,41 @@ no la cadena de prototipos, y la acepta únicamente si es un objeto congelado co
 propia, la crea aunque un prototipo traiga algo con esa clave. **Si hay una propia que no cumple, falla cerrado** (el módulo no carga) en
 lugar de pisarla: quien la puso pudo guardar su referencia. La función se exporta con el registro como parámetro (por omisión
 `globalThis`) para probar cada caso sin tocar el del proceso. [Decidido por el implementador]
+
+## D87: La baja, el arrepentimiento y la descarga: lo que la tarea 21 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Las rutas** son `POST /api/cobros/panel/baja` (`{ nombreDelSitio, motivo? }`, el motivo de hasta 300 caracteres),
+`.../baja/deshacer` (`{}`) y `.../arrepentimiento` (`{}`), con lo de `atender.ts` (prefijo `cobros:baja:`, 30 por minuto, JSON obligatorio,
+401, 403, 400 con el mensaje del servicio y 503 si Mercado Pago no responde), y `GET /api/cobros/panel/descarga` (prefijo
+`cobros:descarga:`, 30 por minuto, el JSON como archivo adjunto, sin caché): es un `GET` porque no cambia nada y anda como un enlace sin
+JavaScript. (2) **El nombre que se escribe para dar de baja** es el `{sitio}` de los correos (`nombreDelSitio` en `avisar.ts`: el dominio
+del cliente o, sin él, su nombre), comparado tal cual después de recortar los espacios; la vista lo muestra arriba del campo. (3) **La baja**
+escribe en el mismo pedido `bajaPedidaEn`, el motivo y `terminadaEn = pagadoHasta` (D40), pasa cada débito no cancelado a `cancelando`
+con `pasarDebitosACancelando` y pide su cancelación después de confirmar (D47, D49); antes completa el débito cortado (`completarDebitoCortado`
+no hace nada sobre una terminada). Anota `bajaPedida` con esa fecha. Si `terminadaEn` ya llegó al pedirla (sin período pagado: una
+cortesía, una pendiente; o en la gracia), la baja escribe también `dadaDeBaja`, `seBorraDesde` y `suscripcionDadaDeBaja` con la causa
+`baja`; si no, lo hace `cobros:avanzar` al llegar. Anula los cobros de período por transferencia pendientes que nadie informó (con la baja
+no hay período siguiente). Pedirla otra vez no cambia nada. (4) **Deshacerla** borra `bajaPedidaEn`, `motivoDeBaja` y `terminadaEn` mientras
+no pasó `terminadaEn`, y en una suscripción por débito automático pide `pedirDebito` con `inicio` en `pagadoHasta`, que hay que autorizar en
+Mercado Pago (la ruta devuelve su link). Si ese pedido falla, la baja ya quedó deshecha y el error sube: un corte lo completa la conciliación
+con la misma clave; una negativa abre `debitoCanceladoPorMercadoPago` (D84). (5) **El arrepentimiento** cuenta desde el primer pago, que es
+el `aprobadoEn` más viejo de un cobro de período de la suscripción, hasta el fin del día de Argentina `diasDeArrepentimiento` días después.
+Escribe `dadaDeBaja`, `terminadaEn = ahora` y `seBorraDesde = ahora + diasDeConservacion` (no toca `bajaPedidaEn`), cancela los débitos como la
+baja y abre un `reembolsoPedido` por cada cobro de período aprobado, con el cobro y el monto en el detalle. Vale también con la baja pedida.
+Sin ningún período pagado se rechaza (`Todavía no hay un pago del que arrepentirse: para irte, usá «Dar de baja el sitio».`). **El diseño del
+plan a medida no entra:** es un cobro único sin suscripción (D80) y no hay un dato que diga si Axs empezó el trabajo (D14); si corresponde, lo
+devuelve Axs a mano. (6) **`arrepentirse(payload, suscripcionId, deps, origen, quien?)`** no mira permisos: el panel llama
+`arrepentirseDesdeElPanel` (con `cobros.darDeBaja`) y la tarea 21b la llama con `"sinSesion"` después de validar el enlace de un solo uso.
+El quinto parámetro, opcional, es lo que queda en el historial (sin él, el origen). (7) **La clave del correo `arrepentimientoRecibido`** es
+`suscripcion:<id>` con `arrepentimiento`, sin fecha: una suscripción se arrepiente una sola vez, y la de antes caía en `updatedAt` sin
+`terminadaEn`. (8) **La descarga** es `{ cliente: { nombre, sitio }, sitio: { publicado, borrador }, fotos, videos, productos }`: el sitio y
+cada producto tal como se guardaron (con todos sus campos, también los de decants), sin `clienta`, `generacion` ni `deEjemplo`; cada foto y
+video con su id, su `url` y el nombre del archivo; las fotos de un producto como `{ id, url }`, y una que no es del cliente sin `url`. Lee
+solo filas de ese cliente; nada de cobros, suscripciones ni personas. (9) **Mensajes nuevos:** `Elegí un cliente para ver su suscripción.`,
+`Este cliente no tiene una suscripción para dar de baja.`, `Esta suscripción ya terminó.`, `El motivo de la baja va en hasta 300
+caracteres.`, `No hay una baja para deshacer.`, `La baja ya no se puede deshacer: el servicio terminó.`, `Ese cliente no es tuyo.` y
+`Elegí un cliente para descargar su contenido.`.
+**Por qué:** son las formas que el plan no fijaba y que la 21b, la 22 y la 22b leen. **Si está mal:** (2) es `nombreParaLaBaja` en
+`baja.ts`; (3) no anular las renovaciones es sacar `anularTransferenciasSinInformar` de la baja; (5) contar desde `inicioDelServicio`, o
+devolver también el diseño, es una línea de `plazoDelArrepentimiento`. [Propuesta, a confirmar por Fabricio: el nombre a escribir; anular las
+renovaciones al pedir la baja; el diseño fuera del arrepentimiento]
