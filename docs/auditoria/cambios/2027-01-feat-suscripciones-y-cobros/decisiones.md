@@ -1443,3 +1443,49 @@ baja que se confirma mientras otra pestaña la deshace no deja un débito vigent
 cancelación después de confirmar, con una línea en el log. (3) **Las cancelaciones después de confirmar la baja o el arrepentimiento**
 atrapan un error de la base, como `aplicarPagoDelProveedor`: la baja ya entró, la ruta responde 200 y la conciliación repite lo que quedó
 `cancelando`. [Decidido por el controlador]
+
+**Nota a D87 (2026-12-28, re-revisión de la tarea 21):** (1) **El tramo del diseño cuenta solo los cobros del diseño aprobados desde que se
+creó la suscripción** (`aprobadoEn >= createdAt`): el de una suscripción anterior del mismo cliente, devuelto o no, ya no le fija el plazo a
+la nueva. (2) **Con el sitio publicado por primera vez (`inicioDelServicio` escrito) el diseño no se devuelve**, aunque nadie haya marcado
+`disenoEmpezadoEn`: publicado, el trabajo está hecho. Queda así hasta que la tarea 22 sume el botón «diseño empezado». (3) Pedir un débito
+sobre una suscripción que ya terminó (su estado guardado es terminado o llegó su `terminadaEn`) responde `Esta suscripción ya terminó.` antes
+que `Con la baja pedida no se pide un débito: deshacé la baja primero.`: una arrepentida después de pedir la baja no se puede deshacer.
+[Decidido por el controlador]
+
+## D88: El arrepentimiento sin sesión: lo que la tarea 21b fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Las rutas.** `POST /api/cobros/arrepentimiento` (`{ correo, sitio }`, por JSON o por un formulario común) y su `OPTIONS`;
+`GET` y `POST /api/cobros/arrepentimiento/<token>`. El pedido responde siempre `Recibimos tu pedido. Te mandamos un correo con el código del
+trámite.` y hace el trabajo (buscar la suscripción, guardar el pedido, mandar el correo) con `after()`, cuando la respuesta ya salió: ni el
+cuerpo, ni las cabeceras, ni la demora dicen si un correo o un sitio existen. Otro tipo de cuerpo, 415; un JSON que no valida, 400 sin
+detalle; un formulario que no valida, la página con un mensaje por campo (`Escribí el correo con el que pagaste.`, `Escribí el nombre o la
+dirección de tu sitio.`). El límite del pedido es el de DP11 (5 por hora, prefijo `cobros:arrepentimiento:`); el del enlace, 20 por minuto
+con el prefijo `cobros:arrepentimiento:enlace:`, y cuentan el `GET` y el `POST`. (2) **El enlace.** El `GET` no cambia nada: muestra la
+página con el botón (los programas de correo abren los enlaces). El `POST` confirma. Usado, vencido o inventado: 404 con `Este enlace ya no
+sirve. Pedí el arrepentimiento de nuevo.`, igual para los tres. Si el servicio lo rechaza (la suscripción terminó o pasó el plazo entre el
+pedido y la confirmación), 409 con su mensaje, y el enlace queda gastado. Si Mercado Pago no contesta, 503 y el enlace sigue sirviendo. Las
+páginas no tienen scripts, no guardan caché, no mandan la dirección (`Referrer-Policy: no-referrer`) y su política de contenido solo deja
+mandar un formulario al CMS. (3) **Qué coincide.** El correo, recortado y en minúsculas, igual al `correoDelPagador` de una suscripción no
+terminada; el sitio, el nombre del cliente o su slug (sin mayúsculas ni espacios de más) o su dominio (sin esquema, camino, puerto ni
+`www.`). La dirección de un sitio genérico en su subdominio no coincide todavía: el dominio base lo fija el proyecto 8. (4) **Dentro del
+plazo** se manda `arrepentimientoPedido` con `{codigo}`, `{enlace}` (el de un solo uso), `{fecha}` (cuándo vence) y `{monto}` (lo que se
+devolvería). **Fuera de él** (vencido, sin un pago, con el diseño empezado) se manda un correo nuevo, `arrepentimientoFueraDePlazo`, con el
+código y el motivo del servicio en una línea fija después del cuerpo (como el motivo de un rechazo, D81); la norma pide entregar el código
+del trámite también entonces y la prueba de la tarea pide que el correo explique que el plazo terminó. Una suscripción terminada no
+coincide: no se manda nada. Los dos correos van solo al `correoDelPagador`, salen con `avisar` (clave `pedidoDeArrepentimiento:<id>`,
+`pedido`) y nunca por un suceso (D82). (5) **A lo sumo tres correos por suscripción en 24 horas** (`PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION`),
+contados en la base por `pedidoEn`, que escribe el sistema con el reloj de los cobros: quien conoce el correo y el sitio de otra persona no le
+llena la casilla desde muchas direcciones. Los de más quedan anotados, sin correo. (6) **`pedidos-de-arrepentimiento`** guarda `pedidoEn`,
+el correo y el sitio tal como llegaron, la suscripción si coincidió, el código del trámite (8 caracteres al azar, sin I, O, 0 ni 1; en claro,
+porque no da de baja nada y es lo que la persona le dice a Axs), la **huella** del token (SHA-256 de 32 bytes al azar en base64url; el token
+solo viaja en el correo), `venceEn` y `usadoEn`. La lee solo `cobros.administrar`, la escribe solo el sistema, no se borra y, guardada, solo
+cambia `usadoEn`, una vez. (7) **Los textos de la página** son parámetros (`cobros.paginaDelArrepentimiento`: `explicacion`, `boton`,
+`hecho`, de 3 a 300 caracteres), como el correo nuevo; los mensajes fijos (el del pedido, el del enlace que no sirve, el título y el enlace
+de vuelta a `URL_DEL_SITIO_DE_AXS`) están en `cobros/textos.ts`. (8) **La migración** `20261228_201500_pedidos_de_arrepentimiento` crea la
+tabla y las cinco columnas de texto de `parametros`; su `down()` se niega si hay un pedido o si uno de esos textos ya no es el inicial (D52),
+y su negativa va primera en la tanda. (9) `cms-client` exporta `pedirArrepentimiento` (`credentials: "omit"`), `PedidoDeArrepentimientoSchema`
+y `RespuestaDeArrepentimientoSchema`; `RUTA_DEL_ARREPENTIMIENTO` ya salía por `@axs/cms-client/claves`. **Por qué:** son las formas que el
+plan no fijaba. **Si está mal:** (4) el correo fuera de plazo es un tipo de la lista y una migración que lo saque; (5) es una constante del
+servicio; (6) guardar también el código como huella cambia `guardarPedido` y la búsqueda del panel. [Propuesta, a confirmar por Fabricio: el
+correo fuera de plazo y su texto; el tope de tres correos por día; el código del trámite en claro; que la confirmación por correo cumpla la
+Resolución 424/2020 se confirma con un abogado antes de publicar (D55)]
