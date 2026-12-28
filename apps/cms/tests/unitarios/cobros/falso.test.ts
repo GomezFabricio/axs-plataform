@@ -120,6 +120,37 @@ describe("los débitos", () => {
     expect((await falso.consultarPago(primero.pago.id)).estado).toBe("rejected");
   });
 
+  it("cambiarEstadoDelPago cambia lo que dicen el pago y su cobro del débito desde ahora, sin tocar lo que ya se leyó", async () => {
+    const falso = proveedorFalso();
+    const { id } = await falso.crearSuscripcion(pedidoDeDebito(), "clave-1");
+    falso.autorizarDebito(id);
+    const { cobro, pago } = falso.cobrarDebito(id, "aprobado");
+
+    const reembolsado = falso.cambiarEstadoDelPago(pago.id, "reembolsado");
+    expect(reembolsado).toMatchObject({ id: pago.id, estado: "refunded", monto: MONTO });
+    expect((await falso.consultarPago(pago.id)).estado).toBe("refunded");
+    expect((await falso.consultarCobroDelDebito(cobro.id)).estado).toBe("processed");
+    // Lo que alguien ya había leído sigue diciendo lo que decía.
+    expect(pago.estado).toBe("approved");
+
+    const unico = falso.simularPago("ref", "aprobado", { monto: MONTO });
+    expect(falso.cambiarEstadoDelPago(unico.id, "contracargo").estado).toBe("charged_back");
+    expect(() => falso.cambiarEstadoDelPago("no-existe", "reembolsado")).toThrow(ErrorDelProveedor);
+  });
+
+  it("dos falsos de los tests numeran desde lugares distintos: sus débitos, cobros y pagos no se repiten", async () => {
+    const ids = async (falso: ReturnType<typeof proveedorFalso>) => {
+      const { id } = await falso.crearSuscripcion(pedidoDeDebito(), "clave-1");
+      falso.autorizarDebito(id);
+      const { cobro, pago } = falso.cobrarDebito(id, "aprobado");
+      return [id, cobro.id, pago.id];
+    };
+    const unos = await ids(proveedorFalso());
+    const otros = await ids(proveedorFalso());
+    expect(unos.filter((id) => otros.includes(id))).toEqual([]);
+    expect(otros[2]).toMatch(/^\d+$/);
+  });
+
   it("cobrarDebito acepta un monto y una fecha propios, y exige un débito autorizado", async () => {
     const falso = proveedorFalso();
     const { id } = await falso.crearSuscripcion(pedidoDeDebito(), "clave-1");

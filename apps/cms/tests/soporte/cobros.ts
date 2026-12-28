@@ -56,11 +56,21 @@ export function correoEnMemoria(): CorreoEnMemoria {
 
 export const INSTANTE_DE_PRUEBA = "2027-03-10T12:00:00-03:00";
 
-/** El proveedor falso con el secreto de avisos de los tests y el reloj que se le pase (o uno fijo en `INSTANTE_DE_PRUEBA`). */
+/** Cuántos ids deja cada falso de los tests antes del siguiente: ninguno llega a tantos. */
+const IDS_POR_FALSO = 100_000;
+let falsosArmados = 0;
+
+/**
+ * El proveedor falso con el secreto de avisos de los tests y el reloj que se le pase (o uno fijo en `INSTANTE_DE_PRUEBA`). Cada uno
+ * numera sus ids desde otro lugar (el del proceso, que arma `dependenciasDeCobros`, desde cero): los pagos y los débitos de dos falsos
+ * del mismo archivo no chocan con las claves únicas de la base.
+ */
 export function proveedorFalso(opciones?: { reloj?: Reloj; secreto?: string }): ProveedorFalso {
+  falsosArmados += 1;
   return new ProveedorFalso({
     secreto: opciones?.secreto ?? SECRETO_DE_AVISOS_DE_PRUEBA,
     reloj: opciones?.reloj ?? relojFijo(INSTANTE_DE_PRUEBA),
+    numeracionDesde: falsosArmados * IDS_POR_FALSO,
   });
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pesos } from "@/cobros/dominio/dinero";
-import type { DiasDeCobro } from "@/cobros/dominio/estados";
-import { TIPOS_DE_REVISION, aplicarPago } from "@/cobros/dominio/pagos";
+import type { DiasDeCobro, EstadoDeCobro } from "@/cobros/dominio/estados";
+import { TIPOS_DE_REVISION, aplicarPago, esUnaLecturaVieja } from "@/cobros/dominio/pagos";
 
 /** Los instantes se escriben con su hora de Argentina y se comparan como instantes exactos: ningún test lee la zona del servidor. */
 function enArgentina(texto: string): Date {
@@ -342,5 +342,76 @@ describe("un cobro que se conoció antes de aprobarse", () => {
     const efectos = aplicar({ estado: "pendiente", aprobadoEn: null }, pago({ fecha: enArgentina("2027-03-11T08:00:00.000") }));
     expect(comoArgentina(efectos.nuevoPagadoHasta)).toBe("2027-04-10T15:00:00.000");
     expect(comoArgentina(efectos.aprobadoEn)).toBe("2027-03-11T08:00:00.000");
+  });
+});
+
+describe("desde dónde corre el período que se extendió", () => {
+  it("el período nuevo dice desde dónde corre: el pagadoHasta anterior dentro de la gracia", () => {
+    const efectos = aplicar(null, pago({ fecha: enArgentina("2027-03-12T08:00:00.000") }));
+    expect(comoArgentina(efectos.periodoDesde)).toBe("2027-03-10T15:00:00.000");
+  });
+
+  it("el primer pago corre desde su fecha", () => {
+    const efectos = aplicar(null, pago({ fecha: enArgentina("2027-02-10T15:00:00.000") }), { pagadoHasta: null });
+    expect(comoArgentina(efectos.periodoDesde)).toBe("2027-02-10T15:00:00.000");
+  });
+
+  it("un pago que no extiende no tiene período", () => {
+    expect(aplicar(null, pago({ estado: "rechazado" })).periodoDesde).toBeNull();
+    expect(aplicar(null, pago({ origen: "debitoNoVigente" })).periodoDesde).toBeNull();
+  });
+});
+
+describe("una lectura vieja del proveedor no pisa lo que ya se aplicó (consulta fuera del candado, D49)", () => {
+  const conocido = (estado: EstadoDeCobro, aprobadoEn: Date | null = null) => ({
+    estado,
+    idDelPago: "1000001",
+    aprobadoEn,
+  });
+  const APROBADO_EN = enArgentina("2027-03-10T10:00:00.000");
+
+  it("un aprobado del mismo pago sobre un cobro reembolsado es viejo", () => {
+    expect(esUnaLecturaVieja(conocido("reembolsado"), { id: "1000001", estado: "aprobado" })).toBe(true);
+    expect(esUnaLecturaVieja(conocido("reembolsado", APROBADO_EN), { id: "1000001", estado: "aprobado" })).toBe(true);
+  });
+
+  it("un aprobado del mismo pago sobre un contracargo es viejo", () => {
+    expect(esUnaLecturaVieja(conocido("contracargo", APROBADO_EN), { id: "1000001", estado: "aprobado" })).toBe(true);
+  });
+
+  it("un pendiente o un rechazo del mismo pago sobre un aprobado es viejo", () => {
+    expect(esUnaLecturaVieja(conocido("aprobado", APROBADO_EN), { id: "1000001", estado: "pendiente" })).toBe(true);
+    expect(esUnaLecturaVieja(conocido("aprobado", APROBADO_EN), { id: "1000001", estado: "rechazado" })).toBe(true);
+  });
+
+  it("lo que sigue de verdad a un aprobado no es viejo: el reembolso, el contracargo y la disputa", () => {
+    for (const estado of ["reembolsado", "contracargo", "enDisputa"] as const) {
+      expect(esUnaLecturaVieja(conocido("aprobado", APROBADO_EN), { id: "1000001", estado })).toBe(false);
+    }
+  });
+
+  it("una disputa que se resuelve vuelve a aprobado y no es viejo", () => {
+    expect(esUnaLecturaVieja(conocido("enDisputa", APROBADO_EN), { id: "1000001", estado: "aprobado" })).toBe(false);
+  });
+
+  it("desde un pendiente todo puede seguir, y el mismo estado no es viejo", () => {
+    for (const estado of ["aprobado", "rechazado", "reembolsado"] as const) {
+      expect(esUnaLecturaVieja(conocido("pendiente"), { id: "1000001", estado })).toBe(false);
+    }
+    expect(esUnaLecturaVieja(conocido("aprobado", APROBADO_EN), { id: "1000001", estado: "aprobado" })).toBe(false);
+  });
+
+  it("otro intento rechazado o pendiente sobre un cobro ya aprobado es un intento viejo", () => {
+    expect(esUnaLecturaVieja(conocido("aprobado", APROBADO_EN), { id: "1000002", estado: "rechazado" })).toBe(true);
+    expect(esUnaLecturaVieja(conocido("aprobado", APROBADO_EN), { id: "1000002", estado: "pendiente" })).toBe(true);
+  });
+
+  it("otro intento sobre un cobro rechazado es el reintento del proveedor y no es viejo (D48)", () => {
+    expect(esUnaLecturaVieja(conocido("rechazado"), { id: "1000002", estado: "aprobado" })).toBe(false);
+  });
+
+  it("un cobro sin ningún pago conocido no tiene lecturas viejas", () => {
+    expect(esUnaLecturaVieja({ estado: "pendiente", idDelPago: null, aprobadoEn: null }, { id: "1000001", estado: "rechazado" })).toBe(false);
+    expect(esUnaLecturaVieja(null, { id: "1000001", estado: "aprobado" })).toBe(false);
   });
 });

@@ -32,6 +32,11 @@ export interface OpcionesDelFalso {
   /** La clave con la que firma y verifica los avisos. */
   secreto?: string;
   reloj?: Reloj;
+  /**
+   * Desde qué número cuenta sus ids (cero por omisión). Dos falsos que escriben en la misma base, como los de los tests de un archivo,
+   * empiezan en números distintos: sus pagos y sus débitos no chocan con las claves únicas de los cobros.
+   */
+  numeracionDesde?: number;
 }
 
 /** Los métodos que fallan o se demoran a pedido: todos menos `verificarAviso`, que es síncrono y no hace ninguna llamada. */
@@ -107,6 +112,7 @@ export class ProveedorFalso implements ProveedorDePagos {
   constructor(opciones: OpcionesDelFalso = {}) {
     this.#secreto = opciones.secreto ?? SECRETO_DE_AVISOS_DEL_FALSO;
     this.reloj = opciones.reloj ?? { ahora: () => new Date() };
+    this.contador = opciones.numeracionDesde ?? 0;
   }
 
   /** Cuántos débitos se crearon (una clave repetida no suma). */
@@ -258,6 +264,21 @@ export class ProveedorFalso implements ProveedorDePagos {
     const cobro: CobroDelDebito = { ...anterior, idDelPago: pago.id, estado: STATUS_DE_UN_COBRO_DEL_DEBITO[estado], fecha: pago.fecha };
     this.cobrosDelDebito.set(cobro.id, cobro);
     return { cobro, pago };
+  }
+
+  /**
+   * El pago cambia en el proveedor (un reembolso, un contracargo, una disputa): desde ahora lo dicen el pago y su cobro del débito, si
+   * tiene uno. Lo que alguien ya leyó no cambia (el pago se reemplaza, no se modifica): así un test arma una lectura vieja.
+   */
+  cambiarEstadoDelPago(id: string, estado: EstadoSimulado): PagoDelProveedor {
+    const anterior = this.pagos.get(id);
+    if (anterior === undefined) throw new ErrorDelProveedor(`No existe el pago ${id}.`, 404);
+    const pago: PagoDelProveedor = { ...anterior, estado: STATUS_DE_UN_PAGO[estado] };
+    this.pagos.set(id, pago);
+    for (const cobro of this.cobrosDelDebito.values()) {
+      if (cobro.idDelPago === id) this.cobrosDelDebito.set(cobro.id, { ...cobro, estado: STATUS_DE_UN_COBRO_DEL_DEBITO[estado] });
+    }
+    return pago;
   }
 
   /** El aviso que mandaría Mercado Pago por un pago, un débito o un cobro del débito, con su firma. */

@@ -58,6 +58,8 @@ export interface EfectosDeUnPago {
   aprobadoEn: Date | null;
   /** El `pagadoHasta` nuevo, o nulo si el pago no extiende nada. */
   nuevoPagadoHasta: Date | null;
+  /** Desde dónde corre el período que se extendió (el `periodoDesde` del cobro); nulo si no extiende. */
+  periodoDesde: Date | null;
   /** Días del período siguiente que un cobro automático pagó por adelantado (D41). */
   diasAdelantados: number;
   revisiones: TipoDeRevision[];
@@ -115,6 +117,7 @@ export function aplicarPago(
   const cambioDeEstado = antes === null || antes.estado !== pago.estado;
 
   let nuevoPagadoHasta: Date | null = null;
+  let periodoDesde: Date | null = null;
   let diasAdelantados = 0;
   const revisiones: TipoDeRevision[] = [];
 
@@ -124,8 +127,8 @@ export function aplicarPago(
     } else if (pago.origen === "debitoNoVigente") {
       revisiones.push("cobroDuplicado");
     } else {
-      const desde = desdeDondeExtiende(suscripcion.pagadoHasta, fecha, dias);
-      nuevoPagadoHasta = sumarPeriodo(desde, suscripcion.periodicidad);
+      periodoDesde = desdeDondeExtiende(suscripcion.pagadoHasta, fecha, dias);
+      nuevoPagadoHasta = sumarPeriodo(periodoDesde, suscripcion.periodicidad);
       if (pago.origen === "debitoVigente" && suscripcion.pagadoHasta !== null && fecha.getTime() < suscripcion.pagadoHasta.getTime()) {
         diasAdelantados = Math.floor((suscripcion.pagadoHasta.getTime() - fecha.getTime()) / MS_DE_UN_DIA);
       }
@@ -141,8 +144,44 @@ export function aplicarPago(
     estadoDelCobro: pago.estado,
     aprobadoEn,
     nuevoPagadoHasta,
+    periodoDesde,
     diasAdelantados,
     revisiones,
     cambio: cambioDeEstado || aprobadoEnCambio || nuevoPagadoHasta !== null || revisiones.length > 0,
   };
+}
+
+/**
+ * Lo que puede seguir a cada estado en un mismo pago del proveedor. Un pago pendiente termina aprobado o rechazado; uno aprobado puede
+ * pasar a disputa, reembolso o contracargo, y una disputa vuelve a aprobado o termina en reembolso o contracargo. Un rechazo, un
+ * reembolso, un contracargo o un anulado no cambian más.
+ */
+const LO_QUE_SIGUE: Readonly<Record<EstadoDeCobro, readonly EstadoDeCobro[]>> = Object.freeze({
+  pendiente: ["aprobado", "rechazado", "reembolsado", "contracargo", "enDisputa", "anulado"],
+  aprobado: ["enDisputa", "reembolsado", "contracargo"],
+  enDisputa: ["aprobado", "reembolsado", "contracargo"],
+  rechazado: [],
+  reembolsado: [],
+  contracargo: [],
+  anulado: [],
+});
+
+/**
+ * ¿Es esta lectura del proveedor más vieja que lo que el cobro ya tiene? La consulta al proveedor corre fuera del candado (D49): un
+ * aviso pudo leer `approved`, el pago se reembolsó, otro aviso leyó `refunded`, tomó el candado primero y lo aplicó. El primero no
+ * puede entrar después como una primera aprobación y extender sobre un cobro reembolsado.
+ *
+ * - **El mismo pago** (`idDelPago` igual): es vieja si su estado no puede seguir al que el cobro tiene (`LO_QUE_SIGUE`).
+ * - **Otro intento** del mismo cobro del débito (D48): es viejo un rechazo o un pendiente sobre un cobro ya aprobado (el proveedor no
+ *   vuelve a intentar un cobro que entró). Otro intento sobre un cobro sin aprobar es el reintento del proveedor y se aplica.
+ *
+ * Una lectura vieja no se aplica: el cobro queda como estaba.
+ */
+export function esUnaLecturaVieja(
+  antes: { estado: EstadoDeCobro; idDelPago: string | null; aprobadoEn: Date | null } | null,
+  pago: { id: string; estado: EstadoDeCobro },
+): boolean {
+  if (antes === null || antes.idDelPago === null) return false;
+  if (antes.idDelPago === pago.id) return pago.estado !== antes.estado && !LO_QUE_SIGUE[antes.estado].includes(pago.estado);
+  return antes.aprobadoEn !== null && (pago.estado === "rechazado" || pago.estado === "pendiente");
 }
