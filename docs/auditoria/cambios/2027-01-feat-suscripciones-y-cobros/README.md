@@ -1,7 +1,7 @@
 # Suscripciones y cobros
 
 **Tipo:** feat
-**Estado:** construido y revisado tarea por tarea (2026-12-28); falta la prueba en el modo de prueba de Mercado Pago, que hace
+**Estado:** construido y revisado tarea por tarea (2026-12-28), con la revisión final de la rama y su ola de arreglos (D91); falta la prueba en el modo de prueba de Mercado Pago, que hace
 Fabricio con sus cuentas de prueba (tarea 23, pasos 1 a 7c). Diseño y plan escritos el 2026-12-20 y corregidos el mismo día con la
 revisión independiente del diseño (22 hallazgos, D39 a D61) y con tres pedidos del diseño del proyecto 6 (B1 a B3, D62)
 **Nivel de ceremonia:** Completo
@@ -94,8 +94,9 @@ Detalle exacto en `diseño.md`, sección 19.
 
 Grupo `cobros` del global `parametros` (`diseño.md`, sección 17): `diasDeGracia` (7), `diasDeConservacion` (60),
 `diasDeAvisoAntesDeBorrar` (7), `diasDeAvisoDeAumento` (30), `diasDeArrepentimiento` (10), `diasDeAvisoDeRenovacion` (5),
-`horasDeUnLinkDePago` (72), `datosDeTransferencia`, `correoDeAvisosDeAxs`, `textoDelSitioNoDisponible`, `textosDeLaFranja` y
-el asunto y cuerpo de cada correo. Los precios y su descuento anual viven en `listas-de-precios`. Todo cambio queda en
+`horasDeUnLinkDePago` (72), `datosDeTransferencia`, `correoDeAvisosDeAxs`, `textoDelSitioNoDisponible`, `textosDeLaFranja` (una
+por estado y, desde D91, la del débito sin autorizar) y el asunto y cuerpo de cada correo. Los valores del tope de intentos de un suceso
+y de su espera (D91) están en el código (`cobros/eventos.ts`): son de la operación, no del negocio. Los precios y su descuento anual viven en `listas-de-precios`. Todo cambio queda en
 `cambios-de-parametros`.
 
 ## Riesgos
@@ -152,8 +153,21 @@ Cerrado el 2026-12-28 en lo que se puede cerrar sin las cuentas de prueba de Fab
 están hechas, cada una con la revisión de un revisor independiente y sus rondas de corrección hasta quedar limpia. De la 23 está
 hecho el Paso 8; los pasos 1 a 7c los hace Fabricio. Nada de esto está subido ni se cobra de verdad (D44).
 
+La revisión final de toda la rama (`8019fdc`) no encontró ningún Critical y pidió dos arreglos antes de fusionar (I1: un cobro único
+pagado después del fin de la suscripción se aplicaba; I2: un a medida recién publicado recibía «No pudimos cobrar») y cinco menores. Los
+aplicó la ola final, en una sola pasada (D91).
+
 ### Lo verificado
 
+- **La revisión final de la rama** corrió `pnpm test` completo y solo sobre `8019fdc`: exit 0, **5912 tests** verdes (cms-client 258,
+  secciones 732, CMS 4324, genéricos 219, Sabrina 177, decants 202), sin timeouts ni «Unhandled»; `pnpm typecheck` y `pnpm lint`, exit 0.
+- **Después de la ola final (D91):** `pnpm test` completo y solo, exit 0, **5939 tests** verdes (CMS 4351 en 232 archivos; los demás
+  paquetes sin cambios), sin «Unhandled» y sin bases `axs_test_*` sueltas, ya con la suite en UTC (M4): ningún test se rompió por la zona.
+  La primera corrida completa de la ola falló por timeouts de 30 segundos en tres archivos de migraciones (la tanda suma una migración y
+  cada `down()` corre todas sus negativas) y por un test que pagaba un extra de un cliente sin suscripción, que ahora se devuelve: esos
+  tres archivos tienen un tope de 120 segundos y el test, una suscripción viva. `pnpm typecheck` y `pnpm lint`, exit 0. Cada regla nueva
+  se rompió a mano sobre el archivo, con un guion propio que restaura al terminar o al cortarse: las 23 roturas las notó la suite (el
+  detalle está en el informe de la ola, `.superpowers/sdd/tareas-2027-01-feat-suscripciones-y-cobros/ola-final-report.md`).
 - **La suite del CMS, completa y sola** (sin otra suite corriendo en paralelo, que agota los 30 segundos de los tests de
   migraciones): 4318 tests verdes con la tarea 22b, sin timeouts; typecheck y lint, limpios donde se corrieron en cada tarea. La mezcla del rediseño
   (D72) se verificó con la suite completa de todos los paquetes: cms 3492, cms-client 237, secciones 732, genéricos 219, Sabrina 177
@@ -180,8 +194,8 @@ hecho el Paso 8; los pasos 1 a 7c los hace Fabricio. Nada de esto está subido n
   en cada paso y las preguntas abiertas para Mercado Pago están en `prueba-en-modo-de-prueba.md`. Hasta que se haga, D45 y D46 son
   propuestas y los puntos 4 y 5 de D74 (de qué campo sale la suscripción de un pago y el formato de las fechas) no están
   confirmados contra Mercado Pago.
-- **La tarea 24, paso 3:** la suite completa, `pnpm typecheck`, `pnpm lint` y `pnpm --filter @axs/cms build` después de este
-  commit de documentos, que no toca código.
+- **El `next build` del CMS** (tarea 24, paso 3): la suite, el typecheck y el lint los corrió la revisión final, pero el build no se
+  corrió fuera del CI, porque Next carga el `.env` de la carpeta.
 - **El visto bueno de Fabricio** a las decisiones delegadas (abajo).
 
 ### Diferido al proyecto 8 o a Fabricio, antes del primer cobro real
@@ -202,7 +216,7 @@ hecho el Paso 8; los pasos 1 a 7c los hace Fabricio. Nada de esto está subido n
 - La cuenta vendedora de Mercado Pago verificada (D36); el botón de arrepentimiento en la primera pantalla del sitio de Axs (proyecto
   7) y la consulta con un abogado sobre él y sobre la baja online (D14, D55); el monitoreo de disponibilidad y las visitas.
 
-### Decisiones «a confirmar por Fabricio», de D66 a D90
+### Decisiones «a confirmar por Fabricio», de D66 a D91
 
 Las de D1 a D65 están marcadas igual en `decisiones.md` (las cinco que más conviene mirar, en «Para Fabricio»). De D66 en adelante,
 una línea por cada decisión que lleva la marca; D72, D76, D77, D86 y D89 las tomó el controlador o el implementador sin esa marca.
@@ -248,6 +262,10 @@ una línea por cada decisión que lleva la marca; D72, D76, D77, D86 y D89 las t
   si un archivo lo usa otro cliente; dejar abierta la revisión de `cobros:avanzar`; que el correo de quien pagó quede en la
   suscripción; los archivos públicos de un cliente pausado; y, con un abogado, el correo que guarda el registro de cambios por cada
   persona borrada y su plazo.
+- **D91 (ola final de la revisión de la rama):** el texto de la franja del débito sin autorizar («Falta autorizar tu débito: hacelo
+  desde acá para que tu sitio no se pause.»); que la franja de un a medida por transferencia en esa misma gracia siga diciendo «Tu pago
+  no entró»; que el arrepentimiento deje pendiente una transferencia informada de un cobro único (si Axs la confirma después, se
+  devuelve); y el tope de cinco intentos de un suceso con esperas de 5, 10, 20 y 40 minutos.
 
 ### Observaciones menores que quedan abiertas (`minor (deferred)` del libro de la ejecución)
 
@@ -259,18 +277,18 @@ Ninguna cambia el dinero ni deja un camino abierto; son las que los revisores de
   autorización del débito de un plan a medida no se cobran (8.2, D20); un cobro rechazado con dos o más intentos reescribe `idDelPago`
   en cada corrida de la conciliación; `extenderSuscripcion` compara contra `calcularEstado` antes del pago y no contra el estado
   guardado (si el proyecto 6 necesita «el sitio volvió»).
-- **Cobros únicos y fichas:** dos compras de sección en el mismo instante pueden crear dos cobros; `crearCobroUnico` no rechaza un
-  cliente de cortesía ni uno anonimizado (solo la ficha lo esconde); las mitades del diseño por transferencia no tienen la guarda
-  de una por cliente; la ficha de una suscripción dada de baja de un cliente borrado ofrece «Crear otra» (el hook lo rechaza); un
-  cliente al día cuyo último cobro de período está reembolsado vería «esperando»; «Cobrado este mes» incluye cobros devueltos;
-  la lista lee los aumentos sin avisar suscripción por suscripción (unas 1000 a 2000 consultas con 500 suscripciones);
+- **Cobros únicos y fichas:** dos compras de sección en el mismo instante pueden crear dos cobros; la ficha de una suscripción dada de
+  baja de un cliente borrado ofrece «Crear otra» (el hook lo rechaza), y la de una dada de baja sigue ofreciendo «Cobrar el diseño o un
+  extra» (el servicio lo rechaza desde D91); un cliente al día cuyo último cobro de período está reembolsado vería «esperando»; la
+  lista lee los aumentos sin avisar suscripción por suscripción (unas 1000 a 2000 consultas con 500 suscripciones);
   `FranjaDeCobros` hace unas seis lecturas por página.
 - **Carreras y candados:** `cambiarMedioDePago` lee `bajaPedidaEn`, `pagadoHasta` e inicio antes del candado; «pedirlo igual» cotiza
   antes de mirar la suscripción existente (un cupón agotado rechaza el mismo pedido); un 408, 409 o 429 sostenidos bloquean descartar
   igual que un 5xx (el proyecto 6 tiene que mostrar «probá de nuevo más tarde»); la comparación del «antes» de un cambio de parámetros
   es por identidad y dos cambios a la vez pueden dejarla mal; `iniciarSuscripcion` que pierde la carrera con una baja devuelve un
   mensaje genérico.
-- **Límites, sucesos y adaptador:** `alSuceder` sin clave puede registrar un oyente más de una vez (módulos duplicados); dos
+- **Límites, sucesos y adaptador:** un suceso que llega al tope de intentos (D91) queda en «Sucesos pendientes» sin una revisión
+  propia (Axs lo ve en esa colección); `alSuceder` sin clave puede registrar un oyente más de una vez (módulos duplicados); dos
   `entregarSucesos` a la vez entregan dos veces (D53 lo tolera); falta `redirect: "error"` en el `fetch` del cliente; la paginación
   corta en el desplazamiento 10.000; el esquema del débito no conoce `expired`; sin `PROXIES_DE_CONFIANZA`, alguien que sabe un
   correo y un sitio puede trabar ese par una hora (arrepentimiento); un pedido que llena la ventana de cupones fallidos puede restar
@@ -278,12 +296,9 @@ Ninguna cambia el dinero ni deja un camino abierto; son las que los revisores de
 - **Sitios:** los archivos de un cliente pausado siguen públicos por su dirección (D90 (9)); las ayudas del sitio no disponible están
   copiadas en los cuatro sitios; `tieneAvisos` está copiado en cuatro `PaginaConAvisos.tsx`; la consulta de «suscripción viva» está
   repetida en tres lugares y las advertencias de publicación duplican lógica.
-- **Textos:** «arrepentirse de la compra» debería decir «de la contratación»; «No se puede revertir las listas» debería ser «No se
-  pueden» (la migración y cinco tests); los textos iniciales de los correos, la franja y la página neutra los escribió el
+- **Textos:** los textos iniciales de los correos, la franja y la página neutra los escribió el
   implementador y los revisa Fabricio; el correo de rechazo de una transferencia no dice cuándo termina la gracia.
-- **Tests y herramientas:** `apps/cms/vitest.config.ts` no fija la zona horaria (el servidor en UTC solo lo garantiza el CI); la suite
-  completa del CMS tiene tests de migraciones que rozan los 30 segundos con la carga de la propia suite (subir `testTimeout` de esos
-  archivos o limitar los trabajadores); varios tests de migraciones no tuvieron un RED propio y se compensaron con roturas; algunas
+- **Tests y herramientas:** varios tests de migraciones no tuvieron un RED propio y se compensaron con roturas; algunas
   roturas de las primeras tareas se hicieron sobre el archivo de trabajo y no sobre una copia; faltan tests de «rechazo después de
   esperar», del orden con la fila vieja de un débito, de la ruta de Checkout Pro del doble cobro, de la rama que relanza en
   `guardarAviso` y de una persona de cliente que intenta crear listas o cupones; un test «primera lista» borra y repone la lista

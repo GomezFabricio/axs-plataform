@@ -1627,3 +1627,51 @@ abogado,** junto al correo de quien pagó de (8): las entradas del registro de c
 (como el borrado común de una persona), y la sección 8 no le pone un plazo al registro. Además, borrar a esas personas deja vacíos, por la
 clave foránea, `suscripciones.cambio_pendiente_pedido_por` y el autor o la persona de entradas viejas del registro (que conservan el correo
 como texto). [Decidido por el controlador]
+
+## D91: La ola final de la revisión de la rama (2026-12-28)
+
+Responde a `review-final.md` (I1, I2, M3, M4, M6, M7, M8 y el texto del libro). **Qué:** (1) **Un cobro único después del fin no se
+aplica (I1, D40, D43).** `situacionParaUnCobroUnico` (en `servicioDisponible.ts`) dice qué es el cliente para el diseño, una mitad o un
+extra: `borrado` (`anonimizadaEn`), `sinServicio` (sin suscripción viva, o la viva ya terminó por `terminoElServicio`, en
+`dominio/estados.ts`: borrada, `terminadaEn` alcanzado o baja cumplida; una baja con período por delante **todavía no** terminó, así lo
+pendiente se paga hasta ese momento), `cortesia` o `conServicio`. **Al aprobarse por primera vez** (por Mercado Pago o al confirmar Axs una
+transferencia), un cobro único de un cliente `borrado` o `sinServicio` pasa a `anulado` con su entrada en el historial y abre
+`reembolsoPedido` con el id del pago (o «Transferencia confirmada desde el panel.») en el detalle: no queda pagado, ningún extra suma un
+lugar ni abre `extraPagado`. Otro aviso del mismo pago encuentra el cobro anulado y no abre otra (la regla de D89 ronda 1). En la
+confirmación queda escrito igual quién la confirmó. (2) **`anularLosCobrosUnicos` pasó a `cobroUnico.ts`** (exportada, con
+`MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA`, que `panelDeAxs.ts` vuelve a exportar) y la llaman la cortesía (como antes), el arrepentimiento y
+el borrado del contenido, cada uno en su transacción y con el candado de cada cobro. La opción `conUnaTransferenciaInformada` dice qué pasa
+con uno que la clienta informó y Axs no resolvió: la cortesía y el borrado (que hace Axs) **se niegan** con ese mensaje; el arrepentimiento
+(que pide la clienta, a veces sin sesión) **lo deja pendiente**: si Axs lo confirma después, cae en (1) y se devuelve. El arrepentimiento
+anula **antes** de contar lo que devuelve, así un pago que estaba entrando por uno de esos cobros termina primero y su devolución entra en la
+cuenta. (3) **El panel de la clienta no ofrece pagarlos** («Pagar este» ni «Ya transferí» de un cobro único) con la suscripción terminada o
+el contenido borrado, y la ruta del link (`pagarAhora` con `cobroId`) se niega con `Esta suscripción terminó: ya no se paga.`. (4)
+**`crearElCobro` y `cobrarElDisenoPorTransferencia` se niegan antes de crear nada:** `El contenido de este cliente se borró: no se le cobra
+nada.`, `Este cliente tiene una cortesía: no se le cobra el diseño ni un extra.` y `Este cliente no tiene una suscripción viva: no se le
+cobra el diseño ni un extra.` (los diferidos 329 y 337 del libro). Con eso una cortesía tampoco compra una sección adicional, y su panel ya
+no la ofrece. (5) **Un a medida recién publicado no recibe «No pudimos cobrar» (I2).** `cobros:avanzar` no anota `suscripcionEnGracia` (ni
+sale `cobroFallido`) al entrar en la gracia una suscripción sin `pagadoHasta`; los demás pasos de la gracia (la pausa y su correo, el
+vencimiento) no cambian. La franja de esa gracia, por débito automático, dice el parámetro nuevo `cobros.textosDeLaFranja.debitoSinAutorizar`
+(«Falta autorizar tu débito: hacelo desde acá para que tu sitio no se pause.»), que edita Axs como las otras franjas; por transferencia
+sigue la de la gracia. Lo suma la migración `20261228_231500_franja_del_debito_sin_autorizar` (una columna con su valor inicial; su
+`down()` se niega si el texto ya no es el inicial, D52, y su negativa va primera en la tanda). (6) **M3:** `entregarSucesos` deja de
+intentar un suceso al quinto intento fallido (`INTENTOS_DE_UN_SUCESO = 5`, el mismo tope que los avisos) y entre intentos espera 5, 10,
+20 y 40 minutos (`ESPERA_INICIAL_DE_UN_SUCESO_MS`, que dobla), contados desde `creadoEn` con el reloj de cobros
+(`proximoIntentoDeUnSuceso`): la fila no guarda cuándo fue el último intento, y sumarlo pedía otra columna. El que llega al tope queda sin
+`entregadoEn`, con sus intentos y su último error, en «Sucesos pendientes» (que ve quien tiene `cobros.administrar`), y deja una línea en
+el log con su id y su tipo. (7) **M4:** `apps/cms/vitest.config.ts` fija `TZ=UTC` (en el proceso de la configuración y en el `env` de los
+trabajadores), y un test de `periodos.test.ts` lo comprueba. (8) **M6:** las mitades del diseño son un par por cliente: bajo el candado
+`diseno:<clienta>`, si el par más nuevo tiene una mitad pendiente se devuelve ese par. (9) **M7:** «Cobrado este mes» suma solo los cobros
+`aprobado`: uno reembolsado, con contracargo o en disputa no suma. (10) **M8:** «arrepentirse de la contratación» en la descripción de
+`cobros.darDeBaja` y «No se pueden revertir las listas…» en la negativa de `_listas_y_cupones` (con sus tests).
+**Por qué:** D40 y D43 dicen que un pago después del fin no revive nada y se devuelve, y la revisión final mostró con una sonda que un extra
+pagado sobre una `dadaDeBaja` sumaba un lugar; el correo «No pudimos cobrar… Revisá tu tarjeta» a quien todavía no autorizó nada es falso.
+**Si está mal:** (1) que una baja con período por delante tampoco cobre lo pendiente es usar `estaTerminada` en `situacionParaUnCobroUnico`;
+(2) que el arrepentimiento se niegue con una transferencia informada es pasar `negar`; (5) un correo propio («autorizá el débito») sería
+un suceso y un tipo de correo más; (6) una espera desde el último intento pide la columna `proximoIntentoEn` (otra migración).
+[Decidido por el implementador de la ola final; a confirmar por Fabricio: el texto de la franja del débito sin autorizar, que la franja
+de un a medida por transferencia en esa gracia siga diciendo «Tu pago no entró», que el arrepentimiento deje pendiente una transferencia
+informada, y los valores del tope y la espera de los sucesos]
+
+**Nota para la junta con el rediseño (M1, nota a D12 del rediseño):** la última migración de cobros es ahora
+`20261228_231500_franja_del_debito_sin_autorizar`: las del rediseño se renombran después de esa.

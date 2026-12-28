@@ -1393,5 +1393,9 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
   correo, programación de comandos, visitas y disponibilidad, cuenta verificada: proyecto 8) y las decisiones a confirmar.
 - [x] **Step 2: Comprobar** que ningún documento nombra un secreto, una cuenta de prueba ni un correo real, y que no hay em-dash
   en lo nuevo.
-- [ ] **Step 3: Suite completa, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/cms build` y commit.**
+- [x] **Step 3: Suite completa, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/cms build` y commit.**
   `docs(suscripciones-y-cobros): cierre del proyecto 5`
+  Hecho por la revisión final de la rama (`8019fdc`, 2026-12-28): `pnpm test` completo y solo, exit 0, **5912 tests** verdes
+  (cms-client 258, secciones 732, CMS 4324, genéricos 219, Sabrina 177, decants 202), sin timeouts ni «Unhandled»; `pnpm typecheck`
+  y `pnpm lint`, exit 0. El `next build` no se corrió en la revisión (Next carga el `.env` de la carpeta): queda para el CI. La ola
+  final de esa revisión (D91) volvió a correr la suite completa: el resultado está en el `## Cierre` del README.
