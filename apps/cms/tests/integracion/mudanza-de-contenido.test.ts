@@ -172,8 +172,9 @@ const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores"
 // `sitios`: va después. La de la nota de la pasarela (tarea 17) suma una columna a las tablas de la pasarela que crea la de lujo, que al
 // bajar las suelta y al subir las crea sin ella: va después. La de la foto del decant (tarea 1 del rediseño de los sitios) suma una
 // columna a `productos`, que la de productos suelta con `CASCADE` al bajar: va después. La de las variantes del rediseño (tarea 2) suma
-// valores a los tipos de la variante de los bloques de `sitios`, que las de bloques sueltan y vuelven a crear sin ellos: va al final,
-// es la última registrada y la primera que baja.
+// valores a los tipos de la variante de los bloques de `sitios`, que las de bloques sueltan y vuelven a crear sin ellos: va después.
+// va después. La de la portada con giro (tarea 3) suma columnas y una clave foránea a las tablas de la portada, que la de bloques de marca
+// personal suelta y vuelve a crear sin ellas: va al final, es la última registrada y la primera que baja.
 const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_perfumes_valores", "_perfumes_valores"),
   ...migracionesEntre("_precio_promocional", "_precio_promocional"),
@@ -186,6 +187,7 @@ const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
   ...migracionesEntre("_rediseno_productos", "_rediseno_productos"),
   ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
+  ...migracionesEntre("_rediseno_portada", "_rediseno_portada"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */

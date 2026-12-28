@@ -6,6 +6,7 @@ import type { ContenidoDeSitio } from "@axs/cms-client";
  * que lo publicado, sin estas claves, es igual al de antes de decants (sección 3).
  */
 const CLAVES_NUEVAS_DEL_PRODUCTO = ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa"] as const;
+const CLAVES_NUEVAS_DE_LA_PORTADA = ["enfasis", "giro", "textos"] as const;
 const CLAVES_NUEVAS_DEL_CATALOGO = ["gruposDeFiltros", "minimoParaFiltros"] as const;
 const TEXTOS_NUEVOS_DEL_CATALOGO = ["paraCuando", "botella", "prueba"] as const;
 
@@ -26,7 +27,8 @@ function quitarDelProducto(producto: unknown): void {
 
 /**
  * El mismo contenido sin las claves que sumó el sitio de decants: de cada producto `notasSimples`, `paraCuando`, `numeroDeBotella`,
- * `imagenIlustrativa`, `imagenDePrueba`, `imagenDelDecant` e `imagenDelDecantIlustrativa` (rediseño de los sitios); del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y
+ * `imagenIlustrativa`, `imagenDePrueba`, `imagenDelDecant` e `imagenDelDecantIlustrativa` (rediseño de los sitios); de la portada `enfasis`, `giro` y `textos`
+ * (tarea 3 del rediseño); del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y
  * `prueba`; de la pasarela `nota` (tarea 17); de los ajustes `textosDeFotos`. No toca el original. Sirve también para el JSON que servía el CMS antes de decants (que
  * no las traía), por eso no pasa por el esquema: recorre lo que hay.
  */
@@ -37,6 +39,7 @@ export function sinLasClavesNuevas(contenido: ContenidoDeSitio): ContenidoDeSiti
   const secciones = Array.isArray(copia["secciones"]) ? copia["secciones"] : [];
   for (const seccion of secciones) {
     if (!esObjeto(seccion)) continue;
+    if (seccion["tipo"] === "portada") quitar(seccion, CLAVES_NUEVAS_DE_LA_PORTADA);
     if (seccion["tipo"] === "catalogo") {
       quitar(seccion, CLAVES_NUEVAS_DEL_CATALOGO);
       if (esObjeto(seccion["textos"])) quitar(seccion["textos"], TEXTOS_NUEVOS_DEL_CATALOGO);

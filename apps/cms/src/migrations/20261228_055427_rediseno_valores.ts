@@ -18,8 +18,9 @@ import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigr
  * valores de antes y la vuelve al tipo con su valor por defecto. Eso no se puede hacer si alguna fila usa un valor nuevo: por eso
  * `down()` primero lo comprueba (`comprobarQueNingunaFilaUsaLosValoresNuevos`, que `comprobarQueLaTandaPuedeBajar` corre en primer
  * lugar, D91 del molde de marca personal) y, si alguna fila lo usa, lanza diciendo cuántas y en qué tabla, sin tocar nada. No borra
- * filas: hay que cambiarlas a mano (el patrón de D55 del molde de perfumerías). Es la última registrada, así que es la primera que
- * baja: con ella puesta, un lote con todo el molde no queda a medio revertir.
+ * filas: hay que cambiarlas a mano (el patrón de D55 del molde de perfumerías). Cuando se escribió era la última registrada, la
+ * primera que baja; hoy le sigue la de la portada con giro (tarea 3), que baja antes. La primera que baja corre la tanda entera, así
+ * que un lote con todo el molde no queda a medio revertir.
  *
  * Los cuatro tipos de las secciones viven en tablas que crean `20261218_072933_marca_personal_bloques` (portada y enlaces),
  * `20261219_214627_perfumes_secciones_bloques` (catálogo) y `20261220_014227_lujo_bloques` (pasarela): esas migraciones, al bajar,

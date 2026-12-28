@@ -266,6 +266,13 @@ export function campoFotoDeCatalogo(nombre = "imagen"): UploadField {
  */
 export const SOLO_EN_LA_VARIANTE = "soloEnLaVariante";
 
+/**
+ * La marca de un texto que tiene que ser una parte de otro campo de la misma sección (el énfasis de la portada, parte del título):
+ * `custom[PARTE_DEL_CAMPO]` es el nombre del otro campo y `custom.mensajeDeLaParte` lo que se dice si no lo es. Lo hace cumplir la
+ * regla de cada guardado (`reglas/cadaGuardado.ts`), también en un borrador; lo que todavía no se escribió no incumple.
+ */
+export const PARTE_DEL_CAMPO = "parteDelCampo";
+
 /** Una foto que se pide solo en la variante `variante` de su sección y solo si la sección se ve (`SOLO_EN_LA_VARIANTE`). */
 export function campoFotoDeLaVariante(variante: string, nombre = "imagen"): UploadField {
   return { ...campoImagen(nombre, false), custom: { [SOLO_EN_LA_VARIANTE]: variante } };

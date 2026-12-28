@@ -1,5 +1,6 @@
 import type { Plantilla } from "../plantillas";
 import { TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "../productos";
+import { TEXTOS_DE_PARTIDA_DE_LA_PORTADA } from "../portada";
 import { reemplazar } from "../reemplazar";
 import { MOLDE_DECANTS } from "./molde";
 
@@ -79,6 +80,9 @@ export const PLANTILLA_DECANTS: Plantilla = {
       botonPrincipal: { texto: "Ver los perfumes", accion: { tipo: "seccion", destino: "catalogo" } },
       botonSecundario: { texto: "Escribinos", accion: WHATSAPP },
       imagen: null,
+      enfasis: null,
+      giro: null,
+      textos: TEXTOS_DE_PARTIDA_DE_LA_PORTADA,
     },
     {
       tipo: "decantsQueEs",

@@ -122,17 +122,25 @@ export const SeccionDePropositoSchema = z.object({
  * en la vista previa, una foto que falta llega nula y el sitio dibuja su silueta.
  */
 
-/** La portada genérica: quién es y qué hace, con un botón. La de Sabrina sigue siendo `sabrinaHero`. */
+/**
+ * La portada genérica: quién es y qué hace, con un botón. La de Sabrina sigue siendo `sabrinaHero`. Con la variante `giro` (de lujo,
+ * solo en un sitio a medida: arma Axs) lleva un video en giro de un producto. Las tres claves nuevas llegan siempre: el `enfasis` es
+ * una parte del título (se dibuja en itálica), el `giro` es nulo salvo que la variante sea `giro` y su producto pueda salir, y los
+ * `textos` son los de los controles.
+ */
 export const SeccionDePortadaSchema = z.object({
   id: z.string(),
   tipo: z.literal("portada"),
   variante: z.enum(VARIANTES.portada),
   copete: z.string().nullable(),
   titulo: z.string(),
+  enfasis: z.string().nullable(),
   bajada: z.string(),
   botonPrincipal: BotonSchema,
   botonSecundario: BotonSchema.nullable(),
   imagen: MedioOSiluetaSchema,
+  giro: z.object({ producto: ProductoSchema, material: z.string() }).nullable(),
+  textos: z.object({ pausar: z.string(), seguir: z.string(), verElGiro: z.string() }),
 });
 
 export const FotoDeGaleriaSchema = z.object({ imagen: MedioOSiluetaSchema, leyenda: z.string().nullable() });

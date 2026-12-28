@@ -422,6 +422,9 @@ export const contenidoDeDecants: ContenidoDeSitio = {
       botonPrincipal: boton("Ver los perfumes", "catalogo"),
       botonSecundario: { texto: "Escribinos", accion: WHATSAPP },
       imagen: foto(2, "Dos frasquitos de perfume junto a la botella de la que salen, sobre una mesa de madera"),
+      enfasis: null,
+      giro: null,
+      textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
     },
     seccionesDeMuestraDeDecants.decantsQueEs,
     {

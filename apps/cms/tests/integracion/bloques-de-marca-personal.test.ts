@@ -5,6 +5,7 @@ import { seccionesDeMuestra, seccionesMaximas } from "@axs/cms-client/fixtures";
 import type { Clienta, Sitio } from "@/payload-types";
 import { CAMPOS_DE_AJUSTES } from "@/secciones/ajustes";
 import { BLOQUES, MAPEADORES } from "@/secciones/bloques";
+import { MENSAJE_DEL_ENFASIS } from "@/secciones/bloques/portada";
 import {
   contenidoMinimoDeMarcaPersonal,
   crearClienta,
@@ -15,7 +16,7 @@ import {
   ultimaVersionDe,
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
-import { bloqueDesde, conTopes, esFoto } from "../soporte/formaDePayload";
+import { bloqueDesde, conTopes, esFoto, type ConTope } from "../soporte/formaDePayload";
 import { erroresDe, estadoDe, guardarBorrador, publicar, seccionesDe } from "../soporte/guardadoDeSitios";
 import { pedir } from "../soporte/http";
 import { conElMoldeCambiado, conElTipoFueraDelMolde, conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
@@ -118,7 +119,10 @@ describe("los bloques del molde de marca personal", () => {
       // La sección llena hasta el tope, con un carácter de más en cada texto: cada uno da su error.
       const bloque = await bloqueDesde(seccionesMaximas[tipo], () => undefined);
       const lugar = secciones.length;
-      const textos = conTopes(bloqueDe(tipo).fields, bloque, `secciones.${lugar}`).filter((tope) => tope.clase === "texto");
+      // El material de la portada con giro lo arma Axs y el fixture lo lleva en `giro`, nulo: no hay texto que pasar de largo.
+      const textos = conTopes(bloqueDe(tipo).fields, bloque, `secciones.${lugar}`).filter(
+        (tope): tope is Extract<ConTope, { clase: "texto" }> => tope.clase === "texto" && !(tipo === "portada" && tope.ruta === `secciones.${lugar}.material`),
+      );
       expect(textos.length, tipo).toBeGreaterThan(0);
       for (const tope of textos) ponerEn(bloque, tope.ruta.slice(`secciones.${lugar}.`.length), `${String(tope.valor)}x`);
 
@@ -131,7 +135,13 @@ describe("los bloques del molde de marca personal", () => {
       expect(
         errores.map((error) => `${error.path}: ${error.message}`).sort(),
         tipo,
-      ).toEqual(textos.map((tope) => `${tope.ruta}: Este texto admite hasta ${tope.maximo} caracteres.`).sort());
+      ).toEqual(
+        [
+          ...textos.map((tope) => `${tope.ruta}: Este texto admite hasta ${tope.maximo} caracteres.`),
+          // El énfasis con un carácter de más ya no es una parte del título: dice las dos cosas.
+          ...(tipo === "portada" ? [`secciones.${lugar}.enfasis: ${MENSAJE_DEL_ENFASIS}`] : []),
+        ].sort(),
+      );
     }
     expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["portada", "proposito", "marcas", "faq"]);
   });

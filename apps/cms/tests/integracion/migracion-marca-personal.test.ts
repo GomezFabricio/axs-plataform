@@ -55,6 +55,9 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // de los enlaces, que la de bloques de este molde suelta y vuelve a crear sin ellos. Es la última registrada: baja antes que todas y
   // sube después.
   ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
+  // La portada con giro (tarea 3 del rediseño de los sitios): columnas de las tablas de la portada, que la de bloques de este molde suelta
+  // y vuelve a crear sin ellas, y una clave foránea a `productos`. Es la última registrada: baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_portada", "_rediseno_portada"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

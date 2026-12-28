@@ -5,7 +5,9 @@ import {
   ICONOS,
   PrecioSchema,
   ProductoSchema,
+  SeccionDePortadaSchema,
   SeccionSchema,
+  TEXTOS_DE_PARTIDA_DE_LA_PORTADA,
   TIPOS_DE_SECCION,
   VARIANTES,
   esSlugDeSubdominio,
@@ -569,6 +571,28 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: null, imagenDelDecantIlustrativa: false }).success).toBe(true);
     expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: "/d.webp" }).success).toBe(false);
     expect(ProductoSchema.safeParse({ ...producto, imagenDelDecantIlustrativa: "si" }).success).toBe(false);
+  });
+
+  it("la portada trae siempre el énfasis, el giro y sus tres textos (sin leyenda), nulos o de partida en una portada común", () => {
+    const portada = structuredClone(seccionesDeMuestra.portada);
+    expect(portada.enfasis).toBeNull();
+    expect(portada.giro).toBeNull();
+    expect(portada.textos).toEqual({ pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" });
+    expect(Object.keys(SeccionDePortadaSchema.shape.textos.shape).sort()).toEqual(["pausar", "seguir", "verElGiro"]);
+    expect(TEXTOS_DE_PARTIDA_DE_LA_PORTADA).toEqual(portada.textos);
+
+    expect(SeccionSchema.safeParse(portada).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...portada, enfasis: "Formosa" }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...portada, giro: { producto: seccionesDeMuestraDePerfumes.catalogo.productos[0], material: "clave" } }).success).toBe(true);
+    // Siempre presentes: sin la clave, el contrato la rechaza; el giro lleva el producto entero y su material.
+    for (const clave of ["enfasis", "giro", "textos"] as const) {
+      const sinLaClave: Record<string, unknown> = { ...portada };
+      delete sinLaClave[clave];
+      expect(SeccionSchema.safeParse(sinLaClave).success, clave).toBe(false);
+    }
+    expect(SeccionSchema.safeParse({ ...portada, giro: { producto: null, material: "clave" } }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...portada, giro: { producto: seccionesDeMuestraDePerfumes.catalogo.productos[0] } }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...portada, textos: { pausar: "Pausar", seguir: "Seguir" } }).success).toBe(false);
   });
 
   it("el catálogo trae siempre los grupos de sus filtros y el mínimo, y de uno a tres grupos de los cinco", () => {

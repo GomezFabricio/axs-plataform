@@ -418,6 +418,10 @@ export interface Portada {
    */
   copete?: string | null;
   titulo: string;
+  /**
+   * Una parte del título, escrita igual, que se ve en cursiva. Puede quedar vacía.
+   */
+  enfasis?: string | null;
   bajada: string;
   botonPrincipal: {
     texto: string;
@@ -519,9 +523,123 @@ export interface Portada {
    * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen: number | Medio;
+  producto?: (number | null) | Producto;
+  /**
+   * La clave del material de lujo de este producto. La elige Axs.
+   */
+  material?: string | null;
+  /**
+   * Lo que dicen los controles del giro: pausarlo, seguirlo y, con menos movimiento, verlo.
+   */
+  textos?: {
+    pausar: string;
+    seguir: string;
+    verElGiro: string;
+  };
   id?: string | null;
   blockName?: string | null;
   blockType: 'portada';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productos".
+ */
+export interface Producto {
+  id: number;
+  _order?: string | null;
+  nombre: string;
+  /**
+   * La marca del perfume.
+   */
+  casa: string;
+  descripcion?: string | null;
+  /**
+   * Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha.
+   */
+  notasSimples?:
+    | {
+        nota: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Separalas con comas, por ejemplo «Manzana, Canela, Bergamota». La ficha las muestra una por una.
+   */
+  notas?: {
+    salida?: string | null;
+    corazon?: string | null;
+    fondo?: string | null;
+  };
+  paraCuando?: {
+    momentos?: ('dia' | 'noche')[] | null;
+    /**
+     * Para «todo el año», marcá las cuatro.
+     */
+    estaciones?: ('primavera' | 'verano' | 'otono' | 'invierno')[] | null;
+    /**
+     * Cómo lo dicen ustedes, por ejemplo «Día · oficina». Si está, la ficha la muestra en lugar de la frase armada.
+     */
+    frase?: string | null;
+  };
+  presentaciones: {
+    /**
+     * Por ejemplo, «100 ml» o «Decant 10 ml».
+     */
+    etiqueta: string;
+    precio?: {
+      /**
+       * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
+       */
+      monto?: number | null;
+      desde?: boolean | null;
+      /**
+       * Opcional. Sin centavos. Tiene que ser menor que el precio.
+       */
+      promocional?: number | null;
+      /**
+       * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
+       */
+      promocionHasta?: string | null;
+    };
+    id?: string | null;
+  }[];
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  /**
+   * El decant solo o junto al frasco. Se ve en la ficha, al lado de la foto 1, y al pasar el puntero por la tarjeta.
+   */
+  imagenDelDecant?: (number | null) | Medio;
+  /**
+   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
+   */
+  imagenDePrueba?: (number | null) | Medio;
+  /**
+   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
+   */
+  numeroDeBotella?: string | null;
+  /**
+   * Sin este dato, el perfume no aparece al filtrar por género.
+   */
+  genero?: ('femenino' | 'masculino' | 'unisex') | null;
+  /**
+   * Sin este dato, el perfume no aparece al filtrar por familia.
+   */
+  familia?:
+    | ('floral' | 'frutal' | 'citrica' | 'amaderada' | 'oriental' | 'gourmand' | 'aromatica' | 'acuatica' | 'chipre')
+    | null;
+  /**
+   * Desmarcalo para sacarlo del sitio sin borrarlo.
+   */
+  activo?: boolean | null;
+  deEjemplo?: boolean | null;
+  /**
+   * Cliente al que pertenece este producto.
+   */
+  clienta?: (number | null) | Clienta;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1065,107 +1183,6 @@ export interface Destacados {
   id?: string | null;
   blockName?: string | null;
   blockType: 'destacados';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "productos".
- */
-export interface Producto {
-  id: number;
-  _order?: string | null;
-  nombre: string;
-  /**
-   * La marca del perfume.
-   */
-  casa: string;
-  descripcion?: string | null;
-  /**
-   * Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha.
-   */
-  notasSimples?:
-    | {
-        nota: string;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Separalas con comas, por ejemplo «Manzana, Canela, Bergamota». La ficha las muestra una por una.
-   */
-  notas?: {
-    salida?: string | null;
-    corazon?: string | null;
-    fondo?: string | null;
-  };
-  paraCuando?: {
-    momentos?: ('dia' | 'noche')[] | null;
-    /**
-     * Para «todo el año», marcá las cuatro.
-     */
-    estaciones?: ('primavera' | 'verano' | 'otono' | 'invierno')[] | null;
-    /**
-     * Cómo lo dicen ustedes, por ejemplo «Día · oficina». Si está, la ficha la muestra en lugar de la frase armada.
-     */
-    frase?: string | null;
-  };
-  presentaciones: {
-    /**
-     * Por ejemplo, «100 ml» o «Decant 10 ml».
-     */
-    etiqueta: string;
-    precio?: {
-      /**
-       * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
-       */
-      monto?: number | null;
-      desde?: boolean | null;
-      /**
-       * Opcional. Sin centavos. Tiene que ser menor que el precio.
-       */
-      promocional?: number | null;
-      /**
-       * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
-       */
-      promocionHasta?: string | null;
-    };
-    id?: string | null;
-  }[];
-  /**
-   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-   */
-  imagen?: (number | null) | Medio;
-  /**
-   * El decant solo o junto al frasco. Se ve en la ficha, al lado de la foto 1, y al pasar el puntero por la tarjeta.
-   */
-  imagenDelDecant?: (number | null) | Medio;
-  /**
-   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
-   */
-  imagenDePrueba?: (number | null) | Medio;
-  /**
-   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
-   */
-  numeroDeBotella?: string | null;
-  /**
-   * Sin este dato, el perfume no aparece al filtrar por género.
-   */
-  genero?: ('femenino' | 'masculino' | 'unisex') | null;
-  /**
-   * Sin este dato, el perfume no aparece al filtrar por familia.
-   */
-  familia?:
-    | ('floral' | 'frutal' | 'citrica' | 'amaderada' | 'oriental' | 'gourmand' | 'aromatica' | 'acuatica' | 'chipre')
-    | null;
-  /**
-   * Desmarcalo para sacarlo del sitio sin borrarlo.
-   */
-  activo?: boolean | null;
-  deEjemplo?: boolean | null;
-  /**
-   * Cliente al que pertenece este producto.
-   */
-  clienta?: (number | null) | Clienta;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -14,7 +14,7 @@ import { ID_MAXIMO } from "./reglas/referencias";
  * entregaría los huérfanos de otros.
  */
 
-type Bloque = { blockType: string; visible?: boolean | null; productos?: unknown; producto?: unknown; diapositivas?: unknown; combos?: unknown };
+type Bloque = { blockType: string; variante?: unknown; visible?: boolean | null; productos?: unknown; producto?: unknown; diapositivas?: unknown; combos?: unknown };
 
 /** Cuántos ids de una sección se buscan como mucho: un sitio elige unos pocos; más no es una persona editando. */
 const MAXIMO_DE_IDS = 50;
@@ -24,7 +24,8 @@ const CON_TODOS_LOS_PRODUCTOS = ["catalogo", "promociones"];
 
 /**
  * Los productos que eligió una sección que nombra productos: los destacados, los tres perfumes de cada combo, las diapositivas de la
- * pasarela y el producto estrella (los dos de lujo, tarea 6 del molde de perfumerías). Cualquier otra, ninguno.
+ * pasarela y el producto estrella (los dos de lujo, tarea 6 del molde de perfumerías) y el producto del giro de la portada (solo
+ * con la variante `giro`, tarea 3 del rediseño de los sitios). Cualquier otra, ninguno.
  */
 function elegidosPor(bloque: Bloque): unknown[] {
   switch (bloque.blockType) {
@@ -40,6 +41,8 @@ function elegidosPor(bloque: Bloque): unknown[] {
         : [];
     case "productoEstrella":
       return [bloque.producto];
+    case "portada":
+      return bloque.variante === "giro" ? [bloque.producto] : [];
     default:
       return [];
   }

@@ -38,13 +38,14 @@ const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|l
  * molde y las paletas de decants (tarea 12) suma el molde `decants` y dos paletas a los tipos de `sitios`. La de la nota de la
  * pasarela (tarea 17) suma una columna a las tablas de la pasarela que crea la de bloques de lujo. La de la foto del decant (tarea 1 del
  * rediseño de los sitios) suma una columna a `productos`. La de las variantes del rediseño (tarea 2) suma valores a los tipos de la
- * variante de las tablas que crean las de bloques de catálogo y de lujo: es la última registrada, la primera que baja, pues corre la
- * comprobación de toda la tanda.
+ * variante de las tablas que crean las de bloques de catálogo y de lujo. La de la portada con giro (tarea 3) suma columnas a las tablas
+ * de la portada y una clave foránea a `productos`: es la última registrada, la primera que baja, pues corre la comprobación de toda
+ * la tanda.
  */
 const POSTERIORES = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
-  ...migracionesEntre("_decants_productos", "_rediseno_valores"),
+  ...migracionesEntre("_decants_productos", "_rediseno_portada"),
 ];
 /** La de bloques de las secciones de lujo, la primera que baja de su tanda. */
 const BLOQUES_DE_LUJO = migracionDelTramo(POSTERIORES, "_lujo_bloques");
@@ -202,14 +203,15 @@ describe("las migraciones de las secciones de productos", () => {
       "decants_pasarela_nota",
       "rediseno_productos",
       "rediseno_valores",
+      "rediseno_portada",
     ]);
-    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 2 del
-    // rediseño de los sitios es la de las variantes; la de la foto del decant (tarea 1), la de la nota de la pasarela (tarea 17 del sitio de decants), la del molde y
+    // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 3 del
+    // rediseño de los sitios es la de la portada con giro; la de las variantes (tarea 2), la de la foto del decant (tarea 1), la de la nota de la pasarela (tarea 17 del sitio de decants), la del molde y
     // las paletas, la de los bloques de las secciones exclusivas y la de sus valores, la del catálogo extendido, la del género y la familia, la de la marca de las fotos, la de los campos de decants de los productos, la de
     // la paleta oscura de Sabrina, la de bloques de lujo y la de las secciones de productos conservan su comprobación por si quedaron
     // en lotes distintos.
     expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
-    expect(migrations.at(-1)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_rediseno_portada")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {

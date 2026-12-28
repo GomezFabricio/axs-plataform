@@ -18,8 +18,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 const REDISENO = migracionDelTramo(migracionesEntre("_rediseno_productos", "_rediseno_productos"), "_rediseno_productos");
 const NOMBRE = REDISENO.name;
-/** La del molde de decants, la de la nota de la pasarela, esta y la de las variantes: las últimas de la tanda, en el orden en que se aplican. */
-const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_valores");
+/** La del molde de decants, la de la nota de la pasarela, esta, la de las variantes y la de la portada: las últimas de la tanda, en el orden en que se aplican. */
+const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_portada");
 
 let payload: Payload;
 
@@ -57,11 +57,11 @@ async function borrarProductos(ids: readonly number[]): Promise<void> {
 }
 
 describe("la migración de la foto del decant", () => {
-  it("va después de la de la nota de la pasarela y antes de la de las variantes, que es la última registrada y la primera que baja", () => {
+  it("va después de la de la nota de la pasarela y antes de la de las variantes y la de la portada, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-3)).toEqual(["decants_pasarela_nota", "rediseno_productos", "rediseno_valores"]);
-    expect(migrations.at(-2)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-4)).toEqual(["decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada"]);
+    expect(migrations.at(-3)?.name).toBe(NOMBRE);
   });
 
   it("la columna es un entero que admite nulo y no tiene valor por defecto: los productos que ya estaban no cambian", async () => {

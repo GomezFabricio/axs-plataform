@@ -24,7 +24,7 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_rediseno_valores");
+const TANDA = migracionesEntre("_marca_personal_valores", "_rediseno_portada");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -57,7 +57,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants y las dos del rediseño, y la última registrada es la de las variantes", () => {
+  it("son las catorce de los dos moldes, las ocho de decants y las tres del rediseño, y la última registrada es la de la portada con giro", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -83,6 +83,7 @@ describe("la tanda de los moldes al bajar", () => {
       "decants_pasarela_nota",
       "rediseno_productos",
       "rediseno_valores",
+      "rediseno_portada",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });

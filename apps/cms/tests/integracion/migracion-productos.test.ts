@@ -55,6 +55,10 @@ const FOTO_DEL_DECANT = migracionDelTramo(migracionesEntre("_rediseno_productos"
 // la pasarela, que las de bloques de esta tanda sueltan y vuelven a crear sin ellos. Es la última registrada: baja antes que todas.
 const VARIANTES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_valores", "_rediseno_valores"), "_rediseno_valores");
 
+// La portada con giro (tarea 3 del rediseño de los sitios) tiene una clave foránea a `productos` en las dos tablas de la portada: soltar
+// la tabla con `CASCADE` se la lleva y, al volver a subir, quedaría sin ella. Es la última registrada: baja antes que todas y sube después.
+const PORTADA_CON_GIRO = migracionDelTramo(migracionesEntre("_rediseno_portada", "_rediseno_portada"), "_rediseno_portada");
+
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
 let payload: Payload;
@@ -260,6 +264,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await PORTADA_CON_GIRO.down(argumentos);
     await VARIANTES_DEL_REDISENO.down(argumentos);
     await FOTO_DEL_DECANT.down(argumentos);
     await NOTA_DE_LA_PASARELA.down(argumentos);
@@ -291,6 +296,7 @@ describe("las migraciones de la colección de productos", () => {
     await NOTA_DE_LA_PASARELA.up(argumentos);
     await FOTO_DEL_DECANT.up(argumentos);
     await VARIANTES_DEL_REDISENO.up(argumentos);
+    await PORTADA_CON_GIRO.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

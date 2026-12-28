@@ -86,6 +86,8 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
 const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = {
   catalogo: ["productos", "minimoParaFiltros", "presentacionesSinPrecio"],
   promociones: ["productos"],
+  // El giro de la portada (el producto armado y su material) sale de los dos campos que arma Axs, `producto` y `material`.
+  portada: ["giro", "producto", "material"],
 };
 
 describe("los bloques de las secciones", () => {
@@ -147,7 +149,48 @@ describe("los bloques de las secciones", () => {
     };
     recorrer(bloqueDe(tipo).fields, "");
 
-    expect(conAcceso).toEqual([...CAMPOS_QUE_ARMA_AXS[tipo]]);
+    expect(conAcceso).toEqual([...(CAMPOS_QUE_ARMA_AXS[tipo] ?? [])]);
+  });
+
+  it("portada: solo el producto y el material del giro tienen acceso de campo, y es el de Axs (DP8)", () => {
+    const conAcceso = bloqueDe("portada").fields.filter((campo) => "access" in campo && campo.access);
+
+    expect(conAcceso.map((campo) => ("name" in campo ? campo.name : undefined))).toEqual([...(CAMPOS_QUE_ARMA_AXS["portada"] ?? [])]);
+    for (const campo of conAcceso) expect("access" in campo && campo.access).toBe(ACCESO_DE_AXS);
+  });
+
+  it("portada: el énfasis, el producto, el material y los textos del giro solo se ven con la variante giro; ninguno es de lujo", () => {
+    const campos = bloqueDe("portada").fields;
+    const condicion = (nombre: string) => {
+      const campo = campoNombrado(campos, nombre);
+      const hay = campo.admin?.condition;
+      if (!hay) throw new Error(`El campo ${nombre} no tiene condición de visibilidad`);
+      return (variante: string | undefined) => hay({}, { variante }, { blockData: {}, operation: "update", path: [], user: null });
+    };
+
+    for (const nombre of ["enfasis", "producto", "material", "textos"]) {
+      expect(condicion(nombre)("giro"), nombre).toBe(true);
+      expect(condicion(nombre)("retratoAlCostado"), nombre).toBe(false);
+      expect(condicion(nombre)("fotoCompleta"), nombre).toBe(false);
+      expect(condicion(nombre)(undefined), nombre).toBe(false);
+    }
+    // La foto sigue obligatoria y sin condición: sin material para la clave, la variante se dibuja como retrato con esa foto.
+    expect(campoNombrado(campos, "imagen")).toMatchObject({ required: true });
+    expect(campoNombrado(campos, "imagen").admin?.condition).toBeUndefined();
+  });
+
+  it("portada: el énfasis es opcional y de hasta 24, el producto y el material no son obligatorios, y los tres textos llevan su texto de partida de hasta 24 (G6: sin leyenda)", () => {
+    const campos = bloqueDe("portada").fields;
+    const textos = campoNombrado(campos, "textos");
+
+    expect(campoNombrado(campos, "enfasis")).toMatchObject({ type: "text", maxLength: 24, required: false });
+    expect(campoNombrado(campos, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: false });
+    expect(campoNombrado(campos, "material")).toMatchObject({ type: "text", required: false, custom: { [ES_MATERIAL_DE_LUJO]: true } });
+    expect(textos.type === "group" && textos.fields.map((campo) => (campo.type === "text" ? [campo.name, campo.defaultValue, campo.maxLength] : []))).toEqual([
+      ["pausar", "Pausar el giro", 24],
+      ["seguir", "Seguir el giro", 24],
+      ["verElGiro", "Ver el giro", 24],
+    ]);
   });
 
   it("la pasarela: de 2 a 6 diapositivas, cada una con un producto (solo su id) y la clave de su material", () => {

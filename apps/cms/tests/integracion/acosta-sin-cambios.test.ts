@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ContenidoDeSitioSchema } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, TEXTOS_DE_PARTIDA_DE_LA_PORTADA } from "@axs/cms-client";
 import type { ContenidoDeSitio, Producto } from "@axs/cms-client";
 import { contenidoDeAcosta } from "@axs/cms-client/fixtures";
 import { soltarElCatalogoExtendido } from "@/migrations/20261222_152154_decants_catalogo";
@@ -183,6 +183,16 @@ describe("Acosta no cambia con los campos de decants", () => {
     }
   });
 
+  it("la portada de Acosta llega con énfasis y giro nulos y los textos de partida, y lo demás igual", async () => {
+    const { antes, despues } = await antesYDespues();
+
+    for (const slug of SITIOS) {
+      const portada = despues[slug].secciones.find((seccion) => seccion.tipo === "portada");
+      expect(portada, slug).toMatchObject({ enfasis: null, giro: null, textos: TEXTOS_DE_PARTIDA_DE_LA_PORTADA });
+      expect(sinLasClavesNuevas(despues[slug]), slug).toEqual(sinLasClavesNuevas(antes[slug]));
+    }
+  });
+
   it("las claves nuevas llegan, con su valor de siempre, en los productos del sitio", async () => {
     // Sin fotos en el muestrario de perfumes: con ellas `imagenIlustrativa` es verdadero a propósito (D40, abajo).
     const carpeta = armarCarpetaDeFotosDeProductos();
@@ -238,9 +248,12 @@ describe("Acosta no cambia con los campos de decants", () => {
 
     expect(conLujo, "no toca el original").toEqual(original);
     const texto = JSON.stringify(sin);
-    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa", "gruposDeFiltros", "minimoParaFiltros", "textosDeFotos", "botella", "prueba"]) {
+    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa", "gruposDeFiltros", "minimoParaFiltros", "textosDeFotos", "botella", "prueba", "enfasis", "giro"]) {
       expect(texto, clave).not.toContain(`"${clave}"`);
     }
+    // Los `textos` de la portada salen y los del catálogo se quedan: solo la portada pierde la clave.
+    expect(sin.secciones.find((seccion) => seccion.tipo === "portada")).not.toHaveProperty("textos");
+    expect(sin.secciones.find((seccion) => seccion.tipo === "catalogo")).toHaveProperty("textos");
     // La `nota` de la pasarela sale solo de la pasarela: la del pie de página (`ajustes.pie.nota`) es otra cosa y se queda.
     expect(sin.secciones.find((seccion) => seccion.tipo === "pasarelaDeProductos")).not.toHaveProperty("nota");
     expect(sin.ajustes.pie.nota).toBe(original.ajustes.pie.nota);

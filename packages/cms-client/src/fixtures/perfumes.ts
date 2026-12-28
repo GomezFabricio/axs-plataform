@@ -250,6 +250,9 @@ export const seccionesDeMuestraDePerfumes: SeccionesDePerfumes = {
     botonPrincipal: { texto: "Consultanos", accion: WHATSAPP },
     botonSecundario: { texto: "Ver el catálogo", accion: { tipo: "seccion", destino: "catalogo" } },
     imagen: foto(2, "Estante de la perfumería con frascos de vidrio iluminados de costado"),
+    enfasis: null,
+    giro: null,
+    textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
   },
   sobreMi: {
     id: "sobreMi",
@@ -420,6 +423,9 @@ export const seccionesMinimasDePerfumes: SeccionesDePerfumes = {
     botonPrincipal: { texto: "Consultar", accion: WHATSAPP },
     botonSecundario: null,
     imagen: foto(2, "Frascos en un estante"),
+    enfasis: null,
+    giro: null,
+    textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
   },
   sobreMi: {
     id: "sobreMi",
@@ -585,6 +591,9 @@ export const seccionesMaximasDePerfumes: SeccionesDePerfumes = {
     botonPrincipal: { texto: aLargo("Consultanos por WhatsApp", 28), accion: WHATSAPP },
     botonSecundario: { texto: aLargo("Ver el catálogo completo", 28), accion: { tipo: "seccion", destino: "catalogo" } },
     imagen: foto(2, "Estante de la perfumería con frascos de vidrio iluminados de costado"),
+    enfasis: aLargo("Tu perfume árabe, de autor o nacional, en frasco o en decant", 24),
+    giro: null,
+    textos: { pausar: aLargo("Pausar el giro", 24), seguir: aLargo("Seguir el giro", 24), verElGiro: aLargo("Ver el giro", 24) },
   },
   sobreMi: {
     id: "sobreMi",
