@@ -679,6 +679,16 @@ describe("la dirección al entrar", () => {
     expect(ficha.scrollIntoView).not.toHaveBeenCalled();
   });
 
+  // I1 de la revisión de la tarea 17: `decodeURIComponent` lanza con una dirección mal escrita, y el efecto corre al montar.
+  it.each(["#%E0%A4%A", "#%"])("una dirección mal escrita (%s) no lanza: la pasarela se hidrata y pasa a la pista", async (direccion) => {
+    history.replaceState(null, "", direccion);
+    const catalogo = seccionDespues("catalogo", 0);
+    const contenedor = await hidratarJuntoA(catalogo, "antes");
+
+    expect(seccionDe(contenedor).dataset.modo).toBe("pista");
+    expect(catalogo.scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it("una sección antes de la pasarela no cambia de lugar: no la mueve", async () => {
     history.replaceState(null, "", "#portada");
     const portada = seccionDespues("portada", 0);
@@ -749,6 +759,14 @@ describe("la ficha y las leyendas", () => {
 });
 
 describe("lo que pide la pasarela de giros", () => {
+  // Minor 3 de la revisión de la tarea 17: la maqueta v5 lo dibuja con la letra del cuerpo (17 px, 600); iba a 15 px.
+  it("«Pausar el giro» del tramo va con la letra de la maqueta v5: 1,0625rem y 600", () => {
+    const regla = hojaDeLosGiros().match(/\.giros-acciones \.giro-control \{([^}]*)\}/)?.[1] ?? "";
+
+    expect(regla).toMatch(/font-size: 1\.0625rem;/);
+    expect(regla).toMatch(/font-weight: 600;/);
+  });
+
   it("va sobre la banda de estudio y pide solo tokens del catálogo, del estudio o del sitio", () => {
     const html = renderToStaticMarkup(elementoDe(pasarelaDeGiros(), {}));
     const nombre = (token: string) => `--${token.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`)}`;

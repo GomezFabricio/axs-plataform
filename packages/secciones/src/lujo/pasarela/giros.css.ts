@@ -215,7 +215,7 @@ export const ESTILO_DE_LOS_GIROS = `.giros {
   outline-offset: 3px;
 }
 .giros-acciones .giro-control {
-  font-size: 0.9375rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   color: var(--texto-sobre-estudio);
 }

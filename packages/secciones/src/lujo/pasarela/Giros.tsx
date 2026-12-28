@@ -218,13 +218,22 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
   );
 }
 
+/** El id que nombra la dirección, o nulo si está mal escrita («%E0%A4%A», que `decodeURIComponent` no lee): no lanza. */
+function idDeLaDireccion(hash: string): string | null {
+  try {
+    return decodeURIComponent(hash.slice(1));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * La sección que nombra la dirección (`#<id>`), si va después de la pasarela y está donde la deja el salto del navegador (arriba, con
  * su `scroll-margin-top`). Una dirección de ficha es de la vitrina, y una sección de antes no cambia de lugar.
  */
 function destinoEnSuLugar(pasarela: HTMLElement | null): HTMLElement | null {
-  const id = decodeURIComponent(location.hash.slice(1));
-  if (pasarela === null || id === "" || `#${id}`.startsWith(PREFIJO_DE_LA_FICHA)) return null;
+  const id = idDeLaDireccion(location.hash);
+  if (pasarela === null || id === null || id === "" || `#${id}`.startsWith(PREFIJO_DE_LA_FICHA)) return null;
   const destino = document.getElementById(id);
   if (destino === null || pasarela.contains(destino) || !(pasarela.compareDocumentPosition(destino) & Node.DOCUMENT_POSITION_FOLLOWING)) return null;
   const margen = Number.parseFloat(getComputedStyle(destino).scrollMarginTop) || 0;
