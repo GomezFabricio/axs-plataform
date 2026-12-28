@@ -1609,3 +1609,21 @@ un solo cliente es una condición de `personasDelCliente`; (5) un reintento auto
 sobre esas revisiones; (9) cerrar los archivos de un cliente sin servicio es una regla más en `accesoArchivosDeClienta`. [Propuesta, a
 confirmar por Fabricio: la confirmación con el nombre del cliente; que una persona de Axs no se borre; rechazar con un archivo usado por otro
 cliente; dejar abierta la revisión de `cobros:avanzar`; que el correo de quien pagó quede en la suscripción; los archivos de un cliente pausado]
+
+**Nota a D90 (2026-12-28, ronda 1 de la revisión de la tarea 22b):** reemplaza lo que (5) decía de los archivos y suma lo que sigue.
+(1) **La lista de archivos queda en la base antes de confirmar.** La transacción del borrado abre una revisión `contenidoParaBorrar` con cada
+archivo (`medios/<archivo>`, `videos/<archivo>`); después de confirmar, los archivos salen del disco **antes** de pedir las cancelaciones a
+Mercado Pago, y el sistema cierra esa revisión con la nota `Los archivos se borraron del disco.` Si alguno no sale, la revisión queda abierta
+solo con los que quedan. Así un corte del proceso después de confirmar no deja fotos de un cliente borrado servidas por su dirección sin que
+nadie lo sepa. `cerrarConLosDebitos` suma las opciones `candadoAntes` y `despuesDeConfirmar` para esto. (2) **Un cliente borrado no vuelve a
+tener suscripción:** la colección `suscripciones` rechaza crear una para un cliente con `anonimizadaEn` (`El contenido de este cliente se
+borró: no puede tener una suscripción nueva.`), por cualquier camino (el alta, el a medida de Axs, las cortesías, una carga); la ficha de una
+`borrada` ya no ofrece «Crear otra» ni «Cobrar el diseño o un extra»; y el borrado toma el candado `alta:<clienta>` antes que el de la
+suscripción, el mismo orden que `iniciarSuscripcion`, así un alta que llega en el medio espera y se niega. Un cobro único del cliente
+borrado no se rechaza en el servicio: la ficha no lo ofrece. (3) **Contenido que entra en el medio:** después de borrar, el servicio vuelve a
+contar el sitio, los productos, las fotos y los videos del cliente en la transacción; si apareció algo (una subida que se confirmó sola), se
+deshace todo (`Mientras se borraba entró contenido nuevo de este cliente: no se borró nada. Probá de nuevo.`). (4) **Para confirmar con un
+abogado,** junto al correo de quien pagó de (8): las entradas del registro de cambios de acceso por cada persona borrada guardan su correo
+(como el borrado común de una persona), y la sección 8 no le pone un plazo al registro. Además, borrar a esas personas deja vacíos, por la
+clave foránea, `suscripciones.cambio_pendiente_pedido_por` y el autor o la persona de entradas viejas del registro (que conservan el correo
+como texto). [Decidido por el controlador]

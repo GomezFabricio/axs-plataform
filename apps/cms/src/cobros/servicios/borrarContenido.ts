@@ -36,13 +36,17 @@ import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "./servicioD
  * - **Qué deja:** la fila del cliente, anonimizada (`nombre` «Cliente borrado <id>», `slug` `borrada-<id>`, `dominio` vacío, `estaActiva`
  *   falso y `anonimizadaEn`), así `suscripciones` y `cobros` siguen teniendo dueño; la suscripción `borrada` con `terminadaEn` (la de la baja,
  *   o ahora) y su entrada en el historial; los débitos que todavía cobran, en `cancelando`, y su cancelación pedida después de confirmar
- *   (D47, D49). No toca `cobros`, `avisos-de-pago`, `revisiones-de-cobros` ni `sucesos-pendientes`: el libro del dinero, sus facturas y sus
- *   revisiones quedan (D42). Un pago que llegue después no extiende ni revive nada y abre `reembolsoPedido` (D43): la suscripción tiene
+ *   (D47, D49). No toca `cobros`, `avisos-de-pago` ni `sucesos-pendientes`, ni ninguna revisión que ya estaba: el libro del dinero, sus
+ *   facturas y sus revisiones quedan (D42). Un pago que llegue después no extiende ni revive nada y abre `reembolsoPedido` (D43): la suscripción tiene
  *   `terminadaEn` y está `borrada`.
  * - **El registro de cambios de acceso** suma `contenidoBorrado` con quién y qué cliente (nada del contenido), y las entradas de cada
  *   persona que se borró o perdió el cliente (`anotarContenidoBorrado`).
- * - **Los archivos del disco se borran después de confirmar.** Un archivo que ya no está no es un error (se puede volver a correr); uno que
- *   no se pudo borrar queda en el log (sin su nombre) y en una revisión `contenidoParaBorrar` con su lugar, y no deshace nada.
+ * - **Los archivos del disco se borran después de confirmar, y antes de pedir las cancelaciones** (D90 ronda 1). La transacción abre una
+ *   revisión `contenidoParaBorrar` con cada archivo: si el proceso se corta después de confirmar, la lista queda. Cuando salen todos, el
+ *   sistema la cierra; uno que no sale (un archivo que ya no está no cuenta) la deja abierta solo con los que quedan, con una línea en el log
+ *   sin nombres, y no deshace nada.
+ * - **Un alta no se cruza:** el borrado toma el candado `alta:<clienta>` antes que el de la suscripción, y la colección `suscripciones` no
+ *   deja crear una para un cliente anonimizado. Si en el medio entró contenido del cliente (una subida que se confirmó sola), se deshace todo.
  *
  * Si una foto o un video del cliente está en el sitio o en un producto de **otro** cliente, se rechaza sin cambiar nada: borrarlo le
  * cambiaría el contenido a ese otro cliente.
@@ -56,6 +60,10 @@ export const MENSAJE_DE_OTRA_SUSCRIPCION_VIVA = "Este cliente tiene otra suscrip
 export const MENSAJE_DE_UN_ARCHIVO_DE_OTRO_CLIENTE = "Una foto o un video de este cliente está en el sitio o en un producto de otro cliente: reemplazalo ahí antes de borrar.";
 export const MENSAJE_SOLO_UNA_PERSONA = "El contenido de un cliente lo borra una persona de Axs.";
 export const MENSAJE_SIN_EL_NOMBRE_DEL_CLIENTE = "Para borrar el contenido, escribí el nombre del cliente tal como aparece.";
+export const MENSAJE_DE_CONTENIDO_QUE_ENTRO = "Mientras se borraba entró contenido nuevo de este cliente: no se borró nada. Probá de nuevo.";
+
+/** La nota con que el sistema cierra la revisión de los archivos cuando todos salieron del disco. */
+const NOTA_DE_LOS_ARCHIVOS_BORRADOS = "Los archivos se borraron del disco.";
 
 const PORQUE_DEL_BORRADO = "Axs borró el contenido del cliente.";
 
@@ -64,8 +72,9 @@ export interface ContenidoBorrado {
   personasBorradas: number;
 }
 
-/** Un archivo del disco que se borra después de confirmar: la carpeta de su colección y su nombre. */
+/** Un archivo del disco que se borra después de confirmar: su colección, la carpeta de esa colección y su nombre. */
 interface ArchivoDelDisco {
+  coleccion: "medios" | "videos";
   carpeta: string;
   nombre: string;
 }
@@ -90,14 +99,15 @@ function carpetaDe(payload: Payload, coleccion: "medios" | "videos"): string {
 }
 
 /** Los archivos del disco de esas filas: el principal y, si la colección arma tamaños, cada uno. */
-function archivosDe(carpeta: string, filas: readonly Record<string, unknown>[]): ArchivoDelDisco[] {
+function archivosDe(payload: Payload, coleccion: "medios" | "videos", filas: readonly Record<string, unknown>[]): ArchivoDelDisco[] {
+  const carpeta = carpetaDe(payload, coleccion);
   const archivos: ArchivoDelDisco[] = [];
   for (const fila of filas) {
-    if (typeof fila["filename"] === "string" && fila["filename"] !== "") archivos.push({ carpeta, nombre: fila["filename"] });
+    if (typeof fila["filename"] === "string" && fila["filename"] !== "") archivos.push({ coleccion, carpeta, nombre: fila["filename"] });
     const tamanos = fila["sizes"];
     if (typeof tamanos !== "object" || tamanos === null) continue;
     for (const tamano of Object.values(tamanos as Record<string, { filename?: unknown } | null>)) {
-      if (typeof tamano?.filename === "string" && tamano.filename !== "") archivos.push({ carpeta, nombre: tamano.filename });
+      if (typeof tamano?.filename === "string" && tamano.filename !== "") archivos.push({ coleccion, carpeta, nombre: tamano.filename });
     }
   }
   return archivos;
@@ -172,25 +182,42 @@ async function borrarDelDisco(archivos: readonly ArchivoDelDisco[]): Promise<{ b
   return { borrados, fallidos };
 }
 
+/** Cada archivo como lo lee Axs: la colección y el nombre (`medios/<archivo>`, `videos/<archivo>`), una por línea. */
+function lugaresDe(archivos: readonly ArchivoDelDisco[]): string {
+  return archivos.map((archivo) => `${archivo.coleccion}/${archivo.nombre}`).join("\n");
+}
+
 /**
- * Lo que no se pudo borrar del disco: una línea en el log sin nombres de archivo y una revisión `contenidoParaBorrar` con cada lugar, para
- * que Axs los quite a mano. Se abre siempre (no repite la del aviso de `cobros:avanzar`, que es otra cosa). Si tampoco se puede abrir, queda
- * el log.
+ * Después de confirmar: borra los archivos del disco y cierra, como el sistema, la revisión que los listaba; si alguno no salió, la deja
+ * abierta solo con esos y anota una línea en el log, sin nombres. Nunca lanza: lo confirmado no se deshace y las cancelaciones de los
+ * débitos tienen que pedirse igual.
  */
-async function avisarLoQueQuedo(payload: Payload, s: Suscripcion, clienta: number, fallidos: readonly ArchivoDelDisco[]): Promise<void> {
-  payload.logger.error({ suscripcion: s.id, archivos: fallidos.length }, "Borrar el contenido no pudo quitar archivos del disco: quedan en una revisión.");
-  const lugares = fallidos.map((archivo) => path.join(archivo.carpeta, archivo.nombre)).join("\n");
+async function borrarLosArchivosYCerrarLaRevision(
+  payload: Payload,
+  hecho: { archivos: ArchivoDelDisco[]; revision: number | null; suscripcion: Suscripcion },
+  deps: Dependencias,
+): Promise<number> {
+  const { borrados, fallidos } = await borrarDelDisco(hecho.archivos);
+  if (hecho.revision === null) return borrados;
+  if (fallidos.length > 0) {
+    payload.logger.error({ suscripcion: hecho.suscripcion.id, archivos: fallidos.length }, "Borrar el contenido no pudo quitar archivos del disco: quedan en su revisión.");
+  }
   try {
-    await payload.create({
+    await payload.update({
       collection: "revisiones-de-cobros",
-      data: { tipo: "contenidoParaBorrar", clienta, suscripcion: s.id, detalle: `El contenido se borró, pero estos archivos siguen en el disco. Borralos a mano:\n${lugares}` },
+      id: hecho.revision,
+      data:
+        fallidos.length === 0
+          ? { resueltaEn: deps.reloj.ahora().toISOString(), nota: NOTA_DE_LOS_ARCHIVOS_BORRADOS }
+          : { detalle: `El contenido se borró, pero estos archivos siguen en el disco. Borralos a mano:\n${lugaresDe(fallidos)}` },
       depth: 0,
       overrideAccess: true,
       user: ACTOR_DE_SISTEMA,
     });
   } catch (error: unknown) {
-    payload.logger.error({ suscripcion: s.id, error: error instanceof Error ? error.name : "error desconocido" }, "No se pudo abrir la revisión de los archivos que quedaron.");
+    payload.logger.error({ suscripcion: hecho.suscripcion.id, error: error instanceof Error ? error.name : "error desconocido" }, "No se pudo poner al día la revisión de los archivos del contenido borrado.");
   }
+  return borrados;
 }
 
 /** Lo que se borra bajo el candado. Devuelve los débitos para cancelar después y lo que queda para después de confirmar. */
@@ -199,7 +226,7 @@ async function borrarBajoElCandado(
   suscripcionId: number,
   deps: Dependencias,
   quien: { registro: Quien; historial: string },
-): Promise<{ paraCancelar: string[]; valor: { archivos: ArchivoDelDisco[]; personasBorradas: number; clienta: number; suscripcion: Suscripcion } }> {
+): Promise<{ paraCancelar: string[]; valor: { archivos: ArchivoDelDisco[]; revision: number | null; personasBorradas: number; suscripcion: Suscripcion } }> {
   const actual = await leerSuscripcion(r, suscripcionId);
   const clientaId = idDeRelacion(actual.clienta)!;
   const clienta = await r.payload.findByID({ collection: "clientas", id: clientaId, depth: 0, overrideAccess: true, req: r });
@@ -235,6 +262,11 @@ async function borrarBajoElCandado(
   await r.payload.db.deleteMany({ collection: "productos", where: delCliente, req: r });
   if (idsDeFotos.length > 0) await r.payload.db.deleteMany({ collection: "medios", where: { id: { in: idsDeFotos } }, req: r });
   if (idsDeVideos.length > 0) await r.payload.db.deleteMany({ collection: "videos", where: { id: { in: idsDeVideos } }, req: r });
+  // Una subida o un producto que se confirmó en su propia transacción en el medio no tiene que quedar con el cliente anonimizado: se vuelve
+  // a contar lo del cliente y, si apareció algo, se deshace todo (la persona prueba de nuevo).
+  for (const coleccion of ["sitios", "productos", "medios", "videos"] as const) {
+    if ((await r.payload.db.count({ collection: coleccion, where: delCliente, req: r })).totalDocs > 0) throw new ReglaIncumplida(MENSAJE_DE_CONTENIDO_QUE_ENTRO);
+  }
 
   // Las personas: las que eran solo de este cliente se borran con sus preferencias (como el borrado de Payload); a las demás se les quita.
   const { borradas, desvinculadas } = await personasDelCliente(r, clientaId);
@@ -276,8 +308,26 @@ async function borrarBajoElCandado(
 
   await anotarContenidoBorrado(r, quien.registro, { clienta: clientaId, borradas, desvinculadas });
 
-  const archivos = [...archivosDe(carpetaDe(r.payload, "medios"), fotos), ...archivosDe(carpetaDe(r.payload, "videos"), videos)];
-  return { paraCancelar, valor: { archivos, personasBorradas: borradas.length, clienta: clientaId, suscripcion } };
+  // Los archivos salen del disco después de confirmar. Para que un corte en el medio no los deje sin que nadie lo sepa (y servidos por su
+  // dirección), la lista queda en una revisión `contenidoParaBorrar` en esta misma transacción; el sistema la cierra cuando salen todos.
+  const archivos = [...archivosDe(r.payload, "medios", fotos), ...archivosDe(r.payload, "videos", videos)];
+  let revision: number | null = null;
+  if (archivos.length > 0) {
+    const creada = await r.payload.create({
+      collection: "revisiones-de-cobros",
+      data: {
+        tipo: "contenidoParaBorrar",
+        clienta: clientaId,
+        suscripcion: actual.id,
+        detalle: `El contenido se borró. Estos archivos tienen que salir del disco (la revisión se cierra sola cuando salen):\n${lugaresDe(archivos)}`,
+      },
+      depth: 0,
+      overrideAccess: true,
+      req: r,
+    });
+    revision = creada.id;
+  }
+  return { paraCancelar, valor: { archivos, revision, personasBorradas: borradas.length, suscripcion } };
 }
 
 /**
@@ -289,11 +339,17 @@ export async function borrarContenido(req: PayloadRequest, suscripcionId: number
   const quien = { registro: await quienOperaEnElRegistro(req), historial: quienOpera(req) };
   const s = await leerSuscripcion(req, suscripcionId);
 
-  const hecho = await cerrarConLosDebitos(req.payload, s, deps, (r) => borrarBajoElCandado(r, suscripcionId, deps, quien));
-
-  const { borrados, fallidos } = await borrarDelDisco(hecho.archivos);
-  if (fallidos.length > 0) await avisarLoQueQuedo(req.payload, hecho.suscripcion, hecho.clienta, fallidos);
-  return { archivosBorrados: borrados, personasBorradas: hecho.personasBorradas };
+  // El candado del alta del cliente antes que el de la suscripción, el mismo orden que `iniciarSuscripcion`: un alta que llega mientras se
+  // borra espera y después ve el cliente anonimizado. Los archivos salen del disco antes de pedir las cancelaciones a Mercado Pago, que
+  // pueden tardar.
+  let archivosBorrados = 0;
+  const hecho = await cerrarConLosDebitos(req.payload, s, deps, (r) => borrarBajoElCandado(r, suscripcionId, deps, quien), {
+    candadoAntes: `alta:${idDeRelacion(s.clienta)!}`,
+    despuesDeConfirmar: async (valor) => {
+      archivosBorrados = await borrarLosArchivosYCerrarLaRevision(req.payload, valor, deps);
+    },
+  });
+  return { archivosBorrados, personasBorradas: hecho.personasBorradas };
 }
 
 /**

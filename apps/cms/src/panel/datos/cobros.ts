@@ -551,11 +551,12 @@ export async function fichaDeSuscripcion(req: PayloadRequest, id: number, opcion
     acciones: {
       cortesia: viva && s.medio !== "cortesia" && s.bajaPedidaEn == null,
       // Una cortesía cubre el diseño y no cobra extras (D89 ronda 1).
-      cobroUnico: s.medio !== "cortesia",
+      cobroUnico: s.medio !== "cortesia" && s.estado !== "borrada",
       cambioDePlan: viva && s.medio !== "cortesia" && s.bajaPedidaEn == null,
       cancelarCambio: hayCambio,
       disenoEmpezado: s.plan === "aMedida" && s.disenoEmpezadoEn == null && viva,
-      crearOtra: !viva,
+      // Un cliente con el contenido borrado no vuelve a tener suscripción (D90 ronda 1): tampoco se le cobra un diseño o un extra.
+      crearOtra: !viva && s.estado !== "borrada",
       borrarContenido: puede(persona, "clientas.borrar") && sePuedeBorrarElContenido(estado, seBorraDesde, ahora),
       anotarFactura: true,
     },

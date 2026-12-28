@@ -15,7 +15,7 @@ import { anotarSuceso } from "../eventos";
 import type { DependenciasDeCobros } from "../puertos";
 import { abrirRevision } from "./aplicarPagoGuardado";
 import { nombreDelSitio, textoDeFecha, textoDePesos } from "./avisar";
-import { conCandado } from "./candado";
+import { conCandado, tomarOtroCandado } from "./candado";
 import { DebitoPidiendose, cancelarDebitoAnterior, pasarDebitosACancelando } from "./debitos";
 import {
   MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA,
@@ -169,6 +169,12 @@ export async function cerrarConLosDebitos<T>(
   s: Pick<Suscripcion, "id" | "referencia">,
   deps: Dependencias,
   paso: (r: PayloadRequest) => Promise<{ paraCancelar: string[]; valor: T }>,
+  opciones: {
+    /** Un candado que se toma antes del de la suscripción, en la misma transacción (el `alta:<clienta>` del borrado del contenido). */
+    candadoAntes?: string;
+    /** Lo que se hace después de confirmar y antes de pedir las cancelaciones; no debería lanzar. */
+    despuesDeConfirmar?: (valor: T) => Promise<void>;
+  } = {},
 ): Promise<T> {
   for (let vuelta = 1; ; vuelta += 1) {
     try {
@@ -179,11 +185,19 @@ export async function cerrarConLosDebitos<T>(
     }
     let resultado: { paraCancelar: string[]; valor: T };
     try {
-      resultado = await conCandado(payload, s.referencia, paso);
+      const { candadoAntes } = opciones;
+      resultado =
+        candadoAntes === undefined
+          ? await conCandado(payload, s.referencia, paso)
+          : await conCandado(payload, candadoAntes, async (r) => {
+              await tomarOtroCandado(r, s.referencia);
+              return paso(r);
+            });
     } catch (error: unknown) {
       if (!(error instanceof DebitoPidiendose) || vuelta >= VUELTAS) throw error;
       continue;
     }
+    if (opciones.despuesDeConfirmar) await opciones.despuesDeConfirmar(resultado.valor);
     // Confirmado: la suscripción ya no cobra. Si una cancelación no entra (o la base falla al pedirla), queda `cancelando` y la repite la
     // conciliación: la baja ya entró y no se responde como si no.
     for (const idDelDebito of resultado.paraCancelar) {

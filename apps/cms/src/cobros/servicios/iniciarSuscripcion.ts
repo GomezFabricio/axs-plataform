@@ -82,6 +82,7 @@ export const MENSAJE_DEL_DESCARTE = "Solo se descarta una suscripción pendiente
 export const MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE = "Ese pedido de pago ya no vale: pedilo de nuevo.";
 export const MENSAJE_CON_LA_BAJA_PEDIDA = "Con la baja pedida no se pide un débito: deshacé la baja primero.";
 export const MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA = "Esta suscripción ya terminó.";
+export { MENSAJE_DE_UN_CLIENTE_BORRADO } from "../../collections/cobros/Suscripciones";
 
 const MS_DE_UNA_HORA = 3_600_000;
 const LARGO_MAXIMO_DEL_CORREO = 254;

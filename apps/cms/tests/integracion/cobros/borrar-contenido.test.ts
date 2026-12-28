@@ -1,20 +1,25 @@
 import { existsSync } from "node:fs";
-import { chmod } from "node:fs/promises";
+import { chmod, unlink } from "node:fs/promises";
 import path from "node:path";
 import { sql } from "@payloadcms/db-postgres";
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { olvidarOyentes } from "@/cobros/eventos";
 import {
   MENSAJE_ANTES_DE_TIEMPO,
   MENSAJE_DEL_CONTENIDO_YA_BORRADO,
+  MENSAJE_DE_CONTENIDO_QUE_ENTRO,
   MENSAJE_DE_OTRA_SUSCRIPCION_VIVA,
   MENSAJE_DE_UN_ARCHIVO_DE_OTRO_CLIENTE,
   MENSAJE_SIN_EL_NOMBRE_DEL_CLIENTE,
   borrarContenido,
 } from "@/cobros/servicios/borrarContenido";
+import { asegurarCortesia } from "@/cobros/servicios/cortesia";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
+import { MENSAJE_DE_UN_CLIENTE_BORRADO, iniciarSuscripcion, iniciarSuscripcionAMedida } from "@/cobros/servicios/iniciarSuscripcion";
+import { pasarACortesia } from "@/cobros/servicios/panelDeAxs";
+import { fichaDeSuscripcion } from "@/panel/datos/cobros";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
 import { servicioDisponible } from "@/cobros/servicios/servicioDisponible";
 import type { Clienta, Cobro, Medio, Producto, Sitio, Suscripcion, Video } from "@/payload-types";
@@ -50,6 +55,12 @@ import { pedir } from "../../soporte/http";
  * Antes de tiempo, sin el permiso o si un paso falla, no cambia nada.
  */
 
+// El borrado de cada archivo pasa por `unlink`: el test del corte lo frena para mirar la base entre la confirmación y el disco.
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const original = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...original, unlink: vi.fn(original.unlink) };
+});
+
 // Las rutas del panel entregan los sucesos con `after` de `next/server`, que solo existe dentro de una petición de Next.
 vi.mock("next/server", async (importOriginal) => {
   const original = await importOriginal<typeof import("next/server")>();
@@ -76,11 +87,29 @@ beforeEach(() => {
   olvidarOyentes();
   deps = dependenciasDePrueba({ ahora: AHORA });
   direccion += 1;
+  vi.stubEnv("URLS_DE_RETORNO_PERMITIDAS", RETORNO);
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
+
+async function revisionesDeArchivos(s: Pick<Suscripcion, "id">): Promise<Array<{ detalle?: string | null; resueltaEn?: string | null; nota?: string | null }>> {
+  const { docs } = await payload.find({
+    collection: "revisiones-de-cobros",
+    where: { and: [{ suscripcion: { equals: s.id } }, { tipo: { equals: "contenidoParaBorrar" } }] },
+    sort: "id",
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  });
+  return docs;
+}
+
+function cancelacionesPedidas(): unknown[] {
+  return deps.proveedor.llamadas.filter((llamada) => llamada.metodo === "cancelarSuscripcion").map((llamada) => llamada.argumentos[0]);
+}
 
 function dias(n: number, desde = AHORA): string {
   return new Date(new Date(desde).getTime() + n * MS_DE_UN_DIA).toISOString();
@@ -441,7 +470,10 @@ describe("borrar el contenido", () => {
       overrideAccess: true,
     });
     expect(docs).toHaveLength(1);
+    expect(docs[0]!.resueltaEn ?? null).toBeNull();
     for (const foto of caso.fotos) expect(docs[0]!.detalle).toContain(foto.filename!);
+    // El video sí se borró: la revisión queda solo con lo que sigue en el disco.
+    expect(docs[0]!.detalle).not.toContain(caso.video.filename!);
   });
 
   it("pedirlo otra vez dice que el contenido ya se borró", async () => {
@@ -490,6 +522,141 @@ describe("borrar el contenido", () => {
     const intento = borrarContenido(await peticionDe(axs), caso.suscripcion.id, deps);
     await expect(intento).rejects.toThrow(MENSAJE_DE_UN_ARCHIVO_DE_OTRO_CLIENTE);
     expect(await fotoDe(caso)).toEqual(antes);
+  });
+});
+
+describe("los archivos que quedan después de confirmar (ronda 1)", () => {
+  it("un borrado limpio deja la revisión contenidoParaBorrar con cada archivo, cerrada por el sistema", async () => {
+    const caso = await unCaso({ conDebito: false });
+
+    await borrarContenido(await peticionDe(axs), caso.suscripcion.id, deps);
+
+    const revisiones = await revisionesDeArchivos(caso.suscripcion);
+    expect(revisiones).toHaveLength(1);
+    expect(revisiones[0]!.resueltaEn).toBe(new Date(AHORA).toISOString());
+    expect(revisiones[0]!.nota).toBe("Los archivos se borraron del disco.");
+    for (const archivo of [...caso.fotos, caso.video]) expect(revisiones[0]!.detalle).toContain(archivo.filename!);
+  });
+
+  it("si el proceso se corta después de confirmar, queda abierta una revisión con cada archivo; los archivos se borran antes de llamar a Mercado Pago", async () => {
+    const caso = await unCaso();
+    const real = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+    let soltar: () => void = () => undefined;
+    const suelto = new Promise<void>((resolver) => (soltar = resolver));
+    const frenado = new Promise<void>((avisar) => {
+      vi.mocked(unlink).mockImplementationOnce(async (ruta) => {
+        avisar();
+        await suelto;
+        return real.unlink(ruta);
+      });
+    });
+
+    const enCurso = borrarContenido(await peticionDe(axs), caso.suscripcion.id, deps);
+    await frenado;
+
+    // Ya confirmado, ningún archivo borrado: lo que queda dicho está en la base.
+    expect(await cuantos("medios", caso.clienta)).toBe(0);
+    expect((await guardada(caso.suscripcion)).estado).toBe("borrada");
+    const abiertas = await revisionesDeArchivos(caso.suscripcion);
+    expect(abiertas).toHaveLength(1);
+    expect(abiertas[0]!.resueltaEn ?? null).toBeNull();
+    for (const archivo of [...caso.fotos, caso.video]) expect(abiertas[0]!.detalle).toContain(archivo.filename!);
+    expect(cancelacionesPedidas()).toEqual([]);
+
+    soltar();
+    await enCurso;
+    expect(cancelacionesPedidas()).toEqual([caso.debito!.id]);
+    expect((await revisionesDeArchivos(caso.suscripcion))[0]!.resueltaEn).toBe(new Date(AHORA).toISOString());
+  });
+
+  it("contenido que entra mientras se borra hace volver todo atrás", async () => {
+    const caso = await unCaso();
+    const antes = await fotoDe(caso);
+    const original = payload.db.deleteMany.bind(payload.db);
+    let colada: Medio | undefined;
+    vi.spyOn(payload.db, "deleteMany").mockImplementation(async (argumentos) => {
+      // Una subida del cliente que se confirma en su propia transacción en el medio del borrado.
+      if (argumentos.collection === "videos" && colada === undefined) colada = await subirMedio(caso.clienta, "Foto subida a último momento");
+      return original(argumentos);
+    });
+
+    await expect(borrarContenido(await peticionDe(axs), caso.suscripcion.id, deps)).rejects.toThrow(MENSAJE_DE_CONTENIDO_QUE_ENTRO);
+
+    vi.restoreAllMocks();
+    expect(await fotoDe(caso)).toEqual({ ...(antes as object), medios: (antes as { medios: number }).medios + 1 });
+    expect(colada).toBeDefined();
+  });
+});
+
+describe("un cliente borrado no vuelve a tener suscripción (ronda 1)", () => {
+  /** Un cliente dado de baja con su fecha de borrado pasada: sin una suscripción viva, un alta podría entrar. */
+  async function deBaja(): Promise<Caso> {
+    return unCaso({ conDebito: false, datos: { estado: "dadaDeBaja", bajaPedidaEn: dias(-80), terminadaEn: dias(-70), seBorraDesde: dias(-10) } });
+  }
+
+  function pedido(clienta: Pick<Clienta, "id">) {
+    return { clientaId: clienta.id, periodicidad: "mensual" as const, medio: "automatico" as const, correoDelPagador: "romina@ejemplo.invalid", urlDeRetorno: RETORNO };
+  }
+
+  it("el alta, el a medida y las cortesías se niegan con su mensaje", async () => {
+    const caso = await deBaja();
+    const req = await peticionDe(axs);
+    await borrarContenido(req, caso.suscripcion.id, deps);
+
+    for (const pedirla of [
+      () => iniciarSuscripcion(req, { ...pedido(caso.clienta), plan: "generico" }, deps),
+      () => iniciarSuscripcionAMedida(req, pedido(caso.clienta), deps),
+      () => pasarACortesia(req, caso.clienta.id, "Una cortesía para probar", deps),
+      () => asegurarCortesia(payload, caso.clienta.id, "Una cortesía de la carga"),
+    ]) {
+      const intento = pedirla();
+      await expect(intento).rejects.toBeInstanceOf(ReglaIncumplida);
+      await expect(intento).rejects.toThrow(MENSAJE_DE_UN_CLIENTE_BORRADO);
+    }
+    const { totalDocs } = await payload.count({ collection: "suscripciones", where: { clienta: { equals: caso.clienta.id } }, overrideAccess: true });
+    expect(totalDocs).toBe(1);
+    expect(deps.proveedor.llamadas.filter((llamada) => llamada.metodo === "crearSuscripcion")).toEqual([]);
+  });
+
+  it("la ficha de una suscripción borrada no ofrece «Crear otra» ni cobrar el diseño o un extra", async () => {
+    const caso = await deBaja();
+    await borrarContenido(await peticionDe(axs), caso.suscripcion.id, deps);
+
+    const ficha = await fichaDeSuscripcion(await peticionDe(axs), caso.suscripcion.id, { ahora: deps.reloj.ahora() });
+    expect(ficha?.acciones).toMatchObject({ crearOtra: false, cobroUnico: false, borrarContenido: false });
+  });
+
+  it("un alta que llega mientras se borra espera al borrado y se niega", async () => {
+    const caso = await deBaja();
+    const req: PayloadRequest = await peticionDe(axs);
+    const original = payload.db.deleteMany.bind(payload.db);
+    let soltar: () => void = () => undefined;
+    const suelto = new Promise<void>((resolver) => (soltar = resolver));
+    let avisar: () => void = () => undefined;
+    const frenado = new Promise<void>((resolver) => (avisar = resolver));
+    vi.spyOn(payload.db, "deleteMany").mockImplementation(async (argumentos) => {
+      if (argumentos.collection === "productos") {
+        avisar();
+        await suelto;
+      }
+      return original(argumentos);
+    });
+
+    const borrado = borrarContenido(req, caso.suscripcion.id, deps);
+    await frenado;
+    const alta = iniciarSuscripcion(req, { ...pedido(caso.clienta), plan: "generico" }, deps);
+    // El alta tiene tiempo de sobra para entrar si nadie la frena.
+    await new Promise((resolver) => setTimeout(resolver, 400));
+    soltar();
+
+    await expect(borrado).resolves.toMatchObject({ personasBorradas: 1 });
+    await expect(alta).rejects.toThrow(MENSAJE_DE_UN_CLIENTE_BORRADO);
+    const { totalDocs } = await payload.count({
+      collection: "suscripciones",
+      where: { and: [{ clienta: { equals: caso.clienta.id } }, { estado: { not_in: ["dadaDeBaja", "borrada"] } }] },
+      overrideAccess: true,
+    });
+    expect(totalDocs).toBe(0);
   });
 });
 

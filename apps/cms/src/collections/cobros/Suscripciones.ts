@@ -78,6 +78,24 @@ const pedirElMotivoDeLaCortesia: CollectionBeforeChangeHook = ({ data, originalD
   throw new ValidationError({ errors: [{ message: MENSAJE_DE_CORTESIA, path: "motivoDeCortesia" }], req }, req.t);
 };
 
+/** Lo que dice el alta de un cliente cuyo contenido se borró (D90, ronda 1 de la tarea 22b). */
+export const MENSAJE_DE_UN_CLIENTE_BORRADO = "El contenido de este cliente se borró: no puede tener una suscripción nueva.";
+
+/**
+ * Un cliente anonimizado por «Borrar el contenido» no vuelve a tener una suscripción, por ningún camino (el alta del genérico, el a medida de
+ * Axs, las cortesías, una carga): quedaría con servicio y sin contenido, y su contenido ya no se podría volver a borrar. Se lee lo guardado
+ * en la transacción de quien crea. El alta y el borrado toman el mismo candado `alta:<clienta>`, así un alta que llega mientras se borra
+ * espera y ve el cliente anonimizado.
+ */
+const noSeDaDeAltaUnClienteBorrado: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
+  if (operation !== "create") return data;
+  const clienta = idDeRelacion(data["clienta"]);
+  if (clienta === undefined) return data;
+  const guardada = await req.payload.db.findOne<{ id: number; anonimizadaEn?: string | null }>({ collection: "clientas", where: { id: { equals: clienta } }, req });
+  if (guardada?.anonimizadaEn != null) throw new ReglaIncumplida(MENSAJE_DE_UN_CLIENTE_BORRADO);
+  return data;
+};
+
 /**
  * Una clienta tiene a lo sumo una suscripción viva (no `dadaDeBaja` ni `borrada`). Se cuentan las demás de la misma clienta contra lo
  * que quedaría guardado. Dos pedidos a la vez los frena el índice único parcial de la base.
@@ -301,6 +319,7 @@ export const Suscripciones: CollectionConfig = {
       camposQueNoCambian(["clienta", "referencia"], MENSAJE_DE_LO_QUE_NO_CAMBIA),
       elHistorialSoloCrece(["en", "de", "a", "porque", "quien"]),
       pedirElMotivoDeLaCortesia,
+      noSeDaDeAltaUnClienteBorrado,
       unaSolaViva,
     ],
     beforeDelete: [noSeBorra(MENSAJE_DEL_BORRADO)],
