@@ -161,6 +161,8 @@ export interface DependenciasDeCobros {
   reloj: Reloj;
 }
 
+const MARCA_DE_UN_ERROR_DEL_PROVEEDOR = Symbol.for("axs.cobros.errorDelProveedor");
+
 /**
  * Un error de la llamada al proveedor. `estadoHttp` es el que contestó, si contestó; `operacion`, el método del puerto que falló
  * (lo pone el adaptador de Mercado Pago). Nunca lleva el token ni datos del pagador.
@@ -168,6 +170,19 @@ export interface DependenciasDeCobros {
 export class ErrorDelProveedor extends Error {
   readonly estadoHttp: number | null;
   readonly operacion: string | null;
+  /** La marca de un error del proveedor, la misma en todas las copias de este módulo (ver `Symbol.hasInstance`). */
+  readonly [MARCA_DE_UN_ERROR_DEL_PROVEEDOR] = true as const;
+
+  /**
+   * `instanceof ErrorDelProveedor` mira la marca y no el prototipo (D86): el proveedor es uno por proceso (`proveedor.ts`) y lo arma la
+   * primera copia de los módulos que lo pide, así que sus errores son de la clase de esa copia, y una ruta de Next que carga otra copia
+   * no los reconocía (una negativa de Mercado Pago quedaba como un corte). La marca es una clave de `Symbol.for`, que no viaja en un JSON
+   * ni en una petición. Para una subclase (`ProveedorNoRespondio`) vale el prototipo, como siempre.
+   */
+  static override [Symbol.hasInstance](valor: unknown): boolean {
+    if (this !== ErrorDelProveedor) return Function.prototype[Symbol.hasInstance].call(this, valor);
+    return typeof valor === "object" && valor !== null && (valor as Record<symbol, unknown>)[MARCA_DE_UN_ERROR_DEL_PROVEEDOR] === true;
+  }
 
   constructor(mensaje: string, estadoHttp: number | null = null, operacion: string | null = null) {
     super(mensaje);

@@ -1334,3 +1334,26 @@ su renglón («Configuración del dominio», no «Extra»).
 «un renglón por período con su último estado». **Si está mal:** (2) es el `header` de la configuración; (3) es `palabrasDe` en
 `panel/datos/suscripcion.ts`; (6) que pedirlo otra vez pida otro débito es borrar la rama del que espera. [Propuesta, a confirmar por
 Fabricio: la quinta palabra «Para pagar»; esconder los cobros anulados]
+
+## D86: El actor de sistema y los errores del proveedor, uno por proceso (2026-12-28)
+
+**Qué:** (1) **`ACTOR_DE_SISTEMA` es uno solo por proceso.** La primera copia de `permisos/actorDeSistema.ts` que carga lo crea congelado y
+lo deja en `globalThis[Symbol.for("axs.actorDeSistema")]` como una propiedad que no se reescribe ni se borra (`writable` y
+`configurable` en falso); las demás copias lo leen. Si esa clave tuviera otra cosa que un objeto congelado, el módulo no carga.
+`esActorDeSistema` sigue comparando por referencia: una copia del objeto, uno con el mismo id y correo, lo que llega en un JSON o una
+persona guardada con el id 0 siguen sin ser el actor (una clave de `Symbol` no viaja en un JSON ni en una petición). (2) **`ErrorDelProveedor`
+se reconoce por una marca y no por el prototipo** (`static [Symbol.hasInstance]` con la clave `Symbol.for("axs.cobros.errorDelProveedor")`
+puesta en cada instancia): el proveedor es uno por proceso (`proveedor.ts`) y lo arma la primera copia que lo pide, así que sus errores son
+de la clase de esa copia. Una subclase (`ProveedorNoRespondio`) sigue juzgándose por el prototipo, así un error del proveedor cualquiera no
+pasa por «no respondió». Un error con el mismo nombre o un objeto con los mismos campos no es un error del proveedor.
+**Por qué:** en un servidor de Next las rutas de la API y las páginas del panel cargan cada módulo por separado. Los hooks de las
+colecciones los registra la configuración desde la copia que arrancó Payload (el panel, por lo general), y `conCandado` y
+`peticionDelSistema` ponen el actor de la copia de la ruta: `soloElSistemaCambia` y las demás reglas lo veían distinto y negaban toda
+escritura del sistema que venía de una ruta. En el CMS de verificación de la tarea 20, «Ya transferí» y comprar una sección respondían
+500 (`PermisoDenegado`); con el cambio, 200. Lo mismo le pasaba a `esUnaNegativa` y a `procesarAviso` con un error del proveedor que lanzaba
+el proveedor de otra copia: una negativa de Mercado Pago quedaba como un corte. Los tests no lo veían porque corren en un solo grafo de
+módulos; ahora uno carga dos copias con `vi.resetModules()`. **Lo que queda comparado por identidad entre copias y no se cambió:**
+`instanceof PermisoDenegado` y `instanceof ReglaIncumplida` en `app/api/cobros/panel/atender.ts`, que con un error que lanza un hook (de la
+copia de la configuración) responde 500 en lugar de 403 o 400; no da ni quita permisos, solo cambia el código de la respuesta. Las clases
+que se lanzan y se miran dentro de la misma llamada de servicio (`SinListaVigente`, `DebitoPidiendose`, `AvisoQueTodaviaNoSeAplica`,
+`ErrorDeCotizacion`) no cruzan copias. [Decidido por el controlador]
