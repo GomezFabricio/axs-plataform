@@ -275,6 +275,10 @@ describe("el falso firma sus avisos como Mercado Pago", () => {
       idDeLaPeticion: aviso.cabeceras.get("x-request-id"),
       cuerpo: aviso.cuerpo,
       diferenciaDeTs: 0,
+      partesFirmadas: {
+        ts: aviso.cabeceras.get("x-signature")!.split(",")[0]!.slice("ts=".length),
+        v1: aviso.cabeceras.get("x-signature")!.split(",")[1]!.slice("v1=".length),
+      },
     });
   });
 

@@ -164,6 +164,14 @@ describe("el límite de peticiones (sin cambios con el tope y la ventana por lla
     const otra = await crearDuena(clienta);
     expect((await enviar(clienta, firmarPara(otra, sitio), {})).status).toBe(200);
   });
+
+  it("el límite de otra ruta no llena el de la vista en vivo: 60 pedidos de contenido con su clave no cambian nada", async () => {
+    const { clienta, sitio, titular } = await clienteConSitio();
+    for (let i = 0; i < 60; i += 1) {
+      await pedir("GET", "/api/sitios/no-existe-este-slug/contenido", { cabeceras: { "x-forwarded-for": `vista-en-vivo:${titular.id}` } });
+    }
+    expect((await enviar(clienta, firmarPara(titular, sitio), {})).status).toBe(200);
+  });
 });
 
 describe("Foco 6: lo que manda el navegador no es de fiar", () => {

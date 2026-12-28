@@ -103,6 +103,12 @@ export interface AvisoVerificado {
    * que inventarlo; los dos de hoy lo llenan.
    */
   diferenciaDeTs?: number | null;
+  /**
+   * El `ts` y la firma `v1` tal como vinieron en `x-signature`: lo firmado junto con `idDelRecurso`. Con ellos arma `guardarAviso` la
+   * clave de un aviso sin `x-request-id` (D60, nota a D75), así reenviar un aviso capturado con otro cuerpo o tópico (que no se firman)
+   * no deja otra fila. Opcional como `diferenciaDeTs`; los dos proveedores de hoy lo llenan.
+   */
+  partesFirmadas?: { ts: string; v1: string };
 }
 
 export interface ProveedorDePagos {

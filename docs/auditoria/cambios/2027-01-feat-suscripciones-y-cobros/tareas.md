@@ -718,7 +718,7 @@ una. Unas 38 horas.
 - Produces: `guardarAviso(payload, aviso: AvisoVerificado): Promise<{ id: number; nuevo: boolean }>` (inserta con su
   transacción; repetido, `nuevo: false`; sin `x-request-id`, la clave de respaldo de D60).
 - La ruta: cuerpo hasta 16 KB (413), verificación, guardado, 200; el límite cuenta solo los 401 por dirección de confianza
-  (30 por minuto; pasado, 429 sin verificar); `after(() =>
+  (30 por minuto; primero se verifica, y pasado el límite una firma que no vale recibe 429; un aviso bien firmado nunca recibe 429: D54, nota a D75); `after(() =>
   procesarAvisosPendientes(...))` (la función llega en la tarea 12: hasta entonces la ruta solo guarda).
 
 - [ ] **Step 1: Tests, en rojo:**

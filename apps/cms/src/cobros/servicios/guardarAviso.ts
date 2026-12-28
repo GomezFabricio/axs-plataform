@@ -12,8 +12,9 @@ import type { AvisoVerificado } from "../puertos";
  * lanza y la ruta responde 500 (Mercado Pago reintenta).
  *
  * `idDeLaPeticion` es único: el mismo aviso repetido no crea otra fila y devuelve `nuevo: false` con el id de la que ya estaba,
- * también si dos llegan a la vez (el segundo choca con la clave única y relee). Sin `x-request-id`, la clave de respaldo de D60: el
- * SHA-256 de tópico, `data.id` y cuerpo.
+ * también si dos llegan a la vez (el segundo choca con la clave única y relee). Sin `x-request-id`, la clave de respaldo de D60 con lo
+ * firmado (nota a D75): el SHA-256 de `data.id`, `ts` y `v1`. El cuerpo y el tópico no se firman: reenviar un aviso capturado con otros
+ * no deja otra fila.
  *
  * El cuerpo se guarda tal como llegó si es JSON y entra en los 16 KB de la colección; si no, sin cuerpo: la firma no lo mira, nada
  * se decide con él (sección 9) y un aviso bien firmado no se pierde por eso.
@@ -24,10 +25,14 @@ export interface AvisoGuardado {
   nuevo: boolean;
 }
 
-/** La clave de respaldo de un aviso sin `x-request-id` (D60). El prefijo la separa de un `x-request-id` de verdad. */
-export function claveDeRespaldoDelAviso(aviso: Pick<AvisoVerificado, "topico" | "idDelRecurso" | "cuerpo">): string {
-  const partes = JSON.stringify([aviso.topico, aviso.idDelRecurso, aviso.cuerpo]);
-  return `sha256:${createHash("sha256").update(partes).digest("hex")}`;
+/**
+ * La clave de respaldo de un aviso sin `x-request-id` (D60, nota a D75), hecha solo con lo firmado. El prefijo la separa de un
+ * `x-request-id` de verdad. Sin las partes firmadas no hay clave que no se pueda inventar: lanza (los dos proveedores las llenan).
+ */
+export function claveDeRespaldoDelAviso(aviso: Pick<AvisoVerificado, "idDelRecurso" | "partesFirmadas">): string {
+  if (aviso.partesFirmadas === undefined) throw new RangeError("Un aviso sin x-request-id necesita las partes firmadas para guardarse.");
+  const firmado = JSON.stringify([aviso.idDelRecurso, aviso.partesFirmadas.ts, aviso.partesFirmadas.v1]);
+  return `sha256:${createHash("sha256").update(firmado).digest("hex")}`;
 }
 
 function cuerpoQueSeGuarda(texto: string): unknown {

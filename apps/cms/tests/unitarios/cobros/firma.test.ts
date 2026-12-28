@@ -62,6 +62,7 @@ describe("el manifiesto y la firma", () => {
       idDeLaPeticion: "bb56a2f1-6aae-46ac-982e-9dcd3581d08e",
       cuerpo: "{}",
       diferenciaDeTs: 0,
+      partesFirmadas: { ts: VECTOR_51017.ts, v1: VECTOR_51017.v1 },
     });
   });
 

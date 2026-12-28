@@ -110,5 +110,6 @@ export function verificarFirma(
     idDeLaPeticion: idDeLaPeticion === null || idDeLaPeticion === "" ? null : idDeLaPeticion,
     cuerpo: aviso.cuerpo,
     diferenciaDeTs: instante === null ? null : Math.abs(ahora.getTime() - instante.getTime()),
+    partesFirmadas: { ts: firma.ts, v1: firma.v1 },
   };
 }

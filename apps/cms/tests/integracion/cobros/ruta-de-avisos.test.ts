@@ -115,8 +115,11 @@ function verificacionesDeLaRuta(): number {
   return proveedorDeLaRuta.llamadas.filter((llamada) => llamada.metodo === "verificarAviso").length;
 }
 
-function claveDeRespaldo(topico: string, idDelRecurso: string | null, cuerpo: string): string {
-  return `sha256:${createHash("sha256").update(JSON.stringify([topico, idDelRecurso, cuerpo])).digest("hex")}`;
+/** La clave de respaldo de un aviso sin `x-request-id`, armada aparte con lo firmado: `data.id`, `ts` y `v1` (D60, nota a D75). */
+function claveDeRespaldo(aviso: AvisoCrudo): string {
+  const { ts, v1 } = partesDeLaFirma(aviso);
+  const firmado = JSON.stringify([aviso.consulta.get("data.id")!.toLowerCase(), ts, v1]);
+  return `sha256:${createHash("sha256").update(firmado).digest("hex")}`;
 }
 
 function lineasDelLog(espia: { mock: { calls: unknown[][] } }): string {
@@ -237,7 +240,7 @@ describe("Foco 1: lo que Mercado Pago firma bien entra", () => {
     expect(aviso.cabeceras.has("x-request-id")).toBe(false);
 
     expect((await mandar(aviso, direccionNueva())).status).toBe(200);
-    const clave = claveDeRespaldo("payment", aviso.consulta.get("data.id"), aviso.cuerpo);
+    const clave = claveDeRespaldo(aviso);
     const filas = await filasDe(clave);
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({ topico: "payment", idDelRecurso: aviso.consulta.get("data.id"), estado: "recibido" });
@@ -245,6 +248,24 @@ describe("Foco 1: lo que Mercado Pago firma bien entra", () => {
     // El mismo aviso otra vez da la misma clave: una sola fila.
     expect((await mandar(aviso, direccionNueva())).status).toBe(200);
     expect(await filasDe(clave)).toHaveLength(1);
+  });
+
+  it("un aviso sin x-request-id capturado y reenviado con otro cuerpo u otro tópico no deja otra fila (nota a D75)", async () => {
+    const aviso = avisoFirmado({ idDeLaPeticion: null });
+    expect((await mandar(aviso, direccionNueva())).status).toBe(200);
+
+    const otroCuerpo = { ...aviso, cuerpo: JSON.stringify({ type: "payment", data: { id: aviso.consulta.get("data.id") }, relleno: "otro" }) };
+    expect((await mandar(otroCuerpo, direccionNueva())).status).toBe(200);
+    const consulta = new URLSearchParams(aviso.consulta);
+    consulta.set("type", "subscription_preapproval");
+    expect((await mandar({ ...aviso, consulta }, direccionNueva())).status).toBe(200);
+
+    const { totalDocs } = await payload.count({
+      collection: "avisos-de-pago",
+      where: { idDelRecurso: { equals: aviso.consulta.get("data.id") } },
+      overrideAccess: true,
+    });
+    expect(totalDocs).toBe(1);
   });
 });
 
@@ -335,18 +356,36 @@ describe("el límite cuenta solo las firmas que fallan (D54)", () => {
     expect(estados).toEqual(Array(100).fill(200));
   });
 
-  it("31 firmas inválidas en un minuto dan 429 a la 31, sin verificar", async () => {
+  it("31 firmas inválidas en un minuto dan 429 a la 31", async () => {
     const direccion = direccionNueva();
     const invalido = () => avisoFirmado({ secreto: "otro-secreto-que-no-es-el-de-avisos" });
     for (let i = 0; i < 30; i += 1) expect((await mandar(invalido(), direccion)).status).toBe(401);
 
-    const verificaciones = verificacionesDeLaRuta();
     const rechazada = await mandar(invalido(), direccion);
     expect(rechazada.status).toBe(429);
-    expect(verificacionesDeLaRuta()).toBe(verificaciones);
     const espera = Number(rechazada.headers.get("Retry-After"));
     expect(espera).toBeGreaterThanOrEqual(1);
     expect(espera).toBeLessThanOrEqual(60);
+  });
+
+  it("con el límite pasado, un aviso bien firmado de la misma dirección responde 200 y se guarda (D54)", async () => {
+    const direccion = direccionNueva();
+    for (let i = 0; i < 31; i += 1) await mandar(avisoFirmado({ secreto: "otro-secreto-que-no-es-el-de-avisos" }), direccion);
+    expect((await mandar(avisoFirmado({ secreto: "otro-secreto-que-no-es-el-de-avisos" }), direccion)).status).toBe(429);
+
+    const bueno = avisoFirmado();
+    expect((await mandar(bueno, direccion)).status).toBe(200);
+    expect(await filasDe(bueno.cabeceras.get("x-request-id")!)).toHaveLength(1);
+  });
+
+  it("el límite de otra ruta no llena el de avisos: 60 pedidos de contenido con la clave de los avisos no cambian nada", async () => {
+    const direccion = direccionNueva();
+    for (let i = 0; i < 60; i += 1) {
+      await pedir("GET", "/api/sitios/no-existe-este-slug/contenido", { cabeceras: { "x-forwarded-for": `cobros:avisos:${direccion}` } });
+    }
+    const estados: number[] = [];
+    for (let i = 0; i < 30; i += 1) estados.push((await mandar(avisoFirmado({ secreto: "otro-secreto-que-no-es-el-de-avisos" }), direccion)).status);
+    expect(estados).toEqual(Array(30).fill(401));
   });
 
   it("las firmas inválidas de una dirección no le cuentan a otra", async () => {
@@ -369,7 +408,7 @@ describe("el límite cuenta solo las firmas que fallan (D54)", () => {
 
 describe("guardarAviso", () => {
   function verificado(idDeLaPeticion: string | null, cuerpo = JSON.stringify({ type: "payment" })) {
-    return { topico: "payment", idDelRecurso: recursoNuevo().id, idDeLaPeticion, cuerpo };
+    return { topico: "payment", idDelRecurso: recursoNuevo().id, idDeLaPeticion, cuerpo, partesFirmadas: { ts: `${Date.now()}`, v1: "ab".repeat(32) } };
   }
 
   it("repetido, responde nuevo: false con el id de la fila que ya estaba", async () => {
@@ -387,13 +426,22 @@ describe("guardarAviso", () => {
     expect(await filasDe("peticion-de-guardar-aviso-a-la-vez")).toHaveLength(1);
   });
 
-  it("sin x-request-id usa el SHA-256 de tópico, data.id y cuerpo: otro cuerpo es otra fila", async () => {
+  it("sin x-request-id usa el SHA-256 de lo firmado, data.id, ts y v1 (valor fijo calculado aparte)", async () => {
+    const v1 = "5d1f8c0e3b2a49f6a7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4";
+    const aviso = { topico: "payment", idDelRecurso: "9100000777", idDeLaPeticion: null, cuerpo: "{}", partesFirmadas: { ts: "1798898400", v1 } };
+    const { id } = await guardarAviso(payload, aviso);
+    const [fila] = await filasDe("sha256:22c4bcffc4f2a5565cc38f759d3f27c8dbd3309264905220dbb06502c838f789");
+    expect(fila?.id).toBe(id);
+  });
+
+  it("sin x-request-id, otro cuerpo u otro tópico del mismo aviso firmado es la misma fila; otro ts es otra", async () => {
     const aviso = verificado(null, JSON.stringify({ type: "payment", data: { id: "uno" } }));
     const { id } = await guardarAviso(payload, aviso);
-    const [fila] = await filasDe(claveDeRespaldo(aviso.topico, aviso.idDelRecurso, aviso.cuerpo));
-    expect(fila?.id).toBe(id);
 
-    const otro = await guardarAviso(payload, { ...aviso, cuerpo: JSON.stringify({ type: "payment", data: { id: "dos" } }) });
+    expect(await guardarAviso(payload, { ...aviso, cuerpo: JSON.stringify({ type: "payment", data: { id: "dos" } }) })).toEqual({ id, nuevo: false });
+    expect(await guardarAviso(payload, { ...aviso, topico: "subscription_preapproval" })).toEqual({ id, nuevo: false });
+
+    const otro = await guardarAviso(payload, { ...aviso, partesFirmadas: { ts: "1", v1: aviso.partesFirmadas.v1 } });
     expect(otro.nuevo).toBe(true);
     expect(otro.id).not.toBe(id);
   });

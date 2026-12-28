@@ -841,3 +841,18 @@ puede guardar» envuelve `guardarAviso` con `vi.mock` y le pide una vez que lanc
 leen. **Si está mal:** el punto 6 es una línea de la ruta (verificar antes de mirar el límite); con `PROXIES_DE_CONFIANZA` sin fijar
 la clave es global y quien mande 30 firmas falsas por minuto demora todos los avisos hasta el reintento. El proyecto 8 fija la
 variable. [Propuesta, a confirmar por Fabricio]
+
+**Nota a D75 (2026-12-28, ronda 1 de la revisión de la tarea 11):** el punto 6 y la clave del punto 4 cambian, y se suma uno.
+(a) **Primero la firma.** D54 manda sobre la frase del plan «pasado, 429 sin verificar»: su razón es que un aviso bueno nunca reciba
+429 («Un aviso con firma válida nunca pasa por el límite», sección 9). La ruta lee el cuerpo con tope, verifica, y un aviso con firma
+válida se guarda sin mirar el límite; solo una firma que no vale suma al límite, y pasadas 30 en un minuto esa firma recibe 429 en lugar
+de 401. Verificar es un HMAC sin E/S: no verificar no ahorraba nada. (b) **La clave de respaldo** de un aviso sin `x-request-id` sale
+solo de lo firmado: `sha256:` del SHA-256 de `JSON.stringify([data.id, ts, v1])` (D60 decía tópico, `data.id` y cuerpo). El tópico y el
+cuerpo no se firman: con la clave vieja, reenviar un aviso capturado con otro cuerpo dejaba otra fila. Un reintento de Mercado Pago con
+otro `ts` deja otra fila, sin daño (el procesamiento es idempotente). Para eso `AvisoVerificado` suma `partesFirmadas?: { ts, v1 }`, que
+llenan los dos proveedores. (c) **Cada ruta, su prefijo, y la dirección de confianza:** la ruta de contenido usaba de clave el primer
+valor de `x-forwarded-for` sin prefijo, en el mismo mapa que los avisos, y con `X-Forwarded-For: cobros:avisos:todas` cualquiera llenaba
+el contador de los avisos. Ahora usa `contenido:` más `direccionDeConfianza`. La vista en vivo conserva su clave por persona
+(`vista-en-vivo:<persona del token>`), que ya tenía prefijo y no sale de ninguna cabecera: sus pedidos llegan todos desde el servidor
+del sitio, y por dirección compartirían un solo contador. La corrida de tests fija `PROXIES_DE_CONFIANZA=1` (`preparacionArchivo.ts`).
+[Decidido por la especificación (a) y por la revisión (b, c)]

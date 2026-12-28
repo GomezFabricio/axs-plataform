@@ -35,6 +35,9 @@ process.env["URL_BASE_DE_VISTA_PREVIA_GENERICOS"] = "";
 // Ningún cobro real (restricción global del proyecto de cobros): la suite usa siempre el proveedor falso, con su clave de avisos de
 // prueba, y nunca ve el token de acceso de Mercado Pago aunque esté exportado en la máquina de quien corre los tests.
 process.env["PROVEEDOR_DE_PAGOS"] = "falso";
+// Los límites de las rutas públicas toman la dirección de confianza (D54): la corrida hace como si hubiera un proxy propio delante, así
+// cada test que manda su `x-forwarded-for` tiene su propio contador. Lo que pasa sin la variable se prueba con `vi.stubEnv`.
+process.env["PROXIES_DE_CONFIANZA"] = "1";
 process.env["MP_SECRETO_DE_AVISOS"] = SECRETO_DE_AVISOS_DE_PRUEBA;
 delete process.env["MP_ACCESS_TOKEN"];
 

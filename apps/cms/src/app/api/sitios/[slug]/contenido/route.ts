@@ -3,6 +3,7 @@ import configPromise from "@payload-config";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { consultarRateLimit } from "@/lib/rateLimit";
+import { direccionDeConfianza } from "@/cobros/servicios/direccion";
 import { CABECERA_DE_VISTA_PREVIA } from "@axs/cms-client";
 import { tieneFormaDeSlug } from "@/secciones/contrato/slug";
 import { leerContenidoPublicado } from "@/secciones/contrato/contenidoPublicado";
@@ -42,13 +43,12 @@ const VARY = "X-Vista-Previa";
 const SIN_CACHE = { "Cache-Control": "private, no-store" };
 
 export async function GET(req: NextRequest, { params }: Parametros): Promise<NextResponse> {
-  // ── Rate limit por IP, el mismo de la ruta anterior ────────────────────────
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    req.headers.get("x-real-ip") ??
-    "desconocido";
-
-  const { permitido, restantes, reiniciaEn } = consultarRateLimit(ip);
+  // ── Rate limit por dirección de confianza (D54), 60 por minuto ─────────────
+  // La dirección sale de lo que agregaron los proxies propios, nunca del primer valor de `x-forwarded-for` que manda el cliente, y la
+  // clave lleva el prefijo de esta ruta: el limitador es uno para todas y nadie llena desde acá el de otra (I1 de la revisión de la
+  // tarea 11 de cobros).
+  const direccion = direccionDeConfianza(req.headers, { PROXIES_DE_CONFIANZA: process.env["PROXIES_DE_CONFIANZA"] });
+  const { permitido, restantes, reiniciaEn } = consultarRateLimit(`contenido:${direccion}`);
 
   if (!permitido) {
     const retryAfterSecs = Math.ceil((reiniciaEn - Date.now()) / 1000);
