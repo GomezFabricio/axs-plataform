@@ -386,7 +386,50 @@ describe("confirmar una transferencia", () => {
     await rechazarEl(DIA_12, cobro);
 
     expect((await cobroGuardado(cobro.id)).historial?.map((entrada) => entrada.a)).toEqual(["pendiente", "rechazado"]);
-    expect((await suscripcionGuardada(suscripcion.id)).historial?.map((entrada) => entrada.a)).toEqual(["pausada"]);
+    expect((await sucesosDe(suscripcion)).map((suceso) => suceso.tipo)).toEqual(["transferenciaRechazada"]);
+  });
+
+  it("dos confirmaciones a la vez de la misma transferencia aplican el pago una vez", async () => {
+    const { clienta, suscripcion } = await clientaQuePagaPorTransferencia({ estado: "pausada" });
+    const cobro = await renovacionDe(suscripcion);
+    await informarEl(DIA_6, clienta, cobro);
+    deps.reloj.fijarEn(DIA_12);
+    const [una, otra] = [await quienConfirma(), await quienConfirma()];
+
+    const resultados = await Promise.allSettled([confirmarTransferencia(una.req, cobro.id, deps), confirmarTransferencia(otra.req, cobro.id, deps)]);
+
+    expect(resultados.map((resultado) => resultado.status)).toEqual(["fulfilled", "fulfilled"]);
+    expect((await cobroGuardado(cobro.id)).historial?.map((entrada) => entrada.a)).toEqual(["pendiente", "aprobado"]);
+    const despues = await suscripcionGuardada(suscripcion.id);
+    expect(despues.pagadoHasta).toBe(iso("2027-04-10T15:00:00.000-03:00"));
+    expect(despues.historial?.map((entrada) => entrada.a)).toEqual(["activa"]);
+    expect((await sucesosDe(suscripcion)).map((suceso) => suceso.tipo)).toEqual(["suscripcionActivada"]);
+  });
+
+  it("una confirmación y un rechazo a la vez: entra uno y el otro se niega", async () => {
+    const { clienta, suscripcion } = await clientaQuePagaPorTransferencia({ estado: "pausada" });
+    const cobro = await renovacionDe(suscripcion);
+    await informarEl(DIA_6, clienta, cobro);
+    deps.reloj.fijarEn(DIA_12);
+    const [una, otra] = [await quienConfirma(), await quienConfirma()];
+
+    const [confirmar, rechazar] = await Promise.allSettled([
+      confirmarTransferencia(una.req, cobro.id, deps),
+      rechazarTransferencia(otra.req, cobro.id, MOTIVO, deps),
+    ]);
+
+    const guardado = await cobroGuardado(cobro.id);
+    expect(guardado.historial).toHaveLength(2);
+    if (guardado.estado === "aprobado") {
+      expect([confirmar.status, rechazar.status]).toEqual(["fulfilled", "rejected"]);
+      expect((rechazar as PromiseRejectedResult).reason.message).toBe(MENSAJE_DE_UNA_TRANSFERENCIA_CONFIRMADA);
+      expect((await suscripcionGuardada(suscripcion.id)).pagadoHasta).toBe(iso("2027-04-10T15:00:00.000-03:00"));
+    } else {
+      expect(guardado.estado).toBe("rechazado");
+      expect([confirmar.status, rechazar.status]).toEqual(["rejected", "fulfilled"]);
+      expect((confirmar as PromiseRejectedResult).reason.message).toBe(MENSAJE_DE_UNA_TRANSFERENCIA_RECHAZADA);
+      expect((await suscripcionGuardada(suscripcion.id)).pagadoHasta).toBe(iso(PAGADO_HASTA));
+    }
   });
 
   it("no se confirma ni se rechaza una transferencia que no se informó", async () => {
@@ -524,11 +567,12 @@ describe("la transferencia que espera (Foco 9, D39)", () => {
     expect(await revisionesDe(clienta)).toEqual([]);
   });
 
-  it("rechazada el día 12, la suscripción pasa a pausada en ese momento", async () => {
+  it("rechazada el día 12, el sitio sale del aire en ese momento y el estado guardado no cambia: lo mueve cobros:avanzar", async () => {
     const { clienta, suscripcion } = await clientaQuePagaPorTransferencia();
     const cobro = await renovacionDe(suscripcion);
     await informarEl(DIA_6, clienta, cobro);
     const { persona, req } = await quienConfirma();
+    expect(await servicioDisponible(payload, clienta.id, new Date(DIA_12))).toBe(true);
 
     await rechazarEl(DIA_12, cobro, req);
 
@@ -538,10 +582,11 @@ describe("la transferencia que espera (Foco 9, D39)", () => {
     expect(rechazado.transferencia).toMatchObject({ motivoDelRechazo: MOTIVO, correoDeQuienResolvio: persona.email });
     expect(rechazado.historial?.at(-1)).toMatchObject({ en: iso(DIA_12), de: "pendiente", a: "rechazado", fuente: "panel", quien: `usuario ${persona.id}` });
     const despues = await suscripcionGuardada(suscripcion.id);
-    expect(despues.estado).toBe("pausada");
-    expect(despues.pagadoHasta).toBe(iso(PAGADO_HASTA));
-    expect(despues.historial?.at(-1)).toMatchObject({ en: iso(DIA_12), de: "activa", a: "pausada" });
-    expect((await sucesosDe(suscripcion)).map((suceso) => suceso.tipo)).toEqual(["suscripcionPausada"]);
+    expect([despues.estado, despues.pagadoHasta, despues.historial ?? []]).toEqual(["activa", iso(PAGADO_HASTA), []]);
+    const sucesos = await sucesosDe(suscripcion);
+    expect(sucesos.map((suceso) => [suceso.tipo, suceso.datos])).toEqual([
+      ["transferenciaRechazada", { tipo: "transferenciaRechazada", clientaId: clienta.id, suscripcionId: suscripcion.id, cobroId: cobro.id }],
+    ]);
     expect(await servicioDisponible(payload, clienta.id, new Date(DIA_12))).toBe(false);
   });
 

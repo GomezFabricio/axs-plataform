@@ -223,6 +223,25 @@ describe("entregar los sucesos", () => {
     expect(visto).toBe(true);
   });
 
+  it("un rechazo de transferencia de un cobro sin suscripción se anota sin ella y se entrega con su cobro (D81)", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const deps = dependenciasDePrueba();
+    const recibidos: SucesoDeCobro[] = [];
+    alSuceder(async (suceso) => {
+      recibidos.push(suceso);
+    });
+    const rechazo: SucesoDeCobro = { tipo: "transferenciaRechazada", clientaId: clienta.id, suscripcionId: null, cobroId: 4321 };
+
+    await anotarSuceso(await peticionDeSistema(), rechazo, deps.reloj);
+    expect(await entregarSucesos(payload, deps)).toBe(1);
+
+    expect(recibidos).toEqual([rechazo]);
+    const [fila] = await filasDe(payload, clienta.id);
+    expect(fila).toMatchObject({ tipo: "transferenciaRechazada", suscripcion: null, intentos: 0 });
+    expect(fila?.entregadoEn).toBeTruthy();
+  });
+
   it("devuelve cuántas filas entregó", async () => {
     const payload = await obtenerPayloadDeTest();
     const { clienta, suscripcion } = await clientaConSuscripcion();

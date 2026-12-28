@@ -1117,3 +1117,13 @@ confirmar al sistema es una línea de `quienResuelve`; (4) dejar corregir lo inf
 recalcule el estado guardado es llamar a lo mismo que el rechazo. Que Axs pueda confirmar una transferencia que el cliente no informó
 (la vio en la cuenta y el cliente no tocó «Ya transferí») necesita una fecha del pago que no sea `informadaEn`: hoy se rechaza. [Propuesta,
 a confirmar por Fabricio]
+
+**Nota a D81 (2026-12-28, ronda 1 de la revisión de la tarea 16):** reemplaza lo que (6) y (9) dicen del rechazo. **Rechazar no escribe el
+estado guardado de la suscripción ni anota ningún suceso de cambio de estado** (ni `suscripcionPausada` ni otro): escribirlo dejaba un
+segundo escritor del estado guardado con otros efectos, y un rechazo que llevaba a `vencida` se comía `contenidoParaBorrar` y
+`avisoDeBorrado`, o uno que llevaba a `enGracia`, el `cobroFallido`. **La tarea 18 (`cobros:avanzar`) es la única dueña de los cambios
+del estado guardado y de sus efectos.** Rechazar deja el cobro `rechazado` con su motivo y la copia en texto de quién lo rechazó, y anota
+su propio suceso, `transferenciaRechazada` (`{ clientaId, suscripcionId, cobroId }`; la suscripción es nula en un cobro sin ella, y el
+motivo se lee del cobro). El sitio sale del aire en el momento igual: `servicioDisponible` calcula con los datos y la transferencia ya no
+espera. **Para la tarea 17:** el correo del rechazo, con `transferencia.motivoDelRechazo`, sale del suceso `transferenciaRechazada`; el de
+la pausa, de la transición que detecte `avanzar`. [Decidido por el controlador]

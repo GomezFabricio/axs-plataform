@@ -33,7 +33,8 @@ import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "./servicioD
  *
  * Una transferencia que Axs confirma o rechaza desde el panel (sección 8.3, tarea 16) entra por `aplicarTransferenciaConfirmada` y
  * `aplicarTransferenciaRechazada`: el mismo `aplicarPago`, la misma extensión y las mismas revisiones, con `fuente: "panel"` y la persona
- * que la resolvió en los historiales. Las llama `transferencias.ts` con el candado ya tomado.
+ * que la resolvió en los historiales; rechazar no cambia el estado guardado (nota a D81). Las llama `transferencias.ts` con el candado ya
+ * tomado.
  *
  * Toda la hora sale de `deps.reloj`.
  */
@@ -717,10 +718,11 @@ export async function aplicarTransferenciaConfirmada(
 }
 
 /**
- * Aplica una transferencia que Axs rechazó (sección 8.3, D39): el cobro pasa a `rechazado` con el motivo y la copia en texto de quién
- * la rechazó, y su historial dice `fuente: "panel"` y quién. Si es de un período, la transferencia ya no sostiene la gracia: el estado
- * de la suscripción se recalcula con el reloj en ese momento (puede pasar directo a `pausada`), con su entrada en el historial y su
- * suceso. Una suscripción terminada no se toca.
+ * Aplica una transferencia que Axs rechazó (sección 8.3, D39, nota a D81): el cobro pasa a `rechazado` con el motivo y la copia en texto
+ * de quién la rechazó, su historial dice `fuente: "panel"` y quién, y se anota el suceso `transferenciaRechazada` (el correo con el motivo
+ * lo manda quien lo escucha). **No toca el estado guardado de la suscripción:** sus cambios y sus efectos (el correo de cada paso, las
+ * revisiones de `vencida`) son de `cobros:avanzar`, que los ve por la diferencia con lo guardado. El sitio sale del aire en el momento
+ * igual: `servicioDisponible` calcula con los datos, y la transferencia ya no espera.
  *
  * Quien llama tiene el candado y le pasa su `req`; ya comprobó que el cobro es una transferencia `pendiente` e informada.
  */
@@ -731,44 +733,24 @@ export async function aplicarTransferenciaRechazada(
   quienResuelve: QuienResuelve,
   deps: Pick<DependenciasDeCobros, "reloj">,
 ): Promise<void> {
-  const contexto = await contextoDelPanel(req, quienResuelve.quien, deps.reloj);
+  const ahora = deps.reloj.ahora();
   await req.payload.update({
     collection: "cobros",
     id: cobro.id,
     data: {
       estado: "rechazado",
       transferencia: { ...cobro.transferencia, motivoDelRechazo: motivo, correoDeQuienResolvio: quienResuelve.correo },
-      historial: [
-        ...(cobro.historial ?? []),
-        { en: contexto.ahora.toISOString(), de: cobro.estado, a: "rechazado", fuente: contexto.fuente, quien: contexto.quien },
-      ],
+      historial: [...(cobro.historial ?? []), { en: ahora.toISOString(), de: cobro.estado, a: "rechazado", fuente: "panel", quien: quienResuelve.quien }],
     },
     depth: 0,
     overrideAccess: true,
     req,
   });
-
-  const suscripcionId = idDeRelacion(cobro.suscripcion) ?? null;
-  if (cobro.concepto !== "periodo" || suscripcionId === null) return;
-  const s = await suscripcionDe(contexto, suscripcionId);
-  if (suscripcionTerminada(s, contexto.ahora)) return;
-  const enEspera = await hayUnaTransferenciaEnEspera(req.payload, s.id, req);
-  const estado = calcularEstado(aSuscripcionParaEstado(s, enEspera), contexto.ahora, contexto.dias);
-  if (estado === s.estado) return;
-  await req.payload.update({
-    collection: "suscripciones",
-    id: s.id,
-    data: {
-      estado,
-      historial: [
-        ...(s.historial ?? []),
-        { en: contexto.ahora.toISOString(), de: s.estado, a: estado, porque: "Axs rechazó una transferencia.", quien: contexto.quien },
-      ],
-    },
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
-  const suceso = sucesoDelCambio(s, estado, false);
-  if (suceso !== null) await anotarSuceso(req, suceso, contexto.reloj);
+  const suceso: SucesoDeCobro = {
+    tipo: "transferenciaRechazada",
+    clientaId: idDeRelacion(cobro.clienta)!,
+    suscripcionId: idDeRelacion(cobro.suscripcion) ?? null,
+    cobroId: cobro.id,
+  };
+  await anotarSuceso(req, suceso, deps.reloj);
 }

@@ -22,8 +22,8 @@ import { exigirQuienAdministra, quienOpera, suscripcionTerminada } from "./inici
  * - **Informar** lo hace una persona con `cobros.pagar` sobre un cobro de su cliente, o el actor de sistema (el alta sola del proyecto
  *   6, donde quien contrata todavía no tiene cuenta: B1). Un cobro de otro cliente y uno que no existe se rechazan con el mismo 403.
  * - **Confirmar y rechazar** los hace una persona con `cobros.confirmarTransferencias` (de plataforma, requiere `cobros.administrar`);
- *   nunca el sistema. Confirmar aplica el pago con `aplicarPago`, con `informadaEn` como fecha del pago (D39); rechazar recalcula el
- *   estado con el reloj. Las dos son idempotentes: confirmar una confirmada o rechazar una rechazada no cambia nada; confirmar una
+ *   nunca el sistema. Confirmar aplica el pago con `aplicarPago`, con `informadaEn` como fecha del pago (D39); rechazar deja el cobro
+ *   rechazado y anota `transferenciaRechazada`, sin tocar el estado guardado (nota a D81). Las dos son idempotentes: confirmar una confirmada o rechazar una rechazada no cambia nada; confirmar una
  *   rechazada o rechazar una confirmada se rechaza.
  * - **El monto** es siempre el del cobro: ningún pedido trae uno.
  *
@@ -164,8 +164,9 @@ export async function confirmarTransferencia(
 
 /**
  * Axs rechaza una transferencia que no encontró (sección 8.3, paso 3), con un motivo de 1 a 300 caracteres que le llega a la clienta. El
- * cobro pasa a `rechazado` y el estado de la suscripción se recalcula en ese momento: sin la transferencia que la sostenía, puede pasar
- * directo a `pausada`. Rechazarla otra vez no cambia nada; una confirmada no se rechaza.
+ * cobro pasa a `rechazado` y se anota `transferenciaRechazada`. El estado guardado de la suscripción no cambia (lo mueve `cobros:avanzar`,
+ * nota a D81), pero el sitio sale del aire en el momento si ya no hay gracia: `servicioDisponible` deja de ver la transferencia que la
+ * sostenía. Rechazarla otra vez no cambia nada; una confirmada no se rechaza.
  */
 export async function rechazarTransferencia(
   req: PayloadRequest,

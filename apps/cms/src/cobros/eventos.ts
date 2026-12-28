@@ -6,7 +6,7 @@ import { relojDelSistema } from "./reloj";
 
 /**
  * Los sucesos de cobro (diseño de suscripciones y cobros, sección 19, D53): saber que una clienta pagó, se pausó o se dio de baja
- * sin que el proyecto 6 mire los cobros. Cada suceso se escribe en `sucesos-pendientes` en la misma transacción que el cambio, con
+ * sin que el proyecto 6 mire los cobros, y que Axs rechazó una transferencia (D81, para su correo). Cada suceso se escribe en `sucesos-pendientes` en la misma transacción que el cambio, con
  * su clienta (la guarda de borrado de clientas mira solo ese campo). Después de confirmar se entrega a los oyentes; si el proceso
  * muere antes o un oyente falla, la conciliación lo entrega en su corrida siguiente.
  *
@@ -15,7 +15,12 @@ import { relojDelSistema } from "./reloj";
 
 export type SucesoDeCobro =
   | { tipo: "suscripcionActivada"; clientaId: number; suscripcionId: number; primeraVez: boolean }
-  | { tipo: "suscripcionPausada" | "suscripcionDadaDeBaja"; clientaId: number; suscripcionId: number };
+  | { tipo: "suscripcionPausada" | "suscripcionDadaDeBaja"; clientaId: number; suscripcionId: number }
+  /**
+   * Axs rechazó una transferencia (sección 8.3, D81): el motivo queda en el cobro (`transferencia.motivoDelRechazo`) y el correo
+   * `transferenciaRechazada` lo manda quien escucha. La suscripción es nula en un cobro sin ella (el diseño, sus mitades, un extra).
+   */
+  | { tipo: "transferenciaRechazada"; clientaId: number; suscripcionId: number | null; cobroId: number };
 
 export type Oyente = (suceso: SucesoDeCobro, req: PayloadRequest) => Promise<void>;
 
@@ -53,7 +58,7 @@ export async function anotarSuceso(req: PayloadRequest, suceso: SucesoDeCobro, r
     data: {
       tipo: suceso.tipo,
       clienta: suceso.clientaId,
-      suscripcion: suceso.suscripcionId,
+      ...(suceso.suscripcionId === null ? {} : { suscripcion: suceso.suscripcionId }),
       datos: { ...suceso },
       creadoEn: reloj.ahora().toISOString(),
       intentos: 0,
@@ -64,14 +69,17 @@ export async function anotarSuceso(req: PayloadRequest, suceso: SucesoDeCobro, r
   });
 }
 
-const TIPOS_DE_SUCESO = ["suscripcionActivada", "suscripcionPausada", "suscripcionDadaDeBaja"];
+const TIPOS_DE_SUCESO = ["suscripcionActivada", "suscripcionPausada", "suscripcionDadaDeBaja", "transferenciaRechazada"];
 
 /** El suceso que guardó `anotarSuceso`, o nulo si lo guardado no se entiende. */
 function sucesoDe(datos: unknown): SucesoDeCobro | null {
   if (typeof datos !== "object" || datos === null || Array.isArray(datos)) return null;
-  const { tipo, clientaId, suscripcionId } = datos as Record<string, unknown>;
-  if (typeof tipo !== "string" || !TIPOS_DE_SUCESO.includes(tipo)) return null;
-  if (typeof clientaId !== "number" || typeof suscripcionId !== "number") return null;
+  const { tipo, clientaId, suscripcionId, cobroId } = datos as Record<string, unknown>;
+  if (typeof tipo !== "string" || !TIPOS_DE_SUCESO.includes(tipo) || typeof clientaId !== "number") return null;
+  if (tipo === "transferenciaRechazada") {
+    return typeof cobroId === "number" && (suscripcionId === null || typeof suscripcionId === "number") ? (datos as SucesoDeCobro) : null;
+  }
+  if (typeof suscripcionId !== "number") return null;
   return datos as SucesoDeCobro;
 }
 

@@ -25,7 +25,7 @@ import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
  * - **Respuestas:** 200 con `{ ok: true }`; un permiso que falta, 403 con su mensaje; una regla del servicio, 400 con su mensaje; un cobro
  *   que no existe (solo lo ve quien alcanza todos), 404. Cualquier otra cosa, 500 sin el mensaje. Nada se guarda en caché.
  * - Después de responder, con `after()` de Next, entrega los sucesos que el cambio anotó (`suscripcionActivada` o
- *   `suscripcionPausada`); si falla, o fuera de una petición de Next, los entrega la conciliación.
+ *   `transferenciaRechazada`); si falla, o fuera de una petición de Next, los entrega la conciliación.
  */
 
 const PREFIJO_DEL_LIMITE = "cobros:transferencias:";
