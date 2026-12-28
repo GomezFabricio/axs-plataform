@@ -8,6 +8,12 @@ export const URL_POSTGRES_TEST: string =
 /** Secreto fijo de Payload para los tests: firma los tokens de sesión. */
 export const SECRETO_PAYLOAD_TEST = "secreto-de-test-no-usar-fuera-de-los-tests";
 
+/**
+ * Clave secreta de los avisos de Mercado Pago para los tests (`MP_SECRETO_DE_AVISOS`): la fija el arnés en cada archivo y es la que
+ * usa el adaptador falso para firmar y verificar. No es un secreto real.
+ */
+export const SECRETO_DE_AVISOS_DE_PRUEBA = "secreto-de-avisos-de-test-no-usar-fuera-de-los-tests";
+
 /** URL de conexión a una base concreta del servidor de test. */
 export function urlDeBase(nombreBase: string): string {
   const url = new URL(URL_POSTGRES_TEST);
