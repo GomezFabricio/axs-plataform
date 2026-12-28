@@ -44,7 +44,7 @@ describe("el down de las listas de precios y los cupones sin la negativa de la t
 
     try {
       await expect(LISTAS.down(argumentos)).rejects.toThrow(
-        "No se puede revertir las listas de precios y los cupones: la tabla «cupones» tiene datos. Revertir borraría cobros o registros.",
+        "No se pueden revertir las listas de precios y los cupones: la tabla «cupones» tiene datos. Revertir borraría cobros o registros.",
       );
 
       expect(await existeLaTabla("cupones")).toBe(true);

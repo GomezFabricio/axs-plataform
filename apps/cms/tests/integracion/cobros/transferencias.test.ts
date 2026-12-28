@@ -655,7 +655,7 @@ describe("los cobros únicos por transferencia se confirman por el mismo camino"
 
   it("un extra por transferencia confirmado abre extraPagado, una sola vez", async () => {
     await fijarDatosDeTransferencia(DATOS_DE_AXS);
-    const clienta = await crearClienta();
+    const { clienta } = await clientaQuePagaPorTransferencia();
     const { cobroId } = await crearCobroUnico(
       await peticionDe(await crearAdministradorAxs()),
       { clientaId: clienta.id, concepto: "extra", extra: "dominio", medio: "transferencia" },

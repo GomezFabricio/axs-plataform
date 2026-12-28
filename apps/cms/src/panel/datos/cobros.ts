@@ -182,7 +182,8 @@ function inicioDelMes(ahora: Date): Date {
 async function cobradoDesde(req: PayloadRequest, desde: Date): Promise<number> {
   const { docs } = await req.payload.find({
     collection: "cobros",
-    where: { aprobadoEn: { greater_than_equal: desde.toISOString() } },
+    // Solo lo que sigue cobrado: un cobro devuelto (reembolsado o con contracargo) o en disputa no suma (ola final, M7).
+    where: { and: [{ aprobadoEn: { greater_than_equal: desde.toISOString() } }, { estado: { equals: "aprobado" } }] },
     select: { monto: true },
     pagination: false,
     depth: 0,

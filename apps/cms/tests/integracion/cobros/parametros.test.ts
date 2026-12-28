@@ -8,6 +8,7 @@ import {
   ESTADOS_CON_FRANJA,
   TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTOS_INICIALES_DE_LA_FRANJA,
+  TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR,
   TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
   TIPOS_DE_CORREO,
@@ -134,6 +135,7 @@ describe("cada parámetro de cobros nace con su valor inicial", () => {
     expect(textos.textoDelSitioNoDisponible).toBe(TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE);
     expect(textos.textosDeLaFranja).toEqual(TEXTOS_INICIALES_DE_LA_FRANJA);
     expect(Object.keys(textos.textosDeLaFranja)).toEqual(["enGracia", "pausada", "vencida"]);
+    expect(textos.franjaDelDebitoSinAutorizar).toBe(TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR);
     expect(textos.correos).toEqual(CORREOS_INICIALES);
     expect(Object.keys(textos.correos)).toHaveLength(15);
     expect(textos.paginaDelArrepentimiento).toEqual(TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO);
@@ -155,12 +157,13 @@ describe("cada parámetro de cobros nace con su valor inicial", () => {
       [
         TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
         ...ESTADOS_CON_FRANJA.map((estado) => TEXTOS_INICIALES_DE_LA_FRANJA[estado]),
+        TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR,
         ...TIPOS_DE_CORREO.flatMap((tipo) => [CORREOS_INICIALES[tipo].asunto, CORREOS_INICIALES[tipo].cuerpo]),
         ...TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO.map((texto) => TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO[texto]),
       ].sort(),
     );
     // Las dos que quedan vacías no tienen valor por defecto, y ninguna columna de cobros admite nulo si tiene uno.
-    expect(rows).toHaveLength(7 + 2 + 1 + 3 + 30 + 3);
+    expect(rows).toHaveLength(7 + 2 + 1 + 4 + 30 + 3);
     const sinDefecto = rows.filter((fila) => fila["column_default"] === null).map((fila) => String(fila["column_name"]));
     expect(sinDefecto.sort()).toEqual(["cobros_correo_de_avisos_de_axs", "cobros_datos_de_transferencia"]);
   });
@@ -170,11 +173,12 @@ describe("cada parámetro de cobros nace con su valor inicial", () => {
     const todos = [
       textos.textoDelSitioNoDisponible,
       ...Object.values(textos.textosDeLaFranja),
+      textos.franjaDelDebitoSinAutorizar,
       ...Object.values(textos.correos).flatMap((correo) => [correo.asunto, correo.cuerpo]),
       ...Object.values(textos.paginaDelArrepentimiento),
     ];
 
-    expect(todos).toHaveLength(1 + 3 + 30 + 3);
+    expect(todos).toHaveLength(1 + 4 + 30 + 3);
     for (const texto of todos) {
       expect(texto).not.toContain("—");
       expect(texto).not.toMatch(/clienta/i);

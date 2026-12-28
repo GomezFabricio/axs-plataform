@@ -1,6 +1,6 @@
 import { createLocalReq } from "payload";
 import type { Payload, PayloadRequest } from "payload";
-import { calcularEstado, servicioDisponibleEn } from "../dominio/estados";
+import { calcularEstado, servicioDisponibleEn, terminoElServicio } from "../dominio/estados";
 import type { SuscripcionParaEstado } from "../dominio/estados";
 import { diasDeCobros } from "../../globals/Parametros";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
@@ -75,4 +75,28 @@ export async function hayUnaTransferenciaEnEspera(payload: Payload, suscripcionI
     ...(req === undefined ? {} : { req }),
   });
   return totalDocs > 0;
+}
+
+/**
+ * Para qué le sirve al cliente un cobro único (el diseño, una mitad o un extra) en `ahora` (ola final de la revisión de la rama, D40, D43):
+ * `borrado` si su contenido se borró (`anonimizadaEn`), `sinServicio` si no tiene una suscripción viva o la que tiene ya terminó
+ * (`terminoElServicio`: una baja con período por delante todavía no), `cortesia` si la viva es una cortesía (cubre el diseño y no cobra
+ * extras, D89 ronda 1) y `conServicio` si no. Lee como sistema con la `req` de quien llama, así comparte su transacción.
+ */
+export type SituacionParaUnCobroUnico = "borrado" | "sinServicio" | "cortesia" | "conServicio";
+
+export async function situacionParaUnCobroUnico(req: PayloadRequest, clientaId: number, ahora: Date): Promise<SituacionParaUnCobroUnico> {
+  const clienta = await req.payload.findByID({ collection: "clientas", id: clientaId, depth: 0, select: { anonimizadaEn: true }, overrideAccess: true, req });
+  if (clienta.anonimizadaEn != null) return "borrado";
+  const { docs } = await req.payload.find({
+    collection: "suscripciones",
+    where: { and: [{ clienta: { equals: clientaId } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+  const viva = docs[0];
+  if (viva === undefined || terminoElServicio(aSuscripcionParaEstado(viva, false), ahora)) return "sinServicio";
+  return viva.medio === "cortesia" ? "cortesia" : "conServicio";
 }

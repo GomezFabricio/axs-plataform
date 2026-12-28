@@ -10,7 +10,7 @@ import { estadoDelPago } from "../../cobros/servicios/estadoDelPago";
 import { seAceptaLaTransferencia } from "../../cobros/servicios/transferencias";
 import { suscripcionTerminada } from "../../cobros/servicios/iniciarSuscripcion";
 import { listaVigente, SinListaVigente } from "../../cobros/servicios/listaVigente";
-import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "../../cobros/servicios/servicioDisponible";
+import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera, situacionParaUnCobroUnico } from "../../cobros/servicios/servicioDisponible";
 import { datosDeTransferencia, diasDeCobros, textosDeCobros } from "../../globals/Parametros";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
 import { ESTADOS_CON_FRANJA } from "../../cobros/textos";
@@ -216,9 +216,14 @@ function detalleDe(cobro: Cobro): string {
   return TEXTOS.pedidoEl.replace("{{fecha}}", textoDeFecha(pedido));
 }
 
-function renglonDe(cobro: Cobro, puedePagar: boolean): RenglonDeCobro {
+/**
+ * Un renglón de un cobro. `losUnicosSePagan` es falso cuando la suscripción del cliente ya terminó (o su contenido se borró): el diseño, sus
+ * mitades y los extras que quedaron pendientes no se ofrecen, porque un pago que entrara se devolvería (ola final, D40, D43).
+ */
+function renglonDe(cobro: Cobro, puedePagar: boolean, losUnicosSePagan: boolean): RenglonDeCobro {
   const pendiente = cobro.estado === "pendiente";
   const dias = cobro.diasAdelantados ?? 0;
+  const sePaga = puedePagar && (cobro.concepto === "periodo" || losUnicosSePagan);
   return {
     id: cobro.id,
     concepto: cobro.concepto === "extra" && cobro.extra ? TEXTOS.extras[cobro.extra] : TEXTOS.conceptos[cobro.concepto],
@@ -226,8 +231,8 @@ function renglonDe(cobro: Cobro, puedePagar: boolean): RenglonDeCobro {
     monto: cobro.monto,
     estado: palabrasDe(cobro),
     diasAdelantados: dias >= DIAS_ADELANTADOS_QUE_SE_MUESTRAN ? dias : null,
-    pagar: puedePagar && pendiente && cobro.medio === "mercadoPago" && cobro.concepto !== "periodo",
-    yaTransferi: puedePagar && seAceptaLaTransferencia(cobro) && cobro.transferencia?.informadaEn == null,
+    pagar: sePaga && pendiente && cobro.medio === "mercadoPago" && cobro.concepto !== "periodo",
+    yaTransferi: sePaga && seAceptaLaTransferencia(cobro) && cobro.transferencia?.informadaEn == null,
   };
 }
 
@@ -264,7 +269,8 @@ async function accionesDe(req: PayloadRequest, s: Suscripcion | null, resumen: R
     puedePagar,
     pagarAhora: automatica && ESTADOS_QUE_SE_PAGAN_AHORA.includes(resumen.estado),
     cambiarMedio: automatica && s.pagadoHasta != null && s.bajaPedidaEn == null,
-    comprarSeccion: s.plan === "generico" && conPagador && empezo ? await precioDeLaSeccion(req, ahora) : null,
+    // Una cortesía no cobra extras (D89 ronda 1): el servicio lo rechaza, y la pantalla no lo ofrece.
+    comprarSeccion: s.plan === "generico" && s.medio !== "cortesia" && conPagador && empezo ? await precioDeLaSeccion(req, ahora) : null,
   };
 }
 
@@ -335,7 +341,9 @@ export async function datosDeLaSuscripcion(req: PayloadRequest, clientaId: numbe
   const [s, cobros] = await Promise.all([suscripcionDe(req, clientaId), cobrosDe(req, clientaId)]);
   const resumen = s === null ? null : await resumenDe(req, s, ahora);
   const referencia = opciones.referenciaDeVuelta?.trim() ?? "";
-  const renglones = cobros.filter((cobro) => !sinDinero(cobro, ahora)).map((cobro) => renglonDe(cobro, puedePagar));
+  const situacion = puedePagar ? await situacionParaUnCobroUnico(req, clientaId, ahora) : null;
+  const losUnicosSePagan = situacion !== "borrado" && situacion !== "sinServicio";
+  const renglones = cobros.filter((cobro) => !sinDinero(cobro, ahora)).map((cobro) => renglonDe(cobro, puedePagar, losUnicosSePagan));
   return {
     suscripcion: resumen,
     cobros: renglones,
@@ -392,5 +400,9 @@ export async function franjaDelEspacio(req: PayloadRequest, ahora: Date = new Da
   const { estado, enEspera } = await estadoYEspera(req, s, ahora);
   // Con una transferencia avisada que Axs todavía no confirmó, el pago no «no entró»: espera (D39). Sin franja, como sin `cobroFallido`.
   if (!tieneFranja(estado) || enEspera) return null;
-  return franjaDe(estado, puede(persona, "cobros.ver"), (await textosDeCobros(req)).textosDeLaFranja);
+  const textos = await textosDeCobros(req);
+  // En la gracia de un débito que nunca cobró un período (un a medida recién publicado, D20) no falló ningún pago: falta autorizarlo (ola
+  // final, I2). Por transferencia sigue el texto de la gracia.
+  const sinAutorizar = estado === "enGracia" && s.pagadoHasta == null && s.medio === "automatico";
+  return franjaDe(estado, puede(persona, "cobros.ver"), sinAutorizar ? { ...textos.textosDeLaFranja, enGracia: textos.franjaDelDebitoSinAutorizar } : textos.textosDeLaFranja);
 }

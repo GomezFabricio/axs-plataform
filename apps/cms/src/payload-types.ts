@@ -3904,6 +3904,10 @@ export interface Parametro {
       enGracia: string;
       pausada: string;
       vencida: string;
+      /**
+       * En la gracia de un débito automático que todavía no cobró ningún período, como un sitio a medida recién publicado.
+       */
+      debitoSinAutorizar: string;
     };
     /**
      * Lo que ve quien abre el enlace del correo para confirmar el arrepentimiento sin iniciar sesión.
@@ -4059,6 +4063,7 @@ export interface ParametrosSelect<T extends boolean = true> {
               enGracia?: T;
               pausada?: T;
               vencida?: T;
+              debitoSinAutorizar?: T;
             };
         paginaDelArrepentimiento?:
           | T

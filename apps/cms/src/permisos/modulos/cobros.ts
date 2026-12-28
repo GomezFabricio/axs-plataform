@@ -33,7 +33,7 @@ export const PERMISOS_COBROS = [
   {
     clave: "cobros.darDeBaja",
     etiqueta: "Dar de baja el sitio (reservado)",
-    descripcion: "Dar de baja el sitio de su cliente y arrepentirse de la compra.",
+    descripcion: "Dar de baja el sitio de su cliente y arrepentirse de la contratación.",
     nivel: "clienta",
     requiere: ["cobros.ver"],
     reservado: true,

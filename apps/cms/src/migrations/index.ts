@@ -51,6 +51,7 @@ import * as migration_20261228_161500_intentos_de_cancelar from './20261228_1615
 import * as migration_20261228_181500_diseno_empezado from './20261228_181500_diseno_empezado';
 import * as migration_20261228_201500_pedidos_de_arrepentimiento from './20261228_201500_pedidos_de_arrepentimiento';
 import * as migration_20261228_221500_registro_contenido_borrado from './20261228_221500_registro_contenido_borrado';
+import * as migration_20261228_231500_franja_del_debito_sin_autorizar from './20261228_231500_franja_del_debito_sin_autorizar';
 
 export const migrations = [
   {
@@ -317,5 +318,10 @@ export const migrations = [
     up: migration_20261228_221500_registro_contenido_borrado.up,
     down: migration_20261228_221500_registro_contenido_borrado.down,
     name: '20261228_221500_registro_contenido_borrado',
+  },
+  {
+    up: migration_20261228_231500_franja_del_debito_sin_autorizar.up,
+    down: migration_20261228_231500_franja_del_debito_sin_autorizar.down,
+    name: '20261228_231500_franja_del_debito_sin_autorizar',
   },
 ];

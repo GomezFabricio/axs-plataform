@@ -10,6 +10,7 @@ import {
   TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTOS_INICIALES_DE_LA_FRANJA,
   TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
+  TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR,
   TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
   TIPOS_DE_CORREO,
   listaDeMarcas,
@@ -322,16 +323,27 @@ const camposDeCobros: Field[] = [
     name: "textosDeLaFranja",
     type: "group",
     label: "Textos de la franja del panel",
-    fields: ESTADOS_CON_FRANJA.map(
-      (estado): Field => ({
-        name: estado,
+    fields: [
+      ...ESTADOS_CON_FRANJA.map(
+        (estado): Field => ({
+          name: estado,
+          type: "text",
+          label: NOMBRES_DE_LAS_FRANJAS[estado],
+          required: true,
+          defaultValue: TEXTOS_INICIALES_DE_LA_FRANJA[estado],
+          validate: validarTextoDeLaFranja,
+        }),
+      ),
+      {
+        name: "debitoSinAutorizar",
         type: "text",
-        label: NOMBRES_DE_LAS_FRANJAS[estado],
+        label: "Franja con el débito sin autorizar",
         required: true,
-        defaultValue: TEXTOS_INICIALES_DE_LA_FRANJA[estado],
+        defaultValue: TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR,
         validate: validarTextoDeLaFranja,
-      }),
-    ),
+        admin: { description: "En la gracia de un débito automático que todavía no cobró ningún período, como un sitio a medida recién publicado." },
+      },
+    ],
   },
   {
     name: "paginaDelArrepentimiento",
@@ -476,7 +488,13 @@ export async function textosDeCobros(req: PayloadRequest): Promise<TextosDeCobro
   const paginaDelArrepentimiento = Object.fromEntries(
     TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO.map((texto) => [texto, cobros.paginaDelArrepentimiento[texto]]),
   ) as TextosDeCobros["paginaDelArrepentimiento"];
-  return { textoDelSitioNoDisponible: cobros.textoDelSitioNoDisponible, textosDeLaFranja, correos, paginaDelArrepentimiento };
+  return {
+    textoDelSitioNoDisponible: cobros.textoDelSitioNoDisponible,
+    textosDeLaFranja,
+    franjaDelDebitoSinAutorizar: cobros.textosDeLaFranja.debitoSinAutorizar,
+    correos,
+    paginaDelArrepentimiento,
+  };
 }
 
 /** Los datos para transferir (alias, CBU y titular), o `null` si Axs no cargó ninguno: sin datos no se ofrece la transferencia. */

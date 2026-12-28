@@ -16,6 +16,7 @@ import type { DependenciasDeCobros } from "../puertos";
 import { abrirRevision } from "./aplicarPagoGuardado";
 import { nombreDelSitio, textoDeFecha, textoDePesos } from "./avisar";
 import { conCandado, tomarOtroCandado } from "./candado";
+import { anularLosCobrosUnicos } from "./cobroUnico";
 import { DebitoPidiendose, cancelarDebitoAnterior, pasarDebitosACancelando } from "./debitos";
 import {
   MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA,
@@ -456,6 +457,10 @@ export async function arrepentirse(
     const actual = await leerSuscripcion(r, suscripcionId);
     const ahora = deps.reloj.ahora();
     const dias = await diasDeCobros(r);
+    // El diseño y los extras que el cliente todavía no pagó ya no se cobran (ola final): se anulan antes de contar lo que se devuelve, así
+    // un pago que estaba entrando por uno de ellos termina primero y su devolución entra en la cuenta. Si el arrepentimiento no vale, se
+    // deshace con todo lo demás. Uno por transferencia informada queda: si Axs lo confirma después, se devuelve.
+    await anularLosCobrosUnicos(r, idDeRelacion(actual.clienta)!, ahora, quien, { conUnaTransferenciaInformada: "dejar" });
     const aDevolver = await comprobarElArrepentimiento(r, actual, ahora, dias);
 
     const paraCancelar = await pasarDebitosACancelando(r, suscripcionId);

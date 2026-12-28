@@ -31,7 +31,8 @@ import { renovarConElCandado } from "./transferencias";
  * estar viejo (un rechazo de una transferencia no lo toca, D81), así que nunca se lo da por bueno. Si son distintos, escribe el nuevo con
  * su entrada en el historial y anota su suceso en la misma transacción:
  *
- * - `enGracia`: `suscripcionEnGracia`, con el período que no se pagó y el fin de la gracia (el correo `cobroFallido`, D82).
+ * - `enGracia`: `suscripcionEnGracia`, con el período que no se pagó y el fin de la gracia (el correo `cobroFallido`, D82); nada si nunca
+ *   se pagó un período (un a medida recién publicado: no falló ningún cobro, ola final).
  * - `pausada`: `suscripcionPausada`, con el período y hasta cuándo se conserva el contenido (`sitioPausado`).
  * - `vencida`: la revisión `contenidoParaBorrar` para Axs. El contenido no se borra solo: lo borra una persona (D10, D42).
  * - `dadaDeBaja` (una baja cuyo período terminó): `suscripcionDadaDeBaja` con la causa `baja`, y si faltan, `terminadaEn` y
@@ -97,7 +98,9 @@ function sucesoDelCambio(s: Suscripcion, a: EstadoDeSuscripcion, hasta: Date | n
   const base = { clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id };
   if (a === "dadaDeBaja") return { tipo: "suscripcionDadaDeBaja", ...base, causa: "baja" };
   if (hasta === null) return null;
-  if (a === "enGracia" && AL_DIA.includes(s.estado) && !enEspera) return { tipo: "suscripcionEnGracia", ...base, periodo: hasta.toISOString(), finDeLaGracia: finDeLaGracia(hasta, dias).toISOString() };
+  // Sin ningún período pagado (un a medida recién publicado, que tiene la gracia para autorizar el débito o transferir, D20) no hubo un cobro
+  // que fallara: no se avisa «no pudimos cobrar» (ola final, I2). La franja le dice que falta autorizar el débito.
+  if (a === "enGracia" && AL_DIA.includes(s.estado) && !enEspera && s.pagadoHasta != null) return { tipo: "suscripcionEnGracia", ...base, periodo: hasta.toISOString(), finDeLaGracia: finDeLaGracia(hasta, dias).toISOString() };
   if (a === "pausada") {
     return { tipo: "suscripcionPausada", ...base, periodo: hasta.toISOString(), conservadoHasta: finDeLaConservacion(hasta, dias).toISOString() };
   }

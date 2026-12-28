@@ -61,6 +61,25 @@ const COLECCION = "sucesos-pendientes";
 const LARGO_MAXIMO_DEL_ERROR = 500;
 
 /**
+ * Con estos intentos fallidos un suceso deja de entregarse solo (ola final de la revisión de la rama, M3): uno que falla siempre (el de un
+ * cliente que ya no está) no se relee y se reintenta en cada entrega para siempre. La fila queda sin `entregadoEn`, con sus intentos y su
+ * último error, a la vista de Axs en «Sucesos pendientes»; el mismo tope que los avisos de pago.
+ */
+export const INTENTOS_DE_UN_SUCESO = 5;
+
+/** La primera espera después de un intento fallido; cada una dobla la anterior (5, 10, 20 y 40 minutos). */
+export const ESPERA_INICIAL_DE_UN_SUCESO_MS = 5 * 60_000;
+
+/**
+ * Desde cuándo se puede volver a intentar un suceso que ya falló `intentos` veces: `creadoEn` más la suma de las esperas hasta ahí
+ * (`ESPERA_INICIAL_DE_UN_SUCESO_MS` por 2^intentos − 1). Se cuenta desde que se anotó, con el reloj de cobros, porque la fila no guarda cuándo
+ * fue el último intento: si las entregas se atrasan (la conciliación no corrió), los intentos que quedan salen en las corridas siguientes.
+ */
+export function proximoIntentoDeUnSuceso(creadoEn: Date, intentos: number): Date {
+  return new Date(creadoEn.getTime() + ESPERA_INICIAL_DE_UN_SUCESO_MS * (2 ** intentos - 1));
+}
+
+/**
  * Los oyentes viven en `globalThis` y no en una variable del módulo: Next arma cada ruta con su propia copia de los módulos, y el
  * oyente que se registra al cargar `payload.config.ts` tiene que ser el mismo que ve la ruta que entrega.
  */
@@ -152,9 +171,9 @@ function textoDelError(error: unknown): string {
 
 /**
  * Entrega a los oyentes cada suceso que todavía no tiene `entregadoEn`, en el orden en que se anotaron. Un oyente que lanza no
- * impide a los otros: la fila queda sin entregar, con un intento más y el error, y la corrida siguiente la reintenta. Cuando todos
- * terminan, la fila queda entregada. Sin ningún oyente registrado no se entrega nada: un suceso no se pierde por no haber quién lo
- * escuche.
+ * impide a los otros: la fila queda sin entregar, con un intento más y el error, y una corrida siguiente la reintenta cuando pasó su espera
+ * (`proximoIntentoDeUnSuceso`), hasta `INTENTOS_DE_UN_SUCESO` intentos. Cuando todos terminan, la fila queda entregada. Sin ningún oyente
+ * registrado no se entrega nada: un suceso no se pierde por no haber quién lo escuche.
  *
  * Devuelve cuántas filas quedaron entregadas.
  */
@@ -165,7 +184,7 @@ export async function entregarSucesos(payload: Payload, deps: Pick<DependenciasD
   const req = await createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
   const { docs } = await payload.find({
     collection: COLECCION,
-    where: { entregadoEn: { exists: false } },
+    where: { and: [{ entregadoEn: { exists: false } }, { intentos: { less_than: INTENTOS_DE_UN_SUCESO } }] },
     sort: ["creadoEn", "id"],
     pagination: false,
     depth: 0,
@@ -173,8 +192,11 @@ export async function entregarSucesos(payload: Payload, deps: Pick<DependenciasD
     req,
   });
 
+  const ahora = deps.reloj.ahora();
   let entregados = 0;
   for (const fila of docs) {
+    const intentos = fila.intentos ?? 0;
+    if (intentos > 0 && proximoIntentoDeUnSuceso(new Date(fila.creadoEn), intentos).getTime() > ahora.getTime()) continue;
     const suceso = sucesoDe(fila.datos);
     const errores: string[] = [];
     if (suceso === null) {
@@ -196,11 +218,14 @@ export async function entregarSucesos(payload: Payload, deps: Pick<DependenciasD
       await payload.update({
         collection: COLECCION,
         id: fila.id,
-        data: { intentos: (fila.intentos ?? 0) + 1, ultimoError: errores.join(" | ").slice(0, LARGO_MAXIMO_DEL_ERROR) },
+        data: { intentos: intentos + 1, ultimoError: errores.join(" | ").slice(0, LARGO_MAXIMO_DEL_ERROR) },
         depth: 0,
         overrideAccess: true,
         req,
       });
+      if (intentos + 1 >= INTENTOS_DE_UN_SUCESO) {
+        payload.logger.error({ suceso: fila.id, tipo: fila.tipo }, "Un suceso de cobros no se pudo entregar en cinco intentos: queda en «Sucesos pendientes».");
+      }
     }
   }
   return entregados;

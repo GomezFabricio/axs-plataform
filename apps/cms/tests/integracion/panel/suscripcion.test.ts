@@ -5,10 +5,10 @@ import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
-import { cambiarMedioDePago, pagarAhora } from "@/cobros/servicios/pagarDesdeElPanel";
+import { MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA, cambiarMedioDePago, pagarAhora } from "@/cobros/servicios/pagarDesdeElPanel";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
 import { crearCobroDeRenovacion, informarTransferencia } from "@/cobros/servicios/transferencias";
-import { TEXTOS_INICIALES_DE_LA_FRANJA } from "@/cobros/textos";
+import { TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR, TEXTOS_INICIALES_DE_LA_FRANJA } from "@/cobros/textos";
 import { darDeBaja } from "@/cobros/servicios/baja";
 import { AccionConConfirmacion } from "@/panel/componentes/AccionConConfirmacion";
 import { AccionDePago } from "@/panel/componentes/AccionDePago";
@@ -16,7 +16,7 @@ import { DarDeBaja } from "@/panel/componentes/DarDeBaja";
 import { franjaDelEspacio, datosDeLaSuscripcion } from "@/panel/datos/suscripcion";
 import { TEXTOS_DEL_PANEL } from "@/panel/textos";
 import { Suscripcion as VistaDeLaSuscripcion } from "@/panel/vistas/Suscripcion";
-import type { Clienta, ListaDePrecios, Suscripcion } from "@/payload-types";
+import type { Clienta, Cobro, ListaDePrecios, Suscripcion } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
@@ -596,6 +596,61 @@ describe("la franja", () => {
     await elegirEspacioDe(duenoDeAxs, { tipo: "axs" });
 
     expect(await franjaDelEspacio(await peticionDe(duenoDeAxs), deps.reloj.ahora())).toBeNull();
+  });
+});
+
+describe("los cobros únicos con la suscripción terminada (ola final, D40, D43)", () => {
+  it("terminada, un extra pendiente no se ofrece y pedir su link se rechaza; con la baja pedida y período por delante, sí", async () => {
+    const terminada = await unCaso(dias(20), { bajaPedidaEn: dias(-10), terminadaEn: dias(-1) });
+    const conPeriodo = await unCaso(dias(20), { bajaPedidaEn: dias(-1), terminadaEn: dias(20) });
+    const extras: Cobro[] = [];
+    for (const { clienta } of [terminada, conPeriodo]) {
+      extras.push(
+        await crearCobro(clienta, { concepto: "extra", extra: "dominio", monto: 15000, venceEl: dias(2), idDelLink: `link-${clienta.id}`, urlDePago: `https://mercadopago.ejemplo.invalid/l/${clienta.id}` }),
+      );
+    }
+
+    expect((await datosDe(terminada.titular, terminada.clienta)).cobros.find((renglon) => renglon.id === extras[0]!.id)).toMatchObject({ pagar: false, yaTransferi: false });
+    await expect(pagarAhora(await peticionDe(terminada.titular), { cobroId: extras[0]!.id }, deps)).rejects.toThrow(MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA);
+
+    expect((await datosDe(conPeriodo.titular, conPeriodo.clienta)).cobros.find((renglon) => renglon.id === extras[1]!.id)).toMatchObject({ pagar: true });
+    expect(await pagarAhora(await peticionDe(conPeriodo.titular), { cobroId: extras[1]!.id }, deps)).toEqual({
+      urlDePago: `https://mercadopago.ejemplo.invalid/l/${conPeriodo.clienta.id}`,
+    });
+  });
+
+  it("una cortesía no ofrece comprar una sección adicional", async () => {
+    const { clienta, titular } = await unCaso(null, { medio: "cortesia", motivoDeCortesia: "Clienta fundadora de Axs.", estado: "activa", inicioDelServicio: dias(-30), monto: 0, montoSinCupon: 0, debitos: [] });
+
+    expect((await datosDe(titular, clienta)).acciones.comprarSeccion).toBeNull();
+  });
+});
+
+describe("la franja de un débito sin autorizar (ola final, I2)", () => {
+  it("en la gracia de un a medida recién publicado, sin ningún período pagado, la franja pide autorizar el débito; por transferencia, la de la gracia", async () => {
+    const porDebito = await unCaso(null, { plan: "aMedida", estado: "activa", inicioDelServicio: dias(-1) });
+    const porTransferencia = await unCaso(null, { plan: "aMedida", medio: "transferencia", estado: "activa", inicioDelServicio: dias(-1), debitos: [] });
+
+    expect(await franjaDelEspacio(await peticionDe(porDebito.titular), deps.reloj.ahora())).toEqual({
+      texto: TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR,
+      accion: { etiqueta: TEXTOS_DEL_PANEL.axs.franja.accion, ruta: "/suscripcion" },
+    });
+    expect((await franjaDelEspacio(await peticionDe(porTransferencia.titular), deps.reloj.ahora()))?.texto).toBe(TEXTOS_INICIALES_DE_LA_FRANJA.enGracia);
+  });
+
+  it("el texto es el del parámetro que edita Axs", async () => {
+    const { titular } = await unCaso(null, { plan: "aMedida", estado: "activa", inicioDelServicio: dias(-1) });
+    await payload.updateGlobal({ slug: "parametros", data: { cobros: { textosDeLaFranja: { debitoSinAutorizar: "Autorizá el débito desde acá." } } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    try {
+      expect((await franjaDelEspacio(await peticionDe(titular), deps.reloj.ahora()))?.texto).toBe("Autorizá el débito desde acá.");
+    } finally {
+      await payload.updateGlobal({
+        slug: "parametros",
+        data: { cobros: { textosDeLaFranja: { debitoSinAutorizar: TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR } } },
+        overrideAccess: true,
+        user: ACTOR_DE_SISTEMA,
+      });
+    }
   });
 });
 

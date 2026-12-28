@@ -1,6 +1,6 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { VARIANTES, type Molde } from "@axs/cms-client";
 import { COLUMNAS_CON_VALORES_NUEVOS } from "@/migrations/20261219_214626_perfumes_secciones_valores";
 import { TABLAS_DE_LAS_SECCIONES } from "@/migrations/20261219_214627_perfumes_secciones_bloques";
@@ -8,6 +8,10 @@ import { migrations } from "@/migrations";
 import { contenidoMinimoDeMarcaPersonal, crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
+
+// Cada `down()` de la tanda corre todas sus negativas y cada test compara el esquema entero: con la suite completa en paralelo, los
+// tests de este archivo pasaban los 30 segundos (lo anotó el cierre del proyecto de cobros). El tope de este archivo es más alto.
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 /**
  * Las dos migraciones de las secciones de productos del molde de perfumes (tarea 4 del proyecto 4b): la de valores suma
@@ -42,7 +46,7 @@ const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|l
 const POSTERIORES = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
-  ...migracionesEntre("_decants_productos", "_registro_contenido_borrado"),
+  ...migracionesEntre("_decants_productos", "_franja_del_debito_sin_autorizar"),
 ];
 /** La de bloques de las secciones de lujo, la primera que baja de su tanda. */
 const BLOQUES_DE_LUJO = migracionDelTramo(POSTERIORES, "_lujo_bloques");
@@ -211,6 +215,7 @@ describe("las migraciones de las secciones de productos", () => {
       "diseno_empezado",
       "pedidos_de_arrepentimiento",
       "registro_contenido_borrado",
+      "franja_del_debito_sin_autorizar",
     ]);
     // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 17
     // del sitio de decants es la de la nota de la pasarela; la del molde y las paletas, la de los bloques de las secciones exclusivas y la de sus valores, la del
@@ -218,7 +223,7 @@ describe("las migraciones de las secciones de productos", () => {
     // la paleta oscura de Sabrina, la de bloques de lujo y la de las secciones de productos conservan su comprobación por si quedaron
     // en lotes distintos.
     expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
-    expect(migrations.at(-1)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {

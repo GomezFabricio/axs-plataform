@@ -1,6 +1,6 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { VARIANTES, type Molde } from "@axs/cms-client";
 import { migrations } from "@/migrations";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
@@ -24,6 +24,10 @@ import {
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionesEntre } from "../soporte/migraciones";
 import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
+// Cada `down()` de la tanda corre todas sus negativas y cada test compara el esquema entero: con la suite completa en paralelo, los
+// tests de este archivo pasaban los 30 segundos (lo anotó el cierre del proyecto de cobros). El tope de este archivo es más alto.
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
+
 /**
  * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
  * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants, los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, el diseño empezado, los pedidos de arrepentimiento y el registro del contenido borrado) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
@@ -31,7 +35,7 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_registro_contenido_borrado");
+const TANDA = migracionesEntre("_marca_personal_valores", "_franja_del_debito_sin_autorizar");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -64,7 +68,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar, la del diseño empezado, la de los pedidos de arrepentimiento y la del registro del contenido borrado, que es la última registrada", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar, la del diseño empezado, la de los pedidos de arrepentimiento y la del registro del contenido borrado y la de la franja del débito sin autorizar, que es la última registrada", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -101,6 +105,7 @@ describe("la tanda de los moldes al bajar", () => {
       "diseno_empezado",
       "pedidos_de_arrepentimiento",
       "registro_contenido_borrado",
+      "franja_del_debito_sin_autorizar",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -396,7 +401,7 @@ describe("la tanda de los moldes al bajar", () => {
 
     try {
       await cadaUnaSeNiega(
-        "No se puede revertir las listas de precios y los cupones: la tabla «cupones» tiene datos. Revertir borraría cobros o registros.",
+        "No se pueden revertir las listas de precios y los cupones: la tabla «cupones» tiene datos. Revertir borraría cobros o registros.",
       );
     } finally {
       await limpiarSinTaparElFallo(() => payload.delete({ collection: "perfiles", id: perfil.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
@@ -409,7 +414,7 @@ describe("la tanda de los moldes al bajar", () => {
 
     try {
       await cadaUnaSeNiega(
-        "No se puede revertir las listas de precios y los cupones: la tabla «listas_de_precios» tiene datos. Revertir borraría cobros o registros.",
+        "No se pueden revertir las listas de precios y los cupones: la tabla «listas_de_precios» tiene datos. Revertir borraría cobros o registros.",
       );
     } finally {
       await limpiarSinTaparElFallo(() => quitarListaDePrecios(lista));

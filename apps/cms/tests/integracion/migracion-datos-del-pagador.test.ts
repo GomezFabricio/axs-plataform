@@ -50,15 +50,16 @@ async function conDatos(datos: { correoDelPagador?: string | null; urlDeRetorno?
 
 describe("la migración de los datos del pagador", () => {
   it("va después de la cortesía de las clientas y antes del link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, el diseño empezado, los pedidos de arrepentimiento y el registro del contenido borrado, que bajan antes", () => {
-    expect(migrations.at(-8)?.name).toBe(DATOS.name);
-    expect(migrations.at(-9)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_diseno_empezado")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-9)?.name).toBe(DATOS.name);
+    expect(migrations.at(-10)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: las suscripciones que ya estaban no cambian", async () => {

@@ -30,6 +30,7 @@ const MIGRACIONES_POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_cobros_permisos_valores", "_cobros_permisos_valores"),
   ...migracionesEntre("_parametros_de_cobros", "_parametros_de_cobros"),
   ...migracionesEntre("_pedidos_de_arrepentimiento", "_pedidos_de_arrepentimiento"),
+  ...migracionesEntre("_franja_del_debito_sin_autorizar", "_franja_del_debito_sin_autorizar"),
 ];
 
 /**
@@ -257,12 +258,13 @@ describe("global de parámetros", () => {
     expect(await existeLaTablaDeParametros()).toBe(true);
     expect(await clavesDeParametrosEnElTipo()).toEqual(CLAVES_DE_PARAMETROS);
     // La de los parámetros de cobros tiene que haber vuelto a subir después de `_parametros`: sin eso la tabla queda sin sus columnas.
-    expect(await columnasDeCobrosEnParametros()).toBe(46);
+    expect(await columnasDeCobrosEnParametros()).toBe(47);
   });
 
   it("las migraciones de los parámetros de cobros y de los pedidos de arrepentimiento están entre las posteriores que este test baja y sube", () => {
     const nombres = MIGRACIONES_POSTERIORES_DEL_TIPO.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
     expect(nombres).toContain("parametros_de_cobros");
     expect(nombres).toContain("pedidos_de_arrepentimiento");
+    expect(nombres).toContain("franja_del_debito_sin_autorizar");
   });
 });

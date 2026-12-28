@@ -6,9 +6,12 @@ import { ErrorDelProveedor, ProveedorNoRespondio } from "@/cobros/puertos";
 import type { PedidoDeCobroUnico } from "@/cobros/puertos";
 import { aplicarPagoDelProveedor } from "@/cobros/servicios/aplicarPagoGuardado";
 import {
+  MENSAJE_DE_UN_CLIENTE_BORRADO,
+  MENSAJE_DE_UNA_CORTESIA,
   MENSAJE_DEL_MONTO_ACORDADO,
   MENSAJE_DEL_MONTO_DE_LA_LISTA,
   MENSAJE_SIN_DATOS_DEL_PAGADOR,
+  MENSAJE_SIN_SUSCRIPCION_VIVA,
   cobrarElDisenoPorTransferencia,
   comprarSeccionAdicional,
   completarLinkCortado,
@@ -274,7 +277,9 @@ describe("los extras (sección 8.4, D19)", () => {
 
   it("la Titular no crea un cobro de Axs, y una suscripción sin el correo de quien paga no pide un link", async () => {
     const clienta = await clientaConPagador();
-    const sinPagador = await crearClienta();
+    // Una suscripción que cobra pero sin el correo de quien paga (una cortesía ya no recibe cobros únicos: la ola final lo rechaza antes).
+    const sinPagador = await crearClienta({ sinSuscripcion: true });
+    await crearSuscripcion(sinPagador);
     const titular = await peticionDe(await crearDuena(clienta));
 
     const sinPermiso = await rechazoDe(crearCobroUnico(titular, { clientaId: clienta.id, concepto: "diseno", medio: "mercadoPago" }, deps));
@@ -419,5 +424,150 @@ describe("el link de un cobro único (D46, D56, D58)", () => {
     expect(negado!.historial?.map(({ de, a }) => [de, a])).toEqual([[null, "pendiente"], ["pendiente", "anulado"]]);
     expect(enCurso).toMatchObject({ estado: "pendiente", idDelLink: null });
     expect(await completarLinkCortado(payload, negado!.id, deps)).toBeNull();
+  });
+});
+
+describe("un cobro único después del fin de la suscripción (ola final, D40, D43)", () => {
+  /** Termina la suscripción viva del cliente como la deja `cobros:avanzar` después de una baja cumplida. */
+  async function terminarLaSuscripcion(clienta: Pick<Clienta, "id">): Promise<void> {
+    const { docs } = await payload.find({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, depth: 0, overrideAccess: true });
+    for (const s of docs) {
+      await payload.update({
+        collection: "suscripciones",
+        id: s.id,
+        data: { estado: "dadaDeBaja", bajaPedidaEn: "2027-03-01T12:00:00-03:00", terminadaEn: "2027-03-05T12:00:00-03:00" },
+        depth: 0,
+        overrideAccess: true,
+        user: ACTOR_DE_SISTEMA,
+      });
+    }
+  }
+
+  async function anonimizar(clienta: Pick<Clienta, "id">): Promise<void> {
+    await payload.db.updateOne({ collection: "clientas", id: clienta.id, data: { anonimizadaEn: new Date(AHORA).toISOString() } });
+  }
+
+  it("una sección adicional pagada sobre una suscripción dadaDeBaja no suma un lugar y abre un reembolsoPedido, también si el aviso se repite", async () => {
+    const clienta = await clientaConServicio();
+    const { cobroId } = await comprarSeccionAdicional(await peticionDe(await crearDuena(clienta)), deps);
+    const { referencia } = await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true });
+    await terminarLaSuscripcion(clienta);
+    const pago = deps.proveedor.simularPago(referencia, "aprobado", { monto: pesos(25000) });
+
+    await aplicarPagoDelProveedor(payload, { pago }, "aviso", deps);
+    await aplicarPagoDelProveedor(payload, { pago }, "conciliacion", deps);
+
+    expect(await lugaresDe(clienta)).toBe(0);
+    const cobro = await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true });
+    expect(cobro).toMatchObject({ estado: "anulado", aprobadoEn: null });
+    const revisiones = await revisionesDe(clienta);
+    expect(revisiones.map(({ tipo, cobro: deCobro }) => [tipo, deCobro])).toEqual([["reembolsoPedido", cobroId]]);
+    expect(revisiones[0]?.detalle).toContain(`Pago ${pago.id}.`);
+  });
+
+  it("el diseño pagado con el contenido del cliente borrado no queda pagado y abre un reembolsoPedido", async () => {
+    const clienta = await clientaConPagador();
+    const { cobroId } = await crearCobroUnico(deAxs, { clientaId: clienta.id, concepto: "diseno", medio: "mercadoPago" }, deps);
+    const { referencia } = await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true });
+    await anonimizar(clienta);
+
+    await aplicarPagoDelProveedor(payload, { pago: deps.proveedor.simularPago(referencia, "aprobado", { monto: pesos(300000) }) }, "aviso", deps);
+
+    expect(await disenoPagado(await peticionDeSistema(), clienta.id)).toBe(false);
+    expect((await revisionesDe(clienta)).map(({ tipo }) => tipo)).toEqual(["reembolsoPedido"]);
+  });
+
+  it("con la baja pedida y el período por delante, lo pendiente se paga: el extra se aprueba y abre extraPagado", async () => {
+    const clienta = await clientaConPagador();
+    const { cobroId } = await crearCobroUnico(deAxs, { clientaId: clienta.id, concepto: "extra", extra: "dominio", medio: "mercadoPago" }, deps);
+    const { referencia } = await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true });
+    const { docs } = await payload.find({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, depth: 0, overrideAccess: true });
+    await payload.update({
+      collection: "suscripciones",
+      id: docs[0]!.id,
+      data: { bajaPedidaEn: "2027-03-09T12:00:00-03:00", terminadaEn: "2027-04-01T12:00:00-03:00", pagadoHasta: "2027-04-01T12:00:00-03:00" },
+      depth: 0,
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+
+    await aplicarPagoDelProveedor(payload, { pago: deps.proveedor.simularPago(referencia, "aprobado", { monto: pesos(15000) }) }, "aviso", deps);
+
+    expect(await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true })).toMatchObject({ estado: "aprobado" });
+    expect((await revisionesDe(clienta)).map(({ tipo }) => tipo)).toEqual(["extraPagado"]);
+  });
+
+  it("crearCobroUnico rechaza un cliente borrado, uno con cortesía y uno sin suscripción viva, sin crear nada ni pedir un link", async () => {
+    await ponerDatosDeTransferencia(DATOS_DE_AXS);
+    const borrado = await clientaConPagador();
+    await anonimizar(borrado);
+    const conCortesia = await crearClienta();
+    const sinViva = await clientaConPagador();
+    await terminarLaSuscripcion(sinViva);
+    const sinNinguna = await crearClienta({ sinSuscripcion: true });
+
+    const casos = [
+      [borrado, "mercadoPago", MENSAJE_DE_UN_CLIENTE_BORRADO],
+      [conCortesia, "transferencia", MENSAJE_DE_UNA_CORTESIA],
+      [sinViva, "mercadoPago", MENSAJE_SIN_SUSCRIPCION_VIVA],
+      [sinNinguna, "transferencia", MENSAJE_SIN_SUSCRIPCION_VIVA],
+    ] as const;
+    for (const [clienta, medio, mensaje] of casos) {
+      const error = await rechazoDe(crearCobroUnico(deAxs, { clientaId: clienta.id, concepto: "extra", extra: "dominio", medio }, deps));
+      expect(error.message, mensaje).toBe(mensaje);
+      expect(error.name).toBe("ReglaIncumplida");
+      expect(await cobrosDe(clienta)).toEqual([]);
+    }
+    expect(pedidosDeLinks()).toEqual([]);
+  });
+
+  it("las mitades del diseño rechazan un cliente borrado, uno con cortesía y uno sin suscripción viva, sin crear nada", async () => {
+    await ponerDatosDeTransferencia(DATOS_DE_AXS);
+    const borrado = await clientaConPagador();
+    await anonimizar(borrado);
+    const conCortesia = await crearClienta();
+    const sinViva = await clientaConPagador();
+    await terminarLaSuscripcion(sinViva);
+
+    for (const [clienta, mensaje] of [
+      [borrado, MENSAJE_DE_UN_CLIENTE_BORRADO],
+      [conCortesia, MENSAJE_DE_UNA_CORTESIA],
+      [sinViva, MENSAJE_SIN_SUSCRIPCION_VIVA],
+    ] as const) {
+      const error = await rechazoDe(cobrarElDisenoPorTransferencia(deAxs, clienta.id, deps));
+      expect(error.message, mensaje).toBe(mensaje);
+      expect(await cobrosDe(clienta)).toEqual([]);
+    }
+  });
+});
+
+describe("las mitades del diseño, una vez por cliente (ola final, M6)", () => {
+  it("pedirlas otra vez mientras una sigue pendiente devuelve las mismas, también dos pedidos a la vez", async () => {
+    await ponerDatosDeTransferencia(DATOS_DE_AXS);
+    const clienta = await clientaConPagador();
+
+    const [una, otra] = await Promise.all([cobrarElDisenoPorTransferencia(deAxs, clienta.id, deps), cobrarElDisenoPorTransferencia(deAxs, clienta.id, deps)]);
+    const tercera = await cobrarElDisenoPorTransferencia(deAxs, clienta.id, deps);
+
+    const cobros = await cobrosDe(clienta);
+    expect(cobros).toHaveLength(2);
+    expect(otra).toEqual(una);
+    expect(tercera).toEqual(una);
+    expect(una.primeraMitad.cobroId).toBe(cobros[0]!.id);
+    expect(una.segundaMitad.cobroId).toBe(cobros[1]!.id);
+  });
+
+  it("con las dos mitades ya resueltas, un pedido nuevo crea otro par", async () => {
+    await ponerDatosDeTransferencia(DATOS_DE_AXS);
+    const clienta = await clientaConPagador();
+    const primeras = await cobrarElDisenoPorTransferencia(deAxs, clienta.id, deps);
+    for (const { cobroId } of [primeras.primeraMitad, primeras.segundaMitad]) {
+      await payload.update({ collection: "cobros", id: cobroId, data: { estado: "anulado" }, depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    }
+
+    const nuevas = await cobrarElDisenoPorTransferencia(deAxs, clienta.id, deps);
+
+    expect(nuevas.primeraMitad.cobroId).not.toBe(primeras.primeraMitad.cobroId);
+    expect(await cobrosDe(clienta)).toHaveLength(4);
   });
 });

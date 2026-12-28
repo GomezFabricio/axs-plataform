@@ -13,9 +13,11 @@ import type { Pesos } from "../dominio/dinero";
 import { dependenciasDeCobros } from "../proveedor";
 import type { DependenciasDeCobros, PedidoDeCobroUnico } from "../puertos";
 import { TITULO_DEL_DISENO } from "../textos";
-import { conCandado } from "./candado";
+import { conCandado, tomarOtroCandado } from "./candado";
 import { MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE, MENSAJE_SIN_TRANSFERENCIA, esUnaNegativa, exigirQuienAdministra, quienOpera } from "./iniciarSuscripcion";
 import { listaVigente } from "./listaVigente";
+import { situacionParaUnCobroUnico } from "./servicioDisponible";
+import type { SituacionParaUnCobroUnico } from "./servicioDisponible";
 
 /**
  * Los cobros únicos (diseño de suscripciones y cobros, secciones 8.2 y 8.4; D19, D20, D46, D56, D58): el diseño del plan a medida, sus
@@ -64,6 +66,26 @@ export const MENSAJE_DEL_MONTO_ACORDADO = "Este extra no tiene un precio fijo: f
 export const MENSAJE_SIN_DATOS_DEL_PAGADOR = "La suscripción de este cliente no tiene el correo de quien paga ni la dirección de vuelta.";
 export const MENSAJE_SIN_CLIENTE_ELEGIDO = "Elegí un cliente para comprar una sección adicional.";
 export const MENSAJE_SECCION_SIN_SERVICIO = "Una sección adicional se compra cuando el sitio ya tiene servicio.";
+export const MENSAJE_DE_UN_CLIENTE_BORRADO = "El contenido de este cliente se borró: no se le cobra nada.";
+export const MENSAJE_DE_UNA_CORTESIA = "Este cliente tiene una cortesía: no se le cobra el diseño ni un extra.";
+export const MENSAJE_SIN_SUSCRIPCION_VIVA = "Este cliente no tiene una suscripción viva: no se le cobra el diseño ni un extra.";
+export const MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA = "Hay una transferencia informada sin confirmar: confirmala o rechazala antes.";
+
+/** Lo que se le dice a quien pide un cobro único para un cliente que no lo puede tener (ola final de la revisión de la rama). */
+const RECHAZO_SEGUN_LA_SITUACION: Readonly<Record<Exclude<SituacionParaUnCobroUnico, "conServicio">, string>> = {
+  borrado: MENSAJE_DE_UN_CLIENTE_BORRADO,
+  cortesia: MENSAJE_DE_UNA_CORTESIA,
+  sinServicio: MENSAJE_SIN_SUSCRIPCION_VIVA,
+};
+
+/**
+ * Lanza si al cliente no se le puede pedir un cobro único: su contenido se borró, tiene una cortesía (cubre el diseño y no cobra extras) o no
+ * tiene una suscripción viva (D40, D43: lo que se pagara después del fin se devuelve). Antes de crear nada.
+ */
+async function exigirQueSePuedaCobrar(req: PayloadRequest, clientaId: number, ahora: Date): Promise<void> {
+  const situacion = await situacionParaUnCobroUnico(req, clientaId, ahora);
+  if (situacion !== "conServicio") throw new ReglaIncumplida(RECHAZO_SEGUN_LA_SITUACION[situacion]);
+}
 
 /** El monto de un extra «desde» no puede ser menor que el de la lista. */
 export function mensajeDelMontoMinimo(minimo: number): string {
@@ -228,9 +250,8 @@ async function crearElCobro(
   if (pedido.concepto === "extra" ? !esUnExtra(pedido.extra) : pedido.extra !== undefined) {
     throw new RangeError("La clave del extra va solo, y siempre, en un cobro de un extra.");
   }
-  await req.payload.findByID({ collection: "clientas", id: pedido.clientaId, depth: 0, select: {}, overrideAccess: true, req });
-
   const ahora = deps.reloj.ahora();
+  await exigirQueSePuedaCobrar(req, pedido.clientaId, ahora);
   const extra = pedido.concepto === "extra" ? pedido.extra! : null;
   const monto = montoDe(await listaVigente(req, ahora), pedido.concepto, extra, pedido.monto);
   const quien = quienOpera(req);
@@ -299,16 +320,20 @@ export async function cobrarElDisenoPorTransferencia(
   await exigirQuienAdministra(req);
   const datosDeAxs = await datosDeTransferencia(req);
   if (datosDeAxs === null) throw new ReglaIncumplida(MENSAJE_SIN_TRANSFERENCIA);
-  await req.payload.findByID({ collection: "clientas", id: clientaId, depth: 0, select: {}, overrideAccess: true, req });
-
   const ahora = deps.reloj.ahora();
+  await exigirQueSePuedaCobrar(req, clientaId, ahora);
   const monto = montoDe(await listaVigente(req, ahora), "diseno", null, undefined);
   const segunda = Math.floor(monto / 2);
   const primera = monto - segunda;
   const quien = quienOpera(req);
   const referencias = [nuevaReferencia(), nuevaReferencia()] as const;
 
-  const [cobroDeLaPrimera, cobroDeLaSegunda] = await conCandado(req.payload, referencias[0], async (r) => {
+  // Un par de mitades por cliente (ola final, M6), como el diseño por Mercado Pago: bajo el candado del diseño de ese cliente, un par que
+  // todavía tiene una mitad pendiente se devuelve, así dos clics no le dejan dos pares que transferir.
+  const [cobroDeLaPrimera, cobroDeLaSegunda] = await conCandado(req.payload, `diseno:${clientaId}`, async (r) => {
+    const pendiente = await mitadesPendientes(r, clientaId);
+    if (pendiente !== null) return pendiente;
+    await tomarOtroCandado(r, referencias[0]);
     const crear = (referencia: string, montoDeLaMitad: number) =>
       r.payload.create({
         collection: "cobros",
@@ -328,10 +353,29 @@ export async function cobrarElDisenoPorTransferencia(
     return [await crear(referencias[0], primera), await crear(referencias[1], segunda)] as const;
   });
   return {
-    primeraMitad: { cobroId: cobroDeLaPrimera.id, monto: primera },
-    segundaMitad: { cobroId: cobroDeLaSegunda.id, monto: segunda },
+    primeraMitad: { cobroId: cobroDeLaPrimera.id, monto: cobroDeLaPrimera.monto },
+    segundaMitad: { cobroId: cobroDeLaSegunda.id, monto: cobroDeLaSegunda.monto },
     datosDeTransferencia: datosDeAxs,
   };
+}
+
+/**
+ * El último par de mitades del diseño del cliente si todavía tiene una pendiente, o nulo. Las dos mitades se crean juntas, bajo el candado
+ * del diseño del cliente: las dos más nuevas son siempre un par.
+ */
+async function mitadesPendientes(r: PayloadRequest, clientaId: number): Promise<readonly [Cobro, Cobro] | null> {
+  const { docs } = await r.payload.find({
+    collection: "cobros",
+    where: { and: [{ clienta: { equals: clientaId } }, { concepto: { equals: "mitadDelDiseno" } }] },
+    sort: "-id",
+    limit: 2,
+    depth: 0,
+    overrideAccess: true,
+    req: r,
+  });
+  const [segunda, primera] = docs;
+  if (primera === undefined || segunda === undefined) return null;
+  return primera.estado === "pendiente" || segunda.estado === "pendiente" ? ([primera, segunda] as const) : null;
 }
 
 /**
@@ -440,4 +484,66 @@ export async function disenoPagado(req: PayloadRequest, clientaId: number): Prom
     });
   if ((await aprobados("diseno")).totalDocs > 0) return true;
   return (await aprobados("mitadDelDiseno")).totalDocs >= 2;
+}
+
+const CONCEPTOS_DE_UN_COBRO_UNICO = ["diseno", "mitadDelDiseno", "extra"] as const;
+
+export interface OpcionesDeAnular {
+  /**
+   * Qué pasa con uno por transferencia informada que espera la confirmación de Axs: `negar` lanza (la cortesía y el borrado, que hace Axs:
+   * primero se confirma o se rechaza); `dejar` lo deja pendiente (el arrepentimiento, que pide la clienta: si Axs lo confirma después, el
+   * pago no se aplica y se devuelve, porque la suscripción ya terminó).
+   */
+  conUnaTransferenciaInformada: "negar" | "dejar";
+  /** La fuente que queda en el historial de cada cobro; sin ella, ninguna. */
+  fuente?: "panel";
+}
+
+/**
+ * Anula, en la transacción de quien llama, el diseño, sus mitades y los extras del cliente que siguen pendientes (no tienen suscripción,
+ * D80 (5), así que cerrar una suscripción no los ve por ella). La usan pasar a cortesía (D89 ronda 1: la cortesía cubre el diseño), el
+ * arrepentimiento y el borrado del contenido (ola final: lo que se pagara después del fin se devuelve, D40, D43). Toma el candado de cada
+ * uno antes de releerlo, como un pago que entra (G7): un pago que está entrando termina antes, y uno que llega después por el link de un
+ * anulado no cambia nada y abre `reembolsoPedido`.
+ */
+export async function anularLosCobrosUnicos(r: PayloadRequest, clientaId: number, ahora: Date, quien: string, opciones: OpcionesDeAnular): Promise<void> {
+  const { docs } = await r.payload.find({
+    collection: "cobros",
+    where: {
+      and: [
+        { clienta: { equals: clientaId } },
+        { suscripcion: { exists: false } },
+        { concepto: { in: [...CONCEPTOS_DE_UN_COBRO_UNICO] } },
+        { estado: { equals: "pendiente" } },
+      ],
+    },
+    sort: "id",
+    pagination: false,
+    depth: 0,
+    select: { referencia: true },
+    overrideAccess: true,
+    req: r,
+  });
+  for (const { referencia } of docs) await tomarOtroCandado(r, referencia);
+  const pendientes = [];
+  for (const { id } of docs) {
+    const cobro = await leerCobro(r, id);
+    if (cobro.estado !== "pendiente") continue;
+    if (cobro.medio === "transferencia" && cobro.transferencia?.informadaEn != null) {
+      if (opciones.conUnaTransferenciaInformada === "negar") throw new ReglaIncumplida(MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA);
+      continue;
+    }
+    pendientes.push(cobro);
+  }
+  const fuente = opciones.fuente === undefined ? {} : { fuente: opciones.fuente };
+  for (const cobro of pendientes) {
+    await r.payload.update({
+      collection: "cobros",
+      id: cobro.id,
+      data: { estado: "anulado", historial: [...(cobro.historial ?? []), { en: ahora.toISOString(), de: "pendiente", a: "anulado", ...fuente, quien }] },
+      depth: 0,
+      overrideAccess: true,
+      req: r,
+    });
+  }
 }

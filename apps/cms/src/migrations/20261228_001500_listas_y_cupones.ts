@@ -38,7 +38,7 @@ export async function comprobarQueNoHayListasNiCuponesDePersonas(db: MigrateDown
     const { rows } = await db.execute(consulta)
     if (Number((rows[0] as { total?: unknown } | undefined)?.total ?? 0) > 0) {
       throw new Error(
-        `No se puede revertir las listas de precios y los cupones: la tabla «${tabla}» tiene datos. Revertir borraría cobros o registros.`,
+        `No se pueden revertir las listas de precios y los cupones: la tabla «${tabla}» tiene datos. Revertir borraría cobros o registros.`,
       )
     }
   }

@@ -18,6 +18,7 @@ import {
 import { asegurarCortesia } from "@/cobros/servicios/cortesia";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import { MENSAJE_DE_UN_CLIENTE_BORRADO, iniciarSuscripcion, iniciarSuscripcionAMedida } from "@/cobros/servicios/iniciarSuscripcion";
+import { MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA } from "@/cobros/servicios/cobroUnico";
 import { pasarACortesia } from "@/cobros/servicios/panelDeAxs";
 import { fichaDeSuscripcion } from "@/panel/datos/cobros";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
@@ -698,5 +699,36 @@ describe("la ruta de borrar el contenido", () => {
     });
     expect(respuesta.status).toBe(415);
     expect(await fotoDe(caso)).toEqual(antes);
+  });
+});
+
+describe("los cobros únicos pendientes al borrar el contenido (ola final)", () => {
+  it("borrar el contenido anula el diseño y los extras pendientes del cliente, y deja los que ya se pagaron", async () => {
+    const caso = await unCaso();
+    const extra = await crearCobro(caso.clienta, { concepto: "extra", extra: "dominio", monto: 15000, venceEl: dias(2) });
+    const mitad = await crearCobro(caso.clienta, { concepto: "mitadDelDiseno", monto: 150000, medio: "transferencia" });
+    const pagado = await crearCobro(caso.clienta, { concepto: "diseno", monto: 300000, estado: "aprobado", aprobadoEn: dias(-140) });
+
+    await borrarContenido(await peticionDe(axs), caso.suscripcion.id, deps);
+
+    const estados = [];
+    for (const { id } of [extra, mitad, pagado]) estados.push((await payload.findByID({ collection: "cobros", id, depth: 0, overrideAccess: true })).estado);
+    expect(estados).toEqual(["anulado", "anulado", "aprobado"]);
+  });
+
+  it("con una transferencia informada de un cobro único que espera, borrar se niega sin cambiar nada", async () => {
+    const caso = await unCaso();
+    const mitad = await crearCobro(caso.clienta, {
+      concepto: "mitadDelDiseno",
+      monto: 150000,
+      medio: "transferencia",
+      transferencia: { informadaEn: dias(-1), datosQueInformo: "Desde el Banco de Formosa." },
+    });
+
+    await expect(borrarContenido(await peticionDe(axs), caso.suscripcion.id, deps)).rejects.toThrow(MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA);
+
+    expect((await clientaGuardada(caso.clienta)).anonimizadaEn ?? null).toBeNull();
+    expect((await guardada(caso.suscripcion)).estado).toBe("vencida");
+    expect((await payload.findByID({ collection: "cobros", id: mitad.id, depth: 0, overrideAccess: true })).estado).toBe("pendiente");
   });
 });

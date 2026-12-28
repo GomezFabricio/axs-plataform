@@ -1,7 +1,7 @@
 import { commitTransaction, initTransaction, killTransaction } from "payload";
 import type { Payload } from "payload";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { alSuceder, anotarSuceso, entregarSucesos, olvidarOyentes } from "@/cobros/eventos";
+import { ESPERA_INICIAL_DE_UN_SUCESO_MS, INTENTOS_DE_UN_SUCESO, alSuceder, anotarSuceso, entregarSucesos, olvidarOyentes } from "@/cobros/eventos";
 import type { SucesoDeCobro } from "@/cobros/eventos";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { dependenciasDePrueba } from "../../soporte/cobros";
@@ -206,10 +206,57 @@ describe("entregar los sucesos", () => {
     expect((await filasDe(payload, clienta.id))[0]?.intentos).toBe(1);
 
     falla = false;
+    deps.reloj.avanzar(ESPERA_INICIAL_DE_UN_SUCESO_MS);
     await entregarSucesos(payload, deps);
     const fila = (await filasDe(payload, clienta.id))[0];
     expect(fila?.entregadoEn).toBeTruthy();
     expect(fila?.intentos).toBe(1);
+  });
+
+  it("después de fallar espera cada vez más antes de volver a probar: 5, 10, 20 y 40 minutos desde que se anotó, contados juntos", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    let llamadas = 0;
+    alSuceder(async () => {
+      llamadas += 1;
+      throw new Error("el correo no anda");
+    });
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+    const minuto = 60_000;
+
+    // Minutos desde que se anotó en que se vuelve a probar (después del primero, inmediato): 5, 15, 35 y 75.
+    const intentosEn: number[] = [];
+    for (let minutos = 0; minutos <= 120; minutos += 1) {
+      const antes = llamadas;
+      await entregarSucesos(payload, deps);
+      if (llamadas > antes) intentosEn.push(minutos);
+      deps.reloj.avanzar(minuto);
+    }
+
+    expect(intentosEn).toEqual([0, 5, 15, 35, 75]);
+  });
+
+  it("al quinto intento fallido deja de probar: la fila queda sin entregar, con sus intentos y su error, para que la vea Axs", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    let llamadas = 0;
+    alSuceder(async () => {
+      llamadas += 1;
+      throw new Error("la clienta ya no existe");
+    });
+    await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
+
+    for (let vuelta = 0; vuelta < 10; vuelta += 1) {
+      await entregarSucesos(payload, deps);
+      deps.reloj.avanzar(24 * 60 * 60_000);
+    }
+
+    expect(llamadas).toBe(INTENTOS_DE_UN_SUCESO);
+    const fila = (await filasDe(payload, clienta.id))[0];
+    expect(fila).toMatchObject({ intentos: 5, ultimoError: "la clienta ya no existe" });
+    expect(fila?.entregadoEn ?? null).toBeNull();
   });
 
   it("sin ningún oyente registrado la fila queda pendiente: no se pierde un suceso por no haber quién lo escuche", async () => {

@@ -5,7 +5,7 @@ import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import { RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-client/claves";
 import { CorreoDePayload, advertirSiNoHayAdaptadorDeCorreo } from "@/cobros/adaptadores/correoDePayload";
 import { nuevaReferencia } from "@/cobros/dominio/dinero";
-import { alSuceder, anotarSuceso, entregarSucesos, estaRegistrado, olvidarOyentes } from "@/cobros/eventos";
+import { ESPERA_INICIAL_DE_UN_SUCESO_MS, alSuceder, anotarSuceso, entregarSucesos, estaRegistrado, olvidarOyentes } from "@/cobros/eventos";
 import type { SucesoDeCobro } from "@/cobros/eventos";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import type { MensajeDeCorreo } from "@/cobros/puertos";
@@ -575,6 +575,8 @@ describe("una sola vez y después de confirmar", () => {
     expect(await sinEntregar()).toBe(1);
 
     vi.stubEnv("URL_DEL_SITIO_DE_AXS", SITIO_DE_AXS);
+    // La corrida siguiente, pasada la espera de un suceso que falló una vez.
+    deps.reloj.avanzar(ESPERA_INICIAL_DE_UN_SUCESO_MS);
     await entregarSucesos(payload, deps);
     expect(recibidos(caso.titular.email)).toHaveLength(1);
     expect(await sinEntregar()).toBe(0);

@@ -14,7 +14,7 @@ import type { SucesoDeCobro } from "../eventos";
 import type { CobroDelDebito, DependenciasDeCobros, EstadoDelDebito, PagoDelProveedor } from "../puertos";
 import { conCandado, tomarOtroCandado } from "./candado";
 import { cambiarEstadoDelDebito, cancelarDebitoAnterior, pasarAVigente } from "./debitos";
-import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "./servicioDisponible";
+import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera, situacionParaUnCobroUnico } from "./servicioDisponible";
 
 /**
  * Aplicar lo que dijo el proveedor sobre un pago o un débito (diseño de suscripciones y cobros, sección 9, pasos 2 a 7; D29, D40, D43,
@@ -108,6 +108,9 @@ const DETALLES: Readonly<Record<TipoDeRevision, string>> = Object.freeze({
 const DETALLE_DEL_REEMBOLSO = "Mercado Pago informa que un pago aprobado se devolvió.";
 
 const DETALLE_DE_UN_COBRO_ANULADO = "Entró un pago por el link de un cobro anulado: no se aplicó y hay que devolverlo.";
+
+const DETALLE_DE_UN_COBRO_DESPUES_DEL_FIN =
+  "Entró un pago de un cobro único después de que terminó la suscripción del cliente (o de que se borró su contenido): no se aplicó y hay que devolverlo.";
 
 const DETALLE_DEL_CONTRACARGO_DEL_DOBLE_COBRO =
   "Mercado Pago informa un contracargo o una disputa sobre otro pago de un cobro que ya estaba pagado: no lo devuelvas dos veces.";
@@ -595,6 +598,7 @@ async function aplicarCobroUnico(contexto: Contexto, cobroId: number, pago: Pago
   const recibido = { estado, fecha: pago.fecha, monto: pago.monto, origen: "cobroUnico" as const };
   const efectos = aplicarPago(conocido(guardado), recibido, sinPeriodo(guardado), contexto.ahora, contexto.dias);
   if (!efectos.cambio && guardado.idDelPago === pago.id) return;
+  if (await anularSiTermino(contexto, guardado, efectos, `Pago ${pago.id}.`)) return;
   await escribirCobro(contexto, { guardado }, sinExtender(efectos), { idDelPago: pago.id });
   await abrirLasRevisiones(contexto, efectos.revisiones, estado, {
     clienta: idDeRelacion(guardado.clienta) ?? null,
@@ -603,6 +607,37 @@ async function aplicarCobroUnico(contexto: Contexto, cobroId: number, pago: Pago
   });
   // La primera vez que el cobro pasa a aprobado (`aprobadoEn` se escribe una sola vez): un pago repetido o una lectura vieja no llegan acá.
   if (guardado.concepto === "extra" && guardado.aprobadoEn == null && efectos.aprobadoEn !== null) await alAprobarseUnExtra(contexto, guardado);
+}
+
+/**
+ * La primera aprobación de un cobro único cuando al cliente ya no le sirve (ola final de la revisión de la rama, D40, D43): su suscripción
+ * terminó (o no tiene una viva) o su contenido se borró. El pago no se aplica: el cobro pasa a `anulado` (nada lo cuenta como pagado: ni el
+ * diseño ni un extra, que no suma un lugar ni abre `extraPagado`) y se abre `reembolsoPedido` con lo que lo identifica, una sola vez: otro
+ * aviso del mismo pago encuentra el cobro anulado y no abre otra. Una baja con período por delante todavía no terminó: lo pendiente se
+ * paga. Devuelve si lo anuló. Quien llama tiene el candado del cobro.
+ */
+async function anularSiTermino(contexto: Contexto, cobro: Cobro, efectos: EfectosDeUnPago, deQuePago: string): Promise<boolean> {
+  const primeraAprobacion = cobro.aprobadoEn == null && efectos.aprobadoEn !== null;
+  if (!primeraAprobacion) return false;
+  const clienta = idDeRelacion(cobro.clienta)!;
+  const situacion = await situacionParaUnCobroUnico(contexto.req, clienta, contexto.ahora);
+  if (situacion !== "borrado" && situacion !== "sinServicio") return false;
+  await contexto.req.payload.update({
+    collection: "cobros",
+    id: cobro.id,
+    data: {
+      estado: "anulado",
+      historial: [
+        ...(cobro.historial ?? []),
+        { en: contexto.ahora.toISOString(), de: cobro.estado, a: "anulado", fuente: contexto.fuente, quien: contexto.quien },
+      ],
+    },
+    depth: 0,
+    overrideAccess: true,
+    req: contexto.req,
+  });
+  await abrirRevision(contexto.req, "reembolsoPedido", { clienta, cobro: cobro.id, detalle: `${DETALLE_DE_UN_COBRO_DESPUES_DEL_FIN} ${deQuePago}` });
+  return true;
 }
 
 /**
@@ -757,6 +792,12 @@ export async function aplicarTransferenciaConfirmada(
   }
 
   const efectos = aplicarPago(conocido(cobro), recibido, sinPeriodo(cobro), contexto.ahora, contexto.dias);
+  // Un cobro único confirmado cuando la suscripción del cliente ya terminó (una mitad informada antes de arrepentirse) no se aplica: se
+  // anula y se devuelve, como uno que entra por Mercado Pago. La resolución (quién la confirmó) queda escrita igual.
+  if (await anularSiTermino(contexto, cobro, efectos, "Transferencia confirmada desde el panel.")) {
+    await req.payload.update({ collection: "cobros", id: cobro.id, data: resolucion, depth: 0, overrideAccess: true, req });
+    return;
+  }
   await escribirCobro(contexto, { guardado: cobro }, sinExtender(efectos), resolucion);
   await abrirLasRevisiones(contexto, efectos.revisiones, "aprobado", { clienta, cobro: cobro.id, suscripcion: suscripcionId });
   if (cobro.concepto === "extra" && cobro.aprobadoEn == null && efectos.aprobadoEn !== null) await alAprobarseUnExtra(contexto, cobro);

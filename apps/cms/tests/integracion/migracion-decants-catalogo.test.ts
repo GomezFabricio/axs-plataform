@@ -113,6 +113,7 @@ describe("la migración del catálogo extendido", () => {
       "diseno_empezado",
       "pedidos_de_arrepentimiento",
       "registro_contenido_borrado",
+      "franja_del_debito_sin_autorizar",
     ]);
   });
 

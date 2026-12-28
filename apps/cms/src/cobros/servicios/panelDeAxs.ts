@@ -11,7 +11,8 @@ import { tienePeriodicidadQueNoSeAplica } from "../dominio/estados";
 import { dependenciasDeCobros } from "../proveedor";
 import type { DependenciasDeCobros } from "../puertos";
 import { anularTransferenciasSinInformar, cerrarConLosDebitos } from "./baja";
-import { conCandado, tomarOtroCandado } from "./candado";
+import { conCandado } from "./candado";
+import { MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA, anularLosCobrosUnicos } from "./cobroUnico";
 import { datosDeUnaCortesia, motivoDeLaCortesia, planDeLaClienta } from "./cortesia";
 import { pasarDebitosACancelando } from "./debitos";
 import {
@@ -35,7 +36,7 @@ import type { EntornoDelRetorno, SuscripcionAMedidaCreada, SuscripcionIniciada }
  */
 
 export const MENSAJE_DE_UNA_CORTESIA_QUE_YA_ES = "Este cliente ya tiene una cortesía.";
-export const MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA = "Hay una transferencia informada sin confirmar: confirmala o rechazala antes.";
+export { MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA };
 export const MENSAJE_DE_LA_CORTESIA_CON_LA_BAJA = "Con la baja pedida no se pasa a cortesía: deshacé la baja primero.";
 export const MENSAJE_DEL_MISMO_PLAN = "La suscripción ya tiene ese plan y esa periodicidad.";
 export const MENSAJE_DE_LA_PERIODICIDAD_DEL_DEBITO =
@@ -123,52 +124,6 @@ export async function crearSuscripcionDeAxs(
 
 const PORQUE_DE_LA_CORTESIA = "Pasó a cortesía: {{motivo}}";
 
-const CONCEPTOS_DE_UN_COBRO_UNICO = ["diseno", "mitadDelDiseno", "extra"] as const;
-
-/**
- * La cortesía cubre el diseño (sección 8.6, D66) y no cobra extras: anula, en la transacción de quien llama, los cobros del diseño y de los
- * extras del cliente que siguen pendientes (no tienen suscripción, D80 (5), así que la conversión no los ve por ella). Toma el candado de
- * cada uno antes de releerlo, como un pago que entra (G7). Uno por transferencia informada que espera la confirmación se niega: primero se
- * confirma o se rechaza. Un pago que llegue después por el link de uno anulado no cambia nada y abre `reembolsoPedido`.
- */
-async function anularLosCobrosUnicos(r: PayloadRequest, clientaId: number, ahora: Date, quien: string): Promise<void> {
-  const { docs } = await r.payload.find({
-    collection: "cobros",
-    where: {
-      and: [
-        { clienta: { equals: clientaId } },
-        { suscripcion: { exists: false } },
-        { concepto: { in: [...CONCEPTOS_DE_UN_COBRO_UNICO] } },
-        { estado: { equals: "pendiente" } },
-      ],
-    },
-    sort: "id",
-    pagination: false,
-    depth: 0,
-    select: { referencia: true },
-    overrideAccess: true,
-    req: r,
-  });
-  for (const { referencia } of docs) await tomarOtroCandado(r, referencia);
-  const pendientes = [];
-  for (const { id } of docs) {
-    const cobro = await r.payload.findByID({ collection: "cobros", id, depth: 0, overrideAccess: true, req: r });
-    if (cobro.estado !== "pendiente") continue;
-    if (cobro.medio === "transferencia" && cobro.transferencia?.informadaEn != null) throw new ReglaIncumplida(MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA);
-    pendientes.push(cobro);
-  }
-  for (const cobro of pendientes) {
-    await r.payload.update({
-      collection: "cobros",
-      id: cobro.id,
-      data: { estado: "anulado", historial: [...(cobro.historial ?? []), { en: ahora.toISOString(), de: "pendiente", a: "anulado", fuente: "panel", quien }] },
-      depth: 0,
-      overrideAccess: true,
-      req: r,
-    });
-  }
-}
-
 /**
  * Le da una cortesía a un cliente sin suscripción viva, bajo el candado de su alta (el de `iniciarSuscripcion`): dos pedidos a la vez no
  * chocan con el índice de una sola viva, y el diseño o los extras pendientes se anulan en la misma transacción.
@@ -179,7 +134,7 @@ async function darLaCortesia(req: PayloadRequest, clientaId: number, motivo: str
     await r.payload.findByID({ collection: "clientas", id: clientaId, depth: 0, select: {}, overrideAccess: true, req: r });
     if ((await suscripcionVivaDe(r, clientaId)) !== null) throw new ReglaIncumplida(MENSAJE_DE_OTRA_SUSCRIPCION);
     const ahora = deps.reloj.ahora();
-    await anularLosCobrosUnicos(r, clientaId, ahora, quien);
+    await anularLosCobrosUnicos(r, clientaId, ahora, quien, { conUnaTransferenciaInformada: "negar", fuente: "panel" });
     const creada = await r.payload.create({
       collection: "suscripciones",
       data: datosDeUnaCortesia(clientaId, plan, motivo, quien, ahora),
@@ -240,7 +195,7 @@ export async function pasarACortesia(
     });
     if (esperando > 0) throw new ReglaIncumplida(MENSAJE_DE_UNA_TRANSFERENCIA_QUE_ESPERA);
 
-    await anularLosCobrosUnicos(r, clientaId, ahora, quien);
+    await anularLosCobrosUnicos(r, clientaId, ahora, quien, { conUnaTransferenciaInformada: "negar", fuente: "panel" });
     const paraCancelar = await pasarDebitosACancelando(r, actual.id);
     await anularTransferenciasSinInformar(r, actual.id, ahora, quien);
     await r.payload.update({

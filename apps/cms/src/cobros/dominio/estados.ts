@@ -121,6 +121,19 @@ export function estaTerminada(s: Pick<SuscripcionParaEstado, "terminadaEn" | "ba
 }
 
 /**
+ * El servicio ya terminó en `ahora`: la suscripción se borró, llegó su `terminadaEn` (un arrepentimiento, una baja cumplida, un borrado) o
+ * pidió la baja y su período pagado ya pasó. A diferencia de `estaTerminada`, una baja pedida con período por delante todavía no terminó:
+ * lo que el cliente dejó pendiente (el diseño, un extra) se puede pagar hasta ese momento. Lo mira un cobro único al aprobarse y al
+ * ofrecerse (ola final de la revisión de la rama).
+ */
+export function terminoElServicio(s: Pick<SuscripcionParaEstado, "borrada" | "terminadaEn" | "bajaPedidaEn" | "pagadoHasta">, ahora: Date): boolean {
+  comprobarAhora(ahora);
+  if (s.borrada) return true;
+  if (s.terminadaEn !== null && ahora.getTime() >= s.terminadaEn.getTime()) return true;
+  return bajaCumplida(s, ahora);
+}
+
+/**
  * Si la suscripción empieza su servicio cuando el sitio se publica (sección 8.2, D20, G6): la del plan a medida que se paga (ni
  * cortesía, que cubre el diseño y no tiene período) y que todavía no empezó. La lee la regla del diseño pagado y `alPublicar`, así las
  * dos dicen lo mismo de cuál es la primera publicación.

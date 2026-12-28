@@ -275,6 +275,29 @@ describe("la secuencia de impago", () => {
   });
 });
 
+describe("un a medida recién publicado, sin ningún período pagado (ola final, I2)", () => {
+  it.each(["automatico", "transferencia"] as const)(
+    "por %s entra en la gracia sin suscripcionEnGracia ni el correo de que no se pudo cobrar, y después se pausa como siempre",
+    async (medio) => {
+      const caso = await unCaso({ plan: "aMedida", medio, estado: "activa", pagadoHasta: null, inicioDelServicio: PAGADO_HASTA });
+
+      await avanzarEl("2027-03-11T10:00:00-03:00");
+
+      expect((await leer(caso.suscripcion)).estado).toBe("enGracia");
+      expect(await sucesosDe(caso.suscripcion, "suscripcionEnGracia")).toEqual([]);
+      expect(recibidos(caso.titular.email, CORREOS_INICIALES.cobroFallido.asunto)).toEqual([]);
+      expect(recibidos(caso.pagadora, CORREOS_INICIALES.cobroFallido.asunto)).toEqual([]);
+
+      await avanzarEl("2027-03-18T00:00:00-03:00");
+      expect((await leer(caso.suscripcion)).estado).toBe("pausada");
+      expect((await sucesosDe(caso.suscripcion, "suscripcionPausada")).map((fila) => fila.datos)).toEqual([
+        { tipo: "suscripcionPausada", clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id, periodo: PAGADO_HASTA, conservadoHasta: CONSERVADO_HASTA },
+      ]);
+      expect(recibidos(caso.titular.email, CORREOS_INICIALES.sitioPausado.asunto)).toHaveLength(1);
+    },
+  );
+});
+
 describe("el estado guardado que quedó viejo", () => {
   /** Una suscripción por transferencia vencida el 10, con la transferencia del período informada el 9 (sostiene la gracia, D39). */
   async function conUnaTransferenciaInformada(): Promise<{ caso: Caso; cobro: Cobro }> {

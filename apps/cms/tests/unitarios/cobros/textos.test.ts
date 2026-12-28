@@ -6,6 +6,7 @@ import {
   MARCAS_DE_CORREO,
   TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTOS_INICIALES_DE_LA_FRANJA,
+  TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR,
   TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
   TIPOS_DE_CORREO,
@@ -107,6 +108,7 @@ describe("los textos iniciales", () => {
   const TODOS = [
     TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
     ...ESTADOS_CON_FRANJA.map((estado) => TEXTOS_INICIALES_DE_LA_FRANJA[estado]),
+    TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR,
     ...TIPOS_DE_CORREO.flatMap((tipo) => [CORREOS_INICIALES[tipo].asunto, CORREOS_INICIALES[tipo].cuerpo]),
     ...TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO.map((texto) => TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO[texto]),
   ];
@@ -118,7 +120,7 @@ describe("los textos iniciales", () => {
   });
 
   it("ninguno lleva raya larga ni dice «clienta»: «cliente» y voseo", () => {
-    expect(TODOS).toHaveLength(1 + 3 + 30 + 3);
+    expect(TODOS).toHaveLength(1 + 4 + 30 + 3);
     for (const texto of TODOS) {
       expect(texto).not.toContain("—");
       expect(texto).not.toMatch(/clienta/i);
@@ -141,6 +143,7 @@ describe("los textos iniciales", () => {
     expect(TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE.length).toBeGreaterThanOrEqual(sitioNoDisponible.minimo);
     expect(TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE.length).toBeLessThanOrEqual(sitioNoDisponible.maximo);
     for (const estado of ESTADOS_CON_FRANJA) expect(TEXTOS_INICIALES_DE_LA_FRANJA[estado].length).toBeLessThanOrEqual(franja.maximo);
+    expect(TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR.length).toBeLessThanOrEqual(franja.maximo);
     for (const tipo of TIPOS_DE_CORREO) {
       expect(CORREOS_INICIALES[tipo].asunto.length).toBeLessThanOrEqual(asunto.maximo);
       expect(CORREOS_INICIALES[tipo].cuerpo.length).toBeLessThanOrEqual(cuerpo.maximo);

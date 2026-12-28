@@ -16,6 +16,7 @@ import { BLOQUES } from "../../secciones/bloques";
 import { calcularEstado, sePuedeBorrarElContenido } from "../dominio/estados";
 import type { DependenciasDeCobros } from "../puertos";
 import { cerrarConLosDebitos } from "./baja";
+import { anularLosCobrosUnicos } from "./cobroUnico";
 import { pasarACancelandoLosQueCobran } from "./debitos";
 import { quienOpera } from "./iniciarSuscripcion";
 import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "./servicioDisponible";
@@ -243,6 +244,9 @@ async function borrarBajoElCandado(
     req: r,
   });
   if (otrasVivas > 0) throw new ReglaIncumplida(MENSAJE_DE_OTRA_SUSCRIPCION_VIVA);
+  // El diseño y los extras que quedaron sin pagar ya no se cobran (ola final): se anulan acá, y un pago que llegue después por su link se
+  // devuelve. Uno por transferencia informada que espera se niega: Axs lo confirma o lo rechaza antes.
+  await anularLosCobrosUnicos(r, clientaId, ahora, quien.historial, { conUnaTransferenciaInformada: "negar", fuente: "panel" });
 
   const delCliente: Where = { clienta: { equals: clientaId } };
   const { docs: fotos } = await r.payload.db.find<Record<string, unknown> & { id: number }>({ collection: "medios", where: delCliente, pagination: false, req: r });

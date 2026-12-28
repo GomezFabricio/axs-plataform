@@ -996,6 +996,8 @@ describe("una suscripción terminada (Foco 8, D40, D43)", () => {
 describe("los cobros únicos", () => {
   it("un pago de un cobro único lo aprueba una vez y no extiende ninguna suscripción", async () => {
     const clienta = await crearClienta({ sinSuscripcion: true });
+    // Con una suscripción viva: sin ella, el pago de un extra no se aplica y se devuelve (ola final, D91).
+    const viva = await crearSuscripcion(clienta);
     const referencia = nuevaReferencia();
     const cobro = await crearCobro(clienta, { concepto: "extra", extra: "dominio", monto: 15000, referencia });
     const pago = deps.proveedor.simularPago(referencia, "aprobado", { monto: pesos(15000) });
@@ -1010,6 +1012,7 @@ describe("los cobros únicos", () => {
     expect(guardado.historial).toHaveLength(1);
     // Un extra que no es la sección adicional deja una sola revisión para que Axs lo haga (sección 8.4, tarea 15), aunque el aviso se repita.
     expect((await revisionesDe(clienta)).map(({ tipo, cobro: deLaRevision }) => [tipo, deLaRevision])).toEqual([["extraPagado", cobro.id]]);
+    expect((await payload.findByID({ collection: "suscripciones", id: viva.id, depth: 0, overrideAccess: true })).pagadoHasta).toBe(viva.pagadoHasta);
   });
 
   it("un cobro único de un período extiende su suscripción como un pago", async () => {

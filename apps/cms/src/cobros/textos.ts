@@ -81,6 +81,8 @@ export type TextoDeLaPaginaDelArrepentimiento = (typeof TEXTOS_DE_LA_PAGINA_DEL_
 export interface TextosDeCobros {
   textoDelSitioNoDisponible: string;
   textosDeLaFranja: Record<EstadoConFranja, string>;
+  /** La franja de un débito sin autorizar: en la gracia sin ningún período pagado (un a medida recién publicado, ola final). */
+  franjaDelDebitoSinAutorizar: string;
   correos: Record<TipoDeCorreo, TextoDeCorreo>;
   paginaDelArrepentimiento: Record<TextoDeLaPaginaDelArrepentimiento, string>;
 }
@@ -102,6 +104,12 @@ export const TEXTOS_INICIALES_DE_LA_FRANJA: Readonly<Record<EstadoConFranja, str
   pausada: "Tu sitio está pausado y los visitantes ven una página neutra. Pagá desde acá y vuelve a estar en el aire al instante.",
   vencida: "Tu suscripción venció. Pagá desde acá para recuperar tu sitio antes de que se borre su contenido.",
 };
+
+/**
+ * La franja en la gracia de una suscripción por débito automático que nunca pagó un período (un a medida recién publicado, D20): no falló
+ * ningún cobro, falta que la clienta autorice el débito (ola final de la revisión de la rama, I2). Texto inicial a confirmar por Fabricio.
+ */
+export const TEXTO_INICIAL_DE_LA_FRANJA_DEL_DEBITO_SIN_AUTORIZAR = "Falta autorizar tu débito: hacelo desde acá para que tu sitio no se pause.";
 
 export const TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO: Readonly<Record<TextoDeLaPaginaDelArrepentimiento, string>> = {
   explicacion: "Si confirmás, tu sitio sale del aire en este momento y te escribimos para devolverte lo que pagaste.",

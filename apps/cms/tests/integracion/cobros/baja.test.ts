@@ -12,7 +12,10 @@ import {
   deshacerLaBaja,
   marcarElDisenoEmpezado,
 } from "@/cobros/servicios/baja";
-import { abrirRevision } from "@/cobros/servicios/aplicarPagoGuardado";
+import { abrirRevision, aplicarPagoDelProveedor } from "@/cobros/servicios/aplicarPagoGuardado";
+import { cobrarElDisenoPorTransferencia, crearCobroUnico, disenoPagado } from "@/cobros/servicios/cobroUnico";
+import { confirmarTransferencia, informarTransferencia } from "@/cobros/servicios/transferencias";
+import { pesos } from "@/cobros/dominio/dinero";
 import { MENSAJE_CON_LA_BAJA_PEDIDA, MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA, pedirDebito } from "@/cobros/servicios/iniciarSuscripcion";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
@@ -28,6 +31,8 @@ import {
   crearCobro,
   crearDuena,
   crearEditora,
+  crearPerfil,
+  crearPersona,
   crearSuscripcion,
   obtenerPayloadDeTest,
   peticionDe,
@@ -700,5 +705,50 @@ describe("el plazo del diseño, después de la re-revisión de la tarea 21", () 
     await arrepentirse(payload, conPeriodo.suscripcion.id, deps, "panel");
     expect(await devolucionesDe(periodo.id)).toHaveLength(1);
     expect(await devolucionesDe(conPeriodo.disenos[0]!.id)).toEqual([]);
+  });
+});
+
+describe("los cobros únicos pendientes al arrepentirse (ola final, D40, D43)", () => {
+  it("arrepentirse anula el diseño y los extras pendientes; uno informado queda, y confirmarlo después no lo aplica y abre reembolsoPedido", async () => {
+    const caso = await unCaso();
+    await payload.updateGlobal({ slug: "parametros", data: { cobros: { datosDeTransferencia: "Alias axs.cobros." } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    const deAxs = await peticionDe(await crearAdministradorAxs());
+    try {
+      const extra = await crearCobroUnico(deAxs, { clientaId: caso.clienta.id, concepto: "extra", extra: "dominio", medio: "mercadoPago" }, deps);
+      const mitades = await cobrarElDisenoPorTransferencia(deAxs, caso.clienta.id, deps);
+      await informarTransferencia(await peticionDe(caso.titular), mitades.primeraMitad.cobroId, "Desde el Banco de Formosa.", deps);
+
+      await arrepentirse(payload, caso.suscripcion.id, deps, "panel");
+
+      const estadoDe = async (id: number) => (await payload.findByID({ collection: "cobros", id, depth: 0, overrideAccess: true })).estado;
+      expect([await estadoDe(extra.cobroId), await estadoDe(mitades.segundaMitad.cobroId), await estadoDe(mitades.primeraMitad.cobroId)]).toEqual([
+        "anulado",
+        "anulado",
+        "pendiente",
+      ]);
+
+      // El link del extra anulado que se paga igual: no se aplica y se devuelve.
+      const { referencia } = await payload.findByID({ collection: "cobros", id: extra.cobroId, depth: 0, overrideAccess: true });
+      await aplicarPagoDelProveedor(payload, { pago: deps.proveedor.simularPago(referencia, "aprobado", { monto: pesos(15000) }) }, "aviso", deps);
+      // La mitad informada antes del arrepentimiento que Axs confirma después: tampoco se aplica, y se devuelve.
+      const confirma = await crearPersona({ tipo: "axs", alcance: "todas", perfiles: [await crearPerfil({ tipo: "axs", permisos: ["cobros.confirmarTransferencias"] })] });
+      await confirmarTransferencia(await peticionDe(confirma), mitades.primeraMitad.cobroId, deps);
+
+      const mitad = await payload.findByID({ collection: "cobros", id: mitades.primeraMitad.cobroId, depth: 0, overrideAccess: true });
+      expect(mitad).toMatchObject({ estado: "anulado", aprobadoEn: null });
+      expect(mitad.transferencia?.confirmadaPor).toBe(confirma.id);
+      expect(await estadoDe(extra.cobroId)).toBe("anulado");
+      expect(await disenoPagado(await peticionDeSistema(), caso.clienta.id)).toBe(false);
+      const { docs } = await payload.find({
+        collection: "revisiones-de-cobros",
+        where: { and: [{ tipo: { equals: "reembolsoPedido" } }, { cobro: { in: [extra.cobroId, mitades.primeraMitad.cobroId] } }] },
+        depth: 0,
+        overrideAccess: true,
+        pagination: false,
+      });
+      expect(docs.map((revision) => revision.cobro).sort()).toEqual([extra.cobroId, mitades.primeraMitad.cobroId].sort());
+    } finally {
+      await payload.updateGlobal({ slug: "parametros", data: { cobros: { datosDeTransferencia: "" } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    }
   });
 });

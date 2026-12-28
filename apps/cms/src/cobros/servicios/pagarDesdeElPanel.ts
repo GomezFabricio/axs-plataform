@@ -8,6 +8,7 @@ import { dependenciasDeCobros } from "../proveedor";
 import type { DependenciasDeCobros } from "../puertos";
 import { completarLinkCortado } from "./cobroUnico";
 import { MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE, completarOReservarDebito, pedirDebitoParaCambiarElMedio, suscripcionTerminada } from "./iniciarSuscripcion";
+import { situacionParaUnCobroUnico } from "./servicioDisponible";
 import { MENSAJE_DEL_COBRO_AJENO } from "./transferencias";
 
 /**
@@ -87,6 +88,9 @@ async function linkDeUnCobro(req: PayloadRequest, cobroId: number, deps: Depende
     throw new ReglaIncumplida(MENSAJE_SIN_NADA_QUE_PAGAR);
   }
   if (cobro.venceEl != null && Date.parse(cobro.venceEl) < deps.reloj.ahora().getTime()) throw new ReglaIncumplida(MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE);
+  // Con la suscripción terminada (o el contenido borrado), un pago que entrara se devolvería (ola final, D40, D43): no se da el link.
+  const situacion = await situacionParaUnCobroUnico(req, clientaId, deps.reloj.ahora());
+  if (situacion === "borrado" || situacion === "sinServicio") throw new ReglaIncumplida(MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA);
   const link = await completarLinkCortado(req.payload, cobroId, deps);
   if (link?.urlDePago === undefined) throw new ReglaIncumplida(MENSAJE_SIN_NADA_QUE_PAGAR);
   return { urlDePago: link.urlDePago };

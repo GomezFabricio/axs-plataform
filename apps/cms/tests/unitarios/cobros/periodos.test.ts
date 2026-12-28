@@ -93,3 +93,14 @@ describe("diaArgentino", () => {
     expect(diaArgentino(enArgentina("2027-03-11T00:00:00.000"))).toBe("2027-03-11");
   });
 });
+
+describe("la zona de la suite (ola final, M4)", () => {
+  it("los tests corren en UTC y no en la hora de la máquina: los días de Argentina se prueban con los bordes del día en otra zona", () => {
+    expect(process.env["TZ"]).toBe("UTC");
+    expect(new Date("2027-03-10T12:00:00-03:00").getTimezoneOffset()).toBe(0);
+    // A las 22:00 de Argentina ya es el día siguiente en el servidor, y el día de cobros sigue siendo el de Argentina.
+    const noche = new Date("2027-03-10T22:00:00-03:00");
+    expect(noche.getDate()).toBe(11);
+    expect(diaArgentino(noche)).toBe("2027-03-10");
+  });
+});

@@ -341,6 +341,17 @@ describe("la lista «Cobros»", () => {
     expect((await listaDeSuscripciones(await peticionDe(duenoDeAxs), {}, { ahora })).cobradoEnElMes).toBe(antes + 12345);
   });
 
+  it("lo cobrado en el mes no suma un cobro que se devolvió, tuvo un contracargo o está en disputa (ola final, M7)", async () => {
+    const ahora = deps.reloj.ahora();
+    const antes = (await listaDeSuscripciones(await peticionDe(duenoDeAxs), {}, { ahora })).cobradoEnElMes;
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const aprobadoEn = iso("2027-03-02T10:00:00-03:00");
+    await crearCobro(clienta, { estado: "aprobado", monto: 700, aprobadoEn });
+    for (const estado of ["reembolsado", "contracargo", "enDisputa"] as const) await crearCobro(clienta, { estado, monto: 12345, aprobadoEn });
+
+    expect((await listaDeSuscripciones(await peticionDe(duenoDeAxs), {}, { ahora })).cobradoEnElMes).toBe(antes + 700);
+  });
+
   it("una suscripción con un aumento que no se le pudo avisar se marca en la lista y en la ficha", async () => {
     const { suscripcion } = await unCliente(dias(20));
     const lista = await crearListaDePrecios({
@@ -888,12 +899,14 @@ describe("ronda 1 de la revisión", () => {
     await cargarDatosDeTransferencia();
     const clienta = await crearClienta({ sinSuscripcion: true });
     const req = await peticionDe(duenoDeAxs);
-    const { primeraMitad, segundaMitad } = await cobrarElDisenoPorTransferencia(req, clienta.id, deps);
+    // Sin suscripción viva el servicio ya no cobra el diseño (ola final): las mitades pendientes quedaron de antes.
+    const mitades = [];
+    for (const monto of [150000, 150000]) mitades.push(await crearCobro(clienta, { concepto: "mitadDelDiseno", monto, medio: "transferencia" }));
 
     await pasarACortesia(req, clienta.id, "Demo para la cámara de comercio", deps);
 
-    for (const { cobroId } of [primeraMitad, segundaMitad]) {
-      expect((await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true })).estado).toBe("anulado");
+    for (const { id } of mitades) {
+      expect((await payload.findByID({ collection: "cobros", id, depth: 0, overrideAccess: true })).estado).toBe("anulado");
     }
   });
 
