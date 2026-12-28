@@ -259,6 +259,7 @@ Cada línea tiene su test en la tarea que la nombra.
   | enlaces | `imagen` (solo en `conFoto`, obligatoria ahí) | | |
 
   El contador («Se ven 9 perfumes») y el estado vacío usan los textos de los filtros que ya existen.
+- **Corrección por D8 (2026-12-28), manda sobre DP14 y sobre todo paso de este plan que nombre la leyenda:** decants no muestra «Imagen ilustrativa» ni avisos parecidos en ninguna sección. La leyenda solo se dibuja cuando el sitio tiene cargado su texto (`textosDeFotos.ilustrativa`); decants lo deja vacío y el campo pasa a opcional, con un test de que sin texto no hay leyenda. Las fotos ilustrativas se aceptan en todas las secciones de decants (la regla de publicación se acota por molde, patrón DP3), y la marca `esIlustrativa` se conserva sin mostrarse. Los tests que esperaban la leyenda en decants pasan a esperar que no esté; Acosta no cambia.
 - **DP14. La foto de «Qué es un decant» puede ser ilustrativa** (D5: la de la maqueta es generada): la regla de las fotos ilustrativas
   suma `decantsQueEs` a los lugares donde se aceptan, siempre con la leyenda de `textosDeFotos.ilustrativa` debajo (fuera de la foto).
   El mensaje para los demás lugares pasa a `«<lugar>» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto o en «Qué es un decant».`
