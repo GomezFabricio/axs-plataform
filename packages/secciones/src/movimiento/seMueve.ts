@@ -12,7 +12,11 @@ import { ESTILO_POR_OMISION, seMueveSegun } from "./seMueveSegun";
  * `@media (prefers-reduced-motion: reduce)` y `[data-movimiento="sin-animacion"]` (cada sitio dice sus reglas).
  */
 
-const MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
+/**
+ * La consulta del pedido de menos movimiento. Se exporta para lo que la decide sin JavaScript (el `<source media>` del cuadro quieto
+ * del giro): así la consulta se escribe en un solo lugar, y nadie más le pregunta al dispositivo desde JavaScript.
+ */
+export const MENOS_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
 
 export const ContextoDeMovimiento = createContext<ClaveEstilo>(ESTILO_POR_OMISION);
 

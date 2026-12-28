@@ -9,7 +9,7 @@ import configuracion from "../next.config";
  * (`?v=`), así que un archivo rehecho tiene otra dirección y la caché puede durar un año. La regla va archivo por archivo, solo para los
  * del manifiesto: una regla para toda la carpeta le pondría `immutable` también al 404 de un archivo que falta. Que cada archivo del
  * manifiesto esté en `public/lujo/` con su suma lo comprueba `verificar.mjs` antes del build. Con el cuadro de inicio opcional de la
- * pasarela (tarea 17), sus dos archivos entran en la regla.
+ * pasarela (tarea 17), sus dos archivos entran en la regla; un giro (DP6 del rediseño), sus ocho.
  */
 
 const MANIFIESTO_DE_PRUEBA: ManifiestoDeLujo = {
@@ -27,6 +27,16 @@ const MANIFIESTO_DE_PRUEBA: ManifiestoDeLujo = {
     entrada: { grande: "botella-dos/entrada-1080.mp4?v=9", chico: "botella-dos/entrada-720.mp4?v=10" },
     giro: { grande: "botella-dos/giro-1080.mp4?v=11", chico: "botella-dos/giro-720.mp4?v=12" },
     salida: { grande: "botella-dos/salida-1080.mp4?v=13", chico: "botella-dos/salida-720.mp4?v=14" },
+  },
+  // Un giro (DP6 del rediseño): los dos cuadros quietos y el bucle en dos tamaños y dos formatos.
+  "botella-tres": {
+    tipo: "giro",
+    inicio: { grande: "botella-tres/inicio-1080.webp?v=15", chico: "botella-tres/inicio-720.webp?v=16" },
+    final: { grande: "botella-tres/final-1080.webp?v=17", chico: "botella-tres/final-720.webp?v=18" },
+    bucle: {
+      grande: { mp4: "botella-tres/bucle-1080.mp4?v=19", webm: "botella-tres/bucle-1080.webm?v=20" },
+      chico: { mp4: "botella-tres/bucle-720.mp4?v=21", webm: "botella-tres/bucle-720.webm?v=22" },
+    },
   },
 };
 
@@ -47,13 +57,31 @@ describe("la configuración de Next", () => {
   it("cada archivo del manifiesto se guarda un año y no se vuelve a pedir, con el cuadro de inicio si lo tiene", () => {
     const reglas = reglasDeLaCacheDelMaterial(MANIFIESTO_DE_PRUEBA);
 
-    // La primera: póster, cuadro de inicio y tres tramos, cada uno en dos tamaños (10). La segunda, sin cuadro de inicio (8).
-    expect(reglas).toHaveLength(18);
+    // La primera: póster, cuadro de inicio y tres tramos, cada uno en dos tamaños (10). La segunda, sin cuadro de inicio (8). El giro,
+    // sus ocho archivos (8).
+    expect(reglas).toHaveLength(26);
     for (const ruta of ["/lujo/botella-uno/giro-1080.mp4", "/lujo/botella-uno/poster-720.webp", "/lujo/botella-uno/inicio-1440.webp", "/lujo/botella-uno/inicio-720.webp"]) {
       expect(cabecerasDe(reglas, ruta)["Cache-Control"], ruta).toBe("public, max-age=31536000, immutable");
     }
     // Sin cuadro de inicio, no hay regla para uno.
     expect(cabecerasDe(reglas, "/lujo/botella-dos/inicio-720.webp")).toEqual({});
+  });
+
+  it("los ocho archivos de un giro llevan la caché de un año: los dos cuadros y el bucle en dos tamaños y dos formatos", () => {
+    const reglas = reglasDeLaCacheDelMaterial(MANIFIESTO_DE_PRUEBA);
+    const delGiro = reglas.map(({ source }) => source).filter((ruta) => ruta.startsWith("/lujo/botella-tres/"));
+
+    expect(delGiro).toEqual([
+      "/lujo/botella-tres/bucle-1080.mp4",
+      "/lujo/botella-tres/bucle-1080.webm",
+      "/lujo/botella-tres/bucle-720.mp4",
+      "/lujo/botella-tres/bucle-720.webm",
+      "/lujo/botella-tres/final-1080.webp",
+      "/lujo/botella-tres/final-720.webp",
+      "/lujo/botella-tres/inicio-1080.webp",
+      "/lujo/botella-tres/inicio-720.webp",
+    ]);
+    for (const ruta of delGiro) expect(cabecerasDe(reglas, ruta)["Cache-Control"], ruta).toBe("public, max-age=31536000, immutable");
   });
 
   it("un archivo que el manifiesto no tiene (un 404) no lleva la caché de un año", () => {
