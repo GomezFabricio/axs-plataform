@@ -1,6 +1,7 @@
 import type { Registro } from "../renderizador/registro";
 import { Grilla } from "./catalogo/Grilla";
 import { Lista } from "./catalogo/Lista";
+import { Vitrina as VitrinaDelCatalogo } from "./vitrina/Vitrina";
 import { Protagonista } from "./destacados/Protagonista";
 import { Tira as TiraDeDestacados } from "./destacados/Tira";
 import { Datos } from "./local/Datos";
@@ -47,7 +48,7 @@ export const REGISTRO_DE_CATALOGO: Registro = {
   cifras: { franja: FranjaDeCifras, destacada: Destacada },
   propuestas: { destacadaYLista: PropuestaDestacadaYLista, filas: Filas },
   contenidos: { tira: TiraDeContenidos, cuadricula: Cuadricula },
-  catalogo: { grilla: Grilla, lista: Lista },
+  catalogo: { grilla: Grilla, lista: Lista, vitrina: VitrinaDelCatalogo },
   destacados: { protagonista: Protagonista, tira: TiraDeDestacados },
   promociones: { precios: Precios, vitrina: Vitrina },
   local: { fotoYDatos: FotoYDatos, datos: Datos },
