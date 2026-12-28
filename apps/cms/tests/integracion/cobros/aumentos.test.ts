@@ -5,6 +5,7 @@ import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { alSuceder, olvidarOyentes } from "@/cobros/eventos";
 import type { MensajeDeCorreo } from "@/cobros/puertos";
 import { aplicarAumentos } from "@/cobros/servicios/aumentos";
+import { avanzar } from "@/cobros/servicios/avanzar";
 import { oyenteDeCorreos } from "@/cobros/servicios/avisar";
 import { claveDelCandadoDeUnaLista, tomarOtroCandado } from "@/cobros/servicios/candado";
 import { CORREOS_INICIALES, lineaDelPrecioDeHoy } from "@/cobros/textos";
@@ -445,5 +446,15 @@ describe("los cupones que terminan", () => {
     expect(otros).toEqual([]);
     expect(correo?.texto).toContain("termina el 10 de abril de 2027");
     expect(correo?.texto).toContain("Desde ahí pagás $29.900");
+  });
+
+  it("avanzar es quien los termina: un cupón de un período, pagado, pasa al precio de lista en la corrida", async () => {
+    const caso = await unCaso({ monto: 26910, montoSinCupon: 29900, descuento: 2990, periodosConDescuento: 1 });
+    await periodoPagado(caso, 3);
+
+    deps.reloj.fijarEn("2027-03-20T12:00:00-03:00");
+    await avanzar(payload, deps);
+
+    expect((await leer(caso.suscripcion)).monto).toBe(29900);
   });
 });

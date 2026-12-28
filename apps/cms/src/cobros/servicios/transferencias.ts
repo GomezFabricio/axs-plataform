@@ -208,50 +208,58 @@ export async function crearCobroDeRenovacion(
   const quien = quienOpera(req);
   return conCandado(req.payload, suscripcion.referencia, async (r) => {
     const s = await r.payload.findByID({ collection: "suscripciones", id: suscripcion.id, depth: 0, overrideAccess: true, req: r });
-    const ahora = deps.reloj.ahora();
-    if (s.medio !== "transferencia" || s.pagadoHasta == null || s.bajaPedidaEn != null || suscripcionTerminada(s, ahora)) return null;
-    const { diasDeAvisoDeRenovacion } = await diasDeCobros(r);
-    const venceEl = new Date(s.pagadoHasta).toISOString();
-    if (ahora.getTime() < sumarDias(new Date(venceEl), -diasDeAvisoDeRenovacion).getTime()) return null;
-
-    const { docs } = await r.payload.find({
-      collection: "cobros",
-      where: {
-        and: [
-          { suscripcion: { equals: s.id } },
-          { concepto: { equals: "periodo" } },
-          { medio: { equals: "transferencia" } },
-          { or: [{ estado: { equals: "pendiente" } }, { and: [{ estado: { equals: "aprobado" } }, { venceEl: { equals: venceEl } }] }] },
-        ],
-      },
-      sort: "id",
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-      req: r,
-    });
-    const yaEsta = docs[0];
-    if (yaEsta !== undefined) return { cobroId: yaEsta.id, venceEl: new Date(yaEsta.venceEl ?? venceEl).toISOString(), creado: false };
-
-    const cobro = await r.payload.create({
-      collection: "cobros",
-      data: {
-        clienta: idDeRelacion(s.clienta)!,
-        suscripcion: s.id,
-        concepto: "periodo",
-        monto: s.monto,
-        medio: "transferencia",
-        estado: "pendiente",
-        referencia: nuevaReferencia(),
-        venceEl,
-        historial: [{ en: ahora.toISOString(), a: "pendiente", quien }],
-      },
-      depth: 0,
-      overrideAccess: true,
-      req: r,
-    });
-    // El correo `renovacionPorTransferencia` (tarea 17): solo con el cobro nuevo, así pedirlo otra vez no avisa de nuevo.
-    await anotarSuceso(r, { tipo: "renovacionPedida", clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id, cobroId: cobro.id }, deps.reloj);
-    return { cobroId: cobro.id, venceEl, creado: true };
+    return renovarConElCandado(r, s, quien, deps);
   });
+}
+
+/**
+ * Lo de `crearCobroDeRenovacion` para quien ya tiene el candado de la suscripción y la leyó adentro (`cobros:avanzar`, que pasa por cada
+ * suscripción con su propio candado): escribe con `r`, en su transacción. Quien llama ya decidió quién opera.
+ */
+export async function renovarConElCandado(r: PayloadRequest, s: Suscripcion, quien: string, deps: Dependencias): Promise<CobroDeRenovacion | null> {
+  const ahora = deps.reloj.ahora();
+  if (s.medio !== "transferencia" || s.pagadoHasta == null || s.bajaPedidaEn != null || suscripcionTerminada(s, ahora)) return null;
+  const { diasDeAvisoDeRenovacion } = await diasDeCobros(r);
+  const venceEl = new Date(s.pagadoHasta).toISOString();
+  if (ahora.getTime() < sumarDias(new Date(venceEl), -diasDeAvisoDeRenovacion).getTime()) return null;
+
+  const { docs } = await r.payload.find({
+    collection: "cobros",
+    where: {
+      and: [
+        { suscripcion: { equals: s.id } },
+        { concepto: { equals: "periodo" } },
+        { medio: { equals: "transferencia" } },
+        { or: [{ estado: { equals: "pendiente" } }, { and: [{ estado: { equals: "aprobado" } }, { venceEl: { equals: venceEl } }] }] },
+      ],
+    },
+    sort: "id",
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req: r,
+  });
+  const yaEsta = docs[0];
+  if (yaEsta !== undefined) return { cobroId: yaEsta.id, venceEl: new Date(yaEsta.venceEl ?? venceEl).toISOString(), creado: false };
+
+  const cobro = await r.payload.create({
+    collection: "cobros",
+    data: {
+      clienta: idDeRelacion(s.clienta)!,
+      suscripcion: s.id,
+      concepto: "periodo",
+      monto: s.monto,
+      medio: "transferencia",
+      estado: "pendiente",
+      referencia: nuevaReferencia(),
+      venceEl,
+      historial: [{ en: ahora.toISOString(), a: "pendiente", quien }],
+    },
+    depth: 0,
+    overrideAccess: true,
+    req: r,
+  });
+  // El correo `renovacionPorTransferencia` (tarea 17): solo con el cobro nuevo, así pedirlo otra vez no avisa de nuevo.
+  await anotarSuceso(r, { tipo: "renovacionPedida", clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id, cobroId: cobro.id }, deps.reloj);
+  return { cobroId: cobro.id, venceEl, creado: true };
 }
