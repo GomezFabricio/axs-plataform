@@ -2,7 +2,15 @@ import { estaActiva, puede } from "../permisos/motor";
 import type { ClavePermiso } from "../permisos/catalogo";
 import type { Persona } from "../permisos/tipos";
 import type { Espacio } from "./eleccionDelEspacio";
-import { RUTA_DE_CLIENTAS, RUTA_DE_EQUIPO, RUTA_DE_FOTOS_Y_VIDEOS, RUTA_DE_PERSONAS, RUTA_DE_PRODUCTOS, rutaDelPanel } from "./rutas";
+import {
+  RUTA_DE_CLIENTAS,
+  RUTA_DE_EQUIPO,
+  RUTA_DE_FOTOS_Y_VIDEOS,
+  RUTA_DE_PERSONAS,
+  RUTA_DE_PRODUCTOS,
+  RUTA_DE_SUSCRIPCION,
+  rutaDelPanel,
+} from "./rutas";
 
 /**
  * El menú lateral como datos: qué ítems ve cada persona en cada espacio. Es presentación: el menú no
@@ -23,6 +31,7 @@ export type IdDeItem =
   | "productos"
   | "archivos"
   | "equipo"
+  | "suscripcion"
   | "verSitio";
 
 export interface ItemDelMenu {
@@ -107,6 +116,10 @@ function itemsDeUnaClienta(persona: Persona, contexto: ContextoDelMenu): ItemDel
   }
   if (puede(persona, "personas.ver")) {
     items.push(item("equipo", propia ? "Mi equipo" : "Equipo", "users", rutaDelPanel(contexto.rutaDelAdmin, RUTA_DE_EQUIPO)));
+  }
+  // La suscripción y los cobros del cliente: con `cobros.ver`, el permiso con que se leen (diseño de suscripciones y cobros, sección 11).
+  if (puede(persona, "cobros.ver")) {
+    items.push(item("suscripcion", "Suscripción", "receipt", rutaDelPanel(contexto.rutaDelAdmin, RUTA_DE_SUSCRIPCION)));
   }
   if (contexto.urlDelSitio !== null) {
     items.push(item("verSitio", "Ver el sitio", "globe", contexto.urlDelSitio, null, true));

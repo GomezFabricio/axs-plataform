@@ -2614,3 +2614,214 @@ body {
   color: var(--acento);
   font-size: 1.5em;
 }
+
+/* ---- Suscripción y franja de cobros (diseño de suscripciones y cobros, sección 11) ---- */
+
+/* La franja va en `admin.components.header`, arriba del menú y de cada vista: el color de alerta suave, con su ícono (el color no es
+   lo único que lo dice) y el botón que lleva a pagar. Lee a 16px como las vistas, porque Payload fija 13px en `html`. */
+.axs-franja {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--tinta);
+  background: var(--alerta-suave);
+  border-bottom: 1px solid oklch(0.88 0.05 28);
+}
+
+.axs-franja__contenido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1em;
+  max-width: 80em;
+  margin: 0 auto;
+  padding: 0.625em clamp(1em, 3vw, 2em);
+}
+
+.axs-franja__icono {
+  flex: none;
+  font-size: 1.4em;
+  color: var(--alerta);
+}
+
+.axs-franja__texto {
+  flex: 1 1 18em;
+  min-width: 0;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.axs-franja__accion {
+  flex: none;
+}
+
+.axs-estado--alerta {
+  color: var(--alerta);
+}
+
+/* Lo contratado: el estado arriba y los datos en columnas que se acomodan solas; en un celular, uno debajo del otro. */
+.axs-contrato {
+  padding: 1.25em 1.5em 1.5em;
+  border-radius: var(--r);
+  background: var(--lateral);
+}
+
+.axs-contrato .axs-estado {
+  margin: 0 0 1em;
+}
+
+.axs-contrato__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+  gap: 1.125em 2em;
+  margin: 0;
+}
+
+.axs-contrato__dato dt {
+  font-size: 0.875em;
+  color: var(--apagado);
+}
+
+.axs-contrato__dato dd {
+  margin: 0.125em 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.axs-contrato__dato .axs-contrato__detalle {
+  font-size: 0.875em;
+  font-weight: 400;
+  color: var(--apagado);
+}
+
+.axs-suscripcion__aviso {
+  margin-bottom: 1.25em;
+}
+
+.axs-contrato + .axs-suscripcion__aviso {
+  margin-top: 1.25em;
+}
+
+.axs-suscripcion__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75em 1em;
+  margin-top: 1.5em;
+}
+
+.axs-suscripcion__accion {
+  display: grid;
+  gap: 0.375em;
+  max-width: 24em;
+}
+
+.axs-suscripcion__nota {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 0.875em;
+  color: var(--apagado);
+  text-wrap: pretty;
+}
+
+.axs-contrato + .axs-suscripcion__nota {
+  margin-top: 1.25em;
+}
+
+.axs-pago {
+  display: grid;
+  justify-items: start;
+  gap: 0.375em;
+}
+
+.axs-pago .axs-boton {
+  gap: 0.5em;
+}
+
+.axs-pago .axs-boton[aria-busy="true"] {
+  cursor: progress;
+}
+
+.axs-pago__error {
+  max-width: 40ch;
+  margin: 0;
+  font-size: 0.875em;
+  color: var(--alerta);
+}
+
+/* El historial: un renglón por cobro, con su concepto y su período, el monto y el estado en palabras. */
+.axs-cobros {
+  margin: 0.75em 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linea);
+}
+
+.axs-cobro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(9em, auto);
+  align-items: center;
+  gap: 0.25em 1.5em;
+  padding: 0.875em 0.5em;
+  border-bottom: 1px solid var(--linea);
+}
+
+.axs-cobro__texto {
+  display: grid;
+  min-width: 0;
+}
+
+.axs-cobro__titulo {
+  font-weight: 600;
+}
+
+.axs-cobro__detalle {
+  font-size: 0.875em;
+  color: var(--apagado);
+  overflow-wrap: anywhere;
+}
+
+.axs-cobro__monto {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.axs-cobro__estado {
+  font-size: 0.875em;
+  font-weight: 600;
+}
+
+.axs-cobro__accion {
+  grid-column: 1 / -1;
+  padding-top: 0.5em;
+}
+
+.axs-transferi {
+  display: grid;
+  justify-items: start;
+  gap: 0.5em;
+  width: min(100%, 32em);
+}
+
+.axs-transferi .axs-campo__entrada {
+  resize: vertical;
+}
+
+/* En un celular el monto y el estado bajan debajo del concepto, uno al lado del otro. */
+@media (max-width: 30em) {
+  .axs-cobro {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .axs-cobro__texto {
+    grid-column: 1 / -1;
+  }
+
+  .axs-cobro__monto {
+    text-align: left;
+  }
+
+  .axs-franja__accion {
+    width: 100%;
+  }
+}

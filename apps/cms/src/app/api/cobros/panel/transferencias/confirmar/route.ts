@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { NextRequest, NextResponse } from "next/server";
 import { confirmarTransferencia } from "@/cobros/servicios/transferencias";
-import { atenderPedidoDelPanel } from "../atender";
+import { atenderPedidoDelPanel } from "../../atender";
 
 /**
  * POST /api/cobros/panel/transferencias/confirmar

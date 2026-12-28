@@ -1295,3 +1295,38 @@ link. Una `pendiente` no la abre: quien la pidió está en el alta. (4) **Los av
 `updatedAt`** (el que se probó hace más tiempo primero), no por `recibidoEn`: cada falla lo mueve al final, y uno que falla siempre (el aviso
 de prueba de Mercado Pago, con un `data.id` que no existe) no deja sin turno a los demás detrás del tope de 500. Además, (3) de D84 decía
 «`pendiente` o `activa`»: se completan los de toda suscripción automática no terminada. [Decidido por el controlador]
+
+## D85: La suscripción en el panel de la clienta y la franja: lo que la tarea 20 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **La vista** es `/admin/suscripcion` (`RUTA_DE_SUSCRIPCION`), en el espacio de un cliente, con `cobros.ver` por `exigirVista`; en
+el espacio Axs vuelve al inicio. El menú suma «Suscripción» (ícono `receipt`) después del equipo, con `cobros.ver`, solo en el espacio de un
+cliente. Muestra el estado **calculado** (`calcularEstado` con el reloj y la transferencia que espera, como `servicioDisponible`), nunca el
+guardado. (2) **La franja va en `admin.components.header`** de Payload, que la plantilla dibuja arriba del menú en toda vista, también en las
+listas y fichas de Payload: así queda «arriba de todo el espacio del cliente». `franjaDe(estado, puedeVer, textos)` recibe además los
+textos de la franja: es pura y el texto es un parámetro, así que alguien se los tiene que pasar (el plan la nombraba con dos argumentos).
+(3) **El historial** es un renglón por cobro (un reintento escribe sobre el mismo cobro, D48) con su último estado en palabras: aprobado
+`Pagado`; rechazado `No entró`; reembolsado y contracargo `Devuelto`; en disputa, un período del débito pendiente o una transferencia
+informada `Esperando la confirmación`; un link o una transferencia que espera que la paguen `Para pagar` (una quinta palabra que la sección
+11 no nombraba: «esperando la confirmación» de algo que nadie pagó confundía). Un cobro anulado, o pendiente con el plazo vencido sin
+transferencia informada, no se muestra: nunca movió dinero. Los días adelantados, desde dos (D41). (4) **Las rutas** son
+`POST /api/cobros/panel/pagar/ahora` (`{}` o `{ cobroId }`), `.../medio` (`{}`) y `.../seccion` (`{}`), con lo de las transferencias
+(`atender.ts`, que pasa a `app/api/cobros/panel/` y acepta el prefijo del límite: `cobros:pagar:`) y responden `{ ok, urlDePago }`. Un error
+del proveedor responde 503 con `Mercado Pago no respondió. Probá de nuevo en unos minutos.` (en las seis rutas). Comprar una sección es
+`comprarSeccionAdicional` (tarea 15), no `crearCobroUnico`, que pide `cobros.administrar`. (5) **«Pagar ahora»** (`pagarAhora` en
+`cobros/servicios/pagarDesdeElPanel.ts`): con `cobroId`, el link de un cobro único del cliente del espacio que alcanza con su acceso (otro
+cliente y uno que no existe, el mismo 403); sin él, el débito vigente si su link sirve o el cortado completado con su clave
+(`completarDebitoCortado`); si no queda ninguno (pausado o cancelado por Mercado Pago), uno nuevo con `pedirDebito` desde `pagadoHasta` o
+ahora. Por transferencia se paga con «Ya transferí» (la ruta de la tarea 16), que la vista ofrece en cada transferencia sin informar. (6)
+**«Cambiar el medio de pago»** (`cambiarMedioDePago(req, deps)`): `pedirDebito` con `vigenteAlAutorizar` e `inicio` en `pagadoHasta`, o
+ahora si ya pasó (sección 8.5); pedirlo otra vez con un débito nuevo esperando la autorización devuelve su link en lugar de pedir otro. Se
+niega sin primer pago, con la baja pedida, terminada o por otro medio. (7) **Volver del checkout** lee `external_reference` (o
+`referencia`) de la dirección y, si es de este cliente y su pago no se confirmó (`estadoDelPago` en `esperandoPago`, o un débito nuevo que
+espera la autorización), dice «Estamos esperando la confirmación de Mercado Pago». `status` y `collection_status` no se leen. (8) **Un
+aumento sin avisar** (`aumentosSinAvisar` en `aumentos.ts`, que reusa sus lecturas): la lista vigente y la próxima que ya empezó a
+avisarse, si le cambian el precio a la suscripción y su fila de `avisos-enviados` no tiene `enviadoEn` (no salió, se rechazó o no tenía a
+quién). (9) **La tabla de permisos** muestra por tipo solo las columnas que alguna fila usa (`columnasDe`): un perfil de clienta no ve
+«Administrar» ni «Confirmar transferencias» vacías y la tabla entra en 390 px.
+**Por qué:** son las formas que el plan no fijaba; (2) el texto de la franja es un parámetro y la función es pura; (3) la sección 11 pide
+«un renglón por período con su último estado». **Si está mal:** (2) es el `header` de la configuración; (3) es `palabrasDe` en
+`panel/datos/suscripcion.ts`; (6) que pedirlo otra vez pida otro débito es borrar la rama del que espera. [Propuesta, a confirmar por
+Fabricio: la quinta palabra «Para pagar»; esconder los cobros anulados]

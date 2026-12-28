@@ -44,7 +44,7 @@ function ids(items: readonly ItemDelMenu[]): string[] {
 }
 
 describe("el menú en el espacio de una clienta", () => {
-  it("con los permisos de ver sitio, productos, fotos, videos y personas, una persona de la clienta ve Inicio, Mi sitio, Productos, Fotos y videos, Mi equipo y Ver el sitio, en ese orden", () => {
+  it("con los permisos de ver sitio, productos, fotos, videos, personas y cobros, una persona de la clienta ve Inicio, Mi sitio, Productos, Fotos y videos, Mi equipo, Suscripción y Ver el sitio, en ese orden", () => {
     const persona = deClienta([], { perfiles: [perfil("clienta", [], CLAVE_DUENA_CLIENTA)] });
     const items = itemsDelMenu(persona, CONTEXTO_DE_CLIENTA);
     expect(items).toEqual([
@@ -53,6 +53,7 @@ describe("el menú en el espacio de una clienta", () => {
       { id: "productos", etiqueta: "Productos", icono: "package", ruta: "/admin/collections/productos", grupo: null, externo: false },
       { id: "archivos", etiqueta: "Fotos y videos", icono: "images-square", ruta: "/admin/fotos-y-videos", grupo: null, externo: false },
       { id: "equipo", etiqueta: "Mi equipo", icono: "users", ruta: "/admin/equipo", grupo: null, externo: false },
+      { id: "suscripcion", etiqueta: "Suscripción", icono: "receipt", ruta: "/admin/suscripcion", grupo: null, externo: false },
       { id: "verSitio", etiqueta: "Ver el sitio", icono: "globe", ruta: "https://sabrina.example.com", grupo: null, externo: true },
     ]);
   });
@@ -99,6 +100,23 @@ describe("el menú en el espacio de una clienta", () => {
   it("sin fotos.ver ni videos.ver no ve Fotos y videos", () => {
     const items = itemsDelMenu(deClienta(["sitio.ver", "personas.ver"]), CONTEXTO_DE_CLIENTA);
     expect(ids(items)).not.toContain("archivos");
+  });
+
+  it("Suscripción pide cobros.ver, para una persona de la clienta y para alguien de Axs en su espacio", () => {
+    expect(ids(itemsDelMenu(deClienta(["cobros.ver"]), CONTEXTO_DE_CLIENTA))).toEqual(["inicio", "suscripcion", "verSitio"]);
+    expect(ids(itemsDelMenu(deClienta(TODO_LO_DE_UNA_CLIENTA), CONTEXTO_DE_CLIENTA))).not.toContain("suscripcion");
+    expect(etiquetas(itemsDelMenu(deAxs([...TODO_LO_DE_UNA_CLIENTA, "cobros.ver"]), CONTEXTO_DE_CLIENTA))).toEqual([
+      "Resumen",
+      "Sitio",
+      "Fotos y videos",
+      "Equipo",
+      "Suscripción",
+      "Ver el sitio",
+    ]);
+  });
+
+  it("Suscripción no está en el espacio Axs, aunque la persona vea los cobros", () => {
+    expect(ids(itemsDelMenu(deAxs(["cobros.ver", "cobros.administrar"]), CONTEXTO_DE_AXS))).not.toContain("suscripcion");
   });
 
   it("alguien de Axs en el espacio de una clienta ve Resumen, Sitio, Fotos y videos y Equipo", () => {

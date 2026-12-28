@@ -97,7 +97,7 @@ function conCupon(precio: number, s: Suscripcion, pagados: number): number {
 }
 
 /** Cuántos períodos pagó la suscripción: sus cobros de período aprobados que extendieron el servicio. */
-async function periodosPagados(req: PayloadRequest, s: Suscripcion): Promise<number> {
+export async function periodosPagados(req: PayloadRequest, s: Suscripcion): Promise<number> {
   if ((s.descuento ?? 0) <= 0 || s.periodosConDescuento == null) return 0;
   const { totalDocs } = await req.payload.count({
     collection: "cobros",
@@ -442,4 +442,33 @@ export async function aplicarAumentos(payload: Payload, deps: Dependencias): Pro
     }
   }
   return contexto.resumen;
+}
+
+/** Un aumento de precio que una suscripción todavía no recibió por correo (D83, ruling de las tareas 17 y 18). */
+export interface AumentoSinAvisar {
+  /** El primer instante del día de vigencia de la lista, en Argentina. */
+  vigenteDesde: string;
+  /** Lo que pasaría a pagar por período con esa lista, con lo que le quede del cupón. */
+  monto: number;
+}
+
+/**
+ * Las listas que le cambian el precio a esta suscripción y cuyo aviso no le llegó: no salió (sin adaptador de correo), el adaptador lo
+ * rechazó, o no tenía a quién mandárselo. Mira la lista vigente y la próxima que ya empezó a avisarse (`primerAvisoEn`); una próxima que
+ * `cobros:avanzar` todavía no avisó a nadie no cuenta, porque su aviso sale a tiempo. Una cortesía no tiene aumentos. Lo muestra el panel
+ * a quien ve los cobros, para que un aumento no llegue sin que nadie lo diga. Lee como sistema, con la petición de quien llama.
+ */
+export async function aumentosSinAvisar(req: PayloadRequest, s: Suscripcion, ahora: Date): Promise<AumentoSinAvisar[]> {
+  if (s.medio === "cortesia") return [];
+  const listas = [await laVigente(req, ahora), await proximaLista(req, ahora, { soloAvisada: true })].filter(
+    (lista): lista is ListaDePrecios => lista !== null && afectadaPor(s, lista, ahora),
+  );
+  if (listas.length === 0) return [];
+  const pagados = await periodosPagados(req, s);
+  const sinAvisar: AumentoSinAvisar[] = [];
+  for (const lista of listas) {
+    if ((await filaDelAumento(req, s, lista))?.enviadoEn != null) continue;
+    sinAvisar.push({ vigenteDesde: inicioDeLaVigencia(lista).toISOString(), monto: conCupon(precioEn(lista, s.plan, s.periodicidad), s, pagados) });
+  }
+  return sinAvisar;
 }

@@ -11,6 +11,7 @@ import { EstadoDelSitio as EstadoDelSitio_9a23ba7198b10be7e1f41f4fa860bf1c } fro
 import { DespublicarElSitio as DespublicarElSitio_19f12be4e5babc813c1fb73b1a0f99e3 } from '../../../../src/panel/campos/DespublicarElSitio'
 import { FilaDeSeccion as FilaDeSeccion_58f1f51c2df772a090d0516b1bc5dd75 } from '../../../../src/panel/campos/FilaDeSeccion'
 import { Menu as Menu_6d74860ed022f6665d17e9ff0fb728b9 } from '../../../../src/panel/componentes/Menu'
+import { FranjaDeCobros as FranjaDeCobros_7c2c85cc1bb0d953723c2641423dd5ee } from '../../../../src/panel/componentes/FranjaDeCobros'
 import { Icono as Icono_7cb9be9f7e68960a93f4d8d40513f2cf } from '../../../../src/panel/componentes/Icono'
 import { Logo as Logo_849305914db90f38832ae7072db62a0d } from '../../../../src/panel/componentes/Logo'
 import { Inicio as Inicio_99bd2d8188480207c5d723562d1b62a0 } from '../../../../src/panel/vistas/Inicio'
@@ -20,6 +21,7 @@ import { FotosYVideos as FotosYVideos_118ddbd5ec94adad53be8d3cc1ae53c5 } from '.
 import { Equipo as Equipo_4ee3e684838ad3ce900b077fe4ac729a } from '../../../../src/panel/vistas/Equipo'
 import { Personas as Personas_6f93bdfb9e5b2335b87bec0a34535303 } from '../../../../src/panel/vistas/Personas'
 import { Clientas as Clientas_812f18d26685a6df1d6a88b000620af2 } from '../../../../src/panel/vistas/Clientas'
+import { Suscripcion as Suscripcion_d4a60d0671233ebde979937da34b9e49 } from '../../../../src/panel/vistas/Suscripcion'
 import { ClaveNueva as ClaveNueva_9dca349320ecfeea527d61953bb1d449 } from '../../../../src/panel/vistas/ClaveNueva'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -38,6 +40,7 @@ export const importMap = {
   "/src/panel/campos/DespublicarElSitio#DespublicarElSitio": DespublicarElSitio_19f12be4e5babc813c1fb73b1a0f99e3,
   "/src/panel/campos/FilaDeSeccion#FilaDeSeccion": FilaDeSeccion_58f1f51c2df772a090d0516b1bc5dd75,
   "/src/panel/componentes/Menu#Menu": Menu_6d74860ed022f6665d17e9ff0fb728b9,
+  "/src/panel/componentes/FranjaDeCobros#FranjaDeCobros": FranjaDeCobros_7c2c85cc1bb0d953723c2641423dd5ee,
   "/src/panel/componentes/Icono#Icono": Icono_7cb9be9f7e68960a93f4d8d40513f2cf,
   "/src/panel/componentes/Logo#Logo": Logo_849305914db90f38832ae7072db62a0d,
   "/src/panel/vistas/Inicio#Inicio": Inicio_99bd2d8188480207c5d723562d1b62a0,
@@ -47,6 +50,7 @@ export const importMap = {
   "/src/panel/vistas/Equipo#Equipo": Equipo_4ee3e684838ad3ce900b077fe4ac729a,
   "/src/panel/vistas/Personas#Personas": Personas_6f93bdfb9e5b2335b87bec0a34535303,
   "/src/panel/vistas/Clientas#Clientas": Clientas_812f18d26685a6df1d6a88b000620af2,
+  "/src/panel/vistas/Suscripcion#Suscripcion": Suscripcion_d4a60d0671233ebde979937da34b9e49,
   "/src/panel/vistas/ClaveNueva#ClaveNueva": ClaveNueva_9dca349320ecfeea527d61953bb1d449,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

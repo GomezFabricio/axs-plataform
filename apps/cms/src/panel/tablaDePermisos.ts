@@ -96,6 +96,16 @@ export function tablaDePermisos(tipo: TipoDePersona, catalogo: Catalogo = CATALO
   return filas;
 }
 
+/**
+ * Las columnas de la tabla de un perfil de ese tipo: solo las que alguna fila usa, en el orden de `COLUMNAS`. Las de plataforma (como
+ * «Administrar» y «Confirmar transferencias» de cobros) quedarían vacías de arriba abajo en un perfil de clienta y harían la tabla más
+ * ancha que un celular.
+ */
+export function columnasDe(tipo: TipoDePersona, catalogo: Catalogo = CATALOGO): (typeof COLUMNAS)[number][] {
+  const usadas = new Set(tablaDePermisos(tipo, catalogo).flatMap((fila) => Object.keys(fila.celdas)));
+  return COLUMNAS.filter(({ columna }) => usadas.has(columna));
+}
+
 /** Marcar una acción marca también lo que necesita. */
 export function alMarcar(claves: readonly string[], clave: string, catalogo: Catalogo = CATALOGO): ClavePermiso[] {
   return completarPermisos([...claves, clave], catalogo);

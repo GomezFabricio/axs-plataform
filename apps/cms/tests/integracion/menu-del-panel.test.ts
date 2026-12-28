@@ -133,13 +133,13 @@ describe("«Ver el sitio» de un sitio genérico sin dominio propio", () => {
 });
 
 describe("el menú de una persona de la clienta", () => {
-  it("la Dueña ve su espacio, sin selector, con Inicio, Mi sitio, Productos, Fotos y videos, Mi equipo y Ver el sitio", async () => {
+  it("la Dueña ve su espacio, sin selector, con Inicio, Mi sitio, Productos, Fotos y videos, Mi equipo, Suscripción y Ver el sitio", async () => {
     const datos = await datosDe(duena);
 
     expect(datos.actual).toEqual({ espacio: { tipo: "clienta", clienta: sabrina.id }, nombre: "Sabrina Báez", detalle: "Sitio a medida", inicial: "S" });
     expect(datos.opciones).toEqual([]);
     expect(datos.rutaDeNuevaClienta).toBeNull();
-    expect(etiquetas(datos)).toEqual(["Inicio", "Mi sitio", "Productos", "Fotos y videos", "Mi equipo", "Ver el sitio"]);
+    expect(etiquetas(datos)).toEqual(["Inicio", "Mi sitio", "Productos", "Fotos y videos", "Mi equipo", "Suscripción", "Ver el sitio"]);
     expect(datos.items.find((item) => item.id === "sitio")?.ruta).toBe(`/admin/collections/sitios/${await idDelSitioDe(sabrina)}`);
     expect(datos.items.find((item) => item.id === "verSitio")?.ruta).toBe("https://sabrinabaez.com");
     expect(datos.clientaVisitada).toBeNull();
@@ -267,7 +267,7 @@ describe("el menú de una persona de Axs", () => {
     const datos = await datosDe(dueno);
 
     expect(datos.actual?.nombre).toBe("Sabrina Báez");
-    expect(etiquetas(datos)).toEqual(["Resumen", "Sitio", "Productos", "Fotos y videos", "Equipo", "Ver el sitio"]);
+    expect(etiquetas(datos)).toEqual(["Resumen", "Sitio", "Productos", "Fotos y videos", "Equipo", "Suscripción", "Ver el sitio"]);
     expect(datos.clientaVisitada).toBe("Sabrina Báez");
     expect(comandos(datos)).toContain("Volver a Axs");
     expect(datos.opciones.find((opcion) => opcion.actual)?.nombre).toBe("Sabrina Báez");

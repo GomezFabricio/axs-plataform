@@ -18,6 +18,9 @@ export const RUTA_DE_PRODUCTOS = "/collections/productos";
 /** Todas las personas del panel, para el espacio Axs. */
 export const RUTA_DE_PERSONAS = "/personas";
 
+/** La suscripción y los cobros del cliente del espacio (diseño de suscripciones y cobros, sección 11). */
+export const RUTA_DE_SUSCRIPCION = "/suscripcion";
+
 /** Las clientas de Axs, para el espacio Axs. */
 export const RUTA_DE_CLIENTAS = "/clientas";
 

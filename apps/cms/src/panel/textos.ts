@@ -493,6 +493,86 @@ export const TEXTOS_DEL_PANEL = {
       cambiarClave: "Cambiar contraseña",
       salir: "Salir",
     },
+    /**
+     * La suscripción del cliente del espacio (`/suscripcion`, diseño de suscripciones y cobros, sección 11). Los textos de la franja de cada
+     * estado no están acá: son parámetros (`cobros.textosDeLaFranja`), que edita Axs.
+     */
+    suscripcion: {
+      titulo: "Suscripción",
+      descripcion: "Qué plan tiene el sitio, hasta cuándo está pagado y cada cobro.",
+      sinSuscripcion: "Este cliente todavía no tiene una suscripción. Axs la da de alta: escribile si la necesitás.",
+      resumenEtiqueta: "Lo contratado",
+      plan: "Plan",
+      periodicidad: "Cada cuánto",
+      monto: "Monto",
+      medio: "Medio de pago",
+      pagadoHasta: "Pagado hasta",
+      proximoCobro: "Próximo cobro",
+      sinFecha: "Todavía sin pagar",
+      /** `{{codigo}}` es el código del cupón y `{{descuento}}` lo que descuenta, como «$3.000». */
+      cupon: "Con el cupón {{codigo}}: {{descuento}} menos",
+      /** Detrás de `cupon`, cuando el descuento vale por algunos períodos. `{{fecha}}` es el último día que cubre. */
+      cuponHasta: "hasta el {{fecha}}",
+      planes: { generico: "Genérico", aMedida: "A medida" },
+      periodicidades: { mensual: "Mensual", anual: "Anual" },
+      medios: { automatico: "Débito automático", transferencia: "Transferencia", cortesia: "Sin cargo" },
+      estados: {
+        pendiente: "Esperando el primer pago",
+        activa: "Al día",
+        enGracia: "Pago atrasado",
+        pausada: "Sitio pausado",
+        vencida: "Vencida",
+        dadaDeBaja: "Dada de baja",
+        borrada: "Borrada",
+      },
+      /** Un aumento de precio que no salió por correo (un envío que no se pudo hacer): se lo dice acá, igual. */
+      aumentoTitulo: "Hay un precio nuevo",
+      /** `{{monto}}` es el precio nuevo por período y `{{fecha}}` desde cuándo rige la lista. */
+      aumento: "La lista de precios que rige desde el {{fecha}} pasa este plan a {{monto}} por período. No te lo pudimos avisar por correo.",
+      esperandoTitulo: "Estamos esperando la confirmación de Mercado Pago",
+      esperando: "Cuando Mercado Pago confirme el pago, lo vas a ver acá. Puede tardar unos minutos.",
+      pagarAhora: "Pagar ahora",
+      cambiarMedio: "Cambiar el medio de pago",
+      cambiarMedioDetalle: "Mercado Pago te pide la tarjeta nueva. Hasta que la confirmes, seguimos cobrando con la de ahora.",
+      /** `{{monto}}` es el precio de la sección, como «$25.000». */
+      comprarSeccion: "Comprar una sección adicional ({{monto}})",
+      sinPagar: "Para pagar o cambiar el medio de pago hace falta el permiso de pagar. Pedíselo a quien administra este panel.",
+      yendo: "Abriendo Mercado Pago…",
+      errorAlPagar: "No se pudo abrir el pago. Revisá tu conexión y volvé a intentarlo.",
+      cobros: "Cobros",
+      cobrosEtiqueta: "Cobros de este cliente",
+      sinCobros: "Todavía no hay cobros.",
+      conceptos: {
+        periodo: "Período",
+        diseno: "Diseño del sitio",
+        mitadDelDiseno: "Mitad del diseño",
+        extra: "Extra",
+      },
+      /** El renglón de un período: `{{desde}}` y `{{hasta}}` son días como «10 de marzo de 2027». */
+      periodoDesdeHasta: "Del {{desde}} al {{hasta}}",
+      /** El renglón de un cobro sin período: `{{fecha}}` es el día en que se pidió. */
+      pedidoEl: "Pedido el {{fecha}}",
+      /** `{{dias}}` es un número de 2 o más. */
+      diasAdelantados: "{{dias}} días adelantados",
+      palabras: {
+        pagado: "Pagado",
+        noEntro: "No entró",
+        esperando: "Esperando la confirmación",
+        paraPagar: "Para pagar",
+        devuelto: "Devuelto",
+      },
+      pagarEste: "Pagar",
+      yaTransferi: "Ya transferí",
+      yaTransferiCampo: "Desde qué cuenta y cuándo transferiste",
+      yaTransferiEnviar: "Avisar a Axs",
+      yaTransferiError: "No se pudo avisar. Revisá lo que escribiste y volvé a intentarlo.",
+    },
+    /** La franja arriba del espacio de un cliente cuando el pago está atrasado, el sitio pausado o la suscripción vencida. */
+    franja: {
+      /** Para quien no puede ver los cobros: no se le dice nada del pago, solo a quién avisar. */
+      sinPermiso: "Hay un tema con el pago del sitio. Avisale a quien lo administra.",
+      accion: "Ir a pagar",
+    },
     /** La vista que reemplaza a `unauthorized` de Payload. */
     sinAcceso: {
       titulo: "No tenés acceso a esta parte del panel.",

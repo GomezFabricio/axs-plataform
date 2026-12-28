@@ -6,6 +6,7 @@ import {
   alDesmarcar,
   alMarcar,
   clavesQueMuestra,
+  columnasDe,
   COLUMNAS,
   conLoDelTipo,
   contieneReservadas,
@@ -71,6 +72,16 @@ describe("tabla de permisos de un perfil", () => {
     const filas = tablaDePermisos("axs");
     for (const columna of ["pagar", "darDeBaja", "administrar", "confirmarTransferencias"] as const) {
       expect(filas.filter((fila) => fila.celdas[columna]).map((fila) => fila.modulo), columna).toEqual(["cobros"]);
+    }
+  });
+
+  it("un perfil de clienta no muestra las columnas que ninguna fila suya usa, y uno de Axs las muestra todas", () => {
+    // «Administrar» y «Confirmar transferencias» son de plataforma: en un perfil de clienta quedarían vacías de arriba abajo.
+    expect(columnasDe("clienta").map(({ columna }) => columna)).toEqual(["ver", "crear", "editar", "publicar", "borrar", "asignar", "pagar", "darDeBaja"]);
+    expect(columnasDe("axs")).toEqual(COLUMNAS);
+    for (const tipo of ["clienta", "axs"] as const) {
+      const usadas = new Set(tablaDePermisos(tipo).flatMap((fila) => Object.keys(fila.celdas)));
+      expect(columnasDe(tipo).every(({ columna }) => usadas.has(columna)), tipo).toBe(true);
     }
   });
 

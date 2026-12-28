@@ -7,6 +7,9 @@ import * as rutaPrecios from "@/app/api/cobros/precios/route";
 import * as rutaConfirmarTransferencia from "@/app/api/cobros/panel/transferencias/confirmar/route";
 import * as rutaInformarTransferencia from "@/app/api/cobros/panel/transferencias/informar/route";
 import * as rutaRechazarTransferencia from "@/app/api/cobros/panel/transferencias/rechazar/route";
+import * as rutaPagarAhora from "@/app/api/cobros/panel/pagar/ahora/route";
+import * as rutaCambiarElMedio from "@/app/api/cobros/panel/pagar/medio/route";
+import * as rutaComprarUnaSeccion from "@/app/api/cobros/panel/pagar/seccion/route";
 import * as rutaAbrirVistaPrevia from "@/app/api/sitios/[slug]/abrir-vista-previa/route";
 import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
 import * as rutaVistaEnVivo from "@/app/api/sitios/[slug]/vista-previa/route";
@@ -34,7 +37,7 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
  * `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y `/api/sitios/<slug>/vista-previa`
  * van a su handler, con su `slug`; `/api/cobros/avisos/mercado-pago`, `/api/cobros/precios`, `/api/cobros/cotizar` y las tres de
- * `/api/cobros/panel/transferencias/`, al suyo; el resto de `/api/*` al de
+ * `/api/cobros/panel/transferencias/` y las tres de `/api/cobros/panel/pagar/`, al suyo; el resto de `/api/*` al de
  * `[...slug]` de Payload.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
@@ -121,6 +124,13 @@ export async function pedir(
   if (transferencia) {
     if (metodo !== "POST") throw new Error(`${pathname} solo atiende POST, no ${metodo}`);
     return deLasTransferencias[transferencia[1] as keyof typeof deLasTransferencias].POST(peticion);
+  }
+  // Pagar desde el panel (sección 11): rutas fijas de Next, cada una con su acción.
+  const deLosPagos = { ahora: rutaPagarAhora, medio: rutaCambiarElMedio, seccion: rutaComprarUnaSeccion };
+  const pago = /^\/api\/cobros\/panel\/pagar\/(ahora|medio|seccion)$/.exec(pathname);
+  if (pago) {
+    if (metodo !== "POST") throw new Error(`${pathname} solo atiende POST, no ${metodo}`);
+    return deLosPagos[pago[1] as keyof typeof deLosPagos].POST(peticion);
   }
   // El estado de un pago (sección 19): Next le da a la ruta la `referencia` del segmento dinámico; acá se la arma igual.
   const delEstado = /^\/api\/cobros\/estado\/([^/]+)$/.exec(pathname);

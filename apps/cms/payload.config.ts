@@ -32,6 +32,7 @@ import {
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
   RUTA_DE_PERSONAS,
+  RUTA_DE_SUSCRIPCION,
 } from "./src/panel/rutas";
 import { ICONO_DE_LA_PESTANA } from "./src/panel/iconoDeLaPestana";
 import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
@@ -61,6 +62,9 @@ export default buildConfig({
       // El menú lateral propio (espacio, buscador, ítems y cuenta), en lugar del de Payload. Calcula lo que
       // muestra en el servidor; no decide nada de seguridad.
       Nav: "/src/panel/componentes/Menu#Menu",
+      // La franja de cobros arriba de todo el espacio de un cliente cuando el pago está atrasado, el sitio pausado o la suscripción
+      // vencida (diseño de suscripciones y cobros, sección 11). La plantilla de Payload la dibuja arriba del menú en cada vista.
+      header: ["/src/panel/componentes/FranjaDeCobros#FranjaDeCobros"],
       // La marca de Axs en el ingreso (`Logo`) y en el ícono chico del panel (`Icono`).
       graphics: {
         Logo: "/src/panel/componentes/Logo#Logo",
@@ -102,6 +106,13 @@ export default buildConfig({
           path: RUTA_DE_CLIENTAS,
           exact: true,
           meta: { title: TEXTOS_DEL_PANEL.axs.clientas.titulo },
+        },
+        // La suscripción del cliente del espacio (`/admin/suscripcion`): pide `cobros.ver` con `exigirVista` (sección 11 de cobros).
+        suscripcion: {
+          Component: "/src/panel/vistas/Suscripcion#Suscripcion",
+          path: RUTA_DE_SUSCRIPCION,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.suscripcion.titulo },
         },
         // La pantalla de la contraseña nueva. Es la única vista propia que no pasa por `exigirVista`.
         claveNueva: {

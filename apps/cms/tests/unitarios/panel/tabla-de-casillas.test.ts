@@ -82,6 +82,17 @@ describe("TablaDeCasillas", () => {
     ]);
   });
 
+  it("un perfil de clienta dibuja solo las columnas que usa, sin las de plataforma vacías", () => {
+    const marcado = html({ tipo: "clienta" });
+
+    const columnas = (marcado.match(/<th scope="col">[^<]*<\/th>/g) ?? []).map((th) => th.replace(/<[^>]*>/g, ""));
+    expect(columnas).toEqual(["Módulo", "Ver", "Crear", "Editar", "Publicar", "Borrar", "Asignar", "Pagar", "Dar de baja"]);
+    // Cada fila tiene una celda por columna: ninguna queda corrida.
+    const filas = marcado.match(/<tr>[\s\S]*?<\/tr>/g) ?? [];
+    expect(filas.length).toBeGreaterThan(1);
+    for (const fila of filas) expect((fila.match(/<t[hd][ >]/g) ?? []).length).toBe(columnas.length);
+  });
+
   it("cada permiso del catálogo tiene una casilla, y cada una se llama «<acción>: <módulo>»", () => {
     const nombres = casillas(html()).map(nombreDe);
 
