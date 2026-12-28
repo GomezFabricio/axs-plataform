@@ -14,6 +14,7 @@ import { CLAVE_DE_PREFERENCIA_DEL_MENU, leerMenuAchicado } from "../preferencias
 import { idYMoldeDeLosSitiosDeLasClientas, rutaDelEditorDelSitio } from "../sitio";
 import type { Sitio } from "../../payload-types";
 import { TEXTOS_DEL_PANEL } from "../textos";
+import { cantidadDeRevisionesAbiertas } from "./cobros";
 
 /**
  * Lo que el menú lateral calcula en el servidor para cada pedido (tarea 19) y le pasa al componente de
@@ -125,7 +126,10 @@ export async function datosDelMenu(req: PayloadRequest): Promise<DatosDelMenu> {
   const sitios = persona !== null && puede(persona, "sitio.ver") ? await idYMoldeDeLosSitiosDeLasClientas(req, nombradas) : new Map<number, Pick<Sitio, "id" | "molde">>();
 
   const rutaDelAdmin = formatAdminURL({ adminRoute, path: "" });
-  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, ...rutasDelSitio(rutaDelAdmin, opcionActual, sitios) });
+  // El número de «Para revisar»: solo en el espacio Axs y para quien administra los cobros (si no, no se lee nada).
+  const revisionesAbiertas =
+    espacio?.tipo === "axs" && persona !== null && persona.tipo === "axs" && puede(persona, "cobros.administrar") ? await cantidadDeRevisionesAbiertas(req) : 0;
+  const items = itemsDelMenu(persona, { rutaDelAdmin, espacio, revisionesAbiertas, ...rutasDelSitio(rutaDelAdmin, opcionActual, sitios) });
   const comandos = comandosDelBuscador(
     items,
     opciones.map(({ espacio: suyo, nombre }) => ({ espacio: suyo, nombre })),

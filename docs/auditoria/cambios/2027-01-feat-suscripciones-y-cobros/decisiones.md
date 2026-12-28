@@ -1502,3 +1502,45 @@ hook del campo, que corre por cualquier camino de la colección (el alta de la t
 compara recortado y en minúsculas de los dos lados. (4) `arrepentimientoFueraDePlazo` está ahora en la sección 18 del diseño. (5) **Riesgo
 aceptado, para el abogado:** quien conoce el correo y el sitio de una clienta puede gastarle los tres correos del día; ella recibe esos
 enlaces (le sirven igual) y le queda el arrepentimiento con sesión desde el panel. [Decidido por el controlador]
+
+## D89: El panel de Axs para los cobros: lo que la tarea 22 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Las vistas** son `/admin/cobros` («Cobros»), `/admin/cobros/revisar` («Para revisar») y `/admin/cobros/<id>` (la ficha), las
+tres con `cobros.administrar` por `exigirVista` y solo en el espacio Axs (en el de un cliente, «no encontrada»). En la configuración «Para
+revisar» va antes que la ficha, porque `/cobros/:id` también la cubriría. Muestran el estado **calculado** (`calcularEstado` con la
+transferencia que espera, como `servicioDisponible`), nunca el guardado. La lista no es una tabla: cada suscripción es una fila que apila sus
+datos en pantallas chicas, así nada se desliza de costado a 390 px. El menú suma «Cobros», «Para revisar» (con el número de revisiones
+abiertas, solo si hay alguna) y «Avisos de pago» (la colección, solo lectura), los tres con `cobros.administrar` (L6). (2) **Las rutas** son
+`POST /api/cobros/panel/axs/{suscripcion,cortesia,cobro,plan,plan/cancelar,factura,reembolso,revision,diseno-empezado}`, con lo de
+`atender.ts` y el prefijo `cobros:axs:`; confirmar y rechazar una transferencia siguen siendo las de la tarea 16. Solo `cobro` acepta un
+monto: el acordado de un extra «desde», en pesos enteros, de 1 a 100.000.000, que el servicio exige no menor que el de la lista (D80). El
+diseño por transferencia es siempre en sus dos mitades. (3) **Crear la suscripción** pasa por el alta de la tarea 14 en el genérico y por
+`iniciarSuscripcionAMedida` (nueva, en `iniciarSuscripcion.ts`) en el a medida: queda `pendiente`, con el monto de la lista y el cupón, el
+correo de quien paga y la dirección de vuelta, y sin pedir nada al proveedor; el débito o el primer cobro los pide `alPublicar`. **La
+dirección de vuelta no llega del pedido:** es la suscripción del cliente en el panel si está permitida, o si no la primera de
+`URLS_DE_RETORNO_PERMITIDAS` (que según D60 es la del panel): un CMS sin https, como el de desarrollo, no tiene otra. (4) **Pasar a
+cortesía** a un cliente sin suscripción viva le da una (`darCortesia`); a una que cobra la convierte en el lugar, como la baja: completa el
+débito cortado, pasa cada débito a `cancelando` y pide su cancelación después de confirmar (`cerrarConLosDebitos`, ahora exportada), anula
+los cobros por transferencia sin informar, y deja `medio: cortesia`, el motivo, monto cero, sin cupón ni cambio pedido y `activa`, con su
+entrada en el historial y sin suceso. Se niega con una cortesía que ya lo es, con la baja pedida, terminada o con una transferencia informada
+que espera (`Hay una transferencia informada sin confirmar: confirmala o rechazala antes.`). (5) **El cambio de plan** (`programarCambioDePlan`)
+escribe solo `cambioPendiente` con `pedidoEn` y `pedidoPor`, y su entrada en el historial: nada cambia en el momento. **Con débito
+automático un cambio de periodicidad se rechaza** (`Con débito automático la periodicidad no se cambia: el débito cobra con la suya y hace
+falta pedir uno nuevo.`, sección 8.5, D83); también en una cortesía, terminada o con la baja pedida. `cancelarCambioDePlan` lo borra. (6)
+**Resolver una revisión** (`resolverRevision`) escribe `resueltaEn`, `resueltaPor` (quien opera) y la nota, de 1 a 300 caracteres, bajo el
+candado de lo que revisa; una ya resuelta se rechaza. **Una `montoDistinto` de una suscripción con una periodicidad pedida que el débito no
+toma cancela esa periodicidad en la misma transacción** (si no, `cobros:avanzar` abriría otra cada día); la vista lo avisa y muestra siempre el
+detalle. Pedir un débito nuevo con la otra periodicidad queda fuera: es un flujo de la sección 8.5 que nadie construyó. (7) **Un reembolso pedido
+se marca hecho** con `marcarReembolso` y `cobros.confirmarTransferencias` (nunca el sistema): cierra la revisión con la nota, no llama al
+proveedor ni cambia el cobro (lo cambia el aviso del reembolso). `resolverRevision` no lo resuelve, y la colección pide ese permiso también por
+la API para cerrar un `reembolsoPedido`. (8) **La factura** (`anotarFactura`) escribe `factura` como sistema bajo el candado del cobro, de 1 a
+300 caracteres, sin tocar el estado ni el historial; anotarla otra vez la reemplaza. (9) **«Sin suscripción»** (D57) lo calcula
+`clientesSinSuscripcion` (sin las clientas anonimizadas) y lo ve solo quien tiene `cobros.ver`: para los demás, `ClientaDeLaLista.sinSuscripcion`
+es falso y no se lee `suscripciones`. El inicio de Axs suma la tarjeta de la sección 12 con `cobros.administrar`. (10) **«Borrar el contenido»**
+se ofrece con `clientas.borrar` en una vencida o en una dada de baja con `seBorraDesde` guardado y pasado; el botón llama
+`/api/cobros/panel/axs/borrar-contenido`, que crea la tarea 22b.
+**Por qué:** son las formas que el plan no fijaba y que la 22b y el proyecto 6 leen. **Si está mal:** (3) que la vuelta llegue del pedido es un
+campo más del esquema; (4) que pasar a cortesía exija una suscripción sin cobros es una condición de `pasarACortesia`; (5) pedir un débito
+nuevo con la periodicidad nueva es `pedirDebito` después de cambiarla; (7) que alcance `cobros.administrar` es una línea del hook. [Propuesta, a
+confirmar por Fabricio: la conversión en el lugar a cortesía; rechazar la periodicidad en un débito automático en lugar de pedir otro; el
+permiso del reembolso también por la API]

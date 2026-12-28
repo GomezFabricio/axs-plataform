@@ -2875,3 +2875,335 @@ body {
     width: 100%;
   }
 }
+
+/* ---- Los cobros del espacio Axs (diseño de suscripciones y cobros, sección 12) ----
+   La lista, la ficha y «Para revisar» usan las piezas de la suscripción del cliente (`.axs-contrato`, `.axs-cobros`, `.axs-cobro`,
+   `.axs-estado`): el mismo vocabulario en las dos puntas. La lista no es una tabla: cada suscripción es una fila que en un celular
+   apila sus datos, así nada se desliza de costado a 390 px. */
+
+.axs-cobros-de-axs__resumen {
+  margin-bottom: 0.5em;
+}
+
+/* Los estados que filtran la lista, con cuántas hay en cada uno. */
+.axs-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin: 0.75em 0 1em;
+  padding: 0;
+  list-style: none;
+}
+
+.axs-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 36px;
+  padding: 0 0.85em;
+  border-radius: 999px;
+  background: var(--lateral);
+  color: var(--tinta);
+  font-size: 0.875em;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 0.16s var(--curva);
+}
+
+.axs-filtro:hover {
+  background: var(--hover);
+}
+
+.axs-filtro:focus {
+  opacity: 1;
+}
+
+/* El filtro actual se ve por la forma (borde y fondo), no solo por el color. */
+.axs-filtro[aria-current="page"] {
+  background: var(--fondo);
+  box-shadow: var(--sombra-suave);
+  font-weight: 600;
+}
+
+.axs-filtro__cantidad {
+  font-variant-numeric: tabular-nums;
+  color: var(--apagado);
+}
+
+.axs-suscripciones-de-axs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linea);
+}
+
+.axs-suscripcion-de-axs {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(8em, 1fr) minmax(8em, 1fr) minmax(6em, auto) auto;
+  align-items: center;
+  gap: 0.5em 1.25em;
+  padding: 0.875em 0.5em;
+  border-bottom: 1px solid var(--linea);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.16s var(--curva);
+}
+
+.axs-suscripcion-de-axs:hover {
+  background: var(--lateral);
+}
+
+.axs-suscripcion-de-axs:focus {
+  opacity: 1;
+}
+
+.axs-suscripcion-de-axs__cliente {
+  display: grid;
+  gap: 0.125em;
+  min-width: 0;
+}
+
+.axs-suscripcion-de-axs__nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.axs-suscripcion-de-axs__detalle {
+  font-size: 0.875em;
+  color: var(--apagado);
+}
+
+.axs-suscripcion-de-axs__marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375em;
+  margin-top: 0.25em;
+}
+
+.axs-suscripcion-de-axs__dato {
+  display: grid;
+  gap: 0.125em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* La etiqueta de cada dato la lee un lector de pantalla siempre; se ve solo cuando la fila se apila. */
+.axs-suscripcion-de-axs__etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.axs-suscripcion-de-axs__monto {
+  font-weight: 600;
+  text-align: right;
+}
+
+.axs-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.125em 0.5em;
+  border-radius: 999px;
+  background: var(--suave);
+  color: var(--acento-fuerte);
+  font-size: 0.8125em;
+  font-weight: 600;
+}
+
+.axs-marca--alerta {
+  background: var(--alerta-suave);
+  color: var(--alerta);
+}
+
+/* Las acciones de una fila o de la ficha: botones y formularios uno al lado del otro, que bajan si no entran. */
+.axs-acciones-de-cobros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75em 1em;
+}
+
+.axs-accion__formulario {
+  display: grid;
+  justify-items: start;
+  gap: 0.75em;
+  width: min(100%, 32em);
+  padding: 1em 1.15em;
+  border-radius: var(--r);
+  background: var(--lateral);
+}
+
+.axs-accion__formulario .axs-campo {
+  width: 100%;
+}
+
+.axs-accion__formulario .axs-campo__entrada {
+  resize: vertical;
+}
+
+.axs-accion__resultado {
+  width: min(100%, 36em);
+}
+
+.axs-accion__link {
+  margin: 0.375em 0;
+  font-size: 0.875em;
+}
+
+/* Las notas de lo contratado: la baja, el borrado, el diseño, el cambio pedido y los aumentos que no se avisaron. */
+.axs-ficha__notas {
+  display: grid;
+  gap: 0.5em;
+  margin-top: 1.25em;
+}
+
+.axs-ficha__nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  max-width: 70ch;
+  margin: 0;
+  font-size: 0.9375em;
+  text-wrap: pretty;
+}
+
+.axs-ficha__nota .ph {
+  flex: none;
+  margin-top: 0.2em;
+  color: var(--acento);
+}
+
+.axs-ficha__nota--alerta .ph {
+  color: var(--alerta);
+}
+
+/* «Para revisar»: cada revisión con su tipo, su cliente, su detalle y, a la derecha, cómo se resuelve. */
+.axs-revisiones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--linea);
+}
+
+.axs-revision {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.75em 1.5em;
+  padding: 1em 0.5em;
+  border-bottom: 1px solid var(--linea);
+}
+
+.axs-revision__texto {
+  display: grid;
+  justify-items: start;
+  gap: 0.25em;
+  min-width: 0;
+}
+
+.axs-revision__titulo {
+  font-weight: 600;
+}
+
+.axs-revision__detalle {
+  font-size: 0.875em;
+  color: var(--apagado);
+}
+
+.axs-revision__descripcion {
+  max-width: 70ch;
+  margin: 0.25em 0 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.axs-revision__enlace {
+  margin-top: 0.25em;
+  padding-inline: 0;
+}
+
+/* El número de «Para revisar» en el menú. */
+.axs-menu__contador {
+  margin-left: auto;
+  min-width: 1.6em;
+  padding: 0 0.45em;
+  border-radius: 999px;
+  background: var(--alerta-suave);
+  color: var(--alerta);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 701px) {
+  .axs-menu--achicado .axs-menu__item:has(.axs-menu__contador) {
+    position: relative;
+  }
+
+  .axs-menu--achicado .axs-menu__contador {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+  }
+}
+
+@media (max-width: 700px) {
+  .axs-menu__item:has(.axs-menu__contador) {
+    position: relative;
+  }
+
+  .axs-menu__contador {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+  }
+}
+
+/* Hasta unos 56em la fila de una suscripción apila sus datos debajo del nombre, en dos columnas; en un celular, en una. */
+@media (max-width: 56em) {
+  .axs-suscripcion-de-axs {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+
+  .axs-suscripcion-de-axs__cliente {
+    grid-column: 1 / -2;
+  }
+
+  .axs-suscripcion-de-axs .axs-fila__flecha {
+    grid-column: -2 / -1;
+    grid-row: 1;
+  }
+
+  .axs-suscripcion-de-axs__etiqueta {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: 0.8125em;
+    color: var(--apagado);
+  }
+
+  .axs-suscripcion-de-axs__monto {
+    text-align: left;
+  }
+}
+
+@media (max-width: 30em) {
+  .axs-suscripcion-de-axs {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .axs-suscripcion-de-axs__dato:first-of-type {
+    grid-column: 1 / -2;
+  }
+
+  .axs-revision {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

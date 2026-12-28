@@ -4,11 +4,13 @@ import type { Persona } from "../permisos/tipos";
 import type { Espacio } from "./eleccionDelEspacio";
 import {
   RUTA_DE_CLIENTAS,
+  RUTA_DE_COBROS,
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
   RUTA_DE_PERSONAS,
   RUTA_DE_PRODUCTOS,
   RUTA_DE_SUSCRIPCION,
+  RUTA_PARA_REVISAR,
   rutaDelPanel,
 } from "./rutas";
 
@@ -21,12 +23,15 @@ import {
 export type IdDeItem =
   | "inicio"
   | "clientas"
+  | "cobros"
+  | "revisar"
   | "personas"
   | "perfiles"
   | "registro"
   | "parametros"
   | "precios"
   | "cupones"
+  | "avisosDePago"
   | "sitio"
   | "productos"
   | "archivos"
@@ -43,6 +48,8 @@ export interface ItemDelMenu {
   grupo: "Accesos" | null;
   /** Abre otra página (el sitio público) en vez de una vista del panel. */
   externo: boolean;
+  /** Cuántas cosas esperan en el ítem (las revisiones abiertas de «Para revisar»); solo si hay alguna. */
+  contador?: number;
 }
 
 export interface ContextoDelMenu {
@@ -54,6 +61,8 @@ export interface ContextoDelMenu {
   rutaDelSitio: string | null;
   /** La dirección pública del sitio de la clienta del espacio; null si no tiene dominio. */
   urlDelSitio: string | null;
+  /** Cuántas revisiones de cobros hay abiertas: el número de «Para revisar». Sin él, el ítem va sin número. */
+  revisionesAbiertas?: number;
 }
 
 function item(
@@ -68,10 +77,15 @@ function item(
 }
 
 /** Los ítems del espacio Axs, cada uno con el permiso de ver que lo habilita, en orden. */
-function itemsPosiblesDeAxs(rutaDelAdmin: string): readonly { permiso: ClavePermiso; item: ItemDelMenu }[] {
+function itemsPosiblesDeAxs(rutaDelAdmin: string, revisionesAbiertas: number): readonly { permiso: ClavePermiso; item: ItemDelMenu }[] {
   const en = (ruta: string): string => rutaDelPanel(rutaDelAdmin, ruta);
+  const revisar = item("revisar", "Para revisar", "tray", en(RUTA_PARA_REVISAR));
   return [
     { permiso: "clientas.ver", item: item("clientas", "Clientes", "storefront", en(RUTA_DE_CLIENTAS)) },
+    // Los cobros de Axs (diseño de suscripciones y cobros, sección 12): las vistas piden `cobros.administrar`. «Para revisar» lleva
+    // cuántas revisiones hay abiertas; su ruta está debajo de la de Cobros, y el ítem actual es el que cubre la parte más larga.
+    { permiso: "cobros.administrar", item: item("cobros", "Cobros", "receipt", en(RUTA_DE_COBROS)) },
+    { permiso: "cobros.administrar", item: revisionesAbiertas > 0 ? { ...revisar, contador: revisionesAbiertas } : revisar },
     { permiso: "personas.ver", item: item("personas", "Personas", "users", en(RUTA_DE_PERSONAS), "Accesos") },
     {
       permiso: "perfiles.ver",
@@ -89,13 +103,15 @@ function itemsPosiblesDeAxs(rutaDelAdmin: string): readonly { permiso: ClavePerm
     // cuelgan de ella, así que no necesitan `RUTAS_ASOCIADAS`. Cada ítem pide el permiso con que su colección se lee.
     { permiso: "parametros.ver", item: item("precios", "Precios", "tag", en("/collections/listas-de-precios")) },
     { permiso: "cobros.administrar", item: item("cupones", "Cupones", "ticket", en("/collections/cupones")) },
+    // El libro de avisos de Mercado Pago, solo lectura (sección 12): se lee con `cobros.administrar` (L6 del preflight).
+    { permiso: "cobros.administrar", item: item("avisosDePago", "Avisos de pago", "bell-ringing", en("/collections/avisos-de-pago")) },
   ];
 }
 
-function itemsDeAxs(persona: Persona, rutaDelAdmin: string): ItemDelMenu[] {
+function itemsDeAxs(persona: Persona, contexto: ContextoDelMenu): ItemDelMenu[] {
   // El espacio Axs es solo de personas de Axs: una de clienta no lo tiene ni aunque el contexto lo diga.
   if (persona.tipo !== "axs") return [];
-  return itemsPosiblesDeAxs(rutaDelAdmin)
+  return itemsPosiblesDeAxs(contexto.rutaDelAdmin, contexto.revisionesAbiertas ?? 0)
     .filter(({ permiso }) => puede(persona, permiso))
     .map(({ item }) => item);
 }
@@ -136,7 +152,7 @@ export function itemsDelMenu(persona: Persona | null, contexto: ContextoDelMenu)
   const etiquetaDeInicio = enUnaClienta && persona?.tipo === "axs" ? "Resumen" : "Inicio";
   const inicio = item("inicio", etiquetaDeInicio, "house", rutaDelPanel(contexto.rutaDelAdmin, ""));
   if (persona === null || contexto.espacio === null || !estaActiva(persona)) return [inicio];
-  return [inicio, ...(enUnaClienta ? itemsDeUnaClienta(persona, contexto) : itemsDeAxs(persona, contexto.rutaDelAdmin))];
+  return [inicio, ...(enUnaClienta ? itemsDeUnaClienta(persona, contexto) : itemsDeAxs(persona, contexto))];
 }
 
 /**

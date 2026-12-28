@@ -37,6 +37,13 @@ async function planDeLaClienta(req: PayloadRequest, clientaId: number): Promise<
   return sitio === undefined || esMoldeGenerico(sitio.molde) ? "generico" : "aMedida";
 }
 
+/** El motivo de una cortesía sin los espacios de las puntas, si tiene de 5 a 200 caracteres; si no, el mensaje del motivo. */
+export function motivoDeLaCortesia(motivo: string): string {
+  const limpio = motivo.trim();
+  if (limpio.length < MOTIVO_MINIMO_DE_LA_CORTESIA || limpio.length > MOTIVO_MAXIMO_DE_LA_CORTESIA) throw new ReglaIncumplida(MENSAJE_DEL_MOTIVO);
+  return limpio;
+}
+
 function quienDa(req: PayloadRequest): string {
   return esActorDeSistema(req.user) ? "sistema" : `usuario ${(req.user as { id?: unknown } | null)?.id ?? "desconocido"}`;
 }
@@ -56,8 +63,7 @@ export async function darCortesia(
   opciones: { plan?: ClaveDePlan } = {},
 ): Promise<Suscripcion> {
   if (!esActorDeSistema(req.user)) await exigir(req, "cobros.administrar");
-  const limpio = motivo.trim();
-  if (limpio.length < MOTIVO_MINIMO_DE_LA_CORTESIA || limpio.length > MOTIVO_MAXIMO_DE_LA_CORTESIA) throw new ReglaIncumplida(MENSAJE_DEL_MOTIVO);
+  const limpio = motivoDeLaCortesia(motivo);
 
   const plan = opciones.plan ?? (await planDeLaClienta(req, clientaId));
   const ahora = new Date().toISOString();

@@ -59,7 +59,7 @@ describe("ListaDePersonas", () => {
 });
 
 describe("FilaDeClienta", () => {
-  const ACTIVA: ClientaDeLaLista = { id: 3, nombre: "Sabrina Báez", dominio: "sabrinabaez.com", activa: true };
+  const ACTIVA: ClientaDeLaLista = { id: 3, nombre: "Sabrina Báez", dominio: "sabrinabaez.com", activa: true, sinSuscripcion: false };
 
   it("dice el nombre, el dominio y si está activa, en un botón", () => {
     const html = renderToStaticMarkup(createElement(FilaDeClienta, { clienta: ACTIVA, rutaDelAdmin: "/admin" }));
@@ -78,6 +78,15 @@ describe("FilaDeClienta", () => {
     expect(html).toContain("En pausa");
     expect(html).not.toContain(">Activa<");
     expect(html).toContain("Sin dominio");
+  });
+
+  it("un cliente sin suscripción lo dice en su fila («Sin suscripción», D57); uno con suscripción no", () => {
+    const sin = renderToStaticMarkup(createElement(FilaDeClienta, { clienta: { ...ACTIVA, sinSuscripcion: true }, rutaDelAdmin: "/admin" }));
+    const con = renderToStaticMarkup(createElement(FilaDeClienta, { clienta: ACTIVA, rutaDelAdmin: "/admin" }));
+
+    expect(sin).toContain(">Sin suscripción<");
+    expect(sin).toContain("Sabrina Báez, Activa, Sin suscripción");
+    expect(con).not.toContain("Sin suscripción");
   });
 
   it("entrar guarda la preferencia del espacio con la clienta y después va al inicio del panel", async () => {

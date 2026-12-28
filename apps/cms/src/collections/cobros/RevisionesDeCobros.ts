@@ -1,7 +1,7 @@
 import { TIPOS_DE_REVISION } from "../../cobros/dominio/pagos";
 import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 import { filtroDelEspacio } from "../../panel/filtroDelEspacio";
-import { ocultarSinPermiso, regla } from "../../permisos/acceso";
+import { exigir, ocultarSinPermiso, regla } from "../../permisos/acceso";
 import { esActorDeSistema } from "../../permisos/actorDeSistema";
 import { ReglaIncumplida } from "../../permisos/errores";
 import { idDeRelacion } from "../../permisos/persona";
@@ -16,6 +16,7 @@ import { noSeBorra, opcionesDe } from "./reglasDeLibros";
  * - Una persona cambia solo `resueltaEn` y `nota`; `resueltaPor` lo pone el hook con quien resuelve, no quien lo pida. Cualquier otro
  *   campo se rechaza (el acceso de campo no corre con `overrideAccess`, por eso lo juzga el hook, contra lo guardado). El sistema sí
  *   cambia el resto.
+ * - Resolver un `reembolsoPedido` pide además `cobros.confirmarTransferencias`: es el permiso que deja marcar un reembolso (sección 16).
  */
 
 const MENSAJE_DEL_BORRADO = "Las revisiones de cobros no se borran.";
@@ -39,7 +40,7 @@ function mismoValor(a: unknown, b: unknown): boolean {
   return comparable(a) === comparable(b);
 }
 
-const resolverComoPersona: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
+const resolverComoPersona: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "update" || esActorDeSistema(req.user)) return data;
   const guardada = (originalDoc ?? {}) as Record<string, unknown>;
   for (const [campo, valor] of Object.entries(data)) {
@@ -47,6 +48,9 @@ const resolverComoPersona: CollectionBeforeChangeHook = ({ data, operation, orig
     if (!mismoValor(valor, guardada[campo])) throw new ReglaIncumplida(MENSAJE_DE_LO_QUE_NO_CAMBIA);
   }
   const resueltaEn = data["resueltaEn"] !== undefined ? data["resueltaEn"] : guardada["resueltaEn"];
+  // Marcar hecho un reembolso pide `cobros.confirmarTransferencias` (sección 16), también por la API: con solo `cobros.administrar` se ve,
+  // pero no se cierra (el panel lo hace con `marcarReembolso`).
+  if (guardada["tipo"] === "reembolsoPedido" && !mismoValor(resueltaEn, guardada["resueltaEn"])) await exigir(req, "cobros.confirmarTransferencias");
   const resolvio = idDeRelacion(guardada["resueltaPor"]) ?? null;
   const quien = idDeRelacion(req.user) ?? null;
   data["resueltaPor"] = resueltaEn ? (resolvio ?? quien) : null;

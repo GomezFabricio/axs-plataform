@@ -1,4 +1,5 @@
 import { PERIODICIDADES } from "@axs/cms-client/claves";
+import type { ClaveDePlan, Periodicidad } from "@axs/cms-client/claves";
 import type { Payload, PayloadRequest } from "payload";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
 import { datosDeTransferencia, diasDeCobros } from "../../globals/Parametros";
@@ -131,8 +132,16 @@ interface Condiciones {
   cupon: { id: number; descuento: number; periodos: number | null } | null;
 }
 
+/** Lo que decide las condiciones de una suscripción: el plan, la periodicidad y el cupón (el alta del genérico y el a medida de Axs). */
+interface PedidoDeCondiciones {
+  plan: ClaveDePlan;
+  periodicidad: Periodicidad;
+  codigoDeCupon?: string;
+  urlDeRetorno: string;
+}
+
 /** Cotiza el pedido con la lista vigente (`SinListaVigente` sube) y el cupón; un cupón que no vale da su mensaje único. */
-async function cotizarElPedido(req: PayloadRequest, pedido: PedidoDeSuscripcion, ahora: Date): Promise<Condiciones> {
+async function cotizarElPedido(req: PayloadRequest, pedido: PedidoDeCondiciones, ahora: Date): Promise<Condiciones> {
   const lista = aListaParaCotizar(await listaVigente(req, ahora));
   const codigo = pedido.codigoDeCupon?.trim() ?? "";
   const cupon = codigo === "" ? null : await buscarCupon(req, codigo);
@@ -164,7 +173,7 @@ async function cotizarElPedido(req: PayloadRequest, pedido: PedidoDeSuscripcion,
 }
 
 /** Los campos de la suscripción que dicen lo contratado. */
-function datosDeLasCondiciones(pedido: PedidoDeSuscripcion, condiciones: Condiciones, correo: string) {
+function datosDeLasCondiciones(pedido: PedidoDeCondiciones, condiciones: Condiciones, correo: string) {
   return {
     plan: pedido.plan,
     periodicidad: pedido.periodicidad,
@@ -179,8 +188,21 @@ function datosDeLasCondiciones(pedido: PedidoDeSuscripcion, condiciones: Condici
   };
 }
 
+/**
+ * El correo de quien paga, recortado y en minúsculas, si tiene forma de correo, y la dirección de vuelta, si es una de las permitidas
+ * (D60). Si no, el mensaje de cada uno.
+ */
+function correoYRetornoDe(pedido: { correoDelPagador: string; urlDeRetorno: string }): string {
+  const correo = pedido.correoDelPagador.trim().toLowerCase();
+  if (correo.length > LARGO_MAXIMO_DEL_CORREO || !FORMA_DE_UN_CORREO.test(correo)) throw new ReglaIncumplida(MENSAJE_DEL_CORREO);
+  if (!urlDeRetornoPermitida(pedido.urlDeRetorno, { URLS_DE_RETORNO_PERMITIDAS: process.env["URLS_DE_RETORNO_PERMITIDAS"] })) {
+    throw new ReglaIncumplida(MENSAJE_DE_LA_URL_DE_RETORNO);
+  }
+  return correo;
+}
+
 /** Lo que decide «pedirlo dos veces» (sección 8.1): el mismo plan, la misma periodicidad y el mismo cupón. */
-function mismasCondiciones(s: Suscripcion, pedido: PedidoDeSuscripcion, condiciones: Condiciones): boolean {
+function mismasCondiciones(s: Suscripcion, pedido: PedidoDeCondiciones, condiciones: Condiciones): boolean {
   return s.plan === pedido.plan && s.periodicidad === pedido.periodicidad && (idDeRelacion(s.cupon) ?? null) === (condiciones.cupon?.id ?? null);
 }
 
@@ -500,11 +522,7 @@ export async function iniciarSuscripcion(
   if (!PERIODICIDADES.includes(pedido.periodicidad) || !MEDIOS_QUE_SE_INICIAN.includes(pedido.medio)) {
     throw new RangeError("El pedido de suscripción no tiene una periodicidad o un medio conocidos.");
   }
-  const correo = pedido.correoDelPagador.trim().toLowerCase();
-  if (correo.length > LARGO_MAXIMO_DEL_CORREO || !FORMA_DE_UN_CORREO.test(correo)) throw new ReglaIncumplida(MENSAJE_DEL_CORREO);
-  if (!urlDeRetornoPermitida(pedido.urlDeRetorno, { URLS_DE_RETORNO_PERMITIDAS: process.env["URLS_DE_RETORNO_PERMITIDAS"] })) {
-    throw new ReglaIncumplida(MENSAJE_DE_LA_URL_DE_RETORNO);
-  }
+  const correo = correoYRetornoDe(pedido);
 
   const ahora = deps.reloj.ahora();
   const condiciones = await cotizarElPedido(req, pedido, ahora);
@@ -602,6 +620,89 @@ export async function iniciarSuscripcion(
   if (reservado === null) throw new RangeError("Pedir un débito de reserva no devolvió ninguno.");
   const { urlDePago } = reservado;
   return { suscripcionId: suscripcion.id, referencia: suscripcion.referencia, monto: suscripcion.monto, medio: "automatico", urlDePago };
+}
+
+export interface PedidoDeSuscripcionAMedida {
+  clientaId: number;
+  periodicidad: Periodicidad;
+  medio: "automatico" | "transferencia";
+  codigoDeCupon?: string;
+  correoDelPagador: string;
+  /** https y debajo de una de las `URLS_DE_RETORNO_PERMITIDAS` (D60). */
+  urlDeRetorno: string;
+}
+
+export interface SuscripcionAMedidaCreada {
+  suscripcionId: number;
+  referencia: string;
+  monto: number;
+  medio: "automatico" | "transferencia";
+}
+
+const PORQUE_DEL_PLAN_A_MEDIDA = "Axs dio de alta el plan a medida: el servicio empieza cuando el sitio se publica por primera vez.";
+
+/**
+ * Da de alta la suscripción de un cliente al plan a medida (sección 8.2, D20): la crea Axs desde su panel, `pendiente`, con el monto de la
+ * lista vigente y el cupón, y con el correo de quien paga y la dirección de vuelta (D79, D80): con ellos `alPublicar` pide el débito (o crea
+ * el primer cobro por transferencia) cuando el sitio se publica por primera vez, y Axs cobra el diseño. Hasta entonces no pide nada al
+ * proveedor ni crea ningún cobro. Opera quien tiene `cobros.administrar` o el actor de sistema.
+ *
+ * Pedirla otra vez con las mismas condiciones, sobre la misma pendiente que todavía no empezó, devuelve esa; con cualquier otra
+ * suscripción viva, `Este cliente ya tiene una suscripción.`.
+ */
+export async function iniciarSuscripcionAMedida(
+  req: PayloadRequest,
+  pedido: PedidoDeSuscripcionAMedida,
+  deps: Pick<DependenciasDeCobros, "reloj"> = dependenciasDeCobros(req.payload),
+): Promise<SuscripcionAMedidaCreada> {
+  await exigirQuienAdministra(req);
+  if (!PERIODICIDADES.includes(pedido.periodicidad) || !MEDIOS_QUE_SE_INICIAN.includes(pedido.medio)) {
+    throw new RangeError("El pedido de suscripción no tiene una periodicidad o un medio conocidos.");
+  }
+  const correo = correoYRetornoDe(pedido);
+  const condicionesDelPedido = { ...pedido, plan: "aMedida" as const };
+  const ahora = deps.reloj.ahora();
+  const condiciones = await cotizarElPedido(req, condicionesDelPedido, ahora);
+  if (pedido.medio === "transferencia" && (await datosDeTransferencia(req)) === null) throw new ReglaIncumplida(MENSAJE_SIN_TRANSFERENCIA);
+  const quien = quienOpera(req);
+
+  const suscripcion = await conCandado(req.payload, `alta:${pedido.clientaId}`, async (r): Promise<Suscripcion> => {
+    await r.payload.findByID({ collection: "clientas", id: pedido.clientaId, depth: 0, select: {}, overrideAccess: true, req: r });
+    const { docs } = await r.payload.find({
+      collection: "suscripciones",
+      where: { and: [{ clienta: { equals: pedido.clientaId } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      req: r,
+    });
+    const viva = docs[0];
+    if (viva !== undefined) {
+      const igual =
+        viva.estado === "pendiente" &&
+        viva.inicioDelServicio == null &&
+        viva.pagadoHasta == null &&
+        viva.medio === pedido.medio &&
+        mismasCondiciones(viva, condicionesDelPedido, condiciones);
+      if (igual) return viva;
+      throw new ReglaIncumplida(MENSAJE_DE_OTRA_SUSCRIPCION);
+    }
+    return r.payload.create({
+      collection: "suscripciones",
+      data: {
+        clienta: pedido.clientaId,
+        medio: pedido.medio,
+        estado: "pendiente",
+        referencia: nuevaReferencia(),
+        ...datosDeLasCondiciones(condicionesDelPedido, condiciones, correo),
+        historial: [{ en: ahora.toISOString(), a: "pendiente", porque: PORQUE_DEL_PLAN_A_MEDIDA, quien }],
+      },
+      depth: 0,
+      overrideAccess: true,
+      req: r,
+    });
+  });
+  return { suscripcionId: suscripcion.id, referencia: suscripcion.referencia, monto: suscripcion.monto, medio: pedido.medio };
 }
 
 /**

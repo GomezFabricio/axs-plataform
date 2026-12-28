@@ -31,10 +31,13 @@ import { BLOQUES } from "./src/secciones/bloques";
 import {
   RUTA_DE_CLAVE_NUEVA,
   RUTA_DE_CLIENTAS,
+  RUTA_DE_COBROS,
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
+  RUTA_DE_LA_FICHA,
   RUTA_DE_PERSONAS,
   RUTA_DE_SUSCRIPCION,
+  RUTA_PARA_REVISAR,
 } from "./src/panel/rutas";
 import { ICONO_DE_LA_PESTANA } from "./src/panel/iconoDeLaPestana";
 import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
@@ -115,6 +118,26 @@ export default buildConfig({
           path: RUTA_DE_SUSCRIPCION,
           exact: true,
           meta: { title: TEXTOS_DEL_PANEL.axs.suscripcion.titulo },
+        },
+        // Los cobros del espacio Axs (sección 12 de cobros): la lista, «Para revisar» y la ficha de una suscripción. Las tres piden
+        // `cobros.administrar` con `exigirVista`. «Para revisar» va antes que la ficha: `/cobros/:id` también la cubriría.
+        cobros: {
+          Component: "/src/panel/vistas/Cobros#Cobros",
+          path: RUTA_DE_COBROS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.cobros.titulo },
+        },
+        paraRevisar: {
+          Component: "/src/panel/vistas/ParaRevisar#ParaRevisar",
+          path: RUTA_PARA_REVISAR,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.cobros.revisar.titulo },
+        },
+        fichaDeSuscripcion: {
+          Component: "/src/panel/vistas/FichaDeSuscripcion#FichaDeSuscripcion",
+          path: RUTA_DE_LA_FICHA,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.cobros.titulo },
         },
         // La pantalla de la contraseña nueva. Es la única vista propia que no pasa por `exigirVista`.
         claveNueva: {

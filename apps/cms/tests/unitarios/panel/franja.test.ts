@@ -34,12 +34,18 @@ describe("franjaDe", () => {
   });
 });
 
-/** Los archivos de la pantalla de la suscripción y de la franja: ninguno escribe un texto que ve la persona. */
+/** Los archivos de la pantalla de la suscripción, de la franja y de los cobros de Axs: ninguno escribe un texto que ve la persona. */
 const COMPONENTES = [
   "src/panel/vistas/Suscripcion.tsx",
   "src/panel/componentes/FranjaDeCobros.tsx",
   "src/panel/componentes/AccionDePago.tsx",
   "src/panel/componentes/YaTransferi.tsx",
+  // El panel de Axs para los cobros (tarea 22).
+  "src/panel/vistas/Cobros.tsx",
+  "src/panel/vistas/FichaDeSuscripcion.tsx",
+  "src/panel/vistas/ParaRevisar.tsx",
+  "src/panel/vistas/AccionesDeCobros.tsx",
+  "src/panel/componentes/AccionDeAxs.tsx",
 ];
 
 /** Cadenas que no son texto para una persona: los nombres de cabeceras HTTP. */

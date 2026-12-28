@@ -4,6 +4,7 @@ import { resolverPersona } from "../../permisos/persona";
 import { espacioDeLaPeticion } from "../espacio";
 import { whereDelEspacio } from "../filtroDelEspacio";
 import { nombreVisible } from "../personas";
+import { clientesSinSuscripcion } from "./cobros";
 
 /**
  * Lo que leen las vistas de equipo, personas y clientas: se lee con el acceso de quien mira
@@ -32,6 +33,11 @@ export interface ClientaDeLaLista {
   /** Null si no cargó ninguno: el adaptador guarda `""` tal cual. */
   dominio: string | null;
   activa: boolean;
+  /**
+   * No tiene una suscripción viva (D57): su sitio no sale al público. Solo para quien ve los cobros (`cobros.ver`); para los demás, siempre
+   * falso (no se lee `suscripciones`).
+   */
+  sinSuscripcion: boolean;
 }
 
 /** Los nombres de lo que llegó poblado de una relación: lo que no llega (sin acceso) llega como id y se descarta. */
@@ -83,20 +89,27 @@ export async function personasDelEspacio(req: PayloadRequest): Promise<PersonaDe
     .sort((a, b) => Number(b.esVos) - Number(a.esVos) || a.nombre.localeCompare(b.nombre, "es") || a.id - b.id);
 }
 
-/** Las clientas que quien mira puede ver, por nombre. El orden se arma acá, con las reglas del español. */
+/**
+ * Las clientas que quien mira puede ver, por nombre, cada una con si tiene una suscripción viva (D57, solo para quien ve los cobros). El
+ * orden se arma acá, con las reglas del español.
+ */
 export async function clientasDeLaLista(req: PayloadRequest): Promise<ClientaDeLaLista[]> {
-  const { docs } = await req.payload.find({
-    collection: "clientas",
-    select: { nombre: true, dominio: true, estaActiva: true },
-    depth: 0,
-    pagination: false,
-    overrideAccess: false,
-    req,
-  });
+  const [{ docs }, sinSuscripcion] = await Promise.all([
+    req.payload.find({
+      collection: "clientas",
+      select: { nombre: true, dominio: true, estaActiva: true },
+      depth: 0,
+      pagination: false,
+      overrideAccess: false,
+      req,
+    }),
+    clientesSinSuscripcion(req),
+  ]);
+  const sinUna = new Set(sinSuscripcion.map((clienta) => clienta.id));
   return docs
     .map((clienta): ClientaDeLaLista => {
       const dominio = clienta.dominio?.trim() ?? "";
-      return { id: clienta.id, nombre: clienta.nombre, dominio: dominio === "" ? null : dominio, activa: clienta.estaActiva === true };
+      return { id: clienta.id, nombre: clienta.nombre, dominio: dominio === "" ? null : dominio, activa: clienta.estaActiva === true, sinSuscripcion: sinUna.has(clienta.id) };
     })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.id - b.id);
 }

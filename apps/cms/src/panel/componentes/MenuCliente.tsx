@@ -62,6 +62,12 @@ function Item({ item, actual }: { item: ItemDelMenu; actual: boolean }): React.R
     <Link className="axs-menu__item" href={item.ruta} aria-current={actual ? "page" : undefined} title={item.etiqueta}>
       {icono}
       <span className="axs-menu__etiqueta">{item.etiqueta}</span>
+      {item.contador === undefined ? null : (
+        <span className="axs-menu__contador">
+          <span aria-hidden="true">{item.contador}</span>
+          <span className="axs-solo-lectores">{TEXTOS.abiertas.replace("{{cantidad}}", String(item.contador))}</span>
+        </span>
+      )}
     </Link>
   );
 }

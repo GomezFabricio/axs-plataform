@@ -133,18 +133,37 @@ describe("el menú en el espacio de una clienta", () => {
 });
 
 describe("el menú en el espacio Axs", () => {
-  it("el dueño de Axs ve Inicio, Clientas, Personas, Perfiles, Registro de cambios, Parámetros, Precios y Cupones, con su ruta, y los tres de en medio en el grupo Accesos", () => {
+  it("el dueño de Axs ve Inicio, Clientes, Cobros, Para revisar, Personas, Perfiles, Registro de cambios, Parámetros, Precios, Cupones y Avisos de pago, con su ruta, y los tres de Accesos agrupados", () => {
     const dueno = deAxs([], { perfiles: [perfil("axs", [], CLAVE_DUENO_AXS)] });
     expect(itemsDelMenu(dueno, CONTEXTO_DE_AXS)).toEqual([
       { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
       { id: "clientas", etiqueta: "Clientes", icono: "storefront", ruta: "/admin/clientas", grupo: null, externo: false },
+      { id: "cobros", etiqueta: "Cobros", icono: "receipt", ruta: "/admin/cobros", grupo: null, externo: false },
+      { id: "revisar", etiqueta: "Para revisar", icono: "tray", ruta: "/admin/cobros/revisar", grupo: null, externo: false },
       { id: "personas", etiqueta: "Personas", icono: "users", ruta: "/admin/personas", grupo: "Accesos", externo: false },
       { id: "perfiles", etiqueta: "Perfiles", icono: "identification-badge", ruta: "/admin/collections/perfiles", grupo: "Accesos", externo: false },
       { id: "registro", etiqueta: "Registro de cambios", icono: "clock-counter-clockwise", ruta: "/admin/collections/cambios-de-acceso", grupo: "Accesos", externo: false },
       { id: "parametros", etiqueta: "Parámetros", icono: "sliders-horizontal", ruta: "/admin/globals/parametros", grupo: null, externo: false },
       { id: "precios", etiqueta: "Precios", icono: "tag", ruta: "/admin/collections/listas-de-precios", grupo: null, externo: false },
       { id: "cupones", etiqueta: "Cupones", icono: "ticket", ruta: "/admin/collections/cupones", grupo: null, externo: false },
+      { id: "avisosDePago", etiqueta: "Avisos de pago", icono: "bell-ringing", ruta: "/admin/collections/avisos-de-pago", grupo: null, externo: false },
     ]);
+  });
+
+  it("«Para revisar» lleva cuántas revisiones hay abiertas, y ningún número si no hay ninguna", () => {
+    const administra = deAxs(["cobros.administrar"]);
+    const conTres = itemsDelMenu(administra, { ...CONTEXTO_DE_AXS, revisionesAbiertas: 3 });
+    expect(conTres.find((item) => item.id === "revisar")?.contador).toBe(3);
+    expect(conTres.filter((item) => item.contador !== undefined).map((item) => item.id)).toEqual(["revisar"]);
+    expect(itemsDelMenu(administra, { ...CONTEXTO_DE_AXS, revisionesAbiertas: 0 }).find((item) => item.id === "revisar")).not.toHaveProperty("contador");
+    expect(itemsDelMenu(administra, CONTEXTO_DE_AXS).find((item) => item.id === "revisar")).not.toHaveProperty("contador");
+  });
+
+  it("la ficha de una suscripción es de Cobros y «Para revisar» es de su ítem", () => {
+    const items = itemsDelMenu(deAxs(["cobros.administrar"]), CONTEXTO_DE_AXS);
+    expect(idDelItemActual(items, "/admin/cobros")).toBe("cobros");
+    expect(idDelItemActual(items, "/admin/cobros/12")).toBe("cobros");
+    expect(idDelItemActual(items, "/admin/cobros/revisar")).toBe("revisar");
   });
 
   it("en el espacio Axs, cada ítem aparece solo con su permiso de ver", () => {
@@ -165,6 +184,9 @@ describe("el menú en el espacio Axs", () => {
     ["parametros", "parametros.ver"],
     ["precios", "parametros.ver"],
     ["cupones", "cobros.administrar"],
+    ["cobros", "cobros.administrar"],
+    ["revisar", "cobros.administrar"],
+    ["avisosDePago", "cobros.administrar"],
   ])("el ítem %s exige %s", (id, permiso) => {
     const con = itemsDelMenu(deAxs([permiso]), CONTEXTO_DE_AXS);
     expect(ids(con)).toContain(id);
@@ -304,12 +326,15 @@ describe("con otra ruta del panel", () => {
     expect(deAxsEnAxs.map((item) => item.ruta)).toEqual([
       "/panel",
       "/panel/clientas",
+      "/panel/cobros",
+      "/panel/cobros/revisar",
       "/panel/personas",
       "/panel/collections/perfiles",
       "/panel/collections/cambios-de-acceso",
       "/panel/globals/parametros",
       "/panel/collections/listas-de-precios",
       "/panel/collections/cupones",
+      "/panel/collections/avisos-de-pago",
     ]);
     expect(cuelgaDeLaRuta(deLaClienta) && cuelgaDeLaRuta(deAxsEnAxs)).toBe(true);
   });

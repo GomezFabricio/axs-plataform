@@ -131,7 +131,7 @@ export function finDeLaBaja(s: Pick<Suscripcion, "pagadoHasta">, ahora: Date): D
 }
 
 /** Los cobros de período pendientes por transferencia que nadie informó: con la baja ya no hay un período siguiente que pagar. */
-async function anularTransferenciasSinInformar(r: PayloadRequest, suscripcionId: number, ahora: Date, quien: string): Promise<void> {
+export async function anularTransferenciasSinInformar(r: PayloadRequest, suscripcionId: number, ahora: Date, quien: string): Promise<void> {
   const { docs } = await r.payload.find({
     collection: "cobros",
     where: {
@@ -164,7 +164,7 @@ async function anularTransferenciasSinInformar(r: PayloadRequest, suscripcionId:
  * débitos que pasó a `cancelando`), pide cada cancelación fuera de la transacción (D49). Un débito que otro pedido agregó mientras tanto
  * hace lanzar `DebitoPidiendose` a `pasarDebitosACancelando`, sin escribir nada: se completa de nuevo y se vuelve a probar.
  */
-async function cerrarConLosDebitos<T>(
+export async function cerrarConLosDebitos<T>(
   payload: Payload,
   s: Pick<Suscripcion, "id" | "referencia">,
   deps: Dependencias,

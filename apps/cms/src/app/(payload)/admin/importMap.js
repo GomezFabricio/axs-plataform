@@ -22,6 +22,9 @@ import { Equipo as Equipo_4ee3e684838ad3ce900b077fe4ac729a } from '../../../../s
 import { Personas as Personas_6f93bdfb9e5b2335b87bec0a34535303 } from '../../../../src/panel/vistas/Personas'
 import { Clientas as Clientas_812f18d26685a6df1d6a88b000620af2 } from '../../../../src/panel/vistas/Clientas'
 import { Suscripcion as Suscripcion_d4a60d0671233ebde979937da34b9e49 } from '../../../../src/panel/vistas/Suscripcion'
+import { Cobros as Cobros_2aa45502e7078b67851ff37766e4362c } from '../../../../src/panel/vistas/Cobros'
+import { ParaRevisar as ParaRevisar_0dbae7887b03a27855c3d9a230fcad5a } from '../../../../src/panel/vistas/ParaRevisar'
+import { FichaDeSuscripcion as FichaDeSuscripcion_459fc04f449f323cc035ceeb5b40bb0e } from '../../../../src/panel/vistas/FichaDeSuscripcion'
 import { ClaveNueva as ClaveNueva_9dca349320ecfeea527d61953bb1d449 } from '../../../../src/panel/vistas/ClaveNueva'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -51,6 +54,9 @@ export const importMap = {
   "/src/panel/vistas/Personas#Personas": Personas_6f93bdfb9e5b2335b87bec0a34535303,
   "/src/panel/vistas/Clientas#Clientas": Clientas_812f18d26685a6df1d6a88b000620af2,
   "/src/panel/vistas/Suscripcion#Suscripcion": Suscripcion_d4a60d0671233ebde979937da34b9e49,
+  "/src/panel/vistas/Cobros#Cobros": Cobros_2aa45502e7078b67851ff37766e4362c,
+  "/src/panel/vistas/ParaRevisar#ParaRevisar": ParaRevisar_0dbae7887b03a27855c3d9a230fcad5a,
+  "/src/panel/vistas/FichaDeSuscripcion#FichaDeSuscripcion": FichaDeSuscripcion_459fc04f449f323cc035ceeb5b40bb0e,
   "/src/panel/vistas/ClaveNueva#ClaveNueva": ClaveNueva_9dca349320ecfeea527d61953bb1d449,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

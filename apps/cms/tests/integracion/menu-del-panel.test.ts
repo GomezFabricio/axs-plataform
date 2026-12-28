@@ -241,7 +241,19 @@ describe("el menú de una persona de Axs", () => {
     expect(datos.opciones[0]).toEqual({ espacio: { tipo: "axs" }, nombre: "Axs", detalle: "Plataforma", inicial: "a", actual: true });
     expect(datos.opciones).toContainEqual({ espacio: { tipo: "clienta", clienta: sabrina.id }, nombre: "Sabrina Báez", detalle: "Sitio a medida", inicial: "S", actual: false });
     expect(datos.rutaDeNuevaClienta).toBe("/admin/collections/clientas/create");
-    expect(etiquetas(datos)).toEqual(["Inicio", "Clientes", "Personas", "Perfiles", "Registro de cambios", "Parámetros", "Precios", "Cupones"]);
+    expect(etiquetas(datos)).toEqual([
+      "Inicio",
+      "Clientes",
+      "Cobros",
+      "Para revisar",
+      "Personas",
+      "Perfiles",
+      "Registro de cambios",
+      "Parámetros",
+      "Precios",
+      "Cupones",
+      "Avisos de pago",
+    ]);
     expect(datos.clientaVisitada).toBeNull();
   });
 

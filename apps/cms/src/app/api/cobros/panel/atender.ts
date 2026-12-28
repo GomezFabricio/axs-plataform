@@ -16,13 +16,13 @@ import { esPermisoDenegado, esReglaIncumplida } from "@/permisos/errores";
 
 /**
  * Lo que comparten las rutas del panel de cobros (diseño de suscripciones y cobros, secciones 8.3, 11 y 14, DP7): las tres de las
- * transferencias (`informar`, `confirmar` y `rechazar`), las tres de pagar (`ahora`, `medio` y `seccion`) y las tres de la baja (`baja`,
- * `baja/deshacer` y `arrepentimiento`). Cada una es un `POST` con un
+ * transferencias (`informar`, `confirmar` y `rechazar`), las tres de pagar (`ahora`, `medio` y `seccion`), las tres de la baja (`baja`,
+ * `baja/deshacer` y `arrepentimiento`) y las del panel de Axs (`axs/...`, sección 12). Cada una es un `POST` con un
  * cuerpo JSON que valida su esquema de Zod y llama a su servicio con la persona de la sesión. Los permisos los juzga el servicio
  * (`exigir`), no la ruta.
  *
  * - **Límite** de 30 pedidos por minuto por dirección de confianza (`direccionDeConfianza`, DP11, D54), con un prefijo por grupo
- *   (`cobros:transferencias:`, `cobros:pagar:` y `cobros:baja:`), antes de mirar la sesión.
+ *   (`cobros:transferencias:`, `cobros:pagar:`, `cobros:baja:` y `cobros:axs:`), antes de mirar la sesión.
  * - **Solo JSON:** un pedido sin `Content-Type: application/json`, 415, antes de mirar la sesión (un formulario de otra página no lo
  *   manda sin pasar por CORS).
  * - **Sin sesión**, 401. Un cuerpo de más de 4 KB, 413; uno que no es JSON o no cumple el esquema, 400. Lo que el esquema no nombra se
@@ -37,6 +37,7 @@ import { esPermisoDenegado, esReglaIncumplida } from "@/permisos/errores";
 export const PREFIJO_DE_LAS_TRANSFERENCIAS = "cobros:transferencias:";
 export const PREFIJO_DE_PAGAR = "cobros:pagar:";
 export const PREFIJO_DE_LA_BAJA = "cobros:baja:";
+export const PREFIJO_DE_AXS = "cobros:axs:";
 const LIMITE = { tope: 30, ventanaMs: 60_000 } as const;
 /** Un pedido legítimo pesa unos 400 bytes (300 caracteres de texto con tildes): lo que pase de esto no es uno. */
 const BYTES_MAXIMOS_DEL_PEDIDO = 4 * 1024;
