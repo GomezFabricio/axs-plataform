@@ -35,6 +35,30 @@ const MENSAJE_ENFASIS = "El énfasis tiene que ser una parte del título, escrit
 const TEXTOS_DE_LA_PORTADA = { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" };
 const MATERIAL = "portada-de-prueba";
 const OTRO_MATERIAL = "otra-portada-de-prueba";
+/** Un catálogo común, de los que el molde de decants ya ofrece: muestra todos los productos del cliente. */
+const CATALOGO: Seccion = {
+  blockType: "catalogo",
+  variante: "grilla",
+  visible: true,
+  titulo: "Nuestros perfumes",
+  mostrarFiltros: true,
+  gruposDeFiltros: ["genero", "familia"],
+  accion: { tipo: "whatsapp", mensaje: null },
+  mensajeDeConsulta: "Hola, ¿tienen {producto} en {presentacion}?",
+  textos: {
+    todos: "Todos",
+    verMas: "Ver más",
+    sinResultados: "Nada con ese filtro.",
+    consultar: "Consultar",
+    salida: "Salida",
+    corazon: "Corazón",
+    fondo: "Fondo",
+    cerrar: "Cerrar",
+    paraCuando: "Para cuándo",
+    botella: "Botella {numero}",
+    prueba: "El decant junto a la botella de la que sale.",
+  },
+};
 
 let payload: Payload;
 let contador = 0;
@@ -58,14 +82,14 @@ function conLaPortadaConGiro<T>(accion: () => Promise<T> | T): Promise<T> {
 }
 
 /** Un sitio de decants en borrador, con la portada en `giro` con ese producto y ese material, que arma el sistema (Axs). */
-async function sitioConGiro(clienta: Clienta, producto: Pick<Producto, "id">, extra: Seccion = {}, publicado = false): Promise<Sitio> {
+async function sitioConGiro(clienta: Clienta, producto: Pick<Producto, "id">, extra: Seccion = {}, publicado = false, masSecciones: Seccion[] = []): Promise<Sitio> {
   const base = await contenidoMinimoDeDecants(clienta);
   const [portada, ...resto] = base["secciones"] as Seccion[];
   return crearSitio(clienta, {
     publicado,
     datos: {
       ...base,
-      secciones: [{ ...portada, variante: "giro", producto: producto.id, material: MATERIAL, enfasis: "Formosa", textos: TEXTOS_DE_LA_PORTADA, ...extra }, ...resto],
+      secciones: [{ ...portada, variante: "giro", producto: producto.id, material: MATERIAL, enfasis: "Formosa", textos: TEXTOS_DE_LA_PORTADA, ...extra }, ...resto, ...masSecciones],
     },
   });
 }
@@ -172,6 +196,22 @@ describe("lo que hace una persona del cliente con la portada con giro", () => {
         const { id: _id, ...sinId } = bloque;
         return sinId;
       });
+
+      const respuesta = await guardarBorrador(titular, sitio, { secciones });
+
+      expect(respuesta.status).toBe(403);
+      expect(await mensajeDe(respuesta)).toBe(MENSAJE_SOLO_AXS_ARMA);
+      expect(await estadoDe(sitio)).toEqual(antes);
+    });
+  });
+
+  it("no quita la portada que armó Axs: guardar el sitio sin ella es 403 y queda como estaba", async () => {
+    await conLaPortadaConGiro(async () => {
+      const clienta = await crearClienta();
+      const sitio = await sitioConGiro(clienta, await crearProducto(clienta));
+      const titular = await crearDuena(clienta);
+      const antes = await estadoDe(sitio);
+      const secciones = (await seccionesDe(sitio)).filter((bloque) => bloque["blockType"] !== "portada");
 
       const respuesta = await guardarBorrador(titular, sitio, { secciones });
 
@@ -399,14 +439,19 @@ describe("la portada con giro en lo publicado", () => {
     });
   });
 
-  it("en retratoAlCostado llega con giro nulo aunque tenga material y producto", async () => {
+  it("en retratoAlCostado llega con giro nulo aunque tenga material y producto, y el producto esté entre los que el sitio muestra", async () => {
     await conLaPortadaConGiro(async () => {
       const clienta = await crearClienta();
-      const sitio = await sitioConGiro(clienta, await crearProducto(clienta), { variante: "retratoAlCostado" });
+      const producto = await crearProducto(clienta);
+      // Un catálogo en el sitio: sus productos son todos los del cliente, así el de la portada está entre los disponibles aunque el
+      // endpoint no lo busque para una portada que no es `giro`. Sin él, esa barrera sola ocultaba la regla del armado del contrato.
+      const sitio = await sitioConGiro(clienta, producto, { variante: "retratoAlCostado" }, false, [CATALOGO]);
       expect((await publicar(await crearAdministradorAxs(), sitio)).status).toBe(200);
 
-      const portada = laPortada(await contenidoPublicado(clienta));
+      const contenido = await contenidoPublicado(clienta);
+      const portada = laPortada(contenido);
 
+      expect(contenido.secciones.some((seccion) => seccion.tipo === "catalogo" && seccion.productos.some((visto) => visto.id === producto.id))).toBe(true);
       expect(portada.variante).toBe("retratoAlCostado");
       expect(portada.giro).toBeNull();
     });

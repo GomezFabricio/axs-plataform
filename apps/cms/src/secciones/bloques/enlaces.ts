@@ -13,9 +13,9 @@ const VARIANTE_CON_FOTO = "conFoto";
 const soloConFoto: Condition = (_datos, hermanos) => hermanos?.["variante"] === VARIANTE_CON_FOTO;
 
 /**
- * Lo que el diseño «Con foto» ignora de cada enlace: cada botón dibuja el ícono de su acción y el primero va lleno, así que ni el
- * ícono ni «Destacado» cuentan. Están en una lista del bloque: el bloque, que trae la variante, es `blockData` (los hermanos son la fila).
- * Con otra variante, o si el bloque aún no llegó, se ven.
+ * Lo que el diseño «Con foto» ignora de cada enlace: no dibuja el ícono elegido (solo el logo de WhatsApp, en el botón que lleva
+ * ahí) y el primero va lleno, así que ni el ícono ni «Destacado» cuentan. Están en una lista del bloque: el bloque, que trae la
+ * variante, es `blockData` (los hermanos son la fila). Con otra variante, o si el bloque aún no llegó, se ven.
  */
 const noEnConFoto: Condition = (_datos, _hermanos, { blockData }) => blockData?.["variante"] !== VARIANTE_CON_FOTO;
 
