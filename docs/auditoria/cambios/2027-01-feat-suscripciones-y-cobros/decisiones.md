@@ -1357,3 +1357,21 @@ módulos; ahora uno carga dos copias con `vi.resetModules()`. **Lo que queda com
 copia de la configuración) responde 500 en lugar de 403 o 400; no da ni quita permisos, solo cambia el código de la respuesta. Las clases
 que se lanzan y se miran dentro de la misma llamada de servicio (`SinListaVigente`, `DebitoPidiendose`, `AvisoQueTodaviaNoSeAplica`,
 `ErrorDeCotizacion`) no cruzan copias. [Decidido por el controlador]
+
+**Nota a D85 (2026-12-28, ronda 1 de la revisión de la tarea 20):** reemplaza lo que (3), (5), (6), (7) y (9) decían de estos casos. (1) **Una
+renovación por transferencia sigue a la vista y se paga** mientras el servidor acepta que se la informe: `seAceptaLaTransferencia` (en
+`transferencias.ts`, la usan `informarTransferencia` y la pantalla) es un cobro por transferencia `pendiente`, sin mirar `venceEl`. La
+renovación vence en `pagadoHasta`, así que en la gracia, pausada o vencida el renglón, «Ya transferí» y los datos para transferir antes
+desaparecían justo cuando había que pagarla. El plazo vencido esconde solo un link. (2) **Volver del checkout mira lo que se pagó en ese
+checkout**, nunca `pagadoHasta`: un cobro único, su propio estado; la suscripción, el débito nuevo de un cambio de medio que espera la
+autorización y el último cobro de período (espera mientras no está aprobado o en disputa; sin ningún cobro, mientras no hubo un primer
+pago). Así la clienta en la gracia que paga desde el panel ve «Estamos esperando la confirmación de Mercado Pago» hasta que entra el aviso.
+(3) **Qué débito pedir se decide bajo el candado de la suscripción:** «Pagar ahora» usa `completarOReservarDebito` (el `completarOReservar`
+de la tarea 14 con la reserva y el `inicio`) y «Cambiar el medio», `pedirDebitoParaCambiarElMedio`, que busca el débito que espera la
+autorización, completa uno cortado con su clave y reserva el intento nuevo no vigente en el mismo `conCandado`. Dos pedidos a la vez piden
+un solo débito. (4) **Las seis rutas del panel de cobros piden `Content-Type: application/json`** (415 si no, antes de mirar la sesión): un
+formulario de otra página del mismo sitio no lo manda sin pasar por CORS. (5) **Comprar una sección** se niega en el servidor si la
+suscripción viva no empezó (`Una sección adicional se compra cuando el sitio ya tiene servicio.`), y pedirla otra vez mientras la anterior
+sigue pendiente y dentro de su plazo devuelve esa. (6) **Corrige (9):** la tabla de permisos de un perfil de clienta no entra entera en
+390 px: con siete columnas se desliza de costado dentro de su región (que se alcanza con el teclado y tiene nombre); lo que cambió es que
+ya no lleva las dos columnas de plataforma vacías. [Decidido por el controlador]

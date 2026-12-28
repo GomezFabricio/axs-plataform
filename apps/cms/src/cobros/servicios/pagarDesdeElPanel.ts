@@ -7,7 +7,7 @@ import { PermisoDenegado, ReglaIncumplida } from "../../permisos/errores";
 import { dependenciasDeCobros } from "../proveedor";
 import type { DependenciasDeCobros } from "../puertos";
 import { completarLinkCortado } from "./cobroUnico";
-import { MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE, completarDebitoCortado, pedirDebito, suscripcionTerminada } from "./iniciarSuscripcion";
+import { MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE, completarOReservarDebito, pedirDebitoParaCambiarElMedio, suscripcionTerminada } from "./iniciarSuscripcion";
 import { MENSAJE_DEL_COBRO_AJENO } from "./transferencias";
 
 /**
@@ -94,7 +94,7 @@ async function linkDeUnCobro(req: PayloadRequest, cobroId: number, deps: Depende
 
 /**
  * «Pagar ahora» (sección 11). Con `cobroId`, el link de ese cobro único. Sin él, el de la suscripción por débito automático: el débito
- * vigente si su link sirve, o el que se había cortado, completado con su misma clave (`completarDebitoCortado`). Si no queda ninguno que
+ * vigente si su link sirve, o el que se había cortado, completado con su misma clave, decidido bajo el candado de la suscripción (`completarOReservarDebito`). Si no queda ninguno que
  * sirva (Mercado Pago lo pausó o lo canceló), pide uno nuevo que empieza en `pagadoHasta`, o ahora si ya pasó. Una suscripción por
  * transferencia se paga con «Ya transferí».
  */
@@ -112,14 +112,9 @@ export async function pagarAhora(
   if (s.medio === "transferencia") throw new ReglaIncumplida(MENSAJE_POR_TRANSFERENCIA);
   if (s.medio !== "automatico") throw new ReglaIncumplida(MENSAJE_SIN_NADA_QUE_PAGAR);
 
-  const vigente = await completarDebitoCortado(req.payload, s.id, deps);
-  if (vigente !== null) return { urlDePago: vigente.urlDePago };
-  const nuevo = await pedirDebito(req.payload, s.id, deps, { inicio: inicioDelDebitoNuevo(s, ahora) });
-  return { urlDePago: nuevo.urlDePago };
-}
-
-function sinId(fila: NonNullable<Suscripcion["debitos"]>[number]): boolean {
-  return fila.idDelDebito == null || fila.idDelDebito === "";
+  // Decidir y reservar van bajo el mismo candado (ronda 1): dos pedidos a la vez no piden dos débitos.
+  const { urlDePago } = await completarOReservarDebito(req.payload, s.id, deps, { inicio: inicioDelDebitoNuevo(s, ahora) });
+  return { urlDePago };
 }
 
 /**
@@ -128,25 +123,18 @@ function sinId(fila: NonNullable<Suscripcion["debitos"]>[number]): boolean {
  * cobrando hasta que la clienta autorice el nuevo, y ahí pasa a `cancelando` (lo hace el aviso de la autorización o la conciliación).
  *
  * Pedirlo dos veces devuelve el mismo: si ya hay un débito nuevo esperando la autorización, su link. Uno que se cortó se completa antes con
- * su misma clave.
+ * su misma clave. Todo eso se decide bajo el candado de la suscripción (`pedirDebitoParaCambiarElMedio`).
  */
 export async function cambiarMedioDePago(req: PayloadRequest, deps: Dependencias = dependenciasDeCobros(req.payload)): Promise<PagoPedido> {
   await exigir(req, "cobros.pagar");
-  let s = await suscripcionDelEspacio(req);
+  const s = await suscripcionDelEspacio(req);
   const ahora = deps.reloj.ahora();
   if (s.medio !== "automatico") throw new ReglaIncumplida(MENSAJE_SOLO_DEBITO);
   if (suscripcionTerminada(s, ahora)) throw new ReglaIncumplida(MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA);
   if (s.bajaPedidaEn != null) throw new ReglaIncumplida(MENSAJE_CON_LA_BAJA_PEDIDA);
   if (s.pagadoHasta == null) throw new ReglaIncumplida(MENSAJE_SIN_PRIMER_PAGO);
 
-  if ((s.debitos ?? []).some((fila) => sinId(fila) && fila.estado !== "cancelado")) {
-    // Un débito cortado se completa con su clave antes de pedir otro (D79): sin su id no se lo podría cancelar.
-    await completarDebitoCortado(req.payload, s.id, deps);
-    s = await req.payload.findByID({ collection: "suscripciones", id: s.id, depth: 0, overrideAccess: true, req });
-  }
-  const esperando = (s.debitos ?? []).find((fila) => fila.vigente !== true && fila.estado === "pendiente" && Boolean(fila.urlDePago));
-  if (esperando?.urlDePago) return { urlDePago: esperando.urlDePago };
-
-  const nuevo = await pedirDebito(req.payload, s.id, deps, { inicio: inicioDelDebitoNuevo(s, ahora), vigenteAlAutorizar: true });
-  return { urlDePago: nuevo.urlDePago };
+  // Buscar el débito que espera y reservar el nuevo van bajo el mismo candado (ronda 1).
+  const { urlDePago } = await pedirDebitoParaCambiarElMedio(req.payload, s.id, deps, inicioDelDebitoNuevo(s, ahora));
+  return { urlDePago };
 }

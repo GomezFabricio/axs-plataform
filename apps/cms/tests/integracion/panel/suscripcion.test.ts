@@ -7,6 +7,7 @@ import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import { cambiarMedioDePago, pagarAhora } from "@/cobros/servicios/pagarDesdeElPanel";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
+import { crearCobroDeRenovacion, informarTransferencia } from "@/cobros/servicios/transferencias";
 import { TEXTOS_INICIALES_DE_LA_FRANJA } from "@/cobros/textos";
 import { AccionDePago } from "@/panel/componentes/AccionDePago";
 import { franjaDelEspacio, datosDeLaSuscripcion } from "@/panel/datos/suscripcion";
@@ -28,10 +29,13 @@ import {
   crearSuscripcion,
   obtenerPayloadDeTest,
   peticionDe,
+  peticionDeSistema,
   quitarListaDePrecios,
 } from "../../soporte/fabricas";
 import type { UsuarioDeTest } from "../../soporte/fabricas";
-import { elegirEspacioDe, pedir } from "../../soporte/http";
+import { elegirEspacioDe, iniciarSesion, pedir } from "../../soporte/http";
+import { NextRequest } from "next/server";
+import * as rutaDeComprarUnaSeccion from "@/app/api/cobros/panel/pagar/seccion/route";
 import { dependenciasDePrueba } from "../../soporte/cobros";
 import type { DependenciasDePrueba } from "../../soporte/cobros";
 
@@ -76,8 +80,14 @@ beforeEach(() => {
   deps = dependenciasDePrueba({ ahora: AHORA });
 });
 
+let datosDeTransferenciaCargados = false;
+
 afterEach(async () => {
   vi.unstubAllEnvs();
+  if (datosDeTransferenciaCargados) {
+    await payload.updateGlobal({ slug: "parametros", data: { cobros: { datosDeTransferencia: "" } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    datosDeTransferenciaCargados = false;
+  }
   for (const lista of listas) await quitarListaDePrecios(lista);
   listas = [];
 });
@@ -128,6 +138,31 @@ async function unCaso(pagadoHasta: string | null = dias(20), datos: Partial<Susc
     ...datos,
   });
   return { clienta, suscripcion, titular, debito };
+}
+
+const DATOS_DE_AXS = "Alias: axs.cobros\nCBU: 0000003100000000000001\nTitular: Axs";
+
+/**
+ * Un cliente por transferencia pagado hasta el 10 de marzo a las 15:00, con la renovación que crea `crearCobroDeRenovacion` cinco días
+ * antes: su plazo (`venceEl`) es `pagadoHasta`. Deja cargados los datos para transferir de Axs (se borran al terminar cada test).
+ */
+async function unaRenovacionPorTransferencia() {
+  const clienta = await crearClienta({ sinSuscripcion: true });
+  const titular = await crearDuena(clienta);
+  const suscripcion = await crearSuscripcion(clienta, {
+    medio: "transferencia",
+    estado: "activa",
+    inicioDelServicio: iso("2027-02-10T15:00:00-03:00"),
+    pagadoHasta: iso("2027-03-10T15:00:00-03:00"),
+  });
+  await payload.updateGlobal({ slug: "parametros", data: { cobros: { datosDeTransferencia: DATOS_DE_AXS } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+  datosDeTransferenciaCargados = true;
+  deps.reloj.fijarEn("2027-03-06T10:00:00-03:00");
+  const creada = await crearCobroDeRenovacion(await peticionDeSistema(), suscripcion, deps);
+  if (creada === null) throw new Error("La renovación no se creó.");
+  const renovacion = await payload.findByID({ collection: "cobros", id: creada.cobroId, depth: 0, overrideAccess: true });
+  expect(renovacion.venceEl).toBe(iso("2027-03-10T15:00:00-03:00"));
+  return { clienta, titular, suscripcion, renovacion };
 }
 
 async function datosDe(usuario: UsuarioDeTest, clienta: Clienta, referenciaDeVuelta?: string) {
@@ -283,6 +318,67 @@ describe("la vista Suscripción", () => {
     expect(textosDe(await verLaVista(titular, vuelta))).not.toContain("Estamos esperando la confirmación de Mercado Pago");
   });
 
+  it("volver del checkout en la gracia dice «esperando» hasta que entra el aviso del cobro, y después, pagado", async () => {
+    const { clienta, suscripcion, titular, debito } = await unCaso(dias(-3));
+    const primero = deps.proveedor.cobrarDebito(debito.id, "rechazado");
+    await procesarAviso(payload, await guardarElAvisoDe(primero.cobro, "subscription_authorized_payment"), deps);
+    const vuelta = { external_reference: suscripcion.referencia, status: "approved" };
+
+    const antes = await datosDe(titular, clienta, suscripcion.referencia);
+    expect(antes.esperandoConfirmacion).toBe(true);
+    expect(antes.suscripcion?.estado).toBe("enGracia");
+    expect(textosDe(await verLaVista(titular, vuelta))).toContain("Estamos esperando la confirmación de Mercado Pago");
+
+    const segundo = deps.proveedor.reintentarCobro(primero.cobro.id, "aprobado");
+    await procesarAviso(payload, await guardarElAvisoDe(segundo.cobro, "subscription_authorized_payment"), deps);
+
+    const despues = await datosDe(titular, clienta, suscripcion.referencia);
+    expect(despues.esperandoConfirmacion).toBe(false);
+    expect(despues.suscripcion?.estado).toBe("activa");
+    expect(despues.cobros.map(({ estado }) => estado)).toEqual(["Pagado"]);
+  });
+
+  it("volver del checkout de un extra dice «esperando» hasta que se paga ese cobro, aunque la suscripción esté al día", async () => {
+    const { clienta, titular } = await unCaso();
+    const extra = await crearCobro(clienta, { concepto: "extra", extra: "dominio", monto: 15000, venceEl: dias(2), idDelLink: "link-x", urlDePago: "https://mercadopago.ejemplo.invalid/l/x" });
+
+    expect((await datosDe(titular, clienta, extra.referencia)).esperandoConfirmacion).toBe(true);
+    await payload.update({ collection: "cobros", id: extra.id, data: { estado: "aprobado", aprobadoEn: iso(AHORA) }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    expect((await datosDe(titular, clienta, extra.referencia)).esperandoConfirmacion).toBe(false);
+  });
+
+  it("dos «Pagar ahora» a la vez con el débito pausado agregan un solo débito, y ninguno de los links que devuelven es de uno que se cancela", async () => {
+    const { suscripcion, titular } = await unCaso(dias(-3));
+    await payload.db.updateOne({
+      collection: "suscripciones",
+      id: suscripcion.id,
+      data: { debitos: (suscripcion.debitos ?? []).map((fila) => ({ ...fila, estado: "pausado" })) },
+    });
+    deps.proveedor.demorar("crearSuscripcion", 50);
+
+    const links = await Promise.all([pagarAhora(await peticionDe(titular), {}, deps), pagarAhora(await peticionDe(titular), {}, deps)]);
+
+    const filas = (await suscripcionGuardada(suscripcion.id)).debitos ?? [];
+    expect(filas).toHaveLength(2);
+    for (const { urlDePago } of links) {
+      expect(filas.find((fila) => fila.urlDePago === urlDePago)).toMatchObject({ vigente: true, estado: "pendiente" });
+    }
+  });
+
+  it("dos «Cambiar el medio» a la vez agregan un solo débito nuevo y el vigente no cambia", async () => {
+    const { suscripcion, titular, debito } = await unCaso();
+    deps.proveedor.demorar("crearSuscripcion", 50);
+
+    const links = await Promise.all([cambiarMedioDePago(await peticionDe(titular), deps), cambiarMedioDePago(await peticionDe(titular), deps)]);
+
+    const filas = (await suscripcionGuardada(suscripcion.id)).debitos ?? [];
+    expect(filas).toHaveLength(2);
+    expect(filas.find((fila) => fila.vigente === true)).toMatchObject({ idDelDebito: debito.id, estado: "autorizado" });
+    for (const { urlDePago } of links) {
+      expect(filas.find((fila) => fila.urlDePago === urlDePago)).toMatchObject({ vigente: false, estado: "pendiente" });
+    }
+  });
+
   it("cambiar el medio de pago crea un débito que empieza en pagadoHasta y el viejo sigue vigente hasta que se autoriza el nuevo", async () => {
     const pagadoHasta = iso("2027-04-10T15:00:00-03:00");
     const { suscripcion, titular, debito } = await unCaso(pagadoHasta);
@@ -406,32 +502,38 @@ describe("la franja", () => {
     });
   });
 
-  it("con una transferencia avisada que espera la confirmación no hay franja, y la pantalla dice cómo transferir", async () => {
-    const clienta = await crearClienta({ sinSuscripcion: true });
-    const titular = await crearDuena(clienta);
-    const suscripcion = await crearSuscripcion(clienta, { medio: "transferencia", estado: "pausada", pagadoHasta: dias(-20), inicioDelServicio: dias(-50) });
-    const renovacion = await crearCobro(clienta, { suscripcion: suscripcion.id, medio: "transferencia", venceEl: dias(3) });
-    const datosDeAxs = "Alias: axs.cobros\nCBU: 0000003100000000000001\nTitular: Axs";
-    await payload.updateGlobal({ slug: "parametros", data: { cobros: { datosDeTransferencia: datosDeAxs } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+  it.each([
+    ["enGracia", "2027-03-13T11:00:00-03:00"],
+    ["pausada", "2027-03-30T11:00:00-03:00"],
+    ["vencida", "2027-06-08T11:00:00-03:00"],
+  ] as const)(
+    "la renovación por transferencia sigue a la vista y se paga en %s, aunque su plazo (pagadoHasta) ya pasó",
+    async (estado, instante) => {
+      const { clienta, titular, renovacion } = await unaRenovacionPorTransferencia();
 
+      deps.reloj.fijarEn(instante);
+      const datos = await datosDe(titular, clienta);
+      expect(datos.suscripcion?.estado).toBe(estado);
+      expect(datos.cobros.find((renglon) => renglon.id === renovacion.id)).toMatchObject({ yaTransferi: true, estado: "Para pagar" });
+      expect(datos.datosDeTransferencia).toBe(DATOS_DE_AXS);
+      expect((await franjaDelEspacio(await peticionDe(titular), deps.reloj.ahora()))?.accion).not.toBeNull();
+      // Lo que la pantalla ofrece es lo que el servidor acepta: «Ya transferí» sobre esa renovación entra.
+      await informarTransferencia(await peticionDe(titular), renovacion.id, "Desde el Banco de Formosa.", deps);
+      expect((await datosDe(titular, clienta)).cobros.find((renglon) => renglon.id === renovacion.id)?.estado).toBe("Esperando la confirmación");
+    },
+  );
+
+  it("con una transferencia avisada que espera la confirmación no hay franja ni datos para transferir", async () => {
+    const { clienta, titular, renovacion } = await unaRenovacionPorTransferencia();
+    deps.reloj.fijarEn("2027-03-30T11:00:00-03:00");
     expect((await franjaDelEspacio(await peticionDe(titular), deps.reloj.ahora()))?.texto).toBe(TEXTOS_INICIALES_DE_LA_FRANJA.pausada);
-    const antes = await datosDe(titular, clienta);
-    expect(antes.datosDeTransferencia).toBe(datosDeAxs);
-    expect(antes.cobros.find((renglon) => renglon.id === renovacion.id)).toMatchObject({ yaTransferi: true, estado: "Para pagar" });
 
-    await payload.update({
-      collection: "cobros",
-      id: renovacion.id,
-      data: { transferencia: { informadaEn: iso(AHORA), datosQueInformo: "Desde el Banco de Formosa." } },
-      overrideAccess: true,
-      user: ACTOR_DE_SISTEMA,
-    });
+    await informarTransferencia(await peticionDe(titular), renovacion.id, "Desde el Banco de Formosa.", deps);
 
     expect(await franjaDelEspacio(await peticionDe(titular), deps.reloj.ahora())).toBeNull();
     const despues = await datosDe(titular, clienta);
     expect(despues.datosDeTransferencia).toBeNull();
-    expect(despues.cobros.find((renglon) => renglon.id === renovacion.id)?.estado).toBe("Esperando la confirmación");
-    await payload.updateGlobal({ slug: "parametros", data: { cobros: { datosDeTransferencia: "" } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    expect(despues.cobros.find((renglon) => renglon.id === renovacion.id)).toMatchObject({ yaTransferi: false, estado: "Esperando la confirmación" });
   });
 
   it("en el espacio Axs no hay franja", async () => {
@@ -506,6 +608,45 @@ describe("las rutas de pagar", () => {
     expect(urlDePago).toMatch(/^https:\/\//);
     const { docs } = await payload.find({ collection: "cobros", where: { clienta: { equals: clienta.id } }, overrideAccess: true, depth: 0 });
     expect(docs).toEqual([expect.objectContaining({ concepto: "extra", extra: "seccionAdicional", monto: 25000, urlDePago })]);
+  });
+
+  it("una ruta que cambia algo pide un cuerpo JSON: otro tipo de contenido es un 415 y no crea nada", async () => {
+    const { clienta, titular } = await unCaso();
+    const token = await iniciarSesion(titular);
+    const cabeceras = { Authorization: `JWT ${token}`, ...desdeOtraDireccion() };
+    const comoFormulario = new NextRequest("http://localhost:3001/api/cobros/panel/pagar/seccion", {
+      method: "POST",
+      headers: { ...cabeceras, "Content-Type": "text/plain" },
+      body: '{"a":"="}',
+    });
+    const sinTipo = new NextRequest("http://localhost:3001/api/cobros/panel/pagar/seccion", { method: "POST", headers: cabeceras, body: "{}" });
+
+    expect((await rutaDeComprarUnaSeccion.POST(comoFormulario)).status).toBe(415);
+    expect((await rutaDeComprarUnaSeccion.POST(sinTipo)).status).toBe(415);
+    const { totalDocs } = await payload.count({ collection: "cobros", where: { clienta: { equals: clienta.id } }, overrideAccess: true });
+    expect(totalDocs).toBe(0);
+  });
+
+  it("comprar una sección dos veces devuelve el mismo cobro mientras está pendiente", async () => {
+    const { clienta, titular } = await unCaso();
+
+    const primera = await pedir("POST", "/api/cobros/panel/pagar/seccion", { como: titular, json: {}, cabeceras: desdeOtraDireccion() });
+    const segunda = await pedir("POST", "/api/cobros/panel/pagar/seccion", { como: titular, json: {}, cabeceras: desdeOtraDireccion() });
+
+    expect(await segunda.json()).toEqual(await primera.json());
+    const { totalDocs } = await payload.count({ collection: "cobros", where: { clienta: { equals: clienta.id } }, overrideAccess: true });
+    expect(totalDocs).toBe(1);
+  });
+
+  it("una suscripción que todavía no empezó no compra una sección, también por la API", async () => {
+    const { clienta, titular } = await unCaso(null);
+
+    const respuesta = await pedir("POST", "/api/cobros/panel/pagar/seccion", { como: titular, json: {}, cabeceras: desdeOtraDireccion() });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toEqual({ error: "Una sección adicional se compra cuando el sitio ya tiene servicio." });
+    const { totalDocs } = await payload.count({ collection: "cobros", where: { clienta: { equals: clienta.id } }, overrideAccess: true });
+    expect(totalDocs).toBe(0);
   });
 
   it("cambiar el medio de pago por HTTP pide el débito nuevo sin tocar el vigente", async () => {

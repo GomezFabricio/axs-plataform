@@ -6,6 +6,7 @@ import { aumentosSinAvisar, periodosPagados } from "../../cobros/servicios/aumen
 import type { AumentoSinAvisar } from "../../cobros/servicios/aumentos";
 import { textoDeFecha } from "../../cobros/servicios/avisar";
 import { estadoDelPago } from "../../cobros/servicios/estadoDelPago";
+import { seAceptaLaTransferencia } from "../../cobros/servicios/transferencias";
 import { suscripcionTerminada } from "../../cobros/servicios/iniciarSuscripcion";
 import { listaVigente, SinListaVigente } from "../../cobros/servicios/listaVigente";
 import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "../../cobros/servicios/servicioDisponible";
@@ -160,10 +161,15 @@ async function resumenDe(req: PayloadRequest, s: Suscripcion, ahora: Date): Prom
   };
 }
 
-/** Un cobro que ya no se puede pagar y que nunca movió dinero (anulado, o pendiente con el plazo vencido sin transferencia informada). */
+/**
+ * Un cobro que ya no se puede pagar y que nunca movió dinero: anulado, o un link pendiente con el plazo vencido. Una transferencia que el
+ * servidor todavía acepta (`seAceptaLaTransferencia`) nunca, aunque su plazo haya pasado: una renovación vence en `pagadoHasta`, y en la
+ * gracia, pausada o vencida es justo la que hay que pagar (ronda 1).
+ */
 function sinDinero(cobro: Cobro, ahora: Date): boolean {
   if (cobro.estado === "anulado") return true;
-  return cobro.estado === "pendiente" && cobro.venceEl != null && Date.parse(cobro.venceEl) < ahora.getTime() && cobro.transferencia?.informadaEn == null;
+  if (seAceptaLaTransferencia(cobro)) return false;
+  return cobro.estado === "pendiente" && cobro.venceEl != null && Date.parse(cobro.venceEl) < ahora.getTime();
 }
 
 /** El último estado de un cobro en palabras (sección 11): uno por período, porque un reintento escribe sobre el mismo cobro (D48). */
@@ -206,7 +212,7 @@ function renglonDe(cobro: Cobro, puedePagar: boolean): RenglonDeCobro {
     estado: palabrasDe(cobro),
     diasAdelantados: dias >= DIAS_ADELANTADOS_QUE_SE_MUESTRAN ? dias : null,
     pagar: puedePagar && pendiente && cobro.medio === "mercadoPago" && cobro.concepto !== "periodo",
-    yaTransferi: puedePagar && pendiente && cobro.medio === "transferencia" && cobro.transferencia?.informadaEn == null,
+    yaTransferi: puedePagar && seAceptaLaTransferencia(cobro) && cobro.transferencia?.informadaEn == null,
   };
 }
 
@@ -247,13 +253,31 @@ async function accionesDe(req: PayloadRequest, s: Suscripcion | null, resumen: R
   };
 }
 
-/** La referencia de la vuelta es de este cliente y su pago todavía no se confirmó (o es un débito nuevo que espera su autorización). */
+/** Los estados de un cobro que ya pagaron (el aviso entró): una disputa sigue pagada hasta que se resuelva. */
+const COBROS_PAGADOS: readonly Cobro["estado"][] = ["aprobado", "enDisputa"];
+
+/**
+ * La referencia de la vuelta es de este cliente y lo que se pagó en ese checkout todavía no se confirmó (ronda 1). Se mira lo que el
+ * checkout pagaba, nunca `pagadoHasta` ni lo que diga la dirección de vuelta (`status`, `collection_status`): cuenta lo guardado, que
+ * cambia cuando entra el aviso.
+ *
+ * - Un cobro único (un extra, el diseño): su propio estado (`estadoDelPago`).
+ * - La suscripción: el débito nuevo de un cambio de medio que se fue a autorizar, y el último cobro de período, que es el que se paga en la
+ *   gracia, pausada o vencida (un reintento escribe sobre el mismo, D48). Espera mientras ese cobro no está pagado; sin ningún cobro,
+ *   mientras no hubo un primer pago.
+ */
 async function esperaLaConfirmacion(req: PayloadRequest, s: Suscripcion | null, cobros: readonly Cobro[], referencia: string, ahora: Date): Promise<boolean> {
-  const deLaSuscripcion = s !== null && s.referencia === referencia;
-  if (!deLaSuscripcion && !cobros.some((cobro) => cobro.referencia === referencia)) return false;
-  // Lo que diga la dirección de vuelta (`status`, `collection_status`) no cuenta: cuenta lo guardado, que cambia cuando entra el aviso.
-  if ((await estadoDelPago(req.payload, referencia, ahora)) === "esperandoPago") return true;
-  return deLaSuscripcion && (s.debitos ?? []).some((fila) => fila.vigente !== true && (fila.estado === "pedido" || fila.estado === "pendiente"));
+  if (s === null || s.referencia !== referencia) {
+    if (!cobros.some((cobro) => cobro.referencia === referencia && cobro.concepto !== "periodo")) return false;
+    return (await estadoDelPago(req.payload, referencia, ahora)) === "esperandoPago";
+  }
+  // Un débito nuevo de un cambio de medio que todavía no se autorizó. El vigente no: Mercado Pago no siempre avisa su autorización antes
+  // de cobrar, y lo que dice si se pagó es su cobro.
+  const debitoQueEspera = (s.debitos ?? []).some((fila) => fila.vigente !== true && (fila.estado === "pedido" || fila.estado === "pendiente"));
+  if (debitoQueEspera) return true;
+  const ultimoPeriodo = cobros.find((cobro) => cobro.concepto === "periodo" && idDeRelacion(cobro.suscripcion) === s.id);
+  if (ultimoPeriodo === undefined) return s.pagadoHasta == null;
+  return !COBROS_PAGADOS.includes(ultimoPeriodo.estado);
 }
 
 /**

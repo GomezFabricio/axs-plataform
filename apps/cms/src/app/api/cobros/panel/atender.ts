@@ -22,6 +22,8 @@ import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
  *
  * - **Límite** de 30 pedidos por minuto por dirección de confianza (`direccionDeConfianza`, DP11, D54), con un prefijo por grupo
  *   (`cobros:transferencias:` y `cobros:pagar:`), antes de mirar la sesión.
+ * - **Solo JSON:** un pedido sin `Content-Type: application/json`, 415, antes de mirar la sesión (un formulario de otra página no lo
+ *   manda sin pasar por CORS).
  * - **Sin sesión**, 401. Un cuerpo de más de 4 KB, 413; uno que no es JSON o no cumple el esquema, 400. Lo que el esquema no nombra se
  *   descarta: ningún monto entra por el pedido.
  * - **Respuestas:** 200 con `{ ok: true }` y lo que devuelva el servicio (el link de pago); un permiso que falta, 403 con su mensaje; una regla del servicio, 400 con su mensaje; un cobro
@@ -42,6 +44,11 @@ const PEDIDO_NO_VALIDO = { error: "Pedido no válido" };
 
 /** Lo que hace la ruta con el pedido válido. Lo que devuelve va en la respuesta, junto a `ok`. */
 export type AccionDelPanel<T> = (pedido: T, req: PayloadRequest, deps: DependenciasDeCobros) => Promise<void | Record<string, unknown>>;
+
+/** El tipo de contenido es `application/json`, con o sin parámetros (`; charset=utf-8`). */
+function esJson(tipo: string | null): boolean {
+  return (tipo ?? "").split(";")[0]!.trim().toLowerCase() === "application/json";
+}
 
 function responder(cuerpo: unknown, status: number): NextResponse {
   return NextResponse.json(cuerpo, { status, headers: SIN_CACHE });
@@ -76,6 +83,10 @@ export async function atenderPedidoDelPanel<T>(
     const direccion = direccionDeConfianza(req.headers, { PROXIES_DE_CONFIANZA: process.env["PROXIES_DE_CONFIANZA"] });
     const limite = consultarRateLimit(`${prefijo}${direccion}`, ahora, LIMITE);
     if (!limite.permitido) return respuestaDeDemasiadasSolicitudes(limite.reiniciaEn, ahora);
+
+    // Un formulario de otra página del mismo sitio (los sitios genéricos viven en subdominios) puede mandar la cookie con `text/plain`, pero
+    // no con `application/json` sin pasar por CORS: pedirlo cierra ese camino (ronda 1 de la tarea 20).
+    if (!esJson(req.headers.get("content-type"))) return responder({ error: "El pedido tiene que ser JSON" }, 415);
 
     const { user } = await payload.auth({ headers: req.headers });
     if (!user) return responder({ error: "Iniciá sesión para seguir." }, 401);

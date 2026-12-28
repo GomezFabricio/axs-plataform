@@ -63,6 +63,7 @@ export const MENSAJE_DEL_MONTO_DE_LA_LISTA = "El monto de este cobro sale de la 
 export const MENSAJE_DEL_MONTO_ACORDADO = "Este extra no tiene un precio fijo: falta el monto acordado.";
 export const MENSAJE_SIN_DATOS_DEL_PAGADOR = "La suscripción de este cliente no tiene el correo de quien paga ni la dirección de vuelta.";
 export const MENSAJE_SIN_CLIENTE_ELEGIDO = "Elegí un cliente para comprar una sección adicional.";
+export const MENSAJE_SECCION_SIN_SERVICIO = "Una sección adicional se compra cuando el sitio ya tiene servicio.";
 
 /** El monto de un extra «desde» no puede ser menor que el de la lista. */
 export function mensajeDelMontoMinimo(minimo: number): string {
@@ -340,7 +341,53 @@ export async function comprarSeccionAdicional(
   await exigir(req, "cobros.pagar");
   const clientaId = await clientaDelEspacio({ req });
   if (clientaId === undefined) throw new PermisoDenegado(MENSAJE_SIN_CLIENTE_ELEGIDO);
+  if (!(await tieneServicio(req, clientaId))) throw new ReglaIncumplida(MENSAJE_SECCION_SIN_SERVICIO);
+  // Pedirla otra vez mientras la anterior sigue pendiente devuelve esa (ronda 1 de la tarea 20): varios clics no dejan varios cobros.
+  const pendiente = await seccionPendiente(req, clientaId, deps.reloj.ahora());
+  if (pendiente !== null) {
+    const link = await pedirLink(req.payload, pendiente, deps);
+    if (link !== null) return link;
+  }
   return crearElCobro(req, { clientaId, concepto: "extra", extra: "seccionAdicional", medio: "mercadoPago" }, deps);
+}
+
+/** La suscripción viva del cliente ya empezó (pagó o se publicó): una sección se compra para un sitio que tiene servicio. */
+async function tieneServicio(req: PayloadRequest, clientaId: number): Promise<boolean> {
+  const { docs } = await req.payload.find({
+    collection: "suscripciones",
+    where: { and: [{ clienta: { equals: clientaId } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
+    limit: 1,
+    depth: 0,
+    select: { pagadoHasta: true, inicioDelServicio: true },
+    overrideAccess: true,
+    req,
+  });
+  const s = docs[0];
+  return s !== undefined && (s.pagadoHasta != null || s.inicioDelServicio != null);
+}
+
+/** El cobro de una sección adicional del cliente que todavía se puede pagar (pendiente y dentro de su plazo), o nulo. */
+async function seccionPendiente(req: PayloadRequest, clientaId: number, ahora: Date): Promise<number | null> {
+  const { docs } = await req.payload.find({
+    collection: "cobros",
+    where: {
+      and: [
+        { clienta: { equals: clientaId } },
+        { concepto: { equals: "extra" } },
+        { extra: { equals: "seccionAdicional" } },
+        { medio: { equals: "mercadoPago" } },
+        { estado: { equals: "pendiente" } },
+        { venceEl: { greater_than: ahora.toISOString() } },
+      ],
+    },
+    sort: "-id",
+    limit: 1,
+    depth: 0,
+    select: {},
+    overrideAccess: true,
+    req,
+  });
+  return docs[0]?.id ?? null;
 }
 
 /**

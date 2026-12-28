@@ -78,6 +78,13 @@ async function listaDeMarzo(datos: Partial<Omit<ListaDePrecios, "vigenteDesde">>
 }
 
 /** Una clienta con una suscripción a medida pendiente que tiene el correo de quien paga y la dirección de vuelta. */
+/** Un cliente con el pagador y el servicio ya empezado: una sección adicional se compra para un sitio que tiene servicio. */
+async function clientaConServicio(): Promise<Clienta> {
+  const clienta = await crearClienta({ sinSuscripcion: true });
+  await crearSuscripcion(clienta, { correoDelPagador: CORREO, urlDeRetorno: VUELTA });
+  return clienta;
+}
+
 async function clientaConPagador(): Promise<Clienta> {
   const clienta = await crearClienta({ sinSuscripcion: true });
   await crearSuscripcion(clienta, {
@@ -280,7 +287,7 @@ describe("los extras (sección 8.4, D19)", () => {
   });
 
   it("al aprobarse una sección adicional, el cliente suma un lugar una sola vez", async () => {
-    const clienta = await clientaConPagador();
+    const clienta = await clientaConServicio();
     const titular = await peticionDe(await crearDuena(clienta));
 
     const { cobroId } = await comprarSeccionAdicional(titular, deps);
@@ -304,10 +311,12 @@ describe("los extras (sección 8.4, D19)", () => {
   });
 
   it("dos secciones adicionales aprobadas a la vez suman dos lugares", async () => {
-    const clienta = await clientaConPagador();
+    const clienta = await clientaConServicio();
     const titular = await peticionDe(await crearDuena(clienta));
     const primera = await comprarSeccionAdicional(titular, deps);
-    const segunda = await comprarSeccionAdicional(titular, deps);
+    // Pedirla otra vez desde el panel devuelve la misma mientras sigue pendiente (ronda 1 de la tarea 20): la segunda la carga Axs.
+    expect((await comprarSeccionAdicional(titular, deps)).cobroId).toBe(primera.cobroId);
+    const segunda = await crearCobroUnico(deAxs, { clientaId: clienta.id, concepto: "extra", extra: "seccionAdicional", medio: "mercadoPago" }, deps);
     const pagos = [];
     for (const { cobroId } of [primera, segunda]) {
       const { referencia } = await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true });

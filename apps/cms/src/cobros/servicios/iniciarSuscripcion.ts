@@ -369,6 +369,7 @@ async function completarOReservar(
   suscripcionId: number,
   deps: Dependencias,
   reservar: boolean,
+  inicio?: Date,
 ): Promise<{ idDelDebito: string; urlDePago: string } | null> {
   const { referencia } = await payload.findByID({ collection: "suscripciones", id: suscripcionId, depth: 0, overrideAccess: true, select: { referencia: true } });
 
@@ -392,7 +393,7 @@ async function completarOReservar(
 
     comprobarQuePideDebitos(s, deps.reloj.ahora());
     const intento = filas.reduce((mayor, fila) => Math.max(mayor, fila.intento), 0) + 1;
-    const anterior = await agregarDebito(req, suscripcionId, { intento, vigente: true });
+    const anterior = await agregarDebito(req, suscripcionId, { intento, vigente: true, ...(inicio === undefined ? {} : { inicio }) });
     const releida = await leerSuscripcion(req, suscripcionId);
     return { intento, pedido: pedidoDe(releida, (releida.debitos ?? []).find((una) => una.intento === intento)), anterior };
   });
@@ -400,6 +401,60 @@ async function completarOReservar(
 
   if (preparado.anterior?.idDelDebito) await cancelarDebitoAnterior(payload, suscripcionId, preparado.anterior.idDelDebito, deps);
   return pedirAlProveedor(payload, suscripcionId, referencia, preparado.intento, preparado.pedido, deps);
+}
+
+/**
+ * «Pagar ahora» desde el panel (tarea 20, ronda 1): lo de `completarOReservar` con la reserva, todo bajo el candado de la suscripción.
+ * Devuelve el débito vigente si su link sirve, o completa el que se cortó con su clave; si no queda ninguno (Mercado Pago lo pausó o lo
+ * canceló), agrega el intento siguiente como vigente con ese `inicio` y lo pide. Dos pedidos a la vez piden un solo débito: el segundo
+ * encuentra el que reservó el primero.
+ */
+export async function completarOReservarDebito(
+  payload: Payload,
+  suscripcionId: number,
+  deps: Dependencias,
+  opciones: { inicio: Date },
+): Promise<{ idDelDebito: string; urlDePago: string }> {
+  const pedido = await completarOReservar(payload, suscripcionId, deps, true, opciones.inicio);
+  if (pedido === null) throw new ReglaIncumplida(MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE);
+  return pedido;
+}
+
+/**
+ * «Cambiar el medio de pago» (sección 8.5, D34, D47; tarea 20, ronda 1): decide y reserva bajo el candado de la suscripción. Si ya hay un
+ * débito nuevo esperando la autorización, devuelve su link; si hay uno sin id (un corte, el del cambio o cualquiera), lo completa con su
+ * misma clave antes; si no, agrega el intento siguiente **no vigente** con ese `inicio` y lo pide: el vigente sigue cobrando hasta que la
+ * clienta autorice el nuevo. Dos pedidos a la vez piden un solo débito nuevo.
+ */
+export async function pedirDebitoParaCambiarElMedio(
+  payload: Payload,
+  suscripcionId: number,
+  deps: Dependencias,
+  inicio: Date,
+): Promise<{ idDelDebito: string; urlDePago: string }> {
+  const { referencia } = await payload.findByID({ collection: "suscripciones", id: suscripcionId, depth: 0, overrideAccess: true, select: { referencia: true } });
+
+  type Preparado = { listo: { idDelDebito: string; urlDePago: string } } | { intento: number; pedido: PedidoDeDebito; esElCambio: boolean };
+  // Una vuelta para completar un débito cortado que no es el del cambio (el vigente), y otra para reservar el cambio.
+  for (let vuelta = 0; vuelta < 2; vuelta += 1) {
+    const preparado = await conCandado(payload, referencia, async (req): Promise<Preparado> => {
+      const s = await leerSuscripcion(req, suscripcionId);
+      comprobarQuePideDebitos(s, deps.reloj.ahora());
+      const filas = s.debitos ?? [];
+      const cortada = filas.find((fila) => sinId(fila) && fila.estado !== "cancelado");
+      if (cortada !== undefined) return { intento: cortada.intento, pedido: pedidoDe(s, cortada), esElCambio: cortada.vigente !== true };
+      const esperando = filas.find((fila) => fila.vigente !== true && fila.estado === "pendiente" && !sinId(fila) && Boolean(fila.urlDePago));
+      if (esperando !== undefined) return { listo: { idDelDebito: esperando.idDelDebito!, urlDePago: esperando.urlDePago! } };
+      const intento = filas.reduce((mayor, fila) => Math.max(mayor, fila.intento), 0) + 1;
+      await agregarDebito(req, suscripcionId, { intento, vigente: false, inicio });
+      const releida = await leerSuscripcion(req, suscripcionId);
+      return { intento, pedido: pedidoDe(releida, (releida.debitos ?? []).find((una) => una.intento === intento)), esElCambio: true };
+    });
+    if ("listo" in preparado) return preparado.listo;
+    const pedido = await pedirAlProveedor(payload, suscripcionId, referencia, preparado.intento, preparado.pedido, deps);
+    if (preparado.esElCambio) return pedido;
+  }
+  throw new RangeError("El débito del cambio de medio no se pudo reservar.");
 }
 
 interface Decision {

@@ -91,6 +91,15 @@ async function comprobarQueLoAlcanza(req: PayloadRequest, cobroId: number): Prom
 }
 
 /**
+ * Si el servidor acepta que se informe una transferencia para ese cobro: uno por transferencia que sigue `pendiente`. No mira el plazo
+ * (`venceEl`): una renovación vence en `pagadoHasta`, y en la gracia, pausada o vencida es justo la que hay que pagar (D39). La usan
+ * `informarTransferencia` y la pantalla de la suscripción, así ofrecen lo mismo que se acepta (tarea 20, ronda 1).
+ */
+export function seAceptaLaTransferencia(cobro: Pick<Cobro, "medio" | "estado">): boolean {
+  return cobro.medio === "transferencia" && cobro.estado === "pendiente";
+}
+
+/**
  * La clienta informa que transfirió (sección 8.3, paso 2): el cobro guarda `transferencia.informadaEn` (la hora del reloj de cobros) y lo
  * que escribió, de 1 a 300 caracteres. No cambia el estado del cobro ni extiende nada. El cobro tiene que ser una transferencia
  * `pendiente`. Informar otra vez lo mismo no cambia nada (un reintento del alta); informar otra cosa se rechaza y vale la primera: su
@@ -109,7 +118,7 @@ export async function informarTransferencia(
 
   await conCandado(req.payload, await claveDelCandado(req, cobroId), async (r) => {
     const cobro = await leerCobro(r, cobroId);
-    if (cobro.medio !== "transferencia" || cobro.estado !== "pendiente") throw new ReglaIncumplida(MENSAJE_DEL_COBRO_QUE_NO_ESPERA);
+    if (!seAceptaLaTransferencia(cobro)) throw new ReglaIncumplida(MENSAJE_DEL_COBRO_QUE_NO_ESPERA);
     if (cobro.transferencia?.informadaEn != null) {
       if (cobro.transferencia.datosQueInformo === texto) return;
       throw new ReglaIncumplida(MENSAJE_DE_LA_TRANSFERENCIA_YA_INFORMADA);
