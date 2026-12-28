@@ -30,7 +30,11 @@ import { useGirosEnPausa } from "./pausa";
  * `quieto` es el cuadro que se ve sin video: el de inicio (el primer cuadro del bucle, así no salta al arrancar) o el final. Con el de
  * inicio, un `<source media>` pone el final para quien pide menos movimiento sin esperar a JavaScript; con el estilo `sin-animacion`,
  * quien lo usa pasa `final` (eso sí lo sabe el servidor). Con `prioridad` el cuadro se pide primero (`fetchpriority="high"`, para la
- * portada, que es lo primero que se ve); sin ella, cuando se acerca (`loading="lazy"`).
+ * portada, que es lo primero que se ve); sin ella, cuando se acerca (`loading="lazy"`). `tamanos` es el `sizes` de los cuadros, el ancho
+ * que ocupa el giro donde va: por omisión la mitad de la pantalla (o la pantalla entera en el celular), como en la portada; la fila de
+ * la pasarela de giros, con cinco columnas, pide menos.
+ *
+ * `idDelGiro` es su nombre en la pausa, el mismo que su `ControlDelGiro`: con él, «Ver el giro» lo saca de la pausa sin sacar a los demás.
  */
 export function VideoDelGiro({
   material,
@@ -39,6 +43,8 @@ export function VideoDelGiro({
   alt,
   prioridad = false,
   pedido = false,
+  tamanos = TAMANOS_DEL_GIRO,
+  idDelGiro,
   alFallar,
 }: {
   material: MaterialDeGiro;
@@ -48,13 +54,17 @@ export function VideoDelGiro({
   prioridad?: boolean;
   /** Con menos movimiento, la persona pidió verlo con «Ver el giro» (`ControlDelGiro` en modo `pedido`). Con movimiento no cambia nada. */
   pedido?: boolean;
+  /** El `sizes` de los cuadros quietos. */
+  tamanos?: string;
+  /** Su nombre en la pausa (`pausa.ts`), el mismo que su `ControlDelGiro`. */
+  idDelGiro?: string;
   alFallar: () => void;
 }): ReactNode {
   const referencia = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const seMueve = useSeMueve();
   const navegador = useNavegador();
-  const enPausa = useGirosEnPausa();
+  const enPausa = useGirosEnPausa(idDelGiro);
   const pestanaVisible = usePestanaVisible();
   const { enPantalla: cerca } = useEnPantalla(referencia, MARGEN_DE_LA_FUENTE);
   const { enPantalla: seVe } = useEnPantalla(referencia, "0px");
@@ -116,12 +126,12 @@ export function VideoDelGiro({
         {ESTILO_DEL_GIRO}
       </style>
       <picture className="giro-cuadro">
-        {quieto === "inicio" ? <source media={MENOS_MOVIMIENTO} type="image/webp" srcSet={srcSetDelCuadroDeGiro(material.final)} sizes={TAMANOS_DEL_GIRO} /> : null}
+        {quieto === "inicio" ? <source media={MENOS_MOVIMIENTO} type="image/webp" srcSet={srcSetDelCuadroDeGiro(material.final)} sizes={tamanos} /> : null}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={rutaDelMaterial(cuadro.chico)}
           srcSet={srcSetDelCuadroDeGiro(cuadro)}
-          sizes={TAMANOS_DEL_GIRO}
+          sizes={tamanos}
           alt={alt}
           width={MEDIDAS_DEL_GIRO.ancho}
           height={MEDIDAS_DEL_GIRO.alto}

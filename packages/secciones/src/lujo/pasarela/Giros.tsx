@@ -1,0 +1,253 @@
+"use client";
+
+import { anclaDe } from "@axs/cms-client/claves";
+import type { Ajustes, Diapositiva, SeccionDePasarelaDeProductos } from "@axs/cms-client";
+import { useCallback, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { PropiedadesDeSeccion } from "../../renderizador/registro";
+import { Icono } from "../../basicos/Icono";
+import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
+import { hayLeyendaIlustrativa, LeyendaIlustrativa } from "../../basicos/LeyendaIlustrativa";
+import { Precio } from "../../basicos/Precio";
+import { hayParaCuando, LoQueDiceElParaCuando } from "../../catalogo/catalogo/DatosDelProducto";
+import { useSeMueve } from "../../movimiento/seMueve";
+import { ControlDelGiro } from "../giro/ControlDelGiro";
+import { ANCHO_DEL_GIRO_GRANDE, conexionSinGiro, TAMANOS_DEL_GIRO } from "../giro/fuente";
+import { VideoDelGiro } from "../giro/VideoDelGiro";
+import { useNavegador } from "../navegador";
+import { materialDeGiro, type ManifiestoDeLujo, type MaterialDeGiro } from "../tipos";
+import { MINIMO_DE_DIAPOSITIVAS } from "./Escenario";
+import { ESTILO_DE_LOS_GIROS } from "./giros.css";
+import { usarTramoActivo } from "./usarTramoActivo";
+
+/**
+ * La pasarela de productos, variante `giros` (DP12 del rediseño de los sitios, la sección «Lo que vas a oler» de la maqueta
+ * `direccion-a-v5.html`): el giro de cada perfume sobre la banda de estudio (D7), con su casa, su nombre, sus notas, para cuándo, la
+ * primera presentación con su precio, «Ver la ficha» (`#perfume/<ancla>`, la del contrato: la ficha es la del catálogo «vitrina», DP15) y
+ * el control del giro. El texto nunca va encima del giro. Es una lista con dos modos (`data-modo`):
+ *
+ * - **`fila`**, lo del servidor: la lista quieta (cinco columnas en escritorio, un carrusel en el celular) con el cuadro final de cada
+ *   giro y «Ver el giro», escondido hasta saber si hay movimiento y conexión. Es lo que queda con menos movimiento o con el estilo
+ *   `sin-animacion`: ningún giro anda solo y «Ver el giro» pone en bucle solo ese (`pedido`), que pasa a «Pausar el giro».
+ * - **`pista`**, al hidratar, si se mueve (`useSeMueve`) y hay material de giro para todos: el escenario pegado durante
+ *   `--pasos` × 105 % del alto de la pantalla, un tramo por perfume, y el tramo activo lo dice su centinela (`usarTramoActivo`, con un
+ *   `IntersectionObserver`; nada escucha el scroll). Solo anda el giro del tramo activo y el que sale se pausa; los cinco nunca bajan a la
+ *   vez. Los tramos que no son el activo son `inert`. Debajo, el índice con un botón por perfume, que lleva a su centinela.
+ *
+ * Con ahorro de datos o una conexión lenta (L2), la pista funciona igual, con los cuadros finales y sin video: `VideoDelGiro` no le da
+ * fuente y `ControlDelGiro` se esconde (`conexionSinGiro`, que es la regla de `debeSerEstatica` para la conexión). Sin material de giro
+ * para alguno, la fila entera con las fotos del CMS y ningún video ni control; una foto del CMS ilustrativa lleva su leyenda si el sitio
+ * escribió el texto (decants lo deja vacío, D8). Con el material no hay leyenda: el giro se produce con el frasco real. Con menos de dos
+ * perfumes no dibuja nada, como la otra variante.
+ *
+ * Cada giro tiene su nombre en la pausa (`idDelGiro`): «Ver el giro» saca de la pausa solo al que la persona pidió.
+ */
+export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<SeccionDePasarelaDeProductos> & { manifiesto: ManifiestoDeLujo }): ReactNode {
+  const { diapositivas, textos } = seccion;
+  const materiales = useMemo(() => diapositivas.map((diapositiva) => materialDeGiro(manifiesto, diapositiva.material)), [diapositivas, manifiesto]);
+  const hayMaterial = materiales.length > 0 && materiales.every((material) => material !== null);
+  const seMueve = useSeMueve();
+  const navegador = useNavegador();
+  const centinelas = useRef<HTMLElement[]>([]);
+  const activo = usarTramoActivo(centinelas);
+  const [pedidos, setPedidos] = useState<ReadonlySet<number>>(() => new Set());
+  const [fallidos, setFallidos] = useState<ReadonlySet<number>>(() => new Set());
+  const pedir = useCallback((indice: number) => setPedidos((antes) => new Set(antes).add(indice)), []);
+  const fallar = useCallback((indice: number) => setFallidos((antes) => new Set(antes).add(indice)), []);
+  const base = useId();
+
+  if (diapositivas.length < MINIMO_DE_DIAPOSITIVAS) return null;
+
+  // Antes de hidratar (`navegador` nulo) es siempre la fila: el servidor y la primera pasada del cliente coinciden.
+  const modo = hayMaterial && navegador !== null && seMueve ? "pista" : "fila";
+  const idDelTitulo = `${base}-titulo`;
+  const cantidad = diapositivas.length;
+  const pista = { "--pasos": cantidad, "--avance": (activo + 1) / cantidad } as CSSProperties;
+
+  return (
+    <section
+      id={anclaDe(seccion.tipo)}
+      className="giros"
+      data-giros=""
+      data-estudio=""
+      data-modo={modo}
+      aria-labelledby={seccion.titulo === null ? undefined : idDelTitulo}
+    >
+      <style href="axs-pasarela-giros" precedence="default">
+        {ESTILO_DE_LOS_GIROS}
+      </style>
+      {seccion.titulo === null && seccion.bajada === null ? null : (
+        <div className="giros-intro">
+          {seccion.titulo === null ? null : (
+            <h2 id={idDelTitulo} className="giros-titulo">
+              {seccion.titulo}
+            </h2>
+          )}
+          {seccion.bajada === null ? null : (
+            <p className="giros-bajada" data-bajada="">
+              {seccion.bajada}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="giros-pista" data-pista="" style={pista}>
+        {diapositivas.map((diapositiva, indice) => (
+          <div
+            key={`centinela-${indice}`}
+            ref={(elemento) => {
+              if (elemento !== null) centinelas.current[indice] = elemento;
+            }}
+            className="giros-centinela"
+            data-centinela=""
+            aria-hidden="true"
+            style={{ "--i": indice } as CSSProperties}
+          />
+        ))}
+        <div className="giros-escena">
+          <ol className="giros-lista">
+            {diapositivas.map((diapositiva, indice) => (
+              <Paso
+                key={`${diapositiva.producto.id}-${indice}`}
+                diapositiva={diapositiva}
+                material={hayMaterial ? materiales[indice]! : null}
+                estado={modo === "pista" ? (indice < activo ? "antes" : indice === activo ? "activo" : "despues") : null}
+                anda={modo === "pista" ? indice === activo : pedidos.has(indice)}
+                pedido={pedidos.has(indice)}
+                quieto={modo === "pista" && !conexionSinGiro(navegador) ? "inicio" : "final"}
+                tamanos={modo === "pista" ? TAMANOS_DEL_GIRO : TAMANOS_DE_LA_FILA}
+                modoDelControl={modo === "pista" || pedidos.has(indice) ? "pausa" : "pedido"}
+                fallo={fallidos.has(indice)}
+                idDelGiro={`${base}-giro-${indice}`}
+                seccion={seccion}
+                ajustes={ajustes}
+                alPedir={() => pedir(indice)}
+                alFallar={() => fallar(indice)}
+              />
+            ))}
+          </ol>
+          {modo === "pista" ? (
+            <nav className="giros-indice" aria-label={textos.indice}>
+              <div className="giros-riel" aria-hidden="true">
+                <span />
+              </div>
+              {diapositivas.map(({ producto }, indice) => (
+                <button
+                  key={`${producto.id}-${indice}`}
+                  type="button"
+                  aria-current={indice === activo ? "true" : undefined}
+                  onClick={() => centinelas.current[indice]?.scrollIntoView({ block: "center", behavior: "smooth" })}
+                >
+                  {producto.nombre}
+                </button>
+              ))}
+            </nav>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** El ancho de un cuadro de la fila: una de cinco columnas en escritorio (un 20 % de la pantalla) y el 80 % del carrusel en el celular. */
+const TAMANOS_DE_LA_FILA = `(max-width: ${ANCHO_DEL_GIRO_GRANDE - 1}px) 80vw, 20vw`;
+
+/** Un perfume de la lista: el giro (o la foto del CMS, sin material) y su texto, en la fila o como un tramo de la pista. */
+function Paso({
+  diapositiva,
+  material,
+  estado,
+  anda,
+  pedido,
+  quieto,
+  tamanos,
+  modoDelControl,
+  fallo,
+  idDelGiro,
+  seccion,
+  ajustes,
+  alPedir,
+  alFallar,
+}: {
+  diapositiva: Diapositiva;
+  /** El giro de este perfume, o nulo si la pasarela va con las fotos del CMS (falta el material de alguno). */
+  material: MaterialDeGiro | null;
+  /** En la pista, dónde está este tramo respecto del activo; en la fila, nulo. */
+  estado: "antes" | "activo" | "despues" | null;
+  anda: boolean;
+  pedido: boolean;
+  quieto: "inicio" | "final";
+  tamanos: string;
+  modoDelControl: "pausa" | "pedido";
+  fallo: boolean;
+  idDelGiro: string;
+  seccion: SeccionDePasarelaDeProductos;
+  ajustes: Ajustes;
+  alPedir: () => void;
+  alFallar: () => void;
+}): ReactNode {
+  const { producto } = diapositiva;
+  const presentacion = producto.presentaciones[0];
+  const escalon = (orden: number) => ({ "--d": orden }) as CSSProperties;
+
+  return (
+    <li className="giros-paso" data-paso="" {...(estado === null ? {} : { "data-estado": estado })} inert={estado !== null && estado !== "activo"}>
+      <div className="giros-ventana">
+        <div className="giros-marco">
+          <div className="giros-marco-dentro">
+            {material === null ? (
+              <ImagenOSilueta medio={producto.imagen} forma="retrato" motivo="producto" recorte carga="lazy" tono="acento" />
+            ) : (
+              <VideoDelGiro
+                material={material}
+                activo={anda}
+                quieto={quieto}
+                alt={producto.imagen?.textoAlternativo ?? ""}
+                pedido={pedido}
+                tamanos={tamanos}
+                idDelGiro={idDelGiro}
+                alFallar={alFallar}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="giros-texto">
+        <p className="giros-casa giros-lt" style={escalon(0)}>
+          {producto.casa}
+        </p>
+        <h3 className="giros-nombre">
+          <span className="giros-mascara">
+            <span className="giros-nombre-dentro">{producto.nombre}</span>
+          </span>
+        </h3>
+        {producto.notasSimples.length === 0 ? null : (
+          <ul className="giros-notas giros-lt" data-notas="" style={escalon(2)}>
+            {producto.notasSimples.map((nota) => (
+              <li key={nota}>{nota}</li>
+            ))}
+          </ul>
+        )}
+        {hayParaCuando(producto) ? (
+          <p className="giros-cuando giros-lt" style={escalon(3)}>
+            <LoQueDiceElParaCuando producto={producto} />
+          </p>
+        ) : null}
+        {presentacion === undefined ? null : (
+          <p className="giros-precio giros-lt" style={escalon(4)}>
+            <span className="giros-presentacion">{presentacion.etiqueta}</span>{" "}
+            <span data-cifra="">
+              <Precio precio={presentacion.precio} textos={ajustes.textosDePrecios} />
+            </span>
+          </p>
+        )}
+        <div className="giros-acciones giros-lt" style={escalon(5)}>
+          <a className="giros-ficha" data-ver-la-ficha="" href={`#perfume/${producto.ancla}`}>
+            {seccion.textos.verLaFicha}
+            <Icono nombre="arrow-right" peso="regular" size={20} color="currentColor" />
+          </a>
+          {material === null || fallo ? null : <ControlDelGiro textos={seccion.textos} modo={modoDelControl} idDelGiro={idDelGiro} alPedir={alPedir} />}
+        </div>
+        {material === null && hayLeyendaIlustrativa(producto, ajustes.textosDeFotos) ? <LeyendaIlustrativa textos={ajustes.textosDeFotos} /> : null}
+      </div>
+    </li>
+  );
+}

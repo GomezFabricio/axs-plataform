@@ -45,35 +45,49 @@ export function NotasSimplesDelProducto({ producto }: { producto: Producto }): R
 }
 
 /**
- * Para cuándo (diseño, sección 10): el rótulo de la sección y, o bien la frase de los socios, o bien los momentos y las estaciones
- * unidos con la conjunción del idioma, separados por un punto medio que dibuja la hoja («Noche · otoño e invierno»). Se guardan
- * en minúscula y la primera letra se lee en mayúscula por CSS. Sin ningún dato, o sin el rótulo de la sección, no se dibuja.
+ * Lo que dice «para cuándo» de un perfume (diseño, sección 10): la frase de los socios o, sin ella, los momentos y las estaciones unidos
+ * con la conjunción del idioma, separados por un punto medio que dibuja la hoja de quien lo usa (`[data-separador]`: «Noche · otoño e
+ * invierno»). Se guardan en minúscula y la primera letra se lee en mayúscula por CSS. Nulo sin ningún dato. Lo usan la ficha y la
+ * pasarela de giros (que lo escribe sin rótulo).
  */
-export function ParaCuandoDelProducto({ producto, rotulo }: { producto: Producto; rotulo: string | undefined }): ReactNode {
-  if (rotulo === undefined) return null;
+export function LoQueDiceElParaCuando({ producto }: { producto: Producto }): ReactNode {
   const { momentos, estaciones, frase } = producto.paraCuando;
   const propia = frase?.trim() ?? "";
+  if (propia !== "") return propia;
   const partes = [momentos, estaciones].map((lista) => unirLista(lista.map(({ etiqueta }) => etiqueta.toLocaleLowerCase("es-AR")))).filter((parte) => parte !== "");
-  if (propia === "" && partes.length === 0) return null;
+  if (partes.length === 0) return null;
+  return partes.map((parte, i) => (
+    <Fragment key={parte}>
+      {/* Un espacio de texto a cada lado: sin él, copiar, leer sin hoja de estilos o con el modo lectura junta las dos partes. */}
+      {i === 0 ? null : (
+        <>
+          {" "}
+          <span data-separador="" aria-hidden="true" />{" "}
+        </>
+      )}
+      <span data-parte="">{parte}</span>
+    </Fragment>
+  ));
+}
+
+/** Si el perfume dice algo de «para cuándo»: la frase o algún momento o estación. */
+export function hayParaCuando(producto: Producto): boolean {
+  const { momentos, estaciones, frase } = producto.paraCuando;
+  return (frase?.trim() ?? "") !== "" || momentos.length > 0 || estaciones.length > 0;
+}
+
+/**
+ * Para cuándo en la ficha: el rótulo de la sección y lo que dice el perfume (`LoQueDiceElParaCuando`). Sin ningún dato, o sin el rótulo
+ * de la sección, no se dibuja.
+ */
+export function ParaCuandoDelProducto({ producto, rotulo }: { producto: Producto; rotulo: string | undefined }): ReactNode {
+  if (rotulo === undefined || !hayParaCuando(producto)) return null;
   return (
     <dl data-para-cuando="" style={{ margin: "24px 0 0", padding: 0 }}>
       <div style={FILA_DE_NOTA}>
         <dt style={{ fontSize: 13, color: "var(--texto-tenue)" }}>{rotulo}</dt>
         <dd data-valor="" style={{ margin: 0, fontSize: 15, lineHeight: 1.45, color: "var(--texto)" }}>
-          {propia !== ""
-            ? propia
-            : partes.map((parte, i) => (
-                <Fragment key={parte}>
-                  {/* Un espacio de texto a cada lado: sin él, copiar, leer sin hoja de estilos o con el modo lectura junta las dos partes. */}
-                  {i === 0 ? null : (
-                    <>
-                      {" "}
-                      <span data-separador="" aria-hidden="true" />{" "}
-                    </>
-                  )}
-                  <span data-parte="">{parte}</span>
-                </Fragment>
-              ))}
+          <LoQueDiceElParaCuando producto={producto} />
         </dd>
       </div>
     </dl>

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Icono } from "../../basicos/Icono";
 import { useNavegador } from "../navegador";
 import { conexionSinGiro } from "./fuente";
-import { pausarLosGiros, seguirLosGiros, useGirosEnPausa } from "./pausa";
+import { pausarLosGiros, seguirLosGiros, useGirosEnPausa, verSoloEsteGiro } from "./pausa";
 
 /**
  * El control de los giros (DP7 del rediseño de los sitios, WCAG 2.2.2): un botón con su ícono y su texto, que llegan del CMS. Dos modos,
@@ -12,7 +12,8 @@ import { pausarLosGiros, seguirLosGiros, useGirosEnPausa } from "./pausa";
  * - `pausa`, con movimiento: «Pausar el giro» (ícono `pause`) pausa todos los giros de la página y pasa a «Seguir el giro» (`play`),
  *   que los vuelve a andar. Lo pausado desde el control de otra sección también se ve acá.
  * - `pedido`, con menos movimiento: «Ver el giro» (`play`) le avisa a quien lo usa (`alPedir`), que pone ese giro en bucle y pasa el
- *   control a `pausa`. Saca la pausa, para que lo pedido ande aunque antes se hubieran pausado los giros.
+ *   control a `pausa`. Lo pedido anda aunque antes se hubieran pausado los giros: con el nombre del giro (`idDelGiro`, el mismo que lleva
+ *   su `VideoDelGiro`), solo ese sale de la pausa y los demás siguen pausados (`verSoloEsteGiro`); sin nombre, saca la pausa de todos.
  *
  * La etiqueta cambia con el estado, así que no lleva `aria-pressed` (el lector diría «Seguir el giro, presionado»). Sin JavaScript, o con
  * ahorro de datos o una conexión lenta, no hay giro que pausar: el botón va `hidden`. Si un giro falla, quien lo usa deja de dibujar
@@ -22,19 +23,23 @@ export function ControlDelGiro({
   textos,
   modo,
   alPedir,
+  idDelGiro,
 }: {
   textos: { pausar: string; seguir: string; verElGiro: string };
   modo: "pausa" | "pedido";
   alPedir?: () => void;
+  /** El nombre del giro que controla, el mismo que su `VideoDelGiro`: así «Ver el giro» saca de la pausa solo a ese. */
+  idDelGiro?: string;
 }): ReactNode {
-  const enPausa = useGirosEnPausa();
+  const enPausa = useGirosEnPausa(idDelGiro);
   const navegador = useNavegador();
   const pide = modo === "pedido";
   const estado = pide ? "pedido" : enPausa ? "seguir" : "pausar";
 
   const alTocar = () => {
     if (pide) {
-      seguirLosGiros();
+      if (idDelGiro === undefined) seguirLosGiros();
+      else verSoloEsteGiro(idDelGiro);
       alPedir?.();
     } else if (enPausa) {
       seguirLosGiros();

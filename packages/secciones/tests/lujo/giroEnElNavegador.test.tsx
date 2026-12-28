@@ -303,6 +303,35 @@ describe("el control del giro", () => {
     expect(control(otro).textContent).toBe("Pausar el giro");
   });
 
+  it("con el nombre de su giro, Ver el giro deja andar solo ese: los demás siguen en pausa", async () => {
+    dispositivo.fijar(true);
+    const contenedor = await hidratar(
+      <>
+        {unGiro({ pedido: true, idDelGiro: "uno" })}
+        {unGiro({ pedido: true, idDelGiro: "dos" })}
+        <ControlDelGiro textos={TEXTOS} modo="pausa" idDelGiro="uno" />
+        <ControlDelGiro textos={TEXTOS} modo="pedido" idDelGiro="dos" />
+        <ControlDelGiro textos={TEXTOS} modo="pausa" />
+      </>,
+    );
+    await observadores.poner("enPantalla");
+    await act(async () => pausarLosGiros());
+    const [uno, dos] = giros(contenedor).map(videoDe);
+    const [delUno, delDos, sinNombre] = [...contenedor.querySelectorAll<HTMLButtonElement>("[data-control-giro]")];
+    expect([uno!.paused, dos!.paused]).toEqual([true, true]);
+
+    await act(async () => delDos!.click());
+    expect([uno!.paused, dos!.paused]).toEqual([true, false]);
+    expect(delUno!.textContent).toBe("Seguir el giro");
+    expect(sinNombre!.textContent).toBe("Seguir el giro");
+
+    // «Pausar el giro» vuelve a pausar todos, también el pedido; «Seguir el giro» los anda a todos.
+    await act(async () => pausarLosGiros());
+    expect(dos!.paused).toBe(true);
+    await act(async () => delUno!.click());
+    expect([uno!.paused, dos!.paused]).toEqual([false, false]);
+  });
+
   it("sin JavaScript, o con ahorro de datos, el control no se ve: no habría giro que pausar", async () => {
     const html = renderToString(<ControlDelGiro textos={TEXTOS} modo="pausa" />);
     expect(html).toMatch(/<button[^>]*hidden=""/);

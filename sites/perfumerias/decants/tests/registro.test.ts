@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MOLDES, TIPOS_DE_CATALOGO, TIPOS_DE_DECANTS, TIPOS_DE_LUJO, anclaDe, esVarianteDe, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeDecants, seccionesDeMuestraDeDecants, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import { TOKENS_QUE_PONE_EL_SITIO, type ComponenteDeSeccion } from "@axs/secciones";
-import { variablesDePaleta } from "@axs/secciones/paletas";
+import { estiloDeLaRaiz } from "@axs/secciones/paletas";
 import { describe, expect, it } from "vitest";
 import { paletaDe } from "@/lib/metadatos";
 import { REGISTRO_DE_DECANTS } from "@/lib/registro";
@@ -27,11 +27,10 @@ const DEL_SITIO = new Set([
 ]);
 
 /**
- * Las variantes del molde que todavía no tienen componente en el sitio (D13 del rediseño): los giros de la pasarela, la vitrina y los
- * enlaces con foto llegan con las tareas 9, 10 y 12, y cada una sale de esta lista al llegar. La portada con giro llegó con la 8.
+ * Las variantes del molde que todavía no tienen componente en el sitio (D13 del rediseño): la vitrina y los enlaces con foto llegan con
+ * las tareas 10 y 12, y cada una sale de esta lista al llegar. La portada con giro llegó con la 8 y los giros de la pasarela con la 9.
  */
 const AUN_SIN_COMPONENTE: Readonly<Record<string, readonly string[]>> = {
-  pasarelaDeProductos: ["giros"],
   catalogo: ["vitrina"],
   enlaces: ["conFoto"],
 };
@@ -91,11 +90,12 @@ describe("registro del sitio de decants", () => {
 
 describe("cada sección del molde decants se arma con cada paleta de su molde", () => {
   // Toda paleta del molde se ve bien en todas sus secciones: con cada variante que el molde ofrece, piden solo variables que la paleta
-  // define o que pone el sitio.
+  // define o que pone el sitio. Las de la paleta son las que el sitio pone en `<html>` (`estiloDeLaRaiz` con la clave, como el layout):
+  // con ellas, las de la banda de estudio que piden la portada con giro y la pasarela de giros (D7).
   for (const clavePaleta of MOLDE.paletas) {
     it(`con la paleta ${clavePaleta}`, () => {
       const paleta = paletaDe({ paleta: clavePaleta });
-      const definidas = new Set([...Object.keys(variablesDePaleta(paleta)), ...DEL_SITIO]);
+      const definidas = new Set([...Object.keys(estiloDeLaRaiz(paleta, clavePaleta)).filter((clave) => clave.startsWith("--")), ...DEL_SITIO]);
       const ajustes = { ...contenidoDeDecants.ajustes, paleta: clavePaleta };
 
       const sinValor: string[] = [];

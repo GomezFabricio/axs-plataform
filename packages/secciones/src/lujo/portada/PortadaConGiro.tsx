@@ -2,7 +2,7 @@
 
 import { anclaDe } from "@axs/cms-client/claves";
 import type { Producto, SeccionDePortada } from "@axs/cms-client";
-import { useCallback, useContext, useState, type ReactNode } from "react";
+import { useCallback, useContext, useId, useState, type ReactNode } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
 import { RetratoAlCostado } from "../../catalogo/portada/RetratoAlCostado";
@@ -52,6 +52,8 @@ function ConElGiro({
   const [fallo, setFallo] = useState(false);
   const alFallar = useCallback(() => setFallo(true), []);
   const alPedir = useCallback(() => setPedido(true), []);
+  // Su nombre en la pausa: «Ver el giro» de la portada no saca de la pausa a los giros de la pasarela.
+  const idDelGiro = useId();
 
   return (
     <section id={anclaDe(seccion.tipo)} className="portada-giro" data-estudio="" {...(conEstiloQueSeMueve ? { "data-entrada": "" } : {})}>
@@ -66,6 +68,7 @@ function ConElGiro({
           alt={producto.imagen?.textoAlternativo ?? ""}
           prioridad
           pedido={pedido}
+          idDelGiro={idDelGiro}
           alFallar={alFallar}
         />
       </div>
@@ -81,7 +84,7 @@ function ConElGiro({
         </div>
         {fallo ? null : (
           <div className="portada-giro-control">
-            <ControlDelGiro textos={seccion.textos} modo={seMueve || pedido ? "pausa" : "pedido"} alPedir={alPedir} />
+            <ControlDelGiro textos={seccion.textos} modo={seMueve || pedido ? "pausa" : "pedido"} idDelGiro={idDelGiro} alPedir={alPedir} />
           </div>
         )}
       </div>
