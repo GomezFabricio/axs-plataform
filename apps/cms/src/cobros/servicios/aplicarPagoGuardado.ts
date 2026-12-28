@@ -82,6 +82,8 @@ const DETALLES: Readonly<Record<TipoDeRevision, string>> = Object.freeze({
 
 const DETALLE_DEL_REEMBOLSO = "Mercado Pago informa que un pago aprobado se devolvió.";
 
+const DETALLE_DEL_DOBLE_COBRO = "Entró otro pago aprobado para un cobro que ya estaba pagado: no extendió el servicio y hay que devolverlo.";
+
 /**
  * Abre una revisión para Axs, salvo que ya haya una abierta del mismo tipo para el mismo objeto (sección 6): el objeto es el cobro, o
  * si no la suscripción, o la clienta, o si no hay ninguno el detalle. Un `reembolsoPedido` de un cobro no se repite nunca, tampoco con
@@ -327,6 +329,8 @@ async function aplicarAlPeriodo(
 ): Promise<void> {
   const antes = "guardado" in cobro ? cobro.guardado : null;
   const estado = estadoDeMercadoPago(pago.estado);
+  const objeto = { clienta: idDeRelacion(s.clienta) ?? null, suscripcion: s.id };
+  if (antes !== null && (await abrirSiEsUnDobleCobro(contexto, antes, pago, estado, objeto))) return;
   if (esUnaLecturaVieja(conocido(antes), { id: pago.id, estado })) return;
 
   const recibido = { estado, fecha: pago.fecha, monto: pago.monto, origen };
@@ -336,6 +340,23 @@ async function aplicarAlPeriodo(
   const cobroId = await escribirCobro(contexto, cobro, efectos, pago);
   if (efectos.nuevoPagadoHasta !== null) await extenderSuscripcion(contexto, s, efectos.nuevoPagadoHasta, efectos.aprobadoEn ?? pago.fecha);
   await abrirLasRevisiones(contexto, efectos.revisiones, estado, { clienta: idDeRelacion(s.clienta) ?? null, cobro: cobroId, suscripcion: s.id });
+}
+
+/**
+ * Otro pago aprobado sobre un cobro ya aprobado es un doble cobro (nota a D48, ronda 2): el id del pago aprobado no se reemplaza y no
+ * se extiende otra vez, pero Axs tiene que devolver el segundo: abre `cobroDuplicado` (sin repetir una abierta). Devuelve si lo era.
+ */
+async function abrirSiEsUnDobleCobro(
+  contexto: Contexto,
+  antes: Cobro,
+  pago: PagoDelProveedor,
+  estado: EstadoDeCobro,
+  objeto: { clienta: number | null; suscripcion: number | null },
+): Promise<boolean> {
+  const otroAprobado = estado === "aprobado" && antes.aprobadoEn != null && antes.idDelPago != null && antes.idDelPago !== pago.id;
+  if (!otroAprobado) return false;
+  await abrirRevision(contexto.req, "cobroDuplicado", { ...objeto, cobro: antes.id, detalle: DETALLE_DEL_DOBLE_COBRO });
+  return true;
 }
 
 async function abrirLasRevisiones(
@@ -443,6 +464,8 @@ async function aplicarCobroUnico(contexto: Contexto, cobroId: number, pago: Pago
   }
 
   const estado = estadoDeMercadoPago(pago.estado);
+  const objeto = { clienta: idDeRelacion(guardado.clienta) ?? null, suscripcion: suscripcionId };
+  if (await abrirSiEsUnDobleCobro(contexto, guardado, pago, estado, objeto)) return;
   if (esUnaLecturaVieja(conocido(guardado), { id: pago.id, estado })) return;
   // Sin período: de la «suscripción» solo cuenta el monto esperado, que es el del cobro.
   const sinPeriodo: SuscripcionParaUnPago = {

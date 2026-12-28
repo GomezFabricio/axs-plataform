@@ -424,8 +424,8 @@ describe("una lectura vieja del proveedor no pisa lo que ya se aplicó (consulta
 });
 
 describe("un contracargo que se ve antes que su aprobación", () => {
-  it("abre su revisión aunque el cobro nunca se haya visto aprobado, y no extiende", () => {
-    const efectos = aplicar(null, pago({ estado: "contracargo" }));
+  it.each(["contracargo", "enDisputa"] as const)("un %s abre su revisión aunque el cobro nunca se haya visto aprobado, y no extiende", (estado) => {
+    const efectos = aplicar(null, pago({ estado }));
     expect(efectos.revisiones).toEqual(["contracargo"]);
     expect(efectos.nuevoPagadoHasta).toBeNull();
     expect(efectos.aprobadoEn).toBeNull();

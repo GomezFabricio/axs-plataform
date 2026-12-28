@@ -914,3 +914,10 @@ terminada no se pasa nada a vigente y abre `reembolsoPedido`. **Por qué:** sin 
 quedaba como duplicado para siempre (escribía `aprobadoEn`, así que nunca extendía después) y la revisión le pedía a Axs devolver un pago
 legítimo. **Si está mal:** la otra salida era dejar el aviso `fallido` hasta que el débito fuera vigente; depende de que el aviso del
 débito llegue, y en un corte del proveedor gastaba los cinco intentos. [Decidido por el controlador]
+
+**Segunda nota a D48 (2026-12-28, ronda 2 de la revisión de la tarea 12):** el id del pago aprobado sigue protegido, pero **otro pago
+aprobado sobre un cobro ya aprobado** (un doble cobro, que Mercado Pago no debería hacer) ya no se ignora en silencio: con el mismo
+candado de la suscripción abre `cobroDuplicado` sobre ese cobro (sin repetir una abierta), no reemplaza `idDelPago`, no cambia el estado y
+no extiende otra vez. Otro intento rechazado o pendiente sobre un cobro aprobado sigue sin abrir nada. Además, **una disputa vista antes
+que su aprobación** abre su revisión `contracargo` igual que un contracargo visto primero; un reembolso visto primero no abre nada.
+[Decidido por el controlador]

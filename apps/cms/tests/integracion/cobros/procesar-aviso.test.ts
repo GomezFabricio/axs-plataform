@@ -490,8 +490,8 @@ describe("lo que dice el proveedor manda", () => {
     expect((await revisionesDe(clienta)).map(({ tipo }) => tipo)).toEqual(["contracargo"]);
   });
 
-  it("otro intento sobre un cobro ya aprobado no reemplaza el id de su pago aprobado ni extiende otra vez", async () => {
-    const { suscripcion, debito } = await suscripcionConDebito();
+  it("otro intento aprobado sobre un cobro ya aprobado no reemplaza el id de su pago aprobado, no extiende otra vez y abre cobroDuplicado", async () => {
+    const { clienta, suscripcion, debito } = await suscripcionConDebito();
     const { cobro, pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
     await procesarAviso(payload, await guardarElAvisoDe(cobro, "subscription_authorized_payment"), deps);
 
@@ -503,17 +503,34 @@ describe("lo que dice el proveedor manda", () => {
     expect(cobros).toEqual([expect.objectContaining({ estado: "aprobado", idDelPago: pago.id })]);
     expect(cobros[0]!.historial).toHaveLength(1);
     expect(instante((await suscripcionGuardada(suscripcion.id)).pagadoHasta)).toBe(new Date("2027-04-10T21:30:00-03:00").toISOString());
+    // El doble cobro abre una revisión para Axs, una sola aunque el aviso se repita.
+    expect(await revisionesDe(clienta)).toEqual([expect.objectContaining({ tipo: "cobroDuplicado", cobro: cobros[0]!.id, resueltaEn: null })]);
+    expect(await procesarAviso(payload, await guardarElAvisoDe(otro.pago, "payment"), deps)).toBe("procesado");
+    expect(await revisionesDe(clienta)).toHaveLength(1);
+    expect((await cobrosDe(suscripcion))[0]!.idDelPago).toBe(pago.id);
   });
 
-  it("un contracargo que se ve antes que su aprobación abre su revisión y no extiende", async () => {
+  it("otro intento rechazado sobre un cobro ya aprobado no abre ninguna revisión", async () => {
+    const { clienta, suscripcion, debito } = await suscripcionConDebito();
+    const { cobro, pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
+    await procesarAviso(payload, await guardarElAvisoDe(cobro, "subscription_authorized_payment"), deps);
+    const otro = deps.proveedor.reintentarCobro(cobro.id, "rechazado");
+
+    expect(await procesarAviso(payload, await guardarElAvisoDe(otro.cobro, "subscription_authorized_payment"), deps)).toBe("procesado");
+
+    expect((await cobrosDe(suscripcion))[0]).toMatchObject({ estado: "aprobado", idDelPago: pago.id });
+    expect(await revisionesDe(clienta)).toEqual([]);
+  });
+
+  it.each(["contracargo", "enDisputa"] as const)("un %s que se ve antes que su aprobación abre su revisión y no extiende", async (estado) => {
     const { clienta, suscripcion, debito } = await suscripcionConDebito();
     const { pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
-    deps.proveedor.cambiarEstadoDelPago(pago.id, "contracargo");
+    deps.proveedor.cambiarEstadoDelPago(pago.id, estado);
 
     expect(await procesarAviso(payload, await guardarElAvisoDe(pago, "payment"), deps)).toBe("procesado");
 
     const cobros = await cobrosDe(suscripcion);
-    expect(cobros).toEqual([expect.objectContaining({ estado: "contracargo", aprobadoEn: null })]);
+    expect(cobros).toEqual([expect.objectContaining({ estado, aprobadoEn: null })]);
     expect((await suscripcionGuardada(suscripcion.id)).pagadoHasta ?? null).toBeNull();
     expect(await revisionesDe(clienta)).toEqual([expect.objectContaining({ tipo: "contracargo", cobro: cobros[0]!.id })]);
   });

@@ -134,9 +134,9 @@ export function aplicarPago(
       }
       if (pago.monto !== suscripcion.montoEsperado) revisiones.push("montoDistinto");
     }
-  } else if (cambioDeEstado && (aprobadoAntes !== null || pago.estado === "contracargo")) {
-    // Un contracargo abre su revisión aunque el cobro nunca se haya visto aprobado (el aviso del aprobado pudo no llegar): Axs tiene
-    // que saberlo y pagar su costo. Un reembolso visto primero no: el dinero ya volvió.
+  } else if (cambioDeEstado && (aprobadoAntes !== null || pago.estado === "contracargo" || pago.estado === "enDisputa")) {
+    // Un contracargo o una disputa abren su revisión aunque el cobro nunca se haya visto aprobado (el aviso del aprobado pudo no
+    // llegar): Axs tiene que saberlo y pagar su costo. Un reembolso visto primero no: el dinero ya volvió.
     const revision = ESTADOS_QUE_ABREN_UNA_REVISION[pago.estado];
     if (revision !== undefined) revisiones.push(revision);
   }
