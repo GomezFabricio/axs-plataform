@@ -97,6 +97,12 @@ export interface AvisoVerificado {
   idDelRecurso: string | null;
   idDeLaPeticion: string | null;
   cuerpo: string;
+  /**
+   * Cuánto se aleja el `ts` de la firma del reloj del proveedor, en milisegundos; nulo si el `ts` no se pudo leer. Nunca rechaza:
+   * la ruta lo anota en el log si pasa de `DIFERENCIA_QUE_SE_ANOTA_MS` (D45). Opcional para que un proveedor sin `ts` no tenga
+   * que inventarlo; los dos de hoy lo llenan.
+   */
+  diferenciaDeTs?: number | null;
 }
 
 export interface ProveedorDePagos {

@@ -818,3 +818,26 @@ todos esos casos Mercado Pago pudo haber creado el débito o el link (un 2xx seg
 se marca fallida: queda `pendiente` con su débito o link `pedido` y la reintenta la persona o la conciliación. Y **el intento
 nunca sube por un error** (D58): sube solo cuando se decide pedir otra cosa. Leer un 5xx o un 2xx inválido como «Mercado Pago
 dijo que no» rompería la idempotencia justo en el caso para el que existe.
+
+## D75: La ruta de avisos: lo que la tarea 11 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **El puerto suma `AvisoVerificado.diferenciaDeTs?: number | null`** (cierra el punto 8 de D74): cuánto se aleja el `ts`
+de la firma del reloj del proveedor, en milisegundos, o nulo si no se pudo leer. Los dos adaptadores lo llenan con lo que ya
+devolvía `verificarFirma`; es opcional para que un proveedor sin `ts` no lo invente. La ruta lo anota con `payload.logger.warn`, por
+`sinSecretos()`, cuando pasa de `DIFERENCIA_QUE_SE_ANOTA_MS`, y nunca rechaza por él (D45). (2) **El limitador (M4):**
+`consultarRateLimit(clave, ahora?, { tope?, ventanaMs?, contar? })` y `sumarAlRateLimit(clave, ahora?, { tope?, ventanaMs? })`; cada
+bucket guarda la ventana con que nació y la purga usa la suya; consultar sin contar no crea buckets; `sumarAlRateLimit` cuenta aunque
+se haya pasado el tope. Sin opciones, todo sigue igual (60 en 60 segundos, contando). La ruta usa el prefijo `cobros:avisos:`.
+(3) **`direccionDeConfianza`:** con `PROXIES_DE_CONFIANZA=<n>`, el valor `n` lugares desde el final de `x-forwarded-for`; sin la
+variable, con un valor que no es un entero positivo, sin la cabecera o con menos valores que proxies (el pedido no pasó por ellos),
+la clave `todas`. (4) **La clave de respaldo de D60** es `sha256:` más el hexadecimal del SHA-256 de `JSON.stringify([tópico, data.id,
+cuerpo])`: el prefijo la separa de un `x-request-id`. (5) **El cuerpo** se guarda si es JSON y entra en los 16 KB de la colección; si
+no, la fila queda sin cuerpo y el aviso no se pierde (la firma no lo mira y nada se decide con él). (6) **El orden de la ruta:** el
+límite (sin verificar), el tamaño (413, sin verificar), la firma (401, que suma al límite), el guardado (500 si falla) y el 200. Un
+aviso bien firmado que llega desde una dirección que ya pasó las 30 firmas inválidas del minuto recibe 429, como piden la sección 9 y
+el plan («pasado, 429 sin verificar»): Mercado Pago lo reintenta y la conciliación lo recupera. (7) **L14:** el test de «la base no
+puede guardar» envuelve `guardarAviso` con `vi.mock` y le pide una vez que lance; la base del archivo no se cierra.
+**Por qué:** son las formas que la sección 9 y el plan no fijaban del todo, y la 12 (el `after(...)`), la 13, la 14 y la 21b las
+leen. **Si está mal:** el punto 6 es una línea de la ruta (verificar antes de mirar el límite); con `PROXIES_DE_CONFIANZA` sin fijar
+la clave es global y quien mande 30 firmas falsas por minuto demora todos los avisos hasta el reintento. El proyecto 8 fija la
+variable. [Propuesta, a confirmar por Fabricio]

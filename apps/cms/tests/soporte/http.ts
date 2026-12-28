@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
+import * as rutaAvisosDeMercadoPago from "@/app/api/cobros/avisos/mercado-pago/route";
 import * as rutaAbrirVistaPrevia from "@/app/api/sitios/[slug]/abrir-vista-previa/route";
 import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
 import * as rutaVistaEnVivo from "@/app/api/sitios/[slug]/vista-previa/route";
@@ -26,7 +27,8 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
 /**
  * Hace una petición HTTP llamando directo al handler de la ruta de Next, sin servidor.
  * `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y `/api/sitios/<slug>/vista-previa`
- * van a su handler, con su `slug`; el resto de `/api/*` al de `[...slug]` de Payload.
+ * van a su handler, con su `slug`; `/api/cobros/avisos/mercado-pago`, al suyo; el resto de `/api/*` al de
+ * `[...slug]` de Payload.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
  */
@@ -91,6 +93,11 @@ export async function pedir(
   if (alEscribir) {
     if (metodo !== "POST") throw new Error(`/api/sitios/<slug>/vista-previa solo atiende POST, no ${metodo}`);
     return rutaVistaEnVivo.POST(peticion, { params: Promise.resolve({ slug: decodeURIComponent(alEscribir[1]!) }) });
+  }
+  // Los avisos de Mercado Pago (diseño de cobros, sección 9): una ruta fija de Next, sin segmentos dinámicos.
+  if (pathname === "/api/cobros/avisos/mercado-pago") {
+    if (metodo !== "POST") throw new Error(`/api/cobros/avisos/mercado-pago solo atiende POST, no ${metodo}`);
+    return rutaAvisosDeMercadoPago.POST(peticion);
   }
   if (!pathname.startsWith("/api/")) throw new Error(`Ruta fuera de la API: ${ruta}`);
 

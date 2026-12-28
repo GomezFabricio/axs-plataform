@@ -386,7 +386,7 @@ describe("verificarAviso", () => {
 
   it("verifica con el secreto de avisos, no con el token, y no llama a nadie", () => {
     const { proveedor, llamadas } = armar({});
-    expect(proveedor.verificarAviso(avisoFirmado(SECRETO))).toEqual({
+    expect(proveedor.verificarAviso(avisoFirmado(SECRETO))).toMatchObject({
       topico: "payment",
       idDelRecurso: "9001002003",
       idDeLaPeticion: "peticion-1",
@@ -395,6 +395,17 @@ describe("verificarAviso", () => {
     expect(proveedor.verificarAviso(avisoFirmado(TOKEN))).toBeNull();
     expect(proveedor.verificarAviso(avisoFirmado("otro-secreto"))).toBeNull();
     expect(llamadas).toEqual([]);
+  });
+
+  it("dice cuánto se aleja el ts de su reloj, sin rechazar uno de hace una hora (D45)", () => {
+    const { fetch } = fetchDeTabla({});
+    const ahora = { ahora: () => new Date(1_798_898_400_000) };
+    const alDia = new ProveedorMercadoPago({ token: TOKEN, secretoDeAvisos: SECRETO, fetch, reloj: ahora });
+    expect(alDia.verificarAviso(avisoFirmado(SECRETO))?.diferenciaDeTs).toBe(0);
+
+    const unaHoraDespues = { ahora: () => new Date(1_798_898_400_000 + 3_600_000) };
+    const tarde = new ProveedorMercadoPago({ token: TOKEN, secretoDeAvisos: SECRETO, fetch, reloj: unaHoraDespues });
+    expect(tarde.verificarAviso(avisoFirmado(SECRETO))?.diferenciaDeTs).toBe(3_600_000);
   });
 });
 

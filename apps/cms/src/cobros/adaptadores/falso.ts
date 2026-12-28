@@ -199,10 +199,7 @@ export class ProveedorFalso implements ProveedorDePagos {
 
   verificarAviso(aviso: AvisoCrudo): AvisoVerificado | null {
     this.llamadas.push({ metodo: "verificarAviso", argumentos: [aviso] });
-    const verificado = verificarFirma(aviso, this.#secreto, this.reloj.ahora());
-    if (verificado === null) return null;
-    const { diferenciaDeTs: _diferencia, ...delAviso } = verificado;
-    return delAviso;
+    return verificarFirma(aviso, this.#secreto, this.reloj.ahora());
   }
 
   // Lo que decide el test.

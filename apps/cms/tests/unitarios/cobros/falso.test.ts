@@ -274,7 +274,16 @@ describe("el falso firma sus avisos como Mercado Pago", () => {
       idDelRecurso: pago.id,
       idDeLaPeticion: aviso.cabeceras.get("x-request-id"),
       cuerpo: aviso.cuerpo,
+      diferenciaDeTs: 0,
     });
+  });
+
+  it("verificarAviso dice cuánto se aleja el ts de su reloj, sin rechazar uno de hace una hora (D45)", () => {
+    const reloj = relojFijo("2027-03-10T12:00:00-03:00");
+    const falso = proveedorFalso({ reloj });
+    const pago = falso.simularPago("ref", "aprobado", { monto: MONTO });
+    const haceUnaHora = String(Math.floor(reloj.ahora().getTime() / 1000) - 3600);
+    expect(falso.verificarAviso(falso.avisoFirmadoDe(pago, "payment", { ts: haceUnaHora }))?.diferenciaDeTs).toBe(3_600_000);
   });
 
   it("cada aviso lleva un x-request-id distinto, salvo que el test pase el suyo (un reintento)", () => {

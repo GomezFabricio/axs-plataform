@@ -188,10 +188,7 @@ export class ProveedorMercadoPago implements ProveedorDePagos {
   }
 
   verificarAviso(aviso: AvisoCrudo): AvisoVerificado | null {
-    const verificado = verificarFirma(aviso, this.#secretoDeAvisos, this.#reloj.ahora());
-    if (verificado === null) return null;
-    const { diferenciaDeTs: _diferencia, ...delAviso } = verificado;
-    return delAviso;
+    return verificarFirma(aviso, this.#secretoDeAvisos, this.#reloj.ahora());
   }
 
   /** Pide todas las páginas de una búsqueda, de a `POR_PAGINA`, hasta tener el total que dice Mercado Pago. */
