@@ -1442,8 +1442,8 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
    de producción, se anota en el log y se sigue con el entorno.
 9. Los valores guardados se tapan en todo log y error igual que los del entorno (`sinSecretos()` y la ruta de avisos).
 10. Migración nueva, última de cobros, con las reglas de la tanda: su negativa primero en `NEGATIVAS`; su `down()` se niega si
-    hay credenciales guardadas («No se puede revertir: hay credenciales de Mercado Pago guardadas. Borralas desde el panel
-    antes.»); apply/revert/apply sobre una base `axs_verif_*`; `migrate:create` sin cambios pendientes; los tests de migraciones
+    hay credenciales guardadas («No se puede revertir: ya se guardaron credenciales de Mercado Pago desde el panel.»; el texto
+    anterior aconsejaba borrarlas desde el panel, pero el registro de cada borrado igual impide bajar, D93); apply/revert/apply sobre una base `axs_verif_*`; `migrate:create` sin cambios pendientes; los tests de migraciones
     que cuentan posiciones actualizados y nombrados en el cuerpo del commit.
 
 - [x] **Step 1: Tests primero** para cada regla (cifrar y descifrar, IV distinto en dos guardados, etiqueta alterada rechaza,

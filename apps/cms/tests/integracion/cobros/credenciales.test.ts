@@ -9,8 +9,10 @@ import { ProveedorMercadoPago } from "@/cobros/adaptadores/mercadoPago";
 import { sinSecretos } from "@/cobros/adaptadores/mercadoPago/cliente";
 import { MENSAJE_SIN_CLAVE_DE_CIFRADO, descifrar } from "@/cobros/credenciales/cifrado";
 import {
+  CredencialesIlegibles,
   MENSAJE_DE_CREDENCIALES_ILEGIBLES,
   MENSAJE_DE_UNA_CREDENCIAL_INCOMPLETA,
+  sonCredencialesIlegibles,
   MENSAJE_TOKEN_NO_ACEPTADO,
   borrarCredencial,
   estadoDeLasCredenciales,
@@ -518,14 +520,41 @@ describe("las de la base que no se descifran (regla 8)", () => {
     expect(anotado).not.toContain(SECRETO_GUARDADO);
   });
 
-  it("en producción, un error claro que no lleva los valores", async () => {
+  it("en producción, un error claro que no lleva los valores, con un nombre que dice qué pasó y su marca entre copias", async () => {
     await guardarLasDos();
     for (const otra of ["", randomBytes(32).toString("base64")]) {
       const error = await proveedorVigente(payload, { entorno: { NODE_ENV: "production", CLAVE_DE_CIFRADO_DE_CREDENCIALES: otra } }).catch((e: unknown) => e);
-      expect(error).toBeInstanceOf(Error);
+      expect(error).toBeInstanceOf(CredencialesIlegibles);
+      expect(sonCredencialesIlegibles(error)).toBe(true);
+      // Los catchers del servidor anotan solo el nombre: tiene que decir qué pasó.
+      expect((error as Error).name).toBe("CredencialesIlegibles");
       expect((error as Error).message).toBe(MENSAJE_DE_CREDENCIALES_ILEGIBLES);
-      expect(JSON.stringify(error) + String((error as Error).stack)).not.toContain(TOKEN_DE_PRUEBA);
+      const todo = JSON.stringify(error) + String((error as Error).stack) + (error as Error).name;
+      for (const prohibido of [TOKEN_DE_PRUEBA, SECRETO_GUARDADO, clave, otra === "" ? TOKEN_DE_PRUEBA : otra]) expect(todo).not.toContain(prohibido);
     }
+    // La marca es de `Symbol.for`: un error de otra copia del módulo también se reconoce, y uno cualquiera no.
+    const deOtraCopia = Object.assign(new Error("otro"), { [Symbol.for("axs.cobros.credencialesIlegibles")]: true });
+    expect(sonCredencialesIlegibles(deOtraCopia)).toBe(true);
+    expect(sonCredencialesIlegibles(new Error(MENSAJE_DE_CREDENCIALES_ILEGIBLES))).toBe(false);
+  });
+
+  it("en producción, la ruta de los avisos contesta 500 y su línea del log dice CredencialesIlegibles, sin los valores", async () => {
+    await guardarLasDos();
+    const anotado = vi.spyOn(payload.logger, "error").mockImplementation(() => undefined);
+    vi.stubEnv("CLAVE_DE_CIFRADO_DE_CREDENCIALES", randomBytes(32).toString("base64"));
+    vi.stubEnv("NODE_ENV", "production");
+    const aviso = proveedorFalso({ secreto: SECRETO_GUARDADO, reloj: { ahora: () => new Date() } }).avisoFirmadoDe({ id: "9300000004" }, "payment");
+    const cabecerasDelAviso: Record<string, string> = { ...cabeceras() };
+    aviso.cabeceras.forEach((valor, nombre) => {
+      cabecerasDelAviso[nombre] = valor;
+    });
+    const respuesta = await pedir("POST", `/api/cobros/avisos/mercado-pago?${aviso.consulta.toString()}`, { cabeceras: cabecerasDelAviso, texto: aviso.cuerpo });
+    vi.stubEnv("NODE_ENV", "test");
+    expect(respuesta.status).toBe(500);
+    const lineas = JSON.stringify(anotado.mock.calls);
+    expect(lineas).toContain("CredencialesIlegibles");
+    expect(lineas).not.toContain(TOKEN_DE_PRUEBA);
+    expect(lineas).not.toContain(SECRETO_GUARDADO);
   });
 });
 
@@ -623,6 +652,26 @@ describe("la vista «Cobros · Mercado Pago» (regla 3)", () => {
     const textos = textosDe(await ver(duenoDeAxs));
     expect(textos).toContain(TEXTOS.deProduccion);
     expect(textos).toContain(TEXTOS.incompletas);
+  });
+
+  it("con las guardadas y otra clave de cifrado en el servidor, avisa que no se pueden leer; con la de siempre, no", async () => {
+    await guardarLasDos();
+    expect(textosDe(await ver(duenoDeAxs))).not.toContain(TEXTOS.ilegibles);
+    expect((await estadoDeLasCredenciales(payload, process.env)).legibles).toBe(true);
+
+    vi.stubEnv("CLAVE_DE_CIFRADO_DE_CREDENCIALES", randomBytes(32).toString("base64"));
+    expect((await estadoDeLasCredenciales(payload, process.env)).legibles).toBe(false);
+    const textos = textosDe(await ver(duenoDeAxs));
+    expect(textos).toContain(TEXTOS.ilegibles);
+    expect(TEXTOS.ilegibles).toBe(
+      "No se pueden leer las credenciales guardadas: la clave de cifrado del servidor no es la que se usó para guardarlas. Volvé a cargarlas o restaurá la clave.",
+    );
+    // Sigue diciendo cómo terminan: eso no necesita la clave.
+    expect(textos).toContain(TEXTOS.configurado.replace("{{terminacion}}", "4821"));
+
+    vi.stubEnv("CLAVE_DE_CIFRADO_DE_CREDENCIALES", "");
+    expect((await estadoDeLasCredenciales(payload, process.env)).legibles).toBe(false);
+    expect(textosDe(await ver(duenoDeAxs))).toContain(TEXTOS.ilegibles);
   });
 
   it("sin la clave de cifrado del servidor, lo dice y no ofrece guardar", async () => {

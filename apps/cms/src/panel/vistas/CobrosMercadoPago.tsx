@@ -83,7 +83,7 @@ function tarjetaDeUnaCredencial(credencial: Credencial, estado: EstadoDeUnaCrede
  * «Cobros · Mercado Pago» (`/admin/cobros/mercado-pago`, D92, regla 3): por cada credencial de la cuenta de Mercado Pago de Axs, si está
  * configurada y cómo termina (o «Sin configurar»), si el token es de prueba o de producción, quién la cambió y cuándo, y un formulario para
  * cargarla o reemplazarla. Si no están las dos en la base y sí en el entorno, «Se usan las del servidor». Sin la clave de cifrado del
- * servidor, lo dice y no ofrece guardar. Nunca recibe un valor ni un cifrado: el estado sale de `estadoDeLasCredenciales`.
+ * servidor, lo dice y no ofrece guardar; con guardadas que la clave del servidor no descifra, avisa que no se pueden leer (regla 8). Nunca recibe un valor ni un cifrado: el estado sale de `estadoDeLasCredenciales`.
  *
  * Pide `cobros.configurarCredenciales` con `exigirVista` y es del espacio Axs: en el de un cliente responde «no encontrada».
  */
@@ -97,6 +97,7 @@ export async function CobrosMercadoPago({ initPageResult, params, searchParams }
   const algunaGuardada = estado.accessToken.configurada || estado.secretoDeAvisos.configurada;
   const avisos: { clave: string; titulo: string; detalle?: string }[] = [];
   if (!estado.hayClaveDeCifrado) avisos.push({ clave: "sinClave", titulo: TEXTOS.sinClave });
+  if (!estado.legibles) avisos.push({ clave: "ilegibles", titulo: TEXTOS.ilegibles });
   if (!estado.completasEnLaBase) {
     if (algunaGuardada) avisos.push({ clave: "incompletas", titulo: TEXTOS.incompletas });
     if (estado.enElEntorno) avisos.push({ clave: "servidor", titulo: TEXTOS.seUsanLasDelServidor, detalle: TEXTOS.seUsanLasDelServidorDetalle });

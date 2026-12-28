@@ -883,6 +883,9 @@ export const TEXTOS_DEL_PANEL = {
       sinCredenciales: "No hay credenciales ni acá ni en el servidor: todavía no se cobra con Mercado Pago.",
       incompletas: "Falta la otra credencial: hasta que estén las dos, no se usan las de acá.",
       sinClave: "Falta configurar la clave de cifrado del servidor: sin ella no se pueden guardar las credenciales.",
+      /** Hay guardadas y la clave del servidor no las descifra (D92, regla 8): en producción, Axs no puede cobrar hasta arreglarlo. */
+      ilegibles:
+        "No se pueden leer las credenciales guardadas: la clave de cifrado del servidor no es la que se usó para guardarlas. Volvé a cargarlas o restaurá la clave.",
       cargar: "Cargar",
       reemplazar: "Reemplazar",
       guardar: "Guardar",

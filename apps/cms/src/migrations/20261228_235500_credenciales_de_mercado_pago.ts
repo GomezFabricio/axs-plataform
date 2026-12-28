@@ -15,7 +15,8 @@ import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigr
  * después de `20261228_231500_franja_del_debito_sin_autorizar`. Sin identificadores de 64 caracteres o más.
  *
  * `down()` se niega, antes de tocar nada:
- * - si hay credenciales guardadas (`comprobarQueNoHayCredencialesGuardadas`, D52): soltar la tabla las perdería. Se borran desde el panel.
+ * - si hay credenciales guardadas (`comprobarQueNoHayCredencialesGuardadas`, D52): soltar la tabla las perdería. Borrarlas desde el panel no
+ *   alcanza para bajar: el borrado deja su entrada en el registro, y la negativa de abajo la encuentra.
  * - si alguna fila usa un valor que agregó (`comprobarQueNingunaFilaUsaLosValoresNuevos`, D55 del proyecto 4): un perfil con el permiso se
  *   cambia a mano; una entrada del registro de parámetros de las credenciales no se edita ni se borra, así que con una puesta esta
  *   migración ya no baja.
@@ -27,7 +28,7 @@ import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigr
  * después.
  */
 
-export const MENSAJE_DE_LAS_CREDENCIALES_GUARDADAS = 'No se puede revertir: hay credenciales de Mercado Pago guardadas. Borralas desde el panel antes.'
+export const MENSAJE_DE_LAS_CREDENCIALES_GUARDADAS = 'No se puede revertir: ya se guardaron credenciales de Mercado Pago desde el panel.'
 
 /**
  * Las columnas que `down()` vuelve al tipo de antes, con el valor que esta migración agregó a ese tipo. Un test compara la lista con las

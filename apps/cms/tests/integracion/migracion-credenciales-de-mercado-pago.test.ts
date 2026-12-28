@@ -115,7 +115,7 @@ describe("la migración de las credenciales de Mercado Pago", () => {
   });
 
   it("revertir con credenciales guardadas se niega con el mensaje de D92 sin cambiar nada", async () => {
-    expect(MENSAJE_DE_LAS_CREDENCIALES_GUARDADAS).toBe("No se puede revertir: hay credenciales de Mercado Pago guardadas. Borralas desde el panel antes.");
+    expect(MENSAJE_DE_LAS_CREDENCIALES_GUARDADAS).toBe("No se puede revertir: ya se guardaron credenciales de Mercado Pago desde el panel.");
     const argumentos = await argumentosDeMigracion(payload);
     await conCredencialesGuardadas(async () => {
       const antes = await esquema();

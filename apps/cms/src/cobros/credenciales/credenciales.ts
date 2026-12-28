@@ -33,6 +33,31 @@ export const MENSAJE_DE_CREDENCIALES_ILEGIBLES =
   "Hay credenciales de Mercado Pago guardadas que no se pueden descifrar: revisá CLAVE_DE_CIFRADO_DE_CREDENCIALES en el entorno del servidor.";
 export const MENSAJE_SIN_NADA_QUE_BORRAR = "Esa credencial no está guardada.";
 
+/**
+ * La marca de `CredencialesIlegibles`, la misma en todas las copias de este módulo (D86): una ruta de Next y un comando cargan copias
+ * distintas, y `instanceof` no las reconoce entre sí.
+ */
+const MARCA_DE_CREDENCIALES_ILEGIBLES = Symbol.for("axs.cobros.credencialesIlegibles");
+
+/**
+ * Hay credenciales guardadas y la clave de cifrado del entorno no las descifra (falta o es otra), en producción (D92, regla 8). Su
+ * nombre dice qué pasó porque los catchers del servidor anotan solo `error.name` (la ruta de avisos, `atender.ts`, los comandos). Ni el
+ * nombre ni el mensaje llevan un valor ni la clave.
+ */
+export class CredencialesIlegibles extends Error {
+  readonly [MARCA_DE_CREDENCIALES_ILEGIBLES] = true as const;
+
+  constructor() {
+    super(MENSAJE_DE_CREDENCIALES_ILEGIBLES);
+    this.name = "CredencialesIlegibles";
+  }
+}
+
+/** Es un `CredencialesIlegibles` de cualquier copia de este módulo. */
+export function sonCredencialesIlegibles(error: unknown): error is CredencialesIlegibles {
+  return typeof error === "object" && error !== null && (error as Record<symbol, unknown>)[MARCA_DE_CREDENCIALES_ILEGIBLES] === true;
+}
+
 /** Lo más corto que se acepta: con menos, los cuatro caracteres que muestra el panel dirían casi todo el valor. */
 export const LARGO_MINIMO_DE_UNA_CREDENCIAL = 12;
 export const LARGO_MAXIMO_DE_UNA_CREDENCIAL = 512;
@@ -93,7 +118,7 @@ export async function credencialesVigentes(
     if (clave === null) throw new Error("sin clave");
     return { origen: "base", accessToken: descifrar(token, clave, "accessToken"), secretoDeAvisos: descifrar(secreto, clave, "secretoDeAvisos") };
   } catch {
-    if (entorno["NODE_ENV"] === "production") throw new Error(MENSAJE_DE_CREDENCIALES_ILEGIBLES);
+    if (entorno["NODE_ENV"] === "production") throw new CredencialesIlegibles();
     registro.warn(
       { motivo: clave === null ? "falta la clave de cifrado" : "la clave de cifrado no las descifra" },
       "Hay credenciales de Mercado Pago guardadas que no se pueden descifrar: se siguen usando las del entorno.",
@@ -259,6 +284,11 @@ export interface EstadoDeLasCredenciales {
   enElEntorno: boolean;
   /** El servidor tiene `CLAVE_DE_CIFRADO_DE_CREDENCIALES`: sin ella no se puede guardar. */
   hayClaveDeCifrado: boolean;
+  /**
+   * Cada credencial guardada se descifra con la clave del entorno (sin ninguna guardada, también). Una clave con forma válida pero distinta
+   * de la que se usó para guardarlas da `false`: en producción el proveedor lanza `CredencialesIlegibles` (regla 8).
+   */
+  legibles: boolean;
 }
 
 /** El estado para la vista «Cobros · Mercado Pago», armado como sistema y sin ningún cifrado. Quien lo pide ya pasó por `exigirVista`. */
@@ -276,6 +306,18 @@ export async function estadoDeLasCredenciales(payload: Payload, entorno: Entorno
     };
   };
   const conTexto = (nombre: string): boolean => (entorno[nombre]?.trim() ?? "") !== "";
+  const clave = claveDeCifrado(entorno);
+  const legibles = CREDENCIALES.every((credencial) => {
+    const cifrado = cifradoDe(guardada, credencial);
+    if (cifrado === null) return true;
+    if (clave === null) return false;
+    try {
+      descifrar(cifrado, clave, credencial);
+      return true;
+    } catch {
+      return false;
+    }
+  });
   const accessToken = estado("accessToken");
   const secretoDeAvisos = estado("secretoDeAvisos");
   return {
@@ -283,6 +325,7 @@ export async function estadoDeLasCredenciales(payload: Payload, entorno: Entorno
     secretoDeAvisos,
     completasEnLaBase: accessToken.configurada && secretoDeAvisos.configurada,
     enElEntorno: entorno["PROVEEDOR_DE_PAGOS"] === "mercadoPago" && conTexto("MP_ACCESS_TOKEN") && conTexto("MP_SECRETO_DE_AVISOS"),
-    hayClaveDeCifrado: claveDeCifrado(entorno) !== null,
+    hayClaveDeCifrado: clave !== null,
+    legibles,
   };
 }

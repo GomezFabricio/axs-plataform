@@ -1728,3 +1728,15 @@ de verdad.
 **Por qué.** Leer en cada llamada cumple «desde la llamada siguiente» también con varias instancias, sin volver asíncronas veinte
 firmas; cuesta una lectura de una fila por cada llamada a Mercado Pago, que ya es una llamada por la red. **Lo que queda:** como el
 registro no se borra, después del primer cambio de credenciales la migración ya no baja (D52), aunque se borren desde el panel.
+
+## D94: Ronda 1 de la revisión de las credenciales (tarea 25, 2026-12-28)
+
+**Qué:** (1) Las credenciales guardadas que no se descifran en producción lanzan `CredencialesIlegibles`, con ese nombre y una marca de
+`Symbol.for("axs.cobros.credencialesIlegibles")` (`sonCredencialesIlegibles`, D86): los catchers del servidor anotan solo `error.name`, y
+con un `Error` común la línea decía «Error». Ni el nombre ni el mensaje llevan un valor ni la clave. (2) `estadoDeLasCredenciales` dice si
+las guardadas se descifran con la clave del entorno (`legibles`), y «Cobros · Mercado Pago» avisa cuando no: «No se pueden leer las
+credenciales guardadas: la clave de cifrado del servidor no es la que se usó para guardarlas. Volvé a cargarlas o restaurá la clave.».
+(3) El `down()` de la migración dice «No se puede revertir: ya se guardaron credenciales de Mercado Pago desde el panel.»: el texto
+anterior aconsejaba borrarlas desde el panel, y eso nunca alcanza, porque el borrado deja su entrada en el registro (D93).
+
+**Por qué.** Con la clave cambiada o perdida, Axs deja de cobrar: quien mira el log y el panel tiene que poder saberlo sin leer el código.
