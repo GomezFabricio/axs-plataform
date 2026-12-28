@@ -1446,9 +1446,11 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
     anterior aconsejaba borrarlas desde el panel, pero el registro de cada borrado igual impide bajar, D93); apply/revert/apply sobre una base `axs_verif_*`; `migrate:create` sin cambios pendientes; los tests de migraciones
     que cuentan posiciones actualizados y nombrados en el cuerpo del commit.
 11. Aviso al cambiar de cuenta (D95, a confirmar por Fabricio): `GET /users/me` da el id de la cuenta del token, que se guarda al lado
-    (no es un secreto). La cuenta en uso es la del token guardado o, sin uno, la del token del entorno (probado igual, con el mismo
-    `fetch` y fuera de toda transacción); sin ninguno no hay aviso. Si la cuenta nueva es otra y hay N > 0 débitos automáticos activos,
-    el primer guardado no guarda nada y avisa: «Esta cuenta de Mercado Pago es distinta de la que se usa ahora. Hay {N} débitos
+    (no es un secreto). La cuenta en uso es la que usa el proveedor ahora: la del token guardado si están guardados el token y la clave
+    de los avisos, y si no la del token del entorno (probado igual, con el mismo `fetch` y fuera de toda transacción); sin ninguno no hay
+    aviso. Se mira en todo guardado o borrado que cambiaría esa cuenta (también la clave que completa un juego de otra cuenta y el borrado
+    que vuelve al entorno). Los débitos activos son los `autorizado`, `pausado` y `pendiente` de suscripciones que no terminaron. Si la
+    cuenta cambia y hay N > 0, el primer pedido no guarda ni borra nada y avisa: «Esta cuenta de Mercado Pago es distinta de la que se usa ahora. Hay {N} débitos
     automáticos activos: esos clientes van a tener que volver a autorizar el débito con la cuenta nueva. ¿Guardar igual?» (con N = 1:
     «Hay 1 débito automático activo: ese cliente va a tener que volver a autorizar el débito con la cuenta nueva.»). Un segundo pedido
     con la confirmación guarda. Con N = 0 o la misma cuenta, guarda directo. El registro anota el cambio de cuenta (los dos ids).

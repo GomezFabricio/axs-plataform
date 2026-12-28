@@ -227,35 +227,83 @@ export function esCambioDeCuentaSinConfirmar(error: unknown): error is CambioDeC
 }
 
 /**
- * La cuenta de Mercado Pago que se usa hoy (D95): con un token guardado, la de ese token (su id está al lado, no hace falta descifrarlo; uno
- * guardado antes de D95 sin id se descifra y se prueba); si no, la del token del entorno cuando el entorno elige Mercado Pago (se prueba
- * igual, con el mismo `fetch`). Sin ningún token, `null`: no hay con qué comparar. Nunca abre una transacción.
+ * Lo que decide qué cuenta usa el proveedor: si están guardados el token y la clave de los avisos, y del token, su cifrado y su cuenta.
+ * Con los dos, manda el token guardado (regla 7); si no, el entorno.
  */
-async function cuentaEnUso(payload: Payload, deps: DependenciasDeLasCredenciales): Promise<string | null> {
-  const guardada = await guardadas(payload);
-  const token = cifradoDe(guardada, "accessToken");
-  if (token !== null) {
-    const anotadaAlLado = guardada.accessToken?.cuenta;
-    if (typeof anotadaAlLado === "string" && anotadaAlLado !== "") return anotadaAlLado;
-    const clave = claveDeCifrado(deps.entorno);
-    if (clave === null) return null;
-    try {
-      return await cuentaDelToken(descifrar(token, clave, "accessToken"), deps.fetch);
-    } catch {
-      return null;
-    }
-  }
-  const entorno = deps.entorno;
-  const delEntorno = entorno["MP_ACCESS_TOKEN"]?.trim() ?? "";
-  if (entorno["PROVEEDOR_DE_PAGOS"] !== "mercadoPago" || delEntorno === "" || (entorno["MP_SECRETO_DE_AVISOS"]?.trim() ?? "") === "") return null;
-  return cuentaDelToken(delEntorno, deps.fetch);
+interface JuegoGuardado {
+  token: { cifrado: string | null; cuenta: string | null };
+  conSecreto: boolean;
 }
 
-/** Los clientes con un débito automático activo (`autorizado`) en una suscripción que no terminó: los que un cambio de cuenta deja atrás. */
+function juegoDe(guardada: CredencialesDeMercadoPago): JuegoGuardado {
+  const cuenta = guardada.accessToken?.cuenta;
+  return {
+    token: { cifrado: cifradoDe(guardada, "accessToken"), cuenta: typeof cuenta === "string" && cuenta !== "" ? cuenta : null },
+    conSecreto: cifradoDe(guardada, "secretoDeAvisos") !== null,
+  };
+}
+
+/** La cuenta del token del entorno, cuando el entorno elige Mercado Pago (probada con el mismo `fetch`, una sola vez por pedido). */
+function cuentaDelEntornoUnaVez(deps: DependenciasDeLasCredenciales): () => Promise<string | null> {
+  let pedida: Promise<string | null> | null = null;
+  return () => {
+    const entorno = deps.entorno;
+    const token = entorno["MP_ACCESS_TOKEN"]?.trim() ?? "";
+    const conSecreto = (entorno["MP_SECRETO_DE_AVISOS"]?.trim() ?? "") !== "";
+    if (entorno["PROVEEDOR_DE_PAGOS"] !== "mercadoPago" || token === "" || !conSecreto) return Promise.resolve(null);
+    return (pedida ??= cuentaDelToken(token, deps.fetch));
+  };
+}
+
+/**
+ * La cuenta de Mercado Pago que usa el proveedor con ese juego (D95): con el token y la clave de los avisos guardados, la del token guardado
+ * (su id está al lado; uno guardado antes de D95 sin id se descifra y se prueba); si no, la del token del entorno. Sin ningún token, `null`:
+ * no hay con qué comparar. Nunca abre una transacción.
+ */
+async function cuentaQueUsa(juego: JuegoGuardado, deps: DependenciasDeLasCredenciales, delEntorno: () => Promise<string | null>): Promise<string | null> {
+  if (juego.token.cifrado === null || !juego.conSecreto) return delEntorno();
+  if (juego.token.cuenta !== null) return juego.token.cuenta;
+  const clave = claveDeCifrado(deps.entorno);
+  if (clave === null) return null;
+  try {
+    return await cuentaDelToken(descifrar(juego.token.cifrado, clave, "accessToken"), deps.fetch);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Compara la cuenta que usa el proveedor hoy con la que usaría después del cambio (guardar o borrar una credencial). Si cambia y hay
+ * débitos automáticos atados a la de hoy, sin `confirmado` lanza `CambioDeCuentaSinConfirmar` y no se hace nada. Devuelve el cambio para el
+ * registro, o `null` si la cuenta no cambia o alguna de las dos no se sabe.
+ */
+async function exigirConfirmacionDelCambio(
+  payload: Payload,
+  despues: (antes: JuegoGuardado) => JuegoGuardado,
+  deps: DependenciasDeLasCredenciales,
+  confirmado: boolean,
+): Promise<{ antes: string; despues: string } | null> {
+  const delEntorno = cuentaDelEntornoUnaVez(deps);
+  const juegoDeHoy = juegoDe(await guardadas(payload));
+  const deHoy = await cuentaQueUsa(juegoDeHoy, deps, delEntorno);
+  if (deHoy === null) return null;
+  const nueva = await cuentaQueUsa(despues(juegoDeHoy), deps, delEntorno);
+  if (nueva === null || nueva === deHoy) return null;
+  const debitos = await debitosAutomaticosActivos(payload);
+  if (debitos > 0 && !confirmado) throw new CambioDeCuentaSinConfirmar(debitos);
+  return { antes: deHoy, despues: nueva };
+}
+
+/**
+ * Los débitos automáticos que siguen atados a la cuenta de hoy (D95): los `autorizado`, `pausado` y `pendiente` (un link que el cliente
+ * todavía puede autorizar) de suscripciones que no terminaron. Cuenta clientes: una suscripción con varios cuenta una vez.
+ */
+export const ESTADOS_DE_UN_DEBITO_ATADO_A_LA_CUENTA = ["autorizado", "pausado", "pendiente"] as const;
+
 export async function debitosAutomaticosActivos(payload: Payload): Promise<number> {
   const { totalDocs } = await payload.count({
     collection: "suscripciones",
-    where: { and: [{ "debitos.estado": { equals: "autorizado" } }, { estado: { not_in: ["dadaDeBaja", "borrada"] } }] },
+    where: { and: [{ "debitos.estado": { in: [...ESTADOS_DE_UN_DEBITO_ATADO_A_LA_CUENTA] } }, { estado: { not_in: ["dadaDeBaja", "borrada"] } }] },
     overrideAccess: true,
   });
   return totalDocs;
@@ -315,8 +363,9 @@ async function escribir(
 
 /**
  * Guarda una credencial desde el panel (reglas 1, 4, 5, 6 y 11): la persona de `req` tiene que tener `cobros.configurarCredenciales`. Las
- * dos se reemplazan por separado. Un token de otra cuenta que la que se usa hoy, con débitos automáticos activos, no se guarda sin
- * `confirmarCambioDeCuenta`: lanza `CambioDeCuentaSinConfirmar` con el aviso. No devuelve nada: ni el valor ni el cifrado salen de acá.
+ * dos se reemplazan por separado. Si guardarla cambia la cuenta que usa el proveedor (un token de otra cuenta, o la clave de los avisos que
+ * completa un juego de otra cuenta que la del entorno) y hay débitos atados a la de hoy, no se guarda sin `confirmarCambioDeCuenta`: lanza
+ * `CambioDeCuentaSinConfirmar` con el aviso. No devuelve nada: ni el valor ni el cifrado salen de acá.
  */
 export async function guardarCredencial(
   req: PayloadRequest,
@@ -333,17 +382,18 @@ export async function guardarCredencial(
 
   // Todo esto antes de abrir ninguna transacción: son llamadas a Mercado Pago (D49).
   let cuenta: string | null = null;
-  let cambioDeCuenta: { antes: string; despues: string } | null = null;
   if (pedido.credencial === "accessToken") {
     cuenta = await cuentaDelToken(valor, deps.fetch);
     if (cuenta === null) throw new ReglaIncumplida(MENSAJE_TOKEN_NO_ACEPTADO);
-    const deHoy = await cuentaEnUso(req.payload, deps);
-    if (deHoy !== null && deHoy !== cuenta) {
-      cambioDeCuenta = { antes: deHoy, despues: cuenta };
-      const debitos = await debitosAutomaticosActivos(req.payload);
-      if (debitos > 0 && pedido.confirmarCambioDeCuenta !== true) throw new CambioDeCuentaSinConfirmar(debitos);
-    }
   }
+  const delToken = cuenta;
+  // Después de guardar: el token nuevo con su cuenta, o la clave de los avisos puesta (que puede completar el juego).
+  const cambioDeCuenta = await exigirConfirmacionDelCambio(
+    req.payload,
+    (hoy) => (pedido.credencial === "accessToken" ? { ...hoy, token: { cifrado: "nuevo", cuenta: delToken } } : { ...hoy, conSecreto: true }),
+    deps,
+    pedido.confirmarCambioDeCuenta === true,
+  );
 
   const terminacion = terminacionDe(valor);
   const nuevo: GrupoGuardado = {
@@ -357,18 +407,30 @@ export async function guardarCredencial(
 
 /**
  * Borra una credencial guardada (con el mismo permiso): sin ella el CMS vuelve a las del entorno. Queda quién la borró y cuándo, en el
- * global y en el registro, con la terminación que tenía y el después vacío.
+ * global y en el registro, con la terminación que tenía y el después vacío. Si eso cambia la cuenta que usa el proveedor (el juego guardado
+ * era de otra cuenta que la del entorno) y hay débitos atados a la de hoy, pide la misma confirmación que guardar (D95).
  */
-export async function borrarCredencial(req: PayloadRequest, credencial: Credencial, deps: Pick<DependenciasDeLasCredenciales, "reloj">): Promise<void> {
+export async function borrarCredencial(
+  req: PayloadRequest,
+  credencial: Credencial,
+  deps: DependenciasDeLasCredenciales,
+  opciones: { confirmarCambioDeCuenta?: boolean } = {},
+): Promise<void> {
   await exigir(req, "cobros.configurarCredenciales");
   if (cifradoDe(await guardadas(req.payload), credencial) === null) throw new ReglaIncumplida(MENSAJE_SIN_NADA_QUE_BORRAR);
+  const cambioDeCuenta = await exigirConfirmacionDelCambio(
+    req.payload,
+    (hoy) => (credencial === "accessToken" ? { ...hoy, token: { cifrado: null, cuenta: null } } : { ...hoy, conSecreto: false }),
+    deps,
+    opciones.confirmarCambioDeCuenta === true,
+  );
   const vacio: GrupoGuardado = {
     cifrado: null,
     terminacion: null,
     ...(credencial === "accessToken" ? { esDePrueba: null, cuenta: null } : {}),
     cambiadoEn: deps.reloj.ahora().toISOString(),
   };
-  await escribir(req, credencial, vacio, null);
+  await escribir(req, credencial, vacio, null, cambioDeCuenta);
 }
 
 /** Lo que el panel muestra de una credencial: nunca el valor ni el cifrado. */

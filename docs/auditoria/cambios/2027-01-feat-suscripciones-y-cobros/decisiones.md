@@ -1748,16 +1748,22 @@ automáticos de los clientes (los preapproval) viven en la cuenta de antes: sigu
 nueva y su cancelación sale con el token nuevo, así que esos clientes tienen que volver a autorizar. Fabricio aceptó la recomendación del
 coordinador; queda a confirmar por él.
 - **La cuenta:** la prueba del token (`GET /users/me`) da el id de la cuenta, que se guarda al lado del token (`accessToken.cuenta`; no es un
-  secreto). La cuenta en uso es la del token guardado o, sin uno, la del token del entorno cuando el entorno elige Mercado Pago (se prueba
-  igual, con el mismo `fetch` inyectable y fuera de toda transacción). Sin ningún token no hay con qué comparar y no hay aviso. Un 200 sin id
-  de cuenta no vale como token.
-- **Los débitos activos:** las suscripciones que no terminaron (ni dadas de baja ni borradas) con un débito `autorizado`.
-- **Con otra cuenta y N > 0:** el primer pedido no guarda nada; `CambioDeCuentaSinConfirmar` (marca de `Symbol.for`, D86) da el aviso, la
+  secreto). La cuenta en uso es **la que usa el proveedor ahora** (regla 7): la del token guardado solo si están guardados el token y la
+  clave de los avisos; si no, la del token del entorno cuando el entorno elige Mercado Pago (se prueba igual, con el mismo `fetch`
+  inyectable y fuera de toda transacción). Sin ningún token no hay con qué comparar y no hay aviso. Un 200 sin id de cuenta no vale como
+  token.
+- **Cuándo se mira:** en todo guardado o borrado que cambiaría la cuenta que usa el proveedor, comparando la de hoy con la de después: un
+  token de otra cuenta en un juego completo, la clave de los avisos que completa un juego cuyo token es de otra cuenta que la del entorno, y
+  el borrado de una guardada que deja el juego incompleto y vuelve al entorno (con el mismo texto; la cuenta «nueva» es la del entorno). Un
+  token solo, con el juego incompleto, no cambia la cuenta: se guarda directo. (Regla del controlador sobre la revisión de la tarea.)
+- **Los débitos activos:** los que siguen atados a la cuenta de hoy, `autorizado`, `pausado` y `pendiente` (un link que el cliente todavía
+  puede autorizar), en suscripciones que no terminaron (ni dadas de baja ni borradas); se cuentan clientes.
+- **Con otra cuenta y N > 0:** el primer pedido no guarda ni borra nada; `CambioDeCuentaSinConfirmar` (marca de `Symbol.for`, D86) da el aviso, la
   ruta contesta 409 con `{ error, confirmar: true }` y el formulario lo muestra con «Guardar igual», que manda lo mismo con
   `confirmarCambioDeCuenta: true`. El valor no se borra del campo hasta entonces. Con N = 0 o la misma cuenta, guarda directo.
 - **El registro:** todo cambio de cuenta deja, además de la del token, una entrada `cuenta` con el id de antes y el nuevo.
 - La columna se sumó a `20261228_235500_credenciales_de_mercado_pago`, que todavía no se subió a ninguna rama compartida: una migración más
   solo para una columna de una tabla recién creada habría sumado otra vuelta de tests de posiciones sin ganar nada.
 
-**Lo que queda.** La clave de los avisos no se compara: no se puede saber de qué cuenta es. Una cuenta guardada con solo el token (sin la
-clave de los avisos todavía) se toma como la cuenta en uso, aunque el proveedor siga con el entorno hasta que estén las dos.
+**Lo que queda.** La clave de los avisos no se compara: no se puede saber de qué cuenta es. La comparación lee lo guardado fuera de la
+transacción del cambio (llama a Mercado Pago): dos guardados a la vez desde dos pestañas podrían compararse con el mismo estado de antes.
