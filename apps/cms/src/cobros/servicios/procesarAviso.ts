@@ -1,10 +1,11 @@
 import type { Payload } from "payload";
 import type { AvisoDePago } from "../../payload-types";
 import { estadoDeMercadoPago } from "../dominio/estados";
+import type { EstadoDeCobro } from "../dominio/estados";
 import { entregarSucesos } from "../eventos";
 import { ErrorDelProveedor } from "../puertos";
 import type { DependenciasDeCobros } from "../puertos";
-import { abrirRevision, aplicarPagoDelProveedor } from "./aplicarPagoGuardado";
+import { abrirRevision, aplicarPagoDelProveedor, claveDelAviso } from "./aplicarPagoGuardado";
 import type { HechoDelProveedor } from "./aplicarPagoGuardado";
 import { conCandado } from "./candado";
 
@@ -29,6 +30,9 @@ type Dependencias = Pick<DependenciasDeCobros, "proveedor" | "reloj">;
 export const INTENTOS_DE_UN_AVISO = 5;
 
 const LARGO_MAXIMO_DEL_ERROR = 300;
+
+/** Los estados de un pago que movieron dinero: uno así que no se puede aplicar todavía se reintenta, nunca se ignora. */
+const ESTADOS_CON_DINERO: readonly EstadoDeCobro[] = ["aprobado", "reembolsado", "contracargo", "enDisputa"];
 
 /** Un aviso que todavía no se puede aplicar: queda `fallido` y se reintenta. Su mensaje no lleva datos del cliente ni del pago. */
 class AvisoQueTodaviaNoSeAplica extends Error {
@@ -59,8 +63,9 @@ function textoDelError(error: unknown): string {
  *
  * Un `payment` de un débito no trae el cobro del débito al que pertenece, que es la clave del período (D48): se busca entre los cobros
  * de su débito (o, si el pago no dice de cuál, de cada débito de la suscripción) el que tiene este pago como último intento. Si no
- * aparece, el pago es un intento viejo de un cobro que ya siguió (no hay nada que aplicar); salvo que esté aprobado, que se reintenta:
- * el aviso de su cobro del débito o la conciliación lo van a aplicar con su período, y nunca entra como un período nuevo.
+ * aparece, el pago es un intento viejo de un cobro que ya siguió (no hay nada que aplicar); salvo que haya movido dinero (aprobado,
+ * reembolsado, con contracargo o en disputa), que se reintenta: el aviso de su cobro del débito o la conciliación lo van a aplicar con
+ * su período, y nunca entra como un período nuevo.
  */
 async function consultar(payload: Payload, aviso: AvisoDePago, deps: Dependencias): Promise<HechoDelProveedor | null> {
   const id = aviso.idDelRecurso;
@@ -100,8 +105,10 @@ async function consultar(payload: Payload, aviso: AvisoDePago, deps: Dependencia
         const cobroDelDebito = (await proveedor.cobrosDeLaSuscripcion(idDelDebito)).find((cobro) => cobro.idDelPago === pago.id);
         if (cobroDelDebito !== undefined) return { cobroDelDebito, pago };
       }
-      if (estadoDeMercadoPago(pago.estado) === "aprobado") {
-        throw new AvisoQueTodaviaNoSeAplica("El pago aprobado todavía no aparece entre los cobros de su débito.");
+      // Un pago con dinero (aprobado, o reembolsado, con contracargo o en disputa) se reintenta hasta que aparezca: no se pierde. Uno
+      // rechazado o pendiente que no es el último intento de ningún cobro es un intento viejo.
+      if (ESTADOS_CON_DINERO.includes(estadoDeMercadoPago(pago.estado))) {
+        throw new AvisoQueTodaviaNoSeAplica("El pago todavía no aparece entre los cobros de su débito.");
       }
       return null;
     }
@@ -113,7 +120,7 @@ async function consultar(payload: Payload, aviso: AvisoDePago, deps: Dependencia
 
 /** El aviso queda `ignorado`: no es nuestro o no hay nada que aplicar. Con el candado del aviso, salvo que otro ya lo haya terminado. */
 async function marcarIgnorado(payload: Payload, id: number, deps: Dependencias): Promise<void> {
-  await conCandado(payload, `aviso:${id}`, async (req) => {
+  await conCandado(payload, claveDelAviso(id), async (req) => {
     const aviso = await req.payload.findByID({ collection: "avisos-de-pago", id, depth: 0, overrideAccess: true, req });
     if (aviso.estado === "procesado" || aviso.estado === "ignorado") return;
     await req.payload.update({
@@ -129,7 +136,7 @@ async function marcarIgnorado(payload: Payload, id: number, deps: Dependencias):
 
 /** El aviso queda `fallido` con un intento más y el error; con cinco, abre `avisoQueFalla` en la misma transacción. */
 async function marcarFallido(payload: Payload, id: number, error: unknown, deps: Dependencias): Promise<void> {
-  await conCandado(payload, `aviso:${id}`, async (req) => {
+  await conCandado(payload, claveDelAviso(id), async (req) => {
     const aviso = await req.payload.findByID({ collection: "avisos-de-pago", id, depth: 0, overrideAccess: true, req });
     if (aviso.estado === "procesado" || aviso.estado === "ignorado") return;
     const intentos = (aviso.intentos ?? 0) + 1;

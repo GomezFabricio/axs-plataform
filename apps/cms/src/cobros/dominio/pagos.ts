@@ -134,7 +134,9 @@ export function aplicarPago(
       }
       if (pago.monto !== suscripcion.montoEsperado) revisiones.push("montoDistinto");
     }
-  } else if (cambioDeEstado && aprobadoAntes !== null) {
+  } else if (cambioDeEstado && (aprobadoAntes !== null || pago.estado === "contracargo")) {
+    // Un contracargo abre su revisión aunque el cobro nunca se haya visto aprobado (el aviso del aprobado pudo no llegar): Axs tiene
+    // que saberlo y pagar su costo. Un reembolso visto primero no: el dinero ya volvió.
     const revision = ESTADOS_QUE_ABREN_UNA_REVISION[pago.estado];
     if (revision !== undefined) revisiones.push(revision);
   }
@@ -172,8 +174,9 @@ const LO_QUE_SIGUE: Readonly<Record<EstadoDeCobro, readonly EstadoDeCobro[]>> = 
  * puede entrar después como una primera aprobación y extender sobre un cobro reembolsado.
  *
  * - **El mismo pago** (`idDelPago` igual): es vieja si su estado no puede seguir al que el cobro tiene (`LO_QUE_SIGUE`).
- * - **Otro intento** del mismo cobro del débito (D48): es viejo un rechazo o un pendiente sobre un cobro ya aprobado (el proveedor no
- *   vuelve a intentar un cobro que entró). Otro intento sobre un cobro sin aprobar es el reintento del proveedor y se aplica.
+ * - **Otro intento** del mismo cobro del débito (D48): sobre un cobro ya aprobado no se aplica nunca, diga lo que diga (el proveedor no
+ *   vuelve a intentar un cobro que entró, y el id del pago aprobado no se reemplaza: nota a D48). Otro intento sobre un cobro sin
+ *   aprobar es el reintento del proveedor y se aplica.
  *
  * Una lectura vieja no se aplica: el cobro queda como estaba.
  */
@@ -183,5 +186,5 @@ export function esUnaLecturaVieja(
 ): boolean {
   if (antes === null || antes.idDelPago === null) return false;
   if (antes.idDelPago === pago.id) return pago.estado !== antes.estado && !LO_QUE_SIGUE[antes.estado].includes(pago.estado);
-  return antes.aprobadoEn !== null && (pago.estado === "rechazado" || pago.estado === "pendiente");
+  return antes.aprobadoEn !== null;
 }

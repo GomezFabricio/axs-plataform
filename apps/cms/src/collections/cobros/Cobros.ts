@@ -100,7 +100,7 @@ const campos: Field[] = [
     label: "Id del pago",
     type: "text",
     unique: true,
-    admin: { description: "El último intento: el id del pago en Mercado Pago. Los anteriores quedan en el historial." },
+    admin: { description: "El id del pago en Mercado Pago: el último intento o, si el cobro se aprobó, el del pago aprobado, que no se reemplaza. Los intentos rechazados anteriores no se guardan." },
   },
   {
     name: "referencia",

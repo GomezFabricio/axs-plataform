@@ -891,3 +891,26 @@ archivo comparten base y las claves únicas de `cobros` chocaban.
 **Por qué:** son las formas que la sección 9 y el plan no fijaban, y la 14, la 15, la 19 y la 20 las leen. **Si está mal:** el punto 3
 cuesta una consulta por débito en cada aviso `payment` de un débito; si la tarea 23 muestra que Mercado Pago manda el id del cobro del
 débito en el pago, se lee de ahí en `esquemas.ts`. [Propuesta]
+
+**Nota a D48 (2026-12-28, ronda 1 de la revisión de la tarea 12):** «los anteriores quedan en el historial» no se cumple y se corrige
+lo que dice. El historial de un cobro guarda `{ en, de, a, fuente, quien }` y no tiene dónde poner el id de un intento: **los intentos
+rechazados anteriores de un pago no se guardan**. Un reintento reemplaza `idDelPago` mientras el cobro no se aprobó, y deja una entrada
+en el historial solo si cambia el estado. **El id del pago aprobado está protegido:** una vez aprobado el cobro, ningún otro intento
+(aprobado, rechazado, pendiente, reembolsado, con contracargo o en disputa) reemplaza su `idDelPago` ni cambia su estado
+(`esUnaLecturaVieja`). La descripción del campo `idDelPago` dice esto mismo. Los intentos rechazados no llevan dinero; si hiciera falta
+conservar sus ids, es un campo más en el historial y una migración, en otra tarea. [Decidido por el controlador]
+
+## D77: El cobro de un débito nuevo que llega antes que el aviso de su autorización (2026-12-28)
+
+Ronda 1 de la revisión de la tarea 12 (I1); completa la sección 9 («solo extiende un cobro del débito vigente»). **Qué:** Mercado Pago no
+garantiza el orden de los avisos, y en gracia el débito nuevo de un cambio de medio de pago cobra apenas la clienta lo autoriza (sección
+8.5): el aviso del pago puede procesarse antes que el `subscription_preapproval` del débito. Con el mismo candado de la suscripción, **un
+cobro de un débito que no es el vigente pero tampoco está `cancelando` ni `cancelado`** (o sea, uno nuevo `pedido`, `pendiente`,
+`autorizado` o `pausado`) prueba que la clienta lo autorizó: ese débito pasa a vigente con la misma función que usa el aviso del débito
+(`pasarAVigente`), el anterior pasa a `cancelando` y se pide su cancelación después de confirmar (`cancelarDebitoAnterior`), y el pago se
+aplica como de un débito vigente: extiende y no abre revisión. El aviso del débito que llega después no cambia nada. Un cobro de un débito
+`cancelando` o `cancelado` sigue sin extender y abre `cobroDuplicado` (el débito viejo de la sección 8.5); sobre una suscripción
+terminada no se pasa nada a vigente y abre `reembolsoPedido`. **Por qué:** sin esto el primer cobro de un débito recién autorizado
+quedaba como duplicado para siempre (escribía `aprobadoEn`, así que nunca extendía después) y la revisión le pedía a Axs devolver un pago
+legítimo. **Si está mal:** la otra salida era dejar el aviso `fallido` hasta que el débito fuera vigente; depende de que el aviso del
+débito llegue, y en un corte del proveedor gastaba los cinco intentos. [Decidido por el controlador]

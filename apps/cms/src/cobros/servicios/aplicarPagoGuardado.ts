@@ -12,7 +12,7 @@ import type { EfectosDeUnPago, OrigenDelPago, SuscripcionParaUnPago, TipoDeRevis
 import { anotarSuceso } from "../eventos";
 import type { SucesoDeCobro } from "../eventos";
 import type { CobroDelDebito, DependenciasDeCobros, EstadoDelDebito, PagoDelProveedor } from "../puertos";
-import { conCandado } from "./candado";
+import { conCandado, tomarOtroCandado } from "./candado";
 import { cambiarEstadoDelDebito, cancelarDebitoAnterior, pasarAVigente } from "./debitos";
 import { aSuscripcionParaEstado } from "./servicioDisponible";
 
@@ -57,6 +57,14 @@ type Objetivo =
   | { tipo: "cobroUnico"; cobroId: number; suscripcionId: number | null; clave: string };
 
 const QUIEN = "sistema";
+
+/** La clave del candado de un aviso: lo marcan `fallido` o `ignorado` con ella, y quien lo marca `procesado` la toma también. */
+export function claveDelAviso(id: number): string {
+  return `aviso:${id}`;
+}
+
+/** Un débito así no cobra más: su cobro nunca lo hace vigente (D47). */
+const DEBITOS_QUE_NO_VUELVEN = ["cancelando", "cancelado"];
 
 /** Lo que lee Axs en cada revisión. Sin datos del cliente ni del pago: los tiene el cobro o la suscripción que la revisión nombra. */
 const DETALLES: Readonly<Record<TipoDeRevision, string>> = Object.freeze({
@@ -342,8 +350,22 @@ async function abrirLasRevisiones(
   }
 }
 
-/** Un cobro de un débito (D47, D48): solo un cobro del débito vigente extiende; el de uno que no lo es abre `cobroDuplicado`. */
-async function aplicarCobroDelDebito(contexto: Contexto, s: Suscripcion, cobroDelDebito: CobroDelDebito, pago: PagoDelProveedor): Promise<void> {
+/**
+ * Un cobro de un débito (D47, D48): solo un cobro del débito vigente extiende; el de uno que se está cancelando o ya se canceló abre
+ * `cobroDuplicado`. El de un débito nuevo que todavía espera su autorización (pedido, pendiente, autorizado o pausado y no vigente)
+ * prueba que la clienta lo autorizó: el aviso de su pago llegó antes que el de su débito. Pasa a vigente como si hubiera llegado
+ * aquel (`pasarAVigente`, y el anterior a cancelar después de confirmar) y el pago se aplica como de un débito vigente (D77).
+ */
+async function aplicarCobroDelDebito(contexto: Contexto, leida: Suscripcion, cobroDelDebito: CobroDelDebito, pago: PagoDelProveedor): Promise<void> {
+  let s = leida;
+  const fila = (s.debitos ?? []).find((una) => una.idDelDebito === cobroDelDebito.idDelDebito);
+  const esperaSuAutorizacion = fila !== undefined && fila.vigente !== true && !DEBITOS_QUE_NO_VUELVEN.includes(fila.estado);
+  if (esperaSuAutorizacion && !suscripcionTerminada(s, contexto.ahora)) {
+    const anterior = await pasarAVigente(contexto.req, s.id, cobroDelDebito.idDelDebito, "autorizado");
+    if (anterior?.idDelDebito) contexto.paraCancelar.push(anterior.idDelDebito);
+    s = await suscripcionDe(contexto, s.id);
+  }
+
   const guardado = await primera(
     contexto.req.payload.find({
       collection: "cobros",
@@ -461,6 +483,8 @@ export async function aplicarPagoDelProveedor(
     const { avisoId } = opciones;
     if (avisoId !== undefined) {
       const aviso = await req.payload.findByID({ collection: "avisos-de-pago", id: avisoId, depth: 0, overrideAccess: true, req });
+      // El candado del aviso, después del de la suscripción: quien lo marca `fallido` o `ignorado` espera a que esto confirme y relee.
+      await tomarOtroCandado(req, claveDelAviso(avisoId));
       // Otro proceso lo terminó mientras este consultaba: lo aplicado ya está.
       if (aviso.estado === "procesado") return;
     }

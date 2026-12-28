@@ -406,6 +406,13 @@ describe("una lectura vieja del proveedor no pisa lo que ya se aplicó (consulta
     expect(esUnaLecturaVieja(conocido("aprobado", APROBADO_EN), { id: "1000002", estado: "pendiente" })).toBe(true);
   });
 
+  it("ningún otro intento reemplaza al pago aprobado de un cobro: el id del pago aprobado queda (nota a D48)", () => {
+    for (const estado of ["aprobado", "reembolsado", "contracargo", "enDisputa"] as const) {
+      expect(esUnaLecturaVieja(conocido("aprobado", APROBADO_EN), { id: "1000002", estado })).toBe(true);
+      expect(esUnaLecturaVieja(conocido("reembolsado", APROBADO_EN), { id: "1000002", estado })).toBe(true);
+    }
+  });
+
   it("otro intento sobre un cobro rechazado es el reintento del proveedor y no es viejo (D48)", () => {
     expect(esUnaLecturaVieja(conocido("rechazado"), { id: "1000002", estado: "aprobado" })).toBe(false);
   });
@@ -413,5 +420,18 @@ describe("una lectura vieja del proveedor no pisa lo que ya se aplicó (consulta
   it("un cobro sin ningún pago conocido no tiene lecturas viejas", () => {
     expect(esUnaLecturaVieja({ estado: "pendiente", idDelPago: null, aprobadoEn: null }, { id: "1000001", estado: "rechazado" })).toBe(false);
     expect(esUnaLecturaVieja(null, { id: "1000001", estado: "aprobado" })).toBe(false);
+  });
+});
+
+describe("un contracargo que se ve antes que su aprobación", () => {
+  it("abre su revisión aunque el cobro nunca se haya visto aprobado, y no extiende", () => {
+    const efectos = aplicar(null, pago({ estado: "contracargo" }));
+    expect(efectos.revisiones).toEqual(["contracargo"]);
+    expect(efectos.nuevoPagadoHasta).toBeNull();
+    expect(efectos.aprobadoEn).toBeNull();
+  });
+
+  it("un reembolso que se ve antes que su aprobación no abre nada: el dinero ya volvió", () => {
+    expect(aplicar(null, pago({ estado: "reembolsado" })).revisiones).toEqual([]);
   });
 });

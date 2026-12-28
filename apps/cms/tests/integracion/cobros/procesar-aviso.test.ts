@@ -157,6 +157,15 @@ async function candados(referencia?: string): Promise<{ tomados: number; esperan
   return rows[0]!;
 }
 
+/** Cuántas esperas de otra transacción (un bloqueo de fila) hay en esta base. */
+async function esperasDeFilas(): Promise<number> {
+  const { rows } = (await (payload.db as unknown as PostgresAdapter).drizzle.execute(sql`
+    select count(*)::int as esperando from pg_locks
+    where not granted and locktype = 'transactionid'
+  `)) as unknown as { rows: { esperando: number }[] };
+  return rows[0]!.esperando;
+}
+
 /** Cuántas transacciones tiene abiertas el adaptador de Payload. */
 function transaccionesAbiertas(): number {
   return Object.keys((payload.db as unknown as PostgresAdapter).sessions).length;
@@ -481,6 +490,53 @@ describe("lo que dice el proveedor manda", () => {
     expect((await revisionesDe(clienta)).map(({ tipo }) => tipo)).toEqual(["contracargo"]);
   });
 
+  it("otro intento sobre un cobro ya aprobado no reemplaza el id de su pago aprobado ni extiende otra vez", async () => {
+    const { suscripcion, debito } = await suscripcionConDebito();
+    const { cobro, pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
+    await procesarAviso(payload, await guardarElAvisoDe(cobro, "subscription_authorized_payment"), deps);
+
+    deps.reloj.avanzar(86_400_000);
+    const otro = deps.proveedor.reintentarCobro(cobro.id, "aprobado");
+    expect(await procesarAviso(payload, await guardarElAvisoDe(otro.cobro, "subscription_authorized_payment"), deps)).toBe("procesado");
+
+    const cobros = await cobrosDe(suscripcion);
+    expect(cobros).toEqual([expect.objectContaining({ estado: "aprobado", idDelPago: pago.id })]);
+    expect(cobros[0]!.historial).toHaveLength(1);
+    expect(instante((await suscripcionGuardada(suscripcion.id)).pagadoHasta)).toBe(new Date("2027-04-10T21:30:00-03:00").toISOString());
+  });
+
+  it("un contracargo que se ve antes que su aprobación abre su revisión y no extiende", async () => {
+    const { clienta, suscripcion, debito } = await suscripcionConDebito();
+    const { pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
+    deps.proveedor.cambiarEstadoDelPago(pago.id, "contracargo");
+
+    expect(await procesarAviso(payload, await guardarElAvisoDe(pago, "payment"), deps)).toBe("procesado");
+
+    const cobros = await cobrosDe(suscripcion);
+    expect(cobros).toEqual([expect.objectContaining({ estado: "contracargo", aprobadoEn: null })]);
+    expect((await suscripcionGuardada(suscripcion.id)).pagadoHasta ?? null).toBeNull();
+    expect(await revisionesDe(clienta)).toEqual([expect.objectContaining({ tipo: "contracargo", cobro: cobros[0]!.id })]);
+  });
+
+  it.each(["reembolsado", "contracargo"] as const)(
+    "un payment %s que todavía no aparece entre los cobros de su débito queda fallido para reintentarse",
+    async (estado) => {
+      const { suscripcion, debito } = await suscripcionConDebito();
+      const { pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
+      deps.proveedor.cambiarEstadoDelPago(pago.id, estado);
+      vi.spyOn(deps.proveedor, "cobrosDeLaSuscripcion").mockResolvedValueOnce([]);
+      const id = await guardarElAvisoDe(pago, "payment");
+
+      expect(await procesarAviso(payload, id, deps)).toBe("fallido");
+      expect(await avisoGuardado(id)).toMatchObject({ estado: "fallido", intentos: 1 });
+      expect(await cobrosDe(suscripcion)).toEqual([]);
+
+      // Cuando aparece, se aplica.
+      expect(await procesarAviso(payload, id, deps)).toBe("procesado");
+      expect(await cobrosDe(suscripcion)).toEqual([expect.objectContaining({ estado })]);
+    },
+  );
+
   it("el procesamiento usa el estado que da el proveedor, no el cuerpo del aviso", async () => {
     const { suscripcion, debito } = await suscripcionConDebito();
     const { pago } = deps.proveedor.cobrarDebito(debito.id, "rechazado");
@@ -554,6 +610,39 @@ describe("si algo falla (Foco 3)", () => {
     expect((await avisoGuardado(id)).intentos).toBe(5);
   });
 
+  it("un procesamiento que falla no pisa el procesado que otro confirma mientras tanto", async () => {
+    const { suscripcion, debito } = await suscripcionConDebito();
+    const { pago } = deps.proveedor.cobrarDebito(debito.id, "aprobado");
+    const id = await guardarElAvisoDe(pago, "payment");
+
+    // El primero marca el aviso `procesado` y se queda adentro de su transacción, sin confirmar.
+    const marcado = puerta();
+    const soltar = puerta();
+    const actualizar = payload.update.bind(payload);
+    vi.spyOn(payload, "update").mockImplementation((async (argumentos: Parameters<Payload["update"]>[0]) => {
+      const resultado = await actualizar(argumentos as never);
+      const { collection, data } = argumentos as { collection: string; data?: Record<string, unknown> };
+      if (collection === "avisos-de-pago" && data?.["estado"] === "procesado") {
+        marcado.abrir();
+        await soltar.abierta;
+      }
+      return resultado;
+    }) as never);
+    const primero = procesarAviso(payload, id, deps);
+    await marcado.abierta;
+
+    // El segundo lee el aviso todavía `recibido`, su consulta falla y quiere marcarlo `fallido`.
+    deps.proveedor.fallarLaProximaLlamada("consultarPago");
+    const segundo = procesarAviso(payload, id, deps);
+    await esperarHasta(async () => (await candados()).esperando >= 1 || (await esperasDeFilas()) >= 1);
+    soltar.abrir();
+
+    expect(await primero).toBe("procesado");
+    await segundo;
+    expect(await avisoGuardado(id)).toMatchObject({ estado: "procesado", intentos: 0 });
+    expect(await cobrosDe(suscripcion)).toHaveLength(1);
+  });
+
   it("un aviso de una referencia que no es nuestra queda ignorado", async () => {
     const ajeno = deps.proveedor.simularPago(nuevaReferencia(), "aprobado", { monto: pesos(1000) });
     const id = await guardarElAvisoDe(ajeno, "payment");
@@ -590,7 +679,7 @@ describe("si algo falla (Foco 3)", () => {
 });
 
 describe("los débitos (D47)", () => {
-  it("un cobro de un débito no vigente no extiende y abre cobroDuplicado", async () => {
+  it.each(["cancelando", "cancelado"] as const)("un cobro de un débito no vigente (%s) no extiende y abre cobroDuplicado", async (estadoDelViejo) => {
     const pagadoHasta = "2027-04-01T12:00:00-03:00";
     const { clienta, suscripcion, debito: vigente } = await suscripcionConDebito({
       estado: "activa",
@@ -603,7 +692,7 @@ describe("los débitos (D47)", () => {
       id: suscripcion.id,
       data: {
         debitos: [
-          { idDelDebito: viejo.id, intento: 1, estado: "cancelando", vigente: false },
+          { idDelDebito: viejo.id, intento: 1, estado: estadoDelViejo, vigente: false },
           { idDelDebito: vigente.id, intento: 2, estado: "autorizado", vigente: true },
         ],
       },
@@ -618,6 +707,55 @@ describe("los débitos (D47)", () => {
     const cobros = await cobrosDe(suscripcion);
     expect(cobros).toEqual([expect.objectContaining({ estado: "aprobado", idDelDebito: viejo.id, periodoDesde: null })]);
     expect(await revisionesDe(clienta)).toEqual([expect.objectContaining({ tipo: "cobroDuplicado", cobro: cobros[0]!.id })]);
+    // El débito viejo no vuelve a ser vigente.
+    const { debitos } = await suscripcionGuardada(suscripcion.id);
+    expect(debitos?.find((fila) => fila.idDelDebito === vigente.id)?.vigente).toBe(true);
+    expect(debitos?.find((fila) => fila.idDelDebito === viejo.id)).toMatchObject({ estado: estadoDelViejo, vigente: false });
+  });
+
+  it("el cobro de un débito nuevo que llega antes que el aviso de su autorización lo pasa a vigente, extiende una vez y no abre revisión", async () => {
+    const { clienta, suscripcion, debito: viejo } = await suscripcionConDebito({
+      estado: "enGracia",
+      pagadoHasta: "2027-03-08T12:00:00-03:00",
+      inicioDelServicio: "2027-02-08T12:00:00-03:00",
+    });
+    // Cambio de medio de pago en gracia (sección 8.5): el nuevo cobra apenas la clienta lo autoriza.
+    const nuevo = await debitoAutorizado(suscripcion.referencia, 2);
+    await payload.update({
+      collection: "suscripciones",
+      id: suscripcion.id,
+      data: {
+        debitos: [
+          { idDelDebito: viejo.id, intento: 1, estado: "autorizado", vigente: true },
+          { idDelDebito: nuevo.id, intento: 2, estado: "pendiente", vigente: false },
+        ],
+      },
+      overrideAccess: true,
+      req: await peticionDeSistema(),
+    });
+    const { pago } = deps.proveedor.cobrarDebito(nuevo.id, "aprobado");
+
+    // El aviso del pago se procesa antes que el de la autorización del débito.
+    expect(await procesarAviso(payload, await guardarElAvisoDe(pago, "payment"), deps)).toBe("procesado");
+
+    const guardada = await suscripcionGuardada(suscripcion.id);
+    expect(guardada.estado).toBe("activa");
+    expect(instante(guardada.pagadoHasta)).toBe(new Date("2027-04-08T12:00:00-03:00").toISOString());
+    expect(guardada.debitos?.find((fila) => fila.idDelDebito === nuevo.id)).toMatchObject({ estado: "autorizado", vigente: true });
+    expect(guardada.debitos?.find((fila) => fila.idDelDebito === viejo.id)).toMatchObject({ estado: "cancelado", vigente: false });
+    expect(deps.proveedor.llamadas.filter(({ metodo }) => metodo === "cancelarSuscripcion").map(({ argumentos }) => argumentos[0])).toEqual([
+      viejo.id,
+    ]);
+    expect(await cobrosDe(suscripcion)).toEqual([expect.objectContaining({ estado: "aprobado", idDelDebito: nuevo.id })]);
+    expect(await revisionesDe(clienta)).toEqual([]);
+
+    // Después llega el aviso de la autorización: no cambia nada.
+    expect(await procesarAviso(payload, await guardarElAvisoDe(nuevo, "subscription_preapproval"), deps)).toBe("procesado");
+    const despues = await suscripcionGuardada(suscripcion.id);
+    expect(despues.pagadoHasta).toBe(guardada.pagadoHasta);
+    expect(despues.debitos).toEqual(guardada.debitos);
+    expect(await cobrosDe(suscripcion)).toHaveLength(1);
+    expect(await revisionesDe(clienta)).toEqual([]);
   });
 
   it("un débito que Mercado Pago canceló abre una revisión y le avisa a la clienta", async () => {

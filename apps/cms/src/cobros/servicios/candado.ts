@@ -23,10 +23,7 @@ export async function conCandado<T>(payload: Payload, referencia: string, fn: (r
   const req = await createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
   if (!(await initTransaction(req))) throw new Error("El candado de cobros necesita una transacción propia.");
   try {
-    // Sin la sesión de la transacción, el adaptador caería en silencio al pool: el candado no trabaría nada.
-    const sesion = (req.payload.db as unknown as PostgresAdapter).sessions[String(await req.transactionID)];
-    if (sesion === undefined) throw new Error("La transacción del candado de cobros no tiene sesión.");
-    await sesion.db.execute(sql`select pg_advisory_xact_lock(hashtext(${referencia}))`);
+    await tomarOtroCandado(req, referencia);
 
     const resultado = await fn(req);
     // Un error de una operación anidada que alguien atrapó ya cerró la transacción (y las escrituras que siguieron corrieron fuera de
@@ -38,4 +35,16 @@ export async function conCandado<T>(payload: Payload, referencia: string, fn: (r
     await killTransaction(req);
     throw error;
   }
+}
+
+/**
+ * Toma un candado más dentro de la transacción de `req` (la de un `conCandado`), hasta que esa transacción termine. Quien toma dos los
+ * toma siempre en el mismo orden (primero el de la suscripción o el cobro, después el del aviso), y quien toma solo el segundo nunca
+ * espera al primero: no hay espera circular.
+ */
+export async function tomarOtroCandado(req: PayloadRequest, clave: string): Promise<void> {
+  // Sin la sesión de la transacción, el adaptador caería en silencio al pool: el candado no trabaría nada.
+  const sesion = req.transactionID === undefined ? undefined : (req.payload.db as unknown as PostgresAdapter).sessions[String(await req.transactionID)];
+  if (sesion === undefined) throw new Error("La transacción del candado de cobros no tiene sesión.");
+  await sesion.db.execute(sql`select pg_advisory_xact_lock(hashtext(${clave}))`);
 }
