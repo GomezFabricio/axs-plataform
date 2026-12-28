@@ -810,3 +810,11 @@ devuelve `AvisoVerificado` sin `diferenciaDeTs`, como el falso; la línea de D45
 **Por qué:** son las partes de la llamada que la sección 4 y el plan no fijaban; quedan escritas para la 11, la 12, la 14 y la 19.
 **Si está mal:** la tarea 23 lo muestra con las cuentas de prueba: los puntos 4 y 5 se corrigen en `index.ts` y `esquemas.ts` sin
 tocar el puerto. [Propuesta, a confirmar en la tarea 23]
+
+**Nota a D74 (2026-12-28, revisión de la tarea 10):** el punto 1 se queda corto y lo que vale es esto. En un `POST` (crear un
+débito o un link), **todo error salvo un 4xx se reintenta con la misma clave de idempotencia**: un tiempo agotado o una conexión
+cortada (`ProveedorNoRespondio`), un 5xx y también un 2xx cuya respuesta no es JSON o no tiene la forma esperada, porque en
+todos esos casos Mercado Pago pudo haber creado el débito o el link (un 2xx seguro lo creó). Por ninguno de esos errores la fila
+se marca fallida: queda `pendiente` con su débito o link `pedido` y la reintenta la persona o la conciliación. Y **el intento
+nunca sube por un error** (D58): sube solo cuando se decide pedir otra cosa. Leer un 5xx o un 2xx inválido como «Mercado Pago
+dijo que no» rompería la idempotencia justo en el caso para el que existe.

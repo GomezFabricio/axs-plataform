@@ -534,6 +534,30 @@ describe("los errores", () => {
     expect(lineas[2]!.objeto).toMatchObject({ estadoHttp: null, causa: "TypeError" });
   });
 
+  it("el token que Mercado Pago repite justo donde se corta su mensaje tampoco llega al log, ni un pedazo", async () => {
+    // El mensaje se corta a 500 caracteres y el código a 200: el token empieza antes del corte y termina después.
+    const mensaje = `${"x".repeat(500 - 10)}${TOKEN}`;
+    const codigo = `${"y".repeat(200 - 10)}${TOKEN}`;
+    const { proveedor, lineas } = armar({ [`GET ${API}/v1/payments/1`]: { estado: 401, cuerpo: { message: mensaje, error: codigo } } });
+    await proveedor.consultarPago("1").catch(() => undefined);
+    expect(lineas).toHaveLength(1);
+    const registrado = JSON.stringify(lineas);
+    expect(registrado).not.toContain(TOKEN.slice(0, 10));
+    expect(registrado).toContain("[oculto]");
+  });
+
+  it.each([
+    ["el token vacío", { token: "" }],
+    ["el token en blanco", { token: "   " }],
+    ["el secreto de avisos vacío", { secretoDeAvisos: "" }],
+    ["el secreto de avisos en blanco", { secretoDeAvisos: " \t " }],
+  ])("no se arma con %s", (_caso, cambio) => {
+    const { fetch } = fetchDeTabla({});
+    expect(() => new ProveedorMercadoPago({ token: TOKEN, secretoDeAvisos: SECRETO, fetch, ...cambio })).toThrow(
+      /Mercado Pago necesita/,
+    );
+  });
+
   it("el adaptador no guarda el token ni el secreto donde se enumeren o se serialicen", () => {
     const { proveedor } = armar({});
     const { fetch } = fetchDeTabla({});

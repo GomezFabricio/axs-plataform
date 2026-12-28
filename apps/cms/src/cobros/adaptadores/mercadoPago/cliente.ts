@@ -69,15 +69,19 @@ export interface OpcionesDelCliente {
   secretos: readonly string[];
 }
 
-/** Del error que devuelve Mercado Pago, solo su código y su mensaje: el resto puede traer datos del pagador. */
-function resumenDelError(texto: string): { error?: string; message?: string } | null {
+/**
+ * Del error que devuelve Mercado Pago, solo su código y su mensaje: el resto puede traer datos del pagador. Primero se tapan los
+ * secretos y después se corta: cortar antes podría dejar un pedazo del token que el reemplazo por valor ya no encuentra.
+ */
+function resumenDelError(texto: string, secretos: readonly string[]): { error?: string; message?: string } | null {
+  const tapadoYCortado = (valor: string, largo: number): string => (sinSecretos(valor, secretos) as string).slice(0, largo);
   try {
     const cuerpo: unknown = JSON.parse(texto);
     if (typeof cuerpo !== "object" || cuerpo === null) return null;
     const { error, message } = cuerpo as Record<string, unknown>;
     return {
-      ...(typeof error === "string" ? { error: error.slice(0, 200) } : {}),
-      ...(typeof message === "string" ? { message: message.slice(0, 500) } : {}),
+      ...(typeof error === "string" ? { error: tapadoYCortado(error, 200) } : {}),
+      ...(typeof message === "string" ? { message: tapadoYCortado(message, 500) } : {}),
     };
   } catch {
     return null;
@@ -136,7 +140,7 @@ export class ClienteDeMercadoPago {
     }
 
     if (estadoHttp < 200 || estadoHttp > 299) {
-      anotar({ estadoHttp, respuesta: resumenDelError(texto) }, "Mercado Pago respondió con un error.");
+      anotar({ estadoHttp, respuesta: resumenDelError(texto, this.#secretos) }, "Mercado Pago respondió con un error.");
       throw new ErrorDelProveedor(MENSAJE_PROVEEDOR_NO_RESPONDIO, estadoHttp, pedido.operacion);
     }
 

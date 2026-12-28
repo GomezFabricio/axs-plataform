@@ -74,6 +74,10 @@ export class ProveedorMercadoPago implements ProveedorDePagos {
   readonly #reloj: Reloj;
 
   constructor(opciones: OpcionesDeMercadoPago) {
+    // Con una clave vacía cualquiera calcula la firma de un aviso, y `sinSecretos` no tiene qué tapar. El mensaje no lleva valores.
+    if (opciones.token.trim() === "" || opciones.secretoDeAvisos.trim() === "") {
+      throw new RangeError("El adaptador de Mercado Pago necesita el token de acceso y el secreto de avisos, sin dejarlos en blanco.");
+    }
     this.#secretoDeAvisos = opciones.secretoDeAvisos;
     this.#reloj = opciones.reloj ?? { ahora: () => new Date() };
     this.#cliente = new ClienteDeMercadoPago({
