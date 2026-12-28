@@ -3,7 +3,7 @@ import type { CollectionConfig, Field } from "payload";
 import { nuevaReferencia } from "../../cobros/dominio/dinero";
 import { ESTADOS_DE_COBRO } from "../../cobros/dominio/estados";
 import { filtroDelEspacio } from "../../panel/filtroDelEspacio";
-import { ocultarSinPermiso, regla } from "../../permisos/acceso";
+import { ocultarSinPermiso, regla, reglaDeCampo } from "../../permisos/acceso";
 import { camposQueNingunaPersonaEscribe, camposQueNoCambian, elHistorialSoloCrece, opcionesDe, noSeBorra, soloElSistemaCambia, validarPesosEnteros } from "./reglasDeLibros";
 
 /**
@@ -143,6 +143,16 @@ const campos: Field[] = [
       { name: "datosQueInformo", label: "Lo que informó", type: "text", maxLength: 300 },
       { name: "confirmadaPor", label: "Confirmada por", type: "relationship", relationTo: "usuarios" },
       { name: "confirmadaEn", label: "Confirmada el", type: "date", admin: { date: { pickerAppearance: "dayAndTime" } } },
+      {
+        name: "correoDeQuienResolvio",
+        label: "Correo de quien la confirmó o la rechazó",
+        type: "text",
+        // Una copia en texto (D81): `confirmadaPor` queda vacía si se borra a la persona, como en `cambios-de-acceso`. Es el correo de
+        // alguien de Axs, no del cliente: lo lee solo quien administra los cobros.
+        access: { read: reglaDeCampo("cobros.administrar") },
+        admin: { description: "Queda aunque se borre a la persona. Lo ve solo quien administra los cobros." },
+      },
+      { name: "motivoDelRechazo", label: "Motivo del rechazo", type: "text", maxLength: 300, admin: { description: "Lo que Axs le dice al cliente al rechazarla." } },
     ],
   },
   { name: "factura", label: "Factura", type: "textarea", admin: { description: "Texto libre que llena Axs al emitir la factura a mano." } },

@@ -55,15 +55,16 @@ async function filasConClavesNuevas(): Promise<number> {
 }
 
 describe("la migración de los permisos de cobros", () => {
-  it("va después de la nota de la pasarela y antes de las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador y el link de los cobros, que es la última registrada", () => {
-    expect(migrations.at(-7)?.name).toBe(COBROS.name);
-    expect(migrations.at(-8)?.name.endsWith("_decants_pasarela_nota")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_listas_y_cupones")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_parametros_de_cobros")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+  it("va después de la nota de la pasarela y antes de las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros y la resolución de las transferencias, que es la última registrada", () => {
+    expect(migrations.at(-8)?.name).toBe(COBROS.name);
+    expect(migrations.at(-9)?.name.endsWith("_decants_pasarela_nota")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_listas_y_cupones")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_parametros_de_cobros")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
   });
 
   it("el tipo de los permisos tiene los siete valores nuevos, detrás de los que ya tenía", async () => {

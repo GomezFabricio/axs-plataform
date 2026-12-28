@@ -49,10 +49,11 @@ async function conDatos(datos: { correoDelPagador?: string | null; urlDeRetorno?
 }
 
 describe("la migración de los datos del pagador", () => {
-  it("va después de la cortesía de las clientas y antes del link de los cobros, que es la última registrada y baja antes", () => {
-    expect(migrations.at(-2)?.name).toBe(DATOS.name);
-    expect(migrations.at(-3)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+  it("va después de la cortesía de las clientas y antes del link de los cobros y la resolución de las transferencias, que bajan antes", () => {
+    expect(migrations.at(-3)?.name).toBe(DATOS.name);
+    expect(migrations.at(-4)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: las suscripciones que ya estaban no cambian", async () => {

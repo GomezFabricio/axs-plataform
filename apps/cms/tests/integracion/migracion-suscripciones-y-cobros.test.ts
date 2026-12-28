@@ -19,6 +19,10 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 const COBROS = migracionDelTramo(migracionesEntre("_suscripciones_y_cobros", "_suscripciones_y_cobros"), "_suscripciones_y_cobros");
 const DATOS_DEL_PAGADOR = migracionDelTramo(migracionesEntre("_datos_del_pagador", "_datos_del_pagador"), "_datos_del_pagador");
 const LINK_DE_LOS_COBROS = migracionDelTramo(migracionesEntre("_link_de_los_cobros", "_link_de_los_cobros"), "_link_de_los_cobros");
+const RESOLUCION = migracionDelTramo(
+  migracionesEntre("_resolucion_de_las_transferencias", "_resolucion_de_las_transferencias"),
+  "_resolucion_de_las_transferencias",
+);
 const TABLAS = [
   "suscripciones",
   "suscripciones_debitos",
@@ -153,12 +157,13 @@ const FILA_REAL: Array<[string, () => Promise<() => Promise<unknown>>]> = [
 ];
 
 describe("la migración de las suscripciones y los cobros", () => {
-  it("es la cuarta desde el final: la del link de los cobros, la de los datos del pagador y la de la cortesía de las clientas bajan antes", () => {
-    expect(migrations.at(-4)?.name).toBe(COBROS.name);
-    expect(migrations.at(-5)?.name.endsWith("_parametros_de_cobros")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+  it("es la quinta desde el final: la de la resolución de las transferencias, la del link de los cobros, la de los datos del pagador y la de la cortesía de las clientas bajan antes", () => {
+    expect(migrations.at(-5)?.name).toBe(COBROS.name);
+    expect(migrations.at(-6)?.name.endsWith("_parametros_de_cobros")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
   });
 
   it("crea las nueve tablas y la columna de la anonimización, todas vacías", async () => {
@@ -176,8 +181,9 @@ describe("la migración de las suscripciones y los cobros", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
-    // La de los datos del pagador suma columnas a `suscripciones` y la del link, a `cobros`: bajan antes y suben después (su `up()` las
-    // vuelve a crear).
+    // La de los datos del pagador suma columnas a `suscripciones`, y la del link y la de la resolución de las transferencias, a `cobros`:
+    // bajan antes y suben después (su `up()` las vuelve a crear).
+    await RESOLUCION.down(argumentos);
     await LINK_DE_LOS_COBROS.down(argumentos);
     await DATOS_DEL_PAGADOR.down(argumentos);
     await COBROS.down(argumentos);
@@ -188,6 +194,7 @@ describe("la migración de las suscripciones y los cobros", () => {
       await COBROS.up(argumentos);
       await DATOS_DEL_PAGADOR.up(argumentos);
       await LINK_DE_LOS_COBROS.up(argumentos);
+      await RESOLUCION.up(argumentos);
     }
 
     expect(sinNada).toEqual([[], false]);
@@ -218,12 +225,14 @@ describe("la migración de las suscripciones y los cobros", () => {
     const antes = await esquema();
 
     await expect(comprobarQueNoHayDatosDeCobros(argumentos.db)).resolves.toBeUndefined();
+    await RESOLUCION.down(argumentos);
     await LINK_DE_LOS_COBROS.down(argumentos);
     await DATOS_DEL_PAGADOR.down(argumentos);
     await COBROS.down(argumentos);
     await COBROS.up(argumentos);
     await DATOS_DEL_PAGADOR.up(argumentos);
     await LINK_DE_LOS_COBROS.up(argumentos);
+    await RESOLUCION.up(argumentos);
 
     expect(await esquema()).toEqual(antes);
     expect(await filas("suscripciones")).toBe(0);

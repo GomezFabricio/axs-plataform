@@ -2991,6 +2991,14 @@ export interface Cobro {
     datosQueInformo?: string | null;
     confirmadaPor?: (number | null) | Usuario;
     confirmadaEn?: string | null;
+    /**
+     * Queda aunque se borre a la persona. Lo ve solo quien administra los cobros.
+     */
+    correoDeQuienResolvio?: string | null;
+    /**
+     * Lo que Axs le dice al cliente al rechazarla.
+     */
+    motivoDelRechazo?: string | null;
   };
   /**
    * Texto libre que llena Axs al emitir la factura a mano.
@@ -3657,6 +3665,8 @@ export interface CobrosSelect<T extends boolean = true> {
         datosQueInformo?: T;
         confirmadaPor?: T;
         confirmadaEn?: T;
+        correoDeQuienResolvio?: T;
+        motivoDelRechazo?: T;
       };
   factura?: T;
   historial?:

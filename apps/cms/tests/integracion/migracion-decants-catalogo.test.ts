@@ -107,6 +107,7 @@ describe("la migración del catálogo extendido", () => {
       "cortesia_de_las_clientas",
       "datos_del_pagador",
       "link_de_los_cobros",
+      "resolucion_de_las_transferencias",
     ]);
   });
 
