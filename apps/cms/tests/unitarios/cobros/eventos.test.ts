@@ -1,11 +1,11 @@
-import { initTransaction, killTransaction } from "payload";
+import { commitTransaction, initTransaction, killTransaction } from "payload";
 import type { Payload } from "payload";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { alSuceder, anotarSuceso, entregarSucesos, olvidarOyentes } from "@/cobros/eventos";
 import type { SucesoDeCobro } from "@/cobros/eventos";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { dependenciasDePrueba } from "../../soporte/cobros";
-import { crearClienta, crearSuscripcion, obtenerPayloadDeTest, peticionDeSistema } from "../../soporte/fabricas";
+import { crearClienta, crearEditora, crearSuscripcion, obtenerPayloadDeTest, peticionDe, peticionDeSistema } from "../../soporte/fabricas";
 
 /**
  * Los sucesos de cobro (diseño de suscripciones y cobros, sección 19, D53): se anotan en la misma transacción que el cambio y se
@@ -78,12 +78,36 @@ describe("anotar un suceso", () => {
     expect(await filasDe(payload, clienta.id)).toEqual([]);
   });
 
-  it("lo escribe como sistema aunque quien opera sea otro: la colección no deja que lo escriba una persona", async () => {
+  it("lo escribe como sistema aunque quien opera sea una persona sin permiso, y su petición sigue siendo de ella", async () => {
     const payload = await obtenerPayloadDeTest();
     const { clienta, suscripcion } = await clientaConSuscripcion();
-    const req = await peticionDeSistema();
+    const editora = await crearEditora(clienta);
+    const req = await peticionDe(editora);
     await anotarSuceso(req, { tipo: "suscripcionPausada", clientaId: clienta.id, suscripcionId: suscripcion.id });
     expect((await filasDe(payload, clienta.id))[0]?.tipo).toBe("suscripcionPausada");
+    expect((req.user as { id?: number } | null)?.id).toBe(editora.id);
+  });
+
+  it("no se entrega antes de confirmar: con la transacción de la anotación abierta no se entrega nada, y confirmada, sí", async () => {
+    const payload = await obtenerPayloadDeTest();
+    const { clienta, suscripcion } = await clientaConSuscripcion();
+    const deps = dependenciasDePrueba();
+    const vistos: string[] = [];
+    alSuceder(async (suceso) => {
+      vistos.push(suceso.tipo);
+    });
+
+    const req = await peticionDeSistema();
+    await initTransaction(req);
+    await anotarSuceso(req, activada(clienta.id, suscripcion.id), deps.reloj);
+    // Anotado, sin confirmar: nadie lo oyó y la entrega no lo ve.
+    expect(vistos).toEqual([]);
+    expect(await entregarSucesos(payload, deps)).toBe(0);
+    expect(vistos).toEqual([]);
+
+    await commitTransaction(req);
+    expect(await entregarSucesos(payload, deps)).toBe(1);
+    expect(vistos).toEqual(["suscripcionActivada"]);
   });
 });
 

@@ -327,6 +327,13 @@ describe("el falso firma sus avisos como Mercado Pago", () => {
     expect(falso.verificarAviso(corto)).toBeNull();
   });
 
+  it("la clave con la que firma no se ve al enumerar ni al serializar el proveedor", () => {
+    const falso = proveedorFalso({ secreto: "clave-que-no-se-tiene-que-ver" });
+    expect(JSON.stringify(falso)).not.toContain("clave-que-no-se-tiene-que-ver");
+    expect(Object.getOwnPropertyNames(falso).join(",")).not.toMatch(/secreto/i);
+    expect(JSON.stringify(Object.entries(falso))).not.toContain("clave-que-no-se-tiene-que-ver");
+  });
+
   it("un aviso de hace una hora verifica (el ts no rechaza)", () => {
     const reloj = relojFijo("2027-03-10T12:00:00-03:00");
     const falso = proveedorFalso({ reloj });

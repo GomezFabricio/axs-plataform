@@ -764,3 +764,25 @@ Benítez era el mismo que ya tienen decants, Sabrina y genéricos (uno por sitio
 la página de cada sitio de la tarea 8 y el puerto de verificación) y la sección 18 del diseño nombran decants en lugar de Casa
 Benítez. D70 y D71 quedan como estaban: cuentan lo que se hizo entonces. **Por qué:** D1, D4 y D6 del rediseño. **Si está mal:**
 Casa Benítez se recupera de la historia de git (PR #9) y de esta rama antes del merge (7e7ddb5).
+
+## D73: El proveedor de pagos, la firma y los sucesos: lo que la tarea 9 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **La guarda de producción dispara en el primer uso, no al arrancar.** El diseño dice que con `NODE_ENV=production` y el
+falso «el CMS no arranca»; `elegirProveedor` lanza en ese caso, pero hoy solo lo llama `dependenciasDeCobros`, o sea la primera
+ruta o comando de cobros que lo use. No se enganchó a `onInit` porque `next build` del CMS corre con `NODE_ENV=production` y sin
+secretos en el CI: caería. **El proyecto 8 tiene que engancharlo al arranque**, con los secretos reales presentes y de modo que no
+alcance al build (por ejemplo, saltándolo cuando `NEXT_PHASE` es `phase-production-build`). Hasta entonces, un despliegue de
+producción sin las variables arranca y responde error en cada ruta de cobros. D44 ya impide cobrar antes del proyecto 8.
+(2) **M5:** la parte pura de `firma.ts` (manifiesto, HMAC, `timingSafeEqual`, `leerTs`, `verificarFirma`) y sus tests, con el vector de
+la ayuda 51017, nacieron en la tarea 9; la tarea 11 conserva la ruta, `guardarAviso`, `direccionDeConfianza` y los tests de la
+ruta. El falso verifica con el mismo código con que firma, y su test recalcula la firma aparte: los tests de verificación viven en
+la tarea 9 y ya no hay un test `todo` que la 11 encienda. (3) **`elegirProveedor(entorno, fabrica?)`:** su fábrica de Mercado Pago por
+omisión lanza («llega con la tarea 10») hasta que la tarea 10 ponga la suya, para que pedir Mercado Pago con los dos secretos nunca
+caiga en silencio al falso. (4) **`entregarSucesos` sin ningún oyente registrado devuelve 0 y deja las filas pendientes:** un suceso
+no se pierde por no haber quién lo escuche (D53); quedan hasta que alguien se registre. (5) **Foco 1:** `data.id` va en minúsculas en
+el manifiesto (sección 9, D60, ayuda 51017). Un aviso con el `data.id` en mayúsculas cuya firma se calculó sobre el id en
+minúsculas **verifica** (200) y `idDelRecurso` vuelve en minúsculas; el 401 es para una firma calculada sobre el id en mayúsculas,
+porque no coincide con el manifiesto en minúsculas. Lo fija un test de la tarea 9 y la tarea 11 lo prueba contra la ruta.
+**Por qué:** la sección 9 es la especificación y coincide con Mercado Pago; rechazar lo que Mercado Pago firma bien perdería avisos.
+**Si está mal:** si el arranque tiene que fallar ya, se engancha a `onInit` y se salta en la fase de build. [Propuesta, a confirmar por
+Fabricio]

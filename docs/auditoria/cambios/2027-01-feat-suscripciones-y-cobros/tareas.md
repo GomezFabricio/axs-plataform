@@ -734,7 +734,7 @@ una. Unas 38 horas.
   - `si la base no puede guardar, responde 500` (base cerrada en el test).
   - `un cuerpo de más de 16 KB responde 413 sin verificar`.
   - `la respuesta no dice por qué se rechazó` (los 401 tienen el mismo cuerpo).
-  - Se enciende el test `todo` de la tarea 9.
+  - La verificación de la firma del falso ya se prueba en la tarea 9 (M5): no hay ningún test `todo` que encender.
 - [ ] **Step 2: Correrlos y verlos fallar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Verde y suite completa.**
@@ -1295,6 +1295,8 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
 
 - [ ] **Step 1: Preparar.** CMS en 3101 con una base `axs_verif_mp`, y en la misma línea del comando
   `PROVEEDOR_DE_PAGOS=mercadoPago MP_ACCESS_TOKEN=<de la vendedora de prueba> MP_SECRETO_DE_AVISOS=<de su aplicación>`.
+- [ ] **Pendiente del proyecto 8 (D73):** enganchar la guarda de producción (`elegirProveedor` con `NODE_ENV=production`) al arranque del CMS, con
+  los secretos reales presentes y sin alcanzar a `next build`; hoy solo dispara en el primer uso de `dependenciasDeCobros`.
 - [ ] **Step 2: Débito mensual con tarjeta de prueba `APRO`:** iniciar, abrir el link con la compradora de prueba, autorizar;
   observar el aviso con firma válida, el cobro aprobado, la suscripción activa y el período.
 - [ ] **Step 3: Rechazo al autorizar:** con el titular de rechazo de las tarjetas de prueba, la tarjeta falla en la

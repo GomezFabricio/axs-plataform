@@ -86,7 +86,8 @@ export class ProveedorFalso implements ProveedorDePagos {
   /** Cada llamada que recibió, en orden: lo que miran los tests (por ejemplo, la clave de idempotencia que se mandó). */
   readonly llamadas: LlamadaAlFalso[] = [];
 
-  private readonly secreto: string;
+  /** Privado de verdad (`#`): la clave con la que firma no se enumera ni se serializa con el objeto. */
+  readonly #secreto: string;
   private readonly reloj: Reloj;
 
   private readonly debitos = new Map<string, DebitoGuardado>();
@@ -104,7 +105,7 @@ export class ProveedorFalso implements ProveedorDePagos {
   private contador = 0;
 
   constructor(opciones: OpcionesDelFalso = {}) {
-    this.secreto = opciones.secreto ?? SECRETO_DE_AVISOS_DEL_FALSO;
+    this.#secreto = opciones.secreto ?? SECRETO_DE_AVISOS_DEL_FALSO;
     this.reloj = opciones.reloj ?? { ahora: () => new Date() };
   }
 
@@ -198,7 +199,7 @@ export class ProveedorFalso implements ProveedorDePagos {
 
   verificarAviso(aviso: AvisoCrudo): AvisoVerificado | null {
     this.llamadas.push({ metodo: "verificarAviso", argumentos: [aviso] });
-    const verificado = verificarFirma(aviso, this.secreto, this.reloj.ahora());
+    const verificado = verificarFirma(aviso, this.#secreto, this.reloj.ahora());
     if (verificado === null) return null;
     const { diferenciaDeTs: _diferencia, ...delAviso } = verificado;
     return delAviso;
@@ -266,7 +267,7 @@ export class ProveedorFalso implements ProveedorDePagos {
   avisoFirmadoDe(recurso: { readonly id: string }, topico: string, opciones: OpcionesDeUnAviso = {}): AvisoCrudo {
     const idDeLaPeticion = opciones.idDeLaPeticion === undefined ? this.nuevoId("peticion-falsa") : opciones.idDeLaPeticion;
     const ts = opciones.ts ?? String(Math.floor(this.reloj.ahora().getTime() / 1000));
-    const v1 = firmarAviso({ dataId: recurso.id, idDeLaPeticion, ts }, opciones.secreto ?? this.secreto);
+    const v1 = firmarAviso({ dataId: recurso.id, idDeLaPeticion, ts }, opciones.secreto ?? this.#secreto);
 
     const consulta = new URLSearchParams({ "data.id": recurso.id, type: topico });
     const cabeceras = new Headers({ "x-signature": `ts=${ts},v1=${v1}` });
