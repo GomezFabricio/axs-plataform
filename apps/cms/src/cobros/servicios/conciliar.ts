@@ -1,6 +1,6 @@
 import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { Payload, PayloadRequest, Where } from "payload";
-import { ReglaIncumplida } from "../../permisos/errores";
+import { esReglaIncumplida } from "../../permisos/errores";
 import { idDeRelacion } from "../../permisos/persona";
 import type { Cobro, Suscripcion } from "../../payload-types";
 import { estadoDeMercadoPago } from "../dominio/estados";
@@ -135,7 +135,7 @@ function estaCortado(fila: FilaDeDebito): boolean {
 
 /** Un pedido que, al completarse, ya no se podía pagar: igual quedó con su id, que es lo que buscaba la corrida. */
 function esUnPedidoQueYaNoVale(error: unknown): boolean {
-  return error instanceof ReglaIncumplida && error.message === MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE;
+  return esReglaIncumplida(error) && error.message === MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE;
 }
 
 async function ultimaRevision(payload: Payload): Promise<number> {

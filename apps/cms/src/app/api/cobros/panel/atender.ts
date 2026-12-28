@@ -12,7 +12,7 @@ import type { DependenciasDeCobros } from "@/cobros/puertos";
 import { direccionDeConfianza } from "@/cobros/servicios/direccion";
 import { respuestaDeDemasiadasSolicitudes } from "@/cobros/servicios/limites";
 import { consultarRateLimit } from "@/lib/rateLimit";
-import { PermisoDenegado, ReglaIncumplida } from "@/permisos/errores";
+import { esPermisoDenegado, esReglaIncumplida } from "@/permisos/errores";
 
 /**
  * Lo que comparten las rutas del panel de cobros (diseño de suscripciones y cobros, secciones 8.3 y 11, DP7): las tres de las
@@ -106,8 +106,9 @@ export async function atenderPedidoDelPanel<T>(
     entregarDespues(payload, deps, nombre);
     return responder({ ...(resultado ?? {}), ok: true }, 200);
   } catch (error: unknown) {
-    if (error instanceof PermisoDenegado) return responder({ error: error.message }, 403);
-    if (error instanceof ReglaIncumplida) return responder({ error: error.message }, 400);
+    // Por la marca y no por `instanceof`: un error que lanza un hook es de otra copia del módulo (D86).
+    if (esPermisoDenegado(error)) return responder({ error: error.message }, 403);
+    if (esReglaIncumplida(error)) return responder({ error: error.message }, 400);
     if (error instanceof NotFound) return responder({ error: "Ese cobro no existe." }, 404);
     // Mercado Pago no contestó o dijo que no: el pedido queda para reintentar con la misma clave (D58), y quien pide puede volver a probar.
     if (error instanceof ErrorDelProveedor) return responder({ error: MENSAJE_PROVEEDOR_NO_RESPONDIO }, 503);
