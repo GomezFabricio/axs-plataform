@@ -961,3 +961,38 @@ escrito): una sin avisar todavía se puede editar o borrar (D51) y el público n
 `MENSAJE_DE_PRECIOS_NO_DISPONIBLES` (`cobros/textos.ts`: «Los precios no están disponibles por ahora. Probá de nuevo en unos minutos.») y
 `no-store`; el log lleva el nombre `SinListaVigente`, no el de un 500 cualquiera. Un pedido con código que termina así devuelve su lugar.
 [Decidido por el controlador]
+
+## D79: Iniciar una suscripción y el estado de un pago: lo que la tarea 14 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Los datos del pagador viven en la suscripción.** `pedirDebito(payload, suscripcionId, deps, opciones?)` no recibe el
+correo ni la dirección de vuelta, y la tarea 15 (al publicar), la 19 (completar un débito cortado), la 20 y la 21 lo llaman sin una
+persona que pague delante. Por eso `suscripciones` suma `correoDelPagador` y `urlDeRetorno`, texto opcional (migración
+`20261228_081500_datos_del_pagador`, cuyo `down()` se niega si alguna fila tiene alguno de los dos, D52, y su negativa va primera en la
+tanda). Los escribe `iniciarSuscripcion` con lo que llega en el pedido (el correo recortado y en minúsculas) y los lee `pedirDebito`. El
+correo es un dato personal: el acceso de lectura de los dos campos pide `cobros.ver` además del de la colección, ningún log lo lleva y no
+sale en el contenido público ni en la vista previa. Es también el «`correoDelPagador` de una suscripción viva» que lee la tarea 21b.
+(2) **Un cobro de un débito cuyo id todavía no se conoce se reintenta.** Si la suscripción no terminó y tiene un débito sin id que no está
+cancelado (el pedido llegó a Mercado Pago y la respuesta se perdió), el cobro y el aviso de ese débito lanzan `DebitoTodaviaSinId`: el
+aviso queda `fallido` y se reintenta, en lugar de abrir un `cobroDuplicado` para siempre. Cuando `pedirDebito` (o la conciliación)
+completa el id con la misma clave, el reintento encuentra la fila y extiende, o la promueve por D77. Sobre una suscripción terminada se
+aplica igual (`reembolsoPedido`): el id no cambia el resultado. (3) **Pedir otras condiciones sobre un débito `pedido` sin id** primero
+lo completa con su clave y sus condiciones de antes, y recién después escribe las nuevas y agrega el intento siguiente, en la misma
+transacción; el anterior pasa a `cancelando` y se pide su cancelación. Así nunca queda un `cancelando` sin id que nadie puede cancelar.
+`descartarSuscripcionPendiente` hace lo mismo antes de cancelar. Si completarlo falla, no cambia nada y el error sube. (4) **Un 4xx de
+Mercado Pago** sube como los demás errores: la fila queda `pedido` y el intento no sube; se distingue solo por `estadoHttp`. No hay un
+estado «fallido» de un débito. (5) **`completarDebito(req, suscripcionId, intento, creado)`** y **`pasarDebitosACancelando(req,
+suscripcionId)`** están en `debitos.ts` y escriben por `escribirDebitos` (D47, D76(6)). (6) **Un débito `pedido` sin id frena el borrado
+de un cliente** (nota a D69): `tieneUnDebitoVivo` lo cuenta como vivo. (7) **Lo que no cubre «pedirlo dos veces»:** con otro medio, o por
+transferencia con otras condiciones, la respuesta es `Este cliente ya tiene una suscripción.`; el alta descarta la pendiente y pide otra.
+El correo y la dirección de vuelta no cuentan como condiciones: pedirlo igual con otro correo devuelve el mismo link. (8) **Descartar no
+anota ningún suceso** (la suscripción nunca estuvo activa: `suscripcionDadaDeBaja` mandaría el correo de una baja que no hubo), y anula
+todo cobro `pendiente` de la suscripción. (9) **El estado de un pago** sale de lo guardado, por la referencia de una suscripción o de un
+cobro único: pagada (o cortesía), `pagado`; terminada sin pagar, `vencido`; si no, su último cobro (aprobado o en disputa, `pagado`;
+rechazado, reembolsado o con contracargo, `rechazado`; anulado o pendiente vencido sin transferencia informada, `vencido`; si no,
+`esperandoPago`). La ruta usa el prefijo `cobros:estado:` con 60 por minuto, y una referencia que no existe (404) y una dirección que pasó
+el límite (429) responden el mismo cuerpo. (10) **Mensajes nuevos:** `Ese correo no es válido.` y `Solo se descarta una suscripción
+pendiente que nunca se pagó.`; el motivo que ve quien paga en el checkout está en `MOTIVOS_DEL_DEBITO` (`cobros/textos.ts`).
+**Por qué:** son las formas que el plan no fijaba y que las tareas 15, 19, 20, 21, 21b y el proyecto 6 leen; (1) a (4) los propuso la
+implementación y los aprobó el controlador. **Si está mal:** (1) se mueve a cada fila de `debitos` con otra migración; (2) es una
+condición de `aplicarPagoGuardado.ts`; (7) y (8) son una rama de `iniciarSuscripcion.ts`. [Decidido por el controlador (1 a 4); lo demás,
+Propuesta, a confirmar por Fabricio]
