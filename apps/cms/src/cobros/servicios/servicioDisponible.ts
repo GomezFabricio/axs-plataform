@@ -42,8 +42,8 @@ function fecha(valor: string | null | undefined): Date | null {
   return typeof valor === "string" ? new Date(valor) : null;
 }
 
-/** De la suscripción guardada a lo que necesita `calcularEstado`. */
-function aSuscripcionParaEstado(suscripcion: Suscripcion, transferenciaEnEspera: boolean): SuscripcionParaEstado {
+/** De la suscripción guardada a lo que necesita `calcularEstado`. La usan también los servicios que aplican un pago. */
+export function aSuscripcionParaEstado(suscripcion: Suscripcion, transferenciaEnEspera: boolean): SuscripcionParaEstado {
   return {
     medio: suscripcion.medio,
     pagadoHasta: fecha(suscripcion.pagadoHasta),

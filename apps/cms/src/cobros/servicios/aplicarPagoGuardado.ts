@@ -1,0 +1,505 @@
+import type { Payload, PayloadRequest, Where } from "payload";
+import { diasDeCobros } from "../../globals/Parametros";
+import { peticionDelSistema } from "../../permisos/actorDeSistema";
+import { idDeRelacion } from "../../permisos/persona";
+import type { Cobro, Suscripcion } from "../../payload-types";
+import { nuevaReferencia } from "../dominio/dinero";
+import type { Pesos } from "../dominio/dinero";
+import { calcularEstado, estaTerminada, estadoDeMercadoPago } from "../dominio/estados";
+import type { DiasDeCobro, EstadoDeCobro, EstadoDeSuscripcion } from "../dominio/estados";
+import { aplicarPago, esUnaLecturaVieja } from "../dominio/pagos";
+import type { EfectosDeUnPago, OrigenDelPago, SuscripcionParaUnPago, TipoDeRevision } from "../dominio/pagos";
+import { anotarSuceso } from "../eventos";
+import type { SucesoDeCobro } from "../eventos";
+import type { CobroDelDebito, DependenciasDeCobros, EstadoDelDebito, PagoDelProveedor } from "../puertos";
+import { conCandado } from "./candado";
+import { cambiarEstadoDelDebito, cancelarDebitoAnterior, pasarAVigente } from "./debitos";
+import { aSuscripcionParaEstado } from "./servicioDisponible";
+
+/**
+ * Aplicar lo que dijo el proveedor sobre un pago o un débito (diseño de suscripciones y cobros, sección 9, pasos 2 a 7; D29, D40, D43,
+ * D47, D48, D49, D53). Lo usan el procesamiento de un aviso y la conciliación, que consultan al proveedor **antes** y le pasan lo que
+ * leyeron: acá nunca se llama al proveedor dentro de la transacción.
+ *
+ * 1. **Identificar** (sin transacción): la suscripción por el id del débito o por la referencia; si no, el cobro único por su
+ *    referencia. Si no es nuestro, `ignorado`.
+ * 2. **Candado** sobre la referencia de la suscripción (o la del cobro único sin suscripción), con `conCandado`: los dos avisos de un
+ *    mismo pago, con distinto `data.id`, llegan al mismo candado.
+ * 3. **Releer** adentro la suscripción y el cobro. Un cobro del débito se busca por `idDelCobroDelDebito`, la clave del período (D48);
+ *    una lectura del proveedor más vieja que lo guardado no se aplica (`esUnaLecturaVieja`).
+ * 4. **Aplicar** con `aplicarPago` (pura), **recalcular** el estado con `calcularEstado`, abrir las revisiones y anotar los sucesos en
+ *    `sucesos-pendientes`, todo en la misma transacción. Con `avisoId`, el aviso se marca `procesado` también adentro.
+ * 5. Después de confirmar, pide la cancelación de los débitos que dejaron de ser vigentes (`cancelarDebitoAnterior`).
+ *
+ * Toda la hora sale de `deps.reloj`.
+ */
+
+export type FuenteDeUnCambio = "aviso" | "conciliacion";
+
+/** Lo que el proveedor dijo, ya consultado. Un cobro del débito sin `pago` todavía no tiene ningún intento: no hay nada que aplicar. */
+export interface HechoDelProveedor {
+  cobroDelDebito?: CobroDelDebito;
+  pago?: PagoDelProveedor;
+  debito?: EstadoDelDebito;
+}
+
+export type ResultadoDeAplicar = "aplicado" | "ignorado";
+
+export interface OpcionesDeAplicar {
+  /** El aviso que trajo el hecho: se marca `procesado` en la misma transacción, y si otro ya lo procesó no se aplica de nuevo. */
+  avisoId?: number;
+}
+
+type Dependencias = Pick<DependenciasDeCobros, "proveedor" | "reloj">;
+
+type Objetivo =
+  | { tipo: "suscripcion"; suscripcionId: number; clave: string }
+  | { tipo: "cobroUnico"; cobroId: number; suscripcionId: number | null; clave: string };
+
+const QUIEN = "sistema";
+
+/** Lo que lee Axs en cada revisión. Sin datos del cliente ni del pago: los tiene el cobro o la suscripción que la revisión nombra. */
+const DETALLES: Readonly<Record<TipoDeRevision, string>> = Object.freeze({
+  cobroDuplicado: "Entró un pago de un débito que ya no es el vigente: no extendió el servicio y hay que devolverlo.",
+  montoDistinto: "Entró un monto distinto del que se esperaba: se aplicó igual.",
+  contracargo: "Mercado Pago informa un contracargo o una disputa sobre un pago aprobado.",
+  reembolsoPedido: "Entró un pago sobre una suscripción terminada: no extendió el servicio y hay que devolverlo.",
+  debitoCanceladoPorMercadoPago: "Mercado Pago pausó o canceló el débito vigente: el cliente tiene que cambiar su medio de pago.",
+  avisoQueFalla: "Un aviso de pago falló cinco veces.",
+  contenidoParaBorrar: "El contenido de este cliente se puede borrar.",
+  pagoSinCobro: "Entró un pago con una referencia nuestra que no tiene cobro.",
+  extraPagado: "Se pagó un extra: hay que hacerlo.",
+  cancelacionQueNoEntra: "La cancelación de un débito no entra después de cinco intentos.",
+});
+
+const DETALLE_DEL_REEMBOLSO = "Mercado Pago informa que un pago aprobado se devolvió.";
+
+/**
+ * Abre una revisión para Axs, salvo que ya haya una abierta del mismo tipo para el mismo objeto (sección 6): el objeto es el cobro, o
+ * si no la suscripción, o la clienta, o si no hay ninguno el detalle. Un `reembolsoPedido` de un cobro no se repite nunca, tampoco con
+ * la de antes resuelta: el aviso del reembolso que hizo Axs no tiene que pedir otro.
+ *
+ * Quien la llama tiene el candado del objeto (`conCandado` con la referencia de la suscripción o del cobro): así dos procesos no abren
+ * la misma a la vez. Escribe con la `req` de quien llama, dentro de su transacción. Devuelve si la abrió.
+ */
+export async function abrirRevision(
+  req: PayloadRequest,
+  tipo: TipoDeRevision,
+  datos: { clienta?: number | null; cobro?: number | null; suscripcion?: number | null; detalle?: string },
+): Promise<boolean> {
+  const objeto: Where =
+    datos.cobro != null
+      ? { cobro: { equals: datos.cobro } }
+      : datos.suscripcion != null
+        ? { suscripcion: { equals: datos.suscripcion } }
+        : datos.clienta != null
+          ? { clienta: { equals: datos.clienta } }
+          : { detalle: { equals: datos.detalle ?? DETALLES[tipo] } };
+  const nuncaSeRepite = tipo === "reembolsoPedido" && datos.cobro != null;
+  const { totalDocs } = await req.payload.count({
+    collection: "revisiones-de-cobros",
+    where: { and: [{ tipo: { equals: tipo } }, objeto, ...(nuncaSeRepite ? [] : [{ resueltaEn: { exists: false } }])] },
+    overrideAccess: true,
+    req,
+  });
+  if (totalDocs > 0) return false;
+
+  await req.payload.create({
+    collection: "revisiones-de-cobros",
+    data: {
+      tipo,
+      detalle: datos.detalle ?? DETALLES[tipo],
+      ...(datos.clienta != null ? { clienta: datos.clienta } : {}),
+      ...(datos.cobro != null ? { cobro: datos.cobro } : {}),
+      ...(datos.suscripcion != null ? { suscripcion: datos.suscripcion } : {}),
+    },
+    depth: 0,
+    overrideAccess: true,
+    req: peticionDelSistema(req),
+  });
+  return true;
+}
+
+function fecha(valor: string | null | undefined): Date | null {
+  return typeof valor === "string" ? new Date(valor) : null;
+}
+
+function iso(valor: Date | null): string | null {
+  return valor === null ? null : valor.toISOString();
+}
+
+async function primera<T>(promesa: Promise<{ docs: T[] }>): Promise<T | null> {
+  return (await promesa).docs[0] ?? null;
+}
+
+/** Paso 1, sin transacción: de quién es lo que dijo el proveedor, y sobre qué referencia se toma el candado. */
+async function identificar(payload: Payload, hecho: HechoDelProveedor): Promise<Objetivo | null> {
+  const buscarSuscripcion = (where: Where) =>
+    primera(payload.find({ collection: "suscripciones", where, limit: 1, depth: 0, overrideAccess: true, pagination: false }));
+
+  const idDelDebito = hecho.cobroDelDebito?.idDelDebito ?? hecho.debito?.id ?? null;
+  if (idDelDebito !== null) {
+    const referencia = hecho.pago?.referencia ?? hecho.debito?.referencia ?? null;
+    const suscripcion =
+      (await buscarSuscripcion({ "debitos.idDelDebito": { equals: idDelDebito } })) ??
+      (referencia === null ? null : await buscarSuscripcion({ referencia: { equals: referencia } }));
+    return suscripcion === null ? null : { tipo: "suscripcion", suscripcionId: suscripcion.id, clave: suscripcion.referencia };
+  }
+
+  // Un pago sin su cobro del débito: es de un cobro único. Si su referencia es la de una suscripción, falta saber de qué período es, y
+  // entrar sin el cobro del débito crearía otro período (D48): no se aplica.
+  const referencia = hecho.pago?.referencia ?? null;
+  if (referencia === null) return null;
+  const cobro = await primera(
+    payload.find({
+      collection: "cobros",
+      where: { referencia: { equals: referencia } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+    }),
+  );
+  if (cobro === null) return null;
+  const suscripcionId = idDeRelacion(cobro.suscripcion) ?? null;
+  if (suscripcionId === null) return { tipo: "cobroUnico", cobroId: cobro.id, suscripcionId: null, clave: cobro.referencia };
+  const { referencia: deLaSuscripcion } = await payload.findByID({
+    collection: "suscripciones",
+    id: suscripcionId,
+    depth: 0,
+    overrideAccess: true,
+  });
+  return { tipo: "cobroUnico", cobroId: cobro.id, suscripcionId, clave: deLaSuscripcion };
+}
+
+/**
+ * Lo que se hace adentro del candado, con todo lo que hace falta para escribir. `paraCancelar` junta los débitos que dejaron de ser
+ * vigentes, para pedir su cancelación después de confirmar.
+ */
+interface Contexto {
+  req: PayloadRequest;
+  fuente: FuenteDeUnCambio;
+  ahora: Date;
+  dias: DiasDeCobro;
+  reloj: Dependencias["reloj"];
+  paraCancelar: string[];
+}
+
+async function suscripcionDe(contexto: Contexto, id: number): Promise<Suscripcion> {
+  return contexto.req.payload.findByID({ collection: "suscripciones", id, depth: 0, overrideAccess: true, req: contexto.req });
+}
+
+function suscripcionTerminada(s: Suscripcion, ahora: Date): boolean {
+  return s.estado === "borrada" || estaTerminada(aSuscripcionParaEstado(s, false), ahora);
+}
+
+/** Hay un cobro de la suscripción con la transferencia informada y sin confirmar ni rechazar (D39), leído en la transacción. */
+async function hayUnaTransferenciaEnEspera(contexto: Contexto, suscripcionId: number): Promise<boolean> {
+  const { totalDocs } = await contexto.req.payload.count({
+    collection: "cobros",
+    where: {
+      and: [{ suscripcion: { equals: suscripcionId } }, { estado: { equals: "pendiente" } }, { "transferencia.informadaEn": { exists: true } }],
+    },
+    overrideAccess: true,
+    req: contexto.req,
+  });
+  return totalDocs > 0;
+}
+
+/** El suceso que anota un cambio de estado de la suscripción (sección 19); nulo si ese cambio no tiene uno. */
+function sucesoDelCambio(s: Suscripcion, a: EstadoDeSuscripcion): SucesoDeCobro | null {
+  const base = { clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id };
+  if (a === "activa") return { tipo: "suscripcionActivada", ...base, primeraVez: s.pagadoHasta == null };
+  if (a === "pausada") return { tipo: "suscripcionPausada", ...base };
+  if (a === "dadaDeBaja") return { tipo: "suscripcionDadaDeBaja", ...base };
+  return null;
+}
+
+/**
+ * Extiende el servicio hasta `pagadoHasta` (y fija el inicio si es el primer pago), recalcula el estado con el reloj, agrega el cambio
+ * al historial y anota su suceso, todo en la transacción (D53).
+ */
+async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, pagadoHasta: Date, fechaDelPago: Date): Promise<void> {
+  const cambios = {
+    pagadoHasta: pagadoHasta.toISOString(),
+    ...(s.inicioDelServicio == null ? { inicioDelServicio: fechaDelPago.toISOString() } : {}),
+  };
+  const despues = { ...s, ...cambios };
+  const enEspera = await hayUnaTransferenciaEnEspera(contexto, s.id);
+  const estado = calcularEstado(aSuscripcionParaEstado(despues, enEspera), contexto.ahora, contexto.dias);
+  const cambiaDeEstado = estado !== s.estado;
+
+  await contexto.req.payload.update({
+    collection: "suscripciones",
+    id: s.id,
+    data: {
+      ...cambios,
+      ...(cambiaDeEstado
+        ? {
+            estado,
+            historial: [
+              ...(s.historial ?? []),
+              { en: contexto.ahora.toISOString(), de: s.estado, a: estado, porque: "Entró un pago.", quien: QUIEN },
+            ],
+          }
+        : {}),
+    },
+    depth: 0,
+    overrideAccess: true,
+    req: contexto.req,
+  });
+
+  const suceso = cambiaDeEstado ? sucesoDelCambio(s, estado) : null;
+  if (suceso !== null) await anotarSuceso(contexto.req, suceso, contexto.reloj);
+}
+
+/** El cobro que se escribe: uno guardado que cambia, o uno nuevo de un período automático. */
+type CobroQueSeEscribe = { guardado: Cobro } | { nuevo: { clienta: number; suscripcion: number; idDelCobroDelDebito: string; idDelDebito: string } };
+
+/** Escribe en el cobro lo que dicen los efectos y el pago, con su entrada en el historial si cambió de estado. Devuelve su id. */
+async function escribirCobro(contexto: Contexto, cobro: CobroQueSeEscribe, efectos: EfectosDeUnPago, pago: PagoDelProveedor): Promise<number> {
+  const antes = "guardado" in cobro ? cobro.guardado : null;
+  const cambiaDeEstado = antes === null || antes.estado !== efectos.estadoDelCobro;
+  const datos = {
+    estado: efectos.estadoDelCobro,
+    idDelPago: pago.id,
+    aprobadoEn: iso(efectos.aprobadoEn),
+    ...(efectos.nuevoPagadoHasta === null
+      ? {}
+      : { periodoDesde: iso(efectos.periodoDesde), periodoHasta: iso(efectos.nuevoPagadoHasta), diasAdelantados: efectos.diasAdelantados }),
+    ...(cambiaDeEstado
+      ? {
+          historial: [
+            ...(antes?.historial ?? []),
+            { en: contexto.ahora.toISOString(), de: antes?.estado ?? null, a: efectos.estadoDelCobro, fuente: contexto.fuente, quien: QUIEN },
+          ],
+        }
+      : {}),
+  };
+
+  if (antes !== null) {
+    await contexto.req.payload.update({ collection: "cobros", id: antes.id, data: datos, depth: 0, overrideAccess: true, req: contexto.req });
+    return antes.id;
+  }
+  const { nuevo } = cobro as Extract<CobroQueSeEscribe, { nuevo: unknown }>;
+  const creado = await contexto.req.payload.create({
+    collection: "cobros",
+    data: { ...nuevo, ...datos, concepto: "periodo", medio: "mercadoPago", monto: pago.monto, referencia: nuevaReferencia() },
+    depth: 0,
+    overrideAccess: true,
+    req: contexto.req,
+  });
+  return creado.id;
+}
+
+function paraUnPago(s: Suscripcion, ahora: Date): SuscripcionParaUnPago {
+  return {
+    pagadoHasta: fecha(s.pagadoHasta),
+    periodicidad: s.periodicidad,
+    montoEsperado: s.monto as Pesos,
+    medio: s.medio,
+    terminada: suscripcionTerminada(s, ahora),
+  };
+}
+
+function conocido(cobro: Cobro | null): { estado: EstadoDeCobro; idDelPago: string | null; aprobadoEn: Date | null } | null {
+  return cobro === null ? null : { estado: cobro.estado, idDelPago: cobro.idDelPago ?? null, aprobadoEn: fecha(cobro.aprobadoEn) };
+}
+
+/**
+ * Aplica un pago a un cobro que paga un período de la suscripción: lo escribe, extiende el servicio si corresponde y abre lo que pidan
+ * los efectos. Una lectura vieja o un aviso que no trae nada nuevo no escriben nada.
+ */
+async function aplicarAlPeriodo(
+  contexto: Contexto,
+  s: Suscripcion,
+  cobro: CobroQueSeEscribe,
+  pago: PagoDelProveedor,
+  origen: OrigenDelPago,
+): Promise<void> {
+  const antes = "guardado" in cobro ? cobro.guardado : null;
+  const estado = estadoDeMercadoPago(pago.estado);
+  if (esUnaLecturaVieja(conocido(antes), { id: pago.id, estado })) return;
+
+  const recibido = { estado, fecha: pago.fecha, monto: pago.monto, origen };
+  const efectos = aplicarPago(conocido(antes), recibido, paraUnPago(s, contexto.ahora), contexto.ahora, contexto.dias);
+  if (!efectos.cambio && antes?.idDelPago === pago.id) return;
+
+  const cobroId = await escribirCobro(contexto, cobro, efectos, pago);
+  if (efectos.nuevoPagadoHasta !== null) await extenderSuscripcion(contexto, s, efectos.nuevoPagadoHasta, efectos.aprobadoEn ?? pago.fecha);
+  await abrirLasRevisiones(contexto, efectos.revisiones, estado, { clienta: idDeRelacion(s.clienta) ?? null, cobro: cobroId, suscripcion: s.id });
+}
+
+async function abrirLasRevisiones(
+  contexto: Contexto,
+  revisiones: readonly TipoDeRevision[],
+  estado: EstadoDeCobro,
+  objeto: { clienta: number | null; cobro: number; suscripcion: number | null },
+): Promise<void> {
+  for (const tipo of revisiones) {
+    const detalle = tipo === "reembolsoPedido" && estado === "reembolsado" ? DETALLE_DEL_REEMBOLSO : DETALLES[tipo];
+    await abrirRevision(contexto.req, tipo, { ...objeto, detalle });
+  }
+}
+
+/** Un cobro de un débito (D47, D48): solo un cobro del débito vigente extiende; el de uno que no lo es abre `cobroDuplicado`. */
+async function aplicarCobroDelDebito(contexto: Contexto, s: Suscripcion, cobroDelDebito: CobroDelDebito, pago: PagoDelProveedor): Promise<void> {
+  const guardado = await primera(
+    contexto.req.payload.find({
+      collection: "cobros",
+      where: { idDelCobroDelDebito: { equals: cobroDelDebito.id } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      req: contexto.req,
+    }),
+  );
+  const vigente = (s.debitos ?? []).find((fila) => fila.vigente === true)?.idDelDebito ?? null;
+  const origen: OrigenDelPago = vigente !== null && vigente === cobroDelDebito.idDelDebito ? "debitoVigente" : "debitoNoVigente";
+  const cobro: CobroQueSeEscribe =
+    guardado !== null
+      ? { guardado }
+      : {
+          nuevo: {
+            clienta: idDeRelacion(s.clienta)!,
+            suscripcion: s.id,
+            idDelCobroDelDebito: cobroDelDebito.id,
+            idDelDebito: cobroDelDebito.idDelDebito,
+          },
+        };
+  await aplicarAlPeriodo(contexto, s, cobro, pago, origen);
+}
+
+/**
+ * Lo que el proveedor dice de un débito (tópico `subscription_preapproval`, sección 9). El vigente que Mercado Pago pausó o canceló
+ * abre `debitoCanceladoPorMercadoPago`; uno nuevo que la clienta autorizó pasa a vigente y el viejo a `cancelando` (sección 8.5); el
+ * que se está cancelando queda cancelado cuando el proveedor lo confirma, y si sigue vivo se le vuelve a pedir la cancelación. Un
+ * débito autorizado de una suscripción terminada no pasa a vigente: se cancela.
+ */
+async function aplicarDebito(contexto: Contexto, s: Suscripcion, debito: EstadoDelDebito): Promise<void> {
+  const fila = (s.debitos ?? []).find((una) => una.idDelDebito === debito.id);
+  if (fila === undefined || fila.estado === "cancelado") return;
+
+  if (fila.estado === "cancelando") {
+    if (debito.estado === "cancelado") await cambiarEstadoDelDebito(contexto.req, s.id, debito.id, "cancelado", contexto.ahora);
+    else contexto.paraCancelar.push(debito.id);
+    return;
+  }
+
+  if (fila.vigente === true) {
+    if (debito.estado === fila.estado) return;
+    await cambiarEstadoDelDebito(contexto.req, s.id, debito.id, debito.estado, contexto.ahora);
+    if (debito.estado === "pausado" || debito.estado === "cancelado") {
+      await abrirRevision(contexto.req, "debitoCanceladoPorMercadoPago", { clienta: idDeRelacion(s.clienta) ?? null, suscripcion: s.id });
+    }
+    return;
+  }
+
+  if (debito.estado === "autorizado" && suscripcionTerminada(s, contexto.ahora)) {
+    contexto.paraCancelar.push(debito.id);
+    return;
+  }
+  if (debito.estado === "autorizado") {
+    const anterior = await pasarAVigente(contexto.req, s.id, debito.id, "autorizado");
+    if (anterior?.idDelDebito) contexto.paraCancelar.push(anterior.idDelDebito);
+    return;
+  }
+  if (debito.estado !== fila.estado) await cambiarEstadoDelDebito(contexto.req, s.id, debito.id, debito.estado, contexto.ahora);
+}
+
+/**
+ * Un pago de un cobro único (Checkout Pro). Uno que paga un período extiende como cualquier pago (`origen: cobroUnico`); el diseño y
+ * los extras no extienden nada: de sus efectos se usan el estado, `aprobadoEn` y las revisiones.
+ */
+async function aplicarCobroUnico(contexto: Contexto, cobroId: number, pago: PagoDelProveedor): Promise<void> {
+  const guardado = await contexto.req.payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true, req: contexto.req });
+  const suscripcionId = idDeRelacion(guardado.suscripcion) ?? null;
+  if (guardado.concepto === "periodo" && suscripcionId !== null) {
+    await aplicarAlPeriodo(contexto, await suscripcionDe(contexto, suscripcionId), { guardado }, pago, "cobroUnico");
+    return;
+  }
+
+  const estado = estadoDeMercadoPago(pago.estado);
+  if (esUnaLecturaVieja(conocido(guardado), { id: pago.id, estado })) return;
+  // Sin período: de la «suscripción» solo cuenta el monto esperado, que es el del cobro.
+  const sinPeriodo: SuscripcionParaUnPago = {
+    pagadoHasta: null,
+    periodicidad: "mensual",
+    montoEsperado: guardado.monto as Pesos,
+    medio: "automatico",
+    terminada: false,
+  };
+  const recibido = { estado, fecha: pago.fecha, monto: pago.monto, origen: "cobroUnico" as const };
+  const efectos = aplicarPago(conocido(guardado), recibido, sinPeriodo, contexto.ahora, contexto.dias);
+  if (!efectos.cambio && guardado.idDelPago === pago.id) return;
+  const sinExtender = { ...efectos, nuevoPagadoHasta: null, periodoDesde: null, diasAdelantados: 0 };
+  await escribirCobro(contexto, { guardado }, sinExtender, pago);
+  await abrirLasRevisiones(contexto, efectos.revisiones, estado, {
+    clienta: idDeRelacion(guardado.clienta) ?? null,
+    cobro: guardado.id,
+    suscripcion: suscripcionId,
+  });
+}
+
+/**
+ * Aplica lo que el proveedor dijo (ya consultado, fuera de toda transacción) con el candado de la suscripción o del cobro único.
+ * Devuelve `ignorado` si no es nuestro. La conciliación la llama con `fuente: "conciliacion"`.
+ */
+export async function aplicarPagoDelProveedor(
+  payload: Payload,
+  hecho: HechoDelProveedor,
+  fuente: FuenteDeUnCambio,
+  deps: Dependencias,
+  opciones: OpcionesDeAplicar = {},
+): Promise<ResultadoDeAplicar> {
+  const objetivo = await identificar(payload, hecho);
+  if (objetivo === null) return "ignorado";
+
+  const paraCancelar: string[] = [];
+  await conCandado(payload, objetivo.clave, async (req) => {
+    const { avisoId } = opciones;
+    if (avisoId !== undefined) {
+      const aviso = await req.payload.findByID({ collection: "avisos-de-pago", id: avisoId, depth: 0, overrideAccess: true, req });
+      // Otro proceso lo terminó mientras este consultaba: lo aplicado ya está.
+      if (aviso.estado === "procesado") return;
+    }
+    const contexto: Contexto = { req, fuente, ahora: deps.reloj.ahora(), dias: await diasDeCobros(req), reloj: deps.reloj, paraCancelar };
+
+    if (objetivo.tipo === "cobroUnico") {
+      if (hecho.pago !== undefined) await aplicarCobroUnico(contexto, objetivo.cobroId, hecho.pago);
+    } else {
+      if (hecho.debito !== undefined) await aplicarDebito(contexto, await suscripcionDe(contexto, objetivo.suscripcionId), hecho.debito);
+      if (hecho.cobroDelDebito !== undefined && hecho.pago !== undefined) {
+        await aplicarCobroDelDebito(contexto, await suscripcionDe(contexto, objetivo.suscripcionId), hecho.cobroDelDebito, hecho.pago);
+      }
+    }
+
+    if (avisoId !== undefined) {
+      await req.payload.update({
+        collection: "avisos-de-pago",
+        id: avisoId,
+        data: { estado: "procesado", procesadoEn: contexto.ahora.toISOString() },
+        depth: 0,
+        overrideAccess: true,
+        req,
+      });
+    }
+  });
+
+  // Después de confirmar: el proveedor nunca se llama con el candado tomado (D49). Si la cancelación no entra, queda `cancelando` y la
+  // conciliación la repite.
+  if (objetivo.tipo === "suscripcion") {
+    for (const idDelDebito of paraCancelar) {
+      try {
+        await cancelarDebitoAnterior(payload, objetivo.suscripcionId, idDelDebito, deps);
+      } catch (error) {
+        payload.logger.error(
+          { error: error instanceof Error ? error.name : "error desconocido" },
+          "No se pudo pedir la cancelación de un débito: la repite la conciliación.",
+        );
+      }
+    }
+  }
+  return "aplicado";
+}

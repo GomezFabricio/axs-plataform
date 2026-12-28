@@ -1,0 +1,158 @@
+import type { Payload, PayloadRequest } from "payload";
+import { peticionDelSistema } from "../../permisos/actorDeSistema";
+import type { Suscripcion } from "../../payload-types";
+import type { EstadoDeDebito } from "../dominio/estados";
+import type { DependenciasDeCobros, EstadoDelDebitoEnElProveedor } from "../puertos";
+import { conCandado } from "./candado";
+
+/**
+ * Los débitos de una suscripción (diseño de suscripciones y cobros, secciones 6 y 8.5; D47, M6 del preflight). Una suscripción guarda
+ * cada débito que pidió alguna vez y **uno solo es vigente**: solo los cobros del vigente extienden el servicio. Pedir otro (condiciones
+ * nuevas, cambio de medio de pago, deshacer la baja) agrega uno y pasa el anterior a `cancelando`, y su cancelación se le pide al
+ * proveedor hasta que entra (la conciliación la repite).
+ *
+ * **Nadie escribe `debitos` de otra forma** (D47): todo pasa por `escribirDebitos`, la única escritura del arreglo. Las funciones que
+ * reciben `req` corren dentro de la transacción de quien llama, que tiene el candado de la suscripción (`conCandado`); ninguna llama
+ * al proveedor. `cancelarDebitoAnterior` toma el candado ella misma y llama al proveedor afuera (D49).
+ */
+
+export type FilaDeDebito = NonNullable<Suscripcion["debitos"]>[number];
+
+/** Los estados de un débito que ya no cobra: el que se está cancelando y el cancelado no vuelven a ser vigentes. */
+const ESTADOS_QUE_NO_VUELVEN: readonly EstadoDeDebito[] = ["cancelando", "cancelado"];
+
+async function suscripcionDe(req: PayloadRequest, suscripcionId: number): Promise<Suscripcion> {
+  return req.payload.findByID({ collection: "suscripciones", id: suscripcionId, depth: 0, overrideAccess: true, req });
+}
+
+/** La única escritura de `debitos`. Payload reemplaza el arreglo entero: se pasan todas las filas, con su `id`. */
+async function escribirDebitos(req: PayloadRequest, suscripcionId: number, debitos: FilaDeDebito[]): Promise<void> {
+  await req.payload.update({
+    collection: "suscripciones",
+    id: suscripcionId,
+    data: { debitos },
+    depth: 0,
+    overrideAccess: true,
+    req: peticionDelSistema(req),
+  });
+}
+
+/** La fila deja de ser vigente y pasa a `cancelando`, salvo que ya esté cancelada. */
+function aCancelando(fila: FilaDeDebito): FilaDeDebito {
+  return { ...fila, vigente: false, estado: fila.estado === "cancelado" ? "cancelado" : "cancelando" };
+}
+
+/**
+ * Agrega un débito `pedido` (sin id: lo pone quien llama al proveedor). Con `vigente`, el que era vigente pasa a `cancelando` y se
+ * devuelve, para pedir su cancelación después de confirmar (`cancelarDebitoAnterior`); sin él, el nuevo espera a que la clienta lo
+ * autorice (`pasarAVigente`) y el vigente sigue cobrando, así la suscripción nunca queda sin débito (sección 8.5).
+ */
+export async function agregarDebito(
+  req: PayloadRequest,
+  suscripcionId: number,
+  debito: { intento: number; vigente: boolean; inicio?: Date },
+): Promise<FilaDeDebito | null> {
+  const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  const anterior = debito.vigente ? (filas.find((fila) => fila.vigente === true) ?? null) : null;
+  const nueva: FilaDeDebito = {
+    intento: debito.intento,
+    estado: "pedido",
+    vigente: debito.vigente,
+    ...(debito.inicio === undefined ? {} : { inicio: debito.inicio.toISOString() }),
+  };
+  await escribirDebitos(req, suscripcionId, [...filas.map((fila) => (fila === anterior ? aCancelando(fila) : fila)), nueva]);
+  return anterior === null ? null : aCancelando(anterior);
+}
+
+/**
+ * El débito que la clienta autorizó pasa a vigente con el estado que da el proveedor, y el que era vigente pasa a `cancelando`: se
+ * devuelve para pedir su cancelación después de confirmar. Si ya era el vigente, solo cambia su estado y devuelve nulo. Un débito que
+ * se está cancelando no vuelve a ser vigente (lanza).
+ */
+export async function pasarAVigente(
+  req: PayloadRequest,
+  suscripcionId: number,
+  idDelDebito: string,
+  estado: EstadoDelDebitoEnElProveedor = "autorizado",
+): Promise<FilaDeDebito | null> {
+  const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  const elegido = filas.find((fila) => fila.idDelDebito === idDelDebito);
+  if (elegido === undefined) throw new RangeError("La suscripción no tiene ese débito.");
+  if (ESTADOS_QUE_NO_VUELVEN.includes(elegido.estado)) throw new RangeError("Un débito que se está cancelando no vuelve a ser vigente.");
+
+  const anterior = elegido.vigente === true ? null : (filas.find((fila) => fila.vigente === true) ?? null);
+  await escribirDebitos(
+    req,
+    suscripcionId,
+    filas.map((fila) => {
+      if (fila === elegido) return { ...fila, vigente: true, estado };
+      if (fila === anterior) return aCancelando(fila);
+      return fila;
+    }),
+  );
+  return anterior === null ? null : aCancelando(anterior);
+}
+
+/**
+ * El estado de un débito tal como lo dice el proveedor, sin tocar cuál es el vigente. Un `cancelado` anota cuándo (`canceladoEn`).
+ */
+export async function cambiarEstadoDelDebito(
+  req: PayloadRequest,
+  suscripcionId: number,
+  idDelDebito: string,
+  estado: EstadoDelDebitoEnElProveedor,
+  ahora: Date,
+): Promise<void> {
+  const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  if (!filas.some((fila) => fila.idDelDebito === idDelDebito)) throw new RangeError("La suscripción no tiene ese débito.");
+  await escribirDebitos(
+    req,
+    suscripcionId,
+    filas.map((fila) =>
+      fila.idDelDebito === idDelDebito ? { ...fila, estado, ...(estado === "cancelado" ? { canceladoEn: ahora.toISOString() } : {}) } : fila,
+    ),
+  );
+}
+
+/**
+ * Cancela un débito que ya no tiene que cobrar (D47): lo pasa a `cancelando` (si no lo estaba) y deja de ser vigente, confirma, le
+ * pide la cancelación al proveedor **fuera de la transacción** y, si el proveedor dice `cancelado`, lo anota con `canceladoEn`. Si la
+ * llamada falla o se corta, el débito queda `cancelando` y la conciliación la repite (sección 10); no lanza por eso.
+ *
+ * Devuelve cómo quedó el débito.
+ */
+export async function cancelarDebitoAnterior(
+  payload: Payload,
+  suscripcionId: number,
+  idDelDebito: string,
+  deps: Pick<DependenciasDeCobros, "proveedor" | "reloj">,
+): Promise<"cancelando" | "cancelado"> {
+  const { referencia } = await payload.findByID({ collection: "suscripciones", id: suscripcionId, depth: 0, overrideAccess: true });
+
+  const antes = await conCandado(payload, referencia, async (req) => {
+    const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+    const fila = filas.find((una) => una.idDelDebito === idDelDebito);
+    if (fila === undefined) throw new RangeError("La suscripción no tiene ese débito.");
+    if (fila.estado === "cancelado") return "cancelado" as const;
+    if (fila.estado !== "cancelando" || fila.vigente === true) {
+      await escribirDebitos(req, suscripcionId, filas.map((una) => (una === fila ? aCancelando(una) : una)));
+    }
+    return "cancelando" as const;
+  });
+  if (antes === "cancelado") return "cancelado";
+
+  let estadoEnElProveedor: EstadoDelDebitoEnElProveedor;
+  try {
+    estadoEnElProveedor = (await deps.proveedor.cancelarSuscripcion(idDelDebito)).estado;
+  } catch {
+    // Un corte o un error del proveedor: queda `cancelando` y la conciliación lo vuelve a pedir.
+    return "cancelando";
+  }
+  if (estadoEnElProveedor !== "cancelado") return "cancelando";
+
+  return conCandado(payload, referencia, async (req) => {
+    const fila = ((await suscripcionDe(req, suscripcionId)).debitos ?? []).find((una) => una.idDelDebito === idDelDebito);
+    if (fila?.estado === "cancelando") await cambiarEstadoDelDebito(req, suscripcionId, idDelDebito, "cancelado", deps.reloj.ahora());
+    return "cancelado" as const;
+  });
+}

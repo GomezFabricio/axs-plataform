@@ -19,6 +19,13 @@ import { proveedorFalso } from "../../soporte/cobros";
  * Para que la base falle al guardar (L14 del preflight) la ruta toma `guardarAviso` de su módulo, y este test lo envuelve: llama al de
  * verdad salvo cuando un test le pide que lance. La base del archivo no se cierra nunca: la usan los otros tests.
  */
+// `after` de `next/server` solo existe dentro de una petición de Next, y acá la ruta se llama directo: no hace nada. Procesar el aviso
+// después del 200 lo prueba `procesar-aviso.test.ts`.
+vi.mock("next/server", async (importOriginal) => {
+  const original = await importOriginal<typeof import("next/server")>();
+  return { ...original, after: vi.fn() };
+});
+
 vi.mock("@/cobros/servicios/guardarAviso", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/cobros/servicios/guardarAviso")>();
   return { ...original, guardarAviso: vi.fn(original.guardarAviso) };

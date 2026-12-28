@@ -1,7 +1,7 @@
 import { getPayload } from "payload";
 import type { Payload } from "payload";
 import configPromise from "@payload-config";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import type { NextRequest } from "next/server";
 import { leerCuerpoConTope } from "@axs/cms-client";
 import { BYTES_MAXIMOS_DEL_CUERPO } from "@/collections/cobros/AvisosDePago";
@@ -10,6 +10,7 @@ import { DIFERENCIA_QUE_SE_ANOTA_MS } from "@/cobros/adaptadores/mercadoPago/fir
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import { direccionDeConfianza } from "@/cobros/servicios/direccion";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
+import { procesarAvisosPendientes } from "@/cobros/servicios/procesarAviso";
 import { sumarAlRateLimit } from "@/lib/rateLimit";
 
 /**
@@ -27,9 +28,12 @@ import { sumarAlRateLimit } from "@/lib/rateLimit";
  * 4. **Guardar** la fila `recibido` en su propia transacción (`guardarAviso`); repetido, no inserta. Si la base falla, 500 y Mercado
  *    Pago reintenta.
  * 5. **200** recién con la fila confirmada.
+ * 6. **Procesar después** con `after()` de `next/server`, que corre cuando la respuesta ya salió: `procesarAvisosPendientes` toma los
+ *    `recibido` y `fallido` de a uno y consulta a Mercado Pago (sección 9, paso 7). Si eso falla, el aviso queda para la corrida
+ *    siguiente o la conciliación: Mercado Pago ya recibió su 200.
  *
- * La ruta nunca llama a Mercado Pago: procesar el aviso es de la tarea 12, que suma acá `after(() => procesarAvisosPendientes(...))`.
- * Nada de la firma ni de los secretos llega a un log: todo pasa por `sinSecretos()`.
+ * Antes de contestar, la ruta nunca llama a Mercado Pago. Nada de la firma ni de los secretos llega a un log: todo pasa por
+ * `sinSecretos()`.
  */
 
 /** 30 firmas inválidas por minuto por dirección de confianza (DP11, D54). */
@@ -55,7 +59,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   let payload: Payload | undefined;
   try {
     payload = await getPayload({ config: configPromise });
-    const { proveedor, reloj } = dependenciasDeCobros(payload);
+    const deps = dependenciasDeCobros(payload);
+    const { proveedor, reloj } = deps;
     const ahora = reloj.ahora();
 
     const cuerpo = await leerCuerpoConTope(req, BYTES_MAXIMOS_DEL_CUERPO);
@@ -85,6 +90,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     await guardarAviso(payload, aviso, ahora);
+    const elPayload = payload;
+    after(() =>
+      procesarAvisosPendientes(elPayload, deps).catch((error: unknown) => {
+        elPayload.logger.error(
+          sinSecretos({ error: error instanceof Error ? error.name : "error desconocido" }, secretosDelEntorno()) as object,
+          "[POST /api/cobros/avisos/mercado-pago] no se pudieron procesar los avisos: quedan para la conciliación.",
+        );
+      }),
+    );
     return NextResponse.json(RECIBIDO, { headers: SIN_CACHE });
   } catch (error: unknown) {
     // Nunca el mensaje: el de la base puede traer valores del aviso. Solo el nombre del error, y también por `sinSecretos()`.

@@ -856,3 +856,38 @@ el contador de los avisos. Ahora usa `contenido:` más `direccionDeConfianza`. L
 (`vista-en-vivo:<persona del token>`), que ya tenía prefijo y no sale de ninguna cabecera: sus pedidos llegan todos desde el servidor
 del sitio, y por dirección compartirían un solo contador. La corrida de tests fija `PROXIES_DE_CONFIANZA=1` (`preparacionArchivo.ts`).
 [Decidido por la especificación (a) y por la revisión (b, c)]
+
+## D76: Procesar un aviso: lo que la tarea 12 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **El candado (G7):** `conCandado(payload, referencia, fn)` arma su propia petición como el actor de sistema, abre la
+transacción con `initTransaction`, toma `pg_advisory_xact_lock(hashtext(referencia))` con la sesión de esa transacción
+(`sessions[transactionID].db`) y lanza si la sesión no existe, en lugar de caer al pool. Si `fn` deja la transacción cerrada (un error
+anidado que alguien atrapó), no confirma: lanza. Las claves que no son una referencia llevan prefijo (`aviso:<id>` marca un aviso
+fallido o ignorado). (2) **Una lectura vieja no se aplica:** `esUnaLecturaVieja(antes, pago)` en `dominio/pagos.ts`. Con el mismo
+`idDelPago`, es vieja si su estado no puede seguir al guardado (de aprobado solo siguen disputa, reembolso y contracargo; de una
+disputa, aprobado, reembolso y contracargo; un rechazo, un reembolso, un contracargo y un anulado no cambian más). Con otro intento,
+es viejo un rechazo o un pendiente sobre un cobro ya aprobado. Cubre el arrastre (b): un aviso que leyó `approved` antes de un
+reembolso no entra después como primera aprobación. (3) **Un `payment` de un débito se lleva a su cobro del débito:** el aviso
+consulta `cobrosDeLaSuscripcion` del débito del pago (o de cada débito de la suscripción, si el pago no dice de cuál) y busca el cobro
+cuyo último intento es ese pago; los dos avisos llegan a `aplicarPago` con el mismo `antes` (arrastre (a)). Si no aparece, un pago
+aprobado deja el aviso `fallido` (se reintenta) y uno sin aprobar es un intento viejo: `ignorado`. Un pago nunca entra como un período
+nuevo sin su cobro del débito. (4) **`aplicarPagoDelProveedor`** devuelve `"aplicado" | "ignorado"` (no `void`) y acepta un quinto
+parámetro opcional, `{ avisoId }`: con él relee el aviso adentro del candado (si otro proceso ya lo procesó, no aplica nada) y lo marca
+`procesado` en la misma transacción. La conciliación lo llama sin `avisoId`. `aplicarPagoDelProveedor` también aplica los cobros únicos: uno
+de un período extiende con `origen: cobroUnico`; el diseño y los extras toman de `aplicarPago` solo el estado, `aprobadoEn` y las
+revisiones. (5) **`abrirRevision(req, tipo, datos)`** no repite una abierta del mismo tipo para el mismo objeto: el cobro, o si no la
+suscripción, o la clienta, o el detalle (así se juzga `avisoQueFalla`, que no tiene objeto). Un `reembolsoPedido` de un cobro no se
+repite nunca, tampoco con la anterior resuelta: el aviso del reembolso que hizo Axs no pide otro (arrastre (c)). Toda revisión se abre
+dentro de un `conCandado` con la clave de su objeto. (6) **`debitos.ts` (M6):** `agregarDebito(req, suscripcionId, { intento, vigente,
+inicio? })`, `pasarAVigente(req, suscripcionId, idDelDebito, estado?)`, `cambiarEstadoDelDebito(req, suscripcionId, idDelDebito,
+estado, ahora)` y `cancelarDebitoAnterior(payload, suscripcionId, idDelDebito, deps)`, que devuelve `"cancelando" | "cancelado"` y no
+lanza si el proveedor falla. Las tres primeras corren con la `req` de quien tiene el candado; las cuatro escriben `debitos` por una sola
+función. La tarea 14 suma ahí completar un débito pedido. (7) **Un período nuevo** guarda como `monto` lo que cobró el proveedor y como
+`periodoDesde` lo que devuelve `aplicarPago` (campo nuevo de `EfectosDeUnPago`). Un pago que llega reembolsado sin haberse visto
+aprobado no escribe `aprobadoEn` ni extiende. (8) **La ruta** llama `after(() => procesarAvisosPendientes(payload, deps))` con el 200;
+los tests que llaman la ruta directo reemplazan `after` de `next/server` (fuera de una petición de Next lanza). (9) **El falso** suma
+`cambiarEstadoDelPago(id, estado)` y `numeracionDesde`: cada falso de los tests numera sus ids desde otro lugar, porque los de un
+archivo comparten base y las claves únicas de `cobros` chocaban.
+**Por qué:** son las formas que la sección 9 y el plan no fijaban, y la 14, la 15, la 19 y la 20 las leen. **Si está mal:** el punto 3
+cuesta una consulta por débito en cada aviso `payment` de un débito; si la tarea 23 muestra que Mercado Pago manda el id del cobro del
+débito en el pago, se lee de ahí en `esquemas.ts`. [Propuesta]
