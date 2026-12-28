@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
-import { obtenerSitio } from "@axs/cms-client";
+import { SitioNoDisponible, obtenerSitio } from "@axs/cms-client";
 import { SLUG_DEL_SITIO } from "@/lib/sitio";
-import { PALETA_DECANTS_BOTELLA, type PaletaDelCatalogo } from "@axs/secciones/paletas";
+import { PALETA_DECANTS_BOTELLA, PALETA_NEUTRA, type PaletaDelCatalogo } from "@axs/secciones/paletas";
 import { paletaDe } from "@/lib/metadatos";
 
 /**
@@ -10,7 +10,8 @@ import { paletaDe } from "@/lib/metadatos";
  * página. Es nuevo: Casa Benítez no tiene ícono propio.
  *
  * El ícono no es motivo para que la pestaña falle: si el CMS no responde (o manda una paleta que no es de este sitio) se dibuja con la
- * paleta Botella, la de siempre del sitio.
+ * paleta Botella, la de siempre del sitio. Sin servicio (el sitio muestra la página neutra, sección 18 del diseño de cobros) se dibuja
+ * con la paleta neutra: la pestaña tampoco lleva los colores del sitio.
  */
 export const size = { width: 64, height: 64 };
 export const contentType = "image/png";
@@ -19,8 +20,8 @@ async function paletaDelSitio(): Promise<PaletaDelCatalogo> {
   try {
     const { ajustes } = await obtenerSitio(SLUG_DEL_SITIO);
     return paletaDe(ajustes);
-  } catch {
-    return PALETA_DECANTS_BOTELLA;
+  } catch (error) {
+    return error instanceof SitioNoDisponible ? PALETA_NEUTRA : PALETA_DECANTS_BOTELLA;
   }
 }
 
