@@ -743,3 +743,10 @@ permiso no hay advertencias y no se lee `suscripciones`. [Decidido por la especi
 
 **Por qué:** son formas que leen las tareas que siguen (la 21 hace salir del aire al sitio al arrepentirse y la 22b lo borra) y que el
 plan no fijaba del todo. **Si está mal:** son cambios de un archivo cada uno.
+
+**Nota a D71 (2026-12-28, ronda 1 de la revisión de la tarea 8):** el ícono de Sabrina lo cierra la especificación, no Fabricio. D12, en
+la que se apoya la sección 18, pide la página neutra «sin marca de la clienta», y la pestaña es parte de la página. El `app/icon.svg` fijo
+se reemplaza por un `app/icon.ts` dinámico, como el de decants: con el servicio disponible sirve la marca de siempre, el mismo SVG byte por
+byte (con el acento y el fondo de la Rosa), y sin servicio sirve un cuadrado de la paleta neutra, sin la inicial. Tiene que ser un
+archivo, porque en Next el ícono por archivo le gana al de `metadata.icons`. Si el CMS no responde, se dibuja la marca, para que la
+pestaña no falle. [Decidido por la especificación]
