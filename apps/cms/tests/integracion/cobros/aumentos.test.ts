@@ -273,6 +273,24 @@ describe("la aplicación de un aumento", () => {
     expect(deps.proveedor.llamadas.filter((llamada) => llamada.metodo === "cambiarMontoDeSuscripcion")).toHaveLength(llamadas);
   });
 
+  it("una anual con la renovación atrasada no toma el precio nuevo antes de la fecha que dijo su aviso", async () => {
+    const caso = await unCaso({ periodicidad: "anual", monto: 287040, montoSinCupon: 287040, estado: "enGracia" });
+    await unaLista("2027-04-15");
+    await aumentosEl("2027-03-10T12:00:00-03:00");
+    const [aviso] = recibidos(caso.titular.email, CORREOS_INICIALES.aumento.asunto);
+    expect(aviso?.texto).toContain("Desde el 10 de abril de 2028");
+
+    // El 10 de abril venció sin pagarse: la ventana de la renovación está abierta y el aviso ya tiene sus días.
+    await aumentosEl("2027-05-01T12:00:00-03:00");
+    expect((await leer(caso.suscripcion)).monto).toBe(287040);
+    expect(await montoEnElProveedor(caso)).toBe(287040);
+
+    // Pagada la renovación, la siguiente es la que dijo el aviso.
+    await payload.update({ collection: "suscripciones", id: caso.suscripcion.id, data: { pagadoHasta: new Date("2028-04-10T15:00:00.000-03:00").toISOString(), estado: "activa" }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    await aumentosEl("2028-04-06T12:00:00-03:00");
+    expect((await leer(caso.suscripcion)).monto).toBe(315840);
+  });
+
   it("una anual cambia en su renovación", async () => {
     const caso = await unCaso({ periodicidad: "anual", monto: 287040, montoSinCupon: 287040, pagadoHasta: new Date("2027-08-01T15:00:00.000-03:00").toISOString() });
     await unaLista("2027-04-15");

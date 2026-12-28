@@ -85,14 +85,15 @@ function porqueDelCambio(a: EstadoDeSuscripcion, enEspera: boolean): string {
 const AL_DIA: readonly EstadoDeSuscripcion[] = ["pendiente", "activa"];
 
 /**
- * El suceso del cambio; nulo si ese estado no tiene uno. Las fechas se fijan acá, al anotarlo (ronda 1 de la tarea 17). Volver a la gracia
- * desde una pausa (una transferencia informada la sostiene, D39) no avisa nada: la clienta ya pagó y espera a Axs.
+ * El suceso del cambio; nulo si ese estado no tiene uno. Las fechas se fijan acá, al anotarlo (ronda 1 de la tarea 17). Entrar en la gracia
+ * con una transferencia informada que espera (D39), o volver a ella desde una pausa, no avisa nada: la clienta ya pagó y espera a Axs. Si
+ * Axs la rechaza, el rechazo le llega con su motivo (`transferenciaRechazada`).
  */
-function sucesoDelCambio(s: Suscripcion, a: EstadoDeSuscripcion, hasta: Date | null, dias: Dias): SucesoDeCobro | null {
+function sucesoDelCambio(s: Suscripcion, a: EstadoDeSuscripcion, hasta: Date | null, enEspera: boolean, dias: Dias): SucesoDeCobro | null {
   const base = { clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id };
   if (a === "dadaDeBaja") return { tipo: "suscripcionDadaDeBaja", ...base, causa: "baja" };
   if (hasta === null) return null;
-  if (a === "enGracia" && AL_DIA.includes(s.estado)) return { tipo: "suscripcionEnGracia", ...base, periodo: hasta.toISOString(), finDeLaGracia: finDeLaGracia(hasta, dias).toISOString() };
+  if (a === "enGracia" && AL_DIA.includes(s.estado) && !enEspera) return { tipo: "suscripcionEnGracia", ...base, periodo: hasta.toISOString(), finDeLaGracia: finDeLaGracia(hasta, dias).toISOString() };
   if (a === "pausada") {
     return { tipo: "suscripcionPausada", ...base, periodo: hasta.toISOString(), conservadoHasta: finDeLaConservacion(hasta, dias).toISOString() };
   }
@@ -172,7 +173,7 @@ async function avanzarUna(payload: Payload, suscripcion: Pick<Suscripcion, "id" 
         overrideAccess: true,
         req: r,
       });
-      const suceso = sucesoDelCambio(s, estado, finDelPeriodo(s), dias);
+      const suceso = sucesoDelCambio(s, estado, finDelPeriodo(s), enEspera, dias);
       if (suceso !== null) await anotarSuceso(r, suceso, deps.reloj);
       if (estado === "vencida") await abrirRevision(r, "contenidoParaBorrar", { clienta: idDeRelacion(s.clienta) ?? null, suscripcion: s.id });
     }
@@ -202,13 +203,20 @@ async function suscripcionesParaAvanzar(req: PayloadRequest): Promise<Array<Pick
 /** Corre `cobros:avanzar` con las dependencias que se le pasen (ver arriba). Devuelve qué hizo, sin datos de ninguna clienta. */
 export async function avanzar(payload: Payload, deps: DependenciasDeCobros): Promise<ResumenDeAvanzar> {
   const req = await createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
-  const aumentos = await aplicarAumentos(payload, deps);
+  let fallidas = 0;
+  // Cada parte, aislada: un aumento que falla al empezar no frena la secuencia de impago ni las renovaciones (ronda 1 de la revisión).
+  let aumentos: ResumenDeAumentos = { avisos: 0, montosCambiados: 0, revisiones: 0, fallidas: 0 };
+  try {
+    aumentos = await aplicarAumentos(payload, deps);
+  } catch (error) {
+    fallidas += 1;
+    payload.logger.error({ error: error instanceof Error ? error.name : "error desconocido" }, "cobros:avanzar no pudo aplicar los aumentos.");
+  }
   const dias = await diasDeCobros(req);
 
   const suscripciones = await suscripcionesParaAvanzar(req);
   let cambiosDeEstado = 0;
   let renovaciones = 0;
-  let fallidas = 0;
   for (const suscripcion of suscripciones) {
     try {
       const resultado = await avanzarUna(payload, suscripcion, dias, deps);
@@ -223,7 +231,14 @@ export async function avanzar(payload: Payload, deps: DependenciasDeCobros): Pro
     }
   }
 
-  const sucesosEntregados = await entregarSucesos(payload, deps);
+  let sucesosEntregados = 0;
+  try {
+    sucesosEntregados = await entregarSucesos(payload, deps);
+  } catch (error) {
+    // Los sucesos quedan en la bandeja: los entrega la corrida siguiente o la conciliación.
+    fallidas += 1;
+    payload.logger.error({ error: error instanceof Error ? error.name : "error desconocido" }, "cobros:avanzar no pudo entregar los sucesos.");
+  }
   let reportes: ResumenDeReportes = { mensuales: 0, semanal: false };
   try {
     reportes = await mandarResumenes(payload, deps);

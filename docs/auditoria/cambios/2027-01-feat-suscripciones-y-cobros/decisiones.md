@@ -1228,3 +1228,16 @@ condición; (5) una baja de precio sin aviso es una rama de `afectadaPor`; (6) r
 necesita guardar el porcentaje (una migración); (7) la periodicidad en un débito automático es un débito nuevo con `pedirDebito`.
 [Propuesta, a confirmar por Fabricio: una baja de precio también espera su aviso; una suscripción sin nadie que reciba el aviso no recibe
 el aumento; el cupón se conserva en pesos]
+
+**Nota a D83 (2026-12-28, ronda 1 de la revisión de la tarea 18):** reemplaza lo que (2), (5), (7) y (10) decían de estos casos. (1) **Entrar en
+la gracia con una transferencia que espera no avisa nada.** `calcularEstado` da `enGracia` por la regla de la gracia antes de mirar la
+transferencia, así que una clienta que informó antes de `pagadoHasta` y espera a que Axs confirme recibía `cobroFallido` («Revisá tu
+tarjeta»), contra D39. Ahora `suscripcionEnGracia` se anota solo si venía de `pendiente` o `activa` **y no hay una transferencia informada
+esperando**; el estado guardado sigue moviéndose como dice la sección 7. Si Axs la rechaza, le llega `transferenciaRechazada` con el motivo.
+(2) **Un cambio de periodicidad en un débito automático** abre una revisión `montoDistinto` para Axs (sin repetir una abierta) en lugar de
+solo una línea del log, y el plan del mismo pedido se aplica igual en la ventana de la renovación; la periodicidad queda en
+`cambioPendiente`. Se usa un tipo de revisión que ya existe para no sumar un valor al enumerado (sería otra migración). (3) **Cada parte de
+la corrida, aislada:** un fallo al empezar `aplicarAumentos` o al entregar los sucesos se cuenta como fallida y no frena la secuencia de
+impago, las renovaciones ni los resúmenes. (4) **Una anual con la renovación atrasada** (`pagadoHasta` ya pasado, con la ventana abierta)
+no toma el precio nuevo antes de la fecha que dijo su aviso: se aplica solo si el período que se renueva empieza en el día de vigencia y en
+`enviadoEn` más `diasDeAvisoDeAumento`, o después. [Decidido por el controlador]

@@ -106,6 +106,25 @@ describe("el resumen mensual de la clienta", () => {
     expect(recibidos(caso.suscripcion.correoDelPagador!, CORREOS_INICIALES.resumenMensual.asunto)).toHaveLength(1);
   });
 
+  it("el resumen de una clienta no cuenta nada de otra", async () => {
+    const caso = await unCaso();
+    const otra = await unCaso();
+    const sitio = await crearSitio(otra.clienta);
+    await publicarOtraVez(sitio.id);
+    await publicadoEn(otra.clienta, ["2027-03-03T10:00:00-03:00", "2027-03-20T10:00:00-03:00"]);
+    await productoCambiadoEl(otra.clienta, "2027-03-05T10:00:00-03:00");
+    await productoCambiadoEl(caso.clienta, "2027-03-06T10:00:00-03:00");
+
+    await mandarResumenes(payload, deps);
+
+    const [deUna] = recibidos(caso.titular.email, CORREOS_INICIALES.resumenMensual.asunto);
+    expect(deUna?.texto).toContain(lineaDelResumenMensual({ publicaciones: 0, productos: 1, ultimaPublicacion: null }));
+    expect(deUna?.texto).not.toContain(otra.clienta.nombre);
+    expect(deUna?.texto).not.toContain(otra.clienta.dominio!);
+    const [deOtra] = recibidos(otra.titular.email, CORREOS_INICIALES.resumenMensual.asunto);
+    expect(deOtra?.texto).toContain(lineaDelResumenMensual({ publicaciones: 2, productos: 1, ultimaPublicacion: "20 de marzo de 2027" }));
+  });
+
   it("sale una sola vez en el mes, y solo el día 1 de Argentina", async () => {
     const caso = await unCaso();
 

@@ -319,6 +319,28 @@ describe("el estado guardado que quedó viejo", () => {
 });
 
 describe("la transferencia que espera (D39)", () => {
+  it("informada antes del vencimiento y confirmada días después: entra en la gracia sin el correo de que no se pudo cobrar, y al confirmarla se extiende", async () => {
+    const caso = await unCaso({ medio: "transferencia", debitos: [] });
+    const cobro = await crearCobro(caso.clienta, { suscripcion: caso.suscripcion.id, medio: "transferencia", monto: 29900, venceEl: PAGADO_HASTA });
+    deps.reloj.fijarEn("2027-03-09T10:00:00-03:00");
+    await informarTransferencia(await peticionDeSistema(), cobro.id, "Transferí el 9 desde el Banco Formosa.", deps);
+
+    await avanzarEl("2027-03-11T10:00:00-03:00");
+    const enGracia = await leer(caso.suscripcion);
+    expect(enGracia.estado).toBe("enGracia");
+    expect(await sucesosDe(caso.suscripcion, "suscripcionEnGracia")).toEqual([]);
+
+    deps.reloj.fijarEn("2027-03-14T10:00:00-03:00");
+    await confirmarTransferencia(await peticionDe(await personaDeAxs(["cobros.confirmarTransferencias"])), cobro.id, deps);
+    await avanzarEl("2027-03-14T11:00:00-03:00");
+
+    const confirmada = await leer(caso.suscripcion);
+    expect(confirmada.estado).toBe("activa");
+    // Informada dentro de la gracia: el período nuevo corre desde el fin del anterior (D15, D39).
+    expect(confirmada.pagadoHasta).toBe(new Date("2027-04-10T15:00:00.000-03:00").toISOString());
+    for (const para of [caso.titular.email, caso.pagadora]) expect(recibidos(para, CORREOS_INICIALES.cobroFallido.asunto)).toEqual([]);
+  });
+
   it("una pausada que informa una transferencia vuelve a la gracia sin que le llegue otro cobroFallido", async () => {
     const caso = await unCaso({ medio: "transferencia", debitos: [], estado: "pausada" });
     const cobro = await crearCobro(caso.clienta, { suscripcion: caso.suscripcion.id, medio: "transferencia", monto: 29900, venceEl: PAGADO_HASTA });
@@ -387,11 +409,32 @@ describe("el cambio de plan pedido (D21, M12)", () => {
     expect((await cobrosDe(caso.suscripcion)).map((cobro) => cobro.monto)).toEqual([287040]);
   });
 
-  it("en un débito automático la periodicidad no se cambia: el débito cobra cada mes y el cambio queda pedido", async () => {
-    const caso = await unCaso({ cambioPendiente: cambio({ periodicidad: "anual" }) });
-    const registro = vi.spyOn(payload.logger, "warn");
+  it("en un débito automático la periodicidad no se cambia: el plan del mismo pedido sí, la periodicidad queda pedida y Axs recibe una revisión", async () => {
+    const caso = await unCaso({ cambioPendiente: cambio({ plan: "aMedida", periodicidad: "anual" }) });
+    const idDelDebito = caso.suscripcion.debitos![0]!.idDelDebito!;
 
     await avanzarEl("2027-03-05T16:00:00-03:00");
+    await avanzarEl("2027-03-06T16:00:00-03:00");
+
+    const despues = await leer(caso.suscripcion);
+    expect({ plan: despues.plan, periodicidad: despues.periodicidad, monto: despues.monto, pedido: despues.cambioPendiente?.periodicidad, planPedido: despues.cambioPendiente?.plan ?? null }).toEqual({
+      plan: "aMedida",
+      periodicidad: "mensual",
+      monto: 49900,
+      pedido: "anual",
+      planPedido: null,
+    });
+    expect((await deps.proveedor.consultarSuscripcion(idDelDebito)).monto).toBe(49900);
+    const revisiones = await revisionesDe(caso.suscripcion, "montoDistinto");
+    expect(revisiones).toHaveLength(1);
+    expect(revisiones[0]?.detalle).toContain("periodicidad");
+  });
+
+  it("solo la periodicidad pedida en un débito automático: nada cambia y queda una sola revisión abierta", async () => {
+    const caso = await unCaso({ cambioPendiente: cambio({ periodicidad: "anual" }) });
+
+    await avanzarEl("2027-03-05T16:00:00-03:00");
+    await avanzarEl("2027-03-06T16:00:00-03:00");
 
     const despues = await leer(caso.suscripcion);
     expect({ periodicidad: despues.periodicidad, monto: despues.monto, pendiente: despues.cambioPendiente?.periodicidad }).toEqual({
@@ -399,7 +442,7 @@ describe("el cambio de plan pedido (D21, M12)", () => {
       monto: 29900,
       pendiente: "anual",
     });
-    expect(registro).toHaveBeenCalled();
+    expect(await revisionesDe(caso.suscripcion, "montoDistinto")).toHaveLength(1);
   });
 });
 
@@ -417,6 +460,24 @@ describe("las corridas", () => {
       expect(await sucesosDe(caso.suscripcion, "suscripcionPausada")).toHaveLength(1);
       expect(recibidos(caso.titular.email, CORREOS_INICIALES.sitioPausado.asunto)).toHaveLength(1);
     }
+  });
+
+  it("si los aumentos fallan al empezar, la secuencia de impago y las renovaciones siguen", async () => {
+    const pausa = await unCaso({ estado: "enGracia" });
+    const renovacion = await unCaso({ medio: "transferencia", debitos: [], pagadoHasta: new Date("2027-03-20T15:00:00.000-03:00").toISOString() });
+    const original = payload.find.bind(payload);
+    vi.spyOn(payload, "find").mockImplementation(((opciones: { collection: string }) => {
+      if (opciones.collection === "listas-de-precios") throw new Error("La base no contestó.");
+      return original(opciones as never);
+    }) as never);
+    vi.spyOn(payload.logger, "error").mockImplementation(() => undefined);
+
+    const resumen = await avanzarEl("2027-03-18T00:00:00-03:00");
+
+    expect(resumen.fallidas).toBeGreaterThanOrEqual(1);
+    expect((await leer(pausa.suscripcion)).estado).toBe("pausada");
+    expect(await cobrosDe(renovacion.suscripcion)).toHaveLength(1);
+    expect(recibidos(pausa.titular.email, CORREOS_INICIALES.sitioPausado.asunto)).toHaveLength(1);
   });
 
   it("una suscripción que falla no frena a las demás", async () => {

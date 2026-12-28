@@ -203,27 +203,39 @@ async function avisarElAumento(payload: Payload, s: Suscripcion, lista: ListaDeP
   if (resultado === "enviado") contexto.resumen.avisos += 1;
 }
 
-/** El aviso de esa lista salió hace al menos `diasDeAvisoDeAumento` días. */
+/**
+ * El aviso de esa lista salió hace al menos `diasDeAvisoDeAumento` días. En una anual, además, el período que se renueva empieza en la fecha
+ * que dijo su aviso o después (`desdeCuando`): una renovación atrasada (`pagadoHasta` ya pasado, con la ventana abierta) sigue con su precio
+ * hasta la renovación siguiente (ronda 1 de la revisión).
+ */
 async function avisoConPlazo(s: Suscripcion, lista: ListaDePrecios, contexto: Contexto): Promise<boolean> {
   const enviadoEn = (await filaDelAumento(contexto.req, s, lista))?.enviadoEn;
   if (enviadoEn == null) return false;
-  return new Date(enviadoEn).getTime() <= sumarDias(contexto.ahora, -contexto.dias.diasDeAvisoDeAumento).getTime();
+  const enviado = new Date(enviadoEn);
+  if (enviado.getTime() > sumarDias(contexto.ahora, -contexto.dias.diasDeAvisoDeAumento).getTime()) return false;
+  if (s.periodicidad !== "anual" || s.pagadoHasta == null) return true;
+  const renueva = new Date(s.pagadoHasta).getTime();
+  return renueva >= inicioDeLaVigencia(lista).getTime() && renueva >= sumarDias(enviado, contexto.dias.diasDeAvisoDeAumento).getTime();
 }
 
-/** El cambio de plan pedido, si ya vale (ventana de la renovación) y se puede aplicar; nulo si no. */
-function cambioQueVale(s: Suscripcion, contexto: Contexto): { plan: ClaveDePlan; periodicidad: Periodicidad } | null {
+interface CambioQueVale {
+  plan: ClaveDePlan;
+  periodicidad: Periodicidad;
+  /** La periodicidad pedida que no se aplica: un débito automático cobra con la suya. Queda pedida y Axs recibe una revisión. */
+  periodicidadQueQueda: Periodicidad | null;
+}
+
+/**
+ * El cambio de plan pedido, si ya vale (ventana de la renovación); nulo si no. En un débito automático la periodicidad no se cambia (el
+ * débito cobra con la suya): el plan del mismo pedido se aplica igual y la periodicidad queda pedida (ronda 1 de la revisión).
+ */
+function cambioQueVale(s: Suscripcion, contexto: Contexto): CambioQueVale | null {
   const pedido = s.cambioPendiente;
   if (pedido == null || (pedido.plan == null && pedido.periodicidad == null)) return null;
   if (contexto.vigente === null || !enLaVentanaDeLaRenovacion(s, contexto)) return null;
-  const cambio = { plan: pedido.plan ?? s.plan, periodicidad: pedido.periodicidad ?? s.periodicidad };
-  if (s.medio === "automatico" && cambio.periodicidad !== s.periodicidad) {
-    contexto.req.payload.logger.warn(
-      { suscripcion: s.id },
-      "Un cambio de periodicidad pedido no se aplica a un débito automático: el débito cobra con su periodicidad. Queda pedido.",
-    );
-    return null;
-  }
-  return cambio;
+  const periodicidad = pedido.periodicidad ?? s.periodicidad;
+  const queQueda = s.medio === "automatico" && periodicidad !== s.periodicidad ? periodicidad : null;
+  return { plan: pedido.plan ?? s.plan, periodicidad: queQueda === null ? periodicidad : s.periodicidad, periodicidadQueQueda: queQueda };
 }
 
 interface MontoQueCorresponde {
@@ -232,6 +244,8 @@ interface MontoQueCorresponde {
   montoSinCupon: number;
   monto: number;
   aplicaElCambioDePlan: boolean;
+  /** La periodicidad pedida que no se pudo aplicar a un débito automático, o nula. */
+  periodicidadQueQueda: Periodicidad | null;
   terminaElCupon: boolean;
 }
 
@@ -241,7 +255,7 @@ async function montoQueCorresponde(s: Suscripcion, pagados: number, contexto: Co
   let plan = s.plan;
   let periodicidad = s.periodicidad;
   let montoSinCupon = s.montoSinCupon;
-  if (cambio !== null && contexto.vigente !== null) {
+  if (cambio !== null && contexto.vigente !== null && (cambio.plan !== s.plan || cambio.periodicidad !== s.periodicidad || cambio.periodicidadQueQueda === null)) {
     ({ plan, periodicidad } = cambio);
     montoSinCupon = precioEn(contexto.vigente, plan, periodicidad);
   } else if (
@@ -258,7 +272,8 @@ async function montoQueCorresponde(s: Suscripcion, pagados: number, contexto: Co
     periodicidad,
     montoSinCupon,
     monto: conCupon(montoSinCupon, s, pagados),
-    aplicaElCambioDePlan: cambio !== null,
+    aplicaElCambioDePlan: cambio !== null && (cambio.plan !== s.plan || cambio.periodicidadQueQueda === null),
+    periodicidadQueQueda: cambio?.periodicidadQueQueda ?? null,
     terminaElCupon: teniaCupon && !quedaCupon(s, pagados),
   };
 }
@@ -301,6 +316,7 @@ async function ajustarUna(payload: Payload, s: Suscripcion, contexto: Contexto):
   }
 
   const objetivo = await montoQueCorresponde(s, pagados, contexto);
+  if (objetivo.periodicidadQueQueda !== null) await avisarLaPeriodicidadQueQueda(payload, s, objetivo.periodicidadQueQueda, contexto);
   const igual =
     objetivo.monto === s.monto && objetivo.montoSinCupon === s.montoSinCupon && objetivo.plan === s.plan && objetivo.periodicidad === s.periodicidad;
   if (igual && !objetivo.aplicaElCambioDePlan) return;
@@ -318,7 +334,14 @@ async function ajustarUna(payload: Payload, s: Suscripcion, contexto: Contexto):
         montoSinCupon: objetivo.montoSinCupon,
         plan: objetivo.plan,
         periodicidad: objetivo.periodicidad,
-        ...(objetivo.aplicaElCambioDePlan ? { cambioPendiente: { plan: null, periodicidad: null, pedidoEn: null, pedidoPor: null } } : {}),
+        ...(objetivo.aplicaElCambioDePlan
+          ? {
+              cambioPendiente:
+                objetivo.periodicidadQueQueda === null
+                  ? { plan: null, periodicidad: null, pedidoEn: null, pedidoPor: null }
+                  : { ...s.cambioPendiente, plan: null, periodicidad: objetivo.periodicidadQueQueda },
+            }
+          : {}),
       },
       depth: 0,
       overrideAccess: true,
@@ -329,6 +352,21 @@ async function ajustarUna(payload: Payload, s: Suscripcion, contexto: Contexto):
   if (!escrito) return;
   contexto.resumen.montosCambiados += 1;
   if (objetivo.terminaElCupon) await avisarElFinDelDescuento(s, objetivo.monto, contexto);
+}
+
+/**
+ * Una periodicidad pedida que no se puede aplicar a un débito automático: una revisión para Axs (sin repetir una abierta), que decide si
+ * pide un débito nuevo (sección 8.5) o deja el pedido. Sin ella el cliente quedaría con la periodicidad vieja sin que nadie lo vea.
+ */
+async function avisarLaPeriodicidadQueQueda(payload: Payload, s: Suscripcion, periodicidad: Periodicidad, contexto: Contexto): Promise<void> {
+  const abierta = await conCandado(payload, s.referencia, (r) =>
+    abrirRevision(r, "montoDistinto", {
+      clienta: idDeRelacion(s.clienta) ?? null,
+      suscripcion: s.id,
+      detalle: `Se pidió pasar a la periodicidad ${periodicidad}, pero el débito automático cobra con la suya: hace falta un débito nuevo. El cambio sigue pedido.`,
+    }),
+  );
+  if (abierta) contexto.resumen.revisiones += 1;
 }
 
 /** El correo `finDelDescuento`, una vez por suscripción: el descuento termina con el período que ya pagó. */
