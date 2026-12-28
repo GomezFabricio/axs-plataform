@@ -14,6 +14,7 @@ import type { ListaDePrecios } from "../../payload-types";
 import { ocultarSinPermiso, regla } from "../../permisos/acceso";
 import { ReglaIncumplida } from "../../permisos/errores";
 import { diaDeCalendario } from "../../secciones/contrato/promocion";
+import { claveDelCandadoDeUnaLista, tomarOtroCandado } from "../../cobros/servicios/candado";
 import { abrirElRegistro, comprobarQueSeAnoto, rechazarLoteSinTransaccion } from "../registroDeCambios";
 import { registrarCambioDeUnaLista, rechazarCambioDeUnaListaSinTransaccion } from "./registrarParametros";
 
@@ -25,8 +26,11 @@ import { registrarCambioDeUnaLista, rechazarCambioDeUnaListaSinTransaccion } fro
  * - Leerla: `parametros.ver`. Crearla, editarla y borrarla: `precios.editar`. Los dos son de nivel plataforma: ninguna persona de
  *   un cliente las ve (la clienta ve los precios por la API pública de la tarea 13, que no pasa por acá).
  * - Una lista que ya empezó (D31) o que ya se avisó (`primerAvisoEn` escrito, D51) no se edita ni se borra. Lo juzgan los hooks
- *   `beforeChange` y `beforeDelete`, no el acceso: con `overrideAccess` el acceso no corre y lo mismo vale para el sistema.
- *   `cobros:avanzar` escribe `primerAvisoEn` directo en la base (`payload.db.update`), sin pasar por estos hooks.
+ *   `beforeChange` y `beforeDelete`, no el acceso: con `overrideAccess` el acceso no corre y lo mismo vale para el sistema. Los dos toman
+ *   el candado de la lista y la releen de la base antes de juzgar: `cobros:avanzar` escribe `primerAvisoEn` con ese mismo candado, así
+ *   una edición que corre a la vez que el primer aviso nunca se confirma después del correo con los precios de antes (arrastre de la
+ *   tarea 4). `cobros:avanzar` escribe `primerAvisoEn` con `payload.update` y `overrideAccess` en una lista que todavía no rige, y directo
+ *   en la base (`payload.db.update`) si el aviso sale tarde, con la lista ya vigente.
  * - Una lista nueva empieza al menos `diasDeAvisoDeAumento` días después de hoy (el parámetro de `parametros`, sección 17), para
  *   avisar a los clientes (sección 13). La primera de todas, no.
  * - Cada monto que cambia deja una entrada en `cambios-de-parametros`, en la misma transacción (`registrarParametros.ts`).
@@ -117,23 +121,31 @@ function motivoDeCierre(lista: { vigenteDesde?: unknown; primerAvisoEn?: unknown
 }
 
 /**
- * Una lista que ya empezó o que ya se avisó no se edita (D31, D51). Se juzga sobre lo guardado (`originalDoc`, que `select` no
- * recorta), nunca sobre lo que llega.
+ * La lista guardada, leída de la base con la petición de quien la cambia. Con una transacción (un cambio de una lista siempre la tiene:
+ * `rechazarCambioDeUnaListaSinTransaccion`), antes toma el candado de la lista, el mismo con que `cobros:avanzar` escribe el primer aviso:
+ * así lee lo que ese aviso ya confirmó, y el aviso espera a que este cambio termine.
  */
-export const rechazarEditarUnaListaCerrada: CollectionBeforeChangeHook = ({ data, operation, originalDoc }) => {
+async function listaGuardada(req: PayloadRequest, id: number | string): Promise<ListaDePrecios | null> {
+  if (req.transactionID !== undefined) await tomarOtroCandado(req, claveDelCandadoDeUnaLista(id));
+  return req.payload.db.findOne<ListaDePrecios>({ collection: "listas-de-precios", where: { id: { equals: id } }, req });
+}
+
+/**
+ * Una lista que ya empezó o que ya se avisó no se edita (D31, D51). Se juzga sobre lo guardado, releído con el candado de la lista
+ * (`originalDoc`, que `select` no recorta, se leyó antes de esperarlo), nunca sobre lo que llega.
+ */
+export const rechazarEditarUnaListaCerrada: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "update") return data;
-  const motivo = motivoDeCierre((originalDoc ?? {}) as Record<string, unknown>, new Date());
+  const id = (originalDoc as { id?: number | string } | undefined)?.id;
+  const guardada = (id === undefined ? null : await listaGuardada(req, id)) ?? originalDoc ?? {};
+  const motivo = motivoDeCierre(guardada as Record<string, unknown>, new Date());
   if (motivo !== null) throw new ReglaIncumplida(motivo);
   return data;
 };
 
 /** Lo que `delete` lee de la lista: lo guardado, con la petición de quien borra (la `doc` de un hook de borrado no se recibe). */
 export const rechazarBorrarUnaListaCerrada: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  const guardada = await req.payload.db.findOne<ListaDePrecios>({
-    collection: "listas-de-precios",
-    where: { id: { equals: id } },
-    req,
-  });
+  const guardada = await listaGuardada(req, id);
   if (!guardada) return;
   const motivo = motivoDeCierre(guardada, new Date());
   if (motivo !== null) throw new ReglaIncumplida(motivo);

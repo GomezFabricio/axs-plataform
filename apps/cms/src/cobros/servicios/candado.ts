@@ -48,3 +48,13 @@ export async function tomarOtroCandado(req: PayloadRequest, clave: string): Prom
   if (sesion === undefined) throw new Error("La transacción del candado de cobros no tiene sesión.");
   await sesion.db.execute(sql`select pg_advisory_xact_lock(hashtext(${clave}))`);
 }
+
+/**
+ * La clave del candado de una lista de precios: la toman `cobros:avanzar` al escribir el primer aviso de un aumento (`primerAvisoEn`) y
+ * los hooks que juzgan si una lista se puede editar o borrar (arrastre de la tarea 4). Así una edición de precios que corre a la vez que
+ * el aviso no se confirma después de mandado el correo con los precios de antes: o la edición termina primero y el aviso lee los precios
+ * nuevos, o el aviso marca la lista primero y la edición la encuentra avisada.
+ */
+export function claveDelCandadoDeUnaLista(id: number | string): string {
+  return `lista:${id}`;
+}

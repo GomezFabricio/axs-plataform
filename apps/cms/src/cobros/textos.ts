@@ -215,3 +215,35 @@ export function pieDeLosCorreosALaClienta(enlace: string): string {
 export function lineaDelMotivoDelRechazo(motivo: string): string {
   return `Motivo: ${motivo}`;
 }
+
+/**
+ * La línea con lo que la clienta paga hoy, después del cuerpo del correo `aumento` (sección 13: «su precio de hoy, el nuevo y desde
+ * cuándo»). Como la del motivo de un rechazo, va fija: el cuerpo no tiene una marca para el precio de hoy, y sumarla cambiaría el valor
+ * inicial que guardó la migración de los parámetros.
+ */
+export function lineaDelPrecioDeHoy(monto: string): string {
+  return `Hoy pagás ${monto} por período.`;
+}
+
+function vecesOVez(cantidad: number): string {
+  return cantidad === 1 ? "1 vez" : `${cantidad} veces`;
+}
+
+function productosOProducto(cantidad: number): string {
+  return cantidad === 1 ? "1 producto" : `${cantidad} productos`;
+}
+
+/**
+ * La línea del resumen mensual con lo que la clienta actualizó en el mes (sección 15, D16): cuántas veces publicó su sitio, cuántos
+ * productos cambió y la fecha de su última publicación. Va fija después del cuerpo, por la misma razón que la del precio de hoy.
+ */
+export function lineaDelResumenMensual(actividad: { publicaciones: number; productos: number; ultimaPublicacion: string | null }): string {
+  const delMes = `En el mes publicaste tu sitio ${vecesOVez(actividad.publicaciones)} y cambiaste ${productosOProducto(actividad.productos)}.`;
+  const ultima = actividad.ultimaPublicacion === null ? "Todavía no publicaste tu sitio." : `La última publicación fue el ${actividad.ultimaPublicacion}.`;
+  return `${delMes} ${ultima}`;
+}
+
+/** La línea del resumen semanal de Axs (sección 15): las revisiones abiertas y las suscripciones que cambiaron de estado en la semana. */
+export function lineaDelResumenSemanal(resumen: { revisionesAbiertas: number; cambiosDeEstado: number }): string {
+  return `Revisiones abiertas: ${resumen.revisionesAbiertas}. Suscripciones que cambiaron de estado en la semana: ${resumen.cambiosDeEstado}.`;
+}

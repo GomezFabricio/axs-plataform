@@ -302,8 +302,8 @@ async function suscripcionVivaDe(req: PayloadRequest, clientaId: number): Promis
   return docs[0] ?? null;
 }
 
-/** `{cliente}`, `{sitio}` y `{enlace}`, que todo correo puede llevar. */
-function valoresDeLaClienta(req: PayloadRequest, clienta: Clienta): Pick<Record<MarcaDeCorreo, string>, "cliente" | "sitio" | "enlace"> {
+/** `{cliente}`, `{sitio}` y `{enlace}`, que todo correo puede llevar. Los usan también los correos que manda `cobros:avanzar`. */
+export function valoresDeLaClienta(req: PayloadRequest, clienta: Clienta): Pick<Record<MarcaDeCorreo, string>, "cliente" | "sitio" | "enlace"> {
   return { cliente: clienta.nombre, sitio: clienta.dominio?.trim() || clienta.nombre, enlace: enlaceDelPanel(req.payload) };
 }
 
@@ -395,14 +395,26 @@ async function correoDelSuceso(req: PayloadRequest, suceso: SucesoDeCobro): Prom
   return { aviso: { tipo: "arrepentimientoRecibido", objeto, momento: `arrepentimiento:${termina.toISOString()}`, valores }, suscripcion: s };
 }
 
+/**
+ * A quién va un correo a la clienta: el correo de quien paga de la suscripción (si tiene una) y las personas del cliente con `cobros.ver`,
+ * cada uno una vez. Lo usan el oyente de los sucesos y los correos que manda `cobros:avanzar`.
+ */
+export async function destinatariosDeLaSuscripcion(
+  req: PayloadRequest,
+  clientaId: number,
+  suscripcion: Pick<Suscripcion, "correoDelPagador"> | null,
+): Promise<string[]> {
+  const delPagador = suscripcion?.correoDelPagador?.trim();
+  return sinRepetir([...(delPagador ? [delPagador] : []), ...(await destinatariosDeLaClienta(req, clientaId))]);
+}
+
 /** A quién va el correo: Axs, o quien paga y las personas del cliente con `cobros.ver`. */
 async function destinatariosDe(req: PayloadRequest, suceso: SucesoDeCobro, correo: CorreoDeUnSuceso): Promise<string[]> {
   if (esCorreoParaAxs(correo.aviso.tipo)) {
     const deAxs = await correoDeAvisosDeAxs(req);
     return deAxs === null ? [] : [deAxs];
   }
-  const delPagador = correo.suscripcion?.correoDelPagador?.trim();
-  return sinRepetir([...(delPagador ? [delPagador] : []), ...(await destinatariosDeLaClienta(req, suceso.clientaId))]);
+  return destinatariosDeLaSuscripcion(req, suceso.clientaId, correo.suscripcion);
 }
 
 /** Las dependencias del oyente en el servidor: el correo de Payload y el reloj del sistema. No arma el proveedor de pagos: no lo usa. */
