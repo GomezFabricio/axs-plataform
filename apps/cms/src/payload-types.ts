@@ -1088,6 +1088,9 @@ export interface Producto {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Separalas con comas, por ejemplo «Manzana, Canela, Bergamota». La ficha las muestra una por una.
+   */
   notas?: {
     salida?: string | null;
     corazon?: string | null;
@@ -1130,6 +1133,10 @@ export interface Producto {
    * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen?: (number | null) | Medio;
+  /**
+   * El decant solo o junto al frasco. Se ve en la ficha, al lado de la foto 1, y al pasar el puntero por la tarjeta.
+   */
+  imagenDelDecant?: (number | null) | Medio;
   /**
    * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
    */
@@ -2921,6 +2928,7 @@ export interface ProductosSelect<T extends boolean = true> {
         id?: T;
       };
   imagen?: T;
+  imagenDelDecant?: T;
   imagenDePrueba?: T;
   numeroDeBotella?: T;
   genero?: T;

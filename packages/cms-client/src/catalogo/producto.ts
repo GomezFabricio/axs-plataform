@@ -24,6 +24,9 @@ function claveConEtiqueta<const T extends readonly [string, ...string[]]>(claves
  * - `imagenIlustrativa`: la foto 1 es una foto marcada «ilustrativa» (generada con IA o de un tercero).
  * - `imagenDePrueba`: el decant junto a la botella de la que sale. Nunca silueta: sin foto de prueba real, no hay prueba, y una
  *   foto marcada o de otro cliente no llega aunque se haya guardado saltando las reglas.
+ * - `imagenDelDecant`: el decant solo o junto al frasco (DP5 del rediseño de los sitios). Es una foto de producto como la foto 1: puede
+ *   ser ilustrativa (`imagenDelDecantIlustrativa`) y llega igual. Nula si falta o es de otro cliente, y nunca silueta, tampoco en la
+ *   vista previa.
  */
 export const ProductoSchema = z.object({
   id: z.number().int().positive(),
@@ -44,4 +47,6 @@ export const ProductoSchema = z.object({
   imagen: MedioOSiluetaSchema,
   imagenIlustrativa: z.boolean(),
   imagenDePrueba: MedioSchema.nullable(),
+  imagenDelDecant: MedioSchema.nullable(),
+  imagenDelDecantIlustrativa: z.boolean(),
 });

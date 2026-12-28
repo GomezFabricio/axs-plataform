@@ -169,6 +169,20 @@ describe("Acosta no cambia con los campos de decants", () => {
     }
   });
 
+  it("los productos de Acosta llegan con imagenDelDecant nula y lo demás igual", async () => {
+    const { antes, despues } = await antesYDespues();
+
+    for (const slug of SITIOS) {
+      const productos = productosDe(despues[slug]);
+      expect(productos.length, slug).toBeGreaterThan(0);
+      for (const producto of productos) {
+        expect([producto.imagenDelDecant, producto.imagenDelDecantIlustrativa], `${slug}: ${producto.nombre}`).toEqual([null, false]);
+      }
+      // Sin esas dos claves, cada producto es el de antes: la foto del decant no cambió nada más.
+      expect(sinLasClavesNuevas(despues[slug]), slug).toEqual(sinLasClavesNuevas(antes[slug]));
+    }
+  });
+
   it("las claves nuevas llegan, con su valor de siempre, en los productos del sitio", async () => {
     // Sin fotos en el muestrario de perfumes: con ellas `imagenIlustrativa` es verdadero a propósito (D40, abajo).
     const carpeta = armarCarpetaDeFotosDeProductos();
@@ -187,6 +201,8 @@ describe("Acosta no cambia con los campos de decants", () => {
         expect(producto.numeroDeBotella, `${slug}: ${producto.nombre}`).toBeNull();
         expect(producto.imagenIlustrativa, `${slug}: ${producto.nombre}`).toBe(false);
         expect(producto.imagenDePrueba, `${slug}: ${producto.nombre}`).toBeNull();
+        expect(producto.imagenDelDecant, `${slug}: ${producto.nombre}`).toBeNull();
+        expect(producto.imagenDelDecantIlustrativa, `${slug}: ${producto.nombre}`).toBe(false);
       }
     }
   });
@@ -222,7 +238,7 @@ describe("Acosta no cambia con los campos de decants", () => {
 
     expect(conLujo, "no toca el original").toEqual(original);
     const texto = JSON.stringify(sin);
-    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "gruposDeFiltros", "minimoParaFiltros", "textosDeFotos", "botella", "prueba"]) {
+    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa", "gruposDeFiltros", "minimoParaFiltros", "textosDeFotos", "botella", "prueba"]) {
       expect(texto, clave).not.toContain(`"${clave}"`);
     }
     // La `nota` de la pasarela sale solo de la pasarela: la del pie de página (`ajustes.pie.nota`) es otra cosa y se queda.

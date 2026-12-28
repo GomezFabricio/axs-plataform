@@ -127,7 +127,9 @@ export function sitioUsaArchivo(
 /**
  * Los lugares donde se usa una foto, dichos como los ve la persona, sin repetir y en este orden: las secciones del sitio (por su
  * etiqueta, «Portada»), después los ajustes («Buscadores») y al final los productos que la tienen de foto de prueba («<nombre>,
- * foto de prueba»). La foto 1 de un producto no cuenta: es la única que puede llevar la marca de ilustrativa. Un sitio cuyo molde
+ * foto de prueba»). La foto 1 de un producto no cuenta: puede llevar la marca de ilustrativa. La foto del decant tampoco (DP5 y M1 del
+ * rediseño de los sitios): es una foto de producto como la foto 1 y puede ser ilustrativa, así que una foto en uso como foto del
+ * decant se puede marcar después; solo la guardia de borrado la cuenta. Un sitio cuyo molde
  * acepta las ilustrativas en todo el sitio (`fotosIlustrativasEnTodoElSitio`, D8 del rediseño) tampoco cuenta: ahí la foto se
  * puede marcar después de usarla, y la regla de publicación de ese molde no la frena.
  *

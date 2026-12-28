@@ -533,10 +533,12 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(producto.numeroDeBotella).toBeNull();
     expect(producto.imagenIlustrativa).toBe(false);
     expect(producto.imagenDePrueba).toBeNull();
+    expect(producto.imagenDelDecant).toBeNull();
+    expect(producto.imagenDelDecantIlustrativa).toBe(false);
 
     expect(ProductoSchema.safeParse({ ...producto, genero: null, familia: null }).success).toBe(true);
     // Siempre presentes: sin la clave, el contrato la rechaza.
-    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba"] as const) {
+    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa"] as const) {
       const sinLaClave: Record<string, unknown> = { ...producto };
       delete sinLaClave[clave];
       expect(ProductoSchema.safeParse(sinLaClave).success, clave).toBe(false);
@@ -559,6 +561,14 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(ProductoSchema.safeParse({ ...producto, imagenDePrueba: { url: "/p.webp", textoAlternativo: "El decant junto a la botella" } }).success).toBe(true);
     expect(ProductoSchema.safeParse({ ...producto, imagenDePrueba: "/p.webp" }).success).toBe(false);
     expect(ProductoSchema.safeParse({ ...producto, imagenIlustrativa: "si" }).success).toBe(false);
+  });
+
+  it("la foto del decant es un medio o nada, y su marca es un booleano", () => {
+    const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: { url: "/d.webp", textoAlternativo: "El decant solo" }, imagenDelDecantIlustrativa: true }).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: null, imagenDelDecantIlustrativa: false }).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: "/d.webp" }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDelDecantIlustrativa: "si" }).success).toBe(false);
   });
 
   it("el catálogo trae siempre los grupos de sus filtros y el mínimo, y de uno a tres grupos de los cinco", () => {

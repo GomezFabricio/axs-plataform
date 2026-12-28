@@ -67,6 +67,16 @@ const MENSAJE_FRASE_CON_RAYA = "La frase no puede llevar raya larga. Usá un pun
 const DESCRIPCION_DE_LA_FOTO_DE_PRUEBA =
   "La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.";
 
+/**
+ * La segunda foto del producto (DP5 del rediseño de los sitios). A diferencia de la de prueba puede ser ilustrativa: es una foto de
+ * producto, como la foto 1, y no prueba de qué botella sale el decant.
+ */
+const DESCRIPCION_DE_LA_FOTO_DEL_DECANT =
+  "El decant solo o junto al frasco. Se ve en la ficha, al lado de la foto 1, y al pasar el puntero por la tarjeta.";
+
+/** Cómo se cargan las tres capas de la pirámide: la ficha las muestra una por una (DP3 del rediseño de los sitios). */
+const DESCRIPCION_DE_LAS_NOTAS = "Separalas con comas, por ejemplo «Manzana, Canela, Bergamota». La ficha las muestra una por una.";
+
 /** Los topes de los textos (diseño, sección 3 y 6.1). */
 const LARGO = { nombre: 60, casa: 40, descripcion: 200, nota: 80, etiqueta: 20, notaSimple: 24, frase: 60, numeroDeBotella: 8 } as const;
 
@@ -112,13 +122,13 @@ export const respetarElMaximoDeProductos: CollectionBeforeChangeHook = async ({ 
 };
 
 /** Los campos del producto que apuntan a una foto de la biblioteca de su cliente. */
-const CAMPOS_DE_FOTO = ["imagen", "imagenDePrueba"] as const;
+const CAMPOS_DE_FOTO = ["imagen", "imagenDePrueba", "imagenDelDecant"] as const;
 
 /**
- * La foto de un producto, y su foto de prueba, son de la biblioteca de su cliente, en cada guardado y para todos (también con
- * `overrideAccess` y para el actor de sistema): una foto de otro cliente y una que no existe se rechazan con el mismo mensaje,
- * así la respuesta no dice qué ids existen. Se juzga sobre el resultado, así que también cuida que Axs no pase un producto a otro
- * cliente con la foto del primero. El `filterOptions` del campo solo decide qué ofrece el panel.
+ * La foto de un producto, su foto de prueba y la foto de su decant son de la biblioteca de su cliente, en cada guardado y para
+ * todos (también con `overrideAccess` y para el actor de sistema): una foto de otro cliente y una que no existe se rechazan con el
+ * mismo mensaje, así la respuesta no dice qué ids existen. Se juzga sobre el resultado, así que también cuida que Axs no pase un
+ * producto a otro cliente con la foto del primero. El `filterOptions` del campo solo decide qué ofrece el panel.
  */
 export const fotoDelClienteDelProducto: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
   if (operation !== "create" && operation !== "update") return data;
@@ -147,8 +157,8 @@ export const fotoDelClienteDelProducto: CollectionBeforeChangeHook = async ({ da
 
 /**
  * La foto de prueba es real: una foto marcada como ilustrativa (generada con IA o de un tercero) no prueba nada, y la regla de las
- * fotos (sección 16 del diseño) la deja solo como foto 1 de un producto. Se juzga sobre el resultado, en cada guardado y para
- * todos, y va después de `fotoDelClienteDelProducto`, que ya rechazó la foto ajena o inexistente. Una foto marcada después de
+ * fotos (sección 16 del diseño) la deja solo como foto 1 o foto del decant de un producto. Se juzga sobre el resultado, en cada
+ * guardado y para todos, y va después de `fotoDelClienteDelProducto`, que ya rechazó la foto ajena o inexistente. Una foto marcada después de
  * quedar como prueba no pasa por acá: `medios` no deja marcar una foto que es la prueba de un producto.
  */
 export const fotoDePruebaReal: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
@@ -388,6 +398,7 @@ export const Productos: CollectionConfig = {
       name: "notas",
       type: "group",
       label: "Notas",
+      admin: { description: DESCRIPCION_DE_LAS_NOTAS },
       fields: [
         { name: "salida", type: "text", label: "De salida", maxLength: LARGO.nota },
         { name: "corazon", type: "text", label: "De corazón", maxLength: LARGO.nota },
@@ -445,6 +456,11 @@ export const Productos: CollectionConfig = {
       ],
     },
     campoImagen("imagen", false),
+    {
+      ...campoImagen("imagenDelDecant", false),
+      label: "Foto del decant",
+      admin: { description: DESCRIPCION_DE_LA_FOTO_DEL_DECANT },
+    },
     {
       ...campoImagen("imagenDePrueba", false),
       label: "Foto de prueba",

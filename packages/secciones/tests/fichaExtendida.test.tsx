@@ -43,6 +43,8 @@ function producto(cambios: Partial<Producto> = {}): Producto {
     numeroDeBotella: null,
     imagenIlustrativa: false,
     imagenDePrueba: null,
+    imagenDelDecant: null,
+    imagenDelDecantIlustrativa: false,
     ...cambios,
   };
 }

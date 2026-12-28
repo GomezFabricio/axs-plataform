@@ -47,6 +47,10 @@ const CATALOGO_EXTENDIDO = migracionDelTramo(migracionesEntre("_decants_catalogo
 // suelta y, al subir, las crea sin la columna. Es la última registrada: baja antes que todas y vuelve a subir después de todas.
 const NOTA_DE_LA_PASARELA = migracionDelTramo(migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"), "_decants_pasarela_nota");
 
+// La foto del decant (tarea 1 del rediseño de los sitios) es una columna de `productos`: soltar la tabla con `CASCADE` se lleva la columna
+// y su clave foránea, y al volver a subir la tabla queda sin ellas. Es la última registrada: baja antes que todas y vuelve a subir después.
+const FOTO_DEL_DECANT = migracionDelTramo(migracionesEntre("_rediseno_productos", "_rediseno_productos"), "_rediseno_productos");
+
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
 let payload: Payload;
@@ -252,6 +256,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await FOTO_DEL_DECANT.down(argumentos);
     await NOTA_DE_LA_PASARELA.down(argumentos);
     await CATALOGO_EXTENDIDO.down(argumentos);
     await GENERO_Y_FAMILIA.down(argumentos);
@@ -279,6 +284,7 @@ describe("las migraciones de la colección de productos", () => {
     await GENERO_Y_FAMILIA.up(argumentos);
     await CATALOGO_EXTENDIDO.up(argumentos);
     await NOTA_DE_LA_PASARELA.up(argumentos);
+    await FOTO_DEL_DECANT.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

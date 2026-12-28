@@ -5,7 +5,7 @@ import type { ContenidoDeSitio } from "@axs/cms-client";
  * el valor de siempre, para que el sitio no pregunte si existen. Acosta no las usa, así que «no cambia» quiere decir
  * que lo publicado, sin estas claves, es igual al de antes de decants (sección 3).
  */
-const CLAVES_NUEVAS_DEL_PRODUCTO = ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba"] as const;
+const CLAVES_NUEVAS_DEL_PRODUCTO = ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa"] as const;
 const CLAVES_NUEVAS_DEL_CATALOGO = ["gruposDeFiltros", "minimoParaFiltros"] as const;
 const TEXTOS_NUEVOS_DEL_CATALOGO = ["paraCuando", "botella", "prueba"] as const;
 
@@ -26,7 +26,7 @@ function quitarDelProducto(producto: unknown): void {
 
 /**
  * El mismo contenido sin las claves que sumó el sitio de decants: de cada producto `notasSimples`, `paraCuando`, `numeroDeBotella`,
- * `imagenIlustrativa` e `imagenDePrueba`; del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y
+ * `imagenIlustrativa`, `imagenDePrueba`, `imagenDelDecant` e `imagenDelDecantIlustrativa` (rediseño de los sitios); del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y
  * `prueba`; de la pasarela `nota` (tarea 17); de los ajustes `textosDeFotos`. No toca el original. Sirve también para el JSON que servía el CMS antes de decants (que
  * no las traía), por eso no pasa por el esquema: recorre lo que hay.
  */

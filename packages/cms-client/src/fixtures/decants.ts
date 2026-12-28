@@ -41,7 +41,7 @@ export type SeccionesDeDecants = { readonly [K in TipoDeDecants]: SeccionDe<K> }
  * Un perfume de prueba: lo que se carga en la colección de productos, en la forma del contrato y con su `slug` explícito (en
  * minúsculas, sin tildes, con guiones), con el que la carga busca su foto provisoria. Sin id ni foto: los pone quien lo carga.
  */
-export interface ProductoDeDecants extends Omit<Producto, "id" | "imagen" | "imagenIlustrativa" | "imagenDePrueba"> {
+export interface ProductoDeDecants extends Omit<Producto, "id" | "imagen" | "imagenIlustrativa" | "imagenDePrueba" | "imagenDelDecant" | "imagenDelDecantIlustrativa"> {
   slug: string;
 }
 
@@ -153,6 +153,8 @@ function armado(producto: ProductoDeDecants): Producto {
     imagen: foto((posicion % 6) + 1, `Frasco de ${producto.nombre}, de ${producto.casa}`),
     imagenIlustrativa: false,
     imagenDePrueba: null,
+    imagenDelDecant: null,
+    imagenDelDecantIlustrativa: false,
   };
 }
 

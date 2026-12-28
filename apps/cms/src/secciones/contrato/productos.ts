@@ -91,6 +91,10 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
     imagen,
     imagenIlustrativa: esFotoIlustrativa(producto.imagen, contexto.clientaId),
     imagenDePrueba: aMedioDePrueba(producto.imagenDePrueba, contexto),
+    // Una foto de producto como la foto 1 (DP5 del rediseño): la marca de ilustrativa viaja y no la saca del contrato, a diferencia
+    // de la de prueba. Nunca silueta: nula si falta, si no está poblada o si es de otro cliente, también en la vista previa.
+    imagenDelDecant: aMedioOpcional(producto.imagenDelDecant, contexto.clientaId),
+    imagenDelDecantIlustrativa: esFotoIlustrativa(producto.imagenDelDecant, contexto.clientaId),
   });
   return armado.success ? armado.data : null;
 }
