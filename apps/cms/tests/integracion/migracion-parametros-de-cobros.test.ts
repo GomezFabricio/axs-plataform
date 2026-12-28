@@ -71,14 +71,15 @@ async function quitarEntrada(id: number): Promise<void> {
 }
 
 describe("la migración de los parámetros de cobros", () => {
-  it("va después de la de las listas de precios y los cupones y antes de las de las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros y la resolución de las transferencias, que es la última registrada", () => {
-    expect(migrations.at(-6)?.name).toBe(PARAMETROS.name);
-    expect(migrations.at(-7)?.name.endsWith("_listas_y_cupones")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+  it("va después de la de las listas de precios y los cupones y antes de las de las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias y los avisos que no salieron, que es la última registrada", () => {
+    expect(migrations.at(-7)?.name).toBe(PARAMETROS.name);
+    expect(migrations.at(-8)?.name.endsWith("_listas_y_cupones")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
   });
 
   it("crea las 41 columnas del grupo cobros en `parametros` y la tabla del registro, vacía", async () => {

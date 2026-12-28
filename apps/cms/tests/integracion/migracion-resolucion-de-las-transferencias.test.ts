@@ -9,8 +9,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 /**
  * La migración de la resolución de las transferencias (tarea 16 del proyecto de suscripciones y cobros, D81): dos columnas de texto
- * opcionales en el grupo `transferencia` de `cobros`, el correo de quien la confirmó o la rechazó y el motivo de un rechazo. Es la
- * última registrada, la primera que baja: su `down()` corre las negativas de toda la tanda (que trae la suya primera) y después la
+ * opcionales en el grupo `transferencia` de `cobros`, el correo de quien la confirmó o la rechazó y el motivo de un rechazo. Baja
+ * después de la de los avisos que no salieron: su `down()` corre las negativas de toda la tanda y después la
  * propia, y se niega, sin tocar nada, si algún cobro tiene alguno de los dos datos (D52). La negativa propia, sin la de la tanda, se
  * prueba en `migracion-resolucion-de-las-transferencias-sin-la-tanda.test.ts`.
  */
@@ -53,9 +53,10 @@ async function conDatos(datos: { correoDeQuienResolvio?: string | null; motivoDe
 }
 
 describe("la migración de la resolución de las transferencias", () => {
-  it("es la última registrada, después del link de los cobros: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(RESOLUCION.name);
-    expect(migrations.at(-2)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+  it("va después del link de los cobros y antes de los avisos que no salieron, que baja antes", () => {
+    expect(migrations.at(-2)?.name).toBe(RESOLUCION.name);
+    expect(migrations.at(-3)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: los cobros que ya estaban no cambian", async () => {

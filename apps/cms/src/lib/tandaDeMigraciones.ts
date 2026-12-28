@@ -28,6 +28,7 @@ import { comprobarQueNingunaCortesiaTengaCobros } from '../migrations/20261228_0
 import { comprobarQueNingunaSuscripcionTengaDatosDelPagador } from '../migrations/20261228_081500_datos_del_pagador'
 import { comprobarQueNingunCobroTengaLink } from '../migrations/20261228_101500_link_de_los_cobros'
 import { comprobarQueNingunaTransferenciaTengaResolucion } from '../migrations/20261228_121500_resolucion_de_las_transferencias'
+import { comprobarQueNingunAvisoQuedeSinSalir } from '../migrations/20261228_141500_avisos_que_no_salieron'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -149,6 +150,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaColumna(db, 'avisos_enviados', 'no_salio'), comprobar: comprobarQueNingunAvisoQuedeSinSalir },
   {
     sigue: (db) => existeLaColumna(db, 'cobros', 'transferencia_correo_de_quien_resolvio'),
     comprobar: comprobarQueNingunaTransferenciaTengaResolucion,

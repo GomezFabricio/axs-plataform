@@ -454,6 +454,8 @@ describe("una sola vez y después de confirmar", () => {
     expect(await sinEntregar()).toBe(0);
     const [fila] = await avisosEnviados(`cobro:${cobro.id}`);
     expect(fila?.enviadoEn ?? null).toBeNull();
+    // Un rechazo del adaptador no es un correo que no salió: no queda marcado para mandarse después.
+    expect(fila?.noSalio).toBe(false);
     // El log dice qué falló, sin el destinatario ni el monto.
     expect(registro).toHaveBeenCalled();
     expect(JSON.stringify(registro.mock.calls)).not.toMatch(/@|29\.?900/);
@@ -476,9 +478,78 @@ describe("una sola vez y después de confirmar", () => {
     const [fila, ...otras] = await avisosEnviados(`cobro:${cobro.id}`);
     expect(otras).toEqual([]);
     expect(fila?.enviadoEn ?? null).toBeNull();
+    expect(fila?.noSalio).toBe(true);
     expect(await sinEntregar()).toBe(0);
     // No es un error: el CMS todavía no tiene adaptador (lo dice el arranque).
     expect(errores).not.toHaveBeenCalled();
+  });
+
+  describe("un aviso que pide salir cuando haya adaptador (reintentarSiNoSalio)", () => {
+    async function unAviso(caso: ClientaConEquipo, momento: string) {
+      const valores = { cliente: caso.clienta.nombre, sitio: "lucia.ejemplo.invalid", monto: "$31.900", fecha: "10 de abril de 2027", enlace: `${SITIO_DE_AXS}/x` };
+      return { tipo: "aumento" as TipoDeCorreo, objeto: `suscripcion:${caso.suscripcion.id}`, momento, para: [caso.pagadora], valores };
+    }
+
+    it("el que no salió por falta de adaptador sale una vez cuando hay adaptador, y queda enviado", async () => {
+      const caso = await clientaConEquipo();
+      const req = await peticionDeSistema();
+      const aviso = await unAviso(caso, "lista:sin-adaptador");
+      const sinAdaptador = { ...deps, correo: { enviar: async () => "noSalio" as const } };
+
+      expect(await avisar(req, aviso, sinAdaptador, { reintentarSiNoSalio: true })).toBe("falloElEnvio");
+      expect(await avisar(req, aviso, deps)).toBe("yaEnviado");
+      expect(deps.correo.enviados).toEqual([]);
+
+      expect(await avisar(req, aviso, deps, { reintentarSiNoSalio: true })).toBe("enviado");
+      expect(await avisar(req, aviso, deps, { reintentarSiNoSalio: true })).toBe("yaEnviado");
+      expect(recibidos(caso.pagadora)).toHaveLength(1);
+      const [fila, ...otras] = await avisosEnviados(aviso.objeto);
+      expect(otras).toEqual([]);
+      expect(fila?.noSalio).toBe(false);
+      expect(fila?.enviadoEn).toBe(deps.reloj.ahora().toISOString());
+    });
+
+    it("el que el adaptador rechazó no se reintenta nunca", async () => {
+      const caso = await clientaConEquipo();
+      const req = await peticionDeSistema();
+      const aviso = await unAviso(caso, "lista:rechazado");
+      const queRechaza = { ...deps, correo: { enviar: async () => Promise.reject(new Error("El servidor de correo no acepta el pedido.")) } };
+      vi.spyOn(payload.logger, "error").mockImplementation(() => undefined);
+
+      expect(await avisar(req, aviso, queRechaza, { reintentarSiNoSalio: true })).toBe("falloElEnvio");
+      expect(await avisar(req, aviso, deps, { reintentarSiNoSalio: true })).toBe("yaEnviado");
+      expect(deps.correo.enviados).toEqual([]);
+      const [fila] = await avisosEnviados(aviso.objeto);
+      expect(fila?.noSalio).toBe(false);
+      expect(fila?.enviadoEn ?? null).toBeNull();
+    });
+
+    it("dos corridas a la vez sobre el que no salió lo mandan una sola vez", async () => {
+      const caso = await clientaConEquipo();
+      const req = await peticionDeSistema();
+      const aviso = await unAviso(caso, "lista:a-la-vez");
+      await avisar(req, aviso, { ...deps, correo: { enviar: async () => "noSalio" as const } });
+
+      const resultados = await Promise.all([
+        avisar(await peticionDeSistema(), aviso, deps, { reintentarSiNoSalio: true }),
+        avisar(await peticionDeSistema(), aviso, deps, { reintentarSiNoSalio: true }),
+      ]);
+
+      expect(resultados.sort()).toEqual(["enviado", "yaEnviado"]);
+      expect(recibidos(caso.pagadora)).toHaveLength(1);
+    });
+
+    it("si cuando lo vuelve a intentar sigue sin adaptador, queda marcado otra vez para la corrida siguiente", async () => {
+      const caso = await clientaConEquipo();
+      const req = await peticionDeSistema();
+      const aviso = await unAviso(caso, "lista:sigue-sin");
+      const sinAdaptador = { ...deps, correo: { enviar: async () => "noSalio" as const } };
+      await avisar(req, aviso, sinAdaptador);
+
+      expect(await avisar(req, aviso, sinAdaptador, { reintentarSiNoSalio: true })).toBe("falloElEnvio");
+      expect((await avisosEnviados(aviso.objeto))[0]?.noSalio).toBe(true);
+      expect(await avisar(req, aviso, deps, { reintentarSiNoSalio: true })).toBe("enviado");
+    });
   });
 
   it("sin la dirección del sitio de Axs un correo a la clienta no sale y el suceso queda para la corrida siguiente", async () => {

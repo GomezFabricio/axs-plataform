@@ -49,10 +49,11 @@ async function conDatos(datos: { idDelLink?: string | null; urlDePago?: string |
 }
 
 describe("la migración del link de los cobros", () => {
-  it("va después de los datos del pagador y antes de la resolución de las transferencias, que baja antes", () => {
-    expect(migrations.at(-2)?.name).toBe(LINK.name);
-    expect(migrations.at(-3)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+  it("va después de los datos del pagador y antes de la resolución de las transferencias y los avisos que no salieron, que bajan antes", () => {
+    expect(migrations.at(-3)?.name).toBe(LINK.name);
+    expect(migrations.at(-4)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: los cobros que ya estaban no cambian", async () => {

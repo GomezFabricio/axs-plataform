@@ -2,7 +2,7 @@ import type { Payload, PayloadRequest, Where } from "payload";
 import { RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-client/claves";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
 import { correoDeAvisosDeAxs, textosDeCobros } from "../../globals/Parametros";
-import type { Clienta, Cobro, Suscripcion } from "../../payload-types";
+import type { AvisoEnviado, Clienta, Cobro, Suscripcion } from "../../payload-types";
 import { peticionDelSistema } from "../../permisos/actorDeSistema";
 import { puede } from "../../permisos/motor";
 import { personaDe } from "../../permisos/persona";
@@ -12,6 +12,7 @@ import { alSuceder } from "../eventos";
 import type { Oyente, SucesoDeCobro } from "../eventos";
 import type { DependenciasDeCobros } from "../puertos";
 import { relojDelSistema } from "../reloj";
+import { conCandado } from "./candado";
 import {
   completarMarcas,
   esCorreoParaAxs,
@@ -26,7 +27,9 @@ import type { MarcaDeCorreo, TipoDeCorreo } from "../textos";
  *
  * - **Uno por suceso.** `avisar` inserta la fila `(tipo, objeto, momento)` en `avisos-enviados` y recién después manda; si la fila ya
  *   estaba, no manda (`yaEnviado`). Un envío que falla no se reintenta: la fila ya está, el cobro no se deshace y queda una línea en el
- *   log sin el destinatario (`falloElEnvio`).
+ *   log sin el destinatario (`falloElEnvio`). Un correo que no salió porque no había adaptador (`noSalio` del puerto) deja la fila marcada
+ *   (`noSalio`): nunca se intentó, y quien lo necesita (el aviso de un aumento, D51) lo manda una vez cuando hay adaptador con
+ *   `reintentarSiNoSalio` (ruling de la revisión de la tarea 17).
  * - **Después de confirmar.** Los correos los manda el oyente de los sucesos (`oyenteDeCorreos`), que corre en `entregarSucesos`, fuera
  *   de toda transacción: `avisar` se niega a correr dentro de una. Si el oyente falla antes de insertar la fila (la base, un dato que
  *   falta), el suceso queda sin entregar y la conciliación lo reintenta.
@@ -53,6 +56,15 @@ export interface AvisoDeCorreo {
 }
 
 export type DependenciasDeLosCorreos = Pick<DependenciasDeCobros, "correo" | "reloj">;
+
+export interface OpcionesDeAvisar {
+  /**
+   * Si la fila ya estaba marcada `noSalio` (el CMS no tenía adaptador de correo y el correo nunca se intentó), se manda ahora, una sola vez:
+   * la fila se reclama bajo un candado antes de mandar, así dos corridas a la vez no lo mandan dos veces. Una fila de un envío que el
+   * adaptador rechazó no se reintenta nunca (sección 18). Sin la opción, una fila que ya estaba es `yaEnviado`, como siempre.
+   */
+  reintentarSiNoSalio?: boolean;
+}
 
 /** La variable de entorno con la dirección del sitio de Axs: de ahí sale el enlace al botón de arrepentimiento del pie (D55, D64). */
 export const VARIABLE_DEL_SITIO_DE_AXS = "URL_DEL_SITIO_DE_AXS";
@@ -116,12 +128,35 @@ function comprobarLasMarcas(tipo: TipoDeCorreo, textos: readonly string[], valor
   }
 }
 
-/** La fila del aviso, o `null` si ya estaba: la insertó otra entrega de este suceso, también una que corre a la vez. */
-async function reservarElAviso(req: PayloadRequest, aviso: AvisoDeCorreo): Promise<number | null> {
-  const donde: Where = { and: [{ tipo: { equals: aviso.tipo } }, { objeto: { equals: aviso.objeto } }, { momento: { equals: aviso.momento } }] };
-  const yaEsta = async (): Promise<boolean> =>
-    (await req.payload.count({ collection: "avisos-enviados", where: donde, overrideAccess: true, req })).totalDocs > 0;
-  if (await yaEsta()) return null;
+function dondeEstaElAviso(aviso: AvisoDeCorreo): Where {
+  return { and: [{ tipo: { equals: aviso.tipo } }, { objeto: { equals: aviso.objeto } }, { momento: { equals: aviso.momento } }] };
+}
+
+async function filaDelAviso(req: PayloadRequest, aviso: AvisoDeCorreo): Promise<AvisoEnviado | null> {
+  const { docs } = await req.payload.find({ collection: "avisos-enviados", where: dondeEstaElAviso(aviso), limit: 1, depth: 0, overrideAccess: true, req });
+  return docs[0] ?? null;
+}
+
+/**
+ * Reclama una fila que no salió para mandarla ahora: bajo el candado de la fila la relee y, si sigue sin salir y sin `enviadoEn`, le
+ * saca la marca. Devuelve si la reclamó: otra corrida que llegó primero ya la está mandando.
+ */
+async function reclamarLaQueNoSalio(req: PayloadRequest, fila: AvisoEnviado): Promise<boolean> {
+  return conCandado(req.payload, `avisoEnviado:${fila.id}`, async (r) => {
+    const guardada = await r.payload.findByID({ collection: "avisos-enviados", id: fila.id, depth: 0, overrideAccess: true, req: r });
+    if (guardada.noSalio !== true || guardada.enviadoEn != null) return false;
+    await r.payload.update({ collection: "avisos-enviados", id: fila.id, data: { noSalio: false }, depth: 0, overrideAccess: true, req: r });
+    return true;
+  });
+}
+
+/**
+ * La fila del aviso, o `null` si ya estaba: la insertó otra entrega de este suceso, también una que corre a la vez. Con
+ * `reintentarSiNoSalio`, una fila que no salió se reclama y se devuelve.
+ */
+async function reservarElAviso(req: PayloadRequest, aviso: AvisoDeCorreo, opciones: OpcionesDeAvisar): Promise<number | null> {
+  const previa = await filaDelAviso(req, aviso);
+  if (previa !== null) return opciones.reintentarSiNoSalio === true && (await reclamarLaQueNoSalio(req, previa)) ? previa.id : null;
   try {
     const fila = await req.payload.create({
       collection: "avisos-enviados",
@@ -133,8 +168,17 @@ async function reservarElAviso(req: PayloadRequest, aviso: AvisoDeCorreo): Promi
     return fila.id;
   } catch (error) {
     // La clave es única: si otra entrega la insertó primero, este correo ya es suyo.
-    if (await yaEsta()) return null;
+    if ((await filaDelAviso(req, aviso)) !== null) return null;
     throw error;
+  }
+}
+
+/** Marca la fila: el correo no salió porque no había adaptador. Si no se puede marcar, queda como un envío fallido y una línea en el log. */
+async function marcarQueNoSalio(req: PayloadRequest, fila: number, tipo: TipoDeCorreo): Promise<void> {
+  try {
+    await req.payload.update({ collection: "avisos-enviados", id: fila, data: { noSalio: true }, depth: 0, overrideAccess: true, req: peticionDelSistema(req) });
+  } catch (error) {
+    req.payload.logger.error({ tipo, error: nombreDelError(error) }, "Un correo de cobros no salió y no quedó anotado que no salió.");
   }
 }
 
@@ -143,9 +187,15 @@ async function reservarElAviso(req: PayloadRequest, aviso: AvisoDeCorreo): Promi
  * destinatario, de a uno (ninguno ve el correo de otro). La plantilla sale de los parámetros; al de la clienta se le agrega el pie.
  *
  * Lanza, sin insertar nada, si se lo llama dentro de una transacción, sin destinatarios, con una marca sin su valor o sin la dirección
- * del sitio de Axs para el pie. Un envío que falla no lanza: devuelve `falloElEnvio` y la fila queda sin `enviadoEn`.
+ * del sitio de Axs para el pie. Un envío que falla no lanza: devuelve `falloElEnvio` y la fila queda sin `enviadoEn`; si no salió porque
+ * no había adaptador, además queda marcada `noSalio` (con `reintentarSiNoSalio`, la corrida siguiente la manda).
  */
-export async function avisar(req: PayloadRequest, aviso: AvisoDeCorreo, deps: DependenciasDeLosCorreos): Promise<ResultadoDeAvisar> {
+export async function avisar(
+  req: PayloadRequest,
+  aviso: AvisoDeCorreo,
+  deps: DependenciasDeLosCorreos,
+  opciones: OpcionesDeAvisar = {},
+): Promise<ResultadoDeAvisar> {
   if (req.transactionID !== undefined) throw new Error(MENSAJE_DENTRO_DE_UNA_TRANSACCION);
   const para = sinRepetir(aviso.para);
   if (para.length === 0) throw new RangeError("Un correo de cobros necesita al menos un destinatario.");
@@ -159,20 +209,23 @@ export async function avisar(req: PayloadRequest, aviso: AvisoDeCorreo, deps: De
   ];
   const mensaje = { asunto: completarMarcas(plantilla.asunto, aviso.valores), texto: partes.join("\n\n") };
 
-  const fila = await reservarElAviso(req, aviso);
+  const fila = await reservarElAviso(req, aviso, opciones);
   if (fila === null) return "yaEnviado";
 
-  let fallo = false;
+  let rechazado = false;
+  let noSalio = false;
   for (const destinatario of para) {
     try {
-      // Sin un adaptador de verdad el correo no sale: no cuenta como enviado (D51) y, como un fallo, no se reintenta.
-      if ((await deps.correo.enviar({ para: destinatario, ...mensaje })) === "noSalio") fallo = true;
+      // Sin un adaptador de verdad el correo no sale: no cuenta como enviado (D51). No es un rechazo: nunca se intentó.
+      if ((await deps.correo.enviar({ para: destinatario, ...mensaje })) === "noSalio") noSalio = true;
     } catch (error) {
-      fallo = true;
+      rechazado = true;
       req.payload.logger.error({ tipo: aviso.tipo, error: nombreDelError(error) }, "Un correo de cobros no se pudo mandar: no se reintenta.");
     }
   }
-  if (fallo) return "falloElEnvio";
+  // Un rechazo del adaptador gana: ese correo no se reintenta nunca, aunque a otro destinatario no le haya salido.
+  if (noSalio && !rechazado) await marcarQueNoSalio(req, fila, aviso.tipo);
+  if (rechazado || noSalio) return "falloElEnvio";
 
   try {
     await req.payload.update({

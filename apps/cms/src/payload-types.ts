@@ -3110,6 +3110,10 @@ export interface AvisoEnviado {
    */
   momento: string;
   enviadoEn?: string | null;
+  /**
+   * El CMS no tenía un adaptador de correo y el correo nunca se intentó. No es un envío rechazado: un aviso de aumento se manda cuando haya adaptador.
+   */
+  noSalio?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3724,6 +3728,7 @@ export interface AvisosEnviadosSelect<T extends boolean = true> {
   objeto?: T;
   momento?: T;
   enviadoEn?: T;
+  noSalio?: T;
   updatedAt?: T;
   createdAt?: T;
 }
