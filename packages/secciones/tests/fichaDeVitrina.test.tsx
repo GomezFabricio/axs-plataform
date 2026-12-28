@@ -4,7 +4,7 @@ import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { act, type ReactNode } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeMovimiento, REGISTRO_DE_CATALOGO } from "../src";
 import { FichaDeVitrina } from "../src/catalogo/vitrina/FichaDeVitrina";
 import { ESTILO_DE_LA_FICHA_DE_LA_VITRINA, MAXIMO_DE_PRESENTACIONES } from "../src/catalogo/vitrina/ficha.css";
@@ -66,6 +66,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const raiz of raices.splice(0)) act(() => raiz.unmount());
   document.body.innerHTML = "";
   history.replaceState(null, "", "/");
@@ -521,6 +522,45 @@ describe("la dirección de la ficha", () => {
     await irA("#perfume/perfume-13");
 
     expect(nombreDelDialogo()).toBe("Perfume 13");
+  });
+
+  it("cerrar la que abrió el enlace de la pasarela vuelve atrás: no deja una entrada muerta en el historial (m1 de la revisión)", async () => {
+    const seccion = vitrina();
+    await hidratar(seccion);
+    // Lo que hace el navegador con «atrás»: vuelve a la entrada de antes (sin la ficha) y avisa con un `hashchange`.
+    const atras = vi.spyOn(history, "back").mockImplementation(() => {
+      history.replaceState(null, "", "/");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    const reemplazos = vi.spyOn(history, "replaceState");
+
+    // El enlace de la pasarela suma una entrada (`#perfume/<ancla>`) y trae el `hashchange`.
+    await irA(`#perfume/${seccion.productos[2]!.ancla}`);
+    expect(dialogoAbierto()).not.toBeNull();
+    const antes = reemplazos.mock.calls.length;
+    await tocar(dialogoAbierto()!.querySelector("button[data-cerrar]")!);
+
+    expect(atras).toHaveBeenCalledTimes(1);
+    // La entrada de la ficha no se reescribe: se vuelve a la de antes.
+    expect(reemplazos.mock.calls.length - antes).toBe(1);
+    expect(dialogoAbierto()).toBeNull();
+    expect(location.hash).toBe("");
+  });
+
+  it("cerrar la que abrió la tarjeta o la dirección al entrar limpia la dirección sin volver atrás (atrás saldría del sitio)", async () => {
+    const seccion = vitrina();
+    history.replaceState(null, "", `/#perfume/${seccion.productos[1]!.ancla}`);
+    const contenedor = await hidratar(seccion);
+    const atras = vi.spyOn(history, "back").mockImplementation(() => {});
+    expect(dialogoAbierto()).not.toBeNull();
+
+    await tocar(dialogoAbierto()!.querySelector("button[data-cerrar]")!);
+    expect(location.hash).toBe("");
+    await tocar(tarjeta(contenedor, seccion.productos[0]!));
+    await tocar(dialogoAbierto()!.querySelector("button[data-cerrar]")!);
+
+    expect(location.hash).toBe("");
+    expect(atras).not.toHaveBeenCalled();
   });
 
   it("el botón de atrás la cierra: la dirección que deja de nombrar un perfume cierra la ficha", async () => {

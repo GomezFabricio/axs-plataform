@@ -62,15 +62,22 @@ function enlaceAUnaFicha(objetivo: EventTarget | null): HTMLAnchorElement | null
  * - **Una dirección de ficha sin perfume** (uno inactivo, que el CMS no manda, o un ancla inventada) no abre nada, no lanza y se limpia.
  *   Una dirección que no es de una ficha (`#preguntas`) no se toca.
  * - **Atrás cierra la ficha**: si la dirección deja de nombrar un perfume (la entrada que sumó el enlace de la pasarela), se cierra.
- * - **Cerrar** (`cerrar`) limpia la dirección, también con `replaceState`.
+ * - **Cerrar** (`cerrar`) limpia la dirección, también con `replaceState`; si la ficha la abrió un cambio de dirección que sumó una
+ *   entrada (el enlace de la pasarela), vuelve atrás (`history.back()`), así no queda una entrada muerta. Abierta al entrar por un
+ *   enlace compartido, no: atrás saldría del sitio.
  * - **El foco** vuelve, al cerrarse, a lo que lo tenía al abrirla, o al enlace que la abrió (la tarjeta o el «Ver la ficha» de la
- *   pasarela), o a la tarjeta de ese perfume (`origenDeLaFicha`). Se devuelve cuando la ficha ya está cerrada (el efecto corre después del de quien cierra el `<dialog>`):
+ *   pasarela), o a la tarjeta de ese perfume (`origenDeLaFicha`), sin mover la página (`preventScroll`). Se devuelve cuando la ficha ya está cerrada (el efecto corre después del de quien cierra el `<dialog>`):
  *   mientras está abierta como modal, el resto de la página no puede recibir el foco.
  */
 export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { abierta: number | null; abrir(id: number): void; cerrar(): void } {
   const [abierta, setAbierta] = useState<number | null>(null);
   const origen = useRef<HTMLElement | null>(null);
   const tocado = useRef<HTMLAnchorElement | null>(null);
+  // Si la ficha abierta la trajo un cambio de dirección que sumó una entrada al historial (el enlace de la pasarela): cerrarla vuelve
+  // atrás en lugar de reescribir esa entrada, que quedaría muerta (m1 de la revisión).
+  const conEntradaPropia = useRef(false);
+  // Mientras «atrás» no llegó (`history.back()` es asíncrono), la dirección no se toca.
+  const yendoAtras = useRef(false);
   const anterior = useRef<number | null>(null);
   // Lo que leen los oyentes de la dirección, que se suscriben una sola vez: las anclas y la ficha abierta de este dibujo.
   const lasAnclas = useRef(anclas);
@@ -79,30 +86,38 @@ export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { ab
   abiertaAhora.current = abierta;
 
   useEffect(() => {
-    function desdeLaDireccion() {
+    function desdeLaDireccion(alCambiar: boolean) {
+      yendoAtras.current = false;
       const ancla = anclaDeLaDireccion(location.hash);
       if (ancla === null) {
+        conEntradaPropia.current = false;
         setAbierta(null);
         return;
       }
       const id = idDelAncla(lasAnclas.current, ancla);
       if (id === null) {
+        conEntradaPropia.current = false;
         limpiarLaDireccion();
         setAbierta(null);
         return;
       }
-      if (abiertaAhora.current === null) origen.current = origenDeLaFicha(id, ancla, tocado.current);
+      if (abiertaAhora.current === null) {
+        origen.current = origenDeLaFicha(id, ancla, tocado.current);
+        // Al entrar por un enlace compartido no hay a dónde volver dentro del sitio: atrás saldría de él.
+        conEntradaPropia.current = alCambiar;
+      }
       setAbierta(id);
     }
+    const alCambiarLaDireccion = () => desdeLaDireccion(true);
     function alTocar(evento: MouseEvent) {
       tocado.current = enlaceAUnaFicha(evento.target);
     }
-    desdeLaDireccion();
-    window.addEventListener("hashchange", desdeLaDireccion);
+    desdeLaDireccion(false);
+    window.addEventListener("hashchange", alCambiarLaDireccion);
     // En la captura: se anota antes de que el enlace cambie la dirección, aunque algo lo detenga después.
     document.addEventListener("click", alTocar, true);
     return () => {
-      window.removeEventListener("hashchange", desdeLaDireccion);
+      window.removeEventListener("hashchange", alCambiarLaDireccion);
       document.removeEventListener("click", alTocar, true);
     };
   }, []);
@@ -113,7 +128,8 @@ export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { ab
     if (abierta !== null || habia === null) return;
     const destino = origen.current;
     origen.current = null;
-    if (destino?.isConnected) destino.focus();
+    // Sin mover la página: queda donde estaba cuando se abrió la ficha.
+    if (destino?.isConnected) destino.focus({ preventScroll: true });
   }, [abierta]);
 
   return {
@@ -121,13 +137,24 @@ export function usarFichaPorDireccion(anclas: ReadonlyMap<number, string>): { ab
     abrir(id) {
       const ancla = anclas.get(id);
       if (ancla === undefined) return;
-      if (abierta === null) origen.current = origenDeLaFicha(id, ancla, tocado.current);
+      if (abierta === null) {
+        origen.current = origenDeLaFicha(id, ancla, tocado.current);
+        conEntradaPropia.current = false;
+      }
       setAbierta(id);
       history.replaceState(history.state, "", `${PREFIJO_DE_LA_FICHA}${ancla}`);
     },
     cerrar() {
+      // Quien cierra el `<dialog>` puede avisar dos veces (su camino y el evento `close`): se vuelve atrás una sola vez, y solo si la
+      // dirección todavía es la de la ficha (con «atrás» del navegador ya no lo es).
+      const volverAtras = conEntradaPropia.current && location.hash.startsWith(PREFIJO_DE_LA_FICHA);
+      conEntradaPropia.current = false;
       setAbierta(null);
-      limpiarLaDireccion();
+      if (yendoAtras.current) return;
+      if (volverAtras) {
+        yendoAtras.current = true;
+        history.back();
+      } else limpiarLaDireccion();
     },
   };
 }

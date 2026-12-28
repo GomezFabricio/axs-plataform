@@ -4,7 +4,7 @@ import { contenidoDeDecants } from "@axs/cms-client/fixtures";
 import { act } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProveedorDeMovimiento, REGISTRO_DE_CATALOGO } from "../src";
 import { TOPE_DE_LA_SALIDA } from "../src/catalogo/vitrina/Vitrina";
 import { ESTILO_DE_LA_FICHA_DE_LA_VITRINA } from "../src/catalogo/vitrina/ficha.css";
@@ -29,6 +29,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const raiz of raices.splice(0)) act(() => raiz.unmount());
   document.body.innerHTML = "";
   history.replaceState(null, "", "/");
@@ -167,5 +168,59 @@ describe("la ficha de la vitrina en el navegador", () => {
     document.body.innerHTML = "";
     const sinAnimacion = await hidratar("sin-animacion");
     expect(sinAnimacion.querySelector("section")!.hasAttribute("data-se-mueve")).toBe(false);
+  });
+
+  it("abrir la ficha con la página bajada no la mueve, tampoco al cerrarla (C1 de la revisión)", async () => {
+    const contenedor = await hidratar();
+    // La vitrina de decants va debajo de la portada y de la pasarela: siempre se abre con la página bajada.
+    await act(async () => window.scrollTo(0, 3000));
+    expect(window.scrollY).toBe(3000);
+    const enfoques = vi.spyOn(HTMLElement.prototype, "focus");
+    const enlace = contenedor.querySelector<HTMLAnchorElement>("[data-producto] a")!;
+
+    await act(async () => enlace.click());
+
+    // El modal queda fijo en la pantalla: uno «relative» pasa a «absolute» en la capa de arriba, pegado al principio del documento,
+    // y el navegador baja hasta él al poner el foco en el botón de cerrar.
+    expect(dialogo().open).toBe(true);
+    expect(getComputedStyle(dialogo()).position).toBe("fixed");
+    expect(window.scrollY).toBe(3000);
+
+    await act(async () => dialogo().querySelector<HTMLButtonElement>("button[data-cerrar]")!.click());
+
+    expect(dialogo().open).toBe(false);
+    expect(window.scrollY).toBe(3000);
+    // El foco vuelve a la tarjeta sin mover la página.
+    const devuelto = enfoques.mock.calls.at(-1);
+    expect(enfoques.mock.contexts.at(-1)).toBe(enlace);
+    expect(devuelto?.[0]).toEqual({ preventScroll: true });
+  });
+
+  it("la caja de la ficha sin JavaScript sigue siendo la referencia de su botón de cerrar; el diálogo, fijo", () => {
+    const hoja = ESTILO_DE_LA_FICHA_DE_LA_VITRINA;
+
+    expect(hoja).toMatch(/\.vitrina-dialogo \{\s*position: fixed;\s*inset: 0;/);
+    expect(hoja).toMatch(/\.vitrina-ficha-sin-js \.vitrina-ficha-caja \{\s*position: relative;/);
+    // Ninguna regla le da «position» a la caja que comparte el diálogo.
+    expect(hoja).not.toMatch(/(^|\n)\.vitrina-ficha-caja \{[^}]*position:/);
+  });
+
+  it("pasar de una ficha a otra con la abierta vuelve arriba del panel (m2 de la revisión)", async () => {
+    const [primero, segundo] = MUESTRA.productos;
+    history.replaceState(null, "", `/#perfume/${primero!.ancla}`);
+    await hidratar();
+    const panel = dialogo().querySelector<HTMLElement>(".vitrina-ficha-panel")!;
+    panel.scrollTop = 500;
+    expect(panel.scrollTop).toBe(500);
+
+    await act(async () => {
+      history.pushState(null, "", `/#perfume/${segundo!.ancla}`);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+
+    const nombre = document.getElementById(dialogo().getAttribute("aria-labelledby") ?? "");
+    expect(nombre?.textContent).toBe(segundo!.nombre);
+    expect(dialogo().querySelector(".vitrina-ficha-panel")).toBe(panel);
+    expect(panel.scrollTop).toBe(0);
   });
 });

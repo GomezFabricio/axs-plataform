@@ -68,7 +68,6 @@ const ESCALERA_DE_LAS_CAPAS = Array.from(
 ).join("\n");
 
 export const ESTILO_DE_LA_FICHA_DE_LA_VITRINA = `.vitrina-ficha-caja {
-  position: relative;
   width: min(1180px, calc(100vw - 24px));
   max-width: none;
   max-height: calc(100svh - 24px);
@@ -81,6 +80,18 @@ export const ESTILO_DE_LA_FICHA_DE_LA_VITRINA = `.vitrina-ficha-caja {
   box-shadow: var(--sombra-figura);
   overflow: hidden;
   overscroll-behavior: contain;
+}
+/*
+  El modal queda fijo en la pantalla (C1 de la revisión): un «position» propio en la caja que comparte con la ficha sin JavaScript le
+  ganaba al «fixed» del navegador, y en la capa de arriba un «relative» pasa a «absolute», pegado al principio del documento; al poner
+  el foco en el botón de cerrar, la página subía hasta él. Fijo, también es la referencia de su botón de cerrar.
+*/
+${DIALOGO} {
+  position: fixed;
+  inset: 0;
+}
+.vitrina-ficha-sin-js .vitrina-ficha-caja {
+  position: relative;
 }
 ${DIALOGO}::backdrop {
   overflow: hidden;

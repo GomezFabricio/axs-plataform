@@ -170,7 +170,8 @@ async function terminarLaSalida(dialogo: HTMLDialogElement): Promise<void> {
 /**
  * La ficha con JavaScript (DP9 y la guía `dialog` de modern-web-guidance): un `<dialog>` nativo abierto con `showModal()`, nombrado por
  * el nombre del perfume, con el botón de cerrar primero (es lo que enfoca el navegador al abrirla) y quieto arriba mientras se recorre
- * el panel. Se abre cuando `producto` deja de ser nulo y vuelve arriba del panel.
+ * el panel. Se abre cuando `producto` deja de ser nulo, y cada perfume que muestra empieza arriba del panel. Es fijo en la pantalla:
+ * abrirlo no mueve la página de atrás.
  *
  * **Cerrar** con el botón, tocando el fondo o con Escape (el evento `cancel`, que se cancela para pasar por el mismo camino) marca
  * `data-cerrando`, espera la salida (`terminarLaSalida`, con su tope), cierra el `<dialog>` y avisa `alCerrar` (que limpia la dirección
@@ -196,18 +197,20 @@ function DialogoDeLaFicha({
   const cerrando = useRef(false);
   const id = `${prefijo}-dialogo`;
 
+  const abiertoId = producto?.id ?? null;
   useEffect(() => {
     const elemento = dialogo.current;
     if (elemento === null) return;
-    if (producto !== null && !elemento.open) {
-      elemento.showModal();
+    if (abiertoId !== null) {
+      if (!elemento.open) elemento.showModal();
+      // Cada perfume empieza arriba de su ficha, también al pasar de uno a otro con la ficha abierta (m2 de la revisión).
       if (panel.current !== null) panel.current.scrollTop = 0;
-    } else if (producto === null && elemento.open) {
+    } else if (elemento.open) {
       cerrando.current = false;
       elemento.removeAttribute("data-cerrando");
       elemento.close();
     }
-  }, [producto]);
+  }, [abiertoId]);
 
   async function pedirElCierre() {
     const elemento = dialogo.current;
