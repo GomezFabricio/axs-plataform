@@ -8,7 +8,20 @@ import { armarContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { ADVERTENCIA_SIN_SUSCRIPCION, advertenciasDePublicacion, incumplimientosDePublicacion } from "@/secciones/reglas/publicacion";
 import { MOLDES } from "@axs/cms-client";
 import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
-import { crearAdministradorAxs, crearClienta, crearSitio, crearSuscripcion, obtenerPayloadDeTest, peticionDeSistema, publicadoDe } from "../../soporte/fabricas";
+import {
+  crearAdministradorAxs,
+  crearClienta,
+  crearEditora,
+  crearPerfil,
+  crearPersona,
+  crearSitio,
+  crearSuscripcion,
+  obtenerPayloadDeTest,
+  peticionDe,
+  peticionDeSistema,
+  publicadoDe,
+} from "../../soporte/fabricas";
+import type { UsuarioDeTest } from "../../soporte/fabricas";
 import { pedir } from "../../soporte/http";
 
 /**
@@ -31,9 +44,9 @@ beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
 });
 
-async function vistaPreviaDe(clienta: Awaited<ReturnType<typeof crearClienta>>) {
+async function vistaPreviaDe(clienta: Awaited<ReturnType<typeof crearClienta>>, quien?: (sitioId: number) => Promise<UsuarioDeTest>) {
   const sitio = await crearSitio(clienta, { publicado: false });
-  const persona = await crearAdministradorAxs();
+  const persona = quien ? await quien(sitio.id) : await crearAdministradorAxs();
   const token = firmarTokenDeVistaPrevia({ sitio: sitio.id, persona: persona.id }, payload.secret, new Date());
   contador += 1;
   const respuesta = await pedir("GET", `/api/sitios/${clienta.slug}/contenido`, {
@@ -111,6 +124,46 @@ describe("la vista al costado y la vista previa lo muestran aparte", () => {
     const contenido = await vistaPreviaDe(await crearClienta());
 
     expect(contenido.advertencias).toBeUndefined();
+  });
+});
+
+describe("solo lo ve quien tiene cobros.ver (sección 11 del diseño: la Editora no ve nada de cobros)", () => {
+  async function personaDeAxs(permisos: Parameters<typeof crearPerfil>[0]["permisos"]): Promise<UsuarioDeTest> {
+    const perfil = await crearPerfil({ tipo: "axs", permisos });
+    return crearPersona({ tipo: "axs", alcance: "todas", perfiles: [perfil] });
+  }
+
+  it("en el editor: una persona de Axs con cobros.ver la ve y la Editora del cliente no", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const conCobros = await personaDeAxs(["clientas.ver", "sitio.ver", "cobros.ver"]);
+    const sinCobros = await personaDeAxs(["clientas.ver", "sitio.ver"]);
+    const editora = await crearEditora(clienta);
+
+    expect(await advertenciasDelSitioAbierto(await peticionDe(conCobros), clienta.id)).toEqual([MENSAJE]);
+    expect(await advertenciasDelSitioAbierto(await peticionDe(sinCobros), clienta.id)).toEqual([]);
+    expect(await advertenciasDelSitioAbierto(await peticionDe(editora), clienta.id)).toEqual([]);
+  });
+
+  it("en el campo de arriba de las pestañas: la Editora no ve el aviso", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const editora = await crearEditora(clienta);
+
+    const elementos = elementosDe(
+      await ArribaDeLasPestanas({ data: { clienta: clienta.id }, preferences: undefined, req: await peticionDe(editora), rutaDeLasPestanas: "_index-1" } as unknown as Parameters<typeof ArribaDeLasPestanas>[0]),
+    );
+
+    expect(elementos.filter((elemento) => elemento.type === AdvertenciasDelSitio)).toHaveLength(0);
+  });
+
+  it("en la vista previa: con cobros.ver trae la advertencia; la Editora no la trae, ni vacía", async () => {
+    const clientaDeAxs = await crearClienta({ sinSuscripcion: true });
+    const conCobros = await vistaPreviaDe(clientaDeAxs, async () => personaDeAxs(["clientas.ver", "sitio.ver", "cobros.ver"]));
+    const clientaDeLaEditora = await crearClienta({ sinSuscripcion: true });
+    const deLaEditora = await vistaPreviaDe(clientaDeLaEditora, async () => crearEditora(clientaDeLaEditora));
+
+    expect(conCobros.advertencias).toEqual([MENSAJE]);
+    expect(deLaEditora.advertencias).toBeUndefined();
+    expect(JSON.stringify(deLaEditora)).not.toContain("suscripción");
   });
 });
 

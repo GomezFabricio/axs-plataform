@@ -711,3 +711,10 @@ fila real. [Decidido por el controlador, a confirmar por Fabricio]
   Fabricio: si la quiere además como campo de la respuesta REST, es un campo en `afterRead` de `sitios`.]
 - **Quién la ve:** la advertencia sale a toda persona que abre el editor o la vista previa del sitio, también las de un cliente. Si
   Axs prefiere que la vean solo quienes tienen `cobros.ver`, es un filtro en `advertenciasDelSitioAbierto` y en `leerBorrador`.
+
+**Nota a D70 (2026-12-28, ronda 1 de la revisión de la tarea 7):** la pregunta «quién ve la advertencia» la cierra la especificación, no
+Fabricio. La sección 11 le da a quien no tiene `cobros.ver` solo el texto neutro, y el Foco 4 del plan dice que la Editora no ve nada de
+cobros: la advertencia de D57 es para Axs, que dio de alta al cliente a mano. Por eso `advertenciasParaLaPersona` (en
+`secciones/reglas/contexto.ts`) la calcula y la devuelve solo si la persona de la petición tiene `cobros.ver`, juzgado con `puede` del
+motor y nunca por el nombre de un perfil; el editor del sitio y la vista previa (y la vista al costado) usan esa misma función. Sin el
+permiso no hay advertencias y no se lee `suscripciones`. [Decidido por la especificación]

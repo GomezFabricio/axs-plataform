@@ -8,10 +8,12 @@ import {
   type TextoDeUnProducto,
 } from "@axs/cms-client";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
-import { idDeRelacion } from "../../permisos/persona";
+import { puede } from "../../permisos/motor";
+import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { lugaresDelSitio } from "../lugares";
 import { presentacionConMonto } from "../contrato/productos";
 import { condicionesDeLosProductos } from "../productosDelSitio";
+import { advertenciasDePublicacion } from "./publicacion";
 import { CAMPOS_DEL_SITIO, referenciasDe } from "./referencias";
 
 /**
@@ -108,6 +110,24 @@ export async function clientaSinSuscripcionViva(payload: Payload, clienta: unkno
     ...(req ? { req } : {}),
   });
   return totalDocs === 0;
+}
+
+/**
+ * Las advertencias de publicación que le tocan a la persona de la petición (D57, M7): solo las ve quien tiene `cobros.ver`, juzgado con
+ * el motor de permisos y nunca por el nombre de un perfil. Para el resto, ninguna: la sección 11 del diseño le da a quien no mira los
+ * cobros solo el texto neutro, y la Editora «no ve nada de cobros». Sin esa comprobación, un dato de `suscripciones` (que se cuenta
+ * con `overrideAccess: true`) llegaría a quien la colección no se lo daría. Si no se pueden calcular no hay advertencias y no se caen
+ * ni el editor ni la vista previa.
+ */
+export async function advertenciasParaLaPersona(payload: Payload, req: PayloadRequest, clienta: unknown): Promise<string[]> {
+  try {
+    const persona = await resolverPersona(req);
+    if (!persona || !puede(persona, "cobros.ver")) return [];
+    return advertenciasDePublicacion({ sinSuscripcion: await clientaSinSuscripcionViva(payload, clienta, req) });
+  } catch (error) {
+    console.error(`[advertencias de publicación] no se pudieron calcular: ${error instanceof Error ? error.name : "error desconocido"}`);
+    return [];
+  }
 }
 
 /**

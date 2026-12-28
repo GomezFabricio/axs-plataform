@@ -3,8 +3,7 @@ import React from "react";
 import { idDeRelacion } from "../../permisos/persona";
 import { hayQueAvisarDelEspacio } from "../editorDelSitio";
 import { mismoEspacio, type Espacio } from "../eleccionDelEspacio";
-import { clientaSinSuscripcionViva } from "../../secciones/reglas/contexto";
-import { advertenciasDePublicacion } from "../../secciones/reglas/publicacion";
+import { advertenciasParaLaPersona } from "../../secciones/reglas/contexto";
 import { espacioDeLaPeticion, espaciosDeLaPeticion } from "../espacio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 import { AbrirLaParte } from "./AbrirLaParte";
@@ -58,14 +57,9 @@ export function AdvertenciasDelSitio({ advertencias }: { advertencias: readonly 
   );
 }
 
-/** Las advertencias del sitio abierto; si no se pueden calcular no hay ninguna y el editor se abre igual. */
+/** Las advertencias del sitio abierto para la persona que lo abre (`advertenciasParaLaPersona`: solo con `cobros.ver`). */
 export async function advertenciasDelSitioAbierto(req: PayloadRequest, clienta: unknown): Promise<string[]> {
-  try {
-    return advertenciasDePublicacion({ sinSuscripcion: await clientaSinSuscripcionViva(req.payload, clienta, req) });
-  } catch (error) {
-    console.error(`[editor del sitio] no se pudieron calcular las advertencias: ${error instanceof Error ? error.name : "error desconocido"}`);
-    return [];
-  }
+  return advertenciasParaLaPersona(req.payload, req, clienta);
 }
 
 /**
