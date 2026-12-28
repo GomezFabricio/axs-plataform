@@ -56,6 +56,7 @@ export function BotonDeAccion({
   variante,
   estilo,
   descritoPor,
+  icono = "segunLaVariante",
 }: {
   boton: Boton;
   ajustes: Ajustes;
@@ -67,7 +68,14 @@ export function BotonDeAccion({
    * de pantalla no los distingue. Sin él, el botón no lleva el atributo.
    */
   descritoPor?: string;
+  /**
+   * Qué botón lleva ícono. `segunLaVariante` (el de siempre): el principal, con el de lo que hace (el logo de WhatsApp o una flecha), y
+   * el secundario ninguno. `soloWhatsApp` (la portada con giro, como su maqueta): el que lleva a WhatsApp, con su logo, sea principal o
+   * secundario, y ninguno el que lleva a una sección o a un enlace. El ícono toma el color del texto del botón.
+   */
+  icono?: "segunLaVariante" | "soloWhatsApp";
 }) {
+  const conIcono = icono === "soloWhatsApp" ? boton.accion.tipo === "whatsapp" : variante === "principal";
   return (
     <a
       {...atributosDeAccion(boton.accion, ajustes)}
@@ -79,7 +87,7 @@ export function BotonDeAccion({
       <style href="axs-boton-de-accion" precedence="default">
         {ESTILO_DEL_FOCO}
       </style>
-      {variante === "principal" ? <Icono nombre={iconoDeAccion(boton.accion)} size={19} color="var(--texto-sobre-acento)" /> : null}
+      {conIcono ? <Icono nombre={iconoDeAccion(boton.accion)} size={19} color={icono === "soloWhatsApp" ? "currentColor" : "var(--texto-sobre-acento)"} /> : null}
       {boton.texto}
     </a>
   );

@@ -180,6 +180,32 @@ describe("la portada con giro y su material", () => {
     expect(portada(contenedor).querySelector("[data-giro]")!.textContent).toBe("");
   });
 
+  it("los botones llevan los íconos de la maqueta: el de una sección ninguno y el de WhatsApp su logo", () => {
+    const seccion = portadaConGiro();
+    expect(seccion.botonPrincipal.accion.tipo).toBe("seccion");
+    expect(seccion.botonSecundario!.accion.tipo).toBe("whatsapp");
+    const [principal, secundario] = portada(delServidor(seccion)).querySelectorAll("[data-boton-de-accion]");
+
+    expect(principal!.querySelector("i")).toBeNull();
+    expect(secundario!.querySelectorAll("i").length).toBe(1);
+    expect(secundario!.querySelector("i.ph-whatsapp-logo")).not.toBeNull();
+
+    // Al revés también: un principal a WhatsApp lleva el logo y un secundario a una sección, nada.
+    const alReves = portadaConGiro({ botonPrincipal: seccion.botonSecundario!, botonSecundario: seccion.botonPrincipal });
+    const [otroPrincipal, otroSecundario] = portada(delServidor(alReves)).querySelectorAll("[data-boton-de-accion]");
+    expect(otroPrincipal!.querySelector("i.ph-whatsapp-logo")).not.toBeNull();
+    expect(otroSecundario!.querySelector("i")).toBeNull();
+  });
+
+  it("la portada ocupa la pantalla menos la cabecera que dice el sitio", () => {
+    const estilo = hojaDeLaPortada();
+
+    expect(estilo.match(/min-height: calc\(100svh - var\(--alto-de-cabecera, (\d+)px\)\)/g)).toEqual([
+      "min-height: calc(100svh - var(--alto-de-cabecera, 76px))",
+      "min-height: calc(100svh - var(--alto-de-cabecera, 64px))",
+    ]);
+  });
+
   it("con copete, va arriba del título", () => {
     const contenedor = delServidor(portadaConGiro({ copete: "Formosa" }));
 

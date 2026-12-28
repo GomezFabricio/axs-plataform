@@ -16,7 +16,8 @@ import { materialDeGiro, type ManifiestoDeLujo, type MaterialDeGiro } from "../t
  * La portada con giro (DP8 del rediseño de los sitios, la portada de la maqueta `direccion-a-v5.html`): el giro de un perfume a sangre
  * en la mitad derecha (46 %) y el texto a la izquierda, sobre la banda de estudio (`data-estudio`, D7); en el celular, el giro arriba
  * (52 % del alto) y el texto debajo. El texto nunca va encima del material. Lo que dice es el hero de siempre (copete si hay, el título
- * con su énfasis en itálica, la bajada y los dos botones, invertidos sobre el estudio) y, debajo, el control del giro. Sin leyenda de
+ * con su énfasis en itálica, la bajada y los dos botones, invertidos sobre el estudio y con el ícono solo en el que lleva a WhatsApp) y,
+ * debajo, el control del giro. Ocupa la pantalla menos la cabecera del sitio (`--alto-de-cabecera`). Sin leyenda de
  * imagen ilustrativa (D8): el giro se produce con el frasco y no hay foto del CMS que aclarar.
  *
  * Sin material de giro para la clave (o sin giro en el contrato, porque su producto no puede salir), la portada se dibuja como
@@ -75,8 +76,8 @@ function ConElGiro({
         </h1>
         <p className="portada-giro-bajada">{seccion.bajada}</p>
         <div className="portada-giro-acciones" data-botones="">
-          <BotonDeAccion boton={seccion.botonPrincipal} ajustes={ajustes} variante="principal" />
-          {seccion.botonSecundario === null ? null : <BotonDeAccion boton={seccion.botonSecundario} ajustes={ajustes} variante="secundario" />}
+          <BotonDeAccion boton={seccion.botonPrincipal} ajustes={ajustes} variante="principal" icono="soloWhatsApp" />
+          {seccion.botonSecundario === null ? null : <BotonDeAccion boton={seccion.botonSecundario} ajustes={ajustes} variante="secundario" icono="soloWhatsApp" />}
         </div>
         {fallo ? null : (
           <div className="portada-giro-control">
@@ -114,7 +115,7 @@ function TituloConEnfasis({ titulo, enfasis }: { titulo: string; enfasis: string
 const ESTILO_DE_LA_PORTADA = `.portada-giro {
   display: grid;
   grid-template-columns: minmax(0, 54fr) minmax(0, 46fr);
-  min-height: calc(100svh - 76px);
+  min-height: calc(100svh - var(--alto-de-cabecera, 76px));
   background: radial-gradient(48% 70% at 56% 50%, var(--estudio-luz), transparent 72%), var(--estudio);
   color: var(--texto-sobre-estudio);
   font-family: var(--fuente-texto);
@@ -200,7 +201,7 @@ const ESTILO_DE_LA_PORTADA = `.portada-giro {
   .portada-giro {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
-    min-height: calc(100svh - 64px);
+    min-height: calc(100svh - var(--alto-de-cabecera, 64px));
     background: radial-gradient(120% 50% at 50% 0%, var(--estudio-luz), transparent 70%), var(--estudio);
   }
   .portada-giro-escena {

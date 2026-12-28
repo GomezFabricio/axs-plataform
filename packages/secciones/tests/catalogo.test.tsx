@@ -385,6 +385,16 @@ describe("la portada", () => {
       expect(botones[0]!.querySelector("i.ph-whatsapp-logo")).not.toBeNull();
     });
 
+    it(`el principal lleva su ícono también si lleva a una sección: la flecha; el secundario, ninguno (${variante})`, () => {
+      // La portada con giro dibuja los íconos como la maqueta de decants (`icono="soloWhatsApp"`); las del catálogo, como siempre.
+      const seccion = { ...seccionesDeMuestra.portada, botonPrincipal: { texto: "Ver los perfumes", accion: { tipo: "seccion", destino: "catalogo" } } } as SeccionDePortada;
+      const documento = documentoDe(dibujarSeccion(conVariante(seccion, variante)));
+      const [principal, secundario] = documento.querySelectorAll("[data-boton-de-accion]");
+
+      expect(principal!.querySelector("i.ph-arrow-right")).not.toBeNull();
+      expect(secundario!.querySelector("i")).toBeNull();
+    });
+
     it(`sin copete, el título va primero (${variante})`, () => {
       const seccion = seccionesMinimas.portada;
       expect(seccion.copete).toBeNull();
