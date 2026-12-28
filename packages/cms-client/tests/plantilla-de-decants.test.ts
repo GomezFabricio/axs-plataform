@@ -136,8 +136,8 @@ describe("la plantilla de decants", () => {
   it("qué es un decant nace con las tres medidas de la maqueta (DP13)", () => {
     const queEs = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "decantsQueEs");
     expect(queEs && "medidas" in queEs ? queEs.medidas : undefined).toEqual([
-      { cifra: "5 ml", rotulo: "Decant" },
-      { cifra: "10 ml", rotulo: "Decant" },
+      { cifra: "5 ml", rotulo: "unas 60 atomizaciones" },
+      { cifra: "10 ml", rotulo: "unas 120 atomizaciones" },
       { cifra: "100 ml", rotulo: "Frasco cerrado" },
     ]);
     // Sin leyenda de imagen ilustrativa ni aviso parecido en ningún texto nuevo (D8 y D11 del rediseño).
@@ -168,7 +168,7 @@ describe("la plantilla de decants", () => {
       texto: "Contanos para cuándo lo querés y qué perfumes te gustaron antes. Te pasamos dos o tres para probar.",
       boton: "Escribinos",
     });
-    expect(catalogo && "bajada" in catalogo ? catalogo.bajada : undefined).toBe("Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.");
+    expect(catalogo && "bajada" in catalogo ? catalogo.bajada : undefined).toBe("Cada decant sale del frasco del perfume, pasado a un frasquito de 5 o 10 ml.");
     // Sin leyenda de imagen ilustrativa ni aviso parecido (D8 y D11 del rediseño).
     expect(JSON.stringify(catalogo).toLowerCase()).not.toContain("ilustrativa");
   });
@@ -226,12 +226,12 @@ describe("la plantilla de decants", () => {
     const portada = contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "portada");
     expect(portada).toMatchObject({
       titulo: "Probá el perfume antes de comprar el frasco.",
-      bajada: "Un poco de la botella en un frasquito de 5 o 10 ml. Lo olés antes de pagar.",
+      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para que lo uses unos días antes de decidir el frasco.",
     });
     const queEs = contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "decantsQueEs");
     expect(queEs && "medidas" in queEs ? queEs.medidas : undefined).toEqual([
-      { cifra: "5 ml", rotulo: "Decant" },
-      { cifra: "10 ml", rotulo: "Decant" },
+      { cifra: "5 ml", rotulo: "unas 60 atomizaciones" },
+      { cifra: "10 ml", rotulo: "unas 120 atomizaciones" },
       { cifra: "100 ml", rotulo: "Frasco cerrado" },
     ]);
     const catalogo = contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "catalogo");
@@ -412,6 +412,8 @@ describe("sin número de botella ni frasco «a veces» (D29)", () => {
     for (const { ruta, texto } of textos) {
       expect(texto, ruta).not.toMatch(/\b[A-Z]{1,3}\d{1,4}\b(?!\s*ml)/);
       expect(texto, ruta).not.toMatch(/botella con número|número (de la botella|va)|en la etiqueta|a veces|cuando lo tenemos|cuando tenemos|si no está/i);
+      // Cuando haya envíos a otros lugares, el decant no se ve ni se huele antes de pagar: la premisa ya no es esa (D29, nota).
+      expect(texto, ruta).not.toMatch(/antes de pagar|lo ves,? (y|lo) (lo )?olés|y pagás|recién (ahí|cuando lo tenés)|olés antes|oler antes/i);
     }
   });
 
@@ -428,6 +430,28 @@ describe("sin número de botella ni frasco «a veces» (D29)", () => {
     const respuesta = faq && "items" in faq ? faq.items.find((item) => item.pregunta === "¿Tienen el frasco?")?.respuesta : undefined;
 
     expect(queEs && "frasco" in queEs ? queEs.frasco : "").toBe("Si te gustó, también te vendemos el frasco cerrado.");
-    expect(respuesta).toBe("Sí. También vendemos el frasco cerrado: lo encontrás en la ficha de cada perfume, con su precio.");
+    expect(respuesta).toBe("Sí. También vendemos el frasco cerrado: escribinos por WhatsApp y te pasamos el precio del perfume que quieras.");
+  });
+
+  it("«Cómo pedir» termina en la entrega en mano, sin pagar al recibir, y la respuesta de «¿Es original?» promete el decant junto al frasco", () => {
+    const comoPedir = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "decantsComoPedir");
+    const faq = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "faq");
+    const original = faq && "items" in faq ? faq.items.find((item) => item.pregunta === "¿Es original?")?.respuesta : undefined;
+
+    expect(comoPedir && "pasos" in comoPedir ? comoPedir.pasos[2]?.texto : undefined).toBe("Te lo entregamos en mano en Formosa.");
+    expect(original).toBe("Lo pasamos del frasco del perfume a tu frasquito. En la ficha de cada perfume ves el decant junto al frasco del que sale.");
+  });
+
+  it("«Qué es un decant» dice cuánto rinde cada medida: unas 60 atomizaciones el de 5 ml y unas 120 el de 10 ml (Fabricio, D29)", () => {
+    for (const [nombre, contenido] of [["la plantilla", PLANTILLA_DECANTS.secciones], ["el sitio de muestra", contenidoDeDecants.secciones]] as const) {
+      const queEs = contenido.find((seccion) => seccion.tipo === "decantsQueEs");
+      const medidas = queEs && "medidas" in queEs ? queEs.medidas : [];
+
+      expect(medidas.map(({ cifra, rotulo }) => [cifra, rotulo]), nombre).toEqual([
+        ["5 ml", "unas 60 atomizaciones"],
+        ["10 ml", "unas 120 atomizaciones"],
+        ["100 ml", "Frasco cerrado"],
+      ]);
+    }
   });
 });

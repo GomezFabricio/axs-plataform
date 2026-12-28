@@ -221,8 +221,8 @@ export const seccionesDeMuestraDeDecants: SeccionesDeDecants = {
     explicacion: "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
     frasco: "Si te gustó, también te vendemos el frasco cerrado.",
     medidas: [
-      { cifra: "5 ml", rotulo: "Decant" },
-      { cifra: "10 ml", rotulo: "Decant" },
+      { cifra: "5 ml", rotulo: "unas 60 atomizaciones" },
+      { cifra: "10 ml", rotulo: "unas 120 atomizaciones" },
       { cifra: "100 ml", rotulo: "Frasco cerrado" },
     ],
     imagen: foto(1, "Una mano sostiene un frasquito de vidrio de 10 ml con atomizador y, detrás, la botella de la que sale el decant"),
@@ -237,7 +237,7 @@ export const seccionesDeMuestraDeDecants: SeccionesDeDecants = {
     pasos: [
       { titulo: "Escribinos por WhatsApp", texto: "Contanos qué perfume querés probar y en qué tamaño. Si no sabés cuál, te recomendamos." },
       { titulo: "Coordinamos día y lugar", texto: "Te lo llevamos en mano, en Formosa." },
-      { titulo: "Lo ves, lo olés y pagás", texto: "Recién cuando lo tenés en la mano." },
+      { titulo: "Lo recibís", texto: "Te lo entregamos en mano en Formosa." },
     ],
     mediosDePago: "Efectivo, transferencia o Mercado Pago.",
     zonaDeEntrega: "En mano, en el centro de Formosa. Coordinamos el lugar.",
@@ -458,7 +458,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
       variante: "retratoAlCostado",
       copete: null,
       titulo: "Probá el perfume antes de comprar el frasco.",
-      bajada: "Un poco de la botella en un frasquito de 5 o 10 ml. Lo olés antes de pagar.",
+      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para que lo uses unos días antes de decidir el frasco.",
       botonPrincipal: boton("Ver los perfumes", "catalogo"),
       botonSecundario: { texto: "Escribinos", accion: WHATSAPP },
       imagen: foto(2, "Dos frasquitos de perfume junto a la botella de la que salen, sobre una mesa de madera"),
@@ -473,7 +473,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
       tipo: "catalogo",
       variante: "vitrina",
       titulo: "Los perfumes",
-      bajada: "Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.",
+      bajada: "Cada decant sale del frasco del perfume, pasado a un frasquito de 5 o 10 ml.",
       mostrarFiltros: true,
       gruposDeFiltros: ["casa", "momento", "estacion"],
       minimoParaFiltros: MOLDE_DECANTS.minimoParaFiltros!,
@@ -505,7 +505,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
         {
           pregunta: "¿Es original?",
           respuesta:
-            "Es el perfume de la botella original, pasado a un frasquito. Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.",
+            "Lo pasamos del frasco del perfume a tu frasquito. En la ficha de cada perfume ves el decant junto al frasco del que sale.",
         },
         {
           pregunta: "¿Cuánto dura?",
@@ -513,11 +513,11 @@ export const contenidoDeDecants: ContenidoDeSitio = {
         },
         {
           pregunta: "¿Tienen el frasco?",
-          respuesta: "Sí. También vendemos el frasco cerrado: lo encontrás en la ficha de cada perfume, con su precio.",
+          respuesta: "Sí. También vendemos el frasco cerrado: escribinos por WhatsApp y te pasamos el precio del perfume que quieras.",
         },
         {
           pregunta: "¿Hacen envíos?",
-          respuesta: "Por ahora no. Lo entregamos en mano en Formosa, así lo ves y lo olés antes de pagar.",
+          respuesta: "Por ahora no. Lo entregamos en mano en Formosa.",
         },
         {
           pregunta: "¿Qué me recomendás?",

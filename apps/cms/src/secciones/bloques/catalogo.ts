@@ -152,7 +152,8 @@ function minimoParaFiltrosDe(contexto: ContextoDeArmado): number {
 
 /**
  * Los textos guardados. Los de la vitrina que faltan salen con el de partida (un catálogo que nunca los tuvo se arma igual) y la
- * fuente de la pirámide y la leyenda de la etiqueta, que pueden quedar vacías, salen vacías si no hay nada.
+ * fuente de la pirámide y la leyenda de la etiqueta, que pueden quedar vacías, salen vacías si no hay nada. El de la botella, que ya
+ * no se usa, sale con el de partida si no hay.
  */
 function textosDelCatalogo(bloque: Catalogo): SeccionDeCatalogo["textos"] {
   const guardados = aTextos(bloque.textos, TEXTOS);
@@ -160,7 +161,8 @@ function textosDelCatalogo(bloque: Catalogo): SeccionDeCatalogo["textos"] {
   const completos = Object.fromEntries(
     TEXTOS_DE_LA_VITRINA.map((nombre) => [nombre, guardados[nombre] ?? (opcionales.has(nombre) ? "" : TEXTOS_DE_PARTIDA_DEL_CATALOGO[nombre])]),
   );
-  return { ...guardados, ...completos };
+  // `botella` ya no se muestra ni se valida (D29): un nulo que llegue por la API no rompe el contrato.
+  return { ...guardados, botella: guardados.botella ?? TEXTOS_DE_PARTIDA_DEL_CATALOGO.botella, ...completos };
 }
 
 /** La ayuda con sus tres textos; con alguno vacío es nula, y el sitio no la dibuja. */

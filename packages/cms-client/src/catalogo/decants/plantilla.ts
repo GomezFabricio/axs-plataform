@@ -78,7 +78,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
       visible: true,
       copete: null,
       titulo: "Probá el perfume antes de comprar el frasco.",
-      bajada: "Un poco de la botella en un frasquito de 5 o 10 ml. Lo olés antes de pagar.",
+      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para que lo uses unos días antes de decidir el frasco.",
       botonPrincipal: { texto: "Ver los perfumes", accion: { tipo: "seccion", destino: "catalogo" } },
       botonSecundario: { texto: "Escribinos", accion: WHATSAPP },
       imagen: null,
@@ -95,8 +95,8 @@ export const PLANTILLA_DECANTS: Plantilla = {
       frasco: "Si te gustó, también te vendemos el frasco cerrado.",
       // Las tres medidas de la maqueta (DP13): la del frasco cerrado, porque también se vende; el negocio la saca desde el panel si deja de venderlo.
       medidas: [
-        { cifra: "5 ml", rotulo: "Decant" },
-        { cifra: "10 ml", rotulo: "Decant" },
+        { cifra: "5 ml", rotulo: "unas 60 atomizaciones" },
+        { cifra: "10 ml", rotulo: "unas 120 atomizaciones" },
         { cifra: "100 ml", rotulo: "Frasco cerrado" },
       ],
       imagen: null,
@@ -109,7 +109,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
       variante: "vitrina",
       visible: true,
       titulo: "Los perfumes",
-      bajada: "Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.",
+      bajada: "Cada decant sale del frasco del perfume, pasado a un frasquito de 5 o 10 ml.",
       mostrarFiltros: true,
       gruposDeFiltros: ["casa", "momento", "estacion"],
       presentacionesSinPrecio: "ocultar",
@@ -145,7 +145,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
       pasos: [
         { titulo: "Escribinos por WhatsApp", texto: "Contanos qué perfume querés probar y en qué tamaño. Si no sabés cuál, te recomendamos." },
         { titulo: "Coordinamos día y lugar", texto: "Te lo llevamos en mano, en Formosa." },
-        { titulo: "Lo ves, lo olés y pagás", texto: "Recién cuando lo tenés en la mano." },
+        { titulo: "Lo recibís", texto: "Te lo entregamos en mano en Formosa." },
       ],
       mediosDePago: null,
       zonaDeEntrega: null,
@@ -171,7 +171,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
         {
           pregunta: "¿Es original?",
           respuesta:
-            "Es el perfume de la botella original, pasado a un frasquito. Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.",
+            "Lo pasamos del frasco del perfume a tu frasquito. En la ficha de cada perfume ves el decant junto al frasco del que sale.",
         },
         {
           pregunta: "¿Cuánto dura?",
@@ -179,11 +179,11 @@ export const PLANTILLA_DECANTS: Plantilla = {
         },
         {
           pregunta: "¿Tienen el frasco?",
-          respuesta: "Sí. También vendemos el frasco cerrado: lo encontrás en la ficha de cada perfume, con su precio.",
+          respuesta: "Sí. También vendemos el frasco cerrado: escribinos por WhatsApp y te pasamos el precio del perfume que quieras.",
         },
         {
           pregunta: "¿Hacen envíos?",
-          respuesta: "Por ahora no. Lo entregamos en mano en Formosa, así lo ves y lo olés antes de pagar.",
+          respuesta: "Por ahora no. Lo entregamos en mano en Formosa.",
         },
         {
           pregunta: "¿Qué me recomendás?",

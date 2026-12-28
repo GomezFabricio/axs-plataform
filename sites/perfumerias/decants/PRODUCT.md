@@ -19,9 +19,11 @@ brand
 
 ## Product Purpose
 
-Que **la prueba se vea antes que el adjetivo**: la entrega es en mano en Formosa y el cliente ve y huele el decant antes de pagar. Esa
-es la única prueba que el negocio tiene de verdad: el sitio no muestra ningún número de botella, porque una etiqueta no prueba nada
-(D29 del rediseño de los sitios). Se vende el decant y también el frasco cerrado, y el sitio lo dice sin condiciones. El sitio explica
+Que **la prueba se vea antes que el adjetivo**: en la ficha de cada perfume se ve el decant junto al frasco del que sale, y la entrega
+es en mano en Formosa. El sitio no promete que se huela o se pague en la entrega, porque cuando el negocio ofrezca envíos a otros
+lugares eso ya no valdría; tampoco muestra ningún número de botella, porque una etiqueta no prueba nada (D29 del rediseño de los
+sitios). Se vende el decant y también el frasco cerrado, y el sitio lo dice sin condiciones. «Qué es un decant» dice cuánto rinde cada
+medida: unas 60 atomizaciones el de 5 ml y unas 120 el de 10 ml. El sitio explica
 qué es un decant, deja encontrar un perfume por casa, por momento (día o noche) o por estación, y cierra con un mensaje de WhatsApp
 que empieza con «Hola, vi el sitio» (lo que los socios anotan como origen).
 
@@ -126,8 +128,9 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
 
 ## Design Principles
 
-1. **La prueba antes que el adjetivo:** lo que el negocio puede probar de verdad (la entrega en mano, donde se ve y se huele antes
-   de pagar) va antes que cualquier promesa. Un número de botella no prueba nada y no se muestra (D29).
+1. **La prueba antes que el adjetivo:** lo que el negocio puede mostrar de verdad (el decant junto al frasco del que sale) va antes
+   que cualquier promesa. Un número de botella no prueba nada y no se muestra, y nada del sitio depende de que la entrega sea en mano
+   (D29).
 2. **El contenido es del cliente, el diseño es de Axs:** nada visible se escribe en el código; todo llega del CMS. Los únicos textos
    del sitio son los de la vista previa que venció, el 404 y el error global (`lib/textosDeLaVistaPrevia.ts`, `lib/textosDelSitio.ts`).
 3. **Cuando dudes, quitá, no agregues** (anti-IA, sección 0).

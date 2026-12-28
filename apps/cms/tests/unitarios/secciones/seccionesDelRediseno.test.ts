@@ -76,6 +76,15 @@ describe("los textos de la vitrina", () => {
     expect(armado.textos).toMatchObject({ verLaFicha: "Ver la ficha", piramide: "Pirámide olfativa", botellaAyuda: TEXTOS_DE_PARTIDA_DEL_CATALOGO.botellaAyuda, fuenteDeLaPiramide: "", etiquetaLeyenda: "" });
   });
 
+  it("el texto de la botella, que ya no se muestra, llega con el de partida si la API lo guarda nulo: el contrato no se rompe (D29)", () => {
+    for (const botella of [null, undefined]) {
+      const armado = aContratoCatalogo(catalogo({ textos: { ...catalogo().textos, botella } as Catalogo["textos"] }), CONTEXTO);
+
+      expect(SeccionDeCatalogoSchema.safeParse(armado).success, String(botella)).toBe(true);
+      expect(armado.textos.botella).toBe(TEXTOS_DE_PARTIDA_DEL_CATALOGO.botella);
+    }
+  });
+
   it("los que escribió el cliente llegan tal cual, también la fuente y la leyenda vacías", () => {
     const armado = aContratoCatalogo(catalogo({ textos: { ...catalogo().textos, piramide: "La pirámide", fuenteDeLaPiramide: "", etiquetaLeyenda: null } as Catalogo["textos"] }), CONTEXTO);
 

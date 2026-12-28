@@ -959,8 +959,8 @@ describe("las tres exclusivas del sitio de decants (sección 8 del diseño)", ()
     const seccion = copiaDe("decantsQueEs");
     const medidas = seccion["medidas"] as Array<Record<string, string>>;
     expect(medidas).toEqual([
-      { cifra: "5 ml", rotulo: "Decant" },
-      { cifra: "10 ml", rotulo: "Decant" },
+      { cifra: "5 ml", rotulo: "unas 60 atomizaciones" },
+      { cifra: "10 ml", rotulo: "unas 120 atomizaciones" },
       { cifra: "100 ml", rotulo: "Frasco cerrado" },
     ]);
     expect(validar({ ...seccion, medidas: [] }).ok).toBe(true);
