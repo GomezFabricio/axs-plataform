@@ -66,3 +66,7 @@ cargaba `cms:seed`, que no corre en producción) ya no se puede guardar: se borr
 - **Las migraciones** suman a sus tests los once que la revisión lista, y las fechas se fijan al juntar con cobros.
 
 **Por qué:** el plan se escribió sin leer esos tests y antes de D8. **Si está mal:** las tareas afectadas se rehacen en una ronda.
+
+## D10: El panel le ofrece «Escenario» a decants (2026-12-28)
+
+**Qué:** confirma la parte «a confirmar» de D9: el molde de decants ofrece en el panel la sección de lujo «Escenario» además de los giros. **Por qué:** Fabricio, a la pregunta: «Si». **Si está mal:** se saca del molde sin tocar los datos.
