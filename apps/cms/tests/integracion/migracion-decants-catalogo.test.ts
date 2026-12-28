@@ -112,6 +112,7 @@ describe("la migración del catálogo extendido", () => {
       "intentos_de_cancelar",
       "diseno_empezado",
       "pedidos_de_arrepentimiento",
+      "registro_contenido_borrado",
     ]);
   });
 

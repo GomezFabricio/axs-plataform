@@ -53,6 +53,8 @@ export const CambiosDeAcceso: CollectionConfig = {
         { label: "Perfiles de una persona", value: "perfilesDePersona" },
         { label: "Alcance de una persona", value: "alcanceDePersona" },
         { label: "Contraseña provisoria", value: "claveProvisoria" },
+        // «Borrar el contenido» de un cliente (cobros, sección 14): quién lo hizo y el id del cliente en `despues`.
+        { label: "Contenido borrado", value: "contenidoBorrado" },
       ],
     },
     {

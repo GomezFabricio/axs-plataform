@@ -1565,3 +1565,47 @@ que entra por el link de un cobro único anulado no se aplica:** el cobro queda 
 abre `extraPagado`) y se abre `reembolsoPedido` con el cobro y el id del pago en el detalle, una sola vez. (4) **El diseño por Mercado Pago es
 uno por cliente:** bajo el candado `diseno:<clienta>`, uno pendiente y dentro de su plazo se devuelve en lugar de crear otro (un reintento o
 una segunda pestaña no dejan dos links). Las mitades por transferencia no tienen esa guarda todavía. [Decidido por el controlador]
+
+## D90: Borrar el contenido: lo que la tarea 22b fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **El servicio y la ruta.** `borrarContenido(req, suscripcionId, deps)` en `cobros/servicios/borrarContenido.ts` devuelve
+`{ archivosBorrados, personasBorradas }`; la ficha de Axs lo llama por `POST /api/cobros/panel/axs/borrar-contenido` (`{ suscripcionId,
+nombreDelCliente }`, con lo de `atender.ts` y el prefijo `cobros:axs:`) a través de `borrarContenidoDesdeElPanel`, que pide el **nombre del
+cliente escrito tal como aparece**, recortado, como la baja con el del sitio (`Para borrar el contenido, escribí el nombre del cliente tal como
+aparece.`). El botón de la ficha suma ese campo. (2) **Quién:** una persona con `clientas.borrar`; el actor de sistema se rechaza aunque tenga
+todo (`El contenido de un cliente lo borra una persona de Axs.`, D10). (3) **Cuándo:** por el estado **calculado**, con la regla
+`sePuedeBorrarElContenido` (en `cobros/dominio/estados.ts`), que usa también la ficha para ofrecer el botón: `vencida`, o `dadaDeBaja` con
+`seBorraDesde` guardado y pasado. Se niega además si el cliente tiene **otra suscripción viva** (`Este cliente tiene otra suscripción viva: su
+contenido no se borra.`), si ya se borró (`El contenido de este cliente ya se borró.`) o si una foto o un video suyo está en el sitio o en un
+producto de **otro** cliente (`Una foto o un video de este cliente está en el sitio o en un producto de otro cliente: reemplazalo ahí antes de
+borrar.`): borrarlo le cambiaría el contenido a ese otro cliente (la clave foránea lo dejaría vacío sin aviso). (4) **Qué borra**, en la
+transacción del candado de la suscripción: el sitio con sus versiones, los productos, las fotos y los videos, en ese orden, con
+`db.deleteVersions` y `db.deleteMany`, sin hooks (M13: el borrado de Payload saca el archivo del disco antes de borrar la fila); las personas del
+tipo cliente cuya única clienta es esa, con sus preferencias (como `deleteUserPreferences` de Payload), y a las demás les quita ese cliente con
+`db.updateOne`, sin tocar sus perfiles. **Una persona de Axs nunca se borra**, aunque ese fuera su único cliente asignado: pierde el cliente,
+como cuando se borra un cliente desde `clientas`. Los débitos que todavía cobran pasan a `cancelando` (`pasarACancelandoLosQueCobran`) y su
+cancelación se pide después de confirmar, por `cerrarConLosDebitos` (D47, D49): una suscripción `vencida` por débito automático podía seguir
+cobrando. La clienta queda anonimizada (`dominio` en nulo) y la suscripción `borrada`, con la `terminadaEn` de la baja o, si no había, la de
+ese momento, y su entrada en el historial. No toca `cobros`, `avisos-de-pago`, `revisiones-de-cobros` ni `sucesos-pendientes` (D42): la revisión
+`contenidoParaBorrar` que abrió `cobros:avanzar` queda abierta para que Axs la resuelva. (5) **Los archivos del disco, después de confirmar.**
+Uno que ya no está no es un error. Uno que no se puede borrar deja una línea en el log, sin nombres, y una revisión `contenidoParaBorrar` nueva
+con el lugar de cada archivo, abierta directo y no con `abrirRevision` (que la juntaría con la de `cobros:avanzar`); no deshace nada.
+(6) **El registro de cambios de acceso.** La acción `contenidoBorrado` (G8) lleva al autor y su correo, y el cliente en `despues` (`{ clienta
+}`), nada del contenido. **Sin una columna `clienta`:** el id alcanza (la fila del cliente queda), y una columna nueva en `cambios_de_acceso`
+la perdería la reversión de `_perfiles_y_alcance` de `migracion-de-perfiles.test.ts`, que vuelve a crear la tabla. Además, cada persona que se
+borró deja las entradas de borrar una persona (`perfilesDePersona` y `alcanceDePersona` con su correo) y cada una a la que se le quitó el
+cliente, la `alcanceDePersona` de borrar un cliente, todas a nombre de quien borró (`anotarContenidoBorrado` en `registroDeCambios.ts`): el
+borrado corre como el sistema y quién lo pidió se lee antes. El inicio de Axs lo cuenta como «<autor> borró el contenido de un cliente».
+(7) **La migración** `20261228_221500_registro_contenido_borrado` suma solo el valor; su `down()` se niega si alguna entrada lo usa
+(`No se puede revertir el registro del contenido borrado: la tabla «cambios_de_acceso» tiene datos. Revertir borraría cobros o registros.`) y
+su negativa va primera en la tanda. `migracion-del-panel.test.ts` la baja antes de `_panel_personas` y la sube después. (8) **Lo que queda con
+datos de la persona que pagó:** `suscripciones.correoDelPagador`, los `pedidos-de-arrepentimiento` y los `avisos-enviados` son el registro de
+lo contratado y de lo que se le avisó, como el libro de cobros, y no se tocan. (9) **El arrastre de los archivos públicos** (los de un cliente
+sin servicio se siguen entregando por su dirección, `archivosDeClienta.ts:71`) **no se cierra en esta tarea:** la sección 7 saca del aire el
+sitio, no los archivos; cerrarlo pediría leer la suscripción en cada pedido de cada foto de todos los sitios, y un cliente pausado que vuelve a
+pagar necesita que sus fotos sigan ahí. Después del borrado los archivos ya no existen; la caché de la CDN la resuelve el proyecto 8.
+**Por qué:** son las formas que el plan no fijaba y que el proyecto 6 y el 8 leen. **Si está mal:** (4) borrar también a una persona de Axs con
+un solo cliente es una condición de `personasDelCliente`; (5) un reintento automático de los archivos sería una corrida de `cobros:conciliar`
+sobre esas revisiones; (9) cerrar los archivos de un cliente sin servicio es una regla más en `accesoArchivosDeClienta`. [Propuesta, a
+confirmar por Fabricio: la confirmación con el nombre del cliente; que una persona de Axs no se borre; rechazar con un archivo usado por otro
+cliente; dejar abierta la revisión de `cobros:avanzar`; que el correo de quien pagó quede en la suscripción; los archivos de un cliente pausado]

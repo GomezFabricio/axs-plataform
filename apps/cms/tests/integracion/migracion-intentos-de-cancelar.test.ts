@@ -53,11 +53,12 @@ async function conIntentos(intentosDeCancelar: number | null): Promise<() => Pro
 }
 
 describe("la migración de los intentos de cancelar", () => {
-  it("va después de los avisos que no salieron y antes del diseño empezado y de los pedidos de arrepentimiento, que bajan antes", () => {
-    expect(migrations.at(-3)?.name).toBe(INTENTOS.name);
-    expect(migrations.at(-4)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_diseno_empezado")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+  it("va después de los avisos que no salieron y antes del diseño empezado, de los pedidos de arrepentimiento y del registro del contenido borrado, que bajan antes", () => {
+    expect(migrations.at(-4)?.name).toBe(INTENTOS.name);
+    expect(migrations.at(-5)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
   });
 
   it("la columna es un número que queda vacío: los débitos que ya estaban no llevan ningún intento", async () => {

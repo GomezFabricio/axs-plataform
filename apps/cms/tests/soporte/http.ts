@@ -23,6 +23,7 @@ import * as rutaAxsFactura from "@/app/api/cobros/panel/axs/factura/route";
 import * as rutaAxsReembolso from "@/app/api/cobros/panel/axs/reembolso/route";
 import * as rutaAxsRevision from "@/app/api/cobros/panel/axs/revision/route";
 import * as rutaAxsDisenoEmpezado from "@/app/api/cobros/panel/axs/diseno-empezado/route";
+import * as rutaAxsBorrarContenido from "@/app/api/cobros/panel/axs/borrar-contenido/route";
 import * as rutaAbrirVistaPrevia from "@/app/api/sitios/[slug]/abrir-vista-previa/route";
 import * as rutaContenido from "@/app/api/sitios/[slug]/contenido/route";
 import * as rutaVistaEnVivo from "@/app/api/sitios/[slug]/vista-previa/route";
@@ -167,6 +168,7 @@ export async function pedir(
     "/api/cobros/panel/axs/reembolso": rutaAxsReembolso,
     "/api/cobros/panel/axs/revision": rutaAxsRevision,
     "/api/cobros/panel/axs/diseno-empezado": rutaAxsDisenoEmpezado,
+    "/api/cobros/panel/axs/borrar-contenido": rutaAxsBorrarContenido,
   };
   if (Object.hasOwn(deAxs, pathname)) {
     if (metodo !== "POST") throw new Error(`${pathname} solo atiende POST, no ${metodo}`);

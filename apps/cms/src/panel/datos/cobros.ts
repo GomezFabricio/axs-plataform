@@ -1,6 +1,6 @@
 import type { ClaveDePlan, Periodicidad } from "@axs/cms-client/claves";
 import type { PayloadRequest, Where } from "payload";
-import { ESTADOS_DE_SUSCRIPCION, calcularEstado, tienePeriodicidadQueNoSeAplica } from "../../cobros/dominio/estados";
+import { ESTADOS_DE_SUSCRIPCION, calcularEstado, sePuedeBorrarElContenido, tienePeriodicidadQueNoSeAplica } from "../../cobros/dominio/estados";
 import type { DiasDeCobro, EstadoDeSuscripcion } from "../../cobros/dominio/estados";
 import { diaArgentino } from "../../cobros/dominio/periodos";
 import { aumentosSinAvisar } from "../../cobros/servicios/aumentos";
@@ -556,8 +556,7 @@ export async function fichaDeSuscripcion(req: PayloadRequest, id: number, opcion
       cancelarCambio: hayCambio,
       disenoEmpezado: s.plan === "aMedida" && s.disenoEmpezadoEn == null && viva,
       crearOtra: !viva,
-      borrarContenido:
-        puede(persona, "clientas.borrar") && (estado === "vencida" || (estado === "dadaDeBaja" && seBorraDesde !== null && seBorraDesde.getTime() <= ahora.getTime())),
+      borrarContenido: puede(persona, "clientas.borrar") && sePuedeBorrarElContenido(estado, seBorraDesde, ahora),
       anotarFactura: true,
     },
   };

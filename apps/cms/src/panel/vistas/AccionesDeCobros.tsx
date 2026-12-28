@@ -25,7 +25,6 @@ export const RUTAS_DE_AXS = {
   reembolso: "/api/cobros/panel/axs/reembolso",
   revision: "/api/cobros/panel/axs/revision",
   disenoEmpezado: "/api/cobros/panel/axs/diseno-empezado",
-  /** La de «Borrar el contenido» la crea la tarea 22b. */
   borrarContenido: "/api/cobros/panel/axs/borrar-contenido",
   confirmarTransferencia: "/api/cobros/panel/transferencias/confirmar",
   rechazarTransferencia: "/api/cobros/panel/transferencias/rechazar",
@@ -177,11 +176,15 @@ export function MarcarElDisenoEmpezado({ suscripcionId }: { suscripcionId: numbe
   );
 }
 
-/** «Borrar el contenido» (sección 14, D42): la acción es de la tarea 22b; acá solo se ofrece cuando corresponde. */
-export function BorrarElContenido({ suscripcionId }: { suscripcionId: number }): React.ReactElement {
+/**
+ * «Borrar el contenido» (sección 14, D42), solo cuando corresponde: la pregunta y el nombre del cliente escrito tal como aparece, que el
+ * servidor vuelve a comparar (`borrarContenidoDesdeElPanel`).
+ */
+export function BorrarElContenido({ suscripcionId, nombreDelCliente }: { suscripcionId: number; nombreDelCliente: string }): React.ReactElement {
   const textos = TEXTOS.borrar;
   return (
     <AccionDeAxs
+      campos={[{ nombre: "nombreDelCliente", etiqueta: textos.campo.replace("{{nombre}}", nombreDelCliente), tipo: "texto", requerido: true, largoMaximo: 200 }]}
       cuerpo={{ suscripcionId }}
       enviando={textos.enviando}
       error={textos.error}

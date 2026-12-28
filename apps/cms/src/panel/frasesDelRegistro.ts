@@ -40,6 +40,8 @@ export function fraseDelCambio(entrada: EntradaParaLaFrase): string {
       return `${autor} cambió los clientes de ${persona}`;
     case "claveProvisoria":
       return `${autor} restableció la contraseña de ${persona}`;
+    case "contenidoBorrado":
+      return `${autor} borró el contenido de un cliente`;
   }
 }
 
@@ -56,6 +58,8 @@ export function iconoDelCambio(accion: AccionDeRegistro): string {
       return "storefront";
     case "claveProvisoria":
       return "key";
+    case "contenidoBorrado":
+      return "trash";
   }
 }
 

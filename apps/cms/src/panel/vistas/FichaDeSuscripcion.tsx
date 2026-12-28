@@ -143,7 +143,7 @@ function acciones(ficha: Ficha): React.ReactElement | null {
         {posibles.cancelarCambio ? <CancelarCambioDePlan suscripcionId={ficha.id} /> : null}
         {posibles.disenoEmpezado ? <MarcarElDisenoEmpezado suscripcionId={ficha.id} /> : null}
         {posibles.cortesia ? <PasarACortesia clientaId={ficha.clienta.id} /> : null}
-        {posibles.borrarContenido ? <BorrarElContenido suscripcionId={ficha.id} /> : null}
+        {posibles.borrarContenido ? <BorrarElContenido nombreDelCliente={ficha.clienta.nombre} suscripcionId={ficha.id} /> : null}
       </div>
     </section>
   );

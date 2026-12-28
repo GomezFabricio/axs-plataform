@@ -32,6 +32,13 @@ const MIGRACIONES_POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_pedidos_de_arrepentimiento", "_pedidos_de_arrepentimiento"),
 ];
 
+/**
+ * La migración que vino después y suma un valor al tipo de la acción del registro: la del registro del contenido borrado (tarea 22b del
+ * proyecto de cobros). Revertir `_panel_personas` rearma ese tipo con una lista fija de antes, sin ese valor: en una reversión de verdad
+ * baja antes y sube después, y este test lo hace igual (G8 del preflight de cobros).
+ */
+const POSTERIORES_DE_LA_ACCION = migracionesEntre("_registro_contenido_borrado", "_registro_contenido_borrado");
+
 /** Una migración de este cambio, por el final de su nombre. */
 function migracionDelCambio(sufijo: string) {
   return migracionDelTramo(MIGRACIONES_DEL_CAMBIO, sufijo);
@@ -76,6 +83,14 @@ async function elTipoTieneLaAccion(): Promise<boolean> {
     JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
     WHERE pg_type.typname = 'enum_cambios_de_acceso_accion' AND pg_enum.enumlabel = 'claveProvisoria'`);
   return Number(rows[0]?.["total"]) > 0;
+}
+
+/** Los valores del tipo de la acción del registro, en su orden. */
+async function valoresDeLaAccion(): Promise<string[]> {
+  const { rows } = await payload.db.drizzle.execute(sql`
+    SELECT pg_enum.enumlabel AS valor FROM pg_enum JOIN pg_type ON pg_type.oid = pg_enum.enumtypid
+    WHERE pg_type.typname = 'enum_cambios_de_acceso_accion' ORDER BY pg_enum.enumsortorder`);
+  return rows.map((fila) => String(fila["valor"]));
 }
 
 /** Cuántas entradas del registro guardan la acción `claveProvisoria`. */
@@ -151,6 +166,7 @@ describe("campos de la contraseña provisoria", () => {
     });
     expect(await entradasDeClaveProvisoria()).toBe(1);
 
+    for (const posterior of [...POSTERIORES_DE_LA_ACCION].reverse()) await posterior.down(argumentos);
     await migracion.down(argumentos);
     try {
       expect(await columnasNuevasQueExisten()).toEqual([]);
@@ -158,10 +174,21 @@ describe("campos de la contraseña provisoria", () => {
       expect(await entradasDeClaveProvisoria()).toBe(0);
     } finally {
       await migracion.up(argumentos);
+      for (const posterior of POSTERIORES_DE_LA_ACCION) await posterior.up(argumentos);
     }
 
     expect(await columnasNuevasQueExisten()).toEqual(COLUMNAS_NUEVAS);
     expect(await elTipoTieneLaAccion()).toBe(true);
+    // La del registro del contenido borrado volvió a subir después: el tipo tiene otra vez su valor, al final.
+    expect(await valoresDeLaAccion()).toEqual([
+      "perfilCreado",
+      "perfilEditado",
+      "perfilBorrado",
+      "perfilesDePersona",
+      "alcanceDePersona",
+      "claveProvisoria",
+      "contenidoBorrado",
+    ]);
   });
 });
 

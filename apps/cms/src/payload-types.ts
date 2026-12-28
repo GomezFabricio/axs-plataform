@@ -2289,7 +2289,8 @@ export interface CambiosDeAcceso {
     | 'perfilBorrado'
     | 'perfilesDePersona'
     | 'alcanceDePersona'
-    | 'claveProvisoria';
+    | 'claveProvisoria'
+    | 'contenidoBorrado';
   autor?: (number | null) | Usuario;
   /**
    * El cambio lo hizo el sistema, no una persona.

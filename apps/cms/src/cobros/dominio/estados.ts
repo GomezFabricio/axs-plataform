@@ -142,3 +142,12 @@ export function tienePeriodicidadQueNoSeAplica(s: {
   const pedida = s.cambioPendiente?.periodicidad;
   return s.medio === "automatico" && pedida != null && pedida !== s.periodicidad;
 }
+
+/**
+ * La regla de «Borrar el contenido» sobre el estado calculado (sección 14, D42): `vencida`, o `dadaDeBaja` con `seBorraDesde` guardado y
+ * ya llegado. La usan el servicio (`borrarContenido`) y la ficha de Axs, que ofrece el botón con la misma regla.
+ */
+export function sePuedeBorrarElContenido(estado: EstadoDeSuscripcion, seBorraDesde: Date | null, ahora: Date): boolean {
+  if (estado === "vencida") return true;
+  return estado === "dadaDeBaja" && seBorraDesde !== null && seBorraDesde.getTime() <= ahora.getTime();
+}

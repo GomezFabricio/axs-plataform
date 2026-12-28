@@ -813,6 +813,7 @@ export const TEXTOS_DEL_PANEL = {
         enviando: "Borrando…",
         error: "No se pudo borrar el contenido. Volvé a intentarlo.",
         pregunta: "Se borran el sitio, sus fotos, videos y productos, y las personas que solo eran de este cliente. Los cobros quedan. No se deshace. ¿Seguís?",
+        campo: "Para confirmar, escribí el nombre del cliente: {{nombre}}",
         confirmar: "Sí, borrar",
         volver: "No, volver",
       },
