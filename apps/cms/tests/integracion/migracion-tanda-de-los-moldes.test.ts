@@ -24,7 +24,7 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_rediseno_portada");
+const TANDA = migracionesEntre("_marca_personal_valores", "_rediseno_secciones");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -84,6 +84,7 @@ describe("la tanda de los moldes al bajar", () => {
       "rediseno_productos",
       "rediseno_valores",
       "rediseno_portada",
+      "rediseno_secciones",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });

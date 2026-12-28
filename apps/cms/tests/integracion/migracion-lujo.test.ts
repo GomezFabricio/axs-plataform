@@ -40,6 +40,9 @@ const POSTERIORES = [
   ...migracionesEntre("_decants_valores", "_decants_valores"),
   ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
   ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
+  // Los campos de las secciones del rediseño (tarea 4): la bajada y los textos de los giros, columnas de las tablas de la pasarela que
+  // la de bloques de esta tanda suelta y vuelve a crear sin ellas: baja antes y sube después, la última de todas.
+  ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
 ];
 
 /** Los tipos enumerados a los que la de valores les suma valores. */

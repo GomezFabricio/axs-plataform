@@ -91,6 +91,12 @@ export const PLANTILLA_DECANTS: Plantilla = {
       titulo: "Qué es un decant",
       explicacion: "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
       frasco: "Si te gustó, también vendemos el frasco cerrado, cuando lo tenemos.",
+      // Las tres medidas de la maqueta (DP13): la del frasco cerrado solo se ve si el negocio lo tiene, y se saca desde el panel si no.
+      medidas: [
+        { cifra: "5 ml", rotulo: "Decant" },
+        { cifra: "10 ml", rotulo: "Decant" },
+        { cifra: "100 ml", rotulo: "Frasco cerrado" },
+      ],
       imagen: null,
       leyenda: "El decant junto a la botella de la que sale.",
       boton: null,
@@ -106,6 +112,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
       presentacionesSinPrecio: "ocultar",
       ...CONSULTA_DE_UN_PERFUME,
       textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Ninguno con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
+      ayuda: null,
       productos: [],
     },
     {
@@ -208,6 +215,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
       visible: true,
       titulo: "Escribinos",
       bajada: "Estamos en Formosa.",
+      imagen: null,
       // El Instagram del negocio todavía no existe: se suma cuando esté.
       enlaces: [{ texto: "Escribinos por WhatsApp", icono: "whatsapp-logo", accion: WHATSAPP, destacado: true }],
     },

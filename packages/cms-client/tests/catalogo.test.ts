@@ -39,6 +39,8 @@ import {
   VARIANTES,
   VARIANTES_DE_LUJO,
   anclaDe,
+  anclaDeProducto,
+  anclasDeProductos,
   armarMolde,
   claveDeComparacion,
   esMoldeGenerico,
@@ -990,5 +992,71 @@ describe("vocabulario de producto", () => {
     expect(normalizarNumeroDeBotella("B07")).toBe("B07");
     expect(normalizarNumeroDeBotella("")).toBeNull();
     expect(normalizarNumeroDeBotella("   ")).toBeNull();
+  });
+});
+
+describe("las anclas de los perfumes (G4 y DP9 del rediseño)", () => {
+  it("el ancla es «<casa> <nombre>» en minúscula, sin tildes y con guiones: las diez de decants son sus slugs", () => {
+    expect(anclaDeProducto("Afnan", "9pm")).toBe("afnan-9pm");
+    expect(anclaDeProducto("Al Haramain", "Amber Oud Gold Edition")).toBe("al-haramain-amber-oud-gold-edition");
+    expect(anclaDeProducto("Armaf", "Club de Nuit Intense Man")).toBe("armaf-club-de-nuit-intense-man");
+    expect(anclaDeProducto("Lattafa", "Khamrah Waha")).toBe("lattafa-khamrah-waha");
+  });
+
+  it("anclaDe no sirve para un perfume: deja el espacio y las mayúsculas (por eso hay un slugificador propio)", () => {
+    expect(anclaDe("Afnan 9pm" as TipoDeSeccion)).toBe("Afnan 9pm");
+  });
+
+  it("quita las tildes y pasa la ñ a n", () => {
+    expect(anclaDeProducto("Maison Alhambra", "Éclat d'Ambré")).toBe("maison-alhambra-eclat-d-ambre");
+    expect(anclaDeProducto("Piñón", "Año Nuevo")).toBe("pinon-ano-nuevo");
+    expect(anclaDeProducto("Peñaflor", "NIÑO")).toBe("penaflor-nino");
+    expect(anclaDeProducto("An\u0303o", "Viejo"), "la ñ con la tilde suelta").toBe("ano-viejo");
+  });
+
+  it("cada tramo de símbolos, espacios o signos es un solo guion, y los extremos no llevan", () => {
+    expect(anclaDeProducto("Dior", "J'adore (Eau)!")).toBe("dior-j-adore-eau");
+    expect(anclaDeProducto("  Zahir  ", "  Noir -- N°5 ")).toBe("zahir-noir-n-5");
+    expect(anclaDeProducto("¡Casa!", "...Nombre...")).toBe("casa-nombre");
+  });
+
+  it("un nombre de puros símbolos no deja el ancla vacía", () => {
+    expect(anclaDeProducto("***", "???")).toBe("perfume");
+  });
+
+  it("anclasDeProductos da una por producto, con el id como clave y en el orden de la lista", () => {
+    const anclas = anclasDeProductos([
+      { id: 7, casa: "Afnan", nombre: "9pm" },
+      { id: 3, casa: "Lattafa", nombre: "Asad Bourbon" },
+    ]);
+    expect([...anclas]).toEqual([
+      [7, "afnan-9pm"],
+      [3, "lattafa-asad-bourbon"],
+    ]);
+  });
+
+  it("dos perfumes con la misma casa y el mismo nombre dan dos anclas distintas: la repetida suma su id", () => {
+    const anclas = anclasDeProductos([
+      { id: 4, casa: "Afnan", nombre: "9pm" },
+      { id: 9, casa: "afnan", nombre: "9PM" },
+      { id: 12, casa: "Afnan", nombre: "9pm" },
+    ]);
+    expect(anclas.get(4)).toBe("afnan-9pm");
+    expect(anclas.get(9)).toBe("afnan-9pm-9");
+    expect(anclas.get(12)).toBe("afnan-9pm-12");
+    expect(new Set(anclas.values()).size).toBe(3);
+  });
+
+  it("un perfume cuyo ancla con el id choca con la de otro sigue siendo único", () => {
+    const anclas = anclasDeProductos([
+      { id: 5, casa: "Afnan", nombre: "9pm" },
+      { id: 6, casa: "Afnan", nombre: "9pm" },
+      { id: 7, casa: "Afnan", nombre: "9pm 6" },
+    ]);
+    expect([...anclas.values()]).toEqual(["afnan-9pm", "afnan-9pm-6", "afnan-9pm-6-7"]);
+  });
+
+  it("sin perfumes no hay anclas", () => {
+    expect(anclasDeProductos([]).size).toBe(0);
   });
 });

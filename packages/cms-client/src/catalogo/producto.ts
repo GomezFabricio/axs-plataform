@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MedioOSiluetaSchema, MedioSchema } from "../esquemas";
 import { PrecioSchema } from "./esquemas";
-import { ESTACIONES, FAMILIAS_OLFATIVAS, GENEROS, MAXIMO_DE_NOTAS_SIMPLES, MOMENTOS } from "./productos";
+import { ESTACIONES, FAMILIAS_OLFATIVAS, GENEROS, MAXIMO_DE_NOTAS_SIMPLES, MOMENTOS, claveDeComparacion } from "./productos";
 
 /*
  * El producto armado para el sitio. Vive en su propio módulo, y no en `contrato.ts`, porque lo usan el contrato y las secciones
@@ -50,3 +50,34 @@ export const ProductoSchema = z.object({
   imagenDelDecant: MedioSchema.nullable(),
   imagenDelDecantIlustrativa: z.boolean(),
 });
+
+/**
+ * El ancla de un perfume en la página (`#perfume/<ancla>`): «<casa> <nombre>» sin tildes ni ñ, en minúscula y con un guion por cada
+ * tramo de lo que no es letra ni número, sin guiones en los extremos (G4 del rediseño de los sitios). «Afnan» y «9pm» dan
+ * `afnan-9pm`. No es `anclaDe`, que es para el tipo de una sección y no arma nada de un texto con espacios. Un nombre sin ninguna
+ * letra ni número da `perfume`.
+ */
+export function anclaDeProducto(casa: string, nombre: string): string {
+  const ancla = claveDeComparacion(`${casa} ${nombre}`)
+    .replaceAll("ñ", "n")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return ancla === "" ? "perfume" : ancla;
+}
+
+/**
+ * El ancla de cada perfume, por su id y en el orden de la lista (DP9 del rediseño): la de «<casa> <nombre>», y a un perfume que repite
+ * una ya tomada (misma casa y mismo nombre) se le suma `-<id>`. Las usan la vitrina y la pasarela para que una ficha tenga su dirección.
+ * Dos perfumes nunca comparten ancla, ni por el sufijo.
+ */
+export function anclasDeProductos(productos: ReadonlyArray<{ id: number; casa: string; nombre: string }>): ReadonlyMap<number, string> {
+  const anclas = new Map<number, string>();
+  const tomadas = new Set<string>();
+  for (const { id, casa, nombre } of productos) {
+    let ancla = anclaDeProducto(casa, nombre);
+    while (tomadas.has(ancla)) ancla = `${ancla}-${id}`;
+    tomadas.add(ancla);
+    anclas.set(id, ancla);
+  }
+  return anclas;
+}

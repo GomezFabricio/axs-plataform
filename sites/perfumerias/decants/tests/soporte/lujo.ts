@@ -27,10 +27,11 @@ export function pasarelaDeDecants(): SeccionDe<"pasarelaDeProductos"> {
     variante: "escenario",
     titulo: "Cuatro botellas de la casa",
     nota: null,
+    bajada: null,
     diapositivas: (MATERIAL.pasarelaDeProductos ?? []).map((material) => ({ producto: perfumeDe(material), material })),
     accion: { tipo: "whatsapp", mensaje: null },
     mensajeDeConsulta: "Hola, quiero consultar por el {producto} en {presentacion}.",
-    textos: { consultar: "Consultar", anterior: "Ver la anterior", siguiente: "Ver la siguiente" },
+    textos: { consultar: "Consultar", anterior: "Ver la anterior", siguiente: "Ver la siguiente", pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro", verLaFicha: "Ver la ficha", indice: "Perfumes" },
   };
 }
 

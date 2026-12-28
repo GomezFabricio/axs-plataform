@@ -1,5 +1,10 @@
-import type { Field, GroupField, RelationshipField, TextField, Where } from "payload";
-import { MARCADOR_DEL_NUMERO_DE_BOTELLA, TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "@axs/cms-client";
+import type { Condition, Field, GroupField, RelationshipField, TextField, Where } from "payload";
+import {
+  MARCADOR_DEL_NUMERO_DE_BOTELLA,
+  TEXTOS_DE_LA_VITRINA_OPCIONALES,
+  TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
+  TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+} from "@axs/cms-client";
 import { idDeRelacion } from "../../permisos/persona";
 import { campoAccion, campoTexto } from "./comunes";
 
@@ -28,6 +33,21 @@ const ETIQUETAS_DE_LOS_TEXTOS = {
   prueba: "Leyenda de la foto de prueba",
   mediosDePago: "Rótulo de los medios de pago",
   zonaDeEntrega: "Rótulo de la zona de entrega",
+  verLaFicha: "Botón de la ficha",
+  presentacion: "Rótulo de la presentación",
+  piramide: "Título de la pirámide",
+  botellaEnUso: "Rótulo de la botella en uso",
+  salidaCuando: "Cuándo se huelen las notas de salida",
+  corazonCuando: "Cuándo se huelen las notas de corazón",
+  fondoCuando: "Cuándo se huelen las notas de fondo",
+  fuenteDeLaPiramide: "Fuente de la pirámide",
+  botellaAyuda: "Ayuda del número de botella",
+  mensajeQueSeAbre: "Rótulo del mensaje de WhatsApp",
+  etiquetaLeyenda: "Leyenda de la etiqueta",
+  pausar: "Para pausar el giro",
+  seguir: "Para seguir el giro",
+  verElGiro: "Para ver el giro",
+  indice: "Nombre del índice de perfumes",
 } as const;
 
 export type TextoDeProductos = keyof typeof ETIQUETAS_DE_LOS_TEXTOS;
@@ -41,14 +61,56 @@ export const MENSAJE_DEL_MARCADOR_DE_LA_BOTELLA = `Tiene que incluir ${MARCADOR_
 /** Los tres textos nuevos del catálogo (sitio de decants): se ven en la ficha de un perfume con esos datos. */
 export const TEXTOS_DE_DECANTS = ["paraCuando", "botella", "prueba"] as const satisfies readonly TextoDeProductos[];
 
-/** La leyenda de la foto de prueba es una frase, no el rótulo de un botón: admite más. */
-const LARGO_DE_LA_LEYENDA_DE_LA_PRUEBA = 80;
+/**
+ * Los once textos de la vitrina del catálogo (DP13 del rediseño de los sitios): los dibuja solo la variante `vitrina`, y en las demás
+ * el panel no los muestra. Todo catálogo los guarda, con su texto de partida.
+ */
+export const TEXTOS_DE_LA_VITRINA = [
+  "verLaFicha",
+  "presentacion",
+  "piramide",
+  "botellaEnUso",
+  "salidaCuando",
+  "corazonCuando",
+  "fondoCuando",
+  "fuenteDeLaPiramide",
+  "botellaAyuda",
+  "mensajeQueSeAbre",
+  "etiquetaLeyenda",
+] as const satisfies readonly TextoDeProductos[];
+
+/** Los textos de la pasarela de giros: pausar, seguir, ver el giro, abrir la ficha y el nombre del índice. */
+export const TEXTOS_DE_LOS_GIROS = ["pausar", "seguir", "verElGiro", "verLaFicha", "indice"] as const satisfies readonly TextoDeProductos[];
+
+/** El largo de los textos que no son el rótulo de un botón: frases y leyendas, cada una con su tope (DP13). */
+const LARGO_DE_LOS_TEXTOS_LARGOS: Partial<Record<TextoDeProductos, number>> = {
+  prueba: 80,
+  salidaCuando: 40,
+  corazonCuando: 40,
+  fondoCuando: 40,
+  fuenteDeLaPiramide: 60,
+  botellaAyuda: 120,
+  mensajeQueSeAbre: 60,
+  etiquetaLeyenda: 80,
+  indice: 40,
+};
+
+/** Los textos de partida de un campo: los del catálogo y los de la pasarela de giros, que comparten `verLaFicha` con el mismo texto. */
+const TEXTOS_DE_PARTIDA: Readonly<Record<string, string>> = { ...TEXTOS_DE_PARTIDA_DEL_CATALOGO, ...TEXTOS_DE_PARTIDA_DE_LA_PASARELA };
 
 /** Lo que cada texto nuevo explica en el panel. */
 const DESCRIPCION_DE_LOS_TEXTOS: Partial<Record<TextoDeProductos, string>> = {
   paraCuando: "Encabeza la línea de momentos y estaciones de la ficha. Ej: Para cuándo",
   botella: `Va junto a la foto de prueba. ${MARCADOR_DEL_NUMERO_DE_BOTELLA} se cambia por el número de la botella. Ej: Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`,
   prueba: "Va debajo de la foto de prueba. Ej: El decant junto a la botella de la que sale.",
+  salidaCuando: "Va junto al título de las notas de salida de la ficha. Ej: lo primero que olés",
+  corazonCuando: "Va junto al título de las notas de corazón de la ficha. Ej: cuando se asienta",
+  fondoCuando: "Va junto al título de las notas de fondo de la ficha. Ej: lo que queda en la piel",
+  fuenteDeLaPiramide: "Va debajo de la pirámide. Vacío, no se muestra. Ej: Pirámide según Fragrantica.",
+  botellaAyuda: "Explica el número de botella en la ficha. Ej: Ese número va impreso en la etiqueta de tu decant.",
+  mensajeQueSeAbre: "Va antes del mensaje que se escribe al abrir WhatsApp. Ej: Se abre WhatsApp con este mensaje:",
+  etiquetaLeyenda: "Va junto a la imagen de la etiqueta con el número. Vacío, no se muestra.",
+  indice: "Lo lee quien usa un lector de pantalla para nombrar la lista de perfumes.",
 };
 
 /**
@@ -56,28 +118,31 @@ const DESCRIPCION_DE_LOS_TEXTOS: Partial<Record<TextoDeProductos, string>> = {
  * ya existían, los tienen) y el de la botella tiene que llevar el marcador del número: sin él no diría de qué botella sale el
  * decant. Lo hace cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`), que también corre en un borrador.
  */
-function campoDeUnTexto(nombre: TextoDeProductos): TextField {
-  const esDeDecants = (TEXTOS_DE_DECANTS as readonly string[]).includes(nombre);
-  const largo = nombre === "prueba" ? LARGO_DE_LA_LEYENDA_DE_LA_PRUEBA : LARGO_DE_UN_TEXTO;
-  const campo = campoTexto(nombre, ETIQUETAS_DE_LOS_TEXTOS[nombre], largo, { descripcion: DESCRIPCION_DE_LOS_TEXTOS[nombre] });
+function campoDeUnTexto(nombre: TextoDeProductos, condicion?: Condition): TextField {
+  const largo = LARGO_DE_LOS_TEXTOS_LARGOS[nombre] ?? LARGO_DE_UN_TEXTO;
+  const opcional = (TEXTOS_DE_LA_VITRINA_OPCIONALES as readonly string[]).includes(nombre);
+  const campo = campoTexto(nombre, ETIQUETAS_DE_LOS_TEXTOS[nombre], largo, { descripcion: DESCRIPCION_DE_LOS_TEXTOS[nombre], obligatorio: !opcional });
   return {
     ...campo,
-    ...(esDeDecants ? { defaultValue: TEXTOS_DE_PARTIDA_DEL_CATALOGO[nombre as (typeof TEXTOS_DE_DECANTS)[number]] } : {}),
+    ...(Object.hasOwn(TEXTOS_DE_PARTIDA, nombre) ? { defaultValue: TEXTOS_DE_PARTIDA[nombre] } : {}),
+    ...(condicion ? { admin: { ...campo.admin, condition: condicion } } : {}),
     ...(nombre === "botella" ? { custom: { marcadorObligatorio: MARCADOR_DEL_NUMERO_DE_BOTELLA, mensajeDelMarcador: MENSAJE_DEL_MARCADOR_DE_LA_BOTELLA } } : {}),
   };
 }
 
 /**
- * El grupo `textos` con esos textos, cada uno obligatorio y de hasta `LARGO_DE_UN_TEXTO` caracteres (80 el de la leyenda de la
- * prueba).
+ * El grupo `textos` con esos textos, cada uno obligatorio y de hasta `LARGO_DE_UN_TEXTO` caracteres (más los de las frases, cada uno
+ * con su tope). Los de la fuente de la pirámide y la leyenda de la etiqueta pueden quedar vacíos. `condiciones` esconde del panel
+ * los textos de una variante que la sección no tiene puesta (y Payload no los valida): lleva los de la vitrina y los de los giros,
+ * y el resto del grupo se ve siempre.
  */
-export function campoTextos(nombres: readonly TextoDeProductos[]): GroupField {
+export function campoTextos(nombres: readonly TextoDeProductos[], condiciones: Partial<Record<TextoDeProductos, Condition>> = {}): GroupField {
   return {
     name: "textos",
     type: "group",
     label: "Textos de la sección",
     admin: { description: "Lo que dicen los botones y los rótulos de la sección." },
-    fields: nombres.map(campoDeUnTexto),
+    fields: nombres.map((nombre) => campoDeUnTexto(nombre, condiciones[nombre])),
   };
 }
 

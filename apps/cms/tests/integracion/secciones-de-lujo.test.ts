@@ -1,7 +1,7 @@
 import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ContenidoDeSitioSchema, MATERIAL_DE_LUJO_DECANTS, VARIANTES, type ContenidoDeSitio, type Molde, type SeccionDe } from "@axs/cms-client";
+import { ContenidoDeSitioSchema, MATERIAL_DE_LUJO_DECANTS, TEXTOS_DE_PARTIDA_DE_LA_PASARELA, VARIANTES, type ContenidoDeSitio, type Molde, type SeccionDe } from "@axs/cms-client";
 import type { Clienta, Producto, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
@@ -464,7 +464,13 @@ describe("cómo llegan al sitio", () => {
       ["Zahir Noir", "zahir-noir"],
       ["Ámbar Wadi", "ambar-wadi"],
     ]);
-    expect(seccion(contenido, "pasarelaDeProductos")?.textos).toEqual({ consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" });
+    expect(seccion(contenido, "pasarelaDeProductos")?.textos).toEqual({
+      consultar: "Consultar",
+      anterior: "Anterior",
+      siguiente: "Siguiente",
+      // Los de la pasarela de giros (tarea 4 del rediseño) llegan siempre, con su texto de partida.
+      ...TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
+    });
     const laEstrella = seccion(contenido, "productoEstrella");
     expect(laEstrella?.producto?.nombre).toBe("Zahir Noir");
     expect(laEstrella).toMatchObject({ material: "zahir-noir-secuencia", titulo: "Zahir Noir, de Casa Zahir" });

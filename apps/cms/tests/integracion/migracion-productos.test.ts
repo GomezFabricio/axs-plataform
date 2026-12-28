@@ -59,6 +59,10 @@ const VARIANTES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_val
 // la tabla con `CASCADE` se la lleva y, al volver a subir, quedaría sin ella. Es la última registrada: baja antes que todas y sube después.
 const PORTADA_CON_GIRO = migracionDelTramo(migracionesEntre("_rediseno_portada", "_rediseno_portada"), "_rediseno_portada");
 
+// Los campos de las secciones del rediseño (tarea 4): sus tablas de medidas cuelgan de «Qué es» y la clave foránea de la foto de los
+// enlaces apunta a `medios`; las de bloques de decants y de marca personal las sueltan. Es la última registrada: baja antes que todas y sube después.
+const SECCIONES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_secciones", "_rediseno_secciones"), "_rediseno_secciones");
+
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
 let payload: Payload;
@@ -264,6 +268,7 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await SECCIONES_DEL_REDISENO.down(argumentos);
     await PORTADA_CON_GIRO.down(argumentos);
     await VARIANTES_DEL_REDISENO.down(argumentos);
     await FOTO_DEL_DECANT.down(argumentos);
@@ -297,6 +302,7 @@ describe("las migraciones de la colección de productos", () => {
     await FOTO_DEL_DECANT.up(argumentos);
     await VARIANTES_DEL_REDISENO.up(argumentos);
     await PORTADA_CON_GIRO.up(argumentos);
+    await SECCIONES_DEL_REDISENO.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

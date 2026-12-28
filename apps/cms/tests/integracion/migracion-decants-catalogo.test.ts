@@ -103,6 +103,7 @@ describe("la migración del catálogo extendido", () => {
       "rediseno_productos",
       "rediseno_valores",
       "rediseno_portada",
+      "rediseno_secciones",
     ]);
   });
 
@@ -197,7 +198,8 @@ describe("la migración del catálogo extendido", () => {
     expect(sin).not.toContain("grupos_de_filtros");
     expect(sin).not.toContain("presentaciones_sin_precio");
     expect(sin).not.toContain("textos_de_fotos");
-    expect(sin).not.toContain("textos_botella");
+    // La columna exacta: «textos_botella_en_uso» y «textos_botella_ayuda» son de la vitrina del rediseño (tarea 4) y no se sueltan acá.
+    expect(sin).not.toContain('"column_name":"textos_botella"');
     expect(await esquema()).toEqual(antes);
   });
 

@@ -679,6 +679,10 @@ export interface Enlaces {
   titulo?: string | null;
   bajada?: string | null;
   /**
+   * Se ve en el diseño «Con foto». Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  /**
    * Hasta 10 enlaces, en el orden en que se ven.
    */
   enlaces?:
@@ -1103,6 +1107,46 @@ export interface Catalogo {
      * Va debajo de la foto de prueba. Ej: El decant junto a la botella de la que sale.
      */
     prueba: string;
+    verLaFicha?: string | null;
+    presentacion?: string | null;
+    piramide?: string | null;
+    botellaEnUso?: string | null;
+    /**
+     * Va junto al título de las notas de salida de la ficha. Ej: lo primero que olés
+     */
+    salidaCuando?: string | null;
+    /**
+     * Va junto al título de las notas de corazón de la ficha. Ej: cuando se asienta
+     */
+    corazonCuando?: string | null;
+    /**
+     * Va junto al título de las notas de fondo de la ficha. Ej: lo que queda en la piel
+     */
+    fondoCuando?: string | null;
+    /**
+     * Va debajo de la pirámide. Vacío, no se muestra. Ej: Pirámide según Fragrantica.
+     */
+    fuenteDeLaPiramide?: string | null;
+    /**
+     * Explica el número de botella en la ficha. Ej: Ese número va impreso en la etiqueta de tu decant.
+     */
+    botellaAyuda?: string | null;
+    /**
+     * Va antes del mensaje que se escribe al abrir WhatsApp. Ej: Se abre WhatsApp con este mensaje:
+     */
+    mensajeQueSeAbre?: string | null;
+    /**
+     * Va junto a la imagen de la etiqueta con el número. Vacío, no se muestra.
+     */
+    etiquetaLeyenda?: string | null;
+  };
+  /**
+   * Un mensaje para quien no sabe qué elegir, con un botón que le escribe al negocio. Si lo dejás vacío, no se muestra.
+   */
+  ayuda?: {
+    titulo?: string | null;
+    texto?: string | null;
+    boton?: string | null;
   };
   id?: string | null;
   blockName?: string | null;
@@ -1770,6 +1814,16 @@ export interface DecantsQueEs {
    */
   frasco?: string | null;
   /**
+   * Hasta 3, en el orden en que se ven: cada una es una cifra («5 ml») y lo que es («Decant»). Puede quedar vacía.
+   */
+  medidas?:
+    | {
+        cifra: string;
+        rotulo: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Se ve en el diseño «Foto y explicación». Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen?: (number | null) | Medio;
@@ -2025,6 +2079,10 @@ export interface PasarelaDeProductos {
   visible?: boolean | null;
   titulo?: string | null;
   /**
+   * Una línea debajo del título, en el diseño «Giros». Vacía, no se muestra.
+   */
+  bajada?: string | null;
+  /**
    * Una línea corta que se lee debajo del video. Por ejemplo, si el video está acelerado. Vacía, no se muestra.
    */
   nota?: string | null;
@@ -2097,6 +2155,14 @@ export interface PasarelaDeProductos {
     consultar: string;
     anterior: string;
     siguiente: string;
+    pausar?: string | null;
+    seguir?: string | null;
+    verElGiro?: string | null;
+    verLaFicha?: string | null;
+    /**
+     * Lo lee quien usa un lector de pantalla para nombrar la lista de perfumes.
+     */
+    indice?: string | null;
   };
   id?: string | null;
   blockName?: string | null;

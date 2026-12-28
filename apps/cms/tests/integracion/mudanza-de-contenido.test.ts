@@ -188,6 +188,7 @@ const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_rediseno_productos", "_rediseno_productos"),
   ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
   ...migracionesEntre("_rediseno_portada", "_rediseno_portada"),
+  ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */

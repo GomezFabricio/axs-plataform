@@ -24,6 +24,7 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 const TRAMO = migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques");
 const VALORES = migracionDelTramo(TRAMO, "_decants_secciones_valores");
 const BLOQUES = migracionDelTramo(TRAMO, "_decants_secciones_bloques");
+const SECCIONES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_secciones", "_rediseno_secciones"), "_rediseno_secciones");
 
 const DESTINOS_NUEVOS = ["decantsQueEs", "decantsComoPedir", "decantsCombos"];
 
@@ -60,11 +61,11 @@ async function tablas(): Promise<string[]> {
 }
 
 describe("las migraciones de las secciones exclusivas de decants", () => {
-  it("son las dos que anteceden a las cinco últimas registradas (la del molde, la de la nota de la pasarela, la de la foto del decant, la de las variantes y la de la portada), la de valores antes que la de bloques", () => {
+  it("son las dos que anteceden a las seis últimas registradas (la del molde, la de la nota de la pasarela, la de la foto del decant, la de las variantes, la de la portada y la de las secciones del rediseño), la de valores antes que la de bloques", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-7)).toEqual(["decants_secciones_valores", "decants_secciones_bloques", "decants_valores", "decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada"]);
-    expect(migrations.at(-6)?.name).toBe(BLOQUES.name);
+    expect(nombres.slice(-8)).toEqual(["decants_secciones_valores", "decants_secciones_bloques", "decants_valores", "decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones"]);
+    expect(migrations.at(-7)?.name).toBe(BLOQUES.name);
   });
 
   it("la comprobación mira cada columna que usa el destino de una acción, también las de los tres bloques nuevos", async () => {
@@ -82,19 +83,22 @@ describe("las migraciones de las secciones exclusivas de decants", () => {
 
     expect([...TABLAS_DE_LAS_SECCIONES_DE_DECANTS].sort()).toEqual(enLaBase.filter((tabla) => /decants_(que_es|como_pedir|combos)$/.test(tabla)).sort());
     expect(TABLAS_DE_LAS_SECCIONES_DE_DECANTS).toHaveLength(6);
-    // Más sus dos listas (los pasos y los combos), con sus versiones.
-    expect(enLaBase).toHaveLength(10);
+    // Más sus dos listas (los pasos y los combos), con sus versiones, y las dos de las medidas de «Qué es» que suma el rediseño (tarea 4).
+    expect(enLaBase).toHaveLength(12);
   });
 
   it("sin filas que la traben, la tanda baja entera y vuelve a subir igual", async () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    // Las medidas de «Qué es» (tarea 4 del rediseño) cuelgan de la tabla de la sección: su migración baja antes y sube después.
+    await SECCIONES_DEL_REDISENO.down(argumentos);
     await BLOQUES.down(argumentos);
     await VALORES.down(argumentos);
     const revertido = { destinos: await destinos(), tablas: (await tablas()).filter((tabla) => TABLAS_NUEVAS.test(tabla)) };
     await VALORES.up(argumentos);
     await BLOQUES.up(argumentos);
+    await SECCIONES_DEL_REDISENO.up(argumentos);
 
     for (const destino of DESTINOS_NUEVOS) expect(revertido.destinos).not.toContain(destino);
     expect(revertido.destinos).toContain("productoEstrella");

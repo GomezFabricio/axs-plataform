@@ -45,7 +45,7 @@ const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|l
 const POSTERIORES = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
-  ...migracionesEntre("_decants_productos", "_rediseno_portada"),
+  ...migracionesEntre("_decants_productos", "_rediseno_secciones"),
 ];
 /** La de bloques de las secciones de lujo, la primera que baja de su tanda. */
 const BLOQUES_DE_LUJO = migracionDelTramo(POSTERIORES, "_lujo_bloques");
@@ -204,6 +204,7 @@ describe("las migraciones de las secciones de productos", () => {
       "rediseno_productos",
       "rediseno_valores",
       "rediseno_portada",
+      "rediseno_secciones",
     ]);
     // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 3 del
     // rediseño de los sitios es la de la portada con giro; la de las variantes (tarea 2), la de la foto del decant (tarea 1), la de la nota de la pasarela (tarea 17 del sitio de decants), la del molde y
@@ -211,7 +212,7 @@ describe("las migraciones de las secciones de productos", () => {
     // la paleta oscura de Sabrina, la de bloques de lujo y la de las secciones de productos conservan su comprobación por si quedaron
     // en lotes distintos.
     expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
-    expect(migrations.at(-1)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_rediseno_secciones")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {

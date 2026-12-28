@@ -39,6 +39,9 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // Las variantes del rediseño (tarea 2 del rediseño de los sitios): suman valores a los tipos de la variante de la pasarela, que la de
   // bloques de lujo crea y suelta: bajan antes y suben después.
   ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
+  // Los campos de las secciones del rediseño (tarea 4): columnas de las tablas del catálogo y de la pasarela, que las de bloques
+  // sueltan y vuelven a crear sin ellas: bajan antes y suben después, la última de todas.
+  ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

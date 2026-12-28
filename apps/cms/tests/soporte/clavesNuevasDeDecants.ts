@@ -7,8 +7,26 @@ import type { ContenidoDeSitio } from "@axs/cms-client";
  */
 const CLAVES_NUEVAS_DEL_PRODUCTO = ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa"] as const;
 const CLAVES_NUEVAS_DE_LA_PORTADA = ["enfasis", "giro", "textos"] as const;
-const CLAVES_NUEVAS_DEL_CATALOGO = ["gruposDeFiltros", "minimoParaFiltros"] as const;
-const TEXTOS_NUEVOS_DEL_CATALOGO = ["paraCuando", "botella", "prueba"] as const;
+const CLAVES_NUEVAS_DEL_CATALOGO = ["gruposDeFiltros", "minimoParaFiltros", "ayuda"] as const;
+const TEXTOS_NUEVOS_DEL_CATALOGO = [
+  "paraCuando",
+  "botella",
+  "prueba",
+  // Los de la vitrina (tarea 4 del rediseño).
+  "verLaFicha",
+  "presentacion",
+  "piramide",
+  "botellaEnUso",
+  "salidaCuando",
+  "corazonCuando",
+  "fondoCuando",
+  "fuenteDeLaPiramide",
+  "botellaAyuda",
+  "mensajeQueSeAbre",
+  "etiquetaLeyenda",
+] as const;
+const CLAVES_NUEVAS_DE_LA_PASARELA = ["nota", "bajada"] as const;
+const TEXTOS_NUEVOS_DE_LA_PASARELA = ["pausar", "seguir", "verElGiro", "verLaFicha", "indice"] as const;
 
 type Objeto = Record<string, unknown>;
 
@@ -29,7 +47,8 @@ function quitarDelProducto(producto: unknown): void {
  * El mismo contenido sin las claves que sumó el sitio de decants: de cada producto `notasSimples`, `paraCuando`, `numeroDeBotella`,
  * `imagenIlustrativa`, `imagenDePrueba`, `imagenDelDecant` e `imagenDelDecantIlustrativa` (rediseño de los sitios); de la portada `enfasis`, `giro` y `textos`
  * (tarea 3 del rediseño); del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y
- * `prueba`; de la pasarela `nota` (tarea 17); de los ajustes `textosDeFotos`. No toca el original. Sirve también para el JSON que servía el CMS antes de decants (que
+ * `prueba`, y desde la tarea 4 del rediseño la `ayuda` y los once textos de la vitrina; de la pasarela `nota` (tarea 17), la `bajada` y los
+ * cinco textos de los giros; de «Qué es un decant» las `medidas`; de los enlaces la `imagen`; de los ajustes `textosDeFotos`. No toca el original. Sirve también para el JSON que servía el CMS antes de decants (que
  * no las traía), por eso no pasa por el esquema: recorre lo que hay.
  */
 export function sinLasClavesNuevas(contenido: ContenidoDeSitio): ContenidoDeSitio {
@@ -44,7 +63,12 @@ export function sinLasClavesNuevas(contenido: ContenidoDeSitio): ContenidoDeSiti
       quitar(seccion, CLAVES_NUEVAS_DEL_CATALOGO);
       if (esObjeto(seccion["textos"])) quitar(seccion["textos"], TEXTOS_NUEVOS_DEL_CATALOGO);
     }
-    if (seccion["tipo"] === "pasarelaDeProductos") delete seccion["nota"];
+    if (seccion["tipo"] === "pasarelaDeProductos") {
+      quitar(seccion, CLAVES_NUEVAS_DE_LA_PASARELA);
+      if (esObjeto(seccion["textos"])) quitar(seccion["textos"], TEXTOS_NUEVOS_DE_LA_PASARELA);
+    }
+    if (seccion["tipo"] === "decantsQueEs") delete seccion["medidas"];
+    if (seccion["tipo"] === "enlaces") delete seccion["imagen"];
     if (Array.isArray(seccion["productos"])) seccion["productos"].forEach(quitarDelProducto);
     if (Array.isArray(seccion["diapositivas"])) for (const diapositiva of seccion["diapositivas"]) if (esObjeto(diapositiva)) quitarDelProducto(diapositiva["producto"]);
     quitarDelProducto(seccion["producto"]);

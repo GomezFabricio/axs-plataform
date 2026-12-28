@@ -163,6 +163,8 @@ export const SeccionDeEnlacesSchema = z.object({
   variante: z.enum(VARIANTES.enlaces),
   titulo: z.string().nullable(),
   bajada: z.string().nullable(),
+  /** La foto de la variante `conFoto`; nula en las demás. En la vista previa, nula también si falta (silueta). */
+  imagen: MedioOSiluetaSchema,
   enlaces: z.array(EnlaceDeEnlacesSchema),
 });
 
@@ -251,7 +253,21 @@ export const SeccionDeCatalogoSchema = z.object({
     paraCuando: z.string(),
     botella: z.string(),
     prueba: z.string(),
+    // Los de la vitrina (DP13 del rediseño): llegan siempre, con su texto de partida; solo la vitrina los dibuja.
+    verLaFicha: z.string(),
+    presentacion: z.string(),
+    piramide: z.string(),
+    botellaEnUso: z.string(),
+    salidaCuando: z.string(),
+    corazonCuando: z.string(),
+    fondoCuando: z.string(),
+    fuenteDeLaPiramide: z.string(),
+    botellaAyuda: z.string(),
+    mensajeQueSeAbre: z.string(),
+    etiquetaLeyenda: z.string(),
   }),
+  /** «¿No sabés por cuál empezar?»: un título, un texto y un botón de consulta. Nula si falta alguno de los tres. */
+  ayuda: z.object({ titulo: z.string(), texto: z.string(), boton: z.string() }).nullable(),
   productos: z.array(ProductoSchema),
 });
 
@@ -314,10 +330,22 @@ export const SeccionDePasarelaDeProductosSchema = z.object({
   titulo: z.string().nullable(),
   /** Una línea debajo del video (en decants, «Video real, acelerado.»). Llega siempre: nula si no hay. */
   nota: z.string().nullable(),
+  /** Una línea bajo el título de la pasarela de giros (DP13). Llega siempre: nula si no hay. */
+  bajada: z.string().nullable(),
   diapositivas: z.array(DiapositivaSchema),
   accion: AccionSchema,
   mensajeDeConsulta: z.string(),
-  textos: z.object({ consultar: z.string(), anterior: z.string(), siguiente: z.string() }),
+  textos: z.object({
+    consultar: z.string(),
+    anterior: z.string(),
+    siguiente: z.string(),
+    // Los de la pasarela de giros (DP13): llegan siempre, con su texto de partida.
+    pausar: z.string(),
+    seguir: z.string(),
+    verElGiro: z.string(),
+    verLaFicha: z.string(),
+    indice: z.string(),
+  }),
 });
 
 /** Un momento del producto estrella: lo que pasa al costado de la secuencia mientras se baja. */

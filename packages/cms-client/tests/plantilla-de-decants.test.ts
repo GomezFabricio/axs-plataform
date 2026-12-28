@@ -7,6 +7,7 @@ import {
   NOMBRE_PROVISORIO_DE_DECANTS,
   PLANTILLA_DECANTS,
   SeccionSchema,
+  TEXTOS_DE_PARTIDA_DEL_CATALOGO,
   aplicarPlantilla,
   esTipoDeLujo,
   rutasAReemplazar,
@@ -122,6 +123,25 @@ describe("la plantilla de decants", () => {
       "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
     );
     expect(queEs && "frasco" in queEs ? queEs.frasco : "").toBe("Si te gustó, también vendemos el frasco cerrado, cuando lo tenemos.");
+  });
+
+  it("qué es un decant nace con las tres medidas de la maqueta (DP13), y el catálogo con la ayuda nula y los textos de la vitrina de partida", () => {
+    const queEs = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "decantsQueEs");
+    expect(queEs && "medidas" in queEs ? queEs.medidas : undefined).toEqual([
+      { cifra: "5 ml", rotulo: "Decant" },
+      { cifra: "10 ml", rotulo: "Decant" },
+      { cifra: "100 ml", rotulo: "Frasco cerrado" },
+    ]);
+    const catalogo = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "catalogo");
+    expect(catalogo && "ayuda" in catalogo ? catalogo.ayuda : undefined).toBeNull();
+    expect(catalogo && "textos" in catalogo ? catalogo.textos : undefined).toMatchObject(TEXTOS_DE_PARTIDA_DEL_CATALOGO);
+    // Sin leyenda de imagen ilustrativa ni aviso parecido en ningún texto nuevo (D8 y D11 del rediseño).
+    expect(JSON.stringify([queEs, catalogo]).toLowerCase()).not.toContain("ilustrativa");
+  });
+
+  it("los enlaces nacen sin foto: la foto es de la variante «Con foto»", () => {
+    const enlaces = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "enlaces");
+    expect(enlaces && "imagen" in enlaces ? enlaces.imagen : undefined).toBeNull();
   });
 
   it("la portada no dice decant", () => {

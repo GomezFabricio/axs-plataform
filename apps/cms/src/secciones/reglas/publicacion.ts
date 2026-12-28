@@ -23,7 +23,7 @@ import { CAMPOS_DEL_SITIO, referenciasDe } from "./referencias";
  * Las reglas que valen solo cuando el resultado queda publicado (sección 6 del diseño): 2, 3
  * (obligatorias y mínimo), 4, 5, 6 y 10, la validez de las acciones `seccion` (sección 8), los lugares del plan, el
  * texto de ejemplo (sección 7 del diseño del molde de marca personal), la foto que falta en una sección de catálogo
- * (sección 14), el catálogo sin productos y los productos de ejemplo (diseño del molde de perfumerías). Un borrador
+ * (sección 14), el catálogo sin productos, la pasarela de giros sin un catálogo en vitrina (DP15 del rediseño) y los productos de ejemplo (diseño del molde de perfumerías). Un borrador
  * puede quedar a mitad de camino; lo publicado, nunca. La de las fotos ilustrativas (diseño del sitio de decants, sección 16)
  * mira todo el documento, también lo oculto. (La regla del botón del pack de DP7 se quitó en la
  * tarea 18, cuando se diseñó su aspecto.)
@@ -78,12 +78,15 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: 
  * - `sabrinaExperiencias.tambienOrganizo`: la etiqueta de al lado sigue siendo un título válido, y el
  *   contrato de hoy admite la lista vacía.
  * - `decantsComoPedir.pasos`: son exactamente tres y los pide Payload (`required`, `minRows` y `maxRows` de 3), con su propio mensaje.
+ * - `decantsQueEs.medidas`: son de cero a tres y la sección se dibuja igual sin ninguna (DP13 del rediseño de los sitios); las pide el
+ *   diseño del negocio, no el contrato.
  * - `ajustes.pie.enlaces`: el pie se dibuja sin enlaces, y quien no tiene redes tiene que poder publicar.
  */
 export const LISTAS_SIN_MINIMO: readonly string[] = [
   "sabrinaHero.escenas",
   "sabrinaExperiencias.tambienOrganizo",
   "decantsComoPedir.pasos",
+  "decantsQueEs.medidas",
   "ajustes.pie.enlaces",
 ];
 
@@ -269,6 +272,23 @@ function reglaDelCatalogo(visibles: Seccion[], contexto: ContextoDePublicacion):
     .map((seccion) => ({ ruta: `secciones.${seccion.indice}`, mensaje: "El catálogo necesita al menos un producto activo." }));
 }
 
+/** Lo que se dice cuando la pasarela de giros no tiene un catálogo en vitrina que abra sus fichas (DP15 del rediseño de los sitios). */
+export const MENSAJE_DE_LA_PASARELA_SIN_VITRINA =
+  "La pasarela de giros abre las fichas del catálogo: mostrá el catálogo en la variante «Vitrina» para publicar.";
+
+/**
+ * Regla de la pasarela de giros (DP15): «Ver la ficha» de cada perfume abre la ficha del catálogo (`#perfume/<ancla>`), que solo
+ * existe en el catálogo `vitrina`. Una pasarela `giros` visible necesita un catálogo `vitrina` visible: con el catálogo oculto, o en
+ * otra variante, tampoco se publica. Una pasarela oculta o en `escenario` no lo pide. El mensaje va en la pasarela.
+ */
+function reglaDeLaPasarelaDeGiros(visibles: Seccion[]): Incumplimiento[] {
+  const hayVitrina = visibles.some((seccion) => seccion.tipo === "catalogo" && seccion.variante === "vitrina");
+  if (hayVitrina) return [];
+  return visibles
+    .filter((seccion) => seccion.tipo === "pasarelaDeProductos" && seccion.variante === "giros")
+    .map((seccion) => ({ ruta: `secciones.${seccion.indice}`, mensaje: MENSAJE_DE_LA_PASARELA_SIN_VITRINA }));
+}
+
 /**
  * Regla de los productos de ejemplo (diseño del molde de perfumerías, secciones 7 y 10): un sitio no se publica mientras su
  * cliente tenga un producto de ejemplo activo, se vea o no en una sección. Cuáles son lo dice quien arma el contexto
@@ -452,6 +472,7 @@ export function incumplimientosDePublicacion(
     ...reglaDelTextoDeEjemplo(datos, contexto),
     ...reglaDeLaFotoFaltante(visibles),
     ...reglaDelCatalogo(visibles, contexto),
+    ...reglaDeLaPasarelaDeGiros(visibles),
     ...reglaDeLosProductosDeEjemplo(contexto),
     ...reglaDeLosTextosDeEjemploDeLosProductos(contexto),
     ...reglaDeLasFotosIlustrativas(datos, molde, contexto),

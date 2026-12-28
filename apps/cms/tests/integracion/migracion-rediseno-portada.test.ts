@@ -20,7 +20,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 const PORTADA = migracionDelTramo(migracionesEntre("_rediseno_portada", "_rediseno_portada"), "_rediseno_portada");
 const NOMBRE = PORTADA.name;
 /** La del molde de decants, la de la nota de la pasarela, las tres del rediseño: las últimas de la tanda, en el orden en que se aplican. */
-const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_portada");
+const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_secciones");
 const TABLAS = ["sitios_blocks_portada", "_sitios_v_blocks_portada"] as const;
 const COLUMNAS = [
   { nombre: "enfasis", defecto: null },
@@ -94,12 +94,12 @@ async function borrarSitios(ids: readonly number[]): Promise<void> {
 }
 
 describe("la migración de la portada con giro", () => {
-  it("es la última registrada, la primera que baja, y va después de la de las variantes", () => {
+  it("va después de la de las variantes y antes de la de las secciones, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-3)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada"]);
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-2)!.name).toBe(true);
+    expect(nombres.slice(-4)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones"]);
+    expect(migrations.at(-2)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-3)!.name).toBe(true);
   });
 
   it("cada tabla de la portada tiene las seis columnas: el énfasis, el producto y el material vacíos, y los tres textos con el de partida", async () => {

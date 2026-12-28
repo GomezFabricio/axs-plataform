@@ -207,7 +207,17 @@ describe("los bloques de las secciones", () => {
     expect("access" in nota).toBe(false);
     // Los `aria-label` de los controles vienen de la sección (D50).
     const textos = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "textos");
-    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["consultar", "anterior", "siguiente"]);
+    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual([
+      "consultar",
+      "anterior",
+      "siguiente",
+      // Los de la pasarela de giros (tarea 4 del rediseño).
+      "pausar",
+      "seguir",
+      "verElGiro",
+      "verLaFicha",
+      "indice",
+    ]);
   });
 
   it("el producto estrella: un producto (solo su id), su material y de 2 a 4 momentos", () => {

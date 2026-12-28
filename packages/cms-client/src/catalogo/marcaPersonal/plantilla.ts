@@ -230,6 +230,7 @@ export const PLANTILLA_MARCA_PERSONAL: Plantilla = {
       visible: false,
       titulo: reemplazar("Mis redes y cómo escribirme"),
       bajada: null,
+      imagen: null,
       enlaces: [
         { texto: "Escribime por WhatsApp", icono: "whatsapp-logo", accion: { tipo: "whatsapp", mensaje: "Hola, vi tu sitio y quiero hacerte una consulta." }, destacado: true },
         { texto: "Conocé mi trabajo", icono: "camera", accion: { tipo: "seccion", destino: "sobreMi" }, destacado: false },

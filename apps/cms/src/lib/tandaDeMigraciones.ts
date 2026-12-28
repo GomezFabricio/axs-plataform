@@ -23,6 +23,7 @@ import { comprobarQueNingunaNotaTengaTexto } from '../migrations/20261227_174309
 import { comprobarQueNingunProductoTengaFotoDelDecant } from '../migrations/20261228_053105_rediseno_productos'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDelRediseno } from '../migrations/20261228_055427_rediseno_valores'
 import { comprobarQueNingunaPortadaTengaDatosDelGiro } from '../migrations/20261228_063647_rediseno_portada'
+import { comprobarQueNingunaSeccionTengaDatosDelRediseno } from '../migrations/20261228_071710_rediseno_secciones'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -144,6 +145,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaColumna(db, 'sitios_blocks_catalogo', 'textos_ver_la_ficha'), comprobar: comprobarQueNingunaSeccionTengaDatosDelRediseno },
   { sigue: (db) => existeLaColumna(db, 'sitios_blocks_portada', 'enfasis'), comprobar: comprobarQueNingunaPortadaTengaDatosDelGiro },
   { sigue: siempre, comprobar: valoresDelRediseno },
   { sigue: (db) => existeLaColumna(db, 'productos', 'imagen_del_decant_id'), comprobar: comprobarQueNingunProductoTengaFotoDelDecant },

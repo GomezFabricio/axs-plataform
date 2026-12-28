@@ -58,6 +58,10 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // La portada con giro (tarea 3 del rediseño de los sitios): columnas de las tablas de la portada, que la de bloques de este molde suelta
   // y vuelve a crear sin ellas, y una clave foránea a `productos`. Es la última registrada: baja antes que todas y sube después.
   ...migracionesEntre("_rediseno_portada", "_rediseno_portada"),
+  // Los campos de las secciones del rediseño (tarea 4): columnas de las tablas del catálogo, la pasarela y los enlaces (con una clave
+  // foránea a `medios`) y las medidas de «Qué es», que la de bloques de este molde suelta y vuelve a crear sin ellas. Es la última
+  // registrada: baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */
