@@ -1,5 +1,5 @@
 import { createLocalReq } from "payload";
-import type { Payload } from "payload";
+import type { Payload, PayloadRequest } from "payload";
 import { calcularEstado, servicioDisponibleEn } from "../dominio/estados";
 import type { SuscripcionParaEstado } from "../dominio/estados";
 import { diasDeCobros } from "../../globals/Parametros";
@@ -55,18 +55,24 @@ export function aSuscripcionParaEstado(suscripcion: Suscripcion, transferenciaEn
   };
 }
 
-/** Hay un cobro de la suscripción con la transferencia informada que Axs todavía no confirmó ni rechazó (el cobro sigue `pendiente`). */
-async function hayUnaTransferenciaEnEspera(payload: Payload, suscripcionId: number): Promise<boolean> {
+/**
+ * Hay un cobro de período de la suscripción con la transferencia informada que Axs todavía no confirmó ni rechazó (el cobro sigue
+ * `pendiente`, D39). Solo un período sostiene la gracia: el diseño y los extras no tienen suscripción (D80), y aunque un cobro de otro
+ * concepto la tuviera, su transferencia no paga el servicio. Con `req`, lee en su transacción (la de quien aplica un pago).
+ */
+export async function hayUnaTransferenciaEnEspera(payload: Payload, suscripcionId: number, req?: PayloadRequest): Promise<boolean> {
   const { totalDocs } = await payload.count({
     collection: "cobros",
     where: {
       and: [
         { suscripcion: { equals: suscripcionId } },
+        { concepto: { equals: "periodo" } },
         { estado: { equals: "pendiente" } },
         { "transferencia.informadaEn": { exists: true } },
       ],
     },
     overrideAccess: true,
+    ...(req === undefined ? {} : { req }),
   });
   return totalDocs > 0;
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { diaArgentino, sumarDias } from "@/cobros/dominio/periodos";
 import { HORAS_DE_CLAVE_PROVISORIA_INICIAL } from "@/globals/Parametros";
@@ -10,6 +10,7 @@ import type { TipoDePersona } from "@/permisos/tipos";
 import {
   crearAvisoDePago,
   crearClienta,
+  crearCobro,
   crearPerfil,
   crearPersona,
   crearProducto,
@@ -24,6 +25,13 @@ import {
 } from "../soporte/fabricas";
 import type { UsuarioDeTest } from "../soporte/fabricas";
 import { pedir } from "../soporte/http";
+
+// Las rutas de las transferencias entregan los sucesos con `after` de `next/server`, que solo existe dentro de una petición de Next; acá
+// se llaman directo y se reemplaza por uno que no hace nada.
+vi.mock("next/server", async (importOriginal) => {
+  const original = await importOriginal<typeof import("next/server")>();
+  return { ...original, after: vi.fn() };
+});
 
 /**
  * Un par de tests por cada permiso del catálogo (DP14): sin el permiso la acción se rechaza, con
@@ -508,7 +516,8 @@ const CASOS_DE_PRECIOS_Y_CUPONES: Partial<Record<ClavePermiso, CasoDePermiso>> =
 
 /**
  * Los casos de `cobros.ver` y `cobros.administrar` (tarea 6): el primero lee la suscripción de su cliente; el segundo, un aviso de
- * pago, que ni quien tiene `cobros.ver` y todas las clientas lee.
+ * pago, que ni quien tiene `cobros.ver` y todas las clientas lee. Los de `cobros.pagar` y `cobros.confirmarTransferencias` (tarea 16):
+ * informar y confirmar una transferencia por sus rutas del panel.
  */
 const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   "cobros.ver": {
@@ -533,6 +542,36 @@ const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
       const ids =
         respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];
       return resultadoDe("GET /api/avisos-de-pago", respuesta.status, 200, ids.includes(aviso.id));
+    },
+  },
+  /** Tarea 16: informar la transferencia de un cobro de su cliente (sección 8.3, paso 2). */
+  "cobros.pagar": {
+    tipo: "clienta",
+    async intentar(persona, clienta) {
+      const cobro = await crearCobro(clienta, { concepto: "mitadDelDiseno", medio: "transferencia", monto: 150000 });
+      const respuesta = await pedir("POST", "/api/cobros/panel/transferencias/informar", {
+        como: persona,
+        json: { cobroId: cobro.id, datos: "Transferí desde el Banco de Formosa." },
+      });
+      const payload = await obtenerPayloadDeTest();
+      const guardado = await payload.findByID({ collection: "cobros", id: cobro.id, depth: 0, overrideAccess: true });
+      return resultadoDe("POST /api/cobros/panel/transferencias/informar", respuesta.status, 200, guardado.transferencia?.informadaEn != null);
+    },
+  },
+  /** Tarea 16: confirmar una transferencia informada (sección 8.3, paso 3). */
+  "cobros.confirmarTransferencias": {
+    tipo: "axs",
+    async intentar(persona, clienta) {
+      const cobro = await crearCobro(clienta, {
+        concepto: "mitadDelDiseno",
+        medio: "transferencia",
+        monto: 150000,
+        transferencia: { informadaEn: new Date().toISOString(), datosQueInformo: "Transferí desde el Banco de Formosa." },
+      });
+      const respuesta = await pedir("POST", "/api/cobros/panel/transferencias/confirmar", { como: persona, json: { cobroId: cobro.id } });
+      const payload = await obtenerPayloadDeTest();
+      const guardado = await payload.findByID({ collection: "cobros", id: cobro.id, depth: 0, overrideAccess: true });
+      return resultadoDe("POST /api/cobros/panel/transferencias/confirmar", respuesta.status, 200, guardado.estado === "aprobado");
     },
   },
 };
@@ -562,8 +601,6 @@ const CASOS = {
  * `reglas-de-aislamiento.test.ts`).
  */
 const CASOS_PENDIENTES: Readonly<Record<string, string>> = {
-  "cobros.pagar": "tarea 16",
-  "cobros.confirmarTransferencias": "tarea 16",
   "cobros.darDeBaja": "tarea 21",
 };
 

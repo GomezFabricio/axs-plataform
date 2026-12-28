@@ -14,7 +14,7 @@ import type { SucesoDeCobro } from "../eventos";
 import type { CobroDelDebito, DependenciasDeCobros, EstadoDelDebito, PagoDelProveedor } from "../puertos";
 import { conCandado, tomarOtroCandado } from "./candado";
 import { cambiarEstadoDelDebito, cancelarDebitoAnterior, pasarAVigente } from "./debitos";
-import { aSuscripcionParaEstado } from "./servicioDisponible";
+import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "./servicioDisponible";
 
 /**
  * Aplicar lo que dijo el proveedor sobre un pago o un débito (diseño de suscripciones y cobros, sección 9, pasos 2 a 7; D29, D40, D43,
@@ -30,6 +30,10 @@ import { aSuscripcionParaEstado } from "./servicioDisponible";
  * 4. **Aplicar** con `aplicarPago` (pura), **recalcular** el estado con `calcularEstado`, abrir las revisiones y anotar los sucesos en
  *    `sucesos-pendientes`, todo en la misma transacción. Con `avisoId`, el aviso se marca `procesado` también adentro.
  * 5. Después de confirmar, pide la cancelación de los débitos que dejaron de ser vigentes (`cancelarDebitoAnterior`).
+ *
+ * Una transferencia que Axs confirma o rechaza desde el panel (sección 8.3, tarea 16) entra por `aplicarTransferenciaConfirmada` y
+ * `aplicarTransferenciaRechazada`: el mismo `aplicarPago`, la misma extensión y las mismas revisiones, con `fuente: "panel"` y la persona
+ * que la resolvió en los historiales. Las llama `transferencias.ts` con el candado ya tomado.
  *
  * Toda la hora sale de `deps.reloj`.
  */
@@ -211,7 +215,10 @@ async function identificar(payload: Payload, hecho: HechoDelProveedor): Promise<
  */
 interface Contexto {
   req: PayloadRequest;
-  fuente: FuenteDeUnCambio;
+  /** De dónde vino el cambio: un aviso o la conciliación, o el panel cuando Axs confirma o rechaza una transferencia. */
+  fuente: FuenteDeUnCambio | "panel";
+  /** Quién queda anotado en los historiales: el sistema, o la persona que confirmó o rechazó. */
+  quien: string;
   ahora: Date;
   dias: DiasDeCobro;
   reloj: Dependencias["reloj"];
@@ -224,19 +231,6 @@ async function suscripcionDe(contexto: Contexto, id: number): Promise<Suscripcio
 
 function suscripcionTerminada(s: Suscripcion, ahora: Date): boolean {
   return s.estado === "borrada" || estaTerminada(aSuscripcionParaEstado(s, false), ahora);
-}
-
-/** Hay un cobro de la suscripción con la transferencia informada y sin confirmar ni rechazar (D39), leído en la transacción. */
-async function hayUnaTransferenciaEnEspera(contexto: Contexto, suscripcionId: number): Promise<boolean> {
-  const { totalDocs } = await contexto.req.payload.count({
-    collection: "cobros",
-    where: {
-      and: [{ suscripcion: { equals: suscripcionId } }, { estado: { equals: "pendiente" } }, { "transferencia.informadaEn": { exists: true } }],
-    },
-    overrideAccess: true,
-    req: contexto.req,
-  });
-  return totalDocs > 0;
 }
 
 /**
@@ -282,7 +276,7 @@ async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, cobroId: 
     ...(s.inicioDelServicio == null ? { inicioDelServicio: fechaDelPago.toISOString() } : {}),
   };
   const despues = { ...s, ...cambios };
-  const enEspera = await hayUnaTransferenciaEnEspera(contexto, s.id);
+  const enEspera = await hayUnaTransferenciaEnEspera(contexto.req.payload, s.id, contexto.req);
   const estado = calcularEstado(aSuscripcionParaEstado(despues, enEspera), contexto.ahora, contexto.dias);
   const cambiaDeEstado = estado !== s.estado;
 
@@ -296,7 +290,7 @@ async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, cobroId: 
             estado,
             historial: [
               ...(s.historial ?? []),
-              { en: contexto.ahora.toISOString(), de: s.estado, a: estado, porque: "Entró un pago.", quien: QUIEN },
+              { en: contexto.ahora.toISOString(), de: s.estado, a: estado, porque: "Entró un pago.", quien: contexto.quien },
             ],
           }
         : {}),
@@ -314,13 +308,22 @@ async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, cobroId: 
 /** El cobro que se escribe: uno guardado que cambia, o uno nuevo de un período automático. */
 type CobroQueSeEscribe = { guardado: Cobro } | { nuevo: { clienta: number; suscripcion: number; idDelCobroDelDebito: string; idDelDebito: string } };
 
-/** Escribe en el cobro lo que dicen los efectos y el pago, con su entrada en el historial si cambió de estado. Devuelve su id. */
-async function escribirCobro(contexto: Contexto, cobro: CobroQueSeEscribe, efectos: EfectosDeUnPago, pago: PagoDelProveedor): Promise<number> {
+/**
+ * Escribe en el cobro lo que dicen los efectos, con su entrada en el historial si cambió de estado, y lo que traiga `adicionales` (el id
+ * del pago del proveedor, o cómo se resolvió una transferencia). Devuelve su id. Un cobro nuevo es siempre de un pago del proveedor.
+ */
+async function escribirCobro(
+  contexto: Contexto,
+  cobro: CobroQueSeEscribe,
+  efectos: EfectosDeUnPago,
+  adicionales: Record<string, unknown>,
+  montoDeUnoNuevo?: number,
+): Promise<number> {
   const antes = "guardado" in cobro ? cobro.guardado : null;
   const cambiaDeEstado = antes === null || antes.estado !== efectos.estadoDelCobro;
   const datos = {
+    ...adicionales,
     estado: efectos.estadoDelCobro,
-    idDelPago: pago.id,
     aprobadoEn: iso(efectos.aprobadoEn),
     ...(efectos.nuevoPagadoHasta === null
       ? {}
@@ -329,7 +332,7 @@ async function escribirCobro(contexto: Contexto, cobro: CobroQueSeEscribe, efect
       ? {
           historial: [
             ...(antes?.historial ?? []),
-            { en: contexto.ahora.toISOString(), de: antes?.estado ?? null, a: efectos.estadoDelCobro, fuente: contexto.fuente, quien: QUIEN },
+            { en: contexto.ahora.toISOString(), de: antes?.estado ?? null, a: efectos.estadoDelCobro, fuente: contexto.fuente, quien: contexto.quien },
           ],
         }
       : {}),
@@ -340,9 +343,10 @@ async function escribirCobro(contexto: Contexto, cobro: CobroQueSeEscribe, efect
     return antes.id;
   }
   const { nuevo } = cobro as Extract<CobroQueSeEscribe, { nuevo: unknown }>;
+  if (montoDeUnoNuevo === undefined) throw new RangeError("Un cobro nuevo de un período necesita el monto que cobró el proveedor.");
   const creado = await contexto.req.payload.create({
     collection: "cobros",
-    data: { ...nuevo, ...datos, concepto: "periodo", medio: "mercadoPago", monto: pago.monto, referencia: nuevaReferencia() },
+    data: { ...nuevo, ...datos, concepto: "periodo", medio: "mercadoPago", monto: montoDeUnoNuevo, referencia: nuevaReferencia() },
     depth: 0,
     overrideAccess: true,
     req: contexto.req,
@@ -385,7 +389,7 @@ async function aplicarAlPeriodo(
   const efectos = aplicarPago(conocido(antes), recibido, paraUnPago(s, contexto.ahora), contexto.ahora, contexto.dias);
   if (!efectos.cambio && antes?.idDelPago === pago.id) return;
 
-  const cobroId = await escribirCobro(contexto, cobro, efectos, pago);
+  const cobroId = await escribirCobro(contexto, cobro, efectos, { idDelPago: pago.id }, pago.monto);
   if (efectos.nuevoPagadoHasta !== null) await extenderSuscripcion(contexto, s, cobroId, efectos.nuevoPagadoHasta, efectos.aprobadoEn ?? pago.fecha);
   await abrirLasRevisiones(contexto, efectos.revisiones, estado, { clienta: idDeRelacion(s.clienta) ?? null, cobro: cobroId, suscripcion: s.id });
 }
@@ -516,6 +520,16 @@ async function aplicarDebito(contexto: Contexto, s: Suscripcion, debito: EstadoD
   if (debito.estado !== fila.estado) await cambiarEstadoDelDebito(contexto.req, s.id, debito.id, debito.estado, contexto.ahora);
 }
 
+/** Un cobro sin período (el diseño, una mitad o un extra): de la «suscripción» solo cuenta el monto esperado, que es el del cobro. */
+function sinPeriodo(cobro: Cobro): SuscripcionParaUnPago {
+  return { pagadoHasta: null, periodicidad: "mensual", montoEsperado: cobro.monto as Pesos, medio: "automatico", terminada: false };
+}
+
+/** De los efectos de un pago sin período se usan el estado, `aprobadoEn` y las revisiones: nunca extiende nada. */
+function sinExtender(efectos: EfectosDeUnPago): EfectosDeUnPago {
+  return { ...efectos, nuevoPagadoHasta: null, periodoDesde: null, diasAdelantados: 0 };
+}
+
 /**
  * Un pago de un cobro único (Checkout Pro). Uno que paga un período extiende como cualquier pago (`origen: cobroUnico`); el diseño y
  * los extras no extienden nada: de sus efectos se usan el estado, `aprobadoEn` y las revisiones.
@@ -532,19 +546,10 @@ async function aplicarCobroUnico(contexto: Contexto, cobroId: number, pago: Pago
   const objeto = { clienta: idDeRelacion(guardado.clienta) ?? null, suscripcion: suscripcionId };
   if (await abrirSiEsUnDobleCobro(contexto, guardado, pago, estado, objeto)) return;
   if (esUnaLecturaVieja(conocido(guardado), { id: pago.id, estado })) return;
-  // Sin período: de la «suscripción» solo cuenta el monto esperado, que es el del cobro.
-  const sinPeriodo: SuscripcionParaUnPago = {
-    pagadoHasta: null,
-    periodicidad: "mensual",
-    montoEsperado: guardado.monto as Pesos,
-    medio: "automatico",
-    terminada: false,
-  };
   const recibido = { estado, fecha: pago.fecha, monto: pago.monto, origen: "cobroUnico" as const };
-  const efectos = aplicarPago(conocido(guardado), recibido, sinPeriodo, contexto.ahora, contexto.dias);
+  const efectos = aplicarPago(conocido(guardado), recibido, sinPeriodo(guardado), contexto.ahora, contexto.dias);
   if (!efectos.cambio && guardado.idDelPago === pago.id) return;
-  const sinExtender = { ...efectos, nuevoPagadoHasta: null, periodoDesde: null, diasAdelantados: 0 };
-  await escribirCobro(contexto, { guardado }, sinExtender, pago);
+  await escribirCobro(contexto, { guardado }, sinExtender(efectos), { idDelPago: pago.id });
   await abrirLasRevisiones(contexto, efectos.revisiones, estado, {
     clienta: idDeRelacion(guardado.clienta) ?? null,
     cobro: guardado.id,
@@ -610,7 +615,7 @@ export async function aplicarPagoDelProveedor(
       // Otro proceso lo terminó mientras este consultaba: lo aplicado ya está.
       if (aviso.estado === "procesado") return;
     }
-    const contexto: Contexto = { req, fuente, ahora: deps.reloj.ahora(), dias: await diasDeCobros(req), reloj: deps.reloj, paraCancelar };
+    const contexto: Contexto = { req, fuente, quien: QUIEN, ahora: deps.reloj.ahora(), dias: await diasDeCobros(req), reloj: deps.reloj, paraCancelar };
 
     if (objetivo.tipo === "cobroUnico") {
       if (hecho.pago !== undefined) await aplicarCobroUnico(contexto, objetivo.cobroId, hecho.pago);
@@ -648,4 +653,122 @@ export async function aplicarPagoDelProveedor(
     }
   }
   return "aplicado";
+}
+
+/** Quien confirma o rechaza una transferencia desde el panel (sección 8.3, D81): una persona de Axs, nunca el sistema. */
+export interface QuienResuelve {
+  /** Como lo anota el historial: `usuario <id>`. */
+  quien: string;
+  personaId: number;
+  /** La copia en texto que queda aunque se borre a la persona (`confirmadaPor` queda vacía, D81). */
+  correo: string;
+}
+
+async function contextoDelPanel(req: PayloadRequest, quien: string, reloj: Dependencias["reloj"]): Promise<Contexto> {
+  return { req, fuente: "panel", quien, ahora: reloj.ahora(), dias: await diasDeCobros(req), reloj, paraCancelar: [] };
+}
+
+/**
+ * Aplica una transferencia que Axs confirmó (sección 8.3, D39): el cobro pasa a `aprobado` por el mismo camino que un pago del
+ * proveedor (`aplicarPago`, `extenderSuscripcion` y las revisiones), con `informadaEn` como fecha del pago y no el día en que se confirma.
+ * El monto es el del cobro, que nunca llega de afuera, y es también el que se esperaba. Un cobro de período extiende la suscripción y
+ * recalcula su estado; el diseño, sus mitades y los extras solo quedan aprobados (un extra abre lo suyo, como al pagarse por Mercado
+ * Pago). El cobro anota quién la confirmó (`confirmadaPor`, `confirmadaEn` y la copia en texto de su correo) y su historial dice
+ * `fuente: "panel"` y quién.
+ *
+ * Quien llama tiene el candado del cobro (el de su suscripción, si tiene una) y le pasa su `req`: todo va en esa transacción. Ya
+ * comprobó que el cobro es una transferencia `pendiente` e informada.
+ */
+export async function aplicarTransferenciaConfirmada(
+  req: PayloadRequest,
+  cobro: Cobro,
+  quienResuelve: QuienResuelve,
+  deps: Pick<DependenciasDeCobros, "reloj">,
+): Promise<void> {
+  const informadaEn = fecha(cobro.transferencia?.informadaEn);
+  if (informadaEn === null) throw new RangeError("Una transferencia se confirma con la fecha en que se informó.");
+  const contexto = await contextoDelPanel(req, quienResuelve.quien, deps.reloj);
+  const resolucion = {
+    transferencia: {
+      ...cobro.transferencia,
+      confirmadaPor: quienResuelve.personaId,
+      confirmadaEn: contexto.ahora.toISOString(),
+      correoDeQuienResolvio: quienResuelve.correo,
+    },
+  };
+  const recibido = { estado: "aprobado" as const, fecha: informadaEn, monto: cobro.monto as Pesos, origen: "transferencia" as const };
+  const clienta = idDeRelacion(cobro.clienta) ?? null;
+  const suscripcionId = idDeRelacion(cobro.suscripcion) ?? null;
+
+  if (cobro.concepto === "periodo" && suscripcionId !== null) {
+    const s = await suscripcionDe(contexto, suscripcionId);
+    const conElMontoDelCobro = { ...paraUnPago(s, contexto.ahora), montoEsperado: cobro.monto as Pesos };
+    const efectos = aplicarPago(conocido(cobro), recibido, conElMontoDelCobro, contexto.ahora, contexto.dias);
+    await escribirCobro(contexto, { guardado: cobro }, efectos, resolucion);
+    if (efectos.nuevoPagadoHasta !== null) await extenderSuscripcion(contexto, s, cobro.id, efectos.nuevoPagadoHasta, efectos.aprobadoEn ?? informadaEn);
+    await abrirLasRevisiones(contexto, efectos.revisiones, "aprobado", { clienta, cobro: cobro.id, suscripcion: s.id });
+    return;
+  }
+
+  const efectos = aplicarPago(conocido(cobro), recibido, sinPeriodo(cobro), contexto.ahora, contexto.dias);
+  await escribirCobro(contexto, { guardado: cobro }, sinExtender(efectos), resolucion);
+  await abrirLasRevisiones(contexto, efectos.revisiones, "aprobado", { clienta, cobro: cobro.id, suscripcion: suscripcionId });
+  if (cobro.concepto === "extra" && cobro.aprobadoEn == null && efectos.aprobadoEn !== null) await alAprobarseUnExtra(contexto, cobro);
+}
+
+/**
+ * Aplica una transferencia que Axs rechazó (sección 8.3, D39): el cobro pasa a `rechazado` con el motivo y la copia en texto de quién
+ * la rechazó, y su historial dice `fuente: "panel"` y quién. Si es de un período, la transferencia ya no sostiene la gracia: el estado
+ * de la suscripción se recalcula con el reloj en ese momento (puede pasar directo a `pausada`), con su entrada en el historial y su
+ * suceso. Una suscripción terminada no se toca.
+ *
+ * Quien llama tiene el candado y le pasa su `req`; ya comprobó que el cobro es una transferencia `pendiente` e informada.
+ */
+export async function aplicarTransferenciaRechazada(
+  req: PayloadRequest,
+  cobro: Cobro,
+  motivo: string,
+  quienResuelve: QuienResuelve,
+  deps: Pick<DependenciasDeCobros, "reloj">,
+): Promise<void> {
+  const contexto = await contextoDelPanel(req, quienResuelve.quien, deps.reloj);
+  await req.payload.update({
+    collection: "cobros",
+    id: cobro.id,
+    data: {
+      estado: "rechazado",
+      transferencia: { ...cobro.transferencia, motivoDelRechazo: motivo, correoDeQuienResolvio: quienResuelve.correo },
+      historial: [
+        ...(cobro.historial ?? []),
+        { en: contexto.ahora.toISOString(), de: cobro.estado, a: "rechazado", fuente: contexto.fuente, quien: contexto.quien },
+      ],
+    },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+
+  const suscripcionId = idDeRelacion(cobro.suscripcion) ?? null;
+  if (cobro.concepto !== "periodo" || suscripcionId === null) return;
+  const s = await suscripcionDe(contexto, suscripcionId);
+  if (suscripcionTerminada(s, contexto.ahora)) return;
+  const enEspera = await hayUnaTransferenciaEnEspera(req.payload, s.id, req);
+  const estado = calcularEstado(aSuscripcionParaEstado(s, enEspera), contexto.ahora, contexto.dias);
+  if (estado === s.estado) return;
+  await req.payload.update({
+    collection: "suscripciones",
+    id: s.id,
+    data: {
+      estado,
+      historial: [
+        ...(s.historial ?? []),
+        { en: contexto.ahora.toISOString(), de: s.estado, a: estado, porque: "Axs rechazó una transferencia.", quien: contexto.quien },
+      ],
+    },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+  const suceso = sucesoDelCambio(s, estado, false);
+  if (suceso !== null) await anotarSuceso(req, suceso, contexto.reloj);
 }
