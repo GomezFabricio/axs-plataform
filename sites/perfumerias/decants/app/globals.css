@@ -79,9 +79,8 @@ body {
 
 /*
   Las cifras de etiqueta (DP11 del rediseño): los componentes del paquete marcan con `data-cifra` toda cifra (el precio, los «5 ml», el
-  número de botella, el número de paso) y el sitio decide cómo se ve. En decants, el ancho angosto de Archivo (su eje `wdth`), grueso y
-  con números del mismo ancho, como la etiqueta impresa de un decant. Los números de botella, más angostos todavía (la etiqueta de la
-  maqueta). Las palabras de un precio («desde», «hasta», «a consultar») vuelven al ancho del texto: solo la cifra se angosta.
+  número de paso) y el sitio decide cómo se ve. En decants, el ancho angosto de Archivo (su eje `wdth`), grueso y con números del mismo
+  ancho, como la etiqueta impresa de un decant. Los números de paso, más angostos todavía (la maqueta). Las palabras de un precio («desde», «hasta», «a consultar») vuelven al ancho del texto: solo la cifra se angosta.
 */
 [data-cifra] {
   font-family: var(--fuente-texto);

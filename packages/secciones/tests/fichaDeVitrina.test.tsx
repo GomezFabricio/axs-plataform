@@ -213,30 +213,15 @@ describe("lo que dice la ficha", () => {
     expect(textoDe(fila.querySelector("[data-valor]"))).toBe(producto.paraCuando.frase);
   });
 
-  it("sin número de botella no hay Botella en uso", () => {
+  it("con número de botella la ficha tampoco lo dibuja: ni «Botella en uso», ni el número, ni su ayuda (D29)", () => {
     const { textos } = vitrina();
-    const raiz = ficha(perfume({ numeroDeBotella: null }));
+    const raiz = ficha(perfume({ numeroDeBotella: "B07" }));
 
     expect(raiz.querySelector("[data-botella]")).toBeNull();
+    expect(raiz.querySelector("[data-ayuda-de-la-botella]")).toBeNull();
+    expect(raiz.textContent).not.toContain("B07");
     expect(raiz.textContent).not.toContain(textos.botellaEnUso);
     expect(raiz.textContent).not.toContain(textos.botellaAyuda);
-    expect(ficha(perfume({ numeroDeBotella: "  " })).querySelector("[data-botella]")).toBeNull();
-  });
-
-  it("con número, el número y la ayuda", () => {
-    const { textos } = vitrina();
-    const botella = ficha(perfume({ numeroDeBotella: "B07" })).querySelector("[data-botella]")!;
-
-    expect(textoDe(botella.querySelector("[data-rotulo]"))).toBe(textos.botellaEnUso);
-    // El número va aparte y es una cifra: cómo se ve lo decide el sitio (DP11, L4 del preflight).
-    const numero = botella.querySelector("[data-numero]")!;
-    expect(textoDe(numero)).toBe("B07");
-    expect(numero.hasAttribute("data-cifra")).toBe(true);
-    expect(textoDe(botella.querySelector("[data-ayuda-de-la-botella]"))).toBe(textos.botellaAyuda);
-    // Sin la ayuda escrita, solo el número.
-    const sinAyuda = ficha(perfume({ numeroDeBotella: "B07" }), AJUSTES, vitrina({ textos: { ...textos, botellaAyuda: " " } })).querySelector("[data-botella]")!;
-    expect(sinAyuda.querySelector("[data-ayuda-de-la-botella]")).toBeNull();
-    expect(textoDe(sinAyuda.querySelector("[data-numero]"))).toBe("B07");
   });
 
   it("las presentaciones son un grupo de opciones con su precio, la primera elegida", () => {

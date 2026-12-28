@@ -1022,7 +1022,7 @@ describe("las tres exclusivas del sitio de decants (sección 8 del diseño)", ()
     const montos = PRODUCTOS_DE_DECANTS.flatMap((producto) => producto.presentaciones.map((presentacion) => presentacion.precio.monto));
     expect(montos.some((monto) => monto === null)).toBe(true);
     expect(montos.some((monto) => monto !== null)).toBe(true);
-    expect(PRODUCTOS_DE_DECANTS.filter((producto) => producto.numeroDeBotella !== null).length).toBeGreaterThan(0);
+    expect(PRODUCTOS_DE_DECANTS.filter((producto) => producto.numeroDeBotella !== null)).toEqual([]);
     expect(PRODUCTOS_DE_DECANTS.some((producto) => producto.presentaciones.some((presentacion) => presentacion.etiqueta === "frasco de 100 ml"))).toBe(true);
     // Casas inventadas: ninguna de las que existen y que Fabricio nombró en el brief.
     for (const producto of PRODUCTOS_DE_DECANTS) expect(producto.casa, producto.nombre).not.toMatch(/lattafa|armaf|afnan|haramain|rasasi/i);

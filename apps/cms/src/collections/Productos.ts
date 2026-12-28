@@ -65,7 +65,7 @@ const MENSAJE_GENERO = "Elegí el género del perfume.";
 const MENSAJE_FAMILIA = "Elegí la familia olfativa del perfume.";
 const MENSAJE_FRASE_CON_RAYA = "La frase no puede llevar raya larga. Usá un punto, una coma o dos puntos.";
 const DESCRIPCION_DE_LA_FOTO_DE_PRUEBA =
-  "La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.";
+  "La foto del decant junto a la botella de la que sale.";
 
 /**
  * La segunda foto del producto (DP5 del rediseño de los sitios). A diferencia de la de prueba puede ser ilustrativa: es una foto de
@@ -476,7 +476,9 @@ export const Productos: CollectionConfig = {
         beforeValidate: [({ value }) => (typeof value === "string" ? normalizarNumeroDeBotella(value) : value)],
       },
       validate: validarElNumeroDeBotella,
-      admin: { description: DESCRIPCION_DE_LA_FOTO_DE_PRUEBA },
+      // Ningún sitio dibuja ya el número (D29 del rediseño de los sitios): el panel no lo ofrece. El campo y lo que ya tenía guardado
+      // siguen, sin migración, y la API lo acepta como antes.
+      admin: { hidden: true },
     },
     {
       name: "genero",

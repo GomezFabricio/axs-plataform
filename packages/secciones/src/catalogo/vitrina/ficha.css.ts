@@ -278,18 +278,6 @@ ${DIALOGO}:focus-visible {
 .vitrina-ficha-valor [data-separador]::before {
   content: "·";
 }
-.vitrina-botella-numero {
-  font-size: 2rem;
-  line-height: 0.9;
-  letter-spacing: 0.01em;
-  color: var(--acento-texto);
-}
-.vitrina-ficha-texto .vitrina-botella-ayuda {
-  max-width: 36ch;
-  margin-top: 0.4rem;
-  font-size: 0.9375rem;
-  color: var(--texto-secundario);
-}
 .vitrina-presentaciones {
   display: grid;
   gap: 0.5rem;

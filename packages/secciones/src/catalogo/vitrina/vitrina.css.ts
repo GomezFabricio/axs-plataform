@@ -5,8 +5,7 @@ import { CON_MOVIMIENTO } from "../../movimiento/consultas";
  * como texto: el paquete no importa CSS y React 19 la sube al `<head>` una sola vez por página. Solo pide tokens del catálogo y del
  * sitio; las fuentes van en línea en cada componente (la guarda de las fuentes no deja nombrarlas en una hoja de esta carpeta).
  *
- * - **El encabezado**: el título y la bajada a la izquierda y la etiqueta del decant a la derecha, alineados abajo; en el celular, uno
- *   debajo del otro. La etiqueta va apenas girada (-2°) y se endereza al pasar el puntero.
+ * - **El encabezado**: el título y la bajada, sin más (el número de botella no se dibuja en ningún lugar de la vitrina, D29).
  * - **Los filtros**: «Todos» a la izquierda, un grupo por fila con su nombre y el contador abajo a la derecha, entre dos filetes. Cada valor es una ficha con borde; la
  *   elegida, llena en el acento. En el celular, «Todos» ocupa la fila entera y el nombre de cada grupo va arriba de sus fichas.
  * - **La grilla**: cinco columnas, cuatro desde 1100 px y dos en el celular. Cada tarjeta es la foto en su pozo (3:4), la casa, el
@@ -30,12 +29,6 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   background: var(--fondo);
   color: var(--texto);
 }
-.vitrina-cabeza {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2rem 4rem;
-  align-items: end;
-}
 .vitrina-titulo {
   margin: 0;
   font-size: clamp(2.5rem, 1.5rem + 3vw, 4.25rem);
@@ -52,60 +45,6 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   line-height: 1.45;
   color: var(--texto-secundario);
   text-wrap: pretty;
-}
-.vitrina-etiqueta {
-  display: grid;
-  gap: 0.6rem;
-  justify-items: start;
-  margin: 0;
-}
-.vitrina-etiqueta-cuerpo {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: end;
-  column-gap: 1.25rem;
-  row-gap: 0.1rem;
-  min-width: 16rem;
-  padding: 0.9rem 1.1rem 1rem;
-  border-radius: var(--radio-sm, 12px);
-  background: var(--superficie);
-  box-shadow: var(--sombra-card);
-  rotate: -2deg;
-}
-.vitrina-etiqueta-numero {
-  grid-row: span 3;
-  font-size: 3.5rem;
-  line-height: 0.85;
-  letter-spacing: 0.01em;
-  color: var(--acento-texto);
-}
-.vitrina-etiqueta-perfume {
-  font-size: 1.0625rem;
-  font-weight: 650;
-  line-height: 1.1;
-}
-.vitrina-etiqueta-casa {
-  font-size: 0.8125rem;
-  font-stretch: 90%;
-  color: var(--texto-secundario);
-}
-.vitrina-etiqueta-marca {
-  font-size: 0.8125rem;
-  font-weight: 620;
-  color: var(--acento-texto);
-}
-.vitrina-gota {
-  display: inline-block;
-  width: 0.2em;
-  height: 0.2em;
-  margin-left: 0.06em;
-  border-radius: 50%;
-  background: var(--acento);
-}
-.vitrina-etiqueta figcaption {
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--texto-tenue);
 }
 .vitrina-filtros {
   display: grid;
@@ -301,9 +240,6 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
 }
 /* Lo que cambia al pasar el puntero, solo donde hay uno que pasa por encima: con el dedo no queda pegado (m2 de la revisión). */
 @media (hover: hover) {
-  .vitrina-etiqueta:hover .vitrina-etiqueta-cuerpo {
-    rotate: 0deg;
-  }
   .vitrina-ficha:hover {
     border-color: var(--acento);
   }
@@ -328,12 +264,8 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   }
 }
 @media ${MOVIL} {
-  .vitrina-cabeza,
   .vitrina-filtros {
     grid-template-columns: 1fr;
-  }
-  .vitrina-cabeza {
-    gap: 1.75rem;
   }
   .vitrina-grupo-nombre {
     width: 100%;
@@ -350,9 +282,6 @@ export const ESTILO_DE_LA_VITRINA = `.vitrina {
   }
 }
 @media ${CON_MOVIMIENTO} {
-  ${MUEVE} .vitrina-etiqueta-cuerpo {
-    transition: rotate 0.5s ${EXPO};
-  }
   ${MUEVE} .vitrina-ficha {
     transition: background-color 0.18s ${EASE}, border-color 0.18s ${EASE}, color 0.18s ${EASE}, scale 0.14s ${EASE};
   }

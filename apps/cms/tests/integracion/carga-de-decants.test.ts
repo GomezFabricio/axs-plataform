@@ -567,13 +567,10 @@ describe("la carga del sitio de decants con el material de Higgsfield (tarea 16 
     expect((await contenidoPublicado()).secciones.map((seccion) => seccion.tipo)).toEqual(tipos);
   });
 
-  it("el número de botella del catalogo.json se guarda en el perfume, y sin él queda vacío", async () => {
-    const carpeta = carpetaProvisoriaDePrueba([{ ...DEL_ARCHIVO[0]!, numeroDeBotella: "B07" }, DEL_ARCHIVO[2]!], []);
+  it("un catalogo.json con número de botella se rechaza: ningún sitio lo dibuja (D29)", async () => {
+    const conNumero = carpetaProvisoriaDePrueba([{ ...DEL_ARCHIVO[0]!, numeroDeBotella: "B07" }], []);
 
-    await cargarElSitioDeDecants(payload, { carpetaProvisoria: carpeta });
-
-    const [conNumero, sinNumero] = (await productos(await clienta())) as [Producto, Producto];
-    expect([conNumero.numeroDeBotella, sinNumero.numeroDeBotella ?? null]).toEqual(["B07", null]);
+    await expect(cargarElSitioDeDecants(payload, { carpetaProvisoria: conNumero })).rejects.toThrow(/catalogo\.json.*numeroDeBotella/s);
   });
 
   it("sin los perfumes de los giros en la carpeta, la portada sigue sin giro y no hay pasarela", async () => {

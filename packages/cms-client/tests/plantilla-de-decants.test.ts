@@ -130,7 +130,7 @@ describe("la plantilla de decants", () => {
     expect(queEs && "explicacion" in queEs ? queEs.explicacion : "").toBe(
       "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
     );
-    expect(queEs && "frasco" in queEs ? queEs.frasco : "").toBe("Si te gustó, también vendemos el frasco cerrado, cuando lo tenemos.");
+    expect(queEs && "frasco" in queEs ? queEs.frasco : "").toBe("Si te gustó, también te vendemos el frasco cerrado.");
   });
 
   it("qué es un decant nace con las tres medidas de la maqueta (DP13)", () => {
@@ -168,7 +168,7 @@ describe("la plantilla de decants", () => {
       texto: "Contanos para cuándo lo querés y qué perfumes te gustaron antes. Te pasamos dos o tres para probar.",
       boton: "Escribinos",
     });
-    expect(catalogo && "bajada" in catalogo ? catalogo.bajada : undefined).toBe("Cada decant sale de una botella con número. El número va en la etiqueta.");
+    expect(catalogo && "bajada" in catalogo ? catalogo.bajada : undefined).toBe("Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.");
     // Sin leyenda de imagen ilustrativa ni aviso parecido (D8 y D11 del rediseño).
     expect(JSON.stringify(catalogo).toLowerCase()).not.toContain("ilustrativa");
   });
@@ -390,5 +390,44 @@ describe("la plantilla de decants", () => {
         for (const { precio } of producto.presentaciones) expect(precio.monto, `${combo.nombre}: ${producto.nombre}`).not.toBeNull();
       }
     }
+  });
+});
+
+/** Los cuatro textos del catálogo que eran del número de botella: siguen guardados, sin uso y escondidos en el panel (D29). */
+const TEXTOS_SIN_USO = ["botella", "botellaEnUso", "botellaAyuda", "etiquetaLeyenda"];
+
+describe("sin número de botella ni frasco «a veces» (D29)", () => {
+  const CONTENIDOS: Array<[string, unknown]> = [
+    ["la plantilla", PLANTILLA_DECANTS],
+    ["el sitio de muestra", contenidoDeDecants],
+    ["las secciones de muestra", seccionesDeMuestraDeDecants],
+    ["las secciones mínimas", seccionesMinimasDeDecants],
+    ["las secciones máximas", seccionesMaximasDeDecants],
+    ["las secciones sin fotos", seccionesSinFotosDeDecants],
+  ];
+
+  it.each(CONTENIDOS)("%s no vende ni nombra un número de botella ni dice que el frasco cerrado «a veces» está", (_nombre, contenido) => {
+    const textos = textosDe(contenido).filter(({ ruta }) => !TEXTOS_SIN_USO.some((clave) => ruta.endsWith(`.textos.${clave}`)));
+    expect(textos.length).toBeGreaterThan(20);
+    for (const { ruta, texto } of textos) {
+      expect(texto, ruta).not.toMatch(/\b[A-Z]{1,3}\d{1,4}\b(?!\s*ml)/);
+      expect(texto, ruta).not.toMatch(/botella con número|número (de la botella|va)|en la etiqueta|a veces|cuando lo tenemos|cuando tenemos|si no está/i);
+    }
+  });
+
+  it("los perfumes de muestra no traen número de botella", () => {
+    for (const producto of PRODUCTOS_DE_DECANTS) expect(producto.numeroDeBotella, producto.nombre).toBeNull();
+    for (const seccion of contenidoDeDecants.secciones) {
+      if (seccion.tipo === "catalogo") for (const producto of seccion.productos) expect(producto.numeroDeBotella, producto.nombre).toBeNull();
+    }
+  });
+
+  it("el frasco cerrado se vende y se dice sin condiciones: en «Qué es» y en las preguntas frecuentes", () => {
+    const queEs = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "decantsQueEs");
+    const faq = PLANTILLA_DECANTS.secciones.find((seccion) => seccion.tipo === "faq");
+    const respuesta = faq && "items" in faq ? faq.items.find((item) => item.pregunta === "¿Tienen el frasco?")?.respuesta : undefined;
+
+    expect(queEs && "frasco" in queEs ? queEs.frasco : "").toBe("Si te gustó, también te vendemos el frasco cerrado.");
+    expect(respuesta).toBe("Sí. También vendemos el frasco cerrado: lo encontrás en la ficha de cada perfume, con su precio.");
   });
 });

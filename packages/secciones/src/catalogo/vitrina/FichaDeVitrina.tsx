@@ -23,9 +23,8 @@ export type SeccionDeLaFicha = Pick<SeccionDeCatalogo, "accion" | "mensajeDeCons
  *   lleva su leyenda debajo y fuera de la caja (`LeyendaIlustrativa`), y el detalle («Todavía no tenemos la foto…»), si lo escribió,
  *   va una sola vez debajo de las dos. Decants deja los dos textos vacíos (D8, G5 del preflight): ahí no se ve ninguno.
  * - **El texto**: la casa, el nombre (el que nombra la ficha), las notas simples unidas como las diría una persona, la pirámide
- *   (`PiramideOlfativa`), para cuándo con su rótulo, la botella en uso si el perfume tiene número (el rótulo `botellaEnUso`, el número
- *   aparte como cifra y la ayuda; `botella`, «Botella {numero}», es de la ficha de la grilla, L4), las presentaciones como un grupo de
- *   opciones con su precio, y un solo botón de consulta con la elegida. Con WhatsApp, debajo, el mensaje que se va a abrir entre
+ *   (`PiramideOlfativa`), para cuándo con su rótulo, las presentaciones como un grupo de opciones con su precio,
+ *   y un solo botón de consulta con la elegida. Con WhatsApp, debajo, el mensaje que se va a abrir entre
  *   comillas («Se abre WhatsApp con este mensaje:»).
  *
  * La ficha no compone `NotasSimplesDelProducto` ni `ParaCuandoDelProducto`, que traen el tamaño y la fila de la ficha de la grilla en
@@ -57,7 +56,6 @@ export function FichaDeVitrina({
   const [elegida, setElegida] = useState(0);
   const { textos } = seccion;
   const notas = unirLista(producto.notasSimples);
-  const numero = producto.numeroDeBotella?.trim() ?? "";
 
   return (
     <div className="vitrina-ficha-cuerpo" data-ficha="" {...(interactiva ? {} : { "data-sin-js": "" })}>
@@ -85,23 +83,6 @@ export function FichaDeVitrina({
             </p>
           </div>
         ) : null}
-        {numero === "" ? null : (
-          <div className="vitrina-ficha-fila" data-botella="">
-            <p className="vitrina-rotulo" data-rotulo="">
-              {textos.botellaEnUso}
-            </p>
-            <div>
-              <p className="vitrina-botella-numero" data-numero="" data-cifra="">
-                {numero}
-              </p>
-              {textos.botellaAyuda.trim() === "" ? null : (
-                <p className="vitrina-botella-ayuda" data-ayuda-de-la-botella="">
-                  {textos.botellaAyuda}
-                </p>
-              )}
-            </div>
-          </div>
-        )}
         <fieldset className="vitrina-presentaciones">
           <legend className="vitrina-rotulo">{textos.presentacion}</legend>
           {producto.presentaciones.map(({ etiqueta, precio }, posicion) => (

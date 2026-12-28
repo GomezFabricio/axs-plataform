@@ -23,8 +23,8 @@ import {
  * mensaje de la sección, DP5). Es `BotonDeAccion` `principal`: fondo `--acento-texto` y texto `--texto-sobre-acento` (D29).
  *
  * Con lo que suma el sitio de decants (diseño del sitio de decants, sección 10), cuando el producto lo tiene: las fotos van en una
- * columna (la foto 1, con su leyenda ilustrativa y el detalle debajo si está marcada, y la prueba 4:5 con su leyenda y el número de
- * botella; con prueba, la foto 1 marcada lleva solo «Imagen ilustrativa», sin el detalle que niega la botella que se ve al lado) y el texto en la otra; las notas simples bajo el nombre y «para cuándo» antes de la descripción. Un producto sin nada de
+ * columna (la foto 1, con su leyenda ilustrativa y el detalle debajo si está marcada, y la prueba 4:5 con su leyenda,
+ * sin número de botella (D29); con prueba, la foto 1 marcada lleva solo «Imagen ilustrativa», sin el detalle que niega la botella que se ve al lado) y el texto en la otra; las notas simples bajo el nombre y «para cuándo» antes de la descripción. Un producto sin nada de
  * eso dibuja lo de siempre.
  *
  * Se abre al montarse y la cierra quien la monta (`alCerrar`). Escape llega como el evento `cancel`, que la ficha cancela para
@@ -124,18 +124,15 @@ export function FichaDeProducto({
 
 /** La foto de prueba 4:5 con su leyenda debajo, fuera de la caja de la foto. */
 function PruebaDelProducto({ prueba }: { prueba: DatosDeLaPrueba }): ReactNode {
-  const { foto, frase, botella } = prueba;
+  const { foto, frase } = prueba;
   return (
     <figure data-prueba="" className="catalogo-ficha-prueba">
       <div data-foto-de-prueba="" style={{ aspectRatio: "4 / 5", overflow: "hidden", background: "var(--superficie)" }}>
         <ImagenOSilueta medio={foto} forma="retrato" motivo="producto" recorte />
       </div>
-      {frase === null && botella === null ? null : (
+      {frase === null ? null : (
         <figcaption className="catalogo-ficha-pie">
-          {frase === null ? null : <span style={{ display: "block", fontSize: 14, lineHeight: 1.45, color: "var(--texto-secundario)", textWrap: "pretty" }}>{frase}</span>}
-          {botella === null ? null : (
-            <span style={{ display: "block", marginTop: frase === null ? 0 : 4, fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "var(--texto)" }}>{botella}</span>
-          )}
+          <span style={{ display: "block", fontSize: 14, lineHeight: 1.45, color: "var(--texto-secundario)", textWrap: "pretty" }}>{frase}</span>
         </figcaption>
       )}
     </figure>

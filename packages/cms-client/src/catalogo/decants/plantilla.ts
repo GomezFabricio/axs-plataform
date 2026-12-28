@@ -92,8 +92,8 @@ export const PLANTILLA_DECANTS: Plantilla = {
       visible: true,
       titulo: "Qué es un decant",
       explicacion: "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
-      frasco: "Si te gustó, también vendemos el frasco cerrado, cuando lo tenemos.",
-      // Las tres medidas de la maqueta (DP13): la del frasco cerrado solo se ve si el negocio lo tiene, y se saca desde el panel si no.
+      frasco: "Si te gustó, también te vendemos el frasco cerrado.",
+      // Las tres medidas de la maqueta (DP13): la del frasco cerrado, porque también se vende; el negocio la saca desde el panel si deja de venderlo.
       medidas: [
         { cifra: "5 ml", rotulo: "Decant" },
         { cifra: "10 ml", rotulo: "Decant" },
@@ -109,7 +109,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
       variante: "vitrina",
       visible: true,
       titulo: "Los perfumes",
-      bajada: "Cada decant sale de una botella con número. El número va en la etiqueta.",
+      bajada: "Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.",
       mostrarFiltros: true,
       gruposDeFiltros: ["casa", "momento", "estacion"],
       presentacionesSinPrecio: "ocultar",
@@ -171,7 +171,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
         {
           pregunta: "¿Es original?",
           respuesta:
-            "Cada decant sale de una botella con número, por ejemplo B07, y ese número va impreso en la etiqueta de tu decant. Te lo entregamos en mano: lo ves y lo olés antes de pagar.",
+            "Es el perfume de la botella original, pasado a un frasquito. Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.",
         },
         {
           pregunta: "¿Cuánto dura?",
@@ -179,7 +179,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
         },
         {
           pregunta: "¿Tienen el frasco?",
-          respuesta: "A veces. Cuando tenemos el frasco cerrado, aparece en la ficha del perfume con su precio. Si no está, preguntanos.",
+          respuesta: "Sí. También vendemos el frasco cerrado: lo encontrás en la ficha de cada perfume, con su precio.",
         },
         {
           pregunta: "¿Hacen envíos?",

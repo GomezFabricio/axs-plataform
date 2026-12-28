@@ -145,22 +145,32 @@ function seVe(campo: Field, variante: string): boolean {
 }
 
 const TEXTOS_DE_LA_VITRINA = ["verLaFicha", "presentacion", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando", "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "mensajeQueSeAbre", "etiquetaLeyenda", "contador", "contadorDeUno"] as const;
+/** Los textos que eran del número de botella: ya no se ven en el panel. */
+const TEXTOS_DEL_NUMERO_DE_BOTELLA = ["botella", "botellaEnUso", "botellaAyuda", "etiquetaLeyenda"] as const;
 const TEXTOS_DE_LOS_GIROS = ["pausar", "seguir", "verElGiro", "verLaFicha", "indice"] as const;
 
 describe("los campos del catálogo: se ven solo en la vitrina, con su texto de partida y sus topes", () => {
-  it("los trece textos y la ayuda se ven con la vitrina y no en las demás variantes; los de siempre, en todas", () => {
+  it("los nueve textos de la vitrina y la ayuda se ven con ella y no en las demás variantes; los de siempre, en todas", () => {
     const textos = textosDe("catalogo");
-    for (const nombre of TEXTOS_DE_LA_VITRINA) {
+    for (const nombre of TEXTOS_DE_LA_VITRINA.filter((nombre) => !TEXTOS_DEL_NUMERO_DE_BOTELLA.includes(nombre as never))) {
       const campo = campoDe(textos, nombre);
       expect(seVe(campo, "vitrina"), nombre).toBe(true);
       expect(seVe(campo, "grilla"), nombre).toBe(false);
       expect(seVe(campo, "lista"), nombre).toBe(false);
     }
-    for (const nombre of ["todos", "verMas", "sinResultados", "consultar", "paraCuando", "botella", "prueba"]) {
+    for (const nombre of ["todos", "verMas", "sinResultados", "consultar", "paraCuando", "prueba"]) {
       expect([seVe(campoDe(textos, nombre), "grilla"), seVe(campoDe(textos, nombre), "vitrina")], nombre).toEqual([true, true]);
     }
     const ayuda = campoDe(bloqueDe("catalogo").fields, "ayuda");
     expect([seVe(ayuda, "vitrina"), seVe(ayuda, "grilla")]).toEqual([true, false]);
+  });
+
+  it("los cuatro textos del número de botella no se ven en ninguna variante (D29): siguen en la colección, sin uso", () => {
+    const textos = textosDe("catalogo");
+    for (const nombre of TEXTOS_DEL_NUMERO_DE_BOTELLA) {
+      const campo = campoDe(textos, nombre);
+      for (const variante of ["vitrina", "grilla", "lista"]) expect(seVe(campo, variante), `${nombre} en ${variante}`).toBe(false);
+    }
   });
 
   it("cada texto de la vitrina nace con el de partida, es obligatorio salvo la fuente y la leyenda, y tiene su tope (DP13)", () => {
@@ -296,7 +306,7 @@ describe("lo que llega del catálogo", () => {
     });
   });
 
-  it("la fuente de la pirámide y la leyenda de la etiqueta pueden quedar vacías y llegan vacías; un texto de más de su tope no se publica", async () => {
+  it("la fuente de la pirámide puede quedar vacía y llega vacía; un texto de más de su tope no se publica", async () => {
     await conLasVariantesNuevas(async () => {
       const clienta = await crearClienta();
       const titular = await crearDuena(clienta);
@@ -306,14 +316,14 @@ describe("lo que llega del catálogo", () => {
       const conTextos = async (textos: Seccion) =>
         (await seccionesDe(sitio)).map((bloque) => (bloque["blockType"] === "catalogo" ? { ...bloque, textos: { ...(bloque["textos"] as Seccion), ...textos } } : bloque));
 
-      const vacios = await publicar(titular, sitio, { secciones: await conTextos({ fuenteDeLaPiramide: "", etiquetaLeyenda: "" }) });
+      const vacios = await publicar(titular, sitio, { secciones: await conTextos({ fuenteDeLaPiramide: "" }) });
       expect(vacios.status, await vacios.clone().text()).toBe(200);
       const publicado = seccionDe(await contenidoPublicado(clienta), "catalogo");
-      expect([publicado.textos.fuenteDeLaPiramide, publicado.textos.etiquetaLeyenda]).toEqual(["", ""]);
+      expect(publicado.textos.fuenteDeLaPiramide).toBe("");
 
-      const largo = await publicar(titular, sitio, { secciones: await conTextos({ botellaAyuda: "a".repeat(121) }) });
+      const largo = await publicar(titular, sitio, { secciones: await conTextos({ mensajeQueSeAbre: "a".repeat(61) }) });
       expect(largo.status).toBe(400);
-      expect((await erroresDe(largo)).map((error) => error.path)).toContain(`secciones.${lugar}.textos.botellaAyuda`);
+      expect((await erroresDe(largo)).map((error) => error.path)).toContain(`secciones.${lugar}.textos.mensajeQueSeAbre`);
     });
   });
 

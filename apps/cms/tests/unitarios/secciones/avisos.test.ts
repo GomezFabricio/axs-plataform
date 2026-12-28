@@ -292,3 +292,24 @@ describe("un archivo que no es del cliente del sitio (vista al costado, pendient
     expect(conAjenos(documento(), ["imagenSuelta"])).toEqual([MENSAJE_DEL_ARCHIVO_AJENO]);
   });
 });
+
+describe("los textos del número de botella no se piden (D29)", () => {
+  const delMolde = armarMolde({ ...MOLDES.perfumes, tipos: { ...MOLDES.perfumes.tipos, catalogo: VARIANTES.catalogo } });
+
+  function avisosDelCatalogo(variante: string, textos: Record<string, string>): string[] {
+    const datos = { ...documento(), molde: "perfumes", paleta: "azahar" };
+    datos.secciones = [{ blockType: "catalogo", variante, visible: true, titulo: "Los perfumes", textos }];
+    return avisosDeVistaPrevia(datos, delMolde, Sitios.fields, BLOQUES, SIN_LIMITE).filter((aviso) => aviso.includes("«Catálogo»") || aviso.includes("«Los perfumes»"));
+  }
+
+  const DEL_NUMERO = ["Texto de la botella", "Rótulo de la botella en uso", "Ayuda del número de botella"];
+
+  it("vacíos, ni en la vitrina ni en las demás variantes se avisan; uno que sí se muestra, en la vitrina, sí", () => {
+    const vacios = { botella: "", botellaEnUso: "", botellaAyuda: "", etiquetaLeyenda: "", verLaFicha: "" };
+    for (const variante of ["vitrina", "grilla", "lista"]) {
+      const avisos = avisosDelCatalogo(variante, vacios).join("\n");
+      for (const etiqueta of DEL_NUMERO) expect(avisos, `${variante}: ${etiqueta}`).not.toContain(etiqueta);
+    }
+    expect(avisosDelCatalogo("vitrina", vacios).join("\n")).toContain("Botón de la ficha");
+  });
+});

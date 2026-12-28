@@ -612,12 +612,9 @@ export interface Producto {
    */
   imagenDelDecant?: (number | null) | Medio;
   /**
-   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
+   * La foto del decant junto a la botella de la que sale.
    */
   imagenDePrueba?: (number | null) | Medio;
-  /**
-   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
-   */
   numeroDeBotella?: string | null;
   /**
    * Sin este dato, el perfume no aparece al filtrar por género.
@@ -1103,9 +1100,9 @@ export interface Catalogo {
      */
     paraCuando: string;
     /**
-     * Va junto a la foto de prueba. {numero} se cambia por el número de la botella. Ej: Botella {numero}
+     * Ya no se usa: el número de botella no se muestra en ningún sitio.
      */
-    botella: string;
+    botella?: string | null;
     /**
      * Va debajo de la foto de prueba. Ej: El decant junto a la botella de la que sale.
      */
@@ -1131,7 +1128,7 @@ export interface Catalogo {
      */
     fuenteDeLaPiramide?: string | null;
     /**
-     * Explica el número de botella en la ficha. Ej: Ese número va impreso en la etiqueta de tu decant.
+     * Ya no se usa: el número de botella no se muestra en ningún sitio.
      */
     botellaAyuda?: string | null;
     /**
@@ -1139,7 +1136,7 @@ export interface Catalogo {
      */
     mensajeQueSeAbre?: string | null;
     /**
-     * Va junto a la imagen de la etiqueta con el número. Vacío, no se muestra.
+     * Ya no se usa: el número de botella no se muestra en ningún sitio.
      */
     etiquetaLeyenda?: string | null;
     /**

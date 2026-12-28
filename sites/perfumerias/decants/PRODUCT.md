@@ -14,13 +14,14 @@ brand
 - **Quien visita el sitio:** una persona de Formosa que quiere probar un perfume antes de gastar en el frasco entero, o que busca
   uno para regalar. Llega casi siempre desde el celular **(inferido** del pedido mobile-first que vale para todos los sitios y de que el
   pedido se cierra por WhatsApp).
-- **Quien lo mantiene:** los dos socios del negocio. Cambian precios, activan y desactivan perfumes, actualizan el número de botella y
-  suben fotos desde el panel, sin pedirle nada a Axs (diseño, sección 1).
+- **Quien lo mantiene:** los dos socios del negocio. Cambian precios, activan y desactivan perfumes, suben
+  fotos desde el panel, sin pedirle nada a Axs (diseño, sección 1).
 
 ## Product Purpose
 
-Que **la prueba se vea antes que el adjetivo**: cada decant sale de una botella identificada con un número (por ejemplo B07, impreso
-también en la etiqueta del decant), la entrega es en mano en Formosa y el cliente lo ve y lo huele antes de pagar. El sitio explica
+Que **la prueba se vea antes que el adjetivo**: la entrega es en mano en Formosa y el cliente ve y huele el decant antes de pagar. Esa
+es la única prueba que el negocio tiene de verdad: el sitio no muestra ningún número de botella, porque una etiqueta no prueba nada
+(D29 del rediseño de los sitios). Se vende el decant y también el frasco cerrado, y el sitio lo dice sin condiciones. El sitio explica
 qué es un decant, deja encontrar un perfume por casa, por momento (día o noche) o por estación, y cierra con un mensaje de WhatsApp
 que empieza con «Hola, vi el sitio» (lo que los socios anotan como origen).
 
@@ -31,7 +32,7 @@ parezca una tienda de remate o el negro con dorado de siempre.
 ## Brand Personality
 
 - **Un mostrador con la botella a la vista:** atento, tranquilo y seguro, nunca de remate. Palabras de objeto: la botella abierta, el
-  frasquito de vidrio, la etiqueta con el número, la tira para oler.
+  frasquito de vidrio, la tira para oler.
 - **Voz:** voseo rioplatense, cercano y nunca confianzudo. «¿Es original?» se responde con la prueba, no con el adjetivo. Las
   comparaciones son solo entre perfumes del catálogo. «Para cuándo» es solo experiencia propia, nunca una promesa. De 0 a 2 emojis en
   todo el sitio.
@@ -63,8 +64,8 @@ clara con el verde botella como único acento y una banda verde muy oscura de es
   eje óptico (`opsz`) y todos los pesos: los títulos (560), el logotipo (640) y, en itálica, el énfasis de un título. Archivo, con su
   eje de ancho (`wdth`), va en todo lo demás: el texto, el nombre en la tarjeta del catálogo y las preguntas frecuentes (la hoja del
   sitio le cambia la fuente al paquete en esos dos lugares, como la maqueta), los rótulos. **Las cifras** que el paquete marca con
-  `data-cifra` (precios, «5 ml», números de botella) van angostas y gruesas (`font-stretch: 66%`, 760, números tabulares; los de
-  botella, 62 % y 800), como la etiqueta impresa de un decant; las palabras del precio («desde») quedan en el ancho del texto. Se
+  `data-cifra` (precios, «5 ml», números de paso) van angostas y gruesas (`font-stretch: 66%`, 760, números tabulares; los de
+  paso, 62 % y 800), como la etiqueta impresa de un decant; las palabras del precio («desde») quedan en el ancho del texto. Se
   precarga solo Piazzolla.
 - **Cabecera.** Pegada arriba, de 76 px como mínimo (64 en el celular, `--alto-minimo-de-cabecera`): el logotipo, el menú y el botón de
   WhatsApp. Si crece con su contenido (un descriptor en dos líneas, un nombre largo), la página descuenta lo que mide
@@ -97,7 +98,7 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
   la botella; si se cargan en el panel, la leyenda vuelve.
 - Cada foto generada sigue **marcada como ilustrativa** en la biblioteca: la marca no se ve, pero dice qué fotos reemplazar cuando
   lleguen las propias. Solo Axs la saca.
-- **Nunca** en la foto de prueba ni junto al número de botella. La ficha del catálogo «vitrina», la que usa decants, no muestra la foto
+- **Nunca** en la foto de prueba. El sitio no muestra ningún número de botella (D29). La ficha del catálogo «vitrina», la que usa decants, no muestra la foto
   de prueba (DP5 del rediseño: la maqueta no la usa) **[a confirmar por Fabricio]**: muestra la foto del perfume y la del decant.
 - Las fotos del fabricante y el material de Higgsfield son solo para la vista previa local: **nunca se commitean** ni se publican sin
   permiso (D35 del sitio de decants, ADR-007). Esta aplicación no trae fotos en `public/`: las manda el CMS, y el material de los giros
@@ -106,12 +107,12 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
 
 ## El trabajo de los socios
 
-- **Número de botella:** cada decant sale de una botella con número («B07»). Se escribe como se quiera («b 07»): el panel lo guarda
-  «B07». Cambiar de botella pide cambiar también la foto de prueba.
+- **Número de botella:** ya no existe para el sitio (D29): el panel no lo ofrece y ninguna parte del sitio lo dibuja. El campo sigue
+  en la colección, escondido, y lo que ya tenía guardado no se pierde.
 - **Activar y desactivar:** un perfume se ve en cuanto se guarda activo; uno inactivo no sale en el sitio. Una presentación sin precio
   no se ve (D22).
-- **Fotos de prueba:** la foto real de la botella junto al decant. La ficha de la grilla la muestra solo si hay número de botella y foto
-  de prueba; la de la vitrina, que es la del sitio, no la muestra (a confirmar por Fabricio, arriba).
+- **Fotos de prueba:** la foto real de la botella junto al decant. La ficha de la grilla la muestra si hay foto de prueba (con su frase,
+  sin número); la de la vitrina, que es la del sitio, no la muestra (a confirmar por Fabricio, arriba).
 - **El nombre y el logo:** se cargan en el panel; el sitio no se publica mientras se llame «Nombre del negocio».
 
 ## Anti-references
@@ -125,7 +126,8 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
 
 ## Design Principles
 
-1. **La prueba antes que el adjetivo:** la botella de la que sale el decant se ve antes que cualquier promesa.
+1. **La prueba antes que el adjetivo:** lo que el negocio puede probar de verdad (la entrega en mano, donde se ve y se huele antes
+   de pagar) va antes que cualquier promesa. Un número de botella no prueba nada y no se muestra (D29).
 2. **El contenido es del cliente, el diseño es de Axs:** nada visible se escribe en el código; todo llega del CMS. Los únicos textos
    del sitio son los de la vista previa que venció, el 404 y el error global (`lib/textosDeLaVistaPrevia.ts`, `lib/textosDelSitio.ts`).
 3. **Cuando dudes, quitá, no agregues** (anti-IA, sección 0).

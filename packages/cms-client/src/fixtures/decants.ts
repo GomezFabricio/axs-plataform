@@ -95,7 +95,6 @@ function perfume(
   notasSimples: string[],
   paraCuando: { momentos: MomentoDelDia[]; estaciones: EstacionDelAnio[]; frase: string | null },
   montos: Montos,
-  numeroDeBotella: string | null,
   descripcion: string,
 ): ProductoDeDecants {
   return {
@@ -113,7 +112,7 @@ function perfume(
       frase: paraCuando.frase,
     },
     presentaciones: presentaciones(montos),
-    numeroDeBotella,
+    numeroDeBotella: null,
   };
 }
 
@@ -124,40 +123,40 @@ const QAMAR = "Maison Qamar";
 
 /**
  * Los diez perfumes de prueba, con sus precios de diciembre de 2026. Cuatro casas inventadas, notas simples, «para cuándo» (uno
- * con la frase), tres con número de botella y presentaciones de decant de 5 y de 10 ml: unas sin monto todavía (el catálogo las
+ * con la frase), sin número de botella (ningún sitio lo dibuja, D29) y presentaciones de decant de 5 y de 10 ml: unas sin monto todavía (el catálogo las
  * oculta, D22) y dos con frasco cerrado.
  */
 export const PRODUCTOS_DE_DECANTS: readonly ProductoDeDecants[] = [
   perfume("zahir-noir", "Zahir Noir", ZAHIR, "masculino", "amaderada", ["Cuero", "Pimienta negra", "Pachulí"],
     { momentos: ["noche"], estaciones: ["otono", "invierno"], frase: "Me lo pongo para las cenas de invierno." },
-    { cinco: 6400, diez: 11200, frasco: 87500 }, "B07", "Oscuro y seco, con mucha estela. Con dos toques alcanza."),
+    { cinco: 6400, diez: 11200, frasco: 87500 }, "Oscuro y seco, con mucha estela. Con dos toques alcanza."),
   perfume("ambar-wadi", "Ámbar Wadi", ZAHIR, "unisex", "oriental", ["Ámbar", "Vainilla", "Canela"],
     { momentos: ["dia", "noche"], estaciones: ["otono", "invierno"], frase: null },
-    { cinco: 5900, diez: 10300 }, "B12", "Un ámbar cálido que va de la mañana a la cena."),
+    { cinco: 5900, diez: 10300 }, "Un ámbar cálido que va de la mañana a la cena."),
   perfume("rosa-sahra", "Rosa Sahra", ZAHIR, "femenino", "floral", ["Rosa", "Azafrán", "Almizcle"],
     { momentos: ["dia"], estaciones: ["primavera"], frase: null },
-    { cinco: 5600, diez: null }, null, "Rosa con un toque de azafrán, dulce sin empalagar."),
+    { cinco: 5600, diez: null }, "Rosa con un toque de azafrán, dulce sin empalagar."),
   perfume("noche-de-oud", "Noche de Oud", LAYALI, "unisex", "amaderada", ["Oud", "Incienso", "Cedro"],
     { momentos: ["noche"], estaciones: ["invierno"], frase: null },
-    { cinco: 7100, diez: 12600, frasco: 98200 }, "C03", "Un oud limpio, menos animal que los clásicos."),
+    { cinco: 7100, diez: 12600, frasco: 98200 }, "Un oud limpio, menos animal que los clásicos."),
   perfume("jazmin-layali", "Jazmín Layali", LAYALI, "femenino", "floral", ["Jazmín", "Pera", "Almizcle blanco"],
     { momentos: ["dia"], estaciones: ["primavera", "verano"], frase: "Aguanta bien el calor de enero." },
-    { cinco: 5200, diez: 9400 }, null, "Floral blanco y liviano para el día."),
+    { cinco: 5200, diez: 9400 }, "Floral blanco y liviano para el día."),
   perfume("dulce-sultan", "Dulce Sultán", LAYALI, "unisex", "gourmand", ["Dátil", "Praliné", "Vainilla"],
     { momentos: ["noche"], estaciones: ["otono", "invierno"], frase: null },
-    { cinco: null, diez: null }, null, "Dulce y cremoso, como un postre. Todavía sin precio."),
+    { cinco: null, diez: null }, "Dulce y cremoso, como un postre. Todavía sin precio."),
   perfume("cedron-17", "Cedrón 17", CEDRON, "masculino", "citrica", ["Limón", "Cedrón", "Vetiver"],
     { momentos: ["dia"], estaciones: ["primavera", "verano"], frase: null },
-    { cinco: 4800, diez: 8600 }, "A21", "Cítrico fresco para la siesta de verano."),
+    { cinco: 4800, diez: 8600 }, "Cítrico fresco para la siesta de verano."),
   perfume("patio-de-naranjos", "Patio de Naranjos", CEDRON, "femenino", "frutal", ["Naranja", "Flor de azahar", "Pera"],
     { momentos: ["dia"], estaciones: ["primavera", "verano"], frase: null },
-    { cinco: 5000, diez: 9000 }, null, "Frutal y luminoso, con el azahar del patio."),
+    { cinco: 5000, diez: 9000 }, "Frutal y luminoso, con el azahar del patio."),
   perfume("qamar-blanc", "Qamar Blanc", QAMAR, "unisex", "aromatica", ["Lavanda", "Salvia", "Cedro"],
     { momentos: ["dia", "noche"], estaciones: ["primavera", "verano", "otono", "invierno"], frase: null },
-    { cinco: 5400, diez: 9800 }, null, "Aromático y limpio, para todo el año."),
+    { cinco: 5400, diez: 9800 }, "Aromático y limpio, para todo el año."),
   perfume("marea-baja", "Marea Baja", QAMAR, "masculino", "acuatica", ["Notas marinas", "Menta", "Ámbar gris"],
     { momentos: ["dia"], estaciones: ["verano"], frase: null },
-    { cinco: 5700, diez: null }, null, "Acuático y fresco, de todos los días."),
+    { cinco: 5700, diez: null }, "Acuático y fresco, de todos los días."),
 ];
 
 /** Una de las seis fotos del muestrario. */
@@ -220,7 +219,7 @@ export const seccionesDeMuestraDeDecants: SeccionesDeDecants = {
     variante: "fotoYExplicacion",
     titulo: "Qué es un decant",
     explicacion: "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
-    frasco: "Si te gustó, también vendemos el frasco cerrado, cuando lo tenemos.",
+    frasco: "Si te gustó, también te vendemos el frasco cerrado.",
     medidas: [
       { cifra: "5 ml", rotulo: "Decant" },
       { cifra: "10 ml", rotulo: "Decant" },
@@ -342,7 +341,7 @@ export const seccionesMaximasDeDecants: SeccionesDeDecants = {
     variante: "fotoYExplicacion",
     titulo: aLargo("Qué es un decant y por qué conviene probar el perfume antes de comprar el frasco", 60),
     explicacion: aLargo("Es una parte del perfume de la botella original, pasada a un frasquito de 5 o 10 ml para que lo pruebes en tu piel antes de decidir", 200),
-    frasco: aLargo("Si te enamoraste, cuando tenemos el frasco cerrado también te lo vendemos y te lo dejamos al mismo precio", 140),
+    frasco: aLargo("Si te enamoraste, también te vendemos el frasco cerrado y te lo dejamos al mismo precio que figura en la ficha del perfume", 140),
     medidas: varios(MAXIMO_DE_MEDIDAS, (n) => ({
       cifra: aLargo(`${n * 5} ml de un perfume`, LARGO_DE_LA_CIFRA_DE_UNA_MEDIDA),
       rotulo: aLargo(`Decant de ${n * 5} ml que se pide por separado`, LARGO_DEL_ROTULO_DE_UNA_MEDIDA),
@@ -474,7 +473,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
       tipo: "catalogo",
       variante: "vitrina",
       titulo: "Los perfumes",
-      bajada: "Cada decant sale de una botella con número. El número va en la etiqueta.",
+      bajada: "Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.",
       mostrarFiltros: true,
       gruposDeFiltros: ["casa", "momento", "estacion"],
       minimoParaFiltros: MOLDE_DECANTS.minimoParaFiltros!,
@@ -506,7 +505,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
         {
           pregunta: "¿Es original?",
           respuesta:
-            "Cada decant sale de una botella con número, por ejemplo B07, y ese número va impreso en la etiqueta de tu decant. Te lo entregamos en mano: lo ves y lo olés antes de pagar.",
+            "Es el perfume de la botella original, pasado a un frasquito. Te lo entregamos en mano, en Formosa: lo ves y lo olés antes de pagar.",
         },
         {
           pregunta: "¿Cuánto dura?",
@@ -514,7 +513,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
         },
         {
           pregunta: "¿Tienen el frasco?",
-          respuesta: "A veces. Cuando tenemos el frasco cerrado, aparece en la ficha del perfume con su precio. Si no está, preguntanos.",
+          respuesta: "Sí. También vendemos el frasco cerrado: lo encontrás en la ficha de cada perfume, con su precio.",
         },
         {
           pregunta: "¿Hacen envíos?",

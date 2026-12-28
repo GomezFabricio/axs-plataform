@@ -18,7 +18,7 @@ const titulos = Piazzolla({
 });
 
 // Una grotesca con eje de ancho (`wdth`, de 62 a 125 %): el texto va en su ancho normal y las cifras de etiqueta (los precios, los
-// «5 ml», los números de botella) se angostan con `font-stretch` sin cambiar de fuente (`[data-cifra]` en `app/globals.css`). No se
+// «5 ml», los números de paso) se angostan con `font-stretch` sin cambiar de fuente (`[data-cifra]` en `app/globals.css`). No se
 // precarga: con `display: swap` el texto se lee desde el primer momento en la fuente de respaldo, que Next ajusta a sus medidas.
 const texto = Archivo({
   subsets: ["latin"],

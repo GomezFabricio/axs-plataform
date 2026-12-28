@@ -11,7 +11,6 @@ import { seMueveSegun } from "../../movimiento/seMueveSegun";
 import { PieDelCatalogo, filtrosDe, useCatalogo, type Filtro, type GrupoConOpciones } from "../catalogo/partes";
 import { EstiloDelCatalogo } from "../catalogo/piezas";
 import { usarFichaPorDireccion } from "./direccion";
-import { EtiquetaDelDecant, perfumeDeLaEtiqueta } from "./EtiquetaDelDecant";
 import { FichaDeVitrina } from "./FichaDeVitrina";
 import { ESTILO_DE_LA_FICHA_DE_LA_VITRINA } from "./ficha.css";
 import { TarjetaDeVitrina } from "./TarjetaDeVitrina";
@@ -21,8 +20,8 @@ import { ESTILO_DE_LA_VITRINA } from "./vitrina.css";
  * El catálogo en la variante «vitrina» (DP1 y tarea 10 del rediseño de los sitios, la sección «Los perfumes» de la maqueta aprobada
  * `direccion-a-v5.html`, familia `productos`). Sirve a cualquier perfumería a medida; hoy la ofrece el molde de decants.
  *
- * - **El encabezado**: el título y la bajada y, si algún perfume tiene número de botella y el cliente escribió la leyenda de la
- *   etiqueta, la etiqueta del decant dibujada con ese perfume (`EtiquetaDelDecant`).
+ * - **El encabezado**: el título y la bajada. El número de botella no se dibuja en ningún lugar de la vitrina (D29 del rediseño de los
+ *   sitios): no prueba nada, porque un decant podría llevar la etiqueta sin que fuera cierto.
  * - **Los filtros**, como fichas: «Todos» y un grupo por fila con su nombre a la vista, que es también el que lo nombra para el lector
  *   (`ETIQUETAS_DE_LOS_FILTROS`, como en la grilla). Los grupos y sus valores son los de `filtrosDe`; se combinan como en la grilla
  *   (`useCatalogo`): un valor por grupo, tocar el elegido lo suelta y «Todos» suelta todo. El contador dice cuántos se ven
@@ -53,7 +52,6 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
   const conJavaScript = useSyncExternalStore(sinSuscripcion, enElNavegador, enElServidor);
   if (seccion.productos.length === 0) return null;
   const abierto = ficha.abierta === null ? null : (seccion.productos.find((producto) => producto.id === ficha.abierta) ?? null);
-  const deLaEtiqueta = perfumeDeLaEtiqueta(seccion);
 
   return (
     <section
@@ -79,7 +77,6 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
             </h2>
             {seccion.bajada === null ? null : <p className="vitrina-bajada">{seccion.bajada}</p>}
           </div>
-          {deLaEtiqueta === null ? null : <EtiquetaDelDecant producto={deLaEtiqueta} ajustes={ajustes} leyenda={seccion.textos.etiquetaLeyenda} />}
         </header>
         {filtros === null ? null : (
           <FiltrosDeLaVitrina

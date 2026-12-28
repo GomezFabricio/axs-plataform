@@ -103,7 +103,7 @@ cada molde las de su lista:
 |---|---|---|
 | `portada.giro` | `src/lujo/portada/PortadaConGiro.tsx` | `@axs/secciones/lujo` (es de lujo) |
 | `pasarelaDeProductos.giros` | `src/lujo/pasarela/Giros.tsx` y `giros.css.ts` | `@axs/secciones/lujo` |
-| `catalogo.vitrina` | `src/catalogo/vitrina/` (`Vitrina`, `TarjetaDeVitrina`, `EtiquetaDelDecant`, `FichaDeVitrina`, `PiramideOlfativa`) | el registro del catálogo |
+| `catalogo.vitrina` | `src/catalogo/vitrina/` (`Vitrina`, `TarjetaDeVitrina`, `FichaDeVitrina`, `PiramideOlfativa`) | el registro del catálogo |
 | `enlaces.conFoto` | `src/catalogo/enlaces/ConFoto.tsx` y `conFoto.css.ts` | el registro del catálogo |
 
 - **El giro** (`src/lujo/giro/`): `VideoDelGiro` anda en bucle de ida y vuelta mientras se ve y `ControlDelGiro` lo pausa; la pausa

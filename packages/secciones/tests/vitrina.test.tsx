@@ -13,7 +13,7 @@ import { ESTILO_DE_LA_VITRINA } from "../src/catalogo/vitrina/vitrina.css";
 
 /**
  * El catálogo en la variante «vitrina» (tarea 10 del rediseño de los sitios, la sección «Los perfumes» de la maqueta
- * `direccion-a-v5.html`): la grilla con su tarjeta, la etiqueta del decant y la celda de ayuda. Lo del servidor se mira con el HTML
+ * `direccion-a-v5.html`): la grilla con su tarjeta y la celda de ayuda. Lo del servidor se mira con el HTML
  * estático; lo que pasa al tocar (filtrar, el primer puntero), hidratando en happy-dom. La ficha que abre cada tarjeta es de la
  * tarea 11: acá la tarjeta es solo el enlace a `#perfume/<ancla>`.
  */
@@ -156,34 +156,16 @@ describe("la vitrina, desde el servidor", () => {
     expect(servidor(seccion).querySelector("[data-leyenda-ilustrativa]")).toBeNull();
   });
 
-  it("con números de botella y la leyenda, la etiqueta dibuja el primero: el número, el perfume, la casa con la presentación y el sitio", () => {
+  it("aunque los perfumes tengan número de botella y la sección el texto de la etiqueta, la vitrina no dibuja ninguna etiqueta ni número (D29)", () => {
     const seccion = vitrina();
-    const conNumero = seccion.productos.find((producto) => producto.numeroDeBotella !== null)!;
+    seccion.productos = seccion.productos.map((producto, posicion) => ({ ...producto, numeroDeBotella: `B${String(posicion + 1).padStart(2, "0")}` }));
+    seccion.textos = { ...seccion.textos, etiquetaLeyenda: "Así va el número en la etiqueta de tu decant." };
 
-    const etiqueta = servidor(seccion).querySelector("[data-etiqueta-del-decant]")!;
-    expect(etiqueta).not.toBeNull();
-    expect(etiqueta.querySelector("[data-numero]")?.textContent).toBe(conNumero.numeroDeBotella);
-    // El número es una cifra: cómo se ve lo decide el sitio (DP11).
-    expect(etiqueta.querySelector("[data-numero]")?.hasAttribute("data-cifra")).toBe(true);
-    expect(etiqueta.querySelector("[data-perfume]")?.textContent).toBe(conNumero.nombre);
-    expect(etiqueta.querySelector("[data-casa]")?.textContent).toBe(`${conNumero.casa} · ${conNumero.presentaciones[0]!.etiqueta}`);
-    expect(etiqueta.querySelector("[data-marca]")?.textContent).toBe(AJUSTES.nombre);
-    expect(etiqueta.querySelector("figcaption")?.textContent).toBe(seccion.textos.etiquetaLeyenda);
-  });
+    const documento = servidor(seccion);
 
-  it("sin números de botella no hay etiqueta", () => {
-    const seccion = vitrina();
-    seccion.productos = seccion.productos.map((producto) => ({ ...producto, numeroDeBotella: null }));
-
-    expect(servidor(seccion).querySelector("[data-etiqueta-del-decant]")).toBeNull();
-  });
-
-  it("con la leyenda de la etiqueta vacía tampoco", () => {
-    const seccion = vitrina();
-    seccion.textos = { ...seccion.textos, etiquetaLeyenda: "  " };
-
-    expect(seccion.productos.some((producto) => producto.numeroDeBotella !== null)).toBe(true);
-    expect(servidor(seccion).querySelector("[data-etiqueta-del-decant]")).toBeNull();
+    expect(documento.querySelector("[data-etiqueta-del-decant]")).toBeNull();
+    expect(documento.querySelector("figcaption")).toBeNull();
+    expect(documento.body.textContent).not.toMatch(/B\d\d|Así va el número/);
   });
 
   it("los filtros son fichas: «Todos» y un grupo por fila con su nombre a la vista", () => {

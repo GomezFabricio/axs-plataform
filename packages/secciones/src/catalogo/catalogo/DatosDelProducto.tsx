@@ -16,10 +16,10 @@ import { accionDeConsulta } from "../../enlaces";
 export type TextosDeLaFicha = Pick<SeccionDeCatalogo["textos"], "consultar" | "salida" | "corazon" | "fondo" | "cerrar">;
 
 /**
- * Los tres textos que suma la ficha del sitio de decants (diseño, sección 10): el rótulo de «para cuándo», «Botella {numero}» y la
- * frase de la prueba. Solo el catálogo los trae; los destacados abren la misma ficha sin ellos y, sin el texto, esa parte no se dibuja.
+ * Los dos textos que suma la ficha del sitio de decants (diseño, sección 10): el rótulo de «para cuándo» y la frase de la prueba
+ * (el número de botella no se dibuja en ningún sitio, D29 del rediseño de los sitios). Solo el catálogo los trae; los destacados abren la misma ficha sin ellos y, sin el texto, esa parte no se dibuja.
  */
-export type TextosDeLaPrueba = Pick<SeccionDeCatalogo["textos"], "paraCuando" | "botella" | "prueba">;
+export type TextosDeLaPrueba = Pick<SeccionDeCatalogo["textos"], "paraCuando" | "prueba">;
 
 /** Lo que una sección con ficha le pide al contrato: la acción de consulta, su mensaje y los textos. */
 export type SeccionConFicha = Pick<SeccionDeCatalogo, "accion" | "mensajeDeConsulta"> & { textos: TextosDeLaFicha & Partial<TextosDeLaPrueba> };
@@ -94,28 +94,20 @@ export function ParaCuandoDelProducto({ producto, rotulo }: { producto: Producto
   );
 }
 
-/** Lo que se dibuja de la prueba: la foto del decant junto a la botella, su frase y el número de esa botella. */
+/** Lo que se dibuja de la prueba: la foto del decant junto a la botella y su frase. */
 export interface DatosDeLaPrueba {
   foto: NonNullable<Producto["imagenDePrueba"]>;
   frase: string | null;
-  botella: string | null;
 }
 
 /**
- * La prueba de la ficha (diseño, secciones 10 y 16, y el foco 4 del plan): solo con una foto de prueba que se ve y con los textos de
- * la sección. El número se arma con el texto `botella` y el número del producto, y solo si hay las dos cosas: sin foto de prueba no
- * hay número («Botella B07» suelto, junto a una foto ilustrativa, se leería como la foto de esa botella), y sin número la leyenda
- * dice solo la frase, nunca «Botella null» ni «Botella {numero}».
+ * La prueba de la ficha (diseño, secciones 10 y 16, y el foco 4 del plan): solo con una foto de prueba que se ve y con el texto de
+ * la sección. Nunca lleva el número de botella, aunque el producto lo guarde: no prueba nada (D29 del rediseño de los sitios).
  */
 export function datosDeLaPrueba(producto: Producto, textos: Partial<TextosDeLaPrueba>): DatosDeLaPrueba | null {
   const foto = producto.imagenDePrueba;
-  if (foto === null || !hayArchivo(foto) || textos.prueba === undefined || textos.botella === undefined) return null;
-  const numero = producto.numeroDeBotella?.trim() ?? "";
-  return {
-    foto,
-    frase: textos.prueba.trim() === "" ? null : textos.prueba,
-    botella: numero === "" || textos.botella.trim() === "" ? null : textos.botella.replaceAll("{numero}", numero),
-  };
+  if (foto === null || !hayArchivo(foto) || textos.prueba === undefined) return null;
+  return { foto, frase: textos.prueba.trim() === "" ? null : textos.prueba };
 }
 
 /** Las notas que el producto tiene, cada una con su rótulo; nada si no tiene ninguna. */

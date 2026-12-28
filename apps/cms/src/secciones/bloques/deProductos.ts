@@ -1,7 +1,6 @@
 import type { Condition, Field, GroupField, RelationshipField, TextField, Where } from "payload";
 import {
   MARCADOR_DE_LA_CANTIDAD,
-  MARCADOR_DEL_NUMERO_DE_BOTELLA,
   TEXTOS_DE_LA_VITRINA_OPCIONALES,
   TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
   TEXTOS_DE_PARTIDA_DEL_CATALOGO,
@@ -58,11 +57,18 @@ export type TextoDeProductos = keyof typeof ETIQUETAS_DE_LOS_TEXTOS;
 /** Los textos de la ficha de un producto: los tienen el catálogo y los destacados, que la abren. */
 export const TEXTOS_DE_LA_FICHA = ["consultar", "salida", "corazon", "fondo", "cerrar"] as const satisfies readonly TextoDeProductos[];
 
-/** El mensaje cuando el texto de la botella no lleva `{numero}` (sección 21 del diseño del sitio de decants). */
-export const MENSAJE_DEL_MARCADOR_DE_LA_BOTELLA = `Tiene que incluir ${MARCADOR_DEL_NUMERO_DE_BOTELLA}, el lugar donde va el número de la botella. Por ejemplo: Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`;
-
 /** El mensaje cuando el contador de la vitrina no lleva `{n}` (ronda 1 de la tarea 10 del rediseño). */
 export const MENSAJE_DEL_MARCADOR_DEL_CONTADOR = `Tiene que incluir ${MARCADOR_DE_LA_CANTIDAD}, el lugar donde va la cantidad de perfumes. Por ejemplo: Se ven ${MARCADOR_DE_LA_CANTIDAD} perfumes`;
+
+/**
+ * Los cuatro textos del número de botella (D29 del rediseño de los sitios): ningún sitio dibuja ya el número, así que el panel no los
+ * muestra en ninguna variante y Payload no los pide ni los valida. Las columnas y los textos de partida siguen (sin migración): lo que
+ * ya estaba guardado sigue guardado, y nada lo usa.
+ */
+export const TEXTOS_SIN_USO = ["botella", "botellaEnUso", "botellaAyuda", "etiquetaLeyenda"] as const satisfies readonly TextoDeProductos[];
+
+/** La condición de un texto sin uso: nunca se muestra. */
+const NUNCA: Condition = () => false;
 
 /** Los tres textos nuevos del catálogo (sitio de decants): se ven en la ficha de un perfume con esos datos. */
 export const TEXTOS_DE_DECANTS = ["paraCuando", "botella", "prueba"] as const satisfies readonly TextoDeProductos[];
@@ -111,24 +117,28 @@ const TEXTOS_DE_PARTIDA: Readonly<Record<string, string>> = { ...TEXTOS_DE_PARTI
 /** Lo que cada texto nuevo explica en el panel. */
 const DESCRIPCION_DE_LOS_TEXTOS: Partial<Record<TextoDeProductos, string>> = {
   paraCuando: "Encabeza la línea de momentos y estaciones de la ficha. Ej: Para cuándo",
-  botella: `Va junto a la foto de prueba. ${MARCADOR_DEL_NUMERO_DE_BOTELLA} se cambia por el número de la botella. Ej: Botella ${MARCADOR_DEL_NUMERO_DE_BOTELLA}`,
+  botella: "Ya no se usa: el número de botella no se muestra en ningún sitio.",
   prueba: "Va debajo de la foto de prueba. Ej: El decant junto a la botella de la que sale.",
   salidaCuando: "Va junto al título de las notas de salida de la ficha. Ej: lo primero que olés",
   corazonCuando: "Va junto al título de las notas de corazón de la ficha. Ej: cuando se asienta",
   fondoCuando: "Va junto al título de las notas de fondo de la ficha. Ej: lo que queda en la piel",
   fuenteDeLaPiramide: "Va debajo de la pirámide. Vacío, no se muestra. Ej: Pirámide según Fragrantica.",
-  botellaAyuda: "Explica el número de botella en la ficha. Ej: Ese número va impreso en la etiqueta de tu decant.",
+  botellaAyuda: "Ya no se usa: el número de botella no se muestra en ningún sitio.",
   mensajeQueSeAbre: "Va antes del mensaje que se escribe al abrir WhatsApp. Ej: Se abre WhatsApp con este mensaje:",
-  etiquetaLeyenda: "Va junto a la imagen de la etiqueta con el número. Vacío, no se muestra.",
+  etiquetaLeyenda: "Ya no se usa: el número de botella no se muestra en ningún sitio.",
   contador: `Va junto a los filtros y dice cuántos perfumes se ven. ${MARCADOR_DE_LA_CANTIDAD} se cambia por la cantidad. Ej: Se ven ${MARCADOR_DE_LA_CANTIDAD} perfumes`,
   contadorDeUno: "El contador cuando se ve un solo perfume. Ej: Se ve 1 perfume",
   indice: "Lo lee quien usa un lector de pantalla para nombrar la lista de perfumes.",
 };
 
+function esSinUso(nombre: TextoDeProductos): boolean {
+  return (TEXTOS_SIN_USO as readonly string[]).includes(nombre);
+}
+
 /**
- * El campo de un texto de la sección. Los tres de decants llevan su texto de partida (así un catálogo que no los trae, y los que
- * ya existían, los tienen) y el de la botella tiene que llevar el marcador del número: sin él no diría de qué botella sale el
- * decant. Lo hace cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`), que también corre en un borrador.
+ * El campo de un texto de la sección. Los de decants llevan su texto de partida (así un catálogo que no los trae, y los que ya
+ * existían, los tienen). Los de `TEXTOS_SIN_USO` no se muestran nunca; el contador de la vitrina tiene que llevar el marcador de la
+ * cantidad, y lo hace cumplir la regla de cada guardado (`reglas/cadaGuardado.ts`), que también corre en un borrador.
  */
 function campoDeUnTexto(nombre: TextoDeProductos, condicion?: Condition): TextField {
   const largo = LARGO_DE_LOS_TEXTOS_LARGOS[nombre] ?? LARGO_DE_UN_TEXTO;
@@ -137,8 +147,7 @@ function campoDeUnTexto(nombre: TextoDeProductos, condicion?: Condition): TextFi
   return {
     ...campo,
     ...(Object.hasOwn(TEXTOS_DE_PARTIDA, nombre) ? { defaultValue: TEXTOS_DE_PARTIDA[nombre] } : {}),
-    ...(condicion ? { admin: { ...campo.admin, condition: condicion } } : {}),
-    ...(nombre === "botella" ? { custom: { marcadorObligatorio: MARCADOR_DEL_NUMERO_DE_BOTELLA, mensajeDelMarcador: MENSAJE_DEL_MARCADOR_DE_LA_BOTELLA } } : {}),
+    ...(esSinUso(nombre) ? { admin: { ...campo.admin, condition: NUNCA } } : condicion ? { admin: { ...campo.admin, condition: condicion } } : {}),
     ...(nombre === "contador" ? { custom: { marcadorObligatorio: MARCADOR_DE_LA_CANTIDAD, mensajeDelMarcador: MENSAJE_DEL_MARCADOR_DEL_CONTADOR } } : {}),
   };
 }

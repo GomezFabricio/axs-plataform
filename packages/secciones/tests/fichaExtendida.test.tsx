@@ -13,7 +13,7 @@ import { unirLista } from "../src/basicos/unirLista";
 
 /**
  * La ficha del catálogo con lo que suma el sitio de decants (diseño del sitio de decants, sección 10, y el foco 4 del plan): la
- * foto de prueba 4:5 con su leyenda y «Botella B07», las notas simples en una línea, «para cuándo», la leyenda de la foto
+ * foto de prueba 4:5 con su leyenda (sin número de botella, D29), las notas simples en una línea, «para cuándo», la leyenda de la foto
  * ilustrativa con su detalle debajo y las presentaciones con su consulta. Lo que dibuja el servidor se prueba como HTML; el cierre
  * con Escape, hidratado (happy-dom no traduce Escape en `cancel`: el componente lo recibe como evento).
  */
@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe("la prueba: la foto del decant junto a la botella", () => {
-  it("con foto de prueba, la ficha la muestra 4:5 con su leyenda y Botella B07", () => {
+  it("con foto de prueba, la ficha la muestra 4:5 con su leyenda y ningún número de botella, aunque el producto lo guarde (D29)", () => {
     const documento = ficha(producto({ imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: "B07" }));
     const prueba = documento.querySelector("figure[data-prueba]")!;
 
@@ -90,11 +90,11 @@ describe("la prueba: la foto del decant junto a la botella", () => {
     expect(foto.getAttribute("alt")).toBe("El decant junto a la botella B07");
     const caja = foto.closest("[data-foto-de-prueba]")!;
     expect((caja.getAttribute("style") ?? "").replace(/\s+/g, "")).toContain("aspect-ratio:4/5");
-    // La leyenda va debajo de la caja de la foto y fuera de ella, y dice las dos cosas.
+    // La leyenda va debajo de la caja de la foto y fuera de ella, y dice solo la frase.
     const leyenda = prueba.querySelector("figcaption")!;
     expect(caja.contains(leyenda)).toBe(false);
-    expect(leyenda.textContent).toContain(TEXTO_DE_LA_PRUEBA);
-    expect(leyenda.textContent).toContain("Botella B07");
+    expect(leyenda.textContent).toBe(TEXTO_DE_LA_PRUEBA);
+    expect(documento.textContent).not.toMatch(/Botella B07|\{numero\}|null/);
     expect(caja.compareDocumentPosition(leyenda) & 4).toBeTruthy();
   });
 
@@ -107,43 +107,28 @@ describe("la prueba: la foto del decant junto a la botella", () => {
     expect(documento.textContent).not.toContain("Botella");
   });
 
-  it("con foto de prueba y sin número, la leyenda dice solo la frase de la prueba: nunca Botella null ni Botella {numero}", () => {
-    const documento = ficha(producto({ imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: null }));
-    const leyenda = documento.querySelector("[data-prueba] figcaption")!;
-
-    expect(leyenda.textContent).toBe(TEXTO_DE_LA_PRUEBA);
-    expect(documento.textContent).not.toMatch(/Botella|null|\{numero\}/);
-  });
-
-  it("un número en blanco tampoco se dibuja", () => {
-    const documento = ficha(producto({ imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: "  " }));
+  it("el texto de la botella de la sección ya no se usa: cambia y la leyenda sigue diciendo solo la frase", () => {
+    const documento = ficha(producto({ imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: "AB123" }), {
+      ...SECCION,
+      textos: { ...SECCION.textos, botella: "Frasco {numero} de la casa ({numero})" } as typeof SECCION.textos,
+    });
 
     expect(documento.querySelector("[data-prueba] figcaption")!.textContent).toBe(TEXTO_DE_LA_PRUEBA);
+    expect(documento.textContent).not.toContain("AB123");
   });
 
-  it("una foto de prueba cuyo archivo ya no está no deja una caja en blanco ni el número suelto", () => {
+  it("una foto de prueba cuyo archivo ya no está no deja una caja en blanco", () => {
     const documento = ficha(producto({ imagenDePrueba: { ...FOTO_DE_PRUEBA, url: "" }, numeroDeBotella: "B07" }));
 
     expect(documento.querySelector("[data-prueba]")).toBeNull();
     expect(documento.textContent).not.toContain("B07");
   });
 
-  it("el número se arma con el texto de la sección: cambia el texto y cambia la leyenda", () => {
-    const documento = ficha(producto({ imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: "AB123" }), {
-      ...SECCION,
-      textos: { ...SECCION.textos, botella: "Frasco {numero} de la casa ({numero})" },
-    });
+  it("con la frase de la prueba en blanco queda la foto sin leyenda", () => {
+    const documento = ficha(producto({ imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: "B07" }), { ...SECCION, textos: { ...SECCION.textos, prueba: "  " } });
 
-    expect(documento.querySelector("[data-prueba] figcaption")!.textContent).toContain("Frasco AB123 de la casa (AB123)");
-  });
-
-  it("el número va dentro de la figura de la prueba, también cuando la foto 1 es ilustrativa", () => {
-    const documento = ficha(producto({ imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: "B07", imagenIlustrativa: true }));
-    const prueba = documento.querySelector("[data-prueba]")!;
-
-    expect(prueba.textContent).toContain("B07");
-    expect(prueba.querySelector("[data-leyenda-ilustrativa]")).toBeNull();
-    expect(documento.querySelector("[data-foto]")!.textContent).not.toContain("B07");
+    expect(documento.querySelector("[data-prueba] img")).not.toBeNull();
+    expect(documento.querySelector("[data-prueba] figcaption")).toBeNull();
   });
 
   it("una sección que no trae los textos de la prueba (los destacados) no la dibuja, ni da un error", () => {
@@ -379,7 +364,7 @@ describe("Escape cierra la ficha y devuelve el foco (D47 del 4b)", () => {
     expect(dialogo.open).toBe(true);
     // Las dos fotos y lo nuevo están en la ficha abierta.
     expect(dialogo.querySelectorAll(".catalogo-ficha-fotos img").length).toBe(2);
-    expect(dialogo.querySelector("[data-prueba]")!.textContent).toContain("Botella B07");
+    expect(dialogo.querySelector("[data-prueba]")!.textContent).toBe(TEXTO_DE_LA_PRUEBA);
 
     // Lo que dispara el navegador cuando se aprieta Escape.
     await act(async () => {

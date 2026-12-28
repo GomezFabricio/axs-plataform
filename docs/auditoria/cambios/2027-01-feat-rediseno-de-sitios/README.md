@@ -151,9 +151,9 @@ Nada de esto está en git (ADR-007, D35 del sitio de decants):
   los títulos suman más de 36 caracteres. La alternativa es un rótulo corto por sección, con un campo y una migración.
 - **D24, la cabecera.** Es clara y opaca (el fondo del sitio, entero) y no al 94 % con desenfoque como la maqueta, y cambia de color
   según lo que tiene justo debajo, con una línea de 1 px bajo la cabecera.
-- **D26, la carga.** El número de botella `B07` en el 9pm junto a fotos generadas (relaja D35 del sitio de decants solo para la
-  muestra), el énfasis «antes» de la portada y «Pirámide según Fragrantica.» (decisiones de contenido tomadas de la v5), y la leyenda
-  de la plantilla de «Qué es» que se queda.
+- **D26, la carga.** El énfasis «antes» de la portada y «Pirámide según Fragrantica.» (decisiones de contenido tomadas de la v5), y
+  la leyenda de la plantilla de «Qué es» que se queda. El número de botella `B07` del 9pm que traía esta carga se quitó (D29): ningún
+  sitio muestra ya el número.
 - **D28, el bucle de ida y vuelta de los giros.** Ninguno de los cinco empalma, así que cada giro invierte su sentido cada unos 5 s.
   Alternativas: (b) frenar cerca de la vuelta, (c) un fundido, (d) regenerar los giros en Higgsfield con el último cuadro igual al
   primero, que cuesta créditos y no se gasta sin preguntar.

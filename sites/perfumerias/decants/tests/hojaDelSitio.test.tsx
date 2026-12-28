@@ -91,7 +91,7 @@ describe("las cifras de etiqueta (DP11)", () => {
     expect(cuerpo).toMatch(/font-variant-numeric:\s*tabular-nums/);
   });
 
-  it("los números de botella van más angostos todavía, como en la etiqueta de la maqueta", () => {
+  it("los números de paso van más angostos todavía, como en la maqueta", () => {
     const { cuerpo, coincide } = reglaDe("[data-cifra][data-numero]");
     const numero = document.createElement("span");
     numero.setAttribute("data-cifra", "");

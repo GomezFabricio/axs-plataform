@@ -117,8 +117,6 @@ const PerfumeDelArchivoSchema = z
     }),
     activo: z.boolean(),
     montoDeCincoMl: z.number().int().positive(),
-    /** El número de la botella de la que sale el decant (M9 del rediseño): opcional, como en la colección. */
-    numeroDeBotella: z.string().min(1).max(8).optional(),
   })
   .strict();
 
@@ -162,7 +160,6 @@ interface PerfumeACargar {
   frase: string | null;
   presentaciones: ReadonlyArray<{ etiqueta: string; monto: number | null }>;
   activo: boolean;
-  numeroDeBotella: string | null;
   /** La pirámide, cada capa unida con comas; nula si no tiene. */
   piramide: Piramide | null;
   /** De dónde se sube su foto: la carpeta, la ruta dentro de ella y si es ilustrativa. */
@@ -218,7 +215,6 @@ function perfumesDelArchivo(catalogo: z.infer<typeof CatalogoProvisorioSchema>, 
       frase: perfume.paraCuando.frase,
       presentaciones: [{ etiqueta: "decant de 5 ml", monto: perfume.montoDeCincoMl }],
       activo: perfume.activo,
-      numeroDeBotella: perfume.numeroDeBotella ?? null,
       piramide: piramides?.get(perfume.slug) ?? null,
       foto: existsSync(path.join(carpeta, ruta)) ? { carpeta, ruta, esIlustrativa: true } : degrade(posicion),
       fotoDelDecant: existsSync(path.join(carpeta, rutaDelDecant)) ? { carpeta, ruta: rutaDelDecant } : null,
@@ -241,7 +237,6 @@ function perfumesDePrueba(): PerfumeACargar[] {
     frase: producto.paraCuando.frase,
     presentaciones: producto.presentaciones.map(({ etiqueta, precio }) => ({ etiqueta, monto: precio.monto })),
     activo: true,
-    numeroDeBotella: null,
     piramide: null,
     foto: degrade(posicion),
     fotoDelDecant: null,
@@ -271,7 +266,6 @@ function perfumeEnFormaDePayload(perfume: PerfumeACargar, imagen: number, imagen
     })),
     imagen,
     imagenDelDecant,
-    numeroDeBotella: perfume.numeroDeBotella,
     activo: perfume.activo,
     clienta,
   } as never;
