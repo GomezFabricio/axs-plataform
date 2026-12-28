@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ProveedorFalso } from "@/cobros/adaptadores/falso";
 import { ProveedorMercadoPago } from "@/cobros/adaptadores/mercadoPago";
-import { correoAlLog, dependenciasDeCobros, elegirProveedor, relojDelSistema } from "@/cobros/proveedor";
+import { dependenciasDeCobros, elegirProveedor, relojDelSistema } from "@/cobros/proveedor";
 import type { ProveedorDePagos } from "@/cobros/puertos";
 import { obtenerPayloadDeTest } from "../../soporte/fabricas";
 
@@ -124,7 +124,7 @@ describe("las dependencias de cobros", () => {
     expect(relojDelSistema.ahora()).toBeInstanceOf(Date);
   });
 
-  it("el correo escribe en payload.logger, sin el texto ni el destinatario, hasta que la tarea 17 lo reemplace", async () => {
+  it("sin adaptador de correo, el correo de Payload deja una línea en payload.logger sin el asunto, el texto ni el destinatario", async () => {
     const payload = await obtenerPayloadDeTest();
     const info = vi.spyOn(payload.logger, "info").mockImplementation(() => undefined);
     try {
@@ -135,17 +135,11 @@ describe("las dependencias de cobros", () => {
       });
       expect(info).toHaveBeenCalledTimes(1);
       const registrado = JSON.stringify(info.mock.calls[0]);
-      expect(registrado).toContain("Tu pago se acreditó");
+      expect(registrado).not.toContain("Tu pago se acreditó");
       expect(registrado).not.toContain("clienta@ejemplo.test");
       expect(registrado).not.toContain("token=ABC");
     } finally {
       info.mockRestore();
     }
-  });
-
-  it("correoAlLog escribe en el logger que se le pasa", async () => {
-    const info = vi.fn();
-    await correoAlLog({ info }).enviar({ para: "a@b.test", asunto: "Asunto", texto: "Texto" });
-    expect(info).toHaveBeenCalledOnce();
   });
 });

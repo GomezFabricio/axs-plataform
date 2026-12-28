@@ -192,3 +192,26 @@ export function completarMarcas(texto: string, valores: Partial<Record<MarcaDeCo
     Object.hasOwn(valores, nombre) && typeof valores[nombre as MarcaDeCorreo] === "string" ? (valores[nombre as MarcaDeCorreo] as string) : marca,
   );
 }
+
+/** Los correos que van a Axs (sección 18), a `correoDeAvisosDeAxs`. Todos los demás van a la clienta. */
+export const CORREOS_PARA_AXS = ["transferenciaInformada", "resumenSemanal"] as const satisfies readonly TipoDeCorreo[];
+
+export function esCorreoParaAxs(tipo: TipoDeCorreo): boolean {
+  return (CORREOS_PARA_AXS as readonly TipoDeCorreo[]).includes(tipo);
+}
+
+/**
+ * El pie de todo correo a la clienta: el enlace al botón de arrepentimiento del sitio de Axs (sección 18, D55). No es un parámetro y
+ * ningún cuerpo editable lo lleva: lo agrega quien manda el correo, así nadie lo saca al editar un texto.
+ */
+export function pieDeLosCorreosALaClienta(enlace: string): string {
+  return `Si te querés arrepentir de la contratación, usá el botón de arrepentimiento: ${enlace}`;
+}
+
+/**
+ * La línea con el motivo que escribió Axs al rechazar una transferencia (D81): va después del cuerpo del correo `transferenciaRechazada`,
+ * que no tiene una marca para él (sumarla cambiaría el valor inicial guardado por la migración de los parámetros).
+ */
+export function lineaDelMotivoDelRechazo(motivo: string): string {
+  return `Motivo: ${motivo}`;
+}

@@ -23,6 +23,7 @@ import { Productos } from "./src/collections/Productos";
 import { Sitios } from "./src/collections/Sitios";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
+import { registrarLosCorreosDeCobros } from "./src/cobros/servicios/avisar";
 import { BLOQUES } from "./src/secciones/bloques";
 import {
   RUTA_DE_CLAVE_NUEVA,
@@ -36,6 +37,9 @@ import { TEXTOS_DEL_PANEL } from "./src/panel/textos";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Los correos de cobros salen de los sucesos (sección 18, D53): el oyente se registra una vez por proceso, como el del proyecto 6.
+registrarLosCorreosDeCobros();
 
 export default buildConfig({
   admin: {

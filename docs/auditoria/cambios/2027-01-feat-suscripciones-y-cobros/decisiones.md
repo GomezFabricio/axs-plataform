@@ -1127,3 +1127,40 @@ su propio suceso, `transferenciaRechazada` (`{ clientaId, suscripcionId, cobroId
 motivo se lee del cobro). El sitio sale del aire en el momento igual: `servicioDisponible` calcula con los datos y la transferencia ya no
 espera. **Para la tarea 17:** el correo del rechazo, con `transferencia.motivoDelRechazo`, sale del suceso `transferenciaRechazada`; el de
 la pausa, de la transición que detecte `avanzar`. [Decidido por el controlador]
+
+## D82: Los correos de cobros: lo que la tarea 17 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Los correos salen de los sucesos.** El oyente `oyenteDeCorreos` (en `cobros/servicios/avisar.ts`) se registra una vez por
+proceso desde `payload.config.ts` (`registrarLosCorreosDeCobros`; `alSuceder` ya no duplica un oyente registrado dos veces) y corre en
+`entregarSucesos`, después de confirmar y fuera de toda transacción: `avisar` se niega a correr dentro de una. Los servicios solo anotan
+el suceso en su transacción (D53). (2) **Sucesos nuevos**, sumados a la unión de la sección 19 sin cambiar los de antes: `pagoAprobado`
+(todo pago que extiende un período: débito, link de un período o transferencia confirmada; correo `pagoRecibido`), `cobroRechazado` (el
+débito vigente no pudo cobrar un período de una suscripción que ya empezó y no terminó; `cobroFallido`), `transferenciaInformada` (al
+informar, para Axs), `renovacionPedida` (al crear el cobro de la renovación; `renovacionPorTransferencia`), y para la tarea 18
+`suscripcionEnGracia` (`cobroFallido`) y `borradoProximo` con `seBorraDesde` (`avisoDeBorrado`). `suscripcionPausada` manda `sitioPausado`;
+`suscripcionDadaDeBaja`, `bajaConfirmada` con `terminadaEn`, o `arrepentimientoRecibido` si `motivoDeBaja` es `MOTIVO_DEL_ARREPENTIMIENTO`
+(«arrepentimiento», lo escribe la tarea 21); el descarte de una pendiente no avisa nada (D79). `suscripcionActivada` no manda correo: el pago
+ya lo avisa `pagoAprobado`. (3) **Las claves** de `avisos-enviados`: `cobro:<id>` con `aprobado`, `rechazada`, `renovacion` o
+`informada:<instante>`; `suscripcion:<id>` con `periodo:<pagadoHasta>` (o el inicio si nunca pagó) para `cobroFallido` y `sitioPausado`,
+`borrado:<seBorraDesde>` y `baja:<terminadaEn>`. El rechazo del débito y la entrada en la gracia del mismo período comparten la clave: un
+solo `cobroFallido`. (4) **A quién:** el `correoDelPagador` de la suscripción (la del suceso, o la viva del cliente si el cobro no tiene) y
+las personas de tipo clienta de ese cliente con `cobros.ver` por `puede` (`destinatariosDeLaClienta`); cada destinatario recibe su propio
+correo. Una persona de Axs asignada a ese cliente no recibe los de la clienta. Los de Axs van a `correoDeAvisosDeAxs`; sin él, ni fila ni
+correo. (5) **Marcas y pie:** todo correo lleva las cinco marcas completas (`{cliente}` el nombre, `{sitio}` el dominio o el nombre,
+`{monto}` como «$29.900», `{fecha}` el día de Argentina como «17 de marzo de 2027», `{enlace}` el panel, `serverURL` más `/admin`), así
+cualquier texto que Axs escriba sale completo; una marca de la plantilla sin valor hace lanzar a `avisar` antes de insertar nada (el
+`{codigo}` de `arrepentimientoPedido`). Al de la clienta se le agrega el pie `pieDeLosCorreosALaClienta` con `URL_DEL_SITIO_DE_AXS` y
+`RUTA_DEL_ARREPENTIMIENTO`; sin esa variable (o sin `https://`) el correo no sale y el suceso queda para la corrida siguiente. El motivo
+de un rechazo va en una línea fija después del cuerpo (`Motivo: ...`): `transferenciaRechazada` no tiene una marca para él, y sumarla
+cambiaba el valor inicial que guardó la migración de los parámetros. (6) **Un envío que falla no se reintenta** (sección 18): la fila
+queda sin `enviadoEn`, el cobro no se deshace y el suceso queda entregado. Lo que reintenta la bandeja es lo que falla antes de insertar
+la fila (la base, la dirección del sitio de Axs). (7) **`CorreoDePayload`** manda con `payload.sendEmail`; sin adaptador (el de la consola
+de Payload, que escribiría el destinatario en el log) no llama a Payload y deja una línea sin nada del correo, y `avisar` lo da por
+enviado. Reemplaza al correo del log de la tarea 9 (L13). (8) **Para la tarea 18:** `avanzar` anota `suscripcionEnGracia`,
+`suscripcionPausada` y `borradoProximo` en su transacción; `aumento`, `finDelDescuento` y los resúmenes los manda con `avisar` después de
+confirmar, con sus propias claves (el `aumento` con `objeto` la suscripción y `momento` la lista, así puede leer su `enviadoEn`; uno que
+falló queda sin `enviadoEn`). **Para la 21b:** `arrepentimientoPedido` se manda con `avisar` después de confirmar, con `{codigo}` y el
+enlace de un solo uso, nunca por un suceso (el token no se guarda). **Por qué:** son las formas que el plan no fijaba; la nota de D81 deja
+las transiciones a `avanzar`. **Si está mal:** (5) el motivo como marca es una migración que cambie el valor inicial; (2) el pago del
+diseño y de un extra no manda correo (ningún tipo de la sección 18 le sirve: `pagoRecibido` dice hasta cuándo está pagado el sitio).
+[Propuesta, a confirmar por Fabricio]

@@ -38,6 +38,9 @@ process.env["PROVEEDOR_DE_PAGOS"] = "falso";
 // Los límites de las rutas públicas toman la dirección de confianza (D54): la corrida hace como si hubiera un proxy propio delante, así
 // cada test que manda su `x-forwarded-for` tiene su propio contador. Lo que pasa sin la variable se prueba con `vi.stubEnv`.
 process.env["PROXIES_DE_CONFIANZA"] = "1";
+// Todo correo de cobros a la clienta lleva el enlace al botón de arrepentimiento del sitio de Axs (D55): la corrida usa una dirección
+// que no existe. Lo que pasa sin la variable se prueba con `vi.stubEnv`.
+process.env["URL_DEL_SITIO_DE_AXS"] = "https://axs.ejemplo.invalid";
 process.env["MP_SECRETO_DE_AVISOS"] = SECRETO_DE_AVISOS_DE_PRUEBA;
 delete process.env["MP_ACCESS_TOKEN"];
 

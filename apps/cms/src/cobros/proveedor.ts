@@ -1,8 +1,9 @@
 import type { Payload } from "payload";
+import { CorreoDePayload } from "./adaptadores/correoDePayload";
 import { ProveedorFalso, SECRETO_DE_AVISOS_DEL_FALSO } from "./adaptadores/falso";
 import { ProveedorMercadoPago } from "./adaptadores/mercadoPago";
 import type { RegistroDelAdaptador } from "./adaptadores/mercadoPago/cliente";
-import type { Correo, DependenciasDeCobros, MensajeDeCorreo, ProveedorDePagos } from "./puertos";
+import type { DependenciasDeCobros, ProveedorDePagos } from "./puertos";
 import { relojDelSistema } from "./reloj";
 
 export { relojDelSistema };
@@ -62,23 +63,6 @@ export function elegirProveedor(entorno: EntornoDeCobros, fabrica: FabricaDeMerc
   return new ProveedorFalso({ secreto: hayTexto(secretoDeAvisos) ? secretoDeAvisos : SECRETO_DE_AVISOS_DEL_FALSO });
 }
 
-/** Lo único que el correo provisorio necesita de `payload.logger`. */
-interface RegistroDeTexto {
-  info(objeto: object, mensaje: string): void;
-}
-
-/**
- * El `Correo` provisorio (L13 del preflight): no manda nada, deja una línea en el log hasta que la tarea 17 lo reemplace por el que
- * usa `payload.sendEmail`. Anota solo el asunto: ni el texto (puede llevar el enlace de un trámite) ni el destinatario.
- */
-export function correoAlLog(registro: RegistroDeTexto): Correo {
-  return {
-    async enviar(mensaje: MensajeDeCorreo): Promise<void> {
-      registro.info({ asunto: mensaje.asunto }, "Correo de cobros sin enviar: el envío real llega con la tarea 17.");
-    },
-  };
-}
-
 /**
  * El falso guarda su estado en memoria: una instancia por proceso, en `globalThis` por la misma razón que los oyentes de
  * `eventos.ts` (cada ruta de Next trae su copia de los módulos).
@@ -90,7 +74,7 @@ function proveedorDelProceso(registro: RegistroDelAdaptador): ProveedorDePagos {
   return (global[CLAVE_DEL_PROVEEDOR] ??= elegirProveedor(process.env, fabricaDeMercadoPago(registro)));
 }
 
-/** Las dependencias que todo servicio de cobros recibe (DP9), armadas con el entorno del proceso. */
+/** Las dependencias que todo servicio de cobros recibe (DP9), armadas con el entorno del proceso. El correo es el de Payload (L13). */
 export function dependenciasDeCobros(payload: Payload): DependenciasDeCobros {
-  return { proveedor: proveedorDelProceso(payload.logger), correo: correoAlLog(payload.logger), reloj: relojDelSistema };
+  return { proveedor: proveedorDelProceso(payload.logger), correo: new CorreoDePayload(payload), reloj: relojDelSistema };
 }
