@@ -36,12 +36,12 @@ function tarjetaDeCobros(resumen: ResumenDeCobros, adminRoute: string): React.Re
   return (
     <section className="axs-seccion">
       <h2 className="axs-seccion__titulo">{TEXTOS.cobros}</h2>
-      <ul aria-label={TEXTOS.cobrosEtiqueta} className="axs-filtros">
+      <ul aria-label={TEXTOS.cobrosEtiqueta} className="axs-cuentas">
         {numeros.map((numero) => (
           <li key={numero.etiqueta}>
-            <a className="axs-filtro" href={numero.ruta}>
-              <span className="axs-filtro__etiqueta">{numero.etiqueta}</span>
-              <span className="axs-filtro__cantidad">{numero.valor}</span>
+            <a className="axs-cuenta" href={numero.ruta}>
+              <span className="axs-cuenta__etiqueta">{numero.etiqueta}</span>
+              <span className="axs-cuenta__cantidad">{numero.valor}</span>
             </a>
           </li>
         ))}

@@ -2685,6 +2685,8 @@ body {
   margin: 0.125em 0 0;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  /* Un correo o una referencia largos parten en lugar de pisar el dato de al lado. */
+  overflow-wrap: anywhere;
 }
 
 .axs-contrato__dato .axs-contrato__detalle {
@@ -2886,7 +2888,7 @@ body {
 }
 
 /* Los estados que filtran la lista, con cuántas hay en cada uno. */
-.axs-filtros {
+.axs-cuentas {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5em;
@@ -2895,7 +2897,7 @@ body {
   list-style: none;
 }
 
-.axs-filtro {
+.axs-cuenta {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
@@ -2910,22 +2912,22 @@ body {
   transition: background-color 0.16s var(--curva);
 }
 
-.axs-filtro:hover {
+.axs-cuenta:hover {
   background: var(--hover);
 }
 
-.axs-filtro:focus {
+.axs-cuenta:focus {
   opacity: 1;
 }
 
 /* El filtro actual se ve por la forma (borde y fondo), no solo por el color. */
-.axs-filtro[aria-current="page"] {
+.axs-cuenta[aria-current="page"] {
   background: var(--fondo);
   box-shadow: var(--sombra-suave);
   font-weight: 600;
 }
 
-.axs-filtro__cantidad {
+.axs-cuenta__cantidad {
   font-variant-numeric: tabular-nums;
   color: var(--apagado);
 }
@@ -3046,6 +3048,10 @@ body {
 
 .axs-accion__resultado {
   width: min(100%, 36em);
+}
+
+.axs-ficha__link {
+  margin-top: 1.25em;
 }
 
 .axs-accion__link {
@@ -3199,8 +3205,9 @@ body {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 
-  .axs-suscripcion-de-axs__dato:first-of-type {
-    grid-column: 1 / -2;
+  /* El estado, en su propio renglón; debajo, pagado hasta y el monto. */
+  .axs-suscripcion-de-axs__dato:nth-child(2) {
+    grid-column: 1 / -1;
   }
 
   .axs-revision {

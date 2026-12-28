@@ -114,6 +114,19 @@ function contratado(ficha: Ficha): React.ReactElement {
   );
 }
 
+/** El link que espera el pago o la autorización del cliente, para que Axs se lo mande (se puede copiar). */
+function enlaceDePago(url: string): React.ReactElement {
+  return (
+    <div className="axs-aviso axs-suscripcion__aviso axs-ficha__link">
+      <i aria-hidden="true" className="ph ph-link axs-aviso__icono" />
+      <div className="axs-aviso__texto">
+        <p className="axs-aviso__titulo">{TEXTOS.linkTitulo}</p>
+        <p className="axs-suscripcion__datos">{url}</p>
+      </div>
+    </div>
+  );
+}
+
 function acciones(ficha: Ficha): React.ReactElement | null {
   const { acciones: posibles } = ficha;
   const hay = Object.values(posibles).some(Boolean);
@@ -143,6 +156,7 @@ function renglonDeCobro(cobro: CobroDeLaFicha, anotar: boolean): React.ReactElem
     cobro.transferencia === null ? null : TEXTOS.informo.replace("{{datos}}", cobro.transferencia.datos),
     cobro.transferencia?.motivoDelRechazo ? TEXTOS.rechazo.replace("{{motivo}}", cobro.transferencia.motivoDelRechazo) : null,
     cobro.factura === null ? null : TEXTOS.factura.replace("{{factura}}", cobro.factura),
+    cobro.urlDePago === null ? null : TEXTOS.linkDelCobro.replace("{{url}}", cobro.urlDePago),
   ].filter(esTexto);
   return (
     <li className="axs-cobro" key={cobro.id}>
@@ -235,6 +249,7 @@ export async function FichaDeSuscripcion({ initPageResult, params, searchParams 
       <SetStepNav nav={[{ label: TEXTOS.volver, url: rutaDeCobros }, { label: ficha.clienta.nombre }]} />
       <EncabezadoDeLaVista titulo={ficha.clienta.nombre} />
       {contratado(ficha)}
+      {ficha.linkDePago === null ? null : enlaceDePago(ficha.linkDePago)}
       {acciones(ficha)}
       {lista(TEXTOS.cobros, "axs-cobros-del-cliente", TEXTOS.cobrosEtiqueta, TEXTOS.sinCobros, ficha.cobros, (cobro) => renglonDeCobro(cobro, ficha.acciones.anotarFactura))}
       {ficha.revisiones.length === 0 ? null : (

@@ -50,17 +50,17 @@ function filtros(rutaDeCobros: string, cuentas: Record<EstadoDeSuscripcion, numb
       <a
         aria-current={esActual ? "page" : undefined}
         aria-label={TEXTOS.filtroEtiqueta.replace("{{estado}}", etiqueta).replace("{{cantidad}}", String(cantidad))}
-        className="axs-filtro"
+        className="axs-cuenta"
         href={ruta}
       >
-        <span className="axs-filtro__etiqueta">{etiqueta}</span>
-        <span className="axs-filtro__cantidad">{cantidad}</span>
+        <span className="axs-cuenta__etiqueta">{etiqueta}</span>
+        <span className="axs-cuenta__cantidad">{cantidad}</span>
       </a>
     </li>
   );
   return (
     <nav aria-label={TEXTOS.resumenEtiqueta}>
-      <ul className="axs-filtros">
+      <ul className="axs-cuentas">
         {opcion("todas", TEXTOS.todas, total, rutaDeCobros, actual === null)}
         {ESTADOS_DE_SUSCRIPCION.map((estado) => opcion(estado, TEXTOS_DE_LA_SUSCRIPCION.estados[estado], cuentas[estado], `${rutaDeCobros}?estado=${estado}`, actual === estado))}
       </ul>

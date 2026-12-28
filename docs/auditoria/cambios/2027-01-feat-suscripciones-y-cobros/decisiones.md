@@ -1544,3 +1544,10 @@ campo más del esquema; (4) que pasar a cortesía exija una suscripción sin cob
 nuevo con la periodicidad nueva es `pedirDebito` después de cambiarla; (7) que alcance `cobros.administrar` es una línea del hook. [Propuesta, a
 confirmar por Fabricio: la conversión en el lugar a cortesía; rechazar la periodicidad en un débito automático en lugar de pedir otro; el
 permiso del reembolso también por la API]
+
+**Nota a D89 (2026-12-28, lo que mostró la prueba en el navegador de la tarea 22):** (1) **El link que devuelve una acción queda hasta que
+Axs lo cierra** («Listo»): volver a leer la pantalla en el acto sacaba de «Clientes sin suscripción» la fila del cliente recién dado de alta, y el
+link se perdía. (2) **La ficha muestra el link que espera:** el del débito pendiente de autorizar (el vigente de una pendiente o el nuevo de un
+cambio de medio) arriba, y el de cada cobro por Mercado Pago pendiente y no vencido en su renglón, para mandárselo al cliente después. (3) Las
+cuentas de los estados usan clases propias (`axs-cuentas`, `axs-cuenta`): `axs-filtros` ya era de la biblioteca de fotos. (4) Un correo o una
+referencia largos parten dentro de su dato en lo contratado. [Decidido por el implementador]

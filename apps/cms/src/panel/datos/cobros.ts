@@ -316,6 +316,8 @@ export interface CobroDeLaFicha {
   transferencia: { informadaEn: string; datos: string; motivoDelRechazo: string | null } | null;
   /** Se ofrece confirmarla o rechazarla: una transferencia informada que espera y quien mira tiene `cobros.confirmarTransferencias`. */
   confirmar: boolean;
+  /** El link de un cobro por Mercado Pago que espera el pago y no venció: el que Axs le manda al cliente. */
+  urlDePago: string | null;
 }
 
 export interface RevisionAbierta {
@@ -358,6 +360,11 @@ export interface FichaDeSuscripcion {
   historial: RenglonDelHistorial[];
   debitos: DebitoDeLaFicha[];
   cobros: CobroDeLaFicha[];
+  /**
+   * El link del débito que espera que el cliente lo autorice (el vigente de una pendiente, o el nuevo de un cambio de medio): el que Axs le
+   * manda. Nulo si no hay ninguno esperando o la suscripción terminó.
+   */
+  linkDePago: string | null;
   aumentosSinAvisar: AumentoSinAvisar[];
   revisiones: RevisionAbierta[];
   acciones: {
@@ -378,6 +385,13 @@ export interface FichaDeSuscripcion {
   };
 }
 
+/** El link de un débito que espera la autorización del cliente, si hay uno: primero el vigente. */
+function linkQueEspera(s: Suscripcion): string | null {
+  const esperando = (s.debitos ?? []).filter((fila) => fila.estado === "pendiente" && Boolean(fila.urlDePago));
+  const elegido = esperando.find((fila) => fila.vigente === true) ?? esperando[0];
+  return elegido?.urlDePago ?? null;
+}
+
 function detalleDelCobro(cobro: Cobro): string {
   const desde = fecha(cobro.periodoDesde);
   const hasta = fecha(cobro.periodoHasta);
@@ -388,7 +402,8 @@ function detalleDelCobro(cobro: Cobro): string {
   return TEXTOS_DE_LA_SUSCRIPCION.pedidoEl.replace("{{fecha}}", textoDeFecha(pedido));
 }
 
-function aCobroDeLaFicha(cobro: Cobro, puedeConfirmar: boolean): CobroDeLaFicha {
+function aCobroDeLaFicha(cobro: Cobro, puedeConfirmar: boolean, ahora: Date): CobroDeLaFicha {
+  const vigente = cobro.venceEl == null || Date.parse(cobro.venceEl) > ahora.getTime();
   const informadaEn = cobro.transferencia?.informadaEn ?? null;
   return {
     id: cobro.id,
@@ -403,6 +418,7 @@ function aCobroDeLaFicha(cobro: Cobro, puedeConfirmar: boolean): CobroDeLaFicha 
         ? null
         : { informadaEn, datos: cobro.transferencia?.datosQueInformo ?? "", motivoDelRechazo: cobro.transferencia?.motivoDelRechazo ?? null },
     confirmar: puedeConfirmar && cobro.medio === "transferencia" && cobro.estado === "pendiente" && informadaEn !== null,
+    urlDePago: cobro.medio === "mercadoPago" && cobro.estado === "pendiente" && vigente && cobro.urlDePago ? cobro.urlDePago : null,
   };
 }
 
@@ -529,7 +545,8 @@ export async function fichaDeSuscripcion(req: PayloadRequest, id: number, opcion
       idDelDebito: fila.idDelDebito ?? null,
       inicio: fila.inicio ?? null,
     })),
-    cobros: cobros.map((cobro) => aCobroDeLaFicha(cobro, puedeConfirmar)),
+    cobros: cobros.map((cobro) => aCobroDeLaFicha(cobro, puedeConfirmar, ahora)),
+    linkDePago: viva ? linkQueEspera(s) : null,
     aumentosSinAvisar: viva ? await aumentosSinAvisar(req, s, ahora) : [],
     revisiones,
     acciones: {

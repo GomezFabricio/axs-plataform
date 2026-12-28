@@ -115,8 +115,14 @@ export function AccionDeAxs({
         const paraTransferir = typeof datos.datosDeTransferencia === "string" ? datos.datosDeTransferencia : null;
         setEstado({ yendo: false, error: null });
         setAbierto(false);
-        setResultado(link === null && paraTransferir === null ? null : { link, datos: paraTransferir });
-        router.refresh();
+        // Con un link o datos para mandarle al cliente, la pantalla se vuelve a leer recién al cerrarlos: leerla antes podría sacar de la
+        // lista la fila de esta acción (un cliente sin suscripción deja de serlo) y el link se perdería. La ficha lo sigue mostrando.
+        if (link === null && paraTransferir === null) {
+          setResultado(null);
+          router.refresh();
+        } else {
+          setResultado({ link, datos: paraTransferir });
+        }
         return;
       }
       const delServidor = (respuesta.status < 500 || respuesta.status === 503) && typeof datos.error === "string" ? datos.error : null;
@@ -149,6 +155,16 @@ export function AccionDeAxs({
             <p className="axs-suscripcion__datos">{resultado.datos}</p>
           </>
         )}
+        <button
+          className="axs-boton axs-boton--simple"
+          onClick={() => {
+            setResultado(null);
+            router.refresh();
+          }}
+          type="button"
+        >
+          {TEXTOS.listo}
+        </button>
       </div>
     </div>
   ) : null;

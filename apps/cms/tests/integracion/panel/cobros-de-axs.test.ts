@@ -464,6 +464,8 @@ describe("las acciones de la ficha", () => {
     expect(guardada.monto).toBe(cuerpo.monto);
     expect(guardada.monto).not.toBe(1);
     expect(guardada).toMatchObject({ estado: "pendiente", plan: "generico", correoDelPagador: "lucia@ejemplo.invalid", urlDeRetorno: urlDeRetornoDelPanel(payload) });
+    // El link queda en la ficha, para mandárselo al cliente después.
+    expect((await fichaDeSuscripcion(await peticionDe(duenoDeAxs), cuerpo.suscripcionId))?.linkDePago).toBe(cuerpo.urlDePago);
   });
 
   it("el plan a medida queda pendiente, sin pedir nada a Mercado Pago, con el correo de quien paga y la dirección de vuelta", async () => {
@@ -601,6 +603,8 @@ describe("las acciones de la ficha", () => {
     const { cobroId, urlDePago } = (await sinMonto.json()) as { cobroId: number; urlDePago: string };
     expect(urlDePago).toMatch(/^https:\/\//);
     expect((await payload.findByID({ collection: "cobros", id: cobroId, depth: 0, overrideAccess: true })).concepto).toBe("diseno");
+    const ficha = await fichaDeSuscripcion(await peticionDe(duenoDeAxs), (await unaVivaDe(clienta)).id);
+    expect(ficha?.cobros.find((cobro) => cobro.id === cobroId)?.urlDePago).toBe(urlDePago);
   });
 
   it("el cambio de plan queda pedido para el período siguiente y no cambia nada en el momento", async () => {
@@ -706,6 +710,12 @@ describe("«Para revisar»", () => {
     );
   });
 });
+
+/** La suscripción viva de un cliente. */
+async function unaVivaDe(clienta: Clienta): Promise<Suscripcion> {
+  const { docs } = await payload.find({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, limit: 1, depth: 0, overrideAccess: true });
+  return docs[0]!;
+}
 
 /** Las revisiones abiertas que ve el Dueño de Axs. */
 async function listaAbierta() {

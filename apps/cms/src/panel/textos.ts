@@ -730,6 +730,8 @@ export const TEXTOS_DEL_PANEL = {
       medios: { mercadoPago: "Mercado Pago", transferencia: "Transferencia" },
       factura: "Factura: {{factura}}",
       rechazo: "Rechazada: {{motivo}}",
+      /** El link de un cobro que espera el pago: `{{url}}`. */
+      linkDelCobro: "Link de pago: {{url}}",
       revisiones: "Revisiones abiertas",
       /** Las acciones (cada una es un formulario o un botón). */
       crear: {
@@ -850,7 +852,8 @@ export const TEXTOS_DEL_PANEL = {
       /** Lo que comparten los formularios de las acciones. */
       cancelar: "Cancelar",
       linkTitulo: "Link de pago para mandarle al cliente",
-      linkAyuda: "Copialo y mandáselo: el cliente paga desde ahí.",
+      linkAyuda: "Copialo y mandáselo: el cliente paga desde ahí. También queda en la ficha de su suscripción.",
+      listo: "Listo",
       datosParaTransferir: "Datos para transferir que tenés que mandarle",
     },
     /** La franja arriba del espacio de un cliente cuando el pago está atrasado, el sitio pausado o la suscripción vencida. */
