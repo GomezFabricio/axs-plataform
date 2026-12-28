@@ -1675,3 +1675,33 @@ informada, y los valores del tope y la espera de los sucesos]
 
 **Nota para la junta con el rediseño (M1, nota a D12 del rediseño):** la última migración de cobros es ahora
 `20261228_231500_franja_del_debito_sin_autorizar`: las del rediseño se renombran después de esa.
+
+## D92: Las credenciales de Mercado Pago de Axs se cargan desde el panel, cifradas (2026-12-28)
+
+**Qué se decidió.** El token de acceso y la clave secreta de los avisos de la cuenta de Mercado Pago **de Axs** dejan de
+depender solo del entorno: se cargan desde el panel de Axs y se guardan cifrados en la base. Pedido de Fabricio, textual:
+«si, se que son dos cosas distintas, pero tambien quiero que la cuenta de axs, el pago se configure asi, si manana
+cambiamos de mercado pago, no tenemos que modificar el env, solo lo hacemos desde ese campo, se puede hacer y que sea
+seguro?». Aprobó la propuesta con «Si, hacelo así». Las reglas, todas parte de la propuesta aprobada:
+
+1. Un lugar en el panel de Axs, «Cobros · Mercado Pago», donde se pegan el token y la clave secreta de los avisos.
+2. Se guardan cifrados (AES-256-GCM, un IV al azar por valor) con una clave que vive solo en el entorno del servidor,
+   `CLAVE_DE_CIFRADO_DE_CREDENCIALES` (32 bytes en base64). Esa clave se configura una vez y no cambia al cambiar de cuenta.
+   Sin ella no se puede guardar, y el panel lo dice.
+3. De solo escritura: ninguna respuesta (REST, GraphQL, la API local con acceso normal, el panel) devuelve el valor ni el
+   cifrado. El panel muestra «Configurado, termina en …XXXX» (los últimos cuatro caracteres), si es de prueba o de producción
+   (el token de prueba empieza con `TEST-`), quién lo cambió y cuándo, y un botón para reemplazarlo.
+4. Lo cambia solo quien tenga el permiso nuevo `cobros.configurarCredenciales`, reservado, de nivel plataforma, que recibe
+   solo el perfil Dueño de Axs. Cada cambio queda en el registro, con quién y cuándo, sin la clave.
+5. Antes de guardar, el token se prueba contra Mercado Pago (`GET /users/me` con el token). Si no responde 200, no se guarda.
+   La clave de los avisos no se puede probar contra Mercado Pago: se guarda tal cual.
+6. Si no hay credenciales en la base, el sistema usa las del entorno como hasta ahora (sección 4 del diseño). Si las hay,
+   mandan las de la base. Un cambio rige desde la llamada siguiente, sin reiniciar el CMS.
+7. Los valores guardados se tapan en todo log igual que los del entorno (`sinSecretos()`).
+
+**Por qué.** Cambiar de cuenta no tiene que obligar a tocar el servidor. Guardarlas en claro expondría la cuenta de Axs a
+cualquiera que llegue a la base o a una copia; cifradas con una clave que no está en la base, la base sola no alcanza.
+
+**Lo que no cambia.** La cuenta de Mercado Pago de un cliente sigue postergada y, cuando llegue, se vincula con OAuth sin
+que nadie pegue un token (modelo de negocio, sección 5). Esta decisión es solo para la cuenta de Axs. Reemplaza la primera
+viñeta de la sección 21 del diseño.

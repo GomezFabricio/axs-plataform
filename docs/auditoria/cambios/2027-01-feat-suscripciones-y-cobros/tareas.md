@@ -1399,3 +1399,57 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
   (cms-client 258, secciones 732, CMS 4324, genéricos 219, Sabrina 177, decants 202), sin timeouts ni «Unhandled»; `pnpm typecheck`
   y `pnpm lint`, exit 0. El `next build` no se corrió en la revisión (Next carga el `.env` de la carpeta): queda para el CI. La ola
   final de esa revisión (D91) volvió a correr la suite completa: el resultado está en el `## Cierre` del README.
+
+### Task 25: Las credenciales de Mercado Pago desde el panel de Axs (D92)
+
+**Juicio:** seguridad. Lo implementa el modelo más capaz; después de la revisión de la tarea, un verificador independiente.
+
+**Files (orientativos; el implementador ajusta a los patrones del repo):**
+- Create: `apps/cms/src/cobros/credenciales/cifrado.ts` (cifrar y descifrar con AES-256-GCM), `apps/cms/src/cobros/credenciales/`
+  (leer las vigentes, guardar, probar el token), la colección o global que las guarda, el endpoint para guardarlas y la vista
+  del panel de Axs, la migración, los tests.
+- Modify: `apps/cms/src/cobros/proveedor.ts` (las credenciales salen de la base si las hay, si no del entorno),
+  `apps/cms/src/app/api/cobros/avisos/mercado-pago/route.ts` (`secretosDelEntorno` también tapa las guardadas),
+  `apps/cms/src/permisos/modulos/cobros.ts` (el permiso nuevo), el perfil Dueño de Axs, el registro de cambios,
+  `apps/cms/src/migrations/tandaDeMigraciones.ts` y los tests de migraciones que cuentan posiciones, `.env.example`
+  (`CLAVE_DE_CIFRADO_DE_CREDENCIALES`, sin valor), `docs/auditoria/cambios/2027-01-feat-suscripciones-y-cobros/prueba-en-modo-de-prueba.md`
+  (las credenciales de prueba se cargan desde el panel), `docs/arquitectura/overview.md`.
+
+**Reglas (D92, todas obligatorias):**
+1. Guardado cifrado: AES-256-GCM, IV de 12 bytes al azar por valor, la etiqueta de autenticación guardada con el cifrado.
+   La clave sale de `CLAVE_DE_CIFRADO_DE_CREDENCIALES` (base64 de 32 bytes exactos). Sin la clave, o con una de otro largo,
+   guardar se rechaza con «Falta configurar la clave de cifrado del servidor: sin ella no se pueden guardar las credenciales.»
+2. Nada devuelve el valor ni el cifrado: la colección o global tiene `read`, `create`, `update` y `delete` cerrados para todo
+   pedido por REST, GraphQL y la API local con acceso normal; solo el código del servicio la escribe y la lee, como actor de
+   sistema. Los campos cifrados no salen en ninguna respuesta del panel.
+3. La vista «Cobros · Mercado Pago» del panel de Axs muestra, por cada credencial: «Configurado, termina en …XXXX» o «Sin
+   configurar», si el token es de prueba (`TEST-`) o de producción, quién la cambió y cuándo, y un formulario para
+   reemplazarla. Si no hay nada en la base y sí en el entorno: «Se usan las del servidor».
+4. Permiso nuevo `cobros.configurarCredenciales`, reservado, nivel plataforma, `requiere: ["cobros.administrar"]`, etiqueta
+   «Configurar las credenciales de Mercado Pago (reservado)». Lo recibe solo el perfil Dueño de Axs. Sin el permiso, la vista no
+   aparece y el endpoint contesta 403.
+5. Cada cambio deja una entrada en el registro de cambios del proyecto (`registroDeCambios`, o su equivalente para cobros si el
+   registro de acceso no admite este tipo): quién, cuándo, qué credencial y la terminación nueva; nunca el valor.
+6. Antes de guardar el token se prueba con `GET https://api.mercadopago.com/users/me` y `Authorization: Bearer <token>`, fuera de
+   toda transacción, con el `fetch` inyectable para los tests (ningún test llama a Mercado Pago). Si no contesta 200: «Mercado
+   Pago no aceptó el token: revisá que esté completo y que sea de la cuenta de Axs.» y no se guarda nada.
+7. Precedencia: credenciales completas en la base (token y clave de avisos) → Mercado Pago con esas, sin importar
+   `PROVEEDOR_DE_PAGOS`. Si no, el comportamiento de hoy con el entorno (sección 4 del diseño), incluido que en producción el
+   falso lanza. Un cambio rige desde la llamada siguiente en el mismo proceso, sin reiniciar: el proveedor cacheado en
+   `globalThis` se invalida o se arma con las credenciales vigentes. Los comandos `cobros:avanzar` y `cobros:conciliar` leen las
+   mismas.
+8. Si hay credenciales en la base y falta la clave de cifrado o descifrar falla: en producción, error claro sin el valor; fuera
+   de producción, se anota en el log y se sigue con el entorno.
+9. Los valores guardados se tapan en todo log y error igual que los del entorno (`sinSecretos()` y la ruta de avisos).
+10. Migración nueva, última de cobros, con las reglas de la tanda: su negativa primero en `NEGATIVAS`; su `down()` se niega si
+    hay credenciales guardadas («No se puede revertir: hay credenciales de Mercado Pago guardadas. Borralas desde el panel
+    antes.»); apply/revert/apply sobre una base `axs_verif_*`; `migrate:create` sin cambios pendientes; los tests de migraciones
+    que cuentan posiciones actualizados y nombrados en el cuerpo del commit.
+
+- [ ] **Step 1: Tests primero** para cada regla (cifrar y descifrar, IV distinto en dos guardados, etiqueta alterada rechaza,
+  clave ausente o corta, acceso cerrado por REST y API local, el 403 sin permiso, la prueba del token con un `fetch` falso que
+  contesta 200 y 401, la precedencia base y entorno, la invalidación sin reinicio, el tapado en los logs, el registro, la vista).
+  Verlos fallar.
+- [ ] **Step 2: Implementar** hasta verde.
+- [ ] **Step 3: Romper a mano** cada regla de seguridad (2, 4, 6, 7, 9) sobre una copia y ver que la suite lo note.
+- [ ] **Step 4: Suite completa, `pnpm typecheck`, `pnpm lint`** y commit. `feat(cobros): credenciales de Mercado Pago desde el panel`
