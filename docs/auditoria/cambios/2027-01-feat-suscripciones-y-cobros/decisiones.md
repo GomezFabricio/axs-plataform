@@ -996,3 +996,22 @@ pendiente que nunca se pagó.`; el motivo que ve quien paga en el checkout está
 implementación y los aprobó el controlador. **Si está mal:** (1) se mueve a cada fila de `debitos` con otra migración; (2) es una
 condición de `aplicarPagoGuardado.ts`; (7) y (8) son una rama de `iniciarSuscripcion.ts`. [Decidido por el controlador (1 a 4); lo demás,
 Propuesta, a confirmar por Fabricio]
+
+**Nota a D79 (2026-12-28, ronda 1 de la revisión de la tarea 14):** (a) **Completar no es pedir otro.** `completarDebitoCortado(payload,
+suscripcionId, deps)` decide bajo el candado de la suscripción: si un débito sigue sin id y sin cancelar, lo vuelve a pedir con su propio
+intento (la misma clave) y lo completa. Si ya no queda ninguno, porque otro pedido lo completó, no agrega ni cancela nada y devuelve el
+vigente si su link sirve. Lo usan `iniciarSuscripcion` («pedirla igual», la nueva y, antes de otras condiciones, el cortado) y
+`descartarSuscripcionPendiente`, y lo tiene que usar la conciliación (tarea 19). Antes, esos llamadores decidían con una lectura de
+afuera del candado y llamaban a `pedirDebito`, que con el débito ya completado pedía otro y cancelaba el bueno. (b) **Un 4xx cancela la
+fila sin id.** Cuando Mercado Pago contesta un 4xx al `POST` del débito no creó nada (nota a D74). Esa fila pasa a `cancelado` y deja de
+ser vigente (`cancelarDebitoQueNoSeCreo`), así la pendiente se puede descartar y la clienta borrar. Pedirlo de nuevo pide el intento
+siguiente. El descarte y el paso de completar antes de otras condiciones siguen después de un 4xx. Un corte, un 5xx o un 2xx que no
+sirve siguen como en D79 (4): la fila queda `pedido` y el reintento manda la misma clave. Esto reemplaza D79 (4) en lo del 4xx. (c) **La
+dirección de vuelta se guarda normalizada** (`new URL(...).href`), que es la que validó la regla y la que va a Mercado Pago. (d) **Por
+transferencia, «pedirla igual» con el plazo vencido** sin una transferencia informada anula ese cobro y crea otro con un plazo nuevo de
+`horasDeUnLinkDePago`. Con la transferencia informada devuelve el mismo. Sin ningún cobro pendiente crea otro. (e) **Descartar y un pedido
+en curso:** `pasarDebitosACancelando` lanza `DebitoPidiendose`, sin escribir nada, si hay un débito sin id y sin cancelar. El descarte
+entonces lo completa con su clave y vuelve a probar, hasta tres veces. Un pedido cuyo débito ya no espera autorización cuando lo completa
+(otro lo reemplazó o la suscripción se descartó) no devuelve su link: `Ese pedido de pago ya no vale: pedilo de nuevo.`. (f) **«Pedirlo
+igual» con el vigente pausado o cancelado por Mercado Pago** pide un débito nuevo en vez de devolver su link. Solo sirve el link de uno
+`pendiente` o `autorizado`. [Decidido por el controlador]

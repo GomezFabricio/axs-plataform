@@ -139,11 +139,46 @@ export async function completarDebito(req: PayloadRequest, suscripcionId: number
 }
 
 /**
+ * Mercado Pago contestó un 4xx al pedir el débito de ese intento: no creó nada (nota a D74). Si la fila sigue sin id, pasa a `cancelado`
+ * y deja de ser vigente, con `canceladoEn`: no hay nada que cancelar en Mercado Pago, y así la suscripción se puede descartar y la clienta
+ * borrar (nota de la ronda 1 a D79). Si mientras tanto ganó un id, no se toca.
+ */
+export async function cancelarDebitoQueNoSeCreo(req: PayloadRequest, suscripcionId: number, intento: number, ahora: Date): Promise<void> {
+  const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  const elegida = filas.find((fila) => fila.intento === intento);
+  if (elegida === undefined || !sinId(elegida) || elegida.estado === "cancelado") return;
+  await escribirDebitos(
+    req,
+    suscripcionId,
+    filas.map((fila) => (fila === elegida ? { ...fila, estado: "cancelado", vigente: false, canceladoEn: ahora.toISOString() } : fila)),
+  );
+}
+
+/**
+ * Hay un débito pidiéndose (sin id y sin cancelar): el proveedor pudo haberlo creado y sin su id no se cancela. Quien lo recibe lo
+ * completa con su misma clave y vuelve a probar (nota de la ronda 1 a D79).
+ */
+export class DebitoPidiendose extends Error {
+  constructor() {
+    super("Hay un débito pidiéndose sin su id: se completa antes de cancelarlo.");
+    this.name = "DebitoPidiendose";
+  }
+}
+
+function sinId(fila: FilaDeDebito): boolean {
+  return fila.idDelDebito == null || fila.idDelDebito === "";
+}
+
+/**
  * Todos los débitos que no están cancelados pasan a `cancelando` y ninguno queda vigente: la suscripción ya no cobra (D62, descartar una
  * pendiente). Devuelve los ids de los que hay que cancelar en el proveedor, para pedirlo después de confirmar (`cancelarDebitoAnterior`).
+ *
+ * Lanza `DebitoPidiendose`, sin escribir nada, si alguno está pidiéndose sin id: lo agregó otro pedido que todavía espera al proveedor, y
+ * pasarlo a `cancelando` sin id lo dejaría vivo en Mercado Pago sin que nadie pueda cancelarlo.
  */
 export async function pasarDebitosACancelando(req: PayloadRequest, suscripcionId: number): Promise<string[]> {
   const filas = (await suscripcionDe(req, suscripcionId)).debitos ?? [];
+  if (filas.some((fila) => sinId(fila) && fila.estado !== "cancelado")) throw new DebitoPidiendose();
   if (filas.length > 0) await escribirDebitos(req, suscripcionId, filas.map(aCancelando));
   return filas
     .filter((fila) => fila.estado !== "cancelado")

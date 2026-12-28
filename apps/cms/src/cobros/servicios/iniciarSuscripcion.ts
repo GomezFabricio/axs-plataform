@@ -11,10 +11,11 @@ import { ErrorDeCotizacion, MENSAJE_DE_CUPON_QUE_NO_VALE, cotizar } from "../dom
 import { nuevaReferencia, pesos } from "../dominio/dinero";
 import { estaTerminada } from "../dominio/estados";
 import { dependenciasDeCobros } from "../proveedor";
+import { ErrorDelProveedor } from "../puertos";
 import type { DependenciasDeCobros, PedidoDeDebito } from "../puertos";
 import { MOTIVOS_DEL_DEBITO } from "../textos";
 import { conCandado, tomarOtroCandado } from "./candado";
-import { agregarDebito, cancelarDebitoAnterior, completarDebito, pasarDebitosACancelando } from "./debitos";
+import { DebitoPidiendose, agregarDebito, cancelarDebitoAnterior, cancelarDebitoQueNoSeCreo, completarDebito, pasarDebitosACancelando } from "./debitos";
 import type { FilaDeDebito } from "./debitos";
 import { aListaParaCotizar, buscarCupon, listaVigente, normalizarCodigoDeCupon } from "./listaVigente";
 import { aSuscripcionParaEstado } from "./servicioDisponible";
@@ -77,6 +78,7 @@ export const MENSAJE_SIN_TRANSFERENCIA = "La transferencia no está disponible."
 export const MENSAJE_DE_LA_URL_DE_RETORNO = "Esa dirección de vuelta no está permitida.";
 export const MENSAJE_DEL_CORREO = "Ese correo no es válido.";
 export const MENSAJE_DEL_DESCARTE = "Solo se descarta una suscripción pendiente que nunca se pagó.";
+export const MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE = "Ese pedido de pago ya no vale: pedilo de nuevo.";
 
 const MS_DE_UNA_HORA = 3_600_000;
 const LARGO_MAXIMO_DEL_CORREO = 254;
@@ -170,7 +172,8 @@ function datosDeLasCondiciones(pedido: PedidoDeSuscripcion, condiciones: Condici
     descuento: condiciones.cupon?.descuento ?? null,
     periodosConDescuento: condiciones.cupon?.periodos ?? null,
     correoDelPagador: correo,
-    urlDeRetorno: pedido.urlDeRetorno.trim(),
+    // La que validó `urlDeRetornoPermitida`, normalizada como la lee el navegador: es lo que va a Mercado Pago como `back_url`.
+    urlDeRetorno: new URL(pedido.urlDeRetorno.trim()).href,
   };
 }
 
@@ -185,6 +188,64 @@ async function leerSuscripcion(req: PayloadRequest, id: number): Promise<Suscrip
 
 function sinId(fila: FilaDeDebito): boolean {
   return fila.idDelDebito == null || fila.idDelDebito === "";
+}
+
+/** Un 4xx de Mercado Pago: dijo que no y no creó nada (nota a D74). Un corte, un 5xx o un 2xx que no sirve no lo son. */
+function esUnaNegativa(error: unknown): boolean {
+  return error instanceof ErrorDelProveedor && error.estadoHttp !== null && error.estadoHttp >= 400 && error.estadoHttp <= 499;
+}
+
+/** Los débitos que todavía cobran o pueden cobrar: su link sirve. Uno pausado o cancelado por Mercado Pago no (ronda 1, D79). */
+const DEBITOS_CON_LINK = ["pendiente", "autorizado"];
+
+/** Lo que se le pide al proveedor para el débito de esa fila: todo sale de la suscripción y de la fila, así un reintento manda lo mismo. */
+function pedidoDe(s: Suscripcion, fila: FilaDeDebito | undefined): PedidoDeDebito {
+  if (!s.correoDelPagador || !s.urlDeRetorno) throw new RangeError("La suscripción no tiene el correo de quien paga ni la dirección de vuelta.");
+  return {
+    referencia: s.referencia,
+    monto: pesos(s.monto),
+    periodicidad: s.periodicidad,
+    correoDelPagador: s.correoDelPagador,
+    urlDeRetorno: s.urlDeRetorno,
+    motivo: MOTIVOS_DEL_DEBITO[s.periodicidad],
+    ...(fila?.inicio ? { inicio: new Date(fila.inicio) } : {}),
+  };
+}
+
+/** Lanza si la suscripción no puede pedir un débito: no es automática o ya terminó. */
+function comprobarQuePideDebitos(s: Suscripcion, ahora: Date): void {
+  if (s.medio !== "automatico") throw new RangeError("Solo una suscripción por débito automático pide un débito.");
+  if ((ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA as readonly string[]).includes(s.estado) || estaTerminada(aSuscripcionParaEstado(s, false), ahora)) {
+    throw new RangeError("Una suscripción terminada no pide un débito.");
+  }
+}
+
+/**
+ * La llamada al proveedor y el paso que la completa, fuera de toda transacción (D49, D58). Si falla, la fila queda `pedido` con su
+ * intento y el reintento manda la misma clave; salvo un 4xx, en que Mercado Pago no creó nada: la fila pasa a `cancelado` sin id
+ * (ronda 1, D79). En los dos casos el error sube. Si al completarla la fila ya no espera su autorización (otro pedido la reemplazó o la
+ * suscripción se descartó mientras tanto), queda con su id para cancelarla y su link no se devuelve.
+ */
+async function pedirAlProveedor(
+  payload: Payload,
+  suscripcionId: number,
+  referencia: string,
+  intento: number,
+  pedido: PedidoDeDebito,
+  deps: Dependencias,
+): Promise<{ idDelDebito: string; urlDePago: string }> {
+  let creado;
+  try {
+    creado = await deps.proveedor.crearSuscripcion(pedido, `${referencia}-${intento}`);
+  } catch (error: unknown) {
+    if (esUnaNegativa(error)) {
+      await conCandado(payload, referencia, (req) => cancelarDebitoQueNoSeCreo(req, suscripcionId, intento, deps.reloj.ahora()));
+    }
+    throw error;
+  }
+  const completo = await conCandado(payload, referencia, (req) => completarDebito(req, suscripcionId, intento, creado));
+  if (!DEBITOS_CON_LINK.includes(completo.estado)) throw new ReglaIncumplida(MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE);
+  return { idDelDebito: completo.idDelDebito ?? creado.id, urlDePago: completo.urlDePago ?? creado.urlDePago };
 }
 
 /**
@@ -206,10 +267,7 @@ async function pedirDebitoCon(
 
   const preparado = await conCandado(payload, referencia, async (req) => {
     const antes = await leerSuscripcion(req, suscripcionId);
-    if (antes.medio !== "automatico") throw new RangeError("Solo una suscripción por débito automático pide un débito.");
-    if ((ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA as readonly string[]).includes(antes.estado) || estaTerminada(aSuscripcionParaEstado(antes, false), deps.reloj.ahora())) {
-      throw new RangeError("Una suscripción terminada no pide un débito.");
-    }
+    comprobarQuePideDebitos(antes, deps.reloj.ahora());
     const filas = antes.debitos ?? [];
     const ultima = filas.at(-1);
 
@@ -231,37 +289,23 @@ async function pedirDebitoCon(
     }
 
     const s = await leerSuscripcion(req, suscripcionId);
-    const fila = (s.debitos ?? []).find((una) => una.intento === intento);
-    if (!s.correoDelPagador || !s.urlDeRetorno) throw new RangeError("La suscripción no tiene el correo de quien paga ni la dirección de vuelta.");
-    const pedido: PedidoDeDebito = {
-      referencia: s.referencia,
-      monto: pesos(s.monto),
-      periodicidad: s.periodicidad,
-      correoDelPagador: s.correoDelPagador,
-      urlDeRetorno: s.urlDeRetorno,
-      motivo: MOTIVOS_DEL_DEBITO[s.periodicidad],
-      ...(fila?.inicio ? { inicio: new Date(fila.inicio) } : {}),
-    };
-    return { intento, pedido, anterior };
+    return { intento, pedido: pedidoDe(s, (s.debitos ?? []).find((una) => una.intento === intento)), anterior };
   });
 
   // Confirmado: el anterior ya no es vigente. Su cancelación no lanza; si no entra, queda `cancelando` y la repite la conciliación.
   if (preparado.anterior?.idDelDebito) await cancelarDebitoAnterior(payload, suscripcionId, preparado.anterior.idDelDebito, deps);
 
-  // Fuera de toda transacción (D49, D58). Si falla, la fila queda `pedido` con su intento: el reintento manda la misma clave.
-  const creado = await deps.proveedor.crearSuscripcion(preparado.pedido, `${referencia}-${preparado.intento}`);
-
-  const completo = await conCandado(payload, referencia, (req) => completarDebito(req, suscripcionId, preparado.intento, creado));
-  return { idDelDebito: completo.idDelDebito ?? creado.id, urlDePago: completo.urlDePago ?? creado.urlDePago };
+  return pedirAlProveedor(payload, suscripcionId, referencia, preparado.intento, preparado.pedido, deps);
 }
 
 /**
  * Pide un débito para la suscripción (D47, D58): agrega uno `pedido` a `debitos` y lo confirma, llama al proveedor con la clave
  * `<referencia>-<intento>` fuera de toda transacción y completa el débito con su id y su link. Un corte lo deja `pedido` y llamarla de
- * nuevo reusa el intento (la misma clave). El débito nuevo es el vigente y el anterior pasa a `cancelando` con su cancelación pedida;
- * con `vigenteAlAutorizar`, el nuevo espera a que la clienta lo autorice y el vigente sigue cobrando. El monto, la periodicidad, el
- * correo y la dirección de vuelta salen de la suscripción. La usan esta tarea, la 15 al publicar, la 20 al cambiar el medio de pago y
- * la 21 al deshacer la baja.
+ * nuevo reusa el intento (la misma clave); un 4xx lo deja `cancelado` (Mercado Pago no creó nada). El débito nuevo es el vigente y el
+ * anterior pasa a `cancelando` con su cancelación pedida; con `vigenteAlAutorizar`, el nuevo espera a que la clienta lo autorice y el
+ * vigente sigue cobrando. El monto, la periodicidad, el correo y la dirección de vuelta salen de la suscripción. La usan esta tarea, la
+ * 15 al publicar, la 20 al cambiar el medio de pago y la 21 al deshacer la baja. Para completar un débito cortado, sin pedir otro, es
+ * `completarDebitoCortado`.
  */
 export async function pedirDebito(
   payload: Payload,
@@ -272,10 +316,43 @@ export async function pedirDebito(
   return pedirDebitoCon(payload, suscripcionId, deps, opciones);
 }
 
-type Decision =
-  | { tipo: "nueva"; suscripcion: Suscripcion; cobroId: number | null; venceEl: string | null }
-  | { tipo: "misma"; suscripcion: Suscripcion }
-  | { tipo: "otrasCondiciones"; suscripcion: Suscripcion };
+/**
+ * Solo completa (ronda 1 de la revisión, D79): bajo el candado de la suscripción relee sus débitos. Si alguno sigue sin id y sin cancelar
+ * (un corte), lo vuelve a pedir con su propio intento, o sea con la misma clave, y lo completa. Si no queda ninguno así, porque otro
+ * pedido ya lo completó, no agrega ni cancela nada: devuelve el débito vigente si su link sirve (pendiente o autorizado), o nulo. La
+ * decisión se toma adentro del candado, nunca con una lectura de afuera: así dos pedidos cruzados no crean un débito de más. La usan
+ * `iniciarSuscripcion`, `descartarSuscripcionPendiente` y la conciliación (tarea 19).
+ */
+export async function completarDebitoCortado(
+  payload: Payload,
+  suscripcionId: number,
+  deps: Dependencias,
+): Promise<{ idDelDebito: string; urlDePago: string } | null> {
+  const { referencia } = await payload.findByID({ collection: "suscripciones", id: suscripcionId, depth: 0, overrideAccess: true, select: { referencia: true } });
+
+  type Preparado = { listo: { idDelDebito: string; urlDePago: string } | null } | { intento: number; pedido: PedidoDeDebito };
+  const preparado = await conCandado(payload, referencia, async (req): Promise<Preparado> => {
+    const s = await leerSuscripcion(req, suscripcionId);
+    const filas = s.debitos ?? [];
+    const cortada = filas.find((fila) => sinId(fila) && fila.estado !== "cancelado");
+    if (cortada === undefined) {
+      const vigente = filas.find((fila) => fila.vigente === true && !sinId(fila) && DEBITOS_CON_LINK.includes(fila.estado) && Boolean(fila.urlDePago));
+      return { listo: vigente === undefined ? null : { idDelDebito: vigente.idDelDebito!, urlDePago: vigente.urlDePago! } };
+    }
+    if (s.medio !== "automatico") throw new RangeError("Solo una suscripción por débito automático pide un débito.");
+    return { intento: cortada.intento, pedido: pedidoDe(s, cortada) };
+  });
+  if ("listo" in preparado) return preparado.listo;
+
+  return pedirAlProveedor(payload, suscripcionId, referencia, preparado.intento, preparado.pedido, deps);
+}
+
+interface Decision {
+  tipo: "nueva" | "misma" | "otrasCondiciones";
+  suscripcion: Suscripcion;
+  /** Por transferencia: el cobro pendiente del primer período que se devuelve. */
+  transferencia?: { cobroId: number; venceEl: string };
+}
 
 /**
  * Inicia la suscripción de una clienta al plan genérico (sección 19). Con `automatico`, confirma la suscripción `pendiente` con su
@@ -329,7 +406,10 @@ export async function iniciarSuscripcion(
       if (releida.estado !== "pendiente" || releida.pagadoHasta != null || releida.medio !== pedido.medio) {
         throw new ReglaIncumplida(MENSAJE_DE_OTRA_SUSCRIPCION);
       }
-      if (mismasCondiciones(releida, pedido, condiciones)) return { tipo: "misma", suscripcion: releida };
+      if (mismasCondiciones(releida, pedido, condiciones)) {
+        if (pedido.medio === "automatico") return { tipo: "misma", suscripcion: releida };
+        return { tipo: "misma", suscripcion: releida, transferencia: await cobroDelPrimerPeriodo(r, releida, ahora, quien) };
+      }
       if (pedido.medio === "transferencia") throw new ReglaIncumplida(MENSAJE_DE_OTRA_SUSCRIPCION);
       return { tipo: "otrasCondiciones", suscripcion: releida };
     }
@@ -350,37 +430,33 @@ export async function iniciarSuscripcion(
     });
     if (pedido.medio === "automatico") {
       await agregarDebito(r, suscripcion.id, { intento: 1, vigente: true });
-      return { tipo: "nueva", suscripcion, cobroId: null, venceEl: null };
+      return { tipo: "nueva", suscripcion };
     }
-    const { horasDeUnLinkDePago } = await diasDeCobros(r);
-    const venceEl = new Date(ahora.getTime() + horasDeUnLinkDePago * MS_DE_UNA_HORA).toISOString();
-    const cobro = await r.payload.create({
-      collection: "cobros",
-      data: {
-        clienta: pedido.clientaId,
-        suscripcion: suscripcion.id,
-        concepto: "periodo",
-        monto: condiciones.monto,
-        medio: "transferencia",
-        estado: "pendiente",
-        referencia: nuevaReferencia(),
-        venceEl,
-        historial: [{ en: ahora.toISOString(), a: "pendiente", quien }],
-      },
-      depth: 0,
-      overrideAccess: true,
-      req: r,
-    });
-    return { tipo: "nueva", suscripcion, cobroId: cobro.id, venceEl };
+    return { tipo: "nueva", suscripcion, transferencia: await crearCobroDeTransferencia(r, suscripcion, ahora, quien) };
   });
 
   const { suscripcion } = decision;
-  if (pedido.medio === "transferencia") return respuestaDeTransferencia(req, decision, datos!);
+  if (decision.transferencia !== undefined) {
+    return {
+      suscripcionId: suscripcion.id,
+      referencia: suscripcion.referencia,
+      monto: suscripcion.monto,
+      medio: "transferencia",
+      cobroId: decision.transferencia.cobroId,
+      datosDeTransferencia: datos!,
+      venceEl: decision.transferencia.venceEl,
+    };
+  }
 
   if (decision.tipo === "otrasCondiciones") {
     // Lo que se hubiera cortado con las condiciones de antes se completa primero, con su clave: si no, quedaría un débito vivo en
-    // Mercado Pago sin id, que nadie puede cancelar.
-    if ((suscripcion.debitos ?? []).some((fila) => sinId(fila) && fila.estado !== "cancelado")) await pedirDebito(req.payload, suscripcion.id, deps);
+    // Mercado Pago sin id, que nadie puede cancelar. La decisión de completar se toma bajo el candado (`completarDebitoCortado`). Un 4xx ya
+    // lo dejó cancelado: no hay nada que completar y se sigue.
+    try {
+      await completarDebitoCortado(req.payload, suscripcion.id, deps);
+    } catch (error: unknown) {
+      if (!esUnaNegativa(error)) throw error;
+    }
     const nuevo = await pedirDebitoCon(req.payload, suscripcion.id, deps, {}, async (r) => {
       await r.payload.update({
         collection: "suscripciones",
@@ -394,43 +470,71 @@ export async function iniciarSuscripcion(
     return { suscripcionId: suscripcion.id, referencia: suscripcion.referencia, monto: condiciones.monto, medio: "automatico", urlDePago: nuevo.urlDePago };
   }
 
-  const vigente = (suscripcion.debitos ?? []).find((fila) => fila.vigente === true);
-  const urlDePago =
-    decision.tipo === "misma" && vigente !== undefined && !sinId(vigente) && vigente.urlDePago
-      ? vigente.urlDePago
-      : (await pedirDebito(req.payload, suscripcion.id, deps)).urlDePago;
+  // La nueva, o la misma: se completa el débito cortado si lo hay (con su clave, bajo el candado), o se devuelve el vigente si su link
+  // sirve. Sin ninguno que sirva (Mercado Pago lo pausó o lo canceló, o un 4xx lo dejó cancelado) se pide uno nuevo.
+  const listo = await completarDebitoCortado(req.payload, suscripcion.id, deps);
+  const urlDePago = (listo ?? (await pedirDebito(req.payload, suscripcion.id, deps))).urlDePago;
   return { suscripcionId: suscripcion.id, referencia: suscripcion.referencia, monto: suscripcion.monto, medio: "automatico", urlDePago };
 }
 
-/** La variante de transferencia: la nueva con su cobro, o la misma con el cobro pendiente del primer período que ya tenía. */
-async function respuestaDeTransferencia(req: PayloadRequest, decision: Decision, datos: string): Promise<SuscripcionIniciada> {
-  const { suscripcion } = decision;
-  let cobroId = decision.tipo === "nueva" ? decision.cobroId : null;
-  let venceEl = decision.tipo === "nueva" ? decision.venceEl : null;
-  if (cobroId === null || venceEl === null) {
-    const { docs } = await req.payload.find({
+/**
+ * Crea el cobro `pendiente` del primer período por transferencia, que vence a las `horasDeUnLinkDePago` (sección 8.3). Escribe con la
+ * petición del candado de quien llama, en su transacción.
+ */
+async function crearCobroDeTransferencia(r: PayloadRequest, s: Suscripcion, ahora: Date, quien: string): Promise<{ cobroId: number; venceEl: string }> {
+  const { horasDeUnLinkDePago } = await diasDeCobros(r);
+  const venceEl = new Date(ahora.getTime() + horasDeUnLinkDePago * MS_DE_UNA_HORA).toISOString();
+  const cobro = await r.payload.create({
+    collection: "cobros",
+    data: {
+      clienta: idDeRelacion(s.clienta)!,
+      suscripcion: s.id,
+      concepto: "periodo",
+      monto: s.monto,
+      medio: "transferencia",
+      estado: "pendiente",
+      referencia: nuevaReferencia(),
+      venceEl,
+      historial: [{ en: ahora.toISOString(), a: "pendiente", quien }],
+    },
+    depth: 0,
+    overrideAccess: true,
+    req: r,
+  });
+  return { cobroId: cobro.id, venceEl };
+}
+
+/**
+ * «Pedirla igual» por transferencia (ronda 1, D79): el cobro pendiente del primer período si todavía se puede pagar (su plazo no pasó) o
+ * si la transferencia ya se informó (espera a que Axs la confirme). Si el plazo pasó sin informar nada, ese cobro queda `anulado` y se
+ * crea otro con un plazo nuevo, así el alta nunca muestra un plazo vencido. Sin ningún cobro pendiente, también se crea otro.
+ */
+async function cobroDelPrimerPeriodo(r: PayloadRequest, s: Suscripcion, ahora: Date, quien: string): Promise<{ cobroId: number; venceEl: string }> {
+  const { docs } = await r.payload.find({
+    collection: "cobros",
+    where: { and: [{ suscripcion: { equals: s.id } }, { estado: { equals: "pendiente" } }, { medio: { equals: "transferencia" } }] },
+    sort: "id",
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req: r,
+  });
+  const cobro = docs[0];
+  if (cobro !== undefined && cobro.venceEl) {
+    const informada = cobro.transferencia?.informadaEn != null;
+    if (informada || Date.parse(cobro.venceEl) > ahora.getTime()) return { cobroId: cobro.id, venceEl: new Date(cobro.venceEl).toISOString() };
+  }
+  if (cobro !== undefined) {
+    await r.payload.update({
       collection: "cobros",
-      where: { and: [{ suscripcion: { equals: suscripcion.id } }, { estado: { equals: "pendiente" } }, { medio: { equals: "transferencia" } }] },
-      sort: "id",
-      limit: 1,
+      id: cobro.id,
+      data: { estado: "anulado", historial: [...(cobro.historial ?? []), { en: ahora.toISOString(), de: "pendiente", a: "anulado", quien }] },
       depth: 0,
       overrideAccess: true,
-      req,
+      req: r,
     });
-    const cobro = docs[0];
-    if (cobro === undefined || !cobro.venceEl) throw new ReglaIncumplida(MENSAJE_DE_OTRA_SUSCRIPCION);
-    cobroId = cobro.id;
-    venceEl = new Date(cobro.venceEl).toISOString();
   }
-  return {
-    suscripcionId: suscripcion.id,
-    referencia: suscripcion.referencia,
-    monto: suscripcion.monto,
-    medio: "transferencia",
-    cobroId,
-    datosDeTransferencia: datos,
-    venceEl,
-  };
+  return crearCobroDeTransferencia(r, s, ahora, quien);
 }
 
 /** Una suscripción se descarta solo si está `pendiente`, nunca se pagó y no tiene ningún cobro aprobado. */
@@ -465,11 +569,33 @@ export async function descartarSuscripcionPendiente(
   await exigirQuienAdministra(req);
   const s = await leerSuscripcion(req, suscripcionId);
   await comprobarQueSeDescarta(req, s);
-  if ((s.debitos ?? []).some((fila) => sinId(fila) && fila.estado !== "cancelado")) await pedirDebito(req.payload, s.id, deps);
-
-  const ahora = deps.reloj.ahora();
   const quien = quienOpera(req);
-  const paraCancelar = await conCandado(req.payload, s.referencia, async (r) => {
+
+  // Bajo el candado no puede quedar ningún débito pidiéndose sin id (`pasarDebitosACancelando` lanza `DebitoPidiendose`): si otro pedido
+  // agregó uno después de completar, se completa de nuevo con su misma clave y se vuelve a probar (ronda 1, D79).
+  for (let vuelta = 1; ; vuelta += 1) {
+    try {
+      await completarDebitoCortado(req.payload, s.id, deps);
+    } catch (error: unknown) {
+      // Un 4xx dejó ese débito cancelado: Mercado Pago no creó nada y no hay nada que cancelar. Otro error sube sin cambiar nada.
+      if (!esUnaNegativa(error)) throw error;
+    }
+    try {
+      return await descartarConCandado(req.payload, s, quien, deps);
+    } catch (error: unknown) {
+      if (!(error instanceof DebitoPidiendose) || vuelta >= VUELTAS_DEL_DESCARTE) throw error;
+    }
+  }
+}
+
+/** Cuántas veces descartar vuelve a completar un débito que otro pedido agregó mientras tanto, antes de rendirse. */
+const VUELTAS_DEL_DESCARTE = 3;
+
+/** El paso del descarte bajo el candado de la suscripción, y después las cancelaciones en el proveedor. */
+async function descartarConCandado(payload: Payload, s: Suscripcion, quien: string, deps: Dependencias): Promise<void> {
+  const suscripcionId = s.id;
+  const ahora = deps.reloj.ahora();
+  const paraCancelar = await conCandado(payload, s.referencia, async (r) => {
     const actual = await leerSuscripcion(r, suscripcionId);
     await comprobarQueSeDescarta(r, actual);
     const ids = await pasarDebitosACancelando(r, suscripcionId);
@@ -512,5 +638,5 @@ export async function descartarSuscripcionPendiente(
     return ids;
   });
 
-  for (const idDelDebito of paraCancelar) await cancelarDebitoAnterior(req.payload, suscripcionId, idDelDebito, deps);
+  for (const idDelDebito of paraCancelar) await cancelarDebitoAnterior(payload, suscripcionId, idDelDebito, deps);
 }

@@ -6,11 +6,14 @@ import { ErrorDelProveedor, MENSAJE_PROVEEDOR_NO_RESPONDIO, ProveedorNoRespondio
 import type { DebitoCreado, PedidoDeDebito, ProveedorDePagos } from "@/cobros/puertos";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import {
+  completarDebitoCortado,
   descartarSuscripcionPendiente,
   iniciarSuscripcion,
   pedirDebito,
   urlDeRetornoPermitida,
 } from "@/cobros/servicios/iniciarSuscripcion";
+import { conCandado } from "@/cobros/servicios/candado";
+import { DebitoPidiendose, pasarDebitosACancelando } from "@/cobros/servicios/debitos";
 import type { PedidoDeSuscripcion, SuscripcionIniciada } from "@/cobros/servicios/iniciarSuscripcion";
 import { procesarAviso } from "@/cobros/servicios/procesarAviso";
 import { Suscripciones } from "@/collections/cobros/Suscripciones";
@@ -136,6 +139,59 @@ function conUnaRespuestaPerdida(falso: ProveedorFalso, error: Error): ProveedorD
       return typeof valor === "function" ? (valor as (...args: unknown[]) => unknown).bind(objeto) : valor;
     },
   });
+}
+
+/** El falso con sus próximos `veces` `crearSuscripcion` contestados con un 4xx: Mercado Pago no crea nada. Cada uno se anota con su clave. */
+function queSeNiega(falso: ProveedorFalso, veces: number): { proveedor: ProveedorDePagos; negativa: ErrorDelProveedor } {
+  const negativa = new ErrorDelProveedor(MENSAJE_PROVEEDOR_NO_RESPONDIO, 400, "crearSuscripcion");
+  let quedan = veces;
+  const proveedor = new Proxy(falso, {
+    get(objeto, propiedad) {
+      if (propiedad === "crearSuscripcion") {
+        return async (pedido: PedidoDeDebito, clave: string): Promise<DebitoCreado> => {
+          if (quedan <= 0) return objeto.crearSuscripcion(pedido, clave);
+          quedan -= 1;
+          objeto.llamadas.push({ metodo: "crearSuscripcion", argumentos: [pedido, clave] });
+          throw negativa;
+        };
+      }
+      const valor: unknown = Reflect.get(objeto, propiedad, objeto);
+      return typeof valor === "function" ? (valor as (...args: unknown[]) => unknown).bind(objeto) : valor;
+    },
+  });
+  return { proveedor, negativa };
+}
+
+/** El falso con su próximo `crearSuscripcion` detenido antes de llegar a Mercado Pago, hasta que el test lo suelta. */
+function conElProximoEnEspera(falso: ProveedorFalso): { proveedor: ProveedorDePagos; soltar: () => void; llego: Promise<void> } {
+  let soltar: () => void = () => undefined;
+  let avisarQueLlego: () => void = () => undefined;
+  const suelto = new Promise<void>((resolver) => (soltar = resolver));
+  const llego = new Promise<void>((resolver) => (avisarQueLlego = resolver));
+  let esperando = true;
+  const proveedor = new Proxy(falso, {
+    get(objeto, propiedad) {
+      if (propiedad === "crearSuscripcion") {
+        return async (pedido: PedidoDeDebito, clave: string): Promise<DebitoCreado> => {
+          if (esperando) {
+            esperando = false;
+            avisarQueLlego();
+            await suelto;
+          }
+          return objeto.crearSuscripcion(pedido, clave);
+        };
+      }
+      const valor: unknown = Reflect.get(objeto, propiedad, objeto);
+      return typeof valor === "function" ? (valor as (...args: unknown[]) => unknown).bind(objeto) : valor;
+    },
+  });
+  return { proveedor, soltar, llego };
+}
+
+/** Escribe los débitos de una suscripción como el sistema, para armar un estado del proveedor (pausado, cancelado). */
+async function fijarDebitos(id: number, cambiar: (filas: NonNullable<Suscripcion["debitos"]>) => NonNullable<Suscripcion["debitos"]>): Promise<void> {
+  const filas = (await suscripcionGuardada(id)).debitos ?? [];
+  await payload.update({ collection: "suscripciones", id, data: { debitos: cambiar(filas) }, depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA });
 }
 
 async function rechazo(promesa: Promise<unknown>): Promise<unknown> {
@@ -380,34 +436,22 @@ describe("un corte al pedir el débito (D58, D74)", () => {
     ]);
   });
 
-  it("un 4xx sube con su error, el débito queda pedido y el intento no sube", async () => {
+  it("un 4xx sube con su error y deja el débito cancelado sin id (Mercado Pago no creó nada); pedirlo de nuevo pide el intento siguiente", async () => {
     const clienta = await crearClienta({ sinSuscripcion: true });
     const req = await comoAxs();
-    const negativa = new ErrorDelProveedor(MENSAJE_PROVEEDOR_NO_RESPONDIO, 400, "crearSuscripcion");
-    let primera = true;
-    const queSeNiega: ProveedorDePagos = new Proxy(deps.proveedor, {
-      get(objeto, propiedad) {
-        if (propiedad === "crearSuscripcion") {
-          return async (pedido: PedidoDeDebito, clave: string): Promise<DebitoCreado> => {
-            if (!primera) return objeto.crearSuscripcion(pedido, clave);
-            // Mercado Pago dijo que no: no creó nada. Se anota como una llamada más para ver su clave.
-            primera = false;
-            objeto.llamadas.push({ metodo: "crearSuscripcion", argumentos: [pedido, clave] });
-            throw negativa;
-          };
-        }
-        const valor: unknown = Reflect.get(objeto, propiedad, objeto);
-        return typeof valor === "function" ? (valor as (...args: unknown[]) => unknown).bind(objeto) : valor;
-      },
-    });
+    const { proveedor, negativa } = queSeNiega(deps.proveedor, 1);
 
-    expect(await rechazo(iniciarSuscripcion(req, pedidoPara(clienta), { ...deps, proveedor: queSeNiega }))).toBe(negativa);
+    expect(await rechazo(iniciarSuscripcion(req, pedidoPara(clienta), { ...deps, proveedor }))).toBe(negativa);
     const [guardada] = await suscripcionesDe(clienta);
-    expect(guardada?.debitos).toEqual([expect.objectContaining({ intento: 1, estado: "pedido", idDelDebito: null })]);
+    expect(guardada?.debitos).toEqual([expect.objectContaining({ intento: 1, estado: "cancelado", vigente: false, idDelDebito: null })]);
+    expect(deps.proveedor.cantidadDeDebitos).toBe(0);
 
-    const iniciada = automatica(await iniciarSuscripcion(req, pedidoPara(clienta), { ...deps, proveedor: queSeNiega }));
-    expect(clavesPedidas(deps.proveedor)).toEqual([`${iniciada.referencia}-1`, `${iniciada.referencia}-1`]);
-    expect((await suscripcionGuardada(iniciada.suscripcionId)).debitos).toEqual([expect.objectContaining({ intento: 1, estado: "pendiente" })]);
+    const iniciada = automatica(await iniciarSuscripcion(req, pedidoPara(clienta), { ...deps, proveedor }));
+    expect(clavesPedidas(deps.proveedor)).toEqual([`${iniciada.referencia}-1`, `${iniciada.referencia}-2`]);
+    expect((await suscripcionGuardada(iniciada.suscripcionId)).debitos).toEqual([
+      expect.objectContaining({ intento: 1, estado: "cancelado", vigente: false }),
+      expect.objectContaining({ intento: 2, estado: "pendiente", vigente: true, urlDePago: iniciada.urlDePago }),
+    ]);
   });
 
   it("con otras condiciones sobre un débito pedido sin id, primero lo completa con su clave y sus condiciones, y después lo cancela", async () => {
@@ -645,5 +689,189 @@ describe("el correo de quien paga es un dato personal", () => {
       expect(leer, nombre).toBeTypeOf("function");
       expect(await leer!({ req: editora } as never), nombre).toBe(false);
     }
+  });
+});
+
+describe("ronda 1 de la revisión: completar sin pedir otro, el 4xx y lo que se le muestra a quien paga", () => {
+  it("dos pedidos iguales a la vez después de un corte crean un solo débito en el proveedor y no cancelan nada", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    deps.proveedor.fallarLaProximaLlamada("crearSuscripcion");
+    await rechazo(iniciarSuscripcion(req, pedidoPara(clienta), deps));
+    deps.proveedor.demorar("crearSuscripcion", 40);
+
+    const [una, otra] = await Promise.all([
+      iniciarSuscripcion(req, pedidoPara(clienta), deps),
+      iniciarSuscripcion(req, pedidoPara(clienta), deps),
+    ]);
+
+    expect(automatica(una).urlDePago).toBe(automatica(otra).urlDePago);
+    expect(deps.proveedor.cantidadDeDebitos).toBe(1);
+    expect(new Set(clavesPedidas(deps.proveedor))).toEqual(new Set([`${una.referencia}-1`]));
+    expect(deps.proveedor.llamadas.some((llamada) => llamada.metodo === "cancelarSuscripcion")).toBe(false);
+    expect((await suscripcionGuardada(una.suscripcionId)).debitos).toEqual([
+      expect.objectContaining({ intento: 1, estado: "pendiente", vigente: true }),
+    ]);
+  });
+
+  it("completar un débito que otro pedido ya completó devuelve ese débito y no agrega ni cancela nada", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    deps.proveedor.fallarLaProximaLlamada("crearSuscripcion", { despuesDeHacerlo: true });
+    await rechazo(iniciarSuscripcion(req, pedidoPara(clienta), deps));
+    const iniciada = automatica(await iniciarSuscripcion(req, pedidoPara(clienta), deps));
+    const llamadas = deps.proveedor.llamadas.length;
+
+    const devuelto = await completarDebitoCortado(payload, iniciada.suscripcionId, deps);
+
+    const [fila, ...otras] = (await suscripcionGuardada(iniciada.suscripcionId)).debitos ?? [];
+    expect(otras).toEqual([]);
+    expect(devuelto).toEqual({ idDelDebito: fila?.idDelDebito, urlDePago: iniciada.urlDePago });
+    expect(deps.proveedor.llamadas.length).toBe(llamadas);
+  });
+
+  it("después de un 4xx, la pendiente se descarta, deja crear otra y el cliente se puede borrar", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    const { proveedor } = queSeNiega(deps.proveedor, 1);
+    await rechazo(iniciarSuscripcion(req, pedidoPara(clienta), { ...deps, proveedor }));
+    const [trabada] = await suscripcionesDe(clienta);
+
+    await descartarSuscripcionPendiente(req, trabada!.id, deps);
+    expect(await suscripcionGuardada(trabada!.id)).toMatchObject({ estado: "dadaDeBaja", motivoDeBaja: "descartada" });
+    expect(deps.proveedor.llamadas.some((llamada) => llamada.metodo === "cancelarSuscripcion")).toBe(false);
+    await expect(iniciarSuscripcion(req, pedidoPara(clienta), deps)).resolves.toMatchObject({ medio: "automatico" });
+
+    const otraClienta = await crearClienta({ sinSuscripcion: true });
+    await rechazo(iniciarSuscripcion(req, pedidoPara(otraClienta), { ...deps, proveedor: queSeNiega(deps.proveedor, 1).proveedor }));
+    await payload.delete({ collection: "clientas", id: otraClienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    expect((await payload.count({ collection: "clientas", where: { id: { equals: otraClienta.id } }, overrideAccess: true })).totalDocs).toBe(0);
+  });
+
+  it("un corte y después un 4xx al completarlo en el descarte: el débito queda cancelado y la pendiente se descarta igual", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    deps.proveedor.fallarLaProximaLlamada("crearSuscripcion");
+    await rechazo(iniciarSuscripcion(req, pedidoPara(clienta), deps));
+    const [cortada] = await suscripcionesDe(clienta);
+
+    await descartarSuscripcionPendiente(req, cortada!.id, { ...deps, proveedor: queSeNiega(deps.proveedor, 1).proveedor });
+
+    const descartada = await suscripcionGuardada(cortada!.id);
+    expect(descartada.estado).toBe("dadaDeBaja");
+    expect(descartada.debitos).toEqual([expect.objectContaining({ intento: 1, estado: "cancelado", vigente: false, idDelDebito: null })]);
+  });
+
+  it("un 5xx al completarlo en el descarte no cambia nada: el débito sigue pedido y el error sube", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    deps.proveedor.fallarLaProximaLlamada("crearSuscripcion");
+    await rechazo(iniciarSuscripcion(req, pedidoPara(clienta), deps));
+    const [cortada] = await suscripcionesDe(clienta);
+    const falla = new ErrorDelProveedor(MENSAJE_PROVEEDOR_NO_RESPONDIO, 503, "crearSuscripcion");
+
+    expect(await rechazo(descartarSuscripcionPendiente(req, cortada!.id, { ...deps, proveedor: conUnaRespuestaPerdida(deps.proveedor, falla) }))).toBe(falla);
+
+    const guardada = await suscripcionGuardada(cortada!.id);
+    expect(guardada.estado).toBe("pendiente");
+    expect(guardada.debitos).toEqual([expect.objectContaining({ intento: 1, estado: "pedido", idDelDebito: null })]);
+  });
+
+  it("la dirección de vuelta se guarda y se manda normalizada, como la validó la regla", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+
+    const iniciada = await iniciarSuscripcion(await comoAxs(), pedidoPara(clienta, { urlDeRetorno: " https://AXS.ejemplo.invalid/alta\\listo " }), deps);
+
+    expect((await suscripcionGuardada(iniciada.suscripcionId)).urlDeRetorno).toBe("https://axs.ejemplo.invalid/alta/listo");
+    expect(pedidosAlFalso(deps.proveedor)[0]?.urlDeRetorno).toBe("https://axs.ejemplo.invalid/alta/listo");
+  });
+
+  it("por transferencia, pedirla igual con el plazo vencido anula ese cobro y da otro con un plazo nuevo", async () => {
+    await fijarDatosDeTransferencia(DATOS_DE_AXS);
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    const primera = porTransferencia(await iniciarSuscripcion(req, pedidoPara(clienta, { medio: "transferencia" }), deps));
+    deps.reloj.avanzar(73 * MS_DE_UNA_HORA);
+
+    const segunda = porTransferencia(await iniciarSuscripcion(req, pedidoPara(clienta, { medio: "transferencia" }), deps));
+
+    expect(segunda.suscripcionId).toBe(primera.suscripcionId);
+    expect(segunda.cobroId).not.toBe(primera.cobroId);
+    expect(segunda.venceEl).toBe(new Date(deps.reloj.ahora().getTime() + 72 * MS_DE_UNA_HORA).toISOString());
+    expect((await cobrosDe(primera.suscripcionId)).map(({ id, estado }) => ({ id, estado }))).toEqual([
+      { id: primera.cobroId, estado: "anulado" },
+      { id: segunda.cobroId, estado: "pendiente" },
+    ]);
+  });
+
+  it("por transferencia, con el plazo vencido pero la transferencia informada, devuelve el mismo cobro", async () => {
+    await fijarDatosDeTransferencia(DATOS_DE_AXS);
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    const primera = porTransferencia(await iniciarSuscripcion(req, pedidoPara(clienta, { medio: "transferencia" }), deps));
+    await payload.update({
+      collection: "cobros",
+      id: primera.cobroId,
+      data: { transferencia: { informadaEn: deps.reloj.ahora().toISOString(), datosQueInformo: "Desde el Banco de Formosa" } },
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+    deps.reloj.avanzar(73 * MS_DE_UNA_HORA);
+
+    const segunda = porTransferencia(await iniciarSuscripcion(req, pedidoPara(clienta, { medio: "transferencia" }), deps));
+
+    expect(segunda.cobroId).toBe(primera.cobroId);
+    expect(await cobrosDe(primera.suscripcionId)).toHaveLength(1);
+  });
+
+  it.each(["pausado", "cancelado"] as const)("pedirlo igual con el débito vigente %s en Mercado Pago pide uno nuevo en vez de devolver su link", async (estado) => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    const primera = automatica(await iniciarSuscripcion(req, pedidoPara(clienta), deps));
+    await fijarDebitos(primera.suscripcionId, (filas) => filas.map((fila) => ({ ...fila, estado })));
+
+    const segunda = automatica(await iniciarSuscripcion(req, pedidoPara(clienta), deps));
+
+    expect(segunda.urlDePago).not.toBe(primera.urlDePago);
+    const [muerto, nuevo] = (await suscripcionGuardada(primera.suscripcionId)).debitos ?? [];
+    expect(muerto).toMatchObject({ intento: 1, vigente: false });
+    expect(["cancelando", "cancelado"]).toContain(muerto?.estado);
+    expect(nuevo).toMatchObject({ intento: 2, vigente: true, estado: "pendiente", urlDePago: segunda.urlDePago });
+  });
+
+  it("pasar los débitos a cancelando se niega si hay uno pidiéndose sin id, y no cambia nada", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    deps.proveedor.fallarLaProximaLlamada("crearSuscripcion");
+    await rechazo(iniciarSuscripcion(await comoAxs(), pedidoPara(clienta), deps));
+    const [cortada] = await suscripcionesDe(clienta);
+
+    const error = await rechazo(conCandado(payload, cortada!.referencia, (r) => pasarDebitosACancelando(r, cortada!.id)));
+
+    expect(error).toBeInstanceOf(DebitoPidiendose);
+    expect((await suscripcionGuardada(cortada!.id)).debitos).toEqual([expect.objectContaining({ estado: "pedido", vigente: true })]);
+  });
+
+  it("descartar mientras otro pedido pide un débito: lo completa con su misma clave, lo cancela, y ese pedido no devuelve su link", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const req = await comoAxs();
+    const iniciada = await iniciarSuscripcion(req, pedidoPara(clienta), deps);
+    const enEspera = conElProximoEnEspera(deps.proveedor);
+    const enCurso = pedirDebito(payload, iniciada.suscripcionId, { ...deps, proveedor: enEspera.proveedor }, { vigenteAlAutorizar: true });
+    const resultado = rechazo(enCurso);
+    await enEspera.llego;
+
+    await descartarSuscripcionPendiente(req, iniciada.suscripcionId, deps);
+    enEspera.soltar();
+
+    const error = await resultado;
+    expect(error).toBeInstanceOf(ReglaIncumplida);
+    expect((error as Error).message).toBe("Ese pedido de pago ya no vale: pedilo de nuevo.");
+    const descartada = await suscripcionGuardada(iniciada.suscripcionId);
+    expect(descartada.estado).toBe("dadaDeBaja");
+    expect(descartada.debitos).toEqual([
+      expect.objectContaining({ intento: 1, estado: "cancelado", vigente: false }),
+      expect.objectContaining({ intento: 2, estado: "cancelado", vigente: false, idDelDebito: expect.stringMatching(/^debito-falso-/) }),
+    ]);
+    expect(deps.proveedor.cantidadDeDebitos).toBe(2);
   });
 });
