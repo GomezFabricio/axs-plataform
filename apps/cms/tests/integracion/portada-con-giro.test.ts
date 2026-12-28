@@ -310,6 +310,36 @@ describe("el énfasis de la portada", () => {
     });
   });
 
+  it("fuera de la variante giro no se exige: con un énfasis guardado, pasar a retratoAlCostado y cambiar el título sin esa palabra se guarda", async () => {
+    await conLaPortadaConGiro(async () => {
+      const clienta = await crearClienta();
+      const sitio = await sitioConGiro(clienta, await crearProducto(clienta));
+      const titular = await crearDuena(clienta);
+
+      const respuesta = await guardarBorrador(titular, sitio, {
+        secciones: conLaPortada(await seccionesDe(sitio), { variante: "retratoAlCostado", titulo: "Hola, vendo decants." }),
+      });
+
+      expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+      // El valor guardado se queda: vuelve si la variante vuelve a ser giro (y entonces la regla lo vuelve a exigir).
+      expect(await portadaDe(sitio)).toMatchObject({ variante: "retratoAlCostado", titulo: "Hola, vendo decants.", enfasis: "Formosa" });
+      const vuelta = await guardarBorrador(titular, sitio, { secciones: conLaPortada(await seccionesDe(sitio), { variante: "giro" }) });
+      expect(vuelta.status).toBe(400);
+      expect((await erroresDe(vuelta)).map(({ message }) => message)).toEqual([MENSAJE_ENFASIS]);
+    });
+  });
+
+  it("en lo publicado, una portada que no es giro llega con énfasis nulo aunque lo tenga guardado", async () => {
+    await conLaPortadaConGiro(async () => {
+      const clienta = await crearClienta();
+      const sitio = await sitioConGiro(clienta, await crearProducto(clienta), { variante: "retratoAlCostado" });
+      expect((await publicar(await crearAdministradorAxs(), sitio)).status).toBe(200);
+      expect(await portadaDe(sitio)).toMatchObject({ enfasis: "Formosa" });
+
+      expect(laPortada(await contenidoPublicado(clienta)).enfasis).toBeNull();
+    });
+  });
+
   it("vacío se guarda y llega nulo", async () => {
     await conLaPortadaConGiro(async () => {
       const clienta = await crearClienta();

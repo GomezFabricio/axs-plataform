@@ -84,6 +84,13 @@ describe("aContratoPortada: el giro", () => {
 });
 
 describe("aContratoPortada: el énfasis y los textos", () => {
+  it("el énfasis solo llega con la variante giro: con otra es nulo aunque esté guardado", () => {
+    expect(aContratoPortada(portada(), contexto([])).enfasis).toBe("Formosa");
+    for (const variante of ["retratoAlCostado", "fotoCompleta"] as const) {
+      expect(aContratoPortada(portada({ variante }), contexto([])).enfasis, variante).toBeNull();
+    }
+  });
+
   it("un énfasis vacío o ausente llega nulo", () => {
     for (const enfasis of [undefined, null, ""]) expect(aContratoPortada(portada({ enfasis }), contexto([])).enfasis, String(enfasis)).toBeNull();
   });

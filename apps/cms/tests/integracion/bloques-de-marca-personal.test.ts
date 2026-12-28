@@ -5,7 +5,6 @@ import { seccionesDeMuestra, seccionesMaximas } from "@axs/cms-client/fixtures";
 import type { Clienta, Sitio } from "@/payload-types";
 import { CAMPOS_DE_AJUSTES } from "@/secciones/ajustes";
 import { BLOQUES, MAPEADORES } from "@/secciones/bloques";
-import { MENSAJE_DEL_ENFASIS } from "@/secciones/bloques/portada";
 import {
   contenidoMinimoDeMarcaPersonal,
   crearClienta,
@@ -136,11 +135,7 @@ describe("los bloques del molde de marca personal", () => {
         errores.map((error) => `${error.path}: ${error.message}`).sort(),
         tipo,
       ).toEqual(
-        [
-          ...textos.map((tope) => `${tope.ruta}: Este texto admite hasta ${tope.maximo} caracteres.`),
-          // El énfasis con un carácter de más ya no es una parte del título: dice las dos cosas.
-          ...(tipo === "portada" ? [`secciones.${lugar}.enfasis: ${MENSAJE_DEL_ENFASIS}`] : []),
-        ].sort(),
+        textos.map((tope) => `${tope.ruta}: Este texto admite hasta ${tope.maximo} caracteres.`).sort(),
       );
     }
     expect((await ultimaVersionDe(sitio)).secciones?.map((bloque) => bloque.blockType)).toEqual(["portada", "proposito", "marcas", "faq"]);

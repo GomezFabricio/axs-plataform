@@ -1,6 +1,6 @@
 import type { Block, Field } from "payload";
 import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
-import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, validarEnlace } from "../bloques/comunes";
+import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE, validarEnlace } from "../bloques/comunes";
 import { reglaDelMaterial } from "./lujo";
 import { recorrerCampos } from "./recorrer";
 
@@ -173,10 +173,12 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
     if (campo.type === "text" && typeof campo.custom?.["marcadorObligatorio"] === "string" && hayTexto(valor) && !(valor as string).includes(campo.custom["marcadorObligatorio"])) {
       incumplimientos.push({ ruta, mensaje: String(campo.custom["mensajeDelMarcador"]) });
     }
-    // Un texto que tiene que ser una parte de otro campo de su sección (el énfasis de la portada, parte del título): escrito igual. Lo
-    // que todavía no se escribió no incumple; un título que falta no lo contiene.
+    // Un texto que tiene que ser una parte de otro campo de su sección (el énfasis de la portada, parte del título): escrito igual, y solo
+    // en la variante en que el panel lo muestra. Lo que todavía no se escribió no incumple; un título que falta no lo contiene.
     const deQueEsParte = campo.custom?.[PARTE_DEL_CAMPO];
-    if (campo.type === "text" && typeof deQueEsParte === "string" && hayTexto(valor)) {
+    const soloEnLaVariante = campo.custom?.[PARTE_DEL_CAMPO_EN_LA_VARIANTE];
+    const rige = typeof soloEnLaVariante !== "string" || hermanos["variante"] === soloEnLaVariante;
+    if (campo.type === "text" && typeof deQueEsParte === "string" && rige && hayTexto(valor)) {
       const entero = hermanos[deQueEsParte];
       if (typeof entero !== "string" || !entero.includes(valor as string)) {
         incumplimientos.push({ ruta, mensaje: String(campo.custom?.["mensajeDeLaParte"]) });

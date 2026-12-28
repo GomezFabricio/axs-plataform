@@ -3,7 +3,7 @@ import { LARGO_DE_LOS_TEXTOS_DE_LA_PORTADA, LARGO_DEL_ENFASIS_DE_LA_PORTADA, TEX
 import type { Portada } from "../../payload-types";
 import { aBotonObligatorio, aBotonOpcional, aMedioOSilueta, type ContextoDeArmado } from "../contrato/comunes";
 import { productoElegido, productosDisponibles } from "../contrato/productos";
-import { bloqueDe, campoBoton, campoFotoDeCatalogo, campoTexto, PARTE_DEL_CAMPO } from "./comunes";
+import { bloqueDe, campoBoton, campoFotoDeCatalogo, campoTexto, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE } from "./comunes";
 import { ACCESO_DE_AXS, campoMaterial, campoProductoDeLujo } from "./lujo/comunes";
 
 /** El largo del texto de los botones de la portada: entran los dos en una fila del celular (diseño, sección 8.1). */
@@ -50,7 +50,7 @@ export const BLOQUE_PORTADA: Block = bloqueDe("portada", [
   {
     ...campoTexto("enfasis", "Énfasis", LARGO_DEL_ENFASIS_DE_LA_PORTADA, { obligatorio: false }),
     admin: { description: "Una parte del título, escrita igual, que se ve en cursiva. Puede quedar vacía.", condition: soloConLaVarianteGiro },
-    custom: { [PARTE_DEL_CAMPO]: "titulo", mensajeDeLaParte: MENSAJE_DEL_ENFASIS },
+    custom: { [PARTE_DEL_CAMPO]: "titulo", [PARTE_DEL_CAMPO_EN_LA_VARIANTE]: VARIANTE_CON_GIRO, mensajeDeLaParte: MENSAJE_DEL_ENFASIS },
   },
   campoTexto("bajada", "Bajada", 140),
   { ...campoBoton("botonPrincipal", false, MAXIMO_DEL_TEXTO_DE_UN_BOTON), label: "Botón principal" },
@@ -62,7 +62,7 @@ export const BLOQUE_PORTADA: Block = bloqueDe("portada", [
 ]);
 
 /**
- * La portada guardada, en la forma del contrato. Un botón secundario a medias o vacío es `null`, y un énfasis vacío también. El
+ * La portada guardada, en la forma del contrato. Un botón secundario a medias o vacío es `null`, y un énfasis vacío o de otra variante también. El
  * giro llega solo con la variante `giro`, con un producto que el sitio pueda mostrar y con material; si no, es `null` y el sitio
  * dibuja la portada con su foto. Los textos de los controles que faltan (una portada que nunca los tuvo) salen con el de partida:
  * la portada de Rocío y la de Acosta no los dibujan, pero no tienen que dejar de armarse.
@@ -75,7 +75,8 @@ export function aContratoPortada(bloque: Portada, contexto: ContextoDeArmado): S
     variante: bloque.variante,
     copete: bloque.copete || null,
     titulo: bloque.titulo,
-    enfasis: bloque.enfasis || null,
+    // Solo con la variante `giro`: en las demás el panel no lo muestra. Lo guardado se queda y vuelve si se elige `giro` otra vez.
+    enfasis: bloque.variante === VARIANTE_CON_GIRO ? bloque.enfasis || null : null,
     bajada: bloque.bajada,
     botonPrincipal: aBotonObligatorio(bloque.botonPrincipal),
     botonSecundario: aBotonOpcional(bloque.botonSecundario),

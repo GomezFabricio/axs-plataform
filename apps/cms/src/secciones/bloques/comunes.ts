@@ -273,6 +273,9 @@ export const SOLO_EN_LA_VARIANTE = "soloEnLaVariante";
  */
 export const PARTE_DEL_CAMPO = "parteDelCampo";
 
+/** La variante de la sección con la que rige `PARTE_DEL_CAMPO`: con otra, el campo no se ve en el panel y la regla no lo juzga. */
+export const PARTE_DEL_CAMPO_EN_LA_VARIANTE = "parteDelCampoEnLaVariante";
+
 /** Una foto que se pide solo en la variante `variante` de su sección y solo si la sección se ve (`SOLO_EN_LA_VARIANTE`). */
 export function campoFotoDeLaVariante(variante: string, nombre = "imagen"): UploadField {
   return { ...campoImagen(nombre, false), custom: { [SOLO_EN_LA_VARIANTE]: variante } };
