@@ -1,7 +1,19 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ZodError } from "zod";
 import * as barril from "../src";
-import { ErrorCms, CotizacionSchema, EstadoDelPagoSchema, PedidoDeCotizacionSchema, PreciosPublicosSchema, consultarEstadoDelPago, cotizar, obtenerPrecios } from "../src";
+import {
+  ErrorCms,
+  CotizacionSchema,
+  EstadoDelPagoSchema,
+  PedidoDeArrepentimientoSchema,
+  PedidoDeCotizacionSchema,
+  PreciosPublicosSchema,
+  RUTA_DEL_ARREPENTIMIENTO,
+  consultarEstadoDelPago,
+  cotizar,
+  obtenerPrecios,
+  pedirArrepentimiento,
+} from "../src";
 import type { PreciosPublicos } from "../src";
 
 const BASE = "http://cms.prueba";
@@ -129,6 +141,9 @@ describe("los esquemas", () => {
       "obtenerPrecios",
       "cotizar",
       "consultarEstadoDelPago",
+      "pedirArrepentimiento",
+      "PedidoDeArrepentimientoSchema",
+      "RespuestaDeArrepentimientoSchema",
       "PreciosPublicosSchema",
       "CotizacionSchema",
       "PedidoDeCotizacionSchema",
@@ -167,5 +182,43 @@ describe("consultarEstadoDelPago", () => {
   it("el esquema acepta solo los cuatro estados", () => {
     for (const estado of ["esperandoPago", "pagado", "rechazado", "vencido"]) expect(EstadoDelPagoSchema.safeParse({ estado }).success, estado).toBe(true);
     expect(EstadoDelPagoSchema.safeParse({ estado: "aprobado" }).success).toBe(false);
+  });
+});
+
+describe("pedirArrepentimiento", () => {
+  const MENSAJE = "Recibimos tu pedido. Te mandamos un correo con el código del trámite.";
+
+  it("manda el correo y el sitio por POST, como JSON, sin cookies ni caché, y devuelve el mensaje", async () => {
+    const simulado = simularFetch(respuesta({ mensaje: MENSAJE }));
+    const devuelto = await pedirArrepentimiento({ correo: "lucia@ejemplo.com.ar", sitio: "luciabenitez.com.ar" }, { baseUrl: BASE });
+    expect(devuelto).toEqual({ mensaje: MENSAJE });
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/cobros/arrepentimiento`);
+    const opciones = simulado.mock.calls[0]![1] as unknown as Record<string, unknown>;
+    expect(opciones["method"]).toBe("POST");
+    expect(opciones["credentials"]).toBe("omit");
+    expect(opciones["cache"]).toBe("no-store");
+    expect(opciones["headers"]).toEqual({ "Content-Type": "application/json" });
+    expect(JSON.parse(opciones["body"] as string)).toEqual({ correo: "lucia@ejemplo.com.ar", sitio: "luciabenitez.com.ar" });
+  });
+
+  it("un 429 lanza ErrorCms con los segundos que pide esperar", async () => {
+    simularFetch(respuesta({ error: "Demasiadas solicitudes" }, 429, { "retry-after": "1800" }));
+    const error = await pedirArrepentimiento({ correo: "lucia@ejemplo.com.ar", sitio: "Lucía" }, { baseUrl: BASE }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ErrorCms);
+    expect(error).toMatchObject({ estado: 429, reintentarEnSegundos: 1800 });
+  });
+
+  it("el pedido exige un correo con forma de correo y un sitio, recortados, y descarta lo demás", () => {
+    expect(PedidoDeArrepentimientoSchema.parse({ correo: "  lucia@ejemplo.com.ar ", sitio: " Lucía ", monto: 1 })).toEqual({
+      correo: "lucia@ejemplo.com.ar",
+      sitio: "Lucía",
+    });
+    expect(PedidoDeArrepentimientoSchema.safeParse({ correo: "lucia", sitio: "Lucía" }).success).toBe(false);
+    expect(PedidoDeArrepentimientoSchema.safeParse({ correo: "lucia@ejemplo.com.ar", sitio: "   " }).success).toBe(false);
+    expect(PedidoDeArrepentimientoSchema.safeParse({ correo: `${"a".repeat(250)}@ejemplo.com.ar`, sitio: "Lucía" }).success).toBe(false);
+  });
+
+  it("la dirección del botón es la de los correos", () => {
+    expect(RUTA_DEL_ARREPENTIMIENTO).toBe("/legales/arrepentimiento");
   });
 });

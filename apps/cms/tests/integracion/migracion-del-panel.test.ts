@@ -18,10 +18,10 @@ const MIGRACIONES_DEL_CAMBIO = migracionesEntre("_panel_personas", "_parametros"
 
 /**
  * Las migraciones que vinieron después y tocan el tipo de los permisos o la tabla `parametros`: las dos de `sitio.publicar`, las
- * dos de `productos.*` (tarea 2 del molde de perfumerías), la de los permisos de cobros (tarea 3 del proyecto de cobros) y la de
- * los parámetros de cobros (tarea 5), que suma columnas a `parametros`. Revertir `parametros` rearma el tipo de los permisos sin
+ * dos de `productos.*` (tarea 2 del molde de perfumerías), la de los permisos de cobros (tarea 3 del proyecto de cobros), la de
+ * los parámetros de cobros (tarea 5) y la de los pedidos de arrepentimiento (tarea 21b), que suman columnas a `parametros`. Revertir `parametros` rearma el tipo de los permisos sin
  * los valores de después y suelta la tabla entera, y falla si algún perfil guarda uno: en una reversión de verdad se deshacen
- * primero las más nuevas, y este test lo hace igual. La de los parámetros de cobros baja antes que `parametros` y sube
+ * primero las más nuevas, y este test lo hace igual. Las de cobros bajan antes que `parametros` y suben
  * después, porque `parametros` suelta la tabla con sus columnas y solo las migraciones de permisos vuelven a subir solas.
  */
 const MIGRACIONES_POSTERIORES_DEL_TIPO = [
@@ -29,6 +29,7 @@ const MIGRACIONES_POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_productos_permisos_valores", "_productos_permisos_datos"),
   ...migracionesEntre("_cobros_permisos_valores", "_cobros_permisos_valores"),
   ...migracionesEntre("_parametros_de_cobros", "_parametros_de_cobros"),
+  ...migracionesEntre("_pedidos_de_arrepentimiento", "_pedidos_de_arrepentimiento"),
 ];
 
 /** Una migración de este cambio, por el final de su nombre. */
@@ -229,10 +230,12 @@ describe("global de parámetros", () => {
     expect(await existeLaTablaDeParametros()).toBe(true);
     expect(await clavesDeParametrosEnElTipo()).toEqual(CLAVES_DE_PARAMETROS);
     // La de los parámetros de cobros tiene que haber vuelto a subir después de `_parametros`: sin eso la tabla queda sin sus columnas.
-    expect(await columnasDeCobrosEnParametros()).toBe(41);
+    expect(await columnasDeCobrosEnParametros()).toBe(46);
   });
 
-  it("la migración de los parámetros de cobros está entre las posteriores que este test baja y sube", () => {
-    expect(MIGRACIONES_POSTERIORES_DEL_TIPO.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toContain("parametros_de_cobros");
+  it("las migraciones de los parámetros de cobros y de los pedidos de arrepentimiento están entre las posteriores que este test baja y sube", () => {
+    const nombres = MIGRACIONES_POSTERIORES_DEL_TIPO.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
+    expect(nombres).toContain("parametros_de_cobros");
+    expect(nombres).toContain("pedidos_de_arrepentimiento");
   });
 });

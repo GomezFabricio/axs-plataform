@@ -3,9 +3,9 @@ import { ErrorCms, baseUrlDe, segundosQuePideEsperar, type OpcionesCliente } fro
 import { CLAVES_DE_EXTRA, CLAVES_DE_PLAN, PERIODICIDADES } from "./claves";
 
 /**
- * El contrato público de los cobros (diseño de suscripciones y cobros, sección 19): lo que lee el sitio de Axs (los precios) y lo que
- * llama el alta (cotizar). Los esquemas y las funciones viven acá, aparte de `claves.ts`: el navegador del panel y los sitios importan
- * las claves por `@axs/cms-client/claves` y no pueden cargar Zod (M9; `tests/cobros-claves.test.ts`).
+ * El contrato público de los cobros (diseño de suscripciones y cobros, sección 19): lo que lee el sitio de Axs (los precios y el botón de
+ * arrepentimiento) y lo que llama el alta (cotizar). Los esquemas y las funciones viven acá, aparte de `claves.ts`: el navegador del
+ * panel y los sitios importan las claves por `@axs/cms-client/claves` y no pueden cargar Zod (M9; `tests/cobros-claves.test.ts`).
  *
  * Ningún pedido lleva un monto: el CMS calcula todo con sus listas de precios (D1). `PedidoDeCotizacionSchema` ignora lo que no sea suyo.
  */
@@ -115,4 +115,42 @@ export async function consultarEstadoDelPago(referencia: string, opciones: Opcio
   if (!res.ok) throw new ErrorCms(res.status, "No se pudo consultar el pago", segundosQuePideEsperar(res));
   const { estado } = EstadoDelPagoSchema.parse(await res.json());
   return { estado };
+}
+
+/** El largo máximo de un correo (RFC 5321) y de lo que se escribe como sitio. */
+const LARGO_MAXIMO_DEL_CORREO = 254;
+const LARGO_MAXIMO_DEL_SITIO = 200;
+const FORMA_DE_UN_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Lo que manda el botón de arrepentimiento sin sesión (sección 14, D55): el correo con que se pagó y el nombre o la dirección del sitio,
+ * recortados. Lo demás que traiga un pedido se descarta al leerlo.
+ */
+export const PedidoDeArrepentimientoSchema = z.object({
+  correo: z.string().trim().max(LARGO_MAXIMO_DEL_CORREO).regex(FORMA_DE_UN_CORREO),
+  sitio: z.string().trim().min(1).max(LARGO_MAXIMO_DEL_SITIO),
+});
+export type PedidoDeArrepentimiento = z.infer<typeof PedidoDeArrepentimientoSchema>;
+
+/** La respuesta del pedido: siempre el mismo mensaje, coincida o no con una suscripción. */
+export const RespuestaDeArrepentimientoSchema = z.object({ mensaje: z.string() });
+export type RespuestaDeArrepentimiento = z.infer<typeof RespuestaDeArrepentimientoSchema>;
+
+/**
+ * Pide el arrepentimiento de una contratación sin iniciar sesión (sección 14, D55, D64): lo llama el botón de la primera pantalla del sitio
+ * de Axs (`RUTA_DEL_ARREPENTIMIENTO`) desde el navegador de quien lo usa, así el límite por dirección ve a esa persona. Responde siempre el
+ * mismo mensaje: si el correo y el sitio coinciden con una suscripción, el CMS manda al correo con que se pagó el código del trámite y el
+ * enlace para confirmarlo. Sin cookies ni caché. Lanza `ErrorCms` ante cualquier otro estado, un 429 con los segundos que pide esperar.
+ */
+export async function pedirArrepentimiento(pedido: PedidoDeArrepentimiento, opciones: OpcionesCliente = {}): Promise<RespuestaDeArrepentimiento> {
+  const res = await fetch(`${baseUrlDe(opciones)}/api/cobros/arrepentimiento`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ correo: pedido.correo, sitio: pedido.sitio }),
+    credentials: "omit",
+    cache: "no-store",
+  });
+  if (!res.ok) throw new ErrorCms(res.status, "No se pudo pedir el arrepentimiento", segundosQuePideEsperar(res));
+  const { mensaje } = RespuestaDeArrepentimientoSchema.parse(await res.json());
+  return { mensaje };
 }

@@ -75,11 +75,10 @@ export const MENSAJE_DENTRO_DE_UNA_TRANSACCION =
 const SERVIDORES_LOCALES = new Set(["localhost", "127.0.0.1"]);
 
 /**
- * El enlace al botón de arrepentimiento del sitio de Axs (`URL_DEL_SITIO_DE_AXS` y `RUTA_DEL_ARREPENTIMIENTO`). Sin la variable, o con una
- * que no es `https://` (o `http://` de un servidor local), lanza: un correo a la clienta no sale sin ese enlace, y el suceso queda para la
- * corrida siguiente.
+ * El origen del sitio de Axs (`URL_DEL_SITIO_DE_AXS`), o `null` si la variable falta o no es `https://` (o `http://` de un servidor
+ * local). Es el único origen al que responde el CORS del botón de arrepentimiento (D64).
  */
-export function enlaceDelBotonDeArrepentimiento(entorno: Record<string, string | undefined> = process.env): string {
+export function origenDelSitioDeAxs(entorno: Record<string, string | undefined> = process.env): string | null {
   const dicha = entorno[VARIABLE_DEL_SITIO_DE_AXS]?.trim() ?? "";
   let url: URL | null = null;
   try {
@@ -88,10 +87,20 @@ export function enlaceDelBotonDeArrepentimiento(entorno: Record<string, string |
     url = null;
   }
   const sirve = url !== null && (url.protocol === "https:" || (url.protocol === "http:" && SERVIDORES_LOCALES.has(url.hostname)));
-  if (url === null || !sirve) {
+  return url !== null && sirve ? url.origin : null;
+}
+
+/**
+ * El enlace al botón de arrepentimiento del sitio de Axs (`URL_DEL_SITIO_DE_AXS` y `RUTA_DEL_ARREPENTIMIENTO`). Sin la variable, o con una
+ * que no es `https://` (o `http://` de un servidor local), lanza: un correo a la clienta no sale sin ese enlace, y el suceso queda para la
+ * corrida siguiente.
+ */
+export function enlaceDelBotonDeArrepentimiento(entorno: Record<string, string | undefined> = process.env): string {
+  const origen = origenDelSitioDeAxs(entorno);
+  if (origen === null) {
     throw new Error(`Falta ${VARIABLE_DEL_SITIO_DE_AXS} (https://...): un correo a la clienta no sale sin el enlace al botón de arrepentimiento.`);
   }
-  return `${url.origin}${RUTA_DEL_ARREPENTIMIENTO}`;
+  return `${origen}${RUTA_DEL_ARREPENTIMIENTO}`;
 }
 
 /** El panel, que es a donde lleva la marca `{enlace}`: la dirección del CMS (`serverURL`) y `/admin`. */

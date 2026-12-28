@@ -6,7 +6,9 @@ import { diaArgentino, sumarDias } from "@/cobros/dominio/periodos";
 import {
   CORREOS_INICIALES,
   ESTADOS_CON_FRANJA,
+  TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTOS_INICIALES_DE_LA_FRANJA,
+  TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
   TIPOS_DE_CORREO,
 } from "@/cobros/textos";
@@ -133,7 +135,8 @@ describe("cada parámetro de cobros nace con su valor inicial", () => {
     expect(textos.textosDeLaFranja).toEqual(TEXTOS_INICIALES_DE_LA_FRANJA);
     expect(Object.keys(textos.textosDeLaFranja)).toEqual(["enGracia", "pausada", "vencida"]);
     expect(textos.correos).toEqual(CORREOS_INICIALES);
-    expect(Object.keys(textos.correos)).toHaveLength(14);
+    expect(Object.keys(textos.correos)).toHaveLength(15);
+    expect(textos.paginaDelArrepentimiento).toEqual(TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO);
     expect(await textoDelSitioNoDisponible(payload)).toBe("Este sitio no está disponible por ahora.");
   });
 
@@ -153,10 +156,11 @@ describe("cada parámetro de cobros nace con su valor inicial", () => {
         TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
         ...ESTADOS_CON_FRANJA.map((estado) => TEXTOS_INICIALES_DE_LA_FRANJA[estado]),
         ...TIPOS_DE_CORREO.flatMap((tipo) => [CORREOS_INICIALES[tipo].asunto, CORREOS_INICIALES[tipo].cuerpo]),
+        ...TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO.map((texto) => TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO[texto]),
       ].sort(),
     );
     // Las dos que quedan vacías no tienen valor por defecto, y ninguna columna de cobros admite nulo si tiene uno.
-    expect(rows).toHaveLength(7 + 2 + 1 + 3 + 28);
+    expect(rows).toHaveLength(7 + 2 + 1 + 3 + 30 + 3);
     const sinDefecto = rows.filter((fila) => fila["column_default"] === null).map((fila) => String(fila["column_name"]));
     expect(sinDefecto.sort()).toEqual(["cobros_correo_de_avisos_de_axs", "cobros_datos_de_transferencia"]);
   });
@@ -167,9 +171,10 @@ describe("cada parámetro de cobros nace con su valor inicial", () => {
       textos.textoDelSitioNoDisponible,
       ...Object.values(textos.textosDeLaFranja),
       ...Object.values(textos.correos).flatMap((correo) => [correo.asunto, correo.cuerpo]),
+      ...Object.values(textos.paginaDelArrepentimiento),
     ];
 
-    expect(todos).toHaveLength(1 + 3 + 28);
+    expect(todos).toHaveLength(1 + 3 + 30 + 3);
     for (const texto of todos) {
       expect(texto).not.toContain("—");
       expect(texto).not.toMatch(/clienta/i);
@@ -244,6 +249,18 @@ describe("cada parámetro rechaza un valor fuera de su rango con su mensaje en c
       { campo: "textoDelSitioNoDisponible", valor: "Corto", mensaje: "El texto de la página neutra va de 10 a 200 caracteres.", path: "cobros.textoDelSitioNoDisponible" },
       { campo: "textoDelSitioNoDisponible", valor: "a".repeat(201), mensaje: "El texto de la página neutra va de 10 a 200 caracteres.", path: "cobros.textoDelSitioNoDisponible" },
       { campo: "textosDeLaFranja", valor: { pausada: "a".repeat(201) }, mensaje: "El texto de la franja tiene hasta 200 caracteres.", path: "cobros.textosDeLaFranja.pausada" },
+      {
+        campo: "paginaDelArrepentimiento",
+        valor: { boton: "Sí" },
+        mensaje: "Cada texto de la página del arrepentimiento va de 3 a 300 caracteres.",
+        path: "cobros.paginaDelArrepentimiento.boton",
+      },
+      {
+        campo: "paginaDelArrepentimiento",
+        valor: { explicacion: "a".repeat(301) },
+        mensaje: "Cada texto de la página del arrepentimiento va de 3 a 300 caracteres.",
+        path: "cobros.paginaDelArrepentimiento.explicacion",
+      },
       { campo: "correos", valor: { aumento: { asunto: "a".repeat(121) } }, mensaje: "El asunto de un correo tiene hasta 120 caracteres.", path: "cobros.correos.aumento.asunto" },
       { campo: "correos", valor: { aumento: { cuerpo: "a".repeat(2001) } }, mensaje: "El cuerpo de un correo tiene hasta 2000 caracteres.", path: "cobros.correos.aumento.cuerpo" },
     ];
@@ -321,7 +338,7 @@ describe("los correos solo llevan las marcas que existen", () => {
     await guardar(dueno, { correos: { aumento: CORREOS_INICIALES.aumento } });
   });
 
-  it("{codigo} se guarda en el correo del arrepentimiento pedido y en ningún otro", async () => {
+  it("{codigo} se guarda en los dos correos del pedido de arrepentimiento y en ningún otro", async () => {
     const dueno = await crearAdministradorAxs();
     const conCodigo = "Tu código de trámite es {codigo}. Confirmá acá: {enlace}";
     const mensajeDelPedido = "La marca {otra} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha}, {enlace} y {codigo}.";
@@ -333,7 +350,10 @@ describe("los correos solo llevan las marcas que existen", () => {
     expect(otra.status).toBe(400);
     expect(await erroresPorCampo(otra)).toEqual([expect.objectContaining({ path: "cobros.correos.arrepentimientoPedido.cuerpo", message: mensajeDelPedido })]);
 
-    for (const tipo of TIPOS_DE_CORREO.filter((candidato) => candidato !== "arrepentimientoPedido")) {
+    expect((await guardar(dueno, { correos: { arrepentimientoFueraDePlazo: { cuerpo: "Tu código de trámite es {codigo}." } } })).status).toBe(200);
+    await guardar(dueno, { correos: { arrepentimientoFueraDePlazo: CORREOS_INICIALES.arrepentimientoFueraDePlazo } });
+
+    for (const tipo of TIPOS_DE_CORREO.filter((candidato) => candidato !== "arrepentimientoPedido" && candidato !== "arrepentimientoFueraDePlazo")) {
       for (const parte of ["asunto", "cuerpo"] as const) {
         const respuesta = await guardar(dueno, { correos: { [tipo]: { [parte]: "Su código es {codigo}" } } });
         expect(respuesta.status, `${tipo}.${parte}`).toBe(400);
@@ -351,6 +371,13 @@ describe("los correos solo llevan las marcas que existen", () => {
 
     expect(arrepentimientoPedido.cuerpo).toContain("{codigo}");
     expect(arrepentimientoPedido.cuerpo).toContain("{enlace}");
+  });
+
+  it("los textos de la página del enlace de arrepentimiento se cambian y los lee quien la muestra", async () => {
+    const dueno = await crearAdministradorAxs();
+    expect((await guardar(dueno, { paginaDelArrepentimiento: { boton: "Confirmar" } })).status).toBe(200);
+    expect((await textosDeCobros(await peticionInterna())).paginaDelArrepentimiento).toEqual({ ...TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO, boton: "Confirmar" });
+    await guardar(dueno, { paginaDelArrepentimiento: TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO });
   });
 
   it("cambiar el asunto o el cuerpo de un correo deja el de los demás como estaba", async () => {

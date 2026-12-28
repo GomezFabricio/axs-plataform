@@ -26,12 +26,12 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
 /**
  * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
- * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants, los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar y el diseño empezado) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants, los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, el diseño empezado y los pedidos de arrepentimiento) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
  * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_diseno_empezado");
+const TANDA = migracionesEntre("_marca_personal_valores", "_pedidos_de_arrepentimiento");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -64,7 +64,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar y la del diseño empezado, que es la última registrada", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar, la del diseño empezado y la de los pedidos de arrepentimiento, que es la última registrada", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -99,6 +99,7 @@ describe("la tanda de los moldes al bajar", () => {
       "avisos_que_no_salieron",
       "intentos_de_cancelar",
       "diseno_empezado",
+      "pedidos_de_arrepentimiento",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -192,7 +193,32 @@ describe("la tanda de los moldes al bajar", () => {
     }
   });
 
-  it("una suscripción con el diseño empezado: cada una se niega por ella, y es la primera negativa de la tanda", async () => {
+  it("un pedido de arrepentimiento: cada una se niega por él, y es la primera negativa de la tanda", async () => {
+    // Con una suscripción con el diseño empezado también, que es la negativa siguiente: habla la de los pedidos.
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const suscripcion = await crearSuscripcion(clienta, { plan: "aMedida", disenoEmpezadoEn: new Date("2027-03-08T09:00:00-03:00").toISOString() });
+    const pedido = await payload.create({
+      collection: "pedidos-de-arrepentimiento",
+      data: { correo: "pagadora@ejemplo.invalid", sitio: "Estudio de la tanda", suscripcion: suscripcion.id, codigo: "TANDA234", pedidoEn: new Date().toISOString() },
+      depth: 0,
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+
+    try {
+      await cadaUnaSeNiega(
+        "No se puede revertir los pedidos de arrepentimiento: la tabla «pedidos_de_arrepentimiento» tiene datos. Revertir borraría cobros o registros.",
+      );
+    } finally {
+      await limpiarSinTaparElFallo(async () => {
+        await payload.db.deleteOne({ collection: "pedidos-de-arrepentimiento", where: { id: { equals: pedido.id } } });
+        await quitarCobrosYSuscripcionesDe(clienta);
+        await payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+      });
+    }
+  });
+
+  it("una suscripción con el diseño empezado: cada una se niega por ella, y habla antes que los intentos de cancelar", async () => {
     const clienta = await crearClienta({ sinSuscripcion: true });
     await crearSuscripcion(clienta, {
       plan: "aMedida",

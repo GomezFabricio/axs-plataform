@@ -111,6 +111,7 @@ describe("la migración del catálogo extendido", () => {
       "avisos_que_no_salieron",
       "intentos_de_cancelar",
       "diseno_empezado",
+      "pedidos_de_arrepentimiento",
     ]);
   });
 

@@ -7,7 +7,9 @@ import {
   CORREOS_INICIALES,
   ESTADOS_CON_FRANJA,
   LARGOS_DE_TEXTO,
+  TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTOS_INICIALES_DE_LA_FRANJA,
+  TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
   TIPOS_DE_CORREO,
   listaDeMarcas,
@@ -15,6 +17,7 @@ import {
   mensajeDeMarcaDesconocida,
   primeraMarcaDesconocida,
   type EstadoConFranja,
+  type TextoDeLaPaginaDelArrepentimiento,
   type TextosDeCobros,
   type TipoDeCorreo,
 } from "../cobros/textos";
@@ -198,6 +201,14 @@ const validarTextoDelSitioNoDisponible: TextFieldValidation = (valor, opciones) 
   return text(valor, opciones);
 };
 
+const validarTextoDeLaPaginaDelArrepentimiento: TextFieldValidation = (valor, opciones) => {
+  const { minimo, maximo } = LARGOS_DE_TEXTO.paginaDelArrepentimiento;
+  if (typeof valor === "string" && (valor.trim().length < minimo || valor.length > maximo)) {
+    return `Cada texto de la página del arrepentimiento va de ${minimo} a ${maximo} caracteres.`;
+  }
+  return text(valor, opciones);
+};
+
 const validarTextoDeLaFranja: TextFieldValidation = (valor, opciones) => {
   const { maximo } = LARGOS_DE_TEXTO.franja;
   if (typeof valor === "string" && valor.length > maximo) return `El texto de la franja tiene hasta ${maximo} caracteres.`;
@@ -206,7 +217,7 @@ const validarTextoDeLaFranja: TextFieldValidation = (valor, opciones) => {
 
 /**
  * Lo que está mal en el asunto o el cuerpo de un correo: más largo que el máximo o con una marca que ese tipo de correo no tiene
- * (`{cliente}`, `{sitio}`, `{monto}`, `{fecha}` y `{enlace}` valen en todos; `{codigo}`, solo en el pedido de arrepentimiento).
+ * (`{cliente}`, `{sitio}`, `{monto}`, `{fecha}` y `{enlace}` valen en todos; `{codigo}`, solo en los dos del pedido de arrepentimiento).
  * `null` si está bien.
  */
 function problemaDelTextoDeCorreo(tipo: TipoDeCorreo, parte: "asunto" | "cuerpo", valor: unknown): string | null {
@@ -236,10 +247,17 @@ const NOMBRES_DE_LOS_CORREOS: Readonly<Record<TipoDeCorreo, string>> = {
   finDelDescuento: "Fin de un descuento",
   bajaConfirmada: "Baja confirmada",
   arrepentimientoPedido: "Arrepentimiento pedido",
+  arrepentimientoFueraDePlazo: "Arrepentimiento pedido fuera de plazo",
   arrepentimientoRecibido: "Arrepentimiento recibido",
   resumenMensual: "Resumen mensual",
   transferenciaInformada: "Transferencia informada (para Axs)",
   resumenSemanal: "Resumen semanal (para Axs)",
+};
+
+const NOMBRES_DE_LOS_TEXTOS_DE_LA_PAGINA: Readonly<Record<TextoDeLaPaginaDelArrepentimiento, string>> = {
+  explicacion: "Qué pasa si se confirma",
+  boton: "Botón para confirmar",
+  hecho: "Después de confirmar",
 };
 
 const NOMBRES_DE_LAS_FRANJAS: Readonly<Record<EstadoConFranja, string>> = {
@@ -312,6 +330,22 @@ const camposDeCobros: Field[] = [
         required: true,
         defaultValue: TEXTOS_INICIALES_DE_LA_FRANJA[estado],
         validate: validarTextoDeLaFranja,
+      }),
+    ),
+  },
+  {
+    name: "paginaDelArrepentimiento",
+    type: "group",
+    label: "Página del enlace de arrepentimiento",
+    admin: { description: "Lo que ve quien abre el enlace del correo para confirmar el arrepentimiento sin iniciar sesión." },
+    fields: TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO.map(
+      (texto): Field => ({
+        name: texto,
+        type: "text",
+        label: NOMBRES_DE_LOS_TEXTOS_DE_LA_PAGINA[texto],
+        required: true,
+        defaultValue: TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO[texto],
+        validate: validarTextoDeLaPaginaDelArrepentimiento,
       }),
     ),
   },
@@ -430,7 +464,7 @@ export async function diasDeCobros(
   };
 }
 
-/** Los textos de los cobros: la página neutra, cada franja y el asunto y el cuerpo de cada correo. */
+/** Los textos de los cobros: la página neutra, cada franja, el asunto y el cuerpo de cada correo y la página del enlace del arrepentimiento. */
 export async function textosDeCobros(req: PayloadRequest): Promise<TextosDeCobros> {
   const { cobros } = await req.payload.findGlobal({ slug: "parametros", overrideAccess: true, req });
   const correos = Object.fromEntries(
@@ -439,7 +473,10 @@ export async function textosDeCobros(req: PayloadRequest): Promise<TextosDeCobro
   const textosDeLaFranja = Object.fromEntries(
     ESTADOS_CON_FRANJA.map((estado) => [estado, cobros.textosDeLaFranja[estado]]),
   ) as TextosDeCobros["textosDeLaFranja"];
-  return { textoDelSitioNoDisponible: cobros.textoDelSitioNoDisponible, textosDeLaFranja, correos };
+  const paginaDelArrepentimiento = Object.fromEntries(
+    TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO.map((texto) => [texto, cobros.paginaDelArrepentimiento[texto]]),
+  ) as TextosDeCobros["paginaDelArrepentimiento"];
+  return { textoDelSitioNoDisponible: cobros.textoDelSitioNoDisponible, textosDeLaFranja, correos, paginaDelArrepentimiento };
 }
 
 /** Los datos para transferir (alias, CBU y titular), o `null` si Axs no cargó ninguno: sin datos no se ofrece la transferencia. */

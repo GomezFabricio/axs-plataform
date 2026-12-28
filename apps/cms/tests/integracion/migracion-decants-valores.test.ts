@@ -54,7 +54,7 @@ describe("la migración del molde y de las paletas de decants", () => {
   it("va después de la de los bloques de decants y antes de las de la nota de la pasarela, los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron y los intentos de cancelar, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-15)).toEqual([
+    expect(nombres.slice(-16)).toEqual([
       "decants_secciones_valores",
       "decants_secciones_bloques",
       "decants_valores",
@@ -70,8 +70,9 @@ describe("la migración del molde y de las paletas de decants", () => {
       "avisos_que_no_salieron",
       "intentos_de_cancelar",
       "diseno_empezado",
+      "pedidos_de_arrepentimiento",
     ]);
-    expect(migrations.at(-13)?.name).toBe(VALORES.name);
+    expect(migrations.at(-14)?.name).toBe(VALORES.name);
   });
 
   it("la comprobación mira cada columna que usa los tipos del molde y de la paleta, con los valores que suma", async () => {
@@ -140,7 +141,7 @@ describe("la migración del molde y de las paletas de decants", () => {
     await payload.db.drizzle.execute(sql`UPDATE sitios SET molde = 'decants' WHERE id = ${sitio.id}`);
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
-    const BLOQUES = migrations.at(-14)!;
+    const BLOQUES = migrations.at(-15)!;
 
     try {
       expect(BLOQUES.name.endsWith("_decants_secciones_bloques")).toBe(true);

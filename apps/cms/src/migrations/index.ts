@@ -49,6 +49,7 @@ import * as migration_20261228_121500_resolucion_de_las_transferencias from './2
 import * as migration_20261228_141500_avisos_que_no_salieron from './20261228_141500_avisos_que_no_salieron';
 import * as migration_20261228_161500_intentos_de_cancelar from './20261228_161500_intentos_de_cancelar';
 import * as migration_20261228_181500_diseno_empezado from './20261228_181500_diseno_empezado';
+import * as migration_20261228_201500_pedidos_de_arrepentimiento from './20261228_201500_pedidos_de_arrepentimiento';
 
 export const migrations = [
   {
@@ -305,5 +306,10 @@ export const migrations = [
     up: migration_20261228_181500_diseno_empezado.up,
     down: migration_20261228_181500_diseno_empezado.down,
     name: '20261228_181500_diseno_empezado',
+  },
+  {
+    up: migration_20261228_201500_pedidos_de_arrepentimiento.up,
+    down: migration_20261228_201500_pedidos_de_arrepentimiento.down,
+    name: '20261228_201500_pedidos_de_arrepentimiento',
   },
 ];

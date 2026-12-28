@@ -55,6 +55,8 @@ const SIN_DATOS_DE_CLIENTA: Record<string, string> = {
     "Los avisos enviados los lee solo quien tiene `cobros.administrar`, de nivel plataforma: quien tiene una lista de clientas no lo tiene, así que los ve solo quien ve a todas. Es la marca de un correo mandado, sin cliente propio.",
   "sucesos-pendientes":
     "Los sucesos pendientes los lee solo quien tiene `cobros.administrar`, de nivel plataforma: quien tiene una lista de clientas no lo tiene, así que los ve solo quien ve a todas. Guardan la clienta para entregar el suceso, pero ninguna persona de un cliente los ve.",
+  "pedidos-de-arrepentimiento":
+    "Los pedidos de arrepentimiento sin sesión los lee solo quien tiene `cobros.administrar`, de nivel plataforma: quien tiene una lista de clientas no lo tiene, así que los ve solo quien ve a todas. Guardan lo que escribió quien pidió y la suscripción si coincidió, pero ninguna persona de un cliente los ve.",
 };
 
 /** Colecciones que todavía no pasan por el motor y guardan datos de una clienta, con su tarea. */

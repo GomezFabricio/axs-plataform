@@ -112,6 +112,7 @@ export interface Config {
     'revisiones-de-cobros': RevisionDeCobro;
     'avisos-enviados': AvisoEnviado;
     'sucesos-pendientes': SucesoPendiente;
+    'pedidos-de-arrepentimiento': PedidoDeArrepentimiento;
     'payload-kv': PayloadKv;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -135,6 +136,7 @@ export interface Config {
     'revisiones-de-cobros': RevisionesDeCobrosSelect<false> | RevisionesDeCobrosSelect<true>;
     'avisos-enviados': AvisosEnviadosSelect<false> | AvisosEnviadosSelect<true>;
     'sucesos-pendientes': SucesosPendientesSelect<false> | SucesosPendientesSelect<true>;
+    'pedidos-de-arrepentimiento': PedidosDeArrepentimientoSelect<false> | PedidosDeArrepentimientoSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -3155,6 +3157,38 @@ export interface SucesoPendiente {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pedidos-de-arrepentimiento".
+ */
+export interface PedidoDeArrepentimiento {
+  id: number;
+  /**
+   * Con el reloj de los cobros: con él se cuentan los pedidos de un día.
+   */
+  pedidoEn: string;
+  /**
+   * Tal como llegó en el pedido.
+   */
+  correo: string;
+  /**
+   * El nombre o la dirección, tal como llegó.
+   */
+  sitio: string;
+  /**
+   * Con la que coincidieron el correo y el sitio. Vacía si no coincidió ninguna.
+   */
+  suscripcion?: (number | null) | Suscripcion;
+  codigo: string;
+  /**
+   * El SHA-256 del token del enlace de confirmación. El token no se guarda.
+   */
+  huellaDelToken?: string | null;
+  venceEn?: string | null;
+  usadoEn?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -3760,6 +3794,22 @@ export interface SucesosPendientesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pedidos-de-arrepentimiento_select".
+ */
+export interface PedidosDeArrepentimientoSelect<T extends boolean = true> {
+  pedidoEn?: T;
+  correo?: T;
+  sitio?: T;
+  suscripcion?: T;
+  codigo?: T;
+  huellaDelToken?: T;
+  venceEn?: T;
+  usadoEn?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -3855,6 +3905,14 @@ export interface Parametro {
       vencida: string;
     };
     /**
+     * Lo que ve quien abre el enlace del correo para confirmar el arrepentimiento sin iniciar sesión.
+     */
+    paginaDelArrepentimiento: {
+      explicacion: string;
+      boton: string;
+      hecho: string;
+    };
+    /**
      * Asunto y cuerpo de cada correo. Una marca que no existe no se guarda.
      */
     correos: {
@@ -3928,6 +3986,13 @@ export interface Parametro {
          */
         cuerpo: string;
       };
+      arrepentimientoFueraDePlazo: {
+        asunto: string;
+        /**
+         * Se pueden usar {cliente}, {sitio}, {monto}, {fecha}, {enlace} y {codigo}.
+         */
+        cuerpo: string;
+      };
       arrepentimientoRecibido: {
         asunto: string;
         /**
@@ -3994,6 +4059,13 @@ export interface ParametrosSelect<T extends boolean = true> {
               pausada?: T;
               vencida?: T;
             };
+        paginaDelArrepentimiento?:
+          | T
+          | {
+              explicacion?: T;
+              boton?: T;
+              hecho?: T;
+            };
         correos?:
           | T
           | {
@@ -4052,6 +4124,12 @@ export interface ParametrosSelect<T extends boolean = true> {
                     cuerpo?: T;
                   };
               arrepentimientoPedido?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              arrepentimientoFueraDePlazo?:
                 | T
                 | {
                     asunto?: T;

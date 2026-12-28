@@ -9,14 +9,25 @@ export {
   CotizacionSchema,
   ESTADOS_DEL_PAGO,
   EstadoDelPagoSchema,
+  PedidoDeArrepentimientoSchema,
   PedidoDeCotizacionSchema,
   PreciosPublicosSchema,
+  RespuestaDeArrepentimientoSchema,
   RespuestaDeCotizacionSchema,
   consultarEstadoDelPago,
   cotizar,
   obtenerPrecios,
+  pedirArrepentimiento,
 } from "./cobros";
-export type { Cotizacion, EstadoDelPago, PedidoDeCotizacion, PreciosPublicos, RespuestaDeCotizacion } from "./cobros";
+export type {
+  Cotizacion,
+  EstadoDelPago,
+  PedidoDeArrepentimiento,
+  PedidoDeCotizacion,
+  PreciosPublicos,
+  RespuestaDeArrepentimiento,
+  RespuestaDeCotizacion,
+} from "./cobros";
 export { leerCuerpoConTope } from "./cuerpo";
 export type { CuerpoLeido } from "./cuerpo";
 export { diaDeHoyEnArgentina, sinPromocionesVencidas, ZONA_DE_LAS_PROMOCIONES } from "./promocionesVencidas";

@@ -10,7 +10,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 /**
  * La migración del diseño empezado (ronda 1 de la tarea 21 del proyecto de suscripciones y cobros, D14, D87): una columna
  * `diseno_empezado_en` en `suscripciones`, vacía por defecto, que dice desde cuándo Axs trabaja en el diseño a medida (desde entonces el
- * arrepentimiento ya no lo devuelve). Es la última registrada, la primera que baja: su `down()` corre las negativas de toda la tanda (que
+ * arrepentimiento ya no lo devuelve). Fue la última registrada hasta la de los pedidos de arrepentimiento: su `down()` corre las negativas de toda la tanda (que
  * trae la suya primera) y después la propia, y se niega, sin tocar nada, si alguna suscripción tiene la fecha (D52). La negativa propia, sin
  * la de la tanda, se prueba en `migracion-diseno-empezado-sin-la-tanda.test.ts`.
  */
@@ -49,9 +49,10 @@ async function conElDiseno(disenoEmpezadoEn: string | null): Promise<() => Promi
 }
 
 describe("la migración del diseño empezado", () => {
-  it("es la última registrada, después de los intentos de cancelar: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(DISENO.name);
-    expect(migrations.at(-2)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+  it("va después de los intentos de cancelar y antes de los pedidos de arrepentimiento", () => {
+    expect(migrations.at(-2)?.name).toBe(DISENO.name);
+    expect(migrations.at(-3)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
   });
 
   it("la columna es un instante que queda vacío: las suscripciones que ya estaban no tienen el diseño empezado", async () => {

@@ -26,11 +26,14 @@ export const TITULO_DEL_DISENO = "Diseño de tu sitio a medida";
 /** Las marcas que todo correo puede llevar entre llaves (sección 17). Una marca que no está acá ni en `MARCAS_POR_TIPO` no se guarda. */
 export const MARCAS_DE_CORREO = ["cliente", "sitio", "monto", "fecha", "enlace"] as const;
 
-/** El código del trámite de un arrepentimiento: lo entrega el correo del pedido, que la norma exige (sección 14, D55). */
+/** El código del trámite de un arrepentimiento: lo entregan los correos del pedido, que la norma exige (sección 14, D55). */
 export const MARCA_DEL_CODIGO = "codigo";
 export type MarcaDeCorreo = (typeof MARCAS_DE_CORREO)[number] | typeof MARCA_DEL_CODIGO;
 
-/** Los tipos de correo de la sección 18: doce para la clienta y dos para Axs. */
+/**
+ * Los tipos de correo de la sección 18: trece para la clienta y dos para Axs. `arrepentimientoFueraDePlazo` responde un pedido sin sesión
+ * de una suscripción que ya no se puede arrepentir (D88): la norma pide entregar el código del trámite también entonces.
+ */
 export const TIPOS_DE_CORREO = [
   "pagoRecibido",
   "cobroFallido",
@@ -42,6 +45,7 @@ export const TIPOS_DE_CORREO = [
   "finDelDescuento",
   "bajaConfirmada",
   "arrepentimientoPedido",
+  "arrepentimientoFueraDePlazo",
   "arrepentimientoRecibido",
   "resumenMensual",
   "transferenciaInformada",
@@ -49,8 +53,11 @@ export const TIPOS_DE_CORREO = [
 ] as const;
 export type TipoDeCorreo = (typeof TIPOS_DE_CORREO)[number];
 
-/** Las marcas de más que lleva un tipo de correo, además de `MARCAS_DE_CORREO`: el pedido de arrepentimiento lleva el código. */
-const MARCAS_DE_MAS: Readonly<Partial<Record<TipoDeCorreo, readonly string[]>>> = { arrepentimientoPedido: [MARCA_DEL_CODIGO] };
+/** Las marcas de más que lleva un tipo de correo, además de `MARCAS_DE_CORREO`: los dos del pedido de arrepentimiento llevan el código. */
+const MARCAS_DE_MAS: Readonly<Partial<Record<TipoDeCorreo, readonly string[]>>> = {
+  arrepentimientoPedido: [MARCA_DEL_CODIGO],
+  arrepentimientoFueraDePlazo: [MARCA_DEL_CODIGO],
+};
 
 /** Las marcas que ese tipo de correo puede llevar: las cinco de siempre y las suyas. */
 export function marcasPermitidasDe(tipo: TipoDeCorreo): readonly string[] {
@@ -66,11 +73,16 @@ export interface TextoDeCorreo {
   cuerpo: string;
 }
 
-/** Lo que leen los servicios: el texto de la página neutra, el de cada franja y el asunto y el cuerpo de cada correo. */
+/** Los textos de la página que abre el enlace del correo del arrepentimiento (sección 14): qué pasa si se confirma, el botón y el final. */
+export const TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO = ["explicacion", "boton", "hecho"] as const;
+export type TextoDeLaPaginaDelArrepentimiento = (typeof TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO)[number];
+
+/** Lo que leen los servicios: el texto de la página neutra, el de cada franja, el asunto y el cuerpo de cada correo y la página del enlace. */
 export interface TextosDeCobros {
   textoDelSitioNoDisponible: string;
   textosDeLaFranja: Record<EstadoConFranja, string>;
   correos: Record<TipoDeCorreo, TextoDeCorreo>;
+  paginaDelArrepentimiento: Record<TextoDeLaPaginaDelArrepentimiento, string>;
 }
 
 /** Cuánto puede medir cada texto (sección 17). */
@@ -80,6 +92,7 @@ export const LARGOS_DE_TEXTO = {
   asunto: { maximo: 120 },
   cuerpo: { maximo: 2000 },
   datosDeTransferencia: { maximo: 500 },
+  paginaDelArrepentimiento: { minimo: 3, maximo: 300 },
 } as const;
 
 export const TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE = "Este sitio no está disponible por ahora.";
@@ -88,6 +101,12 @@ export const TEXTOS_INICIALES_DE_LA_FRANJA: Readonly<Record<EstadoConFranja, str
   enGracia: "Tu pago no entró. Tu sitio sigue en el aire unos días: pagá desde acá para que no se pause.",
   pausada: "Tu sitio está pausado y los visitantes ven una página neutra. Pagá desde acá y vuelve a estar en el aire al instante.",
   vencida: "Tu suscripción venció. Pagá desde acá para recuperar tu sitio antes de que se borre su contenido.",
+};
+
+export const TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO: Readonly<Record<TextoDeLaPaginaDelArrepentimiento, string>> = {
+  explicacion: "Si confirmás, tu sitio sale del aire en este momento y te escribimos para devolverte lo que pagaste.",
+  boton: "Confirmar el arrepentimiento",
+  hecho: "Listo: tu arrepentimiento quedó registrado y el sitio ya salió del aire. Te escribimos por la devolución.",
 };
 
 export const CORREOS_INICIALES: Readonly<Record<TipoDeCorreo, TextoDeCorreo>> = {
@@ -140,6 +159,11 @@ export const CORREOS_INICIALES: Readonly<Record<TipoDeCorreo, TextoDeCorreo>> = 
     asunto: "Confirmá tu arrepentimiento",
     cuerpo:
       "Hola {cliente}. Pediste arrepentirte de la contratación de {sitio}. Tu código de trámite es {codigo}. Para confirmarlo entrá a este enlace, que vale hasta el {fecha}: {enlace}",
+  },
+  arrepentimientoFueraDePlazo: {
+    asunto: "Recibimos tu pedido de arrepentimiento",
+    cuerpo:
+      "Hola {cliente}. Recibimos tu pedido de arrepentimiento de la contratación de {sitio}. Tu código de trámite es {codigo}. No lo podemos tomar, por el motivo que va abajo, y tu sitio sigue como hasta ahora. Si querés irte, podés darlo de baja desde tu panel: {enlace}",
   },
   arrepentimientoRecibido: {
     asunto: "Recibimos tu arrepentimiento",
@@ -247,3 +271,33 @@ export function lineaDelResumenMensual(actividad: { publicaciones: number; produ
 export function lineaDelResumenSemanal(resumen: { revisionesAbiertas: number; cambiosDeEstado: number }): string {
   return `Revisiones abiertas: ${resumen.revisionesAbiertas}. Suscripciones que cambiaron de estado en la semana: ${resumen.cambiosDeEstado}.`;
 }
+
+/**
+ * Lo que responde siempre el pedido de arrepentimiento sin sesión (sección 14, D55), coincida o no con una suscripción: la respuesta no dice
+ * si un correo o un sitio existen.
+ */
+export const MENSAJE_DEL_PEDIDO_DE_ARREPENTIMIENTO = "Recibimos tu pedido. Te mandamos un correo con el código del trámite.";
+
+/** Lo que muestra un enlace de confirmación usado, vencido o inventado: los tres igual, sin ningún dato del pedido. */
+export const MENSAJE_DEL_ENLACE_QUE_NO_SIRVE = "Este enlace ya no sirve. Pedí el arrepentimiento de nuevo.";
+
+/** El título de las páginas mínimas del arrepentimiento sin sesión (el pedido sin JavaScript y el enlace del correo). */
+export const TITULO_DE_LAS_PAGINAS_DEL_ARREPENTIMIENTO = "Arrepentimiento de la contratación";
+
+/** El enlace de vuelta de esas páginas, a `URL_DEL_SITIO_DE_AXS`. */
+export const TEXTO_DEL_ENLACE_DE_VUELTA = "Volver al sitio de Axs";
+
+/** Lo que dice la página de un formulario sin JavaScript al que le falta un campo o lo trae mal. */
+export const MENSAJES_DE_LOS_CAMPOS_DEL_ARREPENTIMIENTO = {
+  correo: "Escribí el correo con el que pagaste.",
+  sitio: "Escribí el nombre o la dirección de tu sitio.",
+} as const;
+
+/** Lo que dice la página de un formulario sin JavaScript que pasó el límite de pedidos por hora. */
+export const MENSAJE_DE_DEMASIADOS_PEDIDOS = "Hiciste muchos pedidos seguidos. Probá de nuevo en un rato.";
+
+/** Lo que dice la página de un pedido sin JavaScript que no se pudo recibir (demasiado grande, o un error del CMS), sin el detalle. */
+export const MENSAJE_DEL_PEDIDO_QUE_NO_ENTRO = "No pudimos recibir tu pedido. Probá de nuevo en unos minutos.";
+
+/** Lo que dice la página del enlace cuando confirmar no se pudo terminar (un corte del CMS): el enlace sigue sirviendo. */
+export const MENSAJE_DE_LA_CONFIRMACION_QUE_NO_ENTRO = "No pudimos confirmar tu arrepentimiento. Probá de nuevo en unos minutos con el mismo enlace.";

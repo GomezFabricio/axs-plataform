@@ -15,6 +15,7 @@ import { Cupones } from "./src/collections/cobros/Cupones";
 import { ListasDePrecios } from "./src/collections/cobros/ListasDePrecios";
 import { RevisionesDeCobros } from "./src/collections/cobros/RevisionesDeCobros";
 import { SucesosPendientes } from "./src/collections/cobros/SucesosPendientes";
+import { PedidosDeArrepentimiento } from "./src/collections/cobros/PedidosDeArrepentimiento";
 import { Suscripciones } from "./src/collections/cobros/Suscripciones";
 import { Usuarios } from "./src/collections/Usuarios";
 import { Medios } from "./src/collections/Medios";
@@ -152,6 +153,7 @@ export default buildConfig({
     RevisionesDeCobros,
     AvisosEnviados,
     SucesosPendientes,
+    PedidosDeArrepentimiento,
   ],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,

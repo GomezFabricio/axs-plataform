@@ -398,10 +398,15 @@ function estadoDeAhora(s: Suscripcion, ahora: Date, dias: DiasDeCobro): EstadoDe
   return calcularEstado(aSuscripcionParaEstado(s, false), ahora, dias);
 }
 
+/** La suscripción ya terminó para el arrepentimiento: su estado guardado es terminado, o el calculado ahora es `dadaDeBaja` o `borrada`. */
+export function yaNoSePuedeArrepentir(s: Suscripcion, ahora: Date, dias: DiasDeCobro): boolean {
+  const estado = estadoDeAhora(s, ahora, dias);
+  return terminoGuardada(s) || estado === "dadaDeBaja" || estado === "borrada";
+}
+
 /** Lanza si la suscripción ya no se puede arrepentir; si no, devuelve lo que se devuelve. */
 async function comprobarElArrepentimiento(req: PayloadRequest, s: Suscripcion, ahora: Date, dias: DiasDeCobro): Promise<Cobro[]> {
-  const estado = estadoDeAhora(s, ahora, dias);
-  if (terminoGuardada(s) || estado === "dadaDeBaja" || estado === "borrada") throw new ReglaIncumplida(MENSAJE_DE_UNA_SUSCRIPCION_QUE_TERMINO);
+  if (yaNoSePuedeArrepentir(s, ahora, dias)) throw new ReglaIncumplida(MENSAJE_DE_UNA_SUSCRIPCION_QUE_TERMINO);
   const plazo = await plazoDelArrepentimiento(req, s, dias, ahora);
   if (!plazo.vale) throw new ReglaIncumplida(plazo.motivo);
   return plazo.cobros;

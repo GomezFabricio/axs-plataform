@@ -4,7 +4,9 @@ import {
   ESTADOS_CON_FRANJA,
   LARGOS_DE_TEXTO,
   MARCAS_DE_CORREO,
+  TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTOS_INICIALES_DE_LA_FRANJA,
+  TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO,
   TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
   TIPOS_DE_CORREO,
   completarMarcas,
@@ -44,9 +46,10 @@ describe("las marcas de un correo", () => {
 });
 
 describe("el código del trámite", () => {
-  it("{codigo} es una marca solo del correo del arrepentimiento pedido: las demás tienen las cinco de siempre", () => {
+  it("{codigo} es una marca solo de los dos correos del pedido de arrepentimiento: los demás tienen las cinco de siempre", () => {
     expect(marcasPermitidasDe("arrepentimientoPedido")).toEqual([...MARCAS_DE_CORREO, "codigo"]);
-    for (const tipo of TIPOS_DE_CORREO.filter((candidato) => candidato !== "arrepentimientoPedido")) {
+    expect(marcasPermitidasDe("arrepentimientoFueraDePlazo")).toEqual([...MARCAS_DE_CORREO, "codigo"]);
+    for (const tipo of TIPOS_DE_CORREO.filter((candidato) => candidato !== "arrepentimientoPedido" && candidato !== "arrepentimientoFueraDePlazo")) {
       expect(marcasPermitidasDe(tipo), tipo).toEqual(MARCAS_DE_CORREO);
     }
   });
@@ -69,6 +72,10 @@ describe("el código del trámite", () => {
   it("el cuerpo inicial del arrepentimiento pedido lleva el código y el enlace", () => {
     expect(CORREOS_INICIALES.arrepentimientoPedido.cuerpo).toContain("{codigo}");
     expect(CORREOS_INICIALES.arrepentimientoPedido.cuerpo).toContain("{enlace}");
+  });
+
+  it("el cuerpo inicial del pedido fuera de plazo lleva el código: la norma pide entregarlo también entonces", () => {
+    expect(CORREOS_INICIALES.arrepentimientoFueraDePlazo.cuerpo).toContain("{codigo}");
   });
 });
 
@@ -101,16 +108,17 @@ describe("los textos iniciales", () => {
     TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE,
     ...ESTADOS_CON_FRANJA.map((estado) => TEXTOS_INICIALES_DE_LA_FRANJA[estado]),
     ...TIPOS_DE_CORREO.flatMap((tipo) => [CORREOS_INICIALES[tipo].asunto, CORREOS_INICIALES[tipo].cuerpo]),
+    ...TEXTOS_DE_LA_PAGINA_DEL_ARREPENTIMIENTO.map((texto) => TEXTOS_INICIALES_DE_LA_PAGINA_DEL_ARREPENTIMIENTO[texto]),
   ];
 
-  it("hay un correo por cada tipo de la sección 18, doce para la clienta y dos para Axs", () => {
-    expect(TIPOS_DE_CORREO).toHaveLength(14);
+  it("hay un correo por cada tipo de la sección 18 y el de un pedido fuera de plazo (D88), trece para la clienta y dos para Axs", () => {
+    expect(TIPOS_DE_CORREO).toHaveLength(15);
     expect(Object.keys(CORREOS_INICIALES).sort()).toEqual([...TIPOS_DE_CORREO].sort());
     expect(TIPOS_DE_CORREO.slice(-2)).toEqual(["transferenciaInformada", "resumenSemanal"]);
   });
 
   it("ninguno lleva raya larga ni dice «clienta»: «cliente» y voseo", () => {
-    expect(TODOS).toHaveLength(1 + 3 + 28);
+    expect(TODOS).toHaveLength(1 + 3 + 30 + 3);
     for (const texto of TODOS) {
       expect(texto).not.toContain("—");
       expect(texto).not.toMatch(/clienta/i);
