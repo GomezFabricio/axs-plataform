@@ -235,6 +235,9 @@ const campos: Field[] = [
     type: "text",
     // Un dato personal: lo lee solo quien tiene `cobros.ver` (y el sistema, que lee con `overrideAccess`). Nunca va a un log.
     access: { read: reglaDeCampo("cobros.ver") },
+    // Se guarda recortado y en minúsculas, lo escriba quien lo escriba (el alta, el panel de Axs, el proyecto 6): así lo compara el
+    // arrepentimiento sin sesión. Un hook de campo corre también con `overrideAccess` (ronda 1 de la tarea 21b).
+    hooks: { beforeChange: [({ value }) => (typeof value === "string" ? value.trim().toLowerCase() : value)] },
     admin: { description: "El correo con que se pidió el débito. Con él se repite un pedido que se cortó (D79)." },
   },
   {

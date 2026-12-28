@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { sql } from "@payloadcms/db-postgres";
 import { createLocalReq } from "payload";
 import type { Payload, PayloadRequest } from "payload";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
@@ -32,6 +33,17 @@ import { conCandado } from "./candado";
  */
 
 type Dependencias = Pick<DependenciasDeCobros, "proveedor" | "correo" | "reloj">;
+
+/**
+ * Los límites de las dos rutas cuando no hay una dirección de confianza (sin `PROXIES_DE_CONFIANZA`, D54): con una sola clave para todos, el
+ * límite por dirección dejaría a cualquiera poner el botón en 429 para todo el mundo. Entonces el pedido se cuenta por su par de correo y
+ * sitio, y el enlace por la huella de su token, cada uno con un tope para todos, alto, como respaldo contra una ráfaga (ronda 1 de la 21b).
+ * Con una dirección de verdad valen los límites por dirección de cada ruta.
+ */
+export const LIMITE_POR_PAR = { tope: 5, ventanaMs: 3_600_000 } as const;
+export const TOPE_DE_TODOS_LOS_PEDIDOS = { tope: 300, ventanaMs: 3_600_000 } as const;
+export const LIMITE_POR_ENLACE = { tope: 10, ventanaMs: 60_000 } as const;
+export const TOPE_DE_TODOS_LOS_ENLACES = { tope: 600, ventanaMs: 60_000 } as const;
 
 /** Cuánto vale el enlace de confirmación (sección 14, D55). */
 export const DURACION_DEL_ENLACE_MS = 24 * 60 * 60 * 1000;
@@ -86,6 +98,14 @@ function servidorDe(texto: string): string {
   return servidor.replace(/:\d+$/, "").replace(/\.$/, "").replace(/^www\./, "");
 }
 
+/**
+ * La clave del par de un pedido para el límite sin dirección de confianza: el SHA-256 del correo recortado y en minúsculas y del sitio como
+ * se compara. Escrito con otras mayúsculas o espacios, es el mismo par. No guarda ni muestra el correo.
+ */
+export function claveDelPar(pedido: { correo: string; sitio: string }): string {
+  return createHash("sha256").update(`${pedido.correo.trim().toLowerCase()}\n${comparable(pedido.sitio)}`, "utf8").digest("hex");
+}
+
 /** Si lo que se escribió como sitio es el nombre del cliente, su slug o su dirección. */
 export function sitioCoincide(escrito: string, clienta: Pick<Clienta, "nombre" | "slug" | "dominio">): boolean {
   const dicho = comparable(escrito);
@@ -95,11 +115,19 @@ export function sitioCoincide(escrito: string, clienta: Pick<Clienta, "nombre" |
   return dominio !== "" && servidorDe(escrito) === servidorDe(dominio);
 }
 
-/** La suscripción viva cuyo `correoDelPagador` es ese correo y cuyo sitio es el que se escribió, con su cliente, o `null`. */
+/**
+ * La suscripción viva cuyo `correoDelPagador` es ese correo y cuyo sitio es el que se escribió, con su cliente, o `null`. El correo se compara
+ * recortado y en minúsculas de los dos lados: la colección lo guarda así, y uno escrito de otra forma directo en la base coincide igual.
+ */
 async function suscripcionQueCoincide(req: PayloadRequest, correo: string, sitio: string): Promise<{ s: Suscripcion; clienta: Clienta } | null> {
+  const { rows } = await req.payload.db.drizzle.execute(
+    sql`SELECT "id" FROM "suscripciones" WHERE lower(btrim("correo_del_pagador")) = ${correo} ORDER BY "id"`,
+  );
+  const ids = rows.map((fila) => Number(fila["id"]));
+  if (ids.length === 0) return null;
   const { docs } = await req.payload.find({
     collection: "suscripciones",
-    where: { and: [{ correoDelPagador: { equals: correo } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
+    where: { and: [{ id: { in: ids } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
     sort: "id",
     pagination: false,
     depth: 0,
@@ -131,8 +159,12 @@ async function pedidosRecientes(req: PayloadRequest, suscripcionId: number, ahor
 
 type DatosDelPedido = Omit<PedidoDeArrepentimiento, "id" | "codigo" | "pedidoEn" | "createdAt" | "updatedAt">;
 
-/** Guarda el pedido con un código de trámite nuevo; si el código ya estaba (la columna es única), prueba otro. */
+/**
+ * Guarda el pedido con un código de trámite nuevo; si el código ya estaba (la columna es única), prueba otro. Dentro de una transacción
+ * (bajo el candado de la suscripción) prueba una sola vez: un error de una operación anidada cierra la transacción de quien llama.
+ */
 async function guardarPedido(req: PayloadRequest, datos: DatosDelPedido, ahora: Date): Promise<PedidoDeArrepentimiento> {
+  const intentos = req.transactionID === undefined ? INTENTOS_DEL_CODIGO : 1;
   for (let intento = 1; ; intento += 1) {
     try {
       return await req.payload.create({
@@ -143,7 +175,7 @@ async function guardarPedido(req: PayloadRequest, datos: DatosDelPedido, ahora: 
         req,
       });
     } catch (error) {
-      if (intento >= INTENTOS_DEL_CODIGO) throw error;
+      if (intento >= intentos) throw error;
     }
   }
 }
@@ -176,23 +208,32 @@ export async function pedirArrepentimientoSinSesion(
 
   const { s, clienta } = coincidencia;
   const datos = { ...comoLlego, suscripcion: s.id };
-  if ((await pedidosRecientes(req, s.id, ahora)) >= PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION) {
-    await guardarPedido(req, datos, ahora);
+  const plazo = await plazoDelArrepentimiento(req, s, dias, ahora);
+  const token = plazo.vale ? nuevoToken() : null;
+  const venceEn = new Date(ahora.getTime() + DURACION_DEL_ENLACE_MS);
+
+  // Contar y guardar bajo el candado de la suscripción: pedidos a la vez desde muchas direcciones no pasan el tope (ronda 1). El correo sale
+  // después de soltarlo: `avisar` no corre dentro de una transacción.
+  const guardado = await conCandado(payload, `arrepentimientoSinSesion:${s.id}`, async (r) => {
+    if ((await pedidosRecientes(r, s.id, ahora)) >= PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION) {
+      await guardarPedido(r, datos, ahora);
+      return null;
+    }
+    return guardarPedido(r, token === null ? datos : { ...datos, huellaDelToken: huellaDe(token), venceEn: venceEn.toISOString() }, ahora);
+  });
+  if (guardado === null) {
     req.payload.logger.info("Un pedido de arrepentimiento sin sesión pasó el tope de la suscripción: queda anotado sin correo.");
     return respuesta;
   }
 
-  const para = [s.correoDelPagador!];
-  const plazo = await plazoDelArrepentimiento(req, s, dias, ahora);
+  const para = [s.correoDelPagador!.trim().toLowerCase()];
+  const base = { objeto: `pedidoDeArrepentimiento:${guardado.id}`, momento: "pedido", para };
   if (!plazo.vale) {
-    const guardado = await guardarPedido(req, datos, ahora);
     await avisar(
       req,
       {
+        ...base,
         tipo: "arrepentimientoFueraDePlazo",
-        objeto: `pedidoDeArrepentimiento:${guardado.id}`,
-        momento: "pedido",
-        para,
         valores: { ...valoresDeLaClienta(req, clienta), monto: textoDePesos(s.monto), fecha: textoDeFecha(ahora), codigo: guardado.codigo },
         detalle: plazo.motivo,
       },
@@ -201,21 +242,17 @@ export async function pedirArrepentimientoSinSesion(
     return respuesta;
   }
 
-  const token = nuevoToken();
-  const venceEn = new Date(ahora.getTime() + DURACION_DEL_ENLACE_MS);
-  const guardado = await guardarPedido(req, { ...datos, huellaDelToken: huellaDe(token), venceEn: venceEn.toISOString() }, ahora);
   await avisar(
     req,
     {
+      ...base,
       tipo: "arrepentimientoPedido",
-      objeto: `pedidoDeArrepentimiento:${guardado.id}`,
-      momento: "pedido",
-      para,
       valores: {
         ...valoresDeLaClienta(req, clienta),
         monto: textoDePesos(plazo.monto),
         fecha: textoDeFecha(venceEn),
-        enlace: enlaceDeConfirmacion(payload, token),
+        // Con el plazo abierto siempre hay token: se sorteó arriba.
+        enlace: enlaceDeConfirmacion(payload, token!),
         codigo: guardado.codigo,
       },
     },

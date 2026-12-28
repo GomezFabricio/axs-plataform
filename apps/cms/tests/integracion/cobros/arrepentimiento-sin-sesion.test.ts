@@ -10,12 +10,17 @@ import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { olvidarOyentes } from "@/cobros/eventos";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import {
+  LIMITE_POR_ENLACE,
+  LIMITE_POR_PAR,
   PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION,
+  TOPE_DE_TODOS_LOS_ENLACES,
+  TOPE_DE_TODOS_LOS_PEDIDOS,
   confirmarArrepentimiento,
   huellaDe,
   pedirArrepentimientoSinSesion,
 } from "@/cobros/servicios/arrepentimientoSinSesion";
 import { avisar } from "@/cobros/servicios/avisar";
+import { advertirSiNoHayProxiesDeConfianza } from "@/cobros/servicios/direccion";
 import {
   CORREOS_INICIALES,
   MENSAJES_DE_LOS_CAMPOS_DEL_ARREPENTIMIENTO,
@@ -632,5 +637,92 @@ describe("la colección de los pedidos", () => {
       "Los pedidos de arrepentimiento no se borran.",
     );
     expect((await pedidosDe(caso.suscripcion))[0]).toMatchObject({ correo: PAGADORA, venceEn: pedido!.venceEn, usadoEn: iso(AHORA) });
+  });
+});
+
+describe("ronda 1: sin PROXIES_DE_CONFIANZA un desconocido no deja el botón en 429 para todos", () => {
+  // Sin la variable, la dirección es una sola para todos (D54): el pedido se cuenta por el par correo y sitio y el enlace por su huella, con
+  // un tope alto para todos como respaldo. Cada test pone el reloj en otra hora, así los contadores de todos empiezan de cero.
+  beforeEach(() => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", undefined);
+  });
+
+  it("muchos pedidos de otros pares no bloquean un par nuevo", async () => {
+    deps.reloj.fijarEn("2027-03-12T08:00:00-03:00");
+    for (let vez = 0; vez < 30; vez += 1) {
+      expect((await pedirPorJson({ correo: `otra${vez}@ejemplo.invalid`, sitio: "Algún sitio" })).status).toBe(200);
+    }
+    expect((await pedirPorJson({ correo: "nueva@ejemplo.invalid", sitio: "Otro sitio" })).status).toBe(200);
+  });
+
+  it("un par sigue teniendo su límite de 5 por hora, escrito como se escriba", async () => {
+    deps.reloj.fijarEn("2027-03-12T10:00:00-03:00");
+    for (let vez = 1; vez <= LIMITE_POR_PAR.tope; vez += 1) {
+      expect((await pedirPorJson({ correo: "repetida@ejemplo.invalid", sitio: "Estudio Repetido" })).status).toBe(200);
+    }
+    expect(LIMITE_POR_PAR.tope).toBe(5);
+    expect((await pedirPorJson({ correo: " REPETIDA@ejemplo.invalid ", sitio: "  estudio   repetido " })).status).toBe(429);
+    expect((await pedirPorFormulario({ correo: "repetida@ejemplo.invalid", sitio: "Estudio Repetido" })).status).toBe(429);
+    expect((await pedirPorJson({ correo: "otra.mas@ejemplo.invalid", sitio: "Estudio Repetido" })).status).toBe(200);
+  });
+
+  it("el tope para todos frena una ráfaga como respaldo", async () => {
+    deps.reloj.fijarEn("2027-03-12T14:00:00-03:00");
+    for (let vez = 0; vez < TOPE_DE_TODOS_LOS_PEDIDOS.tope; vez += 1) await pedirPorJson({});
+    expect((await pedirPorJson({ correo: "tarde@ejemplo.invalid", sitio: "Un sitio" })).status).toBe(429);
+  });
+
+  it("muchos pedidos con otros tokens no bloquean un enlace real, y un token tiene su propio límite", async () => {
+    deps.reloj.fijarEn("2027-03-12T16:00:00-03:00");
+    const caso = await unCaso({ primerPago: iso("2027-03-08T12:00:00-03:00") });
+    const token = await pedirYConElEnlace(caso);
+    for (let vez = 0; vez < 30; vez += 1) expect((await enlaceHttp("GET", `inventado-${vez}`)).status).toBe(404);
+
+    for (let vez = 1; vez <= LIMITE_POR_ENLACE.tope; vez += 1) expect((await enlaceHttp("GET", token)).status).toBe(200);
+    expect((await enlaceHttp("POST", token)).status).toBe(429);
+    expect((await guardada(caso.suscripcion)).estado).toBe("activa");
+  });
+
+  it("el tope para todos los enlaces frena una ráfaga como respaldo", async () => {
+    deps.reloj.fijarEn("2027-03-12T18:00:00-03:00");
+    for (let vez = 0; vez < TOPE_DE_TODOS_LOS_ENLACES.tope; vez += 1) await enlaceHttp("GET", `corto-${vez}`);
+    expect((await enlaceHttp("GET", "otro-corto")).status).toBe(429);
+  });
+
+  it("en producción, sin PROXIES_DE_CONFIANZA, el CMS avisa al arrancar sin nombrar a nadie", () => {
+    const warn = vi.fn();
+    advertirSiNoHayProxiesDeConfianza({ logger: { warn } } as never, { NODE_ENV: "production" });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toContain("PROXIES_DE_CONFIANZA");
+    advertirSiNoHayProxiesDeConfianza({ logger: { warn } } as never, { NODE_ENV: "production", PROXIES_DE_CONFIANZA: "1" });
+    advertirSiNoHayProxiesDeConfianza({ logger: { warn } } as never, { NODE_ENV: "development" });
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ronda 1: el tope de correos y el correo de quien paga", () => {
+  it(`pedidos a la vez de la misma suscripción no pasan los ${PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION} correos por día`, async () => {
+    const caso = await unCaso();
+    await Promise.all(
+      Array.from({ length: PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION * 2 }, () =>
+        pedirArrepentimientoSinSesion(payload, { correo: PAGADORA, sitio: caso.clienta.dominio! }, deps),
+      ),
+    );
+    expect(deps.correo.enviados).toHaveLength(PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION);
+    const pedidos = await pedidosDe(caso.suscripcion);
+    expect(pedidos).toHaveLength(PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION * 2);
+    expect(pedidos.filter((pedido) => pedido.huellaDelToken != null)).toHaveLength(PEDIDOS_POR_DIA_DE_UNA_SUSCRIPCION);
+  });
+
+  it("el correo de quien paga se guarda recortado y en minúsculas, y uno guardado con mayúsculas coincide igual", async () => {
+    const caso = await unCaso({ datos: { correoDelPagador: "  Lucia.Benitez@Ejemplo.INVALID " } });
+    expect((await guardada(caso.suscripcion)).correoDelPagador).toBe(PAGADORA);
+
+    // Uno escrito directo en la base, sin pasar por la colección, con mayúsculas.
+    const otro = await unCaso();
+    await payload.db.updateOne({ collection: "suscripciones", id: otro.suscripcion.id, data: { correoDelPagador: "Lucia.Benitez@Ejemplo.Invalid" } });
+    await pedirArrepentimientoSinSesion(payload, { correo: PAGADORA, sitio: otro.clienta.dominio! }, deps);
+    expect(await pedidosDe(otro.suscripcion)).toHaveLength(1);
+    expect(deps.correo.enviados.map((correo) => correo.para)).toEqual([PAGADORA]);
   });
 });

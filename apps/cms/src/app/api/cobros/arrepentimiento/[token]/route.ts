@@ -7,8 +7,14 @@ import { entregarSucesos } from "@/cobros/eventos";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import { ErrorDelProveedor, MENSAJE_PROVEEDOR_NO_RESPONDIO } from "@/cobros/puertos";
 import type { DependenciasDeCobros } from "@/cobros/puertos";
-import { confirmarArrepentimiento, pedidoVigente } from "@/cobros/servicios/arrepentimientoSinSesion";
-import { direccionDeConfianza } from "@/cobros/servicios/direccion";
+import {
+  LIMITE_POR_ENLACE,
+  TOPE_DE_TODOS_LOS_ENLACES,
+  confirmarArrepentimiento,
+  huellaDe,
+  pedidoVigente,
+} from "@/cobros/servicios/arrepentimientoSinSesion";
+import { CLAVE_PARA_TODOS, direccionDeConfianza } from "@/cobros/servicios/direccion";
 import { MENSAJE_DEL_ENLACE_QUE_NO_SIRVE, MENSAJE_DE_DEMASIADOS_PEDIDOS, MENSAJE_DE_LA_CONFIRMACION_QUE_NO_ENTRO } from "@/cobros/textos";
 import { textosDeCobros } from "@/globals/Parametros";
 import { consultarRateLimit } from "@/lib/rateLimit";
@@ -25,7 +31,8 @@ import { respuestaConPagina } from "../pagina";
  * Un enlace usado, vencido o inventado responde lo mismo, 404 con «Este enlace ya no sirve. Pedí el arrepentimiento de nuevo.», sin ningún
  * dato del pedido. Si el servicio lo rechaza (la suscripción ya terminó o pasó el plazo), 409 con su mensaje. Si Mercado Pago no contesta,
  * 503 y el enlace sigue sirviendo. Límite: 20 por minuto por dirección de confianza, con el prefijo `cobros:arrepentimiento:enlace:`
- * (el token tiene 256 bits: el límite frena el ruido, no la adivinanza).
+ * (el token tiene 256 bits: el límite frena el ruido, no la adivinanza). Sin una dirección de confianza (la misma clave para todos), 10 por
+ * minuto por la huella del token y 600 por minuto para todos como respaldo: nadie deja en 429 el enlace de otra persona (ronda 1).
  */
 
 const PREFIJO_DEL_LIMITE = "cobros:arrepentimiento:enlace:";
@@ -33,10 +40,14 @@ const LIMITE = { tope: 20, ventanaMs: 60_000 } as const;
 
 type Contexto = { params: Promise<{ token: string }> };
 
-/** 429 con la página, o `null` si la dirección no pasó el límite. Cuentan el `GET` y el `POST`. */
-function limitePasado(req: NextRequest, ahora: number): Response | null {
+/** 429 con la página, o `null` si no pasó el límite. Cuentan el `GET` y el `POST`. */
+function limitePasado(req: NextRequest, ahora: number, token: string): Response | null {
   const direccion = direccionDeConfianza(req.headers, { PROXIES_DE_CONFIANZA: process.env["PROXIES_DE_CONFIANZA"] });
-  const limite = consultarRateLimit(`${PREFIJO_DEL_LIMITE}${direccion}`, ahora, LIMITE);
+  let limite =
+    direccion === CLAVE_PARA_TODOS
+      ? consultarRateLimit(`${PREFIJO_DEL_LIMITE}todos`, ahora, TOPE_DE_TODOS_LOS_ENLACES)
+      : consultarRateLimit(`${PREFIJO_DEL_LIMITE}${direccion}`, ahora, LIMITE);
+  if (limite.permitido && direccion === CLAVE_PARA_TODOS) limite = consultarRateLimit(`${PREFIJO_DEL_LIMITE}token:${huellaDe(token)}`, ahora, LIMITE_POR_ENLACE);
   if (limite.permitido) return null;
   const segundos = Math.max(1, Math.ceil((limite.reiniciaEn - ahora) / 1000));
   return respuestaConPagina({ parrafos: [MENSAJE_DE_DEMASIADOS_PEDIDOS] }, 429, { "Retry-After": String(segundos) });
@@ -73,10 +84,10 @@ export async function GET(req: NextRequest, contexto: Contexto): Promise<Respons
   try {
     const payload = await getPayload({ config: configPromise });
     const ahora = dependenciasDeCobros(payload).reloj.ahora();
-    const pasado = limitePasado(req, ahora.getTime());
+    const { token } = await contexto.params;
+    const pasado = limitePasado(req, ahora.getTime(), token);
     if (pasado !== null) return pasado;
 
-    const { token } = await contexto.params;
     if ((await pedidoVigente(payload, token, ahora)) === null) return enlaceQueNoSirve();
     const textos = await textosDeLaPagina(payload);
     return respuestaConPagina({ parrafos: [textos.explicacion], formulario: { accion: req.nextUrl.pathname, boton: textos.boton } }, 200);
@@ -91,10 +102,10 @@ export async function POST(req: NextRequest, contexto: Contexto): Promise<Respon
   try {
     const payload = await getPayload({ config: configPromise });
     const deps = dependenciasDeCobros(payload);
-    const pasado = limitePasado(req, deps.reloj.ahora().getTime());
+    const { token } = await contexto.params;
+    const pasado = limitePasado(req, deps.reloj.ahora().getTime(), token);
     if (pasado !== null) return pasado;
 
-    const { token } = await contexto.params;
     const resultado = await confirmarArrepentimiento(payload, token, deps);
     if (resultado.estado === "noSirve") return enlaceQueNoSirve();
     if (resultado.estado === "rechazado") return respuestaConPagina({ parrafos: [resultado.mensaje] }, 409);

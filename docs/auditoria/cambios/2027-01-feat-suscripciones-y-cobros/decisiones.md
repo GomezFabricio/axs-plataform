@@ -1489,3 +1489,16 @@ plan no fijaba. **Si está mal:** (4) el correo fuera de plazo es un tipo de la 
 servicio; (6) guardar también el código como huella cambia `guardarPedido` y la búsqueda del panel. [Propuesta, a confirmar por Fabricio: el
 correo fuera de plazo y su texto; el tope de tres correos por día; el código del trámite en claro; que la confirmación por correo cumpla la
 Resolución 424/2020 se confirma con un abogado antes de publicar (D55)]
+
+**Nota a D88 (2026-12-28, ronda 1 de la revisión de la tarea 21b):** (1) **Sin `PROXIES_DE_CONFIANZA` el botón no se bloquea para todos.**
+Con la clave única de D54, el límite por dirección dejaba a cualquiera poner el botón y el enlace en 429 para todo el mundo. Entonces el
+pedido se cuenta por su par (el SHA-256 del correo en minúsculas y del sitio como se compara, `cobros:arrepentimiento:par:`, 5 por hora,
+después de validar) con 300 por hora para todos como respaldo (`cobros:arrepentimiento:todos`), y el enlace por la huella de su token (10
+por minuto, `cobros:arrepentimiento:enlace:token:`) con 600 por minuto para todos (`cobros:arrepentimiento:enlace:todos`). Con una dirección
+de verdad siguen los de (1). Al arrancar en producción sin la variable, el `onInit` deja una advertencia sin datos de nadie
+(`advertirSiNoHayProxiesDeConfianza`). (2) **El tope de tres correos se cuenta y se guarda bajo el candado de la suscripción**
+(`arrepentimientoSinSesion:<id>`); el correo sale después de soltarlo. (3) **`correoDelPagador` se guarda recortado y en minúsculas** por un
+hook del campo, que corre por cualquier camino de la colección (el alta de la tarea 14, el panel de Axs, el proyecto 6), y el pedido lo
+compara recortado y en minúsculas de los dos lados. (4) `arrepentimientoFueraDePlazo` está ahora en la sección 18 del diseño. (5) **Riesgo
+aceptado, para el abogado:** quien conoce el correo y el sitio de una clienta puede gastarle los tres correos del día; ella recibe esos
+enlaces (le sirven igual) y le queda el arrepentimiento con sesión desde el panel. [Decidido por el controlador]

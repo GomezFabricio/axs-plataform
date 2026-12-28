@@ -803,7 +803,8 @@ modelo]
 
 **Tipos de correo:** `pagoRecibido`, `cobroFallido`, `sitioPausado`, `avisoDeBorrado`, `renovacionPorTransferencia`,
 `transferenciaRechazada`, `aumento`, `finDelDescuento`, `bajaConfirmada`, `arrepentimientoPedido` (el código y el enlace
-de confirmación), `arrepentimientoRecibido`, `resumenMensual`, y para Axs `transferenciaInformada`, `resumenSemanal`. Todo
+de confirmación), `arrepentimientoFueraDePlazo` (el código y el motivo, cuando el pedido sin sesión ya no se puede tomar; D88),
+`arrepentimientoRecibido`, `resumenMensual`, y para Axs `transferenciaInformada`, `resumenSemanal`. Todo
 correo a la clienta lleva al pie el enlace al botón de arrepentimiento del sitio de Axs (D55). Cada texto sale de los parámetros, con un valor inicial escrito con las
 reglas del copy (sin em-dash, sin relleno). [Propuesta]
 

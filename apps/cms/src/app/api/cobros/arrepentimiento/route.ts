@@ -7,9 +7,9 @@ import { PedidoDeArrepentimientoSchema, leerCuerpoConTope } from "@axs/cms-clien
 import type { PedidoDeArrepentimiento } from "@axs/cms-client";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import type { DependenciasDeCobros } from "@/cobros/puertos";
-import { pedirArrepentimientoSinSesion } from "@/cobros/servicios/arrepentimientoSinSesion";
+import { LIMITE_POR_PAR, TOPE_DE_TODOS_LOS_PEDIDOS, claveDelPar, pedirArrepentimientoSinSesion } from "@/cobros/servicios/arrepentimientoSinSesion";
 import { origenDelSitioDeAxs } from "@/cobros/servicios/avisar";
-import { direccionDeConfianza } from "@/cobros/servicios/direccion";
+import { CLAVE_PARA_TODOS, direccionDeConfianza } from "@/cobros/servicios/direccion";
 import { respuestaDeDemasiadasSolicitudes } from "@/cobros/servicios/limites";
 import {
   MENSAJES_DE_LOS_CAMPOS_DEL_ARREPENTIMIENTO,
@@ -18,6 +18,7 @@ import {
   MENSAJE_DE_DEMASIADOS_PEDIDOS,
 } from "@/cobros/textos";
 import { consultarRateLimit } from "@/lib/rateLimit";
+import type { ResultadoRateLimit } from "@/lib/rateLimit";
 import { respuestaConPagina } from "./pagina";
 
 /**
@@ -33,7 +34,10 @@ import { respuestaConPagina } from "./pagina";
  *   enlace de vuelta al sitio de Axs. Otra cosa, 415. Las dos validan igual y cuentan para el mismo límite.
  * - **CORS** (D64) solo para el origen de `URL_DEL_SITIO_DE_AXS`: `Access-Control-Allow-Origin` con ese origen exacto, `POST`,
  *   `Content-Type` y sin `Access-Control-Allow-Credentials`. Otro origen no recibe la cabecera. `OPTIONS` no cuenta para el límite.
- * - **Límite** (DP11, D54): 5 por hora por dirección de confianza (`direccionDeConfianza`), con el prefijo `cobros:arrepentimiento:`.
+ * - **Límite** (DP11, D54): 5 por hora por dirección de confianza (`direccionDeConfianza`), con el prefijo `cobros:arrepentimiento:`. Sin
+ *   una dirección de confianza (sin `PROXIES_DE_CONFIANZA`, la misma clave para todos), 5 por hora por par de correo y sitio
+ *   (`cobros:arrepentimiento:par:<huella del par>`, contado después de validar) y 300 por hora para todos como respaldo
+ *   (`cobros:arrepentimiento:todos`, contado antes de leer el cuerpo): así nadie deja el botón en 429 para el resto (ronda 1).
  * - Un pedido que no valida: 400 sin detalle con JSON; con el formulario, la página con lo que falta en cada campo.
  */
 
@@ -111,13 +115,18 @@ export async function POST(req: NextRequest): Promise<Response> {
     const deps = dependenciasDeCobros(payload);
     const ahora = deps.reloj.ahora().getTime();
 
+    const demasiadas = (limite: ResultadoRateLimit): Response => {
+      const respuesta = respuestaDeDemasiadasSolicitudes(limite.reiniciaEn, ahora);
+      if (comoJson) return conCabeceras(respuesta, cors);
+      return pagina([MENSAJE_DE_DEMASIADOS_PEDIDOS], 429, { "Retry-After": respuesta.headers.get("Retry-After") ?? "3600" });
+    };
+
     const direccion = direccionDeConfianza(req.headers, { PROXIES_DE_CONFIANZA: process.env["PROXIES_DE_CONFIANZA"] });
-    const limite = consultarRateLimit(`${PREFIJO_DEL_LIMITE}${direccion}`, ahora, LIMITE);
-    if (!limite.permitido) {
-      const demasiadas = respuestaDeDemasiadasSolicitudes(limite.reiniciaEn, ahora);
-      if (comoJson) return conCabeceras(demasiadas, cors);
-      return pagina([MENSAJE_DE_DEMASIADOS_PEDIDOS], 429, { "Retry-After": demasiadas.headers.get("Retry-After") ?? "3600" });
-    }
+    const sinDireccion = direccion === CLAVE_PARA_TODOS;
+    const limite = sinDireccion
+      ? consultarRateLimit(`${PREFIJO_DEL_LIMITE}todos`, ahora, TOPE_DE_TODOS_LOS_PEDIDOS)
+      : consultarRateLimit(`${PREFIJO_DEL_LIMITE}${direccion}`, ahora, LIMITE);
+    if (!limite.permitido) return demasiadas(limite);
 
     const cuerpo = await leerCuerpoConTope(req, BYTES_MAXIMOS_DEL_PEDIDO);
     if (cuerpo.estado === "grande") {
@@ -136,6 +145,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     const pedido = PedidoDeArrepentimientoSchema.safeParse(datos);
     if (!pedido.success) {
       return comoJson ? NextResponse.json(PEDIDO_NO_VALIDO, { status: 400, headers: { ...SIN_CACHE, ...cors } }) : pagina(mensajesDeLosCampos(pedido.error), 400);
+    }
+
+    if (sinDireccion) {
+      const delPar = consultarRateLimit(`${PREFIJO_DEL_LIMITE}par:${claveDelPar(pedido.data)}`, ahora, LIMITE_POR_PAR);
+      if (!delPar.permitido) return demasiadas(delPar);
     }
 
     pedirDespues(payload, pedido.data, deps);

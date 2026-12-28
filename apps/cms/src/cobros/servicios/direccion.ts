@@ -30,3 +30,19 @@ export function direccionDeConfianza(cabeceras: Headers, entorno: EntornoDeLaDir
   const direccion = valores[valores.length - proxies];
   return direccion === undefined || direccion === "" ? CLAVE_PARA_TODOS : direccion;
 }
+
+/**
+ * Al arrancar en producción sin `PROXIES_DE_CONFIANZA`, una advertencia: los límites de las rutas públicas de cobros son uno solo para todas
+ * las direcciones (el del arrepentimiento sin sesión se cuenta entonces por pedido y por enlace, ronda 1 de la 21b). No nombra a nadie. La
+ * llama el `onInit` de `payload.config.ts`.
+ */
+export function advertirSiNoHayProxiesDeConfianza(
+  payload: { logger: { warn: (mensaje: string) => void } },
+  entorno: EntornoDeLaDireccion & { NODE_ENV?: string | undefined } = process.env,
+): void {
+  if (entorno.NODE_ENV === "production" && proxiesDeConfianza(entorno.PROXIES_DE_CONFIANZA) === null) {
+    payload.logger.warn(
+      "El CMS arrancó sin PROXIES_DE_CONFIANZA: los límites de las rutas públicas de cobros son uno solo para todas las direcciones hasta que se fije.",
+    );
+  }
+}

@@ -26,6 +26,7 @@ import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
 import { registrarLosCorreosDeCobros } from "./src/cobros/servicios/avisar";
 import { advertirSiNoHayAdaptadorDeCorreo } from "./src/cobros/adaptadores/correoDePayload";
+import { advertirSiNoHayProxiesDeConfianza } from "./src/cobros/servicios/direccion";
 import { BLOQUES } from "./src/secciones/bloques";
 import {
   RUTA_DE_CLAVE_NUEVA,
@@ -166,6 +167,7 @@ export default buildConfig({
   onInit: async (payload) => {
     await crearCarpetaDeVideos();
     advertirSiNoHayAdaptadorDeCorreo(payload);
+    advertirSiNoHayProxiesDeConfianza(payload);
   },
   editor: lexicalEditor({}),
   // Tope por archivo subido (10 MB): una foto de celular entra holgada.
