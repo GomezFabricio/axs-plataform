@@ -26,9 +26,9 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { ajustes } = await contenidoParaMostrar();
-  // La paleta del sitio. Sus variables van en <html> para que `body` y `::selection` también las vean.
+  // La paleta del sitio y, con la clave, su banda de estudio (D7 del rediseño). Sus variables van en <html> para que `body` y `::selection` también las vean.
   return (
-    <html lang="es" className={CLASES_DE_LAS_FUENTES} style={estiloDeLaRaiz(paletaDe(ajustes)) as CSSProperties}>
+    <html lang="es" className={CLASES_DE_LAS_FUENTES} style={estiloDeLaRaiz(paletaDe(ajustes), ajustes.paleta) as CSSProperties}>
       <body>
         <ProveedorDeMovimiento estilo={ajustes.estiloDeAnimacion}>
           <LenisProvider>{children}</LenisProvider>
