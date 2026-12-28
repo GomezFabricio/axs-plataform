@@ -396,6 +396,155 @@ describe("la pausa a través de las secciones", () => {
   });
 });
 
+/** Los bloques `@media (max-width: 899px)` de la hoja, juntos: lo que vale en el celular. */
+function reglasDelCelular(): string {
+  return [...ESTILO_DE_LOS_GIROS.matchAll(/@media \(max-width: 899px\) \{([\s\S]*?)\n\}/g)].map((bloque) => bloque[1]!).join("\n");
+}
+
+describe("la pista con el teclado y el lector", () => {
+  it("debajo de 900 px los botones del índice siguen en el orden del foco y para el lector, y se ven al recibir el foco", () => {
+    const celular = reglasDelCelular();
+    const delBoton = [...celular.matchAll(/\.giros-indice button \{([^}]*)\}/g)].map((regla) => regla[1]!).join("\n");
+
+    expect(delBoton).not.toBe("");
+    expect(delBoton).not.toMatch(/display: none|visibility: hidden/);
+    expect(delBoton).toMatch(/clip-path: inset\(50%\)/);
+    expect(celular).toMatch(/\.giros-indice:focus-within button \{[^}]*clip-path: none/);
+  });
+
+  it("con el índice, la ficha de cada perfume se alcanza con el teclado: su tramo deja de estar tapado", async () => {
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: () => {} });
+    const contenedor = await hidratar();
+    const botones = [...contenedor.querySelectorAll<HTMLButtonElement>("nav button")];
+
+    for (const [i, boton] of botones.entries()) {
+      expect(boton.hidden || boton.tabIndex < 0 || boton.closest("[inert]") !== null).toBe(false);
+      await act(async () => boton.click());
+      await irAlTramo(contenedor, i);
+      const ficha = pasosDe(contenedor)[i]!.querySelector<HTMLAnchorElement>("[data-ver-la-ficha]")!;
+      expect(ficha.closest("[inert]"), `perfume ${i + 1}`).toBeNull();
+    }
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
+  it("si el foco está en el tramo que se tapa, pasa al mismo lugar del tramo nuevo: nunca queda en body", async () => {
+    const contenedor = await hidratar();
+    await giroEnPantalla(contenedor);
+    await irAlTramo(contenedor, 0);
+    const ficha = (i: number) => pasosDe(contenedor)[i]!.querySelector<HTMLElement>("[data-ver-la-ficha]")!;
+
+    await act(async () => ficha(0).focus());
+    await irAlTramo(contenedor, 1);
+    expect(document.activeElement).toBe(ficha(1));
+
+    await act(async () => controlDe(pasosDe(contenedor)[1]!)!.focus());
+    await irAlTramo(contenedor, 2);
+    expect(document.activeElement).toBe(controlDe(pasosDe(contenedor)[2]!));
+  });
+
+  it("con el foco en el índice, cambiar de tramo no lo mueve, ni después de soltarlo", async () => {
+    const contenedor = await hidratar();
+    await irAlTramo(contenedor, 0);
+    const boton = contenedor.querySelectorAll<HTMLButtonElement>("nav button")[3]!;
+    await act(async () => pasosDe(contenedor)[0]!.querySelector<HTMLElement>("[data-ver-la-ficha]")!.focus());
+    await act(async () => boton.focus());
+    await irAlTramo(contenedor, 3);
+    expect(document.activeElement).toBe(boton);
+
+    // La persona soltó el foco (tocó la página): bajar no se lo da a ningún tramo.
+    await act(async () => boton.blur());
+    await irAlTramo(contenedor, 4);
+    expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("el texto y el índice", () => {
+  it("el texto le deja al índice el alto que mide: no lo puede pisar aunque el índice crezca", async () => {
+    const avisos: Array<(entradas: Array<{ target: Element; borderBoxSize: Array<{ blockSize: number }> }>) => void> = [];
+    const observados: Element[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(aviso: (typeof avisos)[number]) {
+          avisos.push(aviso);
+        }
+        observe(elemento: Element) {
+          observados.push(elemento);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const contenedor = await hidratar();
+    const indice = contenedor.querySelector("nav")!;
+    const escena = contenedor.querySelector<HTMLElement>(".giros-escena")!;
+    expect(observados).toContain(indice);
+
+    await act(async () => avisos.forEach((aviso) => aviso([{ target: indice, borderBoxSize: [{ blockSize: 151 }] }])));
+    expect(escena.style.getPropertyValue("--alto-del-indice")).toBe("151px");
+
+    // El texto va en la caja de arriba del índice (centrado adentro), no centrado en la pantalla con translate.
+    const texto = [...ESTILO_DE_LOS_GIROS.matchAll(/\.giros\[data-modo="pista"\] \.giros-texto \{([^}]*)\}/g)].map((regla) => regla[1]!).join("\n");
+    expect(texto).toMatch(/bottom: calc\(var\(--alto-del-indice/);
+    expect(texto).not.toMatch(/translate: 0 -50%/);
+  });
+
+  it("las notas se ven como las escribió el cliente: la hoja no les cambia mayúsculas ni minúsculas", () => {
+    expect(ESTILO_DE_LOS_GIROS).not.toMatch(/\.giros-notas[^{]*\{[^}]*text-transform/);
+  });
+});
+
+describe("la vista en vivo", () => {
+  /**
+   * La pasarela hidratada y la función que la vuelve a dibujar con otra sección, como la vista en vivo del panel: con el mismo registro
+   * (el del sitio es uno solo), así React actualiza la sección en su lugar y no la vuelve a montar.
+   */
+  async function enVivo(seccion: SeccionDePasarelaDeProductos) {
+    const registro = crearRegistroDeLujo(MANIFIESTO_DE_LOS_GIROS);
+    const elemento = (una: SeccionDePasarelaDeProductos) => (
+      <ProveedorDeMovimiento estilo="suave">
+        <Renderizador secciones={[una]} ajustes={AJUSTES} registro={registro} />
+      </ProveedorDeMovimiento>
+    );
+    const contenedor = document.createElement("div");
+    contenedor.innerHTML = renderToString(elemento(seccion));
+    document.body.append(contenedor);
+    const raiz = await act(async () => hydrateRoot(contenedor, elemento(seccion)));
+    raices.push(raiz);
+    const montada = contenedor.querySelector("[data-giros]");
+    return {
+      contenedor,
+      redibujar: async (otra: SeccionDePasarelaDeProductos) => {
+        await act(async () => raiz.render(elemento(otra)));
+        // La misma sección, actualizada en su lugar.
+        expect(contenedor.querySelector("[data-giros]")).toBe(montada);
+      },
+    };
+  }
+
+  it("un perfume que se suma después tiene su tramo: su centinela se mira y deja de estar tapado", async () => {
+    const cinco = pasarelaDeGiros();
+    const { contenedor, redibujar } = await enVivo(pasarelaDeGiros({ diapositivas: cinco.diapositivas.slice(0, 4) }));
+    await redibujar(cinco);
+
+    expect(centinelasDe(contenedor)).toHaveLength(5);
+    expect(observadores.margenesDe(centinelasDe(contenedor)[4]!)).toEqual(["-50% 0px -50% 0px"]);
+    await irAlTramo(contenedor, 4);
+    expect(pasosDe(contenedor)[4]!.dataset.estado).toBe("activo");
+    expect(pasosDe(contenedor)[4]!.hasAttribute("inert")).toBe(false);
+  });
+
+  it("si se quita el perfume del tramo activo, queda activo el último que sigue", async () => {
+    const cinco = pasarelaDeGiros();
+    const { contenedor, redibujar } = await enVivo(cinco);
+    await irAlTramo(contenedor, 4);
+    await redibujar(pasarelaDeGiros({ diapositivas: cinco.diapositivas.slice(0, 4) }));
+
+    expect(pasosDe(contenedor).map((paso) => paso.dataset.estado)).toEqual(["antes", "antes", "antes", "activo"]);
+    expect(contenedor.querySelector<HTMLElement>("[data-pista]")!.style.getPropertyValue("--avance")).toBe("1");
+  });
+});
+
 describe("sin material", () => {
   it("sin material para uno, la fila con las fotos del CMS y ningún video", async () => {
     const manifiesto = { ...MANIFIESTO_DE_LOS_GIROS };

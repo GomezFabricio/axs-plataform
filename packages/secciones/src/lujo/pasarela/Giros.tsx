@@ -2,7 +2,7 @@
 
 import { anclaDe } from "@axs/cms-client/claves";
 import type { Ajustes, Diapositiva, SeccionDePasarelaDeProductos } from "@axs/cms-client";
-import { useCallback, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { Icono } from "../../basicos/Icono";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
@@ -31,7 +31,10 @@ import { usarTramoActivo } from "./usarTramoActivo";
  * - **`pista`**, al hidratar, si se mueve (`useSeMueve`) y hay material de giro para todos: el escenario pegado durante
  *   `--pasos` × 105 % del alto de la pantalla, un tramo por perfume, y el tramo activo lo dice su centinela (`usarTramoActivo`, con un
  *   `IntersectionObserver`; nada escucha el scroll). Solo anda el giro del tramo activo y el que sale se pausa; los cinco nunca bajan a la
- *   vez. Los tramos que no son el activo son `inert`. Debajo, el índice con un botón por perfume, que lleva a su centinela.
+ *   vez. Los tramos que no son el activo son `inert`: si el foco estaba en el que se tapa, pasa al mismo lugar del tramo nuevo («Ver
+ *   la ficha» o el control), así nunca queda en `<body>`. Debajo, el índice con un botón por perfume, que lleva a su centinela; en el
+ *   celular los botones no se ven pero siguen en el orden del foco y para el lector, y aparecen al recibir el foco. El texto va en la
+ *   caja de arriba del índice, que mide su alto (`--alto-del-indice`, con un `ResizeObserver`): crezca lo que crezca, no lo pisa.
  *
  * Con ahorro de datos o una conexión lenta (L2), la pista funciona igual, con los cuadros finales y sin video: `VideoDelGiro` no le da
  * fuente y `ControlDelGiro` se esconde (`conexionSinGiro`, que es la regla de `debeSerEstatica` para la conexión). Sin material de giro
@@ -48,17 +51,58 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
   const seMueve = useSeMueve();
   const navegador = useNavegador();
   const centinelas = useRef<HTMLElement[]>([]);
-  const activo = usarTramoActivo(centinelas);
+  const activo = usarTramoActivo(centinelas, diapositivas.length);
+  const pasos = useRef<HTMLLIElement[]>([]);
+  const escena = useRef<HTMLDivElement>(null);
+  const refDelIndice = useRef<HTMLElement>(null);
+  /** Dónde está el foco dentro de la lista: en qué tramo y si en «Ver la ficha» o en el control. */
+  const enfocado = useRef<{ tramo: number; enElControl: boolean } | null>(null);
+  const activoAntes = useRef(activo);
   const [pedidos, setPedidos] = useState<ReadonlySet<number>>(() => new Set());
   const [fallidos, setFallidos] = useState<ReadonlySet<number>>(() => new Set());
   const pedir = useCallback((indice: number) => setPedidos((antes) => new Set(antes).add(indice)), []);
   const fallar = useCallback((indice: number) => setFallidos((antes) => new Set(antes).add(indice)), []);
   const base = useId();
+  // Antes de hidratar (`navegador` nulo) es siempre la fila: el servidor y la primera pasada del cliente coinciden.
+  const modo = hayMaterial && navegador !== null && seMueve ? "pista" : "fila";
+
+  // El tramo que tenía el foco se tapa (`inert`): el foco pasa al mismo lugar del tramo nuevo, antes de que el navegador lo suelte.
+  useLayoutEffect(() => {
+    const antes = activoAntes.current;
+    activoAntes.current = activo;
+    const foco = enfocado.current;
+    if (modo !== "pista" || antes === activo || foco === null || foco.tramo !== antes) return;
+    const nuevo = pasos.current[activo];
+    const destino = (foco.enElControl ? nuevo?.querySelector<HTMLElement>("[data-control-giro]:not([hidden])") : null) ?? nuevo?.querySelector<HTMLElement>("[data-ver-la-ficha]");
+    destino?.focus({ preventScroll: true });
+  }, [activo, modo]);
+
+  // El alto del índice, para que el texto le deje su lugar (crece si los nombres van en dos filas).
+  useEffect(() => {
+    const elemento = refDelIndice.current;
+    const caja = escena.current;
+    if (modo !== "pista" || elemento === null || caja === null || typeof ResizeObserver === "undefined") return;
+    const observador = new ResizeObserver(([entrada]) => {
+      if (entrada === undefined) return;
+      const alto = entrada.borderBoxSize?.[0]?.blockSize ?? entrada.target.getBoundingClientRect().height;
+      caja.style.setProperty("--alto-del-indice", `${Math.ceil(alto)}px`);
+    });
+    observador.observe(elemento);
+    return () => observador.disconnect();
+  }, [modo]);
 
   if (diapositivas.length < MINIMO_DE_DIAPOSITIVAS) return null;
 
-  // Antes de hidratar (`navegador` nulo) es siempre la fila: el servidor y la primera pasada del cliente coinciden.
-  const modo = hayMaterial && navegador !== null && seMueve ? "pista" : "fila";
+  const alEnfocar = (evento: FocusEvent<HTMLOListElement>) => {
+    const paso = evento.target.closest<HTMLLIElement>("[data-paso]");
+    const tramo = paso === null ? -1 : pasos.current.indexOf(paso);
+    enfocado.current = tramo === -1 ? null : { tramo, enElControl: evento.target.closest("[data-control-giro]") !== null };
+  };
+  // Se olvida dónde estaba solo si el foco se fue a otra parte; si se perdió (el tramo se tapó), se recuerda para devolverlo.
+  const alDesenfocar = (evento: FocusEvent<HTMLOListElement>) => {
+    const siguiente = evento.relatedTarget;
+    if (siguiente instanceof Node && !evento.currentTarget.contains(siguiente)) enfocado.current = null;
+  };
   const idDelTitulo = `${base}-titulo`;
   const cantidad = diapositivas.length;
   const pista = { "--pasos": cantidad, "--avance": (activo + 1) / cantidad } as CSSProperties;
@@ -102,11 +146,14 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
             style={{ "--i": indice } as CSSProperties}
           />
         ))}
-        <div className="giros-escena">
-          <ol className="giros-lista">
+        <div ref={escena} className="giros-escena">
+          <ol className="giros-lista" onFocus={alEnfocar} onBlur={alDesenfocar}>
             {diapositivas.map((diapositiva, indice) => (
               <Paso
                 key={`${diapositiva.producto.id}-${indice}`}
+                referencia={(elemento) => {
+                  if (elemento !== null) pasos.current[indice] = elemento;
+                }}
                 diapositiva={diapositiva}
                 material={hayMaterial ? materiales[indice]! : null}
                 estado={modo === "pista" ? (indice < activo ? "antes" : indice === activo ? "activo" : "despues") : null}
@@ -125,7 +172,7 @@ export function Giros({ seccion, ajustes, manifiesto }: PropiedadesDeSeccion<Sec
             ))}
           </ol>
           {modo === "pista" ? (
-            <nav className="giros-indice" aria-label={textos.indice}>
+            <nav ref={refDelIndice} className="giros-indice" aria-label={textos.indice}>
               <div className="giros-riel" aria-hidden="true">
                 <span />
               </div>
@@ -152,6 +199,7 @@ const TAMANOS_DE_LA_FILA = `(max-width: ${ANCHO_DEL_GIRO_GRANDE - 1}px) 80vw, 20
 
 /** Un perfume de la lista: el giro (o la foto del CMS, sin material) y su texto, en la fila o como un tramo de la pista. */
 function Paso({
+  referencia,
   diapositiva,
   material,
   estado,
@@ -167,6 +215,7 @@ function Paso({
   alPedir,
   alFallar,
 }: {
+  referencia: (elemento: HTMLLIElement | null) => void;
   diapositiva: Diapositiva;
   /** El giro de este perfume, o nulo si la pasarela va con las fotos del CMS (falta el material de alguno). */
   material: MaterialDeGiro | null;
@@ -189,7 +238,7 @@ function Paso({
   const escalon = (orden: number) => ({ "--d": orden }) as CSSProperties;
 
   return (
-    <li className="giros-paso" data-paso="" {...(estado === null ? {} : { "data-estado": estado })} inert={estado !== null && estado !== "activo"}>
+    <li ref={referencia} className="giros-paso" data-paso="" {...(estado === null ? {} : { "data-estado": estado })} inert={estado !== null && estado !== "activo"}>
       <div className="giros-ventana">
         <div className="giros-marco">
           <div className="giros-marco-dentro">

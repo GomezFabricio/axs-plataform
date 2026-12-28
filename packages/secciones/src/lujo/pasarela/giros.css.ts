@@ -13,7 +13,10 @@ import { ANCHO_DEL_GIRO_GRANDE } from "../giro/fuente";
  * - `pista`: la pista mide `--pasos` veces 105 % del alto de la pantalla, con el escenario pegado (`position: sticky`) y un tramo por
  *   perfume; en el escenario, cada perfume sube con la cortina de la v2: el marco sube y su contenido baja lo mismo (`translate`), el nombre
  *   sale de una máscara y el resto entra en escalera de 70 ms (`--d`). El riel del índice avanza con la línea de tiempo de la pista
- *   (`view-timeline`) donde la hay y, donde no, por tramos con `--avance`.
+ *   (`view-timeline`) donde la hay y, donde no, por tramos con `--avance`. El texto de cada tramo va en la caja de arriba del índice,
+ *   que deja libre el alto que el índice mide (`--alto-del-indice`, lo pone `Giros`), y se centra adentro un poco más abajo del medio
+ *   (3 a 2), como la maqueta: aunque el índice vaya en dos o tres filas, no se pisan. En el celular los botones del índice no se ven
+ *   (la maqueta muestra solo el riel) pero siguen en el orden del foco y para el lector, y aparecen sobre el estudio al recibir el foco.
  *
  * Todo lo que se mueve (transiciones y animaciones) vive dentro de `CON_MOVIMIENTO`: con menos movimiento no hay nada que cancelar, y la
  * pista ni siquiera se arma. Solo `translate`, `scale` y `opacity`, con las curvas de la maqueta. Nada pone un `overflow` que haga scroll
@@ -28,6 +31,8 @@ const CABECERA_MOVIL = "var(--alto-de-cabecera, 64px)";
 const DESPUES_DEL_GIRO = "calc(46vw + clamp(40px, 5.5vw, 104px))";
 /** El borde derecho del texto: el margen de la página, alineado con el contenedor de 1360 px en pantallas anchas. */
 const BORDE_DERECHO = `max(${MARGEN}, calc((100vw - 1360px) / 2 + ${MARGEN}))`;
+/** Lo que el índice deja abajo, entre su última fila y el borde de la pantalla. */
+const INDICE_ABAJO = "clamp(20px, 4.5svh, 44px)";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const EXPO = "cubic-bezier(0.16, 1, 0.3, 1)";
 const PISTA = '.giros[data-modo="pista"]';
@@ -140,9 +145,6 @@ export const ESTILO_DE_LOS_GIROS = `.giros {
   line-height: 1.5;
   color: var(--texto-sobre-estudio-secundario);
 }
-.giros-notas li + li {
-  text-transform: lowercase;
-}
 .giros-notas li + li::before {
   content: ",";
   margin-right: 0.3em;
@@ -253,6 +255,7 @@ ${PISTA} .giros-centinela {
   pointer-events: none;
 }
 ${PISTA} .giros-escena {
+  --alto-del-indice: 6.5rem;
   position: sticky;
   top: 0;
   overflow: clip;
@@ -303,13 +306,23 @@ ${PISTA} [data-estado="antes"] .giros-marco-dentro {
   scale: 1.04;
 }
 ${PISTA} .giros-texto {
+  display: flex;
+  flex-direction: column;
   position: absolute;
-  top: calc(${CABECERA} + (100svh - ${CABECERA}) * 0.47);
+  top: calc(${CABECERA} + 24px);
+  bottom: calc(var(--alto-del-indice) + ${INDICE_ABAJO} + 24px);
   left: ${DESPUES_DEL_GIRO};
   right: ${BORDE_DERECHO};
   max-width: 40rem;
   padding: 0;
-  translate: 0 -50%;
+}
+${PISTA} .giros-texto::before,
+${PISTA} .giros-texto::after {
+  content: "";
+  flex: 3 1 0;
+}
+${PISTA} .giros-texto::after {
+  flex-grow: 2;
 }
 ${PISTA} .giros-paso:not([data-estado="activo"]) .giros-lt {
   opacity: 0;
@@ -350,9 +363,6 @@ ${PISTA} .giros-notas li {
   padding-block: 0.55rem;
   border-bottom: 1px solid var(--borde-sobre-estudio);
 }
-${PISTA} .giros-notas li + li {
-  text-transform: none;
-}
 ${PISTA} .giros-notas li + li::before {
   content: none;
 }
@@ -383,7 +393,7 @@ ${PISTA} .giros-ficha {
   gap: 0 clamp(10px, 1.4vw, 32px);
   position: absolute;
   z-index: 4;
-  bottom: clamp(20px, 4.5svh, 44px);
+  bottom: ${INDICE_ABAJO};
   left: ${DESPUES_DEL_GIRO};
   right: ${BORDE_DERECHO};
   padding-top: 0.9rem;
@@ -432,9 +442,6 @@ ${PISTA} .giros-ficha {
   }
 }
 @media (min-width: ${ANCHO_DEL_GIRO_GRANDE}px) and (max-height: 780px) {
-  ${PISTA} .giros-texto {
-    top: calc(${CABECERA} + (100svh - ${CABECERA}) * 0.42);
-  }
   ${PISTA} .giros-casa {
     font-size: 1.0625rem;
   }
@@ -451,9 +458,6 @@ ${PISTA} .giros-ficha {
   ${PISTA} .giros-notas li {
     padding: 0;
     border: 0;
-  }
-  ${PISTA} .giros-notas li + li {
-    text-transform: lowercase;
   }
   ${PISTA} .giros-notas li + li::before {
     content: ",";
@@ -480,11 +484,12 @@ ${PISTA} .giros-ficha {
     height: 54svh;
   }
   ${PISTA} .giros-texto {
+    display: block;
     top: calc(${CABECERA_MOVIL} + 54svh + 18px);
+    bottom: auto;
     left: ${MARGEN};
     right: ${MARGEN};
     max-width: none;
-    translate: none;
   }
   ${PISTA} .giros-casa {
     font-size: 0.9375rem;
@@ -503,9 +508,6 @@ ${PISTA} .giros-ficha {
   ${PISTA} .giros-notas li {
     padding: 0;
     border: 0;
-  }
-  ${PISTA} .giros-notas li + li {
-    text-transform: lowercase;
   }
   ${PISTA} .giros-notas li + li::before {
     content: ",";
@@ -537,7 +539,29 @@ ${PISTA} .giros-ficha {
     padding: 0;
   }
   .giros-indice button {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    margin: -1px;
+    padding: 0;
+    overflow: clip;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .giros-indice:focus-within {
+    gap: 0 1rem;
+    padding: 0.25rem ${MARGEN} 0.5rem;
+    background: var(--estudio);
+  }
+  .giros-indice:focus-within button {
+    position: static;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.35rem 0;
+    clip-path: none;
   }
 }
 @media ${CON_MOVIMIENTO} {
