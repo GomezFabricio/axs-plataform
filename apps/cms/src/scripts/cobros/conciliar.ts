@@ -18,7 +18,7 @@ import { ahoraDeLaCorrida } from "./ahoraDeLaCorrida.js";
  * del `--` son los de `permisos:clave-provisoria` (cabecera de `src/scripts/claveProvisoria.ts`).
  *
  * Imprime un resumen sin datos de ninguna clienta y sale con 0; con 1 si algo no se pudo conciliar (lo demás sí: la corrida siguiente lo
- * vuelve a mirar). Espera a `main()` con `await`: `payload run` termina el proceso apenas se resuelve la importación.
+ * vuelve a mirar). Si otra conciliación tiene el candado de la corrida, no hace nada, lo dice y sale con 0. Espera a `main()` con `await`: `payload run` termina el proceso apenas se resuelve la importación.
  */
 
 async function main(): Promise<number> {
@@ -45,6 +45,11 @@ async function main(): Promise<number> {
   const fijo = ahora;
   const deps = fijo === null ? deLaCorrida : { ...deLaCorrida, reloj: { ahora: () => new Date(fijo.getTime()) } };
   const resumen = await conciliar(payload, deps);
+  if (resumen.otraCorridaEnCurso) {
+    // No es una falla: la que está corriendo hace lo mismo. Si pasa seguido, una corrida tarda más que el intervalo que la programa.
+    console.log("Otra conciliación está corriendo: esta no hizo nada.");
+    return 0;
+  }
   console.log(`Avisos reprocesados: ${resumen.avisosReprocesados}. Pagos nuevos: ${resumen.pagosNuevos}. Revisiones abiertas: ${resumen.revisionesAbiertas}.`);
   console.log(
     `Cancelaciones repetidas: ${resumen.cancelacionesRepetidas}. Pedidos completados: ${resumen.pedidosCompletados}. Sucesos entregados: ${resumen.sucesosEntregados}.`,

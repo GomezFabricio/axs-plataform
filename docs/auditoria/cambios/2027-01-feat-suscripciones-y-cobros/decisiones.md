@@ -1277,3 +1277,21 @@ empezar. (8) **El comando** `cobros:conciliar` acepta `-- --ahora <ISO>` fuera d
 los que pasaron los cinco es un `find` menos; (5) contar también el primer pedido es sumar el intento en `cancelarDebitoAnterior`; (6) que un
 `pagoSinCobro` no nombre el pago es sacar el id del detalle y volver a abrirla cada hora después de resuelta. [Propuesta, a confirmar por
 Fabricio: el id del pago en el detalle de `pagoSinCobro`; reprocesar sin fin los avisos que pasaron los cinco intentos]
+
+**Nota a D84 (2026-12-28, ronda 1 de la revisión de la tarea 19):** reemplaza lo que (1) decía del candado y suma tres cosas. (1) **Sí hay
+candado de toda la corrida**, como pide la sección 10. La razón que daba (1) estaba mal: G7 fija cómo toma `conCandado` su candado de
+transacción, no prohíbe uno de la corrida. `conciliar` toma `pg_try_advisory_lock` de sesión con dos claves (`hashtext('cobros')`,
+`hashtext('cobros:conciliar')`, otro espacio que el de una sola clave de `conCandado`, así ninguna referencia choca), en una conexión propia
+del pool, fuera de toda transacción (D49), y lo suelta en un `finally` (si no puede, cierra la conexión, y Postgres lo suelta con ella). Si
+otra corrida lo tiene, esta no consulta ni escribe nada, devuelve el resumen en cero con `otraCorridaEnCurso: true` y el comando lo dice y
+sale con 0 (no es una falla; si pasa seguido, una corrida tarda más que su intervalo). Los candados por suscripción siguen igual y siguen
+cubriendo una corrida con un aviso. (2) **El paso 4 también mira los cobros únicos `rechazado`** con link: un intento rechazado deja el cobro
+`rechazado` (`aplicarPago` toma el estado del pago; un test lo fija) y no cierra la preferencia, que acepta otro pago hasta `venceEl`
+(`expiration_date_to`, D56). Se miran mientras `venceEl` no pasó hace más de `MARGEN_DE_UN_LINK_RECHAZADO_MS` (siete días): cubre un pago
+que entró sobre la hora y cuyo aviso se perdió. (3) **Un 4xx al completar el débito cortado de una suscripción que ya empezó** (la `activa`
+de una publicación, D80) deja la fila cancelada sin id y la suscripción sin débito vigente: la corrida abre `debitoCanceladoPorMercadoPago`
+para Axs con la suscripción (con el candado, sin repetir una abierta), así la clienta no se pausa a los ocho días sin haber tenido nunca un
+link. Una `pendiente` no la abre: quien la pidió está en el alta. (4) **Los avisos que pasaron los cinco intentos se reprocesan por
+`updatedAt`** (el que se probó hace más tiempo primero), no por `recibidoEn`: cada falla lo mueve al final, y uno que falla siempre (el aviso
+de prueba de Mercado Pago, con un `data.id` que no existe) no deja sin turno a los demás detrás del tope de 500. Además, (3) de D84 decía
+«`pendiente` o `activa`»: se completan los de toda suscripción automática no terminada. [Decidido por el controlador]

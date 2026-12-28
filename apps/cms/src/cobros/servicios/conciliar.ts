@@ -1,3 +1,4 @@
+import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { Payload, PayloadRequest, Where } from "payload";
 import { ReglaIncumplida } from "../../permisos/errores";
 import { idDeRelacion } from "../../permisos/persona";
@@ -12,7 +13,7 @@ import { conCandado } from "./candado";
 import { completarLinkCortado } from "./cobroUnico";
 import { anotarCancelacionQueNoEntro, cancelarDebitoAnterior } from "./debitos";
 import type { FilaDeDebito } from "./debitos";
-import { MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE, completarDebitoCortado } from "./iniciarSuscripcion";
+import { MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE, completarDebitoCortado, esUnaNegativa, suscripcionTerminada } from "./iniciarSuscripcion";
 import { INTENTOS_DE_UN_AVISO, procesarAviso, procesarAvisosPendientes } from "./procesarAviso";
 
 /**
@@ -38,8 +39,9 @@ import { INTENTOS_DE_UN_AVISO, procesarAviso, procesarAvisosPendientes } from ".
  * cancelaciones. **Nunca escribe el estado guardado por el paso del tiempo** (eso es de `cobros:avanzar`, nota a D81): los cambios que
  * deja son los de un pago aplicado, con sus propios sucesos.
  *
- * No toma un candado de toda la corrida (G7): todo lo que escribe lo escribe con el candado de la suscripción (o del cobro único, o del
- * aviso) y releyendo, así dos corridas a la vez, o una corrida y un aviso, no aplican nada dos veces. Una suscripción, un cobro o un aviso
+ * Toma el candado de toda la corrida (ver `conciliar`): si otra está corriendo, esta no hace nada. Aparte, todo lo que escribe lo escribe con
+ * el candado de la suscripción (o del cobro único, o del aviso, G7) y releyendo, así una corrida y un aviso a la vez no aplican nada dos
+ * veces. Una suscripción, un cobro o un aviso
  * que falla no frena a los demás: queda una línea en el log, sin datos de nadie, y la corrida siguiente lo vuelve a mirar.
  */
 
@@ -58,7 +60,16 @@ export interface ResumenDeConciliar {
   sucesosEntregados: number;
   /** Lo que no se pudo conciliar (está en el log): la corrida siguiente lo vuelve a mirar. */
   fallidas: number;
+  /** Otra conciliación tenía el candado de la corrida: esta no hizo nada. */
+  otraCorridaEnCurso: boolean;
 }
+
+/**
+ * La clave del candado de toda la corrida (sección 10): dos conciliaciones a la vez no se pisan. Se toma con la forma de dos claves
+ * (`pg_try_advisory_lock(hashtext('cobros'), hashtext(clave))`), que en Postgres es otro espacio que el de una sola clave de `conCandado`:
+ * ninguna referencia puede chocar con él.
+ */
+export const CLAVE_DEL_CANDADO_DE_LA_CORRIDA = "cobros:conciliar";
 
 /** Un aviso `recibido` más nuevo que esto lo procesa la ruta que lo recibió (sección 10, paso 1). */
 export const ANTIGUEDAD_DE_UN_AVISO_RECIBIDO_MS = 2 * 60_000;
@@ -67,6 +78,16 @@ export const ANTIGUEDAD_DE_UN_AVISO_RECIBIDO_MS = 2 * 60_000;
 export const INTENTOS_DE_UNA_CANCELACION = 5;
 
 const AVISOS_POR_CORRIDA = 500;
+
+/**
+ * Un cobro único `rechazado` sigue mirándose hasta una semana después de que venció su link (ronda 1): un intento rechazado no cierra la
+ * preferencia, que acepta otro pago hasta `venceEl` (D56), y el aviso de ese pago se puede haber perdido. La semana cubre un pago que entró
+ * sobre la hora y la corrida que lo tiene que ver.
+ */
+export const MARGEN_DE_UN_LINK_RECHAZADO_MS = 7 * 24 * 3_600_000;
+
+const DETALLE_DEL_DEBITO_QUE_NO_SE_CREO =
+  "Mercado Pago rechazó el débito que se pidió al empezar el servicio: el cliente no tiene ningún débito vigente y tiene que elegir cómo pagar.";
 
 const DETALLE_DEL_MISMO_PERIODO = "Hay dos cobros aprobados del mismo período: uno de los dos hay que devolverlo.";
 const DETALLE_DEL_MONTO_DEL_DEBITO = "El débito vigente cobra un monto distinto del de la suscripción.";
@@ -90,7 +111,7 @@ interface LecturaDeUnDebito {
 }
 
 function resumenVacio(): ResumenDeConciliar {
-  return { avisosReprocesados: 0, pagosNuevos: 0, revisionesAbiertas: 0, cancelacionesRepetidas: 0, pedidosCompletados: 0, sucesosEntregados: 0, fallidas: 0 };
+  return { avisosReprocesados: 0, pagosNuevos: 0, revisionesAbiertas: 0, cancelacionesRepetidas: 0, pedidosCompletados: 0, sucesosEntregados: 0, fallidas: 0, otraCorridaEnCurso: false };
 }
 
 /** Lo único de un error que llega al log: su nombre. El mensaje puede traer datos del pago o de la clienta. */
@@ -130,11 +151,13 @@ async function revisionesDesde(payload: Payload, id: number): Promise<number> {
 // Paso 1.
 
 async function reprocesarLosAvisos(payload: Payload, deps: Dependencias, resumen: ResumenDeConciliar): Promise<void> {
-  // Primero los que pasaron los cinco intentos, leídos antes: uno que llega a cinco en esta corrida no se prueba dos veces.
+  // Primero los que pasaron los cinco intentos, leídos antes: uno que llega a cinco en esta corrida no se prueba dos veces. Del que se
+  // probó hace más tiempo al más reciente (cada falla mueve `updatedAt`): uno que falla siempre (el aviso de prueba de Mercado Pago, con
+  // un `data.id` que no existe) pasa al final y no deja sin turno a los demás detrás del tope de la corrida (ronda 1).
   const { docs: pasados } = await payload.find({
     collection: "avisos-de-pago",
     where: { and: [{ estado: { equals: "fallido" } }, { intentos: { greater_than_equal: INTENTOS_DE_UN_AVISO } }] },
-    sort: ["recibidoEn", "id"],
+    sort: ["updatedAt", "id"],
     limit: AVISOS_POR_CORRIDA,
     depth: 0,
     overrideAccess: true,
@@ -161,8 +184,12 @@ async function completarLoCortado(payload: Payload, suscripciones: readonly Susc
     try {
       if ((await completarDebitoCortado(payload, s.id, deps)) !== null) resumen.pedidosCompletados += 1;
     } catch (error) {
-      if (esUnPedidoQueYaNoVale(error)) resumen.pedidosCompletados += 1;
-      else anotarLaFalla(payload, resumen, error, "cobros:conciliar no pudo completar un débito cortado: lo vuelve a pedir la corrida siguiente.", { suscripcion: s.id });
+      if (esUnPedidoQueYaNoVale(error)) {
+        resumen.pedidosCompletados += 1;
+        continue;
+      }
+      anotarLaFalla(payload, resumen, error, "cobros:conciliar no pudo completar un débito cortado: lo vuelve a pedir la corrida siguiente.", { suscripcion: s.id });
+      if (esUnaNegativa(error)) await avisarQueQuedoSinDebito(payload, s, deps, resumen);
     }
   }
 
@@ -184,6 +211,29 @@ async function completarLoCortado(payload: Payload, suscripciones: readonly Susc
       if (esUnPedidoQueYaNoVale(error)) resumen.pedidosCompletados += 1;
       else anotarLaFalla(payload, resumen, error, "cobros:conciliar no pudo completar un link cortado: lo vuelve a pedir la corrida siguiente.", { cobro: id });
     }
+  }
+}
+
+/**
+ * Mercado Pago dijo que no al débito cortado (un 4xx que es una negativa) y la fila quedó cancelada sin id (D79, ronda 1 b). Si la
+ * suscripción ya empezó (la `activa` que deja una publicación, D80) y no tiene otro débito vigente, nadie le va a dar un link a la clienta y
+ * se pausaría a los ocho días sin haberlo tenido nunca: abre una revisión `debitoCanceladoPorMercadoPago` para Axs, con el candado de la
+ * suscripción, sin repetir una abierta (ronda 1). Una `pendiente` no: está en el alta, delante de quien la pidió.
+ */
+async function avisarQueQuedoSinDebito(payload: Payload, s: Suscripcion, deps: Dependencias, resumen: ResumenDeConciliar): Promise<void> {
+  try {
+    await conCandado(payload, s.referencia, async (req) => {
+      const actual = await req.payload.findByID({ collection: "suscripciones", id: s.id, depth: 0, overrideAccess: true, req });
+      if (actual.estado === "pendiente" || suscripcionTerminada(actual, deps.reloj.ahora())) return;
+      if ((actual.debitos ?? []).some((fila) => fila.vigente === true)) return;
+      await abrirRevision(req, "debitoCanceladoPorMercadoPago", {
+        clienta: idDeRelacion(actual.clienta) ?? null,
+        suscripcion: actual.id,
+        detalle: DETALLE_DEL_DEBITO_QUE_NO_SE_CREO,
+      });
+    });
+  } catch (error) {
+    anotarLaFalla(payload, resumen, error, "cobros:conciliar no pudo abrir la revisión de un débito que no se creó.", { suscripcion: s.id });
   }
 }
 
@@ -346,11 +396,21 @@ async function conciliarUna(payload: Payload, s: Suscripcion, deps: Dependencias
   await detectar(payload, s, lecturas, pagos);
 }
 
-/** Paso 4: los pagos de cada cobro único `pendiente` con su link. */
+/**
+ * Paso 4: los pagos de cada cobro único con su link que todavía puede recibir uno: `pendiente`, o `rechazado` con el link vivo o vencido
+ * hace menos de `MARGEN_DE_UN_LINK_RECHAZADO_MS` (un intento rechazado no cierra la preferencia: ronda 1).
+ */
 async function conciliarLosLinks(payload: Payload, deps: Dependencias, resumen: ResumenDeConciliar): Promise<void> {
+  const desde = new Date(deps.reloj.ahora().getTime() - MARGEN_DE_UN_LINK_RECHAZADO_MS).toISOString();
   const { docs } = await payload.find({
     collection: "cobros",
-    where: { and: [{ estado: { equals: "pendiente" } }, { medio: { equals: "mercadoPago" } }, { idDelLink: { exists: true } }] },
+    where: {
+      and: [
+        { medio: { equals: "mercadoPago" } },
+        { idDelLink: { exists: true } },
+        { or: [{ estado: { equals: "pendiente" } }, { and: [{ estado: { equals: "rechazado" } }, { venceEl: { greater_than: desde } }] }] },
+      ],
+    },
     sort: "id",
     pagination: false,
     depth: 0,
@@ -371,8 +431,38 @@ async function todasLasSuscripciones(payload: Payload): Promise<Suscripcion[]> {
   return docs;
 }
 
-/** Corre `cobros:conciliar` con las dependencias que se le pasen (ver arriba). Devuelve qué hizo, sin datos de ninguna clienta. */
+/**
+ * Corre `cobros:conciliar` con las dependencias que se le pasen (ver arriba). Devuelve qué hizo, sin datos de ninguna clienta.
+ *
+ * Toma el candado de toda la corrida (sección 10, ronda 1): `pg_try_advisory_lock` de sesión, en una conexión propia del pool que se queda
+ * con él de punta a punta, fuera de toda transacción (D49: ninguna transacción espera al proveedor). Si otra corrida lo tiene, esta no hace
+ * nada y lo dice (`otraCorridaEnCurso`). Lo suelta al terminar, también si falla; si el proceso muere, Postgres lo suelta con la conexión.
+ * Los candados de cada suscripción (G7) siguen igual: este solo evita dos corridas a la vez, que se pagan en consultas al proveedor.
+ */
 export async function conciliar(payload: Payload, deps: DependenciasDeCobros): Promise<ResumenDeConciliar> {
+  const cliente = await (payload.db as unknown as PostgresAdapter).pool.connect();
+  let romperLaConexion = false;
+  try {
+    const { rows } = await cliente.query<{ tomado: boolean }>("select pg_try_advisory_lock(hashtext('cobros'), hashtext($1)) as tomado", [
+      CLAVE_DEL_CANDADO_DE_LA_CORRIDA,
+    ]);
+    if (rows[0]?.tomado !== true) return { ...resumenVacio(), otraCorridaEnCurso: true };
+    try {
+      return await correr(payload, deps);
+    } finally {
+      try {
+        await cliente.query("select pg_advisory_unlock(hashtext('cobros'), hashtext($1))", [CLAVE_DEL_CANDADO_DE_LA_CORRIDA]);
+      } catch {
+        // Sin poder soltarlo, la conexión se cierra en vez de volver al pool: Postgres lo suelta con ella.
+        romperLaConexion = true;
+      }
+    }
+  } finally {
+    cliente.release(romperLaConexion);
+  }
+}
+
+async function correr(payload: Payload, deps: DependenciasDeCobros): Promise<ResumenDeConciliar> {
   const resumen = resumenVacio();
   const desde = await ultimaRevision(payload);
 

@@ -9,7 +9,7 @@ import { ErrorDelProveedor, MENSAJE_PROVEEDOR_NO_RESPONDIO } from "@/cobros/puer
 import type { ProveedorDePagos } from "@/cobros/puertos";
 import { conCandado } from "@/cobros/servicios/candado";
 import { crearCobroUnico } from "@/cobros/servicios/cobroUnico";
-import { conciliar } from "@/cobros/servicios/conciliar";
+import { CLAVE_DEL_CANDADO_DE_LA_CORRIDA, conciliar } from "@/cobros/servicios/conciliar";
 import type { ResumenDeConciliar } from "@/cobros/servicios/conciliar";
 import { guardarAviso } from "@/cobros/servicios/guardarAviso";
 import { completarDebitoCortado } from "@/cobros/servicios/iniciarSuscripcion";
@@ -42,6 +42,7 @@ const SIN_NADA: ResumenDeConciliar = {
   pedidosCompletados: 0,
   sucesosEntregados: 0,
   fallidas: 0,
+  otraCorridaEnCurso: false,
 };
 /** Lo que el falso puede recibir de una corrida que no tiene nada cortado ni nada que cancelar: solo lecturas. */
 const LECTURAS: ReadonlyArray<keyof ProveedorDePagos> = ["consultarSuscripcion", "cobrosDeLaSuscripcion", "consultarCobroDelDebito", "consultarPago", "pagosPorReferencia"];
@@ -163,11 +164,17 @@ function transaccionesAbiertas(): number {
   return Object.keys((payload.db as unknown as PostgresAdapter).sessions).length;
 }
 
-/** Cuántos candados de cobros están tomados o esperando en esta base. */
-async function candados(): Promise<number> {
+/**
+ * Cuántos candados de cobros están tomados o esperando en esta base. Sin `conElDeLaCorrida`, no cuenta el de la corrida, que la conciliación
+ * tiene tomado de punta a punta en su propia conexión, fuera de toda transacción.
+ */
+async function candados(conElDeLaCorrida = false): Promise<number> {
+  const sinElDeLaCorrida = conElDeLaCorrida
+    ? sql``
+    : sql`and not (objsubid = 2 and objid = (hashtext(${CLAVE_DEL_CANDADO_DE_LA_CORRIDA})::bigint & 4294967295)::oid)`;
   const { rows } = (await (payload.db as unknown as PostgresAdapter).drizzle.execute(sql`
     select count(*)::int as total from pg_locks
-    where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database())
+    where locktype = 'advisory' and database = (select oid from pg_database where datname = current_database()) ${sinElDeLaCorrida}
   `)) as unknown as { rows: { total: number }[] };
   return rows[0]!.total;
 }
@@ -211,6 +218,50 @@ describe("los pagos que nunca avisaron (sección 10, paso 3)", () => {
     const guardado = await payload.findByID({ collection: "cobros", id: unico.id, depth: 0, overrideAccess: true });
     expect(guardado).toMatchObject({ estado: "aprobado", idDelPago: pago.id });
     expect(resumen.pagosNuevos).toBe(1);
+  });
+
+  it("un cobro único que quedó rechazado y cuyo link sigue vivo: un pago aprobado después, que no avisó, también se aplica", async () => {
+    const { clienta } = await unCaso();
+    const unico = await crearCobro(clienta, {
+      concepto: "diseno",
+      monto: 450000,
+      idDelLink: "preferencia-rechazada",
+      urlDePago: "https://pago.falso.invalid/pagar/preferencia-rechazada",
+      venceEl: new Date("2027-03-13T12:00:00-03:00").toISOString(),
+    });
+    const rechazado = deps.proveedor.simularPago(unico.referencia, "rechazado", { monto: pesos(450000) });
+    await conciliar(payload, deps);
+    // Un intento rechazado deja el cobro `rechazado` (aplicarPago toma el estado del pago).
+    expect(await payload.findByID({ collection: "cobros", id: unico.id, depth: 0, overrideAccess: true })).toMatchObject({
+      estado: "rechazado",
+      idDelPago: rechazado.id,
+    });
+
+    const aprobado = deps.proveedor.simularPago(unico.referencia, "aprobado", { monto: pesos(450000) });
+    const resumen = await conciliar(payload, deps);
+
+    expect(await payload.findByID({ collection: "cobros", id: unico.id, depth: 0, overrideAccess: true })).toMatchObject({
+      estado: "aprobado",
+      idDelPago: aprobado.id,
+    });
+    expect(resumen.pagosNuevos).toBe(1);
+  });
+
+  it("un cobro único rechazado cuyo link venció hace más de una semana ya no se consulta", async () => {
+    const { clienta } = await unCaso();
+    const viejo = await crearCobro(clienta, {
+      concepto: "diseno",
+      monto: 450000,
+      estado: "rechazado",
+      idDelLink: "preferencia-vencida",
+      urlDePago: "https://pago.falso.invalid/pagar/preferencia-vencida",
+      venceEl: new Date("2027-03-03T21:29:00-03:00").toISOString(),
+    });
+
+    await conciliar(payload, deps);
+
+    const consultadas = deps.proveedor.llamadas.filter(({ metodo }) => metodo === "pagosPorReferencia").map(({ argumentos }) => argumentos[0]);
+    expect(consultadas).not.toContain(viejo.referencia);
   });
 
   it("dos cobros aprobados con el mismo periodoDesde abren cobroDuplicado", async () => {
@@ -336,6 +387,31 @@ describe("los avisos que quedaron (sección 10, paso 1)", () => {
     await conciliar(payload, deps);
     expect((await avisoGuardado(id)).estado).toBe("procesado");
     expect(await cobrosDe(clienta)).toHaveLength(1);
+  });
+});
+
+describe("los avisos que pasaron los cinco intentos, por turno", () => {
+  it("se reprocesan del que se tocó hace más tiempo al más reciente: uno que falla siempre no tapa a los demás", async () => {
+    const { debito } = await unCaso();
+    const primero = deps.proveedor.cobrarDebito(debito.id, "aprobado").pago;
+    const segundo = deps.proveedor.cobrarDebito(debito.id, "aprobado").pago;
+    const idPrimero = await guardarElAvisoDe(primero, "payment");
+    const idSegundo = await guardarElAvisoDe(segundo, "payment");
+    // El primero llegó antes pero falló hace un rato; el segundo llegó después y lleva más tiempo sin probarse.
+    await payload.db.updateOne({ collection: "avisos-de-pago", id: idPrimero, data: { estado: "fallido", intentos: 7 } });
+    await payload.db.updateOne({ collection: "avisos-de-pago", id: idSegundo, data: { estado: "fallido", intentos: 5 } });
+    await (payload.db as unknown as PostgresAdapter).drizzle.execute(sql`
+      update avisos_de_pago set updated_at = case id when ${idPrimero} then now() else now() - interval '1 day' end
+      where id in (${idPrimero}, ${idSegundo})`);
+    const antes = deps.proveedor.llamadas.length;
+
+    await conciliar(payload, deps);
+
+    const pagosConsultados = deps.proveedor.llamadas
+      .slice(antes)
+      .filter(({ metodo }) => metodo === "consultarPago")
+      .map(({ argumentos }) => argumentos[0]);
+    expect(pagosConsultados.slice(0, 2)).toEqual([segundo.id, primero.id]);
   });
 });
 
@@ -476,7 +552,7 @@ describe("los pedidos que se cortaron (sección 10, paso 2; D58, nota a D74)", (
   });
 
   it("con un 4xx que dice que no, la fila sin id queda cancelada y no se vuelve a pedir", async () => {
-    const { suscripcion } = await conUnPedidoCortado();
+    const { clienta, suscripcion } = await conUnPedidoCortado();
     const pedir = vi.spyOn(deps.proveedor, "crearSuscripcion");
     pedir.mockRejectedValueOnce(new ErrorDelProveedor("Mercado Pago rechazó el pedido.", 400, "crearSuscripcion"));
     vi.spyOn(payload.logger, "error").mockImplementation(() => undefined);
@@ -486,6 +562,22 @@ describe("los pedidos que se cortaron (sección 10, paso 2; D58, nota a D74)", (
 
     await conciliar(payload, deps);
     expect(pedir.mock.calls.map(([, clave]) => clave)).toEqual([`${suscripcion.referencia}-1`]);
+    // Una pendiente no empezó: quien la pidió está en el alta, y no hay nada que avisarle a Axs.
+    expect(await revisionesDe(clienta)).toEqual([]);
+  });
+
+  it("con un 4xx sobre el débito que dejó una publicación (activa), abre una revisión para Axs, una sola vez", async () => {
+    const { clienta, suscripcion } = await conUnPedidoCortado("activa");
+    vi.spyOn(deps.proveedor, "crearSuscripcion").mockRejectedValueOnce(new ErrorDelProveedor("Mercado Pago rechazó el pedido.", 400, "crearSuscripcion"));
+    vi.spyOn(payload.logger, "error").mockImplementation(() => undefined);
+
+    await conciliar(payload, deps);
+    await conciliar(payload, deps);
+
+    expect((await leer(suscripcion)).debitos).toMatchObject([{ intento: 1, estado: "cancelado", vigente: false, idDelDebito: null }]);
+    const [revision, ...otras] = await revisionesDe(clienta);
+    expect(otras).toEqual([]);
+    expect(revision).toMatchObject({ tipo: "debitoCanceladoPorMercadoPago", suscripcion: suscripcion.id, resueltaEn: null });
   });
 
   it("un débito pedido de una suscripción terminada no se pide", async () => {
@@ -682,18 +774,43 @@ describe("la corrida", () => {
     expect((await leer(suscripcion)).pagadoHasta).toBe(UN_MES_DESPUES);
   });
 
-  it("dos corridas a la vez aplican el pago una sola vez y no abren dos veces la misma revisión", async () => {
+  it("dos corridas a la vez: la segunda no hace nada y lo dice (el candado de la corrida)", async () => {
     const { clienta, suscripcion, debito } = await unCaso();
     deps.proveedor.cobrarDebito(debito.id, "aprobado");
     deps.proveedor.simularPago(suscripcion.referencia, "aprobado", { monto: MONTO });
     await deps.proveedor.cambiarMontoDeSuscripcion(debito.id, pesos(31900));
     deps.proveedor.demorar("consultarPago", 100);
 
-    await Promise.all([conciliar(payload, deps), conciliar(payload, deps)]);
+    const resumenes = await Promise.all([conciliar(payload, deps), conciliar(payload, deps)]);
 
+    expect(resumenes.filter((resumen) => resumen.otraCorridaEnCurso)).toEqual([{ ...SIN_NADA, otraCorridaEnCurso: true }]);
+    expect(resumenes.filter((resumen) => !resumen.otraCorridaEnCurso).map((resumen) => resumen.pagosNuevos)).toEqual([1]);
     expect(await cobrosDe(clienta)).toHaveLength(1);
     expect((await leer(suscripcion)).pagadoHasta).toBe(UN_MES_DESPUES);
     expect((await revisionesDe(clienta)).map((revision) => revision.tipo).sort()).toEqual(["montoDistinto", "pagoSinCobro"]);
+  });
+
+  it("con otra corrida en curso no consulta a Mercado Pago ni escribe nada; cuando termina, la siguiente corre", async () => {
+    const { clienta, debito } = await unCaso();
+    deps.proveedor.cobrarDebito(debito.id, "aprobado");
+    const cliente = await (payload.db as unknown as PostgresAdapter).pool.connect();
+    try {
+      const { rows } = await cliente.query("select pg_try_advisory_lock(hashtext('cobros'), hashtext($1)) as tomado", [CLAVE_DEL_CANDADO_DE_LA_CORRIDA]);
+      expect(rows[0]?.tomado).toBe(true);
+      const antes = deps.proveedor.llamadas.length;
+      const guardado = await loGuardado();
+
+      expect(await conciliar(payload, deps)).toEqual({ ...SIN_NADA, otraCorridaEnCurso: true });
+      expect(deps.proveedor.llamadas.length).toBe(antes);
+      expect(await loGuardado()).toBe(guardado);
+    } finally {
+      await cliente.query("select pg_advisory_unlock(hashtext('cobros'), hashtext($1))", [CLAVE_DEL_CANDADO_DE_LA_CORRIDA]);
+      cliente.release();
+    }
+
+    expect((await conciliar(payload, deps)).otraCorridaEnCurso).toBe(false);
+    expect(await cobrosDe(clienta)).toHaveLength(1);
+    expect(await candados(true)).toBe(0);
   });
 
   it("una suscripción que falla no frena a las demás", async () => {
@@ -719,7 +836,9 @@ describe("la corrida", () => {
     const resumen = await conciliar(payload, deps);
 
     expect(Object.keys(resumen)).toEqual(Object.keys(SIN_NADA));
-    expect(Object.values(resumen).every((valor) => Number.isInteger(valor))).toBe(true);
+    const { otraCorridaEnCurso, ...numeros } = resumen;
+    expect(otraCorridaEnCurso).toBe(false);
+    expect(Object.values(numeros).every((valor) => Number.isInteger(valor))).toBe(true);
     const texto = JSON.stringify(resumen);
     for (const dato of [clienta.nombre, CORREO, suscripcion.referencia, debito.id]) expect(texto).not.toContain(dato);
   });
