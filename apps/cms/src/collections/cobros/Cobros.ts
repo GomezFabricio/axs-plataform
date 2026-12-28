@@ -128,6 +128,13 @@ const campos: Field[] = [
   },
   { name: "venceEl", label: "Vence el", type: "date", admin: { date: { pickerAppearance: "dayAndTime" }, description: "Hasta cuándo se puede pagar (link o transferencia)." } },
   {
+    name: "idDelLink",
+    label: "Id del link",
+    type: "text",
+    admin: { description: "En un cobro único por Mercado Pago, el id de la preferencia. Vacío mientras el link está pedido y Mercado Pago no contestó (D58)." },
+  },
+  { name: "urlDePago", label: "Dirección de pago", type: "text", admin: { description: "El link de Checkout Pro que abre quien paga." } },
+  {
     name: "transferencia",
     label: "Transferencia",
     type: "group",

@@ -2978,6 +2978,14 @@ export interface Cobro {
    * Hasta cuándo se puede pagar (link o transferencia).
    */
   venceEl?: string | null;
+  /**
+   * En un cobro único por Mercado Pago, el id de la preferencia. Vacío mientras el link está pedido y Mercado Pago no contestó (D58).
+   */
+  idDelLink?: string | null;
+  /**
+   * El link de Checkout Pro que abre quien paga.
+   */
+  urlDePago?: string | null;
   transferencia?: {
     informadaEn?: string | null;
     datosQueInformo?: string | null;
@@ -3640,6 +3648,8 @@ export interface CobrosSelect<T extends boolean = true> {
   aprobadoEn?: T;
   diasAdelantados?: T;
   venceEl?: T;
+  idDelLink?: T;
+  urlDePago?: T;
   transferencia?:
     | T
     | {

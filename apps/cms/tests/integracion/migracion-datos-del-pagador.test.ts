@@ -9,7 +9,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 /**
  * La migración de los datos del pagador (tarea 14 del proyecto de suscripciones y cobros, D79): dos columnas de texto opcionales en
- * `suscripciones`, `correo_del_pagador` y `url_de_retorno`. Es la última registrada, la primera que baja: su `down()` corre las negativas
+ * `suscripciones`, `correo_del_pagador` y `url_de_retorno`. Su `down()` corre las negativas
  * de toda la tanda (que trae la suya primera) y después la propia, y se niega, sin tocar nada, si alguna suscripción tiene alguno de los
  * dos datos (D52). La negativa propia, sin la de la tanda, se prueba en `migracion-datos-del-pagador-sin-la-tanda.test.ts`.
  */
@@ -49,9 +49,10 @@ async function conDatos(datos: { correoDelPagador?: string | null; urlDeRetorno?
 }
 
 describe("la migración de los datos del pagador", () => {
-  it("es la última registrada, después de la cortesía de las clientas: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(DATOS.name);
-    expect(migrations.at(-2)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+  it("va después de la cortesía de las clientas y antes del link de los cobros, que es la última registrada y baja antes", () => {
+    expect(migrations.at(-2)?.name).toBe(DATOS.name);
+    expect(migrations.at(-3)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_link_de_los_cobros")).toBe(true);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: las suscripciones que ya estaban no cambian", async () => {

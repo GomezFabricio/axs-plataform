@@ -99,10 +99,11 @@ async function clientasSinSuscripcionViva(): Promise<number> {
 }
 
 describe("la migración de la cortesía de las clientas", () => {
-  it("es la anteúltima registrada: la de los datos del pagador baja antes", () => {
-    expect(migrations.at(-2)?.name).toBe(CORTESIA.name);
-    expect(migrations.at(-3)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_datos_del_pagador")).toBe(true);
+  it("va antes de las de los datos del pagador y el link de los cobros, que bajan antes", () => {
+    expect(migrations.at(-3)?.name).toBe(CORTESIA.name);
+    expect(migrations.at(-4)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_link_de_los_cobros")).toBe(true);
   });
 
   it("le da cortesía a cada clienta sin suscripción viva y a ninguna dos veces", async () => {

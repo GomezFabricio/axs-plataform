@@ -25,12 +25,12 @@ import { conLosTiposEnElMolde } from "../soporte/moldeSinTipo";
 
 /**
  * La tanda de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y las migraciones que les siguen (los productos, las
- * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants, los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas y los datos del pagador) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
+ * fotos, el género y la familia, el catálogo extendido, las secciones exclusivas de decants, los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador y el link de los cobros) baja entera o no baja (D91 del molde de marca personal). Payload revierte el último lote de la más nueva a la más
  * vieja, una transacción por migración, y corta en la primera que falla: si cualquiera de la tanda se va a negar, la primera que
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_datos_del_pagador");
+const TANDA = migracionesEntre("_marca_personal_valores", "_link_de_los_cobros");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -63,7 +63,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas y la de los datos del pagador, que es la última registrada", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador y la del link de los cobros, que es la última registrada", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -93,6 +93,7 @@ describe("la tanda de los moldes al bajar", () => {
       "suscripciones_y_cobros",
       "cortesia_de_las_clientas",
       "datos_del_pagador",
+      "link_de_los_cobros",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });
@@ -186,7 +187,18 @@ describe("la tanda de los moldes al bajar", () => {
     }
   });
 
-  it("una suscripción con el correo de quien paga: cada una se niega por ella, y es la primera negativa de la tanda", async () => {
+  it("un cobro con su link de pago: cada una se niega por él, y es la primera negativa de la tanda", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const cobro = await crearCobro(clienta, { concepto: "extra", extra: "dominio", idDelLink: "preferencia-1", urlDePago: "https://pago.ejemplo.invalid/1" });
+
+    try {
+      await cadaUnaSeNiega("No se puede revertir el link de los cobros: la tabla «cobros» tiene datos. Revertir borraría cobros o registros.");
+    } finally {
+      await limpiarSinTaparElFallo(() => payload.db.deleteOne({ collection: "cobros", where: { id: { equals: cobro.id } } }));
+    }
+  });
+
+  it("una suscripción con el correo de quien paga: cada una se niega por ella, y habla antes que la cortesía y la tabla de cobros", async () => {
     const clienta = await crearClienta({ sinSuscripcion: true });
     const suscripcion = await crearSuscripcion(clienta, { estado: "pendiente", pagadoHasta: null, correoDelPagador: "pagadora@ejemplo.invalid" });
 

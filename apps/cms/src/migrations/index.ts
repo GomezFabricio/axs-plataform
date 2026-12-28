@@ -44,6 +44,7 @@ import * as migration_20261228_021500_parametros_de_cobros from './20261228_0215
 import * as migration_20261228_041500_suscripciones_y_cobros from './20261228_041500_suscripciones_y_cobros';
 import * as migration_20261228_061500_cortesia_de_las_clientas from './20261228_061500_cortesia_de_las_clientas';
 import * as migration_20261228_081500_datos_del_pagador from './20261228_081500_datos_del_pagador';
+import * as migration_20261228_101500_link_de_los_cobros from './20261228_101500_link_de_los_cobros';
 
 export const migrations = [
   {
@@ -275,5 +276,10 @@ export const migrations = [
     up: migration_20261228_081500_datos_del_pagador.up,
     down: migration_20261228_081500_datos_del_pagador.down,
     name: '20261228_081500_datos_del_pagador',
+  },
+  {
+    up: migration_20261228_101500_link_de_los_cobros.up,
+    down: migration_20261228_101500_link_de_los_cobros.down,
+    name: '20261228_101500_link_de_los_cobros',
   },
 ];
