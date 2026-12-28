@@ -149,6 +149,10 @@ export const ESTILO_DE_LOS_GIROS = `.giros {
   content: ",";
   margin-right: 0.3em;
 }
+/* El CMS guarda las notas en minúscula: cada una empieza en mayúscula, como en la vitrina y la ficha. */
+.giros-notas li::first-letter {
+  text-transform: uppercase;
+}
 .giros-cuando {
   margin: 0;
   font-size: 0.9375rem;

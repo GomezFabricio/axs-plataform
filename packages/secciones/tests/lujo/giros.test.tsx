@@ -489,8 +489,10 @@ describe("el texto y el índice", () => {
     expect(texto).not.toMatch(/translate: 0 -50%/);
   });
 
-  it("las notas se ven como las escribió el cliente: la hoja no les cambia mayúsculas ni minúsculas", () => {
-    expect(ESTILO_DE_LOS_GIROS).not.toMatch(/\.giros-notas[^{]*\{[^}]*text-transform/);
+  it("cada nota empieza en mayúscula por CSS, como en la vitrina y la ficha, y la hoja no pasa ninguna a minúscula (M6 de la tarea 9)", () => {
+    // El CMS guarda las notas simples en minúscula: la primera letra de cada una se lee en mayúscula, como «Manzana, Canela» de la v5.
+    expect(ESTILO_DE_LOS_GIROS).toMatch(/\.giros-notas li::first-letter\s*\{[^}]*text-transform:\s*uppercase/);
+    expect(ESTILO_DE_LOS_GIROS).not.toMatch(/\.giros-notas[^{]*\{[^}]*text-transform:\s*lowercase/);
   });
 });
 
