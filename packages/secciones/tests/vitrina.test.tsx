@@ -7,6 +7,7 @@ import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { ProveedorDeMovimiento, REGISTRO_DE_CATALOGO } from "../src";
+import { textoDelContador } from "../src/catalogo/vitrina/Vitrina";
 import { ESTILO_DE_LA_VITRINA } from "../src/catalogo/vitrina/vitrina.css";
 
 /**
@@ -120,9 +121,11 @@ describe("la vitrina, desde el servidor", () => {
     expect(enlaces[1]).toBe(`#perfume/${seccion.productos[1]!.ancla}`);
   });
 
-  it("la foto del decant no está en el HTML hasta el primer puntero", () => {
+  it("la foto del decant no está en la grilla del HTML hasta el primer puntero", () => {
     const seccion = vitrina();
-    const html = renderToStaticMarkup(<Vitrina seccion={seccion} ajustes={AJUSTES} />);
+    // La ficha de cada perfume, que el servidor deja al final de la sección para quien no tiene JavaScript (tarea 11), sí la tiene,
+    // en diferido y escondida: lo que se mira acá es la tarjeta.
+    const html = servidor(seccion).querySelector("[data-grilla]")!.innerHTML;
 
     for (const producto of seccion.productos) expect(html).not.toContain(producto.imagenDelDecant!.url);
     // La foto 1 sí: es lo que se ve.
@@ -141,7 +144,7 @@ describe("la vitrina, desde el servidor", () => {
     expect(leyenda!.closest("[data-foto]")).toBeNull();
     expect(tarjeta.querySelector("[data-foto]")!.nextElementSibling).toBe(leyenda);
     // Las demás no son ilustrativas: no llevan leyenda.
-    expect(servidor(seccion, conTexto).querySelectorAll("[data-leyenda-ilustrativa]").length).toBe(1);
+    expect(servidor(seccion, conTexto).querySelector("[data-grilla]")!.querySelectorAll("[data-leyenda-ilustrativa]").length).toBe(1);
   });
 
   it("sin el texto de la leyenda (decants, D8) una foto ilustrativa no lleva leyenda", () => {
@@ -263,6 +266,15 @@ describe("la vitrina, desde el servidor", () => {
     // Ningún texto del componente: la cantidad se pone donde el cliente escribió {n}.
     const otra = servidor({ ...seccion, textos: { ...seccion.textos, contador: "Hay {n} para probar" } }).querySelector("[data-contador]");
     expect(otra?.textContent).toBe(`Hay ${seccion.productos.length} para probar`);
+  });
+
+  it("el singular también pone la cantidad donde el cliente escribió {n} (m-a de la revisión de la tarea 10)", () => {
+    const { textos } = vitrina();
+
+    expect(textoDelContador({ ...textos, contadorDeUno: "Se ve {n} perfume" }, 1)).toBe("Se ve 1 perfume");
+    expect(textoDelContador({ ...textos, contadorDeUno: "Queda {n}: {n} para probar" }, 1)).toBe("Queda 1: 1 para probar");
+    // Sin el marcador, el texto tal cual (el de partida, «Se ve 1 perfume»).
+    expect(textoDelContador(textos, 1)).toBe(textos.contadorDeUno);
   });
 
   it("sin productos no se dibuja", () => {

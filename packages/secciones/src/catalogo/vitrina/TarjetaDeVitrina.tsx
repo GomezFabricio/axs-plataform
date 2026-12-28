@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ajustes, Producto } from "@axs/cms-client";
-import { useState, type PointerEvent, type ReactNode } from "react";
+import { useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { hayArchivo } from "../../archivos";
 import { Icono } from "../../basicos/Icono";
 import { ImagenOSilueta } from "../../basicos/ImagenOSilueta";
@@ -16,8 +16,10 @@ import { unirLista } from "../../basicos/unirLista";
  *
  * Es un solo enlace por perfume (DP9): el nombre lleva a `#perfume/<ancla>`, con el ancla del contrato (G4), y se estira sobre toda la
  * tarjeta, así tocar la foto o el precio también abre la ficha. Su nombre para el lector lo arman la casa y el nombre; «Ver la ficha»
- * se ve pero no es otro enlace ni se lee dos veces. La ficha, su estado y a quién vuelve el foco al cerrarla son de la tarea 11
- * (`usarFichaPorDireccion`, L3 del preflight): acá no hay ningún estado de la ficha.
+ * se ve pero no es otro enlace ni se lee dos veces. Sin JavaScript, el enlace lleva a la ficha que el servidor dejó en la página
+ * (`:target`); con JavaScript, el clic llama a `alAbrir` en lugar de seguir el enlace: la ficha, su estado y a quién vuelve el foco al
+ * cerrarla son de `usarFichaPorDireccion` (L3 del preflight). Un clic con una tecla (Ctrl, Cmd, Mayús) o con la rueda sigue el
+ * enlace como siempre.
  *
  * La foto del decant (`imagenDelDecant`) aparece al pasar el puntero, encima de la foto 1, y se baja recién la primera vez que entra un
  * mouse: no está en el HTML del servidor ni se pide con el dedo. Entra cuando terminó de llegar (`data-lista`), así no se ve a medio
@@ -37,12 +39,14 @@ export function TarjetaDeVitrina({
   verLaFicha,
   textosDePrecios,
   textosDeFotos,
+  alAbrir,
 }: {
   producto: Producto;
   prefijo: string;
   verLaFicha: string;
   textosDePrecios: Ajustes["textosDePrecios"];
   textosDeFotos: Ajustes["textosDeFotos"];
+  alAbrir?: () => void;
 }): ReactNode {
   const [conElDecant, setConElDecant] = useState(false);
   const [decantListo, setDecantListo] = useState(false);
@@ -51,6 +55,12 @@ export function TarjetaDeVitrina({
   const decant = producto.imagenDelDecant !== null && hayArchivo(producto.imagenDelDecant) ? producto.imagenDelDecant : null;
   const primera = producto.presentaciones[0];
   const notas = unirLista(producto.notasSimples);
+
+  function alTocarElEnlace(evento: MouseEvent<HTMLAnchorElement>) {
+    if (alAbrir === undefined || evento.button !== 0 || evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    evento.preventDefault();
+    alAbrir();
+  }
 
   function alEntrarElPuntero(evento: PointerEvent<HTMLElement>) {
     if (decant !== null && evento.pointerType === "mouse") setConElDecant(true);
@@ -77,7 +87,14 @@ export function TarjetaDeVitrina({
         {producto.casa}
       </p>
       <h3 className="vitrina-nombre" style={{ fontFamily: "var(--fuente-texto)" }}>
-        <a id={nombre} className="vitrina-enlace" href={`#perfume/${producto.ancla}`} aria-labelledby={`${casa} ${nombre}`}>
+        <a
+          id={nombre}
+          className="vitrina-enlace"
+          href={`#perfume/${producto.ancla}`}
+          aria-labelledby={`${casa} ${nombre}`}
+          data-abre-la-ficha={producto.id}
+          onClick={alTocarElEnlace}
+        >
           {producto.nombre}
         </a>
       </h3>

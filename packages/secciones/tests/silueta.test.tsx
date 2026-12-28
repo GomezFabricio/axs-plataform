@@ -193,7 +193,7 @@ describe("la silueta en las secciones de catálogo", () => {
     // productos, que sin póster dibuja la foto del producto del CMS (H10 del escaneo). La tarea 12 suma la versión estática del
     // producto estrella, que hace lo mismo. La tarea 14 suma la portada de cada pieza de los contenidos (`PiezaDeContenido`, que
     // comparten la tira y la cuadrícula). La tarea 9 del rediseño de los sitios suma la pasarela de giros, que sin el material de todos
-    // dibuja la fila con las fotos del CMS, y la tarea 10 la tarjeta de la vitrina.
+    // dibuja la fila con las fotos del CMS, la tarea 10 la tarjeta de la vitrina y la tarea 11 su ficha.
     expect(dibujan.sort()).toEqual([
       "src/catalogo/catalogo/FichaDeProducto.tsx",
       "src/catalogo/catalogo/Lista.tsx",
@@ -208,6 +208,7 @@ describe("la silueta en las secciones de catálogo", () => {
       "src/catalogo/promociones/Precios.tsx",
       "src/catalogo/promociones/Vitrina.tsx",
       "src/catalogo/sobreMi/FotoAlCostado.tsx",
+      "src/catalogo/vitrina/FichaDeVitrina.tsx",
       "src/catalogo/vitrina/TarjetaDeVitrina.tsx",
       "src/lujo/estrella/SecuenciaEstatica.tsx",
       "src/lujo/pasarela/Giros.tsx",

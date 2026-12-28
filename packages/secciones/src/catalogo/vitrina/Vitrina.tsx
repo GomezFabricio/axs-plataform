@@ -1,15 +1,19 @@
 "use client";
 
 import { anclaDe, ETIQUETAS_DE_LOS_FILTROS, MARCADOR_DE_LA_CANTIDAD, type GrupoDeFiltro } from "@axs/cms-client/claves";
-import type { Ajustes, SeccionDeCatalogo } from "@axs/cms-client";
-import { useContext, useId, type ReactNode, type RefObject } from "react";
+import type { Ajustes, Producto, SeccionDeCatalogo } from "@axs/cms-client";
+import { useContext, useEffect, useId, useMemo, useRef, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import type { PropiedadesDeSeccion } from "../../renderizador/registro";
 import { BotonDeAccion } from "../../basicos/BotonDeAccion";
+import { Icono } from "../../basicos/Icono";
 import { ContextoDeMovimiento } from "../../movimiento/seMueve";
 import { seMueveSegun } from "../../movimiento/seMueveSegun";
 import { PieDelCatalogo, filtrosDe, useCatalogo, type Filtro, type GrupoConOpciones } from "../catalogo/partes";
 import { EstiloDelCatalogo } from "../catalogo/piezas";
+import { usarFichaPorDireccion } from "./direccion";
 import { EtiquetaDelDecant, perfumeDeLaEtiqueta } from "./EtiquetaDelDecant";
+import { FichaDeVitrina } from "./FichaDeVitrina";
+import { ESTILO_DE_LA_FICHA_DE_LA_VITRINA } from "./ficha.css";
 import { TarjetaDeVitrina } from "./TarjetaDeVitrina";
 import { ESTILO_DE_LA_VITRINA } from "./vitrina.css";
 
@@ -24,9 +28,15 @@ import { ESTILO_DE_LA_VITRINA } from "./vitrina.css";
  *   (`useCatalogo`): un valor por grupo, tocar el elegido lo suelta y «Todos» suelta todo. El contador dice cuántos se ven
  *   (`textoDelContador`) en una región viva que el lector anuncia al filtrar; sin resultados, dice el texto de «Sin resultados».
  * - **La grilla**, con una tarjeta por perfume (`TarjetaDeVitrina`): el servidor dibuja los primeros 12 con sus fotos, nombres, notas y
- *   precios, y «Ver más» suma de a 12, como la grilla. Cada tarjeta es el enlace a `#perfume/<ancla>`; la ficha la monta la tarea 11.
+ *   precios, y «Ver más» suma de a 12, como la grilla. Cada tarjeta es el enlace a `#perfume/<ancla>`, a su ficha.
  * - **La celda de ayuda**, al final de la grilla, si la sección la trae: el título, el texto y el botón de la acción de la sección (el
  *   de WhatsApp lleva su logo, `soloWhatsApp`).
+ *
+ * - **La ficha de cada perfume** (`FichaDeVitrina`, tarea 11), con dirección (DP9): sin JavaScript, el servidor deja todas al final de
+ *   la sección (`FichaSinJavaScript`, escondidas por la hoja) y `:target` muestra la de la dirección encima de la página, con un enlace
+ *   de cerrar que vuelve a la sección. Con JavaScript, la sección se marca (`data-con-js`, así la regla de `:target` deja de valer) y la
+ *   ficha es un `<dialog>` modal (`DialogoDeLaFicha`) que abren la tarjeta, la dirección al entrar y cada `hashchange` (el «Ver la ficha»
+ *   de la pasarela de giros, DP15): `usarFichaPorDireccion` es dueño de cuál está abierta, de la dirección y del foco (L3).
  *
  * El contenido mide 1232 px, el contenedor de 1360 de la maqueta menos sus márgenes: así su borde cae donde caen la cabecera y las
  * secciones de lujo de la página (no en los 1160 de las demás secciones de catálogo). Nada de lo que se ve espera a JavaScript: la
@@ -38,14 +48,28 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
   const catalogo = useCatalogo(seccion.productos, filtros?.map(({ grupo }) => grupo) ?? []);
   const conEstiloQueSeMueve = seMueveSegun(useContext(ContextoDeMovimiento), false);
   const prefijo = useId();
+  const anclas = useMemo(() => new Map(seccion.productos.map((producto) => [producto.id, producto.ancla])), [seccion.productos]);
+  const ficha = usarFichaPorDireccion(anclas);
+  const conJavaScript = useSyncExternalStore(sinSuscripcion, enElNavegador, enElServidor);
   if (seccion.productos.length === 0) return null;
+  const abierto = ficha.abierta === null ? null : (seccion.productos.find((producto) => producto.id === ficha.abierta) ?? null);
   const deLaEtiqueta = perfumeDeLaEtiqueta(seccion);
 
   return (
-    <section id={anclaDe(seccion.tipo)} className="vitrina" data-vitrina="" {...(conEstiloQueSeMueve ? { "data-se-mueve": "" } : {})} style={{ fontFamily: "var(--fuente-texto)" }}>
+    <section
+      id={anclaDe(seccion.tipo)}
+      className="vitrina"
+      data-vitrina=""
+      {...(conEstiloQueSeMueve ? { "data-se-mueve": "" } : {})}
+      {...(conJavaScript ? { "data-con-js": "" } : {})}
+      style={{ fontFamily: "var(--fuente-texto)" }}
+    >
       <EstiloDelCatalogo />
       <style href="axs-vitrina" precedence="default">
         {ESTILO_DE_LA_VITRINA}
+      </style>
+      <style href="axs-vitrina-ficha" precedence="default">
+        {ESTILO_DE_LA_FICHA_DE_LA_VITRINA}
       </style>
       <div style={{ maxWidth: 1232, margin: "0 auto" }}>
         <header className="vitrina-cabeza">
@@ -77,6 +101,7 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
                 verLaFicha={seccion.textos.verLaFicha}
                 textosDePrecios={ajustes.textosDePrecios}
                 textosDeFotos={ajustes.textosDeFotos}
+                alAbrir={() => ficha.abrir(producto.id)}
               />
             </li>
           ))}
@@ -85,17 +110,157 @@ export function Vitrina({ seccion, ajustes }: PropiedadesDeSeccion<SeccionDeCata
         {/* Sin resultados lo dice el contador; acá queda solo «Ver más». */}
         <PieDelCatalogo hayMas={catalogo.hayMas} sinResultados={false} textos={seccion.textos} alVerMas={catalogo.verMas} />
       </div>
+      {seccion.productos.map((producto) => (
+        <FichaSinJavaScript key={producto.id} producto={producto} seccion={seccion} ajustes={ajustes} prefijo={prefijo} />
+      ))}
+      <DialogoDeLaFicha producto={abierto} seccion={seccion} ajustes={ajustes} prefijo={prefijo} alCerrar={ficha.cerrar} />
     </section>
+  );
+}
+
+/** Si la página tiene JavaScript: falso en el servidor y al hidratar, verdadero después (así la hidratación coincide). */
+function sinSuscripcion(): () => void {
+  return () => {};
+}
+function enElNavegador(): boolean {
+  return true;
+}
+function enElServidor(): boolean {
+  return false;
+}
+
+/**
+ * La ficha de un perfume para quien no tiene JavaScript (DP9): un `<article>` con la dirección de la ficha como id
+ * (`perfume/<ancla>`), escondido por la hoja hasta que la dirección lo nombra (`:target`), y entonces encima de la página con la caja
+ * de la ficha y un enlace de cerrar a la sección. Sus fotos van en diferido: escondida, no se baja. Con JavaScript queda en la página
+ * sin verse (la sección marca `data-con-js`) y la ficha es el `<dialog>`.
+ */
+function FichaSinJavaScript({ producto, seccion, ajustes, prefijo }: { producto: Producto; seccion: SeccionDeCatalogo; ajustes: Ajustes; prefijo: string }): ReactNode {
+  const id = `${prefijo}-${producto.id}-ficha`;
+  return (
+    <article id={`perfume/${producto.ancla}`} className="vitrina-ficha-sin-js" data-ficha-sin-js="" aria-labelledby={`${id}-nombre`}>
+      <div className="vitrina-ficha-caja">
+        <a className="vitrina-ficha-cerrar" data-cerrar="" href={`#${anclaDe(seccion.tipo)}`} aria-label={seccion.textos.cerrar}>
+          <Icono nombre="x" peso="regular" size={20} color="currentColor" />
+        </a>
+        <div className="vitrina-ficha-panel">
+          <FichaDeVitrina producto={producto} seccion={seccion} ajustes={ajustes} id={id} interactiva={false} carga="lazy" />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/** Cuánto espera la salida de la ficha a sus animaciones antes de cerrarla igual (dura 220 ms; el tope es por si una no termina). */
+export const TOPE_DE_LA_SALIDA = 400;
+
+/**
+ * Las animaciones de salida de la ficha: las del `<dialog>` y de su fondo (`::backdrop`), no las de adentro (una foto que todavía está
+ * entrando no hace esperar). Espera a que terminen, o hasta `TOPE_DE_LA_SALIDA`.
+ */
+async function terminarLaSalida(dialogo: HTMLDialogElement): Promise<void> {
+  if (typeof dialogo.getAnimations !== "function") return;
+  const salida = dialogo
+    .getAnimations({ subtree: true })
+    .filter((animacion) => animacion.playState === "running" && (animacion.effect as KeyframeEffect | null)?.target === dialogo);
+  if (salida.length === 0) return;
+  await Promise.race([Promise.allSettled(salida.map((animacion) => animacion.finished)), new Promise((listo) => setTimeout(listo, TOPE_DE_LA_SALIDA))]);
+}
+
+/**
+ * La ficha con JavaScript (DP9 y la guía `dialog` de modern-web-guidance): un `<dialog>` nativo abierto con `showModal()`, nombrado por
+ * el nombre del perfume, con el botón de cerrar primero (es lo que enfoca el navegador al abrirla) y quieto arriba mientras se recorre
+ * el panel. Se abre cuando `producto` deja de ser nulo y vuelve arriba del panel.
+ *
+ * **Cerrar** con el botón, tocando el fondo o con Escape (el evento `cancel`, que se cancela para pasar por el mismo camino) marca
+ * `data-cerrando`, espera la salida (`terminarLaSalida`, con su tope), cierra el `<dialog>` y avisa `alCerrar` (que limpia la dirección
+ * y devuelve el foco). Si el `<dialog>` se cierra por su cuenta (un segundo Escape que el navegador no deja cancelar) también avisa.
+ * Cuando `producto` vuelve a nulo sin pasar por acá (el botón de atrás), se cierra sin salida. La rueda mueve la ficha y no la página
+ * (`data-lenis-prevent`).
+ */
+function DialogoDeLaFicha({
+  producto,
+  seccion,
+  ajustes,
+  prefijo,
+  alCerrar,
+}: {
+  producto: Producto | null;
+  seccion: SeccionDeCatalogo;
+  ajustes: Ajustes;
+  prefijo: string;
+  alCerrar: () => void;
+}): ReactNode {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const cerrando = useRef(false);
+  const id = `${prefijo}-dialogo`;
+
+  useEffect(() => {
+    const elemento = dialogo.current;
+    if (elemento === null) return;
+    if (producto !== null && !elemento.open) {
+      elemento.showModal();
+      if (panel.current !== null) panel.current.scrollTop = 0;
+    } else if (producto === null && elemento.open) {
+      cerrando.current = false;
+      elemento.removeAttribute("data-cerrando");
+      elemento.close();
+    }
+  }, [producto]);
+
+  async function pedirElCierre() {
+    const elemento = dialogo.current;
+    if (elemento === null || !elemento.open || cerrando.current) return;
+    cerrando.current = true;
+    elemento.setAttribute("data-cerrando", "");
+    await terminarLaSalida(elemento);
+    if (!cerrando.current) return;
+    cerrando.current = false;
+    elemento.removeAttribute("data-cerrando");
+    elemento.close();
+    alCerrar();
+  }
+
+  return (
+    <dialog
+      ref={dialogo}
+      className="vitrina-dialogo vitrina-ficha-caja"
+      {...(producto === null ? {} : { "aria-labelledby": `${id}-nombre` })}
+      data-lenis-prevent=""
+      onCancel={(evento) => {
+        evento.preventDefault();
+        void pedirElCierre();
+      }}
+      onClose={() => {
+        if (!cerrando.current) alCerrar();
+      }}
+      onClick={(evento) => {
+        // El fondo es el mismo `<dialog>`: lo de adentro es su contenido, que lo llena entero.
+        if (evento.target === evento.currentTarget) void pedirElCierre();
+      }}
+    >
+      {producto === null ? null : (
+        <>
+          <button type="button" className="vitrina-ficha-cerrar" data-cerrar="" aria-label={seccion.textos.cerrar} onClick={() => void pedirElCierre()}>
+            <Icono nombre="x" peso="regular" size={20} color="currentColor" />
+          </button>
+          <div ref={panel} className="vitrina-ficha-panel">
+            <FichaDeVitrina key={producto.id} producto={producto} seccion={seccion} ajustes={ajustes} id={id} interactiva />
+          </div>
+        </>
+      )}
+    </dialog>
   );
 }
 
 /**
  * Lo que dice el contador: cuántos pasan el filtro, en el texto del CMS con la cantidad en `{n}` («Se ven 9 perfumes»); con uno solo, el
- * singular (`contadorDeUno`); con ninguno, el texto de «Sin resultados». Ningún texto lo escribe el componente: solo la cifra.
+ * singular (`contadorDeUno`, que también puede llevar `{n}`); con ninguno, el texto de «Sin resultados». Ningún texto lo escribe el componente: solo la cifra.
  */
 export function textoDelContador(textos: Pick<SeccionDeCatalogo["textos"], "contador" | "contadorDeUno" | "sinResultados">, total: number): string {
   if (total === 0) return textos.sinResultados;
-  if (total === 1) return textos.contadorDeUno;
+  if (total === 1) return textos.contadorDeUno.replaceAll(MARCADOR_DE_LA_CANTIDAD, "1");
   return textos.contador.replaceAll(MARCADOR_DE_LA_CANTIDAD, String(total));
 }
 
