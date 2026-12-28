@@ -50,6 +50,7 @@ export function correoEnMemoria(): CorreoEnMemoria {
     enviados,
     async enviar(mensaje) {
       enviados.push(mensaje);
+      return "enviado";
     },
   };
 }

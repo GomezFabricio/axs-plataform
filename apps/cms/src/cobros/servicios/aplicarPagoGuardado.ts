@@ -5,7 +5,7 @@ import { idDeRelacion } from "../../permisos/persona";
 import type { Cobro, Suscripcion } from "../../payload-types";
 import { nuevaReferencia } from "../dominio/dinero";
 import type { Pesos } from "../dominio/dinero";
-import { calcularEstado, estaTerminada, estadoDeMercadoPago } from "../dominio/estados";
+import { calcularEstado, estaTerminada, estadoDeMercadoPago, finDeLaConservacion, finDeLaGracia } from "../dominio/estados";
 import type { DiasDeCobro, EstadoDeCobro, EstadoDeSuscripcion } from "../dominio/estados";
 import { aplicarPago, esUnaLecturaVieja } from "../dominio/pagos";
 import type { EfectosDeUnPago, OrigenDelPago, SuscripcionParaUnPago, TipoDeRevision } from "../dominio/pagos";
@@ -236,13 +236,15 @@ function suscripcionTerminada(s: Suscripcion, ahora: Date): boolean {
 
 /**
  * El suceso que anota un cambio de estado de la suscripción (sección 19); nulo si ese cambio no tiene uno. `primeraVez` lo calcula quien
- * llama: es el primer período que se pagó.
+ * llama: es el primer período que se pagó. `hasta` es el fin del período con que se calculó el estado: la pausa lleva sus fechas.
  */
-function sucesoDelCambio(s: Suscripcion, a: EstadoDeSuscripcion, primeraVez: boolean): SucesoDeCobro | null {
+function sucesoDelCambio(s: Suscripcion, a: EstadoDeSuscripcion, primeraVez: boolean, hasta: Date, dias: DiasDeCobro): SucesoDeCobro | null {
   const base = { clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id };
   if (a === "activa") return { tipo: "suscripcionActivada", ...base, primeraVez };
-  if (a === "pausada") return { tipo: "suscripcionPausada", ...base };
-  if (a === "dadaDeBaja") return { tipo: "suscripcionDadaDeBaja", ...base };
+  if (a === "pausada") {
+    return { tipo: "suscripcionPausada", ...base, periodo: hasta.toISOString(), conservadoHasta: finDeLaConservacion(hasta, dias).toISOString() };
+  }
+  if (a === "dadaDeBaja") return { tipo: "suscripcionDadaDeBaja", ...base, causa: "baja" };
   return null;
 }
 
@@ -302,7 +304,7 @@ async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, cobroId: 
   });
 
   const primeraVez = await esElPrimerPeriodoPagado(contexto, s, cobroId);
-  const suceso = cambiaDeEstado || (primeraVez && estado === "activa") ? sucesoDelCambio(s, estado, primeraVez) : null;
+  const suceso = cambiaDeEstado || (primeraVez && estado === "activa") ? sucesoDelCambio(s, estado, primeraVez, pagadoHasta, contexto.dias) : null;
   if (suceso !== null) await anotarSuceso(contexto.req, suceso, contexto.reloj);
   // El correo `pagoRecibido` (tarea 17): todo pago que extiende el período, también el que no cambia el estado.
   await anotarSuceso(contexto.req, { tipo: "pagoAprobado", clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id, cobroId }, contexto.reloj);
@@ -395,24 +397,33 @@ async function aplicarAlPeriodo(
   const cobroId = await escribirCobro(contexto, cobro, efectos, { idDelPago: pago.id }, pago.monto);
   if (efectos.nuevoPagadoHasta !== null) await extenderSuscripcion(contexto, s, cobroId, efectos.nuevoPagadoHasta, efectos.aprobadoEn ?? pago.fecha);
   await abrirLasRevisiones(contexto, efectos.revisiones, estado, { clienta: idDeRelacion(s.clienta) ?? null, cobro: cobroId, suscripcion: s.id });
-  if (esUnCobroQueNoEntro(contexto, s, antes, efectos, origen)) {
-    await anotarSuceso(contexto.req, { tipo: "cobroRechazado", clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id, cobroId }, contexto.reloj);
+  const periodo = periodoQueNoEntro(contexto, s, antes, efectos, origen);
+  if (periodo !== null) {
+    await anotarSuceso(
+      contexto.req,
+      {
+        tipo: "cobroRechazado",
+        clientaId: idDeRelacion(s.clienta)!,
+        suscripcionId: s.id,
+        cobroId,
+        periodo: periodo.toISOString(),
+        finDeLaGracia: finDeLaGracia(periodo, contexto.dias).toISOString(),
+      },
+      contexto.reloj,
+    );
   }
 }
 
 /**
- * ¿El débito vigente no pudo cobrar un período de una suscripción que ya empezó? Es el correo `cobroFallido` (tarea 17): la clienta no
- * estaba delante, como sí lo está quien paga un link. Solo la primera vez que el cobro queda rechazado; uno de una suscripción terminada
- * o que nunca empezó no avisa nada.
+ * El fin del período que el débito vigente no pudo cobrar, de una suscripción que ya empezó; nulo si no es eso. Es el correo `cobroFallido`
+ * (tarea 17): la clienta no estaba delante, como sí lo está quien paga un link. Solo la primera vez que el cobro queda rechazado; uno de una
+ * suscripción terminada o que nunca empezó no avisa nada. El período se fija acá, al anotar el suceso, y no cuando se entrega.
  */
-function esUnCobroQueNoEntro(contexto: Contexto, s: Suscripcion, antes: Cobro | null, efectos: EfectosDeUnPago, origen: OrigenDelPago): boolean {
-  return (
-    origen === "debitoVigente" &&
-    efectos.estadoDelCobro === "rechazado" &&
-    antes?.estado !== "rechazado" &&
-    (s.pagadoHasta ?? s.inicioDelServicio) != null &&
-    !suscripcionTerminada(s, contexto.ahora)
-  );
+function periodoQueNoEntro(contexto: Contexto, s: Suscripcion, antes: Cobro | null, efectos: EfectosDeUnPago, origen: OrigenDelPago): Date | null {
+  const hasta = s.pagadoHasta ?? s.inicioDelServicio;
+  const noEntro =
+    origen === "debitoVigente" && efectos.estadoDelCobro === "rechazado" && antes?.estado !== "rechazado" && !suscripcionTerminada(s, contexto.ahora);
+  return noEntro && hasta != null ? new Date(hasta) : null;
 }
 
 /**

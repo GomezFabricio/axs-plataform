@@ -140,8 +140,14 @@ export interface MensajeDeCorreo {
   texto: string;
 }
 
+/**
+ * Lo que dice el correo de un envío: `enviado`, o `noSalio` cuando no hay un adaptador de verdad que lo mande (ronda 1 de la tarea 17). Un
+ * envío que el adaptador rechaza lanza.
+ */
+export type ResultadoDelEnvio = "enviado" | "noSalio";
+
 export interface Correo {
-  enviar(mensaje: MensajeDeCorreo): Promise<void>;
+  enviar(mensaje: MensajeDeCorreo): Promise<ResultadoDelEnvio>;
 }
 
 export interface Reloj {

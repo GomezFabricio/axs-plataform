@@ -15,7 +15,16 @@ import { relojDelSistema } from "./reloj";
 
 export type SucesoDeCobro =
   | { tipo: "suscripcionActivada"; clientaId: number; suscripcionId: number; primeraVez: boolean }
-  | { tipo: "suscripcionPausada" | "suscripcionDadaDeBaja"; clientaId: number; suscripcionId: number }
+  /**
+   * `periodo` es el fin del período que no se pagó y `conservadoHasta` hasta cuándo se guarda el contenido, los dos instantes ISO fijados al
+   * anotarlo (ronda 1 de la tarea 17): una entrega tardía no los recalcula con lo que pasó después.
+   */
+  | { tipo: "suscripcionPausada"; clientaId: number; suscripcionId: number; periodo: string; conservadoHasta: string }
+  /**
+   * La suscripción terminó (`terminadaEn` alcanzado). `causa` la pone el servicio, nunca sale de lo que escribió la clienta (ronda 1 de la
+   * tarea 17): `baja` (la confirmación ya salió con `bajaPedida`), `arrepentimiento` o `descarte` (sin correo).
+   */
+  | { tipo: "suscripcionDadaDeBaja"; clientaId: number; suscripcionId: number; causa: CausaDeLaBaja }
   /**
    * Axs rechazó una transferencia (sección 8.3, D81): el motivo queda en el cobro (`transferencia.motivoDelRechazo`) y el correo
    * `transferenciaRechazada` lo manda quien escucha. La suscripción es nula en un cobro sin ella (el diseño, sus mitades, un extra).
@@ -31,13 +40,20 @@ export type SucesoDeCobro =
    * - `suscripcionEnGracia` y `borradoProximo`: los anota `cobros:avanzar` (tarea 18), el único dueño de los cambios del estado
    *   guardado (nota a D81), al entrar en la gracia y `diasDeAvisoAntesDeBorrar` días antes de `seBorraDesde` (un instante ISO).
    */
-  | { tipo: "pagoAprobado" | "cobroRechazado"; clientaId: number; suscripcionId: number; cobroId: number }
+  | { tipo: "pagoAprobado"; clientaId: number; suscripcionId: number; cobroId: number }
+  /** `periodo` y `finDeLaGracia`, instantes ISO fijados al anotarlo, como en `suscripcionPausada`. */
+  | { tipo: "cobroRechazado"; clientaId: number; suscripcionId: number; cobroId: number; periodo: string; finDeLaGracia: string }
   | { tipo: "transferenciaInformada"; clientaId: number; suscripcionId: number | null; cobroId: number }
   | { tipo: "renovacionPedida"; clientaId: number; suscripcionId: number; cobroId: number }
-  | { tipo: "suscripcionEnGracia"; clientaId: number; suscripcionId: number }
-  | { tipo: "borradoProximo"; clientaId: number; suscripcionId: number; seBorraDesde: string };
+  | { tipo: "suscripcionEnGracia"; clientaId: number; suscripcionId: number; periodo: string; finDeLaGracia: string }
+  | { tipo: "borradoProximo"; clientaId: number; suscripcionId: number; seBorraDesde: string }
+  /** La clienta pidió la baja (tarea 21): `bajaConfirmada`, con `terminaEn`, el instante ISO en que el sitio sale del aire. */
+  | { tipo: "bajaPedida"; clientaId: number; suscripcionId: number; terminaEn: string };
 
 export type TipoDeSuceso = SucesoDeCobro["tipo"];
+
+export const CAUSAS_DE_LA_BAJA = ["baja", "arrepentimiento", "descarte"] as const;
+export type CausaDeLaBaja = (typeof CAUSAS_DE_LA_BAJA)[number];
 
 export type Oyente = (suceso: SucesoDeCobro, req: PayloadRequest) => Promise<void>;
 
@@ -94,26 +110,28 @@ export async function anotarSuceso(req: PayloadRequest, suceso: SucesoDeCobro, r
   });
 }
 
-type Forma = "numero" | "numeroONulo" | "booleano" | "instante";
+type Forma = "numero" | "numeroONulo" | "booleano" | "instante" | "causa";
 
 /** Lo que lleva cada tipo de suceso además de `tipo` y `clientaId`, y de qué forma: lo que se guardó se lee con esto. */
 const CAMPOS_DE_CADA_SUCESO: Readonly<Record<TipoDeSuceso, Readonly<Record<string, Forma>>>> = {
   suscripcionActivada: { suscripcionId: "numero", primeraVez: "booleano" },
-  suscripcionPausada: { suscripcionId: "numero" },
-  suscripcionDadaDeBaja: { suscripcionId: "numero" },
+  suscripcionPausada: { suscripcionId: "numero", periodo: "instante", conservadoHasta: "instante" },
+  suscripcionDadaDeBaja: { suscripcionId: "numero", causa: "causa" },
   transferenciaRechazada: { suscripcionId: "numeroONulo", cobroId: "numero" },
   pagoAprobado: { suscripcionId: "numero", cobroId: "numero" },
-  cobroRechazado: { suscripcionId: "numero", cobroId: "numero" },
+  cobroRechazado: { suscripcionId: "numero", cobroId: "numero", periodo: "instante", finDeLaGracia: "instante" },
   transferenciaInformada: { suscripcionId: "numeroONulo", cobroId: "numero" },
   renovacionPedida: { suscripcionId: "numero", cobroId: "numero" },
-  suscripcionEnGracia: { suscripcionId: "numero" },
+  suscripcionEnGracia: { suscripcionId: "numero", periodo: "instante", finDeLaGracia: "instante" },
   borradoProximo: { suscripcionId: "numero", seBorraDesde: "instante" },
+  bajaPedida: { suscripcionId: "numero", terminaEn: "instante" },
 };
 
 function tieneLaForma(valor: unknown, forma: Forma): boolean {
   if (forma === "numero") return typeof valor === "number";
   if (forma === "numeroONulo") return valor === null || typeof valor === "number";
   if (forma === "booleano") return typeof valor === "boolean";
+  if (forma === "causa") return typeof valor === "string" && (CAUSAS_DE_LA_BAJA as readonly string[]).includes(valor);
   return typeof valor === "string" && !Number.isNaN(Date.parse(valor));
 }
 

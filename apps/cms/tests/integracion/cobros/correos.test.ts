@@ -3,7 +3,7 @@ import { initTransaction, killTransaction } from "payload";
 import type { Payload } from "payload";
 import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import { RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-client/claves";
-import { CorreoDePayload } from "@/cobros/adaptadores/correoDePayload";
+import { CorreoDePayload, advertirSiNoHayAdaptadorDeCorreo } from "@/cobros/adaptadores/correoDePayload";
 import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { alSuceder, anotarSuceso, entregarSucesos, estaRegistrado, olvidarOyentes } from "@/cobros/eventos";
 import type { SucesoDeCobro } from "@/cobros/eventos";
@@ -12,7 +12,6 @@ import type { MensajeDeCorreo } from "@/cobros/puertos";
 import { aplicarPagoDelProveedor } from "@/cobros/servicios/aplicarPagoGuardado";
 import {
   MENSAJE_DENTRO_DE_UNA_TRANSACCION,
-  MOTIVO_DEL_ARREPENTIMIENTO,
   avisar,
   destinatariosDeLaClienta,
   oyenteDeCorreos,
@@ -54,6 +53,9 @@ const SITIO_DE_AXS = "https://axs.ejemplo.invalid";
 const PIE = pieDeLosCorreosALaClienta(`${SITIO_DE_AXS}${RUTA_DEL_ARREPENTIMIENTO}`);
 const CORREO_DE_AXS = "avisos@axs.ejemplo.invalid";
 const MOTIVO = "No encontramos esa transferencia en la cuenta de Axs.";
+/** El fin de la gracia y de la conservación del período que termina el 10 de marzo, con 7 y 60 días. */
+const FIN_DE_LA_GRACIA = new Date("2027-03-17T23:59:59.999-03:00").toISOString();
+const CONSERVADO_HASTA = new Date("2027-05-16T23:59:59.999-03:00").toISOString();
 
 let payload: Payload;
 let deps: DependenciasDePrueba;
@@ -81,7 +83,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
   await payload.updateGlobal({
     slug: "parametros",
-    data: { cobros: { correoDeAvisosDeAxs: "", correos: { pagoRecibido: CORREOS_INICIALES.pagoRecibido, sitioPausado: CORREOS_INICIALES.sitioPausado } } },
+    data: {
+      cobros: { diasDeGracia: 7, correoDeAvisosDeAxs: "", correos: { pagoRecibido: CORREOS_INICIALES.pagoRecibido, sitioPausado: CORREOS_INICIALES.sitioPausado } },
+    },
     overrideAccess: true,
     user: ACTOR_DE_SISTEMA,
   });
@@ -95,9 +99,9 @@ interface ClientaConEquipo {
 }
 
 /** Una clienta con su titular y una suscripción automática activa, pagada hasta el 10 de marzo, con un débito autorizado en el falso. */
-async function clientaConEquipo(datos: Partial<Suscripcion> = {}): Promise<ClientaConEquipo> {
+async function clientaConEquipo(datos: Partial<Suscripcion> = {}, nombre?: string): Promise<ClientaConEquipo> {
   contador += 1;
-  const clienta = await crearClienta({ sinSuscripcion: true, nombre: `Lucía Benítez ${contador}`, dominio: `lucia-${contador}.ejemplo.invalid` });
+  const clienta = await crearClienta({ sinSuscripcion: true, nombre: nombre ?? `Lucía Benítez ${contador}`, dominio: `lucia-${contador}.ejemplo.invalid` });
   const titular = await crearDuena(clienta);
   const pagadora = `pagadora-${contador}@ejemplo.invalid`;
   const referencia = nuevaReferencia();
@@ -212,7 +216,13 @@ describe("cada cambio deja su correo", () => {
     const caso = await clientaConEquipo();
     const { cobro, pago } = deps.proveedor.cobrarDebito(idDelDebito(caso.suscripcion), "rechazado");
     await aplicarPagoDelProveedor(payload, { cobroDelDebito: cobro, pago }, "aviso", deps);
-    await anotarSuceso(await peticionDeSistema(), { tipo: "suscripcionEnGracia", clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id });
+    await anotarSuceso(await peticionDeSistema(), {
+      tipo: "suscripcionEnGracia",
+      clientaId: caso.clienta.id,
+      suscripcionId: caso.suscripcion.id,
+      periodo: PAGADO_HASTA,
+      finDeLaGracia: FIN_DE_LA_GRACIA,
+    });
     await entregarSucesos(payload, deps);
 
     expect(recibidos(caso.titular.email).map((mensaje) => mensaje.asunto)).toEqual([CORREOS_INICIALES.cobroFallido.asunto]);
@@ -231,14 +241,74 @@ describe("cada cambio deja su correo", () => {
     expect(totalDocs).toBe(0);
   });
 
-  it("un cobroRechazado de una suscripción que todavía no empezó no manda nada: no hay sitio en el aire que avisar", async () => {
-    const caso = await clientaConEquipo({ estado: "pendiente", pagadoHasta: null, inicioDelServicio: null });
-    const cobro = await crearCobro(caso.clienta, { suscripcion: caso.suscripcion.id, estado: "rechazado" });
-    await anotarSuceso(await peticionDeSistema(), { tipo: "cobroRechazado", clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id, cobroId: cobro.id });
+  it("un cobroFallido que se entrega después de que el cobro entró no sale", async () => {
+    const caso = await clientaConEquipo();
+    const { cobro, pago } = deps.proveedor.cobrarDebito(idDelDebito(caso.suscripcion), "rechazado");
+    await aplicarPagoDelProveedor(payload, { cobroDelDebito: cobro, pago }, "aviso", deps);
+    // La primera entrega no puede mandar nada (falta la dirección del sitio de Axs): el suceso queda pendiente.
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", "");
+    await entregarSucesos(payload, deps);
+    expect(deps.correo.enviados).toEqual([]);
+
+    // Mercado Pago reintenta y el pago entra: el período siguiente queda pagado.
+    deps.reloj.avanzar(2 * 86_400_000);
+    const segundo = deps.proveedor.reintentarCobro(cobro.id, "aprobado");
+    await aplicarPagoDelProveedor(payload, { cobroDelDebito: segundo.cobro, pago: segundo.pago }, "aviso", deps);
+    vi.stubEnv("URL_DEL_SITIO_DE_AXS", SITIO_DE_AXS);
+    await entregarSucesos(payload, deps);
+
+    expect(recibidos(caso.titular.email).map((mensaje) => mensaje.asunto)).toEqual([CORREOS_INICIALES.pagoRecibido.asunto]);
+    expect((await avisosEnviados(`suscripcion:${caso.suscripcion.id}`)).map((fila) => fila.tipo)).toEqual([]);
+    expect(await sinEntregar()).toBe(0);
+  });
+
+  it("un cobroRechazado cuyo cobro ya no está rechazado no manda nada, aunque el período siga sin pagarse", async () => {
+    const caso = await clientaConEquipo();
+    const cobro = await crearCobro(caso.clienta, { suscripcion: caso.suscripcion.id, estado: "aprobado" });
+    const base = { clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id };
+    await anotarSuceso(await peticionDeSistema(), { tipo: "cobroRechazado", ...base, cobroId: cobro.id, periodo: PAGADO_HASTA, finDeLaGracia: FIN_DE_LA_GRACIA });
     await entregarSucesos(payload, deps);
 
     expect(deps.correo.enviados).toEqual([]);
     expect(await sinEntregar()).toBe(0);
+  });
+
+  it("un aviso de un período que ya se pagó no sale: ni el cobro rechazado, ni la gracia, ni la pausa", async () => {
+    const caso = await clientaConEquipo();
+    const rechazado = await crearCobro(caso.clienta, { suscripcion: caso.suscripcion.id, estado: "rechazado" });
+    const anterior = new Date("2027-02-10T15:00:00.000-03:00").toISOString();
+    const base = { clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id };
+    const req = await peticionDeSistema();
+    await anotarSuceso(req, { tipo: "cobroRechazado", ...base, cobroId: rechazado.id, periodo: anterior, finDeLaGracia: FIN_DE_LA_GRACIA });
+    await anotarSuceso(req, { tipo: "suscripcionEnGracia", ...base, periodo: anterior, finDeLaGracia: FIN_DE_LA_GRACIA });
+    await anotarSuceso(req, { tipo: "suscripcionPausada", ...base, periodo: anterior, conservadoHasta: CONSERVADO_HASTA });
+    await entregarSucesos(payload, deps);
+
+    expect(deps.correo.enviados).toEqual([]);
+    expect(await sinEntregar()).toBe(0);
+  });
+
+  it("la clave y las fechas de cobroFallido son las del período que se anotó, aunque los parámetros cambien antes de entregarlo", async () => {
+    const caso = await clientaConEquipo();
+    const { cobro, pago } = deps.proveedor.cobrarDebito(idDelDebito(caso.suscripcion), "rechazado");
+    await aplicarPagoDelProveedor(payload, { cobroDelDebito: cobro, pago }, "aviso", deps);
+    await payload.updateGlobal({ slug: "parametros", data: { cobros: { diasDeGracia: 10 } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    await entregarSucesos(payload, deps);
+
+    const [suceso] = (
+      await payload.find({
+        collection: "sucesos-pendientes",
+        where: { and: [{ suscripcion: { equals: caso.suscripcion.id } }, { tipo: { equals: "cobroRechazado" } }] },
+        depth: 0,
+        overrideAccess: true,
+        pagination: false,
+      })
+    ).docs;
+    expect(suceso?.datos).toMatchObject({ periodo: PAGADO_HASTA, finDeLaGracia: FIN_DE_LA_GRACIA });
+    expect((await avisosEnviados(`suscripcion:${caso.suscripcion.id}`)).map((fila) => [fila.tipo, fila.momento])).toEqual([
+      ["cobroFallido", `periodo:${PAGADO_HASTA}`],
+    ]);
+    expect(recibidos(caso.titular.email)[0]?.texto).toContain("17 de marzo de 2027");
   });
 
   it("el rechazo de una transferencia manda transferenciaRechazada con el motivo que escribió Axs", async () => {
@@ -275,8 +345,8 @@ describe("cada cambio deja su correo", () => {
     const caso = await clientaConEquipo();
     const req = await peticionDeSistema();
     const base = { clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id };
-    await anotarSuceso(req, { tipo: "suscripcionEnGracia", ...base });
-    await anotarSuceso(req, { tipo: "suscripcionPausada", ...base });
+    await anotarSuceso(req, { tipo: "suscripcionEnGracia", ...base, periodo: PAGADO_HASTA, finDeLaGracia: FIN_DE_LA_GRACIA });
+    await anotarSuceso(req, { tipo: "suscripcionPausada", ...base, periodo: PAGADO_HASTA, conservadoHasta: CONSERVADO_HASTA });
     await anotarSuceso(req, { tipo: "borradoProximo", ...base, seBorraDesde: new Date("2027-05-16T23:59:59.999-03:00").toISOString() });
     await entregarSucesos(payload, deps);
 
@@ -286,20 +356,28 @@ describe("cada cambio deja su correo", () => {
     expect(porAsunto.get(CORREOS_INICIALES.avisoDeBorrado.asunto)).toContain("16 de mayo de 2027");
   });
 
-  it("la baja manda bajaConfirmada con el día en que termina, el arrepentimiento arrepentimientoRecibido y el descarte nada", async () => {
-    const baja = await clientaConEquipo({ estado: "dadaDeBaja", motivoDeBaja: "Cierro el local.", bajaPedidaEn: PAGADO_HASTA, terminadaEn: PAGADO_HASTA });
-    const arrepentida = await clientaConEquipo({ estado: "dadaDeBaja", motivoDeBaja: MOTIVO_DEL_ARREPENTIMIENTO, terminadaEn: PAGADO_HASTA });
-    const descartada = await clientaConEquipo({ estado: "dadaDeBaja", motivoDeBaja: "descartada", terminadaEn: PAGADO_HASTA });
-    const req = await peticionDeSistema();
-    for (const caso of [baja, arrepentida, descartada]) {
-      await anotarSuceso(req, { tipo: "suscripcionDadaDeBaja", clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id });
-    }
+  it("pedir la baja manda bajaConfirmada con el día en que termina, aunque la clienta haya escrito «arrepentimiento» de motivo", async () => {
+    const caso = await clientaConEquipo({ motivoDeBaja: "arrepentimiento", bajaPedidaEn: PAGADO_HASTA });
+    await anotarSuceso(await peticionDeSistema(), { tipo: "bajaPedida", clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id, terminaEn: PAGADO_HASTA });
+    // Cuando la baja se cumple, el suceso dice que fue una baja: el motivo que escribió la clienta no cambia el correo.
+    await anotarSuceso(await peticionDeSistema(), { tipo: "suscripcionDadaDeBaja", clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id, causa: "baja" });
     await entregarSucesos(payload, deps);
 
-    expect(recibidos(baja.titular.email).map((mensaje) => mensaje.asunto)).toEqual([CORREOS_INICIALES.bajaConfirmada.asunto]);
-    expect(recibidos(baja.titular.email)[0]?.texto).toContain("10 de marzo de 2027");
+    expect(recibidos(caso.titular.email).map((mensaje) => mensaje.asunto)).toEqual([CORREOS_INICIALES.bajaConfirmada.asunto]);
+    expect(recibidos(caso.titular.email)[0]?.texto).toContain("10 de marzo de 2027");
+  });
+
+  it("el arrepentimiento manda arrepentimientoRecibido y el descarte nada, por la causa que pone el servicio", async () => {
+    const arrepentida = await clientaConEquipo({ estado: "dadaDeBaja", terminadaEn: PAGADO_HASTA });
+    const descartada = await clientaConEquipo({ estado: "dadaDeBaja", motivoDeBaja: "descartada", terminadaEn: PAGADO_HASTA });
+    const req = await peticionDeSistema();
+    await anotarSuceso(req, { tipo: "suscripcionDadaDeBaja", clientaId: arrepentida.clienta.id, suscripcionId: arrepentida.suscripcion.id, causa: "arrepentimiento" });
+    await anotarSuceso(req, { tipo: "suscripcionDadaDeBaja", clientaId: descartada.clienta.id, suscripcionId: descartada.suscripcion.id, causa: "descarte" });
+    await entregarSucesos(payload, deps);
+
     expect(recibidos(arrepentida.titular.email).map((mensaje) => mensaje.asunto)).toEqual([CORREOS_INICIALES.arrepentimientoRecibido.asunto]);
     expect(recibidos(descartada.titular.email)).toEqual([]);
+    expect(await sinEntregar()).toBe(0);
   });
 });
 
@@ -325,6 +403,7 @@ describe("una sola vez y después de confirmar", () => {
     const sesiones = (payload.db as unknown as PostgresAdapter).sessions;
     deps.correo.enviar = async () => {
       vistos.push({ filas: (await avisosEnviados(`cobro:${(await cobrosDe(caso.suscripcion))[0]!.id}`)).length, transacciones: Object.keys(sesiones).length });
+      return "enviado";
     };
     await pagarUnPeriodo(caso);
     await entregarSucesos(payload, deps);
@@ -378,6 +457,28 @@ describe("una sola vez y después de confirmar", () => {
     // El log dice qué falló, sin el destinatario ni el monto.
     expect(registro).toHaveBeenCalled();
     expect(JSON.stringify(registro.mock.calls)).not.toMatch(/@|29\.?900/);
+  });
+
+  it("un correo que no salió por falta de adaptador queda sin enviadoEn y no se vuelve a mandar", async () => {
+    const caso = await clientaConEquipo();
+    let intentos = 0;
+    deps.correo.enviar = async () => {
+      intentos += 1;
+      return "noSalio";
+    };
+    const errores = vi.spyOn(payload.logger, "error");
+    const cobro = await pagarUnPeriodo(caso);
+    await entregarSucesos(payload, deps);
+    await anotarSuceso(await peticionDeSistema(), { tipo: "pagoAprobado", clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id, cobroId: cobro.id });
+    await entregarSucesos(payload, deps);
+
+    expect(intentos).toBe(2);
+    const [fila, ...otras] = await avisosEnviados(`cobro:${cobro.id}`);
+    expect(otras).toEqual([]);
+    expect(fila?.enviadoEn ?? null).toBeNull();
+    expect(await sinEntregar()).toBe(0);
+    // No es un error: el CMS todavía no tiene adaptador (lo dice el arranque).
+    expect(errores).not.toHaveBeenCalled();
   });
 
   it("sin la dirección del sitio de Axs un correo a la clienta no sale y el suceso queda para la corrida siguiente", async () => {
@@ -480,12 +581,16 @@ describe("los textos", () => {
     await rechazarTransferencia(await peticionDe(await personaDeAxs(["cobros.confirmarTransferencias"])), transferencia.id, MOTIVO, deps);
     const req = await peticionDeSistema();
     const base = { clientaId: caso.clienta.id, suscripcionId: caso.suscripcion.id };
+    // El período que sigue sin pagar es el que el pago dejó (el 10 de abril), con un cobro del débito rechazado.
+    const periodo = new Date("2027-04-10T15:00:00.000-03:00").toISOString();
+    const rechazado = await crearCobro(caso.clienta, { suscripcion: caso.suscripcion.id, estado: "rechazado" });
+    expect(cobro.estado).toBe("aprobado");
     for (const suceso of [
-      { tipo: "cobroRechazado", ...base, cobroId: cobro.id },
-      { tipo: "suscripcionPausada", ...base },
+      { tipo: "cobroRechazado", ...base, cobroId: rechazado.id, periodo, finDeLaGracia: FIN_DE_LA_GRACIA },
+      { tipo: "suscripcionPausada", ...base, periodo, conservadoHasta: CONSERVADO_HASTA },
       { tipo: "borradoProximo", ...base, seBorraDesde: PAGADO_HASTA },
       { tipo: "renovacionPedida", ...base, cobroId: transferencia.id },
-      { tipo: "suscripcionDadaDeBaja", ...base },
+      { tipo: "bajaPedida", ...base, terminaEn: periodo },
     ] satisfies SucesoDeCobro[]) {
       await anotarSuceso(req, suceso);
     }
@@ -537,12 +642,27 @@ describe("los textos", () => {
   });
 });
 
+describe("los valores con llaves", () => {
+  it("un nombre o un motivo con llaves sale tal cual, sin leerse como una marca", async () => {
+    const caso = await clientaConEquipo({ medio: "transferencia", debitos: [] }, "Casa {Ñandú} {monto}");
+    const cobro = await transferenciaPendiente(caso);
+    await informarTransferencia(await peticionDeSistema(), cobro.id, "Transferí el 9.", deps);
+    await rechazarTransferencia(await peticionDe(await personaDeAxs(["cobros.confirmarTransferencias"])), cobro.id, "Falta el comprobante {fecha}.", deps);
+    await entregarSucesos(payload, deps);
+
+    const [mensaje] = recibidos(caso.titular.email);
+    expect(mensaje?.texto).toContain("Hola Casa {Ñandú} {monto}.");
+    expect(mensaje?.texto).toContain("Motivo: Falta el comprobante {fecha}.");
+    expect(mensaje?.texto.match(/\$31\.250/g)).toHaveLength(1);
+  });
+});
+
 describe("el correo de Payload", () => {
   it("con un adaptador manda por payload.sendEmail, de a un destinatario", async () => {
     const sendEmail = vi.fn(async () => undefined);
     const info = vi.fn();
     const correo = new CorreoDePayload({ email: { name: "smtp" } as never, sendEmail: sendEmail as never, logger: { info } as never });
-    await correo.enviar({ para: "lucia@ejemplo.invalid", asunto: "Recibimos tu pago", texto: "Hola." });
+    expect(await correo.enviar({ para: "lucia@ejemplo.invalid", asunto: "Recibimos tu pago", texto: "Hola." })).toBe("enviado");
     expect(sendEmail).toHaveBeenCalledWith({ to: "lucia@ejemplo.invalid", subject: "Recibimos tu pago", text: "Hola." });
     expect(info).not.toHaveBeenCalled();
   });
@@ -551,10 +671,24 @@ describe("el correo de Payload", () => {
     expect(payload.email.name).toBe("console");
     const registro = vi.spyOn(payload.logger, "info");
     const sendEmail = vi.spyOn(payload, "sendEmail");
-    await new CorreoDePayload(payload).enviar({ para: "lucia@ejemplo.invalid", asunto: "Tu pago de $29.900", texto: "Hola, pagaste $29.900." });
+    expect(await new CorreoDePayload(payload).enviar({ para: "lucia@ejemplo.invalid", asunto: "Tu pago de $29.900", texto: "Hola, pagaste $29.900." })).toBe(
+      "noSalio",
+    );
     expect(sendEmail).not.toHaveBeenCalled();
     expect(registro).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(registro.mock.calls)).not.toMatch(/@|29\.?900|Hola/);
+  });
+
+  it("en producción, el arranque sin adaptador de correo deja una advertencia sin ningún destinatario", () => {
+    const warn = vi.fn();
+    const sinAdaptador = { email: { name: "console" }, logger: { warn } } as never;
+    advertirSiNoHayAdaptadorDeCorreo(sinAdaptador, { NODE_ENV: "production" });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("@");
+
+    advertirSiNoHayAdaptadorDeCorreo(sinAdaptador, { NODE_ENV: "development" });
+    advertirSiNoHayAdaptadorDeCorreo({ email: { name: "smtp" }, logger: { warn } } as never, { NODE_ENV: "production" });
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it("la configuración de Payload registra el oyente de los correos", () => {

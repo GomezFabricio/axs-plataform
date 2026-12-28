@@ -24,6 +24,7 @@ import { Sitios } from "./src/collections/Sitios";
 import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { Parametros } from "./src/globals/Parametros";
 import { registrarLosCorreosDeCobros } from "./src/cobros/servicios/avisar";
+import { advertirSiNoHayAdaptadorDeCorreo } from "./src/cobros/adaptadores/correoDePayload";
 import { BLOQUES } from "./src/secciones/bloques";
 import {
   RUTA_DE_CLAVE_NUEVA,
@@ -149,8 +150,9 @@ export default buildConfig({
   // `soloAxsCambiaMoldeYClienta` lo lee de `req.query`, D66). Apagado, esa ruta responde 404 aunque alguien la sume.
   graphQL: { disable: true },
   // La carpeta de videos existe desde el arranque: así ninguna foto puede ocupar su lugar.
-  onInit: async () => {
+  onInit: async (payload) => {
     await crearCarpetaDeVideos();
+    advertirSiNoHayAdaptadorDeCorreo(payload);
   },
   editor: lexicalEditor({}),
   // Tope por archivo subido (10 MB): una foto de celular entra holgada.

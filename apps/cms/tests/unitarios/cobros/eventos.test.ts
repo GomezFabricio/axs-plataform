@@ -83,7 +83,13 @@ describe("anotar un suceso", () => {
     const { clienta, suscripcion } = await clientaConSuscripcion();
     const editora = await crearEditora(clienta);
     const req = await peticionDe(editora);
-    await anotarSuceso(req, { tipo: "suscripcionPausada", clientaId: clienta.id, suscripcionId: suscripcion.id });
+    await anotarSuceso(req, {
+      tipo: "suscripcionPausada",
+      clientaId: clienta.id,
+      suscripcionId: suscripcion.id,
+      periodo: "2027-03-10T18:00:00.000Z",
+      conservadoHasta: "2027-05-17T02:59:59.999Z",
+    });
     expect((await filasDe(payload, clienta.id))[0]?.tipo).toBe("suscripcionPausada");
     expect((req.user as { id?: number } | null)?.id).toBe(editora.id);
   });
@@ -265,10 +271,13 @@ describe("entregar los sucesos", () => {
     const base = { clientaId: clienta.id, suscripcionId: suscripcion.id };
     const sucesos: SucesoDeCobro[] = [
       { tipo: "pagoAprobado", ...base, cobroId: 11 },
-      { tipo: "cobroRechazado", ...base, cobroId: 12 },
+      { tipo: "cobroRechazado", ...base, cobroId: 12, periodo: "2027-03-10T18:00:00.000Z", finDeLaGracia: "2027-03-18T02:59:59.999Z" },
       { tipo: "transferenciaInformada", ...base, suscripcionId: null, cobroId: 13 },
       { tipo: "renovacionPedida", ...base, cobroId: 14 },
-      { tipo: "suscripcionEnGracia", ...base },
+      { tipo: "suscripcionEnGracia", ...base, periodo: "2027-03-10T18:00:00.000Z", finDeLaGracia: "2027-03-18T02:59:59.999Z" },
+      { tipo: "suscripcionPausada", ...base, periodo: "2027-03-10T18:00:00.000Z", conservadoHasta: "2027-05-17T02:59:59.999Z" },
+      { tipo: "suscripcionDadaDeBaja", ...base, causa: "arrepentimiento" },
+      { tipo: "bajaPedida", ...base, terminaEn: "2027-03-10T18:00:00.000Z" },
       { tipo: "borradoProximo", ...base, seBorraDesde: "2027-05-16T02:59:59.999Z" },
     ];
     const vistos: SucesoDeCobro[] = [];
@@ -276,12 +285,14 @@ describe("entregar los sucesos", () => {
       vistos.push(suceso);
     });
     for (const suceso of sucesos) await anotarSuceso(await peticionDeSistema(), suceso, deps.reloj);
-    // Uno al que le falta un campo de su tipo no se entiende: no se entrega.
+    // Uno al que le falta un campo de su tipo, o con una causa que no existe, no se entiende: no se entrega.
     await anotarSuceso(await peticionDeSistema(), { tipo: "borradoProximo", ...base } as unknown as SucesoDeCobro, deps.reloj);
+    await anotarSuceso(await peticionDeSistema(), { tipo: "suscripcionDadaDeBaja", ...base, causa: "arrepentimiento!" } as unknown as SucesoDeCobro, deps.reloj);
 
     expect(await entregarSucesos(payload, deps)).toBe(sucesos.length);
     expect(vistos).toEqual(sucesos);
     expect((await filasDe(payload, clienta.id)).filter((fila) => fila.entregadoEn == null).map((fila) => fila.ultimoError)).toEqual([
+      "El suceso guardado no se entiende.",
       "El suceso guardado no se entiende.",
     ]);
   });
@@ -292,7 +303,7 @@ describe("entregar los sucesos", () => {
     const deps = dependenciasDePrueba();
     alSuceder(async () => undefined);
     await anotarSuceso(await peticionDeSistema(), activada(clienta.id, suscripcion.id), deps.reloj);
-    await anotarSuceso(await peticionDeSistema(), { tipo: "suscripcionDadaDeBaja", clientaId: clienta.id, suscripcionId: suscripcion.id }, deps.reloj);
+    await anotarSuceso(await peticionDeSistema(), { tipo: "suscripcionDadaDeBaja", clientaId: clienta.id, suscripcionId: suscripcion.id, causa: "baja" }, deps.reloj);
     expect(await entregarSucesos(payload, deps)).toBe(2);
   });
 

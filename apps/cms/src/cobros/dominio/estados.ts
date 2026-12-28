@@ -90,12 +90,20 @@ export function calcularEstado(s: SuscripcionParaEstado, ahora: Date, dias: Dias
   if (hasta === null) return "pendiente";
 
   if (instante <= hasta.getTime()) return "activa";
-  const finDeLaGracia = finDelDiaArgentino(sumarDias(hasta, dias.diasDeGracia));
-  if (instante <= finDeLaGracia.getTime()) return "enGracia";
+  if (instante <= finDeLaGracia(hasta, dias).getTime()) return "enGracia";
   if (s.transferenciaEnEspera) return "enGracia";
-  const finDeLaConservacion = finDelDiaArgentino(sumarDias(hasta, dias.diasDeGracia + dias.diasDeConservacion));
-  if (instante <= finDeLaConservacion.getTime()) return "pausada";
+  if (instante <= finDeLaConservacion(hasta, dias).getTime()) return "pausada";
   return "vencida";
+}
+
+/** El último instante de la gracia de un período que terminó en `hasta`: el fin del día de Argentina, `diasDeGracia` días después. */
+export function finDeLaGracia(hasta: Date, dias: Pick<DiasDeCobro, "diasDeGracia">): Date {
+  return finDelDiaArgentino(sumarDias(hasta, dias.diasDeGracia));
+}
+
+/** El último instante en que un sitio pausado conserva su contenido: la gracia y la conservación, en días de Argentina. */
+export function finDeLaConservacion(hasta: Date, dias: Pick<DiasDeCobro, "diasDeGracia" | "diasDeConservacion">): Date {
+  return finDelDiaArgentino(sumarDias(hasta, dias.diasDeGracia + dias.diasDeConservacion));
 }
 
 /** El sitio sale al público en `activa` y en `enGracia`. */

@@ -1164,3 +1164,23 @@ enlace de un solo uso, nunca por un suceso (el token no se guarda). **Por qué:*
 las transiciones a `avanzar`. **Si está mal:** (5) el motivo como marca es una migración que cambie el valor inicial; (2) el pago del
 diseño y de un extra no manda correo (ningún tipo de la sección 18 le sirve: `pagoRecibido` dice hasta cuándo está pagado el sitio).
 [Propuesta, a confirmar por Fabricio]
+
+**Nota a D82 (2026-12-28, ronda 1 de la revisión de la tarea 17):** reemplaza lo que (2), (3) y (7) decían de los períodos, de la baja y del
+correo sin adaptador. (a) **El período viaja en el suceso.** `cobroRechazado` y `suscripcionEnGracia` llevan `periodo` (el fin del período que
+no se pagó) y `finDeLaGracia`; `suscripcionPausada` lleva `periodo` y `conservadoHasta`; los tres instantes ISO se fijan al anotarlo (con
+`finDeLaGracia` y `finDeLaConservacion` de `dominio/estados.ts`, las que usa `calcularEstado`) y la clave y las fechas del correo salen de
+ahí, no de la suscripción al entregar: la entrega es al menos una vez y puede llegar después de un pago. Al entregar no se manda nada si el
+cobro de un `cobroRechazado` ya no está `rechazado` (un reintento que entró, D48) o si la suscripción ya quedó pagada más allá de ese
+período. (b) **Sin adaptador de verdad el correo no cuenta como enviado.** `Correo.enviar` devuelve `"enviado" | "noSalio"`; `CorreoDePayload`
+devuelve `noSalio` con el adaptador de la consola de Payload; `avisar` deja la fila sin `enviadoEn`, devuelve `falloElEnvio` sin anotar un
+error y no lo vuelve a mandar (la fila ya está). Así un aumento no se aplica por un aviso que no salió (D51). Con `NODE_ENV=production`, el
+`onInit` de `payload.config.ts` deja una advertencia si no hay adaptador (`advertirSiNoHayAdaptadorDeCorreo`), sin nombrar a nadie. (c) **La
+causa de una baja la pone el servicio.** `suscripcionDadaDeBaja` lleva `causa: "baja" | "arrepentimiento" | "descarte"` (`CAUSAS_DE_LA_BAJA`),
+nunca leída de `motivoDeBaja`, que escribe la clienta; se borra `MOTIVO_DEL_ARREPENTIMIENTO`. `arrepentimiento` manda
+`arrepentimientoRecibido`; `baja` y `descarte` no mandan nada. (d) **Para la tarea 21:** `suscripcionDadaDeBaja` se anota cuando la
+suscripción termina de verdad (`terminadaEn` alcanzado), no al pedir la baja, porque el proyecto 6 la escucha como «se dio de baja». La
+confirmación al pedirla sale del suceso `bajaPedida` (`{ clientaId, suscripcionId, terminaEn }`, el instante en que el sitio sale del
+aire), que manda `bajaConfirmada` con esa fecha; la tarea 21 lo anota, y su correo, su oyente y su lugar en el catálogo ya están. (e) Un
+valor con llaves (el nombre del cliente, el motivo que escribe Axs) sale tal cual: las marcas se completan en una sola pasada y la línea
+del motivo no pasa por ellas. Con varios destinatarios, si a uno no le sale la fila queda sin `enviadoEn` aunque otro lo recibió.
+[Decidido por el controlador]

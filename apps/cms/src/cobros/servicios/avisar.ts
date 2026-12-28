@@ -1,13 +1,13 @@
 import type { Payload, PayloadRequest, Where } from "payload";
 import { RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-client/claves";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
-import { correoDeAvisosDeAxs, diasDeCobros, textosDeCobros } from "../../globals/Parametros";
+import { correoDeAvisosDeAxs, textosDeCobros } from "../../globals/Parametros";
 import type { Clienta, Cobro, Suscripcion } from "../../payload-types";
 import { peticionDelSistema } from "../../permisos/actorDeSistema";
 import { puede } from "../../permisos/motor";
 import { personaDe } from "../../permisos/persona";
 import { CorreoDePayload } from "../adaptadores/correoDePayload";
-import { diaArgentino, finDelDiaArgentino, sumarDias } from "../dominio/periodos";
+import { diaArgentino } from "../dominio/periodos";
 import { alSuceder } from "../eventos";
 import type { Oyente, SucesoDeCobro } from "../eventos";
 import type { DependenciasDeCobros } from "../puertos";
@@ -165,7 +165,8 @@ export async function avisar(req: PayloadRequest, aviso: AvisoDeCorreo, deps: De
   let fallo = false;
   for (const destinatario of para) {
     try {
-      await deps.correo.enviar({ para: destinatario, ...mensaje });
+      // Sin un adaptador de verdad el correo no sale: no cuenta como enviado (D51) y, como un fallo, no se reintenta.
+      if ((await deps.correo.enviar({ para: destinatario, ...mensaje })) === "noSalio") fallo = true;
     } catch (error) {
       fallo = true;
       req.payload.logger.error({ tipo: aviso.tipo, error: nombreDelError(error) }, "Un correo de cobros no se pudo mandar: no se reintenta.");
@@ -221,9 +222,10 @@ function instante(valor: string | null | undefined): Date | null {
   return typeof valor === "string" ? new Date(valor) : null;
 }
 
-/** El período que una suscripción no pagó: hasta dónde estaba pagada, o su inicio si nunca pagó. */
-function finDelPeriodo(s: Suscripcion): Date | null {
-  return instante(s.pagadoHasta) ?? instante(s.inicioDelServicio);
+/** Si la suscripción ya quedó pagada más allá de ese período: el aviso de que no se pagó llegaría tarde. */
+function yaSePagoDespuesDe(s: Suscripcion, periodo: Date): boolean {
+  const pagadoHasta = instante(s.pagadoHasta);
+  return pagadoHasta !== null && pagadoHasta.getTime() > periodo.getTime();
 }
 
 async function leerSuscripcion(req: PayloadRequest, id: number): Promise<Suscripcion> {
@@ -253,9 +255,10 @@ function valoresDeLaClienta(req: PayloadRequest, clienta: Clienta): Pick<Record<
 }
 
 /**
- * El correo de cada suceso, con las cinco marcas siempre completas (así Axs puede usar cualquiera al editar un texto). `null` si el
- * suceso no lleva correo: `suscripcionActivada` (el pago ya lo avisa `pagoAprobado`), un cobro rechazado de una suscripción que nunca
- * empezó, o una baja que fue el descarte de una pendiente (D79).
+ * El correo de cada suceso, con las cinco marcas siempre completas (así Axs puede usar cualquiera al editar un texto). La clave y las
+ * fechas de un período salen del suceso, fijadas al anotarlo: la entrega es al menos una vez y puede llegar después de un pago. `null` si
+ * el suceso no lleva correo: `suscripcionActivada` (el pago ya lo avisa `pagoAprobado`); un cobro que ya no está rechazado o un período
+ * que ya se pagó; la baja cumplida (su confirmación salió con `bajaPedida`) y el descarte de una pendiente (D79).
  */
 async function correoDelSuceso(req: PayloadRequest, suceso: SucesoDeCobro): Promise<CorreoDeUnSuceso | null> {
   if (suceso.tipo === "suscripcionActivada") return null;
@@ -299,18 +302,23 @@ async function correoDelSuceso(req: PayloadRequest, suceso: SucesoDeCobro): Prom
   }
 
   if (suceso.tipo === "cobroRechazado" || suceso.tipo === "suscripcionEnGracia" || suceso.tipo === "suscripcionPausada") {
-    const periodo = finDelPeriodo(s);
-    if (periodo === null) return null;
-    const dias = await diasDeCobros(req);
+    const periodo = new Date(suceso.periodo);
+    if (yaSePagoDespuesDe(s, periodo)) return null;
     const momento = `periodo:${periodo.toISOString()}`;
     if (suceso.tipo === "suscripcionPausada") {
-      const finDeLaConservacion = finDelDiaArgentino(sumarDias(periodo, dias.diasDeGracia + dias.diasDeConservacion));
-      return { aviso: { tipo: "sitioPausado", objeto, momento, valores: { ...comunes, monto: montoDeLaSuscripcion, fecha: textoDeFecha(finDeLaConservacion) } }, suscripcion: s };
+      const valores = { ...comunes, monto: montoDeLaSuscripcion, fecha: textoDeFecha(new Date(suceso.conservadoHasta)) };
+      return { aviso: { tipo: "sitioPausado", objeto, momento, valores }, suscripcion: s };
+    }
+    let monto = montoDeLaSuscripcion;
+    if (suceso.tipo === "cobroRechazado") {
+      const cobro = await leerCobro(req, suceso.cobroId);
+      // Un reintento del débito que entró después (D48): ya no hay nada que avisar.
+      if (cobro.estado !== "rechazado") return null;
+      monto = textoDePesos(cobro.monto);
     }
     // Un cobro del débito que no entró y la entrada en la gracia avisan lo mismo: la misma clave, un solo correo por período.
-    const monto = suceso.tipo === "cobroRechazado" ? textoDePesos((await leerCobro(req, suceso.cobroId)).monto) : montoDeLaSuscripcion;
-    const finDeLaGracia = finDelDiaArgentino(sumarDias(periodo, dias.diasDeGracia));
-    return { aviso: { tipo: "cobroFallido", objeto, momento, valores: { ...comunes, monto, fecha: textoDeFecha(finDeLaGracia) } }, suscripcion: s };
+    const valores = { ...comunes, monto, fecha: textoDeFecha(new Date(suceso.finDeLaGracia)) };
+    return { aviso: { tipo: "cobroFallido", objeto, momento, valores }, suscripcion: s };
   }
 
   if (suceso.tipo === "borradoProximo") {
@@ -321,18 +329,18 @@ async function correoDelSuceso(req: PayloadRequest, suceso: SucesoDeCobro): Prom
     };
   }
 
-  // `suscripcionDadaDeBaja`: la baja, o el arrepentimiento si ese fue el motivo. El descarte de una pendiente no avisa nada (D79).
-  if (s.motivoDeBaja === MOTIVO_DEL_DESCARTE) return null;
-  const termina = instante(s.terminadaEn) ?? instante(s.pagadoHasta) ?? new Date(s.updatedAt);
-  const tipo: TipoDeCorreo = s.motivoDeBaja === MOTIVO_DEL_ARREPENTIMIENTO ? "arrepentimientoRecibido" : "bajaConfirmada";
-  return { aviso: { tipo, objeto, momento: `baja:${termina.toISOString()}`, valores: { ...comunes, monto: montoDeLaSuscripcion, fecha: textoDeFecha(termina) } }, suscripcion: s };
+  if (suceso.tipo === "bajaPedida") {
+    const termina = new Date(suceso.terminaEn);
+    const valores = { ...comunes, monto: montoDeLaSuscripcion, fecha: textoDeFecha(termina) };
+    return { aviso: { tipo: "bajaConfirmada", objeto, momento: `baja:${termina.toISOString()}`, valores }, suscripcion: s };
+  }
+
+  // `suscripcionDadaDeBaja`: lo decide la causa que puso el servicio, nunca el motivo que escribió la clienta.
+  if (suceso.causa !== "arrepentimiento") return null;
+  const termina = instante(s.terminadaEn) ?? new Date(s.updatedAt);
+  const valores = { ...comunes, monto: montoDeLaSuscripcion, fecha: textoDeFecha(termina) };
+  return { aviso: { tipo: "arrepentimientoRecibido", objeto, momento: `arrepentimiento:${termina.toISOString()}`, valores }, suscripcion: s };
 }
-
-/** El `motivoDeBaja` de una pendiente descartada (`descartarSuscripcionPendiente`, D79). */
-const MOTIVO_DEL_DESCARTE = "descartada";
-
-/** El `motivoDeBaja` que escribe el arrepentimiento (tarea 21): su baja avisa `arrepentimientoRecibido` en lugar de `bajaConfirmada`. */
-export const MOTIVO_DEL_ARREPENTIMIENTO = "arrepentimiento";
 
 /** A quién va el correo: Axs, o quien paga y las personas del cliente con `cobros.ver`. */
 async function destinatariosDe(req: PayloadRequest, suceso: SucesoDeCobro, correo: CorreoDeUnSuceso): Promise<string[]> {
