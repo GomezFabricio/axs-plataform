@@ -14,10 +14,15 @@ import type { ClavePaleta } from "@axs/cms-client";
  * |---|---|---|
  * | `estudio` | `oklch(0.225 0.036 172)` | la base de la banda |
  * | `estudioLuz` | `oklch(0.30 0.048 170)` | el brillo de la banda, detrás del producto |
- * | `textoSobreEstudio` | `oklch(0.985 0.005 165)` | 16,23:1 sobre `estudio` |
- * | `textoSobreEstudioSecundario` | `oklch(0.86 0.022 168)` | 11,15:1 sobre `estudio` |
+ * | `textoSobreEstudio` | `oklch(0.985 0.005 165)` | 16,22:1 sobre `estudio` |
+ * | `textoSobreEstudioSecundario` | `oklch(0.86 0.022 168)` | 11,17:1 sobre `estudio` |
  * | `textoSobreEstudioTenue` | `oklch(0.78 0.026 168)` | 8,55:1 sobre `estudio` y 6,70:1 sobre `estudioLuz` |
  * | `bordeSobreEstudio` | `oklch(0.86 0.022 168 / .22)` | línea, no texto |
+ *
+ * **El texto de lo que va lleno sobre el estudio** (el botón invertido, el de la cabecera, el flotante) es `--estudio` sobre
+ * `--texto-sobre-estudio` (16,22:1 en las dos paletas), nunca `--acento`: la maqueta escribe `color: var(--acento)` sobre ese claro
+ * (`direccion-a-v5.html:61`, `:89`, `:405`), que en Botella da 11,63:1 porque el acento es el verde botella, pero en Noche el acento
+ * es claro y da 1,66:1.
  *
  * Los valores son los mismos en las dos paletas de decants (la clara y la oscura): el estudio viene horneado en el video de los
  * giros, y no cambia con la paleta. Los tests los miden a partir de los OKLCH de la maqueta (`tests/paletas.test.ts`).

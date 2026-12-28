@@ -553,6 +553,14 @@ describe("paletas", () => {
     expect(paleta.textoSobreAcento).toBe(paleta.fondo);
   });
 
+  it("hexDeOklch da los valores de referencia: el blanco, el negro, el rojo sRGB y la ida y vuelta con oklchDe", () => {
+    expect(hexDeOklch({ l: 1, c: 0, h: 0 })).toBe("#FFFFFF");
+    expect(hexDeOklch({ l: 0, c: 0, h: 0 })).toBe("#000000");
+    // El rojo sRGB en OKLCH, publicado en CSS Color 4: oklch(62.8% 0.2577 29.23).
+    expect(hexDeOklch({ l: 0.628, c: 0.2577, h: 29.23 })).toBe("#FF0000");
+    for (const hex of ["#1E3B34", "#F7FBF9", "#A8CDBE", "#7E8E87"]) expect(hexDeOklch(oklchDe(hex)), hex).toBe(hex);
+  });
+
   it("el cálculo de contraste da los valores de referencia de WCAG", () => {
     expect(contraste("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
     expect(contraste("#FFFFFF", "#FFFFFF")).toBeCloseTo(1, 5);
@@ -684,10 +692,10 @@ describe("las paletas de decants con la banda de estudio (D7 del rediseño de lo
     expect(alfa).toBeCloseTo(ALFA_DE_LA_LINEA_CLARA, 2);
   });
 
-  it("el estudio mide 16,23, 11,15 y 8,55 para los tres textos y al menos 6,7 sobre la luz", () => {
+  it("el estudio mide 16,22, 11,17 y 8,55 para los tres textos y al menos 6,7 sobre la luz", () => {
     const estudio = PALETAS_DE_ESTUDIO.decantsBotella!;
-    expect(contraste(estudio.textoSobreEstudio, estudio.estudio)).toBeCloseTo(16.23, 1);
-    expect(contraste(estudio.textoSobreEstudioSecundario, estudio.estudio)).toBeCloseTo(11.15, 1);
+    expect(contraste(estudio.textoSobreEstudio, estudio.estudio)).toBeCloseTo(16.22, 1);
+    expect(contraste(estudio.textoSobreEstudioSecundario, estudio.estudio)).toBeCloseTo(11.17, 1);
     expect(contraste(estudio.textoSobreEstudioTenue, estudio.estudio)).toBeCloseTo(8.55, 1);
     expect(contraste(estudio.textoSobreEstudioTenue, estudio.estudioLuz)).toBeGreaterThanOrEqual(6.7);
   });
@@ -703,6 +711,21 @@ describe("las paletas de decants con la banda de estudio (D7 del rediseño de lo
       }
     }
     expect(insuficientes).toEqual([]);
+  });
+
+  it("el texto de lo que va lleno sobre el estudio es `estudio` sobre `textoSobreEstudio`, en las dos paletas: nunca el acento", () => {
+    // La maqueta pone `color: var(--acento)` sobre `--claro` (`direccion-a-v5.html:61`, `:89`, `:405`): en Botella da 11,63:1 porque
+    // `textoSobreEstudio` es el fondo de la página y el acento es el verde botella, pero en Noche el acento es claro.
+    const estudio = PALETAS_DE_ESTUDIO.decantsBotella!;
+    for (const clave of MOLDES.decants.paletas) {
+      const razon = contraste(PALETAS_DE_ESTUDIO[clave]!.estudio, PALETAS_DE_ESTUDIO[clave]!.textoSobreEstudio);
+      expect(razon, `${clave}: estudio sobre textoSobreEstudio`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Botella: el acento también llega, por coincidencia de la maqueta.
+    expect(contraste(botella.acentoTexto, estudio.textoSobreEstudio)).toBeGreaterThanOrEqual(4.5);
+    // Noche: el acento sobre ese claro no llega (1,66:1), y por eso no es el color del texto.
+    const noche = PALETAS.decantsNoche!;
+    expect(contraste(noche.acentoTexto, estudio.textoSobreEstudio)).toBeLessThan(3);
   });
 
   it("variablesDelEstudio escribe las seis variables CSS, en el orden de los tokens", () => {
