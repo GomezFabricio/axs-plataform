@@ -140,7 +140,7 @@ describe("un salto a una sección", () => {
     enlace.click();
 
     const lenis = Lenis.mock.results.at(-1)!.value as { scrollTo: ReturnType<typeof vi.fn> };
-    expect(lenis.scrollTo).toHaveBeenCalledWith(seccion, expect.anything());
+    expect(lenis.scrollTo).toHaveBeenCalledWith(seccion);
     expect(seccion.getAttribute("tabindex")).toBe("-1");
     expect(enfocar).toHaveBeenCalledWith({ preventScroll: true });
     expect(window.location.hash).toBe("#contacto");
@@ -159,5 +159,55 @@ describe("un salto a una sección", () => {
 
     expect(seccion.getAttribute("tabindex")).toBe("0");
     expect(document.activeElement).toBe(seccion);
+  });
+
+  it("el aire de arriba es solo el scroll-margin-top de la sección (el alto de la cabecera), que Lenis ya lee: no le suma otro", async () => {
+    await montar("suave");
+    const seccion = document.createElement("section");
+    seccion.id = "catalogo";
+    seccion.style.scrollMarginTop = "76px";
+    const enlace = document.createElement("a");
+    enlace.href = "#catalogo";
+    document.body.append(seccion, enlace);
+
+    enlace.click();
+
+    const lenis = Lenis.mock.results.at(-1)!.value as { scrollTo: ReturnType<typeof vi.fn> };
+    expect(lenis.scrollTo.mock.calls.at(-1)).toEqual([seccion]);
+  });
+
+  it("un enlace a algo que no es una sección (la ficha de un perfume, #perfume/<ancla>) sigue el camino del navegador", async () => {
+    await montar("suave");
+    const ficha = document.createElement("article");
+    ficha.id = "perfume/afnan-9pm";
+    const enlace = document.createElement("a");
+    enlace.href = "#perfume/afnan-9pm";
+    document.body.append(ficha, enlace);
+    const empujar = vi.spyOn(history, "pushState");
+    let prevenido: boolean | null = null;
+    document.addEventListener("click", (evento) => void (prevenido = evento.defaultPrevented), { once: true });
+
+    enlace.click();
+
+    const lenis = Lenis.mock.results.at(-1)!.value as { scrollTo: ReturnType<typeof vi.fn> };
+    expect(lenis.scrollTo).not.toHaveBeenCalled();
+    expect(empujar).not.toHaveBeenCalled();
+    expect(prevenido).toBe(false);
+    empujar.mockRestore();
+  });
+
+  it("un clic que ya atendió otro (la tarjeta de la vitrina abre la ficha y lo previene) no se toca", async () => {
+    await montar("suave");
+    const seccion = document.createElement("section");
+    seccion.id = "catalogo";
+    const enlace = document.createElement("a");
+    enlace.href = "#catalogo";
+    enlace.addEventListener("click", (evento) => evento.preventDefault());
+    document.body.append(seccion, enlace);
+
+    enlace.click();
+
+    const lenis = Lenis.mock.results.at(-1)!.value as { scrollTo: ReturnType<typeof vi.fn> };
+    expect(lenis.scrollTo).not.toHaveBeenCalled();
   });
 });

@@ -24,10 +24,10 @@ describe("las variables que el sitio le pone al paquete", () => {
     expect(sinDefinir).toEqual([]);
   });
 
-  it("los radios del sitio (suaves, sin píldora) y la cabecera en el flujo de la página", () => {
+  it("los radios del sitio (suaves, sin píldora) y el alto de la cabecera pegada arriba (76 px, la de la maqueta v5)", () => {
     expect(GLOBALS).toMatch(/^\s*--radio-sm:\s*4px;/m);
     expect(GLOBALS).toMatch(/^\s*--radio-lg:\s*12px;/m);
     expect(GLOBALS).toMatch(/^\s*--radio-pill:\s*6px;/m);
-    expect(GLOBALS).toMatch(/^\s*--alto-de-cabecera:\s*2rem;/m);
+    expect(GLOBALS).toMatch(/^\s*--alto-de-cabecera:\s*76px;/m);
   });
 });

@@ -11,8 +11,8 @@ import { TEXTOS_DEL_SITIO } from "@/lib/textosDelSitio";
 
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
-  DM_Serif_Display: () => ({ variable: "fuente-de-titulos" }),
-  Hanken_Grotesk: () => ({ variable: "fuente-de-texto" }),
+  Piazzolla: () => ({ variable: "fuente-de-titulos" }),
+  Archivo: () => ({ variable: "fuente-de-texto" }),
 }));
 
 describe("el 404 del sitio de decants", () => {

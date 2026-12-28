@@ -40,24 +40,38 @@ parezca una tienda de remate o el negro con dorado de siempre.
 
 ## Brand Calibration
 
-- **Diales.** Variación baja a media, motion bajo (estilos `suave` o `sin-animacion`; sin secuencias ni video por tramos, que son del
-  lujo opcional), densidad baja.
+La dirección es la A de la maqueta aprobada (`direccion-a-v5.html`, D5 y D7 del rediseño de los sitios): «vidriera de día», la página
+clara con el verde botella como único acento y una banda verde muy oscura de estudio donde está el material.
+
+- **Diales.** Variación baja a media, densidad baja. Motion bajo en la parte clara (estilos `suave` o `sin-animacion`): las fotos grandes
+  se acercan al entrar y nada más. La excepción son los **giros** de la portada y de la sección de lujo: cada perfume gira en bucle de
+  ida y vuelta, sin fin, mientras se ve, con un control «Pausar el giro» / «Seguir el giro» que los pausa a todos a la vez (WCAG 2.2.2,
+  D7 y D17 del rediseño). Con menos movimiento, `sin-animacion`, ahorro de datos o conexión lenta no arranca ninguno solo: queda el
+  cuadro quieto y «Ver el giro» pone en bucle solo ese. La pausa no se guarda entre visitas.
 - **Paletas.** Dos, con un solo acento cada una (`packages/secciones/src/paletas/decants.ts`):
   - `decantsBotella` (Botella, la de partida): fondo casi blanco con un leve tinte verde y el verde botella `#1E3B34` como único acento.
   - `decantsNoche` (Noche): la misma botella llevada a la noche, con el verde en claro como acento.
-  - El **ámbar** (el líquido) vive solo en las fotos y el video, nunca como token. Ninguna sección va invertida: el verde carga los
-    botones llenos, el logotipo y el título de la portada, no el fondo de una sección.
-- **Tipografía: DM Serif Display y Hanken Grotesk** (`lib/fuentes.ts`). El serif tiene un solo peso (400) y su itálica; se usa en
-  títulos de 28 px o más y en el nombre del perfume de la ficha. Todo lo demás (el nombre en la tarjeta, los precios, las notas, los
-  rótulos) va en Hanken Grotesk. `font-synthesis: none`: el navegador no inventa una negrita. El paquete escribe el serif en el nombre
-  de la tarjeta, en las preguntas frecuentes (las dos variantes) y en el título de la portada cuando pasa de 40 caracteres (25 px): la hoja
-  del sitio (`app/globals.css`) pasa los dos primeros a Hanken y le pone un piso de 28 px al tercero, sin tocar el paquete. El producto
-  grande de las promociones «vitrina» conserva el serif (es un título de 28 px o más). **Excepción medida:** el logotipo de la cabecera y del pie (24 y 26 px:
-  es la marca, no un título).
-- **Logotipo.** Sin logo cargado, la cabecera dibuja el nombre del sitio en el serif y en `--acento-texto`, con la gota final como un
-  círculo en `--acento`, y debajo el descriptor del pie en mayúsculas espaciadas. Cambiar el nombre es cambiar un texto del panel. El
-  ícono de la pestaña es la gota sola, sin inicial.
-- **Radios.** Suaves, sin píldora (`app/globals.css`: 4, 12 y 6 px); la tarea 16 los miró en las capturas de las dos paletas y los dejó.
+  - El **ámbar** (el líquido) vive solo en las fotos y el video, nunca como token. El verde carga los botones llenos, el logotipo y los
+    títulos.
+  - **La banda de estudio es la única excepción a «ninguna sección va invertida»** (D7 del rediseño): la portada con giro y la sección
+    de lujo de giros van sobre el verde botella llevado al tono del estudio de los videos (`--estudio` y sus cinco variables,
+    `paletas/estudio.ts`), igual en las dos paletas porque viene horneado en el video. Sobre la banda, el texto es claro y lo lleno se
+    invierte: claro con el texto en `--estudio`, nunca en `--acento` (el de Noche es claro). La cabecera y el botón flotante toman el
+    color del estudio mientras pasan por encima (`<html data-sobre-estudio>`), sin moverse. El resto de la página queda claro.
+- **Tipografía: Piazzolla y Archivo** (`lib/fuentes.ts`, de `next/font/google`, DP11 del rediseño). Piazzolla es un serif de libro con
+  eje óptico (`opsz`) y todos los pesos: los títulos (560), el logotipo (640) y, en itálica, el énfasis de un título. Archivo, con su
+  eje de ancho (`wdth`), va en todo lo demás: el texto, el nombre en la tarjeta del catálogo y las preguntas frecuentes (la hoja del
+  sitio le cambia la fuente al paquete en esos dos lugares, como la maqueta), los rótulos. **Las cifras** que el paquete marca con
+  `data-cifra` (precios, «5 ml», números de botella) van angostas y gruesas (`font-stretch: 66%`, 760, números tabulares; los de
+  botella, 62 % y 800), como la etiqueta impresa de un decant; las palabras del precio («desde») quedan en el ancho del texto. Se
+  precarga solo Piazzolla.
+- **Cabecera.** Pegada arriba, de 76 px (64 en el celular, `--alto-de-cabecera`): el logotipo, el menú y el botón de WhatsApp. El menú
+  lleva a las secciones de `menuDeLaCabecera` del molde (el catálogo, «Cómo pedir» y las preguntas) que la página muestra, con el
+  título de cada una (D23 del rediseño); en el celular no se ve.
+- **Logotipo.** Sin logo cargado, la cabecera dibuja el nombre del sitio en Piazzolla y en `--acento-texto`, con la gota final como un
+  círculo del mismo color, y debajo el descriptor del pie en mayúsculas espaciadas. Cambiar el nombre es cambiar un texto del panel. El
+  ícono de la pestaña es la gota sola, sin inicial. Mientras el nombre del negocio no esté definido, el sitio se llama «Decants» (D5).
+- **Radios y escala.** Suaves, sin píldora (`app/globals.css`: 4, 12 y 6 px), y la escala de la maqueta como tokens (`--tamano-*`).
 
 ## Palabras y frases que no se usan
 
@@ -72,15 +86,19 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
 
 ## La regla de las fotos
 
-- Mientras no existan las fotos propias del negocio, las fotos y los giros generados (Higgsfield) se usan **sin leyenda** en
-  cualquier sección: la portada, «Qué es un decant», el catálogo, los combos, los enlaces y las de lujo (D8 del rediseño de los
-  sitios). Los textos de `ajustes.textosDeFotos` vienen vacíos, y vacíos el sitio no escribe «Imagen ilustrativa» ni el aviso de la
-  botella; si se cargan en el panel, la leyenda vuelve.
+- Mientras no existan las fotos propias del negocio, las fotos de los frascos y de los decants y los giros se generan con **Higgsfield**
+  a partir de la foto del fabricante, para que cada frasco sea igual al real; en los giros flotan las notas del perfume, y las cítricas
+  o jugosas llevan gotitas (D5 del rediseño). Solo decants usa Higgsfield.
+- Se usan **sin leyenda** en cualquier sección: la portada, «Qué es un decant», el catálogo, los combos, los enlaces y las de lujo (D8
+  del rediseño). Los textos de `ajustes.textosDeFotos` vienen vacíos, y vacíos el sitio no escribe «Imagen ilustrativa» ni el aviso de
+  la botella; si se cargan en el panel, la leyenda vuelve.
 - Cada foto generada sigue **marcada como ilustrativa** en la biblioteca: la marca no se ve, pero dice qué fotos reemplazar cuando
   lleguen las propias. Solo Axs la saca.
-- **Nunca** en la foto de prueba ni junto al número de botella. Sin foto real de prueba, esa parte de la ficha no se muestra.
-- Las fotos del fabricante son solo para la vista previa local: **nunca se commitean** ni se publican (D35). Esta aplicación no trae
-  fotos en `public/`: las manda el CMS.
+- **Nunca** en la foto de prueba ni junto al número de botella. La ficha del catálogo «vitrina», la que usa decants, no muestra la foto
+  de prueba (DP5 del rediseño: la maqueta no la usa) **[a confirmar por Fabricio]**: muestra la foto del perfume y la del decant.
+- Las fotos del fabricante y el material de Higgsfield son solo para la vista previa local: **nunca se commitean** ni se publican sin
+  permiso (D35 del sitio de decants, ADR-007). Esta aplicación no trae fotos en `public/`: las manda el CMS, y el material de los giros
+  va en `public/lujo/`, fuera de git.
 - La portada pide una foto para publicar; puede ser una generada.
 
 ## El trabajo de los socios
@@ -89,7 +107,8 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
   «B07». Cambiar de botella pide cambiar también la foto de prueba.
 - **Activar y desactivar:** un perfume se ve en cuanto se guarda activo; uno inactivo no sale en el sitio. Una presentación sin precio
   no se ve (D22).
-- **Fotos de prueba:** la foto real de la botella junto al decant. Aparece en la ficha solo si hay número de botella y foto de prueba.
+- **Fotos de prueba:** la foto real de la botella junto al decant. La ficha de la grilla la muestra solo si hay número de botella y foto
+  de prueba; la de la vitrina, que es la del sitio, no la muestra (a confirmar por Fabricio, arriba).
 - **El nombre y el logo:** se cargan en el panel; el sitio no se publica mientras se llame «Nombre del negocio».
 
 ## Anti-references
@@ -111,9 +130,12 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
 
 ## Accessibility & Inclusion
 
-- `prefers-reduced-motion` obligatorio, y el estilo `sin-animacion` hace lo mismo (`app/globals.css`).
+- `prefers-reduced-motion` obligatorio, y el estilo `sin-animacion` hace lo mismo (`app/globals.css`). Los giros, que se mueven solos
+  más de 5 segundos, tienen su control de pausa (WCAG 2.2.2).
 - Cada paleta pasa AA (4,5:1) en el texto chico y en el texto sobre el acento (un test lo mide en `packages/secciones`).
-- Ningún contenedor tiene un `overflow` que suelte lo que queda quieto al bajar (`tests/sticky.test.tsx`).
+- Ningún contenedor tiene un `overflow` que suelte lo que queda quieto al bajar, la cabecera y la pista de los giros
+  (`tests/sticky.test.tsx`).
+- Sobre la banda de estudio el foco es claro (`app/globals.css`).
 - Controles táctiles de 44 px como mínimo **(inferido** de los botones del paquete).
 
 ## La vista previa en local

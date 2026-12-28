@@ -4,24 +4,49 @@
 @import "@phosphor-icons/web/fill";
 
 /*
-  Copiado de `sites/perfumerias/casa-benitez/app/globals.css` (D18, D36), con los valores del sitio de decants.
+  Copiado de `sites/perfumerias/casa-benitez/app/globals.css` (D18, D36), con los valores del sitio de decants y los de la maqueta v5 del
+  rediseño de los sitios (`direccion-a-v5.html`, D5 y D7).
 
   Lo que el sitio le pone al paquete (`TOKENS_QUE_PONE_EL_SITIO`, packages/secciones/README.md): los radios y el alto de la
   cabecera. Las fuentes las deja next/font (`lib/fuentes.ts`) en <html>. Los colores y las sombras no viven acá: son la paleta del
-  sitio (`@axs/secciones/paletas`), que el layout pone en <html> con variables por función.
+  sitio (`@axs/secciones/paletas`), que el layout pone en <html> con variables por función, con las seis de la banda de estudio.
 
-  Esquinas suaves y botones apenas redondeados, no en píldora: acompañan al serif de cartel y al frasco de vidrio, y separan este
-  sitio de Casa Benítez (2 px), de los moldes genéricos (6, 14 y 999 px) y de Sabrina (12, 20 y 999 px). No llegan a todo: las
-  tarjetas de las opiniones y del contacto del paquete tienen su radio escrito (20 y 22 px) y el botón flotante es redondo. Los
-  valores los cerró la tarea 16 con capturas de las dos paletas a 390, 768 y 1440: se quedaron en 4, 12 y 6 px.
+  Esquinas suaves y botones apenas redondeados, no en píldora: los de la maqueta (4, 12 y 6 px). No llegan a todo: las tarjetas de las
+  opiniones y del contacto del paquete tienen su radio escrito (20 y 22 px) y el botón flotante es redondo.
 */
 :root {
   --radio-sm: 4px;
   --radio-lg: 12px;
   --radio-pill: 6px;
 
-  /* La cabecera genérica va en el flujo de la página, no fija: arriba no tapa nada, solo queda el aire. */
-  --alto-de-cabecera: 2rem;
+  /* La cabecera va pegada arriba (`components/Cabecera.tsx`): la portada y la pasarela de giros descuentan su alto, y los saltos a una
+     sección lo dejan libre. En el celular, más baja (abajo). */
+  --alto-de-cabecera: 76px;
+
+  /* El contenedor de la maqueta: 1360 px con sus márgenes, así la cabecera, la vitrina y los enlaces con foto caen en el mismo borde. */
+  --ancho-del-contenido: 1360px;
+  --margen: clamp(20px, 5vw, 64px);
+
+  /* La escala de la maqueta, de la letra chica al título de la sección de lujo. */
+  --tamano-xs: 0.8125rem;
+  --tamano-sm: 0.9375rem;
+  --tamano-base: 1.0625rem;
+  --tamano-lg: 1.375rem;
+  --tamano-xl: clamp(1.625rem, 1.15rem + 1.5vw, 2.375rem);
+  --tamano-2xl: clamp(2.25rem, 1.45rem + 2.5vw, 3.5rem);
+  --tamano-portada: clamp(2.5rem, 1.1rem + 3.4vw, 4.25rem);
+  --tamano-lujo: clamp(2.25rem, 1rem + 3.6vw, 5rem);
+
+  /* Las curvas de la maqueta y las capas de lo que queda encima al bajar. */
+  --curva-salida: cubic-bezier(0.22, 1, 0.36, 1);
+  --curva-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --capa-cabecera: 10;
+}
+
+@media (max-width: 899px) {
+  :root {
+    --alto-de-cabecera: 64px;
+  }
 }
 
 * {
@@ -36,19 +61,13 @@ body {
 }
 
 /*
-  DM Serif Display tiene un solo peso (400) y su itálica: el navegador no inventa una negrita cuando una sección pide 500 o 600.
-  Para enfatizar una palabra de un título se usa la itálica de la misma fuente (sección 13 del diseño).
-*/
-html {
-  font-synthesis: none;
-}
-
-/*
-  Nada se sale de costado, con `clip` y no con `hidden`: `hidden` vuelve al contenedor una caja de scroll y el lienzo `sticky` de la
-  pasarela de productos se iría con la página (D67; lo vigila `tests/sticky.test.tsx`).
+  Nada se sale de costado, con `clip` y no con `hidden`: `hidden` vuelve al contenedor una caja de scroll y lo `sticky` (la cabecera, la
+  pista de la pasarela de giros) se iría con la página (D67; lo vigila `tests/sticky.test.tsx`).
 */
 body {
   font-family: var(--fuente-texto), system-ui, sans-serif;
+  font-size: var(--tamano-base);
+  line-height: 1.6;
   color: var(--texto);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -56,18 +75,64 @@ body {
 }
 
 /*
-  El serif de cartel va de 28 px para arriba y en el nombre de la ficha (sección 13 del diseño); lo demás, en Hanken Grotesk. El paquete
-  escribe la fuente de los títulos en lugares más chicos y acá se corrigen sin tocarlo:
-  - El nombre de la tarjeta de un producto (20 a 24 px) y las preguntas de las frecuentes, en sus dos variantes (el botón del acordeón y el
-    `<dt>` de «abierta», 20 a 27 px): la variable apunta a la fuente del texto y el estilo en línea del componente se resuelve en Hanken. La
-    ficha no está dentro de la tarjeta: conserva el serif. El producto grande de las promociones «vitrina» (`data-destacada`, 30 a 44 px)
-    tampoco entra: es un título grande y se queda en serif. Sin la fuente de cartel, el nombre pide su propio peso.
-  - El título de cada casa de la lista del catálogo (24 a 30 px) y la cita destacada de las opiniones (24 a 38 px): se les pone el piso de 28 px
-    con el mismo recurso, reconociendo la cita por el tamaño que trae en línea. El atributo `style` sale sin espacios del servidor y con espacios
-    cuando un componente de cliente lo vuelve a escribir (con menos movimiento), así que cada selector tiene las dos formas.
-  - El título de la portada: el paquete lo dibuja de 25 px hasta 932 px de ancho cuando pasa de 40 caracteres (`tamanoDelTitulo`). Se lo
-    reconoce por el tamaño que trae en línea y se le pone un piso de 28 px, sin cambiar los títulos cortos (`hojaDelSitio.test.tsx` ata el
-    selector al tamaño que el paquete escribe: si el paquete lo cambia, la prueba avisa).
+  Las cifras de etiqueta (DP11 del rediseño): los componentes del paquete marcan con `data-cifra` toda cifra (el precio, los «5 ml», el
+  número de botella, el número de paso) y el sitio decide cómo se ve. En decants, el ancho angosto de Archivo (su eje `wdth`), grueso y
+  con números del mismo ancho, como la etiqueta impresa de un decant. Los números de botella, más angostos todavía (la etiqueta de la
+  maqueta). Las palabras de un precio («desde», «hasta», «a consultar») vuelven al ancho del texto: solo la cifra se angosta.
+*/
+[data-cifra] {
+  font-family: var(--fuente-texto);
+  font-stretch: 66%;
+  font-weight: 760;
+  letter-spacing: 0.005em;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-cifra][data-numero] {
+  font-stretch: 62%;
+  font-weight: 800;
+}
+
+[data-cifra] [data-precio-desde],
+[data-cifra] [data-precio-hasta],
+[data-cifra] [data-precio-a-consultar] {
+  font-stretch: 100%;
+  font-weight: 450;
+  letter-spacing: normal;
+}
+
+/*
+  La banda de estudio (D7 del rediseño): la portada con giro y la pasarela de giros la dibujan (`data-estudio`) con las variables que el
+  layout pone en <html>. Adentro, el foco y la selección son claros: el anillo del acento no se ve sobre el verde del estudio. `:is(a,
+  button, …)` suma un elemento al peso del selector y le gana al anillo de los botones del paquete (`.axs-boton-de-accion:focus-visible`)
+  en cualquier orden de las hojas.
+*/
+[data-estudio] :is(a, button, summary, [tabindex]):focus-visible {
+  outline-color: var(--texto-sobre-estudio);
+}
+
+[data-estudio] ::selection {
+  background: var(--texto-sobre-estudio-tenue);
+  color: var(--estudio);
+}
+
+/*
+  El botón flotante de WhatsApp sobre la banda de estudio: mientras la cabecera pasa por encima de una sección con `data-estudio`
+  (`<html data-sobre-estudio>`, `components/MarcaSobreElEstudio.tsx`) se invierte como el de la cabecera, claro y con el texto en
+  `--estudio`, nunca en `--acento` (M3: el acento de Noche es claro). El botón del paquete pinta con esas dos variables en su estilo en
+  línea: redefinirlas en el mismo elemento le cambia el color sin tocarlo.
+*/
+html[data-sobre-estudio] .axs-boton-flotante {
+  --acento-texto: var(--texto-sobre-estudio);
+  --texto-sobre-acento: var(--estudio);
+}
+
+/*
+  El paquete escribe la fuente de los títulos en el nombre de la tarjeta de un producto (la grilla y la lista del catálogo, y las
+  promociones chicas) y en las preguntas frecuentes, en sus dos variantes (el botón del acordeón y el `<dt>` de «abierta»). En la maqueta
+  v5 los dos van en la fuente del texto: la variable apunta a esa fuente y el estilo en línea del componente se resuelve en Archivo, sin
+  tocar el paquete. El producto grande de las promociones «vitrina» (`data-destacada`) es un título y se queda en Piazzolla. Sin la fuente
+  de los títulos, el nombre pide su propio peso.
 */
 [data-producto]:not([data-destacada]),
 #faq button,
@@ -77,20 +142,6 @@ body {
 
 [data-producto]:not([data-destacada]) [data-nombre] {
   font-weight: 600;
-}
-
-.catalogo-lista-casa > .catalogo-lista-titulo {
-  font-size: clamp(28px, 2.4vw, 30px);
-}
-
-blockquote > p[style*="clamp(24px,3vw,38px)"],
-blockquote > p[style*="clamp(24px, 3vw, 38px)"] {
-  font-size: clamp(28px, 3vw, 38px) !important;
-}
-
-#portada h1[style*="clamp(25px,3vw,44px)"],
-#portada h1[style*="clamp(25px, 3vw, 44px)"] {
-  font-size: clamp(28px, 3vw, 44px) !important;
 }
 
 /*
@@ -129,9 +180,9 @@ a {
   color: inherit;
 }
 
-/* Los saltos a una sección dejan un poco de aire arriba: no hay cabecera fija que tapar. */
+/* Los saltos a una sección dejan libre el alto de la cabecera, que va pegada arriba (Lenis lee este mismo valor). */
 :where(section[id]) {
-  scroll-margin-top: 1.5rem;
+  scroll-margin-top: var(--alto-de-cabecera);
 }
 
 /* prefers-reduced-motion: todo el movimiento colapsa a estático. */

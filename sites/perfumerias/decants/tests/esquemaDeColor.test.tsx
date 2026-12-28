@@ -12,8 +12,8 @@ const contenido = vi.hoisted(() => ({ actual: null as unknown }));
 vi.mock("@/lib/contenido", () => ({ contenidoParaMostrar: async () => contenido.actual }));
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
-  DM_Serif_Display: () => ({ variable: "fuente-de-titulos" }),
-  Hanken_Grotesk: () => ({ variable: "fuente-de-texto" }),
+  Piazzolla: () => ({ variable: "fuente-de-titulos" }),
+  Archivo: () => ({ variable: "fuente-de-texto" }),
 }));
 
 async function htmlDelLayout(paleta: string): Promise<string> {
