@@ -64,9 +64,23 @@ import {
 /**
  * La carpeta fuera de git con las fotos provisorias, su `catalogo.json` y su `piramides.json` (DP16 del rediseño): la raíz del
  * repositorio y `.superpowers/sdd/rediseno/decants-provisorio`. Solo existe en la copia principal del repositorio: desde otra
- * copia la carga se corre con `carpetaProvisoria` (M8).
+ * copia, `cms:seed` la toma de `CARPETA_PROVISORIA_DE_DECANTS` (`carpetaProvisoriaDelEntorno`) y los tests pasan `carpetaProvisoria` (M8).
  */
 export const CARPETA_PROVISORIA_POR_OMISION = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../.superpowers/sdd/rediseno/decants-provisorio");
+
+/** La variable de entorno con la que `cms:seed` recibe otra carpeta provisoria (D26, ronda 1). */
+export const VARIABLE_DE_LA_CARPETA_PROVISORIA = "CARPETA_PROVISORIA_DE_DECANTS";
+
+/**
+ * La carpeta provisoria que pide el entorno de `cms:seed`, o `undefined` si no pide ninguna (y la carga usa la de por omisión). Una
+ * ruta relativa se lee desde donde se escribió el comando (`INIT_CWD`, porque `pnpm --filter` corre en `apps/cms`), como los
+ * scripts del material del sitio.
+ */
+export function carpetaProvisoriaDelEntorno(entorno: Readonly<Record<string, string | undefined>>): string | undefined {
+  const carpeta = entorno[VARIABLE_DE_LA_CARPETA_PROVISORIA]?.trim();
+  if (!carpeta) return undefined;
+  return path.resolve(entorno["INIT_CWD"] ?? process.cwd(), carpeta);
+}
 
 const ARCHIVO_DEL_CATALOGO = "catalogo.json";
 const ARCHIVO_DE_LAS_PIRAMIDES = "piramides.json";

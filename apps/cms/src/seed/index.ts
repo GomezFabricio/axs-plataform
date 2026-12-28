@@ -1,7 +1,7 @@
 import { getPayload } from "payload";
 import configPromise from "../../payload.config.js";
 import { motivoParaNoSembrar } from "./barreraDeProduccion.js";
-import { cargarElSitioDeDecants } from "./decants.js";
+import { cargarElSitioDeDecants, carpetaProvisoriaDelEntorno } from "./decants.js";
 import { cargarSitiosDeMuestra } from "./muestra.js";
 import { seedSabrina } from "./sabrina.js";
 
@@ -18,6 +18,10 @@ import { seedSabrina } from "./sabrina.js";
  *   pnpm --filter @axs/cms cms:seed -- --forzar
  * (ver `seed/barreraDeProduccion.ts`). Corrido por error contra producción, pisaría lo publicado de verdad.
  * Requiere DATABASE_URI y PAYLOAD_SECRET en el entorno (leer de .env antes de invocar).
+ * El sitio de decants se carga con la carpeta provisoria de `.superpowers/sdd/rediseno/decants-provisorio/` de esta copia; desde
+ * otra copia del repositorio (que no tiene `.superpowers/`), se le pasa la de la copia principal con
+ *   CARPETA_PROVISORIA_DE_DECANTS=<ruta> pnpm --filter @axs/cms cms:seed
+ * (absoluta, o relativa a donde se escribe el comando; ver `seed/decants.ts`).
  */
 async function main(): Promise<void> {
   // Antes de arrancar Payload: negarse no se conecta a la base ni cambia nada.
@@ -34,11 +38,11 @@ async function main(): Promise<void> {
   // Después de Sabrina: los sitios de muestra de los moldes genéricos (`seed/muestra.ts`).
   payload.logger.info("Iniciando seed de los sitios de muestra...");
   await cargarSitiosDeMuestra(payload);
-  // Al final, el sitio a medida de decants: con la carpeta provisoria de `.superpowers/sdd/rediseno/decants-provisorio/` si está en esta
-  // máquina (las fotos de Higgsfield, las pirámides, la portada con giro y la pasarela), y si no con los perfumes de prueba (ver
-  // `seed/decants.ts`).
+  // Al final, el sitio a medida de decants: con la carpeta provisoria (la de `CARPETA_PROVISORIA_DE_DECANTS` o la de
+  // `.superpowers/sdd/rediseno/decants-provisorio/`) si está en esta máquina (las fotos de Higgsfield, las pirámides, la portada con giro
+  // y la pasarela), y si no con los perfumes de prueba (ver `seed/decants.ts`).
   payload.logger.info("Iniciando seed del sitio de decants...");
-  await cargarElSitioDeDecants(payload);
+  await cargarElSitioDeDecants(payload, { carpetaProvisoria: carpetaProvisoriaDelEntorno(process.env) });
   payload.logger.info("Seed completado");
 
   process.exit(0);

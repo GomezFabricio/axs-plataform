@@ -152,3 +152,16 @@ El botón «Vista previa» del panel y la vista al costado del editor se prueban
   `__prerender_bypass` y, al recargar, la vista previa vuelve a lo publicado. Con `127.0.0.1` para el sitio no pasa.
 - `next start` anda (la cookie `Secure` de la vista previa se guarda en `127.0.0.1`). `next dev` también muestra el borrador, pero la vista al
   costado no se hidrata: el servidor de desarrollo bloquea sus recursos (`allowedDevOrigins`), así que ahí no se prueba.
+
+## El material de los giros en local
+
+El manifiesto (`lib/lujo/manifiesto.ts`) nombra los cinco giros, pero el material no está en git (ADR-007): vive en
+`.superpowers/sdd/rediseno/material-decants/` de la copia principal. Antes de construir o de levantar el sitio hay que traerlo:
+
+    pnpm --filter @axs/decants lujo:traer <carpeta del material>
+
+Copia los 40 archivos a `public/lujo/` solo si cada suma coincide con `lib/lujo/material.sha256`. Sin él:
+
+- `pnpm build` se frena antes de `next build` (`pruebas/lujo/verificar.mjs`) y dice qué falta y qué correr.
+- `pnpm dev` y `pnpm start` no pasan por esa verificación: el sitio arranca, pero los videos y los cuadros de los giros que pide el
+  manifiesto dan 404 y no hay aviso.
