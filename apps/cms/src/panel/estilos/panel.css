@@ -2671,8 +2671,8 @@ body {
 
 .axs-contrato__datos {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
-  gap: 1.125em 2em;
+  grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+  gap: 1.125em 1.5em;
   margin: 0;
 }
 
@@ -2699,6 +2699,16 @@ body {
 
 .axs-contrato + .axs-suscripcion__aviso {
   margin-top: 1.25em;
+}
+
+.axs-suscripcion__transferir {
+  margin-top: 1.25em;
+}
+
+/* Los datos para transferir los escribe Axs en renglones (alias, CBU, titular): se respetan. */
+.axs-suscripcion__datos {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .axs-suscripcion__acciones {

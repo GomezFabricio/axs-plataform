@@ -50,10 +50,13 @@ function lineaDeResumen(etiqueta: string, valor: string, detalle?: string): Reac
 
 function resumen(s: ResumenDeLaSuscripcion): React.ReactElement {
   const alerta = ESTADOS_CON_ALERTA.has(s.estado);
+  const alDia = s.estado === "activa";
+  const variante = alerta ? " axs-estado--alerta" : alDia ? "" : " axs-estado--pausa";
+  const icono = alerta ? "ph-warning-circle" : alDia ? "ph-check-circle" : "ph-hourglass-medium";
   return (
     <section aria-label={TEXTOS.resumenEtiqueta} className="axs-contrato">
-      <p className={`axs-estado${alerta ? " axs-estado--alerta" : ""}`}>
-        <i aria-hidden="true" className={`ph ${alerta ? "ph-warning-circle" : "ph-check-circle"}`} />
+      <p className={`axs-estado${variante}`}>
+        <i aria-hidden="true" className={`ph ${icono}`} />
         {TEXTOS.estados[s.estado]}
       </p>
       <dl className="axs-contrato__datos">
@@ -168,6 +171,15 @@ export async function Suscripcion({ initPageResult, params, searchParams }: Admi
               TEXTOS.aumentoTitulo,
               TEXTOS.aumento.replace("{{fecha}}", textoDeFecha(new Date(aumento.vigenteDesde))).replace("{{monto}}", textoDePesos(aumento.monto)),
             ),
+          )}
+          {datos.datosDeTransferencia === null ? null : (
+            <div className="axs-aviso axs-suscripcion__transferir">
+              <i aria-hidden="true" className="ph ph-bank axs-aviso__icono" />
+              <div className="axs-aviso__texto">
+                <p className="axs-aviso__titulo">{TEXTOS.paraTransferir}</p>
+                <p className="axs-suscripcion__datos">{datos.datosDeTransferencia}</p>
+              </div>
+            </div>
           )}
           {acciones(datos)}
         </>

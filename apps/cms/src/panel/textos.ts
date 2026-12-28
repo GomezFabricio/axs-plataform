@@ -548,6 +548,14 @@ export const TEXTOS_DEL_PANEL = {
         mitadDelDiseno: "Mitad del diseño",
         extra: "Extra",
       },
+      /** El nombre de cada extra en su renglón, en lugar de «Extra». */
+      extras: {
+        seccionAdicional: "Sección adicional",
+        seccionNueva: "Sección nueva a medida",
+        cargaDeContenido: "Carga del contenido",
+        dominio: "Configuración del dominio",
+        productoDeLujo: "Producto en una sección de lujo",
+      },
       /** El renglón de un período: `{{desde}}` y `{{hasta}}` son días como «10 de marzo de 2027». */
       periodoDesdeHasta: "Del {{desde}} al {{hasta}}",
       /** El renglón de un cobro sin período: `{{fecha}}` es el día en que se pidió. */
@@ -562,6 +570,8 @@ export const TEXTOS_DEL_PANEL = {
         devuelto: "Devuelto",
       },
       pagarEste: "Pagar",
+      /** Arriba de los datos para transferir de Axs (el parámetro `datosDeTransferencia`). */
+      paraTransferir: "Para transferir",
       yaTransferi: "Ya transferí",
       yaTransferiCampo: "Desde qué cuenta y cuándo transferiste",
       yaTransferiEnviar: "Avisar a Axs",

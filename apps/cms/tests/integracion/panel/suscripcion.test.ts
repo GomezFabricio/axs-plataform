@@ -14,6 +14,7 @@ import { TEXTOS_DEL_PANEL } from "@/panel/textos";
 import { Suscripcion as VistaDeLaSuscripcion } from "@/panel/vistas/Suscripcion";
 import type { Clienta, ListaDePrecios, Suscripcion } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
+import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { PermisoDenegado } from "@/permisos/errores";
 import {
   crearAdministradorAxs,
@@ -232,7 +233,10 @@ describe("la vista Suscripción", () => {
     // Guardada como activa, pero su período terminó hace tres días: está en la gracia aunque `cobros:avanzar` no haya corrido.
     const { clienta, titular } = await unCaso(dias(-3), { estado: "activa" });
 
-    expect((await datosDe(titular, clienta)).suscripcion?.estado).toBe("enGracia");
+    const { suscripcion } = await datosDe(titular, clienta);
+    expect(suscripcion?.estado).toBe("enGracia");
+    // El período ya pasó: no hay un «próximo cobro» en el pasado, lo que falta pagar ya está atrasado.
+    expect(suscripcion?.proximoCobro).toBeNull();
     expect((await franjaDelEspacio(await peticionDe(titular), deps.reloj.ahora()))?.texto).toBe(TEXTOS_INICIALES_DE_LA_FRANJA.enGracia);
   });
 
@@ -243,7 +247,7 @@ describe("la vista Suscripción", () => {
 
     const conPagar = await datosDe(titular, clienta);
     expect(conPagar.acciones).toMatchObject({ puedePagar: true, pagarAhora: true, cambiarMedio: true, comprarSeccion: 25000 });
-    expect(conPagar.cobros.some((renglon) => renglon.pagar)).toBe(true);
+    expect(conPagar.cobros.find((renglon) => renglon.pagar)?.concepto).toBe("Carga del contenido");
 
     const sinPagar = await datosDe(soloVe, clienta);
     expect(sinPagar.acciones).toEqual({ puedePagar: false, pagarAhora: false, cambiarMedio: false, comprarSeccion: null });
@@ -262,7 +266,10 @@ describe("la vista Suscripción", () => {
     // Lo que diga la dirección de vuelta no cuenta: Mercado Pago agrega `status`, y quien quiera lo escribe.
     const vuelta = { external_reference: suscripcion.referencia, status: "approved", collection_status: "approved" };
 
-    expect((await datosDe(titular, clienta, suscripcion.referencia)).esperandoConfirmacion).toBe(true);
+    const pendiente = await datosDe(titular, clienta, suscripcion.referencia);
+    expect(pendiente.esperandoConfirmacion).toBe(true);
+    // Antes del primer pago se ofrece pagar, no comprar extras.
+    expect(pendiente.acciones).toMatchObject({ pagarAhora: true, cambiarMedio: false, comprarSeccion: null });
     expect(textosDe(await verLaVista(titular, vuelta))).toContain("Estamos esperando la confirmación de Mercado Pago");
     // Sin volver del checkout, o con la referencia de otro cliente, no se dice nada.
     const otro = await unCaso(null);
@@ -397,6 +404,34 @@ describe("la franja", () => {
       texto: "Hay un tema con el pago del sitio. Avisale a quien lo administra.",
       accion: null,
     });
+  });
+
+  it("con una transferencia avisada que espera la confirmación no hay franja, y la pantalla dice cómo transferir", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const titular = await crearDuena(clienta);
+    const suscripcion = await crearSuscripcion(clienta, { medio: "transferencia", estado: "pausada", pagadoHasta: dias(-20), inicioDelServicio: dias(-50) });
+    const renovacion = await crearCobro(clienta, { suscripcion: suscripcion.id, medio: "transferencia", venceEl: dias(3) });
+    const datosDeAxs = "Alias: axs.cobros\nCBU: 0000003100000000000001\nTitular: Axs";
+    await payload.updateGlobal({ slug: "parametros", data: { cobros: { datosDeTransferencia: datosDeAxs } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+
+    expect((await franjaDelEspacio(await peticionDe(titular), deps.reloj.ahora()))?.texto).toBe(TEXTOS_INICIALES_DE_LA_FRANJA.pausada);
+    const antes = await datosDe(titular, clienta);
+    expect(antes.datosDeTransferencia).toBe(datosDeAxs);
+    expect(antes.cobros.find((renglon) => renglon.id === renovacion.id)).toMatchObject({ yaTransferi: true, estado: "Para pagar" });
+
+    await payload.update({
+      collection: "cobros",
+      id: renovacion.id,
+      data: { transferencia: { informadaEn: iso(AHORA), datosQueInformo: "Desde el Banco de Formosa." } },
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+
+    expect(await franjaDelEspacio(await peticionDe(titular), deps.reloj.ahora())).toBeNull();
+    const despues = await datosDe(titular, clienta);
+    expect(despues.datosDeTransferencia).toBeNull();
+    expect(despues.cobros.find((renglon) => renglon.id === renovacion.id)?.estado).toBe("Esperando la confirmación");
+    await payload.updateGlobal({ slug: "parametros", data: { cobros: { datosDeTransferencia: "" } }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
   });
 
   it("en el espacio Axs no hay franja", async () => {

@@ -9,7 +9,7 @@ import { estadoDelPago } from "../../cobros/servicios/estadoDelPago";
 import { suscripcionTerminada } from "../../cobros/servicios/iniciarSuscripcion";
 import { listaVigente, SinListaVigente } from "../../cobros/servicios/listaVigente";
 import { aSuscripcionParaEstado, hayUnaTransferenciaEnEspera } from "../../cobros/servicios/servicioDisponible";
-import { diasDeCobros, textosDeCobros } from "../../globals/Parametros";
+import { datosDeTransferencia, diasDeCobros, textosDeCobros } from "../../globals/Parametros";
 import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
 import { ESTADOS_CON_FRANJA } from "../../cobros/textos";
 import type { EstadoConFranja } from "../../cobros/textos";
@@ -83,6 +83,8 @@ export interface DatosDeSuscripcion {
   acciones: AccionesDeLaSuscripcion;
   /** Volvió del checkout con una referencia de este cliente que todavía no tiene el pago confirmado. */
   esperandoConfirmacion: boolean;
+  /** Los datos para transferir de Axs (parámetro `datosDeTransferencia`) cuando hay una transferencia que pagar; nulo si no. */
+  datosDeTransferencia: string | null;
 }
 
 export interface OpcionesDeLosDatos {
@@ -97,11 +99,16 @@ function fecha(valor: string | null | undefined): Date | null {
   return typeof valor === "string" ? new Date(valor) : null;
 }
 
-/** El estado de la suscripción en `ahora`, con la transferencia que espera (D39). Lo usan la vista y la franja. */
-export async function estadoCalculado(req: PayloadRequest, s: Suscripcion, ahora: Date): Promise<EstadoDeSuscripcion> {
+/** El estado de la suscripción en `ahora`, con la transferencia que espera (D39), y si hay una esperando. */
+async function estadoYEspera(req: PayloadRequest, s: Suscripcion, ahora: Date): Promise<{ estado: EstadoDeSuscripcion; enEspera: boolean }> {
   const dias = await diasDeCobros(req);
   const enEspera = await hayUnaTransferenciaEnEspera(req.payload, s.id, req);
-  return calcularEstado(aSuscripcionParaEstado(s, enEspera), ahora, dias);
+  return { estado: calcularEstado(aSuscripcionParaEstado(s, enEspera), ahora, dias), enEspera };
+}
+
+/** El estado de la suscripción en `ahora`, con la transferencia que espera (D39). Lo usan la vista y la franja. */
+export async function estadoCalculado(req: PayloadRequest, s: Suscripcion, ahora: Date): Promise<EstadoDeSuscripcion> {
+  return (await estadoYEspera(req, s, ahora)).estado;
 }
 
 /** La suscripción que se muestra: la más nueva del cliente que no se borró (a lo sumo una está viva), con el acceso de quien mira. */
@@ -137,7 +144,9 @@ async function cuponDe(req: PayloadRequest, s: Suscripcion): Promise<ResumenDeLa
 
 async function resumenDe(req: PayloadRequest, s: Suscripcion, ahora: Date): Promise<ResumenDeLaSuscripcion> {
   const estado = await estadoCalculado(req, s, ahora);
-  const sigue = s.medio !== "cortesia" && s.bajaPedidaEn == null && !suscripcionTerminada(s, ahora);
+  // El próximo cobro es el fin del período pagado mientras no pasó: después, lo que hay que pagar ya está atrasado (y lo dice el estado).
+  const pagadoHasta = s.pagadoHasta == null ? null : new Date(s.pagadoHasta);
+  const sigue = s.medio !== "cortesia" && s.bajaPedidaEn == null && !suscripcionTerminada(s, ahora) && pagadoHasta !== null && pagadoHasta > ahora;
   return {
     estado,
     plan: s.plan,
@@ -191,7 +200,7 @@ function renglonDe(cobro: Cobro, puedePagar: boolean): RenglonDeCobro {
   const dias = cobro.diasAdelantados ?? 0;
   return {
     id: cobro.id,
-    concepto: TEXTOS.conceptos[cobro.concepto],
+    concepto: cobro.concepto === "extra" && cobro.extra ? TEXTOS.extras[cobro.extra] : TEXTOS.conceptos[cobro.concepto],
     detalle: detalleDe(cobro),
     monto: cobro.monto,
     estado: palabrasDe(cobro),
@@ -228,11 +237,13 @@ async function accionesDe(req: PayloadRequest, s: Suscripcion | null, resumen: R
   const automatica = s.medio === "automatico";
   // Comprar un extra pide el correo de quien paga y la dirección de vuelta de la suscripción (D80): sin ellos el pedido se rechaza.
   const conPagador = Boolean(s.correoDelPagador?.trim()) && Boolean(s.urlDeRetorno?.trim());
+  // Un extra se compra para un sitio que ya tiene servicio: antes del primer pago, lo que hay que hacer es pagar.
+  const empezo = s.pagadoHasta != null || s.inicioDelServicio != null;
   return {
     puedePagar,
     pagarAhora: automatica && ESTADOS_QUE_SE_PAGAN_AHORA.includes(resumen.estado),
     cambiarMedio: automatica && s.pagadoHasta != null && s.bajaPedidaEn == null,
-    comprarSeccion: s.plan === "generico" && conPagador ? await precioDeLaSeccion(req, ahora) : null,
+    comprarSeccion: s.plan === "generico" && conPagador && empezo ? await precioDeLaSeccion(req, ahora) : null,
   };
 }
 
@@ -253,17 +264,19 @@ async function esperaLaConfirmacion(req: PayloadRequest, s: Suscripcion | null, 
 export async function datosDeLaSuscripcion(req: PayloadRequest, clientaId: number, opciones: OpcionesDeLosDatos = {}): Promise<DatosDeSuscripcion> {
   const ahora = opciones.ahora ?? new Date();
   const persona = await resolverPersona(req);
-  if (!puede(persona, "cobros.ver")) return { suscripcion: null, cobros: [], acciones: SIN_ACCIONES, esperandoConfirmacion: false };
+  if (!puede(persona, "cobros.ver")) return { suscripcion: null, cobros: [], acciones: SIN_ACCIONES, esperandoConfirmacion: false, datosDeTransferencia: null };
 
   const puedePagar = puede(persona, "cobros.pagar");
   const [s, cobros] = await Promise.all([suscripcionDe(req, clientaId), cobrosDe(req, clientaId)]);
   const resumen = s === null ? null : await resumenDe(req, s, ahora);
   const referencia = opciones.referenciaDeVuelta?.trim() ?? "";
+  const renglones = cobros.filter((cobro) => !sinDinero(cobro, ahora)).map((cobro) => renglonDe(cobro, puedePagar));
   return {
     suscripcion: resumen,
-    cobros: cobros.filter((cobro) => !sinDinero(cobro, ahora)).map((cobro) => renglonDe(cobro, puedePagar)),
+    cobros: renglones,
     acciones: await accionesDe(req, s, resumen, puedePagar, ahora),
     esperandoConfirmacion: referencia !== "" && (await esperaLaConfirmacion(req, s, cobros, referencia, ahora)),
+    datosDeTransferencia: renglones.some((renglon) => renglon.yaTransferi) ? await datosDeTransferencia(req) : null,
   };
 }
 
@@ -290,7 +303,8 @@ export function franjaDe(estado: EstadoDeSuscripcion, puedeVer: boolean, textos:
 }
 
 /**
- * La franja de quien hace la petición, en el espacio de un cliente: el estado calculado de la suscripción viva de ese cliente. Se lee
+ * La franja de quien hace la petición, en el espacio de un cliente: el estado calculado de la suscripción viva de ese cliente, salvo que
+ * una transferencia avisada espere la confirmación de Axs (la clienta ya pagó: D39, como la nota de D83 con `cobroFallido`). Se lee
  * como sistema (la franja la ve también quien no tiene `cobros.ver`, que recibe solo el aviso sin datos). Fuera del espacio de un cliente,
  * sin persona o sin suscripción viva, ninguna.
  */
@@ -309,7 +323,8 @@ export async function franjaDelEspacio(req: PayloadRequest, ahora: Date = new Da
   });
   const s = docs[0];
   if (s === undefined) return null;
-  const estado = await estadoCalculado(req, s, ahora);
-  if (!tieneFranja(estado)) return null;
+  const { estado, enEspera } = await estadoYEspera(req, s, ahora);
+  // Con una transferencia avisada que Axs todavía no confirmó, el pago no «no entró»: espera (D39). Sin franja, como sin `cobroFallido`.
+  if (!tieneFranja(estado) || enEspera) return null;
   return franjaDe(estado, puede(persona, "cobros.ver"), (await textosDeCobros(req)).textosDeLaFranja);
 }

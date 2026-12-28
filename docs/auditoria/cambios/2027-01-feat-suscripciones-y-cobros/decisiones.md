@@ -1325,7 +1325,11 @@ espera la autorización), dice «Estamos esperando la confirmación de Mercado P
 aumento sin avisar** (`aumentosSinAvisar` en `aumentos.ts`, que reusa sus lecturas): la lista vigente y la próxima que ya empezó a
 avisarse, si le cambian el precio a la suscripción y su fila de `avisos-enviados` no tiene `enviadoEn` (no salió, se rechazó o no tenía a
 quién). (9) **La tabla de permisos** muestra por tipo solo las columnas que alguna fila usa (`columnasDe`): un perfil de clienta no ve
-«Administrar» ni «Confirmar transferencias» vacías y la tabla entra en 390 px.
+«Administrar» ni «Confirmar transferencias» vacías y la tabla entra en 390 px. (10) **Lo que salió de la prueba en el navegador:** con
+una transferencia avisada que Axs no confirmó no hay franja (la clienta ya pagó: D39, como la nota de D83 con `cobroFallido`); el
+«próximo cobro» se muestra solo mientras `pagadoHasta` no pasó; con una transferencia que pagar, la pantalla muestra los
+`datosDeTransferencia` de los parámetros; comprar una sección se ofrece solo a una suscripción que ya empezó; cada extra se nombra en
+su renglón («Configuración del dominio», no «Extra»).
 **Por qué:** son las formas que el plan no fijaba; (2) el texto de la franja es un parámetro y la función es pura; (3) la sección 11 pide
 «un renglón por período con su último estado». **Si está mal:** (2) es el `header` de la configuración; (3) es `palabrasDe` en
 `panel/datos/suscripcion.ts`; (6) que pedirlo otra vez pida otro débito es borrar la rama del que espera. [Propuesta, a confirmar por
