@@ -239,20 +239,44 @@ async function hayUnaTransferenciaEnEspera(contexto: Contexto, suscripcionId: nu
   return totalDocs > 0;
 }
 
-/** El suceso que anota un cambio de estado de la suscripción (sección 19); nulo si ese cambio no tiene uno. */
-function sucesoDelCambio(s: Suscripcion, a: EstadoDeSuscripcion): SucesoDeCobro | null {
+/**
+ * El suceso que anota un cambio de estado de la suscripción (sección 19); nulo si ese cambio no tiene uno. `primeraVez` lo calcula quien
+ * llama: es el primer período que se pagó.
+ */
+function sucesoDelCambio(s: Suscripcion, a: EstadoDeSuscripcion, primeraVez: boolean): SucesoDeCobro | null {
   const base = { clientaId: idDeRelacion(s.clienta)!, suscripcionId: s.id };
-  if (a === "activa") return { tipo: "suscripcionActivada", ...base, primeraVez: s.pagadoHasta == null };
+  if (a === "activa") return { tipo: "suscripcionActivada", ...base, primeraVez };
   if (a === "pausada") return { tipo: "suscripcionPausada", ...base };
   if (a === "dadaDeBaja") return { tipo: "suscripcionDadaDeBaja", ...base };
   return null;
 }
 
 /**
- * Extiende el servicio hasta `pagadoHasta` (y fija el inicio si es el primer pago), recalcula el estado con el reloj, agrega el cambio
- * al historial y anota su suceso, todo en la transacción (D53).
+ * ¿Es el primer período que se paga (ronda 1 de la revisión de la tarea 15)? Nunca se extendió (`pagadoHasta` vacío) y ningún otro cobro de
+ * período de la suscripción se aprobó antes pagando un período (con `periodoHasta`). Un cobro aprobado que no extendió (el de un débito
+ * viejo, que abre `cobroDuplicado` y se devuelve) no cuenta: el primero que paga de verdad sigue siendo el primero. Se lee en la
+ * transacción, sin contar el cobro que se está aplicando.
  */
-async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, pagadoHasta: Date, fechaDelPago: Date): Promise<void> {
+async function esElPrimerPeriodoPagado(contexto: Contexto, s: Suscripcion, cobroId: number): Promise<boolean> {
+  if (s.pagadoHasta != null) return false;
+  const { totalDocs } = await contexto.req.payload.count({
+    collection: "cobros",
+    where: {
+      and: [{ suscripcion: { equals: s.id } }, { concepto: { equals: "periodo" } }, { aprobadoEn: { exists: true } }, { periodoHasta: { exists: true } }, { id: { not_equals: cobroId } }],
+    },
+    overrideAccess: true,
+    req: contexto.req,
+  });
+  return totalDocs === 0;
+}
+
+/**
+ * Extiende el servicio hasta `pagadoHasta` (y fija el inicio si es el primer pago), recalcula el estado con el reloj, agrega el cambio
+ * al historial y anota su suceso, todo en la transacción (D53). `suscripcionActivada` («saber que pagó») sale cuando la suscripción
+ * vuelve a `activa` y también con el primer período pagado aunque el estado guardado ya fuera `activa`: el plan a medida queda `activa`
+ * al publicarse, sin pago, y su primer pago es el que lo dice (ronda 1).
+ */
+async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, cobroId: number, pagadoHasta: Date, fechaDelPago: Date): Promise<void> {
   const cambios = {
     pagadoHasta: pagadoHasta.toISOString(),
     ...(s.inicioDelServicio == null ? { inicioDelServicio: fechaDelPago.toISOString() } : {}),
@@ -282,7 +306,8 @@ async function extenderSuscripcion(contexto: Contexto, s: Suscripcion, pagadoHas
     req: contexto.req,
   });
 
-  const suceso = cambiaDeEstado ? sucesoDelCambio(s, estado) : null;
+  const primeraVez = await esElPrimerPeriodoPagado(contexto, s, cobroId);
+  const suceso = cambiaDeEstado || (primeraVez && estado === "activa") ? sucesoDelCambio(s, estado, primeraVez) : null;
   if (suceso !== null) await anotarSuceso(contexto.req, suceso, contexto.reloj);
 }
 
@@ -361,7 +386,7 @@ async function aplicarAlPeriodo(
   if (!efectos.cambio && antes?.idDelPago === pago.id) return;
 
   const cobroId = await escribirCobro(contexto, cobro, efectos, pago);
-  if (efectos.nuevoPagadoHasta !== null) await extenderSuscripcion(contexto, s, efectos.nuevoPagadoHasta, efectos.aprobadoEn ?? pago.fecha);
+  if (efectos.nuevoPagadoHasta !== null) await extenderSuscripcion(contexto, s, cobroId, efectos.nuevoPagadoHasta, efectos.aprobadoEn ?? pago.fecha);
   await abrirLasRevisiones(contexto, efectos.revisiones, estado, { clienta: idDeRelacion(s.clienta) ?? null, cobro: cobroId, suscripcion: s.id });
 }
 

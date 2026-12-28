@@ -1062,3 +1062,17 @@ para todos, también para el actor de sistema.
 tarea 6 no había dejado dónde guardar el link. **Si está mal:** (1) se mueve a una lista de links si un cobro tiene que renovar el suyo
 (intento 2); (4) el pagador de la compra de la clienta podría ser la persona que compra; (7) la compra con varias clientas podría recibir
 el cliente en lugar de leerlo del espacio; (8) es una línea de `empiezaAlPublicar`. [Propuesta, a confirmar por Fabricio]
+
+**Nota a D80 (2026-12-28, ronda 1 de la revisión de la tarea 15):** (a) **Una suscripción terminada no empieza ni pide nada.** `alPublicar`
+lee la suscripción viva sin candado y después espera el candado: si mientras tanto un descarte (o una baja) la terminó, al releerla bajo el
+candado no escribe `inicioDelServicio` ni agrega un débito. `completarOReservar` (y con ella `completarDebitoCortado`, la que usa la
+conciliación de la tarea 19) también vuelve sin hacer nada sobre una suscripción terminada (`suscripcionTerminada`: un estado guardado
+terminado, `terminadaEn`, o una baja cuyo período pasó). Así nadie crea en Mercado Pago un débito vivo para una suscripción descartada.
+(b) **Publicar no anota `suscripcionActivada`.** El suceso es «saber que pagó» (sección 19), también en el plan a medida: lo anota el primer
+período que se paga, aunque el estado guardado ya fuera `activa` (la publicación lo deja así sin pago). `primeraVez` es verdadero cuando la
+suscripción nunca se extendió (`pagadoHasta` vacío) y ningún otro cobro de período suyo se aprobó antes pagando un período (con
+`periodoHasta`): un cobro aprobado de un débito viejo, que no extendió y abre `cobroDuplicado`, no cuenta. Reemplaza el
+`primeraVez: s.pagadoHasta == null` de antes. (c) **Para la tarea 19:** el débito que una publicación deja `pedido` sin id (porque `after`
+no corrió o la llamada se cortó) es de una suscripción **`activa`**, no `pendiente`: el paso 2 de la sección 10 tiene que completar los
+débitos `pedido` sin id de toda suscripción no terminada, con `completarDebitoCortado`. Si no, la clienta se pausa a los ocho días sin haber
+tenido nunca el link. [Decidido por el controlador]

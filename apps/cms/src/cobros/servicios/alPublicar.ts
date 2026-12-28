@@ -7,12 +7,11 @@ import { peticionDelSistema } from "../../permisos/actorDeSistema";
 import { idDeRelacion } from "../../permisos/persona";
 import { efectoDeLaOperacion } from "../../secciones/publicacion";
 import { calcularEstado, empiezaAlPublicar } from "../dominio/estados";
-import { anotarSuceso, entregarSucesos } from "../eventos";
 import { dependenciasDeCobros } from "../proveedor";
 import type { DependenciasDeCobros } from "../puertos";
 import { tomarOtroCandado } from "./candado";
 import { agregarDebito } from "./debitos";
-import { completarDebitoCortado, crearCobroDeTransferencia, quienOpera } from "./iniciarSuscripcion";
+import { completarDebitoCortado, crearCobroDeTransferencia, quienOpera, suscripcionTerminada } from "./iniciarSuscripcion";
 import { aSuscripcionParaEstado } from "./servicioDisponible";
 
 /**
@@ -71,6 +70,8 @@ export async function alPublicar(req: PayloadRequest, sitio: { id: number }, dep
 
   const dependencias = typeof deps === "function" ? deps() : deps;
   const ahora = dependencias.reloj.ahora();
+  // Se la leyó viva sin el candado: si mientras se esperaba la descartaron o la dieron de baja, no empieza nada (ronda 1).
+  if (suscripcionTerminada(s, ahora)) return;
   const dias = await diasDeCobros(req);
   const inicioDelServicio = ahora.toISOString();
   const estado = calcularEstado(aSuscripcionParaEstado({ ...s, inicioDelServicio }, false), ahora, dias);
@@ -98,28 +99,23 @@ export async function alPublicar(req: PayloadRequest, sitio: { id: number }, dep
   }
   if (s.medio === "transferencia") await crearCobroDeTransferencia(sistema, { ...s, inicioDelServicio }, ahora, quien);
 
-  if (estado === "activa" && s.estado !== "activa") {
-    await anotarSuceso(req, { tipo: "suscripcionActivada", clientaId, suscripcionId: s.id, primeraVez: s.pagadoHasta == null }, dependencias.reloj);
-  }
-
-  despuesDeConfirmar(req.payload, s.id, s.medio === "automatico", dependencias);
+  // Sin suceso: `suscripcionActivada` es «saber que pagó» (sección 19), y publicar no es pagar. Lo anota el primer pago (ronda 1).
+  if (pideDebito) despuesDeConfirmar(req.payload, s.id, dependencias);
 }
 
 /**
- * Lo que va después de confirmar el guardado (M3, D49, D53): completar el débito pedido con su misma clave y entregar los sucesos. Va en
- * `after()` de Next. Un error de cualquiera de los dos no se pierde: el débito queda `pedido` y el suceso sin entregar, y los dos los
- * retoma la conciliación. Fuera de una petición de Next `after` lanza: se deja todo para la conciliación.
+ * Lo que va después de confirmar el guardado (M3, D49): completar el débito pedido con su misma clave. Va en `after()` de Next. Si falla,
+ * no se pierde: el débito queda `pedido` y lo retoma la conciliación. Fuera de una petición de Next `after` lanza: se deja para la
+ * conciliación.
  */
-function despuesDeConfirmar(payload: Payload, suscripcionId: number, completarDebito: boolean, deps: Dependencias): void {
-  const anotar = (error: unknown, mensaje: string) =>
-    payload.logger.error({ error: error instanceof Error ? error.name : "error desconocido" }, mensaje);
+function despuesDeConfirmar(payload: Payload, suscripcionId: number, deps: Dependencias): void {
   const tarea = async (): Promise<void> => {
-    if (completarDebito) {
-      await completarDebitoCortado(payload, suscripcionId, deps).catch((error: unknown) =>
-        anotar(error, "[al publicar] no se pudo pedir el débito del sitio a medida: queda pedido y lo completa la conciliación."),
-      );
-    }
-    await entregarSucesos(payload, deps).catch((error: unknown) => anotar(error, "[al publicar] no se pudieron entregar los sucesos de cobro: los entrega la conciliación."));
+    await completarDebitoCortado(payload, suscripcionId, deps).catch((error: unknown) =>
+      payload.logger.error(
+        { error: error instanceof Error ? error.name : "error desconocido" },
+        "[al publicar] no se pudo pedir el débito del sitio a medida: queda pedido y lo completa la conciliación.",
+      ),
+    );
   };
   try {
     after(tarea);

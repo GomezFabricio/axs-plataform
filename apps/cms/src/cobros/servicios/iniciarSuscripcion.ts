@@ -227,12 +227,18 @@ function pedidoDe(s: Suscripcion, fila: FilaDeDebito | undefined): PedidoDeDebit
   };
 }
 
+/**
+ * La suscripción terminó: su estado guardado es uno de los terminados o tiene `terminadaEn` (o una baja cuyo período pasó). Una
+ * suscripción terminada no pide ni completa ningún débito. También la usa `alPublicar`.
+ */
+export function suscripcionTerminada(s: Suscripcion, ahora: Date): boolean {
+  return (ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA as readonly string[]).includes(s.estado) || estaTerminada(aSuscripcionParaEstado(s, false), ahora);
+}
+
 /** Lanza si la suscripción no puede pedir un débito: no es automática o ya terminó. */
 function comprobarQuePideDebitos(s: Suscripcion, ahora: Date): void {
   if (s.medio !== "automatico") throw new RangeError("Solo una suscripción por débito automático pide un débito.");
-  if ((ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA as readonly string[]).includes(s.estado) || estaTerminada(aSuscripcionParaEstado(s, false), ahora)) {
-    throw new RangeError("Una suscripción terminada no pide un débito.");
-  }
+  if (suscripcionTerminada(s, ahora)) throw new RangeError("Una suscripción terminada no pide un débito.");
 }
 
 /**
@@ -339,7 +345,8 @@ export async function pedirDebito(
 /**
  * Solo completa (ronda 1 de la revisión, D79): bajo el candado de la suscripción relee sus débitos. Si alguno sigue sin id y sin cancelar
  * (un corte), lo vuelve a pedir con su propio intento, o sea con la misma clave, y lo completa. Si no queda ninguno así, porque otro
- * pedido ya lo completó, no agrega ni cancela nada: devuelve el débito vigente si su link sirve (pendiente o autorizado), o nulo. La
+ * pedido ya lo completó, no agrega ni cancela nada: devuelve el débito vigente si su link sirve (pendiente o autorizado), o nulo. Sobre
+ * una suscripción terminada no hace nada y devuelve nulo (ronda 1 de la tarea 15). La
  * decisión se toma adentro del candado, nunca con una lectura de afuera: así dos pedidos cruzados no crean un débito de más. La usan
  * `iniciarSuscripcion`, `descartarSuscripcionPendiente` y la conciliación (tarea 19).
  */
@@ -370,6 +377,9 @@ async function completarOReservar(
     | { intento: number; pedido: PedidoDeDebito; anterior: FilaDeDebito | null };
   const preparado = await conCandado(payload, referencia, async (req): Promise<Preparado> => {
     const s = await leerSuscripcion(req, suscripcionId);
+    // Una suscripción terminada (un descarte, una baja) no pide ni completa nada: ni la publicación ni la conciliación le crean un débito
+    // vivo en Mercado Pago (ronda 1 de la revisión de la tarea 15).
+    if (suscripcionTerminada(s, deps.reloj.ahora())) return { listo: null };
     const filas = s.debitos ?? [];
     const cortada = filas.find((fila) => sinId(fila) && fila.estado !== "cancelado");
     if (cortada !== undefined) {

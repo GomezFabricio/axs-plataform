@@ -6,7 +6,9 @@ import { createLocalReq, initTransaction, killTransaction } from "payload";
 import type { Payload } from "payload";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import type { PedidoDeDebito } from "@/cobros/puertos";
+import { aplicarPagoDelProveedor } from "@/cobros/servicios/aplicarPagoGuardado";
 import { conCandado } from "@/cobros/servicios/candado";
+import { completarDebitoCortado } from "@/cobros/servicios/iniciarSuscripcion";
 import { servicioDisponible } from "@/cobros/servicios/servicioDisponible";
 import type { Clienta, Cobro, SucesoPendiente, Suscripcion } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
@@ -105,7 +107,7 @@ async function suscripcionGuardada(id: number): Promise<Suscripcion> {
 }
 
 async function sucesosDe(suscripcion: Pick<Suscripcion, "id">): Promise<SucesoPendiente[]> {
-  const { docs } = await payload.find({ collection: "sucesos-pendientes", where: { suscripcion: { equals: suscripcion.id } }, depth: 0, overrideAccess: true, pagination: false });
+  const { docs } = await payload.find({ collection: "sucesos-pendientes", where: { suscripcion: { equals: suscripcion.id } }, sort: "id", depth: 0, overrideAccess: true, pagination: false });
   return docs;
 }
 
@@ -246,7 +248,7 @@ describe("la regla del diseño pagado (D20, G6)", () => {
     expect((await publicadoDe(sitio))?.nombre).toBe("Sitio renovado");
     const guardada = await suscripcionGuardada(suscripcion.id);
     expect(guardada.debitos).toHaveLength(1);
-    expect(await sucesosDe(suscripcion)).toHaveLength(1);
+    expect(await sucesosDe(suscripcion)).toEqual([]);
     expect(pedidosDeDebitos()).toHaveLength(1);
   });
 
@@ -288,7 +290,8 @@ describe("la suscripción a medida al publicar (D20, M3)", () => {
     expect(confirmada.debitos?.map(({ intento, estado, vigente, idDelDebito }) => ({ intento, estado, vigente, idDelDebito }))).toEqual([
       { intento: 1, estado: "pedido", vigente: true, idDelDebito: null },
     ]);
-    expect((await sucesosDe(suscripcion)).map(({ tipo, datos }) => [tipo, (datos as { primeraVez?: boolean }).primeraVez])).toEqual([["suscripcionActivada", true]]);
+    // Publicar no es pagar: `suscripcionActivada` («saber que pagó», sección 19) lo anota el primer pago (ronda 1).
+    expect(await sucesosDe(suscripcion)).toEqual([]);
     expect(pedidosDeDebitos()).toEqual([
       {
         pedido: expect.objectContaining({ referencia: suscripcion.referencia, monto: 49900, periodicidad: "mensual", correoDelPagador: CORREO, urlDeRetorno: VUELTA }),
@@ -339,6 +342,109 @@ describe("la suscripción a medida al publicar (D20, M3)", () => {
 
     expect(mientrasEspera.inicioDelServicio).toBeNull();
     expect((await suscripcionGuardada(suscripcion.id)).inicioDelServicio).toBe(new Date(AHORA).toISOString());
+  });
+
+  it("si el descarte de la suscripción confirma mientras la publicación espera el candado, no fija el inicio ni pide un débito", async () => {
+    const { clienta, suscripcion } = await clientaAMedida();
+    await conElDisenoPagado(clienta);
+    const adentro = puerta();
+    const descartar = puerta();
+    // Como `descartarSuscripcionPendiente`: con el candado de la suscripción, la deja `dadaDeBaja` con `terminadaEn`.
+    const descarte = conCandado(payload, suscripcion.referencia, async (r) => {
+      adentro.abrir();
+      await descartar.abierta;
+      const antes = await r.payload.findByID({ collection: "suscripciones", id: suscripcion.id, depth: 0, overrideAccess: true, req: r });
+      await r.payload.update({
+        collection: "suscripciones",
+        id: suscripcion.id,
+        data: {
+          estado: "dadaDeBaja",
+          terminadaEn: new Date(AHORA).toISOString(),
+          motivoDeBaja: "descartada",
+          historial: [...(antes.historial ?? []), { en: new Date(AHORA).toISOString(), de: "pendiente", a: "dadaDeBaja", porque: "Se descartó.", quien: "sistema" }],
+        },
+        depth: 0,
+        overrideAccess: true,
+        req: r,
+      });
+    });
+    await adentro.abierta;
+
+    const publicacion = crearSitio(clienta);
+    await esperarHasta(async () => (await candadosEsperando()) > 0);
+    descartar.abrir();
+    await descarte;
+    const sitio = await publicacion;
+    await correrLoDeDespues();
+
+    expect(await publicadoDe(sitio)).not.toBeNull();
+    expect(await suscripcionGuardada(suscripcion.id)).toMatchObject({ estado: "dadaDeBaja", inicioDelServicio: null, debitos: [] });
+    expect(await sucesosDe(suscripcion)).toEqual([]);
+    expect(pedidosDeDebitos()).toEqual([]);
+  });
+
+  it("completarDebitoCortado no pide el débito de una suscripción terminada", async () => {
+    const { suscripcion } = await clientaAMedida({
+      estado: "dadaDeBaja",
+      terminadaEn: new Date(AHORA).toISOString(),
+      debitos: [{ intento: 1, estado: "pedido", vigente: true }],
+    });
+
+    expect(await completarDebitoCortado(payload, suscripcion.id, deps)).toBeNull();
+    expect(pedidosDeDebitos()).toEqual([]);
+  });
+
+  it("el primer pago del débito anota suscripcionActivada una vez con primeraVez; uno siguiente, sin primeraVez", async () => {
+    const { clienta, suscripcion } = await clientaAMedida();
+    await conElDisenoPagado(clienta);
+    await crearSitio(clienta);
+    await correrLoDeDespues();
+    const idDelDebito = (await suscripcionGuardada(suscripcion.id)).debitos![0]!.idDelDebito!;
+    deps.proveedor.autorizarDebito(idDelDebito);
+    const activaciones = async () =>
+      (await sucesosDe(suscripcion)).filter(({ tipo }) => tipo === "suscripcionActivada").map(({ datos }) => (datos as { primeraVez?: boolean }).primeraVez);
+
+    const primero = deps.proveedor.cobrarDebito(idDelDebito, "aprobado");
+    await aplicarPagoDelProveedor(payload, { cobroDelDebito: primero.cobro, pago: primero.pago }, "aviso", deps);
+    await aplicarPagoDelProveedor(payload, { cobroDelDebito: primero.cobro, pago: primero.pago }, "conciliacion", deps);
+    const despuesDelPrimero = await activaciones();
+    // Un mes y medio después, con la gracia vencida y el estado guardado por `cobros:avanzar`, entra el pago siguiente.
+    await payload.update({ collection: "suscripciones", id: suscripcion.id, data: { estado: "pausada" }, depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    deps.reloj.fijarEn("2027-04-25T12:00:00-03:00");
+    const segundo = deps.proveedor.cobrarDebito(idDelDebito, "aprobado");
+    await aplicarPagoDelProveedor(payload, { cobroDelDebito: segundo.cobro, pago: segundo.pago }, "aviso", deps);
+
+    expect(despuesDelPrimero).toEqual([true]);
+    expect(await activaciones()).toEqual([true, false]);
+  });
+
+  it("un cobro aprobado de un débito viejo, que no extendió, no le quita primeraVez al primer pago que sí paga", async () => {
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const suscripcion = await crearSuscripcion(clienta, { estado: "pendiente", pagadoHasta: null, inicioDelServicio: null, correoDelPagador: CORREO, urlDeRetorno: VUELTA });
+    const pedido = { referencia: suscripcion.referencia, monto: 29900 as never, periodicidad: "mensual" as const, correoDelPagador: CORREO, urlDeRetorno: VUELTA, motivo: "x" };
+    const viejo = await deps.proveedor.crearSuscripcion(pedido, `${suscripcion.referencia}-1`);
+    const vigente = await deps.proveedor.crearSuscripcion(pedido, `${suscripcion.referencia}-2`);
+    for (const { id } of [viejo, vigente]) deps.proveedor.autorizarDebito(id);
+    await payload.update({
+      collection: "suscripciones",
+      id: suscripcion.id,
+      data: {
+        debitos: [
+          { idDelDebito: viejo.id, intento: 1, estado: "cancelando", vigente: false },
+          { idDelDebito: vigente.id, intento: 2, estado: "autorizado", vigente: true },
+        ],
+      },
+      overrideAccess: true,
+      user: ACTOR_DE_SISTEMA,
+    });
+
+    const delViejo = deps.proveedor.cobrarDebito(viejo.id, "aprobado");
+    await aplicarPagoDelProveedor(payload, { cobroDelDebito: delViejo.cobro, pago: delViejo.pago }, "aviso", deps);
+    const delVigente = deps.proveedor.cobrarDebito(vigente.id, "aprobado");
+    await aplicarPagoDelProveedor(payload, { cobroDelDebito: delVigente.cobro, pago: delVigente.pago }, "aviso", deps);
+
+    const activaciones = (await sucesosDe(suscripcion)).filter(({ tipo }) => tipo === "suscripcionActivada");
+    expect(activaciones.map(({ datos }) => (datos as { primeraVez?: boolean }).primeraVez)).toEqual([true]);
   });
 
   it("una publicación que se deshace no deja débito, ni inicio, ni suceso", async () => {
