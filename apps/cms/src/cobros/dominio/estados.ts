@@ -111,3 +111,12 @@ export function estaTerminada(s: Pick<SuscripcionParaEstado, "terminadaEn" | "ba
   comprobarAhora(ahora);
   return s.terminadaEn !== null || bajaCumplida(s, ahora);
 }
+
+/**
+ * Si la suscripción empieza su servicio cuando el sitio se publica (sección 8.2, D20, G6): la del plan a medida que se paga (ni
+ * cortesía, que cubre el diseño y no tiene período) y que todavía no empezó. La lee la regla del diseño pagado y `alPublicar`, así las
+ * dos dicen lo mismo de cuál es la primera publicación.
+ */
+export function empiezaAlPublicar(s: { plan: string; medio: MedioDeSuscripcion; inicioDelServicio?: string | null }): boolean {
+  return s.plan === "aMedida" && s.medio !== "cortesia" && s.inicioDelServicio == null;
+}

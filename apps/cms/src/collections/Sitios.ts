@@ -1,6 +1,7 @@
 import { ValidationError } from "payload";
 import type { CollectionBeforeChangeHook, CollectionConfig, Field } from "payload";
 import { CLAVES_DE_MOLDE, esMoldeVigente, type ClaveMolde } from "@axs/cms-client";
+import { alPublicarElSitio } from "../cobros/servicios/alPublicar";
 import { CAMPOS_DE_CADA_PARTE, ETIQUETAS_DE_LAS_PARTES, PARTES_DEL_EDITOR } from "../panel/editorDelSitio";
 import { filtroDelEspacio } from "../panel/filtroDelEspacio";
 import { TEXTOS_DEL_PANEL } from "../panel/textos";
@@ -383,6 +384,9 @@ export const Sitios: CollectionConfig = {
       archivosDeLaClientaDelSitio,
       productosDeLaClientaDelSitio,
     ],
+    // La primera publicación de un sitio a medida empieza su suscripción (sección 8.2 del diseño de cobros, M3): en la transacción del
+    // guardado solo escribe; el débito se le pide a Mercado Pago después de confirmar.
+    afterChange: [alPublicarElSitio],
   },
   fields: CAMPOS,
 };

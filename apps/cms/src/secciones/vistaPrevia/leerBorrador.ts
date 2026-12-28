@@ -8,7 +8,7 @@ import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran, type ContextoDeArmado } from "../contrato/armarContenido";
 import { elSitioOcultaLoQueNoTienePrecio } from "../contrato/productos";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
-import { advertenciasParaLaPersona, armarContextoDePublicacion } from "../reglas/contexto";
+import { advertenciasParaLaPersona, armarContextoDePublicacion, contextoParaLaPersona } from "../reglas/contexto";
 import { puedeVerElSitioDe } from "./acceso";
 import { camposDeArriba } from "../reglas/recorrer";
 import { avisosDeArchivosAjenos, avisosDeVistaPrevia, etiquetaDelCampo } from "./avisos";
@@ -217,7 +217,7 @@ async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequ
   // Los archivos que la vista dejó afuera se avisan igual si lo demás no se puede calcular: antes no dependían de eso.
   if (!molde) return avisosDeArchivosAjenos(datos, campos, archivosAjenos);
   try {
-    const contexto = await armarContextoDePublicacion(payload, datos, req);
+    const contexto = await contextoParaLaPersona(req, await armarContextoDePublicacion(payload, datos, req));
     return avisosDeVistaPrevia(datos, molde, campos, BLOQUES, contexto, archivosAjenos);
   } catch (error) {
     console.error(`[vista previa] no se pudieron calcular los avisos: ${tipoDelError(error)}`);

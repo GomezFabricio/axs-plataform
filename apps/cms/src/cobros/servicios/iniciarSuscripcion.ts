@@ -526,9 +526,10 @@ export async function iniciarSuscripcion(
 
 /**
  * Crea el cobro `pendiente` del primer período por transferencia, que vence a las `horasDeUnLinkDePago` (sección 8.3). Escribe con la
- * petición del candado de quien llama, en su transacción.
+ * petición de quien llama, en su transacción, que tiene que operar como el sistema. También la usa la primera publicación de un sitio a
+ * medida por transferencia (`alPublicar`).
  */
-async function crearCobroDeTransferencia(r: PayloadRequest, s: Suscripcion, ahora: Date, quien: string): Promise<{ cobroId: number; venceEl: string }> {
+export async function crearCobroDeTransferencia(r: PayloadRequest, s: Suscripcion, ahora: Date, quien: string): Promise<{ cobroId: number; venceEl: string }> {
   const { horasDeUnLinkDePago } = await diasDeCobros(r);
   const venceEl = new Date(ahora.getTime() + horasDeUnLinkDePago * MS_DE_UNA_HORA).toISOString();
   const cobro = await r.payload.create({
