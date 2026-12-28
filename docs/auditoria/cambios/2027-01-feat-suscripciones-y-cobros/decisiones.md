@@ -1015,3 +1015,11 @@ entonces lo completa con su clave y vuelve a probar, hasta tres veces. Un pedido
 (otro lo reemplazó o la suscripción se descartó) no devuelve su link: `Ese pedido de pago ya no vale: pedilo de nuevo.`. (f) **«Pedirlo
 igual» con el vigente pausado o cancelado por Mercado Pago** pide un débito nuevo en vez de devolver su link. Solo sirve el link de uno
 `pendiente` o `autorizado`. [Decidido por el controlador]
+
+**Nota a D79 (2026-12-28, ronda 2 de la revisión de la tarea 14):** **No todo 4xx es una negativa.** Un 408 (tiempo agotado), un 409 (la
+misma clave mientras Mercado Pago la procesa: el código manda la misma clave a la vez a propósito) o un 429 (demasiados pedidos) pueden
+llegar con el débito creado o con el pedido sin correr. Por eso se tratan como un 5xx: la fila queda `pedido` y el reintento manda la
+misma clave. Solo los demás 4xx pasan la fila sin id a `cancelado`. Y si una fila que una negativa dejó `cancelado` sin id resulta creada
+(otro pedido con la misma clave sí entró), `completarDebito` la pasa a `cancelando` con su id y `pedirAlProveedor` pide su cancelación:
+ningún débito creado queda vivo en Mercado Pago sin que nadie lo cancele. Esto afina la nota de la ronda 1 (b). Cómo contesta de verdad
+Mercado Pago a una clave repetida en curso se mide en la tarea 23. [Decidido por el controlador]

@@ -117,7 +117,7 @@ export async function cambiarEstadoDelDebito(
 /**
  * Completa el débito de ese intento con lo que contestó el proveedor (D58, D79): escribe su id y su link, y uno `pedido` pasa a
  * `pendiente` (espera que la clienta lo autorice). Si mientras tanto pasó a otro estado (por ejemplo `cancelando`, porque otro pedido
- * lo reemplazó), conserva ese estado pero gana su id: sin él no se puede pedir su cancelación, y un cobro suyo no se encuentra. Si ya
+ * lo reemplazó, o `cancelado` por una negativa, que vuelve a `cancelando`), conserva ese estado pero gana su id: sin él no se puede pedir su cancelación, y un cobro suyo no se encuentra. Si ya
  * tenía ese mismo id no cambia nada. Uno con otro id lanza: la misma clave de idempotencia no da dos débitos.
  */
 export async function completarDebito(req: PayloadRequest, suscripcionId: number, intento: number, creado: DebitoCreado): Promise<FilaDeDebito> {
@@ -132,7 +132,10 @@ export async function completarDebito(req: PayloadRequest, suscripcionId: number
     ...elegida,
     idDelDebito: creado.id,
     urlDePago: creado.urlDePago,
-    estado: elegida.estado === "pedido" ? "pendiente" : elegida.estado,
+    // Uno que una negativa dejó `cancelado` sin id y ahora resulta creado pasa a `cancelando`: así se le pide la cancelación y ningún
+    // débito creado queda vivo en Mercado Pago sin que nadie lo cancele (ronda 2, D79).
+    estado: elegida.estado === "pedido" ? "pendiente" : elegida.estado === "cancelado" ? "cancelando" : elegida.estado,
+    ...(elegida.estado === "cancelado" ? { vigente: false } : {}),
   };
   await escribirDebitos(req, suscripcionId, filas.map((fila) => (fila === elegida ? completa : fila)));
   return completa;

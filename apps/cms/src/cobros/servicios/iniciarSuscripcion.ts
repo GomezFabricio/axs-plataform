@@ -190,9 +190,24 @@ function sinId(fila: FilaDeDebito): boolean {
   return fila.idDelDebito == null || fila.idDelDebito === "";
 }
 
-/** Un 4xx de Mercado Pago: dijo que no y no creó nada (nota a D74). Un corte, un 5xx o un 2xx que no sirve no lo son. */
+/**
+ * Los 4xx que no dicen que no: un 408 (tiempo agotado), un 409 (la misma clave mientras se procesa) o un 429 (demasiados pedidos)
+ * pueden llegar con el débito creado o con el pedido sin correr. Se reintentan con la misma clave, como un 5xx (ronda 2, D79).
+ */
+const CUATROCIENTOS_QUE_SE_REINTENTAN = [408, 409, 429];
+
+/**
+ * Un 4xx de Mercado Pago que es una negativa: dijo que no y no creó nada (nota a D74). Un corte, un 5xx, un 2xx que no sirve, un 408, un
+ * 409 o un 429 no lo son.
+ */
 function esUnaNegativa(error: unknown): boolean {
-  return error instanceof ErrorDelProveedor && error.estadoHttp !== null && error.estadoHttp >= 400 && error.estadoHttp <= 499;
+  return (
+    error instanceof ErrorDelProveedor &&
+    error.estadoHttp !== null &&
+    error.estadoHttp >= 400 &&
+    error.estadoHttp <= 499 &&
+    !CUATROCIENTOS_QUE_SE_REINTENTAN.includes(error.estadoHttp)
+  );
 }
 
 /** Los débitos que todavía cobran o pueden cobrar: su link sirve. Uno pausado o cancelado por Mercado Pago no (ronda 1, D79). */
@@ -244,7 +259,12 @@ async function pedirAlProveedor(
     throw error;
   }
   const completo = await conCandado(payload, referencia, (req) => completarDebito(req, suscripcionId, intento, creado));
-  if (!DEBITOS_CON_LINK.includes(completo.estado)) throw new ReglaIncumplida(MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE);
+  if (!DEBITOS_CON_LINK.includes(completo.estado)) {
+    // Un débito que resultó creado cuando ya no tenía que cobrar (una negativa lo había cancelado sin id): se le pide la cancelación
+    // ahora, que tiene su id. No lanza; si no entra, queda `cancelando` y la repite la conciliación.
+    if (completo.estado === "cancelando" && completo.idDelDebito) await cancelarDebitoAnterior(payload, suscripcionId, completo.idDelDebito, deps);
+    throw new ReglaIncumplida(MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE);
+  }
   return { idDelDebito: completo.idDelDebito ?? creado.id, urlDePago: completo.urlDePago ?? creado.urlDePago };
 }
 
@@ -328,22 +348,47 @@ export async function completarDebitoCortado(
   suscripcionId: number,
   deps: Dependencias,
 ): Promise<{ idDelDebito: string; urlDePago: string } | null> {
+  return completarOReservar(payload, suscripcionId, deps, false);
+}
+
+/**
+ * Lo de `completarDebitoCortado`, y con `reservar`, si no hay ningún cortado ni un vigente que sirva, agrega en esa misma transacción el
+ * intento siguiente como vigente (el anterior pasa a `cancelando` y se le pide la cancelación después de confirmar) y lo pide. Decidir y
+ * agregar bajo el mismo candado hace que dos pedidos iguales a la vez creen un solo débito: el segundo encuentra el que agregó el primero,
+ * cortado o ya completado (ronda 2, D79). `pedirDebito` no cambia: las tareas 15, 20 y 21 necesitan que siempre agregue.
+ */
+async function completarOReservar(
+  payload: Payload,
+  suscripcionId: number,
+  deps: Dependencias,
+  reservar: boolean,
+): Promise<{ idDelDebito: string; urlDePago: string } | null> {
   const { referencia } = await payload.findByID({ collection: "suscripciones", id: suscripcionId, depth: 0, overrideAccess: true, select: { referencia: true } });
 
-  type Preparado = { listo: { idDelDebito: string; urlDePago: string } | null } | { intento: number; pedido: PedidoDeDebito };
+  type Preparado =
+    | { listo: { idDelDebito: string; urlDePago: string } | null }
+    | { intento: number; pedido: PedidoDeDebito; anterior: FilaDeDebito | null };
   const preparado = await conCandado(payload, referencia, async (req): Promise<Preparado> => {
     const s = await leerSuscripcion(req, suscripcionId);
     const filas = s.debitos ?? [];
     const cortada = filas.find((fila) => sinId(fila) && fila.estado !== "cancelado");
-    if (cortada === undefined) {
-      const vigente = filas.find((fila) => fila.vigente === true && !sinId(fila) && DEBITOS_CON_LINK.includes(fila.estado) && Boolean(fila.urlDePago));
-      return { listo: vigente === undefined ? null : { idDelDebito: vigente.idDelDebito!, urlDePago: vigente.urlDePago! } };
+    if (cortada !== undefined) {
+      if (s.medio !== "automatico") throw new RangeError("Solo una suscripción por débito automático pide un débito.");
+      return { intento: cortada.intento, pedido: pedidoDe(s, cortada), anterior: null };
     }
-    if (s.medio !== "automatico") throw new RangeError("Solo una suscripción por débito automático pide un débito.");
-    return { intento: cortada.intento, pedido: pedidoDe(s, cortada) };
+    const vigente = filas.find((fila) => fila.vigente === true && !sinId(fila) && DEBITOS_CON_LINK.includes(fila.estado) && Boolean(fila.urlDePago));
+    if (vigente !== undefined) return { listo: { idDelDebito: vigente.idDelDebito!, urlDePago: vigente.urlDePago! } };
+    if (!reservar) return { listo: null };
+
+    comprobarQuePideDebitos(s, deps.reloj.ahora());
+    const intento = filas.reduce((mayor, fila) => Math.max(mayor, fila.intento), 0) + 1;
+    const anterior = await agregarDebito(req, suscripcionId, { intento, vigente: true });
+    const releida = await leerSuscripcion(req, suscripcionId);
+    return { intento, pedido: pedidoDe(releida, (releida.debitos ?? []).find((una) => una.intento === intento)), anterior };
   });
   if ("listo" in preparado) return preparado.listo;
 
+  if (preparado.anterior?.idDelDebito) await cancelarDebitoAnterior(payload, suscripcionId, preparado.anterior.idDelDebito, deps);
   return pedirAlProveedor(payload, suscripcionId, referencia, preparado.intento, preparado.pedido, deps);
 }
 
@@ -471,9 +516,11 @@ export async function iniciarSuscripcion(
   }
 
   // La nueva, o la misma: se completa el débito cortado si lo hay (con su clave, bajo el candado), o se devuelve el vigente si su link
-  // sirve. Sin ninguno que sirva (Mercado Pago lo pausó o lo canceló, o un 4xx lo dejó cancelado) se pide uno nuevo.
-  const listo = await completarDebitoCortado(req.payload, suscripcion.id, deps);
-  const urlDePago = (listo ?? (await pedirDebito(req.payload, suscripcion.id, deps))).urlDePago;
+  // sirve. Sin ninguno que sirva (Mercado Pago lo pausó o lo canceló, o un 4xx lo dejó cancelado) se agrega uno nuevo en ese mismo
+  // candado y se pide.
+  const reservado = await completarOReservar(req.payload, suscripcion.id, deps, true);
+  if (reservado === null) throw new RangeError("Pedir un débito de reserva no devolvió ninguno.");
+  const { urlDePago } = reservado;
   return { suscripcionId: suscripcion.id, referencia: suscripcion.referencia, monto: suscripcion.monto, medio: "automatico", urlDePago };
 }
 
