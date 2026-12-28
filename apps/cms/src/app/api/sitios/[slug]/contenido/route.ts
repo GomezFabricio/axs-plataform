@@ -23,6 +23,11 @@ import { leerContenidoDeVistaPrevia } from "@/secciones/vistaPrevia/leerBorrador
  * contraseña nueva) es un 401 con el mismo cuerpo, sin decir cuál: nunca se cae a lo publicado. Un borrador con
  * ajustes que el contrato no admite se sirve igual, con valores de reemplazo y avisos que lo dicen. Toda respuesta
  * declara `Vary: X-Vista-Previa`.
+ *
+ * Sin token, un sitio cuyo cliente no tiene el servicio disponible responde **200** con `{ estado: "noDisponible", mensaje }` y
+ * nunca el contenido, con las mismas cabeceras que lo publicado (diseño de cobros, sección 18, D61): un 200 reemplaza en la caché de
+ * datos del sitio a lo que estaba guardado en la revalidación siguiente; un error podría no reemplazarlo. La vista previa con token
+ * no cambia: el cliente pausado sigue viendo su borrador (D11).
  */
 type Parametros = { params: Promise<{ slug: string }> };
 
@@ -76,6 +81,9 @@ export async function GET(req: NextRequest, { params }: Parametros): Promise<Nex
 
     const lectura = await leerContenidoPublicado(payload, slug);
     if (lectura.estado === "noEncontrado") return NextResponse.json(NO_ENCONTRADO, { status: 404, headers: rateLimitHeaders });
+    if (lectura.estado === "noDisponible") {
+      return NextResponse.json({ estado: "noDisponible", mensaje: lectura.mensaje }, { headers: rateLimitHeaders });
+    }
     if (lectura.estado === "invalido") {
       // Un sitio publicado pasó las reglas de publicación: que el contrato lo rechace es un dato dañado o
       // un defecto, no algo que el público pueda arreglar. Se registra el dónde, nunca el contenido.
