@@ -7,6 +7,7 @@ import {
   type Plantilla,
   type TextoDeUnProducto,
 } from "@axs/cms-client";
+import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
 import { idDeRelacion } from "../../permisos/persona";
 import { lugaresDelSitio } from "../lugares";
 import { presentacionConMonto } from "../contrato/productos";
@@ -51,6 +52,12 @@ export interface ContextoDePublicacion {
    * ninguna: la barrera que no falla es la del endpoint, que nunca entrega una foto de prueba marcada.
    */
   fotosIlustrativas?: ReadonlySet<number>;
+  /**
+   * Verdadero si el cliente del sitio no tiene una suscripción viva (ni `dadaDeBaja` ni `borrada`): publicar el sitio es posible,
+   * pero no sale al público hasta que la tenga (D33, D57). No impide publicar: lo lee `advertenciasDePublicacion`, no las reglas.
+   * Sin el dato, falso: no hay advertencia.
+   */
+  sinSuscripcion?: boolean;
 }
 
 function plantillaDe(molde: unknown): Plantilla | null {
@@ -83,7 +90,24 @@ export async function armarContextoDePublicacion(
     productosDeEjemplo: await nombresDeLosProductosDeEjemplo(payload, datos["clienta"], req),
     productosConTextoDeEjemplo: await productosConTextoDeEjemplo(payload, datos["clienta"], req),
     fotosIlustrativas: await fotosIlustrativasDelSitio(payload, datos, req),
+    sinSuscripcion: await clientaSinSuscripcionViva(payload, datos["clienta"], req),
   };
+}
+
+/**
+ * Si el cliente no tiene una suscripción viva. Lee como sistema y con la petición de quien llama, así comparte su transacción. Sin un
+ * cliente que se pueda identificar no hay nada que advertir: falso.
+ */
+export async function clientaSinSuscripcionViva(payload: Payload, clienta: unknown, req?: PayloadRequest): Promise<boolean> {
+  const id = idDeRelacion(clienta);
+  if (id === undefined) return false;
+  const { totalDocs } = await payload.count({
+    collection: "suscripciones",
+    where: { and: [{ clienta: { equals: id } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
+    overrideAccess: true,
+    ...(req ? { req } : {}),
+  });
+  return totalDocs === 0;
 }
 
 /**

@@ -8,7 +8,8 @@ import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran, type ContextoDeArmado } from "../contrato/armarContenido";
 import { elSitioOcultaLoQueNoTienePrecio } from "../contrato/productos";
 import { etiquetaDe, moldeDe } from "../reglas/cadaGuardado";
-import { armarContextoDePublicacion } from "../reglas/contexto";
+import { armarContextoDePublicacion, clientaSinSuscripcionViva } from "../reglas/contexto";
+import { advertenciasDePublicacion } from "../reglas/publicacion";
 import { puedeVerElSitioDe } from "./acceso";
 import { camposDeArriba } from "../reglas/recorrer";
 import { avisosDeArchivosAjenos, avisosDeVistaPrevia, etiquetaDelCampo } from "./avisos";
@@ -226,6 +227,19 @@ async function avisosDeLoQueImpediriaPublicar(payload: Payload, req: PayloadRequ
 }
 
 /**
+ * Lo que conviene saber antes de publicar y no lo impide (D57): hoy, que el cliente no tiene suscripción. Va aparte de los avisos. Si no
+ * se puede calcular no hay advertencias y no se cae la vista previa.
+ */
+async function advertenciasDeLaVistaPrevia(payload: Payload, req: PayloadRequest, sitio: Sitio): Promise<string[]> {
+  try {
+    return advertenciasDePublicacion({ sinSuscripcion: await clientaSinSuscripcionViva(payload, sitio.clienta, req) });
+  } catch (error) {
+    console.error(`[vista previa] no se pudieron calcular las advertencias: ${tipoDelError(error)}`);
+    return [];
+  }
+}
+
+/**
  * Los avisos que solo se saben con el contenido ya armado: una sección de promociones visible que no trae ningún producto no
  * muestra nada (ninguno tiene una promoción vigente hoy). No impide publicar (las promociones van y vienen), y por eso no es una
  * regla de publicación: `avisosDeVistaPrevia` es pura y trabaja sobre el documento, sin los productos (D48).
@@ -259,6 +273,7 @@ async function armarVistaPrevia(
   archivosAjenos: readonly string[] = [],
 ): Promise<ContenidoDeSitio> {
   const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio, archivosAjenos);
+  const advertencias = await advertenciasDeLaVistaPrevia(payload, req, sitio);
 
   const contexto: ContextoDeArmado = {
     ahora,
@@ -289,5 +304,5 @@ async function armarVistaPrevia(
 
   const { ajustes, avisos: deLosAjustes } = armarAjustes(payload, sitio, clienta, ahora);
   const todos = [...new Set([...fuera, ...avisos, ...avisosDeLoArmado(secciones, hayCombosSinPrecioOcultos), ...deLosAjustes, ...avisosAdicionales])];
-  return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}) };
+  return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}), ...(advertencias.length > 0 ? { advertencias } : {}) };
 }

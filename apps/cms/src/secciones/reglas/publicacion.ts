@@ -457,3 +457,17 @@ export function incumplimientosDePublicacion(
     ...reglaDeLosLugares(secciones, contexto.lugares),
   ];
 }
+
+/** La advertencia de D57: se puede publicar el sitio de un cliente sin suscripción, pero el público no lo ve hasta que tenga una. */
+export const ADVERTENCIA_SIN_SUSCRIPCION =
+  "Este cliente no tiene suscripción: el sitio queda guardado pero no sale al público hasta que tenga una.";
+
+/**
+ * Lo que conviene saber antes de publicar y no lo impide (M7 del preflight de cobros): a diferencia de `incumplimientosDePublicacion`,
+ * ninguna de estas cosas rechaza el guardado. La vista al costado y la vista previa las muestran aparte de lo que impediría
+ * publicar, y el editor del sitio las muestra en un aviso. Es pura, como las reglas: lo que no está en el documento llega en el
+ * contexto.
+ */
+export function advertenciasDePublicacion(contexto: Pick<ContextoDePublicacion, "sinSuscripcion">): string[] {
+  return contexto.sinSuscripcion === true ? [ADVERTENCIA_SIN_SUSCRIPCION] : [];
+}

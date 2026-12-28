@@ -419,4 +419,6 @@ export const ContenidoDeSitioSchema = z.object({
   secciones: z.array(SeccionSchema),
   /** Lo que impediría publicar y las secciones que quedaron afuera: solo en la vista previa. */
   avisos: z.array(z.string()).optional(),
+  /** Lo que conviene saber y no impide publicar (M7 del preflight de cobros): solo en la vista previa, aparte de `avisos`. */
+  advertencias: z.array(z.string()).optional(),
 });

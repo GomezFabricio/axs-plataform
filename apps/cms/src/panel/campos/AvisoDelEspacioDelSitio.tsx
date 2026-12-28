@@ -3,6 +3,8 @@ import React from "react";
 import { idDeRelacion } from "../../permisos/persona";
 import { hayQueAvisarDelEspacio } from "../editorDelSitio";
 import { mismoEspacio, type Espacio } from "../eleccionDelEspacio";
+import { clientaSinSuscripcionViva } from "../../secciones/reglas/contexto";
+import { advertenciasDePublicacion } from "../../secciones/reglas/publicacion";
 import { espacioDeLaPeticion, espaciosDeLaPeticion } from "../espacio";
 import { TEXTOS_DEL_PANEL } from "../textos";
 import { AbrirLaParte } from "./AbrirLaParte";
@@ -39,7 +41,35 @@ export function AvisoDelEspacioDelSitio({ espacio, nombre }: { espacio: Espacio;
 }
 
 /**
- * El campo `ui` de arriba de las pestañas del editor del sitio: el aviso del espacio, si hace falta, y `AbrirLaParte`
+ * Lo que conviene saber antes de publicar y no lo impide (D57, M7): hoy, que el cliente no tiene suscripción y su sitio no sale al
+ * público hasta que la tenga. Es el aviso del guardado que Payload no tiene dónde mostrar. Las líneas salen de
+ * `advertenciasDePublicacion`, la misma función que alimenta la vista al costado.
+ */
+export function AdvertenciasDelSitio({ advertencias }: { advertencias: readonly string[] }): React.ReactElement {
+  return (
+    <div className="axs-aviso axs-aviso--editor" role="note">
+      <i aria-hidden="true" className="ph ph-info axs-aviso__icono" />
+      <div className="axs-aviso__texto">
+        {advertencias.map((advertencia) => (
+          <p key={advertencia}>{advertencia}</p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Las advertencias del sitio abierto; si no se pueden calcular no hay ninguna y el editor se abre igual. */
+export async function advertenciasDelSitioAbierto(req: PayloadRequest, clienta: unknown): Promise<string[]> {
+  try {
+    return advertenciasDePublicacion({ sinSuscripcion: await clientaSinSuscripcionViva(req.payload, clienta, req) });
+  } catch (error) {
+    console.error(`[editor del sitio] no se pudieron calcular las advertencias: ${error instanceof Error ? error.name : "error desconocido"}`);
+    return [];
+  }
+}
+
+/**
+ * El campo `ui` de arriba de las pestañas del editor del sitio: el aviso del espacio y las advertencias, si hacen falta, y `AbrirLaParte`
  * (la línea que explica el editor y la pestaña que pide la dirección). Es de servidor porque Payload les pasa a estos
  * componentes la petición y las preferencias del documento (`preferences`), que `AbrirLaParte` necesita completas.
  */
@@ -49,10 +79,13 @@ export async function ArribaDeLasPestanas({
   req,
   rutaDeLasPestanas,
 }: UIFieldServerProps & { rutaDeLasPestanas: string }): Promise<React.ReactElement> {
-  const pasar = await espacioAlQuePasar(req, idDeRelacion((data as Record<string, unknown> | undefined)?.["clienta"]));
+  const clienta = (data as Record<string, unknown> | undefined)?.["clienta"];
+  const pasar = await espacioAlQuePasar(req, idDeRelacion(clienta));
+  const advertencias = await advertenciasDelSitioAbierto(req, clienta);
   return (
     <div className="axs-editor__arriba">
       {pasar ? <AvisoDelEspacioDelSitio espacio={pasar.espacio} nombre={pasar.nombre} /> : null}
+      {advertencias.length > 0 ? <AdvertenciasDelSitio advertencias={advertencias} /> : null}
       <AbrirLaParte preferencias={preferences} rutaDeLasPestanas={rutaDeLasPestanas} />
     </div>
   );
