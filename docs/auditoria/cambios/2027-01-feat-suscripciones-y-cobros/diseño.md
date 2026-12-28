@@ -483,7 +483,9 @@ pestaña, sus cobros llegan de un débito no vigente: no extienden y abren `cobr
    motivo, que le llega a la clienta.
    **Mientras espera la confirmación, el sitio sigue en el aire:** una transferencia informada y sin confirmar ni
    rechazar mantiene la suscripción en `enGracia` aunque la gracia haya pasado (la clienta pagó y la demora es de Axs). Al
-   rechazarla, el estado se recalcula con el reloj y puede pasar directo a `pausada`. Axs ve las que esperan arriba de
+   rechazarla, el rechazo solo marca la transferencia y guarda el motivo (el estado guardado no se toca: `cobros:avanzar` es el
+   único dueño de las transiciones y de sus correos); el servicio se apaga igual, porque `servicioDisponible` se calcula con el
+   reloj y los datos (D81). Axs ve las que esperan arriba de
    «Cobros», con cuántos días llevan. [Decidido por Axs, a confirmar] (D39)
 4. `diasDeAvisoDeRenovacion` días antes de `pagadoHasta`, la secuencia crea el cobro del período siguiente y manda el
    correo `renovacionPorTransferencia`.

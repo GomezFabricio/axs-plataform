@@ -39,7 +39,7 @@ avisos, endpoints de Next en `app/api/cobros/`, y dos comandos de servidor.
 - **Fase 4, tareas 20 a 24: panel y cierre.** El panel de la clienta, la baja y el arrepentimiento (con su botón sin
   sesión, 21b), el panel de Axs, borrar el contenido (22b), la prueba en modo de prueba de Mercado Pago y los documentos.
 
-Son 26 tareas (24 numeradas más la 21b y la 22b), ninguna hecha. Cada una dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de riesgo
+Son 26 tareas (24 numeradas más la 21b y la 22b), hechas y revisadas la 1 a la 22b (2026-12-28); de la 23 está hecho el Paso 8 y los pasos 1 a 7c los hace Fabricio; la 24 tiene escritos los documentos y falta su paso 3 (suite completa, typecheck, lint y build). Cada una dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de riesgo
 alto**. La tarea 23 es además **manual**: la hace Fabricio con sus cuentas de prueba.
 
 **Tiempo** (de 1 a 1,5 horas por tarea, con su revisión): de 26 a 39 horas. Lo realista está cerca del techo: la 6, la 11, la
@@ -151,7 +151,8 @@ una. Unas 38 horas.
 8. **Un servicio terminado que revive:** después de arrepentirse el sitio sale del aire en ese momento; un cobro que llega
    después de la baja o del arrepentimiento no extiende, no reactiva y abre `reembolsoPedido`. Tareas 2, 12 y 21.
 9. **La transferencia que espera:** informada y sin confirmar después de la gracia, el sitio sigue en el aire; confirmada,
-   el período cuenta desde `informadaEn`; rechazada, el estado se recalcula y puede pasar a `pausada`. Tareas 2 y 16.
+   el período cuenta desde `informadaEn`; rechazada, el rechazo solo marca la transferencia y el servicio se apaga porque `servicioDisponible` se calcula con los datos;
+   la transición la escribe `cobros:avanzar` (D81). Tareas 2 y 16.
 10. **El precio que no se avisó:** una lista con su primer aviso mandado no se edita; con `cobros:avanzar` sin correr hasta el
     día de vigencia, ninguna suscripción cambia de monto hasta que su aviso tenga los días de plazo. Tareas 4 y 18.
 11. **Cortes al pedir:** Mercado Pago no contesta al crear un débito o un link: la fila queda `pendiente` con su débito
@@ -245,6 +246,8 @@ una. Unas 38 horas.
 
 ### Task 1: Dinero, períodos, cotización y cupones (dominio puro)
 
+**Estado:** hecha y revisada (commits `55d6a5f..dd90f6d`, 2026-12-28).
+
 **Juicio:** integración.
 
 **Files:**
@@ -267,7 +270,7 @@ una. Unas 38 horas.
   `cotizar(lista, pedido: { plan; periodicidad; cupon: CuponParaCotizar | null; ahora: Date }): Cotizacion` con la forma de
   `CotizacionSchema` (diseño, sección 19).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `el anual de la lista inicial es 287040 en el genérico y 479040 en el a medida`.
   - `un cupón del 15 % sobre 29900 da 25415` (piso de 25415,0) y `sobre 287040 da 243984`.
   - `un cupón de monto 5000 sobre 29900 da 24900`.
@@ -285,17 +288,19 @@ una. Unas 38 horas.
   - `finDelDiaArgentino del 10 a las 21:30 de Argentina es el 10 a las 23:59:59,999 de Argentina` (con `finDelDia` del día
     UTC daría el 11).
   - `nuevaReferencia da 24 caracteres en minúsculas de base 32 y dos llamadas no se repiten`.
-- [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms test -- tests/unitarios/cobros`
-- [ ] **Step 3: Implementar.** Funciones puras, sin importar Payload. El fin del día viene de `finDelDia`.
-- [ ] **Step 4: Verde y suite completa.** Run: `pnpm test`
-- [ ] **Step 5: Validar rompiendo:** redondear con `Math.round` (falla el 15 %); sumar el mes con `setMonth` sin acotar (falla
+- [x] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms test -- tests/unitarios/cobros`
+- [x] **Step 3: Implementar.** Funciones puras, sin importar Payload. El fin del día viene de `finDelDia`.
+- [x] **Step 4: Verde y suite completa.** Run: `pnpm test`
+- [x] **Step 5: Validar rompiendo:** redondear con `Math.round` (falla el 15 %); sumar el mes con `setMonth` sin acotar (falla
   el 31 de enero); sumar el mes en UTC (falla el 30 de abril a las 22:00); `finDelDiaArgentino` con `finDelDia` (falla las
   21:30); aplicar el cupón antes del anual.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): dinero, períodos y cotización con cupones`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): dinero, períodos y cotización con cupones`
 
 ---
 
 ### Task 2: Estados de la suscripción y efectos de un pago (dominio puro)
+
+**Estado:** hecha y revisada (commits `dd90f6d..2445200`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (dinero).
 
@@ -318,7 +323,7 @@ una. Unas 38 horas.
   { estadoDelCobro; aprobadoEn: Date | null; nuevoPagadoHasta: Date | null; diasAdelantados: number; revisiones:
   TipoDeRevision[]; cambio: boolean }`. En una transferencia, `pago.fecha` es `informadaEn` (D39).
 
-- [ ] **Step 1: Tests, en rojo** (Foco 5 entero):
+- [x] **Step 1: Tests, en rojo** (Foco 5 entero):
   - `calcularEstado` recorre la tabla: cortesía siempre `activa`; sin pago ni inicio, `pendiente`; pagada hasta el 10 a las
     15:00, `activa` el 10 a las 14:59, `enGracia` el 17 a las 23:59 de Argentina y `pausada` el 18 a las 00:00; `vencida` el
     día 68 desde el fin de la gracia más 60; baja pedida, `activa` hasta `pagadoHasta` y `dadaDeBaja` después.
@@ -340,17 +345,19 @@ una. Unas 38 horas.
   - `un pago con otro monto se aplica y pide montoDistinto`.
   - `un rechazo no extiende` y `un pendiente no extiende`.
   - `estadoDeMercadoPago` para cada valor de DP3 y `un estado desconocido es pendiente`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** comparar la gracia contra `pagadoHasta + 7 días` sin `finDelDiaArgentino` (falla el 17 a
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** comparar la gracia contra `pagadoHasta + 7 días` sin `finDelDiaArgentino` (falla el 17 a
   las 23:59); usar `finDelDia` (falla las 21:30); extender aunque `aprobadoEn` exista; recortar el período con un reembolso;
   ignorar `terminadaEn`; extender con un débito no vigente; tomar la fecha de confirmación de una transferencia.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): estados de la suscripción y efectos de un pago`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): estados de la suscripción y efectos de un pago`
 
 ---
 
 ### Task 3: Los permisos de cobros
+
+**Estado:** hecha y revisada (commits `2445200..2f9e8b7`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (permisos).
 
@@ -372,22 +379,24 @@ una. Unas 38 horas.
   `cobros.darDeBaja` requieren `cobros.ver`; `cobros.administrar` requiere `clientas.ver` y `cobros.ver` (D59); `cobros.confirmarTransferencias`
   requiere `cobros.administrar`; `precios.editar` y `cupones.editar` requieren `parametros.ver`.
 
-- [ ] **Step 1: Tests, en rojo:** `los siete permisos de cobros son reservados`; `la Titular tiene los tres de nivel cliente y
+- [x] **Step 1: Tests, en rojo:** `los siete permisos de cobros son reservados`; `la Titular tiene los tres de nivel cliente y
   ninguno de plataforma` (por la fábrica); `la Editora no tiene ninguno`; `el Dueño de Axs tiene los siete`; `una persona de
   cliente con un perfil que lista cobros.administrar no lo tiene` (nivel); `solo un dueño reparte un perfil con cobros.ver`
   (`puedeRepartir`); `quien tiene cobros.administrar tiene cobros.ver por lo requerido` (D59); `el editor de perfiles
   muestra la fila Cobros con sus siete permisos`; `revertir la tanda con un perfil que
   usa cobros.ver se niega sin cambiar nada`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración sobre `axs_verif_cobros_permisos`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** `cobros.pagar` sin `reservado`; `cobros.administrar` de nivel clienta; la fila fuera de
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración sobre `axs_verif_cobros_permisos`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** `cobros.pagar` sin `reservado`; `cobros.administrar` de nivel clienta; la fila fuera de
   `MODULOS`; el `down()` sin la comprobación de valores en uso.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(permisos): permisos reservados de cobros`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(permisos): permisos reservados de cobros`
 
 ---
 
 ### Task 4: Listas de precios y cupones
+
+**Estado:** hecha y revisada (commits `2f9e8b7..fe9532a`, 2026-12-28).
 
 **Juicio:** integración.
 
@@ -412,7 +421,7 @@ una. Unas 38 horas.
   escribe solo `cobros:avanzar` (acceso de campo cerrado). `cupones`: lee `cobros.administrar`, escribe `cupones.editar`; `delete` nunca (se
   apaga).
 
-- [ ] **Step 1: Tests, en rojo:** `la migración carga la lista inicial con los precios del modelo`; `vale la última lista
+- [x] **Step 1: Tests, en rojo:** `la migración carga la lista inicial con los precios del modelo`; `vale la última lista
   que ya empezó` (tres listas, una futura); `una lista vigente no se edita ni se borra, tampoco con overrideAccess`; `una
   lista nueva necesita los días de aviso` (con el parámetro en 30, la tarea 5 lo crea: hasta entonces el test usa la
   constante inicial); `una lista con primerAvisoEn no se edita ni se borra, tampoco con overrideAccess` (D51); `el código del
@@ -421,16 +430,18 @@ una. Unas 38 horas.
   `buscarCupon cuenta los usos con las suscripciones que pagaron` (se completa en la tarea 6; hasta entonces cuenta cero);
   `revertir la migración con una lista creada por una persona o un cupón se niega sin cambiar nada` y `sin ellos, revierte`
   (D52).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración sobre `axs_verif_listas`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** permitir editar una vigente; permitir editar una avisada; guardar el código sin pasarlo a
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración sobre `axs_verif_listas`: aplicar, revertir, aplicar.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** permitir editar una vigente; permitir editar una avisada; guardar el código sin pasarlo a
   mayúsculas; aceptar 4 caracteres; que el acceso de lectura de cupones sea `parametros.ver`; el `down()` sin la negativa.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): listas de precios con fecha y cupones`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): listas de precios con fecha y cupones`
 
 ---
 
 ### Task 5: Parámetros de cobros y su registro de cambios
+
+**Estado:** hecha y revisada (commits `fe9532a..7e59370`, 2026-12-28).
 
 **Juicio:** integración.
 
@@ -451,22 +462,24 @@ una. Unas 38 horas.
 - Produces: `MARCAS_DE_CORREO = ["cliente", "sitio", "monto", "fecha", "enlace"]` y `completarMarcas(texto, valores):
   string` en `cobros/textos.ts`.
 
-- [ ] **Step 1: Tests, en rojo:** `cada parámetro de cobros nace con su valor inicial` (tabla de la sección 17); `cada uno
+- [x] **Step 1: Tests, en rojo:** `cada parámetro de cobros nace con su valor inicial` (tabla de la sección 17); `cada uno
   rechaza un valor fuera de su rango con su mensaje en castellano`; `diasDeArrepentimiento no baja de 10`; `un correo con
   {telefono} no se guarda` (mensaje de la tabla); `ningún texto inicial tiene em-dash`; `cambiar diasDeGracia deja una
   entrada con antes, después y autor`; `crear una lista de precios deja una entrada por monto`; `una entrada no se edita ni
   se borra, tampoco por el sistema`; `si la entrada no se puede escribir, el cambio se deshace`; `quien no tiene
   parametros.ver no lee el registro`; `revertir la migración con entradas en el registro se niega sin cambiar nada` (D52).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración sobre `axs_verif_parametros_cobros`.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** escribir la entrada con `payload.create` anidado (el test de lote lo nota); quitar el
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración sobre `axs_verif_parametros_cobros`.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** escribir la entrada con `payload.create` anidado (el test de lote lo nota); quitar el
   rechazo del borrado; aceptar marcas desconocidas.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): parámetros de cobros con registro de cambios`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): parámetros de cobros con registro de cambios`
 
 ---
 
 ### Task 6: Suscripciones, cobros, avisos de pago, revisiones y avisos enviados
+
+**Estado:** hecha y revisada (commits `7e59370..851e78a`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (aislamiento y libros).
 
@@ -497,7 +510,7 @@ una. Unas 38 horas.
   `cobros.administrar`; `revisiones-de-cobros`: lee `cobros.administrar`, `update` solo de `resueltaEn`, `resueltaPor` y `nota`.
 - Produces, en `fabricas.ts`: las dos fábricas, que escriben como sistema.
 
-- [ ] **Step 1: Tests, en rojo** (cada rechazo comprueba que nada cambió):
+- [x] **Step 1: Tests, en rojo** (cada rechazo comprueba que nada cambió):
   - Foco 4 entero, por REST y por API local con `overrideAccess: false`.
   - `nadie sin sesión lee suscripciones, cobros ni avisos` (403).
   - `ni el Dueño de Axs crea ni edita una suscripción por REST` y `ni escribe el estado de un cobro`.
@@ -513,17 +526,19 @@ una. Unas 38 horas.
   - `revertir la migración con una suscripción o un cobro se niega sin cambiar nada` (D52).
   - `el historial de un cobro solo crece` (quitar una entrada se rechaza).
   - `las tres colecciones con cliente filtran por el espacio y no tienen edición ni borrado en masa`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración sobre `axs_verif_suscripciones`: aplicar, revertir, aplicar; nombres de hasta 63.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** quitar `campoClienta` de cada regla (una por vez); abrir `update` a `cobros.administrar`;
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración sobre `axs_verif_suscripciones`: aplicar, revertir, aplicar; nombres de hasta 63.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** quitar `campoClienta` de cada regla (una por vez); abrir `update` a `cobros.administrar`;
   quitar el índice parcial de suscripciones y el de débitos vigentes; dejar borrar un cobro con `overrideAccess`; dejar que el
   historial se reescriba; quitar el rechazo del borrado de clientas con cobros; el `down()` sin la negativa.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): suscripciones, cobros y libros de avisos`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): suscripciones, cobros y libros de avisos`
 
 ---
 
 ### Task 7: Cortesía para las clientas que existen y `servicioDisponible`
+
+**Estado:** hecha y revisada (commits `851e78a..e2da145`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (datos existentes y lo que ve el público).
 
@@ -545,23 +560,25 @@ una. Unas 38 horas.
   `cobros:avanzar` no haya corrido); `darCortesia(req, clientaId, motivo): Promise<Suscripcion>` (exige
   `cobros.administrar` o el actor de sistema; motivo de 5 a 200 caracteres).
 
-- [ ] **Step 1: Tests, en rojo:** `la migración le da cortesía a cada clienta y a ninguna dos veces` (con tres clientas, una ya
+- [x] **Step 1: Tests, en rojo:** `la migración le da cortesía a cada clienta y a ninguna dos veces` (con tres clientas, una ya
   con suscripción); `subir, bajar y volver a subir deja lo mismo`; `bajarla no borra una cortesía con cobros`; `la carga
   inicial deja a Sabrina y a cada sitio de muestra con cortesía`; `servicioDisponible es verdadero en activa y en gracia y
   falso en pendiente, pausada, vencida, dada de baja y sin suscripción`; `servicioDisponible usa el reloj aunque el estado
   guardado diga activa` (pagada hasta hace 30 días: falso); `una persona de cliente no da cortesía` (403); `revertir con una cortesía que ya tiene un cobro se niega sin cambiar nada` (D52);
   `publicar el sitio de un cliente sin suscripción lo publica y avisa con su mensaje` y `con suscripción, no avisa` (D57).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Sobre una copia de la base de desarrollo restaurada en `axs_verif_cortesia`: aplicar, revertir,
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Sobre una copia de la base de desarrollo restaurada en `axs_verif_cortesia`: aplicar, revertir,
   aplicar, y contar.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** que la migración se saltee una clienta (el conteo final la detiene); que
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** que la migración se saltee una clienta (el conteo final la detiene); que
   `servicioDisponible` lea el estado guardado; que la carga inicial no cree la cortesía (el test de carga lo nota).
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): cortesía para las clientas de hoy y servicio disponible`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): cortesía para las clientas de hoy y servicio disponible`
 
 ---
 
 ### Task 8: El sitio no disponible
+
+**Estado:** hecha y revisada (commits `e2da145..7e7ddb5`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (contenido público). Toca el CMS, `cms-client`, `secciones` y los tres sitios.
 
@@ -584,7 +601,7 @@ una. Unas 38 horas.
 **Interfaces:**
 - Produces: `class SitioNoDisponible extends ErrorCms { readonly mensaje: string }`.
 
-- [ ] **Step 1: Tests, en rojo** (Foco 6 entero):
+- [x] **Step 1: Tests, en rojo** (Foco 6 entero):
   - `un sitio pausado responde 200 con { estado: "noDisponible", mensaje } y ningún campo del contenido` (se compara la
     respuesta entera).
   - `un sitio pagado nunca responde noDisponible` (activa y en gracia) y `uno de cortesía tampoco`.
@@ -594,25 +611,27 @@ una. Unas 38 horas.
   - `SitioNoDisponible no escribe ningún texto propio` (el test de textos del paquete lo cubre) y `no nombra ninguna fuente`.
   - En cada sitio: `con el CMS respondiendo noDisponible, la página muestra el mensaje, no la cabecera del sitio, y lleva
     noindex`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** devolver el contenido a un sitio pausado; que la respuesta noDisponible lleve `ajustes`;
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** devolver el contenido a un sitio pausado; que la respuesta noDisponible lleve `ajustes`;
   que la vista previa también responda noDisponible; quitar el `noindex`.
-- [ ] **Step 6: Prueba con el build** (Foco 6): CMS en 3101 con una base `axs_verif_no_disponible` y la aplicación genérica con
+- [x] **Step 6: Prueba con el build** (Foco 6): CMS en 3101 con una base `axs_verif_no_disponible` y la aplicación genérica con
   `pnpm --filter @axs/genericos build && CMS_URL=http://localhost:3101 pnpm --filter @axs/genericos start -p 3102`. Con el
   sitio de muestra en el aire, pedir la página; pausar su suscripción (con `cobros:avanzar -- --ahora <fecha>` o la
   fábrica); pedir la página cada 15 segundos durante 2 minutos. Se anota: en qué pedido aparece la página neutra (tiene que
   ser dentro de los 60 segundos de la caché más uno) y que ningún pedido posterior muestra el contenido. Volver a pagar y
   ver que vuelve. Si la caché no se reemplaza, la tarea se detiene y se informa.
-- [ ] **Step 7: Comparación de Sabrina** (procedimiento del proyecto 4): con su clienta en cortesía, «Pasa» a 1440 y a 390.
-- [ ] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): página neutra para un sitio sin servicio`
+- [x] **Step 7: Comparación de Sabrina** (procedimiento del proyecto 4): con su clienta en cortesía, «Pasa» a 1440 y a 390.
+- [x] **Step 8: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): página neutra para un sitio sin servicio`
 
 ---
 
 ## Fase 2: el proveedor y los avisos
 
 ### Task 9: Puertos, adaptador falso, elección del proveedor y sucesos
+
+**Estado:** hecha y revisada (commits `fe0c752..b7beb0a`, 2026-12-28).
 
 **Juicio:** integración.
 
@@ -641,22 +660,24 @@ una. Unas 38 horas.
   pago), `reintentarCobro(idDelCobro, estado)` (otro pago del mismo cobro), `fallarCancelacion(veces)` y `demorar(metodo, ms)`
   (para los tests de concurrencia y de transacciones abiertas).
 
-- [ ] **Step 1: Tests, en rojo:** `sin PROVEEDOR_DE_PAGOS se elige el falso`; `con mercadoPago y sin los dos secretos se
+- [x] **Step 1: Tests, en rojo:** `sin PROVEEDOR_DE_PAGOS se elige el falso`; `con mercadoPago y sin los dos secretos se
   elige el falso`; `en producción con el falso el CMS no arranca` (`elegirProveedor` lanza);
   `la corrida de tests nunca ve PROVEEDOR_DE_PAGOS=mercadoPago`; `el falso firma sus avisos como Mercado Pago` (la verifica la
   función de la tarea 11: hasta entonces el test queda `todo` y se enciende en la 11); `un oyente que falla no impide los
   otros`; `un suceso no queda si la transacción se deshizo`; `un suceso anotado y no entregado (el proceso «muere»: la
   entrega no se llama) se entrega en la corrida siguiente de entregarSucesos`; `un suceso entregado no se entrega otra vez`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** elegir Mercado Pago solo con el token; entregar el suceso antes de confirmar; anotarlo fuera
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** elegir Mercado Pago solo con el token; entregar el suceso antes de confirmar; anotarlo fuera
   de la transacción.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): puerto del proveedor de pagos y adaptador falso`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): puerto del proveedor de pagos y adaptador falso`
 
 ---
 
 ### Task 10: El adaptador de Mercado Pago
+
+**Estado:** hecha y revisada (commits `b7beb0a..bca8ddb`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (dinero y secretos).
 
@@ -683,22 +704,24 @@ una. Unas 38 horas.
   respondió. Probá de nuevo en unos minutos.`; el detalle (sin el token ni el cuerpo con datos del pagador) va al log con
   `sinSecretos()`.
 
-- [ ] **Step 1: Tests, en rojo:** por cada método, `arma la llamada como dice la documentación` (URL, método, cabeceras, cuerpo
+- [x] **Step 1: Tests, en rojo:** por cada método, `arma la llamada como dice la documentación` (URL, método, cabeceras, cuerpo
   exactos) y `lee la respuesta de ejemplo`; `un POST lleva X-Idempotency-Key y un GET no`; `una respuesta con un campo que falta
   falla con ErrorDelProveedor`; `un 500 y un tiempo agotado dan ErrorDelProveedor con el mensaje de la tabla`; `ningún mensaje
   de error ni línea del log contiene el token` (se busca el token en todo lo capturado); `el fetch de los tests lanza ante una
   URL que no está en su tabla` (salvaguarda: ningún test sale a la red); `una preferencia no lleva notification_url ni
   date_of_expiration y excluye ticket y atm` (D46, D56).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** quitar `X-Idempotency-Key`; registrar las cabeceras sin `sinSecretos()`; aceptar un
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** quitar `X-Idempotency-Key`; registrar las cabeceras sin `sinSecretos()`; aceptar un
   `transaction_amount` que no es número; volver a mandar `notification_url`; usar `date_of_expiration` como vigencia.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): adaptador de Mercado Pago sin SDK`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): adaptador de Mercado Pago sin SDK`
 
 ---
 
 ### Task 11: La firma y la ruta de avisos
+
+**Estado:** hecha y revisada (commits `bca8ddb..b84dfcb`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (seguridad).
 
@@ -721,7 +744,7 @@ una. Unas 38 horas.
   (30 por minuto; primero se verifica, y pasado el límite una firma que no vale recibe 429; un aviso bien firmado nunca recibe 429: D54, nota a D75); `after(() =>
   procesarAvisosPendientes(...))` (la función llega en la tarea 12: hasta entonces la ruta solo guarda).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `el vector de la ayuda 51017 verifica` (armado con `openssl dgst -sha256 -hmac` y pegado en el test).
   - Foco 1 entero contra la ruta, con el adaptador falso: cuatro casos de 401 sin ninguna fila nueva, el `ts` viejo que pasa
     y se anota, y el aviso sin `x-request-id` que pasa con la clave de respaldo.
@@ -735,17 +758,19 @@ una. Unas 38 horas.
   - `un cuerpo de más de 16 KB responde 413 sin verificar`.
   - `la respuesta no dice por qué se rechazó` (los 401 tienen el mismo cuerpo).
   - La verificación de la firma del falso ya se prueba en la tarea 9 (M5): no hay ningún test `todo` que encender.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** comparar con `===`; no pasar `data.id` a minúsculas; rechazar por el `ts`; rechazar un
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** comparar con `===`; no pasar `data.id` a minúsculas; rechazar por el `ts`; rechazar un
   aviso sin `x-request-id`; contar los avisos válidos en el límite; tomar el primer valor de `x-forwarded-for`; contestar 200
   antes de guardar; guardar los avisos con firma inválida.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): ruta de avisos de Mercado Pago con firma`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): ruta de avisos de Mercado Pago con firma`
 
 ---
 
 ### Task 12: Procesar un aviso
+
+**Estado:** hecha y revisada (commits `b84dfcb..bdb81c7`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (dinero, concurrencia).
 
@@ -765,7 +790,7 @@ una. Unas 38 horas.
   aplica, recalcula, abre revisiones y anota sucesos; la usa también la conciliación); `abrirRevision(req, tipo, datos)` (sin
   repetir una abierta igual).
 
-- [ ] **Step 1: Tests, en rojo** (Focos 2 y 3):
+- [x] **Step 1: Tests, en rojo** (Focos 2 y 3):
   - `un aviso de pago aprobado crea el cobro, extiende un período y activa la suscripción`, `avisa suscripcionActivada con
     primeraVez`.
   - `el mismo pago por payment y por subscription_authorized_payment a la vez deja un cobro y extiende una vez` (dos
@@ -788,19 +813,21 @@ una. Unas 38 horas.
   - `autorizado el débito nuevo de un cambio de medio de pago, pasa a vigente y el viejo a cancelando con su cancelación
     pedida` (D47).
   - `activar una suscripción anota suscripcionActivada en sucesos-pendientes dentro de la transacción` (D53).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** sacar el candado (el test en paralelo extiende dos veces); consultar dentro de la
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** sacar el candado (el test en paralelo extiende dos veces); consultar dentro de la
   transacción; usar el cuerpo del aviso; escribir `aprobadoEn` en cada aprobado; identificar el cobro por `idDelPago`; dejar
   extender a un débito no vigente o a una suscripción terminada; marcar `procesado` fuera de la transacción.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): procesamiento idempotente de los avisos`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): procesamiento idempotente de los avisos`
 
 ---
 
 ## Fase 3: los flujos
 
 ### Task 13: Precios públicos y cotizar (lo que consumen los proyectos 7 y 6)
+
+**Estado:** hecha y revisada (commits `bdb81c7..f239d5c`, 2026-12-28).
 
 **Juicio:** integración.
 
@@ -815,22 +842,24 @@ una. Unas 38 horas.
 - Produces: `preciosPublicos(req, ahora): Promise<PreciosPublicos>`; las dos rutas; en `cms-client`, `obtenerPrecios(opciones?)`
   con `next: { revalidate: 300 }` y `cotizar(pedido, opciones?)`.
 
-- [ ] **Step 1: Tests, en rojo:** `los precios públicos son los de la lista vigente y avisan la próxima`; `no traen nada que no
+- [x] **Step 1: Tests, en rojo:** `los precios públicos son los de la lista vigente y avisan la próxima`; `no traen nada que no
   esté en el esquema` (respuesta entera comparada); `cotizar sin cupón da el precio de lista`; `con un cupón válido da el
   descuento y los períodos`; `con un cupón vencido, agotado, apagado o de otro plan da el mismo mensaje`; `un pedido con un
   monto lo ignora` (el cuerpo con `total: 1` da el precio de lista); `pasado el límite de 20 por minuto responde 429 con
   Retry-After`; `cambiar el primer valor de x-forwarded-for en cada pedido no esquiva el límite` (D54); `pasados 200 cupones
   fallidos en una hora, cotizar con cupón responde 429 para todos` (D54); `cms-client valida las dos respuestas con Zod`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** distinguir en el mensaje un cupón vencido de uno inexistente; leer un `total` del cuerpo;
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** distinguir en el mensaje un cupón vencido de uno inexistente; leer un `total` del cuerpo;
   usar la clave de `rateLimit` de hoy en lugar de `direccionDeConfianza`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): precios públicos y cotización`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): precios públicos y cotización`
 
 ---
 
 ### Task 14: Iniciar una suscripción y el estado de un pago (lo que consume el proyecto 6)
+
+**Estado:** hecha y revisada (commits `f239d5c..489bf0b`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (dinero).
 
@@ -856,7 +885,7 @@ una. Unas 38 horas.
   deja crear otra; un pago que llegue después abre `reembolsoPedido`, D43; D62).
 - Produces: `GET /api/cobros/estado/<referencia>` con `{ estado }` solamente.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `una persona con cobros.administrar inicia una suscripción automática y recibe el link del débito`.
   - `el actor de sistema también; una persona de cliente, la Titular incluida, no` (`PermisoDenegado`).
   - `el monto sale de la lista vigente y el cupón` (con un cupón del 15 %: 25415 en el débito del falso).
@@ -876,19 +905,21 @@ una. Unas 38 horas.
     después abre reembolsoPedido y no activa nada`.
   - `el estado de un pago dice esperandoPago, pagado, rechazado o vencido y nada más`; `una referencia que no existe da 404
     con el mismo cuerpo que el límite` y `pasa por el límite de peticiones`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Tres pasos, en transacciones separadas (D58): confirmar la suscripción `pendiente` con su débito
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Tres pasos, en transacciones separadas (D58): confirmar la suscripción `pendiente` con su débito
   `pedido` (referencia e intento); llamar al proveedor con la clave DP5 fuera de toda transacción; completar el débito con el
   `id` y el link. Si el proveedor falla, la fila queda y el error sube con el mensaje de la tabla; nunca se deshace la fila.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** aceptar `plan: "aMedida"`; no subir el intento al recrear; subir el intento después de un
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** aceptar `plan: "aMedida"`; no subir el intento al recrear; subir el intento después de un
   corte; llamar al proveedor dentro de la transacción que crea la fila; dejar dos débitos vigentes; aceptar cualquier
   `urlDeRetorno`; devolver el monto en el estado.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): iniciar una suscripción y consultar el estado del pago`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): iniciar una suscripción y consultar el estado del pago`
 
 ---
 
 ### Task 15: Cobros únicos: el diseño, los extras y la suscripción a medida al publicar
+
+**Estado:** hecha y revisada (commits `489bf0b..7b308f9`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (dinero y publicación).
 
@@ -907,7 +938,7 @@ una. Unas 38 horas.
   más); `comprarSeccionAdicional(req, deps)` (la clienta, con `cobros.pagar`).
 - Produces: `disenoPagado(req, clientaId): Promise<boolean>`; `alPublicar(req, sitio, deps)`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `el link del diseño ofrece hasta 3 cuotas` (en la llamada del falso) y `cambiar el parámetro de la lista lo cambia`.
   - `un extra «desde» con menos del mínimo se rechaza`; `un extra sin monto toma el de la lista`.
   - `las dos mitades de 300001 son 150001 y 150000`.
@@ -919,16 +950,18 @@ una. Unas 38 horas.
   - `la clienta sin cobros.pagar no compra una sección`.
   - `la preferencia del diseño y la de un extra excluyen ticket y atm, no llevan notification_url y vencen a las
     horasDeUnLinkDePago` (D46, D56).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** sumar el lugar en cada aviso aprobado; dejar publicar sin el diseño al actor de sistema;
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** sumar el lugar en cada aviso aprobado; dejar publicar sin el diseño al actor de sistema;
   tomar el monto del extra del cuerpo sin compararlo con el «desde».
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): diseño en cuotas, extras y suscripción al publicar`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): diseño en cuotas, extras y suscripción al publicar`
 
 ---
 
 ### Task 16: Transferencias
+
+**Estado:** hecha y revisada (commits `7b308f9..daaafba`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (dinero).
 
@@ -944,7 +977,7 @@ una. Unas 38 horas.
   `aplicarPago` y candado, con `informadaEn` como fecha del pago, D39; `fuente: "panel"`, `quien`); `rechazarTransferencia(req, cobroId, motivo)`;
   `crearCobroDeRenovacion(req, suscripcion, deps)` (la usa `cobros:avanzar`; no crea otro si ya hay uno para ese período).
 
-- [ ] **Step 1: Tests, en rojo:** `informar no extiende nada`; `confirmar extiende un período y activa`; `confirmar dos veces
+- [x] **Step 1: Tests, en rojo:** `informar no extiende nada`; `confirmar extiende un período y activa`; `confirmar dos veces
   extiende una`; `confirmar un cobro rechazado se rechaza`; `una persona de cliente no confirma` y `cobros.administrar sin
   confirmarTransferencias tampoco`; `una clienta no informa una transferencia de otro cliente` (403 sin cambio); `la
   renovación no se crea dos veces para el mismo período`; `el historial del cobro dice quién confirmó`;
@@ -953,16 +986,18 @@ una. Unas 38 horas.
   `confirmada el día 12, el período corre desde el día 6` (desde el fin del período anterior, porque el 6 cae en la gracia);
   `informada el día 9 (después de la gracia) y confirmada el 12, el período corre desde el 9`; `rechazada el día 12, la
   suscripción pasa a pausada en ese momento`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Rutas con Zod y `exigir`.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** confirmar con `cobros.administrar`; buscar el cobro sin filtrar por el cliente de la
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Rutas con Zod y `exigir`.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** confirmar con `cobros.administrar`; buscar el cobro sin filtrar por el cliente de la
   persona; extender al informar; contar desde la confirmación; ignorar la transferencia en espera al calcular el estado.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): transferencias informadas y confirmadas`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): transferencias informadas y confirmadas`
 
 ---
 
 ### Task 17: Correos de cobros
+
+**Estado:** hecha y revisada (commits `daaafba..04e551a`, 2026-12-28).
 
 **Juicio:** integración.
 
@@ -977,19 +1012,21 @@ una. Unas 38 horas.
   `textosDeCobros`); `destinatariosDeLaClienta(req, clientaId)` (las personas con `cobros.ver` de ese cliente, por
   `puede`, nunca por perfil); `class CorreoDePayload implements Correo`.
 
-- [ ] **Step 1: Tests, en rojo:** `un cobro fallido manda cobroFallido con el monto y el fin de la gracia`; `el mismo suceso dos
+- [x] **Step 1: Tests, en rojo:** `un cobro fallido manda cobroFallido con el monto y el fin de la gracia`; `el mismo suceso dos
   veces manda un correo`; `la Editora no recibe correos de cobros`; `los correos de Axs van a correoDeAvisosDeAxs y sin él no
   se mandan`; `si el envío falla, el cobro no se deshace y no se reintenta`; `cambiar el asunto en los parámetros cambia el
   correo`; `ningún correo lleva datos de la tarjeta ni el motivo técnico del rechazo`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** enviar antes de insertar la fila; elegir destinatarios por el perfil Titular.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): correos de cobros sin repetir`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** enviar antes de insertar la fila; elegir destinatarios por el perfil Titular.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): correos de cobros sin repetir`
 
 ---
 
 ### Task 18: `cobros:avanzar`: la secuencia de impago, renovaciones, aumentos y reportes
+
+**Estado:** hecha y revisada (commits `04e551a..85e7428`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (fechas y lo que ve el público).
 
@@ -1008,7 +1045,7 @@ una. Unas 38 horas.
   menos `diasDeAvisoDeAumento` días**; las demás, en el primer período que lo cumpla. Es el único lugar que termina los
   cupones (D60). Las consultas al proveedor van fuera de la transacción del candado (D49).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `con el reloj en el día 8 después del vencimiento, la suscripción pasa a pausada y manda sitioPausado una vez` (correrlo dos
     veces el mismo día no cambia nada la segunda).
   - `abre contenidoParaBorrar al vencer la conservación y avisa diasDeAvisoAntesDeBorrar días antes`; `nunca borra un contenido`.
@@ -1022,16 +1059,18 @@ una. Unas 38 horas.
   - `el resumen mensual dice cuántas veces publicó y cuántos productos cambió en el mes`.
   - `dos corridas a la vez no se pisan` (la segunda espera el candado y no repite nada).
   - `--ahora no se acepta con NODE_ENV=production`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** usar el estado guardado en lugar de `calcularEstado`; aplicar el aumento a las cortesías;
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** usar el estado guardado en lugar de `calcularEstado`; aplicar el aumento a las cortesías;
   aplicarlo sin mirar la edad del aviso; no escribir `primerAvisoEn`; sacar el candado de la corrida.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): secuencia de impago, aumentos y reportes`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): secuencia de impago, aumentos y reportes`
 
 ---
 
 ### Task 19: `cobros:conciliar`
+
+**Estado:** hecha y revisada (commits `85e7428..e011850`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (dinero).
 
@@ -1047,7 +1086,7 @@ una. Unas 38 horas.
   no cancelado** de cada suscripción, no solo el vigente; repite las cancelaciones de los `cancelando`; completa los débitos y
   links `pedido` sin id con la misma clave; entrega `sucesos-pendientes`).
 
-- [ ] **Step 1: Tests, en rojo** (Foco 3):
+- [x] **Step 1: Tests, en rojo** (Foco 3):
   - `un pago aprobado que nunca avisó se aplica` y `extiende un período`.
   - `un aviso fallido se reprocesa y queda procesado`.
   - `correr la conciliación dos veces no cambia nada la segunda`.
@@ -1063,18 +1102,20 @@ una. Unas 38 horas.
   - `la conciliación nunca crea un cobro en el proveedor ni devuelve dinero` (las llamadas del falso son solo de lectura).
   - `conciliar mientras se procesa un aviso del mismo pago deja un cobro` (Foco 2).
   - `el resumen no lleva datos de la clienta`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** aplicar los pagos sin `aplicarPagoDelProveedor` (con otra forma); consultar solo el débito
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** aplicar los pagos sin `aplicarPagoDelProveedor` (con otra forma); consultar solo el débito
   vigente; no repetir las cancelaciones; no buscar duplicados; sacar el candado.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): conciliación con Mercado Pago`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): conciliación con Mercado Pago`
 
 ---
 
 ## Fase 4: panel y cierre
 
 ### Task 20: El panel de la clienta: «Suscripción» y la franja
+
+**Estado:** hecha y revisada (commits `e011850..162a580`, 2026-12-28).
 
 **Juicio:** diseño (pantalla del panel; sigue el estilo del panel por espacios).
 
@@ -1092,26 +1133,28 @@ una. Unas 38 horas.
   accion } | null` (pura); `cambiarMedioDePago(req, deps)` (D34 y D47: `pedirDebito` con `inicio = pagadoHasta` y
   `vigenteAlAutorizar: true`, así el débito viejo sigue vigente hasta que la clienta autorice el nuevo).
 
-- [ ] **Step 1: Tests, en rojo:** `la vista exige cobros.ver` (`exigirVista`, con `next/navigation` simulado); `solo se ve en
+- [x] **Step 1: Tests, en rojo:** `la vista exige cobros.ver` (`exigirVista`, con `next/navigation` simulado); `solo se ve en
   el espacio de un cliente`; `muestra el plan, el monto, hasta cuándo está pagado y el historial en palabras`; `sin cobros.pagar
   no ofrece pagar`; `la franja sale en gracia, pausada y vencida con el texto del parámetro`; `sin cobros.ver la franja dice
   solo que avise a quien administra`; `volver del checkout muestra «Estamos esperando la confirmación de Mercado Pago» hasta que
   entra el aviso`; `cambiar el medio de pago crea un débito que empieza en pagadoHasta y el viejo sigue vigente hasta que se
   autoriza el nuevo` (D47); `un mes con un rechazo y un reintento aprobado es un renglón Pagado` (D48); `un cobro con días
   adelantados los muestra` (D41); `ningún texto sale escrito en el componente`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Sigue `docs/anti-ia-principios.md` en lo que vale para el panel y los estilos del panel.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** que la vista no llame `exigirVista`; ofrecer «Pagar» sin `cobros.pagar`; dar por pagado al
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Sigue `docs/anti-ia-principios.md` en lo que vale para el panel y los estilos del panel.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** que la vista no llame `exigirVista`; ofrecer «Pagar» sin `cobros.pagar`; dar por pagado al
   volver del checkout.
-- [ ] **Step 6: Prueba a mano en el navegador** (CMS en 3101, base `axs_verif_panel_cobros`, adaptador falso): una clienta en
+- [x] **Step 6: Prueba a mano en el navegador** (CMS en 3101, base `axs_verif_panel_cobros`, adaptador falso): una clienta en
   gracia ve la franja, toca «Pagar ahora», el adaptador falso simula el pago aprobado y la franja se va. Capturas en
   `.superpowers/sdd/capturas/cobros/20/`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(panel): suscripción del cliente y franja de cobros`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(panel): suscripción del cliente y franja de cobros`
 
 ---
 
 ### Task 21: Baja, arrepentimiento y descarga del contenido
+
+**Estado:** hecha y revisada (commits `f4fdbb8..4fc5861`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (dinero y datos de la clienta).
 
@@ -1131,7 +1174,7 @@ una. Unas 38 horas.
   `contenidoParaDescargar(req, clientaId): Promise<object>` (`cobros.ver`; textos publicados y del borrador, archivos con su
   dirección pública, productos; nada de otro cliente ni de cobros).
 
-- [ ] **Step 1: Tests, en rojo:** `la baja sin el nombre exacto del sitio se rechaza con su mensaje`; `la baja cancela el débito
+- [x] **Step 1: Tests, en rojo:** `la baja sin el nombre exacto del sitio se rechaza con su mensaje`; `la baja cancela el débito
   en el momento y el sitio sigue hasta pagadoHasta`; `después pasa a dadaDeBaja y seBorraDesde es pagadoHasta más 60 días`;
   `deshacer la baja antes del fin crea un débito con inicio en pagadoHasta`; `arrepentirse el día 10 vale y el 11 no` (a las 23:59
   y a las 00:00 de Argentina); `arrepentirse abre reembolsoPedido con el monto y servicioDisponible da falso en ese mismo
@@ -1139,16 +1182,18 @@ una. Unas 38 horas.
   extiende, la suscripción sigue dadaDeBaja y abre reembolsoPedido` (D43); `si la cancelación del débito falla al dar de baja,
   la baja vale igual y el débito queda cancelando` (D47); `la Editora no da de baja`; `la descarga trae los textos y las direcciones de sus fotos y nada de otro cliente`; `la descarga no trae cobros ni
   datos de las personas`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** cancelar el débito recién en `pagadoHasta`; no escribir `terminadaEn` al arrepentirse;
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** cancelar el débito recién en `pagadoHasta`; no escribir `terminadaEn` al arrepentirse;
   contar el arrepentimiento desde la creación y no desde el pago; descargar sin filtrar por el cliente.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): baja online, arrepentimiento y descarga del contenido`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): baja online, arrepentimiento y descarga del contenido`
 
 ---
 
 ### Task 21b: El botón de arrepentimiento sin sesión
+
+**Estado:** hecha y revisada (commits `4fc5861..1e2785b`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (una ruta pública que da de baja un servicio).
 
@@ -1183,7 +1228,7 @@ confirma con un abogado antes de publicar.
   arrepentimiento/<token>` devuelve una página mínima con «Confirmar el arrepentimiento» (textos de los parámetros) y su
   `POST` lo hace. Sin sesión, sin cookies.
 
-- [ ] **Step 1: Tests, en rojo** (Foco 14):
+- [x] **Step 1: Tests, en rojo** (Foco 14):
   - `pedir con un correo y un sitio que coinciden manda el correo con el código y el enlace` y `no da de baja nada todavía`.
   - `pedir con datos que no coinciden responde el mismo mensaje y no manda nada` (respuesta entera comparada con la anterior).
   - `confirmar con el enlace da de baja en el momento y abre reembolsoPedido`; `el enlace usado o vencido no sirve` (su
@@ -1197,16 +1242,18 @@ confirma con un abogado antes de publicar.
   - `un formulario común responde una página HTML con el mismo mensaje y el enlace de vuelta, coincida o no`; `cuenta para
     el mismo límite por dirección que el JSON`; `un formulario sin correo responde la página con el error del campo, sin
     detalle interno`; `con JSON sigue respondiendo JSON` (D65).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** responder distinto cuando no coincide; dar de baja sin la confirmación; guardar el token en
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** responder distinto cuando no coincide; dar de baja sin la confirmación; guardar el token en
   claro; dejar usar el enlace dos veces.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): botón de arrepentimiento sin sesión`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): botón de arrepentimiento sin sesión`
 
 ---
 
 ### Task 22: El panel de Axs: «Cobros», la ficha y «Para revisar»
+
+**Estado:** hecha y revisada (commits `1e2785b..ed5e147`, 2026-12-28).
 
 **Juicio:** diseño (pantallas del panel) e integración (acciones).
 
@@ -1226,7 +1273,7 @@ confirma con un abogado antes de publicar.
   { plan; periodicidad })` (D21), `anotarFactura(req, cobroId, texto)`, `marcarReembolso(req, revisionId, nota)`,
   `resolverRevision(req, id, nota)`.
 
-- [ ] **Step 1: Tests, en rojo:** `las tres vistas exigen cobros.administrar y solo existen en el espacio Axs`; `la lista filtra
+- [x] **Step 1: Tests, en rojo:** `las tres vistas exigen cobros.administrar y solo existen en el espacio Axs`; `la lista filtra
   por estado y cuenta cada uno`; `la ficha muestra el historial y los cobros`; `crear una suscripción desde la ficha devuelve el
   link`; `pasar a cortesía pide motivo y queda en el historial`; `confirmar una transferencia desde la ficha exige
   confirmarTransferencias`; `anotar la factura no cambia el estado del cobro`; `resolver una revisión guarda quién y cuándo`;
@@ -1234,18 +1281,20 @@ confirma con un abogado antes de publicar.
   muestra arriba las transferencias que esperan, con sus días`; `la vista Clientas marca «Sin suscripción» y el inicio las
   cuenta` (D57); `la ficha ofrece «Borrar el contenido» solo con clientas.borrar y solo en vencida o con seBorraDesde vencido`
   (la acción es de la tarea 22b).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** una vista sin `exigirVista`; la cortesía sin motivo; el cambio de plan aplicado en el
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** una vista sin `exigirVista`; la cortesía sin motivo; el cambio de plan aplicado en el
   momento.
-- [ ] **Step 6: Prueba a mano en el navegador** (como la 20): el Dueño de Axs crea la suscripción de un cliente de prueba, confirma
+- [x] **Step 6: Prueba a mano en el navegador** (como la 20): el Dueño de Axs crea la suscripción de un cliente de prueba, confirma
   su transferencia y resuelve una revisión. Capturas en `.superpowers/sdd/capturas/cobros/22/`.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(panel): cobros, ficha de la suscripción y revisiones de Axs`
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(panel): cobros, ficha de la suscripción y revisiones de Axs`
 
 ---
 
 ### Task 22b: Borrar el contenido de un cliente
+
+**Estado:** hecha y revisada (commits `ed5e147..08bff4a`, 2026-12-28).
 
 **Juicio:** integración, de riesgo alto (borrado irreversible de datos de un cliente).
 
@@ -1263,7 +1312,7 @@ confirma con un abogado antes de publicar.
   Los archivos en disco se borran después de confirmar (una falla queda en el log y en una revisión, no deshace). No toca
   `cobros`, `avisos-de-pago`, `revisiones-de-cobros` ni `sucesos-pendientes` (D42).
 
-- [ ] **Step 1: Tests, en rojo** (Foco 13):
+- [x] **Step 1: Tests, en rojo** (Foco 13):
   - `borrar el contenido deja la clienta anonimizada, la suscripción borrada y todos sus cobros con su clienta`.
   - `borra el sitio, sus versiones, sus fotos, videos y productos, y sus archivos en disco` (la carpeta de medios del test).
   - `borra la persona que solo era de esa clienta y a la que tenía otra clienta solo le quita esta`.
@@ -1272,12 +1321,12 @@ confirma con un abogado antes de publicar.
   - `el endpoint de contenido de su slug viejo responde 404` y `el slug anonimizado no sirve ningún sitio`.
   - `un pago que llega después del borrado abre reembolsoPedido y no revive nada` (D43).
   - `si un paso falla, la transacción se deshace entera` (el borrado de un producto falla en el test).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** borrar la fila de la clienta; borrar los archivos antes de confirmar; olvidar las versiones
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** borrar la fila de la clienta; borrar los archivos antes de confirmar; olvidar las versiones
   del sitio; borrar una persona que también es de otra clienta.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): borrar el contenido de un cliente sin perder el libro`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(cobros): borrar el contenido de un cliente sin perder el libro`
 
 ---
 
@@ -1320,7 +1369,7 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
   que su cobro no extiende y abre `cobroDuplicado`, y que la conciliación lo encuentra (D47).
 - [ ] **Step 7c: Descartar un pendiente:** iniciar un débito, no autorizarlo y descartarlo con `descartarSuscripcionPendiente`;
   observar el débito cancelado en Mercado Pago y que su link ya no deja autorizar.
-- [ ] **Step 8: Reglas rotas a propósito** sobre una copia del repo (CLAUDE.md, permisos y contenido público): quitar `campoClienta`
+- [x] **Step 8: Reglas rotas a propósito** sobre una copia del repo (CLAUDE.md, permisos y contenido público): quitar `campoClienta`
   de `cobros`, aceptar una firma que no coincide, dejar que `servicioDisponible` lea el estado guardado, dar `cobros.ver` sin
   reservar, dejar extender a un débito no vigente, ignorar `terminadaEn`;
   cada una la nota la suite. Se anota cuál test la nota.
@@ -1340,9 +1389,9 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
 - Create: `docs/arquitectura/decisions/006-cobros-con-proveedor-como-adaptador.md` (ADR: el puerto, sin SDK, débito sin plan,
   libro de avisos)
 
-- [ ] **Step 1: Escribir.** El cierre lista lo verificado (suite, prueba de la 23, reglas rotas), lo diferido (adaptador de
+- [x] **Step 1: Escribir.** El cierre lista lo verificado (suite, prueba de la 23, reglas rotas), lo diferido (adaptador de
   correo, programación de comandos, visitas y disponibilidad, cuenta verificada: proyecto 8) y las decisiones a confirmar.
-- [ ] **Step 2: Comprobar** que ningún documento nombra un secreto, una cuenta de prueba ni un correo real, y que no hay em-dash
+- [x] **Step 2: Comprobar** que ningún documento nombra un secreto, una cuenta de prueba ni un correo real, y que no hay em-dash
   en lo nuevo.
 - [ ] **Step 3: Suite completa, `pnpm typecheck`, `pnpm lint`, `pnpm --filter @axs/cms build` y commit.**
   `docs(suscripciones-y-cobros): cierre del proyecto 5`
