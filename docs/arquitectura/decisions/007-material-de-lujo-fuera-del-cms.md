@@ -2,6 +2,7 @@
 
 **Fecha:** 2026-12-21
 **Estado:** aceptado. Las decisiones que Fabricio todavía tiene que confirmar están al final.
+**Nota del 2026-12-28:** se quitó Casa Benítez; la decisión sigue igual y hoy la usa el sitio de decants (nota al final).
 **Cambio origen:** `2027-01-feat-molde-perfumerias`
 **Extiende a:** ADR-005 (las secciones de lujo son bloques del sitio como las demás; lo que no entra en el CMS es su
 material).
@@ -102,3 +103,19 @@ Las tomó Axs por delegación del 2026-12-17. Entre paréntesis, la decisión de
 - Que la pasarela no gire sin fin: lo que arranca solo dura 5 segundos o menos y se pausa en el póster (D64).
 - El tope de memoria del producto estrella (40 cuadros decodificados) y que la espera de 4 segundos cuente desde que la
   sección entra al margen de carga (D66).
+
+## Nota del 2026-12-28: sin Casa Benítez, el lujo es del sitio de decants
+
+El texto de arriba se escribió con Casa Benítez, la demo a medida de una perfumería, y no se reescribe. Ese sitio se quitó
+(`docs/auditoria/cambios/2027-01-feat-rediseno-de-sitios/`, D1 y D4): ya no existen `sites/perfumerias/casa-benitez/`,
+su molde ni `MATERIAL_DE_LUJO_CASA_BENITEZ`. Las decisiones valen igual, con estos nombres:
+
+- Las claves de material son las del molde de decants: `MATERIAL_DE_LUJO_DECANTS` en
+  `packages/cms-client/src/catalogo/decants/material.ts`, provisorias hasta que se filme el material.
+- El material se copia a `sites/perfumerias/decants/public/lujo/` con `pnpm --filter @axs/decants lujo:traer <carpeta>`,
+  y el sitio guarda `lib/lujo/manifiesto.ts` y `lib/lujo/material.sha256`, los dos vacíos. Las dos secciones de lujo se
+  dibujan en su versión estática, como hacía Casa Benítez.
+- Las herramientas del sitio de decants arman solo el material de la pasarela: la secuencia del producto estrella no
+  tiene todavía un script que la arme, así que el producto estrella de decants queda en su versión estática.
+- El molde `casaBenitez` y sus dos paletas siguen como valores en la base (las migraciones no se editan), sin molde y
+  sin uso.

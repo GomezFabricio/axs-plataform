@@ -11,3 +11,30 @@
 ## D3: El sitio de muestra de marca personal puede mostrar una cara de un banco de fotos (2026-12-28)
 
 **Qué:** corrige D2 en un punto. Rocío es una marca personal y su sitio necesita una cara: se usa la de un banco con licencia libre que permita mostrar a la persona (Unsplash o Pexels), siempre la misma persona en todas sus fotos, sin ponerla en un contexto que la desmerezca, y con la fuente anotada. No se usa ninguna foto de una persona conocida ni de una cuenta de redes. **Por qué:** sin cara, el molde de marca personal no se entiende. **Si está mal:** se reemplaza por una foto propia o generada.
+
+## D4: Las dos secciones de lujo pasan al molde de decants; `casaBenitez` queda en la base sin uso (2026-12-28)
+
+**Qué:** cumple D1. Se quitaron la aplicación `sites/perfumerias/casa-benitez`, su carga (`seed/casaBenitez.ts`), su molde y su
+material (`catalogo/casaBenitez/`), su contenido de prueba, sus dos paletas (`paletas/casaBenitez.ts`) y sus tests.
+
+- **Lo que pasó al molde de decants:** la pasarela de productos (`escenario`) y el producto estrella (`secuencia`), con
+  `MATERIAL_DE_LUJO_DECANTS` (`catalogo/decants/material.ts`). Las claves son provisorias, a confirmar por Fabricio: la pasarela
+  con cuatro perfumes de prueba (`zahir-noir`, `ambar-wadi`, `noche-de-oud`, `cedron-17`, los que tienen número de botella) y el
+  producto estrella con `zahir-noir-secuencia`. El cliente todavía no eligió sus botellas (DP12 del sitio de decants): la tarea 18
+  las cambia por las suyas, sin migración (las claves son texto). El manifiesto del sitio sigue vacío, así que las dos se dibujan en
+  su versión estática. La carga y la plantilla de decants no las ponen: las suma Axs. Las herramientas del sitio arman solo el
+  material de la pasarela; el producto estrella no tiene todavía con qué armar su secuencia.
+- **Lo que quedó en la base:** el valor `casaBenitez` del molde y `casaBenitezPiedra` y `casaBenitezNoche` de la paleta, en los
+  tipos enumerados de las migraciones aplicadas (no se editan) y en `CLAVES_DE_MOLDE` y `CLAVES_DE_PALETA`, que son esos valores.
+  Se aceptan para leer una fila vieja y no se usan: `MOLDES` no tiene molde para `casaBenitez` (`CLAVES_DE_MOLDE_QUITADAS`,
+  `ClaveMoldeVigente`), `PALETAS` no tiene valores para las dos paletas, y el campo `molde` del sitio las conserva en sus opciones
+  (el esquema no cambia) pero las deja afuera con `filterOptions`, que también rechaza guardarlas. No hace falta una migración.
+- **Los tests** que usaban el molde de Casa Benítez como molde a medida con lujo usan el de decants (con `contenidoMinimoDeDecants`,
+  o vuelto a lo que era Casa Benítez mientras corren en `secciones-de-decants`). La migración del lujo sigue probando una fila con
+  `casaBenitez`, puesta a mano. `acosta-y-casa-benitez-sin-cambios` quedó como `acosta-sin-cambios`.
+
+**Por qué:** Fabricio pidió cuatro sitios y que decants tenga la sección de lujo; las secciones y sus tests no se pierden con la demo.
+
+**Si está mal:** las claves provisorias se cambian en `material.ts`. Un sitio de Casa Benítez que quede en una base local (lo
+cargaba `cms:seed`, que no corre en producción) ya no se puede guardar: se borra a mano o se recupera la demo de la historia de git
+(PR #9).
