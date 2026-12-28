@@ -1184,3 +1184,47 @@ aire), que manda `bajaConfirmada` con esa fecha; la tarea 21 lo anota, y su corr
 valor con llaves (el nombre del cliente, el motivo que escribe Axs) sale tal cual: las marcas se completan en una sola pasada y la línea
 del motivo no pasa por ellas. Con varios destinatarios, si a uno no le sale la fila queda sin `enviadoEn` aunque otro lo recibió.
 [Decidido por el controlador]
+
+## D83: `cobros:avanzar`: lo que la tarea 18 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Un aviso que no salió no es un envío rechazado** (ruling de la revisión de la tarea 17). `avisos-enviados` suma `noSalio`
+(migración `20261228_141500_avisos_que_no_salieron`, cuyo `down()` se niega si alguna fila lo tiene, D52, con su negativa primera en la
+tanda): `avisar` la marca cuando el puerto devuelve «no salió». Con `reintentarSiNoSalio` (lo usa el aviso de un aumento), esa fila se
+reclama bajo el candado `avisoEnviado:<id>` y se manda una vez; el plazo del aumento cuenta desde ese envío. Un envío que el adaptador
+rechazó sigue sin reintentarse nunca (sección 18) y ese aumento no se aplica. (2) **Las transiciones.** `avanzar` mira toda suscripción no
+borrada, una por una con el candado de su referencia, y compara `calcularEstado` (con la transferencia que espera) con el estado guardado:
+`enGracia` anota `suscripcionEnGracia` solo si venía de `pendiente` o `activa` (volver a la gracia desde una pausa porque se informó una
+transferencia no le manda otro `cobroFallido`); `pausada`, `suscripcionPausada`; `vencida`, la revisión `contenidoParaBorrar`;
+`dadaDeBaja`, `suscripcionDadaDeBaja` con causa `baja` y, si faltan, `terminadaEn` (`pagadoHasta`) y `seBorraDesde` (`terminadaEn` más
+`diasDeConservacion`). Una baja abre `contenidoParaBorrar` al llegar a `seBorraDesde`, una sola vez. Cualquier otro cambio se escribe con
+su entrada y sin suceso. (3) **`borradoProximo`** es solo de un impago: `seBorraDesde` es el fin de la conservación
+(`finDeLaConservacion`, el `conservadoHasta` de la pausa), sale `diasDeAvisoAntesDeBorrar` días antes y una vez por fecha (se mira la
+bandeja de sucesos); si la corrida no anduvo a tiempo sale igual, tarde. Una baja no lo recibe: su texto habla de regularizar el pago.
+(4) **La renovación por transferencia** corre en la transacción de la suscripción (`renovarConElCandado`, la misma de
+`crearCobroDeRenovacion`, que ahora la envuelve). (5) **Los montos** (`aumentos.ts`, el único que cambia el monto de una suscripción
+viva): una lista vale para la suscripción que ya empezó, no es cortesía, no pidió la baja y tiene otro precio de lista; se avisan la
+vigente (aviso tarde) y la próxima. `primerAvisoEn` se escribe antes de mandar el primer correo, con el candado `lista:<id>`, con
+`payload.update` y `overrideAccess` en una lista futura y con `db.updateOne` en una vigente; los hooks de editar y borrar una lista toman
+ese candado y releen la fila antes de juzgar (arrastre (b) de la tarea 4). Se aplica la vigente cuando el aviso de esa suscripción tiene
+`diasDeAvisoDeAumento` días: la mensual desde ese día, la anual en la ventana de su renovación (`diasDeAvisoDeRenovacion` días antes de
+`pagadoHasta`). `{fecha}` es el día de vigencia o el día en que el aviso cumple el plazo, lo que llegue después (la anual, su primera
+renovación desde ahí), y el correo suma la línea fija `Hoy pagás $X por período.`. (6) **Los cupones:** los períodos pagados son los
+cobros de período aprobados con `periodoHasta`; pagados todos, el monto pasa a `montoSinCupon` y sale `finDelDescuento` (momento
+`cupon:<id>`). Un aumento o un cambio de plan conserva lo que queda del cupón con el descuento en pesos copiado, nunca menos de un peso.
+(7) **El cambio de plan** (`cambioPendiente`, M12) se aplica en la ventana de la renovación con el precio de la lista vigente y se borra;
+en un débito automático un cambio de periodicidad no se aplica (el débito cobra con la suya): queda pedido y en el log. (8) **El proveedor**
+se llama afuera de toda transacción y después se escribe releyendo con el candado; un débito vigente sin id espera a la corrida siguiente, y
+uno pausado abre `montoDistinto` (sin repetir una abierta) y conserva el monto hasta que ande. (9) **Los resúmenes:** el día 1 de Argentina,
+a cada suscripción viva que paga y tiene `pagadoHasta`, del mes anterior: versiones publicadas del sitio, productos con `updatedAt` en el
+mes y la última publicación, en la línea fija del cuerpo. Los lunes, a `correoDeAvisosDeAxs`: revisiones abiertas y suscripciones con una
+entrada del historial en los siete días anteriores; `{monto}` es lo aprobado en esa semana. (10) **El comando** `cobros:avanzar` acepta
+`-- --ahora <ISO>` fuera de producción y sale con 1 si alguna suscripción falló.
+**Para las que siguen:** la 19 (conciliar) no escribe el estado guardado por el paso del tiempo; la 21 anota ella misma el estado y
+`suscripcionDadaDeBaja` con causa `arrepentimiento` (si lo deja a `avanzar`, saldría con causa `baja`); la 20 y la 22 muestran las
+suscripciones con un aumento sin avisar (un aviso rechazado o sin destinatarios) y la 22 rechaza programar un cambio de periodicidad en un
+débito automático o lo resuelve con un débito nuevo (sección 8.5).
+**Por qué:** son las formas que el plan no fijaba y que las tareas 19 a 22 leen. **Si está mal:** (3) avisar también a la baja es una
+condición; (5) una baja de precio sin aviso es una rama de `afectadaPor`; (6) recalcular un cupón de porcentaje sobre el precio nuevo
+necesita guardar el porcentaje (una migración); (7) la periodicidad en un débito automático es un débito nuevo con `pedirDebito`.
+[Propuesta, a confirmar por Fabricio: una baja de precio también espera su aviso; una suscripción sin nadie que reciba el aviso no recibe
+el aumento; el cupón se conserva en pesos]
