@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { Payload } from "payload";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "../collections/Clientas";
+import { asegurarCortesia } from "../cobros/servicios/cortesia";
 import type { Sitio } from "../payload-types";
 import { ACTOR_DE_SISTEMA } from "../permisos/actorDeSistema";
 import { enFormaDePayload, esFoto, type ArchivoDelContrato } from "../secciones/formaDePayload";
@@ -91,8 +92,16 @@ export function subirArchivosA(destino: DestinoDeLaCarga): (archivo: ArchivoDelC
 /** El dominio de Sabrina: lo toma el cliente si todavía no tiene uno (la `urlDelSitio` del contrato sale de él). */
 const DOMINIO_DE_SABRINA = new URL(contenidoDeSabrina.ajustes.urlDelSitio ?? "https://sabrinabaez.com.ar").host;
 
-/** El cliente `sabrina`: lo crea si no existe y, si no tiene dominio, le pone el de su sitio. */
+/** El cliente `sabrina` con su cortesía (M8 del preflight de cobros). */
 async function asegurarClientaSabrina(payload: Payload) {
+  const clienta = await crearOEncontrarAClientaSabrina(payload);
+  // Sabrina "no es una venta" (modelo de negocio, sección 1): su sitio es a medida y no se cobra. El sitio todavía no existe, así que el plan va explícito.
+  await asegurarCortesia(payload, clienta.id, "Sabrina no es una venta: su sitio es el ejemplo del plan a medida", { plan: "aMedida" });
+  return clienta;
+}
+
+/** El cliente `sabrina`: lo crea si no existe y, si no tiene dominio, le pone el de su sitio. */
+async function crearOEncontrarAClientaSabrina(payload: Payload) {
   const existentes = await payload.find({
     collection: "clientas",
     where: { slug: { equals: contenidoDeSabrina.slug } },

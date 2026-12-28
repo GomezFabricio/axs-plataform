@@ -267,7 +267,11 @@ export async function cargarElSitioDeDecants(
   const perfumesACargar = delArchivo === null ? perfumesDePrueba() : perfumesDelArchivo(delArchivo, carpetaProvisoria!);
 
   // Un sitio a medida no tiene lugares del plan (`lugaresDelSitio`): el cliente no necesita adicionales.
-  const clienta = await asegurarCliente(payload, { slug, nombre: deReferencia.nombre, lugaresAdicionales: 0 });
+  const clienta = await asegurarCliente(
+    payload,
+    { slug, nombre: deReferencia.nombre, lugaresAdicionales: 0 },
+    { plan: "aMedida", motivo: "Sitio de decants cargado por la carga inicial" },
+  );
   // El sitio nace antes que los perfumes, a diferencia de Casa Benítez: el molde de decants deja los perfumes sin género ni familia
   // (D36), y la colección lo juzga por el molde del sitio del cliente; un cliente sin sitio los necesita. Nace como lo crea Axs desde
   // el panel, en borrador y con la plantilla, y más abajo se lo vuelve a guardar publicado con las secciones de referencia.

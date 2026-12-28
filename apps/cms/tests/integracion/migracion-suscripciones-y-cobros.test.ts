@@ -100,7 +100,7 @@ const FILA_REAL: Array<[string, () => Promise<() => Promise<unknown>>]> = [
   [
     "suscripciones",
     async () => {
-      const suscripcion = await crearSuscripcion(await crearClienta());
+      const suscripcion = await crearSuscripcion(await crearClienta({ sinSuscripcion: true }));
       return () => payload.db.deleteOne({ collection: "suscripciones", where: { id: { equals: suscripcion.id } } });
     },
   ],
@@ -151,9 +151,10 @@ const FILA_REAL: Array<[string, () => Promise<() => Promise<unknown>>]> = [
 ];
 
 describe("la migración de las suscripciones y los cobros", () => {
-  it("es la última registrada: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(COBROS.name);
-    expect(migrations.at(-2)?.name.endsWith("_parametros_de_cobros")).toBe(true);
+  it("es la anteúltima registrada: la de la cortesía de las clientas baja antes", () => {
+    expect(migrations.at(-2)?.name).toBe(COBROS.name);
+    expect(migrations.at(-3)?.name.endsWith("_parametros_de_cobros")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
   });
 
   it("crea las nueve tablas y la columna de la anonimización, todas vacías", async () => {
@@ -201,7 +202,7 @@ describe("la migración de las suscripciones y los cobros", () => {
   }
 
   it("una cortesía de la migración de cortesía no frena: se baja y al volver a subir las tablas quedan vacías", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     await crearSuscripcion(clienta, { medio: "cortesia", monto: 0, montoSinCupon: 0, motivoDeCortesia: MOTIVO_DE_LA_MIGRACION });
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
@@ -215,8 +216,8 @@ describe("la migración de las suscripciones y los cobros", () => {
   });
 
   it("una cortesía con otro motivo sí frena, y una de la migración con un cobro también", async () => {
-    const otraCortesia = await crearSuscripcion(await crearClienta(), { medio: "cortesia", monto: 0, montoSinCupon: 0, motivoDeCortesia: "Una demostración" });
-    const conCobro = await crearClienta();
+    const otraCortesia = await crearSuscripcion(await crearClienta({ sinSuscripcion: true }), { medio: "cortesia", monto: 0, montoSinCupon: 0, motivoDeCortesia: "Una demostración" });
+    const conCobro = await crearClienta({ sinSuscripcion: true });
     const cortesiaConCobro = await crearSuscripcion(conCobro, { medio: "cortesia", monto: 0, montoSinCupon: 0, motivoDeCortesia: MOTIVO_DE_LA_MIGRACION });
     const { db } = await argumentosDeMigracion(payload);
 
@@ -237,7 +238,7 @@ describe("la migración de las suscripciones y los cobros", () => {
   });
 
   it("una cortesía sin motivo (escrita directo en la base) no es la de la migración: frena", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const sinMotivo = await payload.db.create({
       collection: "suscripciones",
       data: { clienta: clienta.id, plan: "generico", periodicidad: "mensual", medio: "cortesia", estado: "activa", monto: 0, montoSinCupon: 0, referencia: "cccccccccccccccccccccccc" },

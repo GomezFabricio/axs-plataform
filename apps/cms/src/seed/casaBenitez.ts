@@ -66,7 +66,11 @@ export async function cargarElSitioDeCasaBenitez(
 ): Promise<Sitio> {
   const { slug, ajustes: deReferencia, secciones: deReferenciaSecciones } = contenidoDeCasaBenitez;
   // Un sitio a medida no tiene lugares del plan (`lugaresDelSitio`): el cliente no necesita adicionales.
-  const clienta = await asegurarCliente(payload, { slug, nombre: deReferencia.nombre, lugaresAdicionales: 0 });
+  const clienta = await asegurarCliente(
+    payload,
+    { slug, nombre: deReferencia.nombre, lugaresAdicionales: 0 },
+    { plan: "aMedida", motivo: "Sitio de demostración de Axs" },
+  );
   const productos = await asegurarProductos(payload, clienta, ahora, carpetaDeLosProductos, `${slug}-`);
   const existente = await sitioDe(payload, clienta);
 

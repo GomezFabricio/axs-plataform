@@ -46,8 +46,8 @@ let titularA: UsuarioDeTest;
 
 beforeAll(async () => {
   payload = await obtenerPayloadDeTest();
-  clientaA = await crearClienta();
-  clientaB = await crearClienta();
+  clientaA = await crearClienta({ sinSuscripcion: true });
+  clientaB = await crearClienta({ sinSuscripcion: true });
   suscripcionA = await crearSuscripcion(clientaA);
   suscripcionB = await crearSuscripcion(clientaB);
   cobroA = await crearCobro(clientaA, { suscripcion: suscripcionA.id });
@@ -181,7 +181,7 @@ describe("el aislamiento entre clientes", () => {
 describe("quién escribe suscripciones y cobros", () => {
   it("ni el Dueño de Axs crea ni edita una suscripción por REST", async () => {
     const dueno = await crearAdministradorAxs();
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const antes = await contar("suscripciones");
 
     const creada = await pedir("POST", "/api/suscripciones", {
@@ -253,7 +253,7 @@ describe("quién escribe suscripciones y cobros", () => {
 
   it("con overrideAccess: true, una persona que no es el sistema tampoco crea ni cambia lo que es de los cobros", async () => {
     const dueno = await crearAdministradorAxs();
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
 
     const mensajes = await Promise.all([
       mensajeDe(payload.create({ collection: "suscripciones", data: datosDeUnaSuscripcion(clienta.id), user: dueno, overrideAccess: true })),
@@ -281,7 +281,7 @@ describe("quién escribe suscripciones y cobros", () => {
   });
 
   it("la clienta y la referencia de una suscripción y de un cobro no cambian, ni por el sistema", async () => {
-    const otraClienta = await crearClienta();
+    const otraClienta = await crearClienta({ sinSuscripcion: true });
     const suscripcion = await crearSuscripcion(otraClienta);
     const cobro = await crearCobro(otraClienta, { suscripcion: suscripcion.id });
 
@@ -303,7 +303,7 @@ describe("quién escribe suscripciones y cobros", () => {
   });
 
   it("el sistema sí cambia el estado de un cobro y de una suscripción, y la referencia queda como estaba", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const suscripcion = await crearSuscripcion(clienta);
     const cobro = await crearCobro(clienta, { suscripcion: suscripcion.id });
 
@@ -324,7 +324,7 @@ describe("quién escribe suscripciones y cobros", () => {
 describe("los libros no se borran ni se reescriben", () => {
   it("un cobro no se borra, tampoco con overrideAccess ni por el sistema", async () => {
     const dueno = await crearAdministradorAxs();
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const cobro = await crearCobro(clienta);
     const antes = await contar("cobros");
 
@@ -376,10 +376,10 @@ describe("los libros no se borran ni se reescriben", () => {
   });
 
   it("una suscripción no se borra directo, con o sin cobros, con o sin overrideAccess y tampoco por el sistema", async () => {
-    const conCobros = await crearClienta();
+    const conCobros = await crearClienta({ sinSuscripcion: true });
     const suscripcion = await crearSuscripcion(conCobros);
     await crearCobro(conCobros, { suscripcion: suscripcion.id });
-    const sinCobros = await crearClienta();
+    const sinCobros = await crearClienta({ sinSuscripcion: true });
     const sola = await crearSuscripcion(sinCobros);
     const dueno = await crearAdministradorAxs();
     const mensaje = "Las suscripciones no se borran.";
@@ -398,7 +398,7 @@ describe("los libros no se borran ni se reescriben", () => {
     ({ en: `2027-01-0${dia}T12:00:00.000Z`, a, ...extra }) as T;
 
   it("el historial de un cobro solo crece: quitar o cambiar una entrada se rechaza", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const cobro = await crearCobro(clienta, {
       estado: "aprobado",
       historial: [
@@ -422,7 +422,7 @@ describe("los libros no se borran ni se reescriben", () => {
   });
 
   it("un cambio que no menciona el historial no lo toca", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const cobro = await crearCobro(clienta, { historial: [entrada<EntradaDeCobro>(1, "pendiente", { fuente: "aviso" })] });
 
     await payload.update({ collection: "cobros", id: cobro.id, data: { factura: "A-0001" }, overrideAccess: true, user: ACTOR_DE_SISTEMA });
@@ -431,7 +431,7 @@ describe("los libros no se borran ni se reescriben", () => {
   });
 
   it("el historial de una suscripción solo crece", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const suscripcion = await crearSuscripcion(clienta, { historial: [entrada<EntradaDeSuscripcion>(1, "activa", { porque: "primer pago", quien: "sistema" })] });
     const actualizar = (historial: unknown[]) =>
       mensajeDe(payload.update({ collection: "suscripciones", id: suscripcion.id, data: { historial: historial as Suscripcion["historial"] }, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
@@ -467,7 +467,7 @@ describe("los libros no se borran ni se reescriben", () => {
 
 describe("las claves únicas que protege la base", () => {
   it("una clienta no tiene dos suscripciones vivas, con el mensaje de siempre", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     await crearSuscripcion(clienta);
 
     expect(await mensajeDe(crearSuscripcion(clienta))).toBe("Este cliente ya tiene una suscripción.");
@@ -475,7 +475,7 @@ describe("las claves únicas que protege la base", () => {
   });
 
   it("la base la rechaza aunque se salte el hook", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const datos = { clienta: clienta.id, plan: "generico", periodicidad: "mensual", medio: "automatico", estado: "activa", monto: 29900, montoSinCupon: 29900 } as const;
     await payload.db.create({ collection: "suscripciones", data: { ...datos, referencia: "aaaaaaaaaaaaaaaaaaaaaaaa" } });
 
@@ -484,7 +484,7 @@ describe("las claves únicas que protege la base", () => {
   });
 
   it("sí una dada de baja o borrada y una nueva", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     await crearSuscripcion(clienta, { estado: "dadaDeBaja", terminadaEn: "2027-01-01T00:00:00.000Z" });
     await crearSuscripcion(clienta, { estado: "borrada", terminadaEn: "2027-01-02T00:00:00.000Z" });
 
@@ -495,7 +495,7 @@ describe("las claves únicas que protege la base", () => {
   });
 
   it("reactivar una dada de baja con otra viva en el cliente se rechaza", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const vieja = await crearSuscripcion(clienta, { estado: "dadaDeBaja", terminadaEn: "2027-01-01T00:00:00.000Z" });
     await crearSuscripcion(clienta);
 
@@ -505,13 +505,13 @@ describe("las claves únicas que protege la base", () => {
   });
 
   it("la referencia de una suscripción se repite y se rechaza", async () => {
-    const otra = await crearClienta();
+    const otra = await crearClienta({ sinSuscripcion: true });
 
     await expect(crearSuscripcion(otra, { referencia: suscripcionA.referencia })).rejects.toThrow();
   });
 
   it("idDelPago se repite y se rechaza; sin idDelPago, dos cobros conviven", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     await crearCobro(clienta, { idDelPago: "pago-unico-1" });
 
     await expect(crearCobro(clienta, { idDelPago: "pago-unico-1" })).rejects.toThrow();
@@ -520,7 +520,7 @@ describe("las claves únicas que protege la base", () => {
   });
 
   it("idDelCobroDelDebito se repite y se rechaza", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     await crearCobro(clienta, { idDelCobroDelDebito: "cobro-del-debito-1" });
 
     await expect(crearCobro(clienta, { idDelCobroDelDebito: "cobro-del-debito-1" })).rejects.toThrow();
@@ -551,14 +551,14 @@ describe("las claves únicas que protege la base", () => {
   const debito = (idDelDebito: string | null, vigente: boolean) => ({ idDelDebito, intento: 1, estado: "pendiente" as const, vigente });
 
   it("una suscripción no tiene dos débitos vigentes: la base lo rechaza", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
 
     await expect(crearSuscripcion(clienta, { debitos: [debito("deb-1", true), debito("deb-2", true)] })).rejects.toThrow();
     expect((await payload.count({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, overrideAccess: true })).totalDocs).toBe(0);
   });
 
   it("uno vigente y otros que no lo son conviven, y los débitos sin id todavía también", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
 
     const suscripcion = await crearSuscripcion(clienta, { debitos: [debito("deb-3", true), debito("deb-4", false), debito(null, false), debito(null, false)] });
 
@@ -566,8 +566,8 @@ describe("las claves únicas que protege la base", () => {
   });
 
   it("el id de un débito no se repite entre suscripciones", async () => {
-    const una = await crearClienta();
-    const otra = await crearClienta();
+    const una = await crearClienta({ sinSuscripcion: true });
+    const otra = await crearClienta({ sinSuscripcion: true });
     await crearSuscripcion(una, { debitos: [debito("deb-5", true)] });
 
     await expect(crearSuscripcion(otra, { debitos: [debito("deb-5", true)] })).rejects.toThrow();
@@ -595,7 +595,7 @@ describe("quién lee qué", () => {
 
   it("una con cobros.ver y alcance todas, sin administrar, también las lee pero no crea ni da cortesía", async () => {
     const solo = await personaDeAxs(["clientas.ver", "cobros.ver"]);
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
 
     const lista = await idsDe(await pedir("GET", "/api/suscripciones?limit=100", { como: solo }));
     const creada = await pedir("POST", "/api/suscripciones", {
@@ -615,7 +615,7 @@ describe("quién lee qué", () => {
 
   it("quien administra resuelve una revisión por REST: solo cambia la resolución y la nota", async () => {
     const administra = await personaDeAxs(["cobros.administrar"]);
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const revision = await crearRevision(clienta);
 
     const resuelta = await pedir("PATCH", `/api/revisiones-de-cobros/${revision.id}`, {
@@ -659,7 +659,7 @@ describe("la cortesía", () => {
   const cortesia = (motivoDeCortesia?: string | null) => ({ medio: "cortesia" as const, monto: 0, montoSinCupon: 0, ...(motivoDeCortesia === undefined ? {} : { motivoDeCortesia }) });
 
   it("una cortesía sin motivoDeCortesia no se guarda", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
 
     expect(await mensajeDe(crearSuscripcion(clienta, cortesia()))).toBe("Una cortesía lleva su motivo, de 5 a 200 caracteres.");
     expect(await mensajeDe(crearSuscripcion(clienta, cortesia("")))).toBe("Una cortesía lleva su motivo, de 5 a 200 caracteres.");
@@ -669,8 +669,8 @@ describe("la cortesía", () => {
   });
 
   it("con su motivo se guarda, y una suscripción que no es cortesía no lo necesita", async () => {
-    const clienta = await crearClienta();
-    const otra = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
+    const otra = await crearClienta({ sinSuscripcion: true });
 
     const guardada = await crearSuscripcion(clienta, cortesia("Muestra para el rubro de perfumerías"));
     await crearSuscripcion(otra);
@@ -679,7 +679,7 @@ describe("la cortesía", () => {
   });
 
   it("pasar una suscripción a cortesía sin motivo tampoco se guarda", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const suscripcion = await crearSuscripcion(clienta);
 
     const mensaje = await mensajeDe(payload.update({ collection: "suscripciones", id: suscripcion.id, data: { medio: "cortesia" }, overrideAccess: true, user: ACTOR_DE_SISTEMA }));
@@ -691,7 +691,7 @@ describe("la cortesía", () => {
 
 describe("el cambio de plan pedido", () => {
   it("se guarda en cambioPendiente con el plan, la periodicidad, cuándo y quién lo pidió", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const axs = await crearAdministradorAxs();
 
     const suscripcion = await crearSuscripcion(clienta, {
@@ -705,7 +705,7 @@ describe("el cambio de plan pedido", () => {
 
 describe("borrar un cliente", () => {
   it("una clienta con cobros no se borra desde clientas, tampoco por el sistema", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const suscripcion = await crearSuscripcion(clienta);
     await crearCobro(clienta, { suscripcion: suscripcion.id });
     const dueno = await crearAdministradorAxs();
@@ -723,7 +723,7 @@ describe("borrar un cliente", () => {
   });
 
   it("un cobro suelto, sin suscripción, también la frena", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     await crearCobro(clienta, { concepto: "diseno" });
 
     expect(await mensajeDe(payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA }))).toBe(
@@ -732,7 +732,7 @@ describe("borrar un cliente", () => {
   });
 
   it("una clienta sin cobros se borra", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
 
     await payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
 
@@ -740,7 +740,7 @@ describe("borrar un cliente", () => {
   });
 
   it("una clienta con solo una cortesía se borra y su cortesía también (sin fallar por la relación)", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const cortesia = await crearSuscripcion(clienta, { medio: "cortesia", monto: 0, montoSinCupon: 0, motivoDeCortesia: "Clienta anterior a los cobros" });
 
     await payload.delete({ collection: "clientas", id: clienta.id, overrideAccess: true, user: ACTOR_DE_SISTEMA });
@@ -761,7 +761,7 @@ describe("borrar un cliente", () => {
   const MENSAJE_DEL_SUCESO = "Este cliente tiene sucesos de cobro sin entregar: esperá a que se entreguen antes de borrarlo.";
 
   it("una con una suscripción pendiente sin débito vivo se borra, con sus débitos ya cancelados", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const pendiente = await crearSuscripcion(clienta, {
       estado: "pendiente",
       pagadoHasta: null,
@@ -776,7 +776,7 @@ describe("borrar un cliente", () => {
 
   it("con un débito vivo en Mercado Pago se rechaza y no cambia nada, sea cual sea su estado salvo cancelado", async () => {
     for (const estado of ["pendiente", "autorizado", "pausado", "cancelando"] as const) {
-      const clienta = await crearClienta();
+      const clienta = await crearClienta({ sinSuscripcion: true });
       await crearSuscripcion(clienta, {
         estado: "pendiente",
         pagadoHasta: null,
@@ -795,7 +795,7 @@ describe("borrar un cliente", () => {
   });
 
   it("un débito ya cancelado, con o sin id, no frena el borrado", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     await crearSuscripcion(clienta, {
       estado: "pendiente",
       pagadoHasta: null,
@@ -809,7 +809,7 @@ describe("borrar un cliente", () => {
   });
 
   it("con un suceso de cobro sin entregar se rechaza y no cambia nada; entregado, se borra", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     await crearSuscripcion(clienta, { medio: "cortesia", monto: 0, montoSinCupon: 0, motivoDeCortesia: "Clienta anterior a los cobros" });
     const suceso = await payload.create({
       collection: "sucesos-pendientes",
@@ -829,7 +829,7 @@ describe("borrar un cliente", () => {
   });
 
   it("una clienta anonimizada la fija solo el sistema", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const dueno = await crearAdministradorAxs();
 
     const porUnaPersona = await mensajeDe(
@@ -845,7 +845,7 @@ describe("borrar un cliente", () => {
   });
 
   it("limpiar las suscripciones y los cobros de un cliente por la base no deja nada", async () => {
-    const clienta = await crearClienta();
+    const clienta = await crearClienta({ sinSuscripcion: true });
     const suscripcion = await crearSuscripcion(clienta);
     await crearCobro(clienta, { suscripcion: suscripcion.id });
 

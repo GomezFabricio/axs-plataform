@@ -14,7 +14,6 @@ import {
   crearPersona,
   crearProducto,
   crearSitio,
-  crearSuscripcion,
   imagenDePrueba,
   obtenerPayloadDeTest,
   publicadoDe,
@@ -515,7 +514,11 @@ const CASOS_DE_COBROS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
   "cobros.ver": {
     tipo: "clienta",
     async intentar(persona, clienta) {
-      const suscripcion = await crearSuscripcion(clienta);
+      // La que lee es la cortesía que `crearClienta` le da a cada clienta: una clienta tiene a lo sumo una suscripción viva.
+      const payload = await obtenerPayloadDeTest();
+      const { docs } = await payload.find({ collection: "suscripciones", where: { clienta: { equals: clienta.id } }, limit: 1, depth: 0, overrideAccess: true });
+      const suscripcion = docs[0];
+      if (!suscripcion) throw new Error("La clienta del caso no tiene suscripción: la fábrica tendría que haberle dado una cortesía.");
       const respuesta = await pedir("GET", "/api/suscripciones", { como: persona });
       const ids =
         respuesta.status === 200 ? ((await respuesta.json()) as { docs: Array<{ id: number }> }).docs.map((doc) => doc.id) : [];

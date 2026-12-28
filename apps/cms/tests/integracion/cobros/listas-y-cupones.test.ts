@@ -524,12 +524,12 @@ describe("buscarCupon", () => {
     const cupon = await crearCupon({ codigo: "CUENTAUSOS27", usosMaximos: 3 });
     const otro = await crearCupon({ codigo: "OTROCUPON27" });
     // Pagó y sigue activa, pagó y se dio de baja, y una que lo reservó y todavía no pagó nada.
-    await crearSuscripcion(await crearClienta(), { cupon: cupon.id, descuento: 10, periodosConDescuento: 1 });
-    await crearSuscripcion(await crearClienta(), { cupon: cupon.id, estado: "dadaDeBaja", terminadaEn: "2027-01-01T00:00:00.000Z" });
-    await crearSuscripcion(await crearClienta(), { cupon: cupon.id, estado: "pendiente", pagadoHasta: null, inicioDelServicio: null });
+    await crearSuscripcion(await crearClienta({ sinSuscripcion: true }), { cupon: cupon.id, descuento: 10, periodosConDescuento: 1 });
+    await crearSuscripcion(await crearClienta({ sinSuscripcion: true }), { cupon: cupon.id, estado: "dadaDeBaja", terminadaEn: "2027-01-01T00:00:00.000Z" });
+    await crearSuscripcion(await crearClienta({ sinSuscripcion: true }), { cupon: cupon.id, estado: "pendiente", pagadoHasta: null, inicioDelServicio: null });
     // Una que paga con otro cupón y una sin cupón no suman.
-    await crearSuscripcion(await crearClienta(), { cupon: otro.id });
-    await crearSuscripcion(await crearClienta());
+    await crearSuscripcion(await crearClienta({ sinSuscripcion: true }), { cupon: otro.id });
+    await crearSuscripcion(await crearClienta({ sinSuscripcion: true }));
 
     expect((await buscarCupon(await peticionDeSistema(), "CUENTAUSOS27"))?.usos).toBe(2);
     expect((await buscarCupon(await peticionDeSistema(), "OTROCUPON27"))?.usos).toBe(1);

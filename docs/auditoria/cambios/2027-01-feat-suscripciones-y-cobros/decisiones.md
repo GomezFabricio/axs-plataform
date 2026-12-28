@@ -682,3 +682,32 @@ cobros, con o sin `overrideAccess`, tampoco por el sistema (`Las suscripciones n
 borrado del cliente usa `db.deleteMany`, que no corre hooks, y es la única forma de que una suscripción sin cobros desaparezca. La
 negativa de la migración compara el motivo de la cortesía con `IS NOT DISTINCT FROM`, así que una cortesía con motivo nulo cuenta como
 fila real. [Decidido por el controlador, a confirmar por Fabricio]
+
+## D70: Cortesía y servicio disponible: lo que la tarea 7 fija para las que siguen (2026-12-28)
+
+- **La migración `20261228_061500_cortesia_de_las_clientas`** da una cortesía (`medio = cortesia`, `activa`, mensual, monto 0, motivo
+  «Clienta anterior a los cobros», una entrada en el historial hecha por «sistema») a cada clienta sin una suscripción viva (ni
+  `dadaDeBaja` ni `borrada`), cuenta al final las que siguen sin ella y lanza si queda alguna (D33). Su plan sale del molde del sitio
+  (`generico` con `marcaPersonal` o `perfumes` y sin sitio; `aMedida` con cualquier otro: G6). `inicioDelServicio` y `pagadoHasta` quedan
+  vacíos: una cortesía no tiene período. Su `down()` corre las negativas de toda la tanda y la propia
+  (`comprobarQueNingunaCortesiaTengaCobros`, primera en `NEGATIVAS`, mira las cortesías con ese motivo que tienen un cobro de su
+  suscripción) y quita solo las cortesías con ese motivo.
+- **`darCortesia(req, clientaId, motivo, { plan? })`** exige `cobros.administrar` o el actor de sistema, recorta el motivo y lo exige de 5
+  a 200 caracteres, y escribe como sistema con `peticionDelSistema(req)` (no cambia el `user` de la petición). El plan sale del molde
+  del sitio salvo que quien la da lo pase: las cargas iniciales la dan antes de que exista el sitio y lo pasan. **`asegurarCortesia`**
+  es la versión idempotente de las cargas: si ya hay una suscripción viva no hace nada. La carga inicial la da en `asegurarCliente`
+  (muestras, Casa Benítez y decants) y en la creación de Sabrina (M8), cada una con su motivo.
+- **`servicioDisponible(payload, clientaId, ahora?)`** lee la suscripción viva como sistema y calcula con `calcularEstado` y el reloj, no
+  con el `estado` guardado. Un `dadaDeBaja` o `borrada` guardado no vuelve nunca. La transferencia informada y sin confirmar (un cobro de
+  esa suscripción `pendiente` con `transferencia.informadaEn`) sostiene la gracia (D39); se mira solo cuando el estado calculado no
+  alcanza, para no leer los cobros en cada visita a un sitio que está en el aire.
+- **`crearClienta` de los tests da una cortesía** con el motivo de la migración (G4); `{ sinSuscripcion: true }` para los tests de
+  suscripciones, de D33, de D57 y de `servicioDisponible`. `crearCortesia` es la fábrica de esa fila.
+- **Advertencias de publicación (M7, D57).** `advertenciasDePublicacion(contexto)` junto a `incumplimientosDePublicacion`, pura; el
+  contexto trae `sinSuscripcion` (lo arma `armarContextoDePublicacion` con `clientaSinSuscripcionViva`). No impide publicar. El
+  contrato del sitio suma `advertencias` (opcional, solo en la vista previa y la vista al costado), que `AvisosDeVistaPrevia` dibuja en
+  una nota aparte de la de los avisos y con otro ícono; los cuatro sitios la pasan. El editor del sitio la muestra arriba de las
+  pestañas (`AdvertenciasDelSitio`). «En la respuesta del guardado» no existe en Payload: queda como ese aviso. [A confirmar por
+  Fabricio: si la quiere además como campo de la respuesta REST, es un campo en `afterRead` de `sitios`.]
+- **Quién la ve:** la advertencia sale a toda persona que abre el editor o la vista previa del sitio, también las de un cliente. Si
+  Axs prefiere que la vean solo quienes tienen `cobros.ver`, es un filtro en `advertenciasDelSitioAbierto` y en `leerBorrador`.

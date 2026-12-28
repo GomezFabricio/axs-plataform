@@ -7,6 +7,7 @@ import sharp from "sharp";
 import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
+import { MOTIVO_DE_LA_CORTESIA_DE_LA_MIGRACION } from "@/migrations/20261228_041500_suscripciones_y_cobros";
 import type { AvisoDePago, Clienta, Cobro, Cupon, ListaDePrecios, Medio, Perfil, Producto, Sitio, Suscripcion, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { nuevaReferencia } from "@/cobros/dominio/dinero";
@@ -81,16 +82,24 @@ export async function cerrarPayloadDeTest(): Promise<void> {
   await cerrarPayload(payload);
 }
 
-/** Una clienta nueva. Sin `maximoDePersonas`, el valor inicial del parámetro. */
+/**
+ * Una clienta nueva, con una cortesía: desde que un sitio sale al público solo con una suscripción activa o en gracia, una clienta sin
+ * suscripción no tendría sitio. La cortesía lleva el motivo de la migración de cortesía (`Clienta anterior a los cobros`), así las
+ * negativas de las migraciones (G2 del preflight) la tratan como la que ellas mismas quitan y los tests de la tanda siguen andando.
+ *
+ * `sinSuscripcion: true` crea la clienta sin ninguna: es para los tests de D33, de D57, de `servicioDisponible` y los que arman una
+ * suscripción propia (una clienta tiene a lo sumo una viva). Sin `maximoDePersonas`, el valor inicial del parámetro.
+ */
 export async function crearClienta(datos?: {
   nombre?: string;
   slug?: string;
   dominio?: string;
   maximoDePersonas?: number;
+  sinSuscripcion?: boolean;
 }): Promise<Clienta> {
   const payload = await obtenerPayloadDeTest();
   const n = siguiente();
-  return payload.create({
+  const clienta = await payload.create({
     collection: "clientas",
     data: {
       nombre: datos?.nombre ?? `Cliente de prueba ${n}`,
@@ -100,6 +109,22 @@ export async function crearClienta(datos?: {
     },
     overrideAccess: true,
     user: ACTOR_DE_SISTEMA,
+  });
+  if (datos?.sinSuscripcion !== true) await crearCortesia(clienta);
+  return clienta;
+}
+
+/** La cortesía que `crearClienta` le da a cada clienta: sin cobro, sin período pagado y con el motivo de la migración de cortesía. */
+export async function crearCortesia(clienta: Pick<Clienta, "id">, datos?: Partial<Omit<Suscripcion, "clienta">>): Promise<Suscripcion> {
+  return crearSuscripcion(clienta, {
+    medio: "cortesia",
+    estado: "activa",
+    monto: 0,
+    montoSinCupon: 0,
+    pagadoHasta: null,
+    inicioDelServicio: null,
+    motivoDeCortesia: MOTIVO_DE_LA_CORTESIA_DE_LA_MIGRACION,
+    ...datos,
   });
 }
 

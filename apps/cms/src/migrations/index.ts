@@ -42,6 +42,7 @@ import * as migration_20261227_231500_cobros_permisos_valores from './20261227_2
 import * as migration_20261228_001500_listas_y_cupones from './20261228_001500_listas_y_cupones';
 import * as migration_20261228_021500_parametros_de_cobros from './20261228_021500_parametros_de_cobros';
 import * as migration_20261228_041500_suscripciones_y_cobros from './20261228_041500_suscripciones_y_cobros';
+import * as migration_20261228_061500_cortesia_de_las_clientas from './20261228_061500_cortesia_de_las_clientas';
 
 export const migrations = [
   {
@@ -263,5 +264,10 @@ export const migrations = [
     up: migration_20261228_041500_suscripciones_y_cobros.up,
     down: migration_20261228_041500_suscripciones_y_cobros.down,
     name: '20261228_041500_suscripciones_y_cobros',
+  },
+  {
+    up: migration_20261228_061500_cortesia_de_las_clientas.up,
+    down: migration_20261228_061500_cortesia_de_las_clientas.down,
+    name: '20261228_061500_cortesia_de_las_clientas',
   },
 ];

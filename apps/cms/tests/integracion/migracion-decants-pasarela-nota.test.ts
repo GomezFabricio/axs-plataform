@@ -68,18 +68,19 @@ async function borrarSitio(id: number): Promise<void> {
 }
 
 describe("la migración de la nota de la pasarela", () => {
-  it("va después de la del molde de decants y antes de las de los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros y las suscripciones y los cobros, que es la última registrada", () => {
+  it("va después de la del molde de decants y antes de las de los permisos de cobros, las listas de precios y los cupones, los parámetros de cobros, las suscripciones y los cobros y la cortesía de las clientas, que es la última registrada", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-6)).toEqual([
+    expect(nombres.slice(-7)).toEqual([
       "decants_valores",
       "decants_pasarela_nota",
       "cobros_permisos_valores",
       "listas_y_cupones",
       "parametros_de_cobros",
       "suscripciones_y_cobros",
+      "cortesia_de_las_clientas",
     ]);
-    expect(migrations.at(-5)?.name).toBe(NOMBRE);
+    expect(migrations.at(-6)?.name).toBe(NOMBRE);
   });
 
   it("las dos columnas son texto que admite nulo y no tienen valor por defecto: lo que ya estaba guardado no cambia", async () => {

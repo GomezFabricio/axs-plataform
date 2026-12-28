@@ -5,7 +5,9 @@ import type { Payload } from "payload";
 import { PLANTILLA_MARCA_PERSONAL, type ContenidoDeSitio, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
 import { esSlugDeSubdominio } from "@axs/cms-client/claves";
 import { contenidoDeAcosta, contenidoDeRocio, PRODUCTOS_DE_DEMOSTRACION, type ProductoDeDemostracion } from "@axs/cms-client/fixtures";
+import type { ClaveDePlan } from "@axs/cms-client/claves";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "../collections/Clientas";
+import { asegurarCortesia } from "../cobros/servicios/cortesia";
 import { LUGARES_INICIALES } from "../globals/Parametros";
 import type { Clienta, Sitio } from "../payload-types";
 import { ACTOR_DE_SISTEMA } from "../permisos/actorDeSistema";
@@ -45,21 +47,43 @@ export function fotoDeProducto(slug: string, respaldo: string, carpeta: string =
   return esSlugDeSubdominio(slug) && existsSync(path.join(carpeta, ruta)) ? { ruta, esIlustrativa: true } : { ruta: respaldo, esIlustrativa: false };
 }
 
+/** La cortesía de los tres sitios de muestra de los moldes genéricos. */
+const CORTESIA_DE_LA_MUESTRA: CortesiaDeLaCarga = { plan: "generico", motivo: "Sitio de muestra de Axs" };
+
 export const OPCIONES_DEL_SISTEMA = { depth: 0, overrideAccess: true, user: ACTOR_DE_SISTEMA } as const;
 
-/** El cliente de un sitio de muestra: lo crea si no existe y deja sus lugares adicionales como la carga los pide. */
-export async function asegurarCliente(payload: Payload, datos: { slug: string; nombre: string; lugaresAdicionales: number }): Promise<Clienta> {
+/**
+ * Por qué un sitio cargado por la carga inicial no paga: su cortesía (D18, M8 del preflight). El plan es el del molde del sitio, que
+ * todavía no existe cuando se crea el cliente (G6); el motivo, de 5 a 200 caracteres, queda en la cortesía y en su historial.
+ */
+export interface CortesiaDeLaCarga {
+  plan: ClaveDePlan;
+  motivo: string;
+}
+
+/**
+ * El cliente de un sitio de muestra: lo crea si no existe, deja sus lugares adicionales como la carga los pide y le asegura su
+ * cortesía. Es el único lugar donde las muestras, Casa Benítez y decants crean su cliente, así que es el único que da la cortesía
+ * (desde que un sitio sale solo con una suscripción activa, un sitio de muestra sin ella no se vería). Repetir la carga no la duplica.
+ */
+export async function asegurarCliente(
+  payload: Payload,
+  datos: { slug: string; nombre: string; lugaresAdicionales: number },
+  cortesia: CortesiaDeLaCarga,
+): Promise<Clienta> {
   const { docs } = await payload.find({ collection: "clientas", where: { slug: { equals: datos.slug } }, limit: 1, depth: 0, overrideAccess: true });
   const existente = docs[0];
-  if (!existente) {
-    return payload.create({
-      collection: "clientas",
-      data: { ...datos, estaActiva: true, maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL },
-      ...OPCIONES_DEL_SISTEMA,
-    });
-  }
-  if (existente.lugaresAdicionales === datos.lugaresAdicionales) return existente;
-  return payload.update({ collection: "clientas", id: existente.id, data: { lugaresAdicionales: datos.lugaresAdicionales }, ...OPCIONES_DEL_SISTEMA });
+  const clienta = existente
+    ? existente.lugaresAdicionales === datos.lugaresAdicionales
+      ? existente
+      : await payload.update({ collection: "clientas", id: existente.id, data: { lugaresAdicionales: datos.lugaresAdicionales }, ...OPCIONES_DEL_SISTEMA })
+    : await payload.create({
+        collection: "clientas",
+        data: { ...datos, estaActiva: true, maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL },
+        ...OPCIONES_DEL_SISTEMA,
+      });
+  await asegurarCortesia(payload, clienta.id, cortesia.motivo, { plan: cortesia.plan });
+  return clienta;
 }
 
 /** El sitio del cliente con su último borrador (es lo que Payload toma como lo guardado al escribir encima), o nada. */
@@ -84,7 +108,7 @@ async function cargarElSitioDeRocio(payload: Payload): Promise<Sitio> {
     slug: contenidoDeRocio.slug,
     nombre: deReferencia.nombre,
     lugaresAdicionales: Math.max(0, visiblesDe(contenidoDeRocio) - LUGARES_INICIALES.marcaPersonal),
-  });
+  }, CORTESIA_DE_LA_MUESTRA);
   const existente = await sitioDe(payload, clienta);
 
   // Como en la carga de Sabrina: `urlDelSitio` sale del cliente y `molde` se escribe abajo; las secciones pierden su `id` y
@@ -117,7 +141,7 @@ const EN_BLANCO = { slug: "muestra-en-blanco", nombre: "Lucía Benítez" } as co
  * publica: tiene los textos de ejemplo y le faltan las fotos.
  */
 async function cargarElSitioEnBlanco(payload: Payload): Promise<Sitio> {
-  const clienta = await asegurarCliente(payload, { ...EN_BLANCO, lugaresAdicionales: 0 });
+  const clienta = await asegurarCliente(payload, { ...EN_BLANCO, lugaresAdicionales: 0 }, CORTESIA_DE_LA_MUESTRA);
   const existente = await sitioDe(payload, clienta);
   const generacion = { nombre: EN_BLANCO.nombre, marca: EN_BLANCO.nombre };
   const opciones = { ...OPCIONES_DEL_SISTEMA, draft: true } as const;
@@ -297,7 +321,7 @@ async function cargarElSitioDeAcosta(payload: Payload, ahora: Date, carpetaDeLos
     slug: contenidoDeAcosta.slug,
     nombre: deReferencia.nombre,
     lugaresAdicionales: Math.max(0, visiblesDe(contenidoDeAcosta) - LUGARES_INICIALES.perfumes),
-  });
+  }, CORTESIA_DE_LA_MUESTRA);
   const productos = await asegurarProductos(payload, clienta, ahora, carpetaDeLosProductos);
   const existente = await sitioDe(payload, clienta);
 
