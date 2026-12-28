@@ -40,14 +40,22 @@ escribir ninguno.
 Pendiente: la hace Fabricio con sus cuentas de prueba. Antes hay que crear, en su cuenta de Mercado Pago de Argentina,
 una cuenta de prueba vendedora, una compradora y una aplicación en la vendedora, con los tópicos «Planes y
 suscripciones» y «Pagos» apuntando a un túnel a `http://localhost:3101/api/cobros/avisos/mercado-pago`. Con la
-aplicación salen el token de acceso de la vendedora y el secreto de avisos: van solo en la línea del comando, nunca en un
-archivo ni en este documento. Las casillas se tachan cuando se observó el resultado, y lo observado se anota debajo de
-cada paso sin cuentas, correos ni credenciales.
+aplicación salen el token de acceso de la vendedora y el secreto de avisos. Desde la tarea 25 (D92) se cargan **desde el
+panel**, en «Cobros · Mercado Pago», y se guardan cifrados; nunca van en un archivo ni en este documento. El entorno
+(`MP_ACCESS_TOKEN`, `MP_SECRETO_DE_AVISOS`, en la línea del comando) sigue sirviendo de respaldo mientras la base no tenga
+las dos. Las casillas se tachan cuando se observó el resultado, y lo observado se anota debajo de cada paso sin cuentas,
+correos ni credenciales.
 
 - [ ] **Paso 1: Preparar.** CMS en el puerto 3101 con una base `axs_verif_mp` (se borra al terminar) y, en la misma línea
-  del comando, `PROVEEDOR_DE_PAGOS=mercadoPago`, el token de acceso de la vendedora y el secreto de avisos de su aplicación
-  (`MP_ACCESS_TOKEN`, `MP_SECRETO_DE_AVISOS`). Observar: el CMS arranca sin errores del proveedor y la base tiene la lista de
-  precios inicial del modelo.
+  del comando, `CLAVE_DE_CIFRADO_DE_CREDENCIALES` (32 bytes al azar en base64, por ejemplo con `openssl rand -base64 32`;
+  sin ella el panel no deja guardar). Entrar con el Dueño de Axs a «Cobros · Mercado Pago» y pegar el token de acceso de la
+  vendedora (se prueba contra Mercado Pago antes de guardarlo) y el secreto de avisos de su aplicación. Observar: la vista
+  dice «Configurado, termina en …» con los últimos cuatro de cada una, «De prueba» para el token, quién y cuándo; el
+  registro de parámetros tiene una entrada por cada una, sin el valor; y la base tiene la lista de precios inicial del
+  modelo. Como alternativa, las del entorno de antes (`PROVEEDOR_DE_PAGOS=mercadoPago`, `MP_ACCESS_TOKEN`,
+  `MP_SECRETO_DE_AVISOS`): la vista dice «Se usan las del servidor».
+  - Cambiar el token por otro de la misma cuenta y repetir el paso 2 sin reiniciar el CMS: el débito nuevo sale con el
+    token nuevo (D92, regla 7).
   - Pendiente del proyecto 8 (D73): enganchar la guarda de producción (`elegirProveedor` con `NODE_ENV=production`) al
     arranque del CMS. Hoy solo dispara en el primer uso de `dependenciasDeCobros`.
 - [ ] **Paso 2: Débito mensual con la tarjeta de prueba `APRO`.** Iniciar una suscripción, abrir el link con la

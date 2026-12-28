@@ -1446,10 +1446,20 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
     antes.»); apply/revert/apply sobre una base `axs_verif_*`; `migrate:create` sin cambios pendientes; los tests de migraciones
     que cuentan posiciones actualizados y nombrados en el cuerpo del commit.
 
-- [ ] **Step 1: Tests primero** para cada regla (cifrar y descifrar, IV distinto en dos guardados, etiqueta alterada rechaza,
+- [x] **Step 1: Tests primero** para cada regla (cifrar y descifrar, IV distinto en dos guardados, etiqueta alterada rechaza,
   clave ausente o corta, acceso cerrado por REST y API local, el 403 sin permiso, la prueba del token con un `fetch` falso que
   contesta 200 y 401, la precedencia base y entorno, la invalidación sin reinicio, el tapado en los logs, el registro, la vista).
   Verlos fallar.
-- [ ] **Step 2: Implementar** hasta verde.
-- [ ] **Step 3: Romper a mano** cada regla de seguridad (2, 4, 6, 7, 9) sobre una copia y ver que la suite lo note.
-- [ ] **Step 4: Suite completa, `pnpm typecheck`, `pnpm lint`** y commit. `feat(cobros): credenciales de Mercado Pago desde el panel`
+  - Hecho el 2026-12-28. `credenciales-cifrado.test.ts` se vio fallar antes del módulo; los de integración
+    (`cobros/credenciales.test.ts`, 34) se escribieron junto al código, y lo que prueban se vio fallar en el paso 3, regla por regla.
+- [x] **Step 2: Implementar** hasta verde. Diseño en D93: las credenciales se leen en cada llamada al proveedor.
+- [x] **Step 3: Romper a mano** cada regla de seguridad (2, 4, 6, 7, 9) sobre una copia y ver que la suite lo note.
+  - 17 roturas (lectura abierta, cifrado sin `hidden`, sin el hook del sistema, guardar y borrar sin el permiso, la vista y el menú
+    con `cobros.administrar`, el permiso sin reservar, sin probar el token, cualquier 2xx, un corte que pasa, la prueba dentro de una
+    transacción, la base que no manda, el caché sin invalidar, la base solo con `PROVEEDOR_DE_PAGOS`, los secretos sin los guardados
+    y la ruta de avisos con los del entorno): la suite notó cada una, y cada archivo volvió a como estaba.
+- [x] **Step 4: Suite completa, `pnpm typecheck`, `pnpm lint`** y commit. `feat(cobros): credenciales de Mercado Pago desde el panel`
+  - Suite completa en verde (363 archivos, 6001 tests; el CMS, 236 y 4413), `pnpm typecheck` y `pnpm lint` sin errores. Migración
+    aplicada, revertida y vuelta a aplicar sobre `axs_verif_cred_crear` (borrada), su `down()` negado con una credencial guardada, y
+    `migrate:create` con «No schema changes detected». Commit `b71457f`. Falta sumar `CLAVE_DE_CIFRADO_DE_CREDENCIALES` a
+    `.env.example`: las reglas de permisos de esta sesión no dejan abrir ese archivo.

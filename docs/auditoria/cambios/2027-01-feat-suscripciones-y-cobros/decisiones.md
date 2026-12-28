@@ -1705,3 +1705,26 @@ cualquiera que llegue a la base o a una copia; cifradas con una clave que no est
 **Lo que no cambia.** La cuenta de Mercado Pago de un cliente sigue postergada y, cuando llegue, se vincula con OAuth sin
 que nadie pegue un token (modelo de negocio, sección 5). Esta decisión es solo para la cuenta de Axs. Reemplaza la primera
 viñeta de la sección 21 del diseño.
+
+## D93: Cómo se construyen las credenciales de Mercado Pago desde el panel (tarea 25, 2026-12-28)
+
+Lo que D92 no fijaba y decidió la tarea 25. **Qué:** (1) **Se leen en cada llamada al proveedor.** `dependenciasDeCobros` sigue
+siendo síncrona (la llaman muchas rutas, servicios y los dos comandos, a veces como valor por omisión de un parámetro); su
+`proveedor` es `ProveedorSegunCredenciales`, que en cada método busca el vigente con `proveedorVigente(payload)`: lee el global,
+descifra y devuelve el adaptador armado para ese juego de credenciales (un caché en `globalThis` por la huella de las credenciales, un
+hash). Un cambio rige desde la llamada siguiente, en el proceso del CMS, en otra instancia y en los comandos, sin invalidar nada a
+mano; con el entorno de siempre el falso es siempre el mismo. `verificarAviso` es síncrona y no puede leer la base: la ruta de los
+avisos pide `proveedorVigente` y verifica con ese; la de `ProveedorSegunCredenciales` lanza. (2) **Un global**,
+`credenciales-de-mercado-pago`, con `read` y `update` cerrados, los cifrados `hidden` y un hook que rechaza todo cambio que no sea del
+actor de sistema. (3) **El registro es `cambios-de-parametros`**, con el objeto nuevo `credencialesDeMercadoPago`, la credencial en
+`campo` y la terminación de antes y la nueva: es el libro de las decisiones de configuración de Axs, y el de acceso nombra personas y
+perfiles. La entrada va en la misma transacción que el cambio, con el candado `credenciales:mercadoPago`. (4) **Borrar** una credencial
+lo permite el mismo permiso y queda en el registro con el después vacío. (5) **Lo más corto que se guarda son 12 caracteres, sin
+espacios**: con menos, los cuatro que muestra el panel dirían casi todo. (6) El cifrado lleva el nombre de la credencial como dato
+autenticado: el token no se descifra en el lugar de la clave de los avisos. (7) La suite reemplaza el `fetch` del proceso por uno que
+rechaza toda URL de Mercado Pago (`preparacionArchivo.ts`): con credenciales en la base, el proveedor del proceso sería el adaptador
+de verdad.
+
+**Por qué.** Leer en cada llamada cumple «desde la llamada siguiente» también con varias instancias, sin volver asíncronas veinte
+firmas; cuesta una lectura de una fila por cada llamada a Mercado Pago, que ya es una llamada por la red. **Lo que queda:** como el
+registro no se borra, después del primer cambio de credenciales la migración ya no baja (D52), aunque se borren desde el panel.
