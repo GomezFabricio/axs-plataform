@@ -48,17 +48,22 @@ export interface OpcionesDelVideo {
   indiceAdelante?: boolean;
   /** El alto del video; por omisión, el mismo que el ancho. */
   alto?: number;
+  /** Sin la caja de datos (`mdat`): lo que queda de un archivo al que solo le llegó el encabezado. */
+  sinDatos?: boolean;
+  /** Con una caja `mvhd` más corta de lo que dice el formato. */
+  mvhdCorto?: boolean;
 }
 
 /** Un MP4 del ancho pedido (cuadrado, o del `alto` que pida), con lo que pidan las opciones, relleno hasta pesar `bytes`. */
-export function mp4(lado: number, { segundos = 0.9, bytes = 20_000, codec = "avc1", audio = false, indiceAdelante = true, alto = lado }: OpcionesDelVideo = {}): Buffer {
+export function mp4(lado: number, { segundos = 0.9, bytes = 20_000, codec = "avc1", audio = false, indiceAdelante = true, alto = lado, sinDatos = false, mvhdCorto = false }: OpcionesDelVideo = {}): Buffer {
   const ftyp = caja("ftyp", Buffer.from("isom\0\0\x02\0isomavc1", "binary"));
   const mvhd = Buffer.alloc(100);
   mvhd.writeUInt32BE(1000, 12);
   mvhd.writeUInt32BE(Math.round(segundos * 1000), 16);
-  const moov = caja("moov", caja("mvhd", mvhd), pista("vide", lado, alto, codec), ...(audio ? [pista("soun", 0, 0, "mp4a")] : []));
+  const moov = caja("moov", caja("mvhd", mvhdCorto ? mvhd.subarray(0, 8) : mvhd), pista("vide", lado, alto, codec), ...(audio ? [pista("soun", 0, 0, "mp4a")] : []));
   const relleno = Math.max(0, bytes - ftyp.length - moov.length - 8);
   const mdat = caja("mdat", Buffer.alloc(relleno, 1));
+  if (sinDatos) return Buffer.concat([ftyp, moov]);
   return Buffer.concat(indiceAdelante ? [ftyp, moov, mdat] : [ftyp, mdat, moov]);
 }
 

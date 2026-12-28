@@ -102,6 +102,16 @@ describe("cómo lee el script los encabezados", () => {
     expect(giro!.segundos).toBeCloseTo(1, 1);
   });
 
+  it("leerMp4 falla cerrado: sin datos, cortado, con bytes de más o con una caja corta no lee nada", () => {
+    const completo = mp4(720, { segundos: 3, bytes: 5000 });
+
+    expect(leerMp4(completo)).not.toBeNull();
+    expect(leerMp4(mp4(720, { sinDatos: true }))).toBeNull();
+    expect(leerMp4(completo.subarray(0, completo.length - 10))).toBeNull();
+    expect(leerMp4(Buffer.concat([completo, Buffer.from([0])]))).toBeNull();
+    expect(leerMp4(mp4(720, { mvhdCorto: true }))).toBeNull();
+  });
+
   it("lee lo mismo de los archivos de prueba de estos tests", () => {
     expect(leerWebp(webp(1080))).toEqual({ ancho: 1080, alto: 1080 });
     expect(leerMp4(mp4(720, { segundos: 3 }))).toEqual({ segundos: 3, ancho: 720, alto: 720, codec: "avc1", audio: false, indiceAdelante: true });
@@ -374,15 +384,80 @@ describe("armarManifiesto.mjs con material de giro (DP6 del rediseño)", () => {
     const carpeta = girosCompletos();
     rmSync(join(carpeta, "afnan-9pm", "bucle-720.webm"));
     writeFileSync(join(carpeta, "afnan-9pm", "final.png"), "");
-    // Los nombres de una diapositiva de la pasarela no son de un giro: sobran.
-    writeFileSync(join(carpeta, "afnan-9pm", "poster-1440.webp"), webp(1440));
     const { estado, errores, sitio } = armarGiros(carpeta);
 
     expect(estado).toBe(1);
     expect(errores).toContain("afnan-9pm/bucle-720.webm: falta");
     expect(errores).toContain("afnan-9pm/final.png: sobra");
-    expect(errores).toContain("afnan-9pm/poster-1440.webp: sobra");
     expect(() => readFileSync(join(sitio, "lib", "lujo", "manifiesto.ts"))).toThrow();
+  });
+
+  it("una carpeta con nombres de pasarela y de giro da una sola falta, no una línea por archivo", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "poster-1440.webp"), webp(1440));
+    escribirDiapositiva(carpeta, "botella-uno");
+    writeFileSync(join(carpeta, "botella-uno", "final-720.webp"), webp(720, 45_000, 960));
+
+    const { estado, errores, sitio } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("El material no cumple (2):");
+    expect(errores).toContain("afnan-9pm: mezcla nombres de pasarela y de giro");
+    expect(errores).toContain("botella-uno: mezcla nombres de pasarela y de giro");
+    expect(errores).not.toContain("sobra");
+    expect(() => readFileSync(join(sitio, "lib", "lujo", "manifiesto.ts"))).toThrow();
+  });
+
+  it("un MP4 cortado (sin parte de sus datos), sin sus datos o con bytes de más se rechaza: no es un MP4 completo", () => {
+    const carpeta = girosCompletos();
+    const bucle = { segundos: 10, bytes: 400_000, alto: 1440 };
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, bucle).subarray(0, 300_000));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { ...bucle, bytes: 200_000, alto: 960, sinDatos: true }));
+    writeFileSync(join(carpeta, "rasasi-hawas-ice", "bucle-720.mp4"), Buffer.concat([mp4(720, { ...bucle, bytes: 200_000, alto: 960 }), Buffer.from([1, 2, 3])]));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/bucle-1080.mp4: no es un MP4 completo");
+    expect(errores).toContain("afnan-9pm/bucle-720.mp4: no es un MP4 completo");
+    expect(errores).toContain("rasasi-hawas-ice/bucle-720.mp4: no es un MP4 completo");
+  });
+
+  it("un MP4 o un WebM de menos peso que el piso se rechaza: está cortado o vacío (300 KB y 150 KB; 50 KB el WebM)", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 10, bytes: 299_000, alto: 1440 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { segundos: 10, bytes: 149_000, alto: 960 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.webm"), Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.webm"), webm(49_000));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/bucle-1080.mp4: pesa 299 KB y tiene que pesar al menos 300 KB");
+    expect(errores).toContain("afnan-9pm/bucle-720.mp4: pesa 149 KB y tiene que pesar al menos 150 KB");
+    expect(errores).toContain("afnan-9pm/bucle-1080.webm: pesa 0 KB y tiene que pesar al menos 50 KB");
+    expect(errores).toContain("afnan-9pm/bucle-720.webm: pesa 49 KB y tiene que pesar al menos 50 KB");
+
+    // Los pisos mismos pasan.
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 10, bytes: 300_000, alto: 1440 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { segundos: 10, bytes: 150_000, alto: 960 }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.webm"), webm(50_000));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.webm"), webm(50_000));
+    expect(armarGiros(carpeta).estado).toBe(0);
+  });
+
+  it("un MP4 con la caja mvhd corta es una falta de ese archivo, sin pila, y se siguen revisando los demás", () => {
+    const carpeta = girosCompletos();
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-1080.mp4"), mp4(1080, { segundos: 10, bytes: 400_000, alto: 1440, mvhdCorto: true }));
+    writeFileSync(join(carpeta, "afnan-9pm", "bucle-720.mp4"), mp4(720, { segundos: 10, bytes: 200_000, alto: 960, audio: true }));
+
+    const { estado, errores } = armarGiros(carpeta);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/bucle-1080.mp4: no es un MP4 completo");
+    expect(errores).toContain("afnan-9pm/bucle-720.mp4: tiene audio, y va sin audio");
+    expect(errores).not.toContain("ERR_OUT_OF_RANGE");
+    expect(errores).not.toMatch(/\n\s+at /);
   });
 
   it("una subcarpeta con los nombres de la pasarela sigue siendo una pasarela, también junto a un giro", () => {

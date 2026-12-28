@@ -58,6 +58,14 @@ export const PRESUPUESTO_DEL_POSTER = { 1440: 180 * KB, 1080: 180 * KB, 720: 70 
 /** Cuánto dura el bucle de un giro, en segundos: unos 10 s de ida y vuelta (DP6 del rediseño). */
 export const DURACION_DEL_BUCLE = [9.5, 10.5];
 
+/**
+ * Lo menos que pesa un MP4 del bucle de un giro, por ancho, y un WebM de cualquier tamaño: un piso, el 10 % de lo que pesaría el bucle
+ * de 10 s al presupuesto (312 y 150 KB, redondeados), para que un archivo vacío o cortado no pase solo porque el presupuesto es un tope.
+ * El WebM no se lee, así que su piso es fijo y más bajo. Ver D17 del rediseño de los sitios (nota de la tarea 13).
+ */
+export const PESO_MINIMO_DEL_BUCLE = { 1080: 300 * KB, 720: 150 * KB };
+export const PESO_MINIMO_DEL_WEBM = 50 * KB;
+
 /** Las medidas de lo que lleva un giro, por ancho: los dos 3:4. */
 export const ALTO_DEL_GIRO = { 1080: 1440, 720: 960 };
 
@@ -109,16 +117,20 @@ const hija = (datos, caja, tipo) => cajas(datos, caja.inicio, caja.fin).find((ot
 
 /**
  * Lo que dice un MP4 de sí mismo: la duración en segundos, el tamaño del video, su códec (`avc1` es H.264), si tiene audio y si el
- * índice (`moov`) va antes de los datos (`mdat`), que es lo que deja `+faststart`. Nulo si no es un MP4 que se pueda leer.
+ * índice (`moov`) va antes de los datos (`mdat`), que es lo que deja `+faststart`. Nulo si no es un MP4 completo que se pueda leer:
+ * falla cerrado ante un archivo cortado, así que pide los datos (`mdat`), que las cajas de la raíz cubran el archivo entero, sin un
+ * byte de más ni de menos, y que `mvhd` tenga el largo que el formato le da (con menos se saldría del archivo al leerla).
  */
 export function leerMp4(datos) {
   const raiz = cajas(datos);
   const indice = raiz.findIndex((caja) => caja.tipo === "moov");
   if (raiz[0]?.tipo !== "ftyp" || indice < 0) return null;
+  if (raiz.at(-1).fin !== datos.length || !raiz.some((caja) => caja.tipo === "mdat")) return null;
   const moov = raiz[indice];
   const mvhd = hija(datos, moov, "mvhd");
   if (mvhd === undefined) return null;
   const version = datos[mvhd.inicio];
+  if (mvhd.fin - mvhd.inicio < (version === 1 ? 32 : 20)) return null;
   const escala = datos.readUInt32BE(mvhd.inicio + (version === 1 ? 20 : 12));
   const duracion = version === 1 ? Number(datos.readBigUInt64BE(mvhd.inicio + 24)) : datos.readUInt32BE(mvhd.inicio + 16);
   let video = null;
@@ -133,8 +145,8 @@ export function leerMp4(datos) {
     const stsd = hija(datos, hija(datos, hija(datos, mdia, "minf") ?? mdia, "stbl") ?? mdia, "stsd");
     const codec = stsd ? datos.toString("ascii", stsd.inicio + 12, stsd.inicio + 16) : null;
     video = {
-      ancho: tkhd ? datos.readUInt32BE(tkhd.fin - 8) / 65536 : 0,
-      alto: tkhd ? datos.readUInt32BE(tkhd.fin - 4) / 65536 : 0,
+      ancho: tkhd && tkhd.fin - tkhd.inicio >= 84 ? datos.readUInt32BE(tkhd.fin - 8) / 65536 : 0,
+      alto: tkhd && tkhd.fin - tkhd.inicio >= 84 ? datos.readUInt32BE(tkhd.fin - 4) / 65536 : 0,
       codec,
     };
   }
@@ -145,7 +157,7 @@ export function leerMp4(datos) {
     alto: video?.alto ?? 0,
     codec: video?.codec ?? null,
     audio,
-    indiceAdelante: datosDelVideo < 0 || indice < datosDelVideo,
+    indiceAdelante: indice < datosDelVideo,
   };
 }
 
@@ -154,6 +166,8 @@ const sumaDe = (datos) => createHash("sha256").update(datos).digest("hex");
 const enKb = (bytes) => `${Math.ceil(bytes / KB)} KB`;
 /** Los KB de un presupuesto, que es el número que se escribió. */
 const presupuestoEnKb = (bytes) => `${Math.round(bytes / KB)} KB`;
+/** Qué decir de un archivo que pesa menos que su piso: el piso es un número escrito, el peso se redondea para abajo para que no parezca igual. */
+const pesaMenos = (bytes, piso) => `pesa ${Math.floor(bytes / KB)} KB y tiene que pesar al menos ${presupuestoEnKb(piso)} (un archivo tan liviano está cortado o vacío)`;
 
 /** Un archivo del material: lo lee, lo suma y devuelve su ruta en el manifiesto, con la versión. */
 function leerArchivo(carpeta, ruta, faltas, aclaracion = "") {
@@ -187,16 +201,17 @@ function revisarImagen(carpeta, clave, nombre, lado, faltas, archivos, aclaracio
  * que pide `duracion` (`[mínimo, máximo]` en segundos) y no pase el presupuesto por segundo. `nombre` es el archivo sin su extensión
  * (`entrada-1080`, `bucle-720`). Devuelve la dirección con la versión, o nulo si el archivo no está.
  */
-function revisarVideo(carpeta, clave, nombre, lado, duracion, faltas, archivos, alto = lado) {
+function revisarVideo(carpeta, clave, nombre, lado, duracion, faltas, archivos, alto = lado, pesoMinimo = 0) {
   const archivo = leerArchivo(carpeta, `${clave}/${nombre}.mp4`, faltas);
   if (archivo === null) return null;
   archivos.push(archivo);
   const video = leerMp4(archivo.datos);
   if (video === null) {
-    faltas.push(`${archivo.ruta}: no es un MP4`);
+    faltas.push(`${archivo.ruta}: no es un MP4 completo (¿se cortó la copia?)`);
     return archivo.direccion;
   }
   const [minimo, maximo] = duracion;
+  if (archivo.datos.length < pesoMinimo) faltas.push(`${archivo.ruta}: ${pesaMenos(archivo.datos.length, pesoMinimo)}`);
   if (video.codec !== "avc1") faltas.push(`${archivo.ruta}: el video tiene que ser H.264 (avc1), y es ${video.codec ?? "ninguno"}`);
   if (video.audio) faltas.push(`${archivo.ruta}: tiene audio, y va sin audio`);
   if (!video.indiceAdelante) faltas.push(`${archivo.ruta}: el índice va al final; codificalo con +faststart`);
@@ -221,6 +236,7 @@ function revisarWebm(carpeta, clave, nombre, lado, faltas, archivos) {
   if (archivo === null) return null;
   archivos.push(archivo);
   if (!archivo.datos.subarray(0, FIRMA_EBML.length).equals(FIRMA_EBML)) faltas.push(`${archivo.ruta}: no es un WebM (le falta la firma EBML)`);
+  if (archivo.datos.length < PESO_MINIMO_DEL_WEBM) faltas.push(`${archivo.ruta}: ${pesaMenos(archivo.datos.length, PESO_MINIMO_DEL_WEBM)}`);
   const maximo = (PRESUPUESTO_DEL_VIDEO[lado] * DURACION_DEL_BUCLE[1]) / 8;
   if (archivo.datos.length > maximo) faltas.push(`${archivo.ruta}: pesa ${enKb(archivo.datos.length)} y el presupuesto es de ${presupuestoEnKb(maximo)}`);
   return archivo.direccion;
@@ -269,6 +285,9 @@ const ARCHIVOS_DEL_GIRO = [
 /** Si la subcarpeta es un giro y no una diapositiva de la pasarela: tiene un nombre que solo usa el giro (`inicio-720.webp` lo usan los dos). */
 const esUnGiro = (hay) => hay.some((nombre) => /^(?:bucle|final)-/.test(nombre) || nombre === "inicio-1080.webp");
 
+/** Si trae un nombre que solo es de la pasarela (los de la pasarela que el giro no usa: todos menos `inicio-720.webp`). */
+const tieneNombresDeLaPasarela = (hay) => hay.some((nombre) => ARCHIVOS_DE_LA_PASARELA.includes(nombre) && !ARCHIVOS_DEL_GIRO.includes(nombre));
+
 function revisarGiro(carpeta, clave, faltas, archivos) {
   const hay = contenidoDe(join(carpeta, clave)).map((entrada) => entrada.name);
   for (const nombre of hay) {
@@ -279,7 +298,7 @@ function revisarGiro(carpeta, clave, faltas, archivos) {
     chico: revisarImagen(carpeta, clave, nombre, 720, faltas, archivos, "", ALTO_DEL_GIRO[720]),
   });
   const bucle = (lado) => ({
-    mp4: revisarVideo(carpeta, clave, `bucle-${lado}`, lado, DURACION_DEL_BUCLE, faltas, archivos, ALTO_DEL_GIRO[lado]),
+    mp4: revisarVideo(carpeta, clave, `bucle-${lado}`, lado, DURACION_DEL_BUCLE, faltas, archivos, ALTO_DEL_GIRO[lado], PESO_MINIMO_DEL_BUCLE[lado]),
     webm: revisarWebm(carpeta, clave, `bucle-${lado}`, lado, faltas, archivos),
   });
   return { tipo: "giro", inicio: cuadro("inicio"), final: cuadro("final"), bucle: { grande: bucle(1080), chico: bucle(720) } };
@@ -306,6 +325,11 @@ export function revisarCarpeta(carpeta) {
       continue;
     }
     const hay = contenidoDe(join(carpeta, clave)).map((nombre) => nombre.name);
+    if (esUnGiro(hay) && tieneNombresDeLaPasarela(hay)) {
+      // Una sola falta: no se sabe cuál de las dos es, y una línea por archivo enterraría lo que importa.
+      faltas.push(`${clave}: mezcla nombres de pasarela y de giro (una carpeta es una cosa o la otra)`);
+      continue;
+    }
     manifiesto[clave] = esUnGiro(hay) ? revisarGiro(carpeta, clave, faltas, archivos) : revisarPasarela(carpeta, clave, faltas, archivos);
   }
   if (Object.keys(manifiesto).length === 0 && faltas.length === 0) faltas.push(`${carpeta}: no tiene ninguna clave de material`);
