@@ -11,8 +11,11 @@ import { MENSAJE_SIN_CLAVE_DE_CIFRADO, descifrar } from "@/cobros/credenciales/c
 import {
   CambioDeCuentaSinConfirmar,
   CredencialesIlegibles,
+  MENSAJE_DEL_BORRADO_SIN_RESPALDO,
+  MENSAJE_DEL_BORRADO_SIN_RESPALDO_EN_PRODUCCION,
   MENSAJE_DE_CREDENCIALES_ILEGIBLES,
   MENSAJE_DE_UNA_CREDENCIAL_INCOMPLETA,
+  mensajeDeCuentaDesconocida,
   mensajeDelCambioDeCuenta,
   sonCredencialesIlegibles,
   MENSAJE_TOKEN_NO_ACEPTADO,
@@ -437,7 +440,8 @@ describe("el registro de cada cambio (regla 5)", () => {
 
   it("borrar deja la credencial sin configurar y anota quién la borró; borrar una que no está se niega", async () => {
     await guardarLasDos();
-    await borrarCredencial(await peticionDe(duenoDeAxs), "secretoDeAvisos", deps());
+    // Sin Mercado Pago en el entorno, borrar el juego en uso pide confirmar (D96): los cobros pasarían al proveedor de prueba.
+    await borrarCredencial(await peticionDe(duenoDeAxs), "secretoDeAvisos", deps(), { confirmarCambioDeCuenta: true });
     expect(await filaGuardada()).toMatchObject({ secreto_de_avisos_cifrado: null, secreto_de_avisos_terminacion: null, secreto_de_avisos_cambiado_por: duenoDeAxs.email });
     expect((await filaGuardada())?.["access_token_cifrado"]).not.toBeNull();
     await expect(borrarCredencial(await peticionDe(duenoDeAxs), "secretoDeAvisos", deps())).rejects.toThrow(ReglaIncumplida);
@@ -492,7 +496,7 @@ describe("las de la base mandan sobre el entorno, desde la llamada siguiente (re
       ["https://api.mercadopago.com/v1/payments/1002", `Bearer ${TOKEN_DE_PRODUCCION}`],
     ]);
 
-    await borrarCredencial(await peticionDe(duenoDeAxs), "accessToken", deps());
+    await borrarCredencial(await peticionDe(duenoDeAxs), "accessToken", deps(), { confirmarCambioDeCuenta: true });
     expect(await proveedorVigente(payload)).toBe(falsoDeSiempre);
     await expect(proveedor.consultarPago("no-existe")).rejects.toThrow();
     expect(mercadoPago.llamadas).toHaveLength(2);
@@ -735,13 +739,13 @@ describe("el aviso al cambiar de cuenta de Mercado Pago (regla 11)", () => {
   }
 
   /**
-   * `n` clientes con un débito que sigue atado a la cuenta de hoy (autorizado, pausado o pendiente, uno de cada uno por turno), y los que
-   * no cuentan: uno con todos cancelados, cancelando o pedidos, y uno de una suscripción dada de baja.
+   * `n` clientes con un débito que sigue atado a la cuenta de hoy (autorizado, pausado, pendiente o cancelando, uno de cada uno por turno),
+   * y los que no cuentan: uno con todos cancelados o pedidos, y uno de una suscripción dada de baja.
    */
   async function debitosActivos(n: number): Promise<void> {
-    const queCuentan = ["autorizado", "pausado", "pendiente"];
+    const queCuentan = ["autorizado", "pausado", "pendiente", "cancelando"];
     for (let i = 0; i < n; i += 1) await suscripcionConDebitos(["cancelado", queCuentan[i % queCuentan.length]!]);
-    await suscripcionConDebitos(["cancelado", "cancelando", "pedido"]);
+    await suscripcionConDebitos(["cancelado", "pedido"]);
     await suscripcionConDebitos(["autorizado"], { estado: "dadaDeBaja" });
   }
 
@@ -821,11 +825,118 @@ describe("el aviso al cambiar de cuenta de Mercado Pago (regla 11)", () => {
     expect(JSON.stringify([cuenta, token])).not.toContain(TOKEN_DE_PRODUCCION);
   });
 
-  it("cuentan los débitos autorizados, pausados y pendientes de suscripciones que no terminaron; no los cancelados, cancelando ni pedidos", async () => {
+  it("cuentan los débitos autorizados, pausados, pendientes y cancelando de suscripciones que no terminaron; no los cancelados ni pedidos", async () => {
     const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY, [TOKEN_DE_PRODUCCION]: OTRA_CUENTA });
     await juegoGuardado(TOKEN_DE_PRUEBA, mercadoPago);
-    await debitosActivos(3);
-    await expect(guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago)).rejects.toThrow(mensajeDelCambioDeCuenta(3));
+    await debitosActivos(4);
+    await expect(guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago)).rejects.toThrow(mensajeDelCambioDeCuenta(4));
+  });
+
+  it("si no se puede saber la cuenta que se usa (la prueba del token del entorno se corta) y hay débitos, avisa y no guarda; confirmado, guarda y anota que no se sabía", async () => {
+    conElEntornoDeMercadoPago();
+    await debitosActivos(2);
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: OTRA_CUENTA });
+    const cortado = (async (entrada: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      if (new Headers(init?.headers).get("authorization") === `Bearer ${TOKEN_DEL_ENTORNO}`) throw new TypeError("fetch failed");
+      return mercadoPago.fetch(entrada, init);
+    }) as typeof fetch;
+    await guardarElToken(TOKEN_DE_PRUEBA, { fetch: cortado });
+    const fila = await filaGuardada();
+    const entradas = (await entradasDelRegistro()).length;
+
+    const sinConfirmar = await guardarElSecreto({ fetch: cortado }).catch((e: unknown) => e);
+    expect(sinConfirmar).toBeInstanceOf(CambioDeCuentaSinConfirmar);
+    expect((sinConfirmar as Error).message).toBe(
+      "No pudimos comprobar qué cuenta de Mercado Pago se usa ahora. Hay 2 débitos automáticos activos: si la cuenta nueva es otra, esos clientes van a tener que volver a autorizar el débito. ¿Guardar igual?",
+    );
+    expect(await filaGuardada()).toEqual(fila);
+    expect(await entradasDelRegistro()).toHaveLength(entradas);
+
+    await guardarElSecreto({ fetch: cortado }, true);
+    expect((await filaGuardada())?.["secreto_de_avisos_terminacion"]).toBe("8e0a");
+    expect((await entradasDelRegistro())[0]).toMatchObject({ campo: "cuenta", antes: "desconocida", despues: OTRA_CUENTA });
+  });
+
+  it("si no se puede leer el token guardado de antes de D95 y hay débitos, avisa con el texto de la cuenta desconocida; en singular con uno", async () => {
+    expect(mensajeDeCuentaDesconocida(1)).toBe(
+      "No pudimos comprobar qué cuenta de Mercado Pago se usa ahora. Hay 1 débito automático activo: si la cuenta nueva es otra, ese cliente va a tener que volver a autorizar el débito. ¿Guardar igual?",
+    );
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY, [TOKEN_DE_PRODUCCION]: OTRA_CUENTA });
+    await juegoGuardado(TOKEN_DE_PRUEBA, mercadoPago);
+    await payload.db.drizzle.execute(sql`UPDATE "credenciales_de_mercado_pago" SET "access_token_cuenta" = NULL`);
+    await debitosActivos(1);
+    // Otra clave de cifrado: el token guardado sin cuenta no se puede descifrar para probarlo.
+    vi.stubEnv("CLAVE_DE_CIFRADO_DE_CREDENCIALES", randomBytes(32).toString("base64"));
+    await expect(guardarElToken(TOKEN_DE_PRODUCCION, mercadoPago)).rejects.toThrow(mensajeDeCuentaDesconocida(1));
+  });
+
+  it("si no se puede saber la cuenta que se usa pero no hay débitos activos, guarda directo", async () => {
+    conElEntornoDeMercadoPago();
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: OTRA_CUENTA });
+    await juegoGuardado(TOKEN_DE_PRUEBA, mercadoPago);
+    expect((await filaGuardada())?.["secreto_de_avisos_terminacion"]).toBe("8e0a");
+  });
+
+  it("borrar el juego en uso sin Mercado Pago en el entorno: fuera de producción pide confirmar y no borra; confirmado, borra y anota", async () => {
+    expect(MENSAJE_DEL_BORRADO_SIN_RESPALDO).toBe(
+      "El servidor no tiene otras credenciales de Mercado Pago: si las borrás, los cobros van a usar el proveedor de prueba. ¿Borrar igual?",
+    );
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY });
+    await juegoGuardado(TOKEN_DE_PRUEBA, mercadoPago);
+    const fila = await filaGuardada();
+    const entradas = (await entradasDelRegistro()).length;
+    const req = await peticionDe(duenoDeAxs);
+
+    // Aunque no haya débitos: sin respaldo, los cobros dejan de ir a Mercado Pago.
+    for (const credencial of ["secretoDeAvisos", "accessToken"] as const) {
+      const sinConfirmar = await borrarCredencial(req, credencial, deps(mercadoPago.fetch)).catch((e: unknown) => e);
+      expect(sinConfirmar, credencial).toBeInstanceOf(CambioDeCuentaSinConfirmar);
+      expect((sinConfirmar as Error).message).toBe(MENSAJE_DEL_BORRADO_SIN_RESPALDO);
+    }
+    expect(await filaGuardada()).toEqual(fila);
+    expect(await entradasDelRegistro()).toHaveLength(entradas);
+
+    await borrarCredencial(req, "accessToken", deps(mercadoPago.fetch), { confirmarCambioDeCuenta: true });
+    expect((await filaGuardada())?.["access_token_cifrado"]).toBeNull();
+    expect((await entradasDelRegistro())[0]).toMatchObject({ campo: "cuenta", antes: CUENTA_DE_HOY, despues: null });
+  });
+
+  it("borrar el juego en uso sin Mercado Pago en el entorno, en producción, se niega aunque se confirme", async () => {
+    expect(MENSAJE_DEL_BORRADO_SIN_RESPALDO_EN_PRODUCCION).toBe(
+      "No se pueden borrar: el servidor no tiene otras credenciales de Mercado Pago y los cobros dejarían de funcionar. Cargá las nuevas antes.",
+    );
+    const mercadoPago = mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY });
+    await juegoGuardado(TOKEN_DE_PRUEBA, mercadoPago);
+    await debitosActivos(1);
+    const fila = await filaGuardada();
+    vi.stubEnv("NODE_ENV", "production");
+    for (const confirmar of [false, true]) {
+      const error = await borrarCredencial(await peticionDe(duenoDeAxs), "secretoDeAvisos", deps(mercadoPago.fetch), { confirmarCambioDeCuenta: confirmar }).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ReglaIncumplida);
+      expect(error).not.toBeInstanceOf(CambioDeCuentaSinConfirmar);
+      expect((error as Error).message).toBe(MENSAJE_DEL_BORRADO_SIN_RESPALDO_EN_PRODUCCION);
+    }
+    vi.stubEnv("NODE_ENV", "test");
+    expect(await filaGuardada()).toEqual(fila);
+  });
+
+  it("sin Mercado Pago en el entorno, la pregunta de borrar no promete «las del servidor»", async () => {
+    await juegoGuardado(TOKEN_DE_PRUEBA, mercadoPagoConCuentas({ [TOKEN_DE_PRUEBA]: CUENTA_DE_HOY }));
+    const preguntas = (vista: ReactNode): string[] =>
+      elementos(vista).flatMap((elemento) =>
+        (elemento.type as { name?: string }).name === "AccionDeAxs" && elemento.props["pregunta"] !== undefined
+          ? [String((elemento.props["pregunta"] as { texto: string }).texto)]
+          : [],
+      );
+    const sinServidor = preguntas(await ver(duenoDeAxs));
+    expect(sinServidor).toHaveLength(2);
+    for (const texto of sinServidor) {
+      expect(texto).toBe(TEXTOS_DEL_PANEL.axs.mercadoPago.preguntaDelBorradoSinServidor);
+      expect(texto).not.toContain("las del servidor");
+    }
+    conElEntornoDeMercadoPago();
+    vi.stubEnv("MP_SECRETO_DE_AVISOS", SECRETO_DE_AVISOS_DE_PRUEBA);
+    expect(preguntas(await ver(duenoDeAxs))).toEqual([TEXTOS.preguntaDelBorrado, TEXTOS.preguntaDelBorrado]);
   });
 
   it("con un solo débito activo, el aviso va en singular", async () => {

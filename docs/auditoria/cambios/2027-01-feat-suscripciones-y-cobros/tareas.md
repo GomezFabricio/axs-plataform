@@ -1449,8 +1449,15 @@ de Argentina (vendedora y compradora) y una aplicación en la vendedora de prueb
     (no es un secreto). La cuenta en uso es la que usa el proveedor ahora: la del token guardado si están guardados el token y la clave
     de los avisos, y si no la del token del entorno (probado igual, con el mismo `fetch` y fuera de toda transacción); sin ninguno no hay
     aviso. Se mira en todo guardado o borrado que cambiaría esa cuenta (también la clave que completa un juego de otra cuenta y el borrado
-    que vuelve al entorno). Los débitos activos son los `autorizado`, `pausado` y `pendiente` de suscripciones que no terminaron. Si la
-    cuenta cambia y hay N > 0, el primer pedido no guarda ni borra nada y avisa: «Esta cuenta de Mercado Pago es distinta de la que se usa ahora. Hay {N} débitos
+    que vuelve al entorno). Los débitos activos son los `autorizado`, `pausado`, `pendiente` y `cancelando` de suscripciones que no
+    terminaron (D96). Si no se puede comprobar la cuenta (la prueba falla o el token guardado no se puede leer) y hay N > 0, pide
+    confirmar con «No pudimos comprobar qué cuenta de Mercado Pago se usa ahora. Hay {N} débitos automáticos activos: si la cuenta nueva
+    es otra, esos clientes van a tener que volver a autorizar el débito. ¿Guardar igual?» (con N = 1: «Hay 1 débito automático activo:
+    si la cuenta nueva es otra, ese cliente va a tener que volver a autorizar el débito.»), y confirmado anota que la de antes no se
+    sabía. Borrar el juego en uso sin Mercado Pago en el entorno: en producción se niega con «No se pueden borrar: el servidor no tiene
+    otras credenciales de Mercado Pago y los cobros dejarían de funcionar. Cargá las nuevas antes.»; fuera de producción pide confirmar
+    con «El servidor no tiene otras credenciales de Mercado Pago: si las borrás, los cobros van a usar el proveedor de prueba. ¿Borrar
+    igual?». Si la cuenta cambia y hay N > 0, el primer pedido no guarda ni borra nada y avisa: «Esta cuenta de Mercado Pago es distinta de la que se usa ahora. Hay {N} débitos
     automáticos activos: esos clientes van a tener que volver a autorizar el débito con la cuenta nueva. ¿Guardar igual?» (con N = 1:
     «Hay 1 débito automático activo: ese cliente va a tener que volver a autorizar el débito con la cuenta nueva.»). Un segundo pedido
     con la confirmación guarda. Con N = 0 o la misma cuenta, guarda directo. El registro anota el cambio de cuenta (los dos ids).

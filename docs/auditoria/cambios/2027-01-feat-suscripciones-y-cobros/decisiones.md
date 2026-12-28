@@ -1767,3 +1767,25 @@ coordinador; queda a confirmar por él.
 
 **Lo que queda.** La clave de los avisos no se compara: no se puede saber de qué cuenta es. La comparación lee lo guardado fuera de la
 transacción del cambio (llama a Mercado Pago): dos guardados a la vez desde dos pestañas podrían compararse con el mismo estado de antes.
+
+## D96: Los avisos de cuenta desconocida y de borrado sin respaldo (tarea 25, 2026-12-28, a confirmar por Fabricio)
+
+Responde a las advertencias de la verificación independiente de la tarea 25 (`task-25-verificacion.md`, A1 a A3), con las reglas del
+controlador. **Qué:** (1) **Cuenta que no se puede comprobar (A1).** Cuando cambia el token que usaría el proveedor y la cuenta de hoy o la
+nueva no se sabe (la prueba del token del entorno falla, se corta o Mercado Pago lo rechaza; o un token guardado sin cuenta no se puede
+descifrar o probar), con débitos activos no se guarda directo: el panel pregunta «No pudimos comprobar qué cuenta de Mercado Pago se usa
+ahora. Hay {N} débitos automáticos activos: si la cuenta nueva es otra, esos clientes van a tener que volver a autorizar el débito. ¿Guardar
+igual?» (con N = 1: «Hay 1 débito automático activo: si la cuenta nueva es otra, ese cliente va a tener que volver a autorizar el
+débito.»). Confirmado, guarda y el registro anota la cuenta de antes como `desconocida`. Sin débitos, guarda directo. La nueva que no se sabe
+(borrar y volver a un entorno cuya prueba falla) se trata igual. (2) **Borrar sin respaldo (A2).** Borrar una credencial del juego en uso
+cuando el entorno no tiene Mercado Pago (sin `PROVEEDOR_DE_PAGOS=mercadoPago` o sin sus dos secretos): en producción se niega con «No se
+pueden borrar: el servidor no tiene otras credenciales de Mercado Pago y los cobros dejarían de funcionar. Cargá las nuevas antes.», también
+confirmado; fuera de producción pregunta «El servidor no tiene otras credenciales de Mercado Pago: si las borrás, los cobros van a usar el
+proveedor de prueba. ¿Borrar igual?», haya débitos o no, y confirmado anota la cuenta de antes y el después vacío. En ese caso la pregunta
+del botón de borrar ya no promete «las del servidor». (3) **`cancelando` cuenta (A3):** un débito cuya cancelación no entró sigue en la
+cuenta de antes, y la cancelación se repetiría con el token nuevo; reemplaza la lista de D95. (4) La cuenta de suscripciones terminadas sale
+de `ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA`. (5) Las pruebas del verificador quedan como tests de regresión
+(`cobros/credenciales-sin-fugas-ni-atajos.test.ts` y `unitarios/cobros/credenciales-cifrado-alterado.test.ts`).
+
+**Por qué.** Ante la duda, preguntar: guardar sin saber de qué cuenta es la de hoy puede dejar débitos cobrando en otra cuenta, y borrar sin
+respaldo apaga los cobros.

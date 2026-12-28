@@ -894,6 +894,8 @@ export const TEXTOS_DEL_PANEL = {
       campo: "Pegá el valor completo",
       borrar: "Borrar",
       preguntaDelBorrado: "Sin esta credencial, Axs vuelve a cobrar con las del servidor. ¿La borrás?",
+      /** Sin Mercado Pago en el entorno del servidor no hay a qué volver (D96). */
+      preguntaDelBorradoSinServidor: "El servidor no tiene otras credenciales de Mercado Pago: sin esta, Axs no puede cobrar con Mercado Pago. ¿La borrás?",
       confirmarBorrado: "Sí, borrar",
       volver: "No, volver",
       enviando: "Guardando…",

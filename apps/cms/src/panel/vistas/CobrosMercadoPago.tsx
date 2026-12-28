@@ -34,7 +34,7 @@ function cambioEnPalabras(estado: EstadoDeUnaCredencial): string | null {
   return TEXTOS.cambiado.replace("{{quien}}", estado.cambiadaPor).replace("{{fecha}}", textoDeFecha(new Date(estado.cambiadaEn)));
 }
 
-function tarjetaDeUnaCredencial(credencial: Credencial, estado: EstadoDeUnaCredencial, puedeGuardar: boolean): React.ReactElement {
+function tarjetaDeUnaCredencial(credencial: Credencial, estado: EstadoDeUnaCredencial, puedeGuardar: boolean, conServidor: boolean): React.ReactElement {
   const cambio = cambioEnPalabras(estado);
   return (
     <li className="axs-cobro" key={credencial}>
@@ -69,7 +69,7 @@ function tarjetaDeUnaCredencial(credencial: Credencial, estado: EstadoDeUnaCrede
             error={TEXTOS.error}
             etiqueta={TEXTOS.borrar}
             icono="trash"
-            pregunta={{ texto: TEXTOS.preguntaDelBorrado, confirmar: TEXTOS.confirmarBorrado, volver: TEXTOS.volver }}
+            pregunta={{ texto: conServidor ? TEXTOS.preguntaDelBorrado : TEXTOS.preguntaDelBorradoSinServidor, confirmar: TEXTOS.confirmarBorrado, volver: TEXTOS.volver }}
             ruta={RUTAS_DE_LAS_CREDENCIALES.borrar}
             variante="simple"
           />
@@ -119,7 +119,7 @@ export async function CobrosMercadoPago({ initPageResult, params, searchParams }
       ))}
       <section aria-label={TEXTOS.etiqueta} className="axs-seccion">
         <ul aria-label={TEXTOS.etiqueta} className="axs-cobros">
-          {CREDENCIALES.map((credencial) => tarjetaDeUnaCredencial(credencial, estado[credencial], estado.hayClaveDeCifrado))}
+          {CREDENCIALES.map((credencial) => tarjetaDeUnaCredencial(credencial, estado[credencial], estado.hayClaveDeCifrado, estado.enElEntorno))}
         </ul>
       </section>
     </PlantillaDelPanel>

@@ -57,7 +57,9 @@ correos ni credenciales.
   - Cambiar el token por otro de la misma cuenta y repetir el paso 2 sin reiniciar el CMS: el débito nuevo sale con el
     token nuevo (D92, regla 7).
   - Con un débito ya autorizado (después del paso 2), pegar el token de **otra** cuenta de prueba: el panel avisa que hay 1 débito
-    automático activo y no guarda hasta «Guardar igual» (D95); volver a la cuenta de la vendedora del mismo modo.
+    automático activo y no guarda hasta «Guardar igual» (D95); volver a la cuenta de la vendedora del mismo modo. Sin las
+    credenciales de Mercado Pago en el entorno, borrar las guardadas pregunta antes (los cobros pasarían al proveedor de prueba);
+    con `NODE_ENV=production` se niega (D96).
   - Pendiente del proyecto 8 (D73): enganchar la guarda de producción (`elegirProveedor` con `NODE_ENV=production`) al
     arranque del CMS. Hoy solo dispara en el primer uso de `dependenciasDeCobros`.
 - [ ] **Paso 2: Débito mensual con la tarjeta de prueba `APRO`.** Iniciar una suscripción, abrir el link con la
