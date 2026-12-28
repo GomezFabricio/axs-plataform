@@ -1,5 +1,5 @@
 import type { Plantilla } from "../plantillas";
-import { TEXTOS_DE_LAS_FOTOS_DE_PARTIDA, TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "../productos";
+import { TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "../productos";
 import { reemplazar } from "../reemplazar";
 import { MOLDE_DECANTS } from "./molde";
 
@@ -65,7 +65,8 @@ export const PLANTILLA_DECANTS: Plantilla = {
     },
     botonFlotante: { accion: WHATSAPP },
     textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
-    textosDeFotos: { ...TEXTOS_DE_LAS_FOTOS_DE_PARTIDA },
+    // Vacíos: decants no muestra «Imagen ilustrativa» ni el aviso de la botella (D8 del rediseño). Con texto, la leyenda vuelve.
+    textosDeFotos: { ilustrativa: "", ilustrativaDetalle: "" },
   },
   secciones: [
     {

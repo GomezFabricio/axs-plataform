@@ -158,13 +158,12 @@ describe("la plantilla de decants", () => {
     expect(catalogo && "productos" in catalogo ? catalogo.productos : undefined).toEqual([]);
   });
 
-  it("nace con la paleta Botella, el estilo suave, los textos de las fotos ilustrativas y ninguna foto", () => {
+  it("nace con la paleta Botella, el estilo suave, sin los textos de las fotos ilustrativas (D8 del rediseño) y ninguna foto", () => {
     expect(PLANTILLA_DECANTS.ajustes.paleta).toBe("decantsBotella");
     expect(PLANTILLA_DECANTS.ajustes.estiloDeAnimacion).toBe("suave");
-    expect(PLANTILLA_DECANTS.ajustes.textosDeFotos).toEqual({
-      ilustrativa: "Imagen ilustrativa",
-      ilustrativaDetalle: "Todavía no tenemos la foto de esta botella. Si querés verla, pedila por WhatsApp.",
-    });
+    // Decants no muestra «Imagen ilustrativa» ni el aviso de la botella: los dos textos nacen vacíos, y el sitio de muestra igual.
+    expect(PLANTILLA_DECANTS.ajustes.textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
+    expect(contenidoDeDecants.ajustes.textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
     expect(PLANTILLA_DECANTS.ajustes.pie.enlaces).toEqual([]);
     expect(PLANTILLA_DECANTS.ajustes.cabecera.logo).toBeNull();
     const aplicada = aplicarPlantilla(PLANTILLA_DECANTS, GENERACION);

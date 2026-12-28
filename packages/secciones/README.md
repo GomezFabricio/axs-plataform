@@ -109,7 +109,7 @@ La sección `catalogo` (y toda sección que dibuja un producto) suma tres cosas 
   tono tenue **debajo de la foto, como hermana de su caja y nunca adentro**, para toda foto que el contrato marca con
   `imagenIlustrativa`. `conDetalle` suma el detalle (`ilustrativaDetalle`) en la ficha; dentro de una tarjeta que es un botón
   se pide `como="span"` con un `id` y el botón la nombra con `aria-describedby`. Sin foto, o con el texto vacío, no se dibuja
-  nada. La dibujan el catálogo (grilla, lista y ficha), los destacados «protagonista», las promociones, la pasarela y el producto estrella; nunca va junto a la foto de prueba.
+  nada: así el sitio de decants, que deja vacíos sus textos, no muestra ninguna leyenda (D8 del rediseño de los sitios). La dibujan el catálogo (grilla, lista y ficha), los destacados «protagonista», las promociones, la pasarela y el producto estrella; nunca va junto a la foto de prueba.
 
 La pasarela de lujo suma, opcional, el **cuadro de inicio** (`MaterialDePasarela.inicio`, dos tamaños): la botella antes de que
 arranque el video. Se ve solo mientras entra el producto, encima del póster, que sigue debajo; en el giro, la salida y al quedar quieta

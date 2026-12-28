@@ -286,9 +286,11 @@ function reglaDeLosProductosDeEjemplo(contexto: ContextoDePublicacion): Incumpli
  * foto de un producto, así que ningún sitio se publica con una en una sección o en los ajustes (la imagen al compartir). Se
  * miran todas las secciones, también las ocultas: el documento publicado las guarda y bastaría con mostrarlas. Qué fotos están
  * marcadas lo dice quien arma el contexto (`fotosIlustrativas`); sin el dato, ninguna. La foto de prueba de un producto la
- * frena el guardado del producto y el endpoint.
+ * frena el guardado del producto y el endpoint. Un molde que las acepta en todo el sitio (`fotosIlustrativasEnTodoElSitio`, el
+ * de decants por D8 del rediseño) no tiene esta regla.
  */
-function reglaDeLasFotosIlustrativas(datos: Record<string, unknown>, contexto: ContextoDePublicacion): Incumplimiento[] {
+function reglaDeLasFotosIlustrativas(datos: Record<string, unknown>, molde: Molde, contexto: ContextoDePublicacion): Incumplimiento[] {
+  if (molde.fotosIlustrativasEnTodoElSitio === true) return [];
   const marcadas = contexto.fotosIlustrativas;
   if (marcadas === undefined || marcadas.size === 0) return [];
   return referenciasDe(datos, CAMPOS_DEL_SITIO)
@@ -452,7 +454,7 @@ export function incumplimientosDePublicacion(
     ...reglaDelCatalogo(visibles, contexto),
     ...reglaDeLosProductosDeEjemplo(contexto),
     ...reglaDeLosTextosDeEjemploDeLosProductos(contexto),
-    ...reglaDeLasFotosIlustrativas(datos, contexto),
+    ...reglaDeLasFotosIlustrativas(datos, molde, contexto),
     ...reglaDeLasAccionesHaciaSecciones(datos, visibles),
     ...reglaDeLosLugares(secciones, contexto.lugares),
   ];

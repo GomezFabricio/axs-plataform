@@ -118,12 +118,12 @@ describe("«Combos»", () => {
     expect(seccion.combos).toHaveLength(4);
   });
 
-  it("la foto del combo marcada como ilustrativa no llega, aunque una regla fallara; la de otro cliente tampoco", () => {
+  it("la foto del combo marcada como ilustrativa llega como cualquier foto (D8 del rediseño); la de otro cliente no", () => {
     const marcada = { id: 77, url: "/api/medios/file/m.png", textoAlternativo: "Generada", clienta: CLIENTA, esIlustrativa: true };
     const ajena = { id: 78, url: "/api/medios/file/a.png", textoAlternativo: "Ajena", clienta: OTRA_CLIENTA };
     const seccion = aContratoDecantsCombos(bloqueDeCombos([combo([1, 2, 3], { imagen: marcada }), combo([1, 2, 3], { imagen: ajena })]), contexto(cuatro));
 
-    expect(seccion.combos.map((c) => c.imagen)).toEqual([null, null]);
+    expect(seccion.combos.map((c) => c.imagen)).toEqual([{ url: "/api/medios/file/m.png", textoAlternativo: "Generada" }, null]);
   });
 
   it("un precio sin monto llega como a consultar, y uno que no viajó también", () => {

@@ -230,7 +230,7 @@ export interface Medio {
   id: number;
   textoAlternativo: string;
   /**
-   * Marcala si no es una foto real del producto. El sitio la muestra con una leyenda y solo puede ser la foto de un producto. Solo Axs puede sacarle la marca.
+   * Marcala si no es una foto real del producto: así se sabe qué fotos cambiar cuando lleguen las propias. En la mayoría de los sitios va solo como la foto de un producto, con una leyenda. Solo Axs puede sacarle la marca.
    */
   esIlustrativa?: boolean | null;
   /**
@@ -1746,7 +1746,7 @@ export interface DecantsQueEs {
    */
   frasco?: string | null;
   /**
-   * Se ve en el diseño «Foto y explicación». Tiene que ser una foto real, no una ilustrativa. Formatos: JPG, PNG, WebP o AVIF.
+   * Se ve en el diseño «Foto y explicación». Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen?: (number | null) | Medio;
   /**
@@ -1927,7 +1927,7 @@ export interface DecantsCombos {
           promocionHasta?: string | null;
         };
         /**
-         * Opcional. Tiene que ser una foto real, no una ilustrativa. Formatos: JPG, PNG, WebP o AVIF.
+         * Opcional. Formatos: JPG, PNG, WebP o AVIF.
          */
         imagen?: (number | null) | Medio;
         id?: string | null;
@@ -2358,13 +2358,13 @@ export interface Sitio {
    */
   textosDeFotos?: {
     /**
-     * Va debajo de la foto. Ej: Imagen ilustrativa
+     * Va debajo de la foto. Vacía, no se muestra. Ej: Imagen ilustrativa
      */
-    ilustrativa: string;
+    ilustrativa?: string | null;
     /**
-     * Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa.
+     * Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa. Vacío, no se muestra.
      */
-    ilustrativaDetalle: string;
+    ilustrativaDetalle?: string | null;
   };
   datosDeContacto: {
     /**

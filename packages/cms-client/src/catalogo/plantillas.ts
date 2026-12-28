@@ -44,8 +44,8 @@ export type AjustesDeLaPlantilla = Pick<
   Ajustes,
   "paleta" | "estiloDeAnimacion" | "datosDeContacto" | "seo" | "cabecera" | "pie" | "botonFlotante" | "textosDePrecios"
 > &
-  // Los textos de las fotos ilustrativas: solo los trae el molde que muestra productos con fotos provisorias (el de decants). Sin
-  // ellos, el sitio nace con el texto de partida de la colección.
+  // Los textos de las fotos ilustrativas: solo los trae la plantilla de decants, vacíos, para que el sitio no muestre la leyenda (D8
+  // del rediseño). Sin ellos, el sitio nace con el texto de partida de la colección.
   Partial<Pick<Ajustes, "textosDeFotos">>;
 
 /** Los tipos que nacen de una plantilla: los del catálogo y las exclusivas de decants. */

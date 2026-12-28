@@ -22,9 +22,9 @@ import { conElMoldeCambiado } from "../soporte/moldeSinTipo";
 
 /**
  * Ninguna foto ilustrativa fuera de la foto de un producto, al publicar (diseño del sitio de decants, sección 16): un sitio no
- * se publica con una foto marcada en una sección (visible u oculta) ni en la imagen para compartir, en ningún molde, y la vista
- * al costado lo avisa antes. Un borrador sí se guarda, y la foto 1 de un producto no cuenta. Cada rechazo comprueba que lo
- * guardado no cambió. Cada test crea sus propios datos.
+ * se publica con una foto marcada en una sección (visible u oculta) ni en la imagen para compartir, en ningún molde salvo el de
+ * decants, que las acepta en todo el sitio (D8 del rediseño), y la vista al costado lo avisa antes. Un borrador sí se guarda, y la
+ * foto 1 de un producto no cuenta. Cada rechazo comprueba que lo guardado no cambió. Cada test crea sus propios datos.
  */
 
 const ETIQUETA_DE_LA_PORTADA = ETIQUETAS_DE_TIPO.portada;
@@ -78,7 +78,7 @@ function galeriaOculta(fotos: [number, number, number]): Seccion {
   return { blockType: "galeria", variante: "mosaico", visible: false, fotos: fotos.map((imagen) => ({ imagen })) };
 }
 
-describe.each(Object.keys(MOLDES) as Array<keyof typeof MOLDES>)("el molde %s", (molde) => {
+describe.each(["marcaPersonal", "perfumes"] as const)("el molde %s", (molde) => {
   it("un sitio con una foto ilustrativa en una sección no se publica", async () => {
     const clienta = await crearClienta();
     const titular = await crearDuena(clienta);
@@ -86,7 +86,22 @@ describe.each(Object.keys(MOLDES) as Array<keyof typeof MOLDES>)("el molde %s", 
 
     await esperarRechazo(sitio, () => conElMinimoDe(molde, () => publicar(titular, sitio)), [{ path: "secciones.0.imagen", message: mensajeDe(ETIQUETA_DE_LA_PORTADA) }]);
   });
+});
 
+describe("el molde decants (D8 del rediseño)", () => {
+  it("un sitio con una foto ilustrativa en la portada y en la imagen al compartir se publica", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const marcada = (await subirMedio(clienta, "Frasco generado", { esIlustrativa: true })).id;
+    const sitio = await sitioDe("decants", clienta, { portada: marcada, datos: { seo: { titulo: "Sitio de prueba", descripcion: "Un sitio de prueba.", imagen: marcada } } });
+
+    const respuesta = await conElMinimoDe("decants", () => publicar(titular, sitio));
+
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+  });
+});
+
+describe.each(Object.keys(MOLDES) as Array<keyof typeof MOLDES>)("el molde %s", (molde) => {
   it("un sitio sin fotos marcadas se publica como hoy", async () => {
     const clienta = await crearClienta();
     const titular = await crearDuena(clienta);
@@ -198,6 +213,16 @@ describe("la vista al costado", () => {
     const contenido = await vistaPrevia(clienta, sitio, titular);
 
     expect(contenido.avisos).toContain(mensajeDe(ETIQUETA_DE_LA_PORTADA));
+  });
+
+  it("un sitio de decants con una foto marcada en la portada no trae el aviso (D8 del rediseño)", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const sitio = await sitioDe("decants", clienta, { portada: (await subirMedio(clienta, "Frasco generado", { esIlustrativa: true })).id });
+
+    const contenido = await vistaPrevia(clienta, sitio, titular);
+
+    expect(contenido.avisos ?? []).not.toContain(mensajeDe(ETIQUETA_DE_LA_PORTADA));
   });
 
   it("un sitio sin fotos marcadas no trae el aviso", async () => {

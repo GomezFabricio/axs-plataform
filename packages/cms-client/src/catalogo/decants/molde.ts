@@ -17,12 +17,14 @@ import { MATERIAL_DE_LUJO_DECANTS } from "./material";
  *
  * «Qué es un decant» es obligatoria y va segunda: el catálogo nunca nombra la palabra antes de explicarla.
  *
- * Los cuatro campos de abajo son lo que este molde decide y los demás no (D36 y D54 del sitio de decants):
+ * Los cinco campos de abajo son lo que este molde decide y los demás no (D36 y D54 del sitio de decants, D8 del rediseño):
  * - `ofreceLogo`: el panel ofrece el logo en los ajustes de la cabecera (sección 14).
  * - `generoYFamiliaOpcionales`: el cliente carga sus perfumes sin elegir género ni familia olfativa (todavía no los tiene definidos).
  * - `minimoParaFiltros: 6`: con diez perfumes, los filtros sirven desde seis.
  * - `ocultaSinPrecioEnTodoElSitio`: una presentación sin monto que el catálogo oculta tampoco sale en las promociones, los combos
  *   ni el lujo (D22).
+ * - `fotosIlustrativasEnTodoElSitio`: las fotos y los giros generados se usan en cualquier sección, también en «Qué es un decant»,
+ *   mientras no haya fotos propias (D8 del rediseño). El sitio no las marca: sus textos de las fotos ilustrativas vienen vacíos.
  *
  * `MOLDES` (en `moldes.ts`) lo valida con `armarMolde` al cargarse.
  */
@@ -51,5 +53,6 @@ export const MOLDE_DECANTS: Molde = {
   generoYFamiliaOpcionales: true,
   minimoParaFiltros: 6,
   ocultaSinPrecioEnTodoElSitio: true,
+  fotosIlustrativasEnTodoElSitio: true,
   material: MATERIAL_DE_LUJO_DECANTS,
 };

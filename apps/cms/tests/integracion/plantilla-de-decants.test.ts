@@ -86,13 +86,20 @@ describe("un sitio de decants nace de su plantilla", () => {
     expect(borrador.paleta).toBe("decantsBotella");
     expect(borrador.generacion).toEqual({ nombre: NOMBRE, marca: MARCA });
     expect(borrador._status).toBe("draft");
-    // Los textos de las fotos ilustrativas y el catálogo de la plantilla: lo que no entrega el contrato también se guarda.
-    expect(borrador.textosDeFotos).toMatchObject({ ilustrativa: "Imagen ilustrativa" });
+    // Los textos de las fotos ilustrativas y el catálogo de la plantilla: lo que no entrega el contrato también se guarda. Los de las
+    // fotos, vacíos (D8 del rediseño): el texto de partida de la colección no los pisa, así decants no muestra la leyenda.
+    expect(borrador.textosDeFotos).toEqual({ ilustrativa: "", ilustrativaDetalle: "" });
     const catalogo = seccionDe(secciones, "catalogo");
     expect(catalogo["presentacionesSinPrecio"]).toBe("ocultar");
     expect(catalogo["gruposDeFiltros"]).toEqual(["casa", "momento", "estacion"]);
     expect(seccionDe(secciones, "decantsQueEs")["variante"]).toBe("definicion");
     expect(await publicadoDe(sitio)).toBeNull();
+  });
+
+  it("los textos de las fotos que Axs escribe al crearlo se respetan: la plantilla solo pisa el texto de partida de la colección", async () => {
+    const { sitio } = await sitioRecienCreado({ textosDeFotos: { ilustrativa: "Foto de referencia", ilustrativaDetalle: "" } });
+
+    expect((await ultimaVersionDe(sitio)).textosDeFotos).toEqual({ ilustrativa: "Foto de referencia", ilustrativaDetalle: "" });
   });
 
   it("la plantilla pasa las reglas de cada guardado, también con el nombre y la marca más largos", async () => {

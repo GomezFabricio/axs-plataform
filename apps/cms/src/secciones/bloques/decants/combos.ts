@@ -2,7 +2,7 @@ import type { Block, RelationshipField } from "payload";
 import { relationship, type RelationshipFieldManyValidation } from "payload/shared";
 import { MAXIMO_DE_COMBOS, PERFUMES_DE_UN_COMBO, type Accion, type Combo, type SeccionDeDecantsCombos } from "@axs/cms-client";
 import type { DecantsCombos } from "../../../payload-types";
-import { aAccion, aMedioOpcional, aPrecio, esFotoIlustrativa, type ContextoDeArmado } from "../../contrato/comunes";
+import { aAccion, aMedioOpcional, aPrecio, type ContextoDeArmado } from "../../contrato/comunes";
 import { productoElegido, productosDisponibles } from "../../contrato/productos";
 import { bloqueDe, campoImagen, campoPrecio, campoTexto } from "../comunes";
 import { aTextos, campoTextos, camposDeLaConsulta, soloProductosDeLaClientaDelSitio } from "../deProductos";
@@ -63,7 +63,7 @@ export const BLOQUE_DECANTS_COMBOS: Block = bloqueDe("decantsCombos", [
       campoTexto("ocasion", "Ocasión", 80, { descripcion: "Para quién o para qué es. Por ejemplo: «Para alguien que no sabe por dónde empezar»." }),
       campoDeLosPerfumes(),
       campoPrecio(),
-      { ...campoImagen("imagen", false), admin: { description: "Opcional. Tiene que ser una foto real, no una ilustrativa. Formatos: JPG, PNG, WebP o AVIF." } },
+      { ...campoImagen("imagen", false), admin: { description: "Opcional. Formatos: JPG, PNG, WebP o AVIF." } },
     ],
   },
   ...camposDeLaConsulta("El mensaje que abre el chat de cada combo. {combo} se cambia por el nombre del combo."),
@@ -73,7 +73,8 @@ export const BLOQUE_DECANTS_COMBOS: Block = bloqueDe("decantsCombos", [
 /**
  * Los combos guardados que se pueden entregar: los que tienen sus tres perfumes entre los productos que el armado puede mostrar
  * (activos, del cliente del sitio y, en lo publicado, con foto y no de ejemplo). Si falta alguno, el combo no llega; con
- * `ocultarSinPrecio`, tampoco el combo que no tiene monto. Sin ninguno, la lista llega vacía y la sección no se dibuja. La foto del combo, si está marcada como ilustrativa, tampoco llega.
+ * `ocultarSinPrecio`, tampoco el combo que no tiene monto. Sin ninguno, la lista llega vacía y la sección no se dibuja. La foto del
+ * combo llega aunque esté marcada como ilustrativa: el molde de decants las acepta en todo el sitio (D8 del rediseño).
  */
 export function aContratoDecantsCombos(bloque: DecantsCombos, contexto: ContextoDeArmado): SeccionDeDecantsCombos {
   const disponibles = productosDisponibles(contexto);
@@ -90,7 +91,7 @@ export function aContratoDecantsCombos(bloque: DecantsCombos, contexto: Contexto
         ocasion: combo.ocasion,
         productos: productos as Combo["productos"],
         precio,
-        imagen: esFotoIlustrativa(combo.imagen, contexto.clientaId) ? null : aMedioOpcional(combo.imagen, contexto.clientaId),
+        imagen: aMedioOpcional(combo.imagen, contexto.clientaId),
       },
     ];
   });

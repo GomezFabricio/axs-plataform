@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { Ajustes, Medio, Producto, SeccionDeCatalogo } from "@axs/cms-client";
-import { contenidoDeAcosta, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
+import { contenidoDeAcosta, contenidoDeDecants, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, type ComponentProps } from "react";
@@ -52,11 +52,11 @@ const DIA = { clave: "dia", etiqueta: "Día" } as const;
 const OTONO = { clave: "otono", etiqueta: "Otoño" } as const;
 const INVIERNO = { clave: "invierno", etiqueta: "Invierno" } as const;
 
-function ficha(elProducto: Producto, seccion: ComponentProps<typeof FichaDeProducto>["seccion"] = SECCION): HTMLElement {
+function ficha(elProducto: Producto, seccion: ComponentProps<typeof FichaDeProducto>["seccion"] = SECCION, ajustes: Ajustes = AJUSTES): HTMLElement {
   const contenedor = document.createElement("div");
   contenedor.innerHTML = renderToString(
     <ProveedorDeMovimiento estilo="sin-animacion">
-      <FichaDeProducto producto={elProducto} seccion={seccion} ajustes={AJUSTES} alCerrar={() => undefined} />
+      <FichaDeProducto producto={elProducto} seccion={seccion} ajustes={ajustes} alCerrar={() => undefined} />
     </ProveedorDeMovimiento>,
   );
   document.body.append(contenedor);
@@ -272,6 +272,19 @@ describe("la foto 1 ilustrativa", () => {
 
   it("una foto sin marcar no lleva leyenda", () => {
     expect(ficha(producto({ imagenIlustrativa: false })).querySelector("[data-leyenda-ilustrativa]")).toBeNull();
+  });
+
+  it("con los textos de decants, que vienen vacíos (D8 del rediseño), la foto 1 marcada no lleva leyenda ni aviso, con prueba o sin ella", () => {
+    const deDecants: Ajustes = { ...structuredClone(AJUSTES), textosDeFotos: contenidoDeDecants.ajustes.textosDeFotos };
+
+    for (const cambios of [{ imagenIlustrativa: true }, { imagenIlustrativa: true, imagenDePrueba: FOTO_DE_PRUEBA, numeroDeBotella: "B07" }]) {
+      const documento = ficha(producto(cambios), SECCION, deDecants);
+
+      expect(documento.querySelector("[data-leyenda-ilustrativa]")).toBeNull();
+      expect(documento.querySelector(".catalogo-ficha-primera .catalogo-ficha-pie")).toBeNull();
+      expect(documento.textContent).not.toContain("Imagen ilustrativa");
+      expect(documento.textContent).not.toContain("Todavía no tenemos la foto");
+    }
   });
 });
 

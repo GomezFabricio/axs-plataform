@@ -91,6 +91,12 @@ export interface Molde {
    * vale solo para el catálogo, como siempre. Lo declara el molde y no lo apaga el cliente.
    */
   ocultaSinPrecioEnTodoElSitio?: true;
+  /**
+   * Una foto marcada como ilustrativa (generada con IA o de un tercero) se puede usar en cualquier lugar del sitio, en las secciones
+   * y en los ajustes, y no solo como la foto de un producto (D8 del rediseño de los sitios). La marca sigue: sirve para saber qué
+   * fotos cambiar cuando lleguen las propias. Sin esto, la regla de publicación las rechaza fuera de un producto, como siempre.
+   */
+  fotosIlustrativasEnTodoElSitio?: true;
   /** Desde cuántos productos el catálogo ofrece filtros. Sin esto vale `MINIMO_PARA_FILTROS`. Entero de 2 o más. */
   minimoParaFiltros?: number;
 }

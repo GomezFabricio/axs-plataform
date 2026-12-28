@@ -70,8 +70,8 @@ const FRASCO: CSSProperties = { margin: 0, fontSize: "clamp(16px,1.5vw,18px)", l
 /**
  * «Qué es un decant» con la foto de la botella y el decant (sección 8.1): la foto 4:5 a un lado y, del otro, el título, la explicación
  * en la fuente de títulos, la línea del frasco en `--texto-secundario` y el botón. En el celular, el texto arriba y la foto debajo. La leyenda va debajo
- * de la foto, fuera de su caja. La foto nunca es una marcada como ilustrativa (la regla de publicación de la sección 16 la rechaza),
- * así que no lleva la leyenda de las ilustrativas.
+ * de la foto, fuera de su caja. La foto puede ser una marcada como ilustrativa (D8 del rediseño), y no lleva la leyenda de las
+ * ilustrativas: el sitio de decants no la muestra en ninguna sección.
  *
  * Sin foto en la vista previa (`null`), la silueta guarda el lugar; con un archivo que ya no está, la figura sale entera y el texto
  * queda solo.

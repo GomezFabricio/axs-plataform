@@ -25,8 +25,8 @@ qué es un decant, deja encontrar un perfume por casa, por momento (día o noche
 que empieza con «Hola, vi el sitio» (lo que los socios anotan como origen).
 
 Éxito: que el visitante entienda qué es un decant en la primera pantalla después de la portada y abra WhatsApp con el perfume y la
-presentación elegidos. Un fracaso aunque funcione: que una foto generada pase por foto real, que el sitio sugiera que el negocio es
-distribuidor oficial de una marca, o que parezca una tienda de remate o el negro con dorado de siempre.
+presentación elegidos. Un fracaso aunque funcione: que el sitio sugiera que el negocio es distribuidor oficial de una marca, o que
+parezca una tienda de remate o el negro con dorado de siempre.
 
 ## Brand Personality
 
@@ -72,12 +72,16 @@ Se revisan antes de publicar; el panel no las hace cumplir (D21):
 
 ## La regla de las fotos
 
-- Las fotos generadas o de un tercero se usan **solo como la foto 1 de un producto** y van marcadas como ilustrativas: el sitio dice
-  «Imagen ilustrativa» debajo de la foto (el texto sale de `ajustes.textosDeFotos`), nunca como pill encima.
+- Mientras no existan las fotos propias del negocio, las fotos y los giros generados (Higgsfield) se usan **sin leyenda** en
+  cualquier sección: la portada, «Qué es un decant», el catálogo, los combos, los enlaces y las de lujo (D8 del rediseño de los
+  sitios). Los textos de `ajustes.textosDeFotos` vienen vacíos, y vacíos el sitio no escribe «Imagen ilustrativa» ni el aviso de la
+  botella; si se cargan en el panel, la leyenda vuelve.
+- Cada foto generada sigue **marcada como ilustrativa** en la biblioteca: la marca no se ve, pero dice qué fotos reemplazar cuando
+  lleguen las propias. Solo Axs la saca.
 - **Nunca** en la foto de prueba ni junto al número de botella. Sin foto real de prueba, esa parte de la ficha no se muestra.
 - Las fotos del fabricante son solo para la vista previa local: **nunca se commitean** ni se publican (D35). Esta aplicación no trae
   fotos en `public/`: las manda el CMS.
-- La portada pide una foto real para publicar.
+- La portada pide una foto para publicar; puede ser una generada.
 
 ## El trabajo de los socios
 

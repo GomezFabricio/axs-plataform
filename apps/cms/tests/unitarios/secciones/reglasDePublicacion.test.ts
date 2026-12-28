@@ -876,6 +876,30 @@ describe("la regla de las fotos ilustrativas", () => {
     expect(incumplimientos(datos, { lugares: null, plantilla: null, generacion: null })).toEqual([]);
   });
 
+  /** Solo los de esta regla: un documento de Sabrina en otro molde incumple también las obligatorias de ese molde. */
+  function deLasFotosIlustrativas(datos: Record<string, unknown>, clave: "decants" | "perfumes") {
+    return incumplimientosDePublicacion(datos, MOLDES[clave], conMarcadas(MARCADA)).filter(({ mensaje }) => mensaje.includes("usa una foto ilustrativa"));
+  }
+
+  it("en el molde de decants (D8 del rediseño) una foto marcada se publica en cualquier sección y en los ajustes", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: MARCADA };
+    datos["seo"] = { ...(datos["seo"] as Record<string, unknown>), imagen: MARCADA };
+
+    expect(MOLDES.decants.fotosIlustrativasEnTodoElSitio).toBe(true);
+    expect(deLasFotosIlustrativas(datos, "decants")).toEqual([]);
+  });
+
+  it("en el molde de perfumes (Acosta) la misma foto marcada se sigue rechazando, con el mensaje de hoy", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: MARCADA };
+
+    expect(MOLDES.perfumes.fotosIlustrativasEnTodoElSitio).toBeUndefined();
+    expect(deLasFotosIlustrativas(datos, "perfumes")).toEqual([{ ruta: `secciones.${lugar}.imagen`, mensaje: MENSAJE("Presentación") }]);
+  });
+
   it("lee los mismos campos de foto que la guardia de borrado: los de los ajustes y los de todas las secciones", () => {
     const deLaRegla = rutasDeArchivo(CAMPOS_DEL_SITIO, BLOQUES, "medios").sort();
     const deLaColeccion = rutasDeArchivo(Sitios.fields, BLOQUES, "medios").sort();
