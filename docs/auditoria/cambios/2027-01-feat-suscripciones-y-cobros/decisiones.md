@@ -1375,3 +1375,13 @@ suscripción viva no empezó (`Una sección adicional se compra cuando el sitio 
 sigue pendiente y dentro de su plazo devuelve esa. (6) **Corrige (9):** la tabla de permisos de un perfil de clienta no entra entera en
 390 px: con siete columnas se desliza de costado dentro de su región (que se alcanza con el teclado y tiene nombre); lo que cambió es que
 ya no lleva las dos columnas de plataforma vacías. [Decidido por el controlador]
+
+**Nota a D86 (2026-12-28, lo que dejó la verificación independiente de la tarea 20):** (1) **Los buckets del limitador viven una vez por
+proceso**, en `globalThis[Symbol.for("axs.rateLimit")]` (propiedad no escribible ni configurable, `rateLimit.ts`): con un Map por copia del
+módulo, un tope (los 200 cupones fallidos por hora de la ruta de cotizar, el límite de cada ruta con prefijo `cobros:` o `contenido:`) se
+repartía entre las copias y valía el doble. La API pública no cambió. Si esa clave tiene algo que no es un Map, el módulo no carga. No hay
+helper de reinicio: los tests usan claves propias, como ya hacían. (2) **`actorDelProceso` lee solo la propiedad propia** de `globalThis`,
+no la cadena de prototipos, y la acepta únicamente si es un objeto congelado con descriptor no escribible y no configurable. Si no hay
+propia, la crea aunque un prototipo traiga algo con esa clave. **Si hay una propia que no cumple, falla cerrado** (el módulo no carga) en
+lugar de pisarla: quien la puso pudo guardar su referencia. La función se exporta con el registro como parámetro (por omisión
+`globalThis`) para probar cada caso sin tocar el del proceso. [Decidido por el implementador]

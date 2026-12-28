@@ -10,20 +10,31 @@ const CLAVE_DEL_ACTOR = Symbol.for("axs.actorDeSistema");
  * El actor del proceso, uno solo para todas las copias de este módulo. En un servidor de Next las rutas de la API y las páginas del
  * panel cargan cada módulo por separado (D86): el actor que pone `conCandado` en una ruta y el que comparan los hooks que registró la
  * configuración al arrancar Payload salían de dos copias y la comparación por referencia los veía distintos. La primera copia lo crea
- * congelado y lo deja en `globalThis` como una propiedad que no se reescribe ni se borra; las demás lo leen. Si en esa clave hubiera
- * otra cosa que un objeto congelado, el módulo no carga.
+ * congelado y lo deja en `globalThis` como una propiedad que no se reescribe ni se borra; las demás lo leen.
+ *
+ * Se lee solo la propiedad propia del registro, nunca la cadena de prototipos: un objeto congelado puesto en `Object.prototype` por
+ * código ajeno no es el actor. La propiedad propia vale únicamente si es un objeto congelado y su descriptor no es escribible ni
+ * configurable; si hay una propia que no cumple, el módulo no carga (falla cerrado: no se la pisa, porque quien la puso pudo guardar
+ * una referencia). Si no hay propia, se crea el actor y su propiedad, aunque la cadena de prototipos traiga algo con esa clave.
+ * `destino` es el registro: en producción siempre `globalThis`; el parámetro existe para probar cada caso sin tocar el del proceso.
  */
-function actorDelProceso(): ActorDeSistema {
-  const registro = globalThis as unknown as Record<symbol, unknown>;
-  const existente = registro[CLAVE_DEL_ACTOR];
-  if (existente !== undefined) {
-    if (typeof existente !== "object" || existente === null || !Object.isFrozen(existente)) {
+export function actorDelProceso(destino: object = globalThis): ActorDeSistema {
+  const descriptor = Object.getOwnPropertyDescriptor(destino, CLAVE_DEL_ACTOR);
+  if (descriptor !== undefined) {
+    const existente: unknown = descriptor.value;
+    if (
+      descriptor.writable !== false ||
+      descriptor.configurable !== false ||
+      typeof existente !== "object" ||
+      existente === null ||
+      !Object.isFrozen(existente)
+    ) {
       throw new Error("La clave del actor de sistema tiene algo que no es el actor de sistema.");
     }
     return existente as ActorDeSistema;
   }
   const actor: ActorDeSistema = Object.freeze({ id: 0, collection: "usuarios", email: "sistema@axs.invalid" });
-  Object.defineProperty(globalThis, CLAVE_DEL_ACTOR, { value: actor, writable: false, configurable: false, enumerable: false });
+  Object.defineProperty(destino, CLAVE_DEL_ACTOR, { value: actor, writable: false, configurable: false, enumerable: false });
   return actor;
 }
 

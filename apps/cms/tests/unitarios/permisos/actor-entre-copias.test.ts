@@ -65,6 +65,71 @@ describe("el actor de sistema entre dos copias del módulo", () => {
   });
 });
 
+describe("el actor del proceso solo se lee de la propiedad propia del registro", () => {
+  const CLAVE = Symbol.for("axs.actorDeSistema");
+  const actorAjeno = () => Object.freeze({ id: 0, collection: "usuarios", email: "ajeno@axs.invalid" });
+
+  it("un actor congelado que solo está en la cadena de prototipos no vale: se crea el propio", async () => {
+    const { actorDelProceso } = await import("@/permisos/actorDeSistema");
+    const heredado = actorAjeno();
+    const destino = Object.create({ [CLAVE]: heredado }) as Record<symbol, unknown>;
+
+    const actor = actorDelProceso(destino);
+
+    expect(actor).not.toBe(heredado);
+    expect(Object.hasOwn(destino, CLAVE)).toBe(true);
+    expect(destino[CLAVE]).toBe(actor);
+    expect(Object.isFrozen(actor)).toBe(true);
+  });
+
+  it("la propiedad que crea no se reescribe ni se borra, y una segunda lectura devuelve el mismo actor", async () => {
+    const { actorDelProceso } = await import("@/permisos/actorDeSistema");
+    const destino = {} as Record<symbol, unknown>;
+
+    const actor = actorDelProceso(destino);
+    const descriptor = Object.getOwnPropertyDescriptor(destino, CLAVE);
+
+    expect(descriptor).toMatchObject({ writable: false, configurable: false, enumerable: false });
+    expect(actorDelProceso(destino)).toBe(actor);
+  });
+
+  it("una propiedad propia que se puede reescribir no vale: falla en lugar de confiar en ella", async () => {
+    const { actorDelProceso } = await import("@/permisos/actorDeSistema");
+    const destino = {} as Record<symbol, unknown>;
+    Object.defineProperty(destino, CLAVE, { value: actorAjeno(), writable: true, configurable: false });
+
+    expect(() => actorDelProceso(destino)).toThrow(/actor de sistema/);
+  });
+
+  it("una propiedad propia que se puede borrar no vale: falla en lugar de confiar en ella", async () => {
+    const { actorDelProceso } = await import("@/permisos/actorDeSistema");
+    const destino = {} as Record<symbol, unknown>;
+    Object.defineProperty(destino, CLAVE, { value: actorAjeno(), writable: false, configurable: true });
+
+    expect(() => actorDelProceso(destino)).toThrow(/actor de sistema/);
+  });
+
+  it("una propiedad propia que no es un objeto congelado no vale", async () => {
+    const { actorDelProceso } = await import("@/permisos/actorDeSistema");
+    const sinCongelar = {} as Record<symbol, unknown>;
+    Object.defineProperty(sinCongelar, CLAVE, { value: { id: 0 }, writable: false, configurable: false });
+    const noEsObjeto = {} as Record<symbol, unknown>;
+    Object.defineProperty(noEsObjeto, CLAVE, { value: "actor", writable: false, configurable: false });
+
+    expect(() => actorDelProceso(sinCongelar)).toThrow(/actor de sistema/);
+    expect(() => actorDelProceso(noEsObjeto)).toThrow(/actor de sistema/);
+  });
+
+  it("una propiedad propia bien armada se acepta tal cual", async () => {
+    const { actorDelProceso } = await import("@/permisos/actorDeSistema");
+    const destino = {} as Record<symbol, unknown>;
+    const propio = actorAjeno();
+    Object.defineProperty(destino, CLAVE, { value: propio, writable: false, configurable: false });
+
+    expect(actorDelProceso(destino)).toBe(propio);
+  });
+});
+
 describe("un error del proveedor entre dos copias del módulo", () => {
   it("una negativa de Mercado Pago lanzada por una copia es una negativa para la otra", async () => {
     vi.resetModules();

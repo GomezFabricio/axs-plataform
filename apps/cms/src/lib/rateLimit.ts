@@ -32,8 +32,29 @@ interface Bucket {
   ventanaMs: number;
 }
 
-// Estado in-memory del proceso. Compartido entre requests en la misma instancia.
-const buckets = new Map<string, Bucket>();
+/** Dónde viven los buckets en el proceso: una clave de `Symbol.for`, la misma para todas las copias de este módulo. */
+const CLAVE_DE_LOS_BUCKETS = Symbol.for("axs.rateLimit");
+
+/**
+ * Los buckets del proceso, uno solo para todas las copias de este módulo. En un servidor de Next las rutas de la API y las páginas del
+ * panel cargan cada módulo por separado (D86): con un Map por copia, un tope (los cupones fallidos de la ruta de cotizar, el límite de
+ * cada ruta con su prefijo) se repartía entre las copias y valía el doble. La primera copia crea el Map y lo deja en `globalThis` como
+ * una propiedad que no se reescribe ni se borra; las demás lo leen. Se lee solo la propiedad propia: si hay otra cosa que un Map, el
+ * módulo no carga.
+ */
+function bucketsDelProceso(): Map<string, Bucket> {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, CLAVE_DE_LOS_BUCKETS);
+  if (descriptor !== undefined) {
+    if (!(descriptor.value instanceof Map)) throw new Error("La clave del limitador tiene algo que no es el limitador.");
+    return descriptor.value as Map<string, Bucket>;
+  }
+  const nuevo = new Map<string, Bucket>();
+  Object.defineProperty(globalThis, CLAVE_DE_LOS_BUCKETS, { value: nuevo, writable: false, configurable: false, enumerable: false });
+  return nuevo;
+}
+
+// Estado in-memory del proceso. Compartido entre requests y entre copias del módulo en la misma instancia.
+const buckets = bucketsDelProceso();
 
 export interface ResultadoRateLimit {
   /** Si la request está dentro del límite y debe procesarse. */
