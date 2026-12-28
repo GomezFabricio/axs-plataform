@@ -10,7 +10,7 @@ import type { ClaveMoldeGenerico } from "@axs/cms-client/moldes";
  * cierra las tintas y gana carácter) y Literata para el texto (una serif hecha para leer en pantalla, con eje óptico e
  * itálica real). Invierte el reflejo de «serif para los títulos y grotesca para el texto». Ninguna de las dos está en la lista
  * prohibida del proyecto (Inter, Fraunces, Instrument Serif) ni en la de reflejos de la skill de diseño, y son distintas de las
- * de Sabrina, de perfumes y de Casa Benítez.
+ * de Sabrina, de perfumes y de decants.
  */
 const bricolageGrotesque = Bricolage_Grotesque({
   subsets: ["latin"],

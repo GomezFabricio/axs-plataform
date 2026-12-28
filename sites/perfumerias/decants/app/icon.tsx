@@ -7,7 +7,7 @@ import { paletaDe } from "@/lib/metadatos";
 /**
  * El ícono de la pestaña (sección 14 del diseño): la gota sola, en el acento de la paleta del sitio sobre su fondo. No lleva la inicial
  * ni el nombre, así no depende del nombre del negocio (todavía no está decidido). Los colores salen de la paleta, la misma que dibuja la
- * página. Es nuevo: Casa Benítez no tiene ícono propio.
+ * página. Es nuevo: Casa Benítez, que se quitó, no tenía ícono propio.
  *
  * El ícono no es motivo para que la pestaña falle: si el CMS no responde (o manda una paleta que no es de este sitio) se dibuja con la
  * paleta Botella, la de siempre del sitio.

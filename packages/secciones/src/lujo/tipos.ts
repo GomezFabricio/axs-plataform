@@ -12,17 +12,17 @@ export interface VideoDeLujo {
 }
 
 /**
- * Una imagen del material en sus dos tamaños: 1440 y 720. El póster es la imagen en la que la pasarela queda quieta. En el material de
- * Casa Benítez es el primer cuadro del giro (y, como el giro es un bucle, también su último). En el de decants es el último cuadro del
- * tramo central: el decant con su etiqueta junto a la botella, que es la prueba (sección 18 del diseño del sitio de decants). El
- * cuadro de inicio de `MaterialDePasarela` tiene el mismo formato.
+ * Una imagen del material en sus dos tamaños: 1440 y 720. El póster es la imagen en la que la pasarela queda quieta. En el material
+ * que se hizo para Casa Benítez (que se quitó) era el primer cuadro del giro (y, como el giro es un bucle, también su último). En el
+ * de decants es el último cuadro del tramo central: el decant con su etiqueta junto a la botella, que es la prueba (sección 18 del
+ * diseño del sitio de decants). El cuadro de inicio de `MaterialDePasarela` tiene el mismo formato.
  */
 export interface PosterDeLujo {
   readonly grande: string;
   readonly chico: string;
 }
 
-/** El material de una diapositiva de la pasarela: el póster y los tres tramos (la entrada, el giro y la salida), y, si el póster no es el primer cuadro, el cuadro de inicio. En Casa Benítez el giro se produce como bucle sin salto (su último cuadro es el primero, el póster), aunque la pasarela lo corre una sola vez (D64). */
+/** El material de una diapositiva de la pasarela: el póster y los tres tramos (la entrada, el giro y la salida), y, si el póster no es el primer cuadro, el cuadro de inicio. En el material de Casa Benítez, que se quitó, el giro se producía como bucle sin salto (su último cuadro es el primero, el póster), aunque la pasarela lo corre una sola vez (D64). */
 export interface MaterialDePasarela {
   readonly tipo: "pasarela";
   readonly poster: PosterDeLujo;

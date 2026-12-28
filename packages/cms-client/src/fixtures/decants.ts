@@ -367,7 +367,7 @@ export const PERFUMES_CON_PRECIO_DE_DECANTS: readonly Producto[] = PRODUCTOS_DE_
 /**
  * El contenido de «Botella Abierta», el sitio publicado de prueba del molde de decants (DP13): un negocio inventado de Formosa
  * que no es ninguno de los nombres que baraja el cliente. Lo carga `apps/cms/src/seed/decants.ts` (primero los perfumes, después el
- * sitio, como Casa Benítez) y lo dibujan los tests del sitio.
+ * sitio) y lo dibujan los tests del sitio.
  *
  * - **Muestra lo que el negocio mostraría**: portada, «Qué es un decant» (con su foto), el catálogo, los combos, «Cómo pedir», las
  *   preguntas y el contacto, en el orden del molde. No lleva opiniones (no se inventan personas, sección 15), promociones (ningún

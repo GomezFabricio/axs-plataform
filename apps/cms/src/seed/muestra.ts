@@ -229,9 +229,9 @@ function productoEnFormaDePayload(producto: ProductoDeDemostracion, imagen: numb
  * `Frasco de {nombre}, de {casa}` (D42); la fija sube marcada como ilustrativa (D40). `carpeta` es la `public/` de donde salen las fotos (la de la aplicación genérica;
  * otra solo en los tests).
  *
- * `prefijo` va delante del nombre de cada foto (`casa-benitez-lapacho.png`). Lo pide un segundo cliente con los mismos productos
- * (Casa Benítez, D67): Payload le cambia el nombre a un archivo que ya existe en la colección, de cualquier cliente, y la búsqueda
- * por nombre de `asegurarFotoConNombre` no lo volvería a encontrar, así que cada carga subiría las 18 otra vez. Perfumería Acosta
+ * `prefijo` va delante del nombre de cada foto (`casa-benitez-lapacho.png`). Lo pedía un segundo cliente con los mismos productos
+ * (Casa Benítez, D67, que se quitó; hoy nadie lo pasa): Payload le cambia el nombre a un archivo que ya existe en la colección, de
+ * cualquier cliente, y la búsqueda por nombre de `asegurarFotoConNombre` no lo volvería a encontrar, así que cada carga subiría las 18 otra vez. Perfumería Acosta
  * sigue sin prefijo: sus fotos ya se cargaron con ese nombre.
  */
 export async function asegurarProductos(payload: Payload, clienta: Clienta, ahora: Date, carpeta: string, prefijo = ""): Promise<Map<string, number>> {

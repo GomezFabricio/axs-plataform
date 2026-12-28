@@ -1,5 +1,5 @@
 import type { CollectionBeforeChangeHook, PayloadRequest } from "payload";
-import { PLANTILLAS, aplicarPlantilla, type ClaveMolde, type GeneracionDelSitio, type Plantilla, type ProductoDeEjemplo } from "@axs/cms-client";
+import { PLANTILLAS, aplicarPlantilla, type ClaveMoldeVigente, type GeneracionDelSitio, type Plantilla, type ProductoDeEjemplo } from "@axs/cms-client";
 import { maximoDeProductos } from "../globals/Parametros";
 import { peticionDelSistema } from "../permisos/actorDeSistema";
 import { idDeRelacion } from "../permisos/persona";
@@ -136,7 +136,7 @@ export const llenarConLaPlantilla: CollectionBeforeChangeHook = async ({ data, o
   const secciones = data["secciones"];
   if (secciones !== undefined && secciones !== null && !(Array.isArray(secciones) && secciones.length === 0)) return data;
   const clave = data["molde"];
-  const plantilla = typeof clave === "string" && Object.hasOwn(PLANTILLAS, clave) ? PLANTILLAS[clave as ClaveMolde] : undefined;
+  const plantilla = typeof clave === "string" && Object.hasOwn(PLANTILLAS, clave) ? PLANTILLAS[clave as ClaveMoldeVigente] : undefined;
   if (!plantilla) return data;
 
   // Un sitio al que nadie le puso nombre nace con el provisorio de su plantilla, si la tiene (el de decants): la regla de publicación

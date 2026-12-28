@@ -1,5 +1,4 @@
 import type { ClavePaleta } from "@axs/cms-client";
-import { PALETA_CASA_BENITEZ_NOCHE, PALETA_CASA_BENITEZ_PIEDRA } from "./casaBenitez";
 import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
 import { PALETA_BANADO, PALETA_LAGUNA, PALETA_LAPACHO, PALETA_NOCHE } from "./marcaPersonal";
 import { PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
@@ -37,13 +36,6 @@ export {
   PALETA_NOCHE,
 } from "./marcaPersonal";
 export { BASE_AZAHAR, BASE_IRIS, BASE_OUD, PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
-export {
-  BASE_CASA_BENITEZ_NOCHE,
-  BASE_CASA_BENITEZ_PIEDRA,
-  PALETA_CASA_BENITEZ_NOCHE,
-  PALETA_CASA_BENITEZ_PIEDRA,
-} from "./casaBenitez";
-
 export { BASE_DECANTS_BOTELLA, BASE_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
 
 /**
@@ -60,9 +52,10 @@ export const PALETAS_DE_SABRINA: Readonly<Record<"sabrinaRosa" | "sabrinaAlterna
  * Los valores de cada paleta del catálogo, por su clave. Viven en código (diseño, sección 16) y
  * esta carpeta no importa React: el CMS los lee para la copia y el adaptador (DP12). Una clave
  * reservada sin diseñar todavía no tiene valores, y ningún molde la lista hasta que los tenga (un
- * test lo exige). Toda paleta trae al menos los tokens del catálogo, que es lo que piden las secciones
- * de catálogo y los básicos; las de Sabrina entran tal cual, con los 76. Quien necesita una paleta que
- * seguro existe la importa por su nombre (`PALETA_SABRINA_ROSA`).
+ * test lo exige); las dos de Casa Benítez, que se quitó (D4 del rediseño de los sitios), tampoco.
+ * Toda paleta trae al menos los tokens del catálogo, que es lo que piden las secciones de catálogo y
+ * los básicos; las de Sabrina entran tal cual, con los 76. Quien necesita una paleta que seguro
+ * existe la importa por su nombre (`PALETA_SABRINA_ROSA`).
  */
 export const PALETAS: Readonly<Partial<Record<ClavePaleta, PaletaDelCatalogo>>> = {
   ...PALETAS_DE_SABRINA,
@@ -73,8 +66,6 @@ export const PALETAS: Readonly<Partial<Record<ClavePaleta, PaletaDelCatalogo>>> 
   azahar: PALETA_AZAHAR,
   iris: PALETA_IRIS,
   oud: PALETA_OUD,
-  casaBenitezPiedra: PALETA_CASA_BENITEZ_PIEDRA,
-  casaBenitezNoche: PALETA_CASA_BENITEZ_NOCHE,
   decantsBotella: PALETA_DECANTS_BOTELLA,
   decantsNoche: PALETA_DECANTS_NOCHE,
 };

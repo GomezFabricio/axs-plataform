@@ -1,4 +1,4 @@
-import { CLAVES_DE_MOLDE, MOLDES, type Ajustes, type Boton } from "@axs/cms-client";
+import { MOLDES, type Ajustes, type Boton } from "@axs/cms-client";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -36,7 +36,7 @@ function coloresDe(html: string, marca: string): { fondo: TokenDelCatalogo; text
 }
 
 /** Las paletas que ofrece algún molde, con su clave. */
-const PALETAS_DE_LOS_MOLDES = [...new Set(CLAVES_DE_MOLDE.flatMap((molde) => MOLDES[molde].paletas))].map((clave) => {
+const PALETAS_DE_LOS_MOLDES = [...new Set(Object.values(MOLDES).flatMap((molde) => molde.paletas))].map((clave) => {
   const paleta = PALETAS[clave];
   if (!paleta) throw new Error(`${clave} no tiene valores`);
   return [clave, paleta] as const;

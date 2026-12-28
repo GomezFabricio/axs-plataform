@@ -2,7 +2,7 @@ import type { Payload, PayloadRequest } from "payload";
 import {
   PLANTILLAS,
   textosDeEjemploDelProducto,
-  type ClaveMolde,
+  type ClaveMoldeVigente,
   type GeneracionDelSitio,
   type Plantilla,
   type TextoDeUnProducto,
@@ -54,7 +54,7 @@ export interface ContextoDePublicacion {
 }
 
 function plantillaDe(molde: unknown): Plantilla | null {
-  return typeof molde === "string" && Object.hasOwn(PLANTILLAS, molde) ? (PLANTILLAS[molde as ClaveMolde] ?? null) : null;
+  return typeof molde === "string" && Object.hasOwn(PLANTILLAS, molde) ? (PLANTILLAS[molde as ClaveMoldeVigente] ?? null) : null;
 }
 
 /** La generación guardada en el documento: los dos textos, o `null` (un sitio sin generación la tiene con los dos vacíos). */

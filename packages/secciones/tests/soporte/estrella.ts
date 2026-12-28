@@ -3,7 +3,7 @@ import { seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import type { ManifiestoDeLujo, MaterialDeSecuencia } from "../../src/lujo";
 
 /**
- * Un producto estrella de prueba: Lapacho, de la muestra del catálogo, con la clave de material de `MATERIAL_DE_LUJO_CASA_BENITEZ`
+ * Un producto estrella de prueba: Lapacho, de la muestra del catálogo, con una clave de material propia de la prueba
  * (`lapacho-secuencia`) y un manifiesto con la secuencia de prueba del paquete: 24 cuadros de un color en el tamaño grande y 18 en
  * el chico (tres de cada cuatro, como el material real), que `pruebas/lujo/servir.mjs` genera al pedirlos.
  */

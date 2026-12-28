@@ -1,5 +1,6 @@
 # Build context: repository root (pnpm workspace).
-# El sitio a medida de decants. Copia del Dockerfile de Casa Benítez (D18, D36), ajustada a esta carpeta. Las fotos del fabricante
+# El sitio a medida de decants. Copia del Dockerfile de Casa Benítez (D18, D36; ese sitio se quitó, D1 del rediseño),
+# ajustada a esta carpeta. Las fotos del fabricante
 # (D35) no entran a la imagen: las manda el CMS. El material de lujo (`public/lujo/`) no está en git y se trae con `pnpm --filter @axs/decants lujo:traer <carpeta>` antes de construir la imagen.
 FROM node:26.12.0-slim AS base
 RUN npm install -g pnpm@10.33.0

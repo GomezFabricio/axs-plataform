@@ -7,7 +7,7 @@ import {
   MOLDES,
   TEXTOS_DE_LAS_FOTOS_DE_PARTIDA,
   esMoldeGenerico,
-  type ClaveMolde,
+  type ClaveMoldeVigente,
   type TipoDeSeccion,
 } from "@axs/cms-client";
 import { text } from "payload/shared";
@@ -24,13 +24,13 @@ function moldeDelDocumento(datos: unknown): unknown {
 
 /**
  * El logo de la cabecera lo dibujan los sitios de un molde genérico (D40) y los de un molde a medida que lo declara
- * (`Molde.ofreceLogo`, sección 14 del sitio de decants): el de Sabrina y el de Casa Benítez no lo ofrecen. Es presentación, y es
+ * (`Molde.ofreceLogo`, sección 14 del sitio de decants): el de Sabrina no lo ofrece. Es presentación, y es
  * opcional: sin logo, la cabecera escribe el nombre del sitio.
  */
 const siElMoldeOfreceLogo: Condition = (datos) => {
   const molde = moldeDelDocumento(datos);
   if (esMoldeGenerico(molde)) return true;
-  return typeof molde === "string" && Object.hasOwn(MOLDES, molde) && MOLDES[molde as ClaveMolde].ofreceLogo === true;
+  return typeof molde === "string" && Object.hasOwn(MOLDES, molde) && MOLDES[molde as ClaveMoldeVigente].ofreceLogo === true;
 };
 
 /**
@@ -48,7 +48,7 @@ export const TIPOS_CON_PRODUCTOS: readonly TipoDeSeccion[] = ["catalogo", "desta
 
 /** Si el molde ofrece alguna sección con productos. Acepta cualquier valor: el molde de un documento llega sin tipar. */
 export function elMoldeMuestraProductos(molde: unknown): boolean {
-  return typeof molde === "string" && Object.hasOwn(MOLDES, molde) && TIPOS_CON_PRODUCTOS.some((tipo) => Object.hasOwn(MOLDES[molde as ClaveMolde].tipos, tipo));
+  return typeof molde === "string" && Object.hasOwn(MOLDES, molde) && TIPOS_CON_PRODUCTOS.some((tipo) => Object.hasOwn(MOLDES[molde as ClaveMoldeVigente].tipos, tipo));
 }
 
 const MARCADOR_DE_LA_FECHA = "{fecha}";
@@ -75,7 +75,7 @@ const soloSiElMoldeMuestraPrecios: Condition = (datos) => {
   return (
     typeof molde === "string" &&
     Object.hasOwn(MOLDES, molde) &&
-    TIPOS_CON_PRECIO.some((tipo) => Object.hasOwn(MOLDES[molde as ClaveMolde].tipos, tipo))
+    TIPOS_CON_PRECIO.some((tipo) => Object.hasOwn(MOLDES[molde as ClaveMoldeVigente].tipos, tipo))
   );
 };
 

@@ -1,4 +1,4 @@
-import { MOLDES, type ClaveMolde } from "@axs/cms-client";
+import { MOLDES, type ClaveMoldeVigente } from "@axs/cms-client";
 import type { PayloadRequest } from "payload";
 import { formatAdminURL } from "payload/shared";
 import { puede } from "../../permisos/motor";
@@ -69,7 +69,7 @@ function inicialDe(texto: string): string {
 /** Lo que dice debajo del nombre de una clienta: el plan del molde de su sitio (`MOLDES[molde].plan`), o nada sin molde. */
 function detalleDelPlan(molde: string | undefined): string | null {
   if (molde === undefined || !Object.hasOwn(MOLDES, molde)) return null;
-  return MOLDES[molde as ClaveMolde].plan === "generico" ? TEXTOS.sitioGenerico : TEXTOS.sitioAMedida;
+  return MOLDES[molde as ClaveMoldeVigente].plan === "generico" ? TEXTOS.sitioGenerico : TEXTOS.sitioAMedida;
 }
 
 function espacioDelMenu(opcion: OpcionDeEspacio, sitios: ReadonlyMap<number, Pick<Sitio, "molde">>): EspacioDelMenu {

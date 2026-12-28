@@ -2,7 +2,7 @@ import type { ContenidoDeSitio } from "@axs/cms-client";
 
 /**
  * Lo que el sitio de decants le sumó al contrato (diseño del sitio de decants, sección 11): todas llegan siempre, nulas, vacías o con
- * el valor de siempre, para que el sitio no pregunte si existen. Acosta y Casa Benítez no las usan, así que «no cambian» quiere decir
+ * el valor de siempre, para que el sitio no pregunte si existen. Acosta no las usa, así que «no cambia» quiere decir
  * que lo publicado, sin estas claves, es igual al de antes de decants (sección 3).
  */
 const CLAVES_NUEVAS_DEL_PRODUCTO = ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba"] as const;

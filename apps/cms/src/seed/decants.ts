@@ -20,9 +20,9 @@ import {
 } from "./muestra";
 
 /**
- * La carga del sitio de decants, el sitio a medida de un negocio de decants (diseño del sitio de decants, sección 7), después de
- * Casa Benítez en `cms:seed`: el cliente `decants` (D16), sus perfumes y el sitio publicado con `contenidoDeDecants` y el molde
- * `decants`. Va casi en el mismo orden que Casa Benítez (D42 de perfumerías): los perfumes antes que las secciones, que los nombran
+ * La carga del sitio de decants, el sitio a medida de un negocio de decants (diseño del sitio de decants, sección 7), al final de
+ * `cms:seed`: el cliente `decants` (D16), sus perfumes y el sitio publicado con `contenidoDeDecants` y el molde `decants`. Va casi
+ * en el mismo orden que Perfumería Acosta (D42 de perfumerías): los perfumes antes que las secciones, que los nombran
  * por su id. La diferencia es que el sitio nace primero, en borrador: sin sitio del molde de decants la colección exige género y
  * familia (D36), y los perfumes del cliente no los tienen.
  *
@@ -268,7 +268,7 @@ export async function cargarElSitioDeDecants(
 
   // Un sitio a medida no tiene lugares del plan (`lugaresDelSitio`): el cliente no necesita adicionales.
   const clienta = await asegurarCliente(payload, { slug, nombre: deReferencia.nombre, lugaresAdicionales: 0 });
-  // El sitio nace antes que los perfumes, a diferencia de Casa Benítez: el molde de decants deja los perfumes sin género ni familia
+  // El sitio nace antes que los perfumes, a diferencia de Perfumería Acosta: el molde de decants deja los perfumes sin género ni familia
   // (D36), y la colección lo juzga por el molde del sitio del cliente; un cliente sin sitio los necesita. Nace como lo crea Axs desde
   // el panel, en borrador y con la plantilla, y más abajo se lo vuelve a guardar publicado con las secciones de referencia.
   if (!(await sitioDe(payload, clienta))) {

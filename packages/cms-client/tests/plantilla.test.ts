@@ -11,7 +11,7 @@ import {
   reemplazar,
   rutasAReemplazar,
   textosQueSiguenDeEjemplo,
-  type ClaveMolde,
+  type ClaveMoldeVigente,
   type DatosDeSitioNuevo,
   type Plantilla,
 } from "../src";
@@ -87,7 +87,7 @@ function textosDeLaSeccion(plantilla: Plantilla, tipo: string): Array<{ ruta: st
 describe("la plantilla de cada molde", () => {
   it("la plantilla tiene una sección por tipo del molde, menos las de lujo, y cumple el contrato después de aplicarla", () => {
     expect(Object.keys(PLANTILLAS)).toEqual(["marcaPersonal", "perfumes", "decants"]);
-    for (const [clave, plantilla] of Object.entries(PLANTILLAS) as Array<[ClaveMolde, Plantilla]>) {
+    for (const [clave, plantilla] of Object.entries(PLANTILLAS) as Array<[ClaveMoldeVigente, Plantilla]>) {
       const molde = MOLDES[clave];
       expect(plantilla.molde).toBe(clave);
       // Las de lujo no nacen de una plantilla: las suma Axs, con los productos y el material que elige (D18 del molde de perfumerías).

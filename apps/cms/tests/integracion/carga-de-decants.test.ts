@@ -16,7 +16,7 @@ import { pedir } from "../soporte/http";
 
 /**
  * La carga del sitio de decants (tarea 13 del sitio de decants): el cliente `decants`, sus perfumes y el sitio publicado con el molde
- * `decants`, en el mismo orden que Casa Benítez (los perfumes primero). Con una carpeta de fotos provisorias y su `catalogo.json`
+ * `decants`, como Perfumería Acosta (los perfumes antes que las secciones). Con una carpeta de fotos provisorias y su `catalogo.json`
  * (D35 y D38) los perfumes son los del brief y suben con la foto del fabricante marcada como ilustrativa (D39); sin ellos, los diez
  * perfumes inventados con los degradés del muestrario. Cada test arma su propia carpeta temporal: ninguno mira la real.
  */

@@ -1,5 +1,5 @@
 import type { Block, CollectionBeforeChangeHook, Field } from "payload";
-import { MOLDES, esTipoDeLujo, type ClaveMolde, type TipoDeLujo } from "@axs/cms-client";
+import { MOLDES, esTipoDeLujo, type ClaveMoldeVigente, type TipoDeLujo } from "@axs/cms-client";
 import { PermisoDenegado } from "../../permisos/errores";
 import { puede } from "../../permisos/motor";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
@@ -104,7 +104,7 @@ export const conservarElLujoAlRestaurar: CollectionBeforeChangeHook = ({ data, o
  * sirve: es otro material. Pura, como las demás de `cadaGuardado.ts`.
  */
 export function reglaDelMaterial(datos: Record<string, unknown>, campos: Field[], bloques: Block[]): Incumplimiento[] {
-  const molde = typeof datos["molde"] === "string" && Object.hasOwn(MOLDES, datos["molde"]) ? MOLDES[datos["molde"] as ClaveMolde] : undefined;
+  const molde = typeof datos["molde"] === "string" && Object.hasOwn(MOLDES, datos["molde"]) ? MOLDES[datos["molde"] as ClaveMoldeVigente] : undefined;
   const secciones = Array.isArray(datos["secciones"]) ? datos["secciones"] : [];
   return recorrerCampos(campos, bloques, datos).flatMap(({ ruta, campo, valor }) => {
     if (campo.custom?.[ES_MATERIAL_DE_LUJO] !== true || valor === undefined || valor === null || valor === "") return [];
