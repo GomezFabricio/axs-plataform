@@ -49,6 +49,11 @@ export const ProductoSchema = z.object({
   imagenDePrueba: MedioSchema.nullable(),
   imagenDelDecant: MedioSchema.nullable(),
   imagenDelDecantIlustrativa: z.boolean(),
+  /**
+   * La dirección de su ficha (`#perfume/<ancla>`), la misma en la vitrina y en la pasarela (ronda 1 de la tarea 4). La calcula el CMS
+   * con todos los perfumes del cliente (`anclasDeProductos`) y no cambia al reordenarlos ni al desactivar otro.
+   */
+  ancla: z.string().min(1),
 });
 
 /**
@@ -66,14 +71,19 @@ export function anclaDeProducto(casa: string, nombre: string): string {
 }
 
 /**
- * El ancla de cada perfume, por su id y en el orden de la lista (DP9 del rediseño): la de «<casa> <nombre>», y a un perfume que repite
- * una ya tomada (misma casa y mismo nombre) se le suma `-<id>`. Las usan la vitrina y la pasarela para que una ficha tenga su dirección.
- * Dos perfumes nunca comparten ancla, ni por el sufijo.
+ * El ancla de cada perfume, por su id (DP9 del rediseño): la de «<casa> <nombre>», y a un perfume que repite una ya tomada (misma
+ * casa y mismo nombre) se le suma `-<id>`. Quien se queda con la forma sin sufijo es el de id más bajo, no el primero de la lista:
+ * la lista se recorre por id ascendente, así reordenar los perfumes en el panel no cambia ningún ancla y un enlace compartido sigue
+ * abriendo el mismo perfume. Dos perfumes nunca comparten ancla, ni por el sufijo.
+ *
+ * Hay que pasarle **todos** los perfumes del cliente, activos o no: con una lista parcial un repetido recibiría otra ancla que en
+ * otra sección. Por eso la calcula el CMS una vez por sitio y la manda en cada producto (`Producto.ancla`); ninguna sección la
+ * calcula por su lado.
  */
 export function anclasDeProductos(productos: ReadonlyArray<{ id: number; casa: string; nombre: string }>): ReadonlyMap<number, string> {
   const anclas = new Map<number, string>();
   const tomadas = new Set<string>();
-  for (const { id, casa, nombre } of productos) {
+  for (const { id, casa, nombre } of [...productos].sort((a, b) => a.id - b.id)) {
     let ancla = anclaDeProducto(casa, nombre);
     while (tomadas.has(ancla)) ancla = `${ancla}-${id}`;
     tomadas.add(ancla);

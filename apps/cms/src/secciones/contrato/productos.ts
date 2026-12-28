@@ -7,6 +7,7 @@ import {
   ETIQUETAS_DE_MOMENTO,
   MOMENTOS,
   ProductoSchema,
+  anclaDeProducto,
   textosDeEjemploDelProducto,
   type ClaveMoldeVigente,
   type FamiliaOlfativa,
@@ -95,6 +96,7 @@ export function aProducto(producto: Producto, contexto: ContextoDeArmado): Produ
     // de la de prueba. Nunca silueta: nula si falta, si no está poblada o si es de otro cliente, también en la vista previa.
     imagenDelDecant: aMedioOpcional(producto.imagenDelDecant, contexto.clientaId),
     imagenDelDecantIlustrativa: esFotoIlustrativa(producto.imagenDelDecant, contexto.clientaId),
+    ancla: contexto.anclas?.get(producto.id) ?? anclaDeProducto(producto.casa, producto.nombre),
   });
   return armado.success ? armado.data : null;
 }

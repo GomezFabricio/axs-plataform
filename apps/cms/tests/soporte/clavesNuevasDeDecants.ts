@@ -5,7 +5,7 @@ import type { ContenidoDeSitio } from "@axs/cms-client";
  * el valor de siempre, para que el sitio no pregunte si existen. Acosta no las usa, así que «no cambia» quiere decir
  * que lo publicado, sin estas claves, es igual al de antes de decants (sección 3).
  */
-const CLAVES_NUEVAS_DEL_PRODUCTO = ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa"] as const;
+const CLAVES_NUEVAS_DEL_PRODUCTO = ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa", "ancla"] as const;
 const CLAVES_NUEVAS_DE_LA_PORTADA = ["enfasis", "giro", "textos"] as const;
 const CLAVES_NUEVAS_DEL_CATALOGO = ["gruposDeFiltros", "minimoParaFiltros", "ayuda"] as const;
 const TEXTOS_NUEVOS_DEL_CATALOGO = [
@@ -45,7 +45,7 @@ function quitarDelProducto(producto: unknown): void {
 
 /**
  * El mismo contenido sin las claves que sumó el sitio de decants: de cada producto `notasSimples`, `paraCuando`, `numeroDeBotella`,
- * `imagenIlustrativa`, `imagenDePrueba`, `imagenDelDecant` e `imagenDelDecantIlustrativa` (rediseño de los sitios); de la portada `enfasis`, `giro` y `textos`
+ * `imagenIlustrativa`, `imagenDePrueba`, `imagenDelDecant`, `imagenDelDecantIlustrativa` y `ancla` (rediseño de los sitios); de la portada `enfasis`, `giro` y `textos`
  * (tarea 3 del rediseño); del catálogo `gruposDeFiltros`, `minimoParaFiltros` y los textos `paraCuando`, `botella` y
  * `prueba`, y desde la tarea 4 del rediseño la `ayuda` y los once textos de la vitrina; de la pasarela `nota` (tarea 17), la `bajada` y los
  * cinco textos de los giros; de «Qué es un decant» las `medidas`; de los enlaces la `imagen`; de los ajustes `textosDeFotos`. No toca el original. Sirve también para el JSON que servía el CMS antes de decants (que

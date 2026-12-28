@@ -1,3 +1,4 @@
+import { sql } from "@payloadcms/db-postgres";
 import type { Condition, Field, GroupField } from "payload";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -427,6 +428,66 @@ describe("la pasarela de giros pide un catálogo en vitrina (DP15)", () => {
       const respuesta = await publicar(titular, sitio);
 
       expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+    });
+  });
+});
+
+describe("el ancla de cada perfume llega en el producto, la misma en toda sección (I1 de la ronda 1)", () => {
+  /** Tres perfumes del cliente: dos con la misma casa y el mismo nombre (el de id más bajo primero) y uno distinto. */
+  async function conRepetidos(clienta: Clienta): Promise<{ bajo: Producto; alto: Producto; otro: Producto }> {
+    const bajo = await crearProducto(clienta, { nombre: "9pm", casa: "Afnan" });
+    const alto = await crearProducto(clienta, { nombre: "9pm", casa: "Afnan" });
+    const otro = await crearProducto(clienta, { nombre: "Asad Bourbon", casa: "Lattafa" });
+    return { bajo, alto, otro };
+  }
+
+  function anclasDelCatalogo(contenido: ContenidoDeSitio): Record<number, string> {
+    return Object.fromEntries(seccionDe(contenido, "catalogo").productos.map((producto) => [producto.id, producto.ancla]));
+  }
+
+  it("el de id más bajo se queda con el ancla sin sufijo y el otro suma su id, sin importar el orden del panel", async () => {
+    const clienta = await crearClienta();
+    const { bajo, alto, otro } = await conRepetidos(clienta);
+    await sitioDeDecants(clienta, [catalogo("grilla")]);
+    const delante = anclasDelCatalogo(await contenidoPublicado(clienta));
+
+    // El cliente pone el repetido de id más alto primero en el panel.
+    await payload.db.drizzle.execute(sql`UPDATE productos SET _order = '0' WHERE id = ${alto.id}`);
+    const reordenado = await contenidoPublicado(clienta);
+    const despues = anclasDelCatalogo(reordenado);
+
+    expect(seccionDe(reordenado, "catalogo").productos[0]?.id, "el repetido de id más alto quedó primero").toBe(alto.id);
+
+    expect(delante).toEqual({ [bajo.id]: "afnan-9pm", [alto.id]: `afnan-9pm-${alto.id}`, [otro.id]: "lattafa-asad-bourbon" });
+    expect(despues).toEqual(delante);
+  });
+
+  it("desactivar el repetido de id más bajo no cambia el ancla del otro, aunque el desactivado no se vea", async () => {
+    const clienta = await crearClienta();
+    const { bajo, alto } = await conRepetidos(clienta);
+    await sitioDeDecants(clienta, [catalogo("grilla")]);
+    const antes = anclasDelCatalogo(await contenidoPublicado(clienta));
+
+    await payload.update({ collection: "productos", id: bajo.id, data: { activo: false }, overrideAccess: true, depth: 0 });
+    const despues = anclasDelCatalogo(await contenidoPublicado(clienta));
+
+    expect(antes[alto.id]).toBe(`afnan-9pm-${alto.id}`);
+    expect(despues[bajo.id]).toBeUndefined();
+    expect(despues[alto.id]).toBe(antes[alto.id]);
+  });
+
+  it("la pasarela y el catálogo en vitrina entregan la misma ancla del mismo perfume, aunque la pasarela no traiga al repetido de id más bajo", async () => {
+    await conLasVariantesNuevas(async () => {
+      const clienta = await crearClienta();
+      const { alto, otro } = await conRepetidos(clienta);
+      await sitioDeDecants(clienta, [catalogo("vitrina"), pasarela([alto, otro])]);
+
+      const contenido = await contenidoPublicado(clienta);
+
+      const delCatalogo = anclasDelCatalogo(contenido);
+      const enLaPasarela = Object.fromEntries(seccionDe(contenido, "pasarelaDeProductos").diapositivas.map(({ producto }) => [producto.id, producto.ancla]));
+      expect(enLaPasarela).toEqual({ [alto.id]: `afnan-9pm-${alto.id}`, [otro.id]: "lattafa-asad-bourbon" });
+      for (const [id, ancla] of Object.entries(enLaPasarela)) expect(delCatalogo[Number(id)], id).toBe(ancla);
     });
   });
 });

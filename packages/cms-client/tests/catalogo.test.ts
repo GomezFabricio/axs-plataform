@@ -1024,14 +1024,14 @@ describe("las anclas de los perfumes (G4 y DP9 del rediseño)", () => {
     expect(anclaDeProducto("***", "???")).toBe("perfume");
   });
 
-  it("anclasDeProductos da una por producto, con el id como clave y en el orden de la lista", () => {
+  it("anclasDeProductos da una por producto, con el id como clave y por id ascendente, no por el orden de la lista", () => {
     const anclas = anclasDeProductos([
       { id: 7, casa: "Afnan", nombre: "9pm" },
       { id: 3, casa: "Lattafa", nombre: "Asad Bourbon" },
     ]);
     expect([...anclas]).toEqual([
-      [7, "afnan-9pm"],
       [3, "lattafa-asad-bourbon"],
+      [7, "afnan-9pm"],
     ]);
   });
 
@@ -1045,6 +1045,21 @@ describe("las anclas de los perfumes (G4 y DP9 del rediseño)", () => {
     expect(anclas.get(9)).toBe("afnan-9pm-9");
     expect(anclas.get(12)).toBe("afnan-9pm-12");
     expect(new Set(anclas.values()).size).toBe(3);
+  });
+
+  it("el id más bajo se queda con el ancla sin sufijo, esté donde esté en la lista: la lista al revés da las mismas anclas (I1 de la ronda 1)", () => {
+    const perfumes = [
+      { id: 4, casa: "Afnan", nombre: "9pm" },
+      { id: 9, casa: "Afnan", nombre: "9pm" },
+      { id: 12, casa: "Afnan", nombre: "9pm" },
+      { id: 5, casa: "Lattafa", nombre: "Asad Bourbon" },
+    ];
+
+    const derecha = anclasDeProductos(perfumes);
+    const alReves = anclasDeProductos([...perfumes].reverse());
+
+    expect(Object.fromEntries(alReves)).toEqual(Object.fromEntries(derecha));
+    expect(Object.fromEntries(derecha)).toEqual({ 4: "afnan-9pm", 9: "afnan-9pm-9", 12: "afnan-9pm-12", 5: "lattafa-asad-bourbon" });
   });
 
   it("un perfume cuyo ancla con el id choca con la de otro sigue siendo único", () => {

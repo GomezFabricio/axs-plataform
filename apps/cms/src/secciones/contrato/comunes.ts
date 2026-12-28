@@ -24,6 +24,13 @@ export interface ContextoDeArmado {
   clientaId: number;
   productos?: readonly Producto[];
   /**
+   * El ancla de cada producto del cliente por su id (`anclasDeProductos` de `@axs/cms-client`), calculada sobre **todos** sus
+   * productos, activos o no, y no sobre los que muestra alguna sección: así la vitrina y la pasarela dan la misma dirección al mismo
+   * perfume y no cambia al reordenar ni al desactivar otro (ronda 1 de la tarea 4 del rediseño). La busca quien arma el contexto
+   * (`anclasDelSitio`). Sin ella, el armado usa la del propio perfume, sin sufijo.
+   */
+  anclas?: ReadonlyMap<number, string>;
+  /**
    * El molde del sitio: de él salen las decisiones que el sitio no toma (hoy, desde cuántos productos filtra el catálogo). Sin
    * él valen las de siempre.
    */

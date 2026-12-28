@@ -1,6 +1,7 @@
 import { TIPOS_DE_DECANTS, type TipoDeDecants } from "../catalogo/decants/claves";
 import { MAXIMO_DE_COMBOS } from "../catalogo/decants/esquemas";
 import { MOLDE_DECANTS } from "../catalogo/decants/molde";
+import { anclasDeProductos } from "../catalogo/producto";
 import {
   ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
@@ -44,7 +45,7 @@ export type SeccionesDeDecants = { readonly [K in TipoDeDecants]: SeccionDe<K> }
  * Un perfume de prueba: lo que se carga en la colección de productos, en la forma del contrato y con su `slug` explícito (en
  * minúsculas, sin tildes, con guiones), con el que la carga busca su foto provisoria. Sin id ni foto: los pone quien lo carga.
  */
-export interface ProductoDeDecants extends Omit<Producto, "id" | "imagen" | "imagenIlustrativa" | "imagenDePrueba" | "imagenDelDecant" | "imagenDelDecantIlustrativa"> {
+export interface ProductoDeDecants extends Omit<Producto, "id" | "imagen" | "imagenIlustrativa" | "imagenDePrueba" | "imagenDelDecant" | "imagenDelDecantIlustrativa" | "ancla"> {
   slug: string;
 }
 
@@ -158,7 +159,13 @@ function armado(producto: ProductoDeDecants): Producto {
     imagenDePrueba: null,
     imagenDelDecant: null,
     imagenDelDecantIlustrativa: false,
+    ancla: anclaDelFixture(PRODUCTOS_DE_DECANTS, posicion + 1),
   };
+}
+
+/** El ancla que le toca a un perfume de prueba: la del CMS, con todos los perfumes del cliente y el id como posición desde 1. */
+function anclaDelFixture(perfumes: readonly ProductoDeDecants[], id: number): string {
+  return anclasDeProductos(perfumes.map(({ casa, nombre }, i) => ({ id: i + 1, casa, nombre }))).get(id)!;
 }
 
 /**

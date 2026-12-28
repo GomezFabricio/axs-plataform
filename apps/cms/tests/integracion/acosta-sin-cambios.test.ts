@@ -275,7 +275,7 @@ describe("Acosta no cambia con los campos de decants", () => {
 
     expect(conLujo, "no toca el original").toEqual(original);
     const texto = JSON.stringify(sin);
-    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa", "gruposDeFiltros", "minimoParaFiltros", "textosDeFotos", "botella", "prueba", "enfasis", "giro", "ayuda", "medidas", "verLaFicha", "presentacion", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando", "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "mensajeQueSeAbre", "etiquetaLeyenda", "pausar", "seguir", "verElGiro", "indice"]) {
+    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa", "ancla", "gruposDeFiltros", "minimoParaFiltros", "textosDeFotos", "botella", "prueba", "enfasis", "giro", "ayuda", "medidas", "verLaFicha", "presentacion", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando", "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "mensajeQueSeAbre", "etiquetaLeyenda", "pausar", "seguir", "verElGiro", "indice"]) {
       expect(texto, clave).not.toContain(`"${clave}"`);
     }
     // Los `textos` de la portada salen y los del catálogo se quedan: solo la portada pierde la clave.

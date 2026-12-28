@@ -9,6 +9,7 @@ import {
   type Genero,
 } from "../catalogo/productos";
 import type { TipoDeCatalogo } from "../catalogo/claves";
+import { anclaDeProducto, anclasDeProductos } from "../catalogo/producto";
 import type { ContenidoDeSitio, Medio, Precio, Producto } from "../tipos";
 import { aLargo, varios, type SeccionesDe } from "./marcaPersonal";
 
@@ -59,7 +60,7 @@ export type SeccionesDePerfumes = SeccionesDe<(typeof TIPOS_CON_FIXTURE_DE_PERFU
  * quien lo carga.
  */
 export interface ProductoDeDemostracion
-  extends Omit<Producto, "id" | "imagen" | "genero" | "familia" | "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba" | "imagenDelDecant" | "imagenDelDecantIlustrativa"> {
+  extends Omit<Producto, "id" | "imagen" | "genero" | "familia" | "notasSimples" | "paraCuando" | "numeroDeBotella" | "imagenIlustrativa" | "imagenDePrueba" | "imagenDelDecant" | "imagenDelDecantIlustrativa" | "ancla"> {
   slug: string;
   /** Los 18 de demostración tienen género y familia: la carga los guarda tal cual. */
   genero: NonNullable<Producto["genero"]>;
@@ -159,7 +160,8 @@ function fotoDe(producto: ProductoDeDemostracion, posicion: number): Medio {
 function armado(producto: ProductoDeDemostracion): Producto {
   const posicion = PRODUCTOS_DE_DEMOSTRACION.indexOf(producto);
   const { slug: _slug, ...resto } = producto;
-  return { ...resto, ...structuredClone(SIN_DATOS_DE_DECANTS), id: posicion + 1, imagen: fotoDe(producto, posicion) };
+  const ancla = anclasDeProductos(PRODUCTOS_DE_DEMOSTRACION.map(({ casa, nombre }, i) => ({ id: i + 1, casa, nombre }))).get(posicion + 1)!;
+  return { ...resto, ...structuredClone(SIN_DATOS_DE_DECANTS), id: posicion + 1, imagen: fotoDe(producto, posicion), ancla };
 }
 
 function porNombre(nombre: string): ProductoDeDemostracion {
@@ -517,11 +519,14 @@ const MAXIMO_DE_HORARIOS = 7;
  * Un producto con cada texto en el tope de la colección de productos (nombre 60, casa 40, descripción 200, cada nota 80 y cada
  * etiqueta 20) y sus seis presentaciones, con promoción: el caso más largo que una sección tiene que dibujar.
  */
+const NOMBRE_MAXIMO = aLargo("Flor de Mburucuyá edición de invierno", 60);
+const CASA_MAXIMA = aLargo("Atelier Pirané de Formosa", 40);
+
 function productoMaximo(id: number): Producto {
   return {
     id,
-    nombre: aLargo("Flor de Mburucuyá edición de invierno", 60),
-    casa: aLargo("Atelier Pirané de Formosa", 40),
+    nombre: NOMBRE_MAXIMO,
+    casa: CASA_MAXIMA,
     descripcion: aLargo("Frutal y ácido, con la flor del mburucuyá que trepa los alambrados del barrio", 200),
     genero: { clave: "femenino", etiqueta: ETIQUETAS_DE_GENERO.femenino },
     familia: { clave: "aromatica", etiqueta: ETIQUETAS_DE_FAMILIA_OLFATIVA.aromatica },
@@ -536,6 +541,7 @@ function productoMaximo(id: number): Producto {
     })),
     ...structuredClone(SIN_DATOS_DE_DECANTS),
     imagen: { url: `/muestrario/foto-${(id % 6) + 1}.png`, textoAlternativo: aLargo("Frasco de Flor de Mburucuyá, de Atelier Pirané", 120) },
+    ancla: anclaDeProducto(CASA_MAXIMA, NOMBRE_MAXIMO),
   };
 }
 

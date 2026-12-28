@@ -513,7 +513,16 @@ describe("los productos del armado", () => {
       imagenDePrueba: null,
       imagenDelDecant: null,
       imagenDelDecantIlustrativa: false,
+      ancla: "velarde-perfume-1",
     });
+  });
+
+  it("el ancla del producto es la que trae el contexto, calculada con todos los perfumes del cliente; sin ella, la del propio perfume", () => {
+    const delContexto = { ...contexto([]), anclas: new Map([[1, "velarde-perfume-1-1"]]) };
+
+    expect(aProducto(producto(1), delContexto)?.ancla).toBe("velarde-perfume-1-1");
+    expect(aProducto(producto(2), delContexto)?.ancla, "uno que el contexto no nombra").toBe("velarde-perfume-2");
+    expect(aProducto(producto(1), contexto([]))?.ancla).toBe("velarde-perfume-1");
   });
 
   it("un producto sin género ni familia sale con los dos nulos: el vacío y lo no guardado son lo mismo", () => {

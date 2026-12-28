@@ -577,6 +577,18 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(ProductoSchema.safeParse({ ...producto, imagenIlustrativa: "si" }).success).toBe(false);
   });
 
+  it("un producto trae siempre su ancla, no vacía, y las de los de demostración son únicas", () => {
+    const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
+    expect(ProductoSchema.safeParse(producto).success).toBe(true);
+    expect(producto.ancla).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    const { ancla: _ancla, ...sinAncla } = producto;
+    expect(ProductoSchema.safeParse(sinAncla).success, "sin la clave").toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, ancla: "" }).success, "vacía").toBe(false);
+    const anclas = seccionesDeMuestraDePerfumes.catalogo.productos.map((entregado) => entregado.ancla);
+    expect(new Set(anclas).size).toBe(anclas.length);
+    expect(anclas.length).toBe(PRODUCTOS_DE_DEMOSTRACION.length);
+  });
+
   it("la foto del decant es un medio o nada, y su marca es un booleano", () => {
     const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
     expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: { url: "/d.webp", textoAlternativo: "El decant solo" }, imagenDelDecantIlustrativa: true }).success).toBe(true);
