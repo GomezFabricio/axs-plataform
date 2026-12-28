@@ -28,6 +28,7 @@ describe("las variables que el sitio le pone al paquete", () => {
     expect(GLOBALS).toMatch(/^\s*--radio-sm:\s*4px;/m);
     expect(GLOBALS).toMatch(/^\s*--radio-lg:\s*12px;/m);
     expect(GLOBALS).toMatch(/^\s*--radio-pill:\s*6px;/m);
-    expect(GLOBALS).toMatch(/^\s*--alto-de-cabecera:\s*76px;/m);
+    expect(GLOBALS).toMatch(/^\s*--alto-minimo-de-cabecera:\s*76px;/m);
+    expect(GLOBALS).toMatch(/^\s*--alto-de-cabecera:\s*var\(--alto-minimo-de-cabecera\);/m);
   });
 });

@@ -210,4 +210,27 @@ describe("un salto a una sección", () => {
     const lenis = Lenis.mock.results.at(-1)!.value as { scrollTo: ReturnType<typeof vi.fn> };
     expect(lenis.scrollTo).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["Ctrl", { ctrlKey: true }],
+    ["Cmd", { metaKey: true }],
+    ["Mayús", { shiftKey: true }],
+    ["Alt", { altKey: true }],
+    ["el botón del medio", { button: 1 }],
+  ] as const)("un clic con %s es del navegador (abrir en otra pestaña o ventana): no lo toca", async (_nombre, modificador) => {
+    await montar("suave");
+    const seccion = document.createElement("section");
+    seccion.id = "catalogo";
+    const enlace = document.createElement("a");
+    enlace.href = "#catalogo";
+    document.body.append(seccion, enlace);
+    let prevenido: boolean | null = null;
+    document.addEventListener("click", (evento) => void (prevenido = evento.defaultPrevented), { once: true });
+
+    enlace.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ...modificador }));
+
+    const lenis = Lenis.mock.results.at(-1)!.value as { scrollTo: ReturnType<typeof vi.fn> };
+    expect(lenis.scrollTo).not.toHaveBeenCalled();
+    expect(prevenido).toBe(false);
+  });
 });

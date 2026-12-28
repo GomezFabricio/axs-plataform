@@ -28,9 +28,12 @@ const CURVA = "cubic-bezier(0.22, 1, 0.36, 1)";
  * sombra del acento, como en la maqueta.
  *
  * Ningún contenedor lleva `overflow`: rompería lo `sticky` de la cabecera y de las secciones (`tests/sticky.test.tsx`). El nombre más
- * largo (30 caracteres) baja de tamaño y entra en dos líneas. En el celular el menú no se ve (la maqueta lo deja para la pantalla
+ * largo (30 caracteres) baja de tamaño y entra en dos líneas. La fila mide como mínimo el alto de la hoja
+ * (`--alto-minimo-de-cabecera`) y crece con su contenido; el alto que escribe `MarcaSobreElEstudio` al crecer (`--alto-de-cabecera`)
+ * no se usa acá, así la cabecera puede volver a achicarse. En el celular el menú no se ve (la maqueta lo deja para la pantalla
  * ancha) y, debajo de 480 px, el botón se achica hasta la mitad de la fila y parte su texto en dos líneas (el `!important` le gana al
- * estilo en línea del botón).
+ * estilo en línea del botón), nunca por debajo de su palabra más larga: con un nombre largo a 360 px, «Escribinos» se salía del botón
+ * y achica el logotipo, que parte sus líneas.
  */
 const HOJA = `[data-cabecera-decants] {
   position: sticky;
@@ -74,7 +77,7 @@ html[data-sobre-estudio] [data-cabecera-decants]::after {
   gap: 2rem;
   box-sizing: border-box;
   max-width: var(--ancho-del-contenido, 1360px);
-  min-height: var(--alto-de-cabecera);
+  min-height: var(--alto-minimo-de-cabecera);
   margin-inline: auto;
   padding-block: 8px;
   padding-inline: var(--margen, 20px);
@@ -181,10 +184,13 @@ html[data-sobre-estudio] [data-cabecera-decants]::after {
 @media (max-width: 479px) {
   [data-cabecera-decants] [data-boton-de-accion] {
     flex-shrink: 1;
-    min-width: 0;
+    min-width: min-content;
     max-width: 50%;
     padding: 10px 14px !important;
     gap: 8px !important;
+  }
+  [data-cabecera-decants] [data-nombre][data-largo] {
+    font-size: 1rem;
   }
 }`;
 

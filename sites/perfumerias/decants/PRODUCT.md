@@ -46,8 +46,9 @@ clara con el verde botella como único acento y una banda verde muy oscura de es
 - **Diales.** Variación baja a media, densidad baja. Motion bajo en la parte clara (estilos `suave` o `sin-animacion`): las fotos grandes
   se acercan al entrar y nada más. La excepción son los **giros** de la portada y de la sección de lujo: cada perfume gira en bucle de
   ida y vuelta, sin fin, mientras se ve, con un control «Pausar el giro» / «Seguir el giro» que los pausa a todos a la vez (WCAG 2.2.2,
-  D7 y D17 del rediseño). Con menos movimiento, `sin-animacion`, ahorro de datos o conexión lenta no arranca ninguno solo: queda el
-  cuadro quieto y «Ver el giro» pone en bucle solo ese. La pausa no se guarda entre visitas.
+  D7 y D17 del rediseño). Con menos movimiento o `sin-animacion` no arranca ninguno solo: queda el cuadro quieto y «Ver el giro» pone
+  en bucle solo ese. Con ahorro de datos o una conexión lenta no hay video: queda el cuadro, sin control. La pausa no se guarda entre
+  visitas.
 - **Paletas.** Dos, con un solo acento cada una (`packages/secciones/src/paletas/decants.ts`):
   - `decantsBotella` (Botella, la de partida): fondo casi blanco con un leve tinte verde y el verde botella `#1E3B34` como único acento.
   - `decantsNoche` (Noche): la misma botella llevada a la noche, con el verde en claro como acento.
@@ -65,7 +66,9 @@ clara con el verde botella como único acento y una banda verde muy oscura de es
   `data-cifra` (precios, «5 ml», números de botella) van angostas y gruesas (`font-stretch: 66%`, 760, números tabulares; los de
   botella, 62 % y 800), como la etiqueta impresa de un decant; las palabras del precio («desde») quedan en el ancho del texto. Se
   precarga solo Piazzolla.
-- **Cabecera.** Pegada arriba, de 76 px (64 en el celular, `--alto-de-cabecera`): el logotipo, el menú y el botón de WhatsApp. El menú
+- **Cabecera.** Pegada arriba, de 76 px como mínimo (64 en el celular, `--alto-minimo-de-cabecera`): el logotipo, el menú y el botón de
+  WhatsApp. Si crece con su contenido (un descriptor en dos líneas, un nombre largo), la página descuenta lo que mide
+  (`--alto-de-cabecera`, que escribe `components/MarcaSobreElEstudio.tsx`). El menú
   lleva a las secciones de `menuDeLaCabecera` del molde (el catálogo, «Cómo pedir» y las preguntas) que la página muestra, con el
   título de cada una (D23 del rediseño); en el celular no se ve.
 - **Logotipo.** Sin logo cargado, la cabecera dibuja el nombre del sitio en Piazzolla y en `--acento-texto`, con la gota final como un

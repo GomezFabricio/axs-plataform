@@ -53,8 +53,14 @@ function raiz(): { siempre: string; celular: string } {
 
 describe("los tokens del sitio", () => {
   it("el alto de la cabecera es el de la maqueta: 76 px y, en el celular, 64 px", () => {
-    expect(raiz().siempre).toMatch(/--alto-de-cabecera:\s*76px;/);
-    expect(raiz().celular).toMatch(/--alto-de-cabecera:\s*64px;/);
+    expect(raiz().siempre).toMatch(/--alto-minimo-de-cabecera:\s*76px;/);
+    expect(raiz().celular).toMatch(/--alto-minimo-de-cabecera:\s*64px;/);
+  });
+
+  it("el alto que usan las secciones parte del de la hoja; si la cabecera mide más, lo escribe en <html> `MarcaSobreElEstudio`", () => {
+    expect(raiz().siempre).toMatch(/--alto-de-cabecera:\s*var\(--alto-minimo-de-cabecera\);/);
+    // El celular cambia solo el mínimo: el alto lo sigue.
+    expect(raiz().celular).not.toContain("--alto-de-cabecera:");
   });
 
   it("los radios de la maqueta: 4, 12 y 6 px", () => {

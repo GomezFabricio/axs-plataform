@@ -52,12 +52,51 @@ function cruzar(elemento: Element, cruza: boolean) {
   act(() => observador.callback([{ target: elemento, isIntersecting: cruza } as IntersectionObserverEntry], {} as IntersectionObserver));
 }
 
+/** Los `ResizeObserver` que se crearon y qué miran: el test les dice cuánto mide la cabecera. */
+const medidores: { callback: ResizeObserverCallback; observados: Set<Element>; desconectado: boolean }[] = [];
+
+class MedidorDePrueba {
+  readonly estado: (typeof medidores)[number];
+  constructor(callback: ResizeObserverCallback) {
+    this.estado = { callback, observados: new Set(), desconectado: false };
+    medidores.push(this.estado);
+  }
+  observe(elemento: Element) {
+    this.estado.observados.add(elemento);
+  }
+  unobserve(elemento: Element) {
+    this.estado.observados.delete(elemento);
+  }
+  disconnect() {
+    this.estado.desconectado = true;
+    this.estado.observados.clear();
+  }
+}
+
+/** Cuenta que la cabecera pasó a medir `alto` px, como lo diría el navegador al llegar la fuente o al partir el descriptor. */
+function medirLaCabecera(alto: number) {
+  const cabecera = document.querySelector("[data-cabecera-decants]")!;
+  const medidor = medidores.find((candidato) => !candidato.desconectado && candidato.observados.has(cabecera));
+  if (medidor === undefined) throw new Error("nadie mide la cabecera");
+  const entrada = { target: cabecera, borderBoxSize: [{ blockSize: alto, inlineSize: 1440 }] } as unknown as ResizeObserverEntry;
+  act(() => medidor.callback([entrada], {} as ResizeObserver));
+}
+
+const altoEscrito = () => document.documentElement.style.getPropertyValue("--alto-de-cabecera");
+
+/** La hoja del sitio, con el alto de la cabecera de escritorio (`app/globals.css`). */
+const hojaDelSitio = document.createElement("style");
+hojaDelSitio.textContent = ":root { --alto-minimo-de-cabecera: 76px; --alto-de-cabecera: var(--alto-minimo-de-cabecera); }";
+
 const raices: Root[] = [];
 let escuchaDelScroll: { mock: { calls: unknown[][] }; mockRestore: () => void };
 
 beforeEach(() => {
   observadores.length = 0;
+  medidores.length = 0;
+  document.head.append(hojaDelSitio);
   vi.stubGlobal("IntersectionObserver", ObservadorDePrueba);
+  vi.stubGlobal("ResizeObserver", MedidorDePrueba);
   escuchaDelScroll = vi.spyOn(window, "addEventListener");
 });
 
@@ -66,7 +105,9 @@ afterEach(async () => {
   vi.unstubAllGlobals();
   escuchaDelScroll.mockRestore();
   document.body.replaceChildren();
+  hojaDelSitio.remove();
   delete document.documentElement.dataset.sobreEstudio;
+  document.documentElement.style.removeProperty("--alto-de-cabecera");
 });
 
 /** La página: la cabecera, `bandas` secciones del estudio y una clara debajo. Con otras `secciones`, la cabecera cambia de firma. */
@@ -174,5 +215,79 @@ describe("la cabecera sobre la banda de estudio", () => {
 
     expect(observadores.every((observador) => observador.desconectado)).toBe(true);
     expect(document.documentElement.hasAttribute("data-sobre-estudio")).toBe(false);
+  });
+
+  it("la línea se mide con el documento como raíz: así vale también dentro de la vista al costado del editor, que es otro origen", async () => {
+    await montar();
+
+    expect(vivos()[0]!.opciones?.root).toBe(document);
+  });
+});
+
+describe("el alto de la cabecera sigue a la cabecera", () => {
+  it("una cabecera más alta que la de la hoja (el descriptor en dos líneas, un nombre largo) escribe su alto en <html>", async () => {
+    await montar();
+
+    medirLaCabecera(83);
+
+    expect(altoEscrito()).toBe("83px");
+  });
+
+  it("con el alto de la hoja no escribe nada: valen los 76 y 64 px de la hoja", async () => {
+    await montar();
+
+    medirLaCabecera(76);
+    expect(altoEscrito()).toBe("");
+
+    medirLaCabecera(83);
+    medirLaCabecera(76);
+    expect(altoEscrito()).toBe("");
+  });
+
+  it("un alto con decimales se redondea para arriba: nada queda tapado", async () => {
+    await montar();
+
+    medirLaCabecera(82.3);
+
+    expect(altoEscrito()).toBe("83px");
+  });
+
+  it("cuando cambia el alto, la línea del estudio se vuelve a armar debajo de la cabecera nueva", async () => {
+    await montar();
+
+    medirLaCabecera(83);
+
+    expect(vivos()).toHaveLength(1);
+    const [, arriba, abajo] = /^-(\d+)px 0px -(\d+)px 0px$/.exec(vivos()[0]!.opciones?.rootMargin ?? "") ?? [];
+    expect(Number(arriba)).toBe(83);
+    expect(window.innerHeight - Number(arriba) - Number(abajo)).toBe(1);
+  });
+
+  it("sin bandas de estudio, igual sigue el alto (lo usan los saltos y las preguntas abiertas)", async () => {
+    await montar(0);
+
+    medirLaCabecera(83);
+
+    expect(altoEscrito()).toBe("83px");
+  });
+
+  it("sin ResizeObserver no escribe nada: quedan los valores de la hoja", async () => {
+    vi.stubGlobal("ResizeObserver", undefined);
+
+    await montar();
+
+    expect(medidores).toHaveLength(0);
+    expect(altoEscrito()).toBe("");
+  });
+
+  it("al desmontar, deja de medir y saca el alto escrito", async () => {
+    const { raiz } = await montar();
+    medirLaCabecera(83);
+
+    await act(async () => raiz.unmount());
+    raices.splice(raices.indexOf(raiz), 1);
+
+    expect(medidores.every((medidor) => medidor.desconectado)).toBe(true);
+    expect(altoEscrito()).toBe("");
   });
 });

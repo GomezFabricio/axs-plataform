@@ -36,8 +36,10 @@ export function LenisProvider({ children }: { children: React.ReactNode }) {
     // un corte seco. El aire de arriba es el `scroll-margin-top` de la sección (`:where(section[id])` en app/globals.css: el alto de
     // la cabecera, que va pegada arriba y la taparía), que Lenis 1.3 ya descuenta al ir a un elemento: no se le pasa otro.
     function onClick(evento: MouseEvent) {
-      // Un clic que ya atendió otro (la tarjeta de la vitrina abre su ficha y lo previene) no es un salto.
+      // Un clic que ya atendió otro (la tarjeta de la vitrina abre su ficha y lo previene) no es un salto, y uno con Ctrl, Cmd, Mayús o
+      // Alt, o con otro botón, es del navegador (abrir en otra pestaña o ventana), como en la ficha de la vitrina.
       if (evento.defaultPrevented) return;
+      if (evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
       const ancla = (evento.target as HTMLElement | null)?.closest<HTMLAnchorElement>(
         'a[href^="#"]',
       );

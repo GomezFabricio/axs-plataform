@@ -98,8 +98,11 @@ describe("la cabecera del sitio de decants", () => {
     expect(hojaDe(html)).toMatch(/\[data-cabecera-decants\]\s*\{[^}]*--sombra-acento:\s*none/);
   });
 
-  it("mide el alto de cabecera del sitio (`--alto-de-cabecera`), el que descuentan la portada y la pasarela", () => {
-    expect(hojaDe(dibujar(AJUSTES))).toMatch(/\[data-cabecera-decants\] \.cabecera-decants-fila\s*\{[^}]*min-height:\s*var\(--alto-de-cabecera\)/);
+  it("mide como mínimo el alto de la hoja (`--alto-minimo-de-cabecera`), no el que escribe al crecer: así puede volver a achicarse", () => {
+    const hoja = hojaDe(dibujar(AJUSTES));
+
+    expect(hoja).toMatch(/\[data-cabecera-decants\] \.cabecera-decants-fila\s*\{[^}]*min-height:\s*var\(--alto-minimo-de-cabecera\)/);
+    expect(hoja).not.toContain("var(--alto-de-cabecera)");
   });
 
   it("un nombre largo no se corta con puntos suspensivos ni con overflow: baja de tamaño", () => {
@@ -111,6 +114,19 @@ describe("la cabecera del sitio de decants", () => {
     expect(hojaDe(largo)).toMatch(/\[data-nombre\]\[data-largo\]\s*\{[^}]*font-size:/);
     expect(hojaDe(largo)).not.toContain("ellipsis");
     expect(hojaDe(largo)).not.toMatch(/overflow:\s*(hidden|auto|scroll)/);
+  });
+});
+
+describe("la cabecera en el celular", () => {
+  it("debajo de 480 px el botón se achica hasta la mitad de la fila, pero nunca por debajo de su palabra más larga: «Escribinos» no se sale", () => {
+    const angosta = /@media \(max-width: 479px\)\s*\{\s*\[data-cabecera-decants\] \[data-boton-de-accion\]\s*\{([^}]*)\}/.exec(hojaDe(dibujar(AJUSTES)))?.[1] ?? "";
+
+    expect(angosta).toMatch(/max-width:\s*50%/);
+    expect(angosta).toMatch(/min-width:\s*min-content/);
+  });
+
+  it("debajo de 480 px un nombre largo baja a 16 px, así deja lugar al botón sin ir en tres líneas", () => {
+    expect(hojaDe(dibujar(AJUSTES))).toMatch(/@media \(max-width: 479px\)\s*\{[\s\S]*?\[data-cabecera-decants\] \[data-nombre\]\[data-largo\]\s*\{[^}]*font-size:\s*1rem/);
   });
 });
 

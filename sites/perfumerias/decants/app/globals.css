@@ -19,9 +19,12 @@
   --radio-lg: 12px;
   --radio-pill: 6px;
 
-  /* La cabecera va pegada arriba (`components/Cabecera.tsx`): la portada y la pasarela de giros descuentan su alto, y los saltos a una
-     sección lo dejan libre. En el celular, más baja (abajo). */
-  --alto-de-cabecera: 76px;
+  /* La cabecera va pegada arriba (`components/Cabecera.tsx`): mide como mínimo esto, y en el celular, menos (abajo). La portada con
+     giro, la pasarela de giros, las preguntas abiertas y los saltos a una sección descuentan `--alto-de-cabecera`, que parte de este
+     valor; si la cabecera crece con su contenido (un descriptor en dos líneas, un nombre largo), `components/MarcaSobreElEstudio.tsx`
+     escribe en <html> el alto que mide. */
+  --alto-minimo-de-cabecera: 76px;
+  --alto-de-cabecera: var(--alto-minimo-de-cabecera);
 
   /* El contenedor de la maqueta: 1360 px con sus márgenes, así la cabecera, la vitrina y los enlaces con foto caen en el mismo borde. */
   --ancho-del-contenido: 1360px;
@@ -45,7 +48,7 @@
 
 @media (max-width: 899px) {
   :root {
-    --alto-de-cabecera: 64px;
+    --alto-minimo-de-cabecera: 64px;
   }
 }
 
