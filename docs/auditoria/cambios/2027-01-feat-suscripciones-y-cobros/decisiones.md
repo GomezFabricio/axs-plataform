@@ -1241,3 +1241,39 @@ la corrida, aislada:** un fallo al empezar `aplicarAumentos` o al entregar los s
 impago, las renovaciones ni los resúmenes. (4) **Una anual con la renovación atrasada** (`pagadoHasta` ya pasado, con la ventana abierta)
 no toma el precio nuevo antes de la fecha que dijo su aviso: se aplica solo si el período que se renueva empieza en el día de vigencia y en
 `enviadoEn` más `diasDeAvisoDeAumento`, o después. [Decidido por el controlador]
+
+## D84: `cobros:conciliar`: lo que la tarea 19 fija para las que siguen (2026-12-28)
+
+**Qué:** (1) **Sin candado de toda la corrida** (G7): la sección 10 pedía uno, y G7 lo reemplaza por los de siempre. Todo lo que la corrida
+escribe lo escribe con `conCandado` sobre la referencia de la suscripción (o del cobro único, o la clave del aviso) y releyendo; las
+consultas a Mercado Pago van afuera (D49). Dos corridas a la vez, o una corrida y un aviso, no aplican nada dos veces (tests de las dos
+cosas). (2) **Los avisos:** los `recibido` con más de dos minutos y los `fallido` con menos de cinco intentos, por `procesarAvisosPendientes`;
+y además los que **pasaron los cinco**, que ningún aviso que llega vuelve a tomar: solo la conciliación los prueba, por `procesarAviso`.
+Para que esas fallas no abran revisiones repetidas, `avisoQueFalla` se abre **una sola vez por aviso**, al quinto intento exacto (antes
+«con cinco o más»): con la de antes resuelta, una falla más no abre otra. (3) **Lo cortado:** el débito `pedido` sin id de toda suscripción
+automática con uno así, `pendiente` o `activa` (D80), con `completarDebitoCortado`, y el link sin id de un cobro único `pendiente`, con
+`completarLinkCortado`. Las dos deciden con el candado y mandan la misma clave. Un 5xx, un corte, un 2xx que no sirve, un 408, un 409 o un
+429 dejan la fila `pedido` con su intento para la corrida siguiente (y la corrida sale con 1); un 4xx que dice que no la cancela sin id
+(nota a D74, rondas de D79). (4) **Los débitos:** cada fila con id que no está `cancelado`, del estado que sea la suscripción (una terminada
+puede tener uno que sigue cobrando). Se lee el débito, cada cobro del débito con un intento y su último pago, y los pagos de la referencia,
+sin transacción; después se aplica con `aplicarPagoDelProveedor` (fuente `conciliacion`). El estado del débito se aplica solo si cambió; uno
+guardado `cancelando` solo cuando Mercado Pago ya lo dice cancelado. Si no, se le vuelve a pedir la cancelación con `cancelarDebitoAnterior`.
+(5) **Los intentos de cancelar:** cada vez que la conciliación la pide y no entra, `intentosDeCancelar` del débito suma uno
+(`anotarCancelacionQueNoEntro` en `debitos.ts`, con el candado, solo si sigue `cancelando`); al quinto exacto abre
+`cancelacionQueNoEntra` (una vez) y la corrida la sigue pidiendo. Es una columna nueva de `suscripciones_debitos` (migración
+`20261228_161500_intentos_de_cancelar`, cuyo `down()` se niega si algún débito lleva intentos, D52, con su negativa primera en la tanda).
+Cuentan solo los pedidos de la conciliación: el primero, el del flujo que lo pasó a `cancelando`, no. (6) **Las detecciones**, con el candado
+de la suscripción: un cobro de período aprobado de un débito que no es el vigente y que no extendió (`periodoHasta` vacío), y dos cobros
+aprobados con el mismo `periodoDesde` (el segundo y los que siguen), abren `cobroDuplicado` **si ese cobro nunca tuvo** un `cobroDuplicado`
+ni un `reembolsoPedido`: así una que Axs resolvió no vuelve cada hora. Un pago aprobado de la referencia de la suscripción que no es el
+último intento de ningún cobro del débito leído ni el `idDelPago` de ningún cobro abre `pagoSinCobro` con la suscripción, **con el id del pago
+de Mercado Pago en el detalle** (sin él Axs no sabe cuál es, y es lo que impide abrirla otra vez para el mismo pago); no se mira mientras la
+suscripción tenga un débito cortado. El débito vigente con otro monto que la suscripción abre `montoDistinto` con la suscripción (la misma
+que deja un aumento sobre un débito pausado; no se repite mientras esté abierta). (7) **El resumen** suma `fallidas` a los seis números de la
+interfaz: el comando sale con 1 si alguna parte falló, como `cobros:avanzar`. `pagosNuevos` cuenta cobros creados o cambiados por lo leído
+(un pago que ya está guardado igual no se aplica ni toma candado); `revisionesAbiertas`, las revisiones con un id mayor al último que había al
+empezar. (8) **El comando** `cobros:conciliar` acepta `-- --ahora <ISO>` fuera de producción (DP8).
+**Por qué:** son las formas que la sección 10 y el plan no fijaban, y la 20 y la 22 las muestran. **Si está mal:** (2) dejar de reprocesar
+los que pasaron los cinco es un `find` menos; (5) contar también el primer pedido es sumar el intento en `cancelarDebitoAnterior`; (6) que un
+`pagoSinCobro` no nombre el pago es sacar el id del detalle y volver a abrirla cada hora después de resuelta. [Propuesta, a confirmar por
+Fabricio: el id del pago en el detalle de `pagoSinCobro`; reprocesar sin fin los avisos que pasaron los cinco intentos]
