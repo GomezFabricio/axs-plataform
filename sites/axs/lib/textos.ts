@@ -105,6 +105,84 @@ export const TEXTOS_DEL_SITIO = {
       enviando: "Mandando…",
       gracias: { titulo: "Recibimos tu consulta.", cuerpo: "Te escribimos al correo que dejaste." },
     },
+    /** La pantalla de `/alta/<clave>`: la vista previa y, al costado, el pago (tarea 16). */
+    vista: {
+      /** El título del marco que enmarca la vista (para quien lee con un lector de pantalla). */
+      titulo: "Tu vista previa",
+      marco: "Vista previa de tu sitio",
+      sinVista: "No pudimos mostrar tu vista previa ahora. Recargá la página para verla.",
+      /** `{direccion}` es la que va a tener el sitio, sin el esquema. */
+      direccion: "Tu sitio va a estar en {direccion}",
+      paletas: { leyenda: "Paleta de colores" },
+      /** `{nombre}` es el de la paleta, del catálogo. */
+      paletaCambiada: "Paleta cambiada: {nombre}.",
+      paletaCambiando: "Cambiando la paleta…",
+      paletaNoSePudo: "No pudimos cambiar la paleta. Probá de nuevo.",
+    },
+    /** Lo que se ve con una clave que no vale: vencida, ya pagada, de otra persona o inventada (siempre la misma pantalla). */
+    enlaceVencido: {
+      titulo: "Este enlace venció o no existe.",
+      cuerpo: "Las vistas previas duran unos días. Armá otra en un minuto, con las mismas cuatro preguntas.",
+      accion: "Armar otra vista previa",
+    },
+    pago: {
+      titulo: "Tu pago",
+      periodicidad: {
+        leyenda: "Cada cuánto pagás",
+        mensual: "Mensual",
+        anual: "Anual",
+        montoMensual: "{monto} por mes",
+        montoAnual: "{monto} por año",
+        ahorro: "Ahorrás {monto}",
+      },
+      cupon: { etiqueta: "Cupón (opcional)", ejemplo: "Tu código" },
+      total: {
+        hoy: "Total de hoy",
+        calculando: "Calculando el total…",
+        calculandoEnLaFranja: "Calculando…",
+        siguienteMensual: "Después, {monto} por mes",
+        siguienteAnual: "Después, {monto} por año",
+        cuponAplicado: "Cupón {codigo} aplicado.",
+      },
+      medio: {
+        leyenda: "Cómo pagás",
+        automatico: "Tarjeta o Mercado Pago",
+        automaticoAyuda: "Se cobra solo, cada período.",
+        transferencia: "Transferencia",
+        transferenciaAyuda: "Transferís vos y Axs lo confirma en el día hábil.",
+      },
+      correo: { etiqueta: "Correo para tus accesos", ayuda: "Te mandamos los accesos acá.", ejemplo: "lucia@correo.com" },
+      condiciones: { acepto: "Leí y acepto ", enlace: "las condiciones" },
+      pagar: "Pagar",
+      probarDeNuevo: "Probar de nuevo",
+      pagando: "Un momento…",
+      confirmar: {
+        /** `{correo}` es el que escribió la persona, entero: es la única revisión de una dirección que nadie verificó. */
+        pregunta: "¿Está bien escrito? Te mandamos los accesos a {correo}.",
+        si: "Sí, está bien",
+        corregir: "Corregir",
+      },
+      llevandoAMercadoPago: "Te llevamos a Mercado Pago…",
+      rechazada: "No pudimos confirmar tu transferencia. Te escribimos el motivo por correo. Podés probar de nuevo con transferencia o con tarjeta.",
+      transferenciaEnCurso: "Tenés una transferencia en curso. Para ver los datos otra vez, elegí Transferencia y tocá Pagar.",
+      noSePudoCotizar: "No pudimos calcular el total. Recargá la página y probá de nuevo.",
+      errores: { general: "No pudimos iniciar el pago. Escribinos." },
+      cerrar: "Cerrar",
+    },
+    transferencia: {
+      /** `{monto}` es el que cobra el CMS, no el que se mostró. */
+      titulo: "Transferí {monto}",
+      datos: "Datos para transferir",
+      /** `{fecha}` es la hora de Argentina. */
+      vence: "Tenés tiempo hasta el {fecha}.",
+      yaTransferi: "Ya transferí",
+      etiqueta: "Desde qué banco y a qué hora transferiste",
+      avisar: "Avisar a Axs",
+      avisando: "Avisando…",
+      avisado: "Ya nos avisaste. Axs la confirma en el día hábil y te llegan los accesos por correo.",
+      noSePudo: "No pudimos avisar de tu transferencia. Probá de nuevo.",
+      cambiarElMedio: "Elegir otro medio de pago",
+    },
     /** La pantalla cuando el CMS no responde: el límite de una página de Next es mostrar esto con un 500, que es lo que ve un buscador. */
     noRespondio: {
       titulo: "No pudimos cargar esta página.",

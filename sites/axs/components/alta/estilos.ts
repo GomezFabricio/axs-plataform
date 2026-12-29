@@ -20,3 +20,7 @@ export const CLASE_DEL_ERROR = "m-0 mt-2 min-h-5 text-sm font-medium text-[var(-
 /** La opción de una lista de radios o de colores. */
 export const CLASE_DE_UNA_OPCION =
   "flex cursor-pointer items-start gap-3 rounded-[var(--radio-sm)] border border-[var(--borde)] bg-[var(--superficie)] p-4 has-[:checked]:border-[var(--acento)] has-[:checked]:bg-[var(--acento-suave)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--acento-texto)]";
+
+/** La misma opción, más baja: la del pago, donde la pantalla tiene que entrar sin recorrerla. */
+export const CLASE_DE_UNA_OPCION_COMPACTA =
+  "flex cursor-pointer items-start gap-3 rounded-[var(--radio-sm)] border border-[var(--borde)] bg-[var(--superficie)] px-3.5 py-3 has-[:checked]:border-[var(--acento)] has-[:checked]:bg-[var(--acento-suave)] has-[:disabled]:cursor-default has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--acento-texto)]";

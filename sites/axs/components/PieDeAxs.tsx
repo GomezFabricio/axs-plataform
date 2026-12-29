@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { RUTA_DEL_ARREPENTIMIENTO } from "@axs/cms-client/claves";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
@@ -15,9 +16,9 @@ export function PieDeAxs({ children }: { children?: ReactNode }) {
       <nav aria-label={TEXTOS_DEL_SITIO.enlacesLegales}>
         <ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-0 p-0 text-sm">
           <li>
-            <a href="/alta/condiciones" className="inline-flex min-h-11 items-center text-[var(--texto-secundario)] underline decoration-[var(--borde)] underline-offset-4 hover:text-[var(--acento-texto)]">
+            <Link href="/alta/condiciones" className="inline-flex min-h-11 items-center text-[var(--texto-secundario)] underline decoration-[var(--borde)] underline-offset-4 hover:text-[var(--acento-texto)]">
               {TEXTOS_DEL_SITIO.condiciones}
-            </a>
+            </Link>
           </li>
           <li>
             <a href={RUTA_DEL_ARREPENTIMIENTO} className="inline-flex min-h-11 items-center text-[var(--texto-secundario)] underline decoration-[var(--borde)] underline-offset-4 hover:text-[var(--acento-texto)]">
