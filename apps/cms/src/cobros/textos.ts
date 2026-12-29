@@ -207,6 +207,8 @@ export function primeraMarcaDesconocida(texto: string, permitidas: readonly stri
 export function listaDeMarcas(permitidas: readonly string[]): string {
   const nombradas = permitidas.map((permitida) => `{${permitida}}`);
   const ultima = nombradas.pop();
+  // Con una sola marca no hay nada que unir: sin esto sale « y {tope}».
+  if (nombradas.length === 0) return ultima ?? "";
   return `${nombradas.join(", ")} y ${ultima}`;
 }
 

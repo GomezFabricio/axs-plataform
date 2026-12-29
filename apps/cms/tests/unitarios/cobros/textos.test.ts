@@ -12,6 +12,7 @@ import {
   TIPOS_DE_CORREO,
   completarMarcas,
   marcasDe,
+  listaDeMarcas,
   mensajeDeMarcaDesconocida,
   marcasPermitidasDe,
   primeraMarcaDesconocida,
@@ -43,6 +44,19 @@ describe("las marcas de un correo", () => {
     expect(mensajeDeMarcaDesconocida("telefono")).toBe(
       "La marca {telefono} no existe. Se pueden usar {cliente}, {sitio}, {monto}, {fecha} y {enlace}.",
     );
+  });
+});
+
+describe("la lista de marcas en castellano", () => {
+  it("con una sola marca es esa marca, sin «y» de más", () => {
+    expect(listaDeMarcas(["tope"])).toBe("{tope}");
+    expect(mensajeDeMarcaDesconocida("otra", ["tope"])).toBe("La marca {otra} no existe. Se pueden usar {tope}.");
+  });
+
+  it("con dos marcas las une con «y», y con más las separa con comas y une la última con «y»", () => {
+    expect(listaDeMarcas(["cantidad", "lista"])).toBe("{cantidad} y {lista}");
+    expect(listaDeMarcas(["cliente", "sitio", "monto"])).toBe("{cliente}, {sitio} y {monto}");
+    expect(listaDeMarcas([...MARCAS_DE_CORREO])).toBe("{cliente}, {sitio}, {monto}, {fecha} y {enlace}");
   });
 });
 

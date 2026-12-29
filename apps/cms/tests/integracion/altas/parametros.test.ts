@@ -9,7 +9,7 @@ import {
   TIPOS_DE_CORREO_DEL_ALTA,
   versionDeLasCondiciones,
 } from "@/altas/textos";
-import { CORREOS_INICIALES, TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE } from "@/cobros/textos";
+import { CORREOS_INICIALES, TEXTO_INICIAL_DEL_SITIO_NO_DISPONIBLE, mensajeDeMarcaDesconocida } from "@/cobros/textos";
 import { PARAMETROS_NUMERICOS_DEL_ALTA, diasDeCobros, parametrosDeAltas, textosDeCobros } from "@/globals/Parametros";
 import type { CambioDeParametro } from "@/payload-types";
 import { crearAdministradorAxs, crearClienta, crearDuena, crearEditora, obtenerPayloadDeTest } from "../../soporte/fabricas";
@@ -36,11 +36,9 @@ const INICIALES = {
   diasDeConservacionDeConsultas: 180,
 };
 
-const MENSAJE_DE_MARCA = (marca: string, permitidas: readonly string[]) => {
-  const nombradas = permitidas.map((permitida) => `{${permitida}}`);
-  const ultima = nombradas.pop();
-  return `La marca {${marca}} no existe. Se pueden usar ${nombradas.join(", ")} y ${ultima}.`;
-};
+/** El mensaje que dice el panel: se escribe la lista a mano para un solo caso y, para el resto, con la función de cobros (ya probada aparte). */
+const MENSAJE_DE_MARCA = (marca: string, permitidas: readonly string[]) =>
+  permitidas.length === 1 ? `La marca {${marca}} no existe. Se pueden usar {${permitidas[0]}}.` : mensajeDeMarcaDesconocida(marca, permitidas);
 
 let payload: Payload;
 

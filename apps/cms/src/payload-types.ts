@@ -4128,7 +4128,7 @@ export interface Parametro {
       topeDeVistasPrevias: {
         asunto: string;
         /**
-         * Se pueden usar  y {tope}.
+         * Se pueden usar {tope}.
          */
         cuerpo: string;
       };
