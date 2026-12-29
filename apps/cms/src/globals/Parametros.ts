@@ -404,7 +404,7 @@ export const PARAMETROS_NUMERICOS_DEL_ALTA = [
 ] as const satisfies readonly ParametroNumerico[];
 
 /** Cómo se nombra cada rubro que el alta sola puede abrir. */
-const NOMBRES_DE_LOS_RUBROS: Readonly<Record<ClaveMoldeGenerico, string>> = {
+export const NOMBRES_DE_LOS_RUBROS: Readonly<Record<ClaveMoldeGenerico, string>> = {
   marcaPersonal: "Marca personal",
   perfumes: "Perfumería",
 };

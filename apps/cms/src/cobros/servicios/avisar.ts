@@ -137,11 +137,14 @@ function comprobarLasMarcas(tipo: TipoDeCorreo, textos: readonly string[], valor
   }
 }
 
-function dondeEstaElAviso(aviso: AvisoDeCorreo): Where {
+/** Lo que identifica un correo que se manda una sola vez: la clave única de su fila en `avisos-enviados`. */
+type ClaveDeUnCorreo = { tipo: string; objeto: string; momento: string };
+
+function dondeEstaElAviso(aviso: ClaveDeUnCorreo): Where {
   return { and: [{ tipo: { equals: aviso.tipo } }, { objeto: { equals: aviso.objeto } }, { momento: { equals: aviso.momento } }] };
 }
 
-async function filaDelAviso(req: PayloadRequest, aviso: AvisoDeCorreo): Promise<AvisoEnviado | null> {
+async function filaDelAviso(req: PayloadRequest, aviso: ClaveDeUnCorreo): Promise<AvisoEnviado | null> {
   const { docs } = await req.payload.find({ collection: "avisos-enviados", where: dondeEstaElAviso(aviso), limit: 1, depth: 0, overrideAccess: true, req });
   return docs[0] ?? null;
 }
@@ -163,7 +166,7 @@ async function reclamarLaQueNoSalio(req: PayloadRequest, fila: AvisoEnviado): Pr
  * La fila del aviso, o `null` si ya estaba: la insertó otra entrega de este suceso, también una que corre a la vez. Con
  * `reintentarSiNoSalio`, una fila que no salió se reclama y se devuelve.
  */
-async function reservarElAviso(req: PayloadRequest, aviso: AvisoDeCorreo, opciones: OpcionesDeAvisar): Promise<number | null> {
+async function reservarElAviso(req: PayloadRequest, aviso: ClaveDeUnCorreo, opciones: OpcionesDeAvisar): Promise<number | null> {
   const previa = await filaDelAviso(req, aviso);
   if (previa !== null) return opciones.reintentarSiNoSalio === true && (await reclamarLaQueNoSalio(req, previa)) ? previa.id : null;
   try {
@@ -183,7 +186,7 @@ async function reservarElAviso(req: PayloadRequest, aviso: AvisoDeCorreo, opcion
 }
 
 /** Marca la fila: el correo no salió porque no había adaptador. Si no se puede marcar, queda como un envío fallido y una línea en el log. */
-async function marcarQueNoSalio(req: PayloadRequest, fila: number, tipo: TipoDeCorreo): Promise<void> {
+async function marcarQueNoSalio(req: PayloadRequest, fila: number, tipo: string): Promise<void> {
   try {
     await req.payload.update({ collection: "avisos-enviados", id: fila, data: { noSalio: true }, depth: 0, overrideAccess: true, req: peticionDelSistema(req) });
   } catch (error) {
@@ -191,13 +194,71 @@ async function marcarQueNoSalio(req: PayloadRequest, fila: number, tipo: TipoDeC
   }
 }
 
+/** Un correo ya armado que se manda una sola vez por `(tipo, objeto, momento)`: el asunto y el texto salen completos de quien llama. */
+export interface CorreoDeUnaVez extends ClaveDeUnCorreo {
+  para: string[];
+  asunto: string;
+  texto: string;
+}
+
 /**
- * Manda un correo de cobros una sola vez por `(tipo, objeto, momento)`: inserta la fila en `avisos-enviados` y después lo manda a cada
- * destinatario, de a uno (ninguno ve el correo de otro). La plantilla sale de los parámetros; al de la clienta se le agrega el pie.
+ * Manda un correo ya armado una sola vez por `(tipo, objeto, momento)`: inserta la fila en `avisos-enviados` y después lo manda a cada
+ * destinatario, de a uno (ninguno ve el correo de otro). Es lo que comparten los correos de cobros (`avisar`) y los del alta (que usan
+ * tipos `altas.<correo>`, D72): la reserva, el envío y la marca `noSalio`. El `tipo` es un texto: cada módulo pone los suyos.
+ *
+ * Lanza, sin insertar nada, si se lo llama dentro de una transacción o sin destinatarios. Un envío que falla no lanza: devuelve
+ * `falloElEnvio` y la fila queda sin `enviadoEn`; si no salió porque no había adaptador, además queda marcada `noSalio` (con
+ * `reintentarSiNoSalio`, la corrida siguiente la manda). Ningún log lleva el destinatario ni el texto.
+ */
+export async function mandarUnaVez(
+  req: PayloadRequest,
+  correo: CorreoDeUnaVez,
+  deps: DependenciasDeLosCorreos,
+  opciones: OpcionesDeAvisar = {},
+): Promise<ResultadoDeAvisar> {
+  if (req.transactionID !== undefined) throw new Error(MENSAJE_DENTRO_DE_UNA_TRANSACCION);
+  const para = sinRepetir(correo.para);
+  if (para.length === 0) throw new RangeError("Un correo de cobros necesita al menos un destinatario.");
+
+  const fila = await reservarElAviso(req, correo, opciones);
+  if (fila === null) return "yaEnviado";
+
+  let rechazado = false;
+  let noSalio = false;
+  for (const destinatario of para) {
+    try {
+      // Sin un adaptador de verdad el correo no sale: no cuenta como enviado (D51). No es un rechazo: nunca se intentó.
+      if ((await deps.correo.enviar({ para: destinatario, asunto: correo.asunto, texto: correo.texto })) === "noSalio") noSalio = true;
+    } catch (error) {
+      rechazado = true;
+      req.payload.logger.error({ tipo: correo.tipo, error: nombreDelError(error) }, "Un correo de cobros no se pudo mandar: no se reintenta.");
+    }
+  }
+  // Un rechazo del adaptador gana: ese correo no se reintenta nunca, aunque a otro destinatario no le haya salido.
+  if (noSalio && !rechazado) await marcarQueNoSalio(req, fila, correo.tipo);
+  if (rechazado || noSalio) return "falloElEnvio";
+
+  try {
+    await req.payload.update({
+      collection: "avisos-enviados",
+      id: fila,
+      data: { enviadoEn: deps.reloj.ahora().toISOString() },
+      depth: 0,
+      overrideAccess: true,
+      req: peticionDelSistema(req),
+    });
+  } catch (error) {
+    req.payload.logger.error({ tipo: correo.tipo, error: nombreDelError(error) }, "Un correo de cobros salió pero no quedó anotado cuándo.");
+  }
+  return "enviado";
+}
+
+/**
+ * Manda un correo de cobros una sola vez por `(tipo, objeto, momento)`. La plantilla sale de los parámetros; al de la clienta se le agrega
+ * el pie. El reservar, mandar y marcar es `mandarUnaVez`.
  *
  * Lanza, sin insertar nada, si se lo llama dentro de una transacción, sin destinatarios, con una marca sin su valor o sin la dirección
- * del sitio de Axs para el pie. Un envío que falla no lanza: devuelve `falloElEnvio` y la fila queda sin `enviadoEn`; si no salió porque
- * no había adaptador, además queda marcada `noSalio` (con `reintentarSiNoSalio`, la corrida siguiente la manda).
+ * del sitio de Axs para el pie.
  */
 export async function avisar(
   req: PayloadRequest,
@@ -216,39 +277,12 @@ export async function avisar(
     ...(aviso.detalle === undefined ? [] : [aviso.detalle]),
     ...(esCorreoParaAxs(aviso.tipo) ? [] : [pieDeLosCorreosALaClienta(enlaceDelBotonDeArrepentimiento())]),
   ];
-  const mensaje = { asunto: completarMarcas(plantilla.asunto, aviso.valores), texto: partes.join("\n\n") };
-
-  const fila = await reservarElAviso(req, aviso, opciones);
-  if (fila === null) return "yaEnviado";
-
-  let rechazado = false;
-  let noSalio = false;
-  for (const destinatario of para) {
-    try {
-      // Sin un adaptador de verdad el correo no sale: no cuenta como enviado (D51). No es un rechazo: nunca se intentó.
-      if ((await deps.correo.enviar({ para: destinatario, ...mensaje })) === "noSalio") noSalio = true;
-    } catch (error) {
-      rechazado = true;
-      req.payload.logger.error({ tipo: aviso.tipo, error: nombreDelError(error) }, "Un correo de cobros no se pudo mandar: no se reintenta.");
-    }
-  }
-  // Un rechazo del adaptador gana: ese correo no se reintenta nunca, aunque a otro destinatario no le haya salido.
-  if (noSalio && !rechazado) await marcarQueNoSalio(req, fila, aviso.tipo);
-  if (rechazado || noSalio) return "falloElEnvio";
-
-  try {
-    await req.payload.update({
-      collection: "avisos-enviados",
-      id: fila,
-      data: { enviadoEn: deps.reloj.ahora().toISOString() },
-      depth: 0,
-      overrideAccess: true,
-      req: peticionDelSistema(req),
-    });
-  } catch (error) {
-    req.payload.logger.error({ tipo: aviso.tipo, error: nombreDelError(error) }, "Un correo de cobros salió pero no quedó anotado cuándo.");
-  }
-  return "enviado";
+  return mandarUnaVez(
+    req,
+    { tipo: aviso.tipo, objeto: aviso.objeto, momento: aviso.momento, para, asunto: completarMarcas(plantilla.asunto, aviso.valores), texto: partes.join("\n\n") },
+    deps,
+    opciones,
+  );
 }
 
 type PersonaGuardada = { id: number; email?: unknown };

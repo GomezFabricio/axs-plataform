@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { paletaMasCercana } from "@axs/cms-client/claves";
 import {
   ESPERA_MAXIMA_DEL_TOPE_MS,
+  MAXIMO_EN_LA_COMPUERTA_DEL_TOPE,
   capacidadDelAltaSola,
   crearAlta,
   esAltaRechazada,
@@ -361,12 +362,12 @@ describe("crearAlta: la fila de las creaciones públicas (D64, pool de 10)", () 
   /** Cuántas conexiones del pool están tomadas ahora. */
   const enUso = (): number => payload.db.pool.totalCount - payload.db.pool.idleCount;
 
-  it("una ráfaga de creaciones sola, más larga que el pool, termina sin tomar el pool entero y otra consulta contesta enseguida", async () => {
+  it("una ráfaga de creaciones sola, de lo que cabe en la compuerta, termina sin tomar el pool entero y otra consulta contesta enseguida", async () => {
     await vaciarLasAltas();
     // Una conexión ya está tomada antes de empezar (la deja el arranque de Payload): se mide lo que suma la ráfaga.
     const base = enUso();
-    const tamanoDelPool = payload.db.pool.options.max ?? 10;
-    const pedidos = tamanoDelPool + 5;
+    // Lo que cabe en la compuerta (las de más se rechazan, otro test): así todas esperan en memoria, sin conexión, con el pool en 10.
+    const pedidos = MAXIMO_EN_LA_COMPUERTA_DEL_TOPE;
     let maximoEnUso = 0;
     let consultaAjena: number | undefined;
     const muestreo = setInterval(() => {
@@ -392,6 +393,42 @@ describe("crearAlta: la fila de las creaciones públicas (D64, pool de 10)", () 
     // Una conexión recién devuelta tarda un instante en figurar libre.
     for (let i = 0; i < 40 && enUso() > base; i++) await new Promise((resolver) => setTimeout(resolver, 25));
     expect(enUso()).toBe(base);
+  });
+
+  it("la compuerta acepta ocho a la vez: las de más se rechazan de inmediato con ocupado, antes de que termine ninguna, y las ocho terminan", async () => {
+    await vaciarLasAltas();
+    expect(MAXIMO_EN_LA_COMPUERTA_DEL_TOPE).toBe(8);
+    const pedidos = MAXIMO_EN_LA_COMPUERTA_DEL_TOPE + 4;
+    // Las peticiones se arman antes: así todas llegan a la compuerta en el mismo instante y entran las primeras ocho.
+    const peticiones = await Promise.all(Array.from({ length: pedidos }, () => delSistema()));
+    const orden: Array<"creada" | "rechazada"> = [];
+    const resultados = await Promise.allSettled(
+      peticiones.map((peticion) =>
+        crearAlta(peticion, datos(), sola()).then(
+          (creada) => {
+            orden.push("creada");
+            return creada;
+          },
+          (error: unknown) => {
+            orden.push("rechazada");
+            throw error;
+          },
+        ),
+      ),
+    );
+
+    const rechazadas = resultados.flatMap((resultado) => (resultado.status === "rejected" ? [resultado.reason as unknown] : []));
+    expect(resultados.filter((resultado) => resultado.status === "fulfilled")).toHaveLength(MAXIMO_EN_LA_COMPUERTA_DEL_TOPE);
+    expect(rechazadas).toHaveLength(pedidos - MAXIMO_EN_LA_COMPUERTA_DEL_TOPE);
+    for (const error of rechazadas) {
+      expect(esAltaRechazada(error)).toBe(true);
+      expect((error as { motivo?: string }).motivo).toBe("ocupado");
+    }
+    // Las que sobran no esperan el turno: se rechazan antes de que termine la primera creación.
+    expect(orden.slice(0, pedidos - MAXIMO_EN_LA_COMPUERTA_DEL_TOPE)).toEqual(Array(pedidos - MAXIMO_EN_LA_COMPUERTA_DEL_TOPE).fill("rechazada"));
+    expect((await conteos()).altas).toBe(MAXIMO_EN_LA_COMPUERTA_DEL_TOPE);
+    // Pasada la ráfaga, la compuerta quedó libre: la siguiente entra.
+    expect((await crearAlta(await delSistema(), datos(), sola())).altaId).toBeGreaterThan(0);
   });
 
   it("si otra sesión tiene altas:tope más que la espera máxima, responde ocupado, no crea nada y no deja la conexión tomada", async () => {

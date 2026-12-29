@@ -1,5 +1,9 @@
 import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
+import * as rutaAltasConsultas from "@/app/api/altas/consultas/route";
+import * as rutaAltasDesafio from "@/app/api/altas/desafio/route";
+import * as rutaAltasNueva from "@/app/api/altas/nueva/route";
+import * as rutaAltasOpciones from "@/app/api/altas/opciones/route";
 import * as rutaAvisosDeMercadoPago from "@/app/api/cobros/avisos/mercado-pago/route";
 import * as rutaCotizar from "@/app/api/cobros/cotizar/route";
 import * as rutaEstadoDelPago from "@/app/api/cobros/estado/[referencia]/route";
@@ -54,8 +58,9 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
  * `/api/sitios/<slug>/contenido`, `/api/sitios/<slug>/abrir-vista-previa` y `/api/sitios/<slug>/vista-previa`
  * van a su handler, con su `slug`; `/api/cobros/avisos/mercado-pago`, `/api/cobros/precios`, `/api/cobros/cotizar` y las tres de
  * `/api/cobros/panel/transferencias/`, las tres de `/api/cobros/panel/pagar/`, la baja, deshacerla, el arrepentimiento, la descarga del
- * panel y las del panel de Axs (`/api/cobros/panel/axs/`), al suyo; el resto de `/api/*` al de
- * `[...slug]` de Payload.
+ * panel y las del panel de Axs (`/api/cobros/panel/axs/`), al suyo; las rutas fijas del formulario del alta
+ * (`/api/altas/opciones`, `desafio`, `nueva` y `consultas`), a la suya; el resto de `/api/*` al de `[...slug]` de Payload (también
+ * `/api/altas/<id>`, el REST de la colección: ninguna ruta propia lo usa, D69).
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
  */
@@ -187,6 +192,18 @@ export async function pedir(
   if (delEstado) {
     if (metodo !== "GET") throw new Error(`/api/cobros/estado/<referencia> solo atiende GET, no ${metodo}`);
     return rutaEstadoDelPago.GET(peticion, { params: Promise.resolve({ referencia: decodeURIComponent(delEstado[1]!) }) });
+  }
+  // El formulario público del alta (sección 15): rutas fijas de Next, cada una con su método.
+  const delFormularioDelAlta = {
+    "/api/altas/opciones": { metodo: "GET", ruta: rutaAltasOpciones.GET },
+    "/api/altas/desafio": { metodo: "GET", ruta: rutaAltasDesafio.GET },
+    "/api/altas/nueva": { metodo: "POST", ruta: rutaAltasNueva.POST },
+    "/api/altas/consultas": { metodo: "POST", ruta: rutaAltasConsultas.POST },
+  } as const;
+  if (Object.hasOwn(delFormularioDelAlta, pathname)) {
+    const delAlta = delFormularioDelAlta[pathname as keyof typeof delFormularioDelAlta];
+    if (metodo !== delAlta.metodo) throw new Error(`${pathname} solo atiende ${delAlta.metodo}, no ${metodo}`);
+    return delAlta.ruta(peticion);
   }
   if (!pathname.startsWith("/api/")) throw new Error(`Ruta fuera de la API: ${ruta}`);
 

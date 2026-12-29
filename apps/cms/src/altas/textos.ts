@@ -104,3 +104,20 @@ export const TEXTO_INICIAL_DE_LAS_CONDICIONES = [
 export function versionDeLasCondiciones(texto: string): string {
   return createHash("sha256").update(texto, "utf8").digest("hex").slice(0, 12);
 }
+
+/**
+ * Lo que dicen las rutas públicas del formulario (diseño, secciones 7 y 15; tabla de mensajes del plan). El detalle de un pedido que no
+ * valida no sale nunca: ni qué barrera falló ni qué campo de más trajo.
+ */
+
+/** Cualquier rechazo anti-bots (desafío, tiempo, un solo uso, trampa, el diario de la dirección): el mismo texto, sin decir cuál falló. */
+export const MENSAJE_DEL_RECHAZO_ANTI_BOTS = "No pudimos crear tu vista previa. Probá de nuevo en un rato.";
+
+/** El alta sola cerrada, un rubro cerrado o el tope total de vistas previas: el formulario pasa a la consulta. */
+export const MENSAJE_SIN_LUGAR_PARA_LA_VISTA_PREVIA = "Ahora no podemos armar más vistas previas. Dejanos tus datos y te escribimos.";
+
+/** Un pedido que no es JSON, no tiene la forma o trae algo que no es suyo. */
+export const MENSAJE_DEL_PEDIDO_NO_VALIDO = "Pedido no válido";
+
+/** Lo que va en una marca de un correo cuando la persona no dejó el dato (el WhatsApp, el mensaje, el rubro). */
+export const VALOR_DE_UNA_MARCA_SIN_DATO = "sin dato";

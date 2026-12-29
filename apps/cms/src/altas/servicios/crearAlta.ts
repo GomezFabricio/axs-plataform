@@ -126,28 +126,47 @@ export function huellaDeLaClave(clave: string, secreto: string): string {
  */
 const CLAVE_DE_LA_COMPUERTA_DEL_TOPE = Symbol.for("axs.altas.compuertaDelTope");
 
+/**
+ * Cuántas creaciones del alta sola caben a la vez en la compuerta de un proceso: la que tiene el turno y las que esperan atrás. La
+ * novena y las siguientes se rechazan al llegar con `AltaRechazada("ocupado")`, sin abrir transacción ni tomar una conexión: la fila
+ * es de memoria, pero cada pedido que espera retiene su petición y su conexión HTTP, y sin un máximo una ráfaga sostenida las
+ * apilaría sin límite. Con la espera máxima del candado (`ESPERA_MAXIMA_DEL_TOPE_MS`), una persona real espera como mucho unos
+ * segundos por turno: ocho es holgado para ella y chico para un ataque.
+ */
+export const MAXIMO_EN_LA_COMPUERTA_DEL_TOPE = 8;
+
 interface CompuertaDelTope {
   /** Se cumple cuando termina la última creación que entró: la que llega se engancha atrás. Nunca se rechaza. */
   ultima: Promise<void>;
+  /** Cuántas hay adentro ahora: la que tiene el turno y las que esperan. Sube al entrar y baja al terminar, falle o no. */
+  adentro: number;
 }
 
 function compuertaDelTope(): CompuertaDelTope {
   const global = globalThis as { [CLAVE_DE_LA_COMPUERTA_DEL_TOPE]?: CompuertaDelTope };
-  return (global[CLAVE_DE_LA_COMPUERTA_DEL_TOPE] ??= { ultima: Promise.resolve() });
+  return (global[CLAVE_DE_LA_COMPUERTA_DEL_TOPE] ??= { ultima: Promise.resolve(), adentro: 0 });
 }
 
-/** Corre `trabajo` cuando le toca, de a una por proceso y en el orden en que llegaron; el turno se suelta aunque falle. */
+/**
+ * Corre `trabajo` cuando le toca, de a una por proceso y en el orden en que llegaron; el turno se suelta aunque falle. Si ya hay
+ * `MAXIMO_EN_LA_COMPUERTA_DEL_TOPE` adentro, rechaza de inmediato con `ocupado`, sin correr nada.
+ */
 async function enLaCompuertaDelTope<T>(trabajo: () => Promise<T>): Promise<T> {
   const compuerta = compuertaDelTope();
+  // Una compuerta que dejó una copia anterior del módulo puede no traer el contador.
+  compuerta.adentro ??= 0;
+  if (compuerta.adentro >= MAXIMO_EN_LA_COMPUERTA_DEL_TOPE) throw new AltaRechazada("ocupado");
+  compuerta.adentro += 1;
   const anterior = compuerta.ultima;
   let soltar!: () => void;
   compuerta.ultima = new Promise<void>((resolver) => {
     soltar = resolver;
   });
-  await anterior;
   try {
+    await anterior;
     return await trabajo();
   } finally {
+    compuerta.adentro -= 1;
     soltar();
   }
 }
@@ -208,7 +227,7 @@ export async function capacidadDelAltaSola(req: PayloadRequest, huellaDeLaDirecc
 }
 
 /** Qué campos rechazó el índice único: el `ValidationError` de Payload que arma `handleUpsertError`, de cualquier copia del módulo. */
-function camposDelChoque(error: unknown): string[] {
+export function camposDelChoque(error: unknown): string[] {
   if (typeof error !== "object" || error === null || (error as { name?: unknown }).name !== "ValidationError") return [];
   const errores = (error as { data?: { errors?: Array<{ path?: unknown }> } }).data?.errors ?? [];
   return errores.map((fila) => fila.path).filter((ruta): ruta is string => typeof ruta === "string");
