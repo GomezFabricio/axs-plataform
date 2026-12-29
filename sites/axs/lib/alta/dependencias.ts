@@ -14,6 +14,7 @@ import {
   type PagoIniciado,
   type PedidoDeAlta,
   type PedidoDeConsulta,
+  type OpcionesDelResumen,
   type PedidoDeCotizacion,
   type PedidoDePago,
   type ResumenDelAlta,
@@ -64,19 +65,27 @@ export function dependenciasReales(): DependenciasDelAlta {
 export interface DependenciasDelPago {
   cotizar(pedido: PedidoDeCotizacion): Promise<RespuestaDeCotizacion>;
   cambiarPaleta(clave: string, paleta: string): Promise<PaletaCambiada>;
-  obtenerResumen(clave: string): Promise<ResumenDelAlta>;
+  /** El resumen del alta; con `prueba`, el CMS la cuenta como «volví a abrir mi vista previa» (D46, D60). */
+  obtenerResumen(clave: string, opciones?: Pick<OpcionesDelResumen, "prueba">): Promise<ResumenDelAlta>;
   pagar(clave: string, pedido: PedidoDePago): Promise<PagoIniciado>;
   informarTransferencia(clave: string, datos: string): Promise<TransferenciaInformada>;
   navegar(direccion: string): void;
+  /** Para reabrir la vista previa en segundo plano: el desafío anti-bots, su resolución en el worker y lo que se espera, como en el formulario. */
+  pedirDesafio(): Promise<DesafioDelAlta>;
+  resolver(desafio: string, dificultad: number, senal: AbortSignal): Promise<string>;
+  esperaMinimaMs: number;
 }
 
 export function dependenciasDelPagoReales(): DependenciasDelPago {
   return {
     cotizar: (pedido) => cotizar(pedido, opcionesDelCms()),
     cambiarPaleta: (clave, paleta) => cambiarPaletaDelAlta(clave, paleta, opcionesDelCms()),
-    obtenerResumen: (clave) => obtenerResumenDelAlta(clave, opcionesDelCms()),
+    obtenerResumen: (clave, opciones) => obtenerResumenDelAlta(clave, { ...opcionesDelCms(), ...(opciones?.prueba === undefined ? {} : { prueba: opciones.prueba }) }),
     pagar: (clave, pedido) => pagarAlta(clave, pedido, opcionesDelCms()),
     informarTransferencia: (clave, datos) => informarTransferenciaDelAlta(clave, datos, opcionesDelCms()),
     navegar: (direccion) => window.location.assign(direccion),
+    pedirDesafio: () => pedirDesafio(opcionesDelCms()),
+    resolver: resolverEnUnTrabajador,
+    esperaMinimaMs: ESPERA_MINIMA_DEL_DESAFIO_MS,
   };
 }

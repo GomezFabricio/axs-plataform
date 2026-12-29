@@ -113,6 +113,8 @@ export const TEXTOS_DEL_SITIO = {
       sinVista: "No pudimos mostrar tu vista previa ahora. Recargá la página para verla.",
       /** `{direccion}` es la que va a tener el sitio, sin el esquema. */
       direccion: "Tu sitio va a estar en {direccion}",
+      /** Hasta cuándo se guarda; `{fecha}` en hora de Argentina. Cambia cuando volver a mirar la reabre (D46, D60). */
+      vence: "Tu vista previa se guarda hasta el {fecha}.",
       paletas: { leyenda: "Paleta de colores" },
       /** `{nombre}` es el de la paleta, del catálogo. */
       paletaCambiada: "Paleta cambiada: {nombre}.",
@@ -163,7 +165,13 @@ export const TEXTOS_DEL_SITIO = {
         corregir: "Corregir",
       },
       llevandoAMercadoPago: "Te llevamos a Mercado Pago…",
-      rechazada: "No pudimos confirmar tu transferencia. Te escribimos el motivo por correo. Podés probar de nuevo con transferencia o con tarjeta.",
+      /** La transferencia que Axs rechazó: lo que escribió Axs (`{motivo}`) y cómo seguir. Sin motivo (un reembolso, un contracargo) va el título general. */
+      rechazo: {
+        titulo: "No pudimos confirmar tu transferencia.",
+        tituloGeneral: "No pudimos confirmar tu pago.",
+        motivo: "Motivo: {motivo}",
+        seguir: "Podés probar de nuevo con transferencia o con tarjeta.",
+      },
       transferenciaEnCurso: "Tenés una transferencia en curso. Para ver los datos otra vez, elegí Transferencia y tocá Pagar.",
       noSePudoCotizar: "No pudimos calcular el total. Recargá la página y probá de nuevo.",
       errores: { general: "No pudimos iniciar el pago. Escribinos." },

@@ -11,7 +11,7 @@ import { Paletas } from "@/components/alta/Paletas";
 import { CLASE_DEL_BOTON_PRINCIPAL, CLASE_DEL_BOTON_SECUNDARIO } from "@/components/alta/estilos";
 import { dependenciasDelPagoReales, type DependenciasDelPago } from "@/lib/alta/dependencias";
 import { interpretarFallo } from "@/lib/alta/fallos";
-import { enPesos } from "@/lib/alta/formato";
+import { enPesos, fechaYHora } from "@/lib/alta/formato";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 
 export interface PropiedadesDeVistaYPago {
@@ -54,6 +54,8 @@ export function VistaYPago({ clave, resumen, condiciones, transferenciaDisponibl
   const [anuncioDeLaPaleta, setAnuncioDeLaPaleta] = useState<string | null>(null);
   const [errorDeLaPaleta, setErrorDeLaPaleta] = useState<string | null>(null);
   const [total, setTotal] = useState<number | null>(null);
+  const [venceEl, setVenceEl] = useState(resumen.venceEl);
+  const reabriendo = useRef(false);
   const panel = useRef<HTMLDialogElement>(null);
   const comoModal = useRef(false);
 
@@ -67,7 +69,9 @@ export function VistaYPago({ clave, resumen, condiciones, transferenciaDisponibl
     const acomodar = (): void => {
       if (consulta.matches) {
         if (comoModal.current) dialogo.close();
-        if (!dialogo.open) dialogo.show();
+        // Abierto como panel, sin `show()`: sus pasos de foco llevarían el foco a la primera paleta al cargar, y una flecha cambiaría el sitio.
+        // Poner el atributo lo abre sin mover el foco de la página.
+        if (!dialogo.open) dialogo.setAttribute("open", "");
       } else if (dialogo.open && !comoModal.current) {
         dialogo.close();
       }
@@ -80,6 +84,28 @@ export function VistaYPago({ clave, resumen, condiciones, transferenciaDisponibl
       consulta.removeEventListener("change", acomodar);
     };
   }, [vencida]);
+
+  // Volver a mirar la vista previa la reabre (D46, D60): si el CMS dice que se puede (pasaron 10 minutos desde que se creó y no se reabrió), se pide
+  // un desafío, se resuelve en el worker, y el resumen se pide con esa prueba, todo en segundo plano. Un solo intento por carga: lo que falle
+  // (el límite, la red, el worker) deja la pantalla como estaba y no avisa nada. El marco no se toca: su token sigue valiendo.
+  useEffect(() => {
+    if (!resumen.reabrible || reabriendo.current) return;
+    reabriendo.current = true;
+    void (async () => {
+      try {
+        const { desafio, dificultad } = await deps.pedirDesafio();
+        // El CMS rechaza una solución que llegue antes de lo que pide: se cuenta desde que llegó el desafío.
+        const espera = new Promise<void>((seguir) => setTimeout(seguir, deps.esperaMinimaMs));
+        const [solucion] = await Promise.all([deps.resolver(desafio, dificultad, new AbortController().signal), espera]);
+        const reabierta = await deps.obtenerResumen(clave, { prueba: { desafio, solucion } });
+        setVenceEl(reabierta.venceEl);
+      } catch {
+        // Nada que decirle a quien solo estaba mirando.
+      }
+    })();
+    // Una sola vez al montarse: lo que cambie después en el resumen no vuelve a pedir una prueba.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const abrirElPago = useCallback((): void => {
     const dialogo = panel.current;
@@ -98,6 +124,7 @@ export function VistaYPago({ clave, resumen, condiciones, transferenciaDisponibl
       // Un resumen nuevo trae un token nuevo: el marco se recarga con él y una pantalla abierta hace rato no cae en «no disponible».
       const nuevoResumen = await deps.obtenerResumen(clave);
       setPaleta(nuevoResumen.paleta);
+      setVenceEl(nuevoResumen.venceEl);
       setDireccionDeLaVista(nuevoResumen.direccionDeLaVista);
       setAnuncioDeLaPaleta(T.vista.paletaCambiada.replace("{nombre}", ETIQUETAS_DE_PALETA[nuevoResumen.paleta]));
     } catch (fallo: unknown) {
@@ -142,6 +169,7 @@ export function VistaYPago({ clave, resumen, condiciones, transferenciaDisponibl
           <div className="grid gap-1 text-sm text-[var(--texto-secundario)]">
             {sitio === null ? null : <p className="m-0 break-words font-medium text-[var(--texto)]">{T.vista.direccion.replace("{direccion}", sitio)}</p>}
             <p className="m-0">{T.pasos.colores.fotosYLogo}</p>
+            {venceEl === null ? null : <p className="m-0">{T.vista.vence.replace("{fecha}", fechaYHora(venceEl))}</p>}
           </div>
           <Paletas rubro={resumen.rubro} paleta={paleta} ocupada={cambiandoLaPaleta} anuncio={anuncioDeLaPaleta} error={errorDeLaPaleta} alElegir={(nueva) => void elegirPaleta(nueva)} />
           <Pago

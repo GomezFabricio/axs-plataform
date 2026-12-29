@@ -138,6 +138,8 @@ export function resumenDelAlta(cambios: Partial<ResumenDelAlta> = {}): ResumenDe
     direccionDeLaVista: "http://aromas-del-pilcomayo.localhost:3102/vista-previa/alta?token=token.uno",
     venceEl: "2027-01-11T12:00:00.000Z",
     correo: null,
+    motivoDelRechazo: null,
+    reabrible: false,
     ...cambios,
   };
 }
@@ -157,6 +159,8 @@ export interface DoblesDelPago {
   pagar: ReturnType<typeof vi.fn<DependenciasDelPago["pagar"]>>;
   informarTransferencia: ReturnType<typeof vi.fn<DependenciasDelPago["informarTransferencia"]>>;
   navegar: ReturnType<typeof vi.fn<DependenciasDelPago["navegar"]>>;
+  pedirDesafio: ReturnType<typeof vi.fn<DependenciasDelPago["pedirDesafio"]>>;
+  resolver: ReturnType<typeof vi.fn<DependenciasDelPago["resolver"]>>;
 }
 
 /**
@@ -189,7 +193,19 @@ export function doblesDelPago(sobreescribir: Partial<DependenciasDelPago> = {}):
   );
   const informarTransferencia = vi.fn<DependenciasDelPago["informarTransferencia"]>(sobreescribir.informarTransferencia ?? (async (): Promise<TransferenciaInformada> => ({ ok: true })));
   const navegar = vi.fn<DependenciasDelPago["navegar"]>(sobreescribir.navegar);
-  return { dependencias: { cotizar, cambiarPaleta, obtenerResumen, pagar, informarTransferencia, navegar }, cotizar, cambiarPaleta, obtenerResumen, pagar, informarTransferencia, navegar };
+  const pedirDesafio = vi.fn<DependenciasDelPago["pedirDesafio"]>(sobreescribir.pedirDesafio ?? (async (): Promise<DesafioDelAlta> => ({ desafio: "desafio.firmado", dificultad: 16 })));
+  const resolver = vi.fn<DependenciasDelPago["resolver"]>(sobreescribir.resolver ?? (async () => "12345"));
+  return {
+    dependencias: { cotizar, cambiarPaleta, obtenerResumen, pagar, informarTransferencia, navegar, pedirDesafio, resolver, esperaMinimaMs: sobreescribir.esperaMinimaMs ?? 0 },
+    cotizar,
+    cambiarPaleta,
+    obtenerResumen,
+    pagar,
+    informarTransferencia,
+    navegar,
+    pedirDesafio,
+    resolver,
+  };
 }
 
 /** Simula el ancho de la pantalla: `true` es de escritorio (el pago va al costado), `false` el celular (franja y hoja). */

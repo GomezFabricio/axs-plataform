@@ -5,6 +5,7 @@ import { act, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VistaYPago, type PropiedadesDeVistaYPago } from "@/components/alta/VistaYPago";
+import { fechaYHora } from "@/lib/alta/formato";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 import {
@@ -34,6 +35,7 @@ import {
 
 const T = TEXTOS_DEL_SITIO.alta;
 const CMS = "http://cms.prueba";
+const MOTIVO = "No encontramos esa transferencia en la cuenta.";
 const VISTA = "http://aromas-del-pilcomayo.localhost:3102/vista-previa/alta?token=token.uno";
 
 vi.mock("next/font/google", () => ({ Bricolage_Grotesque: (opciones: { variable: string }) => ({ variable: `clase-de${opciones.variable}` }) }));
@@ -237,10 +239,10 @@ describe("la página", () => {
     await pagina(CLAVE);
     expect(quieta.mock.calls.some(([entrada]) => String(entrada).includes("/api/altas/estado/"))).toBe(false);
 
-    const empezada = cms({ resumen: resumenDelAlta({ estado: "pagando" }), estado: "rechazado" });
+    const empezada = cms({ resumen: resumenDelAlta({ estado: "pagando", motivoDelRechazo: MOTIVO }), estado: "rechazado" });
     const documento = await html(CLAVE);
     expect(empezada.mock.calls.some(([entrada]) => String(entrada).endsWith(`/api/altas/estado/${REFERENCIA}`))).toBe(true);
-    expect(documento.body.textContent).toContain(T.pago.rechazada);
+    expect(documento.body.textContent).toContain(MOTIVO);
   });
 
   it("una transferencia en curso lo dice; si el estado no se pudo leer, la pantalla sigue sin avisos", async () => {
@@ -250,7 +252,7 @@ describe("la página", () => {
     cms({ resumen: resumenDelAlta({ estado: "pagando" }), estado: null });
     const sin = (await html(CLAVE)).body.textContent ?? "";
     expect(sin).not.toContain(T.pago.transferenciaEnCurso);
-    expect(sin).not.toContain(T.pago.rechazada);
+    expect(sin).not.toContain(T.pago.rechazo.titulo);
   });
 
   it("sin transferenciaDisponible no ofrece transferencia", async () => {
@@ -625,6 +627,85 @@ describe("pagar", () => {
     expect("codigoDeCupon" in d.pagar.mock.calls[0]![1]).toBe(false);
   });
 
+  it("al confirmar, el cupón y el correo no se pueden tocar (de solo lectura) y se manda lo que se vio", async () => {
+    const d = doblesDelPago();
+    const raiz = await pantalla(d, { inicial: { periodicidad: "mensual", codigoDeCupon: "BIENVENIDA" } });
+    await llenarYPagar(raiz);
+
+    expect(el<HTMLInputElement>(raiz, "input[name=cupon]").readOnly).toBe(true);
+    expect(el<HTMLInputElement>(raiz, "input[name=correo]").readOnly).toBe(true);
+    expect(el<HTMLInputElement>(raiz, "input[name=periodicidad][value=anual]").closest("fieldset")?.disabled).toBe(true);
+    // Aunque algo escriba igual, lo que se manda y lo que se ve no cambian.
+    await escribir(el<HTMLInputElement>(raiz, "input[name=cupon]"), "");
+    await escribir(el<HTMLInputElement>(raiz, "input[name=correo]"), "otro@correo.com");
+    expect(el<HTMLInputElement>(raiz, "input[name=cupon]").value).toBe("BIENVENIDA");
+    await confirmar(raiz);
+
+    expect(d.pagar.mock.calls[0]![1]).toMatchObject({ codigoDeCupon: "BIENVENIDA", correo: "lucia@correo.com" });
+    expect(el(raiz, "[data-total]").textContent).toMatch(/\$\s?16\.200/);
+  });
+
+  it("cambiar el cupón y mandar sin salir del campo (Enter) cotiza de nuevo y no pasa a confirmar con un total que no es el del cupón", async () => {
+    const d = doblesDelPago();
+    const raiz = await pantalla(d);
+    await escribir(el<HTMLInputElement>(raiz, "input[name=cupon]"), "BIENVENIDA");
+    await escribir(el<HTMLInputElement>(raiz, "input[name=correo]"), "lucia@correo.com");
+    await tocar(el(raiz, "input[name=condiciones]"));
+
+    await act(async () => el<HTMLFormElement>(raiz, "form[data-pago]").requestSubmit());
+    await esperar();
+
+    expect(raiz.querySelector("[data-confirmar-correo]")).toBeNull();
+    expect(d.cotizar).toHaveBeenLastCalledWith({ plan: "generico", periodicidad: "mensual", codigoDeCupon: "BIENVENIDA" });
+    expect(el(raiz, "[data-total]").textContent).toMatch(/\$\s?16\.200/);
+    expect(d.pagar).not.toHaveBeenCalled();
+
+    await tocar(el(raiz, "form[data-pago] button[type=submit]"));
+    await confirmar(raiz);
+    expect(d.pagar.mock.calls[0]![1]).toMatchObject({ codigoDeCupon: "BIENVENIDA" });
+  });
+
+  it("«Sí, está bien» no se puede tocar mientras el total no es el del cupón escrito", async () => {
+    let soltar!: () => void;
+    let llamadas = 0;
+    const d = doblesDelPago({
+      cotizar: async (pedido) => {
+        llamadas += 1;
+        // La primera (al cargar) contesta; la del cupón nuevo queda esperando.
+        if (llamadas > 1) await new Promise<void>((resolver) => (soltar = resolver));
+        const total = pedido.codigoDeCupon === undefined ? 18000 : 16200;
+        return { ok: true, cotizacion: cotizacion({ total, totalSiguiente: 18000, cupon: pedido.codigoDeCupon === undefined ? null : { codigo: pedido.codigoDeCupon, descuento: 1800, periodos: 1 } }) };
+      },
+    });
+    const raiz = await pantalla(d);
+    await llenarYPagar(raiz);
+    expect(el<HTMLInputElement>(raiz, "input[name=cupon]").readOnly).toBe(true);
+    await tocar(el(raiz, "button[data-corregir]"));
+
+    const cupon = el<HTMLInputElement>(raiz, "input[name=cupon]");
+    await escribir(cupon, "BIENVENIDA");
+    await act(async () => cupon.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    // La cotización con el cupón está en vuelo: no se puede pagar con el total de antes.
+    expect(el<HTMLButtonElement>(raiz, "form[data-pago] button[type=submit]").disabled).toBe(true);
+    await act(async () => soltar());
+    await esperar();
+    expect(el<HTMLButtonElement>(raiz, "form[data-pago] button[type=submit]").disabled).toBe(false);
+  });
+
+  it("con un cupón que no vale se manda lo que se ve (el total de lista, sin cupón), no lo escrito", async () => {
+    const d = doblesDelPago();
+    const raiz = await pantalla(d);
+    const cupon = el<HTMLInputElement>(raiz, "input[name=cupon]");
+    await escribir(cupon, "INVENTADO");
+    await act(async () => cupon.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
+    await esperar();
+
+    await llenarYPagar(raiz);
+    await confirmar(raiz);
+
+    expect("codigoDeCupon" in d.pagar.mock.calls[0]![1]).toBe(false);
+  });
+
   it("el correo del alta de Axs viene escrito y se puede cambiar", async () => {
     const d = doblesDelPago();
     const raiz = await pantalla(d, { resumen: resumenDelAlta({ origen: "axs", correo: "carla@correo.com" }) });
@@ -873,13 +954,40 @@ describe("la transferencia", () => {
 });
 
 describe("el pago que ya empezó", () => {
-  it("con la transferencia rechazada muestra el motivo y Probar de nuevo con transferencia o tarjeta (D51)", async () => {
-    const raiz = await pantalla(doblesDelPago(), { estadoDelPago: "rechazado" });
+  it("con la transferencia rechazada muestra el motivo que escribió Axs y Probar de nuevo con transferencia o tarjeta (D51)", async () => {
+    const raiz = await pantalla(doblesDelPago(), { estadoDelPago: "rechazado", resumen: resumenDelAlta({ estado: "pagando", motivoDelRechazo: MOTIVO }) });
 
-    expect(avisos(raiz)).toContain(T.pago.rechazada);
+    const aviso = avisos(raiz);
+    expect(aviso).toContain(T.pago.rechazo.titulo);
+    expect(aviso).toContain(T.pago.rechazo.motivo.replace("{motivo}", MOTIVO));
+    expect(aviso).toContain(T.pago.rechazo.seguir);
+    expect(aviso).not.toContain("por correo");
     expect(el(raiz, "form[data-pago] button[type=submit]").textContent).toBe(T.pago.probarDeNuevo);
     expect(raiz.querySelector("input[name=medio][value=transferencia]")).not.toBeNull();
     expect(raiz.querySelector("input[name=medio][value=automatico]")).not.toBeNull();
+  });
+
+  it("el motivo se dibuja como texto, no como HTML", async () => {
+    const raiz = await pantalla(doblesDelPago(), { estadoDelPago: "rechazado", resumen: resumenDelAlta({ estado: "pagando", motivoDelRechazo: "<b>no</b> llegó" }) });
+
+    expect(raiz.querySelector("b")).toBeNull();
+    expect(avisos(raiz)).toContain("<b>no</b> llegó");
+  });
+
+  it("si el CMS dice que hay un motivo, está rechazada aunque el estado de la vuelta no se haya podido leer", async () => {
+    const raiz = await pantalla(doblesDelPago(), { estadoDelPago: null, resumen: resumenDelAlta({ estado: "pagando", motivoDelRechazo: MOTIVO }) });
+
+    expect(avisos(raiz)).toContain(MOTIVO);
+    expect(el(raiz, "form[data-pago] button[type=submit]").textContent).toBe(T.pago.probarDeNuevo);
+  });
+
+  it("rechazada sin motivo (un reembolso, un contracargo) lo dice sin inventar uno ni prometer un correo", async () => {
+    const raiz = await pantalla(doblesDelPago(), { estadoDelPago: "rechazado" });
+
+    expect(avisos(raiz)).toContain(T.pago.rechazo.tituloGeneral);
+    expect(avisos(raiz)).toContain(T.pago.rechazo.seguir);
+    expect(avisos(raiz)).not.toContain("Motivo");
+    expect(avisos(raiz)).not.toContain("por correo");
   });
 
   it("con una transferencia en curso lo dice y deja pedir los datos otra vez", async () => {
@@ -891,7 +999,8 @@ describe("el pago que ya empezó", () => {
   it("sin pago empezado no hay ningún aviso de estado", async () => {
     const raiz = await pantalla(doblesDelPago());
 
-    expect(raiz.textContent).not.toContain(T.pago.rechazada);
+    expect(raiz.textContent).not.toContain(T.pago.rechazo.titulo);
+    expect(raiz.textContent).not.toContain(T.pago.rechazo.tituloGeneral);
     expect(el(raiz, "form[data-pago] button[type=submit]").textContent).toBe(T.pago.pagar);
   });
 });
@@ -932,6 +1041,29 @@ describe("el celular: la vista ocupa la pantalla y el pago abre desde la franja"
     expect(panel.open).toBe(false);
   });
 
+  it("en la computadora abrir el panel no le saca el foco a la página: no queda dentro del pago", async () => {
+    simularPantalla(true);
+    const mostrar = vi.spyOn(HTMLDialogElement.prototype, "show");
+    const raiz = await pantalla(doblesDelPago());
+    const panel = el<HTMLDialogElement>(raiz, "dialog[data-panel-de-pago]");
+
+    expect(panel.open).toBe(true);
+    // `show()` corre los pasos de foco del diálogo: el foco saltaría a la primera paleta y una flecha cambiaría el sitio.
+    expect(mostrar).not.toHaveBeenCalled();
+    expect(panel.contains(document.activeElement)).toBe(false);
+  });
+
+  it("en el celular, en cambio, el diálogo modal sí recibe el foco al abrirse", async () => {
+    simularPantalla(false);
+    const raiz = await pantalla(doblesDelPago());
+    const panel = el<HTMLDialogElement>(raiz, "dialog[data-panel-de-pago]");
+    const abrirModal = vi.spyOn(panel, "showModal");
+
+    await tocar(el(raiz, "button[data-abrir-el-pago]"));
+
+    expect(abrirModal).toHaveBeenCalledTimes(1);
+  });
+
   it("en la computadora el pago está siempre al costado, abierto, sin diálogo modal", async () => {
     simularPantalla(true);
     const raiz = await pantalla(doblesDelPago());
@@ -947,5 +1079,85 @@ describe("el celular: la vista ocupa la pantalla y el pago abre desde la franja"
 
     const titulo = el(raiz, `#${panel.getAttribute("aria-labelledby")}`);
     expect(titulo.textContent).toBe(T.pago.titulo);
+  });
+});
+
+/** La espera mínima del desafío es un `setTimeout`: se deja pasar un turno del reloj, no solo de las promesas. */
+async function esperarLosTemporizadores(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolver) => setTimeout(resolver, 20));
+  });
+}
+
+describe("volver a mirar la vista previa la reabre en segundo plano (D46, D60)", () => {
+  const VENCE_DESPUES = "2027-01-17T12:00:00.000Z";
+
+  it("una vista previa reabrible pide un desafío, lo resuelve y pide el resumen con la prueba, una sola vez", async () => {
+    const d = doblesDelPago({
+      obtenerResumen: async (_clave, opciones) => resumenDelAlta({ venceEl: opciones?.prueba === undefined ? "2027-01-11T12:00:00.000Z" : VENCE_DESPUES, reabrible: false }),
+      resolver: async () => "98765",
+    });
+    const raiz = await pantalla(d, { resumen: resumenDelAlta({ reabrible: true }) });
+    await esperarLosTemporizadores();
+
+    expect(d.pedirDesafio).toHaveBeenCalledTimes(1);
+    expect(d.resolver).toHaveBeenCalledTimes(1);
+    expect(d.resolver.mock.calls[0]![0]).toBe("desafio.firmado");
+    expect(d.resolver.mock.calls[0]![1]).toBe(16);
+    expect(d.obtenerResumen).toHaveBeenCalledTimes(1);
+    expect(d.obtenerResumen).toHaveBeenCalledWith(CLAVE, { prueba: { desafio: "desafio.firmado", solucion: "98765" } });
+    // La pantalla muestra el plazo nuevo.
+    expect(raiz.textContent).toContain(T.vista.vence.replace("{fecha}", fechaYHora(VENCE_DESPUES)));
+  });
+
+  it("espera lo que pide el CMS entre el desafío y la solución antes de pedir el resumen", async () => {
+    vi.useFakeTimers();
+    try {
+      const d = doblesDelPago({ esperaMinimaMs: 3_200 });
+      await pantalla(d, { resumen: resumenDelAlta({ reabrible: true }) });
+      await act(async () => vi.advanceTimersByTimeAsync(3_000));
+      expect(d.obtenerResumen).not.toHaveBeenCalled();
+      await act(async () => vi.advanceTimersByTimeAsync(400));
+      expect(d.obtenerResumen).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("una vista previa nueva (no reabrible) no pide ningún desafío ni resumen", async () => {
+    const d = doblesDelPago();
+    await pantalla(d, { resumen: resumenDelAlta({ reabrible: false }) });
+    await esperar();
+
+    expect(d.pedirDesafio).not.toHaveBeenCalled();
+    expect(d.resolver).not.toHaveBeenCalled();
+    expect(d.obtenerResumen).not.toHaveBeenCalled();
+  });
+
+  it("si falla, la pantalla queda como estaba, sin avisos ni otro intento", async () => {
+    for (const falla of ["desafio", "resolver", "resumen"] as const) {
+      const d = doblesDelPago({
+        pedirDesafio: falla === "desafio" ? async () => Promise.reject(new ErrorCms(429, "x", 10)) : undefined,
+        resolver: falla === "resolver" ? async () => Promise.reject(new Error("el worker falló")) : undefined,
+        obtenerResumen: falla === "resumen" ? async () => Promise.reject(new ErrorCms(500, "interno")) : undefined,
+      });
+      const raiz = await pantalla(d, { resumen: resumenDelAlta({ reabrible: true }) });
+      await esperarLosTemporizadores();
+
+      expect(el<HTMLIFrameElement>(raiz, "iframe").getAttribute("src"), falla).toBe(VISTA);
+      expect(raiz.querySelector("form[data-pago]"), falla).not.toBeNull();
+      expect(avisos(raiz), falla).not.toContain("interno");
+      expect(d.pedirDesafio, falla).toHaveBeenCalledTimes(1);
+      expect(raiz.textContent, falla).toContain(T.vista.vence.replace("{fecha}", fechaYHora("2027-01-11T12:00:00.000Z")));
+      limpiar();
+    }
+  });
+
+  it("la reapertura no mueve el marco ni pisa lo que la persona está haciendo", async () => {
+    const d = doblesDelPago({ obtenerResumen: async () => resumenDelAlta({ direccionDeLaVista: "http://aromas-del-pilcomayo.localhost:3102/vista-previa/alta?token=otro", venceEl: VENCE_DESPUES }) });
+    const raiz = await pantalla(d, { resumen: resumenDelAlta({ reabrible: true }) });
+    await esperarLosTemporizadores();
+
+    expect(el<HTMLIFrameElement>(raiz, "iframe").getAttribute("src")).toBe(VISTA);
   });
 });

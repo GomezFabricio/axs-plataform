@@ -80,6 +80,11 @@ export function Pago({
   const [correo, setCorreo] = useState(resumen.correo ?? "");
   const [acepta, setAcepta] = useState(false);
   const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null);
+  /**
+   * Con qué se pidió el total que se ve: la periodicidad, lo que estaba escrito en el cupón y lo que se mandó a cotizar (nada si el cupón no
+   * valía). El pago manda exactamente eso, y solo se confirma con un total que corresponde a lo que hay escrito ahora.
+   */
+  const [cotizadaCon, setCotizadaCon] = useState<{ periodicidad: Periodicidad; escrito: string; aplicado: string } | null>(null);
   const [errorDeLaCotizacion, setErrorDeLaCotizacion] = useState<string | null>(null);
   const [errorDelCupon, setErrorDelCupon] = useState<string | null>(null);
   const [errorDelCorreo, setErrorDelCorreo] = useState<string | null>(null);
@@ -112,10 +117,12 @@ export function Pago({
       if (orden !== secuencia.current) return;
       if (respuesta.ok) {
         setCotizacion(respuesta.cotizacion);
+        setCotizadaCon({ periodicidad: deLaPeriodicidad, escrito: codigo, aplicado: mensajeDelCupon === null ? codigo : "" });
         setErrorDeLaCotizacion(null);
         setErrorDelCupon(mensajeDelCupon);
       } else {
         setCotizacion(null);
+        setCotizadaCon(null);
         setErrorDeLaCotizacion(T.noSePudoCotizar);
       }
     } catch (fallo: unknown) {
@@ -123,6 +130,7 @@ export function Pago({
       // Lo único que se dice distinto es cuánto esperar con un 429: el texto de la aplicación, no el del servidor.
       const que = interpretarFallo(fallo, T.noSePudoCotizar);
       setCotizacion(null);
+      setCotizadaCon(null);
       setErrorDeLaCotizacion(que.tipo === "mensaje" && que.estado === 429 && !que.delCms ? que.mensaje : T.noSePudoCotizar);
     } finally {
       if (orden === secuencia.current) {
@@ -152,9 +160,23 @@ export function Pago({
     if (cupon.trim() !== ultimoCupon.current) void cotizarAhora(periodicidad, cupon);
   }
 
+  /** El total que se ve es el de la periodicidad y el cupón que están escritos ahora (y no hay otra cotización en camino). */
+  const fresca =
+    cotizacion !== null &&
+    cotizadaCon !== null &&
+    !cotizandoAhora &&
+    cotizadaCon.periodicidad === periodicidad &&
+    cotizadaCon.escrito === cupon.trim();
+
   function alEnviar(evento: FormEvent<HTMLFormElement>): void {
     evento.preventDefault();
-    if (fase !== "formulario" || cotizacion === null) return;
+    if (fase !== "formulario") return;
+    // Se mandó (Enter, o un toque antes de salir del campo) con un cupón que todavía no se cotizó: primero se cotiza y la persona ve el total
+    // que corresponde; recién con ese total vuelve a tocar «Pagar».
+    if (!fresca) {
+      if (!cotizandoAhora) void cotizarAhora(periodicidad, cupon);
+      return;
+    }
     const delCorreo = PedidoDePagoSchema.shape.correo.safeParse(correo);
     setErrorDelCorreo(delCorreo.success ? null : (delCorreo.error.issues[0]?.message ?? MENSAJES_DE_LOS_CAMPOS_DEL_ALTA.correo));
     setErrorDeLasCondiciones(acepta ? null : MENSAJES_DE_LOS_CAMPOS_DEL_ALTA.condiciones);
@@ -179,13 +201,17 @@ export function Pago({
   async function confirmar(): Promise<void> {
     if (enVuelo.current) return;
     const delCorreo = PedidoDePagoSchema.shape.correo.safeParse(correo);
-    if (!delCorreo.success) return;
+    if (!delCorreo.success || cotizadaCon === null || !fresca) {
+      setFase("formulario");
+      return;
+    }
     enVuelo.current = true;
     setFase("enviando");
     setErrorDelPago(null);
-    const codigo = cupon.trim();
+    // Exactamente lo que produjo el total que se ve: la periodicidad y el cupón de esa cotización.
+    const codigo = cotizadaCon.aplicado;
     const pedido: PedidoDePago = {
-      periodicidad,
+      periodicidad: cotizadaCon.periodicidad,
       medio,
       ...(codigo === "" ? {} : { codigoDeCupon: codigo }),
       correo: delCorreo.data,
@@ -236,8 +262,10 @@ export function Pago({
     );
   }
 
-  const avisoDelEstado = estadoDelPago === "rechazado" ? T.rechazada : estadoDelPago === "esperandoTransferencia" ? T.transferenciaEnCurso : null;
   const sePuedePagar = cotizacion !== null && !cotizandoAhora;
+  const soloLectura = fase !== "formulario";
+  // Lo que dice el CMS del pago en camino: un motivo escrito por Axs es una transferencia rechazada, aunque el estado de la vuelta no se haya leído.
+  const estadoDeHoy = resumen.motivoDelRechazo !== null ? "rechazado" : estadoDelPago;
   const ahorro = ahorroDelAnual(plan.mensual, plan.anual);
   const trabajando = fase === "enviando";
   const paraBloquear = fase !== "formulario";
@@ -247,11 +275,17 @@ export function Pago({
       <p role="status" className="sr-only">
         {anuncio}
       </p>
-      {avisoDelEstado === null ? null : (
+      {estadoDeHoy === "rechazado" ? (
+        <div role="status" className="grid gap-1 rounded-[var(--radio-sm)] bg-[var(--acento-suave)] px-3.5 py-3 text-sm text-[var(--texto)]">
+          <p className="m-0 font-medium">{resumen.motivoDelRechazo === null ? T.rechazo.tituloGeneral : T.rechazo.titulo}</p>
+          {resumen.motivoDelRechazo === null ? null : <p className="m-0 break-words">{T.rechazo.motivo.replace("{motivo}", resumen.motivoDelRechazo)}</p>}
+          <p className="m-0">{T.rechazo.seguir}</p>
+        </div>
+      ) : estadoDeHoy === "esperandoTransferencia" ? (
         <p role="status" className="m-0 rounded-[var(--radio-sm)] bg-[var(--acento-suave)] px-3.5 py-3 text-sm text-[var(--texto)]">
-          {avisoDelEstado}
+          {T.transferenciaEnCurso}
         </p>
-      )}
+      ) : null}
 
       <fieldset className="m-0 min-w-0 border-0 p-0" disabled={paraBloquear}>
         <legend className="mb-2 p-0 text-sm font-medium text-[var(--texto)]">{T.periodicidad.leyenda}</legend>
@@ -277,9 +311,11 @@ export function Pago({
           etiqueta={T.cupon.etiqueta}
           valor={cupon}
           alCambiar={(valor) => {
+            if (soloLectura) return;
             setCupon(valor);
             setErrorDelCupon(null);
           }}
+          soloLectura={soloLectura}
           error={errorDelCupon}
           ejemplo={T.cupon.ejemplo}
           largoMaximo={20}
@@ -310,9 +346,11 @@ export function Pago({
         etiqueta={T.correo.etiqueta}
         valor={correo}
         alCambiar={(valor) => {
+          if (soloLectura) return;
           setCorreo(valor);
           setErrorDelCorreo(null);
         }}
+        soloLectura={soloLectura}
         error={errorDelCorreo}
         tipo="email"
         modoDeEntrada="email"
@@ -385,7 +423,7 @@ export function Pago({
         </div>
       ) : (
         <button type="submit" className={CLASE_DEL_BOTON_PRINCIPAL} disabled={!sePuedePagar}>
-          {estadoDelPago === "rechazado" ? T.probarDeNuevo : T.pagar}
+          {estadoDeHoy === "rechazado" ? T.probarDeNuevo : T.pagar}
         </button>
       )}
       <p aria-live="polite" className="m-0 min-h-5 text-sm font-medium text-[var(--acento-texto)]">

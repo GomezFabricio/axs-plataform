@@ -20,6 +20,7 @@ export function Campo({
   largoMaximo,
   ayuda,
   accion,
+  soloLectura = false,
 }: {
   nombre: string;
   etiqueta: string;
@@ -36,6 +37,8 @@ export function Campo({
   ayuda?: string;
   /** Un botón junto al campo (por ejemplo «Uso mi nombre»). */
   accion?: ReactNode;
+  /** Se ve y se lee, pero no se escribe: lo que la persona está confirmando. */
+  soloLectura?: boolean;
 }) {
   const id = useId();
   const idDelError = `${id}-error`;
@@ -47,6 +50,7 @@ export function Campo({
     placeholder: ejemplo,
     autoComplete,
     maxLength: largoMaximo,
+    readOnly: soloLectura,
     "aria-invalid": error === null ? undefined : (true as const),
     "aria-describedby": ayuda === undefined ? idDelError : `${idDeLaAyuda} ${idDelError}`,
     className: CLASE_DEL_CAMPO,
