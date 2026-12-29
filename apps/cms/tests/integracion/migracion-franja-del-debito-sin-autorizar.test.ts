@@ -54,11 +54,12 @@ async function conUnaFilaDelGlobal(cambio: (id: number) => Promise<void>, prueba
 
 describe("la migración de la franja del débito sin autorizar", () => {
   it("va después del registro del contenido borrado y antes de las credenciales de Mercado Pago, la última registrada, que baja antes", () => {
-    expect(migrations.at(-4)?.name).toBe(FRANJA.name);
-    expect(migrations.at(-5)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-5)?.name).toBe(FRANJA.name);
+    expect(migrations.at(-6)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_coleccion_de_altas")).toBe(true);
   });
 
   it("la columna es un texto obligatorio con el texto inicial, el mismo que el del global", async () => {

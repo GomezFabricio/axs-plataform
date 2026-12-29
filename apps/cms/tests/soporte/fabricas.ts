@@ -8,7 +8,7 @@ import { inject } from "vitest";
 import config from "@payload-config";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "@/collections/Clientas";
 import { MOTIVO_DE_LA_CORTESIA_DE_LA_MIGRACION } from "@/migrations/20261228_041500_suscripciones_y_cobros";
-import type { AvisoDePago, Clienta, Cobro, Cupon, ListaDePrecios, Medio, Perfil, Producto, Sitio, Suscripcion, Usuario, Video } from "@/payload-types";
+import type { Alta, AvisoDePago, Clienta, Cobro, Cupon, ListaDePrecios, Medio, Perfil, Producto, Sitio, Suscripcion, Usuario, Video } from "@/payload-types";
 import type { ClavePermiso } from "@/permisos/catalogo";
 import { nuevaReferencia } from "@/cobros/dominio/dinero";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
@@ -493,6 +493,22 @@ export async function crearCobro(clienta: Pick<Clienta, "id">, datos?: Partial<O
   return payload.create({
     collection: "cobros",
     data: { clienta: clienta.id, concepto: "periodo", monto: 29900, medio: "mercadoPago", estado: "pendiente", referencia: nuevaReferencia(), ...datos },
+    overrideAccess: true,
+    user: ACTOR_DE_SISTEMA,
+  });
+}
+
+/**
+ * La fila de un alta de prueba, escrita como sistema (ninguna persona escribe una). Es solo la fila: no crea cliente, sitio ni
+ * suscripción, así que no da cortesía ni servicio (D76); quien necesita el cliente de un alta lo arma con `crearAlta` del servicio.
+ * Por defecto, un alta genérica de marca personal en `vistaPrevia`, con su referencia. `datos` pisa cualquier campo: las huellas
+ * (únicas) y todo lo demás sale de ahí.
+ */
+export async function crearFilaDeAlta(datos?: Partial<Alta>): Promise<Alta> {
+  const payload = await obtenerPayloadDeTest();
+  return payload.create({
+    collection: "altas",
+    data: { referencia: nuevaReferencia(), origen: "sola", plan: "generico", estado: "vistaPrevia", rubro: "marcaPersonal", ...datos },
     overrideAccess: true,
     user: ACTOR_DE_SISTEMA,
   });

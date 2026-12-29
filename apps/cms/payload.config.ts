@@ -5,6 +5,7 @@ import { es } from "@payloadcms/translations/languages/es";
 import path from "path";
 import sharp from "sharp";
 import { fileURLToPath } from "url";
+import { Altas } from "./src/collections/Altas";
 import { CambiosDeAcceso } from "./src/collections/CambiosDeAcceso";
 import { Clientas } from "./src/collections/Clientas";
 import { AvisosDePago } from "./src/collections/cobros/AvisosDePago";
@@ -188,6 +189,7 @@ export default buildConfig({
     AvisosEnviados,
     SucesosPendientes,
     PedidosDeArrepentimiento,
+    Altas,
   ],
   // Las definiciones de los bloques de sección, que el campo `secciones` de `sitios` nombra.
   blocks: BLOQUES,

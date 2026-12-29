@@ -40,6 +40,7 @@ import {
 } from '../migrations/20261228_235500_credenciales_de_mercado_pago'
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLosPermisosDeAltas } from '../migrations/20261229_034427_permisos_de_altas_valores'
 import { comprobarQueLosParametrosDelAltaSonLosIniciales } from '../migrations/20261229_042435_parametros_de_altas'
+import { comprobarQueNoHayAltasNiClientesEnAlta } from '../migrations/20261229_045858_coleccion_de_altas'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -161,6 +162,7 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaTabla(db, 'altas'), comprobar: comprobarQueNoHayAltasNiClientesEnAlta },
   { sigue: (db) => existeLaColumna(db, 'parametros', 'altas_alta_sola_abierta'), comprobar: comprobarQueLosParametrosDelAltaSonLosIniciales },
   { sigue: siempre, comprobar: valoresDeLosPermisosDeAltas },
   { sigue: (db) => existeLaTabla(db, 'credenciales_de_mercado_pago'), comprobar: comprobarQueNoHayCredencialesGuardadas },

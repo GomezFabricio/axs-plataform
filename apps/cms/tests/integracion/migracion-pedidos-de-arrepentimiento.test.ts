@@ -87,13 +87,14 @@ async function conUnaFilaDelGlobal(cambio: (id: number) => Promise<void>, prueba
 
 describe("la migración de los pedidos de arrepentimiento", () => {
   it("va después del diseño empezado y antes del registro del contenido borrado, que es la última registrada", () => {
-    expect(migrations.at(-6)?.name).toBe(PEDIDOS.name);
-    expect(migrations.at(-5)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-7)?.name).toBe(PEDIDOS.name);
+    expect(migrations.at(-6)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_diseno_empezado")).toBe(true);
   });
 
   it("crea la tabla vacía y las cinco columnas de texto de `parametros` con su valor inicial", async () => {

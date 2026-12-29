@@ -113,6 +113,7 @@ export interface Config {
     'avisos-enviados': AvisoEnviado;
     'sucesos-pendientes': SucesoPendiente;
     'pedidos-de-arrepentimiento': PedidoDeArrepentimiento;
+    altas: Alta;
     'payload-kv': PayloadKv;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -137,6 +138,7 @@ export interface Config {
     'avisos-enviados': AvisosEnviadosSelect<false> | AvisosEnviadosSelect<true>;
     'sucesos-pendientes': SucesosPendientesSelect<false> | SucesosPendientesSelect<true>;
     'pedidos-de-arrepentimiento': PedidosDeArrepentimientoSelect<false> | PedidosDeArrepentimientoSelect<true>;
+    altas: AltasSelect<false> | AltasSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -299,6 +301,10 @@ export interface Clienta {
    * Cuándo se borró el contenido del cliente. Lo fija solo el sistema: la fila queda, anonimizada, para que los cobros sigan teniendo dueño.
    */
   anonimizadaEn?: string | null;
+  /**
+   * Verdadera desde que el alta con vista previa crea el cliente hasta que se entregan los accesos. Lo fija solo el sistema.
+   */
+  enAlta?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -3196,6 +3202,94 @@ export interface PedidoDeArrepentimiento {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "altas".
+ */
+export interface Alta {
+  id: number;
+  /**
+   * El identificador público de la vista previa (`/alta/listo/<referencia>`). Nunca lleva datos personales.
+   */
+  referencia: string;
+  /**
+   * El resumen de la clave del enlace: la clave no se guarda. Única.
+   */
+  huellaDeLaClave?: string | null;
+  /**
+   * El resumen del desafío anti-bots que se usó: un desafío vale una vez. Única.
+   */
+  huellaDelDesafio?: string | null;
+  origen: 'sola' | 'axs';
+  plan: 'generico' | 'aMedida';
+  estado: 'vistaPrevia' | 'pagando' | 'pagada' | 'vencida' | 'descartada' | 'consulta' | 'contactada';
+  rubro?: ('marcaPersonal' | 'perfumes') | null;
+  rubroLibre?: string | null;
+  nombre?: string | null;
+  marca?: string | null;
+  colores?: ('rosa' | 'rojo' | 'naranja' | 'amarillo' | 'verde' | 'celeste' | 'azul' | 'violeta' | 'gris')[] | null;
+  prefiereOscuro?: boolean | null;
+  /**
+   * Un dato personal: nunca va a un log. Se borra cuando la alta vence.
+   */
+  correo?: string | null;
+  whatsapp?: string | null;
+  mensaje?: string | null;
+  clienta?: (number | null) | Clienta;
+  sitio?: (number | null) | Sitio;
+  suscripcion?: (number | null) | Suscripcion;
+  /**
+   * Hasta cuándo vale la vista previa. Vacío en las de Axs: no vencen solas.
+   */
+  venceEl?: string | null;
+  condiciones?: {
+    aceptadasEn?: string | null;
+    version?: string | null;
+  };
+  accesos?: {
+    envio?: ('pendiente' | 'enviado' | 'fallido' | 'correoEnUso') | null;
+    entregadosEn?: string | null;
+    persona?: (number | null) | Usuario;
+    intentos?: number | null;
+  };
+  /**
+   * El resumen de la dirección de quien la pidió, para el límite diario. `altas:avanzar` la borra a las 24 horas.
+   */
+  huellaDeLaDireccion?: string | null;
+  /**
+   * La primera vez que alguien pidió el resumen más de 10 minutos después de crearla.
+   */
+  reabiertaEn?: string | null;
+  /**
+   * Cuántas veces «Pagar» pidió un débito o una suscripción nuevos.
+   */
+  intentosDePago?: number | null;
+  transferenciaRechazada?: {
+    avisadaEn?: string | null;
+    cobro?: (number | null) | Cobro;
+  };
+  creadaPor?: (number | null) | Usuario;
+  /**
+   * Cada cambio de estado. Solo se agrega.
+   */
+  historial?:
+    | {
+        en: string;
+        de?: ('vistaPrevia' | 'pagando' | 'pagada' | 'vencida' | 'descartada' | 'consulta' | 'contactada') | null;
+        a: 'vistaPrevia' | 'pagando' | 'pagada' | 'vencida' | 'descartada' | 'consulta' | 'contactada';
+        porque?: string | null;
+        quien?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  saltadaPorque?: ('pagoEnCurso' | 'transferenciaInformada' | 'tocadaPorAxs') | null;
+  /**
+   * La limpieza empezó a vencerla y espera el descarte del cobro fuera del candado. Mientras está escrito, cuenta como vencida para sus rutas y el panel (D64).
+   */
+  venciendoDesde?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -3257,6 +3351,7 @@ export interface ClientasSelect<T extends boolean = true> {
   maximoDePersonas?: T;
   lugaresAdicionales?: T;
   anonimizadaEn?: T;
+  enAlta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3812,6 +3907,69 @@ export interface PedidosDeArrepentimientoSelect<T extends boolean = true> {
   huellaDelToken?: T;
   venceEn?: T;
   usadoEn?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "altas_select".
+ */
+export interface AltasSelect<T extends boolean = true> {
+  referencia?: T;
+  huellaDeLaClave?: T;
+  huellaDelDesafio?: T;
+  origen?: T;
+  plan?: T;
+  estado?: T;
+  rubro?: T;
+  rubroLibre?: T;
+  nombre?: T;
+  marca?: T;
+  colores?: T;
+  prefiereOscuro?: T;
+  correo?: T;
+  whatsapp?: T;
+  mensaje?: T;
+  clienta?: T;
+  sitio?: T;
+  suscripcion?: T;
+  venceEl?: T;
+  condiciones?:
+    | T
+    | {
+        aceptadasEn?: T;
+        version?: T;
+      };
+  accesos?:
+    | T
+    | {
+        envio?: T;
+        entregadosEn?: T;
+        persona?: T;
+        intentos?: T;
+      };
+  huellaDeLaDireccion?: T;
+  reabiertaEn?: T;
+  intentosDePago?: T;
+  transferenciaRechazada?:
+    | T
+    | {
+        avisadaEn?: T;
+        cobro?: T;
+      };
+  creadaPor?: T;
+  historial?:
+    | T
+    | {
+        en?: T;
+        de?: T;
+        a?: T;
+        porque?: T;
+        quien?: T;
+        id?: T;
+      };
+  saltadaPorque?: T;
+  venciendoDesde?: T;
   updatedAt?: T;
   createdAt?: T;
 }

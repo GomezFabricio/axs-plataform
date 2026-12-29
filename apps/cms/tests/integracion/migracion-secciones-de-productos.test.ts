@@ -46,7 +46,7 @@ const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|l
 const POSTERIORES = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
-  ...migracionesEntre("_decants_productos", "_parametros_de_altas"),
+  ...migracionesEntre("_decants_productos", "_coleccion_de_altas"),
 ];
 /** La de bloques de las secciones de lujo, la primera que baja de su tanda. */
 const BLOQUES_DE_LUJO = migracionDelTramo(POSTERIORES, "_lujo_bloques");
@@ -219,6 +219,7 @@ describe("las migraciones de las secciones de productos", () => {
       "credenciales_de_mercado_pago",
       "permisos_de_altas_valores",
       "parametros_de_altas",
+      "coleccion_de_altas",
     ]);
     // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 17
     // del sitio de decants es la de la nota de la pasarela; la del molde y las paletas, la de los bloques de las secciones exclusivas y la de sus valores, la del
@@ -226,9 +227,10 @@ describe("las migraciones de las secciones de productos", () => {
     // la paleta oscura de Sabrina, la de bloques de lujo y la de las secciones de productos conservan su comprobación por si quedaron
     // en lotes distintos.
     expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
-    expect(migrations.at(-3)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_coleccion_de_altas")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {
