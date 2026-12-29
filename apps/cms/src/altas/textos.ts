@@ -56,7 +56,7 @@ export const CORREOS_INICIALES_DEL_ALTA: Readonly<Record<TipoDeCorreoDelAlta, Te
   },
   consultasDelDia: {
     asunto: "Consultas del día: {cantidad}",
-    cuerpo: "Hoy llegaron {cantidad} consultas por el plan a medida. Quiénes escribieron: {lista}",
+    cuerpo: "Ayer llegaron {cantidad} consultas más por el plan a medida, de las que no te avisamos una por una. Quiénes escribieron: {lista}",
   },
   enlaceDeAlta: {
     asunto: "Tu vista previa de {marca}",

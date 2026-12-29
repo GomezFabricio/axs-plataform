@@ -21633,7 +21633,7 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": true,
-          "default": "'Hoy llegaron {cantidad} consultas por el plan a medida. Quiénes escribieron: {lista}'"
+          "default": "'Ayer llegaron {cantidad} consultas más por el plan a medida, de las que no te avisamos una por una. Quiénes escribieron: {lista}'"
         },
         "altas_correos_enlace_de_alta_asunto": {
           "name": "altas_correos_enlace_de_alta_asunto",

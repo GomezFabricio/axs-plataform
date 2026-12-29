@@ -135,7 +135,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "parametros" ADD COLUMN "altas_correos_transferencia_rechazada_del_alta_asunto" varchar DEFAULT 'No pudimos confirmar tu transferencia' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "altas_correos_transferencia_rechazada_del_alta_cuerpo" varchar DEFAULT 'Hola {nombre}. No encontramos la transferencia de {monto} que nos avisaste. El motivo: {motivo}. Tu vista previa sigue guardada: podés volver a pagar desde tu enlace o escribirnos y lo resolvemos.' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "altas_correos_consultas_del_dia_asunto" varchar DEFAULT 'Consultas del día: {cantidad}' NOT NULL;
-  ALTER TABLE "parametros" ADD COLUMN "altas_correos_consultas_del_dia_cuerpo" varchar DEFAULT 'Hoy llegaron {cantidad} consultas por el plan a medida. Quiénes escribieron: {lista}' NOT NULL;
+  ALTER TABLE "parametros" ADD COLUMN "altas_correos_consultas_del_dia_cuerpo" varchar DEFAULT 'Ayer llegaron {cantidad} consultas más por el plan a medida, de las que no te avisamos una por una. Quiénes escribieron: {lista}' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "altas_correos_enlace_de_alta_asunto" varchar DEFAULT 'Tu vista previa de {marca}' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "altas_correos_enlace_de_alta_cuerpo" varchar DEFAULT 'Hola {nombre}. Armamos la vista previa de {marca}. Entrá desde este enlace: {enlace}. Vale hasta el {vence}.' NOT NULL;
   ALTER TABLE "parametros" ADD COLUMN "altas_correos_alta_pagada_asunto" varchar DEFAULT 'Alta pagada: {marca}' NOT NULL;
