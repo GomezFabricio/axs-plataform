@@ -238,6 +238,8 @@ describe("pagar: lo que se inicia y con qué", () => {
     expect(await otro.json()).toEqual(await uno.json());
     expect(deps.proveedor.cantidadDeDebitos).toBe(1);
     expect(await suscripcionesDe(alta.clientaId)).toHaveLength(1);
+    // Un intento es una suscripción o un débito nuevos, no un pedido (D52): un doble clic gasta uno.
+    expect((await altaDe(alta.altaId))["intentosDePago"]).toBe(1);
   });
 
   it("con un cupón del 15 % el débito es 25415", async () => {
@@ -305,6 +307,27 @@ describe("pagar: el alta y su plazo", () => {
     const fila = await altaDe(alta.altaId);
     expect(fila["estado"]).toBe("pagando");
     expect(new Date(fila["venceEl"] as string).toISOString()).toBe(new Date(new Date(AHORA).getTime() + 72 * MS_DE_UNA_HORA).toISOString());
+  });
+
+  it("repetir el mismo «Pagar» no vuelve a extender venceEl: solo un link nuevo lo extiende", async () => {
+    const alta = await altaNueva(deps, payload);
+    // Pasados 10 minutos, el primer «Pagar» cuenta como reabrir (7 días desde la creación, D60): eso pasa una sola vez.
+    deps.reloj.avanzar(11 * MS_DE_UN_MINUTO);
+    await pagoOk(alta);
+    const primero = (await altaDe(alta.altaId))["venceEl"];
+
+    // Cerca del final del plazo, 72 horas desde ahora pasarían de lo que tiene: repetir el pedido no lo mueve.
+    deps.reloj.avanzar(100 * MS_DE_UNA_HORA);
+    expect(deps.reloj.ahora().getTime() + 72 * MS_DE_UNA_HORA).toBeGreaterThan(new Date(primero as string).getTime());
+    await pagoOk(alta);
+
+    expect((await altaDe(alta.altaId))["venceEl"]).toEqual(primero);
+    expect(pedidosAlFalso()).toHaveLength(1);
+
+    // Un débito nuevo (otro período) sí es un link nuevo: lo extiende desde ahora.
+    deps.reloj.avanzar(10 * MS_DE_UNA_HORA);
+    await pagoOk(alta, pedidoDePago({ periodicidad: "anual" }));
+    expect(new Date((await altaDe(alta.altaId))["venceEl"] as string).toISOString()).toBe(new Date(deps.reloj.ahora().getTime() + 72 * MS_DE_UNA_HORA).toISOString());
   });
 
   it("no acorta un plazo más largo que ya tenía", async () => {
@@ -724,15 +747,16 @@ describe("cuando el 5 o Mercado Pago no pueden (D59, D64, D75)", () => {
     expect(await altaDe(alta.altaId)).toEqual(antes);
   });
 
-  it("si la dirección de vuelta no se permite, el intento queda gastado (el costo de D64) y arreglar la variable deja pagar", async () => {
+  it("si la dirección de vuelta no se permite no se gasta ningún intento, y arreglar la variable deja pagar", async () => {
     vi.stubEnv("URLS_DE_RETORNO_PERMITIDAS", "https://otro.ejemplo.invalid/alta");
     const alta = await altaNueva(deps, payload);
     await pagar(alta.clave);
-    expect(await altaDe(alta.altaId)).toMatchObject({ estado: "pagando", intentosDePago: 1 });
+    // El 5 se negó antes de crear nada: no hay suscripción ni débito, así que no se gastó ningún intento.
+    expect(await altaDe(alta.altaId)).toMatchObject({ estado: "pagando", intentosDePago: 0 });
 
     vi.stubEnv("URLS_DE_RETORNO_PERMITIDAS", `${SITIO_DE_AXS}/alta`);
     expect((await pagar(alta.clave)).status).toBe(200);
-    expect((await altaDe(alta.altaId))["intentosDePago"]).toBe(2);
+    expect((await altaDe(alta.altaId))["intentosDePago"]).toBe(1);
   });
 
   it("si Mercado Pago no responde, la persona recibe su mensaje y volver a pagar completa el mismo débito sin gastar otro intento", async () => {

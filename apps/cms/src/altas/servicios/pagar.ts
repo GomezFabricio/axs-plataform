@@ -1,7 +1,7 @@
 import { createLocalReq } from "payload";
 import type { Payload, PayloadRequest } from "payload";
 import type { PagoIniciado, PedidoDePago } from "@axs/cms-client";
-import type { Alta, Cobro, Suscripcion } from "../../payload-types";
+import type { Alta, Cobro } from "../../payload-types";
 import { MENSAJE_DE_CUPON_QUE_NO_VALE } from "../../cobros/dominio/cotizacion";
 import { entregarSucesos } from "../../cobros/eventos";
 import { ErrorDelProveedor, MENSAJE_PROVEEDOR_NO_RESPONDIO } from "../../cobros/puertos";
@@ -23,7 +23,6 @@ import {
   MENSAJE_DE_LO_QUE_SE_INFORMA,
   informarTransferencia,
 } from "../../cobros/servicios/transferencias";
-import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
 import { diasDeCobros, parametrosDeAltas } from "../../globals/Parametros";
 import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
 import { esReglaIncumplida } from "../../permisos/errores";
@@ -42,6 +41,7 @@ import {
   versionDeLasCondiciones,
 } from "../textos";
 import { huellaDeLaClave } from "./crearAlta";
+import { intentosHechos, suscripcionViva } from "./suscripcionDelAlta";
 import { conElAlta, puedeReabrirse, reabrir } from "./vistaPrevia";
 
 /**
@@ -50,10 +50,10 @@ import { conElAlta, puedeReabrirse, reabrir } from "./vistaPrevia";
  * una conexión del pool, y anidarlos dejaría una tomada mientras espera otra. Por eso `pagarAlta` va en tres pasos:
  *
  * 1. **Con el candado** (`conElAlta`): relee el alta, mira las condiciones, el cupón, el tope de intentos y qué hay que hacer con la
- *    suscripción de antes; guarda el correo, las condiciones y el intento, pasa a `pagando` y extiende `venceEl`. Confirma. Como deja
+ *    suscripción de antes; guarda el correo y las condiciones, pasa a `pagando` y, si el pedido trae un link nuevo, extiende `venceEl`. Confirma. Como deja
  *    `venceEl` en el futuro, ninguna limpieza vence el alta mientras corre el paso 2.
  * 2. **Sin candado**: si hace falta, `descartarSuscripcionPendiente` (B3) y después `iniciarSuscripcion`, como actor de sistema.
- * 3. **Con el candado**: guarda la `suscripcion` del alta.
+ * 3. **Con el candado**: guarda la `suscripcion` del alta y sus intentos, contados desde lo guardado.
  *
  * Quien llama ya comprobó que la clave tiene su forma; todo lo que decide la vigencia, el límite por clave y el candado lo hace
  * `conElAlta`. El navegador nunca manda un monto, un cliente, un sitio ni un molde: todo eso sale de lo guardado.
@@ -98,19 +98,6 @@ const MS_DE_UNA_HORA = 3_600_000;
 
 function rechazar(motivo: MotivoDeUnRechazoDelPago, mensaje: string): RechazoDelPago {
   return { estado: "rechazado", motivo, mensaje };
-}
-
-/** La suscripción viva del cliente (la que no terminó), o `null`. Lee con la petición que llega: dentro de `conElAlta`, en su transacción. */
-async function suscripcionViva(req: PayloadRequest, clientaId: number): Promise<Suscripcion | null> {
-  const { docs } = await req.payload.find({
-    collection: "suscripciones",
-    where: { and: [{ clienta: { equals: clientaId } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
-  return docs[0] ?? null;
 }
 
 async function cobrosDe(req: PayloadRequest, suscripcionId: number): Promise<Cobro[]> {
@@ -217,8 +204,7 @@ async function decidirYGuardar(req: PayloadRequest, alta: Alta, pedido: PedidoDe
   const quehacer = await queHacerConLaSuscripcion(req, clientaId, pedido);
   if ("estado" in quehacer) return quehacer;
   const sumaUnIntento = quehacer.accion !== "misma";
-  const intentos = alta.intentosDePago ?? 0;
-  if (sumaUnIntento && intentos >= INTENTOS_DE_PAGO_MAXIMOS) return rechazar("intentos", MENSAJE_DE_LOS_INTENTOS_DE_PAGO);
+  if (sumaUnIntento && (await intentosHechos(req, clientaId)) >= INTENTOS_DE_PAGO_MAXIMOS) return rechazar("intentos", MENSAJE_DE_LOS_INTENTOS_DE_PAGO);
 
   // Desde acá se escribe. Pasados 10 minutos, tocar «Pagar» cuenta como volver a abrir la vista previa (D46, D60).
   const vigente = puedeReabrirse(alta, ahora) ? await reabrir(req, alta, ahora) : alta;
@@ -226,7 +212,7 @@ async function decidirYGuardar(req: PayloadRequest, alta: Alta, pedido: PedidoDe
   // Solo si vence (las de Axs no vencen): la vista previa no vence antes que su link de pago (D37, D59).
   const hasta = ahora.getTime() + horasDeUnLinkDePago * MS_DE_UNA_HORA;
   const venceEl =
-    vigente.venceEl === null || vigente.venceEl === undefined ? undefined : new Date(Math.max(hasta, new Date(vigente.venceEl).getTime())).toISOString();
+    !sumaUnIntento || vigente.venceEl === null || vigente.venceEl === undefined ? undefined : new Date(Math.max(hasta, new Date(vigente.venceEl).getTime())).toISOString();
 
   const porque = `Pidió pagar ${pedido.medio === "transferencia" ? "por transferencia" : "con tarjeta o Mercado Pago"} (${pedido.periodicidad}).`;
   let entrada: EntradaDelHistorialDelAlta | null = null;
@@ -246,7 +232,6 @@ async function decidirYGuardar(req: PayloadRequest, alta: Alta, pedido: PedidoDe
     data: {
       correo: pedido.correo,
       condiciones: { aceptadasEn: ahora.toISOString(), version: pedido.versionDeLasCondiciones },
-      intentosDePago: sumaUnIntento ? intentos + 1 : intentos,
       estado,
       ...(venceEl === undefined ? {} : { venceEl }),
       ...(entrada === null ? {} : { historial: [...(vigente.historial ?? []), entrada] }),
@@ -324,7 +309,6 @@ export async function pagarAlta(payload: Payload, clave: string, pedido: PedidoD
   // Paso 2, sin ningún candado: B3 si hay que empezar de nuevo, y la suscripción. Como actor de sistema.
   const sistema = await createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
   let pago: PagoIniciado;
-  let suscripcionId: number;
   try {
     if (decision.descartar !== null) await descartarSuscripcionPendiente(sistema, decision.descartar, deps);
     const iniciada = await iniciarSuscripcion(
@@ -340,7 +324,6 @@ export async function pagarAlta(payload: Payload, clave: string, pedido: PedidoD
       },
       deps,
     );
-    suscripcionId = iniciada.suscripcionId;
     pago =
       iniciada.medio === "automatico"
         ? { medio: "automatico", urlDePago: iniciada.urlDePago }
@@ -348,16 +331,34 @@ export async function pagarAlta(payload: Payload, clave: string, pedido: PedidoD
   } catch (error: unknown) {
     const rechazo = rechazoDeUnErrorDelCinco(payload, error);
     if (rechazo === null) throw error;
+    // Un pedido de débito que el proveedor no contestó ya dejó su fila: el intento está hecho y se anota igual.
+    await guardarLoHecho(payload, clave, ahora);
     return rechazo;
   }
 
-  // Paso 3, con el candado: guarda la suscripción. Si el alta dejó de valer mientras tanto (Axs la descartó), el pago ya existe y la
-  // limpieza lo resuelve (D49): la persona recibe igual su link.
-  await conElAlta(payload, clave, ahora, async (req, alta) => {
-    if (idDeRelacion(alta.suscripcion) === suscripcionId) return;
-    await req.payload.update({ collection: "altas", id: alta.id, data: { suscripcion: suscripcionId }, depth: 0, overrideAccess: true, req });
-  });
+  await guardarLoHecho(payload, clave, ahora);
   return { estado: "iniciado", pago };
+}
+
+/**
+ * El paso 3, con el candado: guarda en el alta la suscripción que quedó viva y cuántos intentos se hicieron, **contados desde lo
+ * guardado** (`intentosHechos`) y no sumados por cada pedido: dos «Pagar» a la vez que el 5 resuelve en una misma suscripción son un
+ * intento (D52). Si el alta dejó de valer mientras tanto (Axs la descartó), el pago ya existe y la limpieza lo resuelve (D49): la persona
+ * recibe igual su link.
+ */
+async function guardarLoHecho(payload: Payload, clave: string, ahora: Date): Promise<void> {
+  await conElAlta(payload, clave, ahora, async (req, alta) => {
+    const clientaId = idDeRelacion(alta.clienta);
+    if (clientaId === undefined) return;
+    const viva = await suscripcionViva(req, clientaId);
+    const intentos = await intentosHechos(req, clientaId);
+    const cambios = {
+      ...(intentos === (alta.intentosDePago ?? 0) ? {} : { intentosDePago: intentos }),
+      ...(viva === null || idDeRelacion(alta.suscripcion) === viva.id ? {} : { suscripcion: viva.id }),
+    };
+    if (Object.keys(cambios).length === 0) return;
+    await req.payload.update({ collection: "altas", id: alta.id, data: cambios, depth: 0, overrideAccess: true, req });
+  });
 }
 
 /** La transferencia pendiente del cliente, la que se informa: su `cobroId`, o `null` si no hay (nunca eligió ese medio, o ya no espera). */

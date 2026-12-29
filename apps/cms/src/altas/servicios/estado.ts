@@ -1,11 +1,11 @@
 import type { PayloadRequest } from "payload";
 import type { EstadoDelAlta } from "@axs/cms-client";
-import type { Alta, Suscripcion } from "../../payload-types";
+import type { Alta } from "../../payload-types";
 import { estadoDelPago } from "../../cobros/servicios/estadoDelPago";
 import { servicioDisponible } from "../../cobros/servicios/servicioDisponible";
-import { ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA } from "../../collections/cobros/Suscripciones";
 import { idDeRelacion } from "../../permisos/persona";
 import { MINUTOS_DE_UN_ENVIO_COLGADO } from "../dominio/tokenDeVista";
+import { suscripcionViva } from "./suscripcionDelAlta";
 
 /**
  * El estado de la vuelta del pago (diseño del alta con vista previa, sección 9, «La vuelta»; D59): lo que `/alta/listo/<referencia>` le
@@ -44,19 +44,6 @@ function estadoDeUnAltaPagada(alta: Alta, ahora: Date): EstadoDelAlta {
   if (alta.accesos?.envio === "enviado") return { estado: "accesosEnviados", correoOculto };
   if (ahora.getTime() - pagadaEn(alta) > MINUTOS_DE_UN_ENVIO_COLGADO * MS_DE_UN_MINUTO) return { estado: "accesosDemorados", correoOculto };
   return { estado: "pagado", correoOculto };
-}
-
-/** La suscripción viva del cliente, o `null`. */
-async function suscripcionViva(req: PayloadRequest, clientaId: number): Promise<Suscripcion | null> {
-  const { docs } = await req.payload.find({
-    collection: "suscripciones",
-    where: { and: [{ clienta: { equals: clientaId } }, { estado: { not_in: [...ESTADOS_DE_UNA_SUSCRIPCION_TERMINADA] } }] },
-    limit: 1,
-    depth: 0,
-    overrideAccess: true,
-    req,
-  });
-  return docs[0] ?? null;
 }
 
 /**
