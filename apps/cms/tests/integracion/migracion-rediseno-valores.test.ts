@@ -111,8 +111,8 @@ describe("la migración de las variantes del rediseño", () => {
   it("va después de la de la foto del decant y antes de la de la portada con giro y la de las secciones del rediseño y la del molde de Axs y la de los bloques de Axs, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-7)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador", "molde_axs_valores", "bloques_de_axs_1"]);
-    expect(migrations.at(-6)?.name).toBe(NOMBRE);
+    expect(nombres.slice(-8)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2"]);
+    expect(migrations.at(-7)?.name).toBe(NOMBRE);
   });
 
   it("cada tipo suma su variante al final, sin mover las de antes, y el valor por defecto de cada columna sigue siendo el primero", async () => {

@@ -23,7 +23,11 @@ function laSeccionEstaOculta(blockData: unknown): boolean {
  */
 const validarLaListaSoloSiLaSeccionSeVe: ArrayFieldValidation = (valor, opciones) => (laSeccionEstaOculta(opciones.blockData) ? true : array(valor, opciones));
 
-/** Una lista de `minimo` a `maximo` filas, obligatoria solo si la sección se ve (`validarLaListaSoloSiLaSeccionSeVe`). */
+/**
+ * Una lista de `minimo` a `maximo` filas, obligatoria solo si la sección se ve (`validarLaListaSoloSiLaSeccionSeVe`). `validarMas` es
+ * una comprobación propia de la lista (que las muestras de un rubro sean de su molde y no se repitan): corre solo si la lista ya
+ * cumplió la cantidad y la sección se ve, y se aplica al publicar, como el resto de lo que valida Payload.
+ */
 export function listaDeAxs(opciones: {
   nombre: string;
   etiqueta: string;
@@ -33,16 +37,28 @@ export function listaDeAxs(opciones: {
   maximo: number;
   descripcion: string;
   campos: Field[];
+  validarMas?: ArrayFieldValidation;
+  /** El nombre corto de su tabla, cuando el que arma Payload (el de toda la ruta) hace pasar de 63 caracteres a sus claves foráneas. */
+  dbName?: string;
 }): ArrayField {
+  const { validarMas } = opciones;
+  const validate: ArrayFieldValidation =
+    validarMas === undefined
+      ? validarLaListaSoloSiLaSeccionSeVe
+      : async (valor, validacion) => {
+          const delTope = await validarLaListaSoloSiLaSeccionSeVe(valor, validacion);
+          return delTope === true && !laSeccionEstaOculta(validacion.blockData) ? validarMas(valor, validacion) : delTope;
+        };
   return {
     name: opciones.nombre,
     type: "array",
+    ...(opciones.dbName ? { dbName: opciones.dbName } : {}),
     label: opciones.etiqueta,
     labels: { singular: opciones.singular, plural: opciones.plural },
     required: true,
     minRows: opciones.minimo,
     maxRows: opciones.maximo,
-    validate: validarLaListaSoloSiLaSeccionSeVe,
+    validate,
     custom: { [SOLO_SI_LA_SECCION_SE_VE]: true },
     admin: { description: opciones.descripcion },
     fields: opciones.campos,
@@ -82,8 +98,9 @@ export function campoSeo(): GroupField {
  * impide que un sitio de muestra pase por el de un negocio real: quien carga un negocio real lo desmarca a propósito. Que un ejemplo inventado
  * lleve su aclaración lo pide la regla de publicación, no el bloque.
  */
-export function campoEjemplos(minimo: number, maximo: number): ArrayField {
+export function campoEjemplos(minimo: number, maximo: number, dbName?: string): ArrayField {
   return listaDeAxs({
+    ...(dbName ? { dbName } : {}),
     nombre: "ejemplos",
     etiqueta: "Ejemplos",
     singular: "Ejemplo",

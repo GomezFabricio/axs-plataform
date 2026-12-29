@@ -151,16 +151,19 @@ describe("catálogo de claves", () => {
     }
   });
 
-  it("los tipos son los de catálogo, después las exclusivas de Sabrina, las de decants, las de Axs que ya tienen bloque y al final las de lujo, sin repetir", () => {
+  it("los tipos son los de catálogo, después las exclusivas de Sabrina, las de decants, las de Axs y al final las de lujo, sin repetir", () => {
     expect(TIPOS_DE_SECCION).toEqual([
       ...TIPOS_DE_CATALOGO,
       ...TIPOS_DE_SABRINA,
       ...TIPOS_DE_DECANTS,
       "axsPortada",
+      "axsRubros",
       "axsPanel",
+      "axsPlanes",
       "axsAMedida",
       "axsLujo",
       "axsCierre",
+      "axsLegales",
       ...TIPOS_DE_LUJO,
     ]);
     expect(TIPOS_DE_DECANTS).toEqual(["decantsQueEs", "decantsComoPedir", "decantsCombos"]);
@@ -202,10 +205,13 @@ describe("catálogo de claves", () => {
       decantsComoPedir: ["pasos"],
       decantsCombos: ["porOcasion"],
       axsPortada: ["muestrario"],
+      axsRubros: ["filas"],
       axsPanel: ["celulares"],
+      axsPlanes: ["dosPlanes"],
       axsAMedida: ["encargo"],
       axsLujo: ["grabacion"],
       axsCierre: ["llamado"],
+      axsLegales: ["documento"],
       pasarelaDeProductos: ["escenario", "giros"],
       productoEstrella: ["secuencia"],
     });
@@ -239,10 +245,13 @@ describe("catálogo de claves", () => {
       decantsComoPedir: { pasos: "pasos" },
       decantsCombos: { porOcasion: "ofertas" },
       axsPortada: { muestrario: "portada" },
+      axsRubros: { filas: "imagenYTexto" },
       axsPanel: { celulares: "imagenYTexto" },
+      axsPlanes: { dosPlanes: "ofertas" },
       axsAMedida: { encargo: "imagenYTexto" },
       axsLujo: { grabacion: "video" },
       axsCierre: { llamado: "frase" },
+      axsLegales: { documento: "documento" },
       pasarelaDeProductos: { escenario: "escenario", giros: "escenario" },
       productoEstrella: { secuencia: "escenario" },
     });

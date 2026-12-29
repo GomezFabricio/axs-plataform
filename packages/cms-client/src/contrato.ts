@@ -26,9 +26,12 @@ import { ProductoSchema } from "./catalogo/producto";
 import {
   SeccionDeAxsAMedidaSchema,
   SeccionDeAxsCierreSchema,
+  SeccionDeAxsLegalesSchema,
   SeccionDeAxsLujoSchema,
   SeccionDeAxsPanelSchema,
+  SeccionDeAxsPlanesSchema,
   SeccionDeAxsPortadaSchema,
+  SeccionDeAxsRubrosSchema,
 } from "./catalogo/axs/esquemas";
 import {
   SeccionDeDecantsComoPedirSchema,
@@ -377,7 +380,7 @@ export const SeccionDeProductoEstrellaSchema = z.object({
 });
 
 /**
- * Las de catálogo primero, después las exclusivas de Sabrina, las de decants, las de Axs que ya tienen bloque y al final las de lujo,
+ * Las de catálogo primero, después las exclusivas de Sabrina, las de decants, las de Axs y al final las de lujo,
  * como `TIPOS_DE_SECCION`.
  */
 export const SeccionSchema = z.discriminatedUnion("tipo", [
@@ -407,10 +410,13 @@ export const SeccionSchema = z.discriminatedUnion("tipo", [
   SeccionDeDecantsComoPedirSchema,
   SeccionDeDecantsCombosSchema,
   SeccionDeAxsPortadaSchema,
+  SeccionDeAxsRubrosSchema,
   SeccionDeAxsPanelSchema,
+  SeccionDeAxsPlanesSchema,
   SeccionDeAxsAMedidaSchema,
   SeccionDeAxsLujoSchema,
   SeccionDeAxsCierreSchema,
+  SeccionDeAxsLegalesSchema,
   SeccionDePasarelaDeProductosSchema,
   SeccionDeProductoEstrellaSchema,
 ]);

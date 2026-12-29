@@ -66,7 +66,9 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
     const hijo = desenvolver(esquema.shape[clave] as z.ZodType);
     if (campo?.type === "array" && hijo instanceof z.ZodArray) {
       const elemento = desenvolver(hijo.element as z.ZodType);
-      if (elemento instanceof z.ZodObject) problemas.push(...diferencias(campo.fields, elemento, `${ruta}.${clave}`, []));
+      // Lo que se omite de adentro de una lista va con su camino (`rubros.lugares`): el que sigue al nombre de la lista.
+      const deLaLista = omitir.filter((camino) => camino.startsWith(`${clave}.`)).map((camino) => camino.slice(clave.length + 1));
+      if (elemento instanceof z.ZodObject) problemas.push(...diferencias(campo.fields, elemento, `${ruta}.${clave}`, deLaLista));
       else if (JSON.stringify(nombresDe(campo.fields)) !== JSON.stringify(["texto"])) {
         problemas.push(`${ruta}.${clave}: una lista de textos tiene un solo campo texto`);
       }
@@ -81,13 +83,16 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
  * Lo que el contrato trae y el bloque no guarda, o el bloque guarda y el contrato no trae, por tipo: los productos del catálogo y
  * de las promociones los busca y los arma el endpoint con el cliente del sitio (DP9 del molde de perfumerías). Del catálogo,
  * además, el mínimo de los filtros lo decide el molde del sitio (`minimoParaFiltros`), y la opción de las presentaciones sin
- * precio la aplica el endpoint y no viaja (`presentacionesSinPrecio`, sitio de decants, sección 8.4).
+ * precio la aplica el endpoint y no viaja (`presentacionesSinPrecio`, sitio de decants, sección 8.4). Un camino con puntos
+ * (`rubros.lugares`) es un campo de adentro de una lista.
  */
 const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = {
   catalogo: ["productos", "minimoParaFiltros", "presentacionesSinPrecio"],
   promociones: ["productos"],
   // El giro de la portada (el producto armado y su material) sale de los dos campos que arma Axs, `producto` y `material`.
   portada: ["giro", "producto", "material"],
+  // Los lugares de cada rubro los pone el armado con el parámetro de lugares de su molde (sección 11 del diseño del sitio de Axs).
+  axsRubros: ["rubros.lugares"],
 };
 
 describe("los bloques de las secciones", () => {

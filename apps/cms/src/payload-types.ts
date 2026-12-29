@@ -92,10 +92,13 @@ export interface Config {
     decantsComoPedir: DecantsComoPedir;
     decantsCombos: DecantsCombos;
     axsPortada: AxsPortada;
+    axsRubros: AxsRubros;
     axsPanel: AxsPanel;
+    axsPlanes: AxsPlanes;
     axsAMedida: AxsAMedida;
     axsLujo: AxsLujo;
     axsCierre: AxsCierre;
+    axsLegales: AxsLegales;
     pasarelaDeProductos: PasarelaDeProductos;
     productoEstrella: ProductoEstrella;
   };
@@ -503,10 +506,13 @@ export interface Portada {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -556,10 +562,13 @@ export interface Portada {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -831,10 +840,13 @@ export interface Enlaces {
                 | 'decantsComoPedir'
                 | 'decantsCombos'
                 | 'axsPortada'
+                | 'axsRubros'
                 | 'axsPanel'
+                | 'axsPlanes'
                 | 'axsAMedida'
                 | 'axsLujo'
                 | 'axsCierre'
+                | 'axsLegales'
                 | 'pasarelaDeProductos'
                 | 'productoEstrella'
               )
@@ -1019,10 +1031,13 @@ export interface Propuestas {
                   | 'decantsComoPedir'
                   | 'decantsCombos'
                   | 'axsPortada'
+                  | 'axsRubros'
                   | 'axsPanel'
+                  | 'axsPlanes'
                   | 'axsAMedida'
                   | 'axsLujo'
                   | 'axsCierre'
+                  | 'axsLegales'
                   | 'pasarelaDeProductos'
                   | 'productoEstrella'
                 )
@@ -1132,10 +1147,13 @@ export interface Catalogo {
           | 'decantsComoPedir'
           | 'decantsCombos'
           | 'axsPortada'
+          | 'axsRubros'
           | 'axsPanel'
+          | 'axsPlanes'
           | 'axsAMedida'
           | 'axsLujo'
           | 'axsCierre'
+          | 'axsLegales'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1276,10 +1294,13 @@ export interface Destacados {
           | 'decantsComoPedir'
           | 'decantsCombos'
           | 'axsPortada'
+          | 'axsRubros'
           | 'axsPanel'
+          | 'axsPlanes'
           | 'axsAMedida'
           | 'axsLujo'
           | 'axsCierre'
+          | 'axsLegales'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1353,10 +1374,13 @@ export interface Promociones {
           | 'decantsComoPedir'
           | 'decantsCombos'
           | 'axsPortada'
+          | 'axsRubros'
           | 'axsPanel'
+          | 'axsPlanes'
           | 'axsAMedida'
           | 'axsLujo'
           | 'axsCierre'
+          | 'axsLegales'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -1442,10 +1466,13 @@ export interface Local {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1510,10 +1537,13 @@ export interface SabrinaHero {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1563,10 +1593,13 @@ export interface SabrinaHero {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1820,10 +1853,13 @@ export interface SabrinaPack {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -1974,10 +2010,13 @@ export interface DecantsQueEs {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -2062,10 +2101,13 @@ export interface DecantsComoPedir {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -2162,10 +2204,13 @@ export interface DecantsCombos {
           | 'decantsComoPedir'
           | 'decantsCombos'
           | 'axsPortada'
+          | 'axsRubros'
           | 'axsPanel'
+          | 'axsPlanes'
           | 'axsAMedida'
           | 'axsLujo'
           | 'axsCierre'
+          | 'axsLegales'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -2234,6 +2279,114 @@ export interface AxsPortada {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "axsRubros".
+ */
+export interface AxsRubros {
+  variante: 'filas';
+  visible?: boolean | null;
+  titulo: string;
+  texto: string;
+  /**
+   * Lo que dice el menú de la cabecera para llegar a los rubros.
+   */
+  etiquetaDelMenu: string;
+  /**
+   * Titula los botones con los que se elige la paleta de la captura, por ejemplo «Paletas».
+   */
+  textoDeLasPaletas: string;
+  /**
+   * Uno por rubro, en el orden en que se ven. Un rubro que no está acá no tiene página.
+   */
+  rubros: {
+    rubro: 'marcaPersonal' | 'perfumes';
+    nombre: string;
+    frase: string;
+    /**
+     * De 1 a 4. La persona elige la paleta con botones. Solo de sitios de muestra.
+     */
+    muestras: {
+      /**
+       * Una de las paletas del rubro, sin repetir. La primera es la que se ve al entrar.
+       */
+      paleta: 'lapacho' | 'banado' | 'laguna' | 'noche' | 'azahar' | 'iris' | 'oud';
+      /**
+       * Del sitio de muestra con esta paleta. Se ve desde 768 px de ancho. Formatos: JPG, PNG, WebP o AVIF.
+       */
+      imagen: number | Medio;
+      /**
+       * Del mismo sitio. Se ve hasta 767 px de ancho. Formatos: JPG, PNG, WebP o AVIF.
+       */
+      imagenCelular: number | Medio;
+      id?: string | null;
+    }[];
+    /**
+     * Usá {lugares} donde va la cantidad de secciones del plan, por ejemplo «Hasta {lugares} secciones a la vez.».
+     */
+    textoDeLugares: string;
+    /**
+     * De 3 a 8, en el orden en que se ven.
+     */
+    loQueTrae: {
+      texto: string;
+      id?: string | null;
+    }[];
+    /**
+     * De 1 a 3, en el orden en que se ven.
+     */
+    ejemplos: {
+      nombre: string;
+      /**
+       * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+       */
+      imagen: number | Medio;
+      /**
+       * Desmarcalo solo si es el sitio real de un negocio, con su permiso.
+       */
+      inventado?: boolean | null;
+      /**
+       * Va debajo de la captura. Es obligatoria si el sitio es inventado, por ejemplo «Sitio de muestra. Rocío Villalba es una persona inventada.».
+       */
+      aclaracion?: string | null;
+      enlace?: {
+        /**
+         * Si lo dejás vacío, el ejemplo no lleva enlace.
+         */
+        texto?: string | null;
+        /**
+         * Empieza con https://. Si lo dejás vacío, el ejemplo no lleva enlace.
+         */
+        url?: string | null;
+      };
+      id?: string | null;
+    }[];
+    /**
+     * Lleva al alta con el plan genérico y este rubro.
+     */
+    textoDelBoton: string;
+    /**
+     * Lleva al alta con el plan a medida.
+     */
+    textoDelBotonAMedida: string;
+    /**
+     * El enlace del resumen del inicio a la página de este rubro.
+     */
+    textoDelEnlace: string;
+    seo: {
+      titulo: string;
+      descripcion: string;
+      /**
+       * Opcional. Se ve cuando se comparte la página en redes. Mejor de 1200 por 630 píxeles. Formatos: JPG, PNG, WebP o AVIF.
+       */
+      imagen?: (number | null) | Medio;
+    };
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'axsRubros';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "axsPanel".
  */
 export interface AxsPanel {
@@ -2256,6 +2409,98 @@ export interface AxsPanel {
   id?: string | null;
   blockName?: string | null;
   blockType: 'axsPanel';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "axsPlanes".
+ */
+export interface AxsPlanes {
+  variante: 'dosPlanes';
+  visible?: boolean | null;
+  titulo: string;
+  texto: string;
+  /**
+   * Lo que dice el menú de la cabecera para llegar a esta página.
+   */
+  etiquetaDelMenu: string;
+  /**
+   * Son dos, uno por plan, en el orden en que se ven.
+   */
+  planes: {
+    plan: 'generico' | 'aMedida';
+    /**
+     * De 3 a 6, en el orden en que se ven.
+     */
+    incluye: {
+      texto: string;
+      id?: string | null;
+    }[];
+    /**
+     * Lleva al alta con este plan.
+     */
+    textoDelBoton: string;
+    id?: string | null;
+  }[];
+  /**
+   * La lista de extras y sus precios salen de la lista de precios.
+   */
+  extras: {
+    titulo: string;
+    texto: string;
+  };
+  /**
+   * Lo que se escribe junto a un precio en todas las páginas. Las marcas entre llaves se reemplazan por el dato.
+   */
+  textos: {
+    /**
+     * Por ejemplo «por mes».
+     */
+    porMes: string;
+    /**
+     * Por ejemplo «por año».
+     */
+    porAno: string;
+    /**
+     * Por ejemplo «Desde».
+     */
+    desde: string;
+    /**
+     * Se puede usar {porcentaje}.
+     */
+    ahorroAnual: string;
+    /**
+     * Se puede usar {monto} y {cuotas}. Se ve con dos cuotas o más.
+     */
+    conPagoInicial: string;
+    /**
+     * Se puede usar {monto}. Se ve si el pago inicial es en una sola cuota.
+     */
+    pagoInicialDeContado: string;
+    sinPagoInicial: string;
+    /**
+     * Se puede usar {fecha}. Se ve solo si hay una lista de precios próxima.
+     */
+    cambioDePrecios: string;
+    /**
+     * Se ve si la lista de precios no se puede leer.
+     */
+    sinPrecios: string;
+  };
+  /**
+   * El enlace del resumen del inicio a la página de los planes.
+   */
+  textoDelEnlace: string;
+  seo: {
+    titulo: string;
+    descripcion: string;
+    /**
+     * Opcional. Se ve cuando se comparte la página en redes. Mejor de 1200 por 630 píxeles. Formatos: JPG, PNG, WebP o AVIF.
+     */
+    imagen?: (number | null) | Medio;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'axsPlanes';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2415,6 +2660,43 @@ export interface AxsCierre {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "axsLegales".
+ */
+export interface AxsLegales {
+  variante: 'documento';
+  visible?: boolean | null;
+  /**
+   * Son dos, uno por documento. Cada uno se ve en su página.
+   */
+  documentos: {
+    documento: 'privacidad' | 'arrepentimiento';
+    titulo: string;
+    /**
+     * El día de la última revisión. Se ve arriba del documento.
+     */
+    actualizadoEl: string;
+    /**
+     * De 1 a 30, en el orden en que se leen.
+     */
+    apartados: {
+      /**
+       * Opcional. Si lo dejás vacío, el apartado sigue al anterior sin título.
+       */
+      titulo?: string | null;
+      /**
+       * Texto plano, sin formato. Cada línea en blanco separa un párrafo.
+       */
+      texto: string;
+      id?: string | null;
+    }[];
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'axsLegales';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pasarelaDeProductos".
  */
 export interface PasarelaDeProductos {
@@ -2483,10 +2765,13 @@ export interface PasarelaDeProductos {
           | 'decantsComoPedir'
           | 'decantsCombos'
           | 'axsPortada'
+          | 'axsRubros'
           | 'axsPanel'
+          | 'axsPlanes'
           | 'axsAMedida'
           | 'axsLujo'
           | 'axsCierre'
+          | 'axsLegales'
           | 'pasarelaDeProductos'
           | 'productoEstrella'
         )
@@ -2582,10 +2867,13 @@ export interface ProductoEstrella {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )
@@ -2788,10 +3076,13 @@ export interface Sitio {
         | DecantsComoPedir
         | DecantsCombos
         | AxsPortada
+        | AxsRubros
         | AxsPanel
+        | AxsPlanes
         | AxsAMedida
         | AxsLujo
         | AxsCierre
+        | AxsLegales
         | PasarelaDeProductos
         | ProductoEstrella
       )[]
@@ -2882,10 +3173,13 @@ export interface Sitio {
               | 'decantsComoPedir'
               | 'decantsCombos'
               | 'axsPortada'
+              | 'axsRubros'
               | 'axsPanel'
+              | 'axsPlanes'
               | 'axsAMedida'
               | 'axsLujo'
               | 'axsCierre'
+              | 'axsLegales'
               | 'pasarelaDeProductos'
               | 'productoEstrella'
             )
@@ -3040,10 +3334,13 @@ export interface Sitio {
             | 'decantsComoPedir'
             | 'decantsCombos'
             | 'axsPortada'
+            | 'axsRubros'
             | 'axsPanel'
+            | 'axsPlanes'
             | 'axsAMedida'
             | 'axsLujo'
             | 'axsCierre'
+            | 'axsLegales'
             | 'pasarelaDeProductos'
             | 'productoEstrella'
           )

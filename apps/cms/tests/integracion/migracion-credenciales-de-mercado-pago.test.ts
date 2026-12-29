@@ -72,18 +72,19 @@ async function conCredencialesGuardadas(prueba: () => Promise<void>): Promise<vo
 
 describe("la migración de las credenciales de Mercado Pago", () => {
   it("va después de la franja del débito sin autorizar y antes de los permisos de altas, la última registrada, que baja antes", () => {
-    expect(migrations.at(-11)?.name).toBe(CREDENCIALES.name);
-    expect(migrations.at(-12)?.name).toBe(FRANJA.name);
-    expect(migrations.at(-10)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_rediseno_productos")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_rediseno_valores")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_rediseno_portada")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_rediseno_secciones")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_rediseno_contador")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_molde_axs_valores")).toBe(true);
+    expect(migrations.at(-12)?.name).toBe(CREDENCIALES.name);
+    expect(migrations.at(-13)?.name).toBe(FRANJA.name);
+    expect(migrations.at(-11)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_molde_axs_valores")).toBe(true);
   });
 
   it("crea la tabla del global y suma el permiso y el objeto del registro a sus tipos", async () => {

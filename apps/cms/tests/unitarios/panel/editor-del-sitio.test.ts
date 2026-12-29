@@ -173,12 +173,14 @@ describe("los íconos de las secciones de lujo", () => {
 });
 
 describe("los íconos de las secciones de Axs", () => {
-  const DE_AXS = ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"] as const;
+  const DE_AXS = ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre", "axsRubros", "axsPlanes", "axsLegales"] as const;
 
   it("cada una tiene el suyo, existe en @phosphor-icons/web y ninguno repite el de otra sección del molde axs", () => {
     const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../../node_modules/@phosphor-icons/web/src/regular/style.css"), "utf8");
 
-    expect(DE_AXS.map((tipo) => iconoDeLaFila(tipo))).toEqual(["browsers", "desktop", "pencil-ruler", "film-reel", "megaphone-simple"]);
+    expect(DE_AXS.map((tipo) => iconoDeLaFila(tipo))).toEqual([
+      "browsers", "desktop", "pencil-ruler", "film-reel", "megaphone-simple", "swatches", "receipt", "scales",
+    ]);
     for (const tipo of DE_AXS) expect(hoja.includes(`.ph.ph-${iconoDeLaFila(tipo)}:before`), tipo).toBe(true);
     const iconos = Object.keys(MOLDES.axs.tipos).map((tipo) => iconoDeLaFila(tipo));
     expect(new Set(iconos).size).toBe(iconos.length);

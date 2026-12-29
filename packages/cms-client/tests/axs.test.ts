@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CLAVES_DE_DOCUMENTO_LEGAL,
   CLAVES_DE_MOLDE,
   CLAVES_DE_MOLDE_GENERICO,
   CLAVES_DE_PALETA,
@@ -11,7 +12,9 @@ import {
   MOLDE_AXS,
   MOLDES,
   TIPOS_DE_AXS,
+  TIPOS_DE_LUJO,
   TIPOS_DE_SECCION,
+  VAN_AL_INICIO,
   VARIANTES,
   VARIANTES_DE_AXS,
   anclaDe,
@@ -22,7 +25,11 @@ import {
   esVarianteDe,
   type TipoDeSeccion,
 } from "../src/catalogo";
-import { TIPOS_DE_AXS as TIPOS_POR_LA_ENTRADA_LIVIANA, MARCAS_DE_AXS as MARCAS_POR_LA_ENTRADA_LIVIANA } from "../src/catalogo/claves";
+import {
+  MARCAS_DE_AXS as MARCAS_POR_LA_ENTRADA_LIVIANA,
+  TIPOS_DE_AXS as TIPOS_POR_LA_ENTRADA_LIVIANA,
+  VAN_AL_INICIO as VAN_AL_INICIO_POR_LA_ENTRADA_LIVIANA,
+} from "../src/catalogo/claves";
 
 const RAYA_LARGA = String.fromCharCode(0x2014);
 
@@ -67,19 +74,32 @@ describe("las claves del sitio de Axs", () => {
     });
   });
 
-  it("cinco de las exclusivas ya están en TIPOS_DE_SECCION (tarea 3); las otras tres entran con su bloque en la tarea 4", () => {
-    const conBloque = ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"];
+  it("las ocho exclusivas están en TIPOS_DE_SECCION, con su variante y su familia, en el orden de DP2 y antes de las de lujo", () => {
     for (const tipo of TIPOS_DE_AXS) {
-      const entro = conBloque.includes(tipo);
-      expect((TIPOS_DE_SECCION as readonly string[]).includes(tipo), tipo).toBe(entro);
-      expect(Object.hasOwn(VARIANTES, tipo), tipo).toBe(entro);
-      expect(Object.hasOwn(FAMILIAS, tipo), tipo).toBe(entro);
+      expect(TIPOS_DE_SECCION as readonly string[], tipo).toContain(tipo);
+      expect(Object.hasOwn(VARIANTES, tipo), tipo).toBe(true);
+      expect(Object.hasOwn(FAMILIAS, tipo), tipo).toBe(true);
     }
+    const lugar = TIPOS_DE_SECCION.indexOf(TIPOS_DE_AXS[0]);
+    expect(TIPOS_DE_SECCION.slice(lugar, lugar + TIPOS_DE_AXS.length)).toEqual([...TIPOS_DE_AXS]);
+    expect(TIPOS_DE_SECCION.slice(lugar + TIPOS_DE_AXS.length)).toEqual([...TIPOS_DE_LUJO]);
   });
 
   it("también salen por la entrada liviana de claves, sin Zod: las lee el panel", () => {
     expect(TIPOS_POR_LA_ENTRADA_LIVIANA).toBe(TIPOS_DE_AXS);
     expect(MARCAS_POR_LA_ENTRADA_LIVIANA).toBe(MARCAS_DE_AXS);
+    expect(VAN_AL_INICIO_POR_LA_ENTRADA_LIVIANA).toBe(VAN_AL_INICIO);
+  });
+
+  it("el inicio dibuja las nueve secciones de la sección 6 del diseño, en ese orden, y todas son del molde axs", () => {
+    expect(VAN_AL_INICIO).toEqual(["axsPortada", "proposito", "comoTrabajo", "axsRubros", "axsPanel", "axsPlanes", "axsAMedida", "testimonios", "axsCierre"]);
+    for (const tipo of VAN_AL_INICIO) expect(Object.hasOwn(MOLDE_AXS.tipos, tipo), tipo).toBe(true);
+    // El lujo, las preguntas, el contacto y los legales tienen su página: no van al inicio.
+    for (const tipo of ["axsLujo", "faq", "contacto", "axsLegales"] as const) expect(VAN_AL_INICIO, tipo).not.toContain(tipo);
+  });
+
+  it("los documentos legales son la privacidad y el arrepentimiento: las condiciones son del alta", () => {
+    expect(CLAVES_DE_DOCUMENTO_LEGAL).toEqual(["privacidad", "arrepentimiento"]);
   });
 
   it("las marcas de MARCAS_DE_AXS son de la lista de DP5, cada campo con las suyas", () => {
@@ -137,24 +157,31 @@ describe("el molde axs", () => {
     expect(Object.keys(MOLDES).at(-1)).toBe("axs");
   });
 
-  it("hasta la tarea 4 lista sus cinco tipos de catálogo y las cinco exclusivas con bloque, con la portada obligatoria y primera y un mínimo de 3", () => {
+  it("el molde axs queda igual a la tabla de la sección 7 del diseño: los trece tipos, sus cuatro obligatorias y un mínimo de 6", () => {
     expect(MOLDE_AXS.tipos).toEqual({
       axsPortada: ["muestrario"],
       proposito: ["frase"],
       comoTrabajo: ["pasos"],
-      testimonios: ["destacadoYLista"],
-      faq: ["acordeon", "abierta"],
-      contacto: ["formulario"],
+      axsRubros: ["filas"],
       axsPanel: ["celulares"],
+      axsPlanes: ["dosPlanes"],
       axsAMedida: ["encargo"],
-      axsLujo: ["grabacion"],
+      testimonios: ["destacadoYLista"],
       axsCierre: ["llamado"],
+      faq: ["acordeon", "abierta"],
+      axsLujo: ["grabacion"],
+      contacto: ["formulario"],
+      axsLegales: ["documento"],
     });
-    expect(MOLDE_AXS.obligatorias).toEqual(["axsPortada"]);
+    expect(Object.keys(MOLDE_AXS.tipos)).toEqual([
+      "axsPortada", "proposito", "comoTrabajo", "axsRubros", "axsPanel", "axsPlanes", "axsAMedida", "testimonios", "axsCierre", "faq", "axsLujo", "contacto", "axsLegales",
+    ]);
+    expect(MOLDE_AXS.plan).toBe("aMedida");
+    expect(MOLDE_AXS.obligatorias).toEqual(["axsPortada", "axsRubros", "axsPlanes", "axsLegales"]);
     expect(MOLDE_AXS.alPrincipio).toEqual(["axsPortada"]);
-    expect(MOLDE_AXS.minimoDeVisibles).toBe(3);
+    expect(MOLDE_AXS.minimoDeVisibles).toBe(6);
     for (const tipo of ["proposito", "comoTrabajo", "testimonios", "faq", "contacto"]) expect(esTipoExclusivo(tipo as TipoDeSeccion), tipo).toBe(false);
-    for (const tipo of ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"]) expect(esTipoExclusivo(tipo as TipoDeSeccion), tipo).toBe(true);
+    for (const tipo of TIPOS_DE_AXS) expect(esTipoExclusivo(tipo), tipo).toBe(true);
   });
 
   it("ofrece las paletas axsDia y axsNoche y los dos estilos de siempre", () => {

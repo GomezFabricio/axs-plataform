@@ -4,6 +4,7 @@ import { AjustesSchema, CLAVES_DE_ESTILO, CLAVES_DE_PALETA, SeccionSchema, type 
 import type { Sitio } from "../../payload-types";
 import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
+import { lugaresParaLasSecciones } from "../lugaresDelArmado";
 import { anclasDelSitio, productosParaLasSecciones } from "../productosDelSitio";
 import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran, type ContextoDeArmado } from "../contrato/armarContenido";
@@ -290,6 +291,9 @@ async function armarVistaPrevia(
   // Solo con `cobros.ver` (D70): para el resto, sin advertencias.
   const advertencias = sinAvisos ? [] : await advertenciasParaLaPersona(payload, req, sitio.clienta);
 
+  // Los lugares de cada molde, solo si una sección visible es `axsRubros` (sección 11 del diseño del sitio de Axs): la pestaña, la vista
+  // al costado y la vista previa del alta pasan por acá, así que los tres los traen de un solo lugar.
+  const lugaresPorMolde = await lugaresParaLasSecciones(payload, bloquesQueSeMuestran(sitio), req);
   const contexto: ContextoDeArmado = {
     ahora,
     vistaPrevia: true,
@@ -298,6 +302,7 @@ async function armarVistaPrevia(
     anclas,
     molde: sitio.molde,
     ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio(sitio.molde, sitio.secciones),
+    lugaresPorMolde,
   };
   const secciones: Seccion[] = [];
   const fuera: string[] = [];

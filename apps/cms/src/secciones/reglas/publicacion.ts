@@ -83,6 +83,9 @@ export const LISTAS_CON_MINIMO: Readonly<Partial<Record<TipoDeSeccion, { campo: 
  * - `axsPanel.capturas`, `axsAMedida.puntos` y `axsAMedida.ejemplos`: las pide Payload (`required`, `minRows` y `maxRows`) solo si la
  *   sección se ve, con su propio mensaje (`listaDeAxs`): una oculta puede quedar a medio cargar. Quedan fuera de `LISTAS_CON_MINIMO`
  *   porque esa tabla guarda un solo mínimo por sección y «A medida» tiene dos listas con el suyo.
+ * - `axsRubros.rubros`, `axsPlanes.planes` y `axsLegales.documentos`: las pide Payload de la misma manera (los rubros de uno hasta la
+ *   cantidad de moldes genéricos; los planes y los documentos, exactamente dos). Las listas de adentro de cada una (las muestras de un rubro,
+ *   lo que trae, lo que incluye un plan, los apartados) cuelgan de ellas y se piden con la misma regla.
  * - `ajustes.pie.enlaces`: el pie se dibuja sin enlaces, y quien no tiene redes tiene que poder publicar.
  */
 export const LISTAS_SIN_MINIMO: readonly string[] = [
@@ -93,6 +96,9 @@ export const LISTAS_SIN_MINIMO: readonly string[] = [
   "axsPanel.capturas",
   "axsAMedida.puntos",
   "axsAMedida.ejemplos",
+  "axsRubros.rubros",
+  "axsPlanes.planes",
+  "axsLegales.documentos",
   "ajustes.pie.enlaces",
 ];
 

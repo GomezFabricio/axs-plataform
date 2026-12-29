@@ -64,6 +64,8 @@ const ETIQUETAS_DE_VARIANTE: Record<string, string> = {
   encargo: "Encargo",
   grabacion: "Grabación",
   llamado: "Llamado",
+  dosPlanes: "Dos planes",
+  documento: "Documento",
 };
 
 const ETIQUETAS_DE_ACCION: Record<Accion["tipo"], string> = {

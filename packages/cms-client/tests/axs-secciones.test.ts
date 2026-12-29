@@ -1,15 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { ZodType } from "zod";
 import {
+  CLAVES_DE_DOCUMENTO_LEGAL,
+  CLAVES_DE_MOLDE_GENERICO,
+  CLAVES_DE_PLAN,
   EjemploSchema,
   FAMILIAS,
   MARCAS_DE_AXS,
   MOLDE_AXS,
   SeccionDeAxsAMedidaSchema,
   SeccionDeAxsCierreSchema,
+  SeccionDeAxsLegalesSchema,
   SeccionDeAxsLujoSchema,
   SeccionDeAxsPanelSchema,
+  SeccionDeAxsPlanesSchema,
   SeccionDeAxsPortadaSchema,
+  SeccionDeAxsRubrosSchema,
   SeccionSchema,
   TIPOS_DE_AXS,
   TIPOS_DE_SECCION,
@@ -18,8 +24,8 @@ import {
 } from "../src";
 
 /**
- * Las cinco exclusivas del sitio de Axs que tienen bloque desde la tarea 3 (portada, panel, a medida, lujo y cierre) y el ejemplo
- * que comparten: lo que el contrato acepta y lo que rechaza. Las otras tres (rubros, planes y legales) entran en la tarea 4.
+ * Las exclusivas del sitio de Axs y el ejemplo que comparten: lo que el contrato acepta y lo que rechaza. Las cinco primeras (portada,
+ * panel, a medida, lujo y cierre) son de la tarea 3; rubros, planes y legales, de la 4.
  */
 
 const DE_ESTA_TAREA = ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"] as const;
@@ -114,13 +120,11 @@ describe("las cinco exclusivas de Axs de la tarea 3 en el contrato", () => {
     }
     expect(VARIANTES.axsPortada).toEqual(["muestrario"]);
     expect(FAMILIAS.axsLujo).toEqual({ grabacion: "video" });
-    // Las tres que faltan siguen afuera hasta la tarea 4.
-    for (const tipo of ["axsRubros", "axsPlanes", "axsLegales"]) expect(TIPOS_DE_SECCION as readonly string[], tipo).not.toContain(tipo);
   });
 
   it("el molde axs las lista con su variante, la portada es obligatoria y va primera", () => {
     for (const tipo of DE_ESTA_TAREA) expect(Object.hasOwn(MOLDE_AXS.tipos, tipo), tipo).toBe(true);
-    expect(MOLDE_AXS.obligatorias).toEqual(["axsPortada"]);
+    expect(MOLDE_AXS.obligatorias).toContain("axsPortada");
     expect(MOLDE_AXS.alPrincipio).toEqual(["axsPortada"]);
     for (const tipo of DE_ESTA_TAREA) expect(esVarianteDe(tipo, VARIANTES[tipo][0]), tipo).toBe(true);
   });
@@ -196,6 +200,155 @@ describe("las cinco exclusivas de Axs de la tarea 3 en el contrato", () => {
   });
 });
 
+const MUESTRA = { paleta: "lapacho", imagen: FOTO, imagenCelular: FOTO };
+
+const RUBRO = {
+  rubro: "marcaPersonal",
+  nombre: "Marca personal",
+  frase: "Tu nombre, tu trabajo y tus redes en un solo lugar.",
+  muestras: [MUESTRA, { ...MUESTRA, paleta: "laguna" }],
+  lugares: 5,
+  textoDeLugares: "Hasta {lugares} secciones a la vez, y sumás más cuando quieras.",
+  loQueTrae: ["Portada con tu foto", "Tus redes", "Preguntas frecuentes"],
+  ejemplos: [EJEMPLO],
+  textoDelBoton: "Armá tu sitio de marca personal",
+  textoDelBotonAMedida: "Quiero uno a medida",
+  textoDelEnlace: "Ver marca personal",
+  seo: SEO,
+};
+
+const RUBROS = {
+  id: "p6",
+  tipo: "axsRubros",
+  variante: "filas",
+  titulo: "Elegí tu rubro",
+  texto: "Dos moldes ya diseñados.",
+  etiquetaDelMenu: "Rubros",
+  textoDeLasPaletas: "Paletas",
+  rubros: [RUBRO, { ...RUBRO, rubro: "perfumes", nombre: "Perfumerías", muestras: [{ ...MUESTRA, paleta: "azahar" }], lugares: 6 }],
+};
+
+const PLANES = {
+  id: "p7",
+  tipo: "axsPlanes",
+  variante: "dosPlanes",
+  titulo: "Los planes",
+  texto: "Sin permanencia.",
+  etiquetaDelMenu: "Planes",
+  seo: SEO,
+  planes: [
+    { plan: "generico", incluye: ["Un sitio de tu rubro", "Tu panel", "Soporte por mensaje"], textoDelBoton: "Armá tu sitio" },
+    { plan: "aMedida", incluye: ["Diseño propio", "Tu panel", "Soporte por mensaje"], textoDelBoton: "Quiero el mío" },
+  ],
+  extras: { titulo: "Si querés más", texto: "Se suman cuando los necesites." },
+  textos: {
+    porMes: "por mes",
+    porAno: "por año",
+    desde: "Desde",
+    ahorroAnual: "Pagando por año ahorrás un {porcentaje} %.",
+    conPagoInicial: "Pago inicial de {monto}, en hasta {cuotas} cuotas.",
+    pagoInicialDeContado: "Pago inicial de {monto}, de contado.",
+    sinPagoInicial: "Sin pago inicial.",
+    cambioDePrecios: "Desde el {fecha} cambian los precios.",
+    sinPrecios: "Escribinos y te pasamos los precios.",
+  },
+  textoDelEnlace: "Ver los planes",
+};
+
+const LEGALES = {
+  id: "p8",
+  tipo: "axsLegales",
+  variante: "documento",
+  documentos: [
+    { documento: "privacidad", titulo: "Política de privacidad", actualizadoEl: "2027-01-10", apartados: [{ titulo: "Qué datos guardamos", texto: "Tu nombre y tu correo.\n\nNada más." }] },
+    { documento: "arrepentimiento", titulo: "Botón de arrepentimiento", actualizadoEl: "2027-01-10", apartados: [{ titulo: null, texto: "Tenés diez días." }] },
+  ],
+};
+
+const DE_LA_TAREA_4 = { axsRubros: RUBROS, axsPlanes: PLANES, axsLegales: LEGALES } as const;
+
+describe("rubros, planes y legales en el contrato (tarea 4)", () => {
+  it("entran a TIPOS_DE_SECCION, a las variantes y a las familias, y SeccionSchema acepta su contenido de referencia", () => {
+    for (const [tipo, seccion] of Object.entries(DE_LA_TAREA_4)) {
+      expect(TIPOS_DE_SECCION as readonly string[], tipo).toContain(tipo);
+      const resultado = SeccionSchema.safeParse(seccion);
+      expect(resultado.success, `${tipo}: ${JSON.stringify(resultado.error?.issues)}`).toBe(true);
+    }
+    expect(SeccionDeAxsRubrosSchema.safeParse(RUBROS).success).toBe(true);
+    expect(SeccionDeAxsPlanesSchema.safeParse(PLANES).success).toBe(true);
+    expect(SeccionDeAxsLegalesSchema.safeParse(LEGALES).success).toBe(true);
+    expect(FAMILIAS.axsLegales).toEqual({ documento: "documento" });
+    expect(FAMILIAS.axsPlanes).toEqual({ dosPlanes: "ofertas" });
+  });
+
+  it("una variante desconocida de cada una falla", () => {
+    for (const [tipo, seccion] of Object.entries(DE_LA_TAREA_4)) expect(SeccionSchema.safeParse({ ...seccion, variante: "carrusel" }).success, tipo).toBe(false);
+  });
+
+  it("los rubros son de CLAVES_DE_MOLDE_GENERICO: una clave de un molde a medida o inventada falla", () => {
+    for (const clave of CLAVES_DE_MOLDE_GENERICO) expect(SeccionSchema.safeParse({ ...RUBROS, rubros: [{ ...RUBRO, rubro: clave }] }).success, clave).toBe(true);
+    for (const clave of ["decants", "axs", "sabrina", "Perfumerias", ""]) {
+      expect(SeccionSchema.safeParse({ ...RUBROS, rubros: [{ ...RUBRO, rubro: clave }] }).success, clave).toBe(false);
+    }
+  });
+
+  it("cada rubro trae sus lugares, y el contrato los pide: sin ellos o con uno que no es un entero desde 0 falla", () => {
+    const { lugares: _quitado, ...sin } = RUBRO;
+    expect(SeccionSchema.safeParse({ ...RUBROS, rubros: [sin] }).success).toBe(false);
+    for (const lugares of [-1, 1.5, "5", null]) expect(SeccionSchema.safeParse({ ...RUBROS, rubros: [{ ...RUBRO, lugares }] }).success, String(lugares)).toBe(false);
+    expect(SeccionSchema.safeParse({ ...RUBROS, rubros: [{ ...RUBRO, lugares: 0 }] }).success).toBe(true);
+  });
+
+  it("un rubro lleva hasta cuatro muestras, hasta ocho cosas que trae y hasta tres ejemplos; las muestras y las fotos pueden ser nulas en la vista previa", () => {
+    const con = (cambios: Record<string, unknown>) => SeccionSchema.safeParse({ ...RUBROS, rubros: [{ ...RUBRO, ...cambios }] }).success;
+    expect(con({ muestras: Array(4).fill(MUESTRA) })).toBe(true);
+    expect(con({ muestras: Array(5).fill(MUESTRA) })).toBe(false);
+    expect(con({ loQueTrae: Array(8).fill("Algo") })).toBe(true);
+    expect(con({ loQueTrae: Array(9).fill("Algo") })).toBe(false);
+    expect(con({ ejemplos: [EJEMPLO, EJEMPLO, EJEMPLO] })).toBe(true);
+    expect(con({ ejemplos: [EJEMPLO, EJEMPLO, EJEMPLO, EJEMPLO] })).toBe(false);
+    expect(con({ muestras: [{ paleta: "lapacho", imagen: null, imagenCelular: null }] })).toBe(true);
+    expect(con({ muestras: [{ ...MUESTRA, paleta: "no-existe" }] })).toBe(false);
+  });
+
+  it("la ruta de la página de un rubro no viaja en el contrato", () => {
+    const resultado = SeccionDeAxsRubrosSchema.parse({ ...RUBROS, rubros: [{ ...RUBRO, ruta: "/rubros/marca-personal" }] });
+    expect(Object.keys(resultado.rubros[0]!)).not.toContain("ruta");
+  });
+
+  it("no hay más rubros que moldes genéricos, ni más de dos planes, ni más de dos documentos legales", () => {
+    expect(SeccionSchema.safeParse({ ...RUBROS, rubros: Array(CLAVES_DE_MOLDE_GENERICO.length + 1).fill(RUBRO) }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...PLANES, planes: [...PLANES.planes, PLANES.planes[0]] }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...LEGALES, documentos: [...LEGALES.documentos, LEGALES.documentos[0]] }).success).toBe(false);
+  });
+
+  it("cada plan es de CLAVES_DE_PLAN, incluye hasta seis cosas y los textos de precio son los nueve", () => {
+    for (const plan of CLAVES_DE_PLAN) expect(SeccionSchema.safeParse({ ...PLANES, planes: [{ ...PLANES.planes[0], plan }] }).success, plan).toBe(true);
+    expect(SeccionSchema.safeParse({ ...PLANES, planes: [{ ...PLANES.planes[0], plan: "gratis" }] }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...PLANES, planes: [{ ...PLANES.planes[0], incluye: Array(6).fill("Algo") }] }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...PLANES, planes: [{ ...PLANES.planes[0], incluye: Array(7).fill("Algo") }] }).success).toBe(false);
+    expect(Object.keys(PLANES.textos)).toHaveLength(9);
+    for (const texto of Object.keys(PLANES.textos)) {
+      const { [texto]: _quitado, ...sin } = PLANES.textos as Record<string, string>;
+      expect(SeccionSchema.safeParse({ ...PLANES, textos: sin }).success, texto).toBe(false);
+    }
+    const { extras: _extras, ...sinExtras } = PLANES;
+    expect(SeccionSchema.safeParse(sinExtras).success).toBe(false);
+  });
+
+  it("cada documento legal es de CLAVES_DE_DOCUMENTO_LEGAL, trae su fecha como AAAA-MM-DD y hasta 30 apartados con el título opcional", () => {
+    const documento = LEGALES.documentos[0]!;
+    const con = (cambios: Record<string, unknown>) => SeccionSchema.safeParse({ ...LEGALES, documentos: [{ ...documento, ...cambios }] }).success;
+    for (const clave of CLAVES_DE_DOCUMENTO_LEGAL) expect(con({ documento: clave }), clave).toBe(true);
+    for (const clave of ["terminos", "condiciones", ""]) expect(con({ documento: clave }), clave).toBe(false);
+    expect(con({ actualizadoEl: "2027-01-10" })).toBe(true);
+    for (const fecha of ["10/01/2027", "2027-13-40", "enero de 2027", "", null]) expect(con({ actualizadoEl: fecha }), String(fecha)).toBe(false);
+    expect(con({ apartados: Array(30).fill({ titulo: null, texto: "Texto." }) })).toBe(true);
+    expect(con({ apartados: Array(31).fill({ titulo: null, texto: "Texto." }) })).toBe(false);
+    expect(con({ apartados: [{ titulo: "Con título", texto: "Texto." }, { titulo: null, texto: "Sin título." }] })).toBe(true);
+  });
+});
+
 describe("el ejemplo (sección 14 del diseño)", () => {
   it("acepta el ejemplo inventado con su aclaración y el real sin ella", () => {
     expect(EjemploSchema.safeParse(EJEMPLO).success).toBe(true);
@@ -242,28 +395,18 @@ function esquemaDel(seccion: ZodType, segmentos: readonly string[]): ZodType | u
 }
 
 describe("las marcas de DP5 (m6 del preflight)", () => {
-  it("cada camino de MARCAS_DE_AXS que cae en una sección con esquema es un texto de ese esquema", () => {
-    const quedanParaLaTarea4: string[] = [];
-    for (const camino of Object.keys(MARCAS_DE_AXS)) {
+  it("cada camino de MARCAS_DE_AXS existe en el esquema de su sección y es un texto", () => {
+    const caminos = Object.keys(MARCAS_DE_AXS);
+    expect(caminos).toHaveLength(6);
+    for (const camino of caminos) {
       const [tipo, ...campo] = camino.split(".") as [string, ...string[]];
       expect((TIPOS_DE_AXS as readonly string[]).includes(tipo), camino).toBe(true);
       const opcion = SeccionSchema.options.find((candidata) => candidata.shape.tipo.value === tipo);
-      if (opcion === undefined) {
-        quedanParaLaTarea4.push(camino);
-        continue;
-      }
-      const hoja = esquemaDel(opcion, campo);
+      expect(opcion, `${tipo} no está en SeccionSchema`).toBeDefined();
+      const hoja = esquemaDel(opcion!, campo);
       expect(hoja, `${camino} no existe en el esquema de ${tipo}`).toBeDefined();
       expect((hoja as unknown as { def: { type: string } }).def.type, camino).toBe("string");
     }
-    // Los de las secciones que todavía no tienen esquema los comprueba la tarea 4: acá solo se dice cuáles son.
-    expect(quedanParaLaTarea4.sort()).toEqual([
-      "axsPlanes.textos.ahorroAnual",
-      "axsPlanes.textos.cambioDePrecios",
-      "axsPlanes.textos.conPagoInicial",
-      "axsPlanes.textos.pagoInicialDeContado",
-      "axsRubros.rubros.textoDeLugares",
-    ]);
   });
 
   it("el recorrido de caminos no da por bueno un campo que no está", () => {

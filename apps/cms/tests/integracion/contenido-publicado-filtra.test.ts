@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
+import { contenidoMinimoDeAxs } from "../soporte/seccionesDeAxs";
 
 /**
  * Lo que sale por la lectura pública pasa por el esquema del contrato: un campo que el armado dejara pasar sin que
@@ -37,5 +38,22 @@ describe("leerContenidoPublicado", () => {
     if (lectura.estado !== "encontrado") return;
     expect(JSON.stringify(lectura.contenido)).not.toContain("no sale");
     expect(Object.keys(lectura.contenido)).toEqual(["slug", "ajustes", "secciones"]);
+  });
+
+  it("también con los rubros de Axs: los lugares de cada rubro salen porque el esquema los nombra, y ningún campo de más", async () => {
+    const { leerContenidoPublicado } = await import("@/secciones/contrato/contenidoPublicado");
+    const clienta = await crearClienta();
+    await crearSitio(clienta, { datos: await contenidoMinimoDeAxs(clienta) });
+
+    const lectura = await leerContenidoPublicado(payload, clienta.slug);
+
+    expect(lectura.estado).toBe("encontrado");
+    if (lectura.estado !== "encontrado") return;
+    expect(JSON.stringify(lectura.contenido)).not.toContain("no sale");
+    const rubros = lectura.contenido.secciones.find((seccion) => seccion.tipo === "axsRubros");
+    expect(rubros?.tipo === "axsRubros" ? rubros.rubros.map((rubro) => Object.keys(rubro).sort()) : []).toEqual([
+      ["ejemplos", "frase", "loQueTrae", "lugares", "muestras", "nombre", "rubro", "seo", "textoDeLugares", "textoDelBoton", "textoDelBotonAMedida", "textoDelEnlace"],
+      ["ejemplos", "frase", "loQueTrae", "lugares", "muestras", "nombre", "rubro", "seo", "textoDeLugares", "textoDelBoton", "textoDelBotonAMedida", "textoDelEnlace"],
+    ]);
   });
 });

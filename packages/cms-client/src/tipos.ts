@@ -10,17 +10,26 @@ import type {
   PrecioSchema,
 } from "./catalogo/esquemas";
 import type {
+  ApartadoLegalSchema,
   CapturaDelLujoSchema,
   CapturaDelPanelSchema,
+  DocumentoLegalSchema,
   EjemploSchema,
   EnlaceDeAxsSchema,
+  MuestraDeUnRubroSchema,
+  PlanDeAxsSchema,
   PuntoDeAMedidaSchema,
+  RubroDeAxsSchema,
   SeccionDeAxsAMedidaSchema,
   SeccionDeAxsCierreSchema,
+  SeccionDeAxsLegalesSchema,
   SeccionDeAxsLujoSchema,
   SeccionDeAxsPanelSchema,
+  SeccionDeAxsPlanesSchema,
   SeccionDeAxsPortadaSchema,
+  SeccionDeAxsRubrosSchema,
   SeoDePaginaSchema,
+  TextosDePreciosDeAxsSchema,
 } from "./catalogo/axs/esquemas";
 import type {
   ComboSchema,
@@ -161,3 +170,12 @@ export type SeccionDeAxsAMedida = z.infer<typeof SeccionDeAxsAMedidaSchema>;
 export type CapturaDelLujo = z.infer<typeof CapturaDelLujoSchema>;
 export type SeccionDeAxsLujo = z.infer<typeof SeccionDeAxsLujoSchema>;
 export type SeccionDeAxsCierre = z.infer<typeof SeccionDeAxsCierreSchema>;
+export type MuestraDeUnRubro = z.infer<typeof MuestraDeUnRubroSchema>;
+export type RubroDeAxs = z.infer<typeof RubroDeAxsSchema>;
+export type SeccionDeAxsRubros = z.infer<typeof SeccionDeAxsRubrosSchema>;
+export type PlanDeAxs = z.infer<typeof PlanDeAxsSchema>;
+export type TextosDePreciosDeAxs = z.infer<typeof TextosDePreciosDeAxsSchema>;
+export type SeccionDeAxsPlanes = z.infer<typeof SeccionDeAxsPlanesSchema>;
+export type ApartadoLegal = z.infer<typeof ApartadoLegalSchema>;
+export type DocumentoLegal = z.infer<typeof DocumentoLegalSchema>;
+export type SeccionDeAxsLegales = z.infer<typeof SeccionDeAxsLegalesSchema>;

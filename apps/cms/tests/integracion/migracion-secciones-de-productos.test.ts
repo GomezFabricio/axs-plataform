@@ -49,7 +49,7 @@ const TABLAS_NUEVAS = /^_?sitios(_v)?_(blocks_(catalogo|destacados|promociones|l
 const POSTERIORES = [
   ...migracionesEntre("_lujo_valores", "_lujo_bloques"),
   ...migracionesEntre("_paleta_oscura_de_sabrina", "_paleta_oscura_de_sabrina"),
-  ...migracionesEntre("_decants_productos", "_bloques_de_axs_1"),
+  ...migracionesEntre("_decants_productos", "_bloques_de_axs_2"),
 ];
 /** La de bloques de las secciones de lujo, la primera que baja de su tanda. */
 const BLOQUES_DE_LUJO = migracionDelTramo(POSTERIORES, "_lujo_bloques");
@@ -182,7 +182,7 @@ describe("las migraciones de las secciones de productos", () => {
     }
   });
 
-  it("las del molde de perfumes están registradas en este orden y las del contador del rediseño, del molde de Axs y de los bloques de Axs son las tres últimas, la de los bloques la primera que baja", () => {
+  it("las del molde de perfumes están registradas en este orden y las del contador del rediseño, del molde de Axs y de los dos bloques de Axs son las cuatro últimas, la de los rubros, los planes y los legales la primera que baja", () => {
     const desde = migrations.findIndex((migracion) => migracion.name.endsWith("_perfumes_valores"));
 
     expect(migrations.slice(desde).map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -230,6 +230,7 @@ describe("las migraciones de las secciones de productos", () => {
       "rediseno_contador",
       "molde_axs_valores",
       "bloques_de_axs_1",
+      "bloques_de_axs_2",
     ]);
     // La última registrada es la primera que baja: es la que se niega con un producto cargado (el test de abajo). Desde la tarea 3 del
     // rediseño de los sitios es la de la portada con giro; la de las variantes (tarea 2), la de la foto del decant (tarea 1), la de la nota de la pasarela (tarea 17 del sitio de decants), la del molde y
@@ -237,13 +238,14 @@ describe("las migraciones de las secciones de productos", () => {
     // la paleta oscura de Sabrina, la de bloques de lujo y la de las secciones de productos conservan su comprobación por si quedaron
     // en lotes distintos.
     expect(migrations.at(-1)?.name).toBe(POSTERIORES.at(-1)?.name);
-    expect(migrations.at(-11)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-10)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_rediseno_contador")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_molde_axs_valores")).toBe(true);
+    expect(migrations.at(-12)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_bloques_de_axs_1")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_bloques_de_axs_2")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_molde_axs_valores")).toBe(true);
   });
 
   it("con un producto cargado, la primera que baja se niega antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {

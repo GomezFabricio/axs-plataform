@@ -1039,3 +1039,75 @@ tarea 4 sume `axsRubros`, `axsPlanes` y `axsLegales` y los reemplace por `TIPOS_
 portada obligatoria y al principio (`minimoDeVisibles` sigue en 3 hasta la tarea 4). **Por qué:** m7 del preflight: `BLOQUE_POR_TIPO`
 exige un bloque por cada tipo del catálogo, así que una exclusiva entra con su bloque. **Si está mal:** nada: es una constante que la
 tarea 4 borra. [Propuesta]
+
+## D71: Una sola migración para las tablas y los tres destinos de la tarea 4, con cada valor en su lugar (2026-12-29)
+
+**Qué:** `20261229_223201_bloques_de_axs_2` crea las tablas de rubros, planes y legales (con sus versiones y sus listas) y suma
+`axsRubros`, `axsPlanes` y `axsLegales` a `enum_accion_destino` en la misma migración, como D69 hizo con las cinco de la tarea 3.
+Cada valor entra con `ALTER TYPE ... ADD VALUE ... AFTER` el que le precede en `TIPOS_DE_AXS` (`axsRubros` después de `axsPortada`,
+`axsPlanes` después de `axsPanel`, `axsLegales` después de `axsCierre`): el tipo queda en el orden de DP2 y de `TIPOS_DE_SECCION`
+(`axsPortada`, `axsRubros`, `axsPanel`, `axsPlanes`, `axsAMedida`, `axsLujo`, `axsCierre`, `axsLegales`, `pasarelaDeProductos`,
+`productoEstrella`) y `payload migrate:create --skip-empty` no genera una reconstrucción. El CLI los había puesto `BEFORE` el
+siguiente, que da el mismo orden; se pasaron a `AFTER` como pidió el aviso de la revisión de la tarea 3. Ninguna tabla nueva tiene
+una columna de ese tipo, así que ningún valor se usa en la misma transacción que lo agrega. Las migraciones que bajan un tramo que
+rearma `enum_accion_destino` suman la nueva a lo que bajan antes y suben después (los 30 tests de migraciones que cuentan desde el
+final corrieron uno más). **Por qué:** D69 y el orden de DP2; separar los valores sería mover tres `ALTER TYPE` a otra migración, sin
+cambiar el esquema. **Si está mal:** esa separación. [Propuesta]
+
+## D72: Las muestras y los ejemplos de un rubro llevan `dbName` (2026-12-29)
+
+**Qué:** las listas `rubros.muestras` y `rubros.ejemplos` tienen `dbName` (`sitios_axs_rubros_muestras` y `sitios_axs_rubros_ejemplos`, con
+`_v` al final en las versiones). `listaDeAxs` y `campoEjemplos` reciben un `dbName` opcional. **Por qué:** con el nombre de toda la ruta
+(`_sitios_v_blocks_axs_rubros_rubros_muestras_imagen_celular_id_medios_id_fk`) cuatro claves foráneas de las fotos pasaban de los 63
+caracteres de Postgres, que los corta en silencio; la migración no puede tener identificadores de 64 caracteres o más. **Si está mal:**
+cambiar el nombre de una tabla es una migración nueva, y todavía no hay datos. [Propuesta]
+
+## D73: Qué rechaza cada capa en las muestras de un rubro (2026-12-29)
+
+**Qué:** (a) El `select` de la paleta de una muestra ofrece las paletas de los moldes genéricos (`lapacho`, `banado`, `laguna`, `noche`,
+`azahar`, `iris` y `oud`): una paleta que ningún rubro ofrece se rechaza ya en un borrador, con la regla 7 de cada guardado. (b) Que la
+paleta sea del molde de **ese** rubro y que no se repita lo comprueba el `validate` de la lista `muestras` al publicar, con su mensaje
+(«La paleta «Azahar» no es de este rubro. Las de este rubro son Lapacho, Bañado, Laguna y Noche.» y «Cada paleta va una sola vez en las
+muestras de un rubro.»), junto con la cantidad de 1 a 4 que pide Payload. (c) El contrato (`MuestraDeUnRubroSchema`) acepta cualquier
+paleta del catálogo: no cruza la paleta con el molde, así un molde que cambie sus paletas no deja inválido lo ya publicado. **Por qué:**
+D63 dice «una de las paletas del molde del rubro, sin repetir»; un `select` no puede filtrar por el rubro de la fila de arriba, y la
+regla de cada guardado es de la tarea 5. **Si está mal:** si Fabricio quiere que un borrador también lo rechace, es sumar una regla a
+`reglas/axs.ts` en la tarea 5 (la tabla de la sección 13 no la trae). [Propuesta]
+
+## D74: Lo que el contrato dice de los rubros, los planes y los legales (2026-12-29)
+
+**Qué:** (a) `lugares` de cada rubro es un entero desde 0 que pone el armado; el bloque no lo guarda. (b) Los planes son como mucho dos,
+cada uno con la clave de `CLAVES_DE_PLAN`, de 3 a 6 cosas que incluye (el mínimo lo pide Payload, no el esquema) y sus textos; los nueve
+`textos` son obligatorios. (c) Cada documento legal lleva `actualizadoEl` como `AAAA-MM-DD` (`z.iso.date()`, por `diaDeCalendario`: el
+día UTC del valor guardado, como la bandera); sin día, el mapeador lo deja vacío y el contrato lo rechaza (lo publicado es `invalido`; la
+vista previa, una sección incompleta). El título de un apartado es opcional y llega `null` si está vacío. (d) Los textos de un apartado
+son un `textarea` de hasta 3000 caracteres, con el tope de Payload y el de la regla de cada guardado (también en un borrador). (e) Sin
+`lugaresPorMolde` en el contexto, el mapeador de rubros lanza: es un error de quien arma. **Por qué:** sección 8.2, 8.4, 8.8 y 11 del
+diseño; (c) y (e) siguen la regla de `comunes.ts` («lo que falta queda ausente y lo rechaza el contrato»). **Si está mal:** son
+constantes del esquema y del bloque; una fecha como texto libre no se puede ordenar ni dar en el encabezado del documento. [Propuesta]
+
+## D75: `lugaresParaLasSecciones` lee un valor por molde y se llama una vez por entrada (2026-12-29)
+
+**Qué:** `lugaresParaLasSecciones(payload, bloques, req?)` (`apps/cms/src/secciones/lugaresDelArmado.ts`) devuelve indefinido si ninguna de
+las secciones que se van a mostrar es `axsRubros`; si no, pide el parámetro de cada molde genérico con `lugaresDeMolde` (dos lecturas del
+global), una tras otra por compartir la transacción. Lo llama `leerContenidoPublicado` y, para las tres entradas de la vista previa (la
+pestaña, la vista al costado y la vista previa del alta), `armarVistaPrevia`, que es por donde pasan las tres: un solo lugar en lugar de
+tres. Solo trae el parámetro del molde, sin los `lugaresAdicionales` de ningún cliente. **Por qué:** la tarea nombra `lugaresDeMolde`
+como lo que consume; una lectura única del global habría pedido otra función en `Parametros.ts`, fuera de los archivos de la tarea.
+**Si está mal:** una función `lugaresDeTodosLosMoldes` leería el global una sola vez, y es cambiar este archivo. [Propuesta]
+
+## D76: Los íconos de las tres secciones nuevas (2026-12-29)
+
+**Qué:** `axsRubros` lleva `swatches`, `axsPlanes` `receipt` y `axsLegales` `scales` (existen en Phosphor 2.1.2 y ninguno repite el de otra
+sección del molde `axs`). **Por qué:** `ICONOS_DE_TIPO` no compila sin ellos y un test exige que no se repitan. **Si está mal:** una
+palabra en `panel/editorDelSitio.ts`. [Propuesta]
+
+## D77: El molde `axs` queda como la sección 7 y el sitio de los tests lo cumple (2026-12-29)
+
+**Qué:** `MOLDE_AXS` lista los trece tipos de la tabla de la sección 7, con las cuatro obligatorias (`axsPortada`, `axsRubros`,
+`axsPlanes` y `axsLegales`) y un mínimo de 6; las constantes de transición de D70 se borraron y `TIPOS_DE_SECCION`, `VARIANTES`,
+`FAMILIAS` y `ETIQUETAS_DE_TIPO` suman `TIPOS_DE_AXS` entero. Desde ahora un sitio del molde `axs` no se publica sin esas cuatro, y los
+tests de la tarea 3 usan un sitio que las trae (`tests/soporte/seccionesDeAxs.ts`, que también arman las secciones completas para los
+tests del armado). **Por qué:** sección 7 del diseño y D70. **Si está mal:** el panel de Axs ya ofrecía el molde `axs` desde la tarea 2
+(D67); un sitio de otra clienta con ese molde no se publicaría sin las cuatro. [Propuesta]
+

@@ -1,25 +1,16 @@
-import type { Familia } from "../claves";
+import type { Familia, TipoDeSeccion } from "../claves";
 
 /**
  * Las secciones exclusivas del sitio de Axs (DP2 del sitio de Axs): la vidriera de la plataforma, un sitio a medida con diseño propio,
  * una variante cada una (modelo, sección 2.2). Llevan el prefijo `axs`, la clave de su molde. Como toda exclusiva, vive en cuatro
  * lugares: esta clave, su esquema del contrato (`esquemas.ts`), su bloque de Payload y su componente en el sitio.
  *
- * **Entran a `TIPOS_DE_SECCION` con su bloque**: cinco en la tarea 3 (`TIPOS_DE_AXS_CON_BLOQUE`) y las otras tres en la 4 (una
- * exclusiva sin bloque rompe el `Record` de `BLOQUE_POR_TIPO`).
+ * Entran a `TIPOS_DE_SECCION` enteras y en este orden, cada una con su bloque (una exclusiva sin bloque rompe el `Record` de
+ * `BLOQUE_POR_TIPO`).
  */
 export const TIPOS_DE_AXS = ["axsPortada", "axsRubros", "axsPanel", "axsPlanes", "axsAMedida", "axsLujo", "axsCierre", "axsLegales"] as const;
 
 export type TipoDeAxs = (typeof TIPOS_DE_AXS)[number];
-
-/**
- * Las exclusivas de Axs que ya tienen bloque, en el orden de `TIPOS_DE_AXS` (tarea 3 del sitio de Axs): portada, panel, a medida, lujo
- * y cierre. Es una lista de transición (m7 del preflight): `TIPOS_DE_SECCION`, `VARIANTES`, `FAMILIAS` y `ETIQUETAS_DE_TIPO` suman
- * estas y no las ocho, hasta que la tarea 4 sume `axsRubros`, `axsPlanes` y `axsLegales` y las reemplace por `TIPOS_DE_AXS`.
- */
-export const TIPOS_DE_AXS_CON_BLOQUE = ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"] as const satisfies readonly TipoDeAxs[];
-
-export type TipoDeAxsConBloque = (typeof TIPOS_DE_AXS_CON_BLOQUE)[number];
 
 export const VARIANTES_DE_AXS = {
   axsPortada: ["muestrario"],
@@ -58,31 +49,6 @@ export const ETIQUETAS_DE_AXS = {
   axsLegales: "Legales",
 } as const satisfies Record<TipoDeAxs, string>;
 
-/** Las variantes, las familias y las etiquetas de las exclusivas que ya tienen bloque: lo que `catalogo/claves.ts` suma hasta la tarea 4. */
-export const VARIANTES_DE_AXS_CON_BLOQUE = {
-  axsPortada: VARIANTES_DE_AXS.axsPortada,
-  axsPanel: VARIANTES_DE_AXS.axsPanel,
-  axsAMedida: VARIANTES_DE_AXS.axsAMedida,
-  axsLujo: VARIANTES_DE_AXS.axsLujo,
-  axsCierre: VARIANTES_DE_AXS.axsCierre,
-} as const satisfies Record<TipoDeAxsConBloque, readonly string[]>;
-
-export const FAMILIAS_DE_AXS_CON_BLOQUE = {
-  axsPortada: FAMILIAS_DE_AXS.axsPortada,
-  axsPanel: FAMILIAS_DE_AXS.axsPanel,
-  axsAMedida: FAMILIAS_DE_AXS.axsAMedida,
-  axsLujo: FAMILIAS_DE_AXS.axsLujo,
-  axsCierre: FAMILIAS_DE_AXS.axsCierre,
-} as const;
-
-export const ETIQUETAS_DE_AXS_CON_BLOQUE = {
-  axsPortada: ETIQUETAS_DE_AXS.axsPortada,
-  axsPanel: ETIQUETAS_DE_AXS.axsPanel,
-  axsAMedida: ETIQUETAS_DE_AXS.axsAMedida,
-  axsLujo: ETIQUETAS_DE_AXS.axsLujo,
-  axsCierre: ETIQUETAS_DE_AXS.axsCierre,
-} as const satisfies Record<TipoDeAxsConBloque, string>;
-
 /** A dónde puede llevar el enlace secundario de la portada (sección 8.1): una página de la vidriera, de una lista cerrada. */
 export const DESTINOS_DEL_ENLACE_SECUNDARIO = ["planes", "aMedida"] as const;
 
@@ -104,3 +70,25 @@ export const MARCAS_DE_AXS = {
   "axsPlanes.textos.cambioDePrecios": ["{fecha}"],
   "axsLujo.textoDelPrecio": ["{monto}"],
 } as const satisfies Readonly<Record<string, readonly MarcaDeAxs[]>>;
+
+/**
+ * Las secciones que dibuja el inicio de la vidriera, en este orden (sección 6 del diseño, D40). Las otras (las preguntas, el lujo, el
+ * contacto y los legales) viven en páginas propias. Una regla de publicación corre la de las familias sobre las visibles que están acá:
+ * tres «imagen y texto» seguidas en el inicio no se publican aunque entre ellas, en el documento, haya otras que el inicio no dibuja.
+ */
+export const VAN_AL_INICIO: readonly TipoDeSeccion[] = [
+  "axsPortada",
+  "proposito",
+  "comoTrabajo",
+  "axsRubros",
+  "axsPanel",
+  "axsPlanes",
+  "axsAMedida",
+  "testimonios",
+  "axsCierre",
+];
+
+/** Los dos documentos legales que lleva `axsLegales` (sección 8.8): cada uno va una sola vez. Las condiciones del alta no están acá: son del alta. */
+export const CLAVES_DE_DOCUMENTO_LEGAL = ["privacidad", "arrepentimiento"] as const;
+
+export type ClaveDeDocumentoLegal = (typeof CLAVES_DE_DOCUMENTO_LEGAL)[number];

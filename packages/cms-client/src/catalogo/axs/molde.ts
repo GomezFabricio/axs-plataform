@@ -5,11 +5,9 @@ import type { Molde } from "../moldes";
  * exclusivas (`TIPOS_DE_AXS`) y su propio sitio, con dos paletas (`axsDia`, la clara de partida, y `axsNoche`, la oscura que exige
  * la regla de que todo molde ofrezca una) y los dos estilos de animación. La clave es la del producto, no cambia.
  *
- * **Hasta la tarea 4 lista sus cinco tipos de catálogo** (`proposito`, `comoTrabajo`, `testimonios`, `faq` y `contacto`) y las cinco
- * exclusivas que ya tienen bloque (`axsPortada`, `axsPanel`, `axsAMedida`, `axsLujo` y `axsCierre`), con la portada obligatoria y
- * primera, y un mínimo de 3 visibles: una exclusiva entra al molde recién con su bloque (una que `armarMolde` acepta pero el panel no
- * sabe dibujar rompería la edición). La tarea 4 lo deja como la tabla de la sección 7: los trece tipos, sus cuatro obligatorias y un
- * mínimo de 6.
+ * Lista los trece tipos de la tabla de la sección 7: las ocho exclusivas y los cinco de catálogo (`proposito`, `comoTrabajo`,
+ * `testimonios`, `faq` y `contacto`). Cuatro no se quitan ni se ocultan (la portada, los rubros, los planes y los legales), la portada
+ * va primera y un sitio muestra al menos seis.
  *
  * `MOLDES` (en `moldes.ts`) lo valida con `armarMolde` al cargarse.
  */
@@ -20,17 +18,20 @@ export const MOLDE_AXS: Molde = {
     axsPortada: ["muestrario"],
     proposito: ["frase"],
     comoTrabajo: ["pasos"],
-    testimonios: ["destacadoYLista"],
-    faq: ["acordeon", "abierta"],
-    contacto: ["formulario"],
+    axsRubros: ["filas"],
     axsPanel: ["celulares"],
+    axsPlanes: ["dosPlanes"],
     axsAMedida: ["encargo"],
-    axsLujo: ["grabacion"],
+    testimonios: ["destacadoYLista"],
     axsCierre: ["llamado"],
+    faq: ["acordeon", "abierta"],
+    axsLujo: ["grabacion"],
+    contacto: ["formulario"],
+    axsLegales: ["documento"],
   },
   paletas: ["axsDia", "axsNoche"],
   estilos: ["suave", "sin-animacion"],
-  obligatorias: ["axsPortada"],
+  obligatorias: ["axsPortada", "axsRubros", "axsPlanes", "axsLegales"],
   alPrincipio: ["axsPortada"],
-  minimoDeVisibles: 3,
+  minimoDeVisibles: 6,
 };

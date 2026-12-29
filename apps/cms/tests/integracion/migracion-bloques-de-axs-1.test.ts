@@ -20,11 +20,13 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 const MIGRACION = migracionDelTramo(migracionesEntre("_bloques_de_axs_1", "_bloques_de_axs_1"), "_bloques_de_axs_1");
 const NOMBRE = MIGRACION.name;
+/** La de los rubros, los planes y los legales (tarea 4): va después y baja antes. Agrega tres valores al mismo tipo, así que baja y sube con esta. */
+const SIGUIENTE = migracionDelTramo(migracionesEntre("_bloques_de_axs_2", "_bloques_de_axs_2"), "_bloques_de_axs_2");
 
 const DESTINOS_NUEVOS = ["axsPortada", "axsPanel", "axsAMedida", "axsLujo", "axsCierre"];
 
-/** Las tablas que crea la migración: las cinco secciones, sus listas y sus versiones. */
-const TABLAS_NUEVAS = /^_?sitios(_v)?_blocks_axs_/;
+/** Las tablas que crea la migración: las cinco secciones, sus listas y sus versiones (no las de los rubros, los planes y los legales, de la siguiente). */
+const TABLAS_NUEVAS = /^_?sitios(_v)?_blocks_axs_(portada|panel|a_medida|lujo|cierre)/;
 
 /** Cada sección con la tabla de su bloque. */
 const TABLA_DE = {
@@ -79,12 +81,13 @@ async function sitioConLaSeccion(tipo: keyof typeof TABLA_DE, variante: string) 
 const VARIANTE_DE = { axsPortada: "muestrario", axsPanel: "celulares", axsAMedida: "encargo", axsLujo: "grabacion", axsCierre: "llamado" } as const;
 
 describe("la migración de los bloques de Axs", () => {
-  it("va después de la del molde y las paletas de Axs, y es la última registrada y la primera que baja", () => {
+  it("va después de la del molde y las paletas de Axs y antes de la de los rubros, los planes y los legales, que baja antes", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-2)).toEqual(["molde_axs_valores", "bloques_de_axs_1"]);
-    expect(migrations.at(-1)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-2)!.name).toBe(true);
+    expect(nombres.slice(-3)).toEqual(["molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2"]);
+    expect(migrations.at(-2)?.name).toBe(NOMBRE);
+    expect(migrations.at(-1)?.name).toBe(SIGUIENTE.name);
+    expect(NOMBRE > migrations.at(-3)!.name).toBe(true);
   });
 
   it("la comprobación de los valores mira cada columna que usa el destino de una acción, con los cinco que suma", async () => {
@@ -106,24 +109,28 @@ describe("la migración de los bloques de Axs", () => {
     expect(enLaBase).toHaveLength(16);
   });
 
-  it("sube con los cinco destinos antes de la pasarela de productos, en el orden de las claves del catálogo", async () => {
+  it("sube con los cinco destinos antes de la pasarela de productos, en el orden de las claves del catálogo (con los tres de la tarea 4 en sus lugares)", async () => {
     const valores = await destinos();
 
-    expect(valores.slice(-7)).toEqual([...DESTINOS_NUEVOS, "pasarelaDeProductos", "productoEstrella"]);
+    // Los cinco, en su orden relativo, y todos antes de la pasarela; los tres de la siguiente migración se intercalan donde pide DP2.
+    expect(valores.filter((valor) => DESTINOS_NUEVOS.includes(valor))).toEqual(DESTINOS_NUEVOS);
+    expect(valores.slice(-10)).toEqual(["axsPortada", "axsRubros", "axsPanel", "axsPlanes", "axsAMedida", "axsLujo", "axsCierre", "axsLegales", "pasarelaDeProductos", "productoEstrella"]);
   });
 
   it("la migración sube, baja y vuelve a subir: sin filas que la traben, el esquema queda igual", async () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    // La siguiente baja primero y sube al final: las dos rearman y completan el mismo tipo, y una sola que subiera sola lo dejaría sin los de la otra.
+    await SIGUIENTE.down(argumentos);
     await MIGRACION.down(argumentos);
     const revertido = { destinos: await destinos(), tablas: (await tablas()).filter((tabla) => TABLAS_NUEVAS.test(tabla)) };
     await MIGRACION.up(argumentos);
+    await SIGUIENTE.up(argumentos);
 
     for (const destino of DESTINOS_NUEVOS) expect(revertido.destinos).not.toContain(destino);
     expect(revertido.destinos.slice(-3)).toEqual(["decantsCombos", "pasarelaDeProductos", "productoEstrella"]);
     expect(revertido.tablas).toEqual([]);
-    expect(await destinos()).toEqual([...revertido.destinos.slice(0, -2), ...DESTINOS_NUEVOS, "pasarelaDeProductos", "productoEstrella"]);
     expect(await esquema()).toEqual(antes);
   });
 
@@ -205,8 +212,8 @@ describe("la migración de los bloques de Axs", () => {
     }
   });
 
-  it("con un producto cargado, la primera que baja se niega por la tanda antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {
-    // Esta es la última registrada: la comprobación de los productos (D57 del molde de perfumerías) vive en la tanda que corre primero.
+  it("con un producto cargado, se niega por la tanda antes de tocar nada: un lote con todo el molde no queda a medio revertir", async () => {
+    // La comprobación de los productos (D57 del molde de perfumerías) vive en la tanda, que corre primero.
     const producto = await crearProducto(await crearClienta(), { nombre: "Ámbar Wadi" });
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();

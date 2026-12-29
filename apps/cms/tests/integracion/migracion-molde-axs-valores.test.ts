@@ -60,9 +60,9 @@ describe("la migración del molde y de las paletas de Axs", () => {
   it("va después de la del contador de la vitrina, que era la última, y antes de la de los bloques de Axs, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-3)).toEqual(["rediseno_contador", "molde_axs_valores", "bloques_de_axs_1"]);
-    expect(migrations.at(-2)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-3)!.name).toBe(true);
+    expect(nombres.slice(-4)).toEqual(["rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2"]);
+    expect(migrations.at(-3)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-4)!.name).toBe(true);
   });
 
   it("la comprobación mira cada columna que usa los tipos del molde y de la paleta, con los valores que suma", async () => {

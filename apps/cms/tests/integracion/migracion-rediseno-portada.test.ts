@@ -97,9 +97,9 @@ describe("la migración de la portada con giro", () => {
   it("va después de la de las variantes y antes de la de las secciones y la del molde de Axs y la de los bloques de Axs, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-7)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador", "molde_axs_valores", "bloques_de_axs_1"]);
-    expect(migrations.at(-5)?.name).toBe(NOMBRE);
-    expect(NOMBRE > migrations.at(-6)!.name).toBe(true);
+    expect(nombres.slice(-8)).toEqual(["rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador", "molde_axs_valores", "bloques_de_axs_1", "bloques_de_axs_2"]);
+    expect(migrations.at(-6)?.name).toBe(NOMBRE);
+    expect(NOMBRE > migrations.at(-7)!.name).toBe(true);
   });
 
   it("cada tabla de la portada tiene las seis columnas: el énfasis, el producto y el material vacíos, y los tres textos con el de partida", async () => {

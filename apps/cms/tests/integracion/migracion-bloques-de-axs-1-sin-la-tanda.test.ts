@@ -20,6 +20,8 @@ vi.mock("@/lib/tandaDeMigraciones", () => ({
 }));
 
 const AXS = migracionDelTramo(migracionesEntre("_bloques_de_axs_1", "_bloques_de_axs_1"), "_bloques_de_axs_1");
+/** La de los rubros, los planes y los legales: va después y baja antes. Completa el mismo tipo del destino, así que baja y sube con esta. */
+const SIGUIENTE = migracionDelTramo(migracionesEntre("_bloques_de_axs_2", "_bloques_de_axs_2"), "_bloques_de_axs_2");
 
 let payload: Payload;
 
@@ -36,7 +38,7 @@ async function destinos(): Promise<string[]> {
 
 async function lasTablasDeAxs(): Promise<string[]> {
   const { rows } = await payload.db.drizzle.execute(sql`
-    SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name ~ '^_?sitios(_v)?_blocks_axs_' ORDER BY table_name`);
+    SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_name ~ '^_?sitios(_v)?_blocks_axs_(portada|panel|a_medida|lujo|cierre)' ORDER BY table_name`);
   return rows.map((fila) => String(fila["table_name"]));
 }
 
@@ -72,12 +74,14 @@ describe("el down de los bloques de Axs sin las negativas de la tanda", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = { destinos: await destinos(), tablas: await lasTablasDeAxs() };
 
+    await SIGUIENTE.down(argumentos);
     await AXS.down(argumentos);
     let revertido: { destinos: string[]; tablas: string[] };
     try {
       revertido = { destinos: await destinos(), tablas: await lasTablasDeAxs() };
     } finally {
       await AXS.up(argumentos);
+      await SIGUIENTE.up(argumentos);
     }
 
     expect(revertido.tablas).toEqual([]);

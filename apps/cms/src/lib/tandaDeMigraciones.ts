@@ -51,6 +51,10 @@ import {
   comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLosBloquesDeAxs,
   comprobarQueNoHaySeccionesDeAxs,
 } from '../migrations/20261229_214028_bloques_de_axs_1'
+import {
+  comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeRubrosPlanesYLegales,
+  comprobarQueNoHayRubrosPlanesNiLegales,
+} from '../migrations/20261229_223201_bloques_de_axs_2'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
@@ -172,6 +176,8 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaTabla(db, 'sitios_blocks_axs_rubros'), comprobar: comprobarQueNoHayRubrosPlanesNiLegales },
+  { sigue: siempre, comprobar: valoresDeRubrosPlanesYLegales },
   { sigue: (db) => existeLaTabla(db, 'sitios_blocks_axs_portada'), comprobar: comprobarQueNoHaySeccionesDeAxs },
   { sigue: siempre, comprobar: valoresDeLosBloquesDeAxs },
   { sigue: siempre, comprobar: valoresDelMoldeDeAxs },
