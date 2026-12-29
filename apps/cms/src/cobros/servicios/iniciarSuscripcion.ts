@@ -79,6 +79,8 @@ export const MENSAJE_SIN_TRANSFERENCIA = "La transferencia no está disponible."
 export const MENSAJE_DE_LA_URL_DE_RETORNO = "Esa dirección de vuelta no está permitida.";
 export const MENSAJE_DEL_CORREO = "Ese correo no es válido.";
 export const MENSAJE_DEL_DESCARTE = "Solo se descarta una suscripción pendiente que nunca se pagó.";
+/** Descartar se niega con una transferencia informada y sin rechazar: Axs puede estar confirmándola (D48 del alta con vista previa). */
+export const MENSAJE_DE_UNA_TRANSFERENCIA_INFORMADA = "Hay una transferencia informada esperando la confirmación.";
 export const MENSAJE_DEL_PEDIDO_QUE_YA_NO_VALE = "Ese pedido de pago ya no vale: pedilo de nuevo.";
 export const MENSAJE_CON_LA_BAJA_PEDIDA = "Con la baja pedida no se pide un débito: deshacé la baja primero.";
 export const MENSAJE_DE_UNA_SUSCRIPCION_TERMINADA = "Esta suscripción ya terminó.";
@@ -767,7 +769,10 @@ async function cobroDelPrimerPeriodo(r: PayloadRequest, s: Suscripcion, ahora: D
   return crearCobroDeTransferencia(r, s, ahora, quien);
 }
 
-/** Una suscripción se descarta solo si está `pendiente`, nunca se pagó y no tiene ningún cobro aprobado. */
+/**
+ * Una suscripción se descarta solo si está `pendiente`, nunca se pagó, no tiene ningún cobro aprobado y ninguna transferencia
+ * informada que siga esperando (un cobro de transferencia `pendiente` con `informadaEn`: una rechazada queda `rechazado` y no cuenta).
+ */
 async function comprobarQueSeDescarta(req: PayloadRequest, s: Suscripcion): Promise<void> {
   if (s.estado !== "pendiente" || s.pagadoHasta != null) throw new ReglaIncumplida(MENSAJE_DEL_DESCARTE);
   const { totalDocs } = await req.payload.count({
@@ -777,6 +782,20 @@ async function comprobarQueSeDescarta(req: PayloadRequest, s: Suscripcion): Prom
     req,
   });
   if (totalDocs > 0) throw new ReglaIncumplida(MENSAJE_DEL_DESCARTE);
+  const informadas = await req.payload.count({
+    collection: "cobros",
+    where: {
+      and: [
+        { suscripcion: { equals: s.id } },
+        { medio: { equals: "transferencia" } },
+        { estado: { equals: "pendiente" } },
+        { "transferencia.informadaEn": { exists: true } },
+      ],
+    },
+    overrideAccess: true,
+    req,
+  });
+  if (informadas.totalDocs > 0) throw new ReglaIncumplida(MENSAJE_DE_UNA_TRANSFERENCIA_INFORMADA);
 }
 
 /**
@@ -789,7 +808,7 @@ async function comprobarQueSeDescarta(req: PayloadRequest, s: Suscripcion): Prom
  * `cancelando`, el cobro pendiente de la transferencia queda `anulado`, y la suscripción pasa a `dadaDeBaja` con `terminadaEn` y
  * `motivoDeBaja: "descartada"`, así el índice parcial deja crear otra. No anota ningún suceso: nunca estuvo activa. Al final pide la
  * cancelación de cada débito; lo que no entre queda `cancelando` y lo repite la conciliación (D47). Un pago que llegue después no la
- * revive: abre `reembolsoPedido` (D43). La guarda de una transferencia informada (D63) la suma el proyecto 6.
+ * revive: abre `reembolsoPedido` (D43). Una transferencia informada y sin rechazar también la frena (`MENSAJE_DE_UNA_TRANSFERENCIA_INFORMADA`).
  */
 export async function descartarSuscripcionPendiente(
   req: PayloadRequest,
