@@ -2,15 +2,17 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Metadata } from "next";
-import { FORMA_DE_LA_CLAVE_DEL_ALTA, leerParametrosDelAlta, type ParametrosDelAlta } from "@axs/cms-client/claves";
+import { leerParametrosDelAlta, type ParametrosDelAlta } from "@axs/cms-client/claves";
 import { obtenerPrecios, type OpcionesCliente, type OpcionesDelAlta, type PreciosPublicos } from "@axs/cms-client";
 import { ElegirElPlan } from "@/components/alta/ElegirElPlan";
 import { NoDisponible } from "@/components/alta/NoDisponible";
 import { FormularioDeConsulta } from "@/components/alta/FormularioDeConsulta";
 import { Preguntas } from "@/components/alta/Preguntas";
 import { SeguirConLaVistaPrevia } from "@/components/alta/SeguirConLaVistaPrevia";
+import { NOMBRE_DE_LA_COOKIE_DEL_ALTA } from "@/lib/alta/cookie";
 import { direccionDelAlta } from "@/lib/alta/direccion";
 import { leerLasOpcionesDelAlta } from "@/lib/alta/opciones";
+import { leerElAlta } from "@/lib/alta/vistaViva";
 import { opcionesDelCms } from "@/lib/cms";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 
@@ -27,6 +29,18 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `${TEXTOS_DEL_SITIO.alta.titulo} | ${TEXTOS_DEL_SITIO.marca}`,
     robots: disponible ? { index: true, follow: true } : { index: false, follow: false },
   };
+}
+
+/**
+ * La clave de la cookie `axs_alta` si todavía vale, o `null`. La cookie es una pista: se confirma con el CMS cada vez (tarea 16). Una clave
+ * que el CMS no reconoce (vencida, pagada, descartada o inventada) no ofrece nada. Si el CMS no contesta no se sabe, y se ofrece el enlace:
+ * la pantalla de destino dice la verdad, y esconderlo dejaría a la persona sin camino de vuelta por una falla pasajera.
+ */
+async function claveViva(cms: OpcionesCliente): Promise<string | null> {
+  const guardada = (await cookies()).get(NOMBRE_DE_LA_COOKIE_DEL_ALTA)?.value;
+  if (guardada === undefined) return null;
+  const lectura = await leerElAlta(guardada, cms);
+  return lectura.tipo === "noVale" ? null : guardada;
 }
 
 type ConsultaDeLaDireccion = Record<string, string | string[] | undefined>;
@@ -50,8 +64,7 @@ export default async function PaginaDelAlta({ searchParams }: { searchParams: Pr
   // Primero la dirección: leer `searchParams` es lo que hace dinámica a la página. Sin eso Next la intentaría armar al construir, sin CMS.
   const direccion = consultaDe(await searchParams);
   const cms = opcionesDelCms();
-  const claveGuardada = (await cookies()).get("axs_alta")?.value;
-  const claveDeLaVistaPrevia = claveGuardada !== undefined && FORMA_DE_LA_CLAVE_DEL_ALTA.test(claveGuardada) ? claveGuardada : null;
+  const claveDeLaVistaPrevia = await claveViva(cms);
   // Sin el CMS no se sabe qué rubros hay, si hay lugar ni qué cuestan los planes: el aviso se dibuja acá, en el servidor (se ve sin
   // JavaScript y dentro del marco), con un 200. `error.tsx` queda para lo que no se esperaba.
   const noDisponible = (

@@ -9,6 +9,7 @@ import { OPCIONES_DE_COLOR } from "@axs/cms-client/claves";
 import nextConfig from "../../next.config";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
+import { resumenDelAlta } from "./soporte";
 
 /**
  * El contrato de `GET /alta` (diseño, sección 4) visto desde afuera: qué dirección pide cada enlace roto y qué pantalla dibuja cada
@@ -36,7 +37,7 @@ function opciones(cambios: Partial<OpcionesDelAlta> = {}): OpcionesDelAlta {
     ],
     colores: OPCIONES_DE_COLOR.map(({ clave, etiqueta, muestra }) => ({ clave, etiqueta, muestra })),
     transferenciaDisponible: true,
-    condiciones: { version: "v1" },
+    condiciones: { version: "v1", texto: "Las condiciones." },
     ...cambios,
   };
 }
@@ -54,9 +55,17 @@ const PRECIOS: PreciosPublicos = {
 };
 
 /** El CMS falso: las dos lecturas que hace la página. `null` es un CMS caído. */
-function cms(respuestas: { opciones: OpcionesDelAlta | null; precios?: PreciosPublicos }): ReturnType<typeof vi.fn> {
+function cms(respuestas: { opciones: OpcionesDelAlta | null; precios?: PreciosPublicos; actual?: "vive" | "noVale" | "falla" | "caido" }): ReturnType<typeof vi.fn> {
   const falso = vi.fn(async (entrada: RequestInfo | URL) => {
     const direccion = String(entrada);
+    if (direccion.endsWith("/api/altas/actual")) {
+      // La clave de la cookie: el CMS la reconoce, no la reconoce (vencida, pagada, descartada o inventada: siempre el mismo 404), falla o no contesta.
+      const como = respuestas.actual ?? "vive";
+      if (como === "caido") throw new TypeError("fetch failed");
+      if (como === "noVale") return Response.json({ error: "Este enlace venció o no existe." }, { status: 404 });
+      if (como === "falla") return Response.json({ error: "No se pudo leer la vista previa" }, { status: 500 });
+      return Response.json(resumenDelAlta());
+    }
     if (respuestas.opciones === null) throw new TypeError("fetch failed");
     if (direccion.endsWith("/api/altas/opciones")) return Response.json(respuestas.opciones);
     if (direccion.endsWith("/api/cobros/precios")) return Response.json(respuestas.precios ?? PRECIOS);
@@ -328,14 +337,48 @@ describe("la cookie axs_alta", () => {
     }
   });
 
-  it("sin la cookie, o con un valor que no tiene la forma de una clave, no ofrece nada", async () => {
-    cms({ opciones: opciones() });
+  it("sin la cookie, o con un valor que no tiene la forma de una clave, no ofrece nada ni le pregunta al CMS por él", async () => {
+    const falso = cms({ opciones: opciones() });
 
     expect((await documentoDe({})).body.textContent).not.toContain(T.seguir.aviso);
     cookie.valor = "no-es-una-clave";
     const documento = await documentoDe({});
     expect(documento.body.textContent).not.toContain(T.seguir.aviso);
     expect(documento.body.innerHTML).not.toContain("no-es-una-clave");
+    expect(falso.mock.calls.some(([entrada]) => String(entrada).endsWith("/api/altas/actual"))).toBe(false);
+  });
+
+  it("la cookie es una pista: se confirma con el CMS, con la clave solo en la cabecera", async () => {
+    const falso = cms({ opciones: opciones() });
+    cookie.valor = CLAVE;
+
+    await documentoDe({});
+
+    const llamadas = falso.mock.calls as Array<[RequestInfo | URL, RequestInit | undefined]>;
+    const delResumen = llamadas.find(([entrada]) => String(entrada).endsWith("/api/altas/actual"));
+    expect(new Headers(delResumen?.[1]?.headers).get("X-Clave-Del-Alta")).toBe(CLAVE);
+    for (const [entrada] of llamadas) expect(String(entrada)).not.toContain(CLAVE);
+  });
+
+  it("si el CMS no la reconoce (vencida, pagada, descartada o inventada) no ofrece nada, en ninguna pantalla, y no escribe la clave", async () => {
+    cms({ opciones: opciones(), actual: "noVale" });
+    cookie.valor = CLAVE;
+
+    for (const consulta of [{}, { plan: "generico", rubro: "perfumes" }, { plan: "aMedida" }]) {
+      const documento = await documentoDe(consulta);
+      expect(documento.body.textContent, JSON.stringify(consulta)).not.toContain(T.seguir.aviso);
+      expect(documento.body.innerHTML).not.toContain(CLAVE);
+    }
+  });
+
+  it("si el CMS no contesta no se sabe: se ofrece el enlace y la pantalla de destino dirá la verdad", async () => {
+    for (const actual of ["falla", "caido"] as const) {
+      cms({ opciones: opciones(), actual });
+      olvidarLasOpciones();
+      cookie.valor = CLAVE;
+
+      expect((await documentoDe({})).querySelector(`a[href="/alta/${CLAVE}"]`), actual).not.toBeNull();
+    }
   });
 });
 

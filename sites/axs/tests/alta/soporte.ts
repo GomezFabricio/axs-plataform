@@ -1,9 +1,20 @@
-import { ErrorCms, type AltaCreada, type DesafioDelAlta, type OpcionesDelAlta } from "@axs/cms-client";
+import {
+  ErrorCms,
+  type AltaCreada,
+  type Cotizacion,
+  type DesafioDelAlta,
+  type OpcionesDelAlta,
+  type PagoIniciado,
+  type PaletaCambiada,
+  type ResumenDelAlta,
+  type RespuestaDeCotizacion,
+  type TransferenciaInformada,
+} from "@axs/cms-client";
 import { OPCIONES_DE_COLOR } from "@axs/cms-client/claves";
 import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { vi } from "vitest";
-import type { DependenciasDelAlta } from "@/lib/alta/dependencias";
+import type { DependenciasDelAlta, DependenciasDelPago } from "@/lib/alta/dependencias";
 
 /** Lo que comparten los tests de los formularios del alta: el CMS y el worker son dobles, el DOM es happy-dom. */
 
@@ -20,7 +31,7 @@ export const OPCIONES: OpcionesDelAlta = {
   ],
   colores: OPCIONES_DE_COLOR.map(({ clave, etiqueta, muestra }) => ({ clave, etiqueta, muestra })),
   transferenciaDisponible: true,
-  condiciones: { version: "v1" },
+  condiciones: { version: "v1", texto: "Primera condición.\n\nSegunda condición, con\nun salto de línea." },
 };
 
 const raices: Array<{ raiz: Root; contenedor: HTMLElement }> = [];
@@ -112,3 +123,97 @@ export function dobles(sobreescribir: Partial<DependenciasDelAlta> = {}): Dobles
 }
 
 export { ErrorCms };
+
+/** Lo que el CMS contesta en `GET /api/altas/actual`: la vista previa de una persona que armó su sitio con perfumes. */
+export function resumenDelAlta(cambios: Partial<ResumenDelAlta> = {}): ResumenDelAlta {
+  return {
+    referencia: REFERENCIA,
+    estado: "vistaPrevia",
+    origen: "sola",
+    rubro: "perfumes",
+    nombre: "Lucía Benítez",
+    marca: "Aromas del Pilcomayo",
+    paleta: "azahar",
+    direccionDelSitio: "https://aromas-del-pilcomayo.axs.example",
+    direccionDeLaVista: "http://aromas-del-pilcomayo.localhost:3102/vista-previa/alta?token=token.uno",
+    venceEl: "2027-01-11T12:00:00.000Z",
+    correo: null,
+    ...cambios,
+  };
+}
+
+/** Una cotización: el total del primer período y el de los siguientes. */
+export function cotizacion(cambios: Partial<Cotizacion> = {}): Cotizacion {
+  return { plan: "generico", periodicidad: "mensual", moneda: "ARS", precioDeLista: 18000, descuentoAnual: 20, cupon: null, total: 18000, totalSiguiente: 18000, ...cambios };
+}
+
+export const PLAN_GENERICO = { clave: "generico", nombre: "Sitio genérico", descripcion: "Un sitio armado con tu rubro.", pagoInicial: 0, cuotasDelPagoInicial: 1, mensual: 18000, anual: 172800 } as const;
+
+export interface DoblesDelPago {
+  dependencias: DependenciasDelPago;
+  cotizar: ReturnType<typeof vi.fn<DependenciasDelPago["cotizar"]>>;
+  cambiarPaleta: ReturnType<typeof vi.fn<DependenciasDelPago["cambiarPaleta"]>>;
+  obtenerResumen: ReturnType<typeof vi.fn<DependenciasDelPago["obtenerResumen"]>>;
+  pagar: ReturnType<typeof vi.fn<DependenciasDelPago["pagar"]>>;
+  informarTransferencia: ReturnType<typeof vi.fn<DependenciasDelPago["informarTransferencia"]>>;
+  navegar: ReturnType<typeof vi.fn<DependenciasDelPago["navegar"]>>;
+}
+
+/**
+ * Los dobles de lo que la pantalla de pago le pide al CMS. `cotizar` contesta el precio de lista, o el de un cupón llamado `BIENVENIDA`
+ * (10 por ciento menos); cualquier otro cupón «no vale», con el mensaje del 5.
+ */
+export const MENSAJE_DE_CUPON_QUE_NO_VALE = "Ese cupón no es válido.";
+export function doblesDelPago(sobreescribir: Partial<DependenciasDelPago> = {}): DoblesDelPago {
+  // Cada doble es un `vi.fn` que llama a la versión que pasó el test, si la pasó: así el test mira lo mismo que usa la pantalla.
+  const cotizar = vi.fn<DependenciasDelPago["cotizar"]>(
+    sobreescribir.cotizar ??
+      (async (pedido): Promise<RespuestaDeCotizacion> => {
+        const total = pedido.periodicidad === "anual" ? 172800 : 18000;
+        if (pedido.codigoDeCupon === undefined) return { ok: true, cotizacion: cotizacion({ periodicidad: pedido.periodicidad, precioDeLista: total, total, totalSiguiente: total }) };
+        if (pedido.codigoDeCupon !== "BIENVENIDA") return { ok: false, mensaje: MENSAJE_DE_CUPON_QUE_NO_VALE };
+        const conCupon = Math.round(total * 0.9);
+        return {
+          ok: true,
+          cotizacion: cotizacion({ periodicidad: pedido.periodicidad, precioDeLista: total, cupon: { codigo: "BIENVENIDA", descuento: total - conCupon, periodos: 1 }, total: conCupon, totalSiguiente: total }),
+        };
+      }),
+  );
+  const cambiarPaleta = vi.fn<DependenciasDelPago["cambiarPaleta"]>(sobreescribir.cambiarPaleta ?? (async (_clave, paleta): Promise<PaletaCambiada> => ({ paleta: paleta as PaletaCambiada["paleta"] })));
+  const obtenerResumen = vi.fn<DependenciasDelPago["obtenerResumen"]>(
+    sobreescribir.obtenerResumen ??
+      (async () => resumenDelAlta({ paleta: "iris", direccionDeLaVista: "http://aromas-del-pilcomayo.localhost:3102/vista-previa/alta?token=token.dos" })),
+  );
+  const pagar = vi.fn<DependenciasDelPago["pagar"]>(
+    sobreescribir.pagar ?? (async (): Promise<PagoIniciado> => ({ medio: "automatico", urlDePago: "https://www.mercadopago.com.ar/checkout/v1/redirect?pref_id=1" })),
+  );
+  const informarTransferencia = vi.fn<DependenciasDelPago["informarTransferencia"]>(sobreescribir.informarTransferencia ?? (async (): Promise<TransferenciaInformada> => ({ ok: true })));
+  const navegar = vi.fn<DependenciasDelPago["navegar"]>(sobreescribir.navegar);
+  return { dependencias: { cotizar, cambiarPaleta, obtenerResumen, pagar, informarTransferencia, navegar }, cotizar, cambiarPaleta, obtenerResumen, pagar, informarTransferencia, navegar };
+}
+
+/** Simula el ancho de la pantalla: `true` es de escritorio (el pago va al costado), `false` el celular (franja y hoja). */
+export function simularPantalla(escritorio: boolean): void {
+  const escuchas = new Set<() => void>();
+  vi.stubGlobal(
+    "matchMedia",
+    (consulta: string) => ({
+      matches: escritorio,
+      media: consulta,
+      addEventListener: (_tipo: string, escucha: () => void) => escuchas.add(escucha),
+      removeEventListener: (_tipo: string, escucha: () => void) => escuchas.delete(escucha),
+    }),
+  );
+}
+
+/**
+ * El marco de la vista previa no carga nada en los tests (es de otro origen y happy-dom no abre páginas): happy-dom lo avisa por la consola
+ * original de Node, que no es la de Vitest, con una línea por cada marco. Se descarta ese aviso en la salida de errores y solo ese.
+ */
+export function silenciarLaCargaDelMarco(): void {
+  const escribir = process.stderr.write.bind(process.stderr) as (texto: string | Uint8Array, ...resto: unknown[]) => boolean;
+  vi.spyOn(process.stderr, "write").mockImplementation(((texto: string | Uint8Array, ...resto: unknown[]) => {
+    if (String(texto).includes("Iframe page loading is disabled")) return true;
+    return escribir(texto, ...resto);
+  }) as typeof process.stderr.write);
+}

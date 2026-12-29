@@ -15,11 +15,12 @@ describe("las cabeceras de /alta/**", () => {
     return Object.fromEntries(regla!.headers.map(({ key, value }) => [key, value]));
   }
 
-  it("las respuestas de /alta/** llevan frame-ancestors 'none' y Referrer-Policy no-referrer (D59)", async () => {
+  it("las respuestas de /alta/** llevan Referrer-Policy no-referrer (D59); la política de contenido la pone proxy.ts, en cada pedido", async () => {
     const cabeceras = await cabecerasDe("/alta/:path*");
 
-    expect(cabeceras["Content-Security-Policy"]).toBe("frame-ancestors 'none'");
     expect(cabeceras["Referrer-Policy"]).toBe("no-referrer");
+    // Dos reglas para la misma cabecera se pisarían: la política vive en un solo lugar.
+    expect(cabeceras["Content-Security-Policy"]).toBeUndefined();
   });
 
   it("las páginas de debajo de /alta no se indexan: X-Robots-Tag noindex, nofollow, sin tocar /alta sola", async () => {
