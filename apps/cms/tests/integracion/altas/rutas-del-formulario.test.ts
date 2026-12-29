@@ -360,6 +360,23 @@ describe("POST /api/altas/nueva: lo que crea", () => {
     expect(await conteos()).toEqual(antes);
   });
 
+  it("con la sesión de una persona de Axs, las barreras anti-bots valen igual: sin solución, con una que no resuelve el desafío o con la trampa llena, 400 y ninguna fila", async () => {
+    const administradora = await crearAdministradorAxs();
+    const antes = await conteos();
+    const sinResolver = await pedidoDeAlta();
+    const casos: Array<Record<string, unknown>> = [
+      await pedidoDeAlta({ solucion: "" }),
+      { ...sinResolver, solucion: solucionQueNoResuelve(sinResolver["desafio"] as string, BITS_DE_PRUEBA) },
+      await pedidoDeAlta({ sitioWeb: "https://ejemplo.invalid" }),
+    ];
+    for (const cuerpo of casos) {
+      const respuesta = await pedir("POST", "/api/altas/nueva", { como: administradora, json: cuerpo, cabeceras: desde(direccionNueva()) });
+      expect(respuesta.status).toBe(400);
+      expect(await respuesta.json()).toEqual({ error: MENSAJE_DEL_RECHAZO_ANTI_BOTS });
+    }
+    expect(await conteos()).toEqual(antes);
+  });
+
   it("el WhatsApp no se guarda en el alta sola: el esquema estricto rechaza el campo y nada se escribe", async () => {
     const antes = await conteos();
     const respuesta = await crear(await pedidoDeAlta({ whatsapp: "3704 123456" }));
