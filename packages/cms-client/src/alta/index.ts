@@ -13,6 +13,7 @@ import {
   CLAVES_DE_PALETA_DEL_ALTA,
   ESTADOS_DE_LA_VUELTA_DEL_ALTA,
   FORMA_DE_LA_CLAVE_DEL_ALTA,
+  FORMA_DE_LA_REFERENCIA_DEL_ALTA,
   LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA,
   MEDIOS_DE_PAGO_DEL_ALTA,
   OPCIONES_DE_COLOR,
@@ -111,7 +112,7 @@ export type PedidoDeAlta = z.infer<typeof PedidoDeAltaSchema>;
 /** Lo que devuelve el CMS al crear: la clave del enlace (se muestra una vez y no se guarda) y la referencia pública. */
 export const AltaCreadaSchema = z.object({
   clave: z.string().regex(FORMA_DE_LA_CLAVE_DEL_ALTA),
-  referencia: z.string().regex(/^[a-z2-7]{24}$/),
+  referencia: z.string().regex(FORMA_DE_LA_REFERENCIA_DEL_ALTA),
 });
 export type AltaCreada = z.infer<typeof AltaCreadaSchema>;
 
@@ -200,7 +201,6 @@ export async function mandarConsulta(pedido: PedidoDeConsulta, opciones: Opcione
   return ConsultaGuardadaSchema.parse(await res.json());
 }
 
-const FORMA_DE_LA_REFERENCIA = /^[a-z2-7]{24}$/;
 const LARGO_MAXIMO_DE_UNA_PALETA = 30;
 
 /**
@@ -216,7 +216,7 @@ const LARGO_MAXIMO_DE_UNA_PALETA = 30;
  * - `motivoDelRechazo` es el que escribió Axs al rechazar la transferencia del pago en camino, o `null` (D51).
  */
 export const ResumenDelAltaSchema = z.object({
-  referencia: z.string().regex(FORMA_DE_LA_REFERENCIA),
+  referencia: z.string().regex(FORMA_DE_LA_REFERENCIA_DEL_ALTA),
   /** Una vista previa sin pagar: `pagando` es la que ya pidió el pago. */
   estado: z.enum(["vistaPrevia", "pagando"]),
   origen: z.enum(["sola", "axs"]),

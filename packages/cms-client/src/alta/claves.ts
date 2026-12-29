@@ -55,6 +55,9 @@ export const CABECERA_DEL_TOKEN_DEL_ALTA = "X-Token-Del-Alta";
 /** La forma de la clave del enlace (DP3): 32 bytes al azar en base64url, 43 caracteres. */
 export const FORMA_DE_LA_CLAVE_DEL_ALTA = /^[A-Za-z0-9_-]{43}$/;
 
+/** La forma de la referencia pública de un alta (`nuevaReferencia()` del CMS, DP3): 24 letras minúsculas y dígitos del 2 al 7 (base32). Va en `/alta/listo/<referencia>`. */
+export const FORMA_DE_LA_REFERENCIA_DEL_ALTA = /^[a-z2-7]{24}$/;
+
 /** Los nueve colores que la persona puede marcar al armar su sitio (diseño, sección 5), en el orden en que se muestran. */
 export const OPCIONES_DE_COLOR = [
   { clave: "rosa", etiqueta: "Rosa", muestra: "#E0709A" },

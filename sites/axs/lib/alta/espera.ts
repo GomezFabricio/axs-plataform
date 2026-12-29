@@ -18,9 +18,6 @@ export const ESPERA_TRAS_UN_FALLO_MS = 15_000;
 /** Cuánto se pregunta sola la pantalla antes de ofrecer «Revisar de nuevo». */
 export const MAXIMO_DE_ESPERA_MS = 30 * 60_000;
 
-/** La forma de la referencia de un alta (`nuevaReferencia()` del CMS): 24 letras minúsculas y dígitos del 2 al 7 en base32. */
-export const FORMA_DE_LA_REFERENCIA = /^[a-z2-7]{24}$/;
-
 /** Cuánto esperar para la próxima pregunta, según cuánto hace que se empezó a preguntar. */
 export function esperaHastaLaProxima(transcurridoMs: number): number {
   return transcurridoMs < DURACION_DEL_RITMO_RAPIDO_MS ? ESPERA_AL_PRINCIPIO_MS : ESPERA_DESPUES_MS;

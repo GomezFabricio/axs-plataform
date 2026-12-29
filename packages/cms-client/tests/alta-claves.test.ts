@@ -14,6 +14,7 @@ import {
   ESTADOS_DE_LA_VUELTA_DEL_ALTA,
   ESTADOS_DEL_ALTA,
   FORMA_DE_LA_CLAVE_DEL_ALTA,
+  FORMA_DE_LA_REFERENCIA_DEL_ALTA,
   LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA,
   MEDIOS_DE_PAGO_DEL_ALTA,
   OPCIONES_DE_COLOR,
@@ -429,6 +430,15 @@ describe("las cabeceras y la forma de la clave del enlace (D54, D60)", () => {
     for (const mala of ["", "A".repeat(42), "A".repeat(44), `${"A".repeat(42)}=`, `${"A".repeat(42)}+`, `${"A".repeat(42)}\n`, ` ${"A".repeat(42)}`]) {
       expect(FORMA_DE_LA_CLAVE_DEL_ALTA.test(mala), JSON.stringify(mala)).toBe(false);
     }
+  });
+
+  it("la referencia son 24 letras minúsculas y dígitos del 2 al 7 (base32), y nada más; sale también por la entrada liviana", () => {
+    expect(FORMA_DE_LA_REFERENCIA_DEL_ALTA.test("abcdefghijklmnopqrstuvwx")).toBe(true);
+    expect(FORMA_DE_LA_REFERENCIA_DEL_ALTA.test("234567abcdefghijklmnopqr")).toBe(true);
+    for (const mala of ["", "a".repeat(23), "a".repeat(25), "A".repeat(24), `${"a".repeat(23)}1`, `${"a".repeat(23)}8`, `${"a".repeat(23)}0`, `${"a".repeat(23)}\n`, ` ${"a".repeat(23)}`, `${"a".repeat(23)}-`]) {
+      expect(FORMA_DE_LA_REFERENCIA_DEL_ALTA.test(mala), JSON.stringify(mala)).toBe(false);
+    }
+    expect(barril["FORMA_DE_LA_REFERENCIA_DEL_ALTA"]).toBe(FORMA_DE_LA_REFERENCIA_DEL_ALTA);
   });
 
   it("las siete claves de paleta son las de los dos moldes, sin repetir", () => {

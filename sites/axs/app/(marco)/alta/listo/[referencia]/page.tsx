@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { FORMA_DE_LA_CLAVE_DEL_ALTA } from "@axs/cms-client/claves";
+import { FORMA_DE_LA_CLAVE_DEL_ALTA, FORMA_DE_LA_REFERENCIA_DEL_ALTA } from "@axs/cms-client/claves";
 import { EnlaceVencido } from "@/components/alta/EnlaceVencido";
 import { Esperando } from "@/components/alta/Esperando";
 import { NOMBRE_DE_LA_COOKIE_DEL_ALTA } from "@/lib/alta/cookie";
-import { FORMA_DE_LA_REFERENCIA } from "@/lib/alta/espera";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 
 // Se arma en cada pedido: lee la cookie de la persona y nada de esto se guarda.
@@ -27,7 +26,7 @@ export const metadata: Metadata = { title: `${TEXTOS_DEL_SITIO.alta.vuelta.titul
  */
 export default async function PaginaDeLaVuelta({ params }: { params: Promise<{ referencia: string }> }) {
   const { referencia } = await params;
-  if (!FORMA_DE_LA_REFERENCIA.test(referencia)) return <EnlaceVencido />;
+  if (!FORMA_DE_LA_REFERENCIA_DEL_ALTA.test(referencia)) return <EnlaceVencido />;
   const guardada = (await cookies()).get(NOMBRE_DE_LA_COOKIE_DEL_ALTA)?.value;
   const direccionDeLaVista = guardada !== undefined && FORMA_DE_LA_CLAVE_DEL_ALTA.test(guardada) ? `/alta/${encodeURIComponent(guardada)}` : null;
   return <Esperando referencia={referencia} direccionDeLaVista={direccionDeLaVista} />;
