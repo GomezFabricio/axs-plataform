@@ -1,19 +1,25 @@
 # Alta con vista previa
 
 **Tipo:** feat
-**Estado:** diseño y plan escritos (2026-12-20) y corregidos el mismo día con la revisión del diseño y el proyecto 5 de
-`0893767` (D43 a D59), sin implementar
+**Estado:** diseño y plan escritos (2026-12-20), corregidos el mismo día con la revisión del diseño (D43 a D62) y puestos al día
+el 2026-12-28 con el código del proyecto 5 ya implementado (`1cf1a7f`, D63 a D77); sin implementar, listo para ejecutar
 **Nivel de ceremonia:** Completo
-**Estructural:** true (suma la colección `altas`, dos permisos, un grupo de parámetros, doce rutas en el CMS, un comando de servidor,
-una ruta en la aplicación genérica, dos pantallas del panel, un campo en `clientas` y una aplicación nueva, `sites/axs/`; suma
-una guarda a un servicio del proyecto 5)
-**Rama:** la misma `feat/molde-marca-personal`, en una sola línea de commits, después del proyecto 5 (D42)
+**Estructural:** true (suma la colección `altas`, dos permisos, una acción del registro de accesos, un grupo de parámetros, doce
+rutas en el CMS, un comando de servidor, una ruta en la aplicación genérica, dos pantallas del panel, un campo en `clientas` y una
+aplicación nueva, `sites/axs/`; suma una guarda a un servicio del proyecto 5 y saca a funciones comunes piezas del 5 que el alta
+reusa, D72)
+**Rama:** `feat/alta-con-vista-previa`, creada desde `feat/suscripciones-y-cobros` en `1cf1a7f`, en una sola línea de commits
+(D63, que reemplaza la rama de D42)
 **Áreas afectadas:** `apps/cms/src/altas/` (nueva), `apps/cms/src/collections/Altas.ts` (nueva), `apps/cms/src/app/api/altas/`
 (nueva), `apps/cms/src/permisos/`, `apps/cms/src/globals/Parametros.ts`, `apps/cms/src/claves/claveProvisoria.ts`,
 `apps/cms/src/secciones/vistaPrevia/leerBorrador.ts`, `apps/cms/src/cobros/servicios/iniciarSuscripcion.ts` (la guarda de B3),
+`apps/cms/src/cobros/servicios/` (`cuponesFallidos.ts`, `avisar.ts`, `borrarContenido.ts`, `conciliar.ts`, `candado.ts`, D72),
+`apps/cms/src/cobros/textos.ts`, `apps/cms/src/lib/cors.ts`, `apps/cms/src/lib/tandaDeMigraciones.ts`,
+`apps/cms/src/collections/registroDeCambios.ts`, `apps/cms/src/secciones/reglas/`,
 `apps/cms/src/collections/Clientas.ts` (`enAlta`), `apps/cms/next.config.ts`, `apps/cms/src/panel/`,
-`apps/cms/src/scripts/altas/`, `apps/cms/src/migrations/`, `apps/cms/tests/`, `packages/cms-client/src/alta.ts`,
-`sites/genericos/` (la vista del alta), `sites/axs/` (nueva), `docs/arquitectura/`, `docs/esquema.sql`
+`apps/cms/src/scripts/altas/`, `apps/cms/src/migrations/`, `apps/cms/tests/`, `packages/cms-client/src/alta/`,
+`packages/secciones/src/vistaPrevia/panel.ts`, `sites/genericos/` (la vista del alta), `sites/axs/` (nueva), `docs/arquitectura/`,
+`docs/esquema.sql`
 
 **Autoridad:** Fabricio delegó las decisiones de producto el 2026-12-20 («Tienes libertad de desicion, luego corregimos si es
 necesario»). Cada decisión tomada así lleva la marca `[Decidido por Axs el 2026-12-20, a confirmar por Fabricio]`, con su razón y lo
@@ -69,8 +75,9 @@ Detalle exacto en `diseño.md`, secciones 4 y 14.
 ## Documentos
 
 - `diseño.md`: el diseño, en 24 secciones.
-- `decisiones.md`: D1 a D42, y D43 a D59 con las correcciones de la revisión del diseño.
-- `tareas.md`: el plan de implementación, 21 tareas en cuatro fases. De 21 a 31,5 horas; unas 32 realistas.
+- `decisiones.md`: D1 a D42; D43 a D62 con las correcciones de la revisión del diseño; D63 a D77 con la puesta al día con el código
+  del proyecto 5 (2026-12-28).
+- `tareas.md`: el plan de implementación, 21 tareas en cuatro fases. Unas 36 horas realistas con la puesta al día.
 
 ## Parámetros
 
@@ -83,8 +90,9 @@ del 5 `datosDeTransferencia`, `correoDeAvisosDeAxs` y `horasDeUnLinkDePago`. Tod
 
 Las tres piezas que este diseño pidió ya son del 5 (su D62): **B1**, `informarTransferencia` como actor de sistema; **B2**, `cobroId`
 en `SuscripcionIniciada` por transferencia; **B3**, `descartarSuscripcionPendiente(req, suscripcionId, deps)`. Lo único que falta,
-en la tarea 9: que B3 se niegue con una transferencia informada y sin rechazar (D48), y que «Pagar» cuente los cupones fallidos en
-el mismo contador que `cotizar` (D52). Usa además `conCandado(payload, referencia, fn)`, `direccionDeConfianza` con
+en la tarea 9 (comprobado en el código, D65): que B3 se niegue con una transferencia informada y sin rechazar (D48), y que «Pagar»
+cuente los cupones fallidos en el mismo contador que `cotizar` (D52). Nada del 5 que abra su transacción o llame a Mercado Pago
+corre dentro del candado del alta (D64). Usa además `conCandado(payload, referencia, fn)`, `direccionDeConfianza` con
 `PROXIES_DE_CONFIANZA`, la bandeja `sucesos-pendientes`, `debitos[]` y `URLS_DE_RETORNO_PERMITIDAS` (`diseño.md`, sección 19).
 
 ## Riesgos
@@ -107,6 +115,10 @@ Las cinco decisiones que más conviene que mires (todas en `decisiones.md`):
 
 También conviene que mires **D46** (lo que nadie vuelve a abrir vence a las 24 horas y la dificultad sube con la ocupación) y
 **D53** (las acciones del panel que tocan una cuenta piden los permisos de siempre, sin reservarlas al Dueño).
+
+De la puesta al día del 2026-12-28, dos a confirmar: **D68** (para un cliente en alta, el correo de transferencia rechazada del 5 no
+sale y lo reemplaza el del alta) y **D75** (la vuelta del pago tiene que ser `https://`: la prueba en el navegador con el sitio de
+Axs en `http://localhost` no llega al pago).
 
 Antes de publicar, un abogado o un contador revisa juntos las condiciones (D18), el enlace de arrepentimiento del pie del alta y del
 correo de accesos (D56) y la página de arrepentimiento del proyecto 7 (D58).

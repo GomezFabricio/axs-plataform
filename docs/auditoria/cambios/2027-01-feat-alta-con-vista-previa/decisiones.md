@@ -490,3 +490,209 @@ Lo pidió la segunda lectura de la revisión del proyecto 7 (`docs/auditoria/cam
 **Qué:** DP8 y los archivos de las tareas 14, 16 y 17 nombran `app/(marco)/layout.tsx`, `app/global-not-found.tsx` y
 `app/(marco)/alta/**`, en lugar de `app/layout.tsx`, `app/not-found.tsx` y `app/alta/**`. **Por qué:** D61 ya lo decía,
 pero esas listas seguían con los nombres anteriores. No cambia ninguna conducta. [Propuesta]
+
+---
+
+## Puesta al día con el proyecto 5 (2026-12-28)
+
+El plan se escribió el 2026-12-20 contra el código de ese día. El proyecto 5 se implementó después (su expediente, D60 a D96)
+y cambió nombres, servicios, reglas de migración, correos y candados. Esta puesta al día compara cada tarea con el código de
+`1cf1a7f` y corrige el plan sin cambiar el alcance ni ninguna decisión de Fabricio. El escaneo de choques entre tareas está en
+`.superpowers/sdd/tareas-2027-01-feat-alta-con-vista-previa/preflight.md` (fuera de git).
+
+## D63: La rama es `feat/alta-con-vista-previa`, encima de los cobros (2026-12-28)
+
+**Qué:** el proyecto 6 se construye en `feat/alta-con-vista-previa`, creada desde `feat/suscripciones-y-cobros` en `1cf1a7f`;
+reemplaza la rama de D42 (`feat/molde-marca-personal`), que ya no es la línea de trabajo. Lo demás de D42 sigue: va después del 5
+y los PR se cortan en tramos. Las migraciones del alta van después de `20261228_235500_credenciales_de_mercado_pago`. **Por qué:**
+el 5 se cerró en su propia rama y el 6 depende de todo lo que dejó. **Si está mal:** rebasar la rama sobre otra base es una
+operación de git, sin cambio de código. [Propuesta]
+
+## D64: Nada del proyecto 5 corre dentro del candado del alta (2026-12-28)
+
+**Qué:** corrige D49 en cómo se toman los candados, sin cambiar lo que protege. El candado del alta (`conCandado(payload,
+alta.referencia, ...)`) envuelve solo lecturas y escrituras del alta, su cliente y su sitio, en una transacción corta. Lo que
+abre su propia transacción o llama a Mercado Pago (`iniciarSuscripcion`, `descartarSuscripcionPendiente`,
+`informarTransferencia`) corre **después** de confirmar, fuera del candado:
+
+- **Pagar**, en tres pasos. (1) Con el candado: relee el alta, comprueba la vigencia, las condiciones, el cupón (`probarCupon`), el
+  tope de intentos y si hace falta descartar la suscripción anterior (lee la suscripción y sus cobros); guarda el correo, las
+  condiciones y el intento, pasa a `pagando` y extiende `venceEl` (D37). Confirma. (2) Sin candado: si corresponde, B3; después
+  `iniciarSuscripcion`. (3) Con el candado: guarda `suscripcion`. Como el paso 1 deja `venceEl` en el futuro, ninguna limpieza
+  vence el alta mientras corre el paso 2: la garantía de D49 (nunca una suscripción de un cliente borrado) sale del paso 1.
+- **Vencer**, en tres pasos. (1) Con el candado: relee, comprueba que sigue vencida, `sola` y sin tocar por Axs. Sin suscripción
+  viva del cliente, borra y vence en esa misma transacción. Con una, escribe `venciendoDesde` y confirma. (2) Sin candado: B3.
+  (3) Con el candado: relee; si B3 descartó, borra, anonimiza y vence; si B3 se negó, borra `venciendoDesde` y anota
+  `saltadaPorque`; si el alta ya no está en `vistaPrevia` ni `pagando` (el pago entró), no hace nada. Una corrida que murió entre
+  pasos deja `venciendoDesde`: la siguiente retoma desde el paso 2 (una suscripción ya `dadaDeBaja` con `motivoDeBaja:
+  "descartada"` cuenta como descartada).
+- **Informar la transferencia:** con el candado, comprueba el alta y lee el `cobroId`; después, sin candado,
+  `informarTransferencia` como sistema y `entregarSucesos` (así sale el correo `transferenciaInformada` a Axs, como en las rutas
+  del 5).
+- Mientras `venciendoDesde` está escrito, las rutas de la clave responden como a un alta vencida, y «Extender», «Enlace nuevo» y
+  «Cambiar el correo» del panel se niegan.
+
+`altas` suma el campo `venciendoDesde` (fecha, solo el sistema). El oyente de accesos busca el alta por el cliente de la
+suscripción (no por `alta.suscripcion`, que el paso 3 de pagar puede no haber escrito) y se registra como el de los correos del 5
+(`globalThis`, una vez por proceso). **Por qué:** el 5 fija que nunca se llama al proveedor dentro de un candado (su D49 y su
+`candado.ts`), y cada `conCandado` toma una conexión del pool (10 por omisión): anidar uno dentro de otro deja una conexión tomada
+mientras espera otra, y diez pedidos a la vez sobre la misma clave (permitidos por el límite de 30 por minuto) agotan el pool y
+traban el CMS entero. **Si está mal:** un alta puede gastar un intento de pago aunque Mercado Pago no responda en el paso 2; el
+costo es que la persona llegue antes al tope de tres. [Propuesta]
+
+## D65: La guarda de B3 y el contador de cupones siguen pendientes y quedan en la tarea 9 (2026-12-28)
+
+**Qué:** comprobado en el código: `comprobarQueSeDescarta` de `iniciarSuscripcion.ts` mira solo los cobros aprobados (el
+comentario de `descartarSuscripcionPendiente` dice que la guarda de D63 del 5 la suma el proyecto 6), y el contador de los 200
+cupones fallidos por hora vive dentro de `app/api/cobros/cotizar/route.ts` (`CLAVE_DE_CUPONES_FALLIDOS`, reservado antes de todo
+`await`). La tarea 9 suma la guarda con un mensaje propio exportado y saca el contador a
+`apps/cms/src/cobros/servicios/cuponesFallidos.ts`, que usan la ruta de `cotizar` (sin cambiar lo que responde) y `probarCupon`.
+No existe `cobros/servicios/cupones.ts` ni `tests/integracion/cobros/cotizar.test.ts`: los tests del 5 son
+`iniciar-suscripcion.test.ts` y `precios-y-cotizar.test.ts`. **Por qué:** el plan dejaba las dos cosas condicionales. [Propuesta]
+
+## D66: El enlace de arrepentimiento de los correos del alta es el pie del 5, no una marca (2026-12-28)
+
+**Qué:** corrige D56 en lo de los correos. Los correos `accesos` y `transferenciaRechazadaDelAlta` llevan al final
+`pieDeLosCorreosALaClienta(enlaceDelBotonDeArrepentimiento())` de `cobros/textos.ts` y `cobros/servicios/avisar.ts`, puesto por
+quien manda el correo; ningún texto editable lleva `{arrepentimiento}`. Sin `URL_DEL_SITIO_DE_AXS` (o sin `https://`), el correo
+no sale y el envío queda `fallido`. Lo del pie del sitio (`PieDeAxs` y `CabeceraDeAxs`) no cambia. **Por qué:** el 5 decidió que
+el pie lo agrega quien manda, «así nadie lo saca al editar un texto» (su D82, punto 5); una marca en el texto se podía borrar
+desde el panel. [Propuesta]
+
+## D67: Sin adaptador de correo, ningún entorno manda los accesos (2026-12-28)
+
+**Qué:** corrige D59 (hallazgo 28) y la sección 10. `CorreoDePayload` del 5 devuelve `noSalio` con el adaptador de la consola en
+cualquier entorno y no escribe nada del correo (su D82, nota b). `entregarAccesos` y `reintentarAccesos` pasan `noSalio` a
+`envio: fallido`, en desarrollo también: la provisoria nunca llega a un registro. Para probar a mano en desarrollo, Axs usa
+«Restablecer» del panel sobre la persona creada. **Por qué:** el plan suponía que en desarrollo Payload escribía el correo en la
+consola; el 5 lo cerró porque la consola lleva el destinatario. **Si está mal:** sumar un adaptador de desarrollo es del
+proyecto 8. [Propuesta]
+
+## D68: El correo de transferencia rechazada del 5 no sale para un cliente en alta (2026-12-28)
+
+**Qué:** el oyente de correos del 5 manda `transferenciaRechazada` al `correoDelPagador` de la suscripción (su D82, punto 4), con
+un enlace al panel, que la persona del alta todavía no tiene. Para un cliente con `enAlta`, `correoDelSuceso` de
+`cobros/servicios/avisar.ts` no arma ese correo: lo reemplaza `transferenciaRechazadaDelAlta` (D51), con el enlace al alta. Los
+demás correos del 5 al pagador siguen saliendo: con el primer pago llegan `pagoRecibido` (del 5) y `accesos` (del alta), dos
+correos distintos. `altas:avanzar` sigue encontrando el rechazo por el cobro, como dice la sección 9; el suceso
+`transferenciaRechazada` del 5 existe y podría reemplazar esa búsqueda más adelante. **Por qué:** sin esto la persona recibe dos
+correos por el mismo rechazo y uno la manda a un panel donde no puede entrar. **Si está mal:** sacar la excepción es una línea, y
+la persona recibe los dos. [Decidido por Axs el 2026-12-28, a confirmar por Fabricio]
+
+## D69: La ruta pública que crea un alta es `POST /api/altas/nueva` (2026-12-28)
+
+**Qué:** cambia `POST /api/altas` de la sección 15 y de la tarea 7. **Por qué:** la colección `altas` tiene su REST de Payload
+en `/api/altas` (`app/(payload)/api/[...slug]`), y un `app/api/altas/route.ts` le gana por ser estático: `GET /api/altas`
+respondería 405 y el `POST` del REST caería en el formulario público. Los demás caminos (`opciones`, `actual`, `estado/...`,
+`panel/...`) no chocan: los ids del REST son números. El 5 hace lo mismo con `cobros`: nada en `app/api/cobros/route.ts`.
+[Propuesta]
+
+## D70: El contrato del alta en `cms-client` se parte como el de cobros (2026-12-28)
+
+**Qué:** en lugar de `packages/cms-client/src/alta.ts`, dos archivos: `src/alta/claves.ts` (sin Zod: `OPCIONES_DE_COLOR`,
+`ESTADOS_DEL_ALTA`, `paletaMasCercana`, `leerParametrosDelAlta`, `direccionDelAlta`, `resolverDesafio`), que reexporta
+`src/catalogo/claves.ts` (la entrada `@axs/cms-client/claves`), y `src/alta/index.ts` (los esquemas con Zod y las funciones que
+llaman al CMS), que reexporta `src/index.ts`. Tests: `tests/alta-claves.test.ts` y `tests/alta.test.ts`, como
+`cobros-claves.test.ts` y `cobros.test.ts`. El tipo del plan es `ClaveDePlan` (no `ClavePlan`). **Por qué:** es la forma que el 5
+fijó (M9): el panel y el navegador importan `claves` y no tienen que cargar Zod. [Propuesta]
+
+## D71: Las migraciones del alta: nombres, orden y la tanda (2026-12-28)
+
+**Qué:** tres migraciones, todas después de `20261228_235500_credenciales_de_mercado_pago`: `<fecha>_permisos_de_altas_valores`
+(tarea 3), `<fecha>_parametros_de_altas` (tarea 4) y `<fecha>_coleccion_de_altas` (tarea 5). Ninguna se llama `_altas` a secas:
+`migracionesEntre` de `tests/soporte/migraciones.ts` busca por final del nombre, y `_altas` también es el final de
+`_parametros_altas`. Cada una entra en la tanda, como pide D66 del 5: su `down()` empieza con `comprobarQueLaTandaPuedeBajar`, su
+negativa va primera en `NEGATIVAS` de `lib/tandaDeMigraciones.ts`, tiene su par de tests (`migracion-<nombre>.test.ts` y
+`migracion-<nombre>-sin-la-tanda.test.ts`) y se suma a los tramos de los tests que hoy nombran la última migración (`grep -rln
+credenciales_de_mercado_pago apps/cms/tests` da 27 archivos el 2026-12-28; cada tarea suma la suya arriba de esa lista). **Por qué:**
+el plan nombraba cuatro tests de conteo y ninguna tanda; el 5 tocó unos veinte archivos de tests por migración. **Si está mal:**
+la suite falla en el test que falte, sin daño en la base. [Propuesta]
+
+## D72: Lo que el alta reusa en lugar de copiar (2026-12-28)
+
+**Qué:** el código del 5 ya tiene piezas que el plan mandaba escribir de nuevo. Cada tarea usa la existente o la saca a un lugar
+común sin cambiar su conducta:
+
+- **CORS** (tarea 7): `cabecerasDeCors` y `conCabeceras` salen de `app/api/cobros/arrepentimiento/route.ts` a
+  `apps/cms/src/lib/cors.ts`, con los métodos y las cabeceras como argumento; el origen, de `origenDelSitioDeAxs()` del 5. No se
+  crea `apps/cms/src/altas/cors.ts`.
+- **Correos** (tareas 4, 7, 11 y 12): `completarMarcas` de `cobros/textos.ts` pasa a aceptar cualquier marca (hoy su tipo son las
+  de cobros), y el alta usa `marcasDe`, `primeraMarcaDesconocida` y `mensajeDeMarcaDesconocida`; no se crea `marcas.ts`. La reserva,
+  el envío y la marca `noSalio` de `avisar` salen a `mandarUnaVez` (exportada de `avisar.ts`), que el alta usa con tipos
+  `altas.<correo>` en `avisos-enviados`: así salen «una vez por día» (`topeDeVistasPrevias`, `consultasDelDia`) y «una vez por
+  cobro» (`transferenciaRechazadaDelAlta`).
+- **Parámetros** (tarea 4): el grupo `altas` usa el armado de los de cobros (`campoNumericoDeCobros` y `campoDeCorreo`,
+  generalizados a recibir el parámetro, las marcas y el valor inicial).
+- **Borrar el contenido** (tarea 12): el borrado del sitio, sus versiones, los productos y los archivos de `borrarContenido` del 5
+  (con `db.deleteMany` y los archivos del disco después de confirmar, su M13) sale a una función sin la regla de quién opera, que
+  usan `borrarContenido` y `vencerAlta`.
+- **El candado de la corrida** (tarea 12): el `pg_try_advisory_lock` de sesión de `conciliar` sale a `candado.ts` como
+  `conCandadoDeLaCorrida(payload, clave, fn)`; `altas:avanzar` lo toma con `altas:avanzar` y responde como `conciliar` si otra
+  corrida lo tiene.
+- **El comando** (tarea 12): `ahoraDeLaCorrida`, `manejoDeLaBase` y `motivoParaNoArrancar` de `scripts/`.
+- **El tope total** (tarea 6): `tomarOtroCandado(r, "altas:tope")` dentro de la transacción de `crearAlta`, no un SQL propio.
+- **Rutas** (tareas 7, 8 y 10): `respuestaDeDemasiadasSolicitudes` de `cobros/servicios/limites.ts` y `leerCuerpoConTope` de
+  `cms-client`. La advertencia sin `PROXIES_DE_CONFIANZA` ya la deja `advertirSiNoHayProxiesDeConfianza` del 5 al arrancar:
+  la tarea 7 no suma otra. `direccionParaElAlta` devuelve `null` cuando `direccionDeConfianza` devuelve `CLAVE_PARA_TODOS`.
+- **La vista en la aplicación genérica** (tarea 15): `components/VistaDelBorrador.tsx`, y el origen del sitio de Axs con una
+  función hermana de `origenDelPanel` en `packages/secciones/src/vistaPrevia/panel.ts`. El registro de `next.config.ts` ya ignora
+  todo `/vista-previa...`: la tarea 15 no lo cambia, lo fija con un test.
+- **Firmas con etiqueta** (tareas 2, 6 y 8): un solo módulo del alta, `altas/dominio/firma.ts` (clave derivada por etiqueta,
+  firmar, leer con `timingSafeEqual`), que usan el desafío, el token de la vista y las huellas. `secciones/vistaPrevia/token.ts`
+  no se toca.
+
+**Por qué:** copiar cualquiera de estas piezas es lógica duplicada que una revisión rechaza, y dos copias de una regla de
+seguridad (CORS, M13, el candado) se separan con el tiempo. **Si está mal:** cada extracción tiene los tests del 5 que la cubren;
+si alguno cambia de resultado, se vuelve a la copia. [Propuesta]
+
+## D73: Cambiar el correo de una persona deja una entrada propia en el registro de accesos (2026-12-28)
+
+**Qué:** el registro de cambios de acceso no anota hoy un cambio de correo («cambiar solo el correo no deja nada»,
+`registrarCambioDePersona`), y `AccionDeRegistro` no tiene un valor para eso. «Cambiar el correo» después de entregar (D53) suma
+la acción `correoDePersona`: su valor del enumerado va en la migración de valores de la tarea 3 (junto con los permisos) y su uso
+y su frase (`panel/frasesDelRegistro.ts`) en la tarea 18. El `down()` de esa migración se niega si alguna entrada la usa.
+**Por qué:** D53 pide anotarlo con `anotarCambio`, y sin el valor la llamada no compila. [Propuesta]
+
+## D74: Las direcciones del panel que enlazan los correos se declaran antes que sus vistas (2026-12-28)
+
+**Qué:** `RUTA_DE_ALTAS`, la de la ficha de un alta y `RUTA_DE_PRIMEROS_PASOS` se declaran en `apps/cms/src/panel/rutas.ts` en la
+tarea 4, con los textos de los correos. **Por qué:** `{ficha}` (de `consultaRecibida` y `altaPagada`, tareas 7 y 11) y
+`{primerosPasos}` (de `accesos`, tarea 11) se arman antes de que existan las vistas (tareas 18 y 19). [Propuesta]
+
+## D75: La prueba en el navegador y la dirección de vuelta https (2026-12-28)
+
+**Qué:** `urlDeRetornoPermitida` del 5 (su D60) acepta solo `https://`. El alta arma la vuelta con `URL_DEL_SITIO_DE_AXS`, que en
+desarrollo es `http://localhost:3106`: ahí `iniciarSuscripcion` rechaza la vuelta y el pago responde `No pudimos iniciar el pago.
+Escribinos.` Los tests de integración ponen las dos variables con `https://`. En el paso 3 de la tarea 20, el sitio de Axs corre
+con `next dev --experimental-https` si funciona sin instalar nada nuevo; si no, el recorrido en el navegador llega hasta «Pagar»
+y el pago lo cubre el test de punta a punta. La regla https del 5 no se cambia. **Por qué:** sin esto la tarea 20 pedía un paso
+que el código no deja hacer. **Si está mal:** aceptar `http://localhost` en la vuelta fuera de producción es un cambio en la regla
+del 5, que decide Fabricio. [Decidido por Axs el 2026-12-28, a confirmar por Fabricio]
+
+## D76: Los datos de los tests del alta salen de `crearAlta` (2026-12-28)
+
+**Qué:** `crearClienta` de `tests/soporte/fabricas.ts` le da a cada cliente una cortesía (D66 del 5). Un alta armada con esa
+fábrica sería «tocada por Axs» para la limpieza (D50) y tendría servicio. Los tests del alta crean el cliente con `crearAlta` y
+usan `crearCortesia` solo en el caso que la prueba. Las fábricas de personas (`crearDuena`, `crearAdministradorAxs`) se usan como
+siempre. **Por qué:** sin esto los tests de la tarea 12 pasan por la razón equivocada. [Propuesta]
+
+## D77: Nombres y detalles que cambiaron en el código (2026-12-28)
+
+**Qué:** el plan usa ahora los del código de `1cf1a7f`:
+
+- `exigirVista` vive en `panel/vistas/exigirVista.ts`; el conteo «Sin suscripción» es `clientesSinSuscripcion` de
+  `panel/datos/cobros.ts`; la lista «Clientes», `clientasDeLaLista` de `panel/datos/personasYClientas.ts`.
+- `horasDeUnLinkDePago` se lee con `diasDeCobros(req)`; `datosDeTransferencia(req)` y `correoDeAvisosDeAxs(req)` existen con esos
+  nombres. `nuevaReferencia()` está en `cobros/dominio/dinero.ts`.
+- `armarVistaPrevia` está en la línea 251 de `leerBorrador.ts`.
+- `aplicarClaveProvisoria(req, idPersona)` toma la hora de `new Date()`: la tarea 11 le suma `opciones?: { horas?: number; ahora?:
+  Date }` para que los tests con el reloj de cobros midan el vencimiento.
+- `informarTransferencia` del 5 no cambia nada si se informa otra vez el mismo texto y rechaza otro texto con su mensaje: «Ya
+  transferí» dos veces con el mismo texto responde igual las dos; con otro texto, `Ya nos avisaste de esta transferencia.`
+- Un choque del índice único deja abortada la transacción de Postgres: el reintento de `crearAlta` con el sufijo siguiente es una
+  transacción nueva entera (con el candado del tope otra vez).
+- `apps/cms/README.md` no existe: los comandos se documentan en `docs/arquitectura/overview.md`, como `cobros:avanzar`.
+- `altas/dominio/direccion.ts` se llama `direccionDelSitio.ts`: «dirección» ya nombra la de la persona en
+  `cobros/servicios/direccion.ts`, y `direccionParaElAlta` vive en `altas/servicios/limites.ts`.
+
+**Por qué:** el plan pedía anotar cada nombre que no coincidiera. [Propuesta]
