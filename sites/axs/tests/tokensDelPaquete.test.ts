@@ -24,6 +24,13 @@ function sinComentarios(codigo: string): string {
 const ANIMABLES = new Set(["transform", "opacity", "none"]);
 
 /**
+ * Una clase de Tailwind de la familia `transition`, en el límite de una clase y tras cualquier cadena de variantes (`hover:`, `md:`,
+ * `group-hover/nombre:`, `min-[400px]:`, `data-[x=y]:`, `[&>*]:`) y un `!` opcional (adelante o atrás): el grupo 1 es la utilidad.
+ */
+const VARIANTE = String.raw`(?:[\w-]+(?:/[\w-]+)?(?:-?\[[^\]\s]*\])?|\[[^\]\s]*\]):`;
+const CLASE_DE_TRANSICION = new RegExp(String.raw`(?<=["'\x60\s])(?:${VARIANTE})*!?(transition(?:-[^\s"'\x60:;]+)?)(?=["'\x60\s])(?!\s*:)`, "g");
+
+/**
  * Las transiciones de un código que animan algo que no es `transform` ni `opacity`:
  * - una clase de Tailwind `transition` sola (que anima colores, bordes y sombras), `transition-colors`, `transition-all`,
  *   `transition-shadow`, etc.: solo valen `transition-transform`, `transition-opacity` y `transition-none`;
@@ -31,9 +38,12 @@ const ANIMABLES = new Set(["transform", "opacity", "none"]);
  */
 function transicionesProhibidasEn(codigo: string): string[] {
   const limpio = sinComentarios(codigo);
-  const clases = [...limpio.matchAll(/(?<=["'`\s])(transition(?:-[^\s"'`:;]+)?)(?=["'`\s])(?!\s*:)/g)]
-    .map((coincidencia) => coincidencia[1]!)
-    .filter((clase) => !["transition-transform", "transition-opacity", "transition-none"].includes(clase) && !/^transition-\[(?:transform|opacity)(?:,(?:transform|opacity))*\]$/.test(clase));
+  const clases = [...limpio.matchAll(CLASE_DE_TRANSICION)]
+    .filter((coincidencia) => {
+      const utilidad = coincidencia[1]!.replace(/!$/, "");
+      return !["transition-transform", "transition-opacity", "transition-none"].includes(utilidad) && !/^transition-\[(?:transform|opacity)(?:,(?:transform|opacity))*\]$/.test(utilidad);
+    })
+    .map((coincidencia) => coincidencia[0]);
   const declaraciones = [...limpio.matchAll(/\btransition(?:-property)?["']?\s*:\s*["']?([^;}"'`\n]+)/g)].flatMap((coincidencia) => {
     const propiedades = coincidencia[1]!.split(",").map((parte) => parte.trim().split(/\s+/)[0]!.replace(/!important$/, ""));
     return propiedades.every((propiedad) => ANIMABLES.has(propiedad)) ? [] : [coincidencia[0].trim()];
@@ -72,6 +82,30 @@ describe("el movimiento", () => {
     expect(transicionesProhibidasEn('className="transition-transform transition-opacity transition-[transform,opacity]"')).toEqual([]);
     expect(transicionesProhibidasEn(".a { transition: opacity 180ms ease-out, transform 180ms ease-out; transition: none !important; }")).toEqual([]);
     expect(transicionesProhibidasEn("/* transition-colors */ // transition-all")).toEqual([]);
+  });
+
+  it("el detector mira también las clases con variantes de Tailwind y con `!`", () => {
+    for (const clase of [
+      "hover:transition-colors",
+      "md:transition-all",
+      "group-hover:transition-colors",
+      "group-hover/boton:transition-all",
+      "motion-safe:transition-colors",
+      "md:hover:transition-shadow",
+      "focus-visible:transition",
+      "[&>*]:transition-colors",
+      "min-[400px]:transition-all",
+      "data-[abierto=true]:transition-colors",
+      "!transition-colors",
+      "hover:!transition-all",
+      "transition-colors!",
+    ]) {
+      expect(transicionesProhibidasEn(`className="p-2 ${clase} m-1"`), clase).toEqual([clase]);
+    }
+    for (const clase of ["transition-transform", "hover:transition-opacity", "md:hover:transition-[transform,opacity]", "motion-safe:transition-transform", "!transition-none", "transition-transform!"]) {
+      expect(transicionesProhibidasEn(`className="p-2 ${clase} m-1"`), clase).toEqual([]);
+    }
+    expect(transicionesProhibidasEn("@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }")).toEqual([]);
   });
 
   it("prefers-reduced-motion apaga animaciones y transiciones", () => {
