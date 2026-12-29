@@ -468,6 +468,96 @@ export const TEXTOS_DEL_PANEL = {
       /** Los atajos de esta sección son los del editor del sitio (`axs.editor.atajos`). */
       queHacer: "¿Qué querés hacer?",
     },
+    /**
+     * «Primeros pasos» (`/primeros-pasos`, diseño del alta con vista previa, sección 11): lo que falta antes de publicar el sitio, que a la vez es
+     * el manual. Cada paso trae su título, una explicación corta, lo que le falta (`uno`, `otros`) y lo que dice cuando está hecho. `{{cantidad}}`
+     * es cuántas cosas faltan. Las claves de los pasos son las de `CLAVES_DE_PASO`.
+     */
+    primerosPasos: {
+      titulo: "Primeros pasos",
+      descripcion: "Lo que falta para publicar el sitio. Cada paso lleva a la parte del editor donde se resuelve.",
+      introduccion:
+        "El sitio nació con un diseño y textos de muestra para que veas cómo queda. Cambiá lo que es de ejemplo por lo tuyo, paso por paso, y publicalo cuando esté todo listo.",
+      /** `{{hechos}}` y `{{total}}`: los pasos que se piden, sin el opcional. */
+      avance: "{{hechos}} de {{total}} pasos listos",
+      avanceCompleto: "Todos los pasos están listos",
+      etiquetaDeLaLista: "Los pasos para publicar el sitio",
+      estados: { hecho: "Hecho", pendiente: "Para hacer", opcional: "Opcional" },
+      /** Lo que ya se publicó: los pasos quedan como el manual del editor. */
+      publicado: "El sitio ya está publicado. Estos pasos quedan acá por si querés repasarlos.",
+      pasos: {
+        textos: {
+          titulo: "Cambiá los textos de ejemplo",
+          explicacion:
+            "Cada sección tiene un texto de muestra. Reemplazalo por el tuyo: lo que quede como ejemplo no deja publicar.",
+          accion: "Ir a las secciones",
+          hecho: "No quedan textos de ejemplo en las secciones.",
+          uno: "Queda 1 texto de ejemplo",
+          otros: "Quedan {{cantidad}} textos de ejemplo",
+        },
+        ajustes: {
+          titulo: "Revisá tus datos de contacto y buscadores",
+          explicacion:
+            "Cargá el WhatsApp, la ubicación y las redes, y escribí cómo querés aparecer en Google. Los datos de ejemplo no se publican.",
+          accion: "Ir a lo que falta",
+          hecho: "Los datos de contacto y de buscadores están completos.",
+          uno: "Queda 1 dato de ejemplo",
+          otros: "Quedan {{cantidad}} datos de ejemplo",
+        },
+        fotos: {
+          titulo: "Subí tus fotos",
+          explicacion: "Cada sección con foto necesita la tuya. Subila a la biblioteca y elegila desde la sección.",
+          accion: "Elegir las fotos",
+          hecho: "Ninguna sección se queda sin foto.",
+          uno: "Falta 1 foto",
+          otros: "Faltan {{cantidad}} fotos",
+        },
+        productos: {
+          titulo: "Cambiá los productos de ejemplo",
+          explicacion:
+            "El catálogo nació con productos de muestra, con siluetas en lugar de fotos. Cargá los tuyos con su foto y su precio, o borrá los de ejemplo.",
+          accion: "Ir a los productos",
+          hecho: "Ya no quedan productos de ejemplo.",
+          uno: "Queda 1 cosa por resolver",
+          otros: "Quedan {{cantidad}} cosas por resolver",
+        },
+        secciones: {
+          titulo: "Elegí qué secciones se ven",
+          explicacion:
+            "Mostrá u ocultá cada sección y cambiá su orden. El plan tiene un máximo de lugares y lo que ocultes no se publica. Las secciones con un ejemplo no se ocultan solas: están marcadas para que las revises.",
+          accion: "Ir a las secciones",
+          hecho: "Las secciones entran en los lugares del plan.",
+          uno: "Queda 1 cosa por resolver",
+          otros: "Quedan {{cantidad}} cosas por resolver",
+        },
+        logo: {
+          titulo: "Subí tu logo",
+          explicacion: "Es opcional. Sin logo, la cabecera escribe el nombre del sitio.",
+          accion: "Subir el logo",
+          hecho: "El logo está cargado.",
+          uno: "Todavía no hay un logo",
+          otros: "Todavía no hay un logo",
+        },
+        publicar: {
+          titulo: "Publicá tu sitio",
+          explicacion: "Hasta que lo publiques, el sitio no sale al público. Se publica desde el botón del editor.",
+          accion: "Ir al editor",
+          hecho: "El sitio ya se publicó.",
+          uno: "Queda 1 cosa por resolver",
+          otros: "Quedan {{cantidad}} cosas por resolver",
+          /** Mientras falta alguno de los pasos de arriba. */
+          bloqueado: "Primero resolvé los pasos de arriba.",
+          /** Con todo lo de arriba hecho. */
+          listo: "Está todo listo: publicalo desde el editor.",
+        },
+      },
+      /** La tarjeta del inicio, hasta la primera publicación. */
+      tarjeta: {
+        titulo: "Primeros pasos",
+        detalle: "Lo que falta para publicar el sitio.",
+        enlace: "Ver los pasos",
+      },
+    },
     /** El menú lateral propio (reemplaza al `Nav` de Payload), con el selector de espacio y el buscador. */
     menu: {
       /** El nombre de la navegación del panel, para un lector de pantalla. */

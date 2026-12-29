@@ -111,6 +111,6 @@ export function reglaDelMaterial(datos: Record<string, unknown>, campos: Field[]
     const indice = Number(/^secciones\.(\d+)\./.exec(ruta)?.[1]);
     const tipo = esRegistro(secciones[indice]) ? secciones[indice]["blockType"] : undefined;
     const ofrecido = esTipoDeLujo(tipo) ? (molde?.material?.[tipo] ?? []) : [];
-    return typeof valor === "string" && ofrecido.includes(valor) ? [] : [{ ruta, mensaje: MENSAJE_MATERIAL_AJENO }];
+    return typeof valor === "string" && ofrecido.includes(valor) ? [] : [{ ruta, mensaje: MENSAJE_MATERIAL_AJENO, regla: "material" }];
   });
 }

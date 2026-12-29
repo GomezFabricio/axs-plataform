@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { contenidoDeSabrina } from "@axs/cms-client/fixtures";
 import { Sitios } from "@/collections/Sitios";
 import { BLOQUES } from "@/secciones/bloques";
-import { incumplimientosDeCadaGuardado, type Incumplimiento } from "@/secciones/reglas/cadaGuardado";
+import { incumplimientosDeCadaGuardado } from "@/secciones/reglas/cadaGuardado";
 import { incumplimientosDeForma } from "@/secciones/reglas/forma";
 import { recorrerCampos } from "@/secciones/reglas/recorrer";
 import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde, conLaPaletaFueraDelMolde, conLaVarianteFueraDelMolde } from "../../soporte/moldeSinTipo";
+import { sinLaRegla, type IncumplimientoVisible } from "../../soporte/sinLaRegla";
 
 /**
  * Las reglas que protegen el dato y corren en cada guardado, también en borrador: 1 (solo lo que
@@ -16,8 +17,8 @@ import { conElEstiloFueraDelMolde, conElTipoFueraDelMolde, conLaPaletaFueraDelMo
 
 const CAMPOS = Sitios.fields;
 
-function incumplimientos(datos: Record<string, unknown>): Incumplimiento[] {
-  return incumplimientosDeCadaGuardado(datos, CAMPOS, BLOQUES);
+function incumplimientos(datos: Record<string, unknown>): IncumplimientoVisible[] {
+  return sinLaRegla(incumplimientosDeCadaGuardado(datos, CAMPOS, BLOQUES));
 }
 
 /** Las fotos y los videos del contrato son objetos con una url; en un documento de Payload, un id. */
@@ -488,7 +489,7 @@ describe("incumplimientosDeCadaGuardado", () => {
 
 describe("incumplimientosDeForma", () => {
   const MENSAJE = "Ese dato no tiene la forma esperada.";
-  const forma = (datos: unknown) => incumplimientosDeForma(datos, CAMPOS, BLOQUES);
+  const forma = (datos: unknown) => sinLaRegla(incumplimientosDeForma(datos, CAMPOS, BLOQUES));
 
   it("un documento válido y uno sin nada no tienen incumplimientos", () => {
     expect(forma(documento())).toEqual([]);

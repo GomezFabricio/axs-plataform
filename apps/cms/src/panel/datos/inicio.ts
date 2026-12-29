@@ -13,6 +13,7 @@ import { nombreVisible } from "../personas";
 import { RUTA_DE_FOTOS_Y_VIDEOS } from "../rutas";
 import { primeraFotoDelSitio, rutaDelEditorDelSitio, sitioDeLaClienta } from "../sitio";
 import { rutaDelArchivo } from "./archivosDelEspacio";
+import { tarjetaDePrimerosPasos, type TarjetaDePrimerosPasos } from "./primerosPasos";
 
 /**
  * Lo que leen el inicio de Axs y el resumen de la clienta (tarea 18). Se lee con el acceso de quien mira
@@ -102,6 +103,8 @@ export interface ResumenDeLaClienta {
   sitio: SitioDelResumen | null;
   /** «¿Qué querés hacer?»: los atajos que el permiso de quien mira permite, cada uno a su parte del editor. */
   atajos: Atajo[];
+  /** La tarjeta «Primeros pasos» (diseño del alta con vista previa, sección 11): solo hasta la primera publicación, y para quien edita el sitio. */
+  primerosPasos: TarjetaDePrimerosPasos | null;
 }
 
 /**
@@ -172,5 +175,6 @@ export async function resumenDeLaClienta(req: PayloadRequest): Promise<ResumenDe
     clienta: { id: espacio.clienta, nombre: opcion.nombre, activa: opcion.activa, dominio: opcion.dominio, slug: opcion.slug },
     sitio,
     atajos: atajosDelResumen(req, persona, sitio),
+    primerosPasos: sitio === null ? null : await tarjetaDePrimerosPasos(req, espacio.clienta),
   };
 }

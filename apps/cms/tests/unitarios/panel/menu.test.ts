@@ -44,12 +44,13 @@ function ids(items: readonly ItemDelMenu[]): string[] {
 }
 
 describe("el menú en el espacio de una clienta", () => {
-  it("con los permisos de ver sitio, productos, fotos, videos, personas y cobros, una persona de la clienta ve Inicio, Mi sitio, Productos, Fotos y videos, Mi equipo, Suscripción y Ver el sitio, en ese orden", () => {
+  it("con los permisos de ver sitio, productos, fotos, videos, personas y cobros, una persona de la clienta ve Inicio, Mi sitio, Primeros pasos, Productos, Fotos y videos, Mi equipo, Suscripción y Ver el sitio, en ese orden", () => {
     const persona = deClienta([], { perfiles: [perfil("clienta", [], CLAVE_DUENA_CLIENTA)] });
     const items = itemsDelMenu(persona, CONTEXTO_DE_CLIENTA);
     expect(items).toEqual([
       { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
       { id: "sitio", etiqueta: "Mi sitio", icono: "browser", ruta: "/admin/collections/sitios/7", grupo: null, externo: false },
+      { id: "primerosPasos", etiqueta: "Primeros pasos", icono: "list-checks", ruta: "/admin/primeros-pasos", grupo: null, externo: false },
       { id: "productos", etiqueta: "Productos", icono: "package", ruta: "/admin/collections/productos", grupo: null, externo: false },
       { id: "archivos", etiqueta: "Fotos y videos", icono: "images-square", ruta: "/admin/fotos-y-videos", grupo: null, externo: false },
       { id: "equipo", etiqueta: "Mi equipo", icono: "users", ruta: "/admin/equipo", grupo: null, externo: false },
@@ -64,6 +65,14 @@ describe("el menú en el espacio de una clienta", () => {
     expect(etiquetas(itemsDelMenu(deClienta(["productos.ver"]), sinSitio))).toEqual(["Inicio", "Productos", "Ver el sitio"]);
     expect(etiquetas(itemsDelMenu(deAxs(["productos.ver"]), CONTEXTO_DE_CLIENTA))).toEqual(["Resumen", "Productos", "Ver el sitio"]);
     expect(ids(itemsDelMenu(deAxs(["productos.ver"]), CONTEXTO_DE_AXS))).not.toContain("productos");
+  });
+
+  it("Primeros pasos pide sitio.editar y un sitio donde editar: sin cualquiera de los dos, no está", () => {
+    expect(ids(itemsDelMenu(deClienta(["sitio.ver", "sitio.editar"]), CONTEXTO_DE_CLIENTA))).toContain("primerosPasos");
+    expect(ids(itemsDelMenu(deClienta(["sitio.ver"]), CONTEXTO_DE_CLIENTA))).not.toContain("primerosPasos");
+    expect(ids(itemsDelMenu(deClienta(["sitio.ver", "sitio.editar"]), { ...CONTEXTO_DE_CLIENTA, rutaDelSitio: null }))).not.toContain("primerosPasos");
+    // En el espacio Axs no hay sitio propio.
+    expect(ids(itemsDelMenu(deAxs(["sitio.ver", "sitio.editar"]), CONTEXTO_DE_AXS))).not.toContain("primerosPasos");
   });
 
   it("sin personas.ver no ve Mi equipo", () => {

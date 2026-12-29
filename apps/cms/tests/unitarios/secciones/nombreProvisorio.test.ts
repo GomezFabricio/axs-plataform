@@ -5,6 +5,7 @@ import { BLOQUES } from "@/secciones/bloques";
 import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { incumplimientosDePublicacion, reglaDelNombreProvisorio } from "@/secciones/reglas/publicacion";
 import { avisosDeVistaPrevia } from "@/secciones/vistaPrevia/avisos";
+import { sinLaRegla } from "../../soporte/sinLaRegla";
 
 /**
  * La regla del nombre provisorio (sitio de decants, secciones 15 y 20 del diseño): el sitio de un molde cuya plantilla declara un nombre
@@ -16,7 +17,7 @@ const MENSAJE = `Falta el nombre del negocio: el sitio todavía se llama «${NOM
 
 describe("la regla del nombre provisorio", () => {
   it("un sitio de decants que conserva el nombre provisorio no se publica, y dice qué falta", () => {
-    expect(reglaDelNombreProvisorio({ nombre: NOMBRE_PROVISORIO_DE_DECANTS }, DE_DECANTS)).toEqual([{ ruta: "nombre", mensaje: MENSAJE }]);
+    expect(sinLaRegla(reglaDelNombreProvisorio({ nombre: NOMBRE_PROVISORIO_DE_DECANTS }, DE_DECANTS))).toEqual([{ ruta: "nombre", mensaje: MENSAJE }]);
     // Sin los espacios de las puntas ni las mayúsculas: no se esquiva escribiéndolo distinto.
     expect(reglaDelNombreProvisorio({ nombre: `  ${NOMBRE_PROVISORIO_DE_DECANTS.toUpperCase()} ` }, DE_DECANTS)).toHaveLength(1);
   });
@@ -38,7 +39,7 @@ describe("la regla del nombre provisorio", () => {
 
   it("sale en las reglas de publicación y en el aviso de la vista al costado, con el mismo mensaje", () => {
     const datos = { molde: "decants", nombre: NOMBRE_PROVISORIO_DE_DECANTS, secciones: [] };
-    expect(incumplimientosDePublicacion(datos, MOLDES.decants, DE_DECANTS).filter(({ ruta }) => ruta === "nombre")).toEqual([{ ruta: "nombre", mensaje: MENSAJE }]);
+    expect(sinLaRegla(incumplimientosDePublicacion(datos, MOLDES.decants, DE_DECANTS)).filter(({ ruta }) => ruta === "nombre")).toEqual([{ ruta: "nombre", mensaje: MENSAJE }]);
     expect(avisosDeVistaPrevia(datos, MOLDES.decants, Sitios.fields, BLOQUES, DE_DECANTS)).toContain(MENSAJE);
     expect(avisosDeVistaPrevia({ ...datos, nombre: "Botella Abierta" }, MOLDES.decants, Sitios.fields, BLOQUES, DE_DECANTS)).not.toContain(MENSAJE);
   });

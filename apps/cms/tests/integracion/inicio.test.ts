@@ -267,6 +267,8 @@ describe("resumenDeLaClienta", () => {
       clienta: { id: otra.id, nombre: "Otra clienta", activa: true, dominio: null, slug: otra.slug },
       sitio: null,
       atajos: [expect.objectContaining({ etiqueta: "Subir fotos o videos", ruta: "/admin/fotos-y-videos" })],
+      // Sin sitio no hay nada que publicar: ni tarjeta de «Primeros pasos».
+      primerosPasos: null,
     });
   });
 

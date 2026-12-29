@@ -43,6 +43,7 @@ import {
   RUTA_DE_MERCADO_PAGO,
   RUTA_DE_NUEVA_ALTA,
   RUTA_DE_PERSONAS,
+  RUTA_DE_PRIMEROS_PASOS,
   RUTA_DE_SUSCRIPCION,
   RUTA_PARA_REVISAR,
 } from "./src/panel/rutas";
@@ -141,6 +142,14 @@ export default buildConfig({
           path: RUTA_DE_LA_FICHA_DEL_ALTA,
           exact: true,
           meta: { title: TEXTOS_DEL_PANEL.axs.altas.titulo },
+        },
+        // «Primeros pasos» del cliente del espacio (`/admin/primeros-pasos`, diseño del alta con vista previa, sección 11): pide `sitio.editar` con
+        // `exigirVista`.
+        primerosPasos: {
+          Component: "/src/panel/vistas/PrimerosPasos#PrimerosPasos",
+          path: RUTA_DE_PRIMEROS_PASOS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.primerosPasos.titulo },
         },
         // La suscripción del cliente del espacio (`/admin/suscripcion`): pide `cobros.ver` con `exigirVista` (sección 11 de cobros).
         suscripcion: {

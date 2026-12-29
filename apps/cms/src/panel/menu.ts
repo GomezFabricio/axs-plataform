@@ -10,6 +10,7 @@ import {
   RUTA_DE_FOTOS_Y_VIDEOS,
   RUTA_DE_MERCADO_PAGO,
   RUTA_DE_PERSONAS,
+  RUTA_DE_PRIMEROS_PASOS,
   RUTA_DE_PRODUCTOS,
   RUTA_DE_SUSCRIPCION,
   RUTA_PARA_REVISAR,
@@ -37,6 +38,7 @@ export type IdDeItem =
   | "avisosDePago"
   | "mercadoPago"
   | "sitio"
+  | "primerosPasos"
   | "productos"
   | "archivos"
   | "equipo"
@@ -131,6 +133,11 @@ function itemsDeUnaClienta(persona: Persona, contexto: ContextoDelMenu): ItemDel
   const items: ItemDelMenu[] = [];
   if (contexto.rutaDelSitio !== null && puede(persona, "sitio.ver")) {
     items.push(item("sitio", propia ? "Mi sitio" : "Sitio", "browser", contexto.rutaDelSitio));
+  }
+  // «Primeros pasos» (diseño del alta con vista previa, sección 11): lo que falta para publicar, para quien edita el sitio. Es el manual, así que el
+  // ítem queda también después de publicar.
+  if (contexto.rutaDelSitio !== null && puede(persona, "sitio.editar")) {
+    items.push(item("primerosPasos", "Primeros pasos", "list-checks", rutaDelPanel(contexto.rutaDelAdmin, RUTA_DE_PRIMEROS_PASOS)));
   }
   // Los productos no dependen de que el cliente ya tenga sitio: se cargan antes de armarlo.
   if (puede(persona, "productos.ver")) {

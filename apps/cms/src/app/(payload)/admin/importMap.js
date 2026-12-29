@@ -24,6 +24,7 @@ import { Clientas as Clientas_812f18d26685a6df1d6a88b000620af2 } from '../../../
 import { Altas as Altas_4b91d42aea499068381e14cd6e276095 } from '../../../../src/panel/vistas/Altas'
 import { NuevaAlta as NuevaAlta_7d11afbe5bf377ad133928f0e348c180 } from '../../../../src/panel/vistas/NuevaAlta'
 import { FichaDelAlta as FichaDelAlta_3c0ec512b7e10dd675d52cf2e253d784 } from '../../../../src/panel/vistas/FichaDelAlta'
+import { PrimerosPasos as PrimerosPasos_b9abada99810c05e4083a09917e61e75 } from '../../../../src/panel/vistas/PrimerosPasos'
 import { Suscripcion as Suscripcion_d4a60d0671233ebde979937da34b9e49 } from '../../../../src/panel/vistas/Suscripcion'
 import { Cobros as Cobros_2aa45502e7078b67851ff37766e4362c } from '../../../../src/panel/vistas/Cobros'
 import { ParaRevisar as ParaRevisar_0dbae7887b03a27855c3d9a230fcad5a } from '../../../../src/panel/vistas/ParaRevisar'
@@ -60,6 +61,7 @@ export const importMap = {
   "/src/panel/vistas/Altas#Altas": Altas_4b91d42aea499068381e14cd6e276095,
   "/src/panel/vistas/NuevaAlta#NuevaAlta": NuevaAlta_7d11afbe5bf377ad133928f0e348c180,
   "/src/panel/vistas/FichaDelAlta#FichaDelAlta": FichaDelAlta_3c0ec512b7e10dd675d52cf2e253d784,
+  "/src/panel/vistas/PrimerosPasos#PrimerosPasos": PrimerosPasos_b9abada99810c05e4083a09917e61e75,
   "/src/panel/vistas/Suscripcion#Suscripcion": Suscripcion_d4a60d0671233ebde979937da34b9e49,
   "/src/panel/vistas/Cobros#Cobros": Cobros_2aa45502e7078b67851ff37766e4362c,
   "/src/panel/vistas/ParaRevisar#ParaRevisar": ParaRevisar_0dbae7887b03a27855c3d9a230fcad5a,

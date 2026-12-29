@@ -3,6 +3,7 @@ import { MOLDES } from "@axs/cms-client";
 import { contarLugaresUsados } from "@/secciones/lugares";
 import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
 import { incumplimientosDePublicacion } from "@/secciones/reglas/publicacion";
+import { sinLaRegla } from "../../soporte/sinLaRegla";
 
 /**
  * La regla de los lugares (diseño, sección 4): un lugar es una sección visible. Las ocultas no ocupan lugar y un sitio
@@ -54,7 +55,7 @@ describe("la regla de los lugares", () => {
   });
 
   it("con 5 lugares, 6 visibles es un incumplimiento con el mensaje de la tabla", () => {
-    const incumplimientos = incumplimientosDePublicacion({ molde: "marcaPersonal", secciones: SEIS_VISIBLES }, MOLDE, contexto(5))
+    const incumplimientos = sinLaRegla(incumplimientosDePublicacion({ molde: "marcaPersonal", secciones: SEIS_VISIBLES }, MOLDE, contexto(5)))
       .filter(({ mensaje }) => mensaje.startsWith("Tu plan incluye"));
 
     expect(incumplimientos).toEqual([

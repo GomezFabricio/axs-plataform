@@ -122,7 +122,7 @@ export const archivosDeLaClientaDelSitio: CollectionBeforeChangeHook = async ({ 
     return clientaDelSitio === undefined || clienta === undefined || clienta !== clientaDelSitio;
   });
   if (ajenos.length > 0) {
-    throw rechazar(req, ajenos.map((referencia) => ({ ruta: referencia.ruta, mensaje: MENSAJE_DEL_ARCHIVO_AJENO })));
+    throw rechazar(req, ajenos.map((referencia) => ({ ruta: referencia.ruta, mensaje: MENSAJE_DEL_ARCHIVO_AJENO, regla: "archivoAjeno" as const })));
   }
   return data;
 };
@@ -161,6 +161,6 @@ export const productosDeLaClientaDelSitio: CollectionBeforeChangeHook = async ({
       .filter((referencia) => clientaDelSitio === undefined || clientaDe.get(referencia.id) !== clientaDelSitio)
       .map((referencia) => referencia.ruta),
   );
-  if (ajenas.size > 0) throw rechazar(req, [...ajenas].map((ruta) => ({ ruta, mensaje: MENSAJE_PRODUCTO_AJENO })));
+  if (ajenas.size > 0) throw rechazar(req, [...ajenas].map((ruta) => ({ ruta, mensaje: MENSAJE_PRODUCTO_AJENO, regla: "productoAjeno" as const })));
   return data;
 };
