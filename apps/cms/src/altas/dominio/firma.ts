@@ -60,5 +60,9 @@ export function leerFirmado(texto: string, secreto: string, etiqueta: string, la
   const recibida = Buffer.from(firma, "base64url");
   // `timingSafeEqual` exige el mismo largo; una firma de otro largo no coincide.
   if (recibida.length !== esperada.length || !timingSafeEqual(recibida, esperada)) return null;
+  // El último carácter de una firma de 32 bytes lleva 2 bits que sobran y `Buffer` los ignora: cuatro textos darían los mismos
+  // bytes y un desafío tendría cuatro huellas. Solo vale la ortografía canónica. (Los datos no tienen este problema: la firma
+  // se calcula sobre su texto exacto, así que cambiarles un carácter la invalida.)
+  if (recibida.toString("base64url") !== firma) return null;
   return Buffer.from(codificado, "base64url").toString("utf8");
 }

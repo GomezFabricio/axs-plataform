@@ -50,6 +50,21 @@ describe("firmarConEtiqueta y leerFirmado", () => {
     expect(leerFirmado(`${datos}.${cambiar(firma)}`, SECRETO, ETIQUETA_DEL_DESAFIO, MAXIMO)).toBeNull();
   });
 
+  it("la firma no se puede escribir de otra forma: las otras ortografías de su último carácter no se leen", () => {
+    const alfabeto = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const firmado = firmarConEtiqueta("datos", SECRETO, ETIQUETA_DEL_DESAFIO);
+    const [datos, firma] = firmado.split(".") as [string, string];
+    const igualesEnBytes = [...alfabeto].filter((letra) => Buffer.from(`${firma.slice(0, -1)}${letra}`, "base64url").equals(Buffer.from(firma, "base64url")));
+    // Los 2 bits que sobran en el último carácter de una firma de 32 bytes dejan cuatro formas de escribir los mismos bytes.
+    expect(igualesEnBytes).toHaveLength(4);
+    let aceptadas = 0;
+    for (const letra of igualesEnBytes) {
+      if (leerFirmado(`${datos}.${firma.slice(0, -1)}${letra}`, SECRETO, ETIQUETA_DEL_DESAFIO, MAXIMO) !== null) aceptadas++;
+    }
+    expect(aceptadas).toBe(1);
+    expect(leerFirmado(firmado, SECRETO, ETIQUETA_DEL_DESAFIO, MAXIMO)).toBe("datos");
+  });
+
   it("un texto más largo que el máximo no se decodifica, aunque esté bien firmado", () => {
     const firmado = firmarConEtiqueta("x".repeat(100), SECRETO, ETIQUETA_DEL_DESAFIO);
     expect(leerFirmado(firmado, SECRETO, ETIQUETA_DEL_DESAFIO, firmado.length)).toBe("x".repeat(100));

@@ -199,6 +199,27 @@ describe("verificarSolucion", () => {
     }
   });
 
+  it("un desafío vale una sola vez: reescribir su firma con otra ortografía no da otro desafío ni otra huella", () => {
+    const desafio = emitirDesafio(SECRETO, 16, EMITIDO);
+    const solucion = solucionConBits(desafio, 16, 64);
+    const original = verificarSolucion(desafio, solucion, SECRETO, despues(5_000));
+    expect(original).toMatchObject({ ok: true });
+    const [datos, firma] = desafio.split(".") as [string, string];
+    const huellas = new Set<string>();
+    const bytes = Buffer.from(firma, "base64url");
+    const ortografias = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"].filter((letra) =>
+      Buffer.from(`${firma.slice(0, -1)}${letra}`, "base64url").equals(bytes),
+    );
+    expect(ortografias).toHaveLength(4);
+    for (const letra of ortografias) {
+      const reescrito = `${datos}.${firma.slice(0, -1)}${letra}`;
+      // La prueba se calcula sobre el texto del desafío: la búsqueda se rehace para cada ortografía.
+      const resultado = verificarSolucion(reescrito, solucionConBits(reescrito, 16, 64), SECRETO, despues(5_000));
+      if (resultado.ok) huellas.add(resultado.huella);
+    }
+    expect(huellas.size).toBe(1);
+  });
+
   it("una solución que no es un número canónico no vale, aunque su hash tenga los bits", () => {
     const desafio = emitirDesafio(SECRETO, 16, EMITIDO);
     const buena = solucionConBits(desafio, 16, 64);
