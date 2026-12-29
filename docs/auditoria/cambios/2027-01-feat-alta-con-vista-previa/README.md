@@ -3,7 +3,7 @@
 **Tipo:** feat
 **Estado:** construido y revisado (2026-12-29), sin subir. Diseño y plan escritos el 2026-12-20, corregidos con la revisión del diseño
 (D43 a D62) y puestos al día el 2026-12-28 con el código del proyecto 5 (`1cf1a7f`, D63 a D77); las 21 tareas están hechas, las 20 primeras con su
-revisión independiente (D78 a D97 anotan lo que se resolvió al construir). Falta el visto bueno de Fabricio: ver `## Cierre`
+revisión independiente (D78 a D98 anotan lo que se resolvió al construir). Falta el visto bueno de Fabricio: ver `## Cierre`
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma la colección `altas`, dos permisos, una acción del registro de accesos, un grupo de parámetros, doce
 rutas en el CMS, un comando de servidor, una ruta en la aplicación genérica, dos pantallas del panel, un campo en `clientas` y una
@@ -131,19 +131,30 @@ correo de accesos (D56) y la página de arrepentimiento del proyecto 7 (D58).
 **Cerrado el 2026-12-29.** Las 21 tareas están hechas; las 20 primeras con su revisión independiente (spec y calidad), en una sola línea de commits
 sobre `feat/suscripciones-y-cobros`. La rama no se subió: push, PR y fusión son decisión de Fabricio.
 
+### Ola final de correcciones (2026-12-29, D98)
+
+Las dos revisiones de toda la rama dejaron tres cosas importantes y tres menores; se corrigieron todas, cada una con su test visto fallar antes:
+el «Unhandled Rejection» de `borrar-contenido.test.ts` (el manejo del rechazo se pone al crear la promesa; 20 corridas del archivo, 20 pasan y
+ninguna lo imprime, contra 1 de 20 antes), `esDelAlta` en `vencer.ts` (una suscripción que `pagar` creó y no llegó a guardar ya no hace que el
+alta no venza), los precios de `/alta/<clave>` (caché de 300 s en la memoria del servidor), `method="post"` en los cuatro formularios del
+sitio de Axs (un POST nativo dibuja la misma página, sin error), el foco de las paletas con el teclado y el pie del modal de pago a 390.
+Resultados de esta ola, abajo, en «Lo verificado».
+
 ### Lo verificado
 
 Todo en la rama `feat/alta-con-vista-previa`, el 2026-12-29, con el Postgres local del CMS y el proveedor falso del 5 (ningún cobro real).
 
 | Qué | Resultado |
 |---|---|
-| `pnpm test` (raíz, 7 paquetes) | Pasa, salida 0: CMS 271 archivos y 5124 tests; `cms-client` 358; `secciones` 737; genéricos 266; sitio de Axs 247; Sabrina 177; decants 202. Sin el «Unhandled Rejection» de `borrar-contenido.test.ts` que se vio en las corridas de las tareas 8 y 18 |
-| `pnpm typecheck` | Limpio |
-| `pnpm lint` | Limpio, sin avisos |
+| `pnpm test` (raíz, 7 paquetes), después de la ola final | Pasa, salida 0, sin ningún «Unhandled Rejection»: CMS 271 archivos y 5125 tests; `cms-client` 358; `secciones` 737; sitio de Axs 274; genéricos 247; Sabrina 177; decants 202 (los números de genéricos y del sitio de Axs estaban cambiados en la corrida anterior) |
+| `pnpm typecheck` | Limpio (también tras la ola final) |
+| `pnpm lint` | Limpio, sin avisos (también tras la ola final) |
 | `pnpm audit` | Salida 0: 3 avisos moderados, los tres declarados en `pnpm.auditConfig.ignoreGhsas` |
-| Builds del CMS, de `sites/genericos` y de `sites/axs` | Los tres compilan. El de Axs no necesita `URL_BASE_DE_VISTA_PREVIA_GENERICOS` (el proxy la lee en cada pedido) |
+| Builds del CMS, de `sites/genericos` y de `sites/axs` | Los tres compilan (tras la ola final, los del CMS y de Axs se repitieron y compilan). El de Axs no necesita `URL_BASE_DE_VISTA_PREVIA_GENERICOS` (el proxy la lee en cada pedido) |
 | `payload generate:importmap` | «No new imports found»: el `importMap.js` que una tarea editó a mano coincide con el generado, sin diferencias |
 | Reglas rotas a propósito (tarea 20, D83) | 26 formas de las 22 reglas, una por vez sobre una copia; las dos que ninguna prueba notaba se corrigieron (una con un test nuevo) o se explicaron (D84) |
+| `borrar-contenido.test.ts` solo, 20 veces (D98) | 20 de 20 pasan (salida 0), 0 con «Unhandled Rejection». Antes de la corrección: 19 de 20 pasaban y 1 salió con 1 por el rechazo sin manejar |
+| POST nativo a `/alta` y `/alta/<clave>` (D98) | Con `next dev` y con `next start` y un CMS de mentira: 200 y la misma página que el GET, sin página de error |
 | Recorrido en el navegador (tarea 20, D75, D83, D97) | Hasta «Pagar» con el proveedor falso, con teclado solo y con movimiento reducido; la vuelta `https://` real no se probó |
 
 Cada migración (permisos, parámetros, colección de altas) se aplicó, revirtió y volvió a aplicar sobre una base `axs_verif_*` con sus tests
@@ -155,10 +166,9 @@ Están fuera del repositorio, en `/private/tmp/claude-501/s/180742629265/scratch
 `capturas-t13` (el 404 con el marco), `capturas-t14` (`/alta`, cada paso a 390 y 1440), `capturas-t15` (la vista del alta en la aplicación
 genérica), `capturas-t16` (la vista con el pago, marca personal y perfumes, clara y oscura), `capturas-t17` (la vuelta del pago),
 `capturas-t18` (la lista y la ficha de «Altas»), `capturas-t19` («Primeros pasos») y `capturas-t20` (el recorrido de punta a punta).
-**Ninguna fue aprobada todavía**, y dos problemas visuales de la tarea 20 siguen abiertos:
-
-1. A 1440 de ancho el marco de la vista previa recorta el párrafo de la portada del molde de marca personal (`muchas ganas d…`).
-2. A 390 de ancho el pie del modal de pago tapa «Cómo pagás».
+**Ninguna fue aprobada todavía**, y un problema visual de la tarea 20 sigue abierto: a 1440 de ancho el marco de la vista previa recorta el
+párrafo de la portada del molde de marca personal (`muchas ganas d…`). El otro, el pie del modal de pago a 390 que tapaba «Cómo pagás», se
+corrigió en la ola final (D98: `scroll-pb-64`, sin recaptura todavía).
 
 ### Decisiones «a confirmar por Fabricio»
 
@@ -193,9 +203,7 @@ nuevo); D96 (los textos nuevos de lo que ve el público).
 `/legales/arrepentimiento` y los layouts `(vidriera)` y `(vista-previa)` (ver `sites/axs/README.md`).
 
 **Para la revisión final de la rama («MIRAR EN FINAL»):**
-- El «Unhandled Rejection» intermitente de `tests/integracion/cobros/borrar-contenido.test.ts` (proyecto 5): aparece en una corrida completa de la
-  suite y no cuando el archivo corre solo; en la corrida de cierre no apareció. Rompería el job `verificacion` del CI cuando vuelva.
-- Plata (tarea 10): la fase 3 de «Pagar» puede guardar una suscripción vieja (`pagar.ts:356-359`); B3 rechaza en la fase 2 y el intento igual se
+- Plata (tarea 10): la fase 3 de «Pagar» puede guardar una suscripción vieja (`pagar.ts:356-359`; su efecto sobre `altas:avanzar` se corrigió en D98); B3 rechaza en la fase 2 y el intento igual se
   gasta; el reinicio por otro período o cupón, y `otroDebito`, no tienen test (`pagar.ts:183-191`).
 - `conElAlta` con la `ruta?` opcional deja posible una ruta sin límite (`vistaPrevia.ts:80`).
 - Panel (tarea 18): «Cambiar el correo» se traga el resultado de la entrega; «Descartar» se ofrece en un alta pagada; «Mandar el enlace» sin
@@ -204,10 +212,19 @@ nuevo); D96 (los textos nuevos de lo que ve el público).
 - Las rutas públicas que no miran `req.user` se rompieron a propósito solo en `nueva` y `estado`; faltan los tests de «ignora la sesión» en
   `desafio`, `actual/paleta` y `actual/transferencia`. El test de barreras con sesión no cubre la espera mínima, el desafío reusado ni la firma ajena.
 - Un test opcional para D84: vaciar la reserva en memoria, cerrar la puerta y repetir el desafío (400, no 403).
-- Accesibilidad: el 404 sin enlace de salto y con `<p>` en vez de `<h1>`; errores del formulario marcados sobre todo por color; el foco tras
-  «Revisar de nuevo»; `motion` fuera del cambio de paso en `estilos.ts:12`.
+- Accesibilidad: el 404 sin enlace de salto y con `<p>` en vez de `<h1>`; el foco tras «Revisar de nuevo»; la paleta elegida se marca solo por
+  color; `motion` fuera del cambio de paso en `estilos.ts:12`. (El foco de las paletas con el teclado y el pie del modal a 390 se corrigieron en D98.)
 - `down()` de la migración de parámetros no falla cerrado si `column_default` no es una cadena; cuatro copias privadas de la regex de la
   referencia en el CMS; la cookie `axs_alta` vence antes que una vista previa extendida.
+
+- De las dos revisiones finales (informes en `.superpowers/sdd/`, fuera del repo), sin corregir por ser menores: el resumen `consultasDelDia` puede
+  dejar afuera una consulta agrupada si otra del día se descarta (A-M2); «Ya transferí» espera `entregarSucesos` dentro del pedido (A-M3); las
+  ráfagas con una misma clave retienen conexiones del pool sin `esperaMaximaMs` (A-M4); `topeTotal` y el límite por minuto dan dos 429
+  distinguidos solo por `Retry-After` (A-M5); `{vence}` es un texto fijo en el código (A-M7); un alta `axs` pagada cuyo oyente falla 5 veces queda
+  `pagando` (A-M8); ninguna lectura de `cms-client` tiene tiempo máximo (B-M1); la paleta elegida se ve solo por color (B-M3); el foco tras
+  «Revisar de nuevo» y en el 404 (B-M4, B-M5); una clave o referencia mal formada responde 200 y no 404 (B-M6); `tabIndex={-1}` en el marco de la
+  vista previa (B-M8); dos workers de prueba de trabajo a la vez (B-M9); `frame-src` solo de `URL_BASE_DE_VISTA_PREVIA_GENERICOS` (B-M11);
+  helpers duplicados (B-M12); sin `X-Frame-Options` en `/alta/**` (B-M13); el foco al vencer con el modal abierto (B-M14).
 
 **Menores sin tarea** (cada uno está en el ledger de la ejecución, en la revisión de su tarea): nombres y comentarios (T1 y T2: el empate
 de `paletaMasCercana` sin test, `siguienteDireccion("acosta-51")`), tests débiles o que prometen de más (T3, T4, T5, T8, T10, T11, T14), el

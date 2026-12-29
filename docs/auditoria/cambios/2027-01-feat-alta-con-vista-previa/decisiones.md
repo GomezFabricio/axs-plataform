@@ -1101,3 +1101,39 @@ una acción de seguridad que Fabricio no aprobó). El recorrido en el navegador 
 `https://` real se prueba con un túnel de `cloudflared` en la prueba en modo de prueba de Mercado Pago. **Por qué:** no cambiar la regla
 del 5 ni la máquina de quien ejecuta. **Si está mal:** volver a habilitar un correo (D68), o ver la redirección real recién en esa
 prueba (D75). [Decidido por Axs el 2026-12-28 y 2026-12-29, a confirmar por Fabricio]
+
+## D98: La ola final de correcciones de la rama (2026-12-29)
+
+**Qué:** las dos revisiones de toda la rama (CMS y sitios) encontraron tres cosas importantes y tres menores que se corrigieron antes de
+cerrar, cada una con su test visto fallar antes.
+1. **«Unhandled Rejection» de `borrar-contenido.test.ts`** («un alta que llega mientras se borra espera al borrado y se niega»): el alta se
+   creaba sin manejo del rechazo y se esperaba recién después del borrado. Si el alta se negaba antes de que el borrado terminara sus pasos
+   de después, Node avisaba de un rechazo sin manejar y Vitest salía con 1 con todas las aserciones en verde. Ahora el manejo se pone al
+   crear la promesa (`expect(...).rejects`) y se espera después. Se buscó el mismo patrón en los tests del alta y del 5: las demás
+   promesas creadas y esperadas más tarde se resuelven (no rechazan) o ya usan `rechazo()`, así que no hacía falta tocarlas.
+2. **`esDelAlta` (`vencer.ts`)**: se quitó la condición `delAlta === undefined`. Si «Pagar» se cortó entre crear la suscripción nueva y
+   guardarla (fase 3), `alta.suscripcion` sigue en la descartada y la nueva se tomaba por de Axs: el alta nunca vencía. La prueba de que es
+   del alta es la misma de siempre (`alta.suscripcion`, o la dirección de vuelta `/alta/listo/<referencia>` con el alta en `pagando`); la
+   regla de que el camino de la dirección de vuelta vale solo con el alta en `pagando` no cambia.
+3. **Los precios en `/alta/<clave>`**: la página es `force-dynamic` (necesita la clave), y eso anula la caché de 300 s del `fetch`: cada
+   carga pedía `/api/cobros/precios` desde la misma dirección y gastaba el límite de 60 por minuto de todas las visitas. Se guardan 300 s en
+   la memoria del servidor (`sites/axs/lib/alta/precios.ts`), con la forma de `opciones.ts`; una falla no se guarda. La página sigue dinámica.
+   `/alta` no se cambió: no es `force-dynamic` y su `fetch` conserva la caché de Next.
+4. **Formularios sin `method`**: un envío antes de la hidratación hacía un GET nativo y ponía el nombre, el correo, el WhatsApp y el mensaje
+   en la dirección. Los cuatro formularios del sitio de Axs (la consulta, las preguntas, el pago y el aviso de transferencia) llevan
+   `method="post"`. **Qué pasa con un POST nativo a la página:** se probó con `next dev` (16.4.6) y un CMS de mentira: `POST /alta?plan=aMedida`
+   y `POST /alta/<clave>` responden 200 y dibujan la misma página que el GET (el cuerpo se ignora, la dirección conserva el plan y no lleva
+   ningún dato), no una página de error. Por eso **no** se deshabilitó el botón hasta hidratar: con `method="post"` alcanza. La persona
+   que manda antes de tiempo ve el formulario vacío otra vez (el envío se pierde, como antes) pero sus datos ya no quedan en el historial ni en
+   los registros del proxy.
+5. **Foco en las paletas**: al cambiar de paleta con el teclado se deshabilitaban todas las opciones, incluida la que tenía el foco, y el
+   foco caía al `<body>`. Ahora quedan con `aria-disabled` (y una elección nueva se ignora mientras la anterior termina).
+6. **Pie del modal a 390**: el diálogo del pago lleva `scroll-pb-64` para que un control con foco (o «Cómo pagás») se pueda desplazar por
+   encima del total y «Pagar» fijos.
+
+**Por qué:** 1 rompería el job `verificacion` del CI al azar; 2 deja un alta que no vence y conserva datos personales; 3 deja a todas las
+personas sin pantalla de pago con 60 aperturas por minuto; 4 pierde un envío y deja datos personales en los registros; 5 y 6 son WCAG 2.4.11 y
+el foco de quien usa lector de pantalla. **Si está mal:** 2: una suscripción de Axs con la dirección de vuelta de un alta en `pagando` se
+limpia con ella (es lo que `pagar` arma; Axs no escribe esa dirección). 3: los precios pueden tardar hasta 5 minutos en verse (lo que ya
+decía el CMS). 6: `scroll-pb-64` es una cota fija; si el pie crece más, se ajusta o se mide. Quedan diferidos los menores restantes de las
+dos revisiones (README, «Diferido»). [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
