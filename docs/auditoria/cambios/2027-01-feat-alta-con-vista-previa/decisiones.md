@@ -888,3 +888,215 @@ el 503 es el único punto que pide cambiar de mecanismo. [Propuesta]
 **Por qué:** una prueba de punta a punta que no falla sin el oyente no prueba que esté conectado, y una regla que ningún test nota no está
 protegida. **Si está mal:** el recorrido del navegador hasta la persona entrando al panel queda pendiente hasta que el sitio de Axs corra con
 `https` (proyecto 8) o el 5 acepte `http://localhost` fuera de producción, que decide Fabricio. [Propuesta]
+
+## D84: Corrección de D83: por qué se queda la lectura previa de la huella del desafío (2026-12-29)
+
+**Qué:** D83 dice que la lectura de la huella del desafío en la base (`contar` en `crearAlta`, la «2a») se queda como «la defensa que vale
+tras reiniciar el proceso». La revisión de la tarea 20 mostró que eso es inexacto: después de un reinicio, el índice único de
+`huella_del_desafio` por sí solo ya rechaza un desafío reusado. El valor real de la lectura es **rechazar temprano**: antes de
+escribir nada y antes de las comprobaciones de `cerrada` y `rubroCerrado`. Sin ella, con la puerta cerrada un desafío reusado
+recibiría el 403 `cerrada` y no el 400 anti-bots, y el rechazo llegaría tarde, ya dentro del trabajo de crear. D83 no se edita (este
+registro es de solo agregar): vale esta entrada en lo que contradiga. **Por qué:** una regla que se conserva tiene que conservarse por
+la razón correcta, o el próximo que la lea la saca creyendo que sobra. **Si está mal:** nada cambia en el código; solo la razón. [Propuesta]
+
+## D85: Límites por minuto, estados HTTP y la compuerta del tope, como quedaron (2026-12-29)
+
+**Qué:** lo que el plan dejaba sin fijar y que las tareas 6, 7 y 10 resolvieron, todo en constantes del código:
+
+- **Límites por minuto** (`altas/servicios/limites.ts`, `LIMITES_POR_MINUTO`): por dirección de confianza y, sin `PROXIES_DE_CONFIANZA`, uno
+  solo para todos. `crear` 5 y 30; `consultas` 3 y 30; `desafio` 20 y 200; `opciones` 60 y 600; `pagar` 10 y 60; `transferencia` 10 y 60; `estado`
+  60 y 600. Por clave del enlace (`LIMITES_POR_CLAVE`): `actual` 30, `paleta` 10, `vista` 120 por alta, `transferencia` 10 por minuto y `pagar` 5 por
+  hora. El límite por clave se cuenta después de saber que la clave existe, para que una clave inventada no cree contadores.
+- **Estados HTTP.** Alta cerrada o rubro cerrado: 403 con el texto de «no hay lugar». Tope total: 429 con ese mismo texto. Límite por minuto:
+  429 con `Retry-After`. Compuerta llena o espera del candado vencida (`ocupado`): 503 con `Retry-After: 5` y el texto anti-bots. En el pago
+  y la transferencia: 409 para lo que cambió el estado (pagada, condiciones que cambiaron, pago en curso, intentos, transferencia ya
+  informada o sin transferencia), 400 para un cupón o un dato que no vale, 503 cuando no se pudo iniciar o el proveedor no respondió.
+- **La compuerta del tope** (`MAXIMO_EN_LA_COMPUERTA_DEL_TOPE = 8`): cada creación pública espera el candado `altas:tope` y ese candado toma
+  una conexión del pool; una ráfaga podía ocuparlas todas y frenar el CMS. Una compuerta en el proceso (en `globalThis`, como el
+  limitador) deja pasar de a una, con `lock_timeout` para acotar la espera entre procesos; cuenta 8 en total (una corriendo y siete
+  esperando) y el noveno pedido se rechaza al llegar. El mismo riesgo que D64 cerró para el pago.
+- **`pagarAlta` devuelve una unión** (`ResultadoDePagar`: `iniciado`, `noVale`, `demasiadas` o un rechazo con su motivo) y la ruta la traduce con la tabla de arriba; el texto de
+  «no hay transferencia para avisar» es `MENSAJE_SIN_TRANSFERENCIA_PARA_AVISAR`.
+
+**Por qué:** son ajustes técnicos contra el abuso y la sobrecarga, no decisiones de negocio, así que no son parámetros (regla de
+`CLAUDE.md`: los parámetros son lo que cambia sin que cambie el producto). **Si está mal:** cada número es una constante; cambiar un
+estado HTTP es una línea de la tabla de `comun.ts`. [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+
+## D86: Las marcas en la memoria del proceso: prueba gastada y pago en vuelo (2026-12-29)
+
+**Qué:** dos marcas viven en la memoria del proceso (`globalThis[Symbol.for(...)]`) y no en la base:
+
+- **Prueba de trabajo gastada** (`altas/servicios/pruebasGastadas.ts`, ya descrita en D78): crear, consultar y reabrir la **reservan**
+  antes de hacer nada, la **confirman** al terminar y la **sueltan** si algo falla, así dos pedidos a la vez con la misma prueba no
+  la aceptan los dos.
+- **Pago en vuelo** (`altas/servicios/pagosEnVuelo.ts`): una reserva de «un inicio de pago en curso por alta». La fase 1 de «Pagar» la
+  toma en un paso síncrono; un pedido idéntico mientras está tomada responde como el mismo; uno distinto responde 409 «Ya hay un pago en
+  curso. Esperá a que se confirme.»; se suelta al terminar la fase 3 o ante un error. Sin esto dos «Pagar» distintos a la vez pasaban
+  el tope de tres intentos, porque la fase 1 solo mira lo guardado. La tabla tiene un tope de 1000 altas.
+
+**Entre procesos** ninguna de las dos cubre: cada proceso tiene su memoria. El desborde queda acotado por el límite por clave de 5 «Pagar»
+por hora (D85) y por el índice único de la huella del desafío, y un reinicio las olvida. Se acepta porque guardarlas pide una columna
+y una migración. **Por qué:** el desafío vale 2 horas y cada reuso igual exige una vista previa vigente; el cuarto inicio de pago
+raro entre procesos cuesta, como mucho, un cobro que B3 cancela. **Si está mal:** una columna en `altas` y su migración, que Fabricio
+decide. [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+
+## D87: «Pagar»: cuándo se extiende `venceEl` y qué gasta un intento (2026-12-29)
+
+**Qué:** dos precisiones al diseño, sección 9, que D64 y D52 dejaron abiertas.
+- **`venceEl` se extiende solo cuando se emite un link nuevo**, es decir cuando el pedido suma un intento. La razón del diseño («que la
+  vista previa no venza antes que su link de pago») solo vale con un link nuevo; así la extensión queda acotada por el tope de 3
+  intentos y repetir «Pagar» no corre el vencimiento sin límite.
+- **Una negativa del 5 no gasta intento**: el intento se cuenta cuando el 5 inició algo. Esto cambia lo que D64 decía del conteo.
+- Dos «Pagar» idénticos seguidos dan un solo débito (D86).
+
+**Por qué:** cierra el Foco 10 sin que un bot que repite «Pagar» mantenga viva una vista previa. **Si está mal:** una vista previa
+puede vencer antes que un link viejo; extender en cada pedido es una línea. [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+
+## D88: Lo que el dominio puro decidió sin que el plan lo fijara (tareas 1, 2, 5 y 6) (2026-12-29)
+
+**Qué:**
+- **Colores del formulario.** Los hex de las nueve muestras los eligió el implementador (rosa, rojo, naranja, amarillo, verde, celeste, azul,
+  violeta, gris) y cada una cae en su paleta: rosa a `lapacho`, verde a `bañado`, celeste y azul a `laguna`, violeta a `iris`. El diseño no
+  fija los hex. **Si está mal:** nueve valores. [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+- **Nombres.** El tipo del estado se llama `ClaveDeEstadoDelAlta` (no `EstadoDelAlta`, que es la respuesta del estado de la vuelta);
+  `ESTADOS_DEL_ALTA` entra en la tarea 1 porque D70 lo pone en `alta/claves.ts`.
+- **Dificultad del desafío con `<` en los dos límites:** con la ocupación en 0,5 ya es de 18 bits y en 0,8, de 20. El Foco 8 dice «al 50 %
+  y al 80 % sube» y, ante la ambigüedad con «hasta el 80 %» de D46, gana lo más estricto contra bots. Más: la ventana del desafío es
+  inclusiva (3 s a 2 h), la solución no lleva ceros a la izquierda y un slug repetido recibe `-2` a `-50` y después un sufijo de cuatro letras al azar (`siguienteDireccion` solo reconoce de `-2` a `-50`).
+- **La tabla de transiciones** (`transiciones.ts`) la armó la tarea 5 contra el diseño, secciones 6 y 9 a 13: `vistaPrevia` puede pasar directo a
+  `pagada` y `contactada` solo a `descartada`. Pasar al mismo estado lanza; para anotar en el historial sin cambiar de estado está
+  `anotarEnElHistorial` (D79).
+- **El alta pública no guarda el WhatsApp** (origen `sola`): el diseño no lo pide y es un dato personal. Solo la consulta lo lleva.
+- **Los rechazos de `crearAlta` son `AltaRechazada`** (`esAltaRechazada`, con `motivo`: `cerrada`, `rubroCerrado`, `topeTotal`,
+  `topeDeLaDireccion`, `desafioUsado`, `ocupado`); los mensajes los decide la ruta, no el servicio. `nuevaClave(secreto)` arma la clave y
+  `deps?: { reloj }` deja fijar la hora en un test. `crearAlta` guarda el SHA-256 del texto firmado del desafío (`huellaDelDesafio`) y
+  `guardarConsulta` lo guarda con una forma algo distinta (asimetría anotada, sin efecto en lo que se ve). El diario por dirección cuenta
+  también una consulta descartada como si fuera un alta.
+
+**Por qué:** cada punto cerraba un hueco que el plan no resolvía. **Si está mal:** son constantes y nombres. [Propuesta]
+
+## D89: Parámetros del alta: rubros, registro de cambios y el texto de `consultasDelDia` (2026-12-29)
+
+**Qué:**
+- **`rubrosAbiertos` es un `select` con `hasMany`:** en la base es una tabla (`parametros_altas_rubros_abiertos`) y no una columna, y la
+  migración de los parámetros la siembra para la fila que ya existe. Exige al menos un rubro.
+- **El registro de cambios compara listas por contenido** (`cambiosEntre` en `collections/cobros/registrarParametros.ts`, código del 5):
+  con un array el `!==` dejaba una entrada en `cambios-de-parametros` en cada guardado. Los parámetros de cobros no cambian de conducta.
+- **Los tests de migración vacían `cambios_de_parametros`** antes de bajar, porque con una entrada la tanda no baja (D52 del 5).
+- **Corrección de D81:** D81 dice que el texto inicial del correo `consultasDelDia` dice «Hoy llegaron…». El texto se corrigió en su lugar
+  en la migración de los parámetros (la rama no está publicada, así que no hace falta una migración nueva) y ahora dice «Ayer llegaron
+  {cantidad} consultas más por el plan a medida…», coherente con que el correo cuenta el día cerrado. Quien ya haya cambiado el parámetro
+  no se ve afectado.
+- **Los textos iniciales** de las condiciones y de los siete correos son borradores de redacción propia (las condiciones, sin plazos ni
+  montos). **Las condiciones las revisa un abogado antes de publicar (D18, D58).** [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+
+**Por qué:** el array de rubros obligó el cambio del registro y el resumen del día cerrado, el del texto. **Si está mal:** los textos son
+parámetros editables sin tocar el código. [Propuesta]
+
+## D90: CORS en `POST /api/cobros/cotizar` y `condiciones.texto` en las opciones (2026-12-29)
+
+**Qué:** para que la pantalla de pago del sitio de Axs (otro origen) funcione, la tarea 16 tocó el CMS en dos puntos.
+- **`POST /api/cobros/cotizar`**, que es una ruta del proyecto 5, contesta `OPTIONS` y lleva el CORS del sitio de Axs (`lib/cors.ts`, solo
+  `URL_DEL_SITIO_DE_AXS`, sin credenciales), también en 400, 413, 429, 503 y 500, con `Retry-After` legible. Sin esto el navegador no puede
+  cotizar desde `/alta`. No cambia lo que la ruta responde.
+- **`GET /api/altas/opciones` suma `condiciones.texto`** (el parámetro `altas.condiciones`) y `OpcionesDelAltaSchema` lo exige: de ahí sale la
+  página `/alta/condiciones`. Antes solo traía la versión.
+
+**Por qué:** no había otra forma de que el sitio de Axs cotizara ni mostrara las condiciones sin copiarlas a su código (regla: el texto
+visible llega del CMS). **Si está mal:** quitar el CORS de cotizar deja la pantalla de pago sin total. [Propuesta]
+
+## D91: Las acciones del panel sobre un alta: lo que quedó (tarea 18) (2026-12-29)
+
+**Qué:**
+- **El historial nombra a la persona del panel** como `persona del panel (<id>)`, sin nombre ni correo (un test fija que no lleva `@`):
+  en `vencerAlta` con `descartadaPor` y en `reintentarAccesos`, además de las acciones de `panel.ts`. Antes decía solo `persona del panel`.
+- **«Descartar» exige `clientas.borrar`** dentro de `vencerAlta` cuando quien descarta no lo tiene y el cliente tiene suscripciones o
+  personas: `PermisoDenegado` antes de escribir. Sin suscripción ni personas no hace falta. Es un cambio de la tarea 12 con el default
+  seguro, y cierra el Foco 11 (D53).
+- **«Reenviar accesos» a quien ya eligió su contraseña** responde 403 con su mensaje y no cambia nada.
+- **«Cambiar el correo» de un alta pagada con `correoEnUso`** entrega los accesos al correo nuevo en ese momento (`entregarAccesos`, fuera
+  del candado), porque `altas:avanzar` saltea esas altas; un correo nuevo que ya tiene cuenta se rechaza.
+- **«Mandar el enlace»** sin la clave arma uno nuevo (el anterior deja de valer); con la clave recién vista en «Nueva alta» manda ese mismo,
+  comparado con la huella en tiempo constante. La clave va al CMS solo en `X-Clave-Del-Alta` (D54), no en el cuerpo.
+- **La marca `{vence}`** de un alta de Axs, que no vence, dice «día que la pagues» («Vale hasta el día que la pagues»): texto fijo en
+  `altas/textos.ts`. **El embudo** son las vistas previas armadas en los últimos 30 días (sin consultas), por cohorte: cuántas hoy están
+  pagadas o vencidas, sin importar la fecha del evento.
+- **Un cliente `enAlta` no aparece** en «Clientes» ni en «Sin suscripción» del panel.
+
+**Por qué:** cada punto cierra el Foco 11 o algo que el brief pedía de dos maneras. **Si está mal:** son condiciones y textos. [Decidido por
+Axs el 2026-12-29, a confirmar por Fabricio] (la marca `{vence}` y la ventana de 30 días del embudo)
+
+## D92: Sitio de Axs: `agentRules: false` y la dirección de los sitios en su servidor (2026-12-29)
+
+**Qué:**
+- **`agentRules: false`** en `sites/axs/next.config.ts`: `next dev` escribe un `AGENTS.md` de herramientas en el sitio y, sin la opción,
+  deja el árbol sucio. Se desactiva para que el repositorio solo tenga lo que se escribe a propósito.
+- **`URL_BASE_DE_VISTA_PREVIA_GENERICOS` es obligatoria en el servidor del sitio de Axs** (la misma variable que arma la dirección de la
+  vista en el CMS, `https://{slug}.<dominio>`; en desarrollo `http://{slug}.localhost:3102`). El proxy de `sites/axs/proxy.ts` arma
+  `frame-src https://*.<dominio>` de ella en cada pedido a `/alta/**`. Sin la variable, o con una que no sirva, el resultado es
+  `frame-src 'none'` y el navegador no dibuja la vista previa dentro del marco: no es un error visible, es un marco vacío. Va con
+  `frame-ancestors 'none'`, y la variable la tiene que poner el proyecto 8 en el entorno del servidor del sitio de Axs.
+
+**Por qué:** el dominio de los sitios es del despliegue y no se puede fijar en el build. **Si está mal:** quitar la obligación es cambiar
+el valor por defecto de `politicaDeContenidoDelAlta`. [Propuesta]
+
+## D93: La vuelta del pago (`/alta/listo/<referencia>`): el sondeo y lo que dice (tarea 17) (2026-12-29)
+
+**Qué:**
+- **El navegador sondea** `GET /api/altas/estado/<referencia>` cada 3 segundos durante 2 minutos y después cada 15; tras un fallo
+  espera al menos 15 segundos y respeta un `Retry-After` mayor. **A los 30 minutos deja de preguntar sola** y ofrece «Revisar de nuevo», que
+  empieza el ritmo otra vez. Una transferencia puede tardar un día hábil: una pestaña olvidada no consulta para siempre. El texto de
+  «Revisar de nuevo» es nuevo.
+- **El estado no trae más que `estado` y `correoOculto`**; una referencia que no existe responde como una vencida. Un alta pagada sin el
+  correo enviado a los 10 minutos dice `accesosDemorados` («Hubo una demora con tus accesos. Axs te escribe en el día.»).
+- **La referencia se valida con `FORMA_DE_LA_REFERENCIA`** de `@axs/cms-client/claves` (exportada, no copiada, D72).
+- **La clave de la cookie va al cliente como prop** para el enlace del caso «rechazado»: llega en el contenido de la página de quien
+  tiene la cookie, nunca a otra persona.
+
+**Por qué:** cierra el Foco 6 y el cuidado de no castigar a un CMS en problemas. **Si está mal:** son constantes de `lib/alta/espera.ts`.
+[Decidido por Axs el 2026-12-29, a confirmar por Fabricio] (el tope de 30 minutos)
+
+## D94: La pantalla de pago: el motivo del rechazo y reabrir con una prueba (tarea 16) (2026-12-29)
+
+**Qué:**
+- **El motivo de una transferencia rechazada se muestra solo en el resumen por clave** (el que usa `/alta/<clave>`), no en la ruta de
+  estado por referencia, que sigue con `estado` y `correoOculto` (D93): quien tiene la clave es la dueña de esa transferencia.
+- **Al montar, si el alta tiene más de 10 minutos, la página pide un desafío, lo resuelve en su worker y pide el resumen con la prueba, en
+  segundo plano y sin bloquear la vista.** Así volver a mirar extiende la vista previa a 7 días (D46, D60) sin que la persona espere.
+  Cuesta una prueba de trabajo por visita. Si los límites rechazan la reapertura no se reintenta hasta la carga siguiente.
+- **El total sale siempre de `cotizar`** y se confirma con lo que se vio: el cupón y el correo no se editan mientras se confirma.
+- **La vista dentro del marco** lleva el token del alta en su dirección (lo tiene quien tiene el enlace), con `no-store` y sin `Referer`.
+  Si el token no vale, la aplicación genérica dibuja el «no disponible» del alta **en línea** y no redirige, porque el destino tiene
+  `frame-ancestors 'none'`; con textos propios del alta («Este enlace venció o no existe.»), no los del panel. `X-Robots-Tag` va en el proxy
+  de la aplicación genérica y la aplicación genérica toma `origenDelSitioDeAxs` de `packages/secciones` (`vistaPrevia/panel.ts`).
+
+**Por qué:** cierra el Foco 1 y la pregunta I3 e I4 de la revisión de la tarea 16 con lo que dicen el diseño, sección 7.6, D46 y D60.
+**Si está mal:** el motivo en la ruta de estado es un campo de más en una respuesta pública. [Decidido por Axs el 2026-12-29, a confirmar por
+Fabricio]
+
+## D95: «Elegí qué secciones se ven» se muestra como hecho en un sitio recién generado (2026-12-29)
+
+**Qué:** en «Primeros pasos» un sitio recién generado tiene hecho el paso «Elegí qué secciones se ven» (1 de 5 pasos), aunque el brief decía
+«todos los pasos sin hacer salvo el logo». La única regla de ese paso es no pasarse de los lugares del molde, y la plantilla entra.
+Mostrarlo sin hacer contradiría la tabla de la sección 11 del diseño y la regla de publicar. El test lo dice así. **Por qué:** el diseño
+manda sobre el brief y un paso pendiente que no impide publicar confundiría. **Si está mal:** un paso más en la lista. Se anota también que
+quien no tiene `cobros.ver` puede leer «Está todo listo» y que publicar falle por el cobro (como D57). [Decidido por Axs el 2026-12-29, a
+confirmar por Fabricio]
+
+## D96: Textos nuevos del recorrido, a confirmar (2026-12-29)
+
+**Qué:** las tareas 13 a 18 sumaron textos que el diseño no fija y que Fabricio tiene que mirar: «Condiciones del alta», «Esta página no
+existe.» y «Saltar al contenido» (tarea 13); los de `lib/textos.ts` de la pantalla de pago y «Tu vista previa se guarda hasta el …» (tarea
+16); el de «Revisar de nuevo» y su aviso (tarea 17); los textos propios del «no disponible» del alta (tarea 15). Los de los correos y las
+condiciones son parámetros y se cambian desde el panel (D29); los demás son código del sitio de Axs. **Por qué:** un texto que ve el público
+es producto. **Si está mal:** cambiar un texto de `lib/textos.ts`. [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+
+## D97: D68 y D75 se mantienen; qué queda confirmado y qué no (2026-12-29)
+
+**Qué:** D68 (no mandar `transferenciaRechazada` del 5 a un cliente en alta, lo reemplaza el correo propio del alta) se mantuvo tal como
+quedó escrito y se hizo en `correoDelSuceso` en la tarea 12. D75 se mantuvo y se afinó: **no se agregó una excepción de `localhost` a la
+regla https del 5 ni se instaló una autoridad certificadora local** (`next dev --experimental-https` baja `mkcert` y modifica el llavero,
+una acción de seguridad que Fabricio no aprobó). El recorrido en el navegador llega hasta «Pagar» con el `ProveedorFalso`, y la vuelta
+`https://` real se prueba con un túnel de `cloudflared` en la prueba en modo de prueba de Mercado Pago. **Por qué:** no cambiar la regla
+del 5 ni la máquina de quien ejecuta. **Si está mal:** volver a habilitar un correo (D68), o ver la redirección real recién en esa
+prueba (D75). [Decidido por Axs el 2026-12-28 y 2026-12-29, a confirmar por Fabricio]
