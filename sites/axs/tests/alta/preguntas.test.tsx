@@ -384,6 +384,11 @@ describe("lo que rechaza el CMS", () => {
     const formulario = el(raiz, "form[data-consulta]");
     expect(formulario.getAttribute("data-plan")).toBe("generico");
     expect(raiz.textContent).toContain(T.consulta.sinLugar);
+    // El botón que tenía el foco desapareció: el foco va al título de la consulta y el aviso se anuncia en una región de estado.
+    const titulo = el(formulario, "[data-titulo-del-paso]");
+    expect(document.activeElement).toBe(titulo);
+    expect(titulo.getAttribute("tabindex")).toBe("-1");
+    expect(el(raiz, "[role=status]").textContent).toBe(T.consulta.sinLugar);
     expect(el<HTMLInputElement>(raiz, "input[name=nombre]").value).toBe("Lucía Benítez");
     expect(el<HTMLInputElement>(raiz, "input[name=marca]").value).toBe("Aromas del Pilcomayo");
   });

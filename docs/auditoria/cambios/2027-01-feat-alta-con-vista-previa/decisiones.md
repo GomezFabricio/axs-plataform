@@ -843,3 +843,13 @@ condición o una línea. [Propuesta]
 
 **Por qué:** cada punto cierra algo de la tarea 14 o del Foco 5. **Si está mal:** el lote es una constante; la espera mínima, otra;
 el 503 es el único punto que pide cambiar de mecanismo. [Propuesta]
+
+**D82, ronda 1 de la revisión (2026-12-29):**
+- **Con el CMS caído `/alta` responde 200, no 503, y no se indexa.** Una página de Next no puede fijar un 503; en lugar del `error.tsx` (500,
+  en blanco sin JavaScript) la página dibuja el aviso «No pudimos cargar esta página.» con «Probar de nuevo» en el servidor, dentro del marco
+  (`NoDisponible`), y su `generateMetadata` pone `noindex`. `error.tsx` queda para errores inesperados. Reemplaza el punto del 500 de arriba.
+  El 503 de la sección 4 del diseño no se cumple: **a confirmar por Fabricio** (un 503 de verdad es un manejador de ruta o el proxy del 8).
+- **Las opciones se guardan 60 s en la memoria del servidor** (`lib/alta/opciones.ts`; lo que el CMS deja guardar): sin eso todas las visitas
+  compartían la dirección del servidor de Axs ante el límite de 60 por minuto del CMS, y la 61.ª cerraba la puerta a todas. Una falla no se guarda.
+- **Al pasar de las preguntas a la consulta, el foco va al título de la consulta** y el aviso se anuncia en una región `role="status"`
+  que ya estaba dibujada antes del cambio.

@@ -1,21 +1,33 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { FORMA_DE_LA_CLAVE_DEL_ALTA, leerParametrosDelAlta, type ParametrosDelAlta } from "@axs/cms-client/claves";
-import { obtenerOpcionesDelAlta, obtenerPrecios, type OpcionesCliente, type OpcionesDelAlta, type PreciosPublicos } from "@axs/cms-client";
+import { obtenerPrecios, type OpcionesCliente, type OpcionesDelAlta, type PreciosPublicos } from "@axs/cms-client";
 import { ElegirElPlan } from "@/components/alta/ElegirElPlan";
+import { NoDisponible } from "@/components/alta/NoDisponible";
 import { FormularioDeConsulta } from "@/components/alta/FormularioDeConsulta";
 import { Preguntas } from "@/components/alta/Preguntas";
 import { SeguirConLaVistaPrevia } from "@/components/alta/SeguirConLaVistaPrevia";
 import { direccionDelAlta } from "@/lib/alta/direccion";
+import { leerLasOpcionesDelAlta } from "@/lib/alta/opciones";
 import { opcionesDelCms } from "@/lib/cms";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 
-/** `/alta` sola es la puerta de entrada y la única página del alta que se indexa: el layout de `alta/` pone `noindex` al resto. */
-export const metadata: Metadata = {
-  title: `${TEXTOS_DEL_SITIO.alta.titulo} | ${TEXTOS_DEL_SITIO.marca}`,
-  robots: { index: true, follow: true },
-};
+/**
+ * `/alta` sola es la puerta de entrada y la única página del alta que se indexa: el layout de `alta/` pone `noindex` al resto. Con el CMS
+ * caído (la página dibuja el aviso con un 200) tampoco se indexa. Lee las opciones por la misma lectura que la página: una sola llamada.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const disponible = await leerLasOpcionesDelAlta(opcionesDelCms()).then(
+    () => true,
+    () => false,
+  );
+  return {
+    title: `${TEXTOS_DEL_SITIO.alta.titulo} | ${TEXTOS_DEL_SITIO.marca}`,
+    robots: disponible ? { index: true, follow: true } : { index: false, follow: false },
+  };
+}
 
 type ConsultaDeLaDireccion = Record<string, string | string[] | undefined>;
 
@@ -31,30 +43,56 @@ function consultaDe(parametros: ConsultaDeLaDireccion): URLSearchParams {
 /**
  * `GET /alta` (diseño, sección 4). Con un valor inválido en la dirección responde con una redirección 307 a `direccionDelAlta` de lo válido:
  * nunca un 404 ni un 500, un enlace roto no pierde a la persona. Después, según el plan: las preguntas (genérico), el formulario breve (a
- * medida, o genérico con el alta cerrada o al tope) o, sin plan, la elección del plan. Si el CMS no responde, la página falla y la
- * pantalla de error (`error.tsx`) dibuja el texto de la aplicación con «Probar de nuevo».
+ * medida, o genérico con el alta cerrada o al tope) o, sin plan, la elección del plan. Si el CMS no responde, la
+ * página dibuja el aviso `NoDisponible` en el servidor (200, sin indexar).
  */
 export default async function PaginaDelAlta({ searchParams }: { searchParams: Promise<ConsultaDeLaDireccion> }) {
   // Primero la dirección: leer `searchParams` es lo que hace dinámica a la página. Sin eso Next la intentaría armar al construir, sin CMS.
   const direccion = consultaDe(await searchParams);
   const cms = opcionesDelCms();
-  const opciones = await obtenerOpcionesDelAlta(cms);
+  const claveGuardada = (await cookies()).get("axs_alta")?.value;
+  const claveDeLaVistaPrevia = claveGuardada !== undefined && FORMA_DE_LA_CLAVE_DEL_ALTA.test(claveGuardada) ? claveGuardada : null;
+  // Sin el CMS no se sabe qué rubros hay, si hay lugar ni qué cuestan los planes: el aviso se dibuja acá, en el servidor (se ve sin
+  // JavaScript y dentro del marco), con un 200. `error.tsx` queda para lo que no se esperaba.
+  const noDisponible = (
+    <EsqueletoDelAlta encabezado={{ titulo: TEXTOS_DEL_SITIO.alta.titulo, bajada: TEXTOS_DEL_SITIO.alta.bajada }} clave={claveDeLaVistaPrevia}>
+      <NoDisponible direccion={direccion.size === 0 ? "/alta" : `/alta?${direccion.toString()}`} />
+    </EsqueletoDelAlta>
+  );
+
+  let opciones: OpcionesDelAlta;
+  try {
+    opciones = await leerLasOpcionesDelAlta(cms);
+  } catch {
+    return noDisponible;
+  }
   const { parametros, habiaInvalidos } = leerParametrosDelAlta(
     direccion,
     opciones.rubros.map(({ clave }) => clave),
   );
   if (habiaInvalidos) redirect(direccionDelAlta(parametros));
 
-  const claveGuardada = (await cookies()).get("axs_alta")?.value;
-  const claveDeLaVistaPrevia = claveGuardada !== undefined && FORMA_DE_LA_CLAVE_DEL_ALTA.test(claveGuardada) ? claveGuardada : null;
-
-  const vista = await vistaDe(parametros, opciones, cms);
+  let vista: Vista;
+  try {
+    vista = await vistaDe(parametros, opciones, cms);
+  } catch {
+    return noDisponible;
+  }
   const planDeLaConsulta = vista.tipo === "consulta" ? vista.plan : null;
   const encabezado =
     planDeLaConsulta === null
       ? { titulo: TEXTOS_DEL_SITIO.alta.titulo, bajada: TEXTOS_DEL_SITIO.alta.bajada }
       : { titulo: TEXTOS_DEL_SITIO.alta.consulta.titulo[planDeLaConsulta], bajada: TEXTOS_DEL_SITIO.alta.consulta.bajada[planDeLaConsulta] };
 
+  return (
+    <EsqueletoDelAlta encabezado={encabezado} clave={claveDeLaVistaPrevia}>
+      {dibujar(vista, parametros, opciones)}
+    </EsqueletoDelAlta>
+  );
+}
+
+/** El título y la bajada a la izquierda y, en la tarjeta de la derecha, lo que corresponda; arriba de ella, el aviso de la vista previa a medias. */
+function EsqueletoDelAlta({ encabezado, clave, children }: { encabezado: { titulo: string; bajada: string }; clave: string | null; children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-[87.5rem] px-[clamp(20px,5vw,56px)] pb-20 pt-6 lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-x-[clamp(48px,8vw,120px)]">
       <header className="mb-10 lg:mb-0 lg:pt-3">
@@ -64,9 +102,9 @@ export default async function PaginaDelAlta({ searchParams }: { searchParams: Pr
         <p className="m-0 mt-4 max-w-[34ch] text-lg leading-relaxed text-[var(--texto-secundario)]">{encabezado.bajada}</p>
       </header>
       <div className="min-w-0">
-        {claveDeLaVistaPrevia === null ? null : <SeguirConLaVistaPrevia clave={claveDeLaVistaPrevia} />}
+        {clave === null ? null : <SeguirConLaVistaPrevia clave={clave} />}
         <div className="rounded-[var(--radio-lg)] border border-[var(--borde)] bg-[var(--superficie)] p-[clamp(20px,4vw,40px)] shadow-[var(--sombra-formulario)]">
-          {dibujar(vista, parametros, opciones)}
+          {children}
         </div>
       </div>
     </div>

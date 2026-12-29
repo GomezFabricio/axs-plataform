@@ -67,6 +67,7 @@ export function FormularioDeConsulta({
   aviso,
   iniciales,
   conEncabezado = true,
+  enfocarElTitulo = false,
   dependencias,
 }: {
   plan: ClaveDePlan;
@@ -76,6 +77,11 @@ export function FormularioDeConsulta({
   iniciales?: { nombre?: string; marca?: string };
   /** Falso cuando la página ya tiene el título y la bajada de la consulta arriba (el aviso, si lo hay, se sigue mostrando). */
   conEncabezado?: boolean;
+  /**
+   * Verdadero cuando este formulario reemplaza a las preguntas porque el CMS dijo que no hay lugar: el botón que tenía el foco ya no está,
+   * y el foco va al título (como al cambiar de paso) para que quien usa teclado o lector de pantalla no vuelva al principio del documento.
+   */
+  enfocarElTitulo?: boolean;
   /** Solo para los tests: sin esto se usan las reales. */
   dependencias?: DependenciasDelAlta;
 }) {
@@ -103,6 +109,10 @@ export function FormularioDeConsulta({
   useEffect(() => {
     if (fase === "enviada") titulo.current?.focus();
   }, [fase]);
+
+  useEffect(() => {
+    if (enfocarElTitulo) titulo.current?.focus();
+  }, [enfocarElTitulo]);
 
   function cambiar(dato: Dato, valor: string): void {
     setDatos((anteriores) => ({ ...anteriores, [dato]: valor }));
@@ -164,7 +174,12 @@ export function FormularioDeConsulta({
   return (
     <form ref={formulario} noValidate data-consulta="" data-plan={plan} onSubmit={(evento) => void alEnviar(evento)} className="relative">
       {conEncabezado ? (
-        <h2 className="m-0 font-[family-name:var(--fuente-titulos)] text-[clamp(1.5rem,3.5vw,2rem)] font-semibold leading-tight tracking-tight text-[var(--texto)]">
+        <h2
+          ref={titulo}
+          data-titulo-del-paso=""
+          tabIndex={-1}
+          className="m-0 font-[family-name:var(--fuente-titulos)] text-[clamp(1.5rem,3.5vw,2rem)] font-semibold leading-tight tracking-tight text-[var(--texto)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--acento-texto)]"
+        >
           {T.consulta.titulo[plan]}
         </h2>
       ) : null}

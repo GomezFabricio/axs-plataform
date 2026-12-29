@@ -6,9 +6,9 @@ import { CLASE_DEL_BOTON_PRINCIPAL } from "@/components/alta/estilos";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 
 /**
- * Lo que se ve cuando el CMS no responde (diseño, sección 4: «un texto de la aplicación y Probar de nuevo»). La página falla en el
- * servidor, así que la respuesta es un error de servidor y no una página a medias; el marco (cabecera con el arrepentimiento y pie) sigue ahí.
- * «Probar de nuevo» pide la página otra vez al servidor y vuelve a dibujar.
+ * Lo que se ve cuando la página falla por algo que no se esperaba (un error al dibujar). El CMS caído no llega acá: `page.tsx` dibuja su
+ * propio aviso en el servidor (`NoDisponible`). Lleva el mismo texto y «Probar de nuevo», que pide la página otra vez al servidor y vuelve
+ * a dibujar; el marco (cabecera con el arrepentimiento y pie) sigue ahí.
  */
 export default function NoRespondio({ reset }: { error: Error; reset: () => void }) {
   const enrutador = useRouter();

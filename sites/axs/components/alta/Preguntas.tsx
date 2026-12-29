@@ -96,14 +96,26 @@ export function Preguntas({
     formulario.current?.querySelector<HTMLElement>(destino)?.focus();
   }, [foco]);
 
+  // La región de estado está siempre dibujada, en el mismo lugar, antes y después del cambio a la consulta: lo que se escribe en una región
+  // que ya existe se anuncia; una que aparece con el texto puesto no siempre.
+  const anuncio = (
+    <p role="status" className="sr-only">
+      {paraConsulta}
+    </p>
+  );
+
   if (paraConsulta !== null) {
     return (
-      <FormularioDeConsulta
-        plan="generico"
-        aviso={paraConsulta}
-        iniciales={{ nombre: respuestas.nombre.trim(), marca: respuestas.marca.trim() }}
-        dependencias={dependencias}
-      />
+      <>
+        {anuncio}
+        <FormularioDeConsulta
+          plan="generico"
+          aviso={paraConsulta}
+          enfocarElTitulo
+          iniciales={{ nombre: respuestas.nombre.trim(), marca: respuestas.marca.trim() }}
+          dependencias={dependencias}
+        />
+      </>
     );
   }
 
@@ -209,44 +221,47 @@ export function Preguntas({
         : T.navegacion.crear;
 
   return (
-    <form ref={formulario} noValidate onSubmit={(evento) => void alEnviar(evento)} className="relative">
-      <BarraDeAvance pasos={pasos.map((nombre) => T.pasos[nombre].nombre)} actual={indice} />
-      <div key={paso} className={cambioDePaso ? "entrada-de-paso" : undefined}>
-        {paso === "rubro" ? (
-          <PasoRubro rubros={opciones.rubros} valor={respuestas.rubro} alCambiar={(rubro) => cambiar({ rubro })} error={error} />
-        ) : null}
-        {paso === "nombre" ? <PasoNombre valor={respuestas.nombre} alCambiar={(nombre) => cambiar({ nombre })} error={error} /> : null}
-        {paso === "marca" ? (
-          <PasoMarca
-            rubro={respuestas.rubro!}
-            valor={respuestas.marca}
-            alCambiar={(marca) => cambiar({ marca })}
-            error={error}
-            alUsarMiNombre={() => cambiar({ marca: respuestas.nombre.trim() })}
-          />
-        ) : null}
-        {paso === "colores" ? (
-          <PasoColores
-            colores={opciones.colores}
-            elegidos={respuestas.colores}
-            alElegir={elegirColor}
-            prefiereOscuro={respuestas.prefiereOscuro}
-            alCambiarElFondo={(prefiereOscuro) => cambiar({ prefiereOscuro })}
-            error={error}
-          />
-        ) : null}
-      </div>
-      <Trampa valor={trampa} alCambiar={setTrampa} />
-      <div className="mt-8 flex flex-wrap items-center gap-3">
-        {indice > 0 ? (
-          <button type="button" onClick={volver} className={CLASE_DEL_BOTON_SECUNDARIO} disabled={ocupado}>
-            {T.navegacion.volver}
+    <>
+      {anuncio}
+      <form ref={formulario} noValidate onSubmit={(evento) => void alEnviar(evento)} className="relative">
+        <BarraDeAvance pasos={pasos.map((nombre) => T.pasos[nombre].nombre)} actual={indice} />
+        <div key={paso} className={cambioDePaso ? "entrada-de-paso" : undefined}>
+          {paso === "rubro" ? (
+            <PasoRubro rubros={opciones.rubros} valor={respuestas.rubro} alCambiar={(rubro) => cambiar({ rubro })} error={error} />
+          ) : null}
+          {paso === "nombre" ? <PasoNombre valor={respuestas.nombre} alCambiar={(nombre) => cambiar({ nombre })} error={error} /> : null}
+          {paso === "marca" ? (
+            <PasoMarca
+              rubro={respuestas.rubro!}
+              valor={respuestas.marca}
+              alCambiar={(marca) => cambiar({ marca })}
+              error={error}
+              alUsarMiNombre={() => cambiar({ marca: respuestas.nombre.trim() })}
+            />
+          ) : null}
+          {paso === "colores" ? (
+            <PasoColores
+              colores={opciones.colores}
+              elegidos={respuestas.colores}
+              alElegir={elegirColor}
+              prefiereOscuro={respuestas.prefiereOscuro}
+              alCambiarElFondo={(prefiereOscuro) => cambiar({ prefiereOscuro })}
+              error={error}
+            />
+          ) : null}
+        </div>
+        <Trampa valor={trampa} alCambiar={setTrampa} />
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          {indice > 0 ? (
+            <button type="button" onClick={volver} className={CLASE_DEL_BOTON_SECUNDARIO} disabled={ocupado}>
+              {T.navegacion.volver}
+            </button>
+          ) : null}
+          <button type="submit" aria-busy={ocupado || (esElUltimo && prueba.estado === "buscando")} className={CLASE_DEL_BOTON_PRINCIPAL}>
+            {etiquetaDelBoton}
           </button>
-        ) : null}
-        <button type="submit" aria-busy={ocupado || (esElUltimo && prueba.estado === "buscando")} className={CLASE_DEL_BOTON_PRINCIPAL}>
-          {etiquetaDelBoton}
-        </button>
-      </div>
-    </form>
+        </div>
+      </form>
+    </>
   );
 }

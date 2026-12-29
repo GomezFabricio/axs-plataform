@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OpcionesDelAlta, PreciosPublicos } from "@axs/cms-client";
 import { OPCIONES_DE_COLOR } from "@axs/cms-client/claves";
 import nextConfig from "../../next.config";
+import { olvidarLasOpciones } from "@/lib/alta/opciones";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 
 /**
@@ -84,6 +85,10 @@ async function responder(consulta: Consulta): Promise<{ redireccion: { direccion
   }
 }
 
+async function redirige(consulta: Consulta): Promise<void> {
+  expect("redireccion" in (await responder(consulta))).toBe(true);
+}
+
 async function documentoDe(consulta: Consulta): Promise<Document> {
   const respuesta = await responder(consulta);
   if (!("documento" in respuesta)) throw new Error(`Redirigió a ${respuesta.redireccion.direccion}`);
@@ -92,9 +97,12 @@ async function documentoDe(consulta: Consulta): Promise<Document> {
 
 beforeEach(() => {
   cookie.valor = undefined;
+  // Las opciones se guardan 60 s en la memoria del servidor: cada test arranca sin lo que dejó el anterior.
+  olvidarLasOpciones();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("los enlaces rotos redirigen con 307 a la dirección canónica, nunca 404 ni 500", () => {
@@ -226,10 +234,77 @@ describe("qué pantalla dibuja cada combinación", () => {
     expect(documento.querySelector("input[name=correo]")).toBeNull();
   });
 
-  it("si el CMS no responde, la página falla: la pantalla de error de la aplicación se dibuja con un 500, no una página a medias", async () => {
+  it("si el CMS no responde, la página dibuja el aviso en el servidor, dentro del marco y con «Probar de nuevo», sin tirar un error", async () => {
     cms({ opciones: null });
 
-    await expect(pagina({})).rejects.toThrow();
+    const arbol = await pagina({ plan: "generico" });
+    const { default: Marco } = await import("@/app/(marco)/layout");
+    const { DOMParser } = new Window();
+    const documento = new DOMParser().parseFromString(renderToStaticMarkup(Marco({ children: arbol })), "text/html") as unknown as Document;
+
+    expect(documento.querySelector("main")?.textContent).toContain(T.noRespondio.titulo);
+    expect(documento.querySelector("main")?.textContent).toContain(T.noRespondio.cuerpo);
+    expect(documento.querySelector('main a[href="/alta?plan=generico"]')?.textContent).toBe(T.errores.reintentar);
+    // El marco sigue ahí, con el botón de arrepentimiento en la cabecera y en el pie.
+    expect(documento.querySelector("header")?.querySelector('a[href="/legales/arrepentimiento"]')).not.toBeNull();
+    expect(documento.querySelector("footer")?.querySelector('a[href="/alta/condiciones"]')).not.toBeNull();
+    // Lo que no se pudo leer no se inventa: ni preguntas ni consulta.
+    expect(documento.querySelector("form")).toBeNull();
+  });
+
+  it("con el CMS caído la página no se indexa", async () => {
+    cms({ opciones: null });
+    const modulo = await import("@/app/(marco)/alta/page");
+
+    expect((await modulo.generateMetadata()).robots).toMatchObject({ index: false, follow: false });
+  });
+});
+
+describe("la lectura de las opciones se guarda 60 segundos en el servidor", () => {
+  const opcionesPedidas = (falso: ReturnType<typeof vi.fn>): number =>
+    falso.mock.calls.filter(([entrada]) => String(entrada).endsWith("/api/altas/opciones")).length;
+
+  it("dos pedidos dentro de la ventana hacen una sola llamada al CMS (todas las visitas comparten el límite del CMS)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-10T12:00:00Z") });
+    const falso = cms({ opciones: opciones() });
+
+    await documentoDe({ plan: "generico" });
+    vi.setSystemTime(new Date("2027-01-10T12:00:59Z"));
+    await documentoDe({ plan: "aMedida" });
+    await redirige({ plan: "AMEDIDA" });
+
+    expect(opcionesPedidas(falso)).toBe(1);
+  });
+
+  it("pasada la ventana vuelve a preguntar", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-10T12:00:00Z") });
+    const falso = cms({ opciones: opciones() });
+
+    await documentoDe({ plan: "generico" });
+    vi.setSystemTime(new Date("2027-01-10T12:01:01Z"));
+    await documentoDe({ plan: "generico" });
+
+    expect(opcionesPedidas(falso)).toBe(2);
+  });
+
+  it("una falla no se guarda: el pedido siguiente vuelve a intentar", async () => {
+    const falso = cms({ opciones: null });
+    await documentoDe({});
+    const bueno = cms({ opciones: opciones() });
+
+    const documento = await documentoDe({});
+
+    expect(documento.querySelector("a[href='/alta?plan=generico']")).not.toBeNull();
+    expect(opcionesPedidas(falso) + opcionesPedidas(bueno)).toBe(2);
+  });
+
+  it("la página y su metadata comparten la misma lectura", async () => {
+    const falso = cms({ opciones: opciones() });
+    const modulo = await import("@/app/(marco)/alta/page");
+
+    await Promise.all([documentoDe({}), modulo.generateMetadata()]);
+
+    expect(opcionesPedidas(falso)).toBe(1);
   });
 });
 
@@ -269,8 +344,10 @@ describe("no se indexa lo que no es la puerta de entrada", () => {
     const layout = await import("@/app/(marco)/alta/layout");
     const pagina = await import("@/app/(marco)/alta/page");
 
+    cms({ opciones: opciones() });
+
     expect(layout.metadata.robots).toMatchObject({ index: false, follow: false });
-    expect(pagina.metadata.robots).toMatchObject({ index: true });
+    expect((await pagina.generateMetadata()).robots).toMatchObject({ index: true });
   });
 
   it("todo lo que hay debajo de /alta lleva además X-Robots-Tag: noindex, nofollow, también las rutas que no son páginas", async () => {
