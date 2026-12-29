@@ -141,7 +141,7 @@ describe("la página /vista-previa/alta con un token que no vale", () => {
     expect(cms.obtenerVistaPreviaDelAlta).not.toHaveBeenCalled();
   });
 
-  it("dice lo del alta (volver a la página donde empezó) y nunca lo del panel («Volvé al panel…»)", async () => {
+  it("dice lo del alta y nunca lo del panel («Volvé al panel…»)", async () => {
     for (const token of [undefined, TOKEN]) {
       if (token === TOKEN) cms.obtenerVistaPreviaDelAlta.mockRejectedValue(new ErrorCms(404, "No se pudo obtener la vista previa"));
       const html = renderToStaticMarkup(await abrirPagina(token));

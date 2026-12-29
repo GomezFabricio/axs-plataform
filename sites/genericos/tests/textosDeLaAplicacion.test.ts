@@ -12,13 +12,11 @@ describe("los textos de la aplicación genérica", () => {
     expect(Object.keys(TEXTOS_DE_LA_APLICACION).sort()).toEqual(["errorGlobal", "explicacionDeLaVistaDelAlta", "explicacionDeLaVistaPrevia", "noEncontrado", "tituloDeLaVistaDelAlta", "tituloDeLaVistaPrevia", "volverAIntentar"]);
   });
 
-  it("los de la vista del alta no mandan al panel: la persona vuelve a la página donde empezó, y no llevan em-dash", () => {
-    expect(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaDelAlta).toBe("Esta vista previa ya no está disponible");
-    expect(TEXTOS_DE_LA_APLICACION.explicacionDeLaVistaDelAlta).toBe(
-      "Por seguridad, la vista previa dura pocos minutos. Volvé a la página donde armaste tu sitio y abrila de nuevo desde ahí.",
-    );
+  it("los de la vista del alta no mandan al panel ni dicen cuánto dura la vista previa, y no llevan em-dash", () => {
+    expect(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaDelAlta).toBe("No pudimos mostrar la vista previa");
+    expect(TEXTOS_DE_LA_APLICACION.explicacionDeLaVistaDelAlta).toBe("Recargá la página para verla de nuevo.");
     for (const texto of [TEXTOS_DE_LA_APLICACION.tituloDeLaVistaDelAlta, TEXTOS_DE_LA_APLICACION.explicacionDeLaVistaDelAlta]) {
-      expect(texto).not.toMatch(/panel|—/i);
+      expect(texto).not.toMatch(/panel|—|minuto|hora|dura|venci|disponible/i);
     }
   });
 
