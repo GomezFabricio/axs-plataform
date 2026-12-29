@@ -1,12 +1,15 @@
 import { TIPOS_DE_DECANTS, type TipoDeDecants } from "../catalogo/decants/claves";
 import { MAXIMO_DE_COMBOS } from "../catalogo/decants/esquemas";
 import { MOLDE_DECANTS } from "../catalogo/decants/molde";
+import { anclasDeProductos } from "../catalogo/producto";
 import {
   ETIQUETAS_DE_ESTACION,
   ETIQUETAS_DE_FAMILIA_OLFATIVA,
   ETIQUETAS_DE_GENERO,
   ETIQUETAS_DE_MOMENTO,
-  TEXTOS_DE_LAS_FOTOS_DE_PARTIDA,
+  LARGO_DE_LA_CIFRA_DE_UNA_MEDIDA,
+  LARGO_DEL_ROTULO_DE_UNA_MEDIDA,
+  MAXIMO_DE_MEDIDAS,
   TEXTOS_DE_PARTIDA_DEL_CATALOGO,
 } from "../catalogo/productos";
 import type { EstacionDelAnio, FamiliaOlfativa, Genero, MomentoDelDia } from "../catalogo/productos";
@@ -16,7 +19,7 @@ import { aLargo, varios } from "./marcaPersonal";
 /**
  * Los fixtures de las secciones exclusivas del sitio de decants y los diez perfumes de prueba (DP13 del sitio de decants): una
  * sección de cada tipo en cuatro estados, como los de los otros moldes, para el muestrario y los tests, y el contenido entero del
- * sitio de prueba (`contenidoDeDecants`, «Botella Abierta»), que carga `apps/cms/src/seed/decants.ts`.
+ * sitio de prueba (`contenidoDeDecants`, «Decants»), que carga `apps/cms/src/seed/decants.ts`.
  *
  * Todo combo de muestra lleva solo perfumes con algún precio: el molde oculta en todo el sitio lo que no tiene monto (D22), y un
  * combo con un perfume que desaparece no se entrega nunca (`perfumes` lo exige).
@@ -42,7 +45,7 @@ export type SeccionesDeDecants = { readonly [K in TipoDeDecants]: SeccionDe<K> }
  * Un perfume de prueba: lo que se carga en la colección de productos, en la forma del contrato y con su `slug` explícito (en
  * minúsculas, sin tildes, con guiones), con el que la carga busca su foto provisoria. Sin id ni foto: los pone quien lo carga.
  */
-export interface ProductoDeDecants extends Omit<Producto, "id" | "imagen" | "imagenIlustrativa" | "imagenDePrueba"> {
+export interface ProductoDeDecants extends Omit<Producto, "id" | "imagen" | "imagenIlustrativa" | "imagenDePrueba" | "imagenDelDecant" | "imagenDelDecantIlustrativa" | "ancla"> {
   slug: string;
 }
 
@@ -65,6 +68,24 @@ function presentaciones({ cinco, diez, frasco }: Montos): Producto["presentacion
   ];
 }
 
+/**
+ * La pirámide olfativa de cada perfume de prueba, por `slug`: la vitrina la dibuja en la ficha (DP3 del rediseño, una capa por campo
+ * con las notas separadas por comas). Son inventadas como los perfumes (D33): por eso el sitio de muestra deja vacía la fuente
+ * («Pirámide según Fragrantica.») y no se la firma a nadie.
+ */
+const PIRAMIDES: Readonly<Record<string, Producto["notas"]>> = {
+  "zahir-noir": { salida: "Pimienta negra, Cardamomo", corazon: "Cuero, Salvia", fondo: "Pachulí, Haba tonka, Ámbar" },
+  "ambar-wadi": { salida: "Canela, Mandarina", corazon: "Ámbar, Flor de naranjo", fondo: "Vainilla, Benjuí" },
+  "rosa-sahra": { salida: "Azafrán, Frambuesa", corazon: "Rosa, Geranio", fondo: "Almizcle, Sándalo" },
+  "noche-de-oud": { salida: "Cardamomo, Rosa", corazon: "Oud, Incienso", fondo: "Cedro, Ámbar" },
+  "jazmin-layali": { salida: "Pera, Bergamota", corazon: "Jazmín, Flor de azahar", fondo: "Almizcle blanco, Cedro" },
+  "dulce-sultan": { salida: "Dátil, Canela", corazon: "Praliné, Caramelo", fondo: "Vainilla, Haba tonka" },
+  "cedron-17": { salida: "Limón, Cedrón", corazon: "Menta, Jengibre", fondo: "Vetiver, Cedro" },
+  "patio-de-naranjos": { salida: "Naranja, Mandarina", corazon: "Flor de azahar, Pera", fondo: "Almizcle, Madera blanca" },
+  "qamar-blanc": { salida: "Lavanda, Bergamota", corazon: "Salvia, Geranio", fondo: "Cedro, Almizcle" },
+  "marea-baja": { salida: "Notas marinas, Menta", corazon: "Salvia, Geranio", fondo: "Ámbar gris, Musgo" },
+};
+
 function perfume(
   slug: string,
   nombre: string,
@@ -74,7 +95,6 @@ function perfume(
   notasSimples: string[],
   paraCuando: { momentos: MomentoDelDia[]; estaciones: EstacionDelAnio[]; frase: string | null },
   montos: Montos,
-  numeroDeBotella: string | null,
   descripcion: string,
 ): ProductoDeDecants {
   return {
@@ -85,14 +105,14 @@ function perfume(
     genero: { clave: genero, etiqueta: ETIQUETAS_DE_GENERO[genero] },
     familia: { clave: familia, etiqueta: ETIQUETAS_DE_FAMILIA_OLFATIVA[familia] },
     notasSimples,
-    notas: { salida: null, corazon: null, fondo: null },
+    notas: PIRAMIDES[slug] ?? { salida: null, corazon: null, fondo: null },
     paraCuando: {
       momentos: paraCuando.momentos.map((clave) => ({ clave, etiqueta: ETIQUETAS_DE_MOMENTO[clave] })),
       estaciones: paraCuando.estaciones.map((clave) => ({ clave, etiqueta: ETIQUETAS_DE_ESTACION[clave] })),
       frase: paraCuando.frase,
     },
     presentaciones: presentaciones(montos),
-    numeroDeBotella,
+    numeroDeBotella: null,
   };
 }
 
@@ -103,40 +123,40 @@ const QAMAR = "Maison Qamar";
 
 /**
  * Los diez perfumes de prueba, con sus precios de diciembre de 2026. Cuatro casas inventadas, notas simples, «para cuándo» (uno
- * con la frase), tres con número de botella y presentaciones de decant de 5 y de 10 ml: unas sin monto todavía (el catálogo las
+ * con la frase), sin número de botella (ningún sitio lo dibuja, D29) y presentaciones de decant de 5 y de 10 ml: unas sin monto todavía (el catálogo las
  * oculta, D22) y dos con frasco cerrado.
  */
 export const PRODUCTOS_DE_DECANTS: readonly ProductoDeDecants[] = [
   perfume("zahir-noir", "Zahir Noir", ZAHIR, "masculino", "amaderada", ["Cuero", "Pimienta negra", "Pachulí"],
     { momentos: ["noche"], estaciones: ["otono", "invierno"], frase: "Me lo pongo para las cenas de invierno." },
-    { cinco: 6400, diez: 11200, frasco: 87500 }, "B07", "Oscuro y seco, con mucha estela. Con dos toques alcanza."),
+    { cinco: 6400, diez: 11200, frasco: 87500 }, "Oscuro y seco, con mucha estela. Con dos toques alcanza."),
   perfume("ambar-wadi", "Ámbar Wadi", ZAHIR, "unisex", "oriental", ["Ámbar", "Vainilla", "Canela"],
     { momentos: ["dia", "noche"], estaciones: ["otono", "invierno"], frase: null },
-    { cinco: 5900, diez: 10300 }, "B12", "Un ámbar cálido que va de la mañana a la cena."),
+    { cinco: 5900, diez: 10300 }, "Un ámbar cálido que va de la mañana a la cena."),
   perfume("rosa-sahra", "Rosa Sahra", ZAHIR, "femenino", "floral", ["Rosa", "Azafrán", "Almizcle"],
     { momentos: ["dia"], estaciones: ["primavera"], frase: null },
-    { cinco: 5600, diez: null }, null, "Rosa con un toque de azafrán, dulce sin empalagar."),
+    { cinco: 5600, diez: null }, "Rosa con un toque de azafrán, dulce sin empalagar."),
   perfume("noche-de-oud", "Noche de Oud", LAYALI, "unisex", "amaderada", ["Oud", "Incienso", "Cedro"],
     { momentos: ["noche"], estaciones: ["invierno"], frase: null },
-    { cinco: 7100, diez: 12600, frasco: 98200 }, "C03", "Un oud limpio, menos animal que los clásicos."),
+    { cinco: 7100, diez: 12600, frasco: 98200 }, "Un oud limpio, menos animal que los clásicos."),
   perfume("jazmin-layali", "Jazmín Layali", LAYALI, "femenino", "floral", ["Jazmín", "Pera", "Almizcle blanco"],
     { momentos: ["dia"], estaciones: ["primavera", "verano"], frase: "Aguanta bien el calor de enero." },
-    { cinco: 5200, diez: 9400 }, null, "Floral blanco y liviano para el día."),
+    { cinco: 5200, diez: 9400 }, "Floral blanco y liviano para el día."),
   perfume("dulce-sultan", "Dulce Sultán", LAYALI, "unisex", "gourmand", ["Dátil", "Praliné", "Vainilla"],
     { momentos: ["noche"], estaciones: ["otono", "invierno"], frase: null },
-    { cinco: null, diez: null }, null, "Dulce y cremoso, como un postre. Todavía sin precio."),
+    { cinco: null, diez: null }, "Dulce y cremoso, como un postre. Todavía sin precio."),
   perfume("cedron-17", "Cedrón 17", CEDRON, "masculino", "citrica", ["Limón", "Cedrón", "Vetiver"],
     { momentos: ["dia"], estaciones: ["primavera", "verano"], frase: null },
-    { cinco: 4800, diez: 8600 }, "A21", "Cítrico fresco para la siesta de verano."),
+    { cinco: 4800, diez: 8600 }, "Cítrico fresco para la siesta de verano."),
   perfume("patio-de-naranjos", "Patio de Naranjos", CEDRON, "femenino", "frutal", ["Naranja", "Flor de azahar", "Pera"],
     { momentos: ["dia"], estaciones: ["primavera", "verano"], frase: null },
-    { cinco: 5000, diez: 9000 }, null, "Frutal y luminoso, con el azahar del patio."),
+    { cinco: 5000, diez: 9000 }, "Frutal y luminoso, con el azahar del patio."),
   perfume("qamar-blanc", "Qamar Blanc", QAMAR, "unisex", "aromatica", ["Lavanda", "Salvia", "Cedro"],
     { momentos: ["dia", "noche"], estaciones: ["primavera", "verano", "otono", "invierno"], frase: null },
-    { cinco: 5400, diez: 9800 }, null, "Aromático y limpio, para todo el año."),
+    { cinco: 5400, diez: 9800 }, "Aromático y limpio, para todo el año."),
   perfume("marea-baja", "Marea Baja", QAMAR, "masculino", "acuatica", ["Notas marinas", "Menta", "Ámbar gris"],
     { momentos: ["dia"], estaciones: ["verano"], frase: null },
-    { cinco: 5700, diez: null }, null, "Acuático y fresco, de todos los días."),
+    { cinco: 5700, diez: null }, "Acuático y fresco, de todos los días."),
 ];
 
 /** Una de las seis fotos del muestrario. */
@@ -154,7 +174,15 @@ function armado(producto: ProductoDeDecants): Producto {
     imagen: foto((posicion % 6) + 1, `Frasco de ${producto.nombre}, de ${producto.casa}`),
     imagenIlustrativa: false,
     imagenDePrueba: null,
+    imagenDelDecant: null,
+    imagenDelDecantIlustrativa: false,
+    ancla: anclaDelFixture(PRODUCTOS_DE_DECANTS, posicion + 1),
   };
+}
+
+/** El ancla que le toca a un perfume de prueba: la del CMS, con todos los perfumes del cliente y el id como posición desde 1. */
+function anclaDelFixture(perfumes: readonly ProductoDeDecants[], id: number): string {
+  return anclasDeProductos(perfumes.map(({ casa, nombre }, i) => ({ id: i + 1, casa, nombre }))).get(id)!;
 }
 
 /**
@@ -190,9 +218,14 @@ export const seccionesDeMuestraDeDecants: SeccionesDeDecants = {
     tipo: "decantsQueEs",
     variante: "fotoYExplicacion",
     titulo: "Qué es un decant",
-    explicacion: "Es una parte del perfume de la botella original, pasada a un frasquito de 5 o 10 ml para que lo pruebes en tu piel antes de decidir.",
-    frasco: "Si te enamoraste, cuando tenemos el frasco cerrado también te lo vendemos.",
-    imagen: foto(1, "Una botella de perfume y, al lado, el frasquito de 10 ml del que sale el decant"),
+    explicacion: "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
+    frasco: "Si te gustó, también te vendemos el frasco cerrado.",
+    medidas: [
+      { cifra: "5 ml", rotulo: "unas 60 atomizaciones" },
+      { cifra: "10 ml", rotulo: "unas 120 atomizaciones" },
+      { cifra: "100 ml", rotulo: "Frasco cerrado" },
+    ],
+    imagen: foto(1, "Una mano sostiene un frasquito de vidrio de 10 ml con atomizador y, detrás, la botella de la que sale el decant"),
     leyenda: "El decant, al lado de la botella de donde sale.",
     boton: boton("Ver los perfumes", "catalogo"),
   },
@@ -202,14 +235,14 @@ export const seccionesDeMuestraDeDecants: SeccionesDeDecants = {
     variante: "pasos",
     titulo: "Cómo pedir",
     pasos: [
-      { titulo: "Elegí el perfume", texto: "Mirá el catálogo y anotá cuál querés probar y en qué tamaño. Si dudás, preguntanos." },
-      { titulo: "Escribinos", texto: "Mandanos un mensaje por WhatsApp con tu pedido y coordinamos el día." },
-      { titulo: "Probalo en mano", texto: "Te lo entregamos en Formosa. Lo ves, lo olés y recién ahí lo pagás." },
+      { titulo: "Escribinos por WhatsApp", texto: "Contanos qué perfume querés probar y en qué tamaño. Si no sabés cuál, te recomendamos." },
+      { titulo: "La entrega", texto: "Coordinamos la entrega y te lo llevamos." },
+      { titulo: "Lo disfrutás", texto: "Disfrutás el perfume sin comprar el frasco entero. Si te gustó, también te vendemos el frasco cerrado." },
     ],
     mediosDePago: "Efectivo, transferencia o Mercado Pago.",
     zonaDeEntrega: "En mano, en el centro de Formosa. Coordinamos el lugar.",
     textos: { mediosDePago: "Cómo se paga", zonaDeEntrega: "Dónde entregamos" },
-    boton: { texto: "Hacer mi pedido", accion: WHATSAPP },
+    boton: { texto: "Escribinos", accion: WHATSAPP },
   },
   decantsCombos: {
     id: "decantsCombos",
@@ -247,6 +280,7 @@ export const seccionesMinimasDeDecants: SeccionesDeDecants = {
     titulo: "Qué es un decant",
     explicacion: "Un poco de perfume en un frasquito.",
     frasco: null,
+    medidas: [],
     imagen: null,
     leyenda: null,
     boton: null,
@@ -307,7 +341,11 @@ export const seccionesMaximasDeDecants: SeccionesDeDecants = {
     variante: "fotoYExplicacion",
     titulo: aLargo("Qué es un decant y por qué conviene probar el perfume antes de comprar el frasco", 60),
     explicacion: aLargo("Es una parte del perfume de la botella original, pasada a un frasquito de 5 o 10 ml para que lo pruebes en tu piel antes de decidir", 200),
-    frasco: aLargo("Si te enamoraste, cuando tenemos el frasco cerrado también te lo vendemos y te lo dejamos al mismo precio", 140),
+    frasco: aLargo("Si te enamoraste, también te vendemos el frasco cerrado y te lo dejamos al mismo precio que figura en la ficha del perfume", 140),
+    medidas: varios(MAXIMO_DE_MEDIDAS, (n) => ({
+      cifra: aLargo(`${n * 5} ml de un perfume`, LARGO_DE_LA_CIFRA_DE_UNA_MEDIDA),
+      rotulo: aLargo(`Decant de ${n * 5} ml que se pide por separado`, LARGO_DEL_ROTULO_DE_UNA_MEDIDA),
+    })),
     imagen: foto(1, "Una botella de perfume y, al lado, el frasquito de 10 ml del que sale el decant"),
     leyenda: aLargo("El decant, al lado de la botella original de donde sale, en la mesa del local", 80),
     boton: { texto: aLargo("Ver todos los perfumes", 28), accion: { tipo: "seccion", destino: "catalogo" } },
@@ -365,16 +403,19 @@ export const seccionesSinFotosDeDecants: SeccionesDeDecants = {
 export const PERFUMES_CON_PRECIO_DE_DECANTS: readonly Producto[] = PRODUCTOS_DE_DECANTS.flatMap((producto) => conSoloLoQueTienePrecio(armado(producto)) ?? []);
 
 /**
- * El contenido de «Botella Abierta», el sitio publicado de prueba del molde de decants (DP13): un negocio inventado de Formosa
- * que no es ninguno de los nombres que baraja el cliente. Lo carga `apps/cms/src/seed/decants.ts` (primero los perfumes, después el
- * sitio) y lo dibujan los tests del sitio.
+ * El contenido de «Decants», el sitio publicado de prueba del molde de decants (DP13): un negocio inventado de Formosa. El nombre es
+ * el provisorio de D5 del rediseño, hasta que el cliente defina el suyo. Lo carga `apps/cms/src/seed/decants.ts` (primero los
+ * perfumes, después el sitio) y lo dibujan los tests del sitio. Los textos son los de la maqueta aprobada (v5, sin leyendas).
  *
- * - **Muestra lo que el negocio mostraría**: portada, «Qué es un decant» (con su foto), el catálogo, los combos, «Cómo pedir», las
- *   preguntas y el contacto, en el orden del molde. No lleva opiniones (no se inventan personas, sección 15), promociones (ningún
- *   perfume tiene una real) ni las secciones de lujo (las suma Axs cuando haya material, DP12).
+ * - **Muestra lo que dice la maqueta, en su orden**: portada, «Qué es un decant» (con su foto y sus tres medidas), el catálogo en
+ *   vitrina con su ayuda, «Cómo pedir», las preguntas y el contacto con foto. No lleva combos (la maqueta no los tiene), opiniones
+ *   (no se inventan personas, sección 15), promociones (ningún perfume tiene una real) ni lo que arma Axs con material de lujo: la
+ *   pasarela de giros y la portada con giro las suma la carga con el material (tarea 16 del rediseño).
  * - **Dice que es una demo**: la nota del pie y un WhatsApp que no es de nadie, distinto al de las plantillas y al de los otros sitios.
- * - **Sus textos no repiten los de la plantilla** (`plantilla-de-decants.test.ts` lo ata): la regla del texto de ejemplo mira los de
- *   la plantilla, y este sitio se publica.
+ * - **Sus textos no repiten los de la plantilla que se reemplazan** (`plantilla-de-decants.test.ts` lo ata): la regla del texto de
+ *   ejemplo mira los de la plantilla, y este sitio se publica.
+ * - **Ningún texto de foto ilustrativa** (D8): los dos de los ajustes van vacíos, como los de la plantilla.
+ * - **La pirámide no cita fuente** (`fuenteDeLaPiramide` vacío): los perfumes son inventados y no son de Fragrantica.
  *
  * Las fotos son las del muestrario de la aplicación genérica (`/muestrario/foto-<n>.png`) y ninguna está marcada como ilustrativa.
  */
@@ -384,7 +425,7 @@ const CONSULTA_DE_UN_PERFUME = "Hola, vi el sitio y quiero consultar por el {pro
 export const contenidoDeDecants: ContenidoDeSitio = {
   slug: "decants",
   ajustes: {
-    nombre: "Botella Abierta",
+    nombre: "Decants",
     molde: "decants",
     paleta: "decantsBotella",
     estiloDeAnimacion: "suave",
@@ -392,7 +433,7 @@ export const contenidoDeDecants: ContenidoDeSitio = {
     // Ni el de las plantillas ni el de los otros sitios de muestra: no es de nadie.
     datosDeContacto: { whatsapp: "5493704000004", ubicacion: "Formosa", localidad: "Formosa", codigoDePais: "AR" },
     seo: {
-      titulo: "Botella Abierta · Perfumes árabes en decants de 5 y 10 ml",
+      titulo: "Decants · Perfumes árabes en decants de 5 y 10 ml",
       descripcion: "Perfumes árabes para probar en decants de 5 y 10 ml, con entrega en mano en Formosa. Algunos también en frasco.",
       descripcionAlCompartir: null,
       imagen: null,
@@ -400,62 +441,98 @@ export const contenidoDeDecants: ContenidoDeSitio = {
     bandera: null,
     cabecera: { boton: { texto: "Escribinos", accion: WHATSAPP }, logo: null },
     pie: {
-      nombre: "Botella Abierta",
+      nombre: "Decants",
       descripcion: "Perfumes para probar · Formosa",
       enlaces: [],
-      nota: "Sitio de demostración de Axs. Botella Abierta es un negocio inventado.",
+      nota: "Sitio de demostración de Axs. El nombre del negocio todavía es provisorio.",
     },
     botonFlotante: { accion: WHATSAPP },
     textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
-    textosDeFotos: { ...TEXTOS_DE_LAS_FOTOS_DE_PARTIDA },
+    // Vacíos: decants no muestra «Imagen ilustrativa» ni el aviso de la botella (D8 del rediseño). Con texto, la leyenda vuelve.
+    textosDeFotos: { ilustrativa: "", ilustrativaDetalle: "" },
   },
   secciones: [
     {
       id: "portada",
       tipo: "portada",
       variante: "retratoAlCostado",
-      copete: "Perfumes árabes en Formosa",
-      titulo: "Olé el perfume en tu piel antes de elegir el frasco",
-      bajada: "Un poco de cada botella, pasado a un frasquito de 5 o 10 ml. Lo ves y lo olés antes de pagar.",
+      copete: null,
+      titulo: "Probá el perfume antes de comprar el frasco.",
+      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para disfrutarlo sin comprar el frasco entero.",
       botonPrincipal: boton("Ver los perfumes", "catalogo"),
       botonSecundario: { texto: "Escribinos", accion: WHATSAPP },
       imagen: foto(2, "Dos frasquitos de perfume junto a la botella de la que salen, sobre una mesa de madera"),
+      enfasis: null,
+      giro: null,
+      textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
     },
-    seccionesDeMuestraDeDecants.decantsQueEs,
+    // La maqueta v5 no lleva pie de foto en «Qué es»: el sitio de muestra la deja sin leyenda (D8).
+    { ...seccionesDeMuestraDeDecants.decantsQueEs, leyenda: null },
     {
       id: "catalogo",
       tipo: "catalogo",
-      variante: "grilla",
-      titulo: "Los perfumes de la casa",
-      bajada: "Perfumes árabes en decants de 5 y 10 ml, y algunos en frasco entero.",
+      variante: "vitrina",
+      titulo: "Los perfumes",
+      bajada: "Cada decant sale del frasco del perfume, pasado a un frasquito de 5 o 10 ml.",
       mostrarFiltros: true,
       gruposDeFiltros: ["casa", "momento", "estacion"],
       minimoParaFiltros: MOLDE_DECANTS.minimoParaFiltros!,
       accion: WHATSAPP,
       mensajeDeConsulta: CONSULTA_DE_UN_PERFUME,
-      textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Nada con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
+      textos: {
+        todos: "Todos",
+        verMas: "Ver más",
+        sinResultados: "Nada con ese filtro.",
+        ...TEXTOS_DE_LA_FICHA,
+        ...TEXTOS_DE_PARTIDA_DEL_CATALOGO,
+        fuenteDeLaPiramide: "",
+      },
+      ayuda: {
+        titulo: "¿No sabés por cuál empezar?",
+        texto: "Si estás en Formosa, escribinos y te preparamos unas muestras para que pruebes antes de elegir.",
+        boton: "Escribinos",
+      },
       productos: [...PERFUMES_CON_PRECIO_DE_DECANTS],
     },
-    seccionesDeMuestraDeDecants.decantsCombos,
-    seccionesDeMuestraDeDecants.decantsComoPedir,
+    // La maqueta no pide los medios de pago ni la zona de entrega: «Cómo pedir» es solo los tres pasos y el botón.
+    { ...seccionesDeMuestraDeDecants.decantsComoPedir, mediosDePago: null, zonaDeEntrega: null },
     {
       id: "faq",
       tipo: "faq",
       variante: "acordeon",
-      titulo: "Lo que más nos preguntan",
+      titulo: "Preguntas",
       items: [
-        { pregunta: "¿Cómo sé de qué botella sale mi decant?", respuesta: "La botella tiene un número y ese número va en la etiqueta del frasquito. Si querés, te mostramos la botella al entregártelo." },
-        { pregunta: "¿Puedo pedir uno solo?", respuesta: "Sí. Cada decant se pide por separado, en 5 o en 10 ml, sin mínimo." },
-        { pregunta: "¿Dónde entregan?", respuesta: "En mano, en Formosa. Coordinamos el lugar por WhatsApp." },
+        {
+          pregunta: "¿Es original?",
+          respuesta:
+            "Lo pasamos del frasco del perfume a tu frasquito. En la ficha de cada perfume ves el decant junto al frasco del que sale.",
+        },
+        {
+          pregunta: "¿Cuánto dura?",
+          respuesta: "Depende de tu piel y del clima. Con el calor de Formosa, cualquier perfume dura menos: por eso conviene probarlo antes.",
+        },
+        {
+          pregunta: "¿Tienen el frasco?",
+          respuesta: "Sí. También vendemos el frasco cerrado: escribinos por WhatsApp y te pasamos el precio del perfume que quieras.",
+        },
+        {
+          pregunta: "¿Hacen envíos?",
+          respuesta: "Sí. A todo el país.",
+        },
+        {
+          pregunta: "¿Qué me recomendás?",
+          respuesta: "Contanos para cuándo lo querés (de día, de noche, para el verano) y qué perfumes te gustaron antes. Te pasamos dos o tres para probar.",
+        },
       ],
     },
     {
       id: "enlaces",
       tipo: "enlaces",
-      variante: "lista",
-      titulo: "Dónde encontrarnos",
-      bajada: "Atendemos por WhatsApp y entregamos en Formosa.",
-      enlaces: [{ texto: "Escribinos por WhatsApp", icono: "whatsapp-logo", accion: WHATSAPP, destacado: true }],
+      variante: "conFoto",
+      titulo: "Escribinos.",
+      bajada: "Estamos en Formosa.",
+      imagen: foto(3, "Una mano abierta con cuatro frasquitos de vidrio en la palma"),
+      enlaces: [{ texto: "WhatsApp", icono: "whatsapp-logo", accion: WHATSAPP, destacado: true }],
     },
   ],
 };

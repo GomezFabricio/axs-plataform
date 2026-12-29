@@ -3,6 +3,7 @@ import { PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
 import { PALETA_BANADO, PALETA_LAGUNA, PALETA_LAPACHO, PALETA_NOCHE } from "./marcaPersonal";
 import { PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
 import { PALETA_SABRINA_ALTERNATIVA, PALETA_SABRINA_CACAO, PALETA_SABRINA_ROSA } from "./sabrina";
+import { PALETAS_DE_ESTUDIO, variablesDelEstudio } from "./estudio";
 import { TOKENS_DE_PALETA, type Paleta, type PaletaDelCatalogo } from "./tipos";
 
 export {
@@ -36,6 +37,13 @@ export {
   PALETA_NOCHE,
 } from "./marcaPersonal";
 export { BASE_AZAHAR, BASE_IRIS, BASE_OUD, PALETA_AZAHAR, PALETA_IRIS, PALETA_OUD } from "./perfumes";
+export {
+  PALETAS_DE_ESTUDIO,
+  TOKENS_DEL_ESTUDIO,
+  variablesDelEstudio,
+  type PaletaDeEstudio,
+  type TokenDelEstudio,
+} from "./estudio";
 export { BASE_DECANTS_BOTELLA, BASE_DECANTS_NOCHE, PALETA_DECANTS_BOTELLA, PALETA_DECANTS_NOCHE } from "./decants";
 
 export { BASE_NEUTRA, PALETA_NEUTRA } from "./neutra";
@@ -115,8 +123,14 @@ export function esquemaDeColorDe(paleta: PaletaDelCatalogo): "dark" | null {
 /**
  * El `style` de la raíz de un sitio (`<html>`, o el contenedor de una vista previa): las variables de la paleta y, si es oscura,
  * `color-scheme: dark`. Con una clara son exactamente sus variables.
+ *
+ * Con la `clave` de una paleta que tiene banda de estudio (`PALETAS_DE_ESTUDIO`), suma además sus seis variables `--estudio*`. Sin
+ * clave, o con la de una paleta sin estudio, devuelve lo mismo que antes: el estilo de la raíz de Sabrina, de Rocío y de Acosta
+ * no cambia. La paleta no sabe su clave, por eso la pide quien la eligió (D7 del rediseño de los sitios, M3 del preflight).
  */
-export function estiloDeLaRaiz(paleta: PaletaDelCatalogo): Readonly<Record<string, string>> {
+export function estiloDeLaRaiz(paleta: PaletaDelCatalogo, clave?: ClavePaleta): Readonly<Record<string, string>> {
   const esquema = esquemaDeColorDe(paleta);
-  return esquema === null ? variablesDePaleta(paleta) : { ...variablesDePaleta(paleta), colorScheme: esquema };
+  const base = esquema === null ? variablesDePaleta(paleta) : { ...variablesDePaleta(paleta), colorScheme: esquema };
+  const estudio = clave !== undefined && Object.hasOwn(PALETAS_DE_ESTUDIO, clave) ? PALETAS_DE_ESTUDIO[clave] : undefined;
+  return estudio === undefined ? base : { ...base, ...variablesDelEstudio(estudio) };
 }

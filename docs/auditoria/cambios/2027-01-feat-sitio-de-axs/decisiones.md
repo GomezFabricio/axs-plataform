@@ -700,3 +700,41 @@ arrepentimiento) sigue en `axsDia` porque no lee el CMS (D35). Los valores de `a
 alternativa tipográfica de D16, Archivo, es la fuente de texto de decants en el #11 (su D24): deja de valer como
 alternativa, y la tipografía la elige la maqueta. **Si está mal:** sumar una paleta oscura al marco obliga al alta a leer
 el CMS (contra D57 del 6). [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+
+## D60: El ejemplo del plan a medida y de la lujo pasa de Casa Benítez a decants (2026-12-28; era la D54 de la rama del rediseño)
+
+**Qué:** Casa Benítez se quitó (D1 y D4 de `docs/auditoria/cambios/2027-01-feat-rediseno-de-sitios/`) y D6 de ese expediente
+manda que este proyecto use decants como ejemplo del plan a medida y de la sección de lujo. El `README.md`, el `diseño.md` y el
+`tareas.md` de esta carpeta ahora nombran decants (`sites/perfumerias/decants/`, `apps/cms/src/seed/decants.ts`, puerto 3105,
+`salida/decants.jpg`) donde decían Casa Benítez, con el mismo sentido: el ejemplo del a medida, la grabación del lujo (de la
+portada con giro y la pasarela de giros, no de la pasarela por tramos y el producto estrella), los detectores y el `Dockerfile`
+copiados, el sitio que no cambia entre antes y después y la captura de la tarea 6. Las entradas anteriores de este archivo (D11,
+D23, D46, D47, D51 y otras) **no se reescriben**: nombran a Casa Benítez porque así se decidieron, y se leen con esta nota.
+**Lo que cambia además:** el diseño decía que decants, como cliente real a medida, no aparecía como ejemplo sin permiso escrito;
+ahora aparece con su nombre provisorio «Decants» y sus datos de prueba (D5 del rediseño), y el nombre real del negocio y sus
+fotos propias siguen pidiendo ese permiso. La grabación de la tarea 11 necesita el material de los giros en `public/lujo/` de
+decants (`lujo:traer`, ADR-007), que vive fuera de git. **Por qué:** sin esta nota, el plan de este proyecto apuntaba a un sitio y
+a una carga que ya no existen. **Si está mal:** se vuelve a nombrar otro sitio a medida; la carga y el sitio de la tarea 6 son
+los únicos puntos que dependen del nombre. [Decidido por Axs el 2026-12-28, a confirmar por Fabricio]
+
+## D61: Las dos D54 al juntar el rediseño de los sitios (2026-12-29)
+
+**Qué:** la rama `feat/rediseno-de-sitios` (PR #11) le escribió a este archivo una D54 el 2026-12-28 (`cc17424`), y esta
+rama escribió la suya el 2026-12-29 (`2ff85e1`) sin conocer aquella, por estar fuera de la cadena. Al juntar el #11 en
+`feat/sitio-de-axs` las dos quedan sin perder texto. La correspondencia:
+
+| En la rama del rediseño | En este archivo, desde la junta |
+|---|---|
+| D54 «El ejemplo del plan a medida y de la lujo pasa de Casa Benítez a decants» (2026-12-28) | **D60**, con el texto igual y solo el título renumerado |
+| (no existía) | **D54** «Casa Benítez ya no existe: el ejemplo a medida y el lujo salen de decants, y Sabrina es el segundo» (2026-12-29), sin cambios |
+
+Se renumeró la del rediseño y no la de acá porque D54 a D59 de esta rama ya los citan el `README.md`, el `diseño.md`, el
+`tareas.md` de este expediente y el informe de la puesta al día; la del rediseño la citan solo, como «el detalle está en su
+D54», el `README.md` (línea 42) y D28 (punto 5) del expediente del rediseño, que hablan de que este proyecto usa decants
+como ejemplo: las dos D54 dicen eso, así que esas citas se leen igual con cualquiera de las dos. Donde D60 y D54 discrepan
+manda D54, que es la más nueva y está escrita contra el código de esta cadena (Sabrina como segundo ejemplo, la grabación
+del lujo estática hasta que haya material). Lo que D60 nombra del código del rediseño ya está en esta cadena: `CARPETA_PROVISORIA_DE_DECANTS` existe, y
+`generacion` está hoy en `seed/decants.ts:469` (D60 dice 471 y D54 dice 303, cada una del código que leyó).
+La tarea 1 anota lo suyo desde la entrada que siga a la última de este archivo, no desde D60 como decía el párrafo que
+abre D54. **Por qué:** el archivo es append-only y ninguna de las dos se pierde. **Si está mal:** se
+corrige con una entrada nueva; ninguna de las dos se reescribe. [Decidido por Axs el 2026-12-29]

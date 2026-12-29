@@ -35,7 +35,7 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
  * baja ya se niega, y también cada una de las demás, sin tocar el esquema.
  */
 
-const TANDA = migracionesEntre("_marca_personal_valores", "_coleccion_de_altas");
+const TANDA = migracionesEntre("_marca_personal_valores", "_rediseno_contador");
 /** Como las baja Payload: de la más nueva a la más vieja. */
 const AL_BAJAR = [...TANDA].reverse();
 
@@ -68,7 +68,7 @@ async function cadaUnaSeNiega(mensaje: string): Promise<void> {
 }
 
 describe("la tanda de los moldes al bajar", () => {
-  it("son las catorce de los dos moldes, las ocho de decants, la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, la del link de los cobros, la de la resolución de las transferencias, la de los avisos que no salieron, la de los intentos de cancelar, la del diseño empezado, la de los pedidos de arrepentimiento la del registro del contenido borrado, la de la franja del débito sin autorizar, la de las credenciales de Mercado Pago y la de los permisos de altas, que es la última registrada", () => {
+  it("son las catorce de los dos moldes, las ocho de decants, las dieciocho de cobros y del alta (de la de los permisos de cobros a la de la colección de altas) y las cinco del rediseño, y la última registrada es la del contador de la vitrina", () => {
     expect(TANDA.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
       "marca_personal_valores",
       "marca_personal_bloques",
@@ -110,6 +110,11 @@ describe("la tanda de los moldes al bajar", () => {
       "permisos_de_altas_valores",
       "parametros_de_altas",
       "coleccion_de_altas",
+      "rediseno_productos",
+      "rediseno_valores",
+      "rediseno_portada",
+      "rediseno_secciones",
+      "rediseno_contador",
     ]);
     expect(migrations.at(-1)?.name).toBe(TANDA.at(-1)?.name);
   });

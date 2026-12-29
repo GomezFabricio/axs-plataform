@@ -3,6 +3,7 @@ import { armarMolde, MOLDES, NOMBRE_PROVISORIO_DE_DECANTS, PLANTILLAS, VARIANTES
 import { Sitios } from "@/collections/Sitios";
 import { datosDeLaPlantilla } from "@/secciones/plantilla";
 import { BLOQUES } from "@/secciones/bloques";
+import { MENSAJE_DEL_ENFASIS } from "@/secciones/bloques/portada";
 import { incumplimientosDeCadaGuardado, type Incumplimiento } from "@/secciones/reglas/cadaGuardado";
 import { incumplimientosDeForma } from "@/secciones/reglas/forma";
 import type { ContextoDePublicacion } from "@/secciones/reglas/contexto";
@@ -134,6 +135,12 @@ describe("la regla de cada incumplimiento de publicación", () => {
     });
   });
 
+  it("una pasarela de giros sin un catálogo en vitrina: pasarelaDeGiros", () => {
+    const datos = { molde: "decants", secciones: [seccion("pasarelaDeProductos", "giros")] };
+
+    expect(reglasDe(datos, { productosActivos: 3 }, MOLDES.decants)).toContain("pasarelaDeGiros");
+  });
+
   it("un botón hacia una sección que no se ve: accionHaciaSeccion", () => {
     const datos = documentoDeSabrina();
     const lugar = indiceDe(datos, "sabrinaPilares");
@@ -154,6 +161,13 @@ describe("la regla de cada incumplimiento de cada guardado", () => {
     const datos = { molde: "marcaPersonal", secciones: [{ blockType: "faq", variante: "acordeon", visible: true, items: [{ pregunta: "x".repeat(5_000) }] }] };
 
     expect(incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES).map(({ regla }) => regla)).toContain("campo");
+  });
+
+  it("un énfasis que no es parte del título de la portada con giro: campo", () => {
+    const datos = { molde: "decants", secciones: [{ blockType: "portada", variante: "giro", visible: true, titulo: "Perfumes de nicho", enfasis: "verano" }] };
+    const delEnfasis = incumplimientosDeCadaGuardado(datos, Sitios.fields, BLOQUES).filter(({ mensaje }) => mensaje === MENSAJE_DEL_ENFASIS);
+
+    expect(delEnfasis.map(({ regla }) => regla)).toEqual(["campo"]);
   });
 
   it("un valor con la forma que no es: forma", () => {

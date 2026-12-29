@@ -12,6 +12,17 @@ import { paletaDe } from "@/lib/metadatos";
 import { REGISTRO_DE_SABRINA } from "@/lib/registro";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
+
+/**
+ * Las variantes que suma el rediseño de los sitios (DP1 del rediseño) y que el molde de Sabrina no ofrece: Sabrina no cambia. Su
+ * registro no las dibuja y el molde no las lista; las ofrece el de decants (tarea 5). Cada una sale de acá cuando el molde la pida.
+ */
+const DEL_REDISENO: Partial<Record<TipoDeSeccion, readonly string[]>> = { enlaces: ["conFoto"] };
+
+/** Las variantes del catálogo de un tipo, sin las nuevas del rediseño: las que el molde de Sabrina ofrece y su registro dibuja. */
+function variantesDeHoy(tipo: TipoDeSeccion): string[] {
+  return VARIANTES[tipo].filter((variante) => !(DEL_REDISENO[tipo] ?? []).includes(variante));
+}
 /**
  * Las variables que pone el sitio y no la paleta: las de `TOKENS_QUE_PONE_EL_SITIO` y toda variable que `globals.css`
  * declara, en cualquier regla y no solo en `:root` (la expresión toma cada línea `--nombre:` de la hoja).
@@ -37,8 +48,8 @@ describe("registro de Sabrina", () => {
   it("el molde de Sabrina ofrece galería, contenidos, cifras y enlaces, y cada variante tiene componente en su registro", () => {
     for (const tipo of ["galeria", "contenidos", "cifras", "enlaces"] as const) {
       expect(Object.keys(MOLDE_SABRINA.tipos), tipo).toContain(tipo);
-      expect(MOLDE_SABRINA.tipos[tipo], tipo).toEqual([...VARIANTES[tipo]]);
-      for (const variante of VARIANTES[tipo]) {
+      expect(MOLDE_SABRINA.tipos[tipo], tipo).toEqual(variantesDeHoy(tipo));
+      for (const variante of variantesDeHoy(tipo)) {
         const componente = (REGISTRO_DE_SABRINA as Record<string, Record<string, unknown> | undefined>)[tipo]?.[variante];
         expect(typeof componente, `${tipo}.${variante}`).toBe("function");
       }

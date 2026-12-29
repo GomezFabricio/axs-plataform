@@ -170,6 +170,18 @@ describe("avisosDeVistaPrevia", () => {
     ]);
   });
 
+  it("un enlace de la variante con foto no pide el ícono (el panel no lo muestra); en una lista, sí", () => {
+    const enlaceSinIcono = { texto: "WhatsApp", accion: { tipo: "whatsapp", mensaje: null }, destacado: false };
+    const conVariante = (variante: string) => {
+      const datos = documento();
+      datos.secciones.push({ blockType: "enlaces", variante, visible: true, titulo: "Escribinos.", imagen: 1, enlaces: [enlaceSinIcono] });
+      return avisosDe(datos).filter((aviso) => aviso.includes("Ícono"));
+    };
+
+    expect(conVariante("conFoto")).toEqual([]);
+    expect(conVariante("lista")).toEqual(["Falta completar «Ícono» en «Enlaces»."]);
+  });
+
   it("no repite el mismo aviso", () => {
     const datos = documento();
     const faq = datos.secciones[indiceDe(datos, "faq")]!;
@@ -278,5 +290,26 @@ describe("un archivo que no es del cliente del sitio (vista al costado, pendient
 
   it("uno que no es de una sección ni de un grupo con nombre se avisa sin lugar", () => {
     expect(conAjenos(documento(), ["imagenSuelta"])).toEqual([MENSAJE_DEL_ARCHIVO_AJENO]);
+  });
+});
+
+describe("los textos del número de botella no se piden (D29)", () => {
+  const delMolde = armarMolde({ ...MOLDES.perfumes, tipos: { ...MOLDES.perfumes.tipos, catalogo: VARIANTES.catalogo } });
+
+  function avisosDelCatalogo(variante: string, textos: Record<string, string>): string[] {
+    const datos = { ...documento(), molde: "perfumes", paleta: "azahar" };
+    datos.secciones = [{ blockType: "catalogo", variante, visible: true, titulo: "Los perfumes", textos }];
+    return avisosDeVistaPrevia(datos, delMolde, Sitios.fields, BLOQUES, SIN_LIMITE).filter((aviso) => aviso.includes("«Catálogo»") || aviso.includes("«Los perfumes»"));
+  }
+
+  const DEL_NUMERO = ["Texto de la botella", "Rótulo de la botella en uso", "Ayuda del número de botella"];
+
+  it("vacíos, ni en la vitrina ni en las demás variantes se avisan; uno que sí se muestra, en la vitrina, sí", () => {
+    const vacios = { botella: "", botellaEnUso: "", botellaAyuda: "", etiquetaLeyenda: "", verLaFicha: "" };
+    for (const variante of ["vitrina", "grilla", "lista"]) {
+      const avisos = avisosDelCatalogo(variante, vacios).join("\n");
+      for (const etiqueta of DEL_NUMERO) expect(avisos, `${variante}: ${etiqueta}`).not.toContain(etiqueta);
+    }
+    expect(avisosDelCatalogo("vitrina", vacios).join("\n")).toContain("Botón de la ficha");
   });
 });

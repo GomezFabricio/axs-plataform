@@ -3,7 +3,7 @@ import type { Payload } from "payload";
 import { ContenidoDeSitioSchema, type ContenidoDeSitio } from "@axs/cms-client";
 import { servicioDisponible } from "../../cobros/servicios/servicioDisponible";
 import { textoDelSitioNoDisponible } from "../../globals/Parametros";
-import { productosParaLasSecciones } from "../productosDelSitio";
+import { anclasDelSitio, productosParaLasSecciones } from "../productosDelSitio";
 import { armarContenidoDeSitio, bloquesQueSeMuestran } from "./armarContenido";
 
 /**
@@ -60,8 +60,10 @@ export async function leerContenidoPublicado(payload: Payload, slug: string): Pr
     return { estado: "noDisponible", mensaje: await textoDelSitioNoDisponible(payload) };
   }
 
-  const productos = await productosParaLasSecciones(await createLocalReq({}, payload), sitio, bloquesQueSeMuestran(sitio), { publico: true });
-  const validado = ContenidoDeSitioSchema.safeParse(armarContenidoDeSitio(sitio, clienta, { ahora: new Date(), vistaPrevia: false, productos }));
+  const req = await createLocalReq({}, payload);
+  const productos = await productosParaLasSecciones(req, sitio, bloquesQueSeMuestran(sitio), { publico: true });
+  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(req, sitio);
+  const validado = ContenidoDeSitioSchema.safeParse(armarContenidoDeSitio(sitio, clienta, { ahora: new Date(), vistaPrevia: false, productos, anclas }));
   if (!validado.success) {
     return { estado: "invalido", rutas: validado.error.issues.map((problema) => problema.path.join(".")) };
   }

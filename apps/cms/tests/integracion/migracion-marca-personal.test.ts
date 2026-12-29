@@ -52,6 +52,23 @@ const POSTERIORES_DE_LOS_TIPOS = [
   // La nota de la pasarela (tarea 17 del sitio de decants): una columna de las tablas de la pasarela, que la de bloques de lujo suelta y
   // vuelve a crear sin ella. Es la última registrada: baja antes que todas y sube después.
   ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
+  // La foto del decant (tarea 1 del rediseño de los sitios): una columna de `productos`, que la de productos suelta con `CASCADE` y vuelve
+  // a crear sin ella. Baja antes que todas las anteriores y sube después.
+  ...migracionesEntre("_rediseno_productos", "_rediseno_productos"),
+  // Las variantes del rediseño (tarea 2 del rediseño de los sitios): suman `giro` y `conFoto` a los tipos de la variante de la portada y
+  // de los enlaces, que la de bloques de este molde suelta y vuelve a crear sin ellos. Es la última registrada: baja antes que todas y
+  // sube después.
+  ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
+  // La portada con giro (tarea 3 del rediseño de los sitios): columnas de las tablas de la portada, que la de bloques de este molde suelta
+  // y vuelve a crear sin ellas, y una clave foránea a `productos`. Es la última registrada: baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_portada", "_rediseno_portada"),
+  // Los campos de las secciones del rediseño (tarea 4): columnas de las tablas del catálogo, la pasarela y los enlaces (con una clave
+  // foránea a `medios`) y las medidas de «Qué es», que la de bloques de este molde suelta y vuelve a crear sin ellas. Es la última
+  // registrada: baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
+  // El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): dos columnas de las tablas del catálogo. Es la última registrada:
+  // baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_contador", "_rediseno_contador"),
 ];
 
 /** Los tipos enumerados a los que la migración de valores les suma valores. */

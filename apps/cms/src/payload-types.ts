@@ -254,7 +254,7 @@ export interface Medio {
   id: number;
   textoAlternativo: string;
   /**
-   * Marcala si no es una foto real del producto. El sitio la muestra con una leyenda y solo puede ser la foto de un producto. Solo Axs puede sacarle la marca.
+   * Marcala si no es una foto real del producto: así se sabe qué fotos cambiar cuando lleguen las propias. En la mayoría de los sitios va solo como la foto de un producto, con una leyenda. Solo Axs puede sacarle la marca.
    */
   esIlustrativa?: boolean | null;
   /**
@@ -443,13 +443,17 @@ export interface Proposito {
  * via the `definition` "portada".
  */
 export interface Portada {
-  variante: 'retratoAlCostado' | 'fotoCompleta';
+  variante: 'retratoAlCostado' | 'fotoCompleta' | 'giro';
   visible?: boolean | null;
   /**
    * Una línea chica arriba del título. Puede quedar vacía.
    */
   copete?: string | null;
   titulo: string;
+  /**
+   * Una parte del título, escrita igual, que se ve en cursiva. Puede quedar vacía.
+   */
+  enfasis?: string | null;
   bajada: string;
   botonPrincipal: {
     texto: string;
@@ -551,9 +555,120 @@ export interface Portada {
    * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen: number | Medio;
+  producto?: (number | null) | Producto;
+  /**
+   * La clave del material de lujo de este producto. La elige Axs.
+   */
+  material?: string | null;
+  /**
+   * Lo que dicen los controles del giro: pausarlo, seguirlo y, con menos movimiento, verlo.
+   */
+  textos?: {
+    pausar: string;
+    seguir: string;
+    verElGiro: string;
+  };
   id?: string | null;
   blockName?: string | null;
   blockType: 'portada';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "productos".
+ */
+export interface Producto {
+  id: number;
+  _order?: string | null;
+  nombre: string;
+  /**
+   * La marca del perfume.
+   */
+  casa: string;
+  descripcion?: string | null;
+  /**
+   * Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha.
+   */
+  notasSimples?:
+    | {
+        nota: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Separalas con comas, por ejemplo «Manzana, Canela, Bergamota». La ficha las muestra una por una.
+   */
+  notas?: {
+    salida?: string | null;
+    corazon?: string | null;
+    fondo?: string | null;
+  };
+  paraCuando?: {
+    momentos?: ('dia' | 'noche')[] | null;
+    /**
+     * Para «todo el año», marcá las cuatro.
+     */
+    estaciones?: ('primavera' | 'verano' | 'otono' | 'invierno')[] | null;
+    /**
+     * Cómo lo dicen ustedes, por ejemplo «Día · oficina». Si está, la ficha la muestra en lugar de la frase armada.
+     */
+    frase?: string | null;
+  };
+  presentaciones: {
+    /**
+     * Por ejemplo, «100 ml» o «Decant 10 ml».
+     */
+    etiqueta: string;
+    precio?: {
+      /**
+       * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
+       */
+      monto?: number | null;
+      desde?: boolean | null;
+      /**
+       * Opcional. Sin centavos. Tiene que ser menor que el precio.
+       */
+      promocional?: number | null;
+      /**
+       * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
+       */
+      promocionHasta?: string | null;
+    };
+    id?: string | null;
+  }[];
+  /**
+   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
+  /**
+   * El decant solo o junto al frasco. Se ve en la ficha, al lado de la foto 1, y al pasar el puntero por la tarjeta.
+   */
+  imagenDelDecant?: (number | null) | Medio;
+  /**
+   * La foto del decant junto a la botella de la que sale.
+   */
+  imagenDePrueba?: (number | null) | Medio;
+  numeroDeBotella?: string | null;
+  /**
+   * Sin este dato, el perfume no aparece al filtrar por género.
+   */
+  genero?: ('femenino' | 'masculino' | 'unisex') | null;
+  /**
+   * Sin este dato, el perfume no aparece al filtrar por familia.
+   */
+  familia?:
+    | ('floral' | 'frutal' | 'citrica' | 'amaderada' | 'oriental' | 'gourmand' | 'aromatica' | 'acuatica' | 'chipre')
+    | null;
+  /**
+   * Desmarcalo para sacarlo del sitio sin borrarlo.
+   */
+  activo?: boolean | null;
+  deEjemplo?: boolean | null;
+  /**
+   * Cliente al que pertenece este producto.
+   */
+  clienta?: (number | null) | Clienta;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -588,71 +703,78 @@ export interface Galeria {
  * via the `definition` "enlaces".
  */
 export interface Enlaces {
-  variante: 'lista' | 'columnas';
+  variante: 'lista' | 'columnas' | 'conFoto';
   visible?: boolean | null;
   titulo?: string | null;
   bajada?: string | null;
+  /**
+   * Se ve en el diseño «Con foto». Formatos: JPG, PNG, WebP o AVIF.
+   */
+  imagen?: (number | null) | Medio;
   /**
    * Hasta 10 enlaces, en el orden en que se ven.
    */
   enlaces?:
     | {
         texto: string;
-        icono:
-          | 'arrow-right'
-          | 'briefcase'
-          | 'calendar-blank'
-          | 'calendar-check'
-          | 'camera'
-          | 'chalkboard-simple'
-          | 'chart-line-up'
-          | 'chat-circle-text'
-          | 'check-circle'
-          | 'coffee'
-          | 'confetti'
-          | 'envelope-simple'
-          | 'eye'
-          | 'facebook-logo'
-          | 'flower'
-          | 'flower-lotus'
-          | 'gift'
-          | 'globe'
-          | 'hand-heart'
-          | 'handshake'
-          | 'heart'
-          | 'heart-straight'
-          | 'house'
-          | 'image'
-          | 'instagram-logo'
-          | 'lightbulb'
-          | 'link'
-          | 'linkedin-logo'
-          | 'map-pin'
-          | 'megaphone'
-          | 'microphone'
-          | 'music-notes'
-          | 'palette'
-          | 'phone'
-          | 'pinterest-logo'
-          | 'play'
-          | 'presentation-chart'
-          | 'quotes'
-          | 'rocket'
-          | 'shopping-bag'
-          | 'smiley'
-          | 'sparkle'
-          | 'spotify-logo'
-          | 'star'
-          | 'storefront'
-          | 'sun'
-          | 'target'
-          | 'tiktok-logo'
-          | 'users'
-          | 'users-three'
-          | 'video-camera'
-          | 'whatsapp-logo'
-          | 'x-logo'
-          | 'youtube-logo';
+        icono?:
+          | (
+              | 'arrow-right'
+              | 'briefcase'
+              | 'calendar-blank'
+              | 'calendar-check'
+              | 'camera'
+              | 'chalkboard-simple'
+              | 'chart-line-up'
+              | 'chat-circle-text'
+              | 'check-circle'
+              | 'coffee'
+              | 'confetti'
+              | 'envelope-simple'
+              | 'eye'
+              | 'facebook-logo'
+              | 'flower'
+              | 'flower-lotus'
+              | 'gift'
+              | 'globe'
+              | 'hand-heart'
+              | 'handshake'
+              | 'heart'
+              | 'heart-straight'
+              | 'house'
+              | 'image'
+              | 'instagram-logo'
+              | 'lightbulb'
+              | 'link'
+              | 'linkedin-logo'
+              | 'map-pin'
+              | 'megaphone'
+              | 'microphone'
+              | 'music-notes'
+              | 'palette'
+              | 'phone'
+              | 'pinterest-logo'
+              | 'play'
+              | 'presentation-chart'
+              | 'quotes'
+              | 'rocket'
+              | 'shopping-bag'
+              | 'smiley'
+              | 'sparkle'
+              | 'spotify-logo'
+              | 'star'
+              | 'storefront'
+              | 'sun'
+              | 'target'
+              | 'tiktok-logo'
+              | 'users'
+              | 'users-three'
+              | 'video-camera'
+              | 'whatsapp-logo'
+              | 'x-logo'
+              | 'youtube-logo'
+            )
+          | null;
         accion: {
           tipo: 'whatsapp' | 'enlace' | 'seccion';
           /**
@@ -928,7 +1050,7 @@ export interface Contenidos {
  * via the `definition` "catalogo".
  */
 export interface Catalogo {
-  variante: 'grilla' | 'lista';
+  variante: 'grilla' | 'lista' | 'vitrina';
   visible?: boolean | null;
   titulo: string;
   bajada?: string | null;
@@ -1010,13 +1132,61 @@ export interface Catalogo {
      */
     paraCuando: string;
     /**
-     * Va junto a la foto de prueba. {numero} se cambia por el número de la botella. Ej: Botella {numero}
+     * Ya no se usa: el número de botella no se muestra en ningún sitio.
      */
-    botella: string;
+    botella?: string | null;
     /**
      * Va debajo de la foto de prueba. Ej: El decant junto a la botella de la que sale.
      */
     prueba: string;
+    verLaFicha?: string | null;
+    presentacion?: string | null;
+    piramide?: string | null;
+    botellaEnUso?: string | null;
+    /**
+     * Va junto al título de las notas de salida de la ficha. Ej: lo primero que olés
+     */
+    salidaCuando?: string | null;
+    /**
+     * Va junto al título de las notas de corazón de la ficha. Ej: cuando se asienta
+     */
+    corazonCuando?: string | null;
+    /**
+     * Va junto al título de las notas de fondo de la ficha. Ej: lo que queda en la piel
+     */
+    fondoCuando?: string | null;
+    /**
+     * Va debajo de la pirámide. Vacío, no se muestra. Ej: Pirámide según Fragrantica.
+     */
+    fuenteDeLaPiramide?: string | null;
+    /**
+     * Ya no se usa: el número de botella no se muestra en ningún sitio.
+     */
+    botellaAyuda?: string | null;
+    /**
+     * Va antes del mensaje que se escribe al abrir WhatsApp. Ej: Se abre WhatsApp con este mensaje:
+     */
+    mensajeQueSeAbre?: string | null;
+    /**
+     * Ya no se usa: el número de botella no se muestra en ningún sitio.
+     */
+    etiquetaLeyenda?: string | null;
+    /**
+     * Va junto a los filtros y dice cuántos perfumes se ven. {n} se cambia por la cantidad. Ej: Se ven {n} perfumes
+     */
+    contador?: string | null;
+    /**
+     * El contador cuando se ve un solo perfume. Ej: Se ve 1 perfume
+     */
+    contadorDeUno?: string | null;
+  };
+  /**
+   * Un mensaje para quien no sabe qué elegir, con un botón que le escribe al negocio. Si lo dejás vacío, no se muestra.
+   */
+  ayuda?: {
+    titulo?: string | null;
+    texto?: string | null;
+    boton?: string | null;
   };
   id?: string | null;
   blockName?: string | null;
@@ -1097,100 +1267,6 @@ export interface Destacados {
   id?: string | null;
   blockName?: string | null;
   blockType: 'destacados';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "productos".
- */
-export interface Producto {
-  id: number;
-  _order?: string | null;
-  nombre: string;
-  /**
-   * La marca del perfume.
-   */
-  casa: string;
-  descripcion?: string | null;
-  /**
-   * Hasta tres notas, como «ciruela» o «cacao». Se ven en la tarjeta y arriba en la ficha.
-   */
-  notasSimples?:
-    | {
-        nota: string;
-        id?: string | null;
-      }[]
-    | null;
-  notas?: {
-    salida?: string | null;
-    corazon?: string | null;
-    fondo?: string | null;
-  };
-  paraCuando?: {
-    momentos?: ('dia' | 'noche')[] | null;
-    /**
-     * Para «todo el año», marcá las cuatro.
-     */
-    estaciones?: ('primavera' | 'verano' | 'otono' | 'invierno')[] | null;
-    /**
-     * Cómo lo dicen ustedes, por ejemplo «Día · oficina». Si está, la ficha la muestra en lugar de la frase armada.
-     */
-    frase?: string | null;
-  };
-  presentaciones: {
-    /**
-     * Por ejemplo, «100 ml» o «Decant 10 ml».
-     */
-    etiqueta: string;
-    precio?: {
-      /**
-       * Sin centavos. Si lo dejás vacío, el sitio dice que es a consultar.
-       */
-      monto?: number | null;
-      desde?: boolean | null;
-      /**
-       * Opcional. Sin centavos. Tiene que ser menor que el precio.
-       */
-      promocional?: number | null;
-      /**
-       * Se ve hasta el final de ese día. Sin fecha, la promoción vale hasta que la quites.
-       */
-      promocionHasta?: string | null;
-    };
-    id?: string | null;
-  }[];
-  /**
-   * Foto nueva o una ya cargada en la biblioteca. Formatos: JPG, PNG, WebP o AVIF.
-   */
-  imagen?: (number | null) | Medio;
-  /**
-   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
-   */
-  imagenDePrueba?: (number | null) | Medio;
-  /**
-   * La foto del decant junto a la botella de la que sale, y el número de esa botella. Si cambiás de botella, cambiá también la foto.
-   */
-  numeroDeBotella?: string | null;
-  /**
-   * Sin este dato, el perfume no aparece al filtrar por género.
-   */
-  genero?: ('femenino' | 'masculino' | 'unisex') | null;
-  /**
-   * Sin este dato, el perfume no aparece al filtrar por familia.
-   */
-  familia?:
-    | ('floral' | 'frutal' | 'citrica' | 'amaderada' | 'oriental' | 'gourmand' | 'aromatica' | 'acuatica' | 'chipre')
-    | null;
-  /**
-   * Desmarcalo para sacarlo del sitio sin borrarlo.
-   */
-  activo?: boolean | null;
-  deEjemplo?: boolean | null;
-  /**
-   * Cliente al que pertenece este producto.
-   */
-  clienta?: (number | null) | Clienta;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1778,7 +1854,17 @@ export interface DecantsQueEs {
    */
   frasco?: string | null;
   /**
-   * Se ve en el diseño «Foto y explicación». Tiene que ser una foto real, no una ilustrativa. Formatos: JPG, PNG, WebP o AVIF.
+   * Hasta 3, en el orden en que se ven: cada una es una cifra («5 ml») y lo que es («Decant»). Puede quedar vacía.
+   */
+  medidas?:
+    | {
+        cifra: string;
+        rotulo: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Se ve en el diseño «Foto y explicación». Formatos: JPG, PNG, WebP o AVIF.
    */
   imagen?: (number | null) | Medio;
   /**
@@ -1959,7 +2045,7 @@ export interface DecantsCombos {
           promocionHasta?: string | null;
         };
         /**
-         * Opcional. Tiene que ser una foto real, no una ilustrativa. Formatos: JPG, PNG, WebP o AVIF.
+         * Opcional. Formatos: JPG, PNG, WebP o AVIF.
          */
         imagen?: (number | null) | Medio;
         id?: string | null;
@@ -2029,9 +2115,13 @@ export interface DecantsCombos {
  * via the `definition` "pasarelaDeProductos".
  */
 export interface PasarelaDeProductos {
-  variante: 'escenario';
+  variante: 'escenario' | 'giros';
   visible?: boolean | null;
   titulo?: string | null;
+  /**
+   * Una línea debajo del título, en el diseño «Giros». Vacía, no se muestra.
+   */
+  bajada?: string | null;
   /**
    * Una línea corta que se lee debajo del video. Por ejemplo, si el video está acelerado. Vacía, no se muestra.
    */
@@ -2105,6 +2195,14 @@ export interface PasarelaDeProductos {
     consultar: string;
     anterior: string;
     siguiente: string;
+    pausar?: string | null;
+    seguir?: string | null;
+    verElGiro?: string | null;
+    verLaFicha?: string | null;
+    /**
+     * Lo lee quien usa un lector de pantalla para nombrar la lista de perfumes.
+     */
+    indice?: string | null;
   };
   id?: string | null;
   blockName?: string | null;
@@ -2402,11 +2500,11 @@ export interface Sitio {
    */
   textosDeFotos?: {
     /**
-     * Va debajo de la foto. Ej: Imagen ilustrativa
+     * Va debajo de la foto. Vacía, no se muestra. Ej: Imagen ilustrativa
      */
     ilustrativa: string;
     /**
-     * Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa.
+     * Lo que se lee al pedirlo, para explicar por qué la foto es ilustrativa. Vacío, no se muestra.
      */
     ilustrativaDetalle: string;
   };
@@ -3609,6 +3707,7 @@ export interface ProductosSelect<T extends boolean = true> {
         id?: T;
       };
   imagen?: T;
+  imagenDelDecant?: T;
   imagenDePrueba?: T;
   numeroDeBotella?: T;
   genero?: T;

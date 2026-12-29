@@ -233,6 +233,8 @@ describe("el producto en el contrato", () => {
     expect(producto.numeroDeBotella).toBeNull();
     expect(producto.imagenIlustrativa).toBe(false);
     expect(producto.imagenDePrueba).toBeNull();
+    expect(producto.imagenDelDecant).toBeNull();
+    expect(producto.imagenDelDecantIlustrativa).toBe(false);
     expect(producto.genero).toEqual({ clave: "unisex", etiqueta: "Unisex" });
     expect(producto.familia).toEqual({ clave: "floral", etiqueta: "Floral" });
   });
@@ -349,6 +351,69 @@ describe("la foto de prueba en el contrato", () => {
     const producto = productoNombrado(await publicado(clienta), mixto.nombre);
 
     expect(producto.imagenIlustrativa).toBe(true);
+    expect(producto.imagenDePrueba?.url).toBe(prueba.url);
+  });
+});
+
+describe("la foto del decant en el contrato", () => {
+  it("la foto del decant se guarda y llega al contrato con su marca de ilustrativa, en lo publicado, la vista previa y la vista al costado", async () => {
+    const { clienta, sitio, titular } = await clienteConSitioDePerfumes();
+    const real = await foto(clienta);
+    const generada = await subirMedio(clienta, "Decant generado", { esIlustrativa: true });
+    const conReal = await crearProducto(clienta, { nombre: "Con decant real", imagenDelDecant: real.id });
+    const conGenerada = await crearProducto(clienta, { nombre: "Con decant generado", imagenDelDecant: generada.id });
+
+    for (const contenido of [await publicado(clienta), await vistaPrevia(clienta, sitio, titular), await vistaEnVivo(clienta, sitio, titular)]) {
+      const delReal = productoNombrado(contenido, conReal.nombre);
+      expect(delReal.imagenDelDecant).toEqual(expect.objectContaining({ url: real.url, textoAlternativo: "El decant junto a la botella" }));
+      expect(delReal.imagenDelDecant?.url).not.toBe("");
+      expect(delReal.imagenDelDecantIlustrativa).toBe(false);
+      const delGenerado = productoNombrado(contenido, conGenerada.nombre);
+      // Una foto de producto: la marca de ilustrativa no la saca del contrato (a diferencia de la foto de prueba).
+      expect(delGenerado.imagenDelDecant?.url).toBe(generada.url);
+      expect(delGenerado.imagenDelDecantIlustrativa).toBe(true);
+    }
+  });
+
+  it("un producto sin foto del decant llega con imagenDelDecant nula y sin silueta, también en la vista previa", async () => {
+    const { clienta, sitio, titular } = await clienteConSitioDePerfumes();
+    const solo = await crearProducto(clienta, { nombre: "Sin foto del decant" });
+    // La silueta solo existe en la vista previa, para la foto 1: la del decant nunca la tiene.
+    const sinFotos = await crearProducto(clienta, { nombre: "Sin ninguna foto", imagen: null, deEjemplo: true });
+
+    for (const contenido of [await publicado(clienta), await vistaPrevia(clienta, sitio, titular), await vistaEnVivo(clienta, sitio, titular)]) {
+      expect([productoNombrado(contenido, solo.nombre).imagenDelDecant, productoNombrado(contenido, solo.nombre).imagenDelDecantIlustrativa]).toEqual([null, false]);
+    }
+    for (const contenido of [await vistaPrevia(clienta, sitio, titular), await vistaEnVivo(clienta, sitio, titular)]) {
+      const conSilueta = productoNombrado(contenido, sinFotos.nombre);
+      expect([conSilueta.imagen, conSilueta.imagenDelDecant, conSilueta.imagenDelDecantIlustrativa]).toEqual([null, null, false]);
+    }
+  });
+
+  it("la de otro cliente no sale, aunque se haya guardado saltando el hook, y la marca de la foto 1 no se confunde con la suya", async () => {
+    const { clienta, sitio, titular } = await clienteConSitioDePerfumes();
+    const ajena = await subirMedio(await crearClienta(), "Decant ajeno", { esIlustrativa: true });
+    const marcada = await subirMedio(clienta, "Frasco generado", { esIlustrativa: true });
+    const producto = await crearProducto(clienta, { nombre: "Decant ajeno", imagen: marcada.id });
+    await payload.db.drizzle.execute(sql`UPDATE productos SET imagen_del_decant_id = ${ajena.id} WHERE id = ${producto.id}`);
+
+    for (const contenido of [await publicado(clienta), await vistaPrevia(clienta, sitio, titular), await vistaEnVivo(clienta, sitio, titular)]) {
+      const armado = productoNombrado(contenido, producto.nombre);
+      expect([armado.imagenDelDecant, armado.imagenDelDecantIlustrativa]).toEqual([null, false]);
+      expect(armado.imagenIlustrativa).toBe(true);
+    }
+  });
+
+  it("la foto del decant y la de prueba conviven, cada una con lo suyo", async () => {
+    const { clienta } = await clienteConSitioDePerfumes();
+    const generada = await subirMedio(clienta, "Decant generado", { esIlustrativa: true });
+    const prueba = await foto(clienta);
+    const mixto = await crearProducto(clienta, { nombre: "Decant ilustrativo y prueba real", imagenDelDecant: generada.id, imagenDePrueba: prueba.id });
+
+    const producto = productoNombrado(await publicado(clienta), mixto.nombre);
+
+    expect(producto.imagenDelDecant?.url).toBe(generada.url);
+    expect(producto.imagenDelDecantIlustrativa).toBe(true);
     expect(producto.imagenDePrueba?.url).toBe(prueba.url);
   });
 });

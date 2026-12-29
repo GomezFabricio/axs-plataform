@@ -7,6 +7,7 @@ import { BLOQUES } from "@/secciones/bloques";
 import { calcularEfecto, pideBajarElSitio } from "@/secciones/publicacion";
 import {
   incumplimientosDePublicacion,
+  MENSAJE_DE_LA_PASARELA_SIN_VITRINA,
   LISTAS_CON_MINIMO,
   LISTAS_SIN_MINIMO,
   MENSAJE_FALTA_EL_DISENO,
@@ -877,6 +878,30 @@ describe("la regla de las fotos ilustrativas", () => {
     expect(incumplimientos(datos, { lugares: null, plantilla: null, generacion: null })).toEqual([]);
   });
 
+  /** Solo los de esta regla: un documento de Sabrina en otro molde incumple también las obligatorias de ese molde. */
+  function deLasFotosIlustrativas(datos: Record<string, unknown>, clave: "decants" | "perfumes") {
+    return sinLaRegla(incumplimientosDePublicacion(datos, MOLDES[clave], conMarcadas(MARCADA))).filter(({ mensaje }) => mensaje.includes("usa una foto ilustrativa"));
+  }
+
+  it("en el molde de decants (D8 del rediseño) una foto marcada se publica en cualquier sección y en los ajustes", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: MARCADA };
+    datos["seo"] = { ...(datos["seo"] as Record<string, unknown>), imagen: MARCADA };
+
+    expect(MOLDES.decants.fotosIlustrativasEnTodoElSitio).toBe(true);
+    expect(deLasFotosIlustrativas(datos, "decants")).toEqual([]);
+  });
+
+  it("en el molde de perfumes (Acosta) la misma foto marcada se sigue rechazando, con el mensaje de hoy", () => {
+    const datos = documentoDeSabrina();
+    const lugar = indiceDe(datos, "sobreMi");
+    datos.secciones[lugar] = { ...datos.secciones[lugar], imagen: MARCADA };
+
+    expect(MOLDES.perfumes.fotosIlustrativasEnTodoElSitio).toBeUndefined();
+    expect(deLasFotosIlustrativas(datos, "perfumes")).toEqual([{ ruta: `secciones.${lugar}.imagen`, mensaje: MENSAJE("Presentación") }]);
+  });
+
   it("lee los mismos campos de foto que la guardia de borrado: los de los ajustes y los de todas las secciones", () => {
     const deLaRegla = rutasDeArchivo(CAMPOS_DEL_SITIO, BLOQUES, "medios").sort();
     const deLaColeccion = rutasDeArchivo(Sitios.fields, BLOQUES, "medios").sort();
@@ -922,5 +947,51 @@ describe("la regla del diseño pagado (sección 8.2 del diseño de cobros, D20, 
     expect(incumplimientos({ ...BASE, primeraPublicacionAMedida: true, disenoPagado: true })).toEqual([]);
     expect(incumplimientos({ ...BASE, primeraPublicacionAMedida: false, disenoPagado: false })).toEqual([]);
     expect(incumplimientos(BASE)).toEqual([]);
+  });
+});
+
+describe("la regla de la pasarela de giros (DP15 del rediseño de los sitios)", () => {
+  const delMolde = MOLDES.decants;
+  const CONTEXTO = { lugares: null, plantilla: null, generacion: null, productosActivos: 5 };
+
+  function seccion(tipo: string, variante: string, visible = true): Record<string, unknown> {
+    return { blockType: tipo, variante, visible };
+  }
+
+  /** Los incumplimientos de esta regla solo, para un sitio con estas secciones: las demás reglas no son lo que se prueba. */
+  function delaRegla(secciones: Array<Record<string, unknown>>) {
+    return sinLaRegla(incumplimientosDePublicacion({ molde: "decants", secciones }, delMolde, CONTEXTO)).filter((incumplimiento) => incumplimiento.mensaje === MENSAJE_DE_LA_PASARELA_SIN_VITRINA);
+  }
+
+  it("el mensaje es el de DP15", () => {
+    expect(MENSAJE_DE_LA_PASARELA_SIN_VITRINA).toBe(
+      "La pasarela de giros abre las fichas del catálogo: mostrá el catálogo en la variante «Vitrina» para publicar.",
+    );
+  });
+
+  it("una pasarela de giros visible sin catálogo en vitrina visible no se publica, y el mensaje va en la pasarela", () => {
+    expect(delaRegla([seccion("pasarelaDeProductos", "giros")])).toEqual([{ ruta: "secciones.0", mensaje: MENSAJE_DE_LA_PASARELA_SIN_VITRINA }]);
+    expect(delaRegla([seccion("portada", "retratoAlCostado"), seccion("catalogo", "grilla"), seccion("pasarelaDeProductos", "giros")])).toEqual([
+      { ruta: "secciones.2", mensaje: MENSAJE_DE_LA_PASARELA_SIN_VITRINA },
+    ]);
+  });
+
+  it("con el catálogo en vitrina oculto tampoco se publica", () => {
+    expect(delaRegla([seccion("catalogo", "vitrina", false), seccion("pasarelaDeProductos", "giros")])).toEqual([
+      { ruta: "secciones.1", mensaje: MENSAJE_DE_LA_PASARELA_SIN_VITRINA },
+    ]);
+  });
+
+  it("con el catálogo en vitrina visible, sí, esté antes o después de la pasarela", () => {
+    expect(delaRegla([seccion("catalogo", "vitrina"), seccion("pasarelaDeProductos", "giros")])).toEqual([]);
+    expect(delaRegla([seccion("pasarelaDeProductos", "giros"), seccion("catalogo", "vitrina")])).toEqual([]);
+  });
+
+  it("con la pasarela oculta, sí: lo oculto no se publica", () => {
+    expect(delaRegla([seccion("pasarelaDeProductos", "giros", false)])).toEqual([]);
+  });
+
+  it("una pasarela escenario no lo pide", () => {
+    expect(delaRegla([seccion("pasarelaDeProductos", "escenario")])).toEqual([]);
   });
 });

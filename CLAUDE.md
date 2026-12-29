@@ -82,9 +82,11 @@ apps/cms/                       el motor: Payload + Postgres (compartido por tod
 sites/genericos/                la aplicación de los sitios del plan genérico: dibuja cada sitio por su subdominio
 sites/<rubro>/<clienta>/        un sitio a medida por clienta (diseño propio, deploy y dominio propios):
                                 sites/influencers/sabrina/ y sites/perfumerias/decants/ (un negocio de
-                                decants; su molde ofrece las dos secciones de lujo, que se ven estáticas
-                                hasta que se filme el material). El material de lujo va en public/lujo/,
-                                fuera de git: ADR-007
+                                decants; su lujo ya está en el molde: la portada con giro y la pasarela de
+                                giros, con el material de Higgsfield; la pasarela por tramos y el producto
+                                estrella se ven estáticos hasta que se filme). El material de lujo va en
+                                public/lujo/, fuera de git: ADR-007. Construir decants en local pide traerlo
+                                antes con `pnpm --filter @axs/decants lujo:traer <carpeta>`
 packages/cms-client/            capa fina compartida: fetch a la API + tipos de DTO (sin diseño)
 packages/secciones/             las secciones, el renderizador y las paletas; el lujo sale aparte (@axs/secciones/lujo)
 packages/ui/                    (opcional) primitivas comunes, sin diseño

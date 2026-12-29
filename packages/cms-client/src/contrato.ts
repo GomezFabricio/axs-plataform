@@ -122,17 +122,25 @@ export const SeccionDePropositoSchema = z.object({
  * en la vista previa, una foto que falta llega nula y el sitio dibuja su silueta.
  */
 
-/** La portada genérica: quién es y qué hace, con un botón. La de Sabrina sigue siendo `sabrinaHero`. */
+/**
+ * La portada genérica: quién es y qué hace, con un botón. La de Sabrina sigue siendo `sabrinaHero`. Con la variante `giro` (de lujo,
+ * solo en un sitio a medida: arma Axs) lleva un video en giro de un producto. Las tres claves nuevas llegan siempre: el `enfasis` es
+ * una parte del título (se dibuja en itálica), el `giro` es nulo salvo que la variante sea `giro` y su producto pueda salir, y los
+ * `textos` son los de los controles.
+ */
 export const SeccionDePortadaSchema = z.object({
   id: z.string(),
   tipo: z.literal("portada"),
   variante: z.enum(VARIANTES.portada),
   copete: z.string().nullable(),
   titulo: z.string(),
+  enfasis: z.string().nullable(),
   bajada: z.string(),
   botonPrincipal: BotonSchema,
   botonSecundario: BotonSchema.nullable(),
   imagen: MedioOSiluetaSchema,
+  giro: z.object({ producto: ProductoSchema, material: z.string() }).nullable(),
+  textos: z.object({ pausar: z.string(), seguir: z.string(), verElGiro: z.string() }),
 });
 
 export const FotoDeGaleriaSchema = z.object({ imagen: MedioOSiluetaSchema, leyenda: z.string().nullable() });
@@ -155,6 +163,8 @@ export const SeccionDeEnlacesSchema = z.object({
   variante: z.enum(VARIANTES.enlaces),
   titulo: z.string().nullable(),
   bajada: z.string().nullable(),
+  /** La foto de la variante `conFoto`; nula en las demás. En la vista previa, nula también si falta (silueta). */
+  imagen: MedioOSiluetaSchema,
   enlaces: z.array(EnlaceDeEnlacesSchema),
 });
 
@@ -243,7 +253,24 @@ export const SeccionDeCatalogoSchema = z.object({
     paraCuando: z.string(),
     botella: z.string(),
     prueba: z.string(),
+    // Los de la vitrina (DP13 del rediseño): llegan siempre, con su texto de partida; solo la vitrina los dibuja.
+    verLaFicha: z.string(),
+    presentacion: z.string(),
+    piramide: z.string(),
+    botellaEnUso: z.string(),
+    salidaCuando: z.string(),
+    corazonCuando: z.string(),
+    fondoCuando: z.string(),
+    fuenteDeLaPiramide: z.string(),
+    botellaAyuda: z.string(),
+    mensajeQueSeAbre: z.string(),
+    etiquetaLeyenda: z.string(),
+    // El contador de la vitrina: `contador` lleva `{n}` (la cantidad) y `contadorDeUno` es el singular.
+    contador: z.string(),
+    contadorDeUno: z.string(),
   }),
+  /** «¿No sabés por cuál empezar?»: un título, un texto y un botón de consulta. Nula si falta alguno de los tres. */
+  ayuda: z.object({ titulo: z.string(), texto: z.string(), boton: z.string() }).nullable(),
   productos: z.array(ProductoSchema),
 });
 
@@ -306,10 +333,22 @@ export const SeccionDePasarelaDeProductosSchema = z.object({
   titulo: z.string().nullable(),
   /** Una línea debajo del video (en decants, «Video real, acelerado.»). Llega siempre: nula si no hay. */
   nota: z.string().nullable(),
+  /** Una línea bajo el título de la pasarela de giros (DP13). Llega siempre: nula si no hay. */
+  bajada: z.string().nullable(),
   diapositivas: z.array(DiapositivaSchema),
   accion: AccionSchema,
   mensajeDeConsulta: z.string(),
-  textos: z.object({ consultar: z.string(), anterior: z.string(), siguiente: z.string() }),
+  textos: z.object({
+    consultar: z.string(),
+    anterior: z.string(),
+    siguiente: z.string(),
+    // Los de la pasarela de giros (DP13): llegan siempre, con su texto de partida.
+    pausar: z.string(),
+    seguir: z.string(),
+    verElGiro: z.string(),
+    verLaFicha: z.string(),
+    indice: z.string(),
+  }),
 });
 
 /** Un momento del producto estrella: lo que pasa al costado de la secuencia mientras se baja. */

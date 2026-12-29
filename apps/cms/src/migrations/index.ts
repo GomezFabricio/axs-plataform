@@ -56,6 +56,11 @@ import * as migration_20261228_235500_credenciales_de_mercado_pago from './20261
 import * as migration_20261229_034427_permisos_de_altas_valores from './20261229_034427_permisos_de_altas_valores';
 import * as migration_20261229_042435_parametros_de_altas from './20261229_042435_parametros_de_altas';
 import * as migration_20261229_045858_coleccion_de_altas from './20261229_045858_coleccion_de_altas';
+import * as migration_20261228_053105_rediseno_productos from './20261228_053105_rediseno_productos';
+import * as migration_20261228_055427_rediseno_valores from './20261228_055427_rediseno_valores';
+import * as migration_20261228_063647_rediseno_portada from './20261228_063647_rediseno_portada';
+import * as migration_20261228_071710_rediseno_secciones from './20261228_071710_rediseno_secciones';
+import * as migration_20261228_111654_rediseno_contador from './20261228_111654_rediseno_contador';
 
 export const migrations = [
   {
@@ -347,5 +352,30 @@ export const migrations = [
     up: migration_20261229_045858_coleccion_de_altas.up,
     down: migration_20261229_045858_coleccion_de_altas.down,
     name: '20261229_045858_coleccion_de_altas',
+  },
+  {
+    up: migration_20261228_053105_rediseno_productos.up,
+    down: migration_20261228_053105_rediseno_productos.down,
+    name: '20261228_053105_rediseno_productos',
+  },
+  {
+    up: migration_20261228_055427_rediseno_valores.up,
+    down: migration_20261228_055427_rediseno_valores.down,
+    name: '20261228_055427_rediseno_valores',
+  },
+  {
+    up: migration_20261228_063647_rediseno_portada.up,
+    down: migration_20261228_063647_rediseno_portada.down,
+    name: '20261228_063647_rediseno_portada',
+  },
+  {
+    up: migration_20261228_071710_rediseno_secciones.up,
+    down: migration_20261228_071710_rediseno_secciones.down,
+    name: '20261228_071710_rediseno_secciones',
+  },
+  {
+    up: migration_20261228_111654_rediseno_contador.up,
+    down: migration_20261228_111654_rediseno_contador.down,
+    name: '20261228_111654_rediseno_contador',
   },
 ];

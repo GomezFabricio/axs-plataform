@@ -4,7 +4,7 @@ import { AjustesSchema, CLAVES_DE_ESTILO, CLAVES_DE_PALETA, SeccionSchema, type 
 import type { Sitio } from "../../payload-types";
 import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
-import { productosParaLasSecciones } from "../productosDelSitio";
+import { anclasDelSitio, productosParaLasSecciones } from "../productosDelSitio";
 import { BLOQUES, MAPEADORES } from "../bloques";
 import { armarContenidoDeSitio, bloquesQueSeMuestran, type ContextoDeArmado } from "../contrato/armarContenido";
 import { elSitioOcultaLoQueNoTienePrecio } from "../contrato/productos";
@@ -110,7 +110,8 @@ export async function leerContenidoDeVistaPrevia(
   const acceso = await sitioDeLaVistaPrevia(payload, slug, datos, 1);
   if (acceso === null) return NO_VALIDA;
   const productos = await productosParaLasSecciones(acceso.req, { clienta: acceso.clienta.id }, bloquesQueSeMuestran(acceso.sitio), { publico: false });
-  return { estado: "encontrado", contenido: await armarVistaPrevia(payload, acceso.req, acceso.sitio, acceso.clienta, ahora, productos) };
+  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(acceso.req, { clienta: acceso.clienta.id });
+  return { estado: "encontrado", contenido: await armarVistaPrevia(payload, acceso.req, acceso.sitio, acceso.clienta, ahora, productos, anclas) };
 }
 
 /**
@@ -127,8 +128,9 @@ export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVi
   const { datos: delMolde, avisos: avisosDelMolde } = aplicarLaOfertaDelMolde(enviadosComoListas, sitio);
   const { datos, afuera } = await poblarArchivosDeLaClienta(delMolde, clienta.id, req);
   const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(datos), { publico: false });
+  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(req, { clienta: clienta.id });
   // Los archivos que quedaron afuera se avisan junto con lo que impediría publicar, con lo que diría el rechazo (D79 del expediente del molde de marca personal).
-  return armarVistaPrevia(payload, req, datos, clienta, ahora, productos, avisosDelMolde, afuera);
+  return armarVistaPrevia(payload, req, datos, clienta, ahora, productos, anclas, avisosDelMolde, afuera);
 }
 
 /**
@@ -148,7 +150,8 @@ export async function leerVistaPreviaDelAlta(payload: Payload, sitioId: number, 
   const clienta = await payload.findByID({ collection: "clientas", id: clientaId, depth: 0, overrideAccess: true, disableErrors: true, req });
   if (!clienta) return null;
   const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(sitio), { publico: false });
-  return armarVistaPrevia(payload, req, sitio, clienta, ahora, productos, [], [], true);
+  const anclas = productos.length === 0 ? undefined : await anclasDelSitio(req, { clienta: clienta.id });
+  return armarVistaPrevia(payload, req, sitio, clienta, ahora, productos, anclas, [], [], true);
 }
 
 /** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
@@ -277,6 +280,7 @@ async function armarVistaPrevia(
   clienta: Clienta,
   ahora: Date,
   productos: ContextoDeArmado["productos"],
+  anclas: ContextoDeArmado["anclas"],
   avisosAdicionales: string[] = [],
   archivosAjenos: readonly string[] = [],
   sinAvisos = false,
@@ -291,6 +295,7 @@ async function armarVistaPrevia(
     vistaPrevia: true,
     clientaId: clienta.id,
     productos,
+    anclas,
     molde: sitio.molde,
     ocultarSinPrecio: elSitioOcultaLoQueNoTienePrecio(sitio.molde, sitio.secciones),
   };

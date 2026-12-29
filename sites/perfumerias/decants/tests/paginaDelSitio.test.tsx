@@ -32,13 +32,13 @@ describe("la página del sitio de decants", () => {
     expect(html.indexOf("data-cabecera-decants")).toBeLessThan(html.indexOf("<main"));
   });
 
-  it("no dibuja ninguna sección de lujo: el contenido no trae la pasarela y el sitio todavía no tiene material (tarea 18)", () => {
+  it("no dibuja ninguna sección de lujo: el contenido de prueba no trae la pasarela ni la portada con giro (las suma la carga con el material)", () => {
     expect(html).not.toContain("<video");
     expect(html).not.toContain("<canvas");
     expect(html).not.toContain("data-modo=");
   });
 
-  it("con la pasarela y el producto estrella que ofrece el molde, y el manifiesto vacío, las dos salen en su versión estática (D4 del rediseño)", () => {
+  it("con la pasarela y el producto estrella que ofrece el molde, sin material para sus claves, las dos salen en su versión estática (D4 del rediseño)", () => {
     const secciones = [...contenidoDeDecants.secciones];
     secciones.splice(2, 0, pasarelaDeDecants());
     secciones.splice(4, 0, estrellaDeDecants());
@@ -61,16 +61,16 @@ describe("la página del sitio de decants", () => {
 
     expect(comienzoDeLaExplicacion).toBeGreaterThan(0);
     expect(antes).toContain('id="portada"');
-    expect(visible(antes)).not.toContain("decant");
+    // El nombre del sitio lo pone el cliente y puede llevar la palabra (hoy es «Decants», D5 del rediseño): se descuenta.
+    expect(visible(antes).replaceAll(contenidoDeDecants.ajustes.nombre.toLowerCase(), "")).not.toContain("decant");
     // La primera vez que aparece, se explica: la sección que sigue a la portada es la que lo define.
     expect(visible(laExplicacion)).toContain("decant");
-    // Y dentro de esa sección la primera aparición, contando el `alt` de la foto y su leyenda, es la del título (que va con la explicación):
-    // la foto no se lee antes.
+    // Y dentro de esa sección la primera aparición, contando el `alt` de la foto, es la del título (que va con la explicación):
+    // la foto no se lee antes. El sitio de muestra no lleva leyenda (v5): el orden de la leyenda lo prueba `exclusivas.test.tsx`.
     const primera = laExplicacion.toLowerCase().indexOf("decant");
     expect(primera).toBeGreaterThan(laExplicacion.indexOf("<h2"));
     expect(primera).toBeLessThan(laExplicacion.indexOf("</h2>"));
     expect(laExplicacion.indexOf("<h2")).toBeLessThan(laExplicacion.indexOf("<img"));
-    expect(laExplicacion.indexOf("<h2")).toBeLessThan(laExplicacion.indexOf("<figcaption"));
     expect(visible(laExplicacion)).toContain(contenidoDeDecants.secciones.find((seccion) => seccion.tipo === "decantsQueEs")!.titulo.toLowerCase());
   });
 

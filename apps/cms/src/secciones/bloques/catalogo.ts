@@ -1,13 +1,17 @@
-import type { Block, SelectField } from "payload";
+import { text } from "payload/shared";
+import type { Block, Condition, GroupField, SelectField, TextFieldValidation } from "payload";
 import {
   ETIQUETAS_DE_LAS_PRESENTACIONES_SIN_PRECIO,
   ETIQUETAS_DE_LOS_FILTROS,
   GRUPOS_DE_FILTROS,
   GRUPOS_DE_FILTROS_DE_PARTIDA,
+  LARGO_DE_LA_AYUDA,
   MAXIMO_DE_GRUPOS_DE_FILTROS,
   MINIMO_PARA_FILTROS,
   MOLDES,
   PRESENTACIONES_SIN_PRECIO,
+  TEXTOS_DE_LA_VITRINA_OPCIONALES,
+  TEXTOS_DE_PARTIDA_DEL_CATALOGO,
   type Accion,
   type ClaveMoldeVigente,
   type GrupoDeFiltro,
@@ -17,9 +21,59 @@ import type { Catalogo } from "../../payload-types";
 import { aAccion, type ContextoDeArmado } from "../contrato/comunes";
 import { productosDelContexto, soloLoQueTienePrecio } from "../contrato/productos";
 import { bloqueDe, campoTexto } from "./comunes";
-import { TEXTOS_DE_DECANTS, TEXTOS_DE_LA_FICHA, aTextos, campoTextos, camposDeLaConsulta } from "./deProductos";
+import { TEXTOS_DE_DECANTS, TEXTOS_DE_LA_FICHA, TEXTOS_DE_LA_VITRINA, aTextos, campoTextos, camposDeLaConsulta } from "./deProductos";
 
-const TEXTOS = ["todos", "verMas", "sinResultados", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_DECANTS] as const;
+const TEXTOS = ["todos", "verMas", "sinResultados", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_DECANTS, ...TEXTOS_DE_LA_VITRINA] as const;
+
+/** La variante del catálogo que dibuja la pirámide, la ficha con su dirección y la ayuda (DP1 del rediseño de los sitios). */
+const VARIANTE_VITRINA = "vitrina";
+
+/** Los campos de la vitrina se ven solo con ella: en las demás no hay nada que decir y Payload no los valida. */
+const soloEnLaVitrina: Condition = (_datos, _hermanos, { blockData }) => blockData?.["variante"] === VARIANTE_VITRINA;
+
+/** El mensaje cuando la ayuda se completa a medias: el título, el texto y el botón van juntos o no van. */
+export const MENSAJE_DE_LA_AYUDA_A_MEDIAS = "Completá el título, el texto y el botón de la ayuda, o dejalos los tres vacíos.";
+
+const PARTES_DE_LA_AYUDA = ["titulo", "texto", "boton"] as const;
+
+/**
+ * Un campo de la ayuda: opcional por sí solo, pero si alguno de los tres tiene texto, los tres lo piden (la ayuda es un título, un
+ * texto y un botón). Payload valida solo lo que se publica; un borrador a medias no se frena.
+ */
+function validarLaAyuda(valor: string | null | undefined, opciones: Parameters<TextFieldValidation>[1]): ReturnType<TextFieldValidation> {
+  const largo = text(valor, opciones);
+  if (largo !== true) return largo;
+  const hermanos = opciones.siblingData as Record<string, unknown> | undefined;
+  const hayAlguno = PARTES_DE_LA_AYUDA.some((parte) => typeof hermanos?.[parte] === "string" && hermanos[parte].trim() !== "");
+  return hayAlguno && (valor ?? "").trim() === "" ? MENSAJE_DE_LA_AYUDA_A_MEDIAS : true;
+}
+
+/**
+ * «¿No sabés por cuál empezar?», una ayuda opcional del catálogo en vitrina (DP13): un título, un texto y un botón de consulta que
+ * abre la acción de la sección. Vacía, no se dibuja.
+ */
+function campoAyuda(): GroupField {
+  const campo = (nombre: (typeof PARTES_DE_LA_AYUDA)[number], etiqueta: string) => ({
+    name: nombre,
+    type: "text" as const,
+    label: etiqueta,
+    maxLength: LARGO_DE_LA_AYUDA[nombre],
+    validate: validarLaAyuda,
+  });
+  return {
+    name: "ayuda",
+    type: "group",
+    label: "Ayuda para elegir",
+    admin: {
+      description: "Un mensaje para quien no sabe qué elegir, con un botón que le escribe al negocio. Si lo dejás vacío, no se muestra.",
+      condition: soloEnLaVitrina,
+    },
+    fields: [campo("titulo", "Título"), campo("texto", "Texto"), campo("boton", "Botón")],
+  };
+}
+
+/** Los textos de la vitrina se esconden en las demás variantes (los de siempre se ven en todas). */
+const CONDICIONES_DE_LOS_TEXTOS = Object.fromEntries(TEXTOS_DE_LA_VITRINA.map((texto) => [texto, soloEnLaVitrina]));
 
 /**
  * Los grupos por los que filtra el catálogo, de uno a tres y en el orden en que se ven (el del panel es el de la pantalla). Por
@@ -78,7 +132,8 @@ export const BLOQUE_CATALOGO: Block = bloqueDe("catalogo", [
   CAMPO_GRUPOS_DE_FILTROS,
   CAMPO_PRESENTACIONES_SIN_PRECIO,
   ...camposDeLaConsulta(),
-  campoTextos(TEXTOS),
+  campoTextos(TEXTOS, CONDICIONES_DE_LOS_TEXTOS),
+  campoAyuda(),
 ]);
 
 /**
@@ -93,6 +148,29 @@ function gruposDe(guardados: readonly unknown[] | null | undefined): GrupoDeFilt
 /** Desde cuántos productos filtra el catálogo: el mínimo que declara el molde del sitio o, sin molde o sin mínimo, el de siempre. */
 function minimoParaFiltrosDe(contexto: ContextoDeArmado): number {
   return (contexto.molde !== undefined && Object.hasOwn(MOLDES, contexto.molde) ? MOLDES[contexto.molde as ClaveMoldeVigente].minimoParaFiltros : undefined) ?? MINIMO_PARA_FILTROS;
+}
+
+/**
+ * Los textos guardados. Los de la vitrina que faltan salen con el de partida (un catálogo que nunca los tuvo se arma igual) y la
+ * fuente de la pirámide y la leyenda de la etiqueta, que pueden quedar vacías, salen vacías si no hay nada. El de la botella, que ya
+ * no se usa, sale con el de partida si no hay.
+ */
+function textosDelCatalogo(bloque: Catalogo): SeccionDeCatalogo["textos"] {
+  const guardados = aTextos(bloque.textos, TEXTOS);
+  const opcionales = new Set<string>(TEXTOS_DE_LA_VITRINA_OPCIONALES);
+  const completos = Object.fromEntries(
+    TEXTOS_DE_LA_VITRINA.map((nombre) => [nombre, guardados[nombre] ?? (opcionales.has(nombre) ? "" : TEXTOS_DE_PARTIDA_DEL_CATALOGO[nombre])]),
+  );
+  // `botella` ya no se muestra ni se valida (D29): un nulo que llegue por la API no rompe el contrato.
+  return { ...guardados, botella: guardados.botella ?? TEXTOS_DE_PARTIDA_DEL_CATALOGO.botella, ...completos };
+}
+
+/** La ayuda con sus tres textos; con alguno vacío es nula, y el sitio no la dibuja. */
+function ayudaDe(ayuda: Catalogo["ayuda"]): SeccionDeCatalogo["ayuda"] {
+  const titulo = ayuda?.titulo?.trim();
+  const texto = ayuda?.texto?.trim();
+  const boton = ayuda?.boton?.trim();
+  return titulo && texto && boton ? { titulo, texto, boton } : null;
 }
 
 /**
@@ -113,7 +191,8 @@ export function aContratoCatalogo(bloque: Catalogo, contexto: ContextoDeArmado):
     minimoParaFiltros: minimoParaFiltrosDe(contexto),
     accion: aAccion(bloque.accion) as Accion,
     mensajeDeConsulta: bloque.mensajeDeConsulta,
-    textos: aTextos(bloque.textos, TEXTOS),
+    textos: textosDelCatalogo(bloque),
+    ayuda: bloque.variante === VARIANTE_VITRINA ? ayudaDe(bloque.ayuda) : null,
     productos: bloque.presentacionesSinPrecio === "ocultar" ? soloLoQueTienePrecio(productos) : productos,
   };
 }

@@ -1,20 +1,24 @@
 import { CLAVES_DE_MOLDE_GENERICO, CLAVES_DE_PALETA, MOLDES, type ClavePaleta } from "@axs/cms-client";
 import { describe, expect, it } from "vitest";
 import {
+  BASE_DECANTS_BOTELLA,
   PALETAS,
+  PALETAS_DE_ESTUDIO,
   PALETAS_DE_SABRINA,
   PALETA_SABRINA_ALTERNATIVA,
   PALETA_SABRINA_CACAO,
   PALETA_SABRINA_ROSA,
   TOKENS_DEL_CATALOGO,
+  TOKENS_DEL_ESTUDIO,
   TOKENS_DE_PALETA,
   esquemaDeColorDe,
   estiloDeLaRaiz,
+  variablesDelEstudio,
   variablesDePaleta,
   type PaletaDelCatalogo,
   type TokenDePaleta,
 } from "../src/paletas";
-import { contraste, luminancia, oklchDe } from "./soporte/contraste";
+import { contraste, hexDeOklch, luminancia, oklchDe, rgbLinealDeOklch, type Oklch } from "./soporte/contraste";
 
 const PALETAS_DEFINIDAS = CLAVES_DE_PALETA.flatMap((clave): [ClavePaleta, PaletaDelCatalogo][] => {
   const paleta = PALETAS[clave];
@@ -195,6 +199,9 @@ const PARES_PROPIOS_DE_SABRINA = [
   ...(["bandaTitulo", "bandaTexto", "bandaAcento"] as const).flatMap((texto) => (["bandaInicio", "bandaFin"] as const).map((fondo) => [texto, fondo] as const)),
   ...(["pieTitulo", "pieTexto", "pieTextoTenue", "bandaAcento"] as const).map((texto) => [texto, "pieFondo"] as const),
 ] as const;
+
+/** `textoTenue` sobre `fondoTenidoIntenso` en Botella con los valores de la dirección A de la v5: el par más justo de la matriz. */
+const MARGEN_DE_BOTELLA = 4.65;
 
 function diferenciaDeTono(uno: number, otro: number): number {
   const diferencia = Math.abs(uno - otro) % 360;
@@ -480,8 +487,9 @@ describe("paletas", () => {
   });
 
   it("la matriz de contraste pasa en decantsBotella y decantsNoche, el más justo con el margen medido (D83)", () => {
-    // La sección 12 del diseño del sitio de decants: `textoTenue` sobre `fondoTenidoIntenso` da 4,95:1 en Botella y sobre `acentoSuave`
-    // 4,96:1 en Noche. Los pares son los de la matriz entera, y también los del texto grande y el borde de un campo.
+    // `textoTenue` sobre `fondoTenidoIntenso` es el par más justo de Botella (con los valores de la dirección A de la v5, ver
+    // `MARGEN_DE_BOTELLA`) y sobre `acentoSuave` el de Noche, 4,96:1 (sección 12 del diseño del sitio de decants). Los pares son los
+    // de la matriz entera, y también los del texto grande y el borde de un campo.
     const botella = PALETAS.decantsBotella!;
     const noche = PALETAS.decantsNoche!;
     const insuficientes: string[] = [];
@@ -504,7 +512,7 @@ describe("paletas", () => {
       if (borde < 3) insuficientes.push(`${clave}: campoBorde sobre campoFondo da ${borde.toFixed(2)}:1`);
     }
     expect(insuficientes).toEqual([]);
-    expect(contraste(botella.textoTenue, botella.fondoTenidoIntenso)).toBeCloseTo(4.95, 1);
+    expect(contraste(botella.textoTenue, botella.fondoTenidoIntenso)).toBeCloseTo(MARGEN_DE_BOTELLA, 1);
     expect(contraste(noche.textoTenue, noche.acentoSuave)).toBeCloseTo(4.96, 1);
   });
 
@@ -512,10 +520,10 @@ describe("paletas", () => {
     const paleta = PALETAS.decantsBotella!;
     const enLaFamilia = FONDOS_DE_UNA_PALETA.filter((fondo) => esDeLaFamiliaProhibida(paleta[fondo])).map((fondo) => `${fondo}: ${paleta[fondo]}`);
     expect(enLaFamilia).toEqual([]);
-    // Claridad 0,970, croma 0,004 y tono 157° (sección 12.1): el tinte es verde, lejos de los 82° a 85° de los cremas.
+    // Claridad 0,985, croma 0,005 y tono 165° (dirección A de la v5): el tinte es verde, lejos de los 82° a 85° de los cremas.
     const fondo = oklchDe(paleta.fondo);
-    expect(fondo.l).toBeCloseTo(0.97, 2);
-    expect(fondo.c).toBeCloseTo(0.004, 3);
+    expect(fondo.l).toBeCloseTo(0.985, 2);
+    expect(fondo.c).toBeCloseTo(0.005, 3);
     expect(diferenciaDeTono(fondo.h, 83)).toBeGreaterThan(60);
   });
 
@@ -545,10 +553,228 @@ describe("paletas", () => {
     expect(paleta.textoSobreAcento).toBe(paleta.fondo);
   });
 
+  it("hexDeOklch da los valores de referencia: el blanco, el negro, el rojo sRGB y la ida y vuelta con oklchDe", () => {
+    expect(hexDeOklch({ l: 1, c: 0, h: 0 })).toBe("#FFFFFF");
+    expect(hexDeOklch({ l: 0, c: 0, h: 0 })).toBe("#000000");
+    // El rojo sRGB en OKLCH, publicado en CSS Color 4: oklch(62.8% 0.2577 29.23).
+    expect(hexDeOklch({ l: 0.628, c: 0.2577, h: 29.23 })).toBe("#FF0000");
+    for (const hex of ["#1E3B34", "#F7FBF9", "#A8CDBE", "#7E8E87"]) expect(hexDeOklch(oklchDe(hex)), hex).toBe(hex);
+  });
+
   it("el cálculo de contraste da los valores de referencia de WCAG", () => {
     expect(contraste("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
     expect(contraste("#FFFFFF", "#FFFFFF")).toBeCloseTo(1, 5);
     // El gris de referencia que da justo 4,5:1 sobre blanco.
     expect(contraste("#767676", "#FFFFFF")).toBeCloseTo(4.54, 2);
+  });
+});
+
+/**
+ * Los valores de la maqueta aprobada (`direccion-a-v5.html`, sus variables CSS), tal como están escritos allá, en OKLCH: de acá salen
+ * los hexadecimales que se comparan con la paleta, y los contrastes se calculan sobre ellos. Si la paleta se aparta de la maqueta,
+ * un test de este bloque falla.
+ */
+const MAQUETA = {
+  fondo: { l: 0.985, c: 0.005, h: 165 },
+  pozo: { l: 0.958, c: 0.009, h: 165 },
+  texto: { l: 0.22, c: 0.02, h: 170 },
+  secundario: { l: 0.4, c: 0.022, h: 170 },
+  tenue: { l: 0.49, c: 0.02, h: 170 },
+  borde: { l: 0.86, c: 0.012, h: 168 },
+  bordeTenue: { l: 0.92, c: 0.01, h: 168 },
+  tinteDeSombra: { l: 0.33, c: 0.04, h: 176 },
+  estudio: { l: 0.225, c: 0.036, h: 172 },
+  estudioLuz: { l: 0.3, c: 0.048, h: 170 },
+  textoSobreEstudio: { l: 0.985, c: 0.005, h: 165 },
+  textoSobreEstudioSecundario: { l: 0.86, c: 0.022, h: 168 },
+  textoSobreEstudioTenue: { l: 0.78, c: 0.026, h: 168 },
+} as const satisfies Record<string, Oklch>;
+
+/** El acento de la maqueta, escrito en hexadecimal allá (`--acento:#1e3b34`). */
+const ACENTO_DE_LA_MAQUETA = "#1E3B34";
+
+/** El alfa de `--linea-clara` en la maqueta: `oklch(0.86 0.022 168 / .22)`. */
+const ALFA_DE_LA_LINEA_CLARA = 0.22;
+
+/** Un `rgba(r, g, b, a)` de la paleta, en sus cuatro números. */
+function canalesDeRgba(valor: string): [number, number, number, number] {
+  const coincidencia = /^rgba\((\d+), (\d+), (\d+), (0?\.\d+)\)$/.exec(valor);
+  expect(coincidencia, valor).not.toBeNull();
+  return coincidencia!.slice(1).map(Number) as [number, number, number, number];
+}
+
+describe("las paletas de decants con la banda de estudio (D7 del rediseño de los sitios)", () => {
+  const botella = PALETAS.decantsBotella!;
+
+  it("la paleta Botella tiene los valores de la dirección A de la maqueta, pasados a hexadecimal", () => {
+    expect(botella.fondo).toBe(hexDeOklch(MAQUETA.fondo));
+    expect(botella.fondoAlterno).toBe(hexDeOklch(MAQUETA.pozo));
+    expect(botella.texto).toBe(hexDeOklch(MAQUETA.texto));
+    expect(botella.textoDeTarjeta).toBe(botella.texto);
+    expect(botella.textoSecundario).toBe(hexDeOklch(MAQUETA.secundario));
+    expect(botella.textoTenue).toBe(hexDeOklch(MAQUETA.tenue));
+    expect(botella.borde).toBe(hexDeOklch(MAQUETA.borde));
+    expect(botella.bordeTenue).toBe(hexDeOklch(MAQUETA.bordeTenue));
+    expect(BASE_DECANTS_BOTELLA.tinteDeSombra).toBe(hexDeOklch(MAQUETA.tinteDeSombra));
+    expect(botella.acento).toBe(ACENTO_DE_LA_MAQUETA);
+    expect(botella.acentoTexto).toBe(ACENTO_DE_LA_MAQUETA);
+    // Lo que va sobre el acento es el fondo de la página, como en la maqueta (`--sobre-acento`).
+    expect(botella.textoSobreAcento).toBe(botella.fondo);
+  });
+
+  it("los colores de la maqueta están dentro de la gama sRGB: el hexadecimal no recorta ninguno", () => {
+    for (const [nombre, color] of Object.entries(MAQUETA)) {
+      for (const canal of rgbLinealDeOklch(color)) {
+        expect(canal, nombre).toBeGreaterThanOrEqual(-0.0005);
+        expect(canal, nombre).toBeLessThanOrEqual(1.0005);
+      }
+    }
+  });
+
+  it("la paleta Botella mide los contrastes de la maqueta", () => {
+    // Texto 16,44 y secundario 8,69 sobre el fondo, tenue al menos 5,5 sobre el pozo de las fotos, acento 11,63 (tolerancia 0,05).
+    expect(contraste(hexDeOklch(MAQUETA.texto), hexDeOklch(MAQUETA.fondo))).toBeCloseTo(16.44, 1);
+    expect(contraste(botella.texto, botella.fondo)).toBeCloseTo(16.44, 1);
+    expect(contraste(botella.textoSecundario, botella.fondo)).toBeCloseTo(8.69, 1);
+    expect(contraste(botella.textoTenue, botella.fondoAlterno)).toBeGreaterThanOrEqual(5.5);
+    expect(contraste(botella.acento, botella.fondo)).toBeCloseTo(11.63, 1);
+  });
+
+  it("en Botella, todo texto de la página llega a 4,5:1 sobre el fondo y sobre el pozo, y el acento grande a 3:1", () => {
+    const insuficientes: string[] = [];
+    for (const texto of ["texto", "textoSecundario", "textoTenue", "acentoTexto"] as const) {
+      for (const fondo of ["fondo", "fondoAlterno"] as const) {
+        const razon = contraste(botella[texto], botella[fondo]);
+        if (razon < 4.5) insuficientes.push(`${texto} sobre ${fondo} da ${razon.toFixed(2)}:1`);
+      }
+    }
+    for (const fondo of ["fondo", "fondoAlterno"] as const) {
+      const razon = contraste(botella.acento, botella[fondo]);
+      if (razon < 3) insuficientes.push(`acento sobre ${fondo} da ${razon.toFixed(2)}:1`);
+    }
+    expect(insuficientes).toEqual([]);
+  });
+
+  it("decantsNoche no cambia con la banda de estudio", () => {
+    const noche = PALETAS.decantsNoche!;
+    expect({ fondo: noche.fondo, fondoAlterno: noche.fondoAlterno, acento: noche.acento, texto: noche.texto, textoTenue: noche.textoTenue }).toEqual({
+      fondo: "#14231F",
+      fondoAlterno: "#1A2B26",
+      acento: "#A8CDBE",
+      texto: "#ECF2EF",
+      textoTenue: "#9FB0A9",
+    });
+  });
+
+  it("TOKENS_DEL_ESTUDIO son los seis de DP10, y cada paleta con estudio los trae todos, con valores válidos", () => {
+    expect([...TOKENS_DEL_ESTUDIO]).toEqual(["estudio", "estudioLuz", "textoSobreEstudio", "textoSobreEstudioSecundario", "textoSobreEstudioTenue", "bordeSobreEstudio"]);
+    expect(Object.keys(PALETAS_DE_ESTUDIO).sort()).toEqual(["decantsBotella", "decantsNoche"]);
+    for (const [clave, estudio] of Object.entries(PALETAS_DE_ESTUDIO)) {
+      expect(Object.keys(estudio).sort(), clave).toEqual([...TOKENS_DEL_ESTUDIO].sort());
+      for (const [token, valor] of Object.entries(estudio)) expect(esColorValido(valor), `${clave}.${token}: ${valor}`).toBe(true);
+    }
+  });
+
+  it("el estudio es el mismo en las dos paletas de decants, porque viene horneado en el video", () => {
+    expect(PALETAS_DE_ESTUDIO.decantsNoche).toEqual(PALETAS_DE_ESTUDIO.decantsBotella);
+  });
+
+  it("el estudio tiene los valores de la maqueta, pasados a hexadecimal", () => {
+    const estudio = PALETAS_DE_ESTUDIO.decantsBotella!;
+    expect(estudio.estudio).toBe(hexDeOklch(MAQUETA.estudio));
+    expect(estudio.estudioLuz).toBe(hexDeOklch(MAQUETA.estudioLuz));
+    expect(estudio.textoSobreEstudio).toBe(hexDeOklch(MAQUETA.textoSobreEstudio));
+    expect(estudio.textoSobreEstudioSecundario).toBe(hexDeOklch(MAQUETA.textoSobreEstudioSecundario));
+    expect(estudio.textoSobreEstudioTenue).toBe(hexDeOklch(MAQUETA.textoSobreEstudioTenue));
+    // La línea es el mismo claro de la maqueta, con su alfa (`--linea-clara`).
+    const [r, g, b, alfa] = canalesDeRgba(estudio.bordeSobreEstudio);
+    expect(`#${[r, g, b].map((canal) => canal.toString(16).padStart(2, "0")).join("").toUpperCase()}`).toBe(hexDeOklch(MAQUETA.textoSobreEstudioSecundario));
+    expect(alfa).toBeCloseTo(ALFA_DE_LA_LINEA_CLARA, 2);
+  });
+
+  it("el estudio mide 16,22, 11,17 y 8,55 para los tres textos y al menos 6,7 sobre la luz", () => {
+    const estudio = PALETAS_DE_ESTUDIO.decantsBotella!;
+    expect(contraste(estudio.textoSobreEstudio, estudio.estudio)).toBeCloseTo(16.22, 1);
+    expect(contraste(estudio.textoSobreEstudioSecundario, estudio.estudio)).toBeCloseTo(11.17, 1);
+    expect(contraste(estudio.textoSobreEstudioTenue, estudio.estudio)).toBeCloseTo(8.55, 1);
+    expect(contraste(estudio.textoSobreEstudioTenue, estudio.estudioLuz)).toBeGreaterThanOrEqual(6.7);
+  });
+
+  it("sobre la banda de estudio, todo texto llega a 4,5:1 sobre el estudio y sobre su luz, y el texto grande a 3:1", () => {
+    const insuficientes: string[] = [];
+    for (const [clave, estudio] of Object.entries(PALETAS_DE_ESTUDIO)) {
+      for (const texto of ["textoSobreEstudio", "textoSobreEstudioSecundario", "textoSobreEstudioTenue"] as const) {
+        for (const fondo of ["estudio", "estudioLuz"] as const) {
+          const razon = contraste(estudio[texto], estudio[fondo]);
+          if (razon < 4.5) insuficientes.push(`${clave}: ${texto} sobre ${fondo} da ${razon.toFixed(2)}:1 (pide 4,5:1; 3:1 si es grande)`);
+        }
+      }
+    }
+    expect(insuficientes).toEqual([]);
+  });
+
+  it("el texto de lo que va lleno sobre el estudio es `estudio` sobre `textoSobreEstudio`, en las dos paletas: nunca el acento", () => {
+    // La maqueta pone `color: var(--acento)` sobre `--claro` (`direccion-a-v5.html:61`, `:89`, `:405`): en Botella da 11,63:1 porque
+    // `textoSobreEstudio` es el fondo de la página y el acento es el verde botella, pero en Noche el acento es claro.
+    const estudio = PALETAS_DE_ESTUDIO.decantsBotella!;
+    for (const clave of MOLDES.decants.paletas) {
+      const razon = contraste(PALETAS_DE_ESTUDIO[clave]!.estudio, PALETAS_DE_ESTUDIO[clave]!.textoSobreEstudio);
+      expect(razon, `${clave}: estudio sobre textoSobreEstudio`).toBeGreaterThanOrEqual(4.5);
+    }
+    // Botella: el acento también llega, por coincidencia de la maqueta.
+    expect(contraste(botella.acentoTexto, estudio.textoSobreEstudio)).toBeGreaterThanOrEqual(4.5);
+    // Noche: el acento sobre ese claro no llega (1,66:1), y por eso no es el color del texto.
+    const noche = PALETAS.decantsNoche!;
+    expect(contraste(noche.acentoTexto, estudio.textoSobreEstudio)).toBeLessThan(3);
+  });
+
+  it("variablesDelEstudio escribe las seis variables CSS, en el orden de los tokens", () => {
+    const estudio = PALETAS_DE_ESTUDIO.decantsBotella!;
+    expect(Object.entries(variablesDelEstudio(estudio))).toEqual([
+      ["--estudio", estudio.estudio],
+      ["--estudio-luz", estudio.estudioLuz],
+      ["--texto-sobre-estudio", estudio.textoSobreEstudio],
+      ["--texto-sobre-estudio-secundario", estudio.textoSobreEstudioSecundario],
+      ["--texto-sobre-estudio-tenue", estudio.textoSobreEstudioTenue],
+      ["--borde-sobre-estudio", estudio.bordeSobreEstudio],
+    ]);
+  });
+
+  it("estiloDeLaRaiz con la clave de una paleta con estudio suma las seis variables, sin quitar ninguna de la paleta", () => {
+    const estudio = PALETAS_DE_ESTUDIO.decantsBotella!;
+    expect(estiloDeLaRaiz(botella, "decantsBotella")).toEqual({ ...variablesDePaleta(botella), ...variablesDelEstudio(estudio) });
+    // La oscura sigue pidiendo `color-scheme: dark`, y además trae el estudio.
+    const noche = PALETAS.decantsNoche!;
+    expect(estiloDeLaRaiz(noche, "decantsNoche")).toEqual({ ...variablesDePaleta(noche), colorScheme: "dark", ...variablesDelEstudio(estudio) });
+  });
+
+  it("estiloDeLaRaiz sin clave devuelve lo de siempre, aunque la paleta sea de decants", () => {
+    expect(estiloDeLaRaiz(botella)).toEqual(variablesDePaleta(botella));
+    expect(Object.keys(estiloDeLaRaiz(botella)).filter((variable) => variable.includes("estudio"))).toEqual([]);
+  });
+
+  it("las paletas sin estudio no ponen variables de estudio: el estilo de la raíz de Sabrina, Rocío y Acosta es el de antes, clave por clave", () => {
+    // Sabrina (`MOLDES.sabrina`), Rocío (marca personal) y Acosta (perfumes), con y sin la clave que ahora acepta `estiloDeLaRaiz`.
+    const claves = [...MOLDES.sabrina.paletas, ...MOLDES.marcaPersonal.paletas, ...MOLDES.perfumes.paletas];
+    expect(claves.length).toBeGreaterThanOrEqual(10);
+    for (const clave of claves) {
+      const paleta = PALETAS[clave]!;
+      expect(Object.hasOwn(PALETAS_DE_ESTUDIO, clave), clave).toBe(false);
+      // Lo de antes: las variables de la paleta y, si es oscura, `color-scheme: dark`.
+      const deAntes = esquemaDeColorDe(paleta) === null ? variablesDePaleta(paleta) : { ...variablesDePaleta(paleta), colorScheme: "dark" };
+      expect(estiloDeLaRaiz(paleta), clave).toEqual(deAntes);
+      expect(estiloDeLaRaiz(paleta, clave), clave).toEqual(deAntes);
+      expect(Object.keys(estiloDeLaRaiz(paleta, clave)).filter((variable) => variable.includes("estudio")), clave).toEqual([]);
+    }
+  });
+
+  it("toda paleta de un molde que ofrece giros tiene estudio", () => {
+    const conGiros = CLAVES_DE_LOS_MOLDES.filter((molde) => {
+      const tipos: Readonly<Record<string, readonly string[] | undefined>> = MOLDES[molde].tipos;
+      return tipos.portada?.includes("giro") === true || tipos.pasarelaDeProductos?.includes("giros") === true;
+    });
+    expect(conGiros).toContain("decants");
+    const sinEstudio = conGiros.flatMap((molde) => MOLDES[molde].paletas.filter((clave) => !Object.hasOwn(PALETAS_DE_ESTUDIO, clave)).map((clave) => `${molde}: ${clave}`));
+    expect(sinEstudio).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { MedioOSiluetaSchema, MedioSchema } from "../esquemas";
 import { PrecioSchema } from "./esquemas";
-import { ESTACIONES, FAMILIAS_OLFATIVAS, GENEROS, MAXIMO_DE_NOTAS_SIMPLES, MOMENTOS } from "./productos";
+import { ESTACIONES, FAMILIAS_OLFATIVAS, GENEROS, MAXIMO_DE_NOTAS_SIMPLES, MOMENTOS, claveDeComparacion } from "./productos";
 
 /*
  * El producto armado para el sitio. Vive en su propio módulo, y no en `contrato.ts`, porque lo usan el contrato y las secciones
@@ -24,6 +24,9 @@ function claveConEtiqueta<const T extends readonly [string, ...string[]]>(claves
  * - `imagenIlustrativa`: la foto 1 es una foto marcada «ilustrativa» (generada con IA o de un tercero).
  * - `imagenDePrueba`: el decant junto a la botella de la que sale. Nunca silueta: sin foto de prueba real, no hay prueba, y una
  *   foto marcada o de otro cliente no llega aunque se haya guardado saltando las reglas.
+ * - `imagenDelDecant`: el decant solo o junto al frasco (DP5 del rediseño de los sitios). Es una foto de producto como la foto 1: puede
+ *   ser ilustrativa (`imagenDelDecantIlustrativa`) y llega igual. Nula si falta o es de otro cliente, y nunca silueta, tampoco en la
+ *   vista previa.
  */
 export const ProductoSchema = z.object({
   id: z.number().int().positive(),
@@ -44,4 +47,47 @@ export const ProductoSchema = z.object({
   imagen: MedioOSiluetaSchema,
   imagenIlustrativa: z.boolean(),
   imagenDePrueba: MedioSchema.nullable(),
+  imagenDelDecant: MedioSchema.nullable(),
+  imagenDelDecantIlustrativa: z.boolean(),
+  /**
+   * La dirección de su ficha (`#perfume/<ancla>`), la misma en la vitrina y en la pasarela (ronda 1 de la tarea 4). La calcula el CMS
+   * con todos los perfumes del cliente (`anclasDeProductos`) y no cambia al reordenarlos ni al desactivar otro.
+   */
+  ancla: z.string().min(1),
 });
+
+/**
+ * El ancla de un perfume en la página (`#perfume/<ancla>`): «<casa> <nombre>» sin tildes ni ñ, en minúscula y con un guion por cada
+ * tramo de lo que no es letra ni número, sin guiones en los extremos (G4 del rediseño de los sitios). «Afnan» y «9pm» dan
+ * `afnan-9pm`. No es `anclaDe`, que es para el tipo de una sección y no arma nada de un texto con espacios. Un nombre sin ninguna
+ * letra ni número da `perfume`.
+ */
+export function anclaDeProducto(casa: string, nombre: string): string {
+  const ancla = claveDeComparacion(`${casa} ${nombre}`)
+    .replaceAll("ñ", "n")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return ancla === "" ? "perfume" : ancla;
+}
+
+/**
+ * El ancla de cada perfume, por su id (DP9 del rediseño): la de «<casa> <nombre>», y a un perfume que repite una ya tomada (misma
+ * casa y mismo nombre) se le suma `-<id>`. Quien se queda con la forma sin sufijo es el de id más bajo, no el primero de la lista:
+ * la lista se recorre por id ascendente, así reordenar los perfumes en el panel no cambia ningún ancla y un enlace compartido sigue
+ * abriendo el mismo perfume. Dos perfumes nunca comparten ancla, ni por el sufijo.
+ *
+ * Hay que pasarle **todos** los perfumes del cliente, activos o no: con una lista parcial un repetido recibiría otra ancla que en
+ * otra sección. Por eso la calcula el CMS una vez por sitio y la manda en cada producto (`Producto.ancla`); ninguna sección la
+ * calcula por su lado.
+ */
+export function anclasDeProductos(productos: ReadonlyArray<{ id: number; casa: string; nombre: string }>): ReadonlyMap<number, string> {
+  const anclas = new Map<number, string>();
+  const tomadas = new Set<string>();
+  for (const { id, casa, nombre } of [...productos].sort((a, b) => a.id - b.id)) {
+    let ancla = anclaDeProducto(casa, nombre);
+    while (tomadas.has(ancla)) ancla = `${ancla}-${id}`;
+    tomadas.add(ancla);
+    anclas.set(id, ancla);
+  }
+  return anclas;
+}

@@ -70,9 +70,10 @@ async function exigirQueSoloAxsDesmarque(req: PayloadRequest, antes: unknown, de
 }
 
 /**
- * Una foto que ya está en uso fuera de la foto 1 de un producto no se marca: una sección, la imagen al compartir o la foto de prueba
+ * Una foto que ya está en uso fuera de la foto 1 y de la foto del decant de un producto no se marca: una sección, la imagen al compartir o la foto de prueba
  * de un producto la mostrarían sin la leyenda que la marca promete (sección 16 del diseño). Dice el primer lugar. Se mira con
- * `overrideAccess`, así que quien no ve el sitio tampoco la marca.
+ * `overrideAccess`, así que quien no ve el sitio tampoco la marca. Lo que usa un sitio cuyo molde acepta las ilustrativas en todo el
+ * sitio (el de decants, D8 del rediseño) no cuenta: `lugaresDondeSeUsaLaFoto` lo saltea.
  */
 async function exigirQueNoEsteEnUso(req: PayloadRequest, id: number, antes: unknown, despues: unknown): Promise<void> {
   if (antes === true || despues !== true) return;
@@ -192,7 +193,7 @@ export const Medios: CollectionConfig = {
       defaultValue: false,
       admin: {
         description:
-          "Marcala si no es una foto real del producto. El sitio la muestra con una leyenda y solo puede ser la foto de un producto. Solo Axs puede sacarle la marca.",
+          "Marcala si no es una foto real del producto: así se sabe qué fotos cambiar cuando lleguen las propias. En la mayoría de los sitios va solo como la foto de un producto, con una leyenda. Solo Axs puede sacarle la marca.",
       },
     },
     // `filename` lo suma Payload a toda colección de archivos; declararlo acá solo cambia cómo se dibuja su celda en la lista y en el

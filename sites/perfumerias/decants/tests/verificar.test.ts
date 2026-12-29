@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { carpetaTemporal, escribirDiapositiva, webp } from "./soporte/material";
+import { carpetaTemporal, escribirDiapositiva, escribirGiro, webm, webp } from "./soporte/material";
 
 /**
  * `pruebas/lujo/verificar.mjs`, que es el primer paso del script `build` del sitio (también el del `Dockerfile`): comprueba que `public/lujo/`
@@ -70,10 +70,27 @@ describe("verificar.mjs, antes del build", () => {
     expect(errores).toContain("botella-uno/poster-720.webp: tiene otra suma que la del manifiesto");
   });
 
-  it("sin material en el manifiesto (como hoy, hasta la tarea 18) deja construir, haya o no public/lujo/", () => {
+  it("con un giro, comprueba sus ocho archivos: uno que falta o que tiene otra suma frena el build", () => {
+    const material = temporal("material");
+    escribirGiro(material, "afnan-9pm");
+    const sitio = temporal("sitio");
+    expect(correr(ARMAR, material, "--sitio", sitio).estado).toBe(0);
+    expect(correr(TRAER, material, "--sitio", sitio).estado).toBe(0);
+    expect(correr(VERIFICAR, "--sitio", sitio).salida).toContain("8 archivos");
+
+    rmSync(join(sitio, "public", "lujo", "afnan-9pm", "final-1080.webp"));
+    writeFileSync(join(sitio, "public", "lujo", "afnan-9pm", "bucle-1080.webm"), webm(300_001));
+    const { estado, errores } = correr(VERIFICAR, "--sitio", sitio);
+
+    expect(estado).toBe(1);
+    expect(errores).toContain("afnan-9pm/final-1080.webp: falta en public/lujo/");
+    expect(errores).toContain("afnan-9pm/bucle-1080.webm: tiene otra suma que la del manifiesto");
+  });
+
+  it("sin material en el manifiesto (un sitio que todavía no lo tiene) deja construir, haya o no public/lujo/", () => {
     const sitio = temporal("sitio");
     mkdirSync(join(sitio, "lib", "lujo"), { recursive: true });
-    copyFileSync(join(SITIO, "lib", "lujo", "material.sha256"), join(sitio, "lib", "lujo", "material.sha256"));
+    writeFileSync(join(sitio, "lib", "lujo", "material.sha256"), "");
 
     const { estado, salida } = correr(VERIFICAR, "--sitio", sitio);
 

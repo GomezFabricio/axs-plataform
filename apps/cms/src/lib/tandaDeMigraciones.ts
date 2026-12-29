@@ -41,10 +41,15 @@ import {
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLosPermisosDeAltas } from '../migrations/20261229_034427_permisos_de_altas_valores'
 import { comprobarQueLosParametrosDelAltaSonLosIniciales } from '../migrations/20261229_042435_parametros_de_altas'
 import { comprobarQueNoHayAltasNiClientesEnAlta } from '../migrations/20261229_045858_coleccion_de_altas'
+import { comprobarQueNingunProductoTengaFotoDelDecant } from '../migrations/20261228_053105_rediseno_productos'
+import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDelRediseno } from '../migrations/20261228_055427_rediseno_valores'
+import { comprobarQueNingunaPortadaTengaDatosDelGiro } from '../migrations/20261228_063647_rediseno_portada'
+import { comprobarQueNingunaSeccionTengaDatosDelRediseno } from '../migrations/20261228_071710_rediseno_secciones'
+import { comprobarQueNingunCatalogoTengaElContadorCambiado } from '../migrations/20261228_111654_rediseno_contador'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de
- * decants, los cobros y el alta con vista previa), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
+ * decants, los cobros, el alta con vista previa y el rediseño de los sitios), de `20261218_072932_marca_personal_valores` a la última registrada, baja entera o no baja.
  *
  * Payload revierte el último lote de la más nueva a la más vieja, cada una en su propia transacción, y corta en la primera que
  * falla: lo que ya bajó queda bajado. Por eso cada `down()` de la tanda empieza llamando a `comprobarQueLaTandaPuedeBajar`, que
@@ -162,6 +167,11 @@ type Negativa = { sigue: (db: Db) => Promise<boolean>; comprobar: (db: Db) => Pr
 const siempre = async (): Promise<boolean> => true
 
 const NEGATIVAS: readonly Negativa[] = [
+  { sigue: (db) => existeLaColumna(db, 'sitios_blocks_catalogo', 'textos_contador'), comprobar: comprobarQueNingunCatalogoTengaElContadorCambiado },
+  { sigue: (db) => existeLaColumna(db, 'sitios_blocks_catalogo', 'textos_ver_la_ficha'), comprobar: comprobarQueNingunaSeccionTengaDatosDelRediseno },
+  { sigue: (db) => existeLaColumna(db, 'sitios_blocks_portada', 'enfasis'), comprobar: comprobarQueNingunaPortadaTengaDatosDelGiro },
+  { sigue: siempre, comprobar: valoresDelRediseno },
+  { sigue: (db) => existeLaColumna(db, 'productos', 'imagen_del_decant_id'), comprobar: comprobarQueNingunProductoTengaFotoDelDecant },
   { sigue: (db) => existeLaTabla(db, 'altas'), comprobar: comprobarQueNoHayAltasNiClientesEnAlta },
   { sigue: (db) => existeLaColumna(db, 'parametros', 'altas_alta_sola_abierta'), comprobar: comprobarQueLosParametrosDelAltaSonLosIniciales },
   { sigue: siempre, comprobar: valoresDeLosPermisosDeAltas },

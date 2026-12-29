@@ -7,12 +7,16 @@ import { Reveal } from "@axs/secciones/basicos";
  * mismo aire y el mismo ancho), así una sección propia no se lee como de otro sitio. Ningún texto, color ni fuente está escrito acá.
  */
 
-/** La caja de una sección: el aire de siempre sobre `--fondo`. Quien quiere otro fondo lo pasa en `fondo`. */
-export function cajaDeLaSeccion(fondo: "var(--fondo)" | "var(--fondo-alterno)" = "var(--fondo)"): CSSProperties {
-  return { fontFamily: "var(--fuente-texto)", background: fondo, padding: "clamp(72px,10vw,128px) clamp(20px,5vw,64px)" };
+/**
+ * La caja de una sección: el aire de siempre sobre `--fondo`. Quien quiere otro fondo lo pasa en `fondo`, y quien quiere más (o menos) aire
+ * arriba y abajo, en `aire`.
+ */
+export function cajaDeLaSeccion(fondo: "var(--fondo)" | "var(--fondo-alterno)" = "var(--fondo)", aire = "clamp(72px,10vw,128px)"): CSSProperties {
+  return { fontFamily: "var(--fuente-texto)", background: fondo, padding: `${aire} clamp(20px,5vw,64px)` };
 }
 
-export const ANCHO: CSSProperties = { maxWidth: 1160, margin: "0 auto" };
+/** El ancho del contenido: 1232 px, el contenedor de 1360 de la maqueta menos sus márgenes, como la cabecera, la vitrina y los enlaces con foto. */
+export const ANCHO: CSSProperties = { maxWidth: 1232, margin: "0 auto" };
 
 /** Un texto opcional que llegó en blanco es como no tenerlo: no deja una línea vacía ni un hueco. */
 export function hayTexto(texto: string | null): texto is string {

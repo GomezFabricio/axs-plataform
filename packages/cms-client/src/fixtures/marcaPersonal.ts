@@ -169,6 +169,9 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     botonPrincipal: { texto: "Escribime", accion: WHATSAPP },
     botonSecundario: { texto: "Conocé mi trabajo", accion: { tipo: "seccion", destino: "propuestas" } },
     imagen: foto(2, "Rocío sonriendo frente a la Laguna Oca"),
+    enfasis: null,
+    giro: null,
+    textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
   },
   galeria: {
     id: "galeria",
@@ -189,6 +192,7 @@ export const seccionesDeMuestra: SeccionesDelMolde = {
     variante: "lista",
     titulo: "Dónde encontrarme",
     bajada: "Mis redes, el último video y la forma más rápida de escribirme.",
+    imagen: null,
     enlaces: [
       { texto: "Escribime por WhatsApp", icono: "whatsapp-logo", accion: WHATSAPP, destacado: true },
       { texto: "Instagram", icono: "instagram-logo", accion: enlace("instagram"), destacado: false },
@@ -303,6 +307,9 @@ export const seccionesMinimas: SeccionesDelMolde = {
     botonPrincipal: { texto: "Escribime", accion: WHATSAPP },
     botonSecundario: null,
     imagen: foto(2, "Rocío"),
+    enfasis: null,
+    giro: null,
+    textos: { pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" },
   },
   galeria: {
     id: "galeria",
@@ -321,6 +328,7 @@ export const seccionesMinimas: SeccionesDelMolde = {
     variante: "lista",
     titulo: null,
     bajada: null,
+    imagen: null,
     enlaces: [{ texto: "Instagram", icono: "instagram-logo", accion: enlace("instagram"), destacado: false }],
   },
   cifras: {
@@ -438,6 +446,9 @@ export const seccionesMaximas: SeccionesDelMolde = {
     botonPrincipal: { texto: aLargo("Escribime por WhatsApp", 28), accion: WHATSAPP },
     botonSecundario: { texto: aLargo("Conocé mi trabajo y mis viajes", 28), accion: { tipo: "seccion", destino: "sobreMi" } },
     imagen: foto(2, "Rocío sonriendo frente a la Laguna Oca"),
+    enfasis: aLargo("Hola, soy Rocío y cuento el interior de Formosa", 24),
+    giro: null,
+    textos: { pausar: aLargo("Pausar el giro", 24), seguir: aLargo("Seguir el giro", 24), verElGiro: aLargo("Ver el giro", 24) },
   },
   galeria: {
     id: "galeria",
@@ -452,6 +463,7 @@ export const seccionesMaximas: SeccionesDelMolde = {
     variante: "lista",
     titulo: aLargo("Dónde encontrarme y cómo escribirme", 60),
     bajada: aLargo("Mis redes, el último video y la forma más rápida de escribirme", 140),
+    imagen: null,
     enlaces: varios(10, (n) => ({ texto: aLargo(`Enlace ${n} a una de mis redes`, 40), icono: "link", accion: enlace(`enlace-${n}`), destacado: n === 1 })),
   },
   cifras: {

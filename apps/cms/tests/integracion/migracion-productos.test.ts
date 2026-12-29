@@ -55,9 +55,29 @@ const PERMISOS_DE_COBROS = migracionDelTramo(migracionesEntre("_cobros_permisos_
 // permisos de cobros y vuelven a subir después.
 const CREDENCIALES = migracionDelTramo(migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"), "_credenciales_de_mercado_pago");
 
-// Los permisos de altas (proyecto del alta con vista previa, D71) suman otros dos valores al mismo tipo, al final: son la última registrada, así
-// que bajan antes que todas y vuelven a subir después de todas.
+// Los permisos de altas (proyecto del alta con vista previa, D71) suman otros dos valores al mismo tipo, al final: bajan antes que las de
+// cobros y vuelven a subir después de ellas. Las del rediseño de los sitios, que les siguen, bajan antes y suben después.
 const ALTAS = migracionDelTramo(migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"), "_permisos_de_altas_valores");
+
+// La foto del decant (tarea 1 del rediseño de los sitios) es una columna de `productos`: soltar la tabla con `CASCADE` se lleva la columna
+// y su clave foránea, y al volver a subir la tabla queda sin ellas. Es la última registrada: baja antes que todas y vuelve a subir después.
+const FOTO_DEL_DECANT = migracionDelTramo(migracionesEntre("_rediseno_productos", "_rediseno_productos"), "_rediseno_productos");
+
+// Las variantes del rediseño (tarea 2 del rediseño de los sitios) suman valores a los tipos de la variante de las tablas de catálogo y de
+// la pasarela, que las de bloques de esta tanda sueltan y vuelven a crear sin ellos. Es la última registrada: baja antes que todas.
+const VARIANTES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_valores", "_rediseno_valores"), "_rediseno_valores");
+
+// La portada con giro (tarea 3 del rediseño de los sitios) tiene una clave foránea a `productos` en las dos tablas de la portada: soltar
+// la tabla con `CASCADE` se la lleva y, al volver a subir, quedaría sin ella. Es la última registrada: baja antes que todas y sube después.
+const PORTADA_CON_GIRO = migracionDelTramo(migracionesEntre("_rediseno_portada", "_rediseno_portada"), "_rediseno_portada");
+
+// Los campos de las secciones del rediseño (tarea 4): sus tablas de medidas cuelgan de «Qué es» y la clave foránea de la foto de los
+// enlaces apunta a `medios`; las de bloques de decants y de marca personal las sueltan. Es la última registrada: baja antes que todas y sube después.
+const SECCIONES_DEL_REDISENO = migracionDelTramo(migracionesEntre("_rediseno_secciones", "_rediseno_secciones"), "_rediseno_secciones");
+
+// El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): dos columnas de las tablas del catálogo, que suelta la de las secciones
+// de productos. Es la última registrada: baja antes que todas y sube después.
+const CONTADOR_DE_LA_VITRINA = migracionDelTramo(migracionesEntre("_rediseno_contador", "_rediseno_contador"), "_rediseno_contador");
 
 const CLAVES_NUEVAS = ["productos.editar", "productos.ver"];
 
@@ -270,6 +290,11 @@ describe("las migraciones de la colección de productos", () => {
     const antes = await esquema();
     const permisos = await permisosGuardados();
 
+    await CONTADOR_DE_LA_VITRINA.down(argumentos);
+    await SECCIONES_DEL_REDISENO.down(argumentos);
+    await PORTADA_CON_GIRO.down(argumentos);
+    await VARIANTES_DEL_REDISENO.down(argumentos);
+    await FOTO_DEL_DECANT.down(argumentos);
     await ALTAS.down(argumentos);
     await CREDENCIALES.down(argumentos);
     await PERMISOS_DE_COBROS.down(argumentos);
@@ -303,6 +328,11 @@ describe("las migraciones de la colección de productos", () => {
     await PERMISOS_DE_COBROS.up(argumentos);
     await CREDENCIALES.up(argumentos);
     await ALTAS.up(argumentos);
+    await FOTO_DEL_DECANT.up(argumentos);
+    await VARIANTES_DEL_REDISENO.up(argumentos);
+    await PORTADA_CON_GIRO.up(argumentos);
+    await SECCIONES_DEL_REDISENO.up(argumentos);
+    await CONTADOR_DE_LA_VITRINA.up(argumentos);
 
     expect(revertido.tabla).toBe(false);
     expect(revertido.presentaciones).toBe(false);

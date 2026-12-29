@@ -16,6 +16,12 @@ import { aFormaDePayload, conTopes, type ConTope } from "../../soporte/formaDePa
 /** Las secciones que suman los moldes de marca personal y de perfumes: sus listas tienen tope. */
 const TIPOS_NUEVOS = ["portada", "galeria", "enlaces", "cifras", "propuestas", "contenidos", "catalogo", "destacados", "promociones", "local"] as const;
 
+/**
+ * Los campos que arma Axs y que el contrato lleva en otra clave: el material de la portada con giro viaja dentro de `giro`, que los
+ * fixtures de los moldes llevan nulo. Su tope (60) lo mira el test de los bloques del lujo, no el del fixture máximo.
+ */
+const ARMADOS_POR_AXS = ["portada.material"];
+
 /** La sección máxima de un tipo de catálogo, del molde que tiene su fixture. */
 const MAXIMAS: Readonly<Record<string, Seccion>> = { ...seccionesMaximas, ...seccionesMaximasDePerfumes, ...seccionesMaximasDeDecants };
 
@@ -37,6 +43,7 @@ describe("los fixtures máximos y los topes de los bloques", () => {
     const distintos: string[] = [];
     for (const tipo of TIPOS_DE_CATALOGO) {
       for (const tope of await topesDe(tipo)) {
+        if (ARMADOS_POR_AXS.includes(tope.ruta)) continue;
         if (tope.clase === "texto") {
           // Un texto sin tope aceptaría cualquier largo en un borrador (regla 9 del proyecto 3).
           if (tope.maximo === undefined) {

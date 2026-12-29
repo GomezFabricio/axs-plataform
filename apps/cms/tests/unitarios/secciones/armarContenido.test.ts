@@ -511,7 +511,18 @@ describe("los productos del armado", () => {
       imagen: { url: "/api/medios/file/1.png", textoAlternativo: "Frasco 1" },
       imagenIlustrativa: false,
       imagenDePrueba: null,
+      imagenDelDecant: null,
+      imagenDelDecantIlustrativa: false,
+      ancla: "velarde-perfume-1",
     });
+  });
+
+  it("el ancla del producto es la que trae el contexto, calculada con todos los perfumes del cliente; sin ella, la del propio perfume", () => {
+    const delContexto = { ...contexto([]), anclas: new Map([[1, "velarde-perfume-1-1"]]) };
+
+    expect(aProducto(producto(1), delContexto)?.ancla).toBe("velarde-perfume-1-1");
+    expect(aProducto(producto(2), delContexto)?.ancla, "uno que el contexto no nombra").toBe("velarde-perfume-2");
+    expect(aProducto(producto(1), contexto([]))?.ancla).toBe("velarde-perfume-1");
   });
 
   it("un producto sin género ni familia sale con los dos nulos: el vacío y lo no guardado son lo mismo", () => {
@@ -559,6 +570,53 @@ describe("los productos del armado", () => {
     expect(aProducto(producto(1, { imagen: foto({}) }), contexto([]))?.imagenIlustrativa).toBe(false);
     // Sin la foto (silueta en la vista previa) no hay nada que marcar.
     expect(aProducto(producto(1, { imagen: null, deEjemplo: true }), contexto([], true))?.imagenIlustrativa).toBe(false);
+  });
+
+  describe("la foto del decant", () => {
+    const decant = (cambios: Record<string, unknown> = {}) =>
+      ({ id: 88, url: "/api/medios/file/88.png", textoAlternativo: "El decant solo", clienta: ID_DE_LA_CLIENTA, ...cambios }) as Producto["imagenDelDecant"];
+
+    it("una foto real del cliente sale con su dirección y su texto, y sin marca de ilustrativa", () => {
+      const armado = aProducto(producto(1, { imagenDelDecant: decant() }), contexto([]));
+
+      expect(armado?.imagenDelDecant).toEqual({ url: "/api/medios/file/88.png", textoAlternativo: "El decant solo" });
+      expect(armado?.imagenDelDecantIlustrativa).toBe(false);
+    });
+
+    it("una marcada como ilustrativa sale, con su marca: no es la foto de prueba", () => {
+      const armado = aProducto(producto(1, { imagenDelDecant: decant({ esIlustrativa: true }) }), contexto([]));
+
+      expect(armado?.imagenDelDecant).toEqual({ url: "/api/medios/file/88.png", textoAlternativo: "El decant solo" });
+      expect(armado?.imagenDelDecantIlustrativa).toBe(true);
+      // Y la marca de la foto del decant no es la de la foto 1.
+      expect(armado?.imagenIlustrativa).toBe(false);
+    });
+
+    it("la marca de la foto 1 no pasa a la del decant", () => {
+      const armado = aProducto(producto(1, { imagen: { id: 5, url: "/1.png", textoAlternativo: "Frasco", clienta: ID_DE_LA_CLIENTA, esIlustrativa: true } as Producto["imagen"], imagenDelDecant: decant() }), contexto([]));
+
+      expect([armado?.imagenIlustrativa, armado?.imagenDelDecantIlustrativa]).toEqual([true, false]);
+    });
+
+    it("una de otro cliente, sin poblar, nula o sin nada, no sale: nunca una silueta, tampoco en la vista previa", () => {
+      for (const vistaPrevia of [false, true]) {
+        for (const imagenDelDecant of [decant({ clienta: OTRA_CLIENTA }), decant({ clienta: null }), 7, null, undefined]) {
+          const armado = aProducto(producto(1, { imagenDelDecant: imagenDelDecant as Producto["imagenDelDecant"] }), contexto([], vistaPrevia));
+
+          expect([armado?.imagenDelDecant, armado?.imagenDelDecantIlustrativa], `${JSON.stringify(imagenDelDecant)} ${vistaPrevia}`).toEqual([null, false]);
+        }
+      }
+    });
+
+    it("una de otro cliente no marca como ilustrativa, aunque lo esté", () => {
+      const armado = aProducto(producto(1, { imagenDelDecant: decant({ clienta: OTRA_CLIENTA, esIlustrativa: true }) }), contexto([]));
+
+      expect([armado?.imagenDelDecant, armado?.imagenDelDecantIlustrativa]).toEqual([null, false]);
+    });
+
+    it("sin la foto del decant el producto sale igual: no la pide para publicarse", () => {
+      expect(aProducto(producto(1), contexto([]))).not.toBeNull();
+    });
   });
 
   it("un producto de otro cliente no sale, aunque llegue en el contexto", () => {

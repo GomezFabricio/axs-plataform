@@ -47,6 +47,12 @@ const VARIANTES: Record<"principal" | "secundario", CSSProperties> = {
 };
 
 /**
+ * El botón grande (la sección de enlaces con foto, como su maqueta): más alto, de letra más grande y con el ícono a 1,25 veces la
+ * letra. Solo cambia el tamaño: el color y la forma siguen siendo los de la variante.
+ */
+const GRANDE: CSSProperties = { minHeight: 56, fontSize: "1.375rem", paddingInline: "1.6em" };
+
+/**
  * Un botón con una acción del contrato (diseño, sección 8): lleva a donde dice `enlaceDeAccion` (WhatsApp y los enlaces
  * en otra pestaña, una sección de la página en la misma). El texto es el del CMS.
  */
@@ -56,6 +62,8 @@ export function BotonDeAccion({
   variante,
   estilo,
   descritoPor,
+  icono = "segunLaVariante",
+  tamano = "normal",
 }: {
   boton: Boton;
   ajustes: Ajustes;
@@ -67,19 +75,35 @@ export function BotonDeAccion({
    * de pantalla no los distingue. Sin él, el botón no lleva el atributo.
    */
   descritoPor?: string;
+  /**
+   * Qué botón lleva ícono. `segunLaVariante` (el de siempre): el principal, con el de lo que hace (el logo de WhatsApp o una flecha), y
+   * el secundario ninguno. `soloWhatsApp` (la portada con giro, como su maqueta): el que lleva a WhatsApp, con su logo, sea principal o
+   * secundario, y ninguno el que lleva a una sección o a un enlace. El ícono toma el color del texto del botón.
+   */
+  icono?: "segunLaVariante" | "soloWhatsApp";
+  /** `normal` (el de siempre) o `grande` (`GRANDE`: lo que pide la sección de enlaces con foto). Un `estilo` del lugar gana sobre los dos. */
+  tamano?: "normal" | "grande";
 }) {
+  const conIcono = icono === "soloWhatsApp" ? boton.accion.tipo === "whatsapp" : variante === "principal";
   return (
     <a
       {...atributosDeAccion(boton.accion, ajustes)}
       data-boton-de-accion=""
       {...(descritoPor === undefined ? {} : { "aria-describedby": descritoPor })}
       className="axs-boton-de-accion"
-      style={{ ...BASE, ...VARIANTES[variante], ...estilo }}
+      style={{ ...BASE, ...VARIANTES[variante], ...(tamano === "grande" ? GRANDE : {}), ...estilo }}
     >
       <style href="axs-boton-de-accion" precedence="default">
         {ESTILO_DEL_FOCO}
       </style>
-      {variante === "principal" ? <Icono nombre={iconoDeAccion(boton.accion)} size={19} color="var(--texto-sobre-acento)" /> : null}
+      {conIcono ? (
+        <Icono
+          nombre={iconoDeAccion(boton.accion)}
+          size={19}
+          color={icono === "soloWhatsApp" ? "currentColor" : "var(--texto-sobre-acento)"}
+          {...(tamano === "grande" ? { style: { fontSize: "1.25em" } } : {})}
+        />
+      ) : null}
       {boton.texto}
     </a>
   );

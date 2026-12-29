@@ -1,4 +1,5 @@
 import type { PayloadRequest, Where } from "payload";
+import { anclasDeProductos } from "@axs/cms-client";
 import type { Clienta, Producto } from "../payload-types";
 import { idDeRelacion } from "../permisos/persona";
 import { ID_MAXIMO } from "./reglas/referencias";
@@ -14,7 +15,7 @@ import { ID_MAXIMO } from "./reglas/referencias";
  * entregaría los huérfanos de otros.
  */
 
-type Bloque = { blockType: string; visible?: boolean | null; productos?: unknown; producto?: unknown; diapositivas?: unknown; combos?: unknown };
+type Bloque = { blockType: string; variante?: unknown; visible?: boolean | null; productos?: unknown; producto?: unknown; diapositivas?: unknown; combos?: unknown };
 
 /** Cuántos ids de una sección se buscan como mucho: un sitio elige unos pocos; más no es una persona editando. */
 const MAXIMO_DE_IDS = 50;
@@ -24,7 +25,8 @@ const CON_TODOS_LOS_PRODUCTOS = ["catalogo", "promociones"];
 
 /**
  * Los productos que eligió una sección que nombra productos: los destacados, los tres perfumes de cada combo, las diapositivas de la
- * pasarela y el producto estrella (los dos de lujo, tarea 6 del molde de perfumerías). Cualquier otra, ninguno.
+ * pasarela y el producto estrella (los dos de lujo, tarea 6 del molde de perfumerías) y el producto del giro de la portada (solo
+ * con la variante `giro`, tarea 3 del rediseño de los sitios). Cualquier otra, ninguno.
  */
 function elegidosPor(bloque: Bloque): unknown[] {
   switch (bloque.blockType) {
@@ -40,6 +42,8 @@ function elegidosPor(bloque: Bloque): unknown[] {
         : [];
     case "productoEstrella":
       return [bloque.producto];
+    case "portada":
+      return bloque.variante === "giro" ? [bloque.producto] : [];
     default:
       return [];
   }
@@ -113,6 +117,28 @@ export async function productosDelSitio(
   if (ids === undefined) return delCliente;
   const porId = new Map(delCliente.map((producto) => [producto.id, producto]));
   return ids.flatMap((id) => porId.get(id) ?? []);
+}
+
+/**
+ * El ancla de cada perfume del cliente del sitio (`#perfume/<ancla>`), por su id, calculada con **todos** sus productos, activos o
+ * no, de ejemplo o no, por id ascendente (`anclasDeProductos`): el de id más bajo se queda con la forma sin sufijo y ni reordenar
+ * ni desactivar otro cambia el ancla de nadie, así un enlace compartido sigue abriendo el mismo perfume y la vitrina y la
+ * pasarela dicen lo mismo. Viaja en `ContextoDeArmado.anclas`. Sin cliente, ninguna. Solo lee casa y nombre.
+ */
+export async function anclasDelSitio(req: PayloadRequest, sitio: { clienta?: number | Clienta | null }): Promise<ReadonlyMap<number, string>> {
+  const clienta = idDeRelacion(sitio.clienta);
+  if (clienta === undefined) return new Map();
+  const { docs } = await req.payload.find({
+    collection: "productos",
+    where: { clienta: { equals: clienta } },
+    sort: "id",
+    select: { casa: true, nombre: true },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+  });
+  return anclasDeProductos(docs);
 }
 
 /**

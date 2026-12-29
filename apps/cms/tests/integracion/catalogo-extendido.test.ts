@@ -18,7 +18,6 @@ import { conElMoldeCambiado } from "../soporte/moldeSinTipo";
  */
 
 const SIN_PRODUCTOS = "El catálogo necesita al menos un producto activo.";
-const MENSAJE_DE_LA_BOTELLA = "Tiene que incluir {numero}, el lugar donde va el número de la botella. Por ejemplo: Botella {numero}";
 const TEXTOS_DE_PRECIOS = { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" };
 const TEXTOS_DE_LA_FICHA = { consultar: "Consultar", salida: "Salida", corazon: "Corazón", fondo: "Fondo", cerrar: "Cerrar" };
 const TEXTOS_DE_LAS_FOTOS = { ilustrativa: "Imagen ilustrativa", ilustrativaDetalle: "Todavía no tenemos la foto de esta botella. Si querés verla, pedila por WhatsApp." };
@@ -283,7 +282,7 @@ describe("el mínimo de los filtros", () => {
 });
 
 describe("los textos del catálogo", () => {
-  it("el texto de la botella sin {numero} se rechaza con su mensaje y con el marcador se guarda", async () => {
+  it("el texto de la botella ya no pide {numero}: se guarda y se publica como llegue, porque nada lo dibuja (D29)", async () => {
     const clienta = await crearClienta();
     await crearProducto(clienta, { nombre: "El que deja publicar" });
     const titular = await crearDuena(clienta);
@@ -292,13 +291,12 @@ describe("los textos del catálogo", () => {
     const lugar = secciones.length - 1;
     const conBotella = (botella: string): Seccion[] => secciones.map((seccion, indice) => (indice === lugar ? { ...seccion, textos: { ...(seccion["textos"] as object), botella } } : seccion));
 
-    await esperarRechazo(sitio, () => guardarBorrador(titular, sitio, { secciones: conBotella("Botella") }), [{ path: `secciones.${lugar}.textos.botella`, message: MENSAJE_DE_LA_BOTELLA }]);
-    const guardada = await guardarBorrador(titular, sitio, { secciones: conBotella("Frasco {numero}") });
+    const guardada = await guardarBorrador(titular, sitio, { secciones: conBotella("Frasco") });
     expect(guardada.status, await guardada.clone().text()).toBe(200);
     const publicada = await publicar(titular, sitio);
     expect(publicada.status, await publicada.clone().text()).toBe(200);
 
-    expect(elCatalogo(await publicado(clienta)).textos.botella).toBe("Frasco {numero}");
+    expect(elCatalogo(await publicado(clienta)).textos.botella).toBe("Frasco");
   });
 
   it("un catálogo guardado sin los tres textos nuevos nace con los de partida", async () => {
@@ -313,7 +311,7 @@ describe("los textos del catálogo", () => {
     expect(textos.prueba).toBe("El decant junto a la botella de la que sale.");
   });
 
-  it("los topes: 24 el de para cuándo y el de la botella, 80 el de la prueba", async () => {
+  it("los topes: 24 el de para cuándo, 80 el de la prueba (el de la botella ya no se pide: está escondido, D29)", async () => {
     const clienta = await crearClienta();
     await crearProducto(clienta, { nombre: "Uno" });
     const titular = await crearDuena(clienta);
@@ -322,11 +320,11 @@ describe("los textos del catálogo", () => {
     const lugar = secciones.length - 1;
     const conTextos = (textos: Record<string, string>): Seccion[] => secciones.map((seccion, indice) => (indice === lugar ? { ...seccion, textos: { ...(seccion["textos"] as object), ...textos } } : seccion));
 
-    const demasiado = await guardarBorrador(titular, sitio, { secciones: conTextos({ paraCuando: "x".repeat(25), botella: "{numero}".padEnd(25, "x"), prueba: "x".repeat(81) }) });
+    const demasiado = await guardarBorrador(titular, sitio, { secciones: conTextos({ paraCuando: "x".repeat(25), prueba: "x".repeat(81) }) });
 
     expect(demasiado.status).toBe(400);
-    expect((await erroresDe(demasiado)).map((error) => error.path)).toEqual([`secciones.${lugar}.textos.paraCuando`, `secciones.${lugar}.textos.botella`, `secciones.${lugar}.textos.prueba`]);
-    const justo = await guardarBorrador(titular, sitio, { secciones: conTextos({ paraCuando: "x".repeat(24), botella: "{numero}".padEnd(24, "x"), prueba: "x".repeat(80) }) });
+    expect((await erroresDe(demasiado)).map((error) => error.path)).toEqual([`secciones.${lugar}.textos.paraCuando`, `secciones.${lugar}.textos.prueba`]);
+    const justo = await guardarBorrador(titular, sitio, { secciones: conTextos({ paraCuando: "x".repeat(24), prueba: "x".repeat(80) }) });
     expect(justo.status, await justo.clone().text()).toBe(200);
   });
 });

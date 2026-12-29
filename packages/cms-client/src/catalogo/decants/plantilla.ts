@@ -1,13 +1,16 @@
 import type { Plantilla } from "../plantillas";
-import { TEXTOS_DE_LAS_FOTOS_DE_PARTIDA, TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "../productos";
+import { TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "../productos";
+import { TEXTOS_DE_PARTIDA_DE_LA_PORTADA } from "../portada";
 import { reemplazar } from "../reemplazar";
 import { MOLDE_DECANTS } from "./molde";
 
 /**
  * La plantilla del molde de decants (secciones 7 y 15 del diseño del sitio de decants): con lo que nace el sitio de un negocio de
  * decants. Las nueve secciones del molde, en su orden. Nacen visibles, en este orden, la portada, «Qué es un decant», el catálogo,
- * «Cómo pedir», las preguntas y el contacto; ocultas, los combos, las promociones y las opiniones. La pasarela no está: la suma
- * Axs cuando haya material (DP12).
+ * «Cómo pedir», las preguntas y el contacto; ocultas, los combos, las promociones y las opiniones. **Ninguna usa material** (la
+ * portada nace en `retratoAlCostado`, sin giro): la portada con giro y las dos de lujo, la pasarela y el producto estrella, las suma
+ * Axs con el material de `material.ts` (DP12, DP18). El catálogo nace en la vitrina de la maqueta, con su ayuda y los textos de la
+ * pirámide y la ficha; los textos de las fotos ilustrativas nacen vacíos (D8).
  *
  * Como en las otras plantillas, lo que habla del cliente va con `reemplazar` y no se publica tal cual: el WhatsApp, el título y la
  * descripción para buscadores (los dos llevan el nombre del negocio con `{marca}` y `{nombre}`), y lo que solo el cliente sabe (los
@@ -65,7 +68,8 @@ export const PLANTILLA_DECANTS: Plantilla = {
     },
     botonFlotante: { accion: WHATSAPP },
     textosDePrecios: { desde: "Desde", aConsultar: "A consultar", promocionHasta: "Hasta el {fecha}" },
-    textosDeFotos: { ...TEXTOS_DE_LAS_FOTOS_DE_PARTIDA },
+    // Vacíos: decants no muestra «Imagen ilustrativa» ni el aviso de la botella (D8 del rediseño). Con texto, la leyenda vuelve.
+    textosDeFotos: { ilustrativa: "", ilustrativaDetalle: "" },
   },
   secciones: [
     {
@@ -74,10 +78,13 @@ export const PLANTILLA_DECANTS: Plantilla = {
       visible: true,
       copete: null,
       titulo: "Probá el perfume antes de comprar el frasco.",
-      bajada: "Un poco de la botella en un frasquito de 5 o 10 ml. Lo olés antes de pagar.",
+      bajada: "Un poco del perfume en un frasquito de 5 o 10 ml, para disfrutarlo sin comprar el frasco entero.",
       botonPrincipal: { texto: "Ver los perfumes", accion: { tipo: "seccion", destino: "catalogo" } },
       botonSecundario: { texto: "Escribinos", accion: WHATSAPP },
       imagen: null,
+      enfasis: null,
+      giro: null,
+      textos: TEXTOS_DE_PARTIDA_DE_LA_PORTADA,
     },
     {
       tipo: "decantsQueEs",
@@ -85,22 +92,36 @@ export const PLANTILLA_DECANTS: Plantilla = {
       visible: true,
       titulo: "Qué es un decant",
       explicacion: "Un decant es un poco del perfume de la botella, pasado a un frasquito de 5 o 10 ml para probarlo sin comprar el frasco entero.",
-      frasco: "Si te gustó, también vendemos el frasco cerrado, cuando lo tenemos.",
+      frasco: "Si te gustó, también te vendemos el frasco cerrado.",
+      // Las tres medidas de la maqueta (DP13): la del frasco cerrado, porque también se vende; el negocio la saca desde el panel si deja de venderlo.
+      medidas: [
+        { cifra: "5 ml", rotulo: "unas 60 atomizaciones" },
+        { cifra: "10 ml", rotulo: "unas 120 atomizaciones" },
+        { cifra: "100 ml", rotulo: "Frasco cerrado" },
+      ],
       imagen: null,
       leyenda: "El decant junto a la botella de la que sale.",
       boton: null,
     },
     {
       tipo: "catalogo",
-      variante: "grilla",
+      // La vitrina de la maqueta (DP1 del rediseño): decants arranca con ella y el cliente puede pasar a la grilla o a la lista.
+      variante: "vitrina",
       visible: true,
       titulo: "Los perfumes",
-      bajada: "Cada decant sale de una botella con número. El número va en la etiqueta.",
+      bajada: "Cada decant sale del frasco del perfume, pasado a un frasquito de 5 o 10 ml.",
       mostrarFiltros: true,
       gruposDeFiltros: ["casa", "momento", "estacion"],
       presentacionesSinPrecio: "ocultar",
       ...CONSULTA_DE_UN_PERFUME,
       textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Ninguno con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
+      // «¿No sabés por cuál empezar?» de la maqueta v5: un último cuadro del catálogo que lleva al WhatsApp del sitio (la acción de la
+      // sección). Si el cliente prefiere no tenerlo, deja los tres textos vacíos.
+      ayuda: {
+        titulo: "¿No sabés por cuál empezar?",
+        texto: "Si estás en Formosa, escribinos y te preparamos unas muestras para que pruebes antes de elegir.",
+        boton: "Escribinos",
+      },
       productos: [],
     },
     {
@@ -123,8 +144,8 @@ export const PLANTILLA_DECANTS: Plantilla = {
       titulo: "Cómo pedir",
       pasos: [
         { titulo: "Escribinos por WhatsApp", texto: "Contanos qué perfume querés probar y en qué tamaño. Si no sabés cuál, te recomendamos." },
-        { titulo: "Coordinamos día y lugar", texto: "Te lo llevamos en mano, en Formosa." },
-        { titulo: "Lo ves, lo olés y pagás", texto: "Recién cuando lo tenés en la mano." },
+        { titulo: "La entrega", texto: "Coordinamos la entrega y te lo llevamos." },
+        { titulo: "Lo disfrutás", texto: "Disfrutás el perfume sin comprar el frasco entero. Si te gustó, también te vendemos el frasco cerrado." },
       ],
       mediosDePago: null,
       zonaDeEntrega: null,
@@ -150,7 +171,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
         {
           pregunta: "¿Es original?",
           respuesta:
-            "Cada decant sale de una botella con número, por ejemplo B07, y ese número va impreso en la etiqueta de tu decant. Te lo entregamos en mano: lo ves y lo olés antes de pagar.",
+            "Lo pasamos del frasco del perfume a tu frasquito. En la ficha de cada perfume ves el decant junto al frasco del que sale.",
         },
         {
           pregunta: "¿Cuánto dura?",
@@ -158,11 +179,11 @@ export const PLANTILLA_DECANTS: Plantilla = {
         },
         {
           pregunta: "¿Tienen el frasco?",
-          respuesta: "A veces. Cuando tenemos el frasco cerrado, aparece en la ficha del perfume con su precio. Si no está, preguntanos.",
+          respuesta: "Sí. También vendemos el frasco cerrado: escribinos por WhatsApp y te pasamos el precio del perfume que quieras.",
         },
         {
           pregunta: "¿Hacen envíos?",
-          respuesta: "Por ahora no. Lo entregamos en mano en Formosa, así lo ves y lo olés antes de pagar.",
+          respuesta: "Sí. A todo el país.",
         },
         {
           pregunta: "¿Qué me recomendás?",
@@ -203,6 +224,7 @@ export const PLANTILLA_DECANTS: Plantilla = {
       visible: true,
       titulo: "Escribinos",
       bajada: "Estamos en Formosa.",
+      imagen: null,
       // El Instagram del negocio todavía no existe: se suma cuando esté.
       enlaces: [{ texto: "Escribinos por WhatsApp", icono: "whatsapp-logo", accion: WHATSAPP, destacado: true }],
     },

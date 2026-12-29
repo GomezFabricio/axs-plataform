@@ -1,6 +1,6 @@
 import type { Block, Field } from "payload";
 import { ETIQUETAS_DE_TIPO, MENSAJE_ENLACE_INVALIDO, MOLDES, type Molde, type TipoDeSeccion } from "@axs/cms-client";
-import { ENUM_DE_ICONO, validarEnlace } from "../bloques/comunes";
+import { ENUM_DE_ICONO, PARTE_DEL_CAMPO, PARTE_DEL_CAMPO_EN_LA_VARIANTE, validarEnlace } from "../bloques/comunes";
 import { reglaDelMaterial } from "./lujo";
 import { recorrerCampos } from "./recorrer";
 
@@ -29,6 +29,7 @@ export const REGLAS_DE_PUBLICACION = [
   "textoDeEjemplo",
   "fotoFaltante",
   "catalogo",
+  "pasarelaDeGiros",
   "productoDeEjemplo",
   "textoDeEjemploDeUnProducto",
   "fotoIlustrativa",
@@ -177,7 +178,7 @@ export function incumplimientosDeLasPromociones(datos: Record<string, unknown>, 
  */
 function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloques: Block[]): Incumplimiento[] {
   const incumplimientos: Incumplimiento[] = [];
-  for (const { ruta, campo, valor } of recorrerCampos(campos, bloques, datos, { contenedores: true })) {
+  for (const { ruta, campo, valor, hermanos } of recorrerCampos(campos, bloques, datos, { contenedores: true })) {
     if (campo.type === "group") {
       // Una acción de tipo enlace sin dirección dibujaría un botón roto: la dirección vacía se rechaza
       // aquí, y no solo cuando hay una dirección mal escrita, porque un borrador no pasa por la validación
@@ -206,6 +207,17 @@ function reglasDeLosCampos(datos: Record<string, unknown>, campos: Field[], bloq
     // no incumple (un borrador puede quedar a medias, y al publicar lo pide Payload).
     if (campo.type === "text" && typeof campo.custom?.["marcadorObligatorio"] === "string" && hayTexto(valor) && !(valor as string).includes(campo.custom["marcadorObligatorio"])) {
       incumplimientos.push({ ruta, mensaje: String(campo.custom["mensajeDelMarcador"]), regla: "campo" });
+    }
+    // Un texto que tiene que ser una parte de otro campo de su sección (el énfasis de la portada, parte del título): escrito igual, y solo
+    // en la variante en que el panel lo muestra. Lo que todavía no se escribió no incumple; un título que falta no lo contiene.
+    const deQueEsParte = campo.custom?.[PARTE_DEL_CAMPO];
+    const soloEnLaVariante = campo.custom?.[PARTE_DEL_CAMPO_EN_LA_VARIANTE];
+    const rige = typeof soloEnLaVariante !== "string" || hermanos["variante"] === soloEnLaVariante;
+    if (campo.type === "text" && typeof deQueEsParte === "string" && rige && hayTexto(valor)) {
+      const entero = hermanos[deQueEsParte];
+      if (typeof entero !== "string" || !entero.includes(valor as string)) {
+        incumplimientos.push({ ruta, mensaje: String(campo.custom?.["mensajeDeLaParte"]), regla: "campo" });
+      }
     }
     if ((campo.type === "text" || campo.type === "textarea") && typeof campo.maxLength === "number") {
       // El mismo conteo que la validación de Payload (`value.length`), así lo que pasa en un borrador

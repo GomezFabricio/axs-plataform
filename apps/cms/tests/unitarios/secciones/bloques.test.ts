@@ -1,14 +1,16 @@
-import type { Block, Field } from "payload";
+import type { Block, Field, SelectField } from "payload";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   ETIQUETAS_DE_TIPO,
   ICONOS,
   MENSAJE_ENLACE_INVALIDO,
+  MOLDES,
   SeccionSchema,
   TIPOS_DE_LUJO,
   TIPOS_DE_SECCION,
   VARIANTES,
+  type TipoDeSeccion,
 } from "@axs/cms-client";
 import { BLOQUES, SLUGS_DE_BLOQUE } from "@/secciones/bloques";
 import { campoAccion, campoBoton, campoEnlace, campoIcono, campoVariante, validarEnlace } from "@/secciones/bloques/comunes";
@@ -84,6 +86,8 @@ function diferencias(campos: Field[], esquema: z.ZodObject, ruta: string, omitir
 const ARMADOS_POR_EL_ENDPOINT: Partial<Record<string, string[]>> = {
   catalogo: ["productos", "minimoParaFiltros", "presentacionesSinPrecio"],
   promociones: ["productos"],
+  // El giro de la portada (el producto armado y su material) sale de los dos campos que arma Axs, `producto` y `material`.
+  portada: ["giro", "producto", "material"],
 };
 
 describe("los bloques de las secciones", () => {
@@ -145,7 +149,48 @@ describe("los bloques de las secciones", () => {
     };
     recorrer(bloqueDe(tipo).fields, "");
 
-    expect(conAcceso).toEqual([...CAMPOS_QUE_ARMA_AXS[tipo]]);
+    expect(conAcceso).toEqual([...(CAMPOS_QUE_ARMA_AXS[tipo] ?? [])]);
+  });
+
+  it("portada: solo el producto y el material del giro tienen acceso de campo, y es el de Axs (DP8)", () => {
+    const conAcceso = bloqueDe("portada").fields.filter((campo) => "access" in campo && campo.access);
+
+    expect(conAcceso.map((campo) => ("name" in campo ? campo.name : undefined))).toEqual([...(CAMPOS_QUE_ARMA_AXS["portada"] ?? [])]);
+    for (const campo of conAcceso) expect("access" in campo && campo.access).toBe(ACCESO_DE_AXS);
+  });
+
+  it("portada: el énfasis, el producto, el material y los textos del giro solo se ven con la variante giro; ninguno es de lujo", () => {
+    const campos = bloqueDe("portada").fields;
+    const condicion = (nombre: string) => {
+      const campo = campoNombrado(campos, nombre);
+      const hay = campo.admin?.condition;
+      if (!hay) throw new Error(`El campo ${nombre} no tiene condición de visibilidad`);
+      return (variante: string | undefined) => hay({}, { variante }, { blockData: {}, operation: "update", path: [], user: null });
+    };
+
+    for (const nombre of ["enfasis", "producto", "material", "textos"]) {
+      expect(condicion(nombre)("giro"), nombre).toBe(true);
+      expect(condicion(nombre)("retratoAlCostado"), nombre).toBe(false);
+      expect(condicion(nombre)("fotoCompleta"), nombre).toBe(false);
+      expect(condicion(nombre)(undefined), nombre).toBe(false);
+    }
+    // La foto sigue obligatoria y sin condición: sin material para la clave, la variante se dibuja como retrato con esa foto.
+    expect(campoNombrado(campos, "imagen")).toMatchObject({ required: true });
+    expect(campoNombrado(campos, "imagen").admin?.condition).toBeUndefined();
+  });
+
+  it("portada: el énfasis es opcional y de hasta 24, el producto y el material no son obligatorios, y los tres textos llevan su texto de partida de hasta 24 (G6: sin leyenda)", () => {
+    const campos = bloqueDe("portada").fields;
+    const textos = campoNombrado(campos, "textos");
+
+    expect(campoNombrado(campos, "enfasis")).toMatchObject({ type: "text", maxLength: 24, required: false });
+    expect(campoNombrado(campos, "producto")).toMatchObject({ type: "relationship", relationTo: "productos", maxDepth: 0, required: false });
+    expect(campoNombrado(campos, "material")).toMatchObject({ type: "text", required: false, custom: { [ES_MATERIAL_DE_LUJO]: true } });
+    expect(textos.type === "group" && textos.fields.map((campo) => (campo.type === "text" ? [campo.name, campo.defaultValue, campo.maxLength] : []))).toEqual([
+      ["pausar", "Pausar el giro", 24],
+      ["seguir", "Seguir el giro", 24],
+      ["verElGiro", "Ver el giro", 24],
+    ]);
   });
 
   it("la pasarela: de 2 a 6 diapositivas, cada una con un producto (solo su id) y la clave de su material", () => {
@@ -162,7 +207,17 @@ describe("los bloques de las secciones", () => {
     expect("access" in nota).toBe(false);
     // Los `aria-label` de los controles vienen de la sección (D50).
     const textos = campoNombrado(bloqueDe("pasarelaDeProductos").fields, "textos");
-    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual(["consultar", "anterior", "siguiente"]);
+    expect(textos.type === "group" && nombresDe(textos.fields)).toEqual([
+      "consultar",
+      "anterior",
+      "siguiente",
+      // Los de la pasarela de giros (tarea 4 del rediseño).
+      "pausar",
+      "seguir",
+      "verElGiro",
+      "verLaFicha",
+      "indice",
+    ]);
   });
 
   it("el producto estrella: un producto (solo su id), su material y de 2 a 4 momentos", () => {
@@ -302,6 +357,68 @@ describe("los campos que comparten los bloques", () => {
       { label: "Abierta", value: "abierta" },
     ]);
     expect(campo.defaultValue).toBe("acordeon");
+  });
+
+  it("el campo del catálogo trae las variantes nuevas del rediseño con su etiqueta del panel, sin raya, y la de partida de cada tipo no cambia (cada molde ve solo las suyas: el filtro de abajo)", () => {
+    const etiquetasDe = (tipo: "portada" | "catalogo" | "enlaces" | "pasarelaDeProductos") =>
+      Object.fromEntries(campoVariante(tipo).options.map((opcion) => (typeof opcion === "string" ? [opcion, opcion] : [opcion.value, opcion.label])));
+
+    // Cada variante nueva dice cómo se ve, no su clave suelta (`giro` o `conFoto` no le dicen nada a quien edita). `vitrina` ya se
+    // llamaba así en las promociones: la etiqueta se comparte porque se busca por el nombre de la variante.
+    expect(etiquetasDe("portada")).toEqual({ retratoAlCostado: "Retrato al costado", fotoCompleta: "Foto completa", giro: "Con giro" });
+    expect(etiquetasDe("catalogo")).toEqual({ grilla: "Grilla", lista: "Lista", vitrina: "Vitrina" });
+    expect(etiquetasDe("enlaces")).toEqual({ lista: "Lista", columnas: "Columnas", conFoto: "Con foto" });
+    expect(etiquetasDe("pasarelaDeProductos")).toEqual({ escenario: "Escenario", giros: "Giros" });
+    for (const tipo of ["portada", "catalogo", "enlaces", "pasarelaDeProductos"] as const) {
+      for (const etiqueta of Object.values(etiquetasDe(tipo))) expect(etiqueta, tipo).not.toContain("\u2014");
+      expect(campoVariante(tipo).defaultValue, tipo).toBe(VARIANTES[tipo][0]);
+    }
+  });
+
+  describe("el panel ofrece de cada tipo solo las variantes del molde del documento", () => {
+    /** Lo que Payload le pasa a `filterOptions`: el documento entero y las opciones del campo. */
+    const opcionesPara = (tipo: TipoDeSeccion, molde: unknown): string[] => {
+      const campo = campoVariante(tipo);
+      const filtradas = campo.filterOptions;
+      if (typeof filtradas !== "function") throw new Error(`campoVariante(${tipo}) no filtra por molde`);
+      const resultado = filtradas({ data: { molde }, options: campo.options } as never) as SelectField["options"];
+      return resultado.map((opcion) => (typeof opcion === "string" ? opcion : opcion.value));
+    };
+
+    it.each(["sabrina", "marcaPersonal", "perfumes"] as const)("%s: cada tipo ofrece exactamente las variantes de su molde", (clave) => {
+      for (const [tipo, variantes] of Object.entries(MOLDES[clave].tipos)) {
+        expect(opcionesPara(tipo as TipoDeSeccion, clave), `${clave}.${tipo}`).toEqual([...variantes]);
+      }
+    });
+
+    it("decants: cada tipo ofrece las mismas variantes de su molde, en el orden de `VARIANTES` y no en el del molde (G2 del rediseño)", () => {
+      for (const [tipo, variantes] of Object.entries(MOLDES.decants.tipos)) {
+        const ofrecidas = opcionesPara(tipo as TipoDeSeccion, "decants");
+        expect([...ofrecidas].sort(), `decants.${tipo}`).toEqual([...variantes].sort());
+        // El panel no reordena: la de partida de cada bloque nuevo sigue siendo la primera de `VARIANTES` (Acosta arranca en la grilla).
+        expect(ofrecidas, `decants.${tipo}`).toEqual(VARIANTES[tipo as TipoDeSeccion].filter((variante) => (variantes as readonly string[]).includes(variante)));
+      }
+    });
+
+    it("Rocío y Acosta no ven «Con giro», Acosta no ve «Vitrina» y Sabrina, Rocío y Acosta no ven «Con foto»", () => {
+      expect(opcionesPara("portada", "marcaPersonal")).not.toContain("giro");
+      expect(opcionesPara("portada", "perfumes")).not.toContain("giro");
+      expect(opcionesPara("catalogo", "perfumes")).not.toEqual(expect.arrayContaining(["vitrina"]));
+      for (const clave of ["sabrina", "marcaPersonal", "perfumes"] as const) expect(opcionesPara("enlaces", clave), clave).not.toContain("conFoto");
+    });
+
+    it("el molde de decants, que lista las variantes nuevas, las ofrece", () => {
+      expect(opcionesPara("portada", "decants")).toContain("giro");
+      expect(opcionesPara("catalogo", "decants")).toContain("vitrina");
+      expect(opcionesPara("pasarelaDeProductos", "decants")).toEqual(expect.arrayContaining(["giros", "escenario"]));
+      expect(opcionesPara("enlaces", "decants")).toContain("conFoto");
+    });
+
+    it("sin un molde que exista, o con un tipo que el molde no ofrece, no filtra: lo rechaza la regla de cada guardado", () => {
+      expect(opcionesPara("faq", undefined)).toEqual([...VARIANTES.faq]);
+      expect(opcionesPara("faq", "casaBenitez")).toEqual([...VARIANTES.faq]);
+      expect(opcionesPara("local", "sabrina")).toEqual([...VARIANTES.local]);
+    });
   });
 
   it("campoAccion ofrece los tres tipos y pide los datos del que se elige", () => {

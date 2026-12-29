@@ -7,6 +7,11 @@ export { CONEXIONES_LENTAS, debeSerEstatica, ESPERA_DEL_PRIMER_VIDEO, LIMITE_DEL
 export { crearRegistroDeLujo } from "./registro";
 export {
   CARPETA_DEL_MATERIAL,
+  materialDeGiro,
+  srcSetDelCuadroDeGiro,
+  type CuadroDeGiro,
+  type FuentesDelGiro,
+  type MaterialDeGiro,
   materialDePasarela,
   materialDeSecuencia,
   rutaDelMaterial,

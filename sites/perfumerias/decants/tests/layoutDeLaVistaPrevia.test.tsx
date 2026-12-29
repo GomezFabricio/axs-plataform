@@ -27,8 +27,8 @@ vi.mock("@axs/cms-client", async (importOriginal) => ({ ...(await importOriginal
 // La hoja de estilos la procesa PostCSS (Tailwind) dentro de Next: acá no hace falta.
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
-  DM_Serif_Display: () => ({ variable: "fuente-de-titulos" }),
-  Hanken_Grotesk: () => ({ variable: "fuente-de-texto" }),
+  Piazzolla: () => ({ variable: "fuente-de-titulos" }),
+  Archivo: () => ({ variable: "fuente-de-texto" }),
 }));
 
 afterEach(() => {

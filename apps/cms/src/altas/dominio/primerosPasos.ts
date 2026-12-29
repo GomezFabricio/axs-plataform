@@ -48,6 +48,7 @@ export const PASO_DE_LA_REGLA: Readonly<Record<ReglaDePublicacion, ClaveDePaso>>
   destacado: "secciones",
   listaVacia: "secciones",
   accionHaciaSeccion: "secciones",
+  pasarelaDeGiros: "secciones",
   lugares: "secciones",
   nombreProvisorio: "publicar",
   disenoPagado: "publicar",

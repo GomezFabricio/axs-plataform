@@ -1,5 +1,6 @@
 import type { Plantilla } from "../plantillas";
 import { GRUPOS_DE_FILTROS_DE_PARTIDA, MINIMO_PARA_FILTROS, TEXTOS_DE_PARTIDA_DEL_CATALOGO } from "../productos";
+import { TEXTOS_DE_PARTIDA_DE_LA_PORTADA } from "../portada";
 import { reemplazar } from "../reemplazar";
 import { MOLDE_PERFUMES } from "./molde";
 import { PRODUCTOS_DE_EJEMPLO_PERFUMES } from "./productosDeEjemplo";
@@ -76,6 +77,9 @@ export const PLANTILLA_PERFUMES: Plantilla = {
       botonPrincipal: { texto: "Escribinos", accion: { tipo: "whatsapp", mensaje: "Hola, quiero consultar por un perfume." } },
       botonSecundario: { texto: "Ver el catálogo", accion: { tipo: "seccion", destino: "catalogo" } },
       imagen: null,
+      enfasis: null,
+      giro: null,
+      textos: TEXTOS_DE_PARTIDA_DE_LA_PORTADA,
     },
     {
       tipo: "destacados",
@@ -98,6 +102,7 @@ export const PLANTILLA_PERFUMES: Plantilla = {
       minimoParaFiltros: MINIMO_PARA_FILTROS,
       ...CONSULTA,
       textos: { todos: "Todos", verMas: "Ver más", sinResultados: "Ninguno con ese filtro.", ...TEXTOS_DE_LA_FICHA, ...TEXTOS_DE_PARTIDA_DEL_CATALOGO },
+      ayuda: null,
       productos: [],
     },
     {
@@ -248,6 +253,7 @@ export const PLANTILLA_PERFUMES: Plantilla = {
       visible: false,
       titulo: reemplazar("Cómo encontrarnos"),
       bajada: null,
+      imagen: null,
       enlaces: [
         { texto: "Escribinos por WhatsApp", icono: "whatsapp-logo", accion: { tipo: "whatsapp", mensaje: "Hola, quiero consultar por un perfume." }, destacado: true },
         { texto: "Ver el catálogo", icono: "storefront", accion: { tipo: "seccion", destino: "catalogo" }, destacado: false },

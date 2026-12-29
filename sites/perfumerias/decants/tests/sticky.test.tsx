@@ -7,6 +7,7 @@ import { archivosDe } from "@axs/secciones/guardias";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { PaginaConAvisos } from "@/components/PaginaConAvisos";
+import { pasarelaDeDecants } from "./soporte/lujo";
 
 /**
  * Lo que queda fijo con `position: sticky` mientras se baja (el lienzo de la pasarela de productos, la sección de lujo que entra en la
@@ -19,8 +20,8 @@ import { PaginaConAvisos } from "@/components/PaginaConAvisos";
 vi.mock("@/lib/contenido", () => ({ contenidoParaMostrar: async () => contenidoDeDecants }));
 vi.mock("@/app/globals.css", () => ({}));
 vi.mock("next/font/google", () => ({
-  DM_Serif_Display: () => ({ variable: "fuente-de-titulos" }),
-  Hanken_Grotesk: () => ({ variable: "fuente-de-texto" }),
+  Piazzolla: () => ({ variable: "fuente-de-titulos" }),
+  Archivo: () => ({ variable: "fuente-de-texto" }),
 }));
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -59,6 +60,29 @@ describe("nada rompe lo sticky de la pasarela de productos", () => {
     }
     expect(ancestros.size).toBeGreaterThan(0);
     expect([...ancestros].filter((elemento) => OVERFLOW_QUE_ROMPE.test(elemento.getAttribute("style") ?? "")).map((elemento) => elemento.outerHTML.slice(0, 80))).toEqual([]);
+  });
+
+  it("ningún ancestro de la pista tiene overflow: con la pasarela de giros en la página, de la pista hasta la raíz", () => {
+    const giros = { ...pasarelaDeDecants(), variante: "giros" as const };
+    const [portada, ...resto] = contenidoDeDecants.secciones;
+    document.body.innerHTML = renderToStaticMarkup(<PaginaConAvisos sitio={{ ...contenidoDeDecants, secciones: [portada!, giros, ...resto] }} />);
+    const pista = document.querySelector("[data-giros] [data-pista]");
+    expect(pista).not.toBeNull();
+
+    const ancestros: Element[] = [];
+    for (let elemento = pista!.parentElement; elemento !== null && elemento !== document.body; elemento = elemento.parentElement) ancestros.push(elemento);
+    expect(ancestros.length).toBeGreaterThan(2);
+    expect(ancestros.filter((elemento) => OVERFLOW_QUE_ROMPE.test(elemento.getAttribute("style") ?? "")).map((elemento) => elemento.outerHTML.slice(0, 80))).toEqual([]);
+  });
+
+  it("la cabecera, pegada arriba, no tiene un overflow que la suelte", () => {
+    document.body.innerHTML = renderToStaticMarkup(<PaginaConAvisos sitio={contenidoDeDecants} />);
+    const cabecera = document.querySelector("[data-cabecera-decants]");
+    expect(cabecera).not.toBeNull();
+
+    for (let elemento: Element | null = cabecera; elemento !== null && elemento !== document.body; elemento = elemento.parentElement) {
+      expect(OVERFLOW_QUE_ROMPE.test(elemento.getAttribute("style") ?? ""), elemento.outerHTML.slice(0, 80)).toBe(false);
+    }
   });
 
   it("el layout del sitio no pone overflow en <html> ni en <body>", async () => {

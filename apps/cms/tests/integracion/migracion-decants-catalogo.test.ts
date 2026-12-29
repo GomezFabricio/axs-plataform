@@ -91,7 +91,7 @@ function mensaje(quienes: string, queHay: string): string {
 }
 
 describe("la migración del catálogo extendido", () => {
-  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11) la del molde (tarea 12), la de la nota de la pasarela (tarea 17), la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas y la de los datos del pagador, que bajan antes", () => {
+  it("está registrada y le siguen las dos de las secciones exclusivas de decants (tarea 11) la del molde (tarea 12), la de la nota de la pasarela (tarea 17), la de los permisos de cobros, la de las listas de precios y los cupones, la de los parámetros de cobros, la de las suscripciones y los cobros, la de la cortesía de las clientas, la de los datos del pagador, las que siguen de cobros y del alta, y las cinco del rediseño (la foto del decant, las variantes, la portada, las secciones y el contador), que bajan antes", () => {
     const nombres = migrations.map((migracion) => migracion.name);
 
     expect(nombres.slice(nombres.indexOf(NOMBRE)).map((nombre) => nombre.replace(/^\d{8}_\d{6}_/, ""))).toEqual([
@@ -118,6 +118,11 @@ describe("la migración del catálogo extendido", () => {
       "permisos_de_altas_valores",
       "parametros_de_altas",
       "coleccion_de_altas",
+      "rediseno_productos",
+      "rediseno_valores",
+      "rediseno_portada",
+      "rediseno_secciones",
+      "rediseno_contador",
     ]);
   });
 
@@ -212,7 +217,8 @@ describe("la migración del catálogo extendido", () => {
     expect(sin).not.toContain("grupos_de_filtros");
     expect(sin).not.toContain("presentaciones_sin_precio");
     expect(sin).not.toContain("textos_de_fotos");
-    expect(sin).not.toContain("textos_botella");
+    // La columna exacta: «textos_botella_en_uso» y «textos_botella_ayuda» son de la vitrina del rediseño (tarea 4) y no se sueltan acá.
+    expect(sin).not.toContain('"column_name":"textos_botella"');
     expect(await esquema()).toEqual(antes);
   });
 

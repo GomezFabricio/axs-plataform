@@ -9,6 +9,7 @@ import type { Clienta, Medio, Sitio } from "@/payload-types";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { lugaresDondeSeUsaLaFoto } from "@/secciones/archivosEnUso";
 import {
+  contenidoMinimoDeDecants,
   crearAdministradorAxs,
   crearClienta,
   crearDuena,
@@ -252,6 +253,40 @@ describe("encender la marca de una foto que está en uso", () => {
     expect(respuesta.status).toBe(400);
     expect(await mensajesDe(respuesta)).toContain(mensajeDeEnUso("Nordeste Rosé, foto de prueba"));
     expect(await marcada(prueba.id)).toBe(false);
+  });
+
+  it("en un sitio de decants (D8 del rediseño) marcar una foto que usa una sección o la imagen al compartir pasa", async () => {
+    const clienta = await crearClienta();
+    const foto = await subirMedio(clienta, "Frasco generado después");
+    const base = await contenidoMinimoDeDecants(clienta);
+    const secciones = base["secciones"] as Array<Record<string, unknown>>;
+    secciones[0] = { ...secciones[0], imagen: foto.id };
+    await crearSitio(clienta, { publicado: false, datos: { ...base, secciones, seo: { titulo: "Sitio de prueba", descripcion: "Un sitio de prueba.", imagen: foto.id } } });
+
+    const respuesta = await pedir("PATCH", `/api/medios/${foto.id}`, { como: await crearDuena(clienta), json: { esIlustrativa: true } });
+
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
+    expect(await marcada(foto.id)).toBe(true);
+    expect(await lugaresDondeSeUsaLaFoto(await peticionDeSistema(), foto.id)).toEqual([]);
+  });
+
+  it("en un sitio de decants la foto de prueba de un producto sigue sin marcarse: solo cuentan como libres las del sitio", async () => {
+    const clienta = await crearClienta();
+    const foto = await subirMedio(clienta, "Decant junto a la botella");
+    const base = await contenidoMinimoDeDecants(clienta);
+    const secciones = base["secciones"] as Array<Record<string, unknown>>;
+    secciones[0] = { ...secciones[0], imagen: foto.id };
+    await crearSitio(clienta, { publicado: false, datos: { ...base, secciones } });
+    await crearProducto(clienta, { nombre: "Nordeste Rosé", numeroDeBotella: "B07", imagenDePrueba: foto.id });
+
+    const respuesta = await pedir("PATCH", `/api/medios/${foto.id}`, { como: await crearDuena(clienta), json: { esIlustrativa: true } });
+
+    expect(respuesta.status).toBe(400);
+    // Nombra el primer lugar: con la sección de decants libre, es el producto y no la portada.
+    const mensajes = await mensajesDe(respuesta);
+    expect(mensajes).toContain(mensajeDeEnUso("Nordeste Rosé, foto de prueba"));
+    expect(mensajes).not.toContain(mensajeDeEnUso(ETIQUETAS_DE_TIPO.portada));
+    expect(await marcada(foto.id)).toBe(false);
   });
 
   it("marcar la foto 1 de un producto pasa", async () => {

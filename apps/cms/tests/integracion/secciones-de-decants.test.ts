@@ -150,14 +150,18 @@ function promociones(extra: Seccion = {}): Seccion {
 }
 
 /** Un sitio del molde de prueba (`enElMolde`) con la portada, las marcas y las preguntas, y después las secciones del test. */
-async function sitioDeDecants(clienta: Clienta, secciones: Seccion[], opciones: { publicado?: boolean; portada?: number } = {}): Promise<Sitio> {
+async function sitioDeDecants(
+  clienta: Clienta,
+  secciones: Seccion[],
+  opciones: { publicado?: boolean; portada?: number; datos?: Record<string, unknown> } = {},
+): Promise<Sitio> {
   const base = await contenidoMinimoDeMarcaPersonal(clienta);
   const [portada, , marcas, faq] = base["secciones"] as Seccion[];
   const conLaFoto = opciones.portada === undefined ? portada! : { ...portada!, imagen: opciones.portada };
   return enElMolde(() =>
     crearSitio(clienta, {
       publicado: opciones.publicado ?? false,
-      datos: { ...base, molde: "decants", paleta: "decantsBotella", secciones: [conLaFoto, marcas, faq, ...secciones] },
+      datos: { ...base, molde: "decants", paleta: "decantsBotella", secciones: [conLaFoto, marcas, faq, ...secciones], ...opciones.datos },
     }),
   );
 }
@@ -702,47 +706,44 @@ function camposDeFotoDe(campos: Field[], prefijo = ""): string[] {
   });
 }
 
-describe("ninguna foto ilustrativa en una exclusiva de decants al publicar (la regla de la tarea 3 las cubre)", () => {
+describe("las fotos ilustrativas en las exclusivas de decants al publicar (D8 del rediseño: se aceptan en cualquier sección)", () => {
   it("las fotos de las tres secciones son las de «Qué es un decant» y las de cada combo: quien sume otra foto suma su caso acá", () => {
     const fotos = TIPOS_DE_DECANTS.flatMap((tipo) => camposDeFotoDe(BLOQUES.find((bloque) => bloque.slug === tipo)!.fields).map((ruta) => `${tipo}.${ruta}`));
 
     expect(fotos.sort()).toEqual(["decantsCombos.combos.imagen", "decantsQueEs.imagen"]);
   });
 
-  it("la foto de «Qué es un decant» marcada como ilustrativa no se publica, con el nombre de la sección", async () => {
+  it("la foto de «Qué es un decant» marcada como ilustrativa se publica", async () => {
     const clienta = await crearClienta();
     const titular = await crearDuena(clienta);
     const marcada = await subirMedio(clienta, "Frasco generado", { esIlustrativa: true });
     const sitio = await sitioDeDecants(clienta, [queEs({ variante: "fotoYExplicacion", imagen: marcada.id })]);
-    const lugar = (await seccionesDe(sitio)).length - 1;
 
-    await esperarRechazo(sitio, () => enElMolde(() => publicar(titular, sitio)), [
-      { path: `secciones.${lugar}.imagen`, message: "«Qué es un decant» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto." },
-    ]);
+    const respuesta = await enElMolde(() => publicar(titular, sitio));
+
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
   });
 
-  it("también en definicion (donde no se dibuja) y con la sección oculta: la foto guardada cuenta", async () => {
+  it("también en definicion y con la sección oculta", async () => {
     const clienta = await crearClienta();
     const titular = await crearDuena(clienta);
     const marcada = await subirMedio(clienta, "Frasco generado", { esIlustrativa: true });
     const sitio = await sitioDeDecants(clienta, [queEs({ variante: "definicion", visible: false, imagen: marcada.id })]);
-    const lugar = (await seccionesDe(sitio)).length - 1;
 
-    await esperarRechazo(sitio, () => enElMolde(() => publicar(titular, sitio)), [
-      { path: `secciones.${lugar}.imagen`, message: "«Qué es un decant» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto." },
-    ]);
+    const respuesta = await enElMolde(() => publicar(titular, sitio));
+
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
   });
 
-  it("la foto de un combo marcada como ilustrativa no se publica, con el nombre de la sección y la ruta del combo", async () => {
+  it("la foto de un combo marcada como ilustrativa se publica", async () => {
     const clienta = await crearClienta();
     const titular = await crearDuena(clienta);
     const marcada = await subirMedio(clienta, "Combo generado", { esIlustrativa: true });
     const sitio = await sitioDeDecants(clienta, [combos([combo(await tresPerfumes(clienta)), combo(await tresPerfumes(clienta), { imagen: marcada.id })])]);
-    const lugar = (await seccionesDe(sitio)).length - 1;
 
-    await esperarRechazo(sitio, () => enElMolde(() => publicar(titular, sitio)), [
-      { path: `secciones.${lugar}.combos.1.imagen`, message: "«Combos» usa una foto ilustrativa. Las ilustrativas van solo como foto de un producto." },
-    ]);
+    const respuesta = await enElMolde(() => publicar(titular, sitio));
+
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
   });
 
   it("con fotos reales en las tres, se publican: la regla no frena lo que no está marcado", async () => {
@@ -780,5 +781,15 @@ describe("los textos que pide un molde con «Combos»", () => {
     expect((await erroresDe(con)).map((error) => error.path)).toEqual(
       expect.arrayContaining(["textosDePrecios.desde", "textosDePrecios.aConsultar", "textosDePrecios.promocionHasta", "textosDeFotos.ilustrativa", "textosDeFotos.ilustrativaDetalle"]),
     );
+  });
+
+  it("el molde de decants no pide los de las fotos ilustrativas (D8 del rediseño): vacíos, el sitio se publica", async () => {
+    const clienta = await crearClienta();
+    const titular = await crearDuena(clienta);
+    const sitio = await sitioDeDecants(clienta, [queEs()], { datos: { textosDeFotos: { ilustrativa: "", ilustrativaDetalle: "" } } });
+
+    const respuesta = await enElMolde(() => publicar(titular, sitio));
+
+    expect(respuesta.status, await respuesta.clone().text()).toBe(200);
   });
 });

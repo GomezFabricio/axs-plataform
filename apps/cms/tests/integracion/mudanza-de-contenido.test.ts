@@ -170,7 +170,11 @@ const MIGRACIONES_DE_MARCA_PERSONAL = migracionesEntre("_marca_personal_valores"
 // de decants (tarea 11) suman tres destinos a `enum_accion_destino` y las tablas de tres bloques, que cuelgan de `sitios`: van
 // después, en su orden. La del molde y las paletas de decants (tarea 12) suma el molde `decants` y dos paletas a los tipos de
 // `sitios`: va después. La de la nota de la pasarela (tarea 17) suma una columna a las tablas de la pasarela que crea la de lujo, que al
-// bajar las suelta y al subir las crea sin ella: va al final, es la última registrada y la primera que baja.
+// bajar las suelta y al subir las crea sin ella: va después. La de la foto del decant (tarea 1 del rediseño de los sitios) suma una
+// columna a `productos`, que la de productos suelta con `CASCADE` al bajar: va después. La de las variantes del rediseño (tarea 2) suma
+// valores a los tipos de la variante de los bloques de `sitios`, que las de bloques sueltan y vuelven a crear sin ellos: va después.
+// va después. La de la portada con giro (tarea 3) suma columnas y una clave foránea a las tablas de la portada, que la de bloques de marca
+// personal suelta y vuelve a crear sin ellas: va al final, es la última registrada y la primera que baja.
 const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_perfumes_valores", "_perfumes_valores"),
   ...migracionesEntre("_precio_promocional", "_precio_promocional"),
@@ -181,6 +185,13 @@ const MIGRACIONES_DE_PERFUMES = [
   ...migracionesEntre("_decants_secciones_valores", "_decants_secciones_bloques"),
   ...migracionesEntre("_decants_valores", "_decants_valores"),
   ...migracionesEntre("_decants_pasarela_nota", "_decants_pasarela_nota"),
+  ...migracionesEntre("_rediseno_productos", "_rediseno_productos"),
+  ...migracionesEntre("_rediseno_valores", "_rediseno_valores"),
+  ...migracionesEntre("_rediseno_portada", "_rediseno_portada"),
+  ...migracionesEntre("_rediseno_secciones", "_rediseno_secciones"),
+  // El contador de la vitrina (ronda 1 de la tarea 10 del rediseño): dos columnas de las tablas del catálogo. Es la última registrada:
+  // baja antes que todas y sube después.
+  ...migracionesEntre("_rediseno_contador", "_rediseno_contador"),
 ];
 
 /** Cuántas tablas de la colección `sitios` y de sus versiones tiene la base. */

@@ -1,9 +1,10 @@
-import { VARIANTES, type Ajustes, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
+import { type Ajustes, type Seccion, type TipoDeSeccion } from "@axs/cms-client";
 import { contenidoDeAcosta, contenidoDeRocio, contenidoDeSabrina, seccionesDeMuestra, seccionesDeMuestraDePerfumes } from "@axs/cms-client/fixtures";
 import { Window } from "happy-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { REGISTRO_DE_CATALOGO, type ComponenteDeSeccion } from "../src";
+import { variantesDelRegistroComun } from "./soporte/variantesDelRediseno";
 
 /**
  * El ancho de las secciones alineadas a la izquierda (P7 de la revisión final de los moldes, D101): la galería, los contenidos y las
@@ -23,6 +24,13 @@ const MOVIDOS: ReadonlyArray<{ tipo: TipoDeSeccion; secciones: Readonly<Partial<
   { tipo: "promociones", secciones: seccionesDeMuestraDePerfumes, ajustes: contenidoDeAcosta.ajustes },
   { tipo: "local", secciones: seccionesDeMuestraDePerfumes, ajustes: contenidoDeAcosta.ajustes },
 ];
+
+/**
+ * Las variantes con el ancho de su propia maqueta. El catálogo «vitrina» (tarea 10 del rediseño de los sitios) mide 1232 px, el
+ * contenedor de 1360 de `direccion-a-v5.html` menos sus márgenes, como la cabecera y las secciones de lujo de la misma página: lo
+ * fija `vitrina.test.tsx`. Solo la ofrece el molde de decants, así que ninguna página de los moldes genéricos la ve.
+ */
+const ANCHO_PROPIO: ReadonlySet<string> = new Set(["catalogo.vitrina"]);
 
 /** El ancho de cada sección que dibuja la página de Sabrina (con su variante), tal como estaba en 5beace3: no cambia. */
 const DE_SABRINA: Readonly<Partial<Record<TipoDeSeccion, number>>> = {
@@ -57,7 +65,7 @@ function anchoDelContenedor(html: string): number | null {
 
 describe("el ancho de las secciones alineadas a la izquierda", () => {
   for (const { tipo, secciones, ajustes } of MOVIDOS) {
-    for (const variante of VARIANTES[tipo as keyof typeof VARIANTES]) {
+    for (const variante of variantesDelRegistroComun(tipo as TipoDeSeccion).filter((candidata) => !ANCHO_PROPIO.has(`${tipo}.${candidata}`))) {
       it(`${tipo}.${variante} mide ${ANCHO_DE_LA_PAGINA} px, como las demás`, () => {
         const seccion = { ...secciones[tipo]!, variante } as Seccion;
         expect(anchoDelContenedor(dibujar(seccion, ajustes))).toBe(ANCHO_DE_LA_PAGINA);

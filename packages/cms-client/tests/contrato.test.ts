@@ -5,7 +5,10 @@ import {
   ICONOS,
   PrecioSchema,
   ProductoSchema,
+  SeccionDePortadaSchema,
   SeccionSchema,
+  TEXTOS_DE_PARTIDA_DE_LA_PASARELA,
+  TEXTOS_DE_PARTIDA_DE_LA_PORTADA,
   TIPOS_DE_SECCION,
   VARIANTES,
   esSlugDeSubdominio,
@@ -436,6 +439,17 @@ describe("las secciones de catálogo del molde de marca personal", () => {
     }
   });
 
+  it("los enlaces traen siempre la foto de la variante conFoto: un medio o nada (DP13)", () => {
+    const enlaces = structuredClone(seccionesDeMuestra.enlaces);
+    expect(enlaces.imagen).toBeNull();
+    const imagen = { url: "/muestrario/foto-1.png", textoAlternativo: "Una foto" };
+    expect(SeccionSchema.safeParse({ ...enlaces, variante: "conFoto", imagen }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...enlaces, variante: "conFoto", imagen: null }).success, "silueta de la vista previa").toBe(true);
+    expect(SeccionSchema.safeParse({ ...enlaces, imagen: "foto.png" }).success).toBe(false);
+    const { imagen: _imagen, ...sinLaClave } = enlaces;
+    expect(SeccionSchema.safeParse(sinLaClave).success, "sin la clave").toBe(false);
+  });
+
   it("los enlaces pueden ir sin título", () => {
     const enlaces = { ...deFixture(seccionesDeMuestra, "enlaces"), titulo: null, bajada: null };
     expect(SeccionSchema.safeParse(enlaces).success).toBe(true);
@@ -540,10 +554,12 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(producto.numeroDeBotella).toBeNull();
     expect(producto.imagenIlustrativa).toBe(false);
     expect(producto.imagenDePrueba).toBeNull();
+    expect(producto.imagenDelDecant).toBeNull();
+    expect(producto.imagenDelDecantIlustrativa).toBe(false);
 
     expect(ProductoSchema.safeParse({ ...producto, genero: null, familia: null }).success).toBe(true);
     // Siempre presentes: sin la clave, el contrato la rechaza.
-    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba"] as const) {
+    for (const clave of ["notasSimples", "paraCuando", "numeroDeBotella", "imagenIlustrativa", "imagenDePrueba", "imagenDelDecant", "imagenDelDecantIlustrativa"] as const) {
       const sinLaClave: Record<string, unknown> = { ...producto };
       delete sinLaClave[clave];
       expect(ProductoSchema.safeParse(sinLaClave).success, clave).toBe(false);
@@ -566,6 +582,48 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(ProductoSchema.safeParse({ ...producto, imagenDePrueba: { url: "/p.webp", textoAlternativo: "El decant junto a la botella" } }).success).toBe(true);
     expect(ProductoSchema.safeParse({ ...producto, imagenDePrueba: "/p.webp" }).success).toBe(false);
     expect(ProductoSchema.safeParse({ ...producto, imagenIlustrativa: "si" }).success).toBe(false);
+  });
+
+  it("un producto trae siempre su ancla, no vacía, y las de los de demostración son únicas", () => {
+    const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
+    expect(ProductoSchema.safeParse(producto).success).toBe(true);
+    expect(producto.ancla).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    const { ancla: _ancla, ...sinAncla } = producto;
+    expect(ProductoSchema.safeParse(sinAncla).success, "sin la clave").toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, ancla: "" }).success, "vacía").toBe(false);
+    const anclas = seccionesDeMuestraDePerfumes.catalogo.productos.map((entregado) => entregado.ancla);
+    expect(new Set(anclas).size).toBe(anclas.length);
+    expect(anclas.length).toBe(PRODUCTOS_DE_DEMOSTRACION.length);
+  });
+
+  it("la foto del decant es un medio o nada, y su marca es un booleano", () => {
+    const producto = structuredClone(seccionesDeMuestraDePerfumes.catalogo.productos[0]!);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: { url: "/d.webp", textoAlternativo: "El decant solo" }, imagenDelDecantIlustrativa: true }).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: null, imagenDelDecantIlustrativa: false }).success).toBe(true);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDelDecant: "/d.webp" }).success).toBe(false);
+    expect(ProductoSchema.safeParse({ ...producto, imagenDelDecantIlustrativa: "si" }).success).toBe(false);
+  });
+
+  it("la portada trae siempre el énfasis, el giro y sus tres textos (sin leyenda), nulos o de partida en una portada común", () => {
+    const portada = structuredClone(seccionesDeMuestra.portada);
+    expect(portada.enfasis).toBeNull();
+    expect(portada.giro).toBeNull();
+    expect(portada.textos).toEqual({ pausar: "Pausar el giro", seguir: "Seguir el giro", verElGiro: "Ver el giro" });
+    expect(Object.keys(SeccionDePortadaSchema.shape.textos.shape).sort()).toEqual(["pausar", "seguir", "verElGiro"]);
+    expect(TEXTOS_DE_PARTIDA_DE_LA_PORTADA).toEqual(portada.textos);
+
+    expect(SeccionSchema.safeParse(portada).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...portada, enfasis: "Formosa" }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...portada, giro: { producto: seccionesDeMuestraDePerfumes.catalogo.productos[0], material: "clave" } }).success).toBe(true);
+    // Siempre presentes: sin la clave, el contrato la rechaza; el giro lleva el producto entero y su material.
+    for (const clave of ["enfasis", "giro", "textos"] as const) {
+      const sinLaClave: Record<string, unknown> = { ...portada };
+      delete sinLaClave[clave];
+      expect(SeccionSchema.safeParse(sinLaClave).success, clave).toBe(false);
+    }
+    expect(SeccionSchema.safeParse({ ...portada, giro: { producto: null, material: "clave" } }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...portada, giro: { producto: seccionesDeMuestraDePerfumes.catalogo.productos[0] } }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...portada, textos: { pausar: "Pausar", seguir: "Seguir" } }).success).toBe(false);
   });
 
   it("el catálogo trae siempre los grupos de sus filtros y el mínimo, y de uno a tres grupos de los cinco", () => {
@@ -610,13 +668,54 @@ describe("las secciones de productos del molde de perfumes", () => {
     expect(AjustesSchema.safeParse({ ...contenidoDeAcosta.ajustes, textosDeFotos: { ilustrativa: "Ilustrativa" } }).success).toBe(false);
   });
 
+  it("el catálogo trae siempre la ayuda: nula o con su título, su texto y su botón, y a medias no pasa (DP13)", () => {
+    const catalogo = structuredClone(seccionesDeMuestraDePerfumes.catalogo);
+    expect(catalogo.ayuda).toBeNull();
+    const ayuda = { titulo: "¿No sabés por cuál empezar?", texto: "Contanos para cuándo lo querés.", boton: "Escribinos" };
+    expect(SeccionSchema.safeParse({ ...catalogo, ayuda }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...catalogo, ayuda: { titulo: ayuda.titulo, texto: ayuda.texto } }).success).toBe(false);
+    expect(SeccionSchema.safeParse({ ...catalogo, ayuda: { ...ayuda, boton: null } }).success).toBe(false);
+    const { ayuda: _ayuda, ...sinLaClave } = catalogo;
+    expect(SeccionSchema.safeParse(sinLaClave).success, "sin la clave").toBe(false);
+  });
+
+  it("el catálogo trae los trece textos de la vitrina con el de partida, y sin alguno no pasa; la fuente y la leyenda pueden ir vacías (DP13)", () => {
+    const catalogo = structuredClone(seccionesDeMuestraDePerfumes.catalogo);
+    const nuevos = ["verLaFicha", "presentacion", "piramide", "botellaEnUso", "salidaCuando", "corazonCuando", "fondoCuando", "fuenteDeLaPiramide", "botellaAyuda", "mensajeQueSeAbre", "etiquetaLeyenda", "contador", "contadorDeUno"] as const;
+    expect(nuevos.map((clave) => catalogo.textos[clave])).toEqual([
+      "Ver la ficha",
+      "Presentación",
+      "Pirámide olfativa",
+      "Botella en uso",
+      "lo primero que olés",
+      "cuando se asienta",
+      "lo que queda en la piel",
+      "Pirámide según Fragrantica.",
+      "Ese número va impreso en la etiqueta de tu decant: así sabés de qué botella salió.",
+      "Se abre WhatsApp con este mensaje:",
+      "Así va el número en la etiqueta de tu decant.",
+      "Se ven {n} perfumes",
+      "Se ve 1 perfume",
+    ]);
+    for (const clave of nuevos) {
+      const textos: Record<string, unknown> = { ...catalogo.textos };
+      delete textos[clave];
+      expect(SeccionSchema.safeParse({ ...catalogo, textos }).success, clave).toBe(false);
+    }
+    expect(SeccionSchema.safeParse({ ...catalogo, textos: { ...catalogo.textos, fuenteDeLaPiramide: "", etiquetaLeyenda: "" } }).success).toBe(true);
+  });
+
   it("unas promociones sin productos cumplen el contrato: la sección no se dibuja, no se cae", () => {
     expect(SeccionSchema.safeParse({ ...structuredClone(seccionesDeMuestraDePerfumes.promociones), productos: [] }).success).toBe(true);
   });
 
   it("los textos del catálogo (con los tres de decants) y de los destacados traen el de cerrar la ficha; los de las promociones, el de consultar", () => {
     expect(Object.keys(seccionesDeMuestraDePerfumes.catalogo.textos).sort()).toEqual(
-      ["botella", "cerrar", "consultar", "corazon", "fondo", "paraCuando", "prueba", "salida", "sinResultados", "todos", "verMas"],
+      [
+        "botella", "botellaAyuda", "botellaEnUso", "cerrar", "consultar", "contador", "contadorDeUno", "corazon", "corazonCuando", "etiquetaLeyenda", "fondo", "fondoCuando",
+        "fuenteDeLaPiramide", "mensajeQueSeAbre", "paraCuando", "piramide", "presentacion", "prueba", "salida", "salidaCuando",
+        "sinResultados", "todos", "verLaFicha", "verMas",
+      ],
     );
     expect(Object.keys(seccionesDeMuestraDePerfumes.destacados.textos).sort()).toEqual(["cerrar", "consultar", "corazon", "fondo", "salida"]);
     expect(Object.keys(seccionesDeMuestraDePerfumes.promociones.textos)).toEqual(["consultar"]);
@@ -734,12 +833,13 @@ describe("las secciones de lujo (diseño del molde de perfumerías, secciones 8 
       variante: "escenario",
       titulo: "Los cinco que más se llevan",
       nota: null,
+      bajada: null,
       diapositivas: [
         { producto, material: "ambar-zarqa" },
         { producto, material: "lapacho" },
       ],
       ...CONSULTA,
-      textos: { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente" },
+      textos: { consultar: "Consultar", anterior: "Anterior", siguiente: "Siguiente", ...TEXTOS_DE_PARTIDA_DE_LA_PASARELA },
     };
   }
 
@@ -777,6 +877,27 @@ describe("las secciones de lujo (diseño del molde de perfumerías, secciones 8 
     const { nota: _nota, ...sinLaClave } = pasarela();
     expect(SeccionSchema.safeParse(sinLaClave).success).toBe(false);
     expect(SeccionSchema.safeParse({ ...pasarela(), nota: 3 }).success).toBe(false);
+  });
+
+  it("la pasarela de giros trae siempre la bajada (nula si no hay) y sus cinco textos con el de partida, y sin alguno no pasa (DP13)", () => {
+    const giros: Record<string, unknown> = { ...pasarela(), variante: "giros" };
+    expect(SeccionSchema.safeParse(giros).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...giros, bajada: "Cinco del catálogo, con sus notas a la vista." }).success).toBe(true);
+    expect(SeccionSchema.safeParse({ ...giros, bajada: 3 }).success).toBe(false);
+    const { bajada: _bajada, ...sinLaBajada } = giros;
+    expect(SeccionSchema.safeParse(sinLaBajada).success, "sin la bajada").toBe(false);
+    expect(TEXTOS_DE_PARTIDA_DE_LA_PASARELA).toEqual({
+      pausar: "Pausar el giro",
+      seguir: "Seguir el giro",
+      verElGiro: "Ver el giro",
+      verLaFicha: "Ver la ficha",
+      indice: "Perfumes de esta sección",
+    });
+    for (const clave of Object.keys(TEXTOS_DE_PARTIDA_DE_LA_PASARELA)) {
+      const textos: Record<string, unknown> = { ...(giros["textos"] as Record<string, unknown>) };
+      delete textos[clave];
+      expect(SeccionSchema.safeParse({ ...giros, textos }).success, clave).toBe(false);
+    }
   });
 
   it("un producto estrella trae su producto, su material, sus momentos y su botón; sin producto que mostrar, el producto llega nulo", () => {
@@ -841,6 +962,21 @@ describe("las tres exclusivas del sitio de decants (sección 8 del diseño)", ()
     expect(validar(sinExplicacion).ok).toBe(false);
   });
 
+  it("«Qué es un decant» trae siempre sus medidas, de ninguna a tres, cada una con su cifra y su rótulo (DP13)", () => {
+    const seccion = copiaDe("decantsQueEs");
+    const medidas = seccion["medidas"] as Array<Record<string, string>>;
+    expect(medidas).toEqual([
+      { cifra: "5 ml", rotulo: "unas 60 atomizaciones" },
+      { cifra: "10 ml", rotulo: "unas 120 atomizaciones" },
+      { cifra: "100 ml", rotulo: "Frasco cerrado" },
+    ]);
+    expect(validar({ ...seccion, medidas: [] }).ok).toBe(true);
+    expect(validar({ ...seccion, medidas: [...medidas, medidas[0]] }).ok, "cuatro medidas").toBe(false);
+    expect(validar({ ...seccion, medidas: [{ cifra: "5 ml" }] }).ok, "sin rótulo").toBe(false);
+    const { medidas: _medidas, ...sinLasMedidas } = seccion;
+    expect(validar(sinLasMedidas).ok, "sin la clave").toBe(false);
+  });
+
   it("«Cómo pedir» lleva exactamente tres pasos, los rótulos de sus dos filas en textos y los datos de pago y zona opcionales", () => {
     const seccion = copiaDe("decantsComoPedir");
     const pasos = seccion["pasos"] as Array<Record<string, string>>;
@@ -893,7 +1029,7 @@ describe("las tres exclusivas del sitio de decants (sección 8 del diseño)", ()
     const montos = PRODUCTOS_DE_DECANTS.flatMap((producto) => producto.presentaciones.map((presentacion) => presentacion.precio.monto));
     expect(montos.some((monto) => monto === null)).toBe(true);
     expect(montos.some((monto) => monto !== null)).toBe(true);
-    expect(PRODUCTOS_DE_DECANTS.filter((producto) => producto.numeroDeBotella !== null).length).toBeGreaterThan(0);
+    expect(PRODUCTOS_DE_DECANTS.filter((producto) => producto.numeroDeBotella !== null)).toEqual([]);
     expect(PRODUCTOS_DE_DECANTS.some((producto) => producto.presentaciones.some((presentacion) => presentacion.etiqueta === "frasco de 100 ml"))).toBe(true);
     // Casas inventadas: ninguna de las que existen y que Fabricio nombró en el brief.
     for (const producto of PRODUCTOS_DE_DECANTS) expect(producto.casa, producto.nombre).not.toMatch(/lattafa|armaf|afnan|haramain|rasasi/i);

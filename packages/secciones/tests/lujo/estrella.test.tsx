@@ -721,12 +721,13 @@ describe("el producto estrella", () => {
     expect(errores).not.toHaveBeenCalled();
   });
 
-  it("el registro de lujo tiene la secuencia del producto estrella, además de la pasarela", () => {
+  it("el registro de lujo tiene la secuencia del producto estrella, además de la pasarela en sus dos variantes y la portada con giro", () => {
     const registro = crearRegistroDeLujo(MANIFIESTO_DE_LA_ESTRELLA);
 
-    expect(Object.keys(registro).sort()).toEqual(["pasarelaDeProductos", "productoEstrella"]);
+    expect(Object.keys(registro).sort()).toEqual(["pasarelaDeProductos", "portada", "productoEstrella"]);
+    expect(Object.keys(registro.portada!)).toEqual(["giro"]);
     expect(Object.keys(registro.productoEstrella!)).toEqual(["secuencia"]);
-    expect(Object.keys(registro.pasarelaDeProductos!)).toEqual(["escenario"]);
+    expect(Object.keys(registro.pasarelaDeProductos!)).toEqual(["escenario", "giros"]);
     expect(renderToStaticMarkup(elementoDe(seccionDeEstrella(), MANIFIESTO_DE_LA_ESTRELLA))).toContain("data-estrella");
   });
 });

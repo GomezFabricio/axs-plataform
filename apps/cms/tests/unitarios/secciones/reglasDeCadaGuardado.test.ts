@@ -317,15 +317,9 @@ describe("incumplimientosDeCadaGuardado", () => {
       expect(delCatalogo(conCatalogo({ gruposDeFiltros: [] }))).toEqual([]);
     });
 
-    it("el texto de la botella sin {numero} se rechaza con su mensaje, y con el marcador pasa", () => {
-      const MENSAJE = "Tiene que incluir {numero}, el lugar donde va el número de la botella. Por ejemplo: Botella {numero}";
-
-      expect(delCatalogo(conCatalogo({ textos: { botella: "Botella" } }))).toEqual([{ ruta: "secciones.0.textos.botella", mensaje: MENSAJE }]);
+    it("el texto de la botella ya no pide {numero}: ningún sitio dibuja el número y el panel no lo muestra (D29)", () => {
+      expect(delCatalogo(conCatalogo({ textos: { botella: "Botella" } }))).toEqual([]);
       expect(delCatalogo(conCatalogo({ textos: { botella: "Botella {numero}" } }))).toEqual([]);
-      expect(delCatalogo(conCatalogo({ textos: { botella: "Frasco {numero} del lote" } }))).toEqual([]);
-    });
-
-    it("un texto de la botella que todavía no se escribió no incumple: un borrador puede quedar a medias", () => {
       expect(delCatalogo(conCatalogo({ textos: { botella: "" } }))).toEqual([]);
       expect(delCatalogo(conCatalogo({ textos: {} }))).toEqual([]);
     });
