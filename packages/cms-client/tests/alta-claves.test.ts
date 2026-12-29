@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import * as barril from "../src/index";
 import * as claves from "../src/catalogo/claves";
 import { CLAVES_DE_MOLDE_GENERICO, CLAVES_DE_PLAN, PERIODICIDADES } from "../src/catalogo/claves";
 import { MOLDES } from "../src/catalogo/moldes";
 import {
+  ESTADOS_DEL_ALTA,
   OPCIONES_DE_COLOR,
   PALETAS_DEL_ALTA,
   aOklab,
@@ -13,6 +14,7 @@ import {
   leerParametrosDelAlta,
   paletaMasCercana,
   type ClaveDeColor,
+  type ClaveDeEstadoDelAlta,
   type ParametrosDelAlta,
 } from "../src/alta/claves";
 
@@ -43,10 +45,20 @@ describe("las opciones de color del alta", () => {
   });
 
   it("salen por la entrada liviana y por la principal, las mismas", () => {
-    for (const nombre of ["OPCIONES_DE_COLOR", "paletaMasCercana", "leerParametrosDelAlta", "direccionDelAlta"] as const) {
+    for (const nombre of ["ESTADOS_DEL_ALTA", "OPCIONES_DE_COLOR", "paletaMasCercana", "leerParametrosDelAlta", "direccionDelAlta"] as const) {
       expect(claves[nombre]).toBeDefined();
       expect(barril[nombre]).toBe(claves[nombre]);
     }
+  });
+});
+
+describe("los estados del alta", () => {
+  it("son los de DP2, en su orden", () => {
+    expect(ESTADOS_DEL_ALTA).toEqual(["vistaPrevia", "pagando", "pagada", "vencida", "descartada", "consulta", "contactada"]);
+  });
+
+  it("el tipo es la unión de la lista: una sola", () => {
+    expectTypeOf<ClaveDeEstadoDelAlta>().toEqualTypeOf<(typeof ESTADOS_DEL_ALTA)[number]>();
   });
 });
 

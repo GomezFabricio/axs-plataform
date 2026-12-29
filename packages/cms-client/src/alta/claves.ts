@@ -10,6 +10,14 @@ import type { ClaveMoldeGenerico, ClavePaleta } from "../catalogo/claves";
  * Todo lo de acá es puro: no lee el reloj, el azar ni el entorno.
  */
 
+/**
+ * Los estados de un alta (DP2): los cinco del alta genérica y los dos de una consulta (`descartada` es de las dos). Las
+ * transiciones válidas entre ellos viven en el CMS (`TRANSICIONES_DEL_ALTA`). El tipo no se llama `EstadoDelAlta`: ese nombre es
+ * el de la respuesta de `consultarEstadoDelAlta` (tarea 10), como `EstadoDelPago` en los cobros.
+ */
+export const ESTADOS_DEL_ALTA = ["vistaPrevia", "pagando", "pagada", "vencida", "descartada", "consulta", "contactada"] as const;
+export type ClaveDeEstadoDelAlta = (typeof ESTADOS_DEL_ALTA)[number];
+
 /** Los nueve colores que la persona puede marcar al armar su sitio (diseño, sección 5), en el orden en que se muestran. */
 export const OPCIONES_DE_COLOR = [
   { clave: "rosa", etiqueta: "Rosa", muestra: "#E0709A" },
