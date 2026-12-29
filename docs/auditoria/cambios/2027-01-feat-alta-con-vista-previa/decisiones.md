@@ -708,9 +708,11 @@ siempre. **Por qué:** sin esto los tests de la tarea 12 pasan por la razón equ
   claves inventadas lo volvería caro.
 - Una prueba de trabajo **nueva** (D60) es la que `verificarSolucion` acepta, cuyo desafío no figura como `huellaDelDesafio` de ninguna
   alta o consulta y que no reabrió ya otra vista previa. Lo último se guarda en memoria del proceso (`globalThis`, como el limitador y
-  la compuerta) por las 2 horas que vale el desafío, en `altas/servicios/pruebasGastadas.ts`, que **también miran `crearAlta` y
-  `guardarConsulta`** antes de aceptar un desafío (y gastan el suyo al confirmar): una prueba vale una vez para crear, consultar o
-  reabrir, y una que reabrió una vista previa no sirve después para crear otra: el diseño no tiene dónde guardarlo sin una migración, y sin esto una prueba
+  la compuerta) por las 2 horas que vale el desafío, en `altas/servicios/pruebasGastadas.ts`, que **también usan `crearAlta` y
+  `guardarConsulta`**: cada camino **reserva** la prueba antes de hacer nada (mirar y marcar es un solo paso síncrono, así dos pedidos a
+  la vez con la misma no la aceptan los dos), la **confirma** al terminar y la **suelta** si lo rechazaron, falló o se deshizo. Una
+  prueba vale una vez para crear, consultar o reabrir, y una que reabrió una vista previa no sirve después para crear otra. Entre dos
+  procesos no hay reserva (la memoria es de cada uno): el diseño no tiene dónde guardarlo sin una migración, y sin esto una prueba
   resuelta una vez reabriría todas las vistas previas de un bot. Reiniciar el proceso la olvida; el desafío vence a las 2 horas de
   todos modos. Si Fabricio prefiere guardarla, es una columna en `altas` y su migración.
 - `leerVistaPreviaDelAlta(payload, sitioId, clientaId, ahora)` lleva el cliente del alta: lee sin acceso, y sin comprobar que el sitio

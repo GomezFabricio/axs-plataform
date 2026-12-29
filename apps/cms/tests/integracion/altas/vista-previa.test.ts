@@ -29,7 +29,7 @@ import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
 import { dependenciasDePrueba } from "../../soporte/cobros";
 import type { DependenciasDePrueba } from "../../soporte/cobros";
-import { obtenerPayloadDeTest, peticionDeSistema, ultimaVersionDe } from "../../soporte/fabricas";
+import { crearFilaDeAlta, obtenerPayloadDeTest, peticionDeSistema, ultimaVersionDe } from "../../soporte/fabricas";
 import { pedir } from "../../soporte/http";
 
 /**
@@ -807,6 +807,167 @@ describe("una prueba de trabajo vale una vez, sea para reabrir, para crear o par
     expect((await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() })).status).toBe(201);
     expect((await pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(prueba), cabeceras: desde() })).status).toBe(400);
     expect((await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() })).status).toBe(400);
+  });
+
+  /**
+   * Detiene la creación de la primera fila de `coleccion` hasta que se llame a `soltar`: a esa altura quien crea ya pasó todas sus
+   * comprobaciones y todavía no confirmó nada. `llego` se cumple cuando se detuvo.
+   */
+  function detenerLaCreacionDe(coleccion: string): { llego: Promise<void>; soltar: () => void; restaurar: () => void } {
+    let soltar!: () => void;
+    const suelta = new Promise<void>((resolver) => {
+      soltar = resolver;
+    });
+    let avisar!: () => void;
+    const llego = new Promise<void>((resolver) => {
+      avisar = resolver;
+    });
+    const original = payload.create.bind(payload) as (argumentos: { collection: string }) => Promise<unknown>;
+    let detenida = false;
+    const espia = vi.spyOn(payload, "create").mockImplementation((async (argumentos: { collection: string }) => {
+      if (argumentos.collection === coleccion && !detenida) {
+        detenida = true;
+        avisar();
+        await suelta;
+      }
+      return original(argumentos);
+    }) as never);
+    return { llego, soltar, restaurar: () => espia.mockRestore() };
+  }
+
+  it("reabrir y crear a la vez con la misma prueba: solo una la acepta y no queda ninguna fila de más", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const alta = await altaNueva();
+    deps.reloj.avanzar(11 * MINUTO);
+    const prueba = await pruebaNueva();
+    const antes = await conteos();
+    const detenida = detenerLaCreacionDe("sitios");
+
+    try {
+      // La creación ya pasó sus comprobaciones y no confirmó nada: la base no la ve todavía.
+      const creando = pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() });
+      await detenida.llego;
+      await pedirResumen(alta.clave, prueba);
+      detenida.soltar();
+      const creada = await creando;
+
+      const reabierta = (await filaDelAlta(alta.altaId))["reabiertaEn"] ? 1 : 0;
+      const creadas = creada.status === 201 ? 1 : 0;
+      expect(reabierta + creadas).toBe(1);
+      expect((await conteos()).altas).toBe(antes.altas + creadas);
+    } finally {
+      detenida.soltar();
+      detenida.restaurar();
+    }
+  });
+
+  it("reabrir y dejar una consulta a la vez con la misma prueba: solo una la acepta y no queda ninguna fila de más", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const alta = await altaNueva();
+    deps.reloj.avanzar(11 * MINUTO);
+    const prueba = await pruebaNueva();
+    const antes = await conteos();
+    const detenida = detenerLaCreacionDe("altas");
+
+    try {
+      const consultando = pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(prueba), cabeceras: desde() });
+      await detenida.llego;
+      await pedirResumen(alta.clave, prueba);
+      detenida.soltar();
+      const consultada = await consultando;
+
+      const reabierta = (await filaDelAlta(alta.altaId))["reabiertaEn"] ? 1 : 0;
+      const consultas = consultada.status === 201 ? 1 : 0;
+      expect(reabierta + consultas).toBe(1);
+      expect((await conteos()).altas).toBe(antes.altas + consultas);
+    } finally {
+      detenida.soltar();
+      detenida.restaurar();
+    }
+  });
+
+  it("reabrir, crear y consultar con la misma prueba, todo a la vez: se acepta una sola", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const alta = await altaNueva();
+    deps.reloj.avanzar(11 * MINUTO);
+    const prueba = await pruebaNueva();
+    const antes = await conteos();
+
+    const resultados = await Promise.allSettled([
+      pedirResumen(alta.clave, prueba),
+      pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() }),
+      pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(prueba), cabeceras: desde() }),
+    ]);
+
+    expect(resultados.every((resultado) => resultado.status === "fulfilled")).toBe(true);
+    const [, creada, consultada] = resultados.map((resultado) => (resultado as PromiseFulfilledResult<Response>).value);
+    const reabierta = (await filaDelAlta(alta.altaId))["reabiertaEn"] ? 1 : 0;
+    const filasNuevas = (creada!.status === 201 ? 1 : 0) + (consultada!.status === 201 ? 1 : 0);
+    expect(reabierta + filasNuevas).toBe(1);
+    expect((await conteos()).altas).toBe(antes.altas + filasNuevas);
+  });
+
+  it("un alta rechazada adentro de su transacción (el tope) suelta la prueba: sigue valiendo una vez", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    await payload.updateGlobal({ slug: "parametros", data: { altas: { vistasPreviasAbiertasMaximas: 10 } } as never, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    await payload.db.deleteMany({ collection: "altas", where: { id: { exists: true } } });
+    // Diez vistas previas vivas del origen sola, sin cliente: el tope está lleno.
+    const venceEl = new Date(deps.reloj.ahora().getTime() + HORA).toISOString();
+    for (let i = 0; i < 10; i++) await crearFilaDeAlta({ origen: "sola", plan: "generico", estado: "vistaPrevia", venceEl });
+    const prueba = await pruebaNueva();
+
+    const rechazada = await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() });
+    expect(rechazada.status).toBe(429);
+
+    await payload.updateGlobal({ slug: "parametros", data: { altas: { vistasPreviasAbiertasMaximas: 300 } } as never, overrideAccess: true, user: ACTOR_DE_SISTEMA });
+    expect((await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() })).status).toBe(201);
+    expect((await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() })).status).toBe(400);
+  });
+
+  it("una consulta que falla adentro de su transacción suelta la prueba: sigue valiendo una vez", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const prueba = await pruebaNueva();
+    const original = payload.create.bind(payload) as (argumentos: { collection: string }) => Promise<unknown>;
+    let fallo = true;
+    const espia = vi.spyOn(payload, "create").mockImplementation((async (argumentos: { collection: string }) => {
+      if (argumentos.collection === "altas" && fallo) {
+        fallo = false;
+        throw new Error("falla al guardar");
+      }
+      return original(argumentos);
+    }) as never);
+    try {
+      expect((await pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(prueba), cabeceras: desde() })).status).toBe(500);
+    } finally {
+      espia.mockRestore();
+    }
+
+    expect((await pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(prueba), cabeceras: desde() })).status).toBe(201);
+    expect((await pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(prueba), cabeceras: desde() })).status).toBe(400);
+  });
+
+  it("un resumen que falla después de reabrir se deshace y suelta la prueba: sigue valiendo para reabrir", async () => {
+    const alta = await altaNueva();
+    deps.reloj.avanzar(11 * MINUTO);
+    const prueba = await pruebaNueva();
+    const original = payload.findByID.bind(payload) as (argumentos: { collection: string }) => Promise<unknown>;
+    let fallo = true;
+    const espia = vi.spyOn(payload, "findByID").mockImplementation((async (argumentos: { collection: string }) => {
+      if (argumentos.collection === "clientas" && fallo) {
+        fallo = false;
+        throw new Error("falla al leer el cliente");
+      }
+      return original(argumentos);
+    }) as never);
+    try {
+      expect((await pedirResumen(alta.clave, prueba)).status).toBe(500);
+    } finally {
+      espia.mockRestore();
+    }
+    expect((await filaDelAlta(alta.altaId))["reabiertaEn"] ?? null).toBeNull();
+
+    expect((await pedirResumen(alta.clave, prueba)).status).toBe(200);
+    expect((await filaDelAlta(alta.altaId))["reabiertaEn"]).toBeTruthy();
   });
 
   it("un rechazo no gasta la prueba: la que no creó nada sigue valiendo para reabrir", async () => {

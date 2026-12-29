@@ -16,7 +16,7 @@ import type { DatosDelTokenDelAlta } from "../dominio/tokenDeVista";
 import { consultarRateLimit } from "../../lib/rateLimit";
 import { huellaDeLaClave } from "./crearAlta";
 import { limiteDeLaClave } from "./limites";
-import { gastarLaPruebaEnMemoria } from "./pruebasGastadas";
+import { confirmarLaPrueba, reservarLaPrueba, soltarLaPrueba } from "./pruebasGastadas";
 import type { RutaConLimitePorClave } from "./limites";
 
 /**
@@ -104,15 +104,18 @@ function puedeReabrirse(alta: Alta, ahora: Date): boolean {
 }
 
 /**
- * ¿Es esta una prueba de trabajo nueva (D60)? La firma, la ventana de tiempo y los bits los juzga `verificarSolucion`; que sea nueva, que
- * el desafío no figure ya como el que gastó un alta o una consulta al crearse (`huellaDelDesafio`) ni haya reabierto otra vista previa
- * (`pruebasGastadas.ts`, que crear y consultar también miran). Al aceptarla, queda gastada. Nunca lanza por una prueba que no vale.
+ * Reserva una prueba de trabajo nueva para reabrir (D60) y devuelve su huella, o `null` si no vale. La firma, la ventana de tiempo y los
+ * bits los juzga `verificarSolucion`; que sea nueva, que el desafío no figure ya como el que gastó un alta o una consulta al crearse
+ * (`huellaDelDesafio`) y que ningún otro pedido la tenga reservada ni la haya gastado (`pruebasGastadas.ts`, que crear y consultar también
+ * reservan, así dos pedidos a la vez con la misma prueba no la aceptan los dos). Quien la recibe la confirma al terminar o la suelta si
+ * falla. Nunca lanza por una prueba que no vale.
  */
-async function gastarLaPrueba(req: PayloadRequest, prueba: PruebaDeTrabajo, ahora: Date): Promise<boolean> {
+async function reservarLaPruebaDeReapertura(req: PayloadRequest, prueba: PruebaDeTrabajo, ahora: Date): Promise<string | null> {
   const verificada = verificarSolucion(prueba.desafio, prueba.solucion, req.payload.secret, ahora);
-  if (!verificada.ok) return false;
+  if (!verificada.ok) return null;
   const yaGastada = await req.payload.db.count({ collection: "altas", where: { huellaDelDesafio: { equals: verificada.huella } }, req });
-  return yaGastada.totalDocs === 0 && gastarLaPruebaEnMemoria(verificada.huella, ahora);
+  if (yaGastada.totalDocs > 0) return null;
+  return reservarLaPrueba(verificada.huella, ahora) ? verificada.huella : null;
 }
 
 /**
@@ -145,28 +148,38 @@ async function leerElSitio(req: PayloadRequest, alta: Alta): Promise<{ id: numbe
  * persona ya lo escribió ella.
  */
 export async function resumenDelAlta(req: PayloadRequest, alta: Alta, ahora: Date, prueba?: PruebaDeTrabajo): Promise<ResumenDelAlta> {
-  const vigente = prueba !== undefined && puedeReabrirse(alta, ahora) && (await gastarLaPrueba(req, prueba, ahora)) ? await reabrir(req, alta, ahora) : alta;
-  const sitio = await leerElSitio(req, vigente);
-  const idDeLaClienta = idDeRelacion(vigente.clienta) as number;
-  const clienta = await req.payload.findByID({ collection: "clientas", id: idDeLaClienta, depth: 0, overrideAccess: true, req });
-  const rubro = vigente.rubro;
-  if (rubro === null || rubro === undefined || vigente.huellaDeLaClave === null || vigente.huellaDeLaClave === undefined) throw new Error("El alta no tiene rubro o clave.");
+  const reservada = prueba !== undefined && puedeReabrirse(alta, ahora) ? await reservarLaPruebaDeReapertura(req, prueba, ahora) : null;
+  try {
+    const vigente = reservada === null ? alta : await reabrir(req, alta, ahora);
+    const sitio = await leerElSitio(req, vigente);
+    const idDeLaClienta = idDeRelacion(vigente.clienta) as number;
+    const clienta = await req.payload.findByID({ collection: "clientas", id: idDeLaClienta, depth: 0, overrideAccess: true, req });
+    const rubro = vigente.rubro;
+    if (rubro === null || rubro === undefined || vigente.huellaDeLaClave === null || vigente.huellaDeLaClave === undefined) throw new Error("El alta no tiene rubro o clave.");
 
-  const base = baseDeLaVistaPrevia(clienta, sitio.molde);
-  const token = firmarTokenDelAlta({ alta: vigente.id, sitio: sitio.id, clave: claveDelToken(vigente.huellaDeLaClave) }, req.payload.secret, ahora);
-  return {
-    referencia: vigente.referencia,
-    estado: vigente.estado as "vistaPrevia" | "pagando",
-    origen: vigente.origen,
-    rubro,
-    nombre: vigente.nombre ?? "",
-    marca: vigente.marca ?? "",
-    paleta: sitio.paleta as PaletaDelAlta,
-    direccionDelSitio: urlDelSitioDeLaClienta(clienta, sitio.molde),
-    direccionDeLaVista: base === null ? null : `${base}/vista-previa/alta?token=${token}`,
-    venceEl: vigente.venceEl ?? null,
-    correo: vigente.origen === "axs" ? (vigente.correo ?? null) : null,
-  };
+    const base = baseDeLaVistaPrevia(clienta, sitio.molde);
+    const token = firmarTokenDelAlta({ alta: vigente.id, sitio: sitio.id, clave: claveDelToken(vigente.huellaDeLaClave) }, req.payload.secret, ahora);
+    const resumen: ResumenDelAlta = {
+      referencia: vigente.referencia,
+      estado: vigente.estado as "vistaPrevia" | "pagando",
+      origen: vigente.origen,
+      rubro,
+      nombre: vigente.nombre ?? "",
+      marca: vigente.marca ?? "",
+      paleta: sitio.paleta as PaletaDelAlta,
+      direccionDelSitio: urlDelSitioDeLaClienta(clienta, sitio.molde),
+      direccionDeLaVista: base === null ? null : `${base}/vista-previa/alta?token=${token}`,
+      venceEl: vigente.venceEl ?? null,
+      correo: vigente.origen === "axs" ? (vigente.correo ?? null) : null,
+    };
+    // Reabrió: la prueba queda gastada para crear, consultar o reabrir otra.
+    if (reservada !== null) confirmarLaPrueba(reservada, ahora);
+    return resumen;
+  } catch (error) {
+    // Falló antes de terminar (la transacción se deshace): la prueba no se usó.
+    if (reservada !== null) soltarLaPrueba(reservada, ahora);
+    throw error;
+  }
 }
 
 /**
