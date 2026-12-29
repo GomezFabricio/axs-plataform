@@ -249,6 +249,9 @@ export function bitsEnCeroAlComienzo(resumen: Uint8Array): number {
 /** El número más alto de bits en cero que se pide (un SHA-256 tiene 256, pero nadie pide más de lo que se puede buscar). */
 const MAXIMO_DE_BITS_DEL_DESAFIO = 32;
 
+/** Cuántos números se resumen a la vez en `resolverDesafio`. */
+const TAMANO_DEL_LOTE_DEL_DESAFIO = 256;
+
 /**
  * Busca la solución de un desafío: el primer número, de 0 en adelante, tal que `SHA-256(desafio + ":" + numero)` empieza con
  * `dificultad` bits en cero (unas 65.000 cuentas con 16 bits). Con Web Crypto, así que corre en el navegador y en Node; el
@@ -261,9 +264,13 @@ export async function resolverDesafio(desafio: string, dificultad: number): Prom
     throw new Error(`La dificultad del desafío tiene que ser un entero de 0 a ${MAXIMO_DE_BITS_DEL_DESAFIO}.`);
   }
   const codificador = new TextEncoder();
-  for (let numero = 0; ; numero++) {
-    const texto = String(numero);
-    const resumen = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", codificador.encode(textoDeLaPrueba(desafio, texto))));
-    if (bitsEnCeroAlComienzo(resumen) >= dificultad) return texto;
+  const resumirNumero = async (numero: number): Promise<Uint8Array> =>
+    new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", codificador.encode(textoDeLaPrueba(desafio, String(numero)))));
+  // En lotes: cada `digest` es asíncrono y el motor reparte los de un lote entre sus hilos; uno por vez dejaba el hilo esperando. El
+  // resultado no cambia: dentro del lote se recorre en orden y gana el primer número que cumple, el mismo que daría uno por vez.
+  for (let desde = 0; ; desde += TAMANO_DEL_LOTE_DEL_DESAFIO) {
+    const resumenes = await Promise.all(Array.from({ length: TAMANO_DEL_LOTE_DEL_DESAFIO }, (_, indice) => resumirNumero(desde + indice)));
+    const hallado = resumenes.findIndex((resumen) => bitsEnCeroAlComienzo(resumen) >= dificultad);
+    if (hallado !== -1) return String(desde + hallado);
   }
 }

@@ -373,6 +373,20 @@ describe("el desafío anti-bots (diseño, sección 7)", () => {
     for (let numero = 0; numero < Number(solucion); numero++) expect(bitsDe(desafio, String(numero))).toBeLessThan(12);
   });
 
+  it("busca en lotes sin cambiar el resultado: da lo mismo que recorrer de a uno, también cuando la solución cae pasado el primer lote", async () => {
+    const buscarDeAUno = (desafio: string, dificultad: number): string => {
+      for (let numero = 0; ; numero++) if (bitsDe(desafio, String(numero)) >= dificultad) return String(numero);
+    };
+    const soluciones: number[] = [];
+    for (const desafio of ["lote.uno", "lote.dos", "lote.tres", "lote.cuatro", "lote.cinco", "lote.seis"]) {
+      const solucion = await resolverDesafio(desafio, 11);
+      expect(solucion, desafio).toBe(buscarDeAUno(desafio, 11));
+      soluciones.push(Number(solucion));
+    }
+    // Sin una solución más allá del primer lote de 256 el test no cruzaría ningún borde de lote.
+    expect(soluciones.some((numero) => numero >= 256)).toBe(true);
+  });
+
   it("es determinista: el mismo desafío da la misma solución", async () => {
     expect(await resolverDesafio("otro.desafio", 10)).toBe(await resolverDesafio("otro.desafio", 10));
   });
