@@ -1,0 +1,106 @@
+import { createHash } from "node:crypto";
+import type { TextoDeCorreo } from "../cobros/textos";
+
+/**
+ * Los textos del alta con vista previa (diseño del alta, secciones 17 y 18): los siete correos con las marcas de cada uno y sus
+ * valores iniciales, y las condiciones. Axs los edita desde los parámetros (`altas`); lo que está acá es lo que valen antes de que
+ * alguien los cambie, y lo que la migración de los parámetros guarda como valor por defecto. Se escriben con las reglas del copy:
+ * «cliente», voseo, sin raya larga y sin relleno.
+ *
+ * Las marcas se validan y se completan con las funciones de `cobros/textos.ts` (`primeraMarcaDesconocida`, `mensajeDeMarcaDesconocida`,
+ * `completarMarcas`), que sirven para cualquier marca: acá no hay otra copia (D72). Ningún texto lleva `{arrepentimiento}`: el pie con
+ * el enlace del arrepentimiento lo agrega quien manda el correo, con `pieDeLosCorreosALaClienta` del 5, así nadie lo saca al editar un
+ * texto (D66).
+ */
+
+/**
+ * Los siete correos del alta, en el orden de la sección 18. Los de los accesos y la transferencia rechazada van a la persona; el del
+ * enlace, también (lo manda Axs desde el panel); los otros cuatro van a `correoDeAvisosDeAxs`.
+ */
+export const TIPOS_DE_CORREO_DEL_ALTA = [
+  "accesos",
+  "transferenciaRechazadaDelAlta",
+  "consultasDelDia",
+  "enlaceDeAlta",
+  "altaPagada",
+  "consultaRecibida",
+  "topeDeVistasPrevias",
+] as const;
+export type TipoDeCorreoDelAlta = (typeof TIPOS_DE_CORREO_DEL_ALTA)[number];
+
+/**
+ * Las marcas que puede llevar cada correo, entre llaves (sección 18). Una marca que no está en la lista de su tipo no se guarda:
+ * `{clave}` es solo de los accesos, por ejemplo. Los correos de Axs a la persona llevan además, al final y puesto por quien manda, el
+ * pie del arrepentimiento: no es una marca.
+ */
+export const MARCAS_DE_LOS_CORREOS_DEL_ALTA: Readonly<Record<TipoDeCorreoDelAlta, readonly string[]>> = {
+  accesos: ["nombre", "marca", "correo", "clave", "vence", "panel", "primerosPasos", "sitio"],
+  transferenciaRechazadaDelAlta: ["nombre", "monto", "motivo"],
+  consultasDelDia: ["cantidad", "lista"],
+  enlaceDeAlta: ["nombre", "marca", "enlace", "vence"],
+  altaPagada: ["marca", "rubro", "origen", "ficha", "aviso"],
+  consultaRecibida: ["nombre", "marca", "rubro", "correo", "whatsapp", "mensaje", "ficha"],
+  topeDeVistasPrevias: ["tope"],
+};
+
+export const CORREOS_INICIALES_DEL_ALTA: Readonly<Record<TipoDeCorreoDelAlta, TextoDeCorreo>> = {
+  accesos: {
+    asunto: "Tus accesos a {marca}",
+    cuerpo:
+      "Hola {nombre}. Tu sitio {marca} ya está pagado y listo para que lo completes. Entrá al panel en {panel} con el correo {correo} y esta contraseña provisoria: {clave}. Vale hasta el {vence}, y al entrar elegís una propia. Para empezar, mirá los primeros pasos: {primerosPasos}. Tu sitio está en {sitio}.",
+  },
+  transferenciaRechazadaDelAlta: {
+    asunto: "No pudimos confirmar tu transferencia",
+    cuerpo:
+      "Hola {nombre}. No encontramos la transferencia de {monto} que nos avisaste. El motivo: {motivo}. Tu vista previa sigue guardada: podés volver a pagar desde tu enlace o escribirnos y lo resolvemos.",
+  },
+  consultasDelDia: {
+    asunto: "Consultas del día: {cantidad}",
+    cuerpo: "Hoy llegaron {cantidad} consultas por el plan a medida. Quiénes escribieron: {lista}",
+  },
+  enlaceDeAlta: {
+    asunto: "Tu vista previa de {marca}",
+    cuerpo: "Hola {nombre}. Armamos la vista previa de {marca}. Entrá desde este enlace: {enlace}. Vale hasta el {vence}.",
+  },
+  altaPagada: {
+    asunto: "Alta pagada: {marca}",
+    cuerpo: "{marca} ({rubro}) pagó su sitio. Origen: {origen}. {aviso} Ficha: {ficha}",
+  },
+  consultaRecibida: {
+    asunto: "Consulta nueva de {nombre}",
+    cuerpo:
+      "{nombre} dejó una consulta por el plan a medida. Marca: {marca}. Rubro: {rubro}. Correo: {correo}. WhatsApp: {whatsapp}. Mensaje: {mensaje}. Ficha: {ficha}",
+  },
+  topeDeVistasPrevias: {
+    asunto: "Llegamos al tope de vistas previas",
+    cuerpo:
+      "Hay {tope} vistas previas abiertas y el alta sola no acepta más hasta que venzan o se paguen algunas. Podés subir el tope desde los parámetros.",
+  },
+};
+
+/** Cuánto pueden medir las condiciones (sección 17). */
+export const LARGOS_DE_LAS_CONDICIONES = { minimo: 200, maximo: 20000 } as const;
+
+/**
+ * El texto de partida de las condiciones que se aceptan al pagar (`/alta/condiciones`, sección 9). Es un borrador: Axs lo revisa con un
+ * abogado antes de abrir el alta. No nombra plazos ni montos, que son parámetros y precios y cambian sin que cambie este texto.
+ */
+export const TEXTO_INICIAL_DE_LAS_CONDICIONES = [
+  "Estas condiciones rigen el sitio que armás con Axs y que ves en tu vista previa. Antes de pagar, leelas con calma.",
+  "1. Qué contratás. Un sitio web con el diseño que elegiste, publicado en una dirección de Axs, y un panel para que cargues y cambies tu contenido sin depender de nadie. Las fotos, los textos y los productos los cargás después, desde tu panel.",
+  "2. Cuánto y cómo se paga. El precio es el que ves en la pantalla de pago, por mes o por año, según lo que elijas. Se paga con tarjeta o con Mercado Pago, con débito automático, o por transferencia. Si un pago no entra, tu sitio sigue en el aire unos días y después se pausa hasta que se regularice.",
+  "3. La vista previa. Tu vista previa se guarda unos días para que la mires y decidas. Si no la pagás, se borra sola, junto con lo que cargaste.",
+  "4. Tu contenido. Lo que cargás es tuyo. Axs lo guarda para mostrar tu sitio, y lo borra si dejás de pagar y pasa el plazo de conservación.",
+  "5. Arrepentimiento y baja. Podés arrepentirte dentro del plazo que fija la ley, desde el botón de arrepentimiento del sitio de Axs, y te devolvemos lo que pagaste. Podés darte de baja cuando quieras, desde tu panel.",
+  "6. Tus datos. Usamos tu nombre y tu correo para darte los accesos y avisarte de tu sitio. No los compartimos con terceros.",
+  "7. Cambios. Si estas condiciones cambian, te pedimos que las leas de nuevo antes de pagar.",
+].join("\n\n");
+
+/**
+ * La versión de un texto de condiciones: los primeros 12 caracteres hexadecimales de su SHA-256 (diseño, sección 9, paso 2). Lo que
+ * se acepta al pagar es esa versión: si Axs cambia hasta una coma, la versión cambia y quien tenía la pantalla abierta tiene que leer
+ * de nuevo.
+ */
+export function versionDeLasCondiciones(texto: string): string {
+  return createHash("sha256").update(texto, "utf8").digest("hex").slice(0, 12);
+}

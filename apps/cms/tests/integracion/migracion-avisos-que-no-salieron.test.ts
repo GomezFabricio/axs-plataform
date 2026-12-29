@@ -56,15 +56,16 @@ async function unAviso(noSalio: boolean): Promise<() => Promise<void>> {
 
 describe("la migración de los avisos que no salieron", () => {
   it("va después de la resolución de las transferencias y antes de los intentos de cancelar, que baja antes", () => {
-    expect(migrations.at(-8)?.name).toBe(AVISOS.name);
-    expect(migrations.at(-9)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_diseno_empezado")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-9)?.name).toBe(AVISOS.name);
+    expect(migrations.at(-10)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_parametros_de_altas")).toBe(true);
   });
 
   it("la columna es un booleano falso por defecto: los avisos que ya estaban quedan como envíos intentados", async () => {

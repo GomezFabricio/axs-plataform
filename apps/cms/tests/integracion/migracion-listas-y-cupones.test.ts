@@ -62,8 +62,8 @@ async function quitarCupon(id: number): Promise<void> {
 
 describe("la migración de las listas de precios y los cupones", () => {
   it("va después de la de los permisos de cobros y antes de las de los parámetros de cobros, las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, el diseño empezado, los pedidos de arrepentimiento y el registro del contenido borrado, que es la última registrada", () => {
-    expect(migrations.at(-15)?.name).toBe(LISTAS.name);
-    expect(migrations.at(-16)?.name.endsWith("_cobros_permisos_valores")).toBe(true);
+    expect(migrations.at(-16)?.name).toBe(LISTAS.name);
+    expect(migrations.at(-17)?.name.endsWith("_cobros_permisos_valores")).toBe(true);
   });
 
   it("crea las tablas de las listas y de los cupones, con las de planes y periodicidades de cada cupón, y carga una sola lista", async () => {

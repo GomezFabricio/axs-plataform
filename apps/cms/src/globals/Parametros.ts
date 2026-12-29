@@ -1,7 +1,15 @@
 import type { Field, GlobalConfig, NumberField, Payload, PayloadRequest } from "payload";
-import { email, number, text, textarea } from "payload/shared";
-import type { EmailFieldValidation, NumberFieldValidation, TextFieldValidation, TextareaFieldValidation } from "payload/shared";
+import { email, number, select, text, textarea } from "payload/shared";
+import type { EmailFieldValidation, NumberFieldValidation, SelectFieldValidation, TextFieldValidation, TextareaFieldValidation } from "payload/shared";
 import { CLAVES_DE_MOLDE_GENERICO, MOLDES, type ClaveMoldeGenerico } from "@axs/cms-client";
+import {
+  CORREOS_INICIALES_DEL_ALTA,
+  LARGOS_DE_LAS_CONDICIONES,
+  MARCAS_DE_LOS_CORREOS_DEL_ALTA,
+  TEXTO_INICIAL_DE_LAS_CONDICIONES,
+  TIPOS_DE_CORREO_DEL_ALTA,
+  type TipoDeCorreoDelAlta,
+} from "../altas/textos";
 import type { DiasDeCobro } from "../cobros/dominio/estados";
 import {
   CORREOS_INICIALES,
@@ -18,6 +26,7 @@ import {
   mensajeDeMarcaDesconocida,
   primeraMarcaDesconocida,
   type EstadoConFranja,
+  type TextoDeCorreo,
   type TextoDeLaPaginaDelArrepentimiento,
   type TextosDeCobros,
   type TipoDeCorreo,
@@ -129,14 +138,17 @@ function campoDeLugares(molde: ClaveMoldeGenerico): NumberField {
  * Parámetros de cobros (diseño de suscripciones y cobros, sección 17).
  * --------------------------------------------------------------------------------------------- */
 
-/** Un parámetro de días u horas: su valor inicial, sus topes, la unidad que dice el mensaje y cómo se nombra. */
+/**
+ * Un parámetro numérico entero: su valor inicial, sus topes, lo que se cuenta (la unidad que dice el mensaje de un decimal) y cómo se
+ * nombra. Lo usan los de cobros (días y horas) y los del alta (también consultas, altas y vistas previas).
+ */
 interface ParametroNumerico {
   name: string;
   label: string;
   inicial: number;
   minimo: number;
   maximo: number;
-  unidad: "días" | "horas";
+  unidad: string;
   /** El principio del mensaje de rango, con su verbo: «Los días de gracia van» de 1 a 30. */
   frase: string;
   descripcion: string;
@@ -165,7 +177,8 @@ function validarParametroNumerico(parametro: ParametroNumerico): NumberFieldVali
   };
 }
 
-function campoNumericoDeCobros(parametro: ParametroNumerico): NumberField {
+/** El campo de un parámetro numérico, con su valor inicial, sus topes y su mensaje en castellano. Es el mismo armado para cobros y para el alta (D72). */
+function campoNumerico(parametro: ParametroNumerico): NumberField {
   return {
     name: parametro.name,
     type: "number",
@@ -217,24 +230,24 @@ const validarTextoDeLaFranja: TextFieldValidation = (valor, opciones) => {
 };
 
 /**
- * Lo que está mal en el asunto o el cuerpo de un correo: más largo que el máximo o con una marca que ese tipo de correo no tiene
- * (`{cliente}`, `{sitio}`, `{monto}`, `{fecha}` y `{enlace}` valen en todos; `{codigo}`, solo en los dos del pedido de arrepentimiento).
- * `null` si está bien.
+ * Lo que está mal en el asunto o el cuerpo de un correo: más largo que el máximo o con una marca que ese tipo de correo no tiene.
+ * `permitidas` son las marcas del tipo: en cobros, `{cliente}`, `{sitio}`, `{monto}`, `{fecha}` y `{enlace}` valen en todos y
+ * `{codigo}`, solo en los dos del pedido de arrepentimiento (`marcasPermitidasDe`); en el alta, las de cada correo
+ * (`MARCAS_DE_LOS_CORREOS_DEL_ALTA`). `null` si está bien.
  */
-function problemaDelTextoDeCorreo(tipo: TipoDeCorreo, parte: "asunto" | "cuerpo", valor: unknown): string | null {
+function problemaDelTextoDeCorreo(permitidas: readonly string[], parte: "asunto" | "cuerpo", valor: unknown): string | null {
   if (typeof valor !== "string") return null;
   const { maximo } = LARGOS_DE_TEXTO[parte];
   if (valor.length > maximo) return `El ${parte} de un correo tiene hasta ${maximo} caracteres.`;
-  const permitidas = marcasPermitidasDe(tipo);
   const desconocida = primeraMarcaDesconocida(valor, permitidas);
   return desconocida === null ? null : mensajeDeMarcaDesconocida(desconocida, permitidas);
 }
 
-const validarAsuntoDeCorreo = (tipo: TipoDeCorreo): TextFieldValidation => (valor, opciones) =>
-  problemaDelTextoDeCorreo(tipo, "asunto", valor) ?? text(valor, opciones);
+const validarAsuntoDeCorreo = (permitidas: readonly string[]): TextFieldValidation => (valor, opciones) =>
+  problemaDelTextoDeCorreo(permitidas, "asunto", valor) ?? text(valor, opciones);
 
-const validarCuerpoDeCorreo = (tipo: TipoDeCorreo): TextareaFieldValidation => (valor, opciones) =>
-  problemaDelTextoDeCorreo(tipo, "cuerpo", valor) ?? textarea(valor, opciones);
+const validarCuerpoDeCorreo = (permitidas: readonly string[]): TextareaFieldValidation => (valor, opciones) =>
+  problemaDelTextoDeCorreo(permitidas, "cuerpo", valor) ?? textarea(valor, opciones);
 
 /** Cómo se nombra cada tipo de correo en el panel. */
 const NOMBRES_DE_LOS_CORREOS: Readonly<Record<TipoDeCorreo, string>> = {
@@ -267,35 +280,39 @@ const NOMBRES_DE_LAS_FRANJAS: Readonly<Record<EstadoConFranja, string>> = {
   vencida: "Franja con la suscripción vencida",
 };
 
-const campoDeCorreo = (tipo: TipoDeCorreo): Field => ({
+/**
+ * El grupo de un correo editable: su asunto y su cuerpo, con el valor inicial y las marcas que ese tipo permite. Es el mismo armado
+ * para los correos de cobros y los del alta (D72).
+ */
+const campoDeCorreo = (tipo: string, etiqueta: string, inicial: TextoDeCorreo, permitidas: readonly string[]): Field => ({
   name: tipo,
   type: "group",
-  label: NOMBRES_DE_LOS_CORREOS[tipo],
+  label: etiqueta,
   fields: [
     {
       name: "asunto",
       type: "text",
       label: "Asunto",
       required: true,
-      defaultValue: CORREOS_INICIALES[tipo].asunto,
-      validate: validarAsuntoDeCorreo(tipo),
+      defaultValue: inicial.asunto,
+      validate: validarAsuntoDeCorreo(permitidas),
     },
     {
       name: "cuerpo",
       type: "textarea",
       label: "Cuerpo",
       required: true,
-      defaultValue: CORREOS_INICIALES[tipo].cuerpo,
-      validate: validarCuerpoDeCorreo(tipo),
+      defaultValue: inicial.cuerpo,
+      validate: validarCuerpoDeCorreo(permitidas),
       admin: {
-        description: `Se pueden usar ${listaDeMarcas(marcasPermitidasDe(tipo))}.`,
+        description: `Se pueden usar ${listaDeMarcas(permitidas)}.`,
       },
     },
   ],
 });
 
 const camposDeCobros: Field[] = [
-  ...PARAMETROS_NUMERICOS_DE_COBROS.map(campoNumericoDeCobros),
+  ...PARAMETROS_NUMERICOS_DE_COBROS.map(campoNumerico),
   {
     name: "datosDeTransferencia",
     type: "textarea",
@@ -366,7 +383,99 @@ const camposDeCobros: Field[] = [
     type: "group",
     label: "Correos de cobros",
     admin: { description: "Asunto y cuerpo de cada correo. Una marca que no existe no se guarda." },
-    fields: TIPOS_DE_CORREO.map(campoDeCorreo),
+    fields: TIPOS_DE_CORREO.map((tipo) => campoDeCorreo(tipo, NOMBRES_DE_LOS_CORREOS[tipo], CORREOS_INICIALES[tipo], marcasPermitidasDe(tipo))),
+  },
+];
+
+/* ------------------------------------------------------------------------------------------------
+ * Parámetros del alta con vista previa (diseño del alta, sección 17).
+ * --------------------------------------------------------------------------------------------- */
+
+/** Los parámetros numéricos del alta, con los valores iniciales y los rangos de la sección 17 (los motivos, en D12, D13, D20, D26, D46 y D59). */
+export const PARAMETROS_NUMERICOS_DEL_ALTA = [
+  { name: "diasDeLaVistaPrevia", label: "Días de la vista previa", inicial: 7, minimo: 1, maximo: 30, unidad: "días", frase: "Los días de la vista previa van", descripcion: "Cuántos días se guarda una vista previa sin pagar antes de borrarse." },
+  { name: "horasDeUnaVistaPreviaNoReabierta", label: "Horas de una vista previa que nadie volvió a abrir", inicial: 24, minimo: 1, maximo: 168, unidad: "horas", frase: "Las horas de una vista previa que nadie volvió a abrir van", descripcion: "Cuánto dura una vista previa del alta sola que su persona no volvió a abrir. Una que se reabre dura los días de la vista previa." },
+  { name: "consultasPorDiaSinAgrupar", label: "Consultas por día antes de agruparlas", inicial: 10, minimo: 1, maximo: 100, unidad: "consultas", frase: "Las consultas por día sin agrupar van", descripcion: "Cuántas consultas del día llegan a tu correo una por una. Las que pasan de ahí se juntan en un solo aviso por día." },
+  { name: "altasPorDireccionPorDia", label: "Altas por dirección por día", inicial: 5, minimo: 1, maximo: 50, unidad: "altas", frase: "Las altas por dirección por día van", descripcion: "Cuántas vistas previas puede armar por día una misma dirección de internet." },
+  { name: "consultasPorDireccionPorDia", label: "Consultas por dirección por día", inicial: 5, minimo: 1, maximo: 50, unidad: "consultas", frase: "Las consultas por dirección por día van", descripcion: "Cuántas consultas del plan a medida puede dejar por día una misma dirección de internet." },
+  { name: "vistasPreviasAbiertasMaximas", label: "Vistas previas abiertas como máximo", inicial: 300, minimo: 10, maximo: 5000, unidad: "vistas previas", frase: "Las vistas previas abiertas como máximo van", descripcion: "Cuántas vistas previas sin pagar puede haber a la vez. Al llegar, el alta sola deja de armar otras hasta que venzan o se paguen algunas." },
+  { name: "horasDeLaClaveDeLosAccesos", label: "Horas que dura la contraseña de los accesos", inicial: 72, minimo: 1, maximo: 168, unidad: "horas", frase: "Las horas de la contraseña de los accesos van", descripcion: "Cuánto vale la contraseña provisoria que llega en el correo de los accesos. Una semana es el tope de cualquier provisoria." },
+  { name: "diasDeConservacionDeConsultas", label: "Días de conservación de las consultas", inicial: 180, minimo: 30, maximo: 730, unidad: "días", frase: "Los días de conservación de las consultas van", descripcion: "Cuántos días se guarda una consulta del plan a medida antes de borrarse." },
+] as const satisfies readonly ParametroNumerico[];
+
+/** Cómo se nombra cada rubro que el alta sola puede abrir. */
+const NOMBRES_DE_LOS_RUBROS: Readonly<Record<ClaveMoldeGenerico, string>> = {
+  marcaPersonal: "Marca personal",
+  perfumes: "Perfumería",
+};
+
+/** Los rubros abiertos no quedan vacíos. El mensaje va antes que el de Payload, que pide el campo en inglés. */
+const validarRubrosAbiertos: SelectFieldValidation = (valor, opciones) =>
+  Array.isArray(valor) && valor.length === 0 ? "Tiene que quedar al menos un rubro abierto." : select(valor, opciones);
+
+const validarCondiciones: TextareaFieldValidation = (valor, opciones) => {
+  const { minimo, maximo } = LARGOS_DE_LAS_CONDICIONES;
+  if (typeof valor === "string" && (valor.trim().length < minimo || valor.length > maximo)) {
+    return `Las condiciones van de ${minimo} a ${maximo} caracteres.`;
+  }
+  return textarea(valor, opciones);
+};
+
+/** Cómo se nombra cada correo del alta en el panel. */
+const NOMBRES_DE_LOS_CORREOS_DEL_ALTA: Readonly<Record<TipoDeCorreoDelAlta, string>> = {
+  accesos: "Accesos (para quien pagó)",
+  transferenciaRechazadaDelAlta: "Transferencia rechazada (para quien pagó)",
+  consultasDelDia: "Consultas del día (para Axs)",
+  enlaceDeAlta: "Enlace a la vista previa (lo manda Axs)",
+  altaPagada: "Alta pagada (para Axs)",
+  consultaRecibida: "Consulta recibida (para Axs)",
+  topeDeVistasPrevias: "Tope de vistas previas (para Axs)",
+};
+
+const camposDeAltas: Field[] = [
+  {
+    name: "altaSolaAbierta",
+    type: "checkbox",
+    label: "Alta sola abierta",
+    required: true,
+    defaultValue: true,
+    admin: { description: "Apaga el alta sola sin tocar el código. Cerrada, quien entra deja sus datos y Axs lo contacta." },
+  },
+  {
+    name: "rubrosAbiertos",
+    type: "select",
+    hasMany: true,
+    required: true,
+    label: "Rubros abiertos",
+    defaultValue: [...CLAVES_DE_MOLDE_GENERICO],
+    options: CLAVES_DE_MOLDE_GENERICO.map((clave) => ({ label: NOMBRES_DE_LOS_RUBROS[clave], value: clave })),
+    validate: validarRubrosAbiertos,
+    admin: { description: "Qué rubros acepta el alta sola. Tiene que quedar al menos uno." },
+  },
+  ...PARAMETROS_NUMERICOS_DEL_ALTA.map(campoNumerico),
+  {
+    name: "condiciones",
+    type: "textarea",
+    label: "Condiciones",
+    required: true,
+    defaultValue: TEXTO_INICIAL_DE_LAS_CONDICIONES,
+    validate: validarCondiciones,
+    admin: {
+      description:
+        "Lo que se acepta al pagar y lo que muestra /alta/condiciones. Es un texto de partida: revisalo con un abogado antes de abrir el alta. Cambiarlo, aunque sea una coma, hace que quien tenía la pantalla de pago abierta tenga que leerlo de nuevo.",
+    },
+  },
+  {
+    name: "correos",
+    type: "group",
+    label: "Correos del alta",
+    admin: {
+      description:
+        "Asunto y cuerpo de cada correo. Una marca que no existe no se guarda. Los correos para quien pagó llevan siempre, al final, el enlace del arrepentimiento: lo agrega el sistema.",
+    },
+    fields: TIPOS_DE_CORREO_DEL_ALTA.map((tipo) =>
+      campoDeCorreo(tipo, NOMBRES_DE_LOS_CORREOS_DEL_ALTA[tipo], CORREOS_INICIALES_DEL_ALTA[tipo], MARCAS_DE_LOS_CORREOS_DEL_ALTA[tipo]),
+    ),
   },
 ];
 
@@ -425,6 +534,7 @@ export const Parametros: GlobalConfig = {
       fields: CLAVES_DE_MOLDE_GENERICO.map(campoDeLugares),
     },
     { name: "cobros", type: "group", label: "Cobros", fields: camposDeCobros },
+    { name: "altas", type: "group", label: "Altas", fields: camposDeAltas },
   ],
 };
 
@@ -515,4 +625,46 @@ export async function correoDeAvisosDeAxs(req: PayloadRequest): Promise<string |
 export async function textoDelSitioNoDisponible(payload: Payload, req?: PayloadRequest): Promise<string> {
   const { cobros } = await payload.findGlobal({ slug: "parametros", overrideAccess: true, ...(req ? { req } : {}) });
   return cobros.textoDelSitioNoDisponible;
+}
+
+/** Lo que el alta lee de los parámetros: la puerta, los rubros, los límites, las condiciones y el texto de cada correo. */
+export interface ParametrosDeAltas {
+  altaSolaAbierta: boolean;
+  rubrosAbiertos: ClaveMoldeGenerico[];
+  diasDeLaVistaPrevia: number;
+  horasDeUnaVistaPreviaNoReabierta: number;
+  consultasPorDiaSinAgrupar: number;
+  altasPorDireccionPorDia: number;
+  consultasPorDireccionPorDia: number;
+  vistasPreviasAbiertasMaximas: number;
+  horasDeLaClaveDeLosAccesos: number;
+  diasDeConservacionDeConsultas: number;
+  condiciones: string;
+  correos: Record<TipoDeCorreoDelAlta, TextoDeCorreo>;
+}
+
+/**
+ * Los parámetros del alta. Lee el global como sistema, con la petición de quien llama (así comparte su transacción). Si todavía no se
+ * guardó ningún valor, Payload devuelve el `defaultValue` del campo, que es el inicial. Los rubros salen en el orden en que se
+ * guardaron y solo con los moldes genéricos que existen.
+ */
+export async function parametrosDeAltas(req: PayloadRequest): Promise<ParametrosDeAltas> {
+  const { altas } = await req.payload.findGlobal({ slug: "parametros", overrideAccess: true, req });
+  const correos = Object.fromEntries(
+    TIPOS_DE_CORREO_DEL_ALTA.map((tipo) => [tipo, { asunto: altas.correos[tipo].asunto, cuerpo: altas.correos[tipo].cuerpo }]),
+  ) as ParametrosDeAltas["correos"];
+  return {
+    altaSolaAbierta: altas.altaSolaAbierta,
+    rubrosAbiertos: altas.rubrosAbiertos.filter((rubro): rubro is ClaveMoldeGenerico => (CLAVES_DE_MOLDE_GENERICO as readonly string[]).includes(rubro)),
+    diasDeLaVistaPrevia: altas.diasDeLaVistaPrevia,
+    horasDeUnaVistaPreviaNoReabierta: altas.horasDeUnaVistaPreviaNoReabierta,
+    consultasPorDiaSinAgrupar: altas.consultasPorDiaSinAgrupar,
+    altasPorDireccionPorDia: altas.altasPorDireccionPorDia,
+    consultasPorDireccionPorDia: altas.consultasPorDireccionPorDia,
+    vistasPreviasAbiertasMaximas: altas.vistasPreviasAbiertasMaximas,
+    horasDeLaClaveDeLosAccesos: altas.horasDeLaClaveDeLosAccesos,
+    diasDeConservacionDeConsultas: altas.diasDeConservacionDeConsultas,
+    condiciones: altas.condiciones,
+    correos,
+  };
 }

@@ -47,9 +47,10 @@ async function valoresDe(tipo: string): Promise<string[]> {
 }
 
 describe("la migración de los permisos de altas", () => {
-  it("es la última registrada, después de las credenciales de Mercado Pago: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(ALTAS.name);
-    expect(migrations.at(-2)?.name).toBe(CREDENCIALES.name);
+  it("va después de las credenciales de Mercado Pago y antes de los parámetros del alta, que son la última registrada", () => {
+    expect(migrations.at(-1)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-2)?.name).toBe(ALTAS.name);
+    expect(migrations.at(-3)?.name).toBe(CREDENCIALES.name);
     expect(ALTAS.name.endsWith("_permisos_de_altas_valores")).toBe(true);
     expect(ALTAS.name.endsWith("_altas")).toBe(false);
   });

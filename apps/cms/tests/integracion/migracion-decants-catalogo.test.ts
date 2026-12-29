@@ -116,6 +116,7 @@ describe("la migración del catálogo extendido", () => {
       "franja_del_debito_sin_autorizar",
       "credenciales_de_mercado_pago",
       "permisos_de_altas_valores",
+      "parametros_de_altas",
     ]);
   });
 

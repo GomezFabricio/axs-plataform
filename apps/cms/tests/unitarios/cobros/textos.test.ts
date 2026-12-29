@@ -102,6 +102,13 @@ describe("completarMarcas", () => {
   it("una marca con el nombre de una propiedad heredada no lee el prototipo", () => {
     expect(completarMarcas("{constructor} {toString}", {})).toBe("{constructor} {toString}");
   });
+
+  it("completa cualquier marca, no solo las de los cobros: el alta usa las suyas (D72)", () => {
+    expect(completarMarcas("Hola {nombre}, tu clave es {clave} y vence el {vence}.", { nombre: "Lucía", clave: "Abc-123", vence: "10/01/2027" })).toBe(
+      "Hola Lucía, tu clave es Abc-123 y vence el 10/01/2027.",
+    );
+    expect(completarMarcas("{constructor} {nombre}", { nombre: "Lucía" })).toBe("{constructor} Lucía");
+  });
 });
 
 describe("los textos iniciales", () => {

@@ -4034,6 +4034,106 @@ export interface Parametro {
       };
     };
   };
+  altas: {
+    /**
+     * Apaga el alta sola sin tocar el código. Cerrada, quien entra deja sus datos y Axs lo contacta.
+     */
+    altaSolaAbierta: boolean;
+    /**
+     * Qué rubros acepta el alta sola. Tiene que quedar al menos uno.
+     */
+    rubrosAbiertos: ('marcaPersonal' | 'perfumes')[];
+    /**
+     * Cuántos días se guarda una vista previa sin pagar antes de borrarse.
+     */
+    diasDeLaVistaPrevia: number;
+    /**
+     * Cuánto dura una vista previa del alta sola que su persona no volvió a abrir. Una que se reabre dura los días de la vista previa.
+     */
+    horasDeUnaVistaPreviaNoReabierta: number;
+    /**
+     * Cuántas consultas del día llegan a tu correo una por una. Las que pasan de ahí se juntan en un solo aviso por día.
+     */
+    consultasPorDiaSinAgrupar: number;
+    /**
+     * Cuántas vistas previas puede armar por día una misma dirección de internet.
+     */
+    altasPorDireccionPorDia: number;
+    /**
+     * Cuántas consultas del plan a medida puede dejar por día una misma dirección de internet.
+     */
+    consultasPorDireccionPorDia: number;
+    /**
+     * Cuántas vistas previas sin pagar puede haber a la vez. Al llegar, el alta sola deja de armar otras hasta que venzan o se paguen algunas.
+     */
+    vistasPreviasAbiertasMaximas: number;
+    /**
+     * Cuánto vale la contraseña provisoria que llega en el correo de los accesos. Una semana es el tope de cualquier provisoria.
+     */
+    horasDeLaClaveDeLosAccesos: number;
+    /**
+     * Cuántos días se guarda una consulta del plan a medida antes de borrarse.
+     */
+    diasDeConservacionDeConsultas: number;
+    /**
+     * Lo que se acepta al pagar y lo que muestra /alta/condiciones. Es un texto de partida: revisalo con un abogado antes de abrir el alta. Cambiarlo, aunque sea una coma, hace que quien tenía la pantalla de pago abierta tenga que leerlo de nuevo.
+     */
+    condiciones: string;
+    /**
+     * Asunto y cuerpo de cada correo. Una marca que no existe no se guarda. Los correos para quien pagó llevan siempre, al final, el enlace del arrepentimiento: lo agrega el sistema.
+     */
+    correos: {
+      accesos: {
+        asunto: string;
+        /**
+         * Se pueden usar {nombre}, {marca}, {correo}, {clave}, {vence}, {panel}, {primerosPasos} y {sitio}.
+         */
+        cuerpo: string;
+      };
+      transferenciaRechazadaDelAlta: {
+        asunto: string;
+        /**
+         * Se pueden usar {nombre}, {monto} y {motivo}.
+         */
+        cuerpo: string;
+      };
+      consultasDelDia: {
+        asunto: string;
+        /**
+         * Se pueden usar {cantidad} y {lista}.
+         */
+        cuerpo: string;
+      };
+      enlaceDeAlta: {
+        asunto: string;
+        /**
+         * Se pueden usar {nombre}, {marca}, {enlace} y {vence}.
+         */
+        cuerpo: string;
+      };
+      altaPagada: {
+        asunto: string;
+        /**
+         * Se pueden usar {marca}, {rubro}, {origen}, {ficha} y {aviso}.
+         */
+        cuerpo: string;
+      };
+      consultaRecibida: {
+        asunto: string;
+        /**
+         * Se pueden usar {nombre}, {marca}, {rubro}, {correo}, {whatsapp}, {mensaje} y {ficha}.
+         */
+        cuerpo: string;
+      };
+      topeDeVistasPrevias: {
+        asunto: string;
+        /**
+         * Se pueden usar  y {tope}.
+         */
+        cuerpo: string;
+      };
+    };
+  };
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4189,6 +4289,67 @@ export interface ParametrosSelect<T extends boolean = true> {
                     cuerpo?: T;
                   };
               resumenSemanal?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+            };
+      };
+  altas?:
+    | T
+    | {
+        altaSolaAbierta?: T;
+        rubrosAbiertos?: T;
+        diasDeLaVistaPrevia?: T;
+        horasDeUnaVistaPreviaNoReabierta?: T;
+        consultasPorDiaSinAgrupar?: T;
+        altasPorDireccionPorDia?: T;
+        consultasPorDireccionPorDia?: T;
+        vistasPreviasAbiertasMaximas?: T;
+        horasDeLaClaveDeLosAccesos?: T;
+        diasDeConservacionDeConsultas?: T;
+        condiciones?: T;
+        correos?:
+          | T
+          | {
+              accesos?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              transferenciaRechazadaDelAlta?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              consultasDelDia?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              enlaceDeAlta?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              altaPagada?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              consultaRecibida?:
+                | T
+                | {
+                    asunto?: T;
+                    cuerpo?: T;
+                  };
+              topeDeVistasPrevias?:
                 | T
                 | {
                     asunto?: T;

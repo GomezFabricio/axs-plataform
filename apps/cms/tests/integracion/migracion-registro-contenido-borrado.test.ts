@@ -55,11 +55,12 @@ async function unaEntrada(): Promise<() => Promise<void>> {
 
 describe("la migración del registro del contenido borrado", () => {
   it("va después de los pedidos de arrepentimiento y antes de la franja del débito sin autorizar, que baja antes", () => {
-    expect(migrations.at(-4)?.name).toBe(REGISTRO.name);
-    expect(migrations.at(-5)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-5)?.name).toBe(REGISTRO.name);
+    expect(migrations.at(-6)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_parametros_de_altas")).toBe(true);
   });
 
   it("el tipo de la acción suma contenidoBorrado detrás de los que ya tenía", async () => {

@@ -35,6 +35,9 @@ const MIGRACIONES_POSTERIORES_DEL_TIPO = [
   ...migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"),
   // Suma `altas.ver` y `altas.administrar` al mismo tipo (tarea 3 del proyecto del alta con vista previa, D71).
   ...migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"),
+  // Suma las columnas `altas_*` y la tabla de los rubros abiertos, que cuelga de `parametros`: baja antes que ella y sube después (tarea 4 del
+  // proyecto del alta con vista previa, D71).
+  ...migracionesEntre("_parametros_de_altas", "_parametros_de_altas"),
 ];
 
 /**
@@ -277,5 +280,6 @@ describe("global de parámetros", () => {
     expect(nombres).toContain("franja_del_debito_sin_autorizar");
     expect(nombres).toContain("credenciales_de_mercado_pago");
     expect(nombres).toContain("permisos_de_altas_valores");
+    expect(nombres).toContain("parametros_de_altas");
   });
 });
