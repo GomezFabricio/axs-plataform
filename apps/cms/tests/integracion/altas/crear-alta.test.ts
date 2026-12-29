@@ -362,30 +362,45 @@ describe("crearAlta: la fila de las creaciones públicas (D64, pool de 10)", () 
   /** Cuántas conexiones del pool están tomadas ahora. */
   const enUso = (): number => payload.db.pool.totalCount - payload.db.pool.idleCount;
 
-  it("una ráfaga de creaciones sola, de lo que cabe en la compuerta, termina sin tomar el pool entero y otra consulta contesta enseguida", async () => {
+  it("una ráfaga de creaciones sola, más larga que el pool, admite lo que cabe en la compuerta, rechaza el resto con ocupado, no toma el pool entero y otra consulta contesta enseguida", async () => {
     await vaciarLasAltas();
     // Una conexión ya está tomada antes de empezar (la deja el arranque de Payload): se mide lo que suma la ráfaga.
     const base = enUso();
-    // Lo que cabe en la compuerta (las de más se rechazan, otro test): así todas esperan en memoria, sin conexión, con el pool en 10.
-    const pedidos = MAXIMO_EN_LA_COMPUERTA_DEL_TOPE;
+    const tamanoDelPool = payload.db.pool.options.max ?? 10;
+    const pedidos = tamanoDelPool + 5;
+    expect(pedidos).toBeGreaterThan(MAXIMO_EN_LA_COMPUERTA_DEL_TOPE);
+    // Las peticiones se arman antes: así todas llegan a la compuerta juntas y entran las primeras ocho.
+    const peticiones = await Promise.all(Array.from({ length: pedidos }, () => delSistema()));
     let maximoEnUso = 0;
     let consultaAjena: number | undefined;
     const muestreo = setInterval(() => {
       maximoEnUso = Math.max(maximoEnUso, enUso());
     }, 5);
-    const rafaga = Promise.all(Array.from({ length: pedidos }, async () => crearAlta(await delSistema(), datos(), sola(huellaDeDireccion()))));
+    const rafaga = Promise.allSettled(peticiones.map((peticion) => crearAlta(peticion, datos(), sola(huellaDeDireccion()))));
+    let resultados: PromiseSettledResult<Awaited<ReturnType<typeof crearAlta>>>[];
     try {
-      // Con la rafaga en la cola, una consulta que no tiene que ver con las altas no espera a que se libere una conexión.
+      // Con la ráfaga en la cola, una consulta que no tiene que ver con las altas no espera a que se libere una conexión.
       await new Promise((resolver) => setTimeout(resolver, 150));
       const desde = Date.now();
       await payload.db.pool.query("select 1");
       consultaAjena = Date.now() - desde;
-      const creadas = await rafaga;
-      expect(new Set(creadas.map((c) => c.slug)).size).toBe(pedidos);
+      resultados = await rafaga;
     } finally {
       clearInterval(muestreo);
-      await rafaga.catch(() => undefined);
+      await rafaga;
     }
+
+    // Se crean exactamente las que caben en la compuerta; las demás se rechazan con ocupado y no escriben nada.
+    const creadas = resultados.flatMap((resultado) => (resultado.status === "fulfilled" ? [resultado.value] : []));
+    const rechazadas = resultados.flatMap((resultado) => (resultado.status === "rejected" ? [resultado.reason as unknown] : []));
+    expect(creadas).toHaveLength(MAXIMO_EN_LA_COMPUERTA_DEL_TOPE);
+    expect(new Set(creadas.map((c) => c.slug)).size).toBe(MAXIMO_EN_LA_COMPUERTA_DEL_TOPE);
+    expect(rechazadas).toHaveLength(pedidos - MAXIMO_EN_LA_COMPUERTA_DEL_TOPE);
+    for (const error of rechazadas) {
+      expect(esAltaRechazada(error)).toBe(true);
+      expect((error as { motivo?: string }).motivo).toBe("ocupado");
+    }
+    expect((await conteos()).altas).toBe(MAXIMO_EN_LA_COMPUERTA_DEL_TOPE);
 
     // La transacción de la que tiene el turno y, de a ratos, la del muestreo: nunca el pool entero.
     expect(maximoEnUso - base).toBeLessThanOrEqual(2);
