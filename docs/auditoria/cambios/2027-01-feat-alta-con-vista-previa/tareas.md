@@ -37,7 +37,11 @@ Motion 12.40.0. Ninguna dependencia nueva (D39).
 - **Fase 4, tareas 18 a 21: panel y cierre.** «Altas» con el alta hecha por Axs, «Primeros pasos», la prueba de punta a punta con
   las reglas rotas a propósito, y los documentos.
 
-Son 21 tareas, ninguna hecha. Cada una dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de riesgo
+Son 21 tareas. Las 20 primeras están hechas y revisadas (2026-12-29; el registro de cada una está en el ledger de la ejecución, fuera del repositorio); la 21 cierra los documentos.
+Una casilla de captura («para Fabricio») significa que la captura se tomó, no que él la aprobó: el visto bueno sigue pendiente (README, `## Cierre`). La casilla del navegador de la tarea 20 llegó
+hasta «Pagar» por D75 y D83.
+
+Cada tarea dice cuánto juicio pide: **mecánico**, **integración** o **diseño**, y si es **de riesgo
 alto**.
 
 **Tiempo** (de 1 a 1,5 horas por tarea, con su revisión): de 21 a 31,5 horas. Lo realista está cerca del techo: la 6, la 7, la 8,
@@ -297,7 +301,7 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   `leerParametrosDelAlta(consulta: URLSearchParams, rubrosAbiertos: readonly ClaveMoldeGenerico[]): { parametros:
   ParametrosDelAlta; habiaInvalidos: boolean }`; `direccionDelAlta(p: ParametrosDelAlta): string` (`/alta?...` en el orden fijo).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `rosa en marca personal da lapacho`; `verde da banado`; `con fondo oscuro da noche aunque elija verde`; `sin colores da la
     primera clara`; `con fondo oscuro y sin colores, la primera oscura`; `en perfumes, violeta da iris y oscuro da oud`; `cada molde
     genérico tiene al menos una paleta oscura` (si no, `paletaMasCercana` no tiene a dónde ir).
@@ -307,12 +311,12 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   - `leerParametrosDelAlta(direccionDelAlta(x))` devuelve `x` para cada combinación de claves.
   - `salen por la entrada liviana y por la principal, las mismas`. El test existente «`@axs/cms-client/claves` no importa zod» de
     `cobros-claves.test.ts` sigue las rutas relativas y ya cubre `alta/claves.ts`: no se copia, se comprueba que siga verde.
-- [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client test -- tests/alta-claves.test.ts`
-- [ ] **Step 3: Implementar.** Funciones puras; sin Zod en lo que va por `claves` (el navegador del panel lo importa).
-- [ ] **Step 4: Verde y suite completa.** Run: `pnpm test`
-- [ ] **Step 5: Validar rompiendo:** comparar en RGB en vez de OKLab (falla el caso de iris); aceptar `rubro` repetido tomando el
+- [x] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/cms-client test -- tests/alta-claves.test.ts`
+- [x] **Step 3: Implementar.** Funciones puras; sin Zod en lo que va por `claves` (el navegador del panel lo importa).
+- [x] **Step 4: Verde y suite completa.** Run: `pnpm test`
+- [x] **Step 5: Validar rompiendo:** comparar en RGB en vez de OKLab (falla el caso de iris); aceptar `rubro` repetido tomando el
   primero; ordenar la dirección por cómo llegó.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): contrato del alta y paleta más cercana`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): contrato del alta y paleta más cercana`
 
 ---
 
@@ -341,7 +345,7 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   (DP4; la huella es el SHA-256 del desafío; exige los bits que dice el desafío).
 - Produces (cms-client): `resolverDesafio(desafio: string, dificultad: number): Promise<string>`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `«Perfumería Acosta» da perfumeria-acosta`; `«Ñandú & Co.» da nandu-co`; `una marca de 80 letras da 40 sin guion al final`;
     `«Admin» da admin-sitio`; `tomada da -2 y después -3`; `con -2 a -50 tomadas, cuatro letras al azar`; `toda salida cumple la
     regla de etiqueta DNS del proyecto 4`; `«✨💄» toma el nombre de la persona` y `con nombre y marca sin letras da sitio- y
@@ -351,14 +355,14 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   - `una solución de resolverDesafio pasa verificarSolucion`; `a los 2 segundos no vale y a las 2 horas y 1 segundo tampoco`; `con
     otro secreto no vale`; `un desafío firmado con la etiqueta de la vista previa no vale`; `una solución con 15 bits en cero no
     vale`; `un desafío de más de 600 caracteres no se decodifica`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 2: Correrlos y verlos fallar.**
   - `firma: lo firmado con una etiqueta no se lee con otra`; `un byte cambiado no se lee`; `un texto más largo que el máximo no se
     decodifica`.
-- [ ] **Step 3: Implementar.** `verificarSolucion` nunca lanza; compara firmas con `timingSafeEqual` (las dos por `firma.ts`).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** no quitar tildes; aceptar el desafío sin mirar el mínimo; contar los bits en cero en el último
+- [x] **Step 3: Implementar.** `verificarSolucion` nunca lanza; compara firmas con `timingSafeEqual` (las dos por `firma.ts`).
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** no quitar tildes; aceptar el desafío sin mirar el mínimo; contar los bits en cero en el último
   byte.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): dirección del sitio, generación y desafío`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): dirección del sitio, generación y desafío`
 
 ---
 
@@ -386,17 +390,17 @@ D72 en las tareas 7 y 12. Unas 36 horas.
 - Produces: `altas.ver` (plataforma, requiere `clientas.ver`) y `altas.administrar` (plataforma, requiere `altas.ver` y
   `clientas.crear`), los dos `reservado: false`.
 
-- [ ] **Step 1: Tests, en rojo:** `el Dueño de Axs tiene los dos`; `la Titular y la Editora no tienen ninguno`; `una persona de
+- [x] **Step 1: Tests, en rojo:** `el Dueño de Axs tiene los dos`; `la Titular y la Editora no tienen ninguno`; `una persona de
   cliente con un perfil que lista altas.ver no lo tiene` (nivel); `altas.administrar sin clientas.crear no se guarda en un perfil`;
   `el editor de perfiles muestra la fila Altas`; `revertir la tanda con un perfil que usa altas.ver se niega sin cambiar nada`;
   `revertir con una entrada correoDePersona en cambios-de-acceso se niega sin cambiar nada` (D73); `sin la tanda, la migración
   baja sola` (el test hermano, como los del 5).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Migración sobre `axs_verif_altas_permisos`: aplicar, revertir, aplicar. `correoDePersona` no tiene
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Migración sobre `axs_verif_altas_permisos`: aplicar, revertir, aplicar. `correoDePersona` no tiene
   uso todavía (lo usa la tarea 18): su frase en `panel/frasesDelRegistro.ts` llega con ella.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** `altas.ver` de nivel cliente; la fila fuera de `MODULOS`; el `down()` sin la comprobación.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(permisos): permisos de altas`
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** `altas.ver` de nivel cliente; la fila fuera de `MODULOS`; el `down()` sin la comprobación.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(permisos): permisos de altas`
 
 ---
 
@@ -425,20 +429,20 @@ D72 en las tareas 7 y 12. Unas 36 horas.
 - Produces: `RUTA_DE_ALTAS` (`/altas`), `RUTA_DE_LA_FICHA_DEL_ALTA` (`/altas/:id`, como `RUTA_DE_LA_FICHA` de cobros) y
   `RUTA_DE_PRIMEROS_PASOS` (`/primeros-pasos`) en `panel/rutas.ts` (las vistas son de las tareas 18 y 19, D74).
 
-- [ ] **Step 1: Tests, en rojo:** `cada parámetro nace con su valor inicial`; `fuera de rango responde con su mensaje en castellano`
+- [x] **Step 1: Tests, en rojo:** `cada parámetro nace con su valor inicial`; `fuera de rango responde con su mensaje en castellano`
   (uno por campo numérico); `rubrosAbiertos no queda vacío`; `una marca que no existe en el correo accesos no se guarda`; `cambiar un
   parámetro de altas deja su entrada en cambios-de-parametros`; `ningún texto inicial tiene em-dash`; `la versión cambia si cambia
   una coma del texto`; `una persona sin parametros.editar no los cambia`; `{arrepentimiento} no es una marca permitida en ningún
   correo del alta` (el pie lo pone quien manda, D66; el test de que el correo que sale lo lleva es de la tarea 11); `los parámetros
   de cobros siguen con sus valores y sus mensajes` (la generalización no los cambia); Foco 12: `revertir con un parámetro del alta
   cambiado se niega sin cambiar nada` (D55); `sin la tanda, la migración baja sola`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El `down()` compara cada campo del grupo con su valor inicial y lanza su mensaje si alguno difiere.
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** El `down()` compara cada campo del grupo con su valor inicial y lanza su mensaje si alguno difiere.
   Migración sobre `axs_verif_parametros_altas`: aplicar, revertir, aplicar.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** aceptar `{clave}` en `consultaRecibida`; un máximo de horas de 169; el `down()` sin
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** aceptar `{clave}` en `consultaRecibida`; un máximo de horas de 169; el `down()` sin
   `comprobarQueLaTandaPuedeBajar`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): parámetros del alta`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): parámetros del alta`
 
 ---
 
@@ -462,20 +466,20 @@ D72 en las tareas 7 y 12. Unas 36 horas.
 - Produces: `TRANSICIONES_DEL_ALTA`; `cambiarEstado(alta, a, porque, quien): { estado; entradaDelHistorial }` (lanza ante una
   transición que no está).
 
-- [ ] **Step 1: Tests, en rojo:** `solo altas.ver la lee` (la Titular, la Editora y sin sesión: 403 o vacío, por REST y por API
+- [x] **Step 1: Tests, en rojo:** `solo altas.ver la lee` (la Titular, la Editora y sin sesión: 403 o vacío, por REST y por API
   local con `overrideAccess: false`); `nadie la crea, la cambia ni la borra por REST, tampoco el Dueño de Axs`; `el historial no se
   reescribe`; `dos altas con la misma huella de desafío no se guardan`; `de pagada no se vuelve a vistaPrevia`; `de consulta no se
   pasa a pagando`; `el Dueño de Axs no lee huellaDeLaClave, huellaDelDesafio ni huellaDeLaDireccion por REST` (D59); `ninguna
   persona escribe clientas.enAlta`, `ni venciendoDesde`; `GET /api/altas del REST de Payload responde la lista a quien tiene
   altas.ver` (nada de `app/api/altas/` la tapa, D69); Foco 12: `revertir con una fila en altas se niega sin cambiar nada` (D55);
   `sin la tanda, la migración baja sola`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El `down()` cuenta las filas de `altas` y lanza su mensaje si hay alguna; quita `en_alta` solo
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** El `down()` cuenta las filas de `altas` y lanza su mensaje si hay alguna; quita `en_alta` solo
   si ninguna clienta la tiene en verdadero. Migración sobre `axs_verif_altas`.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** `read` con `altas.ver` de nivel cliente; quitar el índice único del desafío; una transición
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** `read` con `altas.ver` de nivel cliente; quitar el índice único del desafío; una transición
   `vencida → vistaPrevia`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): colección de altas`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): colección de altas`
 
 ---
 
@@ -499,7 +503,7 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   `nuevaClave(): { clave; huella }`; `huellaDeLaClave(clave, secreto)`. Un alta `sola` nace con `venceEl` a
   `horasDeUnaVistaPreviaNoReabierta` (D46).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `crea el cliente, el sitio en borrador con la plantilla y el alta` (marca personal: el título de la portada dice «Hola, soy
     Ana.»; la paleta es la de `paletaMasCercana`; `generacion` guardada).
   - `en perfumes crea los seis productos de ejemplo del cliente nuevo`.
@@ -516,14 +520,14 @@ D72 en las tareas 7 y 12. Unas 36 horas.
     D59; con 300 el test armaría 299 sitios).
   - `dos crear a la vez con la misma marca dan dos direcciones` (el que pierde el índice único reintenta con el sufijo siguiente).
   - `sin huella de la dirección (sin PROXIES_DE_CONFIANZA) no mira el diario y sí el tope total` (D45).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Todo en una transacción, como sistema (`createLocalReq` con `ACTOR_DE_SISTEMA` e
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Todo en una transacción, como sistema (`createLocalReq` con `ACTOR_DE_SISTEMA` e
   `initTransaction`); los topes se cuentan dentro de ella, después de `tomarOtroCandado(r, "altas:tope")` (DP7). El reintento por
   el índice único del slug es una transacción nueva entera, con el candado otra vez: el error deja abortada la primera (D77).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** crear el cliente fuera de la transacción; contar el tope sin el candado (falla el test de los
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** crear el cliente fuera de la transacción; contar el tope sin el candado (falla el test de los
   dos a la vez); guardar la clave; contar las del origen `axs` en el tope.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): crear un alta con su sitio generado`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): crear un alta con su sitio generado`
 
 ---
 
@@ -555,7 +559,7 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   `guardarConsulta(req, datos, huellaDelDesafio, huellaDeLaDireccion)`; `mandarUnaVez(req, { tipo, objeto, momento, para, asunto,
   texto }, deps): Promise<ResultadoDeAvisar>` en `avisar.ts` (fuera de toda transacción, una fila por `(tipo, objeto, momento)`).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - Foco 2 entero sobre `POST /api/altas/nueva` y sobre `consultas`.
   - Foco 8: `seis crear con un x-forwarded-for distinto cada uno y PROXIES_DE_CONFIANZA=1, desde la misma dirección de confianza,
     dan cinco altas y un 429`; `dos IPv6 del mismo /64 cuentan juntas`; `sin PROXIES_DE_CONFIANZA no hay diario y el minuto es 30
@@ -569,15 +573,15 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   - `una consulta guarda la fila y manda consultaRecibida a correoDeAvisosDeAxs; sin ese parámetro, la guarda igual`; `la undécima
     del día no manda consultaRecibida y queda para consultasDelDia` (D59).
   - `cms-client valida cada respuesta con Zod`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Zod con `.strict()`; la dirección, siempre con `direccionParaElAlta`, nunca el primer valor de
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Zod con `.strict()`; la dirección, siempre con `direccionParaElAlta`, nunca el primer valor de
   `x-forwarded-for`. La advertencia sin `PROXIES_DE_CONFIANZA` al arrancar en producción ya la deja
   `advertirSiNoHayProxiesDeConfianza` del 5 en el `onInit`: no se suma otra (D72). Los correos, después de responder o de
   confirmar, nunca dentro de una transacción.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** decir en el mensaje cuál barrera falló; mirar `req.user`; CORS con `*`; leer el primer
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** decir en el mensaje cuál barrera falló; mirar `req.user`; CORS con `*`; leer el primer
   `x-forwarded-for` (falla el Foco 8); la dificultad fija en 16.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): rutas públicas del formulario`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): rutas públicas del formulario`
 
 ---
 
@@ -609,7 +613,7 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   `diasDeLaVistaPrevia` desde la creación, D46 y D60; la prueba viaja en las cabeceras `X-Desafio-Del-Alta` y
   `X-Solucion-Del-Alta` del `GET actual`); `cambiarPaleta(req, alta, paleta)` (también cuenta como reabierta pasados 10 minutos).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - Foco 1 entero (REST, con el mismo cuerpo de 404). Las altas vencidas y pagadas del Foco se arman escribiendo como sistema en
     `altas`, sin las tareas 10 a 12 (D59).
   - `una clave en la dirección no abre nada`: `/api/altas/<clave>` no es una ruta del alta (cae en el REST de Payload, que sin
@@ -624,12 +628,12 @@ D72 en las tareas 7 y 12. Unas 36 horas.
   - `el resumen no trae el correo en el origen sola antes de pagar` y `trae el que cargó Axs en el origen axs`.
   - `la dirección de la vista usa URL_BASE_DE_VISTA_PREVIA_GENERICOS con el slug`.
   - `pasado el límite por clave responde 429`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** no comprobar el slug del host; firmar con la etiqueta de la vista previa del panel; devolver
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** no comprobar el slug del host; firmar con la etiqueta de la vista previa del panel; devolver
   los avisos; no comparar la `clave` del token; aceptar la clave en la dirección.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): vista previa del alta`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): vista previa del alta`
 
 ---
 
@@ -659,18 +663,18 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   devuelve si no fue un fallido); `probarCupon(req, pedido: PedidoDeCotizacion, ahora): Promise<{ resultado: "vale" } | {
   resultado: "noVale"; mensaje } | { resultado: "tope"; reiniciaEn }>` (el mismo control de `cotizar`, D52).
 
-- [ ] **Step 1: Tests, en rojo:** `descartar con una transferencia informada y sin rechazar se niega con su mensaje sin cambiar
+- [x] **Step 1: Tests, en rojo:** `descartar con una transferencia informada y sin rechazar se niega con su mensaje sin cambiar
   nada` (ni el débito ni el cobro ni la suscripción); `un cupón fallido por probarCupon cuenta para el tope de cotizar` (con 200
   fallidos de la hora entre los dos caminos, el siguiente `cotizar` con código responde 429 y el siguiente `probarCupon` da `tope`).
   Además, como regresión (pasan antes y después, no cuentan como rojo): `descartar con la transferencia rechazada, sí`; `descartar
   con la transferencia pendiente sin informar, sí`; `cotizar sin código no entra en el tope` (lo que el 5 ya hace).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Una condición en `comprobarQueSeDescarta`; el contador, una función que usan la ruta y
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Una condición en `comprobarQueSeDescarta`; el contador, una función que usan la ruta y
   `probarCupon`.
-- [ ] **Step 4: Verde y suite completa** (con los tests del 5).
-- [ ] **Step 5: Validar rompiendo:** mirar solo los cobros aprobados (falla el primero); contar los fallidos de `probarCupon` aparte;
+- [x] **Step 4: Verde y suite completa** (con los tests del 5).
+- [x] **Step 5: Validar rompiendo:** mirar solo los cobros aprobados (falla el primero); contar los fallidos de `probarCupon` aparte;
   reservar el lugar después del primer `await` (falla el test de ráfaga del 5 en `precios-y-cotizar.test.ts`).
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `fix(cobros): no descartar una transferencia informada`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `fix(cobros): no descartar una transferencia informada`
 
 ---
 
@@ -693,7 +697,7 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   `conElAlta`); `informarTransferenciaDelAlta(payload, clave, datos, deps)` (lee el `cobroId` con `conElAlta`, informa sin candado y
   llama `entregarSucesos`); `estadoDelAlta(req, referencia, ahora): Promise<EstadoDelAlta>`; `ocultarCorreo(correo): string`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `pagar inicia una suscripción genérica con el correo y la vuelta a /alta/listo/<referencia>` (en la llamada del falso).
   - `dos pagar iguales dan el mismo link y no suman intentos`; `con un cupón del 15 % el débito es 25415`; `un monto en el cuerpo se
     rechaza` (`strict`).
@@ -715,13 +719,13 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
     accesosDemorados a los 11 minutos con fallido, correoEnUso o pendiente` (D59; `accesos.envio` se escribe como sistema, sin la
     tarea 11, como en la 8); `ocultarCorreo de ana.gomez@gmail.com da a***@gmail.com`.
   - El caso `pagar y vencerAlta a la vez` es de la tarea 12, que hace `vencerAlta`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Como actor de sistema, con la clave comprobada antes; lo del alta dentro de `conElAlta`, lo del 5
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Como actor de sistema, con la clave comprobada antes; lo del alta dentro de `conElAlta`, lo del 5
   fuera (D64).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** tomar el plan del cuerpo; no extender `venceEl`; devolver el correo entero en el estado;
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** tomar el plan del cuerpo; no extender `venceEl`; devolver el correo entero en el estado;
   cambiar de medio sin descartar (falla el Foco 10); llamar `iniciarSuscripcion` dentro de `conElAlta` (falla el del espía).
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): pagar desde la vista previa`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): pagar desde la vista previa`
 
 ---
 
@@ -747,7 +751,7 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   `suscripcionActivada` y `primeraVez`, busca el alta por el cliente del suceso; idempotente: el 5 entrega al menos una vez) y
   `registrarElOyenteDelAlta()`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `al activarse la suscripción, nace la Titular del cliente con la marca de la provisoria y le llega el correo accesos con la
     clave, el panel y Primeros pasos, y al final el pie del arrepentimiento del 5` (correo en memoria del 5, D56 y D66); `el pie
     sale aunque Axs haya borrado todo el cuerpo del texto` (D66); `el cliente deja de estar enAlta`.
@@ -766,15 +770,15 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   - `una suscripción activada sin alta no hace nada`; `la segunda activación (primeraVez falso) tampoco`.
   - `aplicarClaveProvisoria sin opciones sigue usando horasDeClaveProvisoria` (el panel no cambia).
   - `ningún log lleva la clave`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** El oyente recibe la petición de sistema de `entregarSucesos`, sin transacción (la del 5 ya
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** El oyente recibe la petición de sistema de `entregarSucesos`, sin transacción (la del 5 ya
   confirmó); persona, provisoria y alta en la transacción de `conCandado` (`aplicarClaveProvisoria` usa esa misma, no abre otra);
   el correo, después de confirmar, con `mandarUnaVez` y el tipo `altas.accesos` (el `momento` es el intento: un reintento es otra
   fila).
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** mandar el correo antes de confirmar; sumar el cliente a la persona que ya existe; entregar sin
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** mandar el correo antes de confirmar; sumar el cliente a la persona que ya existe; entregar sin
   el candado; que el reintento llame a `entregarAccesos` (falla el Foco 7).
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): accesos por correo al pagar`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): accesos por correo al pagar`
 
 ---
 
@@ -803,7 +807,7 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   `avisarTransferenciasRechazadas(payload, deps, ahora)`; `avanzarAltas(payload, deps, ahora): Promise<ResumenDeAvanzar>` (con
   `otraCorridaEnCurso`, como `conciliar`).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `una vencida sin suscripción borra el cliente, el sitio, sus versiones, los productos y los archivos`.
   - `una vencida con suscripción pendiente la descarta con B3, borra el sitio y deja el cliente con anonimizadaEn y la dirección
     libre` (`crearAlta` con la misma marca vuelve a dar esa dirección).
@@ -827,15 +831,15 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   - `dos corridas a la vez no se pisan` (la segunda responde `otraCorridaEnCurso` sin tocar nada); `correrlo dos veces el mismo día
     no cambia nada la segunda`.
   - `la salida no lleva ningún dato personal`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Sobre una base `axs_verif_altas_avanzar` nueva, con las altas armadas por `crearAlta` y las personas
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Sobre una base `axs_verif_altas_avanzar` nueva, con las altas armadas por `crearAlta` y las personas
   y cortesías por las fábricas (D59, D76), borrada al terminar. El borrado usa la función que sale de `borrarContenido` (con
   `db.deleteMany` y los archivos después de confirmar, M13 del 5), nunca `payload.delete` del sitio dentro de la transacción.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** borrar sin leer de nuevo dentro del candado; borrar antes de llamar a B3 (falla el Foco 9);
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** borrar sin leer de nuevo dentro del candado; borrar antes de llamar a B3 (falla el Foco 9);
   borrar el cliente con suscripción; vencer las del origen `axs`; no mirar las suscripciones del cliente fuera del alta; llamar B3
   dentro del candado del alta (falla el del espía); no mirar `enAlta` en `correoDelSuceso` (falla el de un solo correo).
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): vencer las vistas previas sin pagar`
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(alta): vencer las vistas previas sin pagar`
 
 ---
 
@@ -861,18 +865,18 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   `RUTA_DEL_ARREPENTIMIENTO`, fuera del hueco, D56); `TEXTOS_DEL_SITIO` (con su parte
   `alta`); `opcionesDelCms(): OpcionesCliente` (con `credentials: "omit"`).
 
-- [ ] **Step 1: Tests, en rojo:** `la paleta pasa AA en los pares de los moldes genéricos`; `el layout pone las dos variables de
+- [x] **Step 1: Tests, en rojo:** `la paleta pasa AA en los pares de los moldes genéricos`; `el layout pone las dos variables de
   fuente y las de la paleta en html`; `ningún .tsx escribe texto` (el test de la aplicación genérica, copiado); `ninguna fuente
   prohibida`; `la cabecera dibuja lo que recibe en children`; `el pie enlaza /alta/condiciones y el botón de arrepentimiento aunque
   no reciba children` (D56); `la cabecera enlaza el botón de arrepentimiento aunque no reciba children` (D61); `no hay
   app/layout.tsx y el 404 sale de global-not-found` (D61); `las respuestas de /alta/** llevan frame-ancestors 'none' y Referrer-Policy no-referrer` (D59); `el 404
   responde con su frase`.
-- [ ] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs test`
-- [ ] **Step 3: Implementar.** `pnpm install` para enlazar el paquete: el lockfile solo suma el importador `sites/axs`, sin
+- [x] **Step 2: Correrlos y verlos fallar.** Run: `pnpm --filter @axs/sitio-axs test`
+- [x] **Step 3: Implementar.** `pnpm install` para enlazar el paquete: el lockfile solo suma el importador `sites/axs`, sin
   ninguna versión nueva (se revisa el diff); `pnpm audit` sin avisos nuevos.
-- [ ] **Step 4: Verde, `pnpm --filter @axs/sitio-axs build` y suite completa.**
-- [ ] **Step 5: Captura** a 390 y a 1440 en el puerto 3106 de la página 404 con el marco, para Fabricio.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): la aplicación y su marco común`
+- [x] **Step 4: Verde, `pnpm --filter @axs/sitio-axs build` y suite completa.**
+- [x] **Step 5: Captura** a 390 y a 1440 en el puerto 3106 de la página 404 con el marco, para Fabricio.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): la aplicación y su marco común`
 
 ---
 
@@ -892,7 +896,7 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   (5).
 - Produces: `direccionDelAlta` reexportada para el proyecto 7 desde `lib/alta/direccion.ts`.
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - Foco 5 entero (la página responde 307 con la dirección esperada).
   - `con plan y rubro arranca en el nombre`; `sin nada arranca en el plan`; `aMedida muestra el formulario breve`.
   - `con el alta cerrada, plan=generico muestra la consulta con el plan anotado`.
@@ -900,13 +904,13 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   - `la trampa no está en el orden del teclado ni para el lector de pantalla`; `cada paso es un fieldset con su legend y el foco va
     al título del paso nuevo`; `los errores se leen con aria-live`.
   - `con la cookie axs_alta viva ofrece seguir`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Los textos de `TEXTOS_DEL_SITIO.alta`; los planes de `obtenerPrecios`; motion de la restricción global.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Medición:** cuánto tarda el desafío en el Chromium de Playwright con la CPU 4 veces más lenta, con 16 y con 20 bits;
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Los textos de `TEXTOS_DEL_SITIO.alta`; los planes de `obtenerPrecios`; motion de la restricción global.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Medición:** cuánto tarda el desafío en el Chromium de Playwright con la CPU 4 veces más lenta, con 16 y con 20 bits;
   si 16 pasa de 5 segundos o 20 pasa de 30, se anota en `decisiones.md` y se baja el escalón (DP4).
-- [ ] **Step 6: Capturas** de cada paso a 390 y a 1440, para Fabricio.
-- [ ] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): preguntas del alta`
+- [x] **Step 6: Capturas** de cada paso a 390 y a 1440, para Fabricio.
+- [x] **Step 7: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): preguntas del alta`
 
 ---
 
@@ -927,17 +931,17 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
 **Interfaces:**
 - Consumes: `obtenerVistaPreviaDelAlta(slug, token, opciones)` (8); `VistaDelBorrador`, `TIPOGRAFIAS` (genéricos).
 
-- [ ] **Step 1: Tests, en rojo:** `con un token que vale dibuja el borrador con la tipografía y la paleta del molde`; `con el token de
+- [x] **Step 1: Tests, en rojo:** `con un token que vale dibuja el borrador con la tipografía y la paleta del molde`; `con el token de
   otro host, sin token o vencido lleva a no-disponible sin dibujar nada`; `solo la enmarca el sitio de Axs` y `sin la variable,
   frame-ancestors 'none'`; `SinSalir deja las anclas y cancela el resto`; `no pone cookie ni enciende el modo borrador`; `la
   respuesta lleva no-store y noindex`; `en perfumes dibuja con las fuentes de perfumes aunque el layout ponga las de marca
   personal`; `el registro no escribe /vista-previa/alta?token=...` (en `configuracion.test.ts`: la expresión que ya está lo cubre;
   es un test de regresión, no rojo).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Validar rompiendo:** tomar el slug de la consulta y no del host; `frame-ancestors *`.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(genericos): vista previa del alta`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Validar rompiendo:** tomar el slug de la consulta y no del host; `frame-ancestors *`.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(genericos): vista previa del alta`
 
 ---
 
@@ -954,7 +958,7 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
 - Consumes: `obtenerResumenDelAlta`, `cambiarPaletaDelAlta` (8), `cotizar` y `obtenerPrecios` (5), `pagarAlta`,
   `informarTransferenciaDelAlta` (10).
 
-- [ ] **Step 1: Tests, en rojo:**
+- [x] **Step 1: Tests, en rojo:**
   - `abrir guarda la cookie (DP6) y redirige con 303 conservando periodicidad y cupon`; `una clave con otra forma da el enlace
     vencido sin preguntar al CMS`; `la página manda la clave al CMS en X-Clave-Del-Alta y nunca en la dirección` (D54).
   - `el marco apunta a la dirección de la vista del resumen y lleva sandbox allow-scripts allow-same-origin`; `cambiar de paleta pide
@@ -969,11 +973,11 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   - `el pie de /alta/<clave> enlaza el arrepentimiento` (D56).
   - `en 390 la vista ocupa la pantalla y el pago abre desde la franja`.
   - `condiciones muestra el texto del parámetro`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Capturas** a 390 y a 1440 con marca personal y con perfumes, con paleta clara y oscura, para Fabricio.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): vista previa con el pago`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Capturas** a 390 y a 1440 con marca personal y con perfumes, con paleta clara y oscura, para Fabricio.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): vista previa con el pago`
 
 ---
 
@@ -988,15 +992,15 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
 **Interfaces:**
 - Consumes: `consultarEstadoDelAlta` (10).
 
-- [ ] **Step 1: Tests, en rojo:** `pregunta cada 3 segundos durante dos minutos y después cada 15` (relojes falsos); `con pagado dice
+- [x] **Step 1: Tests, en rojo:** `pregunta cada 3 segundos durante dos minutos y después cada 15` (relojes falsos); `con pagado dice
   que los accesos están saliendo y con accesosEnviados dice a qué correo`; `con rechazado ofrece volver con la clave de la cookie, y
   sin cookie, empezar de nuevo`; `con vencido o una referencia que no existe, el enlace vencido`; `nunca dice pagado por lo que
   trae la dirección`; `deja de preguntar al llegar a accesosEnviados`; `con accesosDemorados dice que Axs escribe en el día y deja
   de preguntar` (D59).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): vuelta del pago`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: `pnpm typecheck`, `pnpm lint` y commit.** `feat(sitio-axs): vuelta del pago`
 
 ---
 
@@ -1027,7 +1031,7 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   «Extender» y «Cambiar el correo» responden `Esta vista previa se está venciendo. Probá de nuevo en unos minutos.` (D64).
   `embudo(req, ahora): { creadas; pagadas; vencidas }` (30 días).
 
-- [ ] **Step 1: Tests, en rojo:** `sin altas.ver la vista responde no encontrada`; `nueva alta crea el cliente y el sitio y muestra el
+- [x] **Step 1: Tests, en rojo:** `sin altas.ver la vista responde no encontrada`; `nueva alta crea el cliente y el sitio y muestra el
   enlace una vez`; `enlace nuevo invalida el anterior`; `extender suma diasDeLaVistaPrevia`; `descartar hace lo mismo que vencer y
   no toca una pagada`; `mandar el enlace manda enlaceDeAlta`; `cada acción sin altas.administrar da 403 sin cambiar nada`; `cada
   acción deja su entrada en el historial con quién`; `el embudo cuenta los últimos 30 días`; `las pagadas con pendiente de más de
@@ -1036,11 +1040,11 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   su entrada correoDePersona en cambios-de-acceso con su frase`, `descartar con una persona del cliente sin clientas.borrar da 403`;
   `un cliente enAlta no aparece en Clientes ni en Sin suscripción`; `extender un alta con venciendoDesde responde su mensaje y no
   cambia nada` (D64); `descartar un alta tocada por Axs la descarta` (lo que la limpieza no hace, D50).
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.** Rutas con Zod y `exigir`; vistas con `exigirVista`.
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Capturas** de la lista y la ficha a 1440, para Fabricio.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(panel): altas y alta hecha por Axs`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.** Rutas con Zod y `exigir`; vistas con `exigirVista`.
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Capturas** de la lista y la ficha a 1440, para Fabricio.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(panel): altas y alta hecha por Axs`
 
 ---
 
@@ -1061,15 +1065,15 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
 - Produces: `pasosDelSitio(incumplimientos, sitio, molde): Paso[]` con `Paso { clave; hecho: boolean; pendientes: number;
   primero: string | null; parte: ParteDelEditor | null; opcional: boolean }` (tabla de la sección 11 del diseño).
 
-- [ ] **Step 1: Tests, en rojo:** `un sitio recién generado tiene todos los pasos sin hacer salvo el logo opcional`; `cambiar un texto
+- [x] **Step 1: Tests, en rojo:** `un sitio recién generado tiene todos los pasos sin hacer salvo el logo opcional`; `cambiar un texto
   baja el contador`; `perfumes suma el paso de productos y marca personal no`; `publicado, la tarjeta del inicio desaparece`; `cada
   paso abre su parte del editor`; `la Editora con sitio.editar lo ve; sin sitio.editar, no encontrada`; `ningún paso oculta una
   sección`.
-- [ ] **Step 2: Correrlos y verlos fallar.**
-- [ ] **Step 3: Implementar.**
-- [ ] **Step 4: Verde y suite completa.**
-- [ ] **Step 5: Capturas** de la pantalla y la tarjeta a 390 y a 1440, para Fabricio.
-- [ ] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(panel): primeros pasos`
+- [x] **Step 2: Correrlos y verlos fallar.**
+- [x] **Step 3: Implementar.**
+- [x] **Step 4: Verde y suite completa.**
+- [x] **Step 5: Capturas** de la pantalla y la tarjeta a 390 y a 1440, para Fabricio.
+- [x] **Step 6: `pnpm typecheck`, `pnpm lint` y commit.** `feat(panel): primeros pasos`
 
 ---
 
@@ -1081,18 +1085,18 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
 - Create: `apps/cms/tests/integracion/altas/punta-a-punta.test.ts`
 - Modify: `docs/auditoria/cambios/2027-01-feat-alta-con-vista-previa/decisiones.md` (lo que se encuentre)
 
-- [ ] **Step 1: El test de punta a punta**, con el adaptador falso del 5: crear con desafío resuelto, resumen, vista del alta, cambiar
+- [x] **Step 1: El test de punta a punta**, con el adaptador falso del 5: crear con desafío resuelto, resumen, vista del alta, cambiar
   la paleta, pagar con cupón, aviso firmado de pago aprobado por la ruta real, oyente, correo de accesos en memoria, entrar con la
   provisoria, elegir otra, «Primeros pasos» con sus pasos, reemplazar el ejemplo, publicar, contenido público 200. El mismo camino
   con transferencia (informar, confirmar con `cobros.confirmarTransferencias`, accesos) y con el origen `axs`.
-- [ ] **Step 2: Verlo pasar** y verlo fallar sacando el oyente de `payload.config.ts`.
-- [ ] **Step 3: En el navegador** (CMS en 3101, genérica en 3102, Axs en 3106, Chromium de Playwright): el formulario hasta la
+- [x] **Step 2: Verlo pasar** y verlo fallar sacando el oyente de `payload.config.ts`.
+- [x] **Step 3: En el navegador** (CMS en 3101, genérica en 3102, Axs en 3106, Chromium de Playwright): el formulario hasta la
   vista, la vista dentro del marco, el pago hasta la dirección del falso, la vuelta con el estado; con teclado solo y con la
   reducción de movimiento. La vuelta tiene que ser `https://` (D60 del 5): el sitio de Axs corre con `next dev --experimental-https`
   si eso funciona sin instalar nada; si no, el recorrido llega hasta «Pagar», que responde `No pudimos iniciar el pago.
   Escribinos.`, y se anota en `decisiones.md` (D75). Sin adaptador de correo los accesos quedan `fallido` (D67): para entrar al
   panel se usa «Restablecer» sobre la persona creada.
-- [ ] **Step 4: Validar rompiendo**, una por vez sobre una copia, y ver que la suite lo note: el token del alta sin comprobar el
+- [x] **Step 4: Validar rompiendo**, una por vez sobre una copia, y ver que la suite lo note: el token del alta sin comprobar el
   host; el desafío de un solo uso sin índice; la trampa sin mirar; `entregarAccesos` sin candado; la limpieza sin leer de nuevo;
   `pagar` con el plan del cuerpo; el estado con el correo entero; las rutas públicas mirando `req.user`; y lo que sumó la revisión:
   el reintento de accesos que llama a `entregarAccesos`; el primer `x-forwarded-for` como dirección; la dificultad fija; borrar antes
@@ -1100,7 +1104,7 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
   el `down()` de `altas` sin contar filas; el pie del alta sin el enlace de arrepentimiento; y lo que sumó la puesta al día:
   `iniciarSuscripcion` o B3 dentro del candado del alta (D64); el correo `accesos` sin el pie del 5 (D66); `correoDelSuceso` sin
   mirar `enAlta` (D68); un `route.ts` en `app/api/altas/` (D69); un `down()` sin `comprobarQueLaTandaPuedeBajar` (D71).
-- [ ] **Step 5: Commit.** `test(alta): de punta a punta y reglas rotas a propósito`
+- [x] **Step 5: Commit.** `test(alta): de punta a punta y reglas rotas a propósito`
 
 ---
 
@@ -1116,9 +1120,9 @@ el contador siguen pendientes en el código de `1cf1a7f` (D65).
 - Modify: `docs/auditoria/cambios/2027-01-feat-alta-con-vista-previa/README.md` (`## Cierre`: lo verificado, lo diferido, las capturas
   aprobadas o pendientes) y `tareas.md` (casillas)
 
-- [ ] **Step 1: Escribir** cada documento; ningún em-dash (`grep -n "—"` sin resultados en lo nuevo). En el cierre, lo que queda
+- [x] **Step 1: Escribir** cada documento; ningún em-dash (`grep -n "—"` sin resultados en lo nuevo). En el cierre, lo que queda
   para el proyecto 8 (D54: el proxy no registra `/alta/` ni `/vista-previa/`; `PROXIES_DE_CONFIANZA` y `URLS_DE_RETORNO_PERMITIDAS`
   en el entorno, con `https://`; la programación de `altas:avanzar`; un adaptador de correo, sin el cual los accesos no salen,
   D67) y la revisión legal de D58.
-- [ ] **Step 2: Suite completa, `pnpm typecheck`, `pnpm lint`, `pnpm audit`** y los tres builds (CMS, genérica, Axs).
-- [ ] **Step 3: Commit.** `docs(alta-con-vista-previa): cierre`
+- [x] **Step 2: Suite completa, `pnpm typecheck`, `pnpm lint`, `pnpm audit`** y los tres builds (CMS, genérica, Axs).
+- [x] **Step 3: Commit.** `docs(alta-con-vista-previa): cierre`

@@ -1,8 +1,9 @@
 # Alta con vista previa
 
 **Tipo:** feat
-**Estado:** diseño y plan escritos (2026-12-20), corregidos el mismo día con la revisión del diseño (D43 a D62) y puestos al día
-el 2026-12-28 con el código del proyecto 5 ya implementado (`1cf1a7f`, D63 a D77); sin implementar, listo para ejecutar
+**Estado:** construido y revisado (2026-12-29), sin subir. Diseño y plan escritos el 2026-12-20, corregidos con la revisión del diseño
+(D43 a D62) y puestos al día el 2026-12-28 con el código del proyecto 5 (`1cf1a7f`, D63 a D77); las 21 tareas están hechas, las 20 primeras con su
+revisión independiente (D78 a D97 anotan lo que se resolvió al construir). Falta el visto bueno de Fabricio: ver `## Cierre`
 **Nivel de ceremonia:** Completo
 **Estructural:** true (suma la colección `altas`, dos permisos, una acción del registro de accesos, un grupo de parámetros, doce
 rutas en el CMS, un comando de servidor, una ruta en la aplicación genérica, dos pantallas del panel, un campo en `clientas` y una
@@ -76,8 +77,8 @@ Detalle exacto en `diseño.md`, secciones 4 y 14.
 
 - `diseño.md`: el diseño, en 24 secciones.
 - `decisiones.md`: D1 a D42; D43 a D62 con las correcciones de la revisión del diseño; D63 a D77 con la puesta al día con el código
-  del proyecto 5 (2026-12-28).
-- `tareas.md`: el plan de implementación, 21 tareas en cuatro fases. Unas 36 horas realistas con la puesta al día.
+  del proyecto 5 (2026-12-28); D78 a D97 con lo que se resolvió al construir (2026-12-29).
+- `tareas.md`: el plan de implementación, 21 tareas en cuatro fases, con sus casillas tachadas.
 
 ## Parámetros
 
@@ -122,3 +123,94 @@ Axs en `http://localhost` no llega al pago).
 
 Antes de publicar, un abogado o un contador revisa juntos las condiciones (D18), el enlace de arrepentimiento del pie del alta y del
 correo de accesos (D56) y la página de arrepentimiento del proyecto 7 (D58).
+
+---
+
+## Cierre
+
+**Cerrado el 2026-12-29.** Las 21 tareas están hechas; las 20 primeras con su revisión independiente (spec y calidad), en una sola línea de commits
+sobre `feat/suscripciones-y-cobros`. La rama no se subió: push, PR y fusión son decisión de Fabricio.
+
+### Lo verificado
+
+Todo en la rama `feat/alta-con-vista-previa`, el 2026-12-29, con el Postgres local del CMS y el proveedor falso del 5 (ningún cobro real).
+
+| Qué | Resultado |
+|---|---|
+| `pnpm test` (raíz, 7 paquetes) | Pasa, salida 0: CMS 271 archivos y 5124 tests; `cms-client` 358; `secciones` 737; genéricos 266; sitio de Axs 247; Sabrina 177; decants 202. Sin el «Unhandled Rejection» de `borrar-contenido.test.ts` que se vio en las corridas de las tareas 8 y 18 |
+| `pnpm typecheck` | Limpio |
+| `pnpm lint` | Limpio, sin avisos |
+| `pnpm audit` | Salida 0: 3 avisos moderados, los tres declarados en `pnpm.auditConfig.ignoreGhsas` |
+| Builds del CMS, de `sites/genericos` y de `sites/axs` | Los tres compilan. El de Axs no necesita `URL_BASE_DE_VISTA_PREVIA_GENERICOS` (el proxy la lee en cada pedido) |
+| `payload generate:importmap` | «No new imports found»: el `importMap.js` que una tarea editó a mano coincide con el generado, sin diferencias |
+| Reglas rotas a propósito (tarea 20, D83) | 26 formas de las 22 reglas, una por vez sobre una copia; las dos que ninguna prueba notaba se corrigieron (una con un test nuevo) o se explicaron (D84) |
+| Recorrido en el navegador (tarea 20, D75, D83, D97) | Hasta «Pagar» con el proveedor falso, con teclado solo y con movimiento reducido; la vuelta `https://` real no se probó |
+
+Cada migración (permisos, parámetros, colección de altas) se aplicó, revirtió y volvió a aplicar sobre una base `axs_verif_*` con sus tests
+de «se niega con datos» y «con y sin la tanda» (tareas 3 a 5).
+
+### Capturas pendientes del visto bueno de Fabricio
+
+Están fuera del repositorio, en `/private/tmp/claude-501/s/180742629265/scratchpad/` (no se copian al repo hasta que las apruebe):
+`capturas-t13` (el 404 con el marco), `capturas-t14` (`/alta`, cada paso a 390 y 1440), `capturas-t15` (la vista del alta en la aplicación
+genérica), `capturas-t16` (la vista con el pago, marca personal y perfumes, clara y oscura), `capturas-t17` (la vuelta del pago),
+`capturas-t18` (la lista y la ficha de «Altas»), `capturas-t19` («Primeros pasos») y `capturas-t20` (el recorrido de punta a punta).
+**Ninguna fue aprobada todavía**, y dos problemas visuales de la tarea 20 siguen abiertos:
+
+1. A 1440 de ancho el marco de la vista previa recorta el párrafo de la portada del molde de marca personal (`muchas ganas d…`).
+2. A 390 de ancho el pie del modal de pago tapa «Cómo pagás».
+
+### Decisiones «a confirmar por Fabricio»
+
+Las cinco de la sección «Para Fabricio» (D13, D20, D19, D10, D23) más D46 y D53, y las que se tomaron al construir: D68 (el correo de
+transferencia rechazada del 5 no sale para un cliente en alta) y D75 y D97 (la prueba de la vuelta `https://`); D82 (con el CMS caído `/alta`
+responde 200 con el aviso y no 503); D85 (límites, estados HTTP y la compuerta del tope); D86 (las marcas de prueba gastada y de pago en
+vuelo viven en la memoria del proceso y no en la base: guardarlas es una columna y una migración); D87 (cuándo se extiende `venceEl` y qué
+gasta un intento); D88 (los hex de las nueve muestras de color y el `<` en los límites de la dificultad); D89 (los textos iniciales de las
+condiciones y de los siete correos, redacción propia); D91 (la marca `{vence}` y el embudo de 30 días); D93 (el tope de 30 minutos del
+sondeo de la vuelta); D94 (el motivo del rechazo solo en el resumen por clave); D95 («Elegí qué secciones se ven» ya hecho en un sitio
+nuevo); D96 (los textos nuevos de lo que ve el público).
+
+### Diferido
+
+**Para el proyecto 8 (publicación):**
+- El proxy inverso no tiene que registrar `/alta/` ni `/vista-previa/` (D54), y puede dar el 503 de `/alta` con el CMS caído (D82).
+- `PROXIES_DE_CONFIANZA` (la dirección de la persona; sin ella no hay límite por dirección y el diario no se aplica) y
+  `URLS_DE_RETORNO_PERMITIDAS` en el entorno, con `https://`, incluida la dirección de `URL_DEL_SITIO_DE_AXS`.
+- `URL_DEL_SITIO_DE_AXS` y `URL_BASE_DE_VISTA_PREVIA_GENERICOS` en el servidor del sitio de Axs (D92), y `URL_DEL_CMS` y `NEXT_PUBLIC_URL_DEL_CMS`.
+- La programación de `altas:avanzar` junto con `cobros:avanzar` y `cobros:conciliar`.
+- Un adaptador de correo: sin él los accesos no salen y quedan `fallido` (D67); el sistema reintenta hasta 5 veces (D79).
+- El Dockerfile del sitio de Axs (D40) y el DNS de los subdominios.
+
+**Para Fabricio, antes de publicar:**
+- La revisión legal de D58: las condiciones (D18), el enlace de arrepentimiento del pie del alta y del correo de accesos (D56) y la página
+  de arrepentimiento del proyecto 7.
+- La prueba de la vuelta `https://` real, con un túnel de `cloudflared` y el modo de prueba de Mercado Pago (D75, D97); y «Restablecer» sobre
+  la persona creada, que solo cubre un test porque sin un pago no nace ninguna persona (D83).
+- Agregar `CLAVE_DE_CIFRADO_DE_CREDENCIALES=` a `.env.example`, si todavía no está (el cierre de este proyecto no pudo editar ese archivo).
+
+**Para el proyecto 7:** todas las páginas de `sites/axs/` salvo `/alta/**` y el 404, la navegación y los enlaces del pie, `robots.txt`, `sitemap.xml`,
+`/legales/arrepentimiento` y los layouts `(vidriera)` y `(vista-previa)` (ver `sites/axs/README.md`).
+
+**Para la revisión final de la rama («MIRAR EN FINAL»):**
+- El «Unhandled Rejection» intermitente de `tests/integracion/cobros/borrar-contenido.test.ts` (proyecto 5): aparece en una corrida completa de la
+  suite y no cuando el archivo corre solo; en la corrida de cierre no apareció. Rompería el job `verificacion` del CI cuando vuelva.
+- Plata (tarea 10): la fase 3 de «Pagar» puede guardar una suscripción vieja (`pagar.ts:356-359`); B3 rechaza en la fase 2 y el intento igual se
+  gasta; el reinicio por otro período o cupón, y `otroDebito`, no tienen test (`pagar.ts:183-191`).
+- `conElAlta` con la `ruta?` opcional deja posible una ruta sin límite (`vistaPrevia.ts:80`).
+- Panel (tarea 18): «Cambiar el correo» se traga el resultado de la entrega; «Descartar» se ofrece en un alta pagada; «Mandar el enlace» sin
+  clave reemplaza la clave antes de confirmar el correo; «Pagadas» usa `updatedAt` como fecha de pago; el borde del embudo y el formulario sin test.
+- Textos de negocio en el código y no en parámetros: el `{aviso}` de los correos (`altas/textos.ts`) y `{vence}` «día que la pagues».
+- Las rutas públicas que no miran `req.user` se rompieron a propósito solo en `nueva` y `estado`; faltan los tests de «ignora la sesión» en
+  `desafio`, `actual/paleta` y `actual/transferencia`. El test de barreras con sesión no cubre la espera mínima, el desafío reusado ni la firma ajena.
+- Un test opcional para D84: vaciar la reserva en memoria, cerrar la puerta y repetir el desafío (400, no 403).
+- Accesibilidad: el 404 sin enlace de salto y con `<p>` en vez de `<h1>`; errores del formulario marcados sobre todo por color; el foco tras
+  «Revisar de nuevo»; `motion` fuera del cambio de paso en `estilos.ts:12`.
+- `down()` de la migración de parámetros no falla cerrado si `column_default` no es una cadena; cuatro copias privadas de la regex de la
+  referencia en el CMS; la cookie `axs_alta` vence antes que una vista previa extendida.
+
+**Menores sin tarea** (cada uno está en el ledger de la ejecución, en la revisión de su tarea): nombres y comentarios (T1 y T2: el empate
+de `paletaMasCercana` sin test, `siguienteDireccion("acosta-51")`), tests débiles o que prometen de más (T3, T4, T5, T8, T10, T11, T14), el
+sitio de Axs (T13 y T14: `Bricolage_Grotesque` cargada dos veces, radios sin `aria-invalid`, clases repetidas) y la pantalla de pago (T16:
+«Pagar» vuelve a habilitarse tras iniciar la redirección, la versión de las condiciones puede quedar vieja 60 s, un cupón malo en un enlace
+compartido gasta el presupuesto global de cupones).
