@@ -156,3 +156,15 @@ export const MENSAJE_DE_LA_TRANSFERENCIA_YA_AVISADA = "Ya nos avisaste de esta t
 
 /** «Ya transferí» sin una transferencia que esperar: nunca se pidió pagar por ese medio, o el cobro ya no espera. */
 export const MENSAJE_SIN_TRANSFERENCIA_PARA_AVISAR = "Todavía no hay una transferencia para avisar. Elegí pagar por transferencia.";
+
+/** Lo que dice la marca `{aviso}` del correo `altaPagada` (diseño, sección 10): cómo terminó la entrega de los accesos. */
+
+/** Los accesos salieron al correo del alta. */
+export const TEXTO_DEL_CORREO_CON_LOS_ACCESOS_ENVIADOS = "Los accesos salieron al correo del alta.";
+
+/** La persona se creó y el correo no salió: Axs lo ve en «Pagadas» y lo reenvía (sección 10). */
+export const TEXTO_DEL_CORREO_QUE_NO_SALIO = "La cuenta se creó y los accesos no salieron: reenvialos desde «Pagadas».";
+
+/** El correo del alta ya era de una cuenta (sección 10, D21): no se la tocó y Axs lo resuelve a mano. */
+export const TEXTO_DEL_CORREO_QUE_YA_TENIA_CUENTA =
+  "Ese correo ya tenía una cuenta y no se la tocó: sumala al cliente o cambiá el correo del alta desde «Pagadas».";

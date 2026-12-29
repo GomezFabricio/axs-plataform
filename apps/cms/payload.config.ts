@@ -27,6 +27,7 @@ import { Videos, crearCarpetaDeVideos } from "./src/collections/Videos";
 import { CredencialesDeMercadoPago } from "./src/globals/CredencialesDeMercadoPago";
 import { Parametros } from "./src/globals/Parametros";
 import { registrarLosCorreosDeCobros } from "./src/cobros/servicios/avisar";
+import { registrarElOyenteDelAlta } from "./src/altas/servicios/entregarAccesos";
 import { advertirSiNoHayAdaptadorDeCorreo } from "./src/cobros/adaptadores/correoDePayload";
 import { advertirSiNoHayProxiesDeConfianza } from "./src/cobros/servicios/direccion";
 import { BLOQUES } from "./src/secciones/bloques";
@@ -50,6 +51,8 @@ const __dirname = path.dirname(__filename);
 
 // Los correos de cobros salen de los sucesos (sección 18, D53): el oyente se registra una vez por proceso, como el del proyecto 6.
 registrarLosCorreosDeCobros();
+// Los accesos de un alta pagada salen del mismo suceso (sección 10 del alta, D64): el oyente se registra una vez por proceso, en `globalThis`.
+registrarElOyenteDelAlta();
 
 export default buildConfig({
   admin: {

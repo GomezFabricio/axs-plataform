@@ -731,3 +731,29 @@ siempre. **Por qué:** sin esto los tests de la tarea 12 pasan por la razón equ
 
 **Por qué:** cada punto cierra algo que la revisión nombra (Foco 1, Foco 2) o que el código no dejaba hacer como decía el plan.
 [Propuesta]
+
+## D79: Cómo quedó la entrega de los accesos (2026-12-29)
+
+**Qué:** al escribir la tarea 11 hubo que fijar lo que el plan dejaba abierto:
+
+- **Tope de reintentos.** `altas/dominio/tokenDeVista.ts` suma `INTENTOS_DE_ACCESOS_MAXIMOS = 5` (la entrega cuenta como el primero). Sin
+  tope, un correo que no sale nunca (sin adaptador, D67) cambiaría la provisoria de la persona en cada corrida de `altas:avanzar` para
+  siempre. `necesitaReintento(alta, ahora)` dice cuándo el sistema reintenta (`fallido`, o `pendiente` hace más de 10 minutos, con una
+  persona creada y menos de cinco intentos); «Reenviar accesos» del panel (`reintentarAccesos` con `quien`) no lo cuenta ni mira `envio`.
+- **`entregadosEn` es la hora del último intento.** El reloj de los 10 minutos de un envío `pendiente` sale de ahí, y cada reintento lo
+  renueva; la guarda de «una sola vez» sigue siendo que esté escrito. El historial del alta suma una entrada por reintento
+  (`anotarEnElHistorial`, sin cambio de estado).
+- **`clientas.enAlta` se apaga en la misma transacción que pasa el alta a `pagada`** (paso 1), no después del correo: si el proceso muere
+  entre la confirmación y el correo, el cliente no queda pagado y todavía «en alta». También con `correoEnUso`: el cliente pagó.
+- **`correoEnUso` no escribe `entregadosEn`:** no se entregó nada, y si Axs cambia el correo del alta, la próxima corrida crea la
+  persona. Una segunda corrida con el mismo correo en uso no cambia nada ni manda otro `altaPagada` (una fila por alta).
+- **Un envío que vuelve tarde no pisa a un reintento:** el paso 3 solo escribe `envio` si `intentos` sigue siendo el del intento que mandó
+  el correo.
+- **Lo que no se registra.** El log de un error de envío lleva solo el nombre del error (el mensaje de un adaptador puede traer el
+  destinatario); sin `URL_DEL_SITIO_DE_AXS` el correo no se intenta, no reserva fila y deja una línea sin datos.
+- `reintentarAccesos` devuelve `fallido` también cuando no había nada que reenviar (sin persona, o el sistema ya llegó al tope);
+  quien decide es `necesitaReintento`. `ETIQUETAS_DE_ORIGEN` y `ETIQUETAS_DE_RUBRO` de `collections/Altas.ts` se exportan: el correo
+  `altaPagada` dice el origen y el rubro con las mismas palabras que el panel.
+
+**Por qué:** cada punto cierra algo del Foco 3 o del Foco 7, o que el código no dejaba hacer como decía el plan. **Si está mal:** el
+tope es una constante; el momento de apagar `enAlta` es una línea. [Propuesta]

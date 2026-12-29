@@ -46,7 +46,7 @@ const FORMA_DE_LA_REFERENCIA = /^[a-z2-7]{24}$/;
 const LARGO_MAXIMO_DEL_RUBRO_LIBRE = 60;
 const LARGO_MAXIMO_DEL_MENSAJE = 1000;
 
-const ETIQUETAS_DE_ORIGEN = { sola: "La persona sola", axs: "Axs" };
+export const ETIQUETAS_DE_ORIGEN = { sola: "La persona sola", axs: "Axs" };
 const ETIQUETAS_DE_PLAN = { generico: "Genérico", aMedida: "A medida" };
 const ETIQUETAS_DE_ESTADO = {
   vistaPrevia: "Vista previa",
@@ -57,7 +57,7 @@ const ETIQUETAS_DE_ESTADO = {
   consulta: "Consulta",
   contactada: "Contactada",
 };
-const ETIQUETAS_DE_RUBRO = { marcaPersonal: "Marca personal", perfumes: "Perfumería" };
+export const ETIQUETAS_DE_RUBRO = { marcaPersonal: "Marca personal", perfumes: "Perfumería" };
 const ETIQUETAS_DE_ENVIO = { pendiente: "Pendiente", enviado: "Enviado", fallido: "Fallido", correoEnUso: "Correo ya en uso" };
 const ETIQUETAS_DE_MOTIVO = { pagoEnCurso: "Pago en curso", transferenciaInformada: "Transferencia informada", tocadaPorAxs: "Tocada por Axs" };
 

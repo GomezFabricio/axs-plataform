@@ -29,6 +29,13 @@ export const INTENTOS_DE_PAGO_MAXIMOS = 3;
 /** Cuánto espera la vuelta de un alta pagada por su correo de accesos antes de decir que se demoró (diseño, sección 9, D59). */
 export const MINUTOS_DE_UN_ENVIO_COLGADO = 10;
 
+/**
+ * Cuántas veces el sistema entrega los accesos de una alta (diseño, sección 10, D44, D79): la entrega y sus reintentos de `altas:avanzar`.
+ * Sin tope, un correo que nunca sale (sin adaptador, un servidor caído) cambiaría la provisoria de la persona en cada corrida para
+ * siempre. Pasado el tope queda a la vista de Axs en «Pagadas» y lo resuelve «Reenviar accesos», que no lo cuenta.
+ */
+export const INTENTOS_DE_ACCESOS_MAXIMOS = 5;
+
 /** Un token firmado de verdad mide unos 150 caracteres: lo que pasa de acá no es uno y no vale la pena decodificarlo. */
 const LARGO_MAXIMO_DEL_TOKEN = 512;
 const MILISEGUNDOS_POR_MINUTO = 60_000;
