@@ -24,11 +24,28 @@ function sinComentarios(codigo: string): string {
 const ANIMABLES = new Set(["transform", "opacity", "none"]);
 
 /**
- * Una clase de Tailwind de la familia `transition`, en el límite de una clase y tras cualquier cadena de variantes (`hover:`, `md:`,
- * `group-hover/nombre:`, `min-[400px]:`, `data-[x=y]:`, `[&>*]:`) y un `!` opcional (adelante o atrás): el grupo 1 es la utilidad.
+ * La utilidad de una clase de Tailwind: lo que queda después del último `:` que no está dentro de `[...]` ni de `(...)` (las variantes
+ * van delante: `hover:`, `@md:`, `*:`, `@container/main:hover:`, `[&_a]:`), sin el `!` de adelante ni el de atrás. No se enumera la
+ * sintaxis de las variantes: se corta por el último separador.
  */
-const VARIANTE = String.raw`(?:[\w-]+(?:/[\w-]+)?(?:-?\[[^\]\s]*\])?|\[[^\]\s]*\]):`;
-const CLASE_DE_TRANSICION = new RegExp(String.raw`(?<=["'\x60\s])(?:${VARIANTE})*!?(transition(?:-[^\s"'\x60:;]+)?)(?=["'\x60\s])(?!\s*:)`, "g");
+function utilidadDe(clase: string): string {
+  let profundidad = 0;
+  let inicio = 0;
+  for (let i = 0; i < clase.length; i++) {
+    const letra = clase[i];
+    if (letra === "[" || letra === "(") profundidad++;
+    else if (letra === "]" || letra === ")") profundidad = Math.max(0, profundidad - 1);
+    else if (letra === ":" && profundidad === 0) inicio = i + 1;
+  }
+  return clase.slice(inicio).replace(/^!/, "").replace(/!$/, "");
+}
+
+/** Si la utilidad anima algo que no es `transform` ni `opacity`: `transition`, `-all`, `-colors`, `-shadow` o una propiedad arbitraria. */
+function esUnaTransicionProhibida(utilidad: string): boolean {
+  if (["transition", "transition-all", "transition-colors", "transition-shadow"].includes(utilidad)) return true;
+  const arbitraria = /^transition-[[(](.*)[\])]$/.exec(utilidad);
+  return arbitraria !== null && !arbitraria[1]!.split(",").every((propiedad) => propiedad === "transform" || propiedad === "opacity");
+}
 
 /**
  * Las transiciones de un código que animan algo que no es `transform` ni `opacity`:
@@ -38,12 +55,7 @@ const CLASE_DE_TRANSICION = new RegExp(String.raw`(?<=["'\x60\s])(?:${VARIANTE})
  */
 function transicionesProhibidasEn(codigo: string): string[] {
   const limpio = sinComentarios(codigo);
-  const clases = [...limpio.matchAll(CLASE_DE_TRANSICION)]
-    .filter((coincidencia) => {
-      const utilidad = coincidencia[1]!.replace(/!$/, "");
-      return !["transition-transform", "transition-opacity", "transition-none"].includes(utilidad) && !/^transition-\[(?:transform|opacity)(?:,(?:transform|opacity))*\]$/.test(utilidad);
-    })
-    .map((coincidencia) => coincidencia[0]);
+  const clases = limpio.split(/[\s"'`]+/).filter((clase) => esUnaTransicionProhibida(utilidadDe(clase)));
   const declaraciones = [...limpio.matchAll(/\btransition(?:-property)?["']?\s*:\s*["']?([^;}"'`\n]+)/g)].flatMap((coincidencia) => {
     const propiedades = coincidencia[1]!.split(",").map((parte) => parte.trim().split(/\s+/)[0]!.replace(/!important$/, ""));
     return propiedades.every((propiedad) => ANIMABLES.has(propiedad)) ? [] : [coincidencia[0].trim()];
@@ -99,6 +111,12 @@ describe("el movimiento", () => {
       "!transition-colors",
       "hover:!transition-all",
       "transition-colors!",
+      "@md:transition-all",
+      "*:transition-colors",
+      "@container/main:hover:transition-colors",
+      "[&_a]:transition-colors",
+      "transition-[color,opacity]",
+      "hover:transition-(--propiedades)",
     ]) {
       expect(transicionesProhibidasEn(`className="p-2 ${clase} m-1"`), clase).toEqual([clase]);
     }
