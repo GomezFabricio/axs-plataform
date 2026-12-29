@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useRef, useState } from "react";
+import { CABECERA_DE_LA_CLAVE_DEL_ALTA } from "@axs/cms-client/claves";
 import { TEXTOS_DEL_PANEL } from "../textos";
 
 const TEXTOS = TEXTOS_DEL_PANEL.axs.altas;
@@ -111,8 +112,9 @@ export function FormularioDeNuevaAlta({
       const respuesta = await fetch(`${rutaDeLaApi}/${alta.altaId}/mandar-enlace`, {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clave }),
+        // La clave del alta va solo en su cabecera (D54), nunca en el cuerpo.
+        headers: { "Content-Type": "application/json", [CABECERA_DE_LA_CLAVE_DEL_ALTA]: clave },
+        body: "{}",
       });
       if (respuesta.ok) {
         setMandado({ yendo: false, listo: true, error: null });

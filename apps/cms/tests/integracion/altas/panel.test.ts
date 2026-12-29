@@ -5,6 +5,7 @@ import { createLocalReq } from "payload";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
+import { CABECERA_DE_LA_CLAVE_DEL_ALTA } from "@axs/cms-client/claves";
 import { INTENTOS_DE_ACCESOS_MAXIMOS } from "@/altas/dominio/tokenDeVista";
 import { entregarAccesos } from "@/altas/servicios/entregarAccesos";
 import {
@@ -439,6 +440,34 @@ describe("las acciones sobre una vista previa", () => {
     const antes = deps.correo.enviados.length;
     await expect(mandarEnlace(await peticionDe(dueno), alta.altaId, { clave: otraClave }, deps)).rejects.toBeInstanceOf(ReglaIncumplida);
     expect(deps.correo.enviados).toHaveLength(antes);
+  });
+
+  it("por la ruta, la clave del enlace viaja solo en la cabecera X-Clave-Del-Alta: en el cuerpo se rechaza y no se manda nada", async () => {
+    const alta = await altaDeAxs();
+    const mandados = deps.correo.enviados.length;
+    const antes = await fotoDelEstado(alta.altaId);
+
+    const enElCuerpo = await accion(dueno, alta.altaId, "mandar-enlace", { clave: alta.clave });
+    expect(enElCuerpo.status).toBe(400);
+    expect(deps.correo.enviados).toHaveLength(mandados);
+    expect(await fotoDelEstado(alta.altaId)).toEqual(antes);
+
+    const enLaCabecera = await pedir("POST", `/api/altas/panel/${alta.altaId}/mandar-enlace`, {
+      como: dueno,
+      json: {},
+      cabeceras: { ...desdeUnaDireccionNueva(), [CABECERA_DE_LA_CLAVE_DEL_ALTA]: alta.clave },
+    });
+    expect(enLaCabecera.status).toBe(200);
+    expect(deps.correo.enviados.filter((mensaje) => mensaje.para === alta.correo)[0]!.texto).toContain(`${SITIO_DE_AXS}/alta/abrir/${alta.clave}`);
+    // Es el mismo enlace: la clave sigue valiendo.
+    expect((await altaPorClave(await sinSesion(), alta.clave, deps.reloj.ahora()))?.id).toBe(alta.altaId);
+
+    const otra = await pedir("POST", `/api/altas/panel/${alta.altaId}/mandar-enlace`, {
+      como: dueno,
+      json: {},
+      cabeceras: { ...desdeUnaDireccionNueva(), [CABECERA_DE_LA_CLAVE_DEL_ALTA]: "B".repeat(43) },
+    });
+    expect(otra.status).toBe(400);
   });
 
   it("mandar el enlace de un alta sin correo se rechaza con su mensaje", async () => {

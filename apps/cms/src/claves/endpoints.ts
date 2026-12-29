@@ -49,14 +49,22 @@ export function puedeRestablecer(actor: Persona, objetivo: Persona): boolean {
 }
 
 /**
+ * Si `actor` puede restablecerle la contraseña a la persona de ese id (`puedeRestablecer` con la persona guardada, leída con `req`: dentro de su
+ * transacción si la tiene). Sin fila, no. Lo usan «Restablecer» y las acciones del panel de altas que toman una cuenta (D53).
+ */
+export async function puedeRestablecerALaPersona(req: PayloadRequest, actor: Persona, id: number): Promise<boolean> {
+  const objetivo = await personaGuardada(req, id);
+  return objetivo !== null && puedeRestablecer(actor, objetivo);
+}
+
+/**
  * Si la persona de esta petición puede restablecerle la contraseña a la de ese id: lo que decide el
  * endpoint, para quien dibuja el botón «Restablecer». Devuelve solo el sí o el no: la persona guardada
  * (una lectura de la base sin reglas de acceso) no sale de este módulo.
  */
 export async function puedeRestablecerA(req: PayloadRequest, id: number): Promise<boolean> {
   const actor = await resolverPersona(req);
-  const objetivo = actor ? await personaGuardada(req, id) : null;
-  return actor !== null && objetivo !== null && puedeRestablecer(actor, objetivo);
+  return actor !== null && (await puedeRestablecerALaPersona(req, actor, id));
 }
 
 /**

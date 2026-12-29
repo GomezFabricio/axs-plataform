@@ -14,6 +14,7 @@ import { SON_CONSULTAS, inicioDelDiaArgentino } from "./consultas";
 import { enlaceDeLaFichaDelAlta, mandarCorreoDelAlta } from "./correos";
 import { entregarAccesos, necesitaReintento, reintentarAccesos } from "./entregarAccesos";
 import { hayDebitosSinCancelar, vencerAlta } from "./vencer";
+import { leerElAlta } from "./leerElAlta";
 
 /**
  * `altas:avanzar` (diseño del alta con vista previa, secciones 9, 13 y 18; D44, D48 a D52, D59, D64, D68, D72): lo que el alta hace sola cada
@@ -99,10 +100,6 @@ function anotarLaFalla(payload: Payload, resumen: Pick<ResumenDeAvanzar, "fallid
 
 function sistema(payload: Payload): Promise<PayloadRequest> {
   return createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
-}
-
-async function leerElAlta(payload: Payload, altaId: number, req?: PayloadRequest): Promise<Alta> {
-  return payload.findByID({ collection: "altas", id: altaId, depth: 0, overrideAccess: true, ...(req === undefined ? {} : { req }) });
 }
 
 /**

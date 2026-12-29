@@ -26,6 +26,7 @@ import {
   VALOR_DE_UNA_MARCA_SIN_DATO,
 } from "../textos";
 import { enlaceDeLaFichaDelAlta, mandarCorreoDelAlta } from "./correos";
+import { leerElAlta } from "./leerElAlta";
 
 /**
  * Entregar los accesos de un alta pagada y reintentarlos (diseño del alta con vista previa, sección 10; D44, D64, D66, D67, D72, D79).
@@ -103,10 +104,6 @@ function nombreDelError(error: unknown): string {
   return error instanceof Error ? error.name : "error desconocido";
 }
 
-async function leerElAlta(payload: Payload, altaId: number, req?: PayloadRequest): Promise<Alta> {
-  return payload.findByID({ collection: "altas", id: altaId, depth: 0, overrideAccess: true, ...(req === undefined ? {} : { req }) });
-}
-
 /** El correo del alta como se compara con el de una persona: recortado y en minúsculas (así lo guardan los dos). */
 function correoDelAlta(alta: Alta): string {
   const correo = alta.correo?.trim().toLowerCase() ?? "";
@@ -114,8 +111,11 @@ function correoDelAlta(alta: Alta): string {
   return correo;
 }
 
-/** El id de la persona con ese correo, o `null`. Lee la base sin hooks y dentro de la transacción de `req`. */
-async function personaConElCorreo(req: PayloadRequest, correo: string): Promise<number | null> {
+/**
+ * El id de la persona con ese correo, o `null`. Lee la base sin hooks y dentro de la transacción de `req`. Es lo que decide que un correo ya tiene
+ * una cuenta (D21): la entrega de los accesos y «Cambiar el correo» del panel preguntan lo mismo, con esta función.
+ */
+export async function personaConElCorreo(req: PayloadRequest, correo: string): Promise<number | null> {
   const fila = await req.payload.db.findOne<{ id: number }>({ collection: "usuarios", where: { email: { equals: correo } }, select: { email: true }, req });
   return fila?.id ?? null;
 }

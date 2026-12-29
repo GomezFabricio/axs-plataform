@@ -1,10 +1,11 @@
+import { timingSafeEqual } from "node:crypto";
 import { createLocalReq, isolateObjectProperty } from "payload";
 import type { Payload, PayloadRequest, Where } from "payload";
 import { z } from "zod";
 import { CorreoDeLaPersonaSchema, MENSAJES_DE_LOS_CAMPOS_DEL_ALTA, PedidoDeAltaSchema } from "@axs/cms-client";
 import type { Alta } from "../../payload-types";
 import { anotarCambio } from "../../collections/registroDeCambios";
-import { puedeRestablecer } from "../../claves/endpoints";
+import { puedeRestablecerALaPersona } from "../../claves/endpoints";
 import { dependenciasDeCobros } from "../../cobros/proveedor";
 import type { DependenciasDeCobros } from "../../cobros/puertos";
 import { origenDelSitioDeAxs, textoDeFecha } from "../../cobros/servicios/avisar";
@@ -14,7 +15,7 @@ import { parametrosDeAltas } from "../../globals/Parametros";
 import { exigir } from "../../permisos/acceso";
 import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
 import { PermisoDenegado, ReglaIncumplida } from "../../permisos/errores";
-import { idDeRelacion, personaDe } from "../../permisos/persona";
+import { idDeRelacion } from "../../permisos/persona";
 import type { Persona } from "../../permisos/tipos";
 import { anotarEnElHistorial, cambiarEstado, quienDelPanel } from "../dominio/transiciones";
 import {
@@ -40,8 +41,9 @@ import {
 } from "../textos";
 import { crearAlta, huellaDeLaClave, nuevaClave } from "./crearAlta";
 import { mandarCorreoDelAlta } from "./correos";
-import { entregarAccesos, reintentarAccesos } from "./entregarAccesos";
+import { entregarAccesos, personaConElCorreo, reintentarAccesos } from "./entregarAccesos";
 import { vencerAlta } from "./vencer";
+import { leerElAlta } from "./leerElAlta";
 
 /**
  * Las acciones del panel de Axs sobre las altas (diseño del alta con vista previa, secciones 12 y 16; D44, D53, D64, D72, D73, D80): la
@@ -122,10 +124,6 @@ function origenParaElEnlace(): string {
   return origen;
 }
 
-async function leerElAlta(payload: Payload, altaId: number, req?: PayloadRequest): Promise<Alta> {
-  return payload.findByID({ collection: "altas", id: altaId, depth: 0, overrideAccess: true, ...(req === undefined ? {} : { req }) });
-}
-
 /**
  * Corre `fn` con el alta de ese id **dentro de su candado**, releída: lo que decide `fn` lo decide con lo que hay guardado ahora. Una
  * transacción propia, como el sistema; si `fn` lanza, no queda nada escrito. Un alta que no existe lanza `NotFound` (la ruta responde 404).
@@ -135,20 +133,12 @@ async function conElAltaDelPanel<T>(payload: Payload, altaId: number, fn: (req: 
   return conCandado(payload, referencia, async (req) => fn(req, await leerElAlta(payload, altaId, req)));
 }
 
-/**
- * Si `actor` puede tocar la cuenta de esa persona: lo que decide «Restablecer» del panel (`personas.editar`, no ella misma y poder
- * administrarla, regla 7). Lee la persona guardada con `req`, dentro de su transacción si la tiene.
- */
-async function puedeRestablecerLaCuenta(req: PayloadRequest, actor: Persona, personaId: number): Promise<boolean> {
-  const fila = await req.payload.db.findOne<Record<string, unknown> & { id: number }>({ collection: "usuarios", where: { id: { equals: personaId } }, req });
-  const objetivo = fila === null || fila === undefined ? null : await personaDe(req, fila);
-  return objetivo !== null && puedeRestablecer(actor, objetivo);
-}
-
-/** El id de la persona con ese correo, o `null`. Lee la base sin hooks y dentro de la transacción de `req`. */
-async function personaConElCorreo(req: PayloadRequest, correo: string): Promise<number | null> {
-  const fila = await req.payload.db.findOne<{ id: number }>({ collection: "usuarios", where: { email: { equals: correo } }, select: { email: true }, req });
-  return fila?.id ?? null;
+/** Si dos huellas son la misma, en tiempo constante (`timingSafeEqual` exige el mismo largo: una de otro largo no coincide). */
+function mismaHuella(recibida: string, guardada: string | null | undefined): boolean {
+  if (guardada === null || guardada === undefined) return false;
+  const a = Buffer.from(recibida);
+  const b = Buffer.from(guardada);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /** La limpieza está venciendo esta alta: mientras tanto, para el panel, ya es una vencida (D64). */
@@ -275,7 +265,7 @@ export async function mandarEnlace(
     let huella: string;
     if (clavePedida !== undefined) {
       huella = huellaDeLaClave(clavePedida, r.payload.secret);
-      if (huella !== alta.huellaDeLaClave) throw new ReglaIncumplida(MENSAJE_DE_UNA_CLAVE_QUE_NO_ES_DEL_ALTA);
+      if (!mismaHuella(huella, alta.huellaDeLaClave)) throw new ReglaIncumplida(MENSAJE_DE_UNA_CLAVE_QUE_NO_ES_DEL_ALTA);
       clave = clavePedida;
     } else {
       ({ clave, huella } = nuevaClave(r.payload.secret));
@@ -401,7 +391,7 @@ export async function cambiarCorreo(req: PayloadRequest, altaId: number, datos: 
       return sinCuentaPorElCorreo;
     }
 
-    if (!(await puedeRestablecerLaCuenta(r, actor, personaId))) throw new PermisoDenegado(MENSAJE_DE_UNA_CUENTA_QUE_NO_SE_PUEDE_TOCAR);
+    if (!(await puedeRestablecerALaPersona(r, actor, personaId))) throw new PermisoDenegado(MENSAJE_DE_UNA_CUENTA_QUE_NO_SE_PUEDE_TOCAR);
     const delCorreo = await personaConElCorreo(r, correo);
     if (delCorreo !== null && delCorreo !== personaId) throw new ReglaIncumplida(MENSAJE_DE_UN_CORREO_CON_CUENTA);
     const antes = await r.payload.db.findOne<{ id: number; email: string }>({ collection: "usuarios", where: { id: { equals: personaId } }, select: { email: true }, req: r });
@@ -431,7 +421,7 @@ export async function reenviarAccesos(req: PayloadRequest, altaId: number, _dato
   const alta = await leerElAlta(req.payload, altaId);
   const personaId = idDeRelacion(alta.accesos?.persona);
   if (alta.plan !== "generico" || alta.estado !== "pagada" || personaId === undefined) throw new ReglaIncumplida(MENSAJE_DE_UN_ALTA_SIN_CUENTA);
-  if (!(await puedeRestablecerLaCuenta(req, actor, personaId))) throw new PermisoDenegado(MENSAJE_DE_UNA_CUENTA_QUE_NO_SE_PUEDE_TOCAR);
+  if (!(await puedeRestablecerALaPersona(req, actor, personaId))) throw new PermisoDenegado(MENSAJE_DE_UNA_CUENTA_QUE_NO_SE_PUEDE_TOCAR);
 
   const resultado = await reintentarAccesos(req.payload, altaId, deps, actor);
   if (resultado === "yaEligioSuClave") throw new PermisoDenegado(MENSAJE_DE_UNA_PERSONA_QUE_YA_ELIGIO_SU_CLAVE);

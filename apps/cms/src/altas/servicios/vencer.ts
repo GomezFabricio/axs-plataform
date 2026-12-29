@@ -16,6 +16,7 @@ import type { Persona } from "../../permisos/tipos";
 import { QUIEN_EL_SISTEMA, anotarEnElHistorial, cambiarEstado, quienDelPanel } from "../dominio/transiciones";
 import { MENSAJE_DE_UN_DESCARTE_SIN_PODER_BORRAR } from "../textos";
 import { entregarAccesos } from "./entregarAccesos";
+import { leerElAlta } from "./leerElAlta";
 
 /**
  * Vencer un alta (diseño del alta con vista previa, sección 13; D38, D48, D49, D50, D59, D64, D72): la limpieza de una vista previa que
@@ -99,10 +100,6 @@ interface ContextoDelCliente {
 
 function nombreDelError(error: unknown): string {
   return error instanceof Error ? error.name : "error desconocido";
-}
-
-async function leerElAlta(payload: Payload, altaId: number, req?: PayloadRequest): Promise<Alta> {
-  return payload.findByID({ collection: "altas", id: altaId, depth: 0, overrideAccess: true, ...(req === undefined ? {} : { req }) });
 }
 
 function estaTerminada(suscripcion: Pick<Suscripcion, "estado">): boolean {
