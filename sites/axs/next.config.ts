@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     // Todo `/alta/**` es de esta aplicación (D61) y es donde se paga: ninguna otra página puede enmarcarlo (`frame-ancestors 'none'`,
-    // D59) y la dirección no viaja como referente. El `noindex` lo pone el layout de `alta/` (tarea 14). El `frame-src` hacia el
+    // D59) y la dirección no viaja como referente. El `noindex` lo ponen el layout de `alta/` y la regla de `X-Robots-Tag` de abajo. El `frame-src` hacia el
     // dominio de los sitios lo suma la tarea 16, que dibuja el marco: si sale de una variable de entorno, `headers()` se calcula al
     // construir y queda fijo en el build (nota de D61).
     return [
@@ -33,6 +33,12 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
+      },
+      // Debajo de `/alta` no se indexa nada (la puerta de entrada, `/alta` sola, queda afuera: `:path+` pide al menos un tramo). El layout
+      // de `alta/` pone el `robots` de las páginas; esto cubre también lo que no es una página, como el manejador de `abrir`.
+      {
+        source: "/alta/:path+",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
     ];
   },

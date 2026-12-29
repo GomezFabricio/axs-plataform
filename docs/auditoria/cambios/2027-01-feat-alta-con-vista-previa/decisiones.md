@@ -807,3 +807,39 @@ una palabra del resultado; el orden de la corrida son dos líneas; la excepción
 
 **Por qué:** la limpieza borra datos, y lo que no se puede probar que es del alta se trata como de Axs. **Si está mal:** cada punto es una
 condición o una línea. [Propuesta]
+
+## D82: Cómo quedó `/alta` en el sitio de Axs (2026-12-29)
+
+**Qué:** al escribir la tarea 14 hubo que fijar lo que el plan dejaba abierto.
+
+- **La prueba de trabajo se midió y se aceleró.** `resolverDesafio` hacía un `await crypto.subtle.digest` por intento: en Node, unas 150.000
+  cuentas por segundo, es decir unos 7 s de media y 16 s en el percentil 90 con 20 bits. Ahora resume en lotes de 256 con `Promise.all`
+  y recorre cada lote en orden, así que da el mismo número que antes (un test lo compara con la búsqueda de a uno, cruzando el borde de
+  un lote): unas 370.000 por segundo en Node (2,5 veces). **En el Chromium de Playwright, dentro de un worker:** 16 bits, media 128 ms,
+  p90 343 ms; 18 bits, media 538 ms, p90 1,1 s; 20 bits, media 1,9 s, p90 3,9 s, máximo 4,9 s (12 corridas). El `Emulation.setCPUThrottlingRate`
+  de Playwright **no alcanza a los workers** (las corridas con la CPU 4 veces más lenta no se movieron), así que el «4 veces más lenta» es
+  la cuenta: 16 bits, media 0,5 s y p90 1,4 s (el tope de 5 s); 20 bits, media 7,7 s y p90 15,6 s (el tope de 30 s). **No se baja el
+  escalón** (DP4). Con la página en 4 veces más lenta, el hilo de la página nunca se paró más de 26 ms entre fotogramas mientras el
+  worker buscaba 20 bits.
+- **El desafío se espera 3,2 s como mínimo** desde que llega: el CMS rechaza una solución a menos de 3 s de emitida (`MINIMO_DEL_DESAFIO_MS`),
+  y quien contesta con el rubro ya elegido puede llegar al último botón antes. El botón dice «Un momento…» mientras no está la solución;
+  si la persona lo toca, el pedido queda hecho y sale solo al llegar. Lo que sale es lo que se ve en ese momento, no lo que se veía al tocar.
+- **Cada rechazo pide un desafío nuevo** (cada uno vale una vez). Qué se le dice a la persona lo decide una sola función
+  (`lib/alta/rechazos.ts`): un campo que el CMS no acepta la devuelve a su paso; el 403 y el 429 sin `Retry-After` (alta cerrada, tope
+  total) pasan al formulario de consulta con lo contestado; el 429 con `Retry-After` dice cuánto esperar con texto propio; el 400
+  anti-bots y el 503 `ocupado` muestran el texto del CMS; un 500, un 413 o la red, el texto de la aplicación, nunca el del servidor.
+- **Si el CMS no responde, la página responde 500, no 503.** Una página de Next no puede fijar su estado; la que falla en el servidor
+  se dibuja con `error.tsx` (el texto de la aplicación y «Probar de nuevo», con el marco y el botón de arrepentimiento). Sin JavaScript
+  se ve en blanco. Si hace falta el 503 de verdad, es un manejador de ruta o el proxy inverso del proyecto 8.
+- **`/alta` sin plan es una lista de enlaces**, no un paso del cliente: los dos planes de `obtenerPrecios` con `/alta?plan=...`, que
+  conserva la periodicidad y el cupón. Funciona sin JavaScript y un enlace de una publicidad puede ir directo a uno. La consulta lleva
+  el WhatsApp (opcional); las cuatro preguntas del alta, nunca.
+- **`noindex`:** el `robots` del layout de `alta/` (que la página `/alta` levanta para sí) y un `X-Robots-Tag: noindex, nofollow` en
+  `next.config.ts` para `/alta/:path+`, que cubre también lo que no es una página (el manejador de `abrir`).
+- **La cookie `axs_alta`** solo se muestra si tiene la forma de una clave; no se le pregunta al CMS si sigue viva (la pantalla de la
+  tarea 16 dice «Este enlace venció o no existe.» si no).
+- **`a { color: inherit }` pasa a `@layer base`.** Sin capa le ganaba a toda utilidad de Tailwind: el botón azul quedaba con texto oscuro y
+  el enlace de arrepentimiento de la cabecera, sin el color del acento.
+
+**Por qué:** cada punto cierra algo de la tarea 14 o del Foco 5. **Si está mal:** el lote es una constante; la espera mínima, otra;
+el 503 es el único punto que pide cambiar de mecanismo. [Propuesta]

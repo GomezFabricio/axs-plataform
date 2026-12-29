@@ -14,7 +14,7 @@ const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const CARPETAS = ["components", "app"];
 
 /** Los `.tsx` que tiene el sitio hoy: si baja, se quitó uno (y el detector miraría menos). */
-const COMPONENTES_DEL_SITIO = 4;
+const COMPONENTES_DEL_SITIO = 20;
 
 function textosDelModulo(valor: unknown): string[] {
   if (typeof valor === "string") return [valor];

@@ -22,10 +22,18 @@ describe("las cabeceras de /alta/**", () => {
     expect(cabeceras["Referrer-Policy"]).toBe("no-referrer");
   });
 
+  it("las páginas de debajo de /alta no se indexan: X-Robots-Tag noindex, nofollow, sin tocar /alta sola", async () => {
+    const cabeceras = await cabecerasDe("/alta/:path+");
+
+    expect(cabeceras["X-Robots-Tag"]).toBe("noindex, nofollow");
+    // `/alta` sola es la puerta de entrada y se indexa: ninguna de las reglas le pone `X-Robots-Tag`.
+    expect((await cabecerasDe("/alta/:path*"))["X-Robots-Tag"]).toBeUndefined();
+  });
+
   it("ninguna otra regla toca el resto del sitio", async () => {
     const reglas = (await nextConfig.headers?.()) ?? [];
 
-    expect(reglas.map(({ source }) => source)).toEqual(["/alta/:path*"]);
+    expect(reglas.map(({ source }) => source)).toEqual(["/alta/:path*", "/alta/:path+"]);
   });
 });
 
