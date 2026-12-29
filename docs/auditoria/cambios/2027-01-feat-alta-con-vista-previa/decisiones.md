@@ -969,8 +969,9 @@ puede vencer antes que un link viejo; extender en cada pedido es una línea. [De
 - **El alta pública no guarda el WhatsApp** (origen `sola`): el diseño no lo pide y es un dato personal. Solo la consulta lo lleva.
 - **Los rechazos de `crearAlta` son `AltaRechazada`** (`esAltaRechazada`, con `motivo`: `cerrada`, `rubroCerrado`, `topeTotal`,
   `topeDeLaDireccion`, `desafioUsado`, `ocupado`); los mensajes los decide la ruta, no el servicio. `nuevaClave(secreto)` arma la clave y
-  `deps?: { reloj }` deja fijar la hora en un test. `crearAlta` guarda el SHA-256 del texto firmado del desafío (`huellaDelDesafio`) y
-  `guardarConsulta` lo guarda con una forma algo distinta (asimetría anotada, sin efecto en lo que se ve). El diario por dirección cuenta
+  `deps?: { reloj }` deja fijar la hora en un test. Las dos rutas guardan el mismo valor en la misma columna única
+  (`huellaDelDesafio`): el SHA-256 del texto firmado del desafío, de `huellaDelDesafio(desafio)`. Solo cambia quién calcula el hash:
+  `crearAlta` lo calcula por su cuenta y `guardarConsulta` lo recibe ya calculado de la ruta de consultas. El diario por dirección cuenta
   también una consulta descartada como si fuera un alta.
 
 **Por qué:** cada punto cerraba un hueco que el plan no resolvía. **Si está mal:** son constantes y nombres. [Propuesta]
