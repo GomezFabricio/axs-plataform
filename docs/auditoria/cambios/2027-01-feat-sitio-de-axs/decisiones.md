@@ -1111,3 +1111,16 @@ tests de la tarea 3 usan un sitio que las trae (`tests/soporte/seccionesDeAxs.ts
 tests del armado). **Por qué:** sección 7 del diseño y D70. **Si está mal:** el panel de Axs ya ofrecía el molde `axs` desde la tarea 2
 (D67); un sitio de otra clienta con ese molde no se publicaría sin las cuatro. [Propuesta]
 
+
+## D78: Los tests de «no lee el global» espían `lugaresDeMolde`, no `payload.findGlobal` (2026-12-29)
+
+**Qué:** el test de «un sitio sin axsRubros no lee el global de parámetros» (`lugares-en-el-armado.test.ts`) espía `lugaresDeMolde`, la
+función que lee el parámetro de lugares, y mira de qué molde se pidió, en lugar de espiar `payload.findGlobal` con el slug `parametros`
+como pedía el brief. Un sitio de un molde genérico puede pedir los lugares de **su** molde (el aviso de lugares de la vista previa), y
+nunca los de otro; uno a medida, ninguno. Además, `lugaresParaLasSecciones` sin `axsRubros` se prueba con el espía literal sobre
+`payload.findGlobal` (cero llamadas). Se prueban cuatro moldes publicados (Sabrina, marca personal, perfumes y decants, este con una
+sección más para llegar a las cuatro visibles que pide) en lo publicado, la pestaña, la vista al costado y la vista previa del alta, y el
+JSON entero de lo publicado de cada uno contra armarlo sin ningún dato de lugares. **Por qué:** lo publicado ya lee el global de
+parámetros por `servicioDisponible` (`diasDeCobros`, `cobros/servicios/servicioDisponible.ts`) en todo sitio con suscripción, así que
+un espía literal falla también en la base y no distingue los lugares. **Si está mal:** el espía literal solo sirve en los flujos que no
+pasan por `servicioDisponible`. [Propuesta]

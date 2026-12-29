@@ -12,6 +12,7 @@ import {
 } from "@axs/cms-client";
 import type { Clienta, Sitio } from "@/payload-types";
 import { BLOQUES, MAPEADORES } from "@/secciones/bloques";
+import { validarLasMuestras } from "@/secciones/bloques/axs/rubros";
 import { crearClienta, crearDuena, crearSitio, obtenerPayloadDeTest, subirMedio, subirVideo, ultimaVersionDe } from "../soporte/fabricas";
 import { FAQ, PROPOSITO, aMedida, cierre, conRubros, legales, lujo, panel, planes, portada, rubros } from "../soporte/seccionesDeAxs";
 import { erroresDe, guardarBorrador, publicar, seccionesDe, type Seccion } from "../soporte/guardadoDeSitios";
@@ -550,6 +551,22 @@ describe("los rubros (sección 8.2, D63)", () => {
         message: "La paleta «Azahar» no es de este rubro. Las de este rubro son Lapacho, Bañado, Laguna y Noche.",
       }),
     ]);
+  });
+
+  it("la comprobación de la lista de muestras solo juzga paletas del catálogo: una que no existe la rechaza el select, no la lista", () => {
+    const juzgar = (paletas: string[], rubro: string) =>
+      validarLasMuestras(
+        paletas.map((paleta) => ({ paleta })),
+        { siblingData: { rubro } } as never,
+      );
+
+    // Una inventada, sola o repetida, no la nombra ni la cuenta como repetida: el mensaje diría «undefined».
+    expect(juzgar(["inventada"], "marcaPersonal")).toBe(true);
+    expect(juzgar(["inventada", "inventada"], "marcaPersonal")).toBe(true);
+    expect(juzgar(["lapacho", "inventada"], "marcaPersonal")).toBe(true);
+    // Las del catálogo se siguen juzgando, con el nombre de la paleta.
+    expect(juzgar(["lapacho", "azahar"], "marcaPersonal")).toContain("La paleta «Azahar» no es de este rubro.");
+    expect(juzgar(["lapacho", "lapacho"], "marcaPersonal")).toBe("Cada paleta va una sola vez en las muestras de un rubro.");
   });
 
   it("una muestra con una paleta repetida se rechaza al publicar", async () => {

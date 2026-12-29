@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema, type ContenidoDeSitio, type SeccionDe } from "@axs/cms-client";
+import { CABECERA_DE_VISTA_PREVIA, ContenidoDeSitioSchema, type ContenidoDeSitio, type Medio, type SeccionDe } from "@axs/cms-client";
+import { seccionesDeMuestra } from "@axs/cms-client/fixtures";
 import { LUGARES_INICIALES, lugaresDeMolde } from "@/globals/Parametros";
 import type { Clienta, Sitio } from "@/payload-types";
 import { armarContenidoDeSitio } from "@/secciones/contrato/armarContenido";
@@ -19,6 +20,7 @@ import {
   obtenerPayloadDeTest,
   subirMedio,
 } from "../soporte/fabricas";
+import { bloqueDesde } from "../soporte/formaDePayload";
 import { contenidoMinimoDeAxs, rubros } from "../soporte/seccionesDeAxs";
 import { pedir } from "../soporte/http";
 
@@ -193,16 +195,27 @@ describe("lugaresParaLasSecciones", () => {
   });
 });
 
-/** Un sitio de ese molde, en borrador (no pide cumplir lo que pide publicar) y, si se puede, publicado. */
+/**
+ * Un sitio publicado de ese molde, con lo mínimo que pide para publicarse: Sabrina, marca personal y perfumes (el contenido mínimo de
+ * marca personal pasa con el molde y la paleta de perfumes), y decants con una sección más (el molde pide cuatro visibles).
+ */
+/** El contenido mínimo de decants más unos testimonios, que el molde ofrece: con ellos llega a las cuatro secciones visibles que pide. */
+async function decantsPublicable(clienta: Clienta): Promise<Record<string, unknown>> {
+  const base = await contenidoMinimoDeDecants(clienta);
+  const foto = async (medio: Medio) => (await subirMedio(clienta, medio.textoAlternativo)).id;
+  const testimonios = await bloqueDesde(seccionesDeMuestra.testimonios, foto);
+  return { ...base, secciones: [...(base["secciones"] as unknown[]), testimonios] };
+}
+
 async function sitioDeOtroMolde(molde: "sabrina" | "marcaPersonal" | "perfumes" | "decants"): Promise<{ clienta: Clienta; sitio: Sitio; titular: Awaited<ReturnType<typeof crearDuena>> }> {
   const clienta = await crearClienta();
   const datos: Record<string, unknown> =
     molde === "sabrina"
       ? await contenidoMinimoDeSitio(clienta)
       : molde === "decants"
-        ? await contenidoMinimoDeDecants(clienta)
+        ? await decantsPublicable(clienta)
         : { ...(await contenidoMinimoDeMarcaPersonal(clienta)), ...(molde === "perfumes" ? { molde: "perfumes", paleta: "azahar" } : {}) };
-  const sitio = await crearSitio(clienta, { publicado: molde === "sabrina" || molde === "marcaPersonal", datos });
+  const sitio = await crearSitio(clienta, { publicado: true, datos });
   return { clienta, sitio, titular: await crearDuena(clienta) };
 }
 
@@ -211,7 +224,7 @@ describe("un sitio sin axsRubros no lee el global de parámetros para los lugare
     const { clienta, sitio, titular } = await sitioDeOtroMolde(molde);
     vi.mocked(lugaresDeMolde).mockClear();
 
-    if (molde === "sabrina" || molde === "marcaPersonal") expect((await leerContenidoPublicado(payload, clienta.slug)).estado).toBe("encontrado");
+    expect((await leerContenidoPublicado(payload, clienta.slug)).estado).toBe("encontrado");
     const token = firmarTokenDeVistaPrevia({ sitio: sitio.id, persona: titular.id }, payload.secret, new Date());
     expect((await leerContenidoDeVistaPrevia(payload, clienta.slug, token, new Date())).estado).toBe("encontrado");
     expect(await leerVistaPreviaDelAlta(payload, sitio.id, clienta.id, new Date())).not.toBeNull();
@@ -250,7 +263,7 @@ describe("un sitio sin axsRubros no lee el global de parámetros para los lugare
 });
 
 describe("el contenido publicado de los sitios de hoy es el mismo con la lectura de los lugares", () => {
-  it.each(["sabrina", "marcaPersonal"] as const)("%s: lo publicado es lo mismo que armar sin ningún dato de lugares, el JSON entero", async (molde) => {
+  it.each(["sabrina", "marcaPersonal", "perfumes", "decants"] as const)("%s: lo publicado es lo mismo que armar sin ningún dato de lugares, el JSON entero", async (molde) => {
     const { clienta, sitio } = await sitioDeOtroMolde(molde);
     const publicadoDelSitio = await payload.findByID({ collection: "sitios", id: sitio.id, depth: 1, overrideAccess: true });
     const clientaDelSitio = await payload.findByID({ collection: "clientas", id: clienta.id, depth: 0, overrideAccess: true });

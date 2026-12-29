@@ -31,11 +31,12 @@ const EN_LISTA = new Intl.ListFormat("es", { style: "long", type: "conjunction" 
 /**
  * Las muestras de un rubro (D63): cada paleta tiene que ser una de las del molde de ese rubro y ninguna se repite. La lista guardada es la
  * de un rubro, así que el rubro es el dato hermano (`siblingData`). Un rubro sin elegir no se juzga: lo pide su propio campo. Payload la
- * corre al publicar, con el resto de lo que valida.
+ * corre al publicar, con el resto de lo que valida. Solo juzga paletas del catálogo (las que tienen etiqueta): una que no existe ya la rechaza
+ * el `select` de su muestra, y acá no se nombraría («undefined») ni se contaría como repetida.
  */
-const validarLasMuestras: ArrayFieldValidation = (valor, { siblingData }) => {
+export const validarLasMuestras: ArrayFieldValidation = (valor, { siblingData }) => {
   if (!Array.isArray(valor)) return true;
-  const paletas = valor.map((fila) => (typeof fila === "object" && fila !== null ? (fila as { paleta?: unknown }).paleta : undefined)).filter((paleta): paleta is ClavePaleta => typeof paleta === "string");
+  const paletas = valor.map((fila) => (typeof fila === "object" && fila !== null ? (fila as { paleta?: unknown }).paleta : undefined)).filter((paleta): paleta is ClavePaleta => typeof paleta === "string" && Object.hasOwn(ETIQUETAS_DE_PALETA, paleta));
   const rubro = (siblingData as { rubro?: unknown }).rubro;
   if (esMoldeGenerico(rubro)) {
     const delRubro = MOLDES[rubro].paletas;
