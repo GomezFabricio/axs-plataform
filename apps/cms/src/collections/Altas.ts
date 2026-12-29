@@ -84,8 +84,11 @@ const soloTransicionesValidas: CollectionBeforeChangeHook = ({ data, operation, 
  */
 const soloElSistemaBorraConsultas: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (!esActorDeSistema(req.user)) throw new PermisoDenegado(MENSAJE_DEL_BORRADO_POR_UNA_PERSONA);
-  const guardada = await req.payload.db.findOne<{ id: number; plan?: string | null }>({ collection: "altas", where: { id: { equals: id } }, req });
-  if (guardada !== null && guardada !== undefined && guardada.plan !== "aMedida") throw new ReglaIncumplida(MENSAJE_DEL_BORRADO_DE_UN_ALTA);
+  const guardada = await req.payload.db.findOne<{ id: number; plan?: string | null; estado?: string | null }>({ collection: "altas", where: { id: { equals: id } }, req });
+  // Una consulta es del plan a medida, o la que dejó quien quería el genérico con el alta cerrada (estado `consulta` o `contactada`, sin
+  // cliente ni sitio): las dos las limpia `altas:avanzar`. Una alta genérica con cliente, aunque esté vencida, no se borra nunca.
+  const esUnaConsulta = guardada?.plan === "aMedida" || guardada?.estado === "consulta" || guardada?.estado === "contactada";
+  if (guardada !== null && guardada !== undefined && !esUnaConsulta) throw new ReglaIncumplida(MENSAJE_DEL_BORRADO_DE_UN_ALTA);
 };
 
 /** Una huella: el resumen de un dato que no se guarda. Nadie la lee por REST; los servicios la leen como sistema. */

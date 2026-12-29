@@ -45,7 +45,7 @@ export interface ConsultaGuardada {
 }
 
 /** Las filas que son consultas: las de estado `consulta` o `contactada`, y las del plan a medida aunque Axs las haya descartado. */
-const SON_CONSULTAS: Where = {
+export const SON_CONSULTAS: Where = {
   or: [{ plan: { equals: "aMedida" } }, { estado: { in: ["consulta", "contactada"] } }],
 };
 
@@ -55,7 +55,7 @@ async function contar(req: PayloadRequest, where: Where): Promise<number> {
 }
 
 /** El primer instante del día de Argentina de `ahora`. */
-function inicioDelDiaArgentino(ahora: Date): Date {
+export function inicioDelDiaArgentino(ahora: Date): Date {
   return new Date(finDelDiaArgentino(ahora).getTime() + 1 - MS_DE_UN_DIA);
 }
 

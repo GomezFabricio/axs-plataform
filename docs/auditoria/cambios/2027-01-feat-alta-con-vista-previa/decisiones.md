@@ -757,3 +757,37 @@ siempre. **Por qué:** sin esto los tests de la tarea 12 pasan por la razón equ
 
 **Por qué:** cada punto cierra algo del Foco 3 o del Foco 7, o que el código no dejaba hacer como decía el plan. **Si está mal:** el
 tope es una constante; el momento de apagar `enAlta` es una línea. [Propuesta]
+
+## D80: Cómo quedó `altas:avanzar` (2026-12-29)
+
+**Qué:** al escribir la tarea 12 hubo que fijar lo que el plan dejaba abierto:
+
+- **Dos archivos.** `vencerAlta` vive en `altas/servicios/vencer.ts` y `avanzarAltas` con `avisarTransferenciasRechazadas` en
+  `altas/servicios/avanzar.ts` (el comando, en `scripts/altas/avanzar.ts`): juntos pasaban de las 700 líneas.
+- **Un resultado más: `vigente`.** `vencerAlta` devuelve también `"vigente"` cuando, releída bajo el candado, el alta ya no corresponde
+  (su `venceEl` se extendió, o es de Axs y no vence sola). No es una falla ni un salto: la corrida no cuenta nada. Un alta pagada
+  responde `{ salteada: "pagoEnCurso" }` y una que ya estaba vencida o descartada responde su estado.
+- **El orden de la corrida cambia el de la sección 13:** primero las transferencias rechazadas, después las vencidas. Un alta cuyo rechazo
+  todavía no se avisó recibe su plazo nuevo antes de que la limpieza la mire; al revés, la limpieza podía vencerla sin que la persona
+  supiera que podía volver a pagar.
+- **Cliente borrado o anonimizado.** Con una suscripción que armó el alta (la de ahora o una que se descartó al cambiar de idea) el
+  cliente se anonimiza (`Vista previa vencida`, `vencida-<referencia>`, o `descartada-` si la descartó Axs); sin ninguna, se borra con los
+  hooks de `clientas`, que se niegan ante un cobro, un débito vivo o sucesos sin entregar. Una cortesía no es nunca del alta. Un cliente que
+  ya no está `enAlta` pagó: la limpieza no lo toca, tampoco «Descartar».
+- **«Descartar» (`descartadaPor`).** No mira el plazo, el origen ni lo que Axs tocó, pero tampoco anonimiza por encima de una persona o
+  de una suscripción ajena: con una suscripción del alta y alguna de las dos, responde `tocadaPorAxs` y Axs usa «Borrar el contenido» del 5,
+  que cierra los débitos como corresponde. Sin suscripción del alta, borra al cliente y sus hooks se ocupan de la cortesía y de las personas.
+- **Pago que entra a mitad de la limpieza.** Si B3 se niega por un cobro aprobado (o la suscripción ya está activa), no se borra nada, se
+  quita `venciendoDesde` y, como la suscripción estaba activa sin accesos, se entregan (`entregarAccesos`), afuera de todo candado.
+- **El WhatsApp** se borra junto con el nombre y la marca; el correo, cuando ningún débito siga sin cancelar (D59).
+- **`consultasDelDia`:** un correo por día de Argentina con todas las consultas del día (cuenta y quién escribió), la primera corrida
+  después de pasar `consultasPorDiaSinAgrupar`. Las que lleguen después de ese correo quedan en «Consultas» del panel.
+- **Las consultas del genérico** (las que deja quien quería el alta con ella cerrada, estado `consulta` o `contactada`, sin cliente) se
+  borran como las del a medida: el hook de `altas` solo dejaba borrar el plan `aMedida`, y esas filas quedaban para siempre.
+- **El 5, sin cambiar su conducta:** `borrarElContenidoDelCliente`, `dejarLaRevisionDeLosArchivos` y `borrarLosArchivosYCerrarLaRevision`
+  salen de `borrarContenido.ts` (la regla de quién opera y el borrado de las personas siguen ahí); `conCandadoDeLaCorrida(payload, clave,
+  fn)` sale de `conciliar` a `candado.ts` y devuelve `{ tomado, resultado }`; `correoDelSuceso` no arma `transferenciaRechazada` para un
+  cliente `enAlta` (D68).
+
+**Por qué:** cada punto cierra algo del Foco 4, 9 o 3, o que el código no dejaba hacer como decía el plan. **Si está mal:** `vigente` es
+una palabra del resultado; el orden de la corrida son dos líneas; la excepción del D68 es una línea. [Propuesta]

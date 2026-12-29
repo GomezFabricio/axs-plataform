@@ -362,11 +362,16 @@ export function valoresDeLaClienta(req: PayloadRequest, clienta: Clienta): Pick<
  * El correo de cada suceso, con las cinco marcas siempre completas (así Axs puede usar cualquiera al editar un texto). La clave y las
  * fechas de un período salen del suceso, fijadas al anotarlo: la entrega es al menos una vez y puede llegar después de un pago. `null` si
  * el suceso no lleva correo: `suscripcionActivada` (el pago ya lo avisa `pagoAprobado`); un cobro que ya no está rechazado o un período
- * que ya se pagó; la baja cumplida (su confirmación salió con `bajaPedida`) y el descarte de una pendiente (D79).
+ * que ya se pagó; la baja cumplida (su confirmación salió con `bajaPedida`), el descarte de una pendiente (D79) y el rechazo de una transferencia de
+ * un cliente todavía en alta (D68: lo avisa el alta con su propio correo).
  */
 async function correoDelSuceso(req: PayloadRequest, suceso: SucesoDeCobro): Promise<CorreoDeUnSuceso | null> {
   if (suceso.tipo === "suscripcionActivada") return null;
   const clienta = await req.payload.findByID({ collection: "clientas", id: suceso.clientaId, depth: 0, overrideAccess: true, req });
+  // Un cliente todavía en alta no tiene panel al que entrar: este correo iría al correo de quien paga con un enlace a una pantalla que la
+  // persona no puede abrir. El rechazo se lo avisa `altas:avanzar` con su propio correo y el enlace de su alta (D68, D51). Los demás
+  // correos de cobros salen como siempre.
+  if (suceso.tipo === "transferenciaRechazada" && clienta.enAlta === true) return null;
   const comunes = valoresDeLaClienta(req, clienta);
 
   if (suceso.tipo === "transferenciaRechazada" || suceso.tipo === "transferenciaInformada") {
