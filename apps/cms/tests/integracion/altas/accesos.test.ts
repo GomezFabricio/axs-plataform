@@ -1,6 +1,7 @@
 import type { Payload } from "payload";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { crearOyenteDelAlta, entregarAccesos, necesitaReintento, oyenteDelProceso, registrarElOyenteDelAlta, reintentarAccesos } from "@/altas/servicios/entregarAccesos";
+import { estadoDelAlta } from "@/altas/servicios/estado";
 import { INTENTOS_DE_ACCESOS_MAXIMOS, MINUTOS_DE_UN_ENVIO_COLGADO } from "@/altas/dominio/tokenDeVista";
 import { TEXTO_DEL_CORREO_CON_LOS_ACCESOS_ENVIADOS, TEXTO_DEL_CORREO_QUE_NO_SALIO, TEXTO_DEL_CORREO_QUE_YA_TENIA_CUENTA } from "@/altas/textos";
 import { huellaDeClave } from "@/claves/claveProvisoria";
@@ -15,7 +16,7 @@ import { altaNueva } from "../../soporte/altas";
 import type { AltaDePrueba } from "../../soporte/altas";
 import { dependenciasDePrueba } from "../../soporte/cobros";
 import type { DependenciasDePrueba } from "../../soporte/cobros";
-import { crearAdministradorAxs, crearSuscripcion, obtenerPayloadDeTest, peticionDeSistema } from "../../soporte/fabricas";
+import { crearAdministradorAxs, crearSuscripcion, obtenerPayloadDeTest, perfilDuena, peticionDeSistema } from "../../soporte/fabricas";
 import { iniciarSesion, pedir } from "../../soporte/http";
 
 /**
@@ -157,8 +158,7 @@ describe("al activarse la suscripción: nace la Titular y le llegan los accesos"
     expect(persona).toMatchObject({ email: alta.correo, tipo: "clienta", alcance: "asignadas", debeCambiarClave: true });
     expect(persona?.clientas).toEqual([alta.clientaId]);
     const perfiles = (persona?.perfiles ?? []).map((perfil) => (typeof perfil === "object" ? perfil.id : perfil));
-    const titular = await payload.find({ collection: "perfiles", where: { clave: { equals: "duenaClienta" } }, depth: 0, overrideAccess: true, limit: 1 });
-    expect(perfiles).toEqual([titular.docs[0]?.id]);
+    expect(perfiles).toEqual([(await perfilDuena()).id]);
     expect(persona?.nombre).toBe("Ana");
 
     const mensajes = accesosPara(alta.correo);
@@ -529,6 +529,27 @@ describe("el correo de accesos que se pierde (D44)", () => {
     await primero;
 
     expect((await leerAlta(alta.altaId)).accesos).toMatchObject({ envio: "fallido", intentos: 2 });
+  });
+
+  it("un reintento no es un cambio de estado: la vuelta sigue contando los 10 minutos desde el pago, no desde el último reintento", async () => {
+    const alta = await altaConCorreo();
+    const sinAdaptador = { correo: correoQue(async () => "noSalio"), reloj: deps.reloj };
+    const pagadaA = deps.reloj.ahora().getTime();
+    await entregarAccesos(payload, alta.altaId, sinAdaptador);
+
+    // Dos reintentos del sistema que tampoco salen, uno cada 11 minutos.
+    for (let reintento = 0; reintento < 2; reintento++) {
+      deps.reloj.avanzar((MINUTOS_DE_UN_ENVIO_COLGADO + 1) * MS_DE_UN_MINUTO);
+      expect(await reintentarAccesos(payload, alta.altaId, sinAdaptador)).toBe("fallido");
+    }
+    deps.reloj.avanzar(MS_DE_UN_MINUTO);
+
+    const guardada = await leerAlta(alta.altaId);
+    // Los reintentos quedan en el historial, pero el único paso a `pagada` es el del pago.
+    expect(guardada.historial?.filter((entrada) => entrada.de !== entrada.a && entrada.a === "pagada")).toHaveLength(1);
+    expect(guardada.historial?.filter((entrada) => entrada.de === "pagada" && entrada.a === "pagada")).toHaveLength(2);
+    expect(guardada.historial?.find((entrada) => entrada.a === "pagada")?.en).toBe(new Date(pagadaA).toISOString());
+    expect(await estadoDelAlta(await peticionDeSistema(), alta.referencia, deps.reloj.ahora())).toMatchObject({ estado: "accesosDemorados" });
   });
 
   it("antes de los 10 minutos un envío pendiente no se reintenta", async () => {

@@ -32,9 +32,13 @@ export function ocultarCorreo(correo: string): string {
   return `${primera}***${correo.slice(arroba)}`;
 }
 
-/** Cuándo pasó el alta a `pagada`: la hora de esa entrada del historial, o la de la última escritura si no la tiene. */
+/**
+ * Cuándo pasó el alta a `pagada`: la hora de la entrada del historial que **cambió** el estado a `pagada` (`de` distinto de `a`), o la
+ * de la última escritura si no la tiene. Un reintento de los accesos también anota una entrada con `a: pagada`, pero no es el pago
+ * (`de` y `a` son `pagada`): si contara, la demora de los 10 minutos volvería a empezar con cada reintento.
+ */
 function pagadaEn(alta: Alta): number {
-  const entrada = [...(alta.historial ?? [])].reverse().find((fila) => fila.a === "pagada");
+  const entrada = [...(alta.historial ?? [])].reverse().find((fila) => fila.a === "pagada" && fila.de !== "pagada");
   return new Date(entrada?.en ?? alta.updatedAt).getTime();
 }
 
