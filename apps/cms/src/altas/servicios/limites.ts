@@ -29,6 +29,22 @@ export const LIMITES_POR_MINUTO = {
 
 export type RutaConLimite = keyof typeof LIMITES_POR_MINUTO;
 
+/**
+ * Cuántos pedidos por minuto admite cada ruta del enlace de un alta (diseño, sección 15): por la clave del enlace (`actual` y `paleta`)
+ * o por el alta que dice el token (`vista`, que la lee el servidor de la aplicación genérica y por eso no puede contar por dirección).
+ */
+export const LIMITES_POR_CLAVE = { actual: 30, paleta: 10, vista: 120 } as const;
+
+export type RutaConLimitePorClave = keyof typeof LIMITES_POR_CLAVE;
+
+/**
+ * La clave y el límite de una ruta del enlace para esa clave (o para ese alta, con `vista`): `identificador` es la huella de la clave o el
+ * id del alta, nunca la clave misma, así el limitador no guarda nada que abra una vista. Cada ruta cuenta en su propio prefijo.
+ */
+export function limiteDeLaClave(ruta: RutaConLimitePorClave, identificador: string): { clave: string; tope: number; ventanaMs: number } {
+  return { clave: `alta:clave:${ruta}:${identificador}`, tope: LIMITES_POR_CLAVE[ruta], ventanaMs: VENTANA_POR_MINUTO_MS };
+}
+
 /** Hextetos de una dirección IPv6 de 128 bits, o `null` si no lo es. Entiende `::` y un final IPv4 (`::ffff:192.0.2.1`). */
 function hextetos(texto: string): number[] | null {
   const sinZona = texto.split("%")[0] ?? texto;

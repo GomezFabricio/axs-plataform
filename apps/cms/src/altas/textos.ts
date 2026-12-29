@@ -119,5 +119,14 @@ export const MENSAJE_SIN_LUGAR_PARA_LA_VISTA_PREVIA = "Ahora no podemos armar m�
 /** Un pedido que no es JSON, no tiene la forma o trae algo que no es suyo. */
 export const MENSAJE_DEL_PEDIDO_NO_VALIDO = "Pedido no válido";
 
+/**
+ * Una clave o una referencia que no vale, en la página y en la API (Foco 1): una clave que no existe, de un alta vencida, pagada o
+ * descartada, un token de otra alta o de otro host. Es siempre el mismo texto, con el mismo estado, para que nadie sepa cuál fue.
+ */
+export const MENSAJE_DEL_ENLACE_QUE_NO_VALE = "Este enlace venció o no existe.";
+
+/** Cambiar la paleta del borrador por una que el molde del sitio no ofrece (también por una que no es de ningún molde). */
+export const MENSAJE_DE_LA_PALETA_DE_OTRO_MOLDE = "Esa paleta no es de este molde.";
+
 /** Lo que va en una marca de un correo cuando la persona no dejó el dato (el WhatsApp, el mensaje, el rubro). */
 export const VALOR_DE_UNA_MARCA_SIN_DATO = "sin dato";

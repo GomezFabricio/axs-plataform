@@ -696,3 +696,34 @@ siempre. **Por qué:** sin esto los tests de la tarea 12 pasan por la razón equ
   `cobros/servicios/direccion.ts`, y `direccionParaElAlta` vive en `altas/servicios/limites.ts`.
 
 **Por qué:** el plan pedía anotar cada nombre que no coincidiera. [Propuesta]
+
+## D78: Cómo quedó la vista previa del alta en el CMS (2026-12-29)
+
+**Qué:** al escribir la tarea 8 hubo que fijar lo que el plan dejaba abierto o que el código pedía distinto:
+
+- `conElAlta(payload, clave, ahora, fn, ruta?)` devuelve `{ estado: "vigente", valor } | { estado: "noVale" } | { estado: "demasiadas",
+  reiniciaEn }`, no el valor a secas: la ruta traduce `noVale` al 404 de siempre y `demasiadas` al 429. El límite por minuto de la
+  clave (`actual` 30, `paleta` 10; la vista, 120 por alta) se cuenta **después** de saber que la clave existe y antes de tomar el
+  candado: una clave que no existe no crea ningún contador, porque el limitador purga todo el mapa en cada pedido y un chorro de
+  claves inventadas lo volvería caro.
+- Una prueba de trabajo **nueva** (D60) es la que `verificarSolucion` acepta, cuyo desafío no figura como `huellaDelDesafio` de ninguna
+  alta o consulta y que no reabrió ya otra vista previa. Lo último se guarda en memoria del proceso (`globalThis`, como el limitador y
+  la compuerta) por las 2 horas que vale el desafío: el diseño no tiene dónde guardarlo sin una migración, y sin esto una prueba
+  resuelta una vez reabriría todas las vistas previas de un bot. Reiniciar el proceso la olvida; el desafío vence a las 2 horas de
+  todos modos. Si Fabricio prefiere guardarla, es una columna en `altas` y su migración.
+- `leerVistaPreviaDelAlta(payload, sitioId, clientaId, ahora)` lleva el cliente del alta: lee sin acceso, y sin comprobar que el sitio
+  sea de ese cliente un sitio de otro saldría por esta función. Sin avisos ni advertencias porque `armarVistaPrevia` recibe un
+  `sinAvisos` y no los calcula (no se arman y se descartan).
+- El resumen devuelve el `correo` solo en el origen `axs` (el que cargó Axs); en el origen `sola` es siempre `null`, también después
+  de «Pagar»: quien tiene la clave ya lo escribió, y la pantalla no lo necesita de vuelta.
+- `GET actual` y `POST actual/paleta` contestan `OPTIONS` con el CORS del sitio de Axs. El de `actual` permite además las dos cabeceras
+  de la prueba de trabajo (`X-Desafio-Del-Alta`, `X-Solucion-Del-Alta`): la página puede pedir el resumen desde el navegador, con la
+  prueba que resolvió su Web Worker. Las rutas del formulario siguen con las suyas. `vista-previa` la lee el servidor de la aplicación
+  genérica y no lleva CORS.
+- Las cabeceras, la forma de la clave (`FORMA_DE_LA_CLAVE_DEL_ALTA`) y `CLAVES_DE_PALETA_DEL_ALTA` están en
+  `packages/cms-client/src/alta/claves.ts`, por la entrada liviana: el CMS y los sitios usan los mismos nombres.
+- `logging.incomingRequests.ignore` de `apps/cms/next.config.ts` ignora todo `/api/altas` (D54), no solo las rutas de la clave: las
+  del formulario no llevan datos en la dirección, pero ninguna del alta tiene por qué escribirse.
+
+**Por qué:** cada punto cierra algo que la revisión nombra (Foco 1, Foco 2) o que el código no dejaba hacer como decía el plan.
+[Propuesta]

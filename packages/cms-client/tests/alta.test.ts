@@ -3,17 +3,28 @@ import { ZodError } from "zod";
 import * as barril from "../src";
 import {
   AltaCreadaSchema,
+  CABECERA_DE_LA_CLAVE_DEL_ALTA,
+  CABECERA_DE_LA_SOLUCION_DEL_ALTA,
+  CABECERA_DEL_DESAFIO_DEL_ALTA,
+  CABECERA_DEL_TOKEN_DEL_ALTA,
   DesafioDelAltaSchema,
   ErrorCms,
   MENSAJES_DE_LOS_CAMPOS_DEL_ALTA,
   OpcionesDelAltaSchema,
+  PaletaCambiadaSchema,
   PedidoDeAltaSchema,
   PedidoDeConsultaSchema,
+  PedidoDePaletaSchema,
+  ResumenDelAltaSchema,
+  cambiarPaletaDelAlta,
   crearAlta,
   mandarConsulta,
   obtenerOpcionesDelAlta,
+  obtenerResumenDelAlta,
+  obtenerVistaPreviaDelAlta,
   pedirDesafio,
 } from "../src";
+import { contenidoDeSabrina } from "../src/fixtures/contenidoDeSabrina";
 import type { PedidoDeAlta, PedidoDeConsulta } from "../src";
 
 const BASE = "http://cms.prueba";
@@ -233,12 +244,136 @@ describe("los esquemas", () => {
       "OpcionesDelAltaSchema",
       "PedidoDeAltaSchema",
       "PedidoDeConsultaSchema",
+      "PedidoDePaletaSchema",
+      "PaletaCambiadaSchema",
+      "ResumenDelAltaSchema",
+      "cambiarPaletaDelAlta",
       "crearAlta",
       "mandarConsulta",
       "obtenerOpcionesDelAlta",
+      "obtenerResumenDelAlta",
+      "obtenerVistaPreviaDelAlta",
       "pedirDesafio",
     ]) {
       expect(barril, nombre).toHaveProperty(nombre);
     }
+  });
+});
+
+const RESUMEN = {
+  referencia: REFERENCIA,
+  estado: "vistaPrevia",
+  origen: "sola",
+  rubro: "marcaPersonal",
+  nombre: "Lucía",
+  marca: "Lucía Benítez",
+  paleta: "lapacho",
+  direccionDelSitio: "https://lucia.sitios.ejemplo.invalid",
+  direccionDeLaVista: "https://lucia.sitios.ejemplo.invalid/vista-previa/alta?token=datos.firma",
+  venceEl: "2027-03-11T15:00:00.000Z",
+  correo: null,
+};
+
+describe("obtenerResumenDelAlta", () => {
+  it("manda la clave solo en su cabecera (nunca en la dirección), sin cookies ni caché, y valida el resumen con Zod", async () => {
+    const simulado = simularFetch(respuesta(RESUMEN));
+
+    await expect(obtenerResumenDelAlta(CLAVE, { baseUrl: BASE })).resolves.toEqual(RESUMEN);
+
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/altas/actual`);
+    expect(simulado.mock.calls[0]![0]).not.toContain(CLAVE);
+    const opciones = simulado.mock.calls[0]![1] as unknown as { headers: Record<string, string>; credentials: string; cache: string; method?: string };
+    expect(opciones.headers).toEqual({ [CABECERA_DE_LA_CLAVE_DEL_ALTA]: CLAVE });
+    expect(opciones.credentials).toBe("omit");
+    expect(opciones.cache).toBe("no-store");
+    expect(opciones.method).toBeUndefined();
+  });
+
+  it("con una prueba de trabajo resuelta la manda en sus dos cabeceras, y sin ella no manda ninguna", async () => {
+    const simulado = simularFetch(respuesta(RESUMEN));
+
+    await obtenerResumenDelAlta(CLAVE, { baseUrl: BASE, prueba: { desafio: "datos.firma", solucion: "1234" } });
+
+    const opciones = simulado.mock.calls[0]![1] as unknown as { headers: Record<string, string> };
+    expect(opciones.headers).toEqual({
+      [CABECERA_DE_LA_CLAVE_DEL_ALTA]: CLAVE,
+      [CABECERA_DEL_DESAFIO_DEL_ALTA]: "datos.firma",
+      [CABECERA_DE_LA_SOLUCION_DEL_ALTA]: "1234",
+    });
+  });
+
+  it("rechaza un resumen que no cumple el esquema: una paleta que no es de ninguna, un estado que no es de una vista previa", async () => {
+    simularFetch(respuesta({ ...RESUMEN, paleta: "rosa" }));
+    await expect(obtenerResumenDelAlta(CLAVE, { baseUrl: BASE })).rejects.toBeInstanceOf(ZodError);
+    simularFetch(respuesta({ ...RESUMEN, estado: "pagada" }));
+    await expect(obtenerResumenDelAlta(CLAVE, { baseUrl: BASE })).rejects.toBeInstanceOf(ZodError);
+  });
+
+  it("acepta los nulos de una vista previa de Axs sin plazo ni dirección, con su correo", () => {
+    expect(
+      ResumenDelAltaSchema.safeParse({ ...RESUMEN, origen: "axs", venceEl: null, direccionDeLaVista: null, direccionDelSitio: null, correo: "ana@ejemplo.invalid" }).success,
+    ).toBe(true);
+  });
+
+  it("un 404 lanza ErrorCms con el mensaje del CMS y un 429 con lo que pide esperar", async () => {
+    simularFetch(respuesta({ error: "Este enlace venció o no existe." }, 404));
+    expect(await obtenerResumenDelAlta(CLAVE, { baseUrl: BASE }).catch((e: unknown) => e)).toMatchObject({ estado: 404, message: "Este enlace venció o no existe." });
+    simularFetch(respuesta({ error: "Demasiadas solicitudes" }, 429, { "Retry-After": "12" }));
+    expect(await obtenerResumenDelAlta(CLAVE, { baseUrl: BASE }).catch((e: unknown) => e)).toMatchObject({ estado: 429, reintentarEnSegundos: 12 });
+  });
+});
+
+describe("cambiarPaletaDelAlta", () => {
+  it("manda { paleta } por POST con la clave en su cabecera, sin cookies ni caché, y devuelve la paleta que quedó", async () => {
+    const simulado = simularFetch(respuesta({ paleta: "noche" }));
+
+    await expect(cambiarPaletaDelAlta(CLAVE, "noche", { baseUrl: BASE })).resolves.toEqual({ paleta: "noche" });
+
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/altas/actual/paleta`);
+    const opciones = simulado.mock.calls[0]![1] as unknown as Record<string, unknown>;
+    expect(opciones["method"]).toBe("POST");
+    expect(opciones["headers"]).toEqual({ "Content-Type": "application/json", [CABECERA_DE_LA_CLAVE_DEL_ALTA]: CLAVE });
+    expect(opciones["credentials"]).toBe("omit");
+    expect(opciones["cache"]).toBe("no-store");
+    expect(JSON.parse(opciones["body"] as string)).toEqual({ paleta: "noche" });
+  });
+
+  it("una paleta de otro molde lanza ErrorCms con el mensaje que escribió el CMS", async () => {
+    simularFetch(respuesta({ error: "Esa paleta no es de este molde." }, 400));
+    expect(await cambiarPaletaDelAlta(CLAVE, "oud", { baseUrl: BASE }).catch((e: unknown) => e)).toMatchObject({ estado: 400, message: "Esa paleta no es de este molde." });
+  });
+
+  it("los esquemas: el pedido es estricto y la respuesta es una de las siete paletas", () => {
+    expect(PedidoDePaletaSchema.safeParse({ paleta: "noche" }).success).toBe(true);
+    expect(PedidoDePaletaSchema.safeParse({ paleta: "noche", cliente: 1 }).success).toBe(false);
+    expect(PedidoDePaletaSchema.safeParse({ paleta: "" }).success).toBe(false);
+    expect(PaletaCambiadaSchema.safeParse({ paleta: "oud" }).success).toBe(true);
+    expect(PaletaCambiadaSchema.safeParse({ paleta: "rosa" }).success).toBe(false);
+  });
+});
+
+describe("obtenerVistaPreviaDelAlta", () => {
+  it("manda el token en su cabecera y el slug en la consulta, sin cookies ni caché, y valida el contenido con el contrato", async () => {
+    const simulado = simularFetch(respuesta(contenidoDeSabrina));
+
+    const contenido = await obtenerVistaPreviaDelAlta("lucia", "datos.firma", { baseUrl: BASE });
+
+    expect(contenido.slug).toBe(contenidoDeSabrina.slug);
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/altas/vista-previa?slug=lucia`);
+    expect(simulado.mock.calls[0]![0]).not.toContain("datos.firma");
+    expect(simulado.mock.calls[0]![1]).toMatchObject({ headers: { [CABECERA_DEL_TOKEN_DEL_ALTA]: "datos.firma" }, credentials: "omit", cache: "no-store" });
+  });
+
+  it("un slug con caracteres raros se codifica", async () => {
+    const simulado = simularFetch(respuesta(contenidoDeSabrina));
+    await obtenerVistaPreviaDelAlta("a&b=c", "datos.firma", { baseUrl: BASE });
+    expect(simulado.mock.calls[0]![0]).toBe(`${BASE}/api/altas/vista-previa?slug=a%26b%3Dc`);
+  });
+
+  it("un 404 lanza ErrorCms y un contenido que no cumple el contrato, ZodError", async () => {
+    simularFetch(respuesta({ error: "Este enlace venció o no existe." }, 404));
+    expect(await obtenerVistaPreviaDelAlta("lucia", "datos.firma", { baseUrl: BASE }).catch((e: unknown) => e)).toMatchObject({ estado: 404, message: "Este enlace venció o no existe." });
+    simularFetch(respuesta({ slug: "lucia" }));
+    await expect(obtenerVistaPreviaDelAlta("lucia", "datos.firma", { baseUrl: BASE })).rejects.toBeInstanceOf(ZodError);
   });
 });

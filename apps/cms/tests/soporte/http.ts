@@ -1,9 +1,12 @@
 import { NextRequest } from "next/server";
 import * as rutaRest from "@/app/(payload)/api/[...slug]/route";
+import * as rutaAltasActual from "@/app/api/altas/actual/route";
+import * as rutaAltasPaleta from "@/app/api/altas/actual/paleta/route";
 import * as rutaAltasConsultas from "@/app/api/altas/consultas/route";
 import * as rutaAltasDesafio from "@/app/api/altas/desafio/route";
 import * as rutaAltasNueva from "@/app/api/altas/nueva/route";
 import * as rutaAltasOpciones from "@/app/api/altas/opciones/route";
+import * as rutaAltasVistaPrevia from "@/app/api/altas/vista-previa/route";
 import * as rutaAvisosDeMercadoPago from "@/app/api/cobros/avisos/mercado-pago/route";
 import * as rutaCotizar from "@/app/api/cobros/cotizar/route";
 import * as rutaEstadoDelPago from "@/app/api/cobros/estado/[referencia]/route";
@@ -59,7 +62,8 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
  * van a su handler, con su `slug`; `/api/cobros/avisos/mercado-pago`, `/api/cobros/precios`, `/api/cobros/cotizar` y las tres de
  * `/api/cobros/panel/transferencias/`, las tres de `/api/cobros/panel/pagar/`, la baja, deshacerla, el arrepentimiento, la descarga del
  * panel y las del panel de Axs (`/api/cobros/panel/axs/`), al suyo; las rutas fijas del formulario del alta
- * (`/api/altas/opciones`, `desafio`, `nueva` y `consultas`), a la suya; el resto de `/api/*` al de `[...slug]` de Payload (también
+ * (`/api/altas/opciones`, `desafio`, `nueva` y `consultas`) y las de la clave del enlace y de la vista (`actual`, `actual/paleta` y
+ * `vista-previa`), a la suya; el resto de `/api/*` al de `[...slug]` de Payload (también
  * `/api/altas/<id>`, el REST de la colección: ninguna ruta propia lo usa, D69).
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
@@ -199,6 +203,10 @@ export async function pedir(
     "/api/altas/desafio": { metodo: "GET", ruta: rutaAltasDesafio.GET },
     "/api/altas/nueva": { metodo: "POST", ruta: rutaAltasNueva.POST },
     "/api/altas/consultas": { metodo: "POST", ruta: rutaAltasConsultas.POST },
+    // Las de la clave del enlace y la vista del borrador (tarea 8): también rutas fijas de Next.
+    "/api/altas/actual": { metodo: "GET", ruta: rutaAltasActual.GET },
+    "/api/altas/actual/paleta": { metodo: "POST", ruta: rutaAltasPaleta.POST },
+    "/api/altas/vista-previa": { metodo: "GET", ruta: rutaAltasVistaPrevia.GET },
   } as const;
   if (Object.hasOwn(delFormularioDelAlta, pathname)) {
     const delAlta = delFormularioDelAlta[pathname as keyof typeof delFormularioDelAlta];

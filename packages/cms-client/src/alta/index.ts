@@ -2,12 +2,24 @@ import { z } from "zod";
 import { ErrorCms, baseUrlDe, segundosQuePideEsperar, type OpcionesCliente } from "../cliente";
 import { CLAVES_DE_MOLDE_GENERICO } from "../catalogo/claves";
 import { CLAVES_DE_PLAN } from "../cobros/claves";
-import { OPCIONES_DE_COLOR, type ClaveDeColor } from "./claves";
+import { ContenidoDeSitioSchema } from "../contrato";
+import { diaDeHoyEnArgentina, sinPromocionesVencidas } from "../promocionesVencidas";
+import type { ContenidoDeSitio } from "../tipos";
+import {
+  CABECERA_DE_LA_CLAVE_DEL_ALTA,
+  CABECERA_DE_LA_SOLUCION_DEL_ALTA,
+  CABECERA_DEL_DESAFIO_DEL_ALTA,
+  CABECERA_DEL_TOKEN_DEL_ALTA,
+  CLAVES_DE_PALETA_DEL_ALTA,
+  FORMA_DE_LA_CLAVE_DEL_ALTA,
+  OPCIONES_DE_COLOR,
+  type ClaveDeColor,
+} from "./claves";
 
 /**
  * El contrato del alta con vista previa. Las claves y las funciones puras viven en `claves.ts`, sin Zod, y salen también por la
- * entrada liviana (`@axs/cms-client/claves`); los esquemas y las funciones que llaman al CMS están acá (D70). Las funciones de la
- * pantalla de pago y de la vuelta (resumen, paleta, pagar, transferencia, estado y vista previa) se suman en las tareas 8 y 10.
+ * entrada liviana (`@axs/cms-client/claves`); los esquemas y las funciones que llaman al CMS están acá (D70). El resumen, la paleta y la vista
+ * previa son de la tarea 8; las funciones de la pantalla de pago y de la vuelta (pagar, transferencia y estado) se suman en la 10.
  *
  * Todo lo que llama el navegador va con `credentials: "omit"` y `cache: "no-store"` (salvo las opciones, que el CMS deja guardar un
  * minuto): el alta no usa cookies del CMS y el CORS del CMS nunca permite credenciales (D59). Ningún pedido lleva un monto, un cliente,
@@ -90,7 +102,7 @@ export type PedidoDeAlta = z.infer<typeof PedidoDeAltaSchema>;
 
 /** Lo que devuelve el CMS al crear: la clave del enlace (se muestra una vez y no se guarda) y la referencia pública. */
 export const AltaCreadaSchema = z.object({
-  clave: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  clave: z.string().regex(FORMA_DE_LA_CLAVE_DEL_ALTA),
   referencia: z.string().regex(/^[a-z2-7]{24}$/),
 });
 export type AltaCreada = z.infer<typeof AltaCreadaSchema>;
@@ -178,4 +190,111 @@ export async function mandarConsulta(pedido: PedidoDeConsulta, opciones: Opcione
   const res = await enviar("/api/altas/consultas", pedido, opciones);
   if (!res.ok) throw await errorDelCms(res, "No se pudo mandar la consulta");
   return ConsultaGuardadaSchema.parse(await res.json());
+}
+
+const FORMA_DE_LA_REFERENCIA = /^[a-z2-7]{24}$/;
+const LARGO_MAXIMO_DE_UNA_PALETA = 30;
+
+/**
+ * Lo que la pantalla del enlace (`/alta/<clave>`) necesita saber de su alta (diseño, secciones 8 y 9): quién es, en qué paleta está su
+ * sitio, hasta cuándo vale y dónde se ve. Nada más: ni la clave, ni las huellas, ni el cliente, el sitio o la suscripción.
+ *
+ * - `direccionDeLaVista` es la de la vista en la aplicación genérica, con un token de 30 minutos (la pantalla pide un resumen nuevo
+ *   antes de recargar el marco); `null` si el CMS no sabe dónde se dibuja.
+ * - `direccionDelSitio` es la dirección que va a tener el sitio; `null` sin dominio de sitios.
+ * - `venceEl` es `null` en el alta de Axs, que no vence sola.
+ * - `correo` es el que cargó Axs en su alta; en la que armó la persona es siempre `null`: ya lo escribió ella.
+ */
+export const ResumenDelAltaSchema = z.object({
+  referencia: z.string().regex(FORMA_DE_LA_REFERENCIA),
+  /** Una vista previa sin pagar: `pagando` es la que ya pidió el pago. */
+  estado: z.enum(["vistaPrevia", "pagando"]),
+  origen: z.enum(["sola", "axs"]),
+  rubro: z.enum(CLAVES_DE_MOLDE_GENERICO),
+  nombre: z.string(),
+  marca: z.string(),
+  paleta: z.enum(CLAVES_DE_PALETA_DEL_ALTA),
+  direccionDelSitio: z.string().nullable(),
+  direccionDeLaVista: z.string().nullable(),
+  venceEl: z.string().nullable(),
+  correo: z.string().nullable(),
+});
+export type ResumenDelAlta = z.infer<typeof ResumenDelAltaSchema>;
+
+/**
+ * El pedido de cambiar la paleta del borrador. `paleta` es un texto cualquiera: que sea de las del molde lo juzga el CMS, que contesta
+ * con su mensaje (`Esa paleta no es de este molde.`) también ante un valor que no es de ninguno.
+ */
+export const PedidoDePaletaSchema = z.strictObject({ paleta: z.string().min(1).max(LARGO_MAXIMO_DE_UNA_PALETA) });
+export type PedidoDePaleta = z.infer<typeof PedidoDePaletaSchema>;
+
+/** La paleta que quedó. */
+export const PaletaCambiadaSchema = z.object({ paleta: z.enum(CLAVES_DE_PALETA_DEL_ALTA) });
+export type PaletaCambiada = z.infer<typeof PaletaCambiadaSchema>;
+
+/** Una prueba de trabajo resuelta (`resolverDesafio`) con su desafío: lo que la persona manda para volver a abrir una vista previa (D60). */
+export interface PruebaDeTrabajo {
+  desafio: string;
+  solucion: string;
+}
+
+export interface OpcionesDelResumen extends OpcionesCliente {
+  /** Una prueba de trabajo nueva: pasados 10 minutos desde que se creó, el CMS la acepta como «volví a abrir mi vista previa» (D46, D60). */
+  prueba?: PruebaDeTrabajo;
+}
+
+function cabecerasDeLaClave(clave: string): Record<string, string> {
+  return { [CABECERA_DE_LA_CLAVE_DEL_ALTA]: clave };
+}
+
+/**
+ * El resumen de un alta, con la clave de su enlace en la cabecera `X-Clave-Del-Alta` (nunca en la dirección). Sin cookies ni caché. Con
+ * una `prueba` de trabajo resuelta, el CMS la verifica y, pasados 10 minutos desde la creación, la cuenta como una reapertura. Lanza
+ * `ErrorCms` con el 404 de siempre (`Este enlace venció o no existe.`) si la clave no vale por cualquier razón, y con el 429 y lo que
+ * pide esperar si se pasó el límite de la clave.
+ */
+export async function obtenerResumenDelAlta(clave: string, opciones: OpcionesDelResumen = {}): Promise<ResumenDelAlta> {
+  const prueba = opciones.prueba;
+  const res = await fetch(`${baseUrlDe(opciones)}/api/altas/actual`, {
+    headers: {
+      ...cabecerasDeLaClave(clave),
+      ...(prueba === undefined ? {} : { [CABECERA_DEL_DESAFIO_DEL_ALTA]: prueba.desafio, [CABECERA_DE_LA_SOLUCION_DEL_ALTA]: prueba.solucion }),
+    },
+    credentials: "omit",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await errorDelCms(res, "No se pudo obtener la vista previa");
+  return ResumenDelAltaSchema.parse(await res.json());
+}
+
+/**
+ * Cambia la paleta del borrador por una de las de su molde. Lanza `ErrorCms` con el mensaje del CMS si la paleta no es del molde (400)
+ * o la clave no vale (404). Después de cambiarla, quien llama pide un resumen nuevo, con su token nuevo, antes de recargar la vista.
+ */
+export async function cambiarPaletaDelAlta(clave: string, paleta: string, opciones: OpcionesCliente = {}): Promise<PaletaCambiada> {
+  const res = await fetch(`${baseUrlDe(opciones)}/api/altas/actual/paleta`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...cabecerasDeLaClave(clave) },
+    body: JSON.stringify({ paleta }),
+    credentials: "omit",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await errorDelCms(res, "No se pudo cambiar la paleta");
+  return PaletaCambiadaSchema.parse(await res.json());
+}
+
+/**
+ * El borrador de un alta para dibujarlo en la aplicación genérica: lo que `obtenerSitio` da con un token de vista previa, pero con el token
+ * del alta (`X-Token-Del-Alta`) y la dirección del alta. `slug` es el del host que lo pide: el CMS lo compara con el cliente del alta. Sin
+ * avisos ni advertencias. Sin caché: cada vista es de una persona y un momento. Lanza `ErrorCms` con el 404 de siempre si algo no vale.
+ */
+export async function obtenerVistaPreviaDelAlta(slug: string, token: string, opciones: OpcionesCliente = {}): Promise<ContenidoDeSitio> {
+  const res = await fetch(`${baseUrlDe(opciones)}/api/altas/vista-previa?slug=${encodeURIComponent(slug)}`, {
+    headers: { [CABECERA_DEL_TOKEN_DEL_ALTA]: token },
+    credentials: "omit",
+    cache: "no-store",
+  });
+  if (!res.ok) throw await errorDelCms(res, "No se pudo obtener la vista previa");
+  // Las promociones se juzgan con el día de hoy, en cada lectura, como en el resto de los sitios.
+  return sinPromocionesVencidas(ContenidoDeSitioSchema.parse(await res.json()), diaDeHoyEnArgentina());
 }

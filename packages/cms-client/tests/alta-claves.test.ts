@@ -5,7 +5,14 @@ import * as claves from "../src/catalogo/claves";
 import { CLAVES_DE_MOLDE_GENERICO, CLAVES_DE_PLAN, PERIODICIDADES } from "../src/catalogo/claves";
 import { MOLDES } from "../src/catalogo/moldes";
 import {
+  CABECERA_DE_LA_CLAVE_DEL_ALTA,
+  CABECERA_DE_LA_SOLUCION_DEL_ALTA,
+  CABECERA_DEL_DESAFIO_DEL_ALTA,
+  CABECERA_DEL_TOKEN_DEL_ALTA,
+  CLAVES_DE_PALETA_DEL_ALTA,
+  COLORES_DE_LAS_PALETAS_DEL_ALTA,
   ESTADOS_DEL_ALTA,
+  FORMA_DE_LA_CLAVE_DEL_ALTA,
   OPCIONES_DE_COLOR,
   PALETAS_DEL_ALTA,
   aOklab,
@@ -382,5 +389,34 @@ describe("el desafío anti-bots (diseño, sección 7)", () => {
       expect(claves[nombre]).toBeDefined();
       expect(barril[nombre]).toBe(claves[nombre]);
     }
+  });
+});
+
+describe("las cabeceras y la forma de la clave del enlace (D54, D60)", () => {
+  it("son las del diseño y salen por la entrada liviana y por la principal, las mismas", () => {
+    expect([CABECERA_DE_LA_CLAVE_DEL_ALTA, CABECERA_DEL_DESAFIO_DEL_ALTA, CABECERA_DE_LA_SOLUCION_DEL_ALTA, CABECERA_DEL_TOKEN_DEL_ALTA]).toEqual([
+      "X-Clave-Del-Alta",
+      "X-Desafio-Del-Alta",
+      "X-Solucion-Del-Alta",
+      "X-Token-Del-Alta",
+    ]);
+    for (const nombre of ["CABECERA_DE_LA_CLAVE_DEL_ALTA", "FORMA_DE_LA_CLAVE_DEL_ALTA", "CLAVES_DE_PALETA_DEL_ALTA"] as const) {
+      expect(claves[nombre]).toBeDefined();
+      expect(barril[nombre]).toBe(claves[nombre]);
+    }
+  });
+
+  it("la clave son 43 caracteres de base64url y nada más", () => {
+    expect(FORMA_DE_LA_CLAVE_DEL_ALTA.test("A".repeat(43))).toBe(true);
+    expect(FORMA_DE_LA_CLAVE_DEL_ALTA.test(`${"a_-".repeat(14)}Z`)).toBe(true);
+    for (const mala of ["", "A".repeat(42), "A".repeat(44), `${"A".repeat(42)}=`, `${"A".repeat(42)}+`, `${"A".repeat(42)}\n`, ` ${"A".repeat(42)}`]) {
+      expect(FORMA_DE_LA_CLAVE_DEL_ALTA.test(mala), JSON.stringify(mala)).toBe(false);
+    }
+  });
+
+  it("las siete claves de paleta son las de los dos moldes, sin repetir", () => {
+    expect([...CLAVES_DE_PALETA_DEL_ALTA].sort()).toEqual([...new Set(Object.values(PALETAS_DEL_ALTA).flat())].sort());
+    expect(CLAVES_DE_PALETA_DEL_ALTA).toHaveLength(7);
+    expect(Object.keys(COLORES_DE_LAS_PALETAS_DEL_ALTA)).toEqual([...CLAVES_DE_PALETA_DEL_ALTA]);
   });
 });

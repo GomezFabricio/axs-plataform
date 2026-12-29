@@ -2,6 +2,7 @@ import { createLocalReq, Forbidden } from "payload";
 import type { Payload, PayloadRequest } from "payload";
 import { AjustesSchema, CLAVES_DE_ESTILO, CLAVES_DE_PALETA, SeccionSchema, type Ajustes, type ContenidoDeSitio, type Seccion } from "@axs/cms-client";
 import type { Sitio } from "../../payload-types";
+import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
 import { idDeRelacion, resolverPersona } from "../../permisos/persona";
 import { productosParaLasSecciones } from "../productosDelSitio";
 import { BLOQUES, MAPEADORES } from "../bloques";
@@ -130,6 +131,26 @@ export async function armarContenidoEnVivo(payload: Payload, acceso: SitioDeLaVi
   return armarVistaPrevia(payload, req, datos, clienta, ahora, productos, avisosDelMolde, afuera);
 }
 
+/**
+ * El borrador de un sitio de un alta, en la forma del contrato, para quien todavía no tiene cuenta (diseño del alta con vista previa,
+ * sección 8; D72): lo arma `armarVistaPrevia`, la misma función que la vista previa del panel, **como sistema** (quien lo pide no es
+ * una persona del panel) y **sin avisos ni advertencias**: a la persona no se le dice «falta la foto» ni qué impediría publicar; las
+ * fotos que faltan salen vacías y la página dibuja la silueta. Una sección que no cumple su esquema queda afuera, sin decir cuál.
+ *
+ * Es de lectura y no decide quién puede verlo: quien llama (`leerLaVistaDelAlta`) ya comprobó el token, el alta y el host. Lo único que
+ * comprueba acá es que el sitio sea del cliente que dice (`clientaId`, el del alta): como se lee sin acceso, un sitio de otro cliente no
+ * sale nunca por esta función. Devuelve `null` si el sitio no existe o es de otro, o si el cliente ya no existe.
+ */
+export async function leerVistaPreviaDelAlta(payload: Payload, sitioId: number, clientaId: number, ahora: Date): Promise<ContenidoDeSitio | null> {
+  const req = await createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
+  const sitio = await payload.findByID({ collection: "sitios", id: sitioId, draft: true, depth: 1, overrideAccess: true, disableErrors: true, req });
+  if (!sitio || idDeRelacion(sitio.clienta) !== clientaId) return null;
+  const clienta = await payload.findByID({ collection: "clientas", id: clientaId, depth: 0, overrideAccess: true, disableErrors: true, req });
+  if (!clienta) return null;
+  const productos = await productosParaLasSecciones(req, { clienta: clienta.id }, bloquesQueSeMuestran(sitio), { publico: false });
+  return armarVistaPrevia(payload, req, sitio, clienta, ahora, productos, [], [], true);
+}
+
 /** El tipo de un error y nada más: el mensaje puede traer lo que la persona escribió y el registro no lleva contenido. */
 function tipoDelError(error: unknown): string {
   return error instanceof Error ? error.name : "error desconocido";
@@ -244,7 +265,8 @@ function avisosDeLoArmado(secciones: readonly Seccion[], hayCombosSinPrecioOcult
 
 /**
  * El borrador en la forma del contrato, con lo que no se puede dibujar afuera o con reemplazo, y los avisos
- * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo una paleta que el molde no ofrece). `productos` son
+ * (`avisosAdicionales` van al final: los de quien arma la vista, por ejemplo una paleta que el molde no ofrece; `sinAvisos` los deja todos
+ * afuera, también los de las secciones incompletas y las advertencias: es la vista del alta). `productos` son
  * los que buscó quien llama, con el cliente del sitio. `archivosAjenos` son las rutas de los archivos que la vista dejó afuera:
  * se avisan con lo que diría el rechazo al publicar (`avisosDeVistaPrevia`).
  */
@@ -257,10 +279,12 @@ async function armarVistaPrevia(
   productos: ContextoDeArmado["productos"],
   avisosAdicionales: string[] = [],
   archivosAjenos: readonly string[] = [],
+  sinAvisos = false,
 ): Promise<ContenidoDeSitio> {
-  const avisos = await avisosDeLoQueImpediriaPublicar(payload, req, sitio, archivosAjenos);
+  // `sinAvisos` es la vista del alta (`leerVistaPreviaDelAlta`): ni se calculan, así no hay un aviso que se escape por una rama nueva.
+  const avisos = sinAvisos ? [] : await avisosDeLoQueImpediriaPublicar(payload, req, sitio, archivosAjenos);
   // Solo con `cobros.ver` (D70): para el resto, sin advertencias.
-  const advertencias = await advertenciasParaLaPersona(payload, req, sitio.clienta);
+  const advertencias = sinAvisos ? [] : await advertenciasParaLaPersona(payload, req, sitio.clienta);
 
   const contexto: ContextoDeArmado = {
     ahora,
@@ -290,6 +314,6 @@ async function armarVistaPrevia(
   }
 
   const { ajustes, avisos: deLosAjustes } = armarAjustes(payload, sitio, clienta, ahora);
-  const todos = [...new Set([...fuera, ...avisos, ...avisosDeLoArmado(secciones, hayCombosSinPrecioOcultos), ...deLosAjustes, ...avisosAdicionales])];
+  const todos = sinAvisos ? [] : [...new Set([...fuera, ...avisos, ...avisosDeLoArmado(secciones, hayCombosSinPrecioOcultos), ...deLosAjustes, ...avisosAdicionales])];
   return { slug: clienta.slug, ajustes, secciones, ...(todos.length > 0 ? { avisos: todos } : {}), ...(advertencias.length > 0 ? { advertencias } : {}) };
 }

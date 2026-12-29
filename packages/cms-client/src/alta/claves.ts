@@ -19,6 +19,19 @@ import type { ClaveMoldeGenerico, ClavePaleta } from "../catalogo/claves";
 export const ESTADOS_DEL_ALTA = ["vistaPrevia", "pagando", "pagada", "vencida", "descartada", "consulta", "contactada"] as const;
 export type ClaveDeEstadoDelAlta = (typeof ESTADOS_DEL_ALTA)[number];
 
+/**
+ * Las cabeceras de las rutas del enlace de un alta (diseño, sección 15; D54, D60). La clave viaja siempre en una cabecera sobre rutas
+ * fijas y nunca en la dirección: así no queda en ningún registro de pedidos. La prueba de trabajo con la que se reabre una vista previa
+ * viaja en las otras dos, y el token de la vista que la aplicación genérica le muestra al CMS, en la última.
+ */
+export const CABECERA_DE_LA_CLAVE_DEL_ALTA = "X-Clave-Del-Alta";
+export const CABECERA_DEL_DESAFIO_DEL_ALTA = "X-Desafio-Del-Alta";
+export const CABECERA_DE_LA_SOLUCION_DEL_ALTA = "X-Solucion-Del-Alta";
+export const CABECERA_DEL_TOKEN_DEL_ALTA = "X-Token-Del-Alta";
+
+/** La forma de la clave del enlace (DP3): 32 bytes al azar en base64url, 43 caracteres. */
+export const FORMA_DE_LA_CLAVE_DEL_ALTA = /^[A-Za-z0-9_-]{43}$/;
+
 /** Los nueve colores que la persona puede marcar al armar su sitio (diseño, sección 5), en el orden en que se muestran. */
 export const OPCIONES_DE_COLOR = [
   { clave: "rosa", etiqueta: "Rosa", muestra: "#E0709A" },
@@ -60,6 +73,9 @@ export const COLORES_DE_LAS_PALETAS_DEL_ALTA = {
   iris: { fondo: "#F5F4F8", acento: "#5B4A8B" },
   oud: { fondo: "#121316", acento: "#D9B8C4" },
 } as const satisfies Record<PaletaDelAlta, { fondo: string; acento: string }>;
+
+/** Las claves de las siete paletas que el alta ofrece, en el orden de `COLORES_DE_LAS_PALETAS_DEL_ALTA`. */
+export const CLAVES_DE_PALETA_DEL_ALTA = Object.keys(COLORES_DE_LAS_PALETAS_DEL_ALTA) as [PaletaDelAlta, ...PaletaDelAlta[]];
 
 /** Un color en OKLab: claridad, verde a rojo y azul a amarillo. Ottosson, https://bottosson.github.io/posts/oklab/ */
 export type ColorOklab = readonly [numeroL: number, numeroA: number, numeroB: number];

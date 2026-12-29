@@ -1,11 +1,11 @@
 import { after, NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import type { Payload } from "payload";
-import { leerCuerpoConTope, MENSAJES_DE_LOS_CAMPOS_DEL_ALTA } from "@axs/cms-client";
+import { CABECERA_DE_LA_CLAVE_DEL_ALTA, leerCuerpoConTope, MENSAJES_DE_LOS_CAMPOS_DEL_ALTA } from "@axs/cms-client";
 import { respuestaDeDemasiadasSolicitudes } from "@/cobros/servicios/limites";
-import { MENSAJE_DEL_PEDIDO_NO_VALIDO } from "@/altas/textos";
-import { limiteDe } from "@/altas/servicios/limites";
-import type { RutaConLimite } from "@/altas/servicios/limites";
+import { MENSAJE_DEL_ENLACE_QUE_NO_VALE, MENSAJE_DEL_PEDIDO_NO_VALIDO } from "@/altas/textos";
+import { limiteDe, limiteDeLaClave } from "@/altas/servicios/limites";
+import type { RutaConLimite, RutaConLimitePorClave } from "@/altas/servicios/limites";
 import { cabecerasDeCors, conCabeceras } from "@/lib/cors";
 import { consultarRateLimit } from "@/lib/rateLimit";
 
@@ -19,14 +19,17 @@ export const SIN_CACHE = { "Cache-Control": "no-store" } as const;
 /** Un pedido legítimo del formulario pesa menos de 1 KB (un desafío firmado son unos 130 caracteres): lo que pase de esto no lo es. */
 export const BYTES_MAXIMOS_DEL_PEDIDO = 4 * 1024;
 
-/** Las cabeceras de CORS del alta: el sitio de Axs, sus métodos y la cabecera de la clave del enlace (D54); `Retry-After` legible por la página. */
-export function corsDelAlta(req: NextRequest, metodos: readonly string[], preflight = false): Record<string, string> {
-  return cabecerasDeCors(req, { metodos, cabeceras: ["Content-Type", "X-Clave-Del-Alta"], preflight, expone: ["Retry-After"] });
+/**
+ * Las cabeceras de CORS del alta: el sitio de Axs, sus métodos y la cabecera de la clave del enlace (D54); `Retry-After` legible por la
+ * página. `cabecerasExtra` son las que una ruta suma a las que permite el preflight (el resumen, las dos de la prueba de trabajo, D60).
+ */
+export function corsDelAlta(req: NextRequest, metodos: readonly string[], preflight = false, cabecerasExtra: readonly string[] = []): Record<string, string> {
+  return cabecerasDeCors(req, { metodos, cabeceras: ["Content-Type", CABECERA_DE_LA_CLAVE_DEL_ALTA, ...cabecerasExtra], preflight, expone: ["Retry-After"] });
 }
 
 /** La respuesta de un `OPTIONS`: 204 con el permiso de CORS (si el origen es el del sitio de Axs). No cuenta para ningún límite. */
-export function respuestaDePreflight(req: NextRequest, metodos: readonly string[]): NextResponse {
-  return new NextResponse(null, { status: 204, headers: { ...SIN_CACHE, ...corsDelAlta(req, metodos, true) } });
+export function respuestaDePreflight(req: NextRequest, metodos: readonly string[], cabecerasExtra: readonly string[] = []): NextResponse {
+  return new NextResponse(null, { status: 204, headers: { ...SIN_CACHE, ...corsDelAlta(req, metodos, true, cabecerasExtra) } });
 }
 
 /** Un JSON sin caché, con las cabeceras de CORS y las que se sumen. */
@@ -47,6 +50,25 @@ export function respuestaSiPasoElLimite(ruta: RutaConLimite, direccion: string |
   const { clave, tope, ventanaMs } = limiteDe(ruta, direccion);
   const limite = consultarRateLimit(clave, ahora, { tope, ventanaMs });
   return limite.permitido ? null : conCabeceras(respuestaDeDemasiadasSolicitudes(limite.reiniciaEn, ahora), cors);
+}
+
+/**
+ * Cuenta este pedido en el límite por minuto de una ruta del enlace para esa clave (su huella) o ese alta. Devuelve el 429 si ya pasó el
+ * límite, o `null` si pasa. Solo para lo que no pasa por `conElAlta`, que cuenta por sí solo.
+ */
+export function respuestaSiPasoElLimiteDeLaClave(ruta: RutaConLimitePorClave, identificador: string, ahora: number, cors: Record<string, string>): NextResponse | null {
+  const { clave, tope, ventanaMs } = limiteDeLaClave(ruta, identificador);
+  const limite = consultarRateLimit(clave, ahora, { tope, ventanaMs });
+  return limite.permitido ? null : conCabeceras(respuestaDeDemasiadasSolicitudes(limite.reiniciaEn, ahora), cors);
+}
+
+/**
+ * La respuesta de una clave, un token o una referencia que no vale, **siempre la misma** (Foco 1): 404 con el mismo cuerpo para una
+ * clave que no existe, de un alta vencida, pagada o descartada, de otra, o un token de otro host, de otra clave o vencido. Nada del
+ * borrador, ni siquiera cuál fue la razón.
+ */
+export function respuestaDelEnlaceQueNoVale(cors: Record<string, string>): NextResponse {
+  return responderJson({ error: MENSAJE_DEL_ENLACE_QUE_NO_VALE }, 404, cors);
 }
 
 export type CuerpoJson = { estado: "leido"; datos: Record<string, unknown> } | { estado: "grande" } | { estado: "invalido" };
