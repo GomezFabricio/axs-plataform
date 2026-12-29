@@ -131,7 +131,7 @@ describe("la página /vista-previa/alta con un token que vale", () => {
 describe("la página /vista-previa/alta con un token que no vale", () => {
   async function esNoDisponible(token: string | string[] | undefined, slug = SLUG): Promise<boolean> {
     const html = renderToStaticMarkup(await abrirPagina(token, slug));
-    return html.includes(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaPrevia) && !html.includes(contenidoDeRocio.ajustes.nombre) && !html.includes("data-movimiento");
+    return html.includes(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaDelAlta) && !html.includes(contenidoDeRocio.ajustes.nombre) && !html.includes("data-movimiento");
   }
 
   it("sin token, con uno vacío, enorme o repetido: no disponible, y ni se le pregunta al CMS", async () => {
@@ -139,6 +139,28 @@ describe("la página /vista-previa/alta con un token que no vale", () => {
       expect(await esNoDisponible(token), String(token)).toBe(true);
     }
     expect(cms.obtenerVistaPreviaDelAlta).not.toHaveBeenCalled();
+  });
+
+  it("dice lo del alta (volver a la página donde empezó) y nunca lo del panel («Volvé al panel…»)", async () => {
+    for (const token of [undefined, TOKEN]) {
+      if (token === TOKEN) cms.obtenerVistaPreviaDelAlta.mockRejectedValue(new ErrorCms(404, "No se pudo obtener la vista previa"));
+      const html = renderToStaticMarkup(await abrirPagina(token));
+
+      expect(html).toContain(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaDelAlta);
+      expect(html).toContain(TEXTOS_DE_LA_APLICACION.explicacionDeLaVistaDelAlta);
+      expect(html).not.toContain(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaPrevia);
+      expect(html).not.toContain(TEXTOS_DE_LA_APLICACION.explicacionDeLaVistaPrevia);
+      expect(html).not.toMatch(/panel/i);
+    }
+  });
+
+  it("la vista previa del panel conserva su texto", async () => {
+    const { default: NoDisponible } = await import("@/app/(vista-previa)/s/[slug]/vista-previa/no-disponible/page");
+    const html = renderToStaticMarkup(<NoDisponible />);
+
+    expect(html).toContain(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaPrevia);
+    expect(html).toContain("Volvé al panel");
+    expect(html).not.toContain(TEXTOS_DE_LA_APLICACION.tituloDeLaVistaDelAlta);
   });
 
   it("el CMS dice 404 (token vencido, de otro host, de otra alta, alta pagada o vencida): no disponible, sin dibujar nada", async () => {
