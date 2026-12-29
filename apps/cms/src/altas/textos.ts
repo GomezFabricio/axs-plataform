@@ -130,3 +130,29 @@ export const MENSAJE_DE_LA_PALETA_DE_OTRO_MOLDE = "Esa paleta no es de este mold
 
 /** Lo que va en una marca de un correo cuando la persona no dejó el dato (el WhatsApp, el mensaje, el rubro). */
 export const VALOR_DE_UNA_MARCA_SIN_DATO = "sin dato";
+
+/**
+ * Lo que dicen las rutas del pago (diseño, sección 9; tabla de mensajes del plan). Salen tal cual a la persona: ninguno nombra un dato de
+ * Mercado Pago, un cliente ni una variable de entorno (esos quedan en el registro, sin datos personales).
+ */
+
+/** Pagar un alta que ya se pagó: la clave sigue siendo suya, y los accesos ya salieron o están por salir. */
+export const MENSAJE_DE_UNA_VISTA_PREVIA_PAGADA = "Esta vista previa ya está pagada. Te mandamos los accesos por correo.";
+
+/** La versión de las condiciones que la persona leyó ya no es la de hoy. */
+export const MENSAJE_DE_LAS_CONDICIONES_QUE_CAMBIARON = "Las condiciones cambiaron. Leelas de nuevo antes de pagar.";
+
+/** Cambiar de medio mientras hay un cobro aprobado o una transferencia informada y sin rechazar (D52). */
+export const MENSAJE_DE_UN_PAGO_EN_CURSO = "Ya hay un pago en curso. Esperá a que se confirme.";
+
+/** El cuarto intento de pago (D52). */
+export const MENSAJE_DE_LOS_INTENTOS_DE_PAGO = "Ya probaste varias veces. Escribinos y lo resolvemos.";
+
+/** El 5 rechazó el pedido (la dirección de vuelta que no permite, una lista de precios que falta): la persona no puede arreglarlo (D59). */
+export const MENSAJE_DEL_PAGO_QUE_NO_SE_PUDO_INICIAR = "No pudimos iniciar el pago. Escribinos.";
+
+/** «Ya transferí» sobre una transferencia ya informada, con otro texto (el mismo texto no cambia nada, D77). */
+export const MENSAJE_DE_LA_TRANSFERENCIA_YA_AVISADA = "Ya nos avisaste de esta transferencia.";
+
+/** «Ya transferí» sin una transferencia que esperar: nunca se pidió pagar por ese medio, o el cobro ya no espera. */
+export const MENSAJE_SIN_TRANSFERENCIA_PARA_AVISAR = "Todavía no hay una transferencia para avisar. Elegí pagar por transferencia.";

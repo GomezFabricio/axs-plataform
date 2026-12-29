@@ -23,6 +23,12 @@ export const LARGO_DE_LA_CLAVE_DEL_TOKEN = 8;
  */
 export const MINUTOS_PARA_CONTAR_COMO_REABIERTA = 10;
 
+/** Cuántas veces «Pagar» puede pedir una suscripción o un débito nuevos para la misma alta (diseño, sección 9, D52). */
+export const INTENTOS_DE_PAGO_MAXIMOS = 3;
+
+/** Cuánto espera la vuelta de un alta pagada por su correo de accesos antes de decir que se demoró (diseño, sección 9, D59). */
+export const MINUTOS_DE_UN_ENVIO_COLGADO = 10;
+
 /** Un token firmado de verdad mide unos 150 caracteres: lo que pasa de acá no es uno y no vale la pena decodificarlo. */
 const LARGO_MAXIMO_DEL_TOKEN = 512;
 const MILISEGUNDOS_POR_MINUTO = 60_000;

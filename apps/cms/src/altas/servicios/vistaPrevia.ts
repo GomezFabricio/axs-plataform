@@ -97,7 +97,7 @@ export async function conElAlta<T>(
 }
 
 /** Cuenta como volver a abrir una vista previa (D46, D60): la persona, más de 10 minutos después de crearla, la primera vez, y solo si vence. */
-function puedeReabrirse(alta: Alta, ahora: Date): boolean {
+export function puedeReabrirse(alta: Alta, ahora: Date): boolean {
   if (alta.origen !== "sola" || alta.venceEl === null || alta.venceEl === undefined) return false;
   if (alta.reabiertaEn !== null && alta.reabiertaEn !== undefined) return false;
   return ahora.getTime() - new Date(alta.createdAt).getTime() > MINUTOS_PARA_CONTAR_COMO_REABIERTA * MS_DE_UN_MINUTO;
@@ -122,7 +122,7 @@ async function reservarLaPruebaDeReapertura(req: PayloadRequest, prueba: PruebaD
  * Anota que alguien volvió a abrir la vista previa y la pasa a `diasDeLaVistaPrevia` **desde su creación** (D46), sin acortar un plazo
  * más largo que ya tuviera (pagar lo extiende). Devuelve el alta con lo que quedó.
  */
-async function reabrir(req: PayloadRequest, alta: Alta, ahora: Date): Promise<Alta> {
+export async function reabrir(req: PayloadRequest, alta: Alta, ahora: Date): Promise<Alta> {
   const { diasDeLaVistaPrevia } = await parametrosDeAltas(req);
   const hasta = new Date(alta.createdAt).getTime() + diasDeLaVistaPrevia * MS_DE_UN_DIA;
   const venceEl = new Date(Math.max(hasta, new Date(alta.venceEl as string).getTime())).toISOString();

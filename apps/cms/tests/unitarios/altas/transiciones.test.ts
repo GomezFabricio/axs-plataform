@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_DEL_ALTA, type ClaveDeEstadoDelAlta } from "@axs/cms-client/claves";
-import { cambiarEstado, TRANSICIONES_DEL_ALTA } from "@/altas/dominio/transiciones";
+import { anotarEnElHistorial, cambiarEstado, TRANSICIONES_DEL_ALTA } from "@/altas/dominio/transiciones";
 
 const AHORA = new Date("2027-01-10T15:30:00.000Z");
 
@@ -94,5 +94,32 @@ describe("cambiarEstado", () => {
     const alta = { estado: "vistaPrevia" as const };
     cambiarEstado(alta, "pagando", "pidió el pago", "sistema", AHORA);
     expect(alta.estado).toBe("vistaPrevia");
+  });
+});
+
+describe("anotarEnElHistorial", () => {
+  it("arma la entrada de algo que pasó sin cambiar de estado: de y a son el estado de hoy", () => {
+    expect(anotarEnElHistorial({ estado: "pagando" }, "pidió pagar de nuevo", "sistema", AHORA)).toEqual({
+      en: "2027-01-10T15:30:00.000Z",
+      de: "pagando",
+      a: "pagando",
+      porque: "pidió pagar de nuevo",
+      quien: "sistema",
+    });
+  });
+
+  it("tiene la misma forma que la entrada de un cambio de estado, para cualquier estado", () => {
+    for (const estado of ESTADOS_DEL_ALTA) {
+      const anotada = anotarEnElHistorial({ estado }, "x", "sistema", AHORA);
+      expect(Object.keys(anotada).sort(), estado).toEqual(["a", "de", "en", "porque", "quien"]);
+    }
+    const cambio = cambiarEstado({ estado: "vistaPrevia" }, "pagando", "x", "sistema", AHORA).entradaDelHistorial;
+    expect(Object.keys(anotarEnElHistorial({ estado: "pagando" }, "x", "sistema", AHORA)).sort()).toEqual(Object.keys(cambio).sort());
+  });
+
+  it("no cambia el alta que recibe", () => {
+    const alta = { estado: "pagando" as const };
+    anotarEnElHistorial(alta, "x", "sistema", AHORA);
+    expect(alta).toEqual({ estado: "pagando" });
   });
 });

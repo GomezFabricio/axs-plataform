@@ -25,15 +25,28 @@ export const LIMITES_POR_MINUTO = {
   desafio: { conDireccion: 20, sinDireccion: 200 },
   /** `GET /api/altas/opciones`: 60 por dirección (sección 15) y 600 para todos sin dirección. */
   opciones: { conDireccion: 60, sinDireccion: 600 },
+  /**
+   * `POST /api/altas/actual/pagar`: el límite de la dirección que se suma al de 5 por hora de la clave (sección 9, D52). Un pago legítimo
+   * son un par de pedidos; 10 por minuto por dirección y 60 para todos sin dirección es ajuste técnico contra abuso, no una decisión de negocio.
+   */
+  pagar: { conDireccion: 10, sinDireccion: 60 },
+  /** `POST /api/altas/actual/transferencia`: igual que `pagar`, por dirección. La clave suma el suyo. */
+  transferencia: { conDireccion: 10, sinDireccion: 60 },
+  /** `GET /api/altas/estado/<referencia>`: 60 por dirección (sección 15) y 600 para todos sin dirección. La vuelta consulta cada 3 segundos. */
+  estado: { conDireccion: 60, sinDireccion: 600 },
 } as const;
 
 export type RutaConLimite = keyof typeof LIMITES_POR_MINUTO;
 
+/** Cuánto dura la ventana de «Pagar» por clave: 5 por hora (diseño, sección 9, D52). */
+export const VENTANA_DE_PAGAR_MS = 60 * 60_000;
+
 /**
- * Cuántos pedidos por minuto admite cada ruta del enlace de un alta (diseño, sección 15): por la clave del enlace (`actual` y `paleta`)
- * o por el alta que dice el token (`vista`, que la lee el servidor de la aplicación genérica y por eso no puede contar por dirección).
+ * Cuántos pedidos admite cada ruta del enlace de un alta (diseño, sección 15): por la clave del enlace (`actual`, `paleta`, `pagar` y
+ * `transferencia`) o por el alta que dice el token (`vista`, que la lee el servidor de la aplicación genérica y por eso no puede contar por
+ * dirección). Por minuto, salvo `pagar`, que es por hora (`VENTANA_DE_PAGAR_MS`).
  */
-export const LIMITES_POR_CLAVE = { actual: 30, paleta: 10, vista: 120 } as const;
+export const LIMITES_POR_CLAVE = { actual: 30, paleta: 10, vista: 120, pagar: 5, transferencia: 10 } as const;
 
 export type RutaConLimitePorClave = keyof typeof LIMITES_POR_CLAVE;
 
@@ -42,7 +55,8 @@ export type RutaConLimitePorClave = keyof typeof LIMITES_POR_CLAVE;
  * id del alta, nunca la clave misma, así el limitador no guarda nada que abra una vista. Cada ruta cuenta en su propio prefijo.
  */
 export function limiteDeLaClave(ruta: RutaConLimitePorClave, identificador: string): { clave: string; tope: number; ventanaMs: number } {
-  return { clave: `alta:clave:${ruta}:${identificador}`, tope: LIMITES_POR_CLAVE[ruta], ventanaMs: VENTANA_POR_MINUTO_MS };
+  const ventanaMs = ruta === "pagar" ? VENTANA_DE_PAGAR_MS : VENTANA_POR_MINUTO_MS;
+  return { clave: `alta:clave:${ruta}:${identificador}`, tope: LIMITES_POR_CLAVE[ruta], ventanaMs };
 }
 
 /** Hextetos de una dirección IPv6 de 128 bits, o `null` si no lo es. Entiende `::` y un final IPv4 (`::ffff:192.0.2.1`). */

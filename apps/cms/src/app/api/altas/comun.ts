@@ -5,6 +5,7 @@ import { CABECERA_DE_LA_CLAVE_DEL_ALTA, leerCuerpoConTope, MENSAJES_DE_LOS_CAMPO
 import { respuestaDeDemasiadasSolicitudes } from "@/cobros/servicios/limites";
 import { MENSAJE_DEL_ENLACE_QUE_NO_VALE, MENSAJE_DEL_PEDIDO_NO_VALIDO } from "@/altas/textos";
 import { limiteDe, limiteDeLaClave } from "@/altas/servicios/limites";
+import type { MotivoDeUnRechazoDelPago, RechazoDelPago } from "@/altas/servicios/pagar";
 import type { RutaConLimite, RutaConLimitePorClave } from "@/altas/servicios/limites";
 import { cabecerasDeCors, conCabeceras } from "@/lib/cors";
 import { consultarRateLimit } from "@/lib/rateLimit";
@@ -69,6 +70,25 @@ export function respuestaSiPasoElLimiteDeLaClave(ruta: RutaConLimitePorClave, id
  */
 export function respuestaDelEnlaceQueNoVale(cors: Record<string, string>): NextResponse {
   return responderJson({ error: MENSAJE_DEL_ENLACE_QUE_NO_VALE }, 404, cors);
+}
+
+/** El estado HTTP de cada rechazo del pago o de la transferencia: lo que la persona puede arreglar es 4xx, lo que no, 503. */
+const ESTADO_DE_CADA_RECHAZO: Readonly<Record<MotivoDeUnRechazoDelPago, number>> = {
+  pagada: 409,
+  condicionesCambiaron: 409,
+  cuponNoVale: 400,
+  pagoEnCurso: 409,
+  intentos: 409,
+  noSePudoIniciar: 503,
+  proveedorNoRespondio: 503,
+  yaInformada: 409,
+  sinTransferencia: 409,
+  loQueSeInforma: 400,
+};
+
+/** La respuesta de un rechazo del pago: su estado y `{ error }` con el mensaje que lee la persona. */
+export function respuestaDeUnRechazoDelPago(rechazo: RechazoDelPago, cors: Record<string, string>): NextResponse {
+  return responderJson({ error: rechazo.mensaje }, ESTADO_DE_CADA_RECHAZO[rechazo.motivo], cors);
 }
 
 export type CuerpoJson = { estado: "leido"; datos: Record<string, unknown> } | { estado: "grande" } | { estado: "invalido" };

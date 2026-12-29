@@ -56,3 +56,17 @@ export function cambiarEstado(
   if (!esTransicionValida(alta.estado, a)) throw new Error(mensajeDeLaTransicionInvalida(alta.estado, a));
   return { estado: a, entradaDelHistorial: { en: ahora.toISOString(), de: alta.estado, a, porque, quien } };
 }
+
+/**
+ * La entrada del `historial` de algo que pasó **sin cambiar de estado** (un alta que vuelve a pedir el pago, una limpieza que no la
+ * venció): `de` y `a` son el estado de hoy. Con la misma forma que la de `cambiarEstado`, así ningún servicio arma una entrada a mano.
+ * No cambia el alta que recibe. `ahora` es el instante de la entrada; sin él, el de la máquina.
+ */
+export function anotarEnElHistorial(
+  alta: { estado: ClaveDeEstadoDelAlta },
+  porque: string,
+  quien: string,
+  ahora: Date = new Date(),
+): EntradaDelHistorialDelAlta {
+  return { en: ahora.toISOString(), de: alta.estado, a: alta.estado, porque, quien };
+}
