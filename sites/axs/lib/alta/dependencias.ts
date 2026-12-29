@@ -1,5 +1,6 @@
 import {
   cambiarPaletaDelAlta,
+  consultarEstadoDelAlta,
   cotizar,
   crearAlta,
   informarTransferenciaDelAlta,
@@ -10,6 +11,7 @@ import {
   type AltaCreada,
   type ConsultaGuardada,
   type DesafioDelAlta,
+  type EstadoDelAlta,
   type PaletaCambiada,
   type PagoIniciado,
   type PedidoDeAlta,
@@ -88,4 +90,17 @@ export function dependenciasDelPagoReales(): DependenciasDelPago {
     resolver: resolverEnUnTrabajador,
     esperaMinimaMs: ESPERA_MINIMA_DEL_DESAFIO_MS,
   };
+}
+
+/**
+ * Lo que la pantalla de `/alta/listo/<referencia>` le pide al mundo: el estado del alta por su referencia, que es pública y no lleva la
+ * clave. El navegador llama al CMS directo (la página de servidor no le pregunta nada: todas las visitas comparten la dirección del servidor
+ * de Axs y el CMS limita por dirección). Los tests pasan la suya; la página, que no puede pasar funciones, deja las reales.
+ */
+export interface DependenciasDeLaVuelta {
+  consultarEstado(referencia: string): Promise<EstadoDelAlta>;
+}
+
+export function dependenciasDeLaVueltaReales(): DependenciasDeLaVuelta {
+  return { consultarEstado: (referencia) => consultarEstadoDelAlta(referencia, opcionesDelCms()) };
 }

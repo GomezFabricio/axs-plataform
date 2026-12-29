@@ -191,6 +191,31 @@ export const TEXTOS_DEL_SITIO = {
       noSePudo: "No pudimos avisar de tu transferencia. Probá de nuevo.",
       cambiarElMedio: "Elegir otro medio de pago",
     },
+    /** La vuelta del pago, `/alta/listo/<referencia>` (tarea 17): lo que dice cada estado del CMS, y nada más que eso. */
+    vuelta: {
+      titulo: "Tu pago",
+      /** Antes de la primera respuesta del CMS, y sin JavaScript: no se afirma ningún estado. */
+      revisando: "Revisando tu pago…",
+      sinJavaScript: "Para ver cómo sigue tu pago, activá JavaScript en tu navegador.",
+      esperandoPago: "Estamos esperando que se confirme tu pago. Esta página se actualiza sola.",
+      esperandoTransferencia: "Tu transferencia está esperando la confirmación de Axs. Axs la confirma en el día hábil y te llegan los accesos por correo.",
+      /** `{correo}` es el que devuelve el CMS, con la parte del medio tapada (`l***@correo.com`). */
+      pagado: "Tu pago está confirmado. Estamos mandando tus accesos a {correo}.",
+      pagadoSinCorreo: "Tu pago está confirmado. Estamos mandando tus accesos.",
+      accesosEnviados: "Te mandamos los accesos a {correo}.",
+      accesosEnviadosSinCorreo: "Te mandamos los accesos por correo.",
+      revisarNoDeseado: "Si no los ves en unos minutos, revisá la carpeta de correo no deseado.",
+      accesosDemorados: "Hubo una demora con tus accesos. Axs te escribe en el día.",
+      /** El título de un pago rechazado es el de `pago.rechazo.tituloGeneral`: esta ruta no sabe el motivo, que solo ve quien tiene la clave. */
+      rechazado: {
+        volver: "Volver a mi vista previa",
+        sinVista: "No encontramos tu vista previa en este navegador. Armá otra en un minuto, con las mismas cuatro preguntas.",
+        empezarDeNuevo: "Armar otra vista previa",
+      },
+      sinConexion: "No pudimos revisar el estado ahora. Seguimos intentando.",
+      dejamosDeRevisar: "Dejamos de revisar solos. Si seguís acá, revisá de nuevo.",
+      revisarDeNuevo: "Revisar de nuevo",
+    },
     /** La pantalla cuando el CMS no responde: el límite de una página de Next es mostrar esto con un 500, que es lo que ve un buscador. */
     noRespondio: {
       titulo: "No pudimos cargar esta página.",
