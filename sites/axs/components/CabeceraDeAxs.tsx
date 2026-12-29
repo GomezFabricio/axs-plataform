@@ -20,7 +20,7 @@ export function CabeceraDeAxs({ children }: { children?: ReactNode }) {
       {children}
       <a
         href={RUTA_DEL_ARREPENTIMIENTO}
-        className="inline-flex min-h-11 items-center rounded-[var(--radio-sm)] border border-[var(--borde)] px-4 text-sm font-medium text-[var(--acento-texto)] no-underline transition-colors duration-150 ease-out hover:bg-[var(--acento-suave)]"
+        className="inline-flex min-h-11 items-center rounded-[var(--radio-sm)] border border-[var(--borde)] px-4 text-sm font-medium text-[var(--acento-texto)] no-underline hover:bg-[var(--acento-suave)]"
       >
         {TEXTOS_DEL_SITIO.arrepentimiento}
       </a>
