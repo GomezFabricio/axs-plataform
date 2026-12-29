@@ -27,6 +27,11 @@ describe("el registro de pedidos del servidor de desarrollo", () => {
     expect(ignora("/vista-previa/no-disponible")).toBe(true);
   });
 
+  it("no escribe el token de la vista del alta: /vista-previa/alta?token=... tampoco se registra (proyecto 6, tarea 15)", () => {
+    expect(ignora("/vista-previa/alta?token=abc.def")).toBe(true);
+    expect(ignora("/vista-previa/alta")).toBe(true);
+  });
+
   it("el resto de los pedidos sigue registrándose", () => {
     expect(ignora("/")).toBe(false);
     expect(ignora("/robots.txt")).toBe(false);

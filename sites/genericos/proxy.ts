@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { origenDelPanel } from "@axs/secciones/panel";
+import { origenDelPanel, origenDelSitioDeAxs } from "@axs/secciones/panel";
 import { COOKIE_DE_VISTA_PREVIA, COOKIE_DEL_MODO_BORRADOR } from "@/lib/cookiesDeLaVistaPrevia";
 import { resolverSlug } from "@/lib/host";
 
@@ -26,6 +26,9 @@ const COOKIES_DE_LA_VISTA_PREVIA = [COOKIE_DE_VISTA_PREVIA, COOKIE_DEL_MODO_BORR
 
 /** La página que el panel enmarca al costado del editor (tarea 9b). Solo esa dirección: la ruta de contenido que llama no es una página. */
 const RUTA_DE_LA_VISTA_AL_COSTADO = "/vista-previa/en-vivo";
+
+/** La página que el sitio de Axs enmarca dentro de `/alta/<clave>` (proyecto 6, tarea 15): el borrador de un alta sin pagar. Solo esa dirección. */
+const RUTA_DE_LA_VISTA_DEL_ALTA = "/vista-previa/alta";
 
 /** Si el pedido es de la vista previa: una ruta de `/vista-previa` o cualquier página pedida con una vista previa abierta (la portada con el borrador). */
 function esDeLaVistaPrevia(pedido: NextRequest): boolean {
@@ -62,6 +65,22 @@ function encabezadosDeLaVistaAlCostado(): Readonly<Record<string, string>> {
   };
 }
 
+/**
+ * Quién puede enmarcar la vista del alta: solo el sitio de Axs (`URL_DEL_SITIO_DE_AXS`), que se lee en cada pedido (no al construir).
+ * Sin una dirección que valga, nadie. Como la vista al costado del editor, sin `X-Frame-Options` cuando hay quien la enmarque. Además
+ * no se indexa por la cabecera (la página lo dice también): el borrador de un alta sin pagar nunca es público.
+ */
+function encabezadosDeLaVistaDelAlta(): Readonly<Record<string, string>> {
+  const axs = origenDelSitioDeAxs();
+  if (axs === undefined) return { ...ENCABEZADOS_DE_LA_VISTA_PREVIA, "X-Robots-Tag": "noindex, nofollow" };
+  return {
+    "Content-Security-Policy": `frame-ancestors ${axs}`,
+    "Cache-Control": ENCABEZADOS_DE_LA_VISTA_PREVIA["Cache-Control"]!,
+    "Referrer-Policy": ENCABEZADOS_DE_LA_VISTA_PREVIA["Referrer-Policy"]!,
+    "X-Robots-Tag": "noindex, nofollow",
+  };
+}
+
 function reescribirA(pedido: NextRequest, camino: string, conConsulta = true): NextResponse {
   const destino = new URL(camino, pedido.url);
   if (conConsulta) destino.search = pedido.nextUrl.search;
@@ -76,7 +95,8 @@ export function proxy(pedido: NextRequest): NextResponse {
   if (slug !== null) {
     const respuesta = reescribirA(pedido, ruta === "/" ? `/s/${slug}` : `/s/${slug}${ruta}`);
     if (esDeLaVistaPrevia(pedido)) {
-      const encabezados = ruta === RUTA_DE_LA_VISTA_AL_COSTADO ? encabezadosDeLaVistaAlCostado() : ENCABEZADOS_DE_LA_VISTA_PREVIA;
+      const encabezados =
+        ruta === RUTA_DE_LA_VISTA_AL_COSTADO ? encabezadosDeLaVistaAlCostado() : ruta === RUTA_DE_LA_VISTA_DEL_ALTA ? encabezadosDeLaVistaDelAlta() : ENCABEZADOS_DE_LA_VISTA_PREVIA;
       for (const [nombre, valor] of Object.entries(encabezados)) respuesta.headers.set(nombre, valor);
     }
     return respuesta;
