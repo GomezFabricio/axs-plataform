@@ -853,3 +853,38 @@ el 503 es el único punto que pide cambiar de mecanismo. [Propuesta]
   compartían la dirección del servidor de Axs ante el límite de 60 por minuto del CMS, y la 61.ª cerraba la puerta a todas. Una falla no se guarda.
 - **Al pasar de las preguntas a la consulta, el foco va al título de la consulta** y el aviso se anuncia en una región `role="status"`
   que ya estaba dibujada antes del cambio.
+
+## D83: La prueba de punta a punta y las reglas rotas a propósito (2026-12-29)
+
+**Qué:** la tarea 20 dejó `apps/cms/tests/integracion/altas/punta-a-punta.test.ts` y esto es lo que se encontró.
+
+- **El test de punta a punta** recorre por las rutas reales el formulario (desafío, prueba de trabajo, crear), el resumen y la vista, el
+  cambio de paleta, el pago, el aviso de pago firmado por la ruta de Mercado Pago, los accesos, entrar con la provisoria y elegir otra,
+  «Primeros pasos», reemplazar el ejemplo, publicar y el contenido público (200). Hay tres recorridos: tarjeta con cupón, transferencia que
+  Axs confirma con `cobros.confirmarTransferencias`, y el alta que arma Axs desde el panel. No registra ningún oyente ni llama a
+  `entregarAccesos`: quien crea la cuenta es el oyente que registra `payload.config.ts`. Sin esa línea fallan los cuatro tests del archivo
+  (`expected 'pagando' to be 'pagada'`). Para que el correo de accesos salga y se pueda leer, el test reemplaza `payload.email` y
+  `payload.sendEmail` de su proceso por un adaptador que guarda cada mensaje (con el de la consola el 5 no manda nada, D67).
+- **El paso 3 (navegador) llegó hasta «Pagar»**, como dice D75, sin `--experimental-https`: baja `mkcert` e instala una autoridad certificadora
+  local en el llavero de la máquina, un cambio de seguridad que Fabricio no aprobó. Se hizo con el Chromium de Playwright, el CMS en 3101, la
+  aplicación genérica en 3102 y el sitio de Axs en 3106, sobre una base `axs_verif_t20` que se borró al terminar. Se vio: el formulario con
+  teclado solo y la reducción de movimiento pedida (rubro, nombre, marca, colores), la vista dentro del marco, el cambio de paleta, la
+  confirmación del correo y «Pagar», que responde `No pudimos iniciar el pago. Escribinos.` por tarjeta y por transferencia (la vuelta
+  `http://` no pasa la regla del 5), la pantalla de la vuelta (`Estamos esperando que se confirme tu pago.`) y «Altas» del panel de Axs con
+  las dos vistas previas en `Pagando`. **No se pudo hacer «Restablecer» sobre la persona creada:** sin un pago no nace ninguna (una cortesía
+  tampoco la entrega: no anota `suscripcionActivada`), así que el recorrido de la persona entrando al panel lo cubre solo el test de punta a
+  punta. Dos cosas del navegador, sin cambios: el marco recorta a la derecha el párrafo de la portada de marca personal con 1440 de ancho
+  (`muchas ganas d…`), y en desarrollo Next dibuja su botón de herramientas dentro de la vista.
+- **Reglas rotas a propósito** (una por vez, sobre el árbol de trabajo, revertida cada una; `git diff` vacío entre una y otra). Se rompieron 26
+  formas de las 22 reglas de la lista; el nombre de cada test que falla está en el informe de la tarea. Dos no las notó ningún test:
+  - **La ruta pública de `nueva` mirando la sesión** (con una sesión de Axs saltea las barreras anti-bots): el test de la sesión solo mandaba
+    un pedido bueno. Se sumó un test (`con la sesión de una persona de Axs, las barreras anti-bots valen igual…`), visto fallar con la ruptura.
+  - **El desafío de un solo uso sin la lectura previa de la huella en la base** (`contar` en `crearAlta`): no cambia nada que se vea. La
+    reserva en memoria y el índice único de `huellaDelDesafio` dan el mismo rechazo, y cada una por separado sí la nota un test (sin la
+    reserva y sin el índice fallan los suyos). Se deja como una defensa repetida a propósito: es la que vale tras reiniciar el proceso.
+- Del plan, dos reglas cambiaron de forma y se rompió la actual: la clave del alta viaja en `X-Clave-Del-Alta` (no en un cuerpo) y el desafío
+  se gasta por su huella más la reserva en memoria de `pruebasGastadas.ts` (ya no hay un único índice).
+
+**Por qué:** una prueba de punta a punta que no falla sin el oyente no prueba que esté conectado, y una regla que ningún test nota no está
+protegida. **Si está mal:** el recorrido del navegador hasta la persona entrando al panel queda pendiente hasta que el sitio de Axs corra con
+`https` (proyecto 8) o el 5 acepte `http://localhost` fuera de producción, que decide Fabricio. [Propuesta]
