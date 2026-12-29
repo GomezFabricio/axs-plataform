@@ -57,8 +57,11 @@ describe("los estados del alta", () => {
     expect(ESTADOS_DEL_ALTA).toEqual(["vistaPrevia", "pagando", "pagada", "vencida", "descartada", "consulta", "contactada"]);
   });
 
-  it("el tipo es la unión de la lista: una sola", () => {
-    expectTypeOf<ClaveDeEstadoDelAlta>().toEqualTypeOf<(typeof ESTADOS_DEL_ALTA)[number]>();
+  it("el tipo es la unión literal de los siete estados (sin `as const` sería `string`)", () => {
+    // Lo comprueba `tsc` sobre los tests (`pnpm typecheck`).
+    expectTypeOf<ClaveDeEstadoDelAlta>().toEqualTypeOf<
+      "vistaPrevia" | "pagando" | "pagada" | "vencida" | "descartada" | "consulta" | "contactada"
+    >();
   });
 });
 
@@ -317,8 +320,10 @@ describe("direccionDelAlta", () => {
 });
 
 describe("los tipos", () => {
-  it("una clave de color se puede usar como ClaveDeColor", () => {
-    const colores: readonly ClaveDeColor[] = OPCIONES_DE_COLOR.map((opcion) => opcion.clave);
-    expect(colores).toHaveLength(9);
+  it("una clave de color es la unión literal de los nueve colores (sin `as const` sería `string`)", () => {
+    // Lo comprueba `tsc` sobre los tests (`pnpm typecheck`).
+    expectTypeOf<ClaveDeColor>().toEqualTypeOf<
+      "rosa" | "rojo" | "naranja" | "amarillo" | "verde" | "celeste" | "azul" | "violeta" | "gris"
+    >();
   });
 });
