@@ -526,15 +526,38 @@ describe("vencerAlta: lo que es de Axs y lo que no es del alta (ronda 1)", () =>
     expect(deps.correo.enviados).toEqual([]);
   });
 
-  it("una suscripción de Axs a nombre de otro correo, sobre un alta que ya estaba pagando y todavía sin suscripción guardada, tampoco es del alta", async () => {
-    const alta = await altaNueva(deps, payload, { correo: `pagando-${Date.now()}@ejemplo.invalid` });
+  it("una suscripción de Axs con el correo del alta pero sin la dirección de vuelta del alta, sobre un alta que ya estaba pagando y sin suscripción guardada, tampoco es del alta", async () => {
+    const correo = `pagando-${Date.now()}@ejemplo.invalid`;
+    const alta = await altaNueva(deps, payload, { correo });
     await escribirAlta(alta.altaId, { estado: "pagando" });
-    await crearSuscripcion({ id: alta.clientaId }, { estado: "pendiente", pagadoHasta: null, inicioDelServicio: null, correoDelPagador: "otra.persona@ejemplo.invalid" });
+    await crearSuscripcion(
+      { id: alta.clientaId },
+      { estado: "pendiente", pagadoHasta: null, inicioDelServicio: null, correoDelPagador: correo, urlDeRetorno: `${SITIO_DE_AXS}/alta/listo/otraalta2345678901234567` },
+    );
 
     expect(await vencerAlta(payload, alta.altaId, deps, enHoras(25))).toEqual({ salteada: "tocadaPorAxs" });
 
     expect(await existe("sitios", alta.sitioId)).toBe(true);
     expect(vi.mocked(descartarSuscripcionPendiente)).not.toHaveBeenCalled();
+  });
+
+  it("un pagador que cambió de método y de correo entre dos intentos igual tiene su alta limpiada (la segunda pendiente, o también descartada)", async () => {
+    for (const segundaDescartada of [false, true]) {
+      const alta = await altaConPagoPedido();
+      const segundo = await pagarAlta(payload, alta.clave, pedidoDePago({ medio: "transferencia" }), deps);
+      expect(segundo.estado).toBe("iniciado");
+      const [primera, segunda] = await suscripcionesDe(alta.clientaId);
+      expect(primera).toMatchObject({ estado: "dadaDeBaja", motivoDeBaja: "descartada" });
+      expect(primera!.correoDelPagador).not.toBe(segunda!.correoDelPagador);
+      if (segundaDescartada) await descartarSuscripcionPendiente(await peticionDeSistema(), segunda!.id, deps);
+      vi.mocked(descartarSuscripcionPendiente).mockClear();
+
+      expect(await vencerAlta(payload, alta.altaId, deps, enHoras(73))).toBe("vencida");
+
+      expect(await existe("sitios", alta.sitioId)).toBe(false);
+      expect(await leerAlta(alta.altaId)).toMatchObject({ estado: "vencida", nombre: null, marca: null, venciendoDesde: null });
+      expect((await payload.findByID({ collection: "clientas", id: alta.clientaId, depth: 0, overrideAccess: true })).anonimizadaEn).toBeTruthy();
+    }
   });
 
   it("un rechazo de B3 sobre una suscripción que no está paga no entrega accesos (pendiente, o terminada por otro motivo)", async () => {

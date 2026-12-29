@@ -108,17 +108,30 @@ function estaTerminada(suscripcion: Pick<Suscripcion, "estado">): boolean {
 }
 
 /**
+ * ¿Vuelve a este alta? `pagar` arma la dirección de vuelta de toda suscripción que crea con la referencia del alta
+ * (`<sitio de Axs>/alta/listo/<referencia>`) y `iniciarSuscripcion` la guarda: es lo único que `pagar` siempre escribe y que Axs, al crear
+ * una suscripción desde «Cobros», no tiene por qué escribir. A diferencia del correo, no cambia entre un intento y otro. Se compara el
+ * camino y no el origen, que puede cambiar con el entorno.
+ */
+function vuelveAEsteAlta(suscripcion: Pick<Suscripcion, "urlDeRetorno">, referencia: string): boolean {
+  if (suscripcion.urlDeRetorno === null || suscripcion.urlDeRetorno === undefined) return false;
+  try {
+    return new URL(suscripcion.urlDeRetorno).pathname === `/alta/listo/${referencia}`;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * ¿La armó el alta? Solo lo que se puede **probar**, porque lo que no es del alta es de Axs y la limpieza no lo borra (D50). Una cortesía
  * nunca es del alta. Lo es la de ahora (`alta.suscripcion`). Y lo son las que `pagar` armó y todavía no guardó, o que se descartaron al
  * cambiar de idea, **solo si** el alta ya estaba `pagando` (`pagar` la pasa a `pagando` antes de `iniciarSuscripcion`; en `vistaPrevia`
- * toda suscripción del cliente la armó Axs, por ejemplo desde «Cobros») y si es a nombre del correo que la persona dio al pagar.
+ * toda suscripción del cliente la armó Axs, por ejemplo desde «Cobros») y la suscripción vuelve a este alta (`vuelveAEsteAlta`).
  */
-function esDelAlta(suscripcion: Suscripcion, alta: Pick<Alta, "estado" | "correo">, delAlta: number | undefined): boolean {
+function esDelAlta(suscripcion: Suscripcion, alta: Pick<Alta, "estado" | "referencia">, delAlta: number | undefined): boolean {
   if (suscripcion.medio === "cortesia") return false;
   if (delAlta !== undefined && suscripcion.id === delAlta) return true;
-  if (alta.estado !== "pagando") return false;
-  const correo = alta.correo?.trim().toLowerCase() ?? "";
-  if (correo === "" || suscripcion.correoDelPagador?.trim().toLowerCase() !== correo) return false;
+  if (alta.estado !== "pagando" || !vuelveAEsteAlta(suscripcion, alta.referencia)) return false;
   if (suscripcion.estado === "dadaDeBaja" && suscripcion.motivoDeBaja === "descartada") return true;
   return delAlta === undefined && !estaTerminada(suscripcion);
 }
