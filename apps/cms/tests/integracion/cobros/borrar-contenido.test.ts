@@ -645,13 +645,15 @@ describe("un cliente borrado no vuelve a tener suscripción (ronda 1)", () => {
 
     const borrado = borrarContenido(req, caso.suscripcion.id, deps);
     await frenado;
-    const alta = iniciarSuscripcion(req, { ...pedido(caso.clienta), plan: "generico" }, deps);
+    // El manejo del rechazo se pone al crear el alta: apenas el borrado suelta el candado, el alta se niega mientras el borrado todavía
+    // termina sus pasos de después, y un rechazo sin manejar en ese rato hace salir con error a toda la corrida.
+    const alta = expect(iniciarSuscripcion(req, { ...pedido(caso.clienta), plan: "generico" }, deps)).rejects.toThrow(MENSAJE_DE_UN_CLIENTE_BORRADO);
     // El alta tiene tiempo de sobra para entrar si nadie la frena.
     await new Promise((resolver) => setTimeout(resolver, 400));
     soltar();
 
     await expect(borrado).resolves.toMatchObject({ personasBorradas: 1 });
-    await expect(alta).rejects.toThrow(MENSAJE_DE_UN_CLIENTE_BORRADO);
+    await alta;
     const { totalDocs } = await payload.count({
       collection: "suscripciones",
       where: { and: [{ clienta: { equals: caso.clienta.id } }, { estado: { not_in: ["dadaDeBaja", "borrada"] } }] },
