@@ -132,7 +132,8 @@ function esDelAlta(suscripcion: Suscripcion, alta: Pick<Alta, "estado" | "refere
   if (delAlta !== undefined && suscripcion.id === delAlta) return true;
   if (alta.estado !== "pagando" || !vuelveAEsteAlta(suscripcion, alta.referencia)) return false;
   if (suscripcion.estado === "dadaDeBaja" && suscripcion.motivoDeBaja === "descartada") return true;
-  return delAlta === undefined && !estaTerminada(suscripcion);
+  // Aunque el alta ya apunte a otra: si `pagar` se cortó entre crear la nueva y guardarla, `alta.suscripcion` sigue en la descartada.
+  return !estaTerminada(suscripcion);
 }
 
 async function leerElContexto(req: PayloadRequest, alta: Alta, clientaId: number): Promise<ContextoDelCliente> {

@@ -560,6 +560,25 @@ describe("vencerAlta: lo que es de Axs y lo que no es del alta (ronda 1)", () =>
     }
   });
 
+  it("si el proceso se cortó antes de guardar la suscripción nueva (el alta sigue apuntando a la descartada), la nueva sigue siendo del alta y se limpia", async () => {
+    const alta = await altaConPagoPedido();
+    const [primera] = await suscripcionesDe(alta.clientaId);
+    // La segunda «Pagar» (otro método) descartó la primera y creó la segunda; el paso 3 no llegó a guardarla.
+    expect((await pagarAlta(payload, alta.clave, pedidoDePago({ medio: "transferencia" }), deps)).estado).toBe("iniciado");
+    const [descartada, nueva] = await suscripcionesDe(alta.clientaId);
+    expect(descartada).toMatchObject({ id: primera!.id, estado: "dadaDeBaja", motivoDeBaja: "descartada" });
+    expect(nueva).toMatchObject({ estado: "pendiente" });
+    await escribirAlta(alta.altaId, { suscripcion: primera!.id });
+    vi.mocked(descartarSuscripcionPendiente).mockClear();
+
+    expect(await vencerAlta(payload, alta.altaId, deps, enHoras(73))).toBe("vencida");
+
+    expect(vi.mocked(descartarSuscripcionPendiente)).toHaveBeenCalledWith(expect.anything(), nueva!.id, deps);
+    expect(await existe("sitios", alta.sitioId)).toBe(false);
+    expect(await leerAlta(alta.altaId)).toMatchObject({ estado: "vencida", nombre: null, marca: null, venciendoDesde: null });
+    expect((await payload.findByID({ collection: "clientas", id: alta.clientaId, depth: 0, overrideAccess: true })).anonimizadaEn).toBeTruthy();
+  });
+
   it("un rechazo de B3 sobre una suscripción que no está paga no entrega accesos (pendiente, o terminada por otro motivo)", async () => {
     for (const terminada of [false, true]) {
       const alta = await altaConPagoPedido();
