@@ -15,6 +15,8 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
  */
 
 const REGISTRO = migracionDelTramo(migracionesEntre("_registro_contenido_borrado", "_registro_contenido_borrado"), "_registro_contenido_borrado");
+/** Suma `correoDePersona` al mismo tipo (D73): `REGISTRO.down` lo rearma con la lista de antes, así que la de los permisos de altas baja antes y sube después. */
+const ALTAS = migracionDelTramo(migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"), "_permisos_de_altas_valores");
 const MENSAJE = "No se puede revertir el registro del contenido borrado: la tabla «cambios_de_acceso» tiene datos. Revertir borraría cobros o registros.";
 const VALORES_DE_ANTES = ["perfilCreado", "perfilEditado", "perfilBorrado", "perfilesDePersona", "alcanceDePersona", "claveProvisoria"];
 
@@ -53,14 +55,16 @@ async function unaEntrada(): Promise<() => Promise<void>> {
 
 describe("la migración del registro del contenido borrado", () => {
   it("va después de los pedidos de arrepentimiento y antes de la franja del débito sin autorizar, que baja antes", () => {
-    expect(migrations.at(-3)?.name).toBe(REGISTRO.name);
-    expect(migrations.at(-4)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-4)?.name).toBe(REGISTRO.name);
+    expect(migrations.at(-5)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
   });
 
   it("el tipo de la acción suma contenidoBorrado detrás de los que ya tenía", async () => {
-    expect(await valoresDelTipo()).toEqual([...VALORES_DE_ANTES, "contenidoBorrado"]);
+    // La de los permisos de altas suma `correoDePersona` detrás de él.
+    expect((await valoresDelTipo()).filter((valor) => valor !== "correoDePersona")).toEqual([...VALORES_DE_ANTES, "contenidoBorrado"]);
   });
 
   it("la comprobación mira cada columna que usa el tipo de la acción", async () => {
@@ -77,12 +81,14 @@ describe("la migración del registro del contenido borrado", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    await ALTAS.down(argumentos);
     await REGISTRO.down(argumentos);
     let revertido: string[];
     try {
       revertido = await valoresDelTipo();
     } finally {
       await REGISTRO.up(argumentos);
+      await ALTAS.up(argumentos);
     }
 
     expect(revertido).toEqual(VALORES_DE_ANTES);

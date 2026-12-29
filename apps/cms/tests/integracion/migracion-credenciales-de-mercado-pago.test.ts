@@ -25,6 +25,9 @@ vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 const CREDENCIALES = migracionDelTramo(migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"), "_credenciales_de_mercado_pago");
 const FRANJA = migracionDelTramo(migracionesEntre("_franja_del_debito_sin_autorizar", "_franja_del_debito_sin_autorizar"), "_franja_del_debito_sin_autorizar");
+/** Los permisos de altas (D71) suman valores al mismo tipo, al final: `CREDENCIALES.down` lo rearma con la lista de antes, así que esa baja antes y sube después. */
+const ALTAS = migracionDelTramo(migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"), "_permisos_de_altas_valores");
+const PERMISOS_DE_ALTAS = ["altas.ver", "altas.administrar"];
 const PERMISOS_DE_ANTES_AL_FINAL = ["cobros.administrar", "cobros.confirmarTransferencias", "precios.editar", "cupones.editar"];
 
 let payload: Payload;
@@ -68,14 +71,15 @@ async function conCredencialesGuardadas(prueba: () => Promise<void>): Promise<vo
 }
 
 describe("la migración de las credenciales de Mercado Pago", () => {
-  it("es la última registrada, después de la franja del débito sin autorizar: la primera que baja", () => {
-    expect(migrations.at(-1)?.name).toBe(CREDENCIALES.name);
-    expect(migrations.at(-2)?.name).toBe(FRANJA.name);
+  it("va después de la franja del débito sin autorizar y antes de los permisos de altas, la última registrada, que baja antes", () => {
+    expect(migrations.at(-2)?.name).toBe(CREDENCIALES.name);
+    expect(migrations.at(-3)?.name).toBe(FRANJA.name);
+    expect(migrations.at(-1)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
   });
 
   it("crea la tabla del global y suma el permiso y el objeto del registro a sus tipos", async () => {
     expect(await existeLaTabla()).toBe(true);
-    const permisos = await valoresDe("enum_perfiles_permisos");
+    const permisos = (await valoresDe("enum_perfiles_permisos")).filter((valor) => !PERMISOS_DE_ALTAS.includes(valor));
     expect(permisos.slice(-5)).toEqual(["cobros.administrar", "cobros.confirmarTransferencias", "cobros.configurarCredenciales", "precios.editar", "cupones.editar"]);
     expect(await valoresDe("enum_cambios_de_parametros_objeto")).toEqual(["parametros", "listaDePrecios", "credencialesDeMercadoPago"]);
   });
@@ -99,12 +103,14 @@ describe("la migración de las credenciales de Mercado Pago", () => {
     const argumentos = await argumentosDeMigracion(payload);
     const antes = await esquema();
 
+    await ALTAS.down(argumentos);
     await CREDENCIALES.down(argumentos);
     let revertido: { tabla: boolean; permisos: string[]; objetos: string[] };
     try {
       revertido = { tabla: await existeLaTabla(), permisos: await valoresDe("enum_perfiles_permisos"), objetos: await valoresDe("enum_cambios_de_parametros_objeto") };
     } finally {
       await CREDENCIALES.up(argumentos);
+      await ALTAS.up(argumentos);
     }
 
     expect(revertido.tabla).toBe(false);

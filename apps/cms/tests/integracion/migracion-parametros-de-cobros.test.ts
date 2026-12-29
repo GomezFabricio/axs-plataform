@@ -26,6 +26,8 @@ const FRANJA_DEL_DEBITO = migracionDelTramo(
 );
 /** Suma un valor al tipo del objeto del registro (tarea 25, D92): `PARAMETROS.down` suelta la tabla y el tipo, así que baja antes y sube después. */
 const CREDENCIALES = migracionDelTramo(migracionesEntre("_credenciales_de_mercado_pago", "_credenciales_de_mercado_pago"), "_credenciales_de_mercado_pago");
+/** Suma valores a dos tipos enumerados (permisos de altas, D71): `PARAMETROS.down` rearma el del registro de parámetros, así que baja antes y sube después. */
+const ALTAS = migracionDelTramo(migracionesEntre("_permisos_de_altas_valores", "_permisos_de_altas_valores"), "_permisos_de_altas_valores");
 const MENSAJE =
   "No se puede revertir el registro de cambios de parámetros: la tabla «cambios_de_parametros» tiene datos. Revertir borraría cobros o registros.";
 
@@ -82,20 +84,21 @@ async function quitarEntrada(id: number): Promise<void> {
 
 describe("la migración de los parámetros de cobros", () => {
   it("va después de la de las listas de precios y los cupones y antes de las de las suscripciones y los cobros, la cortesía de las clientas, los datos del pagador, el link de los cobros, la resolución de las transferencias, los avisos que no salieron, los intentos de cancelar, el diseño empezado, los pedidos de arrepentimiento y el registro del contenido borrado, que es la última registrada", () => {
-    expect(migrations.at(-13)?.name).toBe(PARAMETROS.name);
-    expect(migrations.at(-14)?.name.endsWith("_listas_y_cupones")).toBe(true);
-    expect(migrations.at(-12)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
-    expect(migrations.at(-11)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
-    expect(migrations.at(-10)?.name.endsWith("_datos_del_pagador")).toBe(true);
-    expect(migrations.at(-9)?.name.endsWith("_link_de_los_cobros")).toBe(true);
-    expect(migrations.at(-8)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_diseno_empezado")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-14)?.name).toBe(PARAMETROS.name);
+    expect(migrations.at(-15)?.name.endsWith("_listas_y_cupones")).toBe(true);
+    expect(migrations.at(-13)?.name.endsWith("_suscripciones_y_cobros")).toBe(true);
+    expect(migrations.at(-12)?.name.endsWith("_cortesia_de_las_clientas")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_datos_del_pagador")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_link_de_los_cobros")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_resolucion_de_las_transferencias")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_avisos_que_no_salieron")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_diseno_empezado")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
   });
 
   it("crea las 41 columnas del grupo cobros en `parametros` y la tabla del registro, vacía", async () => {
@@ -112,7 +115,8 @@ describe("la migración de los parámetros de cobros", () => {
     const antes = await esquema();
 
     // La de los pedidos de arrepentimiento y la de la franja del débito suman columnas a `parametros`, y la de las credenciales un valor al
-    // tipo del registro: bajan antes y suben después.
+    // tipo del registro: bajan antes y suben después. La de los permisos de altas es la última registrada: baja primera y sube última.
+    await ALTAS.down(argumentos);
     await CREDENCIALES.down(argumentos);
     await FRANJA_DEL_DEBITO.down(argumentos);
     await PEDIDOS_DE_ARREPENTIMIENTO.down(argumentos);
@@ -125,6 +129,7 @@ describe("la migración de los parámetros de cobros", () => {
       await PEDIDOS_DE_ARREPENTIMIENTO.up(argumentos);
       await FRANJA_DEL_DEBITO.up(argumentos);
       await CREDENCIALES.up(argumentos);
+      await ALTAS.up(argumentos);
     }
 
     expect(sinNada).toEqual([false, 0]);

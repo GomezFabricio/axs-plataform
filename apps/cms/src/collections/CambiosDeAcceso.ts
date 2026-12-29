@@ -55,6 +55,8 @@ export const CambiosDeAcceso: CollectionConfig = {
         { label: "Contraseña provisoria", value: "claveProvisoria" },
         // «Borrar el contenido» de un cliente (cobros, sección 14): quién lo hizo y el id del cliente en `despues`.
         { label: "Contenido borrado", value: "contenidoBorrado" },
+        // «Cambiar el correo» de una persona después de entregarle los accesos de un alta (alta con vista previa, D53 y D73).
+        { label: "Correo de una persona", value: "correoDePersona" },
       ],
     },
     {

@@ -2267,6 +2267,8 @@ export interface Perfil {
         | 'cobros.configurarCredenciales'
         | 'precios.editar'
         | 'cupones.editar'
+        | 'altas.ver'
+        | 'altas.administrar'
       )[]
     | null;
   /**
@@ -2293,7 +2295,8 @@ export interface CambiosDeAcceso {
     | 'perfilesDePersona'
     | 'alcanceDePersona'
     | 'claveProvisoria'
-    | 'contenidoBorrado';
+    | 'contenidoBorrado'
+    | 'correoDePersona';
   autor?: (number | null) | Usuario;
   /**
    * El cambio lo hizo el sistema, no una persona.

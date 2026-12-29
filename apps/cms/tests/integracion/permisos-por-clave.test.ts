@@ -633,12 +633,15 @@ const CASOS = {
 } as Record<ClavePermiso, CasoDePermiso>;
 
 /**
- * Los permisos de cobros que todavía no tienen su par de tests, cada uno con la tarea del proyecto de cobros que lo agrega: el
- * permiso entra al catálogo en la tarea 3 y su regla aparece con la colección o el endpoint que lo usa. Cuando una tarea suma el
- * caso, saca la clave de acá; la tarea 24 comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en
- * `reglas-de-aislamiento.test.ts`).
+ * Los permisos que todavía no tienen su par de tests, cada uno con la tarea que lo agrega: el permiso entra al catálogo antes que su
+ * regla, que aparece con la colección o el endpoint que lo usa. Cuando una tarea suma el caso, saca la clave de acá; la última tarea
+ * del proyecto comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en `reglas-de-aislamiento.test.ts`). Hoy espera sus
+ * casos el proyecto del alta con vista previa (la tarea 3 trajo `altas.ver` y `altas.administrar`).
  */
-const CASOS_PENDIENTES: Readonly<Record<string, string>> = {};
+const CASOS_PENDIENTES: Readonly<Record<string, string>> = {
+  "altas.ver": "tarea 5 del alta con vista previa, la colección de altas",
+  "altas.administrar": "tarea 18 del alta con vista previa, las acciones del panel",
+};
 
 /** Las claves que puede tener un perfil de ese tipo, sin `permiso` ni las que lo requieren. */
 function todasSalvo(permiso: ClavePermiso, tipo: TipoDePersona): ClavePermiso[] {

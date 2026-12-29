@@ -42,6 +42,8 @@ export function fraseDelCambio(entrada: EntradaParaLaFrase): string {
       return `${autor} restableció la contraseña de ${persona}`;
     case "contenidoBorrado":
       return `${autor} borró el contenido de un cliente`;
+    case "correoDePersona":
+      return `${autor} cambió el correo de ${persona}`;
   }
 }
 
@@ -60,6 +62,8 @@ export function iconoDelCambio(accion: AccionDeRegistro): string {
       return "key";
     case "contenidoBorrado":
       return "trash";
+    case "correoDePersona":
+      return "envelope-simple";
   }
 }
 

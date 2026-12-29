@@ -74,6 +74,7 @@ describe("TablaDeCasillas", () => {
       "Videos",
       "Personas",
       "Clientes",
+      "Altas",
       "Perfiles",
       "Registro de cambios",
       "Parámetros",

@@ -57,7 +57,8 @@ export type AccionDeRegistro =
   | "perfilesDePersona"
   | "alcanceDePersona"
   | "claveProvisoria"
-  | "contenidoBorrado";
+  | "contenidoBorrado"
+  | "correoDePersona";
 
 type Registro = Record<string, unknown>;
 
