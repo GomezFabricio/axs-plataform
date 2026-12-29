@@ -175,7 +175,8 @@ el grupo `(marco)` sigue en `axsDia` (D35).
 
 - `axsDia` es `BASE_DE_AXS` entera (`sites/axs/lib/paleta.ts:10-35`, 24 valores), no solo las columnas de la tabla
   (D56). La maqueta aprobada la usa sin cambiar un valor (D63). El botón lleno pinta con el acento como texto,
-  `#1C3AA0`, el de `BotonDeAccion` (la maqueta lo pinta con `--acento`; se construye con `BotonDeAccion`, D63).
+  `#1C3AA0`, el de `BotonDeAccion` (la maqueta lo pinta con `--acento`; se construye con `BotonAlAlta`, que usa los
+  estilos que `BotonDeAccion` exporta, sección 9, D63 y D64).
 - `axsNoche` es de partida: la maqueta aprobada dibuja solo `axsDia`, así que la fijan el test de contraste de la tarea 2
   (AA en los pares del proyecto 4) y las capturas de la tarea 14 (D63). Es la
   paleta oscura que pide la regla de que todo sitio tenga una (D59). Ningún crema ni ocre (reglas anti-IA, sección 1).
@@ -313,7 +314,10 @@ genérico nuevo sin ruta no compila el test).
 
 Valen las reglas de las secciones del 4b y de decants: tokens del catálogo, íconos de Phosphor, leyendas debajo de la
 foto, una columna a 390 px, lo que busca el visitante se ve sin JavaScript, ningún texto escrito en el componente (tampoco
-un `aria-label`), botones llenos con `BotonDeAccion` `principal`. Cada exclusiva tiene una sola variante, diseñada para
+un `aria-label`), botones llenos con el aspecto de `BotonDeAccion` `principal` (`BotonAlAlta`, sección 9, D64). Toda foto
+o video obligatorio de una exclusiva que se puede ocultar se pide solo si la sección se ve (`SOLO_SI_LA_SECCION_SE_VE`, el
+patrón de `campoFotoDeCatalogo`, D64): así `axsLujo`, `axsAMedida` y `axsPanel` nacen ocultas sin su material. Las de
+`axsPortada`, que no se puede ocultar, se piden siempre. Cada exclusiva tiene una sola variante, diseñada para
 este sitio (modelo, sección 2.2). [Propuesta]
 
 Campo `seo` de una sección dueña de página: `{ titulo (60), descripcion (160), imagen (foto, opcional) }`.
@@ -401,7 +405,8 @@ sus cuotas se muestran desde los precios con los textos de `axsPlanes`.
 
 ### 8.6 `axsLujo`, variante `grabacion` (familia `video`)
 
-`titulo` (60), `texto` (240), `video` (de la biblioteca de videos, obligatorio), `poster` (foto, obligatoria),
+`titulo` (60), `texto` (240), `video` (de la biblioteca de videos, obligatorio si la sección se ve), `poster` (foto,
+obligatoria si la sección se ve, D64),
 `textoDelPrecio` (120, con `{monto}`: el extra «Producto nuevo en una sección de lujo»), `enlaceALaDemo` (`{ texto (40),
 url https }`), `nota` (120: «Se cotizan aparte del diseño.», modelo 2.4), `textoDelBoton` (30: «Ver la grabación»),
 `detalleDelVideo` (40: «10 s, sin sonido») y `captura` (opcional: `{ imagen (foto), leyenda (160) }`, la sección quieta en
@@ -449,7 +454,8 @@ la escribe en `sites/axs/lib/alta/direccion.ts` (la ruta del 6, no `lib/alta.ts`
 esa firma y el mismo orden de parámetros.
 
 `BotonAlAlta` (`sites/axs/components/vidriera/BotonAlAlta.tsx`) es un `Link` de Next con el aspecto de `BotonDeAccion`
-`principal` o secundario, que recibe `texto` y `pedido`. Ningún archivo de la vidriera escribe `/alta`: un test lo busca.
+`principal` o secundario, que recibe `texto` y `pedido`. El aspecto no se copia: `BotonDeAccion` exporta sus estilos y la
+clase de su foco, sin cambiar lo que dibuja, y `BotonAlAlta` los usa (D64). Ningún archivo de la vidriera escribe `/alta`: un test lo busca.
 [Propuesta]
 
 ## 10. Precios
@@ -602,14 +608,16 @@ un contador antes de publicar» (sección 5). El proyecto 5 pone la baja y el ar
   huecos. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio] (D33)
 - **La página `/legales/arrepentimiento`** vive en el grupo `(marco)` del 6, no en `(vidriera)`: no lee el contenido de la
   vidriera para dibujarse. Arriba, el formulario `AxsFormularioDeArrepentimiento`: un `<form method="post">` común hacia
-  `POST /api/cobros/arrepentimiento` del CMS (la dirección del CMS en el navegador, de `lib/cms.ts` del 6), con dos campos
+  `POST /api/cobros/arrepentimiento` del CMS (la dirección pública del CMS, `NEXT_PUBLIC_URL_DEL_CMS`, de una función propia
+de la página: `opcionesDelCms()` de `lib/cms.ts` del 6 da en el servidor `URL_DEL_CMS`, que puede ser interna, D64), con dos campos
   (`correo`, `sitio`: el nombre o la dirección del sitio). **Sin JavaScript anda igual:** el CMS recibe el formulario y
   responde una página HTML con el mensaje y un enlace de vuelta (D65 del 5), sin CORS y con el límite por persona. **Con
   JavaScript**, el mismo formulario se mejora: llama `pedirArrepentimiento` desde el navegador (CORS, D64 del 5) y muestra
   el `mensaje` en una región `aria-live="polite"` sin salir de la página; los errores de cada campo, unidos con
   `aria-describedby`. En un `<noscript>`, además, el correo y el WhatsApp de Axs. Sus textos (título, etiquetas, ayuda,
   botón, error de red, el correo y el WhatsApp de Axs para el `<noscript>`) van en
-  `TEXTOS_DEL_SITIO.arrepentimiento` de `lib/textos.ts`, no en el CMS. Debajo, si llega, el documento `arrepentimiento` de
+  `TEXTOS_DEL_SITIO.formularioDeArrepentimiento` de `lib/textos.ts`, no en el CMS (`TEXTOS_DEL_SITIO.arrepentimiento` ya
+  es el texto del enlace de la cabecera y el pie del 6 y queda como está, D64). Debajo, si llega, el documento `arrepentimiento` de
   `axsLegales`; si el CMS falla, si el documento falta o si el sitio está `noDisponible`, la página queda con el formulario.
 - **El navegador llama al CMS directo,** con el formulario común o con `fetch`, así el límite de 5 por hora ve a la
   persona. No es una acción de servidor: desde el servidor del sitio, el límite vería una sola dirección para todo el mundo
@@ -715,6 +723,9 @@ Presupuestos, medidos en `next start` contra el CMS local con la carga inicial: 
   vista previa `frame-ancestors 'none'`, como decants, y la rama de `/alta/**` no cambia (D46, D56). La mudanza de esas
   piezas al paquete está a medias: `VistaEnVivo` y sus mensajes salen de `@axs/secciones/vista-previa` y `origenDelPanel`
   de `@axs/secciones/panel`; lo demás se copia de decants con el comentario de dónde sale. [Propuesta] (D23, D57)
+- **La pestaña tiene su página:** `app/(vista-previa)/vista-previa/borrador/page.tsx` dibuja el borrador, y el `route.ts`
+  copiado redirige ahí, no a `/` como el de decants. Las páginas de `(vidriera)` no leen el modo borrador y siguen
+  estáticas; el proxy no corre en ellas (D64).
 - **La vista previa dibuja todas las secciones visibles** en el orden del documento, cada una con su componente de página
   (la de planes completa, los rubros con su detalle, los legales), una debajo de otra: quien edita ve lo que cambia
   aunque viva en otra página. Los enlaces internos no navegan en la vista al costado.

@@ -892,3 +892,75 @@ ejemplo o una captura se hace desde el panel. Si la baja desde el panel no exist
 encontró nada que la haga), la respuesta de esa pregunta se cambia desde el panel antes de publicar. Volver a una captura
 fija por rubro es quitar `muestras` antes de la tarea 4; después, una migración más. Si Fabricio no acepta el material de
 IA de decants, el lujo sigue oculto y el ejemplo de decants usa una captura sin él.
+
+## D64: Las correcciones del escaneo previo del plan y de la revisión de la maqueta (2026-12-29)
+
+**Qué:** antes de la tarea 2, el plan se contrastó con el código de `ef2f5c7` (después de la junta del rediseño, D62) y la
+tarea 6b tuvo su revisión. Los dos encontraron puntos donde el plan, tal como estaba, no se podía ejecutar o dejaba la suite
+roja en archivos que no autorizaba. Se corrigieron en `tareas.md` y en `diseño.md`, con la spec como autoridad; los demás
+hallazgos menores quedan para la revisión de cada tarea. Lo que se decidió:
+
+- **B1. Los textos del formulario de arrepentimiento** van en un grupo nuevo, `TEXTOS_DEL_SITIO.formularioDeArrepentimiento`.
+  `TEXTOS_DEL_SITIO.arrepentimiento` ya existe (`sites/axs/lib/textos.ts:11`) y es el texto del enlace de la cabecera y el
+  pie del 6: convertirlo en grupo rompía el marco y el alta. Tarea 12b y sección 15 del diseño. [Propuesta]
+- **B2. La línea del `matcher` en `sites/axs/tests/alta/politica.test.ts:71`** cambia a propósito, de `toBe("/alta/:path*")`
+  a `toEqual(["/alta/:path*", "/vista-previa/:path*"])`, porque fija el `matcher` como texto y la tarea 13 tiene que
+  sumarle la vista previa. El resto de ese archivo, que prueba las respuestas de `/alta` (líneas 61 a 67), queda igual: la
+  rama de `/alta` no cambia (D46, D56). Esta es la D que la tarea 13 cita. [Propuesta]
+- **B3. La pestaña de la vista previa tiene su página,** `app/(vista-previa)/vista-previa/borrador/page.tsx`, y el
+  `route.ts` copiado de decants redirige ahí y no a `/`: el de decants lee el borrador desde las páginas del sitio y su
+  proxy corre en todas, y la vidriera tiene las páginas estáticas y fuera del proxy. Tarea 13 y sección 20. [Propuesta]
+- **B4. El `action` del formulario de arrepentimiento sale de `NEXT_PUBLIC_URL_DEL_CMS`,** por una función nueva en
+  `sites/axs/lib/arrepentimiento.ts`, porque `opcionesDelCms()` da en el servidor `URL_DEL_CMS`, que puede ser interna, y
+  sin JavaScript el navegador mandaría el formulario a una dirección que no alcanza. `lib/cms.ts` del 6 no cambia. Tarea 12b
+  y sección 15. [Propuesta]
+- **B5. Las fotos y el video obligatorios de una exclusiva que se puede ocultar** (`axsLujo.video` y `poster`,
+  `axsAMedida.imagen`, `axsPanel.capturas[].imagen`) se piden solo si la sección se ve, con `SOLO_SI_LA_SECCION_SE_VE`
+  (`apps/cms/src/secciones/bloques/comunes.ts:246-259`). Sin eso, `axsLujo` no podía nacer oculta sin su video y la carga no
+  publicaba. La carga deja el video vacío y pone el póster de respaldo. Tareas 3 y 6, sección 8. [Propuesta]
+- **B6. Las migraciones de las tareas 2, 3 y 4 entran en la tanda:** cada una suma su negativa, primera en `NEGATIVAS`
+  (`apps/cms/src/lib/tandaDeMigraciones.ts:169`), se suma a la lista de `migracion-tanda-de-los-moldes.test.ts:71`, cambia el
+  test de la que deja de ser la última y lleva el par de tests de la colección de altas (con la tanda y sin ella). Sin
+  esos archivos en Files, `pnpm test` quedaba rojo. [Propuesta]
+- **B7 y los hallazgos 1 y 2 de la revisión. Los nombres de las capturas** quedan en una constante,
+  `CAPTURAS_DEL_SITIO_DE_AXS`, exportada de `apps/cms/src/seed/sitioDeAxs.ts` (tarea 6), que dice para cada nombre el campo
+  que llena y quién lo produce; la tarea 8 la consume y su test compara los nombres del script con ella. `<clave>` es la
+  clave del molde (`marcaPersonal`), nunca la ruta, y `<paleta>` una `ClavePaleta`. El script de la tarea 8 saca la portada,
+  las muestras de los rubros, las dos de decants y la de Sabrina; los tres recortes del panel se hacen a mano en la tarea 8;
+  el video, el póster y la captura del lujo se suben desde el panel en la tarea 11. Lo que falta usa la foto de respaldo.
+  [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+- **Hallazgo 3 de la revisión y menor m2. La numeración:** D60 a D64 ya existen, así que la tarea 1 anota desde D65. La
+  revisión pedía «desde D64», pero D64 es esta entrada.
+- **Hallazgo 4 de la revisión. El aislamiento entre clientas en las fotos nuevas:** la tarea 4 suma «una foto de otro cliente
+  sale ausente» para `rubros.muestras[].imagen` e `imagenCelular`, y la tarea 3 lo extiende a `axsLujo.captura.imagen`.
+  [Propuesta]
+- **Menores del texto del plan** [Propuesta]:
+  - Las líneas que corrió la junta, en «Lo que este plan usa del código» y en las tareas 4, 5 y 6: `CLAVES_DE_MOLDE_QUITADAS`
+    en la 194, `SeccionSchema` en la 373, `productosParaLasSecciones(req, sitio, bloques, opciones)` en
+    `productosDelSitio.ts:148`, `armarVistaPrevia` en la 276 con su contexto en las 292 a 300, `armarContenidoEnVivo` en la
+    125, `leerVistaPreviaDelAlta` en la 146, lo publicado en `contenidoPublicado.ts:64-66`, `reglaDeLaMismaFamilia` en la
+    170, `reglaDelTextoDeEjemplo` en la 421, `incumplimientosDePublicacion` en la 474, `incumplimientosDeCadaGuardado` en
+    `cadaGuardado.ts:238` y `generacion` de decants en `seed/decants.ts:469`.
+  - Los archivos que las tareas tocaban sin nombrarlos: `apps/cms/src/collections/Sitios.ts:50`, `catalogo/index.ts`, las
+    reexportaciones de `catalogo/claves.ts` y `packages/cms-client/tests/catalogo.test.ts` (tareas 2 a 4);
+    `apps/cms/src/altas/dominio/primerosPasos.ts:37` (tarea 5); `packages/cms-client/tests/plantilla.test.ts:89` (tarea 6).
+  - En la tarea 7, un tipo propio, `OpcionesDeLaVidriera`, para las opciones del alta ya pasadas a claves, en lugar de
+    `OpcionesDelAlta` de `cms-client`, y `metadatosDe(lectura: LecturaDeLaVidriera, pagina)`, porque con `noDisponible` no
+    hay ajustes y la página tiene que decir `noindex` (D51).
+  - `BotonAlAlta` es un `Link` con los estilos que `BotonDeAccion` exporta, sin cambiar lo que dibuja `BotonDeAccion`:
+    `BotonDeAccion` pide una acción del contrato, que no puede ir a `/alta`, y copiar sus estilos sería duplicarlos. Esto
+    ajusta lo que D63 decía («se construye con `BotonDeAccion`»).
+  - El test de `generateMetadata` de cada página (título, descripción, imagen, canónica con y sin la variable y `noindex`
+    con `noDisponible`) va en el paso 1 de la tarea dueña de la página: 8, 9, 10, 11 y 12.
+  - `lib/registro.ts` entra en Files de las tareas 10 (`axsRubros` completa), 11 (`axsAMedida`, `axsLujo`) y 12
+    (`axsLegales`, `contacto`), porque la vista previa de la 13 las dibuja todas.
+  - Los tests de la tarea 1 prueban `PEDIDOS_DE_LA_VIDRIERA`, que pasa a ser un registro (`{ generico, porRubro, aMedida
+    }`), y no `direccionDelAlta` del 6, que ya está probada y no se veía fallar.
+  - La tarea 2 no escribe su propio test de la paleta oscura ni del AA: suma `axsNoche` y `axsDia` a las listas de
+    `packages/secciones/tests/paletas.test.ts:259-268`, que ya recorre todo molde con el criterio de D86, y el AA lo cubren
+    sus bucles.
+
+**Por qué:** cada resolución es la corrección mínima que deja ejecutable la tarea, con la spec mandando sobre el plan. **Si
+está mal:** son cambios de texto del plan; el más caro de revertir es B5, que, una vez construida la tarea 3, pide otra
+migración si se quiere volver a pedir siempre las fotos. Otra convención de nombres para las capturas es cambiar la
+constante antes de la tarea 6.
