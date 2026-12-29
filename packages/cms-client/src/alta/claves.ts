@@ -7,7 +7,8 @@ import type { ClaveMoldeGenerico, ClavePaleta } from "../catalogo/claves";
  * `@axs/cms-client/claves`, y con Zod pesarían en el bundle (D70; `tests/cobros-claves.test.ts` lo comprueba para todo lo que
  * alcanza esa entrada). Lo que lleva esquemas o llama al CMS va en `index.ts`.
  *
- * Todo lo de acá es puro: no lee el reloj, el azar ni el entorno.
+ * Todo lo de acá es puro: no lee el reloj, el azar ni el entorno. `resolverDesafio` es asíncrona (Web Crypto) pero determinista:
+ * el mismo desafío da siempre la misma solución.
  */
 
 /**
@@ -186,4 +187,44 @@ export function direccionDelAlta(parametros: ParametrosDelAlta): string {
   }
   const texto = consulta.toString();
   return texto === "" ? "/alta" : `/alta?${texto}`;
+}
+
+/**
+ * El texto que se resume en la prueba de trabajo del desafío anti-bots (diseño, sección 7): el desafío, dos puntos y el número.
+ * Lo usan el navegador al buscar y el CMS al verificar: un solo formato, definido acá.
+ */
+export function textoDeLaPrueba(desafio: string, numero: string): string {
+  return `${desafio}:${numero}`;
+}
+
+/** Cuántos bits en cero tiene un resumen al principio: los bytes enteros en cero y los ceros iniciales del primer byte que no lo es. */
+export function bitsEnCeroAlComienzo(resumen: Uint8Array): number {
+  let bits = 0;
+  for (const byte of resumen) {
+    if (byte !== 0) return bits + Math.clz32(byte) - 24;
+    bits += 8;
+  }
+  return bits;
+}
+
+/** El número más alto de bits en cero que se pide (un SHA-256 tiene 256, pero nadie pide más de lo que se puede buscar). */
+const MAXIMO_DE_BITS_DEL_DESAFIO = 32;
+
+/**
+ * Busca la solución de un desafío: el primer número, de 0 en adelante, tal que `SHA-256(desafio + ":" + numero)` empieza con
+ * `dificultad` bits en cero (unas 65.000 cuentas con 16 bits). Con Web Crypto, así que corre en el navegador y en Node; el
+ * navegador la corre en un Web Worker mientras la persona contesta. La dificultad la dice el servidor (el desafío la lleva
+ * firmada adentro): lo que acá se pida de menos, el servidor lo rechaza. El resultado es un número en texto, sin ceros a la
+ * izquierda.
+ */
+export async function resolverDesafio(desafio: string, dificultad: number): Promise<string> {
+  if (!Number.isInteger(dificultad) || dificultad < 0 || dificultad > MAXIMO_DE_BITS_DEL_DESAFIO) {
+    throw new Error(`La dificultad del desafío tiene que ser un entero de 0 a ${MAXIMO_DE_BITS_DEL_DESAFIO}.`);
+  }
+  const codificador = new TextEncoder();
+  for (let numero = 0; ; numero++) {
+    const texto = String(numero);
+    const resumen = new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", codificador.encode(textoDeLaPrueba(desafio, texto))));
+    if (bitsEnCeroAlComienzo(resumen) >= dificultad) return texto;
+  }
 }

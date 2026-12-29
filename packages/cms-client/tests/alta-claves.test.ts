@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import * as barril from "../src/index";
 import * as claves from "../src/catalogo/claves";
@@ -8,11 +9,14 @@ import {
   OPCIONES_DE_COLOR,
   PALETAS_DEL_ALTA,
   aOklab,
+  bitsEnCeroAlComienzo,
   direccionDelAlta,
   distanciaEnOklab,
   esPaletaOscura,
   leerParametrosDelAlta,
   paletaMasCercana,
+  resolverDesafio,
+  textoDeLaPrueba,
   type ClaveDeColor,
   type ClaveDeEstadoDelAlta,
   type ParametrosDelAlta,
@@ -325,5 +329,58 @@ describe("los tipos", () => {
     expectTypeOf<ClaveDeColor>().toEqualTypeOf<
       "rosa" | "rojo" | "naranja" | "amarillo" | "verde" | "celeste" | "azul" | "violeta" | "gris"
     >();
+  });
+});
+
+describe("el desafío anti-bots (diseño, sección 7)", () => {
+  /** Cuántos bits en cero tiene al principio el SHA-256 de la prueba, calculado con `node:crypto`, aparte del código que se prueba. */
+  function bitsDe(desafio: string, solucion: string): number {
+    const hash = createHash("sha256").update(`${desafio}:${solucion}`).digest();
+    return bitsEnCeroAlComienzo(hash);
+  }
+
+  it("bitsEnCeroAlComienzo cuenta bytes enteros y el parcial del último", () => {
+    expect(bitsEnCeroAlComienzo(Uint8Array.from([0xff]))).toBe(0);
+    expect(bitsEnCeroAlComienzo(Uint8Array.from([0x80]))).toBe(0);
+    expect(bitsEnCeroAlComienzo(Uint8Array.from([0x7f]))).toBe(1);
+    expect(bitsEnCeroAlComienzo(Uint8Array.from([0x01]))).toBe(7);
+    expect(bitsEnCeroAlComienzo(Uint8Array.from([0x00, 0x80]))).toBe(8);
+    expect(bitsEnCeroAlComienzo(Uint8Array.from([0x00, 0x00, 0x20]))).toBe(18);
+    expect(bitsEnCeroAlComienzo(Uint8Array.from([0x00, 0x00]))).toBe(16);
+    expect(bitsEnCeroAlComienzo(new Uint8Array(0))).toBe(0);
+  });
+
+  it("textoDeLaPrueba une el desafío y el número con dos puntos", () => {
+    expect(textoDeLaPrueba("abc.def", "42")).toBe("abc.def:42");
+  });
+
+  it("resolverDesafio devuelve el primer número cuyo SHA-256 tiene los bits pedidos, y como texto canónico", async () => {
+    const desafio = "desafio-de-prueba.firma";
+    const solucion = await resolverDesafio(desafio, 12);
+    expect(solucion).toMatch(/^(0|[1-9][0-9]*)$/);
+    expect(bitsDe(desafio, solucion)).toBeGreaterThanOrEqual(12);
+    // Es el primero: ningún número menor sirve.
+    for (let numero = 0; numero < Number(solucion); numero++) expect(bitsDe(desafio, String(numero))).toBeLessThan(12);
+  });
+
+  it("es determinista: el mismo desafío da la misma solución", async () => {
+    expect(await resolverDesafio("otro.desafio", 10)).toBe(await resolverDesafio("otro.desafio", 10));
+  });
+
+  it("con cero bits la solución es 0", async () => {
+    expect(await resolverDesafio("x.y", 0)).toBe("0");
+  });
+
+  it("rechaza una dificultad que no es un entero de 0 a 32", async () => {
+    for (const dificultad of [-1, 1.5, 33, Number.NaN, Infinity]) {
+      await expect(resolverDesafio("x.y", dificultad)).rejects.toThrow();
+    }
+  });
+
+  it("sale por la entrada liviana y por la principal, la misma", () => {
+    for (const nombre of ["resolverDesafio", "bitsEnCeroAlComienzo", "textoDeLaPrueba"] as const) {
+      expect(claves[nombre]).toBeDefined();
+      expect(barril[nombre]).toBe(claves[nombre]);
+    }
   });
 });
