@@ -22,7 +22,7 @@ import { crearAlta, huellaDeLaClave } from "@/altas/servicios/crearAlta";
 import type { DatosDelAlta, OrigenDelAlta } from "@/altas/servicios/crearAlta";
 import { conElAlta } from "@/altas/servicios/vistaPrevia";
 import { leerVistaPreviaDelAlta } from "@/secciones/vistaPrevia/leerBorrador";
-import { MENSAJE_DEL_ENLACE_QUE_NO_VALE, MENSAJE_DEL_PEDIDO_NO_VALIDO, MENSAJE_DE_LA_PALETA_DE_OTRO_MOLDE } from "@/altas/textos";
+import { MENSAJE_DEL_ENLACE_QUE_NO_VALE, MENSAJE_DEL_PEDIDO_NO_VALIDO, MENSAJE_DEL_RECHAZO_ANTI_BOTS, MENSAJE_DE_LA_PALETA_DE_OTRO_MOLDE } from "@/altas/textos";
 import { dependenciasDeCobros } from "@/cobros/proveedor";
 import { conCandado } from "@/cobros/servicios/candado";
 import { firmarTokenDeVistaPrevia } from "@/secciones/vistaPrevia/token";
@@ -729,6 +729,98 @@ describe("volver a abrir una vista previa (D46, D60)", () => {
     await pedirResumen(alta.clave, await pruebaNueva());
 
     expect((await filaDelAlta(alta.altaId))["venceEl"]).toBe(largo);
+  });
+});
+
+describe("una prueba de trabajo vale una vez, sea para reabrir, para crear o para consultar (D60)", () => {
+  let direccion = 0;
+  /** Cabeceras de un pedido que pasó por un proxy propio, desde una dirección que ningún otro test usó. */
+  function desde(): Record<string, string> {
+    direccion += 1;
+    return { "x-forwarded-for": `198.51.100.${direccion}, 10.77.0.${direccion}` };
+  }
+
+  async function conteos(): Promise<{ clientas: number; sitios: number; altas: number }> {
+    const contar = async (collection: "clientas" | "sitios" | "altas") => (await payload.count({ collection, overrideAccess: true })).totalDocs;
+    return { clientas: await contar("clientas"), sitios: await contar("sitios"), altas: await contar("altas") };
+  }
+
+  function pedidoDeAlta(prueba: { desafio: string; solucion: string }): Record<string, unknown> {
+    return { rubro: "marcaPersonal", nombre: "Lucía", marca: marcaNueva(), colores: ["rosa"], prefiereOscuro: false, ...prueba };
+  }
+
+  function pedidoDeConsulta(prueba: { desafio: string; solucion: string }): Record<string, unknown> {
+    return { plan: "aMedida", nombre: "Lucía", correo: "lucia@ejemplo.invalid", ...prueba };
+  }
+
+  it("la prueba que reabrió una vista previa no sirve para crear otra: el rechazo anti-bots y ninguna fila nueva", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const alta = await altaNueva();
+    deps.reloj.avanzar(11 * MINUTO);
+    const prueba = await pruebaNueva();
+    await pedirResumen(alta.clave, prueba);
+    expect((await filaDelAlta(alta.altaId))["reabiertaEn"]).toBeTruthy();
+    const antes = await conteos();
+
+    const respuesta = await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toEqual({ error: MENSAJE_DEL_RECHAZO_ANTI_BOTS });
+    expect(await conteos()).toEqual(antes);
+  });
+
+  it("la prueba que reabrió una vista previa no sirve para dejar una consulta: el mismo rechazo y ninguna fila nueva", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const alta = await altaNueva();
+    deps.reloj.avanzar(11 * MINUTO);
+    const prueba = await pruebaNueva();
+    await pedirResumen(alta.clave, prueba);
+    const antes = await conteos();
+
+    const respuesta = await pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(prueba), cabeceras: desde() });
+
+    expect(respuesta.status).toBe(400);
+    expect(await respuesta.json()).toEqual({ error: MENSAJE_DEL_RECHAZO_ANTI_BOTS });
+    expect(await conteos()).toEqual(antes);
+  });
+
+  it("la prueba con la que se creó una alta o se dejó una consulta no sirve para reabrir otra vista previa", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const alta = await altaNueva();
+    const otra = await altaNueva();
+    deps.reloj.avanzar(11 * MINUTO);
+    const paraCrear = await pruebaNueva();
+    const paraConsultar = await pruebaNueva();
+    expect((await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(paraCrear), cabeceras: desde() })).status).toBe(201);
+    expect((await pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(paraConsultar), cabeceras: desde() })).status).toBe(201);
+
+    await pedirResumen(alta.clave, paraCrear);
+    await pedirResumen(otra.clave, paraConsultar);
+
+    expect((await filaDelAlta(alta.altaId))["reabiertaEn"] ?? null).toBeNull();
+    expect((await filaDelAlta(otra.altaId))["reabiertaEn"] ?? null).toBeNull();
+  });
+
+  it("una prueba que se usó para crear no sirve para consultar ni al revés, y una nueva sirve para cada cosa una vez", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const prueba = await pruebaNueva();
+    expect((await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() })).status).toBe(201);
+    expect((await pedir("POST", "/api/altas/consultas", { json: pedidoDeConsulta(prueba), cabeceras: desde() })).status).toBe(400);
+    expect((await pedir("POST", "/api/altas/nueva", { json: pedidoDeAlta(prueba), cabeceras: desde() })).status).toBe(400);
+  });
+
+  it("un rechazo no gasta la prueba: la que no creó nada sigue valiendo para reabrir", async () => {
+    vi.stubEnv("PROXIES_DE_CONFIANZA", "1");
+    const alta = await altaNueva();
+    deps.reloj.avanzar(11 * MINUTO);
+    const prueba = await pruebaNueva();
+    // Un pedido que no valida (marca de un solo carácter) pasa las barreras y se rechaza por sus campos: no se acepta la prueba.
+    const rechazada = await pedir("POST", "/api/altas/nueva", { json: { ...pedidoDeAlta(prueba), marca: "x" }, cabeceras: desde() });
+    expect(rechazada.status).toBe(400);
+
+    await pedirResumen(alta.clave, prueba);
+
+    expect((await filaDelAlta(alta.altaId))["reabiertaEn"]).toBeTruthy();
   });
 });
 

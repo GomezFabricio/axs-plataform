@@ -10,12 +10,13 @@ import { idDeRelacion } from "../../permisos/persona";
 import { urlDelSitioDeLaClienta } from "../../secciones/contrato/armarContenido";
 import { leerVistaPreviaDelAlta } from "../../secciones/vistaPrevia/leerBorrador";
 import { baseDeLaVistaPrevia } from "../../secciones/vistaPrevia/direccion";
-import { MAXIMO_DEL_DESAFIO_MS, verificarSolucion } from "../dominio/desafio";
+import { verificarSolucion } from "../dominio/desafio";
 import { MINUTOS_PARA_CONTAR_COMO_REABIERTA, claveDelToken, firmarTokenDelAlta } from "../dominio/tokenDeVista";
 import type { DatosDelTokenDelAlta } from "../dominio/tokenDeVista";
 import { consultarRateLimit } from "../../lib/rateLimit";
 import { huellaDeLaClave } from "./crearAlta";
 import { limiteDeLaClave } from "./limites";
+import { gastarLaPruebaEnMemoria } from "./pruebasGastadas";
 import type { RutaConLimitePorClave } from "./limites";
 
 /**
@@ -103,36 +104,15 @@ function puedeReabrirse(alta: Alta, ahora: Date): boolean {
 }
 
 /**
- * Las pruebas de trabajo que ya reabrieron una vista previa, por su huella, con hasta cuándo valía el desafío. Se guardan en memoria,
- * como el limitador: una prueba vale una vez aunque se la mande a otra alta mientras dura (2 horas). El estado vive en `globalThis`
- * porque Next arma cada ruta con su propia copia de los módulos (D86).
- */
-const CLAVE_DE_LAS_PRUEBAS_GASTADAS = Symbol.for("axs.altas.pruebasDeReapertura");
-
-function pruebasGastadas(): Map<string, number> {
-  const global = globalThis as { [CLAVE_DE_LAS_PRUEBAS_GASTADAS]?: Map<string, number> };
-  return (global[CLAVE_DE_LAS_PRUEBAS_GASTADAS] ??= new Map());
-}
-
-/** Anota la prueba como gastada y devuelve si era nueva; de paso olvida las que ya no valdrían de todos modos. */
-function gastarEnMemoria(huella: string, ahora: Date): boolean {
-  const gastadas = pruebasGastadas();
-  for (const [otra, hasta] of gastadas) if (hasta <= ahora.getTime()) gastadas.delete(otra);
-  if (gastadas.has(huella)) return false;
-  gastadas.set(huella, ahora.getTime() + MAXIMO_DEL_DESAFIO_MS);
-  return true;
-}
-
-/**
  * ¿Es esta una prueba de trabajo nueva (D60)? La firma, la ventana de tiempo y los bits los juzga `verificarSolucion`; que sea nueva, que
- * el desafío no figure ya como el que gastó un alta o una consulta al crearse (`huellaDelDesafio`) ni haya reabierto otra vista previa.
- * Al aceptarla, queda gastada. Nunca lanza por una prueba que no vale.
+ * el desafío no figure ya como el que gastó un alta o una consulta al crearse (`huellaDelDesafio`) ni haya reabierto otra vista previa
+ * (`pruebasGastadas.ts`, que crear y consultar también miran). Al aceptarla, queda gastada. Nunca lanza por una prueba que no vale.
  */
 async function gastarLaPrueba(req: PayloadRequest, prueba: PruebaDeTrabajo, ahora: Date): Promise<boolean> {
   const verificada = verificarSolucion(prueba.desafio, prueba.solucion, req.payload.secret, ahora);
   if (!verificada.ok) return false;
   const yaGastada = await req.payload.db.count({ collection: "altas", where: { huellaDelDesafio: { equals: verificada.huella } }, req });
-  return yaGastada.totalDocs === 0 && gastarEnMemoria(verificada.huella, ahora);
+  return yaGastada.totalDocs === 0 && gastarLaPruebaEnMemoria(verificada.huella, ahora);
 }
 
 /**

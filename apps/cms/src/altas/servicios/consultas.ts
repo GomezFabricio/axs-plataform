@@ -8,6 +8,7 @@ import type { DependenciasDeLosCorreos } from "../../cobros/servicios/avisar";
 import { VALOR_DE_UNA_MARCA_SIN_DATO } from "../textos";
 import { AltaRechazada, camposDelChoque } from "./crearAlta";
 import { enlaceDeLaFichaDelAlta, mandarCorreoDelAlta } from "./correos";
+import { gastarLaPruebaEnMemoria, pruebaYaGastada } from "./pruebasGastadas";
 
 /**
  * Las consultas (diseño del alta con vista previa, secciones 6, 7 y 18; D59): lo que deja la persona del plan a medida, o la del
@@ -74,6 +75,8 @@ export async function guardarConsulta(
   const guardar = async (transaccion: PayloadRequest): Promise<ConsultaGuardada> => {
     const { consultasPorDireccionPorDia } = await parametrosDeAltas(transaccion);
     if ((await contar(transaccion, { huellaDelDesafio: { equals: huellaDelDesafioGastado } })) > 0) throw new AltaRechazada("desafioUsado");
+    // Una prueba que ya reabrió una vista previa no está en la base, pero ya se gastó (D60).
+    if (pruebaYaGastada(huellaDelDesafioGastado, ahora)) throw new AltaRechazada("desafioUsado");
     if (huellaDeLaDireccion !== null) {
       const delaDireccion = await contar(transaccion, {
         and: [
@@ -115,9 +118,13 @@ export async function guardarConsulta(
   try {
     // Con dirección, el candado es el de esa huella: dos consultas a la vez de la misma dirección se ponen en fila y la segunda ve a la
     // primera. Sin dirección no hay diario que cuidar: el índice único del desafío alcanza.
-    return huellaDeLaDireccion === null
-      ? await conCandado(req.payload, `altas:consulta:${huellaDelDesafioGastado}`, guardar)
-      : await conCandado(req.payload, `altas:consultas:${huellaDeLaDireccion}`, guardar);
+    const guardada =
+      huellaDeLaDireccion === null
+        ? await conCandado(req.payload, `altas:consulta:${huellaDelDesafioGastado}`, guardar)
+        : await conCandado(req.payload, `altas:consultas:${huellaDeLaDireccion}`, guardar);
+    // Ya confirmada: la prueba quedó gastada también para reabrir una vista previa (D60). Un rechazo no la gasta.
+    gastarLaPruebaEnMemoria(huellaDelDesafioGastado, ahora);
+    return guardada;
   } catch (error) {
     // Otro pedido gastó el mismo desafío entre la lectura y el guardado: es el mismo rechazo.
     if (camposDelChoque(error).includes("huellaDelDesafio")) throw new AltaRechazada("desafioUsado");

@@ -14,6 +14,7 @@ import { huellaDelDesafio } from "../dominio/desafio";
 import { direccionDesdeMarca, siguienteDireccion } from "../dominio/direccionDelSitio";
 import { ETIQUETA_DE_LA_CLAVE, huellaConEtiqueta } from "../dominio/firma";
 import { generacionPara } from "../dominio/generacion";
+import { gastarLaPruebaEnMemoria, pruebaYaGastada } from "./pruebasGastadas";
 
 /**
  * Crear un alta (diseño del alta con vista previa, secciones 5 y 7; D7, D45, D46, D59, D64, D72 y D77): el cliente, su sitio en borrador
@@ -256,6 +257,8 @@ async function crearEnLaTransaccion(
 
   if (origen.origen === "sola") {
     if ((await contar(req, "altas", { huellaDelDesafio: { equals: huellaDelDesafioGastado } })) > 0) throw new AltaRechazada("desafioUsado");
+    // Una prueba que ya reabrió una vista previa no está en la base, pero ya se gastó (D60).
+    if (pruebaYaGastada(huellaDelDesafioGastado as string, entrega.ahora)) throw new AltaRechazada("desafioUsado");
     const capacidad = await leerLaCapacidad(req, parametros, huellaDeLaDireccion, entrega.ahora);
     if (capacidad.estado === "cerrada") throw new AltaRechazada("cerrada");
     if (!parametros.rubrosAbiertos.includes(datos.rubro)) throw new AltaRechazada("rubroCerrado");
@@ -362,7 +365,10 @@ export async function crearAlta(
           origen.origen === "sola" ? { esperaMaximaMs: deps?.esperaDelTopeMs ?? ESPERA_MAXIMA_DEL_TOPE_MS } : undefined,
         );
       // El alta sola pasa de a una por la compuerta (sin conexión mientras espera su turno); la de Axs no comparte candado y no hace fila.
-      return await (origen.origen === "sola" ? enLaCompuertaDelTope(enLaTransaccion) : enLaTransaccion());
+      const creada = await (origen.origen === "sola" ? enLaCompuertaDelTope(enLaTransaccion) : enLaTransaccion());
+      // Ya confirmada: la prueba quedó gastada también para reabrir una vista previa (D60). Un rechazo no la gasta.
+      if (origen.origen === "sola") gastarLaPruebaEnMemoria(huellaDelDesafio(origen.desafio), ahora);
+      return creada;
     } catch (error) {
       // Otro proceso tuvo `altas:tope` más que la espera máxima: nada se escribió y la ruta pide volver a probar en un rato.
       if (origen.origen === "sola" && esEsperaVencida(error)) throw new AltaRechazada("ocupado");
