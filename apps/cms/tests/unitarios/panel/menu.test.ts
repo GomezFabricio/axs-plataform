@@ -133,11 +133,12 @@ describe("el menú en el espacio de una clienta", () => {
 });
 
 describe("el menú en el espacio Axs", () => {
-  it("el dueño de Axs ve Inicio, Clientes, Cobros, Para revisar, Personas, Perfiles, Registro de cambios, Parámetros, Precios, Cupones, Avisos de pago y Mercado Pago, con su ruta, y los tres de Accesos agrupados", () => {
+  it("el dueño de Axs ve Inicio, Clientes, Altas, Cobros, Para revisar, Personas, Perfiles, Registro de cambios, Parámetros, Precios, Cupones, Avisos de pago y Mercado Pago, con su ruta, y los tres de Accesos agrupados", () => {
     const dueno = deAxs([], { perfiles: [perfil("axs", [], CLAVE_DUENO_AXS)] });
     expect(itemsDelMenu(dueno, CONTEXTO_DE_AXS)).toEqual([
       { id: "inicio", etiqueta: "Inicio", icono: "house", ruta: "/admin", grupo: null, externo: false },
       { id: "clientas", etiqueta: "Clientes", icono: "storefront", ruta: "/admin/clientas", grupo: null, externo: false },
+      { id: "altas", etiqueta: "Altas", icono: "user-plus", ruta: "/admin/altas", grupo: null, externo: false },
       { id: "cobros", etiqueta: "Cobros", icono: "receipt", ruta: "/admin/cobros", grupo: null, externo: false },
       { id: "revisar", etiqueta: "Para revisar", icono: "tray", ruta: "/admin/cobros/revisar", grupo: null, externo: false },
       { id: "personas", etiqueta: "Personas", icono: "users", ruta: "/admin/personas", grupo: "Accesos", externo: false },

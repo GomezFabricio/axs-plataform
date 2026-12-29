@@ -244,6 +244,7 @@ describe("el menú de una persona de Axs", () => {
     expect(etiquetas(datos)).toEqual([
       "Inicio",
       "Clientes",
+      "Altas",
       "Cobros",
       "Para revisar",
       "Personas",

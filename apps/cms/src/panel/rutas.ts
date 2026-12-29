@@ -48,6 +48,9 @@ export const RUTA_DE_CLIENTAS = "/clientas";
  */
 export const RUTA_DE_ALTAS = "/altas";
 
+/** La pantalla de «Nueva alta» (el alta hecha por Axs), dentro de las altas. Va antes que la ficha: `/altas/:id` también la cubriría. */
+export const RUTA_DE_NUEVA_ALTA = "/altas/nueva";
+
 /** La ficha de un alta, dentro de las altas. */
 export const RUTA_DE_LA_FICHA_DEL_ALTA = "/altas/:id";
 

@@ -3,6 +3,7 @@ import type { ClavePermiso } from "../permisos/catalogo";
 import type { Persona } from "../permisos/tipos";
 import type { Espacio } from "./eleccionDelEspacio";
 import {
+  RUTA_DE_ALTAS,
   RUTA_DE_CLIENTAS,
   RUTA_DE_COBROS,
   RUTA_DE_EQUIPO,
@@ -24,6 +25,7 @@ import {
 export type IdDeItem =
   | "inicio"
   | "clientas"
+  | "altas"
   | "cobros"
   | "revisar"
   | "personas"
@@ -84,6 +86,8 @@ function itemsPosiblesDeAxs(rutaDelAdmin: string, revisionesAbiertas: number): r
   const revisar = item("revisar", "Para revisar", "tray", en(RUTA_PARA_REVISAR));
   return [
     { permiso: "clientas.ver", item: item("clientas", "Clientes", "storefront", en(RUTA_DE_CLIENTAS)) },
+    // Las altas (diseño del alta con vista previa, sección 12): las vistas piden `altas.ver`; la ficha y «Nueva alta» cuelgan de su ruta.
+    { permiso: "altas.ver", item: item("altas", "Altas", "user-plus", en(RUTA_DE_ALTAS)) },
     // Los cobros de Axs (diseño de suscripciones y cobros, sección 12): las vistas piden `cobros.administrar`. «Para revisar» lleva
     // cuántas revisiones hay abiertas; su ruta está debajo de la de Cobros, y el ítem actual es el que cubre la parte más larga.
     { permiso: "cobros.administrar", item: item("cobros", "Cobros", "receipt", en(RUTA_DE_COBROS)) },

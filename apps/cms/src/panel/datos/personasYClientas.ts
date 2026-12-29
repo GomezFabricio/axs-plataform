@@ -97,6 +97,8 @@ export async function clientasDeLaLista(req: PayloadRequest): Promise<ClientaDeL
   const [{ docs }, sinSuscripcion] = await Promise.all([
     req.payload.find({
       collection: "clientas",
+      // Un cliente que todavía está en alta (su vista previa, sin pagar) no es un cliente de la lista: se ve en «Altas» (D59).
+      where: { enAlta: { not_equals: true } },
       select: { nombre: true, dominio: true, estaActiva: true },
       depth: 0,
       pagination: false,

@@ -32,13 +32,16 @@ import { advertirSiNoHayAdaptadorDeCorreo } from "./src/cobros/adaptadores/corre
 import { advertirSiNoHayProxiesDeConfianza } from "./src/cobros/servicios/direccion";
 import { BLOQUES } from "./src/secciones/bloques";
 import {
+  RUTA_DE_ALTAS,
   RUTA_DE_CLAVE_NUEVA,
   RUTA_DE_CLIENTAS,
   RUTA_DE_COBROS,
   RUTA_DE_EQUIPO,
   RUTA_DE_FOTOS_Y_VIDEOS,
   RUTA_DE_LA_FICHA,
+  RUTA_DE_LA_FICHA_DEL_ALTA,
   RUTA_DE_MERCADO_PAGO,
+  RUTA_DE_NUEVA_ALTA,
   RUTA_DE_PERSONAS,
   RUTA_DE_SUSCRIPCION,
   RUTA_PARA_REVISAR,
@@ -117,6 +120,27 @@ export default buildConfig({
           path: RUTA_DE_CLIENTAS,
           exact: true,
           meta: { title: TEXTOS_DEL_PANEL.axs.clientas.titulo },
+        },
+        // Las altas del espacio Axs (diseño del alta con vista previa, sección 12): la lista, «Nueva alta» y la ficha de cada una. La lista y la
+        // ficha piden `altas.ver` con `exigirVista`; «Nueva alta», `altas.administrar`. «Nueva alta» va antes que la ficha: `/altas/:id`
+        // también la cubriría.
+        altas: {
+          Component: "/src/panel/vistas/Altas#Altas",
+          path: RUTA_DE_ALTAS,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.altas.titulo },
+        },
+        nuevaAlta: {
+          Component: "/src/panel/vistas/NuevaAlta#NuevaAlta",
+          path: RUTA_DE_NUEVA_ALTA,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.altas.nuevaTitulo },
+        },
+        fichaDelAlta: {
+          Component: "/src/panel/vistas/FichaDelAlta#FichaDelAlta",
+          path: RUTA_DE_LA_FICHA_DEL_ALTA,
+          exact: true,
+          meta: { title: TEXTOS_DEL_PANEL.axs.altas.titulo },
         },
         // La suscripción del cliente del espacio (`/admin/suscripcion`): pide `cobros.ver` con `exigirVista` (sección 11 de cobros).
         suscripcion: {

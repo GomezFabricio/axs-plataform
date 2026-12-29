@@ -200,7 +200,7 @@ async function todasLasSuscripciones(req: PayloadRequest): Promise<Suscripcion[]
 
 /**
  * Los clientes que quien mira alcanza y que no tienen una suscripción viva (ni dada de baja ni borrada, D57), por nombre; sin los
- * anonimizados por «Borrar el contenido». Sin `cobros.ver` no lee `suscripciones` y devuelve vacío: «Sin suscripción» es un dato de cobros.
+ * anonimizados por «Borrar el contenido» ni los que todavía están en alta (su vista previa se ve en «Altas», D59). Sin `cobros.ver` no lee `suscripciones` y devuelve vacío: «Sin suscripción» es un dato de cobros.
  */
 export async function clientesSinSuscripcion(req: PayloadRequest): Promise<ClienteDeLaLista[]> {
   const persona = await resolverPersona(req);
@@ -208,7 +208,8 @@ export async function clientesSinSuscripcion(req: PayloadRequest): Promise<Clien
   const [{ docs: clientas }, { docs: vivas }] = await Promise.all([
     req.payload.find({
       collection: "clientas",
-      where: { anonimizadaEn: { exists: false } },
+      // Sin los anonimizados por «Borrar el contenido» ni los que todavía están en alta (su vista previa sin pagar no tiene servicio que cobrar).
+      where: { and: [{ anonimizadaEn: { exists: false } }, { enAlta: { not_equals: true } }] },
       select: { nombre: true },
       depth: 0,
       pagination: false,
