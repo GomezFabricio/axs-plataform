@@ -1,0 +1,297 @@
+import { randomBytes } from "node:crypto";
+import { paletaMasCercana } from "@axs/cms-client/claves";
+import type { ClaveDeColor, ClaveMoldeGenerico } from "@axs/cms-client/claves";
+import type { PayloadRequest, Where } from "payload";
+import { conCandado } from "../../cobros/servicios/candado";
+import { nuevaReferencia } from "../../cobros/dominio/dinero";
+import { MAXIMO_DE_PERSONAS_INICIAL } from "../../collections/Clientas";
+import { parametrosDeAltas } from "../../globals/Parametros";
+import type { ParametrosDeAltas } from "../../globals/Parametros";
+import { exigir } from "../../permisos/acceso";
+import { esActorDeSistema } from "../../permisos/actorDeSistema";
+import type { Reloj } from "../../cobros/puertos";
+import { huellaDelDesafio } from "../dominio/desafio";
+import { direccionDesdeMarca, siguienteDireccion } from "../dominio/direccionDelSitio";
+import { ETIQUETA_DE_LA_CLAVE, huellaConEtiqueta } from "../dominio/firma";
+import { generacionPara } from "../dominio/generacion";
+
+/**
+ * Crear un alta (diseño del alta con vista previa, secciones 5 y 7; D7, D45, D46, D59, D64, D72 y D77): el cliente, su sitio en borrador
+ * con la plantilla de su molde y la fila de `altas`, **todo en una transacción o nada**. Lo llaman las rutas públicas (el origen `sola`,
+ * que pasa por los topes) y el panel de Axs (el origen `axs`, que no). No verifica el desafío anti-bots: eso es de la ruta
+ * (`verificarSolucion`); acá solo se guarda su huella con índice único y no se deja gastar dos veces.
+ *
+ * **Los topes se cuentan dentro de la transacción y bajo `altas:tope`** (`tomarOtroCandado` del 5, vía `conCandado`): sin él, dos
+ * pedidos a la vez leerían el mismo conteo y pasarían los dos. Es el único candado que toma este servicio: no llama al proveedor ni
+ * manda correos, y ningún otro servicio corre adentro (D64; un `conCandado` ocupa una conexión del pool). El origen `axs` no mira los
+ * topes y no lo toma: usa como clave la referencia de la alta nueva, que nadie más tiene.
+ *
+ * **El choque de la dirección** (D77): si otro pedido ganó la misma dirección entre el conteo y el guardado, el índice único del
+ * cliente falla y Postgres deja abortada la transacción. El reintento es una transacción nueva entera, con su candado otra vez y la
+ * dirección que sigue (`siguienteDireccion`). Con el origen `sola` el candado ya los pone en fila y no se llega a chocar; el choque
+ * es del origen `axs` y de un cliente que Axs cree a mano a la vez.
+ */
+
+/** El candado de los topes del alta sola (DP7): lo toma toda creación del origen `sola`, dentro de su transacción. */
+export const CANDADO_DEL_TOPE_DE_ALTAS = "altas:tope";
+
+/** Cuántas veces se intenta guardar una alta cuya dirección se la ganó otro pedido, antes de rendirse. */
+const INTENTOS_POR_EL_CHOQUE_DE_LA_DIRECCION = 5;
+/** Hasta dónde se busca una dirección libre dentro de un intento (la secuencia `-2` a `-50` y un poco más). */
+const MAXIMO_DE_DIRECCIONES_PROBADAS = 60;
+const MS_DE_UNA_HORA = 3_600_000;
+const MS_DE_UN_DIA = 24 * MS_DE_UNA_HORA;
+
+export interface DatosDelAlta {
+  rubro: ClaveMoldeGenerico;
+  /** El nombre de la persona. */
+  nombre: string;
+  /** La marca; en blanco toma el nombre de la persona. */
+  marca: string;
+  colores: readonly ClaveDeColor[];
+  prefiereOscuro: boolean;
+  correo?: string;
+  whatsapp?: string;
+}
+
+/**
+ * Quién la pide. `sola` es la persona, con el desafío que resolvió (el texto firmado tal cual lo emitió el servidor: acá se guarda su
+ * huella) y la huella de su dirección de confianza (`null` sin `PROXIES_DE_CONFIANZA`: no se cuenta el diario, D45). `axs` es una
+ * persona con `altas.administrar` o el sistema, sin barreras.
+ */
+export type OrigenDelAlta = { origen: "sola"; desafio: string; huellaDeLaDireccion: string | null } | { origen: "axs" };
+
+export interface AltaCreada {
+  altaId: number;
+  /** La clave del enlace: se entrega una vez y no se guarda, solo su huella. */
+  clave: string;
+  referencia: string;
+  slug: string;
+}
+
+/** Cuánto lleva el tope y qué dice la puerta del alta sola. */
+export interface CapacidadDelAltaSola {
+  estado: "abierta" | "cerrada" | "topeTotal" | "topeDeLaDireccion";
+  /** Las vistas previas del origen `sola` vivas sobre el tope (`dificultadPara` la usa, D46). Puede pasar de 1. */
+  ocupacion: number;
+}
+
+/** Por qué no se creó: cada motivo es una puerta cerrada o una barrera, y no se escribió nada. */
+export const MOTIVOS_DE_ALTA_RECHAZADA = ["cerrada", "rubroCerrado", "topeTotal", "topeDeLaDireccion", "desafioUsado"] as const;
+export type MotivoDeAltaRechazada = (typeof MOTIVOS_DE_ALTA_RECHAZADA)[number];
+
+/** La marca del rechazo, la misma en todas las copias de este módulo (D86): `instanceof` no sirve entre las copias de un servidor de Next. */
+const MARCA_DE_ALTA_RECHAZADA = Symbol.for("axs.altas.altaRechazada");
+
+/** Una alta que no se creó. El texto es para el registro del servidor: lo que ve la persona lo decide la ruta, según el motivo. */
+export class AltaRechazada extends Error {
+  readonly [MARCA_DE_ALTA_RECHAZADA] = true as const;
+  readonly motivo: MotivoDeAltaRechazada;
+
+  constructor(motivo: MotivoDeAltaRechazada) {
+    super(`No se creó el alta: ${motivo}.`);
+    this.name = "AltaRechazada";
+    this.motivo = motivo;
+  }
+}
+
+/** Es una `AltaRechazada` de cualquier copia de este módulo. */
+export function esAltaRechazada(error: unknown): error is AltaRechazada {
+  return typeof error === "object" && error !== null && (error as Record<symbol, unknown>)[MARCA_DE_ALTA_RECHAZADA] === true;
+}
+
+/** Una clave nueva del alta: 32 bytes al azar en base64url (43 caracteres) y su huella, que es lo único que se guarda. */
+export function nuevaClave(secreto: string): { clave: string; huella: string } {
+  const clave = randomBytes(32).toString("base64url");
+  return { clave, huella: huellaDeLaClave(clave, secreto) };
+}
+
+/** La huella de una clave del alta (DP3): lo que se guarda en lugar de la clave. */
+export function huellaDeLaClave(clave: string, secreto: string): string {
+  return huellaConEtiqueta(clave, secreto, ETIQUETA_DE_LA_CLAVE);
+}
+
+const RELOJ_DEL_SISTEMA: Reloj = { ahora: () => new Date() };
+
+async function contar(req: PayloadRequest, collection: "altas" | "clientas", where: Where): Promise<number> {
+  // Directo a la base: las huellas tienen lectura cerrada para toda API, y acá se filtra por ellas. Con la petición, en su transacción.
+  return (await req.payload.db.count({ collection, where, req })).totalDocs;
+}
+
+/** Cuántas vistas previas del origen `sola` siguen vivas: sin pagar y con el enlace vigente. Las de Axs no cuentan (D59). */
+async function vistasPreviasVivas(req: PayloadRequest, ahora: Date): Promise<number> {
+  return contar(req, "altas", {
+    and: [{ origen: { equals: "sola" } }, { estado: { in: ["vistaPrevia", "pagando"] } }, { venceEl: { greater_than: ahora.toISOString() } }],
+  });
+}
+
+/** Cuántas altas (no consultas) pidió esa dirección en las últimas 24 horas. */
+async function altasDeLaDireccionEnElDia(req: PayloadRequest, huella: string, ahora: Date): Promise<number> {
+  return contar(req, "altas", {
+    and: [
+      { huellaDeLaDireccion: { equals: huella } },
+      { createdAt: { greater_than_equal: new Date(ahora.getTime() - MS_DE_UN_DIA).toISOString() } },
+      { estado: { not_in: ["consulta", "contactada"] } },
+    ],
+  });
+}
+
+async function leerLaCapacidad(req: PayloadRequest, parametros: ParametrosDeAltas, huellaDeLaDireccion: string | null, ahora: Date): Promise<CapacidadDelAltaSola> {
+  const vivas = await vistasPreviasVivas(req, ahora);
+  const ocupacion = vivas / parametros.vistasPreviasAbiertasMaximas;
+  if (!parametros.altaSolaAbierta) return { estado: "cerrada", ocupacion };
+  if (vivas >= parametros.vistasPreviasAbiertasMaximas) return { estado: "topeTotal", ocupacion };
+  // Sin huella (sin `PROXIES_DE_CONFIANZA`) no hay diario: una dirección que es la de todos no limitaría a nadie (D45).
+  if (huellaDeLaDireccion !== null && (await altasDeLaDireccionEnElDia(req, huellaDeLaDireccion, ahora)) >= parametros.altasPorDireccionPorDia) {
+    return { estado: "topeDeLaDireccion", ocupacion };
+  }
+  return { estado: "abierta", ocupacion };
+}
+
+/**
+ * Qué dice la puerta del alta sola para esa dirección y cuánto del tope hay ocupado. Lo lee la ruta del desafío, para subir la
+ * dificultad con la ocupación (D46), y la de las opciones, para pasar a la consulta. Solo lee: no toma el candado de los topes, así
+ * que no es una reserva; el que decide es `crearAlta`, adentro de su transacción.
+ */
+export async function capacidadDelAltaSola(req: PayloadRequest, huellaDeLaDireccion: string | null, ahora: Date): Promise<CapacidadDelAltaSola> {
+  return leerLaCapacidad(req, await parametrosDeAltas(req), huellaDeLaDireccion, ahora);
+}
+
+/** Qué campos rechazó el índice único: el `ValidationError` de Payload que arma `handleUpsertError`, de cualquier copia del módulo. */
+function camposDelChoque(error: unknown): string[] {
+  if (typeof error !== "object" || error === null || (error as { name?: unknown }).name !== "ValidationError") return [];
+  const errores = (error as { data?: { errors?: Array<{ path?: unknown }> } }).data?.errors ?? [];
+  return errores.map((fila) => fila.path).filter((ruta): ruta is string => typeof ruta === "string");
+}
+
+function personaQuePide(req: PayloadRequest): number | undefined {
+  if (esActorDeSistema(req.user)) return undefined;
+  const id = (req.user as { id?: unknown } | null | undefined)?.id;
+  return typeof id === "number" ? id : undefined;
+}
+
+/**
+ * Lo que se hace adentro de la transacción: los topes, el cliente, el sitio y el alta. `ultimaDireccion` anota la que se intentó, por
+ * si hay que seguir con la siguiente en otra transacción.
+ */
+async function crearEnLaTransaccion(
+  req: PayloadRequest,
+  datos: DatosDelAlta,
+  origen: OrigenDelAlta,
+  entrega: { clave: string; huellaDeLaClave: string; referencia: string; ahora: Date; creadaPor: number | undefined; direccionDesde: string | undefined },
+  anotarDireccion: (slug: string) => void,
+): Promise<AltaCreada> {
+  const parametros = await parametrosDeAltas(req);
+  const huellaDeLaDireccion = origen.origen === "sola" ? origen.huellaDeLaDireccion : null;
+  const huellaDelDesafioGastado = origen.origen === "sola" ? huellaDelDesafio(origen.desafio) : null;
+
+  if (origen.origen === "sola") {
+    if ((await contar(req, "altas", { huellaDelDesafio: { equals: huellaDelDesafioGastado } })) > 0) throw new AltaRechazada("desafioUsado");
+    const capacidad = await leerLaCapacidad(req, parametros, huellaDeLaDireccion, entrega.ahora);
+    if (capacidad.estado === "cerrada") throw new AltaRechazada("cerrada");
+    if (!parametros.rubrosAbiertos.includes(datos.rubro)) throw new AltaRechazada("rubroCerrado");
+    if (capacidad.estado !== "abierta") throw new AltaRechazada(capacidad.estado);
+  }
+
+  const { nombreDelSitio, generacion } = generacionPara[datos.rubro]({ nombre: datos.nombre, marca: datos.marca });
+  const tomada = async (slug: string): Promise<boolean> => (await contar(req, "clientas", { slug: { equals: slug } })) > 0;
+  let slug: string;
+  if (entrega.direccionDesde === undefined) {
+    slug = await direccionDesdeMarca(generacion.marca, datos.nombre, tomada);
+  } else {
+    slug = entrega.direccionDesde;
+    for (let probadas = 0; probadas < MAXIMO_DE_DIRECCIONES_PROBADAS && (await tomada(slug)); probadas++) slug = siguienteDireccion(slug);
+  }
+  anotarDireccion(slug);
+
+  const clienta = await req.payload.create({
+    collection: "clientas",
+    data: { nombre: generacion.marca, slug, estaActiva: true, enAlta: true, maximoDePersonas: MAXIMO_DE_PERSONAS_INICIAL },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+  const sitio = await req.payload.create({
+    collection: "sitios",
+    data: {
+      clienta: clienta.id,
+      molde: datos.rubro,
+      nombre: nombreDelSitio,
+      paleta: paletaMasCercana(datos.rubro, datos.colores, datos.prefiereOscuro),
+      generacion,
+    } as never,
+    // El sitio nace en borrador: no se publica mientras tenga texto de ejemplo, y sin suscripción no sale al público.
+    draft: true,
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+  const vencimiento = origen.origen === "sola" ? new Date(entrega.ahora.getTime() + parametros.horasDeUnaVistaPreviaNoReabierta * MS_DE_UNA_HORA) : null;
+  const alta = await req.payload.create({
+    collection: "altas",
+    data: {
+      referencia: entrega.referencia,
+      huellaDeLaClave: entrega.huellaDeLaClave,
+      ...(huellaDelDesafioGastado === null ? {} : { huellaDelDesafio: huellaDelDesafioGastado }),
+      ...(huellaDeLaDireccion === null ? {} : { huellaDeLaDireccion }),
+      origen: origen.origen,
+      plan: "generico",
+      estado: "vistaPrevia",
+      rubro: datos.rubro,
+      nombre: datos.nombre,
+      marca: datos.marca,
+      colores: [...datos.colores],
+      prefiereOscuro: datos.prefiereOscuro,
+      ...(datos.correo === undefined ? {} : { correo: datos.correo }),
+      ...(datos.whatsapp === undefined ? {} : { whatsapp: datos.whatsapp }),
+      clienta: clienta.id,
+      sitio: sitio.id,
+      ...(vencimiento === null ? {} : { venceEl: vencimiento.toISOString() }),
+      ...(entrega.creadaPor === undefined ? {} : { creadaPor: entrega.creadaPor }),
+      // La hora de quien la pide, no la de la máquina: el diario cuenta desde acá.
+      createdAt: entrega.ahora.toISOString(),
+    },
+    depth: 0,
+    overrideAccess: true,
+    req,
+  });
+  return { altaId: alta.id, clave: entrega.clave, referencia: entrega.referencia, slug };
+}
+
+/**
+ * Crea un alta con su cliente y su sitio generado, o nada. El origen `axs` lo opera una persona con `altas.administrar` o el
+ * sistema; el `sola`, la ruta pública (que arma una petición de sistema y hace antes las barreras anti-bots). Lanza `AltaRechazada`
+ * con el motivo si una puerta o un tope lo impide; cualquier otro error deshace todo y sube.
+ */
+export async function crearAlta(
+  req: PayloadRequest,
+  datos: DatosDelAlta,
+  origen: OrigenDelAlta,
+  deps?: { reloj: Reloj },
+): Promise<AltaCreada> {
+  if (origen.origen === "axs" && !esActorDeSistema(req.user)) await exigir(req, "altas.administrar");
+  const ahora = (deps?.reloj ?? RELOJ_DEL_SISTEMA).ahora();
+  const { clave, huella } = nuevaClave(req.payload.secret);
+  const referencia = nuevaReferencia();
+  const creadaPor = origen.origen === "axs" ? personaQuePide(req) : undefined;
+  // El que toma el candado de los topes es el alta sola; el de Axs toma uno que es solo suyo.
+  const candado = origen.origen === "sola" ? CANDADO_DEL_TOPE_DE_ALTAS : referencia;
+
+  let direccionIntentada: string | undefined;
+  let direccionDesde: string | undefined;
+  for (let intento = 1; ; intento++) {
+    try {
+      return await conCandado(req.payload, candado, (transaccion) =>
+        crearEnLaTransaccion(transaccion, datos, origen, { clave, huellaDeLaClave: huella, referencia, ahora, creadaPor, direccionDesde }, (slug) => {
+          direccionIntentada = slug;
+        }),
+      );
+    } catch (error) {
+      const campos = camposDelChoque(error);
+      // Otro pedido gastó el mismo desafío entre la lectura y el guardado: es el mismo rechazo.
+      if (origen.origen === "sola" && campos.includes("huellaDelDesafio")) throw new AltaRechazada("desafioUsado");
+      if (!campos.includes("slug") || direccionIntentada === undefined || intento >= INTENTOS_POR_EL_CHOQUE_DE_LA_DIRECCION) throw error;
+      direccionDesde = siguienteDireccion(direccionIntentada);
+    }
+  }
+}

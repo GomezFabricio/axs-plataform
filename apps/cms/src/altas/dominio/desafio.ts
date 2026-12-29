@@ -69,6 +69,11 @@ function leerDesafio(desafio: string, secreto: string): { emitido: number; bits:
   return { emitido, bits };
 }
 
+/** La huella de un desafío: su SHA-256 en hexadecimal. Quien lo gasta la guarda con índice único (`crearAlta`). */
+export function huellaDelDesafio(desafio: string): string {
+  return createHash("sha256").update(desafio).digest("hex");
+}
+
 /**
  * ¿Resuelve `solucion` este desafío? Exige la firma, que hayan pasado entre 3 segundos y 2 horas desde que se emitió y los bits en
  * cero que dice el desafío. La huella es el SHA-256 del desafío en hexadecimal: quien lo gasta la guarda con índice único.
@@ -82,5 +87,5 @@ export function verificarSolucion(desafio: string, solucion: string, secreto: st
   if (!(edad >= MINIMO_DEL_DESAFIO_MS && edad <= MAXIMO_DEL_DESAFIO_MS)) return { ok: false };
   const resumen = createHash("sha256").update(textoDeLaPrueba(desafio, solucion)).digest();
   if (bitsEnCeroAlComienzo(resumen) < datos.bits) return { ok: false };
-  return { ok: true, huella: createHash("sha256").update(desafio).digest("hex") };
+  return { ok: true, huella: huellaDelDesafio(desafio) };
 }
