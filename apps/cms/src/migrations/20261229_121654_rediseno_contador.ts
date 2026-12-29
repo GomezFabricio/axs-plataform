@@ -11,7 +11,11 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna } from '../lib/tandaDeMi
  * Las sentencias las generó `payload migrate:create` (Payload 3.93.0) contra una base `axs_verif_*` con todas las anteriores
  * aplicadas, y se pasaron acá tal cual; su `.json` es el que generó el CLI. Cambios a mano: los tipos se importan con `import
  * type`, se quitaron los parámetros sin uso y `down()` empieza con la comprobación de la tanda. Sin identificadores de 64
- * caracteres o más. La fecha es provisoria hasta la junta con cobros (D12 y D13).
+ * caracteres o más.
+ *
+ * **La fecha** se fijó al juntar el rediseño con cobros y el alta (nota a D12 y D30 del rediseño): se llamaba
+ * `20261228_111654_rediseno_contador`, y va después de `20261229_045858_coleccion_de_altas`, la última de aquellas, en el mismo
+ * orden. Las sentencias no cambiaron; el `.json`, el de la más nueva, lo volvió a generar el CLI sobre el árbol junto.
  *
  * **Lo que ya existe no cambia:** los dos textos nacen con el texto de partida, el valor por defecto de la columna, que Postgres le
  * pone a las filas que ya estaban. El contrato los entrega a todo catálogo; Rocío, Acosta y Sabrina no los dibujan.
@@ -23,7 +27,7 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna } from '../lib/tandaDeMi
  * esta baja antes y sube después en todo test que baje y suba aquella.
  */
 
-const NOMBRE = '20261228_111654_rediseno_contador'
+const NOMBRE = '20261229_121654_rediseno_contador'
 
 /** Los dos textos del contador con su texto de partida, tal como los escribe `up()` (la colección los declara con estos valores). */
 const TEXTOS_DEL_CONTADOR = [

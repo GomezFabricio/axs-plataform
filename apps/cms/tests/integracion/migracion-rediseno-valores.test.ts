@@ -2,7 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrations } from "@/migrations";
-import { COLUMNAS_CON_VALORES_NUEVOS, comprobarQueNingunaFilaUsaLosValoresNuevos } from "@/migrations/20261228_055427_rediseno_valores";
+import { COLUMNAS_CON_VALORES_NUEVOS, comprobarQueNingunaFilaUsaLosValoresNuevos } from "@/migrations/20261229_065427_rediseno_valores";
 import { crearClienta, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 
@@ -21,7 +21,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 const REDISENO = migracionDelTramo(migracionesEntre("_rediseno_valores", "_rediseno_valores"), "_rediseno_valores");
 const NOMBRE = REDISENO.name;
-/** La de la foto del decant, esta y la de la portada con giro: las tres últimas de la tanda, en el orden en que se aplican. */
+/** Las cinco del rediseño, de la de la foto del decant a la del contador: las últimas de la tanda, en el orden en que se aplican. */
 const LAS_ULTIMAS = migracionesEntre("_rediseno_productos", "_rediseno_contador");
 
 /** Cada tipo enumerado que la migración toca, con sus valores en orden: el nuevo, siempre al final. */

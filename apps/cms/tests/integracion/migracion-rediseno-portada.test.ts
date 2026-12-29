@@ -2,7 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrations } from "@/migrations";
-import { comprobarQueNingunaPortadaTengaDatosDelGiro } from "@/migrations/20261228_063647_rediseno_portada";
+import { comprobarQueNingunaPortadaTengaDatosDelGiro } from "@/migrations/20261229_073647_rediseno_portada";
 import { contenidoMinimoDeMarcaPersonal, crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 
@@ -19,7 +19,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 const PORTADA = migracionDelTramo(migracionesEntre("_rediseno_portada", "_rediseno_portada"), "_rediseno_portada");
 const NOMBRE = PORTADA.name;
-/** La del molde de decants, la de la nota de la pasarela, las tres del rediseño: las últimas de la tanda, en el orden en que se aplican. */
+/** Las últimas de la tanda, de la del molde de decants a la del contador (con las de cobros y del alta antes de las del rediseño), en el orden en que se aplican. */
 const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_contador");
 const TABLAS = ["sitios_blocks_portada", "_sitios_v_blocks_portada"] as const;
 const COLUMNAS = [

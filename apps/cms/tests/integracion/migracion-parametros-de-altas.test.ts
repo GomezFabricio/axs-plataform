@@ -77,11 +77,16 @@ async function volverALosIniciales(): Promise<void> {
 }
 
 describe("la migración de los parámetros del alta", () => {
-  it("va después de la de los permisos de altas y antes de la colección de altas, que es la última registrada", () => {
-    expect(migrations.at(-2)?.name).toBe(PARAMETROS_DE_ALTAS.name);
-    expect(migrations.at(-3)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_coleccion_de_altas")).toBe(true);
-    expect(PARAMETROS_DE_ALTAS.name > migrations.at(-3)!.name).toBe(true);
+  it("va después de la de los permisos de altas y antes de la colección de altas y de las cinco del rediseño de los sitios, que bajan antes", () => {
+    expect(migrations.at(-7)?.name).toBe(PARAMETROS_DE_ALTAS.name);
+    expect(migrations.at(-8)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_rediseno_contador")).toBe(true);
+    expect(PARAMETROS_DE_ALTAS.name > migrations.at(-8)!.name).toBe(true);
   });
 
   it("crea las 24 columnas del grupo altas en `parametros` y la tabla de los rubros abiertos", async () => {

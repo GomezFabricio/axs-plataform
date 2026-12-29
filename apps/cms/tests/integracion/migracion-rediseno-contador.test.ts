@@ -2,7 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrations } from "@/migrations";
-import { comprobarQueNingunCatalogoTengaElContadorCambiado } from "@/migrations/20261228_111654_rediseno_contador";
+import { comprobarQueNingunCatalogoTengaElContadorCambiado } from "@/migrations/20261229_121654_rediseno_contador";
 import { contenidoMinimoDeDecants, crearClienta, crearProducto, crearSitio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import type { Seccion } from "../soporte/guardadoDeSitios";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
@@ -94,8 +94,8 @@ describe("la migración del contador de la vitrina", () => {
     expect(nombres.slice(-2)).toEqual(["rediseno_secciones", "rediseno_contador"]);
     expect(migrations.at(-1)?.name).toBe(NOMBRE);
     expect(NOMBRE > migrations.at(-2)!.name).toBe(true);
-    // Provisoria hasta la junta con cobros (D12 y D13): posterior a la última de cobros de hoy.
-    expect(NOMBRE > "20261228_061500").toBe(true);
+    // Fechada en la junta con cobros y el alta (nota a D12): las cinco del rediseño van después de la última de cobros y del alta.
+    expect(NOMBRE > migrations.find((migracion) => migracion.name.endsWith("_coleccion_de_altas"))!.name).toBe(true);
   });
 
   it("cada tabla del catálogo tiene los dos textos, con el de partida como valor por defecto", async () => {

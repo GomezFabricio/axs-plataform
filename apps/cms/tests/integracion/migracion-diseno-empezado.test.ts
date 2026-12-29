@@ -50,15 +50,20 @@ async function conElDiseno(disenoEmpezadoEn: string | null): Promise<() => Promi
 
 describe("la migración del diseño empezado", () => {
   it("va después de los intentos de cancelar y antes de los pedidos de arrepentimiento y el registro del contenido borrado", () => {
-    expect(migrations.at(-8)?.name).toBe(DISENO.name);
-    expect(migrations.at(-9)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
-    expect(migrations.at(-7)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
-    expect(migrations.at(-6)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
-    expect(migrations.at(-5)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
-    expect(migrations.at(-4)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
-    expect(migrations.at(-3)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
-    expect(migrations.at(-2)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(migrations.at(-1)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-13)?.name).toBe(DISENO.name);
+    expect(migrations.at(-14)?.name.endsWith("_intentos_de_cancelar")).toBe(true);
+    expect(migrations.at(-12)?.name.endsWith("_pedidos_de_arrepentimiento")).toBe(true);
+    expect(migrations.at(-11)?.name.endsWith("_registro_contenido_borrado")).toBe(true);
+    expect(migrations.at(-10)?.name.endsWith("_franja_del_debito_sin_autorizar")).toBe(true);
+    expect(migrations.at(-9)?.name.endsWith("_credenciales_de_mercado_pago")).toBe(true);
+    expect(migrations.at(-8)?.name.endsWith("_permisos_de_altas_valores")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(migrations.at(-6)?.name.endsWith("_coleccion_de_altas")).toBe(true);
+    expect(migrations.at(-5)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-4)?.name.endsWith("_rediseno_valores")).toBe(true);
+    expect(migrations.at(-3)?.name.endsWith("_rediseno_portada")).toBe(true);
+    expect(migrations.at(-2)?.name.endsWith("_rediseno_secciones")).toBe(true);
+    expect(migrations.at(-1)?.name.endsWith("_rediseno_contador")).toBe(true);
   });
 
   it("la columna es un instante que queda vacío: las suscripciones que ya estaban no tienen el diseño empezado", async () => {

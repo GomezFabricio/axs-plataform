@@ -51,6 +51,19 @@
           "notNull": false,
           "default": 0
         },
+        "anonimizada_en": {
+          "name": "anonimizada_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "en_alta": {
+          "name": "en_alta",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp(3) with time zone",
@@ -17448,6 +17461,3443 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.listas_de_precios": {
+      "name": "listas_de_precios",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "vigente_desde": {
+          "name": "vigente_desde",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primer_aviso_en": {
+          "name": "primer_aviso_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "generico_nombre": {
+          "name": "generico_nombre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "generico_descripcion": {
+          "name": "generico_descripcion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "generico_mensual": {
+          "name": "generico_mensual",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "a_medida_nombre": {
+          "name": "a_medida_nombre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "a_medida_descripcion": {
+          "name": "a_medida_descripcion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "a_medida_mensual": {
+          "name": "a_medida_mensual",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "a_medida_diseno": {
+          "name": "a_medida_diseno",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "a_medida_cuotas_del_diseno": {
+          "name": "a_medida_cuotas_del_diseno",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "descuento_anual": {
+          "name": "descuento_anual",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_seccion_adicional_nombre": {
+          "name": "extras_seccion_adicional_nombre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_seccion_adicional_descripcion": {
+          "name": "extras_seccion_adicional_descripcion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_seccion_adicional_monto": {
+          "name": "extras_seccion_adicional_monto",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_seccion_adicional_desde": {
+          "name": "extras_seccion_adicional_desde",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "extras_seccion_nueva_nombre": {
+          "name": "extras_seccion_nueva_nombre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_seccion_nueva_descripcion": {
+          "name": "extras_seccion_nueva_descripcion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_seccion_nueva_monto": {
+          "name": "extras_seccion_nueva_monto",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_seccion_nueva_desde": {
+          "name": "extras_seccion_nueva_desde",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "extras_carga_de_contenido_nombre": {
+          "name": "extras_carga_de_contenido_nombre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_carga_de_contenido_descripcion": {
+          "name": "extras_carga_de_contenido_descripcion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_carga_de_contenido_monto": {
+          "name": "extras_carga_de_contenido_monto",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_carga_de_contenido_desde": {
+          "name": "extras_carga_de_contenido_desde",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "extras_dominio_nombre": {
+          "name": "extras_dominio_nombre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_dominio_descripcion": {
+          "name": "extras_dominio_descripcion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_dominio_monto": {
+          "name": "extras_dominio_monto",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_dominio_desde": {
+          "name": "extras_dominio_desde",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "extras_producto_de_lujo_nombre": {
+          "name": "extras_producto_de_lujo_nombre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_producto_de_lujo_descripcion": {
+          "name": "extras_producto_de_lujo_descripcion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_producto_de_lujo_monto": {
+          "name": "extras_producto_de_lujo_monto",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extras_producto_de_lujo_desde": {
+          "name": "extras_producto_de_lujo_desde",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "listas_de_precios_vigente_desde_idx": {
+          "name": "listas_de_precios_vigente_desde_idx",
+          "columns": [
+            {
+              "expression": "vigente_desde",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "listas_de_precios_updated_at_idx": {
+          "name": "listas_de_precios_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "listas_de_precios_created_at_idx": {
+          "name": "listas_de_precios_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cupones_planes": {
+      "name": "cupones_planes",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_cupones_planes",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "cupones_planes_order_idx": {
+          "name": "cupones_planes_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cupones_planes_parent_idx": {
+          "name": "cupones_planes_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cupones_planes_parent_fk": {
+          "name": "cupones_planes_parent_fk",
+          "tableFrom": "cupones_planes",
+          "tableTo": "cupones",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cupones_periodicidades": {
+      "name": "cupones_periodicidades",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_cupones_periodicidades",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "cupones_periodicidades_order_idx": {
+          "name": "cupones_periodicidades_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cupones_periodicidades_parent_idx": {
+          "name": "cupones_periodicidades_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cupones_periodicidades_parent_fk": {
+          "name": "cupones_periodicidades_parent_fk",
+          "tableFrom": "cupones_periodicidades",
+          "tableTo": "cupones",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cupones": {
+      "name": "cupones",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "enum_cupones_tipo",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valor": {
+          "name": "valor",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "duracion": {
+          "name": "duracion",
+          "type": "enum_cupones_duracion",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cantidad_de_periodos": {
+          "name": "cantidad_de_periodos",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vence_el": {
+          "name": "vence_el",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "usos_maximos": {
+          "name": "usos_maximos",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activo": {
+          "name": "activo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cupones_codigo_idx": {
+          "name": "cupones_codigo_idx",
+          "columns": [
+            {
+              "expression": "codigo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cupones_updated_at_idx": {
+          "name": "cupones_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cupones_created_at_idx": {
+          "name": "cupones_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cambios_de_parametros": {
+      "name": "cambios_de_parametros",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "objeto": {
+          "name": "objeto",
+          "type": "enum_cambios_de_parametros_objeto",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referencia": {
+          "name": "referencia",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "campo": {
+          "name": "campo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "antes": {
+          "name": "antes",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "despues": {
+          "name": "despues",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "autor_id": {
+          "name": "autor_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "por_sistema": {
+          "name": "por_sistema",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "correo_del_autor": {
+          "name": "correo_del_autor",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "en": {
+          "name": "en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cambios_de_parametros_autor_idx": {
+          "name": "cambios_de_parametros_autor_idx",
+          "columns": [
+            {
+              "expression": "autor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cambios_de_parametros_en_idx": {
+          "name": "cambios_de_parametros_en_idx",
+          "columns": [
+            {
+              "expression": "en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cambios_de_parametros_updated_at_idx": {
+          "name": "cambios_de_parametros_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cambios_de_parametros_created_at_idx": {
+          "name": "cambios_de_parametros_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cambios_de_parametros_autor_id_usuarios_id_fk": {
+          "name": "cambios_de_parametros_autor_id_usuarios_id_fk",
+          "tableFrom": "cambios_de_parametros",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "autor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.suscripciones_debitos": {
+      "name": "suscripciones_debitos",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "id_del_debito": {
+          "name": "id_del_debito",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intento": {
+          "name": "intento",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "enum_suscripciones_debitos_estado",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vigente": {
+          "name": "vigente",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "url_de_pago": {
+          "name": "url_de_pago",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inicio": {
+          "name": "inicio",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancelado_en": {
+          "name": "cancelado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intentos_de_cancelar": {
+          "name": "intentos_de_cancelar",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "suscripciones_debitos_order_idx": {
+          "name": "suscripciones_debitos_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_debitos_parent_id_idx": {
+          "name": "suscripciones_debitos_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_debitos_id_del_debito_idx": {
+          "name": "suscripciones_debitos_id_del_debito_idx",
+          "columns": [
+            {
+              "expression": "id_del_debito",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "suscripciones_debitos_parent_id_fk": {
+          "name": "suscripciones_debitos_parent_id_fk",
+          "tableFrom": "suscripciones_debitos",
+          "tableTo": "suscripciones",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.suscripciones_historial": {
+      "name": "suscripciones_historial",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "en": {
+          "name": "en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "de": {
+          "name": "de",
+          "type": "enum_suscripciones_historial_de",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "a": {
+          "name": "a",
+          "type": "enum_suscripciones_historial_a",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "porque": {
+          "name": "porque",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quien": {
+          "name": "quien",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "suscripciones_historial_order_idx": {
+          "name": "suscripciones_historial_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_historial_parent_id_idx": {
+          "name": "suscripciones_historial_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "suscripciones_historial_parent_id_fk": {
+          "name": "suscripciones_historial_parent_id_fk",
+          "tableFrom": "suscripciones_historial",
+          "tableTo": "suscripciones",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.suscripciones": {
+      "name": "suscripciones",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "clienta_id": {
+          "name": "clienta_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan": {
+          "name": "plan",
+          "type": "enum_suscripciones_plan",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodicidad": {
+          "name": "periodicidad",
+          "type": "enum_suscripciones_periodicidad",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "medio": {
+          "name": "medio",
+          "type": "enum_suscripciones_medio",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "enum_suscripciones_estado",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pendiente'"
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto_sin_cupon": {
+          "name": "monto_sin_cupon",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cupon_id": {
+          "name": "cupon_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "descuento": {
+          "name": "descuento",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "periodos_con_descuento": {
+          "name": "periodos_con_descuento",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pagado_hasta": {
+          "name": "pagado_hasta",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "inicio_del_servicio": {
+          "name": "inicio_del_servicio",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referencia": {
+          "name": "referencia",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "baja_pedida_en": {
+          "name": "baja_pedida_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_baja": {
+          "name": "motivo_de_baja",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "terminada_en": {
+          "name": "terminada_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "diseno_empezado_en": {
+          "name": "diseno_empezado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_cortesia": {
+          "name": "motivo_de_cortesia",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "se_borra_desde": {
+          "name": "se_borra_desde",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "correo_del_pagador": {
+          "name": "correo_del_pagador",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "url_de_retorno": {
+          "name": "url_de_retorno",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cambio_pendiente_plan": {
+          "name": "cambio_pendiente_plan",
+          "type": "enum_suscripciones_cambio_pendiente_plan",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cambio_pendiente_periodicidad": {
+          "name": "cambio_pendiente_periodicidad",
+          "type": "enum_suscripciones_cambio_pendiente_periodicidad",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cambio_pendiente_pedido_en": {
+          "name": "cambio_pendiente_pedido_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cambio_pendiente_pedido_por_id": {
+          "name": "cambio_pendiente_pedido_por_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "suscripciones_clienta_idx": {
+          "name": "suscripciones_clienta_idx",
+          "columns": [
+            {
+              "expression": "clienta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_estado_idx": {
+          "name": "suscripciones_estado_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_cupon_idx": {
+          "name": "suscripciones_cupon_idx",
+          "columns": [
+            {
+              "expression": "cupon_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_pagado_hasta_idx": {
+          "name": "suscripciones_pagado_hasta_idx",
+          "columns": [
+            {
+              "expression": "pagado_hasta",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_referencia_idx": {
+          "name": "suscripciones_referencia_idx",
+          "columns": [
+            {
+              "expression": "referencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_cambio_pendiente_cambio_pendiente_pedido_p_idx": {
+          "name": "suscripciones_cambio_pendiente_cambio_pendiente_pedido_p_idx",
+          "columns": [
+            {
+              "expression": "cambio_pendiente_pedido_por_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_updated_at_idx": {
+          "name": "suscripciones_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "suscripciones_created_at_idx": {
+          "name": "suscripciones_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "suscripciones_clienta_id_clientas_id_fk": {
+          "name": "suscripciones_clienta_id_clientas_id_fk",
+          "tableFrom": "suscripciones",
+          "tableTo": "clientas",
+          "columnsFrom": [
+            "clienta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "suscripciones_cupon_id_cupones_id_fk": {
+          "name": "suscripciones_cupon_id_cupones_id_fk",
+          "tableFrom": "suscripciones",
+          "tableTo": "cupones",
+          "columnsFrom": [
+            "cupon_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "suscripciones_cambio_pendiente_pedido_por_id_usuarios_id_fk": {
+          "name": "suscripciones_cambio_pendiente_pedido_por_id_usuarios_id_fk",
+          "tableFrom": "suscripciones",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "cambio_pendiente_pedido_por_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cobros_historial": {
+      "name": "cobros_historial",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "en": {
+          "name": "en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "de": {
+          "name": "de",
+          "type": "enum_cobros_historial_de",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "a": {
+          "name": "a",
+          "type": "enum_cobros_historial_a",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fuente": {
+          "name": "fuente",
+          "type": "enum_cobros_historial_fuente",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quien": {
+          "name": "quien",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "cobros_historial_order_idx": {
+          "name": "cobros_historial_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_historial_parent_id_idx": {
+          "name": "cobros_historial_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cobros_historial_parent_id_fk": {
+          "name": "cobros_historial_parent_id_fk",
+          "tableFrom": "cobros_historial",
+          "tableTo": "cobros",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cobros": {
+      "name": "cobros",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "clienta_id": {
+          "name": "clienta_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "suscripcion_id": {
+          "name": "suscripcion_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "concepto": {
+          "name": "concepto",
+          "type": "enum_cobros_concepto",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "extra": {
+          "name": "extra",
+          "type": "enum_cobros_extra",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "periodo_desde": {
+          "name": "periodo_desde",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "periodo_hasta": {
+          "name": "periodo_hasta",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "medio": {
+          "name": "medio",
+          "type": "enum_cobros_medio",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "enum_cobros_estado",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pendiente'"
+        },
+        "id_del_cobro_del_debito": {
+          "name": "id_del_cobro_del_debito",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_del_debito": {
+          "name": "id_del_debito",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_del_pago": {
+          "name": "id_del_pago",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referencia": {
+          "name": "referencia",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aprobado_en": {
+          "name": "aprobado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dias_adelantados": {
+          "name": "dias_adelantados",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vence_el": {
+          "name": "vence_el",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_del_link": {
+          "name": "id_del_link",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "url_de_pago": {
+          "name": "url_de_pago",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transferencia_informada_en": {
+          "name": "transferencia_informada_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transferencia_datos_que_informo": {
+          "name": "transferencia_datos_que_informo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transferencia_confirmada_por_id": {
+          "name": "transferencia_confirmada_por_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transferencia_confirmada_en": {
+          "name": "transferencia_confirmada_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transferencia_correo_de_quien_resolvio": {
+          "name": "transferencia_correo_de_quien_resolvio",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transferencia_motivo_del_rechazo": {
+          "name": "transferencia_motivo_del_rechazo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "factura": {
+          "name": "factura",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cobros_clienta_idx": {
+          "name": "cobros_clienta_idx",
+          "columns": [
+            {
+              "expression": "clienta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_suscripcion_idx": {
+          "name": "cobros_suscripcion_idx",
+          "columns": [
+            {
+              "expression": "suscripcion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_estado_idx": {
+          "name": "cobros_estado_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_id_del_cobro_del_debito_idx": {
+          "name": "cobros_id_del_cobro_del_debito_idx",
+          "columns": [
+            {
+              "expression": "id_del_cobro_del_debito",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_id_del_pago_idx": {
+          "name": "cobros_id_del_pago_idx",
+          "columns": [
+            {
+              "expression": "id_del_pago",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_referencia_idx": {
+          "name": "cobros_referencia_idx",
+          "columns": [
+            {
+              "expression": "referencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_transferencia_transferencia_confirmada_por_idx": {
+          "name": "cobros_transferencia_transferencia_confirmada_por_idx",
+          "columns": [
+            {
+              "expression": "transferencia_confirmada_por_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_updated_at_idx": {
+          "name": "cobros_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "cobros_created_at_idx": {
+          "name": "cobros_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cobros_clienta_id_clientas_id_fk": {
+          "name": "cobros_clienta_id_clientas_id_fk",
+          "tableFrom": "cobros",
+          "tableTo": "clientas",
+          "columnsFrom": [
+            "clienta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "cobros_suscripcion_id_suscripciones_id_fk": {
+          "name": "cobros_suscripcion_id_suscripciones_id_fk",
+          "tableFrom": "cobros",
+          "tableTo": "suscripciones",
+          "columnsFrom": [
+            "suscripcion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "cobros_transferencia_confirmada_por_id_usuarios_id_fk": {
+          "name": "cobros_transferencia_confirmada_por_id_usuarios_id_fk",
+          "tableFrom": "cobros",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "transferencia_confirmada_por_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.avisos_de_pago": {
+      "name": "avisos_de_pago",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "topico": {
+          "name": "topico",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id_del_recurso": {
+          "name": "id_del_recurso",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_de_la_peticion": {
+          "name": "id_de_la_peticion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recibido_en": {
+          "name": "recibido_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "procesado_en": {
+          "name": "procesado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "enum_avisos_de_pago_estado",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'recibido'"
+        },
+        "intentos": {
+          "name": "intentos",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "ultimo_error": {
+          "name": "ultimo_error",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cuerpo": {
+          "name": "cuerpo",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "avisos_de_pago_id_del_recurso_idx": {
+          "name": "avisos_de_pago_id_del_recurso_idx",
+          "columns": [
+            {
+              "expression": "id_del_recurso",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "avisos_de_pago_id_de_la_peticion_idx": {
+          "name": "avisos_de_pago_id_de_la_peticion_idx",
+          "columns": [
+            {
+              "expression": "id_de_la_peticion",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "avisos_de_pago_estado_idx": {
+          "name": "avisos_de_pago_estado_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "avisos_de_pago_updated_at_idx": {
+          "name": "avisos_de_pago_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "avisos_de_pago_created_at_idx": {
+          "name": "avisos_de_pago_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.revisiones_de_cobros": {
+      "name": "revisiones_de_cobros",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "enum_revisiones_de_cobros_tipo",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clienta_id": {
+          "name": "clienta_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "detalle": {
+          "name": "detalle",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cobro_id": {
+          "name": "cobro_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suscripcion_id": {
+          "name": "suscripcion_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resuelta_en": {
+          "name": "resuelta_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resuelta_por_id": {
+          "name": "resuelta_por_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nota": {
+          "name": "nota",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "revisiones_de_cobros_tipo_idx": {
+          "name": "revisiones_de_cobros_tipo_idx",
+          "columns": [
+            {
+              "expression": "tipo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "revisiones_de_cobros_clienta_idx": {
+          "name": "revisiones_de_cobros_clienta_idx",
+          "columns": [
+            {
+              "expression": "clienta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "revisiones_de_cobros_cobro_idx": {
+          "name": "revisiones_de_cobros_cobro_idx",
+          "columns": [
+            {
+              "expression": "cobro_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "revisiones_de_cobros_suscripcion_idx": {
+          "name": "revisiones_de_cobros_suscripcion_idx",
+          "columns": [
+            {
+              "expression": "suscripcion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "revisiones_de_cobros_resuelta_en_idx": {
+          "name": "revisiones_de_cobros_resuelta_en_idx",
+          "columns": [
+            {
+              "expression": "resuelta_en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "revisiones_de_cobros_resuelta_por_idx": {
+          "name": "revisiones_de_cobros_resuelta_por_idx",
+          "columns": [
+            {
+              "expression": "resuelta_por_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "revisiones_de_cobros_updated_at_idx": {
+          "name": "revisiones_de_cobros_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "revisiones_de_cobros_created_at_idx": {
+          "name": "revisiones_de_cobros_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "revisiones_de_cobros_clienta_id_clientas_id_fk": {
+          "name": "revisiones_de_cobros_clienta_id_clientas_id_fk",
+          "tableFrom": "revisiones_de_cobros",
+          "tableTo": "clientas",
+          "columnsFrom": [
+            "clienta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "revisiones_de_cobros_cobro_id_cobros_id_fk": {
+          "name": "revisiones_de_cobros_cobro_id_cobros_id_fk",
+          "tableFrom": "revisiones_de_cobros",
+          "tableTo": "cobros",
+          "columnsFrom": [
+            "cobro_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "revisiones_de_cobros_suscripcion_id_suscripciones_id_fk": {
+          "name": "revisiones_de_cobros_suscripcion_id_suscripciones_id_fk",
+          "tableFrom": "revisiones_de_cobros",
+          "tableTo": "suscripciones",
+          "columnsFrom": [
+            "suscripcion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "revisiones_de_cobros_resuelta_por_id_usuarios_id_fk": {
+          "name": "revisiones_de_cobros_resuelta_por_id_usuarios_id_fk",
+          "tableFrom": "revisiones_de_cobros",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "resuelta_por_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.avisos_enviados": {
+      "name": "avisos_enviados",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "objeto": {
+          "name": "objeto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "momento": {
+          "name": "momento",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enviado_en": {
+          "name": "enviado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "no_salio": {
+          "name": "no_salio",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "avisos_enviados_updated_at_idx": {
+          "name": "avisos_enviados_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "avisos_enviados_created_at_idx": {
+          "name": "avisos_enviados_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tipo_objeto_momento_idx": {
+          "name": "tipo_objeto_momento_idx",
+          "columns": [
+            {
+              "expression": "tipo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "objeto",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "momento",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.sucesos_pendientes": {
+      "name": "sucesos_pendientes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tipo": {
+          "name": "tipo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clienta_id": {
+          "name": "clienta_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suscripcion_id": {
+          "name": "suscripcion_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "datos": {
+          "name": "datos",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entregado_en": {
+          "name": "entregado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intentos": {
+          "name": "intentos",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "ultimo_error": {
+          "name": "ultimo_error",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "sucesos_pendientes_clienta_idx": {
+          "name": "sucesos_pendientes_clienta_idx",
+          "columns": [
+            {
+              "expression": "clienta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sucesos_pendientes_suscripcion_idx": {
+          "name": "sucesos_pendientes_suscripcion_idx",
+          "columns": [
+            {
+              "expression": "suscripcion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sucesos_pendientes_entregado_en_idx": {
+          "name": "sucesos_pendientes_entregado_en_idx",
+          "columns": [
+            {
+              "expression": "entregado_en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sucesos_pendientes_updated_at_idx": {
+          "name": "sucesos_pendientes_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "sucesos_pendientes_created_at_idx": {
+          "name": "sucesos_pendientes_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sucesos_pendientes_clienta_id_clientas_id_fk": {
+          "name": "sucesos_pendientes_clienta_id_clientas_id_fk",
+          "tableFrom": "sucesos_pendientes",
+          "tableTo": "clientas",
+          "columnsFrom": [
+            "clienta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "sucesos_pendientes_suscripcion_id_suscripciones_id_fk": {
+          "name": "sucesos_pendientes_suscripcion_id_suscripciones_id_fk",
+          "tableFrom": "sucesos_pendientes",
+          "tableTo": "suscripciones",
+          "columnsFrom": [
+            "suscripcion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.pedidos_de_arrepentimiento": {
+      "name": "pedidos_de_arrepentimiento",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "pedido_en": {
+          "name": "pedido_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "correo": {
+          "name": "correo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sitio": {
+          "name": "sitio",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "suscripcion_id": {
+          "name": "suscripcion_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "codigo": {
+          "name": "codigo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "huella_del_token": {
+          "name": "huella_del_token",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vence_en": {
+          "name": "vence_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "usado_en": {
+          "name": "usado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "pedidos_de_arrepentimiento_pedido_en_idx": {
+          "name": "pedidos_de_arrepentimiento_pedido_en_idx",
+          "columns": [
+            {
+              "expression": "pedido_en",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pedidos_de_arrepentimiento_suscripcion_idx": {
+          "name": "pedidos_de_arrepentimiento_suscripcion_idx",
+          "columns": [
+            {
+              "expression": "suscripcion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pedidos_de_arrepentimiento_codigo_idx": {
+          "name": "pedidos_de_arrepentimiento_codigo_idx",
+          "columns": [
+            {
+              "expression": "codigo",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pedidos_de_arrepentimiento_huella_del_token_idx": {
+          "name": "pedidos_de_arrepentimiento_huella_del_token_idx",
+          "columns": [
+            {
+              "expression": "huella_del_token",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pedidos_de_arrepentimiento_updated_at_idx": {
+          "name": "pedidos_de_arrepentimiento_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pedidos_de_arrepentimiento_created_at_idx": {
+          "name": "pedidos_de_arrepentimiento_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pedidos_de_arrepentimiento_suscripcion_id_suscripciones_id_fk": {
+          "name": "pedidos_de_arrepentimiento_suscripcion_id_suscripciones_id_fk",
+          "tableFrom": "pedidos_de_arrepentimiento",
+          "tableTo": "suscripciones",
+          "columnsFrom": [
+            "suscripcion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.altas_colores": {
+      "name": "altas_colores",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_altas_colores",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "altas_colores_order_idx": {
+          "name": "altas_colores_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_colores_parent_idx": {
+          "name": "altas_colores_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "altas_colores_parent_fk": {
+          "name": "altas_colores_parent_fk",
+          "tableFrom": "altas_colores",
+          "tableTo": "altas",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.altas_historial": {
+      "name": "altas_historial",
+      "schema": "",
+      "columns": {
+        "_order": {
+          "name": "_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "_parent_id": {
+          "name": "_parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "varchar",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "en": {
+          "name": "en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "de": {
+          "name": "de",
+          "type": "enum_altas_historial_de",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "a": {
+          "name": "a",
+          "type": "enum_altas_historial_a",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "porque": {
+          "name": "porque",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "quien": {
+          "name": "quien",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "altas_historial_order_idx": {
+          "name": "altas_historial_order_idx",
+          "columns": [
+            {
+              "expression": "_order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_historial_parent_id_idx": {
+          "name": "altas_historial_parent_id_idx",
+          "columns": [
+            {
+              "expression": "_parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "altas_historial_parent_id_fk": {
+          "name": "altas_historial_parent_id_fk",
+          "tableFrom": "altas_historial",
+          "tableTo": "altas",
+          "columnsFrom": [
+            "_parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.altas": {
+      "name": "altas",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "referencia": {
+          "name": "referencia",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "huella_de_la_clave": {
+          "name": "huella_de_la_clave",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "huella_del_desafio": {
+          "name": "huella_del_desafio",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "origen": {
+          "name": "origen",
+          "type": "enum_altas_origen",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan": {
+          "name": "plan",
+          "type": "enum_altas_plan",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "enum_altas_estado",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vistaPrevia'"
+        },
+        "rubro": {
+          "name": "rubro",
+          "type": "enum_altas_rubro",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rubro_libre": {
+          "name": "rubro_libre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nombre": {
+          "name": "nombre",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "marca": {
+          "name": "marca",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prefiere_oscuro": {
+          "name": "prefiere_oscuro",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "correo": {
+          "name": "correo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "whatsapp": {
+          "name": "whatsapp",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mensaje": {
+          "name": "mensaje",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "clienta_id": {
+          "name": "clienta_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sitio_id": {
+          "name": "sitio_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suscripcion_id": {
+          "name": "suscripcion_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vence_el": {
+          "name": "vence_el",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "condiciones_aceptadas_en": {
+          "name": "condiciones_aceptadas_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "condiciones_version": {
+          "name": "condiciones_version",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accesos_envio": {
+          "name": "accesos_envio",
+          "type": "enum_altas_accesos_envio",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accesos_entregados_en": {
+          "name": "accesos_entregados_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accesos_persona_id": {
+          "name": "accesos_persona_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "accesos_intentos": {
+          "name": "accesos_intentos",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "huella_de_la_direccion": {
+          "name": "huella_de_la_direccion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reabierta_en": {
+          "name": "reabierta_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "intentos_de_pago": {
+          "name": "intentos_de_pago",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false,
+          "default": 0
+        },
+        "transferencia_rechazada_avisada_en": {
+          "name": "transferencia_rechazada_avisada_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transferencia_rechazada_cobro_id": {
+          "name": "transferencia_rechazada_cobro_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creada_por_id": {
+          "name": "creada_por_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "saltada_porque": {
+          "name": "saltada_porque",
+          "type": "enum_altas_saltada_porque",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "venciendo_desde": {
+          "name": "venciendo_desde",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "altas_referencia_idx": {
+          "name": "altas_referencia_idx",
+          "columns": [
+            {
+              "expression": "referencia",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_huella_de_la_clave_idx": {
+          "name": "altas_huella_de_la_clave_idx",
+          "columns": [
+            {
+              "expression": "huella_de_la_clave",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_huella_del_desafio_idx": {
+          "name": "altas_huella_del_desafio_idx",
+          "columns": [
+            {
+              "expression": "huella_del_desafio",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_estado_idx": {
+          "name": "altas_estado_idx",
+          "columns": [
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_clienta_idx": {
+          "name": "altas_clienta_idx",
+          "columns": [
+            {
+              "expression": "clienta_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_sitio_idx": {
+          "name": "altas_sitio_idx",
+          "columns": [
+            {
+              "expression": "sitio_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_suscripcion_idx": {
+          "name": "altas_suscripcion_idx",
+          "columns": [
+            {
+              "expression": "suscripcion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_vence_el_idx": {
+          "name": "altas_vence_el_idx",
+          "columns": [
+            {
+              "expression": "vence_el",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_accesos_accesos_persona_idx": {
+          "name": "altas_accesos_accesos_persona_idx",
+          "columns": [
+            {
+              "expression": "accesos_persona_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_transferencia_rechazada_transferencia_rechazada_co_idx": {
+          "name": "altas_transferencia_rechazada_transferencia_rechazada_co_idx",
+          "columns": [
+            {
+              "expression": "transferencia_rechazada_cobro_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_creada_por_idx": {
+          "name": "altas_creada_por_idx",
+          "columns": [
+            {
+              "expression": "creada_por_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_updated_at_idx": {
+          "name": "altas_updated_at_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "altas_created_at_idx": {
+          "name": "altas_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "huellaDeLaDireccion_createdAt_idx": {
+          "name": "huellaDeLaDireccion_createdAt_idx",
+          "columns": [
+            {
+              "expression": "huella_de_la_direccion",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "altas_clienta_id_clientas_id_fk": {
+          "name": "altas_clienta_id_clientas_id_fk",
+          "tableFrom": "altas",
+          "tableTo": "clientas",
+          "columnsFrom": [
+            "clienta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "altas_sitio_id_sitios_id_fk": {
+          "name": "altas_sitio_id_sitios_id_fk",
+          "tableFrom": "altas",
+          "tableTo": "sitios",
+          "columnsFrom": [
+            "sitio_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "altas_suscripcion_id_suscripciones_id_fk": {
+          "name": "altas_suscripcion_id_suscripciones_id_fk",
+          "tableFrom": "altas",
+          "tableTo": "suscripciones",
+          "columnsFrom": [
+            "suscripcion_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "altas_accesos_persona_id_usuarios_id_fk": {
+          "name": "altas_accesos_persona_id_usuarios_id_fk",
+          "tableFrom": "altas",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "accesos_persona_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "altas_transferencia_rechazada_cobro_id_cobros_id_fk": {
+          "name": "altas_transferencia_rechazada_cobro_id_cobros_id_fk",
+          "tableFrom": "altas",
+          "tableTo": "cobros",
+          "columnsFrom": [
+            "transferencia_rechazada_cobro_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "altas_creada_por_id_usuarios_id_fk": {
+          "name": "altas_creada_por_id_usuarios_id_fk",
+          "tableFrom": "altas",
+          "tableTo": "usuarios",
+          "columnsFrom": [
+            "creada_por_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.payload_kv": {
       "name": "payload_kv",
       "schema": "",
@@ -17793,6 +21243,89 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.parametros_altas_rubros_abiertos": {
+      "name": "parametros_altas_rubros_abiertos",
+      "schema": "",
+      "columns": {
+        "order": {
+          "name": "order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "enum_parametros_altas_rubros_abiertos",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "parametros_altas_rubros_abiertos_order_idx": {
+          "name": "parametros_altas_rubros_abiertos_order_idx",
+          "columns": [
+            {
+              "expression": "order",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "parametros_altas_rubros_abiertos_parent_idx": {
+          "name": "parametros_altas_rubros_abiertos_parent_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "parametros_altas_rubros_abiertos_parent_fk": {
+          "name": "parametros_altas_rubros_abiertos_parent_fk",
+          "tableFrom": "parametros_altas_rubros_abiertos",
+          "tableTo": "parametros",
+          "columnsFrom": [
+            "parent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.parametros": {
       "name": "parametros",
       "schema": "",
@@ -17830,6 +21363,592 @@
           "primaryKey": false,
           "notNull": true,
           "default": 6
+        },
+        "cobros_dias_de_gracia": {
+          "name": "cobros_dias_de_gracia",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 7
+        },
+        "cobros_dias_de_conservacion": {
+          "name": "cobros_dias_de_conservacion",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 60
+        },
+        "cobros_dias_de_aviso_antes_de_borrar": {
+          "name": "cobros_dias_de_aviso_antes_de_borrar",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 7
+        },
+        "cobros_dias_de_aviso_de_aumento": {
+          "name": "cobros_dias_de_aviso_de_aumento",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 30
+        },
+        "cobros_dias_de_arrepentimiento": {
+          "name": "cobros_dias_de_arrepentimiento",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 10
+        },
+        "cobros_dias_de_aviso_de_renovacion": {
+          "name": "cobros_dias_de_aviso_de_renovacion",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 5
+        },
+        "cobros_horas_de_un_link_de_pago": {
+          "name": "cobros_horas_de_un_link_de_pago",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 72
+        },
+        "cobros_datos_de_transferencia": {
+          "name": "cobros_datos_de_transferencia",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cobros_correo_de_avisos_de_axs": {
+          "name": "cobros_correo_de_avisos_de_axs",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cobros_texto_del_sitio_no_disponible": {
+          "name": "cobros_texto_del_sitio_no_disponible",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Este sitio no está disponible por ahora.'"
+        },
+        "cobros_textos_de_la_franja_en_gracia": {
+          "name": "cobros_textos_de_la_franja_en_gracia",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Tu pago no entró. Tu sitio sigue en el aire unos días: pagá desde acá para que no se pause.'"
+        },
+        "cobros_textos_de_la_franja_pausada": {
+          "name": "cobros_textos_de_la_franja_pausada",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Tu sitio está pausado y los visitantes ven una página neutra. Pagá desde acá y vuelve a estar en el aire al instante.'"
+        },
+        "cobros_textos_de_la_franja_vencida": {
+          "name": "cobros_textos_de_la_franja_vencida",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Tu suscripción venció. Pagá desde acá para recuperar tu sitio antes de que se borre su contenido.'"
+        },
+        "cobros_textos_de_la_franja_debito_sin_autorizar": {
+          "name": "cobros_textos_de_la_franja_debito_sin_autorizar",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Falta autorizar tu débito: hacelo desde acá para que tu sitio no se pause.'"
+        },
+        "cobros_pagina_del_arrepentimiento_explicacion": {
+          "name": "cobros_pagina_del_arrepentimiento_explicacion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Si confirmás, tu sitio sale del aire en este momento y te escribimos para devolverte lo que pagaste.'"
+        },
+        "cobros_pagina_del_arrepentimiento_boton": {
+          "name": "cobros_pagina_del_arrepentimiento_boton",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Confirmar el arrepentimiento'"
+        },
+        "cobros_pagina_del_arrepentimiento_hecho": {
+          "name": "cobros_pagina_del_arrepentimiento_hecho",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Listo: tu arrepentimiento quedó registrado y el sitio ya salió del aire. Te escribimos por la devolución.'"
+        },
+        "cobros_correos_pago_recibido_asunto": {
+          "name": "cobros_correos_pago_recibido_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Recibimos tu pago'"
+        },
+        "cobros_correos_pago_recibido_cuerpo": {
+          "name": "cobros_correos_pago_recibido_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. Recibimos tu pago de {monto} por {sitio}. Tu sitio queda pagado hasta el {fecha}. Gracias por seguir con nosotros.'"
+        },
+        "cobros_correos_cobro_fallido_asunto": {
+          "name": "cobros_correos_cobro_fallido_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'No pudimos cobrar tu suscripción'"
+        },
+        "cobros_correos_cobro_fallido_cuerpo": {
+          "name": "cobros_correos_cobro_fallido_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. No pudimos cobrar {monto} por {sitio}. Tu sitio sigue en el aire hasta el {fecha}. Revisá tu tarjeta o cambiá el medio de pago desde tu panel: {enlace}'"
+        },
+        "cobros_correos_sitio_pausado_asunto": {
+          "name": "cobros_correos_sitio_pausado_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Pausamos tu sitio'"
+        },
+        "cobros_correos_sitio_pausado_cuerpo": {
+          "name": "cobros_correos_sitio_pausado_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. Como el pago de {sitio} no entró, el sitio está pausado y quien lo visita ve una página neutra. En cuanto entre el pago vuelve a estar en el aire. Pagá desde tu panel: {enlace}'"
+        },
+        "cobros_correos_aviso_de_borrado_asunto": {
+          "name": "cobros_correos_aviso_de_borrado_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Vamos a borrar el contenido de tu sitio'"
+        },
+        "cobros_correos_aviso_de_borrado_cuerpo": {
+          "name": "cobros_correos_aviso_de_borrado_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. El contenido de {sitio} se borra el {fecha} si no se regulariza el pago. Antes de esa fecha podés descargarlo desde tu panel: {enlace}'"
+        },
+        "cobros_correos_renovacion_por_transferencia_asunto": {
+          "name": "cobros_correos_renovacion_por_transferencia_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Se acerca tu próximo pago'"
+        },
+        "cobros_correos_renovacion_por_transferencia_cuerpo": {
+          "name": "cobros_correos_renovacion_por_transferencia_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. {sitio} está pagado hasta el {fecha}. Para renovar, transferí {monto} y avisanos desde tu panel: {enlace}'"
+        },
+        "cobros_correos_transferencia_rechazada_asunto": {
+          "name": "cobros_correos_transferencia_rechazada_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'No pudimos confirmar tu transferencia'"
+        },
+        "cobros_correos_transferencia_rechazada_cuerpo": {
+          "name": "cobros_correos_transferencia_rechazada_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. No encontramos la transferencia de {monto} por {sitio}. Revisá los datos y volvé a informarla desde tu panel: {enlace}'"
+        },
+        "cobros_correos_aumento_asunto": {
+          "name": "cobros_correos_aumento_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Cambia el precio de tu suscripción'"
+        },
+        "cobros_correos_aumento_cuerpo": {
+          "name": "cobros_correos_aumento_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. Desde el {fecha} la suscripción de {sitio} pasa a {monto} por período. El detalle está en tu panel: {enlace}'"
+        },
+        "cobros_correos_fin_del_descuento_asunto": {
+          "name": "cobros_correos_fin_del_descuento_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Termina el descuento de tu suscripción'"
+        },
+        "cobros_correos_fin_del_descuento_cuerpo": {
+          "name": "cobros_correos_fin_del_descuento_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. El descuento de la suscripción de {sitio} termina el {fecha}. Desde ahí pagás {monto} por período. El detalle está en tu panel: {enlace}'"
+        },
+        "cobros_correos_baja_confirmada_asunto": {
+          "name": "cobros_correos_baja_confirmada_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Confirmamos la baja de tu sitio'"
+        },
+        "cobros_correos_baja_confirmada_cuerpo": {
+          "name": "cobros_correos_baja_confirmada_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. Confirmamos la baja de {sitio}. El sitio sigue en el aire hasta el {fecha}. Podés descargar tu contenido desde tu panel: {enlace}'"
+        },
+        "cobros_correos_arrepentimiento_pedido_asunto": {
+          "name": "cobros_correos_arrepentimiento_pedido_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Confirmá tu arrepentimiento'"
+        },
+        "cobros_correos_arrepentimiento_pedido_cuerpo": {
+          "name": "cobros_correos_arrepentimiento_pedido_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. Pediste arrepentirte de la contratación de {sitio}. Tu código de trámite es {codigo}. Para confirmarlo entrá a este enlace, que vale hasta el {fecha}: {enlace}'"
+        },
+        "cobros_correos_arrepentimiento_fuera_de_plazo_asunto": {
+          "name": "cobros_correos_arrepentimiento_fuera_de_plazo_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Recibimos tu pedido de arrepentimiento'"
+        },
+        "cobros_correos_arrepentimiento_fuera_de_plazo_cuerpo": {
+          "name": "cobros_correos_arrepentimiento_fuera_de_plazo_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. Recibimos tu pedido de arrepentimiento de la contratación de {sitio}. Tu código de trámite es {codigo}. No lo podemos tomar, por el motivo que va abajo, y tu sitio sigue como hasta ahora. Si querés irte, podés darlo de baja desde tu panel: {enlace}'"
+        },
+        "cobros_correos_arrepentimiento_recibido_asunto": {
+          "name": "cobros_correos_arrepentimiento_recibido_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Recibimos tu arrepentimiento'"
+        },
+        "cobros_correos_arrepentimiento_recibido_cuerpo": {
+          "name": "cobros_correos_arrepentimiento_recibido_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. Recibimos tu arrepentimiento de la contratación de {sitio} y el sitio ya salió del aire. Te escribimos por la devolución de {monto}. El detalle está en tu panel: {enlace}'"
+        },
+        "cobros_correos_resumen_mensual_asunto": {
+          "name": "cobros_correos_resumen_mensual_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Tu resumen del mes'"
+        },
+        "cobros_correos_resumen_mensual_cuerpo": {
+          "name": "cobros_correos_resumen_mensual_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {cliente}. Así quedó {sitio} este mes: está pagado hasta el {fecha} y el próximo cobro es de {monto}. El detalle está en tu panel: {enlace}'"
+        },
+        "cobros_correos_transferencia_informada_asunto": {
+          "name": "cobros_correos_transferencia_informada_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Una transferencia para confirmar'"
+        },
+        "cobros_correos_transferencia_informada_cuerpo": {
+          "name": "cobros_correos_transferencia_informada_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{cliente} informó una transferencia de {monto} por {sitio} el {fecha}. Confirmala o rechazala desde el panel: {enlace}'"
+        },
+        "cobros_correos_resumen_semanal_asunto": {
+          "name": "cobros_correos_resumen_semanal_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Resumen semanal de cobros'"
+        },
+        "cobros_correos_resumen_semanal_cuerpo": {
+          "name": "cobros_correos_resumen_semanal_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Esta semana hay cobros para revisar y suscripciones que cambiaron de estado. Entrá a verlos: {enlace}'"
+        },
+        "altas_alta_sola_abierta": {
+          "name": "altas_alta_sola_abierta",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "altas_dias_de_la_vista_previa": {
+          "name": "altas_dias_de_la_vista_previa",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 7
+        },
+        "altas_horas_de_una_vista_previa_no_reabierta": {
+          "name": "altas_horas_de_una_vista_previa_no_reabierta",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 24
+        },
+        "altas_consultas_por_dia_sin_agrupar": {
+          "name": "altas_consultas_por_dia_sin_agrupar",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 10
+        },
+        "altas_altas_por_direccion_por_dia": {
+          "name": "altas_altas_por_direccion_por_dia",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 5
+        },
+        "altas_consultas_por_direccion_por_dia": {
+          "name": "altas_consultas_por_direccion_por_dia",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 5
+        },
+        "altas_vistas_previas_abiertas_maximas": {
+          "name": "altas_vistas_previas_abiertas_maximas",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 300
+        },
+        "altas_horas_de_la_clave_de_los_accesos": {
+          "name": "altas_horas_de_la_clave_de_los_accesos",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 72
+        },
+        "altas_dias_de_conservacion_de_consultas": {
+          "name": "altas_dias_de_conservacion_de_consultas",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 180
+        },
+        "altas_condiciones": {
+          "name": "altas_condiciones",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Estas condiciones rigen el sitio que armás con Axs y que ves en tu vista previa. Antes de pagar, leelas con calma.\n\n1. Qué contratás. Un sitio web con el diseño que elegiste, publicado en una dirección de Axs, y un panel para que cargues y cambies tu contenido sin depender de nadie. Las fotos, los textos y los productos los cargás después, desde tu panel.\n\n2. Cuánto y cómo se paga. El precio es el que ves en la pantalla de pago, por mes o por año, según lo que elijas. Se paga con tarjeta o con Mercado Pago, con débito automático, o por transferencia. Si un pago no entra, tu sitio sigue en el aire unos días y después se pausa hasta que se regularice.\n\n3. La vista previa. Tu vista previa se guarda unos días para que la mires y decidas. Si no la pagás, se borra sola, junto con lo que cargaste.\n\n4. Tu contenido. Lo que cargás es tuyo. Axs lo guarda para mostrar tu sitio, y lo borra si dejás de pagar y pasa el plazo de conservación.\n\n5. Arrepentimiento y baja. Podés arrepentirte dentro del plazo que fija la ley, desde el botón de arrepentimiento del sitio de Axs, y te devolvemos lo que pagaste. Podés darte de baja cuando quieras, desde tu panel.\n\n6. Tus datos. Usamos tu nombre y tu correo para darte los accesos y avisarte de tu sitio. No los compartimos con terceros.\n\n7. Cambios. Si estas condiciones cambian, te pedimos que las leas de nuevo antes de pagar.'"
+        },
+        "altas_correos_accesos_asunto": {
+          "name": "altas_correos_accesos_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Tus accesos a {marca}'"
+        },
+        "altas_correos_accesos_cuerpo": {
+          "name": "altas_correos_accesos_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {nombre}. Tu sitio {marca} ya está pagado y listo para que lo completes. Entrá al panel en {panel} con el correo {correo} y esta contraseña provisoria: {clave}. Vale hasta el {vence}, y al entrar elegís una propia. Para empezar, mirá los primeros pasos: {primerosPasos}. Tu sitio está en {sitio}.'"
+        },
+        "altas_correos_transferencia_rechazada_del_alta_asunto": {
+          "name": "altas_correos_transferencia_rechazada_del_alta_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'No pudimos confirmar tu transferencia'"
+        },
+        "altas_correos_transferencia_rechazada_del_alta_cuerpo": {
+          "name": "altas_correos_transferencia_rechazada_del_alta_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {nombre}. No encontramos la transferencia de {monto} que nos avisaste. El motivo: {motivo}. Tu vista previa sigue guardada: podés volver a pagar desde tu enlace o escribirnos y lo resolvemos.'"
+        },
+        "altas_correos_consultas_del_dia_asunto": {
+          "name": "altas_correos_consultas_del_dia_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Consultas del día: {cantidad}'"
+        },
+        "altas_correos_consultas_del_dia_cuerpo": {
+          "name": "altas_correos_consultas_del_dia_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Ayer llegaron {cantidad} consultas más por el plan a medida, de las que no te avisamos una por una. Quiénes escribieron: {lista}'"
+        },
+        "altas_correos_enlace_de_alta_asunto": {
+          "name": "altas_correos_enlace_de_alta_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Tu vista previa de {marca}'"
+        },
+        "altas_correos_enlace_de_alta_cuerpo": {
+          "name": "altas_correos_enlace_de_alta_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hola {nombre}. Armamos la vista previa de {marca}. Entrá desde este enlace: {enlace}. Vale hasta el {vence}.'"
+        },
+        "altas_correos_alta_pagada_asunto": {
+          "name": "altas_correos_alta_pagada_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Alta pagada: {marca}'"
+        },
+        "altas_correos_alta_pagada_cuerpo": {
+          "name": "altas_correos_alta_pagada_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{marca} ({rubro}) pagó su sitio. Origen: {origen}. {aviso} Ficha: {ficha}'"
+        },
+        "altas_correos_consulta_recibida_asunto": {
+          "name": "altas_correos_consulta_recibida_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Consulta nueva de {nombre}'"
+        },
+        "altas_correos_consulta_recibida_cuerpo": {
+          "name": "altas_correos_consulta_recibida_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{nombre} dejó una consulta por el plan a medida. Marca: {marca}. Rubro: {rubro}. Correo: {correo}. WhatsApp: {whatsapp}. Mensaje: {mensaje}. Ficha: {ficha}'"
+        },
+        "altas_correos_tope_de_vistas_previas_asunto": {
+          "name": "altas_correos_tope_de_vistas_previas_asunto",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Llegamos al tope de vistas previas'"
+        },
+        "altas_correos_tope_de_vistas_previas_cuerpo": {
+          "name": "altas_correos_tope_de_vistas_previas_cuerpo",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Hay {tope} vistas previas abiertas y el alta sola no acepta más hasta que venzan o se paguen algunas. Podés subir el tope desde los parámetros.'"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.credenciales_de_mercado_pago": {
+      "name": "credenciales_de_mercado_pago",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "access_token_cifrado": {
+          "name": "access_token_cifrado",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_terminacion": {
+          "name": "access_token_terminacion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_es_de_prueba": {
+          "name": "access_token_es_de_prueba",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_cuenta": {
+          "name": "access_token_cuenta",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_cambiado_por": {
+          "name": "access_token_cambiado_por",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_cambiado_en": {
+          "name": "access_token_cambiado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secreto_de_avisos_cifrado": {
+          "name": "secreto_de_avisos_cifrado",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secreto_de_avisos_terminacion": {
+          "name": "secreto_de_avisos_terminacion",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secreto_de_avisos_cambiado_por": {
+          "name": "secreto_de_avisos_cambiado_por",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "secreto_de_avisos_cambiado_en": {
+          "name": "secreto_de_avisos_cambiado_en",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -17902,7 +22021,17 @@
         "productos.editar",
         "registro.ver",
         "parametros.ver",
-        "parametros.editar"
+        "parametros.editar",
+        "cobros.ver",
+        "cobros.pagar",
+        "cobros.darDeBaja",
+        "cobros.administrar",
+        "cobros.confirmarTransferencias",
+        "cobros.configurarCredenciales",
+        "precios.editar",
+        "cupones.editar",
+        "altas.ver",
+        "altas.administrar"
       ]
     },
     "public.enum_perfiles_tipo": {
@@ -17922,7 +22051,9 @@
         "perfilBorrado",
         "perfilesDePersona",
         "alcanceDePersona",
-        "claveProvisoria"
+        "claveProvisoria",
+        "contenidoBorrado",
+        "correoDePersona"
       ]
     },
     "public.enum_sitios_blocks_faq_variante": {
@@ -18661,6 +22792,348 @@
         "aromatica",
         "acuatica",
         "chipre"
+      ]
+    },
+    "public.enum_cupones_planes": {
+      "name": "enum_cupones_planes",
+      "schema": "public",
+      "values": [
+        "generico",
+        "aMedida"
+      ]
+    },
+    "public.enum_cupones_periodicidades": {
+      "name": "enum_cupones_periodicidades",
+      "schema": "public",
+      "values": [
+        "mensual",
+        "anual"
+      ]
+    },
+    "public.enum_cupones_tipo": {
+      "name": "enum_cupones_tipo",
+      "schema": "public",
+      "values": [
+        "porcentaje",
+        "monto"
+      ]
+    },
+    "public.enum_cupones_duracion": {
+      "name": "enum_cupones_duracion",
+      "schema": "public",
+      "values": [
+        "unPeriodo",
+        "periodos",
+        "siempre"
+      ]
+    },
+    "public.enum_cambios_de_parametros_objeto": {
+      "name": "enum_cambios_de_parametros_objeto",
+      "schema": "public",
+      "values": [
+        "parametros",
+        "listaDePrecios",
+        "credencialesDeMercadoPago"
+      ]
+    },
+    "public.enum_suscripciones_debitos_estado": {
+      "name": "enum_suscripciones_debitos_estado",
+      "schema": "public",
+      "values": [
+        "pedido",
+        "pendiente",
+        "autorizado",
+        "pausado",
+        "cancelando",
+        "cancelado"
+      ]
+    },
+    "public.enum_suscripciones_historial_de": {
+      "name": "enum_suscripciones_historial_de",
+      "schema": "public",
+      "values": [
+        "pendiente",
+        "activa",
+        "enGracia",
+        "pausada",
+        "vencida",
+        "dadaDeBaja",
+        "borrada"
+      ]
+    },
+    "public.enum_suscripciones_historial_a": {
+      "name": "enum_suscripciones_historial_a",
+      "schema": "public",
+      "values": [
+        "pendiente",
+        "activa",
+        "enGracia",
+        "pausada",
+        "vencida",
+        "dadaDeBaja",
+        "borrada"
+      ]
+    },
+    "public.enum_suscripciones_plan": {
+      "name": "enum_suscripciones_plan",
+      "schema": "public",
+      "values": [
+        "generico",
+        "aMedida"
+      ]
+    },
+    "public.enum_suscripciones_periodicidad": {
+      "name": "enum_suscripciones_periodicidad",
+      "schema": "public",
+      "values": [
+        "mensual",
+        "anual"
+      ]
+    },
+    "public.enum_suscripciones_medio": {
+      "name": "enum_suscripciones_medio",
+      "schema": "public",
+      "values": [
+        "automatico",
+        "transferencia",
+        "cortesia"
+      ]
+    },
+    "public.enum_suscripciones_estado": {
+      "name": "enum_suscripciones_estado",
+      "schema": "public",
+      "values": [
+        "pendiente",
+        "activa",
+        "enGracia",
+        "pausada",
+        "vencida",
+        "dadaDeBaja",
+        "borrada"
+      ]
+    },
+    "public.enum_suscripciones_cambio_pendiente_plan": {
+      "name": "enum_suscripciones_cambio_pendiente_plan",
+      "schema": "public",
+      "values": [
+        "generico",
+        "aMedida"
+      ]
+    },
+    "public.enum_suscripciones_cambio_pendiente_periodicidad": {
+      "name": "enum_suscripciones_cambio_pendiente_periodicidad",
+      "schema": "public",
+      "values": [
+        "mensual",
+        "anual"
+      ]
+    },
+    "public.enum_cobros_historial_de": {
+      "name": "enum_cobros_historial_de",
+      "schema": "public",
+      "values": [
+        "pendiente",
+        "aprobado",
+        "rechazado",
+        "reembolsado",
+        "contracargo",
+        "enDisputa",
+        "anulado"
+      ]
+    },
+    "public.enum_cobros_historial_a": {
+      "name": "enum_cobros_historial_a",
+      "schema": "public",
+      "values": [
+        "pendiente",
+        "aprobado",
+        "rechazado",
+        "reembolsado",
+        "contracargo",
+        "enDisputa",
+        "anulado"
+      ]
+    },
+    "public.enum_cobros_historial_fuente": {
+      "name": "enum_cobros_historial_fuente",
+      "schema": "public",
+      "values": [
+        "aviso",
+        "conciliacion",
+        "panel"
+      ]
+    },
+    "public.enum_cobros_concepto": {
+      "name": "enum_cobros_concepto",
+      "schema": "public",
+      "values": [
+        "periodo",
+        "diseno",
+        "mitadDelDiseno",
+        "extra"
+      ]
+    },
+    "public.enum_cobros_extra": {
+      "name": "enum_cobros_extra",
+      "schema": "public",
+      "values": [
+        "seccionAdicional",
+        "seccionNueva",
+        "cargaDeContenido",
+        "dominio",
+        "productoDeLujo"
+      ]
+    },
+    "public.enum_cobros_medio": {
+      "name": "enum_cobros_medio",
+      "schema": "public",
+      "values": [
+        "mercadoPago",
+        "transferencia"
+      ]
+    },
+    "public.enum_cobros_estado": {
+      "name": "enum_cobros_estado",
+      "schema": "public",
+      "values": [
+        "pendiente",
+        "aprobado",
+        "rechazado",
+        "reembolsado",
+        "contracargo",
+        "enDisputa",
+        "anulado"
+      ]
+    },
+    "public.enum_avisos_de_pago_estado": {
+      "name": "enum_avisos_de_pago_estado",
+      "schema": "public",
+      "values": [
+        "recibido",
+        "procesado",
+        "ignorado",
+        "fallido"
+      ]
+    },
+    "public.enum_revisiones_de_cobros_tipo": {
+      "name": "enum_revisiones_de_cobros_tipo",
+      "schema": "public",
+      "values": [
+        "cobroDuplicado",
+        "montoDistinto",
+        "contracargo",
+        "reembolsoPedido",
+        "debitoCanceladoPorMercadoPago",
+        "avisoQueFalla",
+        "contenidoParaBorrar",
+        "pagoSinCobro",
+        "extraPagado",
+        "cancelacionQueNoEntra"
+      ]
+    },
+    "public.enum_altas_colores": {
+      "name": "enum_altas_colores",
+      "schema": "public",
+      "values": [
+        "rosa",
+        "rojo",
+        "naranja",
+        "amarillo",
+        "verde",
+        "celeste",
+        "azul",
+        "violeta",
+        "gris"
+      ]
+    },
+    "public.enum_altas_historial_de": {
+      "name": "enum_altas_historial_de",
+      "schema": "public",
+      "values": [
+        "vistaPrevia",
+        "pagando",
+        "pagada",
+        "vencida",
+        "descartada",
+        "consulta",
+        "contactada"
+      ]
+    },
+    "public.enum_altas_historial_a": {
+      "name": "enum_altas_historial_a",
+      "schema": "public",
+      "values": [
+        "vistaPrevia",
+        "pagando",
+        "pagada",
+        "vencida",
+        "descartada",
+        "consulta",
+        "contactada"
+      ]
+    },
+    "public.enum_altas_origen": {
+      "name": "enum_altas_origen",
+      "schema": "public",
+      "values": [
+        "sola",
+        "axs"
+      ]
+    },
+    "public.enum_altas_plan": {
+      "name": "enum_altas_plan",
+      "schema": "public",
+      "values": [
+        "generico",
+        "aMedida"
+      ]
+    },
+    "public.enum_altas_estado": {
+      "name": "enum_altas_estado",
+      "schema": "public",
+      "values": [
+        "vistaPrevia",
+        "pagando",
+        "pagada",
+        "vencida",
+        "descartada",
+        "consulta",
+        "contactada"
+      ]
+    },
+    "public.enum_altas_rubro": {
+      "name": "enum_altas_rubro",
+      "schema": "public",
+      "values": [
+        "marcaPersonal",
+        "perfumes"
+      ]
+    },
+    "public.enum_altas_accesos_envio": {
+      "name": "enum_altas_accesos_envio",
+      "schema": "public",
+      "values": [
+        "pendiente",
+        "enviado",
+        "fallido",
+        "correoEnUso"
+      ]
+    },
+    "public.enum_altas_saltada_porque": {
+      "name": "enum_altas_saltada_porque",
+      "schema": "public",
+      "values": [
+        "pagoEnCurso",
+        "transferenciaInformada",
+        "tocadaPorAxs"
+      ]
+    },
+    "public.enum_parametros_altas_rubros_abiertos": {
+      "name": "enum_parametros_altas_rubros_abiertos",
+      "schema": "public",
+      "values": [
+        "marcaPersonal",
+        "perfumes"
       ]
     }
   },

@@ -64,10 +64,11 @@ async function indicesDeAltas(): Promise<string[]> {
 const TABLAS_DE_ALTAS = ["altas", "altas_colores", "altas_historial"] as const;
 
 describe("la migración de la colección de altas", () => {
-  it("va después de la de los parámetros del alta y es la última registrada", () => {
-    expect(migrations.at(-1)?.name).toBe(COLECCION_DE_ALTAS.name);
-    expect(migrations.at(-2)?.name.endsWith("_parametros_de_altas")).toBe(true);
-    expect(COLECCION_DE_ALTAS.name > migrations.at(-2)!.name).toBe(true);
+  it("va después de la de los parámetros del alta y antes de las cinco del rediseño de los sitios, que bajan antes", () => {
+    expect(migrations.at(-6)?.name).toBe(COLECCION_DE_ALTAS.name);
+    expect(migrations.at(-5)?.name.endsWith("_rediseno_productos")).toBe(true);
+    expect(migrations.at(-7)?.name.endsWith("_parametros_de_altas")).toBe(true);
+    expect(COLECCION_DE_ALTAS.name > migrations.at(-7)!.name).toBe(true);
     // `migracionesEntre` busca por final del nombre: ninguna se llama `_altas` a secas (D71).
     expect(COLECCION_DE_ALTAS.name.endsWith("_coleccion_de_altas")).toBe(true);
     expect(COLECCION_DE_ALTAS.name.endsWith("_parametros_altas")).toBe(false);

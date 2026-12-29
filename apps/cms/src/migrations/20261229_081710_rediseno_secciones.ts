@@ -15,6 +15,11 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna, existeLaTabla } from '.
  * type`, se quitaron los parámetros sin uso y `down()` empieza con la comprobación de la tanda. Sin identificadores de 64
  * caracteres o más.
  *
+ * **La fecha** se fijó al juntar el rediseño con cobros y el alta (nota a D12 y D30 del rediseño): se llamaba
+ * `20261228_071710_rediseno_secciones`, y va después de `20261229_045858_coleccion_de_altas`, la última de aquellas, en el mismo
+ * orden. Las sentencias no cambiaron; el `.json` se rearmó sobre el de la colección de altas con lo que suma esta migración, y es
+ * el que el CLI genera con ese esquema.
+ *
  * **Lo que ya existe no cambia:** los textos nacen con el texto de partida (el valor por defecto de la columna, que Postgres le pone
  * a las filas que ya estaban), y la ayuda, la bajada, las medidas y la foto de los enlaces nacen vacías. El contrato entrega a todo
  * catálogo los once textos y una ayuda nula, a toda pasarela la bajada nula y sus textos, a «Qué es» una lista de medidas vacía y a
@@ -34,7 +39,7 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna, existeLaTabla } from '.
  * «Qué es»); la clave foránea apunta a `medios`. Por eso esta baja antes y sube después en todo test que baje y suba aquellas.
  */
 
-const NOMBRE = '20261228_071710_rediseno_secciones'
+const NOMBRE = '20261229_081710_rediseno_secciones'
 
 /** Los textos con que nacen los once de la vitrina, tal como los escribe `up()` (la colección los declara con estos valores). */
 const TEXTOS_DEL_CATALOGO = [

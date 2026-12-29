@@ -14,6 +14,11 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna } from '../lib/tandaDeMi
  * type`, se quitaron los parámetros sin uso y `down()` empieza con la comprobación de la tanda. Sin identificadores de 64
  * caracteres o más.
  *
+ * **La fecha** se fijó al juntar el rediseño con cobros y el alta (nota a D12 y D30 del rediseño): se llamaba
+ * `20261228_063647_rediseno_portada`, y va después de `20261229_045858_coleccion_de_altas`, la última de aquellas, en el mismo
+ * orden. Las sentencias no cambiaron; el `.json` se rearmó sobre el de la colección de altas con lo que suma esta migración, y es
+ * el que el CLI genera con ese esquema.
+ *
  * **Lo que ya existe no cambia:** el énfasis, el producto y el material nacen vacíos, y los tres textos nacen con el texto de
  * partida (el valor por defecto de la columna, que Postgres le pone a las filas que ya estaban). El contrato entrega a cada
  * portada el énfasis nulo, el giro nulo y esos textos, y las de Rocío y de Acosta no los dibujan.
@@ -32,7 +37,7 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna } from '../lib/tandaDeMi
  * aquellas.
  */
 
-const NOMBRE = '20261228_063647_rediseno_portada'
+const NOMBRE = '20261229_073647_rediseno_portada'
 
 /** Los textos con que nacen los controles del giro, tal como los escribe `up()` (la colección los declara con estos valores). */
 const TEXTOS_DE_PARTIDA = [

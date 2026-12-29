@@ -14,6 +14,11 @@ import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigr
  * aplicadas, y se pasaron acá tal cual; su `.json` es el que generó el CLI (solo cambian los ocho tipos). Cambios a mano: los tipos
  * se importan con `import type`, se quitaron los parámetros sin uso y `down()` empieza con la comprobación de la tanda.
  *
+ * **La fecha** se fijó al juntar el rediseño con cobros y el alta (nota a D12 y D30 del rediseño): se llamaba
+ * `20261228_055427_rediseno_valores`, y va después de `20261229_045858_coleccion_de_altas`, la última de aquellas, en el mismo
+ * orden. Las sentencias no cambiaron; el `.json` se rearmó sobre el de la colección de altas con lo que suma esta migración, y es
+ * el que el CLI genera con ese esquema.
+ *
  * Postgres no quita un valor de un tipo enumerado: `down()` (también el del CLI) pasa cada columna a texto, rearma el tipo con los
  * valores de antes y la vuelve al tipo con su valor por defecto. Eso no se puede hacer si alguna fila usa un valor nuevo: por eso
  * `down()` primero lo comprueba (`comprobarQueNingunaFilaUsaLosValoresNuevos`, que `comprobarQueLaTandaPuedeBajar` corre en primer
@@ -29,7 +34,7 @@ import { comprobarQueLaTandaPuedeBajar, existeLaTabla } from '../lib/tandaDeMigr
  * los de antes. Sin identificadores de 64 caracteres o más.
  */
 
-const NOMBRE = '20261228_055427_rediseno_valores'
+const NOMBRE = '20261229_065427_rediseno_valores'
 
 /**
  * Las columnas de variante que usan los ocho tipos, con el valor que esta migración agregó a cada tipo. `down()` las vuelve al tipo

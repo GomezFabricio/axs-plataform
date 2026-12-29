@@ -41,11 +41,11 @@ import {
 import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDeLosPermisosDeAltas } from '../migrations/20261229_034427_permisos_de_altas_valores'
 import { comprobarQueLosParametrosDelAltaSonLosIniciales } from '../migrations/20261229_042435_parametros_de_altas'
 import { comprobarQueNoHayAltasNiClientesEnAlta } from '../migrations/20261229_045858_coleccion_de_altas'
-import { comprobarQueNingunProductoTengaFotoDelDecant } from '../migrations/20261228_053105_rediseno_productos'
-import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDelRediseno } from '../migrations/20261228_055427_rediseno_valores'
-import { comprobarQueNingunaPortadaTengaDatosDelGiro } from '../migrations/20261228_063647_rediseno_portada'
-import { comprobarQueNingunaSeccionTengaDatosDelRediseno } from '../migrations/20261228_071710_rediseno_secciones'
-import { comprobarQueNingunCatalogoTengaElContadorCambiado } from '../migrations/20261228_111654_rediseno_contador'
+import { comprobarQueNingunProductoTengaFotoDelDecant } from '../migrations/20261229_063105_rediseno_productos'
+import { comprobarQueNingunaFilaUsaLosValoresNuevos as valoresDelRediseno } from '../migrations/20261229_065427_rediseno_valores'
+import { comprobarQueNingunaPortadaTengaDatosDelGiro } from '../migrations/20261229_073647_rediseno_portada'
+import { comprobarQueNingunaSeccionTengaDatosDelRediseno } from '../migrations/20261229_081710_rediseno_secciones'
+import { comprobarQueNingunCatalogoTengaElContadorCambiado } from '../migrations/20261229_121654_rediseno_contador'
 
 /**
  * La tanda de migraciones de los moldes de marca personal y de perfumerías (proyectos 4 y 4b) y de las que les siguen (el sitio de

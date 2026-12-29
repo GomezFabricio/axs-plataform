@@ -12,6 +12,11 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna } from '../lib/tandaDeMi
  * aplicadas, y se pasaron acá tal cual; su `.json` es el que generó el CLI. Cambios a mano: los tipos se importan con `import type`,
  * se quitaron los parámetros sin uso y `down()` empieza con las comprobaciones. Sin identificadores de 64 caracteres o más.
  *
+ * **La fecha** se fijó al juntar el rediseño con cobros y el alta (nota a D12 y D30 del rediseño): se llamaba
+ * `20261228_053105_rediseno_productos`, y va después de `20261229_045858_coleccion_de_altas`, la última de aquellas, en el mismo
+ * orden. Las sentencias no cambiaron; el `.json` se rearmó sobre el de la colección de altas con lo que suma esta migración, y es
+ * el que el CLI genera con ese esquema.
+ *
  * `down()` suelta la columna y con ella la foto de cada producto: se niega, antes de tocar nada, si algún producto tiene una foto
  * del decant (`comprobarQueNingunProductoTengaFotoDelDecant`), y dice cuántos. No borra nada: hay que quitarlas a mano (el patrón
  * de D53 y D55 del molde de perfumerías). Cuando se escribió era la última registrada, la primera que baja; hoy le sigue la de las
@@ -25,7 +30,7 @@ import { comprobarQueLaTandaPuedeBajar, existeLaColumna } from '../lib/tandaDeMi
  * suba aquella.
  */
 
-const NOMBRE = '20261228_053105_rediseno_productos'
+const NOMBRE = '20261229_063105_rediseno_productos'
 
 /**
  * Lanza, sin cambiar nada, si algún producto tiene una foto del decant: soltar la columna la perdería. Una columna que ya no está

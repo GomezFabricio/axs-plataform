@@ -2,7 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrations } from "@/migrations";
-import { comprobarQueNingunProductoTengaFotoDelDecant } from "@/migrations/20261228_053105_rediseno_productos";
+import { comprobarQueNingunProductoTengaFotoDelDecant } from "@/migrations/20261229_063105_rediseno_productos";
 import { crearClienta, crearProducto, obtenerPayloadDeTest, subirMedio } from "../soporte/fabricas";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
 
@@ -18,7 +18,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 const REDISENO = migracionDelTramo(migracionesEntre("_rediseno_productos", "_rediseno_productos"), "_rediseno_productos");
 const NOMBRE = REDISENO.name;
-/** La del molde de decants, la de la nota de la pasarela, esta, la de las variantes y la de la portada: las últimas de la tanda, en el orden en que se aplican. */
+/** Las últimas de la tanda, de la del molde de decants a la del contador (con las de cobros y del alta entre la de la nota de la pasarela y esta), en el orden en que se aplican. */
 const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_contador");
 
 let payload: Payload;
@@ -57,10 +57,10 @@ async function borrarProductos(ids: readonly number[]): Promise<void> {
 }
 
 describe("la migración de la foto del decant", () => {
-  it("va después de la de la nota de la pasarela y antes de la de las variantes, la de la portada y la de las secciones, que es la última registrada y la primera que baja", () => {
+  it("va después de la de la colección de altas (la última de cobros y del alta, nota a D12 del rediseño) y antes de la de las variantes, la de la portada, la de las secciones y la del contador, que es la última registrada y la primera que baja", () => {
     const nombres = migrations.map((migracion) => migracion.name.replace(/^\d{8}_\d{6}_/, ""));
 
-    expect(nombres.slice(-6)).toEqual(["decants_pasarela_nota", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador"]);
+    expect(nombres.slice(-6)).toEqual(["coleccion_de_altas", "rediseno_productos", "rediseno_valores", "rediseno_portada", "rediseno_secciones", "rediseno_contador"]);
     expect(migrations.at(-5)?.name).toBe(NOMBRE);
   });
 

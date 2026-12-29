@@ -2,7 +2,7 @@ import { sql } from "@payloadcms/db-postgres";
 import type { Payload } from "payload";
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrations } from "@/migrations";
-import { comprobarQueNingunaSeccionTengaDatosDelRediseno } from "@/migrations/20261228_071710_rediseno_secciones";
+import { comprobarQueNingunaSeccionTengaDatosDelRediseno } from "@/migrations/20261229_081710_rediseno_secciones";
 import { contenidoMinimoDeDecants, crearClienta, crearProducto, crearSitio, subirMedio, obtenerPayloadDeTest } from "../soporte/fabricas";
 import type { Seccion } from "../soporte/guardadoDeSitios";
 import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migracionesEntre } from "../soporte/migraciones";
@@ -20,7 +20,7 @@ import { argumentosDeMigracion, limpiarSinTaparElFallo, migracionDelTramo, migra
 
 const SECCIONES = migracionDelTramo(migracionesEntre("_rediseno_secciones", "_rediseno_secciones"), "_rediseno_secciones");
 const NOMBRE = SECCIONES.name;
-/** Las últimas de la tanda, de la del molde de decants a esta, en el orden en que se aplican. */
+/** Las últimas de la tanda, de la del molde de decants a esta (con las de cobros y del alta antes de las del rediseño), en el orden en que se aplican. */
 const LAS_ULTIMAS = migracionesEntre("_decants_valores", "_rediseno_secciones");
 
 const CATALOGO = ["sitios_blocks_catalogo", "_sitios_v_blocks_catalogo"] as const;
