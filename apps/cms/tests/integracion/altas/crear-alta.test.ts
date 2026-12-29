@@ -3,6 +3,7 @@ import type { Payload } from "payload";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { paletaMasCercana } from "@axs/cms-client/claves";
 import {
+  ESPERA_MAXIMA_DEL_TOPE_MS,
   capacidadDelAltaSola,
   crearAlta,
   esAltaRechazada,
@@ -11,6 +12,8 @@ import {
   type DatosDelAlta,
   type OrigenDelAlta,
 } from "@/altas/servicios/crearAlta";
+import { sql } from "@payloadcms/db-postgres";
+import { conCandado } from "@/cobros/servicios/candado";
 import { emitirDesafio } from "@/altas/dominio/desafio";
 import { ETIQUETA_DE_LA_DIRECCION, huellaConEtiqueta } from "@/altas/dominio/firma";
 import { ACTOR_DE_SISTEMA } from "@/permisos/actorDeSistema";
@@ -120,7 +123,7 @@ async function llenarElTope(n: number): Promise<void> {
 
 describe("crearAlta: lo que crea", () => {
   it("crea el cliente, el sitio en borrador con la plantilla y el alta", async () => {
-    const entrada = datos({ nombre: "Ana", marca: marcaNueva(), colores: ["verde"], prefiereOscuro: false, correo: "Ana@Example.com", whatsapp: "5493704000000" });
+    const entrada = datos({ nombre: "Ana", marca: marcaNueva(), colores: ["verde"], prefiereOscuro: false, correo: "Ana@Example.com" });
     const creada = await crearAlta(await delSistema(), entrada, sola());
 
     const alta = await payload.findByID({ collection: "altas", id: creada.altaId, depth: 0, overrideAccess: true });
@@ -135,7 +138,6 @@ describe("crearAlta: lo que crea", () => {
       colores: ["verde"],
       prefiereOscuro: false,
       correo: "ana@example.com",
-      whatsapp: "5493704000000",
     });
     const clienta = await payload.findByID({ collection: "clientas", id: alta.clienta as number, depth: 0, overrideAccess: true });
     expect(clienta).toMatchObject({ nombre: entrada.marca, slug: creada.slug, estaActiva: true, enAlta: true });
@@ -218,6 +220,14 @@ describe("crearAlta: lo que crea", () => {
     expect(new Date(fila["venceEl"] as string).toISOString()).toBe("2027-03-11T12:00:00.000Z");
     expect(fila["huellaDelDesafio"]).toBe(createHash("sha256").update(desafio).digest("hex"));
     expect(fila["huellaDeLaDireccion"]).toBe(huella);
+  });
+
+  it("un alta sola no guarda el WhatsApp aunque llegue, y no falla por eso", async () => {
+    const creada = await crearAlta(await delSistema(), datos({ correo: "ana@example.com", whatsapp: "5493704000000" }), sola());
+
+    const fila = await filaDelAlta(creada.altaId);
+    expect(fila["whatsapp"] ?? null).toBeNull();
+    expect(fila["correo"]).toBe("ana@example.com");
   });
 
   it("el vencimiento sigue el parámetro de las horas de una vista previa que nadie reabrió", async () => {
@@ -344,6 +354,84 @@ describe("crearAlta: los topes del origen sola", () => {
 
     const direcciones = resultados.map((r) => r.slug).sort();
     expect(direcciones).toEqual([direcciones[0]!, `${direcciones[0]!}-2`]);
+  });
+});
+
+describe("crearAlta: la fila de las creaciones públicas (D64, pool de 10)", () => {
+  /** Cuántas conexiones del pool están tomadas ahora. */
+  const enUso = (): number => payload.db.pool.totalCount - payload.db.pool.idleCount;
+
+  it("una ráfaga de creaciones sola, más larga que el pool, termina sin tomar el pool entero y otra consulta contesta enseguida", async () => {
+    await vaciarLasAltas();
+    // Una conexión ya está tomada antes de empezar (la deja el arranque de Payload): se mide lo que suma la ráfaga.
+    const base = enUso();
+    const tamanoDelPool = payload.db.pool.options.max ?? 10;
+    const pedidos = tamanoDelPool + 5;
+    let maximoEnUso = 0;
+    let consultaAjena: number | undefined;
+    const muestreo = setInterval(() => {
+      maximoEnUso = Math.max(maximoEnUso, enUso());
+    }, 5);
+    const rafaga = Promise.all(Array.from({ length: pedidos }, async () => crearAlta(await delSistema(), datos(), sola(huellaDeDireccion()))));
+    try {
+      // Con la rafaga en la cola, una consulta que no tiene que ver con las altas no espera a que se libere una conexión.
+      await new Promise((resolver) => setTimeout(resolver, 150));
+      const desde = Date.now();
+      await payload.db.pool.query("select 1");
+      consultaAjena = Date.now() - desde;
+      const creadas = await rafaga;
+      expect(new Set(creadas.map((c) => c.slug)).size).toBe(pedidos);
+    } finally {
+      clearInterval(muestreo);
+      await rafaga.catch(() => undefined);
+    }
+
+    // La transacción de la que tiene el turno y, de a ratos, la del muestreo: nunca el pool entero.
+    expect(maximoEnUso - base).toBeLessThanOrEqual(2);
+    expect(consultaAjena).toBeLessThan(500);
+    // Una conexión recién devuelta tarda un instante en figurar libre.
+    for (let i = 0; i < 40 && enUso() > base; i++) await new Promise((resolver) => setTimeout(resolver, 25));
+    expect(enUso()).toBe(base);
+  });
+
+  it("si otra sesión tiene altas:tope más que la espera máxima, responde ocupado, no crea nada y no deja la conexión tomada", async () => {
+    const antes = await conteos();
+    const ajena = await payload.db.pool.connect();
+    await ajena.query("begin");
+    await ajena.query("select pg_advisory_xact_lock(hashtext('altas:tope'))");
+    let error: unknown;
+    try {
+      const desde = Date.now();
+      error = await crearAlta(await delSistema(), datos(), sola(), { esperaDelTopeMs: 400 }).catch((e: unknown) => e);
+      expect(Date.now() - desde).toBeLessThan(3_000);
+    } finally {
+      await ajena.query("rollback");
+      ajena.release();
+    }
+
+    expect(esAltaRechazada(error)).toBe(true);
+    expect((error as { motivo?: string }).motivo).toBe("ocupado");
+    expect(await conteos()).toEqual(antes);
+    // Pasado el bloqueo, la siguiente crea con normalidad, con la espera de siempre: 5 segundos.
+    expect(ESPERA_MAXIMA_DEL_TOPE_MS).toBe(5_000);
+    const creada = await crearAlta(await delSistema(), datos(), sola());
+    expect(creada.altaId).toBeGreaterThan(0);
+  });
+
+  it("la espera del candado no queda puesta: lo que sigue en la transacción no corta por el tiempo del tope", async () => {
+    // Con la espera de 1 ms, tomar `altas:tope` libre anda; si la espera quedara puesta, no habría forma de saberlo acá, así que se
+    // mira directo: después de tomarlo, `lock_timeout` vuelve a lo que tenía.
+    const valores: string[] = [];
+    await conCandado(payload, "altas:prueba-de-la-espera", async (req) => {
+      const sesion = (payload.db as unknown as { sessions: Record<string, { db: { execute: (consulta: unknown) => Promise<{ rows: Array<{ valor: string }> }> } }> }).sessions[String(await req.transactionID)]!;
+      valores.push((await sesion.db.execute(sql`select current_setting('lock_timeout') as valor`)).rows[0]!.valor);
+    }, { esperaMaximaMs: 1_234 });
+    await conCandado(payload, "altas:prueba-de-la-espera-2", async (req) => {
+      const sesion = (payload.db as unknown as { sessions: Record<string, { db: { execute: (consulta: unknown) => Promise<{ rows: Array<{ valor: string }> }> } }> }).sessions[String(await req.transactionID)]!;
+      valores.push((await sesion.db.execute(sql`select current_setting('lock_timeout') as valor`)).rows[0]!.valor);
+    });
+
+    expect(valores).toEqual(["0", "0"]);
   });
 });
 

@@ -4,6 +4,19 @@ import { commitTransaction, createLocalReq, initTransaction, killTransaction } f
 import type { Payload, PayloadRequest } from "payload";
 import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
 
+/** Cómo se toma el candado. Sin opciones, espera lo que haga falta (lo de siempre). */
+export interface OpcionesDelCandado {
+  /**
+   * Hasta cuántos milisegundos espera el candado (`lock_timeout` de la transacción, solo mientras lo espera). Pasado ese tiempo
+   * Postgres corta con el error `55P03` y `conCandado` deshace la transacción. Lo usa el alta, que no puede dejar una conexión del
+   * pool esperando sin límite a otro proceso (D64).
+   */
+  esperaMaximaMs?: number;
+}
+
+/** El código de Postgres de «no pude tomar el candado a tiempo» (`lock_not_available`), el de un `lock_timeout` vencido. */
+export const CODIGO_DE_CANDADO_NO_DISPONIBLE = "55P03";
+
 /**
  * El candado de cobros (DP6 con el G7 del preflight; D29, D49): lo que se hace sobre una suscripción o un cobro único se hace de a uno.
  * Un pago y el cambio de su débito llegan casi juntos, y la conciliación puede procesar lo mismo a la vez: sin candado, los dos leerían
@@ -19,11 +32,16 @@ import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
  * La referencia es la de la suscripción, o la del cobro único si no tiene una. Otras claves (por ejemplo `aviso:<id>`) sirven para lo
  * que no tiene una referencia, mientras no se crucen con una de 24 caracteres al azar.
  */
-export async function conCandado<T>(payload: Payload, referencia: string, fn: (req: PayloadRequest) => Promise<T>): Promise<T> {
+export async function conCandado<T>(
+  payload: Payload,
+  referencia: string,
+  fn: (req: PayloadRequest) => Promise<T>,
+  opciones?: OpcionesDelCandado,
+): Promise<T> {
   const req = await createLocalReq({ user: ACTOR_DE_SISTEMA as never }, payload);
   if (!(await initTransaction(req))) throw new Error("El candado de cobros necesita una transacción propia.");
   try {
-    await tomarOtroCandado(req, referencia);
+    await tomarOtroCandado(req, referencia, opciones?.esperaMaximaMs);
 
     const resultado = await fn(req);
     // Un error de una operación anidada que alguien atrapó ya cerró la transacción (y las escrituras que siguieron corrieron fuera de
@@ -42,11 +60,20 @@ export async function conCandado<T>(payload: Payload, referencia: string, fn: (r
  * toma siempre en el mismo orden (primero el de la suscripción o el cobro, después el del aviso), y quien toma solo el segundo nunca
  * espera al primero: no hay espera circular.
  */
-export async function tomarOtroCandado(req: PayloadRequest, clave: string): Promise<void> {
+export async function tomarOtroCandado(req: PayloadRequest, clave: string, esperaMaximaMs?: number): Promise<void> {
   // Sin la sesión de la transacción, el adaptador caería en silencio al pool: el candado no trabaría nada.
   const sesion = req.transactionID === undefined ? undefined : (req.payload.db as unknown as PostgresAdapter).sessions[String(await req.transactionID)];
   if (sesion === undefined) throw new Error("La transacción del candado de cobros no tiene sesión.");
+  if (esperaMaximaMs === undefined) {
+    await sesion.db.execute(sql`select pg_advisory_xact_lock(hashtext(${clave}))`);
+    return;
+  }
+  // Con espera máxima: el `lock_timeout` vale solo mientras se espera este candado y se devuelve a lo que tenía, así lo que siga en la
+  // transacción no corta por un tiempo que no eligió. Si vence, la transacción queda abortada y quien llama la deshace.
+  const previo = (await sesion.db.execute(sql`select current_setting('lock_timeout') as valor`)).rows[0]?.["valor"];
+  await sesion.db.execute(sql`select set_config('lock_timeout', ${`${Math.max(1, Math.floor(esperaMaximaMs))}ms`}, true)`);
   await sesion.db.execute(sql`select pg_advisory_xact_lock(hashtext(${clave}))`);
+  await sesion.db.execute(sql`select set_config('lock_timeout', ${typeof previo === "string" ? previo : "0"}, true)`);
 }
 
 /**

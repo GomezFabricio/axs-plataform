@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { paletaMasCercana } from "@axs/cms-client/claves";
 import type { ClaveDeColor, ClaveMoldeGenerico } from "@axs/cms-client/claves";
 import type { PayloadRequest, Where } from "payload";
-import { conCandado } from "../../cobros/servicios/candado";
+import { CODIGO_DE_CANDADO_NO_DISPONIBLE, conCandado } from "../../cobros/servicios/candado";
 import { nuevaReferencia } from "../../cobros/dominio/dinero";
 import { MAXIMO_DE_PERSONAS_INICIAL } from "../../collections/Clientas";
 import { parametrosDeAltas } from "../../globals/Parametros";
@@ -34,6 +34,12 @@ import { generacionPara } from "../dominio/generacion";
 
 /** El candado de los topes del alta sola (DP7): lo toma toda creación del origen `sola`, dentro de su transacción. */
 export const CANDADO_DEL_TOPE_DE_ALTAS = "altas:tope";
+
+/**
+ * Cuánto espera una creación del alta sola el candado `altas:tope` si lo tiene otro proceso (`lock_timeout`, D64). Pasado ese tiempo
+ * se deshace la transacción y la ruta responde que está ocupado: sin tope, una conexión del pool quedaría esperando a otro proceso.
+ */
+export const ESPERA_MAXIMA_DEL_TOPE_MS = 5_000;
 
 /** Cuántas veces se intenta guardar una alta cuya dirección se la ganó otro pedido, antes de rendirse. */
 const INTENTOS_POR_EL_CHOQUE_DE_LA_DIRECCION = 5;
@@ -77,7 +83,7 @@ export interface CapacidadDelAltaSola {
 }
 
 /** Por qué no se creó: cada motivo es una puerta cerrada o una barrera, y no se escribió nada. */
-export const MOTIVOS_DE_ALTA_RECHAZADA = ["cerrada", "rubroCerrado", "topeTotal", "topeDeLaDireccion", "desafioUsado"] as const;
+export const MOTIVOS_DE_ALTA_RECHAZADA = ["cerrada", "rubroCerrado", "topeTotal", "topeDeLaDireccion", "desafioUsado", "ocupado"] as const;
 export type MotivoDeAltaRechazada = (typeof MOTIVOS_DE_ALTA_RECHAZADA)[number];
 
 /** La marca del rechazo, la misma en todas las copias de este módulo (D86): `instanceof` no sirve entre las copias de un servidor de Next. */
@@ -109,6 +115,50 @@ export function nuevaClave(secreto: string): { clave: string; huella: string } {
 /** La huella de una clave del alta (DP3): lo que se guarda en lugar de la clave. */
 export function huellaDeLaClave(clave: string, secreto: string): string {
   return huellaConEtiqueta(clave, secreto, ETIQUETA_DE_LA_CLAVE);
+}
+
+/**
+ * La fila de las creaciones del alta sola dentro de este proceso. `altas:tope` las pone en fila en la base, pero cada una abriría su
+ * transacción (una conexión del pool, de 10) antes de esperarlo: una ráfaga se quedaría con todas y el resto del CMS esperaría una.
+ * Con la compuerta pasa de a una: solo la que tiene el turno abre su transacción y toma el candado; las demás esperan en memoria, sin
+ * conexión. El estado vive en `globalThis` y no en el módulo: Next arma cada ruta y cada página del panel con su propia copia de los
+ * módulos (D86), y con una compuerta por copia no habría fila.
+ */
+const CLAVE_DE_LA_COMPUERTA_DEL_TOPE = Symbol.for("axs.altas.compuertaDelTope");
+
+interface CompuertaDelTope {
+  /** Se cumple cuando termina la última creación que entró: la que llega se engancha atrás. Nunca se rechaza. */
+  ultima: Promise<void>;
+}
+
+function compuertaDelTope(): CompuertaDelTope {
+  const global = globalThis as { [CLAVE_DE_LA_COMPUERTA_DEL_TOPE]?: CompuertaDelTope };
+  return (global[CLAVE_DE_LA_COMPUERTA_DEL_TOPE] ??= { ultima: Promise.resolve() });
+}
+
+/** Corre `trabajo` cuando le toca, de a una por proceso y en el orden en que llegaron; el turno se suelta aunque falle. */
+async function enLaCompuertaDelTope<T>(trabajo: () => Promise<T>): Promise<T> {
+  const compuerta = compuertaDelTope();
+  const anterior = compuerta.ultima;
+  let soltar!: () => void;
+  compuerta.ultima = new Promise<void>((resolver) => {
+    soltar = resolver;
+  });
+  await anterior;
+  try {
+    return await trabajo();
+  } finally {
+    soltar();
+  }
+}
+
+/** ¿Es el error de un `lock_timeout` vencido? Mira el error y sus causas (el adaptador envuelve el de Postgres). */
+function esEsperaVencida(error: unknown): boolean {
+  for (let actual: unknown = error, vueltas = 0; typeof actual === "object" && actual !== null && vueltas < 5; vueltas++) {
+    if ((actual as { code?: unknown }).code === CODIGO_DE_CANDADO_NO_DISPONIBLE) return true;
+    actual = (actual as { cause?: unknown }).cause;
+  }
+  return false;
 }
 
 const RELOJ_DEL_SISTEMA: Reloj = { ahora: () => new Date() };
@@ -243,7 +293,8 @@ async function crearEnLaTransaccion(
       colores: [...datos.colores],
       prefiereOscuro: datos.prefiereOscuro,
       ...(datos.correo === undefined ? {} : { correo: datos.correo }),
-      ...(datos.whatsapp === undefined ? {} : { whatsapp: datos.whatsapp }),
+      // El WhatsApp es de las consultas y del alta de Axs (diseño, sección 6): el alta sola no lo guarda, aunque llegue.
+      ...(datos.whatsapp === undefined || origen.origen === "sola" ? {} : { whatsapp: datos.whatsapp }),
       clienta: clienta.id,
       sitio: sitio.id,
       ...(vencimiento === null ? {} : { venceEl: vencimiento.toISOString() }),
@@ -267,7 +318,7 @@ export async function crearAlta(
   req: PayloadRequest,
   datos: DatosDelAlta,
   origen: OrigenDelAlta,
-  deps?: { reloj: Reloj },
+  deps?: { reloj?: Reloj; esperaDelTopeMs?: number },
 ): Promise<AltaCreada> {
   if (origen.origen === "axs" && !esActorDeSistema(req.user)) await exigir(req, "altas.administrar");
   const ahora = (deps?.reloj ?? RELOJ_DEL_SISTEMA).ahora();
@@ -281,12 +332,21 @@ export async function crearAlta(
   let direccionDesde: string | undefined;
   for (let intento = 1; ; intento++) {
     try {
-      return await conCandado(req.payload, candado, (transaccion) =>
-        crearEnLaTransaccion(transaccion, datos, origen, { clave, huellaDeLaClave: huella, referencia, ahora, creadaPor, direccionDesde }, (slug) => {
-          direccionIntentada = slug;
-        }),
-      );
+      const enLaTransaccion = () =>
+        conCandado(
+          req.payload,
+          candado,
+          (transaccion) =>
+            crearEnLaTransaccion(transaccion, datos, origen, { clave, huellaDeLaClave: huella, referencia, ahora, creadaPor, direccionDesde }, (slug) => {
+              direccionIntentada = slug;
+            }),
+          origen.origen === "sola" ? { esperaMaximaMs: deps?.esperaDelTopeMs ?? ESPERA_MAXIMA_DEL_TOPE_MS } : undefined,
+        );
+      // El alta sola pasa de a una por la compuerta (sin conexión mientras espera su turno); la de Axs no comparte candado y no hace fila.
+      return await (origen.origen === "sola" ? enLaCompuertaDelTope(enLaTransaccion) : enLaTransaccion());
     } catch (error) {
+      // Otro proceso tuvo `altas:tope` más que la espera máxima: nada se escribió y la ruta pide volver a probar en un rato.
+      if (origen.origen === "sola" && esEsperaVencida(error)) throw new AltaRechazada("ocupado");
       const campos = camposDelChoque(error);
       // Otro pedido gastó el mismo desafío entre la lectura y el guardado: es el mismo rechazo.
       if (origen.origen === "sola" && campos.includes("huellaDelDesafio")) throw new AltaRechazada("desafioUsado");
