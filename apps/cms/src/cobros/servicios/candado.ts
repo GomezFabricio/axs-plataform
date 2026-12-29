@@ -77,6 +77,37 @@ export async function tomarOtroCandado(req: PayloadRequest, clave: string, esper
 }
 
 /**
+ * El candado de toda una corrida de un comando (`cobros:conciliar`, `altas:avanzar`; D72): `pg_try_advisory_lock` de sesión, en una conexión
+ * propia del pool que se queda con él de punta a punta, **fuera de toda transacción** (ninguna transacción espera al proveedor, D49). Si otra
+ * corrida con la misma `clave` lo tiene, no corre `fn` y devuelve `{ tomado: false }`. Lo suelta al terminar, también si `fn` falla; si el
+ * proceso muere, Postgres lo suelta con la conexión.
+ *
+ * Se toma con la forma de dos claves (`pg_try_advisory_lock(hashtext('cobros'), hashtext(clave))`), que en Postgres es otro espacio que el de
+ * una sola clave de `conCandado`: ninguna referencia puede chocar con él. Los candados de lo que cada corrida toca siguen siendo aparte: este
+ * solo evita dos corridas a la vez.
+ */
+export async function conCandadoDeLaCorrida<T>(payload: Payload, clave: string, fn: () => Promise<T>): Promise<{ tomado: true; resultado: T } | { tomado: false }> {
+  const cliente = await (payload.db as unknown as PostgresAdapter).pool.connect();
+  let romperLaConexion = false;
+  try {
+    const { rows } = await cliente.query<{ tomado: boolean }>("select pg_try_advisory_lock(hashtext('cobros'), hashtext($1)) as tomado", [clave]);
+    if (rows[0]?.tomado !== true) return { tomado: false };
+    try {
+      return { tomado: true, resultado: await fn() };
+    } finally {
+      try {
+        await cliente.query("select pg_advisory_unlock(hashtext('cobros'), hashtext($1))", [clave]);
+      } catch {
+        // Sin poder soltarlo, la conexión se cierra en vez de volver al pool: Postgres lo suelta con ella.
+        romperLaConexion = true;
+      }
+    }
+  } finally {
+    cliente.release(romperLaConexion);
+  }
+}
+
+/**
  * La clave del candado de una lista de precios: la toman `cobros:avanzar` al escribir el primer aviso de un aumento (`primerAvisoEn`) y
  * los hooks que juzgan si una lista se puede editar o borrar (arrastre de la tarea 4). Así una edición de precios que corre a la vez que
  * el aviso no se confirma después de mandado el correo con los precios de antes: o la edición termina primero y el aviso lee los precios

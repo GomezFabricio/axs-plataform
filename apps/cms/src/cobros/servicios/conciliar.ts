@@ -1,4 +1,3 @@
-import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { Payload, PayloadRequest, Where } from "payload";
 import { esReglaIncumplida } from "../../permisos/errores";
 import { idDeRelacion } from "../../permisos/persona";
@@ -9,7 +8,7 @@ import { entregarSucesos } from "../eventos";
 import type { CobroDelDebito, DependenciasDeCobros, EstadoDelDebito, PagoDelProveedor } from "../puertos";
 import { abrirRevision, aplicarPagoDelProveedor } from "./aplicarPagoGuardado";
 import type { HechoDelProveedor } from "./aplicarPagoGuardado";
-import { conCandado } from "./candado";
+import { conCandado, conCandadoDeLaCorrida } from "./candado";
 import { completarLinkCortado } from "./cobroUnico";
 import { anotarCancelacionQueNoEntro, cancelarDebitoAnterior } from "./debitos";
 import type { FilaDeDebito } from "./debitos";
@@ -440,26 +439,8 @@ async function todasLasSuscripciones(payload: Payload): Promise<Suscripcion[]> {
  * Los candados de cada suscripción (G7) siguen igual: este solo evita dos corridas a la vez, que se pagan en consultas al proveedor.
  */
 export async function conciliar(payload: Payload, deps: DependenciasDeCobros): Promise<ResumenDeConciliar> {
-  const cliente = await (payload.db as unknown as PostgresAdapter).pool.connect();
-  let romperLaConexion = false;
-  try {
-    const { rows } = await cliente.query<{ tomado: boolean }>("select pg_try_advisory_lock(hashtext('cobros'), hashtext($1)) as tomado", [
-      CLAVE_DEL_CANDADO_DE_LA_CORRIDA,
-    ]);
-    if (rows[0]?.tomado !== true) return { ...resumenVacio(), otraCorridaEnCurso: true };
-    try {
-      return await correr(payload, deps);
-    } finally {
-      try {
-        await cliente.query("select pg_advisory_unlock(hashtext('cobros'), hashtext($1))", [CLAVE_DEL_CANDADO_DE_LA_CORRIDA]);
-      } catch {
-        // Sin poder soltarlo, la conexión se cierra en vez de volver al pool: Postgres lo suelta con ella.
-        romperLaConexion = true;
-      }
-    }
-  } finally {
-    cliente.release(romperLaConexion);
-  }
+  const corrida = await conCandadoDeLaCorrida(payload, CLAVE_DEL_CANDADO_DE_LA_CORRIDA, () => correr(payload, deps));
+  return corrida.tomado ? corrida.resultado : { ...resumenVacio(), otraCorridaEnCurso: true };
 }
 
 async function correr(payload: Payload, deps: DependenciasDeCobros): Promise<ResumenDeConciliar> {
