@@ -41,6 +41,8 @@ import {
   versionDeLasCondiciones,
 } from "../textos";
 import { huellaDeLaClave } from "./crearAlta";
+import { huellaDelPedidoDePago, reservarElPago, soltarElPago } from "./pagosEnVuelo";
+import type { ReservaDeUnPago } from "./pagosEnVuelo";
 import { intentosHechos, suscripcionViva } from "./suscripcionDelAlta";
 import { conElAlta, puedeReabrirse, reabrir } from "./vistaPrevia";
 
@@ -182,7 +184,7 @@ async function queHacerConLaSuscripcion(req: PayloadRequest, clientaId: number, 
  * El paso 1, dentro del candado del alta: decide y escribe. Todo lo que puede rechazar el pago se mira **antes** de escribir, así un
  * rechazo no deja nada a medias. Solo lee y escribe el alta, y lee lo del 5 (nunca lo llama).
  */
-async function decidirYGuardar(req: PayloadRequest, alta: Alta, pedido: PedidoDePago, ahora: Date): Promise<Decision> {
+async function decidirYGuardar(req: PayloadRequest, alta: Alta, pedido: PedidoDePago, ahora: Date, tomadas: ReservaDeUnPago[]): Promise<Decision> {
   const origen = origenDelSitioDeAxs();
   if (origen === null) {
     req.payload.logger.error("[pagarAlta] Falta URL_DEL_SITIO_DE_AXS (https://...): no hay adónde volver del pago.");
@@ -201,8 +203,15 @@ async function decidirYGuardar(req: PayloadRequest, alta: Alta, pedido: PedidoDe
   if (cupon.resultado === "tope") return { estado: "demasiadas", reiniciaEn: cupon.reiniciaEn };
   if (cupon.resultado === "noVale") return rechazar("cuponNoVale", cupon.mensaje);
 
-  const quehacer = await queHacerConLaSuscripcion(req, clientaId, pedido);
-  if ("estado" in quehacer) return quehacer;
+  const decidido = await queHacerConLaSuscripcion(req, clientaId, pedido);
+  if ("estado" in decidido) return decidido;
+
+  // Un solo inicio de pago en vuelo por alta: se toma en un solo paso síncrono, después de las lecturas y antes de escribir (D52, D64).
+  // Uno igual al que está en vuelo es el mismo (no empieza nada nuevo); uno distinto espera a que termine.
+  const reserva = reservarElPago(alta.id, huellaDelPedidoDePago(pedido), ahora);
+  if (reserva.estado === "otra") return rechazar("pagoEnCurso", MENSAJE_DE_UN_PAGO_EN_CURSO);
+  if (reserva.estado === "tomada") tomadas.push(reserva.reserva);
+  const quehacer: QueHacer = reserva.estado === "identica" ? { accion: "misma" } : decidido;
   const sumaUnIntento = quehacer.accion !== "misma";
   if (sumaUnIntento && (await intentosHechos(req, clientaId)) >= INTENTOS_DE_PAGO_MAXIMOS) return rechazar("intentos", MENSAJE_DE_LOS_INTENTOS_DE_PAGO);
 
@@ -296,11 +305,11 @@ function rechazoDeUnErrorDelCinco(payload: Payload, error: unknown): RechazoDelP
  * suscripción o un débito nuevos suma un intento, hasta 3 (D52). Un pago que no se pudo iniciar en el paso 2 deja el intento gastado:
  * es el costo de no tener ningún candado abierto mientras se habla con Mercado Pago (D64).
  */
-export async function pagarAlta(payload: Payload, clave: string, pedido: PedidoDePago, deps: DependenciasDeCobros): Promise<ResultadoDePagar> {
+async function pasosDelPago(payload: Payload, clave: string, pedido: PedidoDePago, deps: DependenciasDeCobros, tomadas: ReservaDeUnPago[]): Promise<ResultadoDePagar> {
   const ahora = deps.reloj.ahora();
 
   // Paso 1, con el candado. El límite de 5 por hora por clave se cuenta acá, solo para una clave que existe.
-  const primero = await conElAlta(payload, clave, ahora, (req, alta) => decidirYGuardar(req, alta, pedido, ahora), "pagar");
+  const primero = await conElAlta(payload, clave, ahora, (req, alta) => decidirYGuardar(req, alta, pedido, ahora, tomadas), "pagar");
   if (primero.estado === "noVale") return (await esDeUnAltaPagada(payload, clave)) ? rechazar("pagada", MENSAJE_DE_UNA_VISTA_PREVIA_PAGADA) : { estado: "noVale" };
   if (primero.estado === "demasiadas") return primero;
   const decision = primero.valor;
@@ -338,6 +347,19 @@ export async function pagarAlta(payload: Payload, clave: string, pedido: PedidoD
 
   await guardarLoHecho(payload, clave, ahora);
   return { estado: "iniciado", pago };
+}
+
+/**
+ * Inicia el pago de un alta: `pasosDelPago` con la reserva de «un solo inicio de pago en vuelo por alta» (`pagosEnVuelo.ts`), que se
+ * suelta al terminar, con un resultado o con un error, y también si el paso 1 falla después de tomarla (por ejemplo, al confirmar).
+ */
+export async function pagarAlta(payload: Payload, clave: string, pedido: PedidoDePago, deps: DependenciasDeCobros): Promise<ResultadoDePagar> {
+  const tomadas: ReservaDeUnPago[] = [];
+  try {
+    return await pasosDelPago(payload, clave, pedido, deps, tomadas);
+  } finally {
+    for (const reserva of tomadas) soltarElPago(reserva);
+  }
 }
 
 /**

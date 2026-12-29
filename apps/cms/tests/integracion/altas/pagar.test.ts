@@ -652,6 +652,106 @@ describe("cambiar de idea en el pago (D52)", () => {
     expect((await altaDe(alta.altaId))["intentosDePago"]).toBe(3);
   });
 
+  describe("un solo inicio de pago en vuelo por alta", () => {
+    /** Detiene el próximo `iniciarSuscripcion` antes de llegar al 5, hasta que el test lo suelta: así el pedido queda en el paso 2. */
+    function conElProximoEnElPaso2(): { llego: Promise<void>; soltar: () => void } {
+      let soltar!: () => void;
+      let avisar!: () => void;
+      const suelto = new Promise<void>((resolver) => (soltar = resolver));
+      const llego = new Promise<void>((resolver) => (avisar = resolver));
+      vi.mocked(iniciarSuscripcion).mockImplementationOnce(async (...args) => {
+        avisar();
+        await suelto;
+        return reales.iniciarSuscripcion(...args);
+      });
+      return { llego, soltar };
+    }
+
+    async function conDosIntentosHechos(): Promise<AltaDePrueba> {
+      const alta = await altaNueva(deps, payload);
+      await pagoOk(alta);
+      await pagoOk(alta, pedidoDePago({ medio: "transferencia" }));
+      expect((await altaDe(alta.altaId))["intentosDePago"]).toBe(2);
+      return alta;
+    }
+
+    it("dos «Pagar» de forma distinta con dos intentos hechos terminan en exactamente tres inicios y uno responde Ya hay un pago en curso", async () => {
+      const alta = await conDosIntentosHechos();
+      const primero = conElProximoEnElPaso2();
+
+      const enVuelo = pagar(alta.clave, pedidoDePago({ medio: "automatico", periodicidad: "anual" }));
+      await primero.llego;
+      // El primero todavía no creó nada: lo guardado sigue diciendo dos intentos. El segundo es de otra forma.
+      const otro = await pagar(alta.clave, pedidoDePago({ medio: "transferencia", periodicidad: "anual" }));
+
+      expect(otro.status).toBe(409);
+      expect(await otro.json()).toEqual({ error: MENSAJE_DE_UN_PAGO_EN_CURSO });
+      primero.soltar();
+      expect((await enVuelo).status).toBe(200);
+
+      expect(await suscripcionesDe(alta.clientaId)).toHaveLength(3);
+      expect((await altaDe(alta.altaId))["intentosDePago"]).toBe(3);
+      // Y el rechazado no dejó nada: ni débito, ni cobro de más.
+      expect(pedidosAlFalso()).toHaveLength(2);
+    });
+
+    it("un pedido idéntico mientras el primero sigue en vuelo es el mismo: un solo inicio, un solo link y un intento", async () => {
+      const alta = await altaNueva(deps, payload);
+      const primero = conElProximoEnElPaso2();
+
+      const enVuelo = pagar(alta.clave);
+      await primero.llego;
+      const repetido = await pagar(alta.clave);
+      primero.soltar();
+      const original = await enVuelo;
+
+      expect(repetido.status).toBe(200);
+      expect(original.status).toBe(200);
+      expect(await repetido.json()).toEqual(await original.json());
+      expect(await suscripcionesDe(alta.clientaId)).toHaveLength(1);
+      expect(deps.proveedor.cantidadDeDebitos).toBe(1);
+      const fila = await altaDe(alta.altaId);
+      expect(fila["intentosDePago"]).toBe(1);
+      // El repetido no es otro intento: no queda anotado como uno.
+      const pedidos = (fila["historial"] as Array<{ porque?: string }>).filter((entrada) => entrada.porque?.startsWith("Pidió pagar"));
+      expect(pedidos).toHaveLength(1);
+    });
+
+    it("se suelta cuando termina, y también después de un error: el «Pagar» siguiente funciona", async () => {
+      const alta = await altaNueva(deps, payload);
+      vi.mocked(iniciarSuscripcion).mockRejectedValueOnce(new Error("algo se rompió"));
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      const roto = await pagar(alta.clave, pedidoDePago({ periodicidad: "anual" }));
+      expect(roto.status).toBe(500);
+
+      // Otra forma distinta: si la reserva siguiera tomada respondería Ya hay un pago en curso.
+      const despues = await pagar(alta.clave, pedidoDePago({ periodicidad: "mensual" }));
+      expect(despues.status).toBe(200);
+      const terminado = await pagar(alta.clave, pedidoDePago({ medio: "transferencia" }));
+      expect(terminado.status).toBe(200);
+    });
+
+    it("se suelta también cuando el 5 rechaza (Mercado Pago que no responde)", async () => {
+      const alta = await altaNueva(deps, payload);
+      deps.proveedor.fallarLaProximaLlamada("crearSuscripcion");
+      expect((await pagar(alta.clave)).status).toBe(503);
+
+      expect((await pagar(alta.clave, pedidoDePago({ periodicidad: "anual" }))).status).toBe(200);
+    });
+
+    it("un rechazo del paso 1 (el cuarto intento) no deja la reserva tomada", async () => {
+      const alta = await altaNueva(deps, payload);
+      await pagoOk(alta);
+      await pagoOk(alta, pedidoDePago({ medio: "transferencia" }));
+      await pagoOk(alta);
+      expect((await pagar(alta.clave, pedidoDePago({ medio: "transferencia" }))).status).toBe(409);
+
+      // Lo que ya está en marcha se sigue pudiendo pedir: la reserva del rechazado no lo frena.
+      expect((await pagar(alta.clave)).status).toBe(200);
+    });
+  });
+
   it("el sexto pagar de la hora responde 429", async () => {
     const alta = await altaNueva(deps, payload);
 
