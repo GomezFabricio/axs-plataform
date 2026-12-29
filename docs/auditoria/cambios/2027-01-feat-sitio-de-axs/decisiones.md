@@ -84,6 +84,8 @@ sitio de una clienta en la publicidad de Axs sin preguntarle es un riesgo que no
 aclaración, es quitar una regla y un texto; con el permiso de Sabrina, es un ejemplo más cargado desde el panel (sin
 código). [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
 
+Corregida por D54 (decants como ejemplo a medida).
+
 ## D11: El lujo se muestra con una grabación que se reproduce al tocarla, y nace oculto (2026-12-20)
 
 **Qué:** `axsLujo` muestra un video de la pasarela y el producto estrella de Casa Benítez, con póster, controles y
@@ -92,6 +94,8 @@ bien. **Por qué:** «para ofrecerlas hay que mostrarlas» (modelo, 2.4), pero d
 duplicaría el material y los productos de la demo en otro cliente y sumaría su peso a la página; y el modelo deja abierto
 si el lujo entra en el lanzamiento. **Si está mal:** sumar la pasarela en vivo al molde `axs` con productos propios son
 una o dos tareas y el material producido otra vez. [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
+
+Corregida por D54 (la grabación sale del lujo de decants).
 
 ## D12: Sin formulario de contacto propio (2026-12-20)
 
@@ -143,6 +147,8 @@ con tinta `#15171C` y Archivo de Omnibus-Type (una grotesca argentina) angosta e
 `axsNoche` y `PALETA_DE_AXS` y sus capturas (media tarea); cambiar la familia es una línea del layout raíz del 6.
 [Decidido por Axs el 2026-12-20, a confirmar por Fabricio]
 
+Corregida por D58 (es la propuesta de partida de la maqueta) y D59 (la alternativa Archivo).
+
 ## D17: Dos paletas, `axsDia` y `axsNoche` (2026-12-20)
 
 **Qué:** la clara es la `PALETA_DE_AXS` del 6, que pasa al paquete como paleta del molde (`lib/paleta.ts` del 6 la
@@ -150,6 +156,8 @@ reexporta, así el alta no cambia); la oscura es nueva, con el cobalto aclarado 
 paleta oscura y un test lo exige [Decidido por Fabricio el 2026-12-20]; dos alcanzan para un sitio que no elige la
 clienta. **Si está mal:** una tercera es un objeto de valores y su clave. [Decidido por Axs el 2026-12-20, a confirmar por
 Fabricio]
+
+Corregida por D56 (punto 7: `axsDia` es `BASE_DE_AXS` entera) y D59 (c).
 
 ## D18: Las preguntas frecuentes van en `/planes` (2026-12-20)
 
@@ -185,11 +193,15 @@ embudo roto. **Costo:** una petición más por página, guardada 60 segundos. [P
 qué:** el desplazamiento suavizado no aporta a una página de lectura y decisión; quitarlo de la base es decisión del 6.
 [Propuesta]
 
+Corregida por D56 (punto 8: la base del 6 no monta Lenis).
+
 ## D23: La vista previa copia las piezas de Casa Benítez o usa el paquete (2026-12-20)
 
 **Qué:** si la mudanza de la vista previa al paquete (D18 de decants) ya se hizo, se usa; si no, se copian otra vez con el
 comentario de dónde salen. **Por qué:** la mudanza es un cambio aparte y este proyecto no tiene que esperarla. **Costo:**
 una quinta copia hasta la mudanza. [Propuesta]
+
+Corregida por D54 (se copia de decants) y D57 (punto 6: la mudanza está a medias).
 
 ## D24: Los presupuestos de rendimiento se miden con scripts propios, sin dependencias nuevas (2026-12-20)
 
@@ -397,6 +409,8 @@ un test comprueba que `/alta/x` sigue con `frame-ancestors 'none'` después de s
 `/alta/**`, que es la frontera de «Pagar» (D59 del 6). Lo que la revisión informaba al 6 (el `frame-src` de
 `next.config.ts` queda fijo al construir) va como nota en su D61. [Propuesta]
 
+Corregida por D56 (punto 1: el 6 sí creó `proxy.ts`).
+
 ## D47: Lo que falta de la revisión: el I2 y los 17 menores, todos corregidos (2026-12-20)
 
 **Qué**, por hallazgo, con su test en la tarea que se nombra:
@@ -426,6 +440,8 @@ un test comprueba que `/alta/x` sigue con `frame-ancestors 'none'` después de s
 «no se deje subir»; se atrapa una vez, en `leerVidriera`, y lo dibuja el layout, no cada página. **Con esto, el plan pasa
 de 16 a 17 tareas** (la 12b) y de unas 22 a unas 24 horas. [Propuesta]
 
+Corregida por D56 (hallazgo 8: las opciones con la memoria del 6) y D57 (hallazgo 5: las entradas del armado).
+
 ---
 
 Las entradas D48 a D53 salen de la segunda lectura de la revisión, sobre `779738c`. Es la última ronda de correcciones del
@@ -448,6 +464,8 @@ cambian, son dos lugares. [Propuesta]
 vidriera sin secciones armada solo en una copia de prueba. El presupuesto del inicio es esa cifra más 15 KB. **Por qué:**
 el 404 es `global-not-found` y no carga ninguna de las dos: medirlo daba una base baja y un presupuesto que no se cumple.
 Precisa D41. [Propuesta]
+
+Corregida por D56 (punto 8: `/alta` tampoco los carga; vale la copia de prueba).
 
 ## D50: Indexar pide una señal propia de producción (2026-12-20)
 
@@ -480,3 +498,205 @@ D61 (`app/(marco)/layout.tsx`, `app/global-not-found.tsx`, `app/(marco)/alta/**`
 tarea 5 tenía que copiar la regla, y el plan del 6 todavía nombraba `app/layout.tsx`, `app/not-found.tsx` y `app/alta/**`.
 [Propuesta]
 
+
+---
+
+Las entradas D54 a D59 salen de la puesta al día del 2026-12-29 contra el código de `5dc332c` (rama `feat/sitio-de-axs`),
+con los proyectos 4, 4b, 5 y 6 ya construidos. No reescriben las anteriores: cada entrada vieja que cambia lleva al pie
+«Corregida por D__». La tarea 1 anota lo que encuentre desde D60.
+
+## D54: Casa Benítez ya no existe: el ejemplo a medida y el lujo salen de decants, y Sabrina es el segundo (2026-12-29)
+
+**Qué:** Fabricio, el 2026-12-27: «Solo necesitamos 4 sitios, 2 de marca personal y dos de perfumes. Una de cada generico
+y 2 personalizadas» y «si, quitá casa benitez y dejá decants». Los cuatro sitios son Rocío Villalba (genérico, marca
+personal), Perfumería Acosta (genérico, perfumes), Sabrina (`sites/influencers/sabrina/`, a medida) y decants
+(`sites/perfumerias/decants/`, a medida, con las dos secciones de lujo). La quita ya está en esta cadena (`1fd3c05`,
+juntada en cobros con `fe0c752`): `CLAVES_DE_MOLDE_QUITADAS = ["casaBenitez"]`
+(`packages/cms-client/src/catalogo/claves.ts:188`), sin `seed/casaBenitez.ts` ni `sites/perfumerias/casa-benitez/`.
+En este expediente:
+
+- **El ejemplo del plan a medida** (diseño, sección 14) es decants, con su nombre provisorio «Decants» y sus datos de
+  prueba (D5 del rediseño de los sitios), cargado como ejemplo inventado: `inventado: true` y la aclaración «Sitio a
+  medida en preparación. Los perfumes y los textos son de prueba.». El nombre real del negocio y sus fotos propias siguen
+  pidiendo el permiso escrito de sus dueños (D10).
+- **Sabrina es el segundo ejemplo a medida** (`axsAMedida.ejemplos` admite dos), real (`inventado: false`) y solo con su
+  permiso escrito, que pide Fabricio (D10 sigue): hasta entonces la carga no la pone.
+- **La grabación del lujo** (D11) sale de las secciones de lujo de decants. En esta cadena su manifiesto está vacío y las
+  dos (`pasarelaDeProductos` en `escenario` y `productoEstrella` en `secuencia`) se dibujan estáticas (CLAUDE.md, ADR-007);
+  los giros son del resto del rediseño, que no está en la cadena (D55). La tarea 11 graba lo que haya y `axsLujo` sigue
+  oculta hasta que exista material filmado o los giros, como decía D11.
+- **Los patrones que el plan copiaba de Casa Benítez se copian de decants:** la carga `apps/cms/src/seed/decants.ts` (pone
+  `generacion` en el sitio en la línea 303), y de `sites/perfumerias/decants/` los archivos
+  `lib/{sitio,metadatos,textosDelSitio,vistaPrevia,vistaEnVivo,cookiesDeLaVistaPrevia,registro}.ts`, `app/{robots,sitemap}.ts`,
+  los grupos `(sitio)` y `(vista-previa)`, `proxy.ts`, `Dockerfile` y sus tests (`sinTextosEscritos`, `sinColoresEscritos`,
+  `metadatos`, `vistaPrevia`, `vistaEnVivo`, `noEncontrado`, `dockerfile`). Decants se verifica en el puerto 3105 (D34 del
+  sitio de decants).
+- **Los sitios que no cambian** en la fase 1 (el contenido publicado igual antes y después) son Sabrina, Rocío Villalba,
+  Perfumería Acosta y decants.
+
+**Por qué:** el plan apuntaba a un sitio, una carga y un puerto que ya no existen. **El mismo número que en el rediseño:**
+la rama `feat/rediseno-de-sitios` le escribió a este expediente una D54 con el mismo sentido (`cc17424`, fuera de esta
+cadena). Esta la reemplaza: aquella cita `decants.ts:471`, `CARPETA_PROVISORIA_DE_DECANTS` y una grabación de los giros,
+que son del código de aquella rama. Al juntar las ramas queda esta, con las líneas que el rediseño haya movido. Las entradas
+viejas que nombran a Casa Benítez (D11, D23, D34, D46, D47, D51) no se reescriben: se leen con esta. **Si está mal:** otro
+ejemplo a medida es un ejemplo cargado desde el panel; cambiar la aclaración es un texto. [Decidido por Axs el 2026-12-29,
+a confirmar por Fabricio]
+
+## D55: La rama, la cadena y lo que ya está construido (2026-12-29)
+
+**Qué:** el proyecto 7 se construye en `feat/sitio-de-axs`, que nace de `feat/alta-con-vista-previa` en `5dc332c` y va como
+PR #14 sobre el #13 (el del proyecto 6), no en `feat/molde-marca-personal`. Los proyectos 4, 4b, 5 y 6 están construidos en
+esta cadena: el plan deja de suponerlos y los cita con archivo y línea («Lo que este plan usa del código», en `tareas.md`).
+La fase 1 no espera nada; la tarea 1 sigue primera de la fase 2, pero su comparación con el 6 ya está hecha (D56 y D57) y
+le queda la ida y vuelta de los botones.
+
+**El rediseño de los sitios está a medias en la cadena.** Cobros juntó `feat/rediseno-de-sitios` hasta su D6 (`7b0448e`,
+con el merge `fe0c752`): la quita de Casa Benítez y el lujo en el molde de decants. No están los 52 commits que siguen en
+esa rama (PR #11, `git log HEAD..feat/rediseno-de-sitios`): las variantes `portada.giro`, `pasarelaDeProductos.giros`,
+`catalogo.vitrina` y `enlaces.conFoto`, la banda de estudio (`paletas/estudio.ts`), las fuentes Piazzolla y Archivo de
+decants (su D24) y sus cinco migraciones `20261228_*_rediseno_*`. **Por qué:** el plan nombraba otra rama y trataba las
+piezas del 5 y del 6 como borradores. [Propuesta]
+
+## D56: Lo que el 6 terminado tiene distinto de lo que este plan suponía (2026-12-29)
+
+Es el paso 1 de la tarea 1, hecho por adelantado. Cada diferencia, con lo que cambia en el plan (las rutas son de
+`sites/axs/` salvo que se diga otra cosa):
+
+1. **`proxy.ts` ya existe** (líneas 10 a 16): pone la política de contenido del alta (`politicaDeContenidoDelAlta` de
+   `lib/alta/politica.ts`: `frame-ancestors 'none'` y el `frame-src` de la vista previa) con `matcher: "/alta/:path*"`. La
+   tarea 13 lo modifica, no lo crea: un solo `proxy` que decide por la ruta, con `matcher: ["/alta/:path*",
+   "/vista-previa/:path*"]`, la rama de `/alta` igual que hoy y `tests/alta/politica.test.ts` sin cambios. Corrige D46.
+2. **`next.config.ts` tiene `images: { unoptimized: true }`** (líneas 10 a 13, «El sitio no usa `next/image` todavía»). La
+   tarea 7, al sumar `remotePatterns` (D42), quita `unoptimized` y su comentario.
+3. **«Saltar al contenido» ya está:** `TEXTOS_DEL_SITIO.saltarAlContenido` (`lib/textos.ts:9`), primero del `<body>` del marco
+   (`app/(marco)/layout.tsx:20-22`). La tarea 7 lo reusa en el layout de la vidriera, no lo suma.
+4. **Las opciones y los precios se leen con la memoria del 6:** `leerLasOpcionesDelAlta(cms)` (`lib/alta/opciones.ts:17`, 60
+   segundos) y `leerLosPrecios(cms)` (`lib/alta/precios.ts:17`, 300 segundos), con `opcionesDelCms()` (`lib/cms.ts:11`). El 6
+   las hizo para no gastar el límite por dirección del CMS (sus comentarios lo cuentan), y `obtenerOpcionesDelAlta` no
+   acepta `next: { revalidate }`:
+   sus opciones son solo `baseUrl` (`packages/cms-client/src/cliente.ts:12-15`, `alta/index.ts:176-180`). `leerOpcionesDelAlta`
+   y `leerPrecios` de la tarea 7 envuelven esas dos con `cache` de React y dan `null` ante un error. Corrige DP7, D47
+   (hallazgo 8) y la sección 16 del diseño.
+5. **`OpcionesDelAlta.rubros` es una lista de `{ clave, etiqueta }`** (`packages/cms-client/src/alta/index.ts:87`):
+   `leerOpcionesDelAlta` la pasa a `readonly ClaveMoldeGenerico[]`, que es lo que pide `leerParametrosDelAlta`
+   (`alta/claves.ts:184-187`).
+6. **`direccionDelAlta` sale de `@axs/cms-client/claves`** (`packages/cms-client/src/alta/claves.ts:224`) y
+   `lib/alta/direccion.ts:7` la reexporta: la tarea 1 no crea nada en `lib/alta/`.
+7. **`PALETA_DE_AXS` es `armarPaletaDelCatalogo(BASE_DE_AXS)`** (`lib/paleta.ts:10-37`), con 24 valores propios, y su acento
+   como texto es `#1C3AA0`, no `#2346B8` (línea 16): el botón lleno, que pinta con `--acento-texto`, es `#1C3AA0` en `axsDia`.
+   La tarea 2 sube `BASE_DE_AXS` entera al paquete como base de `axsDia` (no cuatro valores copiados del diseño del 6), y
+   `lib/paleta.ts` la reexporta en la tarea 7 con `tests/paleta.test.ts` sin cambios. Corrige DP4, D17 y la tabla de la
+   sección 5 del diseño.
+8. **La base del 6 no monta Lenis ni Framer Motion:** están en `package.json`, pero ningún archivo de `app/`, `components/` ni
+   `lib/` los importa. La vidriera no monta Lenis (la razón de D22 vale igual) y usa Framer Motion solo por `Reveal` del
+   paquete. La base de D49 ya no se puede medir en `/alta` con los dos cargados: se mide en una página de la vidriera sin
+   secciones, armada en una copia de prueba (`mktemp -d`), que era la otra rama de D49. Corrige D22 y D49.
+9. **`vitest` corre en `node`** (`vitest.config.ts:13`) y `happy-dom` se pide por archivo (`// @vitest-environment
+   happy-dom`, como `tests/alta/condiciones.test.tsx:1`). Los tests `.tsx` nuevos hacen lo mismo.
+10. **El sitio ya formatea los pesos:** `enPesos` (`lib/alta/formato.ts:6`) usa el mismo `Intl` que `EN_PESOS` de
+    `packages/secciones/src/basicos/Precio.tsx:8`. Los componentes de la vidriera viven en `sites/axs/`, así que usan
+    `enPesos` y la tarea 2 no toca `Precio.tsx`: lo compartido no cambia. Corrige la sección 10 del diseño. [Propuesta]
+11. **El 404 del 6** (`app/global-not-found.tsx`) no tiene enlace de salto y dice su frase en un `<p>`, no en un `<h1>` (lo
+    anota el cierre del 6, «MIRAR EN FINAL»). El test de estructura de la tarea 15 recorre las páginas de la vidriera; el
+    404 queda para esa revisión del 6.
+12. **El pie del 6 escribe `/alta/condiciones`** (`components/PieDeAxs.tsx:19`): el detector «ningún `/alta` escrito en la
+    vidriera» de la tarea 7 mira solo los archivos del 7 (`app/(vidriera)/`, `components/vidriera/` y los `lib/` que suma),
+    no los del marco ni `lib/alta/`.
+
+Lo que coincide: el grupo `(marco)` con su layout raíz; `global-not-found.tsx` con `experimental.globalNotFound`
+(`next.config.ts:20-23`); `CabeceraDeAxs` y `PieDeAxs` con el hueco `children` y sus enlaces fijos
+(`components/CabeceraDeAxs.tsx:10-28`, `components/PieDeAxs.tsx:11-31`); `FUENTES_DE_AXS` (`lib/fuentes.ts:23`); el puerto
+3106 (`package.json`); `PRODUCT.md`; el test de textos (`tests/textos.test.ts:32`); `/alta/**` con `Referrer-Policy:
+no-referrer` y `X-Robots-Tag: noindex, nofollow` debajo de `/alta` (`next.config.ts:29-40`), como suponía D44. Y lo que el
+6 deja para el 7 (su README, «Diferido»: las páginas salvo `/alta/**` y el 404, la navegación, los enlaces del pie,
+`robots.txt`, `sitemap.xml`, `/legales/arrepentimiento` y los layouts `(vidriera)` y `(vista-previa)`) tiene cada cosa su
+tarea: 7 a 13 y 12b. [Propuesta]
+
+## D57: Lo que el CMS y los paquetes tienen distinto de lo que este plan suponía (2026-12-29)
+
+1. **El armado tiene dos entradas, no tres llamadores:** lo publicado (`apps/cms/src/secciones/contrato/contenidoPublicado.ts:63-64`)
+   y `armarVistaPrevia` (`secciones/vistaPrevia/leerBorrador.ts:273`, el contexto en las líneas 289 a 296), que arma la
+   pestaña (`leerContenidoDeVistaPrevia`, línea 102), la vista al costado (`armarContenidoEnVivo`, 124) y la vista previa del
+   alta (`leerVistaPreviaDelAlta`, 144, del proyecto 6). La tarea 4 pone `lugaresPorMolde` en esas dos entradas, y su test
+   cubre las tres vistas previas. Corrige D47 (hallazgo 5).
+2. **`ContextoDeArmado` ya suma `molde` y `ocultarSinPrecio`** (`contrato/comunes.ts:21-36`); `productosParaLasSecciones`
+   vive en `secciones/productosDelSitio.ts:122`, no en `contrato/`.
+3. **Las reglas:** `reglaDeLaMismaFamilia` está en `reglas/publicacion.ts:167` (sin exportar, como decía D53) y
+   `reglaDelTextoDeEjemplo` en la 399. Los hooks de `sitios` son `reglasDeCadaGuardado` y `reglasDePublicacion`
+   (`reglas/hooks.ts:54` y `71`).
+4. **La cortesía la da `asegurarCliente(payload, datos, cortesia)`** (`apps/cms/src/seed/muestra.ts:69-87`, que llama
+   `asegurarCortesia` de `cobros/servicios/cortesia.ts:98`): la carga del sitio de Axs lo llama con `{ plan: "aMedida",
+   motivo: "Sitio propio de Axs" }`. Con una cortesía a medida, el sitio publica sin el pago del diseño
+   (`secciones/reglas/contexto.ts:112-134` y `publicacion.ts:443`): la tarea 6 lo prueba.
+5. **No hay un test de la paleta oscura que recorra todos los moldes:** el que existe recorre los genéricos
+   (`packages/cms-client/tests/alta-claves.test.ts:169`) con `esPaletaOscura`, que acepta solo paletas del alta
+   (`alta/claves.ts:136`). La tarea 2 escribe el suyo para `axs`, con el mismo criterio (la claridad OKLab del fondo).
+6. **La vista previa está a medias en el paquete:** `@axs/secciones/vista-previa` trae `VistaEnVivo` y sus mensajes
+   (`packages/secciones/src/vistaPrevia/index.ts`) y `@axs/secciones/panel` trae `origenDelPanel`. La tarea 13 usa esas
+   piezas y copia de decants el resto, con el comentario de dónde salen. Precisa D23.
+7. **El muestrario pide `molde=perfumes` para Acosta:** sin `molde` dibuja el de marca personal
+   (`sites/genericos/lib/muestrario.ts:22-25`).
+8. **Lo que coincide:** `lugaresDeMolde(payload, molde, req?)` (`apps/cms/src/globals/Parametros.ts:556`); `BLOQUES` y
+   `MAPEADORES` (`secciones/bloques/index.ts:96` y `106`); `PLANTILLAS` (`packages/cms-client/src/catalogo/plantillas.ts:215`);
+   `servicioDisponible` (`apps/cms/src/cobros/servicios/servicioDisponible.ts:19`); `obtenerPrecios` y `PreciosPublicosSchema`
+   (`packages/cms-client/src/cobros/index.ts:75` y `13`); `CLAVES_DE_PLAN`, `CLAVES_DE_EXTRA` (con `productoDeLujo`) y
+   `RUTA_DEL_ARREPENTIMIENTO` (`cobros/claves.ts:8`, `12` y `20`); `pedirArrepentimiento` (`cobros/index.ts:145`, con
+   `credentials: "omit"`); `POST /api/cobros/arrepentimiento` con JSON y con formulario
+   (`apps/cms/src/app/api/cobros/arrepentimiento/route.ts:32-36`); `SitioNoDisponible` (`cliente.ts:125`) y su página del
+   paquete (`packages/secciones/src/basicos/SitioNoDisponible.tsx:9`); `combinarRegistros`, `REGISTRO_DE_CATALOGO`,
+   `crearRegistroDeLujo`, `Reveal`, `useSeMueve` y `jsonParaUnScript`; `BotonDeAccion` con `--acento-texto` (líneas 11 y
+   37). `TIPOS_DE_SECCION` es catálogo, Sabrina, decants y lujo (`claves.ts:68`): las exclusivas de Axs van entre las de
+   decants y las de lujo. [Propuesta]
+
+## D58: Una maqueta aprobada por Fabricio antes del código de las páginas (2026-12-29)
+
+**Qué:** la tarea nueva 6b («Maqueta») va entre la fase 1 y las páginas, y registra la aprobación de Fabricio y lo que la
+maqueta cambie del diseño. Las tareas 7 a 13 no empiezan sin esa aprobación anotada; la 1 sí (no dibuja nada). La maqueta
+la hace otra persona en paralelo en `.superpowers/sdd/rediseno/maquetas/axs/`, fuera de git; la tarea no escribe código de
+producto. D16 («el muestrario», el cobalto y Bricolage Grotesque) queda como la propuesta de partida para la maqueta, no
+como una decisión cerrada. Si la maqueta cambia la paleta o la tipografía, cambian también las del alta (una sola
+identidad, D16): los valores entran en la tarea 7, con el test de `PALETA_DE_AXS` (`sites/axs/tests/paleta.test.ts`) o el
+de las fuentes (`tests/marco.test.tsx:130`) cambiados a propósito y una D nueva. La tarea 14 compara lo construido con la
+maqueta aprobada en lugar de decidir la dirección. Todo lo que se le muestra a Fabricio (la maqueta, las capturas, la
+vista previa) lleva fotos reales; los degradés de `sites/genericos/pruebas/fotos.mjs` quedan solo para los tests y para
+que la vidriera arranque sin la carpeta (D47, hallazgo 12).
+**Por qué:** es la regla de Fabricio para los sitios a medida, y el de Axs es uno: diseño real con las skills `impeccable` y
+`modern-web-guidance`, fuentes que no sean las típicas de IA, fotos reales y la maqueta aprobada antes del código. La puso
+el 2026-12-28, al ver decants: «El diseño es básico y se nota demasiado que es hecho por IA, usaste la skill modern?».
+**Costo:** las tareas 7 a 13 esperan la aprobación; la fase 1 y la tarea 1 no. [Decidido por Fabricio]
+
+## D59: El rediseño de los sitios (PR #11) y esta cadena: capturas, migraciones y la paleta oscura (2026-12-29)
+
+**(a) Las capturas de los ejemplos** (tareas 8 y 14) se sacan cuando el #11 esté juntado con esta cadena, y las de Rocío
+Villalba y Perfumería Acosta, cuando sus fotos reales estén cargadas. Hoy, en las dos ramas, los dos sitios de muestra
+dibujan los degradés de `fotos.mjs`: D2 y D3 del rediseño (fotos de bancos con licencia libre) no tienen código en ninguna
+de las dos (ningún archivo fuera de sus documentos nombra un banco de fotos), y solo las fotos de producto de Acosta pueden
+salir de una carpeta local (`apps/cms/src/seed/muestra.ts:38-47`). Decants con su diseño nuevo corre solo desde el checkout
+del rediseño. Las páginas se construyen igual, con las fotos de respaldo: lo que espera es la imagen que se sube al panel.
+Si Fabricio quiere ver capturas antes, el script de la tarea 8 apunta a los sitios que corren desde aquel checkout, con su
+propio CMS y su propia base `axs_verif_*` en otros puertos, porque sus migraciones no son las de esta cadena. **Si está
+mal:** sacarlas ahora desde aquel checkout cuesta levantar dos CMS a la vez (una tarde), y se regeneran igual al juntar
+(D26). [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
+
+**(b) Las migraciones y `TIPOS_DE_SECCION` al juntar.** `TIPOS_DE_SECCION` es el mismo en las dos ramas: el rediseño no
+suma tipos, suma variantes al final de cuatro listas de `VARIANTES` y `FAMILIAS` (`portada`, `catalogo`, `enlaces` y
+`pasarelaDeProductos`). Las exclusivas de Axs entran entre las de decants y las de lujo (D57); el choque es de texto en
+`claves.ts` y en `contrato.ts`, y se resuelve dejando las dos cosas. Los enumerados no chocan: Axs suma valores al de los
+moldes (`axs`) y al de las paletas (`axsDia`, `axsNoche`), y el rediseño, a los de las variantes de cada bloque. Las
+migraciones siguen la regla de la nota a D12 del rediseño: las cinco suyas se fechan, al juntar, después de la última
+migración del árbol junto. Las de este proyecto se crean con la fecha del reloj (después de
+`20261229_045858_coleccion_de_altas`, la última de hoy) y no se renombran: si el #11 se junta antes de la tarea 2, quedan
+después de las del rediseño sin hacer nada; si se junta después, las del rediseño se fechan después de las de Axs. En los
+dos casos se regeneran el `.json` de la más nueva sobre el árbol junto y `payload-types.ts`, y `NEGATIVAS` sigue el orden
+de las fechas. Conviene juntar el #11 antes de la tarea 2: es la única forma de que nadie renombre nada dos veces.
+[Propuesta]
+
+**(c) La paleta oscura.** La regla de que todo sitio tenga una paleta oscura (Fabricio: «Si quiero la sunga paleta osucra,
+todos los sitios deberian tenerlo.», D37 del sitio de decants y D86 del molde de marca personal) ya se cumple en esta
+cadena: `noche` en marca personal, `oud` en perfumes, `sabrinaCacao` y `decantsNoche`. El #11 no suma paletas oscuras
+(cambia `paletas/decants.ts` y suma la banda de estudio, `paletas/estudio.ts`). El molde `axs` la cumple con `axsNoche`,
+que ya estaba planeada (D17): quedan las dos, una clara y una oscura, sin una tercera. El marco (el alta y el
+arrepentimiento) sigue en `axsDia` porque no lee el CMS (D35). Los valores de `axsNoche` los fija la maqueta (D58). La
+alternativa tipográfica de D16, Archivo, es la fuente de texto de decants en el #11 (su D24): deja de valer como
+alternativa, y la tipografía la elige la maqueta. **Si está mal:** sumar una paleta oscura al marco obliga al alta a leer
+el CMS (contra D57 del 6). [Decidido por Axs el 2026-12-29, a confirmar por Fabricio]
