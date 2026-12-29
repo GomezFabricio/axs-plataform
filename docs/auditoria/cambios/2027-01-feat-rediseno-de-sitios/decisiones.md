@@ -234,3 +234,34 @@ cargaba `cms:seed`, que no corre en producción) ya no se puede guardar: se borr
 **Cuarta nota a D29 (2026-12-28, el decant se disfruta sin comprar el frasco):** Fabricio, sobre la bajada de la portada: «No se, no me convence. Si piden, se les envia y pueden disfrutar del perfume sin comprar el frasco entero, pero si les gusto tambien pueden comprar el frasco entero. Decir unos dias no me gusta». Y, al aprobar la propuesta: «Si, me gusta mas esa opcion. Tambien se puede agregar un texto en algun lugar en donde diga que si no sabe que comprar, que no escriba y preparamos unas muestras. Aunque eso seria solo si es de formosa, no se como adaptar eso.» **Qué:** (1) portada, bajada: «Un poco del perfume en un frasquito de 5 o 10 ml, para disfrutarlo sin comprar el frasco entero.» (2) «Cómo pedir»: paso 2 «La entrega» con «Coordinamos la entrega y te lo llevamos.» (ya no dice «en mano, en Formosa»: se entrega donde se pueda) y paso 3 «Lo disfrutás» con «Disfrutás el perfume sin comprar el frasco entero. Si te gustó, también te vendemos el frasco cerrado.»; el paso 1 queda. (3) La ayuda del catálogo («¿No sabés por cuál empezar?», con su título y su botón «Escribinos») pasa a «Si estás en Formosa, escribinos y te preparamos unas muestras para que pruebes antes de elegir.» (96 de los 160 caracteres que admite). Es la adaptación de las muestras a «solo si es de Formosa»: no son dos textos ni una condición del sitio, sino una sola frase que dice a quién le vale. (4) «unos días» no aparece en ningún texto de decants; el test que vigila las promesas quitadas lo prohíbe. **Por qué:** el decant se envía, y el valor es probar el perfume sin comprar el frasco entero, con el frasco cerrado a la vista si gusta; «unos días» fijaba una duración que no es una promesa del negocio. **Si está mal:** los textos son contenido del panel; se cambian ahí.
 
 **Quinta nota a D29 (2026-12-28, los envíos):** Fabricio, sobre «¿Hacen envíos?»: «en preguntas frecuentes, pon si. A todo el pais.». La respuesta pasa de «Por ahora no. Lo entregamos en mano en Formosa.» a «Sí. A todo el país.» en la plantilla y en los datos de muestra; `PRODUCT.md` dice que el negocio envía a todo el país. Las muestras de la ayuda siguen siendo solo para Formosa.
+
+## D30: Las cinco migraciones se fechan en la junta con cobros y el alta (2026-12-29)
+
+**Qué:** el rediseño se juntó entero en `feat/sitio-de-axs`, que ya tiene cobros y el alta. Por la nota a D12, las cinco
+migraciones van después de la última de cobros y del alta en el árbol junto, `20261229_045858_coleccion_de_altas`, en el
+mismo orden. Cada una cambia la fecha a `20261229`, suma una hora y conserva los minutos y los segundos, para que la
+correspondencia se lea sola y todas queden en `06xxxx` o después:
+
+| Antes | Desde la junta |
+|---|---|
+| `20261228_053105_rediseno_productos` | `20261229_063105_rediseno_productos` |
+| `20261228_055427_rediseno_valores` | `20261229_065427_rediseno_valores` |
+| `20261228_063647_rediseno_portada` | `20261229_073647_rediseno_portada` |
+| `20261228_071710_rediseno_secciones` | `20261229_081710_rediseno_secciones` |
+| `20261228_111654_rediseno_contador` | `20261229_121654_rediseno_contador` |
+
+Se renombraron los puntos (a) a (e) de la nota a D12: los diez archivos, `index.ts`, los imports de `tandaDeMigraciones.ts`
+(las cinco negativas del rediseño van primeras en `NEGATIVAS`, de la más nueva a la más vieja), la constante `NOMBRE` de cada
+una y las listas de los tests de migraciones, también las de cobros y del alta que contaban desde el final. Las sentencias
+de SQL no cambiaron. **Los `.json`:** los del rediseño se habían generado sobre `20261227_174309_decants_pasarela_nota`, así
+que no conocían cobros ni el alta; dejados así, el `.json` más nuevo era el del contador y el CLI generaba una migración que
+volvía a crear las 20 tablas de cobros y del alta (se probó con `migrate:create --skip-empty`). Cada uno se rearmó como el
+`.json` de la colección de altas más lo que esa migración del rediseño cambia respecto de la de la nota de la pasarela
+(ninguna ruta del esquema la cambian los dos lados); el del contador, el más nuevo, es el que generó el CLI sobre el árbol
+junto, y es igual byte a byte, salvo el `id`, al rearmado. **El punto (f)** (la fila de `payload_migrations` de cada base
+que ya aplicó las del rediseño con su nombre viejo) no se hizo en ninguna base: la junta solo usó bases desechables
+`axs_verif_junta_*`. Una base que las tenga aplicadas con el nombre viejo, como una `axs_verif_*` del checkout del rediseño,
+necesita `UPDATE payload_migrations SET name = '<nuevo>' WHERE name = '<viejo>'` por cada una antes de migrar con este árbol;
+si no, Payload las ve como nuevas y falla al volver a sumar las columnas. **Por qué:** la nota a D12 y que Payload genera
+la próxima migración contra el `.json` más nuevo. **Si está mal:** se renombran otra vez con la misma lista; mientras
+ninguna base compartida las tenga aplicadas, no cuesta más que esto.

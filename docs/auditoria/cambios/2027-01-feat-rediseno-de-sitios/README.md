@@ -33,9 +33,10 @@ que dice «se midió» o «pasa» está en el expediente: la tabla y las medidas
 - **Decants con la dirección A, la v5 de la maqueta** (D5, D7 y D8): banda verde de estudio en la portada y en la sección de lujo,
   Piazzolla y Archivo (D24), nombre provisorio «Decants» y ninguna leyenda de imagen ilustrativa.
 - **Cuatro variantes nuevas:** `portada.giro`, `pasarelaDeProductos.giros`, `catalogo.vitrina` (con su ficha y la pirámide olfativa) y
-  `enlaces.conFoto`. La foto del decant en el producto (`imagenDelDecant`) y cinco migraciones, todas con fecha provisoria hasta la
-  juntura con cobros (D12): `20261228_053105_rediseno_productos`, `20261228_055427_rediseno_valores`,
-  `20261228_063647_rediseno_portada`, `20261228_071710_rediseno_secciones` y `20261228_111654_rediseno_contador`.
+  `enlaces.conFoto`. La foto del decant en el producto (`imagenDelDecant`) y cinco migraciones, fechadas en la juntura con cobros y
+  el alta (D12 y D30): `20261229_063105_rediseno_productos`, `20261229_065427_rediseno_valores`, `20261229_073647_rediseno_portada`,
+  `20261229_081710_rediseno_secciones` y `20261229_121654_rediseno_contador` (antes, `20261228_053105`, `_055427`, `_063647`,
+  `_071710` y `_111654`).
 - **El material de giro** (D17 y D26): cinco giros de Higgsfield reencodados, 40 archivos, fuera de git (ADR-007), con sus
   herramientas de armado y verificación.
 - **Los documentos** de esta tarea: este cierre, D28, `overview.md`, la nota del ADR-007, el README de `packages/secciones`, la línea

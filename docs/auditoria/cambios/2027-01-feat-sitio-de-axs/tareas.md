@@ -31,10 +31,10 @@ Estado al 2026-12-29 (D55):
 
 - **Los proyectos 4, 4b, 5 y 6 están construidos** en la cadena de esta rama: marca personal, perfumerías, decants, cobros
   (`feat/suscripciones-y-cobros`) y el alta (`feat/alta-con-vista-previa`, PR #13). Ninguna tarea espera a otro proyecto.
-- **El rediseño de los sitios** (`feat/rediseno-de-sitios`, PR #11) está en la cadena hasta su D6 (`7b0448e`, juntado en
-  cobros con `fe0c752`: el sitio de demostración quitado y el lujo en decants, D54). Lo que sigue en esa rama (los giros, la vitrina, el
-  diseño nuevo de decants y cinco migraciones) no está. Conviene juntarlo antes de la tarea 2 (D59, b); si no, se junta
-  después con la regla de la nota a D12 del rediseño.
+- **El rediseño de los sitios** (`feat/rediseno-de-sitios`, PR #11) está juntado entero en esta rama antes de la tarea 2,
+  como pedía D59 (b): hasta su D6 desde cobros (`fe0c752`) y el resto en la junta del 2026-12-29 (D61 y D62), con sus
+  cinco migraciones fechadas después de las del alta. Las migraciones del molde `axs` se crean con la fecha del reloj y
+  quedan después de esas cinco sin renombrar nada.
 - **La fase 1 (tareas 2 a 6, el CMS)** puede empezar ya.
 - **La tarea 6b (la maqueta)** la hace otra persona en paralelo con la fase 1; **las tareas 7 a 13 esperan su aprobación**
   (D58). La tarea 1 no la espera.
@@ -110,7 +110,7 @@ Las diferencias con lo que el plan suponía al escribirse están en D56 (el siti
 - `cobros/servicios/cortesia.ts`: `asegurarCortesia` (línea 98); `cobros/servicios/servicioDisponible.ts:19`.
 - `app/api/cobros/arrepentimiento/route.ts`: JSON con CORS para `URL_DEL_SITIO_DE_AXS` y formulario común que responde HTML
   (líneas 32 a 36).
-- `migrations/`: la última es `20261229_045858_coleccion_de_altas`; los tests de migraciones siguen el patrón de
+- `migrations/`: la última es `20261229_121654_rediseno_contador`, la del rediseño juntado (D62); la de cobros y el alta, `20261229_045858_coleccion_de_altas`; los tests de migraciones siguen el patrón de
   `tests/integracion/migracion-*-sin-la-tanda.test.ts`.
 
 **Sitios:**

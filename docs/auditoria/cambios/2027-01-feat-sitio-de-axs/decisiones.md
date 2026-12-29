@@ -738,3 +738,24 @@ del lujo estática hasta que haya material). Lo que D60 nombra del código del r
 La tarea 1 anota lo suyo desde la entrada que siga a la última de este archivo, no desde D60 como decía el párrafo que
 abre D54. **Por qué:** el archivo es append-only y ninguna de las dos se pierde. **Si está mal:** se
 corrige con una entrada nueva; ninguna de las dos se reescribe. [Decidido por Axs el 2026-12-29]
+
+## D62: El rediseño de los sitios queda juntado antes de la tarea 2 (2026-12-29)
+
+**Qué:** se juntaron en esta rama los 52 commits de `feat/rediseno-de-sitios` que faltaban desde `7b0448e`, con un merge
+sin reescribir nada (`merge: junta el rediseño de los sitios en el sitio de Axs`), como recomendaba D59 (b). Lo que esto
+cambia para el plan: (1) **Las migraciones.** Las cinco del rediseño se fecharon después de la colección de altas (D30 del
+rediseño): de `20261229_063105_rediseno_productos` a `20261229_121654_rediseno_contador`, que es hoy la última registrada y
+cuyo `.json` es el que genera el CLI sobre el árbol junto (`payload migrate:create --skip-empty` no genera nada). Las del
+molde `axs` (tarea 2) se crean con la fecha del reloj, posterior a esas cinco, y su negativa va primera en `NEGATIVAS`;
+los tests de migraciones que cuentan desde el final suman una más cada vez, como hasta ahora. (2) **Dos reglas nuevas en
+el tipo de los incumplimientos.** El alta le sumó a cada incumplimiento la regla que lo produjo (`regla`), y el rediseño
+sumó dos que no la decían: la de la pasarela de giros, que pasa a ser la regla de publicación `pasarelaDeGiros` (al paso
+«Secciones» de «Primeros pasos»), y la del énfasis de la portada con giro, que es `campo` como las demás reglas de un
+campo. (3) **Las anclas también en la vista previa del alta.** Git juntó sin conflicto la llamada de
+`leerVistaPreviaDelAlta` a `armarVistaPrevia`, que con el parámetro nuevo del rediseño pasaba `[]` como anclas; ahora las
+calcula igual que la vista previa del panel, así la vitrina del sitio generado abre sus fichas. (4) **Lo que D54 a D59
+daban por fuera de la cadena** (los giros, la vitrina, `enlaces.conFoto`, la banda de estudio, Piazzolla y Archivo) ya
+está: lo que esas entradas dicen de «cuando el rediseño esté juntado» vale desde ahora, y las capturas de la tarea 8
+siguen esperando solo las fotos reales de Rocío Villalba y Acosta (D59, a). **Por qué:** D59 (b): juntar antes de la tarea
+2 es la única forma de que nadie renombre migraciones dos veces. **Si está mal:** la junta es un merge: se revierte con
+`git revert -m 1` mientras no haya nada encima. [Decidido por Axs el 2026-12-29]
