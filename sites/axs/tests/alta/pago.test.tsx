@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { VistaYPago, type PropiedadesDeVistaYPago } from "@/components/alta/VistaYPago";
 import { fechaYHora } from "@/lib/alta/formato";
 import { olvidarLasOpciones } from "@/lib/alta/opciones";
+import { olvidarLosPrecios } from "@/lib/alta/precios";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
 import {
   CLAVE,
@@ -20,6 +21,7 @@ import {
   escribir,
   limpiar,
   montar,
+  promesaAbierta,
   resumenDelAlta,
   silenciarLaCargaDelMarco,
   simularPantalla,
@@ -56,6 +58,7 @@ const PRECIOS: PreciosPublicos = {
 beforeEach(() => {
   vi.stubEnv("URL_DEL_CMS", CMS);
   olvidarLasOpciones();
+  olvidarLosPrecios();
   simularPantalla(true);
   silenciarLaCargaDelMarco();
 });
@@ -137,6 +140,48 @@ describe("la página", () => {
     expect((delResumen[0]![1] as RequestInit).cache).toBe("no-store");
   });
 
+  describe("la lectura de los precios se guarda 300 segundos en el servidor", () => {
+    const preciosPedidos = (falso: ReturnType<typeof vi.fn>): number =>
+      falso.mock.calls.filter(([entrada]) => String(entrada).endsWith("/api/cobros/precios")).length;
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("dos cargas dentro de la ventana hacen una sola llamada a los precios (todas las visitas comparten el límite del CMS)", async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-10T12:00:00Z") });
+      const falso = cms();
+
+      await pagina(CLAVE);
+      vi.setSystemTime(new Date("2027-01-10T12:04:59Z"));
+      await pagina(CLAVE);
+
+      expect(preciosPedidos(falso)).toBe(1);
+    });
+
+    it("pasada la ventana vuelve a preguntar", async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-10T12:00:00Z") });
+      const falso = cms();
+
+      await pagina(CLAVE);
+      vi.setSystemTime(new Date("2027-01-10T12:05:01Z"));
+      await pagina(CLAVE);
+
+      expect(preciosPedidos(falso)).toBe(2);
+    });
+
+    it("una falla no se guarda: la carga siguiente vuelve a intentar", async () => {
+      const roto = cms({ precios: null });
+      expect((await html(CLAVE)).body.textContent).toContain(T.noRespondio.titulo);
+      const bueno = cms();
+
+      const documento = await html(CLAVE);
+
+      expect(documento.querySelector("iframe")).not.toBeNull();
+      expect(preciosPedidos(roto) + preciosPedidos(bueno)).toBe(2);
+    });
+  });
+
   it("el marco apunta a la dirección de la vista del resumen y lleva sandbox allow-scripts allow-same-origin", async () => {
     cms();
 
@@ -147,6 +192,15 @@ describe("la página", () => {
     expect(marco?.getAttribute("sandbox")?.split(/\s+/).sort()).toEqual(["allow-same-origin", "allow-scripts"]);
     expect(marco?.getAttribute("referrerpolicy")).toBe("no-referrer");
     expect(marco?.getAttribute("title")).toBe(T.vista.marco);
+  });
+
+  it("el panel de pago deja espacio de desplazamiento bajo el pie fijo: un control con foco no queda tapado por el total y «Pagar» (WCAG 2.4.11)", async () => {
+    cms();
+
+    const documento = await html(CLAVE);
+
+    const clases = documento.querySelector("dialog[data-panel-de-pago]")?.getAttribute("class") ?? "";
+    expect(clases.split(/\s+/).some((clase) => /^scroll-pb-/.test(clase))).toBe(true);
   });
 
   it("sin una dirección de la vista, no hay marco y se dice", async () => {
@@ -191,6 +245,7 @@ describe("la página", () => {
     cms({ precios: null });
     expect((await html(CLAVE)).body.textContent).toContain(T.noRespondio.titulo);
     olvidarLasOpciones();
+    olvidarLosPrecios();
     cms({ opciones: null });
     expect((await html(CLAVE)).body.textContent).toContain(T.noRespondio.titulo);
   });
@@ -402,6 +457,29 @@ describe("las paletas del molde", () => {
     expect(el<HTMLIFrameElement>(raiz, "iframe").getAttribute("src")).toBe("http://aromas-del-pilcomayo.localhost:3102/vista-previa/alta?token=token.dos");
     expect(el<HTMLInputElement>(raiz, "input[name=paleta][value=iris]").checked).toBe(true);
     expect(avisos(raiz)).toContain(T.vista.paletaCambiada.replace("{nombre}", ETIQUETAS_DE_PALETA.iris));
+  });
+
+  it("mientras cambia, el foco sigue en la opción que se usó: no se deshabilita (un control con foco que se deshabilita lo suelta al body)", async () => {
+    const espera = promesaAbierta<{ paleta: "iris" }>();
+    const d = doblesDelPago({ cambiarPaleta: () => espera.promesa });
+    const raiz = await pantalla(d);
+    const iris = el<HTMLInputElement>(raiz, "input[name=paleta][value=iris]");
+    iris.focus();
+
+    await tocar(iris);
+
+    expect(d.cambiarPaleta).toHaveBeenCalledTimes(1);
+    expect(iris.disabled).toBe(false);
+    expect(iris.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(iris);
+    // Otra elección mientras tanto no pide nada más.
+    await tocar(el(raiz, "input[name=paleta][value=oud]"));
+    expect(d.cambiarPaleta).toHaveBeenCalledTimes(1);
+
+    await act(async () => espera.resolver({ paleta: "iris" }));
+    await esperar();
+    expect(el<HTMLInputElement>(raiz, "input[name=paleta][value=iris]").getAttribute("aria-disabled")).toBeNull();
+    expect(document.activeElement).toBe(el(raiz, "input[name=paleta][value=iris]"));
   });
 
   it("si el CMS la rechaza, muestra el mensaje del CMS y deja la que estaba", async () => {
@@ -875,6 +953,17 @@ describe("la transferencia", () => {
     await confirmar(raiz);
     return raiz;
   }
+
+  it("los dos formularios del pago se mandan con POST, como los del alta", async () => {
+    const d = doblesDelPago({ pagar: async () => TRANSFERENCIA });
+    expect(el(await pantalla(d), "form[data-pago]").getAttribute("method")).toBe("post");
+    limpiar();
+    const raiz = await pagarPorTransferencia(d);
+
+    await tocar(el(raiz, "button[data-ya-transferi]"));
+
+    expect(el(raiz, "textarea[name=datos]").closest("form")?.getAttribute("method")).toBe("post");
+  });
 
   it("pide el medio que se eligió y muestra los datos, el monto que cobra el CMS y «Ya transferí»", async () => {
     const d = doblesDelPago({ pagar: async () => TRANSFERENCIA });

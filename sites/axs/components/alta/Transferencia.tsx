@@ -103,7 +103,7 @@ export function Transferencia({
       ) : null}
 
       {fase === "escribiendo" || fase === "avisando" ? (
-        <form ref={formulario} onSubmit={avisar} noValidate className="grid gap-3">
+        <form ref={formulario} method="post" onSubmit={avisar} noValidate className="grid gap-3">
           <Campo nombre="datos" etiqueta={T.etiqueta} valor={texto} alCambiar={setTexto} error={error} multilinea largoMaximo={LARGO_MAXIMO_DE_LO_QUE_SE_INFORMA} />
           <button type="submit" data-avisar className={CLASE_DEL_BOTON_PRINCIPAL} disabled={fase === "avisando"} aria-busy={fase === "avisando"}>
             {fase === "avisando" ? T.avisando : T.avisar}

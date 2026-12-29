@@ -223,7 +223,7 @@ export function Preguntas({
   return (
     <>
       {anuncio}
-      <form ref={formulario} noValidate onSubmit={(evento) => void alEnviar(evento)} className="relative">
+      <form ref={formulario} method="post" noValidate onSubmit={(evento) => void alEnviar(evento)} className="relative">
         <BarraDeAvance pasos={pasos.map((nombre) => T.pasos[nombre].nombre)} actual={indice} />
         <div key={paso} className={cambioDePaso ? "entrada-de-paso" : undefined}>
           {paso === "rubro" ? (

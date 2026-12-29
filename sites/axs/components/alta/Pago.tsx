@@ -271,7 +271,7 @@ export function Pago({
   const paraBloquear = fase !== "formulario";
 
   return (
-    <form ref={formulario} data-pago onSubmit={alEnviar} noValidate className="grid gap-4">
+    <form ref={formulario} method="post" data-pago onSubmit={alEnviar} noValidate className="grid gap-4">
       <p role="status" className="sr-only">
         {anuncio}
       </p>

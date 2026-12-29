@@ -172,7 +172,7 @@ export function FormularioDeConsulta({
 
   const ocupado = fase !== "escribiendo";
   return (
-    <form ref={formulario} noValidate data-consulta="" data-plan={plan} onSubmit={(evento) => void alEnviar(evento)} className="relative">
+    <form ref={formulario} method="post" noValidate data-consulta="" data-plan={plan} onSubmit={(evento) => void alEnviar(evento)} className="relative">
       {conEncabezado ? (
         <h2
           ref={titulo}

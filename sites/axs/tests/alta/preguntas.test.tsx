@@ -99,6 +99,14 @@ describe("el arranque", () => {
   });
 });
 
+describe("antes de que cargue el script", () => {
+  it("el formulario se manda con POST: un envío nativo no pone lo contestado en la dirección", async () => {
+    const { raiz } = await conPreguntas();
+
+    expect(el(raiz, "form").getAttribute("method")).toBe("post");
+  });
+});
+
 describe("la accesibilidad", () => {
   it("cada paso es un fieldset con su legend, y el título del paso está dentro de la legend", async () => {
     const { raiz } = await conPreguntas();

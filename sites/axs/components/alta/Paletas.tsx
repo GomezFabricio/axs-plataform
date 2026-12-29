@@ -8,6 +8,9 @@ import { TEXTOS_DEL_SITIO } from "@/lib/textos";
  * muestra (el fondo y el acento de la paleta) y su nombre del catálogo. Cada una es un botón de opción: se llega con el teclado, las
  * flechas cambian de una a otra. Lo que pasa al elegir (pedirlo al CMS, recargar el marco) es de quien la usa.
  *
+ * Mientras una paleta cambia, las opciones no se deshabilitan (`disabled` le saca el foco a la que se usó y cae al `<body>`): quedan con
+ * `aria-disabled` y una elección nueva se ignora hasta que termine.
+ *
  * La región de estado está siempre dibujada y vacía hasta que hay algo que decir: lo que se escribe en una región que ya existe se anuncia.
  */
 export function Paletas({
@@ -35,15 +38,17 @@ export function Paletas({
           return (
             <label
               key={clave}
-              className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[var(--radio-sm)] border border-[var(--borde)] bg-[var(--superficie)] py-2 pl-2.5 pr-4 text-sm text-[var(--texto)] has-[:checked]:border-[var(--acento)] has-[:checked]:bg-[var(--acento-suave)] has-[:disabled]:cursor-progress has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--acento-texto)]"
+              className="flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[var(--radio-sm)] border border-[var(--borde)] bg-[var(--superficie)] py-2 pl-2.5 pr-4 text-sm text-[var(--texto)] has-[:checked]:border-[var(--acento)] has-[:checked]:bg-[var(--acento-suave)] has-[[aria-disabled=true]]:cursor-progress has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--acento-texto)]"
             >
               <input
                 type="radio"
                 name="paleta"
                 value={clave}
                 checked={paleta === clave}
-                disabled={ocupada}
-                onChange={() => alElegir(clave)}
+                aria-disabled={ocupada || undefined}
+                onChange={() => {
+                  if (!ocupada) alElegir(clave);
+                }}
                 className="sr-only"
               />
               <span aria-hidden="true" className="relative block size-7 shrink-0 overflow-hidden rounded-full border border-[var(--borde)]" style={{ background: colores.fondo }}>

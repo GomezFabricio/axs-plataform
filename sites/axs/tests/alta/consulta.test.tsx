@@ -39,6 +39,14 @@ async function mandar(raiz: HTMLElement): Promise<void> {
   await esperar();
 }
 
+describe("antes de que cargue el script", () => {
+  it("el formulario se manda con POST: un envío nativo no pone el nombre, el correo ni el mensaje en la dirección", async () => {
+    const { raiz } = await conConsulta("aMedida");
+
+    expect(el(raiz, "form").getAttribute("method")).toBe("post");
+  });
+});
+
 describe("lo que se pregunta", () => {
   it("aMedida muestra el formulario breve con su título y sus campos, con WhatsApp", async () => {
     const { raiz } = await conConsulta("aMedida");

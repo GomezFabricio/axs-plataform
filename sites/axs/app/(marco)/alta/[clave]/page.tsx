@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { consultarEstadoDelAlta, obtenerPrecios, type OpcionesCliente, type OpcionesDelAlta, type PreciosPublicos, type ResumenDelAlta } from "@axs/cms-client";
+import { consultarEstadoDelAlta, type OpcionesCliente, type OpcionesDelAlta, type PreciosPublicos, type ResumenDelAlta } from "@axs/cms-client";
 import { leerParametrosDelAlta, type Periodicidad } from "@axs/cms-client/claves";
 import { EnlaceVencido } from "@/components/alta/EnlaceVencido";
 import { NoDisponible } from "@/components/alta/NoDisponible";
 import type { EstadoDelPagoQueYaEmpezo } from "@/components/alta/Pago";
 import { VistaYPago } from "@/components/alta/VistaYPago";
 import { leerLasOpcionesDelAlta } from "@/lib/alta/opciones";
+import { leerLosPrecios } from "@/lib/alta/precios";
 import { leerElAlta } from "@/lib/alta/vistaViva";
 import { opcionesDelCms } from "@/lib/cms";
 import { TEXTOS_DEL_SITIO } from "@/lib/textos";
@@ -62,7 +63,7 @@ export default async function PaginaDeLaVistaPrevia({ params, searchParams }: { 
   let opciones: OpcionesDelAlta;
   let precios: PreciosPublicos;
   try {
-    [opciones, precios] = await Promise.all([leerLasOpcionesDelAlta(cms), obtenerPrecios(cms)]);
+    [opciones, precios] = await Promise.all([leerLasOpcionesDelAlta(cms), leerLosPrecios(cms)]);
   } catch {
     return noDisponible;
   }

@@ -38,7 +38,8 @@ const CONSULTA_DE_COMPUTADORA = "(min-width: 64rem)";
  *
  * El pago es un solo `<dialog>`: en la computadora está abierto como panel (`show()`, sin bloquear la página) y en el celular se abre con
  * `showModal()`, que le da la capa de arriba, el foco contenido, `Esc` y el regreso del foco a la franja sin código nuestro. Cruzar el
- * ancho de pantalla con el pago abierto lo cierra y lo vuelve a abrir como corresponde.
+ * ancho de pantalla con el pago abierto lo cierra y lo vuelve a abrir como corresponde. El total y «Pagar» van fijos al pie del diálogo
+ * (`Pago`): `scroll-pb-64` deja desplazar lo que tiene el foco por encima de ese pie, que en el celular lo taparía.
  *
  * Cambiar de paleta pide un resumen nuevo (con su token de 30 minutos) y recarga el marco con él: una pantalla abierta más de media hora no
  * cae en «no disponible» (D59). Si el CMS contesta 404 en cualquier llamada, el enlace dejó de valer y la pantalla entera pasa a
@@ -155,7 +156,7 @@ export function VistaYPago({ clave, resumen, condiciones, transferenciaDisponibl
         ref={panel}
         data-panel-de-pago
         aria-labelledby={idDelTitulo}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92svh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-[var(--radio-lg)] border-0 border-t border-[var(--borde)] bg-[var(--superficie)] p-0 text-[var(--texto)] [--relleno-del-pago:clamp(20px,5vw,28px)] backdrop:overflow-hidden backdrop:bg-[var(--texto)]/40 backdrop:overscroll-contain lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:w-auto lg:rounded-[var(--radio-lg)] lg:border"
+        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92svh] w-full max-w-none overflow-y-auto overscroll-contain scroll-pb-64 rounded-t-[var(--radio-lg)] border-0 border-t border-[var(--borde)] bg-[var(--superficie)] p-0 text-[var(--texto)] [--relleno-del-pago:clamp(20px,5vw,28px)] backdrop:overflow-hidden backdrop:bg-[var(--texto)]/40 backdrop:overscroll-contain lg:sticky lg:inset-x-auto lg:bottom-auto lg:top-4 lg:max-h-[calc(100svh-2rem)] lg:w-auto lg:rounded-[var(--radio-lg)] lg:border"
       >
         <div className="grid gap-5 p-[var(--relleno-del-pago)]">
           <div className="flex items-start justify-between gap-4">
