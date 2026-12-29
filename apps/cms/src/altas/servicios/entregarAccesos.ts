@@ -16,7 +16,7 @@ import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
 import { CLAVE_DUENA_CLIENTA } from "../../permisos/perfilesDuenos";
 import { idDeRelacion } from "../../permisos/persona";
 import type { Persona } from "../../permisos/tipos";
-import { anotarEnElHistorial, cambiarEstado } from "../dominio/transiciones";
+import { QUIEN_EL_SISTEMA, anotarEnElHistorial, cambiarEstado, quienDelPanel } from "../dominio/transiciones";
 import type { EntradaDelHistorialDelAlta } from "../dominio/transiciones";
 import { INTENTOS_DE_ACCESOS_MAXIMOS, MINUTOS_DE_UN_ENVIO_COLGADO } from "../dominio/tokenDeVista";
 import {
@@ -57,10 +57,6 @@ export type ResultadoDeReintentarAccesos = "reenviados" | "yaEligioSuClave" | "f
 
 type EnvioDeLosAccesos = NonNullable<NonNullable<Alta["accesos"]>["envio"]>;
 
-/** Quién queda en el historial del alta y en el registro de accesos cuando lo hace el sistema. */
-const QUIEN_EL_SISTEMA = "sistema";
-/** Y cuando lo hace una persona del panel: el registro de accesos guarda quién, el historial no lleva datos personales. */
-const QUIEN_UNA_PERSONA_DEL_PANEL = "persona del panel";
 const MS_DE_UN_MINUTO = 60_000;
 
 /** Lo que el paso 1 deja para mandar el correo: todo lo que el correo lleva, ya resuelto. La clave vive solo acá, en memoria. */
@@ -351,7 +347,7 @@ async function fijarElReintento(req: PayloadRequest, altaId: number, deps: Depen
   const intento = (alta.accesos?.intentos ?? 0) + 1;
   const historial = [
     ...(alta.historial ?? []),
-    anotarEnElHistorial(alta, "Se reenviaron los accesos.", quien === undefined ? QUIEN_EL_SISTEMA : QUIEN_UNA_PERSONA_DEL_PANEL, ahora),
+    anotarEnElHistorial(alta, "Se reenviaron los accesos.", quien === undefined ? QUIEN_EL_SISTEMA : quienDelPanel(quien), ahora),
   ];
   await req.payload.update({
     collection: "altas",

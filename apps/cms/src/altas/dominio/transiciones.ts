@@ -70,3 +70,14 @@ export function anotarEnElHistorial(
 ): EntradaDelHistorialDelAlta {
   return { en: ahora.toISOString(), de: alta.estado, a: alta.estado, porque, quien };
 }
+
+/** Quién queda en el `historial` cuando lo hace el sistema (la limpieza, el oyente de los pagos, un reintento automático). */
+export const QUIEN_EL_SISTEMA = "sistema";
+
+/**
+ * Quién queda en el `historial` cuando lo hace una persona del panel: dice que fue una persona del panel y su número, no su nombre ni su
+ * correo (el historial no lleva datos personales). El número alcanza para saber a quién preguntarle.
+ */
+export function quienDelPanel(persona: { id: number }): string {
+  return `persona del panel (${persona.id})`;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ESTADOS_DEL_ALTA, type ClaveDeEstadoDelAlta } from "@axs/cms-client/claves";
-import { anotarEnElHistorial, cambiarEstado, TRANSICIONES_DEL_ALTA } from "@/altas/dominio/transiciones";
+import { QUIEN_EL_SISTEMA, anotarEnElHistorial, cambiarEstado, quienDelPanel, TRANSICIONES_DEL_ALTA } from "@/altas/dominio/transiciones";
 
 const AHORA = new Date("2027-01-10T15:30:00.000Z");
 
@@ -121,5 +121,13 @@ describe("anotarEnElHistorial", () => {
     const alta = { estado: "pagando" as const };
     anotarEnElHistorial(alta, "x", "sistema", AHORA);
     expect(alta).toEqual({ estado: "pagando" });
+  });
+});
+
+describe("quién queda en el historial", () => {
+  it("el sistema es `sistema`, y una persona del panel es su número: ni su nombre ni su correo", () => {
+    expect(QUIEN_EL_SISTEMA).toBe("sistema");
+    expect(quienDelPanel({ id: 12 })).toBe("persona del panel (12)");
+    expect(quienDelPanel({ id: 12, email: "ana@ejemplo.invalid", nombre: "Ana" } as { id: number })).toBe("persona del panel (12)");
   });
 });

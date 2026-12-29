@@ -627,6 +627,18 @@ const CASOS_DE_ALTAS: Partial<Record<ClavePermiso, CasoDePermiso>> = {
       return resultadoDe("GET /api/altas", respuesta.status, 200, ids.includes(alta.id));
     },
   },
+  /** Tarea 18: una acción de la ficha del alta en el panel de Axs (sección 12): extender el plazo de una vista previa. */
+  "altas.administrar": {
+    tipo: "axs",
+    async intentar(persona) {
+      const venceEl = new Date("2027-03-10T12:00:00-03:00").toISOString();
+      const alta = await crearFilaDeAlta({ venceEl });
+      const respuesta = await pedir("POST", `/api/altas/panel/${alta.id}/extender`, { como: persona, json: {} });
+      const payload = await obtenerPayloadDeTest();
+      const guardada = await payload.findByID({ collection: "altas", id: alta.id, depth: 0, overrideAccess: true });
+      return resultadoDe("POST /api/altas/panel/:id/extender", respuesta.status, 200, guardada.venceEl !== venceEl);
+    },
+  },
 };
 
 /**
@@ -651,12 +663,10 @@ const CASOS = {
 /**
  * Los permisos que todavía no tienen su par de tests, cada uno con la tarea que lo agrega: el permiso entra al catálogo antes que su
  * regla, que aparece con la colección o el endpoint que lo usa. Cuando una tarea suma el caso, saca la clave de acá; la última tarea
- * del proyecto comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en `reglas-de-aislamiento.test.ts`). Hoy espera su
- * caso el proyecto del alta con vista previa (la tarea 3 trajo `altas.ver` y `altas.administrar`; la 5 dio su regla a `altas.ver`).
+ * del proyecto comprueba que esta lista quedó vacía (el patrón de `PENDIENTES` en `reglas-de-aislamiento.test.ts`). Hoy no
+ * espera ninguno (la tarea 3 trajo `altas.ver` y `altas.administrar`; la 5 dio su regla a `altas.ver` y la 18, a `altas.administrar`).
  */
-const CASOS_PENDIENTES: Readonly<Record<string, string>> = {
-  "altas.administrar": "tarea 18 del alta con vista previa, las acciones del panel",
-};
+const CASOS_PENDIENTES: Readonly<Record<string, string>> = {};
 
 /** Las claves que puede tener un perfil de ese tipo, sin `permiso` ni las que lo requieren. */
 function todasSalvo(permiso: ClavePermiso, tipo: TipoDePersona): ClavePermiso[] {

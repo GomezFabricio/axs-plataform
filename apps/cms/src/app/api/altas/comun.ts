@@ -17,6 +17,9 @@ import { consultarRateLimit } from "@/lib/rateLimit";
 
 export const SIN_CACHE = { "Cache-Control": "no-store" } as const;
 
+/** El prefijo del límite por dirección de las rutas del panel de Axs (`altas/panel/**`): cuenta aparte de las del formulario y de la clave. */
+export const PREFIJO_DE_LAS_ALTAS_DEL_PANEL = "altas:panel:";
+
 /** Un pedido legítimo del formulario pesa menos de 1 KB (un desafío firmado son unos 130 caracteres): lo que pase de esto no lo es. */
 export const BYTES_MAXIMOS_DEL_PEDIDO = 4 * 1024;
 

@@ -77,6 +77,9 @@ function correoDeLaPersona() {
     .regex(FORMA_DE_UN_CORREO, MENSAJES_DE_LOS_CAMPOS_DEL_ALTA.correo);
 }
 
+/** Un correo como lo juzga todo el alta (el formulario, la consulta, el pago y el panel de Axs): recortado, de hasta 254 caracteres y con su forma. */
+export const CorreoDeLaPersonaSchema = correoDeLaPersona();
+
 export const OpcionesDelAltaSchema = z.object({
   /** Falso con el alta sola cerrada o al tope de vistas previas: el formulario pasa a la consulta (D27). */
   altaSolaAbierta: z.boolean(),

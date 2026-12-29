@@ -9,10 +9,12 @@ import type { ArchivoDelDisco } from "../../cobros/servicios/borrarContenido";
 import { conCandado, tomarOtroCandado } from "../../cobros/servicios/candado";
 import { MENSAJE_DEL_DESCARTE, MENSAJE_DE_UNA_TRANSFERENCIA_INFORMADA, descartarSuscripcionPendiente } from "../../cobros/servicios/iniciarSuscripcion";
 import { ACTOR_DE_SISTEMA } from "../../permisos/actorDeSistema";
-import { esReglaIncumplida } from "../../permisos/errores";
+import { PermisoDenegado, esReglaIncumplida } from "../../permisos/errores";
+import { puede } from "../../permisos/motor";
 import { idDeRelacion } from "../../permisos/persona";
 import type { Persona } from "../../permisos/tipos";
-import { anotarEnElHistorial, cambiarEstado } from "../dominio/transiciones";
+import { QUIEN_EL_SISTEMA, anotarEnElHistorial, cambiarEstado, quienDelPanel } from "../dominio/transiciones";
+import { MENSAJE_DE_UN_DESCARTE_SIN_PODER_BORRAR } from "../textos";
 import { entregarAccesos } from "./entregarAccesos";
 
 /**
@@ -50,13 +52,13 @@ export type MotivoParaNoVencer = (typeof MOTIVOS_PARA_NO_VENCER)[number];
 export type ResultadoDeVencer = "vencida" | "descartada" | "vigente" | { salteada: MotivoParaNoVencer };
 
 export interface OpcionesDeVencer {
-  /** Quién la descarta desde el panel: no mira `venceEl`, el origen ni «tocada por Axs», y termina en `descartada`. */
+  /**
+   * Quién la descarta desde el panel: no mira `venceEl`, el origen ni «tocada por Axs», y termina en `descartada`. Con una suscripción o
+   * una persona del cliente, además tiene que poder `clientas.borrar`: si no, lanza `PermisoDenegado` sin cambiar nada.
+   */
   descartadaPor?: Persona;
 }
 
-const QUIEN_EL_SISTEMA = "sistema";
-/** El historial del alta no lleva datos personales: dice que fue una persona del panel, no cuál. */
-const QUIEN_UNA_PERSONA_DEL_PANEL = "persona del panel";
 
 const PORQUE_VENCIO = "La vista previa venció sin pagarse.";
 const PORQUE_SE_DESCARTO = "Se descartó la vista previa.";
@@ -171,6 +173,17 @@ function motivoParaNoBorrar(contexto: ContextoDelCliente, opciones: OpcionesDeVe
   const tocada = contexto.ajenas.length > 0 || contexto.personas > 0;
   if (opciones.descartadaPor === undefined) return tocada || contexto.publicado ? "tocadaPorAxs" : null;
   return contexto.propias.length > 0 && tocada ? "tocadaPorAxs" : null;
+}
+
+/**
+ * «Descartar» borra al cliente con lo que tenga adentro (una cortesía, una suscripción, las personas): quien descarta un cliente con algo
+ * de eso necesita `clientas.borrar`, como en cualquier otro lugar del panel (D53). Se juzga acá, bajo los candados y leyendo de nuevo, y no
+ * antes: una persona o una suscripción que aparece entre la ficha y el clic cuenta. Lanza antes de escribir nada, así que la transacción
+ * no deja ninguna marca. La limpieza sola no pasa por acá.
+ */
+function comprobarQuePuedeBorrar(contexto: ContextoDelCliente, opciones: OpcionesDeVencer): void {
+  if (opciones.descartadaPor === undefined || puede(opciones.descartadaPor, "clientas.borrar")) return;
+  if (contexto.suscripciones.length > 0 || contexto.personas > 0) throw new PermisoDenegado(MENSAJE_DE_UN_DESCARTE_SIN_PODER_BORRAR);
 }
 
 /** ¿Algún débito de esas suscripciones sigue vivo o cancelándose? Mientras sea así, un pago tardío puede abrir un reembolso. */
@@ -294,11 +307,12 @@ async function decidirYEmpezar(req: PayloadRequest, altaId: number, ahora: Date,
   // `iniciarSuscripcion` ni con «Borrar el contenido» de Axs sobre el mismo cliente. Se toma antes de leer, para juzgar lo que va a borrar.
   await tomarOtroCandado(req, `alta:${clientaId}`);
   const contexto = await leerElContexto(req, alta, clientaId);
+  comprobarQuePuedeBorrar(contexto, opciones);
   const motivo = motivoParaNoBorrar(contexto, opciones);
   if (motivo !== null) return { tipo: "listo", resultado: await anotarElSalto(req, alta, motivo, ahora) };
 
   const destino = opciones.descartadaPor !== undefined || alta.origen === "axs" ? "descartada" : "vencida";
-  const quien = opciones.descartadaPor === undefined ? QUIEN_EL_SISTEMA : QUIEN_UNA_PERSONA_DEL_PANEL;
+  const quien = opciones.descartadaPor === undefined ? QUIEN_EL_SISTEMA : quienDelPanel(opciones.descartadaPor);
   if (contexto.viva === null) return { tipo: "listo", resultado: destino, despues: await borrarYTerminar(req, alta, contexto, destino, quien, ahora) };
 
   // Ya está paga (el pago entró y el oyente todavía no la pasó a `pagada`): no se borra nada y se entregan los accesos.
@@ -364,7 +378,7 @@ async function terminar(
   if (contexto.viva !== null) return { tipo: "listo", resultado: await anotarElSalto(req, alta, "pagoEnCurso", ahora) };
 
   const destino = opciones.descartadaPor !== undefined || alta.origen === "axs" ? "descartada" : "vencida";
-  const quien = opciones.descartadaPor === undefined ? QUIEN_EL_SISTEMA : QUIEN_UNA_PERSONA_DEL_PANEL;
+  const quien = opciones.descartadaPor === undefined ? QUIEN_EL_SISTEMA : quienDelPanel(opciones.descartadaPor);
   return { tipo: "listo", resultado: destino, despues: await borrarYTerminar(req, alta, contexto, destino, quien, ahora) };
 }
 

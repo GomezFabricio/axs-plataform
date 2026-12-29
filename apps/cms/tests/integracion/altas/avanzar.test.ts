@@ -325,7 +325,7 @@ describe("vencerAlta: lo que borra", () => {
       expect(await existe("sitios", alta.sitioId)).toBe(false);
       const fila = await leerAlta(alta.altaId);
       expect(fila.estado).toBe("descartada");
-      expect((fila.historial ?? []).at(-1)).toMatchObject({ a: "descartada", quien: "persona del panel" });
+      expect((fila.historial ?? []).at(-1)).toMatchObject({ a: "descartada", quien: `persona del panel (${PERSONA_DE_AXS.id})` });
     }
   });
 });

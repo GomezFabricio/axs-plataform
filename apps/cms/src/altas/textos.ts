@@ -168,3 +168,69 @@ export const TEXTO_DEL_CORREO_QUE_NO_SALIO = "La cuenta se creó y los accesos n
 /** El correo del alta ya era de una cuenta (sección 10, D21): no se la tocó y Axs lo resuelve a mano. */
 export const TEXTO_DEL_CORREO_QUE_YA_TENIA_CUENTA =
   "Ese correo ya tenía una cuenta y no se la tocó: sumala al cliente o cambiá el correo del alta desde «Pagadas».";
+
+/**
+ * Lo que dice el panel de Axs (diseño, sección 12; tabla de mensajes del plan). Los lee Axs, no la persona del enlace: pueden nombrar
+ * «Cambiar el correo» o «Borrar el contenido». Ninguno lleva un dato de la persona.
+ */
+
+/** Una acción del panel sobre un alta que la limpieza está venciendo (D64): no se cruza con ella. */
+export const MENSAJE_DE_UNA_VISTA_PREVIA_QUE_SE_ESTA_VENCIENDO = "Esta vista previa se está venciendo. Probá de nuevo en unos minutos.";
+
+/** «Reenviar accesos» a quien ya eligió su contraseña (D53): no se le cambia una cuenta que ya usa. */
+export const MENSAJE_DE_UNA_PERSONA_QUE_YA_ELIGIO_SU_CLAVE = "Esta persona ya eligió su contraseña. Que use «¿Olvidaste tu contraseña?».";
+
+/** Una acción del panel sobre un alta que ya no está donde esa acción corresponde (una pagada, una vencida, una consulta). */
+export const MENSAJE_DE_UN_ALTA_QUE_NO_ADMITE_LA_ACCION = "Esta alta ya no admite esta acción.";
+
+/** «Extender» una vista previa que no vence (la de Axs). */
+export const MENSAJE_DE_UNA_VISTA_PREVIA_QUE_NO_VENCE = "Esta vista previa no vence: no hay nada que extender.";
+
+/** Armar o mandar un enlace de una vista previa cuyo plazo ya pasó: no abriría nada hasta extenderla. */
+export const MENSAJE_DE_UNA_VISTA_PREVIA_VENCIDA = "Esta vista previa ya venció. Extendela antes de armar un enlace.";
+
+/** Mandar el enlace de un alta sin correo. */
+export const MENSAJE_DE_UN_ALTA_SIN_CORREO = "Esta alta no tiene correo. Cargalo con «Cambiar el correo».";
+
+/** La clave que llega con «Mandarlo por correo» no es la del alta. */
+export const MENSAJE_DE_UNA_CLAVE_QUE_NO_ES_DEL_ALTA = "Ese enlace no es el de esta vista previa. Pedí un enlace nuevo.";
+
+/** El correo no salió (sin adaptador, un error del proveedor): el panel lo dice y Axs vuelve a probar. */
+export const MENSAJE_DEL_CORREO_QUE_NO_SALIO = "El correo no salió. Probá de nuevo en un rato.";
+
+/** «Cambiar el correo» por el de una cuenta que ya existe: Axs no le da una cuenta ajena a un cliente (D21). */
+export const MENSAJE_DE_UN_CORREO_CON_CUENTA = "Ya hay una cuenta con ese correo.";
+
+/** Quien pide tocar la cuenta de una persona no puede hacerlo: le falta `personas.editar` o no puede administrar a esa persona (D53). */
+export const MENSAJE_DE_UNA_CUENTA_QUE_NO_SE_PUEDE_TOCAR = "No podés cambiarle la cuenta a esa persona.";
+
+/** «Reenviar accesos» de un alta que todavía no tiene una cuenta que los reciba. */
+export const MENSAJE_DE_UN_ALTA_SIN_CUENTA = "Todavía no hay una cuenta a la que reenviarle los accesos.";
+
+/** Los accesos se reenviaron y el correo no salió: la contraseña provisoria nueva ya vale y la anterior no. */
+export const MENSAJE_DE_LOS_ACCESOS_QUE_NO_SALIERON = "Los accesos no salieron. Probá de nuevo en un rato.";
+
+/** «Descartar» con una suscripción o una persona del cliente, sin poder borrar clientes (D53). */
+export const MENSAJE_DE_UN_DESCARTE_SIN_PODER_BORRAR =
+  "Este cliente ya tiene una suscripción o personas: descartar su alta pide el permiso para borrar clientes.";
+
+/** «Descartar» un alta cuyo pago ya entró o está en camino: no se borra lo que alguien pagó. */
+export const MENSAJE_DE_UN_ALTA_CON_UN_PAGO_EN_CURSO = "Esta vista previa tiene un pago en curso o ya está pagada: no se descarta.";
+
+/** «Descartar» un cliente con una suscripción y con datos de Axs: eso se borra con «Borrar el contenido» del 5, que cierra los débitos. */
+export const MENSAJE_DE_UN_CLIENTE_CON_DATOS_DE_AXS = "Este cliente tiene una suscripción y datos que cargó Axs: usá «Borrar el contenido» desde Cobros.";
+
+/** «Marcar como contactada» una consulta que ya no espera respuesta. */
+export const MENSAJE_DE_UNA_CONSULTA_QUE_NO_ESPERA = "Esta consulta ya no espera una respuesta.";
+
+/** La dirección del sitio de Axs no está configurada: el enlace del alta no se puede armar y la clave no se vuelve a ver. */
+export const MENSAJE_DEL_SITIO_DE_AXS_SIN_CONFIGURAR = "Falta la dirección del sitio de Axs: sin ella no se puede armar el enlace.";
+
+/**
+ * Lo que dice la marca `{vence}` del correo `enlaceDeAlta` de un alta de Axs, que no vence sola: la plantilla dice «Vale hasta el
+ * {vence}», y esto la completa sin inventar una fecha.
+ */
+export const TEXTO_DE_UN_ENLACE_QUE_NO_VENCE = "día que la pagues";
+
+/** Una acción del panel sobre un alta que no existe (un enlace de la ficha viejo, un número inventado). */
+export const MENSAJE_DE_UN_ALTA_QUE_NO_EXISTE = "Esa alta no existe.";

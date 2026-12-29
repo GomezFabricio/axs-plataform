@@ -10,6 +10,8 @@ import * as rutaAltasDesafio from "@/app/api/altas/desafio/route";
 import * as rutaAltasNueva from "@/app/api/altas/nueva/route";
 import * as rutaAltasOpciones from "@/app/api/altas/opciones/route";
 import * as rutaAltasVistaPrevia from "@/app/api/altas/vista-previa/route";
+import * as rutaAltasPanel from "@/app/api/altas/panel/route";
+import * as rutaAltasPanelAccion from "@/app/api/altas/panel/[id]/[accion]/route";
 import * as rutaAvisosDeMercadoPago from "@/app/api/cobros/avisos/mercado-pago/route";
 import * as rutaCotizar from "@/app/api/cobros/cotizar/route";
 import * as rutaEstadoDelPago from "@/app/api/cobros/estado/[referencia]/route";
@@ -67,7 +69,8 @@ export async function iniciarSesion(usuario: UsuarioDeTest, clave?: string): Pro
  * panel y las del panel de Axs (`/api/cobros/panel/axs/`), al suyo; las rutas fijas del formulario del alta
  * (`/api/altas/opciones`, `desafio`, `nueva` y `consultas`), las de la clave del enlace y de la vista (`actual`, `actual/paleta`,
  * `actual/pagar`, `actual/transferencia` y `vista-previa`) y la del estado de la vuelta (`/api/altas/estado/<referencia>`), a la suya; el resto de `/api/*` al de `[...slug]` de Payload (también
- * `/api/altas/<id>`, el REST de la colección: ninguna ruta propia lo usa, D69).
+ * `/api/altas/<id>`, el REST de la colección: ninguna ruta propia lo usa, D69). Las del panel de Axs para las altas (`/api/altas/panel` y
+ * `/api/altas/panel/<id>/<acción>`) van a las suyas.
  * Con `como`, inicia sesión con ese usuario y manda su token; con `token`, manda ese sin iniciar
  * sesión (por ejemplo, el de una sesión ya cerrada).
  */
@@ -199,6 +202,16 @@ export async function pedir(
   if (delEstado) {
     if (metodo !== "GET") throw new Error(`/api/cobros/estado/<referencia> solo atiende GET, no ${metodo}`);
     return rutaEstadoDelPago.GET(peticion, { params: Promise.resolve({ referencia: decodeURIComponent(delEstado[1]!) }) });
+  }
+  // El panel de Axs para las altas (tarea 18): «Nueva alta» es una ruta fija y cada acción de la ficha lleva su `id` y su acción en la dirección.
+  if (pathname === "/api/altas/panel") {
+    if (metodo !== "POST") throw new Error(`/api/altas/panel solo atiende POST, no ${metodo}`);
+    return rutaAltasPanel.POST(peticion);
+  }
+  const deLaFichaDelAlta = /^\/api\/altas\/panel\/([^/]+)\/([^/]+)$/.exec(pathname);
+  if (deLaFichaDelAlta) {
+    if (metodo !== "POST") throw new Error(`/api/altas/panel/<id>/<acción> solo atiende POST, no ${metodo}`);
+    return rutaAltasPanelAccion.POST(peticion, { params: Promise.resolve({ id: decodeURIComponent(deLaFichaDelAlta[1]!), accion: decodeURIComponent(deLaFichaDelAlta[2]!) }) });
   }
   // El formulario público del alta (sección 15): rutas fijas de Next, cada una con su método.
   const delFormularioDelAlta = {
